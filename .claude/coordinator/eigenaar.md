@@ -51,6 +51,11 @@ Sinds: 23 november.
 
 ## Net live
 
+### 28 november (bouwmoment)
+- Kaart bij de route (I-172): lukt de kaart niet, dan zegt het routeblad in één zin waarom (bijvoorbeeld de kaartserver weigerde, te veel vragen). Er is een tweede kaartserver als reserve, en de kaart komt in twee stappen, zodat de hellingen er eerder zijn. Opnieuw proberen zegt elke keer iets nieuws. Bij de eerste zoektocht staat er meestal nog "niet binnen 10 seconden"; de echte reden ziet u na Opnieuw proberen.
+- Verder: ladder en beenindex (I-167, I-171), de melding onder een open blad en de stapkaart (I-166, I-169), de ijktocht telt alleen als u hem aanwijst (I-170), feestdagen (I-168).
+- Wat u doet: de app twee keer openen. Het echte bewijs is de zin in het routeblad op uw telefoon als de kaart een keer niet lukt.
+
 ### 23 november 08:25
 - Beginnersstart (I-18): op Heel licht wordt de start echt licht, na je Akkoord: kracht in week 1 35 minuten met 2 sets per oefening, wandelen en dribbelen 20 en 30 minuten, elke week iets meer. Een start die al loopt krijgt eerst het voorstel "Je start wordt lichter"; Liever niet laat alles zoals het was.
 
