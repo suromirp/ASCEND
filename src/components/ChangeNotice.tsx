@@ -7,7 +7,8 @@
 // open until you close it. Motion falls under the global
 // prefers-reduced-motion rule in index.css.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { openLayerCount, subscribeOpenLayers } from '../utils/openLayers';
 import { useAppData } from '../state/AppDataContext';
 import { Eyebrow } from './ui';
 import { Icon } from './icons';
@@ -30,12 +31,14 @@ export function ChangeNotice() {
   const [state, setState] = useState<{ key: string; view: View }>({ key: '', view: 'full' });
   const view: View = state.key === changeKey ? state.view : 'full';
   // In de gedeelde rij zolang de hele melding er staat of open is (state/sheetRow.ts).
+  // De zes seconden tellen pas als er geen blad meer open staat (I-166).
+  const layersOpen = useSyncExternalStore(subscribeOpenLayers, openLayerCount) > 0;
   useInSheetRow('change-notice', !!recentChange && (view === 'full' || open));
 
   useEffect(() => {
     if (!recentChange) return;
     if (view === 'full') {
-      if (open || undoing) return;
+      if (open || undoing || layersOpen) return;
       const t = window.setTimeout(() => setState({ key: changeKey, view: 'chip' }), SHOW_MS);
       return () => window.clearTimeout(t);
     }
@@ -43,7 +46,7 @@ export function ChangeNotice() {
       const t = window.setTimeout(() => setState({ key: changeKey, view: 'gone' }), CHIP_MS);
       return () => window.clearTimeout(t);
     }
-  }, [recentChange, changeKey, view, open, undoing]);
+  }, [recentChange, changeKey, view, open, undoing, layersOpen]);
 
   // Staat de pil van een lopende training er, dan schuift de melding erboven.
   const pill = useSessionPill();
