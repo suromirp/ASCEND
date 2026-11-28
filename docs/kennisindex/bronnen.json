@@ -4797,6 +4797,13 @@
    "kern": "Verslag van I-160 deel A: de route per geplande training als eigen lijst gekoppeld aan het id (niet als veld), de bewaarde stand in het Route-blok van de Briefing, een stille regel in Week en op Vandaag, export en import zonder hogere schemaversie. Keuzes, tests en wat niet is gedaan.",
    "stand": "achtergrond"
   },
+  "docs/onderhoud/2026-11-28-sherpa-melding.md": {
+   "onderwerpen": [
+    "bediening-en-beweging"
+   ],
+   "kern": "I-166 en I-169: de melding onderin telt pas als er geen laag open is, de stand full van het stapvoorstel gaat terug naar open, en de IJkset is weer te vinden met ziek en per week.",
+   "stand": "achtergrond"
+  },
   "docs/onderhoud/sherpa-i158.md": {
    "onderwerpen": [
     "koppelingen-en-data"

@@ -1039,7 +1039,7 @@ export const FORGE: SettingDef[] = [
     place: { row: true },
     title: 'IJkset',
     note: 'Eens per vier weken een set erbij bij één hoofdoefening, zo ver als netjes gaat, om je gevoel voor wat je over hebt te ijken. Vragen met Akkoord, of automatisch erbij.',
-    keywords: ['forge', 'ijkset', 'ijken', 'rir', 'hoeveel over', 'topset', 'extra set', 'set erbij', 'vier weken', 'voorstel', 'akkoord', 'automatisch', 'vragen', 'bij het invullen'],
+    keywords: ['forge', 'ijkset', 'ijken', 'rir', 'hoeveel over', 'topset', 'extra set', 'set erbij', 'vier weken', 'voorstel', 'akkoord', 'automatisch', 'vragen', 'bij het invullen', 'ziek', 'ziek zijn', 'per week', 'weg', 'geen sportschool', 'tocht', 'wedstrijd'],
     help: true,
     helpKey: 'forgeIJkset',
     choice: { key: 'ijkset', def: FORGE_CHOICES.ijkset },

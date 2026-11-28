@@ -26,7 +26,7 @@ describe('het stapvoorstel in Forge', () => {
   it('Akkoord bij het maximum: geen opslag en een eerlijke regel, nooit gelukt (withStepAcceptedIfRoom)', () => {
     expect(src).toContain('withStepAcceptedIfRoom(settings.strengthModel, shown)');
     expect(src).not.toContain('withStepAccepted(');
-    expect(src).toMatch(/if \(!next\) \{\s*setState\('full'\);\s*return;/);
+    expect(src).toMatch(/if \(!next\) \{\s*setFullAt\(stepsKey\);\s*setState\('full'\);\s*return;/);
     expect(src).toContain("state === 'full' && <p role=\"status\"");
   });
 
@@ -43,5 +43,11 @@ describe('het stapvoorstel in Forge', () => {
     const forge = read('ForgeWorkout.tsx');
     expect(forge).toMatch(/const stepNotice = !readOnly && !startedAt && strength\.stepProposal;/);
     expect(read('ForgeIntro.tsx')).toContain('<StepProposalNotice templateId={templateId} date={date} />');
+  });
+
+  // I-169: `full` gaat terug naar `open` zodra het voorstel of stepSwaps verandert, anders blijft Akkoord grijs.
+  it('de stand full gaat terug naar open als het voorstel of de stappen veranderen', () => {
+    expect(src).toContain("rawState === 'full' && fullAt !== stepsKey ? 'open' : rawState");
+    expect(src).toContain('settings.strengthModel?.stepSwaps');
   });
 });

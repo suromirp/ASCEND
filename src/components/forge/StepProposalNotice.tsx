@@ -24,7 +24,8 @@ type State = 'open' | 'busy' | 'done' | 'failed' | 'full' | 'undoing' | 'undone'
 export function StepProposalNotice({ templateId, date, className = 'mb-2' }: { templateId: string; date: string; className?: string }) {
   const { sessionLogs, templates, settings, updateSettings } = useAppData();
   const [declines, setDeclines] = useState(readStepDeclines);
-  const [state, setState] = useState<State>('open');
+  const [rawState, setState] = useState<State>('open');
+  const [fullAt, setFullAt] = useState('');
   // Na Akkoord blijft het voorstel staan als bevestiging, met wat er daarvoor stond voor Ongedaan maken.
   const [accepted, setAccepted] = useState<{ proposal: StepProposal; before: { stepSwaps?: StepSwaps } } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -48,6 +49,10 @@ export function StepProposalNotice({ templateId, date, className = 'mb-2' }: { t
     }).find((p) => p.targets.some((t) => t.templateId === templateId)) ?? null;
   }, [templateId, date, sessionLogs, templates, settings.strengthModel, declines]);
   const proposal = accepted?.proposal ?? live;
+  // `full` hoort bij de stand van de stappen op het moment van Akkoord. Verandert het voorstel of zet je elders een
+  // stap terug (stepSwaps), dan kan Akkoord weer en is de melding verouderd: dan geldt weer `open`.
+  const stepsKey = `${live ? JSON.stringify(live.targets) : ''}|${JSON.stringify(settings.strengthModel?.stepSwaps ?? null)}`;
+  const state: State = rawState === 'full' && fullAt !== stepsKey ? 'open' : rawState;
   if (!proposal) return null;
   const text = stepProposalText(proposal);
 
@@ -78,6 +83,7 @@ export function StepProposalNotice({ templateId, date, className = 'mb-2' }: { t
     // Landt één plek niet, dan slaat de kaart niets op en zegt hij het, in plaats van gelukt te melden.
     const next = withStepAcceptedIfRoom(settings.strengthModel, shown);
     if (!next) {
+      setFullAt(stepsKey);
       setState('full');
       return;
     }
