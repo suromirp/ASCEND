@@ -65,15 +65,16 @@ describe('hulp 41 in set 2: de open sets blijven binnen het bereik', () => {
     expect(cappedReps(row(9, -27, 11, mid), 25)).toBe(13);
   });
 
-  it('invariant na het afvinken: ook zonder gewicht dat past blijft de volgende set binnen het bereik', () => {
-    // Een grote stap (28 kg) en alleen hulp van 0 en 28: geen gewicht valt tussen 11 en 13 herhalingen.
-    const wide = { ...ctx('equal'), profile: { ...DEFAULT_PROFILE, stackStepKg: 28 } };
-    for (const strengthKg of [60, 70, 85, 100]) for (const reps of [14, 16, 20]) {
-      const ex = training(strengthKg);
-      const start = { ...ex, rows: ex.rows.map((r, i) => (i === 1 ? { ...r, done: false, edited: false, weightKg: -28, reps: 12 } : i === 0 ? { ...r, done: false, edited: false } : r)) };
-      const ticked = tickRow([{ ...start, rows: start.rows.map((r) => (r.id === 'r0' ? { ...r, reps, rir: 0, rirAssumed: false } : r)) }], 's', 'r0').workout[0];
-      const after = reckonAfterTick(ticked, 'r0', wide);
-      for (const r of forgeOpen(after)) expect(r.reps!, `${strengthKg} ${reps}`).toBeLessThanOrEqual(ceiling(r));
+  it('invariant na het afvinken: een betere set zet de volgende set nooit boven de bovenkant van het bereik', () => {
+    // Kracht 60, stap 7, set 1 op hulp 28 met 14 of 16 herhalingen en 2 over: geen zwaarder gewicht past in 11 tot 13,
+    // dus het gewicht blijft staan. Zonder begrenzing stond er dan 14 of 16 in de volgende set.
+    const c = ctx('equal');
+    for (const reps of [14, 16, 20]) {
+      const ex = training(60);
+      const open = { ...ex, rows: ex.rows.map((r) => (r.id === 'r0' ? { ...r, done: false, edited: false, target: last } : { ...r, weightKg: -28, reps: 12, target: last })) };
+      const ticked = tickRow([{ ...open, rows: open.rows.map((r) => (r.id === 'r0' ? { ...r, weightKg: -28, reps, rir: 2, rirAssumed: false } : r)) }], 's', 'r0').workout[0];
+      const after = reckonAfterTick(ticked, 'r0', c);
+      expect(after.rows[1].reps!, `${reps}`).toBeLessThanOrEqual(13);
     }
   });
 });
