@@ -26,7 +26,7 @@ Bleef liggen: Akkoord, Uit of Standaard dat de planning echt verandert en het vo
 - `npm run lint`: groen, één bestaande waarschuwing in `src/components/LegFatigueCard.tsx` (niet aangeraakt).
 - `npx vitest run`: 848 bestanden, 12866 tests, groen.
 - `npm run build`: groen.
-- `npm run kaart:vergelijk`: zie de commit; uitslag hieronder.
+- `npm run kaart:vergelijk`: 109 schermen gelijk, geen schending van een invariant, twee verschillen die niet uit deze tak komen. `week-voorstel-wacht` mist de rij "Eerste Kerstdag · vr 25 dec, Als vrije dag zetten?": de feestdagen komen van buiten (`storage/publicHolidays.ts`) en die aanroep lukt in deze omgeving niet. `instellingen-vandaag` toont bij Meldingen "Bezig…" in plaats van "Uit": de kaart las de rij terwijl de stand nog werd opgehaald. Deze tak raakt Week, feestdagen en Meldingen niet; de kaart is daarom niet bijgewerkt.
 
 ## Niet gecontroleerd
 
