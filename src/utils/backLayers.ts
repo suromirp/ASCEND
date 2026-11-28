@@ -23,6 +23,8 @@
 //   waarop de laag stond. Kom je verder terug (twee stappen in één keer, de
 //   geschiedenis), dan sluit de laag en hoort de router de nieuwe pagina.
 
+import { layerOpened } from './openLayers';
+
 export const LAYER_MARK = 'ascendLayer';
 
 export interface BackLayer {
@@ -243,5 +245,10 @@ export function installBackLayers(): BackLayers | null {
 
 export function openBackLayer(layer: BackLayer): () => void {
   const layers = installBackLayers();
-  return layers ? layers.open(layer) : () => undefined;
+  const release = layerOpened();
+  const close = layers ? layers.open(layer) : () => undefined;
+  return () => {
+    close();
+    release();
+  };
 }

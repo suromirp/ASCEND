@@ -89,7 +89,7 @@ import { resolveDeviceNotices } from '../../engine/deviceNotices';
 import { type Rest, clock, type BlockActions } from './forgeWorkoutHelpers';
 import { ExerciseBlock } from './ExerciseBlock';
 import { OtherSessionRunning } from './OtherSessionRunning';
-import { DRAFT_VERSION, calAcceptedOf, initialForgeLog, poundLine, sessionAddedExercises, sessionStepSwaps, type WorkoutDraft } from './forgeDraft';
+import { calAcceptedOf, draftFromStore, initialForgeLog, poundLine, sessionAddedExercises, sessionStepSwaps, type WorkoutDraft } from './forgeDraft';
 import { useForgeDraft } from './useForgeDraft';
 import { useForgeClock } from './useForgeClock';
 import { useForgeStands } from './useForgeStands';
@@ -185,15 +185,15 @@ function ForgeWorkoutInner({
   const [restored] = useState(() => {
     // Alleen kijken raakt het concept van de dag zelf niet aan.
     if (preview) return undefined;
-    const d = loadDraft<WorkoutDraft>(key, 'local');
-    if (!d || d.v !== DRAFT_VERSION || !Array.isArray(d.exercises) || typeof d.startedAt !== 'number') return undefined;
+    const d = draftFromStore(loadDraft<WorkoutDraft>(key, 'local'));
+    if (!d) return undefined;
     // Een sessie eindigt met Afronden of Verwijderen, niet met de tijd; alleen een training die al in je logboek staat is klaar.
     const logged = !!plannedSessionId && sessionLogs.some((l) => l.plannedSessionId === plannedSessionId);
     if (logged) {
       clearDraft(key, 'local');
       return undefined;
     }
-    return d as WorkoutDraft;
+    return d;
   });
 
   // Een ladderstap die je in deze sessie met Akkoord koos (StepProposalNotice.tsx) geldt vanaf de volgende sessie:

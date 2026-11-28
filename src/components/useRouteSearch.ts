@@ -25,6 +25,7 @@ import { mapAgeLine, plansWithPriority, renotedProposal, searchLines, type LoopP
 import { driveLimitMinutes, loopChoiceRows, outdoorPlus, resolveAscentLength, resolveDriveLimit, resolveLoopPriority, type LoopChoiceRow, type OutdoorPlus } from '../engine/routeClimbPlan';
 import { mapMissing, mapRetryLine, type MapRetryState } from '../engine/routeSheet';
 import { retryRouteMap } from '../storage/routeMapRetry';
+import type { TerrainFailure } from '../models/nearbyTerrain';
 import { TRAINING_SPOTS } from '../data/trainingSpots';
 import { spotsPageFor } from '../engine/trainingSpots';
 import { findOtherLoop, findRoutes, grantRouteConsent, hasRouteConsent, PROPOSAL_LIMIT_MS, type RouteSearch, type RouteSearchStep } from '../storage/routeProposal';
@@ -600,7 +601,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const plus = plusRow ? { ...plusRow, href: template ? spotsPageFor(template.id) : '/plekken' } : undefined;
   const choiceRows = loopChoiceRows(searchedPlans, trainingTarget, advisedPriority, priority);
   // Opnieuw proberen bij een ontbrekende kaart: hoort bij deze zoektocht; een nieuwe zoektocht begint weer leeg.
-  const [mapTry, setMapTry] = useState<{ key: string; state: MapRetryState; tries: number } | undefined>();
+  const [mapTry, setMapTry] = useState<{ key: string; state: MapRetryState; tries: number; failure?: TerrainFailure } | undefined>();
   const mapState: MapRetryState = mapTry?.key === key ? mapTry.state : 'idle';
   const runMapRetry = () => {
     if (lat === undefined || lon === undefined || mapState === 'busy') return;
@@ -609,12 +610,12 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     setMapTry({ key: forKey, state: 'busy', tries });
     const exact = exactLat !== undefined && exactLon !== undefined ? { lat: exactLat, lon: exactLon } : undefined;
     const at = terrainLat !== undefined && terrainLon !== undefined ? { lat: terrainLat, lon: terrainLon } : undefined;
-    void retryRouteMap({ lat, lon }, exact, at).then((ok) => {
+    void retryRouteMap({ lat, lon }, exact, at).then((outcome) => {
       if (!mounted.current) return;
-      if (ok) {
+      if (outcome.ok) {
         setMapTry(undefined);
         setAttempt((n) => n + 1);
-      } else setMapTry({ key: forKey, state: 'failed', tries });
+      } else setMapTry({ key: forKey, state: 'failed', tries, ...(outcome.failure ? { failure: outcome.failure } : {}) });
     });
   };
   const showMapRetry = mapMissing(plans) && okStyles.length > 0;
@@ -709,6 +710,6 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     },
     loopChoice: { rows: choiceRows, pick: setPriorityPick },
     plus,
-    mapRetry: showMapRetry ? { line: mapRetryLine(mapState, mapTry?.key === key ? mapTry.tries : 1), busy: mapState === 'busy', run: runMapRetry } : undefined,
+    mapRetry: showMapRetry ? { line: mapRetryLine(mapState, mapTry?.key === key ? mapTry.tries : 1, mapTry?.key === key && mapTry.state === 'failed' ? mapTry.failure : plans?.mapFailure), busy: mapState === 'busy', run: runMapRetry } : undefined,
   };
 }

@@ -296,7 +296,7 @@ export const EXERCISES: Exercise[] = [
     'Let op: houd spanning op de band bij elke stap.',
     'Vaak fout: je knieën naar binnen laten vallen.',
   ]),
-  ex('side-lying-hip-abduction', 'Side Lying Hip Abduction', ['Side-Lying Hip Abduction', 'Side Lying Leg Raise', 'Clamshell', 'Clamshells', 'Heupabductie op de zij'], ['hip_abductors'], ['glutes'], 'bodyweight', 'hip', true, [
+  ex('side-lying-hip-abduction', 'Side Lying Hip Abduction', ['Side-Lying Hip Abduction', 'Side Lying Leg Raise', 'Heupabductie op de zij'], ['hip_abductors'], ['glutes'], 'bodyweight', 'hip', true, [
     'Doen: lig op je zij, til het bovenste been schuin omhoog en zak.',
     'Let op: je bekken blijft stil, tenen wijzen naar voren.',
     'Vaak fout: je lichaam naar achteren laten rollen.',
@@ -353,10 +353,10 @@ export const EXERCISES: Exercise[] = [
     'Let op: laat je romp niet meedraaien.',
     'Vaak fout: te dicht bij de kabel staan, waardoor er geen weerstand is.',
   ]),
-  ex('farmers-carry', 'Farmer\'s Carry', ['Farmers Carry', 'Farmer\'s Walk', 'Farmers Walk', 'Suitcase Carry', 'Dumbbell Farmer\'s Carry', 'Boerenwandeling'], ['forearms', 'traps', 'core'], ['hip_abductors', 'glutes'], 'dumbbell', 'core', true, [
-    'Doen: loop met zware gewichten in je handen, rechtop en met korte stappen.',
+  ex('farmers-carry', 'Farmer\'s Carry', ['Farmers Carry', 'Farmer\'s Walk', 'Farmers Walk', 'Dumbbell Farmer\'s Carry', 'Boerenwandeling'], ['forearms', 'traps', 'core'], ['hip_abductors', 'glutes'], 'dumbbell', 'core', true, [
+    'Doen: loop met een zware dumbbell in elke hand, rechtop en met korte stappen.',
     'Let op: schouders laag, borst open.',
-    'Vaak fout: voorover hangen of de gewichten laten zwaaien.',
+    'Vaak fout: voorover hangen of de dumbbells laten zwaaien.',
   ]),
 
   // --- duwen -----------------------------------------------------------------

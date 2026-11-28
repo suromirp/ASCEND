@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_RADIUS_M, OVERPASS_URL, OVERPASS_TIMEOUT_MS, distanceMeters, elevationUrl, fetchNearbyTerrain, mapElevation, mapOverpass, overpassQuery } from './overpass';
+import { DEFAULT_RADIUS_M, OVERPASS_QUERY_TIMEOUT_S, OVERPASS_SPARE_URL, OVERPASS_URL, OVERPASS_TIMEOUT_MS, distanceMeters, elevationUrl, fetchNearbyTerrain, fetchNearbyTerrainResult, fetchScenery, mapElevation, mapOverpass, overpassQuery, sceneryQuery } from './overpass';
 
 // Nagemaakte plek en antwoorden: geen netwerk, geen echte plaats.
 const place = { name: 'Ergens', lat: 52.123456, lon: 5.654321 };
@@ -57,10 +57,20 @@ describe('mapOverpass', () => {
       { type: 'way', id: 14, center: { lat: 52.124, lon: 5.654 }, tags: { leisure: 'park' } },
     ] }, rounded);
     expect(f.map((x) => x.kind).sort()).toEqual(['water', 'water', 'wood', 'wood']);
+    // I-172: water en bos in een eigen, tweede vraag; de eerste vraag (voor de lussen) wacht er niet op.
     const q = overpassQuery({ name: '', lat: 52.12, lon: 5.65 });
-    expect(q).toContain('"natural"="water"');
-    expect(q).toContain('"landuse"="forest"');
+    expect(q).not.toContain('"natural"="water"');
+    expect(q).not.toContain('"landuse"="forest"');
+    const s = sceneryQuery({ name: '', lat: 52.12, lon: 5.65 });
+    expect(s).toContain('"natural"="water"');
+    expect(s).toContain('"landuse"="forest"');
+    expect(s).not.toContain('"highway"');
     expect(q.match(/\[out:json\]/g)).toHaveLength(1);
+  });
+
+  it('onze tijdgrens per server ligt boven de tijdgrens van de vraag zelf', () => {
+    expect(overpassQuery(rounded)).toContain(`[timeout:${OVERPASS_QUERY_TIMEOUT_S}]`);
+    expect(OVERPASS_TIMEOUT_MS).toBeGreaterThan(OVERPASS_QUERY_TIMEOUT_S * 1000);
   });
 
   it('een leeg antwoord is een lege lijst, een kapot antwoord een fout', () => {
@@ -140,11 +150,86 @@ describe('fetchNearbyTerrain', () => {
       const hanging = vi.fn((_url: string, init: RequestInit) => new Promise<Response>((_res, rej) => {
         init.signal?.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError')));
       }));
-      const pending = fetchNearbyTerrain(place, { fetchImpl: hanging as unknown as typeof fetch });
-      await vi.advanceTimersByTimeAsync(OVERPASS_TIMEOUT_MS + 100);
-      expect(await pending).toBeUndefined();
+      const pending = fetchNearbyTerrainResult(place, { fetchImpl: hanging as unknown as typeof fetch });
+      // Hoofdserver en reserve, elk met zijn eigen grens.
+      await vi.advanceTimersByTimeAsync(2 * OVERPASS_TIMEOUT_MS + 100);
+      const r = await pending;
+      expect(r.ok).toBe(false);
+      if (r.ok) return;
+      expect(r.failure.tries.map((t) => [t.server, t.kind])).toEqual([['main', 'timeout'], ['spare', 'timeout']]);
+      expect(hanging).toHaveBeenCalledTimes(2);
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('de reden en de reserveserver (I-172)', () => {
+  const as = (f: unknown) => f as typeof fetch;
+  const byServer = (main: () => Promise<Response>, spare: () => Promise<Response>, elevation = async () => json({ elevation: [10, 70] })) =>
+    vi.fn(async (url: string | URL | Request) => (String(url).startsWith(OVERPASS_URL) ? main() : String(url).startsWith(OVERPASS_SPARE_URL) ? spare() : elevation()));
+
+  it('de hoofdserver weigert met 429: de reserve antwoordt en de kaart is er', async () => {
+    const f = byServer(async () => json({}, 429), async () => json(answer));
+    const r = await fetchNearbyTerrainResult(place, { fetchImpl: as(f) });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.server).toBe('spare');
+    expect(r.value.features.find((x) => x.kind === 'hill')?.heightM).toBe(60);
+    // De reserve kreeg dezelfde vraag, ook zonder exacte positie.
+    const spareCall = f.mock.calls.find(([u]) => String(u).startsWith(OVERPASS_SPARE_URL)) as unknown as [string, RequestInit];
+    expect(String(spareCall[1].body)).not.toContain('52.123456');
+  });
+
+  it('de hoofdserver antwoordt: de reserve wordt niet gevraagd', async () => {
+    const f = byServer(async () => json(answer), async () => json(answer));
+    await fetchNearbyTerrainResult(place, { fetchImpl: as(f) });
+    expect(f.mock.calls.some(([u]) => String(u).startsWith(OVERPASS_SPARE_URL))).toBe(false);
+  });
+
+  it('beide falen: de reden per server, met status', async () => {
+    const r = await fetchNearbyTerrainResult(place, { fetchImpl: as(byServer(async () => json({}, 504), async () => { throw new TypeError('Failed to fetch'); })) });
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.failure.tries.map(({ server, kind, status }) => ({ server, kind, status }))).toEqual([
+      { server: 'main', kind: 'refused', status: 504 },
+      { server: 'spare', kind: 'network', status: undefined },
+    ]);
+  });
+
+  it('een onleesbaar antwoord en een server die zelf zegt dat zijn tijd op was', async () => {
+    const r = await fetchNearbyTerrainResult(place, { fetchImpl: as(byServer(async () => new Response('<html>druk</html>', { status: 200 }), async () => json({ elements: [], remark: 'runtime error: Query timed out in "query" at line 1 after 10 seconds.' }))) });
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.failure.tries.map((t) => t.kind)).toEqual(['unreadable', 'timeout']);
+  });
+
+  it('een lege lijst met een remark is geen "er ligt niets": dat is een fout', async () => {
+    expect(await fetchNearbyTerrain(place, { fetchImpl: as(vi.fn(async () => json({ elements: [], remark: 'runtime error: out of memory' }))) })).toBeUndefined();
+  });
+
+  it('zonder netwerk op de telefoon: geen poging bij de reserve', async () => {
+    const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
+    try {
+      const f = vi.fn(async () => { throw new TypeError('offline'); });
+      const r = await fetchNearbyTerrainResult(place, { fetchImpl: as(f) });
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.failure.tries.map((t) => t.kind)).toEqual(['offline']);
+      expect(f).toHaveBeenCalledTimes(1);
+    } finally {
+      if (was) Object.defineProperty(globalThis, 'navigator', was);
+      else delete (globalThis as { navigator?: unknown }).navigator;
+    }
+  });
+
+  it('de tweede stap geeft alleen water en bos', async () => {
+    const mixed = { elements: [
+      { type: 'way', id: 11, center: { lat: 52.121, lon: 5.651 }, tags: { natural: 'water' } },
+      { type: 'way', id: 13, center: { lat: 52.123, lon: 5.653 }, tags: { leisure: 'park' } },
+      { type: 'way', id: 2, center: { lat: 52.121, lon: 5.651 }, tags: { highway: 'steps' } },
+    ] };
+    const r = await fetchScenery(place, { fetchImpl: as(vi.fn(async () => json(mixed))) });
+    expect(r.ok && r.value.map((f) => f.kind).sort()).toEqual(['water', 'wood']);
   });
 });

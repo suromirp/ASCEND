@@ -101,6 +101,32 @@ describe('je eigen beenindex in de back-up', () => {
     expect(s.legAnswers).toEqual([{ ...answers[0], legs: 'fris' }, answers[1]]);
   });
 
+  it('een besluit zonder ISO-tijdstip valt weg en telt: alleen de vorm van de app sorteert als tekst op tijd', async () => {
+    const ok = (at: string): LegFactorEntry => ({ at, factor: 1.15, source: 'akkoord' });
+    const raw = [
+      ok('2026-09-01T07:00:00.000Z'),
+      // Date.parse slikt ze allemaal, maar als tekst staan ze verkeerd tussen de rest.
+      ok('2026-09-02T09:00:00+02:00'), ok('2026-09-03T07:00:00Z'), ok('2026-09-04'), ok('Sep 5, 2026'), ok('2026-09-06 07:00:00.000Z'),
+      // De vorm, maar geen echt moment.
+      ok('2026-02-30T07:00:00.000Z'), ok('2026-09-07T25:00:00.000Z'),
+      ok('2026-08-01T06:00:00.000Z'),
+    ];
+    const f = migrateLegFactorLog(raw);
+    expect(f.skipped).toBe(7);
+    expect(f.list?.map((e) => e.at)).toEqual(['2026-08-01T06:00:00.000Z', '2026-09-01T07:00:00.000Z']);
+    // Wat de app zelf schrijft blijft altijd staan, dus een oude back-up importeert zoals eerst.
+    const now = new Date().toISOString();
+    expect(migrateLegFactorLog([ok(now)])).toEqual({ list: [ok(now)], skipped: 0 });
+    // Via de hele import: geteld als overgeslagen, de rest komt binnen.
+    await SettingsRepo.set({ legFactorLog: log });
+    const envelope = JSON.parse(JSON.stringify(await buildBackupEnvelope()));
+    envelope.payload.settings.legFactorLog = [...log, ok('2026-09-02T09:00:00+02:00')];
+    await wipeAllData();
+    const backup = await importEnvelope(envelope);
+    expect(backup.skippedInvalid).toBe(1);
+    expect((await SettingsRepo.get()).legFactorLog).toEqual(log);
+  });
+
   it('een kapotte rij valt weg en telt; een kapotte keuze ook', async () => {
     const a = migrateLegAnswers([answers[0], { date: 'nooit', legs: 'fris' }, { date: '2026-08-03', legs: 'heel erg' }, { date: '2026-08-04', legs: 'fris', upper: true, from: 'raar' }, { ...answers[0], legs: 'flink' }]);
     expect(a.list).toEqual([answers[0], { date: '2026-08-04', legs: 'fris' }]);
@@ -134,6 +160,22 @@ describe('het archief bij het opslaan van de ochtendchecks', () => {
     const s = await SettingsRepo.get();
     expect(s.legAnswers).toEqual([{ date: day(0).date, legs: 'stijf', from: 'zelf' }]);
     expect(s.morningCheckIns).toHaveLength(60);
+  });
+
+  it('een patch met ochtendchecks en legAnswers samen verliest niets: wat afvalt komt bij de lijst van de patch', async () => {
+    const sixty = Array.from({ length: 60 }, (_, i) => day(i));
+    await SettingsRepo.set({ morningCheckIns: sixty });
+    // Zoals een import: beide in één keer, met een eigen rij in legAnswers op een andere datum en een op day(0).
+    const own: LegAnswer = { date: addDays(today, -100), legs: 'spierpijn', from: 'zelf' };
+    const same: LegAnswer = { date: day(1).date, legs: 'flink' };
+    await SettingsRepo.set({ morningCheckIns: [...sixty, day(60), day(61)].slice(-60), legAnswers: [own, same] });
+    const s = await SettingsRepo.get();
+    // day(0) valt af en komt erbij; day(1) staat al in de patch en blijft zoals de patch hem gaf.
+    expect(s.legAnswers).toEqual([own, { date: day(0).date, legs: 'stijf', from: 'zelf' }, same]);
+    expect(s.morningCheckIns).toHaveLength(60);
+    // Valt er niets af, dan schrijft de patch precies zijn eigen lijst.
+    await SettingsRepo.set({ morningCheckIns: s.morningCheckIns, legAnswers: [own] });
+    expect((await SettingsRepo.get()).legAnswers).toEqual([own]);
   });
 
   it('vandaag ongedaan maken laat het archief met rust', async () => {

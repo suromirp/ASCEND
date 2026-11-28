@@ -6,6 +6,7 @@
 // docs/beslissingen/2026-11-11-briefing.md.
 
 import type { RouteProposal, RouteStyle, RouteTarget } from '../models/route';
+import type { TerrainFailure, TerrainServerFailure } from '../models/nearbyTerrain';
 import { formatNumberNL } from '../utils/number';
 import { BIG_ROAD_LEAD, BIG_ROAD_NOTE_M, LONGER_WALK_LEAD, ascentOverLead, ascentOverLine, bigRoadLine, deadEndLine, longerWalkLine, loopMinutes, proposalFacts, proposalTitle, shortLine, tooShort, walkTooLong } from './routePlanner';
 import { routeActionLine, type RouteFileLine, type RouteSendOutcome, type SendLine } from './routeSend';
@@ -112,11 +113,36 @@ export const MAP_MISSING_LINE = 'Er is geen actuele kaart van de omgeving, dus d
 export const MAP_FETCHING_LINE = 'De kaart ophalen.';
 export const MAP_FAILED_LINE = 'De kaart kwam niet binnen. Probeer het later nog eens.';
 export type MapRetryState = 'idle' | 'busy' | 'failed';
+
+// I-172: waarom de kaart niet binnenkwam, in één droge zin, per server die het probeerde. Zo is de telefoon de meting.
+const SERVER_WORD: Record<TerrainServerFailure['server'], string> = { main: 'kaartserver', spare: 'reserveserver' };
+const seconds = (ms: number) => `${Math.max(1, Math.round(ms / 1000))} seconden`;
+function tryText(t: TerrainServerFailure): string {
+  if (t.kind === 'timeout') return `antwoordde niet binnen ${seconds(t.ms)}`;
+  if (t.kind === 'network' || t.kind === 'offline') return 'was niet te bereiken';
+  if (t.kind === 'unreadable') return 'gaf een onleesbaar antwoord';
+  if (t.status === 429) return 'weigerde de vraag (status 429, te veel vragen)';
+  if (t.status === 504) return 'weigerde de vraag (status 504, te druk)';
+  return t.status !== undefined ? `weigerde de vraag (status ${t.status})` : 'weigerde de vraag';
+}
+export function mapFailureLine(failure: TerrainFailure | undefined): string {
+  if (!failure) return '';
+  if (failure.gaveUpAfterS !== undefined) return `De kaart was er niet binnen ${failure.gaveUpAfterS} seconden en wordt nog opgehaald.`;
+  if (failure.tries.length === 0) return '';
+  if (failure.tries.some((t) => t.kind === 'offline')) return 'Je telefoon had geen netwerk.';
+  const text = failure.tries.map((t) => `de ${SERVER_WORD[t.server]} ${tryText(t)}`).join(', ');
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
+}
+
 // `tries`: de hoeveel-ste poging (1 is de eerste). Lukt het opnieuw niet, dan staat er niet dezelfde zin als net:
-// Opnieuw proberen geeft elke keer een nieuwe, zichtbare uitkomst (I-163).
-export const mapFailedAgainLine = (tries: number): string => `De kaart kwam weer niet binnen (poging ${tries}). Probeer het later nog eens.`;
-export const mapRetryLine = (state: MapRetryState, tries = 1): string =>
-  state === 'busy' ? MAP_FETCHING_LINE : state === 'failed' ? (tries > 1 ? mapFailedAgainLine(tries) : MAP_FAILED_LINE) : MAP_MISSING_LINE;
+// Opnieuw proberen geeft elke keer een nieuwe, zichtbare uitkomst (I-163). Met de reden (I-172) erbij.
+export const mapFailedAgainLine = (tries: number, reason = ''): string => `De kaart kwam weer niet binnen (poging ${tries}).${reason ? ` ${reason}` : ''} Probeer het later nog eens.`;
+export function mapRetryLine(state: MapRetryState, tries = 1, failure?: TerrainFailure): string {
+  const reason = mapFailureLine(failure);
+  if (state === 'busy') return MAP_FETCHING_LINE;
+  if (state === 'failed') return tries > 1 ? mapFailedAgainLine(tries, reason) : reason ? `De kaart kwam niet binnen. ${reason} Probeer het later nog eens.` : MAP_FAILED_LINE;
+  return reason ? `Er is geen actuele kaart van de omgeving, dus de lussen zijn zonder heuvels gezocht. ${reason} Probeer het opnieuw voor je een route kiest.` : MAP_MISSING_LINE;
+}
 // De kaart van de omgeving ontbrak echt (geen kaart, niet een oude): alleen dan de regel bovenaan.
 export const mapMissing = (plans: { map?: 'none' | 'old' } | undefined): boolean => plans?.map === 'none';
 

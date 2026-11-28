@@ -5,6 +5,8 @@ import { ExerciseBlock } from './ExerciseBlock';
 import { prescriptionLine, type BlockActions } from './forgeWorkoutHelpers';
 import { resolveStrengthSettings } from '../../engine/strengthSettings';
 import type { WorkoutExercise, WorkoutRow } from '../../engine/forgeWorkout';
+import { resumeDraft } from '../../engine/forgeInput';
+import { draftFromStore, type WorkoutDraft } from './forgeDraft';
 import menusSource from './ForgeMenus.tsx?raw';
 import blockSource from './ExerciseBlock.tsx?raw';
 
@@ -45,6 +47,27 @@ describe('kolom Voorschrift weg', () => {
   it('het veld column van een concept van eerder wordt niet meer gelezen', () => {
     expect(blockSource).not.toContain("column === 'previous'");
     expect(cssSource).toContain('.forge-grid');
+  });
+  it('een oud concept met column herstelt zonder verloren invoer (I-168)', () => {
+    // Zoals het in de opslag lag: met het oude veld column, de eerste set afgevinkt met eigen getallen, de tweede getypt.
+    const old = {
+      v: 1, savedAt: 1_700_000_100_000, startedAt: 1_700_000_000_000, column: 'previous',
+      exercises: [bench([row(0, 62.5, { reps: 7, done: true, edited: true, doneAt: 1_700_000_050_000 }), row(1, 57.5, { reps: 9, edited: true })])],
+    };
+    for (const column of ['previous', 'target']) {
+      const restored = draftFromStore(JSON.parse(JSON.stringify({ ...old, column })) as Partial<WorkoutDraft>);
+      expect(restored, column).toBeDefined();
+      // Het plan van nu zegt 60 kg; wat je deed en typte blijft staan.
+      const [ex] = resumeDraft(restored!.exercises, restored!.eased, false, [bench([row(0, 60), row(1, 60)])]);
+      expect(ex.rows.map((r) => [r.weightKg, r.reps, r.done])).toEqual([[62.5, 7, true], [57.5, 9, false]]);
+      const html = block(ex);
+      expect(html).toContain('>Vorige keer<');
+      expect(html).toContain('aria-label="Gewicht, set 1: 62,5"');
+      expect(html).toContain('aria-label="Herhalingen, set 1: 7"');
+      expect(html).toContain('aria-label="Gewicht, set 2: 57,5"');
+      expect(html).toContain('aria-label="Herhalingen, set 2: 9"');
+      expect(html).not.toContain('Toon vorige keer');
+    }
   });
 });
 

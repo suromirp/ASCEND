@@ -1781,16 +1781,16 @@ export const EXERCISE_GUIDES: Record<string, ExerciseGuide> = {
   },
   'farmers-carry': {
     short: [
-      'Loop rechtop met een gewicht in elke hand.',
+      'Loop rechtop met een dumbbell in elke hand.',
       'Schouders laag, borst open, korte stappen.',
       'Hangen je schouders voor? Zet neer en kies lichter.',
     ],
-    setup: 'Pak twee zware gewichten op door je heupen te buigen en je rug recht te houden. Sta rechtop, schouders naar achteren en omlaag, armen langs je lichaam.',
-    movement: 'Loop met korte, rustige stappen een vaste afstand of tijd. Houd je borst open, je blik vooruit en je grip stevig. Zet de gewichten neer door je heupen en knieën te buigen, niet door voorover te hangen.',
+    setup: 'Pak twee zware dumbbells op door je heupen te buigen en je rug recht te houden. Sta rechtop, schouders naar achteren en omlaag, armen langs je lichaam.',
+    movement: 'Loop met korte, rustige stappen een vaste afstand of tijd. Houd je borst open, je blik vooruit en je grip stevig. Zet de dumbbells neer door je heupen en knieën te buigen, niet door voorover te hangen.',
     tempo: 'Rustige, korte stappen zonder te zwaaien. Adem gewoon door.',
     mistakes: [
       { fault: 'Je hangt voorover of je schouders zakken voor.', fix: 'Kies lichter en houd je borst open.' },
-      { fault: 'De gewichten zwaaien tegen je benen.', fix: 'Loop korter en houd je armen stil.' },
+      { fault: 'De dumbbells zwaaien tegen je benen.', fix: 'Loop korter en houd je armen stil.' },
     ],
   },
   'front-squat': {

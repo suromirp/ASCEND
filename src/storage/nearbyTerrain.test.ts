@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MetaRepo, wipeAllData } from './database';
 import { buildBackupEnvelope } from './backupExport';
-import { clearExactTerrain, getNearbyTerrain, grantTerrainConsent, hasTerrainConsent, refreshNearbyTerrain, terrainKey, TERRAIN_FETCH_DAYS } from './nearbyTerrain';
+import { clearExactTerrain, getNearbyTerrain, getTerrainFailure, grantTerrainConsent, hasTerrainConsent, refreshNearbyTerrain, terrainKey, TERRAIN_FETCH_DAYS } from './nearbyTerrain';
+import { OVERPASS_SPARE_URL } from '../integrations/overpass';
 
 // Nagemaakte plekken en antwoorden: geen netwerk.
 const place = { name: 'Ergens', lat: 52.123456, lon: 5.654321 };
@@ -173,6 +174,9 @@ describe('heuvels in de buurt in de opslag', () => {
     const stored = JSON.stringify(await getNearbyTerrain(place));
     expect(stored).not.toContain('Ergens');
     expect(stored).not.toContain('52.123456');
+    // Ook de reden van een mislukte ophaling (I-172) gaat niet mee.
+    await refreshNearbyTerrain({ name: '', lat: 40, lon: 3 }, { fetchImpl: as(vi.fn(async () => new Response('{}', { status: 429 }))) });
+    expect(await getTerrainFailure({ name: '', lat: 40, lon: 3 })).toBeDefined();
     const backup = JSON.stringify(await buildBackupEnvelope());
     expect(backup).not.toContain('nearbyTerrain');
     expect(backup).not.toContain('"source":"osm"');
@@ -182,5 +186,63 @@ describe('heuvels in de buurt in de opslag', () => {
     expect(await hasTerrainConsent()).toBe(false);
     await grantTerrainConsent();
     expect(await hasTerrainConsent()).toBe(true);
+  });
+});
+
+describe('de reden van een mislukte kaart en de twee stappen (I-172)', () => {
+  const status = (code: number) => vi.fn(async () => new Response('{}', { status: code }));
+
+  it('bewaart waarom de kaart niet kwam, per server, en wist dat na een gelukte ophaling', async () => {
+    const now = new Date('2026-11-28T08:00:00.000Z');
+    expect(await refreshNearbyTerrain(place, { fetchImpl: as(status(429)), now })).toBeUndefined();
+    const failure = await getTerrainFailure(place);
+    expect(failure?.tries.map((t) => [t.server, t.kind, t.status])).toEqual([['main', 'refused', 429], ['spare', 'refused', 429]]);
+    // Bewaard op dit toestel, ook na het geheugen (zelfde sleutelruimte als de cache, zonder naam).
+    expect(JSON.stringify(await MetaRepo.get('nearbyTerrainFailure'))).not.toContain('Ergens');
+    await refreshNearbyTerrain(place, { fetchImpl: as(ok()), now });
+    expect(await getTerrainFailure(place)).toBeUndefined();
+  });
+
+  it('de eerste stap vraagt geen water en bos; Soort vraagt ze daarna als tweede stap, zonder de heuvels opnieuw', async () => {
+    const now = new Date('2026-11-28T08:00:00.000Z');
+    const bodies: string[] = [];
+    const scenery = { elements: [{ type: 'way', id: 9, center: { lat: 52.122, lon: 5.652 }, tags: { natural: 'water' } }] };
+    const f = vi.fn(async (_u: string, init: RequestInit) => {
+      const body = decodeURIComponent(String(init.body));
+      bodies.push(body);
+      return new Response(JSON.stringify(body.includes('"natural"="water"') ? scenery : answer), { status: 200 });
+    });
+    const first = await refreshNearbyTerrain(place, { fetchImpl: as(f), now });
+    expect(first?.scenery).toBeUndefined();
+    expect(bodies[0]).not.toContain('"natural"="water"');
+    const second = await refreshNearbyTerrain(place, { fetchImpl: as(f), now, needScenery: true });
+    expect(second?.scenery).toBe(true);
+    expect(second?.features.map((x) => x.kind).sort()).toEqual(['steps', 'water']);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toContain('"natural"="water"');
+    expect(bodies[1]).not.toContain('"highway"');
+  });
+
+  it('lukt de tweede stap niet, dan blijven de heuvels staan, zonder water en bos', async () => {
+    const now = new Date('2026-11-28T08:00:00.000Z');
+    await refreshNearbyTerrain(place, { fetchImpl: as(ok()), now });
+    const t = await refreshNearbyTerrain(place, { fetchImpl: as(status(504)), now, needScenery: true });
+    expect(t?.features.map((x) => x.kind)).toEqual(['steps']);
+    expect(t?.scenery).toBeUndefined();
+  });
+
+  it('de hoofdserver weigert: de reserve vult de kaart en er blijft geen reden achter', async () => {
+    const f = vi.fn(async (u: string) => (String(u).startsWith(OVERPASS_SPARE_URL) ? new Response(JSON.stringify(answer), { status: 200 }) : new Response('{}', { status: 504 })));
+    expect((await refreshNearbyTerrain(place, { fetchImpl: as(f) }))?.features).toHaveLength(1);
+    expect(await getTerrainFailure(place)).toBeUndefined();
+  });
+
+  it('wist de reden rond een eigen startpunt samen met dat punt', async () => {
+    const exact = { name: '', lat: 51.43211, lon: 5.12345 };
+    await refreshNearbyTerrain(exact, { fetchImpl: as(status(429)), exact: true });
+    expect(await getTerrainFailure(exact, true)).toBeDefined();
+    await clearExactTerrain();
+    expect(await getTerrainFailure(exact, true)).toBeUndefined();
+    expect(JSON.stringify(await MetaRepo.get('nearbyTerrainFailure') ?? {})).not.toContain('51.4321');
   });
 });

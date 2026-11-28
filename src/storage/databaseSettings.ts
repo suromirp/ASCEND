@@ -792,9 +792,12 @@ export const SettingsRepo = {
     return MetaRepo.update<AppSettings>('settings', (stored) => {
       const next = { ...DEFAULT_SETTINGS, ...stored, ...patch };
       // Wat vooraan uit de 60 ochtendchecks valt, bewaart je eigen beenindex (engine/legIndexLearning.ts#archiveLegAnswers).
-      if (patch.morningCheckIns && !patch.legAnswers) {
-        const kept = archiveLegAnswers(stored?.legAnswers, stored?.morningCheckIns, patch.morningCheckIns, todayISO());
-        if (kept !== stored?.legAnswers) next.legAnswers = kept;
+      // Ook als de patch zelf legAnswers meegeeft (een import schrijft beide): dan komt wat afvalt bij de lijst van de
+      // patch, die verder blijft zoals hij is. Zonder dat gingen de ochtenden die het toestel kwijtraakt verloren.
+      if (patch.morningCheckIns) {
+        const base = patch.legAnswers ?? stored?.legAnswers;
+        const kept = archiveLegAnswers(base, stored?.morningCheckIns, patch.morningCheckIns, todayISO());
+        if (kept !== base) next.legAnswers = kept;
       }
       return next;
     });

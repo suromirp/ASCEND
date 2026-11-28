@@ -199,6 +199,9 @@ export function candidatePlanned(
     const distance = Math.abs(Date.parse(`${session.scheduledDate}T00:00:00Z`) - dayMs) / 86_400_000;
     if (!options.anyKind && !fitsSession(session, template, distance)) continue;
     if (options.sameDayOnly ? distance !== 0 : distance > 6) continue;
+    // Een ijktocht is een meting op zijn eigen dag: een tocht van een andere dag wordt hem nooit, ook niet bij
+    // Andere training. Anders wordt een gewone wandeling van een paar dagen ernaast de meting (I-170).
+    if (distance !== 0 && hasRole(template, 'calibration')) continue;
     matches.push({ session, template, distance });
   }
 

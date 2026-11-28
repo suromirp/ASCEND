@@ -220,6 +220,16 @@ function idsIn(slots: ExercisePrescription[]): Set<string> {
   return new Set(slots.map((s) => exerciseKey(s.id, s.exerciseName).exercise?.id).filter((id): id is string => !!id));
 }
 
+// De oefening die Spieren voor de berg voor een spier kiest. Nooit een ladderstap (`Exercise.ladder`): die hoort bij
+// Calisthenics en het voorstel voor een ladder (engine/ladderAddProposal.ts), en zou hier de startdosis van een stap
+// krijgen (addedPrescription: 3 keer 5) in plaats van een bereik. De squat op één been heeft de bilspieren als
+// hoofdspier, dus zonder deze regel kon hij ooit gekozen worden.
+export function mountainPickFor(muscle: MuscleGroup, inTarget: ReadonlySet<string>, profile: Pick<GymProfile, 'barsKg'>): Exercise | undefined {
+  return EXERCISES
+    .filter((e) => e.primary.includes(muscle) && !e.ladder && !isBalance(e) && !inTarget.has(e.id) && (e.resistance !== 'barbell' || profile.barsKg.length > 0))
+    .sort((a, b) => a.primary.length - b.primary.length || RESISTANCE_ORDER.indexOf(a.resistance) - RESISTANCE_ORDER.indexOf(b.resistance) || a.name.localeCompare(b.name))[0];
+}
+
 // De ene melding van de weekterugblik, of null. Geen melding als de training waar hij in zou komen zo'n spier al
 // als hoofdspier heeft (dan ontbreekt hij niet in het plan), als er geen krachttraining is om hem aan toe te
 // voegen, of als je de laatste weken "Liever niet" zei voor die spier.
@@ -238,9 +248,7 @@ export function mountainMuscleProposal(input: MuscleProposalInput): MusclePropos
     if (quiet(short.muscle)) continue;
     const muscle = short.muscle as MuscleGroup;
     if ([...inPlan].some((id) => { const e = exerciseById(id); return !!e && !isBalance(e) && e.primary.includes(muscle); })) continue;
-    const pick = EXERCISES
-      .filter((e) => e.primary.includes(muscle) && !isBalance(e) && !inTarget.has(e.id) && (e.resistance !== 'barbell' || input.profile.barsKg.length > 0))
-      .sort((a, b) => a.primary.length - b.primary.length || RESISTANCE_ORDER.indexOf(a.resistance) - RESISTANCE_ORDER.indexOf(b.resistance) || a.name.localeCompare(b.name))[0];
+    const pick = mountainPickFor(muscle, inTarget, input.profile);
     if (!pick) continue;
     return { ...short, templateId: target.id, templateName: target.name, exerciseId: pick.id, exerciseName: pick.name, ...addedPrescription(pick) };
   }

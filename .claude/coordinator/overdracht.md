@@ -1,5 +1,13 @@
 # Overdracht coördinator ASCEND
 
+## Bouwmoment 28 november (extra, branch claude/bouwmoment-28nov)
+
+- Opdracht coördinator: I-172 voorop (kaart van de omgeving), daarna I-166 tot en met I-171; I-173 en I-174 alleen in de Inbox (gedaan, hoogste code I-174). Eigenaar antwoordt niet: advies geldt, elke keuze in de melding.
+- I-172 gebouwd: reden per server bewaard (nooit in back-up), 13 s per server boven [timeout:10], reserve overpass.private.coffee (niet mail.ru, privacy van de plek), vraag in twee stappen (hellingen eerst, water en groen daarna), test "kaart er, geen helling". Besluit docs/beslissingen/2026-11-28-kaart-van-de-omgeving.md.
+- Sporen gemerged: ladder en beenindex (I-167, I-171), melding en stapkaart (I-166, I-169), ijktocht en feestdagen (I-170, I-168; besluit 2026-11-28-ijktocht-telt-alleen-aangewezen.md). Merge-commit 4d3dbc0.
+- Nog: volle controles, één Warden (opus) en één Lookout (sonnet, ook routeblad zonder kaart), Moet herstellen, origin/main ophalen, squash, backlog:bij, kostenregels, eigenaar.md, melding met create_trigger naar session_01LnDpSjkesdr3Yd8mZZV9XL (naam "Bouwmoment 28 nov klaar", nooit fire_trigger).
+- Niet gemeten: echte Overpass vanaf een telefoon en CORS van private.coffee.
+
 ## Backlogsessie C, beenindex (Rooster ronde 6, branch claude/beenindex-26nov)
 
 - Opdracht eigenaar: geen proefversie, moet kloppen. Sportwetenschapper klaar: docs/onderzoek/Beenindex leert van je ochtenden.md (factor k op de som van de trainingen, 0,7 tot 1,4, vanaf 20 gewogen ijkpunten, krimp naar 1, stap hoogstens 0,15, één voorstel per 28 dagen; beslissers rekenen met max(1,k), alleen de woorden volgen k onder 1; regels F1 tot F13 nooit soepeler).

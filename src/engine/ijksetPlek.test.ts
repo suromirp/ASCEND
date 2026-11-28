@@ -21,4 +21,11 @@ describe('IJkset, de plek in Instellingen', () => {
     expect(src.indexOf('id="forge-ijkset"')).toBeGreaterThan(src.indexOf('id="bundel-weergave"'));
     expect(src.indexOf('id="forge-ijkset"')).toBeLessThan(src.indexOf('title="In de sportschool"'));
   });
+
+  // I-169: na R10 vonden "ziek" en "per week" de IJkset niet meer.
+  it('"ziek" en "per week" vinden de IJkset weer', () => {
+    for (const q of ['ziek', 'per week']) {
+      expect(searchSettings(q, SETTINGS_INDEX).map((r) => r.item.id), q).toContain('forge-ijkset');
+    }
+  });
 });
