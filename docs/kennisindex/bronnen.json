@@ -4918,17 +4918,17 @@
    ],
    "kern": "Stap 3 van de stemgids voor de Forge-tab (R10): puntkomma's in zinnen op het scherm zijn twee zinnen, het droge feit eerst, en de Forge-uitleg in Instellingen is ingekort van gemiddeld 98 naar 77 woorden per onderwerp; zorg en de licentie van de tekeningen blijven volledig.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-11-28-kaart-van-de-omgeving.md": {
+   "onderwerpen": [
+    "koppelingen-en-data",
+    "lopen-en-tests"
+   ],
+   "kern": "De kaart van de omgeving (Overpass, I-172): de reden van een mislukte kaart per server bewaard en in één zin in het blad, reserveserver overpass.private.coffee, onze grens 13 s boven de [timeout:10] van de vraag, eerst hellingen en paden en pas voor Soort water en bos.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-24-route-per-training.md"
+   ]
   }
- },
- "docs/beslissingen/2026-11-28-kaart-van-de-omgeving.md": {
-  "onderwerpen": [
-   "koppelingen-en-data",
-   "lopen-en-tests"
-  ],
-  "kern": "De kaart van de omgeving (Overpass, I-172): de reden van een mislukte kaart per server bewaard en in één zin in het blad, reserveserver overpass.private.coffee, onze grens 13 s boven de [timeout:10] van de vraag, eerst hellingen en paden en pas voor Soort water en bos.",
-  "stand": "geldt",
-  "vultAan": [
-   "docs/beslissingen/2026-11-24-route-per-training.md"
-  ]
  }
 }
