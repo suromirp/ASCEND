@@ -3,14 +3,17 @@
 //
 // Eén sleutel in de meta-opslag, nooit in de back-up: de feestdagen zijn altijd opnieuw op te halen
 // (storage/backupExport.ts leest alleen de sleutels die het noemt). Per land en jaar eens opgehaald;
-// vanaf december ook het volgende jaar. Een mislukte poging wordt niet als "geen feestdagen" bewaard,
-// alleen als laatste uitkomst (`failure`), zodat de app zegt dat het niet lukte en het bij de volgende
-// opening opnieuw probeert. Offline gaat alles door met wat er al staat.
+// vanaf december ook het volgende jaar. Een mislukte poging wordt nooit bewaard, ook niet als "geen
+// feestdagen": de uitkomst van de poging (`HolidayRefresh`, status failed met zijn soort) zegt dat het niet
+// lukte, en bij de volgende opening wordt het opnieuw geprobeerd. Een oud veld `failure` in de opslag wordt
+// niet meer gelezen en valt bij de volgende keer schrijven weg (I-168). Offline gaat alles door met wat er al staat.
+// Ophalen gaat via de adapter (integrations/publicHolidays.ts#publicHolidaysAdapter).
 //
 // Alles samen heeft een grens van vijftien seconden, elke aanvraag tien. Gooit nooit.
 
 import { MetaRepo } from './database';
-import { fetchPublicHolidays, type FetchOptions } from '../integrations/publicHolidays';
+import { makePublicHolidaysAdapter, publicHolidaysAdapter, type FetchOptions } from '../integrations/publicHolidays';
+import type { DataSourceAdapter } from '../integrations/types';
 import { holidayYearsDue, type HolidayYear } from '../engine/publicHolidays';
 import type { PublicHoliday } from '../models/publicHoliday';
 import { todayISO } from '../utils/dates';
@@ -23,8 +26,6 @@ export type HolidayFailure = 'offline' | 'timeout' | 'failed';
 
 interface HolidayStore {
   years: HolidayYear[];
-  // De laatste poging die mislukte, per land; weg zodra het lukt.
-  failure?: { country: string; kind: HolidayFailure; at: string };
 }
 
 export interface HolidayRefresh {
@@ -48,9 +49,7 @@ export async function readHolidayStore(): Promise<HolidayStore> {
       ? r!.years.filter((y): y is HolidayYear => !!y && typeof y.country === 'string' && typeof y.year === 'number' && typeof y.fetchedAt === 'string' && Array.isArray(y.holidays))
         .map((y) => ({ ...y, holidays: y.holidays.filter(isHoliday) }))
       : [];
-    const f = r?.failure;
-    const failure = f && typeof f.country === 'string' && typeof f.at === 'string' && (f.kind === 'offline' || f.kind === 'timeout' || f.kind === 'failed') ? f : undefined;
-    return { years, ...(failure ? { failure } : {}) };
+    return { years };
   } catch {
     return { years: [] };
   }
@@ -83,6 +82,8 @@ const running = new Map<string, Promise<HolidayRefresh>>();
 
 export interface RefreshOptions extends FetchOptions {
   enabled: boolean;
+  // De bron; zonder de vaste adapter (met `fetchImpl` of `timeoutMs` een adapter met die keuzes).
+  adapter?: DataSourceAdapter;
   country: string;
   today?: string;
   now?: Date;
@@ -106,18 +107,17 @@ async function refresh(options: RefreshOptions): Promise<HolidayRefresh> {
   const store = await readHolidayStore();
   const due = holidayYearsDue(store.years, country, today);
   if (due.length === 0) return { status: 'ready', holidays: holidaysOf(store, country) };
-  const failed = async (kind: HolidayFailure): Promise<HolidayRefresh> => {
-    const latest = await readHolidayStore();
-    await write({ ...latest, failure: { country, kind, at: now.toISOString() } });
-    return { status: 'failed', failure: kind, holidays: holidaysOf(latest, country) };
-  };
+  const failed = async (kind: HolidayFailure): Promise<HolidayRefresh> => ({ status: 'failed', failure: kind, holidays: holidaysOf(await readHolidayStore(), country) });
+  const adapter = options.adapter ?? (options.fetchImpl || options.timeoutMs !== undefined ? makePublicHolidaysAdapter({ fetchImpl: options.fetchImpl, timeoutMs: options.timeoutMs }) : publicHolidaysAdapter);
+  const fetchYear = adapter.fetchPublicHolidays;
+  if (!fetchYear) return failed('failed');
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return failed('offline');
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   const limit = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), options.limitMs ?? HOLIDAYS_LIMIT_MS); });
   try {
     const fetched = await Promise.race([
-      Promise.all(due.map(async (year) => ({ country, year, fetchedAt: now.toISOString(), holidays: await fetchPublicHolidays(year, country, options) }))),
+      Promise.all(due.map(async (year) => ({ country, year, fetchedAt: now.toISOString(), holidays: await fetchYear(year, country) }))),
       limit,
     ]);
     const latest = await readHolidayStore();
@@ -125,7 +125,7 @@ async function refresh(options: RefreshOptions): Promise<HolidayRefresh> {
     const years = [...fetched, ...latest.years.filter((y) => !fetched.some((f) => f.country === y.country && f.year === y.year))]
       .filter((y) => y.year >= keepFrom)
       .slice(0, MAX_YEARS);
-    const next: HolidayStore = { years, ...(latest.failure && latest.failure.country !== country ? { failure: latest.failure } : {}) };
+    const next: HolidayStore = { years };
     await write(next);
     return { status: 'fetched', holidays: holidaysOf(next, country) };
   } catch (err) {

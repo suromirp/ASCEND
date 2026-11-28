@@ -56,10 +56,31 @@ describe('feestdagen ophalen en bewaren', () => {
     const bad = vi.fn(async () => new Response('kapot', { status: 500 }));
     const r = await refreshPublicHolidays({ ...base, fetchImpl: as(bad) });
     expect(r).toEqual({ status: 'failed', failure: 'failed', holidays: [] });
-    expect((await readHolidayStore()).failure).toEqual({ country: 'NL', kind: 'failed', at: base.now.toISOString() });
+    // De mislukking staat alleen in de uitkomst, niet in de opslag (I-168: niets las hem).
+    expect(await MetaRepo.get(HOLIDAYS_KEY)).toBeUndefined();
     const f = ok();
     expect((await refreshPublicHolidays({ ...base, fetchImpl: as(f) })).status).toBe('fetched');
-    expect((await readHolidayStore()).failure).toBeUndefined();
+    expect(await readHolidayStore()).toEqual({ years: expect.any(Array) });
+  });
+
+  it('een oud veld failure in de opslag wordt niet gelezen en valt bij het schrijven weg', async () => {
+    await MetaRepo.set(HOLIDAYS_KEY, { years: [], failure: { country: 'NL', kind: 'offline', at: '2027-03-19T08:00:00.000Z' } });
+    expect(await readHolidayStore()).toEqual({ years: [] });
+    await refreshPublicHolidays({ ...base, fetchImpl: as(ok()) });
+    expect(Object.keys((await MetaRepo.get<Record<string, unknown>>(HOLIDAYS_KEY))!)).toEqual(['years']);
+  });
+
+  it('ophalen loopt via de adapter (integrations/types.ts)', async () => {
+    const fetchPublicHolidays = vi.fn(async (year: number, country: string) => [{ date: `${year}-12-25`, name: 'Eerste Kerstdag', country, source: 'test' }]);
+    const r = await refreshPublicHolidays({ ...base, adapter: { id: 'test', label: 'Test', isConnected: () => true, fetchPublicHolidays } });
+    expect(r.status).toBe('fetched');
+    expect(fetchPublicHolidays).toHaveBeenCalledWith(2027, 'NL');
+    expect(r.holidays.map((h) => h.source)).toEqual(['test']);
+    // Een adapter zonder feestdagen: een zichtbare mislukking, geen leeg jaar.
+    await wipeAllData();
+    const none = await refreshPublicHolidays({ ...base, adapter: { id: 'leeg', label: 'Leeg', isConnected: () => true } });
+    expect(none).toEqual({ status: 'failed', failure: 'failed', holidays: [] });
+    expect(await MetaRepo.get(HOLIDAYS_KEY)).toBeUndefined();
   });
 
   it('tijdsgrens: een antwoord dat niet komt, stopt en meldt het', async () => {

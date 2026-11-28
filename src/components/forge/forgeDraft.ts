@@ -43,6 +43,13 @@ export interface WorkoutDraft {
   calAccepted?: boolean;
 }
 
+// Een bewaard concept zoals het uit de opslag komt: bruikbaar als het van deze versie is, oefeningen heeft en een
+// starttijd. Velden van een ouder concept (zoals `column`) blijven staan en worden verder niet gelezen.
+export function draftFromStore(d: Partial<WorkoutDraft> | undefined): WorkoutDraft | undefined {
+  if (!d || d.v !== DRAFT_VERSION || !Array.isArray(d.exercises) || typeof d.startedAt !== 'number') return undefined;
+  return d as WorkoutDraft;
+}
+
 // Of de ijkset in deze training aangenomen is: het bewaarde Akkoord, anders of de rij erin staat.
 export function calAcceptedOf(restored: Pick<WorkoutDraft, 'calAccepted' | 'exercises'> | undefined): boolean {
   if (restored && typeof restored.calAccepted === 'boolean') return restored.calAccepted || hasCalibrationRow(restored.exercises);

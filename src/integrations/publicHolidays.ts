@@ -60,10 +60,14 @@ export async function fetchPublicHolidays(year: number, country: string, options
   }
 }
 
-// De bron achter de generieke vorm (integrations/types.ts). Er is niets te koppelen: hij is er altijd.
-export const publicHolidaysAdapter: DataSourceAdapter = {
-  id: PUBLIC_HOLIDAYS_SOURCE,
-  label: 'Nager.Date',
-  isConnected: () => true,
-  fetchPublicHolidays: (year, country) => fetchPublicHolidays(year, country),
-};
+// De bron achter de generieke vorm (integrations/types.ts). Er is niets te koppelen: hij is er altijd. De opslag
+// (storage/publicHolidays.ts) vraagt alleen via de adapter; `options` is voor een test met een nagemaakte fetch.
+export function makePublicHolidaysAdapter(options: FetchOptions = {}): DataSourceAdapter {
+  return {
+    id: PUBLIC_HOLIDAYS_SOURCE,
+    label: 'Nager.Date',
+    isConnected: () => true,
+    fetchPublicHolidays: (year, country) => fetchPublicHolidays(year, country, options),
+  };
+}
+export const publicHolidaysAdapter: DataSourceAdapter = makePublicHolidaysAdapter();

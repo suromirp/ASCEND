@@ -15,7 +15,7 @@
 import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
 import type { IllnessEpisode } from '../models/illness';
 import { activeIllness } from './illness';
-import { idHasRole, isTestOrRace } from './templateRoles';
+import { hasRole, idHasRole, isTestOrRace } from './templateRoles';
 import { awayPeriods } from './leave';
 import type { LeavePeriod } from '../models/leave';
 import { lockLevel } from './weekValidator';
@@ -210,7 +210,8 @@ export function linkCandidates(input: LinkInput): Map<string, SessionLog> {
     const near = unlogged
       .filter((m) => sameLinkKind(log, logTemplate, m.template) || fitsChosenWayLog(log, m.session, m.template, input.places))
       .map((m) => ({ m, d: Math.abs(daysBetween(log.completedDate, m.session.scheduledDate)) }))
-      .filter((x) => x.d <= LINK_WINDOW_DAYS && !links.has(x.m.session.id))
+      // Een ijktocht alleen op zijn eigen dag: een wandeling van een andere dag wordt nooit de meting (I-170).
+      .filter((x) => x.d <= (hasRole(x.m.template, 'calibration') ? 0 : LINK_WINDOW_DAYS) && !links.has(x.m.session.id))
       .sort((a, b) => a.d - b.d || a.m.session.scheduledDate.localeCompare(b.m.session.scheduledDate));
     const best = near[0]?.m;
     // Hoort de log het dichtst bij de training van vandaag of later, dan is er niets te vragen.
