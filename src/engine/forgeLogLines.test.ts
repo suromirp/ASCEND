@@ -96,7 +96,7 @@ describe('linesPerSet', () => {
     const changes = linesPerSet(events, { logged, view: 'wijzigingen' });
     expect(changes[0].lines).toHaveLength(1);
     expect(changes[0].lines[0]).toMatchObject({ set: '2', kg: 85, reps: 7, rir: 0, heaviest: true });
-    expect(changes[0].lines[0].reason).toBe('Zwaarder gezet omdat je vorige set makkelijker ging dan gepland en zelf aangepast.');
+    expect(changes[0].lines[0].reason).toBe('Zwaarder gezet omdat je vorige set beter ging dan Forge vroeg en zelf aangepast.');
     const all = linesPerSet(events, { logged, view: 'alle' });
     expect(all[0].lines.map((l) => [l.set, l.rirAssumed ?? false])).toEqual([['W1', false], ['1', true], ['2', false]]);
   });
@@ -212,7 +212,7 @@ describe('linesPerSet', () => {
     const [made] = deriveChanges(before, after, { kind: 'meegerekend', via: { slot: 'lp', rowId: 's1' } }, T0, () => 'm1');
     expect(made).toMatchObject({ kind: 'meegerekend', set: '3', via: '1' });
     const [g] = linesPerSet([made], { workout: after, view: 'wijzigingen' });
-    expect(g.lines[0].reason).toBe('Lichter gezet omdat set 1 zwaarder ging dan gepland.');
+    expect(g.lines[0].reason).toBe('Lichter gezet omdat set 1 zwaarder ging dan Forge vroeg.');
     const reps = { ...made, id: 'm2', from: { kg: 75, reps: 10 }, to: { kg: 75, reps: 8 } };
     expect(linesPerSet([reps], { workout: after, view: 'wijzigingen' })[0].lines[0].reason).toBe('Herhalingen aangepast aan set 1.');
   });

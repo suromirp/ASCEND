@@ -227,8 +227,8 @@ export function becauseText(ev: ForgeEvent): string {
       // Zeg wat er gebeurde en waarom, niet alleen dat Forge rekende.
       const from = ev.from?.kg;
       const to = ev.to?.kg;
-      if (from !== undefined && to !== undefined && to < from) return 'Lichter gezet: je vorige set ging zwaarder dan gepland.';
-      if (from !== undefined && to !== undefined && to > from) return 'Zwaarder gezet: je vorige set ging makkelijker dan gepland.';
+      if (from !== undefined && to !== undefined && to < from) return 'Lichter gezet: je vorige set ging zwaarder dan Forge vroeg.';
+      if (from !== undefined && to !== undefined && to > from) return 'Zwaarder gezet: je vorige set ging beter dan Forge vroeg.';
       return 'Herhalingen aangepast aan hoe je vorige set ging.';
     }
     case 'onder':
@@ -303,8 +303,8 @@ function reasonPart(ev: ForgeEvent): string {
       const from = ev.from?.kg;
       const to = ev.to?.kg;
       const cause = ev.via ? `set ${ev.via}` : 'je vorige set';
-      if (from !== undefined && to !== undefined && to < from) return `lichter gezet omdat ${cause} zwaarder ging dan gepland`;
-      if (from !== undefined && to !== undefined && to > from) return `zwaarder gezet omdat ${cause} makkelijker ging dan gepland`;
+      if (from !== undefined && to !== undefined && to < from) return `lichter gezet omdat ${cause} zwaarder ging dan Forge vroeg`;
+      if (from !== undefined && to !== undefined && to > from) return `zwaarder gezet omdat ${cause} beter ging dan Forge vroeg`;
       return `herhalingen aangepast aan ${cause}`;
     }
     case 'onder':
