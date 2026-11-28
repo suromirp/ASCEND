@@ -13,7 +13,6 @@ Hoogste code: I-182. Een nieuw punt krijgt het volgende nummer (zet het getal hi
 - [I-174] (28 november, eigenaar) De app is te vol en niet makkelijk te navigeren: veel functies, "wat moet ik eigenlijk?". Hij wil minder knoppen, een duidelijkere en logischer inrichting. Eerst Pathfinder (totaalplaatje, loopt bij de coördinator), dan een voorstel aan de eigenaar; geen redesign als bijwerking. Niet in het bouwmoment van 28 november.
 - [I-176] (28 november, eigenaar) Warming-up voor krachttraining: hij heeft geen band in de gym. De app kiest zelf wat in de gym kan, met Ruilen per stap; een optionele timer; afvinken met mooie UI en UX. Nu een vaste lijst in `src/data/strengthWarmup.ts` en `WarmupSheet.tsx` zonder timer of vervanger. Eerst een ontwerp (Cartographer).
 - [I-177] (28 november, eigenaar) Het voorschrift per set terug in Forge: de wisselkolom terug, Voorschrift als standaard, een tik op de kop toont Vorige keer. De kolom ging op 26 november weg (96899a3, besluit `2026-11-26-forge-herinrichting-rest.md`) zonder hem te vragen. Nieuw besluit, het oude niet herschrijven. Samen met I-180 ontwerpen.
-- [I-178] (28 november, eigenaar) Forge zette bij een optrekoefening met hulp open sets op hulp 50 kg x 20 en x 16 terwijl het voorschrift 11 tot 13 vraagt. Begrenzing gebouwd; met carryMode equal niet na te spelen, alleen met shift.
 - [I-179] (29 november, eigenaar) De Forge-instellingen "Afvinken telt als het doel" en "Hoeveel over na een set" zijn onvindbaar: beide bundels staan achter Geavanceerd (`advanced: true` in `settingsDefs/forge.ts`). Uit Geavanceerd halen en bereikbaar maken vanuit Forge zelf (bij de kolom Over). Met I-174.
 - [I-180] (29 november, eigenaar) Te veel tekst in Forge: het voorschrift staat drie keer (ondertitel, citaat "Je programma vraagt nu", de rijen). Geen tekst als de UI het kan zeggen: ondertitel en citaat weg, het schema in de rij (Herh. toont 7+ of 7-9, Over toont F bij tot falen), Waarom zo als icoon. Samen met I-177, eerst een ontwerp.
 - [I-181] (29 november, eigenaar) Kabelgewichten als 29,3, 26,1 en 22,6 kg: `learnedStack` en `usedOnlyWeights` nemen omgerekende ponden uit MacroFactor-logs (24,8 en 20,3 kg) als standen; `looksLikePounds` vangt alleen ronde ponden. Zijn kabelstapel is in kilo. Omgerekende ponden niet als stand leren, afronden op kilostappen.
@@ -66,6 +65,7 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-178] Forge zette bij een optrekoefening met hulp open sets op hulp 50 kg x 20 en x 16 terwijl het… (29 november, e1fdcef)
 - [I-172] De lussen zijn zonder kaart van de omgeving gezocht (28 november, 0da70bf)
 - [I-171] Beenindex leert (28 november, 0da70bf)
 - [I-170] IJktocht (28 november, 0da70bf)
