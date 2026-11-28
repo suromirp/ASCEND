@@ -77,6 +77,9 @@ export type RouteSearchStep = 'terrain' | 'routes';
 
 // De zoektocht wachtte niet langer op de kaart: zoveel seconden (de kaart kan daarna nog binnenkomen).
 export const gaveUpFailure = (ms: number, now = new Date()): TerrainFailure => ({ at: now.toISOString(), tries: [], gaveUpAfterS: Math.round(ms / 1000) });
+// Alleen een reden van deze poging telt: een oude reden van een eerdere poging zegt niets over nu.
+export const failureSince = (failure: TerrainFailure | undefined, sinceMs: number): TerrainFailure | undefined =>
+  failure && Date.parse(failure.at) >= sinceMs ? failure : undefined;
 
 // `exactStart` (Startpunt van je lus: Waar je nu bent of Vast punt) is een echt punt van de gebruiker: de lus begint en
 // eindigt er precies, en ook de heuvels en paden zoekt OpenStreetMap om dat punt (vier decimalen,
@@ -106,7 +109,7 @@ export async function findRoutes(place: { lat: number; lon: number }, target: Ro
     const plans = await proposeRoutes({ start, target, terrain, anchor: !!exactStart, ...(deps.avoid && deps.avoid.length > 0 ? { avoid: deps.avoid } : {}), ...(deps.loop ? { loop: deps.loop } : {}) }, route);
     // I-172: zonder kaart de reden erbij, zodat het blad hem in één zin kan zeggen.
     if (plans.map === 'none') {
-      const failure = gaveUp ? gaveUpFailure(budget.terrainMs) : await withTimeout((deps.terrainFailure ?? getTerrainFailure)(terrainPlace, !!exactStart), budget.cacheMs).catch(() => undefined);
+      const failure = gaveUp ? gaveUpFailure(budget.terrainMs) : failureSince(await withTimeout((deps.terrainFailure ?? getTerrainFailure)(terrainPlace, !!exactStart), budget.cacheMs).catch(() => undefined), began);
       if (failure) plans.mapFailure = failure;
     }
     const reasons = [plans.simple, plans.adventure].map((o) => (o.ok ? undefined : o.reason));

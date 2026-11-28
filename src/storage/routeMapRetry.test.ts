@@ -27,7 +27,7 @@ describe('Opnieuw proberen: alleen de kaart', () => {
   });
 
   it('Overpass faalt: de bewaarde reden komt mee (I-172)', async () => {
-    const failure: TerrainFailure = { at: '2026-11-28T09:00:00.000Z', tries: [{ server: 'main', kind: 'refused', status: 429, ms: 300 }, { server: 'spare', kind: 'timeout', ms: 13_000 }] };
+    const failure: TerrainFailure = { at: new Date(Date.now() + 60_000).toISOString(), tries: [{ server: 'main', kind: 'refused', status: 429, ms: 300 }, { server: 'spare', kind: 'timeout', ms: 13_000 }] };
     const out = await retryRouteMap(place, undefined, undefined, { terrain: async () => undefined, offline: () => false, failure: async () => failure });
     expect(out).toEqual({ ok: false, failure });
     expect(mapRetryLine('failed', 2, out.ok ? undefined : out.failure)).toBe('De kaart kwam weer niet binnen (poging 2). De kaartserver weigerde de vraag (status 429, te veel vragen), de reserveserver antwoordde niet binnen 13 seconden. Probeer het later nog eens.');
@@ -73,12 +73,20 @@ describe('De kaart faalt tijdens het zoeken', () => {
   });
 
   it('de kaart faalde: de reden van de server staat bij de lussen en in de regel bovenaan (I-172)', async () => {
-    const failure: TerrainFailure = { at: '2026-11-28T09:00:00.000Z', tries: [{ server: 'main', kind: 'refused', status: 504, ms: 900 }, { server: 'spare', kind: 'network', ms: 400 }] };
+    const failure: TerrainFailure = { at: new Date(Date.now() + 60_000).toISOString(), tries: [{ server: 'main', kind: 'refused', status: 504, ms: 900 }, { server: 'spare', kind: 'network', ms: 400 }] };
     const found = await findRoutes(place, { distanceKm: 10, ascentM: 300 }, { route: straight, terrain: async () => undefined, cachedTerrain: async () => undefined, terrainFailure: async () => failure, offline: () => false });
     expect(found.kind).toBe('plans');
     if (found.kind !== 'plans') return;
     expect(found.plans.mapFailure).toEqual(failure);
     expect(mapRetryLine('idle', 1, found.plans.mapFailure)).toBe('Er is geen actuele kaart van de omgeving, dus de lussen zijn zonder heuvels gezocht. De kaartserver weigerde de vraag (status 504, te druk), de reserveserver was niet te bereiken. Probeer het opnieuw voor je een route kiest.');
+  });
+
+  it('een oude reden van een eerdere poging komt niet mee (Warden)', async () => {
+    const old: TerrainFailure = { at: new Date(Date.now() - 60_000).toISOString(), tries: [{ server: 'main', kind: 'refused', status: 429, ms: 300 }] };
+    const found = await findRoutes(place, { distanceKm: 10, ascentM: 300 }, { route: straight, terrain: async () => undefined, cachedTerrain: async () => undefined, terrainFailure: async () => old, offline: () => false });
+    expect(found.kind === 'plans' && found.plans.mapFailure).toBe(undefined);
+    const out = await retryRouteMap(place, undefined, undefined, { terrain: async () => undefined, offline: () => false, failure: async () => old });
+    expect(out).toEqual({ ok: false });
   });
 
   it('zonder bekende reden: de regel van voorheen', () => {

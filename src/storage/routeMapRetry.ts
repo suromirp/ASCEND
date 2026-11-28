@@ -4,7 +4,7 @@
 // uitkomst is ja (de kaart is er) of nee (niet binnen of zonder netwerk).
 
 import { getTerrainFailure, refreshNearbyTerrain } from './nearbyTerrain';
-import { gaveUpFailure } from './routeProposal';
+import { failureSince, gaveUpFailure } from './routeProposal';
 import { roundStart } from '../engine/routeTarget';
 import { isOffline } from '../integrations/routing';
 import { ELEVATION_TIMEOUT_MS, OVERPASS_SERVERS, OVERPASS_TIMEOUT_MS } from '../integrations/overpass';
@@ -31,12 +31,13 @@ export async function retryRouteMap(place: { lat: number; lon: number }, exactSt
   const at = exactStart ? terrainAt ?? exactStart : roundStart(place);
   const limitMs = deps.limitMs ?? MAP_RETRY_LIMIT_MS;
   const where = { name: '', lat: at.lat, lon: at.lon };
+  const began = Date.now();
   try {
     const terrain = await withTimeout(terrainOf(where, !!exactStart), limitMs);
     if (terrain !== undefined) return { ok: true };
   } catch (err) {
     if (err instanceof TimeoutError) return { ok: false, failure: gaveUpFailure(limitMs) };
   }
-  const failure = await (deps.failure ?? getTerrainFailure)(where, !!exactStart).catch(() => undefined);
+  const failure = failureSince(await (deps.failure ?? getTerrainFailure)(where, !!exactStart).catch(() => undefined), began);
   return failure ? { ok: false, failure } : { ok: false };
 }
