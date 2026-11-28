@@ -94,6 +94,17 @@ const KG_PER_POUND = 0.45359237;
 
 const hasOneDecimalAtMost = (n: number) => Math.abs(n * 10 - Math.round(n * 10)) < 1e-6;
 
+// On the kilo grid of a stack in kilos: a whole or a half kilo (20, 22,5). 20,3 and 24,8 are not.
+export const onKiloGrid = (kg: number): boolean => Math.abs(kg * 2 - Math.round(kg * 2)) < 1e-6;
+
+// A list of stands of a block in kilos with traces of another unit (I-181): at least half of the stands
+// on the kilo grid, so the others (20,3 and 24,8 from MacroFactor, converted pounds) are left out. A block
+// marked in another unit (most stands off the grid, 70,6, 75,3, 80, ...) stays as it is.
+export function withoutKiloTraces(kg: number[]): number[] {
+  const on = kg.filter(onKiloGrid);
+  return on.length > 0 && on.length * 2 >= kg.length ? on : kg;
+}
+
 // A weight that looks like pounds converted to kilos (90 lb is 40,82 kg): it is
 // not on a kilo grid (a multiple of a quarter kilo is) and sits on a whole pound.
 // Such a weight is a trace of another app, not a weight of the machine, so it is
@@ -109,8 +120,9 @@ export function looksLikePounds(kg: number): boolean {
 // filled with steps (a proposal of 70 between 40 and 80 is 70, not 80). Beyond
 // the range steps up to the ceiling. The step is the smallest gap between used
 // weights that occurs at least twice and is not under half the profile step;
-// otherwise the profile step. Weights that look like converted pounds and weights
-// with more than one decimal are left out. Undefined when nothing usable was used.
+// otherwise the profile step. Weights that look like converted pounds, weights off
+// the kilo grid (20,3 and 24,8 from MacroFactor, I-181; a block marked in another unit
+// keeps its weights as stands) and weights with more than one decimal are left out. Undefined when nothing usable was used.
 // `fillGaps: false` is for the stands of a machine (engine/toestelStanden.ts): inside
 // the range exactly the stands, never a weight in between (7, 14, 23, 32 gets no 9,5);
 // below with the first gap between stands, above with the last one.
@@ -121,7 +133,7 @@ export function learnedStack(usedKg: number[], profileStepKg: number, opts: { fi
     return stands.length > 0 ? standsStack(stands, profileStepKg) : undefined;
   }
   const used = [...new Set(usedKg.filter((w) => Number.isFinite(w) && w > 0).map(r2))]
-    .filter((w) => hasOneDecimalAtMost(w) && !looksLikePounds(w))
+    .filter((w) => hasOneDecimalAtMost(w) && !looksLikePounds(w) && onKiloGrid(w))
     .sort((a, b) => a - b);
   if (used.length === 0) return undefined;
   const gaps = new Map<number, number>();
@@ -175,10 +187,10 @@ function standsStack(stands: number[], profileStepKg: number): number[] {
 }
 
 // The weights you really used, cleaned the same way as for a learned stack
-// (one decimal at most, no converted pounds), ascending. Undefined when none.
+// (one decimal at most, no converted pounds, on the kilo grid), ascending. Undefined when none.
 export function usedOnlyWeights(usedKg: number[] | undefined): number[] | undefined {
   const used = [...new Set((usedKg ?? []).filter((w) => Number.isFinite(w) && w > 0).map(r2))]
-    .filter((w) => hasOneDecimalAtMost(w) && !looksLikePounds(w))
+    .filter((w) => hasOneDecimalAtMost(w) && !looksLikePounds(w) && onKiloGrid(w))
     .sort((a, b) => a - b);
   return used.length > 0 ? used : undefined;
 }
@@ -256,8 +268,9 @@ function blockWeights(exercise: Exercise | undefined, profile: GymProfile, ctx: 
       // "Stappen van je profiel" still ignores them (a closed list `only` came in through `own` above).
       const stands = (res === 'cable' || res === 'machine_stack') && exercise ? cleanStandList(profile.exerciseStandsKg?.[exercise.id]) : undefined;
       if (stands && stands.kg.length > 0 && ctx.stackWeights !== 'profile') {
-        if (ctx.stackWeights === 'used_only') return stands.kg;
-        const fromStands = learnedStack(stands.kg, stepFor(exercise, profile), { fillGaps: false });
+        const kg = withoutKiloTraces(stands.kg);
+        if (ctx.stackWeights === 'used_only') return kg;
+        const fromStands = learnedStack(kg, stepFor(exercise, profile), { fillGaps: false });
         if (fromStands) return fromStands;
       }
       // A cable or a stack that was used before: the weights it really has.
