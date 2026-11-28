@@ -41,6 +41,9 @@ export type ReckonContext = AdjustContext & { on: boolean };
 // De gevraagde reserve van een set: het doel, 0 bij een set tot falen, anders het advies.
 const rirAim = (t: RowTarget): number => t.rir ?? (t.failure ? 0 : DEFAULT_RIR);
 
+// Forge zet nooit meer herhalingen in een open set dan de bovenkant van het bereik (een open of tot-falen-set heeft er geen).
+export const cappedReps = (r: WorkoutRow, n: number): number => (r.target.failure || r.target.open ? n : Math.min(n, r.target.repsHigh));
+
 const clampReps = (n: number) => Math.min(RECKON_MAX_REPS, Math.max(RECKON_MIN_REPS, Math.floor(n)));
 
 // Zijn de herhalingen van deze rij van Forge (nog niet door jou getypt)?
@@ -181,8 +184,12 @@ export function reckonWeight(before: WorkoutExercise, after: WorkoutExercise, ro
     if (!repsAreForge(old)) return r;
     // Alleen de set die je zelf veranderde, en sets die vanzelf meegingen (niet door jou aangepast).
     if (r.id !== rowId && r.edited) return r;
-    const reps = estimateRepsAt(after, r.id, r.weightKg, ctx);
-    if (reps === undefined) return r;
+    const estimated = estimateRepsAt(after, r.id, r.weightKg, ctx);
+    if (estimated === undefined) return r;
+    // Een set die vanzelf meeging (niet de set die jij veranderde) blijft binnen het bereik van het voorschrift:
+    // bij een veel lichter gewicht is de schatting 20 of meer, maar de set vraagt de bovenkant. Een open of
+    // tot-falen-set heeft geen bovenkant.
+    const reps = r.id !== rowId ? cappedReps(r, estimated) : estimated;
     changed = true;
     return { ...r, reps, forgeReps: reps, ...(r.edited ? { repsEstimated: true } : {}) };
   });
@@ -246,7 +253,7 @@ export function reckonAfterTick(ex: WorkoutExercise, rowId: string, ctx: ReckonC
   // Past er geen gewicht en haal je de onderkant toch niet: de set blijft staan. "Lichter" en de melding
   // dat geen gewicht past doen hun eigen voorstel; een vak met 1 of 2 herhalingen helpt niemand.
   if (reps < floor && !keepFewer) return ex;
-  const fixed = clampReps(reps);
+  const fixed = open ? clampReps(reps) : Math.min(clampReps(reps), high);
   weightKg = Math.min(MAX_ROW_KG, r2(weightKg));
   if (fixed === next.reps && weightKg === next.weightKg) return ex;
   // Alleen de kant op van wat je deed: na een betere set nooit lichter of minder, na een mindere nooit

@@ -3771,6 +3771,14 @@
    "kern": "Hoe je de drempelhartslag zonder lab bepaalt (de factor 0,98, drie tests samen, alleen met borstband), hoe groot de fout van de pols is, of RR-intervallen en DFA alpha 1 iets toevoegen, en hoe een korte vaste test vorm en vermoeidheid volgt, met een voorstel in vijf stappen.",
    "stand": "achtergrond"
   },
+  "docs/onderzoek/Echte heuvels of thuis.md": {
+   "onderwerpen": [
+    "planning",
+    "lopen-en-tests"
+   ],
+   "kern": "Wanneer de rit naar echte heuvels het waard is en wanneer loopband, stepper, trap of viaduct volstaat: bergop bijna gelijk, bergaf alleen de kleine prikkel, met een beslisregel per training en wat je thuis mist.",
+   "stand": "achtergrond"
+  },
   "docs/onderzoek/Echte vervangers bij ruilen in Forge.md": {
    "onderwerpen": [
     "forge"
@@ -4290,6 +4298,14 @@
     "koppelingen-en-data"
    ],
    "kern": "Ontwerpvoorstel van 25 november 2026 (I-160) voor een route per geplande training en een routeplanner die hoogtemeters haalt; besloten in `docs/beslissingen/2026-11-24-route-per-training.md`.",
+   "stand": "achtergrond"
+  },
+  "docs/visie/Ontwerp advies eerst.md": {
+   "onderwerpen": [
+    "bediening-en-beweging",
+    "koppelingen-en-data"
+   ],
+   "kern": "Ontwerpvoorstel van 28 november 2026 (I-173, I-174) voor advies eerst in Briefing en routeblad: een plekregel in drie standen, één lus met Rondje en Heen en weer, het blad Anders kiezen en de bouwvolgorde met de Veldtest eerst; nog geen besluit.",
    "stand": "achtergrond"
   },
   "docs/visie/Ontwerp Plekken en routes.md": {
@@ -4963,6 +4979,14 @@
     "koppelingen-en-data"
    ],
    "kern": "Verslag van I-170 en I-168: de ijktocht telt alleen aangewezen, koppelen aan een ijktocht op de dag zelf, kort tegen volledig, klimtempo gelijk met gelijk, IJktocht en Afdaalklok zichtbaar bij een bergdoel; feestdagen via de adapter zonder failure in de opslag; hersteltest voor een oud Forge-concept. Keuzes, bestanden en wat niet is nagegaan.",
+   "stand": "achtergrond"
+  },
+  "docs/visie/Ontwerp Forge voorschrift in de rij.md": {
+   "onderwerpen": [
+    "forge",
+    "bediening-en-beweging"
+   ],
+   "kern": "Ontwerpvoorstel van 29 november 2026 (I-177, I-180) voor het oefeningblok in Forge: één regel boven de tabel, de kolom Plan met het doel per set, een tik op de kop voor Vorige keer, F bij tot falen en de waarschuwing als eigen zichtbaar veld; nog geen besluit.",
    "stand": "achtergrond"
   }
  }

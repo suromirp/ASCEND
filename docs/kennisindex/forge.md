@@ -127,6 +127,7 @@ Nieuwste eerst. Van deze besluiten geldt alleen nog wat achter "Geldt nog" staat
 - [onderzoek/notities/Aanvullend onderzoek GR5 voorbereiding/kracht_programma.md](../onderzoek/notities/Aanvullend%20onderzoek%20GR5%20voorbereiding/kracht_programma.md): Werknotities (Engels) over het programmatype Kracht: frequentie per spiergroep, split, cardio en deloads.
 - [visie/Forge logboek en spotter.md](../visie/Forge%20logboek%20en%20spotter.md): Kort ontwerp voor het verloop van een training en de regel zonder spotter; gebouwd, de besluiten zijn van 28 oktober 2026.
 - [visie/Forge vinden en kaarten ordenen.md](../visie/Forge%20vinden%20en%20kaarten%20ordenen.md): Ontwerp voor een vaste plek voor Forge op Je stand en het slepen van kaarten; besloten in `docs/beslissingen/2026-10-28-forge-en-volgorde.md`.
+- [visie/Ontwerp Forge voorschrift in de rij.md](../visie/Ontwerp%20Forge%20voorschrift%20in%20de%20rij.md): Ontwerpvoorstel van 29 november 2026 (I-177, I-180) voor het oefeningblok in Forge: één regel boven de tabel, de kolom Plan met het doel per set, een tik op de kop voor Vorige keer, F bij tot falen en de waarschuwing als eigen zichtbaar veld; nog geen besluit.
 - [visie/Ontwerprapport Forge.md](../visie/Ontwerprapport%20Forge.md): Ontwerpvoorstel van 1 november 2026 voor een logischer Forge; besloten in `docs/beslissingen/2026-11-02-forge-herinrichting.md`.
 - [visie/Toestelstanden in Forge.md](../visie/Toestelstanden%20in%20Forge.md): Ontwerp voor standen per toestel in Forge; besloten in `docs/beslissingen/2026-11-09-forge-toestelstanden.md`.
 
