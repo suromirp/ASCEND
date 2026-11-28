@@ -7,7 +7,7 @@
 // antwoorden geven dezelfde lus. Het is een voorstel om te lopen: het plant niets en bewaart niets.
 // Zie docs/beslissingen/2026-11-09-routeplanner.md.
 
-import type { NearbyTerrain, TerrainFeature } from '../models/nearbyTerrain';
+import type { NearbyTerrain, TerrainFailure, TerrainFeature } from '../models/nearbyTerrain';
 import type { AvoidArea, RouteAnswer, RouteFailure, RouteFn, RoutePoint, RouteProposal, RouteTarget, RoutedLine, WalkRates } from '../models/route';
 import { crossesAny, insideAny, tooTiny } from './routeAdjust';
 import { isNearlyFlat, modelThresholdM } from './elevation';
@@ -105,6 +105,8 @@ export interface RoutePlans {
   found?: TerrainFound;
   // De kaart van de omgeving ontbrak ('none') of was ouder dan MAP_OLD_DAYS ('old'); ontbreekt als hij actueel was.
   map?: 'none' | 'old';
+  // Bij map 'none': waarom de kaart niet binnenkwam (I-172, storage/routeProposal.ts vult hem). Alleen tekst.
+  mapFailure?: TerrainFailure;
   // Een melding over de hele zoektocht (bijvoorbeeld geen pad bij het startpunt).
   notice?: string;
   // Met PlanInput.loop: Simpel voor beide keuzes en Avontuurlijk zoals hij kwam, voor plansWithPriority.

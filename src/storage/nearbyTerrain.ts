@@ -9,13 +9,17 @@
 // ja gaat er een afgeronde plek naar OpenStreetMap, ook als de schakelaar in de instellingen aan staat.
 
 import { MetaRepo } from './database';
-import { fetchNearbyTerrain, type OverpassOptions } from '../integrations/overpass';
+import { fetchNearbyTerrainResult, fetchScenery, type OverpassOptions } from '../integrations/overpass';
 import { roundCoordinate } from '../integrations/openMeteo';
-import type { NearbyTerrain } from '../models/nearbyTerrain';
+import type { NearbyTerrain, TerrainFailure } from '../models/nearbyTerrain';
 import type { WeatherPlace } from '../models/weather';
 
 const KEY = 'nearbyTerrain';
 const ASKED_KEY = 'nearbyTerrainAsked';
+// I-172: waarom de kaart van een plek het laatst niet binnenkwam (soort, status, duur per server), per sleutel.
+// Zo kan het blad de reden zeggen en is de telefoon van de gebruiker de meting. Zelfde cache-regels: nooit in een
+// back-up, geen naam, hoogstens TERRAIN_MAX_PLACES plekken; een gelukte ophaling wist de reden van die plek.
+const FAILURE_KEY = 'nearbyTerrainFailure';
 export const TERRAIN_FETCH_DAYS = 30;
 export const TERRAIN_MAX_PLACES = 6;
 
@@ -63,6 +67,41 @@ export async function grantTerrainConsent(): Promise<void> {
 
 const inFlight = new Map<string, Promise<NearbyTerrain | undefined>>();
 
+function validFailure(f: unknown): f is TerrainFailure {
+  const x = f as TerrainFailure | undefined;
+  return !!x && typeof x.at === 'string' && Array.isArray(x.tries);
+}
+
+async function readFailures(): Promise<Record<string, TerrainFailure>> {
+  try {
+    const all = await MetaRepo.get<Record<string, TerrainFailure>>(FAILURE_KEY);
+    if (!all || typeof all !== 'object') return {};
+    return Object.fromEntries(Object.entries(all).filter(([, v]) => validFailure(v)));
+  } catch {
+    return {};
+  }
+}
+
+// De reden van de laatste mislukte ophaling voor deze plek, of undefined als de laatste lukte of er nooit een was.
+export async function getTerrainFailure(place: WeatherPlace, exact = false): Promise<TerrainFailure | undefined> {
+  return (await inQueue(readFailures))[terrainKey(place, exact)];
+}
+
+function noteFailure(key: string, failure: TerrainFailure | null): Promise<void> {
+  return inQueue(async () => {
+    try {
+      const all = await readFailures();
+      if (failure) all[key] = failure;
+      else if (!(key in all)) return;
+      else delete all[key];
+      const newest = Object.entries(all).sort((a, b) => Date.parse(b[1].at) - Date.parse(a[1].at)).slice(0, TERRAIN_MAX_PLACES);
+      await MetaRepo.set(FAILURE_KEY, Object.fromEntries(newest));
+    } catch {
+      // Zonder opslag blijft de reden alleen in het geheugen.
+    }
+  });
+}
+
 // Een sleutel op vier decimalen: een eigen startpunt (`exact`).
 const isExactKey = (key: string) => /^-?\d+\.\d{4},-?\d+\.\d{4}$/.test(key);
 
@@ -83,29 +122,52 @@ function inQueue<T>(step: () => Promise<T>): Promise<T> {
 // zoektocht hem er gewoon weer bij.
 const clears = { exact: 0 };
 
+const fresh = (t: NearbyTerrain, now: Date) => now.getTime() - Date.parse(t.fetchedAt) < TERRAIN_FETCH_DAYS * 86_400_000;
+const withoutScenery = (t: NearbyTerrain) => t.features.filter((f) => f.kind !== 'water' && f.kind !== 'wood');
+
+// Water en bos erbij (de tweede stap). Lukt dat niet, dan blijft de plek zonder: Soort zegt dan dat ze nog niet opgehaald zijn.
+async function addScenery(base: NearbyTerrain, place: WeatherPlace, options: OverpassOptions): Promise<NearbyTerrain> {
+  const answer = await fetchScenery(place, options);
+  if (!answer.ok) return base;
+  return { ...base, features: [...withoutScenery(base), ...answer.value].sort((a, b) => a.distanceM - b.distanceM), scenery: true };
+}
+
 // Wat er bewaard is als het vers genoeg is, anders een nieuwe zoektocht. Bij een fout blijft het
-// oude resultaat van dezelfde plek staan, zonder het te vernieuwen.
-// `needScenery` (Andere lus, Soort): een bewaarde plek van voor water en bos telt dan niet als vers.
+// oude resultaat van dezelfde plek staan, zonder het te vernieuwen, en is de reden te lezen met getTerrainFailure.
+// `needScenery` (Andere lus, Soort): dan ook water en bos, als tweede stap; een verse plek zonder ze vraagt alleen die.
 export function refreshNearbyTerrain(place: WeatherPlace, options: OverpassOptions & { needScenery?: boolean } = {}): Promise<NearbyTerrain | undefined> {
   const key = terrainKey(place, options.exact);
-  const running = inFlight.get(key);
+  const flightKey = options.needScenery ? `${key}+scenery` : key;
+  const running = inFlight.get(flightKey);
   if (running) return running;
   const job = (async () => {
     const now = options.now ?? new Date();
     const clearsAtStart = { ...clears };
     const all = await inQueue(readAll);
     const have = all[key];
-    if (have && now.getTime() - Date.parse(have.fetchedAt) < TERRAIN_FETCH_DAYS * 86_400_000 && (!options.needScenery || have.scenery)) return have;
-    const next = await fetchNearbyTerrain(place, { ...options, now });
-    if (!next) return have;
+    const haveFresh = have && fresh(have, now);
+    if (haveFresh && (!options.needScenery || have.scenery)) return have;
+    let next: NearbyTerrain;
+    if (haveFresh) {
+      next = await addScenery(have, place, { ...options, now });
+      if (next === have) return have;
+    } else {
+      const answer = await fetchNearbyTerrainResult(place, { ...options, now });
+      if (!answer.ok) {
+        await noteFailure(key, answer.failure);
+        return have;
+      }
+      await noteFailure(key, null);
+      next = options.needScenery ? await addScenery(answer.value, place, { ...options, now }) : answer.value;
+    }
     // Bewaren in de wachtrij: opnieuw lezen en de nieuwe plek erbij. Wat intussen gewist is, staat niet
     // meer in die lezing en komt dus niet terug. Werd de plek van deze zoektocht zelf gewist terwijl hij
     // liep (het startpunt weg of vervangen), dan bewaren we hem niet.
     await inQueue(async () => {
       if (isExactKey(key) && clears.exact !== clearsAtStart.exact) return;
-      const fresh = await readAll();
-      fresh[key] = next;
-      const newest = Object.entries(fresh).sort((a, b) => Date.parse(b[1].fetchedAt) - Date.parse(a[1].fetchedAt)).slice(0, TERRAIN_MAX_PLACES);
+      const stored = await readAll();
+      stored[key] = next;
+      const newest = Object.entries(stored).sort((a, b) => Date.parse(b[1].fetchedAt) - Date.parse(a[1].fetchedAt)).slice(0, TERRAIN_MAX_PLACES);
       try {
         await MetaRepo.set(KEY, Object.fromEntries(newest));
       } catch {
@@ -114,14 +176,15 @@ export function refreshNearbyTerrain(place: WeatherPlace, options: OverpassOptio
     });
     return next;
   })().finally(() => {
-    inFlight.delete(key);
+    inFlight.delete(flightKey);
   });
-  inFlight.set(key, job);
+  inFlight.set(flightKey, job);
   return job;
 }
 
 // Wist de plekken op vier decimalen (rond een eigen startpunt van een lus): wordt het startpunt
-// gewist of vervangen, dan blijft het niet in deze cache achter. De afgeronde plekken blijven.
+// gewist of vervangen, dan blijft het niet in deze cache achter. De afgeronde plekken blijven. Ook de reden van
+// een mislukte ophaling rond zo'n punt gaat weg: de sleutel is het punt zelf.
 export function clearExactTerrain(): Promise<void> {
   clears.exact++;
   return inQueue(async () => {
@@ -129,6 +192,9 @@ export function clearExactTerrain(): Promise<void> {
       const all = await readAll();
       const rounded = Object.entries(all).filter(([key]) => !isExactKey(key));
       if (rounded.length !== Object.keys(all).length) await MetaRepo.set(KEY, Object.fromEntries(rounded));
+      const failures = await readFailures();
+      const kept = Object.entries(failures).filter(([key]) => !isExactKey(key));
+      if (kept.length !== Object.keys(failures).length) await MetaRepo.set(FAILURE_KEY, Object.fromEntries(kept));
     } catch {
       // niets te wissen
     }

@@ -5,21 +5,34 @@
 // Standaard gaat alleen een plek afgerond op twee decimalen (ongeveer een kilometer) de deur uit.
 // Met `exact` (het eigen startpunt van een lus, besluit 2026-11-11-route-verfijnen.md) gaat het punt
 // op vier decimalen: dan liggen het zoekgebied en de hoogte waarmee heuvels vergeleken worden om
-// het startpunt zelf. Nooit een naam van de gebruiker. De adapter gooit nooit: zonder netwerk, bij een
-// fout of na de tijdgrens geeft hij `undefined` en is er gewoon geen regel.
-//   POST https://overpass-api.de/api/interpreter   (body: data=<query>)
+// het startpunt zelf. Nooit een naam van de gebruiker. De adapter gooit nooit.
+//
+// I-172 (besluit 2026-11-28-kaart-van-de-omgeving.md): twee stappen. Eerst alleen hellingen, trappen, paden en
+// velden (de vraag voor de lussen); water en bos pas als Andere lus, Soort erom vraagt (`fetchScenery`). Elke
+// stap probeert eerst de hoofdserver en bij elke fout één keer de reserveserver; lukt geen van beide, dan komt de
+// reden terug (soort, status, duur), nooit een stille `undefined`. Onze grens per server ligt boven de
+// `[timeout:..]` van de vraag zelf, zodat de server zijn eigen fout kan geven.
+//   POST https://overpass-api.de/api/interpreter            (body: data=<query>)
+//   POST https://overpass.private.coffee/api/interpreter    (reserve, zelfde vraag)
 //   GET  https://api.open-meteo.com/v1/elevation?latitude=a,b&longitude=c,d
-// Kaartgegevens van OpenStreetMap, licentie ODbL (https://www.openstreetmap.org/copyright).
+// Kaartgegevens van OpenStreetMap, licentie ODbL (https://www.openstreetmap.org/copyright), op beide servers.
 
-import type { NearbyTerrain, TerrainFeature, TerrainKind } from '../models/nearbyTerrain';
+import type { NearbyTerrain, TerrainFailure, TerrainFeature, TerrainKind, TerrainServerFailure } from '../models/nearbyTerrain';
 import type { WeatherPlace } from '../models/weather';
 import { roundCoordinate } from './openMeteo';
 
 export const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+export const OVERPASS_SPARE_URL = 'https://overpass.private.coffee/api/interpreter';
+export const OVERPASS_SERVERS: { server: TerrainServerFailure['server']; url: string }[] = [
+  { server: 'main', url: OVERPASS_URL },
+  { server: 'spare', url: OVERPASS_SPARE_URL },
+];
 export const ELEVATION_URL = 'https://api.open-meteo.com/v1/elevation';
 export const OSM_COPYRIGHT = 'https://www.openstreetmap.org/copyright';
 export const DEFAULT_RADIUS_M = 3000;
-export const OVERPASS_TIMEOUT_MS = 12_000;
+// De vraag zegt zelf [timeout:10]; wij wachten per server iets langer, zodat de server zijn eigen fout kan geven.
+export const OVERPASS_QUERY_TIMEOUT_S = 10;
+export const OVERPASS_TIMEOUT_MS = 13_000;
 export const ELEVATION_TIMEOUT_MS = 8_000;
 // Zoveel heuvels krijgen een hoogte; de dichtstbijzijnde eerst.
 export const MAX_HILLS_WITH_HEIGHT = 12;
@@ -37,10 +50,13 @@ export interface OverpassOptions {
 const r4 = (v: number) => Math.round(v * 10_000) / 10_000;
 const centre = (value: number, exact?: boolean) => (exact ? r4(value) : roundCoordinate(value));
 
+const aroundOf = (place: WeatherPlace, radiusM: number, exact: boolean) => `(around:${Math.round(radiusM)},${centre(place.lat, exact)},${centre(place.lon, exact)})`;
+
+// De eerste stap: alleen wat de lussen nodig hebben (hellingen, trappen, onverharde paden, baan en velden).
 export function overpassQuery(place: WeatherPlace, radiusM = DEFAULT_RADIUS_M, exact = false): string {
-  const at = `(around:${Math.round(radiusM)},${centre(place.lat, exact)},${centre(place.lon, exact)})`;
+  const at = aroundOf(place, radiusM, exact);
   return [
-    '[out:json][timeout:15];(',
+    `[out:json][timeout:${OVERPASS_QUERY_TIMEOUT_S}];(`,
     `nwr["natural"~"^(hill|peak)$"]${at};`,
     `way["highway"]["incline"]${at};`,
     `way["highway"="steps"]${at};`,
@@ -48,8 +64,14 @@ export function overpassQuery(place: WeatherPlace, radiusM = DEFAULT_RADIUS_M, e
     `nwr["leisure"="track"]["sport"~"athletics|running"]${at};`,
     `nwr["leisure"~"^(pitch|sports_ground)$"]${at};`,
     ');out center tags 300;',
-    // Water en bos of groen voor Andere lus, Soort: dezelfde vraag, een eigen limiet zodat ze de hellingen niet verdringen.
-    '(',
+  ].join('');
+}
+
+// De tweede stap, alleen voor Andere lus, Soort: water en bos of groen, een eigen vraag zodat de heuvels er niet op wachten.
+export function sceneryQuery(place: WeatherPlace, radiusM = DEFAULT_RADIUS_M, exact = false): string {
+  const at = aroundOf(place, radiusM, exact);
+  return [
+    `[out:json][timeout:${OVERPASS_QUERY_TIMEOUT_S}];(`,
     `nwr["natural"="water"]${at};`,
     `way["waterway"~"^(river|canal)$"]${at};`,
     `nwr["landuse"="forest"]${at};`,
@@ -123,19 +145,76 @@ export function mapElevation(raw: unknown, expected: number): number[] | undefin
   return e as number[];
 }
 
-async function request(url: string, init: RequestInit, timeoutMs: number, doFetch: typeof fetch): Promise<unknown | undefined> {
+// De telefoon zegt zelf dat hij geen netwerk heeft; zonder navigator (tests) is er netwerk.
+const noNetwork = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+type Answer = { ok: true; body: unknown } | { ok: false; kind: TerrainServerFailure['kind']; status?: number };
+
+async function request(url: string, init: RequestInit, timeoutMs: number, doFetch: typeof fetch): Promise<Answer> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
   // De tijdgrens loopt ook door tot de body binnen is: een trage verbinding hangt niet eeuwig.
   try {
-    const response = await doFetch(url, { ...init, signal: controller.signal });
-    if (!response.ok) return undefined;
-    return await response.json();
-  } catch {
-    return undefined;
+    let response: Response;
+    try {
+      response = await doFetch(url, { ...init, signal: controller.signal });
+    } catch {
+      return { ok: false, kind: timedOut ? 'timeout' : noNetwork() ? 'offline' : 'network' };
+    }
+    if (!response.ok) return { ok: false, kind: 'refused', status: response.status };
+    try {
+      return { ok: true, body: await response.json() };
+    } catch {
+      return { ok: false, kind: timedOut ? 'timeout' : 'unreadable' };
+    }
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Overpass antwoordt soms met 200 en een `remark` als zijn eigen tijd of geheugen op was; de lijst is dan onvolledig.
+// Dat is geen antwoord "er ligt niets", maar een fout.
+const serverGaveUp = (body: unknown): boolean => {
+  const remark = (body as { remark?: unknown } | null)?.remark;
+  return typeof remark === 'string' && /runtime error|timed out|out of memory/i.test(remark);
+};
+
+export type OverpassAnswer<T> = { ok: true; value: T; server: TerrainServerFailure['server'] } | { ok: false; failure: TerrainFailure };
+
+// Eén vraag, eerst bij de hoofdserver en bij elke fout één keer bij de reserve. `read` zet het antwoord om en gooit
+// bij een antwoord zonder lijst (dat telt als onleesbaar). Gooit nooit.
+async function askOverpass<T>(query: string, read: (body: unknown) => T, doFetch: typeof fetch, now: () => Date): Promise<OverpassAnswer<T>> {
+  const tries: TerrainServerFailure[] = [];
+  for (const { server, url } of OVERPASS_SERVERS) {
+    const began = Date.now();
+    const answer = await request(
+      url,
+      { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: `data=${encodeURIComponent(query)}` },
+      OVERPASS_TIMEOUT_MS,
+      doFetch,
+    );
+    const ms = Math.max(0, Date.now() - began);
+    if (answer.ok) {
+      if (serverGaveUp(answer.body)) {
+        tries.push({ server, kind: 'timeout', ms });
+        continue;
+      }
+      try {
+        return { ok: true, value: read(answer.body), server };
+      } catch {
+        tries.push({ server, kind: 'unreadable', ms });
+        continue;
+      }
+    }
+    tries.push({ server, kind: answer.kind, ...(answer.status !== undefined ? { status: answer.status } : {}), ms });
+    // Zonder netwerk heeft de reserve geen zin.
+    if (answer.kind === 'offline') break;
+  }
+  return { ok: false, failure: { at: now().toISOString(), tries } };
 }
 
 // Het hoogteverschil van de heuvels met de plek, met de hoogte-aanroep van Open-Meteo. Lukt die
@@ -144,8 +223,8 @@ async function addHeights(place: WeatherPlace, features: TerrainFeature[], doFet
   const hills = features.filter((f) => f.kind === 'hill');
   if (hills.length === 0) return features;
   const points = [{ lat: centre(place.lat, exact), lon: centre(place.lon, exact) }, ...hills.map((h) => ({ lat: h.lat, lon: h.lon }))];
-  const raw = await request(elevationUrl(points), { method: 'GET', headers: { Accept: 'application/json' } }, ELEVATION_TIMEOUT_MS, doFetch);
-  const heights = mapElevation(raw, points.length);
+  const answer = await request(elevationUrl(points), { method: 'GET', headers: { Accept: 'application/json' } }, ELEVATION_TIMEOUT_MS, doFetch);
+  const heights = answer.ok ? mapElevation(answer.body, points.length) : undefined;
   if (!heights) return features;
   const base = heights[0];
   return features.map((f) => {
@@ -154,27 +233,37 @@ async function addHeights(place: WeatherPlace, features: TerrainFeature[], doFet
   });
 }
 
-// Wat er rond de plek ligt, of undefined zonder antwoord. Een lege lijst is een echt antwoord:
-// er ligt niets in de buurt.
+// Wat er rond de plek ligt (de eerste stap, zonder water en bos), of de reden waarom niet. Een lege lijst is een
+// echt antwoord: er ligt niets in de buurt.
+export async function fetchNearbyTerrainResult(place: WeatherPlace, options: OverpassOptions = {}): Promise<OverpassAnswer<NearbyTerrain>> {
+  const doFetch = options.fetchImpl ?? fetch;
+  const radiusM = options.radiusM ?? DEFAULT_RADIUS_M;
+  const exact = options.exact === true;
+  const now = () => options.now ?? new Date();
+  const rounded: WeatherPlace = { name: '', lat: centre(place.lat, exact), lon: centre(place.lon, exact) };
+  const answer = await askOverpass(overpassQuery(rounded, radiusM, exact), (body) => mapOverpass(body, rounded, radiusM, exact), doFetch, now);
+  if (!answer.ok) return answer;
+  const features = await addHeights(rounded, answer.value, doFetch, exact);
+  // De naam van de plek wordt niet in het resultaat bewaard, alleen de positie.
+  return { ok: true, server: answer.server, value: { source: 'osm', fetchedAt: now().toISOString(), place: rounded, radiusM, features } };
+}
+
+// Zoals fetchNearbyTerrainResult, zonder de reden: undefined als de kaart niet binnenkwam.
 export async function fetchNearbyTerrain(place: WeatherPlace, options: OverpassOptions = {}): Promise<NearbyTerrain | undefined> {
+  const answer = await fetchNearbyTerrainResult(place, options);
+  return answer.ok ? answer.value : undefined;
+}
+
+// De tweede stap: water en bos of groen rond dezelfde plek, voor Andere lus, Soort. Alleen die soorten.
+export async function fetchScenery(place: WeatherPlace, options: OverpassOptions = {}): Promise<OverpassAnswer<TerrainFeature[]>> {
   const doFetch = options.fetchImpl ?? fetch;
   const radiusM = options.radiusM ?? DEFAULT_RADIUS_M;
   const exact = options.exact === true;
   const rounded: WeatherPlace = { name: '', lat: centre(place.lat, exact), lon: centre(place.lon, exact) };
-  const raw = await request(
-    OVERPASS_URL,
-    { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: `data=${encodeURIComponent(overpassQuery(rounded, radiusM, exact))}` },
-    OVERPASS_TIMEOUT_MS,
+  return askOverpass(
+    sceneryQuery(rounded, radiusM, exact),
+    (body) => mapOverpass(body, rounded, radiusM, exact).filter((f) => f.kind === 'water' || f.kind === 'wood'),
     doFetch,
+    () => options.now ?? new Date(),
   );
-  if (raw === undefined) return undefined;
-  let features: TerrainFeature[];
-  try {
-    features = mapOverpass(raw, rounded, radiusM, exact);
-  } catch {
-    return undefined;
-  }
-  features = await addHeights(rounded, features, doFetch, exact);
-  // De naam van de plek wordt niet in het resultaat bewaard, alleen de positie.
-  return { source: 'osm', fetchedAt: (options.now ?? new Date()).toISOString(), place: rounded, radiusM, features, scenery: true };
 }

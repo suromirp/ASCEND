@@ -23,6 +23,30 @@ export interface NearbyTerrain {
   place: WeatherPlace; // afgerond op twee decimalen, zoals bij het weer
   radiusM: number;
   features: TerrainFeature[];
-  // Gezocht met water en bos in hetzelfde verzoek. Een oudere bewaarde plek mist dat en wordt voor Soort opnieuw gevraagd.
+  // Water en bos zijn erbij gevraagd (de tweede stap, alleen voor Andere lus, Soort). Ontbreekt: alleen hellingen,
+  // trappen en paden; Soort vraagt ze dan apart.
   scenery?: true;
+}
+
+// Waarom de kaart van de omgeving niet binnenkwam (I-172), per server die het probeerde, zodat het blad het in één
+// droge zin kan zeggen. Geen adres en geen plek: alleen de soort, de status en de duur.
+// timeout: geen antwoord binnen de grens (ook een server die zelf meldt dat zijn tijd op was).
+// refused: de server antwoordde met een foutstatus (429 te veel vragen, 504 te druk).
+// network: geen verbinding terwijl de telefoon netwerk heeft (verbroken, geweigerd door de browser of CORS).
+// offline: de telefoon zelf had geen netwerk.
+// unreadable: een antwoord zonder bruikbare lijst.
+export type TerrainFailureKind = 'timeout' | 'refused' | 'network' | 'offline' | 'unreadable';
+
+export interface TerrainServerFailure {
+  server: 'main' | 'spare';
+  kind: TerrainFailureKind;
+  status?: number;
+  ms: number; // hoe lang de poging duurde
+}
+
+export interface TerrainFailure {
+  at: string;
+  tries: TerrainServerFailure[];
+  // De zoektocht wachtte niet langer (de kaart kan daarna nog binnenkomen): zoveel seconden.
+  gaveUpAfterS?: number;
 }

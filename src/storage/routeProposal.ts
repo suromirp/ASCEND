@@ -7,13 +7,13 @@
 // ja gaat de afgeronde plek (of je plek van nu, of je vaste punt) de deur uit.
 
 import { MetaRepo } from './database';
-import { grantTerrainConsent, getNearbyTerrain, refreshNearbyTerrain } from './nearbyTerrain';
+import { grantTerrainConsent, getNearbyTerrain, getTerrainFailure, refreshNearbyTerrain } from './nearbyTerrain';
 import { brouterRoute } from '../integrations/brouter';
 import { valhallaRoute } from '../integrations/valhalla';
 import { isOffline, routeWithFallback } from '../integrations/routing';
 import { proposeRoutes, type LoopOptions, type RoutePlans } from '../engine/routePlanner';
 import { roundStart } from '../engine/routeTarget';
-import type { NearbyTerrain } from '../models/nearbyTerrain';
+import type { NearbyTerrain, TerrainFailure } from '../models/nearbyTerrain';
 import { otherLoopFailLine, proposeOtherLoop, type OtherLoopChoice, type OtherLoopResult } from '../engine/routeOtherLoop';
 import type { AvoidArea, RouteAnswer, RouteFn, RoutePoint, RouteProposal, RouteTarget } from '../models/route';
 import { TimeoutError, withTimeout } from '../utils/withTimeout';
@@ -55,6 +55,8 @@ export interface RouteSearchDeps {
   terrain?: (place: { name: string; lat: number; lon: number }, exact: boolean, needScenery?: boolean) => Promise<NearbyTerrain | undefined>;
   // Wat er al bewaard lag, als de kaart niet op tijd antwoordt; standaard de cache van nearbyTerrain.
   cachedTerrain?: (place: { name: string; lat: number; lon: number }, exact: boolean) => Promise<NearbyTerrain | undefined>;
+  // Waarom de kaart van een plek het laatst niet binnenkwam (I-172); standaard uit de cache van nearbyTerrain.
+  terrainFailure?: (place: { name: string; lat: number; lon: number }, exact: boolean) => Promise<TerrainFailure | undefined>;
   offline?: () => boolean;
   limitMs?: number;
   // Welke stap nu loopt, voor de regel tijdens het zoeken. Alleen tekst.
@@ -72,6 +74,9 @@ export interface RouteSearchDeps {
 }
 
 export type RouteSearchStep = 'terrain' | 'routes';
+
+// De zoektocht wachtte niet langer op de kaart: zoveel seconden (de kaart kan daarna nog binnenkomen).
+export const gaveUpFailure = (ms: number, now = new Date()): TerrainFailure => ({ at: now.toISOString(), tries: [], gaveUpAfterS: Math.round(ms / 1000) });
 
 // `exactStart` (Startpunt van je lus: Waar je nu bent of Vast punt) is een echt punt van de gebruiker: de lus begint en
 // eindigt er precies, en ook de heuvels en paden zoekt OpenStreetMap om dat punt (vier decimalen,
@@ -91,11 +96,19 @@ export async function findRoutes(place: { lat: number; lon: number }, target: Ro
     // Zonder heuvels en paden zoekt de planner nog steeds een lus, op punten rond het startpunt.
     deps.onStep?.('terrain');
     const terrainPlace = { name: '', ...(exactStart ? deps.terrainAt ?? exactStart : rounded) };
-    const terrain = await withTimeout(terrainOf(terrainPlace, !!exactStart), budget.terrainMs).catch(() =>
-      withTimeout(cachedOf(terrainPlace, !!exactStart), budget.cacheMs).catch(() => undefined),
-    );
+    // Wachtte de zoektocht niet langer op de kaart, dan loopt die op de achtergrond door (en komt in de cache).
+    let gaveUp = false;
+    const terrain = await withTimeout(terrainOf(terrainPlace, !!exactStart), budget.terrainMs).catch((err: unknown) => {
+      if (err instanceof TimeoutError) gaveUp = true;
+      return withTimeout(cachedOf(terrainPlace, !!exactStart), budget.cacheMs).catch(() => undefined);
+    });
     if (!guarded.stopped()) deps.onStep?.('routes');
     const plans = await proposeRoutes({ start, target, terrain, anchor: !!exactStart, ...(deps.avoid && deps.avoid.length > 0 ? { avoid: deps.avoid } : {}), ...(deps.loop ? { loop: deps.loop } : {}) }, route);
+    // I-172: zonder kaart de reden erbij, zodat het blad hem in één zin kan zeggen.
+    if (plans.map === 'none') {
+      const failure = gaveUp ? gaveUpFailure(budget.terrainMs) : await withTimeout((deps.terrainFailure ?? getTerrainFailure)(terrainPlace, !!exactStart), budget.cacheMs).catch(() => undefined);
+      if (failure) plans.mapFailure = failure;
+    }
     const reasons = [plans.simple, plans.adventure].map((o) => (o.ok ? undefined : o.reason));
     if (reasons.every((r) => r === 'offline')) return { kind: 'offline' };
     // Geen enkele lus en de tijd was op: dan is het de regel van de tijdgrens, met de stap erbij.
