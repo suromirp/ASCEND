@@ -1,6 +1,7 @@
-// ASCEND: twee lussen voor een training vanaf een startpunt. Simpel: dezelfde helling op en af tot
-// de hoogtemeters er zijn (of, bij een vlakke training, heen en terug over hetzelfde pad).
-// Avontuurlijk: één lange lus langs zoveel mogelijk verschillende hellingen en onverharde paden,
+// ASCEND: twee lussen voor een training vanaf een startpunt. Heen en weer (opgeslagen als 'simple', vroeger
+// Simpel): bij een heuveltraining dezelfde helling op en af tot de hoogtemeters er zijn, bij elke andere training
+// heen en terug over hetzelfde pad (repeatsHill, I-173).
+// Rondje (opgeslagen als 'adventure', vroeger Avontuurlijk): één lange lus langs zoveel mogelijk verschillende hellingen en onverharde paden,
 // liefst zonder stukken twee keer. De hellingen en paden komen uit wat ASCEND al via OpenStreetMap
 // vindt (models/nearbyTerrain.ts); de stukken ertussen komen van een routeplanner die de aanroeper
 // meegeeft (RouteFn). De engine kiest de punten en weegt de antwoorden: zelfde invoer en zelfde
@@ -22,6 +23,10 @@ export const MAX_ROUTE_CALLS = 3;
 export const MIN_CLIMB_M = 10;
 // Onder deze stijging vraagt de training geen hoogtemeters: dan zoekt Simpel geen helling.
 export const MIN_ASCENT_TARGET_M = 20;
+// Herhaalt Heen en weer (Simpel) een helling? Alleen als de training hoogtemeters vraagt en een heuveltraining is
+// (RouteTarget.hillRepeats, engine/routeTarget.ts#hillRepeatsFor). Een gewone duurloop met hoogtemeters loopt heen
+// en terug over hetzelfde pad, nooit twintig keer over een brug (I-173). Zonder het veld de oude regel.
+export const repeatsHill = (target: Pick<RouteTarget, 'ascentM' | 'hillRepeats'>): boolean => target.ascentM >= MIN_ASCENT_TARGET_M && target.hillRepeats !== false;
 export const MAX_REPEATS = 20;
 export const MAX_VIAS = 8;
 // Een lus over paden is langer dan hemelsbreed: een schatting, de routeplanner geeft de echte lengte.
@@ -184,7 +189,7 @@ export function anchorLine(points: RoutePoint[], start: RoutePoint, both: boolea
 export function simpleCandidates(input: PlanInput): RoutePoint[] {
   const { start, target, terrain } = input;
   const d = target.distanceKm * 1000;
-  if (target.ascentM < MIN_ASCENT_TARGET_M) return flatCandidates(input);
+  if (!repeatsHill(target)) return flatCandidates(input);
   const hills = (terrain?.features ?? []).filter(usableHill).map((f) => {
     const crow = metersBetween(start, f);
     const height = f.heightM ?? UNKNOWN_HILL_M;
@@ -408,7 +413,7 @@ const stops = (reason: RouteFailure) => reason === 'offline' || reason === 'time
 // `spare`: een lijn die er al is (de avontuurlijke lus). Vindt de kaart geen helling die past, dan
 // komt de helling uit die lijn: het stuk van het startpunt tot het hoogste punt, zonder nieuwe aanroep.
 export async function proposeSimple(input: PlanInput, route: RouteFn, spare?: RoutedLine): Promise<PlanOutcome> {
-  const flat = input.target.ascentM < MIN_ASCENT_TARGET_M;
+  const flat = !repeatsHill(input.target);
   const score = (p: RouteProposal) => missScore(p, input.target);
   let best: RouteProposal | undefined;
   let lastFailure: RouteFailure | undefined;
@@ -447,7 +452,7 @@ export async function proposeSimple(input: PlanInput, route: RouteFn, spare?: Ro
 // voet, dus de afstand tot je plek weegt pas daarna); zonder genoeg ook die zonder hoogte.
 export function steepCandidates(input: PlanInput): RoutePoint[] {
   const { start, terrain } = input;
-  if (input.target.ascentM < MIN_ASCENT_TARGET_M) return flatCandidates(input);
+  if (!repeatsHill(input.target)) return flatCandidates(input);
   return (terrain?.features ?? [])
     .filter(usableHill)
     .map((f) => ({ f, crow: metersBetween(start, f), height: f.heightM ?? -1 }))
@@ -475,7 +480,7 @@ function bothFrom(line: RoutedLine, input: PlanInput & { loop: LoopOptions }): R
 // Simpel voor beide keuzes, uit dezelfde helling: de steilste van de hoogstens MAX_ROUTE_CALLS die gevraagd
 // zijn. Zonder hoogtemeters in de training: heen en terug zoals altijd, voor beide keuzes hetzelfde.
 export async function proposeSimpleChoices(input: PlanInput & { loop: LoopOptions }, route: RouteFn, spare?: RoutedLine): Promise<Record<LoopPriority, PlanOutcome>> {
-  if (input.target.ascentM < MIN_ASCENT_TARGET_M) {
+  if (!repeatsHill(input.target)) {
     const { loop: _loop, ...plain } = input;
     const o = await proposeSimple(plain, route, spare);
     return { ascent: o, distance: o };
@@ -909,8 +914,11 @@ export async function proposeRoutes(input: PlanInput, route: RouteFn): Promise<R
 }
 
 // Een voorstel ver onder de afstand komt alleen als er geen ander voorstel binnen de afstand is.
+// Bij een gewone training met hoogtemeters (hillRepeats false) blijft het Rondje altijd staan: heen en terug over
+// hetzelfde pad neemt zijn plek niet in (I-173); te kort zegt de lus zelf (shortLine).
 function dropFarOff(plans: RoutePlans, target: RouteTarget): void {
   for (const [style, other] of [['simple', 'adventure'], ['adventure', 'simple']] as const) {
+    if (style === 'adventure' && target.hillRepeats === false) continue;
     const mine = plans[style];
     const rival = plans[other];
     if (mine.ok && rival.ok && mine.proposal.distanceM < target.distanceKm * 1000 * FAR_OFF && fitsDistance(rival.proposal, target)) plans[style] = { ok: false, reason: 'nothing', farOff: true };
@@ -1119,7 +1127,9 @@ export function ascentNotice(p: Pick<RouteProposal, 'ascentM'>, target: RouteTar
 // De zin in het blok van een lus die er niet kwam. Zonder pad bij het startpunt zegt de regel
 // bovenaan het al (NO_PATH_AT_START): dan hier geen zin over hellingen, want Simpel is niet gezocht.
 // `target`: alleen voor het woord (je training of je wandeling).
-export function failureLine(style: RouteProposal['style'], outcome: Extract<PlanOutcome, { ok: false }>, flat: boolean, target?: Pick<RouteTarget, 'plannedWalk'>): string {
+export function failureLine(style: RouteProposal['style'], outcome: Extract<PlanOutcome, { ok: false }>, plainFlat: boolean, target?: Pick<RouteTarget, 'plannedWalk' | 'hillRepeats'>): string {
+  // Heen en weer zonder helling (geen heuveltraining) zocht een pad, geen helling.
+  const flat = plainFlat || target?.hillRepeats === false;
   if (outcome.at === 'start') return 'Geen lus zonder pad bij je startpunt.';
   if (outcome.farOff) return `Geen tweede voorstel dat bij de afstand van ${aimWord(target)} past.`;
   if (outcome.reason === 'nothing' || outcome.reason === 'unmapped') return style === 'simple' ? (flat ? 'Geen pad gevonden vanaf je plek.' : `Geen helling gevonden die bij ${aimWord(target)} past.`) : 'Geen lus gevonden vanaf je plek.';

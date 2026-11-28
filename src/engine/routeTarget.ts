@@ -15,7 +15,7 @@ import { templateSport } from './sports';
 import { hasRole } from './templateRoles';
 import { climbPace, type ClimbPaceState } from './climbPace';
 import { walkRates, walkTarget, walkTimeText } from './hikeTarget';
-import { askedAscent } from './routePlanner';
+import { MIN_ASCENT_TARGET_M, askedAscent } from './routePlanner';
 import { leaveDays } from './leave';
 import type { LeavePeriod } from '../models/leave';
 import { defaultRolesOf } from '../data/templateRoles';
@@ -29,6 +29,31 @@ export const MIN_ROUTE_KM = 2;
 export const MAX_ROUTE_KM = 40;
 
 export const resolveRouteStyle = (raw: unknown): RouteStyle => (raw === 'simple' ? 'simple' : 'adventure');
+
+// De manier van trainen die heuvel op en af herhalen is (data/modalities.ts): wandelen, heuvel op en af herhalen.
+export const HILL_REPEAT_MODALITY = 'walking_hill_repeats';
+
+// Is dit een heuveltraining, waar Heen en weer (dezelfde helling op en neer) bij hoort? Heuvelintervallen
+// (rol hills), Heuvelsprints en afdalen (een loop met rol descent) en de manier Wandelen, heuvel op en af
+// herhalen. Al het andere, ook een lange duurloop of bergtocht met hoogtemeters, krijgt een Rondje (I-173, de
+// brug van de eigenaar). Herkend aan de rol en de manier, nooit aan een id.
+export function hillRepeatsFor(template: SessionTemplate, modalityKey?: string): boolean {
+  if (modalityKey === HILL_REPEAT_MODALITY) return true;
+  if (carries(template, 'hills')) return true;
+  return carries(template, 'descent') && templateSport(template) === 'running';
+}
+
+// Welke lus eerst staat: bij een heuveltraining Heen en weer, bij een andere training met hoogtemeters een Rondje.
+// Zonder hoogtemeters (of een doel zonder het veld) de instelling Welke lus eerst, zoals voorheen.
+export function firstLoopStyle(target: Pick<RouteTarget, 'hillRepeats'>, setting: unknown): RouteStyle {
+  if (target.hillRepeats === true) return 'simple';
+  if (target.hillRepeats === false) return 'adventure';
+  return resolveRouteStyle(setting);
+}
+
+// Het veld hillRepeats op een doel, alleen als de training hoogtemeters vraagt.
+const repeatsField = (template: SessionTemplate, modalityKey: string | undefined, askedM: number): Pick<RouteTarget, 'hillRepeats'> =>
+  askedM >= MIN_ASCENT_TARGET_M ? { hillRepeats: hillRepeatsFor(template, modalityKey) } : {};
 
 // Een opgeslagen sjabloon van voor een rol kent hem nog niet: dan ook de rollen van zijn id (zoals
 // engine/trainingKind.ts).
@@ -100,6 +125,9 @@ export interface RouteTargetInput {
   // hoogtemeters botsen ('duration' of 'ascent', hikeTarget.ts#resolveWalkClash).
   walkPace?: unknown;
   walkClash?: unknown;
+  // De gekozen manier (Waar train je?), als die er is: Wandelen, heuvel op en af herhalen maakt er een
+  // heuveltraining van (hillRepeatsFor). Afwezig: de training zelf.
+  modalityKey?: string;
 }
 
 const clampKm = (km: number) => Math.min(MAX_ROUTE_KM, Math.max(MIN_ROUTE_KM, Math.round(km * 2) / 2));
@@ -125,14 +153,14 @@ export function routeTarget(input: RouteTargetInput): RouteTarget {
   const distanceKm = clampKm(rawKm);
   const asked = step?.step.elevationGainM ?? template.outdoorTarget?.targetElevationM;
   const ascentM = asked ?? (hasRole(template, 'hills') ? Math.round((minutes * HILL_ASCENT_PER_MIN) / 10) * 10 : 0);
-  return { distanceKm, ascentM: Math.max(0, ascentM) };
+  return { distanceKm, ascentM: Math.max(0, ascentM), ...repeatsField(template, input.modalityKey, Math.max(0, ascentM)) };
 }
 
 // Een wandeltraining: de duur, de hoogtemeters en de rugzak uit de stap van de week (of het sjabloon),
 // naar een afstand en de hoogtemeters die in de duur passen (hikeTarget.ts#walkTarget). De duur is
 // leidend; een afstand op het sjabloon telt hier niet. `ascentM` is waar de planner op mikt,
 // `askedAscentM` wat de training vraagt.
-function walkRouteTarget({ template, date, program, logs = [], bodyKg, climb, walkPace, walkClash }: RouteTargetInput): RouteTarget {
+function walkRouteTarget({ template, date, program, logs = [], bodyKg, climb, walkPace, walkClash, modalityKey }: RouteTargetInput): RouteTarget {
   const step = progressionTarget(template, program, date);
   const minutes = step?.minutes ?? template.durationVariants.full;
   const asked = step?.step.elevationGainM ?? template.outdoorTarget?.targetElevationM;
@@ -148,6 +176,7 @@ function walkRouteTarget({ template, date, program, logs = [], bodyKg, climb, wa
     rates,
     ...(packKg !== undefined ? { packKg } : {}),
     ...(askedAscentM > 0 ? { askedAscentM } : {}),
+    ...repeatsField(template, modalityKey, Math.max(askedAscentM, t.ascentM)),
   };
 }
 
