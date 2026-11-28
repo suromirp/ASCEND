@@ -305,7 +305,7 @@ describe('wat een ijktocht meet', () => {
 
   it('zonder profiel: de stijging over de hele tocht, en geen hartslag', () => {
     const r = readCalibration(ijk('2026-10-03', undefined), []);
-    expect(r.climb).toEqual({ metresPerHour: 300, basis: 'geheel' });
+    expect(r.climb).toEqual({ metresPerHour: 300, basis: 'geheel', time: 'totaal', perTotal: 300 });
     expect(r.heart).toBeUndefined();
     expect(r.legs).toBeUndefined();
   });

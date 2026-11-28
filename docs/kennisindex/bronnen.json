@@ -3440,6 +3440,17 @@
    "kern": "Met een bergdoel of bergtocht stelt ASCEND om de zes weken (instelbaar: acht of uit) een vaste ijktocht voor, alleen met Akkoord, op een vrije dag weg van test, wedstrijd en tocht; de uitkomst (klimtempo, hartslag aan het eind, benen de dag erna) staat in Je stand, Belasting.",
    "stand": "geldt"
   },
+  "docs/beslissingen/2026-11-28-ijktocht-telt-alleen-aangewezen.md": {
+   "onderwerpen": [
+    "planning",
+    "lopen-en-tests"
+   ],
+   "kern": "Een ijktocht telt alleen op het sjabloon IJktocht (gelogd, gekoppeld aan een geplande ijktocht van dezelfde dag, of bij Andere training aangewezen); een losse tocht telt nooit stil en houdt het voorstel niet tegen; koppelen aan een ijktocht alleen op de dag zelf; voorbehoud bij kort tegen volledig; klimtempo gelijk met gelijk; IJktocht en Afdaalklok zichtbaar zodra er een voorstel kan komen, ook bij een bergdoel dat geen hoofddoel is.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-26-ijktocht.md"
+   ]
+  },
   "docs/beslissingen/2026-11-26-beenindex-leert.md": {
    "onderwerpen": [
     "lichaam-en-herstel",
@@ -4944,6 +4955,15 @@
    "vultAan": [
     "docs/beslissingen/2026-11-24-route-per-training.md"
    ]
+  },
+  "docs/onderhoud/2026-11-28-sherpa-ijktocht.md": {
+   "onderwerpen": [
+    "planning",
+    "lopen-en-tests",
+    "koppelingen-en-data"
+   ],
+   "kern": "Verslag van I-170 en I-168: de ijktocht telt alleen aangewezen, koppelen aan een ijktocht op de dag zelf, kort tegen volledig, klimtempo gelijk met gelijk, IJktocht en Afdaalklok zichtbaar bij een bergdoel; feestdagen via de adapter zonder failure in de opslag; hersteltest voor een oud Forge-concept. Keuzes, bestanden en wat niet is nagegaan.",
+   "stand": "achtergrond"
   }
  }
 }

@@ -159,6 +159,8 @@ export interface SettingsFacts {
   mainIsTrek?: boolean;
   // Er is een doel dat een tocht is: dan staan Reisplanner en Paklijst in het zoekveld.
   trekGoal?: boolean;
+  // Er is een bergdoel of bergtocht, ook zonder hoofddoel (engine/descentClock.ts#descentClockContext).
+  mountain?: boolean;
   // Tochten van jezelf die nog komen, en andere vrije dagen of vakanties die nog komen.
   treks: number;
   vacations: number;
@@ -382,6 +384,7 @@ export function rowContext(f: SettingsFacts): RowContext {
     program: f.position !== null,
     trek: f.treks > 0,
     trekGoal: f.trekGoal === true,
+    mountain: f.mountain === true,
     strengthInApp: !f.strengthExternal,
     strengthTrainings: f.strengthDurations.length > 0,
     longSundayVisible: f.longSundayVisible,

@@ -421,7 +421,7 @@ export const DOEL: SettingDef[] = [
     keywords: ['afdalen', 'afdaling', 'dalen', 'bergaf', 'trap', 'trappen', 'trapsessie', 'spierpijn', 'bovenbenen', 'tocht', 'tochten', 'klok', '21 dagen'],
     help: true,
     choice: { key: 'afdaalklok', def: DOEL_CHOICES.afdaalklok },
-    showWhen: [B.goalOrTrek],
+    showWhen: [B.goalTrekOrMountain],
   },
   {
     id: 'ijktocht',
@@ -432,7 +432,7 @@ export const DOEL: SettingDef[] = [
     keywords: ['ijktocht', 'ijken', 'meting', 'nulmeting', 'kompas', 'vaste route', 'trappenhuis', 'klimtempo', 'hartslag', 'berg', 'vorm'],
     help: true,
     choice: { key: 'ijktocht', def: DOEL_CHOICES.ijktocht },
-    showWhen: [B.goalOrTrek],
+    showWhen: [B.goalTrekOrMountain],
   },
   {
     id: 'bergschoenen',

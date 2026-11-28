@@ -41,6 +41,8 @@ export const B = {
   noGoal: { ok: (_s, c) => c.noGoal, reason: 'Zichtbaar zodra je geen doel hebt', parent: 'doelen' },
   goalOrProgram: { ok: (_s, c) => c.goal || c.program, reason: 'Zichtbaar zodra je een hoofddoel of programma hebt', parent: 'doelen' },
   goalOrTrek: { ok: (_s, c) => c.goal || c.trek, reason: 'Zichtbaar zodra je een hoofddoel of tocht hebt', parent: 'doelen' },
+  // De afdaalklok en de ijktocht: zichtbaar zodra er een voorstel kan komen, dus ook bij een bergdoel dat geen hoofddoel is.
+  goalTrekOrMountain: { ok: (_s, c) => c.goal || c.trek || c.mountain, reason: 'Zichtbaar zodra je een hoofddoel, bergdoel of tocht hebt', parent: 'doelen' },
   trekGoal: { ok: (_s, c) => c.trekGoal, reason: 'Zichtbaar zodra je een meerdaagse tocht als doel hebt', parent: 'doelen' },
   longSunday: { ok: (_s, c) => c.longSundayVisible, reason: 'Zichtbaar zodra je hoofddoel geen bergtocht is', parent: 'doelen' },
   pairing: { ok: (_s, c) => c.sameDayAllowed, reason: 'Zichtbaar zodra twee trainingen op een dag mag', parent: 'meerdere' },

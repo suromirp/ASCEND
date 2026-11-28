@@ -75,6 +75,10 @@ export function calibrationContext(mode: unknown, goals: readonly TrainingGoal[]
   return { intervalDays: calibrationIntervalDays(resolved), trips: mountain.trips };
 }
 
+// Wat telt als ijktocht: alleen een log op het sjabloon IJktocht. Dat is een ijktocht die je logde, een tocht van je
+// horloge die aan een geplande ijktocht gekoppeld is (die krijgt het sjabloon van de training), of een tocht van je
+// horloge die je bij Andere training zelf als IJktocht opsloeg. Een losse tocht die vanzelf op Wandeling of Bergtocht
+// valt telt nooit, ook niet als hij erop lijkt: ASCEND raadt niet stil wat een meting was (I-170).
 const isCalibrationLog = (l: SessionLog) => l.templateId === CALIBRATION_TEMPLATE_ID && !!l.completedDate;
 
 // De ijktochten in je logs tot en met `today`, de oudste eerst.
@@ -152,7 +156,7 @@ export function findCalibrationDay(input: CalibrationAdviceInput, from: string, 
   return days.find((d) => weekend(d) && fits(d)) ?? days.find((d) => !weekend(d) && fits(d));
 }
 
-const WHY = 'Een vaste ijktocht is geen gevalideerde test, wel een eerlijk kompas: met dezelfde route, dezelfde rugzak en hetzelfde rustige tempo zeggen drie dingen iets over je vorm voor de berg. Je klimtempo in meter per uur, hoeveel je hartslag in het laatste deel oploopt tegen het eerste, en hoe je benen de ochtend erna zijn. Dat laatste deel zegt het meest: hoe goed je het volhoudt als je al moe bent (Maunder e.a. 2021). Bij goed getrainde lopers zakte het tempo bij dezelfde hartslag pas na het eerste uur (Vesterinen e.a. 2014); bij 60 minuten zie je dus vooral je klimtempo en hoe vroeg je hartslag oploopt. Een trappenhuis is in Nederland vaak de beste route: altijd hetzelfde en niet afhankelijk van het weer. Het voorstel kiest een vrije dag, het liefst in het weekend, zonder iets langs of zwaars de dag ervoor of erna, en niet in de twee weken voor je bergdoel of tocht. Zonder Akkoord verandert er niets.';
+const WHY = 'Een vaste ijktocht is geen gevalideerde test, wel een eerlijk kompas: met dezelfde route, dezelfde rugzak en hetzelfde rustige tempo zeggen drie dingen iets over je vorm voor de berg. Je klimtempo in meter per uur, hoeveel je hartslag in het laatste deel oploopt tegen het eerste, en hoe je benen de ochtend erna zijn. Dat laatste deel zegt het meest: hoe goed je het volhoudt als je al moe bent (Maunder e.a. 2021). Bij goed getrainde lopers zakte het tempo bij dezelfde hartslag pas na het eerste uur (Vesterinen e.a. 2014); bij 60 minuten zie je dus vooral je klimtempo en hoe vroeg je hartslag oploopt. Een trappenhuis is in Nederland vaak de beste route: altijd hetzelfde en niet afhankelijk van het weer. Liep je hem zonder dat hij gepland stond, kies dan bij je tocht van het horloge Andere training en IJktocht: dan telt hij. Een gewone wandeling telt nooit vanzelf als ijktocht. Het voorstel kiest een vrije dag, het liefst in het weekend, zonder iets langs of zwaars de dag ervoor of erna, en niet in de twee weken voor je bergdoel of tocht. Zonder Akkoord verandert er niets.';
 
 function addProposal(title: string, day: string, template: SessionTemplate, reason: string): PlanChangeProposal {
   const item: PlanChangeItem = {
@@ -221,8 +225,10 @@ export interface CalibrationReading {
   logId: string;
   date: string;
   // Meter per uur. 'klimmen': alleen de klimmen van het horloge (engine/runMetrics.ts#climbsOf), 'geheel': de stijging
-  // over de hele tocht. Alleen dezelfde soort is te vergelijken.
-  climb?: { metresPerHour: number; basis: 'klimmen' | 'geheel' };
+  // over de hele tocht. Alleen dezelfde soort is te vergelijken. Bij 'geheel' zegt `time` over welke tijd: 'beweging'
+  // (de tijd in beweging uit het profiel) of 'totaal' (de duur van het log, met pauzes); `perTotal` is altijd over de
+  // totale duur, zodat twee tochten met een andere tijd toch gelijk met gelijk vergeleken worden.
+  climb?: { metresPerHour: number; basis: 'klimmen' } | { metresPerHour: number; basis: 'geheel'; time: 'beweging' | 'totaal'; perTotal?: number };
   // De gemiddelde hartslag in het eerste en het laatste derde van de tijd in beweging.
   heart?: { first: number; last: number; rise: number };
   legs?: LegFeeling;
@@ -230,6 +236,9 @@ export interface CalibrationReading {
   distanceKm?: number;
   gainM?: number;
   tempC?: number;
+  // De duur van het log in minuten, en of het de korte (45) of de volledige (60) ijktocht was.
+  minutes: number;
+  length: 'kort' | 'volledig';
 }
 
 function heartThirds(log: SessionLog): CalibrationReading['heart'] {
@@ -260,8 +269,30 @@ function climbOf(log: SessionLog): CalibrationReading['climb'] {
   }
   const o = log.outdoorData ?? log.cardioData;
   const gain = o && !o.estimatedElevation ? o.elevationGainM : undefined;
-  const minutes = log.detail ? log.detail.movingSec / 60 : o?.durationMinutes ?? log.durationMinutes;
-  if (gain && gain > 0 && minutes && minutes > 0) return { metresPerHour: (gain / minutes) * 60, basis: 'geheel' };
+  if (!gain || gain <= 0) return undefined;
+  const total = o?.durationMinutes ?? log.durationMinutes;
+  const perTotal = total && total > 0 ? (gain / total) * 60 : undefined;
+  const moving = log.detail && log.detail.movingSec > 0 ? log.detail.movingSec / 60 : undefined;
+  if (moving) return { metresPerHour: (gain / moving) * 60, basis: 'geheel', time: 'beweging', ...(perTotal !== undefined ? { perTotal } : {}) };
+  if (perTotal !== undefined) return { metresPerHour: perTotal, basis: 'geheel', time: 'totaal', perTotal };
+  return undefined;
+}
+
+// Het midden tussen de korte (45) en de volledige (60) ijktocht: korter is kort.
+const SHORT_FULL_SPLIT_MIN = 52.5;
+function lengthOf(log: SessionLog): CalibrationReading['length'] {
+  if (log.variant === 'short' || log.variant === 'minimum') return 'kort';
+  if (log.variant === 'full') return 'volledig';
+  return log.durationMinutes < SHORT_FULL_SPLIT_MIN ? 'kort' : 'volledig';
+}
+
+// Twee klimtempo's die gelijk met gelijk zijn: dezelfde soort, en over de hele tocht dezelfde tijd. Heeft de ene alleen
+// de duur met pauzes, dan tellen beide over die duur. Anders niets.
+function comparableClimb(a: CalibrationReading['climb'], b: CalibrationReading['climb']): { now: number; before: number; total: boolean } | undefined {
+  if (!a || !b || a.basis !== b.basis) return undefined;
+  if (a.basis === 'klimmen' || b.basis === 'klimmen') return { now: a.metresPerHour, before: b.metresPerHour, total: false };
+  if (a.time === b.time) return { now: a.metresPerHour, before: b.metresPerHour, total: a.time === 'totaal' };
+  if (a.perTotal !== undefined && b.perTotal !== undefined) return { now: a.perTotal, before: b.perTotal, total: true };
   return undefined;
 }
 
@@ -280,6 +311,8 @@ export function readCalibration(log: SessionLog, checkIns: readonly MorningCheck
     ...(o?.distanceKm !== undefined ? { distanceKm: o.distanceKm } : {}),
     ...(o?.elevationGainM !== undefined && !o.estimatedElevation ? { gainM: o.elevationGainM } : {}),
     ...(log.detail?.conditions?.tempC !== undefined ? { tempC: log.detail.conditions.tempC } : {}),
+    minutes: log.durationMinutes,
+    length: lengthOf(log),
   };
 }
 
@@ -317,14 +350,16 @@ export function calibrationView(logs: readonly SessionLog[], checkIns: readonly 
   // Klimtempo.
   let climbWord: 'sneller' | 'gelijk' | 'trager' | undefined;
   let climbText: string;
+  const pair = comparableClimb(latest.climb, previous?.climb);
   if (!latest.climb) climbText = 'Niet bekend: deze ijktocht heeft geen hoogtemeters.';
-  else if (!previous?.climb || previous.climb.basis !== latest.climb.basis) {
+  else if (!pair) {
     climbText = `${n0(latest.climb.metresPerHour)} m per uur${latest.climb.basis === 'geheel' ? ' over de hele tocht' : ' op de klimmen'}.${previous ? (previous.climb ? ' De vorige is anders gemeten, dus niet te vergelijken.' : ' De vorige had geen hoogtemeters.') : ''}`;
   } else {
-    const change = ((latest.climb.metresPerHour - previous.climb.metresPerHour) / previous.climb.metresPerHour) * 100;
+    const change = ((pair.now - pair.before) / pair.before) * 100;
     climbWord = Math.abs(change) < NOISE.climbPct ? 'gelijk' : change > 0 ? 'sneller' : 'trager';
     const word = climbWord === 'gelijk' ? 'Gelijk' : climbWord === 'sneller' ? 'Sneller' : 'Trager';
-    climbText = `${word}: ${n0(latest.climb.metresPerHour)} m per uur, vorige keer ${n0(previous.climb.metresPerHour)}.${climbWord === 'gelijk' ? ` Een verschil onder ${NOISE.climbPct} procent is ruis.` : ''}`;
+    const basis = pair.total ? ' Allebei over de hele tijd, met pauzes.' : '';
+    climbText = `${word}: ${n0(pair.now)} m per uur, vorige keer ${n0(pair.before)}.${basis}${climbWord === 'gelijk' ? ` Een verschil onder ${NOISE.climbPct} procent is ruis.` : ''}`;
   }
 
   // Hartslag in het laatste derde tegen het eerste.
@@ -360,6 +395,9 @@ export function calibrationView(logs: readonly SessionLog[], checkIns: readonly 
     const routeDiff = (latest.distanceKm !== undefined && previous.distanceKm !== undefined && pctDiff(latest.distanceKm, previous.distanceKm) > ROUTE_DIFF_PCT)
       || (latest.gainM !== undefined && previous.gainM !== undefined && pctDiff(latest.gainM, previous.gainM) > GAIN_DIFF_PCT);
     if (routeDiff) caveats.push('De afstand of de stijging verschilt, dus de route was waarschijnlijk niet dezelfde.');
+    if (latest.length !== previous.length) {
+      caveats.push(`Deze keer ${latest.length}, ${n0(latest.minutes)} minuten; vorige keer ${previous.length}, ${n0(previous.minutes)} minuten. Het laatste derde valt dan op een ander moment, dus vooral de hartslag aan het eind zegt minder.`);
+    }
     if (latest.tempC !== undefined && previous.tempC !== undefined && Math.abs(latest.tempC - previous.tempC) >= TEMP_DIFF_C) {
       caveats.push(`Het was ${latest.tempC > previous.tempC ? 'warmer' : 'kouder'}: ${n0(latest.tempC)} graden, vorige keer ${n0(previous.tempC)}. Warmte duwt je hartslag omhoog.`);
     }

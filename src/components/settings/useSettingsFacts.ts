@@ -31,6 +31,7 @@ import { resolveProgramWeek, todayISO } from '../../utils/dates';
 import { mainGoal as findMainGoal } from '../../engine/mainGoal';
 import { listedGoals } from '../../engine/goalList';
 import { hasTrekGoal } from '../../engine/journeyAccess';
+import { descentClockContext } from '../../engine/descentClock';
 
 const FACT_LINKS: SourceLink[] = [
   { subscribe: onWatchChange, sources: ['watch'] },
@@ -132,6 +133,7 @@ export function useSettingsFacts(): { facts: SettingsFacts; reload: () => void }
       buildLabel: buildLabel(),
       mainIsTrek,
       trekGoal: hasTrekGoal(trainingGoals, ladder, today),
+      mountain: !!descentClockContext('advies', trainingGoals, ladder, settings.leavePeriods, today),
       longSundayVisible: !mainIsTrek || settings.longSundaySession === 'run',
       noGoal: listedGoals(trainingGoals, ladder, today).length === 0 && !!program && plannedSessions.length > 0,
       notice: loaded.notice,
