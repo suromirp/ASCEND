@@ -620,3 +620,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-26 | Sherpa beenindex (Rooster ronde 6) | bouwer | opus | ongeveer 500k tok | lang, met twee samenvattingen | rekenkern, archief en migratie, factor door de app, UI, 22 veiligheidstests, besluit; Warden-Moet hersteld |
 | 2026-11-26 | Warden beenindex | reviewer helper | opus | 172k tok | 25 min | één Moet (voorstelzin omlaag boven 1), hersteld; Mag deels gedaan, rest I-171 |
 | 2026-11-26 | Lookout beenindex | tester helper | sonnet | 64k tok | 10 min | groen op 360, 390, 412; voorstelblad bij planningswijziging niet uitgelokt (I-171) |
+| 2026-11-28 | Sherpa ladder en beenindex (I-167, I-171) | bouwer | opus | ongeveer 150k tok | middel | sortering zware beendag, Ongedaan maken alleen de stap, geen ladderstap bij Spieren voor de berg, catalogus, eenzijdige test, ISO-tijdstip, archief bij patch met beide |

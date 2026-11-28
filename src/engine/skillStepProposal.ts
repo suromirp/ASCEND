@@ -54,6 +54,9 @@ export const stepProposalId = (ladderId: string, from: string, to: string) => `$
 const isStrength = (t: SessionTemplate) => t.type === 'strength' || hasRole(t, 'strength');
 
 // Een plek die Forge achter de training zet na Spieren voor de berg: geen plek van het sjabloon, dus niet te ruilen.
+// Bewust overgeslagen, ook voor een toegevoegde ladderstap: forgeSlotsFor past stepSwaps alleen toe op de plekken van
+// het sjabloon, dus een stap op een plus:-plek zou nooit landen; een voorstel dat de id in addedExercises vervangt is
+// een eigen stap (Open in docs/beslissingen/2026-11-26-calisthenics-voorstel-benen-en-romp.md).
 const ADDED_PREFIX = 'plus:';
 
 function proposalFor(ladder: SkillLadder, input: StepProposalInput): StepProposal | null {

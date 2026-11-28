@@ -245,26 +245,34 @@ describe('eigenschap: vele willekeurige reeksen', () => {
     expect(seen.omlaag).toBeGreaterThan(10);
   });
 
-  it('langdurig eenzijdig: elke dag spierpijn of elke dag fris blijft binnen 0,7 tot 1,4 en zet hoogstens 0,15 per stap', () => {
+  it('langdurig eenzijdig: elke dag spierpijn gaat in stappen van 0,15 naar 1,4, elke dag fris naar 0,7, en dan stil', () => {
+    // Een historie die de hele reeks rondes dekt: elke ronde van 29 dagen heeft 90 dagen antwoorden achter zich, anders
+    // loopt de test voorbij de antwoorden en zegt hij niets.
+    const rounds = 12;
+    const steps: Record<'zwaar' | 'fris', number[]> = { zwaar: [], fris: [] };
     for (const kind of ['zwaar', 'fris'] as const) {
-      const input = learnInput(prng(kind === 'zwaar' ? 1 : 2), kind, 400);
+      const input = learnInput(prng(kind === 'zwaar' ? 1 : 2), kind, 120 + rounds * 29, true);
       let log: LegFactorEntry[] = [];
-      let today = input.today;
-      for (let round = 0; round < 12; round++) {
+      let today = addDays(input.today, -(rounds - 1) * 29);
+      for (let round = 0; round < rounds; round++) {
+        // Elke ronde heeft genoeg antwoorden: altijd een uitkomst, nooit te weinig.
         const l = legLearning({ ...input, today, mode: 'aan', factorLog: log });
+        expect(l.status, `${kind} ronde ${round}`).toBe('klaar');
         if (l.status === 'klaar' && l.proposal) {
           expect(Math.abs(l.proposal.factor - l.current)).toBeLessThanOrEqual(MAX_STEP + 1e-9);
           log = addLegDecision(log, 'akkoord', l.proposal.factor, `${today}T07:00:00.000Z`);
+          steps[kind].push(l.proposal.factor);
         }
         // Binnen 28 dagen na een Akkoord geen nieuw voorstel.
         const soon = legLearning({ ...input, today: addDays(today, 10), mode: 'aan', factorLog: log });
         if (log.length > 0) expect(soon.status === 'klaar' && soon.proposal).toBeFalsy();
         today = addDays(today, 29);
       }
-      const k = currentLegFactor(log);
-      expect(k).toBeGreaterThanOrEqual(0.7);
-      expect(k).toBeLessThanOrEqual(1.4);
+      expect(currentLegFactor(log)).toBe(kind === 'zwaar' ? 1.4 : 0.7);
     }
+    // Minstens drie Akkoord-rijen: de ene richting loopt helemaal tot de rand.
+    expect(steps.zwaar).toEqual([1.15, 1.3, 1.4]);
+    expect(steps.fris).toEqual([0.85, 0.7]);
   });
 });
 
@@ -283,7 +291,7 @@ function randomLogs(rnd: () => number, n: number, end = D, span = 12): SessionLo
 }
 
 // Een historie van 80 dagen met elke dag een beendag of loop en een antwoord dat steeds de ene kant op wijst.
-function learnInput(rnd: () => number, kind: 'zwaar' | 'fris' | 'mix' | 'stijf' | 'goed', days = 80): LegLearningInput {
+function learnInput(rnd: () => number, kind: 'zwaar' | 'fris' | 'mix' | 'stijf' | 'goed', days = 80, allAnswers = false): LegLearningInput {
   const today = addDays(D, days - 80);
   const logs: SessionLog[] = [];
   const answers: LegAnswer[] = [];
@@ -299,5 +307,6 @@ function learnInput(rnd: () => number, kind: 'zwaar' | 'fris' | 'mix' | 'stijf' 
     };
     answers.push({ date: addDays(date, 1), legs: pick(), from: 'zelf' });
   }
-  return { today, answers: answers.filter((a) => a.date <= today && a.date > addDays(today, -90)), logs, templates };
+  // allAnswers: de hele historie, voor een test die door de tijd loopt (legLearning kijkt zelf 90 dagen terug).
+  return { today, answers: allAnswers ? answers.filter((a) => a.date <= today) : answers.filter((a) => a.date <= today && a.date > addDays(today, -90)), logs, templates };
 }

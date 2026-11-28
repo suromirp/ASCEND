@@ -4854,6 +4854,14 @@
     "docs/beslissingen/2026-11-23-een-plan-eerste-voorstel.md"
    ]
   },
+  "docs/onderhoud/2026-11-28-sherpa-ladder.md": {
+   "onderwerpen": [
+    "doelen",
+    "lichaam-en-herstel"
+   ],
+   "kern": "Verslag van de code-punten van I-167 (ladder-voorstel, Ongedaan maken, catalogus) en I-171 (beenindex: test, ISO-tijdstip, archief): keuzes, tests en wat bleef.",
+   "stand": "achtergrond"
+  },
   "docs/onderhoud/2026-11-26-planning-losse-punten.md": {
    "onderwerpen": [
     "planning"
