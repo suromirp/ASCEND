@@ -19,7 +19,9 @@ export function useLadderAddProposal(ladderIds: readonly string[] | undefined, t
   const { sessionLogs, templates, plannedSessions, settings, updateSettings } = useAppData();
   const [declines, setDeclines] = useState(readLadderAddDeclines);
   const [state, setState] = useState<LadderAddState>('open');
-  // Na Akkoord blijft het voorstel staan als bevestiging, met wat er daarvoor stond voor Ongedaan maken.
+  // Na Akkoord blijft het voorstel staan als bevestiging. `before` dient alleen om te zien of de stap er al stond;
+  // Ongedaan maken haalt alleen de toegevoegde stap weg uit het model van nu (withLadderAddUndone), nooit een
+  // momentopname terug, zodat een wijziging intussen in dezelfde training blijft.
   const [accepted, setAccepted] = useState<{ proposal: LadderAddProposal; before: { addedExercises?: AddedExercises } } | null>(null);
   const mounted = useRef(true);
   useEffect(() => {

@@ -11,7 +11,8 @@
 import { exerciseById } from '../data/exercises';
 import { LADDER_PLACE, SKILL_FLOOR_REPS, SKILL_FLOOR_SECONDS, skillLadderById } from '../data/skillLadders';
 import type { ExercisePrescription, SessionLog, SessionTemplate } from '../models/training';
-import { addedPrescription, normalizeAddedExercises, withAddedExercise, type AddedExercises } from './addedExercises';
+import { addedPrescription, normalizeAddedExercises, withAddedExercise, withoutAddedSlot, type AddedExercises } from './addedExercises';
+import { isLegHeavyTemplate } from './scheduler';
 import { ladderState } from './skillLadder';
 import { slotExerciseId } from './stepSwaps';
 import { hasRole } from './templateRoles';
@@ -75,8 +76,16 @@ function proposalFor(ladderId: string, input: LadderAddInput): LadderAddProposal
   const legWork = (t: SessionTemplate) => input.exercisesOf(t).filter((s) => exerciseById(slotExerciseId(s) ?? '')?.loadsLegs).length;
   const planned = (t: SessionTemplate) => (input.scheduled && input.scheduled.size > 0 && !input.scheduled.has(t.id) ? 1 : 0);
   const fits = input.templates.filter((t) => isStrength(t) && input.canAdd(t.id) && (place === 'any' || legWork(t) > 0));
-  // Benen: de training met het meeste beenwerk. Romp: de training met het minste, zodat de beendag niet langer wordt.
+  // Benen: eerst een zware beendag (isLegHeavyTemplate), dan de training met het meeste beenwerk. Romp: eerst een
+  // training die geen zware beendag is, dan die met het minste beenwerk, zodat de beendag niet langer wordt.
+  // De regel van 48 uur tussen zware beendagen (scheduler.ts) leest alleen het sjabloon (baseStressProfile), niet
+  // `addedExercises`: de planner krijgt de krachtinstellingen niet mee en een toevoeging staat bewust buiten het
+  // sjabloon. Een betere bron is er niet. Daarom gaat de squat op één been eerst naar een zware beendag, die de
+  // 48 uur al beschermt; is er geen, dan komt hij als lichte toevoeging (3 keer 5 per been, eigen gewicht) in de
+  // training met het meeste beenwerk, en die maakt van een lichte training geen zware beendag.
+  const heavy = (t: SessionTemplate) => (isLegHeavyTemplate(t) ? 1 : 0);
   const target = [...fits].sort((a, b) => planned(a) - planned(b)
+    || (place === 'legs' ? heavy(b) - heavy(a) : heavy(a) - heavy(b))
     || (place === 'legs' ? legWork(b) - legWork(a) : legWork(a) - legWork(b))
     || a.name.localeCompare(b.name) || a.id.localeCompare(b.id))[0];
   if (!target) return null;
@@ -109,12 +118,12 @@ export function withLadderAdded<M extends { addedExercises?: AddedExercises }>(m
   return withAddedExercise(model, p.templateId, p.exerciseId, templateIds);
 }
 
-// Ongedaan maken: de toevoegingen van die training krijgen precies terug wat er voor Akkoord stond.
+// Ongedaan maken: alleen de toegevoegde stap gaat weer uit die training (withoutAddedSlot). Nooit een momentopname
+// terugzetten: wat je tussen Akkoord en Ongedaan maken in dezelfde training veranderde (een oefening erbij via Spieren
+// voor de berg, een andere eruit in Forge) blijft staan. Stond de stap er voor Akkoord al, dan deed Akkoord niets en
+// doet Ongedaan maken ook niets.
 export function withLadderAddUndone<M extends { addedExercises?: AddedExercises }>(model: M | undefined, p: LadderAddProposal, before: { addedExercises?: AddedExercises } | undefined): M {
   const base = (model ?? {}) as M;
-  const all = { ...(normalizeAddedExercises(base.addedExercises) ?? {}) };
-  const was = normalizeAddedExercises(before?.addedExercises)?.[p.templateId];
-  if (was) all[p.templateId] = was;
-  else delete all[p.templateId];
-  return { ...base, addedExercises: Object.keys(all).length > 0 ? all : undefined };
+  if ((normalizeAddedExercises(before?.addedExercises)?.[p.templateId] ?? []).includes(p.exerciseId)) return base;
+  return withoutAddedSlot(base, p.templateId, p.exerciseId);
 }

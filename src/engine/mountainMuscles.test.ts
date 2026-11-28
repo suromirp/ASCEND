@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TrainingGoal } from '../models/goals';
 import type { ExercisePrescription, ExerciseSetLog, SessionLog, SessionTemplate } from '../models/training';
 import { exerciseById } from '../data/exercises';
-import { DECLINE_QUIET_WEEKS, ankleComplaintOpen, balanceShort, hasMountainGoal, mountainMuscleProposal, mountainMusclesShort, muscleNoticeText, swapPreference, swapReason, type MuscleProposalInput } from './mountainMuscles';
+import { DECLINE_QUIET_WEEKS, ankleComplaintOpen, balanceShort, hasMountainGoal, mountainMuscleProposal, mountainMusclesShort, mountainPickFor, MOUNTAIN_MUSCLES, muscleNoticeText, swapPreference, swapReason, type MuscleProposalInput } from './mountainMuscles';
 import { muscleVolumeByWeek } from './muscleVolume';
 import { resolveStrengthSettings, normalizeStrengthSettings } from './strengthSettings';
 import { addedPrescription } from './addedExercises';
@@ -477,5 +477,29 @@ describe('randen van de woorden', () => {
     // De laatste stille week, en de week erna mag het weer.
     expect(mountainMuscleProposal(input({ today: '2026-12-21', declined }))?.muscle).toBe('tibialis');
     expect(mountainMuscleProposal(input({ today: '2026-12-28', declined }))?.muscle).toBe('calves');
+  });
+});
+
+describe('Spieren voor de berg kiest geen ladderoefening', () => {
+  it('ook als alles daarvoor al in de training staat: nooit een stap van een ladder, en dus nooit de startdosis 3 keer 5', () => {
+    for (const muscle of MOUNTAIN_MUSCLES) {
+      const taken = new Set<string>();
+      for (let pick = mountainPickFor(muscle, taken, { barsKg: [20] }); pick; pick = mountainPickFor(muscle, taken, { barsKg: [20] })) {
+        expect(pick.ladder, `${muscle}: ${pick.id}`).toBeUndefined();
+        taken.add(pick.id);
+      }
+      expect(taken.size).toBeGreaterThan(0);
+    }
+    // De squat op één been heeft de bilspieren als hoofdspier: zonder de regel zat hij tussen de kandidaten.
+    expect(exerciseById('assisted-pistol-squat')?.primary).toContain('glutes');
+  });
+
+  it('een tekort aan bilspieren geeft een bereik, geen ladderstap', () => {
+    const bench = (id: string, date: string): SessionLog => log(id, date, [{ exerciseId: 'bench-press', exerciseName: 'Barbell Bench Press', sets: sets(4) }]);
+    const legs = tpl('tpl_lower_a', 'Onderlichaam A', [slot('c1', 'Standing Calf Raise'), slot('t1', 'Tibialis Raise')]);
+    const p = mountainMuscleProposal(input({ logs: WEEKS.map((d, i) => bench(`b${i}`, d)), templates: [upper, legs] }));
+    expect(p?.muscle).toBe('glutes');
+    expect(exerciseById(p!.exerciseId)?.ladder).toBeUndefined();
+    expect(p?.reps).not.toBe('5');
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EXERCISES, exerciseById } from '../data/exercises';
 import { MOVEMENT_PATTERNS, MUSCLE_GROUPS, RESISTANCES } from '../models/exercise';
 import { cleanExerciseName, matchExercise, normalizeExerciseName } from './exerciseMatch';
+import { EXERCISE_GUIDES } from '../data/exerciseGuides';
 
 describe('the exercise list itself', () => {
   it('has 50 to 170 exercises with unique ids', () => {
@@ -192,5 +193,25 @@ describe('matching a name from an import', () => {
     expect(matchExercise('Decline Barbell Bench Press')).toBeUndefined();
     expect(matchExercise('Leg Press Calf Raise')).toBe('leg-press-calf-raise');
     expect(matchExercise('Close Grip Barbell Bench Press')).not.toBe(matchExercise('Barbell Bench Press'));
+  });
+});
+
+describe('een alias is dezelfde beweging (I-167)', () => {
+  it('Clamshell is geen heupabductie op de zij: andere beweging, dus geen alias', () => {
+    expect(exerciseById('side-lying-hip-abduction')?.aliases.map(normalizeExerciseName)).not.toContain(normalizeExerciseName('Clamshell'));
+    expect(matchExercise('Clamshell')).not.toBe('side-lying-hip-abduction');
+    expect(matchExercise('Clamshells')).not.toBe('side-lying-hip-abduction');
+    expect(matchExercise('Side Lying Hip Abduction')).toBe('side-lying-hip-abduction');
+  });
+
+  it("Farmer's Carry: dumbbells in beide handen, in de soort, de aliassen en de uitleg", () => {
+    const e = exerciseById('farmers-carry')!;
+    expect(e.resistance).toBe('dumbbell');
+    // Een suitcase carry is één gewicht aan één kant: een andere beweging.
+    expect(matchExercise('Suitcase Carry')).not.toBe('farmers-carry');
+    const g = EXERCISE_GUIDES['farmers-carry'];
+    const text = [...g.short, g.setup, g.movement, ...e.cues].join(' ');
+    expect(text).toMatch(/dumbbell/);
+    expect(text).not.toMatch(/gewicht(en)?\b/);
   });
 });

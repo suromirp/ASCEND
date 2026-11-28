@@ -99,6 +99,22 @@ describe('het voorstel per ladder', () => {
     expect(view?.rows.find((r) => r.ladderId === 'l-sit')?.line).toBe('Staat nog niet in je trainingen.');
   });
 
+  it('de squat op één been gaat eerst naar een zware beendag, ook als een lichtere training meer beenwerk heeft', () => {
+    const heavyProfile = { lowerBodyLoad: 'heavy', impact: 'moderate', eccentricLoad: 'light', intensity: 'moderate' } as const;
+    const lightProfile = { lowerBodyLoad: 'light', impact: 'light', eccentricLoad: 'none', intensity: 'moderate' } as const;
+    const heavyLegs = { ...tpl('tpl_h', 'Zware benen', [['h1', 'Barbell Back Squat']]), baseStressProfile: heavyProfile } as SessionTemplate;
+    const mixed = { ...tpl('tpl_m', 'Gemengd', [['m1', 'Walking Lunge'], ['m2', 'Leg Press'], ['m3', 'Barbell Romanian Deadlift']]), baseStressProfile: lightProfile } as SessionTemplate;
+    const upper = { ...UPPER, baseStressProfile: lightProfile } as SessionTemplate;
+    const [pistol, lsit] = proposals([mixed, heavyLegs, upper]);
+    expect(pistol).toMatchObject({ ladderId: 'pistol', templateId: 'tpl_h' });
+    // De L-sit juist niet op de zware beendag.
+    expect(lsit).toMatchObject({ ladderId: 'l-sit', templateId: 'tpl_up' });
+    // Zonder zware beendag: de training met het meeste beenwerk, zoals voorheen.
+    expect(proposals([mixed, { ...tpl('tpl_l', 'Licht', [['x1', 'Barbell Back Squat']]), baseStressProfile: lightProfile } as SessionTemplate, upper])[0].templateId).toBe('tpl_m');
+    // Een training die je niet meer doet blijft achter een geplande, ook als hij een zware beendag is.
+    expect(proposals([mixed, heavyLegs, upper], { scheduled: new Set(['tpl_m', 'tpl_up']) })[0].templateId).toBe('tpl_m');
+  });
+
   it('een geplande training gaat voor een training die je niet meer doet', () => {
     const old = tpl('tpl_old', 'Benen oud', [['o1', 'Barbell Back Squat'], ['o2', 'Leg Press'], ['o3', 'Walking Lunge']]);
     expect(proposals([old, LEGS, UPPER])[0].templateId).toBe('tpl_old');
@@ -124,7 +140,7 @@ describe('Akkoord, Liever niet en Ongedaan maken', () => {
     expect(proposals([LEGS, UPPER], { declined: ['pistol'], logs, today: addDays(TODAY, 30) }).map((p) => p.ladderId)).toEqual(['l-sit']);
   });
 
-  it('Ongedaan maken zet precies terug wat er voor Akkoord stond, ook een eerdere toevoeging', () => {
+  it('Ongedaan maken zonder iets ertussen: precies wat er voor Akkoord stond, ook een eerdere toevoeging', () => {
     const before: Model = { addedExercises: { tpl_legs: ['tibialis-raise'], tpl_up: ['glute-bridge'] } };
     const [pistol] = proposals([LEGS, UPPER], { model: before });
     const after = withLadderAdded(before, pistol, IDS([LEGS, UPPER]));
@@ -132,6 +148,21 @@ describe('Akkoord, Liever niet en Ongedaan maken', () => {
     expect(withLadderAddUndone(after, pistol, before)).toEqual(before);
     const empty = withLadderAdded<Model>({}, pistol, IDS([LEGS, UPPER]));
     expect(withLadderAddUndone(empty, pistol, {}).addedExercises).toBeUndefined();
+  });
+
+  it('Ongedaan maken haalt alleen de toegevoegde stap weg: een wijziging intussen in dezelfde training blijft', () => {
+    const before: Model = { addedExercises: { tpl_legs: ['tibialis-raise'] } };
+    const [pistol] = proposals([LEGS, UPPER], { model: before });
+    const after = withLadderAdded(before, pistol, IDS([LEGS, UPPER]));
+    // Intussen: Spieren voor de berg zet er een oefening bij, en in Forge haal je de tibialis eruit.
+    const between: Model = { addedExercises: { tpl_legs: ['assisted-pistol-squat', 'bodyweight-calf-raise'], tpl_up: ['glute-bridge'] } };
+    expect(after.addedExercises?.tpl_legs).toContain('assisted-pistol-squat');
+    expect(withLadderAddUndone(between, pistol, before).addedExercises).toEqual({ tpl_legs: ['bodyweight-calf-raise'], tpl_up: ['glute-bridge'] });
+    // Stond de stap er voor Akkoord al, dan haalt Ongedaan maken hem niet weg.
+    const had: Model = { addedExercises: { tpl_legs: ['assisted-pistol-squat'] } };
+    expect(withLadderAddUndone(had, pistol, had)).toEqual(had);
+    // Al weg (in Forge uit de training gehaald): niets te doen, geen fout.
+    expect(withLadderAddUndone({ addedExercises: { tpl_legs: ['tibialis-raise'] } }, pistol, before).addedExercises).toEqual({ tpl_legs: ['tibialis-raise'] });
   });
 
   it('alles of niets: het oude model verandert niet, en zonder plek schrijft Akkoord niets', () => {
