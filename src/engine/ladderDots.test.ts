@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SkillStepView } from './goalReadinessFor';
-import { ladderDots } from './ladderDots';
+import { ladderDots, ladderRowLabel } from './ladderDots';
 
 const ladder = (n: number, current: number | null, target = n): SkillStepView[] =>
   Array.from({ length: n }, (_, i) => {
@@ -40,5 +40,12 @@ describe('de trap als stippen', () => {
   it('zonder training: alles open, de doelstap als doel', () => {
     const { dots } = ladderDots(ladder(5, null));
     expect(dots.map((d) => d.state)).toEqual(['ahead', 'ahead', 'ahead', 'ahead', 'target']);
+  });
+});
+
+describe('wat een schermlezer bij de rij hoort', () => {
+  it('de stap van nu op het totaal, en wat eronder staat', () => {
+    expect(ladderRowLabel('Push-up', ladder(6, 3), 'Decline Push-Up')).toBe('Push-up, stap 3 van 6. Decline Push-Up');
+    expect(ladderRowLabel('Push-up', ladder(6, null), 'Staat nog niet in je trainingen.')).toBe('Push-up, 0 van 6 gehaald. Staat nog niet in je trainingen.');
   });
 });

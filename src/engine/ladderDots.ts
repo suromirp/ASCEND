@@ -30,3 +30,11 @@ export function ladderDots(steps: readonly SkillStepView[], fit = DOTS_FIT): Lad
   const start = Math.max(0, anchor - BEFORE);
   return { dots: all.slice(start), clipped: start > 0 };
 }
+
+// Wat een schermlezer bij een rij hoort: de stap van nu op het totaal, en wat eronder staat.
+export function ladderRowLabel(name: string, steps: readonly SkillStepView[], below: string): string {
+  const at = steps.find((s) => s.status === 'current');
+  const cleared = steps.filter((s) => s.status === 'cleared').length;
+  const where = at ? `stap ${at.step} van ${steps.length}` : `${cleared} van ${steps.length} gehaald`;
+  return `${name}, ${where}. ${below}`;
+}

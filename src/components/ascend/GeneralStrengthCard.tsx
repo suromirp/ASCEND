@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { GeneralReadiness } from '../../engine/goalReadinessFor';
 import { Card, Eyebrow, StatusPill } from '../ui';
-import { LadderRow, ladderRowLabel } from './LadderRow';
+import { ladderRowLabel } from '../../engine/ladderDots';
+import { LadderRow } from './LadderRow';
 import { LadderSheet } from './LadderSheet';
 import { LadderAddRow, LadderAddSheet, LadderAddNotice, type LadderAddProps } from './LadderAddNotice';
 

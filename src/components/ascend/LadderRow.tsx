@@ -55,11 +55,3 @@ export function LadderRow({ name, steps, below, badge, label, onOpen }: {
     </button>
   );
 }
-
-// Wat een schermlezer bij een rij hoort: de stap van nu op het totaal, en wat eronder staat.
-export function ladderRowLabel(name: string, steps: readonly SkillStepView[], below: string): string {
-  const at = steps.find((s) => s.status === 'current');
-  const cleared = steps.filter((s) => s.status === 'cleared').length;
-  const where = at ? `stap ${at.step} van ${steps.length}` : `${cleared} van ${steps.length} gehaald`;
-  return `${name}, ${where}. ${below}`;
-}

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { SkillReadiness } from '../../engine/goalReadinessFor';
 import { Card, Eyebrow } from '../ui';
-import { LadderRow, ladderRowLabel } from './LadderRow';
+import { ladderRowLabel } from '../../engine/ladderDots';
+import { LadderRow } from './LadderRow';
 import { LadderSheet } from './LadderSheet';
 
 // Een vaardigheid op de Ascend-tab (docs/beslissingen/2026-11-09-calisthenics-vaardigheidsdoel.md): de ladder als één
