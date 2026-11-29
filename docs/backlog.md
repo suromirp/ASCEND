@@ -14,7 +14,6 @@ Hoogste code: I-226. Een nieuw punt krijgt het volgende nummer (zet het getal hi
 - [I-226] (29 november, eigenaar) De ochtendkaart (dagkaart) is weg: een tik op Alles normaal in de ochtendvraag laat de hele kaart verdwijnen (showMorningCard vereist geen check-in). Naspelen en de kaart laten staan na het antwoord.
 - [I-225] (29 november) Na een loop geen nabeschouwing meer gezien (wat goed ging, de cijfers). Naspelen: een log uit de horlogesync krijgt bewust geen moment (WatchActivityCard autoTickLog quiet), het loopinzicht staat alleen in CompletionMoment en nergens in het logblad, en voor zijn lange duurloop gaf runInsight alleen "Niet te vergelijken" (geen vlak stuk van 15 min). Kleinste fix: RunInsightCard ook bovenaan LogDetailSheet; apart: bij een lange duurloop zonder vlak stuk een zin met de eigen cijfers.
 - [I-224] (29 november) Bij een zonedoel alleen die zone tonen, met het midden als mikpunt ("mik op 152"): je loopt meestal in het midden van de zone.
-- [I-223] (29 november) Hartslagzone op het horloge te breed bij een rustige loop (118 tot 159 met de ruime grens). Besluit eigenaar: standaard alleen zone 2, de ruime grens blijft als keuze.
 - [I-222] (29 november) Rest van I-216 na de poorten: bij plekadvies home of fits toont Andere plek toch In de buurt (afdwingen in TrainingBriefing of usePlaceAdvice); zonder terreintoestemming geen hint in het blad; terugval naar 25 km niet gemeten tegen Overpass.
 - [I-219] (29 november, eigenaar) Geen actuele kaart van de omgeving bij een nieuwe plek of startpunt. Onderzoek klaar in `docs/onderzoek/Kaart van de omgeving betrouwbaar.md`: terugval op de dichtstbijzijnde bewaarde kaart als oud, 90 dagen en 30 plekken instelbaar, vooraf ophalen bij een bewaarde plek, lichtere vraag, na een 429 minstens 30 s. Eigenaar: Sherpa Plekken bouwt het na I-218, I-216 en I-210.
 - [I-220] (29 november, eigenaar) Spoor 10 regel 4: amber alleen voor waarschuwing; de beendag op Stand en "wat vermoeid" worden sage, amber kopjes gedempt met een stip. Besluit `docs/beslissingen/2026-11-29-regel-4-beendag-sage.md`, keuze van de eigenaar: beide naar sage. Daarna regel 5 en regel 2.
@@ -59,6 +58,7 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-223] Hartslagzone op het horloge te breed bij een rustige loop (29 november, b6ae96f)
 - [I-218] Buiten plus een helling telt het hellingwerk bovenop de volle lus en de weg erheen niet mee (29 november, 031b007)
 - [I-216] Avontuurlijke plekken in Andere plek, met het hoogteverschil uit één hoogtetegel per plek (29 november, 031b007)
 - [I-212] Trainingsscherm spoor 9 (29 november, 6b465d3)
