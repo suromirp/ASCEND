@@ -644,3 +644,7 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Lookout bouwronde 29 nov E | tester helper | sonnet | 64k tok | 10 min | stap 2 en 3 groen op 360, 390, 412; vaste forge-doorloop rood door verouderde kit-stand (buiten I-190) |
 | 2026-11-29 | Sherpa bouwronde 29 nov H (I-191, I-183, I-103, I-104) | bouwer | sonnet | niet gemeten | lang | vaste klok in de Lookout-kit, reden noElevation met rode test, token action-soft (drie keer), I-104 gezien op 360, 390, 412 |
 | 2026-11-29 | Warden bouwronde 29 nov H | reviewer helper | sonnet | 34k tok | 1,2 min | Akkoord, kleine punten verwerkt |
+| 2026-11-29 | Sherpa bouwronde 29 nov I (I-76, I-104) | bouwer | opus | niet gemeten | lang | vier luchtfotobronnen (PNOA, DGT, swisstopo, basemap.at) met landsvlakken, CORS en randen nagemeten |
+| 2026-11-29 | Scout Luchtfoto | sportwetenschapper (Scout) | opus | 160k tok | 12 min | onderzoek per land; DE en IT vallen af |
+| 2026-11-29 | Warden bouwronde 29 nov I | reviewer helper | opus | 69k tok | 2 min | Akkoord, geen Moet; Mag-punt verwerkt |
+| 2026-11-29 | Lookout bouwronde 29 nov I | tester helper | opus | 85k tok | 12 min | vandaag groen op 360, 390, 412; uitleg op 412; Spanje en Zwitserland op 360 scherp |
