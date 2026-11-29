@@ -39,6 +39,7 @@ Volgende sleuteltraining · zo 1 nov. Lange duurloop, 50 minuten.
 [knop: Paklijst]
 [knop: Etappes]
 [knop: Onderweg]
+[knop: Kennisbank]
 [knop: Meer over dit doel]
 [knop: Inklappen]
 [knop: Doel toevoegen]
