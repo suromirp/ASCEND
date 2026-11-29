@@ -10,7 +10,7 @@
 // Pure: no React, no IndexedDB.
 
 import type { Intensity } from '../data/workoutStructure';
-import { zoneBpm, type HeartRateSettings } from './heartRateZones';
+import { zoneAimText, zoneBpm, type HeartRateSettings } from './heartRateZones';
 import type { PaceRange, RacePaces } from './racePaces';
 import { paceRangeText } from './missionFacts';
 import { formatDateNL } from '../utils/dates';
@@ -28,7 +28,7 @@ export interface ZoneGuideRow {
 
 export interface ZoneGuide {
   rows: ZoneGuideRow[];
-  // De hartslag van de zone van vandaag, voor de zin onder de balk; afwezig zonder instelling of zone.
+  // Het mikpunt van de zone van vandaag ("mik op 152"), voor de zin onder de balk; afwezig zonder instelling of zone.
   todayBpm?: string;
   // Waar de getallen vandaan komen, voor achter de i.
   source: string[];
@@ -77,7 +77,8 @@ export function zoneGuide(today: ZoneNumber | undefined, hr: HeartRateSettings |
     const pace = paceOf(zone, paces);
     return { zone, today: zone === today, ...(bpm ? { bpm } : {}), ...(pace ? { pace: `${paceRangeText(pace)} /km` } : {}) };
   });
-  const todayBpm = today ? rows[today - 1].bpm : undefined;
+  // Alleen het mikpunt (midden van de zone); het blad Zones houdt de volle bereiken in de rijen.
+  const todayBpm = today ? (today === 5 ? rows[4].bpm : zoneAimText(today as Intensity, hr)) : undefined;
   const hasHr = rows.some((r) => r.bpm);
   const lthr = hasHr && typeof hr?.lthr === 'number' && zoneBpm(1, { lthr: hr.lthr }) !== undefined;
   const source = [

@@ -167,8 +167,8 @@ export interface BriefingHeart {
   paceNote?: string;
   // De stappen zoals de gekozen manier ze noemt (profiel en Zo doe je het); het horloge leest het plan zelf.
   plan?: WorkoutPlan;
-  // Het blad Zones achter de zonebalk (spoor 7, engine/zoneGuide.ts); alleen bij een zone. `todayBpm` staat in de
-  // zin onder de balk; het tempo niet, dat is al een kerngetal.
+  // Het blad Zones achter de zonebalk (spoor 7, engine/zoneGuide.ts); alleen bij een zone. `todayBpm` is het mikpunt
+  // ("mik op 152", het midden van de zone; zone 5 houdt "boven X bpm") in de zin onder de balk; het tempo niet, dat is al een kerngetal.
   zones?: ZoneGuide;
   // Spoor 9: de zonebalk als uitslag, bij een training die al gedaan is en een log met `hrTime`
   // (engine/hrTime.ts#zoneResult, docs/beslissingen/2026-11-29-tijd-per-zone.md). Elke zone zo breed als de tijd erin.

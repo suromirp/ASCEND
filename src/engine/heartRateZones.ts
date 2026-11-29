@@ -46,8 +46,20 @@ export function zoneBpm(intensity: Intensity, hr: HeartRateSettings | undefined)
   return [Math.round(base * lo), Math.round(base * hi)];
 }
 
-// "zone 2, 151 tot 158 bpm", or just "zone 2".
-export function zoneText(intensity: Intensity, zone: string, hr: HeartRateSettings | undefined): string {
+// Het midden van de zone: je loopt meestal in het midden, dus dat is het mikpunt dat de app toont (I-224). Alleen
+// om te tonen; het horloge en de opgeslagen doelen houden de volle zone.
+export function zoneAim(intensity: Intensity, hr: HeartRateSettings | undefined): number | undefined {
   const bpm = zoneBpm(intensity, hr);
-  return bpm ? `${zone}, ${bpm[0]} tot ${bpm[1]} bpm` : zone;
+  return bpm ? Math.round((bpm[0] + bpm[1]) / 2) : undefined;
+}
+
+export function zoneAimText(intensity: Intensity, hr: HeartRateSettings | undefined): string | undefined {
+  const aim = zoneAim(intensity, hr);
+  return aim === undefined ? undefined : `mik op ${aim}`;
+}
+
+// "zone 2, mik op 152", or just "zone 2".
+export function zoneText(intensity: Intensity, zone: string, hr: HeartRateSettings | undefined): string {
+  const aim = zoneAimText(intensity, hr);
+  return aim ? `${zone}, ${aim}` : zone;
 }
