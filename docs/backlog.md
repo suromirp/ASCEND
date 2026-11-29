@@ -8,7 +8,6 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 
 ## Inbox
 Hoogste code: I-202. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
-- [I-202] (29 november, eigenaar) De drie vervangers in de warming-up krijgen sportschoolnamen: Wall slides, Externe rotatie, duwen tegen de muur, en Diepe squat, knie naar voren. De oefeningen zijn goedgekeurd: de markering nog te controleren gaat eruit; de ids blijven gelijk.
 - [I-198] (29 november, Lookout) Na Langer en rijd en dan overslaan toont de overgeslagen rij in Week de lengte van het sjabloon (120 min) in plaats van de vaste lengte (55). Nagaan of dat zo moet en wat Toch doen terugzet.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 
@@ -54,6 +53,7 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-202] De drie vervangers in de warming-up krijgen sportschoolnamen (29 november, 883f113)
 - [I-201] Ondergrond (29 november, 621d32a)
 - [I-200] De avond ervoor, plek (29 november, 621d32a)
 - [I-199] Je week tot nu, spoor 6 (29 november, 621d32a)
