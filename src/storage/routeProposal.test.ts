@@ -145,14 +145,24 @@ describe('findRoutes', () => {
   });
 
   it('zwak bereik: is de tijd op, dan blijft de lus die er al was, in plaats van niets', async () => {
-    let calls = 0;
-    // De eerste aanvraag antwoordt meteen, daarna hangt elke aanvraag.
-    const route: RouteFn = (w, o) => (calls++ === 0 ? straight(w, o) : new Promise(() => undefined));
-    const found = await findRoutes(place, target, { route, terrain: async () => undefined, offline: () => false, limitMs: 1000 });
-    expect(found.kind).toBe('plans');
-    if (found.kind !== 'plans') return;
-    expect(found.plans.adventure.ok).toBe(true);
-    expect(found.plans.simple.ok ? 'ok' : found.plans.simple.reason).toBe('timeout');
+    // Een nagemaakte klok: met de echte klok lag er maar 200 ms tussen het eind van de routeplanner (800 ms) en de
+    // grens van de hele zoektocht (1000 ms), en onder last schoof de grens er soms voor (wankele test, 29 november).
+    vi.useFakeTimers();
+    try {
+      let calls = 0;
+      // De eerste aanvraag antwoordt meteen, daarna hangt elke aanvraag.
+      const route: RouteFn = (w, o) => (calls++ === 0 ? straight(w, o) : new Promise(() => undefined));
+      let found: Awaited<ReturnType<typeof findRoutes>> | undefined;
+      void findRoutes(place, target, { route, terrain: async () => undefined, offline: () => false, limitMs: 1000 }).then((f) => { found = f; });
+      // Tot vlak voor de grens: de planner is dan klaar met wat hij had.
+      await vi.advanceTimersByTimeAsync(999);
+      expect(found?.kind).toBe('plans');
+      if (found?.kind !== 'plans') return;
+      expect(found.plans.adventure.ok).toBe(true);
+      expect(found.plans.simple.ok ? 'ok' : found.plans.simple.reason).toBe('timeout');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('na de grens vraagt de poort de tweede bron niet meer, en een fout van een bron is geen tijdgrens', async () => {
