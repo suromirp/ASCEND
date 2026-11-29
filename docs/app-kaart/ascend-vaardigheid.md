@@ -10,13 +10,11 @@ Ascend
 
 --- kaart 1 ---
 [knop: 4141%] (aria: Hardloopwedstrijd, alles over dit doel)
-[knop: Hardloopwedstrijd20 maart 2027 · 20 weken]
+[knop: Hardloopwedstrijd20 mrt 2027 · 20 weken]
 [knop: Voortop] (aria: Label Voortop, wijzigen)
 [knop: Verplaats Hardloopwedstrijd. Spatie pakt op, pijltjes verplaatsen, spatie laat los.]
 Klaar voor je doel
-Verwacht nu 55:40, doel 45:00. Nog 10:40, ongeveer 1:04 per km.
-Op 20 maart: ongeveer 49:51, bij gemiddelde groei. 45:00 vraagt ongeveer 39 weken, er zijn er 20.
-Snelheid
+Snelheidmeeste winst
 55:40, doel 45:00
 [label: Snelheid]
 Langste loop
@@ -25,9 +23,8 @@ Langste loop
 Weekvolume
 12,9 van 22,5 km
 [label: Weekvolume]
-Hier is nog het meeste te winnen: snelheid.
-Volgende sleuteltraining · zo 1 nov. Lange duurloop, 50 minuten.
-[knop: Meer over dit doel]
+Op 20 maart ongeveer 49:51.
+[knop: Sleuteltrainingzo 1 nov · Lange duurloop]
 
 --- kaart 2 ---
 Vaardigheid · Optrekken
