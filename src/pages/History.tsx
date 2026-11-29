@@ -110,7 +110,8 @@ export function HistoryPage() {
   // Eén training op die dag: meteen het logblad (I-34, keuze 3); Wat speelde er? staat daar ook. Meer of geen: het dagblad.
   const pickDay = (date: string) => {
     const onDay = logsOn(date);
-    if (onDay.length === 1) setSelectedLog(onDay[0]);
+    // Een los genoteerde invloed staat alleen in het dagblad: dan eerst de dag (Pathfinder I-34).
+    if (onDay.length === 1 && !notedDates.has(date)) setSelectedLog(onDay[0]);
     else setDayOpen(date);
   };
 

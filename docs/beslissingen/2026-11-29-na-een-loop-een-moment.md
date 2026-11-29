@@ -12,7 +12,7 @@ Daarbij, volgens het advies bij de vijf keuzes van het ontwerp (de eigenaar antw
 1. Na Opslaan in Hoe ging het? opent het rustige moment: de hoogtelijnen staan meteen in de eindstand, geen geluid, geen trilling, geen citaat, wel wat het betekent (`showCalmMoment` in `state/logActions.ts`).
 2. Een test die op Telt mee wacht staat bovenaan het moment.
 3. Het Logboek opent bij een dag met precies één training meteen het logblad; het dagblad blijft voor meer of geen trainingen.
-4. De Kennisbank staat op Ascend als rij in de tochtmodule (`JourneyRows`), dus alleen bij een tocht als doel, met de les van de week als regel.
+4. De Kennisbank staat op Ascend als rij in de tochtmodule (`JourneyRows`), dus alleen bij een tocht als doel, met de les van de week als regel. Zonder tocht blijft de Kennisbank bij Instellingen, Gidsen, tot die groep naar ingangen op hun moment gaat (rest van I-34). Het Logboek opent het logblad alleen als er verder niets op de dag staat: met een los genoteerde invloed opent eerst de dag. Het rustige moment komt alleen na de horlogekaart Hoe ging het?, niet na andere antwoorden op die vraag.
 5. Het menu van de training heeft een rij Instellen met acht Forge-keuzes in een blad (`components/forge/ForgeSettingsSheet.tsx`): rusttimer vanzelf, signaal, volume van de rustbel, schijven bij de set, geschatte 1RM, bijsturen, uitleg uitgeklapt en plaatjes. Elke rij is de `SummaryRow` van de pagina, dus dezelfde verklaring uit `engine/settingsDefs/forge.ts`; de rijen staan in het blad zelf en `forgeSettingsSheet.test.ts` leest ze daaruit, niet als veld in de verklaring, zodat de Forge-verklaringen niet veranderen terwijl daar parallel aan gewerkt wordt.
 
 ## Reden
