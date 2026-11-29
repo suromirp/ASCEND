@@ -7,10 +7,11 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-216. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-217. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 - [I-210] (29 november) Een route uit een horlogeloop bewaren bij de plek. Wacht op de eigenaar: het spoor van een loop wordt nooit bewaard, dus eerst zijn keuze. Zie de regel Plekken en routes, rest in de Bouwrij.
 - [I-216] (29 november) Avontuurlijke plekken in Andere plek. Niet gebouwd: zonder reliëf vooraf is het een naamlijst. Ontwerp klaar in `docs/visie/Ontwerp Avontuurlijke plekken.md`; wacht op de eigenaar (stap 4 van Hoogtemeters: mag ASCEND zonder tik de hoogte per kandidaat ophalen?).
+- [I-217] (29 november, eigenaar) Ascend minimaal, sporen A1 tot A4 uit `docs/visie/Ontwerp Ascend en Logboek minimaal.md`: de lucht en de lijst, de hartkaart, andere doelen als rijen, de trap als stippen. Keuzes: seizoensstrook pas bij twee doelen, bij een wedstrijddoel alleen de droge regel.
 
 - [I-10] Profielendoorloop 14 november (verslagen in `docs/profielen/2026-11-14-*.md` op de branches `claude/profiel-*`; vier van vijf binnen, ziek-vakantie loopt). Moet, gegroepeerd, in volgorde van bouwen:
   Mag: zie de verslagen (back-upkaart op dag 1, dubbele zin na afronden, Kies je plaats landt op Weer en kleding, 0 km voor onbekend, afronding van weken).
