@@ -4,23 +4,13 @@ De coördinator houdt dit bestand bij bij elke verandering: een vraag erbij of b
 
 ## Vraag aan u
 
-### Warming-up: teller weg? (I-176, 29 november)
-Keuzes: de teller "2 van 2" weg en alleen de balk (advies), of de teller laten staan. Nu telt hij Op temperatuur niet mee en klopt hij niet met wat u ziet.
-Zonder antwoord: het blijft zoals het is.
-Sinds: 29 november.
-
 ### Warming-up: drie vervangers nakijken (I-176, 29 november)
 Keuzes: rotatie tegen de muur, muurglijders en wiegen in de diepe squat goedkeuren of afkeuren.
 Zonder antwoord: ze blijven live als nog te controleren.
 Sinds: 29 november.
 
-### IJkset-kaart in Forge: meerdere mint accenten (29 november)
-Keuzes: als Inbox-punt zetten (advies) of laten.
-Zonder antwoord: het advies, bij het volgende bouwmoment.
-Sinds: 29 november.
-
-### Gewicht doorschuiven (I-178, 29 november)
-Keuzes: stond deze instelling ooit aan bij u? Ja of nee.
+### Wijzigingen doorvoeren in Forge (I-178, 29 november)
+Keuzes: staat Instellingen, Forge, Wijzigingen doorvoeren op Zelfde verschil (dan ja) of op Gelijke sets of Uit? Het scherm toont alleen de stand van nu.
 Zonder antwoord: de fix blijft live en I-178 blijft open.
 Sinds: 29 november.
 
