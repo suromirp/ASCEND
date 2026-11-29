@@ -64,6 +64,7 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-190] Hulp 50 kg x 20 en x 16: de set die je zelf verandert blijft nu binnen het bereik, verloop zegt "herhalingen door Forge meegerekend" (29 november, aa61a1c)
 - [I-184] clearTrainingPlace zet de cache niet terug als het wissen in IndexedDB mislukt; dan toont het… (29 november, f598dfd)
 - [I-189] De IJkset-kaart in Forge heeft meer dan één mint accent; één accent overhouden, de rest gedempt (29 november, f598dfd)
 - [I-187] Warming-up kracht (29 november, f598dfd)
