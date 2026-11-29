@@ -17,7 +17,6 @@ Hoogste code: I-226. Een nieuw punt krijgt het volgende nummer (zet het getal hi
 - [I-222] (29 november) Rest van I-216 na de poorten: bij plekadvies home of fits toont Andere plek toch In de buurt (afdwingen in TrainingBriefing of usePlaceAdvice); zonder terreintoestemming geen hint in het blad; terugval naar 25 km niet gemeten tegen Overpass.
 - [I-219] (29 november, eigenaar) Geen actuele kaart van de omgeving bij een nieuwe plek of startpunt. Onderzoek klaar in `docs/onderzoek/Kaart van de omgeving betrouwbaar.md`: terugval op de dichtstbijzijnde bewaarde kaart als oud, 90 dagen en 30 plekken instelbaar, vooraf ophalen bij een bewaarde plek, lichtere vraag, na een 429 minstens 30 s. Eigenaar: Sherpa Plekken bouwt het na I-218, I-216 en I-210.
 - [I-220] (29 november, eigenaar) Spoor 10 regel 4: amber alleen voor waarschuwing; de beendag op Stand en "wat vermoeid" worden sage, amber kopjes gedempt met een stip. Besluit `docs/beslissingen/2026-11-29-regel-4-beendag-sage.md`, keuze van de eigenaar: beide naar sage. Daarna regel 5 en regel 2.
-- [I-221] (29 november, eigenaar) Spoor 10 regel 6: rond de missie beslissing, melding of tip; de back-up op Vandaag wordt één rij met een pijltje, knoppen in het blad. Besluit `docs/beslissingen/2026-11-29-regel-6-drie-soorten.md`. Raakt `engine/todayCards.ts`: eigen bouwmoment met Warden en Lookout.
 
 - [I-10] Profielendoorloop 14 november (verslagen in `docs/profielen/2026-11-14-*.md` op de branches `claude/profiel-*`; vier van vijf binnen, ziek-vakantie loopt). Moet, gegroepeerd, in volgorde van bouwen:
   Mag: zie de verslagen (back-upkaart op dag 1, dubbele zin na afronden, Kies je plaats landt op Weer en kleding, 0 km voor onbekend, afronding van weken).
@@ -58,6 +57,7 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-221] Spoor 10 regel 6 (29 november, 1d562d4)
 - [I-223] Hartslagzone op het horloge te breed bij een rustige loop (29 november, b6ae96f)
 - [I-218] Buiten plus een helling telt het hellingwerk bovenop de volle lus en de weg erheen niet mee (29 november, 031b007)
 - [I-216] Avontuurlijke plekken in Andere plek, met het hoogteverschil uit één hoogtetegel per plek (29 november, 031b007)
