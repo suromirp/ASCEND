@@ -10,6 +10,7 @@ import { defaultActionsForMode, defaultPlanPolicyForMode } from './backupMerge';
 import { CURRENT_BACKUP_SCHEMA_VERSION } from './backupTypes';
 import { migrateActivityDetail, migrateLogDetail } from './migrations';
 import { buildActivityDetail } from '../engine/activityDetail';
+import { grantRouteConsent } from './routeProposal';
 import { asProviderAnswer, makeStreams } from '../engine/fixtures/runStreams';
 import type { ExternalActivity } from '../engine/activityImport';
 import type { ActivityDetail } from '../models/activityDetail';
@@ -112,6 +113,7 @@ describe('fetching the profile after the save', () => {
   });
 
   it('legt de hoogtekaart langs het spoor en bewaart alleen het ijkpaar, zonder spoor', async () => {
+    await grantRouteConsent();
     const f = requests();
     const asked: number[] = [];
     const heights = vi.fn(async (points: { lat: number; lon: number }[]) => {
@@ -130,7 +132,15 @@ describe('fetching the profile after the save', () => {
     expect(heights).toHaveBeenCalledTimes(1);
   });
 
+  it('zonder ja op de eerste routevraag gaan er geen tegels de deur uit', async () => {
+    const heights = vi.fn();
+    expect(await attachActivityDetail(ACTIVITY, { fetchImpl: asFetch(requests()), heights })).toBe('attached');
+    expect(heights).not.toHaveBeenCalled();
+    expect((await SessionLogsRepo.getAll())[0].heightCheck).toBeUndefined();
+  });
+
   it('met Hoogte ijken op Uit gaan er geen tegels de deur uit', async () => {
+    await grantRouteConsent();
     await SettingsRepo.set({ routeHeightCheck: 'off' });
     const heights = vi.fn();
     expect(await attachActivityDetail(ACTIVITY, { fetchImpl: asFetch(requests()), heights })).toBe('attached');

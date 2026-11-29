@@ -42,6 +42,7 @@ import type { HeightFn } from '../models/route';
 import type { HeightCheck } from '../models/heightCheck';
 import { heightCheckFrom, isStaleHeightCheck, trackForHeights } from '../engine/heightCalibration';
 import { resolveHeightCheckMode } from '../engine/routeClimbPlan';
+import { hasRouteConsent } from './routeProposal';
 import { mapterhornHeights, sharedTrackHeights, HEIGHT_LIMIT_MS } from '../integrations/elevationTiles';
 
 export type AttachResult = 'attached' | 'skipped' | 'failed';
@@ -282,8 +283,8 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions): Pr
   }
 }
 
-// Het ijkpaar van één loop, of undefined. Alleen met spoor, een getal van het horloge, de instelling niet op Uit
-// en nog geen geldig paar op het log. Gooit nooit: de tegels hebben hun eigen tijdsgrens (HEIGHT_LIMIT_MS).
+// Het ijkpaar van één loop, of undefined. Alleen met spoor, een getal van het horloge, de instelling niet op Uit,
+// een ja op de eerste routevraag en nog geen geldig paar op het log. Gooit nooit: de tegels hebben hun eigen tijdsgrens (HEIGHT_LIMIT_MS).
 async function heightCheckOf(
   log: SessionLog,
   streams: Parameters<typeof trackForHeights>[0],
@@ -297,6 +298,8 @@ async function heightCheckOf(
   if (log.heightCheck && !isStaleHeightCheck(log.heightCheck, km, minutes)) return undefined;
   const track = trackForHeights(streams);
   if (!track) return undefined;
+  // Alleen na je ja op de eerste routevraag: zonder dat ja gaat er na een loop niets de deur uit.
+  if (!(await hasRouteConsent())) return undefined;
   try {
     const heights = options.heights ?? (options.fetchImpl ? mapterhornHeights({ pdok: false, fetchImpl: options.fetchImpl }) : sharedTrackHeights());
     let timer: ReturnType<typeof setTimeout> | undefined;
