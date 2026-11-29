@@ -249,6 +249,19 @@ describe('regel D: de buitenklok per fase', () => {
     // De vroege zelf krijgt hem wel.
     expect(stand(placeAdvice(input({ ...extra, sessionId: earlier.id, date: earlier.scheduledDate, plannedSessions: [own, earlier] })))).toBe('drive');
   });
+  it('de eerdere training telt met de geplande minuten, niet met de lengte van het sjabloon (I-195)', () => {
+    const plan = (id: string, date: string, extra: Partial<PlannedSession> = {}) => ({ id, templateId: 'tpl_mountain_hike', scheduledDate: date, weekStartDate: date, status: 'planned', ...extra }) as PlannedSession;
+    const own = plan('ps_later', DATE);
+    const extra = { sessionId: own.id, templates, target: LOW_WALK, tripDate: addDays(DATE, 30) };
+    // Een eerdere wandeling die je kort plande haalt de rit niet: deze krijgt hem.
+    const big = { ...hike, id: 'tpl_lang', weeklyProgression: undefined, durationVariants: { ...hike.durationVariants, full: 300 } } as SessionTemplate;
+    const kept = plan('ps_eerder', '2026-12-03', { templateId: big.id, plannedMinutes: 30 });
+    expect(stand(placeAdvice(input({ ...extra, templates: [...templates, big], plannedSessions: [own, kept] })))).toBe('drive');
+    // Een kort sjabloon dat Langer en rijd al langer maakte haalt hem wel.
+    const short = { ...hike, id: 'tpl_kort', weeklyProgression: undefined, durationVariants: { ...hike.durationVariants, full: 30 } } as SessionTemplate;
+    const longer = plan('ps_eerder', '2026-12-03', { templateId: short.id, plannedMinutes: 180 });
+    expect(placeAdvice(input({ ...extra, templates: [...templates, short], plannedSessions: [own, longer] }))).toMatchObject({ stand: 'home', rule: 'D' });
+  });
 });
 
 describe('regel E: pijn waar dalen op drukt', () => {

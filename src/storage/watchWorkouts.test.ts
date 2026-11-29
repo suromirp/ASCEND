@@ -15,8 +15,10 @@ import {
   syncWatchWorkoutsAfterPlanChange,
   syncWatchAfterPlaceChange,
   chooseTrainingPlace,
+  clearTrainingPlaceChoice,
 } from './watchWorkouts';
-import { resetTrainingPlaceCache, saveTrainingPlace } from './trainingPlace';
+import { getTrainingPlace, resetTrainingPlaceCache, saveTrainingPlace } from './trainingPlace';
+import { afterBackToAdvice } from '../engine/placeAdviceUi';
 import { selectWatchWorkouts } from '../engine/watchWorkout';
 import { addDays } from '../utils/dates';
 import type { SessionLog } from '../models/training';
@@ -816,5 +818,28 @@ describe('een eigen workout bij een andere manier', () => {
     await setWatchWorkoutsEnabled(true);
     await Promise.all([syncWatchWorkouts({ fetchImpl: agenda.fn, today, force: true }), pauseWatchWorkouts()]);
     expect((await getWatchWorkoutState()).enabled).toBe(false);
+  });
+
+  it('terug naar het advies mislukt in IndexedDB: de Briefing hoort het, de keuze en het horloge blijven (I-196)', async () => {
+    const { today } = await setup();
+    const hills = await hillSession(today, 0);
+    const agenda = fakeAgenda();
+    await setWatchWorkoutsEnabled(true);
+    await syncWatchWorkouts({ fetchImpl: agenda.fn, today, force: true });
+    await chooseTrainingPlace(hills.id, hills.scheduledDate, 'stairmaster_intervals', { fetchImpl: agenda.fn, today });
+    expect(typeOf(agenda, hills.id)).toBe('Walk');
+    const spy = vi.spyOn(MetaRepo, 'set').mockRejectedValueOnce(new Error('vol'));
+    const result = await clearTrainingPlaceChoice(hills.id, { fetchImpl: agenda.fn, today });
+    spy.mockRestore();
+    expect(result.cleared).toBe(false);
+    // Wat de Briefing ermee doet (TrainingBriefing.tsx#backToAdvice): de keuze terug en de foutregel.
+    const out = afterBackToAdvice(result.cleared, 'stairmaster_intervals');
+    expect(out.failed && out.restore(undefined)).toBe('stairmaster_intervals');
+    expect(await getTrainingPlace(hills.id)).toBe('stairmaster_intervals');
+    expect(typeOf(agenda, hills.id)).toBe('Walk');
+    // Een tweede poging die wel lukt: de standaard en de hardloopworkout weer.
+    expect((await clearTrainingPlaceChoice(hills.id, { fetchImpl: agenda.fn, today })).cleared).toBe(true);
+    expect(await getTrainingPlace(hills.id)).toBeUndefined();
+    expect(typeOf(agenda, hills.id)).toBe('Run');
   });
 });

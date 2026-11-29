@@ -79,7 +79,7 @@ import { LongerForDriveBlock, LongerKeptLine } from './LongerForDriveBlock';
 import { longerForDriveOffer, longerForDriveText } from '../engine/longerForDrive';
 import { AnotherChoiceSheet } from './AnotherChoiceSheet';
 import { usePlaceAdvice } from './usePlaceAdvice';
-import { ADVICE_TEXT, adviceLineView, adviceNote, adviceSpot, advisedPlaceKey, fellBackLine, loopFailures, showsLoop, splitLoopNotes, usableAdvice, type AdviceLineView } from '../engine/placeAdviceUi';
+import { ADVICE_TEXT, adviceLineView, afterBackToAdvice, adviceNote, adviceSpot, advisedPlaceKey, fellBackLine, loopFailures, showsLoop, splitLoopNotes, usableAdvice, type AdviceLineView } from '../engine/placeAdviceUi';
 import { defaultPlace, placeIsOutdoor } from '../engine/trainingPlace';
 import type { SettingsPageId } from '../data/settingsLayout';
 import { jumpRoute } from './settings/jump';
@@ -239,7 +239,7 @@ export function TrainingBriefing({
     const before = stored;
     setBackFailed(false);
     setStored(undefined);
-    if (session) void clearTrainingPlaceChoice(session.id).then((r) => { if (!r.cleared) { setStored((prev: unknown) => (prev === undefined ? before : prev)); setBackFailed(true); } }).catch(() => undefined);
+    if (session) void clearTrainingPlaceChoice(session.id).then((r) => { const out = afterBackToAdvice(r.cleared, before); if (out.failed) { setStored(out.restore); setBackFailed(true); } }).catch(() => undefined);
   }
 
   // Een plek uit het advies (rijden of dichterbij) staat al in de regel en in Anders kiezen: de rij Plekken en de
