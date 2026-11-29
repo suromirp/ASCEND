@@ -1,5 +1,11 @@
 # Overdracht coördinator ASCEND
 
+## Bouwronde 29 november Q (branch claude/bouwronde-29nov-q, I-211 tot I-213)
+
+- Spoor 7 live (I-211, main bf9f29e en 3e56638): de zonebalk in de Briefing opent het blad Zones (vijf rijen met jouw bpm en tempo). Spoor 8 deels live. Vandaag blijft zonder tik op de zonebalk (advies Pathfinder). De grens van zone 5 staat achter de i (Warden). De mint eyebrow in de bladkop is de tabkleur, geen tweede accent.
+- Open vraag eigenaar, spoor 9 (balk als uitslag): logs hebben geen tijd per zone. Advies: nieuw afgeleid veld uit de hartslagreeks, append-only zoals runDetail, eigen deel met Warden. Zonder antwoord blijft spoor 9 open.
+- Nu: app-kaart opnieuw (verschil van N weg) als eigen kleine squash, met de regel Spieren voor de berg onder Pas live. Daarna MacroFactor eruit met I-212 en I-213 (UI en instellingen weg, oude data blijft leesbaar en importeerbaar), poorten Pathfinder, Warden en Lookout. Niet aanraken: plekken, routes, routeProposal (R).
+
 ## Bouwronde 29 november B (branch claude/bouwronde-29nov-b, I-173 en I-174)
 
 - Opdracht coördinator: placeAdvice (rijden, heuvel dichterbij, thuis), precies één nieuwe instelling "Wanneer adviseert de app de rit" (3 keer advies, Vaker 2, Zelden 4, Nooit), buitenklok, herhalingen alleen bij heuveltraining, advies eerst in Briefing en routeblad, nieuw besluit dat 2026-11-12-route-blok vervangt. Forge niet aanraken (andere bouwer). Poorten Warden, Lookout 360/390/412, Pathfinder.
