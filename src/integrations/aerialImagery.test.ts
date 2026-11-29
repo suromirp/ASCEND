@@ -230,7 +230,9 @@ describe('de bronnen', () => {
 
   it('elke host van een bron staat in de runtime-cache, en elke bron in de zin over de bronnen', () => {
     expect(AERIAL_HOSTS).toHaveLength(Object.keys(AERIAL_SOURCES).length);
-    for (const name of ['PDOK', 'IGN', 'IGN-ES', 'DGT', 'swisstopo', 'basemap.at', 'EOX']) expect(PHOTO_SOURCES_LINE).toContain(name);
+    for (const name of ['PDOK', 'IGN', 'IGN-\u2060ES', 'DGT', 'swisstopo', 'basemap.at', 'EOX']) expect(PHOTO_SOURCES_LINE).toContain(name);
+    // IGN-ES breekt niet af op het koppelteken (bouwronde I, 412 px).
+    expect(PHOTO_SOURCES_LINE).not.toContain('IGN-ES');
   });
 
   it('de cache is begrensd', () => {

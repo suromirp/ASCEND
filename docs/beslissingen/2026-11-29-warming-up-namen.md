@@ -5,7 +5,7 @@ Status: aangenomen
 
 ## Besluit
 
-De eigenaar keurde de drie zwakste vervangers uit `2026-11-29-warming-up-kracht.md` goed. Ze krijgen de namen die je in een sportschool hoort: Wall slides (`muurglijders`), Externe rotatie, duwen tegen de muur (`rotatie-muur`) en Diepe squat, knie naar voren (`squat-wiegen`). De markering "nog te controleren" vervalt. De ids blijven gelijk, zodat een opgeslagen keuze in `warmupPicks` blijft werken (I-199).
+De eigenaar keurde de drie zwakste vervangers uit `2026-11-29-warming-up-kracht.md` goed. Ze krijgen de namen die je in een sportschool hoort: Wall slides (`muurglijders`), Externe rotatie, duwen tegen de muur (`rotatie-muur`) en Diepe squat, knie naar voren (`squat-wiegen`). De markering "nog te controleren" vervalt. De ids blijven gelijk, zodat een opgeslagen keuze in `warmupPicks` blijft werken (I-202).
 
 ## Reden
 
@@ -18,7 +18,7 @@ De eigenaar herkent de oefeningen onder deze namen in de sportschool; de Nederla
 
 ## Bron
 
-Eigenaar in de coördinator-chat, 29 november (I-199).
+Eigenaar in de coördinator-chat, 29 november (I-202).
 
 ## Vervangt
 

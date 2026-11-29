@@ -562,6 +562,9 @@ function TodayContent() {
           plek: verdwijnt er een kaart, dan verhuist de missie zelf niet. */}
       {placement.above.map(around)}
       <div className="contents" data-today-mission="" data-above-limit={String(aboveLimit)}>{missionCard}</div>
+      {/* De avond ervoor: vanaf de gekozen tijd de training van morgen met wat je klaarlegt, direct onder de missie
+          (docs/beslissingen/2026-11-11-avond-ervoor.md, plek: 2026-11-29-avond-ervoor-onder-de-missie.md). */}
+      <EveningBeforeCard />
       {/* Direct onder de missie: de ochtendvraag (een vraag is een taak van vandaag), dan de beslissingen en
           waarschuwingen die over vandaag gaan. Een beslissing heeft hier een omlijnde knop (regel 6). */}
       {/* Komende weken bijgesteld: een melding over je planning, één rij met een pijltje naar het blad met Begrepen,
@@ -624,9 +627,6 @@ function TodayContent() {
       {/* De snelkoppeling naar de ochtendvraag: alleen een blad, geen kaart
           (docs/beslissingen/2026-11-02-vandaag-en-ongedaan.md). */}
       <MorningDeepLink />
-      {/* De avond ervoor: vanaf de gekozen tijd de training van morgen met wat je klaarlegt
-          (docs/beslissingen/2026-11-11-avond-ervoor.md). */}
-      <EveningBeforeCard />
       {/* Een trage test die wacht op je antwoord: een rustige regel, tot je kiest. */}
       <TestPendingLine />
       {/* Komt er van je horloge niets meer binnen terwijl de koppeling werkt: één rustige zin. */}

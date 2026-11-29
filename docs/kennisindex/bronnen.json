@@ -5074,7 +5074,7 @@
    "onderwerpen": [
     "forge"
    ],
-   "kern": "De drie zwakste vervangers van de warming-up zijn goedgekeurd en heten Wall slides, Externe rotatie, duwen tegen de muur en Diepe squat, knie naar voren (I-199); ids blijven gelijk.",
+   "kern": "De drie zwakste vervangers van de warming-up zijn goedgekeurd en heten Wall slides, Externe rotatie, duwen tegen de muur en Diepe squat, knie naar voren (I-202); ids blijven gelijk.",
    "stand": "geldt",
    "vultAan": [
     "docs/beslissingen/2026-11-29-warming-up-kracht.md"
@@ -5097,6 +5097,16 @@
    ],
    "kern": "Ontwerp van Cartographer van 29 november 2026 voor de rest van Plekken en routes: route bij de plek, de plek met zijn route in de Briefing, routes op Je plekken en Nieuwe plek vooraf met een pin; besloten in `docs/beslissingen/2026-11-29-plekken-routes-bij-de-plek.md`.",
    "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-11-29-avond-ervoor-onder-de-missie.md": {
+   "onderwerpen": [
+    "bediening-en-beweging"
+   ],
+   "kern": "De kaart De avond ervoor staat op Vandaag direct onder de missie, boven de meldingen en Je dag; verder blijft de kaart gelijk (alleen tekst, geen knop, geen accent).",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-11-avond-ervoor.md"
+   ]
   }
  }
 }

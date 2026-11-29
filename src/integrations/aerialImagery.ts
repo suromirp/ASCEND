@@ -103,7 +103,9 @@ export const AERIAL_SOURCES: Record<AerialId, AerialSource> = {
 };
 
 // De zin over waar de luchtfoto vandaan komt: in de eerste vraag, de uitleg en het zoeken van de instellingen.
-export const PHOTO_SOURCES_LINE = 'Met Luchtfoto haalt de kaart tegels bij PDOK, IGN, IGN-ES, DGT, swisstopo, basemap.at of EOX, afhankelijk van waar je loopt.';
+// Na het koppelteken van IGN-ES staat een woordbinder (U+2060), zodat de naam op 412 px niet op het koppelteken
+// afbreekt; een niet-brekend koppelteken (U+2011) zit niet in de letter Inter en kwam uit een andere letter.
+export const PHOTO_SOURCES_LINE = 'Met Luchtfoto haalt de kaart tegels bij PDOK, IGN, IGN-\u2060ES, DGT, swisstopo, basemap.at of EOX, afhankelijk van waar je loopt.';
 
 // De hosts van de tegels, voor de runtime-cache in vite.config.ts.
 export const AERIAL_HOSTS = ['service.pdok.nl', 'data.geopf.fr', 'www.ign.es', 'ortos.dgterritorio.gov.pt', 'wmts.geo.admin.ch', 'maps.wien.gv.at', 'tiles.maps.eox.at'] as const;
