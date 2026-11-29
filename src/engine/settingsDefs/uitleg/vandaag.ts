@@ -235,7 +235,7 @@ export const VANDAAG_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Heen en weer', text: 'loopt over hetzelfde pad terug. Alleen bij een heuveltraining dezelfde helling op en af tot de hoogtemeters er zijn.' },
       { head: 'Rondje', text: 'één lange lus langs verschillende hellingen en onverharde paden, liefst zonder stukken twee keer.' },
       { head: 'Naar je horloge', text: 'met Naar Garmin Connect kies je de app van je horloge en sla je de lus op als koers; anders download je het GPX-bestand.' },
-      { head: 'Wat de deur uit gaat', text: `standaard je plek van nu, precies, naar de routeplanner (BRouter, anders Valhalla van FOSSGIS), en op ongeveer 100 m naar OpenStreetMap voor heuvels, paden, water en bos; de hoogte van heuvels komt van Open-Meteo, om hetzelfde punt. Bij Startpunt van je lus kies je ook Thuis, of Ongeveer: dan gaat alleen je plek, afgerond op ongeveer een kilometer, de deur uit. Geen naam, geen adres. De kaart haalt kaarttegels rond je plek op bij OpenFreeMap, anders bij OpenStreetMap. De hoogte langs de lus komt uit hoogtetegels van Mapterhorn (een vak van ongeveer 3 km, zonder je plek zelf); in Nederland gaan twee punten van de lus naar PDOK om na te meten. ${PHOTO_SOURCES_LINE} De route wordt niet bewaard.` },
+      { head: 'Wat de deur uit gaat', text: `standaard je plek van nu, precies, naar de routeplanner (BRouter, anders Valhalla van FOSSGIS), en op ongeveer 100 m naar OpenStreetMap voor heuvels, paden, water en bos; de hoogte van heuvels komt van Open-Meteo, om hetzelfde punt. Bij Startpunt van je lus kies je ook Thuis, of Ongeveer: dan gaat alleen je plek, afgerond op ongeveer een kilometer, de deur uit. Geen naam, geen adres. De kaart haalt kaarttegels rond je plek op bij OpenFreeMap, anders bij OpenStreetMap. ${PHOTO_SOURCES_LINE} De route wordt niet bewaard.` },
     ],
   },
   'route-start': {
@@ -255,7 +255,7 @@ export const VANDAAG_UITLEG: Record<string, SettingsHelp> = {
     points: [
       { head: 'Bij het openen van de briefing', text: 'het advies. Voor een training van vandaag of morgen zoekt de Briefing meteen een lus, zodat de kaart klaarstaat als je hem opent. Verder weg zoekt hij pas na een tik. Er gaat alleen iets de deur uit als je bij Route voorstellen eerst ja zei.' },
       { head: 'Na een tik', text: 'de Briefing zoekt pas als je op Zoek een lus tikt. Dat scheelt netwerk en je plek bij het openen.' },
-      { head: 'Wat het kost', text: 'één zoektocht duurt hoogstens een halve minuut: één vraag aan OpenStreetMap en Open-Meteo en hoogstens drie aanroepen van de routeplanner per soort lus, en voor de hoogtetegels zes seconden per lus. Bij Waar je nu bent ook één keer je plek.' },
+      { head: 'Wat het kost', text: 'één zoektocht duurt hoogstens een halve minuut: één vraag aan OpenStreetMap en Open-Meteo en hoogstens drie aanroepen van de routeplanner per soort lus. Bij Waar je nu bent ook één keer je plek.' },
     ],
   },
   'route-grote-wegen': {

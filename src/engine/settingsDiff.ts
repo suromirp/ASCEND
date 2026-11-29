@@ -389,7 +389,6 @@ const RULES: AdviceRule[] = [
   choice('rijden-advies', 'routeDriveFactor', 'rijAdvies'),
   choice('langer-voor-rit', 'routeLongerForDrive', 'langerVoorRit'),
   choice('langer-voor-hoogte', 'routeAscentLength', 'langerVoorHoogte'),
-  choice('hoogte-twijfel', 'routeAscentLean', 'hoogteTwijfel'),
   flag('route-grote-wegen', 'routeAvoidBigRoads'),
   flag('route-wind', 'routeWind'),
   flag('route-donker', 'routeBackBeforeDark'),

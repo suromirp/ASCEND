@@ -19,28 +19,11 @@ export interface RoutePoint {
 
 export type RouteSource = 'brouter' | 'valhalla';
 
-// Waar de hoogte van een lijn vandaan komt als het niet de routeplanner zelf is (stap 2 van Hoogtemeters met
-// precisie, integrations/elevationTiles.ts). `kind` zegt welke drempel de teller neemt (engine/elevation.ts):
-// 'lidar' een fijn maaiveld (2 m na gladmaken), 'model30' een model van 30 m (5 m, in de bergen 10 m).
-// `checked`: in Nederland nagemeten bij PDOK op de top en de voet van de lijn. Alleen in het geheugen.
-export type HeightSource = 'mapterhorn';
-export type LineHeightKind = 'lidar' | 'model30';
-export interface LineHeight {
-  source: HeightSource;
-  kind: LineHeightKind;
-  checked?: 'pdok';
-}
-
-// Een lijn van de routeplanner tussen een rij punten. Zonder `height` komt de hoogte van de routeplanner.
+// Een lijn van de routeplanner tussen een rij punten.
 export interface RoutedLine {
   source: RouteSource;
   points: RoutePoint[];
-  height?: LineHeight;
 }
-
-// De hoogte langs een lijn uit een andere bron dan de routeplanner. Gooit nooit: een lijn met hoogte, of een reden.
-export type HeightAnswer = { ok: true; points: RoutePoint[]; height: LineHeight } | { ok: false; reason: RouteFailure | 'missing' | 'untrusted' };
-export type HeightFn = (points: RoutePoint[]) => Promise<HeightAnswer>;
 
 export type RouteFailure = 'offline' | 'timeout' | 'error' | 'unmapped';
 
@@ -108,8 +91,6 @@ export interface WalkRates {
 export interface RouteProposal {
   style: RouteStyle;
   source: RouteSource;
-  // Waar de hoogte vandaan komt, als het niet de routeplanner is (RoutedLine.height). Alleen in het geheugen.
-  height?: LineHeight;
   points: RoutePoint[];
   distanceM: number;
   ascentM: number;

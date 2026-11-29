@@ -57,9 +57,6 @@ Aan
 [knop: Langer voor hoogtemeters, 1,3 keer]
 Langer voor hoogtemeters
 1,3 keer
-[knop: Hoogtemeters bij twijfel, Iets meer]
-Hoogtemeters bij twijfel
-Iets meer
 [knop: Grote wegen mijden]
 Grote wegen mijden
 [knop: Uitleg: Grote wegen mijden]

@@ -248,13 +248,6 @@ export function watchLine(values: readonly Reading[], timesSec: readonly number[
   return hysteresisLine(smoothOverTime(values, timesSec, WATCH_SMOOTH_SEC), ELEVATION_THRESHOLD_M.watch);
 }
 
-// De drempel voor een lijn van een voorgestelde lus: met hoogte uit een fijn maaiveld (Lidar, uit de tegels en al
-// gladgemaakt over 30 m, engine/tileHeights.ts) 2 m, ook in de bergen; anders die van een model van 30 m.
-// Besluit: docs/beslissingen/2026-11-29-hoogte-uit-tegels.md.
-export function lineThresholdM(elevations: readonly Reading[], kind?: 'lidar' | 'model30'): number {
-  return kind === 'lidar' ? ELEVATION_THRESHOLD_M.lidar : modelThresholdM(elevations);
-}
-
 // De drempel voor een lijn uit een model van 30 m: 5 m, en 10 m als de lijn door de bergen gaat.
 export function modelThresholdM(elevations: readonly Reading[]): number {
   let low = Infinity;

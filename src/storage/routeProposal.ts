@@ -11,12 +11,11 @@ import { grantTerrainConsent, getNearbyTerrain, getTerrainFailure, refreshNearby
 import { brouterRoute } from '../integrations/brouter';
 import { valhallaRoute } from '../integrations/valhalla';
 import { isOffline, routeWithFallback } from '../integrations/routing';
-import { sharedTileHeights, withTileHeights } from '../integrations/elevationTiles';
 import { proposeRoutes, type LoopOptions, type RoutePlans } from '../engine/routePlanner';
 import { roundStart } from '../engine/routeTarget';
 import type { NearbyTerrain, TerrainFailure } from '../models/nearbyTerrain';
 import { otherLoopFailLine, proposeOtherLoop, type OtherLoopChoice, type OtherLoopResult } from '../engine/routeOtherLoop';
-import type { AvoidArea, HeightFn, RouteAnswer, RouteFn, RoutePoint, RouteProposal, RouteTarget } from '../models/route';
+import type { AvoidArea, RouteAnswer, RouteFn, RoutePoint, RouteProposal, RouteTarget } from '../models/route';
 import { TimeoutError, withTimeout } from '../utils/withTimeout';
 
 const CONSENT_KEY = 'routeProposalAsked';
@@ -72,9 +71,6 @@ export interface RouteSearchDeps {
   via?: RoutePoint;
   // Simpel met een keuze en de rijtijd (I-160, engine/routePlanner.ts#LoopOptions). Alleen in het geheugen.
   loop?: LoopOptions;
-  // De hoogte langs een lijn uit de tegels (integrations/elevationTiles.ts); standaard Mapterhorn met PDOK, null:
-  // de hoogte van de routeplanner. Met een eigen `route` (tests) zonder tegels, tenzij hier een bron staat.
-  heights?: HeightFn | null;
 }
 
 export type RouteSearchStep = 'terrain' | 'routes';
@@ -135,11 +131,7 @@ export async function findRoutes(place: { lat: number; lon: number }, target: Ro
 function guardedRoute(deps: RouteSearchDeps, began: number, routesUntilMs: number): { route: RouteFn; stopped: () => boolean; stop: () => void } {
   let over = false;
   const stopped = () => over || deps.signal?.aborted === true;
-  const planner = deps.route ?? routeWithFallback([brouterRoute({ quiet: deps.avoidBigRoads !== false }), valhallaRoute({ quiet: deps.avoidBigRoads !== false })], undefined, stopped);
-  // De hoogte uit de tegels, binnen dezelfde grens in tijd: lukt hij niet op tijd, dan de hoogte van de routeplanner.
-  const heights = deps.heights === undefined ? (deps.route ? undefined : sharedTileHeights()) : deps.heights ?? undefined;
-  // Een halve seconde blijft over, zodat de lijn met de hoogte van de routeplanner nog voor de grens terugkomt.
-  const inner = heights ? withTileHeights(planner, heights, () => began + routesUntilMs - Date.now() - 500) : planner;
+  const inner = deps.route ?? routeWithFallback([brouterRoute({ quiet: deps.avoidBigRoads !== false }), valhallaRoute({ quiet: deps.avoidBigRoads !== false })], undefined, stopped);
   const route: RouteFn = (waypoints, options) => {
     if (stopped()) return Promise.resolve({ ok: false, reason: 'timeout' });
     const left = began + routesUntilMs - Date.now();

@@ -22,7 +22,7 @@ import { judgmentOptions, pacesFromLogs } from '../engine/testJudgment';
 import { loadBodyKg } from '../engine/weightTrend';
 import { firstLoopStyle, roundStart, routeTarget, runPaceSecKm, walkKind } from '../engine/routeTarget';
 import { mapAgeLine, plansWithPriority, renotedProposal, searchLines, type LoopPriority, type PlanOutcome } from '../engine/routePlanner';
-import { driveLimitMinutes, loopChoiceRows, outdoorPlus, resolveAscentLean, resolveAscentLength, resolveDriveLimit, resolveLoopPriority, type LoopChoiceRow, type OutdoorPlus } from '../engine/routeClimbPlan';
+import { driveLimitMinutes, loopChoiceRows, outdoorPlus, resolveAscentLength, resolveDriveLimit, resolveLoopPriority, type LoopChoiceRow, type OutdoorPlus } from '../engine/routeClimbPlan';
 import { mapMissing, mapRetryLine, type MapRetryState } from '../engine/routeSheet';
 import { retryRouteMap } from '../storage/routeMapRetry';
 import type { TerrainFailure } from '../models/nearbyTerrain';
@@ -122,8 +122,6 @@ export interface RouteSearchModel {
   // Eén regel als de kaart van de omgeving ontbrak of oud was; anders leeg (engine/routePlanner.ts#mapAgeLine).
   mapLine: string;
   sources: string[];
-  // De hoogte van een getoonde lus kwam uit de tegels van Mapterhorn (integrations/elevationTiles.ts).
-  heightFromTiles?: boolean;
   parts: RouteSheetPart[];
   retry: () => void;
   // Je plek lukte niet: de reden, en of er een Thuis is om te kiezen. Geen zoektocht tot een tik.
@@ -383,10 +381,9 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const advisedPriority = resolveLoopPriority(settings.routeLoopPriority, trainingTarget);
   const driveLimit = driveLimitMinutes(resolveDriveLimit(settings.routeDriveMinutes));
   const lengthFactor = resolveAscentLength(settings.routeAscentLength);
-  const ascentLean = resolveAscentLean(settings.routeAscentLean);
   const [priorityPick, setPriorityPick] = useState<LoopPriority | undefined>();
   const priority = priorityPick ?? advisedPriority;
-  const keyBase = `${attempt}|${lat}|${lon}|${exactLat}|${exactLon}|${terrainLat}|${terrainLon}|${trainingTarget.distanceKm}|${ascentM}|${advisedPriority}|${driveLimit ?? 'free'}|${lengthFactor}|${ascentLean}`;
+  const keyBase = `${attempt}|${lat}|${lon}|${exactLat}|${exactLon}|${terrainLat}|${terrainLon}|${trainingTarget.distanceKm}|${ascentM}|${advisedPriority}|${driveLimit ?? 'free'}|${lengthFactor}`;
   const key = searchKey(keyBase, adjust);
   const search: RouteSearch | 'busy' = answerFor(searchState, key);
   const searchNeeded = needsSearch(searchState, key);
@@ -406,13 +403,13 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     };
     const terrainPoint = terrainLat !== undefined && terrainLon !== undefined ? { lat: terrainLat, lon: terrainLon } : undefined;
     // findRoutes heeft zelf een grens in tijd en gooit nooit: "Lussen zoeken" blijft nooit staan.
-    void findRoutes({ lat, lon }, target, { signal: stop.signal, onStep, terrainAt: terrainPoint, loop: { priority: advisedPriority, maxLengthFactor: lengthFactor, ascentLean, ...(driveLimit !== undefined ? { driveLimitMin: driveLimit } : {}) }, avoidBigRoads, ...(avoid.length > 0 ? { avoid } : {}) }, exactLat !== undefined && exactLon !== undefined ? { lat: exactLat, lon: exactLon } : undefined).then((result) => {
+    void findRoutes({ lat, lon }, target, { signal: stop.signal, onStep, terrainAt: terrainPoint, loop: { priority: advisedPriority, maxLengthFactor: lengthFactor, ...(driveLimit !== undefined ? { driveLimitMin: driveLimit } : {}) }, avoidBigRoads, ...(avoid.length > 0 ? { avoid } : {}) }, exactLat !== undefined && exactLon !== undefined ? { lat: exactLat, lon: exactLon } : undefined).then((result) => {
       if (!stop.signal.aborted) dispatch({ type: 'answer', key, answer: result, currentKey: keyNow.current });
     });
     // Sluit het paneel of begint een nieuwe zoektocht, dan gaat er voor deze geen aanroep meer de deur uit.
     return () => stop.abort();
     // De sleutel bevat het punt; de afhankelijkheden zijn dezelfde getallen.
-  }, [closing, enabled, asked, ready, searchNeeded, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target, avoid, avoidBigRoads, key, advisedPriority, driveLimit, lengthFactor, ascentLean]);
+  }, [closing, enabled, asked, ready, searchNeeded, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target, avoid, avoidBigRoads, key, advisedPriority, driveLimit, lengthFactor]);
 
   // Start hier: het getikte punt geldt voor deze zoektocht en wordt niet bewaard; Thuis verschuift niet.
   async function startOnMap(from: { tap: RoutePoint }): Promise<StartAnswer> {
@@ -537,13 +534,12 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     ? { ...reversedPlans, [variant.style]: { ok: true, proposal: variant.proposal } }
     : reversedPlans;
   const sources = plans ? [...new Set(order.flatMap((s) => { const o = plans[s]; return o.ok ? [SOURCE_NAME[o.proposal.source]] : []; }))] : [];
-  const heightFromTiles = !!plans && order.some((s) => { const o = plans[s]; return o.ok && o.proposal.height?.source === 'mapterhorn'; });
   const okStyles = plans ? order.filter((s) => plans[s].ok) : [];
   const picked = chosen && okStyles.includes(chosen) ? chosen : okStyles[0];
   const pickedOutcome = plans && picked ? plans[picked] : undefined;
   const mapRoutes = plans ? okStyles.flatMap((s) => { const o = plans[s]; return o.ok ? [{ style: s, points: o.proposal.points }] : []; }) : [];
   const pickedRoute = mapRoutes.find((r) => r.style === picked);
-  const pieces = pickedOutcome?.ok ? loopPieces(pickedOutcome.proposal.points, pickedOutcome.proposal.height?.kind) : [];
+  const pieces = pickedOutcome?.ok ? loopPieces(pickedOutcome.proposal.points) : [];
 
   const startAdjust = (next: LoopAdjust, action: AdjustAction) => dispatch({ type: 'adjust', base: adjustBase, attempt, keyBase, next, action, style: picked });
   const setAdjustFail = (line: string) => dispatch({ type: 'failLine', line, key });
@@ -674,7 +670,6 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     // Ontbrak de kaart, dan zegt de regel bovenaan het al (mapRetry); hier alleen een oude kaart.
     mapLine: plans && !showMapRetry ? mapAgeLine(plans) : '',
     sources,
-    heightFromTiles,
     parts: routeSheetParts(stage, plans ? { anyOk: okStyles.length > 0, anyFailed: order.some((s) => !plans[s].ok), mapMissing: showMapRetry, priority: choiceRows.length > 0, plus: !!plus } : undefined),
     retry: () => setAttempt((n) => n + 1),
     ask: start.ask,

@@ -5,8 +5,8 @@
 // geen netwerk; components/useRouteSearch.ts houdt de stand, components/RouteAdjust.tsx tekent.
 // Bijsturen plant niets en bewaart niets: het geldt voor deze lus zolang het blad open is.
 
-import type { AvoidArea, LineHeightKind, RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../models/route';
-import { hysteresisLine, lineThresholdM } from './elevation';
+import type { AvoidArea, RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../models/route';
+import { hysteresisLine, modelThresholdM } from './elevation';
 import { ascentOf, cumulative, metersBetween } from './routeGeometry';
 import { formatNumberNL } from '../utils/number';
 
@@ -69,7 +69,7 @@ function reversedPoints(points: readonly RoutePoint[]): RoutePoint[] {
 
 export function reverseProposal(p: RouteProposal): RouteProposal {
   const points = reversedPoints(p.points);
-  const threshold = lineThresholdM(points.map((x) => x.ele), p.height?.kind);
+  const threshold = modelThresholdM(points.map((x) => x.ele));
   return { ...p, points, ascentM: ascentOf(points, threshold) };
 }
 
@@ -105,8 +105,7 @@ function pointAt(points: RoutePoint[], cum: number[], meters: number): RoutePoin
 }
 
 // De lus in stukken. Een laatste stuk korter dan 30 procent van een stuk gaat bij het vorige.
-// `kind`: waar de hoogte vandaan komt (RouteProposal.height), voor de drempel; zonder: de routeplanner.
-export function loopPieces(points: RoutePoint[], kind?: LineHeightKind): LoopPiece[] {
+export function loopPieces(points: RoutePoint[]): LoopPiece[] {
   if (points.length < 2) return [];
   const cum = cumulative(points);
   const total = cum[cum.length - 1];
@@ -118,7 +117,7 @@ export function loopPieces(points: RoutePoint[], kind?: LineHeightKind): LoopPie
   edges.push(total);
   const ele = points.map((p) => p.ele);
   const known = ele.some((e) => e !== undefined && Number.isFinite(e));
-  const line = hysteresisLine(ele, lineThresholdM(ele, kind));
+  const line = hysteresisLine(ele, modelThresholdM(ele));
   const pieces: LoopPiece[] = [];
   for (let k = 0; k + 1 < edges.length; k++) {
     const fromM = edges[k];
