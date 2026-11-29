@@ -206,7 +206,7 @@ export interface AppSettings {
   // De plek van Start bij blijft per geplande training staan tot de dag voorbij is; afwezig is aan
   // (besluit 2026-11-15-avond-ervoor-kent-de-plek.md). Optioneel en erbij, dus geen migratiestap.
   rememberStartPlace?: boolean;
-  // Route ook bij de plek bewaren (besluit 2026-11-29-plekken-routes-bij-de-plek.md); zonder: aan.
+  // Route ook bij de plek bewaren (besluiten 2026-11-29-plekken-routes-bij-de-plek.md en 2026-11-29-route-bij-de-plek-instelling-en-weer.md); zonder: aan.
   routeAtPlace?: boolean;
   // Which loop comes first in the route proposal: one long loop past different
   // hills ('adventure', absent = adventure) or the same hill up and down ('simple').

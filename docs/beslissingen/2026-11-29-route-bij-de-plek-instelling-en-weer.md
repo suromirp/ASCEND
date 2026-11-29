@@ -7,7 +7,7 @@ Status: aangenomen
 
 De instelling Route ook bij de plek bewaren (`routeAtPlace`, standaard aan) bepaalt of Bewaar voor deze training een lus ook bij de plek zet waar hij begint (binnen 300 m, nooit dubbel, hoogstens tien per plek). Uit: de lus staat alleen bij de training en de regel onder de knop blijft weg.
 
-Staat er een bewaarde route bij de training, dan komt het weer van de Briefing van waar die route begint (`engine/placeWeather.ts#savedRouteWeatherPlace`): ligt de start bij een van je plekken, dan heet het weer naar die plek, anders "je plek". De regel van 10 km van huis blijft gelden.
+Staat er een bewaarde route bij de training, dan komt het weer van de Briefing van waar die route begint (`engine/placeWeather.ts#savedRouteWeatherPlace`): ligt de start bij een van je plekken, dan heet het weer naar die plek, anders "je plek". De regel van 10 km van huis blijft gelden. Zolang je plekken nog laden heet het weer even "je plek"; het weer zelf verspringt niet.
 
 Een route uit een horlogeloop bij de plek is niet gebouwd. Het spoor van een loop wordt nooit bewaard (`models/activityStreams.ts`); een route eruit maken is een uitzondering op die regel en wacht op de eigenaar.
 

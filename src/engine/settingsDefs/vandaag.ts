@@ -887,7 +887,7 @@ export const VANDAAG: SettingDef[] = [
     page: 'vandaag',
     place: { in: 'bundel-weer' },
     title: 'Route ook bij de plek bewaren',
-    note: 'Een lus die binnen 300 m van een van je plekken begint, komt bij Bewaar voor deze training ook bij die plek te staan, nooit dubbel en hoogstens tien per plek. Uit: alleen bij de training. Het advies is aan.',
+    note: 'Een lus die bij een van je plekken begint, bewaar je ook bij die plek. Uit: alleen bij de training. Standaard aan.',
     keywords: ['route', 'lus', 'plek', 'plekken', 'bewaren', 'je plekken', 'briefing', 'routes'],
     showWhen: [B.route],
   },
