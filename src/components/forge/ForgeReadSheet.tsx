@@ -1,13 +1,24 @@
 import { FORGE_READ_LINES, FORGE_READ_TITLE } from '../../data/forgeReadLines';
+import { CHOICES } from '../../data/settingsChoices';
 import { forgeLabels, type ForgeWords } from '../../engine/forgeWords';
+import { resolveStrengthSettings, type StrengthSettings } from '../../engine/strengthSettings';
+import { useAppData } from '../../state/AppDataContext';
+import { Segmented, Toggle } from '../ui';
 import { ForgeSheet } from './parts';
 
-// Achter de i naast de kolomkoppen in Forge: wat Plan, Herh., Over en W betekenen (data/forgeReadLines.ts).
+// Achter de i naast de kolomkoppen in Forge: wat Plan, Herh., Over, F en W betekenen (data/forgeReadLines.ts).
 // In de vaktaal heten de koppen Voorschrift en RIR; het blad volgt de woorden die je ziet. Een blad in Forge is
 // ForgeSheet (z-[60]), anders valt het onder het cijferblok.
+// Onderaan staan de twee keuzes die bij Over horen, ter plekke te wijzigen. Ze gebruiken dezelfde opslag en dezelfde
+// opties als de pagina Forge in Instellingen (strengthModel), er is geen tweede bron
+// (docs/beslissingen/2026-11-29-forge-voorschrift-in-de-rij.md).
 export function ForgeReadSheet({ words, onClose }: { words: ForgeWords; onClose: () => void }) {
   const labels = forgeLabels(words);
   const head = (h: string) => (h === 'Plan' ? labels.plan : h === 'Over' ? labels.over : h);
+  const { settings, updateSettings } = useAppData();
+  const s = resolveStrengthSettings(settings.strengthModel);
+  const save = (patch: Partial<StrengthSettings>) => void updateSettings({ strengthModel: { ...settings.strengthModel, ...patch } });
+  const quick = CHOICES.rirSnel;
   return (
     <ForgeSheet title={FORGE_READ_TITLE} onClose={onClose}>
       {() => (
@@ -19,6 +30,28 @@ export function ForgeReadSheet({ words, onClose }: { words: ForgeWords; onClose:
               {l.text}
             </p>
           ))}
+          <div className="flex flex-col gap-4 border-t pt-4" style={{ borderColor: 'var(--color-card-border)' }} data-testid="forge-lees-instellingen">
+            {s.enabled && (
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm" style={{ color: 'var(--color-ink)' }}>Afvinken telt als het doel</p>
+                  <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>Vink je een set af zonder te kiezen, dan telt het doel als wat je over had, behalve bij twijfel.</p>
+                </div>
+                <Toggle checked={s.assumedCounts} onChange={(on) => save({ assumedCounts: on })} label="Afvinken telt als het doel" />
+              </div>
+            )}
+            <div className="flex flex-col gap-2">
+              <p className="text-sm" style={{ color: 'var(--color-ink)' }}>Hoeveel over na een set</p>
+              <Segmented<typeof s.quickRirMode>
+                tall
+                label="Hoeveel over na een set"
+                value={s.quickRirMode}
+                options={quick.options.map((o) => ({ value: o.value, label: o.short ?? o.label, aria: o.label }))}
+                onChange={(v) => save({ quickRirMode: v, quickRir: v !== 'uit' })}
+              />
+              <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{quick.options.find((o) => o.value === s.quickRirMode)?.note}</p>
+            </div>
+          </div>
         </div>
       )}
     </ForgeSheet>

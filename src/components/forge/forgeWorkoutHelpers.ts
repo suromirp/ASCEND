@@ -43,6 +43,8 @@ export function prescriptionLine(ex: WorkoutExercise): string | undefined {
 // De handelingen van de tabel. Eén vaste set (nooit een nieuwe functie per render),
 // zodat een oefening alleen opnieuw tekent als hijzelf verandert.
 export interface BlockActions {
+  // Wisselt de tweede kolom van de tabel tussen Plan en Vorige keer (alleen binnen deze training).
+  column: () => void;
   fold: (slot: string) => void;
   menu: (slot: string) => void;
   tick: (slot: string, rowId: string) => void;

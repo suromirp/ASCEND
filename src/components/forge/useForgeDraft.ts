@@ -26,6 +26,8 @@ interface DraftInput {
   workout: WorkoutExercise[];
   easeOn: boolean;
   rest: Rest | undefined;
+  // De tweede kolom van de tabel (plan of vorige keer); alleen bewaard als het vorige keer is, anders is het de standaard.
+  column: 'target' | 'previous';
   forgeLog: ForgeEvent[];
   seenAt: number;
   // De ladderstappen waarmee de sessie opende: ze gaan mee in het concept (forgeDraft.ts#sessionStepSwaps).
@@ -36,7 +38,7 @@ interface DraftInput {
   calAccepted: boolean;
 }
 
-export function useForgeDraft({ key, template, plannedSessionId, scheduledDate, variant, readOnly, startedAt, pauses, lastAction, workout, easeOn, rest, forgeLog, seenAt, stepSwaps, added, calAccepted }: DraftInput) {
+export function useForgeDraft({ key, template, plannedSessionId, scheduledDate, variant, readOnly, startedAt, pauses, lastAction, workout, easeOn, rest, column, forgeLog, seenAt, stepSwaps, added, calAccepted }: DraftInput) {
   const pendingDraft = useRef<WorkoutDraft | null>(null);
   // Schreef deze sessie al (of liep hij al bij het openen)? Dan schrijft hij niet meer zonder eigen wijzer.
   const wrote = useRef(readPointer()?.key === key);
@@ -61,9 +63,9 @@ export function useForgeDraft({ key, template, plannedSessionId, scheduledDate, 
   }, [key]);
   useEffect(() => {
     if (readOnly || startedAt === null) return;
-    pendingDraft.current = { v: DRAFT_VERSION, savedAt: Date.now(), startedAt, pauses, lastActionAt: lastAction.current, exercises: workout, eased: easeOn, ...(rest ? { rest } : {}), ...(forgeLog.length > 0 ? { log: forgeLog } : {}), seen: seenAt, stepSwaps: stepSwaps ?? null, added: added ?? null, ...(calAccepted ? { calAccepted } : {}) };
+    pendingDraft.current = { v: DRAFT_VERSION, savedAt: Date.now(), startedAt, pauses, lastActionAt: lastAction.current, exercises: workout, eased: easeOn, ...(rest ? { rest } : {}), ...(column === 'previous' ? { column } : {}), ...(forgeLog.length > 0 ? { log: forgeLog } : {}), seen: seenAt, stepSwaps: stepSwaps ?? null, added: added ?? null, ...(calAccepted ? { calAccepted } : {}) };
     if (draftTimer.current === undefined) draftTimer.current = window.setTimeout(flushDraft, 300);
-  }, [readOnly, startedAt, pauses, lastAction, workout, easeOn, rest, forgeLog, seenAt, stepSwaps, added, calAccepted, flushDraft]);
+  }, [readOnly, startedAt, pauses, lastAction, workout, easeOn, rest, column, forgeLog, seenAt, stepSwaps, added, calAccepted, flushDraft]);
   // Zolang dit scherm open is, staat de pil er niet.
   useEffect(() => {
     if (readOnly) return;

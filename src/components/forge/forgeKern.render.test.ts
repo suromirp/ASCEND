@@ -94,12 +94,12 @@ describe('de regel onder de klok', () => {
   });
 });
 
-describe('de reden onder de kop (I-135)', () => {
-  it('een lange reden breekt af op meerdere regels, nooit afgekapt; Waarom zo staat erbij', () => {
+describe('de reden achter het icoon (I-135, besluit 2026-11-29)', () => {
+  it('een lange reden staat niet meer op de kaart; het icoon Waarom zo opent het blad, waar ze volledig staat', () => {
     const reason = 'Vorige keer haalde je alle herhalingen met twee in reserve, dus vandaag een stap zwaarder; voelt het zwaar, dan mag je terug naar het vorige gewicht.';
     const html = block({ ...squat([row(0, 60)]), reason });
-    expect(html).toContain(reason);
-    expect(html).not.toMatch(/truncate/);
-    expect(html).toContain('Waarom zo');
+    expect(html).not.toContain(reason);
+    expect(html).toContain('aria-label="Waarom zo"');
+    expect(SOURCES['./ForgeMenus.tsx']).toContain('reasonWithOwnCount(ex)');
   });
 });

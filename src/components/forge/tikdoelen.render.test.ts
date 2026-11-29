@@ -32,10 +32,15 @@ describe('tikdoelen in Forge', () => {
     expect(cls).not.toMatch(/before:/);
   });
 
-  it('de kolomkoppen zijn gewone tekst: geen knop, dus geen tikdoel dat te klein is', () => {
-    expect(blockSource).not.toContain("'Toon vorige keer'");
-    expect(blockSource).toContain('<span role="columnheader">Vorige keer</span>');
-    // De kop staat in een rij met text-xs (regelhoogte 16 px).
+  it('de kop van de tweede kolom is een knop van 44 px hoog; de andere koppen zijn gewone tekst', () => {
+    expect(blockSource).toContain("'Toon vorige keer'");
+    expect(blockSource).toMatch(/<button type="button" role="columnheader" onClick=\{act\.column\} className="-my-3\.5 flex h-11 /);
+    // De kop staat in een rij met text-xs (regelhoogte 16 px); 44 min 2 keer 14 px marge is 16 px in de rij.
     expect(blockSource).toMatch(/role="row" className="forge-grid items-end pb-1 text-xs"/);
+    expect(44 - 2 * 14).toBe(16);
+  });
+
+  it('de plancel houdt zijn 44 px', () => {
+    expect(blockSource).toContain('<span className="flex min-h-[44px] items-center">');
   });
 });

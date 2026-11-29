@@ -47,6 +47,13 @@ Bijsturen in de training
 [knop: Zonder spotter]
 Zonder spotter
 [knop: Uitleg: Zonder spotter]
+[knop: Afvinken telt als het doel]
+Afvinken telt als het doel
+[knop: Uitleg: Afvinken telt als het doel]
+[knop: Hoeveel over na een set, Bij afwijking]
+Hoeveel over na een set
+[knop: Uitleg: Hoeveel over na een set]
+Bij afwijking
 [knop: Je sportschool, Mijn sportschool]
 Je sportschool
 [knop: Uitleg: Je sportschool]
