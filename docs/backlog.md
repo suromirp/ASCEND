@@ -8,11 +8,7 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 
 ## Inbox
 Hoogste code: I-189. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
-- [I-187] (29 november, eigenaar) Warming-up kracht: de teller "2 van 2" weg, alleen de balk blijft. Hij telde Op temperatuur niet mee en klopte niet met de drie zichtbare stappen.
-- [I-188] (29 november, eigenaar) Adviesregel op de Briefing leest verkeerd als de lus genoeg haalt: "je lus haalt 400 van je 110 hoogtemeters" (`engine/placeAdvice.ts`, de regel met 'Doe het hier'). Wordt: "Doe het hier: je lus haalt 400 m, je training vraagt 110." Test op de zin.
-- [I-189] (29 november, eigenaar) De IJkset-kaart in Forge heeft meer dan één mint accent; één accent overhouden, de rest gedempt.
 - [I-183] (29 november, Lookout bouwronde B, mag) Bij een heuveltraining viel Heen en weer weg met de nagebootste data; de Briefing zegt nu "Heen en weer lukte niet, dit is een Rondje." De oorzaak is niet gemeten. Naspelen met de routeplanner en uitzoeken of de hellingzoeker te streng is. (29 november, bouwronde D: niet uitgezocht; de nagebootste data van Lookout bouwronde B is in een latere sessie niet meer beschikbaar, dus eerst die stand opnieuw opbouwen.)
-- [I-184] (29 november, Warden bouwronde B, mag) `clearTrainingPlace` (Terug naar het advies) zet de cache niet terug als het wissen in IndexedDB mislukt; dan toont het scherm het advies terwijl de keuze nog bewaard is.
 - [I-185] (29 november, besluit advies-eerst) Het voorstel met Akkoord "maak hem langer en rijd" bestaat nog niet: de plekregel zegt alleen dat de rit niet loont als de training te kort is. Bouwen als voorstel, nooit stil.
 - [I-186] (29 november, besluit advies-eerst) De plekregel herkent een sleuteltocht nog niet (generale repetitie, eerste keer met tochtgewicht); die zou de buitenklok voor moeten gaan.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
@@ -64,6 +60,10 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-184] clearTrainingPlace zet de cache niet terug als het wissen in IndexedDB mislukt; dan toont het… (29 november, f598dfd)
+- [I-189] De IJkset-kaart in Forge heeft meer dan één mint accent; één accent overhouden, de rest gedempt (29 november, f598dfd)
+- [I-187] Warming-up kracht (29 november, f598dfd)
+- [I-188] Adviesregel op de Briefing leest verkeerd als de lus genoeg haalt (29 november, f598dfd)
 - [I-174] De app is te vol en niet makkelijk te navigeren (29 november, ac5a946)
 - [I-173] De app kiest per heuveltraining de plek en zegt het in één regel (29 november, ac5a946)
 - [I-179] De Forge-instellingen "Afvinken telt als het doel" en "Hoeveel over na een set" zijn onvindbaar (29 november, f6b7d72)
