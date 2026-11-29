@@ -39,16 +39,15 @@ export function useLogActions(deps: {
   settings: AppSettings;
   setCelebration: Dispatch<SetStateAction<CelebrationEvent | null>>;
   setRecentChange: Dispatch<SetStateAction<RecentPlanChange | null>>;
-  setDebriefLogId: Dispatch<SetStateAction<string | null>>;
   loggingInFlight: RefObject<Set<string>>;
   reportStorageError: (err: unknown) => void;
   refresh: (fromOtherWindow?: boolean) => Promise<void>;
 }) {
-  const { goalMilestoneProgress, settings, setCelebration, setRecentChange, setDebriefLogId, loggingInFlight, reportStorageError, refresh } = deps;
+  const { goalMilestoneProgress, settings, setCelebration, setRecentChange, loggingInFlight, reportStorageError, refresh } = deps;
   // One moment after Gedaan for what one caller saved (engine/savedMoments.ts):
-  // a single log gets its own, several (Alles opslaan) one summary. The debrief
-  // follows for a single log the user ticked off, not for one ticked off by
-  // itself. A cleared milestone gets the bigger quote and chime.
+  // a single log gets its own, several (Alles opslaan) one summary. For a
+  // single log the user ticked off, the moment also says what it means (Telt
+  // mee, your test, advice; I-34). A cleared milestone gets the bigger quote and chime.
   const announceSaved = useCallback((batch: SavedMoment[]) => {
     const saved = batch.splice(0, batch.length);
     const announcement = announcementFor(saved);
@@ -68,10 +67,15 @@ export function useLogActions(deps: {
       quote: withQuote ? (announcement.kind === 'milestone' ? pickVictoryQuote() : pickCompletionQuote()) : undefined,
       coachNote: announcement.coachNote,
       logIds: announcement.logIds,
+      meaningLogId: announcement.meaningLogId,
     });
-    // The debrief (components/DebriefSheet.tsx) opens after the moment.
-    if (announcement.debriefLogId) setDebriefLogId(announcement.debriefLogId);
-  }, [settings.introSoundEnabled, settings.overviews, setCelebration, setDebriefLogId]);
+  }, [settings.introSoundEnabled, settings.overviews, setCelebration]);
+
+  // Het rustige moment na Hoe ging het? (I-34, keuze 1): je beantwoordde net een training die je horloge
+  // afvinkte. Geen geluid, geen trilling en geen citaat; wel wat het betekent. Het schrijft niets.
+  const showCalmMoment = useCallback((logId: string, recovery: boolean) => {
+    setCelebration({ id: makeId('celebration'), kind: recovery ? 'recovery' : 'session', logIds: [logId], meaningLogId: logId, calm: true });
+  }, [setCelebration]);
 
   const { heartRate, tempoStablePieces } = settings;
   // Het schrijven zelf staat in state/logSession.ts (zonder React, met tests).
@@ -175,7 +179,7 @@ export function useLogActions(deps: {
     [refresh, settings, setRecentChange],
   );
 
-  return { announceSaved, logSession, undoLog, setLogFeedback, alignWithWatch, skipMissed };
+  return { announceSaved, showCalmMoment, logSession, undoLog, setLogFeedback, alignWithWatch, skipMissed };
 }
 
 // Een los log koppelen, en de cijfers van het horloge, intervals.icu en MacroFactor overnemen of terugzetten.

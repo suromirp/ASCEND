@@ -15,7 +15,6 @@ import { AutoBackupHost } from './components/AutoBackupHost';
 import { PermissionWelcome } from './components/welcome/PermissionWelcome';
 import { SHOW_SPLASH } from './utils/updateFlag';
 import { ChangeNotice } from './components/ChangeNotice';
-import { DebriefSheet } from './components/DebriefSheet';
 import { FirstAdviceHost } from './components/FirstAdviceHost';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Icon, type IconName } from './components/icons';
@@ -403,7 +402,6 @@ function AppShell() {
         </Suspense>
       )}
       <ChangeNotice />
-      <DebriefSheet />
       <FirstAdviceHost ready={mainReady} />
       <UpdatePrompt />
       <UpdatedNotice />

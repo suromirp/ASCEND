@@ -105,7 +105,15 @@ export function HistoryPage() {
   const [dayOpen, setDayOpen] = useState<string | null>(null);
   const [influenceDay, setInfluenceDay] = useState<string | null>(null);
   const notedDates = useMemo(() => new Set((settings.influences ?? []).filter((e) => !e.logId && isNoted(e)).map((e) => e.date)), [settings.influences]);
+  const logsOn = (date: string) => logsInRange(sessionLogs, plannedById, date, date).filter((l) => l.type !== 'recovery');
   const dayLogs = useMemo(() => (dayOpen ? logsInRange(sessionLogs, plannedById, dayOpen, dayOpen).filter((l) => l.type !== 'recovery') : []), [dayOpen, sessionLogs, plannedById]);
+  // Eén training op die dag: meteen het logblad (I-34, keuze 3); Wat speelde er? staat daar ook. Meer of geen: het dagblad.
+  const pickDay = (date: string) => {
+    const onDay = logsOn(date);
+    // Een los genoteerde invloed staat alleen in het dagblad: dan eerst de dag (Pathfinder I-34).
+    if (onDay.length === 1 && !notedDates.has(date)) setSelectedLog(onDay[0]);
+    else setDayOpen(date);
+  };
 
   // Voor je eerste training: de pijl terug is gedimd en de maand zegt dat je er nog niet begon.
   const firstDate = useMemo(() => sessionLogs.reduce<string | undefined>((min, l) => (min === undefined || l.completedDate < min ? l.completedDate : min), undefined), [sessionLogs]);
@@ -178,7 +186,7 @@ export function HistoryPage() {
       </SkyBand>
 
       <Card>
-        <MonthCalendar anchor={anchor} plannedSessions={plannedSessions} sessionLogs={sessionLogs} isRest={isRest} onPickDay={setDayOpen} notedDates={notedDates} />
+        <MonthCalendar anchor={anchor} plannedSessions={plannedSessions} sessionLogs={sessionLogs} isRest={isRest} onPickDay={pickDay} notedDates={notedDates} />
       </Card>
 
       {sportRows.length > 0 && (

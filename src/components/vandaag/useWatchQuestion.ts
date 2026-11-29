@@ -7,6 +7,7 @@ import { useAppData } from '../../state/AppDataContext';
 import { getWatchState, onWatchChange, setAutoLoggedStatus, type WatchActivityState } from '../../storage/externalActivities';
 import { canRejectAutoLog, type AutoQuestion, type FeedbackPatch } from '../../engine/autoTick';
 import { openAfterRunQuestion } from '../../engine/afterRun';
+import { isRestLog } from '../../engine/savedMoments';
 import type { SessionTemplate } from '../../models/training';
 
 export interface WatchQuestion {
@@ -19,7 +20,7 @@ export interface WatchQuestion {
 }
 
 export function useWatchQuestion(): WatchQuestion | undefined {
-  const { sessionLogs, templates, setLogFeedback, undoLog } = useAppData();
+  const { sessionLogs, templates, setLogFeedback, undoLog, showCalmMoment } = useAppData();
   const [state, setState] = useState<WatchActivityState | null>(null);
 
   useEffect(() => {
@@ -45,6 +46,8 @@ export function useWatchQuestion(): WatchQuestion | undefined {
     answer: async (patch) => {
       await setLogFeedback(question.log.id, patch);
       await setAutoLoggedStatus(question.entry.externalId, 'done');
+      // Daarna het rustige moment met wat het betekent (I-34): ook wie zijn horloge laat afvinken ziet Beter en Let op.
+      showCalmMoment(question.log.id, isRestLog(question.log, templates));
     },
     // Klopt niet: alleen het log dat de app zelf maakte, en alleen zolang dat mag. De activiteit komt dan terug als
     // gewoon voorstel en wordt nooit opnieuw vanzelf afgevinkt.
