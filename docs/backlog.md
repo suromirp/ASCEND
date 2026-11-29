@@ -7,10 +7,14 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-189. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-194. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
 - [I-187] (29 november, eigenaar) Warming-up kracht: de teller "2 van 2" weg, alleen de balk blijft. Hij telde Op temperatuur niet mee en klopte niet met de drie zichtbare stappen.
 - [I-188] (29 november, eigenaar) Adviesregel op de Briefing leest verkeerd als de lus genoeg haalt: "je lus haalt 400 van je 110 hoogtemeters" (`engine/placeAdvice.ts`, de regel met 'Doe het hier'). Wordt: "Doe het hier: je lus haalt 400 m, je training vraagt 110." Test op de zin.
 - [I-189] (29 november, eigenaar) De IJkset-kaart in Forge heeft meer dan één mint accent; één accent overhouden, de rest gedempt.
+- [I-191] (29 november, Pathfinder) Briefing bij Langer en rijd: de zin van regel 0 en de zin van het blok noemen hetzelfde getal twee keer. Eén van beide houdt het getal (`TrainingBriefing.tsx`, `LongerForDriveBlock.tsx`).
+- [I-192] (29 november, Pathfinder) Een sleuteltocht die regel 0 haalt: het blok Langer en rijd noemt de reden van de sleuteltocht niet. Eén zin over waarom deze tocht de rit waard is (`engine/placeAdvice.ts` regel K).
+- [I-193] (29 november, Pathfinder) Toets in de app: een ander Akkoord op dezelfde training na Langer en rijd (verplaatsen, korter, overslaan); blijft de lengte en het slot zoals verwacht.
+- [I-194] (29 november, Warden) `engine/placeAdvice.ts` rond regel 318: "haalt het al" leest `durationVariants.full` ook als een eerdere K-rij de lengte al zette; lees de geplande minuten (`plannedMinutesOf`).
 - [I-183] (29 november, Lookout bouwronde B, mag) Bij een heuveltraining viel Heen en weer weg met de nagebootste data; de Briefing zegt nu "Heen en weer lukte niet, dit is een Rondje." De oorzaak is niet gemeten. Naspelen met de routeplanner en uitzoeken of de hellingzoeker te streng is.
 - [I-184] (29 november, Warden bouwronde B, mag) `clearTrainingPlace` (Terug naar het advies) zet de cache niet terug als het wissen in IndexedDB mislukt; dan toont het scherm het advies terwijl de keuze nog bewaard is.
 - [I-185] (29 november, besluit advies-eerst) Het voorstel met Akkoord "maak hem langer en rijd" bestaat nog niet: de plekregel zegt alleen dat de rit niet loont als de training te kort is. Bouwen als voorstel, nooit stil.
