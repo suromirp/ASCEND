@@ -48,7 +48,8 @@ export const LOG_STILL_RUNNING_NOTE = `${SLOW} ${STILL_RUNNING_HELP}`;
 export const STILL_WAITING_NOTE = `${SLOW} Je invulling blijft bewaard; Opslaan gaat weer aan zodra het klaar is.`;
 // De eerdere poging antwoordde niet binnen EARLIER_SAVE_LIMIT_MS (of het is een losse training): Opslaan staat weer aan. Een nieuwe tik maakt geen
 // tweede log (één log per geplande training, SessionLogsRepo.add) en krijgt zelf weer een zichtbare uitkomst.
-export const STILL_WAITED_NOTE = `${SLOW} Kijk in je logboek of hij er staat. Zo niet, probeer het opnieuw; je invulling blijft bewaard.`;
+// Twee regels op 360 px, dezelfde vorm als FORM_SAVE_NOTE.slowLoose (I-30).
+export const STILL_WAITED_NOTE = `${SLOW} Niet in je logboek? Probeer het opnieuw; je invulling blijft bewaard.`;
 
 // Hoe lang een formulier hoogstens wacht op de eerdere poging voordat Opslaan weer aan gaat.
 export const EARLIER_SAVE_LIMIT_MS = 30_000;

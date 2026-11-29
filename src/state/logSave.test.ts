@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { PlannedSessionsRepo, SessionLogsRepo, wipeAllData } from '../storage/database';
 import { runLogSession, LogNotSaved, type LogSessionDeps, type LogSessionOpts } from './logSession';
-import { autoTickLog, cardAfterSave, closeClearsDraft, failedNote, formAfterSave, logOrAlready, reportIfGone, resetFailedNotes, saveLogThenChoice, saveLogWithin, saveOnCard, saveOnLogger, formNoteText, loggerNote, loggerShowsClose, tickOff, STILL_RUNNING_HELP, type TickOffNotice, settleWithOwnNotice, thrownSaveNote, ChoiceNotSaved, CHOICE_NOT_SAVED, ALREADY_LOGGED_NOTE, FORM_SAVE_NOTE, LOG_SAVE_NOTE, LOG_STILL_RUNNING_NOTE, type CardSaveUi, type LoggerSaveUi, type LogSaveResult, type ShownSaveNote, waitForEarlierSave } from './logSave';
+import { autoTickLog, cardAfterSave, closeClearsDraft, failedNote, formAfterSave, logOrAlready, reportIfGone, resetFailedNotes, saveLogThenChoice, saveLogWithin, saveOnCard, saveOnLogger, formNoteText, loggerNote, loggerShowsClose, tickOff, STILL_RUNNING_HELP, type TickOffNotice, settleWithOwnNotice, thrownSaveNote, ChoiceNotSaved, CHOICE_NOT_SAVED, ALREADY_LOGGED_NOTE, FORM_SAVE_NOTE, LOG_SAVE_NOTE, LOG_STILL_RUNNING_NOTE, STILL_WAITED_NOTE, type CardSaveUi, type LoggerSaveUi, type LogSaveResult, type ShownSaveNote, waitForEarlierSave } from './logSave';
 import { forgeAfterEarlier, forgeExitLabel, forgeFinishNote } from '../components/forge/forgeFinishLog';
 import { afterEarlierSave, HOW_TEXT } from '../components/logForm/howDidItGo';
 import { TimeoutError } from '../utils/withTimeout';
@@ -475,6 +475,9 @@ describe('geen melding bovenin als het scherm de uitkomst zelf toont', () => {
     expect(FORM_SAVE_NOTE.slowLoose).not.toMatch(/ASCEND|de app/);
     expect(FORM_SAVE_NOTE.slowLoose.length).toBeLessThanOrEqual(110);
     expect(HOW_TEXT.slowLoose).toBe(FORM_SAVE_NOTE.slowLoose);
+    // Na het wachten op een eerdere poging: dezelfde vorm en ook twee regels op 360 px (I-30).
+    expect(STILL_WAITED_NOTE).toMatch(/^Opslaan duurt langer dan verwacht\. Niet in je logboek\? /);
+    expect(STILL_WAITED_NOTE.length).toBeLessThanOrEqual(110);
     expect(howSrc).toMatch(/: still \? HOW_TEXT\.stillWaiting : waited \? HOW_TEXT\.waited : loose \? HOW_TEXT\.slowLoose : HOW_TEXT\.slow\}/);
     // Een eerdere poging loopt nog (I-135): zelfde begin, geen advies om de app af te sluiten, kort genoeg op 360 px.
     for (const text of [HOW_TEXT.stillWaiting, HOW_TEXT.waited]) {
