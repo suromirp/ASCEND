@@ -181,7 +181,7 @@ export function AnotherChoiceSheet({ template, model, places, chosenPlace, advis
         </div>
       </div>
       {placeOpen && (
-        <NewPlaceSheet saved={model.savedStarts} chosen={model.startChip} onPickSaved={(c) => model.pickStart(c)} onPick={model.choosePlace} onClose={() => setPlaceOpen(false)} />
+        <NewPlaceSheet saved={model.savedStarts} chosen={model.startChip} onPickSaved={(c) => model.pickStart(c)} onPick={model.choosePlace} nearby={model.nearby} onClose={() => setPlaceOpen(false)} />
       )}
     </Portal>
   );

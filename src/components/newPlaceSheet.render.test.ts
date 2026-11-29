@@ -46,4 +46,11 @@ describe('het blad Andere plek', () => {
     const src = (await import('./NearbyPlaces.tsx?raw')).default as string;
     expect(src).toContain('noConsent ? <NearbyConsentHint /> : null');
   });
+  it('elke weg naar Andere plek geeft In de buurt mee, ook via Anders kiezen (I-222, Lookout)', async () => {
+    for (const src of [(await import('./RoutePanel.tsx?raw')).default, (await import('./AnotherChoiceSheet.tsx?raw')).default] as string[]) {
+      const sheets = src.match(/<NewPlaceSheet[\s\S]*?\/>/g) ?? [];
+      expect(sheets.length).toBeGreaterThan(0);
+      for (const sheet of sheets) expect(sheet).toContain('nearby={');
+    }
+  });
 });
