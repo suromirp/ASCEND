@@ -28,6 +28,15 @@ describe('CalibrationNotice, de weg naar de instelling', () => {
     expect(buttons(tree('gone', jump))).toEqual([]);
   });
 
+  it('de kaart heeft één mint accent: Akkoord; kopje en Niet nu zijn gedempt (I-189)', () => {
+    const src = Object.values(import.meta.glob<string>('./CalibrationNotice.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+    const code = src.split('\n').filter((l) => !l.trim().startsWith('//') && !l.trim().startsWith('{/*') && !l.trim().startsWith('per scherm')).join('\n');
+    expect(code).toContain('<Eyebrow tone="var(--color-ink-dim)">IJkset</Eyebrow>');
+    expect(code).toContain('<TextButton tone="dim" onClick={onLater}>Niet nu</TextButton>');
+    expect(code.match(/SecondaryButton onClick/g)).toHaveLength(1);
+    expect(code).not.toMatch(/tone="action"/);
+  });
+
   it('ForgeWorkout sluit eerst, springt naar de rij in Forge en onthoudt de terugweg', () => {
     const src = Object.values(import.meta.glob<string>('./ForgeWorkout.tsx', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
     expect(src).not.toBe('');

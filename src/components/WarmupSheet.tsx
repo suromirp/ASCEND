@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import type { SessionTemplate } from '../models/training';
 import type { WarmupMove } from '../data/strengthWarmup';
 import { normalizeStrengthSettings, resolveStrengthSettings, withProfile } from '../engine/strengthSettings';
-import { nextWarmupStep, planWarmup, warmupFor } from '../engine/warmupPlan';
+import { nextWarmupStep, planWarmup, warmupFor, warmupProgress } from '../engine/warmupPlan';
 import { isGymStrengthTemplate } from '../engine/templateRoles';
 import { useAppData } from '../state/AppDataContext';
 import { readWarmupDay, writeWarmupDay, type WarmupDay } from '../utils/warmupStore';
@@ -39,8 +39,8 @@ export function WarmupSheet({ template, date, onClose }: { template: SessionTemp
   const plan = planWarmup(warmup, { gear: strength.profile.warmupGear, gym, picks: strength.profile.warmupPicks, today: day.today });
   const steps = plan.blocks.flatMap((b) => b.steps);
   const done = new Set(day.done);
-  const countedDone = plan.counted.filter((id) => done.has(id)).length;
-  const allDone = countedDone === plan.counted.length;
+  const progress = warmupProgress(plan, done);
+  const allDone = progress.done === progress.total;
   const activeId = steps.find((s) => plan.counted.includes(s.slot.id) && !done.has(s.slot.id))?.slot.id;
 
   // De actuele dag en het plan voor de afloop van de timer, die buiten de render komt.
@@ -168,8 +168,7 @@ export function WarmupSheet({ template, date, onClose }: { template: SessionTemp
             )}
 
             <div className="flex items-center gap-3">
-              <div className="flex-1"><Meter value={plan.counted.length ? countedDone / plan.counted.length : 0} label={`${countedDone} van ${plan.counted.length} gedaan`} /></div>
-              <span className="text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{countedDone} van {plan.counted.length}</span>
+              <div className="flex-1"><Meter value={progress.value} label={`${progress.done} van ${progress.total} gedaan`} /></div>
             </div>
 
             <div className="flex flex-col gap-5">

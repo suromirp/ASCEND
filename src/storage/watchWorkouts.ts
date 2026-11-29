@@ -272,8 +272,9 @@ export function chooseTrainingPlace(plannedSessionId: string, date: string, key:
 }
 
 // Terug naar het advies in de Briefing: de eigen keuze wissen en het horloge volgt, in dezelfde volgorde als een tik.
-export function clearTrainingPlaceChoice(plannedSessionId: string, options: WorkoutOptions = {}): Promise<WorkoutSyncResult> {
-  return clearTrainingPlace(plannedSessionId).then(() => syncWatchAfterPlaceChange(plannedSessionId, options));
+// `cleared` zegt of het wissen lukte; zo niet, dan staat de keuze er nog en toont het scherm een foutregel (I-184).
+export function clearTrainingPlaceChoice(plannedSessionId: string, options: WorkoutOptions = {}): Promise<{ cleared: boolean; sync: WorkoutSyncResult }> {
+  return clearTrainingPlace(plannedSessionId).then(async (cleared) => ({ cleared, sync: await syncWatchAfterPlaceChange(plannedSessionId, options) }));
 }
 
 export type TestSendResult =
