@@ -112,7 +112,7 @@ export function SportsPage() {
         <Eyebrow>Naast je sporten</Eyebrow>
         <div className="mt-2">
           <SettingsList>
-            <SummaryRow id="krachttraining" title="Krachttraining" facts={facts} info="krachttraining" onChange={(on) => void plan.toggleStrength(on)} />
+            <SummaryRow id="krachttraining" title="Krachttraining" facts={facts} onChange={(on) => void plan.toggleStrength(on)} />
           </SettingsList>
         </div>
       </div>
@@ -138,8 +138,8 @@ export function SportsPage() {
         <Eyebrow>Hoe het meetelt</Eyebrow>
         <div className="mt-2">
           <SettingsList>
-            <SummaryRow id="bundel-sporten-tellen" title="Hoe sporten meetellen" facts={facts} info="sportenTellen" onClick={() => setCounting(true)} />
-            <SummaryRow id="hoeveel-per-soort" title="Hoeveel per soort" facts={facts} info="hoeveelPerSoort" onClick={() => navigate(KIND_AMOUNT_ROUTE)} />
+            <SummaryRow id="bundel-sporten-tellen" title="Hoe sporten meetellen" facts={facts} onClick={() => setCounting(true)} />
+            <SummaryRow id="hoeveel-per-soort" title="Hoeveel per soort" facts={facts} onClick={() => navigate(KIND_AMOUNT_ROUTE)} />
           </SettingsList>
         </div>
       </div>

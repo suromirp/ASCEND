@@ -21,6 +21,7 @@ import { AutoTag, InfoButton } from '../../ui';
 import { SettingsFieldRow, SettingsList, SettingsRow } from '../SettingsList';
 import { InfoSheet, Sheet } from '../Sheet';
 import { ChoiceFromDef } from './ChoiceFromDef';
+import { rowHelpKey } from '../../../engine/settingsDefs/derive';
 
 // Lichaamsgewicht: het getal groot, waar het vandaan komt, de schakelaars voor MacroFactor en
 // Health Connect en de herinnering. Een eigen gewicht invullen kan, maar is de uitzondering.
@@ -152,7 +153,7 @@ export function WeightSheet({ onClose, health, reload }: { onClose: () => void; 
                   id="health-connect-gewicht"
                   title="Uit Health Connect"
                   kind="toggle"
-                  info="healthConnectGewicht"
+                  info={rowHelpKey('health-connect-gewicht')}
                   checked={hcOn}
                   onChange={(on) => void changeHc(on)}
                 />
@@ -161,11 +162,11 @@ export function WeightSheet({ onClose, health, reload }: { onClose: () => void; 
                 id="gewichtstrend"
                 title="Gewichtstrend gebruiken"
                 kind="toggle"
-                info="gewichtstrend"
+                info={rowHelpKey('gewichtstrend')}
                 checked={settings.weightTrend !== false}
                 onChange={(on) => void updateSettings({ weightTrend: on })}
               />
-              <SettingsRow id="gewicht-eigen" title="Gewicht bij eigen gewicht" info="gewichtEigen" value={choiceShort('gewichtEigen', settings.weightForLoad ?? 'trend')} onClick={() => setOwnPick(true)} />
+              <SettingsRow id="gewicht-eigen" title="Gewicht bij eigen gewicht" info={rowHelpKey('gewicht-eigen')} value={choiceShort('gewichtEigen', settings.weightForLoad ?? 'trend')} onClick={() => setOwnPick(true)} />
               <SettingsRow id="gewicht-periode" title="Overzicht Gewicht opent op" value={choiceShort('gewichtPeriode', settings.weightRange ?? '4w')} onClick={() => setRangePick(true)} />
               <SettingsRow id="gewicht-herinnering" title="Herinnering" value={CHOICES.herinnering.options.find((o) => o.value === days)?.label ?? 'Nooit'} onClick={() => setReminder(true)} />
             </SettingsList>
@@ -272,7 +273,8 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet eyebrow="Lichaam" title="Hartslag" line="Uit Garmin Connect, bij je hartslagzones." onClose={onClose}>
       <SettingsList>
-        <SettingsFieldRow id="hartslag-drempel" title="Drempel" info="drempel">
+        {/* Het veld Drempel draagt de uitleg van de instelling Hartslag. */}
+        <SettingsFieldRow id="hartslag-drempel" title="Drempel" info={rowHelpKey('hartslag')}>
           <span style={{ width: 120 }}><NumberField tall unit="bpm" value={hr.lthr} placeholder="--" onChange={(v) => set('lthr', v)} /></span>
         </SettingsFieldRow>
         <SettingsFieldRow id="hartslag-max" title="Maximaal">

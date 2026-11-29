@@ -76,7 +76,8 @@ import { adviceDifferences } from './settingsDiff';
 import { budgetText, settingBudget } from './weekBudget';
 import { parseBeginnerStart, resolveBeginnerBuild } from './beginnerStart';
 import { resolveWaveSettings } from './waves';
-import { DIRECTIONS } from '../data/directions';
+import { ADVICE_DIRECTION, DIRECTIONS } from '../data/directions';
+import { DEFS } from './settingsDefs/index';
 import { formatBytes } from './streamPack';
 import { resolveStreamsBackup } from './streamsBackup';
 import { backupWhereText, resolveAutoBackup, type AutoBackupFailureReason, type BackupWhere } from './autoBackup';
@@ -439,9 +440,14 @@ function unsettledRow(rowId: string, f: SettingsFacts): 'Bezig…' | 'Onbekend' 
 // zonder regel eronder (die zou een feit zijn dat we niet weten).
 const waitingSummary = (base: RowSummary, value: string): RowSummary => ({ title: base.title, auto: base.auto, value, dim: true });
 
+// De titel van de rij op de pagina, uit de verklaring (engine/settingsDefs/<groep>.ts).
+const rowTitleOf = (id: string): string | undefined => DEFS[id] && (DEFS[id].rowTitle ?? DEFS[id].title);
+
 const countOn = (flags: boolean[]) => flags.filter(Boolean).length;
-const BUNDLE_MODEL = ['forge-rekent-mee', 'forge-sets', 'forge-vermoeidheid', 'forge-tussen-oefeningen', 'forge-pauze', 'forge-bereik', 'forge-schatting', 'forge-leren'];
-const BUNDLE_FILL = ['forge-onderbreking', 'forge-concept', 'forge-rir-vooraf', 'forge-stappen', 'forge-netjes', 'forge-band', 'forge-stapvoorstel', 'forge-doorvoeren', 'forge-schijven', 'forge-opwarmset-later'];
+// De instellingen van een bundel die Advies of "n aangepast" tellen; elke id staat in dat blad
+// (settingsSummary.test.ts). Niet elke instelling van het blad telt mee.
+export const BUNDLE_MODEL = ['forge-rekent-mee', 'forge-sets', 'forge-vermoeidheid', 'forge-tussen-oefeningen', 'forge-pauze', 'forge-bereik', 'forge-schatting', 'forge-leren'];
+export const BUNDLE_FILL = ['forge-onderbreking', 'forge-concept', 'forge-rir-vooraf', 'forge-stappen', 'forge-netjes', 'forge-band', 'forge-stapvoorstel', 'forge-doorvoeren', 'forge-schijven', 'forge-opwarmset-later'];
 const adviceOrCount = (ids: string[], s: AppSettings): RowSummary => {
   const n = countDifferences(ids, s);
   return n === 0 ? { value: 'Advies' } : { value: `${n} aangepast` };
@@ -866,7 +872,7 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
         : { value: choiceShort('opbouwStart', resolveBeginnerBuild(s.beginnerBuild)) };
     case 'richting': {
       const w = settingBudget(s);
-      return w.chosen ? { value: DIRECTIONS[w.id].label } : { value: 'Nog niet gekozen', dim: true, sub: 'Advies: Fit blijven' };
+      return w.chosen ? { value: DIRECTIONS[w.id].label } : { value: 'Nog niet gekozen', dim: true, sub: `Advies: ${DIRECTIONS[ADVICE_DIRECTION].label}` };
     }
     case 'weekbudget': {
       const w = settingBudget(s);
@@ -1203,7 +1209,7 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: s.showWatchStatus !== false && s.showWatchStatusOnWeek !== false };
     case 'macrofactor':
       return f.macroFactor?.readAt
-        ? { title: 'Laatste export', value: formatDayMonthNL(localDateOf(f.macroFactor.readAt)) }
+        ? { title: rowTitleOf('macrofactor'), value: formatDayMonthNL(localDateOf(f.macroFactor.readAt)) }
         : { title: 'Export inlezen', value: 'Nog niet', dim: true, sub: 'Kracht en gewicht uit MacroFactor' };
     case 'macrofactor-leidend':
       return { checked: f.macroFactor?.leads !== false };
