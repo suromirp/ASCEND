@@ -3,7 +3,7 @@
 //
 // Een groot voorstel (een rustiger instap, golven zonder doel, de ladder van heel licht) komt bij het openen één keer
 // als eigen blad naar voren. Welk advies en wanneer niet kiest engine/adviceFirst.ts#firstSheetAdvice; dit tekent het
-// blad, gebouwd zoals DebriefSheet. De kaart op Vandaag blijft staan, met Liever niet.
+// blad, gebouwd zoals de vroegere Terugblik. De kaart op Vandaag blijft staan, met Liever niet.
 //
 // Niet nu (ook een tik op de achtergrond of terug) is geen antwoord: alleen `firstSheet` onthoudt het, de volgende
 // keer is morgen, hoogstens drie keer. Bekijk opent het voorstel van de planningsronde, zoals de kaart. Akkoord

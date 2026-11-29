@@ -95,6 +95,8 @@ export interface AppData {
   // `onWriteError`: the screen shows a failed write itself (state/logSave.ts); storageNotice then stays quiet.
   logSession: (input: LogSessionInput, opts?: { batch?: SavedMoment[]; onWriteError?: (err: unknown) => void }) => Promise<boolean>;
   announceSaved: (batch: SavedMoment[]) => void;
+  // Het rustige moment na Hoe ging het? voor een training die je horloge afvinkte (I-34).
+  showCalmMoment: (logId: string, recovery: boolean) => void;
   // A write to local storage failed (storage full, blocked). Shown as a
   // banner so a failed save is never silent.
   storageNotice: string | null;
@@ -352,8 +354,6 @@ export interface AppData {
   // The words of a period only: its note and, without a gym, Heuvels in de buurt. Saved at once.
   saveLeaveNote: (periodId: string, note: string, hills?: boolean) => Promise<void>;
   respondToAdvice: (advice: Advice, response: 'accepted' | 'declined') => Promise<void>;
-  debriefLogId: string | null;
-  dismissDebrief: () => void;
   dismissForecastSummary: () => void;
   // Phase 8 — Strength Program Strategy (Addendum v0.1). ASCEND owns block
   // strategy/frequency/split/placement; MacroFactor Workouts (or a future
