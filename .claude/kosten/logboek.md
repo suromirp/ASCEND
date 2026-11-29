@@ -700,6 +700,12 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Cartographer avontuurlijke plekken | ontwerper helper | opus | 37k tok | 1 min | zinvol met kijkstand; ontwerp vastgelegd, niet gebouwd |
 | 2026-11-29 | Pathfinder avontuurlijke plekken | pathfinder helper | opus | 40k tok | 1 min | naamlijst zonder reliëf; voorstel stap 4 aan eigenaar |
 | 2026-11-29 | Sherpa Plekken (ronde R) | bouwer | opus | n.b. | 40 min | I-214 en I-215 klaar, I-216 wacht op de eigenaar |
+| 2026-11-29 | Warden Plekken (I-216) | reviewer helper | opus | 47k tok | 2 min | geen Moet; Mag ongebruikte wisfunctie weg |
+| 2026-11-29 | Lookout Plekken (I-216) | tester helper | opus | 84k tok | 13 min | groen op 360, 390, 412; blok 26 woorden |
+| 2026-11-29 | Pathfinder doorloop Plekken (I-216) | pathfinder helper | opus | 30k tok | 1 min | geen Moet; home/fits en hint zonder toestemming open |
+| 2026-11-29 | Warden 21 km (I-218) | reviewer helper | opus | 23k tok | 1 min | geen Moet; Mag 1, 2 en tests hersteld |
+| 2026-11-29 | Lookout 21 km (I-218) | tester helper | opus | 51k tok | 3 min | Samen 8,5 km bij 8,5 km training, screenshot 412 |
+| 2026-11-29 | Sherpa Plekken (ronde R, vervolg) | bouwer | opus | n.b. | 90 min | I-216 gebouwd en door de poorten, I-218 hersteld |
 | 2026-11-29 | Pathfinder MacroFactor eruit deel 1 (ronde Q) | pathfinder helper | opus | n.b. | kort | pagina kleiner in plaats van weg; deel 2 lijst Forge-ingangen |
 | 2026-11-29 | Warden MacroFactor eruit deel 1 (ronde Q) | reviewer helper | opus | n.b. | kort | geen Moet, akkoord |
 | 2026-11-29 | Lookout MacroFactor eruit deel 1 (ronde Q) | tester helper | opus | n.b. | kort | groen op 360, 390, 412; oranje: vier verborgen Forge-rijen bij zoeken |

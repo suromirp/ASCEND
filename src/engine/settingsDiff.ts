@@ -396,6 +396,7 @@ const RULES: AdviceRule[] = [
   flag('route-donker', 'routeBackBeforeDark'),
   flag('plek-onthouden', 'rememberStartPlace'),
   flag('route-bij-plek', 'routeAtPlace'),
+  flag('hoogte-bij-plekken', 'adventureRelief'),
   {
     // Eén instelling in twee velden (engine/routeMap.ts#resolveMapGround).
     id: 'route-kaart',

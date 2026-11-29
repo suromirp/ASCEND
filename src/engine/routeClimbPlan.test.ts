@@ -253,6 +253,56 @@ describe('I-160: buiten plus een helling, trap of de loopband', () => {
   });
 });
 
+describe('I-218: buiten plus een helling blijft rond de afstand van de training', () => {
+  // Nagemaakt, naar het scherm van de eigenaar: een lus buiten van 9,2 km met 20 hoogtemeters, een helling van 32 m
+  // van 660 m lang op 3 km over de weg (36 minuten lopen). Vroeger: samen 21,1 km en 310 hoogtemeters bij een
+  // training van ongeveer 10 km.
+  const near = (km: number, lengthM: number): TrainingSpot => ({ ...spot('heuvel-b', 'Stuwwal', 90, km, 32, ['bergop', 'bergaf']), climbs: [{ lengthM } as NonNullable<TrainingSpot['climbs']>[number]] });
+
+  it('de weg erheen en het op en neer gaan tellen mee; past het niet, dan minder keer en een eerlijke regel', () => {
+    const row = outdoorPlus({ outdoor: { distanceM: 9_200, ascentM: 20 }, target: TARGET, from: START, spots: [near(2.3, 660)], driveLimitMin: 30 });
+    expect(row?.kind).toBe('spot');
+    if (row?.kind !== 'spot') return;
+    expect(row.spotLine).toMatch(/36 minuten lopen\.$/);
+    expect(row.facts).toBe('Geen lus buiten: de helling is je route. Heuvel B, 3 keer op en neer, 100 hoogtemeters. Erheen en terug: 6 km. Meer past niet in 10 km: je mist ongeveer 200 hoogtemeters.');
+    expect(row.sum).toBe('Samen 10 km en 100 hoogtemeters.');
+  });
+
+  it('past het wel, dan wordt de lus buiten korter en blijft samen de afstand', () => {
+    const row = outdoorPlus({ outdoor: { distanceM: 9_200, ascentM: 20 }, target: TARGET, from: START, spots: [near(0.8, 150)], driveLimitMin: 30 });
+    if (row?.kind !== 'spot') throw new Error('geen helling');
+    // 9 keer 300 m plus 2 km erheen en terug: buiten blijft 5,3 km.
+    expect(row.facts).toBe('Buiten 5,3 km, 10 hoogtemeters. Daarna Heuvel B, 9 keer op en neer, 290 hoogtemeters. Erheen en terug: 2 km.');
+    expect(row.sum).toBe('Samen 10 km en 300 hoogtemeters.');
+  });
+});
+
+describe('I-218: de andere takken', () => {
+  const withLength = (s: TrainingSpot, lengthM: number): TrainingSpot => ({ ...s, climbs: [{ lengthM } as NonNullable<TrainingSpot['climbs']>[number]] });
+
+  it('rijdend telt de weg niet mee; de lus buiten wordt korter met het op en neer gaan', () => {
+    const row = outdoorPlus({ outdoor: { distanceM: 10_000, ascentM: 110 }, target: TARGET, from: START, spots: [withLength(HILL, 250)], driveLimitMin: 30 });
+    if (row?.kind !== 'spot') throw new Error('geen helling');
+    expect(row.facts).toBe('Buiten 7,5 km, 80 hoogtemeters. Daarna Heuvel B, 5 keer op en neer, 200 hoogtemeters.');
+    expect(row.sum).toBe('Samen 10 km en 280 hoogtemeters.');
+  });
+
+  it('rijdend en de klim vult alles: geen lus buiten, en tekst en som zeggen hetzelfde', () => {
+    const row = outdoorPlus({ outdoor: { distanceM: 10_000, ascentM: 110 }, target: TARGET, from: START, spots: [withLength(HILL, 1_000)], driveLimitMin: 30 });
+    if (row?.kind !== 'spot') throw new Error('geen helling');
+    expect(row.facts).toBe('Geen lus buiten: de helling is je route. Heuvel B, 5 keer op en neer, 200 hoogtemeters.');
+    expect(row.sum).toBe('Samen 10 km en 200 hoogtemeters.');
+  });
+
+  it('zonder lengte van de klim en zonder afstand: geen grens en geen tekortregel', () => {
+    const row = outdoorPlus({ outdoor: undefined, target: { distanceKm: 0, ascentM: 300 }, from: START, spots: [HILL], driveLimitMin: 30 });
+    if (row?.kind !== 'spot') throw new Error('geen helling');
+    expect(row.facts).toBe('Buiten vind je geen lus. Daarna Heuvel B, 8 keer op en neer, 320 hoogtemeters.');
+    const long = outdoorPlus({ outdoor: undefined, target: { distanceKm: 0, ascentM: 300 }, from: START, spots: [withLength(HILL, 500)], driveLimitMin: 30 });
+    expect(long?.kind === 'spot' && long.facts).not.toMatch(/Meer past niet/);
+  });
+});
+
 describe('I-160: instellingen en beweging', () => {
   it('Wat gaat voor in een lus: advies volgt de training', () => {
     expect(resolveLoopPriority(undefined, TARGET)).toBe('ascent');

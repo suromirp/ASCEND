@@ -15,11 +15,12 @@ import { createPlaceSearch, type PlaceSearchSession } from '../integrations/plac
 import { PLACE_PRIVACY_LINE, placeSearchLine, placeWhere, type FoundPlace, type PlaceSearchView } from '../engine/placeSearch';
 import { startChipKey, type StartChip } from '../engine/places';
 import { Icon } from './icons';
+import { NearbyPlaces, type NearbyAsk } from './NearbyPlaces';
 
 const dim = { color: 'var(--color-ink-dim)' };
 const fieldStyle = { background: 'var(--color-charcoal)', borderColor: 'var(--color-card-border)', color: 'var(--color-ink)' };
 
-export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved }: {
+export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved, nearby }: {
   // Een treffer van het zoeken; zonder deze functie geen zoekveld.
   onPick?: (found: FoundPlace) => void;
   onClose: () => void;
@@ -27,6 +28,8 @@ export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved
   saved?: StartChip[];
   chosen?: string;
   onPickSaved?: (chip: StartChip) => void;
+  // Plekken in de buurt onder je plekken (I-216); alleen als de training om een plek vraagt.
+  nearby?: NearbyAsk;
 }) {
   const { closing, requestClose, sheetRef } = useSheetClose(onClose);
   const [text, setText] = useState('');
@@ -90,7 +93,7 @@ export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved
             {onPick && <p className="text-xs leading-snug" style={dim}>{PLACE_PRIVACY_LINE}</p>}
             {onPick && (typing || !hasSaved) && <p role="status" className="min-h-[20px] text-sm leading-snug" style={{ color: view.kind === 'busy' ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>{line}</p>}
             {hasSaved && !typing && (
-              <ul data-no-sheet-drag="" aria-label="Je plekken" className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-1 pb-2">
+              <ul data-no-sheet-drag="" aria-label="Je plekken" className={`-mx-1 flex min-h-0 ${nearby ? '' : 'flex-1 '}flex-col gap-2 overflow-y-auto overscroll-contain px-1 pb-2`}>
                 {saved.map((c) => {
                   const on = startChipKey(c) === chosen;
                   return (
@@ -113,6 +116,16 @@ export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved
                   );
                 })}
               </ul>
+            )}
+            {nearby && onPick && !typing && (
+              <NearbyPlaces
+                ask={nearby}
+                onPick={(found) => {
+                  session.current?.close();
+                  onPick(found);
+                  requestClose();
+                }}
+              />
             )}
             {results.length > 0 && (
               <ul data-no-sheet-drag="" className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-1 pb-2">

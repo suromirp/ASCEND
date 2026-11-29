@@ -208,6 +208,8 @@ export interface AppSettings {
   rememberStartPlace?: boolean;
   // Route ook bij de plek bewaren (besluiten 2026-11-29-plekken-routes-bij-de-plek.md en 2026-11-29-route-bij-de-plek-instelling-en-weer.md); zonder: aan.
   routeAtPlace?: boolean;
+  // Hoogte bij plekken in de buurt (Andere plek): één tegel per plek (I-216, besluit 2026-11-29-hoogte-per-plek.md); zonder: aan. Optioneel, geen migratiestap.
+  adventureRelief?: boolean;
   // Which loop comes first in the route proposal: one long loop past different
   // hills ('adventure', absent = adventure) or the same hill up and down ('simple').
   routeStyle?: 'simple' | 'adventure';

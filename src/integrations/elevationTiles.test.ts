@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { mapPdok, mapterhornHeights, pdokUrl, withTileHeights, type TileDecoder } from './elevationTiles';
+import { mapPdok, mapterhornHeights, pdokUrl, reliefOfPlaces, withTileHeights, type TileDecoder } from './elevationTiles';
 import { tileRgba, hillLoop, plannerHeights, terrain } from '../engine/fixtures/hillTiles';
 import type { RouteFn, RoutePoint } from '../models/route';
 
@@ -174,5 +174,47 @@ describe('withTileHeights', () => {
     const heights = vi.fn();
     expect(await withTileHeights(failing, heights)([], undefined)).toEqual({ ok: false, reason: 'unmapped' });
     expect(heights).not.toHaveBeenCalled();
+  });
+});
+
+describe('reliefOfPlaces (stap 4, I-216)', () => {
+  const top = { name: 'Top', lat: 50.2, lon: 10.4 };
+  const flatFar = { name: 'Ver', lat: 50.2, lon: 11.4 };
+  const near = { name: 'Naast', lat: 50.201, lon: 10.401 };
+  const k = (p: { name: string }) => p.name;
+
+  it('één tegel per vak: twee plekken in dezelfde tegel delen hem, de heuvel heeft reliëf', async () => {
+    const { impl, calls } = fakeFetch();
+    const r = await reliefOfPlaces([top, near, flatFar], k, { fetchImpl: impl, decode: hillDecode });
+    expect(calls.length).toBe(2);
+    expect(calls.every((u) => /\/13\/\d+\/\d+\.webp$/.test(u))).toBe(true);
+    expect(r.get('Top')!).toBeGreaterThan(30);
+    expect(r.get('Ver')!).toBeLessThan(30);
+  });
+
+  it('geen tegel op zoom 13: de ouder op zoom 12', async () => {
+    const { impl, calls } = fakeFetch({ missing13: true });
+    const r = await reliefOfPlaces([top], k, { fetchImpl: impl, decode: hillDecode });
+    expect(calls.some((u) => /\/12\//.test(u))).toBe(true);
+    expect(r.get('Top')).toBeGreaterThan(0);
+  });
+
+  it('een kapotte server of te laat: geen getal, geen fout', async () => {
+    const broken = await reliefOfPlaces([top], k, { fetchImpl: fakeFetch({ broken: true }).impl, decode: hillDecode });
+    expect(broken.get('Top')).toBeUndefined();
+    vi.useFakeTimers();
+    try {
+      const pending = reliefOfPlaces([top], k, { fetchImpl: fakeFetch({ slowMs: 60_000 }).impl, decode: hillDecode, timeoutMs: 1000 });
+      await vi.advanceTimersByTimeAsync(1001);
+      expect((await pending).get('Top')).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('niets gevraagd: geen aanvraag', async () => {
+    const { impl, calls } = fakeFetch();
+    expect((await reliefOfPlaces([], k, { fetchImpl: impl, decode: hillDecode })).size).toBe(0);
+    expect(calls.length).toBe(0);
   });
 });

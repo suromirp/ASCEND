@@ -1,6 +1,6 @@
 # Ontwerp Avontuurlijke plekken
 
-Status: niet gebouwd, wacht op de eigenaar (stap 4 van Hoogtemeters). Zie Bouwer onderaan.
+Status: gebouwd (I-216, 29 november), met het hoogteverschil per plek uit één tegel; zie besluit 2026-11-29-hoogte-per-plek.md.
 
 Cartographer Plekken, 29 november 2026. Vooraf-ontwerp voor het open deel van "Zoeken op de kaart en avontuurlijke plekken". Bron: `docs/onderzoek/Avontuurlijke plekken uit OpenStreetMap.md`, deel 3 van `docs/visie/Ontwerp Hoogtemeters ijken en plekken.md` en `docs/beslissingen/2026-11-29-hoogte-ijken.md`.
 

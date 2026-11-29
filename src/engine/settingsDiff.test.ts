@@ -152,6 +152,7 @@ const everything: AppSettings = {
   routeBackBeforeDark: false,
   rememberStartPlace: false,
   routeAtPlace: false,
+  adventureRelief: false,
   routeStyle: 'simple',
   walkPlanKm: 8,
   routeStart: 'exact',

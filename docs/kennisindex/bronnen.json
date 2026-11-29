@@ -5208,6 +5208,13 @@
    "kern": "Ontwerp van Cartographer van 29 november 2026 voor avontuurlijke plekken uit OpenStreetMap in het blad Andere plek (In de buurt, kijkstand na een tik); niet gebouwd, wacht op het besluit van de eigenaar over stap 4 van Hoogtemeters.",
    "stand": "achtergrond"
   },
+  "docs/beslissingen/2026-11-29-hoogte-per-plek.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Stap 4 van Hoogtemeters: ASCEND haalt zonder tik één hoogtetegel van Mapterhorn per kandidaat-plek, altijd, met een privacyregel achter de i en een instelling (advies Aan).",
+   "stand": "geldt"
+  },
   "docs/onderzoek/Kaart van de omgeving betrouwbaar.md": {
    "onderwerpen": [
     "koppelingen-en-data"

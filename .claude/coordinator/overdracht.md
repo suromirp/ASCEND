@@ -1,5 +1,17 @@
 # Overdracht coördinator ASCEND
 
+## Bouwronde 29 november R (Sherpa Plekken, branch claude/bouwronde-29nov-r)
+
+- Live: main 9516cef (I-214 wankele test routeProposal met nagemaakte klok, I-215 heightCheck in CLAUDE.md en historie-en-logs). Backlog-commit d33e55e (I-214, I-215 naar Pas live) alleen op de branch: directe push naar main geweigerd door de classifier, niet omzeild.
+- Eigenaar 29 nov 17:56: stap 4 Hoogtemeters "ja, altijd" (één Mapterhorn-tegel per kandidaat, privacyregel achter de i, instelbaar, advies Aan; besluit docs/beslissingen/2026-11-29-hoogte-per-plek.md). I-210 ja na een tik: spoor van horlogeloop, hoogstens 800 punten, alleen als de loop binnen 300 m van een bewaarde plek begint. De 10 procent blijft, kaartlijn standaard aan, "± N m" blijft.
+- Nummerbotsing: I-214 en I-215 waren al vergeven. Stap 4 plus avontuurlijke plekken onder I-216, horlogeroute onder I-210 (gemeld aan coördinator).
+- Stand I-216: gebouwd en gepusht (e2556c5 engine, 716f49b Overpass en hoogte per tegel, b6762a6 cache 30 dagen, instelling adventureRelief "Hoogte bij plekken in de buurt" (id hoogte-bij-plekken, route-bundel, nu 18 rijen), NearbyPlaces in NewPlaceSheet via model.nearby uit useRouteSearch). Uit zet alleen de tegels uit, lijst valt terug op soort en afstand (conform besluit). Poorten lopen: Warden af465a08cde762d12, Lookout a114878faf0f2301a. Daarna Pathfinder-doorloop, controles, squash "Klaar: I-216".
+- Poorten I-216: Warden geen Moet (wisfunctie weg), Lookout groen 360/390/412, Pathfinder geen Moet (home/fits en hint zonder toestemming open in de backlog).
+- I-218 (coördinator 17:40 UTC, gaat voor): outdoorPlus telt weg erheen en terug en op en neer binnen de trainingsafstand, minder keer plus tekortregel. Warden geen Moet (Mag 1, 2 hersteld), Lookout screenshot 412 groen. Coördinator doet de squash zelf (17:20 UTC); ik meld de commit. Origin/main e1c87885 gemerged.
+- I-210 open: het spoor wordt nooit bewaard, dus een tik achteraf kan het niet lezen; keuze opnieuw ophalen bij de bron of tijdelijk bewaren tot de tik. Vraag aan coördinator.
+- Niet afgedwongen: Pathfinder vooraf wilde geen lijst bij plekadvies home/fits; dat zit in TrainingBriefing (buiten bereik). Melden aan coördinator.
+- Open vragen ontwerp: eigen instelling of routevraag plus rij (advies: rij in de route-bundel); terugval naar 25 km als 75 km te zwaar is (advies: ja).
+
 ## Bouwronde 29 november T (branch claude/bouwronde-29nov-t, I-217, Ascend minimaal)
 
 - Opdracht coördinator: sporen A1 tot A4 uit het ontwerp Ascend en Logboek minimaal, elk een eigen squash; "Klaar: I-217" pas bij A4. Poorten A1 en A3 Lookout, A2 en A4 Warden en Lookout, Pathfinder na A4. Woorddoelen: wedstrijddoel 70, zonder doel 45, Algemeen sterk 110 (invariant bij A4). Keuzes eigenaar: strook pas bij twee doelen, wedstrijddoel alleen de droge regel ("Op 20 maart ongeveer 49:51"), hoogstens één regel per onderdeel. Niet aanraken: History, Week, Today, training, Briefing, MacroFactor (Q), plekken en routes (R), golden A en C.

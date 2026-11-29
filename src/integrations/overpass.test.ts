@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_RADIUS_M, OVERPASS_QUERY_TIMEOUT_S, OVERPASS_SPARE_URL, OVERPASS_URL, OVERPASS_TIMEOUT_MS, distanceMeters, elevationUrl, fetchNearbyTerrain, fetchNearbyTerrainResult, fetchScenery, mapElevation, mapOverpass, overpassQuery, sceneryQuery } from './overpass';
+import { DEFAULT_RADIUS_M, OVERPASS_QUERY_TIMEOUT_S, OVERPASS_SPARE_URL, OVERPASS_URL, OVERPASS_TIMEOUT_MS, distanceMeters, elevationUrl, fetchNearbyTerrain, fetchNearbyTerrainResult, fetchScenery, adventureQuery, mapAdventure, fetchAdventurePlaces, mapElevation, mapOverpass, overpassQuery, sceneryQuery } from './overpass';
 
 // Nagemaakte plek en antwoorden: geen netwerk, geen echte plaats.
 const place = { name: 'Ergens', lat: 52.123456, lon: 5.654321 };
@@ -231,5 +231,52 @@ describe('de reden en de reserveserver (I-172)', () => {
     ] };
     const r = await fetchScenery(place, { fetchImpl: as(vi.fn(async () => json(mixed))) });
     expect(r.ok && r.value.map((f) => f.kind).sort()).toEqual(['water', 'wood']);
+  });
+});
+
+describe('avontuurlijke plekken (I-216)', () => {
+  const as = (f: unknown) => f as typeof fetch;
+  const found = { elements: [
+    { type: 'node', id: 21, lat: 52.2, lon: 5.7, tags: { natural: 'peak', name: ' Hoge Kop ' } },
+    { type: 'way', id: 22, center: { lat: 52.15, lon: 5.68 }, tags: { leisure: 'nature_reserve', name: 'Het Veld' } },
+    { type: 'relation', id: 23, center: { lat: 52.3, lon: 5.9 }, tags: { boundary: 'national_park', leisure: 'nature_reserve', name: 'Groot Park' } },
+    { type: 'node', id: 24, lat: 52.13, lon: 5.66, tags: { tourism: 'viewpoint' } }, // zonder naam
+    { type: 'node', id: 25, lat: 53.5, lon: 7.0, tags: { natural: 'peak', name: 'Te ver' } },
+    { type: 'node', id: 26, lat: 52.14, lon: 5.67, tags: { amenity: 'bench', name: 'Bank' } },
+  ] };
+
+  it('de vraag: alleen de afgeronde plek, alleen benoemde plekken, begrensd', () => {
+    const q = adventureQuery(rounded, 25_000);
+    expect(q).toContain('52.12,5.65');
+    expect(q).toContain('around:25000');
+    expect(q).toContain('[timeout:20]');
+    expect(q).toContain('out center tags 300');
+    expect(q.match(/\["name"\]/g)?.length).toBe(5);
+  });
+
+  it('het antwoord: soort, naam, afstand; zonder naam, te ver of geen soort valt weg', () => {
+    const got = mapAdventure(found, rounded, 25_000);
+    expect(got.map((p) => [p.kind, p.name])).toEqual([['reserve', 'Het Veld'], ['peak', 'Hoge Kop'], ['park', 'Groot Park']]);
+    expect(got[0].distanceM).toBeLessThan(got[1].distanceM);
+    expect(() => mapAdventure({ remark: 'x' }, rounded, 25_000)).toThrow();
+  });
+
+  it('stuurt nooit de exacte start of de naam; bij een fout één keer de reserve', async () => {
+    const f = vi.fn(async (url: string | URL | Request) => (String(url).startsWith(OVERPASS_URL) ? json({}, 504) : json(found)));
+    const r = await fetchAdventurePlaces(place, 75_000, { fetchImpl: as(f) });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.server).toBe('spare');
+    expect(f).toHaveBeenCalledTimes(2);
+    for (const [, init] of f.mock.calls as unknown as [string, RequestInit][]) {
+      const body = decodeURIComponent(String(init.body));
+      expect(body).not.toContain('52.123456');
+      expect(body).not.toContain('Ergens');
+      expect(body).toContain('52.12,5.65');
+    }
+  });
+
+  it('beide servers weg: een reden, geen lijst', async () => {
+    const r = await fetchAdventurePlaces(place, 25_000, { fetchImpl: as(vi.fn(async () => json({}, 429))) });
+    expect(r.ok).toBe(false);
   });
 });
