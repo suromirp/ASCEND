@@ -695,3 +695,5 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Pathfinder spoor 7 | pathfinder helper | opus | 20k tok | 1 min | Vandaag niet tikbaar; overgenomen |
 | 2026-11-29 | Warden spoor 7 | reviewer helper | opus | 30k tok | 1 min | groen, geen Moet; grens zone 5 achter de i meegenomen |
 | 2026-11-29 | Lookout spoor 7 | tester helper | opus | 57k tok | 7 min | groen op 360, 390 en 412; zonder testloop niet te zien |
+| 2026-11-29 | Cartographer bouwronde 29 nov S (ontwerp Ascend en Logboek minimaal) | ontwerper | opus | niet gemeten | kort | ontwerp en conceptbesluit, zes sporen; geen code |
+| 2026-11-29 | Pathfinder Ascend en Logboek vooraf | pathfinder helper | sonnet | 21k tok | 1 min | 12 punten; Richting, band en vegen overgenomen, oordeelwoord bewust niet |
