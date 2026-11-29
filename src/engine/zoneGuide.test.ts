@@ -13,7 +13,8 @@ describe('zoneGuide', () => {
     const two = zoneBpm(2, { lthr: 170 })!;
     expect(g.rows[1].bpm).toBe(`${two[0]} tot ${two[1]} bpm`);
     expect(g.rows[4].bpm).toBe(`boven ${zoneBpm(4, { lthr: 170 })![1]} bpm`);
-    expect(g.todayBpm).toBe(g.rows[1].bpm);
+    expect(g.todayBpm).toBe(`mik op ${Math.round((two[0] + two[1]) / 2)}`);
+    expect(zoneGuide(5, { lthr: 170 }, paces).todayBpm).toBe(g.rows[4].bpm);
     expect(g.rows.filter((r) => r.today).map((r) => r.zone)).toEqual([2]);
     expect(g.ownHr).toBe(true);
     expect(g.source[0]).toBe(ZONE_GUIDE_TEXT.lthr);

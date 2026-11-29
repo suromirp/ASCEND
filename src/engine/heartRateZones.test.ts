@@ -4,7 +4,7 @@ import { zoneBpm, zoneText } from './heartRateZones';
 describe('heart rate zones', () => {
   it('uses LTHR first (Garmin Standaard %LDHS zones)', () => {
     expect(zoneBpm(2, { lthr: 179, maxHr: 204 })).toEqual([145, 159]);
-    expect(zoneText(2, 'zone 2', { lthr: 179 })).toBe('zone 2, 145 tot 159 bpm');
+    expect(zoneText(2, 'zone 2', { lthr: 179 })).toBe('zone 2, mik op 152');
   });
   it('matches the watch (Garmin Standaard %LDHS, threshold 178)', () => {
     expect([1, 2, 3, 4].map((i) => zoneBpm(i as 1 | 2 | 3 | 4, { lthr: 178 }))).toEqual([[117, 144], [144, 158], [158, 171], [171, 180]]);
