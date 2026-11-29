@@ -3460,6 +3460,13 @@
    "kern": "De beenindex leert een eigen factor (0,7 tot 1,4) uit je ochtendantwoorden, alleen als voorstel met Akkoord; alles wat beslist rekent met max(1, k), alleen de woorden volgen k onder 1; uit of terug naar de standaard zet k op 1, bij een factor boven 1 eerst als voorstel.",
    "stand": "geldt"
   },
+  "docs/beslissingen/2026-11-29-luchtfoto-buiten-nl-en-fr.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "De luchtfoto krijgt vier bronnen erbij, elk met een eigen vlak zoals Nederland en Frankrijk: Spanje (PNOA van IGN-ES), Portugal (OrtoSat 2023 van DGT), Zwitserland met Liechtenstein (SWISSIMAGE van swisstopo) en Oostenrijk (basemap.at).",
+   "stand": "geldt"
+  },
   "docs/beslissingen/_sjabloon.md": {
    "onderwerpen": [
     "werkwijze"
@@ -3882,6 +3889,13 @@
     "lopen-en-tests"
    ],
    "kern": "Wat je na een loop uit de reeksen van intervals.icu kunt berekenen en hoe je trainingen eerlijk vergelijkt.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Luchtfoto buiten Nederland en Frankrijk.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Welke open nationale luchtfoto's buiten NL en FR zonder sleutel in de browser laden (Spanje, Zwitserland, Portugal, Oostenrijk) en welke niet (Duitsland, Italië).",
    "stand": "achtergrond"
   },
   "docs/onderzoek/Luchtfoto op de kaart.md": {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AERIAL_CACHE, AERIAL_HOSTS, AERIAL_SOURCES, aerialMarginKm, aerialSourceFor, inRing, insideCountry } from './aerialImagery';
+import { AERIAL_CACHE, AERIAL_HOSTS, AERIAL_SOURCES, aerialMarginKm, aerialSourceFor, inRing, insideCountry, PHOTO_SOURCES_LINE } from './aerialImagery';
 
 // Nagemaakte lussen rond openbare plekken (stadscentra, toppen, grensovergangen), nooit een plek van de eigenaar.
 // Een lus van ongeveer 2 km rond een punt.
@@ -32,9 +32,64 @@ describe('welke luchtfoto: midden in een land', () => {
   it('daarbuiten: EOX', () => {
     expect(id(loop(50.85, 4.35))).toBe('eox'); // Brussel
     expect(id(loop(49.61, 6.13))).toBe('eox'); // Luxemburg
-    expect(id(loop(46.02, 7.75))).toBe('eox'); // Zermatt
     expect(id(loop(42.70, 9.45))).toBe('eox'); // Corsica valt buiten het vlak
     expect(id(loop(51.23, 6.78))).toBe('eox'); // Düsseldorf
+  });
+});
+
+describe('welke luchtfoto: Spanje, Portugal, Zwitserland en Oostenrijk (I-76)', () => {
+  it('Spanje: PNOA, ook op Mallorca', () => {
+    expect(id(loop(40.42, -3.70))).toBe('pnoa'); // Madrid
+    expect(id(loop(37.18, -3.60))).toBe('pnoa'); // Granada
+    expect(id(loop(37.09, -3.39))).toBe('pnoa'); // Sierra Nevada
+    expect(id(loop(41.65, -0.88))).toBe('pnoa'); // Zaragoza
+    expect(id(loop(42.65, 0.10))).toBe('pnoa'); // Ordesa, Pyreneeën
+    expect(id(loop(39.62, 2.93))).toBe('pnoa'); // Mallorca, binnenland
+  });
+
+  it('Portugal: DGT', () => {
+    expect(id(loop(38.57, -7.91))).toBe('dgt'); // Évora
+    expect(id(loop(40.32, -7.61))).toBe('dgt'); // Serra da Estrela
+    expect(id(loop(40.21, -8.43))).toBe('dgt'); // Coimbra
+    expect(id(loop(41.55, -8.42))).toBe('dgt'); // Braga
+  });
+
+  it('Zwitserland: swisstopo', () => {
+    expect(id(loop(46.95, 7.45))).toBe('swisstopo'); // Bern
+    expect(id(loop(46.69, 7.86))).toBe('swisstopo'); // Interlaken
+    expect(id(loop(46.62, 8.04))).toBe('swisstopo'); // Grindelwald
+    expect(id(loop(46.85, 9.53))).toBe('swisstopo'); // Chur
+  });
+
+  it('Oostenrijk: basemap.at', () => {
+    expect(id(loop(48.21, 16.37))).toBe('basemap'); // Wenen
+    expect(id(loop(47.27, 11.39))).toBe('basemap'); // Innsbruck
+    expect(id(loop(47.07, 15.44))).toBe('basemap'); // Graz
+    expect(id(loop(47.13, 12.70))).toBe('basemap'); // Hohe Tauern
+  });
+
+  it('over of bij hun grenzen, op zee en op de eilanden zonder vlak: EOX', () => {
+    expect(id(line([38.88, -6.97], [38.88, -7.16]))).toBe('eox'); // Badajoz naar Elvas
+    expect(id(line([42.04, -8.64], [42.06, -8.63]))).toBe('eox'); // Valença naar Tui
+    expect(id(loop(43.34, -1.79))).toBe('eox'); // Irun, bij Hendaye
+    expect(id(loop(42.51, 1.52))).toBe('eox'); // Andorra
+    expect(id(loop(36.14, -5.35))).toBe('eox'); // Gibraltar
+    expect(id(loop(28.27, -16.64))).toBe('eox'); // Teide, Canarische eilanden
+    expect(id(loop(32.75, -16.95))).toBe('eox'); // Madeira
+    expect(id(loop(39.4, -0.1))).toBe('eox'); // zee voor Valencia
+    expect(id(loop(46.20, 6.14))).toBe('eox'); // Genève
+    expect(id(loop(47.56, 7.59))).toBe('eox'); // Basel
+    expect(id(loop(45.976, 7.658, 0.004))).toBe('eox'); // Matterhorn, de top is de grens
+    expect(id(loop(47.50, 9.75))).toBe('eox'); // Bregenz, Bodenmeer
+    expect(id(loop(47.00, 11.51))).toBe('eox'); // Brennerpas
+    expect(id(line([47.58, 12.17], [47.66, 12.17]))).toBe('eox'); // Kufstein naar Duitsland
+    expect(id(loop(48.14, 11.57))).toBe('eox'); // München
+    expect(id(loop(45.46, 9.19))).toBe('eox'); // Milaan
+  });
+
+  it('van het ene land naar het andere: nooit twee bronnen, dus EOX', () => {
+    expect(id([...loop(46.95, 7.45), ...loop(47.27, 11.39)])).toBe('eox'); // Bern en Innsbruck
+    expect(id([...loop(40.42, -3.70), ...loop(38.57, -7.91)])).toBe('eox'); // Madrid en Évora
   });
 });
 
@@ -128,6 +183,10 @@ describe('geen route', () => {
   it('alleen een startpunt (je plek of Thuis): de bron van die plek', () => {
     expect(id([{ lat: 52.09, lon: 5.12 }])).toBe('pdok');
     expect(id([{ lat: 45.90, lon: 6.12 }])).toBe('ign');
+    expect(id([{ lat: 40.42, lon: -3.70 }])).toBe('pnoa');
+    expect(id([{ lat: 38.57, lon: -7.91 }])).toBe('dgt');
+    expect(id([{ lat: 46.95, lon: 7.45 }])).toBe('swisstopo');
+    expect(id([{ lat: 48.21, lon: 16.37 }])).toBe('basemap');
   });
 
   it('niets of onzin: de wereldlaag', () => {
@@ -141,6 +200,7 @@ describe('de bronnen', () => {
     expect(AERIAL_SOURCES.pdok.maxzoom).toBe(19);
     expect(AERIAL_SOURCES.ign.maxzoom).toBe(19);
     expect(AERIAL_SOURCES.eox.maxzoom).toBe(13);
+    for (const c of ['pnoa', 'dgt', 'swisstopo', 'basemap'] as const) expect(AERIAL_SOURCES[c].maxzoom).toBe(19);
     for (const s of Object.values(AERIAL_SOURCES)) {
       expect(s.attribution.length).toBeGreaterThan(10);
       // De korte vorm op de kaart past op één regel naast de lus.
@@ -158,6 +218,19 @@ describe('de bronnen', () => {
     expect(AERIAL_SOURCES.ign.tiles).toContain('TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}');
     expect(AERIAL_SOURCES.eox.tiles).toContain('/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg');
     expect(AERIAL_SOURCES.eox.attribution).toContain('Copernicus Sentinel data 2016 & 2017');
+  });
+
+  it('PNOA in GoogleMapsCompatible, DGT als WMS in EPSG:3857 met het vak van de tegel, basemap.at met de rij voor de kolom', () => {
+    expect(AERIAL_SOURCES.pnoa.tiles).toContain('LAYER=OI.OrthoimageCoverage');
+    expect(AERIAL_SOURCES.pnoa.tiles).toContain('TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}');
+    expect(AERIAL_SOURCES.dgt.tiles).toContain('CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256');
+    expect(AERIAL_SOURCES.swisstopo.tiles).toContain('/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg');
+    expect(AERIAL_SOURCES.basemap.tiles).toContain('/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg');
+  });
+
+  it('elke host van een bron staat in de runtime-cache, en elke bron in de zin over de bronnen', () => {
+    expect(AERIAL_HOSTS).toHaveLength(Object.keys(AERIAL_SOURCES).length);
+    for (const name of ['PDOK', 'IGN', 'IGN-ES', 'DGT', 'swisstopo', 'basemap.at', 'EOX']) expect(PHOTO_SOURCES_LINE).toContain(name);
   });
 
   it('de cache is begrensd', () => {
