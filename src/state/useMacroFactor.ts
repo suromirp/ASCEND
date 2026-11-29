@@ -59,8 +59,7 @@ export function useMacroFactor(): MacroFactorView {
   return { loaded: !!state && !!mapping, state: state ?? EMPTY, mapping: mapping ?? {}, loose: loose ?? [], plan, rows };
 }
 
-// Of MacroFactor de bron van de zwaarte is, voor de chip "Zwaarte volgens MacroFactor" (Today, ExerciseLogger,
-// engine/sessionBrief.ts). Vroeger: readAt én leidend (I-158). Het veld leads en de oude export blijven in de opslag
+// Of MacroFactor de bron van de zwaarte is (de chip "Zwaarte volgens MacroFactor" is weg, I-213). Vroeger: readAt én leidend (I-158). Het veld leads en de oude export blijven in de opslag
 // staan voor oude back-ups; niets leest ze hier nog.
 let lastLinked = false;
 
@@ -69,22 +68,4 @@ let lastLinked = false;
 export async function readMacroFactorLinked(): Promise<boolean> {
   lastLinked = false;
   return lastLinked;
-}
-
-export function useMacroFactorLinked(): boolean {
-  const [linked, setLinked] = useState(lastLinked);
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
-      void readMacroFactorLinked()
-        .then((on) => { if (alive) setLinked(on); })
-        .catch(() => undefined);
-    load();
-    const stop = onMacroFactorChange(load);
-    return () => {
-      alive = false;
-      stop();
-    };
-  }, []);
-  return linked;
 }

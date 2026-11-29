@@ -10,7 +10,6 @@ import { forgePoints, isRepsBased } from '../../engine/forgeHistory';
 import type { ExerciseView } from '../../engine/strengthHistory';
 import { oneRmSeries } from '../../engine/strengthOneRm';
 import type { OneRmView } from '../../engine/strengthSettings';
-import type { OneRmReading } from '../../models/metrics';
 import { kgLabel } from '../../utils/kg';
 
 
@@ -19,14 +18,12 @@ export function ExerciseChart({
   mode,
   bodyKg,
   today,
-  macroFactor,
   height,
 }: {
   view: ExerciseView;
   mode: OneRmView;
   bodyKg: number | undefined;
   today: string;
-  macroFactor?: OneRmReading[];
   height: number;
 }) {
   const exercise = view.history.exercise;
@@ -44,10 +41,8 @@ export function ExerciseChart({
       return { points: pts, color: 'var(--color-action)', note: assisted ? (bodyKg ? 'De lijn laat zien hoeveel je zelf optilt: je lichaamsgewicht min de hulp. Hoger is sterker.' : 'De lijn laat de hulp zien. Hoger op de lijn is minder hulp, dus sterker.') : undefined };
     }
     const own = oneRmSeries(view.points).map((p) => ({ label: formatShortDateNL(p.date, today), value: p.kg }));
-    if (own.length >= 2) return { points: own, color: 'var(--color-progress)', note: undefined };
-    const mf = (macroFactor ?? []).map((p) => ({ label: formatShortDateNL(p.date, today), value: p.kg }));
-    return { points: mf, color: 'var(--color-ink-dim)', note: mf.length >= 2 ? 'De lijn is de 1RM van MacroFactor.' : undefined };
-  }, [view, mode, repsLed, assisted, bodyKg, macroFactor, today]);
+    return { points: own, color: 'var(--color-progress)', note: undefined };
+  }, [view, mode, repsLed, assisted, bodyKg, today]);
 
 
   if (chart.points.length < 2) return <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>De lijn begint na de tweede training.</p>;

@@ -14,8 +14,6 @@ export interface RowContext {
   healthConnect: boolean;
   activities: boolean;
   sendToWatch: boolean;
-  // Er is een MacroFactor-export ingelezen.
-  macroFactorExport: boolean;
   // Een hoofddoel, een programma met weken, een tocht die nog komt.
   goal: boolean;
   program: boolean;
@@ -25,8 +23,6 @@ export interface RowContext {
   // Er is een bergdoel of bergtocht, ook als het geen hoofddoel is: de vraag van de afdaalklok bij het advies
   // (engine/descentClock.ts#descentClockContext). Dan kunnen de afdaalklok en de ijktocht een voorstel doen.
   mountain: boolean;
-  // Sets en gewichten houd je in ASCEND bij (niet in MacroFactor).
-  strengthInApp: boolean;
   // Er staan krachttrainingen in de planning.
   strengthTrainings: boolean;
   longSundayVisible: boolean;

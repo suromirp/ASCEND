@@ -10,7 +10,7 @@ import { resolveTimeCap } from '../../../engine/forgeTimeCap';
 import { resolveStrengthSettings, withProfile, type StrengthSettings } from '../../../engine/strengthSettings';
 import { SettingsEmpty, SettingsSection } from '../SettingsList';
 import { AddOnSheet, GymProfileSheet, MachineListSheet } from './ToestelSheets';
-import { BarsSheet, CheckFromSheet, DurationSheet, PlatesSheet, ProgramSheet, RackSheet, StackSheet } from './ForgeSheets';
+import { BarsSheet, DurationSheet, PlatesSheet, RackSheet, StackSheet } from './ForgeSheets';
 import { BundleSheet } from './BundleSheet';
 import { TrainingStyleSheet } from './TrainingStyleSheet';
 import { WarmupGearSheet } from './WarmupGearSheet';
@@ -31,7 +31,7 @@ const ADVANCED = PAGE_ROWS.forge.advanced;
 const rirTitle = (words: 'plain' | 'jargon'): string => (words === 'jargon' ? 'RIR vooraf invullen' : 'Over vooraf invullen');
 
 export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
-  const { settings, updateSettings, setStrengthExternal } = useAppData();
+  const { settings, updateSettings } = useAppData();
   const s = resolveStrengthSettings(settings.strengthModel);
   const save = (patch: Partial<StrengthSettings>) => void updateSettings({ strengthModel: { ...settings.strengthModel, ...patch } });
   // Een keuze in een blad opent haar onderblad bovenop dat blad.
@@ -41,7 +41,6 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
   const advancedTitles = [
     rowShown('bundel-rekenmodel', facts) && 'Rekenmodel',
     rowShown('bundel-invullen', facts) && 'Bij het invullen',
-    rowShown('bundel-toets', facts) && 'Toets tegen MacroFactor',
     rowShown('trainingsduur', facts) && 'Trainingsduur',
     rowShown('forge-tijdsgrens', facts) && 'Hoogstens per krachttraining',
     rowShown('forge-bergspieren', facts) && 'Spieren voor de berg',
@@ -51,11 +50,6 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
     <>
       <SettingsSection>
         <SummaryRow id="forge" title="Kracht meerekenen" facts={facts} onChange={(on) => save({ enabled: on })} />
-      </SettingsSection>
-
-      <SettingsSection title="Bijhouden">
-        <SummaryRow id="kracht" title="Sets en gewichten" facts={facts} onClick={() => setSheet('kracht')} />
-        <SummaryRow id="forge-programma" title="Programma uit MacroFactor" facts={facts} onClick={() => setSheet('forge-programma')} />
       </SettingsSection>
 
       {s.enabled ? (
@@ -89,7 +83,6 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
             <SummaryRow id="forge-tijdsgrens" title="Hoogstens per krachttraining" facts={facts} onClick={() => setSheet('forge-tijdsgrens')} />
             <SummaryRow id="bundel-rekenmodel" title="Rekenmodel" facts={facts} onClick={() => setSheet('bundel-rekenmodel')} />
             <SummaryRow id="bundel-invullen" title="Bij het invullen" facts={facts} onClick={() => setSheet('bundel-invullen')} />
-            <SummaryRow id="bundel-toets" title="Toets tegen MacroFactor" facts={facts} onClick={() => setSheet('bundel-toets')} />
             <SummaryRow id="forge-bergspieren" title="Spieren voor de berg" facts={facts} onClick={() => setSheet('forge-bergspieren')} />
           </>
         }>
@@ -113,7 +106,6 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
           <SummaryRow id="forge-1rm" title="Geschatte 1RM tonen" facts={facts} onChange={(on) => save({ showOneRm: on })} />
           <SummaryRow id="forge-kent-je" title="Hoe goed kent Forge je" facts={facts} onChange={(on) => save({ knowsYou: on })} />
           <SummaryRow id="forge-weergave" title="Forge toont" facts={facts} onClick={() => setInner('forge-weergave')} />
-          <SummaryRow id="forge-1rm-macrofactor" title="MacroFactor-1RM erbij" facts={facts} onChange={(on) => save({ showMacroFactorOneRm: on })} />
           <SummaryRow id="forge-vergelijken" title="Vergelijken met" facts={facts} onClick={() => setInner('forge-vergelijken')} />
           <SummaryRow id="forge-extras" title="Wat er verder veranderde" facts={facts} onChange={(on) => save({ showExtras: on })} />
           <SummaryRow id="forge-lijntjes" title="Lijntjes in de lijst" facts={facts} onChange={(on) => save({ showTrendLines: on })} />
@@ -165,12 +157,6 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
           {rowShown('forge-enkel', facts) && <SummaryRow id="forge-enkel" title="Enkel en evenwicht" facts={facts} onChange={(on) => save({ mountainBalance: on })} />}
         </BundleSheet>
       )}
-      {sheet === 'bundel-toets' && (
-        <BundleSheet eyebrow="Forge" title="Toets tegen MacroFactor" line="Forge meet stil mee. Jij beslist wat je ziet." onClose={close}>
-          <SummaryRow id="forge-naast" title="Voorstel naast MacroFactor" facts={facts} onChange={(on) => save({ showComparison: on })} />
-          <SummaryRow id="forge-sinds" title="Stil meten sinds" facts={facts} onClick={() => setInner('forge-sinds')} />
-        </BundleSheet>
-      )}
       {sheet === 'bundel-sportschool' && (
         <BundleSheet eyebrow="Forge" title="Je sportschool" line="Wat er in je sportschool ligt. Forge stelt alleen gewichten voor die kunnen." onClose={close}>
           <SummaryRow id="gym-profiel" title="Sportschool" facts={facts} onClick={() => setInner('gym-profiel')} />
@@ -189,11 +175,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       )}
 
       {/* Keuzes van een rij op de pagina. */}
-      {sheet === 'kracht' && (
-        <ChoiceFromDef def={CHOICES.kracht} value={facts.strengthExternal ? 'macrofactor' : 'ascend'} onPick={(v) => void setStrengthExternal(v === 'macrofactor')} onClose={close} />
-      )}
       {sheet === 'trainingsduur' && <DurationSheet onClose={close} />}
-      {sheet === 'forge-programma' && <ProgramSheet onClose={close} />}
       {sheet === 'forge-volgorde' && <ChoiceFromDef def={CHOICES.volgorde} value={s.progression} onPick={(v) => save({ progression: v })} onClose={close} />}
       {sheet === 'forge-opwarmen' && <ChoiceFromDef def={CHOICES.opwarmen} value={s.warmup} onPick={(v) => save({ warmup: v })} onClose={close} />}
       {sheet === 'forge-ijkset' && <ChoiceFromDef def={CHOICES.ijkset} value={s.calibrationMode} onPick={(v) => save({ calibrationMode: v, calibration: v !== 'uit' })} onClose={close} />}
@@ -226,7 +208,6 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       {inner === 'opwarm-gereedschap' && <WarmupGearSheet onClose={closeInner} />}
       {inner === 'opwarm-timer' && <ChoiceFromDef def={CHOICES.opwarmTimer} value={s.warmupTimer} onPick={(v) => save({ warmupTimer: v })} onClose={closeInner} />}
       {inner === 'forge-dumbbells' && <ChoiceFromDef def={CHOICES.dumbbellLog} value={s.dumbbellLog} onPick={(v) => save({ dumbbellLog: v })} onClose={closeInner} />}
-      {inner === 'forge-sinds' && <CheckFromSheet onClose={closeInner} />}
       {inner === 'forge-soort' && <TrainingStyleSheet onClose={closeInner} />}
       {inner === 'stangen' && <BarsSheet onClose={closeInner} />}
       {inner === 'schijven' && <PlatesSheet onClose={closeInner} />}

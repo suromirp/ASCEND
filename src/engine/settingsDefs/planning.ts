@@ -689,7 +689,7 @@ export const PLANNING: SettingDef[] = [
     place: { in: 'bundel-niet-doorgegaan' },
     title: 'Log op een andere dag koppelen',
     note: 'Staat een training van je horloge op een andere dag, dan krijg je de vraag of die bij je geplande training hoort.',
-    keywords: ['koppelen', 'horloge', 'garmin', 'macrofactor', 'andere dag', 'gemist', 'log', 'hoort bij', 'training die niet doorging'],
+    keywords: ['koppelen', 'horloge', 'garmin', 'andere dag', 'gemist', 'log', 'hoort bij', 'training die niet doorging'],
   },
   {
     id: 'instap-rustdag',

@@ -135,8 +135,8 @@ describe('de instelling IJktocht: één regel met de afdaalklok', () => {
   const race = { id: 'r', name: '10 km', status: 'active', kind: 'run_race', targetDate: '2027-04-01', requirements: [], createdAt: '', updatedAt: '', priority: 1 } as unknown as TrainingGoal;
   const mountain = { id: 'g', name: 'Huttentocht', status: 'active', kind: 'trek_hut', targetDate: '2027-07-01', requirements: [], createdAt: '', updatedAt: '' } as unknown as TrainingGoal;
   const ctx = (over: Partial<RowContext>): RowContext => ({
-    garmin: false, healthConnect: false, activities: false, sendToWatch: false, macroFactorExport: false, goal: false, program: false, trek: false, trekGoal: false,
-    mountain: false, strengthInApp: true, strengthTrainings: false, longSundayVisible: true, noGoal: false, sameDayAllowed: true, folderSupported: false,
+    garmin: false, healthConnect: false, activities: false, sendToWatch: false, goal: false, program: false, trek: false, trekGoal: false,
+    mountain: false, strengthTrainings: false, longSundayVisible: true, noGoal: false, sameDayAllowed: true, folderSupported: false,
     noticeAvailable: false, timed: false, liveUpdate: false, bodyFat: false, ...over,
   });
   const settings = {} as AppSettings;

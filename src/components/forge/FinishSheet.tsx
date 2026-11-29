@@ -136,7 +136,7 @@ export function FinishSheet({
   return (
     <ForgeSheet
       title={readOnly ? 'Training afvinken' : 'Training afronden'}
-      sub={readOnly ? 'Sets en gewichten komen uit MacroFactor.' : `${done} van ${total} werksets gedaan.${notTicked > 0 && anyTicked ? ' Wat niet is afgevinkt, wordt niet bewaard.' : ''}`}
+      sub={readOnly ? 'Je vinkt de training af.' : `${done} van ${total} werksets gedaan.${notTicked > 0 && anyTicked ? ' Wat niet is afgevinkt, wordt niet bewaard.' : ''}`}
       onClose={onClose}
       onLeave={() => { away.current = true; }}
     >

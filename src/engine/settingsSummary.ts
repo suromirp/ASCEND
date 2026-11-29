@@ -48,7 +48,6 @@ import { resolveEveningBefore } from './eveningBefore';
 import { isMyLocation } from './weatherLocation';
 import { resolveStrengthSettings } from './strengthSettings';
 import { allProfiles, exerciseAddOnCount, formatAddOns, machineListCount } from './machineWeights';
-import { checkLines, type CheckSummary } from './prescriptionCheck';
 import { DEFAULT_ENABLED_SPORTS, SPORT_LABEL, SPORT_LIST, parseWeekShape, type Sport } from './sports';
 import { readClothingAdjust } from './clothingFeedback';
 import { backupAge, backupAgoText } from './settingsAttention';
@@ -102,7 +101,7 @@ import { resolveDropOnTraining } from './dropOnTraining';
 import { resolveWeekAfterChoice } from './weekKept';
 import { calisthenicsTrainings } from './trainingStyle';
 import type { SessionTemplate } from '../models/training';
-import { formatDateNL, formatDayMonthNL } from '../utils/dates';
+import { formatDayMonthNL } from '../utils/dates';
 import { formatClock } from '../utils/clock';
 import { fetchedWhen } from './healthConnectRound';
 import { capitalize } from '../utils/capitalize';
@@ -171,7 +170,6 @@ export interface SettingsFacts {
   // Wat een koppeling over je weet voor het figuur op Lichaam (nog geen enkele levert het).
   linkedSex?: Figure | null;
   // De bron van "Krachttraining bijhouden": dezelfde keuze als het krachtblok.
-  strengthExternal: boolean;
   // Wat ASCEND nu doet met je ambitie: terugvallen op Standaard bij pijn.
   ambition: { chosen: 'rustig' | 'standaard' | 'stevig'; effective: 'rustig' | 'standaard' | 'stevig'; reason?: string };
   // Het gewicht in gebruik.
@@ -182,11 +180,8 @@ export interface SettingsFacts {
   hasBodyFat?: boolean;
   // De koppeling met het horloge; null als er (nog) niet gekeken is.
   watch: { linked: boolean; syncedAt?: string; use: WatchUse; autoTick: boolean; leads: boolean; sendEnabled: boolean; corrections?: boolean; hrBasis?: IntervalsHrBasis } | null;
-  macroFactor: { readAt?: string; leads: boolean } | null;
   // Opgeslagen duur per krachttraining, geleerd of geschat.
   strengthDurations: { name: string; minutes: number; source: 'learned' | 'estimate' | 'default'; basedOn: number }[];
-  // Raak per training, alles en sinds de startdatum (engine/prescriptionCheck.ts); weglaten als nog niet berekend.
-  strengthCheck?: CheckSummary;
   // Open taken in de reisplanner en het basisgewicht van de paklijst (kg).
   journeyOpen?: number;
   // Kilometers die ASCEND telde sinds de bergschoenen; weg zolang er geen datum is vastgelegd.
@@ -387,13 +382,11 @@ export function rowContext(f: SettingsFacts): RowContext {
     healthConnect: f.healthConnect?.enabled === true,
     activities: f.watch?.use.activities !== false,
     sendToWatch: f.watch?.sendEnabled === true,
-    macroFactorExport: !!f.macroFactor?.readAt,
     goal: f.goal !== null,
     program: f.position !== null,
     trek: f.treks > 0,
     trekGoal: f.trekGoal === true,
     mountain: f.mountain === true,
-    strengthInApp: !f.strengthExternal,
     strengthTrainings: f.strengthDurations.length > 0,
     longSundayVisible: f.longSundayVisible,
     noGoal: f.noGoal === true,
@@ -423,7 +416,6 @@ export function rowSummary(rowId: string, f: SettingsFacts): RowSummary {
 // weten we niet of de rij er hoort: hij blijft zichtbaar met Bezig… of Onbekend in plaats van te verdwijnen.
 const CONTEXT_OF_SOURCE: Partial<Record<SettingsSource, (keyof RowContext)[]>> = {
   watch: ['garmin', 'activities', 'sendToWatch'],
-  macroFactor: ['macroFactorExport'],
   healthConnect: ['healthConnect'],
   device: ['timed', 'noticeAvailable'],
   autoBackup: ['folderSupported'],
@@ -497,11 +489,6 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return adviceOrCount(BUNDLE_MODEL, s);
     case 'bundel-invullen':
       return adviceOrCount(BUNDLE_FILL, s);
-    case 'bundel-toets': {
-      const lines = f.strengthCheck ? checkLines(f.strengthCheck.all) : {};
-      const line = lines.macrofactor ?? lines.forge;
-      return { value: forge.showComparison ? 'Aan' : 'Uit', dim: !forge.showComparison, ...(line ? { sub: line } : {}) };
-    }
     case 'bundel-wat': {
       const n = (s.influences ?? []).filter((e) => e.reasons.length > 0 || e.excludeHeartRate === true).length;
       return n === 0 ? { value: 'Nog niets', dim: true } : { value: `${n} keer` };
@@ -633,8 +620,6 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: forge.enabled };
     case 'forge-open':
       return {};
-    case 'kracht':
-      return { value: choiceShort('kracht', f.strengthExternal ? 'macrofactor' : 'ascend') };
     case 'trainingsduur': {
       const d = durationsValue(f);
       return d ? { value: d.value, auto: d.auto } : { dim: true };
@@ -695,8 +680,6 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: forge.showOneRm };
     case 'forge-weergave':
       return { value: choiceShort('forgeWeergave', forge.oneRmView) };
-    case 'forge-1rm-macrofactor':
-      return { checked: forge.showMacroFactorOneRm };
     case 'forge-vergelijken':
       return { value: choiceShort('forgeVergelijken', forge.compareWeeks) };
     case 'forge-volgorde-lijst':
@@ -723,14 +706,6 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: forge.learnStands };
     case 'forge-dumbbells':
       return { value: choiceShort('dumbbellLog', forge.dumbbellLog) };
-    case 'forge-naast': {
-      // De stand staat hier, zodat je hem kunt zien zonder dat het op Forge staat.
-      const lines = f.strengthCheck ? checkLines(f.strengthCheck.all) : {};
-      const line = lines.macrofactor ?? lines.forge;
-      return { checked: forge.showComparison, ...(line ? { sub: line } : {}) };
-    }
-    case 'forge-sinds':
-      return { value: formatDateNL(forge.checkFrom) };
     case 'forge-schijven':
       return { checked: forge.showPlates };
     case 'forge-rir-snel':
@@ -752,8 +727,6 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       const n = calisthenicsTrainings(s.strengthModel, f.templates, f.today);
       return n === 0 ? { value: 'Alles kracht', dim: true } : { value: `${plural(n, 'training', 'trainingen')} met calisthenics` };
     }
-    case 'forge-programma':
-      return s.strengthModel?.program ? { value: s.strengthModel.program.name } : { value: 'Van ASCEND', dim: true };
     case 'stangen':
       return { value: listWeights(forge.profile.barsKg) };
     case 'schijven':

@@ -120,7 +120,7 @@ export const VANDAAG_UITLEG: Record<string, SettingsHelp> = {
     lead: 'Na spierpijn of een zware loop krijg je een lichtere beendag of een dag later als voorstel. Jij kiest.',
     points: [
       { head: 'Met een voorstel', text: 'een kaart op Vandaag bij een zware beendag met spierpijn, een harde loop eerder die dag of een hoge beenindex. Lichter, een dag later of Liever niet. Bij een harde loop van vandaag alleen een dag later.' },
-      { head: 'Wat Lichter is', text: 'minder gewicht, zeker 3 herhalingen over en een set minder (niet bij Alleen gewicht), alleen bij oefeningen die je benen belasten. In MacroFactor kies je zelf lichter.' },
+      { head: 'Wat Lichter is', text: 'minder gewicht, zeker 3 herhalingen over en een set minder (niet bij Alleen gewicht), alleen bij oefeningen die je benen belasten.' },
       { head: 'Alleen een regel of uit', text: 'de regel noemt wat er opvalt, zonder knoppen. Uit zet ook de regel bij het verplaatsen van een beendag uit.' },
     ],
   },
@@ -402,7 +402,7 @@ export const VANDAAG_UITLEG: Record<string, SettingsHelp> = {
     title: 'Zweetverlies vragen',
     lead: 'Bij een loop, wandeling of tocht komt de vraag naar je gewicht voor en na, zodat je je eigen zweettempo leert kennen.',
     points: [
-      { head: 'Vooraf', text: 'een regel op de missiekaart. Een gewicht uit MacroFactor van vandaag of gisteren staat er als voorstel en wordt nooit zonder tik overgenomen.' },
+      { head: 'Vooraf', text: 'een regel op de missiekaart. Een gewicht uit je voedingsapp van vandaag of gisteren staat er als voorstel en wordt nooit zonder tik overgenomen.' },
       { head: 'Na afloop', text: 'bij Hoe ging het en op het scherm Gedaan een rij voor je gewicht na. Achteraf invullen kan in het Logboek, ook met de schatting van je horloge.' },
       { head: 'Uit', text: 'Geen vraag. Je wegingen blijven bewaard.' },
     ],
