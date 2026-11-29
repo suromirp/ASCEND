@@ -28,6 +28,9 @@ export const FORGE_LOG_MAX = 200;
 // Binnen zoveel milliseconden telt een tweede wijziging van dezelfde set als dezelfde handeling
 // (een getal intypen is meerdere toetsen, een stapje omhoog meerdere tikken).
 export const MERGE_MS = 60_000;
+// Bij een eigen of doorgevoerde wijziging van het gewicht: de herhalingen in die set zette Forge erbij (reckonWeight),
+// niet jij (I-190). Zo zegt het verloop niet "zelf aangepast" over herhalingen die je nooit typte.
+export const RECKONED_REPS_FACT = 'Herhalingen door Forge meegerekend.';
 
 // --- de stand van een rij ---------------------------------------------------------------------
 
@@ -88,6 +91,9 @@ export function deriveChanges(before: WorkoutExercise[], after: WorkoutExercise[
         if (row.kind !== 'work') continue;
         kind = 'doorgevoerd';
       }
+      // Veranderden de herhalingen mee en zijn ze die van Forge (een nieuwe schatting bij het gewicht), dan zegt de
+      // reden dat. Herhalingen die jij typte of die van een andere set doorschoven houden forgeReps zoals hij was.
+      const reckonedReps = editedRow !== undefined && (kind === 'eigen' || kind === 'doorgevoerd') && from.reps !== to.reps && row.reps !== undefined && row.reps === row.forgeReps && row.forgeReps !== old.forgeReps;
       out.push({
         id: newId(),
         at,
@@ -99,6 +105,7 @@ export function deriveChanges(before: WorkoutExercise[], after: WorkoutExercise[
         from,
         to,
         ...(kind === 'doorgevoerd' && editedRow ? { via: setLabel(ex, editedRow) } : {}),
+        ...(reckonedReps ? { fact: RECKONED_REPS_FACT } : {}),
         ...(cause.kind === 'meegerekend' && cause.via?.slot === ex.slot && ex.rows.some((r) => r.id === cause.via!.rowId) ? { via: setLabel(ex, cause.via.rowId) } : {}),
       });
     }
@@ -167,7 +174,14 @@ export function appendEvents(log: ForgeEvent[], events: ForgeEvent[]): ForgeEven
     const mergeable = prev && (ev.kind === 'eigen' || ev.kind === 'doorgevoerd') && ev.at - prev.at <= MERGE_MS;
     if (prev && mergeable) {
       if (sameState(prev.from, ev.to)) out = out.filter((_, k) => k !== i);
-      else out = out.map((e, k) => (k === i ? { ...prev, at: ev.at, to: ev.to } : e));
+      else {
+        // De reden over de herhalingen volgt de laatste stap: zette Forge ze nu, dan staat hij er; bleven ze gelijk, dan
+        // blijft wat er stond; typte je ze daarna zelf, dan gaat hij weg.
+        const fact = ev.fact ?? (ev.to?.reps === prev.to?.reps ? prev.fact : undefined);
+        const { fact: _old, ...rest } = prev;
+        void _old;
+        out = out.map((e, k) => (k === i ? { ...rest, at: ev.at, to: ev.to, ...(fact ? { fact } : {}) } : e));
+      }
       continue;
     }
     // Dezelfde melding twee keer (een set die je afvinkt, terugzet en weer afvinkt) blijft er één.
@@ -220,9 +234,9 @@ export function becauseText(ev: ForgeEvent): string {
     case 'bijgestuurd':
       return 'Forge stuurde bij: je koos Lichter.';
     case 'doorgevoerd':
-      return ev.via ? `Doorgevoerd vanuit set ${ev.via}.` : 'Doorgevoerd uit je eigen wijziging.';
+      return `${ev.via ? `Doorgevoerd vanuit set ${ev.via}` : 'Doorgevoerd uit je eigen wijziging'}${ev.fact ? `, ${lowerFirst(ev.fact)}` : '.'}`;
     case 'eigen':
-      return 'Je paste dit zelf aan.';
+      return ev.fact ? `Gewicht zelf aangepast, ${lowerFirst(ev.fact)}` : 'Je paste dit zelf aan.';
     case 'meegerekend': {
       // Zeg wat er gebeurde en waarom, niet alleen dat Forge rekende.
       const from = ev.from?.kg;
@@ -295,10 +309,12 @@ function reasonPart(ev: ForgeEvent): string {
   switch (ev.kind) {
     case 'bijgestuurd':
       return 'bijgestuurd met Lichter';
-    case 'doorgevoerd':
-      return ev.via ? `doorgevoerd vanuit set ${ev.via}` : 'doorgevoerd uit je eigen wijziging';
+    case 'doorgevoerd': {
+      const base = ev.via ? `doorgevoerd vanuit set ${ev.via}` : 'doorgevoerd uit je eigen wijziging';
+      return ev.fact ? `${base}, ${lowerFirst(noPeriod(ev.fact))}` : base;
+    }
     case 'eigen':
-      return 'zelf aangepast';
+      return ev.fact ? `gewicht zelf aangepast, ${lowerFirst(noPeriod(ev.fact))}` : 'zelf aangepast';
     case 'meegerekend': {
       const from = ev.from?.kg;
       const to = ev.to?.kg;
