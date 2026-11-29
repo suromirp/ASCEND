@@ -461,10 +461,6 @@ export function easeDoneLine(how: LegEaseHow, weightFollows = true): string {
     ? `Lichter gemaakt. In Forge staat zeker ${rir} herhalingen over klaar. Het gewicht blijft zoals voorgeschreven.`
     : `Lichter gemaakt. In Forge staan minder sets klaar, met zeker ${rir} herhalingen over. Het gewicht blijft zoals voorgeschreven.`;
 }
-export function easeMacroFactorLine(how: LegEaseHow): string {
-  const rir = how === 'extra' ? EASE_RIR_EXTRA : EASE_RIR;
-  return `Doe je de training in MacroFactor? Kies daar zelf een lichtere set met zeker ${rir} herhalingen over.`;
-}
 export const EASE_STARTED_LINE = 'Je bent al begonnen. Lichter kan nu per oefening.';
 // Lichter gekozen op Vandaag nadat je in Forge al een set afvinkte: de training blijft zoals hij begon.
 export const EASE_STARTED_KEPT_LINE = 'Je was al begonnen, dus deze training blijft zoals hij was. Lichter kan nu per oefening.';

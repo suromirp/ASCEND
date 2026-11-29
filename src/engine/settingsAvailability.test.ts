@@ -43,6 +43,21 @@ function facts(over: Partial<SettingsFacts> = {}): SettingsFacts {
 const withSettings = (extra: Partial<SettingsFacts['settings']>) => facts({ settings: { strengthTrackedExternally: false, introSoundEnabled: true, ...extra } });
 
 describe('rowAvailability', () => {
+  it('zoeken vindt geen Forge-rij die verborgen blijft door MacroFactor (I-213)', () => {
+    // Een oude back-up met de schakelaar van MacroFactor Workouts nog aan: elke Forge-rij is er gewoon.
+    const old = withSettings({ strengthTrackedExternally: true });
+    const forgeRows = SETTINGS_INDEX.filter((i) => i.group === 'forge').map((i) => i.id);
+    expect(forgeRows.length).toBeGreaterThan(0);
+    for (const id of forgeRows) {
+      const a = settingAvailabilityOnPage(id, old);
+      expect(a.available ? '' : a.reason, id).not.toMatch(/macrofactor|in de app bijhoudt/i);
+    }
+    for (const id of SETTINGS_INDEX.map((i) => i.id)) {
+      const a = settingAvailabilityOnPage(id, old);
+      if (!a.available) expect(a.reason, id).not.toMatch(/sets in de app|MacroFactor-export/i);
+    }
+  });
+
   it('staat alles aan en is alles gekoppeld, dan is er niets aan de hand', () => {
     for (const id of CONDITIONAL_ROWS) expect(rowAvailability(id, facts({ noGoal: true })), id).toEqual({ available: true });
   });
