@@ -5200,6 +5200,14 @@
    ],
    "kern": "Ontwerpvoorstel van 29 november 2026 voor Ascend en Logboek; voorgesteld in `docs/beslissingen/2026-11-29-ascend-en-logboek-minimaal.md`.",
    "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-11-29-tijd-per-zone.md": {
+   "onderwerpen": [
+    "lopen-en-tests",
+    "historie-en-logs"
+   ],
+   "kern": "Een log krijgt het afgeleide veld `hrTime`, de seconden per hartslag uit de reeks; de zones worden pas bij het lezen toegepast, voor de zonebalk als uitslag in de Briefing.",
+   "stand": "geldt"
   }
  }
 }

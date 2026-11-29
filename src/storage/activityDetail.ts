@@ -38,6 +38,7 @@ import type { DetailConditions } from '../models/activityDetail';
 import { daysBetween, todayISO } from '../utils/dates';
 import { TimeoutError, withTimeout } from '../utils/withTimeout';
 import { attachZone2PiecesFromStreams } from './zone2Pieces';
+import { attachHrTimeFromStreams } from './hrTime';
 import type { HeightFn } from '../models/route';
 import type { HeightCheck } from '../models/heightCheck';
 import { heightCheckFrom, isStaleHeightCheck, trackForHeights } from '../engine/heightCalibration';
@@ -271,12 +272,14 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions): Pr
 
     // De stabiele stukken voor tempo bij zone 2 (engine/zone2Pieces.ts): de reeks is er nu toch.
     const piecesAdded = activity.kind === 'run' && !activity.treadmill ? await attachZone2PiecesFromStreams(log, streams) : false;
-    if (!detail && !bestEffort && !reread && !tried && !runDetail && !runTried && !heightCheck) return streamsKept || piecesAdded ? 'attached' : 'skipped';
+    // De seconden per hartslag voor de zonebalk als uitslag (engine/hrTime.ts): elke soort, ook op de band.
+    const hrAdded = await attachHrTimeFromStreams(log, streams);
+    if (!detail && !bestEffort && !reread && !tried && !runDetail && !runTried && !heightCheck) return streamsKept || piecesAdded || hrAdded ? 'attached' : 'skipped';
     // Read and write in one transaction: the log may have changed while the
     // series were on their way (your feeling, a putting back), and this only
     // adds the derived fields, never writes back an older copy of the rest.
     const added = await attachDerivedToStoredLog(log.id, { detail, bestEffort, reread, supersede, tried, runDetail, runTried, heightCheck });
-    return added || streamsKept || piecesAdded ? 'attached' : 'skipped';
+    return added || streamsKept || piecesAdded || hrAdded ? 'attached' : 'skipped';
   } catch {
     failedThisSession.add(log.id);
     return 'failed';

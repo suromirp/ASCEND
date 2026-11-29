@@ -30,6 +30,7 @@ from before stay in `sourceSync.updated` and are put back by
 its `manualMeasured`; a log cut here (`trim`) is never written over, the new numbers are
 only offered; a deleted activity changes nothing. Switch "Correcties uit intervals.icu
 overnemen" (`docs/beslissingen/2026-10-25-correcties-uit-intervals.md`).
+Derived additions on a log follow the same pattern: added once, tied to the totals they were read for, never a change to a measured number (`detail`, `bestEffort`, `runDetail`, `zone2Pieces`, `heightCheck`, `forgeLog`, and `hrTime`, the seconds per heart rate for the zone bar as a result, whose zones are applied only when read: `docs/beslissingen/2026-11-29-tijd-per-zone.md`). A damaged one is dropped at import and the log stays whole.
 The same append-only pattern applies to `MilestoneProgress` (the record of
 when an Ascent Ladder milestone was actually cleared, vs. the static
 `Objective` / `MilestoneDefinition` ladder).

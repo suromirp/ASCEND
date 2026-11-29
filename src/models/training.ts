@@ -21,6 +21,7 @@ import type { PlannedLeaveMark } from './leave';
 import type { ActivityDetail, RunDynamics } from './activityDetail';
 import type { ForgeEvent } from './forgeLog';
 import type { RunDetail } from './runDetail';
+import type { HrTime } from './hrTime';
 import type { HeightCheck } from './heightCheck';
 import type { Zone2Pieces } from './zone2Pieces';
 
@@ -620,6 +621,13 @@ export interface SessionLog {
   // The totals whose kept series could not be read into pieces, so the opening does not try
   // again for the same numbers (engine/runDetail.ts#runDetailFingerprint). Derived, optional.
   zone2PiecesTried?: string;
+  // De seconden per hartslag van een training, voor de zonebalk als uitslag in de Briefing (spoor 9,
+  // models/hrTime.ts, engine/hrTime.ts, docs/beslissingen/2026-11-29-tijd-per-zone.md). Afgeleid en append-only
+  // zoals `runDetail`, gebonden aan de totalen; de zones worden pas bij het lezen toegepast. Optioneel, additief.
+  hrTime?: HrTime;
+  // De totalen waarvan de bewaarde reeks geen hartslag gaf, zodat de opening het niet opnieuw probeert
+  // (engine/runDetail.ts#runDetailFingerprint). Afgeleid, optioneel.
+  hrTimeTried?: string;
   // Het ijkpaar voor de hoogtemeters: de stijging van het horloge en die van de hoogtekaart langs het spoor,
   // bij het importeren uitgerekend terwijl het spoor even in het geheugen was (models/heightCheck.ts,
   // engine/heightCalibration.ts, docs/beslissingen/2026-11-29-hoogte-ijken.md). Afgeleid en append-only zoals

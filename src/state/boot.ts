@@ -12,6 +12,7 @@ import { syncWatchActivities } from '../storage/externalActivities';
 import { syncHealthConnect } from '../storage/healthConnect';
 import { ensureRecentTestEfforts } from '../storage/activityDetail';
 import { ensureZone2Pieces } from '../storage/zone2Pieces';
+import { ensureHrTime } from '../storage/hrTime';
 import { syncWatchWorkouts } from '../storage/watchWorkouts';
 import { bootLockChoice, runBoot, type BootStep } from '../engine/bootWatch';
 import { requestPersistentStorage } from '../storage/persistence';
@@ -162,7 +163,11 @@ export function useBoot(deps: {
         const readZone2Pieces = async () => {
           if (await ensureZone2Pieces()) await refresh();
         };
-        for (const [name, step] of [['planning sync', () => refresh()], ['availability', runForecastReplan], ['strength review', runStrengthReviewCheck], ['weekly prescription', runWeeklyPrescriptionBuild], ['watch activities', syncWatchActivities], ['health connect', () => syncHealthConnect()], ['best 5 km of recent tests', readRecentTestEfforts], ['watch workouts', syncWatchWorkouts], ['stable pieces of runs', readZone2Pieces]] as const) {
+        // Trainingen met een bewaarde reeks krijgen hun seconden per hartslag (spoor 9), op dezelfde manier.
+        const readHrTime = async () => {
+          if (await ensureHrTime()) await refresh();
+        };
+        for (const [name, step] of [['planning sync', () => refresh()], ['availability', runForecastReplan], ['strength review', runStrengthReviewCheck], ['weekly prescription', runWeeklyPrescriptionBuild], ['watch activities', syncWatchActivities], ['health connect', () => syncHealthConnect()], ['best 5 km of recent tests', readRecentTestEfforts], ['watch workouts', syncWatchWorkouts], ['stable pieces of runs', readZone2Pieces], ['time per heart rate', readHrTime]] as const) {
           try {
             await step();
           } catch (err) {

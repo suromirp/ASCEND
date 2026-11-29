@@ -105,7 +105,8 @@ describe('fetching the profile after the save', () => {
     expect(log.detail?.slices).toHaveLength(48);
     expect(log.detail?.conditions).toMatchObject({ source: 'lookup', tempC: 10 });
     // The log is otherwise exactly as it was.
-    expect({ ...log, detail: undefined, runDetail: undefined }).toEqual({ ...logFor(ACTIVITY), detail: undefined });
+    expect({ ...log, detail: undefined, runDetail: undefined, hrTime: undefined }).toEqual({ ...logFor(ACTIVITY), detail: undefined, runDetail: undefined, hrTime: undefined });
+    expect(log.hrTime?.bins).toEqual([[145, 2400]]);
     // No track in the profile, no key in it.
     const text = JSON.stringify(log.detail);
     expect(text).not.toContain('52.37');
