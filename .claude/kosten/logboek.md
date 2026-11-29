@@ -644,6 +644,10 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Lookout bouwronde 29 nov E | tester helper | sonnet | 64k tok | 10 min | stap 2 en 3 groen op 360, 390, 412; vaste forge-doorloop rood door verouderde kit-stand (buiten I-190) |
 | 2026-11-29 | Sherpa bouwronde 29 nov H (I-191, I-183, I-103, I-104) | bouwer | sonnet | niet gemeten | lang | vaste klok in de Lookout-kit, reden noElevation met rode test, token action-soft (drie keer), I-104 gezien op 360, 390, 412 |
 | 2026-11-29 | Warden bouwronde 29 nov H | reviewer helper | sonnet | 34k tok | 1,2 min | Akkoord, kleine punten verwerkt |
+| 2026-11-29 | Sherpa bouwronde 29 nov F (I-185, I-186) | bouwer | opus | niet gemeten | lang | sleuteltocht en Langer en rijd met instelling, voorstel als keep met lengte; fixes na Warden en Lookout |
+| 2026-11-29 | Warden bouwronde 29 nov F | reviewer helper | sonnet | niet gemeten | kort | 2 Moet hersteld (eigen slot, eindstand en Ongedaan maken getoetst), Mag naar I-195 |
+| 2026-11-29 | Pathfinder bouwronde 29 nov F | pathfinder helper | sonnet | niet gemeten | kort | plek akkoord; Mag naar I-192 tot I-194 |
+| 2026-11-29 | Lookout bouwronde 29 nov F | tester helper | sonnet | 269k tok | 40 min | eerste ronde 2 rood (open Briefing, regel Begrepen), herkeur groen; melding 0 trainingen aangepast gevonden en hersteld |
 | 2026-11-29 | Sherpa bouwronde 29 nov G (I-34 deels) | bouwer | opus | niet gemeten | lang | vijf keuzes op advies gebouwd, rest in de backlog |
 | 2026-11-29 | Warden bouwronde 29 nov G | reviewer helper | opus | 72k tok | 2,7 min | één Moet (plan-advies onder het moment), verwerkt |
 | 2026-11-29 | Lookout bouwronde 29 nov G | tester helper | opus | 130k tok | 37 min | vijf punten groen op 360, 390, 412 |

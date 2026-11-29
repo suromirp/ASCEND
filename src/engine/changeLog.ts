@@ -39,6 +39,7 @@ const TRIGGER_LABEL: Record<EngineEvent, string> = {
   direction_changed: 'Je richting',
   wave_review: 'Na je golf',
   reentry_planned: 'Rustiger instap',
+  place_longer: 'Langer voor de rit',
 };
 
 export interface ChangeLogEntry {
