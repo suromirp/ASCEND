@@ -52,4 +52,12 @@ describe('afterRunMoment: wat het moment na een training zegt (I-34)', () => {
     expect(outside.adviceIds).toEqual([]);
     expect(inside.testLogId).toBeUndefined();
   });
+
+  it('laat advies dat de planning of een doel verandert op Vandaag, want zijn voorstelblad zou onder het moment openen', () => {
+    const run = { id: 'r', type: 'run', date: '2026-11-20' } as unknown as SessionLog;
+    const plan = { ...advice('p', 'r'), proposal: { changes: [] } } as unknown as Advice;
+    const goal = { ...advice('g', 'r'), goalTargetTime: { goalId: 'x', minutes: 50 } } as unknown as Advice;
+    const m = afterRunMoment({ log: run, logs: [run], judgment, advice: [plan, goal, advice('a', 'r')], strengthExternal: false });
+    expect(m.adviceIds).toEqual(['a']);
+  });
 });

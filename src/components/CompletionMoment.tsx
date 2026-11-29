@@ -93,7 +93,8 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
   const lines = moment.meaning ? summary.lines.filter((l) => l.id !== 'goal') : summary.lines;
   const extraRows = (moment.meaning?.rows.length ?? 0) + (moment.counted ? 1 : 0) + momentAdvice.length;
   // Zweetverlies bij het afronden: alleen bij één loop, wandeling of tocht (instelling "Zweetverlies vragen").
-  const sweatLog = event.kind === 'session' && summary.count === 1 ? sessionLogs.find((l) => l.id === event.logIds?.[0]) : undefined;
+  // Niet bij het rustige moment na Hoe ging het?: daar is het log al vanzelf afgevinkt en beantwoord (Warden I-34).
+  const sweatLog = event.kind === 'session' && summary.count === 1 && !event.calm ? sessionLogs.find((l) => l.id === event.logIds?.[0]) : undefined;
   const sweat = useSweatAfter(sweatLog);
   const [goingOn, setGoingOn] = useState(false);
   async function goOn() {
@@ -193,7 +194,7 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
 
             {summary.items && summary.items.length > 1 && <ItemList items={summary.items} at={560} />}
 
-            {event.kind === 'session' && summary.count === 1 && <ClothingFeedback logId={event.logIds?.[0]} />}
+            {event.kind === 'session' && summary.count === 1 && !event.calm && <ClothingFeedback logId={event.logIds?.[0]} />}
 
             {sweat.show && (
               <div className="completion-rise mt-4" style={delay(700)}>
