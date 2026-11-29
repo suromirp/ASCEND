@@ -1,7 +1,13 @@
-import { Card, SecondaryButton, Eyebrow } from './ui';
+import { useRef, useState } from 'react';
+import { InfoButton, SecondaryButton } from './ui';
+import { DayRow } from './vandaag/DayRow';
+import { TodaySheet } from './vandaag/TodaySheet';
+import { backupNotice } from '../engine/backupNotice';
 
-// De back-up op Vandaag. Zonder `due` de herinnering na 7 dagen; met `due` het moment van de
-// automatische back-up ("Tijd voor je back-up"), met de reden in amber als die net mislukte.
+// De back-up op Vandaag. Zonder `due` de herinnering na 7 dagen; met `due` het moment van de automatische back-up,
+// met de reden in amber als die net mislukte. Een melding (regel 6, docs/beslissingen/2026-11-29-regel-6-drie-soorten.md):
+// op het scherm één rij met een pijltje, zonder knoppen; Back-up maken en Niet nu staan in het blad. De uitkomst blijft
+// zichtbaar, op de rij en in het blad, tot je Begrepen tikt.
 export function ExportReminderBanner({ logsSinceBackup, neverBackedUp, onExport, onDismiss, due = false, failure, busy = false, result, onDismissResult }: {
   logsSinceBackup: number;
   neverBackedUp: boolean;
@@ -14,39 +20,45 @@ export function ExportReminderBanner({ logsSinceBackup, neverBackedUp, onExport,
   result?: { text: string; ok: boolean };
   onDismissResult?: () => void;
 }) {
-  const one = logsSinceBackup === 1;
-  const sinceLine = neverBackedUp
-    ? `Je hebt nog geen back-up. ${one ? 'Je training staat' : logsSinceBackup > 0 ? `Je ${logsSinceBackup} trainingen staan` : 'Alles staat'} alleen op deze telefoon.`
-    : logsSinceBackup > 0
-      ? `${logsSinceBackup} ${one ? 'training' : 'trainingen'} sinds je laatste back-up. Alles staat alleen op deze telefoon.`
-      : 'Alles staat alleen op deze telefoon.';
+  const [open, setOpen] = useState(false);
+  const [why, setWhy] = useState(false);
+  // Niet nu en Begrepen werken pas als het blad dicht is, zodat het netjes uitschuift.
+  const afterClose = useRef<(() => void) | null>(null);
+  const notice = backupNotice({ logsSinceBackup, neverBackedUp, due, failure, busy, result });
   return (
-    <Card className="flex flex-col gap-2">
-      <Eyebrow>Back-up</Eyebrow>
-      {due && <p className="text-base" style={{ color: 'var(--color-ink)' }}>Tijd voor je back-up.</p>}
-      <p className="text-sm" style={{ color: due ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>
-        {sinceLine}
-      </p>
-      {failure && (
-        <p className="text-sm" role="status" style={{ color: 'var(--color-warning)' }}>
-          {failure}
-        </p>
+    <>
+      <ol aria-label="Back-up" data-today-notice="" className="overflow-hidden rounded-2xl border" style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}>
+        <DayRow label="Back-up" icon="info" alert={notice.alert} onClick={() => setOpen(true)} sheetFrom>{notice.row}</DayRow>
+      </ol>
+      {open && (
+        <TodaySheet eyebrow="Back-up" onClose={() => { setOpen(false); setWhy(false); afterClose.current?.(); afterClose.current = null; }}>
+          {(close) => (
+            <div className="flex flex-col gap-3">
+              <div className="flex items-start gap-3">
+                <p className="min-w-0 flex-1 text-[15px] leading-relaxed" style={{ color: 'var(--color-ink)' }}>{notice.lead}</p>
+                <InfoButton onClick={() => setWhy((w) => !w)} label={why ? 'Minder uitleg' : 'Meer uitleg'} />
+              </div>
+              {why && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{notice.more}</p>}
+              {failure && (
+                <p className="text-sm" role="status" style={{ color: 'var(--color-warning)' }}>{failure}</p>
+              )}
+              {result && (
+                <p className="text-sm" role="status" style={{ color: result.ok ? 'var(--color-success-text)' : 'var(--color-warning)' }}>{result.text}</p>
+              )}
+              <div className="mt-1 flex gap-3">
+                {result?.ok ? (
+                  <SecondaryButton onClick={() => { afterClose.current = () => onDismissResult?.(); close(); }}>Begrepen</SecondaryButton>
+                ) : (
+                  <>
+                    <SecondaryButton onClick={() => { afterClose.current = onDismiss; close(); }} disabled={busy}>Niet nu</SecondaryButton>
+                    <SecondaryButton onClick={onExport} disabled={busy}>{busy ? 'Back-up maken…' : 'Back-up maken'}</SecondaryButton>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </TodaySheet>
       )}
-      {result && (
-        <p className="text-sm" role="status" style={{ color: result.ok ? 'var(--color-success-text)' : 'var(--color-warning)' }}>
-          {result.text}
-        </p>
-      )}
-      <div className="mt-1 flex gap-3">
-        {result?.ok ? (
-          <SecondaryButton onClick={() => onDismissResult?.()}>Begrepen</SecondaryButton>
-        ) : (
-          <>
-            <SecondaryButton onClick={onDismiss} disabled={busy}>Niet nu</SecondaryButton>
-            <SecondaryButton onClick={onExport} disabled={busy}>{busy ? 'Back-up maken…' : 'Back-up maken'}</SecondaryButton>
-          </>
-        )}
-      </div>
-    </Card>
+    </>
   );
 }

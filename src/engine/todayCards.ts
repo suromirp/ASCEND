@@ -12,10 +12,15 @@
 
 export type TodayCardId = 'ill' | 'illnessSign' | 'weatherWarning' | 'morning' | 'ramp' | 'advice' | 'stagePosition' | 'missed' | 'sportAsk' | 'sportRest' | 'freshStart' | 'backup' | 'backupDue';
 type TodayCardGroup = 'safety' | 'morning' | 'recovery' | 'today' | 'yesterday' | 'upkeep';
+// Regel 6 (docs/beslissingen/2026-11-29-regel-6-drie-soorten.md): alles rond de missie is een beslissing (kaart met
+// één regel wat verandert en een omlijnde knop), een melding (één rij zonder knoppen, met een pijltje naar een blad
+// met Begrepen) of een tip (tekst zonder kaart, altijd onder de missie). De soort legt vorm en plek over de rangorde.
+export type TodayCardKind = 'beslissing' | 'melding' | 'tip';
 
 export interface TodayCardSpec {
   id: TodayCardId;
   group: TodayCardGroup;
+  kind: TodayCardKind;
   // Mag boven de missie staan.
   lead: boolean;
   // Staat altijd boven de missie, ook boven het maximum (veiligheid).
@@ -28,35 +33,35 @@ export interface TodayCardSpec {
 // De vaste rangorde, de belangrijkste eerst.
 export const TODAY_CARD_RANK: readonly TodayCardSpec[] = [
   // Ziek gemeld.
-  { id: 'ill', group: 'safety', lead: true, always: true },
+  { id: 'ill', group: 'safety', kind: 'beslissing', lead: true, always: true },
   // Rusthartslag en HRV wijken een paar ochtenden samen af.
-  { id: 'illnessSign', group: 'safety', lead: true, always: true },
+  { id: 'illnessSign', group: 'safety', kind: 'beslissing', lead: true, always: true },
   // Onweer, storm, hitte of lawinegevaar bij een tocht of een lange training buiten (engine/weatherWarnings.ts):
   // veiligheid, dus altijd boven de missie en nooit achter een tik.
-  { id: 'weatherWarning', group: 'safety', lead: true, always: true },
-  { id: 'morning', group: 'morning', lead: true },
+  { id: 'weatherWarning', group: 'safety', kind: 'melding', lead: true, always: true },
+  { id: 'morning', group: 'morning', kind: 'beslissing', lead: true },
   // Weer opbouwen na ziekte: alleen uitleg, geen vraag.
-  { id: 'ramp', group: 'recovery', lead: true },
+  { id: 'ramp', group: 'recovery', kind: 'melding', lead: true },
   // Het belangrijkste advies (CoachCard), zoals de rustdag terug.
-  { id: 'advice', group: 'today', lead: false },
+  { id: 'advice', group: 'today', kind: 'beslissing', lead: false },
   // Op een dag van je etappe: hoeveel nog tot het eind (engine/stagePosition.ts). Een rustige regel die zelf weet
   // of hij er is; hij hoort bij vandaag, maar de missie zegt al wat je loopt
   // (docs/beslissingen/2026-11-02-vandaag-en-ongedaan.md).
-  { id: 'stagePosition', group: 'today', lead: false, quiet: true },
+  { id: 'stagePosition', group: 'today', kind: 'tip', lead: false, quiet: true },
   // Niet gedaan? of een log om te koppelen.
-  { id: 'missed', group: 'yesterday', lead: false },
+  { id: 'missed', group: 'yesterday', kind: 'beslissing', lead: false },
   // "Je deed padel. Hoe telt dit?" (engine/sportAsk.ts): een vraag over iets wat al gebeurd is. Een rustige regel
   // die zelf weet of hij er is; de planning verandert niet tot je antwoordt.
-  { id: 'sportAsk', group: 'yesterday', lead: false, quiet: true },
+  { id: 'sportAsk', group: 'yesterday', kind: 'beslissing', lead: false, quiet: true },
   // "Je voorstel na padel is vervallen." (engine/sportRestOffer.ts, I-23 punt 10): een voorstel dat verviel zonder dat
   // je koos. Een rustige regel met Begrepen; de planning verandert niet.
-  { id: 'sportRest', group: 'yesterday', lead: false, quiet: true },
+  { id: 'sportRest', group: 'yesterday', kind: 'melding', lead: false, quiet: true },
   // Nieuw begonnen: je back-up terugzetten.
-  { id: 'freshStart', group: 'upkeep', lead: true },
-  { id: 'backup', group: 'upkeep', lead: true },
+  { id: 'freshStart', group: 'upkeep', kind: 'beslissing', lead: true },
+  { id: 'backup', group: 'upkeep', kind: 'melding', lead: true },
   // Tijd voor je back-up: het moment van de automatische back-up (engine/autoBackup.ts). Een rustige
   // kaart die nooit boven de missie komt (docs/beslissingen/2026-11-02-automatische-backup.md).
-  { id: 'backupDue', group: 'upkeep', lead: false },
+  { id: 'backupDue', group: 'upkeep', kind: 'melding', lead: false },
 ];
 
 export type AboveMission = 1 | 2 | 'all';
@@ -135,5 +140,18 @@ export function placeTodayCards(present: Iterable<TodayCardId>, limit: AboveMiss
   const { above, below } = arrangeToday(here.filter((id) => !held.has(id)), capAboveMission(limit));
   const underMission = QUESTION_UNDER_MISSION.filter((id) => here.includes(id));
   const rest = new Set<TodayCardId>([...below, ...NOTICE_UNDER_DAY.filter((id) => here.includes(id))]);
-  return { above, underMission, underDay: TODAY_CARD_RANK.map((c) => c.id).filter((id) => rest.has(id)) };
+  return { above: byKind(above), underMission: byKind(underMission), underDay: byKind(TODAY_CARD_RANK.map((c) => c.id).filter((id) => rest.has(id))) };
+}
+
+const KIND_ORDER: Record<TodayCardKind, number> = { beslissing: 0, melding: 1, tip: 2 };
+
+export function todayCardKind(id: TodayCardId): TodayCardKind {
+  return TODAY_CARD_RANK.find((c) => c.id === id)?.kind ?? 'melding';
+}
+
+// Binnen een plek: veiligheid eerst, dan wat je beslist, dan wat je weet, dan wat je mag lezen. Verder de rangorde
+// (sort is stabiel); welke kaart boven de missie komt kiest arrangeToday, de soort verandert dat niet.
+function byKind(ids: TodayCardId[]): TodayCardId[] {
+  const weight = (id: TodayCardId) => (isSafetyCard(id) ? -1 : KIND_ORDER[todayCardKind(id)]);
+  return [...ids].sort((a, b) => weight(a) - weight(b));
 }
