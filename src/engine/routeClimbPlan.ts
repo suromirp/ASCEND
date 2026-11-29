@@ -8,7 +8,7 @@
 import type { RoutePoint, RouteProposal, RouteTarget } from '../models/route';
 import type { TrainingSpot } from '../data/trainingSpots';
 import { formatNumberNL } from '../utils/number';
-import { MIN_ASCENT_TARGET_M, MIN_CLIMB_M, SHORT_ASCENT, askedAscent, type LoopPriority, type RoutePlans } from './routePlanner';
+import { ADVISED_ASCENT_LEAN, MIN_ASCENT_TARGET_M, MIN_CLIMB_M, SHORT_ASCENT, askedAscent, type AscentLean, type LoopPriority, type RoutePlans } from './routePlanner';
 import { driveMinutes, roadKm, straightKm, walkMinutes, WALKABLE_ROAD_KM } from './trainingSpots';
 
 // ---------- Instellingen ----------
@@ -36,6 +36,10 @@ export type AscentLengthSetting = 1.2 | 1.3 | 1.5 | 2;
 export const ASCENT_LENGTH_ADVICE: AscentLengthSetting = 1.3;
 export const ASCENT_LENGTH_VALUES: readonly AscentLengthSetting[] = [1.2, 1.3, 1.5, 2];
 export const resolveAscentLength = (raw: unknown): AscentLengthSetting => (ASCENT_LENGTH_VALUES.includes(raw as AscentLengthSetting) ? (raw as AscentLengthSetting) : ASCENT_LENGTH_ADVICE);
+
+// Hoogtemeters bij twijfel (routePlanner.ts#ascentMiss en #repeatsForAscent): iets anders, of geen veld, geeft het advies.
+export const ASCENT_LEAN_VALUES: readonly AscentLean[] = ['more', 'exact', 'less'];
+export const resolveAscentLean = (raw: unknown): AscentLean => (ASCENT_LEAN_VALUES.includes(raw as AscentLean) ? (raw as AscentLean) : ADVISED_ASCENT_LEAN);
 
 // ---------- Hoogtemeters halen of afstand houden ----------
 
