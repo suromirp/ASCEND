@@ -695,3 +695,6 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Pathfinder spoor 7 | pathfinder helper | opus | 20k tok | 1 min | Vandaag niet tikbaar; overgenomen |
 | 2026-11-29 | Warden spoor 7 | reviewer helper | opus | 30k tok | 1 min | groen, geen Moet; grens zone 5 achter de i meegenomen |
 | 2026-11-29 | Lookout spoor 7 | tester helper | opus | 57k tok | 7 min | groen op 360, 390 en 412; zonder testloop niet te zien |
+| 2026-11-29 | Cartographer avontuurlijke plekken | ontwerper helper | opus | 37k tok | 1 min | zinvol met kijkstand; ontwerp vastgelegd, niet gebouwd |
+| 2026-11-29 | Pathfinder avontuurlijke plekken | pathfinder helper | opus | 40k tok | 1 min | naamlijst zonder reliëf; voorstel stap 4 aan eigenaar |
+| 2026-11-29 | Sherpa Plekken (ronde R) | bouwer | opus | n.b. | 40 min | I-214 en I-215 klaar, I-216 wacht op de eigenaar |
