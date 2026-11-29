@@ -387,16 +387,20 @@ export function Ring({
   label,
   size = 68,
   stroke = 7,
+  marks,
   children,
 }: {
   value: number;
   label: string;
   size?: number;
   stroke?: number;
+  // Merktekens op de baan, als deel van de ring vanaf boven met de klok mee (0.5 is onderaan).
+  marks?: number[];
   children?: ReactNode;
 }) {
   const r = (size - stroke) / 2;
   const pct = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0)) * 100;
+  const c = size / 2;
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={label}>
       <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }} aria-hidden="true">
@@ -404,6 +408,12 @@ export function Ring({
         {pct > 0 && (
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-progress)" strokeWidth={stroke} strokeLinecap="round" pathLength={100} strokeDasharray={`${pct} 100`} className="mx-ring" />
         )}
+        {marks?.map((m) => {
+          const a = m * 2 * Math.PI;
+          const r1 = r - stroke / 2 - 1;
+          const r2 = r + stroke / 2 + 1;
+          return <line key={m} x1={c + r1 * Math.cos(a)} y1={c + r1 * Math.sin(a)} x2={c + r2 * Math.cos(a)} y2={c + r2 * Math.sin(a)} stroke="var(--color-ink)" strokeWidth={2} strokeLinecap="round" />;
+        })}
       </svg>
       {children && <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center">{children}</div>}
     </div>

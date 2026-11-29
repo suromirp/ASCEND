@@ -8,6 +8,12 @@ import { SheetHeader } from '../SheetHeader';
 import { TextButton } from '../TextButton';
 import { Card, SheetGrip, StatusPill } from '../ui';
 
+// Geen reden als de naam het al zegt ("Band pull-aparts", "Fiets, rustig").
+const saysNeed = (m: WarmupMove) => {
+  const name = m.name.toLowerCase();
+  return !!m.needs && (name.includes(m.needs) || name.includes(WARMUP_NEED_LABEL[m.needs]));
+};
+
 // Ruilen: een andere oefening voor dezelfde plek. Boven wat kan in je sportschool (onthouden per sportschool),
 // onder wat je zelf bij je kunt hebben (alleen vandaag). Een tik kiest en sluit.
 export function WarmupSwapSheet({
@@ -40,7 +46,7 @@ export function WarmupSwapSheet({
               <p className="text-sm leading-snug" style={{ color: today ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>{m.name}</p>
               <p className="text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
                 {m.amount}
-                {today && m.needs ? ` · met ${WARMUP_NEED_LABEL[m.needs]}` : ''}
+                {today && m.needs && !saysNeed(m) ? ` · met ${WARMUP_NEED_LABEL[m.needs]}` : ''}
               </p>
             </div>
             {m.id === step.advice.id && <StatusPill tone="neutral">Advies</StatusPill>}
@@ -65,7 +71,7 @@ export function WarmupSwapSheet({
             </section>
             {step.others.length > 0 && (
               <section className="flex flex-col gap-2">
-                <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Heb je er een bij je? Geldt alleen vandaag.</p>
+                <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Heb je er een bij je?</p>
                 <ul className="flex flex-col gap-2">{step.others.map((m) => option(m, true))}</ul>
                 {onGear && step.others.some((m) => m.needs === 'band') && (
                   <TextButton tone="dim" onClick={() => choose(onGear)}>Elastiek in je sportschool zetten</TextButton>
