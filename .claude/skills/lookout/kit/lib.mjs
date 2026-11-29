@@ -24,10 +24,17 @@ function stateFor(port, stand = 'kracht') {
   return out;
 }
 
-export async function open(w, { stand, ...opts } = {}) {
+// De vaste klok van de nagemaakte standen (zelfde als scripts/app-kaart/maak-standen.mjs#KLOK): de standen zijn op
+// 31 oktober 2026 gemaakt en "gesettled". Op de echte datum vindt de app een gat van weken zonder training en
+// legt het blad "Rustiger instap" over elk scherm (I-191). Een back-up met een pad (`stand` met een /) gebruikt
+// de echte klok, tenzij `klok` een tijd is (dan die); `klok: false` zet hem ook uit voor een stand met een naam.
+export const KLOK = '2026-10-31T08:00:00+01:00';
+
+export async function open(w, { stand, klok, ...opts } = {}) {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, storageState: stateFor(PORT, stand), ...opts });
   const page = await ctx.newPage();
+  if (klok !== false && (typeof klok === 'string' || !(stand ?? '').includes('/'))) await page.clock.setFixedTime(new Date(typeof klok === 'string' ? klok : KLOK));
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   const errs = [];
