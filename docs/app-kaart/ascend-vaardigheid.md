@@ -7,21 +7,8 @@ Adres: `#/ascend`. Klok: 31 oktober 2026, 08:00. Breedte: 390 px.
 [link: Meer: instellingen, gegevens, koppelingen en gidsen]
 Ascend
 ## Waar je naartoe werkt
-1 doel, en dat is over 20 weken.
 
 --- kaart 1 ---
-Je seizoen
-31 oktober tot april 2027
-[label: Je seizoen: Hardloopwedstrijd op 20 maart 2027]
-Hardloopwedstrijd
-N
-D
-J
-F
-M
-A
-
---- kaart 2 ---
 [knop: 4141%] (aria: Hardloopwedstrijd, alles over dit doel)
 [knop: Hardloopwedstrijd20 maart 2027 · 20 weken]
 [knop: Voortop] (aria: Label Voortop, wijzigen)
@@ -42,7 +29,7 @@ Hier is nog het meeste te winnen: snelheid.
 Volgende sleuteltraining · zo 1 nov. Lange duurloop, 50 minuten.
 [knop: Meer over dit doel]
 
---- kaart 3 ---
+--- kaart 2 ---
 Vaardigheid · Optrekken
 ### Pull-Up
 1. Dead Hang
@@ -55,12 +42,11 @@ Doelstap
 Begin bij Negative Chin-Up. Toets: 3 keer 8.
 Nog 2 stappen tot Pull-Up.
 [knop: Weghalen]
-[knop: Doel toevoegen]
+
+--- kaart 3 ---
+[knop: Tochten]
+[knop: Krachtblok]
+[knop: Wandeling plannen]
 
 --- kaart 4 ---
-[knop: TochtenEen tocht erbij? Er komen vrije dagen omheen.]
-[knop: KrachtblokHoe kracht in je week past]
-[knop: Wandeling plannenEen route van een paar kilometer, zonder training.]
-
---- kaart 5 ---
 [knop: Eerdere doelen]

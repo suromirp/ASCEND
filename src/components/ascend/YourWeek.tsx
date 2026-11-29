@@ -40,20 +40,6 @@ export function YourWeekCard({ week, onOpen }: { week: YourWeek; onOpen: () => v
   );
 }
 
-// Je richting: de naam, één zin en de knop naar het richtingblad.
-export function YourDirectionCard({ week, onChoose }: { week: YourWeek; onChoose: () => void }) {
-  return (
-    <Card className="flex flex-col gap-1">
-      <Eyebrow>Je richting</Eyebrow>
-      <p className="font-display text-xl" style={{ color: 'var(--color-ink)' }}>{week.chosen ? week.label : 'Nog niet gekozen'}</p>
-      <p className="text-sm" style={{ color: 'var(--color-ink-dim)' }}>{week.chosen ? week.line : week.adviceLine}</p>
-      <div className="-mb-3 mt-1">
-        <TextButton onClick={onChoose}>{week.chosen ? 'Richting wijzigen' : 'Kies je richting'}</TextButton>
-      </div>
-    </Card>
-  );
-}
-
 // Het blad Je week: de ring, wat er telde, wat telt mee, en de golf.
 export function YourWeekSheet({ week, onClose }: { week: YourWeek; onClose: () => void }) {
   const navigate = useNavigate();
@@ -137,12 +123,15 @@ export function YourWeekSheet({ week, onClose }: { week: YourWeek; onClose: () =
 const GOAL_ROW = 'goal';
 export function DirectionSheet({
   current,
+  line,
   hasPlan,
   onChoose,
   onGoal,
   onClose,
 }: {
   current: DirectionId | undefined;
+  // De zin bovenaan: wat je richting nu betekent. Zonder richting het advies.
+  line?: string;
   hasPlan: boolean;
   onChoose: (id: DirectionId) => void;
   onGoal?: () => void;
@@ -156,7 +145,7 @@ export function DirectionSheet({
     ...(onGoal ? [{ value: GOAL_ROW, label: 'Naar een doel', note: 'Kies een tocht of wedstrijd.' }] : []),
   ];
   return (
-    <Sheet eyebrow="Je richting" title="Wat past nu bij jou?" line="Zolang je geen doel hebt, bepaalt je richting hoe je weken eruitzien." onClose={onClose}>
+    <Sheet eyebrow="Je richting" title="Wat past nu bij jou?" line={line ?? 'Zolang je geen doel hebt, bepaalt je richting hoe je weken eruitzien.'} onClose={onClose}>
       {(close) => (
         <div className="flex flex-col gap-4">
           <ChoiceList<string>

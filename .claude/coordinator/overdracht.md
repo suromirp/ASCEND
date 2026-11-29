@@ -8,6 +8,11 @@
 - Stand I-216: gebouwd en gepusht (e2556c5 engine, 716f49b Overpass en hoogte per tegel, b6762a6 cache 30 dagen, instelling adventureRelief "Hoogte bij plekken in de buurt" (id hoogte-bij-plekken, route-bundel, nu 18 rijen), NearbyPlaces in NewPlaceSheet via model.nearby uit useRouteSearch). Uit zet alleen de tegels uit, lijst valt terug op soort en afstand (conform besluit). Poorten lopen: Warden af465a08cde762d12, Lookout a114878faf0f2301a. Daarna Pathfinder-doorloop, controles, squash "Klaar: I-216".
 - Niet afgedwongen: Pathfinder vooraf wilde geen lijst bij plekadvies home/fits; dat zit in TrainingBriefing (buiten bereik). Melden aan coördinator.
 - Open vragen ontwerp: eigen instelling of routevraag plus rij (advies: rij in de route-bundel); terugval naar 25 km als 75 km te zwaar is (advies: ja).
+## Bouwronde 29 november Q (branch claude/bouwronde-29nov-q, I-211 tot I-213)
+
+- Spoor 7 live (I-211, main bf9f29e en 3e56638): de zonebalk in de Briefing opent het blad Zones (vijf rijen met jouw bpm en tempo). Spoor 8 deels live. Vandaag blijft zonder tik op de zonebalk (advies Pathfinder). De grens van zone 5 staat achter de i (Warden). De mint eyebrow in de bladkop is de tabkleur, geen tweede accent.
+- Open vraag eigenaar, spoor 9 (balk als uitslag): logs hebben geen tijd per zone. Advies: nieuw afgeleid veld uit de hartslagreeks, append-only zoals runDetail, eigen deel met Warden. Zonder antwoord blijft spoor 9 open.
+- Nu: app-kaart opnieuw (verschil van N weg) als eigen kleine squash, met de regel Spieren voor de berg onder Pas live. Daarna MacroFactor eruit met I-212 en I-213 (UI en instellingen weg, oude data blijft leesbaar en importeerbaar), poorten Pathfinder, Warden en Lookout. Niet aanraken: plekken, routes, routeProposal (R).
 
 ## Bouwronde 29 november B (branch claude/bouwronde-29nov-b, I-173 en I-174)
 

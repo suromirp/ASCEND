@@ -5214,6 +5214,48 @@
    ],
    "kern": "Stap 4 van Hoogtemeters: ASCEND haalt zonder tik één hoogtetegel van Mapterhorn per kandidaat-plek, altijd, met een privacyregel achter de i en een instelling (advies Aan).",
    "stand": "geldt"
+  },
+  "docs/onderzoek/Kaart van de omgeving betrouwbaar.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Waarom de kaart van de omgeving via Overpass vaak niet binnenkomt (504, 429, geen terugval bij een nieuw startpunt) en hoe: terugval op een bewaarde kaart in de buurt, vooraf ophalen, lichtere vraag en OpenFreeMap als tweede bron.",
+   "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-11-29-regel-2-kopjes-per-tab.md": {
+   "onderwerpen": [
+    "bediening-en-beweging"
+   ],
+   "kern": "Voorstel spoor 10, regel 2: één koptype, de Eyebrow streng (alleen boven een groep, hoogstens drie in beeld, buiten de tabs alleen de kop gekleurd).",
+   "stand": "geldt"
+  },
+  "docs/beslissingen/2026-11-29-regel-3-twee-kaartstijlen.md": {
+   "onderwerpen": [
+    "bediening-en-beweging"
+   ],
+   "kern": "Voorstel spoor 10, regel 3: twee kaartstijlen, bewaakt met een scan en per scherm gebouwd, geen eigen spoor.",
+   "stand": "geldt"
+  },
+  "docs/beslissingen/2026-11-29-regel-4-beendag-sage.md": {
+   "onderwerpen": [
+    "bediening-en-beweging"
+   ],
+   "kern": "Voorstel spoor 10, regel 4: amber alleen voor waarschuwing, de beendag op Stand wordt sage, amber kopjes worden gedempt met een stip.",
+   "stand": "geldt"
+  },
+  "docs/beslissingen/2026-11-29-regel-5-mint-per-scherm.md": {
+   "onderwerpen": [
+    "bediening-en-beweging"
+   ],
+   "kern": "Voorstel spoor 10, regel 5: hoogstens één gevulde mint knop per scherm of laag buiten Vandaag, geen mint woord in een zin.",
+   "stand": "geldt"
+  },
+  "docs/beslissingen/2026-11-29-regel-6-drie-soorten.md": {
+   "onderwerpen": [
+    "bediening-en-beweging"
+   ],
+   "kern": "Voorstel spoor 10, regel 6: rond de missie beslissing, melding of tip, elk één vorm; back-up en weer als rij, de coachregel zonder kaart.",
+   "stand": "geldt"
   }
  }
 }
