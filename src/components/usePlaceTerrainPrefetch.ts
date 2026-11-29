@@ -15,14 +15,24 @@ export function usePlaceTerrainPrefetch(): void {
   useEffect(() => {
     let stop = false;
     let running = false;
+    // Een plek bewaard terwijl een ronde liep: na die ronde nog één keer.
+    let again = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const later = (ms: number) => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
-        if (stop || running || sparing()) return;
+        if (stop || sparing()) return;
+        if (running) {
+          again = true;
+          return;
+        }
         running = true;
         void prefetchSavedPlaces(() => stop).finally(() => {
           running = false;
+          if (again && !stop) {
+            again = false;
+            later(1000);
+          }
         });
       }, ms);
     };

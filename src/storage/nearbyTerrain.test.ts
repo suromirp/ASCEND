@@ -316,8 +316,15 @@ describe('I-219: terugval, bewaren en vooraf ophalen', () => {
     await refreshNearbyTerrain(place, { fetchImpl: as(busy), now });
     const calls = busy.mock.calls.length;
     const f = ok();
-    expect(await prefetchPlaceTerrain({ name: '', lat: 48.5, lon: 7.5 }, { fetchImpl: as(f), now })).toBe('failed');
+    expect(await prefetchPlaceTerrain({ name: '', lat: 48.5, lon: 7.5 }, { fetchImpl: as(f), now })).toBe('skipped');
     expect(f).not.toHaveBeenCalled();
     expect(busy).toHaveBeenCalledTimes(calls);
+    // Overgeslagen is geen fout: geen reden bewaard, dus na de 30 s mag hij meteen.
+    expect(await getTerrainFailure({ name: '', lat: 48.5, lon: 7.5 })).toBeUndefined();
+    const other = { name: '', lat: 47.5, lon: 7.5 };
+    expect(await refreshNearbyTerrain(other, { fetchImpl: as(f), now })).toBeUndefined();
+    expect(await getTerrainFailure(other)).toBeUndefined();
+    resetOverpassCooldown();
+    expect(await prefetchPlaceTerrain({ name: '', lat: 48.5, lon: 7.5 }, { fetchImpl: as(f), now })).toBe('fetched');
   });
 });

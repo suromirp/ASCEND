@@ -742,7 +742,7 @@ export const VANDAAG: SettingDef[] = [
     page: 'vandaag',
     place: { in: 'bundel-weer' },
     title: 'Kaart vooraf ophalen bij je plekken',
-    note: 'Bewaar je een plek, of open je de app bij een plek zonder verse kaart, dan haalt hij die kaart alvast op, na je ja op de kaartvraag en hoogstens eens per dag bij een fout. Uit: pas bij het zoeken van een lus. Standaard aan.',
+    note: 'Bewaar je een plek, of open je de app bij een plek zonder verse kaart, dan haalt hij die kaart alvast op, ook bij je thuisplek, als afgeronde plek, na je ja op de kaartvraag en hoogstens eens per dag bij een fout. Uit: pas bij het zoeken van een lus. Standaard aan.',
     keywords: ['kaart', 'omgeving', 'vooraf', 'ophalen', 'plek', 'plekken', 'je plekken', 'openstreetmap', 'overpass', 'route', 'lus'],
   },
   {

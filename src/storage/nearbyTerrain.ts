@@ -11,7 +11,7 @@
 
 import { MetaRepo } from './database';
 import { SettingsRepo } from './databaseSettings';
-import { distanceMeters, fetchNearbyTerrainResult, fetchScenery, type OverpassOptions } from '../integrations/overpass';
+import { distanceMeters, fetchNearbyTerrainResult, fetchScenery, onlyCooldown, overpassCooling, type OverpassOptions } from '../integrations/overpass';
 import { roundCoordinate } from '../integrations/openMeteo';
 import type { NearbyTerrain, TerrainFailure } from '../models/nearbyTerrain';
 import type { WeatherPlace } from '../models/weather';
@@ -197,7 +197,8 @@ export function refreshNearbyTerrain(place: WeatherPlace, options: OverpassOptio
     } else {
       const answer = await fetchNearbyTerrainResult(place, { ...options, now });
       if (!answer.ok) {
-        await noteFailure(key, answer.failure, limits.places);
+        // Alleen overgeslagen na een 429 (geen vraag gesteld): de vorige reden blijft staan.
+        if (!onlyCooldown(answer.failure)) await noteFailure(key, answer.failure, limits.places);
         return have ? { ...have, stale: true as const } : coveringTerrain(all, place, options.exact);
       }
       await noteFailure(key, null, limits.places);
@@ -261,6 +262,7 @@ export async function prefetchPlaceTerrain(place: WeatherPlace, options: Overpas
     if (have && fresh(have, now, limits.days)) return 'skipped';
     const failed = (await inQueue(readFailures))[key];
     if (failed && now.getTime() - Date.parse(failed.at) < PREFETCH_RETRY_MS) return 'skipped';
+    if (overpassCooling()) return 'skipped';
     const got = await refreshNearbyTerrain(place, { ...options, now, automatic: true });
     return got && !got.stale ? 'fetched' : 'failed';
   } catch {

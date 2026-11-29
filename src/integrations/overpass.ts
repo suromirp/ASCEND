@@ -207,6 +207,17 @@ const cooling = (server: TerrainServerFailure['server'], at: number) => {
   const t = refusedAt[server];
   return t !== undefined && at - t < OVERPASS_COOLDOWN_MS;
 };
+// Wacht een server nog na een 429? Vooraf ophalen slaat dan over in plaats van een fout te bewaren.
+export const overpassCooling = (): boolean => OVERPASS_SERVERS.some(({ server }) => cooling(server, Date.now()));
+// Een fout die alleen uit overgeslagen servers bestaat (0 ms, 429): geen echte poging, dus geen reden om te bewaren.
+// Een echte 429 kan ook 0 ms duren; daarom houdt het geheugen bij welke pogingen overgeslagen zijn (nooit bewaard).
+const skipped = new WeakSet<TerrainServerFailure>();
+const skip = (server: TerrainServerFailure['server']): TerrainServerFailure => {
+  const t: TerrainServerFailure = { server, kind: 'refused', status: 429, ms: 0 };
+  skipped.add(t);
+  return t;
+};
+export const onlyCooldown = (failure: TerrainFailure): boolean => failure.tries.length > 0 && failure.tries.every((t) => skipped.has(t));
 // Voor tests: vergeet elke 429.
 export function resetOverpassCooldown(): void {
   for (const k of Object.keys(refusedAt) as TerrainServerFailure['server'][]) delete refusedAt[k];
@@ -219,11 +230,11 @@ async function askOverpass<T>(query: string, read: (body: unknown) => T, doFetch
   const tries: TerrainServerFailure[] = [];
   const start = Date.now();
   if (automatic && OVERPASS_SERVERS.some(({ server }) => cooling(server, start))) {
-    return { ok: false, failure: { at: now().toISOString(), tries: OVERPASS_SERVERS.map(({ server }) => ({ server, kind: 'refused', status: 429, ms: 0 })) } };
+    return { ok: false, failure: { at: now().toISOString(), tries: OVERPASS_SERVERS.map(({ server }) => skip(server)) } };
   }
   for (const { server, url } of OVERPASS_SERVERS) {
     if (cooling(server, Date.now())) {
-      tries.push({ server, kind: 'refused', status: 429, ms: 0 });
+      tries.push(skip(server));
       continue;
     }
     const began = Date.now();

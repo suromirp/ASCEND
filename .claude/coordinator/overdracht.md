@@ -7,6 +7,9 @@
 - I-210: advies geldt (eigenaar gaf geen antwoord). Spoor nooit bewaard, pas na een tik opnieuw opgehaald bij intervals.icu, alleen de route bewaard. Geen plek bij de start: knop Bewaar als plek maakt "Start van je loop, <datum>". Besluit 2026-11-29-route-uit-horlogeloop.md.
 - I-210 gecommit: d83294a. I-219 gecommit: 5620c93 (terugval op kaart vlakbij als oude kaart, 90 dagen en 30 plekken via instelling kaart-bewaren, vooraf ophalen via kaart-vooraf, maxsize en =-regels, alleen sports_ground, 30 s geen vraag na een 429; avontuurlijke plekken houden 30 dagen en zes). Besluit 2026-11-29-kaart-van-de-omgeving-bewaren.md.
 - Coördinator gewisseld (21:10 UTC): melden aan session_01LnDpSnViJ8UzvoDNSoakGR, niet meer aan de oude. Voor de melding origin/main (798bb5f5 of later, I-223 en I-221) inmergen.
+- Uitslag pas na Warden en Lookout, met commits, controles, bevindingen en wat niet gecontroleerd is; coördinator squasht, zelf niet naar main.
+- Warden Plekken: geen Moet. Opgelost: nepreden na een 429 (overgeslagen poging nu gemarkeerd, niet bewaard), gemiste plek tijdens een lopende ronde, note thuisplek. Open Mag: hint zonder toestemming zegt niet waar je die geeft; MAP_OLD_DAYS blijft 90 met de instelling uit; lijst flikkert kort zolang het advies laadt; na de grens van 20 s in WatchRouteRow kan de route toch bewaard zijn.
+- Lookout loopt; kaart wordt opnieuw gemaakt (3 oude verschillen uit I-213 en I-216).
 - Poorten lopen: één Warden en één Lookout voor de drie commits. Kaartreferentie wordt bijgewerkt (verschillen kwamen uit I-216 en I-213, niet uit deze ronde).
 
 ## Bouwronde 29 november R (Sherpa Plekken, branch claude/bouwronde-29nov-r)
