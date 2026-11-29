@@ -138,7 +138,7 @@ export function StepProposalNotice({ templateId, date, className = 'mb-2' }: { t
             {state === 'full' && <p role="status" className="text-xs" style={{ color: 'var(--color-warning)' }} data-testid="forge-stapvoorstel-vol">Je plan is niet veranderd. ASCEND houdt stappen bij in hoogstens {MAX_STEP_TEMPLATES} trainingen en {MAX_STEP_SLOTS} plekken per training, en die zijn vol. Zet eerst ergens een stap terug naar je plan.</p>}
             <div className="mt-1 flex gap-3">
               <SecondaryButton disabled={state === 'busy'} onClick={decline}>Liever niet</SecondaryButton>
-              <SecondaryButton disabled={state === 'busy' || state === 'full'} onClick={accept} className="bg-[color-mix(in_srgb,var(--color-action)_18%,transparent)]">Akkoord</SecondaryButton>
+              <SecondaryButton disabled={state === 'busy' || state === 'full'} onClick={accept} className="bg-action-soft">Akkoord</SecondaryButton>
             </div>
           </>
         )}

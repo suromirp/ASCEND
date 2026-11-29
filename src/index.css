@@ -28,6 +28,8 @@
   --color-on-action: #04161a;
   /* Mint gedempt: een schakelaar die aan staat, een gekozen chip, een rand. */
   --color-action-muted: #1f5f63;
+  /* Mint zacht: de vulling van Akkoord in een voorstelkaart (18 procent mint). */
+  --color-action-soft: color-mix(in srgb, var(--color-action) 18%, transparent);
   /* Status: waar je bent (vandaag in de week, de dag van vandaag). */
   --color-status: #93ccff;
   /* Een periode in de weeklijst: de tint van het paneel en zijn rand (docs/beslissingen/2026-11-09-week-paneel.md). */

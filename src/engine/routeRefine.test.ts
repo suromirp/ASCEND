@@ -405,3 +405,47 @@ describe('Voorbeelden per nagemaakte plek', () => {
     }
   });
 });
+
+describe('Een route zonder hoogte (I-183)', () => {
+  // Dezelfde nagemaakte routeplanner, maar zonder `ele` op de punten: zo antwoordt een bron zonder hoogte.
+  const withoutEle = (route: RouteFn): RouteFn => async (...args) => {
+    const answer = await route(...args);
+    return answer.ok ? { ok: true, line: { ...answer.line, points: answer.line.points.map(({ ele: _ele, ...p }) => p) } } : answer;
+  };
+  const hill = terrain(feature('hill', 30, 1200, 40), feature('hill', 140, 1500, 35));
+  const target: RouteTarget = { distanceKm: 5, ascentM: 150 };
+
+  it('Heen en weer zegt dat de hoogte ontbrak, niet dat er geen helling is', async () => {
+    const plans = await proposeRoutes({ start: START, target, terrain: hill }, withoutEle(landRoute({ bumps: [{ at: offsetPoint(START, 30, 1200), heightM: 40, widthM: 300 }] })));
+    expect(plans.simple).toEqual({ ok: false, reason: 'noElevation' });
+    const line = failureLine('simple', plans.simple as Extract<typeof plans.simple, { ok: false }>, false, target);
+    expect(line).toBe('De route geeft geen hoogte door, dus de app vindt geen helling.');
+    expect(line).not.toContain('Geen helling gevonden');
+  });
+
+  it('zonder keuze (proposeSimple) dezelfde reden', async () => {
+    const o = await proposeSimple({ start: START, target, terrain: hill }, withoutEle(landRoute()));
+    expect(o).toEqual({ ok: false, reason: 'noElevation' });
+  });
+
+  it('met een keuze (proposeSimpleChoices) beide keuzes dezelfde reden', async () => {
+    const plans = await proposeRoutes({ start: START, target, terrain: hill, loop: { priority: 'ascent' } }, withoutEle(landRoute()));
+    expect(plans.choices?.simple.ascent).toEqual({ ok: false, reason: 'noElevation' });
+    expect(plans.choices?.simple.distance).toEqual({ ok: false, reason: 'noElevation' });
+  });
+
+  it('een route met hoogte op maar een paar punten telt als met hoogte', async () => {
+    const some = landRoute({ bumps: [{ at: offsetPoint(START, 30, 1200), heightM: 40, widthM: 300 }] });
+    const mixed: RouteFn = async (...args) => {
+      const a = await some(...args);
+      return a.ok ? { ok: true, line: { ...a.line, points: a.line.points.map(({ ele, ...p }, i) => (i % 2 === 0 ? { ...p, ele } : p)) } } : a;
+    };
+    const o = await proposeSimple({ start: START, target, terrain: hill }, mixed);
+    expect(!o.ok && o.reason === 'noElevation').toBe(false);
+  });
+
+  it('met hoogte blijft de uitkomst een lus', async () => {
+    const o = await proposeSimple({ start: START, target, terrain: hill }, landRoute({ bumps: [{ at: offsetPoint(START, 30, 1200), heightM: 40, widthM: 300 }] }));
+    expect(o.ok).toBe(true);
+  });
+});

@@ -206,7 +206,7 @@ export function loopFailures(plans: Record<'simple' | 'adventure', PlanOutcome>,
     const o = plans[style];
     return o.ok ? [] : [{ style, o }];
   });
-  const silent = failed.find(({ o }) => o.reason !== 'nothing' && o.reason !== 'unmapped' && !o.farOff && o.at !== 'start');
+  const silent = failed.find(({ o }) => o.reason !== 'nothing' && o.reason !== 'unmapped' && o.reason !== 'noElevation' && !o.farOff && o.at !== 'start');
   if (silent) return [{ text: failureLine(silent.style, silent.o, plainFlat, target) }];
   return failed.map(({ style, o }) => ({ style, text: failureLine(style, o, plainFlat, target) }));
 }

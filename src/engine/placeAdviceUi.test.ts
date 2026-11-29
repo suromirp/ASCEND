@@ -154,6 +154,11 @@ describe('herstel na de review: thuis, plekken, gemis', () => {
     expect(both.map((l) => l.style)).toEqual(['simple', 'adventure']);
     expect(both[0].text).toBe('Geen pad gevonden vanaf je plek.');
   });
+  it('een route zonder hoogte is een uitkomst van het zoeken: per lus, met zijn eigen zin (I-183)', () => {
+    const lines = loopFailures({ simple: { ok: false, reason: 'noElevation' }, adventure: { ok: false, reason: 'nothing' } } as never, ['simple', 'adventure'], false);
+    expect(lines.map((l) => l.style)).toEqual(['simple', 'adventure']);
+    expect(lines[0].text).toBe('De route geeft geen hoogte door, dus de app vindt geen helling.');
+  });
   it('viel de eerste lus weg, dan zegt de regel het; anders niets', () => {
     const names = { simple: 'Heen en weer', adventure: 'Rondje' };
     expect(fellBackLine('simple', 'adventure', false, names)).toBe('Heen en weer lukte niet, dit is een Rondje.');
