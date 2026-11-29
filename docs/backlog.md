@@ -8,7 +8,6 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 
 ## Inbox
 Hoogste code: I-204. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
-- [I-204] (29 november, Warden bouwronde O2, mag) Op Vandaag lezen de missiekaart (`src/pages/Today.tsx`, rond regel 270), Korter (`planShorter`, rond 403) en `fullDuration` (rond 418) de lengte nog via het register zonder `primary.plannedMinutes`. Bij een vaste sportafspraak (`fixed`) kan de kaart daardoor een andere lengte tonen dan de rij. Geef `primary.plannedMinutes` mee, net als in `SessionActionSheet`. Klein.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 
 - [I-10] Profielendoorloop 14 november (verslagen in `docs/profielen/2026-11-14-*.md` op de branches `claude/profiel-*`; vier van vijf binnen, ziek-vakantie loopt). Moet, gegroepeerd, in volgorde van bouwen:
@@ -52,6 +51,7 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-204] Op Vandaag lezen de missiekaart, Korter en fullDuration de lengte nog via het register zonder… (29 november, 048b094)
 - Hoogtemeters met precisie, stap 2 en de instelling: hoogte uit de tegels van Mapterhorn met PDOK-controle in Nederland, tijdsgrens en terugval op de routeplanner (`2026-11-29-hoogte-uit-tegels.md`); instelling Hoogtemeters bij twijfel (`2026-11-29-hoogtemeters-bij-twijfel.md`) (29 november)
 - [I-203] De rij in Jouw dag op Vandaag toont bij een overgeslagen rij na Langer en rijd nog de lengte van… (29 november, 6256fdf)
 - [I-30] Samen 14 november, rest (29 november, 43d1ebd)
