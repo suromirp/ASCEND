@@ -71,6 +71,15 @@ describe('the steady block', () => {
     expect(steadyBlock(d, EFFICIENCY_BLOCK)).toBeUndefined();
   });
 
+  it('may lose a piece at the edge to the smoothing, never the block: 16 flat minutes and then a sprint', () => {
+    // 31 minutes: steady 360 until minute 27, then 4 minutes at 280. The smoothing reaches two
+    // pieces past the block, so its last piece can fall off; the block of the steady part stays.
+    const b = steadyBlock(detailOf({ minutes: 31, pace: (m) => (m < 27 ? 360 : 280), hr: 145 }), EFFICIENCY_BLOCK)!;
+    expect(b).toBeDefined();
+    expect(b.sec).toBeGreaterThanOrEqual(15 * 60);
+    expect(b.paceSec).toBeCloseTo(360, -1);
+  });
+
   it('still leaves out a run whose pace slowly runs away', () => {
     // 50 minutes from 330 to 400 seconds per kilometre: every piece is close to its
     // neighbour, the block as a whole is not steady.

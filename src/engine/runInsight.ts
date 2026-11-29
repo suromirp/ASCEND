@@ -66,8 +66,11 @@ import {
   formOf,
   isUnavailable,
   LONG_RUN_SEC,
+  EFFICIENCY_BLOCK,
+  steadyBlock,
   type ClimbFact,
 } from './runMetrics';
+import { minutesText } from './activityText';
 
 export type { InsightTopic } from './runComparison';
 
@@ -575,6 +578,25 @@ function formTopic(input: RunInsightInput): TopicResult {
 
 // --- the choice --------------------------------------------------------------------------------------------------
 
+// The own figures of a long run that has no flat, easy stretch of 15 minutes
+// anywhere (I-225): distance, moving time, pace and heart rate where known, the
+// dry fact first. Undefined when there is such a stretch, or nothing to say.
+export function longRunFacts(log: SessionLog): string | undefined {
+  const detail = log.detail;
+  if (!detail || detail.movingSec < LONG_RUN_SEC) return undefined;
+  // Without a heart rate no piece is eligible: the reason is then the heart rate, not the route.
+  if (detail.quality.heartRateCoveragePct < 80) return undefined;
+  if (steadyBlock(detail, EFFICIENCY_BLOCK)) return undefined;
+  // Distance and time from the same profile, so the pace fits both.
+  const km = detail.slices.reduce((n, x) => n + x.distanceM, 0) / 1000;
+  if (!(km > 0)) return undefined;
+  const parts = [`Je liep ${num(km, 1)} km in ${minutesText(detail.movingSec / 60)} zonder stilstaan`, `gemiddeld ${formatPace(detail.movingSec / km)} per km`];
+  const withHr = detail.slices.filter((x) => x.heartRate !== undefined);
+  const hrSec = withHr.reduce((n, x) => n + x.sec, 0);
+  if (hrSec > 0) parts.push(`hartslag gemiddeld ${rounded(withHr.reduce((n, x) => n + (x.heartRate as number) * x.sec, 0) / hrSec)}`);
+  return `${parts.join(', ')}. Een vlak, rustig stuk van 15 minuten zat er niet in, dus geen vergelijking met je laatste lopen.`;
+}
+
 // Rule 7: the brake.
 function braked(line: InsightLine, input: RunInsightInput): boolean {
   return (input.shown ?? []).some(
@@ -646,6 +668,13 @@ export function runInsight(input: RunInsightInput): RunInsight {
   if (notCompared.length > 0) out.notCompared = notCompared;
 
   if (!better && !watch && !fact) {
+    // I-225: a long run with no flat, easy stretch anywhere gets its own figures instead.
+    // Only when nothing was compared: a compared topic keeps "Gelijk aan je laatste lopen".
+    const own = topics.includes('drift') && !topics.some((t) => results.get(t)?.compared) ? longRunFacts(input.log) : undefined;
+    if (own) {
+      out.note = own;
+      return out;
+    }
     const weather = topics.map((t) => results.get(t)?.weather).find((w) => !!w);
     if (weather) out.note = weather;
     else if (topics.some((t) => results.get(t)?.compared)) out.note = `Gelijk aan je laatste ${noun}.`;
