@@ -1,5 +1,12 @@
 # Overdracht coördinator ASCEND
 
+## Bouwronde 29 november (extra, branch claude/bouwronde-29nov)
+
+- Opdracht coördinator: I-181, I-179, I-175, I-177 plus I-180 (Forge voorschrift in de rij); niet I-173, I-174, I-176, I-182. Eind: squash, backlog:bij, create_trigger "Bouwronde 29 nov klaar" naar session_01LnDpSjkesdr3Yd8mZZV9XL.
+- Stand: 3dbe757 (I-181), 2f06269 (I-175), merge b32ea95 met Sherpa 2a11729 (I-177, I-179, I-180). Warden en Lookout lopen.
+- Keuzes: I-181 leert alleen gewichten op het kilorooster, meerderheidsregel voor standen (blok in ponden houdt zijn standen); opgeslagen standen alleen uit sporen blijven staan (geen back-up om na te gaan). Tikbeveiliging rekent met performance.now. Sherpa: geen icoon bij een ingeklapte oefening; Afvinken telt als het doel alleen in het blad als Kracht meerekenen aan staat; instellingen in sectie "In de sportschool"; rustregel ook in een training om mee te kijken.
+- Kosten Sherpa Forge: 209k tokens, 82 tool-uses, ongeveer 55 minuten.
+
 ## Bouwmoment 28 november (extra, branch claude/bouwmoment-28nov)
 
 - Opdracht coördinator: I-172 voorop (kaart van de omgeving), daarna I-166 tot en met I-171; I-173 en I-174 alleen in de Inbox (gedaan, hoogste code I-174). Eigenaar antwoordt niet: advies geldt, elke keuze in de melding.
