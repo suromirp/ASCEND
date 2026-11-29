@@ -23,8 +23,25 @@ FR = P(fra).difference(water).buffer(-4500).simplify(1500)
 nld = P(unary_union([p for p in parts(by['NLD']) if p.centroid.y > 50]))
 nb = P(unary_union([by['BEL'], by['DEU']])).buffer(2900)
 NL = nld.buffer(9000).buffer(-7500).difference(nb).simplify(400)
+# Spanje (PNOA van IGN-ES): het vasteland en de Balearen, zonder meren, 4,5 km van elke grens en kust (buiten
+# Spanje en op zee geeft PNOA een effen vlak); vereenvoudigd binnen 1,5 km, dus minstens 3 km erin. Zonder de
+# Canarische eilanden, Ceuta en Melilla.
+def inland(g, lakes_too=True):
+    if not lakes_too: return P(g)
+    w = [shape(f['geometry']) for f in lakes['features'] if shape(f['geometry']).intersects(g.envelope)]
+    return P(g).difference(P(unary_union(w))) if w else P(g)
+esp = unary_union([p for p in parts(by['ESP']) if p.centroid.y > 36.5 and p.centroid.x > -10])
+ES = inland(esp).buffer(-4500).simplify(1500)
+# Portugal (orthofoto's van DGT): het vasteland, zonder meren; buiten Portugal en op zee wit. Zelfde inzet.
+prt = unary_union([p for p in parts(by['PRT']) if p.centroid.x > -10 and p.centroid.y > 36.5])
+PT = inland(prt).buffer(-4500).simplify(1500)
+# Zwitserland met Liechtenstein (SWISSIMAGE van swisstopo): de meren tellen mee (de foto dekt ze), de grens
+# loopt door het Meer van Genève en het Bodenmeer. Zelfde inzet.
+CH = P(unary_union([by['CHE'], by['LIE']])).buffer(-4500).simplify(1500)
+# Oostenrijk (basemap.at): zonder meren (wit op het Bodenmeer), buiten het land geen tegel. Zelfde inzet.
+AT = inland(by['AUT']).buffer(-4500).simplify(1500)
 res = {}
-for name, g in [('NL', NL), ('FR', FR)]:
+for name, g in [('NL', NL), ('FR', FR), ('ES', ES), ('PT', PT), ('CH', CH), ('AT', AT)]:
     rings = []
     for p in parts(g):
         if p.area < 4e7: continue  # kleiner dan 40 km2: weg

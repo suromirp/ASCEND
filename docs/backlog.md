@@ -16,8 +16,6 @@ Hoogste code: I-198. Een nieuw punt krijgt het volgende nummer (zet het getal hi
 - [I-197] (29 november, Warden bij I-184) Een race-test: opslaan van de plek tegen een mislukte `clearTrainingPlace`.
 - [I-198] (29 november, Lookout) Na Langer en rijd en dan overslaan toont de overgeslagen rij in Week de lengte van het sjabloon (120 min) in plaats van de vaste lengte (55). Nagaan of dat zo moet en wat Toch doen terugzet.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
-- [I-104] Zin "Je rustige loop van <dag> krijgt dan geen korte test meer." (I-99) niet op het scherm gezien; alleen in tests. Bij de volgende Lookout meenemen.
-- [I-76] Luchtfoto buiten Nederland en Frankrijk (eigenaar 16 november 08:51): "waarom hebben we geen betere satellietfoto hier, je kan echt niet inzoomen". Buiten NL en FR valt de luchtfoto terug op EOX (Sentinel-2, ongeveer 10 m per pixel). Onderzoek per land een open nationale luchtfoto zoals PDOK en IGN (Portugal: de orthofoto van DGT; Spanje: PNOA van IGN-ES), met licentie, naamsvermelding en grensvlak volgens de valkuilen in koppelingen-en-data; daarna een vlak per land zoals NL en FR. Scout eerst, dan Sherpa.
 
 - [I-10] Profielendoorloop 14 november (verslagen in `docs/profielen/2026-11-14-*.md` op de branches `claude/profiel-*`; vier van vijf binnen, ziek-vakantie loopt). Moet, gegroepeerd, in volgorde van bouwen:
   Mag: zie de verslagen (back-upkaart op dag 1, dubbele zin na afronden, Kies je plaats landt op Weer en kleding, 0 km voor onbekend, afronding van weken).
@@ -63,6 +61,8 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-104] Zin "Je rustige loop van <dag> krijgt dan geen korte test meer." niet op het scherm gezien; alleen… (29 november, fc2a0fa)
+- [I-76] Luchtfoto buiten Nederland en Frankrijk (29 november, fc2a0fa)
 - [I-186] De plekregel herkent een sleuteltocht nog niet; die zou de buitenklok voor moeten gaan (29 november, e1ca8e2)
 - [I-185] Het voorstel met Akkoord "maak hem langer en rijd" bestaat nog niet (29 november, e1ca8e2)
 - [I-103] Token voor de zachte mint vulling (29 november, 4819448)
