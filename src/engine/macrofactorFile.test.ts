@@ -339,3 +339,16 @@ describe('an export with the sheet Exercises - 1-RM', () => {
     expect(importSummary(base, () => '').join(' ')).not.toContain('1RM');
   });
 });
+
+describe('importSummary met alleen gewicht (I-212)', () => {
+  it('noemt het gewicht en zegt dat krachttrainingen blijven liggen, zonder koppelregels', () => {
+    const lines = importSummary({ weight: { kg: 80, date: '2026-10-20', basis: 'trend', added: 3, offInSettings: false }, ignoredSheets: 0, weightOnly: { strengthInFile: true } }, (d) => d);
+    expect(lines[0]).toMatch(/^Gewicht: 80,0 kg/);
+    expect(lines).toContain('Krachttrainingen blijven liggen: die hou je bij in Forge.');
+    expect(lines.join(' ')).not.toMatch(/koppel|Workout Log|1RM|Programma/);
+  });
+  it('zonder kracht in het bestand geen regel over kracht', () => {
+    const lines = importSummary({ ignoredSheets: 0, weightOnly: { strengthInFile: false } }, (d) => d);
+    expect(lines).toEqual(['Gewicht: niet in dit bestand.']);
+  });
+});

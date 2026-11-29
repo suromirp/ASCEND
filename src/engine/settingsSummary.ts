@@ -102,7 +102,7 @@ import { resolveDropOnTraining } from './dropOnTraining';
 import { resolveWeekAfterChoice } from './weekKept';
 import { calisthenicsTrainings } from './trainingStyle';
 import type { SessionTemplate } from '../models/training';
-import { formatDateNL, formatDayMonthNL, localDateOf } from '../utils/dates';
+import { formatDateNL, formatDayMonthNL } from '../utils/dates';
 import { formatClock } from '../utils/clock';
 import { fetchedWhen } from './healthConnectRound';
 import { capitalize } from '../utils/capitalize';
@@ -375,6 +375,11 @@ function listWeights(list: number[]): string {
 // ---- de rijen ------------------------------------------------------------------
 
 // Wat deze telefoon en deze gegevens zijn, voor de voorwaarden in data/settingsLayout.ts.
+// De laatste dag met gewicht uit MacroFactor; sinds I-212 de enige stand van de koppeling.
+function lastMacroFactorWeight(s: AppSettings): string | undefined {
+  return (s.weightEntries ?? []).filter((e) => e.source === 'macrofactor').map((e) => e.date).sort().pop();
+}
+
 export function rowContext(f: SettingsFacts): RowContext {
   const support = f.notice?.support ?? 'ready';
   return {
@@ -1213,12 +1218,13 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
         : { checked: s.showWatchStatus !== false && s.showWatchStatusOnWeek !== false };
     case 'horloge-status-week':
       return { checked: s.showWatchStatus !== false && s.showWatchStatusOnWeek !== false };
-    case 'macrofactor':
-      return f.macroFactor?.readAt
-        ? { title: rowTitleOf('macrofactor'), value: formatDayMonthNL(localDateOf(f.macroFactor.readAt)) }
-        : { title: 'Export inlezen', value: 'Nog niet', dim: true, sub: 'Kracht en gewicht uit MacroFactor' };
-    case 'macrofactor-leidend':
-      return { checked: f.macroFactor?.leads !== false };
+    case 'macrofactor': {
+      // Het gewicht uit de voedingsapp blijft; krachttrainingen lees je niet meer in (I-212).
+      const last = lastMacroFactorWeight(s);
+      return last
+        ? { title: rowTitleOf('macrofactor'), value: formatDayMonthNL(last) }
+        : { title: rowTitleOf('macrofactor'), value: 'Nog niet', dim: true, sub: 'Gewicht uit MacroFactor' };
+    }
     case 'macrofactor-gewicht':
       return { checked: s.weightFromMacroFactor !== false };
     case 'datavelden':
@@ -1393,12 +1399,13 @@ function groupSummaryNow(page: SettingsPageId, f: SettingsFacts): GroupSummary {
     }
     case 'koppelingen': {
       const garmin = f.watch?.linked === true;
-      const mf = !!f.macroFactor?.readAt;
+      const mfDay = lastMacroFactorWeight(s);
+      const mf = !!mfDay;
       if (f.watchUnreadable && !mf) return { value: 'Niet te lezen', dim: true, sub: 'Probeer het zo opnieuw' };
       if (!garmin && !mf) return { value: 'Niet gekoppeld', dim: true, sub: 'Garmin en MacroFactor nog niet gekoppeld' };
       const parts = [
         garmin ? `Garmin${f.watch?.syncedAt ? ` om ${clock(f.watch.syncedAt)}` : ''}` : null,
-        mf && f.macroFactor?.readAt ? `MacroFactor ${formatDayMonthNL(localDateOf(f.macroFactor.readAt))}` : null,
+        mfDay ? `MacroFactor ${formatDayMonthNL(mfDay)}` : null,
       ].filter((p): p is string => p !== null);
       return garmin ? { value: 'Verbonden', dot: 'ok', sub: parts.join(', ') } : { value: 'MacroFactor', sub: parts.join(', ') };
     }

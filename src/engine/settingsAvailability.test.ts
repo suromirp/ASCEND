@@ -13,7 +13,7 @@ function facts(over: Partial<SettingsFacts> = {}): SettingsFacts {
   return {
     today: '2026-10-22',
     // Een eigen beenindex (nagemaakt), zodat ook Beenindex terug naar de standaard er staat.
-    settings: { strengthTrackedExternally: false, introSoundEnabled: true, legFactorLog: [{ at: '2026-01-01T07:00:00.000Z', factor: 1.15, source: 'akkoord' }] },
+    settings: { strengthTrackedExternally: false, introSoundEnabled: true, legFactorLog: [{ at: '2026-01-01T07:00:00.000Z', factor: 1.15, source: 'akkoord' }], weightEntries: [{ date: '2026-10-20', kg: 80, source: 'macrofactor' }] },
     dailyTimeBudget: {},
     pairing: 'automatic',
     position: { weekInProgram: 3, totalWeeks: 20, phaseName: 'Basis' },
@@ -80,7 +80,8 @@ describe('rowAvailability', () => {
     expect(rowAvailability('slaap', none)).toEqual({ available: false, reason: 'Zichtbaar zodra Garmin is gekoppeld of Health Connect aan staat', parent: 'garmin' });
     // Met Health Connect aan staan de keuzes er wel (de rij heet dan Gebruik van je gegevens).
     expect(rowAvailability('slaap', facts({ watch: watch({ linked: false }), healthConnect: { inApp: true, enabled: true } })).available).toBe(true);
-    expect(rowAvailability('macrofactor-leidend', none)).toMatchObject({ available: false, parent: 'macrofactor' });
+    // Gewicht gebruiken hangt sinds I-212 aan gewicht uit MacroFactor, niet aan een export van krachttrainingen.
+    expect(rowAvailability('macrofactor-gewicht', { ...none, settings: { ...none.settings, weightEntries: [] } })).toMatchObject({ available: false, parent: 'macrofactor' });
     expect(settingAvailabilityOnPage('horloge-gebruik', none).available).toBe(false);
     expect(settingAvailabilityOnPage('garmin', none).available).toBe(true);
     // Gewicht uit Health Connect staat in het blad Lichaamsgewicht zodra Health Connect aan staat.

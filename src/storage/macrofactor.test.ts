@@ -40,25 +40,21 @@ describe('the file', () => {
   it('punt I: ontkoppelen na een import wist readAt, het teken voor "gekoppeld" (state/useMacroFactor.ts#useMacroFactorLinked)', async () => {
     await importMacroFactorText(csv, 'workout-log.csv', new Date('2026-10-19T08:00:00.000Z'));
     expect(!!(await getMacroFactorState()).readAt).toBe(true);
-    expect(await readMacroFactorLinked()).toBe(true);
+    // Sinds I-212 nooit meer gekoppeld voor kracht, ook met een oude export op de telefoon.
+    expect(await readMacroFactorLinked()).toBe(false);
     await clearMacroFactorWorkouts();
     expect((await getMacroFactorState()).readAt).toBeUndefined();
     expect(await readMacroFactorLinked()).toBe(false);
   });
 
-  it('I-158: gekoppeld is readAt én leidend; zonder leads geen zin, na loskoppelen ook niet, oude stand zonder leads telt als leidend', async () => {
+  it('I-212: MacroFactor is nooit meer de bron van de zwaarte, wat er ook op de telefoon staat (de oude export blijft)', async () => {
     expect(await readMacroFactorLinked()).toBe(false);
     await importMacroFactorText(csv, 'workout-log.csv', new Date('2026-10-19T08:00:00.000Z'));
-    expect(await readMacroFactorLinked()).toBe(true);
-    await setMacroFactorLeads(false);
-    expect(await readMacroFactorLinked()).toBe(false);
     await setMacroFactorLeads(true);
-    expect(await readMacroFactorLinked()).toBe(true);
-    await clearMacroFactorWorkouts();
     expect(await readMacroFactorLinked()).toBe(false);
-    // Een oude back-up zonder leads-veld: leidend, dus met readAt gekoppeld.
+    expect((await getMacroFactorState()).workouts).toHaveLength(4);
     await MetaRepo.set('macrofactorWorkouts', { readAt: '2026-10-19T08:00:00.000Z', workouts: [], dismissed: [] });
-    expect(await readMacroFactorLinked()).toBe(true);
+    expect(await readMacroFactorLinked()).toBe(false);
   });
 
   it('refuses a wrong file with a Dutch message and keeps what was there', async () => {
