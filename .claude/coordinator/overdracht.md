@@ -82,3 +82,10 @@ Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen gre
 - Herkeur Lookout groen; melding na Akkoord zei 0 trainingen aangepast, hersteld in changeImpact.ts#describeChanges (190830a). Kaart bijgewerkt (3ce71ed). Main opnieuw gemerged na I-190 (d5f57fa).
 - Live: squash e1ca8e2 op main (Klaar: I-185, I-186), backlog:bij gedraaid. Melding naar session_01LnDpSjkesdr3Yd8mZZV9XL via eenmalige taak.
 - Bouwronde 29 nov I (I-76, I-104): luchtfoto erbij voor Spanje (PNOA), Portugal (OrtoSat 2023 boven Ortos 2018), Zwitserland (swisstopo) en Oostenrijk (basemap.at); Duitsland en Italië vallen af (geen open landelijke laag), Beieren kan later als de eigenaar in de Duitse Alpen loopt; geen nieuwe instelling, de bron volgt de plek. Besluit 2026-11-29-luchtfoto-buiten-nl-en-fr.md.
+
+## Bouwronde 29 november M (Sherpa Hoogtemeters, branch claude/bouwronde-29nov-m)
+
+- Opdracht eigenaar via coördinator (13:45): hoogtemeters eerst. Stap 2 (tegels Mapterhorn met PDOK-controle in NL, generieke adapter, tijdsgrens, terugval op de routeplanner), stap 3 toetsen naast besluit 23 nov, stap 4 (rangschikken met één tegel), instelling "Hoogtemeters bij twijfel" (Liever iets meer standaard, hoogstens +10 procent, alleen de keuze van de lus). Mag in twee squashes: stap 2 plus instelling eerst.
+- Instellingen-bestanden (settingsDefs, settingsSummary, groups/) pas raken als claude/bouwronde-29nov-l op main staat; dan main eerst mergen.
+- Gemeten 29 nov: CORS van tiles.mapterhorn.com en PDOK AHN WMS staat open (Access-Control-Allow-Origin *); ontcijferen in Chromium klopt op 0,11 m van PDOK.
+- Stand: stap 2 in de werkmap (tileHeights.ts, elevationTiles.ts, planner en routeblad), nog niets gecommit; tests en besluit 2026-11-29-hoogte-uit-tegels.md volgen.

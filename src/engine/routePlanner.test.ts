@@ -89,6 +89,20 @@ describe('Simpel: dezelfde helling op en af', () => {
     expect(Number.isFinite(p?.ascentM)).toBe(true);
   });
 
+  it('een lijn met hoogte uit Lidar-tegels telt met 2 m en neemt de bron mee', () => {
+    // Een helling van 40 m met tussendoor ruggetjes van 3 m: boven de drempel van Lidar, onder die van een model.
+    const eles = [0, 0, 10, 7, 17, 14, 24, 21, 31, 28, 40];
+    const points = eles.map((ele, i) => ({ ...offsetPoint(START, 0, i * 60), ele }));
+    const height = { source: 'mapterhorn' as const, kind: 'lidar' as const, checked: 'pdok' as const };
+    const fromTiles = composeSimple({ source: 'brouter', points, height }, { distanceKm: 4, ascentM: 100 });
+    const fromPlanner = composeSimple({ source: 'brouter', points }, { distanceKm: 4, ascentM: 100 });
+    expect(fromTiles?.height).toEqual(height);
+    expect(fromPlanner?.height).toBeUndefined();
+    // Per keer op en af telt de lijn uit de tegels de ruggetjes mee (52 m), die van de routeplanner niet (40 m).
+    const perRepeat = (p: typeof fromTiles) => (p ? p.ascentM / (p.repeats ?? 1) : 0);
+    expect(perRepeat(fromTiles)).toBeGreaterThan(perRepeat(fromPlanner));
+  });
+
   it('een lege lijn of één punt geeft geen lus', () => {
     expect(composeSimple({ source: 'brouter', points: [] }, { distanceKm: 6, ascentM: 100 })).toBeUndefined();
     expect(composeSimple({ source: 'brouter', points: [{ ...START, ele: 5 }] }, { distanceKm: 6, ascentM: 100 })).toBeUndefined();

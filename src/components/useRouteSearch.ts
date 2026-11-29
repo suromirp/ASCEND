@@ -122,6 +122,8 @@ export interface RouteSearchModel {
   // Eén regel als de kaart van de omgeving ontbrak of oud was; anders leeg (engine/routePlanner.ts#mapAgeLine).
   mapLine: string;
   sources: string[];
+  // De hoogte van een getoonde lus kwam uit de tegels van Mapterhorn (integrations/elevationTiles.ts).
+  heightFromTiles?: boolean;
   parts: RouteSheetPart[];
   retry: () => void;
   // Je plek lukte niet: de reden, en of er een Thuis is om te kiezen. Geen zoektocht tot een tik.
@@ -534,12 +536,13 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     ? { ...reversedPlans, [variant.style]: { ok: true, proposal: variant.proposal } }
     : reversedPlans;
   const sources = plans ? [...new Set(order.flatMap((s) => { const o = plans[s]; return o.ok ? [SOURCE_NAME[o.proposal.source]] : []; }))] : [];
+  const heightFromTiles = !!plans && order.some((s) => { const o = plans[s]; return o.ok && o.proposal.height?.source === 'mapterhorn'; });
   const okStyles = plans ? order.filter((s) => plans[s].ok) : [];
   const picked = chosen && okStyles.includes(chosen) ? chosen : okStyles[0];
   const pickedOutcome = plans && picked ? plans[picked] : undefined;
   const mapRoutes = plans ? okStyles.flatMap((s) => { const o = plans[s]; return o.ok ? [{ style: s, points: o.proposal.points }] : []; }) : [];
   const pickedRoute = mapRoutes.find((r) => r.style === picked);
-  const pieces = pickedOutcome?.ok ? loopPieces(pickedOutcome.proposal.points) : [];
+  const pieces = pickedOutcome?.ok ? loopPieces(pickedOutcome.proposal.points, pickedOutcome.proposal.height?.kind) : [];
 
   const startAdjust = (next: LoopAdjust, action: AdjustAction) => dispatch({ type: 'adjust', base: adjustBase, attempt, keyBase, next, action, style: picked });
   const setAdjustFail = (line: string) => dispatch({ type: 'failLine', line, key });
@@ -670,6 +673,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     // Ontbrak de kaart, dan zegt de regel bovenaan het al (mapRetry); hier alleen een oude kaart.
     mapLine: plans && !showMapRetry ? mapAgeLine(plans) : '',
     sources,
+    heightFromTiles,
     parts: routeSheetParts(stage, plans ? { anyOk: okStyles.length > 0, anyFailed: order.some((s) => !plans[s].ok), mapMissing: showMapRetry, priority: choiceRows.length > 0, plus: !!plus } : undefined),
     retry: () => setAttempt((n) => n + 1),
     ask: start.ask,

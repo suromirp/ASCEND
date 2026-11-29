@@ -11,7 +11,7 @@
 import type { NearbyTerrain, TerrainFailure, TerrainFeature } from '../models/nearbyTerrain';
 import type { AvoidArea, RouteAnswer, RouteFailure, RouteFn, RoutePoint, RouteProposal, RouteTarget, RoutedLine, WalkRates } from '../models/route';
 import { crossesAny, insideAny, tooTiny } from './routeAdjust';
-import { isNearlyFlat, modelThresholdM } from './elevation';
+import { isNearlyFlat, lineThresholdM } from './elevation';
 import { ASCENT_DEAD_BAND_M, ascentOf, bearing, bigRoadMeters, cumulative, deadEnds, lineLength, loopDeadEnds, metersBetween, offsetPoint, repeatedShare, withoutDeadEnds } from './routeGeometry';
 import { formatNumberNL } from '../utils/number';
 import { hikeMinutes, NORM_WALK_RATES, walkTimeText } from './hikeTarget';
@@ -315,12 +315,12 @@ export function cutAt(points: RoutePoint[], meters: number): RoutePoint[] {
 
 function proposal(style: RouteProposal['style'], line: RoutedLine, points: RoutePoint[], extra: Partial<RouteProposal> = {}): RouteProposal {
   // Eén drempel per lijn van de routeplanner, ook als de lus er een stuk van is.
-  const ascentM = ascentOf(points, modelThresholdM(line.points.map((p) => p.ele)));
+  const ascentM = ascentOf(points, lineThresholdM(line.points.map((p) => p.ele), line.height?.kind));
   // Een lus telt zijn takken zonder de aanloop (het pad naar de eerste kruising); heen en terug telt alles.
   const ends = (style === 'adventure' ? loopDeadEnds(points) : deadEnds(points)).length;
   const bigRoadM = bigRoadMeters(points);
   return {
-    style, source: line.source, points, distanceM: lineLength(points), ascentM, repeatedShare: repeatedShare(points),
+    style, source: line.source, ...(line.height ? { height: line.height } : {}), points, distanceM: lineLength(points), ascentM, repeatedShare: repeatedShare(points),
     ...(ends > 0 ? { deadEnds: ends } : {}), ...(bigRoadM > 0 ? { bigRoadM } : {}), ...extra,
   };
 }
@@ -342,7 +342,7 @@ export function composeSimple(line: RoutedLine, target: RouteTarget, loop?: Loop
   const up = line.points.slice(climb.foot, climb.top + 1);
   const down = reversed(up);
   // De drempel van de hele lijn, ook voor de stukken: anders telt de som van de delen anders dan het geheel.
-  const threshold = modelThresholdM(line.points.map((p) => p.ele));
+  const threshold = lineThresholdM(line.points.map((p) => p.ele), line.height?.kind);
   const base = ascentOf(approach, threshold) + ascentOf(reversed(approach), threshold);
   const perRepeat = Math.max(climb.heightM, ascentOf(up, threshold) + ascentOf(down, threshold));
   const repeats = loop
@@ -432,7 +432,7 @@ export async function proposeSimple(input: PlanInput, route: RouteFn, spare?: Ro
     }
     seen.push(answer.line.points);
     const anchored = input.anchor ? anchorLine(answer.line.points, input.start, false) : { points: answer.line.points, gapM: 0 };
-    const line: RoutedLine = { source: answer.line.source, points: anchored.points };
+    const line: RoutedLine = { ...answer.line, points: anchored.points };
     const made = flat ? composeOutAndBack(line, input.target) : composeSimple(line, input.target);
     if (!made || !usable(input, made)) continue;
     if (anchored.gapM >= START_GAP_NOTE_M) made.startGapM = anchored.gapM;
@@ -445,7 +445,7 @@ export async function proposeSimple(input: PlanInput, route: RouteFn, spare?: Ro
     // De lus in beide richtingen: de helling met de kortste aanloop past meestal het best.
     for (const points of [spare.points, reversed(spare.points)]) {
       const line = tallestClimbLine(points);
-      const made = line ? composeSimple({ source: spare.source, points: line }, input.target) : undefined;
+      const made = line ? composeSimple({ ...spare, points: line }, input.target) : undefined;
       if (made && usable(input, made) && better(made, best, input.target, score)) best = made;
     }
   }
@@ -507,7 +507,7 @@ export async function proposeSimpleChoices(input: PlanInput & { loop: LoopOption
     }
     seen.push(answer.line.points);
     const anchored = input.anchor ? anchorLine(answer.line.points, input.start, false) : { points: answer.line.points, gapM: 0 };
-    const both = bothFrom({ source: answer.line.source, points: anchored.points }, input);
+    const both = bothFrom({ ...answer.line, points: anchored.points }, input);
     if (!both) continue;
     // Begint de lus op de voet, dan ligt het pad bij je plek niet op de lus: geen regel erover.
     if (anchored.gapM >= START_GAP_NOTE_M) {
@@ -519,7 +519,7 @@ export async function proposeSimpleChoices(input: PlanInput & { loop: LoopOption
     // Geen helling van de kaart (of geen kaart): de hoogste helling op de avontuurlijke lus, in beide richtingen.
     for (const points of [spare.points, reversed(spare.points)]) {
       const line = tallestClimbLine(points);
-      const both = line ? bothFrom({ source: spare.source, points: line }, input) : undefined;
+      const both = line ? bothFrom({ ...spare, points: line }, input) : undefined;
       if (both && steeper(both.distance, best?.distance)) best = both;
     }
   }
@@ -903,7 +903,7 @@ export async function proposeRoutes(input: PlanInput, route: RouteFn): Promise<R
   const adventure = await safe(proposeAdventure(input, route));
   // Geen pad bij het startpunt: Simpel vraagt hetzelfde punt en krijgt hetzelfde antwoord.
   const noStart = !adventure.ok && adventure.at === 'start';
-  const spare: RoutedLine | undefined = adventure.ok ? { source: adventure.proposal.source, points: adventure.proposal.points } : undefined;
+  const spare: RoutedLine | undefined = adventure.ok ? { source: adventure.proposal.source, points: adventure.proposal.points, ...(adventure.proposal.height ? { height: adventure.proposal.height } : {}) } : undefined;
   const { loop } = input;
   const errorBoth = (): Record<LoopPriority, PlanOutcome> => ({ ascent: { ok: false, reason: 'error' }, distance: { ok: false, reason: 'error' } });
   const choices = loop && !noStart ? await proposeSimpleChoices({ ...input, loop }, route, spare).catch(errorBoth) : undefined;
