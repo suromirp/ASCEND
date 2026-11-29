@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_RADIUS_M, OVERPASS_QUERY_TIMEOUT_S, OVERPASS_SPARE_URL, OVERPASS_URL, OVERPASS_TIMEOUT_MS, distanceMeters, elevationUrl, fetchNearbyTerrain, fetchNearbyTerrainResult, fetchScenery, adventureQuery, mapAdventure, fetchAdventurePlaces, mapElevation, mapOverpass, overpassQuery, sceneryQuery } from './overpass';
+import { resetOverpassCooldown } from './overpass';
 
 // Nagemaakte plek en antwoorden: geen netwerk, geen echte plaats.
 const place = { name: 'Ergens', lat: 52.123456, lon: 5.654321 };
@@ -278,5 +279,51 @@ describe('avontuurlijke plekken (I-216)', () => {
   it('beide servers weg: een reden, geen lijst', async () => {
     const r = await fetchAdventurePlaces(place, 25_000, { fetchImpl: as(vi.fn(async () => json({}, 429))) });
     expect(r.ok).toBe(false);
+  });
+});
+
+// Elke test begint zonder 429 van een eerdere test (I-219).
+beforeEach(() => resetOverpassCooldown());
+
+describe('I-219: een lichtere vraag en 30 s na een 429', () => {
+  const where = { name: '', lat: 52.12, lon: 5.65 };
+  it('maxsize 32 MiB, alleen vaste waarden vooraan, van de velden alleen sports_ground', () => {
+    for (const q of [overpassQuery(where), sceneryQuery(where)]) expect(q).toContain('[maxsize:33554432]');
+    const q = overpassQuery(where);
+    expect(q).not.toMatch(/\["(natural|highway|leisure)"~/);
+    expect(q).toContain('nwr["natural"="hill"]');
+    expect(q).toContain('nwr["natural"="peak"]');
+    expect(q).toContain('way["highway"="footway"]["surface"~');
+    expect(q).toContain('nwr["leisure"="sports_ground"]');
+    expect(q).not.toContain('pitch');
+  });
+
+  it('na een 429 van de hoofdserver vraagt een nieuwe poging binnen 30 s alleen de reserve, daarna weer beide', async () => {
+    const urls: string[] = [];
+    let status = 429;
+    const f = (async (url: string) => {
+      urls.push(String(url));
+      if (String(url) === OVERPASS_URL && status !== 200) return new Response('', { status });
+      return new Response(JSON.stringify({ elements: [] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-11-29T08:00:00.000Z'));
+      expect((await fetchNearbyTerrainResult(where, { fetchImpl: f })).ok).toBe(true);
+      expect(urls).toEqual([OVERPASS_URL, OVERPASS_SPARE_URL]);
+      urls.length = 0;
+      vi.setSystemTime(new Date('2026-11-29T08:00:20.000Z'));
+      expect((await fetchNearbyTerrainResult(where, { fetchImpl: f })).ok).toBe(true);
+      expect(urls).toEqual([OVERPASS_SPARE_URL]);
+      urls.length = 0;
+      expect((await fetchNearbyTerrainResult(where, { fetchImpl: f, automatic: true })).ok).toBe(false);
+      expect(urls).toEqual([]);
+      status = 200;
+      vi.setSystemTime(new Date('2026-11-29T08:00:31.000Z'));
+      await fetchNearbyTerrainResult(where, { fetchImpl: f });
+      expect(urls).toEqual([OVERPASS_URL]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

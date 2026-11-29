@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MetaRepo, wipeAllData } from './database';
 import { buildBackupEnvelope } from './backupExport';
-import { clearExactTerrain, getNearbyTerrain, getTerrainFailure, grantTerrainConsent, hasTerrainConsent, refreshNearbyTerrain, terrainKey, TERRAIN_FETCH_DAYS } from './nearbyTerrain';
+import { clearExactTerrain, coveringTerrain, getNearbyTerrain, getTerrainFailure, grantTerrainConsent, hasTerrainConsent, prefetchPlaceTerrain, refreshNearbyTerrain, terrainKey, TERRAIN_FETCH_DAYS, TERRAIN_MAX_PLACES, TERRAIN_SHORT_DAYS, TERRAIN_SHORT_PLACES } from './nearbyTerrain';
+import { SettingsRepo } from './databaseSettings';
 import { OVERPASS_SPARE_URL } from '../integrations/overpass';
+import { resetOverpassCooldown } from '../integrations/overpass';
 
 // Nagemaakte plekken en antwoorden: geen netwerk.
 const place = { name: 'Ergens', lat: 52.123456, lon: 5.654321 };
@@ -55,7 +57,7 @@ describe('heuvels in de buurt in de opslag', () => {
     expect(terrainKey(point, true)).toBe('52.1235,5.6543');
     expect(await getNearbyTerrain(point, true)).toEqual(exact);
     // De afgeronde plek is een andere sleutel: die is er nog niet.
-    expect(await getNearbyTerrain(point)).toBeUndefined();
+    expect(await getNearbyTerrain(point, false, false)).toBeUndefined();
     await refreshNearbyTerrain(point, { fetchImpl: as(f), exact: true });
     expect(f).toHaveBeenCalledTimes(1);
   });
@@ -66,7 +68,7 @@ describe('heuvels in de buurt in de opslag', () => {
     await refreshNearbyTerrain(point, { fetchImpl: as(f), exact: true });
     await refreshNearbyTerrain(place, { fetchImpl: as(f) });
     await clearExactTerrain();
-    expect(await getNearbyTerrain(point, true)).toBeUndefined();
+    expect(await getNearbyTerrain(point, true, false)).toBeUndefined();
     expect(await getNearbyTerrain(place)).toBeDefined();
     expect(JSON.stringify(await MetaRepo.get('nearbyTerrain'))).not.toContain('52.1235');
   });
@@ -81,9 +83,9 @@ describe('heuvels in de buurt in de opslag', () => {
       return new Response(JSON.stringify(answer), { status: 200 });
     });
     expect(await refreshNearbyTerrain(point, { fetchImpl: as(slow), exact: true })).toBeDefined();
-    expect(await getNearbyTerrain(point, true)).toBeUndefined();
+    expect(await getNearbyTerrain(point, true, false)).toBeUndefined();
     // Ook een ander gewist punt komt niet terug via de oude lezing.
-    expect(await getNearbyTerrain(other, true)).toBeUndefined();
+    expect(await getNearbyTerrain(other, true, false)).toBeUndefined();
     expect(JSON.stringify(await MetaRepo.get('nearbyTerrain'))).not.toMatch(/52\.1235|51\.4321/);
   });
 
@@ -94,7 +96,7 @@ describe('heuvels in de buurt in de opslag', () => {
       return new Response('', { status: 500 });
     });
     expect(await refreshNearbyTerrain(point, { fetchImpl: as(failAfterClear), exact: true })).toBeUndefined();
-    expect(await getNearbyTerrain(point, true)).toBeUndefined();
+    expect(await getNearbyTerrain(point, true, false)).toBeUndefined();
   });
 
   it('een afgeronde plek wordt gewoon bewaard, ook als intussen de exacte punten gewist worden', async () => {
@@ -106,7 +108,7 @@ describe('heuvels in de buurt in de opslag', () => {
     });
     await refreshNearbyTerrain(place, { fetchImpl: as(slow) });
     expect(await getNearbyTerrain(place)).toBeDefined();
-    expect(await getNearbyTerrain(point, true)).toBeUndefined();
+    expect(await getNearbyTerrain(point, true, false)).toBeUndefined();
   });
 
   it('een afgeronde zoektocht schrijft een punt dat intussen gewist wordt niet terug (wis niet afgewacht)', async () => {
@@ -120,7 +122,7 @@ describe('heuvels in de buurt in de opslag', () => {
     await refreshNearbyTerrain(place, { fetchImpl: as(slow) });
     await clearing;
     expect(await getNearbyTerrain(place)).toBeDefined();
-    expect(await getNearbyTerrain(point, true)).toBeUndefined();
+    expect(await getNearbyTerrain(point, true, false)).toBeUndefined();
     expect(JSON.stringify(await MetaRepo.get('nearbyTerrain'))).not.toContain('52.1235');
   });
 
@@ -140,7 +142,7 @@ describe('heuvels in de buurt in de opslag', () => {
     await clearing;
     expect(await getNearbyTerrain(place)).toBeDefined();
     expect(await getNearbyTerrain(second)).toBeDefined();
-    expect(await getNearbyTerrain(point, true)).toBeUndefined();
+    expect(await getNearbyTerrain(point, true, false)).toBeUndefined();
   });
 
   it('een exacte zoektocht die loopt tijdens een niet afgewachte wis bewaart zijn punt niet', async () => {
@@ -152,7 +154,7 @@ describe('heuvels in de buurt in de opslag', () => {
     });
     expect(await refreshNearbyTerrain(point, { fetchImpl: as(slow), exact: true })).toBeDefined();
     await clearing;
-    expect(await getNearbyTerrain(point, true)).toBeUndefined();
+    expect(await getNearbyTerrain(point, true, false)).toBeUndefined();
   });
 
   it('de sleutel van een exact punt rondt zoals de plek die bewaard wordt', () => {
@@ -162,10 +164,15 @@ describe('heuvels in de buurt in de opslag', () => {
     }
   });
 
-  it('bewaart hoogstens zes plekken', async () => {
-    for (let i = 0; i < 8; i++) await refreshNearbyTerrain({ name: '', lat: 50 + i, lon: 5 }, { fetchImpl: as(ok()), now: new Date(Date.UTC(2026, 10, 1 + i)) });
-    expect(await getNearbyTerrain({ name: '', lat: 50, lon: 5 })).toBeUndefined();
-    expect(await getNearbyTerrain({ name: '', lat: 57, lon: 5 })).toBeDefined();
+  it('bewaart hoogstens dertig plekken, met de instelling uit zes', async () => {
+    const at = (i: number) => ({ name: '', lat: 40 + i * 0.5, lon: 5 });
+    for (let i = 0; i < 32; i++) await refreshNearbyTerrain(at(i), { fetchImpl: as(ok()), now: new Date(Date.UTC(2026, 10, 1, i)) });
+    expect(TERRAIN_MAX_PLACES).toBe(30);
+    expect(await getNearbyTerrain(at(1), false, false)).toBeUndefined();
+    expect(await getNearbyTerrain(at(2), false, false)).toBeDefined();
+    await SettingsRepo.set({ terrainKeepLong: false });
+    await refreshNearbyTerrain(at(40), { fetchImpl: as(ok()), now: new Date(Date.UTC(2026, 10, 3)) });
+    expect(Object.keys((await MetaRepo.get<Record<string, unknown>>('nearbyTerrain')) ?? {})).toHaveLength(TERRAIN_SHORT_PLACES);
   });
 
   it('bewaart de naam en exacte positie niet, en gaat nooit mee in de back-up', async () => {
@@ -199,6 +206,8 @@ describe('de reden van een mislukte kaart en de twee stappen (I-172)', () => {
     expect(failure?.tries.map((t) => [t.server, t.kind, t.status])).toEqual([['main', 'refused', 429], ['spare', 'refused', 429]]);
     // Bewaard op dit toestel, ook na het geheugen (zelfde sleutelruimte als de cache, zonder naam).
     expect(JSON.stringify(await MetaRepo.get('nearbyTerrainFailure'))).not.toContain('Ergens');
+    // Na 30 s mag de vraag weer (I-219).
+    resetOverpassCooldown();
     await refreshNearbyTerrain(place, { fetchImpl: as(ok()), now });
     expect(await getTerrainFailure(place)).toBeUndefined();
   });
@@ -244,5 +253,78 @@ describe('de reden van een mislukte kaart en de twee stappen (I-172)', () => {
     await clearExactTerrain();
     expect(await getTerrainFailure(exact, true)).toBeUndefined();
     expect(JSON.stringify(await MetaRepo.get('nearbyTerrainFailure') ?? {})).not.toContain('51.4321');
+  });
+});
+
+// Elke test begint zonder 429 van een eerdere test (I-219).
+beforeEach(() => resetOverpassCooldown());
+
+describe('I-219: terugval, bewaren en vooraf ophalen', () => {
+  const fail = () => vi.fn(async () => new Response('', { status: 504 }));
+  const now = new Date('2026-11-29T08:00:00.000Z');
+
+  it('nieuw startpunt 300 m naast een bewaarde plek, de kaart faalt: de kaart van die plek als oude kaart, opnieuw gemeten, niet bewaard', async () => {
+    await refreshNearbyTerrain(place, { fetchImpl: as(ok()), now });
+    const start = { name: '', lat: 52.1227, lon: 5.6544 };
+    const got = await refreshNearbyTerrain(start, { fetchImpl: as(fail()), exact: true, now });
+    expect(got?.stale).toBe(true);
+    expect(got?.place).toEqual({ name: '', lat: 52.1227, lon: 5.6544 });
+    expect(got?.features[0].distanceM).toBeLessThan(500);
+    expect(await getNearbyTerrain(start, true, false)).toBeUndefined();
+    // Zonder netwerk of na de tijdgrens leest de zoektocht de cache: ook dan de plek vlakbij.
+    expect((await getNearbyTerrain(start, true))?.stale).toBe(true);
+    // Te ver van het midden: de cirkel dekt het punt niet ruim genoeg.
+    expect(coveringTerrain({ a: (await getNearbyTerrain(place))! }, { name: '', lat: 52.145, lon: 5.65 })).toBeUndefined();
+  });
+
+  it('een kaart over zijn tijd die niet ververst kan worden, is stale; vers niet', async () => {
+    await refreshNearbyTerrain(place, { fetchImpl: as(ok()), now });
+    expect((await refreshNearbyTerrain(place, { fetchImpl: as(fail()), now }))?.stale).toBeUndefined();
+    const later = new Date(now.getTime() + (TERRAIN_FETCH_DAYS + 1) * 86_400_000);
+    expect((await refreshNearbyTerrain(place, { fetchImpl: as(fail()), now: later }))?.stale).toBe(true);
+    expect((await getNearbyTerrain(place, false, false))?.stale).toBeUndefined();
+  });
+
+  it('met de instelling uit geldt 30 dagen', async () => {
+    await SettingsRepo.set({ terrainKeepLong: false });
+    const f = ok();
+    await refreshNearbyTerrain(place, { fetchImpl: as(f), now });
+    await refreshNearbyTerrain(place, { fetchImpl: as(f), now: new Date(now.getTime() + (TERRAIN_SHORT_DAYS + 1) * 86_400_000) });
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+
+  it('vooraf ophalen: alleen na de toestemming, met de instelling aan, zonder verse kaart en na een fout pas de dag erna', async () => {
+    const f = ok();
+    expect(await prefetchPlaceTerrain(place, { fetchImpl: as(f), now })).toBe('skipped');
+    await grantTerrainConsent();
+    await SettingsRepo.set({ terrainPrefetch: false });
+    expect(await prefetchPlaceTerrain(place, { fetchImpl: as(f), now })).toBe('skipped');
+    expect(f).not.toHaveBeenCalled();
+    await SettingsRepo.set({ terrainPrefetch: true });
+    expect(await prefetchPlaceTerrain(place, { fetchImpl: as(f), now })).toBe('fetched');
+    expect(await prefetchPlaceTerrain(place, { fetchImpl: as(f), now })).toBe('skipped');
+    const other = { name: '', lat: 48.5, lon: 7.5 };
+    const bad = fail();
+    expect(await prefetchPlaceTerrain(other, { fetchImpl: as(bad), now })).toBe('failed');
+    expect(await prefetchPlaceTerrain(other, { fetchImpl: as(bad), now: new Date(now.getTime() + 3_600_000) })).toBe('skipped');
+    expect(bad).toHaveBeenCalledTimes(2);
+  });
+
+  it('vooraf ophalen na een 429: geen enkele vraag binnen 30 s', async () => {
+    await grantTerrainConsent();
+    const busy = vi.fn(async () => new Response('', { status: 429 }));
+    await refreshNearbyTerrain(place, { fetchImpl: as(busy), now });
+    const calls = busy.mock.calls.length;
+    const f = ok();
+    expect(await prefetchPlaceTerrain({ name: '', lat: 48.5, lon: 7.5 }, { fetchImpl: as(f), now })).toBe('skipped');
+    expect(f).not.toHaveBeenCalled();
+    expect(busy).toHaveBeenCalledTimes(calls);
+    // Overgeslagen is geen fout: geen reden bewaard, dus na de 30 s mag hij meteen.
+    expect(await getTerrainFailure({ name: '', lat: 48.5, lon: 7.5 })).toBeUndefined();
+    const other = { name: '', lat: 47.5, lon: 7.5 };
+    expect(await refreshNearbyTerrain(other, { fetchImpl: as(f), now })).toBeUndefined();
+    expect(await getTerrainFailure(other)).toBeUndefined();
+    resetOverpassCooldown();
+    expect(await prefetchPlaceTerrain({ name: '', lat: 48.5, lon: 7.5 }, { fetchImpl: as(f), now })).toBe('fetched');
   });
 });

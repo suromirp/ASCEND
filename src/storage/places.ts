@@ -15,7 +15,7 @@ import { migratePlaces, readPlace, readPlaceList, readSavedRoute, readSavedRoute
 import { homeFromStartPoint, homeOf, withHomePoint } from '../engine/places';
 import { validStartPoint } from '../engine/routeStart';
 import type { Place, PlaceSource, SavedRoute, SavedRouteChoice } from '../models/place';
-import { keepAtPlace, type KeepAtPlace } from '../engine/placeRoutes';
+import { keepAtPlace, keepWatchTrack, type KeepAtPlace, type WatchKeep } from '../engine/placeRoutes';
 import type { RoutePoint } from '../models/route';
 import { todayISO } from '../utils/dates';
 import { forgetPlaceChoices } from './startPlaceChoice';
@@ -171,6 +171,35 @@ export function keepRouteAtPlace(
         await meta.write({ [SAVED_ROUTES_KEY]: [...store.routes.filter((r) => r.id !== valid.id), valid] });
         changed(meta);
       }
+      return result;
+    } catch {
+      return undefined;
+    }
+  });
+}
+
+// Bewaar deze route uit een horlogeloop (I-210): lezen, beslissen (engine/placeRoutes.ts#keepWatchTrack) en schrijven
+// in één stap van de wachtrij. Het spoor komt binnen als argument en wordt hier nergens bewaard: alleen de route,
+// en bij Bewaar als plek de plek. `undefined`: lezen of schrijven mislukte.
+export function keepWatchRouteInStore(
+  input: Omit<Parameters<typeof keepWatchTrack>[0], 'places' | 'routes'>,
+  meta: PlacesMeta = metaRepo,
+): Promise<WatchKeep | undefined> {
+  return serial(async () => {
+    try {
+      const store = await readStore(meta);
+      const result = keepWatchTrack({ ...input, places: store.places, routes: store.routes });
+      if (result.kind === 'none' || result.kind === 'full') return result;
+      const route = readSavedRoute(result.route);
+      if (!route) return undefined;
+      const puts: Record<string, unknown> = { [SAVED_ROUTES_KEY]: [...store.routes.filter((r) => r.id !== route.id), route] };
+      if (result.kind === 'placed') {
+        const place = readPlace(result.place);
+        if (!place) return undefined;
+        puts[PLACES_KEY] = migratePlaces([...store.places, place]).list ?? [];
+      }
+      await meta.write(puts);
+      changed(meta);
       return result;
     } catch {
       return undefined;

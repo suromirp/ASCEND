@@ -5,14 +5,15 @@
 //   Ligt er al bijna dezelfde route (sameRoute), dan krijgt die alleen de training erbij; nooit dubbel. Een plek
 //   met ROUTES_PER_PLACE_MAX routes krijgt er geen bij: niets bewaards verdwijnt vanzelf.
 // - sessionRouteFromSaved: een bewaarde route als route voor deze ene training (de tik op een voorgestelde plek).
+// - keepWatchTrack: Bewaar deze route uit een horlogeloop (I-210), bij de plek waar hij begint of als nieuwe plek.
 // - keptLine: de uitkomst in één regel.
 // - routeShapePath: de lijnvorm van een route als SVG-pad, zonder kaart en zonder netwerk.
 // Plant niets: een route verandert de minuten of de dag van een training nooit. Logs veranderen nooit.
 
 import type { RoutePoint, RouteProposal } from '../models/route';
 import type { SessionRoute } from '../models/sessionRoute';
-import { ROUTE_MAX_POINTS, ROUTE_NAME_MAX, type Place, type SavedRoute, type SavedRouteChoice } from '../models/place';
-import { NEAR_PLACE_M, nearestPlace, simplifyTrack } from './places';
+import { PLACE_NAME_MAX, ROUTE_MAX_POINTS, ROUTE_NAME_MAX, type Place, type SavedRoute, type SavedRouteChoice } from '../models/place';
+import { NEAR_PLACE_M, nearestPlace, simplifyTrack, trackFacts } from './places';
 import { metersBetween } from './routeGeometry';
 import { toSegmentM } from './routeAdjust';
 import { roundExact } from './routeStart';
@@ -112,6 +113,79 @@ export function keepAtPlace(input: {
       chosenFor: [choice],
     },
   };
+}
+
+// ---------- Een route uit een horlogeloop (I-210) ----------
+// Besluit docs/beslissingen/2026-11-29-route-uit-horlogeloop.md. Het spoor komt pas na jouw tik van de bron, gaat
+// hier dun gemaakt de route in en wordt daarna losgelaten: alleen de route wordt bewaard, net als bij een lus.
+
+export type WatchKeep = KeepAtPlace | { kind: 'placed'; place: Place; route: SavedRoute };
+
+// De naam: "Loop 8,2 km" of "Wandeling 8,2 km"; hoogstens ROUTE_NAME_MAX tekens.
+export const watchRouteName = (walk: boolean, distanceM: number) => `${walk ? 'Wandeling' : 'Loop'} ${kmText(distanceM)}`.slice(0, ROUTE_NAME_MAX);
+
+// Wat Bewaar deze route doet met het spoor van één loop. Begint hij bij een bewaarde plek, dan komt de route daar
+// (dezelfde route twee keer geeft er één). Anders niets, of met `newPlace` (de tik op Bewaar als plek) een nieuwe plek
+// op het eerste punt met de route erbij. `choice` alleen als de loop bij een geplande training hoort: dan telt hij mee.
+export function keepWatchTrack(input: {
+  track: readonly RoutePoint[];
+  walk: boolean;
+  places: readonly Place[];
+  routes: readonly SavedRoute[];
+  today: string;
+  choice?: SavedRouteChoice;
+  newId: string;
+  newPlace?: { id: string; name: string };
+}): WatchKeep {
+  const { track, walk, places, routes, today, choice, newId, newPlace } = input;
+  const thin = simplifyTrack(track, ROUTE_MAX_POINTS);
+  const first = thin[0];
+  if (!first || thin.length < 2) return { kind: 'none' };
+  const facts = trackFacts(track);
+  const points = thin.map((p) => ({ ...roundExact(p), ...(p.ele !== undefined && finite(p.ele) ? { ele: Math.round(p.ele * 10) / 10 } : {}) }));
+  const candidate = { distanceM: facts.distanceM, ascentM: facts.ascentM, points };
+  const route = (placeId: string): SavedRoute => ({
+    id: newId,
+    placeId,
+    name: watchRouteName(walk, facts.distanceM),
+    source: 'watch',
+    ...candidate,
+    createdAt: today,
+    ...(choice ? { chosenFor: [choice] } : {}),
+  });
+  const place = nearestPlace(first, places, NEAR_PLACE_M);
+  if (!place) {
+    if (!newPlace) return { kind: 'none' };
+    const start = roundExact(first);
+    const made: Place = { id: newPlace.id, name: newPlace.name.slice(0, PLACE_NAME_MAX), lat: start.lat, lon: start.lon, source: 'watch', createdAt: today };
+    return { kind: 'placed', place: made, route: route(made.id) };
+  }
+  const own = routes.filter((r) => r.placeId === place.id);
+  const same = own.find((r) => sameRoute(r, candidate));
+  if (same) return { kind: 'same', place, route: choice ? withChoice(same, choice) : same };
+  if (own.length >= ROUTES_PER_PLACE_MAX) return { kind: 'full', place };
+  return { kind: 'new', place, route: route(place.id) };
+}
+
+export type WatchRouteOutcome =
+  | WatchKeep
+  | { kind: 'noTrack' } // de loop heeft geen spoor (loopband, horloge zonder GPS)
+  | { kind: 'failed' } // geen netwerk, geen koppeling of te laat
+  | { kind: 'notSaved' }; // het spoor kwam, bewaren lukte niet
+
+// De uitkomst in één regel onder de knop.
+export function watchRouteLine(outcome: WatchRouteOutcome | undefined): string {
+  if (!outcome) return '';
+  switch (outcome.kind) {
+    case 'new': return `Bewaard bij ${outcome.place.name}.`;
+    case 'same': return `Deze route staat al bij ${outcome.place.name}.`;
+    case 'placed': return `Bewaard als plek ${outcome.place.name}, met de route. De naam pas je aan bij Je plekken.`;
+    case 'full': return `${outcome.place.name} heeft al ${ROUTES_PER_PLACE_MAX} routes. Wis er eerst een bij Je plekken.`;
+    case 'none': return 'Bij de start van deze loop ligt geen plek van je. Bewaar hem als plek, dan komt de route erbij.';
+    case 'noTrack': return 'Deze loop heeft geen spoor.';
+    case 'failed': return 'Het spoor kwam niet binnen. Probeer het later nog eens.';
+    case 'notSaved': return 'Bewaren lukte niet. Probeer het zo nog eens.';
+  }
 }
 
 // De uitkomst bij de plek in één regel; niets als de lus niet bij een plek begint.

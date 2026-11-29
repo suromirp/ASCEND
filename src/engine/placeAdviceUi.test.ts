@@ -3,7 +3,7 @@ import type { RouteProposal, RouteTarget } from '../models/route';
 import type { PlaceAdvice } from './placeAdvice';
 import { proposalNotes } from './routePlanner';
 import { routeSheetParts } from './routeSheet';
-import { ADVICE_TEXT, adviceLineView, afterBackToAdvice, adviceNote, fellBackLine, loopFailures, usableAdvice, adviceLoopState, advisedPlaceKey, adviceSpot, anotherRows, showsLoop, spotRowText, splitLoopNotes, type AnotherInput } from './placeAdviceUi';
+import { ADVICE_TEXT, adviceLineView, afterBackToAdvice, adviceNote, fellBackLine, loopFailures, usableAdvice, adviceLoopState, advisedPlaceKey, adviceSpot, anotherRows, nearbyAllowed, showsLoop, spotRowText, splitLoopNotes, type AnotherInput } from './placeAdviceUi';
 
 const target: RouteTarget = { distanceKm: 10, ascentM: 200 };
 const loop = (over: Partial<RouteProposal> = {}): RouteProposal => ({ style: 'adventure', source: 'brouter', points: [], distanceM: 10_000, ascentM: 210, repeatedShare: 0, hills: 2, ...over });
@@ -178,5 +178,20 @@ describe('terug naar het advies in de Briefing (I-196)', () => {
     if (!out.failed) return;
     expect(out.restore(undefined)).toBe('run_treadmill');
     expect(out.restore('run_walk')).toBe('run_walk');
+  });
+});
+
+describe('plekken in de buurt volgen het advies (I-222)', () => {
+  it('niet bij advies thuis of een plek die past, wel bij rijden, dichterbij, zoeken of zonder advies', () => {
+    expect(nearbyAllowed(home)).toBe(false);
+    expect(nearbyAllowed({ kind: 'none', cause: 'fits', ascentM: 280, askedM: 300 })).toBe(false);
+    expect(nearbyAllowed(drive)).toBe(true);
+    expect(nearbyAllowed({ ...drive, stand: 'nearer' })).toBe(true);
+    expect(nearbyAllowed({ kind: 'none', cause: 'searching' })).toBe(true);
+    expect(nearbyAllowed(undefined)).toBe(true);
+  });
+  it('de Briefing geeft het blad Andere plek geen lijst als het advies dat niet toestaat', async () => {
+    const src = (await import('../components/TrainingBriefing.tsx?raw')).default as string;
+    expect(src).toMatch(/const model = nearbyAllowed\(advice\)[^;]*nearby: undefined/);
   });
 });

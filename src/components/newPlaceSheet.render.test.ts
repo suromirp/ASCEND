@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NewPlaceSheet } from './NewPlaceSheet';
+import { NEARBY_CONSENT_HINT, NearbyConsentHint } from './NearbyPlaces';
 import type { StartChip } from '../engine/places';
 
 vi.mock('./Portal', () => ({ Portal: ({ children }: { children: ReactNode }) => children }));
@@ -37,5 +38,19 @@ describe('het blad Andere plek', () => {
     expect(src).toContain('useSheetClose(onClose)');
     expect(src).toContain('ref={sheetRef}');
     expect(src).toContain('<SheetGrip />');
+  });
+  it('zonder toestemming voor de kaart een korte hint in plaats van een lege plek (I-222)', async () => {
+    const html = renderToStaticMarkup(createElement(NearbyConsentHint));
+    expect(html).toContain(NEARBY_CONSENT_HINT);
+    expect(NEARBY_CONSENT_HINT.length).toBeLessThan(90);
+    const src = (await import('./NearbyPlaces.tsx?raw')).default as string;
+    expect(src).toContain('noConsent ? <NearbyConsentHint /> : null');
+  });
+  it('elke weg naar Andere plek geeft In de buurt mee, ook via Anders kiezen (I-222, Lookout)', async () => {
+    for (const src of [(await import('./RoutePanel.tsx?raw')).default, (await import('./AnotherChoiceSheet.tsx?raw')).default] as string[]) {
+      const sheets = src.match(/<NewPlaceSheet[\s\S]*?\/>/g) ?? [];
+      expect(sheets.length).toBeGreaterThan(0);
+      for (const sheet of sheets) expect(sheet).toContain('nearby={');
+    }
   });
 });

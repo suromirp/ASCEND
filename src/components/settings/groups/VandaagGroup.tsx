@@ -190,6 +190,8 @@ export function VandaagGroup({ facts, reload, sheet, setSheet }: GroupProps) {
           <SummaryRow id="lawinegevaar" title="Lawinegevaar" facts={facts} onChange={(on) => void updateSettings({ avalancheBulletin: on })} />
           <SummaryRow id="regen-uur" title="Regen in het komende uur" facts={facts} onChange={(on) => set({ rainSoon: on })} />
           <SummaryRow id="heuvels-buurt" title="Heuvels en trappen in de buurt" facts={facts} onChange={(on) => set({ hillsNearby: on })} />
+          <SummaryRow id="kaart-bewaren" title="Kaart van de omgeving langer bewaren" facts={facts} onChange={(on) => void updateSettings({ terrainKeepLong: on })} />
+          <SummaryRow id="kaart-vooraf" title="Kaart vooraf ophalen bij je plekken" facts={facts} onChange={(on) => void updateSettings({ terrainPrefetch: on })} />
           <SummaryRow id="route-voorstel" title="Route voorstellen" facts={facts} onChange={(on) => void updateSettings({ routeProposal: on })} />
           <SummaryRow id="route-soort" title="Welke lus eerst" facts={facts} onClick={() => setInner('route-soort')} />
           <SummaryRow id="route-start" title="Startpunt van je lus" facts={facts} onClick={() => setInner('route-start')} />

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Place, SavedRoute } from '../models/place';
 import type { RoutePoint } from '../models/route';
-import { ROUTES_PER_PLACE_MAX, keepAtPlace, keptLine, routeAscentText, routeFactsLine, routeNameOf, routeShapePath, sameRoute, sessionRouteFromSaved } from './placeRoutes';
+import { ROUTES_PER_PLACE_MAX, keepAtPlace, keepWatchTrack, keptLine, watchRouteLine, watchRouteName, routeAscentText, routeFactsLine, routeNameOf, routeShapePath, sameRoute, sessionRouteFromSaved } from './placeRoutes';
 
 const hill: Place = { id: 'place_hill', name: 'Heuveltop', lat: 51.9, lon: 5.9, source: 'map', createdAt: '2026-11-13' };
 const DAY = '2026-11-29';
@@ -131,5 +131,38 @@ describe('een oude route zonder routeplanner', () => {
   it('krijgt nooit een tikrij: er is geen route voor de training van te maken', () => {
     const old = saved('oud', { routeSource: undefined });
     expect(sessionRouteFromSaved(old, 'ps_1', DAY)).toBeUndefined();
+  });
+});
+
+describe('keepWatchTrack: een route uit een horlogeloop (I-210)', () => {
+  const base = { track: square(), walk: false, places: [hill], routes: [] as SavedRoute[], today: DAY, newId: 'route_w' };
+  it('bij de plek waar hij begint, als bron horloge, met de afstand uit het spoor zelf', () => {
+    const out = keepWatchTrack({ ...base, choice });
+    expect(out.kind).toBe('new');
+    if (out.kind !== 'new') return;
+    expect(out.route).toMatchObject({ placeId: hill.id, source: 'watch', chosenFor: [choice] });
+    expect(out.route.style).toBeUndefined();
+    expect(out.route.routeSource).toBeUndefined();
+    expect(out.route.name).toBe(watchRouteName(false, out.route.distanceM));
+  });
+  it('zonder geplande training geen keuze; een wandeling heet zo', () => {
+    const out = keepWatchTrack({ ...base, walk: true });
+    expect(out.kind === 'new' && out.route.chosenFor).toBeUndefined();
+    expect(out.kind === 'new' && out.route.name.startsWith('Wandeling ')).toBe(true);
+  });
+  it('dezelfde lus, een volle plek, geen plek en Bewaar als plek', () => {
+    const first = keepWatchTrack(base) as { route: SavedRoute };
+    expect(keepWatchTrack({ ...base, routes: [saved('a', { distanceM: first.route.distanceM, ascentM: first.route.ascentM })] }).kind).toBe('same');
+    const full = Array.from({ length: ROUTES_PER_PLACE_MAX }, (_, i) => saved(`r${i}`, { distanceM: 1000 + i * 500 }));
+    expect(keepWatchTrack({ ...base, routes: full }).kind).toBe('full');
+    expect(keepWatchTrack({ ...base, places: [] }).kind).toBe('none');
+    const placed = keepWatchTrack({ ...base, places: [], newPlace: { id: 'place_w', name: 'Start van je loop' } });
+    expect(placed.kind).toBe('placed');
+    if (placed.kind === 'placed') expect(placed.place).toMatchObject({ id: 'place_w', source: 'watch', lat: 51.9, lon: 5.9 });
+    expect(keepWatchTrack({ ...base, track: [square()[0]] }).kind).toBe('none');
+  });
+  it('elke uitkomst heeft een regel', () => {
+    for (const kind of ['none', 'noTrack', 'failed', 'notSaved'] as const) expect(watchRouteLine({ kind })).not.toBe('');
+    expect(watchRouteLine({ kind: 'full', place: hill })).toBe(`Heuveltop heeft al ${ROUTES_PER_PLACE_MAX} routes. Wis er eerst een bij Je plekken.`);
   });
 });

@@ -17,4 +17,5 @@ Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen gre
 - Back-up van de eigenaar staat in de scratchpad van de chat ASCEND (backup-eigenaar-2), niet bij jou; vraag een nieuwe als je moet naspelen.
 - Nooit: ECHO aanraken; f7e63c3 op main; --no-verify; golden A en C laten bewegen; plaatsnamen of coördinaten van de eigenaar in repo of overdracht; meer dan drie bouwers of twee aan dezelfde bestanden.
 - Werkkaart: blob 890913ef4e24708816518fc788f660af, datasets 166, briefing 180; oude blobs weg. Altijd eerst list: andere schrijvers. Na elke push naar main verversen.
-- kaart:vergelijk bij Z liet gewijzigde regels zien in twee instellingenbladen (Gewicht inlezen, Hoogte bij plekken in de buurt): verklaren bij de squash van W en X.
+- kaart:vergelijk bij Z liet twee instellingenbladen zien (Gewicht inlezen, Hoogte bij plekken in de buurt): de referentie op main liep achter; W en X leveren hun referentie mee, daarna moet hij gelijk zijn.
+- W (I-222, I-210, I-219) is gemeld door de bouwer en wordt gesquasht; Mag-punten van W staan op zijn branch (hint zonder toestemming, MAP_OLD_DAYS bij kaart-bewaren uit, flikkerende lijst, WatchRouteRow na 20 s); Pathfinder niet gedraaid voor Bewaar deze route.

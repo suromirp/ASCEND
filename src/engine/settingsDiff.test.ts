@@ -153,6 +153,8 @@ const everything: AppSettings = {
   rememberStartPlace: false,
   routeAtPlace: false,
   adventureRelief: false,
+  terrainKeepLong: false,
+  terrainPrefetch: false,
   routeStyle: 'simple',
   walkPlanKm: 8,
   routeStart: 'exact',

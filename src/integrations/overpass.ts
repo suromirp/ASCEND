@@ -46,6 +46,9 @@ export interface OverpassOptions {
   now?: Date;
   // Zoek om het punt zelf (vier decimalen) in plaats van om de afgeronde plek.
   exact?: boolean;
+  // Een poging zonder tik van de gebruiker (vooraf ophalen bij een bewaarde plek): na een 429 van een server binnen
+  // OVERPASS_COOLDOWN_MS gaat er dan helemaal geen vraag uit (I-219).
+  automatic?: boolean;
 }
 
 const r4 = (v: number) => Math.round(v * 10_000) / 10_000;
@@ -53,17 +56,26 @@ const centre = (value: number, exact?: boolean) => (exact ? r4(value) : roundCoo
 
 const aroundOf = (place: WeatherPlace, radiusM: number, exact: boolean) => `(around:${Math.round(radiusM)},${centre(place.lat, exact)},${centre(place.lon, exact)})`;
 
-// De eerste stap: alleen wat de lussen nodig hebben (hellingen, trappen, onverharde paden, baan en velden).
+// Hoeveel geheugen de vraag hoogstens vraagt (32 MiB in plaats van de standaard 512 MiB): de server rekent vooraf
+// met timeout en maxsize en neemt een lichte vraag eerder aan (I-219, onderzoek Kaart van de omgeving betrouwbaar).
+export const OVERPASS_MAXSIZE = 33_554_432;
+const PATH_KINDS = ['path', 'track', 'footway'] as const;
+
+// De eerste stap: alleen wat de lussen nodig hebben (hellingen, trappen, onverharde paden, baan en velden). Elke regel
+// begint met een vaste waarde (`=`), die de server in zijn index opzoekt; alleen de ondergrond van een pad is een
+// lijst. Van de velden alleen `sports_ground`: losse speelvelden (`pitch`) zijn in de stad het grootste deel van het
+// antwoord en de lussen hebben er weinig aan.
 export function overpassQuery(place: WeatherPlace, radiusM = DEFAULT_RADIUS_M, exact = false): string {
   const at = aroundOf(place, radiusM, exact);
   return [
-    `[out:json][timeout:${OVERPASS_QUERY_TIMEOUT_S}];(`,
-    `nwr["natural"~"^(hill|peak)$"]${at};`,
+    `[out:json][timeout:${OVERPASS_QUERY_TIMEOUT_S}][maxsize:${OVERPASS_MAXSIZE}];(`,
+    `nwr["natural"="hill"]${at};`,
+    `nwr["natural"="peak"]${at};`,
     `way["highway"]["incline"]${at};`,
     `way["highway"="steps"]${at};`,
-    `way["highway"~"^(path|track|footway)$"]["surface"~"${UNPAVED}"]${at};`,
+    ...PATH_KINDS.map((k) => `way["highway"="${k}"]["surface"~"${UNPAVED}"]${at};`),
     `nwr["leisure"="track"]["sport"~"athletics|running"]${at};`,
-    `nwr["leisure"~"^(pitch|sports_ground)$"]${at};`,
+    `nwr["leisure"="sports_ground"]${at};`,
     ');out center tags 300;',
   ].join('');
 }
@@ -72,7 +84,7 @@ export function overpassQuery(place: WeatherPlace, radiusM = DEFAULT_RADIUS_M, e
 export function sceneryQuery(place: WeatherPlace, radiusM = DEFAULT_RADIUS_M, exact = false): string {
   const at = aroundOf(place, radiusM, exact);
   return [
-    `[out:json][timeout:${OVERPASS_QUERY_TIMEOUT_S}];(`,
+    `[out:json][timeout:${OVERPASS_QUERY_TIMEOUT_S}][maxsize:${OVERPASS_MAXSIZE}];(`,
     `nwr["natural"="water"]${at};`,
     `way["waterway"~"^(river|canal)$"]${at};`,
     `nwr["landuse"="forest"]${at};`,
@@ -186,11 +198,45 @@ const serverGaveUp = (body: unknown): boolean => {
 
 export type OverpassAnswer<T> = { ok: true; value: T; server: TerrainServerFailure['server'] } | { ok: false; failure: TerrainFailure };
 
-// Eén vraag, eerst bij de hoofdserver en bij elke fout één keer bij de reserve. `read` zet het antwoord om en gooit
-// bij een antwoord zonder lijst (dat telt als onleesbaar). Gooit nooit.
-async function askOverpass<T>(query: string, read: (body: unknown) => T, doFetch: typeof fetch, now: () => Date, timeoutMs = OVERPASS_TIMEOUT_MS): Promise<OverpassAnswer<T>> {
+// Na een 429 (te veel vragen van dit IP) minstens zo lang geen vraag meer aan die server: de beheerders vragen 30 s
+// en blokkeren een IP dat 429 negeert (I-219). Opnieuw proberen binnen die tijd vraagt dus alleen de reserve; een
+// automatische poging vraagt dan niets. Alleen in het geheugen: na een herstart is de tijd toch om.
+export const OVERPASS_COOLDOWN_MS = 30_000;
+const refusedAt: Partial<Record<TerrainServerFailure['server'], number>> = {};
+const cooling = (server: TerrainServerFailure['server'], at: number) => {
+  const t = refusedAt[server];
+  return t !== undefined && at - t < OVERPASS_COOLDOWN_MS;
+};
+// Wacht een server nog na een 429? Vooraf ophalen slaat dan over in plaats van een fout te bewaren.
+export const overpassCooling = (): boolean => OVERPASS_SERVERS.some(({ server }) => cooling(server, Date.now()));
+// Een fout die alleen uit overgeslagen servers bestaat (0 ms, 429): geen echte poging, dus geen reden om te bewaren.
+// Een echte 429 kan ook 0 ms duren; daarom houdt het geheugen bij welke pogingen overgeslagen zijn (nooit bewaard).
+const skipped = new WeakSet<TerrainServerFailure>();
+const skip = (server: TerrainServerFailure['server']): TerrainServerFailure => {
+  const t: TerrainServerFailure = { server, kind: 'refused', status: 429, ms: 0 };
+  skipped.add(t);
+  return t;
+};
+export const onlyCooldown = (failure: TerrainFailure): boolean => failure.tries.length > 0 && failure.tries.every((t) => skipped.has(t));
+// Voor tests: vergeet elke 429.
+export function resetOverpassCooldown(): void {
+  for (const k of Object.keys(refusedAt) as TerrainServerFailure['server'][]) delete refusedAt[k];
+}
+
+// Eén vraag, eerst bij de hoofdserver en bij elke fout één keer bij de reserve. Een server die binnen
+// OVERPASS_COOLDOWN_MS een 429 gaf, slaat hij over (een poging van 0 ms met die status); `automatic` vraagt dan niets.
+// `read` zet het antwoord om en gooit bij een antwoord zonder lijst (dat telt als onleesbaar). Gooit nooit.
+async function askOverpass<T>(query: string, read: (body: unknown) => T, doFetch: typeof fetch, now: () => Date, timeoutMs = OVERPASS_TIMEOUT_MS, automatic = false): Promise<OverpassAnswer<T>> {
   const tries: TerrainServerFailure[] = [];
+  const start = Date.now();
+  if (automatic && OVERPASS_SERVERS.some(({ server }) => cooling(server, start))) {
+    return { ok: false, failure: { at: now().toISOString(), tries: OVERPASS_SERVERS.map(({ server }) => skip(server)) } };
+  }
   for (const { server, url } of OVERPASS_SERVERS) {
+    if (cooling(server, Date.now())) {
+      tries.push(skip(server));
+      continue;
+    }
     const began = Date.now();
     const answer = await request(
       url,
@@ -212,6 +258,7 @@ async function askOverpass<T>(query: string, read: (body: unknown) => T, doFetch
       }
     }
     tries.push({ server, kind: answer.kind, ...(answer.status !== undefined ? { status: answer.status } : {}), ms });
+    if (answer.status === 429) refusedAt[server] = Date.now();
     // Zonder netwerk heeft de reserve geen zin.
     if (answer.kind === 'offline') break;
   }
@@ -242,7 +289,7 @@ export async function fetchNearbyTerrainResult(place: WeatherPlace, options: Ove
   const exact = options.exact === true;
   const now = () => options.now ?? new Date();
   const rounded: WeatherPlace = { name: '', lat: centre(place.lat, exact), lon: centre(place.lon, exact) };
-  const answer = await askOverpass(overpassQuery(rounded, radiusM, exact), (body) => mapOverpass(body, rounded, radiusM, exact), doFetch, now);
+  const answer = await askOverpass(overpassQuery(rounded, radiusM, exact), (body) => mapOverpass(body, rounded, radiusM, exact), doFetch, now, OVERPASS_TIMEOUT_MS, options.automatic === true);
   if (!answer.ok) return answer;
   const features = await addHeights(rounded, answer.value, doFetch, exact);
   // De naam van de plek wordt niet in het resultaat bewaard, alleen de positie.
