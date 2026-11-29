@@ -90,3 +90,8 @@ Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen gre
 - BUNDLE_FILL bewust niet afgeleid (zou forge-oefeningen, -verloop, -vegen meetellen). forge-open blijft los (foto).
 - Bevinding als eigen punt: ankers gewicht-herinnering en gewicht-macrofactor wijken af van de def-ids (staan in PART_OF van de scan-test).
 - Warden akkoord zonder Moet; Lookout en kaart:vergelijk lopen. Daarna squash, backlog naar Pas live, kostenregel, melding "Bouwronde 29 nov L klaar".
+
+## Bouwronde 29 november O (Sherpa Week, tak claude/bouwronde-29nov-o)
+- Live op main 43d1ebd: I-198 (overgeslagen rij in Week houdt de geplande lengte via `engine/weekRow.ts#weekRowMinutes`; Toch doen zet de lengte terug) en I-30 (wachtzin opslaan korter voor 360 px; opwarmset na ruil). Uitleg Vragen na je loop en wachtzin ExerciseLogger stonden al goed op main.
+- Besluit 2026-11-29-opwarmset-na-ruil.md (op advies, vervangt 14 november deels): een ruil op hetzelfde patroon houdt de opwarmset gedempt, met de nieuwe naam.
+- Warden-Moet Today.tsx (zelfde lengtefout op Vandaag) is I-203 in de Inbox, want Today was van N. Nummerbotsing: N had I-202 al, mijn punt is hernummerd.
