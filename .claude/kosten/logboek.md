@@ -627,3 +627,7 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-28 | Warden bouwmoment 28 nov | reviewer helper | opus | 89k tok | 7 min | geen Moet, vier Mag (1 bewust zo, 2 hersteld, 3 en 4 verdedigbaar) |
 | 2026-11-28 | Lookout bouwmoment 28 nov | tester helper | sonnet | 82k tok | 18 min | I-172 groen op 360, 390, 412 (429, offline, kaart zonder helling); I-166 tot I-171 niet op een scherm te zien zonder stand; vond dubbele dialoog (I-175) |
 | 2026-11-29 | Sherpa Plekregel engine (I-173, I-174) | bouwer | opus | ongeveer 172k tok | ongeveer 65 min | placeAdvice met regels 0, A tot E en buitenklok, brug-fout eerst rood, Rondje en Heen en weer, instelling routeDriveFactor, tekstkaart bij |
+| 2026-11-29 | Sherpa Advies eerst UI (I-173, I-174) | bouwer | sonnet | ongeveer 209k tok | ongeveer 87 min | adviesregel, blad Anders kiezen, één lus, routeblad, Terug naar het advies, tekstkaart bij |
+| 2026-11-29 | Warden bouwronde 29 nov B | reviewer helper | opus | 128k tok | 12 min | 7 Moet (thuis doodlopend, eigen keuze, amber verborgen, wandelplan brug, binnen als echte afdaling, twee zinnen), 5 Mag |
+| 2026-11-29 | Lookout bouwronde 29 nov B | tester helper | sonnet | 135k tok | 15 min | groen op maten; amber bij teveel hoogtemeters, foutregels per lus, heuveltraining toonde Rondje |
+| 2026-11-29 | Pathfinder advies eerst | pathfinder helper | sonnet | 76k tok | 1 min | 3 Moet (regel boven hartkaart afgewezen, thuis zonder band-regel, Plekken dubbel), 3 Mag |
