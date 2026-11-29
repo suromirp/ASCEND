@@ -76,4 +76,10 @@ describe('kabel in kilo met omgerekende ponden in de logs', () => {
     const inside = candidatesFor(legPress, block, {})!.map((c) => c.externalKg).filter((w) => w >= 70 && w <= 111);
     expect(inside).toEqual(STANDS);
   });
+
+  it('een stapel met eigen stappen buiten het kilorooster (2,3 kg) houdt je ingetikte gewichten', () => {
+    expect(usedOnlyWeights([20.7, 23, 25.3, 27.6])).toEqual([20.7, 23, 25.3, 27.6]);
+    expect(learnedStack([20.7, 23, 25.3], 2.5)).toContain(20.7);
+    expect(usedOnlyWeights([20, 22.5, 25, 24.8])).toEqual([20, 22.5, 25]);
+  });
 });

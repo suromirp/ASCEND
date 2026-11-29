@@ -132,8 +132,9 @@ export function learnedStack(usedKg: number[], profileStepKg: number, opts: { fi
     const stands = [...new Set(usedKg.filter((w) => Number.isFinite(w) && w > 0).map(r2))].sort((a, b) => a - b);
     return stands.length > 0 ? standsStack(stands, profileStepKg) : undefined;
   }
-  const used = [...new Set(usedKg.filter((w) => Number.isFinite(w) && w > 0).map(r2))]
-    .filter((w) => hasOneDecimalAtMost(w) && !looksLikePounds(w) && onKiloGrid(w))
+  // Off the kilo grid only when most weights are on it (withoutKiloTraces): your own 22,7 on a 2,3 kg stack stays.
+  const used = withoutKiloTraces([...new Set(usedKg.filter((w) => Number.isFinite(w) && w > 0).map(r2))]
+    .filter((w) => hasOneDecimalAtMost(w) && !looksLikePounds(w)))
     .sort((a, b) => a - b);
   if (used.length === 0) return undefined;
   const gaps = new Map<number, number>();
@@ -187,10 +188,10 @@ function standsStack(stands: number[], profileStepKg: number): number[] {
 }
 
 // The weights you really used, cleaned the same way as for a learned stack
-// (one decimal at most, no converted pounds, on the kilo grid), ascending. Undefined when none.
+// (one decimal at most, no converted pounds, off-grid traces left out when most weights are on the kilo grid), ascending. Undefined when none.
 export function usedOnlyWeights(usedKg: number[] | undefined): number[] | undefined {
-  const used = [...new Set((usedKg ?? []).filter((w) => Number.isFinite(w) && w > 0).map(r2))]
-    .filter((w) => hasOneDecimalAtMost(w) && !looksLikePounds(w) && onKiloGrid(w))
+  const used = withoutKiloTraces([...new Set((usedKg ?? []).filter((w) => Number.isFinite(w) && w > 0).map(r2))]
+    .filter((w) => hasOneDecimalAtMost(w) && !looksLikePounds(w)))
     .sort((a, b) => a - b);
   return used.length > 0 ? used : undefined;
 }

@@ -35,12 +35,12 @@ describe('leg press met standen', () => {
     expect(nextStand(STANDS, 105.5, -1, 5)).toBe(101);
   });
 
-  it('zonder opgeslagen standen leert Forge alleen gewichten op het kilorooster; zo\'n blok heeft zijn standen nodig', () => {
-    // Tot I-181 (29 november) leerde Forge zonder standen ook 84,7 en 89,4 en vulde het gat met 94,4, 99,4 en 104,4.
-    // Nu tellen zonder standen alleen hele en halve kilo's (omgerekende ponden uit MacroFactor werden anders
-    // standen op een kabel in kilo). Met standen blijft dit blok precies zoals het is (zie hierboven).
+  it('zonder opgeslagen standen leert Forge uit gebruikte gewichten en vult een groot gat met de stap van het profiel', () => {
+    // Het bekende gedrag zonder standen (Standen onthouden uit of nog niet ingelezen): 91,6 lijkt op 202 pond en valt
+    // weg, en tussen 89,4 en 105,5 komen 94,4, 99,4 en 104,4, die op dit toestel niet bestaan. Met standen gebeurt
+    // dat niet (zie hierboven).
     const learned = learnedStack([84.7, 89.4, 91.6, 105.5], 5)!;
-    expect(learned.filter((w) => w > 80 && w < 106)).toEqual([80.5, 85.5, 90.5, 95.5, 100.5, 105.5]);
+    expect(learned.filter((w) => w > 80 && w < 106)).toEqual([84.7, 89.4, 94.4, 99.4, 104.4, 105.5]);
     expect(learnedStack([84.7, 89.4, 91.6, 105.5], 5, { fillGaps: false })!.filter((w) => w > 80 && w < 106)).toEqual([84.7, 89.4, 91.6, 105.5]);
   });
 });
