@@ -70,6 +70,13 @@ export interface PlanInput {
 
 // Wat voorgaat in een lus met één helling: de hoogtemeters van de training (langer) of de afstand (minder hm).
 export type LoopPriority = 'ascent' | 'distance';
+// Hoogtemeters bij twijfel (instelling): welke kant op de lus mag afwijken als hij de hoogtemeters niet precies
+// haalt. 'more' (het advies): liever tot ASCENT_LEAN_MAX boven het doel; 'exact': zo dicht mogelijk erbij; 'less':
+// liever eronder. Verandert alleen de keuze van de lus, nooit de training of het doel.
+export type AscentLean = 'more' | 'exact' | 'less';
+export const ADVISED_ASCENT_LEAN: AscentLean = 'more';
+// Hoogstens zoveel boven de hoogtemeters van de training telt bij 'more' (en eronder bij 'less') als raak.
+export const ASCENT_LEAN_MAX = 0.1;
 export interface LoopOptions {
   priority: LoopPriority;
   // Zoveel minuten rijden mag de voet van de helling liggen (instelling Rijtijd naar heuvels). 0: niet
@@ -78,6 +85,8 @@ export interface LoopOptions {
   // Zoveel keer de afstand van de training mag een lus bij Hoogtemeters halen worden (instelling Langer voor
   // hoogtemeters, engine/routeClimbPlan.ts#resolveAscentLength); undefined: het advies MAX_LOOP_DISTANCE_FACTOR.
   maxLengthFactor?: number;
+  // Hoogtemeters bij twijfel; undefined: het advies ADVISED_ASCENT_LEAN.
+  ascentLean?: AscentLean;
 }
 // Ligt de voet van de helling verder dan dit van je plek, dan begint Simpel op de voet (I-160).
 export const FOOT_START_M = 1000;
@@ -124,13 +133,23 @@ const usableHill = (f: TerrainFeature) => knownHill(f) || unknownHill(f);
 const reversed = (points: RoutePoint[]) => [...points].reverse();
 
 // Hoe ver een lus van de training af zit: afstand en, als de training hoogtemeters vraagt, de stijging.
-export function missScore(p: Pick<RouteProposal, 'distanceM' | 'ascentM'>, target: RouteTarget): number {
+// Zonder `lean` (de oude weg zonder PlanInput.loop) telt een afwijking naar boven en naar beneden even zwaar.
+export function missScore(p: Pick<RouteProposal, 'distanceM' | 'ascentM'>, target: RouteTarget, lean: AscentLean = 'exact'): number {
   const d = target.distanceKm * 1000;
   const dist = d > 0 ? Math.abs(p.distanceM - d) / d : 0;
-  const asc = target.ascentM >= MIN_ASCENT_TARGET_M ? Math.abs(p.ascentM - target.ascentM) / target.ascentM : 0;
+  const asc = target.ascentM >= MIN_ASCENT_TARGET_M ? ascentMiss((p.ascentM - target.ascentM) / target.ascentM, lean) : 0;
   // Vlak gekozen (Wandeling plannen): elke 20 m stijgen per kilometer weegt als een lus die de helft te lang is.
   const flat = target.flat && target.distanceKm > 0 ? p.ascentM / target.distanceKm / FLAT_ASCENT_PER_KM : 0;
   return dist + asc + flat;
+}
+
+// Hoe ver de hoogtemeters mis zitten, als deel van het doel (`off` positief is erboven). Binnen de band aan de
+// gekozen kant telt het als raak; daarbuiten telt de hele afwijking, zodat 11 procent erboven niet wint van 10
+// procent eronder.
+export function ascentMiss(off: number, lean: AscentLean): number {
+  if (lean === 'more' && off >= 0 && off <= ASCENT_LEAN_MAX) return 0;
+  if (lean === 'less' && off <= 0 && off >= -ASCENT_LEAN_MAX) return 0;
+  return Math.abs(off);
 }
 
 // Bij Vlak: zoveel meter stijgen per kilometer telt als een afstand die een hele afstand mis zit (missScore).
@@ -346,7 +365,7 @@ export function composeSimple(line: RoutedLine, target: RouteTarget, loop?: Loop
   const base = ascentOf(approach, threshold) + ascentOf(reversed(approach), threshold);
   const perRepeat = Math.max(climb.heightM, ascentOf(up, threshold) + ascentOf(down, threshold));
   const repeats = loop
-    ? chosenRepeats(loop.priority, target, base, perRepeat, lineLength(approach), climb.lengthM, loop.maxLengthFactor)
+    ? chosenRepeats(loop.priority, target, base, perRepeat, lineLength(approach), climb.lengthM, loop.maxLengthFactor, loop.ascentLean)
     : oldRepeats(target, base, perRepeat, lineLength(approach), climb.lengthM);
   const points = [...approach];
   for (let i = 0; i < repeats; i++) points.push(...up.slice(1), ...down.slice(1));
@@ -356,7 +375,8 @@ export function composeSimple(line: RoutedLine, target: RouteTarget, loop?: Loop
   // Bij Hoogtemeters halen kapte de afstandsgrens de herhalingen af: de lus zegt dat er minder hoogtemeters in zitten.
   const factor = loop?.maxLengthFactor ?? MAX_LOOP_DISTANCE_FACTOR;
   // Haalt de lus de hoogtemeters niet, dan kapte de grens van de afstand of MAX_REPEATS hem af (I-165): de zin noemt welke.
-  const short = !!loop && loop.priority === 'ascent' && target.ascentM > base + repeats * perRepeat;
+  // Korter dan Hoogtemeters bij twijfel vraagt; minder door de keuze Liever iets minder zelf is geen afkappen.
+  const short = !!loop && loop.priority === 'ascent' && repeats < repeatsForAscent(loop.ascentLean ?? ADVISED_ASCENT_LEAN, target, base, perRepeat) && target.ascentM > base + repeats * perRepeat;
   const byLength = short && repeats === ascentRepeatsCap(target, lineLength(approach), climb.lengthM, factor);
   const cap = byLength ? { ascentCapped: true, ascentCapFactor: factor } : short ? { ascentCapped: true, ascentCapRepeats: MAX_REPEATS } : {};
   return proposal('simple', line, points, { ...cap, ascentM: base + repeats * perRepeat, repeats, climbM: climb.heightM, climbLengthM: climb.lengthM, climbFromM, climbToM: climbFromM + climb.lengthM, repeatedShare: 1, ...(fromFoot ? { footStartM: footM } : {}) });
@@ -384,8 +404,23 @@ export const ascentCappedLine = (target: RouteTarget, factor = MAX_LOOP_DISTANCE
   `Minder hoogtemeters dan de ${formatNumberNL(Math.round(target.ascentM), 0)} die je vroeg: met meer herhalingen werd de lus meer dan ${formatNumberNL(factor, 1)} keer zo lang als je training.`;
 export const ascentRepeatsLine = (target: RouteTarget): string =>
   `Minder hoogtemeters dan de ${formatNumberNL(Math.round(target.ascentM), 0)} die je vroeg: vaker dan ${MAX_REPEATS} keer dezelfde helling op plant de app niet.`;
-export function chosenRepeats(priority: LoopPriority, target: RouteTarget, base: number, perRepeat: number, approachM: number, climbLengthM: number, factor = MAX_LOOP_DISTANCE_FACTOR): number {
-  const byAscent = Math.ceil(Math.max(0, target.ascentM - base) / perRepeat);
+// Zo vaak de helling op als de hoogtemeters vragen, naar de kant van Hoogtemeters bij twijfel: 'more' rondt naar boven
+// af zolang de lus hoogstens ASCENT_LEAN_MAX boven het doel komt, en anders naar het dichtstbij (een keer minder kan
+// ver onder het doel uitkomen); 'exact' naar het dichtstbij; 'less' naar beneden zolang de lus hoogstens
+// ASCENT_LEAN_MAX onder het doel blijft, anders naar het dichtstbij. Minstens één keer.
+export function repeatsForAscent(lean: AscentLean, target: RouteTarget, base: number, perRepeat: number): number {
+  const need = Math.max(0, target.ascentM - base) / perRepeat;
+  const nearest = Math.max(1, Math.round(need));
+  if (lean === 'exact') return nearest;
+  if (lean === 'less') {
+    const down = Math.max(1, Math.floor(need));
+    return base + down * perRepeat >= target.ascentM * (1 - ASCENT_LEAN_MAX) ? down : nearest;
+  }
+  const up = Math.max(1, Math.ceil(need));
+  return base + up * perRepeat <= target.ascentM * (1 + ASCENT_LEAN_MAX) ? up : nearest;
+}
+export function chosenRepeats(priority: LoopPriority, target: RouteTarget, base: number, perRepeat: number, approachM: number, climbLengthM: number, factor = MAX_LOOP_DISTANCE_FACTOR, lean: AscentLean = ADVISED_ASCENT_LEAN): number {
+  const byAscent = repeatsForAscent(lean, target, base, perRepeat);
   if (priority === 'ascent') return Math.max(1, Math.min(byAscent, MAX_REPEATS, ascentRepeatsCap(target, approachM, climbLengthM, factor)));
   const byDistance = Math.round((target.distanceKm * 1000 - 2 * approachM) / (2 * climbLengthM));
   return Math.max(1, Math.min(byAscent, byDistance, MAX_REPEATS));
@@ -411,13 +446,15 @@ const failed = (a: RouteAnswer): a is Extract<RouteAnswer, { ok: false }> => !a.
 // Gaf de route wel lijnen maar geen enkele met hoogte, dan zocht de planner een helling die hij niet kon zien (I-183):
 // dat is een eigen reden, geen "geen helling".
 const withoutHeight = (lines: RoutePoint[][]): boolean => lines.length > 0 && lines.every((points) => points.every((p) => p.ele === undefined));
+// Met PlanInput.loop telt Hoogtemeters bij twijfel; zonder de oude, gelijke weging.
+const leanOf = (input: PlanInput): AscentLean => (input.loop ? (input.loop.ascentLean ?? ADVISED_ASCENT_LEAN) : 'exact');
 const stops = (reason: RouteFailure) => reason === 'offline' || reason === 'timeout';
 
 // `spare`: een lijn die er al is (de avontuurlijke lus). Vindt de kaart geen helling die past, dan
 // komt de helling uit die lijn: het stuk van het startpunt tot het hoogste punt, zonder nieuwe aanroep.
 export async function proposeSimple(input: PlanInput, route: RouteFn, spare?: RoutedLine): Promise<PlanOutcome> {
   const flat = !repeatsHill(input.target);
-  const score = (p: RouteProposal) => missScore(p, input.target);
+  const score = (p: RouteProposal) => missScore(p, input.target, leanOf(input));
   let best: RouteProposal | undefined;
   let lastFailure: RouteFailure | undefined;
   const seen: RoutePoint[][] = [];
@@ -779,7 +816,7 @@ export const REPEAT_OK = 0.03;
 
 export async function proposeAdventure(input: PlanInput, route: RouteFn, shape: AdventureShape = {}): Promise<PlanOutcome> {
   const d = input.target.distanceKm * 1000;
-  const score = (p: RouteProposal) => missScore(p, input.target) * (input.target.ascentM >= MIN_ASCENT_TARGET_M ? 0.75 : 1) + 0.5 * p.repeatedShare;
+  const score = (p: RouteProposal) => missScore(p, input.target, leanOf(input)) * (input.target.ascentM >= MIN_ASCENT_TARGET_M ? 0.75 : 1) + 0.5 * p.repeatedShare;
   // Zonder heen en terug: bij lussen die allebei binnen de marge van de afstand vallen wint de kleinste herhaling.
   const prefer = (a: RouteProposal, b: RouteProposal | undefined) =>
     shape.noRepeat && b && Math.abs(a.repeatedShare - b.repeatedShare) > REPEAT_OK && withinMargin(a, input.target) && withinMargin(b, input.target)

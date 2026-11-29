@@ -3,7 +3,7 @@ import type { NearbyTerrain, TerrainFeature } from '../models/nearbyTerrain';
 import type { RouteAnswer, RouteFn, RoutePoint, RouteProposal } from '../models/route';
 import { lineLength, metersBetween, offsetPoint } from './routeGeometry';
 import {
-  CLOSE_ENOUGH, SHORT_LIMIT, ascentNotice, MAX_ROUTE_CALLS, MAX_VIAS, SUBSTITUTE_LINE, adventureVias, searchLines, terrainFound, climbOnLine, composeOutAndBack, composeSimple, cutAt, tallestClimbLine, proposalFacts, proposalNotes, proposalTitle,
+  ADVISED_ASCENT_LEAN, ascentMiss, chosenRepeats, missScore, repeatsForAscent, CLOSE_ENOUGH, SHORT_LIMIT, ascentNotice, MAX_ROUTE_CALLS, MAX_VIAS, SUBSTITUTE_LINE, adventureVias, searchLines, terrainFound, climbOnLine, composeOutAndBack, composeSimple, cutAt, tallestClimbLine, proposalFacts, proposalNotes, proposalTitle,
   proposeAdventure, proposeRoutes, proposeSimple, mapAgeLine, simpleCandidates, LONGER_WALK_LEAD, longerWalkLine, walkBasisLine, walkFitLine,
 } from './routePlanner';
 import { loopLines, otherLoopLine, otherLoopWarn } from './routeSheet';
@@ -471,5 +471,56 @@ describe('Zoekt zonder actuele kaart (I-53)', () => {
   it('geen lus gevonden: geen kaartregel, de fout zegt genoeg', async () => {
     const plans = await proposeRoutes({ start: START, target, now }, fakeRoute({ answers: Array(40).fill({ ok: false, reason: 'timeout' }) }));
     expect(mapAgeLine(plans)).toBe('');
+  });
+});
+
+describe('Hoogtemeters bij twijfel', () => {
+  const target = { distanceKm: 8, ascentM: 300 };
+
+  it('telt binnen 10 procent aan de gekozen kant als raak', () => {
+    expect(ascentMiss(0.08, 'more')).toBe(0);
+    expect(ascentMiss(-0.08, 'more')).toBeCloseTo(0.08);
+    expect(ascentMiss(0.11, 'more')).toBeCloseTo(0.11);
+    expect(ascentMiss(-0.08, 'less')).toBe(0);
+    expect(ascentMiss(0.08, 'less')).toBeCloseTo(0.08);
+    expect(ascentMiss(0.08, 'exact')).toBeCloseTo(0.08);
+    expect(ascentMiss(-0.08, 'exact')).toBeCloseTo(0.08);
+  });
+
+  it('kiest tussen twee lussen naar de kant van de instelling', () => {
+    const over = { distanceM: 8000, ascentM: 320 };
+    const under = { distanceM: 8000, ascentM: 290 };
+    expect(missScore(over, target, 'more')).toBeLessThan(missScore(under, target, 'more'));
+    expect(missScore(under, target, 'exact')).toBeLessThan(missScore(over, target, 'exact'));
+    expect(missScore(under, target, 'less')).toBeLessThan(missScore(over, target, 'less'));
+    // Zonder keuze: gelijke weging, zoals voor de instelling.
+    expect(missScore(over, target)).toBe(missScore(over, target, 'exact'));
+  });
+
+  it('rondt de herhalingen af naar de kant van de instelling, hoogstens 10 procent erboven', () => {
+    // 300 m met 70 m per keer: 4 keer is 280, 5 keer 350 (17 procent erboven).
+    expect(repeatsForAscent('more', target, 0, 70)).toBe(4);
+    // 300 m met 55 m per keer: 6 keer is 330 (precies 10 procent erboven), 5 keer 275.
+    expect(repeatsForAscent('more', target, 0, 55)).toBe(6);
+    expect(repeatsForAscent('exact', target, 0, 55)).toBe(5);
+    expect(repeatsForAscent('less', target, 0, 55)).toBe(5);
+    // 300 m met 120 m per keer: 2 keer is 240 (20 procent eronder), dan het dichtstbij: 3 keer.
+    expect(repeatsForAscent('less', target, 0, 120)).toBe(3);
+    expect(repeatsForAscent('less', target, 0, 1000)).toBe(1);
+    expect(ADVISED_ASCENT_LEAN).toBe('more');
+  });
+
+  it('een lus onder het doel door de instelling zelf krijgt geen zin over afkappen', () => {
+    const eles = [0, 0, 10, 7, 17, 14, 24, 21, 31, 28, 40];
+    const points = eles.map((ele, i) => ({ ...offsetPoint(START, 0, i * 60), ele }));
+    const line = { source: 'brouter' as const, points, height: { source: 'mapterhorn' as const, kind: 'lidar' as const } };
+    const p = composeSimple(line, { distanceKm: 4, ascentM: 140 }, { priority: 'ascent', ascentLean: 'less' });
+    expect(p?.ascentM).toBeLessThan(140);
+    expect(p?.ascentCapped).toBeUndefined();
+  });
+
+  it('zonder keuze in de lus geldt het advies, en Liever iets minder is geen afkappen', () => {
+    expect(chosenRepeats('ascent', target, 0, 55, 500, 400, 3)).toBe(6);
+    expect(chosenRepeats('ascent', target, 0, 55, 500, 400, 3, 'less')).toBe(5);
   });
 });
