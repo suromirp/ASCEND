@@ -81,3 +81,4 @@ Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen gre
 - kaart:vergelijk: enige verschil de nieuwe rij Langer maken voor de rit (verklaard); kaart wordt bijgewerkt.
 - Herkeur Lookout groen; melding na Akkoord zei 0 trainingen aangepast, hersteld in changeImpact.ts#describeChanges (190830a). Kaart bijgewerkt (3ce71ed). Main opnieuw gemerged na I-190 (d5f57fa).
 - Live: squash e1ca8e2 op main (Klaar: I-185, I-186), backlog:bij gedraaid. Melding naar session_01LnDpSjkesdr3Yd8mZZV9XL via eenmalige taak.
+- Bouwronde 29 nov I (I-76, I-104): luchtfoto erbij voor Spanje (PNOA), Portugal (OrtoSat 2023 boven Ortos 2018), Zwitserland (swisstopo) en Oostenrijk (basemap.at); Duitsland en Italië vallen af (geen open landelijke laag), Beieren kan later als de eigenaar in de Duitse Alpen loopt; geen nieuwe instelling, de bron volgt de plek. Besluit 2026-11-29-luchtfoto-buiten-nl-en-fr.md.
