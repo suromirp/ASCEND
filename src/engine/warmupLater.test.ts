@@ -5,7 +5,7 @@ import type { ExercisePrescription, SessionLog } from '../models/training';
 import { planWorkout, progress, tickAllRows, tickRow, toStrengthData, type PlanContext, type WorkoutExercise } from './forgeWorkout';
 import { activeRow, exerciseComplete } from './forgeInput';
 import { resolveStrengthSettings, strengthModelKey } from './strengthSettings';
-import { allTicked, mutedWarmup, warmAlreadyAfter, warmAlreadyLine, warmNow } from './warmupLater';
+import { allTicked, mutedWarmup, warmAlreadyAfter, warmAlreadyLine, warmNow, warmSourceNow } from './warmupLater';
 import { isWorkSet } from './workSets';
 import { demoStrengthLogs } from './fixtures/strengthLogs';
 
@@ -100,6 +100,27 @@ describe('Forge: opwarmset later in de training', () => {
     expect(muted(swapped, 2)).toHaveLength(0);
     // Een bron die er niet meer is ook.
     expect(warmNow(w.slice(1), w[2])).toBe(false);
+  });
+
+  it('bron geruild voor een oefening op hetzelfde patroon (squat voor Hack Squat): gedempt, de zin noemt de nieuwe', () => {
+    // Besluit 2026-11-29-opwarmset-na-ruil.md: het patroon is warm, welke oefening het ook deed.
+    const w = afterSquatAndDeadlift();
+    const swapped = w.map((e, i) => (i === 0 ? { ...e, exerciseId: 'hack-squat', name: 'Hack Squat', swappedFrom: e.name } : e));
+    expect(warmNow(swapped, swapped[2])).toBe(true);
+    expect(warmSourceNow(swapped, swapped[2])).toBe('Hack Squat');
+    expect(muted(swapped, 2)).toHaveLength(1);
+    expect(allTicked(swapped, { ...swapped[2], rows: swapped[2].rows.map((r) => (r.kind === 'warmup' ? r : { ...r, done: true })) })).toBe(true);
+    // Zonder afgevinkte set van de geruilde bron: gewoon.
+    const fresh = planWorkout(legDay, ctx()).map((e, i) => (i === 0 ? { ...e, exerciseId: 'hack-squat', name: 'Hack Squat', swappedFrom: e.name } : e));
+    expect(warmSourceNow(fresh, fresh[2])).toBeUndefined();
+    // Niet geruild: de naam van het plan.
+    expect(warmSourceNow(w, w[2])).toBe(w[0].name);
+  });
+
+  it('een onbekende oefening heeft geen patroon: na een ruil gewoon', () => {
+    const w = afterSquatAndDeadlift();
+    const swapped = w.map((e, i) => (i === 0 ? { ...e, exerciseId: 'eigen-squat', name: 'Eigen squat', known: false, swappedFrom: e.name } : e));
+    expect(warmSourceNow(swapped, swapped[2])).toBeUndefined();
   });
 
   it('een concept van voor warmFromSlot is gewoon', () => {

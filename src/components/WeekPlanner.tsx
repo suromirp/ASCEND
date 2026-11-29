@@ -10,9 +10,8 @@ import type { Program } from '../models/program';
 import type { LeavePeriod } from '../models/leave';
 import { leaveLabelOn } from '../engine/leave';
 import { groupDaysByBand, leaveWeek, quietWordOn } from '../engine/leaveWeek';
-import { deriveSessionStatus, rowMinutes } from '../engine/sessionStatus';
+import { deriveSessionStatus } from '../engine/sessionStatus';
 import { raceDatesOf } from '../engine/raceWindow';
-import { resolveEffectiveFullDuration } from '../engine/substitutions';
 import { isLegHeavyTemplate } from '../engine/scheduler';
 import { REST_DAY_COPY } from '../data/restDayCopy';
 import { emptyDayText } from '../engine/restDayBack';
@@ -38,7 +37,7 @@ import { entryForLog, signState, type SignState } from '../engine/influence';
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Portal } from './Portal';
 import { dragEligibility } from '../engine/weekDrag';
-import { doneOnOtherDay, rowExtra } from '../engine/weekRow';
+import { doneOnOtherDay, rowExtra, weekRowMinutes } from '../engine/weekRow';
 import { catchUpEligibility, catchUpNoteFor, caughtUpMap, caughtUpNoteFor } from '../engine/catchUp';
 import { WeekDragGhost } from './WeekDragGhost';
 import { WeekDragNote } from './WeekDragNote';
@@ -127,9 +126,8 @@ function SessionRow({
   // Vervallen. Alleen weergave; de telling leest `status`.
   const reasonOf = useSkipReason();
   const shown = status === 'skipped' ? shownStatus(status, reasonOf(session, template)) : status;
-  // Een vaste afspraak van een sport (engine/fixedSports.ts) heeft de lengte die jij koos.
-  // Gedaan: de duur van het log (engine/sessionStatus.ts#rowMinutes), niet die van het plan.
-  const duration = rowMinutes(log, session.fixed && session.plannedMinutes ? session.plannedMinutes : resolveEffectiveFullDuration(template, session.scheduledDate, program));
+  // Gedaan de duur van het log, anders de vaste lengte van de rij (ook overgeslagen, I-198), anders de opbouw.
+  const duration = weekRowMinutes(session, template, program, log);
   const dim = status === 'skipped' || status === 'missed' || status === 'away' || status === 'before';
   const legs = !isRest && isLegHeavyTemplate(template);
   // Na de dag en de duur hoogstens één ding (engine/weekRow.ts#rowExtra). "aangepast" staat op precies de rijen

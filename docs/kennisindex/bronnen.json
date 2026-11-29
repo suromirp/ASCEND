@@ -3054,8 +3054,11 @@
    "onderwerpen": [
     "forge"
    ],
-   "kern": "Een opwarmset later in de training, op een beweging die al warm is (de leg press na squat en deadlift), blijft in Forge zichtbaar maar gedempt, met één zin waarom: \"Je benen zijn warm van de Barbell Back Squat.",
-   "stand": "geldt"
+   "kern": "Een opwarmset later in de training, op een beweging die al warm is (de leg press na squat en deadlift), blijft in Forge zichtbaar maar gedempt, met één zin waarom: \"Je benen zijn warm van de Barbell Back Squat. Geldt nog: gedempt met één zin op een warm patroon, nooit stil weglaten; alleen een ruil naar een ander patroon geeft een gewone opwarmset.",
+   "stand": "deels",
+   "vervangenDoor": [
+    "docs/beslissingen/2026-11-29-opwarmset-na-ruil.md"
+   ]
   },
   "docs/beslissingen/2026-11-14-profielen-klein.md": {
    "onderwerpen": [
@@ -5026,6 +5029,13 @@
    "vultAan": [
     "docs/beslissingen/2026-11-24-route-per-training.md"
    ]
+  },
+  "docs/beslissingen/2026-11-29-opwarmset-na-ruil.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Na een ruil van de bron voor een oefening op hetzelfde patroon blijft de opwarmset later gedempt, met de naam van de oefening die je echt deed; een ruil naar een ander patroon blijft gewoon.",
+   "stand": "geldt"
   },
   "docs/beslissingen/2026-11-29-warming-up-kracht.md": {
    "onderwerpen": [
