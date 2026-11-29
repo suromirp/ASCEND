@@ -210,6 +210,11 @@ export interface AppSettings {
   routeAtPlace?: boolean;
   // Hoogte bij plekken in de buurt (Andere plek): één tegel per plek (I-216, besluit 2026-11-29-hoogte-per-plek.md); zonder: aan. Optioneel, geen migratiestap.
   adventureRelief?: boolean;
+  // Kaart van de omgeving langer bewaren (I-219, besluit 2026-11-29-kaart-van-de-omgeving-bewaren.md): aan of afwezig
+  // 90 dagen en 30 plekken, uit 30 dagen en zes plekken. Een cache op dit toestel, niet in de back-up. Geen migratiestap.
+  terrainKeepLong?: boolean;
+  // De kaart van de omgeving vooraf ophalen bij een bewaarde plek (I-219); afwezig is aan. Geen migratiestap.
+  terrainPrefetch?: boolean;
   // Which loop comes first in the route proposal: one long loop past different
   // hills ('adventure', absent = adventure) or the same hill up and down ('simple').
   routeStyle?: 'simple' | 'adventure';

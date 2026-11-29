@@ -397,6 +397,8 @@ const RULES: AdviceRule[] = [
   flag('plek-onthouden', 'rememberStartPlace'),
   flag('route-bij-plek', 'routeAtPlace'),
   flag('hoogte-bij-plekken', 'adventureRelief'),
+  flag('kaart-bewaren', 'terrainKeepLong'),
+  flag('kaart-vooraf', 'terrainPrefetch'),
   {
     // Eén instelling in twee velden (engine/routeMap.ts#resolveMapGround).
     id: 'route-kaart',

@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { wipeAllData } from './database';
 import { buildBackupEnvelope } from './backupExport';
-import { grantTerrainConsent, TERRAIN_FETCH_DAYS } from './nearbyTerrain';
+import { grantTerrainConsent } from './nearbyTerrain';
+
+const TERRAIN_FETCH_DAYS = 30;
 import { adventurePlacesNear } from './adventurePlaces';
 import type { TileDecoder } from '../integrations/elevationTiles';
 import { tileRgba } from '../engine/fixtures/hillTiles';
+import { resetOverpassCooldown } from '../integrations/overpass';
 
 // Nagemaakte plekken en antwoorden, rond de nagemaakte heuvel van de fixture: geen netwerk, geen echte plaats.
 const start = { name: 'Ergens', lat: 50.123456, lon: 10.354321 };
@@ -71,3 +74,6 @@ describe('avontuurlijke plekken in de opslag (I-216)', () => {
     expect(backup).not.toContain('Nagemaakte Top');
   });
 });
+
+// Elke test begint zonder 429 van een eerdere test (I-219).
+beforeEach(() => resetOverpassCooldown());

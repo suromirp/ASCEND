@@ -9,7 +9,11 @@
 // Vraagt alleen na het ja op "mag ASCEND heuvels zoeken?" (dezelfde toestemming als de kaart van de omgeving).
 
 import { MetaRepo } from './database';
-import { hasTerrainConsent, terrainKey, TERRAIN_FETCH_DAYS, TERRAIN_MAX_PLACES } from './nearbyTerrain';
+import { hasTerrainConsent, terrainKey } from './nearbyTerrain';
+
+// Eigen grenzen, los van de kaart van de omgeving (die ging bij I-219 naar 90 dagen en 30 plekken).
+const ADVENTURE_FETCH_DAYS = 30;
+const ADVENTURE_MAX_PLACES = 6;
 import { fetchAdventurePlaces } from '../integrations/overpass';
 import { reliefOfPlaces, type TileDecoder } from '../integrations/elevationTiles';
 import { adventureKey, candidatePool, rankAdventurePlaces, type AdventureCandidate, type AdventurePlace } from '../engine/adventurePlaces';
@@ -78,7 +82,7 @@ function load(place: WeatherPlace, radiusKm: number, options: AdventureOptions):
     const now = options.now ?? new Date();
     const all = await readAll();
     const have = all[key];
-    const fresh = have && now.getTime() - Date.parse(have.fetchedAt) < TERRAIN_FETCH_DAYS * 86_400_000;
+    const fresh = have && now.getTime() - Date.parse(have.fetchedAt) < ADVENTURE_FETCH_DAYS * 86_400_000;
     let next: Stored;
     if (fresh) {
       // Vers, maar de hoogte stond eerder uit en nu aan: alleen de tegels erbij.
@@ -94,7 +98,7 @@ function load(place: WeatherPlace, radiusKm: number, options: AdventureOptions):
     try {
       const stored = await readAll();
       stored[key] = next;
-      const newest = Object.entries(stored).sort((a, b) => Date.parse(b[1].fetchedAt) - Date.parse(a[1].fetchedAt)).slice(0, TERRAIN_MAX_PLACES);
+      const newest = Object.entries(stored).sort((a, b) => Date.parse(b[1].fetchedAt) - Date.parse(a[1].fetchedAt)).slice(0, ADVENTURE_MAX_PLACES);
       await MetaRepo.set(KEY, Object.fromEntries(newest));
     } catch {
       // Niet kunnen bewaren is geen reden om het antwoord weg te gooien.

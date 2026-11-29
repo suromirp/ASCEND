@@ -913,11 +913,13 @@ export function renotedProposal(p: RouteProposal, target: RouteTarget, found?: T
   return o.ok ? o.proposal : p;
 }
 
-// Zoveel dagen is de kaart van de omgeving actueel (zoals storage/nearbyTerrain.ts#TERRAIN_FETCH_DAYS).
-export const MAP_OLD_DAYS = 30;
+// Zoveel dagen is de kaart van de omgeving actueel (zoals storage/nearbyTerrain.ts#TERRAIN_FETCH_DAYS). Een kaart
+// die de opslag zelf over zijn tijd vindt of van een plek vlakbij leent (`stale`, I-219), is ook oud.
+export const MAP_OLD_DAYS = 90;
 
 function mapAge(terrain: NearbyTerrain | undefined, now: Date): 'none' | 'old' | undefined {
   if (!terrain) return 'none';
+  if (terrain.stale) return 'old';
   const at = Date.parse(terrain.fetchedAt);
   return Number.isFinite(at) && now.getTime() - at > MAP_OLD_DAYS * 86_400_000 ? 'old' : undefined;
 }

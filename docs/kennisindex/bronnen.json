@@ -5208,6 +5208,14 @@
    "kern": "Ontwerp van Cartographer van 29 november 2026 voor avontuurlijke plekken uit OpenStreetMap in het blad Andere plek (In de buurt, kijkstand na een tik); niet gebouwd, wacht op het besluit van de eigenaar over stap 4 van Hoogtemeters.",
    "stand": "achtergrond"
   },
+  "docs/beslissingen/2026-11-29-kaart-van-de-omgeving-bewaren.md": {
+   "onderwerpen": [
+    "koppelingen-en-data",
+    "lopen-en-tests"
+   ],
+   "kern": "Kaart van de omgeving (I-219): terugval op de bewaarde kaart van een plek vlakbij als oude kaart, 90 dagen en 30 plekken (instelbaar), vooraf ophalen bij je plekken, een lichtere vraag (maxsize, =-regels, alleen sports_ground) en 30 s geen vraag na een 429.",
+   "stand": "geldt"
+  },
   "docs/beslissingen/2026-11-29-route-uit-horlogeloop.md": {
    "onderwerpen": [
     "koppelingen-en-data"

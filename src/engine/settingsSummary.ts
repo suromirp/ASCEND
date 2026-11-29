@@ -509,7 +509,7 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
     case 'bundel-signalen':
       return { value: `${signalsOnCount(s)} van ${SIGNAL_KEYS.length} aan` };
     case 'bundel-weer':
-      return { value: `${countOn([o.weatherLine, o.bestMoment, o.placeWeather, s.weatherWarnings !== false, s.avalancheBulletin !== false, o.rainSoon, o.hillsNearby, s.routeProposal !== false, s.routeAvoidBigRoads !== false, s.routeWind !== false, s.routeBackBeforeDark !== false, s.rememberStartPlace !== false, s.routeAtPlace !== false, s.adventureRelief !== false, o.moonLine, o.uvAltitude, o.weatherSwap, o.clothingAdvice])} van 18 aan` };
+      return { value: `${countOn([o.weatherLine, o.bestMoment, o.placeWeather, s.weatherWarnings !== false, s.avalancheBulletin !== false, o.rainSoon, o.hillsNearby, s.routeProposal !== false, s.routeAvoidBigRoads !== false, s.routeWind !== false, s.routeBackBeforeDark !== false, s.rememberStartPlace !== false, s.routeAtPlace !== false, s.adventureRelief !== false, s.terrainKeepLong !== false, s.terrainPrefetch !== false, o.moonLine, o.uvAltitude, o.weatherSwap, o.clothingAdvice])} van 20 aan` };
     case 'bundel-run-detail': {
       const d = resolveRunInsight(s.runInsight).detail;
       return d.show ? { value: 'Aan', sub: `Loopvorm: ${formSwitchesLine(d.form)}` } : { value: 'Uit', dim: true };
@@ -1105,6 +1105,10 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: s.routeAtPlace !== false };
     case 'hoogte-bij-plekken':
       return { checked: s.adventureRelief !== false };
+    case 'kaart-bewaren':
+      return { checked: s.terrainKeepLong !== false };
+    case 'kaart-vooraf':
+      return { checked: s.terrainPrefetch !== false };
     case 'route-zoeken':
       return { value: choiceShort('routeZoeken', resolveRouteSearch(s.routeSearch)) };
     case 'route-kaart':

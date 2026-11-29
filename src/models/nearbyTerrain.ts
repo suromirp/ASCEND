@@ -26,6 +26,9 @@ export interface NearbyTerrain {
   // Water en bos zijn erbij gevraagd (de tweede stap, alleen voor Andere lus, Soort). Ontbreekt: alleen hellingen,
   // trappen en paden; Soort vraagt ze dan apart.
   scenery?: true;
+  // Alleen in een antwoord, nooit bewaard (I-219): de kaart is over zijn tijd, of hij is van een bewaarde plek hier
+  // vlakbij omdat die van dit punt niet binnenkwam. De planner noemt hem dan een oude kaart.
+  stale?: true;
 }
 
 // Waarom de kaart van de omgeving niet binnenkwam (I-172), per server die het probeerde, zodat het blad het in één

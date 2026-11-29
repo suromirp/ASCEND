@@ -457,8 +457,13 @@ describe('Zoekt zonder actuele kaart (I-53)', () => {
     expect(plans.map).toBe('none');
     expect(mapAgeLine(plans)).toBe('Er is geen actuele kaart van de omgeving, dus de lus is zonder heuvels, paden, water en bos gezocht.');
   });
-  it('een oude kaart (ouder dan 30 dagen): de regel zegt hoe oud', async () => {
-    const old = { ...hills, fetchedAt: '2026-09-01T08:00:00.000Z' };
+  it('een kaart van een plek vlakbij of over zijn tijd (stale, I-219): ook een oude kaart', async () => {
+    const plans = await proposeRoutes({ start: START, target, terrain: { ...hills, stale: true }, now }, fakeRoute());
+    expect(plans.map).toBe('old');
+    expect(mapAgeLine(plans)).toContain('oude kaart');
+  });
+  it('een oude kaart (ouder dan 90 dagen): de regel zegt hoe oud', async () => {
+    const old = { ...hills, fetchedAt: new Date(now.getTime() - 91 * 86_400_000).toISOString() };
     const plans = await proposeRoutes({ start: START, target, terrain: old, now }, fakeRoute());
     expect(plans.map).toBe('old');
     expect(mapAgeLine(plans)).toContain('oude kaart');

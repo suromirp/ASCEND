@@ -730,6 +730,22 @@ export const VANDAAG: SettingDef[] = [
     keywords: ['heuvel', 'helling', 'trap', 'trappen', 'bergconditie', 'openstreetmap', 'kaart', 'buurt', 'privacy', 'weer en kleding'],
   },
   {
+    id: 'kaart-bewaren',
+    page: 'vandaag',
+    place: { in: 'bundel-weer' },
+    title: 'Kaart van de omgeving langer bewaren',
+    note: 'De heuvels, trappen en paden rond een plek blijven 90 dagen op dit toestel, voor hoogstens 30 plekken, zodat een lus ook zonder antwoord van de kaart heuvels heeft. Uit: 30 dagen en zes plekken. Standaard aan.',
+    keywords: ['kaart', 'omgeving', 'bewaren', 'cache', 'heuvel', 'openstreetmap', 'overpass', 'oude kaart', 'route', 'lus'],
+  },
+  {
+    id: 'kaart-vooraf',
+    page: 'vandaag',
+    place: { in: 'bundel-weer' },
+    title: 'Kaart vooraf ophalen bij je plekken',
+    note: 'Bewaar je een plek, of open je de app bij een plek zonder verse kaart, dan haalt hij die kaart alvast op, na je ja op de kaartvraag en hoogstens eens per dag bij een fout. Uit: pas bij het zoeken van een lus. Standaard aan.',
+    keywords: ['kaart', 'omgeving', 'vooraf', 'ophalen', 'plek', 'plekken', 'je plekken', 'openstreetmap', 'overpass', 'route', 'lus'],
+  },
+  {
     id: 'route-voorstel',
     page: 'vandaag',
     place: { in: 'bundel-weer' },
