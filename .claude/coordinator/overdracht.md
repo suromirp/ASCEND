@@ -107,3 +107,9 @@ Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen gre
 - O2: I-203 live op main 6256fdf (Today via weekRowMinutes). Warden akkoord, Mag als I-204 in de Inbox (missiekaart, Korter en fullDuration op Vandaag krijgen plannedMinutes mee). Hoogste code I-204.
 - O3: I-204 live op main 048b094 (Vandaag: missiekaart, Korter en fullDuration via `engine/weekRow.ts#plannedRowMinutes`). Warden akkoord, beide Mag meegenomen. Geen nieuw nummer.
 - Incident O3: 52f11e5 op main was gesquasht terwijl de merge met origin/main een conflict had (kostenlogboek); de squash draaide 3f20d00 (bouwronde M deel 1) terug. Kort daarna hersteld met 048b094 erbovenop (tree = 3f20d00 plus I-204), zonder geschiedenis te herschrijven; vitest 13221 en build groen op die tree. Gedurende enkele minuten kan de deploy de teruggedraaide versie hebben gebouwd. Les: na een merge eerst `git status` controleren, nooit `merge ... | tail` in een &&-keten.
+
+## Bouwronde 29 november P (Sherpa Spieren voor de berg, branch claude/bouwronde-29nov-p)
+- Besluit 2026-11-29-verlof-met-krachtwerk: een verlofweek met krachtwerk telt mee in Spieren voor de berg (ook als er alleen balanswerk was; Warden vond dat acceptabel). swapReason noemt het echte aantal weken (swapWindow).
+- Vier eigen tekeningen voor de evenwichtsoefeningen; info= uit ForgeSettingsSheet; anker gewicht-herinnering heet nu herinnering-gewicht (rowTitle Herinnering); gewicht-macrofactor blijft bewust een eigen anker (tweede schakelaar met eigen titel).
+- Backlogregels 35, 38 en 39 af, zonder I-nummer: backlog:bij zet ze niet om, de coördinator werkt ze bij.
+- Niet gecontroleerd: de tekeningen alleen in een losse render bekeken, "drie weken" alleen in de render-test.
