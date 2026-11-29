@@ -835,7 +835,7 @@ export const VANDAAG: SettingDef[] = [
     page: 'vandaag',
     place: { in: 'bundel-weer' },
     title: 'Hoogtemeters bij twijfel',
-    note: 'Haalt geen lus je hoogtemeters precies, dan kiest ASCEND de lus net erboven, net eronder of zo dicht mogelijk erbij. Dit bepaalt alleen welke lus de app kiest; je training en je doel veranderen niet. Het advies is Liever iets meer: tot 10 procent erboven, en past dat niet, dan wat het dichtst bij je hoogtemeters komt.',
+    note: 'Haalt geen lus je hoogtemeters precies, dan kiest ASCEND er een net boven, net onder of zo dicht mogelijk bij; je training en je doel blijven gelijk.',
     keywords: ['route', 'lus', 'hoogtemeters', 'stijging', 'twijfel', 'meer', 'minder', 'precies', 'herhalingen', 'helling'],
     choice: { key: 'hoogteTwijfel', def: VANDAAG_CHOICES.hoogteTwijfel },
     showWhen: [B.route],
