@@ -31,7 +31,9 @@ import { spotsPageFor } from '../engine/trainingSpots';
 import { findOtherLoop, findRoutes, grantRouteConsent, hasRouteConsent, PROPOSAL_LIMIT_MS, type RouteSearch, type RouteSearchStep } from '../storage/routeProposal';
 import { askMapCenter, locateAnswerCounts, locateNow, maySearch, planStart, startView, resolveRouteStart, type AskMapCenter, roundExact, roundHere, startFailureReason, type RouteStartMode, type StartPick } from '../engine/routeStart';
 import { getRouteStartPoint, locateStartHere, saveRouteStartPoint, START_LOCATE_LIMIT_MS, startFromMap, type StartLocation } from '../storage/routeStart';
-import { homeFromStartPoint, savedStartChips, startChoices, type StartChip } from '../engine/places';
+import { homeFromStartPoint, placeNeed, placeReachKm, savedStartChips, startChoices, type StartChip } from '../engine/places';
+import { showHillsNearby } from '../engine/overviewSettings';
+import type { NearbyAsk } from './NearbyPlaces';
 import { placeLabel, placeToSave, savedAt, type FoundPlace } from '../engine/placeSearch';
 import { readPlaceStore, savePlace } from '../storage/places';
 import { readStartPlaceChoices, saveStartPlaceChoice } from '../storage/startPlaceChoice';
@@ -128,6 +130,8 @@ export interface RouteSearchModel {
   heightFromTiles?: boolean;
   // De ijkparen voor de marge bij de stijging (engine/heightCalibration.ts); undefined als Hoogte ijken geen marge toont.
   heightPairs?: HeightPair[];
+  // Plekken in de buurt voor het blad Andere plek (I-216): alleen bij een training die om een plek vraagt (hoogte of lang).
+  nearby?: NearbyAsk;
   parts: RouteSheetPart[];
   retry: () => void;
   // Je plek lukte niet: de reden, en of er een Thuis is om te kiezen. Geen zoektocht tot een tik.
@@ -632,6 +636,10 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     });
   };
   const showMapRetry = mapMissing(plans) && okStyles.length > 0;
+  const need = template ? placeNeed(template, trainingTarget) : undefined;
+  const nearby: NearbyAsk | undefined = need && need.kind !== 'none' && lat !== undefined && lon !== undefined && showHillsNearby(settings.overviews)
+    ? { lat, lon, radiusKm: placeReachKm(need), needsClimb: need.kind === 'ascent', relief: settings.adventureRelief !== false, exclude: [...TRAINING_SPOTS.map((x) => x.name), ...allPlaces.map((x) => x.name)] }
+    : undefined;
 
   return {
     stage,
@@ -682,6 +690,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     sources,
     heightFromTiles,
     heightPairs,
+    nearby,
     parts: routeSheetParts(stage, plans ? { anyOk: okStyles.length > 0, anyFailed: order.some((s) => !plans[s].ok), mapMissing: showMapRetry, priority: choiceRows.length > 0, plus: !!plus } : undefined),
     retry: () => setAttempt((n) => n + 1),
     ask: start.ask,

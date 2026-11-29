@@ -112,7 +112,7 @@ export function RouteFailure({ kind, onRetry, height, line, model }: { kind: 'of
         {kind === 'timeout' && model && <TextButton tone="dim" onClick={() => setOpen(true)}>Andere plek</TextButton>}
       </div>
       {open && model && (
-        <NewPlaceSheet saved={model.savedStarts} chosen={model.startChip} onPickSaved={(c) => model.pickStart(c)} onPick={model.choosePlace} onClose={() => setOpen(false)} />
+        <NewPlaceSheet saved={model.savedStarts} chosen={model.startChip} onPickSaved={(c) => model.pickStart(c)} onPick={model.choosePlace} nearby={model.nearby} onClose={() => setOpen(false)} />
       )}
     </div>
   );
@@ -267,6 +267,7 @@ export function StartChips({ model }: { model: RouteSearchModel }) {
           chosen={model.startChip}
           onPickSaved={(c) => model.pickStart(c)}
           onPick={model.choosePlace}
+          nearby={model.nearby}
           onClose={() => setOpen(false)}
         />
       )}

@@ -913,6 +913,15 @@ export const VANDAAG: SettingDef[] = [
     showWhen: [B.route],
   },
   {
+    id: 'hoogte-bij-plekken',
+    page: 'vandaag',
+    place: { in: 'bundel-weer' },
+    title: 'Hoogte bij plekken in de buurt',
+    note: 'Bij Andere plek staat bij elke plek in de buurt het hoogteverschil, uit één hoogtetegel per plek van Mapterhorn; geen route en geen spoor. Uit: alleen soort en afstand. Standaard aan.',
+    keywords: ['plek', 'plekken', 'in de buurt', 'top', 'uitkijkpunt', 'natuurgebied', 'nationaal park', 'hoogte', 'avontuur', 'andere plek', 'mapterhorn', 'openstreetmap'],
+    showWhen: [B.route],
+  },
+  {
     id: 'route-kaart',
     page: 'vandaag',
     place: { in: 'bundel-weer' },

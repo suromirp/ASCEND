@@ -860,7 +860,7 @@ describe('rowSummary: route voorstellen', () => {
     expect(rowSummary('route-soort', facts()).value).toBe('Rondje');
     expect(rowSummary('route-grote-wegen', facts()).checked).toBe(true);
     expect(rowSummary('route-grote-wegen', withSettings({ routeAvoidBigRoads: false })).checked).toBe(false);
-    expect(rowSummary('bundel-weer', withSettings({ routeAvoidBigRoads: false })).value).toBe('16 van 17 aan');
+    expect(rowSummary('bundel-weer', withSettings({ routeAvoidBigRoads: false })).value).toBe('17 van 18 aan');
     expect(rowSummary('route-wind', facts()).checked).toBe(true);
     expect(rowSummary('route-wind', withSettings({ routeWind: false })).checked).toBe(false);
   });
@@ -877,7 +877,7 @@ describe('rowSummary: route voorstellen', () => {
 
   it('uit: de rij zegt Uit en de keuze is weg', () => {
     expect(rowSummary('route-voorstel', withSettings({ routeProposal: false })).checked).toBe(false);
-    expect(rowSummary('bundel-weer', withSettings({ routeProposal: false })).value).toBe('16 van 17 aan');
+    expect(rowSummary('bundel-weer', withSettings({ routeProposal: false })).value).toBe('17 van 18 aan');
     expect(rowSummary('route-soort', withSettings({ routeProposal: false })).hidden).toBe(true);
   });
 });
@@ -1043,10 +1043,11 @@ describe('rowSummary: rijen met een blad', () => {
   });
 
   it('Weer en kleding, Inzicht na een training en Gebruik van je horloge', () => {
-    expect(rowSummary('bundel-weer', facts()).value).toBe('17 van 17 aan');
-    expect(rowSummary('bundel-weer', withSettings({ overviews: { weatherSwap: false, bestMoment: false } })).value).toBe('15 van 17 aan');
+    expect(rowSummary('bundel-weer', facts()).value).toBe('18 van 18 aan');
+    expect(rowSummary('bundel-weer', withSettings({ overviews: { weatherSwap: false, bestMoment: false } })).value).toBe('16 van 18 aan');
     // Weerwaarschuwingen en lawinegevaar tellen mee (docs/beslissingen/2026-11-09-gr5-waarschuwingen.md).
-    expect(rowSummary('bundel-weer', withSettings({ weatherWarnings: false, avalancheBulletin: false })).value).toBe('15 van 17 aan');
+    expect(rowSummary('bundel-weer', withSettings({ weatherWarnings: false, avalancheBulletin: false })).value).toBe('16 van 18 aan');
+    expect(rowSummary('hoogte-bij-plekken', withSettings({ adventureRelief: false })).checked).toBe(false);
     expect(rowSummary('weeralarm', facts()).checked).toBe(true);
     expect(rowSummary('weeralarm', withSettings({ weatherWarnings: false })).checked).toBe(false);
     expect(rowSummary('lawinegevaar', withSettings({ avalancheBulletin: false })).checked).toBe(false);
