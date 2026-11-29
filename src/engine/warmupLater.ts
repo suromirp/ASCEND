@@ -7,8 +7,11 @@
 // werkset, engine/workSets.ts#isWorkSet). Een nieuwe spiergroep of een nieuw patroon krijgt geen zin en geen
 // demping. Met Opwarmen per oefening krijgt elke samengestelde oefening de volle opbouw: dan is er niets te dempen.
 // De zin en de demping lezen wat er is afgevinkt, niet de geplande volgorde (`warmNow`): de bron moet nog op zijn
-// plek staan, met dezelfde naam, en minstens één afgevinkte set hebben. Anders is het een gewone opwarmset.
+// plek staan en minstens één afgevinkte set hebben. Geruild voor een oefening op hetzelfde patroon blijft hij warm,
+// en de zin noemt de nieuwe oefening (docs/beslissingen/2026-11-29-opwarmset-na-ruil.md). Anders is het een gewone
+// opwarmset.
 
+import { exerciseById } from '../data/exercises';
 import type { Exercise } from '../models/exercise';
 import type { WarmupScope } from './strengthSettings';
 import { isCompound, newWarmState, noteWorked, warmupKind, type WarmKind, type WarmSource, type WarmState } from './warmup';
@@ -21,6 +24,9 @@ interface Row {
 interface Block {
   slot: string;
   name: string;
+  // Voor de ruil op hetzelfde patroon (warmSourceNow); een onbekende oefening (`known: false`) heeft geen patroon.
+  exerciseId?: string;
+  known?: boolean;
   rows: Row[];
   warmFrom?: string;
   warmFromSlot?: string;
@@ -42,12 +48,23 @@ export function warmAlreadyAfter(exercise: Exercise | undefined, before: { exerc
   return warmAlready(exercise, kind, state)?.name;
 }
 
-// Is de bron nu echt gedaan? Alleen als zijn plek nog in de training staat met dezelfde naam (niet geruild) en er
-// minstens één set van is afgevinkt. Een concept zonder `warmFromSlot` (van voor deze regel) is gewoon.
-export function warmNow(workout: readonly Block[], ex: Block): boolean {
-  if (!ex.warmFrom || !ex.warmFromSlot || ex.warmFromSlot === ex.slot) return false;
+const patternOf = (b: Block) => (b.known !== false && b.exerciseId ? exerciseById(b.exerciseId)?.pattern : undefined);
+
+// De bron zoals hij nu gedaan is, met de naam voor de zin; undefined als het een gewone opwarmset is. Zijn plek staat
+// nog in de training en er is minstens één set van afgevinkt. Met dezelfde naam, of geruild voor een oefening op
+// hetzelfde patroon als deze (dan de nieuwe naam). Een concept zonder `warmFromSlot` (van voor deze regel) is gewoon.
+export function warmSourceNow(workout: readonly Block[], ex: Block): string | undefined {
+  if (!ex.warmFrom || !ex.warmFromSlot || ex.warmFromSlot === ex.slot) return undefined;
   const source = workout.find((e) => e.slot === ex.warmFromSlot);
-  return !!source && source.name === ex.warmFrom && source.rows.some((r) => r.done);
+  if (!source || !source.rows.some((r) => r.done)) return undefined;
+  if (source.name === ex.warmFrom) return source.name;
+  const pattern = patternOf(ex);
+  return pattern && patternOf(source) === pattern ? source.name : undefined;
+}
+
+// Is de bron nu echt gedaan (warmSourceNow)?
+export function warmNow(workout: readonly Block[], ex: Block): boolean {
+  return warmSourceNow(workout, ex) !== undefined;
 }
 
 // De zin onder de gedempte opwarmset. Het feit eerst, dan wanneer je hem toch doet.

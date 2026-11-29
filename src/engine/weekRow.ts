@@ -9,9 +9,25 @@
 //
 // Puur: geen React, geen opslag.
 
-import type { PlannedSession, SessionLog } from '../models/training';
+import type { Program } from '../models/program';
+import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
 import { daysBetween, formatWeekdayDayMonthNL, weekdayShortNL } from '../utils/dates';
 import { logDay } from './logDay';
+import { rowMinutes } from './sessionStatus';
+import { resolveEffectiveFullDuration } from './substitutions';
+
+// De minuten op een dagrij: gedaan de duur van het log; een vaste afspraak van een sport (engine/fixedSports.ts) de
+// lengte die jij koos; anders de volle duur met de vaste lengte van de rij zelf erin. Ook overgeslagen: het register
+// van vaste lengtes laat een overgeslagen rij weg, dus de rij geeft zijn eigen lengte mee (I-198).
+export function weekRowMinutes(
+  session: Pick<PlannedSession, 'scheduledDate' | 'plannedMinutes' | 'fixed'>,
+  template: SessionTemplate,
+  program: Program | null | undefined,
+  log: Pick<SessionLog, 'durationMinutes'> | undefined,
+): number | undefined {
+  const planned = session.fixed && session.plannedMinutes ? session.plannedMinutes : resolveEffectiveFullDuration(template, session.scheduledDate, program, session.plannedMinutes);
+  return rowMinutes(log, planned);
+}
 
 export interface RowFacts {
   // De korte tekst van een melding (engine/weekConcerns.ts#rowNotes).

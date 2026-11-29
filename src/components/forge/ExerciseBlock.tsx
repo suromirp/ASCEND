@@ -67,7 +67,7 @@ export const ExerciseBlock = memo(function ExerciseBlock({
   heavyTip,
   rirAsValue,
   words = 'plain',
-  warmNow = false,
+  warmName,
   swipeOn,
   undoText,
   quickRirRow,
@@ -110,8 +110,9 @@ export const ExerciseBlock = memo(function ExerciseBlock({
   rirAsValue: boolean;
   // De woorden in Forge (instelling Woorden in Forge): Plan en Over, of Voorschrift en RIR.
   words?: ForgeWords;
-  // De oefening die deze opwarmset al deed is echt gedaan (engine/warmupLater.ts#warmNow): dan gedempt met de zin.
-  warmNow?: boolean;
+  // De oefening die deze opwarmset al deed, zoals hij echt gedaan is (engine/warmupLater.ts#warmSourceNow): dan
+  // gedempt met de zin. Na een ruil op hetzelfde patroon de nieuwe naam.
+  warmName?: string;
   swipeOn: boolean;
   // "Set 3 verwijderd" zolang je het nog ongedaan kunt maken.
   undoText?: string;
@@ -150,7 +151,8 @@ export const ExerciseBlock = memo(function ExerciseBlock({
   const added = addedKgOf(exercise) !== undefined;
   const complete = !readOnly && exerciseComplete(ex);
   // Opwarmset later (engine/warmupLater.ts): de zin staat onder de laatste gedempte opwarmset, zolang die open staat.
-  const warmLineRow = !readOnly && ex.warmFrom ? ex.rows.filter((r) => mutedWarmup(r, warmNow)).at(-1)?.id : undefined;
+  const warmNow = warmName !== undefined;
+  const warmLineRow = !readOnly && warmName ? ex.rows.filter((r) => mutedWarmup(r, warmNow)).at(-1)?.id : undefined;
   // De tweede kolom is het plan per set, of met een tik op de kop wat je vorige keer deed
   // (docs/beslissingen/2026-11-29-forge-voorschrift-in-de-rij.md). De zin van het voorschrift blijft voor de schermlezer.
   const showPrevious = column === 'previous';
@@ -419,8 +421,8 @@ export const ExerciseBlock = memo(function ExerciseBlock({
                     </span>
                   </LongPressRow>
                   </SwipeRow>
-                  {row.id === warmLineRow && ex.warmFrom && (
-                    <p role="note" className="ml-10 font-sans text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{warmAlreadyLine(exercise, ex.warmFrom)}</p>
+                  {row.id === warmLineRow && warmName && (
+                    <p role="note" className="ml-10 font-sans text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{warmAlreadyLine(exercise, warmName)}</p>
                   )}
                   {!readOnly && row.kind === 'work' && addOnLine(profile, exercise, row.weightKg ?? row.target.weightKg) && (
                     <p className="ml-10 h-5 font-sans text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{addOnLine(profile, exercise, row.weightKg ?? row.target.weightKg)} kg</p>

@@ -111,7 +111,7 @@ import { RestBar } from './ForgeTimers';
 import { ForgeIntro } from './ForgeIntro';
 import { ForgeHeader } from './ForgeHeader';
 import { LegEasePanel } from './LegEasePanel';
-import { warmNow } from '../../engine/warmupLater';
+import { warmSourceNow } from '../../engine/warmupLater';
 
 // Een reden die ouder is dan dit hoort niet meer bij de volgende verandering van de rijen.
 const CAUSE_MAX_AGE_MS = 2000;
@@ -767,7 +767,7 @@ function ForgeWorkoutInner({
               heavyTip={heavyTip[ex.slot] && !lighter[ex.slot] && !exerciseComplete(ex) && fitStillOpen(ex, heavyTip[ex.slot]) ? heavyTip[ex.slot].text : undefined}
               rirAsValue={strength.rirPrefill === 'target'}
               words={words}
-              warmNow={warmNow(workout, ex)}
+              warmName={warmSourceNow(workout, ex)}
               swipeOn={swipeDeleteOn(settings)}
               undoText={undo?.slot === ex.slot ? `Set ${undo.label} verwijderd` : undefined}
               quickRirRow={quickRir?.slot === ex.slot && asksReserve(ex, quickRir.rowId, strength.enabled && strength.assumedCounts, strength.quickRirMode === 'vaker' ? 'vaker' : 'twijfel') ? quickRir.rowId : undefined}

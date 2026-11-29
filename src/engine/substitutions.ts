@@ -226,9 +226,12 @@ export function resolveEffectiveFullDuration(
   template: SessionTemplate,
   scheduledDate: string,
   program: Program | null | undefined,
+  // De vaste lengte van de rij zelf, als je hem hebt. Het register hieronder laat een overgeslagen rij weg; Week en het
+  // blad geven hem mee, zodat een overgeslagen rij de lengte van Langer en rijd houdt (I-198).
+  ownMinutes?: number,
 ): number {
   const target = progressionTarget(template, program, scheduledDate);
-  const fixed = fixedMinutes.get(`${template.id}|${scheduledDate}`);
+  const fixed = ownMinutes || fixedMinutes.get(`${template.id}|${scheduledDate}`);
   let base = fixed ?? target?.minutes ?? fullDuration(template);
   // Ambition (engine/ambition.ts): only on a session that follows the
   // build-up, rounded to 5 minutes; the 110% cap below still applies.
