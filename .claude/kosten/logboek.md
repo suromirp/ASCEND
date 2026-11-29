@@ -648,6 +648,10 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Warden bouwronde 29 nov F | reviewer helper | sonnet | niet gemeten | kort | 2 Moet hersteld (eigen slot, eindstand en Ongedaan maken getoetst), Mag naar I-195 |
 | 2026-11-29 | Pathfinder bouwronde 29 nov F | pathfinder helper | sonnet | niet gemeten | kort | plek akkoord; Mag naar I-192 tot I-194 |
 | 2026-11-29 | Lookout bouwronde 29 nov F | tester helper | sonnet | 269k tok | 40 min | eerste ronde 2 rood (open Briefing, regel Begrepen), herkeur groen; melding 0 trainingen aangepast gevonden en hersteld |
+| 2026-11-29 | Sherpa bouwronde 29 nov I (I-76, I-104) | bouwer | opus | niet gemeten | lang | vier luchtfotobronnen (PNOA, DGT, swisstopo, basemap.at) met landsvlakken, CORS en randen nagemeten |
+| 2026-11-29 | Scout Luchtfoto | sportwetenschapper (Scout) | opus | 160k tok | 12 min | onderzoek per land; DE en IT vallen af |
+| 2026-11-29 | Warden bouwronde 29 nov I | reviewer helper | opus | 69k tok | 2 min | Akkoord, geen Moet; Mag-punt verwerkt |
+| 2026-11-29 | Lookout bouwronde 29 nov I | tester helper | opus | 85k tok | 12 min | vandaag groen op 360, 390, 412; uitleg op 412; Spanje en Zwitserland op 360 scherp |
 | 2026-11-29 | Sherpa bouwronde 29 nov G (I-34 deels) | bouwer | opus | niet gemeten | lang | vijf keuzes op advies gebouwd, rest in de backlog |
 | 2026-11-29 | Warden bouwronde 29 nov G | reviewer helper | opus | 72k tok | 2,7 min | één Moet (plan-advies onder het moment), verwerkt |
 | 2026-11-29 | Lookout bouwronde 29 nov G | tester helper | opus | 130k tok | 37 min | vijf punten groen op 360, 390, 412 |

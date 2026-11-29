@@ -1,4 +1,4 @@
-# ASCEND: schrijft de vlakken uit maak-vlakken.py in src/integrations/aerialImagery.ts (const NL en const FR).
+# ASCEND: schrijft de vlakken uit maak-vlakken.py in src/integrations/aerialImagery.ts (const NL, FR, ES, PT, CH en AT).
 # Gebruik: python3 schrijf-vlakken.py <vlakken.json> src/integrations/aerialImagery.ts
 import json, sys
 rings = json.load(open(sys.argv[1])); target = sys.argv[2]
@@ -16,8 +16,8 @@ def block(name):
     out.append('];')
     return '\n'.join(out)
 s = open(target).read()
-for name in ['NL', 'FR']:
+for name in ['NL', 'FR', 'ES', 'PT', 'CH', 'AT']:
     start = s.index(f'const {name}: ')
-    end = s.index('\n];\n', start) + 4
+    end = s.index('\n];\n', start) + 4 if not s[start:].split('\n', 1)[0].endswith('[];') else s.index('\n', start) + 1
     s = s[:start] + block(name) + '\n' + s[end:]
 open(target, 'w').write(s)
