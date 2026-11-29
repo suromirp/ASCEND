@@ -60,6 +60,9 @@ Langer voor hoogtemeters
 [knop: Hoogtemeters bij twijfel, Iets meer]
 Hoogtemeters bij twijfel
 Iets meer
+[knop: Hoogte ijken, Aan]
+Hoogte ijken
+Aan
 [knop: Grote wegen mijden]
 Grote wegen mijden
 [knop: Uitleg: Grote wegen mijden]
