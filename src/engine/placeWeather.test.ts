@@ -7,7 +7,7 @@ import { buildDefaultProgramData } from '../data/defaultProgram';
 import { resolveWatchModel } from './watchFields';
 import { makeForecast } from './fixtures/weatherFixture';
 import { briefing, type BriefingInput } from './briefing';
-import { PLACE_WEATHER_FROM_HOME, WEATHER_AT_HOME, briefingWeather, placeWeatherFailed, placeWeatherTarget } from './placeWeather';
+import { PLACE_WEATHER_FROM_HOME, WEATHER_AT_HOME, briefingWeather, placeWeatherFailed, placeWeatherTarget, savedRouteWeatherPlace } from './placeWeather';
 import { WEATHER_AT_PLACE_KM } from './places';
 import { metersBetween } from './routeGeometry';
 import { addDays } from '../utils/dates';
@@ -148,5 +148,23 @@ describe('de vraag waar de lus begint: het weer zegt dat het van thuis is', () =
     const target = placeWeatherTarget({ on: true, place: place(40), home: HOME });
     const w = briefingWeather(target, { status: 'ok', forecast: awayForecast }, homeForecast, true);
     expect(w.place).toEqual({ name: 'Verwegdal', state: 'shown' });
+  });
+});
+
+describe('het weer bij een bewaarde route van de training', () => {
+  const bos = { id: 'p1', name: 'Bos', lat: 51, lon: 6, source: 'search' as const, createdAt: '2026-11-01' };
+  it('begint hij bij een plek, dan heet het weer naar die plek', () => {
+    expect(savedRouteWeatherPlace([{ lat: 51.001, lon: 6 }, { lat: 51.01, lon: 6 }], [bos])).toEqual({ name: 'Bos', point: { lat: 51, lon: 6 } });
+  });
+  it('anders zijn eerste geldige punt, zonder naam', () => {
+    expect(savedRouteWeatherPlace([{ lat: Number.NaN, lon: 6 }, { lat: 50.5, lon: 5.5 }], [bos])).toEqual({ name: '', point: { lat: 50.5, lon: 5.5 } });
+  });
+  it('zonder geldige punten geen plek', () => {
+    expect(savedRouteWeatherPlace([], [bos])).toBeUndefined();
+  });
+  it('de regel van 10 km blijft: dichtbij huis is het weer van huis', () => {
+    const from = savedRouteWeatherPlace([{ lat: 51.001, lon: 6 }], [bos]);
+    expect(placeWeatherTarget({ on: true, place: from, home: { lat: 51.02, lon: 6 } })).toBeUndefined();
+    expect(placeWeatherTarget({ on: true, place: from, home: { lat: 52, lon: 6 } })?.name).toBe('Bos');
   });
 });

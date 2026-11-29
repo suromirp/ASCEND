@@ -63,7 +63,7 @@ import { shortTestRunMinutes } from '../engine/shortTest';
 import { testReadyLine } from '../engine/testReadiness';
 import { TEST_TEMPLATE_ID } from '../engine/raceBlock';
 import type { WeatherForecast } from '../models/weather';
-import { briefingWeather, placeWeatherTarget } from '../engine/placeWeather';
+import { briefingWeather, placeWeatherTarget, savedRouteWeatherPlace } from '../engine/placeWeather';
 import { weatherPageLink } from '../engine/weatherPageLink';
 import type { BriefingOrigin } from '../engine/briefingReturn';
 import { markBriefingReturn } from '../utils/briefingReturn';
@@ -214,7 +214,9 @@ export function TrainingBriefing({
   const watchView = useWatchSheet({ template, garmin: watchManual, session, hasZonesNote: !!guide?.garminNote });
 
   // Het weer van de gekozen plek: alleen bij een route op de kaart en een plek verder dan 10 km van huis.
-  const weatherTarget = placeWeatherTarget({ on: showPlaceWeather(settings.overviews) && !!routeMap && !declined && !advisedIndoor, place: model.placeStart, home: model.homePoint, weatherHome: settings.homeLocation });
+  // Staat er een bewaarde route bij de training, dan het weer waar die begint.
+  const weatherFrom = showSaved && saved ? savedRouteWeatherPlace(saved.points, placeStore?.places ?? []) : model.placeStart;
+  const weatherTarget = placeWeatherTarget({ on: showPlaceWeather(settings.overviews) && !!routeMap && !declined && !advisedIndoor, place: weatherFrom, home: model.homePoint, weatherHome: settings.homeLocation });
   // Bij de vraag waar de lus begint (je plek lukte niet) zegt de rij Weer dat het weer van thuis is.
   const placeWeather = briefingWeather(weatherTarget, usePlaceWeather(weatherTarget), input.forecast, searchOn && model.stage === 'ask');
   const view = placeWeather.place ? briefing({ ...shownInput, forecast: placeWeather.forecast, weatherPlace: placeWeather.place }) : shownHome;
@@ -281,7 +283,9 @@ export function TrainingBriefing({
     setSaveState(ok ? undefined : 'failed');
     if (!ok) return;
     setChanging(false);
-    // Ook bij de plek waar hij begint; mislukt dat, dan staat hij toch bij de training en zegt de regel niets.
+    // Ook bij de plek waar hij begint (instelling Route ook bij de plek bewaren); mislukt dat, dan staat hij toch
+    // bij de training en zegt de regel niets.
+    if (settings.routeAtPlace === false) return setPlaceNote(undefined);
     const kept = await withTimeout(keepRouteAtPlace({ proposal: picked.proposal, today, choice: { date, plannedSessionId: session.id }, newId: makeId('route') }), PLACE_KEEP_LIMIT_MS).catch(() => undefined);
     setPlaceNote(keptLine(kept));
   }

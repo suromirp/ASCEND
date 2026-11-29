@@ -5143,6 +5143,17 @@
     "docs/beslissingen/2026-11-11-plekken-en-routes.md",
     "docs/beslissingen/2026-11-29-plekken-routes-bij-de-plek.md"
    ]
+  },
+  "docs/beslissingen/2026-11-29-route-bij-de-plek-instelling-en-weer.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Instelling Route ook bij de plek bewaren (routeAtPlace, standaard aan); het weer van de Briefing bij een bewaarde route komt van waar die begint (savedRouteWeatherPlace), regel van 10 km blijft; een route uit een horlogeloop is niet gebouwd en wacht op de eigenaar.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-29-plekken-routes-bij-de-plek.md",
+    "docs/beslissingen/2026-11-12-weer-op-de-plek.md"
+   ]
   }
  }
 }

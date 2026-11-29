@@ -8,7 +8,8 @@
 
 import type { RoutePoint } from '../models/route';
 import type { WeatherForecast, WeatherPlace } from '../models/weather';
-import { weatherAtPlace } from './places';
+import { nearestPlace, weatherAtPlace } from './places';
+import type { Place } from '../models/place';
 import { validStartPoint } from './routeStart';
 
 export interface PlaceWeatherInput {
@@ -67,3 +68,12 @@ export const placeWeatherLine = (name: string, line: string): string => `In ${na
 export const placeWeatherFailed = (name: string): string => `Weer in ${nameOf(name)} laadde niet.`;
 export const PLACE_WEATHER_FROM_HOME = 'Thuis:';
 export const WEATHER_AT_HOME = 'Weer thuis:';
+
+// Het weer bij een bewaarde route van de training: waar hij begint. Ligt dat bij een van je plekken (300 m),
+// dan heet het weer naar die plek; anders "je plek". Daarna geldt dezelfde regel van 10 km (placeWeatherTarget).
+export function savedRouteWeatherPlace(points: readonly RoutePoint[], places: readonly Place[]): { name: string; point: RoutePoint } | undefined {
+  const start = points.map((p) => validStartPoint(p)).find((p): p is RoutePoint => !!p);
+  if (!start) return undefined;
+  const near = nearestPlace(start, places);
+  return near ? { name: near.name, point: { lat: near.lat, lon: near.lon } } : { name: '', point: start };
+}
