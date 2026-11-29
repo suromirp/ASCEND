@@ -211,10 +211,11 @@ export const INVARIANTEN = [
     controleer: (k) => {
       const naarMin = (t) => { const d = t.split(':').map(Number); return d.length === 3 ? d[0] * 60 + d[1] + d[2] / 60 : d[0] + d[1] / 60; };
       const vandaag = k('vandaag').match(/in ongeveer (\d+) minuten/);
-      const ascend = k('ascend').match(/Verwacht nu (\d+(?::\d{2}){1,2})/);
+      // Op de hartkaart staat de verwachte tijd één keer, als waarde van de rij Snelheid: "55:40, doel 45:00".
+      const ascend = k('ascend').match(/^(\d+(?::\d{2}){1,2}), doel \d/m);
       if (!vandaag || !ascend) return [];
       const v = Number(vandaag[1]), a = naarMin(ascend[1]);
-      return Math.abs(v - a) > 1 ? [`Vandaag zegt "ongeveer ${v} minuten", Ascend zegt "Verwacht nu ${ascend[1]}" (${Math.abs(v - a).toFixed(1)} min verschil)`] : [];
+      return Math.abs(v - a) > 1 ? [`Vandaag zegt "ongeveer ${v} minuten", Ascend zegt "${ascend[1]}" bij Snelheid (${Math.abs(v - a).toFixed(1)} min verschil)`] : [];
     },
   },
   {
@@ -295,7 +296,7 @@ export const INVARIANTEN = [
     controleer: (k, schermen) => schermen.filter((s) => s.startsWith('ascend')).flatMap((s) =>
       k(s).split(/^--- kaart \d+ ---$/m).flatMap((kaart, i) => {
         if (/Sterker worden/.test(kaart)) return [];
-        return alle(kaart, /^Volgende sleuteltraining · .*$/gm)
+        return alle(kaart, /^(?:Volgende sleuteltraining · .*|\[knop: Sleuteltraining.*\])$/gm)
           .filter((m) => /\b(Benen [AB]|Bovenlichaam [AB]|Eigen gewicht)\b/.test(m[0]))
           .map((m) => `${s}, kaart ${i}: "${m[0].trim()}"`);
       })),

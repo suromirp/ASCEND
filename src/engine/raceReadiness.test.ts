@@ -152,7 +152,10 @@ describe('Klaar voor je doel bij een wedstrijd met een doeltijd', () => {
     expect(r.race?.bandLine).toBe('Op 20 maart: ongeveer 49:32, bij gemiddelde groei. 45:00 vraagt ongeveer 39 weken, er zijn er 21.');
     expect(r.race?.bandLine).toMatch(/^Op 20 maart: ongeveer \d+:\d{2}, bij gemiddelde groei\. 45:00 vraagt ongeveer 39 weken, er zijn er 21\.$/);
     expect(r.race?.basisLine).toContain('hele loop van 5 km');
-    const all = `${r.race?.nowLine} ${r.race?.bandLine} ${r.sentence}`.toLowerCase();
+    // De hartkaart: alleen de dag en de tijd uit dezelfde rekening, zonder de weken en zonder oordeel.
+    expect(r.race?.cardLine).toBe('Op 20 maart ongeveer 49:32.');
+    const all = `${r.race?.nowLine} ${r.race?.bandLine} ${r.race?.cardLine} ${r.sentence}`.toLowerCase();
+    for (const word of ['achter', 'te ver', 'op koers']) expect(all).not.toContain(word);
     for (const word of ['ambitieus', 'onrealistisch', 'haalbaar', 'realistisch']) expect(all).not.toContain(word);
     expect(all).not.toMatch(/[–—]/);
   });
