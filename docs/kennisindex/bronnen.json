@@ -5249,6 +5249,14 @@
    ],
    "kern": "Voorstel spoor 10, regel 6: rond de missie beslissing, melding of tip, elk één vorm; back-up en weer als rij, de coachregel zonder kaart.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-11-29-tijd-per-zone.md": {
+   "onderwerpen": [
+    "lopen-en-tests",
+    "historie-en-logs"
+   ],
+   "kern": "Een log krijgt het afgeleide veld `hrTime`, de seconden per hartslag uit de reeks; de zones worden pas bij het lezen toegepast, voor de zonebalk als uitslag in de Briefing.",
+   "stand": "geldt"
   }
  }
 }

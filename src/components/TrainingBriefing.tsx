@@ -352,7 +352,19 @@ export function TrainingBriefing({
                 <button type="button" data-sheet-from="" onClick={() => setSheet('steps')} aria-label="De stappen van deze training" className="-m-2 rounded-xl p-2 text-left">
                   <IntervalProfile plan={plan} />
                 </button>
-              ) : heart.zone ? (
+              ) : null}
+              {heart.result ? (
+                // Spoor 9: na de training is de balk je uitslag, elke zone zo breed als de tijd erin; de tik opent hetzelfde blad Zones.
+                <button type="button" data-sheet-from="" onClick={() => setSheet('zones')} aria-label={`${ZONE_GUIDE_TEXT.open}. ${BRIEFING_TEXT.result} ${heart.result.line}`} className="-m-2 flex items-center gap-2 rounded-xl p-2 text-left">
+                  <div className="flex min-w-0 flex-1 flex-col gap-3">
+                    <ZoneBar share={heart.result.seconds} label={heart.result.line} grow />
+                    <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>
+                      <span className="font-semibold">{BRIEFING_TEXT.result}</span> {heart.result.line}
+                    </p>
+                  </div>
+                  <span aria-hidden="true" className="shrink-0" style={{ color: 'var(--color-ink-dim)' }}><Icon name="verder" size={20} /></span>
+                </button>
+              ) : heart.steps && plan ? null : heart.zone ? (
                 // Spoor 7: de balk en zijn zin zijn één tikvlak naar het blad Zones; de hartslag staat in de zin, het
                 // tempo is al een kerngetal. Het pijltje zegt dat je kunt tikken, gedimd: de knop onderaan is het mint.
                 <button type="button" data-sheet-from="" onClick={() => setSheet('zones')} aria-label={`${ZONE_GUIDE_TEXT.open}. Zone ${heart.zone}${heart.zones?.todayBpm ? `, ${heart.zones.todayBpm}` : ''}`} className="-m-2 flex items-center gap-2 rounded-xl p-2 text-left">

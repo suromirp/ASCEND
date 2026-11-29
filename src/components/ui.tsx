@@ -444,8 +444,31 @@ export function Meter({ value, label, tone = 'progress' }: { value: number; labe
 // enige signaal. `active` is 1 tot 5, of leeg als er geen zone geldt.
 // `grow`: de balk groeit bij het verschijnen één keer van links naar rechts (300 ms, ease-out; in Rustig en Uit
 // meteen op de eindstand), zoals in de Briefing (spoor 7).
-export function ZoneBar({ active, label, grow = false }: { active?: 1 | 2 | 3 | 4 | 5; label?: string; grow?: boolean }) {
+// `share`: de uitslag (spoor 9), seconden per zone 1 tot 5. Dan is elke zone zo breed als de tijd erin, in haar eigen
+// kleur; een zone zonder tijd valt weg, en Z1 tot Z5 staat alleen onder een stuk van minstens een tiende. De zin
+// eronder noemt de minuten, want kleur is nooit het enige signaal.
+export function ZoneBar({ active, label, grow = false, share }: { active?: 1 | 2 | 3 | 4 | 5; label?: string; grow?: boolean; share?: readonly number[] }) {
   const zones = [1, 2, 3, 4, 5] as const;
+  const total = share ? share.reduce((a, b) => a + b, 0) : 0;
+  if (share && total > 0) {
+    const parts = zones.filter((z) => (share[z - 1] ?? 0) > 0);
+    return (
+      <div className="flex flex-col gap-2" role="img" aria-label={label ?? 'Tijd per zone'}>
+        <div aria-hidden="true" className={`flex items-center gap-1${grow ? ' mx-zonebar' : ''}`}>
+          {parts.map((z) => (
+            <span key={z} className="rounded" style={{ flex: share[z - 1] / total, minWidth: 4, height: 12, background: EFFORT_COLOR[z] }} />
+          ))}
+        </div>
+        <div aria-hidden="true" className="flex gap-1">
+          {parts.map((z) => (
+            <span key={z} className="overflow-hidden text-center text-xs leading-4 tabular-nums" style={{ flex: share[z - 1] / total, minWidth: 4, fontWeight: 500, color: 'var(--color-ink-dim)' }}>
+              {share[z - 1] / total >= 0.1 ? `Z${z}` : ''}
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-2" role="img" aria-label={label ?? (active ? `Zone ${active}` : 'Zone 1 tot 5')}>
       <div aria-hidden="true" className={`flex items-center gap-1${grow ? ' mx-zonebar' : ''}`}>

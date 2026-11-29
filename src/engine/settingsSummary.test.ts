@@ -539,7 +539,7 @@ describe('rowSummary: vandaag en meldingen', () => {
 describe('rowSummary: koppelingen', () => {
   it('Garmin verbonden met de tijd van de laatste keer', () => {
     expect(rowSummary('garmin', facts())).toEqual({ value: 'Verbonden', dot: 'ok', sub: 'Laatst bijgewerkt om 14:02' });
-    expect(groupSummary('koppelingen', facts())).toEqual({ value: 'Verbonden', dot: 'ok', sub: 'Garmin om 14:02, MacroFactor 22 okt' });
+    expect(groupSummary('koppelingen', facts())).toEqual({ value: 'Verbonden', dot: 'ok', sub: 'Garmin om 14:02' });
   });
 
   it('niet gekoppeld: alleen de rij om te koppelen, de schakelaars staan er niet', () => {
@@ -547,8 +547,7 @@ describe('rowSummary: koppelingen', () => {
     expect(rowSummary('garmin', f)).toEqual({ value: 'Koppelen', sub: 'Trainingen, slaap en hartslag' });
     expect(groupSummary('koppelingen', { ...f, macroFactor: null })).toMatchObject({ value: 'Niet gekoppeld', dim: true });
     expect(rowSummary('slaap', f).hidden).toBe(true);
-    expect(rowSummary('macrofactor', f)).toEqual({ title: 'Export inlezen', value: 'Nog niet', dim: true, sub: 'Kracht en gewicht uit MacroFactor' });
-    expect(rowSummary('macrofactor-leidend', f).hidden).toBe(true);
+    expect(rowSummary('macrofactor', f)).toEqual({ title: 'Gewicht inlezen', value: 'Nog niet', dim: true, sub: 'Gewicht uit MacroFactor' });
     expect(groupSummary('koppelingen', f)).toEqual({ value: 'Niet gekoppeld', dim: true, sub: 'Garmin en MacroFactor nog niet gekoppeld' });
   });
 
@@ -1329,7 +1328,7 @@ describe('rowSummary en de verklaringen', () => {
 
   it('de titel van Laatste export en het advies bij Richting komen uit de verklaring en de richtingen', () => {
     const f = facts();
-    expect(rowSummary('macrofactor', f).title).toBe('Laatste export');
+    expect(rowSummary('macrofactor', f).title).toBe('Gewicht inlezen');
     expect(rowSummary('richting', f).sub).toBe('Advies: Fit blijven');
   });
 });

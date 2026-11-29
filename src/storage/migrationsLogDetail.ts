@@ -5,6 +5,7 @@ import { counterMark } from '../engine/elevation';
 import { isUsableRunDetail } from '../engine/runDetail';
 import { deserializeStreams } from '../engine/streamPack';
 import { readZone2Pieces } from '../engine/zone2Pieces';
+import { readHrTime } from '../engine/hrTime';
 import { readHeightCheck } from '../engine/heightCalibration';
 import type { ActivityStreams } from '../models/activityStreams';
 import type { ActivityDetail, DetailConditions, DetailSlice, RunDynamics, TerrainStretch } from '../models/activityDetail';
@@ -168,6 +169,28 @@ export function migrateLogZone2Pieces(log: SessionLog): SessionLog {
   const { zone2Pieces: raw, ...rest } = out;
   const read = readZone2Pieces(raw);
   return read ? { ...rest, zone2Pieces: read } : rest;
+}
+
+// --- tijd per zone: SessionLog.hrTime ---------------------------------------------------------
+// De seconden per hartslag van een training (models/hrTime.ts), afgeleid uit de volledige reeks. Optioneel en
+// additief, dus het schemanummer van de back-up schuift niet: een bestand van ervoor heeft er geen en komt binnen
+// zoals het was (het veld volgt uit een bewaarde reeks bij een volgende opening). Een beschadigd veld valt in zijn
+// geheel weg en het log houdt de rest; velden die de lezer niet kent blijven niet
+// (docs/beslissingen/2026-11-29-tijd-per-zone.md).
+export function migrateLogHrTime(log: SessionLog): SessionLog {
+  let out = log;
+  if ('hrTimeTried' in out) {
+    const tried = (out as { hrTimeTried?: unknown }).hrTimeTried;
+    if (typeof tried !== 'string' || tried.length === 0 || tried.length > 40) {
+      const { hrTimeTried: _t, ...rest } = out;
+      void _t;
+      out = rest;
+    }
+  }
+  if (!('hrTime' in out)) return out;
+  const { hrTime: raw, ...rest } = out;
+  const read = readHrTime(raw);
+  return read ? { ...rest, hrTime: read } : rest;
 }
 
 // --- hoogtemeters ijken: SessionLog.heightCheck ------------------------------------------------

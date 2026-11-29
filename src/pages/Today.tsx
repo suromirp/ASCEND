@@ -44,7 +44,6 @@ import { IllnessSignCard } from '../components/IllnessSignCard';
 import { useIllnessSign } from '../components/useIllnessSign';
 import { WeatherWarningCard } from '../components/WeatherWarningCard';
 import { useWeatherWarnings } from '../components/useWeatherWarnings';
-import { MacroFactorCard } from '../components/MacroFactorCard';
 import { SessionActionSheet } from '../components/SessionActionSheet';
 import { useBriefingReturn } from '../utils/briefingReturn';
 import { DailyStretchCard } from '../components/DailyStretchCard';
@@ -586,7 +585,6 @@ function TodayContent() {
       <WatchAlignCard />
       {/* Een tochtdag in de bergen of de sneeuw: het weer op de hoogte van je tocht (engine/mountainWeather.ts). */}
       <MountainWeatherCard />
-      <MacroFactorCard primary={false} />
       <ScheduleAnomalyCard quiet />
 
       {showRecoveryWarning && (

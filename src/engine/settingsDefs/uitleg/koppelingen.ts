@@ -139,19 +139,11 @@ export const KOPPELINGEN_UITLEG: Record<string, SettingsHelp> = {
     ],
   },
   macrofactor: {
-    title: 'Laatste export',
-    lead: 'Krachttrainingen en gewicht uit je MacroFactor-export, met de echte duur en herhalingen in reserve.',
+    title: 'Gewicht inlezen',
+    lead: 'Je gewicht uit de export van MacroFactor, de weging of het trendgewicht per dag.',
     points: [
       { head: 'Opnieuw inlezen', text: 'lees de export opnieuw in voor nieuwe dagen.' },
-    ],
-  },
-  'macrofactor-leidend': {
-    title: 'Leidend voor kracht',
-    lead: 'Voor een krachttraining die je al vastlegde, nemen de cijfers van MacroFactor het over.',
-    points: [
-      { head: 'Overgenomen', text: 'duur, oefeningen, sets en herhalingen in reserve.' },
-      { head: 'Blijft staan', text: 'gevoel, inspanning, pijn en notities.' },
-      { head: 'Uit', text: 'Je eigen cijfers blijven staan; alleen lege velden krijgen een waarde.' },
+      { head: 'Kracht', text: 'krachttrainingen in het bestand blijven liggen; die hou je bij in Forge.' },
     ],
   },
   'bundel-strava': {

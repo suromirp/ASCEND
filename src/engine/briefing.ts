@@ -19,6 +19,8 @@
 // als `map.search` dat zegt) en het plant niets.
 
 import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
+import { isStaleHrTime, readHrTime, zoneResult, type ZoneResult } from './hrTime';
+import { testTotals } from './bestEffort';
 import type { Program } from '../models/program';
 import type { WeatherForecast } from '../models/weather';
 import type { SweatEntry } from '../models/sweat';
@@ -96,6 +98,10 @@ export const BRIEFING_TEXT = {
   testRun: 'Een testloop vul je zelf in.',
   race: 'Een wedstrijd vul je zelf in.',
   done: 'Deze training is al gedaan.',
+  // De kop van de zin onder de zonebalk als uitslag (spoor 9).
+  result: 'Je uitslag.',
+  // De rij in het blad van een gedane training die de Briefing met de uitslag opent.
+  resultRow: 'Je uitslag',
   // De knop in de onderbalk: één knop, of geen onderbalk (de terugknop sluit).
   sendRoute: 'Route naar Garmin Connect',
   doneButton: 'Gedaan',
@@ -164,6 +170,9 @@ export interface BriefingHeart {
   // Het blad Zones achter de zonebalk (spoor 7, engine/zoneGuide.ts); alleen bij een zone. `todayBpm` staat in de
   // zin onder de balk; het tempo niet, dat is al een kerngetal.
   zones?: ZoneGuide;
+  // Spoor 9: de zonebalk als uitslag, bij een training die al gedaan is en een log met `hrTime`
+  // (engine/hrTime.ts#zoneResult, docs/beslissingen/2026-11-29-tijd-per-zone.md). Elke zone zo breed als de tijd erin.
+  result?: ZoneResult;
 }
 
 // De onderbalk heeft één knop, of is er niet (dan sluit de terugknop). `fallback`: wat de knop is
@@ -350,7 +359,7 @@ export function briefing(input: BriefingInput): BriefingView | undefined {
 
   return {
     head: headOf(input, brief),
-    heart: heartOf(input, brief, place),
+    heart: heartOf(input, brief, place, done),
     stand,
     places,
     place,
@@ -379,7 +388,19 @@ function headOf(input: BriefingInput, brief: SessionBrief): BriefingHead {
 // geplande minuten, dus meestal zijn beide gelijk.
 // Het tempo: alleen bij een manier die hardlopen is (op de StairMaster of de fiets zegt een tempo per km niets),
 // in de plaats van het laatste losse feit, zoals eerder op de missiekaart.
-function heartOf(input: BriefingInput, brief: SessionBrief, place: string | undefined): BriefingHeart {
+// De uitslag van de gedane training: het log dat naar de geplande training wijst en tijd per hartslag heeft.
+function resultOf(input: BriefingInput): ZoneResult | undefined {
+  const id = input.session?.id;
+  if (!id) return undefined;
+  const log = input.logs.find((l) => l.plannedSessionId === id && l.hrTime);
+  const h = log ? readHrTime(log.hrTime) : undefined;
+  if (!log || !h) return undefined;
+  // Bij andere totalen (een correctie bij de bron) hoort het veld niet meer bij deze training.
+  const { km, minutes } = testTotals(log);
+  return isStaleHrTime(h, km, minutes) ? undefined : zoneResult(h, input.heartRate);
+}
+
+function heartOf(input: BriefingInput, brief: SessionBrief, place: string | undefined, done = false): BriefingHeart {
   const raw = buildWorkoutPlan(input.template, input.date, input.program);
   const plan = raw ? placePlan(raw, input.template.id, place) : undefined;
   const conditioning = plan?.timeline.filter((s) => s.kind !== 'strength') ?? [];
@@ -397,11 +418,13 @@ function heartOf(input: BriefingInput, brief: SessionBrief, place: string | unde
     const own = !!placeBrief(input.template.id, place)?.third;
     facts = last >= 1 && !own && !/^[±\d]/.test(facts[last].value) ? [...facts.slice(0, last), fact] : [...facts, fact];
   }
+  const result = done ? resultOf(input) : undefined;
   return {
     label: sport === 'running' ? BRIEFING_TEXT.run : BRIEFING_TEXT.doing,
     facts,
     zone,
-    ...(zone ? { zones: zoneGuide(zone, input.heartRate, input.paces, sport === 'running') } : {}),
+    ...(zone || result ? { zones: zoneGuide(zone, input.heartRate, input.paces, sport === 'running') } : {}),
+    ...(result ? { result } : {}),
     steps: conditioning.length > 1,
     ...(brief.tomorrow ? { tomorrow: brief.tomorrow } : {}),
     ...(pace.note ? { paceNote: pace.note } : {}),

@@ -682,7 +682,7 @@ function WatchWorkoutsCard({ controls }: { controls: WatchWorkoutControls }) {
         Met de schakelaar hierboven komen de trainingen van de komende 7 dagen in je intervals.icu-agenda, met je tempo's uit de testloop of je hartslagzones als doel. Verplaats of sla je er een over, dan volgt de agenda. Alleen wat van hieruit gestuurd is wordt aangeraakt; je eigen trainingen in intervals.icu blijven met rust.
       </p>
       <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
-        Kracht gaat niet mee: die staat in MacroFactor. Zet in intervals.icu bij je Garmin-koppeling aan dat geplande trainingen naar Garmin Connect gaan. Wil je tempodoelen op je horloge, vul dan in intervals.icu bij de instellingen voor hardlopen je drempeltempo in; zonder dat ziet je horloge de tempo's niet. Hartslagdoelen werken altijd.
+        Kracht gaat niet mee: die hou je bij in Forge. Zet in intervals.icu bij je Garmin-koppeling aan dat geplande trainingen naar Garmin Connect gaan. Wil je tempodoelen op je horloge, vul dan in intervals.icu bij de instellingen voor hardlopen je drempeltempo in; zonder dat ziet je horloge de tempo's niet. Hartslagdoelen werken altijd.
       </p>
       {state?.enabled && (
         <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>

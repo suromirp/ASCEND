@@ -217,6 +217,9 @@ export interface ImportSummaryInput {
   // The 1RM per exercise: for how many exercises how many new days were stored.
   oneRm?: { exercises: number; added: number };
   ignoredSheets: number;
+  // Sinds I-213 leest de pagina alleen het gewicht: krachttrainingen, 1RM en programma in het bestand blijven
+  // liggen, met één regel dat Forge ze bijhoudt.
+  weightOnly?: { strengthInFile: boolean };
 }
 
 const daysWord = (n: number) => (n === 1 ? '1 dag' : `${n} dagen`);
@@ -236,7 +239,9 @@ export function importSummary(input: ImportSummaryInput, formatDate: (iso: strin
   } else {
     lines.push('Gewicht: niet in dit bestand.');
   }
-  if (input.workoutCount && input.workoutCount > 0) {
+  if (input.weightOnly) {
+    if (input.weightOnly.strengthInFile) lines.push('Krachttrainingen blijven liggen: die hou je bij in Forge.');
+  } else if (input.workoutCount && input.workoutCount > 0) {
     lines.push(`Trainingen: ${input.workoutCount === 1 ? '1 krachttraining' : `${input.workoutCount} krachttrainingen`} gevonden. Hieronder koppel je ze.`);
   } else {
     lines.push('Trainingen: geen in dit bestand. Voor je sets en RIR deel je de Workout Log.');

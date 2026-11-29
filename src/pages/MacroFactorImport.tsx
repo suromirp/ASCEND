@@ -1,54 +1,37 @@
-// ASCEND: Meer, MacroFactor inlezen.
+// ASCEND: Koppelingen, gewicht uit MacroFactor.
 //
-// The strength workouts come from a MacroFactor export (Workout Log), and so
-// does the body weight (the scale weight and/or the trend weight per day,
-// engine/macrofactorWeight.ts), as xlsx or CSV. One file may hold both
-// (engine/macrofactorFile.ts). The file arrives in one of two ways:
-// shared straight to ASCEND on Android ("Delen, ASCEND", see
-// public/share-target-sw.js), or picked here with "Kies bestand". ASCEND sees
-// by the columns which of the two it is. It is read on this phone and goes
-// nowhere else.
+// Sinds I-213 (MacroFactor Workouts eruit) leest deze pagina alleen het gewicht uit een MacroFactor-export
+// (de weging en/of het trendgewicht per dag, engine/macrofactorWeight.ts), als xlsx of CSV. Krachttrainingen,
+// 1RM en een programma in hetzelfde bestand blijven liggen: die hou je bij in Forge. Wat eerder werd ingelezen
+// blijft in je logboek staan (historie is append-only). Het bestand komt binnen via "Delen, ASCEND" op Android
+// (public/share-target-sw.js) of via "Kies bestand", en wordt alleen op deze telefoon gelezen.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SettingsPageLink } from '../components/settings/SettingsLink';
-import { MacroFactorCard } from '../components/MacroFactorCard';
-import { MacroFactorLeadCard } from '../components/MacroFactorLeadCard';
-import { MacroFactorLinkCard } from '../components/MacroFactorLinkCard';
-import { ProgramOfferCard, ProgramProposalSheet } from '../components/forge/ProgramProposal';
-import type { MacroFactorProgram } from '../engine/macrofactorProgram';
 import { Icon } from '../components/icons';
 import { Portal } from '../components/Portal';
 import { useSheetClose } from '../utils/useSheetClose';
 import { Card, Eyebrow, PrimaryButton, SecondaryButton, Toggle, PageHeader, SheetGrip } from '../components/ui';
 import { useAppData } from '../state/AppDataContext';
-import { useMacroFactor } from '../state/useMacroFactor';
-import { MacroFactorFormatError, nameKey } from '../engine/macrofactorImport';
+import { MacroFactorFormatError } from '../engine/macrofactorImport';
 import { importSummary, readMacroFactorBytes } from '../engine/macrofactorFile';
-import { oneRmFromMacroFactor, type MacroFactorOneRmResult } from '../engine/macrofactorOneRm';
-import { countNewReadings, mergeExternalOneRm } from '../engine/externalOneRm';
 import { applyWeightImport, planWeightImport, weightEntryFromDay, type MacroFactorWeightResult, type WeightConflict } from '../engine/macrofactorWeight';
 import { hasMacroFactorWeight, MACROFACTOR_FRESH_DAYS } from '../engine/bodyWeight';
 import type { WeightEntry } from '../models/metrics';
-import { forgetMapping, importMacroFactorWorkouts, takeSharedFile } from '../storage/macrofactor';
-import { daysBetween, formatDateNL, todayISO, localDateOf } from '../utils/dates';
-import { TextButton } from '../components/TextButton';
+import { takeSharedFile } from '../storage/macrofactor';
+import { daysBetween, formatDateNL, todayISO } from '../utils/dates';
 import { kgLabel } from '../utils/kg';
 
 // 'ok' with lines is the calm summary of a file; the other forms are one line.
 type Notice = { tone: 'ok' | 'error'; text?: string; lines?: string[]; details?: string };
-
-function countText(n: number): string {
-  return n === 1 ? '1 krachttraining' : `${n} krachttrainingen`;
-}
 
 function daysText(n: number): string {
   return n === 1 ? '1 dag' : `${n} dagen`;
 }
 
 export function MacroFactorImportPage() {
-  const { templates, settings, updateSettings, loading } = useAppData();
-  const { loaded, state, mapping, plan, rows } = useMacroFactor();
+  const { settings, updateSettings, loading } = useAppData();
   // Days where you filled in a weight yourself that differs from the file: yours stays, unless you choose otherwise.
   const [conflicts, setConflicts] = useState<WeightConflict[]>([]);
   // A shared file is read once, from an effect that must not see old settings.
@@ -58,9 +41,6 @@ export function MacroFactorImportPage() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
-  // A training program in the file: offered as a proposal, stored only on Akkoord.
-  const [programOffer, setProgramOffer] = useState<MacroFactorProgram | null>(null);
-  const [showProgram, setShowProgram] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
   // The body weight of a file: new days are stored, a day you filled in
@@ -76,30 +56,13 @@ export function MacroFactorImportPage() {
     return { kg: last.kg, date: last.date, basis: last.basis === 'trend' ? ('trend' as const) : ('scale' as const), added: weightPlan.add.length, offInSettings: current.weightFromMacroFactor === false, fatDays: file.days.filter((d) => d.fatPct !== undefined).length };
   }
 
-  // The 1RM per exercise of a file: put next to what is stored, a day that is
-  // there already is taken from the file, a day only stored is kept.
-  async function storeOneRm(file: MacroFactorOneRmResult) {
-    const incoming = oneRmFromMacroFactor(file);
-    const stored = settingsRef.current.externalOneRm;
-    const { exercises, added } = countNewReadings(stored, incoming);
-    await updateSettings({ externalOneRm: mergeExternalOneRm(stored, incoming) });
-    return { exercises, added };
-  }
-
   async function readData(data: Uint8Array, name?: string) {
     setBusy(true);
     try {
       const content = await readMacroFactorBytes(data, name);
       const weight = content.weight ? await storeWeight(content.weight) : undefined;
-      const oneRm = content.oneRm && content.oneRm.exercises.length > 0 ? await storeOneRm(content.oneRm) : undefined;
-      let workoutCount: number | undefined;
-      if (content.workouts) {
-        const result = await importMacroFactorWorkouts(content.workouts, name);
-        workoutCount = result.count;
-      }
-      setProgramOffer(content.program ?? null);
-      const program = content.program ? { name: content.program.name, days: content.program.days.length, weeks: content.program.cycleCount } : undefined;
-      setNotice({ tone: 'ok', lines: importSummary({ weight, workoutCount, program, oneRm, ignoredSheets: content.ignoredSheets }, formatDateNL) });
+      const strengthInFile = !!content.workouts || !!content.program || (content.oneRm?.exercises.length ?? 0) > 0;
+      setNotice({ tone: 'ok', lines: importSummary({ weight, ignoredSheets: content.ignoredSheets, weightOnly: { strengthInFile } }, formatDateNL) });
     } catch (err) {
       setNotice(
         err instanceof MacroFactorFormatError
@@ -148,31 +111,18 @@ export function MacroFactorImportPage() {
     if (input.current) input.current.value = '';
   }
 
-  // Names of the link card are changed there; the rest (older files) can be forgotten here.
-  const shownAbove = new Set(rows.map((r) => r.key));
-  const linked = Object.entries(mapping).filter(([key]) => !shownAbove.has(key));
-  // One gold button per screen: the next step is the gold one.
-  const unlinked = rows.some((r) => r.linked === undefined);
-  const pickIsNext = rows.length === 0 && plan.proposals.length === 0;
-  const nameOf = (key: string) => state.workouts.find((w) => nameKey(w.name) === key)?.name ?? key;
-  const templateName = (id: string | null) => (id ? (templates.find((t) => t.id === id)?.name ?? 'een training die er niet meer is') : 'niet inlezen');
-  const nothingToOffer = loaded && state.workouts.length > 0 && plan.proposals.length === 0;
-
   return (
     <div className="animate-page-in flex flex-col gap-5 px-4 pb-10 pt-6">
-      <PageHeader eyebrow="Koppelingen" title="MacroFactor inlezen" line="Krachttrainingen en gewicht zonder overtypen" />
+      <PageHeader eyebrow="Koppelingen" title="Gewicht uit MacroFactor" line="Je gewicht zonder overtypen" />
       <SettingsPageLink page="koppelingen" row="macrofactor" label="Instellingen van MacroFactor" />
 
       <Card className="flex flex-col gap-3">
         <Eyebrow>Drie stappen</Eyebrow>
         <Step n={1}>Open MacroFactor en ga naar Meer, dan Data Export. De namen kunnen in jouw versie iets anders heten.</Step>
-        <Step n={2}>Kies Granular Export. Vink Weight Trend en Scale Weight aan en tik op Export. Voor krachttrainingen tik je op Export Workout Log: de eerste keer 30 dagen, daarna wekelijks 7 dagen.</Step>
-        <Step n={3}>Je krijgt een xlsx-bestand. Tik op Delen en kies ASCEND, voor elk bestand. Lukt dat niet, bewaar het bestand en tik hieronder op Bestand kiezen.</Step>
+        <Step n={2}>Kies Granular Export. Vink Weight Trend en Scale Weight aan en tik op Export.</Step>
+        <Step n={3}>Je krijgt een xlsx-bestand. Tik op Delen en kies ASCEND, voor elk bestand. Lukt dat niet, bewaar het bestand en tik hieronder op Kies bestand.</Step>
         <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
-          Het bestand wordt alleen op deze telefoon gelezen; het gaat nergens heen. Bij krachttrainingen koppel je eerst de namen en verwerk je ze daarna in één keer; er wordt nooit iets stil opgeslagen.
-        </p>
-        <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
-          Xlsx en csv werken; de kolommen zelf zeggen wat erin zit: gewicht, krachttrainingen of allebei in één bestand. Zit in je export het blad Exercises&nbsp;-&nbsp;1-RM, dan komt ook je 1RM per oefening mee.
+          Het bestand wordt alleen op deze telefoon gelezen; het gaat nergens heen. Xlsx en csv werken. Krachttrainingen in het bestand blijven liggen: die hou je bij in Forge.
         </p>
       </Card>
 
@@ -186,11 +136,7 @@ export function MacroFactorImportPage() {
           aria-label="Kies de MacroFactor-export"
           onChange={(e) => void onPick(e.target.files?.[0])}
         />
-        {pickIsNext ? (
-          <PrimaryButton onClick={() => input.current?.click()} disabled={busy}>{busy ? 'Bezig…' : 'Kies bestand'}</PrimaryButton>
-        ) : (
-          <SecondaryButton onClick={() => input.current?.click()} disabled={busy}>{busy ? 'Bezig…' : 'Kies bestand'}</SecondaryButton>
-        )}
+        <PrimaryButton onClick={() => input.current?.click()} disabled={busy}>{busy ? 'Bezig…' : 'Kies bestand'}</PrimaryButton>
         {notice?.lines && (
           <ul className="flex flex-col gap-1.5" role="status">
             {notice.lines.map((line) => (
@@ -212,33 +158,9 @@ export function MacroFactorImportPage() {
         {notice?.tone === 'ok' && notice.text && (
           <p className="text-sm leading-snug" role="status" style={{ color: 'var(--color-ink)' }}>{notice.text}</p>
         )}
-        {state.readAt && !notice && (
-          <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>
-            Laatst gelezen op {formatDateNL(localDateOf(state.readAt))}{state.fileName ? `: ${state.fileName}` : ''}.
-          </p>
-        )}
       </Card>
 
       {showDetails && notice?.details && <DetailsSheet text={notice.details} onClose={() => setShowDetails(false)} />}
-
-      {programOffer && <ProgramOfferCard program={programOffer} current={settings.strengthModel?.program} onOpen={() => setShowProgram(true)} />}
-      {showProgram && programOffer && (
-        <ProgramProposalSheet
-          program={programOffer}
-          templates={templates}
-          current={settings.strengthModel?.program}
-          onClose={() => setShowProgram(false)}
-          onAccept={async (stored) => {
-            await updateSettings({ strengthModel: { ...settingsRef.current.strengthModel, program: stored } });
-            setProgramOffer(null);
-            setNotice({ tone: 'ok', text: `Je krachttrainingen volgen nu ${stored.name}. Loslaten kan in de instellingen onder Forge.` });
-          }}
-        />
-      )}
-
-      <MacroFactorLinkCard primary={unlinked} />
-
-      <MacroFactorCard onImportPage primary={!unlinked} />
 
       {conflicts.length > 0 && (
         <Card className="flex flex-col gap-3">
@@ -268,60 +190,7 @@ export function MacroFactorImportPage() {
         />
       )}
 
-      {loaded && <MacroFactorLeadCard />}
-
-      {nothingToOffer && (
-        <Card className="flex flex-col gap-1">
-          <Eyebrow>Alles staat al in je logboek</Eyebrow>
-          <p className="text-sm" style={{ color: 'var(--color-ink)' }}>
-            Van de {countText(state.workouts.length)} in dit bestand is er niets meer om toe te voegen.
-          </p>
-        </Card>
-      )}
-
-      {linked.length > 0 && <LinkedNames linked={linked} nameOf={nameOf} templateName={templateName} />}
     </div>
-  );
-}
-
-// Names of earlier files you already linked: one folded line, open to see them
-// per ASCEND training and forget one. Only on this phone, not in a back-up.
-function LinkedNames({ linked, nameOf, templateName }: { linked: [string, string | null][]; nameOf: (key: string) => string; templateName: (id: string | null) => string }) {
-  const [open, setOpen] = useState(false);
-  const groups = new Map<string | null, string[]>();
-  for (const [key, templateId] of linked) groups.set(templateId, [...(groups.get(templateId) ?? []), key]);
-  return (
-    <Card className="flex flex-col gap-2">
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-[44px] items-center justify-between gap-3 text-left">
-        <span className="min-w-0">
-          <Eyebrow>Eerder gekoppelde namen</Eyebrow>
-          <span className="mt-1 block text-sm" style={{ color: 'var(--color-ink)' }}>
-            <span className="font-sans tabular-nums">{linked.length}</span> {linked.length === 1 ? 'naam' : 'namen'} uit oudere bestanden
-          </span>
-        </span>
-        <span className="shrink-0 transition-transform" style={{ color: 'var(--color-ink-dim)', transform: open ? 'rotate(90deg)' : undefined }}>
-          <Icon name="verder" size={18} />
-        </span>
-      </button>
-      {open && (
-        <>
-          <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>Alleen op deze telefoon; na een nieuwe telefoon kies je ze opnieuw.</p>
-          {[...groups].map(([templateId, keys]) => (
-            <div key={templateId ?? 'geen'} className="border-t pt-2" style={{ borderColor: 'var(--color-card-border)' }}>
-              <p className="text-xs font-semibold" style={{ color: 'var(--color-ink-dim)' }}>{templateName(templateId)}</p>
-              {keys.map((key) => (
-                <div key={key} className="flex items-center justify-between gap-3">
-                  <p className="min-w-0 text-sm" style={{ color: 'var(--color-ink)', overflowWrap: 'anywhere' }}>{nameOf(key)}</p>
-                  <TextButton tone="dim" onClick={() => void forgetMapping(key)} className="shrink-0 px-2">
-                    Vergeet
-                  </TextButton>
-                </div>
-              ))}
-            </div>
-          ))}
-        </>
-      )}
-    </Card>
   );
 }
 

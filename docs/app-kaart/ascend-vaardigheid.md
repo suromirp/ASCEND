@@ -27,9 +27,18 @@ Op 20 maart ongeveer 49:51.
 [knop: Sleuteltrainingzo 1 nov · Lange duurloop]
 
 --- kaart 2 ---
-Vaardigheid
+Vaardigheid · Optrekken
 ### Pull-Up
-[knop: OptrekkenPull-Up] (aria: Optrekken, stap 3 van 4. Pull-Up)
+1. Dead Hang
+gehaald op 14 okt
+2. Scapular Pull-Up
+gehaald op 24 okt
+3. Negative Chin-Up
+4. Pull-Up
+Doelstap
+Begin bij Negative Chin-Up. Toets: 3 keer 8.
+Nog 2 stappen tot Pull-Up.
+[knop: Weghalen]
 
 --- kaart 3 ---
 [knop: Tochten]

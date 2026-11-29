@@ -14,7 +14,7 @@ export interface PageLoadingHeading {
 const PAGES: { path: string; prefix?: boolean; eyebrow: string; title: string }[] = [
   { path: '/lichaam', prefix: true, eyebrow: 'Lichaam', title: 'Lichaam' },
   { path: '/koppelen/garmin', eyebrow: 'Koppelingen', title: 'Garmin koppelen' },
-  { path: '/koppelen/macrofactor', eyebrow: 'Koppelingen', title: 'MacroFactor inlezen' },
+  { path: '/koppelen/macrofactor', eyebrow: 'Koppelingen', title: 'Gewicht uit MacroFactor' },
   { path: '/bronnen', eyebrow: 'Kennis', title: 'Bronnen' },
   { path: '/plekken', eyebrow: 'Gidsen', title: 'Trainingsplekken' },
   { path: '/weer', eyebrow: 'Buiten', title: 'Weer en kleding' },

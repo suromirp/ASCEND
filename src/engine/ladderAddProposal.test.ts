@@ -66,7 +66,6 @@ describe('het voorstel per ladder', () => {
   it('de woorden: de vraag en de onderkant in klein, per been bij de squat op één been', () => {
     const [pistol, lsit] = proposals([LEGS, UPPER]);
     expect(ladderAddText(pistol)).toEqual({
-      short: 'Assisted Pistol Squat in Kracht benen',
       question: 'Zet Assisted Pistol Squat in Kracht benen?',
       dose: 'Sets en herhalingen: 3 keer 5 per been, als laatste oefening.',
       done: 'Assisted Pistol Squat staat in Kracht benen. Je ziet het de volgende keer dat je die training opent.',

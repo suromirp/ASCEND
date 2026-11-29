@@ -24,7 +24,6 @@ const QUIETED: Record<string, RegExp> = {
   FreshStartCard: /<FreshStartCard state=\{freshStart\} quiet=\{missionMint \|\| !!illness\} \/>/,
   WatchActivityCard: /<WatchActivityCard quiet \/>/,
   ScheduleAnomalyCard: /<ScheduleAnomalyCard quiet \/>/,
-  MacroFactorCard: /<MacroFactorCard primary=\{false\} \/>/,
 };
 
 function importsOfToday(): Map<string, string> {
