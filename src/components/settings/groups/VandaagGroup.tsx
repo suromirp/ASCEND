@@ -90,42 +90,42 @@ export function VandaagGroup({ facts, reload, sheet, setSheet }: GroupProps) {
   return (
     <>
       <SettingsSection title="Op Vandaag">
-        <SummaryRow id="kaarten" title="Kaarten" facts={facts} info="kaarten" onClick={() => setSheet('kaarten')} />
-        <SummaryRow id="lichterbenen" title="Lichter bij vermoeide benen" facts={facts} info="lichterbenen" onClick={() => setSheet('lichterbenen')} />
-        <SummaryRow id="korter-vandaag" title="Minder tijd vandaag" facts={facts} info="korterVandaag" onClick={() => setSheet('korter-vandaag')} />
+        <SummaryRow id="kaarten" title="Kaarten" facts={facts} onClick={() => setSheet('kaarten')} />
+        <SummaryRow id="lichterbenen" title="Lichter bij vermoeide benen" facts={facts} onClick={() => setSheet('lichterbenen')} />
+        <SummaryRow id="korter-vandaag" title="Minder tijd vandaag" facts={facts} onClick={() => setSheet('korter-vandaag')} />
       </SettingsSection>
 
       <SettingsSection title="Meldingen">
-        <SummaryRow id="bundel-meldingen" title="Meldingen" facts={facts} info="meldingen" onClick={() => setSheet('bundel-meldingen')} />
+        <SummaryRow id="bundel-meldingen" title="Meldingen" facts={facts} onClick={() => setSheet('bundel-meldingen')} />
       </SettingsSection>
 
       <SettingsSection title="Weer">
-        <SummaryRow id="weerplaats" title="Plaats" facts={facts} info="plaats" onClick={() => setSheet('weerplaats')} />
-        <SummaryRow id="bundel-weer" title="Weer en kleding" facts={facts} info="bundelWeer" onClick={() => setSheet('bundel-weer')} />
+        <SummaryRow id="weerplaats" title="Plaats" facts={facts} onClick={() => setSheet('weerplaats')} />
+        <SummaryRow id="bundel-weer" title="Weer en kleding" facts={facts} onClick={() => setSheet('bundel-weer')} />
       </SettingsSection>
 
       <SettingsSection title="Na een training">
-        <SummaryRow id="zweet-vragen" title="Zweetverlies vragen" facts={facts} info="zweetVragen" onChange={(on) => void updateSettings({ askSweat: on })} />
-        <SummaryRow id="bundel-inzicht" title="Inzicht na een training" facts={facts} info="loopinzicht" onClick={() => setSheet('bundel-inzicht')} />
-        <SummaryRow id="bundel-run-detail" title="Run in detail" facts={facts} info="runDetail" onClick={() => setSheet('bundel-run-detail')} />
+        <SummaryRow id="zweet-vragen" title="Zweetverlies vragen" facts={facts} onChange={(on) => void updateSettings({ askSweat: on })} />
+        <SummaryRow id="bundel-inzicht" title="Inzicht na een training" facts={facts} onClick={() => setSheet('bundel-inzicht')} />
+        <SummaryRow id="bundel-run-detail" title="Run in detail" facts={facts} onClick={() => setSheet('bundel-run-detail')} />
       </SettingsSection>
 
       <SettingsSection title="Uiterlijk">
-        <SummaryRow id="lucht" title="Lucht bovenaan" facts={facts} info="lucht" onClick={() => setSheet('lucht')} />
-        <SummaryRow id="beweging" title="Beweging" facts={facts} info="beweging" onClick={() => setSheet('beweging')} />
-        <SummaryRow id="trillen" title="Trillen" facts={facts} info="trillen" onChange={(on) => void updateSettings({ haptics: on })} />
+        <SummaryRow id="lucht" title="Lucht bovenaan" facts={facts} onClick={() => setSheet('lucht')} />
+        <SummaryRow id="beweging" title="Beweging" facts={facts} onClick={() => setSheet('beweging')} />
+        <SummaryRow id="trillen" title="Trillen" facts={facts} onChange={(on) => void updateSettings({ haptics: on })} />
       </SettingsSection>
 
       <SettingsSection
         advancedTitles="Ochtendkaart, Ochtend begint om, Vragen bij een korte nacht, Dag van de terugblik, Terugknop, Na een herstart"
         advanced={
           <>
-            <SummaryRow id="ochtendkaart" title="Ochtendkaart" facts={facts} info="ochtendkaart" onChange={(on) => set({ morningCard: on })} />
+            <SummaryRow id="ochtendkaart" title="Ochtendkaart" facts={facts} onChange={(on) => set({ morningCard: on })} />
             <SummaryRow id="ochtend-vanaf" title="Ochtend begint om" facts={facts} onClick={() => setSheet('ochtend-vanaf')} />
-            <SummaryRow id="korte-nacht" title="Vragen bij een korte nacht" facts={facts} info="korteNacht" onChange={(on) => void updateSettings({ askShortNight: on })} />
+            <SummaryRow id="korte-nacht" title="Vragen bij een korte nacht" facts={facts} onChange={(on) => void updateSettings({ askShortNight: on })} />
             <SummaryRow id="weekterugblik-dag" title="Dag van de terugblik" facts={facts} onClick={() => setSheet('weekterugblik-dag')} />
-            <SummaryRow id="terugknop" title="Terugknop op een tab" facts={facts} info="terugknop" onClick={() => setSheet('terugknop')} />
-            <SummaryRow id="hervatten" title="Na een herstart" facts={facts} info="hervatten" onClick={() => setSheet('hervatten')} />
+            <SummaryRow id="terugknop" title="Terugknop op een tab" facts={facts} onClick={() => setSheet('terugknop')} />
+            <SummaryRow id="hervatten" title="Na een herstart" facts={facts} onClick={() => setSheet('hervatten')} />
           </>
         }
       >
@@ -145,20 +145,20 @@ export function VandaagGroup({ facts, reload, sheet, setSheet }: GroupProps) {
             <div style={{ marginTop: 16 }}>
               <Eyebrow>Of kies zelf</Eyebrow>
               <SettingsList>
-                <SummaryRow id="boven-missie" title="Kaarten boven de missie" facts={facts} info="bovenMissie" onClick={() => setInner('boven-missie')} />
-                <SummaryRow id="advies-blad" title="Belangrijk advies als blad" facts={facts} info="adviesBlad" onChange={(on) => void updateSettings({ firstAdviceSheet: on })} />
-                <SummaryRow id="avond-ervoor" title="De avond ervoor" facts={facts} info="avondErvoor" onChange={(on) => void updateSettings({ eveningBefore: on })} />
+                <SummaryRow id="boven-missie" title="Kaarten boven de missie" facts={facts} onClick={() => setInner('boven-missie')} />
+                <SummaryRow id="advies-blad" title="Belangrijk advies als blad" facts={facts} onChange={(on) => void updateSettings({ firstAdviceSheet: on })} />
+                <SummaryRow id="avond-ervoor" title="De avond ervoor" facts={facts} onChange={(on) => void updateSettings({ eveningBefore: on })} />
                 <SummaryRow id="avond-ervoor-tijd" title="Avond begint om" facts={facts} onClick={() => setInner('avond-ervoor-tijd')} />
-                <SummaryRow id="ochtendcheck" title="Ochtendcheck" facts={facts} info="ochtendcheck" onChange={(on) => set({ morningCheckIn: on })} />
-                <SummaryRow id="benen-na-test" title="Benen vragen na een test" facts={facts} info="benenNaTest" onChange={(on) => set({ legsAfterEffort: on })} />
-                <SummaryRow id="vragen-na-loop" title="Vragen na je loop" facts={facts} info="vragenNaLoop" onClick={() => setInner('vragen-na-loop')} />
+                <SummaryRow id="ochtendcheck" title="Ochtendcheck" facts={facts} onChange={(on) => set({ morningCheckIn: on })} />
+                <SummaryRow id="benen-na-test" title="Benen vragen na een test" facts={facts} onChange={(on) => set({ legsAfterEffort: on })} />
+                <SummaryRow id="vragen-na-loop" title="Vragen na je loop" facts={facts} onClick={() => setInner('vragen-na-loop')} />
                 <SummaryRow id="weekterugblik" title="Weekterugblik" facts={facts} onChange={(on) => set({ weekReview: on })} />
-                <SummaryRow id="lijfvraag" title="Hoe voelt je lijf?" facts={facts} info="lijfvraag" onClick={() => setInner('lijfvraag')} />
-                <SummaryRow id="weekvraag" title="Vraag van de week" facts={facts} info="weekvraag" onChange={(on) => set({ weeklyQuestion: on })} />
-                <SummaryRow id="reistaak-vandaag" title="Reistaak op Vandaag" facts={facts} info="reistaakVandaag" onClick={() => setInner('reistaak-vandaag')} />
-                <SummaryRow id="citaten" title="Citaat na een training" facts={facts} info="citaten" onChange={(on) => set({ completionMoment: on })} />
-                <SummaryRow id="dagcitaat" title="Citaat op Vandaag" facts={facts} info="dagcitaat" onClick={() => setInner('dagcitaat')} />
-                <SummaryRow id="geluid" title="Geluid" facts={facts} info="geluid" onChange={(on) => void updateSettings({ introSoundEnabled: on })} />
+                <SummaryRow id="lijfvraag" title="Hoe voelt je lijf?" facts={facts} onClick={() => setInner('lijfvraag')} />
+                <SummaryRow id="weekvraag" title="Vraag van de week" facts={facts} onChange={(on) => set({ weeklyQuestion: on })} />
+                <SummaryRow id="reistaak-vandaag" title="Reistaak op Vandaag" facts={facts} onClick={() => setInner('reistaak-vandaag')} />
+                <SummaryRow id="citaten" title="Citaat na een training" facts={facts} onChange={(on) => set({ completionMoment: on })} />
+                <SummaryRow id="dagcitaat" title="Citaat op Vandaag" facts={facts} onClick={() => setInner('dagcitaat')} />
+                <SummaryRow id="geluid" title="Geluid" facts={facts} onChange={(on) => void updateSettings({ introSoundEnabled: on })} />
               </SettingsList>
             </div>
           }
@@ -172,45 +172,45 @@ export function VandaagGroup({ facts, reload, sheet, setSheet }: GroupProps) {
           onClose={close}
           footer={facts.device && facts.device !== 'unknown' && facts.device.timed ? <PermissionAskButton device={facts.device} need={noticesNeed(settings, facts.device)} onDone={reload} /> : undefined}
         >
-          <SummaryRow id="ochtendmelding" title="Ochtendvraag" facts={facts} info="ochtendmelding" onChange={(on) => void setNotice(on)} onClick={() => setInner('ochtendmelding-info')} />
+          <SummaryRow id="ochtendmelding" title="Ochtendvraag" facts={facts} onChange={(on) => void setNotice(on)} onClick={() => setInner('ochtendmelding-info')} />
           <SummaryRow id="ochtendmelding-tijd" title="Tijd van de ochtendvraag" facts={facts} onClick={() => setInner('ochtendmelding-tijd')} />
-          <SummaryRow id="rust-melding" title="Einde van de rust" facts={facts} info="rustMelding" onChange={(on) => void updateSettings({ restNotice: on })} />
-          <SummaryRow id="weekmelding" title="Weekmelding op zondag" facts={facts} info="weekmelding" onChange={(on) => void updateSettings({ weekNotice: on })} />
+          <SummaryRow id="rust-melding" title="Einde van de rust" facts={facts} onChange={(on) => void updateSettings({ restNotice: on })} />
+          <SummaryRow id="weekmelding" title="Weekmelding op zondag" facts={facts} onChange={(on) => void updateSettings({ weekNotice: on })} />
           <SummaryRow id="weekmelding-tijd" title="Tijd van de weekmelding" facts={facts} onClick={() => setInner('weekmelding-tijd')} />
-          <SummaryRow id="avond-melding" title="Melding de avond ervoor" facts={facts} info="avondMelding" onChange={(on) => void updateSettings({ eveningNotice: on })} />
+          <SummaryRow id="avond-melding" title="Melding de avond ervoor" facts={facts} onChange={(on) => void updateSettings({ eveningNotice: on })} />
         </BundleSheet>
       )}
       {inner === 'weekmelding-tijd' && <ChoiceFromDef def={CHOICES.weekmeldingTijd} value={resolveDeviceNotices(settings).weekTime} onPick={(v) => void updateSettings({ weekNoticeTime: v })} onClose={closeInner} />}
       {sheet === 'bundel-weer' && (
         <BundleSheet eyebrow="Vandaag en meldingen" title="Weer en kleding" line="Het weer bij je training en wat je aantrekt." onClose={close}>
           <SummaryRow id="weerregel" title="Weer bij je training" facts={facts} onChange={(on) => set({ weatherLine: on })} />
-          <SummaryRow id="beste-moment" title="Beste moment tonen" facts={facts} info="besteMoment" onChange={(on) => set({ bestMoment: on })} />
+          <SummaryRow id="beste-moment" title="Beste moment tonen" facts={facts} onChange={(on) => set({ bestMoment: on })} />
           <SummaryRow id="weer-plek" title="Weer van de gekozen plek" facts={facts} onChange={(on) => set({ placeWeather: on })} />
-          <SummaryRow id="weeralarm" title="Weerwaarschuwingen" facts={facts} info="weeralarm" onChange={(on) => void updateSettings({ weatherWarnings: on })} />
-          <SummaryRow id="lawinegevaar" title="Lawinegevaar" facts={facts} info="lawinegevaar" onChange={(on) => void updateSettings({ avalancheBulletin: on })} />
+          <SummaryRow id="weeralarm" title="Weerwaarschuwingen" facts={facts} onChange={(on) => void updateSettings({ weatherWarnings: on })} />
+          <SummaryRow id="lawinegevaar" title="Lawinegevaar" facts={facts} onChange={(on) => void updateSettings({ avalancheBulletin: on })} />
           <SummaryRow id="regen-uur" title="Regen in het komende uur" facts={facts} onChange={(on) => set({ rainSoon: on })} />
           <SummaryRow id="heuvels-buurt" title="Heuvels en trappen in de buurt" facts={facts} onChange={(on) => set({ hillsNearby: on })} />
-          <SummaryRow id="route-voorstel" title="Route voorstellen" facts={facts} info="routeVoorstel" onChange={(on) => void updateSettings({ routeProposal: on })} />
+          <SummaryRow id="route-voorstel" title="Route voorstellen" facts={facts} onChange={(on) => void updateSettings({ routeProposal: on })} />
           <SummaryRow id="route-soort" title="Welke lus eerst" facts={facts} onClick={() => setInner('route-soort')} />
           <SummaryRow id="route-start" title="Startpunt van je lus" facts={facts} onClick={() => setInner('route-start')} />
           <SummaryRow id="je-plekken" title="Je plekken" facts={facts} onClick={() => { close(); navigate(PLACES_ROUTE); }} />
-          <SummaryRow id="route-zoeken" title="Lus zoeken" facts={facts} info="routeZoeken" onClick={() => setInner('route-zoeken')} />
+          <SummaryRow id="route-zoeken" title="Lus zoeken" facts={facts} onClick={() => setInner('route-zoeken')} />
           <SummaryRow id="wandel-afstand" title="Afstand van een wandeling" facts={facts} onClick={() => setInner('wandel-afstand')} />
           <SummaryRow id="route-voorrang" title="Wat gaat voor in een lus" facts={facts} onClick={() => setInner('route-voorrang')} />
           <SummaryRow id="rijtijd-heuvels" title="Rijtijd naar heuvels" facts={facts} onClick={() => setInner('rijtijd-heuvels')} />
           <SummaryRow id="rijden-advies" title="Wanneer adviseert de app de rit" facts={facts} onClick={() => setInner('rijden-advies')} />
           <SummaryRow id="langer-voor-rit" title="Langer maken voor de rit" facts={facts} onClick={() => setInner('langer-voor-rit')} />
           <SummaryRow id="langer-voor-hoogte" title="Langer voor hoogtemeters" facts={facts} onClick={() => setInner('langer-voor-hoogte')} />
-          <SummaryRow id="route-grote-wegen" title="Grote wegen mijden" facts={facts} info="routeGroteWegen" onChange={(on) => void updateSettings({ routeAvoidBigRoads: on })} />
-          <SummaryRow id="route-wind" title="Wind bepaalt de richting" facts={facts} info="routeWind" onChange={(on) => void updateSettings({ routeWind: on })} />
-          <SummaryRow id="route-donker" title="Terug voor het donker" facts={facts} info="routeDonker" onChange={(on) => void updateSettings({ routeBackBeforeDark: on })} />
+          <SummaryRow id="route-grote-wegen" title="Grote wegen mijden" facts={facts} onChange={(on) => void updateSettings({ routeAvoidBigRoads: on })} />
+          <SummaryRow id="route-wind" title="Wind bepaalt de richting" facts={facts} onChange={(on) => void updateSettings({ routeWind: on })} />
+          <SummaryRow id="route-donker" title="Terug voor het donker" facts={facts} onChange={(on) => void updateSettings({ routeBackBeforeDark: on })} />
           <SummaryRow id="plek-onthouden" title="Gekozen plek onthouden" facts={facts} onChange={(on) => { void updateSettings({ rememberStartPlace: on }); if (!on) void clearStartPlaceChoices(); }} />
-          <SummaryRow id="route-kaart" title="Ondergrond van de kaart" facts={facts} info="routeKaart" onClick={() => setInner('route-kaart')} />
+          <SummaryRow id="route-kaart" title="Ondergrond van de kaart" facts={facts} onClick={() => setInner('route-kaart')} />
           <SummaryRow id="maanstand" title="Maanstand bij een avondtocht" facts={facts} onChange={(on) => set({ moonLine: on })} />
           <SummaryRow id="weerruil" title="Ruilen bij slecht weer" facts={facts} onChange={(on) => set({ weatherSwap: on })} />
           <SummaryRow id="uv-hoogte" title="UV en hoogte bij buiten" facts={facts} onChange={(on) => set({ uvAltitude: on })} />
           <SummaryRow id="kledingadvies" title="Kledingadvies" facts={facts} onChange={(on) => set({ clothingAdvice: on })} />
-          <SummaryRow id="kleding-voorkeur" title="Je kleding" facts={facts} info="kleding" onClick={() => setInner('kleding-voorkeur')} />
+          <SummaryRow id="kleding-voorkeur" title="Je kleding" facts={facts} onClick={() => setInner('kleding-voorkeur')} />
         </BundleSheet>
       )}
       {inner === 'route-soort' && <ChoiceFromDef def={CHOICES.routeSoort} value={resolveRouteStyle(settings.routeStyle)} onPick={(v) => void updateSettings({ routeStyle: v })} onClose={closeInner} />}
@@ -225,20 +225,20 @@ export function VandaagGroup({ facts, reload, sheet, setSheet }: GroupProps) {
       {inner === 'route-start' && <ChoiceFromDef def={CHOICES.routeStart} value={resolveRouteStart(settings.routeStart)} onPick={(v) => void updateSettings({ routeStart: v })} onClose={closeInner} keepOpen footer={<RouteStartFooter mode={resolveRouteStart(settings.routeStart)} />} />}
       {sheet === 'bundel-inzicht' && (
         <BundleSheet eyebrow="Vandaag en meldingen" title="Inzicht na een training" line="Hoogstens twee regels over wat beter ging en waar je op moet letten." onClose={close}>
-          <SummaryRow id="loopinzicht" title="Inzicht na een training" facts={facts} info="loopinzicht" onChange={(on) => setInsight({ enabled: on })} />
+          <SummaryRow id="loopinzicht" title="Inzicht na een training" facts={facts} onChange={(on) => setInsight({ enabled: on })} />
           <SummaryRow id="loop-efficientie" title="Efficiëntie" facts={facts} onChange={(on) => setTopic('efficiency', on)} />
           <SummaryRow id="loop-langedagen" title="Lange dagen" facts={facts} onChange={(on) => setTopic('longDays', on)} />
           <SummaryRow id="loop-berg" title="Bergop en bergaf" facts={facts} onChange={(on) => setTopic('climbing', on)} />
           <SummaryRow id="loop-vorm" title="Pas en vorm" facts={facts} onChange={(on) => setTopic('form', on)} />
-          <SummaryRow id="loopweer" title="Weer erbij zoeken" facts={facts} info="loopweer" onChange={(on) => setInsight({ weather: on })} />
-          <SummaryRow id="borstband" title="Hartslag van de borstband" facts={facts} info="borstband" onChange={(on) => setInsight({ chestStrap: on })} />
+          <SummaryRow id="loopweer" title="Weer erbij zoeken" facts={facts} onChange={(on) => setInsight({ weather: on })} />
+          <SummaryRow id="borstband" title="Hartslag van de borstband" facts={facts} onChange={(on) => setInsight({ chestStrap: on })} />
         </BundleSheet>
       )}
       {sheet === 'bundel-run-detail' && (
         <BundleSheet eyebrow="Vandaag en meldingen" title="Run in detail" line="Je loop kilometer na kilometer, vanuit het logblad." onClose={close}>
-          <SummaryRow id="run-detail" title="Run in detail tonen" facts={facts} info="runDetail" onChange={(on) => setDetail({ show: on })} />
-          <SummaryRow id="run-detail-patronen" title="Patronen tonen" facts={facts} info="runDetailPatronen" onChange={(on) => setDetail({ patterns: on })} />
-          <SummaryRow id="run-detail-advies" title="Advies tonen" facts={facts} info="runDetailAdvies" onChange={(on) => setDetail({ advice: on })} />
+          <SummaryRow id="run-detail" title="Run in detail tonen" facts={facts} onChange={(on) => setDetail({ show: on })} />
+          <SummaryRow id="run-detail-patronen" title="Patronen tonen" facts={facts} onChange={(on) => setDetail({ patterns: on })} />
+          <SummaryRow id="run-detail-advies" title="Advies tonen" facts={facts} onChange={(on) => setDetail({ advice: on })} />
           {rowShown('loopvorm-cadans', facts) && (
             <div style={{ marginTop: 16 }}>
               <Eyebrow>Loopvorm tonen</Eyebrow>
@@ -247,7 +247,7 @@ export function VandaagGroup({ facts, reload, sheet, setSheet }: GroupProps) {
                 <SummaryRow id="loopvorm-grondcontact" title="Grondcontact" facts={facts} onChange={(on) => setForm('stanceTimeMs', on)} />
                 <SummaryRow id="loopvorm-staplengte" title="Staplengte" facts={facts} onChange={(on) => setForm('stepLengthM', on)} />
                 <SummaryRow id="loopvorm-oscillatie" title="Op en neer" facts={facts} onChange={(on) => setForm('oscillationMm', on)} />
-                <SummaryRow id="loopvorm-balans" title="Balans" facts={facts} info="runDetailLoopvorm" onChange={(on) => setForm('stanceBalanceLeftPct', on)} />
+                <SummaryRow id="loopvorm-balans" title="Balans" facts={facts} onChange={(on) => setForm('stanceBalanceLeftPct', on)} />
               </SettingsList>
             </div>
           )}
@@ -280,7 +280,7 @@ export function VandaagGroup({ facts, reload, sheet, setSheet }: GroupProps) {
             rowShown('lichterbenen-hoe', facts) ? (
               <div style={{ marginTop: 16 }}>
                 <SettingsList>
-                  <SummaryRow id="lichterbenen-hoe" title="Hoe licht" facts={facts} info="lichterbenenHoe" onClick={() => setInner('lichterbenen-hoe')} />
+                  <SummaryRow id="lichterbenen-hoe" title="Hoe licht" facts={facts} onClick={() => setInner('lichterbenen-hoe')} />
                 </SettingsList>
               </div>
             ) : undefined

@@ -1306,3 +1306,30 @@ describe('searchResultValue: de eigen waarde in het zoekveld (backlog Q)', () =>
     });
   });
 });
+
+// De samenvatting houdt geen eigen lijst bij naast de verklaringen (engine/settingsDefs/<groep>.ts).
+describe('rowSummary en de verklaringen', () => {
+  it('elke tak in baseSummary is een id uit de verklaringen', async () => {
+    const { DEFS } = await import('./settingsDefs/index');
+    const src = (await import('./settingsSummary.ts?raw')).default as string;
+    const body = src.slice(src.indexOf('function baseSummary('), src.indexOf('// ---- de groepen op het overzicht'));
+    const cases = [...body.matchAll(/case '([^']+)'/g)].map((m) => m[1]);
+    expect(cases.length).toBeGreaterThan(300);
+    // forge-open hoort bij geen rij (docs/visie/Ontwerp instellingen op een plek.md, randgevallen; de foto houdt hem vast).
+    expect(cases.filter((id) => !DEFS[id] && id !== 'forge-open')).toEqual([]);
+  });
+
+  it('de bundels tellen alleen instellingen uit hun eigen blad', async () => {
+    const { DEFS } = await import('./settingsDefs/index');
+    const { BUNDLE_FILL, BUNDLE_MODEL } = await import('./settingsSummary');
+    for (const [bundle, ids] of [['bundel-rekenmodel', BUNDLE_MODEL], ['bundel-invullen', BUNDLE_FILL]] as const) {
+      for (const id of ids) expect(DEFS[id]?.place, `${bundle}: ${id}`).toEqual({ in: bundle });
+    }
+  });
+
+  it('de titel van Laatste export en het advies bij Richting komen uit de verklaring en de richtingen', () => {
+    const f = facts();
+    expect(rowSummary('macrofactor', f).title).toBe('Laatste export');
+    expect(rowSummary('richting', f).sub).toBe('Advies: Fit blijven');
+  });
+});

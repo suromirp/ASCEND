@@ -76,6 +76,13 @@ export function helpKeyOf(def: SettingDef, defs: readonly SettingDef[] = ALL_DEF
   return def.helpKey ?? def.id;
 }
 
+// De uitleg achter de i van een rij op de groepspagina (components/settings/groups/SummaryRow.tsx): die van de
+// verklaring met deze id, tenzij de rij er geen i bij toont (`rowInfo: false`).
+export function rowHelpKey(id: string, defs: readonly SettingDef[] = ALL_DEFS): string | undefined {
+  const def = defs.find((d) => d.id === id);
+  return def && def.rowInfo !== false ? helpKeyOf(def, defs) : undefined;
+}
+
 // De sleutels die uitleg hebben (`helpKey ?? id` van elke verklaring met `help: true`). Licht: de tekst zelf
 // staat in uitleg/<groep>.ts en laadt pas in Instellingen (data/settingsHelpKeys.ts). Een sleutel die twee keer
 // gemaakt wordt staat in `doubles`.

@@ -1,10 +1,12 @@
+import { rowHelpKey } from '../../../engine/settingsDefs/derive';
 import { rowSummary, type SettingsFacts } from '../../../engine/settingsSummary';
 import { SettingsRow, type RowKind } from '../SettingsList';
 
 // Een rij waarvan de waarde, de regel en het label "auto" uit engine/settingsSummary.ts
 // komen, zodat de rij nooit iets anders zegt dan het zoekresultaat en het overzicht.
 // Een rij die er nu niet hoort (hidden) tekent niets. Geeft de samenvatting een
-// schakelaarstand (`checked`), dan is het een schakelaar.
+// schakelaarstand (`checked`), dan is het een schakelaar. De uitleg achter de i komt uit de
+// verklaring met dezelfde id (engine/settingsDefs/<groep>.ts).
 export function SummaryRow({
   id,
   title,
@@ -12,7 +14,6 @@ export function SummaryRow({
   kind = 'nav',
   onClick,
   onChange,
-  info,
   noChevron,
   sub,
 }: {
@@ -22,7 +23,6 @@ export function SummaryRow({
   kind?: RowKind;
   onClick?: () => void;
   onChange?: (checked: boolean) => void;
-  info?: string;
   noChevron?: boolean;
   // Een eigen regel, als de samenvatting er geen heeft.
   sub?: string;
@@ -44,7 +44,7 @@ export function SummaryRow({
       checked={r.checked}
       onChange={onChange}
       onClick={onClick}
-      info={info}
+      info={rowHelpKey(id)}
       noChevron={noChevron}
     />
   );
