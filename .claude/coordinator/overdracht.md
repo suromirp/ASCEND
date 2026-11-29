@@ -7,6 +7,7 @@
 - Poorten: Warden 7 Moet, allemaal hersteld. Pathfinder Moet 2 en 3 hersteld, Moet 1 (regel boven de hartkaart) afgewezen: het ontwerp zet de regel onder de hartkaart. Lookout 360/390/412 groen na herstel (amber, één foutregel, bergop wandelen).
 - Origin/main gemerged in plaats van gerebased: de rebase gaf bij elke commit conflicten in gegenereerde bestanden. Voor de squash is de uitkomst gelijk. Na de merge zijn tsc, lint, build en vitest groen (862 bestanden, 13065 tests).
 - Open (Inbox): waarom Heen en weer wegvalt bij een heuveltraining (de regel zegt het nu wel), clearTrainingPlace herstelt de cache niet bij een fout, het voorstel "maak hem langer en rijd" bestaat nog niet, een sleuteltocht wordt niet herkend.
+- Live: main ac5a946c (squash, Klaar: I-173 en I-174), backlog bij. kaart:vergelijk: 111 schermen gelijk, geen schendingen. Melding met create_trigger naar session_01LnDpSjkesdr3Yd8mZZV9XL.
 - Lokaal zijn er twee stashes ("verouderde werkmap ..."); die mogen weg.
 
 ## Bouwronde 29 november (extra, branch claude/bouwronde-29nov)

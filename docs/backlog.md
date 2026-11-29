@@ -12,8 +12,6 @@ Hoogste code: I-186. Een nieuw punt krijgt het volgende nummer (zet het getal hi
 - [I-184] (29 november, Warden bouwronde B, mag) `clearTrainingPlace` (Terug naar het advies) zet de cache niet terug als het wissen in IndexedDB mislukt; dan toont het scherm het advies terwijl de keuze nog bewaard is.
 - [I-185] (29 november, besluit advies-eerst) Het voorstel met Akkoord "maak hem langer en rijd" bestaat nog niet: de plekregel zegt alleen dat de rit niet loont als de training te kort is. Bouwen als voorstel, nooit stil.
 - [I-186] (29 november, besluit advies-eerst) De plekregel herkent een sleuteltocht nog niet (generale repetitie, eerste keer met tochtgewicht); die zou de buitenklok voor moeten gaan.
-- [I-173] (28 november, eigenaar) De app kiest per heuveltraining de plek en zegt het in één regel: rijden waard of thuis doen, met wat je thuis mist (dalen). Echte heuvels zijn voor hem 40 minuten rijden heen en 40 terug, een halve dag; hij weet nu niet wat hij moet kiezen tussen Heuvel, Loopband en StairMaster. De knoppen van nu gaan achter Anders kiezen. De planning vraagt echte heuvels zelden en bewust, op een dag met tijd. Eerst de sportwetenschapper (hoe vaak is echt dalen nodig), dan ontwerp, dan bouwen. Bestaand: besluit `2026-11-24-route-per-training.md`, `docs/visie/Ontwerp route per training.md`. Niet in het bouwmoment van 28 november: onderzoek en ontwerp lopen bij de coördinator.
-- [I-174] (28 november, eigenaar) De app is te vol en niet makkelijk te navigeren: veel functies, "wat moet ik eigenlijk?". Hij wil minder knoppen, een duidelijkere en logischer inrichting. Eerst Pathfinder (totaalplaatje, loopt bij de coördinator), dan een voorstel aan de eigenaar; geen redesign als bijwerking. Niet in het bouwmoment van 28 november.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 - [I-104] Zin "Je rustige loop van <dag> krijgt dan geen korte test meer." (I-99) niet op het scherm gezien; alleen in tests. Bij de volgende Lookout meenemen.
 - [I-103] Token voor de zachte mint vulling (Warden 21 november, mag): de 18%-vulling van Akkoord staat nu in StepProposalNotice en CalibrationNotice; komt hij een derde keer terug, maak dan een token `--color-action-soft` in `src/index.css`.
@@ -63,6 +61,8 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-174] De app is te vol en niet makkelijk te navigeren (29 november, ac5a946)
+- [I-173] De app kiest per heuveltraining de plek en zegt het in één regel (29 november, ac5a946)
 - [I-179] De Forge-instellingen "Afvinken telt als het doel" en "Hoeveel over na een set" zijn onvindbaar (29 november, f6b7d72)
 - [I-180] Te veel tekst in Forge (29 november, f6b7d72)
 - [I-177] Het voorschrift per set terug in Forge (29 november, f6b7d72)
