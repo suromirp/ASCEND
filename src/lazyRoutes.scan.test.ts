@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 // krijgt, of als een lui stuk buiten de routes staat zonder reden hieronder.
 const NOT_A_ROUTE: Record<string, string> = {
   ForgeSessionHost: 'Een overlay boven de pagina, geen pagina: tijdens het laden blijft de pagina eronder staan.',
+  ForgeSettingsSheet: 'Een blad boven de training (I-34): tijdens het laden blijft de training eronder staan.',
 };
 
 const SOURCES = import.meta.glob<string>('./**/*.tsx', { query: '?raw', import: 'default', eager: true });

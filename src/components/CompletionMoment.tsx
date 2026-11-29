@@ -1,4 +1,6 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { afterRunMoment } from '../engine/afterRunMoment';
+import { judgmentOptions } from '../engine/testJudgment';
 import type { Quote } from '../data/quoteLibrary';
 import { QUOTE_NL } from '../data/quoteTranslations';
 import { completionSummary, type CompletionLine } from '../engine/completionSummary';
@@ -12,6 +14,9 @@ import { Card, Eyebrow, PrimaryButton } from './ui';
 import { Icon } from './icons';
 import { ClothingFeedback } from './ClothingFeedback';
 import { RunInsightCard } from './RunInsightCard';
+import { TestVerdictCard } from './TestVerdictCard';
+import { ZoneUpdateCard } from './ZoneUpdateCard';
+import { AdviceItem } from './CoachCard';
 import { SweatAfterRow } from './SweatAfter';
 import { useSweatAfter } from './useSweatAfter';
 import './completion.css';
@@ -29,6 +34,13 @@ export interface CelebrationEvent {
   // opslaan" (one summary instead of one screen each). Empty for a milestone
   // you marked yourself.
   logIds?: string[];
+  // Het log waarvoor het moment ook zegt wat het betekent (Telt mee, je test, Telt mee voor, advies): één
+  // training die je zelf afvinkte of waar je net Hoe ging het? op antwoordde. Leeg bij Alles opslaan en bij
+  // wat vanzelf werd overgenomen. Dit verving de Terugblik (I-34).
+  meaningLogId?: string;
+  // Het rustige moment na Hoe ging het? (keuze 1 van I-34): geen tekenen van de hoogtelijnen (meteen de
+  // eindstand), geen geluid en geen citaat. De rest is hetzelfde moment.
+  calm?: boolean;
 }
 
 const CLOSE_MS = 200;
@@ -39,8 +51,8 @@ const EYEBROW: Record<CelebrationEvent['kind'], string> = { milestone: 'Kamp beh
 // (logging a session on Today, the watch or MacroFactor card, "markeer als
 // behaald" on Ascend). A calm full screen: the training and its facts, three
 // lines that mean something (your goal, your week, your legs) and the quote.
-// One button goes on; the debrief (components/DebriefSheet.tsx) opens after
-// it, as before. Stays until you go on, so the quote gets read.
+// One button goes on; there is no second sheet (I-34: the debrief moved in
+// here). Stays until you go on, so the quote gets read.
 export function CompletionMoment({ event, onDismiss }: { event: CelebrationEvent | null; onDismiss: () => void }) {
   if (!event) return null;
   return <CompletionScreen key={event.id} event={event} onDismiss={onDismiss} />;
@@ -52,7 +64,7 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
   // In de gedeelde rij: het blad met belangrijk advies wacht tot dit moment weg is (state/sheetRow.ts).
   useInSheetRow('completion');
   const { closing, requestClose } = useSheetClose(onDismiss, CLOSE_MS);
-  const { sessionLogs, plannedSessions, templates, trainingGoals, goalMilestones, goalMilestoneProgress } = useAppData();
+  const { sessionLogs, plannedSessions, templates, trainingGoals, goalMilestones, goalMilestoneProgress, advice, strengthExternal, settings } = useAppData();
   const legs = useLegFatigueInputs();
   const summary = useMemo(
     () => completionSummary({
@@ -69,9 +81,20 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
     }),
     [sessionLogs, plannedSessions, templates, trainingGoals, goalMilestones, goalMilestoneProgress, legs, event],
   );
-  const { facts, lines } = summary;
+  const { facts } = summary;
+  // Wat het betekent (engine/afterRunMoment.ts): alleen voor één training die je zelf afrondde of beantwoordde.
+  const meaningLog = event.meaningLogId ? sessionLogs.find((l) => l.id === event.meaningLogId) : undefined;
+  const moment = useMemo(
+    () => afterRunMoment({ log: meaningLog, logs: sessionLogs, judgment: judgmentOptions(settings), advice, strengthExternal }),
+    [meaningLog, sessionLogs, settings, advice, strengthExternal],
+  );
+  const momentAdvice = moment.adviceIds.map((id) => advice.find((a) => a.id === id)).filter((a) => !!a);
+  // Bij een test vervangen de rijen van wat je test betekent de regel doel.
+  const lines = moment.meaning ? summary.lines.filter((l) => l.id !== 'goal') : summary.lines;
+  const extraRows = (moment.meaning?.rows.length ?? 0) + (moment.counted ? 1 : 0) + momentAdvice.length;
   // Zweetverlies bij het afronden: alleen bij één loop, wandeling of tocht (instelling "Zweetverlies vragen").
-  const sweatLog = event.kind === 'session' && summary.count === 1 ? sessionLogs.find((l) => l.id === event.logIds?.[0]) : undefined;
+  // Niet bij het rustige moment na Hoe ging het?: daar is het log al vanzelf afgevinkt en beantwoord (Warden I-34).
+  const sweatLog = event.kind === 'session' && summary.count === 1 && !event.calm ? sessionLogs.find((l) => l.id === event.logIds?.[0]) : undefined;
   const sweat = useSweatAfter(sweatLog);
   const [goingOn, setGoingOn] = useState(false);
   async function goOn() {
@@ -86,7 +109,7 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
   return (
     <Portal>
       <div
-        className={`fixed inset-0 z-[60] overflow-y-auto ${closing ? 'completion-out' : 'completion-in'}`}
+        className={`fixed inset-0 z-[60] overflow-y-auto ${closing ? 'completion-out' : 'completion-in'}${event.calm ? ' completion-calm' : ''}`}
         style={{ background: 'var(--color-bg)' }}
         aria-label={flag ? 'Kamp behaald' : 'Training gedaan'}
         onClick={(e) => {
@@ -122,6 +145,15 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
               )}
             </div>
 
+            {moment.testLogId && (
+              <div className="completion-rise mt-5" style={delay(420)}>
+                <Card>
+                  <TestVerdictCard logId={moment.testLogId} />
+                  <ZoneUpdateCard logId={moment.testLogId} />
+                </Card>
+              </div>
+            )}
+
             {event.coachNote && (
               <p
                 className="completion-rise mt-5 border-l-2 pl-3 text-[14.5px] leading-snug"
@@ -131,10 +163,29 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
               </p>
             )}
 
-            {lines.length > 0 && (
+            {(lines.length > 0 || extraRows > 0) && (
               <Card className="mt-5 !py-1">
                 {lines.map((line, i) => (
                   <LineRow key={line.id} line={line} first={i === 0} at={480 + i * 70} />
+                ))}
+                {moment.meaning && (
+                  <MeaningRow first={lines.length === 0} at={480 + lines.length * 70} label="Dit betekent je test" note={moment.meaning.note}>
+                    {moment.meaning.headline}
+                  </MeaningRow>
+                )}
+                {moment.meaning?.rows.map((r) => (
+                  <MeaningRow key={r.label} first={false} at={560 + lines.length * 70} label={r.label} value={r.value} note={r.hint} />
+                ))}
+                {moment.counted && (
+                  <MeaningRow first={lines.length === 0 && !moment.meaning} at={600 + lines.length * 70} label="Telt mee voor" note="Dit gaat mee in wat ASCEND van je weet.">
+                    {moment.counted}
+                  </MeaningRow>
+                )}
+                {momentAdvice.map((a, i) => (
+                  <div key={a.id} className="completion-rise py-2.5" style={{ borderTop: lines.length === 0 && !moment.meaning && !moment.counted && i === 0 ? undefined : '1px solid var(--color-card-border)', ...delay(640 + lines.length * 70) }}>
+                    <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{a.title}</p>
+                    <div className="mt-1"><AdviceItem advice={a} compact /></div>
+                  </div>
                 ))}
               </Card>
             )}
@@ -143,7 +194,7 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
 
             {summary.items && summary.items.length > 1 && <ItemList items={summary.items} at={560} />}
 
-            {event.kind === 'session' && summary.count === 1 && <ClothingFeedback logId={event.logIds?.[0]} />}
+            {event.kind === 'session' && summary.count === 1 && !event.calm && <ClothingFeedback logId={event.logIds?.[0]} />}
 
             {sweat.show && (
               <div className="completion-rise mt-4" style={delay(700)}>
@@ -250,6 +301,23 @@ function LineRow({ line, first, at }: { line: CompletionLine; first: boolean; at
         {line.text}
         {line.note && <span className="mt-0.5 block text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{line.note}</span>}
       </span>
+    </div>
+  );
+}
+
+// Een rij in de kaart Wat het betekent zonder eigen icoon: een kop, een waarde of zin, en de korte uitleg.
+function MeaningRow({ label, value, note, first, at, children }: { label: string; value?: string; note?: string; first: boolean; at: number; children?: ReactNode }) {
+  return (
+    <div
+      className="completion-rise flex min-h-[52px] flex-col justify-center gap-0.5 py-2.5 text-[14.5px] leading-snug"
+      style={{ borderTop: first ? undefined : '1px solid var(--color-card-border)', color: 'var(--color-ink)', ...delay(at) }}
+    >
+      <p className="flex items-baseline justify-between gap-3">
+        <span>{label}</span>
+        {value && <span className="tabular-nums" style={{ color: 'var(--color-ink)' }}>{value}</span>}
+      </p>
+      {children && <p className="text-sm" style={{ color: 'var(--color-ink)' }}>{children}</p>}
+      {note && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{note}</p>}
     </div>
   );
 }

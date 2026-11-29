@@ -18,7 +18,7 @@ export interface SavedMoment {
   clearedTitle?: string;
   coachNote?: string;
   // Ticked off by itself from the watch (docs/beslissingen/2026-10-22-vanzelf-afvinken.md):
-  // the user did not just do anything, so no debrief afterwards.
+  // the user did not just do anything, so the moment does not say what it means.
   auto?: boolean;
 }
 
@@ -27,8 +27,9 @@ export interface SavedAnnouncement {
   title?: string;
   coachNote?: string;
   logIds: string[];
-  // The log "Hoe ging het?" opens for: only a single training the user ticked off.
-  debriefLogId?: string;
+  // The log the moment also says what it means for (Telt mee, your test, advice): only a single
+  // training the user ticked off. The debrief that used to show this is gone (I-34).
+  meaningLogId?: string;
 }
 
 export function announcementFor(saved: SavedMoment[]): SavedAnnouncement | undefined {
@@ -41,6 +42,6 @@ export function announcementFor(saved: SavedMoment[]): SavedAnnouncement | undef
     // The coach's line only speaks for a single training: three of them would each say the same.
     coachNote: saved.length === 1 ? last.coachNote : undefined,
     logIds: saved.map((s) => s.logId),
-    debriefLogId: saved.length === 1 && !last.auto ? last.logId : undefined,
+    meaningLogId: saved.length === 1 && !last.auto ? last.logId : undefined,
   };
 }

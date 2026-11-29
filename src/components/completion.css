@@ -65,3 +65,13 @@
   animation: completion-flag 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
   animation-delay: var(--d, 0ms);
 }
+
+/* Het rustige moment na Hoe ging het? (I-34): de hoogtelijnen, de ring en het vinkje staan er meteen, in de
+   eindstand; alleen de woorden komen kort omhoog, zoals in Rustig. */
+.completion-calm .completion-appear,
+.completion-calm .completion-draw,
+.completion-calm .completion-ink,
+.completion-calm .completion-flag {
+  animation-duration: 0s;
+  animation-delay: 0s;
+}
