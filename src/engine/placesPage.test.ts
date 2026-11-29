@@ -1,6 +1,6 @@
 // Je plekken in Instellingen: volgorde, waarde in de rij, de vraag bij Wissen en een nieuwe naam. Nagemaakte plekken.
 import { describe, expect, it } from 'vitest';
-import { cleanPlaceName, placesInOrder, wipeQuestion } from './placesPage';
+import { cleanPlaceName, placesInOrder, routeRunLine, wipeQuestion } from './placesPage';
 import type { Place } from '../models/place';
 
 const p = (id: string, createdAt: string, home = false): Place => ({ id, name: `Plek ${id}`, lat: 52, lon: 5, source: 'search', createdAt, ...(home ? { home: true as const } : {}) });
@@ -21,5 +21,14 @@ describe('Je plekken', () => {
   });
   it('geen gedachtestreepjes', () => {
     expect(wipeQuestion({ id: 'h', name: 'Thuis', home: true }, [])).not.toMatch(/[–—]/);
+  });
+});
+
+describe('Je plekken: routes', () => {
+  const dm = (iso: string) => `dag ${iso.slice(8)}`;
+  it('zegt wanneer een route gelopen is, uit de logs', () => {
+    expect(routeRunLine([], dm)).toBe('Nog niet gelopen');
+    expect(routeRunLine(['2026-03-02'], dm)).toBe('Gelopen op dag 02');
+    expect(routeRunLine(['2026-03-02', '2026-03-10'], dm)).toBe('2 keer gelopen, laatst op dag 10');
   });
 });

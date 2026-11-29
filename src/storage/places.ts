@@ -14,7 +14,8 @@ import { getDB } from './database';
 import { migratePlaces, readPlace, readPlaceList, readSavedRoute, readSavedRouteList, routesOfPlaces } from './migrationsPlaces';
 import { homeFromStartPoint, homeOf, withHomePoint } from '../engine/places';
 import { validStartPoint } from '../engine/routeStart';
-import type { Place, PlaceSource, SavedRoute } from '../models/place';
+import type { Place, PlaceSource, SavedRoute, SavedRouteChoice } from '../models/place';
+import { keepAtPlace, type KeepAtPlace } from '../engine/placeRoutes';
 import type { RoutePoint } from '../models/route';
 import { todayISO } from '../utils/dates';
 import { forgetPlaceChoices } from './startPlaceChoice';
@@ -44,6 +45,19 @@ const metaRepo: PlacesMeta = {
     ]);
   },
 };
+
+// Wie wil weten dat de plekken of routes veranderden (de Briefing leest dan opnieuw). Alleen na een geslaagde schrijfactie.
+const listeners = new Set<() => void>();
+export function subscribePlaceStore(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+function changed(meta: PlacesMeta) {
+  if (meta !== metaRepo) return;
+  for (const l of [...listeners]) {
+    try { l(); } catch { /* een luisteraar die gooit houdt de rest niet tegen */ }
+  }
+}
 
 // De keten: elke schrijfactie wacht tot de vorige klaar is, ook als die mislukte.
 let queue: Promise<unknown> = Promise.resolve();
@@ -93,6 +107,7 @@ function update(meta: PlacesMeta, change: (store: Store) => { puts: Record<strin
       if (next === undefined) return false;
       if (next === 'same') return true;
       await meta.write(next.puts, next.deletes);
+      changed(meta);
       return true;
     } catch {
       return false;
@@ -137,6 +152,39 @@ export function saveRoute(route: SavedRoute, meta: PlacesMeta = metaRepo): Promi
   return update(meta, ({ places, routes }) => {
     if (!places.some((p) => p.id === valid.placeId)) return undefined;
     return { puts: { [SAVED_ROUTES_KEY]: [...routes.filter((r) => r.id !== valid.id), valid] } };
+  });
+}
+
+// Bewaar voor deze training, bij de plek: lezen, beslissen (engine/placeRoutes.ts#keepAtPlace) en schrijven in één
+// stap van de wachtrij, zodat twee snelle tikken nooit twee routes geven. `undefined`: lezen of schrijven mislukte.
+export function keepRouteAtPlace(
+  input: Omit<Parameters<typeof keepAtPlace>[0], 'places' | 'routes'>,
+  meta: PlacesMeta = metaRepo,
+): Promise<KeepAtPlace | undefined> {
+  return serial(async () => {
+    try {
+      const store = await readStore(meta);
+      const result = keepAtPlace({ ...input, places: store.places, routes: store.routes });
+      if (result.kind === 'new' || result.kind === 'same') {
+        const valid = readSavedRoute(result.route);
+        if (!valid) return undefined;
+        await meta.write({ [SAVED_ROUTES_KEY]: [...store.routes.filter((r) => r.id !== valid.id), valid] });
+        changed(meta);
+      }
+      return result;
+    } catch {
+      return undefined;
+    }
+  });
+}
+
+// De training bij een bewaarde route zetten (de tik op een voorgestelde plek). Ontbreekt de route, dan niets.
+export function chooseSavedRoute(routeId: string, choice: SavedRouteChoice, meta: PlacesMeta = metaRepo): Promise<boolean> {
+  return update(meta, ({ routes }) => {
+    const route = routes.find((r) => r.id === routeId);
+    if (!route) return undefined;
+    const chosenFor = [...(route.chosenFor ?? []).filter((c) => c.plannedSessionId !== choice.plannedSessionId), choice];
+    return { puts: { [SAVED_ROUTES_KEY]: routes.map((r) => (r.id === routeId ? { ...r, chosenFor } : r)) } };
   });
 }
 

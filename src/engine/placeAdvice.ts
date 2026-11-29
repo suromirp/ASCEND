@@ -104,6 +104,8 @@ export interface PlaceAdviceSpot {
   // Uit de gids Trainingsplekken, of een bewaarde plek van jezelf.
   spotId?: string;
   placeId?: string;
+  // Bij een eigen plek: de bewaarde route die daar past (engine/places.ts#suggestPlace).
+  routeId?: string;
 }
 
 export interface PlaceAdviceIndoor {
@@ -236,7 +238,7 @@ function driveSpots(input: PlaceAdviceInput, start: RoutePoint, limit: number | 
     if (own) {
       const point = { lat: own.place.lat, lon: own.place.lon };
       const t = travelTo(start, point);
-      if (t.travel === 'drive' && withinLimit(t, limit)) out.push({ name: own.place.name, ...t, point, placeId: own.place.id });
+      if (t.travel === 'drive' && withinLimit(t, limit)) out.push({ name: own.place.name, ...t, point, placeId: own.place.id, routeId: own.route.id });
     }
   }
   return out.sort(byNearest);

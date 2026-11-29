@@ -664,3 +664,8 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Lookout bouwronde 29 nov L | tester helper | opus | 48k tok | 11 min | acht groepen gelijk aan main op 360 en 412; groepsafdrukken niet bewaard |
 | 2026-11-29 | Sherpa bouwronde 29 nov K (I-199 tot I-201) | bouwer | opus | niet gemeten | middel | tik in de strip van Je week tot nu, De avond ervoor onder de missie, IGN-ES breekt niet af; Lookout zelf via de kit op 360, 390, 412 |
 | 2026-11-29 | Pathfinder bouwronde 29 nov K | pathfinder helper | opus | 21k tok | 1 min | akkoord: alleen het blad, tik op logs van de dag, geen herstel, Vandaag bewust zonder tik |
+| 2026-11-29 | Sherpa bouwronde 29 nov N (I-202, Plekken en routes rest) | bouwer | opus | niet gemeten | groot | route bij de plek, plek met route in de Briefing, routes op Je plekken, import-voorbeeld, warming-up-namen; Nieuwe plek vooraf nog open |
+| 2026-11-29 | Cartographer Plekken rest | ontwerper helper | opus | niet gemeten | kort | ontwerp docs/visie/Ontwerp Plekken rest.md |
+| 2026-11-29 | Pathfinder Plekken (vooraf en doorloop) | pathfinder helper | opus | 39k tok doorloop | 1 min doorloop | geen Moet; tikrij alleen getallen, kortere wisregels meegenomen |
+| 2026-11-29 | Warden Plekken | reviewer helper | opus | 58k tok | 3 min | geen Moet; vijf Mag meegenomen |
+| 2026-11-29 | Lookout Plekken | tester helper | opus | 53k tok | 3 min | Je plekken en import-voorbeeld groen op 360 en 412, 36 woorden; Briefing-tikrij niet gezien |
