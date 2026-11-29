@@ -5061,6 +5061,16 @@
    "vultAan": [
     "docs/beslissingen/2026-11-24-route-per-training.md"
    ]
+  },
+  "docs/beslissingen/2026-11-29-avond-ervoor-onder-de-missie.md": {
+   "onderwerpen": [
+    "bediening-en-beweging"
+   ],
+   "kern": "De kaart De avond ervoor staat op Vandaag direct onder de missie, boven de meldingen en Je dag; verder blijft de kaart gelijk (alleen tekst, geen knop, geen accent).",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-11-avond-ervoor.md"
+   ]
   }
  }
 }
