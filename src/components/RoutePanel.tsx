@@ -23,6 +23,7 @@ import { saveRouteGpx, type RouteFileResult } from '../storage/routeFile';
 import { sendRouteGpx } from '../storage/routeSend';
 import type { FileSender } from '../integrations/fileSender';
 import { OSM_COPYRIGHT } from '../integrations/overpass';
+import { MAPTERHORN_ATTRIBUTION } from '../integrations/elevationTiles';
 import { TextButton } from './TextButton';
 import { RouteMap } from './RouteMap';
 import type { MapRoute } from '../engine/routeMap';
@@ -197,7 +198,7 @@ export function RouteFirstQuestion({ model, onDecline }: { model: RouteSearchMod
       <p className="text-sm leading-snug" style={dim}>Een lus zoeken voor deze {model.trainingTarget.plannedWalk ? 'wandeling' : 'training'}? Kies waar de lus begint. Er gaat geen naam of adres mee.</p>
       <TextButton onClick={() => void model.choose('here')}>Waar je nu bent</TextButton>
       <p className="text-xs leading-snug" style={dim}>
-        Bij elke zoektocht wordt je plek één keer gevraagd. Die gaat precies naar de routeplanner (BRouter, anders Valhalla van FOSSGIS); heuvels, paden, water en bos zoekt OpenStreetMap om je plek op ongeveer 100 m, en de hoogte van heuvels komt van Open-Meteo, om hetzelfde punt. Je plek wordt niet als startpunt bewaard. De kaart haalt kaarttegels rond je plek op bij OpenFreeMap, anders bij OpenStreetMap. {PHOTO_SOURCES_LINE}
+        Bij elke zoektocht wordt je plek één keer gevraagd. Die gaat precies naar de routeplanner (BRouter, anders Valhalla van FOSSGIS); heuvels, paden, water en bos zoekt OpenStreetMap om je plek op ongeveer 100 m, en de hoogte van heuvels komt van Open-Meteo, om hetzelfde punt. De hoogte langs de lus komt uit hoogtetegels van Mapterhorn (een vak van ongeveer 3 km); in Nederland worden twee punten van de lus nagemeten bij PDOK. Je plek wordt niet als startpunt bewaard. De kaart haalt kaarttegels rond je plek op bij OpenFreeMap, anders bij OpenStreetMap. {PHOTO_SOURCES_LINE}
       </p>
       <TextButton tone="dim" onClick={() => void model.choose('exact')}>Thuis</TextButton>
       <p className="text-xs leading-snug" style={dim}>
@@ -354,9 +355,12 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false, adv
         return (
           <div key={p}>
             <p className="text-xs leading-snug" style={dim}>
-              Kaartgegevens van OpenStreetMap{model.sources.length > 0 ? `. Route van ${model.sources.join(' en ')}.` : '.'} Kijk zelf of een pad begaanbaar is.
+              Kaartgegevens van OpenStreetMap{model.sources.length > 0 ? `. Route van ${model.sources.join(' en ')}.` : '.'}{model.heightFromTiles ? ' Hoogte van Mapterhorn.' : ''} Kijk zelf of een pad begaanbaar is.
             </p>
             <a href={OSM_COPYRIGHT} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center text-xs underline underline-offset-2" style={dim}>Licentie van OpenStreetMap</a>
+            {model.heightFromTiles && (
+              <a href={MAPTERHORN_ATTRIBUTION} target="_blank" rel="noopener noreferrer" className="ml-4 inline-flex min-h-[44px] items-center text-xs underline underline-offset-2" style={dim}>© Mapterhorn</a>
+            )}
           </div>
         );
     }
