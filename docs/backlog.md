@@ -7,7 +7,9 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-227. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-229. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+- [I-228] (30 november, eigenaar) De plaatsnaam van de eigenaar uit src/data/trainingSpots.ts halen (de repo is openbaar); de plekken blijven, zonder naam die naar hem wijst.
+- [I-229] (30 november, eigenaar) Coachregel en citaat op Vandaag als tip tonen, als apart kort werk met Lookout.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 - [I-226] (29 november, eigenaar) De ochtendkaart (dagkaart) is weg: een tik op Alles normaal in de ochtendvraag laat de hele kaart verdwijnen (showMorningCard vereist geen check-in). Naspelen en de kaart laten staan na het antwoord.
 - [I-225] (29 november) Na een loop geen nabeschouwing meer gezien (wat goed ging, de cijfers). Naspelen: een log uit de horlogesync krijgt bewust geen moment (WatchActivityCard autoTickLog quiet), het loopinzicht staat alleen in CompletionMoment en nergens in het logblad, en voor zijn lange duurloop gaf runInsight alleen "Niet te vergelijken" (geen vlak stuk van 15 min). Kleinste fix: RunInsightCard ook bovenaan LogDetailSheet; apart: bij een lange duurloop zonder vlak stuk een zin met de eigen cijfers.
