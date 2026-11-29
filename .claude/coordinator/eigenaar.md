@@ -51,6 +51,11 @@ Sinds: 23 november.
 
 ## Net live
 
+### 29 november (late avond)
+- Zonedoel (I-224): bij een loop met zone staat nu alleen die zone, met het midden als mikpunt ("Zone 2, mik op 152"). Het blad Zones houdt de volle bereiken; het horloge en opgeslagen doelen zijn niet veranderd.
+- Plekken (I-222, I-210, I-219): In de buurt komt niet meer bij plekadvies home of fits; een route uit een horlogeloop kunt u bij de plek bewaren (het spoor wordt pas na een tik opnieuw opgehaald); een actuele kaart vlakbij, 90 dagen en 30 plekken, met de instellingen Kaart bewaren en Kaart vooraf.
+- MacroFactor eruit deel 2 (I-213): de Forge-ingangen zijn weg. Gat in je hartslag instelbaar (5, 10 of 30 s, advies 10). Amber alleen voor waarschuwing, geen mint woord meer in een zin, minder kopjes boven de vouw (I-220).
+
 ### 29 november (bouwronde)
 - Forge, oefeningblok (I-177, I-180): per set een kolom Plan met gewicht en herhalingen (in Vaktaal heet hij Voorschrift); tik op de kop voor Vorige keer. Waarom zo is een icoon op de kopregel; een waarschuwing staat als eigen amber regel, nooit achter een tik.
 - Afvinken telt als het doel en Hoeveel over na een set (I-179) staan nu gewoon op de Forge-pagina en ook onder de i bij de kolom Over.
