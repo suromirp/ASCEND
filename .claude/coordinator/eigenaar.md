@@ -51,6 +51,13 @@ Sinds: 23 november.
 
 ## Net live
 
+### 29 november (bouwronde)
+- Forge, oefeningblok (I-177, I-180): per set een kolom Plan met gewicht en herhalingen (in Vaktaal heet hij Voorschrift); tik op de kop voor Vorige keer. Waarom zo is een icoon op de kopregel; een waarschuwing staat als eigen amber regel, nooit achter een tik.
+- Afvinken telt als het doel en Hoeveel over na een set (I-179) staan nu gewoon op de Forge-pagina en ook onder de i bij de kolom Over.
+- Kabelgewichten (I-181): omgerekende ponden uit MacroFactor (24,8 en 20,3) worden geen stand meer; voorstellen blijven op hele en halve kilo's. Een eerder bewaarde stand die alleen uit die twee bestaat, blijft staan; die kunt u in Standen weghalen.
+- Rustiger instap op Week (I-175): één dialoog, en na Niet nu werkt de tabbalk meteen.
+- Wat u doet: de app twee keer openen.
+
 ### 28 november (bouwmoment)
 - Kaart bij de route (I-172): lukt de kaart niet, dan zegt het routeblad in één zin waarom (bijvoorbeeld de kaartserver weigerde, te veel vragen). Er is een tweede kaartserver als reserve, en de kaart komt in twee stappen, zodat de hellingen er eerder zijn. Opnieuw proberen zegt elke keer iets nieuws. Bij de eerste zoektocht staat er meestal nog "niet binnen 10 seconden"; de echte reden ziet u na Opnieuw proberen.
 - Verder: ladder en beenindex (I-167, I-171), de melding onder een open blad en de stapkaart (I-166, I-169), de ijktocht telt alleen als u hem aanwijst (I-170), feestdagen (I-168).

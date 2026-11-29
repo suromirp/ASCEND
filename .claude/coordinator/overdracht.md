@@ -6,6 +6,13 @@
 - Engine klaar (Sherpa opus, b2658859): placeAdvice.ts, brug-fout met test, Rondje en Heen en weer, instelling routeDriveFactor. Keuzes in docs/werkbriefjes/_sherpa-plekregel-keuzes.md (gaat naar het besluit, daarna weg). Geen stand `here`: haalt de lus het, dan none/fits.
 - UI loopt (Sherpa sonnet). Daarna besluit, poorten, rebase op origin/main, squash, backlog:bij, melding naar session_01LnDpSjkesdr3Yd8mZZV9XL "Bouwronde 29 nov B klaar" met screenshot Briefing 412.
 
+## Bouwronde 29 november (extra, branch claude/bouwronde-29nov)
+
+- Opdracht coördinator: I-181, I-179, I-175, I-177 plus I-180 (Forge voorschrift in de rij); niet I-173, I-174, I-176, I-182. Eind: squash, backlog:bij, create_trigger "Bouwronde 29 nov klaar" naar session_01LnDpSjkesdr3Yd8mZZV9XL.
+- Live: main f6b7d72 (squash), backlog bij in 2893303. Warden geen Moet, Mag 1 (hard filter bij leren zonder standen) door de coördinator hersteld met de meerderheidsregel; rest verdedigbaar. Lookout groen op 360, 390, 412; tot falen en amber regel niet op een scherm gezien. kaart:vergelijk geen verschil (voor de tweede merge met 5dc2a5c, alleen warming-up). Twee keer main ingemerged (I-176 en aanvulling).
+- Keuzes: I-181 leert alleen gewichten op het kilorooster, meerderheidsregel voor standen (blok in ponden houdt zijn standen); opgeslagen standen alleen uit sporen blijven staan (geen back-up om na te gaan). Tikbeveiliging rekent met performance.now. Sherpa: geen icoon bij een ingeklapte oefening; Afvinken telt als het doel alleen in het blad als Kracht meerekenen aan staat; instellingen in sectie "In de sportschool"; rustregel ook in een training om mee te kijken.
+- Kosten Sherpa Forge: 209k tokens, 82 tool-uses, ongeveer 55 minuten.
+
 ## Bouwmoment 28 november (extra, branch claude/bouwmoment-28nov)
 
 - Opdracht coördinator: I-172 voorop (kaart van de omgeving), daarna I-166 tot en met I-171; I-173 en I-174 alleen in de Inbox (gedaan, hoogste code I-174). Eigenaar antwoordt niet: advies geldt, elke keuze in de melding.

@@ -17,7 +17,7 @@ import { addOnsFor, cleanMachineList, cleanWeightRanges, countsForProfile, hasSt
 import { exerciseKey } from './strengthHistory';
 import type { SessionLog } from '../models/training';
 import { formatNumberNL } from '../utils/number';
-import { looksLikePounds } from './strengthWeights';
+import { looksLikePounds, onKiloGrid, withoutKiloTraces } from './strengthWeights';
 import { STAND_LIMITS, cleanStandList, resolveStrengthSettings, type GymProfile, type MachineStandList, type StrengthSettings } from './strengthSettings';
 import { r2 } from '../utils/round';
 
@@ -86,7 +86,7 @@ const isStandPlusAddOn = (profile: GymProfile, exercise: Exercise, kg: number[],
 
 // De eerste keer dat Forge of het blad een toestel zonder sleutel opent: de gewichten die je er in deze
 // sportschool gebruikte (`usedBefore`, werk- en opwarmsets) worden standen, één keer. Geen pond, niet meer
-// dan één decimaal, geen stand plus tussengewicht; bij meer dan 40 de 40 die je het vaakst gebruikte.
+// dan één decimaal, geen omgerekend gewicht uit MacroFactor tussen kilo's (20,3 en 24,8, I-181), geen stand plus tussengewicht; bij meer dan 40 de 40 die je het vaakst gebruikte.
 // Undefined als er niets te doen is: geen toestel met blok, al een sleutel, of een oude lijst of bereik
 // (die blijft de gesloten lijst tot je het toestel aanraakt). Zonder gebruikte gewichten komt er een
 // lege sleutel: ook dat is ingelezen.
@@ -95,8 +95,11 @@ export function seedStands(profile: GymProfile, exercise: Exercise | undefined, 
   if (storedOf(profile, exercise.id)) return undefined;
   if (oldWeightsOf(profile, exercise.id).length > 0) return undefined;
   const counts = new Map<number, number>();
-  for (const w of usedKg ?? []) {
-    if (weightProblem(w)) continue;
+  const usable = (usedKg ?? []).filter((w) => !weightProblem(w)).map(r2);
+  // Traces of another unit between kilo weights (I-181) do not become stands.
+  const kiloOnly = new Set(withoutKiloTraces(usable));
+  for (const w of usable) {
+    if (!kiloOnly.has(w)) continue;
     counts.set(r2(w), (counts.get(r2(w)) ?? 0) + 1);
   }
   const ranked = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([w]) => w);
@@ -191,15 +194,21 @@ export function withStandForgotten(raw: StrengthSettings | undefined, exercise: 
 
 // De gewichten die je in deze sportschool op dit toestel gebruikte, uit je logs (werk- en opwarmsets).
 // Logs van een andere sportschool tellen niet, logs zonder sportschool tellen mee. Alleen lezen: een
-// log wordt hier nooit veranderd. Leeg als het geen toestel met blok is.
+// log wordt hier nooit veranderd. Leeg als het geen toestel met blok is. Een gewicht uit MacroFactor buiten
+// het kilorooster (20,3 en 24,8: ponden die MacroFactor omrekende, I-181) telt niet; in Forge zelf gelogd telt
+// het wel, want dan stond het zo op het toestel.
+const fromMacroFactor = (log: SessionLog): boolean =>
+  log.source === 'macrofactor' || !!log.externalId?.startsWith('macrofactor:') || !!log.manualMeasured?.strength;
+
 export function usedKgFromLogs(logs: SessionLog[], exercise: Exercise | undefined, profileId: string): number[] {
   if (!exercise || !hasStack(exercise)) return [];
   const out: number[] = [];
   for (const log of logs) {
     if (!countsForProfile(log.gymProfileId, profileId)) continue;
+    const imported = fromMacroFactor(log);
     for (const entry of log.strengthData ?? []) {
       if (exerciseKey(entry.exerciseId, entry.exerciseName).key !== exercise.id) continue;
-      for (const set of entry.sets) if (typeof set.weightKg === 'number' && set.weightKg > 0) out.push(set.weightKg);
+      for (const set of entry.sets) if (typeof set.weightKg === 'number' && set.weightKg > 0 && (!imported || onKiloGrid(set.weightKg))) out.push(set.weightKg);
     }
   }
   return out;

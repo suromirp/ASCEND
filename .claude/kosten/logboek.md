@@ -627,3 +627,9 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-28 | Warden bouwmoment 28 nov | reviewer helper | opus | 89k tok | 7 min | geen Moet, vier Mag (1 bewust zo, 2 hersteld, 3 en 4 verdedigbaar) |
 | 2026-11-28 | Lookout bouwmoment 28 nov | tester helper | sonnet | 82k tok | 18 min | I-172 groen op 360, 390, 412 (429, offline, kaart zonder helling); I-166 tot I-171 niet op een scherm te zien zonder stand; vond dubbele dialoog (I-175) |
 | 2026-11-29 | Sherpa Plekregel engine (I-173, I-174) | bouwer | opus | ongeveer 172k tok | ongeveer 65 min | placeAdvice met regels 0, A tot E en buitenklok, brug-fout eerst rood, Rondje en Heen en weer, instelling routeDriveFactor, tekstkaart bij |
+| 2026-11-29 | Sherpa warming-up kracht (I-176) | bouwer | opus | ongeveer 500k tok, twee contexten | ongeveer 2 uur | vervangers per sportschool, Ruilen onthouden, timer met endsAt, afvinken; instellingen in Je sportschool (Forge zit op 12 rijen); besluit met drie vervangers ter controle; Lookout zelf via de kit, 360/390/412 en Rustig groen |
+| 2026-11-29 | Warden warming-up kracht | reviewer helper | opus | 38k tok | 1 min | akkoord, één graag (Vanzelf na afloop) en drie kleine, alle vier hersteld |
+| 2026-11-29 | Sherpa Forge voorschrift in de rij (I-177, I-180, I-179) | bouwer | sonnet | 209k tok | ongeveer 55 min | gebouwd in één keer; regel in forgeOpwarmen.test door de coördinator vrijgegeven |
+| 2026-11-29 | Coördinator bouwronde 29 nov (I-181, I-175, merges) | bouwer | opus | ongeveer 300k tok, twee contexten | lang | I-181 kilorooster met meerderheidsregel, I-175 nagespeeld en hersteld, Warden Mag 1 hersteld |
+| 2026-11-29 | Warden bouwronde 29 nov | reviewer helper | sonnet | 61k tok | 7 min | geen Moet, Mag 1 hersteld, rest verdedigbaar |
+| 2026-11-29 | Lookout bouwronde 29 nov | tester helper | sonnet | 93k tok | 11 min | groen op 360, 390, 412; tot falen en amber regel niet te zien in de stand |

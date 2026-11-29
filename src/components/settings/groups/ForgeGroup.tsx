@@ -13,6 +13,7 @@ import { AddOnSheet, GymProfileSheet, MachineListSheet } from './ToestelSheets';
 import { BarsSheet, CheckFromSheet, DurationSheet, PlatesSheet, ProgramSheet, RackSheet, StackSheet } from './ForgeSheets';
 import { BundleSheet } from './BundleSheet';
 import { TrainingStyleSheet } from './TrainingStyleSheet';
+import { WarmupGearSheet } from './WarmupGearSheet';
 import { ChoiceFromDef } from './ChoiceFromDef';
 import { RestSoundSheet } from './RestSoundSheet';
 import { SummaryRow } from './SummaryRow';
@@ -76,6 +77,8 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
         <SummaryRow id="forge-scherm" title="Scherm aan tijdens je training" facts={facts} info="forgeScherm" onChange={(on) => save({ keepScreenOn: on })} />
         <SummaryRow id="forge-bijsturen" title="Bijsturen in de training" facts={facts} info="forgeBijsturen" onChange={(on) => save({ adjustLive: on })} />
         <SummaryRow id="forge-spotter" title="Zonder spotter" facts={facts} info="forgeSpotter" onChange={(on) => save({ noSpotter: on })} />
+        <SummaryRow id="forge-afvinken-doel" title="Afvinken telt als het doel" facts={facts} info="forgeAfvinkenDoel" onChange={(on) => save({ assumedCounts: on })} />
+        <SummaryRow id="forge-rir-snel" title="Hoeveel over na een set" facts={facts} info="forgeRirSnel" onClick={() => setInner('forge-rir-snel')} />
         <SummaryRow id="bundel-sportschool" title="Je sportschool" facts={facts} info="gymProfiel" onClick={() => setSheet('bundel-sportschool')} />
       </SettingsSection>
 
@@ -123,7 +126,6 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       {sheet === 'bundel-rekenmodel' && (
         <BundleSheet eyebrow="Forge" title="Rekenmodel" line="Hoe Forge rekent. Het advies is meestal goed." onClose={close}>
           <SummaryRow id="forge-rekent-mee" title="Forge rekent mee" facts={facts} info="forgeRekentMee" onChange={(on) => save({ reckon: on })} />
-          <SummaryRow id="forge-afvinken-doel" title="Afvinken telt als het doel" facts={facts} info="forgeAfvinkenDoel" onChange={(on) => save({ assumedCounts: on })} />
           <SummaryRow id="forge-sets" title="Werksets" facts={facts} onClick={() => setInner('forge-sets')} />
           <SummaryRow id="forge-vermoeidheid" title="Vermoeidheid per set" facts={facts} info="forgeVermoeidheid" onClick={() => setInner('forge-vermoeidheid')} />
           <SummaryRow id="forge-tussen-oefeningen" title="Vermoeidheid tussen oefeningen" facts={facts} info="forgeTussenOefeningen" onChange={(on) => save({ crossFatigue: on })} />
@@ -141,7 +143,6 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
           <SummaryRow id="forge-concept" title="Training bewaren als concept na" facts={facts} info="forgeConcept" onClick={() => setInner('forge-concept')} />
           <SummaryRow id="forge-vegen" title="Vegen om te verwijderen" facts={facts} info="forgeVegen" onChange={(on) => void updateSettings({ forgeSwipeDelete: on })} />
           <SummaryRow id="forge-rir-vooraf" title={rirTitle(s.words)} facts={facts} info="forgeRirVooraf" onClick={() => setInner('forge-rir-vooraf')} />
-          <SummaryRow id="forge-rir-snel" title="Hoeveel over na een set" facts={facts} info="forgeRirSnel" onClick={() => setInner('forge-rir-snel')} />
           <SummaryRow id="forge-stappen" title="Stappen bij calisthenics" facts={facts} info="forgeStappen" onChange={(on) => save({ ladderRow: on })} />
           <SummaryRow id="forge-netjes" title="Ging het netjes?" facts={facts} info="forgeNetjes" onChange={(on) => save({ askClean: on })} />
           <SummaryRow id="forge-band" title="Band bij optrekken en dip" facts={facts} info="forgeBand" onChange={(on) => save({ askBand: on })} />
@@ -174,6 +175,8 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
         <BundleSheet eyebrow="Forge" title="Je sportschool" line="Wat er in je sportschool ligt. Forge stelt alleen gewichten voor die kunnen." onClose={close}>
           <SummaryRow id="gym-profiel" title="Sportschool" facts={facts} info="gymProfiel" onClick={() => setInner('gym-profiel')} />
           <SummaryRow id="spotterrek" title="Veiligheidsarmen" facts={facts} info="spotterrek" onChange={(on) => void updateSettings({ strengthModel: withProfile(settings.strengthModel, { spotterRack: on ? true : undefined }) })} />
+          <SummaryRow id="opwarm-gereedschap" title="Warming-up" facts={facts} info="opwarm-gereedschap" onClick={() => setInner('opwarm-gereedschap')} />
+          <SummaryRow id="opwarm-timer" title="Timer bij de warming-up" facts={facts} info="opwarm-timer" onClick={() => setInner('opwarm-timer')} />
           <SummaryRow id="stangen" title="Stangen" facts={facts} onClick={() => setInner('stangen')} />
           <SummaryRow id="schijven" title="Schijven" facts={facts} onClick={() => setInner('schijven')} />
           <SummaryRow id="dumbbells" title="Dumbbells" facts={facts} onClick={() => setInner('dumbbells')} />
@@ -220,6 +223,8 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       {inner === 'forge-volume' && <ChoiceFromDef def={CHOICES.rustvolume} value={s.restVolume} onPick={(v) => save({ restVolume: v })} onClose={closeInner} />}
       {inner === 'forge-signaal' && <ChoiceFromDef def={CHOICES.restsignaal} value={s.restAlert} onPick={(v) => save({ restAlert: v })} onClose={closeInner} />}
       {inner === 'forge-leren' && <ChoiceFromDef def={CHOICES.forgeLeren} value={s.stackWeights} onPick={(v) => save({ stackWeights: v })} onClose={closeInner} />}
+      {inner === 'opwarm-gereedschap' && <WarmupGearSheet onClose={closeInner} />}
+      {inner === 'opwarm-timer' && <ChoiceFromDef def={CHOICES.opwarmTimer} value={s.warmupTimer} onPick={(v) => save({ warmupTimer: v })} onClose={closeInner} />}
       {inner === 'forge-dumbbells' && <ChoiceFromDef def={CHOICES.dumbbellLog} value={s.dumbbellLog} onPick={(v) => save({ dumbbellLog: v })} onClose={closeInner} />}
       {inner === 'forge-sinds' && <CheckFromSheet onClose={closeInner} />}
       {inner === 'forge-soort' && <TrainingStyleSheet onClose={closeInner} />}

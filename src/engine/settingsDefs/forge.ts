@@ -96,6 +96,18 @@ export const FORGE_CHOICES = {
       { value: 'uit', label: 'Uit', note: 'Afvinken geeft altijd het doel', short: 'Uit' },
     ],
   }),
+  opwarmTimer: def({
+    group: 'Forge',
+    title: 'Timer bij de warming-up',
+    line: 'Een timer per oefening van de warming-up. Loopt hij af, dan vinkt de stap zichzelf af.',
+    advice: 'zelf' as 'zelf' | 'vanzelf' | 'uit',
+    help: 'opwarm-timer',
+    options: [
+      { value: 'zelf', label: 'Zelf starten', note: 'Het advies. Een timerknop per oefening', short: 'Zelf starten' },
+      { value: 'vanzelf', label: 'Vanzelf de volgende', note: 'Na een vinkje start de timer van de volgende oefening', short: 'Vanzelf' },
+      { value: 'uit', label: 'Uit', note: 'Geen timer, alleen vinkjes', short: 'Uit' },
+    ],
+  }),
   ijkset: def({
     group: 'Forge',
     title: 'IJkset',
@@ -664,6 +676,25 @@ export const FORGE: SettingDef[] = [
     showWhen: [B.forge, B.inApp],
   },
   {
+    id: 'opwarm-gereedschap',
+    page: 'forge',
+    place: { in: 'bundel-sportschool' },
+    title: 'Warming-up',
+    note: 'Wat er in je sportschool staat voor de warming-up: elastiek, kabel, roeitrainer, fiets, loopband. Wat er niet is, vervangt de app.',
+    keywords: ['warming-up', 'opwarmen', 'elastiek', 'band', 'weerstandsband', 'kabel', 'roeitrainer', 'fiets', 'loopband', 'ruilen', 'vervangen', 'mijn sportschool'],
+    help: true,
+  },
+  {
+    id: 'opwarm-timer',
+    page: 'forge',
+    place: { in: 'bundel-sportschool' },
+    title: 'Timer bij de warming-up',
+    note: 'Een timer per oefening van de warming-up: zelf starten, vanzelf de volgende, of uit.',
+    keywords: ['warming-up', 'opwarmen', 'timer', 'aftellen', 'vanzelf', 'afvinken', 'vinkje', 'sportschool'],
+    help: true,
+    choice: { key: 'opwarmTimer', def: FORGE_CHOICES.opwarmTimer },
+  },
+  {
     id: 'stangen',
     page: 'forge',
     place: { in: 'bundel-sportschool' },
@@ -810,7 +841,9 @@ export const FORGE: SettingDef[] = [
   {
     id: 'forge-afvinken-doel',
     page: 'forge',
-    place: { in: 'bundel-rekenmodel' },
+    // Een eigen rij op de pagina (niet meer onder Geavanceerd): ook te wijzigen in het blad Zo lees je dit in Forge
+    // (docs/beslissingen/2026-11-29-forge-voorschrift-in-de-rij.md).
+    place: { row: true },
     title: 'Afvinken telt als het doel',
     note: 'Vink je een set af zonder te kiezen, dan telt het doel als wat je over had, behalve bij twijfel.',
     keywords: ['forge', 'kracht', 'afvinken', 'rir', 'over', 'reserve', 'doel', 'aangenomen', 'bevestigd', 'hoeveel over', 'rekenmodel'],
@@ -980,7 +1013,8 @@ export const FORGE: SettingDef[] = [
   {
     id: 'forge-rir-snel',
     page: 'forge',
-    place: { in: 'bundel-invullen' },
+    // Zoals Afvinken telt als het doel: een eigen rij, ook te wijzigen vanuit het blad Zo lees je dit in Forge.
+    place: { row: true },
     title: 'Hoeveel over na een set',
     note: 'Alleen als het anders ging vraagt Forge in de rij hoeveel je over had: 0, 1, 2 of 3+. Met Vaker vragen ook na je eerste en laatste set.',
     keywords: ['forge', 'rir', 'vaker vragen', 'laatste set', 'eerste set', 'grijs', 'over', 'reserve', 'hoeveel over', 'topset', 'snel', 'bij het invullen'],

@@ -86,7 +86,9 @@ describe('opwarmen in een training', () => {
   it('een gewicht buiten het profiel: een zin op het workoutscherm en het dichtstbijzijnde gewicht', () => {
     const odd = [{ ...logs[0], id: 'odd', completedDate: '2026-10-10', strengthData: [{ exerciseId: 'incline-dumbbell-press', exerciseName: '45° Incline Dumbbell Press', sets: [9, 9, 9].map((reps) => ({ reps, weightKg: 24, rir: 2, kind: 'work' as const })) }] }];
     const [press] = planWorkout([slot('a', '45° Incline Dumbbell Press', 3, '8-10')], ctx({ logs: odd }));
-    expect(press.reason).toMatch(/past niet bij je sportschool/);
+    // De waarschuwing staat sinds 2026-11-29 in een eigen veld, niet meer voor de reden geplakt.
+    expect(press.notice).toMatch(/past niet bij je sportschool/);
+    expect(press.reason ?? '').not.toMatch(/past niet bij je sportschool/);
     expect(press.rows.filter((r) => r.kind === 'work')[0].weightKg).toBeGreaterThan(0);
   });
 });

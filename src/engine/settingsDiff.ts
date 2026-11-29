@@ -245,6 +245,7 @@ export const ADVICE_SPECS: AdviceSpec[] = [
   strengthChoice('forge-schatting', 'Sets die meetellen', 'estimateUpTo', 'schatting'),
   strengthChoice('forge-leren', 'Gewichten van toestellen', 'stackWeights', 'forgeLeren', ['learnStacks']),
   strengthChoice('forge-dumbbells', 'Dumbbells in je log', 'dumbbellLog', 'dumbbellLog'),
+  strengthChoice('opwarm-timer', 'Timer bij de warming-up', 'warmupTimer', 'opwarmTimer'),
   strengthFlag('forge-rust', 'Rusttimer vanzelf', 'restAuto'),
   strengthChoice('forge-signaal', 'Signaal als de rust om is', 'restAlert', 'restsignaal'),
   strengthChoice('forge-geluid', 'Geluid na de rust', 'restSound', 'rustgeluid'),

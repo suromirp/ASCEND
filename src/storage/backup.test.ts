@@ -226,6 +226,21 @@ describe('backup envelope round-trip', () => {
     expect(model?.profiles?.[0].spotterRack).toBe(true);
   });
 
+  it('the warm-up gear, picks and timer of a gym travel in a backup; an older profile without them stays valid', async () => {
+    const rack = { startKg: 2, stepKg: 2, upToKg: 10, thenStepKg: 2.5, maxKg: 50 };
+    await SettingsRepo.set({ strengthModel: { warmupTimer: 'uit', activeProfileId: 'a', profiles: [
+      { id: 'a', name: 'Sportschool A', barsKg: [20], platesKg: [5], dumbbells: rack, stackStepKg: 5, warmupGear: ['band'], warmupPicks: { schouderblad: 'muurglijders' } },
+      { id: 'b', name: 'Sportschool B', barsKg: [20], platesKg: [5], dumbbells: rack, stackStepKg: 5 },
+    ] } });
+    const envelope = JSON.parse(JSON.stringify(await buildBackupEnvelope()));
+    await wipeAllData();
+    await importEnvelope(envelope);
+    const model = (await SettingsRepo.get()).strengthModel;
+    expect(model?.warmupTimer).toBe('uit');
+    expect(model?.profiles?.[0]).toMatchObject({ warmupGear: ['band'], warmupPicks: { schouderblad: 'muurglijders' } });
+    expect('warmupGear' in model!.profiles![1]).toBe(false);
+  });
+
   it('what you noticed and the side of a complaint travel in a backup; an older complaint stays as it was', async () => {
     await InjuryNotesRepo.put({ id: 'new', date: '2026-10-20', bodyPart: 'Onderrug rechts', severity: 'matig', kind: 'pijn', side: 'rechts' });
     await InjuryNotesRepo.put({ id: 'sore', date: '2026-10-21', bodyPart: 'Quadriceps', severity: 'licht', kind: 'spierpijn', side: 'beide' });

@@ -4389,6 +4389,13 @@
    "kern": "Ontwerpvoorstel van 12 november 2026 voor één scherm vooraf met acht ontwerpregels; besloten in `docs/beslissingen/2026-11-12-trainingsscherm-en-ontwerpregels.md`.",
    "stand": "achtergrond"
   },
+  "docs/visie/Ontwerp warming-up kracht.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Ontwerpvoorstel van 28 november 2026 (I-176) voor de warming-up van een krachtdag: vervangers per oefening op de apparatuur van je sportschool, Ruilen per stap, een optionele timer en mooi afvinken; besloten in 2026-11-29-warming-up-kracht.md.",
+   "stand": "achtergrond"
+  },
   "docs/visie/Ontwerprapport Forge.md": {
    "onderwerpen": [
     "forge"
@@ -4958,7 +4965,17 @@
    "onderwerpen": [
     "forge"
    ],
-   "kern": "Kolom Voorschrift weg (Vorige keer vast, het voorschrift als regel onder de naam), Kleiner maken en Afronden alleen in de kop, de naam van een oefening in Marcellus, het setnummer als knop van 44 px die het blad Set opent, de schijvenregel als tekst; percentage van je maximum niet gebouwd.",
+   "kern": "Kolom Voorschrift weg (Vorige keer vast, het voorschrift als regel onder de naam), Kleiner maken en Afronden alleen in de kop, de naam van een oefening in Marcellus, het setnummer als knop van 44 px die het blad Set opent, de schijvenregel als tekst; percentage van je maximum niet gebouwd. Geldt nog: Kleiner maken en Afronden alleen in de kop, de naam in Marcellus, het setnummer als knop van 44 px en de schijvenregel als tekst; ingehaald is de kolom Voorschrift weg, die is terug als Plan.",
+   "stand": "deels",
+   "vervangenDoor": [
+    "docs/beslissingen/2026-11-29-forge-voorschrift-in-de-rij.md"
+   ]
+  },
+  "docs/beslissingen/2026-11-29-forge-voorschrift-in-de-rij.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "De kolom Plan (Voorschrift in Vaktaal) staat weer in de rij met een tik op de kop naar Vorige keer, alleen binnen de training (WorkoutDraft.column); tot falen is 7+ in Plan en F in het rondje Over; boven de tabel één regel Bijwerk, Rust 2:00 met het icoon Waarom zo; de waarschuwing is een eigen veld notice, zichtbaar in amber; Afvinken telt als het doel en Hoeveel over na een set staan als eigen rij op de pagina Forge en in het blad Zo lees je dit.",
    "stand": "geldt"
   },
   "docs/beslissingen/2026-11-26-feestdagen-als-voorstel.md": {
@@ -4987,6 +5004,16 @@
    "stand": "geldt",
    "vultAan": [
     "docs/beslissingen/2026-11-24-route-per-training.md"
+   ]
+  },
+  "docs/beslissingen/2026-11-29-warming-up-kracht.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "De warming-up van een krachtdag (I-176): per plek een oefening die in je sportschool kan (standaard zonder elastiek), Ruilen onthouden per sportschool, een timer die je zelf start en die bij aflopen afvinkt, Op temperatuur telt niet mee; drie zwakste vervangers nog te controleren.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-10-23-opwarmen-per-spiergroep.md"
    ]
   },
   "docs/onderhoud/2026-11-28-sherpa-ijktocht.md": {

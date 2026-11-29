@@ -20,11 +20,14 @@ import {
   formatClock,
   plateSteps,
   previousFor,
+  overFace,
   previousText,
   repsText,
+  targetParts,
   usesPlates,
   type PlateStep,
   type WorkoutExercise,
+  type WorkoutRow,
 } from '../../engine/forgeWorkout';
 import type { GymProfile } from '../../engine/strengthSettings';
 import type { Exercise } from '../../models/exercise';
@@ -45,17 +48,13 @@ import { SET_BANDS, type SetBand } from '../../models/training';
 import type { BlockActions } from './forgeWorkoutHelpers';
 import { mutedWarmup, warmAlreadyLine } from '../../engine/warmupLater';
 
-// Een uitleg onder de kop langer dan dit krijgt "Waarom zo" erbij, dat het blad Oefening opent; daar staat de hele
-// reden bovenaan (docs/beslissingen/2026-11-02-forge-herinrichting.md). De zin zelf breekt af op meerdere regels en
-// wordt nooit afgekapt: op 360 px viel anders het eind weg (I-135).
-const REASON_SHORT = 100;
-
 export const ExerciseBlock = memo(function ExerciseBlock({
   ex,
   role,
   first,
   paged = false,
   readOnly,
+  column = 'target',
   note,
   active,
   field,
@@ -91,6 +90,8 @@ export const ExerciseBlock = memo(function ExerciseBlock({
   // Een oefening per scherm: elke oefening is een kaart, niet alleen die aan de beurt.
   paged?: boolean;
   readOnly: boolean;
+  // De tweede kolom van de tabel: het plan (Plan of Voorschrift), of wat je vorige keer deed. Geldt binnen de training.
+  column?: 'target' | 'previous';
   note?: string;
   // De set die nu aan de beurt is, en het veld dat in het paneel open staat.
   active?: string;
@@ -147,38 +148,38 @@ export const ExerciseBlock = memo(function ExerciseBlock({
   const assisted = exercise?.resistance === 'assisted_bodyweight';
   // Een stap met extra gewicht: het gewone gewichtsveld is het extra gewicht.
   const added = addedKgOf(exercise) !== undefined;
-  const workDone = ex.rows.filter((r) => r.kind === 'work' && r.done).length;
-  const workTotal = ex.rows.filter((r) => r.kind === 'work').length;
   const complete = !readOnly && exerciseComplete(ex);
   // Opwarmset later (engine/warmupLater.ts): de zin staat onder de laatste gedempte opwarmset, zolang die open staat.
   const warmLineRow = !readOnly && ex.warmFrom ? ex.rows.filter((r) => mutedWarmup(r, warmNow)).at(-1)?.id : undefined;
-  // De tweede kolom zegt altijd wat je vorige keer deed; het voorschrift staat als één regel onder de naam
-  // (docs/beslissingen/2026-11-26-forge-herinrichting-rest.md).
+  // De tweede kolom is het plan per set, of met een tik op de kop wat je vorige keer deed
+  // (docs/beslissingen/2026-11-29-forge-voorschrift-in-de-rij.md). De zin van het voorschrift blijft voor de schermlezer.
+  const showPrevious = column === 'previous';
   const planLine = readOnly ? undefined : prescriptionLine(ex);
+  const planId = `${ex.slot}-voorschrift`;
+  // Het icoon Waarom zo staat alleen als er een reden is, en niet in een samengeklapte oefening.
+  const hasReason = !readOnly && !!reasonText && !(complete && folded);
   // Zonder spotter: het teken staat hoogstens één keer bij de oefening, bij de eerste open set waar Forge
   // de reserve ophoogde. Vul je zelf 0 in, dan verdwijnt het teken: jij besliste.
   const spotterRowId = ex.rows.find((r) => r.kind === 'work' && r.target.spotter && !r.done && (r.rir ?? r.target.rir ?? 1) >= 1)?.id;
   let workNo = 0;
-  const headText = (
-    <>
-      <span className="flex items-center gap-2">
-        {complete && (
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full" style={{ background: 'var(--color-progress)', color: 'var(--color-on-action)' }}>
-            <Icon name="vinkje" size={14} />
-          </span>
-        )}
-        {/* De naam in de display-letter (Marcellus, één gewicht), hoogstens twee regels; een lange naam breekt af in plaats van weg te vallen. */}
-        <span data-testid="forge-naam" className="min-w-0 break-words font-display text-xl leading-tight" style={{ color: 'var(--color-ink)' }}>{ex.name}</span>
-      </span>
-      <span className="mt-0.5 block font-sans text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
-        {role && <span data-testid="forge-rol">{role} · </span>}
-        {complete && folded ? exerciseSummary(ex) : readOnly ? `${workTotal} sets` : (planLine ?? `${workDone} van ${workTotal} sets`)}
-        {ex.swappedFrom ? ` · voor ${ex.swappedFrom}` : ''}
-      </span>
-      {!(complete && folded) && (
-        <span className="block font-sans text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>Rust {formatClock(ex.restSec)} tussen sets</span>
+  const nameText = (
+    <span className="flex items-center gap-2">
+      {complete && (
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full" style={{ background: 'var(--color-progress)', color: 'var(--color-on-action)' }}>
+          <Icon name="vinkje" size={14} />
+        </span>
       )}
-    </>
+      {/* De naam in de display-letter (Marcellus, één gewicht), hoogstens twee regels; een lange naam breekt af in plaats van weg te vallen. */}
+      <span data-testid="forge-naam" className="min-w-0 break-words font-display text-xl leading-tight" style={{ color: 'var(--color-ink)' }}>{ex.name}</span>
+    </span>
+  );
+  // Eén regel onder de naam: de rol en de rust ("Bijwerk · Rust 2:00"), na een ruil ook voor welke oefening.
+  const metaText = (
+    <span className="font-sans text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
+      {role && <span data-testid="forge-rol">{role} · </span>}
+      {complete && folded ? exerciseSummary(ex) : `Rust ${formatClock(ex.restSec)}`}
+      {ex.swappedFrom ? ` · voor ${ex.swappedFrom}` : ''}
+    </span>
   );
   const card = paged || active !== undefined;
   return (
@@ -192,11 +193,16 @@ export const ExerciseBlock = memo(function ExerciseBlock({
         {ex.known && <ExerciseArtButton key={ex.exerciseId} exerciseId={ex.exerciseId} name={ex.name} />}
         {complete ? (
           <button type="button" onClick={() => act.fold(ex.slot)} aria-expanded={!folded} aria-label={`${ex.name}, ${folded ? 'uitklappen' : 'inklappen'}`} className="min-h-[44px] min-w-0 flex-1 py-1.5 text-left">
-            {headText}
+            {nameText}
+            <span className="mt-0.5 block">{metaText}</span>
           </button>
         ) : (
           <div className="min-w-0 flex-1 pt-1.5">
-            <h2 className="m-0 p-0 font-[inherit]">{headText}</h2>
+            <h2 className="m-0 p-0 font-[inherit]">{nameText}</h2>
+            <div className="mt-0.5 flex items-center gap-1.5">
+              {metaText}
+              {hasReason && <InfoButton label="Waarom zo" onClick={() => act.menu(ex.slot)} />}
+            </div>
           </div>
         )}
         <button type="button" data-sheet-from onClick={() => act.menu(ex.slot)} aria-label={`Menu van ${ex.name}`} className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center" style={{ color: 'var(--color-ink-dim)' }}>
@@ -252,15 +258,8 @@ export const ExerciseBlock = memo(function ExerciseBlock({
               <TextButton onClick={() => act.unraise(ex.slot)} size="xs" className="shrink-0" aria-label={`Terugzetten, ${ex.name} zonder de stap omhoog`}>Terugzetten</TextButton>
             </div>
           )}
-          {ex.reason && !(raiseLine && reasonText === raiseLine) && (
-            <div className="mt-1.5 flex items-center gap-2 border-l-2 pl-2" style={{ borderColor: 'var(--color-sage)' }}>
-              <p className="min-w-0 flex-1 text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{reasonText}</p>
-              {reasonText.length > REASON_SHORT && (
-                <button type="button" data-sheet-from onClick={() => act.menu(ex.slot)} className="flex min-h-[44px] shrink-0 items-center text-xs" style={{ color: 'var(--color-action)' }}>
-                  Waarom zo
-                </button>
-              )}
-            </div>
+          {ex.notice && (
+            <p role="note" className="mt-1.5 border-l-2 pl-2 text-xs leading-snug" style={{ borderColor: 'var(--color-warning)', color: 'var(--color-ink-dim)' }} data-testid="forge-waarschuwing">{ex.notice}</p>
           )}
 
           {lighterText && !readOnly && (
@@ -306,10 +305,15 @@ export const ExerciseBlock = memo(function ExerciseBlock({
             </div>
           )}
 
-          <div className="mt-2" role="table" aria-label={`Sets van ${ex.name}`}>
+          {planLine && <p id={planId} className="sr-only">{planLine}</p>}
+          <div className="mt-2" role="table" aria-label={`Sets van ${ex.name}`} aria-describedby={planLine ? planId : undefined}>
             <div role="row" className="forge-grid items-end pb-1 text-xs" style={{ color: 'var(--color-ink-dim)' }}>
               <span role="columnheader" className="text-center">Set</span>
-              <span role="columnheader">Vorige keer</span>
+              {/* De kop van de tweede kolom is een knop van 44 px hoog (de negatieve marge houdt de kopregel zoals hij was); een tik wisselt tussen het plan en vorige keer. */}
+              <button type="button" role="columnheader" onClick={act.column} className="-my-3.5 flex h-11 min-w-0 items-center gap-1 text-left" aria-label={showPrevious ? `Toon ${labels.plan.toLowerCase()}` : 'Toon vorige keer'}>
+                {showPrevious ? <><span aria-hidden>Vorige</span><span className="sr-only">Vorige keer</span></> : labels.plan}
+                <Icon name="ruilen" size={14} />
+              </button>
               {/* Een houding heeft geen kg (behalve met extra gewicht) en geen RIR: de koppen blijven dan leeg. */}
               <span role="columnheader" className="text-center">{assisted ? 'hulp kg' : added ? '+ kg' : ex.hold ? '' : 'kg'}</span>
               <span role="columnheader" className="text-center">{ex.timed || ex.hold ? 'sec' : <><span aria-hidden>{labels.reps}</span><span className="sr-only">{labels.repsSpoken}</span></>}</span>
@@ -362,8 +366,10 @@ export const ExerciseBlock = memo(function ExerciseBlock({
                     <span role="cell" data-swipe-zone className="min-w-0 font-sans text-xs leading-tight tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
                       {own ? (
                         <span className="flex min-h-[44px] items-center text-sm">{isCalibrationRow(row) ? 'ijkset' : 'eigen set'}</span>
-                      ) : (
+                      ) : showPrevious ? (
                         <span className="flex min-h-[44px] items-center">{prev ?? ''}</span>
+                      ) : (
+                        <PlanCell row={row} exercise={exercise} />
                       )}
                     </span>
                     {readOnly || ex.timed ? (
@@ -393,10 +399,14 @@ export const ExerciseBlock = memo(function ExerciseBlock({
                       {row.kind === 'work' && !ex.timed && !ex.hold && (readOnly ? row.target.rir : row.rir ?? row.target.rir) !== undefined && (
                         <RirBubble
                           rir={(readOnly ? row.target.rir : row.rir ?? row.target.rir)!}
+                          // Tot falen staat als F in het rondje zolang de waarde 0 is (engine/forgeWorkout.ts#overFace).
+                          face={overFace(row, (readOnly ? row.target.rir : row.rir ?? row.target.rir)!)}
                           // Een RIR die je niet zelf invulde staat gedimd: het is een hint, geen meting. Met "RIR vooraf invullen: Met het doel" staat het doel er als gewone waarde.
                           hint={!readOnly && (row.rir === undefined || (!!row.rirAssumed && !rirAsValue))}
                           label={
-                            !readOnly && (row.rir === undefined || (row.rirAssumed && !rirAsValue))
+                            row.target.failure && (readOnly ? row.target.rir : row.rir ?? row.target.rir) === 0
+                              ? `Tot falen, set ${label}${readOnly ? '' : !(row.rir === undefined || (row.rirAssumed && !rirAsValue)) ? ', tik om te wijzigen' : `, tik om je eigen ${labels.over === 'RIR' ? 'RIR' : 'waarde'} in te vullen`}`
+                              : !readOnly && (row.rir === undefined || (row.rirAssumed && !rirAsValue))
                               ? `${labels.plan} ${row.rir ?? row.target.rir} over, set ${label}, tik om je eigen ${labels.over === 'RIR' ? 'RIR' : 'waarde'} in te vullen`
                               : `${row.rir ?? row.target.rir} over, set ${label}${readOnly ? '' : ', tik om te wijzigen'}`
                           }
@@ -475,6 +485,20 @@ export const ExerciseBlock = memo(function ExerciseBlock({
     </section>
   );
 });
+
+// Het plan van een set: "27,5 kg × 7-9", of "30 kg × 7+" bij tot falen. Breken mag alleen tussen gewicht en
+// herhalingen, nooit midden in "7-9" (engine/forgeWorkout.ts#targetParts).
+function PlanCell({ row, exercise }: { row: WorkoutRow; exercise?: Exercise }) {
+  const { lead, reps } = targetParts(row, exercise);
+  return (
+    <span className="flex min-h-[44px] items-center">
+      <span>
+        {lead && <><span className="whitespace-nowrap">{lead}</span>{' '}</>}
+        <span className="whitespace-nowrap">{reps}</span>
+      </span>
+    </span>
+  );
+}
 
 // Het nummer van een werkset zoals de tabel het toont.
 function rowLabel(ex: WorkoutExercise, rowId: string): string {
