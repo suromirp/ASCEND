@@ -117,6 +117,12 @@ describe('Forge: opwarmset later in de training', () => {
     expect(warmSourceNow(w, w[2])).toBe(w[0].name);
   });
 
+  it('een onbekende oefening heeft geen patroon: na een ruil gewoon', () => {
+    const w = afterSquatAndDeadlift();
+    const swapped = w.map((e, i) => (i === 0 ? { ...e, exerciseId: 'eigen-squat', name: 'Eigen squat', known: false, swappedFrom: e.name } : e));
+    expect(warmSourceNow(swapped, swapped[2])).toBeUndefined();
+  });
+
   it('een concept van voor warmFromSlot is gewoon', () => {
     const w = afterSquatAndDeadlift();
     const { warmFromSlot: _s, ...old } = w[2];
