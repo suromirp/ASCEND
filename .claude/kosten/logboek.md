@@ -690,3 +690,8 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Warden Hoogte ijken | reviewer helper | opus | 70k tok | 6 min | geen Moet; trim, test op gewicht, werkbriefje meegenomen |
 | 2026-11-29 | Pathfinder Hoogte ijken | pathfinder helper | opus | 33k tok | 1 min | één Moet: tegels alleen na ja op de routevraag, verwerkt |
 | 2026-11-29 | Lookout Hoogte ijken | tester helper | opus | 56k tok | 8 min | instelling en kaartlijn groen op 360 en 412; routeblad niet te zien zonder netwerk |
+| 2026-11-29 | Sherpa bouwronde 29 nov Q (trainingsscherm spoor 7, zonebalk en blad Zones) | bouwer | opus | niet gemeten | middel | I-211; sporen 1 tot 6 live getoetst, spoor 9 wacht op keuze tijd per zone |
+| 2026-11-29 | Cartographer spoor 7 | ontwerper helper | opus | 17k tok | 1 min | vulling met rand, pijltje gedimd; overgenomen |
+| 2026-11-29 | Pathfinder spoor 7 | pathfinder helper | opus | 20k tok | 1 min | Vandaag niet tikbaar; overgenomen |
+| 2026-11-29 | Warden spoor 7 | reviewer helper | opus | 30k tok | 1 min | groen, geen Moet; grens zone 5 achter de i meegenomen |
+| 2026-11-29 | Lookout spoor 7 | tester helper | opus | 57k tok | 7 min | groen op 360, 390 en 412; zonder testloop niet te zien |
