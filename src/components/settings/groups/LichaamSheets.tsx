@@ -10,6 +10,7 @@ import { TextButton } from '../../TextButton';
 import { bodyFatLines, bodyFatTrend } from '../../../engine/bodyFat';
 import { weightShown } from '../../../engine/weightTrend';
 import { zoneBpm } from '../../../engine/heartRateZones';
+import { resolveHrGapSec } from '../../../engine/hrTime';
 import { heartRateProblem, type HeartRateField } from '../../../engine/inputLimits';
 import { formatDayMonthNL } from '../../../utils/dates';
 import { resolveFigureSetting } from '../../../engine/figureSettings';
@@ -254,6 +255,7 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
   const { settings, updateSettings } = useAppData();
   const hr = settings.heartRate ?? {};
   const [problem, setProblem] = useState<string | null>(null);
+  const [gapPick, setGapPick] = useState(false);
   // A typo like 1700 is not saved: the zones would be nonsense (engine/inputLimits.ts).
   const set = (field: HeartRateField, value: number | undefined) => {
     const why = heartRateProblem(field, value, hr);
@@ -271,6 +273,7 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
   }, []);
   const zones = ZONES.map((z) => ({ ...z, bpm: zoneBpm(z.level, hr) })).filter((z) => z.bpm);
   return (
+    <>
     <Sheet eyebrow="Lichaam" title="Hartslag" line="Uit Garmin Connect, bij je hartslagzones." onClose={onClose}>
       <SettingsList>
         {/* Het veld Drempel draagt de uitleg van de instelling Hartslag. */}
@@ -298,7 +301,13 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
       ) : (
         <p className="st-hint">Vul je drempel in, dan staan de zones in slagen per minuut.</p>
       )}
+      {/* Spoor 9: hoe lang één meetpunt telt in je uitslag per zone (engine/hrTime.ts#resolveHrGapSec). */}
+      <SettingsList>
+        <SettingsRow id="hartslag-gat" title="Gat in je hartslag" value={choiceShort('hartslagGat', resolveHrGapSec(settings))} info={rowHelpKey('hartslag-gat')} onClick={() => setGapPick(true)} />
+      </SettingsList>
     </Sheet>
+    {gapPick && <ChoiceFromDef def={CHOICES.hartslagGat} value={resolveHrGapSec(settings)} onPick={(v) => void updateSettings({ hrTimeMaxGapSec: v })} onClose={() => setGapPick(false)} />}
+    </>
   );
 }
 

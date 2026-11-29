@@ -66,6 +66,7 @@ import { resolveCalibrationHike } from './ijktocht';
 import { resolveSky } from './skySettings';
 import { resolveLongRunGrowth } from './runGrowth';
 import { resolveIntensityCounting } from './intensitySettings';
+import { resolveHrGapSec } from './hrTime';
 import { resolveFigure, type Figure } from './figureSettings';
 import { formSwitchesLine, resolveRunInsight } from './runInsightSettings';
 import { zoneBpm } from './heartRateZones';
@@ -1130,6 +1131,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: s.reentryCatchUp !== false };
     case 'eten-onderweg':
       return { checked: s.fuelOnTheGo !== false };
+    case 'hartslag-gat':
+      return { value: choiceShort('hartslagGat', resolveHrGapSec(s)) };
     case 'intensiteit':
       return { value: choiceShort('intensiteit', resolveIntensityCounting(s)) };
     case 'lucht':

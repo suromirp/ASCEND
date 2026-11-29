@@ -258,6 +258,14 @@ export const LICHAAM_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Naar het plan', text: 'elke training telt als wat ze bedoeld was, ook als je harder liep.' },
     ],
   },
+  'hartslag-gat': {
+    title: 'Gat in je hartslag',
+    lead: 'Je uitslag per zone in de Briefing telt per meetpunt de tijd tot het volgende punt.',
+    points: [
+      { head: '10 seconden', text: 'standaard. Valt je horloge langer stil, bij een pauze of een stoplicht, dan telt hoogstens 10 seconden mee.' },
+      { head: '5 of 30 seconden', text: 'strenger of ruimer. Een andere keuze leest je trainingen van de laatste 12 weken opnieuw uit hun reeks, de volgende keer dat je de app opent. Oudere trainingen houden hun uitslag.' },
+    ],
+  },
   'tempo-stukken': {
     title: 'Tempo uit stabiele stukken',
     lead: 'Tempo bij zone 2 rekent met vlakke stukken van minstens 5 minuten waarin je hartslag en tempo vast lagen.',

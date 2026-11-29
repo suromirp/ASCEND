@@ -9,35 +9,45 @@
 import type { SessionLog } from '../models/training';
 import type { StreamSet } from '../models/activityDetail';
 import type { HrTime } from '../models/hrTime';
-import { buildHrTime, isStaleHrTime, readHrTime } from '../engine/hrTime';
+import { buildHrTime, isStaleHrTime, readHrTime, resolveHrGapSec } from '../engine/hrTime';
 import { unpackStreams } from '../engine/streamPack';
 import { isStaleRunDetail, runDetailFingerprint } from '../engine/runDetail';
 import { addDays, mondayOfWeek, todayISO } from '../utils/dates';
 import { testTotals } from '../engine/racePrediction';
-import { ActivityStreamsRepo, getDB, SessionLogsRepo } from './database';
+import { ActivityStreamsRepo, getDB, SessionLogsRepo, SettingsRepo } from './database';
 
-// Of een log (nog) tijd per hartslag wil: niet ingekort, met een duur, zonder bruikbaar veld voor zijn huidige totalen.
-export function wantsHrTime(log: SessionLog): boolean {
+// De instelling Gat in je hartslag; bij een leesfout het advies.
+async function gapNow(): Promise<number> {
+  try {
+    return resolveHrGapSec(await SettingsRepo.get());
+  } catch {
+    return resolveHrGapSec(undefined);
+  }
+}
+
+// Of een log (nog) tijd per hartslag wil: niet ingekort, met een duur, zonder bruikbaar veld voor zijn huidige totalen
+// en het huidige gat (instelling Gat in je hartslag; een ander gat leest het veld opnieuw uit de bewaarde reeks).
+export function wantsHrTime(log: SessionLog, maxStepSec?: number): boolean {
   if (log.trim) return false;
   const { km, minutes } = testTotals(log);
   if (!(minutes > 0)) return false;
   // Een reeks zonder hartslag voor deze totalen wordt niet bij elke opening opnieuw gelezen.
   if (log.hrTimeTried === runDetailFingerprint(km, minutes)) return false;
   const cur = readHrTime(log.hrTime);
-  return !cur || isStaleHrTime(cur, km, minutes);
+  return !cur || isStaleHrTime(cur, km, minutes, maxStepSec);
 }
 
 // Schrijft het veld, of de vingerafdruk als de reeks niets gaf, alleen op een log dat het nog wil.
-async function writeOnLog(logId: string, hrTime: HrTime | undefined): Promise<boolean> {
+async function writeOnLog(logId: string, hrTime: HrTime | undefined, maxStepSec: number): Promise<boolean> {
   const db = await getDB();
   const tx = db.transaction('sessionLogs', 'readwrite');
   const current = await tx.store.get(logId);
-  if (!current || !wantsHrTime(current)) {
+  if (!current || !wantsHrTime(current, maxStepSec)) {
     await tx.done;
     return false;
   }
   const { km, minutes } = testTotals(current);
-  if (hrTime && isStaleHrTime(hrTime, km, minutes)) {
+  if (hrTime && isStaleHrTime(hrTime, km, minutes, maxStepSec)) {
     await tx.done;
     return false;
   }
@@ -49,9 +59,10 @@ async function writeOnLog(logId: string, hrTime: HrTime | undefined): Promise<bo
 // Uit een reeks die er nu is (tijdens het ophalen, of uitgepakt). Gooit nooit; zegt of er een veld bijkwam.
 export async function attachHrTimeFromStreams(log: SessionLog, streams: Pick<StreamSet, 'timeSec' | 'heartRate'>): Promise<boolean> {
   try {
-    if (!wantsHrTime(log)) return false;
+    const gap = await gapNow();
+    if (!wantsHrTime(log, gap)) return false;
     const { km, minutes } = testTotals(log);
-    return await writeOnLog(log.id, buildHrTime(streams, km, minutes));
+    return await writeOnLog(log.id, buildHrTime(streams, km, minutes, new Date(), gap), gap);
   } catch {
     return false;
   }
@@ -80,10 +91,11 @@ export async function ensureHrTime(options: EnsureHrTimeOptions = {}): Promise<b
   const budgetMs = options.budgetMs ?? HR_TIME_BACKFILL.budgetMs;
   try {
     const today = options.today ?? todayISO();
+    const gap = await gapNow();
     const since = addDays(mondayOfWeek(today), -7 * (HR_TIME_BACKFILL.weeks - 1));
     const keys = new Set(await ActivityStreamsRepo.keys());
     const logs = (await SessionLogsRepo.getAll())
-      .filter((l) => keys.has(l.id) && l.completedDate >= since && l.completedDate <= today && wantsHrTime(l))
+      .filter((l) => keys.has(l.id) && l.completedDate >= since && l.completedDate <= today && wantsHrTime(l, gap))
       .sort((a, b) => b.completedDate.localeCompare(a.completedDate) || b.id.localeCompare(a.id));
     let done = 0;
     for (const log of logs) {
@@ -95,7 +107,7 @@ export async function ensureHrTime(options: EnsureHrTimeOptions = {}): Promise<b
         const { km, minutes } = testTotals(log);
         if (!stored || isStaleRunDetail(stored, km, minutes)) continue;
         const set = unpackStreams(stored);
-        if (await writeOnLog(log.id, set ? buildHrTime(set, km, minutes) : undefined)) added = true;
+        if (await writeOnLog(log.id, set ? buildHrTime(set, km, minutes, new Date(), gap) : undefined, gap)) added = true;
       } catch {
         // De volgende.
       }

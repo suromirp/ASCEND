@@ -406,6 +406,11 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
     delete s.afterRunQuestions;
     skipped.n++;
   }
+  // Gat in je hartslag (engine/hrTime.ts): 5, 10 of 30 seconden.
+  if ('hrTimeMaxGapSec' in s && s.hrTimeMaxGapSec !== 5 && s.hrTimeMaxGapSec !== 10 && s.hrTimeMaxGapSec !== 30) {
+    delete s.hrTimeMaxGapSec;
+    skipped.n++;
+  }
   if ('intensityCounting' in s && s.intensityCounting !== 'heartrate' && s.intensityCounting !== 'plan') {
     delete s.intensityCounting;
     skipped.n++;

@@ -5264,6 +5264,17 @@
    ],
    "kern": "Een log krijgt het afgeleide veld `hrTime`, de seconden per hartslag uit de reeks; de zones worden pas bij het lezen toegepast, voor de zonebalk als uitslag in de Briefing.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-11-29-gat-in-je-hartslag.md": {
+   "onderwerpen": [
+    "lopen-en-tests",
+    "historie-en-logs"
+   ],
+   "kern": "Gat in je hartslag (5, 10 of 30 s) is instelbaar; een ander gat leest `hrTime` opnieuw uit de bewaarde reeks. De Briefing van een gedane training toont wat je deed als kerngetallen.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-29-tijd-per-zone.md"
+   ]
   }
  }
 }

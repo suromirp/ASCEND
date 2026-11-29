@@ -48,6 +48,7 @@ import { drinkAmount } from './eveningBefore';
 import { litersText } from './stageWater';
 import { fuelForTraining, fuelShortText } from './fuelOnTheGo';
 import { deriveSessionStatus } from './sessionStatus';
+import { formatNumberNL } from '../utils/number';
 import { buildSessionBrief, durationLabel, placePlan, type BriefFact, type SessionBrief } from './sessionBrief';
 import type { WorkoutPlan } from './workoutPlan';
 import { resolveEffectiveFullDuration } from './substitutions';
@@ -389,7 +390,7 @@ function headOf(input: BriefingInput, brief: SessionBrief): BriefingHead {
 // Het tempo: alleen bij een manier die hardlopen is (op de StairMaster of de fiets zegt een tempo per km niets),
 // in de plaats van het laatste losse feit, zoals eerder op de missiekaart.
 // De uitslag van de gedane training: het log dat naar de geplande training wijst en tijd per hartslag heeft.
-function resultOf(input: BriefingInput): ZoneResult | undefined {
+function resultOf(input: BriefingInput): { result: ZoneResult; log: SessionLog } | undefined {
   const id = input.session?.id;
   if (!id) return undefined;
   const log = input.logs.find((l) => l.plannedSessionId === id && l.hrTime);
@@ -397,7 +398,19 @@ function resultOf(input: BriefingInput): ZoneResult | undefined {
   if (!log || !h) return undefined;
   // Bij andere totalen (een correctie bij de bron) hoort het veld niet meer bij deze training.
   const { km, minutes } = testTotals(log);
-  return isStaleHrTime(h, km, minutes) ? undefined : zoneResult(h, input.heartRate);
+  const result = isStaleHrTime(h, km, minutes) ? undefined : zoneResult(h, input.heartRate);
+  return result ? { result, log } : undefined;
+}
+
+// Met een uitslag tonen de kerngetallen wat je deed, niet het plan (Pathfinder spoor 9): de tijd, de afstand
+// en je gemiddelde hartslag uit het log, de getallen zoals gemeten (testTotals leest een ingekort log zoals het telt).
+export function doneFacts(log: SessionLog, running: boolean): BriefFact[] {
+  const { km, minutes } = testTotals(log);
+  const facts: BriefFact[] = [{ value: durationLabel(Math.max(1, Math.round(minutes))), label: running ? 'gelopen' : 'gedaan' }];
+  if (km >= 0.1) facts.push({ value: formatNumberNL(km, km >= 10 ? 1 : 2), label: 'km' });
+  const bpm = log.outdoorData?.avgHeartRate ?? log.cardioData?.avgHeartRate;
+  if (bpm && bpm > 0) facts.push({ value: `${Math.round(bpm)}`, label: 'gem. hartslag' });
+  return facts;
 }
 
 function heartOf(input: BriefingInput, brief: SessionBrief, place: string | undefined, done = false): BriefingHeart {
@@ -418,16 +431,17 @@ function heartOf(input: BriefingInput, brief: SessionBrief, place: string | unde
     const own = !!placeBrief(input.template.id, place)?.third;
     facts = last >= 1 && !own && !/^[±\d]/.test(facts[last].value) ? [...facts.slice(0, last), fact] : [...facts, fact];
   }
-  const result = done ? resultOf(input) : undefined;
+  const outcome = done ? resultOf(input) : undefined;
+  const result = outcome?.result;
   return {
     label: sport === 'running' ? BRIEFING_TEXT.run : BRIEFING_TEXT.doing,
-    facts,
+    facts: outcome ? doneFacts(outcome.log, sport === 'running') : facts,
     zone,
     ...(zone || result ? { zones: zoneGuide(zone, input.heartRate, input.paces, sport === 'running') } : {}),
     ...(result ? { result } : {}),
     steps: conditioning.length > 1,
     ...(brief.tomorrow ? { tomorrow: brief.tomorrow } : {}),
-    ...(pace.note ? { paceNote: pace.note } : {}),
+    ...(pace.note && !outcome ? { paceNote: pace.note } : {}),
     ...(plan ? { plan } : {}),
   };
 }

@@ -66,6 +66,7 @@ const everything: AppSettings = {
   influenceTestMove: false,
   influenceNames: false,
   intensityCounting: 'plan',
+  hrTimeMaxGapSec: 30,
   overviews: {
     morningCheckIn: false, morningCard: false, legsAfterEffort: false, morningCardFrom: '7', weekReview: false, weekReviewDay: 'sunday', weeklyQuestion: true,
     weatherLine: false, weatherSwap: false, bestMoment: false, placeWeather: false, rainSoon: false, hillsNearby: false, moonLine: false, uvAltitude: false, clothingAdvice: false, completionMoment: false,

@@ -14,4 +14,6 @@ export interface HrTime {
   builtAt: string;
   // [bpm, seconden], oplopend naar bpm, hele slagen, elke bpm één keer.
   bins: [number, number][];
+  // Hoe lang één meetpunt hoogstens telde (instelling Gat in je hartslag); afwezig is 10 s.
+  maxStepSec?: number;
 }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ActivityStreamsRepo, SessionLogsRepo, wipeAllData } from './database';
+import { ActivityStreamsRepo, SessionLogsRepo, SettingsRepo, wipeAllData } from './database';
 import { attachHrTimeFromStreams, ensureHrTime, wantsHrTime } from './hrTime';
 import { migrateLogHrTime } from './migrations';
 import { packStreams } from '../engine/streamPack';
@@ -62,6 +62,25 @@ describe('tijd per hartslag op het log', () => {
     expect(after.hrTime).toBeUndefined();
     expect(after.hrTimeTried).toBe(runDetailFingerprint(KM, MINUTES));
     expect(wantsHrTime(after)).toBe(false);
+  });
+
+  it('een ander gat (Gat in je hartslag) leest het veld opnieuw uit de reeks, de rest van het log blijft', async () => {
+    await SessionLogsRepo.put(log());
+    // Een gat van 20 s halverwege: met 10 s telt het 10 s, met 30 s helemaal.
+    const set = run();
+    const gapped = { ...set, timeSec: set.timeSec.map((t) => (t >= 1200 ? t + 19 : t)) };
+    await keep(gapped);
+    expect(await ensureHrTime({ today: '2026-11-29' })).toBe(true);
+    const first = (await SessionLogsRepo.getAll())[0];
+    expect(first.hrTime?.bins).toEqual([[140, 2408]]);
+    expect(first.hrTime).not.toHaveProperty('maxStepSec');
+    await SettingsRepo.set({ hrTimeMaxGapSec: 30 });
+    expect(await ensureHrTime({ today: '2026-11-29' })).toBe(true);
+    const second = (await SessionLogsRepo.getAll())[0];
+    expect(second.hrTime?.bins).toEqual([[140, 2418]]);
+    expect(second.hrTime?.maxStepSec).toBe(30);
+    expect({ ...second, hrTime: undefined }).toEqual({ ...log(), hrTime: undefined });
+    expect(await ensureHrTime({ today: '2026-11-29' })).toBe(false);
   });
 
   it('schrijft een bestaand veld voor dezelfde totalen nooit over', async () => {
