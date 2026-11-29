@@ -7,13 +7,14 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-197. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-198. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
 - [I-192] (29 november, Pathfinder) Briefing bij Langer en rijd: de zin van regel 0 en de zin van het blok noemen hetzelfde getal twee keer. Eén van beide houdt het getal (`TrainingBriefing.tsx`, `LongerForDriveBlock.tsx`).
 - [I-193] (29 november, Pathfinder) Een sleuteltocht die regel 0 haalt: het blok Langer en rijd noemt de reden van de sleuteltocht niet. Eén zin over waarom deze tocht de rit waard is (`engine/placeAdvice.ts` regel K).
 - [I-194] (29 november, Pathfinder) Toets in de app: een ander Akkoord op dezelfde training na Langer en rijd (verplaatsen, korter, overslaan); blijft de lengte en het slot zoals verwacht.
 - [I-195] (29 november, Warden) `engine/placeAdvice.ts` rond regel 318: "haalt het al" leest `durationVariants.full` ook als een eerdere K-rij de lengte al zette; lees de geplande minuten (`plannedMinutesOf`).
 - [I-196] (29 november, Warden bij I-184) Een test op de Briefing-kant van `clearTrainingPlace` als het wissen in IndexedDB mislukt.
 - [I-197] (29 november, Warden bij I-184) Een race-test: opslaan van de plek tegen een mislukte `clearTrainingPlace`.
+- [I-198] (29 november, Lookout) Na Langer en rijd en dan overslaan toont de overgeslagen rij in Week de lengte van het sjabloon (120 min) in plaats van de vaste lengte (55). Nagaan of dat zo moet en wat Toch doen terugzet.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 - [I-104] Zin "Je rustige loop van <dag> krijgt dan geen korte test meer." (I-99) niet op het scherm gezien; alleen in tests. Bij de volgende Lookout meenemen.
 - [I-76] Luchtfoto buiten Nederland en Frankrijk (eigenaar 16 november 08:51): "waarom hebben we geen betere satellietfoto hier, je kan echt niet inzoomen". Buiten NL en FR valt de luchtfoto terug op EOX (Sentinel-2, ongeveer 10 m per pixel). Onderzoek per land een open nationale luchtfoto zoals PDOK en IGN (Portugal: de orthofoto van DGT; Spanje: PNOA van IGN-ES), met licentie, naamsvermelding en grensvlak volgens de valkuilen in koppelingen-en-data; daarna een vlak per land zoals NL en FR. Scout eerst, dan Sherpa.
