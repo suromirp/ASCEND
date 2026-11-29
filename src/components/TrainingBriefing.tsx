@@ -79,7 +79,7 @@ import { LongerForDriveBlock, LongerKeptLine } from './LongerForDriveBlock';
 import { longerForDriveOffer, longerForDriveText } from '../engine/longerForDrive';
 import { AnotherChoiceSheet } from './AnotherChoiceSheet';
 import { usePlaceAdvice } from './usePlaceAdvice';
-import { ADVICE_TEXT, adviceLineView, afterBackToAdvice, adviceNote, adviceSpot, advisedPlaceKey, fellBackLine, loopFailures, showsLoop, splitLoopNotes, usableAdvice, type AdviceLineView } from '../engine/placeAdviceUi';
+import { ADVICE_TEXT, adviceLineView, afterBackToAdvice, adviceNote, adviceSpot, advisedPlaceKey, fellBackLine, loopFailures, nearbyAllowed, showsLoop, splitLoopNotes, usableAdvice, type AdviceLineView } from '../engine/placeAdviceUi';
 import { defaultPlace, placeIsOutdoor } from '../engine/trainingPlace';
 import type { SettingsPageId } from '../data/settingsLayout';
 import { jumpRoute } from './settings/jump';
@@ -177,7 +177,7 @@ export function TrainingBriefing({
   const [saveState, setSaveState] = useState<'busy' | 'failed' | undefined>();
   const showSaved = !!saved && !changing;
   const searchOn = !!routeMap && !declined && !showSaved && (routeMap.search === 'open' || tapped || changing);
-  const model = useRouteSearch({ template, date, closing, enabled: searchOn, sessionId: session?.id, modalityKey: homeView?.place });
+  const searched = useRouteSearch({ template, date, closing, enabled: searchOn, sessionId: session?.id, modalityKey: homeView?.place });
   // De rij zoals hij nu bewaard is: na een Akkoord (Langer en rijd) volgt de open Briefing de nieuwe lengte.
   const liveSession = session ? (plannedSessions.find((p) => p.id === session.id) ?? session) : undefined;
   const minutes = liveSession?.plannedMinutes ?? resolveEffectiveFullDuration(template, date, program);
@@ -186,7 +186,9 @@ export function TrainingBriefing({
   // Thuisadvies zonder binnenmanier om te kiezen laat het scherm doodlopen: dan geen advies, de bestaande indeling.
   // Je plekken en hun routes: een eigen plek met een passende route kan het advies worden (engine/placeRoutes.ts).
   const placeStore = usePlaceStore(!!routeMap);
-  const advice = usableAdvice(usePlaceAdvice({ template, session: liveSession, date, minutes, modalityKey: homeView?.place, model, on: searchOn && !!routeMap, ...(placeStore ? { routes: placeStore.routes } : {}) }), choosable.map((p) => p.key));
+  const advice = usableAdvice(usePlaceAdvice({ template, session: liveSession, date, minutes, modalityKey: homeView?.place, model: searched, on: searchOn && !!routeMap, ...(placeStore ? { routes: placeStore.routes } : {}) }), choosable.map((p) => p.key));
+  // Bij advies thuis of een plek die past geen plekken in de buurt in Andere plek (I-222): het blad volgt het advies.
+  const model = nearbyAllowed(advice) || !searched.nearby ? searched : { ...searched, nearby: undefined };
   // De bewaarde route bij de voorgestelde plek, als hij als route voor deze training kan (een route uit een voorstel).
   const adviceRoute = advice?.kind === 'advice' && advice.spot?.routeId && session ? placeStore?.routes.find((r) => r.id === advice.spot?.routeId && !!sessionRouteFromSaved(r, session.id, today)) : undefined;
   // Na Bewaar voor deze training: wat er bij de plek gebeurde, in één regel (engine/placeRoutes.ts#keptLine).

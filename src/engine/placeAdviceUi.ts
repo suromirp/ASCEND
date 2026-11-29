@@ -110,6 +110,11 @@ export function usableAdvice(advice: PlaceAdvice | undefined, placeKeys: readonl
   return advice;
 }
 
+// Plekken in de buurt in het blad Andere plek (I-216, I-222): niet als het advies thuis zegt of als je plek al
+// past. Dan zou de lijst je wegsturen van een advies dat zegt dat het hier of binnen goed is (Pathfinder).
+export const nearbyAllowed = (advice: PlaceAdvice | undefined): boolean =>
+  !(advice?.kind === 'advice' && advice.stand === 'home') && !(advice?.kind === 'none' && advice.cause === 'fits');
+
 // Staat de lus op de hoofdpagina? Bij binnen (home) staat de kaart van de manier, niet de lus, tenzij je
 // zelf buiten koos.
 export const showsLoop = (advice: PlaceAdvice | undefined, own: boolean): boolean => own || !(advice?.kind === 'advice' && advice.stand === 'home');
