@@ -103,6 +103,8 @@ export interface SettingDef {
   help?: true | { from: string };
   // De oude sleutel van de uitleg (camelCase) zolang code die nog gebruikt; de sleutel is `helpKey ?? id`.
   helpKey?: string;
+  // De rij op de groepspagina toont geen i, ook al is er uitleg (die opent dan alleen vanuit het blad).
+  rowInfo?: false;
   // De keuze; `key` is de oude sleutel in CHOICES.
   choice?: { key: string; def: ChoiceDef<string | number> };
   // De voorwaarden, in deze volgorde (de gedeelde staan in parts.ts als B).

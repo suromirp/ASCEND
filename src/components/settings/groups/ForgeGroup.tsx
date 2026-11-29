@@ -50,21 +50,21 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
   return (
     <>
       <SettingsSection>
-        <SummaryRow id="forge" title="Kracht meerekenen" facts={facts} info="forge" onChange={(on) => save({ enabled: on })} />
+        <SummaryRow id="forge" title="Kracht meerekenen" facts={facts} onChange={(on) => save({ enabled: on })} />
       </SettingsSection>
 
       <SettingsSection title="Bijhouden">
-        <SummaryRow id="kracht" title="Sets en gewichten" facts={facts} info="krachtBijhouden" onClick={() => setSheet('kracht')} />
+        <SummaryRow id="kracht" title="Sets en gewichten" facts={facts} onClick={() => setSheet('kracht')} />
         <SummaryRow id="forge-programma" title="Programma uit MacroFactor" facts={facts} onClick={() => setSheet('forge-programma')} />
       </SettingsSection>
 
       {s.enabled ? (
         <SettingsSection title="Voorstellen">
-          <SummaryRow id="forge-volgorde" title="Eerst ophogen" facts={facts} info="forgeVolgorde" onClick={() => setSheet('forge-volgorde')} />
-          <SummaryRow id="forge-opwarmen" title="Opwarmen" facts={facts} info="forgeOpwarmen" onClick={() => setSheet('forge-opwarmen')} />
+          <SummaryRow id="forge-volgorde" title="Eerst ophogen" facts={facts} onClick={() => setSheet('forge-volgorde')} />
+          <SummaryRow id="forge-opwarmen" title="Opwarmen" facts={facts} onClick={() => setSheet('forge-opwarmen')} />
           <SummaryRow id="forge-opwarmbereik" title="Opwarmen per" facts={facts} onClick={() => setSheet('forge-opwarmbereik')} />
           <SummaryRow id="bundel-weergave" title="Weergave op Forge" facts={facts} onClick={() => setSheet('bundel-weergave')} />
-          <SummaryRow id="forge-ijkset" title="IJkset" facts={facts} info="forgeIJkset" onClick={() => setSheet('forge-ijkset')} />
+          <SummaryRow id="forge-ijkset" title="IJkset" facts={facts} onClick={() => setSheet('forge-ijkset')} />
         </SettingsSection>
       ) : (
         <SettingsSection title="Voorstellen">
@@ -73,24 +73,24 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       )}
 
       <SettingsSection title="In de sportschool">
-        <SummaryRow id="bundel-rusttimer" title="Rusttimer" facts={facts} info="bundelRusttimer" onClick={() => setSheet('bundel-rusttimer')} />
-        <SummaryRow id="forge-scherm" title="Scherm aan tijdens je training" facts={facts} info="forgeScherm" onChange={(on) => save({ keepScreenOn: on })} />
-        <SummaryRow id="forge-bijsturen" title="Bijsturen in de training" facts={facts} info="forgeBijsturen" onChange={(on) => save({ adjustLive: on })} />
-        <SummaryRow id="forge-spotter" title="Zonder spotter" facts={facts} info="forgeSpotter" onChange={(on) => save({ noSpotter: on })} />
-        <SummaryRow id="forge-afvinken-doel" title="Afvinken telt als het doel" facts={facts} info="forgeAfvinkenDoel" onChange={(on) => save({ assumedCounts: on })} />
-        <SummaryRow id="forge-rir-snel" title="Hoeveel over na een set" facts={facts} info="forgeRirSnel" onClick={() => setInner('forge-rir-snel')} />
-        <SummaryRow id="bundel-sportschool" title="Je sportschool" facts={facts} info="gymProfiel" onClick={() => setSheet('bundel-sportschool')} />
+        <SummaryRow id="bundel-rusttimer" title="Rusttimer" facts={facts} onClick={() => setSheet('bundel-rusttimer')} />
+        <SummaryRow id="forge-scherm" title="Scherm aan tijdens je training" facts={facts} onChange={(on) => save({ keepScreenOn: on })} />
+        <SummaryRow id="forge-bijsturen" title="Bijsturen in de training" facts={facts} onChange={(on) => save({ adjustLive: on })} />
+        <SummaryRow id="forge-spotter" title="Zonder spotter" facts={facts} onChange={(on) => save({ noSpotter: on })} />
+        <SummaryRow id="forge-afvinken-doel" title="Afvinken telt als het doel" facts={facts} onChange={(on) => save({ assumedCounts: on })} />
+        <SummaryRow id="forge-rir-snel" title="Hoeveel over na een set" facts={facts} onClick={() => setInner('forge-rir-snel')} />
+        <SummaryRow id="bundel-sportschool" title="Je sportschool" facts={facts} onClick={() => setSheet('bundel-sportschool')} />
       </SettingsSection>
 
       {anyShown(ADVANCED, facts) && (
         <SettingsSection advancedTitles={advancedTitles} advanced={
           <>
-            <SummaryRow id="trainingsduur" title="Trainingsduur" facts={facts} info="trainingsduur" onClick={() => setSheet('trainingsduur')} />
-            <SummaryRow id="forge-tijdsgrens" title="Hoogstens per krachttraining" facts={facts} info="forgeTijdsgrens" onClick={() => setSheet('forge-tijdsgrens')} />
-            <SummaryRow id="bundel-rekenmodel" title="Rekenmodel" facts={facts} info="bundelRekenmodel" onClick={() => setSheet('bundel-rekenmodel')} />
-            <SummaryRow id="bundel-invullen" title="Bij het invullen" facts={facts} info="bundelInvullen" onClick={() => setSheet('bundel-invullen')} />
-            <SummaryRow id="bundel-toets" title="Toets tegen MacroFactor" facts={facts} info="forgeNaast" onClick={() => setSheet('bundel-toets')} />
-            <SummaryRow id="forge-bergspieren" title="Spieren voor de berg" facts={facts} info="forgeBergspieren" onClick={() => setSheet('forge-bergspieren')} />
+            <SummaryRow id="trainingsduur" title="Trainingsduur" facts={facts} onClick={() => setSheet('trainingsduur')} />
+            <SummaryRow id="forge-tijdsgrens" title="Hoogstens per krachttraining" facts={facts} onClick={() => setSheet('forge-tijdsgrens')} />
+            <SummaryRow id="bundel-rekenmodel" title="Rekenmodel" facts={facts} onClick={() => setSheet('bundel-rekenmodel')} />
+            <SummaryRow id="bundel-invullen" title="Bij het invullen" facts={facts} onClick={() => setSheet('bundel-invullen')} />
+            <SummaryRow id="bundel-toets" title="Toets tegen MacroFactor" facts={facts} onClick={() => setSheet('bundel-toets')} />
+            <SummaryRow id="forge-bergspieren" title="Spieren voor de berg" facts={facts} onClick={() => setSheet('forge-bergspieren')} />
           </>
         }>
           {null}
@@ -110,47 +110,47 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       )}
       {sheet === 'bundel-weergave' && (
         <BundleSheet eyebrow="Forge" title="Weergave op Forge" line="Wat de pagina Forge laat zien." onClose={close}>
-          <SummaryRow id="forge-1rm" title="Geschatte 1RM tonen" facts={facts} info="forge1rm" onChange={(on) => save({ showOneRm: on })} />
-          <SummaryRow id="forge-kent-je" title="Hoe goed kent Forge je" facts={facts} info="forgeKentJe" onChange={(on) => save({ knowsYou: on })} />
-          <SummaryRow id="forge-weergave" title="Forge toont" facts={facts} info="forgeWeergave" onClick={() => setInner('forge-weergave')} />
-          <SummaryRow id="forge-1rm-macrofactor" title="MacroFactor-1RM erbij" facts={facts} info="forge1rmMacrofactor" onChange={(on) => save({ showMacroFactorOneRm: on })} />
-          <SummaryRow id="forge-vergelijken" title="Vergelijken met" facts={facts} info="forgeVergelijken" onClick={() => setInner('forge-vergelijken')} />
-          <SummaryRow id="forge-extras" title="Wat er verder veranderde" facts={facts} info="forgeExtras" onChange={(on) => save({ showExtras: on })} />
-          <SummaryRow id="forge-lijntjes" title="Lijntjes in de lijst" facts={facts} info="forgeLijntjes" onChange={(on) => save({ showTrendLines: on })} />
+          <SummaryRow id="forge-1rm" title="Geschatte 1RM tonen" facts={facts} onChange={(on) => save({ showOneRm: on })} />
+          <SummaryRow id="forge-kent-je" title="Hoe goed kent Forge je" facts={facts} onChange={(on) => save({ knowsYou: on })} />
+          <SummaryRow id="forge-weergave" title="Forge toont" facts={facts} onClick={() => setInner('forge-weergave')} />
+          <SummaryRow id="forge-1rm-macrofactor" title="MacroFactor-1RM erbij" facts={facts} onChange={(on) => save({ showMacroFactorOneRm: on })} />
+          <SummaryRow id="forge-vergelijken" title="Vergelijken met" facts={facts} onClick={() => setInner('forge-vergelijken')} />
+          <SummaryRow id="forge-extras" title="Wat er verder veranderde" facts={facts} onChange={(on) => save({ showExtras: on })} />
+          <SummaryRow id="forge-lijntjes" title="Lijntjes in de lijst" facts={facts} onChange={(on) => save({ showTrendLines: on })} />
           <SummaryRow id="forge-volgorde-lijst" title="Volgorde van de oefeningen" facts={facts} onClick={() => setInner('forge-volgorde-lijst')} />
           <SummaryRow id="forge-woorden" title="Woorden in Forge" facts={facts} onClick={() => setInner('forge-woorden')} />
-          <SummaryRow id="forge-plaatjes" title="Plaatjes bij oefeningen" facts={facts} info="plaatjes" onClick={() => setInner('forge-plaatjes')} />
-          <SummaryRow id="forge-uitleg-open" title="Uitleg standaard uitgeklapt" facts={facts} info="forgeUitlegOpen" onChange={(on) => void updateSettings({ guideOpen: on })} />
+          <SummaryRow id="forge-plaatjes" title="Plaatjes bij oefeningen" facts={facts} onClick={() => setInner('forge-plaatjes')} />
+          <SummaryRow id="forge-uitleg-open" title="Uitleg standaard uitgeklapt" facts={facts} onChange={(on) => void updateSettings({ guideOpen: on })} />
         </BundleSheet>
       )}
       {sheet === 'bundel-rekenmodel' && (
         <BundleSheet eyebrow="Forge" title="Rekenmodel" line="Hoe Forge rekent. Het advies is meestal goed." onClose={close}>
-          <SummaryRow id="forge-rekent-mee" title="Forge rekent mee" facts={facts} info="forgeRekentMee" onChange={(on) => save({ reckon: on })} />
+          <SummaryRow id="forge-rekent-mee" title="Forge rekent mee" facts={facts} onChange={(on) => save({ reckon: on })} />
           <SummaryRow id="forge-sets" title="Werksets" facts={facts} onClick={() => setInner('forge-sets')} />
-          <SummaryRow id="forge-vermoeidheid" title="Vermoeidheid per set" facts={facts} info="forgeVermoeidheid" onClick={() => setInner('forge-vermoeidheid')} />
-          <SummaryRow id="forge-tussen-oefeningen" title="Vermoeidheid tussen oefeningen" facts={facts} info="forgeTussenOefeningen" onChange={(on) => save({ crossFatigue: on })} />
-          <SummaryRow id="forge-pauze" title="Na een pauze lichter beginnen" facts={facts} info="forgePauze" onChange={(on) => save({ lighterAfterBreak: on })} />
+          <SummaryRow id="forge-vermoeidheid" title="Vermoeidheid per set" facts={facts} onClick={() => setInner('forge-vermoeidheid')} />
+          <SummaryRow id="forge-tussen-oefeningen" title="Vermoeidheid tussen oefeningen" facts={facts} onChange={(on) => save({ crossFatigue: on })} />
+          <SummaryRow id="forge-pauze" title="Na een pauze lichter beginnen" facts={facts} onChange={(on) => save({ lighterAfterBreak: on })} />
           <SummaryRow id="forge-bereik" title="Bereik verbreden" facts={facts} onChange={(on) => save({ widenRange: on })} />
           <SummaryRow id="forge-schatting" title="Sets die meetellen" facts={facts} onClick={() => setInner('forge-schatting')} />
-          <SummaryRow id="forge-leren" title="Gewichten van toestellen" facts={facts} info="forgeLeren" onClick={() => setInner('forge-leren')} />
+          <SummaryRow id="forge-leren" title="Gewichten van toestellen" facts={facts} onClick={() => setInner('forge-leren')} />
         </BundleSheet>
       )}
       {sheet === 'bundel-invullen' && (
         <BundleSheet eyebrow="Forge" title="Bij het invullen" line="Wat het workoutscherm voor je doet." onClose={close}>
-          <SummaryRow id="forge-oefeningen" title="Oefeningen in een training" facts={facts} info="forgeOefeningen" onClick={() => setInner('forge-oefeningen')} />
-          <SummaryRow id="forge-verloop" title="Verloop toont" facts={facts} info="forgeVerloop" onClick={() => setInner('forge-verloop')} />
-          <SummaryRow id="forge-onderbreking" title="Lange onderbreking vragen na" facts={facts} info="forgeOnderbreking" onClick={() => setInner('forge-onderbreking')} />
-          <SummaryRow id="forge-concept" title="Training bewaren als concept na" facts={facts} info="forgeConcept" onClick={() => setInner('forge-concept')} />
-          <SummaryRow id="forge-vegen" title="Vegen om te verwijderen" facts={facts} info="forgeVegen" onChange={(on) => void updateSettings({ forgeSwipeDelete: on })} />
-          <SummaryRow id="forge-rir-vooraf" title={rirTitle(s.words)} facts={facts} info="forgeRirVooraf" onClick={() => setInner('forge-rir-vooraf')} />
-          <SummaryRow id="forge-stappen" title="Stappen bij calisthenics" facts={facts} info="forgeStappen" onChange={(on) => save({ ladderRow: on })} />
-          <SummaryRow id="forge-netjes" title="Ging het netjes?" facts={facts} info="forgeNetjes" onChange={(on) => save({ askClean: on })} />
-          <SummaryRow id="forge-band" title="Band bij optrekken en dip" facts={facts} info="forgeBand" onChange={(on) => save({ askBand: on })} />
-          <SummaryRow id="forge-stapvoorstel" title="Stap voorstellen" facts={facts} info="forgeStapVoorstel" onChange={(on) => save({ stepProposal: on })} />
-          <SummaryRow id="forge-soort" title="Calisthenics per training" facts={facts} info="forgeSoort" onClick={() => setInner('forge-soort')} />
-          <SummaryRow id="forge-doorvoeren" title="Wijzigingen doorvoeren" facts={facts} info="forgeDoorvoeren" onClick={() => setInner('forge-doorvoeren')} />
-          <SummaryRow id="forge-schijven" title="Schijven bij de set tonen" facts={facts} info="forgeSchijven" onChange={(on) => save({ showPlates: on })} />
-          <SummaryRow id="forge-opwarmset-later" title="Opwarmset later dempen" facts={facts} info="forgeOpwarmsetLater" onChange={(on) => save({ warmupMuted: on })} />
+          <SummaryRow id="forge-oefeningen" title="Oefeningen in een training" facts={facts} onClick={() => setInner('forge-oefeningen')} />
+          <SummaryRow id="forge-verloop" title="Verloop toont" facts={facts} onClick={() => setInner('forge-verloop')} />
+          <SummaryRow id="forge-onderbreking" title="Lange onderbreking vragen na" facts={facts} onClick={() => setInner('forge-onderbreking')} />
+          <SummaryRow id="forge-concept" title="Training bewaren als concept na" facts={facts} onClick={() => setInner('forge-concept')} />
+          <SummaryRow id="forge-vegen" title="Vegen om te verwijderen" facts={facts} onChange={(on) => void updateSettings({ forgeSwipeDelete: on })} />
+          <SummaryRow id="forge-rir-vooraf" title={rirTitle(s.words)} facts={facts} onClick={() => setInner('forge-rir-vooraf')} />
+          <SummaryRow id="forge-stappen" title="Stappen bij calisthenics" facts={facts} onChange={(on) => save({ ladderRow: on })} />
+          <SummaryRow id="forge-netjes" title="Ging het netjes?" facts={facts} onChange={(on) => save({ askClean: on })} />
+          <SummaryRow id="forge-band" title="Band bij optrekken en dip" facts={facts} onChange={(on) => save({ askBand: on })} />
+          <SummaryRow id="forge-stapvoorstel" title="Stap voorstellen" facts={facts} onChange={(on) => save({ stepProposal: on })} />
+          <SummaryRow id="forge-soort" title="Calisthenics per training" facts={facts} onClick={() => setInner('forge-soort')} />
+          <SummaryRow id="forge-doorvoeren" title="Wijzigingen doorvoeren" facts={facts} onClick={() => setInner('forge-doorvoeren')} />
+          <SummaryRow id="forge-schijven" title="Schijven bij de set tonen" facts={facts} onChange={(on) => save({ showPlates: on })} />
+          <SummaryRow id="forge-opwarmset-later" title="Opwarmset later dempen" facts={facts} onChange={(on) => save({ warmupMuted: on })} />
         </BundleSheet>
       )}
       {sheet === 'forge-tijdsgrens' && (
@@ -161,30 +161,30 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       )}
       {sheet === 'forge-bergspieren' && (
         <BundleSheet eyebrow="Forge" title="Spieren voor de berg" line="Bij een bergdoel. Een oefening komt er alleen bij na Akkoord." onClose={close}>
-          <SummaryRow id="forge-bergspieren-aan" title="Spieren voor de berg" facts={facts} info="forgeBergspieren" onChange={(on) => save({ mountainMuscles: on })} />
-          {rowShown('forge-enkel', facts) && <SummaryRow id="forge-enkel" title="Enkel en evenwicht" facts={facts} info="forgeEnkel" onChange={(on) => save({ mountainBalance: on })} />}
+          <SummaryRow id="forge-bergspieren-aan" title="Spieren voor de berg" facts={facts} onChange={(on) => save({ mountainMuscles: on })} />
+          {rowShown('forge-enkel', facts) && <SummaryRow id="forge-enkel" title="Enkel en evenwicht" facts={facts} onChange={(on) => save({ mountainBalance: on })} />}
         </BundleSheet>
       )}
       {sheet === 'bundel-toets' && (
         <BundleSheet eyebrow="Forge" title="Toets tegen MacroFactor" line="Forge meet stil mee. Jij beslist wat je ziet." onClose={close}>
-          <SummaryRow id="forge-naast" title="Voorstel naast MacroFactor" facts={facts} info="forgeNaast" onChange={(on) => save({ showComparison: on })} />
-          <SummaryRow id="forge-sinds" title="Stil meten sinds" facts={facts} info="forgeSinds" onClick={() => setInner('forge-sinds')} />
+          <SummaryRow id="forge-naast" title="Voorstel naast MacroFactor" facts={facts} onChange={(on) => save({ showComparison: on })} />
+          <SummaryRow id="forge-sinds" title="Stil meten sinds" facts={facts} onClick={() => setInner('forge-sinds')} />
         </BundleSheet>
       )}
       {sheet === 'bundel-sportschool' && (
         <BundleSheet eyebrow="Forge" title="Je sportschool" line="Wat er in je sportschool ligt. Forge stelt alleen gewichten voor die kunnen." onClose={close}>
-          <SummaryRow id="gym-profiel" title="Sportschool" facts={facts} info="gymProfiel" onClick={() => setInner('gym-profiel')} />
-          <SummaryRow id="spotterrek" title="Veiligheidsarmen" facts={facts} info="spotterrek" onChange={(on) => void updateSettings({ strengthModel: withProfile(settings.strengthModel, { spotterRack: on ? true : undefined }) })} />
-          <SummaryRow id="opwarm-gereedschap" title="Warming-up" facts={facts} info="opwarm-gereedschap" onClick={() => setInner('opwarm-gereedschap')} />
-          <SummaryRow id="opwarm-timer" title="Timer bij de warming-up" facts={facts} info="opwarm-timer" onClick={() => setInner('opwarm-timer')} />
+          <SummaryRow id="gym-profiel" title="Sportschool" facts={facts} onClick={() => setInner('gym-profiel')} />
+          <SummaryRow id="spotterrek" title="Veiligheidsarmen" facts={facts} onChange={(on) => void updateSettings({ strengthModel: withProfile(settings.strengthModel, { spotterRack: on ? true : undefined }) })} />
+          <SummaryRow id="opwarm-gereedschap" title="Warming-up" facts={facts} onClick={() => setInner('opwarm-gereedschap')} />
+          <SummaryRow id="opwarm-timer" title="Timer bij de warming-up" facts={facts} onClick={() => setInner('opwarm-timer')} />
           <SummaryRow id="stangen" title="Stangen" facts={facts} onClick={() => setInner('stangen')} />
           <SummaryRow id="schijven" title="Schijven" facts={facts} onClick={() => setInner('schijven')} />
           <SummaryRow id="dumbbells" title="Dumbbells" facts={facts} onClick={() => setInner('dumbbells')} />
-          <SummaryRow id="forge-dumbbells" title="Dumbbells in je log" facts={facts} info="forgeDumbbells" onClick={() => setInner('forge-dumbbells')} />
+          <SummaryRow id="forge-dumbbells" title="Dumbbells in je log" facts={facts} onClick={() => setInner('forge-dumbbells')} />
           <SummaryRow id="kabels" title="Kabels en toestellen" facts={facts} onClick={() => setInner('kabels')} />
-          <SummaryRow id="toestelgewichten" title="Standen per toestel" facts={facts} info="toestelgewichten" onClick={() => setInner('toestelgewichten')} />
-          <SummaryRow id="standen-onthouden" title="Standen onthouden" facts={facts} info="standenOnthouden" onChange={(on) => save({ learnStands: on })} />
-          <SummaryRow id="tussengewichten" title="Tussengewichten" facts={facts} info="tussengewichten" onClick={() => setInner('tussengewichten')} />
+          <SummaryRow id="toestelgewichten" title="Standen per toestel" facts={facts} onClick={() => setInner('toestelgewichten')} />
+          <SummaryRow id="standen-onthouden" title="Standen onthouden" facts={facts} onChange={(on) => save({ learnStands: on })} />
+          <SummaryRow id="tussengewichten" title="Tussengewichten" facts={facts} onClick={() => setInner('tussengewichten')} />
         </BundleSheet>
       )}
 

@@ -736,6 +736,7 @@ export const VANDAAG: SettingDef[] = [
     keywords: ['route', 'lus', 'startpunt', 'deur', 'thuis', 'vast punt', 'precies', 'ongeveer', 'waar je nu bent', 'hier', 'locatie', 'wissen', 'privacy', 'huis'],
     help: true,
     helpKey: 'routeStartpunt',
+    rowInfo: false,
     choice: { key: 'routeStart', def: VANDAAG_CHOICES.routeStart },
   },
   {

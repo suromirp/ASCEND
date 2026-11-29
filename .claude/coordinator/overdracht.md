@@ -83,3 +83,10 @@ Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen gre
 - Live: squash e1ca8e2 op main (Klaar: I-185, I-186), backlog:bij gedraaid. Melding naar session_01LnDpSjkesdr3Yd8mZZV9XL via eenmalige taak.
 - Bouwronde 29 nov I (I-76, I-104): luchtfoto erbij voor Spanje (PNOA), Portugal (OrtoSat 2023 boven Ortos 2018), Zwitserland (swisstopo) en Oostenrijk (basemap.at); Duitsland en Italië vallen af (geen open landelijke laag), Beieren kan later als de eigenaar in de Duitse Alpen loopt; geen nieuwe instelling, de bron volgt de plek. Besluit 2026-11-29-luchtfoto-buiten-nl-en-fr.md.
 - Bouwronde 29 november G (Sherpa, claude/bouwronde-29nov-g): I-34 deels gebouwd, alle vijf keuzes op advies (besluit 2026-11-29-na-een-loop-een-moment.md); Terugblik weg, rustig moment, Logboek één training direct, Kennisbank op Ascend bij tocht, Forge-blad Instellen. Mag-punten waren al live. Rest in de I-34-regel. Warden-Moet (plan-advies onder het moment) opgelost; Lookout groen, Pathfinder geen Moet; squash naar main zonder Klaar: I-34. Werkwijze: commit in een aparte aanroep, de hook blokkeert het hele commando.
+
+## Bouwronde 29 november L (Sherpa Instellingen, tak claude/bouwronde-29nov-l)
+
+- Instellingen op één plek, rest: settingsDiff (ADVICE_SPECS) en settingsSummary lezen titel en pagina uit settingsDefs; de i op groepspagina's komt uit rowHelpKey(id) in SummaryRow, 243 eigen info= weg. Enige afwijking: route-start kreeg rowInfo: false (pagina toonde geen i).
+- BUNDLE_FILL bewust niet afgeleid (zou forge-oefeningen, -verloop, -vegen meetellen). forge-open blijft los (foto).
+- Bevinding als eigen punt: ankers gewicht-herinnering en gewicht-macrofactor wijken af van de def-ids (staan in PART_OF van de scan-test).
+- Warden akkoord zonder Moet; Lookout en kaart:vergelijk lopen. Daarna squash, backlog naar Pas live, kostenregel, melding "Bouwronde 29 nov L klaar".

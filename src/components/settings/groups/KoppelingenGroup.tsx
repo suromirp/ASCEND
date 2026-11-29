@@ -143,22 +143,22 @@ export function KoppelingenGroup({ facts, reload, sheet, setSheet }: GroupProps)
 
   // Met Health Connect aan komt niet alles van het horloge (engine/settingsSummary.ts, bundel-horloge-gebruik).
   const usageTitle = facts.healthConnect?.enabled ? 'Gebruik van je gegevens' : 'Gebruik van je horloge';
-  const usageRow = <SummaryRow id="bundel-horloge-gebruik" title={usageTitle} facts={facts} info="bundelHorlogeGebruik" onClick={() => setSheet('bundel-horloge-gebruik')} />;
+  const usageRow = <SummaryRow id="bundel-horloge-gebruik" title={usageTitle} facts={facts} onClick={() => setSheet('bundel-horloge-gebruik')} />;
 
   return (
     <>
       {note && <p className="st-hint" style={{ marginLeft: 0, marginRight: 0, color: 'var(--color-warning)' }} role="status">{note}</p>}
 
       <SettingsSection title="Garmin">
-        <SummaryRow id="garmin" title="Via intervals.icu" facts={facts} info="garmin" onClick={() => navigate('/koppelen/garmin')} />
+        <SummaryRow id="garmin" title="Via intervals.icu" facts={facts} onClick={() => navigate('/koppelen/garmin')} />
         {/* Zonder koppeling hoort een rij er niet (SHOW_WHEN in data/settingsLayout.ts). Zonder Garmin
             maar met Health Connect aan staat Gebruik van je gegevens bij Health Connect. */}
         {facts.watch?.linked === true && usageRow}
-        <SummaryRow id="vanzelf-afvinken" title="Vanzelf afvinken" facts={facts} info="vanzelfAfvinken" onChange={(on) => void setAutoTick(on).finally(reload)} />
-        <SummaryRow id="garmin-leidend" title="Garmin is leidend" facts={facts} info="garminLeidend" onChange={(on) => void setGarminLeads(on).finally(reload)} />
-        <SummaryRow id="correcties-overnemen" title="Correcties uit intervals.icu overnemen" facts={facts} info="correctiesOvernemen" onChange={(on) => void setTakeCorrections(on).finally(reload)} />
-        <SummaryRow id="horloge-stil" title="Melden als je horloge stilvalt" facts={facts} info="horlogeStil" onChange={(on) => void updateSettings({ watchSilence: on })} />
-        <SummaryRow id="bundel-horloge-sturen" title="Trainingen naar je horloge" facts={facts} info="naarHorloge" onClick={() => setSheet('bundel-horloge-sturen')} />
+        <SummaryRow id="vanzelf-afvinken" title="Vanzelf afvinken" facts={facts} onChange={(on) => void setAutoTick(on).finally(reload)} />
+        <SummaryRow id="garmin-leidend" title="Garmin is leidend" facts={facts} onChange={(on) => void setGarminLeads(on).finally(reload)} />
+        <SummaryRow id="correcties-overnemen" title="Correcties uit intervals.icu overnemen" facts={facts} onChange={(on) => void setTakeCorrections(on).finally(reload)} />
+        <SummaryRow id="horloge-stil" title="Melden als je horloge stilvalt" facts={facts} onChange={(on) => void updateSettings({ watchSilence: on })} />
+        <SummaryRow id="bundel-horloge-sturen" title="Trainingen naar je horloge" facts={facts} onClick={() => setSheet('bundel-horloge-sturen')} />
       </SettingsSection>
 
       {facts.watch?.linked === true && (
@@ -175,7 +175,7 @@ export function KoppelingenGroup({ facts, reload, sheet, setSheet }: GroupProps)
 
       <SettingsSection title="Health Connect">
         {/* In de browser gedimd met uitleg, zonder schakelaar (engine/settingsSummary.ts#healthConnectRow). */}
-        <SummaryRow id="health-connect" title="Health Connect" facts={facts} info="healthConnect" kind="static" onChange={(on) => void changeHealth(on)} />
+        <SummaryRow id="health-connect" title="Health Connect" facts={facts} kind="static" onChange={(on) => void changeHealth(on)} />
         {facts.watch?.linked !== true && usageRow}
       </SettingsSection>
       {health && (
@@ -196,8 +196,8 @@ export function KoppelingenGroup({ facts, reload, sheet, setSheet }: GroupProps)
       )}
 
       <SettingsSection title="MacroFactor">
-        <SummaryRow id="macrofactor" title="Laatste export" facts={facts} info="macrofactorExport" onClick={() => navigate('/koppelen/macrofactor')} />
-        <SummaryRow id="macrofactor-leidend" title="Leidend voor kracht" facts={facts} info="macrofactorLeidend" onChange={(on) => void setMacroFactorLeads(on).finally(reload)} />
+        <SummaryRow id="macrofactor" title="Laatste export" facts={facts} onClick={() => navigate('/koppelen/macrofactor')} />
+        <SummaryRow id="macrofactor-leidend" title="Leidend voor kracht" facts={facts} onChange={(on) => void setMacroFactorLeads(on).finally(reload)} />
         <SummaryRow id="macrofactor-gewicht" title="Gewicht gebruiken" facts={facts} onChange={(on) => void updateSettings({ weightFromMacroFactor: on })} />
         {mfRead && (
           <div className="flex flex-col gap-2 px-4 py-3">
@@ -218,7 +218,7 @@ export function KoppelingenGroup({ facts, reload, sheet, setSheet }: GroupProps)
       </SettingsSection>
 
       <SettingsSection title="Strava">
-        <SummaryRow id="bundel-strava" title="Tekst voor Strava" facts={facts} info="stravaTekst" onClick={() => setSheet('bundel-strava')} />
+        <SummaryRow id="bundel-strava" title="Tekst voor Strava" facts={facts} onClick={() => setSheet('bundel-strava')} />
       </SettingsSection>
 
       {/* Datavelden voor je horloge: de pagina zelf staat bij een training (Je horloge), bij Je horloge instellen
@@ -227,10 +227,10 @@ export function KoppelingenGroup({ facts, reload, sheet, setSheet }: GroupProps)
         advancedTitles="Datavelden voor je horloge, Model, Soort van een loop toetsen"
         advanced={
           <>
-            <SummaryRow id="datavelden" title="Datavelden voor je horloge" facts={facts} info="datavelden" onChange={(on) => void updateSettings({ watchFieldsShown: on })} />
+            <SummaryRow id="datavelden" title="Datavelden voor je horloge" facts={facts} onChange={(on) => void updateSettings({ watchFieldsShown: on })} />
             <SummaryRow id="datavelden-model" title="Model" facts={facts} onClick={() => setSheet('datavelden-model')} />
             {/* Een loop in wandeltempo wordt een wandeling, een harde losse loop een tempoloop (engine/activityFit.ts). */}
-            <SummaryRow id="horloge-soort" title="Soort van een loop toetsen" facts={facts} info="horlogeSoort" onChange={(on) => void updateSettings({ watchKindCheck: on })} />
+            <SummaryRow id="horloge-soort" title="Soort van een loop toetsen" facts={facts} onChange={(on) => void updateSettings({ watchKindCheck: on })} />
           </>
         }
       >
@@ -239,7 +239,7 @@ export function KoppelingenGroup({ facts, reload, sheet, setSheet }: GroupProps)
 
       {sheet === 'bundel-strava' && (
         <BundleSheet eyebrow="Koppelingen" title="Tekst voor Strava" line="Bij een gedane training staat een titel klaar om in Strava te plakken." onClose={() => setSheet(null)}>
-          <SummaryRow id="strava-tekst" title="Tekst voor Strava" facts={facts} info="stravaTekst" onChange={(on) => void updateSettings({ stravaText: on })} />
+          <SummaryRow id="strava-tekst" title="Tekst voor Strava" facts={facts} onChange={(on) => void updateSettings({ stravaText: on })} />
           <SummaryRow id="strava-tekst-inhoud" title="Wat erin staat" facts={facts} onClick={() => setInner('strava-tekst-inhoud')} />
         </BundleSheet>
       )}
@@ -264,15 +264,15 @@ export function KoppelingenGroup({ facts, reload, sheet, setSheet }: GroupProps)
 
       {sheet === 'bundel-horloge-sturen' && (
         <BundleSheet eyebrow="Koppelingen" title="Trainingen naar je horloge" onClose={() => setSheet(null)}>
-          <SummaryRow id="naar-horloge" title="Trainingen naar je horloge" facts={facts} info="naarHorloge" onChange={(on) => void changeSend(on)} />
-          <SummaryRow id="horloge-voorvoegsel" title="Voorvoegsel voor de naam" facts={facts} info="horlogeVoorvoegsel" onClick={() => setInner('horloge-voorvoegsel')} />
-          <SummaryRow id="horloge-hartslag" title="Hartslag op je horloge" facts={facts} info="hartslagHorloge" onClick={() => setInner('horloge-hartslag')} />
-          <SummaryRow id="horloge-rustige-loop" title="Rustige loop: ruime grens" facts={facts} info="horlogeRustigeLoop" onChange={(on) => void changeCalm(on)} />
-          <SummaryRow id="horloge-eigen-workout" title="Eigen workout bij een andere manier" facts={facts} info="horlogeEigenWorkout" onChange={(on) => void changePlaceWorkout(on)} />
-          <SummaryRow id="horloge-wandel-hartslag" title="Hartslag bij wandelen" facts={facts} info="horlogeWandelHartslag" onChange={(on) => void changeWalkBpm(on)} />
-          <SummaryRow id="korte-test-horloge" title="Korte test als workout" facts={facts} info="korteTestHorloge" onChange={(on) => void changeHr({ shortTestWatch: on })} />
-          <SummaryRow id="horloge-gedaan-weghalen" title="Gedane trainingen weghalen" facts={facts} info="horlogeGedaanWeghalen" onChange={(on) => void updateSettings({ watchRemoveDone: on })} />
-          <SummaryRow id="horloge-status" title="Laten zien of het gelukt is" facts={facts} info="horlogeStatus" onChange={(on) => void updateSettings({ showWatchStatus: on, showWatchStatusOnWeek: on })} />
+          <SummaryRow id="naar-horloge" title="Trainingen naar je horloge" facts={facts} onChange={(on) => void changeSend(on)} />
+          <SummaryRow id="horloge-voorvoegsel" title="Voorvoegsel voor de naam" facts={facts} onClick={() => setInner('horloge-voorvoegsel')} />
+          <SummaryRow id="horloge-hartslag" title="Hartslag op je horloge" facts={facts} onClick={() => setInner('horloge-hartslag')} />
+          <SummaryRow id="horloge-rustige-loop" title="Rustige loop: ruime grens" facts={facts} onChange={(on) => void changeCalm(on)} />
+          <SummaryRow id="horloge-eigen-workout" title="Eigen workout bij een andere manier" facts={facts} onChange={(on) => void changePlaceWorkout(on)} />
+          <SummaryRow id="horloge-wandel-hartslag" title="Hartslag bij wandelen" facts={facts} onChange={(on) => void changeWalkBpm(on)} />
+          <SummaryRow id="korte-test-horloge" title="Korte test als workout" facts={facts} onChange={(on) => void changeHr({ shortTestWatch: on })} />
+          <SummaryRow id="horloge-gedaan-weghalen" title="Gedane trainingen weghalen" facts={facts} onChange={(on) => void updateSettings({ watchRemoveDone: on })} />
+          <SummaryRow id="horloge-status" title="Laten zien of het gelukt is" facts={facts} onChange={(on) => void updateSettings({ showWatchStatus: on, showWatchStatusOnWeek: on })} />
         </BundleSheet>
       )}
 

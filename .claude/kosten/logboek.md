@@ -659,5 +659,8 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Warden bouwronde 29 nov G | reviewer helper | opus | 72k tok | 2,7 min | één Moet (plan-advies onder het moment), verwerkt |
 | 2026-11-29 | Lookout bouwronde 29 nov G | tester helper | opus | 130k tok | 37 min | vijf punten groen op 360, 390, 412 |
 | 2026-11-29 | Pathfinder bouwronde 29 nov G | pathfinder helper | opus | 40k tok | 0,5 min | geen Moet; Logboek met invloed verwerkt, Mag naar de rest |
+| 2026-11-29 | Sherpa bouwronde 29 nov L (Instellingen op één plek, rest) | bouwer | opus | niet gemeten | groot | ADVICE_SPECS en samenvatting uit settingsDefs, 243 info= weg via rowHelpKey, scan-test; kaart gelijk |
+| 2026-11-29 | Warden bouwronde 29 nov L | reviewer helper | opus | 37k tok | 1 min | geen Moet; Mag 1 en 2 meegenomen |
+| 2026-11-29 | Lookout bouwronde 29 nov L | tester helper | opus | 48k tok | 11 min | acht groepen gelijk aan main op 360 en 412; groepsafdrukken niet bewaard |
 | 2026-11-29 | Sherpa bouwronde 29 nov K (I-199 tot I-201) | bouwer | opus | niet gemeten | middel | tik in de strip van Je week tot nu, De avond ervoor onder de missie, IGN-ES breekt niet af; Lookout zelf via de kit op 360, 390, 412 |
 | 2026-11-29 | Pathfinder bouwronde 29 nov K | pathfinder helper | opus | 21k tok | 1 min | akkoord: alleen het blad, tik op logs van de dag, geen herstel, Vandaag bewust zonder tik |

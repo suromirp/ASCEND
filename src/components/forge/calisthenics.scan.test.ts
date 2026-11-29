@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { rowHelpKey } from '../../engine/settingsDefs/derive';
 
 // Bewaakt de rij voor een stap, de houding, "Ging het netjes?" en de band in Forge
 // (docs/beslissingen/2026-11-09-calisthenics-forge-rij.md): de teksten van het ontwerp, tikdoelen van 44 px,
@@ -47,7 +48,11 @@ describe('calisthenics in het workoutscherm', () => {
     expect(netjes).toContain('lead={<span className="h-5 w-5 shrink-0" aria-hidden="true" />}');
     expect(read('./ForgeDock.tsx')).toContain("'Gewicht erbij'");
     const group = GROUPS['../settings/groups/ForgeGroup.tsx'] ?? '';
-    for (const key of ['forgeStappen', 'forgeNetjes', 'forgeBand']) expect(group).toContain(`info="${key}"`);
+    // De uitleg achter de i komt uit de verklaring (engine/settingsDefs/forge.ts, rowHelpKey).
+    for (const [id, key] of [['forge-stappen', 'forgeStappen'], ['forge-netjes', 'forgeNetjes'], ['forge-band', 'forgeBand']]) {
+      expect(group).toContain(`id="${id}"`);
+      expect(rowHelpKey(id)).toBe(key);
+    }
   });
 
   it('achteraf in het setmenu: drie keuzes', () => {

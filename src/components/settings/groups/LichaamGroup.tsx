@@ -40,28 +40,28 @@ export function LichaamGroup({ facts, reload, sheet, setSheet }: GroupProps) {
   return (
     <>
       <SettingsSection>
-        <SummaryRow id="lichaamsgewicht" title="Lichaamsgewicht" facts={facts} info="gewicht" onClick={() => setSheet('lichaamsgewicht')} />
-        <SummaryRow id="gewicht-kaart" title="Gewicht op Je stand" facts={facts} info="gewichtKaart" onChange={(on) => void updateSettings({ weightCard: on })} />
-        <SummaryRow id="vetpercentage" title="Vetpercentage tonen" facts={facts} info="vetpercentage" onChange={(on) => void updateSettings({ showBodyFat: on })} />
-        <SummaryRow id="hartslag" title="Hartslag" facts={facts} info="drempel" onClick={() => setSheet('hartslag')} />
-        <SummaryRow id="blessures" title="Blessures" facts={facts} info="blessures" onClick={() => navigate('/lichaam')} />
-        <SummaryRow id="figuur" title="Figuur" facts={facts} info="figuur" onClick={() => setSheet('figuur')} />
+        <SummaryRow id="lichaamsgewicht" title="Lichaamsgewicht" facts={facts} onClick={() => setSheet('lichaamsgewicht')} />
+        <SummaryRow id="gewicht-kaart" title="Gewicht op Je stand" facts={facts} onChange={(on) => void updateSettings({ weightCard: on })} />
+        <SummaryRow id="vetpercentage" title="Vetpercentage tonen" facts={facts} onChange={(on) => void updateSettings({ showBodyFat: on })} />
+        <SummaryRow id="hartslag" title="Hartslag" facts={facts} onClick={() => setSheet('hartslag')} />
+        <SummaryRow id="blessures" title="Blessures" facts={facts} onClick={() => navigate('/lichaam')} />
+        <SummaryRow id="figuur" title="Figuur" facts={facts} onClick={() => setSheet('figuur')} />
       </SettingsSection>
       <SettingsSection>
-        <SummaryRow id="bundel-wat" title="Wat speelde er" facts={facts} info="bundelWat" onClick={() => setSheet('bundel-wat')} />
+        <SummaryRow id="bundel-wat" title="Wat speelde er" facts={facts} onClick={() => setSheet('bundel-wat')} />
       </SettingsSection>
       <SettingsSection>
         <SummaryRow id="bundel-signalen" title="Signalen uit je gegevens" facts={facts} onClick={() => setSheet('bundel-signalen')} />
       </SettingsSection>
       <SettingsSection title="Je stand">
-        <SummaryRow id="intensiteit" title="Intensiteit tellen" facts={facts} info="intensiteit" onClick={() => setSheet('intensiteit')} />
-        <SummaryRow id="tempo-stukken" title="Tempo uit stabiele stukken" facts={facts} info="tempoStukken" onChange={(on) => void updateSettings({ tempoStablePieces: on })} />
+        <SummaryRow id="intensiteit" title="Intensiteit tellen" facts={facts} onClick={() => setSheet('intensiteit')} />
+        <SummaryRow id="tempo-stukken" title="Tempo uit stabiele stukken" facts={facts} onChange={(on) => void updateSettings({ tempoStablePieces: on })} />
       </SettingsSection>
       <SettingsSection title="Na een pauze">
-        <SummaryRow id="rustiger-instap" title="Rustiger instap na een pauze" facts={facts} info="rustigerInstap" onClick={() => setSheet('rustiger-instap')} />
+        <SummaryRow id="rustiger-instap" title="Rustiger instap na een pauze" facts={facts} onClick={() => setSheet('rustiger-instap')} />
       </SettingsSection>
       <SettingsSection title="Onderweg">
-        <SummaryRow id="eten-onderweg" title="Eten onderweg" facts={facts} info="etenOnderweg" onChange={(on) => void updateSettings({ fuelOnTheGo: on })} />
+        <SummaryRow id="eten-onderweg" title="Eten onderweg" facts={facts} onChange={(on) => void updateSettings({ fuelOnTheGo: on })} />
       </SettingsSection>
       {sheet === 'lichaamsgewicht' && <WeightSheet health={facts.healthConnect} reload={reload} onClose={close} />}
       {sheet === 'hartslag' && <HeartRateSheet onClose={close} />}
@@ -70,31 +70,31 @@ export function LichaamGroup({ facts, reload, sheet, setSheet }: GroupProps) {
       {sheet === 'rustiger-instap' && <ChoiceFromDef def={CHOICES.rustigerInstap} value={resolveReentry(settings.reentry)} onPick={(v) => void updateSettings({ reentry: v })} onClose={close} />}
       {sheet === 'bundel-wat' && (
         <BundleSheet eyebrow="Lichaam" title="Wat speelde er" line="Je eigen aantekeningen bij een training of een dag." onClose={close}>
-          <SummaryRow id="wat-teken" title="Training wijkt af" facts={facts} info="wat-teken" onChange={(on) => void updateSettings({ influenceSign: on })} />
-          <SummaryRow id="wat-oorzaak" title="Mogelijke oorzaak" facts={facts} info="wat-oorzaak" onClick={() => setInner('wat-oorzaak')} />
-          <SummaryRow id="wat-overzicht" title="Op Je stand" facts={facts} info="wat-overzicht" onChange={(on) => void updateSettings({ influenceOverview: on })} />
-          <SummaryRow id="wat-test" title="Test verschuiven" facts={facts} info="wat-test" onChange={(on) => void updateSettings({ influenceTestMove: on })} />
-          <SummaryRow id="wat-namen" title="Voorbeelden bij naam noemen" facts={facts} info="wat-namen" onChange={(on) => void updateSettings({ influenceNames: on })} />
+          <SummaryRow id="wat-teken" title="Training wijkt af" facts={facts} onChange={(on) => void updateSettings({ influenceSign: on })} />
+          <SummaryRow id="wat-oorzaak" title="Mogelijke oorzaak" facts={facts} onClick={() => setInner('wat-oorzaak')} />
+          <SummaryRow id="wat-overzicht" title="Op Je stand" facts={facts} onChange={(on) => void updateSettings({ influenceOverview: on })} />
+          <SummaryRow id="wat-test" title="Test verschuiven" facts={facts} onChange={(on) => void updateSettings({ influenceTestMove: on })} />
+          <SummaryRow id="wat-namen" title="Voorbeelden bij naam noemen" facts={facts} onChange={(on) => void updateSettings({ influenceNames: on })} />
           <SummaryRow id="wat-vastgelegd" title="Vastgelegd" facts={facts} onClick={() => setInner('wat-vastgelegd')} />
         </BundleSheet>
       )}
       {sheet === 'bundel-signalen' && (
         <BundleSheet eyebrow="Lichaam" title="Signalen uit je gegevens" line="Wat opvalt in je ochtenden, je trainingen en het weer, als melding. Je planning verandert alleen na Akkoord." onClose={close}>
           {plan.note && <p className="st-hint" style={{ marginLeft: 0, marginRight: 0, color: 'var(--color-ink)' }} role="status">{plan.note}</p>}
-          <SummaryRow id="vroeg-ziek" title="Vroeg ziek zien" facts={facts} info="vroegZiek" onChange={(on) => void updateSettings({ illnessSigns: on })} />
-          <SummaryRow id="vroeg-ziek-een" title="Eén duidelijke ochtend" facts={facts} info="vroegZiekEen" onChange={(on) => void updateSettings({ illnessSignsOneMorning: on })} />
-          <SummaryRow id="ochtendregel" title="Twee van drie" facts={facts} info="ochtendregel" onChange={(on) => void updateSettings({ morningRule: on })} />
-          <SummaryRow id="weekdag-patroon" title="Patronen per weekdag" facts={facts} info="weekdagPatroon" onChange={(on) => void updateSettings({ weekdayPattern: on })} />
-          <SummaryRow id="hitte-tempo" title="Hitte bij je tempo" facts={facts} info="hitteTempo" onChange={(on) => void updateSettings({ heatPace: on })} />
-          <SummaryRow id="klimtempo" title="Je klimtempo" facts={facts} info="klimtempo" onChange={(on) => void updateSettings({ climbPace: on })} />
-          <SummaryRow id="beenindex-leert" title="Beenindex leert van je ochtenden" facts={facts} info="beenindex-leert" onChange={(on) => void legLearningTo(on ? 'aan' : 'uit')} />
+          <SummaryRow id="vroeg-ziek" title="Vroeg ziek zien" facts={facts} onChange={(on) => void updateSettings({ illnessSigns: on })} />
+          <SummaryRow id="vroeg-ziek-een" title="Eén duidelijke ochtend" facts={facts} onChange={(on) => void updateSettings({ illnessSignsOneMorning: on })} />
+          <SummaryRow id="ochtendregel" title="Twee van drie" facts={facts} onChange={(on) => void updateSettings({ morningRule: on })} />
+          <SummaryRow id="weekdag-patroon" title="Patronen per weekdag" facts={facts} onChange={(on) => void updateSettings({ weekdayPattern: on })} />
+          <SummaryRow id="hitte-tempo" title="Hitte bij je tempo" facts={facts} onChange={(on) => void updateSettings({ heatPace: on })} />
+          <SummaryRow id="klimtempo" title="Je klimtempo" facts={facts} onChange={(on) => void updateSettings({ climbPace: on })} />
+          <SummaryRow id="beenindex-leert" title="Beenindex leert van je ochtenden" facts={facts} onChange={(on) => void legLearningTo(on ? 'aan' : 'uit')} />
           <SummaryRow id="beenindex-standaard" title="Beenindex terug naar de standaard" facts={facts} onClick={() => void legLearningTo('standaard')} />
-          <SummaryRow id="etappetijd-eigen" title="Etappetijd op je eigen tempo" facts={facts} info="etappetijdEigen" onChange={(on) => void updateSettings({ stageOwnPace: on })} />
-          <SummaryRow id="tempocurve" title="Tempocurve tussen testen" facts={facts} info="tempocurve" onChange={(on) => void updateSettings({ paceCurve: on })} />
-          <SummaryRow id="wennen-warmte" title="Wennen aan warmte" facts={facts} info="wennenWarmte" onChange={(on) => void updateSettings({ heatAcclimation: on })} />
-          <SummaryRow id="bergweer" title="Bergweer op hoogte" facts={facts} info="bergweer" onChange={(on) => void updateSettings({ mountainWeather: on })} />
-          <SummaryRow id="ochtend-voorstel" title="Voorstel bij een slechte ochtend" facts={facts} info="ochtendVoorstel" onChange={(on) => void updateSettings({ morningProposal: on })} />
-          <SummaryRow id="luchtkwaliteit" title="Luchtkwaliteit" facts={facts} info="luchtkwaliteit" onChange={(on) => void updateSettings({ airQuality: on })} />
+          <SummaryRow id="etappetijd-eigen" title="Etappetijd op je eigen tempo" facts={facts} onChange={(on) => void updateSettings({ stageOwnPace: on })} />
+          <SummaryRow id="tempocurve" title="Tempocurve tussen testen" facts={facts} onChange={(on) => void updateSettings({ paceCurve: on })} />
+          <SummaryRow id="wennen-warmte" title="Wennen aan warmte" facts={facts} onChange={(on) => void updateSettings({ heatAcclimation: on })} />
+          <SummaryRow id="bergweer" title="Bergweer op hoogte" facts={facts} onChange={(on) => void updateSettings({ mountainWeather: on })} />
+          <SummaryRow id="ochtend-voorstel" title="Voorstel bij een slechte ochtend" facts={facts} onChange={(on) => void updateSettings({ morningProposal: on })} />
+          <SummaryRow id="luchtkwaliteit" title="Luchtkwaliteit" facts={facts} onChange={(on) => void updateSettings({ airQuality: on })} />
         </BundleSheet>
       )}
       {plan.impact}
