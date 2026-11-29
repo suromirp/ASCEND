@@ -69,6 +69,7 @@ export function DayRow({
   icon,
   template,
   sheetFrom = false,
+  alert = false,
 }: {
   // De regel onder de titel ("Training", "Gedaan", "Morgen").
   label: string;
@@ -85,6 +86,8 @@ export function DayRow({
   template?: SessionTemplate;
   // Het blad dat deze rij opent groeit eruit (utils/sheetGrowDom.ts).
   sheetFrom?: boolean;
+  // Een melding die om aandacht vraagt: een amber stip voor het pijltje (regel 6).
+  alert?: boolean;
 }) {
   const shown = icon ?? ICON_BY_LABEL[label] ?? 'gepland';
   const tone = state === 'now' ? 'status' : state === 'done' ? 'progress' : 'neutral';
@@ -99,6 +102,7 @@ export function DayRow({
             {trailing && <span className="tabular-nums"> · {trailing}</span>}
           </span>
         </span>
+        {alert && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" data-alert-dot="" style={{ background: 'var(--color-warning)' }} />}
         {!action && chevron && <span className="shrink-0" style={{ color: 'var(--color-ink-dim)' }}><ChevronGlyph /></span>}
       </button>
       {action && <span className="pr-1">{action}</span>}

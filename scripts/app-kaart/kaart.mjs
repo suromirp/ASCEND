@@ -454,6 +454,21 @@ async function maakScherm(id, uitMap, fotoMap, markeer) {
       const teVeel = Math.max(0, gewoon - Math.max(0, max - veilig)) + kaarten.filter((k) => !k.mag).length;
       return teVeel > 0 ? { n: kaarten.length, limiet, ids: kaarten.map((k) => k.id) } : null;
     });
+    // Vandaag: een melding heeft geen knop op het scherm, alleen de rij met het pijltje naar het blad (regel 6,
+    // docs/beslissingen/2026-11-29-regel-6-drie-soorten.md). Telt in elke kaart met data-today-kind="melding" de zichtbare
+    // knoppen zonder data-sheet-from; alleen bij een knop komt er een regel bij (de invariant "Een melding op Vandaag
+    // heeft geen knop op het scherm" in invarianten.mjs leest die).
+    const meldingKnop = await o.page.evaluate(() => {
+      const zicht = (e) => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.display !== 'none'; };
+      const uit = [];
+      for (const m of document.querySelectorAll('[data-today-kind="melding"]')) {
+        if (m.closest('[role=dialog]')) continue;
+        const knoppen = [...m.querySelectorAll('button')].filter((b) => zicht(b) && !b.hasAttribute('data-sheet-from') && !b.closest('[role=dialog]'));
+        if (knoppen.length) uit.push(`${m.getAttribute('data-today-card')}: ${knoppen.map((b) => `"${(b.textContent || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 30)}"`).join(', ')}`);
+      }
+      return uit;
+    });
+    const meldingRegel = meldingKnop.length ? `\n[melding met knop: ${meldingKnop.join('; ')}]\n` : '';
     const bovenRegel = boven ? `\n[boven de missie: ${boven.n} kaarten, hoogstens ${boven.limiet === 'all' ? 'alles' : boven.limiet}: ${boven.ids.join(', ')}]\n` : '';
     let breedteRegel = '';
     const hoogteNu = o.page.viewportSize().height;
@@ -465,7 +480,7 @@ async function maakScherm(id, uitMap, fotoMap, markeer) {
     await o.page.setViewportSize({ width: 390, height: hoogteNu });
     await o.page.waitForTimeout(300);
     const fouten = o.errs.filter((e) => !/favicon|manifest|Service Worker/i.test(e)).map((e) => `[console: ${e.slice(0, 160)}]`);
-    const md = `# ${s.titel}\n\nAdres: \`${s.pad}\`. Klok: ${s.klok ? klokTekst(s.klok) : '31 oktober 2026, 08:00'}. Breedte: 390 px.\n\n${tekst}${mintRegel}${bovenRegel}${breedteRegel}${fouten.length ? '\n## Console\n\n' + [...new Set(fouten)].join('\n') + '\n' : ''}`;
+    const md = `# ${s.titel}\n\nAdres: \`${s.pad}\`. Klok: ${s.klok ? klokTekst(s.klok) : '31 oktober 2026, 08:00'}. Breedte: 390 px.\n\n${tekst}${mintRegel}${bovenRegel}${meldingRegel}${breedteRegel}${fouten.length ? '\n## Console\n\n' + [...new Set(fouten)].join('\n') + '\n' : ''}`;
     writeFileSync(join(uitMap, id + '.md'), md);
     if (fotoMap) return await volleAfdruk(o.page, join(fotoMap, id + '.png'), markeer);
     return false;

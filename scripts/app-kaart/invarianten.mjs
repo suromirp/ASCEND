@@ -299,6 +299,13 @@ export const INVARIANTEN = [
     controleer: (k, schermen) => schermen.flatMap((s) => alle(k(s), /^\[boven de missie: .*\]$/gm).map((m) => `${s}: ${m[0]}`)),
   },
   {
+    // Regel 6 (docs/beslissingen/2026-11-29-regel-6-drie-soorten.md): een melding op Vandaag is één rij met een pijltje
+    // naar een blad; Begrepen, Niet nu en Back-up maken staan in het blad, nooit op het scherm. De kaart schrijft
+    // "[melding met knop: ...]" als een kaart met data-today-kind="melding" een knop zonder data-sheet-from toont.
+    naam: 'Een melding op Vandaag heeft geen knop op het scherm',
+    controleer: (k, schermen) => schermen.flatMap((s) => alle(k(s), /^\[melding met knop: .*\]$/gm).map((m) => `${s}: ${m[0]}`)),
+  },
+  {
     // Elke week in Week heeft een rustdag in beeld (engine/restDayThisWeek.ts): de vaste rustdag ("Rustdag"), een rij
     // Herstel, een vakantiedag, of, als de vaste rustdag bezet is, een vrije dag als "Rustdag deze week" met de reden.
     // Staat er een lege dag "Vrij" en nergens rust, dan telde de app een dag stil als rustdag zonder het te zeggen.

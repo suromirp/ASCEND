@@ -10,7 +10,8 @@ import { addDays, daysBetween, formatDateNL, isoWeekday, mondayOfWeek, todayISO,
 import { deriveSessionStatus, loggedMinutes } from '../engine/sessionStatus';
 import { plannedRowMinutes, weekRowMinutes } from '../engine/weekRow';
 import { activeIllness, recoveryRamp } from '../engine/illness';
-import { QUIET_TODAY_LINES, capAboveMission, isSafetyCard, placeTodayCards, resolveAboveMission, type TodayCardId } from '../engine/todayCards';
+import { QUIET_TODAY_LINES, capAboveMission, isSafetyCard, placeTodayCards, resolveAboveMission, todayCardKind, type TodayCardId } from '../engine/todayCards';
+import { TimeoutError, withTimeout } from '../utils/withTimeout';
 import { hasRole } from '../engine/templateRoles';
 import { hillIntervalsDegradingLongRun } from '../engine/recoveryCheck';
 import { suggestSameDayOrder } from '../engine/concurrentTraining';
@@ -108,6 +109,11 @@ import { RaceDayLine } from '../components/RaceDay';
 import { logsNotInLastBackup } from '../engine/backupSince';
 import { skipWord } from '../engine/skipReason';
 import { useSkipReason } from '../components/useSkipReason';
+
+// Back-up maken vanaf Vandaag: dezelfde grens als op het startscherm (BootScreen).
+const BACKUP_LIMIT_MS = 25_000;
+const BACKUP_TIMEOUT_TEXT = 'Back-up maken duurde te lang. Kijk of het bestand er toch staat, of probeer het nog eens.';
+const BACKUP_FAILED_TEXT = 'Back-up maken lukte niet. Probeer het nog eens.';
 
 function TodayContent() {
   const { advice, suggestMoves, program, plannedSessions, sessionLogs, settings, strengthExternal, stretchCompletion, templateById, moveSession, applyProposal, proposeSkip, proposeBackOnPlan, logSession, reportStorageError, withdrawStorageNotice, refresh, undoLog, toggleStretchRoutine, exportData, updateSettings, forecastSummary, dismissForecastSummary, templates, leavePeriods, trainingGoals, goalMilestones, showFailure, moveContext } = useAppData();
@@ -208,9 +214,13 @@ function TodayContent() {
     setBackupBusy(true);
     setBackupResult(undefined);
     try {
-      const outcome = await exportData();
+      // Een knop die wacht heeft een grens (CLAUDE.md): na 25 seconden een zichtbare uitkomst, ook als het bestand
+      // later toch komt.
+      const outcome = await withTimeout(exportData(), BACKUP_LIMIT_MS, 'Back-up');
       const text = backupOutcomeText(outcome);
       if (text) setBackupResult({ text, ok: outcome.status !== 'failed' });
+    } catch (err) {
+      setBackupResult({ text: err instanceof TimeoutError ? BACKUP_TIMEOUT_TEXT : BACKUP_FAILED_TEXT, ok: false });
     } finally {
       setBackupBusy(false);
     }
@@ -495,7 +505,7 @@ function TodayContent() {
   // Elke kaart in een omhulsel zonder eigen vak (`contents`), zodat de tekstkaart kan tellen wat boven de missie
   // staat (scripts/app-kaart/kaart.mjs, invariant "Hoogstens het afgesproken aantal kaarten boven de missie").
   const around = (id: TodayCardId) => (
-    <div key={id} className="contents" data-today-card={id} data-today-safety={isSafetyCard(id) ? '' : undefined}>
+    <div key={id} className="contents" data-today-card={id} data-today-kind={todayCardKind(id)} data-today-safety={isSafetyCard(id) ? '' : undefined}>
       {aroundMission[id]}
     </div>
   );
