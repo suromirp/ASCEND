@@ -44,6 +44,7 @@ export const ZONE_GUIDE_TEXT = {
   maxHr: 'Hartslag: uit je maximale hartslag in Instellingen, zoals je horloge hem rekent.',
   noHr: 'Hartslag: vul je drempel- of maximale hartslag in bij Instellingen, dan staan hier je eigen getallen.',
   toSettings: 'Naar je hartslag',
+  five: 'Zone 5 is alles boven zone 4.',
   pace: (date: string) => `Tempo: uit je testloop van ${formatDateNL(date)}.`,
   noPace: 'Tempo: na een testloop staat hier je eigen tempo.',
 } as const;
@@ -81,6 +82,7 @@ export function zoneGuide(today: ZoneNumber | undefined, hr: HeartRateSettings |
   const lthr = hasHr && typeof hr?.lthr === 'number' && zoneBpm(1, { lthr: hr.lthr }) !== undefined;
   const source = [
     hasHr ? (lthr ? ZONE_GUIDE_TEXT.lthr : ZONE_GUIDE_TEXT.maxHr) : ZONE_GUIDE_TEXT.noHr,
+    ...(hasHr ? [ZONE_GUIDE_TEXT.five] : []),
     ...(running ? [paces ? ZONE_GUIDE_TEXT.pace(paces.test.date) : ZONE_GUIDE_TEXT.noPace] : []),
   ];
   return { rows, source, ownHr: hasHr, ...(todayBpm ? { todayBpm } : {}) };

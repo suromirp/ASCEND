@@ -35,6 +35,6 @@ describe('zoneGuide', () => {
     expect(none.rows.every((r) => !r.bpm && !r.pace)).toBe(true);
     const walk = zoneGuide(2, { maxHr: 190 }, paces, false);
     expect(walk.rows.every((r) => !r.pace)).toBe(true);
-    expect(walk.source).toEqual([ZONE_GUIDE_TEXT.maxHr]);
+    expect(walk.source).toEqual([ZONE_GUIDE_TEXT.maxHr, ZONE_GUIDE_TEXT.five]);
   });
 });
