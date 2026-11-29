@@ -708,3 +708,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Pathfinder spoor 9 (ronde Q) | pathfinder helper | opus | n.b. | kort | geen Moet, akkoord |
 | 2026-11-29 | Lookout spoor 9, twee rondes (ronde Q) | tester helper | opus | 114k tok | 5 min | eerst rood (geen ingang), na 8439f186 groen |
 | 2026-11-29 | Sherpa MacroFactor eruit deel 2 (ronde Q) | ontwikkelaar helper | opus | 187k tok | 25 min | Forge-ingangen weg op -mf2, a3f5c85b, nog zonder Warden en Lookout |
+| 2026-11-29 | Sherpa Ascend minimaal (ronde T, A1 tot A4) | bouwer | opus | n.b. | 3 uur | I-217 klaar; helpers Warden 2x, Lookout 3x, Pathfinder 1x; vier squashes |

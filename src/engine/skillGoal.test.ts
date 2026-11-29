@@ -103,6 +103,16 @@ describe('skillReadinessFor: de trap, het werk en één droge regel', () => {
     expect(r.line).toBe('Nog geen training op deze ladder.');
     expect(r.work).toBe('Begin bij Dead Hang. Toets: 3 keer 30 seconden.');
     expect(r).not.toHaveProperty('percent');
+    // Nog niet begonnen: geen volgende stap onder de stippen, de regel staat er.
+    expect(r).not.toHaveProperty('nextName');
+  });
+
+  it('een lichter voorstel: geen volgende stap onder de stippen, de regel zegt de lichtere stap', () => {
+    const miss = { 'incline-push-up': reps(6, 6, 6), 'push-up': reps(3, 3, 3) };
+    const g = goal({ ladderId: 'push-up', targetStep: 6, name: 'Push-up' });
+    const r = skillReadinessFor(g, [log('2026-11-02', miss), log('2026-11-04', miss), log('2026-11-06', miss)], TODAY, [])!;
+    expect(r.line).toBe('Drie trainingen onder de onderkant. Lichtere stap: Incline Push-Up.');
+    expect(r).not.toHaveProperty('nextName');
   });
 
   it('halverwege: gehaalde stappen, de stap waar je aan werkt en hoeveel stappen er nog zijn', () => {
@@ -110,16 +120,20 @@ describe('skillReadinessFor: de trap, het werk en één droge regel', () => {
     expect(r.steps.map((s) => s.status)).toEqual(['cleared', 'current', 'ahead', 'ahead']);
     expect(r.work).toBe('Nu: Scapular Pull-Up. Toets: 3 keer 8.');
     expect(r.line).toBe('Nog 3 stappen tot Pull-Up.');
+    // Onder de stippen: de stap na die waar je aan werkt.
+    expect(r.nextName).toBe('Negative Chin-Up');
   });
 
   it('toets gehaald: zegt de volgende stap, zoals Forge', () => {
     const r = skillReadinessFor(goal(), [log('2026-11-02', { 'scapular-pull-up': reps(8, 8, 8) })], TODAY, [])!;
     expect(r.line).toBe('Toets gehaald. Volgende stap: Negative Chin-Up.');
+    expect(r.nextName).toBe('Negative Chin-Up');
   });
 
   it('doelstap gehaald: de dag, en de stap met extra gewicht noemt de kilo', () => {
     const r = skillReadinessFor(goal(), [log('2026-11-02', { 'pull-up': reps(8, 8, 8) })], TODAY, [])!;
     expect(r.reached).toBe(true);
+    expect(r).not.toHaveProperty('nextName');
     expect(r.line).toBe('Doelstap gehaald op 2 nov.');
     expect(r.work).toBe('Nu: Pull-Up. Toets: 3 keer 8.');
     const sets = [6, 6, 6].map((r) => ({ reps: r, weightKg: 2.5 }));
