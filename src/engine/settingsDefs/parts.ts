@@ -26,6 +26,7 @@ export const B = {
   mf: { ok: (_s, c) => c.macroFactorExport, reason: 'Zichtbaar zodra je een MacroFactor-export hebt ingelezen', parent: 'macrofactor' },
   garmin: { ok: (_s, c) => c.garmin, reason: 'Zichtbaar zodra Garmin is gekoppeld', parent: 'garmin' },
   route: { ok: (s) => s.routeProposal !== false, reason: 'Zichtbaar zodra Route voorstellen aan staat', parent: 'route-voorstel' },
+  rideAdvice: { ok: (s) => s.routeDriveFactor !== 'never', reason: 'Zichtbaar zodra de app de rit kan adviseren', parent: 'rijden-advies' },
   watchFields: { ok: (s) => s.watchFieldsShown !== false, reason: 'Zichtbaar zodra Datavelden voor je horloge aan staat', parent: 'datavelden' },
   strava: { ok: (s) => s.stravaText !== false, reason: 'Zichtbaar zodra Tekst voor Strava aan staat', parent: 'strava-tekst' },
   hc: { ok: (_s, c) => c.healthConnect, reason: 'Zichtbaar zodra Health Connect aan staat', parent: 'health-connect' },

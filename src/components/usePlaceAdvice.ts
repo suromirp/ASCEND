@@ -20,7 +20,7 @@ export function usePlaceAdvice({ template, session, date, minutes, modalityKey, 
   // Alleen bij een training met een lus buiten: anders geen regel.
   on: boolean;
 }): PlaceAdvice | undefined {
-  const { settings, sessionLogs, trainingGoals, goalMilestones, plannedSessions, templates } = useAppData();
+  const { settings, sessionLogs, trainingGoals, goalMilestones, plannedSessions, templates, program } = useAppData();
   const today = todayISO();
   const ascentM = model.pickedOutcome?.ok ? model.pickedOutcome.proposal.ascentM : undefined;
   const loop = adviceLoopState({ stage: model.stage, okCount: model.okStyles.length, ascentM, mapMissing: !!model.mapRetry });
@@ -50,8 +50,9 @@ export function usePlaceAdvice({ template, session, date, minutes, modalityKey, 
       ...(session ? { sessionId: session.id } : {}),
       plannedSessions,
       templates,
+      program,
     });
     // `loop` hangt aan loopKey; de rest zijn de bronnen.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, loopKey, template, date, today, minutes, model.trainingTarget, modalityKey, start?.lat, start?.lon, settings.routeDriveMinutes, settings.routeDriveFactor, model.savedPlaces, sessionLogs, tripDate, trainingGoals, session?.id, plannedSessions, templates]);
+  }, [on, loopKey, template, date, today, minutes, model.trainingTarget, modalityKey, start?.lat, start?.lon, settings.routeDriveMinutes, settings.routeDriveFactor, model.savedPlaces, sessionLogs, tripDate, trainingGoals, session?.id, plannedSessions, templates, program]);
 }

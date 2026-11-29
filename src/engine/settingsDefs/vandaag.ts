@@ -230,6 +230,17 @@ export const VANDAAG_CHOICES = {
       { value: 'never', label: 'Nooit', note: 'Geen rit; een heuvel dichterbij of thuis blijft', short: 'Nooit' },
     ],
   }),
+  // Het voorstel Maak hem langer en rijd (engine/longerForDrive.ts, I-185).
+  langerVoorRit: def({
+    group: 'Vandaag en meldingen',
+    title: 'Langer maken voor de rit',
+    line: 'Als alleen de lengte de rit tegenhoudt, stelt ASCEND voor die ene training langer te maken; zonder Akkoord verandert er niets.',
+    advice: 'on' as 'on' | 'off',
+    options: [
+      { value: 'on', label: 'Aan', note: 'Een voorstel met Akkoord in de Briefing', short: 'Aan' },
+      { value: 'off', label: 'Uit', note: 'Geen voorstel; de training blijft zo lang', short: 'Uit' },
+    ],
+  }),
   langerVoorHoogte: def({
     group: 'Vandaag en meldingen',
     title: 'Langer voor hoogtemeters',
@@ -786,6 +797,16 @@ export const VANDAAG: SettingDef[] = [
     keywords: ['route', 'rijden', 'rit', 'rijtijd', 'auto', 'heuvel', 'heuvels', 'plek', 'loopband', 'thuis', 'advies'],
     choice: { key: 'rijAdvies', def: VANDAAG_CHOICES.rijAdvies },
     showWhen: [B.route],
+  },
+  {
+    id: 'langer-voor-rit',
+    page: 'vandaag',
+    place: { in: 'bundel-weer' },
+    title: 'Langer maken voor de rit',
+    note: 'Als alleen de lengte de rit tegenhoudt, stelt ASCEND voor die ene training langer te maken; zonder Akkoord verandert er niets. Nooit langer dan twee keer zo lang. Het advies is Aan.',
+    keywords: ['route', 'rijden', 'rit', 'langer', 'lengte', 'voorstel', 'heuvel', 'heuvels', 'plek'],
+    choice: { key: 'langerVoorRit', def: VANDAAG_CHOICES.langerVoorRit },
+    showWhen: [B.route, B.rideAdvice],
   },
   {
     id: 'langer-voor-hoogte',

@@ -16,7 +16,7 @@ import { cleanMorningNotice } from '../engine/morningNotice';
 import { cleanWeekNoticeTime } from '../engine/deviceNotices';
 import { cleanEveningTime } from '../engine/eveningBefore';
 import { BREAKIN_KM_OPTIONS } from '../engine/bootBreakIn';
-import { cleanNavigationSettings, migrateCardsAboveMission, migrateDirection, migrateWaveSettings, migrateStartChoices, migrateSportHandling, migrateSportCounting, migrateKindAmount, migrateCustomSports, migrateExternalOneRm, migrateInfluences, migrateLeavePeriods, migrateLegEaseDays, migrateTestJudgments, migrateZoneAnswers, migrateStrapWorn, migrateShortTestSeries, migrateFirstSheet, migrateWeeklyHealthCheck, migrateNightJudgments, migrateSweatEntries, migrateSweatPre, migrateSportRestOffers, migrateSportRestKeep, migrateWeightEntries, readWeekShape, migrateDataSettings, migrateAutoBackupSettings, migrateHolidaySettings, migrateLegAnswers, migrateLegFactorLog } from './migrations';
+import { cleanNavigationSettings, migrateCardsAboveMission, migrateDirection, migrateWaveSettings, migrateStartChoices, migrateSportHandling, migrateSportCounting, migrateKindAmount, migrateCustomSports, migrateExternalOneRm, migrateInfluences, migrateLeavePeriods, migrateLegEaseDays, migrateTestJudgments, migrateZoneAnswers, migrateStrapWorn, migrateShortTestSeries, migrateFirstSheet, migrateWeeklyHealthCheck, migrateNightJudgments, migrateSweatEntries, migrateSweatPre, migrateSportRestOffers, migrateSportRestKeep, migrateWeightEntries, readWeekShape, migrateDataSettings, migrateAutoBackupSettings, migrateHolidaySettings, migrateLegAnswers, migrateLegFactorLog, migrateLongerForDrive } from './migrations';
 import { normalizeJourneyState } from '../engine/journey';
 import { normalizePackList } from '../engine/packList';
 import { validCatchUp } from '../engine/catchUp';
@@ -451,6 +451,15 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
   if ('routeDriveFactor' in s && ![2, 3, 4, 'never'].includes(s.routeDriveFactor as number | string)) {
     delete s.routeDriveFactor;
     skipped.n++;
+  }
+  // Langer maken voor de rit (I-185): 'on' of 'off', en Liever niet per training; iets anders valt weg.
+  if ('routeLongerForDrive' in s || 'routeLongerDeclined' in s) {
+    const longer = migrateLongerForDrive({ routeLongerForDrive: s.routeLongerForDrive, routeLongerDeclined: s.routeLongerDeclined });
+    if (longer.value.routeLongerForDrive === undefined) delete s.routeLongerForDrive;
+    else s.routeLongerForDrive = longer.value.routeLongerForDrive;
+    if (longer.value.routeLongerDeclined === undefined) delete s.routeLongerDeclined;
+    else s.routeLongerDeclined = longer.value.routeLongerDeclined;
+    skipped.n += longer.skipped;
   }
   // Langer voor hoogtemeters (I-164): 1.2, 1.3, 1.5 of 2; iets anders valt weg, dan geldt het advies.
   if ('routeAscentLength' in s && ![1.2, 1.3, 1.5, 2].includes(s.routeAscentLength as number)) {

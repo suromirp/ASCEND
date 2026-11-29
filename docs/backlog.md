@@ -7,7 +7,11 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-191. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-195. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+- [I-192] (29 november, Pathfinder) Briefing bij Langer en rijd: de zin van regel 0 en de zin van het blok noemen hetzelfde getal twee keer. Eén van beide houdt het getal (`TrainingBriefing.tsx`, `LongerForDriveBlock.tsx`).
+- [I-193] (29 november, Pathfinder) Een sleuteltocht die regel 0 haalt: het blok Langer en rijd noemt de reden van de sleuteltocht niet. Eén zin over waarom deze tocht de rit waard is (`engine/placeAdvice.ts` regel K).
+- [I-194] (29 november, Pathfinder) Toets in de app: een ander Akkoord op dezelfde training na Langer en rijd (verplaatsen, korter, overslaan); blijft de lengte en het slot zoals verwacht.
+- [I-195] (29 november, Warden) `engine/placeAdvice.ts` rond regel 318: "haalt het al" leest `durationVariants.full` ook als een eerdere K-rij de lengte al zette; lees de geplande minuten (`plannedMinutesOf`).
 - [I-185] (29 november, besluit advies-eerst) Het voorstel met Akkoord "maak hem langer en rijd" bestaat nog niet: de plekregel zegt alleen dat de rit niet loont als de training te kort is. Bouwen als voorstel, nooit stil.
 - [I-186] (29 november, besluit advies-eerst) De plekregel herkent een sleuteltocht nog niet (generale repetitie, eerste keer met tochtgewicht); die zou de buitenklok voor moeten gaan.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).

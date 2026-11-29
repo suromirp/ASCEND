@@ -35,8 +35,9 @@ export function usePlanChangeActions(deps: {
   // The outcome tells "nothing to do" ('nothing') apart from "could not"
   // ('stale': the stored plan changed and an item no longer fits).
   const commitPlanChangeOutcome = useCallback(async (proposal: PlanChangeProposal, title: string, restore?: UndoRestore, afterWrites?: () => Promise<void>): Promise<CommitOutcome> => {
-    // A 'keep' that clears the mark of a period (engine/leaveProposal.ts) is a write too.
-    const real = proposal.changes.filter((c) => c.action !== 'keep' || c.leave === null);
+    // A 'keep' that clears the mark of a period (engine/leaveProposal.ts) is a write too, and so is one with a new
+    // length (engine/longerForDrive.ts).
+    const real = proposal.changes.filter((c) => c.action !== 'keep' || c.leave === null || c.plannedMinutes !== undefined);
     if (real.length === 0) return 'nothing';
     armFlip();
     await planSettled();
