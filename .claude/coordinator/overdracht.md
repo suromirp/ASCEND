@@ -89,4 +89,4 @@ Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen gre
 - Instellingen op één plek, rest: settingsDiff (ADVICE_SPECS) en settingsSummary lezen titel en pagina uit settingsDefs; de i op groepspagina's komt uit rowHelpKey(id) in SummaryRow, 243 eigen info= weg. Enige afwijking: route-start kreeg rowInfo: false (pagina toonde geen i).
 - BUNDLE_FILL bewust niet afgeleid (zou forge-oefeningen, -verloop, -vegen meetellen). forge-open blijft los (foto).
 - Bevinding als eigen punt: ankers gewicht-herinnering en gewicht-macrofactor wijken af van de def-ids (staan in PART_OF van de scan-test).
-- Warden akkoord zonder Moet; Lookout en kaart:vergelijk lopen. Daarna squash, backlog naar Pas live, kostenregel, melding "Bouwronde 29 nov L klaar".
+- Live: squash f11c3e1 op main (geen I-nummer, backlog Pas live, nazorg in Bouwrij). Warden akkoord, Lookout groen, kaart gelijk. ForgeSettingsSheet (andere bouwer) geeft nog info= mee; SummaryRow negeert die, test bewaakt gelijkheid. Melding naar session_01LnDpSjkesdr3Yd8mZZV9XL.
