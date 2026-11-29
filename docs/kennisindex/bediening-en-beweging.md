@@ -103,6 +103,7 @@ Nieuwste eerst. Van deze besluiten geldt alleen nog wat achter "Geldt nog" staat
 - [visie/Plek belangrijk advies.md](../visie/Plek%20belangrijk%20advies.md): Pathfinder vooraf voor I-157: welke voorstellen als blad bij openen, waar en wanneer, hoe Niet nu werkt, waar de regel 'één advies per dag' komt en welke instelling.
 - [visie/Visuele upgrade en nieuwe ideeën.md](../visie/Visuele%20upgrade%20en%20nieuwe%20idee%C3%ABn.md): Ochtendrapport van 22 oktober 2026 met voorstellen voor een rustiger beeld en nieuwe mogelijkheden, van voor Zee en berg.
 - [visie/Vloeiende overgangen.md](../visie/Vloeiende%20overgangen.md): Ontwerp voor overgangen, trillen en bladen die je vindt; besloten in `docs/beslissingen/2026-10-28-vloeiende-overgangen.md`.
+- [werkbriefjes/_sherpa-adviesui-keuzes.md](../werkbriefjes/_sherpa-adviesui-keuzes.md): Tijdelijk verslag van de bouwer bij I-173 en I-174 (UI-deel): de adviesregel in de Briefing, het blad Anders kiezen, het routeblad zonder dubbele rijen en de keuzes die de opdracht openliet.
 
 ## Vervangen of verouderd
 

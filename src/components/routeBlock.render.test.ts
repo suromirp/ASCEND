@@ -49,7 +49,8 @@ describe('het blok met de route in de Briefing', () => {
     for (const word of ['>Kaart<', '>Luchtfoto<', 'Naar mijn plek', 'Alles in beeld', 'Bewaar als plek', 'Start hier']) expect(html).not.toContain(word);
     expect(html).toContain('aria-label="Groter: de kaart met je lus"');
     expect(html).toContain('touch-action:pan-y');
-    expect(html).toContain('>Groter<');
+    // Zonder Groter-knop: de kaart zelf opent het blad (I-174).
+    expect(html).not.toContain('>Groter<');
   });
   it('vaste chips bij Start bij: Waar je nu bent, Thuis (als die er is) en Andere plek, met vaste namen', () => {
     const chipsIn = (html: string) => {
@@ -73,14 +74,13 @@ describe('het blok met de route in de Briefing', () => {
     expect(briefingRoutes(routes, undefined)).toHaveLength(2);
     expect(briefingRoutes([routes[0]], 'simple')).toHaveLength(1);
   });
-  it('de andere lus in één regel met zijn vorm, direct onder de gekozen lus', () => {
-    expect(otherLoopLine('Simpel', s)).toBe('Simpel, heen en terug: 7 km · vrijwel vlak');
-    expect(otherLoopLine('Simpel', { ...s, repeats: 3, ascentM: 120 })).toBe('Simpel, 3 × de helling op en af: 7 km · 120 hoogtemeters');
-    expect(otherLoopLine('Simpel', { ...s, repeats: 1 })).toBe('Simpel, heen en terug: 7 km · vrijwel vlak');
-    expect(otherLoopLine('Avontuurlijk', a)).toBe('Avontuurlijk, één lus langs een helling: 7,2 km · 50 hoogtemeters');
+  it('de andere lus staat niet meer op de hoofdpagina (hij staat in Anders kiezen); de regel zelf blijft in de engine', () => {
+    expect(otherLoopLine('Heen en weer', s)).toBe('Heen en weer, heen en terug: 7 km · vrijwel vlak');
+    expect(otherLoopLine('Heen en weer', { ...s, repeats: 3, ascentM: 120 })).toBe('Heen en weer, 3 × de helling op en af: 7 km · 120 hoogtemeters');
+    expect(otherLoopLine('Rondje', a)).toBe('Rondje, één lus langs een helling: 7,2 km · 50 hoogtemeters');
     const html = render(model({ picked: 'simple', pickedOutcome: { ok: true, proposal: s } }));
-    expect(html).toContain('Avontuurlijk, één lus langs een helling: 7,2 km · 50 hoogtemeters');
-    expect(html).toMatch(/class="-mt-1 flex items-center justify-between gap-3"/);
+    expect(html).not.toContain('Rondje, één lus langs een helling');
+    expect(html).not.toContain('>Kies<');
   });
   it('op de stille kaart opent een tik op de korte vermelding van de luchtfoto Groter, nooit de volle vermelding over de lus', async () => {
     const src = (await import('./RouteMap.tsx?raw')).default as string;
@@ -165,15 +165,19 @@ describe('het blok met de route in de Briefing', () => {
     expect(src).toContain('beginVia: () => setViaChoosingKey(key)');
     expect(src).not.toContain('useState(false);\n  const [otherBusy');
   });
-  it('de andere lus: te kort staat één keer in amber in zijn ingeklapte rij, anders niets (routes-vorm)', () => {
+  it('een niet gehaald doel staat één keer in amber bij de gekozen lus; de andere lus telt niet mee', () => {
     const short = loop({ style: 'simple', distanceM: 5_000, ascentM: 0, hills: 0 });
-    const html = render(model({ plans: { adventure: { ok: true, proposal: a }, simple: { ok: true, proposal: short } } }));
     const warn = '5 km, korter dan de 7 km van je training.';
+    const plans = { adventure: { ok: true as const, proposal: a }, simple: { ok: true as const, proposal: short } };
+    // De andere lus is te kort: op de hoofdpagina staat er niets over.
+    expect(render(model({ plans }))).not.toContain('korter dan de 7 km');
+    // De gekozen lus is te kort: één keer, in amber.
+    const html = render(model({ plans, picked: 'simple', pickedOutcome: { ok: true, proposal: short } }));
     expect(html.split(warn).length - 1).toBe(1);
     expect(html).toContain(`color:var(--color-warning)">${warn}`);
     expect(render(model())).not.toContain('korter dan de 7 km');
   });
   it('de Briefing geeft de helling bij herhalingen als gemarkeerd stuk aan de kaart (routes-vorm)', () => {
-    expect(briefingSource).toContain('piece={pickedOutcome?.ok ? climbStretch(pickedOutcome.proposal) : undefined}');
+    expect(briefingSource).toContain('piece={proposal ? climbStretch(proposal) : undefined}');
   });
 });

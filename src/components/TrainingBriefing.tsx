@@ -2,9 +2,11 @@
 // docs/visie/Ontwerp Route en trainingsscherm.md, besluit docs/beslissingen/2026-11-11-briefing.md).
 //
 // Je horloge logt en vinkt af; dit scherm is de voorbereiding. Van boven naar onder: de lage lucht met
-// de naam en de i (Waar om deze training), Waar train je? als een rij keuzes, op de plek van de kaart
-// de kaart met je lus (of bij Loopband wat je op de band instelt), de gekozen lus, en vier vakken: wat
-// je loopt, je horloge, weer en kleding, eten en drinken. Onder de vouw Voor en na, Stop of schakel
+// de naam en de i (Waar om deze training), de adviesregel (engine/placeAdvice.ts: rijden, een heuvel
+// dichterbij of thuis, met de i Waarom dit advies), op de plek van de kaart de stille kaart met één lus (of
+// bij Loopband wat je op de band instelt), één rij tekstknoppen (Anders kiezen, Bewaar), en vier vakken: wat
+// je loopt, je horloge, weer en kleding, eten en drinken. Alle andere keuzes staan in het blad Anders kiezen
+// (components/AnotherChoiceSheet.tsx; I-174). Onder de vouw Voor en na, Stop of schakel
 // terug als, en de stand (je horloge vinkt af, met Zelf invullen). Onderbalk: Horloge, en de ene mint
 // knop Route naar Garmin Connect (of Zelf invullen, of Sluiten).
 //
@@ -20,7 +22,7 @@ import type { PlannedSession, SessionTemplate } from '../models/training';
 import type { Program } from '../models/program';
 import type { RouteStyle } from '../models/route';
 import { useAppData } from '../state/AppDataContext';
-import { briefing, footerNow, placeRow, placeTransition, OTHER_PLACE, BRIEFING_TEXT, type BriefingRow, type BriefingView } from '../engine/briefing';
+import { briefing, footerNow, placeTransition, BRIEFING_TEXT, type BriefingRow, type BriefingView } from '../engine/briefing';
 import { isSportEnabled } from '../engine/sports';
 import { fuelCardLines, fuelForTraining, fuelOn } from '../engine/fuelOnTheGo';
 import { drinkLine } from '../engine/eveningBefore';
@@ -28,13 +30,13 @@ import { resolveEffectiveFullDuration } from '../engine/substitutions';
 import { buildWorkoutPlan } from '../engine/workoutPlan';
 import { modalitySport } from '../data/modalities';
 import { climbStretch, failureLine, MIN_ASCENT_TARGET_M, proposalFacts, proposalNotes } from '../engine/routePlanner';
-import { BRIEFING_MAP_HEIGHT, briefingRoutes, footerRoom, loopLines, loopTitle, otherLoopLine, otherLoopWarn, routeOutcomeLine } from '../engine/routeSheet';
+import { BRIEFING_MAP_HEIGHT, briefingRoutes, footerRoom, loopTitle, routeOutcomeLine } from '../engine/routeSheet';
 import { gpxCourseName, routeGpx } from '../engine/gpx';
 import type { RouteSendOutcome } from '../engine/routeSend';
 import { guideDayLabel } from '../data/trainingGuide';
 import { useTrainingGuide } from '../state/useTrainingGuide';
 import { getTrainingPlace, peekTrainingPlaces } from '../storage/trainingPlace';
-import { chooseTrainingPlace } from '../storage/watchWorkouts';
+import { chooseTrainingPlace, clearTrainingPlaceChoice } from '../storage/watchWorkouts';
 import { watchManualFor } from '../engine/watchWorkout';
 import { saveRouteGpx, type RouteFileResult } from '../storage/routeFile';
 import { sendRouteGpx } from '../storage/routeSend';
@@ -42,7 +44,7 @@ import { todayISO } from '../utils/dates';
 import { useSheetClose } from '../utils/useSheetClose';
 import { Portal } from './Portal';
 import { SkyBand } from './SkyBand';
-import { Card, Chip, Eyebrow, InfoButton, PrimaryButton, SheetGrip, ZoneBar } from './ui';
+import { Card, Eyebrow, InfoButton, PrimaryButton, SheetGrip, ZoneBar } from './ui';
 import { TextButton } from './TextButton';
 import { Icon } from './icons';
 import { SheetHeader } from './SheetHeader';
@@ -69,24 +71,28 @@ import { showPlaceWeather } from '../engine/overviewSettings';
 import { useMotionMode } from './motion';
 import { RouteMap } from './RouteMap';
 import { RouteSearching } from './RouteSearching';
-import { OtherLoop } from './OtherLoop';
 import { RouteMapMissing } from './RouteClimbRows';
 import { RouteInfo } from './RouteInfo';
-import { AskStart, RouteFailure, RouteFirstQuestion, RoutePanelView, StartChips } from './RoutePanel';
+import { AskStart, RouteFailure, RouteFirstQuestion, RoutePanelView, StartChips, type RouteAdviceUi } from './RoutePanel';
+import { PlaceAdviceLine, WhyAdviceSheet } from './PlaceAdviceLine';
+import { AnotherChoiceSheet } from './AnotherChoiceSheet';
+import { usePlaceAdvice } from './usePlaceAdvice';
+import { ADVICE_TEXT, adviceLineView, adviceSpot, advisedPlaceKey, showsLoop, splitLoopNotes, type AdviceLineView } from '../engine/placeAdviceUi';
+import { defaultPlace } from '../engine/trainingPlace';
+import type { SettingsPageId } from '../data/settingsLayout';
+import { jumpRoute } from './settings/jump';
 import { useRouteSearch, type RouteSearchModel } from './useRouteSearch';
 import { IntervalProfile, KeyNumbers, StepList } from './duur/DuurParts';
 import { StretchItems } from './StretchList';
 import { ChevronGlyph, CheckGlyph } from './vandaag/glyphs';
-import { shortPlaceLabels } from '../engine/trainingPlace';
 import { StopSignals } from './SessionHeader';
 import { ZONE_SENTENCE } from './vandaag/zone';
 import { SavedRouteBlock } from './SavedRouteBlock';
 import { useSessionRoutes } from '../state/useSessionRoutes';
-import { routeOfSession, sessionRouteFrom, SAVED_ROUTE_TEXT } from '../engine/sessionRoute';
+import { routeOfSession, sessionRouteFrom, ROUTE_STYLE_NAME, SAVED_ROUTE_TEXT } from '../engine/sessionRoute';
 import { removeSessionRoute, saveSessionRoute } from '../storage/sessionRoutes';
 
-const STYLE_NAME: Record<RouteStyle, string> = { simple: 'Simpel', adventure: 'Avontuurlijk' };
-// Groter: het blad Route met de volle kaart en de lange tekst.
+// Groter (op de kaart bij de vraag waar de lus begint): het blad Route met de volle kaart en de lange tekst.
 const BIGGER = 'Groter';
 const SEARCH_LOOP = 'Zoek een lus';
 // Zonder plaats: geen doodlopende zin, maar de weg naar de plaatskeuze op de pagina Weer.
@@ -160,7 +166,14 @@ export function TrainingBriefing({
   const [saveState, setSaveState] = useState<'busy' | 'failed' | undefined>();
   const showSaved = !!saved && !changing;
   const searchOn = !!routeMap && !declined && !showSaved && (routeMap.search === 'open' || tapped || changing);
-  const model = useRouteSearch({ template, date, closing, enabled: searchOn, sessionId: session?.id });
+  const model = useRouteSearch({ template, date, closing, enabled: searchOn, sessionId: session?.id, modalityKey: homeView?.place });
+  const minutes = session?.plannedMinutes ?? resolveEffectiveFullDuration(template, date, program);
+  // Je eigen keuze: een manier die je zelf koos en die niet de standaard is. Dan volgt de regel het advies niet meer.
+  const choosable = homeView?.places.filter((p) => !p.locked && (p.key === homeView.place || isSportEnabled(modalitySport(p.key), settings.enabledSports))) ?? [];
+  const ownKey = typeof stored === 'string' && choosable.length > 1 && stored !== defaultPlace(template) && choosable.some((p) => p.key === stored) ? stored : undefined;
+  const advice = usePlaceAdvice({ template, session, date, minutes, modalityKey: homeView?.place, model, on: searchOn && !!routeMap });
+  const adviceLine = adviceLineView(advice, ownKey ? { label: choosable.find((p) => p.key === ownKey)?.label ?? ownKey } : undefined);
+  const showLoop = showsLoop(advice, !!ownKey);
 
   // Het weer van de gekozen plek: alleen bij een route op de kaart en een plek verder dan 10 km van huis.
   const weatherTarget = placeWeatherTarget({ on: showPlaceWeather(settings.overviews) && !!routeMap && !declined, place: model.placeStart, home: model.homePoint, weatherHome: settings.homeLocation });
@@ -168,7 +181,7 @@ export function TrainingBriefing({
   const placeWeather = briefingWeather(weatherTarget, usePlaceWeather(weatherTarget), input.forecast, searchOn && model.stage === 'ask');
   const view = placeWeather.place ? briefing({ ...input, forecast: placeWeather.forecast, weatherPlace: placeWeather.place }) : homeView;
 
-  const [sheet, setSheet] = useState<'info' | 'watch' | 'steps' | 'fuel' | 'stretch' | 'route' | 'places' | undefined>();
+  const [sheet, setSheet] = useState<'info' | 'watch' | 'steps' | 'fuel' | 'stretch' | 'route' | 'why' | 'another' | undefined>();
   const send = useSendRoute(model, date);
   const [footerRef, footerHeight] = useHeight<HTMLDivElement>();
 
@@ -199,10 +212,16 @@ export function TrainingBriefing({
     else setSheet(row.id);
   }
 
+  // Terug naar het advies: je eigen keuze weg, de standaard geldt weer.
+  function backToAdvice() {
+    setStored(undefined);
+    if (session) void clearTrainingPlaceChoice(session.id);
+  }
+
   const due = date <= today;
   const manual = due ? onManual : undefined;
   const picked = model.picked && model.pickedOutcome?.ok ? { style: model.picked, proposal: model.pickedOutcome.proposal } : undefined;
-  const routeReady = view.footer.kind === 'route' && (showSaved || (!!picked && searchOn));
+  const routeReady = view.footer.kind === 'route' && (showSaved || (!!picked && searchOn && showLoop));
   // Kies deze lus voor deze training: bewaren, en dan staat het blok in de bewaarde stand.
   async function keepLoop() {
     if (!session || !picked) return;
@@ -211,18 +230,15 @@ export function TrainingBriefing({
     setSaveState(ok ? undefined : 'failed');
     if (ok) setChanging(false);
   }
-  const places = view.places.filter((p) => !p.locked && (p.key === view.place || isSportEnabled(modalitySport(p.key), settings.enabledSports)));
-  // Hoogstens drie chips, nooit een schuifrij; bij meer keuzes een chip naar het blad (engine/briefing.ts#placeRow).
-  const row = placeRow(places, view.place);
-  const shortLabels = shortPlaceLabels(row.chips.map((p) => p.label));
-  // De korte naam van de gekozen keuze op de tweede chip, zoals in de rij van alle keuzes.
-  const otherShort = row.other ? shortPlaceLabels(places.map((p) => p.label))[places.indexOf(row.other)] : undefined;
-  const minutes = session?.plannedMinutes ?? resolveEffectiveFullDuration(template, date, program);
+  const places = choosable;
   // De ene knop onderaan: de route als de lus er is, anders Gedaan (zelf invullen), anders geen onderbalk.
   const footerKind = footerNow(view.footer, routeReady, !!manual);
   const sendable = showSaved && saved ? { style: saved.style, proposal: saved } : picked;
+  // Anders kiezen: er is meer dan één manier, of een lus met dingen om bij te stellen.
+  const canAnother = places.length > 1 || (!!routeMap && !showSaved && !!picked && searchOn && showLoop);
+  const canKeep = !showSaved && !!session && !!routeMap && !!picked && searchOn && showLoop;
   const footer = footerKind === 'route' && sendable
-    ? <PrimaryButton disabled={send.busy} onClick={() => void send.go(sendable.style, sendable.proposal)}>{model.sender ? BRIEFING_TEXT.sendRoute : 'GPX downloaden'}</PrimaryButton>
+    ? <PrimaryButton disabled={send.busy} onClick={() => void send.go(sendable.style, sendable.proposal, false)}>{model.sender ? BRIEFING_TEXT.sendRoute : 'GPX downloaden'}</PrimaryButton>
     : footerKind === 'manual' && manual
       ? <PrimaryButton onClick={manual}><span className="inline-flex items-center justify-center gap-2"><CheckGlyph size={18} />{BRIEFING_TEXT.doneButton}</span></PrimaryButton>
       : null;
@@ -275,42 +291,23 @@ export function TrainingBriefing({
             {/* De korte test (engine/shortTest.ts): het blok op de testdag, of het voorstel met Akkoord; alleen bij hardlopen. */}
             <ShortTestBlock session={session} minutes={shortTestRunMinutes(session, workout)} place={view.place} />
 
-            {places.length > 1 && (
-              // Eén rij van hoogstens drie chips met korte namen, zonder schuiven: op 360 px valt er niets af (zoals
-              // Start bij). Bij meer keuzes de standaard en een chip naar het blad met alle keuzes. De gekozen chip is stil: de knop onderaan is het enige mint.
-              <div className="flex flex-col gap-2">
-                <div className="flex min-w-0 gap-2" role="group" aria-label="Waar train je?" data-place-row="">
-                  {row.chips.map((p, i) => (
-                    <span key={p.key} className="min-w-0 whitespace-nowrap">
-                      <Chip tone="quiet" selected={p.key === view.place} label={p.label} onClick={() => choosePlace(p.key)}><span className="inline-block max-w-[8.5rem] truncate align-bottom">{shortLabels[i]}</span></Chip>
-                    </span>
-                  ))}
-                  {row.more && (
-                    // Zoals Start bij: de gekozen keuze (of Andere manier) met een kleine pijl; opent het blad met alle keuzes.
-                    <span className="min-w-0 whitespace-nowrap" data-sheet-from="">
-                      <Chip tone="quiet" selected={!!row.other} label={row.other ? `${row.other.label}, andere manier kiezen` : OTHER_PLACE} onClick={() => setSheet('places')}>
-                        <span className="inline-block max-w-[8.5rem] truncate align-bottom">{otherShort ?? OTHER_PLACE}</span>
-                        <span aria-hidden className="shrink-0"><Icon name="verder" size={14} /></span>
-                      </Chip>
-                    </span>
-                  )}
-                </div>
-                {view.placeLine && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{view.placeLine}</p>}
-              </div>
-            )}
-
             {/* De plek van de kaart: verschijnt of verdwijnt bij een andere keuze, in Vol met een korte overgang. */}
             <div key={view.map.kind} style={{ animation: placeTransition(motion) }}>
               {showSaved && saved && session ? (
                 <SavedRouteBlock route={saved} title={template.name} base={model.base} photo={model.photo} onOther={() => { setDeclined(false); setChanging(true); }} onRemove={() => removeSessionRoute(session)} />
               ) : (
-                <MapPlace view={view} model={model} searchOn={searchOn} declined={declined} onTap={() => { setDeclined(false); setTapped(true); }} onDecline={() => setDeclined(true)} onBigger={() => setSheet('route')} onPlace={() => toPage('/weer')} date={date} />
+                <MapPlace view={view} model={model} searchOn={searchOn} declined={declined} onTap={() => { setDeclined(false); setTapped(true); }} onDecline={() => setDeclined(true)} onBigger={() => setSheet('route')} onPlace={() => toPage('/weer')} date={date} advice={{ line: adviceLine, onWhy: () => setSheet('why'), showLoop, covered: !!adviceLine?.miss }} />
               )}
-              {/* Bewaar de gekozen lus bij deze training (I-160); bij Andere route kan Annuleren terug naar de bewaarde. */}
-              {!showSaved && session && routeMap && ((!!picked && searchOn) || (changing && !!saved)) && (
+              {/* Zonder lus (binnen gekozen): alleen de regel dat je zelf koos. */}
+              {view.map.kind !== 'route' && adviceLine && <PlaceAdviceLine view={adviceLine} onWhy={() => setSheet('why')} />}
+              {/* Wat je op de band of de trap instelt (engine/briefing.ts#placeLine): alleen als de engine het geeft. */}
+              {view.placeLine && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{view.placeLine}</p>}
+              {/* Eén rij tekstknoppen: Anders kiezen, en Bewaar bij deze training (I-160); bij Andere route kan Annuleren terug naar de bewaarde. */}
+              {(canAnother || canKeep || (changing && !!saved)) && (
                 <div className="flex flex-col items-start" data-keep-route="">
                   <div className="flex flex-wrap gap-x-4">
-                    {picked && searchOn && <TextButton tone="dim" icon="verder" disabled={saveState === 'busy'} onClick={() => void keepLoop()}>{SAVED_ROUTE_TEXT.save}</TextButton>}
+                    {canAnother && <TextButton tone="dim" icon="verder" data-sheet-from="" onClick={() => setSheet('another')}>{ADVICE_TEXT.another}</TextButton>}
+                    {canKeep && <TextButton tone="dim" icon="verder" disabled={saveState === 'busy'} onClick={() => void keepLoop()}>{SAVED_ROUTE_TEXT.save}</TextButton>}
                     {changing && saved && <TextButton tone="dim" onClick={() => { setChanging(false); setSaveState(undefined); }}>Annuleren</TextButton>}
                   </div>
                   {saveState === 'failed' && <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{SAVED_ROUTE_TEXT.saveFailed}</p>}
@@ -367,11 +364,6 @@ export function TrainingBriefing({
           <StepList plan={plan} />
         </TodaySheet>
       )}
-      {sheet === 'places' && (
-        <TodaySheet eyebrow={template.name} title="Waar train je?" onClose={() => setSheet(undefined)}>
-          <PlaceList places={places} chosen={view.place} onPick={(key) => { choosePlace(key); setSheet(undefined); }} />
-        </TodaySheet>
-      )}
       {sheet === 'fuel' && (
         <TodaySheet eyebrow={BRIEFING_TEXT.fuelSheet} title={template.name} onClose={() => setSheet(undefined)}>
           <FuelDetail template={template} date={date} minutes={minutes} outdoor={view.map.kind !== 'place'} forecast={placeWeather.forecast} />
@@ -383,7 +375,27 @@ export function TrainingBriefing({
         </TodaySheet>
       )}
       {sheet === 'route' && (
-        <BigRouteSheet template={template} model={model} date={date} onClose={() => setSheet(undefined)} onDecline={() => setDeclined(true)} />
+        <BigRouteSheet template={template} model={model} date={date} onClose={() => setSheet(undefined)} onDecline={() => setDeclined(true)} advice={{ line: adviceLine ? <PlaceAdviceLine view={adviceLine} onWhy={() => setSheet('why')} /> : undefined, covered: !!adviceLine?.miss, onAnother: () => setSheet('another') }} />
+      )}
+      {sheet === 'why' && adviceLine && (
+        <WhyAdviceSheet eyebrow={template.name} view={adviceLine} onSettings={(page, row) => { const r = jumpRoute(page as SettingsPageId, { jumpTo: row }); toPage(r.to, r.state); }} onClose={() => setSheet(undefined)} />
+      )}
+      {sheet === 'another' && (
+        <AnotherChoiceSheet
+          template={template}
+          model={model}
+          places={places}
+          chosenPlace={view.place}
+          advisedPlace={advisedPlaceKey(advice, defaultPlace(template))}
+          onPickPlace={choosePlace}
+          spot={adviceSpot(advice)}
+          deviates={!!ownKey}
+          onBack={backToAdvice}
+          startShown={!!routeMap && !showSaved && searchOn}
+          gpx={model.sender && sendable && searchOn && !showSaved ? { busy: send.busy, line: send.line?.text, onDownload: () => void send.go(sendable.style, sendable.proposal, true) } : undefined}
+          onFull={() => setSheet('route')}
+          onClose={() => setSheet(undefined)}
+        />
       )}
     </Portal>
   );
@@ -441,27 +453,17 @@ function StretchDetail({ template }: { template: SessionTemplate }) {
   );
 }
 
-// Het blad met alle keuzes (achter de tweede chip): onder elkaar met hun oordeel; de gekozen keuze met een vinkje, geen mint.
-function PlaceList({ places, chosen, onPick }: { places: BriefingView['places']; chosen: string | undefined; onPick: (key: string) => void }) {
-  return (
-    <ul className="flex flex-col">
-      {places.map((p) => (
-        <li key={p.key} className="border-t first:border-t-0" style={{ borderColor: 'var(--color-card-border)' }}>
-          <button type="button" onClick={() => onPick(p.key)} aria-pressed={p.key === chosen} className="flex min-h-[44px] w-full items-center gap-3 py-2.5 text-left">
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm leading-snug" style={{ color: 'var(--color-ink)', fontWeight: p.key === chosen ? 600 : undefined }}>{p.label}</span>
-              <span className="block text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{p.roleLabel}</span>
-            </span>
-            {p.key === chosen && <span className="shrink-0" style={{ color: 'var(--color-ink)' }}><CheckGlyph size={18} /></span>}
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
+// Wat MapPlace van het advies weet: de regel (of niets: dan de bestaande indeling), de i, of de lus op de pagina
+// staat (bij binnen advies niet) en of de adviesregel het niet gehaalde doel al zegt.
+export interface MapAdvice {
+  line: AdviceLineView | undefined;
+  onWhy: () => void;
+  showLoop: boolean;
+  covered: boolean;
 }
 
 // Op de plek van de kaart, per stand van de engine en van de zoektocht.
-export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, onBigger, onPlace, date }: {
+export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, onBigger, onPlace, date, advice }: {
   view: BriefingView;
   model: RouteSearchModel;
   searchOn: boolean;
@@ -473,6 +475,7 @@ export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, on
   onPlace?: () => void;
   // De dag van de training, voor de regels bij de lus (RouteInfo).
   date?: string;
+  advice?: MapAdvice;
 }) {
   const dim = { color: 'var(--color-ink-dim)' };
   const map = view.map;
@@ -500,35 +503,35 @@ export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, on
   // en pas daarna de eerste vraag; zo is één tik genoeg en gaat er tot dan niets de deur uit.
   if (declined || !searchOn) return stage === 'reading' ? <div className="min-h-[44px]" /> : searchRow;
   if (stage === 'first-question') return <RouteFirstQuestion model={model} onDecline={onDecline} />;
-  // Start bij boven de kaart en de zoekstand, in elke stand; de regel alleen bij een terugval of afwijking.
-  // Tijdens lezen en zoeken houdt de regel twee regels vrij: een terugval (je plek lukte niet) komt pas
-  // tijdens het zoeken, en dan verspringt de balk niet. Bij de kaart en een fout staat de regel vast; leeg
-  // neemt hij dan geen ruimte (Pathfinder: geen lege strook tussen de chips en de kaart).
-  const start = (
+  // De adviesregel bovenaan (engine/placeAdvice.ts). Zonder regel (een vlakke training, geen startpunt, geen
+  // kaart of hoogte) valt het scherm terug op de bestaande indeling met Start bij; nooit een leeg scherm en
+  // nooit een stille Thuis.
+  const line = advice?.line;
+  const lead = line && advice ? <PlaceAdviceLine view={line} onWhy={advice.onWhy} extra={model.startLine || undefined} /> : null;
+  const chips = (
     <>
       <StartChips model={model} />
-      {stage === 'reading' || stage === 'searching' ? (
-        <p role="status" className="min-h-[40px] text-sm leading-snug" style={dim}>{model.startLine}</p>
-      ) : model.startLine ? (
-        <p role="status" className="text-sm leading-snug" style={dim}>{model.startLine}</p>
-      ) : null}
+      {model.startLine ? <p role="status" className="text-sm leading-snug" style={dim}>{model.startLine}</p> : null}
     </>
   );
-  if (stage === 'reading') return <div className="flex flex-col gap-2">{start}</div>;
+  // Tijdens het lezen staat er een vaste hoogte: niets verspringt als de regel er is.
+  if (stage === 'reading') return <div className="min-h-[44px]" />;
   if (stage === 'searching') {
     return (
       <div className="flex flex-col gap-2">
-        {start}
+        {lead ?? chips}
         <RouteSearching key={model.searchKey} steps={model.steps} current={model.currentStep} limitLine={model.limitLine} limitMs={model.limitMs} height={BRIEFING_MAP_HEIGHT} />
         <div className="min-h-[64px]">{targetLine}</div>
       </div>
     );
   }
-  // Je plek lukte niet: de vraag waar de lus begint, op de plek van de kaart; er wordt niet gezocht.
+  // Je plek lukte niet: de vraag waar de lus begint, op de plek van de kaart; er wordt niet gezocht. De chips
+  // Start bij blijven hier op de hoofdpagina (besluit 2026-11-14-geen-stille-thuis.md).
   if (stage === 'ask') {
     return (
       <div className="flex flex-col gap-2">
-        {start}
+        {lead}
+        {chips}
         <AskStart model={model} height={BRIEFING_MAP_HEIGHT} />
         {/* De kaart hier is stil (een veeg scrolt de pagina); slepen en knijpen in het blad en Hele kaart. */}
         {model.askCenter && <div><TextButton tone="dim" icon="verder" onClick={onBigger} data-sheet-from="">{BIGGER}</TextButton></div>}
@@ -539,47 +542,49 @@ export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, on
   if (stage === 'offline' || stage === 'timeout') {
     return (
       <div className="flex flex-col gap-2">
-        {start}
         <RouteFailure kind={stage} onRetry={model.retry} height={BRIEFING_MAP_HEIGHT} line={model.failLine} model={model} />
         {targetLine}
       </div>
     );
   }
+  // Binnen is het advies: de regel, en de lus staat er niet (Anders kiezen heeft hem).
+  if (advice && !advice.showLoop) return <div className="flex flex-col gap-2">{lead}</div>;
   return (
     <div className="flex flex-col gap-2">
-      {start}
-      <LoopPlace model={model} target={map.target} onBigger={onBigger} date={date} />
+      {lead ?? chips}
+      <LoopPlace model={model} target={map.target} onBigger={onBigger} date={date} covered={advice?.covered ?? false} />
     </div>
   );
 }
 
-// De kaart in de lagere stand, de gekozen lus, en de andere als één regel met Kies.
-function LoopPlace({ model, target, onBigger, date }: { model: RouteSearchModel; target: RouteSearchModel['target']; onBigger: () => void; date?: string }) {
+// De amberregels (veiligheid, niet gehaald doel), de stille kaart met één lus, en één bijschrift. Alles anders
+// (de andere lus, de vorm, Bijsturen) staat in het blad Anders kiezen.
+function LoopPlace({ model, target, onBigger, date, covered }: { model: RouteSearchModel; target: RouteSearchModel['target']; onBigger: () => void; date?: string; covered: boolean }) {
   const dim = { color: 'var(--color-ink-dim)' };
   const { plans, order, okStyles, picked, pickedOutcome } = model;
   if (!plans) return null;
-  const bigger = <TextButton tone="dim" icon="verder" onClick={onBigger} data-sheet-from="">{BIGGER}</TextButton>;
   if (okStyles.length === 0) {
     return (
       <div className="flex flex-col items-start gap-1">
         {order.map((s) => {
           const o = plans[s];
-          return o.ok ? null : <p key={s} className="text-sm leading-snug" style={dim}>{STYLE_NAME[s]}: {failureLine(s, o, target.ascentM < MIN_ASCENT_TARGET_M)}</p>;
+          return o.ok ? null : <p key={s} className="text-sm leading-snug" style={dim}>{ROUTE_STYLE_NAME[s]}: {failureLine(s, o, target.ascentM < MIN_ASCENT_TARGET_M)}</p>;
         })}
         <TextButton tone="dim" onClick={model.retry}>Opnieuw zoeken</TextButton>
       </div>
     );
   }
-  const other = order.find((s) => s !== picked && plans[s].ok);
-  const otherOutcome = other ? plans[other] : undefined;
-  const otherWarn = otherOutcome?.ok ? otherLoopWarn(otherOutcome.proposal, target, pickedOutcome?.ok ? pickedOutcome.proposal : undefined) : undefined;
+  const proposal = pickedOutcome?.ok ? pickedOutcome.proposal : undefined;
+  const notes = proposal ? proposalNotes(proposal, target) : [];
+  const amber = proposal ? splitLoopNotes(proposal, target, notes, { covered, reserved: model.mapRetry ? 1 : 0 }).amber : [];
   return (
     <div className="flex flex-col gap-2">
       {/* Ontbrak de kaart van de omgeving, dan staat dat bovenaan in amber, met Opnieuw proberen (I-160). */}
       {model.mapRetry && <RouteMapMissing line={model.mapRetry.line} busy={model.mapRetry.busy} onRetry={model.mapRetry.run} />}
+      {amber.map((note) => <p key={note} className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{note}</p>)}
       {model.mapStartPoint && (
         // De stille kaart: alleen de gekozen lus met de ring bij de start, geen knoppen; een tik opent Groter,
-        // waar de andere lus, je plek, Kaart of Luchtfoto en Start hier staan (besluit 2026-11-12-route-blok.md).
+        // waar Kaart of Luchtfoto en de bronnen staan (besluit 2026-11-12-route-blok.md).
         <RouteMap
           routes={briefingRoutes(model.mapRoutes, picked)}
           chosen={picked}
@@ -590,42 +595,24 @@ function LoopPlace({ model, target, onBigger, date }: { model: RouteSearchModel;
           onNoMap={model.markNoMap}
           height={BRIEFING_MAP_HEIGHT}
           photo={model.photo}
-          piece={pickedOutcome?.ok ? climbStretch(pickedOutcome.proposal) : undefined}
+          piece={proposal ? climbStretch(proposal) : undefined}
           onOpen={onBigger}
         />
       )}
-      {/* De gekozen lus in twee regels, met Groter ernaast: zo staan de vier vakken op 390 px nog boven de vouw. */}
-      {pickedOutcome?.ok && picked && (
-        <div className="flex min-h-[44px] items-start justify-between gap-3">
-          <div className="min-w-0">
-            <Eyebrow tone="var(--color-ink-dim)">{STYLE_NAME[picked]}</Eyebrow>
-            <p className="text-sm tabular-nums leading-snug" style={{ color: 'var(--color-ink)' }}>{loopTitle(pickedOutcome.proposal, target, proposalNotes(pickedOutcome.proposal, target))} · {proposalFacts(pickedOutcome.proposal, target)}</p>
-            {loopLines(pickedOutcome.proposal, target, proposalNotes(pickedOutcome.proposal, target)).warn.map((note) => (
-              <p key={note} className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{note}</p>
-            ))}
-          </div>
-          <div className="-mt-2 shrink-0">{bigger}</div>
+      {proposal && picked && (
+        <div>
+          <Eyebrow tone="var(--color-ink-dim)">{ROUTE_STYLE_NAME[picked]}</Eyebrow>
+          <p className="text-sm tabular-nums leading-snug" style={{ color: 'var(--color-ink)' }}>{loopTitle(proposal, target, notes)} · {proposalFacts(proposal, target)}</p>
         </div>
       )}
-      {pickedOutcome?.ok && picked && <div className="-mt-2"><OtherLoop model={model} onFull={onBigger} /></div>}
-      {date && pickedOutcome?.ok && <RouteInfo proposal={pickedOutcome.proposal} target={target} paceSecKm={model.paceSecKm} date={date} compact />}
+      {date && proposal && <RouteInfo proposal={proposal} target={target} paceSecKm={model.paceSecKm} date={date} compact />}
       {model.mapLine && <p role="status" className="text-xs leading-snug" style={dim}>{model.mapLine}</p>}
-      {other && otherOutcome?.ok && (
-        // Direct onder de gekozen lus: Kies is 44 px hoog, de rij schuift 4 px op zodat er geen gat valt.
-        <div className="-mt-1 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm tabular-nums leading-snug" style={dim}>{otherLoopLine(STYLE_NAME[other], otherOutcome.proposal, target)}</p>
-            {otherWarn && <p className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{otherWarn}</p>}
-          </div>
-          <TextButton tone="dim" onClick={() => model.setChosen(other)}>Kies</TextButton>
-        </div>
-      )}
     </div>
   );
 }
 
 // Het blad Route achter Groter: de volle kaart en de lange tekst, met de regie van de Briefing.
-function BigRouteSheet({ template, model, date, onClose, onDecline }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void }) {
+function BigRouteSheet({ template, model, date, onClose, onDecline, advice }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; advice: RouteAdviceUi }) {
   const { closing, requestClose, sheetRef } = useSheetClose(() => {
     // Sluit het blad midden in het kiezen van een punt, dan blijft Andere lus niet half open staan.
     model.other.cancelVia();
@@ -638,7 +625,7 @@ function BigRouteSheet({ template, model, date, onClose, onDecline }: { template
           <SheetGrip />
           <Card className="flex min-h-full flex-col gap-3 rounded-b-none border-b-0 pb-[max(var(--rand-onder),32px)]">
             <div className="-mt-2"><SheetHeader eyebrow={template.name} title="Route" onClose={requestClose} /></div>
-            <RoutePanelView model={model} date={date} onDecline={() => { onDecline(); requestClose(); }} />
+            <RoutePanelView model={model} date={date} onDecline={() => { onDecline(); requestClose(); }} advice={advice} />
           </Card>
         </div>
       </div>
@@ -673,19 +660,20 @@ function useSendRoute(model: RouteSearchModel, date: string) {
       mounted.current = false;
     };
   }, []);
-  async function go(style: RouteStyle, proposal: { points: Parameters<typeof routeGpx>[0]; distanceM: number }) {
+  // `file`: altijd het bestand (GPX downloaden als tekstknop in Anders kiezen), ook met een koppeling.
+  async function go(style: RouteStyle, proposal: { points: Parameters<typeof routeGpx>[0]; distanceM: number }, file: boolean) {
     setDone('busy');
     const gpx = routeGpx(proposal.points, gpxCourseName(style, proposal.distanceM));
     // Versturen en downloaden hebben elk een grens in tijd (storage/routeSend.ts, storage/routeFile.ts)
     // en geven altijd een uitkomst: de knop blijft nooit op bezig staan.
-    const result: { send: RouteSendOutcome } | { file: RouteFileResult } = model.sender
+    const result: { send: RouteSendOutcome } | { file: RouteFileResult } = model.sender && !file
       ? { send: await sendRouteGpx(gpx, style, date, model.sender) }
       : { file: await saveRouteGpx(gpx, style, date) };
     if (mounted.current) setDone(result);
   }
   return {
     busy: done === 'busy',
-    line: routeOutcomeLine(!!model.sender, done === 'busy' ? undefined : done),
+    line: routeOutcomeLine(!!model.sender && !(typeof done === 'object' && 'file' in done), done === 'busy' ? undefined : done),
     go,
   };
 }

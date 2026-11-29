@@ -135,3 +135,34 @@ export function saveTrainingPlace(plannedSessionId: string, date: string, key: s
   chain = run;
   return run;
 }
+
+// Terug naar het advies: de eigen keuze voor deze geplande training gaat weg, dan geldt de standaard weer.
+// Mislukt het wissen, dan staat de keuze er nog en zegt het scherm dat niet; het gooit nooit.
+export function clearTrainingPlace(plannedSessionId: string): Promise<boolean> {
+  pending.delete(plannedSessionId);
+  if (cache && plannedSessionId in cache) {
+    const { [plannedSessionId]: _gone, ...rest } = cache;
+    cache = rest;
+  }
+  notify();
+  const run = chain.then(async () => {
+    let ok = false;
+    try {
+      const stored = await readStored();
+      if (stored) {
+        if (plannedSessionId in stored) {
+          const { [plannedSessionId]: _gone, ...rest } = stored;
+          await MetaRepo.set(TRAINING_PLACE_KEY, rest);
+          cache = rest;
+        }
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+    notify();
+    return ok;
+  });
+  chain = run;
+  return run;
+}

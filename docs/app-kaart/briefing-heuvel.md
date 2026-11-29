@@ -19,12 +19,9 @@ hard bergop
 RPE 8-9
 op de heuvel
 [knop: Opwarmen5×Uitlopen035 minZ1heel rustigZ2rustigZ4-5hard] (aria: De stappen van deze training)
-[label: Waar train je?]
-[knop: Heuvel] (aria: Hardlopen, buiten op een heuvel)
-[knop: Loopband] (aria: Hardlopen, loopband op helling)
-[knop: StairMaster] (aria: Traplopen, StairMaster)
 Een lus begint bij je plaats. Die heb je nog niet gekozen.
 [knop: Kies je plaats]
+[knop: Anders kiezen]
 
 --- kaart 2 ---
 [knop: HorlogeWorkout zelf instellen] (aria: Horloge: Workout zelf instellen)

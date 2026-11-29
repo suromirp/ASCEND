@@ -19,11 +19,10 @@ per km
 Tempo uit je testloop van 10 oktober. Dat is ongeveer 7 km.
 [label: Zone 2]
 Zone 2. Je moet nog hele zinnen kunnen praten.
-[label: Waar train je?]
-[knop: Hardlopen] (aria: Hardlopen, buiten)
-[knop: Wandelen] (aria: Wandelen met hoogtemeters, buiten)
-[knop: Loopband] (aria: Hardlopen, loopband)
+[melding]
+Je koos zelf: Hardlopen, loopband.
 Als het niet anders kan. Zelfde geplande duur en RPE 3-4/10, alleen bij slecht weer of wanneer buiten niet haalbaar is.
+[knop: Anders kiezen]
 
 --- kaart 2 ---
 [knop: HorlogeWorkout zelf instellen] (aria: Horloge: Workout zelf instellen)

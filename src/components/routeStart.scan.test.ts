@@ -39,13 +39,16 @@ describe('Start bij in de regie en op het scherm', () => {
   });
   // Besluit 2026-11-12-trainingsscherm-sporen-1-4.md: ook Waar train je? in de Briefing is nu stil, zodat de
   // knop onderaan het enige mint is (eerder hield die chip de mint).
-  it('de rij Start bij is neutraal (één mint accent), en Waar train je? in de Briefing ook', () => {
+  it('de rij Start bij is neutraal (één mint accent); Waar train je? staat in Anders kiezen en heeft geen chips meer in de Briefing', () => {
     expect(panel).toContain('<Chip tone="quiet"');
-    expect(briefing).toContain('<Chip tone="quiet" selected={p.key === view.place}');
+    expect(briefing).not.toContain('<Chip tone="quiet" selected={p.key === view.place}');
     expect(css).toMatch(/\.st-chip\.quiet\[aria-pressed="true"\] \{ border-color: var\(--color-control-border\); background: var\(--color-track\); color: var\(--color-ink\); font-weight: 600; \}/);
   });
-  it('de regel onder de chips in de Briefing heeft een vaste hoogte', () => {
-    expect(briefing).toContain('className="min-h-[40px] text-sm leading-snug" style={dim}>{model.startLine}');
+  it('tijdens het zoeken heeft de adviesregel een vaste hoogte van twee regels, en de terugvalregel staat bij de chips', async () => {
+    const line = (await import('./PlaceAdviceLine.tsx?raw')).default as string;
+    expect(line).toContain("const TWO_LINES = '2.75rem';");
+    expect(line).toContain('minHeight: TWO_LINES');
+    expect(briefing).toContain('{model.startLine ? <p role="status" className="text-sm leading-snug" style={dim}>{model.startLine}</p> : null}');
   });
   it('de balk stopt zijn frames na twee keer de grens', () => {
     expect(searching).toContain('BAR_STOP_FACTOR * limitMs) frame = requestAnimationFrame(tick)');

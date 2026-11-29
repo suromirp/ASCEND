@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MetaRepo, wipeAllData } from './database';
 import { buildBackupEnvelope } from './backupExport';
-import { TRAINING_PLACE_KEY, getTrainingPlace, getTrainingPlaces, onTrainingPlaceChange, peekTrainingPlaces, resetTrainingPlaceCache, saveTrainingPlace } from './trainingPlace';
+import { TRAINING_PLACE_KEY, getTrainingPlace, getTrainingPlaces, onTrainingPlaceChange, peekTrainingPlaces, clearTrainingPlace, resetTrainingPlaceCache, saveTrainingPlace } from './trainingPlace';
 
 beforeEach(async () => {
   await wipeAllData();
@@ -26,6 +26,14 @@ describe('de keuze Waar train je? op dit toestel', () => {
     await saveTrainingPlace('nieuw', '2026-11-12', 'run_outdoor', '2026-11-11');
     expect(await getTrainingPlace('oud')).toBeUndefined();
     expect(await getTrainingPlace('nieuw')).toBe('run_outdoor');
+  });
+  it('terug naar het advies: de eigen keuze gaat weg en een andere training houdt de zijne', async () => {
+    await saveTrainingPlace('p1', '2026-11-12', 'run_treadmill', '2026-11-11');
+    await saveTrainingPlace('p2', '2026-11-12', 'run_outdoor', '2026-11-11');
+    expect(await clearTrainingPlace('p1')).toBe(true);
+    expect(await getTrainingPlace('p1')).toBeUndefined();
+    expect(await getTrainingPlace('p2')).toBe('run_outdoor');
+    expect(peekTrainingPlaces()).toEqual({ p2: 'run_outdoor' });
   });
   it('staat niet in de export en niet in een back-up', async () => {
     await saveTrainingPlace('p1', '2026-11-12', 'run_treadmill', '2026-11-11');

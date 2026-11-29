@@ -20,7 +20,7 @@ import type { RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../mode
 import { useAppData } from '../state/AppDataContext';
 import { judgmentOptions, pacesFromLogs } from '../engine/testJudgment';
 import { loadBodyKg } from '../engine/weightTrend';
-import { resolveRouteStyle, roundStart, routeTarget, runPaceSecKm, walkKind } from '../engine/routeTarget';
+import { firstLoopStyle, roundStart, routeTarget, runPaceSecKm, walkKind } from '../engine/routeTarget';
 import { mapAgeLine, plansWithPriority, renotedProposal, searchLines, type LoopPriority, type PlanOutcome } from '../engine/routePlanner';
 import { driveLimitMinutes, loopChoiceRows, outdoorPlus, resolveAscentLength, resolveDriveLimit, resolveLoopPriority, type LoopChoiceRow, type OutdoorPlus } from '../engine/routeClimbPlan';
 import { mapMissing, mapRetryLine, type MapRetryState } from '../engine/routeSheet';
@@ -72,6 +72,8 @@ export interface RouteSearchModel {
   startChip: string;
   // De bewaarde plekken voor het blad Andere plek: Thuis bovenaan, dan de rest (engine/places.ts#savedStartChips).
   savedStarts: StartChip[];
+  // Je bewaarde plekken, Thuis erbij (voor de plekregel, engine/placeAdvice.ts).
+  savedPlaces?: Place[];
   // De plek die nu bij Start bij gekozen is (een bewaarde of gezochte plek, geen getikt punt), en Thuis
   // als die gelezen is: voor het weer van de gekozen plek in de Briefing (engine/placeWeather.ts).
   placeStart: { name: string; point: RoutePoint } | undefined;
@@ -181,7 +183,7 @@ export interface RouteSearchModel {
 
 export type RouteSearchFor = { template: SessionTemplate; walk?: undefined } | { template?: undefined; walk: RouteTarget };
 
-export function useRouteSearch({ template, walk, date, closing = false, enabled = true, sessionId }: RouteSearchFor & { date: string; closing?: boolean; enabled?: boolean; sessionId?: string }): RouteSearchModel {
+export function useRouteSearch({ template, walk, date, closing = false, enabled = true, sessionId, modalityKey }: RouteSearchFor & { date: string; closing?: boolean; enabled?: boolean; sessionId?: string; modalityKey?: string }): RouteSearchModel {
   const { settings, program, sessionLogs, updateSettings, weather } = useAppData();
   const place = settings.homeLocation;
   const lat = place?.lat;
@@ -238,15 +240,16 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
       otherStop.current?.abort();
     };
   }, []);
-  const first = resolveRouteStyle(settings.routeStyle);
   // Grote wegen mijden in de aanvraag aan de routeplanner (standaard aan).
   const avoidBigRoads = settings.routeAvoidBigRoads !== false;
   // Een wandeltraining rekent met je lichaamsgewicht voor de rugzak op je eigen klimtempo (engine/hikeTarget.ts).
   // Eén keer per training, logs of instellingen: het klimtempo en de testtempo's lopen alle logs door.
   const trainingTarget = useMemo(
-    () => walk ?? routeTarget({ template, date, program, logs: sessionLogs, testPace: pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces?.easy, bodyKg: loadBodyKg(settings) }),
-    [walk, template, date, program, sessionLogs, settings],
+    () => walk ?? routeTarget({ template, date, program, logs: sessionLogs, testPace: pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces?.easy, bodyKg: loadBodyKg(settings), ...(modalityKey ? { modalityKey } : {}) }),
+    [walk, template, date, program, sessionLogs, settings, modalityKey],
   );
+  // De eerste lus volgt de training: Heen en weer bij herhalingen op een helling, anders de instelling Soort lus.
+  const first = firstLoopStyle(trainingTarget, settings.routeStyle);
 
   const paceSecKm = useMemo(
     () => (walk || !template || walkKind(template) ? undefined : runPaceSecKm(sessionLogs, template.id, date, pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces?.easy)),
@@ -629,6 +632,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     startChips: chips,
     startChip: chipKey,
     savedStarts: savedStartChips(allPlaces),
+    savedPlaces: allPlaces,
     placeStart: startPlace && !mapStart ? { name: startPlace.name, point: startPlace.point } : undefined,
     homePoint: saved ?? undefined,
     pickStart,
