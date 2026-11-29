@@ -153,7 +153,6 @@ Nieuwste eerst. Van deze besluiten geldt alleen nog wat achter "Geldt nog" staat
 - [visie/Sporten die meetellen.md](../visie/Sporten%20die%20meetellen.md): Ontwerp van 27 oktober 2026 voor sporten die meetellen in belasting en beenindex, met een rol per sport; besloten in de besluiten over sporten.
 - [visie/Trainingswetenschap.md](../visie/Trainingswetenschap.md): Visierapport van 21 oktober 2026 over de stap van nette planner naar slimme coach, bekeken vanuit de engine.
 - [visie/Zonder doel.md](../visie/Zonder%20doel.md): Ontwerp van 27 oktober 2026 voor trainen zonder doel: richting, weekbudget, golven en terugblik; samengevat in `docs/beslissingen/2026-10-31-richting-en-weekbudget.md`.
-- [werkbriefjes/_sherpa-plekregel-keuzes.md](../werkbriefjes/_sherpa-plekregel-keuzes.md): Tijdelijk verslag van de bouwer bij I-173 en I-174 (engine-deel): de plekregel placeAdvice, de vorm van de lus naar de soort training (de brug), de namen Rondje en Heen en weer en de instelling Wanneer adviseert de app de rit, met de keuzes die de opdracht openliet.
 
 ## Vervangen of verouderd
 

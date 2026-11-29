@@ -3,8 +3,11 @@
 ## Bouwronde 29 november B (branch claude/bouwronde-29nov-b, I-173 en I-174)
 
 - Opdracht coördinator: placeAdvice (rijden, heuvel dichterbij, thuis), precies één nieuwe instelling "Wanneer adviseert de app de rit" (3 keer advies, Vaker 2, Zelden 4, Nooit), buitenklok, herhalingen alleen bij heuveltraining, advies eerst in Briefing en routeblad, nieuw besluit dat 2026-11-12-route-blok vervangt. Forge niet aanraken (andere bouwer). Poorten Warden, Lookout 360/390/412, Pathfinder.
-- Engine klaar (Sherpa opus, b2658859): placeAdvice.ts, brug-fout met test, Rondje en Heen en weer, instelling routeDriveFactor. Keuzes in docs/werkbriefjes/_sherpa-plekregel-keuzes.md (gaat naar het besluit, daarna weg). Geen stand `here`: haalt de lus het, dan none/fits.
-- UI loopt (Sherpa sonnet). Daarna besluit, poorten, rebase op origin/main, squash, backlog:bij, melding naar session_01LnDpSjkesdr3Yd8mZZV9XL "Bouwronde 29 nov B klaar" met screenshot Briefing 412.
+- Engine en UI klaar en na review hersteld (df287d11, ee815982). Besluit docs/beslissingen/2026-11-29-advies-eerst.md vervangt 2026-11-12-route-blok; de eigen keuzes van de bouwers staan erin, de tijdelijke _sherpa-keuzebestanden zijn weg.
+- Poorten: Warden 7 Moet, allemaal hersteld. Pathfinder Moet 2 en 3 hersteld, Moet 1 (regel boven de hartkaart) afgewezen: het ontwerp zet de regel onder de hartkaart. Lookout 360/390/412 groen na herstel (amber, één foutregel, bergop wandelen).
+- Origin/main gemerged in plaats van gerebased: de rebase gaf bij elke commit conflicten in gegenereerde bestanden. Voor de squash is de uitkomst gelijk. Na de merge zijn tsc, lint, build en vitest groen (862 bestanden, 13065 tests).
+- Open (Inbox): waarom Heen en weer wegvalt bij een heuveltraining (de regel zegt het nu wel), clearTrainingPlace herstelt de cache niet bij een fout, het voorstel "maak hem langer en rijd" bestaat nog niet, een sleuteltocht wordt niet herkend.
+- Lokaal zijn er twee stashes ("verouderde werkmap ..."); die mogen weg.
 
 ## Bouwronde 29 november (extra, branch claude/bouwronde-29nov)
 

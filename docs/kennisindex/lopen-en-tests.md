@@ -88,8 +88,6 @@ Nieuwste eerst. Van deze besluiten geldt alleen nog wat achter "Geldt nog" staat
 - [visie/Ontwerp Na een loop één moment.md](../visie/Ontwerp%20Na%20een%20loop%20%C3%A9%C3%A9n%20moment.md): Ontwerpvoorstel van 23 november 2026 voor I-34: na een loop één moment in plaats van zes tot acht lagen, plus Gidsen, Forge-instellingen en instellingen per onderwerp.
 - [visie/Plek route per training.md](../visie/Plek%20route%20per%20training.md): Advies van Pathfinder van 25 november 2026 voor route per geplande training (I-160): de ingang is de Briefing, een stille regel in Week en op Vandaag, Trainingsplekken als tik uit het Route-blok, de rijtijd naar heuvels in het blad Weer en kleding; besluit `docs/beslissingen/2026-11-24-route-per-training.md`.
 - [visie/Run in detail.md](../visie/Run%20in%20detail.md): Ontwerp van 27 oktober 2026 voor het scherm Run in detail; besloten in `docs/beslissingen/2026-10-27-run-in-detail-gegevens.md`.
-- [werkbriefjes/_sherpa-adviesui-keuzes.md](../werkbriefjes/_sherpa-adviesui-keuzes.md): Tijdelijk verslag van de bouwer bij I-173 en I-174 (UI-deel): de adviesregel in de Briefing, het blad Anders kiezen, het routeblad zonder dubbele rijen en de keuzes die de opdracht openliet.
-- [werkbriefjes/_sherpa-plekregel-keuzes.md](../werkbriefjes/_sherpa-plekregel-keuzes.md): Tijdelijk verslag van de bouwer bij I-173 en I-174 (engine-deel): de plekregel placeAdvice, de vorm van de lus naar de soort training (de brug), de namen Rondje en Heen en weer en de instelling Wanneer adviseert de app de rit, met de keuzes die de opdracht openliet.
 
 ## Vervangen of verouderd
 
