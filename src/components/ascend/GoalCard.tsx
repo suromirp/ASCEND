@@ -93,9 +93,10 @@ export const GoalCard = forwardRef<HTMLDivElement, {
           </button>
           <div className="min-w-0 flex-1">
             <button type="button" onClick={onDetails} data-sheet-from className="block w-full min-h-[44px] text-left">
-              <span className="flex items-center gap-1 font-display text-xl leading-snug" style={{ color: 'var(--color-ink)' }}>
-                <span className="min-w-0">{goal.name || 'Naamloos doel'}</span>
-                <span className="shrink-0" style={{ color: 'var(--color-ink-dim)' }}><Icon name="verder" size={18} /></span>
+              {/* Het pijltje staat in de regel achter het laatste woord, zodat een lange naam het niet overlapt (360 px). */}
+              <span className="block break-words font-display text-xl leading-snug" style={{ color: 'var(--color-ink)' }}>
+                {goal.name || 'Naamloos doel'}
+                <span className="ml-1 inline-block align-middle" style={{ color: 'var(--color-ink-dim)' }}><Icon name="verder" size={18} /></span>
               </span>
               <span className="mt-0.5 block text-sm tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
                 {goal.targetDate && <>{formatShortDateNL(goal.targetDate)} · </>}

@@ -10,25 +10,19 @@ Ascend
 
 --- kaart 1 ---
 [knop: 00%] (aria: Lange tocht, alles over dit doel)
-[knop: Lange tocht15 maart 2027 · 20 wekenMeerdaagse tocht met hutten]
+[knop: Lange tocht15 mrt 2027 · 20 weken]
 [knop: Top] (aria: Label Top, wijzigen)
 [knop: Verplaats Lange tocht. Spatie pakt op, pijltjes verplaatsen, spatie laat los.]
-Hier doe je het voor. Tien dagen rustiger ervoor.
 Klaar voor je doel
-Dit telt één ding dat de tocht vraagt: je langste dag 0 min van 150 uur.
-[knop: Waar staat dit op?]
-Langste dag
+Langste dagmeeste winst
 0 min van 150 uur
 [label: Langste dag]
-Hier is nog het meeste te winnen: langste dag, 0 min van 150 uur.
-Volgende sleuteltraining · zo 1 nov. Lange duurloop, 50 minuten.
 [knop: ReisplannerNu: Haal kaarten en de GPX van elke etappe offline binnen · kan nog tot zondag]
 [knop: Paklijst]
 [knop: Etappes]
 [knop: Onderweg]
 [knop: Kennisbank]
-[knop: Meer over dit doel]
-[knop: Inklappen]
+[knop: Sleuteltrainingzo 1 nov · Lange duurloop]
 
 --- kaart 2 ---
 [knop: Tochten]
