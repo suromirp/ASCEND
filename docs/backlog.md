@@ -7,10 +7,11 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-221. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-222. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 - [I-210] (29 november) Een route uit een horlogeloop bewaren bij de plek. Wacht op de eigenaar: het spoor van een loop wordt nooit bewaard, dus eerst zijn keuze. Zie de regel Plekken en routes, rest in de Bouwrij.
 - [I-213] (29 november, eigenaar) MacroFactor eruit: UI-ingangen en instellingen van MacroFactor Workouts weg, het gewicht blijft, oude logs blijven leesbaar.
+- [I-222] (29 november) Rest van I-216 na de poorten: bij plekadvies home of fits toont Andere plek toch In de buurt (afdwingen in TrainingBriefing of usePlaceAdvice); zonder terreintoestemming geen hint in het blad; terugval naar 25 km niet gemeten tegen Overpass.
 - [I-219] (29 november, eigenaar) Geen actuele kaart van de omgeving bij een nieuwe plek of startpunt. Onderzoek klaar in `docs/onderzoek/Kaart van de omgeving betrouwbaar.md`: terugval op de dichtstbijzijnde bewaarde kaart als oud, 90 dagen en 30 plekken instelbaar, vooraf ophalen bij een bewaarde plek, lichtere vraag, na een 429 minstens 30 s. Eigenaar: Sherpa Plekken bouwt het na I-218, I-216 en I-210.
 - [I-220] (29 november, eigenaar) Spoor 10 regel 4: amber alleen voor waarschuwing; de beendag op Stand en "wat vermoeid" worden sage, amber kopjes gedempt met een stip. Besluit `docs/beslissingen/2026-11-29-regel-4-beendag-sage.md`, keuze van de eigenaar: beide naar sage. Daarna regel 5 en regel 2.
 - [I-221] (29 november, eigenaar) Spoor 10 regel 6: rond de missie beslissing, melding of tip; de back-up op Vandaag wordt één rij met een pijltje, knoppen in het blad. Besluit `docs/beslissingen/2026-11-29-regel-6-drie-soorten.md`. Raakt `engine/todayCards.ts`: eigen bouwmoment met Warden en Lookout.
