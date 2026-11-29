@@ -47,12 +47,14 @@ export function PlacePickSheet({ places, onSaved, onClose }: {
   const field = useRef<HTMLInputElement>(null);
   const alive = useRef(true);
   const id = useRef(makeId('place'));
+  const focusAtOpen = useRef(!places.some((p) => p.home));
 
   useEffect(() => {
     alive.current = true;
     const s = createPlaceSearch(setView);
     session.current = s;
-    field.current?.focus({ preventScroll: true });
+    // Met Thuis staat de kaart er al: dan geen toetsenbord eroverheen. Zonder Thuis is het veld het enige.
+    if (focusAtOpen.current) field.current?.focus({ preventScroll: true });
     return () => {
       alive.current = false;
       s.close();
@@ -88,11 +90,13 @@ export function PlacePickSheet({ places, onSaved, onClose }: {
     const place = newPlaceFromPin(pin, check.name, found, todayISO(), id.current);
     setBusy(true);
     setFailed(false);
+    // Valt de grens af en lukt het daarna toch, dan bewaart een tweede tik dezelfde plek: het id blijft gelijk.
     const ok = await withTimeout(savePlace(place), SAVE_LIMIT_MS).catch(() => false);
+    // Ook als het blad intussen dicht is: de pagina toont de uitkomst en leest de lijst opnieuw.
+    if (ok) onSaved(place);
     if (!alive.current) return;
     setBusy(false);
     if (!ok) return setFailed(true);
-    onSaved(place);
     requestClose();
   }
 
@@ -181,7 +185,7 @@ export function PlacePickSheet({ places, onSaved, onClose }: {
                 {check.kind === 'near'
                   ? <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{check.line}</p>
                   : <PrimaryButton disabled={check.kind !== 'ready' || busy} onClick={() => void save()}>Bewaar plek</PrimaryButton>}
-                {failed && <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{NEW_PLACE_FAILED}</p>}
+                {failed && <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{NEW_PLACE_FAILED}</p>}
               </>
             )}
           </Card>
