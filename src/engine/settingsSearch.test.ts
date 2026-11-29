@@ -22,6 +22,12 @@ describe('searchSettings', () => {
     expect(ids('alcohol')).toEqual(expect.arrayContaining(['wat-teken', 'wat-oorzaak', 'wat-test']));
   });
 
+  it('macrofactor vindt alleen nog het gewicht (I-213: MacroFactor Workouts is eruit)', () => {
+    const found = SETTINGS_INDEX.filter((i) => ids('macrofactor').includes(i.id));
+    expect(found.length).toBeGreaterThan(0);
+    for (const i of found) expect(['koppelingen', 'lichaam'], i.id).toContain(placementOf(i.id)?.page);
+  });
+
   it('geeft niets bij een lege zoekopdracht', () => {
     expect(ids('')).toEqual([]);
     expect(ids('   ')).toEqual([]);

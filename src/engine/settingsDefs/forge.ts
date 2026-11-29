@@ -10,16 +10,6 @@ import type { SettingDef } from './types';
 
 // De keuzes van deze groep, onder hun oude sleutel in CHOICES (data/settingsChoices.ts leest ze hier).
 export const FORGE_CHOICES = {
-  kracht: def({
-    group: 'Forge',
-    title: 'Sets en gewichten',
-    line: 'Waar je je krachttraining bijhoudt.',
-    advice: 'ascend' as 'ascend' | 'macrofactor',
-    options: [
-      { value: 'ascend', label: 'In ASCEND', note: 'Invullen na je training', short: 'In ASCEND' },
-      { value: 'macrofactor', label: 'In MacroFactor', note: 'Hier één tik om af te vinken', short: 'In MacroFactor' },
-    ],
-  }),
   volgorde: def({
     group: 'Forge',
     title: 'Eerst ophogen',
@@ -137,7 +127,7 @@ export const FORGE_CHOICES = {
     line: 'Wat de kaart van een oefening laat zien. Op de kaart zelf kun je ook wisselen.',
     advice: 'one_rm' as 'one_rm' | 'work_weight',
     options: [
-      { value: 'one_rm', label: '1RM', note: 'Je geschatte 1RM, met die van MacroFactor ernaast', short: '1RM' },
+      { value: 'one_rm', label: '1RM', note: 'Je geschatte 1RM', short: '1RM' },
       { value: 'work_weight', label: 'Werkgewicht', note: 'Wat je bij je herhalingen aankunt', short: 'Werkgewicht' },
     ],
   }),
@@ -348,31 +338,10 @@ export const FORGE: SettingDef[] = [
     title: 'Kracht meerekenen (Forge)',
     rowTitle: 'Kracht meerekenen',
     adviceTitle: 'Kracht meerekenen',
-    note: 'Je krachttrainingen uit MacroFactor tellen stil mee, met een voorstel voor wat je de volgende keer kunt doen.',
-    keywords: ['forge', 'kracht', 'gym', 'sets', 'gewicht', 'progressie', 'voorstel', 'rir', 'macrofactor'],
+    note: 'Je krachttrainingen tellen stil mee, met een voorstel voor wat je de volgende keer kunt doen.',
+    keywords: ['forge', 'kracht', 'gym', 'sets', 'gewicht', 'progressie', 'voorstel', 'rir'],
     route: '/forge',
     help: true,
-  },
-  {
-    id: 'kracht',
-    page: 'forge',
-    place: { row: true },
-    title: 'Krachttraining bijhouden',
-    rowTitle: 'Sets en gewichten',
-    note: 'Of je sets en gewichten in ASCEND of in MacroFactor bijhoudt, en hoe lang een training duurt.',
-    keywords: ['kracht', 'gym', 'sets', 'herhalingen', 'reps', 'macrofactor', 'duur', 'fitness'],
-    help: true,
-    helpKey: 'krachtBijhouden',
-    choice: { key: 'kracht', def: FORGE_CHOICES.kracht },
-  },
-  {
-    id: 'forge-programma',
-    page: 'forge',
-    place: { row: true },
-    title: 'Programma uit MacroFactor',
-    note: 'Je krachttrainingen volgen het programma uit je MacroFactor-export, per week, of weer dat van ASCEND.',
-    keywords: ['forge', 'programma', 'schema', 'macrofactor', 'oefeningen', 'sets', 'herhalingen', 'rir', 'loslaten', 'cycle', 'week'],
-    showWhen: [B.mf],
   },
   {
     id: 'forge-volgorde',
@@ -440,7 +409,7 @@ export const FORGE: SettingDef[] = [
     place: { in: 'bundel-weergave' },
     title: 'Hoe goed kent Forge je',
     note: 'Een blok op de Forge-pagina: voorspelling, bijsturen en sterker worden, gemeten aan je trainingen van de laatste vier weken. Het verandert je plan nooit.',
-    keywords: ['forge', 'kent', 'kalibratie', 'voorspelling', 'raak', 'bijgestuurd', 'sterker', 'nauwkeurig', 'hoe goed', 'macrofactor', 'eigen trainingen'],
+    keywords: ['forge', 'kent', 'kalibratie', 'voorspelling', 'raak', 'bijgestuurd', 'sterker', 'nauwkeurig', 'hoe goed', 'eigen trainingen'],
     help: true,
     helpKey: 'forgeKentJe',
     showWhen: [B.forge],
@@ -458,18 +427,6 @@ export const FORGE: SettingDef[] = [
     helpKey: 'forgeWeergave',
     choice: { key: 'forgeWeergave', def: FORGE_CHOICES.forgeWeergave },
     showWhen: [B.forge, B.oneRm],
-  },
-  {
-    id: 'forge-1rm-macrofactor',
-    page: 'forge',
-    place: { in: 'bundel-weergave' },
-    title: 'MacroFactor-1RM erbij tonen',
-    rowTitle: 'MacroFactor-1RM erbij',
-    note: 'Bij de geschatte 1RM staat de 1RM uit je MacroFactor-export, met de datum. Uit: alleen de schatting van ASCEND.',
-    keywords: ['forge', '1rm', 'macrofactor', 'one rep max', 'maximum', 'schatting', 'vergelijken', 'kracht', 'weergave op forge'],
-    help: true,
-    helpKey: 'forge1rmMacrofactor',
-    showWhen: [B.forge, B.oneRm, B.mf],
   },
   {
     id: 'forge-vergelijken',
@@ -555,7 +512,6 @@ export const FORGE: SettingDef[] = [
     sheet: { eyebrow: 'Forge', title: 'Rusttimer', line: 'Na elke werkset en na je laatste opwarmset.' },
     help: true,
     helpKey: 'bundelRusttimer',
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-rust',
@@ -564,7 +520,6 @@ export const FORGE: SettingDef[] = [
     title: 'Rusttimer vanzelf',
     note: 'De rusttimer start na elke werkset en na je laatste opwarmset, met een tijd per oefening.',
     keywords: ['forge', 'kracht', 'rust', 'rusttijd', 'timer', 'pauze', 'sets', 'workout', 'rusttimer'],
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-signaal',
@@ -574,7 +529,7 @@ export const FORGE: SettingDef[] = [
     note: 'Geluid en trillen, alleen een van de twee, of niets.',
     keywords: ['forge', 'rust', 'timer', 'geluid', 'trillen', 'piep', 'ping', 'melding', 'rusttimer'],
     choice: { key: 'restsignaal', def: FORGE_CHOICES.restsignaal },
-    showWhen: [B.inApp, B.restAuto],
+    showWhen: [B.restAuto],
   },
   {
     id: 'forge-geluid',
@@ -584,7 +539,7 @@ export const FORGE: SettingDef[] = [
     note: 'Negen klanken: pickel, cornu, vikinghoorn, trommel, bronzen klokken, hyōshigi, tempelbel, heldere bel of lier. Het trillen volgt zijn ritme.',
     keywords: ['forge', 'rust', 'timer', 'geluid', 'toon', 'bel', 'pickel', 'cornu', 'hoorn', 'vikinghoorn', 'trommel', 'klokken', 'hyoshigi', 'tempelbel', 'gong', 'lier', 'trillen', 'ritme', 'rusttimer', 'luister'],
     choice: { key: 'rustgeluid', def: FORGE_CHOICES.rustgeluid },
-    showWhen: [B.inApp, B.restAuto, B.restAlert],
+    showWhen: [B.restAuto, B.restAlert],
   },
   {
     id: 'forge-volume',
@@ -594,7 +549,7 @@ export const FORGE: SettingDef[] = [
     note: 'Zacht, normaal of duidelijk, altijd onder dezelfde piek. In de Android-app gaat je muziek even zachter.',
     keywords: ['forge', 'rust', 'volume', 'hard', 'zacht', 'luid', 'koptelefoon', 'muziek', 'oordopjes', 'rustbel', 'rusttimer'],
     choice: { key: 'rustvolume', def: FORGE_CHOICES.rustvolume },
-    showWhen: [B.inApp, B.restAuto, B.restAlert],
+    showWhen: [B.restAuto, B.restAlert],
   },
   {
     id: 'forge-vooraf',
@@ -603,7 +558,7 @@ export const FORGE: SettingDef[] = [
     title: 'Vooraankondiging',
     note: 'Een zachte tik 10 seconden voor het einde van de rust.',
     keywords: ['forge', 'rust', 'tik', 'vooraf', 'aftellen', 'waarschuwing', '10 seconden', 'rusttimer'],
-    showWhen: [B.inApp, B.restAuto, B.restAlert],
+    showWhen: [B.restAuto, B.restAlert],
   },
   {
     id: 'forge-oefening-klank',
@@ -612,7 +567,7 @@ export const FORGE: SettingDef[] = [
     title: 'Klank bij nieuwe oefening',
     note: 'Na de laatste set van een oefening klinkt de bel twee keer, de tweede lager.',
     keywords: ['forge', 'rust', 'oefening', 'klank', 'geluid', 'volgende', 'set', 'rusttimer'],
-    showWhen: [B.inApp, B.restAuto, B.restAlert],
+    showWhen: [B.restAuto, B.restAlert],
   },
   {
     id: 'forge-scherm',
@@ -633,7 +588,7 @@ export const FORGE: SettingDef[] = [
     keywords: ['forge', 'kracht', 'bijsturen', 'lichter', 'gewicht', 'te zwaar', 'workout', 'voorstel'],
     help: true,
     helpKey: 'forgeBijsturen',
-    showWhen: [B.forge, B.inApp],
+    showWhen: [B.forge],
   },
   {
     id: 'forge-spotter',
@@ -644,7 +599,7 @@ export const FORGE: SettingDef[] = [
     keywords: ['forge', 'kracht', 'spotter', 'falen', 'tot het uiterste', 'veilig', 'veiligheid', 'bankdrukken', 'squat', 'stang', 'reserve', 'rir', 'alleen trainen'],
     help: true,
     helpKey: 'forgeSpotter',
-    showWhen: [B.forge, B.inApp],
+    showWhen: [B.forge],
   },
   {
     id: 'bundel-sportschool',
@@ -673,7 +628,7 @@ export const FORGE: SettingDef[] = [
     note: 'Heeft je sportschool veiligheidsarmen of een rek met vangers, dan mag je gerust tot het uiterste. Forge schrijft dan geen extra reserve voor.',
     keywords: ['forge', 'sportschool', 'veiligheidsarmen', 'vangers', 'rek', 'safety', 'spotter', 'falen', 'squat rack', 'power rack', 'mijn sportschool'],
     help: true,
-    showWhen: [B.forge, B.inApp],
+    showWhen: [B.forge],
   },
   {
     id: 'opwarm-gereedschap',
@@ -794,7 +749,6 @@ export const FORGE: SettingDef[] = [
     sheet: { eyebrow: 'Forge', title: 'Hoogstens per krachttraining', line: 'Het advies: de hele training tonen, met kern, bijwerk en extra. Met een grens gaat eerst bijwerk weg.' },
     help: true,
     helpKey: 'forgeTijdsgrens',
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-grens-kracht',
@@ -804,7 +758,6 @@ export const FORGE: SettingDef[] = [
     note: 'Hoogstens zoveel minuten voor een krachttraining die geen beendag is. Het advies is tonen, niet inkorten.',
     keywords: ['tijdsgrens', 'hoogstens', 'kracht', 'bovenlichaam', 'minuten', 'duur', 'inkorten', 'forge'],
     choice: { key: 'grensKracht', def: FORGE_CHOICES.grensKracht },
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-grens-been',
@@ -814,7 +767,6 @@ export const FORGE: SettingDef[] = [
     note: 'Hoogstens zoveel minuten voor een zware beendag. Het advies is tonen, niet inkorten.',
     keywords: ['tijdsgrens', 'hoogstens', 'beendag', 'benen', 'onderlichaam', 'minuten', 'duur', 'inkorten', 'forge'],
     choice: { key: 'grensBeen', def: FORGE_CHOICES.grensBeen },
-    showWhen: [B.inApp],
   },
   {
     id: 'bundel-rekenmodel',
@@ -937,7 +889,6 @@ export const FORGE: SettingDef[] = [
     sheet: { eyebrow: 'Forge', title: 'Bij het invullen', line: 'Wat het workoutscherm voor je doet.' },
     help: true,
     helpKey: 'bundelInvullen',
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-oefeningen',
@@ -945,11 +896,10 @@ export const FORGE: SettingDef[] = [
     place: { in: 'bundel-invullen' },
     title: 'Oefeningen in een training',
     note: 'Een oefening per scherm, opzij vegen van oefening naar oefening met kaartjes bovenaan, of alles onder elkaar.',
-    keywords: ['oefeningen', 'vegen', 'swipen', 'opzij', 'per scherm', 'pagina', 'onder elkaar', 'lijst', 'scrollen', 'strook', 'kaartjes', 'macrofactor', 'forge', 'kracht', 'workout', 'training'],
+    keywords: ['oefeningen', 'vegen', 'swipen', 'opzij', 'per scherm', 'pagina', 'onder elkaar', 'lijst', 'scrollen', 'strook', 'kaartjes', 'forge', 'kracht', 'workout', 'training'],
     help: true,
     helpKey: 'forgeOefeningen',
     choice: { key: 'forgeOefeningen', def: FORGE_CHOICES.forgeOefeningen },
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-verloop',
@@ -961,7 +911,6 @@ export const FORGE: SettingDef[] = [
     help: true,
     helpKey: 'forgeVerloop',
     choice: { key: 'forgeVerloop', def: FORGE_CHOICES.forgeVerloop },
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-onderbreking',
@@ -973,7 +922,6 @@ export const FORGE: SettingDef[] = [
     help: true,
     helpKey: 'forgeOnderbreking',
     choice: { key: 'forgeOnderbreking', def: FORGE_CHOICES.forgeOnderbreking },
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-concept',
@@ -985,7 +933,6 @@ export const FORGE: SettingDef[] = [
     help: true,
     helpKey: 'forgeConcept',
     choice: { key: 'forgeConcept', def: FORGE_CHOICES.forgeConcept },
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-vegen',
@@ -996,7 +943,6 @@ export const FORGE: SettingDef[] = [
     keywords: ['vegen', 'swipen', 'veeg', 'verwijderen', 'set', 'weghalen', 'wissen', 'forge', 'kracht', 'workout', 'training'],
     help: true,
     helpKey: 'forgeVegen',
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-rir-vooraf',
@@ -1008,7 +954,6 @@ export const FORGE: SettingDef[] = [
     help: true,
     helpKey: 'forgeRirVooraf',
     choice: { key: 'rirVooraf', def: FORGE_CHOICES.rirVooraf },
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-rir-snel',
@@ -1021,7 +966,6 @@ export const FORGE: SettingDef[] = [
     help: true,
     helpKey: 'forgeRirSnel',
     choice: { key: 'rirSnel', def: FORGE_CHOICES.rirSnel },
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-stappen',
@@ -1032,7 +976,6 @@ export const FORGE: SettingDef[] = [
     keywords: ['forge', 'calisthenics', 'ladder', 'stap', 'toets', 'houding', 'seconden', 'push-up', 'optrekken', 'dip', 'bij het invullen'],
     help: true,
     helpKey: 'forgeStappen',
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-netjes',
@@ -1043,7 +986,7 @@ export const FORGE: SettingDef[] = [
     keywords: ['forge', 'calisthenics', 'ladder', 'netjes', 'vorm', 'toets', 'stap', 'bij het invullen'],
     help: true,
     helpKey: 'forgeNetjes',
-    showWhen: [B.inApp, B.ladderRow],
+    showWhen: [B.ladderRow],
   },
   {
     id: 'forge-band',
@@ -1054,7 +997,7 @@ export const FORGE: SettingDef[] = [
     keywords: ['forge', 'calisthenics', 'band', 'elastiek', 'hulp', 'optrekken', 'pull-up', 'dip', 'ladder', 'stap', 'bij het invullen'],
     help: true,
     helpKey: 'forgeBand',
-    showWhen: [B.inApp, B.ladderRow],
+    showWhen: [B.ladderRow],
   },
   {
     id: 'forge-stapvoorstel',
@@ -1065,7 +1008,6 @@ export const FORGE: SettingDef[] = [
     keywords: ['forge', 'calisthenics', 'ladder', 'stap', 'voorstel', 'toets', 'volgende stap', 'lichtere stap', 'push-up', 'optrekken', 'dip', 'akkoord', 'bij het invullen'],
     help: true,
     helpKey: 'forgeStapVoorstel',
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-ijkset',
@@ -1077,7 +1019,6 @@ export const FORGE: SettingDef[] = [
     help: true,
     helpKey: 'forgeIJkset',
     choice: { key: 'ijkset', def: FORGE_CHOICES.ijkset },
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-soort',
@@ -1088,7 +1029,6 @@ export const FORGE: SettingDef[] = [
     keywords: ['forge', 'calisthenics', 'eigen gewicht', 'soort', 'training', 'kracht', 'samen', 'ladder', 'push-up', 'optrekken', 'dip', 'handstand', 'bovenlichaam', 'akkoord'],
     help: true,
     helpKey: 'forgeSoort',
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-doorvoeren',
@@ -1100,7 +1040,6 @@ export const FORGE: SettingDef[] = [
     help: true,
     helpKey: 'forgeDoorvoeren',
     choice: { key: 'doorvoeren', def: FORGE_CHOICES.doorvoeren },
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-schijven',
@@ -1111,7 +1050,6 @@ export const FORGE: SettingDef[] = [
     keywords: ['forge', 'schijven', 'stang', 'per kant', 'calculator', 'sets', 'workout', 'bij het invullen'],
     help: true,
     helpKey: 'forgeSchijven',
-    showWhen: [B.inApp],
   },
   {
     id: 'forge-opwarmset-later',
@@ -1122,39 +1060,6 @@ export const FORGE: SettingDef[] = [
     keywords: ['forge', 'kracht', 'opwarmen', 'opwarmset', 'aanloopset', 'warm', 'later', 'dempen', 'overslaan', 'leg press'],
     help: true,
     helpKey: 'forgeOpwarmsetLater',
-    showWhen: [B.inApp],
-  },
-  {
-    id: 'bundel-toets',
-    page: 'forge',
-    place: { row: true, advanced: true },
-    title: 'Toets tegen MacroFactor',
-    search: false,
-    sheet: { eyebrow: 'Forge', title: 'Toets tegen MacroFactor', line: 'Forge meet stil mee. Jij beslist wat je ziet.' },
-    help: true,
-    helpKey: 'forgeNaast',
-    showWhen: [B.forge, B.mf],
-  },
-  {
-    id: 'forge-naast',
-    page: 'forge',
-    place: { in: 'bundel-toets' },
-    title: 'Voorstel naast MacroFactor',
-    note: 'Onderaan Forge staat hoe vaak het voorstel van ASCEND raak was, naast dat van MacroFactor. Uit: alleen hier te zien.',
-    keywords: ['forge', 'raak', 'vergelijken', 'macrofactor', 'voorstel', 'toets', 'kracht', 'toets tegen macrofactor'],
-    help: { from: 'bundel-toets' },
-    showWhen: [B.forge, B.mf],
-  },
-  {
-    id: 'forge-sinds',
-    page: 'forge',
-    place: { in: 'bundel-toets' },
-    title: 'Stil meten sinds',
-    note: 'Vanaf welke dag Forge stil bijhoudt of een voorstel raak was. Eerder staat apart, als "alles".',
-    keywords: ['forge', 'raak', 'sinds', 'datum', 'startdatum', 'meten', 'macrofactor', 'voorstel', 'kracht', 'toets tegen macrofactor'],
-    help: true,
-    helpKey: 'forgeSinds',
-    showWhen: [B.forge, B.mf],
   },
   {
     id: 'forge-bergspieren',

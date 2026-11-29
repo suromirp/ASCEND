@@ -39,7 +39,7 @@ export function effortWords(text: string, mode: ForgeWords): string {
 }
 
 // "Wat je over had" in gewone woorden, "herhalingen in reserve (RIR)" in vaktaal: de melding bij sets uit een oudere import.
-const REFILL_END = '. Ze komen uit een oudere import. Lees je MacroFactor-export opnieuw in en tik Alles verwerken, dan komen ze erbij.';
+const REFILL_END = '. Ze komen uit een oudere import.';
 export function refillText(missing: MissingData, mode: ForgeWords): string {
   const over = mode === 'jargon' ? 'herhalingen in reserve (RIR)' : 'wat je over had';
   if (missing === 'rir') return `Deze sets staan hier nog zonder ${over}${REFILL_END}`;
@@ -47,7 +47,7 @@ export function refillText(missing: MissingData, mode: ForgeWords): string {
   return `Deze sets staan hier nog zonder ${over} en zonder de hulp van het apparaat${REFILL_END}`;
 }
 
-// De uitleg boven de lege stand van Forge: wat een set nodig heeft uit de MacroFactor-export.
+// De uitleg boven de lege stand van Forge: wat een set nodig heeft.
 export function emptyForgeNeed(mode: ForgeWords): string {
   return mode === 'jargon' ? 'de herhalingen in reserve (RIR)' : 'wat je over had';
 }

@@ -362,7 +362,6 @@ export interface AppData {
   strengthProgramStrategies: StrengthProgramStrategy[];
   // Strength sets/reps live in MacroFactor (or another app): one-tap tick-off.
   strengthExternal: boolean;
-  setStrengthExternal: (external: boolean) => Promise<void>;
   // The one currently-unresolved suggestion, if any (§5: "a review is a
   // suggestion, not an automatic rewrite") — never more than one at a time,
   // matching forecastSummary's own "single pending thing to show" shape.

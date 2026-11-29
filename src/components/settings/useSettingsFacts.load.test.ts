@@ -44,10 +44,10 @@ describe('instellingen laden per rij', () => {
     const done = loadParts(settingsParts(), (key) => (arrivedAt[key] = Date.now() - t0));
     await vi.advanceTimersByTimeAsync(50);
     // De snelle bronnen zijn er meteen, terwijl streams, kopieën, ruimte en telefoon nog wachten.
-    expect(Object.keys(arrivedAt).sort()).toEqual(['autoBackup', 'healthConnect', 'macroFactor', 'storage', 'watch']);
+    expect(Object.keys(arrivedAt).sort()).toEqual(['autoBackup', 'healthConnect', 'storage', 'watch']);
     await vi.advanceTimersByTimeAsync(10_000);
     await done;
-    expect(Object.keys(arrivedAt)).toHaveLength(9);
+    expect(Object.keys(arrivedAt)).toHaveLength(8);
     // Niets wacht langer dan een paar seconden.
     expect(Math.max(...Object.values(arrivedAt))).toBeLessThanOrEqual(4000);
   });

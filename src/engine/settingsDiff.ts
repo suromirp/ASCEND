@@ -273,13 +273,11 @@ const RULES: AdviceRule[] = [
   strengthFlag('forge-kent-je', 'knowsYou'),
   strengthFlag('forge-1rm', 'showOneRm'),
   strengthChoice('forge-weergave', 'oneRmView', 'forgeWeergave'),
-  strengthFlag('forge-1rm-macrofactor', 'showMacroFactorOneRm'),
   strengthChoice('forge-vergelijken', 'compareWeeks', 'forgeVergelijken'),
   strengthFlag('forge-extras', 'showExtras'),
   strengthFlag('forge-lijntjes', 'showTrendLines'),
   strengthChoice('forge-volgorde-lijst', 'listSort', 'forgeVolgorde'),
   strengthChoice('forge-woorden', 'words', 'forgeWoorden'),
-  strengthFlag('forge-naast', 'showComparison'),
 
   // Lichaam
   flag('vetpercentage', 'showBodyFat'),

@@ -7,7 +7,6 @@ import { healthRoundLines } from '../../engine/healthConnectRound';
 import { healthConnectPort } from '../../integrations/healthConnect';
 import { getConnection, getWatchState, type WatchActivityState } from '../../storage/externalActivities';
 import { getWatchWorkoutState } from '../../storage/watchWorkouts';
-import { getMacroFactorState, type MacroFactorState } from '../../storage/macrofactor';
 import { getPersistenceStatus, type PersistenceStatus } from '../../storage/persistence';
 import { estimateStorage } from '../../storage/storageEstimate';
 import type { StorageEstimate } from '../../engine/storageUse';
@@ -29,7 +28,6 @@ export interface Loaded {
   watch: WatchActivityState | null;
   sendEnabled: boolean;
   hrBasis?: IntervalsHrBasis;
-  macroFactor: MacroFactorState | null;
   storage: PersistenceStatus | undefined;
   snapshots: number;
   folderChosen: boolean;
@@ -72,11 +70,11 @@ async function readAutoBackupFacts(folderChosen: boolean): Promise<SettingsFacts
   };
 }
 
-export const EMPTY: Loaded = { linked: false, watch: null, sendEnabled: false, macroFactor: null, storage: undefined, snapshots: 0, folderChosen: false, notice: undefined };
+export const EMPTY: Loaded = { linked: false, watch: null, sendEnabled: false, storage: undefined, snapshots: 0, folderChosen: false, notice: undefined };
 
 // Elke bron laadt los en heeft een eigen grens (utils/loadParts.ts): een trage of hangende bron
 // houdt de andere rijen nooit tegen. Wat de grens haalt, krijgt een terugval met een zichtbare waarde.
-export const ALL_SOURCES: readonly SettingsSource[] = ['watch', 'macroFactor', 'storage', 'snapshots', 'autoBackup', 'streams', 'storageUse', 'device', 'healthConnect'];
+export const ALL_SOURCES: readonly SettingsSource[] = ['watch', 'storage', 'snapshots', 'autoBackup', 'streams', 'storageUse', 'device', 'healthConnect'];
 
 export function settingsParts(): Part<SettingsSource, Loaded>[] {
   return [
@@ -93,7 +91,6 @@ export function settingsParts(): Part<SettingsSource, Loaded>[] {
         return { linked: !!connection, watch, sendEnabled: !!workouts?.enabled, hrBasis: workouts?.hrBasis, watchUnreadable: unreadable };
       },
     },
-    { key: 'macroFactor', ms: 3000, load: async () => ({ macroFactor: await getMacroFactorState() }) },
     { key: 'storage', ms: 3000, load: async () => ({ storage: await getPersistenceStatus() }) },
     { key: 'snapshots', ms: 4000, load: async () => ({ snapshots: (await listSnapshots()).length }) },
     {

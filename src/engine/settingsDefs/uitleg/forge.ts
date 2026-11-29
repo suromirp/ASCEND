@@ -14,14 +14,6 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Je planning', text: 'verandert er niet door.' },
     ],
   },
-  kracht: {
-    title: 'Waar je sets bijhoudt',
-    lead: 'Houd je je sets bij in ASCEND of in MacroFactor?',
-    points: [
-      { head: 'In ASCEND', text: 'je vult ze in tijdens je training, met de rusttimer en voorstellen per set.' },
-      { head: 'In MacroFactor', text: 'ze komen uit je export en het workoutscherm is om mee te kijken.' },
-    ],
-  },
   'forge-volgorde': {
     title: 'Wat eerst omhoog',
     lead: 'Gaat een oefening goed, dan verhoogt Forge eerst dit. Het andere volgt als het bovenaan je bereik zit.',
@@ -60,17 +52,8 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
     title: 'Forge toont',
     lead: 'Elke oefening op Forge heeft twee kanten: je geschatte 1RM en het werkgewicht. De keuze geldt voor alle kaarten, ook als je op een kaart wisselt.',
     points: [
-      { head: '1RM', text: 'het getal van nu, de verandering over vier weken en een lijn door de tijd. Een 1RM uit MacroFactor staat ernaast.' },
+      { head: '1RM', text: 'het getal van nu, de verandering over vier weken en een lijn door de tijd.' },
       { head: 'Werkgewicht', text: 'wat je volgens de schatting aankunt bij de herhalingen van die oefening, met de lijn van eerder.' },
-    ],
-  },
-  'forge-1rm-macrofactor': {
-    title: 'MacroFactor-1RM erbij',
-    lead: 'MacroFactor schat ook een 1RM. Die staat naast de jouwe, zonder ze te mengen.',
-    points: [
-      { head: 'Waar het vandaan komt', text: 'het blad "Exercises - 1-RM" van de volledige export. Lees de export opnieuw in voor nieuwe dagen.' },
-      { head: 'Twee getallen', text: 'MacroFactor rekent anders, dus ze kunnen verschillen. Gebruik ze voor de richting, niet als maximum dat je moet halen.' },
-      { head: 'Uit', text: 'alleen de schatting van ASCEND. Wat je inlas blijft bewaard.' },
     ],
   },
   'forge-vergelijken': {
@@ -146,7 +129,7 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
     lead: 'Een stang op je borst of je schouders kan je klem zetten als je tot het uiterste gaat. Daarom schrijft Forge hier minstens 1 herhaling in reserve voor.',
     points: [
       { head: 'Welke oefeningen', text: 'bankdrukken en schuin bankdrukken met een stang, en squatten met de stang op je rug of voor je. Toestellen, kabels en dumbbells niet.' },
-      { head: 'Nooit een slot', text: 'een klein teken bij de eerste set legt het uit. Ging het tot 0, vul dan 0 in: dat wordt bewaard zoals je het deed. Een bewuste 1 waar MacroFactor 0 voorschreef, telt niet als misser.' },
+      { head: 'Nooit een slot', text: 'een klein teken bij de eerste set legt het uit. Ging het tot 0, vul dan 0 in: dat wordt bewaard zoals je het deed. Een bewuste 1 waar 0 voorgeschreven stond, telt niet als misser.' },
       { head: 'Veiligheidsarmen', text: 'heeft je sportschool die of een rek met vangers, zet dat aan bij Je sportschool. Dan mag het 0 zijn.' },
     ],
   },
@@ -156,7 +139,6 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
     points: [
       { head: 'Wat erbij hoort', text: 'de stangen, schijven en dumbbells, de gewichten per toestel en wat bekend is over de gewichten die je gebruikte.' },
       { head: 'Je log', text: 'een nieuwe krachttraining onthoudt zijn sportschool. Oudere trainingen hebben dat niet en tellen overal mee.' },
-      { head: 'MacroFactor', text: 'eindigt de naam van een workout op " @ " en de naam van een sportschool, dan hoort hij daarbij.' },
     ],
   },
   spotterrek: {
@@ -305,13 +287,12 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
     title: 'Bij het invullen',
     lead: 'Drie keuzes over wat het workoutscherm voor je doet terwijl je sets invult.',
     points: [
-      { head: 'Alleen met sets in ASCEND', text: 'houd je je sets in MacroFactor bij, dan is het workoutscherm om mee te kijken en doen deze keuzes niets. Ze verdwijnen dan uit beeld.' },
       { head: 'Terugzetten', text: 'kan per keuze, of met Terug naar het advies bovenaan Instellingen.' },
     ],
   },
   'forge-oefeningen': {
     title: 'Oefeningen in een training',
-    lead: 'Een oefening per scherm: je veegt opzij naar de volgende, zoals in MacroFactor. Bovenaan staat een strook met een kaartje per oefening.',
+    lead: 'Een oefening per scherm: je veegt opzij naar de volgende, Bovenaan staat een strook met een kaartje per oefening.',
     points: [
       { head: 'Een per scherm', text: 'het advies. Een tik op een kaartje springt naar die oefening. Een afgeronde heeft een vinkje.' },
       { head: 'Een set verwijderen', text: 'veeg op het nummer of het voorschrift van de set naar links. Elders op het scherm wisselt vegen van oefening.' },
@@ -448,23 +429,6 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Aan', text: 'de set blijft staan, gedempt, met één zin waarom. Afvinken telt als opwarmset, laten liggen telt niet als gemist.' },
       { head: 'Gewoon', text: 'bij een nieuwe spiergroep of een nieuwe beweging, en bij de stappen naar een zware topset.' },
       { head: 'Uit', text: 'elke opwarmset staat er zoals altijd.' },
-    ],
-  },
-  'bundel-toets': {
-    title: 'Voorstel naast MacroFactor',
-    lead: 'Onderaan Forge staat hoe vaak een voorstel raak was: binnen het herhalingenbereik, met de herhalingen in reserve die de training vraagt.',
-    points: [
-      { head: 'Dezelfde toets', text: 'wat je deed en het voorstel krijgen dezelfde maat. Gelijke gewichten zeggen niets.' },
-      { head: 'Een schatting', text: 'raak achteraf is een schatting uit je beste set van die dag. Pakte je in Forge het voorgestelde gewicht, dan is het wat er gebeurde.' },
-      { head: 'Uit', text: 'het blok staat niet op Forge. De stand zie je hier, onder de schakelaar.' },
-    ],
-  },
-  'forge-sinds': {
-    title: 'Stil meten sinds',
-    lead: 'De dag waarop het stille meerekenen begon. Wat daarna kwam, staat apart naast alles.',
-    points: [
-      { head: 'Standaard', text: '24 oktober 2026, de dag dat het MacroFactor-programma half af was.' },
-      { head: 'Waarom', text: 'trainingen van voor het inlezen van je programma zijn met de huidige template en instellingen achteraf herberekend, en zeggen minder.' },
     ],
   },
   'forge-bergspieren': {

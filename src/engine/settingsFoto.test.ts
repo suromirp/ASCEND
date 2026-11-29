@@ -30,7 +30,7 @@ import type { SettingsSource } from './settingsPending';
 
 const TODAY = '2026-10-22';
 const BASIS: AppSettings = { strengthTrackedExternally: false, introSoundEnabled: true };
-const ALLE_BRONNEN: SettingsSource[] = ['watch', 'macroFactor', 'storage', 'snapshots', 'autoBackup', 'streams', 'storageUse', 'device', 'healthConnect'];
+const ALLE_BRONNEN: SettingsSource[] = ['watch', 'storage', 'snapshots', 'autoBackup', 'streams', 'storageUse', 'device', 'healthConnect'];
 
 // Bijna alles anders dan het advies (kopie uit settingsDiff.test.ts).
 const ALLES_ANDERS: AppSettings = {
@@ -197,11 +197,9 @@ const vers: SettingsFacts = {
   treks: 0,
   vacations: 0,
   activeInjuries: 0,
-  strengthExternal: false,
   ambition: { chosen: 'standaard', effective: 'standaard' },
   weight: null,
   watch: null,
-  macroFactor: null,
   strengthDurations: [],
   folderSupported: false,
   folderChosen: false,
@@ -228,12 +226,10 @@ const gekoppeld: SettingsFacts = {
   treks: 2,
   vacations: 1,
   activeInjuries: 1,
-  strengthExternal: false,
   ambition: { chosen: 'stevig', effective: 'standaard', reason: 'pijn' },
   weight: { kg: 85.62, source: 'macrofactor', date: '2026-10-22', trendKg: 85.4 },
   hasBodyFat: true,
   watch: { linked: true, syncedAt: '2026-10-22T12:02:00.000Z', use: DEFAULT_WATCH_USE, autoTick: true, leads: true, sendEnabled: true, corrections: true },
-  macroFactor: { readAt: '2026-10-22T08:00:00.000Z', leads: true },
   strengthDurations: [
     { name: 'Bovenlichaam A', minutes: 55, source: 'learned', basedOn: 3 },
     { name: 'Benen A', minutes: 70, source: 'estimate', basedOn: 0 },
@@ -260,9 +256,9 @@ const gekoppeld: SettingsFacts = {
 const OPSTELLINGEN: Record<string, SettingsFacts> = {
   vers,
   gekoppeld,
-  'zonder-doel': { ...vers, settings: { strengthTrackedExternally: true, introSoundEnabled: false, beginnerStart: 'nee', startChoices: { beginnerStart: 'nee' } }, noGoal: true, strengthExternal: true, weight: { kg: 70, source: 'manual', date: '2026-10-20' }, device: 'unknown', notice: { support: 'not_installed', granted: false } },
+  'zonder-doel': { ...vers, settings: { strengthTrackedExternally: true, introSoundEnabled: false, beginnerStart: 'nee', startChoices: { beginnerStart: 'nee' } }, noGoal: true, weight: { kg: 70, source: 'manual', date: '2026-10-20' }, device: 'unknown', notice: { support: 'not_installed', granted: false } },
   laden: { ...gekoppeld, pending: ALLE_BRONNEN },
-  onbekend: { ...gekoppeld, unknown: ALLE_BRONNEN, watchUnreadable: true, macroFactor: null },
+  onbekend: { ...gekoppeld, unknown: ALLE_BRONNEN, watchUnreadable: true },
   'alles-anders': { ...gekoppeld, settings: ALLES_ANDERS },
 };
 

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateNL } from '../utils/dates';
 import { durationNote, groupSummary, rowSummary, searchValue, SUB_MAX_LENGTH, type SettingsFacts } from './settingsSummary';
 import { adviceDifferences } from './settingsDiff';
 import { PAGE_ROWS, SETTINGS_PAGES, allRowIds } from '../data/settingsLayout';
@@ -23,11 +22,9 @@ function facts(over: Partial<SettingsFacts> = {}): SettingsFacts {
     treks: 2,
     vacations: 1,
     activeInjuries: 0,
-    strengthExternal: true,
     ambition: { chosen: 'standaard', effective: 'standaard' },
     weight: { kg: 85.62, source: 'macrofactor', date: '2026-10-22' },
     watch: { linked: true, syncedAt: new Date(2026, 9, 22, 14, 2).toISOString(), use: DEFAULT_WATCH_USE, autoTick: true, leads: true, sendEnabled: true },
-    macroFactor: { readAt: '2026-10-22T08:00:00.000Z', leads: true },
     strengthDurations: [
       { name: 'Bovenlichaam A', minutes: 55, source: 'learned', basedOn: 3 },
       { name: 'Benen A', minutes: 70, source: 'learned', basedOn: 4 },
@@ -135,7 +132,7 @@ describe('rowSummary: doel en tochten', () => {
 
 describe('rowSummary: het geluid na de rust en het trillen', () => {
   // De rusttimer bestaat alleen als je sets in ASCEND bijhoudt.
-  const withForge = (strengthModel: object) => facts({ strengthExternal: false, settings: { ...facts().settings, strengthModel } });
+  const withForge = (strengthModel: object) => facts({ settings: { ...facts().settings, strengthModel } });
 
   it('bij geluid en trillen, of alleen geluid, staat de rij er gewoon', () => {
     expect(rowSummary('forge-geluid', withForge({})).hidden).toBeFalsy();
@@ -186,7 +183,6 @@ describe('rowSummary: forge', () => {
     expect(rowSummary('forge-doorvoeren', facts()).value).toBe('Gelijke sets');
     expect(rowSummary('forge-doorvoeren', facts({ settings: { ...facts().settings, strengthModel: { carryWeights: false } } })).value).toBe('Uit');
     expect(rowSummary('forge-doorvoeren', facts({ settings: { ...facts().settings, strengthModel: { carryMode: 'shift' } } })).value).toBe('Zelfde verschil');
-    expect(rowSummary('forge-programma', facts())).toEqual({ value: 'Van ASCEND', dim: true, hidden: false });
     expect(groupSummary('forge', facts())).toEqual({ value: 'Aan', sub: 'Eerst gewicht, opwarmen slim' });
   });
 
@@ -196,13 +192,6 @@ describe('rowSummary: forge', () => {
     expect(rowSummary('forge-weergave', withForge({ oneRmView: 'work_weight' })).value).toBe('Werkgewicht');
     expect(rowSummary('forge-weergave', withForge({ showOneRm: false })).hidden).toBe(true);
     expect(rowSummary('forge-weergave', withForge({ enabled: false })).hidden).toBe(true);
-  });
-
-  it('MacroFactor-1RM erbij: aan als advies, uit te zetten, weg zonder het 1RM-blok', () => {
-    const withForge = (strengthModel: object) => facts({ settings: { ...facts().settings, strengthModel } });
-    expect(rowSummary('forge-1rm-macrofactor', facts())).toEqual({ checked: true, hidden: false });
-    expect(rowSummary('forge-1rm-macrofactor', withForge({ showMacroFactorOneRm: false })).checked).toBe(false);
-    expect(rowSummary('forge-1rm-macrofactor', withForge({ showOneRm: false })).hidden).toBe(true);
   });
 
   it('Vergelijken met, extra regels en volgorde: het advies staat erin, een keuze verandert de rij, uit verbergt ze', () => {
@@ -241,23 +230,18 @@ describe('rowSummary: forge', () => {
   });
 
   it('Bijsturen staat aan, RIR vooraf staat op hint, en een keuze verandert de rij', () => {
-    const withForge = (strengthModel: object) => facts({ strengthExternal: false, settings: { ...facts().settings, strengthModel } });
+    const withForge = (strengthModel: object) => facts({ settings: { ...facts().settings, strengthModel } });
     expect(rowSummary('forge-bijsturen', withForge({}))).toEqual({ checked: true, hidden: false });
     expect(rowSummary('forge-bijsturen', withForge({ adjustLive: false })).checked).toBe(false);
     expect(rowSummary('forge-bijsturen', withForge({ enabled: false })).hidden).toBe(true);
-    // Houd je sets in MacroFactor bij, dan is het workoutscherm alleen om mee te kijken: bijsturen en de invulkeuzes doen niets.
-    for (const id of ['forge-bijsturen', 'forge-rir-vooraf', 'forge-doorvoeren', 'forge-schijven', 'forge-rust', 'bundel-rusttimer', 'bundel-invullen']) {
-      expect(rowSummary(id, facts({ strengthExternal: true })).hidden, id).toBe(true);
-    }
-    expect(rowSummary('forge-scherm', facts({ strengthExternal: true })).hidden).toBeUndefined();
     expect(rowSummary('forge-rir-vooraf', facts()).value).toBe('Als hint');
     expect(rowSummary('forge-rir-vooraf', withForge({ rirPrefill: 'target' })).value).toBe('Met het doel');
     expect(rowSummary('forge-rir-vooraf', withForge({ rirPrefill: 'rommel' })).value).toBe('Als hint');
   });
 
   it('calisthenics: drie schakelaars, standaard aan; een keuze telt bij Bij het invullen', () => {
-    const withForge = (strengthModel: object) => facts({ strengthExternal: false, settings: { ...facts().settings, strengthModel } });
-    for (const id of ['forge-stappen', 'forge-netjes', 'forge-band']) expect(rowSummary(id, withForge({})), id).toEqual({ checked: true, hidden: false });
+    const withForge = (strengthModel: object) => facts({ settings: { ...facts().settings, strengthModel } });
+    for (const id of ['forge-stappen', 'forge-netjes', 'forge-band']) expect(rowSummary(id, withForge({})), id).toMatchObject({ checked: true });
     expect(rowSummary('forge-stappen', withForge({ ladderRow: false })).checked).toBe(false);
     expect(rowSummary('forge-netjes', withForge({ askClean: false })).checked).toBe(false);
     expect(rowSummary('forge-band', withForge({ askBand: false })).checked).toBe(false);
@@ -267,18 +251,17 @@ describe('rowSummary: forge', () => {
   });
 
   it('Zonder spotter staat aan, en de veiligheidsarmen horen bij de sportschool', () => {
-    const withForge = (strengthModel: object) => facts({ strengthExternal: false, settings: { ...facts().settings, strengthModel } });
+    const withForge = (strengthModel: object) => facts({ settings: { ...facts().settings, strengthModel } });
     expect(rowSummary('forge-spotter', withForge({}))).toEqual({ checked: true, hidden: false });
     expect(rowSummary('forge-spotter', withForge({ noSpotter: false })).checked).toBe(false);
     expect(rowSummary('forge-spotter', withForge({ enabled: false })).hidden).toBe(true);
-    expect(rowSummary('forge-spotter', facts({ strengthExternal: true })).hidden).toBe(true);
     expect(rowSummary('spotterrek', withForge({})).checked).toBe(false);
     const rack = { activeProfileId: 'a', profiles: [{ id: 'a', name: 'Sportschool A', barsKg: [20], platesKg: [5], dumbbells: { startKg: 2, stepKg: 2, upToKg: 10, thenStepKg: 2.5, maxKg: 50 }, stackStepKg: 5, spotterRack: true }] };
     expect(rowSummary('spotterrek', withForge(rack)).checked).toBe(true);
   });
 
   it('de warming-up: standaard zonder elastiek, de timer Zelf starten; ook zonder Kracht meerekenen', () => {
-    const withForge = (strengthModel: object) => facts({ strengthExternal: false, settings: { ...facts().settings, strengthModel } });
+    const withForge = (strengthModel: object) => facts({ settings: { ...facts().settings, strengthModel } });
     const gym = (warmupGear: string[]) => ({ activeProfileId: 'a', profiles: [{ id: 'a', name: 'Sportschool A', barsKg: [20], platesKg: [5], dumbbells: { startKg: 2, stepKg: 2, upToKg: 10, thenStepKg: 2.5, maxKg: 50 }, stackStepKg: 5, warmupGear }] });
     expect(rowSummary('opwarm-gereedschap', withForge({})).value).toBe('Zonder elastiek');
     expect(rowSummary('opwarm-gereedschap', withForge(gym(['band']))).value).toBe('Met elastiek');
@@ -310,22 +293,6 @@ describe('rowSummary: forge', () => {
     expect(rowSummary('forge-dumbbells', facts())).toEqual({ value: 'Vanzelf', hidden: false });
     expect(rowSummary('forge-dumbbells', withForge({ dumbbellLog: 'total' })).value).toBe('Totaal van twee');
     expect(rowSummary('forge-dumbbells', withForge({ enabled: false })).hidden).toBe(true);
-    expect(rowSummary('forge-naast', facts())).toEqual({ checked: false, hidden: false });
-    expect(rowSummary('forge-naast', withForge({ showComparison: true })).checked).toBe(true);
-    expect(rowSummary('forge-naast', withForge({ enabled: false })).hidden).toBe(true);
-    const tally = (hit: number, total: number) => ({ hit, total });
-    const none = { near: { did: tally(0, 0), ascend: tally(0, 0) }, macrofactor: { did: tally(0, 0), ascend: tally(0, 0) }, forge: { ascend: tally(0, 0), other: { did: tally(0, 0), ascend: tally(0, 0) } } };
-    const totals = { ...none, macrofactor: { did: tally(18, 25), ascend: tally(17, 25) } };
-    const r = rowSummary('forge-naast', facts({ strengthCheck: { all: totals, since: none, from: '2026-10-24' } }));
-    expect(r.sub).toBe('Raak: MacroFactor 72%, ASCEND 68%');
-    expect(r.sub!.length).toBeLessThanOrEqual(SUB_MAX_LENGTH);
-  });
-
-  it('Stil meten sinds toont de startdatum en staat uit als Forge uit staat', () => {
-    expect(rowSummary('forge-sinds', facts()).value).toBe(formatDateNL('2026-10-24'));
-    const withForge = (strengthModel: object) => facts({ settings: { ...facts().settings, strengthModel } });
-    expect(rowSummary('forge-sinds', withForge({ checkFrom: '2031-03-05' })).value).toBe('5 maart 2031');
-    expect(rowSummary('forge-sinds', withForge({ enabled: false })).hidden).toBe(true);
   });
 
   it('uit: de groep noemt de sportschool', () => {
@@ -362,21 +329,15 @@ describe('rowSummary: forge', () => {
 
   // Besluit 2026-11-11-forge-kern-zichtbaar: het advies is tonen, niet inkorten (0, ook zonder veld).
   it('hoogstens per krachttraining: het advies niet inkorten, een keuze houdt het inkorten', () => {
-    const inApp = (extra: object = {}) => facts({ strengthExternal: false, settings: { ...facts().settings, ...extra } });
-    expect(rowSummary('forge-tijdsgrens', inApp())).toEqual({ value: 'Niet inkorten', hidden: false });
+    const inApp = (extra: object = {}) => facts({ settings: { ...facts().settings, ...extra } });
+    expect(rowSummary('forge-tijdsgrens', inApp())).toEqual({ value: 'Niet inkorten' });
     expect(rowSummary('forge-grens-kracht', inApp()).value).toBe('Niet inkorten');
     expect(rowSummary('forge-grens-been', inApp({ forgeCapLegs: 90 })).value).toBe('90 min');
     expect(rowSummary('forge-tijdsgrens', inApp({ forgeCapStrength: 60, forgeCapLegs: 75 }))).toMatchObject({ value: '60 en 75 min', sub: 'Kracht en beendag' });
     expect(rowSummary('forge-tijdsgrens', inApp({ forgeCapLegs: 75 }))).toMatchObject({ value: '75 min', sub: 'Alleen een beendag' });
     expect(rowSummary('forge-tijdsgrens', inApp({ forgeCapStrength: 0, forgeCapLegs: 0 }))).toMatchObject({ value: 'Niet inkorten' });
-    // Met kracht in MacroFactor zet Forge niets klaar om in te korten.
-    expect(rowSummary('forge-tijdsgrens', facts()).hidden).toBe(true);
   });
 
-  it('sets en gewichten volgt de bron van het krachtblok', () => {
-    expect(rowSummary('kracht', facts()).value).toBe('In MacroFactor');
-    expect(rowSummary('kracht', facts({ strengthExternal: false })).value).toBe('In ASCEND');
-  });
 });
 
 describe('rowSummary: vetpercentage tonen', () => {
@@ -543,16 +504,16 @@ describe('rowSummary: koppelingen', () => {
   });
 
   it('niet gekoppeld: alleen de rij om te koppelen, de schakelaars staan er niet', () => {
-    const f = facts({ watch: { linked: false, use: DEFAULT_WATCH_USE, autoTick: true, leads: true, sendEnabled: false }, macroFactor: { leads: true } });
+    const f = facts({ watch: { linked: false, use: DEFAULT_WATCH_USE, autoTick: true, leads: true, sendEnabled: false } });
     expect(rowSummary('garmin', f)).toEqual({ value: 'Koppelen', sub: 'Trainingen, slaap en hartslag' });
-    expect(groupSummary('koppelingen', { ...f, macroFactor: null })).toMatchObject({ value: 'Niet gekoppeld', dim: true });
+    expect(groupSummary('koppelingen', { ...f })).toMatchObject({ value: 'Niet gekoppeld', dim: true });
     expect(rowSummary('slaap', f).hidden).toBe(true);
     expect(rowSummary('macrofactor', f)).toEqual({ title: 'Gewicht inlezen', value: 'Nog niet', dim: true, sub: 'Gewicht uit MacroFactor' });
     expect(groupSummary('koppelingen', f)).toEqual({ value: 'Niet gekoppeld', dim: true, sub: 'Garmin en MacroFactor nog niet gekoppeld' });
   });
 
   it('een mislukte lezing zegt Niet te lezen en nooit Koppelen', () => {
-    const f = facts({ watch: null, macroFactor: null, watchUnreadable: true });
+    const f = facts({ watch: null, watchUnreadable: true });
     expect(rowSummary('garmin', f)).toEqual({ value: 'Niet te lezen', dim: true, sub: 'Probeer het zo opnieuw' });
     expect(groupSummary('koppelingen', f)).toMatchObject({ value: 'Niet te lezen', dim: true });
     expect(groupSummary('koppelingen', f).sub.length).toBeLessThanOrEqual(SUB_MAX_LENGTH);
@@ -648,7 +609,7 @@ describe('zoekwaarde', () => {
 describe('de regel onder een rij is kort genoeg', () => {
   const variants: SettingsFacts[] = [
     facts(),
-    facts({ goal: null, treks: 0, position: null, weight: null, watch: { linked: false, use: DEFAULT_WATCH_USE, autoTick: true, leads: true, sendEnabled: false }, macroFactor: { leads: true }, snapshots: 0, strengthDurations: [] }),
+    facts({ goal: null, treks: 0, position: null, weight: null, watch: { linked: false, use: DEFAULT_WATCH_USE, autoTick: true, leads: true, sendEnabled: false }, snapshots: 0, strengthDurations: [] }),
     facts({ settings: { strengthTrackedExternally: false, introSoundEnabled: false, strengthModel: { enabled: false }, sportFrequency: { running: 3, hiking: 2 }, heartRate: { maxHr: 190 } }, activeInjuries: 3, pairing: 'never' }),
     facts({ watch: { linked: true, use: { ...DEFAULT_WATCH_USE, activities: false }, autoTick: true, leads: true, sendEnabled: true } }),
   ];
@@ -1020,25 +981,21 @@ describe('rowSummary: rijen met een blad', () => {
     expect(rowSummary('bundel-sportschool', facts())).toEqual({ value: 'Mijn sportschool', sub: '2 stangen, 7 schijven' });
   });
 
-  it('Weergave op Forge, Rusttimer en Toets tegen MacroFactor vatten hun keuzes samen', () => {
+  it('Weergave op Forge en Rusttimer vatten hun keuzes samen', () => {
     expect(rowSummary('bundel-weergave', facts())).toEqual({ value: '1RM', sub: 'Vergelijkt met 4 en 8 weken', hidden: false });
     expect(rowSummary('bundel-weergave', withSettings({ strengthModel: { showOneRm: false } })).value).toBe('Werkgewicht');
     expect(rowSummary('bundel-weergave', withSettings({ strengthModel: { enabled: false } })).hidden).toBe(true);
-    const inApp = { strengthExternal: false };
-    expect(rowSummary('bundel-rusttimer', facts(inApp))).toEqual({ value: 'Geluid en trillen', hidden: false });
+    const inApp = {};
+    expect(rowSummary('bundel-rusttimer', facts(inApp))).toEqual({ value: 'Geluid en trillen' });
     expect(rowSummary('bundel-rusttimer', withSettings({ strengthModel: { restAuto: false } }, inApp))).toMatchObject({ value: 'Uit', dim: true });
-    expect(rowSummary('bundel-toets', facts())).toMatchObject({ value: 'Uit', dim: true, hidden: false });
-    expect(rowSummary('bundel-toets', withSettings({ strengthModel: { showComparison: true } })).value).toBe('Aan');
-    expect(rowSummary('bundel-toets', facts({ macroFactor: { leads: true } })).hidden).toBe(true);
   });
 
   it('Rekenmodel en Bij het invullen zeggen Advies, of hoeveel er anders staat', () => {
-    const inApp = { strengthExternal: false };
+    const inApp = {};
     expect(rowSummary('bundel-rekenmodel', facts()).value).toBe('Advies');
     expect(rowSummary('bundel-rekenmodel', withSettings({ strengthModel: { fatigue: 'fixed', widenRange: false } })).value).toBe('2 aangepast');
     expect(rowSummary('bundel-invullen', facts(inApp)).value).toBe('Advies');
     expect(rowSummary('bundel-invullen', withSettings({ strengthModel: { rirPrefill: 'target' } }, inApp)).value).toBe('1 aangepast');
-    expect(rowSummary('bundel-invullen', facts({ strengthExternal: true })).hidden).toBe(true);
   });
 
   it('Weer en kleding, Inzicht na een training en Gebruik van je horloge', () => {
@@ -1089,7 +1046,7 @@ describe('rowSummary: rijen met een blad', () => {
   });
 
   it('geen enkele regel onder een rij met een blad is langer dan een regel', () => {
-    for (const id of ['bundel-dagen', 'bundel-tochten', 'bundel-sportschool', 'bundel-weergave', 'bundel-rusttimer', 'bundel-toets', 'bundel-inzicht', 'bundel-run-detail', 'lucht']) {
+    for (const id of ['bundel-dagen', 'bundel-tochten', 'bundel-sportschool', 'bundel-weergave', 'bundel-rusttimer', 'bundel-inzicht', 'bundel-run-detail', 'lucht']) {
       expect((rowSummary(id, facts()).sub ?? '').length, id).toBeLessThanOrEqual(SUB_MAX_LENGTH);
     }
   });

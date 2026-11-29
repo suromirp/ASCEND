@@ -1,5 +1,4 @@
 import { legFactorsOf } from '../../engine/legIndexLearning';
-import { useMacroFactorLinked } from '../../state/useMacroFactor';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TextButton } from '../TextButton';
@@ -35,7 +34,6 @@ function useForgeEntry() {
   const today = todayISO();
   const bodyKg = loadBodyKg(settings);
   const strengthKey = strengthModelKey(settings.strengthModel);
-  const macroFactor = useMacroFactorLinked();
   const legSafe = legFactorsOf(settings).safe;
   return useMemo(() => {
     const s = resolveStrengthSettings(JSON.parse(strengthKey) as typeof settings.strengthModel);
@@ -51,9 +49,8 @@ function useForgeEntry() {
       proposals: views.filter((v) => v.next && !v.weightMismatch).length,
       today,
       weeks,
-      macroFactor,
     });
-  }, [strengthKey, sessionLogs, templates, program, bodyKg, today, injuryNotes, settings.morningCheckIns, macroFactor, legSafe]);
+  }, [strengthKey, sessionLogs, templates, program, bodyKg, today, injuryNotes, settings.morningCheckIns, legSafe]);
 }
 
 export function StandList({ order }: { order: StandListId[] }) {

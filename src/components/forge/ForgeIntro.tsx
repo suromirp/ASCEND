@@ -9,7 +9,7 @@ import { MountainMuscleNotice } from '../MountainMuscleNotice';
 import { CalibrationNotice } from './CalibrationNotice';
 import { StepProposalNotice } from './StepProposalNotice';
 
-export function ForgeIntro({ templateId, date, program, preview, readOnly, mountainNotice, stepNotice, calibration, capLine, startLine, legLine, legPanel, plan = 'het voorschrift' }: {
+export function ForgeIntro({ templateId, date, program, preview, readOnly, mountainNotice, stepNotice, calibration, capLine, startLine, legLine, legPanel }: {
   templateId: string;
   date: string;
   program?: Program | null;
@@ -21,8 +21,6 @@ export function ForgeIntro({ templateId, date, program, preview, readOnly, mount
   capLine: string | undefined;
   // Boven de eerste krachttraining van de start: kies een gewicht dat licht voelt (engine/beginnerPlan.ts#firstStrengthLine).
   startLine?: string;
-  // Het woord voor het voorschrift in de regel bij alleen kijken (instelling Woorden in Forge).
-  plan?: string;
   legLine: string | undefined;
   legPanel: ReactNode;
 }) {
@@ -35,9 +33,7 @@ export function ForgeIntro({ templateId, date, program, preview, readOnly, mount
       {capLine && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }} data-testid="forge-ingekort">{capLine}</p>}
       {startLine && !readOnly && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }} data-testid="forge-eerste-gewicht">{startLine}</p>}
       {preview && <p className="text-xs tabular-nums leading-snug" style={{ color: 'var(--color-ink)' }}>{previewDayLine(date, program)}</p>}
-      {preview ? (
-        <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>Zo staat hij klaar. Afvinken kan op de dag zelf.</p>
-      ) : readOnly && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>Je houdt kracht bij in MacroFactor. Dit is {plan} om mee te kijken; afvinken doe je hier als je klaar bent.</p>}
+      {preview && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>Zo staat hij klaar. Afvinken kan op de dag zelf.</p>}
       {legPanel ?? (legLine && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{legLine}</p>)}
     </div>
   );
