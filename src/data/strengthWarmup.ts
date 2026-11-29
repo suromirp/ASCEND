@@ -3,92 +3,162 @@
 // "de combi van nuttig en snel, de workouts zelf zijn al lang")
 // (docs/onderzoek/Warming up voor krachttraining.md). What the research
 // supports most is the specific part: one or two warm-up sets of the first
-// exercise, the last at about 80% of the working weight for 3 to 5 reps
-// (Ribeiro e.a. 2020; Viveiros e.a. 2024). Light cardio only when you're not
-// warm yet: 5 minutes on top of warm-up sets added nothing in trials (Barroso 2013),
-// and it should warm the muscles you'll use. Short dynamic drills, no long
-// static holds (Behm e.a. 2016). The shoulder drills follow the handball
-// programme that lowered shoulder problems (Andersson e.a. 2017); the ankle
-// and hip drills are for squat depth, with running and hiking in the legs.
+// exercise, which Forge does itself (engine/warmup.ts). Light cardio only when
+// you're not warm yet (Barroso 2013). Short dynamic drills, no long static holds
+// (Behm e.a. 2016). The shoulder drills follow the handball programme that lowered
+// shoulder problems (Andersson e.a. 2017); the ankle and hip drills are for squat depth.
+//
+// Een stap is een plek (slot) met oefeningen die hetzelfde werk doen, beste eerst. De
+// vervangers zijn afgeleid, niet los onderzocht; elke plek heeft er een zonder gereedschap
+// (docs/beslissingen/2026-11-29-warming-up-kracht.md, engine/warmupPlan.ts).
 
-interface WarmupStep {
+// Gereedschap dat niet elke sportschool heeft. Dumbbells en eigen gewicht zijn er altijd
+// in een sportschool; buiten de sportschool alleen eigen gewicht.
+export type WarmupGear = 'band' | 'kabel' | 'roeier' | 'fiets' | 'loopband';
+export type WarmupNeed = WarmupGear | 'dumbbell';
+
+export const WARMUP_GEAR: WarmupGear[] = ['band', 'kabel', 'roeier', 'fiets', 'loopband'];
+// Wat een gewone sportschool heeft, zonder elastiek (keuze van de eigenaar).
+export const DEFAULT_WARMUP_GEAR: WarmupGear[] = ['kabel', 'roeier', 'fiets', 'loopband'];
+
+export const WARMUP_NEED_LABEL: Record<WarmupNeed, string> = {
+  band: 'elastiek',
+  kabel: 'kabel',
+  roeier: 'roeitrainer',
+  fiets: 'fiets',
+  loopband: 'loopband',
+  dumbbell: 'dumbbell',
+};
+
+export interface WarmupMove {
+  id: string;
   name: string;
-  amount: string; // "60 sec", "15 keer", "10 per arm"
-  seconds: number; // about how long it takes
+  amount: string; // "60 sec", "15 keer", "12 per arm"
+  seconds: number; // werktijd voor de timer
+  // Per kant: de timer geeft halverwege een teken.
+  sides?: 2;
   note?: string;
+  // Afwezig: eigen gewicht.
+  needs?: WarmupNeed;
   videoUrl?: string;
+}
+
+export interface WarmupSlot {
+  id: string;
+  title: string; // de naam in het blad Ruilen
+  does: string; // wat de plek doet, één zin
+  moves: WarmupMove[]; // beste eerst; de eerste die kan is het advies
 }
 
 interface WarmupBlock {
   title: string;
-  hint?: string;
-  // Only when you come in cold: not counted in the minutes.
+  // Alleen als je koud bent: telt niet mee in de teller en niet in de minuten.
   optional?: boolean;
-  steps: WarmupStep[];
+  slots: WarmupSlot[];
+  // Een blok zonder plekken (de opwarmsets): alleen een regel, met de tijd voor de kop.
+  line?: string;
+  seconds?: number;
 }
 
 export interface StrengthWarmup {
+  id: 'boven' | 'benen';
   blocks: WarmupBlock[];
-  later: string; // what to do before the next exercises
-  short: string; // when there are only 3 minutes
+  later: string; // wat je doet voor de volgende oefeningen
+  short: string; // als er maar 3 minuten zijn
 }
 
-const RAISE_HINT = 'Ben je gefietst of gelopen en begin je binnen 5 minuten, sla het over: bovenop opwarmsets voegt het weinig toe.';
+const SETS_LINE = 'Die doe je in Forge, bij je eerste oefening.';
+const SETS_SECONDS = 105;
+
+const RAISE_UPPER: WarmupSlot = {
+  id: 'temperatuur-boven',
+  title: 'Op temperatuur',
+  does: 'Je lijf warm, vooral armen en rug.',
+  moves: [
+    { id: 'roeier', name: 'Roeitrainer, rustig', amount: '60 sec', seconds: 60, needs: 'roeier', note: 'Armen en rug doen mee: dat warmt wat je gaat gebruiken.' },
+    { id: 'fiets-boven', name: 'Fiets, rustig', amount: '60 sec', seconds: 60, needs: 'fiets' },
+    { id: 'loopband-boven', name: 'Loopband, wandeltempo', amount: '60 sec', seconds: 60, needs: 'loopband' },
+    { id: 'armen-marcheren', name: 'Armen zwaaien en marcheren', amount: '60 sec', seconds: 60, note: 'Op de plaats, armen ruim voor en achter.' },
+  ],
+};
+
+const RAISE_LEGS: WarmupSlot = {
+  id: 'temperatuur-benen',
+  title: 'Op temperatuur',
+  does: 'Je lijf warm, vooral je benen.',
+  moves: [
+    { id: 'fiets', name: 'Fiets, rustig', amount: '60 sec', seconds: 60, needs: 'fiets' },
+    { id: 'loopband', name: 'Loopband, wandeltempo', amount: '60 sec', seconds: 60, needs: 'loopband' },
+    { id: 'roeier-benen', name: 'Roeitrainer, rustig', amount: '60 sec', seconds: 60, needs: 'roeier' },
+    { id: 'hoge-knieen', name: 'Marcheren met hoge knieën', amount: '60 sec', seconds: 60, note: 'Op de plaats, rustig tempo.' },
+  ],
+};
+
+const SCAPULA: WarmupSlot = {
+  id: 'schouderblad',
+  title: 'Schouderbladen',
+  does: 'Je schouderbladen naar elkaar.',
+  moves: [
+    { id: 'pull-apart-band', name: 'Band pull-aparts', amount: '15 keer', seconds: 30, needs: 'band', note: 'Band op borsthoogte uit elkaar, schouderbladen naar elkaar.' },
+    { id: 'face-pull-kabel', name: 'Face pull, heel licht', amount: '15 keer', seconds: 40, needs: 'kabel', note: 'Touw naar je voorhoofd, ellebogen hoog en naar buiten.' },
+    { id: 'reverse-fly-db', name: 'Omgekeerde fly, lichte dumbbells', amount: '12 keer', seconds: 35, needs: 'dumbbell', note: 'Voorovergebogen, armen zijwaarts omhoog, schouderbladen naar elkaar.' },
+    { id: 'muurglijders', name: 'Muurglijders', amount: '10 keer', seconds: 30, note: 'Rug en armen tegen de muur, armen langzaam omhoog en omlaag.' },
+  ],
+};
+
+const ROTATION: WarmupSlot = {
+  id: 'schouderrotatie',
+  title: 'Schouder draaien',
+  does: 'De kleine spieren die je schouder naar buiten draaien.',
+  moves: [
+    { id: 'rotatie-band', name: 'Externe rotatie met band', amount: '12 per arm', seconds: 45, sides: 2, needs: 'band', note: 'Elleboog in 90 graden tegen je zij, onderarm naar buiten.' },
+    { id: 'rotatie-kabel', name: 'Externe rotatie aan de kabel', amount: '12 per arm', seconds: 45, sides: 2, needs: 'kabel', note: 'Kabel op ellebooghoogte, elleboog tegen je zij, onderarm naar buiten.' },
+    { id: 'rotatie-zijlig-db', name: 'Externe rotatie op je zij', amount: '12 per arm', seconds: 50, sides: 2, needs: 'dumbbell', note: 'Op je zij, dumbbell van 1 tot 2 kg, elleboog op je heup, onderarm omhoog.' },
+    { id: 'rotatie-muur', name: 'Rotatie tegen de muur', amount: '5 × 5 sec per arm', seconds: 45, sides: 2, note: 'Elleboog in 90 graden, buitenkant van je hand tegen de muur, 5 seconden duwen.' },
+  ],
+};
+
+const ANKLE: WarmupSlot = {
+  id: 'enkel',
+  title: 'Enkels',
+  does: 'Je knie verder over je tenen, voor een diepere squat.',
+  moves: [
+    { id: 'knie-muur', name: 'Knie naar de muur', amount: '8 per kant', seconds: 40, sides: 2, note: 'Voet een handbreedte van de muur, knie over je tenen naar de muur.' },
+    { id: 'squat-wiegen', name: 'Wiegen in de diepe squat', amount: '8 per kant', seconds: 40, sides: 2, note: 'Onderin, handen aan een rek, knie om de beurt naar voren.' },
+  ],
+};
+
+const HIP: WarmupSlot = {
+  id: 'heup',
+  title: 'Heupen',
+  does: 'Je heupen los en diep.',
+  moves: [
+    { id: 'squat-pauze', name: 'Squat met pauze onderin', amount: '8 keer', seconds: 40, note: 'Zonder gewicht, 2 tellen onderin, knieën over je tenen.' },
+    { id: 'goblet-pauze-db', name: 'Goblet squat met pauze', amount: '8 keer', seconds: 40, needs: 'dumbbell', note: 'Lichte dumbbell tegen je borst, 2 tellen onderin.' },
+    { id: 'beenzwaaien', name: 'Beenzwaaien voor en achter', amount: '10 per been', seconds: 30, sides: 2, note: 'Hand aan een rek, been ontspannen heen en weer.' },
+  ],
+};
 
 export const WARMUP_UPPER: StrengthWarmup = {
+  id: 'boven',
   blocks: [
-    {
-      title: 'Op temperatuur',
-      hint: RAISE_HINT,
-      optional: true,
-      steps: [{ name: 'Roeitrainer, rustig', amount: '60 sec', seconds: 60, note: 'armen en rug doen mee, dat warmt wat je gaat gebruiken' }],
-    },
-    {
-      title: 'Schouders klaar',
-      steps: [
-        { name: 'Band pull-aparts', amount: '15 keer', seconds: 30, note: 'band op borsthoogte uit elkaar, schouderbladen naar elkaar' },
-        { name: 'Externe rotatie met band', amount: '12 per arm', seconds: 45, note: 'elleboog in een hoek van 90 graden tegen je zij, onderarm naar buiten draaien' },
-      ],
-    },
-    {
-      title: 'Opwarmsets van je eerste oefening',
-      hint: 'Bijvoorbeeld bankdrukken. Het belangrijkste deel: dit maakt je eerste echte set beter.',
-      steps: [
-        { name: 'Opwarmset 1', amount: '8 keer', seconds: 45, note: 'ongeveer de helft van je werkgewicht' },
-        { name: 'Opwarmset 2', amount: '4 keer', seconds: 60, note: 'ongeveer 80% van je werkgewicht. Dan 1 tot 1,5 minuut rust en je eerste echte set' },
-      ],
-    },
+    { title: 'Op temperatuur', optional: true, slots: [RAISE_UPPER] },
+    { title: 'Schouders klaar', slots: [SCAPULA, ROTATION] },
+    { title: 'Opwarmsets', slots: [], line: SETS_LINE, seconds: SETS_SECONDS },
   ],
-  later: 'Voor je eerste trek-oefening (roeien of pulldown) één voelset van 5 tot 6 keer op ongeveer 65%. Een schouderpers na bankdrukken hooguit één lichte set. Curls, triceps en lateral raises hebben geen opwarmset nodig.',
-  short: 'Echt haast? Alleen de opwarmsets. Het absolute minimum is één set van 3 tot 5 keer op ongeveer 80%.',
+  later: 'Voor je eerste trekoefening één voelset van 5 tot 6 keer op ongeveer 65%. Curls, triceps en lateral raises hoeven geen opwarmset.',
+  short: 'Weinig tijd? Alleen de opwarmsets in Forge.',
 };
 
 export const WARMUP_LOWER: StrengthWarmup = {
+  id: 'benen',
   blocks: [
-    {
-      title: 'Op temperatuur',
-      hint: RAISE_HINT,
-      optional: true,
-      steps: [{ name: 'Fiets of loopband, rustig', amount: '60 sec', seconds: 60 }],
-    },
-    {
-      title: 'Enkels en heupen los',
-      steps: [
-        { name: 'Knie naar de muur', amount: '8 per kant', seconds: 40, note: 'voet een handbreedte van de muur, knie over je tenen naar de muur' },
-        { name: 'Squat met pauze onderin', amount: '8 keer', seconds: 40, note: 'zonder gewicht, 2 tellen onderin, knieën over je tenen' },
-      ],
-    },
-    {
-      title: 'Opwarmsets van je eerste oefening',
-      hint: 'Bijvoorbeeld de squat. Het belangrijkste deel: dit maakt je eerste echte set beter.',
-      steps: [
-        { name: 'Opwarmset 1', amount: '6 keer', seconds: 45, note: 'ongeveer de helft van je werkgewicht' },
-        { name: 'Opwarmset 2', amount: '4 keer', seconds: 60, note: 'ongeveer 80% van je werkgewicht. Dan 1 tot 1,5 minuut rust en je eerste echte set' },
-      ],
-    },
+    { title: 'Op temperatuur', optional: true, slots: [RAISE_LEGS] },
+    { title: 'Enkels en heupen los', slots: [ANKLE, HIP] },
+    { title: 'Opwarmsets', slots: [], line: SETS_LINE, seconds: SETS_SECONDS },
   ],
-  later: 'Voor de RDL één voelset van 5 keer op ongeveer 65%: een nieuw patroon, dat warmt je heupscharnier op. Voor eenbenig werk (split squat, step-up) één set van 5 per been, licht of zonder gewicht. Hamstringcurls na de RDL hebben geen opwarmset nodig. Laat weg: rekhoudingen langer dan 30 seconden, bilspieroefeningen tot het brandt, sprongen en meer dan twee minuten cardio. Je benen dragen ook je loopjes.',
-  short: 'Echt haast? Alleen de opwarmsets. Het absolute minimum is één set van 3 tot 5 keer op ongeveer 80%.',
+  later: 'Voor de RDL één voelset van 5 keer op ongeveer 65%. Eenbenig werk: één lichte set van 5 per been. Laat lang rekken en sprongen weg.',
+  short: 'Weinig tijd? Alleen de opwarmsets in Forge.',
 };
 
-export const warmupTotalMinutes = (w: StrengthWarmup) => Math.round(w.blocks.filter((b) => !b.optional).flatMap((b) => b.steps).reduce((n, s) => n + s.seconds, 0) / 60);
+export const WARMUPS: StrengthWarmup[] = [WARMUP_UPPER, WARMUP_LOWER];

@@ -277,6 +277,16 @@ describe('rowSummary: forge', () => {
     expect(rowSummary('spotterrek', withForge(rack)).checked).toBe(true);
   });
 
+  it('de warming-up: standaard zonder elastiek, de timer Zelf starten; ook zonder Kracht meerekenen', () => {
+    const withForge = (strengthModel: object) => facts({ strengthExternal: false, settings: { ...facts().settings, strengthModel } });
+    const gym = (warmupGear: string[]) => ({ activeProfileId: 'a', profiles: [{ id: 'a', name: 'Sportschool A', barsKg: [20], platesKg: [5], dumbbells: { startKg: 2, stepKg: 2, upToKg: 10, thenStepKg: 2.5, maxKg: 50 }, stackStepKg: 5, warmupGear }] });
+    expect(rowSummary('opwarm-gereedschap', withForge({})).value).toBe('Zonder elastiek');
+    expect(rowSummary('opwarm-gereedschap', withForge(gym(['band']))).value).toBe('Met elastiek');
+    expect(rowSummary('opwarm-timer', withForge({}))).toMatchObject({ value: 'Zelf starten' });
+    expect(rowSummary('opwarm-timer', withForge({ warmupTimer: 'uit' }))).toMatchObject({ value: 'Uit', dim: true });
+    expect(rowSummary('opwarm-timer', withForge({ enabled: false })).hidden).toBeFalsy();
+  });
+
   it('Standen onthouden staat standaard aan en volgt de keuze; Standen per toestel telt toestellen met standen', () => {
     const withForge = (strengthModel: object) => facts({ settings: { ...facts().settings, strengthModel } });
     expect(rowSummary('standen-onthouden', facts())).toEqual({ checked: true });
