@@ -7,16 +7,18 @@
 // tikken in de korte tijd erna.
 
 export const OVERLAY_TAP_GUARD_MS = 400;
+// Met een klok die alleen vooruit loopt (performance.now): een vaste of verzette klok (Date.now) liet elke tik
+// na een gesloten blad vallen binnen de 400 ms (I-175, nagespeeld met een vaste klok).
 
 let lastOverlayClosedAt = Number.NEGATIVE_INFINITY;
 
-export function noteOverlayClosed(at: number = Date.now()): void {
+export function noteOverlayClosed(at: number = performance.now()): void {
   lastOverlayClosedAt = at;
 }
 
 // Zolang het blad nog open is, vangt het blad zelf de tik op (het ligt over de
 // tabbalk), dus alleen de tijd na het sluiten telt.
-export function tapFollowsOverlayClose(now: number = Date.now()): boolean {
+export function tapFollowsOverlayClose(now: number = performance.now()): boolean {
   const since = now - lastOverlayClosedAt;
   return since >= 0 && since < OVERLAY_TAP_GUARD_MS;
 }

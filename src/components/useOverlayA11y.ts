@@ -6,7 +6,7 @@ import { noteOverlayClosed } from '../utils/overlayGuard';
 // backdrop that closes when tapped. This makes them behave as real dialogs
 // for keyboard and screen reader users without touching each sheet
 // (audit 2026-10, 3.5):
-// - role="dialog" and aria-modal on the backdrop,
+// - role="dialog" and aria-modal on the backdrop, unless the sheet inside has its own,
 // - focus moves into the sheet when it opens and back to where it was when
 //   it closes,
 // - Escape closes the topmost sheet the same way a tap on the backdrop does.
@@ -22,8 +22,12 @@ export function useOverlayA11y(): void {
       for (const el of open) {
         if (returnFocus.has(el)) continue;
         returnFocus.set(el, document.activeElement);
-        el.setAttribute('role', 'dialog');
-        el.setAttribute('aria-modal', 'true');
+        // A sheet that says itself it is a dialog (role="dialog" on the sheet inside, SheetFrame and others)
+        // keeps that one: a second on the backdrop made two dialogs for one sheet (I-175).
+        if (!el.querySelector('[role="dialog"]')) {
+          el.setAttribute('role', 'dialog');
+          el.setAttribute('aria-modal', 'true');
+        }
         // Focus goes to the sheet itself, never to its first button: that is
         // often a destructive one ("Verwijderen") and it would show a focus
         // ring right after opening. A field that asked for focus keeps it.
