@@ -55,7 +55,7 @@ interface WarmupBlock {
   // Alleen als je koud bent: telt niet mee in de teller en niet in de minuten.
   optional?: boolean;
   slots: WarmupSlot[];
-  // Een blok zonder plekken (de opwarmsets): alleen een regel, met de tijd voor de kop.
+  // Een blok zonder plekken (de opwarmsets): alleen een gedimde regel in plaats van de kop; de tijd telt mee.
   line?: string;
   seconds?: number;
 }
@@ -63,11 +63,10 @@ interface WarmupBlock {
 export interface StrengthWarmup {
   id: 'boven' | 'benen';
   blocks: WarmupBlock[];
-  later: string; // wat je doet voor de volgende oefeningen
   short: string; // als er maar 3 minuten zijn
 }
 
-const SETS_LINE = 'Die doe je in Forge, bij je eerste oefening.';
+const SETS_LINE = 'Opwarmsets: in Forge';
 const SETS_SECONDS = 105;
 
 const RAISE_UPPER: WarmupSlot = {
@@ -146,7 +145,6 @@ export const WARMUP_UPPER: StrengthWarmup = {
     { title: 'Schouders klaar', slots: [SCAPULA, ROTATION] },
     { title: 'Opwarmsets', slots: [], line: SETS_LINE, seconds: SETS_SECONDS },
   ],
-  later: 'Voor je eerste trekoefening één voelset van 5 tot 6 keer op ongeveer 65%. Curls, triceps en lateral raises hoeven geen opwarmset.',
   short: 'Weinig tijd? Alleen de opwarmsets in Forge.',
 };
 
@@ -157,7 +155,6 @@ export const WARMUP_LOWER: StrengthWarmup = {
     { title: 'Enkels en heupen los', slots: [ANKLE, HIP] },
     { title: 'Opwarmsets', slots: [], line: SETS_LINE, seconds: SETS_SECONDS },
   ],
-  later: 'Voor de RDL één voelset van 5 keer op ongeveer 65%. Eenbenig werk: één lichte set van 5 per been. Laat lang rekken en sprongen weg.',
   short: 'Weinig tijd? Alleen de opwarmsets in Forge.',
 };
 
