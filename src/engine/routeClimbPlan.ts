@@ -94,6 +94,10 @@ export const TREADMILL_GRADE_PCT = 10;
 export const TREADMILL_KMH = 5;
 const treadmillMetersPerMin = (TREADMILL_KMH * 1000 * (TREADMILL_GRADE_PCT / 100)) / 60;
 export const TREADMILL_LINE = 'Op de loopband tel je de helling, niet de meters van je horloge.';
+// Korter dan dit is geen lus buiten meer (I-218): dan is de helling de route.
+export const OUTSIDE_MIN_M = 1000;
+// Vanaf zoveel hoogtemeters tekort zegt de rij het.
+export const SHORT_LINE_M = 20;
 export const PLUS_INFO = 'Een trap of helling telt per keer op en neer; de hoogte staat in de gids Trainingsplekken.';
 
 const isStair = (s: TrainingSpot) => /^Trap\b/.test(s.kind) || /met trap/.test(s.kind);
@@ -143,15 +147,30 @@ export function outdoorPlus(i: OutdoorPlusInput): OutdoorPlus | undefined {
     .sort((a, b) => Number(isStair(a.s)) - Number(isStair(b.s)) || Number(a.reps > MAX_SPOT_REPEATS) - Number(b.reps > MAX_SPOT_REPEATS) || a.dist - b.dist || a.s.id.localeCompare(b.s.id));
   const pick = candidates[0];
   if (pick) {
-    const reps = Math.min(MAX_SPOT_REPEATS, pick.reps);
-    const up = reps * (pick.s.climbM as number);
+    // Samen blijft rond de afstand van de training (I-218): de weg erheen en terug (lopend) en het op en neer gaan
+    // eraf, wat overblijft is buiten. Past het tekort niet, dan minder keer op en neer en een eerlijke regel.
+    const targetM = i.target.distanceKm > 0 ? i.target.distanceKm * 1000 : outKm;
+    const straight = straightKm(i.from, pick.s);
+    const walkM = roadKm(straight) <= WALKABLE_ROAD_KM ? 2 * roadKm(straight) * 1000 : 0;
     const climbLen = pick.s.climbs?.[0]?.lengthM;
-    const extraM = climbLen ? reps * 2 * climbLen : 0;
+    const perRep = climbLen ? 2 * climbLen : 0;
+    const fits = perRep ? Math.max(0, Math.floor((targetM - walkM) / perRep)) : MAX_SPOT_REPEATS;
+    const reps = Math.max(1, Math.min(MAX_SPOT_REPEATS, pick.reps, fits));
+    const up = reps * (pick.s.climbM as number);
+    const climbM = reps * perRep;
+    const outsideM = Math.min(outKm, Math.max(0, targetM - walkM - climbM));
+    const keepOutside = outsideM >= OUTSIDE_MIN_M;
+    const outsideUp = keepOutside && outKm > 0 ? (outUp * outsideM) / outKm : 0;
+    const shortM = round10(asked - outsideUp - up);
+    const outsideText = !i.outdoor ? outside : keepOutside ? `Buiten ${km(outsideM)}, ${hm(outsideUp)}.` : walkM ? 'Geen lus buiten: de helling is je route.' : outside;
+    const walkText = walkM ? ` Erheen en terug: ${km(walkM)}.` : '';
+    const then = keepOutside || !walkM || !i.outdoor ? 'Daarna ' : '';
+    const shortText = shortM >= SHORT_LINE_M ? ` Meer past niet in ${km(targetM)}: je mist ongeveer ${hm(shortM)}.` : '';
     return {
       kind: 'spot',
       title: isStair(pick.s) ? 'Buiten plus een trap' : 'Buiten plus een helling',
-      facts: `${outside} Daarna ${pick.s.name}, ${reps} keer op en neer, ${hm(up)}.`,
-      sum: `Samen ${km(outKm + extraM)} en ${hm(outUp + up)}.`,
+      facts: `${outsideText} ${then}${pick.s.name}, ${reps} keer op en neer, ${hm(up)}.${walkText}${shortText}`,
+      sum: `Samen ${km((keepOutside ? outsideM : 0) + walkM + climbM)} en ${hm(outsideUp + up)}.`,
       spotLine: `${pick.s.name}, ${formatNumberNL(pick.s.climbM as number, 0)} m per keer, ${travelText(i.from, pick.s)}.`,
       spotId: pick.s.id,
       info: PLUS_INFO,
