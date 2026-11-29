@@ -7,8 +7,8 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-202. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
-- [I-202] (29 november, Warden bouwronde O) De rij in Jouw dag op Vandaag (`src/pages/Today.tsx`, rond regel 372) toont bij een overgeslagen rij na Langer en rijd nog de lengte van het sjabloon: dezelfde oorzaak als I-198. Gebruik `engine/weekRow.ts#weekRowMinutes` en breid de bronscan in `src/engine/skippedRowMinutes.test.ts` uit met Today.tsx. Niet in ronde O gedaan: Today was van bouwer N.
+Hoogste code: I-203. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+- [I-203] (29 november, Warden bouwronde O) De rij in Jouw dag op Vandaag (`src/pages/Today.tsx`, rond regel 372) toont bij een overgeslagen rij na Langer en rijd nog de lengte van het sjabloon: dezelfde oorzaak als I-198. Gebruik `engine/weekRow.ts#weekRowMinutes` en breid de bronscan in `src/engine/skippedRowMinutes.test.ts` uit met Today.tsx. Niet in ronde O gedaan: Today was van bouwer N.
 - [I-198] (29 november, Lookout) Na Langer en rijd en dan overslaan toont de overgeslagen rij in Week de lengte van het sjabloon (120 min) in plaats van de vaste lengte (55). Nagaan of dat zo moet en wat Toch doen terugzet.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 
