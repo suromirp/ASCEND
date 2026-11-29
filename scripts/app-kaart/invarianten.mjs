@@ -145,7 +145,7 @@ export const INVARIANTEN = [
     // kaart.mjs telt de kopjes (Eyebrow) in beeld op 360 bij 640 en schrijft alleen bij meer dan drie een regel
     // "[kopjes boven de vouw: ...]" (regel 2, docs/beslissingen/2026-11-29-regel-2-kopjes-per-tab.md).
     naam: 'Hoogstens drie kopjes boven de vouw',
-    controleer: (k, schermen) => schermen.flatMap((s) => alle(k(s), /^\[kopjes boven de vouw: .*\]$/gm).map((m) => `${s}: ${m[0]}`)),
+    controleer: (k, _schermen, alleSchermen) => alleSchermen.flatMap((s) => alle(k(s), /^\[kopjes boven de vouw: .*\]$/gm).map((m) => `${s}: ${m[0]}`)),
   },
   {
     naam: 'Geen "0 min" bij een gedane training',

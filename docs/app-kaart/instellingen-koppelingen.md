@@ -17,10 +17,10 @@ Health Connect
 Werkt in de Android-app van ASCEND
 Alleen in de app
 MacroFactor
-[knop: Export inlezen, Nog niet]
-Export inlezen
-[knop: Uitleg: Export inlezen]
-Kracht en gewicht uit MacroFactor
+[knop: Gewicht inlezen, Nog niet]
+Gewicht inlezen
+[knop: Uitleg: Gewicht inlezen]
+Gewicht uit MacroFactor
 Nog niet
 Strava
 [knop: Tekst voor Strava, Titel en regel]
@@ -29,3 +29,5 @@ Tekst voor Strava
 Titel en regel
 [knop: Geavanceerd]
 Datavelden voor je horloge, Model, Soort van een loop toetsen
+
+[kopjes boven de vouw: 4, "Garmin", "Health Connect", "MacroFactor", "Strava"]

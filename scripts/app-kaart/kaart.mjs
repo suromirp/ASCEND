@@ -457,7 +457,8 @@ async function maakScherm(id, uitMap, fotoMap, markeer) {
     const bovenRegel = boven ? `\n[boven de missie: ${boven.n} kaarten, hoogstens ${boven.limiet === 'all' ? 'alles' : boven.limiet}: ${boven.ids.join(', ')}]\n` : '';
     // Kopjes: hoogstens drie Eyebrows in beeld zonder scrollen, gemeten op 360 bij 640 (regel 2,
     // docs/beslissingen/2026-11-29-regel-2-kopjes-per-tab.md). Een Eyebrow herkennen we aan zijn vaste letterafstand
-    // in hoofdletters; telt in het open blad als er een blad open staat, anders op de pagina zonder de tabbalk. Alleen
+    // in hoofdletters; telt in het open blad als er een blad open staat, anders op de pagina zonder de tabbalk en zonder
+    // het kopje in de lucht van de paginakop (dat hoort bij de titel). Alleen
     // bij meer dan drie komt er een regel bij (de invariant "Hoogstens drie kopjes boven de vouw" leest die).
     const hoogteNu = o.page.viewportSize().height;
     await o.page.setViewportSize({ width: 360, height: 640 });
@@ -466,7 +467,7 @@ async function maakScherm(id, uitMap, fotoMap, markeer) {
       const zicht = (e) => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.display !== 'none'; };
       const blad = [...document.querySelectorAll('[role=dialog]')].filter(zicht).pop();
       return [...(blad || document.body).querySelectorAll('div,span,h2,h3,p')]
-        .filter((e) => !e.closest('nav') && e.className && typeof e.className === 'string' && e.className.includes('tracking-[0.08em]') && e.className.includes('uppercase'))
+        .filter((e) => !e.closest('nav') && !e.closest('.sky-band') && e.className && typeof e.className === 'string' && e.className.includes('tracking-[0.08em]') && e.className.includes('uppercase'))
         .filter((e) => { if (!zicht(e)) return false; const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; })
         .map((e) => (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30));
     });

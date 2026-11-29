@@ -19,19 +19,19 @@ Minder tijd vandaag
 [knop: Uitleg: Minder tijd vandaag]
 Kernsets
 Meldingen
-[knop: Meldingen, Uit]
+[knop: Meldingen, Bezig…]
 Meldingen
 [knop: Uitleg: Meldingen]
-Uit
+Bezig…
 Weer
 [knop: Plaats, Niet gekozen]
 Plaats
 [knop: Uitleg: Plaats]
 Niet gekozen
-[knop: Weer en kleding, 17 van 17 aan]
+[knop: Weer en kleding, 18 van 18 aan]
 Weer en kleding
 [knop: Uitleg: Weer en kleding]
-17 van 17 aan
+18 van 18 aan
 Na een training
 [knop: Zweetverlies vragen]
 Zweetverlies vragen

@@ -5,7 +5,8 @@
 - Opdracht coördinator: (1) I-213 deel 2 op main, (2) Mag-punten spoor 9, (3) I-220 regel 4, 5 en 2, (4) app-kaart bijwerken; Warden en Lookout één keer over het geheel; melden met create_trigger naar session_01LnDpSjkesdr3Yd8mZZV9XL, nooit fire_trigger. Uit Plekken (W) en Vandaag/todayCards (Y) blijven.
 - Stap 1 gepusht: 527d6e2 (deel 2, Klaar: I-213), 11e722b (nazorg, toets geen verborgen Forge-rijen). Dood maar onbereikbaar: StrengthDoneElsewhere, quick-tak SessionActionSheet, ProgramProposal.
 - Stap 2 gepusht: 7077317 (instelling Gat in je hartslag in blad Hartslag, kerngetallen wat je liep, zin zone onder 1 min, NBSP; besluit 2026-11-29-gat-in-je-hartslag.md). Vitest 13300 groen.
-- Stap 3 bezig: regel 4. WeatherWarningCard, DayOrderCard, ChangeNotice raken Vandaag (Y): klein, melden.
+- Stap 3 af: 54b8ff5 (regel 4), bf5d054 (regel 5 en 2, besluit macrofactor-eruit-deel-2). Warden geen Moet. Kaart meet kopjes boven de vouw (zonder het kopje in de paginakop). WeatherWarningCard, DayOrderCard, ChangeNotice raken Vandaag (Y): klein, melden.
+- 21:10Z gewisseld: melden bij session_01LnDpSnViJ8UzvoDNSoakGR (create_trigger, 1 à 2 min vooruit). Eerst origin/main (798bb5f5 of later) inmergen, instellingenfoto opnieuw bij een botsing.
 
 ## Bouwronde 29 november R (Sherpa Plekken, branch claude/bouwronde-29nov-r)
 

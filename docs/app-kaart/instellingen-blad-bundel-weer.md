@@ -76,6 +76,8 @@ Terug voor het donker
 Gekozen plek onthouden
 [knop: Route ook bij de plek bewaren]
 Route ook bij de plek bewaren
+[knop: Hoogte bij plekken in de buurt]
+Hoogte bij plekken in de buurt
 [knop: Ondergrond van de kaart, Donker]
 Ondergrond van de kaart
 [knop: Uitleg: Ondergrond van de kaart]

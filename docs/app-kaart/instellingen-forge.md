@@ -8,11 +8,6 @@ Adres: `#/more/forge`. Klok: 31 oktober 2026, 08:00. Breedte: 390 px.
 [knop: Kracht meerekenen]
 Kracht meerekenen
 [knop: Uitleg: Kracht meerekenen]
-Bijhouden
-[knop: Sets en gewichten, In ASCEND]
-Sets en gewichten
-[knop: Uitleg: Sets en gewichten]
-In ASCEND
 Voorstellen
 [knop: Eerst ophogen, Gewicht]
 Eerst ophogen
