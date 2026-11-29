@@ -12,7 +12,6 @@ import { strengthBlockRowLine, strengthTrainingOn } from '../engine/strengthTrai
 import { StrengthProgramCard } from '../components/StrengthProgramCard';
 import { Sheet } from '../components/settings/Sheet';
 import { WalkPlanSheet } from '../components/WalkPlanSheet';
-import { usePageState } from '../components/usePageState';
 import { APPLIED_NOTE, useHorizonChange } from '../components/useHorizonChange';
 import { SeasonStripCard } from '../components/ascend/SeasonStrip';
 import { GoalList } from '../components/ascend/GoalList';
@@ -47,7 +46,7 @@ import { todayISO } from '../utils/dates';
 
 // Ascend is de plek van je doelen (docs/beslissingen/2026-10-26-ascend-tab-als-doelen.md): op de
 // lucht je seizoen met een vlag per doel, daaronder de doelen in de volgorde die jij kiest, het
-// eerste open en de andere als compacte rij. Alles wat je planning inhoudelijk verandert (een label,
+// eerste als hartkaart en de andere als rijen in één lijstkaart. Alles wat je planning inhoudelijk verandert (een label,
 // een nieuw doel, een volgorde die een botsing verschuift) gaat via een voorstel met Akkoord.
 // De enige gevulde mint knop is die van de lege staat ("Nieuw beginnen"); met doelen op de tab is het
 // de gevulde knop van het voorstel, en de tab zelf heeft er dan geen.
@@ -94,15 +93,6 @@ export function AscendPage() {
   const earlier = useMemo(() => listedGoals(trainingGoals, ladder, today, { earlier: true }).map((l) => l.goal), [trainingGoals, ladder, today]);
   const { views, next } = useGoalViews(listed);
   const strip = useMemo(() => seasonStrip(listed, today), [listed, today]);
-
-  // Welke doelen openstaan: zonder keuze alleen het eerste. Het overleeft een bezoek aan een andere pagina.
-  const [openIds, setOpenIds] = usePageState<string[] | null>('ascendOpen', null, (v) => v === null || Array.isArray(v));
-  const isOpen = (id: string, index: number) => (openIds === null ? index === 0 : openIds.includes(id));
-  const toggle = (id: string) => {
-    clearNotes();
-    const current = openIds ?? listed.slice(0, 1).map((l) => l.goal.id);
-    setOpenIds(current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
-  };
 
   const [detailId, setDetailId] = useState<string | null>(null);
   const [labelId, setLabelId] = useState<string | null>(null);
@@ -266,9 +256,7 @@ export function AscendPage() {
       {!emptyList && (
         <GoalList
           views={views}
-          isOpen={isOpen}
           next={next}
-          onToggle={toggle}
           onDetails={(id) => { clearNotes(); setDetailId(id); }}
           onLabel={(id) => { clearNotes(); setLabelId(id); }}
           onMove={handleMove}

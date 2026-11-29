@@ -6,7 +6,7 @@ import { useVerticalDrag } from '../useVerticalDrag';
 import { GoalCard } from './GoalCard';
 import type { GoalView } from './useGoalViews';
 
-// De doelen onder elkaar, met slepen om de volgorde te kiezen. De greep pakt een doel op; waar je
+// De doelen onder elkaar (de hartkaart, dan de andere als rijen), met slepen om de volgorde te kiezen. De greep pakt een doel op; waar je
 // loslaat komt het te staan, en het label volgt die plek (moveGoal). Een ander label is een
 // voorstel met Akkoord: dat regelt de pagina in `onMove`. Met het toetsenbord: greep focussen,
 // spatie pakt op, pijltjes verplaatsen, spatie laat los, Escape annuleert. Zonder slepen kan het
@@ -20,12 +20,10 @@ interface Drag {
 }
 
 export function GoalList({
-  views, isOpen, next, onToggle, onDetails, onLabel, onMove, onBlocked,
+  views, next, onDetails, onLabel, onMove, onBlocked,
 }: {
   views: GoalView[];
-  isOpen: (id: string, index: number) => boolean;
   next?: NextKeySession;
-  onToggle: (id: string) => void;
   onDetails: (id: string) => void;
   onLabel: (id: string) => void;
   onMove: (id: string, result: MoveResult) => void;
@@ -105,8 +103,9 @@ export function GoalList({
 
   const preview = drag ? moveGoal(listed, drag.id, drag.target) : null;
   const others = drag ? views.filter((v) => v.item.goal.id !== drag.id) : views;
-  const line = (key: string) => (
-    <div key={key} className="relative -my-1 flex items-center gap-2" aria-hidden="true">
+  // De sleeplijn: tussen de kaarten, of in de lijstkaart tussen de rijen (dan met de binnenrand van de kaart).
+  const line = (key: string, inList = false) => (
+    <div key={key} className={`relative flex items-center gap-2 ${inList ? '-my-[1.5px] px-4' : '-my-1'}`} aria-hidden="true">
       <span className="h-[3px] flex-1 rounded-full" style={{ background: 'var(--color-action)' }} />
       {preview?.changesLabel && <span className="text-xs font-semibold" style={{ color: 'var(--color-action)' }}>Wordt {PRIORITY_NAME[preview.priority]}</span>}
     </div>
@@ -120,35 +119,42 @@ export function GoalList({
         key={id}
         ref={(el) => { if (el) cards.current.set(id, el); else cards.current.delete(id); }}
         view={v}
-        open={isOpen(id, index)}
         first={index === 0}
         next={index === 0 ? next : undefined}
         dragging={isDrag}
         dragStyle={isDrag && drag.mode === 'pointer' ? { transform: `translateY(${drag.dy}px)`, pointerEvents: 'none' } : isDrag ? { borderColor: 'var(--color-action)' } : undefined}
         handle={{ active: isDrag, onPointerDown: (e) => startPointer(id, e), onKeyDown: (e) => keyDown(id, index, e) }}
-        onToggle={() => onToggle(id)}
         onDetails={() => onDetails(id)}
         onLabel={() => onLabel(id)}
       />
     );
   };
 
+  // Het eerste doel is de hartkaart; de andere staan als rijen in één lijstkaart eronder. De lijstkaart knipt
+  // niets af, zodat een rij die je sleept boven de andere kan zweven.
   let k = 0;
+  const items = views.map((v, index) => {
+    const id = v.item.goal.id;
+    const isDrag = drag?.id === id;
+    const before = drag && !isDrag && drag.target === k ? line(`line-${k}`, index > 0) : null;
+    if (!isDrag) k++;
+    return (
+      <Fragment key={id}>
+        {before}
+        {renderCard(v, index)}
+      </Fragment>
+    );
+  });
+  const end = drag && drag.target === others.length ? line('line-end', views.length > 1) : null;
   return (
     <div className="flex flex-col gap-3">
-      {views.map((v, index) => {
-        const id = v.item.goal.id;
-        const isDrag = drag?.id === id;
-        const before = drag && !isDrag && drag.target === k ? line(`line-${k}`) : null;
-        if (!isDrag) k++;
-        return (
-          <Fragment key={id}>
-            {before}
-            {renderCard(v, index)}
-          </Fragment>
-        );
-      })}
-      {drag && drag.target === others.length && line('line-end')}
+      {items[0]}
+      {views.length > 1 ? (
+        <div className="flex flex-col rounded-2xl border" style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}>
+          {items.slice(1)}
+          {end}
+        </div>
+      ) : end}
       <p className="sr-only" aria-live="polite">{announce}</p>
     </div>
   );
