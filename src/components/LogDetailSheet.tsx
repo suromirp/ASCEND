@@ -31,6 +31,7 @@ import { cleanDetails, detailForm, plannedDetails, workoutLine } from '../engine
 import { buildWorkoutPlan } from '../engine/workoutPlan';
 import { WorkoutDetailsFields } from './WorkoutDetailsFields';
 import { TrimSheet } from './TrimSheet';
+import { WatchRouteRow } from './WatchRouteRow';
 import { ForgeLogSheet } from './forge/ForgeLogSheet';
 import { StravaTextButton } from './StravaTextButton';
 import { isTrimmable, trimOriginalLine, trimRangeLine } from '../engine/trimLog';
@@ -333,6 +334,9 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
               <div className="flex"><SecondaryButton onClick={() => setTrimming(true)}>Inkorten</SecondaryButton></div>
             </div>
           ))}
+
+          {/* Bewaar deze route (I-210): pas na een tik het spoor van deze loop, alleen de route wordt bewaard. */}
+          <WatchRouteRow log={log} />
 
           {updateLine && (
             <div className="mt-3 flex flex-col gap-1">

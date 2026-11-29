@@ -3,7 +3,7 @@
 Wat van buiten komt (intervals.icu, MacroFactor, Health Connect, weer, locatie), de Android-schil, bijwerken zonder nieuwe APK, en wat ASCEND uit die data leert.
 
 ## Bestanden
-- `src/integrations/types.ts#DataSourceAdapter` de enige vorm waarachter een bron komt; geen veld met een leveranciersnaam
+- `src/integrations/types.ts#DataSourceAdapter` de enige vorm waarachter een bron komt; geen veld met een leveranciersnaam; `src/storage/watchRoute.ts#keepWatchRoute` Bewaar deze route (I-210): pas na een tik het spoor van één loop bij de bron, alleen de route gaat de opslag in
 - `src/integrations/intervalsIcu.ts#ACTIVITY_FIELDS` welke velden de aanvraag vraagt; een veld dat je leest hoort erin
 - `src/integrations/healthConnect.ts#mapHealthWorkout` het enige bestand dat de plugin kent; `src/engine/healthConnectRound.ts` de dag en tijd van de laatste ronde en een regel per soort wat er binnenkwam (`lastRound`); `src/state/boot.ts#useResumeSync` een ronde bij terugkomen
 - `src/storage/externalActivities.ts` activiteiten van buiten, op dit toestel en niet in de back-up
