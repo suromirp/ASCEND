@@ -6,6 +6,9 @@
 - Open vraag eigenaar, spoor 9 (balk als uitslag): logs hebben geen tijd per zone. Advies: nieuw afgeleid veld uit de hartslagreeks, append-only zoals runDetail, eigen deel met Warden. Zonder antwoord blijft spoor 9 open.
 - Eigenaar 29 nov 17:56: spoor 9 ja (nieuw afgeleid veld met de tijd per zone uit de hartslagreeks, append-only zoals runDetail, eigen deel met Warden, besluit van vandaag, veld in de lijst van CLAUDE.md en historie-en-logs.md). Volgorde: (1) app-kaart, (2) spoor 9 als I-212, (3) MacroFactor eruit als I-213.
 - Push naar main is geweigerd door de classifier van Q; de coördinator squasht zelf of geeft toestemming. App-kaart klaar op 729b24ce. MacroFactor deel 1 (I-213) op de branch: Vandaag zonder kaart, importpagina alleen gewicht, Koppelingen zonder Leidend en Loskoppelen, readMacroFactorLinked altijd false. Deel 2 = Forge-ingangen (vraag of het mag, P).
+- MacroFactor deel 1: Warden (geen Moet, akkoord) en Lookout (groen op 360, 390, 412) klaar; nazorg op 210a7172. alle-teksten.md niet opnieuw gemaakt (generator gaf 4800 regels diff). Melding trig_01RGdqzF gestuurd met verzoek om squash; oude trigger trig_01R5fX uitgezet.
+- Open vraag eigenaar (via coördinator): mag deel 2 de MacroFactor-instellingen in Forge weghalen (bestanden van P)? Advies ja, met Warden. Zonder antwoord alleen als P niet meer aan Forge werkt.
+- Q werkt nu aan spoor 9 (I-212).
 - Niet aanraken: plekken, routes, routeProposal (R).
 
 ## Bouwronde 29 november B (branch claude/bouwronde-29nov-b, I-173 en I-174)
