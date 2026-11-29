@@ -483,7 +483,7 @@ const RULES: AdviceRule[] = [
   },
   {
     id: 'horloge-rustige-loop',
-    differs: (s) => !resolveCalmRun({ calmRun: s.watchCalmRun }),
+    differs: (s) => resolveCalmRun({ calmRun: s.watchCalmRun }),
     value: (s) => onOff(resolveCalmRun({ calmRun: s.watchCalmRun })),
     reset: () => ({ watchCalmRun: undefined }),
   },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ABOVE_MISSION_ADVICE, ABOVE_MISSION_CHOICES, QUIET_TODAY_LINES, TODAY_CARD_RANK, aboveMissionOverflow, arrangeToday, isSafetyCard, resolveAboveMission, type TodayCardId } from './todayCards';
+import { ABOVE_MISSION_ADVICE, ABOVE_MISSION_CHOICES, QUIET_TODAY_LINES, TODAY_CARD_RANK, aboveMissionOverflow, arrangeToday, isSafetyCard, placeTodayCards, resolveAboveMission, todayCardKind, type TodayCardId } from './todayCards';
 
 const ALL: TodayCardId[] = ['backup', 'missed', 'advice', 'freshStart', 'ramp', 'morning', 'illnessSign', 'ill'];
 
@@ -116,5 +116,54 @@ describe('aboveMissionOverflow', () => {
     expect(isSafetyCard('ill')).toBe(true);
     expect(isSafetyCard('illnessSign')).toBe(true);
     expect(isSafetyCard('morning')).toBe(false);
+  });
+});
+
+describe('placeTodayCards: drie soorten (regel 6)', () => {
+  const ids = TODAY_CARD_RANK.map((c) => c.id);
+  const order = { beslissing: 0, melding: 1, tip: 2 } as const;
+  const every = (fn: (present: TodayCardId[], limit: (typeof ABOVE_MISSION_CHOICES)[number]) => void) => {
+    for (let mask = 0; mask < 1 << ids.length; mask++) {
+      const present = ids.filter((_, i) => mask & (1 << i));
+      for (const limit of ABOVE_MISSION_CHOICES) fn(present, limit);
+    }
+  };
+
+  it('elke kaart heeft een soort', () => {
+    for (const c of TODAY_CARD_RANK) expect(['beslissing', 'melding', 'tip']).toContain(c.kind);
+    expect(todayCardKind('backup')).toBe('melding');
+    expect(todayCardKind('backupDue')).toBe('melding');
+    expect(todayCardKind('advice')).toBe('beslissing');
+    expect(todayCardKind('stagePosition')).toBe('tip');
+  });
+
+  it('een tip mag nooit boven de missie, en staat er ook nooit', () => {
+    for (const c of TODAY_CARD_RANK) if (c.kind === 'tip') expect(c.lead).toBe(false);
+    every((present, limit) => {
+      expect(placeTodayCards(present, limit).above.filter((id) => todayCardKind(id) === 'tip')).toEqual([]);
+    });
+  });
+
+  it('hoogstens twee boven de missie; alleen veiligheid gaat erboven uit', () => {
+    every((present, limit) => {
+      const { above } = placeTodayCards(present, limit);
+      expect(above.filter((id) => !isSafetyCard(id)).length).toBeLessThanOrEqual(2);
+      expect(aboveMissionOverflow(above, limit === 1 ? 1 : 2)).toBe(0);
+    });
+  });
+
+  it('op elke plek: veiligheid, dan beslissing, dan melding, dan tip', () => {
+    every((present, limit) => {
+      const p = placeTodayCards(present, limit);
+      for (const list of [p.above, p.underMission, p.underDay]) {
+        const w = list.map((id) => (isSafetyCard(id) ? -1 : order[todayCardKind(id)]));
+        expect(w).toEqual([...w].sort((a, b) => a - b));
+      }
+    });
+  });
+
+  it('de back-up blijft onder Je dag, als melding na de beslissingen', () => {
+    expect(placeTodayCards(['backup', 'freshStart', 'missed', 'stagePosition'], 1)).toEqual({ above: ['freshStart'], underMission: [], underDay: ['missed', 'backup', 'stagePosition'] });
+    expect(placeTodayCards(['backup', 'ramp', 'advice'], 1)).toEqual({ above: ['ramp'], underMission: [], underDay: ['advice', 'backup'] });
   });
 });

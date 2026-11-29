@@ -245,7 +245,7 @@ export const KOPPELINGEN: SettingDef[] = [
     page: 'koppelingen',
     place: { in: 'bundel-horloge-sturen' },
     title: 'Rustige loop: ruime grens',
-    note: 'Van het begin van zone 1 tot het einde van zone 2, zodat het horloge alleen piept als je te hoog gaat.',
+    note: 'Uit houdt het horloge je in zone 2, aan loopt de grens vanaf het begin van zone 1.',
     keywords: ['rustige loop', 'bovengrens', 'zone 2', 'piepen', 'duurloop', 'hartslag', 'trainingen naar je horloge'],
     route: '/koppelen/garmin',
     help: true,

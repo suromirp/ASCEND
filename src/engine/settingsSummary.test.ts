@@ -766,8 +766,8 @@ describe('rowSummary: hartslag op je horloge', () => {
 
   it('de keuze van intervals.icu en de schakelaar voor de rustige loop', () => {
     expect(rowSummary('horloge-hartslag', withSettings({ watchHeartRate: 'intervals' })).value).toBe('intervals.icu');
-    expect(rowSummary('horloge-rustige-loop', facts()).checked).toBe(true);
-    expect(rowSummary('horloge-rustige-loop', withSettings({ watchCalmRun: false })).checked).toBe(false);
+    expect(rowSummary('horloge-rustige-loop', facts()).checked).toBe(false);
+    expect(rowSummary('horloge-rustige-loop', withSettings({ watchCalmRun: true })).checked).toBe(true);
     expect(rowSummary('horloge-rustige-loop', withSettings({ watchHeartRate: 'intervals' })).hidden).toBe(true);
     // Zonder sturen naar het horloge is er ook geen ruime grens.
     expect(rowSummary('horloge-rustige-loop', facts({ watch: { ...facts().watch!, sendEnabled: false } })).hidden).toBe(true);
