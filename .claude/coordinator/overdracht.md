@@ -27,5 +27,5 @@ Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen gre
 - Coördinator gewisseld (21:10 UTC): melden aan session_01LnDpSnViJ8UzvoDNSoakGR, niet meer aan de oude. Voor de melding origin/main (798bb5f5 of later, I-223 en I-221) inmergen.
 - Uitslag pas na Warden en Lookout, met commits, controles, bevindingen en wat niet gecontroleerd is; coördinator squasht, zelf niet naar main.
 - Warden Plekken: geen Moet. Opgelost: nepreden na een 429 (overgeslagen poging nu gemarkeerd, niet bewaard), gemiste plek tijdens een lopende ronde, note thuisplek. Open Mag: hint zonder toestemming zegt niet waar je die geeft; MAP_OLD_DAYS blijft 90 met de instelling uit; lijst flikkert kort zolang het advies laadt; na de grens van 20 s in WatchRouteRow kan de route toch bewaard zijn.
-- Lookout: I-210 en I-219 groen; I-222 rood (Anders kiezen gaf nearby niet door), hersteld e3a467c, herkeuring loopt. Kaart bijgewerkt dd75eb7. Main 798bb5f ingemerged.
+- Lookout: I-210 en I-219 groen; I-222 rood (Anders kiezen gaf nearby niet door), hersteld e3a467c, herkeuring groen op 360, 390 en 412 (hint via de chip niet na te bootsen: de chip komt pas na een tik die de toestemming geeft). Kaart bijgewerkt dd75eb7. Main 798bb5f ingemerged.
 
