@@ -3,12 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { useAppData } from '../state/AppDataContext';
 import type { GoalDetails, GoalPriority, TrainingGoal } from '../models/goals';
 import { Icon } from '../components/icons';
-import { Card, Chip, Eyebrow, PrimaryButton, SecondaryButton } from '../components/ui';
+import { Card, Chip, Eyebrow, PrimaryButton } from '../components/ui';
 import { SkyBand } from '../components/SkyBand';
 import { TextButton } from '../components/TextButton';
 import { ImpactSheet } from '../components/ImpactSheet';
 import { TrekGoalsCard } from '../components/TrekGoals';
-import { strengthBlockRowLine } from '../engine/strengthTraining';
+import { strengthBlockRowLine, strengthTrainingOn } from '../engine/strengthTraining';
 import { StrengthProgramCard } from '../components/StrengthProgramCard';
 import { Sheet } from '../components/settings/Sheet';
 import { WalkPlanSheet } from '../components/WalkPlanSheet';
@@ -19,12 +19,12 @@ import { GoalList } from '../components/ascend/GoalList';
 import { GoalLabelSheet } from '../components/ascend/GoalLabelSheet';
 import { GoalSheet } from '../components/ascend/GoalSheet';
 import { GoalFormSheet } from '../components/ascend/GoalFormSheet';
-import { YourDirectionCard, YourWeekCard, YourWeekSheet, DirectionSheet } from '../components/ascend/YourWeek';
+import { YourWeekCard, YourWeekSheet, DirectionSheet } from '../components/ascend/YourWeek';
 import { useDirectionChange } from '../components/ascend/useDirectionChange';
 import { GoalMenuSheet } from '../components/ascend/GoalMenuSheet';
 import { EarlierGoalsSheet } from '../components/ascend/EarlierGoalsSheet';
 import { useGoalViews } from '../components/ascend/useGoalViews';
-import { goalsSentence, listedGoals, marathonSettingsFor, moveGoal, moveOutcome, seasonStrip, stepAvailability, type MoveResult } from '../engine/goalList';
+import { listedGoals, marathonSettingsFor, moveGoal, moveOutcome, seasonStrip, stepAvailability, type MoveResult } from '../engine/goalList';
 import { needsFirstPlan } from '../engine/freshStart';
 import { countOptions, plannedRestFor, startBudgetsFor, yourWeek } from '../engine/yourWeek';
 import { waveReviewCard } from '../engine/waveReviewCard';
@@ -230,10 +230,9 @@ export function AscendPage() {
         <div className="min-w-0">
           <Eyebrow>Ascend</Eyebrow>
           <h1 className="font-display text-[28px] leading-[34px]" style={{ color: 'var(--color-ink)' }}>Waar je naartoe werkt</h1>
-          {!emptyList && <p className="mt-1 text-sm tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{goalsSentence(listed, today)}</p>}
-          {week && <p className="mt-1 text-sm" style={{ color: 'var(--color-ink-dim)' }}>{week.chosen ? `Geen doel, wel een richting: ${week.label.toLowerCase()}.` : 'Nog geen doel en nog geen richting.'}</p>}
         </div>
-        {strip && !emptyList && settings.showSeasonStrip !== false && <SeasonStripCard strip={strip} />}
+        {/* Bij één doel herhaalt de strook de datum van de hartkaart; pas bij twee doelen staat hij er (besluit 2026-11-29-ascend-en-logboek-minimaal.md). */}
+        {strip && listed.length >= 2 && settings.showSeasonStrip !== false && <SeasonStripCard strip={strip} />}
         {week && <YourWeekCard week={week} onOpen={() => setWeekSheet('week')} />}
         {plain && (
           <Card className="flex flex-col gap-3">
@@ -254,8 +253,6 @@ export function AscendPage() {
           }}
         />
       )}
-
-      {week && <YourDirectionCard week={week} onChoose={() => setWeekSheet('direction')} />}
 
       {plain && (
         <section className="flex flex-col gap-3" aria-label="Of pak er eentje">
@@ -302,16 +299,23 @@ export function AscendPage() {
         </p>
       )}
 
-      {(!emptyList || week) && <SecondaryButton onClick={() => startAdd()}>Doel toevoegen</SecondaryButton>}
-
       <Card className="flex flex-col p-0! overflow-hidden">
-        {/* Wandeling plannen: een route zonder training, onderaan en zonder mint (besluit 2026-11-15-wandeling-plannen.md). */}
-        {([['treks', 'Tochten', 'Een tocht erbij? Er komen vrije dagen omheen.'] as const, ...(strengthLine ? [['strength', 'Krachtblok', strengthLine] as const] : []), ...(settings.routeProposal !== false ? [['walk', 'Wandeling plannen', 'Een route van een paar kilometer, zonder training.'] as const] : [])]).map(([id, title, line]) => (
-          <button key={id} type="button" onClick={() => (id === 'walk' ? setWalkOpen(true) : setExtra(id))} className="flex min-h-[56px] items-center justify-between gap-3 border-b px-4 py-2 text-left last:border-b-0" style={{ borderColor: 'var(--color-card-border)' }}>
-            <span className="min-w-0">
-              <span className="block text-base" style={{ color: 'var(--color-ink)' }}>{title}</span>
-              <span className="block text-sm" style={{ color: 'var(--color-ink-dim)' }}>{line}</span>
-            </span>
+        {/* Elke rij één woord; de uitleg staat bovenaan het blad dat hij opent. Zonder doel is Richting de eerste rij.
+            Krachtblok houdt alleen het feit dat kracht uit staat. Wandeling plannen: een route zonder training, onderaan en
+            zonder mint (besluit 2026-11-15-wandeling-plannen.md). */}
+        {([...(week ? [['direction', 'Richting', week.chosen ? week.label : 'Nog niet gekozen'] as const] : []), ['treks', 'Tochten', undefined] as const, ...(strengthLine ? [['strength', 'Krachtblok', strengthTrainingOn(settings) ? undefined : strengthLine] as const] : []), ...(settings.routeProposal !== false ? [['walk', 'Wandeling plannen', undefined] as const] : [])]).map(([id, title, line]) => (
+          <button key={id} type="button" onClick={() => (id === 'walk' ? setWalkOpen(true) : id === 'direction' ? setWeekSheet('direction') : setExtra(id))} data-sheet-from className="flex min-h-[56px] items-center justify-between gap-3 border-b px-4 py-2 text-left last:border-b-0" style={{ borderColor: 'var(--color-card-border)' }}>
+            {id === 'direction' ? (
+              <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
+                <span className="text-base" style={{ color: 'var(--color-ink)' }}>{title}</span>
+                <span className="truncate text-sm" style={{ color: 'var(--color-ink-dim)' }}>{line}</span>
+              </span>
+            ) : (
+              <span className="min-w-0">
+                <span className="block text-base" style={{ color: 'var(--color-ink)' }}>{title}</span>
+                {line && <span className="block text-sm" style={{ color: 'var(--color-ink-dim)' }}>{line}</span>}
+              </span>
+            )}
             <span style={{ color: 'var(--color-ink-dim)' }}><Icon name="verder" size={18} /></span>
           </button>
         ))}
@@ -333,6 +337,7 @@ export function AscendPage() {
       {week && weekSheet === 'direction' && (
         <DirectionSheet
           current={week.chosen ? week.directionId : undefined}
+          line={week.chosen ? week.line : week.adviceLine}
           hasPlan={!!program}
           onChoose={(id) => { clearNotes(); void direction.choose(id); }}
           onGoal={() => startAdd()}
