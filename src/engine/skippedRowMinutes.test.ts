@@ -48,4 +48,10 @@ describe('de lengte van een overgeslagen rij (I-198)', () => {
     const sheet = src['../components/SessionActionSheet.tsx'];
     expect(sheet).toContain('resolveEffectiveFullDuration(template, session.scheduledDate, program, session.plannedMinutes)');
   });
+
+  it('de rij in Jouw dag op Vandaag leest de lengte ook via de rij (I-203)', () => {
+    const today = import.meta.glob<string>(['../pages/Today.tsx'], { query: '?raw', import: 'default', eager: true })['../pages/Today.tsx'];
+    expect(today).toContain('weekRowMinutes(s, t, program, log)');
+    expect(today).not.toContain('rowMinutes(log, resolveEffectiveFullDuration(');
+  });
 });
