@@ -34,9 +34,9 @@ export function routeGpx(points: RoutePoint[], name: string): string {
   ].join('\n');
 }
 
-// "ascend-route-simpel-2026-11-09.gpx"; met een volgnummer als de naam al bestaat.
+// "ascend-route-heen-en-weer-2026-11-09.gpx" of "ascend-route-rondje-...", de namen op het scherm (I-173); met een volgnummer als de naam al bestaat.
 export function gpxFileName(style: 'simple' | 'adventure', date: string, n = 1): string {
-  const kind = style === 'simple' ? 'simpel' : 'avontuurlijk';
+  const kind = style === 'simple' ? 'heen-en-weer' : 'rondje';
   return n <= 1 ? `ascend-route-${kind}-${date}.gpx` : `ascend-route-${kind}-${date}-${n}.gpx`;
 }
 
@@ -45,5 +45,5 @@ export function gpxFileName(style: 'simple' | 'adventure', date: string, n = 1):
 // een plek, een adres of een naam van de gebruiker.
 export function gpxCourseName(style: RouteStyle, distanceM: number): string {
   const km = Math.max(0, distanceM) / 1000;
-  return `ASCEND ${style === 'simple' ? 'Simpel' : 'Avontuurlijk'} ${formatNumberNL(Math.round(km * 10) / 10, 1)} km`;
+  return `ASCEND ${style === 'simple' ? 'Heen en weer' : 'Rondje'} ${formatNumberNL(Math.round(km * 10) / 10, 1)} km`;
 }

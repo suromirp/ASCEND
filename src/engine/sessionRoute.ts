@@ -20,7 +20,7 @@ export const SAVED_ROUTE_TEXT = {
   saveFailed: 'Bewaren lukte niet. Je lus staat er nog.',
 } as const;
 
-export const ROUTE_STYLE_NAME: Record<RouteStyle, string> = { simple: 'Simpel', adventure: 'Avontuurlijk' };
+export const ROUTE_STYLE_NAME: Record<RouteStyle, string> = { simple: 'Heen en weer', adventure: 'Rondje' };
 
 // De gekozen lus als bewaarde route: het spoor uitgedund tot hoogstens 800 punten, alleen plek en hoogte.
 export function sessionRouteFrom(
@@ -105,7 +105,7 @@ export function mergeSessionRoutes(device: readonly SessionRoute[], incoming: re
 
 const km = (m: number): string => (Math.round(m / 100) / 10).toFixed(1).replace('.', ',');
 
-// De stille regel in Week en op Vandaag: "Route: Avontuurlijk, 10,2 km, 310 m".
+// De stille regel in Week en op Vandaag: "Route: Rondje, 10,2 km, 310 m".
 export function sessionRouteLine(route: Pick<SessionRoute, 'style' | 'distanceM' | 'ascentM'>): string {
   return `Route: ${ROUTE_STYLE_NAME[route.style]}, ${km(route.distanceM)} km, ${Math.round(route.ascentM)} m`;
 }

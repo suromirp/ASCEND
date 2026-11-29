@@ -218,6 +218,10 @@ export interface AppSettings {
   // Rijtijd naar heuvels in minuten (engine/routeClimbPlan.ts#resolveDriveLimit): 0 niet rijden, 15, 30
   // (afwezig, het advies), 45 of 'free' geen grens. Optioneel en erbij, dus geen migratiestap.
   routeDriveMinutes?: 0 | 15 | 30 | 45 | 'free';
+  // Wanneer adviseert de app de rit (engine/placeAdvice.ts#resolveDriveFactor, I-173): de rit alleen als de
+  // training 2, 3 (afwezig, het advies) of 4 keer de enkele rijtijd duurt, of 'never'. Optioneel en erbij, dus
+  // geen migratiestap: een oude back-up zonder het veld krijgt het advies.
+  routeDriveFactor?: 2 | 3 | 4 | 'never';
   // Langer voor hoogtemeters (engine/routeClimbPlan.ts#resolveAscentLength): zoveel keer de afstand mag een lus
   // bij Hoogtemeters halen worden, 1.2, 1.3 (afwezig, het advies), 1.5 of 2. Optioneel en erbij, dus geen
   // migratiestap: een oude back-up zonder het veld krijgt het advies.

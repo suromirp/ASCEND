@@ -230,10 +230,10 @@ export const VANDAAG_UITLEG: Record<string, SettingsHelp> = {
   },
   'route-voorstel': {
     title: 'Route voorstellen',
-    lead: 'Bij een looptraining zie je twee lussen die passen bij de afstand en de hoogtemeters. Het advies is aan, met Avontuurlijk bovenaan.',
+    lead: 'Bij een looptraining zie je twee lussen die passen bij de afstand en de hoogtemeters. Het advies is aan, met het Rondje bovenaan. Vraagt de training hoogtemeters, dan kiest de soort training welke bovenaan staat.',
     points: [
-      { head: 'Simpel', text: 'dezelfde helling op en af tot de hoogtemeters er zijn. Bij een vlakke training heen en terug over hetzelfde pad.' },
-      { head: 'Avontuurlijk', text: 'één lange lus langs verschillende hellingen en onverharde paden, liefst zonder stukken twee keer.' },
+      { head: 'Heen en weer', text: 'loopt over hetzelfde pad terug. Alleen bij een heuveltraining dezelfde helling op en af tot de hoogtemeters er zijn.' },
+      { head: 'Rondje', text: 'één lange lus langs verschillende hellingen en onverharde paden, liefst zonder stukken twee keer.' },
       { head: 'Naar je horloge', text: 'met Naar Garmin Connect kies je de app van je horloge en sla je de lus op als koers; anders download je het GPX-bestand.' },
       { head: 'Wat de deur uit gaat', text: `standaard je plek van nu, precies, naar de routeplanner (BRouter, anders Valhalla van FOSSGIS), en op ongeveer 100 m naar OpenStreetMap voor heuvels, paden, water en bos; de hoogte van heuvels komt van Open-Meteo, om hetzelfde punt. Bij Startpunt van je lus kies je ook Thuis, of Ongeveer: dan gaat alleen je plek, afgerond op ongeveer een kilometer, de deur uit. Geen naam, geen adres. De kaart haalt kaarttegels rond je plek op bij OpenFreeMap, anders bij OpenStreetMap. ${PHOTO_SOURCES_LINE} De route wordt niet bewaard.` },
     ],

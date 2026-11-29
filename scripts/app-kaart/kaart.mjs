@@ -109,11 +109,26 @@ async function stabiel(page) {
   return vorige;
 }
 
-// De Briefing van een training in Week, met een andere manier gekozen (de chip heet voor een schermlezer de volle naam).
+// De Briefing van een training in Week, met een andere manier gekozen: via het blad Anders kiezen (I-174), dat daarna weer dicht gaat.
 async function briefingMet(page, training, manier) {
   await tik(page, `button[data-sheet-from]:has-text("${training}")`);
   await tik(page, '[role=dialog] button:has-text("Briefing")');
-  if (manier) await tik(page, `[aria-label="Waar train je?"] button[aria-label="${manier}"]`);
+  if (!manier) return;
+  await tik(page, 'button:has-text("Anders kiezen")');
+  const rijen = page.locator('[data-another-rows] button[aria-pressed]');
+  const n = await rijen.count();
+  for (let i = 0; i < n; i++) {
+    const naam = await rijen.nth(i).locator('span span').first().evaluate((e) => e.firstChild?.textContent ?? '');
+    if (naam === manier) {
+      await rijen.nth(i).tap();
+      await page.waitForTimeout(1200);
+      // Het blad Anders kiezen ligt bovenop het blad van de week: sluit het bovenste.
+      await page.locator('button[aria-label="Sluiten"]').last().tap();
+      await page.waitForTimeout(1200);
+      return;
+    }
+  }
+  throw new Error('manier niet gevonden in Anders kiezen: ' + manier);
 }
 
 async function tik(page, sel) {

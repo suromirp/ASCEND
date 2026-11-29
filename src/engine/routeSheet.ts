@@ -86,14 +86,24 @@ export function routeSheetStage(i: StageInput): RouteSheetStage {
 // 'adjust': bijsturen en de gekozen lus per stuk (engine/routeAdjust.ts), onder de hoofdknop.
 // I-160: 'mapMissing' de amberregel bovenaan als de kaart van de omgeving ontbrak, met Opnieuw proberen;
 // 'priority' Hoogtemeters halen of Afstand houden onder de lussen; 'plus' buiten plus een trap of de loopband.
-export type RouteSheetPart = 'ask' | 'searching' | 'failure' | 'mapMissing' | 'map' | 'chosen' | 'adjust' | 'loops' | 'priority' | 'plus' | 'found' | 'retry' | 'sources';
+// Advies eerst (I-174, alleen het blad achter Groter in de Briefing): 'advice' de adviesregel met de amberregels,
+// 'another' de tekstknop Anders kiezen; de rijen met lussen, Hoogtemeters of Afstand, Buiten plus, Bijsturen en
+// Andere lus staan dan in dat blad (components/AnotherChoiceSheet.tsx).
+export type RouteSheetPart = 'advice' | 'another' | 'ask' | 'searching' | 'failure' | 'mapMissing' | 'map' | 'chosen' | 'adjust' | 'loops' | 'priority' | 'plus' | 'found' | 'retry' | 'sources';
 
-export function routeSheetParts(stage: RouteSheetStage, plans?: { anyOk: boolean; anyFailed: boolean; mapMissing?: boolean; priority?: boolean; plus?: boolean }): RouteSheetPart[] {
+export function routeSheetParts(stage: RouteSheetStage, plans?: { anyOk: boolean; anyFailed: boolean; mapMissing?: boolean; priority?: boolean; plus?: boolean; adviceFirst?: boolean }): RouteSheetPart[] {
   if (stage === 'ask') return ['ask'];
   if (stage === 'searching') return ['searching'];
   // De regel en Opnieuw zoeken staan in een vak op de plek van de kaart.
   if (stage === 'offline' || stage === 'timeout') return ['failure'];
   if (stage !== 'plans' || !plans) return [];
+  // Advies eerst: de regel, de kaart, de hoofdknop, Anders kiezen en de bronnen. Zonder een bruikbare lus staan
+  // de lussen als tekst met hun reden en Opnieuw zoeken er nog, want die zegt waarom er niets is.
+  if (plans.adviceFirst) {
+    const head: RouteSheetPart[] = plans.mapMissing ? ['advice', 'mapMissing', 'map'] : ['advice', 'map'];
+    if (!plans.anyOk) return [...head, 'loops', 'another', 'retry', 'sources'];
+    return [...head, 'chosen', 'another', 'sources'];
+  }
   // Kaart, dan de rijen (de gekozen met vinkje), dan de hoofdknop direct eronder: titel en feiten van
   // een lus staan alleen in zijn rij (Pathfinder, 11 november).
   const parts: RouteSheetPart[] = plans.mapMissing ? ['mapMissing', 'map', 'loops'] : ['map', 'loops'];
@@ -206,9 +216,9 @@ export function loopTitle(p: RouteProposal, target: RouteTarget, notes: string[]
   return proposalTitle(p, !!spur && loopLines(p, target, notes).warn.includes(spur));
 }
 
-// De andere lus in één regel onder de gekozen lus in de Briefing, met zijn vorm: "Simpel, heen en
-// terug: 6 km · vrijwel vlak" of "Simpel, 3 × de helling op en af: ...". Simpel is altijd over hetzelfde
-// pad terug; Avontuurlijk is een lus (besluit 2026-11-12-route-blok.md).
+// De andere lus in één regel onder de gekozen lus in de Briefing, met zijn vorm: "Heen en weer, heen en
+// terug: 6 km · vrijwel vlak" of "Heen en weer, 3 × de helling op en af: ...". Heen en weer loopt over hetzelfde
+// pad terug; het Rondje is een lus (besluit 2026-11-12-route-blok.md).
 export function otherLoopLine(name: string, p: RouteProposal, target?: RouteTarget): string {
   const spur = deadEndLine(p);
   // De amberregel eronder (otherLoopWarn) zegt het stuk heen en terug al: dan de titel zonder.

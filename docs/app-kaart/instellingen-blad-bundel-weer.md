@@ -26,9 +26,9 @@ Heuvels en trappen in de buurt
 [knop: Route voorstellen]
 Route voorstellen
 [knop: Uitleg: Route voorstellen]
-[knop: Welke lus eerst, Avontuurlijk]
+[knop: Welke lus eerst, Rondje]
 Welke lus eerst
-Avontuurlijk
+Rondje
 [knop: Startpunt van je lus, Waar je nu bent]
 Startpunt van je lus
 Waar je nu bent
@@ -48,6 +48,9 @@ Naar de training
 [knop: Rijtijd naar heuvels, 30 min]
 Rijtijd naar heuvels
 30 min
+[knop: Wanneer adviseert de app de rit, 3 keer]
+Wanneer adviseert de app de rit
+3 keer
 [knop: Langer voor hoogtemeters, 1,3 keer]
 Langer voor hoogtemeters
 1,3 keer

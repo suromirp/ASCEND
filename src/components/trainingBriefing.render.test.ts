@@ -71,15 +71,16 @@ describe('de plek van de kaart in de Briefing', () => {
     expect(html).toContain(`>${CHOOSE_PLACE}`);
     expect(html).not.toContain(NO_PLACE_LINE);
   });
-  it('een lus: de soort, titel en feiten, de andere als één regel met Kies, en Groter', () => {
+  it('een lus: één lus met zijn naam, titel en feiten; de andere lus, Kies en Groter staan er niet (I-174)', () => {
     const a = loop();
     const s = loop({ style: 'simple', distanceM: 7_000, ascentM: 0, hills: 0, repeats: undefined });
     const html = render(routeView(), model({ stage: 'plans', plans: { adventure: { ok: true, proposal: a }, simple: { ok: true, proposal: s } }, okStyles: ['adventure', 'simple'], picked: 'adventure', pickedOutcome: { ok: true, proposal: a } }));
-    expect(html).toContain('Avontuurlijk');
+    expect(html).toContain('>Rondje<');
     expect(html).toContain('Eén lus langs een helling · 7,2 km · 50 hoogtemeters');
-    expect(html).toContain('Simpel, heen en terug: 7 km · vrijwel vlak');
-    expect(html).toContain('>Kies<');
-    expect(html).toContain('Groter');
+    expect(html).not.toContain('Heen en weer');
+    expect(html).not.toContain('>Kies<');
+    expect(html).not.toContain('>Groter<');
+    expect(html).not.toMatch(/Simpel|Avontuurlijk/);
   });
   // Spoor 4 van docs/visie/Ontwerp trainingsscherm minimaal.md: wat je op de band instelt staat in de
   // regel onder de chips (engine/briefing.ts#placeLine), niet meer in een eigen kaart.

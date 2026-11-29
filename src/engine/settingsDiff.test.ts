@@ -15,6 +15,7 @@ const everything: AppSettings = {
   reentryCatchUp: false,
   routeLoopPriority: 'distance',
   routeDriveMinutes: 45,
+  routeDriveFactor: 'never',
   routeAscentLength: 2,
   changeApplyMode: 'always_ask',
   ambition: 'stevig',

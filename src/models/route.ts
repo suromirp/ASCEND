@@ -69,6 +69,11 @@ export interface RouteTarget {
   plannedWalk?: boolean;
   // Vlak gekozen bij Wandeling plannen: de stijging telt mee in de keuze van de lus (routePlanner.ts#missScore).
   flat?: boolean;
+  // Is dit een heuveltraining (engine/routeTarget.ts#hillRepeatsFor)? true: Heen en weer herhaalt de helling en
+  // staat eerst. false: een gewone training met hoogtemeters; Heen en weer is dan heen en terug over hetzelfde pad,
+  // zonder herhalingen op een helling, en het Rondje staat eerst (I-173). Afwezig: zonder hoogtemeters, of een doel
+  // van voor dit veld; dan de oude regel. Alleen in het geheugen.
+  hillRepeats?: boolean;
 }
 
 // Het wandeltempo van een lus: vlak, omhoog en omlaag, op je eigen klimtempo of op de wandelnorm.

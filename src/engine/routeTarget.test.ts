@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SessionLog, SessionTemplate } from '../models/training';
 import type { RouteTarget } from '../models/route';
 import { buildDefaultProgramData } from '../data/defaultProgram';
-import { DEFAULT_PACE_SEC_KM, isTrekDay, walkShortText, resolveRouteStyle, roundStart, routeTarget, searchesOnOpen, targetText, walkKind, wantsRoute, wantsRouteAt } from './routeTarget';
+import { DEFAULT_PACE_SEC_KM, hillRepeatsFor, isTrekDay, walkShortText, resolveRouteStyle, roundStart, routeTarget, searchesOnOpen, targetText, walkKind, wantsRoute, wantsRouteAt } from './routeTarget';
 import { climbHikes } from './fixtures/climbLogs';
 import { progressionTarget } from './programLayout';
 import { recentRunPace } from './recentRunPace';
@@ -37,7 +37,7 @@ describe('routeTarget', () => {
 
   it('een afstand en hoogtemeters op de training zelf gaan voor', () => {
     const long = { ...easy, id: 'tpl_x', outdoorTarget: { targetDistanceKm: 14, targetElevationM: 300 } };
-    expect(routeTarget({ template: long, date: '2026-11-12' })).toEqual({ distanceKm: 14, ascentM: 300 });
+    expect(routeTarget({ template: long, date: '2026-11-12' })).toEqual({ distanceKm: 14, ascentM: 300, hillRepeats: false });
   });
 
   it('een heuveltraining zonder getal vraagt ongeveer drie meter stijgen per minuut', () => {
@@ -98,7 +98,8 @@ describe('wantsRouteAt: een route alleen buiten en te voet', () => {
 
 const { program } = buildDefaultProgramData();
 // Het doel zonder het tempo (rates, alleen in het geheugen; apart getoetst).
-const noRates = ({ rates: _rates, ...rest }: RouteTarget) => rest;
+// Zonder het tempo en zonder de vorm van de lus (hillRepeats, I-173): die toetst routeLoopForm.test.ts.
+const noRates = ({ rates: _rates, hillRepeats: _repeats, ...rest }: RouteTarget) => rest;
 
 // Het doel van een looptraining zoals het was voor de wandelroutes (15 november), letterlijk overgenomen:
 // geen enkel loopsjabloon mag een ander doel krijgen.
@@ -145,7 +146,11 @@ describe('loopsjablonen: precies hetzelfde doel als voor de wandelroutes', () =>
         for (const extra of [{}, { logs }, { testPace: { fast: 330, slow: 370 } }]) {
           // Ook met een lichaamsgewicht en de keuzes erbij: een loop leest die niet.
           const now = routeTarget({ template, date, program, ...extra, bodyKg: 75, walkPace: 'norm', walkClash: 'ascent' });
-          expect(now).toStrictEqual(runTargetBefore({ template, date, ...extra }));
+          // De vorm van de lus (I-173) is nieuw; afstand en hoogtemeters blijven precies gelijk.
+          const { hillRepeats, ...rest } = now;
+          expect(rest).toStrictEqual(runTargetBefore({ template, date, ...extra }));
+          if (now.ascentM >= 20) expect(hillRepeats).toBe(hillRepeatsFor(template));
+          else expect(hillRepeats).toBeUndefined();
         }
       }
     }

@@ -10,7 +10,7 @@
 // achter de i van het blad (RouteProposalLine.tsx#RouteInfoSheet). Spoor 2 van de Briefing.
 
 import { PHOTO_SOURCES_LINE } from '../integrations/aerialImagery';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SessionTemplate } from '../models/training';
 import type { RouteProposal, RouteStyle, RouteTarget } from '../models/route';
 import { targetText } from '../engine/routeTarget';
@@ -26,7 +26,9 @@ import { OSM_COPYRIGHT } from '../integrations/overpass';
 import { TextButton } from './TextButton';
 import { RouteMap } from './RouteMap';
 import type { MapRoute } from '../engine/routeMap';
-import { NO_PLACE_LINE, OFFLINE_LINE, ROUTE_MAP_HEIGHT, TIMEOUT_LINE, loopLines, loopTitle, pickTransition, routeOutcomeLine, type RouteSheetPart } from '../engine/routeSheet';
+import { NO_PLACE_LINE, OFFLINE_LINE, ROUTE_MAP_HEIGHT, TIMEOUT_LINE, loopLines, loopTitle, pickTransition, routeOutcomeLine, routeSheetParts, type RouteSheetPart } from '../engine/routeSheet';
+import { ROUTE_STYLE_NAME } from '../engine/sessionRoute';
+import { ADVICE_TEXT, splitLoopNotes } from '../engine/placeAdviceUi';
 import { useMotionMode } from './motion';
 import { Icon } from './icons';
 import { Chip, Eyebrow, PrimaryButton } from './ui';
@@ -39,11 +41,9 @@ import { RouteMapFull } from './RouteMapFull';
 import { RouteInfo } from './RouteInfo';
 import { RouteLoopChoice, RouteMapMissing, RouteOutdoorPlus } from './RouteClimbRows';
 
-const STYLE_NAME: Record<RouteStyle, string> = { simple: 'Simpel', adventure: 'Avontuurlijk' };
-const STYLE_LINE: Record<RouteStyle, string> = {
-  simple: 'Dezelfde helling op en af.',
-  adventure: 'Eén lus langs verschillende hellingen en paden.',
-};
+// Heen en weer zonder herhalingen (een duurloop) is dezelfde weg heen en terug, geen helling.
+const styleLine = (style: RouteStyle, target: Pick<RouteTarget, 'hillRepeats'>): string =>
+  style === 'adventure' ? 'Eén lus langs verschillende hellingen en paden.' : target.hillRepeats === false ? 'Dezelfde weg heen en terug.' : 'Dezelfde helling op en af.';
 
 // De hoofdknop voor de gekozen lus, direct onder de rijen. Titel en feiten staan alleen in de rij
 // (Pathfinder: dezelfde zin nooit twee keer). Onder de knop alleen de uitkomst van een tik; wat je in
@@ -147,6 +147,9 @@ export function AskStart({ model, height, onFull }: { model: RouteSearchModel; h
 const NO_ROUTES: MapRoute[] = [];
 const ignoreChoice = () => undefined;
 
+// Amber is voor veiligheid en een niet gehaald doel; een stuk heen en terug en een te lange wandeling zijn gedempt.
+const amberAndQuiet = (p: RouteProposal, target: RouteTarget) => splitLoopNotes(p, target, proposalNotes(p, target));
+
 // Een lus als rij om te kiezen: geen uitklap. De gekozen rij heeft een rand in inkt; het mint accent
 // is de lus op de kaart. Een melding (te kort, te weinig hoogtemeters) staat in amber in een eigen regel
 // in de rij. Een lus die er niet kwam is een rij tekst die je niet kunt kiezen.
@@ -155,8 +158,8 @@ export function LoopRow({ style, outcome, picked, onMap, target, motion, onChoos
   if (!outcome.ok) {
     return (
       <div className="flex min-h-[56px] flex-col justify-center rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-card-border)' }}>
-        <Eyebrow tone="var(--color-ink-dim)">{STYLE_NAME[style]}</Eyebrow>
-        <p className="text-sm leading-snug" style={dim}>{STYLE_LINE[style]}</p>
+        <Eyebrow tone="var(--color-ink-dim)">{ROUTE_STYLE_NAME[style]}</Eyebrow>
+        <p className="text-sm leading-snug" style={dim}>{styleLine(style, target)}</p>
         <p className="text-sm leading-snug" style={dim}>{failureLine(style, outcome, target.ascentM < MIN_ASCENT_TARGET_M, target)}</p>
       </div>
     );
@@ -170,11 +173,14 @@ export function LoopRow({ style, outcome, picked, onMap, target, motion, onChoos
       style={{ borderColor: picked ? 'var(--color-ink)' : 'var(--color-card-border)', background: picked ? 'var(--color-raised)' : 'transparent', transition: pickTransition(motion) }}
     >
       <span className="min-w-0 flex-1">
-        <span className="block"><Eyebrow as="span" tone="var(--color-ink-dim)">{onMap ? `${STYLE_NAME[style]} · ${picked ? 'doorgetrokken' : 'gestreept'}` : STYLE_NAME[style]}</Eyebrow></span>
+        <span className="block"><Eyebrow as="span" tone="var(--color-ink-dim)">{onMap ? `${ROUTE_STYLE_NAME[style]} · ${picked ? 'doorgetrokken' : 'gestreept'}` : ROUTE_STYLE_NAME[style]}</Eyebrow></span>
         <span className="block text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{loopTitle(outcome.proposal, target, proposalNotes(outcome.proposal, target))}</span>
         <span className="block text-sm tabular-nums leading-snug" style={dim}>{proposalFacts(outcome.proposal, target)}</span>
-        {loopLines(outcome.proposal, target, proposalNotes(outcome.proposal, target)).warn.map((note) => (
+        {amberAndQuiet(outcome.proposal, target).amber.map((note) => (
           <span key={note} className="block text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{note}</span>
+        ))}
+        {amberAndQuiet(outcome.proposal, target).quiet.map((note) => (
+          <span key={note} className="block text-sm leading-snug" style={dim}>{note}</span>
         ))}
       </span>
       {picked && <span className="shrink-0" style={{ color: 'var(--color-ink)' }} aria-hidden><Icon name="vinkje" size={18} /></span>}
@@ -255,10 +261,21 @@ export function RoutePanel({ template, date, onDecline, closing = false }: { tem
 // Wat het blad Route tekent bij een regie (useRouteSearch). Ook het blad achter Groter in de Briefing,
 // met de regie van de Briefing: dezelfde lus, geen tweede zoektocht.
 // `startAbove`: de chips Start bij staan al boven het paneel (Wandeling plannen, WalkPlanSheet.tsx); niet nog eens.
-export function RoutePanelView({ model, date, onDecline, startAbove = false }: { model: RouteSearchModel; date: string; onDecline: () => void; startAbove?: boolean }) {
+// `advice`: advies eerst (het blad achter Groter in de Briefing). Dan staan de adviesregel, de kaart, de
+// hoofdknop, Anders kiezen en de bronnen er; de rijen met lussen, Hoogtemeters of Afstand, Buiten plus,
+// Bijsturen en Andere lus staan in Anders kiezen (components/AnotherChoiceSheet.tsx).
+export interface RouteAdviceUi {
+  // De adviesregel zoals de Briefing hem toont, of niets.
+  line?: ReactNode;
+  // Zegt de adviesregel al dat het doel niet gehaald is, dan staat die amberregel er niet nog eens.
+  covered: boolean;
+  onAnother: () => void;
+}
+
+export function RoutePanelView({ model, date, onDecline, startAbove = false, advice }: { model: RouteSearchModel; date: string; onDecline: () => void; startAbove?: boolean; advice?: RouteAdviceUi }) {
   const motion = useMotionMode();
   const dim = { color: 'var(--color-ink-dim)' };
-  const { stage, lat, lon, target, plans, order, okStyles, picked, pickedOutcome, sender, parts, noMap } = model;
+  const { stage, lat, lon, target, plans, order, okStyles, picked, pickedOutcome, sender, noMap } = model;
   // Hele kaart: de kaart op volle hoogte, met dezelfde regie.
   const [bigger, setBigger] = useState(false);
   // Het stuk dat in Per stuk gekozen is; hoort bij deze lus (een andere lus of bijsturing wist de keuze).
@@ -275,11 +292,26 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false }: {
   if (stage === 'first-question') return <RouteFirstQuestion model={model} onDecline={onDecline} />;
 
   const retry = <TextButton tone="dim" onClick={model.retry}>Opnieuw zoeken</TextButton>;
+  // Advies eerst: de delen van dit blad, zonder de rijen die in Anders kiezen staan.
+  const parts = advice && stage === 'plans' && plans
+    ? routeSheetParts(stage, { anyOk: okStyles.length > 0, anyFailed: order.some((s) => !plans[s].ok), mapMissing: !!model.mapRetry, adviceFirst: true })
+    : model.parts;
 
   // De delen in de volgorde van engine/routeSheet.ts#routeSheetParts: de kaart bovenaan, dan de
   // gekozen lus met de hoofdknop, dan de lussen als rijen. Geen uitklap.
   const part = (p: RouteSheetPart) => {
     switch (p) {
+      case 'advice': {
+        const amber = pickedOutcome?.ok ? splitLoopNotes(pickedOutcome.proposal, target, proposalNotes(pickedOutcome.proposal, target), { covered: advice?.covered ?? false, reserved: model.mapRetry ? 1 : 0 }).amber : [];
+        return advice?.line || amber.length > 0 ? (
+          <div key={p} className="flex flex-col gap-1">
+            {advice?.line}
+            {amber.map((note) => <p key={note} className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{note}</p>)}
+          </div>
+        ) : null;
+      }
+      case 'another':
+        return advice ? <div key={p}><TextButton tone="dim" icon="verder" onClick={advice.onAnother} data-sheet-from="">{ADVICE_TEXT.another}</TextButton></div> : null;
       case 'searching':
         return <RouteSearching key={`${p}-${model.searchKey}`} steps={model.steps} current={model.currentStep} limitLine={model.limitLine} limitMs={model.limitMs} />;
       case 'ask':
@@ -297,7 +329,7 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false }: {
         return picked && pickedOutcome?.ok ? (
           <div key={`chosen-${picked}`} className="flex flex-col gap-1">
             <ChosenLoop style={picked} proposal={pickedOutcome.proposal} date={date} target={target} sender={sender} climbMarked={selected === undefined} />
-            <OtherLoop model={model} />
+            {!advice && <OtherLoop model={model} />}
           </div>
         ) : null;
       case 'adjust':
@@ -334,7 +366,7 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false }: {
     <div className="flex flex-col gap-3">
       {/* Waar de lus begint staat er in elke stand, ook bij zoeken, een fout of zonder kaart (Warden): de
           chips, en de regel alleen bij een terugval of afwijking. */}
-      {!startAbove && <StartChips model={model} />}
+      {!startAbove && (!advice || stage === 'ask') && <StartChips model={model} />}
       <p className="text-sm leading-snug" style={dim}>{model.trainingTarget.plannedWalk ? walkPlanText(model.trainingTarget) : `Je training: ${targetText(model.trainingTarget)}.`}{model.startLine ? ` ${model.startLine}` : ''}</p>
       {parts.map(part)}
       {/* Groter staat buiten de delen: een nieuwe zoektocht (Langer, een andere chip) sluit hem niet. */}

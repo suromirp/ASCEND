@@ -57,6 +57,8 @@ export function walkPlanTarget(wish: WalkWish): RouteTarget {
     distanceKm: clampKm(wish.km),
     ascentM,
     plannedWalk: true,
+    // Een wandeling is geen heuveltraining: nooit dezelfde helling op en af (I-173, de brug), wel een Rondje.
+    ...(ascentM >= MIN_ASCENT_TARGET_M ? { hillRepeats: false } : {}),
     ...(wish.ascentM === undefined && wish.climb === 'flat' ? { flat: true } : {}),
   };
 }

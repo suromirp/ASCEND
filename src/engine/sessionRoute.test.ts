@@ -32,7 +32,7 @@ describe('sessionRouteFrom', () => {
   });
 
   it('zegt de soort, de km en de hoogtemeters in de stille regel', () => {
-    expect(sessionRouteLine(route('ps1'))).toBe('Route: Avontuurlijk, 10,2 km, 310 m');
+    expect(sessionRouteLine(route('ps1'))).toBe('Route: Rondje, 10,2 km, 310 m');
     expect(sessionRouteFacts({ distanceM: 14000, ascentM: 300, repeats: 4 })).toBe('14,0 km, 300 hoogtemeters, 4 keer op en neer');
   });
 });

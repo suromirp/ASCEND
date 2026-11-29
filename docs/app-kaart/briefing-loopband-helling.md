@@ -19,11 +19,10 @@ hard op de helling
 RPE 8-9
 op de loopband
 [knop: Opwarmen5×Uitlopen035 minZ1heel rustigZ2rustigZ4-5hard] (aria: De stappen van deze training)
-[label: Waar train je?]
-[knop: Heuvel] (aria: Hardlopen, buiten op een heuvel)
-[knop: Loopband] (aria: Hardlopen, loopband op helling)
-[knop: StairMaster] (aria: Traplopen, StairMaster)
+[melding]
+Je koos zelf: Hardlopen, loopband op helling.
 Ook goed. Zet de loopband op 4-5% helling. Loop 1 minuut hard, zet daarna helling en snelheid flink omlaag voor de 2 minuten rust. Niet aan de handgrepen hangen.
+[knop: Anders kiezen]
 
 --- kaart 2 ---
 [knop: HorlogeWorkout zelf instellen] (aria: Horloge: Workout zelf instellen)

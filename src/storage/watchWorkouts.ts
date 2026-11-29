@@ -34,7 +34,7 @@ import { hasAscendHeartRate, resolveWatchHrMode, watchHrPlanFromSettings, type I
 import { judgmentOptions, pacesFromLogs } from '../engine/testJudgment';
 import { shortTestDone, watchShortTest } from '../engine/shortTest';
 import { addDays, todayISO } from '../utils/dates';
-import { getTrainingPlaces, saveTrainingPlace } from './trainingPlace';
+import { clearTrainingPlace, getTrainingPlaces, saveTrainingPlace } from './trainingPlace';
 
 const STATE_KEY = 'watchWorkoutsSync';
 
@@ -269,6 +269,11 @@ export function syncWatchAfterPlaceChange(plannedSessionId: string, options: Wor
 // the tests walk the same order.
 export function chooseTrainingPlace(plannedSessionId: string, date: string, key: string, options: WorkoutOptions = {}): Promise<WorkoutSyncResult> {
   return saveTrainingPlace(plannedSessionId, date, key, options.today).then(() => syncWatchAfterPlaceChange(plannedSessionId, options));
+}
+
+// Terug naar het advies in de Briefing: de eigen keuze wissen en het horloge volgt, in dezelfde volgorde als een tik.
+export function clearTrainingPlaceChoice(plannedSessionId: string, options: WorkoutOptions = {}): Promise<WorkoutSyncResult> {
+  return clearTrainingPlace(plannedSessionId).then(() => syncWatchAfterPlaceChange(plannedSessionId, options));
 }
 
 export type TestSendResult =

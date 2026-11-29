@@ -184,8 +184,8 @@ describe('het GPX-bestand in de map van de app', () => {
 
   it('schrijft onder een vrije naam en vervangt nooit een bestaand bestand', async () => {
     const write = vi.fn(async (name: string) => { if (name.endsWith('-2.gpx')) throw new NameTakenError(name); });
-    const out = await saveRouteGpx('<gpx/>', 'simple', '2026-11-09', folder({ exists: async (n) => n === 'ascend-route-simpel-2026-11-09.gpx', write }));
-    expect(out).toMatchObject({ ok: true, where: 'folder', name: 'ascend-route-simpel-2026-11-09-3.gpx' });
+    const out = await saveRouteGpx('<gpx/>', 'simple', '2026-11-09', folder({ exists: async (n) => n === 'ascend-route-heen-en-weer-2026-11-09.gpx', write }));
+    expect(out).toMatchObject({ ok: true, where: 'folder', name: 'ascend-route-heen-en-weer-2026-11-09-3.gpx' });
     expect(write.mock.calls.every((c) => (c as unknown[])[3] && ((c as unknown[])[3] as { neverReplace: boolean }).neverReplace)).toBe(true);
   });
 
