@@ -259,9 +259,9 @@ export const VANDAAG_CHOICES = {
     line: 'Haalt geen lus je hoogtemeters precies, dan kiest ASCEND de lus net erboven, net eronder of zo dicht mogelijk erbij.',
     advice: 'more' as 'more' | 'exact' | 'less',
     options: [
-      { value: 'more', label: 'Liever iets meer', note: 'Hoogstens 10 procent boven je hoogtemeters', short: 'Iets meer' },
+      { value: 'more', label: 'Liever iets meer', note: 'Tot 10 procent erboven; past dat niet, dan het dichtstbij', short: 'Iets meer' },
       { value: 'exact', label: 'Zo precies mogelijk', note: 'Het dichtst bij je hoogtemeters, boven of onder', short: 'Precies' },
-      { value: 'less', label: 'Liever iets minder', note: 'Hoogstens 10 procent onder je hoogtemeters', short: 'Iets minder' },
+      { value: 'less', label: 'Liever iets minder', note: 'Tot 10 procent eronder; past dat niet, dan het dichtstbij', short: 'Iets minder' },
     ],
   }),
   routeStart: def({
@@ -835,7 +835,7 @@ export const VANDAAG: SettingDef[] = [
     page: 'vandaag',
     place: { in: 'bundel-weer' },
     title: 'Hoogtemeters bij twijfel',
-    note: 'Haalt geen lus je hoogtemeters precies, dan kiest ASCEND de lus net erboven, net eronder of zo dicht mogelijk erbij. Dit bepaalt alleen welke lus de app kiest; je training en je doel veranderen niet. Het advies is Liever iets meer, hoogstens 10 procent erboven.',
+    note: 'Haalt geen lus je hoogtemeters precies, dan kiest ASCEND de lus net erboven, net eronder of zo dicht mogelijk erbij. Dit bepaalt alleen welke lus de app kiest; je training en je doel veranderen niet. Het advies is Liever iets meer: tot 10 procent erboven, en past dat niet, dan wat het dichtst bij je hoogtemeters komt.',
     keywords: ['route', 'lus', 'hoogtemeters', 'stijging', 'twijfel', 'meer', 'minder', 'precies', 'herhalingen', 'helling'],
     choice: { key: 'hoogteTwijfel', def: VANDAAG_CHOICES.hoogteTwijfel },
     showWhen: [B.route],

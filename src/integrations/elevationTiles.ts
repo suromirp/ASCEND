@@ -11,7 +11,7 @@
 // een lijn met hoogte of een reden, en bij een reden houdt de lijn de hoogte van de routeplanner (withTileHeights).
 
 import type { HeightAnswer, HeightFn, RouteFn, RoutePoint } from '../models/route';
-import { elevateLine, inNetherlands, MAX_TILES_PER_LINE, parentKey, pdokVerdict, decodeTerrarium, tileKeyText, tilesFor, topAndFoot, TILE_FALLBACK_ZOOM, type HeightGrid, type TileKey } from '../engine/tileHeights';
+import { densify, elevateLine, inNetherlands, MAX_TILES_PER_LINE, parentKey, pdokVerdict, decodeTerrarium, tileKeyText, tilesFor, topAndFoot, TILE_FALLBACK_ZOOM, type HeightGrid, type TileKey } from '../engine/tileHeights';
 import { isOffline, parseJson } from './routing';
 
 export const MAPTERHORN_TILES = 'https://tiles.mapterhorn.com';
@@ -134,7 +134,7 @@ export function mapterhornHeights(options: TileHeightOptions = {}): HeightFn {
 
   return async (points: RoutePoint[]): Promise<HeightAnswer> => {
     if (isOffline()) return { ok: false, reason: 'offline' };
-    const keys = tilesFor(points);
+    const keys = tilesFor(densify(points));
     if (keys.length === 0) return { ok: false, reason: 'missing' };
     if (keys.length > MAX_TILES_PER_LINE) return { ok: false, reason: 'missing' };
     const controller = new AbortController();

@@ -14,7 +14,8 @@ gaf. Er verandert niets aan de opgeslagen vorm en niets aan de planning.
 Zo werkt het:
 
 - de tegels: `https://tiles.mapterhorn.com/{z}/{x}/{y}.webp`, Terrarium, 512 px, zoom 13 (ongeveer 3 km per tegel)
-  met terugval op zoom 12, hoogstens 16 tegels per lijn, vier tegelijk, twaalf in het geheugen;
+  met terugval op zoom 12 per tegel (een lijn kan dus zoom 13 en 12 mengen; de bron blijft Mapterhorn), hoogstens
+  16 tegels per lijn, geteld langs de lijn van 10 m, vier tegelijk, twaalf in het geheugen;
 - de lijn: elke 10 m een punt, bilineair uit de tegel, glad over 30 m, en geteld met de bestaande teller met
   hysterese (`engine/elevation.ts`); nooit een lijn half uit tegels en half uit de routeplanner;
 - de tijd: 6 s voor de tegels, 3 s voor PDOK, en nooit langer dan de zoektocht nog heeft (de grens min een halve
