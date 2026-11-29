@@ -3,7 +3,7 @@ import type { RouteProposal, RouteTarget } from '../models/route';
 import type { PlaceAdvice } from './placeAdvice';
 import { proposalNotes } from './routePlanner';
 import { routeSheetParts } from './routeSheet';
-import { ADVICE_TEXT, adviceLineView, adviceLoopState, advisedPlaceKey, adviceSpot, anotherRows, showsLoop, spotRowText, splitLoopNotes, type AnotherInput } from './placeAdviceUi';
+import { ADVICE_TEXT, adviceLineView, adviceNote, fellBackLine, loopFailures, usableAdvice, adviceLoopState, advisedPlaceKey, adviceSpot, anotherRows, showsLoop, spotRowText, splitLoopNotes, type AnotherInput } from './placeAdviceUi';
 
 const target: RouteTarget = { distanceKm: 10, ascentM: 200 };
 const loop = (over: Partial<RouteProposal> = {}): RouteProposal => ({ style: 'adventure', source: 'brouter', points: [], distanceM: 10_000, ascentM: 210, repeatedShare: 0, hills: 2, ...over });
@@ -114,5 +114,48 @@ describe('het routeblad met advies eerst', () => {
   });
   it('zonder advies eerst blijft alles zoals het was', () => {
     expect(routeSheetParts('plans', { anyOk: true, anyFailed: false })).toEqual(['map', 'loops', 'chosen', 'adjust', 'found', 'sources']);
+  });
+});
+
+describe('herstel na de review: thuis, plekken, gemis', () => {
+  it('thuisadvies zonder binnenmanier of met één manier loopt dood: dan geen advies', () => {
+    expect(usableAdvice(home, ['run_outdoor_hill', 'run_treadmill_incline'])).toBe(home);
+    expect(usableAdvice(home, ['run_treadmill_incline'])).toBeUndefined();
+    expect(usableAdvice(home, ['run_outdoor_hill', 'x'])).toBeUndefined();
+    expect(usableAdvice({ ...home, indoor: { main: 'treadmill', alternative: 'stairmaster' } } as PlaceAdvice, ['a', 'b'])).toBeUndefined();
+    expect(usableAdvice(drive, ['a'])).toBe(drive);
+  });
+  it('de amberregel valt alleen weg als de regel zelf het niet halen noemt', () => {
+    expect(adviceLineView(drive)!.coversGoal).toBeFalsy();
+    expect(adviceLineView(home)!.coversGoal).toBeFalsy();
+    expect(adviceLineView({ kind: 'none', cause: 'fits', ascentM: 280, askedM: 300 })!.coversGoal).toBe(true);
+  });
+  it('geen startpunt, kaart of hoogte: een stille zin boven de bestaande indeling', () => {
+    expect(adviceNote({ kind: 'none', cause: 'start' })).toContain('Kies eerst waar je begint');
+    expect(adviceNote({ kind: 'none', cause: 'terrain' })).toContain('geen advies over heuvels');
+    expect(adviceNote({ kind: 'none', cause: 'height' })).toContain('Hoogte van de lus onbekend');
+    expect(adviceNote({ kind: 'none', cause: 'flat' })).toBeUndefined();
+    expect(adviceNote(drive)).toBeUndefined();
+  });
+  it('meer hoogtemeters dan de training vraagt is gedempt, geen amber', () => {
+    const p = loop({ ascentM: 400 });
+    const t: RouteTarget = { distanceKm: 10, ascentM: 110 };
+    const r = splitLoopNotes(p, t, proposalNotes(p, t));
+    expect(r.amber.join(' ')).not.toContain('hoogtemeters');
+    expect(r.quiet.join(' ')).toContain('400 hoogtemeters');
+  });
+  it('één foutregel als de planner niet antwoordde, per lus als er antwoord was zonder lus', () => {
+    const lines = loopFailures({ simple: { ok: false, reason: 'nothing' }, adventure: { ok: false, reason: 'timeout' } } as never, ['simple', 'adventure'], false);
+    expect(lines).toEqual([{ text: 'De routeplanner antwoordde niet op tijd.' }]);
+    const both = loopFailures({ simple: { ok: false, reason: 'nothing' }, adventure: { ok: false, reason: 'nothing' } } as never, ['simple', 'adventure'], true);
+    expect(both.map((l) => l.style)).toEqual(['simple', 'adventure']);
+    expect(both[0].text).toBe('Geen pad gevonden vanaf je plek.');
+  });
+  it('viel de eerste lus weg, dan zegt de regel het; anders niets', () => {
+    const names = { simple: 'Heen en weer', adventure: 'Rondje' };
+    expect(fellBackLine('simple', 'adventure', false, names)).toBe('Heen en weer lukte niet, dit is een Rondje.');
+    expect(fellBackLine('simple', 'simple', true, names)).toBeUndefined();
+    expect(fellBackLine('simple', 'adventure', true, names)).toBeUndefined();
+    expect(fellBackLine('simple', undefined, false, names)).toBeUndefined();
   });
 });

@@ -29,7 +29,7 @@ import { drinkLine } from '../engine/eveningBefore';
 import { resolveEffectiveFullDuration } from '../engine/substitutions';
 import { buildWorkoutPlan } from '../engine/workoutPlan';
 import { modalitySport } from '../data/modalities';
-import { climbStretch, failureLine, MIN_ASCENT_TARGET_M, proposalFacts, proposalNotes } from '../engine/routePlanner';
+import { climbStretch, MIN_ASCENT_TARGET_M, proposalFacts, proposalNotes } from '../engine/routePlanner';
 import { BRIEFING_MAP_HEIGHT, briefingRoutes, footerRoom, loopTitle, routeOutcomeLine } from '../engine/routeSheet';
 import { gpxCourseName, routeGpx } from '../engine/gpx';
 import type { RouteSendOutcome } from '../engine/routeSend';
@@ -77,8 +77,8 @@ import { AskStart, RouteFailure, RouteFirstQuestion, RoutePanelView, StartChips,
 import { PlaceAdviceLine, WhyAdviceSheet } from './PlaceAdviceLine';
 import { AnotherChoiceSheet } from './AnotherChoiceSheet';
 import { usePlaceAdvice } from './usePlaceAdvice';
-import { ADVICE_TEXT, adviceLineView, adviceSpot, advisedPlaceKey, showsLoop, splitLoopNotes, type AdviceLineView } from '../engine/placeAdviceUi';
-import { defaultPlace } from '../engine/trainingPlace';
+import { ADVICE_TEXT, adviceLineView, adviceNote, adviceSpot, advisedPlaceKey, fellBackLine, loopFailures, showsLoop, splitLoopNotes, usableAdvice, type AdviceLineView } from '../engine/placeAdviceUi';
+import { defaultPlace, placeIsOutdoor } from '../engine/trainingPlace';
 import type { SettingsPageId } from '../data/settingsLayout';
 import { jumpRoute } from './settings/jump';
 import { useRouteSearch, type RouteSearchModel } from './useRouteSearch';
@@ -149,8 +149,6 @@ export function TrainingBriefing({
   // Het blad Je horloge: met de StairMaster gekozen de wandelworkout, met de stapnamen van de manier.
   // De rustige loop met de korte test krijgt de stappen van de test (dezelfde regel als wat verstuurd wordt).
   const shortManual = useShortTestManual(template, session);
-  const watchManual = shortManual ?? watchManualFor(template, workout, stored, settings.watchPlaceWorkout, walkHrFromSettings(settings));
-  const watchView = useWatchSheet({ template, garmin: watchManual, session, hasZonesNote: !!guide?.garminNote });
   const input = useBriefingInput({ template, session, date, program, storedPlace: stored });
   // Met het weer van huis; de plek van Start bij is pas bekend na de regie van de route hieronder.
   const homeView = briefing(input);
@@ -170,16 +168,26 @@ export function TrainingBriefing({
   const minutes = session?.plannedMinutes ?? resolveEffectiveFullDuration(template, date, program);
   // Je eigen keuze: een manier die je zelf koos en die niet de standaard is. Dan volgt de regel het advies niet meer.
   const choosable = homeView?.places.filter((p) => !p.locked && (p.key === homeView.place || isSportEnabled(modalitySport(p.key), settings.enabledSports))) ?? [];
-  const ownKey = typeof stored === 'string' && choosable.length > 1 && stored !== defaultPlace(template) && choosable.some((p) => p.key === stored) ? stored : undefined;
-  const advice = usePlaceAdvice({ template, session, date, minutes, modalityKey: homeView?.place, model, on: searchOn && !!routeMap });
+  // Thuisadvies zonder binnenmanier om te kiezen laat het scherm doodlopen: dan geen advies, de bestaande indeling.
+  const advice = usableAdvice(usePlaceAdvice({ template, session, date, minutes, modalityKey: homeView?.place, model, on: searchOn && !!routeMap }), choosable.map((p) => p.key));
+  // Elke manier die je zelf koos en die niet het advies is, ook de standaard buiten als het advies thuis is.
+  const advisedKey = advisedPlaceKey(advice, defaultPlace(template)) ?? defaultPlace(template);
+  const ownKey = typeof stored === 'string' && choosable.length > 1 && stored !== advisedKey && choosable.some((p) => p.key === stored) ? stored : undefined;
   const adviceLine = adviceLineView(advice, ownKey ? { label: choosable.find((p) => p.key === ownKey)?.label ?? ownKey } : undefined);
   const showLoop = showsLoop(advice, !!ownKey);
+  // Advies thuis en geen eigen keuze: de kaart, de plekregel, het horloge en de hoofdknop volgen de binnenmanier.
+  const advisedIndoor = !ownKey && advice?.kind === 'advice' && advice.stand === 'home' ? advice.indoor?.mainKey : undefined;
+  const shownStored = advisedIndoor ?? stored;
+  const shownInput = advisedIndoor ? { ...input, storedPlace: advisedIndoor } : input;
+  const shownHome = advisedIndoor ? briefing(shownInput) : homeView;
+  const watchManual = shortManual ?? watchManualFor(template, workout, shownStored, settings.watchPlaceWorkout, walkHrFromSettings(settings));
+  const watchView = useWatchSheet({ template, garmin: watchManual, session, hasZonesNote: !!guide?.garminNote });
 
   // Het weer van de gekozen plek: alleen bij een route op de kaart en een plek verder dan 10 km van huis.
-  const weatherTarget = placeWeatherTarget({ on: showPlaceWeather(settings.overviews) && !!routeMap && !declined, place: model.placeStart, home: model.homePoint, weatherHome: settings.homeLocation });
+  const weatherTarget = placeWeatherTarget({ on: showPlaceWeather(settings.overviews) && !!routeMap && !declined && !advisedIndoor, place: model.placeStart, home: model.homePoint, weatherHome: settings.homeLocation });
   // Bij de vraag waar de lus begint (je plek lukte niet) zegt de rij Weer dat het weer van thuis is.
   const placeWeather = briefingWeather(weatherTarget, usePlaceWeather(weatherTarget), input.forecast, searchOn && model.stage === 'ask');
-  const view = placeWeather.place ? briefing({ ...input, forecast: placeWeather.forecast, weatherPlace: placeWeather.place }) : homeView;
+  const view = placeWeather.place ? briefing({ ...shownInput, forecast: placeWeather.forecast, weatherPlace: placeWeather.place }) : shownHome;
 
   const [sheet, setSheet] = useState<'info' | 'watch' | 'steps' | 'fuel' | 'stretch' | 'route' | 'why' | 'another' | undefined>();
   const send = useSendRoute(model, date);
@@ -188,6 +196,8 @@ export function TrainingBriefing({
   if (!view) return null;
 
   function choosePlace(key: string) {
+    // Het advies kiezen is geen eigen keuze: dan geldt weer het advies.
+    if (key === advisedKey) { backToAdvice(); return; }
     setStored(key);
     // Eerst bewaren, dan het horloge: een andere soort workout (wandelen op de StairMaster) vervangt de oude.
     if (session) void chooseTrainingPlace(session.id, date, key);
@@ -218,6 +228,13 @@ export function TrainingBriefing({
     if (session) void clearTrainingPlaceChoice(session.id);
   }
 
+  // Een plek uit het advies (rijden of dichterbij) staat al in de regel en in Anders kiezen: de rij Plekken en de
+  // buurtregel zouden er een tweede plek naast zetten.
+  const spotNamed = advice?.kind === 'advice' && advice.stand !== 'home' && !!advice.spot;
+  const rows = spotNamed ? view.rows.filter((r) => r.id !== 'spots') : view.rows;
+  const note = adviceNote(advice);
+  // De standaardmanier is binnen en je koos niet zelf: zonder lus buiten is er geen advies; dan de stille zin.
+  const indoorNote = !ownKey && !advice && !adviceLine && !showSaved && view.map.kind !== 'route' && choosable.some((p) => placeIsOutdoor(template.id, p.key)) && model.trainingTarget.ascentM >= MIN_ASCENT_TARGET_M;
   const due = date <= today;
   const manual = due ? onManual : undefined;
   const picked = model.picked && model.pickedOutcome?.ok ? { style: model.picked, proposal: model.pickedOutcome.proposal } : undefined;
@@ -293,13 +310,15 @@ export function TrainingBriefing({
 
             {/* De plek van de kaart: verschijnt of verdwijnt bij een andere keuze, in Vol met een korte overgang. */}
             <div key={view.map.kind} style={{ animation: placeTransition(motion) }}>
+              {note && !adviceLine && view.map.kind === 'route' && !showSaved && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{note}</p>}
               {showSaved && saved && session ? (
                 <SavedRouteBlock route={saved} title={template.name} base={model.base} photo={model.photo} onOther={() => { setDeclined(false); setChanging(true); }} onRemove={() => removeSessionRoute(session)} />
               ) : (
-                <MapPlace view={view} model={model} searchOn={searchOn} declined={declined} onTap={() => { setDeclined(false); setTapped(true); }} onDecline={() => setDeclined(true)} onBigger={() => setSheet('route')} onPlace={() => toPage('/weer')} date={date} advice={{ line: adviceLine, onWhy: () => setSheet('why'), showLoop, covered: !!adviceLine?.miss }} />
+                <MapPlace view={view} model={model} searchOn={searchOn} declined={declined} onTap={() => { setDeclined(false); setTapped(true); }} onDecline={() => setDeclined(true)} onBigger={() => setSheet('route')} onPlace={() => toPage('/weer')} date={date} advice={{ line: adviceLine, onWhy: () => setSheet('why'), showLoop, covered: !!adviceLine?.coversGoal }} />
               )}
               {/* Zonder lus (binnen gekozen): alleen de regel dat je zelf koos. */}
               {view.map.kind !== 'route' && adviceLine && <PlaceAdviceLine view={adviceLine} onWhy={() => setSheet('why')} />}
+              {indoorNote && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{ADVICE_TEXT.indoorDefault}</p>}
               {/* Wat je op de band of de trap instelt (engine/briefing.ts#placeLine): alleen als de engine het geeft. */}
               {view.placeLine && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{view.placeLine}</p>}
               {/* Eén rij tekstknoppen: Anders kiezen, en Bewaar bij deze training (I-160); bij Andere route kan Annuleren terug naar de bewaarde. */}
@@ -315,10 +334,10 @@ export function TrainingBriefing({
               )}
             </div>
 
-            {view.rows.length > 0 && <BriefingRows rows={view.rows} onOpen={openRow} />}
+            {rows.length > 0 && <BriefingRows rows={rows} onOpen={openRow} />}
 
             {/* Heuvels en trappen in de buurt, met de vraag om OpenStreetMap: alleen buiten (engine/briefing.ts#hills). */}
-            {view.hills && <HillsNearbyLine template={template} date={date} />}
+            {view.hills && !spotNamed && <HillsNearbyLine template={template} date={date} />}
 
             {/* De stopregels: volledig op het scherm, zonder kaart; amber is alleen de stip voor het kopje. */}
             {view.stopSignals.length > 0 && (
@@ -375,7 +394,7 @@ export function TrainingBriefing({
         </TodaySheet>
       )}
       {sheet === 'route' && (
-        <BigRouteSheet template={template} model={model} date={date} onClose={() => setSheet(undefined)} onDecline={() => setDeclined(true)} advice={{ line: adviceLine ? <PlaceAdviceLine view={adviceLine} onWhy={() => setSheet('why')} /> : undefined, covered: !!adviceLine?.miss, onAnother: () => setSheet('another') }} />
+        <BigRouteSheet template={template} model={model} date={date} onClose={() => setSheet(undefined)} onDecline={() => setDeclined(true)} advice={{ line: adviceLine ? <PlaceAdviceLine view={adviceLine} onWhy={() => setSheet('why')} /> : undefined, covered: !!adviceLine?.coversGoal, onAnother: () => setSheet('another') }} />
       )}
       {sheet === 'why' && adviceLine && (
         <WhyAdviceSheet eyebrow={template.name} view={adviceLine} onSettings={(page, row) => { const r = jumpRoute(page as SettingsPageId, { jumpTo: row }); toPage(r.to, r.state); }} onClose={() => setSheet(undefined)} />
@@ -391,7 +410,7 @@ export function TrainingBriefing({
           spot={adviceSpot(advice)}
           deviates={!!ownKey}
           onBack={backToAdvice}
-          startShown={!!routeMap && !showSaved && searchOn}
+          startShown={!!routeMap && !showSaved && searchOn && showLoop && model.stage !== 'ask'}
           gpx={model.sender && sendable && searchOn && !showSaved ? { busy: send.busy, line: send.line?.text, onDownload: () => void send.go(sendable.style, sendable.proposal, true) } : undefined}
           onFull={() => setSheet('route')}
           onClose={() => setSheet(undefined)}
@@ -566,21 +585,23 @@ function LoopPlace({ model, target, onBigger, date, covered }: { model: RouteSea
   if (okStyles.length === 0) {
     return (
       <div className="flex flex-col items-start gap-1">
-        {order.map((s) => {
-          const o = plans[s];
-          return o.ok ? null : <p key={s} className="text-sm leading-snug" style={dim}>{ROUTE_STYLE_NAME[s]}: {failureLine(s, o, target.ascentM < MIN_ASCENT_TARGET_M)}</p>;
-        })}
+        {loopFailures(plans, order, target.ascentM < MIN_ASCENT_TARGET_M, target).map((f) => (
+          <p key={f.style ?? 'search'} className="text-sm leading-snug" style={dim}>{f.style ? `${ROUTE_STYLE_NAME[f.style]}: ${f.text}` : f.text}</p>
+        ))}
         <TextButton tone="dim" onClick={model.retry}>Opnieuw zoeken</TextButton>
       </div>
     );
   }
   const proposal = pickedOutcome?.ok ? pickedOutcome.proposal : undefined;
   const notes = proposal ? proposalNotes(proposal, target) : [];
+  // Viel de eerste lus weg (bij een heuveltraining Heen en weer), dan zegt de regel dat het een andere is.
+  const fellBack = fellBackLine(order[0], picked, plans[order[0]].ok, ROUTE_STYLE_NAME);
   const amber = proposal ? splitLoopNotes(proposal, target, notes, { covered, reserved: model.mapRetry ? 1 : 0 }).amber : [];
   return (
     <div className="flex flex-col gap-2">
       {/* Ontbrak de kaart van de omgeving, dan staat dat bovenaan in amber, met Opnieuw proberen (I-160). */}
       {model.mapRetry && <RouteMapMissing line={model.mapRetry.line} busy={model.mapRetry.busy} onRetry={model.mapRetry.run} />}
+      {fellBack && <p className="text-sm leading-snug" style={dim}>{fellBack}</p>}
       {amber.map((note) => <p key={note} className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{note}</p>)}
       {model.mapStartPoint && (
         // De stille kaart: alleen de gekozen lus met de ring bij de start, geen knoppen; een tik opent Groter,

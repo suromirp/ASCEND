@@ -28,6 +28,12 @@ Bij een training met een plek of route zegt de app zelf waar je traint, in één
 - De soort training gaat voor de instelling Welke lus eerst zodra de training hoogtemeters vraagt.
 - Zonder advies (vlak, geen startpunt, geen kaart of hoogte) blijft de bestaande indeling. Bij geen netwerk of een te lange zoektocht staat de foutregel met Opnieuw zoeken.
 - Anders kiezen is ook bereikbaar zonder lus zodra een training meer dan één manier heeft, omdat de chips Waar train je? weg zijn.
+- Bij thuisadvies zonder eigen keuze volgen de kaartplek (de regel van wat je op de band instelt), het horloge en de hoofdknop de geadviseerde binnenmanier, en staan weer, Plekken en de buurtregel er niet. Is er geen binnenmanier om te kiezen, dan geen thuisadvies: nooit een doodlopend scherm.
+- Elke manier die afwijkt van het advies is een eigen keuze, ook de standaard buiten onder thuisadvies. Het advies zelf kiezen wist de keuze.
+- Bij rijden of een heuvel dichterbij staan de rij Plekken en de buurtregel er niet: de plek staat in de regel en bij Start bij in Anders kiezen. Start bij staat niet dubbel in Anders kiezen als de chips op de hoofdpagina staan.
+- De amberregel over een niet gehaald doel valt alleen weg als de adviesregel het zelf zegt (Doe het hier met de getallen). Meer hoogtemeters dan gevraagd is gedempt.
+- Antwoordt de routeplanner niet, dan is er één foutregel voor de zoektocht. Viel Heen en weer weg bij een heuveltraining, dan zegt een regel dat het een Rondje is.
+- Staat de standaardmanier binnen (bergop wandelen op de loopband) en koos je niet zelf, dan is er geen lus om een advies op te baseren: een stille zin zegt dat je binnen traint en dat buiten kiezen via Anders kiezen kan. Een echt advies daar vraagt een zoektocht buiten zonder dat je daarom vroeg; dat is een latere keuze.
 - GPX downloaden staat als tekstknop alleen in Anders kiezen en alleen met een koppeling; zonder koppeling is het de hoofdknop.
 
 ## Reden

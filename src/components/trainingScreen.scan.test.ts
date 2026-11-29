@@ -26,7 +26,7 @@ describe('het ene scherm vooraf', () => {
     expect(briefingScreen).toContain('<span className="font-semibold">Zone {heart.zone}.</span>');
   });
   it('spoor 3: één lijst zonder kopje, de onderbalk met hoogstens één knop en geen knop Horloge', () => {
-    expect(briefingScreen).toContain('<BriefingRows rows={view.rows} onOpen={openRow} />');
+    expect(briefingScreen).toContain('<BriefingRows rows={rows} onOpen={openRow} />');
     expect(briefingScreen).not.toContain('SecondaryButton');
     expect(briefingScreen).not.toContain('StretchRow');
     expect(briefingScreen).not.toContain('grid-cols-2');

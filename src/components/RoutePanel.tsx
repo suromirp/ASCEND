@@ -41,10 +41,9 @@ import { RouteMapFull } from './RouteMapFull';
 import { RouteInfo } from './RouteInfo';
 import { RouteLoopChoice, RouteMapMissing, RouteOutdoorPlus } from './RouteClimbRows';
 
-const STYLE_LINE: Record<RouteStyle, string> = {
-  simple: 'Dezelfde helling op en af.',
-  adventure: 'Eén lus langs verschillende hellingen en paden.',
-};
+// Heen en weer zonder herhalingen (een duurloop) is dezelfde weg heen en terug, geen helling.
+const styleLine = (style: RouteStyle, target: Pick<RouteTarget, 'hillRepeats'>): string =>
+  style === 'adventure' ? 'Eén lus langs verschillende hellingen en paden.' : target.hillRepeats === false ? 'Dezelfde weg heen en terug.' : 'Dezelfde helling op en af.';
 
 // De hoofdknop voor de gekozen lus, direct onder de rijen. Titel en feiten staan alleen in de rij
 // (Pathfinder: dezelfde zin nooit twee keer). Onder de knop alleen de uitkomst van een tik; wat je in
@@ -160,7 +159,7 @@ export function LoopRow({ style, outcome, picked, onMap, target, motion, onChoos
     return (
       <div className="flex min-h-[56px] flex-col justify-center rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-card-border)' }}>
         <Eyebrow tone="var(--color-ink-dim)">{ROUTE_STYLE_NAME[style]}</Eyebrow>
-        <p className="text-sm leading-snug" style={dim}>{STYLE_LINE[style]}</p>
+        <p className="text-sm leading-snug" style={dim}>{styleLine(style, target)}</p>
         <p className="text-sm leading-snug" style={dim}>{failureLine(style, outcome, target.ascentM < MIN_ASCENT_TARGET_M, target)}</p>
       </div>
     );

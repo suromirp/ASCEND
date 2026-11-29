@@ -13,8 +13,9 @@ Tijdelijk: de keuzes van de bouwer voor de coördinator. Na de squash gaat wat b
 
 ## Lees verder
 - Keuzes die de opdracht openliet:
-  - Binnen als advies (`home`) en je koos niet zelf: alleen de adviesregel, geen lus op de hoofdpagina. De kaart van de manier verschijnt pas als je de manier kiest in Anders kiezen; dan staat er "Je koos zelf" en Terug naar het advies.
-  - "Zelf gekozen" is: een bewaarde manier die niet de standaard is. Terug naar het advies wist die keuze (`clearTrainingPlace`) en synchroniseert het horloge opnieuw.
+  - Binnen als advies (`home`) en je koos niet zelf: de adviesregel plus de kaartplek van de geadviseerde binnenmanier (`placeLine`), horloge en hoofdknop volgen die manier, weer, Plekken en de buurtregel staan er niet. Zonder binnenmanier om te kiezen (`usableAdvice`) is er geen thuisadvies. Kies je buiten, dan staat er "Je koos zelf" en Terug naar het advies.
+  - "Zelf gekozen" is: een bewaarde manier die niet het advies is (ook de standaard buiten onder thuisadvies). Het advies zelf kiezen of Terug naar het advies wist de keuze (`clearTrainingPlace`) en synchroniseert het horloge opnieuw.
+  - Standaardmanier binnen (bergop wandelen) zonder eigen keuze: geen lus, dus geen advies; een stille zin wijst op Anders kiezen.
   - Zonder advies (vlak, geen startpunt, geen kaart of hoogte) blijft de bestaande indeling met de chips Start bij. Bij een mislukte plek (`ask`) staan de chips Start bij en de vraag op de hoofdpagina (besluit 2026-11-14-geen-stille-thuis.md). Bij geen netwerk of een te lange zoektocht staat alleen de foutregel met Opnieuw zoeken.
   - Anders kiezen is ook bereikbaar zonder lus zodra er meerdere manieren zijn, omdat de chips Waar train je? weg zijn. De rij Start bij staat er alleen als er een lus wordt gezocht.
   - Amber blijft voor een stuk langs een grote weg (altijd) en een niet gehaald doel (niet als de adviesregel het zegt), hoogstens twee regels. Een stuk heen en terug en een langere wandeling zijn gedempt en staan in Anders kiezen.

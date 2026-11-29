@@ -52,7 +52,7 @@ const view: BriefingView = {
 
 const render = (advice: PlaceAdvice | undefined, m: RouteSearchModel = model(), own?: { label: string }) => {
   const line = adviceLineView(advice, own);
-  return renderToStaticMarkup(createElement(MapPlace, { view, model: m, searchOn: true, declined: false, onTap: () => undefined, onDecline: () => undefined, onBigger: () => undefined, date: '2026-11-29', advice: { line, onWhy: () => undefined, showLoop: own ? true : !(advice?.kind === 'advice' && advice.stand === 'home'), covered: !!line?.miss } }));
+  return renderToStaticMarkup(createElement(MapPlace, { view, model: m, searchOn: true, declined: false, onTap: () => undefined, onDecline: () => undefined, onBigger: () => undefined, date: '2026-11-29', advice: { line, onWhy: () => undefined, showLoop: own ? true : !(advice?.kind === 'advice' && advice.stand === 'home'), covered: !!line?.coversGoal } }));
 };
 const buttons = (html: string) => (html.match(/<button/g) ?? []).length;
 
@@ -110,6 +110,18 @@ describe('de Briefing bij een heuveltraining: de adviesregel boven één stille 
   });
   it('hoogstens drie tikdoelen in het stuk plek en route zelf (de i en de kaart); de rij knoppen en de hoofdknop komen uit de Briefing, samen vijf', () => {
     expect(buttons(render(drive))).toBeLessThanOrEqual(3);
+  });
+  it('viel Heen en weer weg bij een heuveltraining, dan zegt de regel dat het een Rondje is', () => {
+    const m = model({ order: ['simple', 'adventure'], plans: { simple: { ok: false, reason: 'nothing' }, adventure: { ok: true, proposal: a } } as unknown as RouteSearchModel['plans'], okStyles: ['adventure'] });
+    expect(render(drive, m)).toContain('Heen en weer lukte niet, dit is een Rondje.');
+    expect(render(drive)).not.toContain('lukte niet');
+  });
+  it('geen antwoord van de routeplanner: één foutregel voor de zoektocht, niet per lus een uitkomst', () => {
+    const m = model({ plans: { adventure: { ok: false, reason: 'network' }, simple: { ok: false, reason: 'nothing' } } as unknown as RouteSearchModel['plans'], okStyles: [], picked: undefined, pickedOutcome: undefined });
+    const html = render(undefined, m);
+    expect(html).toContain('De routeplanner antwoordde niet.');
+    expect(html).not.toContain('Geen helling gevonden');
+    expect(html).not.toContain('Rondje:');
   });
   it('de regel zelf draagt de i die het blad Waarom dit advies opent', () => {
     const html = renderToStaticMarkup(createElement(PlaceAdviceLine, { view: adviceLineView(drive)!, onWhy: () => undefined }));

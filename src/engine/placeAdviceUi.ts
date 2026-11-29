@@ -7,7 +7,7 @@
 
 import type { RouteProposal, RouteTarget } from '../models/route';
 import type { TrainingGoal } from '../models/goals';
-import { BIG_ROAD_LEAD, LONGER_WALK_LEAD, SHORT_ASCENT, deadEndLine } from './routePlanner';
+import { BIG_ROAD_LEAD, LONGER_WALK_LEAD, SHORT_ASCENT, ascentOverLead, deadEndLine, failureLine, type PlanOutcome } from './routePlanner';
 import { loopLines, type RouteSheetStage } from './routeSheet';
 import { goalKindOf } from './goalLabels';
 import { placeAdviceText, type PlaceAdvice, type PlaceAdviceText, type PlaceLoopState } from './placeAdvice';
@@ -28,6 +28,9 @@ export const ADVICE_TEXT = {
   settingsWhen: 'Wanneer adviseert de app de rit',
   foundTitle: 'Op de kaart lag',
   ownChoice: (label: string) => `Je koos zelf: ${label}.`,
+  // De standaardmanier is binnen en je koos niet zelf: er is geen lus buiten om een advies op te baseren.
+  indoorDefault: 'Je doet dit nu binnen. Wil je buiten, kies dat via Anders kiezen.',
+  loopFellBack: (first: string, got: string) => `${first} lukte niet, dit is een ${got}.`,
 } as const;
 
 // De instellingen waar het blad Waarom dit advies naartoe linkt: groep en rij (engine/settingsDefs/vandaag.ts).
@@ -60,6 +63,8 @@ export interface AdviceLineView {
   reason?: string;
   // De lus wordt nog gezocht: een vaste hoogte van twee regels, zodat niets verspringt.
   searching: boolean;
+  // De zin noemt zelf dat het doel niet helemaal gehaald is (Doe het hier met de getallen): dan staat de amberregel er niet dubbel.
+  coversGoal?: boolean;
 }
 
 // Wat de regel toont. Geen regel bij een vlakke training, zonder startpunt, of als de kaart of de hoogte
@@ -70,12 +75,30 @@ export function adviceLineView(advice: PlaceAdvice | undefined, own?: { label: s
   if (!advice) return undefined;
   if (advice.kind === 'none') {
     if (advice.cause === 'searching') return { line: placeAdviceText(advice)?.line ?? '', searching: true };
-    if (advice.cause === 'fits') return { line: placeAdviceText(advice)?.line ?? '', reason: fitsReason(advice), searching: false };
+    if (advice.cause === 'fits') return { line: placeAdviceText(advice)?.line ?? '', reason: fitsReason(advice), searching: false, coversGoal: true };
     return undefined;
   }
   const text: PlaceAdviceText | undefined = placeAdviceText(advice);
   if (!text) return undefined;
   return { line: text.line, ...(text.miss ? { miss: text.miss } : {}), ...(text.reason ? { reason: text.reason } : {}), searching: false };
+}
+
+// Een stille zin boven de bestaande indeling als er geen adviesregel is om een reden die de gebruiker mag
+// weten: geen startpunt, kaart die niet antwoordde, hoogte onbekend.
+export function adviceNote(advice: PlaceAdvice | undefined): string | undefined {
+  if (advice?.kind !== 'none') return undefined;
+  if (advice.cause === 'start' || advice.cause === 'terrain' || advice.cause === 'height') return placeAdviceText(advice)?.line;
+  return undefined;
+}
+
+// Thuis adviseren heeft alleen zin als er een binnenmanier te kiezen is; anders liep het scherm dood (geen lus,
+// geen Anders kiezen, geen hoofdknop). Dan geen thuisadvies: de bestaande indeling geldt.
+export function usableAdvice(advice: PlaceAdvice | undefined, placeKeys: readonly string[]): PlaceAdvice | undefined {
+  if (advice?.kind === 'advice' && advice.stand === 'home') {
+    const main = advice.indoor?.mainKey;
+    if (!main || placeKeys.length < 2 || !placeKeys.includes(main)) return undefined;
+  }
+  return advice;
 }
 
 // Staat de lus op de hoofdpagina? Bij binnen (home) staat de kaart van de manier, niet de lus, tenzij je
@@ -118,7 +141,8 @@ export function splitLoopNotes(p: RouteProposal, target: RouteTarget, notes: str
   const quiet: string[] = [];
   for (const line of warn) {
     if (line.startsWith(BIG_ROAD_LEAD)) road.push(line);
-    else if ((spur && line === spur) || line.startsWith(LONGER_WALK_LEAD)) quiet.push(line);
+    // Meer hoogtemeters dan gevraagd is geen veiligheid en geen gemis: gedempt.
+    else if ((spur && line === spur) || line.startsWith(LONGER_WALK_LEAD) || line.startsWith(ascentOverLead(p))) quiet.push(line);
     else goal.push(line);
   }
   const amber = [...road, ...(opts.covered ? [] : goal)].slice(0, Math.max(road.length, MAX_AMBER - (opts.reserved ?? 0)));
@@ -164,4 +188,30 @@ export function anotherRows(i: AnotherInput): AnotherRow[] {
   if (i.gpx) rows.push('gpx');
   if (i.deviates) rows.push('back');
   return rows;
+}
+
+// ---------- Als er geen lus kwam ----------
+
+export interface LoopFailure {
+  // Bij een zoektocht die niet antwoordde één regel voor alles; anders per lus (dan is het een uitkomst).
+  style?: 'simple' | 'adventure';
+  text: string;
+}
+
+// Antwoordde de routeplanner niet (geen netwerk, te lang), dan is dat één zaak van de zoektocht: één regel.
+// Kwam er wel antwoord maar geen lus, dan is per lus de reden een uitkomst van het zoeken.
+export function loopFailures(plans: Record<'simple' | 'adventure', PlanOutcome>, order: readonly ('simple' | 'adventure')[], plainFlat: boolean, target?: Parameters<typeof failureLine>[3]): LoopFailure[] {
+  const failed = order.flatMap((style) => {
+    const o = plans[style];
+    return o.ok ? [] : [{ style, o }];
+  });
+  const silent = failed.find(({ o }) => o.reason !== 'nothing' && o.reason !== 'unmapped' && !o.farOff && o.at !== 'start');
+  if (silent) return [{ text: failureLine(silent.style, silent.o, plainFlat, target) }];
+  return failed.map(({ style, o }) => ({ style, text: failureLine(style, o, plainFlat, target) }));
+}
+
+// Bij een heuveltraining staat Heen en weer eerst; viel die weg en staat er een Rondje, dan zegt de regel het.
+export function fellBackLine(first: 'simple' | 'adventure', picked: 'simple' | 'adventure' | undefined, firstOk: boolean, names: Record<'simple' | 'adventure', string>): string | undefined {
+  if (!picked || picked === first || firstOk) return undefined;
+  return ADVICE_TEXT.loopFellBack(names[first], names[picked]);
 }
