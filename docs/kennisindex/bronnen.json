@@ -2863,10 +2863,11 @@
    "onderwerpen": [
     "koppelingen-en-data"
    ],
-   "kern": "Het blok met de route in de Briefing (een loop te voet, onder de hartkaart) heeft nog drie dingen: Start bij met twee chips, een stille kaart met één lijn, en de regel met de gekozen lus en Groter. Geldt nog: de stille kaart met één lijn en de regel met de gekozen lus en Groter; de tweede chip met de naam van de plek en het verdwijnen van de chip Thuis zijn vervallen.",
+   "kern": "Het blok met de route in de Briefing: Start bij met chips, een stille kaart en de regel met de gekozen lus en Groter. Geldt nog: de stille kaart zelf (één lijn, geen eigen stip, korte naamsvermelding, ruimte onderaan); Start bij, de regel van de lus en Groter zijn vervangen door advies eerst.",
    "stand": "deels",
    "vervangenDoor": [
-    "docs/beslissingen/2026-11-14-geen-stille-thuis.md"
+    "docs/beslissingen/2026-11-14-geen-stille-thuis.md",
+    "docs/beslissingen/2026-11-29-advies-eerst.md"
    ]
   },
   "docs/beslissingen/2026-11-12-stairmaster-horloge.md": {
@@ -5004,6 +5005,17 @@
    ],
    "kern": "Ontwerpvoorstel van 29 november 2026 (I-177, I-180) voor het oefeningblok in Forge: één regel boven de tabel, de kolom Plan met het doel per set, een tik op de kop voor Vorige keer, F bij tot falen en de waarschuwing als eigen zichtbaar veld; nog geen besluit.",
    "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-11-29-advies-eerst.md": {
+   "onderwerpen": [
+    "lopen-en-tests",
+    "bediening-en-beweging"
+   ],
+   "kern": "Advies eerst (I-173, I-174): de plekregel kiest rijden naar echte heuvels, een heuvel dichterbij of thuis (regels 0, A tot E en de buitenklok uit het onderzoek), één nieuwe instelling Wanneer adviseert de app de rit; de Briefing toont adviesregel, één lus (Rondje of Heen en weer), Anders kiezen en één hoofdknop; herhalingen alleen bij een heuveltraining.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-24-route-per-training.md"
+   ]
   }
  }
 }
