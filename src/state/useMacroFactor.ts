@@ -59,16 +59,11 @@ export function useMacroFactor(): MacroFactorView {
   return { loaded: !!state && !!mapping, state: state ?? EMPTY, mapping: mapping ?? {}, loose: loose ?? [], plan, rows };
 }
 
-// Of MacroFactor gekoppeld is: er is een export ingelezen (readAt), zoals de rij Koppelingen het zegt
-// (engine/settingsSummary.ts). Licht: alleen de stand, geen plan. Tot het gelezen is: niet gekoppeld, zodat
-// een tekst over MacroFactor nooit verschijnt en weer verdwijnt bij wie hem niet gebruikt (profielen 14
-// november, punt I). Ontkoppelen (storage/macrofactor.ts#clearMacroFactorWorkouts) wist readAt.
-// De laatst gelezen stand blijft in het geheugen: een tweede scherm of een terugkeer naar Vandaag begint
-// meteen goed, zodat de chip alleen bij de eerste opening na de start kan verschijnen.
+// Of MacroFactor de bron van de zwaarte is, voor de chip "Zwaarte volgens MacroFactor" (Today, ExerciseLogger,
+// engine/sessionBrief.ts). Vroeger: readAt én leidend (I-158). Het veld leads en de oude export blijven in de opslag
+// staan voor oude back-ups; niets leest ze hier nog.
 let lastLinked = false;
 
-// Gekoppeld: er is een export ingelezen én MacroFactor is leidend voor kracht (I-158: zonder leidend
-// komt de zwaarte niet uit MacroFactor, dus zegt geen scherm dat het zo is). Los van de hook, zodat een test het kan lezen.
 // Sinds I-213 (MacroFactor Workouts eruit) lees je geen krachttrainingen meer in; Forge houdt ze bij. Dus is
 // MacroFactor nooit meer de bron van de zwaarte, ook niet met een oude export op de telefoon (die blijft staan).
 export async function readMacroFactorLinked(): Promise<boolean> {

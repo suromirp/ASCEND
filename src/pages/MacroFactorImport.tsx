@@ -120,7 +120,7 @@ export function MacroFactorImportPage() {
         <Eyebrow>Drie stappen</Eyebrow>
         <Step n={1}>Open MacroFactor en ga naar Meer, dan Data Export. De namen kunnen in jouw versie iets anders heten.</Step>
         <Step n={2}>Kies Granular Export. Vink Weight Trend en Scale Weight aan en tik op Export.</Step>
-        <Step n={3}>Je krijgt een xlsx-bestand. Tik op Delen en kies ASCEND, voor elk bestand. Lukt dat niet, bewaar het bestand en tik hieronder op Bestand kiezen.</Step>
+        <Step n={3}>Je krijgt een xlsx-bestand. Tik op Delen en kies ASCEND, voor elk bestand. Lukt dat niet, bewaar het bestand en tik hieronder op Kies bestand.</Step>
         <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
           Het bestand wordt alleen op deze telefoon gelezen; het gaat nergens heen. Xlsx en csv werken. Krachttrainingen in het bestand blijven liggen: die hou je bij in Forge.
         </p>
