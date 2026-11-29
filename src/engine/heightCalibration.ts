@@ -146,6 +146,7 @@ export function readHeightCheck(raw: unknown): HeightCheck | undefined {
   const out: HeightCheck = { version: 1, source: 'mapterhorn', kind: r.kind, wholeKm: r.wholeKm, wholeMinutes: r.wholeMinutes, builtAt: r.builtAt, watchGainM: r.watchGainM, modelGainM: r.modelGainM };
   if (r.checked === 'pdok') out.checked = 'pdok';
   if (r.line !== undefined) {
+    // 400: ruim boven het aantal punten van een lijn van de loop (LINE_POINTS); groeit die, dan ook dit.
     if (!Array.isArray(r.line) || r.line.length < 2 || r.line.length > 400 || !r.line.every((v) => v === null || isNum(v))) return undefined;
     out.line = r.line as (number | null)[];
   }
@@ -215,11 +216,12 @@ export function ascentMargin(ascentM: number, kind: LineHeightKind | undefined, 
 // paar voor andere totalen, of als er te weinig punten zijn. `stored`: de afstanden waarop het paar gemaakt is
 // (`log.runDetail.line.distM`); de getoonde lijn kan andere punten hebben, dan wordt op de afstand gelezen.
 export function profileMapLine(
-  log: Pick<SessionLog, 'heightCheck' | 'cardioData' | 'outdoorData' | 'durationMinutes'>,
+  log: Pick<SessionLog, 'heightCheck' | 'cardioData' | 'outdoorData' | 'durationMinutes' | 'trim'>,
   stored: readonly number[] | undefined,
   shown: { distM: readonly number[]; altitudeM: readonly (number | null)[] },
   mode: 'on' | 'noMargin' | 'off',
 ): (number | null)[] | undefined {
+  if (log.trim) return undefined;
   const c = log.heightCheck;
   if (mode === 'off' || !c?.line || !stored || stored.length !== c.line.length) return undefined;
   const { km, minutes } = testTotals(log);

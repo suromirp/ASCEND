@@ -71,6 +71,11 @@ describe('de marge', () => {
     expect(five).toBeLessThan(40);
     expect(five).toBeGreaterThan(20);
     expect(ascentMargin(400, 'lidar', exact(10))?.marginM).toBe(20);
+    // Het gewicht: een zesde bij vijf paren, de helft bij zeven, volledig bij tien.
+    const at = (n: number) => ascentMargin(1000, 'lidar', exact(n))!.marginM;
+    expect(at(5)).toBe(90);
+    expect(at(7)).toBe(75);
+    expect(at(10)).toBe(50);
     expect(learnedShare([1, 1, 1, 1, 1])).toBe(0.05);
     // Een horloge dat stelselmatig 20 procent hoger telt: een bredere marge.
     expect(learnedShare([1.2, 1.2, 1.25, 1.15, 1.2])).toBeCloseTo(0.2, 3);
@@ -101,6 +106,7 @@ describe('de kaartlijn in het profiel', () => {
     expect(profileMapLine(log('x', check({ line: [10, 40, 10] })), stored, shown, 'off')).toBeUndefined();
     expect(profileMapLine(log('x', check()), stored, shown, 'on')).toBeUndefined();
     expect(profileMapLine(log('x', check({ line: [10, 40, 10], wholeKm: 9 })), stored, shown, 'on')).toBeUndefined();
+    expect(profileMapLine({ ...log('x', check({ line: [10, 40, 10] })), trim: {} } as never, stored, shown, 'on')).toBeUndefined();
   });
 });
 
