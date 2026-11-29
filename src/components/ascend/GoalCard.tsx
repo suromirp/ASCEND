@@ -4,11 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { CountUp } from '../CountUp';
 import { Icon } from '../icons';
 import { Eyebrow, Meter, Ring } from '../ui';
-import { TextButton } from '../TextButton';
-import { formatDateNL, formatShortDateNL, formatShortDayNL } from '../../utils/dates';
-import { goalKindName } from '../../engine/trekShelter';
+import { formatShortDateNL, formatShortDayNL } from '../../utils/dates';
 import { changeLabel } from '../../engine/goalReadiness';
-import { labelLine } from '../../engine/goalList';
 import type { NextKeySession } from '../../engine/keySession';
 import { LabelPill } from './GoalLabel';
 import type { GoalView } from './useGoalViews';
@@ -33,9 +30,8 @@ export function RaceFactsBlock({ race, withBasis = false }: { race: RaceFacts; w
   );
 }
 
-// Eén doel in de lijst. Het eerste doel staat open: de ring met "Klaar voor je doel", de zin
-// waaruit het bestaat, de meters, de volgende stap en bij een tocht de tochtmodule. De andere zijn
-// een compacte rij die uitklapt. De greep rechts is alleen voor slepen (en het toetsenbord).
+// Eén doel in de lijst. Het eerste doel is de hartkaart; de andere zijn een rij in de lijstkaart
+// die het doelblad opent. De greep rechts is alleen voor slepen (en het toetsenbord).
 
 export interface HandleProps {
   onPointerDown: (e: PointerEvent<HTMLButtonElement>) => void;
@@ -45,27 +41,20 @@ export interface HandleProps {
 
 export const GoalCard = forwardRef<HTMLDivElement, {
   view: GoalView;
-  open: boolean;
   first: boolean;
   next?: NextKeySession;
   dragging: boolean;
   dragStyle?: CSSProperties;
   handle: HandleProps;
-  onToggle: () => void;
   onDetails: () => void;
   onLabel: () => void;
-}>(function GoalCard({ view, open, first, next, dragging, dragStyle, handle, onToggle, onDetails, onLabel }, ref) {
+}>(function GoalCard({ view, first, next, dragging, dragStyle, handle, onDetails, onLabel }, ref) {
   const navigate = useNavigate();
   const { item, readiness, timing } = view;
   const goal = item.goal;
   const kind = effectiveGoalKind(goal, item.isMain);
   const when = whenText(view);
-  const kindName = goalKindName(goal, item.isMain);
   const percent = readiness?.percent;
-  // Een wedstrijd met een doeltijd: de kaart is in één oogopslag te lezen, de rest staat in het blad.
-  const raceCard = !!readiness?.race && readiness.race.status !== 'no-target';
-  // Een wedstrijd met een gemeten doeltijd: feiten en meters staan altijd open, er valt niets uit te klappen.
-  const raceOpen = raceCard && readiness?.race?.status === 'counted';
   const change = readiness ? changeLabel(readiness.change) : undefined;
   const sentence = readiness?.sentence ?? (kind
     ? 'Nog niets te meten. Dat komt met trainingen die meetellen.'
@@ -118,17 +107,7 @@ export const GoalCard = forwardRef<HTMLDivElement, {
               <LabelPill priority={item.priority} onClick={onLabel} strong={item.priority === 'top'} />
             </div>
           </div>
-          <button
-            type="button"
-            aria-label={`Verplaats ${goal.name || 'doel'}. Spatie pakt op, pijltjes verplaatsen, spatie laat los.`}
-            aria-pressed={handle.active}
-            onPointerDown={handle.onPointerDown}
-            onKeyDown={handle.onKeyDown}
-            className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg"
-            style={{ touchAction: 'none', color: handle.active ? 'var(--color-action)' : 'var(--color-ink-dim)', cursor: 'grab' }}
-          >
-            <Icon name="greep" size={22} />
-          </button>
+          <DragHandle name={goal.name} handle={handle} className="-mr-2 -mt-1" />
         </div>
 
         {!kind && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>Kies een soort, dan telt dit doel mee.</p>}
@@ -169,103 +148,58 @@ export const GoalCard = forwardRef<HTMLDivElement, {
     );
   }
 
+  // Een ander doel is een rij in de lijstkaart: kleine ring, naam, wanneer en de greep. Een tik opent het doelblad;
+  // het label, de meters en de uitleg staan daar (docs/visie/Ontwerp Ascend en Logboek minimaal.md, Andere doelen).
   return (
     <div
       ref={ref}
       data-goal-id={goal.id}
-      className="relative flex flex-col gap-3 rounded-2xl border p-4"
+      className="relative flex items-center gap-1 border-t pl-4 pr-2 first:border-t-0"
       style={{
-        background: 'var(--color-card)',
-        borderColor: dragging ? 'var(--color-action)' : 'var(--color-card-border)',
-        boxShadow: dragging ? '0 8px 24px color-mix(in srgb, var(--color-shadow) 55%, transparent)' : undefined,
-        zIndex: dragging ? 20 : undefined,
+        borderColor: 'var(--color-card-border)',
+        ...(dragging ? {
+          background: 'var(--color-card)',
+          borderRadius: 16,
+          outline: '1px solid var(--color-action)',
+          boxShadow: '0 8px 24px color-mix(in srgb, var(--color-shadow) 55%, transparent)',
+          zIndex: 20,
+        } : {}),
         ...dragStyle,
       }}
     >
-      <div className="flex items-start gap-3">
-        <button type="button" onClick={onDetails} data-sheet-from className="shrink-0 text-left" aria-label={`${goal.name || 'Doel'}, alles over dit doel`}>
-          <Ring value={percent === undefined ? 0 : percent / 100} label={percent === undefined ? 'Nog niet te meten' : `Klaar voor je doel: ${percent}%`} size={first ? 72 : 60} stroke={first ? 7 : 6}>
-            {percent === undefined ? (
-              <span className="font-sans text-base tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>-</span>
-            ) : (
-              <span className="font-sans font-semibold leading-none tabular-nums" style={{ color: 'var(--color-ink)', fontSize: first ? 22 : 17 }}>
-                <CountUp value={percent} /><span className="ml-px text-xs font-medium">%</span>
-              </span>
-            )}
-          </Ring>
-        </button>
-        <div className="min-w-0 flex-1">
-          <button type="button" onClick={onToggle} aria-expanded={open} className="block w-full min-h-[44px] text-left">
-            <span className="block font-display text-xl leading-snug" style={{ color: 'var(--color-ink)' }}>{goal.name || 'Naamloos doel'}</span>
-            <span className="mt-0.5 block text-sm tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
-              {goal.targetDate && <>{formatDateNL(goal.targetDate)} · </>}
-              <span className={`font-semibold ${timing.state === 'ahead' ? 'whitespace-nowrap' : ''}`} style={{ color: when.tone === 'status' ? 'var(--color-status)' : 'var(--color-ink-dim)' }}>{when.text}</span>
-              {kindName && kindName !== goal.name && <span className="block text-xs">{kindName}</span>}
-            </span>
-          </button>
-          <div className="mt-1 flex">
-            <LabelPill priority={item.priority} onClick={onLabel} strong={item.priority === 'top'} />
-          </div>
-        </div>
-        <button
-          type="button"
-          aria-label={`Verplaats ${goal.name || 'doel'}. Spatie pakt op, pijltjes verplaatsen, spatie laat los.`}
-          aria-pressed={handle.active}
-          onPointerDown={handle.onPointerDown}
-          onKeyDown={handle.onKeyDown}
-          className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg"
-          style={{ touchAction: 'none', color: handle.active ? 'var(--color-action)' : 'var(--color-ink-dim)', cursor: 'grab' }}
-        >
-          <Icon name="greep" size={22} />
-        </button>
-      </div>
-
-      {!raceCard && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{kind ? labelLine(goal, item.priority) : 'Kies een soort, dan telt dit doel mee.'}</p>}
-
-      <div className="flex flex-col gap-1">
-        <div className="flex items-baseline justify-between gap-3">
-          <Eyebrow as="span">Klaar voor je doel</Eyebrow>
-          {change && <span className="text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{change}</span>}
-        </div>
-        {readiness?.race && <RaceFactsBlock race={readiness.race} />}
-        {!raceOpen && (
-          <p className={`text-sm leading-relaxed ${open ? '' : 'line-clamp-2'}`} style={{ color: 'var(--color-ink)' }}>{sentence}</p>
-        )}
-      </div>
-
-      {(open || raceCard) && (
-        <div className="animate-rise-in flex flex-col gap-3">
-          {readiness && readiness.meters.length > 0 && (
-            <div className="flex flex-col gap-3">
-              {readiness.meters.map((m) => (
-                <div key={m.key} className="flex flex-col gap-1.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span className="text-sm" style={{ color: 'var(--color-ink)' }}>{m.label}</span>
-                    <span className="ml-auto text-sm font-semibold tabular-nums" style={{ color: 'var(--color-ink)' }}>{m.text}</span>
-                  </div>
-                  <Meter value={m.share} label={m.label} />
-                </div>
-              ))}
-            </div>
-          )}
-          {readiness?.weakestSentence && <p className="text-xs leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{readiness.weakestSentence}</p>}
-          {readiness?.missingSentence && <p className="text-xs leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{readiness.missingSentence}</p>}
-        </div>
-      )}
-
-      {open && kind && isTrekGoal(kind) && <JourneyRows compact onNavigate={navigate} />}
-
-      <div className="-mb-2 flex items-center justify-between">
-        <TextButton onClick={onDetails} data-sheet-from icon="verder">Meer over dit doel</TextButton>
-        {/* Een wedstrijd met een gemeten doeltijd toont alles al: dan klapt er niets. */}
-        {!raceOpen && <TextButton tone="dim" onClick={onToggle} icon="omlaag" flipped={open} aria-expanded={open}>{open ? 'Inklappen' : 'Uitklappen'}</TextButton>}
-      </div>
-      {timing.state === 'underway' && (
-        <p className="text-xs leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>Tijdens het doel staat er geen training. Het doel is je training.</p>
-      )}
+      <button type="button" onClick={onDetails} data-sheet-from className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 py-2 text-left" aria-label={`${goal.name || 'Doel'}, ${when.text}${percent === undefined ? '' : `, klaar voor je doel ${percent}%`}`}>
+        <Ring value={percent === undefined ? 0 : percent / 100} label={percent === undefined ? 'Nog niet te meten' : `Klaar voor je doel: ${percent}%`} size={40} stroke={4}>
+          <span className="font-sans text-xs font-semibold leading-none tabular-nums" style={{ color: percent === undefined ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>{percent === undefined ? '-' : percent}</span>
+        </Ring>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-base leading-snug" style={{ color: 'var(--color-ink)' }}>{goal.name || 'Naamloos doel'}</span>
+          <span className="block truncate text-sm tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
+            {goal.targetDate && <>{formatShortDateNL(goal.targetDate)} · </>}
+            <span style={{ color: when.tone === 'status' ? 'var(--color-status)' : 'var(--color-ink-dim)' }}>{when.text}</span>
+          </span>
+        </span>
+      </button>
+      <DragHandle name={goal.name} handle={handle} />
     </div>
   );
 });
+
+// De greep: alleen voor slepen, met de vinger of het toetsenbord (spatie, pijltjes, spatie).
+function DragHandle({ name, handle, className = '' }: { name: string; handle: HandleProps; className?: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={`Verplaats ${name || 'doel'}. Spatie pakt op, pijltjes verplaatsen, spatie laat los.`}
+      aria-pressed={handle.active}
+      onPointerDown={handle.onPointerDown}
+      onKeyDown={handle.onKeyDown}
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${className}`}
+      style={{ touchAction: 'none', color: handle.active ? 'var(--color-action)' : 'var(--color-ink-dim)', cursor: 'grab' }}
+    >
+      <Icon name="greep" size={22} />
+    </button>
+  );
+}
 
 // De rij Sleuteltraining onderaan de hartkaart: de dag en de naam, zonder de duur. De beschrijving woont in de Briefing.
 export function KeySessionRow({ next, onOpen }: { next: NextKeySession; onOpen: () => void }) {
