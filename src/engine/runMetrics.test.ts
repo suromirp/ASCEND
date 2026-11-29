@@ -37,6 +37,46 @@ describe('the steady block', () => {
     expect(steadyBlock(detailOf({ minutes: 50, pace: 360, hr: null }), EFFICIENCY_BLOCK)).toBeUndefined();
   });
 
+  // I-227: a flat, easy long run of 70 minutes (48 pieces of 88 s) with GPS and
+  // stride noise. Neighbouring pieces differ up to 17 percent, the variation is
+  // about 5 percent, the heart rate is stable and the gradient stays under 2.
+  const NOISE_PATTERN = [0.08, -0.06, 0.02, -0.09, 0.05, 0, -0.03, 0.07, -0.05, 0.01];
+  const noisyPace = (m: number) => 360 * (1 + NOISE_PATTERN[Math.floor((m * 60) / 88) % NOISE_PATTERN.length]);
+  const noisyRun = () => detailOf({ minutes: 70.4, pace: noisyPace, hr: 142, hrNoise: 0.5, grade: (m) => 0.01 * Math.sin(m / 4), baroNoise: 0.3 });
+
+  it('finds the block of a flat, easy long run with GPS noise between the pieces (I-227)', () => {
+    const d = noisyRun();
+    const paces = d.slices.map((s) => (s.sec / s.distanceM) * 1000);
+    const mean = paces.reduce((a, b) => a + b, 0) / paces.length;
+    const sd = Math.sqrt(paces.reduce((a, b) => a + (b - mean) ** 2, 0) / paces.length);
+    // The noise is what the owner's watch gave: 15 to 20 percent spread, 4 to 6 percent variation.
+    expect(((Math.max(...paces) - Math.min(...paces)) / mean) * 100).toBeGreaterThan(15);
+    expect(((Math.max(...paces) - Math.min(...paces)) / mean) * 100).toBeLessThan(20);
+    expect((sd / mean) * 100).toBeGreaterThan(4);
+    expect((sd / mean) * 100).toBeLessThan(6);
+    const b = steadyBlock(d, EFFICIENCY_BLOCK)!;
+    expect(b).toBeDefined();
+    expect(b.sec).toBeGreaterThan(55 * 60);
+    expect(b.paceSec).toBeGreaterThan(350);
+    expect(b.paceSec).toBeLessThan(370);
+    expect(steadyBlock(d, DRIFT_BLOCK)).toBeDefined();
+    expect(isUnavailable(efficiencyOf(d, 144, ZONE))).toBe(false);
+    expect(isUnavailable(driftOf(d))).toBe(false);
+  });
+
+  it('still leaves out intervals that the smoothing would even out: fast and slow piece by piece', () => {
+    // 50 minutes, every other piece 300 or 420: the smoothed pace is nearly flat,
+    // the variation of the pieces is 17 percent.
+    const d = detailOf({ minutes: 50, pace: (m) => (Math.floor((m * 60) / 62.5) % 2 ? 300 : 420), hr: 150 });
+    expect(steadyBlock(d, EFFICIENCY_BLOCK)).toBeUndefined();
+  });
+
+  it('still leaves out a run whose pace slowly runs away', () => {
+    // 50 minutes from 330 to 400 seconds per kilometre: every piece is close to its
+    // neighbour, the block as a whole is not steady.
+    expect(steadyBlock(detailOf({ minutes: 50, pace: (m) => 330 + 1.4 * m, hr: 145 }), EFFICIENCY_BLOCK)?.sec ?? 0).toBeLessThan(25 * 60);
+  });
+
   it('leaves out a short run: nothing of 15 minutes after the first 10', () => {
     expect(steadyBlock(detailOf({ minutes: 22, pace: 360, hr: 142 }), EFFICIENCY_BLOCK)).toBeUndefined();
   });
