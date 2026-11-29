@@ -154,7 +154,7 @@ export function outdoorPlus(i: OutdoorPlusInput): OutdoorPlus | undefined {
     const walkM = roadKm(straight) <= WALKABLE_ROAD_KM ? 2 * roadKm(straight) * 1000 : 0;
     const climbLen = pick.s.climbs?.[0]?.lengthM;
     const perRep = climbLen ? 2 * climbLen : 0;
-    const fits = perRep ? Math.max(0, Math.floor((targetM - walkM) / perRep)) : MAX_SPOT_REPEATS;
+    const fits = perRep && targetM > 0 ? Math.max(0, Math.floor((targetM - walkM) / perRep)) : MAX_SPOT_REPEATS;
     const reps = Math.max(1, Math.min(MAX_SPOT_REPEATS, pick.reps, fits));
     const up = reps * (pick.s.climbM as number);
     const climbM = reps * perRep;
@@ -162,10 +162,10 @@ export function outdoorPlus(i: OutdoorPlusInput): OutdoorPlus | undefined {
     const keepOutside = outsideM >= OUTSIDE_MIN_M;
     const outsideUp = keepOutside && outKm > 0 ? (outUp * outsideM) / outKm : 0;
     const shortM = round10(asked - outsideUp - up);
-    const outsideText = !i.outdoor ? outside : keepOutside ? `Buiten ${km(outsideM)}, ${hm(outsideUp)}.` : walkM ? 'Geen lus buiten: de helling is je route.' : outside;
+    const outsideText = !i.outdoor ? outside : keepOutside ? `Buiten ${km(outsideM)}, ${hm(outsideUp)}.` : 'Geen lus buiten: de helling is je route.';
     const walkText = walkM ? ` Erheen en terug: ${km(walkM)}.` : '';
-    const then = keepOutside || !walkM || !i.outdoor ? 'Daarna ' : '';
-    const shortText = shortM >= SHORT_LINE_M ? ` Meer past niet in ${km(targetM)}: je mist ongeveer ${hm(shortM)}.` : '';
+    const then = keepOutside || !i.outdoor ? 'Daarna ' : '';
+    const shortText = targetM > 0 && reps < pick.reps && shortM >= SHORT_LINE_M ? ` Meer past niet in ${km(targetM)}: je mist ongeveer ${hm(shortM)}.` : '';
     return {
       kind: 'spot',
       title: isStair(pick.s) ? 'Buiten plus een trap' : 'Buiten plus een helling',

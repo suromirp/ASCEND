@@ -277,6 +277,32 @@ describe('I-218: buiten plus een helling blijft rond de afstand van de training'
   });
 });
 
+describe('I-218: de andere takken', () => {
+  const withLength = (s: TrainingSpot, lengthM: number): TrainingSpot => ({ ...s, climbs: [{ lengthM } as NonNullable<TrainingSpot['climbs']>[number]] });
+
+  it('rijdend telt de weg niet mee; de lus buiten wordt korter met het op en neer gaan', () => {
+    const row = outdoorPlus({ outdoor: { distanceM: 10_000, ascentM: 110 }, target: TARGET, from: START, spots: [withLength(HILL, 250)], driveLimitMin: 30 });
+    if (row?.kind !== 'spot') throw new Error('geen helling');
+    expect(row.facts).toBe('Buiten 7,5 km, 80 hoogtemeters. Daarna Heuvel B, 5 keer op en neer, 200 hoogtemeters.');
+    expect(row.sum).toBe('Samen 10 km en 280 hoogtemeters.');
+  });
+
+  it('rijdend en de klim vult alles: geen lus buiten, en tekst en som zeggen hetzelfde', () => {
+    const row = outdoorPlus({ outdoor: { distanceM: 10_000, ascentM: 110 }, target: TARGET, from: START, spots: [withLength(HILL, 1_000)], driveLimitMin: 30 });
+    if (row?.kind !== 'spot') throw new Error('geen helling');
+    expect(row.facts).toBe('Geen lus buiten: de helling is je route. Heuvel B, 5 keer op en neer, 200 hoogtemeters.');
+    expect(row.sum).toBe('Samen 10 km en 200 hoogtemeters.');
+  });
+
+  it('zonder lengte van de klim en zonder afstand: geen grens en geen tekortregel', () => {
+    const row = outdoorPlus({ outdoor: undefined, target: { distanceKm: 0, ascentM: 300 }, from: START, spots: [HILL], driveLimitMin: 30 });
+    if (row?.kind !== 'spot') throw new Error('geen helling');
+    expect(row.facts).toBe('Buiten vind je geen lus. Daarna Heuvel B, 8 keer op en neer, 320 hoogtemeters.');
+    const long = outdoorPlus({ outdoor: undefined, target: { distanceKm: 0, ascentM: 300 }, from: START, spots: [withLength(HILL, 500)], driveLimitMin: 30 });
+    expect(long?.kind === 'spot' && long.facts).not.toMatch(/Meer past niet/);
+  });
+});
+
 describe('I-160: instellingen en beweging', () => {
   it('Wat gaat voor in een lus: advies volgt de training', () => {
     expect(resolveLoopPriority(undefined, TARGET)).toBe('ascent');
