@@ -7,13 +7,12 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-202. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
-- [I-198] (29 november, Lookout) Na Langer en rijd en dan overslaan toont de overgeslagen rij in Week de lengte van het sjabloon (120 min) in plaats van de vaste lengte (55). Nagaan of dat zo moet en wat Toch doen terugzet.
+Hoogste code: I-203. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+- [I-203] (29 november, Warden bouwronde O) De rij in Jouw dag op Vandaag (`src/pages/Today.tsx`, rond regel 372) toont bij een overgeslagen rij na Langer en rijd nog de lengte van het sjabloon: dezelfde oorzaak als I-198. Gebruik `engine/weekRow.ts#weekRowMinutes` en breid de bronscan in `src/engine/skippedRowMinutes.test.ts` uit met Today.tsx. Niet in ronde O gedaan: Today was van bouwer N.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 
 - [I-10] Profielendoorloop 14 november (verslagen in `docs/profielen/2026-11-14-*.md` op de branches `claude/profiel-*`; vier van vijf binnen, ziek-vakantie loopt). Moet, gegroepeerd, in volgorde van bouwen:
   Mag: zie de verslagen (back-upkaart op dag 1, dubbele zin na afronden, Kies je plaats landt op Weer en kleding, 0 km voor onbekend, afronding van weken).
-- [I-30] (23 november: uitleg Vragen na je loop gebouwd op claude/forge-logs-23; wachtzin ExerciseLogger en testregel stonden al op main; gedempte opwarmset na ruil niet gebouwd, besluit 14 november, vraag aan de eigenaar) Samen 14 november, rest (Lookout, Pathfinder en Sherpa Opslaan, mag): het oude trainingsscherm (`ExerciseLogger.tsx`) toont bij een losse training nog de wachtzin zonder uitweg; de wachtzin bij opslaan is lang voor 360 px (Lookout zag hem niet live); de uitleg van "Vragen na je loop" zegt dat de rij na 72 uur verdwijnt; een bron geruild voor een oefening op hetzelfde patroon geeft een gewone opwarmset in plaats van een gedempte (zin in het besluit); `src/engine/warmupLater` in de testregel van `docs/werkbriefjes/forge.md`. Klein.
 - [I-31] Les samenvoegen (14 november): twee branches die elk groen zijn, kunnen samen stuk gaan zonder conflict (`question` weg in de ene, gelezen in de andere; Vandaag crashte). Altijd tsc op de proefmerge, voor Lookout.
 - [I-34] Verborgen schermen, rest (Pathfinder 12 en 14 november; ontwerp `docs/visie/Ontwerp Na een loop één moment.md`). Live op 29 november: de Terugblik in het moment met Telt mee bovenaan, het rustige moment na Hoe ging het?, het Logboek opent bij één training het logblad, de Kennisbank in de tochtmodule op Ascend, het blad Instellen met acht Forge-keuzes tijdens het trainen (besluit `2026-11-29-na-een-loop-een-moment.md`); de vier Mag-punten waren al live (I-14 stap A). Rest: de kaart Wat het betekent bovenaan het logblad (stap 3); Run in detail als stille knop op het moment en Training bekijken op Vandaag (stap 2); Beter en Let op (`RunInsightCard`) in dezelfde kaart als doel en week, met een laadstand en tijdsgrens voor `useRunInsight` (advies 8 seconden); groep Gidsen uit het tandwiel naar ingangen op hun moment; instellingen samenvoegen per onderwerp; Alleen onderweg samen met Als het misgaat. Mag (Pathfinder 29 november): bij Verder zeggen dat een test die op Telt mee wacht ook op Vandaag staat; een korte wachttekst als het blad Instellen in Forge laadt.
 
@@ -53,6 +52,8 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-30] Samen 14 november, rest (29 november, 43d1ebd)
+- [I-198] Na Langer en rijd en dan overslaan toont de overgeslagen rij in Week de lengte van het sjabloon in… (29 november, 43d1ebd)
 - [I-202] De drie vervangers in de warming-up krijgen sportschoolnamen (29 november, 883f113)
 - [I-201] Ondergrond (29 november, 621d32a)
 - [I-200] De avond ervoor, plek (29 november, 621d32a)

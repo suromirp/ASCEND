@@ -152,7 +152,8 @@ export function SessionActionSheet({
   const [doneToday, setDoneToday] = useState(false);
   const variants = availableVariants(template);
   const [variant, setVariant] = useState<SessionVariant>('full');
-  const fullDuration = resolveEffectiveFullDuration(template, session.scheduledDate, program);
+  // Met de vaste lengte van de rij, ook overgeslagen (I-198).
+  const fullDuration = resolveEffectiveFullDuration(template, session.scheduledDate, program, session.plannedMinutes);
   const minutes = variant === 'full' ? fullDuration : resolveVariantDuration(template, variant, session.scheduledDate, program);
   const note = weeklyProgressionNote(template, session.scheduledDate, program);
   // Fase 4: with cycling switched on, say so where a ride is a real
