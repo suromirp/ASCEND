@@ -6,7 +6,7 @@
 import type { PageRows, SettingsPageId } from '../../data/settingsLayout';
 import type { SettingsIndexItem } from '../../data/settingsIndex';
 import type { Blocker, ChoiceDef, SettingDef } from './types';
-import { ALL_DEFS, PAGE_ORDER } from './index';
+import { ALL_DEFS, DEFS, PAGE_ORDER } from './index';
 import { INDEX_ORDER } from './order';
 
 // Volgens een lijst id's; een id die er niet in staat komt achter de laatste van zijn groep.
@@ -79,7 +79,7 @@ export function helpKeyOf(def: SettingDef, defs: readonly SettingDef[] = ALL_DEF
 // De uitleg achter de i van een rij op de groepspagina (components/settings/groups/SummaryRow.tsx): die van de
 // verklaring met deze id, tenzij de rij er geen i bij toont (`rowInfo: false`).
 export function rowHelpKey(id: string, defs: readonly SettingDef[] = ALL_DEFS): string | undefined {
-  const def = defs.find((d) => d.id === id);
+  const def = defs === ALL_DEFS ? DEFS[id] : defs.find((d) => d.id === id);
   return def && def.rowInfo !== false ? helpKeyOf(def, defs) : undefined;
 }
 

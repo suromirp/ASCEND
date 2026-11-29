@@ -26,7 +26,8 @@ const PART_OF: Record<string, string> = {
   'gewicht-macrofactor': 'lichaamsgewicht',
 };
 
-const ROW = /<(SummaryRow|SettingsRow|SettingsFieldRow|SettingsSection)\b[^>]*?\bid="([^"]+)"/g;
+// `=>` mag in de tag staan (onClick={() => ...} vóór id=), zodat geen rij buiten de scan valt.
+const ROW = /<(SummaryRow|SettingsRow|SettingsFieldRow|SettingsSection)\b(?:[^>]|=>)*?\bid="([^"]+)"/g;
 
 describe('groepspagina’s en de verklaringen', () => {
   it('elke rij op een groepspagina heeft een verklaring in settingsDefs', () => {
@@ -51,8 +52,9 @@ describe('groepspagina’s en de verklaringen', () => {
     }
   });
 
+  // Ook geen sleutel als tekst tussen haakjes (info={'...'}); info={rowHelpKey('...')} en info={c} van een kaart mogen.
   it('geen eigen info= in de pagina’s: de uitleg komt uit de verklaring', () => {
-    for (const { file, text } of sources()) expect(text, file).not.toMatch(/\binfo="/);
+    for (const { file, text } of sources()) expect(text, file).not.toMatch(/\binfo=(?:"|\{\s*['"`])/);
   });
 
   it('rowHelpKey wijst naar een verklaring en naar uitleg die bestaat', () => {
@@ -66,7 +68,7 @@ describe('groepspagina’s en de verklaringen', () => {
 
   it('elke uitleg achter de i van een rij bestaat', () => {
     for (const { file, text } of sources()) {
-      for (const m of text.matchAll(/<SummaryRow\b[^>]*?\bid="([^"]+)"/g)) {
+      for (const m of text.matchAll(/<SummaryRow\b(?:[^>]|=>)*?\bid="([^"]+)"/g)) {
         const key = rowHelpKey(m[1]);
         if (key) expect(SETTINGS_HELP[key], `${file}: ${m[1]} → ${key}`).toBeDefined();
       }

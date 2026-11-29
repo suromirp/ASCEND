@@ -82,3 +82,10 @@ Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen gre
 - Herkeur Lookout groen; melding na Akkoord zei 0 trainingen aangepast, hersteld in changeImpact.ts#describeChanges (190830a). Kaart bijgewerkt (3ce71ed). Main opnieuw gemerged na I-190 (d5f57fa).
 - Live: squash e1ca8e2 op main (Klaar: I-185, I-186), backlog:bij gedraaid. Melding naar session_01LnDpSjkesdr3Yd8mZZV9XL via eenmalige taak.
 - Bouwronde 29 nov I (I-76, I-104): luchtfoto erbij voor Spanje (PNOA), Portugal (OrtoSat 2023 boven Ortos 2018), Zwitserland (swisstopo) en Oostenrijk (basemap.at); Duitsland en Italië vallen af (geen open landelijke laag), Beieren kan later als de eigenaar in de Duitse Alpen loopt; geen nieuwe instelling, de bron volgt de plek. Besluit 2026-11-29-luchtfoto-buiten-nl-en-fr.md.
+
+## Bouwronde 29 november L (Sherpa Instellingen, tak claude/bouwronde-29nov-l)
+
+- Instellingen op één plek, rest: settingsDiff (ADVICE_SPECS) en settingsSummary lezen titel en pagina uit settingsDefs; de i op groepspagina's komt uit rowHelpKey(id) in SummaryRow, 243 eigen info= weg. Enige afwijking: route-start kreeg rowInfo: false (pagina toonde geen i).
+- BUNDLE_FILL bewust niet afgeleid (zou forge-oefeningen, -verloop, -vegen meetellen). forge-open blijft los (foto).
+- Bevinding als eigen punt: ankers gewicht-herinnering en gewicht-macrofactor wijken af van de def-ids (staan in PART_OF van de scan-test).
+- Warden akkoord zonder Moet; Lookout en kaart:vergelijk lopen. Daarna squash, backlog naar Pas live, kostenregel, melding "Bouwronde 29 nov L klaar".
