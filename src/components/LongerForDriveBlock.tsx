@@ -21,14 +21,16 @@ const LONGER_TEXT = {
   title: 'Langer voor de rit',
 } as const;
 
-export function LongerForDriveBlock({ offer, advice }: { offer: LongerForDriveOffer; advice: PlaceAdvice }) {
+// De regel na Liever niet. Staat in de Briefing zelf (onKept), want met de keuze bewaard verdwijnt het aanbod en dit blok.
+export function LongerKeptLine({ minutes }: { minutes: number }) {
+  return <p role="status" className="mt-2 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{LONGER_TEXT.kept(minutes)}</p>;
+}
+
+export function LongerForDriveBlock({ offer, advice, onKept }: { offer: LongerForDriveOffer; advice: PlaceAdvice; onKept: (minutes: number) => void }) {
   const { commitPlanChange, updateSettings, settings } = useAppData();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [kept, setKept] = useState<number | undefined>();
   const text = longerForDriveText(offer, advice);
-
-  if (kept !== undefined) return <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{LONGER_TEXT.kept(kept)}</p>;
 
   async function answer(choice: 'accept' | 'decline') {
     setBusy(true);
@@ -38,8 +40,9 @@ export function LongerForDriveBlock({ offer, advice }: { offer: LongerForDriveOf
         const ok = await withTimeout(commitPlanChange(longerForDriveProposal(offer, new Date().toISOString(), makeId('planchange')), LONGER_TEXT.title), SAVE_MS);
         if (!ok) setFailed(true);
       } else {
+        // Bewaard is het aanbod weg en dit blok ook; de Briefing houdt de regel Begrepen (onKept). Mislukt het, dan blijft het blok met de foutregel.
         await withTimeout(updateSettings({ routeLongerDeclined: withLongerDecline(settings.routeLongerDeclined, offer.sessionId) }), SAVE_MS);
-        setKept(offer.fromMinutes);
+        onKept(offer.fromMinutes);
       }
     } catch {
       setFailed(true);
@@ -49,7 +52,7 @@ export function LongerForDriveBlock({ offer, advice }: { offer: LongerForDriveOf
   }
 
   return (
-    <div className="flex flex-col" role="group" aria-label={LONGER_TEXT.title} data-longer-for-drive="">
+    <div className="mt-2 flex flex-col" role="group" aria-label={LONGER_TEXT.title} data-longer-for-drive="">
       <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{text.line}</p>
       <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{text.sub}</p>
       {failed && <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{LONGER_TEXT.failed}</p>}

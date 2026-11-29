@@ -76,4 +76,7 @@ Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen gre
 - Fixes Warden: voorstelitem is 'keep' met plannedMinutes (move op dezelfde dag gaf status moved), geen voorstel bij elk slot van de gebruiker, planChangeActions telt een keep met plannedMinutes als write, regel 0 schakelt op het afgeronde getal (73 nog te kort, 75 haalt het).
 - Nieuw: TextButton tone 'ink', B.rideAdvice in settingsDefs/parts.ts, besluit 2026-11-29-langer-en-rijd-en-sleuteltocht.md. Liever niet geeft een inline regel (Pathfinder akkoord).
 - Mag-punten naar Inbox (I-191 en verder): dubbel getal regel 0 en blokzin, K-reden ontbreekt bij sleuteltocht met regel 0, ander Akkoord op dezelfde training niet getoetst, durationVariants.full bij eerdere K-rij.
-- Open: Lookout (loopt), kaart:vergelijk, merge main (conflict TrainingBriefing.tsx, I-188), squash, backlog:bij, logboek, trigger naar session_01LnDpSjkesdr3Yd8mZZV9XL.
+- Main gemerged (dcda06f, conflicten TrainingBriefing.tsx en backlog.md opgelost); Mag-punten staan als I-191 tot I-194 in de Inbox.
+- Lookout rood op 9aadea6, nu hersteld: open Briefing las een oude session (nu liveSession uit plannedSessions), regel Begrepen verdween met het blok (nu LongerKeptLine in TrainingBriefing), mt-2 voor lucht. Lookout kijkt opnieuw.
+- kaart:vergelijk: enige verschil de nieuwe rij Langer maken voor de rit (verklaard); kaart wordt bijgewerkt.
+- Open: herkeur Lookout, commit, controles, squash, backlog:bij, logboek, trigger naar session_01LnDpSjkesdr3Yd8mZZV9XL.

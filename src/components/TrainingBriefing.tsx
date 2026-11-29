@@ -75,7 +75,7 @@ import { RouteMapMissing } from './RouteClimbRows';
 import { RouteInfo } from './RouteInfo';
 import { AskStart, RouteFailure, RouteFirstQuestion, RoutePanelView, StartChips, type RouteAdviceUi } from './RoutePanel';
 import { PlaceAdviceLine, WhyAdviceSheet } from './PlaceAdviceLine';
-import { LongerForDriveBlock } from './LongerForDriveBlock';
+import { LongerForDriveBlock, LongerKeptLine } from './LongerForDriveBlock';
 import { longerForDriveOffer, longerForDriveText } from '../engine/longerForDrive';
 import { AnotherChoiceSheet } from './AnotherChoiceSheet';
 import { usePlaceAdvice } from './usePlaceAdvice';
@@ -168,19 +168,23 @@ export function TrainingBriefing({
   const showSaved = !!saved && !changing;
   const searchOn = !!routeMap && !declined && !showSaved && (routeMap.search === 'open' || tapped || changing);
   const model = useRouteSearch({ template, date, closing, enabled: searchOn, sessionId: session?.id, modalityKey: homeView?.place });
-  const minutes = session?.plannedMinutes ?? resolveEffectiveFullDuration(template, date, program);
+  // De rij zoals hij nu bewaard is: na een Akkoord (Langer en rijd) volgt de open Briefing de nieuwe lengte.
+  const liveSession = session ? (plannedSessions.find((p) => p.id === session.id) ?? session) : undefined;
+  const minutes = liveSession?.plannedMinutes ?? resolveEffectiveFullDuration(template, date, program);
   // Je eigen keuze: een manier die je zelf koos en die niet de standaard is. Dan volgt de regel het advies niet meer.
   const choosable = homeView?.places.filter((p) => !p.locked && (p.key === homeView.place || isSportEnabled(modalitySport(p.key), settings.enabledSports))) ?? [];
   // Thuisadvies zonder binnenmanier om te kiezen laat het scherm doodlopen: dan geen advies, de bestaande indeling.
-  const advice = usableAdvice(usePlaceAdvice({ template, session, date, minutes, modalityKey: homeView?.place, model, on: searchOn && !!routeMap }), choosable.map((p) => p.key));
+  const advice = usableAdvice(usePlaceAdvice({ template, session: liveSession, date, minutes, modalityKey: homeView?.place, model, on: searchOn && !!routeMap }), choosable.map((p) => p.key));
   // Elke manier die je zelf koos en die niet het advies is, ook de standaard buiten als het advies thuis is.
   const advisedKey = advisedPlaceKey(advice, defaultPlace(template)) ?? defaultPlace(template);
   const ownKey = typeof stored === 'string' && choosable.length > 1 && stored !== advisedKey && choosable.some((p) => p.key === stored) ? stored : undefined;
   const adviceLine = adviceLineView(advice, ownKey ? { label: choosable.find((p) => p.key === ownKey)?.label ?? ownKey } : undefined);
   const showLoop = showsLoop(advice, !!ownKey);
   // Maak hem langer en rijd (I-185): alleen als regel 0 de rit tegenhield en je niet zelf koos.
-  const longer = !ownKey ? longerForDriveOffer({ advice, session, minutes, today, logs: sessionLogs, setting: settings.routeLongerForDrive, driveFactor: settings.routeDriveFactor, declined: settings.routeLongerDeclined }) : undefined;
-  const longerBlock = longer && advice ? <LongerForDriveBlock key={longer.id} offer={longer} advice={advice} /> : undefined;
+  const longer = !ownKey ? longerForDriveOffer({ advice, session: liveSession, minutes, today, logs: sessionLogs, setting: settings.routeLongerForDrive, driveFactor: settings.routeDriveFactor, declined: settings.routeLongerDeclined }) : undefined;
+  // Na Liever niet verdwijnt het aanbod; de regel Begrepen blijft staan zolang de Briefing open is.
+  const [keptLonger, setKeptLonger] = useState<number | undefined>();
+  const longerBlock = keptLonger !== undefined ? <LongerKeptLine minutes={keptLonger} /> : longer && advice ? <LongerForDriveBlock key={longer.id} offer={longer} advice={advice} onKept={setKeptLonger} /> : undefined;
   // Advies thuis en geen eigen keuze: de kaart, de plekregel, het horloge en de hoofdknop volgen de binnenmanier.
   const advisedIndoor = !ownKey && advice?.kind === 'advice' && advice.stand === 'home' ? advice.indoor?.mainKey : undefined;
   const shownStored = advisedIndoor ?? stored;
