@@ -29,7 +29,8 @@ const text = (id: string, hr: WatchHrPlan) => buildWatchWorkout(session(id), tpl
 
 describe('which plan the watch gets', () => {
   it('ASCEND zones is the default and needs a base from intervals.icu', () => {
-    expect(planFor(undefined)).toMatchObject({ kind: 'bpm', base: 'LTHR', baseBpm: 170, calm: true });
+    expect(planFor(undefined)).toMatchObject({ kind: 'bpm', base: 'LTHR', baseBpm: 170, calm: false });
+    expect(planFor({ calmRun: true })).toMatchObject({ kind: 'bpm', calm: true });
     expect(planFor({ calmRun: false })).toMatchObject({ kind: 'bpm', calm: false });
   });
 
@@ -94,9 +95,13 @@ describe('the percentage', () => {
 });
 
 describe('in the workout text', () => {
-  const bpm = planFor(undefined);
+  const bpm = planFor({ calmRun: true });
 
-  it('an easy run gets only the calm range in percent', () => {
+  it('by default an easy run gets only zone 2', () => {
+    expect(text('tpl_easy_run', planFor(undefined))).toBe('- Hardlopen 35m 85-94% LTHR');
+  });
+
+  it('with the wide range an easy run gets the calm range in percent', () => {
     // 118 to 159 bpm of ASCEND (zone 1 to the end of zone 2, threshold 179) on a threshold of 170: 69 to 94 percent.
     expect(text('tpl_easy_run', bpm)).toBe('- Hardlopen 35m 69-94% LTHR');
   });
@@ -147,7 +152,7 @@ describe('updating the watch', () => {
   it('a changed setting gives an update, and the same state gives none', () => {
     const sent = build(planFor(undefined));
     expect(planWatchSync([build(planFor({ mode: 'intervals' }))], trackedOf(sent), day, new Set()).update).toHaveLength(1);
-    expect(planWatchSync([build(planFor({ calmRun: false }))], trackedOf(sent), day, new Set()).update).toHaveLength(1);
+    expect(planWatchSync([build(planFor({ calmRun: true }))], trackedOf(sent), day, new Set()).update).toHaveLength(1);
     expect(planWatchSync([build(planFor(undefined))], trackedOf(sent), day, new Set()).update).toHaveLength(0);
   });
 });

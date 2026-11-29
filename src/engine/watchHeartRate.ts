@@ -54,7 +54,7 @@ export function resolveWatchHrMode(s: WatchHrSettings | undefined): WatchHrMode 
 }
 
 export function resolveCalmRun(s: WatchHrSettings | undefined): boolean {
-  return s?.calmRun !== false;
+  return s?.calmRun === true;
 }
 
 export function hasAscendHeartRate(hr: HeartRateSettings | undefined): boolean {

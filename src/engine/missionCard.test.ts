@@ -69,7 +69,8 @@ describe('placeTodayCards: regel 6 rond de missie', () => {
     expect(capAboveMission('all')).toBe(2);
     expect(capAboveMission(1)).toBe(1);
     expect(capAboveMission(2)).toBe(2);
-    expect(placeTodayCards(['ramp', 'freshStart', 'backup', 'morning'], 'all').above).toEqual(['ramp', 'freshStart']);
+    // Een beslissing (Nieuw begonnen) gaat voor een melding (weer opbouwen), besluit 2026-11-29-regel-6-drie-soorten.md.
+    expect(placeTodayCards(['ramp', 'freshStart', 'backup', 'morning'], 'all').above).toEqual(['freshStart', 'ramp']);
   });
   it('de ochtendvraag staat direct onder de missie, nooit erboven', () => {
     for (const limit of [1, 2, 'all'] as const) {

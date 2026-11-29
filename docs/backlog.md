@@ -7,14 +7,16 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-222. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-226. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 - [I-210] (29 november) Een route uit een horlogeloop bewaren bij de plek. Wacht op de eigenaar: het spoor van een loop wordt nooit bewaard, dus eerst zijn keuze. Zie de regel Plekken en routes, rest in de Bouwrij.
 - [I-213] (29 november, eigenaar) MacroFactor eruit: UI-ingangen en instellingen van MacroFactor Workouts weg, het gewicht blijft, oude logs blijven leesbaar.
+- [I-226] (29 november, eigenaar) De ochtendkaart (dagkaart) is weg: een tik op Alles normaal in de ochtendvraag laat de hele kaart verdwijnen (showMorningCard vereist geen check-in). Naspelen en de kaart laten staan na het antwoord.
+- [I-225] (29 november) Na een loop geen nabeschouwing meer gezien (wat goed ging, de cijfers). Naspelen: een log uit de horlogesync krijgt bewust geen moment (WatchActivityCard autoTickLog quiet), het loopinzicht staat alleen in CompletionMoment en nergens in het logblad, en voor zijn lange duurloop gaf runInsight alleen "Niet te vergelijken" (geen vlak stuk van 15 min). Kleinste fix: RunInsightCard ook bovenaan LogDetailSheet; apart: bij een lange duurloop zonder vlak stuk een zin met de eigen cijfers.
+- [I-224] (29 november) Bij een zonedoel alleen die zone tonen, met het midden als mikpunt ("mik op 152"): je loopt meestal in het midden van de zone.
 - [I-222] (29 november) Rest van I-216 na de poorten: bij plekadvies home of fits toont Andere plek toch In de buurt (afdwingen in TrainingBriefing of usePlaceAdvice); zonder terreintoestemming geen hint in het blad; terugval naar 25 km niet gemeten tegen Overpass.
 - [I-219] (29 november, eigenaar) Geen actuele kaart van de omgeving bij een nieuwe plek of startpunt. Onderzoek klaar in `docs/onderzoek/Kaart van de omgeving betrouwbaar.md`: terugval op de dichtstbijzijnde bewaarde kaart als oud, 90 dagen en 30 plekken instelbaar, vooraf ophalen bij een bewaarde plek, lichtere vraag, na een 429 minstens 30 s. Eigenaar: Sherpa Plekken bouwt het na I-218, I-216 en I-210.
 - [I-220] (29 november, eigenaar) Spoor 10 regel 4: amber alleen voor waarschuwing; de beendag op Stand en "wat vermoeid" worden sage, amber kopjes gedempt met een stip. Besluit `docs/beslissingen/2026-11-29-regel-4-beendag-sage.md`, keuze van de eigenaar: beide naar sage. Daarna regel 5 en regel 2.
-- [I-221] (29 november, eigenaar) Spoor 10 regel 6: rond de missie beslissing, melding of tip; de back-up op Vandaag wordt één rij met een pijltje, knoppen in het blad. Besluit `docs/beslissingen/2026-11-29-regel-6-drie-soorten.md`. Raakt `engine/todayCards.ts`: eigen bouwmoment met Warden en Lookout.
 
 - [I-10] Profielendoorloop 14 november (verslagen in `docs/profielen/2026-11-14-*.md` op de branches `claude/profiel-*`; vier van vijf binnen, ziek-vakantie loopt). Moet, gegroepeerd, in volgorde van bouwen:
   Mag: zie de verslagen (back-upkaart op dag 1, dubbele zin na afronden, Kies je plaats landt op Weer en kleding, 0 km voor onbekend, afronding van weken).
@@ -55,6 +57,8 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-221] Spoor 10 regel 6 (29 november, 1d562d4)
+- [I-223] Hartslagzone op het horloge te breed bij een rustige loop (29 november, b6ae96f)
 - [I-218] Buiten plus een helling telt het hellingwerk bovenop de volle lus en de weg erheen niet mee (29 november, 031b007)
 - [I-216] Avontuurlijke plekken in Andere plek, met het hoogteverschil uit één hoogtetegel per plek (29 november, 031b007)
 - [I-212] Trainingsscherm spoor 9 (29 november, 6b465d3)

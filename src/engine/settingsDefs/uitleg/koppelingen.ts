@@ -77,12 +77,12 @@ export const KOPPELINGEN_UITLEG: Record<string, SettingsHelp> = {
     points: [
       { head: 'ASCEND', text: 'je horloge piept op dezelfde slagen als die waarop de training achteraf een oordeel krijgt.' },
       { head: 'intervals.icu', text: 'Alleen de zonenaam gaat mee en intervals.icu rekent die om met zijn eigen drempel. Dat kan anders uitkomen.' },
-      { head: 'Rustige loop', text: 'de grens loopt van het begin van zone 1 tot het einde van zone 2. Zonder drempel of maximale hartslag blijft het bij de zonenaam.' },
+      { head: 'Rustige loop', text: 'de grens is zone 2, of met de ruime grens van het begin van zone 1 tot het einde van zone 2. Zonder drempel of maximale hartslag blijft het bij de zonenaam.' },
     ],
   },
   'horloge-rustige-loop': {
     title: 'Rustige loop: ruime grens',
-    lead: 'Bij een rustige loop loopt de grens van zone 1 tot en met zone 2, zodat je niet piept bij even zakken. Alleen bij een hartslagdoel.',
+    lead: 'Standaard houdt het horloge je bij een rustige loop in zone 2. Met de ruime grens loopt hij van zone 1 tot en met zone 2, zodat je niet piept bij even zakken. Alleen bij een hartslagdoel.',
     points: [
       { head: 'Waarom', text: 'hardlopend kom je zelden onder zone 1, dus het horloge piept vooral als je te hoog gaat.' },
     ],

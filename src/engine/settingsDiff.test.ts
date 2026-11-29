@@ -137,7 +137,7 @@ const everything: AppSettings = {
   showWatchStatusOnWeek: false,
   watchNamePrefix: 'none',
   watchHeartRate: 'intervals',
-  watchCalmRun: false,
+  watchCalmRun: true,
   weightFromMacroFactor: false,
   weightFromHealthConnect: false,
   weightTrend: false,
