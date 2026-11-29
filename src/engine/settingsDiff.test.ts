@@ -354,3 +354,16 @@ describe('een antwoord uit de start is jouw keuze, geen afwijking (backlog Q)', 
     expect(RESET_NOW_NOTE).toBe('Terug naar het advies. Je planning verandert hier niet door.');
   });
 });
+
+// De titel en de groep van Aangepaste instellingen komen uit de verklaringen (engine/settingsDefs/<groep>.ts).
+describe('ADVICE_SPECS en de verklaringen', () => {
+  it('elke regel heeft een verklaring, met dezelfde titel en groep', async () => {
+    const { DEFS } = await import('./settingsDefs/index');
+    for (const spec of ADVICE_SPECS) {
+      const def = DEFS[spec.id];
+      expect(def, spec.id).toBeDefined();
+      expect(spec.title, spec.id).toBe(def.adviceTitle ?? def.title);
+      expect(spec.page, spec.id).toBe(def.page);
+    }
+  });
+});

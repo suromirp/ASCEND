@@ -92,7 +92,7 @@ export function PermissionsSheet({ facts, onChanged, onStorage, onClose }: { fac
             onClick={r.on ? undefined : () => setOpen(r)}
           />
         ))}
-        <SummaryRow id="locatie" title="Je locatie" facts={facts} info="locatie" onChange={(on) => void location.onChange(on)} />
+        <SummaryRow id="locatie" title="Je locatie" facts={facts} onChange={(on) => void location.onChange(on)} />
         {/* Opslag beschermd is een vraag aan de browser; in de app ruimt de telefoon niets zomaar op. */}
         {!device?.timed && facts.storage !== undefined && facts.storage !== 'unsupported' && <SummaryRow id="opslag" title="Opslag beschermd" facts={facts} sub="Je telefoon ruimt je gegevens niet zomaar op" onClick={onStorage} />}
       </SettingsList>

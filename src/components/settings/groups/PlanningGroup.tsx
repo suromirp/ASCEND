@@ -80,9 +80,9 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
       </SettingsSection>
 
       <SettingsSection title="Sporten">
-        <SummaryRow id="sporten" title="Sporten" facts={facts} info="sporten" onClick={() => navigate(SPORTS_ROUTE)} />
-        <SummaryRow id="hoeveel-per-soort" title="Hoeveel per soort" facts={facts} info="hoeveelPerSoort" onClick={() => navigate(KIND_AMOUNT_ROUTE)} />
-        <SummaryRow id="bundel-sporten-tellen" title="Hoe sporten meetellen" facts={facts} info="sportenTellen" onClick={() => setSheet('bundel-sporten-tellen')} />
+        <SummaryRow id="sporten" title="Sporten" facts={facts} onClick={() => navigate(SPORTS_ROUTE)} />
+        <SummaryRow id="hoeveel-per-soort" title="Hoeveel per soort" facts={facts} onClick={() => navigate(KIND_AMOUNT_ROUTE)} />
+        <SummaryRow id="bundel-sporten-tellen" title="Hoe sporten meetellen" facts={facts} onClick={() => setSheet('bundel-sporten-tellen')} />
       </SettingsSection>
 
       <SettingsSection
@@ -90,44 +90,44 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
         advancedTitles="Training die niet doorging, Beenkracht de dag na de lange duurloop, Trainingen slepen in Week, Volgorde van Je stand, Zones bijwerken na een test"
         advanced={
           <>
-            <SummaryRow id="bundel-niet-doorgegaan" title="Training die niet doorging" facts={facts} info="nietDoorgegaan" onClick={() => setSheet('bundel-niet-doorgegaan')} />
-            <SummaryRow id="lange-loop-benen" title="Beenkracht de dag na de lange duurloop" facts={facts} info="langeLoopBenen" onChange={(on) => void plan.changeSetting('Beenkracht de dag na de lange duurloop', { longRunThenLegs: on }, on ? 'Beenkracht mag de dag na de lange duurloop.' : 'Weer 48 uur tussen de lange duurloop en beenkracht.')} />
-            <SummaryRow id="bundel-slepen" title="Trainingen slepen in Week" facts={facts} info="slepenWeek" onClick={() => setSheet('bundel-slepen')} />
-            <SummaryRow id="volgorde-stand" title="Volgorde van Je stand" facts={facts} info="volgordeStand" onClick={() => setSheet('volgorde-stand')} />
-            <SummaryRow id="zones-na-test" title="Zones bijwerken na een test" facts={facts} info="zonesNaTest" onChange={(on) => void updateSettings({ zonesAfterTest: on })} />
+            <SummaryRow id="bundel-niet-doorgegaan" title="Training die niet doorging" facts={facts} onClick={() => setSheet('bundel-niet-doorgegaan')} />
+            <SummaryRow id="lange-loop-benen" title="Beenkracht de dag na de lange duurloop" facts={facts} onChange={(on) => void plan.changeSetting('Beenkracht de dag na de lange duurloop', { longRunThenLegs: on }, on ? 'Beenkracht mag de dag na de lange duurloop.' : 'Weer 48 uur tussen de lange duurloop en beenkracht.')} />
+            <SummaryRow id="bundel-slepen" title="Trainingen slepen in Week" facts={facts} onClick={() => setSheet('bundel-slepen')} />
+            <SummaryRow id="volgorde-stand" title="Volgorde van Je stand" facts={facts} onClick={() => setSheet('volgorde-stand')} />
+            <SummaryRow id="zones-na-test" title="Zones bijwerken na een test" facts={facts} onChange={(on) => void updateSettings({ zonesAfterTest: on })} />
           </>
         }
       >
-        <SummaryRow id="meerdere" title="Twee trainingen per dag" facts={facts} info="meerdere" onClick={() => setSheet('meerdere')} />
-        <SummaryRow id="wijzigingen" title="Wijzigingen" facts={facts} info="wijzigingen" onClick={() => setSheet('wijzigingen')} />
-        <SummaryRow id="ambitie" title="Ambitie" facts={facts} info="ambitie" onClick={() => setSheet('ambitie')} />
+        <SummaryRow id="meerdere" title="Twee trainingen per dag" facts={facts} onClick={() => setSheet('meerdere')} />
+        <SummaryRow id="wijzigingen" title="Wijzigingen" facts={facts} onClick={() => setSheet('wijzigingen')} />
+        <SummaryRow id="ambitie" title="Ambitie" facts={facts} onClick={() => setSheet('ambitie')} />
         <SummaryRow id="bundel-testloop" title="Testloop" facts={facts} onClick={() => setSheet('bundel-testloop')} />
-        <SummaryRow id="rustdag-terug" title="Rustdag terugzetten voorstellen" facts={facts} info="rustdagTerug" onChange={(on) => void updateSettings({ restDayBack: on })} />
+        <SummaryRow id="rustdag-terug" title="Rustdag terugzetten voorstellen" facts={facts} onChange={(on) => void updateSettings({ restDayBack: on })} />
         <SummaryRow id="bundel-weekmelding" title="Meldingen in Week" facts={facts} onClick={() => setSheet('bundel-weekmelding')} />
-        <SummaryRow id="zonder-sportschool" title="Kracht zonder sportschool" facts={facts} info="zonderSportschool" onClick={() => setSheet('zonder-sportschool')} />
+        <SummaryRow id="zonder-sportschool" title="Kracht zonder sportschool" facts={facts} onClick={() => setSheet('zonder-sportschool')} />
         <SummaryRow id="bundel-vakantie" title="Rond een vakantie" facts={facts} onClick={() => setSheet('bundel-vakantie')} />
       </SettingsSection>
 
       {sheet === 'bundel-dagen' && (
         <BundleSheet eyebrow="Planning" title="Dagen en tijd" line="Hoeveel tijd je hebt en wanneer je rust." onClose={close}>
-          <SummaryRow id="trainingstijd" title="Trainingstijd per dag" facts={facts} info="trainingstijd" onClick={() => setInner('trainingstijd')} />
-          <SummaryRow id="rustdag" title="Rustdag" facts={facts} info="rustdag" onClick={() => setInner('rustdag')} />
+          <SummaryRow id="trainingstijd" title="Trainingstijd per dag" facts={facts} onClick={() => setInner('trainingstijd')} />
+          <SummaryRow id="rustdag" title="Rustdag" facts={facts} onClick={() => setInner('rustdag')} />
           <SummaryRow id="rustdag-doen" title="Op je rustdag" facts={facts} onClick={() => setInner('rustdag-doen')} />
-          <SummaryRow id="rustdag-schuift" title="Rustdag schuift mee" facts={facts} info="rustdag-schuift" onChange={(on) => void updateSettings({ restDayFollows: on })} />
+          <SummaryRow id="rustdag-schuift" title="Rustdag schuift mee" facts={facts} onChange={(on) => void updateSettings({ restDayFollows: on })} />
         </BundleSheet>
       )}
       {sheet === 'bundel-niet-doorgegaan' && (
         <BundleSheet eyebrow="Planning" title="Training die niet doorging" line="Een training die voorbij is zonder log." onClose={close}>
-          <SummaryRow id="niet-doorgegaan" title="Wat er gebeurt" facts={facts} info="nietDoorgegaan" onClick={() => setInner('niet-doorgegaan')} />
+          <SummaryRow id="niet-doorgegaan" title="Wat er gebeurt" facts={facts} onClick={() => setInner('niet-doorgegaan')} />
           {rowShown('niet-doorgegaan-dagen', facts) && <SummaryRow id="niet-doorgegaan-dagen" title="Na hoeveel dagen" facts={facts} onClick={() => setInner('niet-doorgegaan-dagen')} />}
           <SummaryRow id="log-koppelen" title="Log op een andere dag koppelen" facts={facts} onChange={(on) => void updateSettings({ missedLink: on })} />
-          <SummaryRow id="instap-rustdag" title="Gemiste training op je rustdag" facts={facts} info="instap-rustdag" onChange={(on) => void updateSettings({ reentryCatchUp: on })} />
+          <SummaryRow id="instap-rustdag" title="Gemiste training op je rustdag" facts={facts} onChange={(on) => void updateSettings({ reentryCatchUp: on })} />
         </BundleSheet>
       )}
       {sheet === 'bundel-slepen' && (
         <BundleSheet eyebrow="Planning" title="Trainingen slepen in Week" line="Een training met het greepje naar een andere dag." onClose={close}>
-          <SummaryRow id="slepen-week" title="Trainingen slepen in Week" facts={facts} info="slepenWeek" onChange={(on) => void updateSettings({ dragWeek: on })} />
-          <SummaryRow id="loslaten-training" title="Loslaten op een training" facts={facts} info="loslatenTraining" onClick={() => setInner('loslaten-training')} />
+          <SummaryRow id="slepen-week" title="Trainingen slepen in Week" facts={facts} onChange={(on) => void updateSettings({ dragWeek: on })} />
+          <SummaryRow id="loslaten-training" title="Loslaten op een training" facts={facts} onClick={() => setInner('loslaten-training')} />
         </BundleSheet>
       )}
       {inner === 'loslaten-training' && (
@@ -194,13 +194,13 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
       {sheet === 'volgorde-stand' && <OrderSheet onClose={close} />}
       {sheet === 'bundel-vakantie' && (
         <BundleSheet eyebrow="Planning" title="Rond een vakantie" line="Wat er schuift en vervalt rond een vakantie, en hoe ver je terug mag." onClose={close} footer={<HolidayStatus />}>
-          <SummaryRow id="vakantie-schuiven" title="Rond een vakantie schuiven" facts={facts} info="vakantieSchuiven" onClick={() => setInner('vakantie-schuiven')} />
-          <SummaryRow id="vakantie-achteraf" title="Periode achteraf vastleggen" facts={facts} info="vakantieAchteraf" onClick={() => setInner('vakantie-achteraf')} />
-          <SummaryRow id="vakantie-opzij" title="Opzij voor een vakantie" facts={facts} info="vakantieOpzij" onClick={() => setInner('vakantie-opzij')} />
+          <SummaryRow id="vakantie-schuiven" title="Rond een vakantie schuiven" facts={facts} onClick={() => setInner('vakantie-schuiven')} />
+          <SummaryRow id="vakantie-achteraf" title="Periode achteraf vastleggen" facts={facts} onClick={() => setInner('vakantie-achteraf')} />
+          <SummaryRow id="vakantie-opzij" title="Opzij voor een vakantie" facts={facts} onClick={() => setInner('vakantie-opzij')} />
           {/* Verandert geen planning: een feestdag wordt alleen met Akkoord een vrije dag. Meteen bewaard. */}
-          <SummaryRow id="feestdagen" title="Feestdagen voorstellen" facts={facts} info="feestdagen" onChange={(on) => void updateSettings({ publicHolidayOffers: on })} />
+          <SummaryRow id="feestdagen" title="Feestdagen voorstellen" facts={facts} onChange={(on) => void updateSettings({ publicHolidayOffers: on })} />
           {resolveHolidayOffers(settings.publicHolidayOffers) && (
-            <SummaryRow id="feestdagen-land" title="Land van je feestdagen" facts={facts} info="feestdagen-land" onClick={() => setInner('feestdagen-land')} />
+            <SummaryRow id="feestdagen-land" title="Land van je feestdagen" facts={facts} onClick={() => setInner('feestdagen-land')} />
           )}
         </BundleSheet>
       )}
@@ -233,23 +233,23 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
       )}
       {sheet === 'bundel-weekmelding' && (
         <BundleSheet eyebrow="Planning" title="Meldingen in Week" line="Wat Week zegt als er iets niet klopt." onClose={close}>
-          <SummaryRow id="weekvoorstel" title="Voorstel bij een probleem in de week" facts={facts} info="weekVoorstel" onChange={(on) => void updateSettings({ weekFixProposal: on })} />
-          <SummaryRow id="week-na-keuze" title="Melding na jouw keuze" facts={facts} info="weekNaKeuze" onClick={() => setInner('week-na-keuze')} />
-          <SummaryRow id="week-vol" title="Vragen als je week te vol wordt" facts={facts} info="weekVol" onChange={(on) => void updateSettings({ fullWeekAsk: on })} />
-          <SummaryRow id="sport-duur" title="Duur aanpassen na een sport" facts={facts} info="sport-duur" onClick={() => setInner('sport-duur')} />
+          <SummaryRow id="weekvoorstel" title="Voorstel bij een probleem in de week" facts={facts} onChange={(on) => void updateSettings({ weekFixProposal: on })} />
+          <SummaryRow id="week-na-keuze" title="Melding na jouw keuze" facts={facts} onClick={() => setInner('week-na-keuze')} />
+          <SummaryRow id="week-vol" title="Vragen als je week te vol wordt" facts={facts} onChange={(on) => void updateSettings({ fullWeekAsk: on })} />
+          <SummaryRow id="sport-duur" title="Duur aanpassen na een sport" facts={facts} onClick={() => setInner('sport-duur')} />
         </BundleSheet>
       )}
       {sheet === 'bundel-testloop' && (
         <BundleSheet eyebrow="Planning" title="Testloop" line="Hoe een test telt en wanneer hij komt." onClose={close}>
-          <SummaryRow id="twijfeltest" title="Twijfeltest eerst vragen" facts={facts} info="twijfeltest" onChange={(on) => void updateSettings({ askDoubtTest: on })} />
-          <SummaryRow id="test-stilstaan" title="Stilstaan bij een testloop" facts={facts} info="testStilstaan" onClick={() => setInner('test-stilstaan')} />
-          <SummaryRow id="nieuwe-test" title="Nieuwe test voorstellen bij stilstand" facts={facts} info="nieuweTest" onChange={(on) => void updateSettings({ newTestOnStops: on })} />
-          <SummaryRow id="test-rust" title="Rust voor een test" facts={facts} info="testRust" onClick={() => setInner('test-rust')} />
-          <SummaryRow id="drempel-uit-test" title="Drempel uit je test" facts={facts} info="drempelUitTest" onClick={() => setInner('drempel-uit-test')} />
-          <SummaryRow id="test-zonder-band" title="Test zonder borstband" facts={facts} info="testZonderBand" onClick={() => setInner('test-zonder-band')} />
-          <SummaryRow id="test-klaar-melden" title="Melden op een testdag" facts={facts} info="testKlaarMelden" onChange={(on) => void updateSettings({ testReadyLine: on })} />
+          <SummaryRow id="twijfeltest" title="Twijfeltest eerst vragen" facts={facts} onChange={(on) => void updateSettings({ askDoubtTest: on })} />
+          <SummaryRow id="test-stilstaan" title="Stilstaan bij een testloop" facts={facts} onClick={() => setInner('test-stilstaan')} />
+          <SummaryRow id="nieuwe-test" title="Nieuwe test voorstellen bij stilstand" facts={facts} onChange={(on) => void updateSettings({ newTestOnStops: on })} />
+          <SummaryRow id="test-rust" title="Rust voor een test" facts={facts} onClick={() => setInner('test-rust')} />
+          <SummaryRow id="drempel-uit-test" title="Drempel uit je test" facts={facts} onClick={() => setInner('drempel-uit-test')} />
+          <SummaryRow id="test-zonder-band" title="Test zonder borstband" facts={facts} onClick={() => setInner('test-zonder-band')} />
+          <SummaryRow id="test-klaar-melden" title="Melden op een testdag" facts={facts} onChange={(on) => void updateSettings({ testReadyLine: on })} />
           {/* Aan na Liever niet: het voorstel komt terug. Uit: geen voorstel en geen test in je loop; je reeks blijft bewaard. */}
-          <SummaryRow id="korte-test" title="Korte test" facts={facts} info="korteTest" onChange={(on) => void changeShortTest(on)} />
+          <SummaryRow id="korte-test" title="Korte test" facts={facts} onChange={(on) => void changeShortTest(on)} />
         </BundleSheet>
       )}
       {inner === 'test-rust' && (
@@ -277,7 +277,7 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
               )}
               <div style={{ marginTop: 16 }}>
                 <SettingsList>
-                  <SummaryRow id="lange-loop" title="Groei van de lange loop" facts={facts} info="langeLoopGroei" onClick={() => setInner('lange-loop')} />
+                  <SummaryRow id="lange-loop" title="Groei van de lange loop" facts={facts} onClick={() => setInner('lange-loop')} />
                 </SettingsList>
               </div>
             </>
