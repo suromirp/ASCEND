@@ -21,40 +21,48 @@ Beenindex 1, fris.
 
 --- kaart 1 ---
 [knop: Uitleg van Barbell Back Squat]
-### Barbell Back SquatKern · 4 sets van 5 tot 8 met 2 overRust 3:00 tussen sets
+### Barbell Back Squat
+Kern · Rust 3:00
 [knop: Menu van Barbell Back Squat]
+4 sets van 5 tot 8 met 2 over
 [label: Sets van Barbell Back Squat]
 Set
-Vorige keer
+[knop: Plan] (aria: Toon vorige keer)
 kg
 Herhalingen
 Over
 Gedaan
 [knop: Zo lees je dit]
 [knop: W] (aria: Set W, opent het blad Set)
+8 herh.
 [knop: Gewicht, set W: leeg]
 [knop: 8] (aria: Herhalingen, set W: 8)
 [knop: Set W gedaan]
 [knop: W] (aria: Set W, opent het blad Set)
+3 herh.
 [knop: Gewicht, set W: leeg]
 [knop: 3] (aria: Herhalingen, set W: 3)
 [knop: Set W gedaan]
 [knop: 1] (aria: Set 1, opent het blad Set)
+5-8 herh.
 [knop: Gewicht, set 1: leeg]
 [knop: 7] (aria: Herhalingen, set 1: 7)
 [knop: 2] (aria: Plan 2 over, set 1, tik om je eigen waarde in te vullen)
 [knop: Set 1 gedaan]
 [knop: 2] (aria: Set 2, opent het blad Set)
+5-8 herh.
 [knop: Gewicht, set 2: leeg]
 [knop: 7] (aria: Herhalingen, set 2: 7)
 [knop: 2] (aria: Plan 2 over, set 2, tik om je eigen waarde in te vullen)
 [knop: Set 2 gedaan]
 [knop: 3] (aria: Set 3, opent het blad Set)
+5-8 herh.
 [knop: Gewicht, set 3: leeg]
 [knop: 7] (aria: Herhalingen, set 3: 7)
 [knop: 2] (aria: Plan 2 over, set 3, tik om je eigen waarde in te vullen)
 [knop: Set 3 gedaan]
 [knop: 4] (aria: Set 4, opent het blad Set)
+5-8 herh.
 [knop: Gewicht, set 4: leeg]
 [knop: 7] (aria: Herhalingen, set 4: 7)
 [knop: 2] (aria: Plan 2 over, set 4, tik om je eigen waarde in te vullen)
@@ -63,31 +71,37 @@ Gedaan
 
 --- kaart 2 ---
 [knop: Uitleg van Barbell Romanian Deadlift]
-### Barbell Romanian DeadliftKern · 3 sets van 8 tot 10 met 2 overRust 2:00 tussen sets
+### Barbell Romanian Deadlift
+Kern · Rust 2:00
 [knop: Menu van Barbell Romanian Deadlift]
+3 sets van 8 tot 10 met 2 over
 [label: Sets van Barbell Romanian Deadlift]
 Set
-Vorige keer
+[knop: Plan] (aria: Toon vorige keer)
 kg
 Herhalingen
 Over
 Gedaan
 [knop: Zo lees je dit]
 [knop: W] (aria: Set W, opent het blad Set)
+5 herh.
 [knop: Gewicht, set W: leeg]
 [knop: 5] (aria: Herhalingen, set W: 5)
 [knop: Set W gedaan]
 [knop: 1] (aria: Set 1, opent het blad Set)
+8-10 herh.
 [knop: Gewicht, set 1: leeg]
 [knop: 9] (aria: Herhalingen, set 1: 9)
 [knop: 2] (aria: Plan 2 over, set 1, tik om je eigen waarde in te vullen)
 [knop: Set 1 gedaan]
 [knop: 2] (aria: Set 2, opent het blad Set)
+8-10 herh.
 [knop: Gewicht, set 2: leeg]
 [knop: 9] (aria: Herhalingen, set 2: 9)
 [knop: 2] (aria: Plan 2 over, set 2, tik om je eigen waarde in te vullen)
 [knop: Set 2 gedaan]
 [knop: 3] (aria: Set 3, opent het blad Set)
+8-10 herh.
 [knop: Gewicht, set 3: leeg]
 [knop: 9] (aria: Herhalingen, set 3: 9)
 [knop: 2] (aria: Plan 2 over, set 3, tik om je eigen waarde in te vullen)
@@ -96,29 +110,34 @@ Gedaan
 
 --- kaart 3 ---
 [knop: Uitleg van Seated Hamstring Curl]
-### Seated Hamstring CurlBijwerk · 3 sets van 10 tot 12 met 2 overRust 1:30 tussen sets
+### Seated Hamstring Curl
+Bijwerk · Rust 1:30
 [knop: Menu van Seated Hamstring Curl]
 [melding]
 Tik het getal dat op het blok staat. Forge onthoudt het.
+3 sets van 10 tot 12 met 2 over
 [label: Sets van Seated Hamstring Curl]
 Set
-Vorige keer
+[knop: Plan] (aria: Toon vorige keer)
 kg
 Herhalingen
 Over
 Gedaan
 [knop: Zo lees je dit]
 [knop: 1] (aria: Set 1, opent het blad Set)
+10-12 herh.
 [knop: Gewicht, set 1: leeg]
 [knop: 11] (aria: Herhalingen, set 1: 11)
 [knop: 2] (aria: Plan 2 over, set 1, tik om je eigen waarde in te vullen)
 [knop: Set 1 gedaan]
 [knop: 2] (aria: Set 2, opent het blad Set)
+10-12 herh.
 [knop: Gewicht, set 2: leeg]
 [knop: 11] (aria: Herhalingen, set 2: 11)
 [knop: 2] (aria: Plan 2 over, set 2, tik om je eigen waarde in te vullen)
 [knop: Set 2 gedaan]
 [knop: 3] (aria: Set 3, opent het blad Set)
+10-12 herh.
 [knop: Gewicht, set 3: leeg]
 [knop: 11] (aria: Herhalingen, set 3: 11)
 [knop: 2] (aria: Plan 2 over, set 3, tik om je eigen waarde in te vullen)
@@ -127,27 +146,32 @@ Gedaan
 
 --- kaart 4 ---
 [knop: Uitleg van Bulgarian Split Squat]
-### Bulgarian Split SquatBijwerk · 3 sets van 8 tot 10 met 2 overRust 2:00 tussen sets
+### Bulgarian Split Squat
+Bijwerk · Rust 2:00
 [knop: Menu van Bulgarian Split Squat]
+3 sets van 8 tot 10 met 2 over
 [label: Sets van Bulgarian Split Squat]
 Set
-Vorige keer
+[knop: Plan] (aria: Toon vorige keer)
 kg
 Herhalingen
 Over
 Gedaan
 [knop: Zo lees je dit]
 [knop: 1] (aria: Set 1, opent het blad Set)
+8-10 herh.
 [knop: Gewicht, set 1: leeg]
 [knop: 9] (aria: Herhalingen, set 1: 9)
 [knop: 2] (aria: Plan 2 over, set 1, tik om je eigen waarde in te vullen)
 [knop: Set 1 gedaan]
 [knop: 2] (aria: Set 2, opent het blad Set)
+8-10 herh.
 [knop: Gewicht, set 2: leeg]
 [knop: 9] (aria: Herhalingen, set 2: 9)
 [knop: 2] (aria: Plan 2 over, set 2, tik om je eigen waarde in te vullen)
 [knop: Set 2 gedaan]
 [knop: 3] (aria: Set 3, opent het blad Set)
+8-10 herh.
 [knop: Gewicht, set 3: leeg]
 [knop: 9] (aria: Herhalingen, set 3: 9)
 [knop: 2] (aria: Plan 2 over, set 3, tik om je eigen waarde in te vullen)
@@ -156,28 +180,33 @@ Gedaan
 
 --- kaart 5 ---
 [knop: Uitleg van Step-Down]
-### Step-DownBijwerk · 3 sets van 8 tot 10 met 2 overRust 2:00 tussen sets
+### Step-Down
+Bijwerk · Rust 2:00
 [knop: Menu van Step-Down]
 [knop: Gewicht invullen · 100%] (aria: Eigen gewicht bij Step-Down: Gewicht invullen · 100%)
+3 sets van 8 tot 10 met 2 over
 [label: Sets van Step-Down]
 Set
-Vorige keer
+[knop: Plan] (aria: Toon vorige keer)
 kg
 Herhalingen
 Over
 Gedaan
 [knop: Zo lees je dit]
 [knop: 1] (aria: Set 1, opent het blad Set)
+8-10 herh.
 [knop: Gewicht, set 1: leeg]
 [knop: 9] (aria: Herhalingen, set 1: 9)
 [knop: 2] (aria: Plan 2 over, set 1, tik om je eigen waarde in te vullen)
 [knop: Set 1 gedaan]
 [knop: 2] (aria: Set 2, opent het blad Set)
+8-10 herh.
 [knop: Gewicht, set 2: leeg]
 [knop: 9] (aria: Herhalingen, set 2: 9)
 [knop: 2] (aria: Plan 2 over, set 2, tik om je eigen waarde in te vullen)
 [knop: Set 2 gedaan]
 [knop: 3] (aria: Set 3, opent het blad Set)
+8-10 herh.
 [knop: Gewicht, set 3: leeg]
 [knop: 9] (aria: Herhalingen, set 3: 9)
 [knop: 2] (aria: Plan 2 over, set 3, tik om je eigen waarde in te vullen)
@@ -186,29 +215,34 @@ Gedaan
 
 --- kaart 6 ---
 [knop: Uitleg van Pin-Loaded Leg Press Calf Raise]
-### Pin-Loaded Leg Press Calf RaiseExtra · 3 sets van 12 tot 15 met 2 overRust 1:00 tussen sets
+### Pin-Loaded Leg Press Calf Raise
+Extra · Rust 1:00
 [knop: Menu van Pin-Loaded Leg Press Calf Raise]
 [melding]
 Tik het getal dat op het blok staat. Forge onthoudt het.
+3 sets van 12 tot 15 met 2 over
 [label: Sets van Pin-Loaded Leg Press Calf Raise]
 Set
-Vorige keer
+[knop: Plan] (aria: Toon vorige keer)
 kg
 Herhalingen
 Over
 Gedaan
 [knop: Zo lees je dit]
 [knop: 1] (aria: Set 1, opent het blad Set)
+12-15 herh.
 [knop: Gewicht, set 1: leeg]
 [knop: 14] (aria: Herhalingen, set 1: 14)
 [knop: 2] (aria: Plan 2 over, set 1, tik om je eigen waarde in te vullen)
 [knop: Set 1 gedaan]
 [knop: 2] (aria: Set 2, opent het blad Set)
+12-15 herh.
 [knop: Gewicht, set 2: leeg]
 [knop: 14] (aria: Herhalingen, set 2: 14)
 [knop: 2] (aria: Plan 2 over, set 2, tik om je eigen waarde in te vullen)
 [knop: Set 2 gedaan]
 [knop: 3] (aria: Set 3, opent het blad Set)
+12-15 herh.
 [knop: Gewicht, set 3: leeg]
 [knop: 14] (aria: Herhalingen, set 3: 14)
 [knop: 2] (aria: Plan 2 over, set 3, tik om je eigen waarde in te vullen)
@@ -217,22 +251,26 @@ Gedaan
 
 --- kaart 7 ---
 [knop: Uitleg van Plank]
-### PlankExtra · 0 van 3 setsRust 1:00 tussen sets
+### Plank
+Extra · Rust 1:00
 [knop: Menu van Plank]
 [label: Sets van Plank]
 Set
-Vorige keer
+[knop: Plan] (aria: Toon vorige keer)
 kg
 sec
 Over
 Gedaan
 [knop: Zo lees je dit]
 [knop: 1] (aria: Set 1, opent het blad Set)
+45 sec
 45
 [knop: Set 1 gedaan]
 [knop: 2] (aria: Set 2, opent het blad Set)
+45 sec
 45
 [knop: Set 2 gedaan]
 [knop: 3] (aria: Set 3, opent het blad Set)
+45 sec
 45
 [knop: Set 3 gedaan]

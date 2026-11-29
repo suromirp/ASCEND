@@ -119,9 +119,12 @@ export function ExerciseMenuSheet({ ex, workout, effSlots, readOnly, preview, te
         const added = !readOnly && !preview && isAddedSlot(settings.strengthModel, templateId, ex.slot);
         return (
           <div className="flex flex-col">
-            {why && (
+            {(why || ex.notice) && (
               <SheetGroup title="Waarom zo">
-                <p className="pb-3 text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{why}</p>
+                {ex.notice && (
+                  <p role="note" className="mb-3 border-l-2 pl-2 text-sm leading-snug" style={{ borderColor: 'var(--color-warning)', color: 'var(--color-ink)' }} data-testid="forge-waarschuwing">{ex.notice}</p>
+                )}
+                {why && <p className="pb-3 text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{why}</p>}
               </SheetGroup>
             )}
             <SheetGroup title="Oefening">

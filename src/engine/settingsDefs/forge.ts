@@ -810,7 +810,9 @@ export const FORGE: SettingDef[] = [
   {
     id: 'forge-afvinken-doel',
     page: 'forge',
-    place: { in: 'bundel-rekenmodel' },
+    // Een eigen rij op de pagina (niet meer onder Geavanceerd): ook te wijzigen in het blad Zo lees je dit in Forge
+    // (docs/beslissingen/2026-11-29-forge-voorschrift-in-de-rij.md).
+    place: { row: true },
     title: 'Afvinken telt als het doel',
     note: 'Vink je een set af zonder te kiezen, dan telt het doel als wat je over had, behalve bij twijfel.',
     keywords: ['forge', 'kracht', 'afvinken', 'rir', 'over', 'reserve', 'doel', 'aangenomen', 'bevestigd', 'hoeveel over', 'rekenmodel'],
@@ -980,7 +982,8 @@ export const FORGE: SettingDef[] = [
   {
     id: 'forge-rir-snel',
     page: 'forge',
-    place: { in: 'bundel-invullen' },
+    // Zoals Afvinken telt als het doel: een eigen rij, ook te wijzigen vanuit het blad Zo lees je dit in Forge.
+    place: { row: true },
     title: 'Hoeveel over na een set',
     note: 'Alleen als het anders ging vraagt Forge in de rij hoeveel je over had: 0, 1, 2 of 3+. Met Vaker vragen ook na je eerste en laatste set.',
     keywords: ['forge', 'rir', 'vaker vragen', 'laatste set', 'eerste set', 'grijs', 'over', 'reserve', 'hoeveel over', 'topset', 'snel', 'bij het invullen'],

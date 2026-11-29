@@ -19,7 +19,7 @@ export interface WorkoutDraft {
   startedAt: number;
   exercises: WorkoutExercise[];
   rest?: Rest;
-  // Niet meer in gebruik: de tweede kolom is altijd Vorige keer. Een concept van eerder heeft het nog; het wordt genegeerd.
+  // De tweede kolom van de tabel: het plan of vorige keer. Optioneel: een concept zonder veld opent op het plan.
   column?: 'target' | 'previous';
   // Of de rijen met Lichter gepland zijn; een concept van voor deze keuze heeft het niet.
   eased?: boolean;
@@ -44,7 +44,7 @@ export interface WorkoutDraft {
 }
 
 // Een bewaard concept zoals het uit de opslag komt: bruikbaar als het van deze versie is, oefeningen heeft en een
-// starttijd. Velden van een ouder concept (zoals `column`) blijven staan en worden verder niet gelezen.
+// starttijd. Een veld dat een ouder concept niet heeft (zoals `column`) is optioneel.
 export function draftFromStore(d: Partial<WorkoutDraft> | undefined): WorkoutDraft | undefined {
   if (!d || d.v !== DRAFT_VERSION || !Array.isArray(d.exercises) || typeof d.startedAt !== 'number') return undefined;
   return d as WorkoutDraft;
@@ -89,4 +89,9 @@ export function initialForgeLog(workout: WorkoutExercise[], restored: WorkoutDra
   // Een concept van voor Zonder spotter krijgt het plan van nu (mergeDraft); het teken komt dan ook in het verloop.
   const kept = cleanForgeLog(restored.log) ?? [];
   return [...kept, ...fresh.filter((f) => !kept.some((k) => k.kind === 'spotter' && k.exerciseId === f.exerciseId))];
+}
+
+// De tweede kolom van de tabel bij het openen: wat het concept bewaarde, anders het plan. Elke nieuwe training begint op het plan.
+export function columnOfDraft(restored: Pick<WorkoutDraft, 'column'> | undefined): 'target' | 'previous' {
+  return restored?.column === 'previous' ? 'previous' : 'target';
 }
