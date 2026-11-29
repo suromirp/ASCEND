@@ -107,6 +107,8 @@ describe('de instelling en de lijst Liever niet', () => {
       expect(rule0).toContain(n);
       expect(why).not.toContain(n);
     }
+    // Geen enkel ander getal dan de factor.
+    expect(why.match(/\d+/g)).toEqual(['3']);
   });
   it('een sleuteltocht noemt in het blok in één zin waarom deze de rit waard is (I-193)', () => {
     const offer = longerForDriveOffer(input())!;
