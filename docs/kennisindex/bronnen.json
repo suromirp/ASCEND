@@ -5201,6 +5201,13 @@
    "kern": "Ontwerpvoorstel van 29 november 2026 voor Ascend en Logboek; voorgesteld in `docs/beslissingen/2026-11-29-ascend-en-logboek-minimaal.md`.",
    "stand": "achtergrond"
   },
+  "docs/visie/Ontwerp Avontuurlijke plekken.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Ontwerp van Cartographer van 29 november 2026 voor avontuurlijke plekken uit OpenStreetMap in het blad Andere plek (In de buurt, kijkstand na een tik); niet gebouwd, wacht op het besluit van de eigenaar over stap 4 van Hoogtemeters.",
+   "stand": "achtergrond"
+  },
   "docs/beslissingen/2026-11-29-tijd-per-zone.md": {
    "onderwerpen": [
     "lopen-en-tests",
