@@ -2969,8 +2969,11 @@
     "forge",
     "lichaam-en-herstel"
    ],
-   "kern": "Een week met vakantie (`no_training`), een tocht (`trek`) of zonder sportschool (`no_gym`) telt ook voor kuiten, scheenspier en bilspieren niet mee in het gemiddelde van Spieren voor de berg, net als een rustweek en net als al bij enkel en evenwicht.",
-   "stand": "geldt"
+   "kern": "Een week met vakantie (`no_training`), een tocht (`trek`) of zonder sportschool (`no_gym`) telt ook voor kuiten, scheenspier en bilspieren niet mee in het gemiddelde van Spieren voor de berg, net als een rustweek en net als al bij enkel en evenwicht. Geldt nog: een week weg zonder krachtwerk en een rustweek tellen niet mee.",
+   "stand": "deels",
+   "vervangenDoor": [
+    "docs/beslissingen/2026-11-29-verlof-met-krachtwerk.md"
+   ]
   },
   "docs/beslissingen/2026-11-14-geen-stille-thuis.md": {
    "onderwerpen": [
@@ -5133,6 +5136,14 @@
     "docs/beslissingen/2026-11-11-avond-ervoor.md"
    ]
   },
+  "docs/beslissingen/2026-11-29-verlof-met-krachtwerk.md": {
+   "onderwerpen": [
+    "forge",
+    "lichaam-en-herstel"
+   ],
+   "kern": "Een week met vakantie, een tocht of zonder sportschool valt alleen uit het venster van Spieren voor de berg als je die week geen krachtwerk deed; Ruilen zegt het echte aantal weken.",
+   "stand": "geldt"
+  },
   "docs/beslissingen/2026-11-29-nieuwe-plek-vooraf.md": {
    "onderwerpen": [
     "koppelingen-en-data"
@@ -5161,6 +5172,17 @@
    "stand": "geldt",
    "vultAan": [
     "docs/beslissingen/2026-11-29-hoogte-uit-tegels.md"
+   ]
+  },
+  "docs/beslissingen/2026-11-29-route-bij-de-plek-instelling-en-weer.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Instelling Route ook bij de plek bewaren (routeAtPlace, standaard aan); het weer van de Briefing bij een bewaarde route komt van waar die begint (savedRouteWeatherPlace), regel van 10 km blijft; een route uit een horlogeloop is niet gebouwd en wacht op de eigenaar.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-29-plekken-routes-bij-de-plek.md",
+    "docs/beslissingen/2026-11-12-weer-op-de-plek.md"
    ]
   }
  }

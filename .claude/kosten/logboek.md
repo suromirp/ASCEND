@@ -676,7 +676,13 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Pathfinder bouwronde 29 nov M | pathfinder helper | opus | 24k tok | 0,5 min | twee Moet (regel en optie Precies), hersteld; Mag 5 meegenomen |
 | 2026-11-29 | Lookout bouwronde 29 nov M | tester helper | opus | 78k tok | 10 min | instelling en eerste vraag groen op 360 en 412; bronregel niet gezien (tegels laadden niet) |
 | 2026-11-29 | Sherpa O3 (I-204, Vandaag) | sherpa zelf | opus | klein | 15 min | test eerst rood, plannedRowMinutes gedeeld door rij, missiekaart, Korter en fullDuration; Lookout zelf groen |
+| 2026-11-29 | Sherpa bouwronde 29 nov P (Spieren voor de berg, nazorg L) | sherpa zelf | opus | middel | 60 min | verlof met krachtwerk telt mee (besluit), swapReason echte weken, 4 eigen tekeningen, weergavetest 4-6, info= weg, anker herinnering-gewicht; Lookout zelf groen |
+| 2026-11-29 | Warden bouwronde 29 nov P | reviewer helper | opus | 53k tok | 4 min | mag naar main, geen blokkades |
 | 2026-11-29 | Sherpa bouwronde 29 nov N deel 2 (Nieuwe plek vooraf) | bouwer | opus | niet gemeten | middel | blad Nieuwe plek met zoeken, pin (RouteMap pinPick), naam en Bewaar plek |
 | 2026-11-29 | Warden Nieuwe plek | reviewer helper | opus | 31k tok | 1 min | geen Moet; uitkomst ook na sluiten en opmerking bij time-out meegenomen |
 | 2026-11-29 | Pathfinder Nieuwe plek | pathfinder helper | opus | 33k tok | 1 min | Moet: foutregel amber; focus alleen zonder Thuis meegenomen |
 | 2026-11-29 | Lookout Nieuwe plek | tester helper | opus | 35k tok | 2 min | vijf stappen groen op 360 en 412, 39 woorden; stand met Thuis en foutregel niet gezien |
+| 2026-11-29 | Sherpa bouwronde 29 nov N deel 3 (route bij de plek, weer bij bewaarde route) | bouwer | opus | niet gemeten | middel | instelling routeAtPlace, savedRouteWeatherPlace; horlogeloop open (I-210) |
+| 2026-11-29 | Warden route bij de plek | reviewer helper | opus | 30k tok | 5 min | geen Moet; valkuil en verwijzing meegenomen |
+| 2026-11-29 | Pathfinder route bij de plek | pathfinder helper | opus | 25k tok | 1 min | geen Moet; kortere uitleg meegenomen |
+| 2026-11-29 | Lookout route bij de plek | tester helper | opus | 69k tok | 6 min | blad en Briefing groen op 360 en 412; Bewaar met instelling uit niet te zien zonder netwerk |

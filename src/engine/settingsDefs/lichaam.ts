@@ -150,6 +150,7 @@ export const LICHAAM: SettingDef[] = [
     page: 'lichaam',
     place: { in: 'lichaamsgewicht' },
     title: 'Herinnering voor je gewicht',
+    rowTitle: 'Herinnering',
     note: 'Hoe vaak Vandaag vraagt om je trendgewicht bij te werken.',
     keywords: ['gewicht', 'wegen', 'herinnering', 'weekgewicht', 'elke dag', 'dagelijks', 'om de dag', 'elke week', 'nooit'],
     choice: { key: 'herinnering', def: LICHAAM_CHOICES.herinnering },
