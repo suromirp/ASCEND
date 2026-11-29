@@ -23,6 +23,10 @@ Lawinegevaar
 Regen in het komende uur
 [knop: Heuvels en trappen in de buurt]
 Heuvels en trappen in de buurt
+[knop: Kaart van de omgeving langer bewaren]
+Kaart van de omgeving langer bewaren
+[knop: Kaart vooraf ophalen bij je plekken]
+Kaart vooraf ophalen bij je plekken
 [knop: Route voorstellen]
 Route voorstellen
 [knop: Uitleg: Route voorstellen]
@@ -76,6 +80,8 @@ Terug voor het donker
 Gekozen plek onthouden
 [knop: Route ook bij de plek bewaren]
 Route ook bij de plek bewaren
+[knop: Hoogte bij plekken in de buurt]
+Hoogte bij plekken in de buurt
 [knop: Ondergrond van de kaart, Donker]
 Ondergrond van de kaart
 [knop: Uitleg: Ondergrond van de kaart]
