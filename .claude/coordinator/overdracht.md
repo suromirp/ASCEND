@@ -16,4 +16,4 @@ Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen gre
 - Open bij de eigenaar: woordtelling Ascend (zonder antwoord zonder kop); woonplaats in src/data/trainingSpots.ts (advies weghalen); branch claude/bouwronde-29nov-t-a3 verwijdert hij zelf; telefoontest I-182 meldt hij zelf.
 - Back-up van de eigenaar (29 nov 21:25) staat in de scratchpad van de coördinator als backup-eigenaar-3.json (chmod 600, alleen lezen met python -I); verdwijnt met de sessie. Nodig voor I-226.
 - Nooit: ECHO aanraken; f7e63c3 op main; --no-verify; golden A en C laten bewegen; plaatsnamen of coördinaten van de eigenaar in repo of overdracht; meer dan drie bouwers of twee aan dezelfde bestanden.
-- Werkkaart: blob fec1eb9f0487bac752b9d3a5518f1b33, datasets 167, briefing 181; oude blobs weg. Altijd eerst list: andere schrijvers. Na elke push naar main verversen.
+- Werkkaart: blob 0e12416a232c7ced9611f8581ee07bc2, datasets 168, briefing 182; oude blobs weg. Altijd eerst list: andere schrijvers. Na elke push naar main verversen.
