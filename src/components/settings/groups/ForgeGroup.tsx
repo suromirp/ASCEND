@@ -13,6 +13,7 @@ import { AddOnSheet, GymProfileSheet, MachineListSheet } from './ToestelSheets';
 import { BarsSheet, CheckFromSheet, DurationSheet, PlatesSheet, ProgramSheet, RackSheet, StackSheet } from './ForgeSheets';
 import { BundleSheet } from './BundleSheet';
 import { TrainingStyleSheet } from './TrainingStyleSheet';
+import { WarmupGearSheet } from './WarmupGearSheet';
 import { ChoiceFromDef } from './ChoiceFromDef';
 import { RestSoundSheet } from './RestSoundSheet';
 import { SummaryRow } from './SummaryRow';
@@ -174,6 +175,8 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
         <BundleSheet eyebrow="Forge" title="Je sportschool" line="Wat er in je sportschool ligt. Forge stelt alleen gewichten voor die kunnen." onClose={close}>
           <SummaryRow id="gym-profiel" title="Sportschool" facts={facts} info="gymProfiel" onClick={() => setInner('gym-profiel')} />
           <SummaryRow id="spotterrek" title="Veiligheidsarmen" facts={facts} info="spotterrek" onChange={(on) => void updateSettings({ strengthModel: withProfile(settings.strengthModel, { spotterRack: on ? true : undefined }) })} />
+          <SummaryRow id="opwarm-gereedschap" title="Warming-up" facts={facts} info="opwarm-gereedschap" onClick={() => setInner('opwarm-gereedschap')} />
+          <SummaryRow id="opwarm-timer" title="Timer bij de warming-up" facts={facts} info="opwarm-timer" onClick={() => setInner('opwarm-timer')} />
           <SummaryRow id="stangen" title="Stangen" facts={facts} onClick={() => setInner('stangen')} />
           <SummaryRow id="schijven" title="Schijven" facts={facts} onClick={() => setInner('schijven')} />
           <SummaryRow id="dumbbells" title="Dumbbells" facts={facts} onClick={() => setInner('dumbbells')} />
@@ -220,6 +223,8 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       {inner === 'forge-volume' && <ChoiceFromDef def={CHOICES.rustvolume} value={s.restVolume} onPick={(v) => save({ restVolume: v })} onClose={closeInner} />}
       {inner === 'forge-signaal' && <ChoiceFromDef def={CHOICES.restsignaal} value={s.restAlert} onPick={(v) => save({ restAlert: v })} onClose={closeInner} />}
       {inner === 'forge-leren' && <ChoiceFromDef def={CHOICES.forgeLeren} value={s.stackWeights} onPick={(v) => save({ stackWeights: v })} onClose={closeInner} />}
+      {inner === 'opwarm-gereedschap' && <WarmupGearSheet onClose={closeInner} />}
+      {inner === 'opwarm-timer' && <ChoiceFromDef def={CHOICES.opwarmTimer} value={s.warmupTimer} onPick={(v) => save({ warmupTimer: v })} onClose={closeInner} />}
       {inner === 'forge-dumbbells' && <ChoiceFromDef def={CHOICES.dumbbellLog} value={s.dumbbellLog} onPick={(v) => save({ dumbbellLog: v })} onClose={closeInner} />}
       {inner === 'forge-sinds' && <CheckFromSheet onClose={closeInner} />}
       {inner === 'forge-soort' && <TrainingStyleSheet onClose={closeInner} />}

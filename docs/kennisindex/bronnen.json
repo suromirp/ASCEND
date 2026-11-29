@@ -4388,6 +4388,13 @@
    "kern": "Ontwerpvoorstel van 12 november 2026 voor één scherm vooraf met acht ontwerpregels; besloten in `docs/beslissingen/2026-11-12-trainingsscherm-en-ontwerpregels.md`.",
    "stand": "achtergrond"
   },
+  "docs/visie/Ontwerp warming-up kracht.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Ontwerpvoorstel van 28 november 2026 (I-176) voor de warming-up van een krachtdag: vervangers per oefening op de apparatuur van je sportschool, Ruilen per stap, een optionele timer en mooi afvinken; besloten in 2026-11-29-warming-up-kracht.md.",
+   "stand": "achtergrond"
+  },
   "docs/visie/Ontwerprapport Forge.md": {
    "onderwerpen": [
     "forge"
@@ -4980,6 +4987,16 @@
    "stand": "geldt",
    "vultAan": [
     "docs/beslissingen/2026-11-24-route-per-training.md"
+   ]
+  },
+  "docs/beslissingen/2026-11-29-warming-up-kracht.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "De warming-up van een krachtdag (I-176): per plek een oefening die in je sportschool kan (standaard zonder elastiek), Ruilen onthouden per sportschool, een timer die je zelf start en die bij aflopen afvinkt, Op temperatuur telt niet mee; drie zwakste vervangers nog te controleren.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-10-23-opwarmen-per-spiergroep.md"
    ]
   },
   "docs/onderhoud/2026-11-28-sherpa-ijktocht.md": {

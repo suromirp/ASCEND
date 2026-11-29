@@ -13,6 +13,14 @@ Mijn sportschool
 [knop: Veiligheidsarmen]
 Veiligheidsarmen
 [knop: Uitleg: Veiligheidsarmen]
+[knop: Warming-up, Zonder elastiek]
+Warming-up
+[knop: Uitleg: Warming-up]
+Zonder elastiek
+[knop: Timer bij de warming-up, Zelf starten]
+Timer bij de warming-up
+[knop: Uitleg: Timer bij de warming-up]
+Zelf starten
 [knop: Stangen, 20 en 15 kg]
 Stangen
 20 en 15 kg
