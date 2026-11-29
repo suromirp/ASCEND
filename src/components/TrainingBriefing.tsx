@@ -16,7 +16,7 @@
 // zodra je van Buiten weggaat of het scherm sluit. Plant niets.
 
 import { walkHrFromSettings } from '../engine/walkHeartRate';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { PlannedSession, SessionTemplate } from '../models/training';
 import type { Program } from '../models/program';
@@ -75,6 +75,8 @@ import { RouteMapMissing } from './RouteClimbRows';
 import { RouteInfo } from './RouteInfo';
 import { AskStart, RouteFailure, RouteFirstQuestion, RoutePanelView, StartChips, type RouteAdviceUi } from './RoutePanel';
 import { PlaceAdviceLine, WhyAdviceSheet } from './PlaceAdviceLine';
+import { LongerForDriveBlock } from './LongerForDriveBlock';
+import { longerForDriveOffer, longerForDriveText } from '../engine/longerForDrive';
 import { AnotherChoiceSheet } from './AnotherChoiceSheet';
 import { usePlaceAdvice } from './usePlaceAdvice';
 import { ADVICE_TEXT, adviceLineView, adviceNote, adviceSpot, advisedPlaceKey, fellBackLine, loopFailures, showsLoop, splitLoopNotes, usableAdvice, type AdviceLineView } from '../engine/placeAdviceUi';
@@ -121,7 +123,7 @@ export function TrainingBriefing({
   // Welke laag deze Briefing opende: dan brengt Terug vanaf een pagina je weer hier (engine/briefingReturn.ts).
   origin?: BriefingOrigin;
 }) {
-  const { settings, plannedSessions } = useAppData();
+  const { settings, plannedSessions, sessionLogs } = useAppData();
   const readiness = useTestReadiness(template.id === TEST_TEMPLATE_ID && settings.testReadyLine !== false);
   const readyLine = readiness ? testReadyLine(readiness) : undefined;
   const navigate = useNavigate();
@@ -175,6 +177,9 @@ export function TrainingBriefing({
   const ownKey = typeof stored === 'string' && choosable.length > 1 && stored !== advisedKey && choosable.some((p) => p.key === stored) ? stored : undefined;
   const adviceLine = adviceLineView(advice, ownKey ? { label: choosable.find((p) => p.key === ownKey)?.label ?? ownKey } : undefined);
   const showLoop = showsLoop(advice, !!ownKey);
+  // Maak hem langer en rijd (I-185): alleen als regel 0 de rit tegenhield en je niet zelf koos.
+  const longer = !ownKey ? longerForDriveOffer({ advice, session, minutes, today, logs: sessionLogs, setting: settings.routeLongerForDrive, driveFactor: settings.routeDriveFactor, declined: settings.routeLongerDeclined }) : undefined;
+  const longerBlock = longer && advice ? <LongerForDriveBlock key={longer.id} offer={longer} advice={advice} /> : undefined;
   // Advies thuis en geen eigen keuze: de kaart, de plekregel, het horloge en de hoofdknop volgen de binnenmanier.
   const advisedIndoor = !ownKey && advice?.kind === 'advice' && advice.stand === 'home' ? advice.indoor?.mainKey : undefined;
   const shownStored = advisedIndoor ?? stored;
@@ -314,10 +319,11 @@ export function TrainingBriefing({
               {showSaved && saved && session ? (
                 <SavedRouteBlock route={saved} title={template.name} base={model.base} photo={model.photo} onOther={() => { setDeclined(false); setChanging(true); }} onRemove={() => removeSessionRoute(session)} />
               ) : (
-                <MapPlace view={view} model={model} searchOn={searchOn} declined={declined} onTap={() => { setDeclined(false); setTapped(true); }} onDecline={() => setDeclined(true)} onBigger={() => setSheet('route')} onPlace={() => toPage('/weer')} date={date} advice={{ line: adviceLine, onWhy: () => setSheet('why'), showLoop, covered: !!adviceLine?.coversGoal }} />
+                <MapPlace view={view} model={model} searchOn={searchOn} declined={declined} onTap={() => { setDeclined(false); setTapped(true); }} onDecline={() => setDeclined(true)} onBigger={() => setSheet('route')} onPlace={() => toPage('/weer')} date={date} advice={{ line: adviceLine, onWhy: () => setSheet('why'), showLoop, covered: !!adviceLine?.coversGoal, proposal: longerBlock }} />
               )}
               {/* Zonder lus (binnen gekozen): alleen de regel dat je zelf koos. */}
               {view.map.kind !== 'route' && adviceLine && <PlaceAdviceLine view={adviceLine} onWhy={() => setSheet('why')} />}
+              {view.map.kind !== 'route' && adviceLine && longerBlock}
               {indoorNote && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{ADVICE_TEXT.indoorDefault}</p>}
               {/* Wat je op de band of de trap instelt (engine/briefing.ts#placeLine): alleen als de engine het geeft. */}
               {view.placeLine && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{view.placeLine}</p>}
@@ -397,7 +403,7 @@ export function TrainingBriefing({
         <BigRouteSheet template={template} model={model} date={date} onClose={() => setSheet(undefined)} onDecline={() => setDeclined(true)} advice={{ line: adviceLine ? <PlaceAdviceLine view={adviceLine} onWhy={() => setSheet('why')} /> : undefined, covered: !!adviceLine?.coversGoal, onAnother: () => setSheet('another') }} />
       )}
       {sheet === 'why' && adviceLine && (
-        <WhyAdviceSheet eyebrow={template.name} view={adviceLine} onSettings={(page, row) => { const r = jumpRoute(page as SettingsPageId, { jumpTo: row }); toPage(r.to, r.state); }} onClose={() => setSheet(undefined)} />
+        <WhyAdviceSheet eyebrow={template.name} view={adviceLine} {...(longer && advice ? { longer: longerForDriveText(longer, advice).why } : {})} onSettings={(page, row) => { const r = jumpRoute(page as SettingsPageId, { jumpTo: row }); toPage(r.to, r.state); }} onClose={() => setSheet(undefined)} />
       )}
       {sheet === 'another' && (
         <AnotherChoiceSheet
@@ -479,6 +485,8 @@ export interface MapAdvice {
   onWhy: () => void;
   showLoop: boolean;
   covered: boolean;
+  // Het voorstel Langer en rijd, direct onder de regel (alleen in de Briefing, niet in het routeblad).
+  proposal?: ReactNode;
 }
 
 // Op de plek van de kaart, per stand van de engine en van de zoektocht.
@@ -526,7 +534,7 @@ export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, on
   // kaart of hoogte) valt het scherm terug op de bestaande indeling met Start bij; nooit een leeg scherm en
   // nooit een stille Thuis.
   const line = advice?.line;
-  const lead = line && advice ? <PlaceAdviceLine view={line} onWhy={advice.onWhy} extra={model.startLine || undefined} /> : null;
+  const lead = line && advice ? <><PlaceAdviceLine view={line} onWhy={advice.onWhy} extra={model.startLine || undefined} />{advice.proposal}</> : null;
   const chips = (
     <>
       <StartChips model={model} />

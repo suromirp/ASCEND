@@ -139,7 +139,9 @@ export type EngineEvent =
   | 'leave_note'
   // A rest week trained through or put back, a week repeated or the repeat
   // taken back (engine/weekLoadChange.ts). Additive: older data never has it.
-  | 'week_load_changed';
+  | 'week_load_changed'
+  // Een training langer gemaakt zodat de rit naar echte heuvels loont (engine/longerForDrive.ts, I-185). Additive.
+  | 'place_longer';
 
 export interface PlanChangeAlternative {
   label: string;

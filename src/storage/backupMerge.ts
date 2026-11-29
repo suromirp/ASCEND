@@ -259,6 +259,10 @@ export function mergeSettingsHistory(current: AppSettings, incoming: Partial<App
     for (const p of current.sweatPre ?? []) byDate.set(p.date, p);
     merged.sweatPre = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   }
+  // Liever niet op Maak hem langer en rijd: alleen toevoegen, de vereniging; wat je hier weigerde blijft geweigerd.
+  if (incoming.routeLongerDeclined || current.routeLongerDeclined) {
+    merged.routeLongerDeclined = [...new Set([...(incoming.routeLongerDeclined ?? []), ...(current.routeLongerDeclined ?? [])])].slice(-200);
+  }
   // Een voorstel na een zware sport: alleen toevoegen (onlyNew), wat op het toestel staat blijft zoals het is.
   if (incoming.sportRestOffers || current.sportRestOffers) {
     merged.sportRestOffers = mergeSportRestOffers(current.sportRestOffers, incoming.sportRestOffers);

@@ -26,6 +26,7 @@ export const ADVICE_TEXT = {
   otherPlace: 'Andere plek',
   settingsDrive: 'Rijtijd naar heuvels',
   settingsWhen: 'Wanneer adviseert de app de rit',
+  settingsLonger: 'Langer maken voor de rit',
   foundTitle: 'Op de kaart lag',
   ownChoice: (label: string) => `Je koos zelf: ${label}.`,
   // De standaardmanier is binnen en je koos niet zelf: er is geen lus buiten om een advies op te baseren.
@@ -37,6 +38,7 @@ export const ADVICE_TEXT = {
 export const ADVICE_SETTINGS = {
   drive: { page: 'vandaag', row: 'rijtijd-heuvels' },
   when: { page: 'vandaag', row: 'rijden-advies' },
+  longer: { page: 'vandaag', row: 'langer-voor-rit' },
 } as const;
 
 // Een doel van de soort trail telt als heuvelachtige wedstrijd voor regel B.

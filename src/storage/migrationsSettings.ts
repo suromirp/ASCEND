@@ -14,6 +14,7 @@ import type { HealthConnectState } from './healthConnect';
 import type { ShortTestSeries } from '../models/shortTest';
 import { readFirstSheet, type FirstSheetMap } from '../engine/adviceFirst';
 import { HOLIDAY_COUNTRIES, type HolidayCountry } from '../engine/publicHolidays';
+import { parseLongerDeclines } from '../engine/longerForDrive';
 
 // --- terugknop en hervatten (optionele instellingen) ---------------------------
 // `settings.tabBack` en `settings.resumeMinutes` (engine/navigationSettings.ts)
@@ -206,4 +207,23 @@ export function migrateHolidaySettings(raw: { publicHolidayOffers?: unknown; pub
     else skipped++;
   }
   return { value, skipped };
+}
+
+// --- langer maken voor de rit (I-185) --------------------------------------------------
+// `settings.routeLongerForDrive` ('on' of 'off') en `settings.routeLongerDeclined` (Liever niet per geplande
+// training) zijn nieuw, optioneel en additief: het schemanummer blijft en een oudere back-up importeert zoals
+// eerst. Een onbekende waarde valt weg (dan het advies), een kapotte id valt uit de lijst; beide geteld.
+export function migrateLongerForDrive(raw: { routeLongerForDrive?: unknown; routeLongerDeclined?: unknown }): {
+  value: { routeLongerForDrive?: 'on' | 'off'; routeLongerDeclined?: string[] };
+  skipped: number;
+} {
+  const value: { routeLongerForDrive?: 'on' | 'off'; routeLongerDeclined?: string[] } = {};
+  let skipped = 0;
+  if (raw.routeLongerForDrive !== undefined) {
+    if (raw.routeLongerForDrive === 'on' || raw.routeLongerForDrive === 'off') value.routeLongerForDrive = raw.routeLongerForDrive;
+    else skipped++;
+  }
+  const declines = parseLongerDeclines(raw.routeLongerDeclined);
+  if (declines.list) value.routeLongerDeclined = declines.list;
+  return { value, skipped: skipped + declines.skipped };
 }

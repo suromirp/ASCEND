@@ -149,8 +149,9 @@ describe('regel 0: rijden loont alleen als de training lang genoeg is', () => {
     expect(stand(placeAdvice(input({ driveFactor: 'never', spots: [FAR, NEAR] })))).toBe('nearer');
   });
   it('de reden noemt de getallen', () => {
+    // Naar boven op 5 (I-185): 3 keer 24 is 72, de zin zegt 75, net als het voorstel Maak hem langer.
     const a = placeAdvice(input({ minutes: 60 }));
-    expect(a.kind === 'advice' && a.reason).toContain('60 minuten training is te kort voor 24 minuten rijden: de rit loont vanaf 72 minuten.');
+    expect(a.kind === 'advice' && a.reason).toContain('60 minuten training is te kort voor 24 minuten rijden: de rit loont vanaf 75 minuten.');
   });
   it('de instelling leest alles wat geen keuze is als het advies', () => {
     expect(DRIVE_FACTOR_ADVICE).toBe(3);

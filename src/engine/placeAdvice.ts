@@ -41,6 +41,8 @@ import { hillRepeatsFor, walkKind } from './routeTarget';
 import { templateSport } from './sports';
 import { hasRole } from './templateRoles';
 import { WALKABLE_ROAD_KM, driveMinutes, roadKm, straightKm, walkMinutes } from './trainingSpots';
+import { keyHikeOf, type KeyHike } from './keyHike';
+import type { Program } from '../models/program';
 
 // ---------- Constanten ----------
 
@@ -87,8 +89,9 @@ export const MISS_STAIRS = 'Echte remkracht voor je bovenbenen, maar met vaste t
 // ---------- Typen ----------
 
 export type PlaceStand = 'drive' | 'nearer' | 'home';
-// Welke regel de doorslag gaf: E pijn, A herhalingen, B duurloop, C wandeling, D de buitenklok, 0 te kort.
-export type PlaceRule = 'E' | 'A' | 'B' | 'C' | 'D' | '0';
+// Welke regel de doorslag gaf: E pijn, A herhalingen, B duurloop, C wandeling, D de buitenklok, K een sleuteltocht
+// (engine/keyHike.ts, gaat voor de buitenklok), 0 te kort.
+export type PlaceRule = 'E' | 'A' | 'B' | 'C' | 'D' | 'K' | '0';
 export type PlaceNoneCause = 'flat' | 'start' | 'searching' | 'terrain' | 'height' | 'fits';
 
 export interface PlaceAdviceSpot {
@@ -120,6 +123,12 @@ export type PlaceAdvice =
       indoor?: PlaceAdviceIndoor;
       miss?: string;
       reason: string;
+      // Een sleuteltocht (I-186): de generale repetitie of de eerste keer met het tochtgewicht.
+      key?: KeyHike;
+      // Alleen bij regel 0 als een andere regel buiten wilde: vanaf deze lengte (minuten, naar boven op 5) loont
+      // de rit naar `spot`. Het voorstel Maak hem langer (engine/longerForDrive.ts) leest dit; de regel zelf
+      // verandert niets aan de training.
+      pays?: { minutes: number; spot: PlaceAdviceSpot };
     }
   | { kind: 'none'; cause: Exclude<PlaceNoneCause, 'fits'> }
   | { kind: 'none'; cause: 'fits'; ascentM: number; askedM: number };
@@ -162,6 +171,8 @@ export interface PlaceAdviceInput {
   sessionId?: string;
   plannedSessions?: readonly PlannedSession[];
   templates?: readonly SessionTemplate[];
+  // Het programma, voor de sleuteltocht: de rugzakladder en het rugzakdoel (engine/keyHike.ts).
+  program?: Program | null;
 }
 
 // ---------- Hulp ----------
@@ -352,9 +363,14 @@ export function placeAdvice(input: PlaceAdviceInput): PlaceAdvice {
   const clock = outdoorClock({ date: input.date, tripDate: input.tripDate, logs });
   const overCeiling = asked > HOME_CEILING_M;
   const rule: PlaceRule = kind === 'long' ? 'B' : 'C';
+  // Een sleuteltocht gaat voor de buitenklok: hij is de rit waard, ook onder het plafond en ook als een eerdere
+  // training de klok al haalt. Pijn en de afbouw gaan er wel voor, regel 0 ook.
+  const key = kind === 'walk'
+    ? keyHikeOf({ template: input.template, date: input.date, today: input.today, minutes, ...(input.tripDate ? { tripDate: input.tripDate } : {}), program: input.program, logs, ...(input.sessionId ? { sessionId: input.sessionId } : {}), ...(input.plannedSessions ? { plannedSessions: input.plannedSessions } : {}), ...(input.templates ? { templates: input.templates } : {}) })
+    : undefined;
   if (clock.phase === 'taper') return stay('D', `Je tocht begint over ${clock.daysToTrip} ${clock.daysToTrip === 1 ? 'dag' : 'dagen'}: nu geen nieuwe of grotere afdaling.`);
   const clockDue = clock.phase !== 'none' && clock.expired;
-  const wanted = rule === 'B' ? overCeiling && (clockDue || input.hillyRaceGoal === true) : overCeiling || clockDue;
+  const wanted = key ? true : rule === 'B' ? overCeiling && (clockDue || input.hillyRaceGoal === true) : overCeiling || clockDue;
   if (!wanted) {
     if (!overCeiling) return stay(rule, `${asked} m daling haal je thuis, onder het plafond van ${HOME_CEILING_M} m.`);
     return stay(rule, `Een duurloop is de rit waard als je tocht een echte afdaling vraagt, of als je doel een trail is.`);
@@ -365,18 +381,28 @@ export function placeAdvice(input: PlaceAdviceInput): PlaceAdvice {
   if (!drive) return stay(rule, `Binnen je rijtijd ligt geen echte heuvel.`);
   if (factorSetting === 'never') return stay('0', `Je koos dat de app nooit een rit adviseert.`);
   if (minutes < factorSetting * drive.minutes) {
-    return stay('0', `${minutes} minuten training is te kort voor ${drive.minutes} minuten rijden: de rit loont vanaf ${factorSetting * drive.minutes} minuten.`);
+    // Eén getal: de lengte waarop de rit loont, naar boven op 5, ook in het voorstel Maak hem langer.
+    const from = Math.ceil((factorSetting * drive.minutes) / 5) * 5;
+    const short = stay('0', `${minutes} minuten training is te kort voor ${drive.minutes} minuten rijden: de rit loont vanaf ${from} minuten.`);
+    return short.kind === 'advice' ? { ...short, ...(key ? { key } : {}), pays: { minutes: from, spot: drive } } : short;
   }
   // De klok gaat naar de eerstvolgende training die hem haalt.
-  if (clockDue && !(rule === 'C' && overCeiling) && !(rule === 'B' && input.hillyRaceGoal) && !isFirstEligible(input, factorSetting, drive.minutes)) {
+  if (clockDue && !key && !(rule === 'C' && overCeiling) && !(rule === 'B' && input.hillyRaceGoal) && !isFirstEligible(input, factorSetting, drive.minutes)) {
     return stay('D', `Een eerdere training haalt je echte afdaling al.`);
   }
-  const why = clock.phase !== 'none' && clock.expired
+  const why = key ? keyReason(key) : clock.phase !== 'none' && clock.expired
     ? clock.lastDescent
       ? `Je laatste echte afdaling was ${daysBetween(clock.lastDescent, input.date)} dagen geleden; voor je tocht hoort er één per ${clock.termDays} dagen.`
       : `Je logs hebben nog geen echte afdaling van ${REAL_DESCENT_M} m; voor je tocht hoort er één per ${clock.termDays} dagen.`
     : `${asked} m daling is meer dan de ${HOME_CEILING_M} m die je thuis haalt.`;
-  return { kind: 'advice', stand: 'drive', rule: clockDue ? 'D' : rule, spot: drive, reason: `${why} ${minutes} minuten loont ${drive.minutes} minuten rijden.` };
+  return { kind: 'advice', stand: 'drive', rule: key ? 'K' : clockDue ? 'D' : rule, spot: drive, ...(key ? { key } : {}), reason: `${why} ${minutes} minuten loont ${drive.minutes} minuten rijden.` };
+}
+
+// De reden van een sleuteltocht, het droge feit eerst.
+function keyReason(key: KeyHike): string {
+  return key.kind === 'rehearsal'
+    ? 'Dit is je generale repetitie: je test je spullen, je eten en je tempo op een echt pad.'
+    : `Dit is je eerste tocht met je tochtgewicht van ${formatNumberNL(key.tripPackKg, 1)} kg: test je rugzak op een echt pad.`;
 }
 
 // Een kleine heuvel (hoogstens 15 m per klim) mist de lange klim en daling; een grotere heuvel dichtbij mist
