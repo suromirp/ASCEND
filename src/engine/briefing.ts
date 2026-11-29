@@ -100,6 +100,8 @@ export const BRIEFING_TEXT = {
   done: 'Deze training is al gedaan.',
   // De kop van de zin onder de zonebalk als uitslag (spoor 9).
   result: 'Je uitslag.',
+  // De rij in het blad van een gedane training die de Briefing met de uitslag opent.
+  resultRow: 'Je uitslag',
   // De knop in de onderbalk: één knop, of geen onderbalk (de terugknop sluit).
   sendRoute: 'Route naar Garmin Connect',
   doneButton: 'Gedaan',

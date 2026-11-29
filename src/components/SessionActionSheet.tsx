@@ -26,7 +26,7 @@ import { TrainingGuideSheet } from './TrainingGuideSheet';
 import { ExerciseLogger } from './ExerciseLogger';
 import { TrainingBriefing } from './TrainingBriefing';
 import { HowDidItGoSheet } from './HowDidItGoSheet';
-import { briefingEntry, briefingRowLine, doTodayOpens, entryAction, missionButton } from '../engine/briefing';
+import { BRIEFING_TEXT, briefingEntry, briefingRowLine, doTodayOpens, entryAction, missionButton } from '../engine/briefing';
 import { useBriefingView } from './useBriefingView';
 import { useWatchLink } from './useWatchLink';
 import { useTrainingPlaces } from './useTrainingPlaces';
@@ -234,6 +234,7 @@ export function SessionActionSheet({
     : null;
   const eyebrow = dayLabel(session.scheduledDate, today);
 
+  const result = briefingView?.heart.result;
   if (completedLog) {
     return (
       <SheetFrame closing={closing} sheetRef={sheetRef} onClose={requestClose} label={template.name} head={<SheetHeader
@@ -248,12 +249,17 @@ export function SessionActionSheet({
           )}
         />}>
         {guideSheet}
-        {onOpenLog && (
+        {(onOpenLog || result) && (
           <div className="mt-4">
             <SheetRows>
-              <SheetRow title="Training bekijken" sub="Cijfers en wat speelde er" onClick={onOpenLog} />
+              {/* Spoor 9: de zonebalk als uitslag staat in de Briefing; alleen een rij als het log tijd per hartslag heeft. */}
+              {result && <SheetRow title={BRIEFING_TEXT.resultRow} sub={result.line} onClick={() => setShowBriefing(true)} />}
+              {onOpenLog && <SheetRow title="Training bekijken" sub="Cijfers en wat speelde er" onClick={onOpenLog} />}
             </SheetRows>
           </div>
+        )}
+        {showBriefing && result && (
+          <TrainingBriefing template={template} session={session} date={session.scheduledDate} program={program} onClose={() => setShowBriefing(false)} onLeave={requestClose} origin="sheet" />
         )}
         <div className="mt-6">
           {!confirmingUndo ? (
