@@ -24,7 +24,8 @@ In de app staat de naamsvermelding onder elke tekening, met een verwijzing naar 
 ## Eigen tekeningen van ASCEND
 
 De 23 tekeningen van de stappen van de overige calisthenicsladders (squat op één been, handstand,
-handstand push-up, L-sit, front lever en muscle-up) zijn niet van Everkinetic of Workout Guide. ASCEND
+handstand push-up, L-sit, front lever en muscle-up) en de 4 van de evenwichtsoefeningen (op één been staan,
+met ogen dicht, op een kussen, en reiken op één been) zijn niet van Everkinetic of Workout Guide. ASCEND
 heeft ze zelf getekend als schematisch silhouet, met een eigen script, zonder een bestaande tekening over
 te nemen. Ze staan in hetzelfde formaat (drie standen, begin, midden, eind, in één bestand `<naam>.json`)
 en worden gedeeld onder dezelfde licentie, CC BY-SA 4.0. Welke tekeningen dit zijn, staat in

@@ -20,18 +20,19 @@ describe('de koppeling van oefeningen aan tekeningen', () => {
     }
   });
 
-  // Plus de vier oefeningen van enkel en evenwicht (docs/beslissingen/2026-11-11-enkel-evenwicht.md): nog zonder tekening.
-  it('telt 99 exacte, 32 varianten en 28 oefeningen zonder tekening (12 van de calisthenicsladders, 4 van enkel en evenwicht; de 23 stappen van F4f hebben een eigen tekening)', () => {
+  // De vier oefeningen van enkel en evenwicht (docs/beslissingen/2026-11-11-enkel-evenwicht.md) hebben een eigen tekening.
+  it('telt 103 exacte, 32 varianten en 24 oefeningen zonder tekening (12 van de calisthenicsladders; de 23 stappen van F4f en de 4 evenwichtsoefeningen hebben een eigen tekening)', () => {
     const links = Object.values(EXERCISE_ART);
-    expect(links.filter((l) => l.match === 'zeker')).toHaveLength(99);
+    expect(links.filter((l) => l.match === 'zeker')).toHaveLength(103);
     expect(links.filter((l) => l.match === 'variant')).toHaveLength(32);
-    expect(EXERCISES.filter((e) => !EXERCISE_ART[e.id])).toHaveLength(28);
-    expect(new Set(links.map((l) => l.slug)).size).toBe(112);
+    expect(EXERCISES.filter((e) => !EXERCISE_ART[e.id])).toHaveLength(24);
+    expect(new Set(links.map((l) => l.slug)).size).toBe(116);
   });
 
-  it('de 23 stappen van de overige calisthenicsladders hebben een eigen tekening onder de naam van hun id, gemerkt als eigen werk', () => {
+  it('de 23 stappen van de overige calisthenicsladders en de 4 evenwichtsoefeningen hebben een eigen tekening onder de naam van hun id, gemerkt als eigen werk', () => {
     const own = Object.entries(EXERCISE_ART).filter(([, l]) => l.own);
-    expect(own).toHaveLength(23);
+    expect(own).toHaveLength(27);
+    for (const id of ['single-leg-stance', 'single-leg-stance-eyes-closed', 'single-leg-stance-cushion', 'star-excursion-reach']) expect(EXERCISE_ART[id], id).toMatchObject({ slug: id, own: true });
     for (const [id, link] of own) {
       expect(link.slug, id).toBe(id);
       expect(link.match, id).toBe('zeker');

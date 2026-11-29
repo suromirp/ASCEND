@@ -168,7 +168,7 @@ export function WeightSheet({ onClose, health, reload }: { onClose: () => void; 
               />
               <SettingsRow id="gewicht-eigen" title="Gewicht bij eigen gewicht" info={rowHelpKey('gewicht-eigen')} value={choiceShort('gewichtEigen', settings.weightForLoad ?? 'trend')} onClick={() => setOwnPick(true)} />
               <SettingsRow id="gewicht-periode" title="Overzicht Gewicht opent op" value={choiceShort('gewichtPeriode', settings.weightRange ?? '4w')} onClick={() => setRangePick(true)} />
-              <SettingsRow id="gewicht-herinnering" title="Herinnering" value={CHOICES.herinnering.options.find((o) => o.value === days)?.label ?? 'Nooit'} onClick={() => setReminder(true)} />
+              <SettingsRow id="herinnering-gewicht" title="Herinnering" value={CHOICES.herinnering.options.find((o) => o.value === days)?.label ?? 'Nooit'} onClick={() => setReminder(true)} />
             </SettingsList>
 
             {askWeight && (

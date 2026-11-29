@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TrainingGoal } from '../models/goals';
 import type { ExercisePrescription, ExerciseSetLog, SessionLog, SessionTemplate } from '../models/training';
 import { exerciseById } from '../data/exercises';
-import { DECLINE_QUIET_WEEKS, ankleComplaintOpen, balanceShort, hasMountainGoal, mountainMuscleProposal, mountainMusclesShort, mountainPickFor, MOUNTAIN_MUSCLES, muscleNoticeText, swapPreference, swapReason, type MuscleProposalInput } from './mountainMuscles';
+import { DECLINE_QUIET_WEEKS, ankleComplaintOpen, balanceShort, hasMountainGoal, mountainMuscleProposal, mountainMusclesShort, mountainPickFor, MOUNTAIN_MUSCLES, muscleNoticeText, swapPreference, swapReason, swapWindow, type MuscleProposalInput } from './mountainMuscles';
 import { muscleVolumeByWeek } from './muscleVolume';
 import { resolveStrengthSettings, normalizeStrengthSettings } from './strengthSettings';
 import { addedPrescription } from './addedExercises';
@@ -82,7 +82,7 @@ describe('bergspieren onder de ondergrens', () => {
     const p = mountainMuscleProposal(input({ logs, program, templates: [upper, tpl('tpl_lower_a', 'Onderlichaam A', [...lower.exercises!, slot('ex11', 'Tibialis Raise')])] }));
     const text = muscleNoticeText(p!);
     expect(text.why).toMatch(/^Je deed de laatste drie weken gemiddeld 3 sets per week voor je kuiten\. /);
-    expect(text.info).toContain('Een rustweek en een week met vakantie, een tocht of zonder sportschool tellen niet mee, daarom gaat het hier over drie weken.');
+    expect(text.info).toContain('Een rustweek telt niet mee, een week met vakantie, tocht of zonder sportschool alleen met krachtwerk, daarom gaat het hier over drie weken.');
   });
 
   // docs/beslissingen/2026-11-14-bergspieren-zonder-vakantieweek.md: dezelfde weken als bij evenwicht.
@@ -108,22 +108,37 @@ describe('bergspieren onder de ondergrens', () => {
     expect(p).toMatchObject({ muscle: 'calves', weeks: 3, avgSets: 2, restLeftOut: true });
     const text = muscleNoticeText(p!);
     expect(text.why).toBe('Je deed de laatste drie weken gemiddeld 2 sets per week voor je kuiten. Sterkere kuiten kunnen helpen bij bergop en bergaf met een rugzak.');
-    expect(text.info).toBe('Een set telt met hoogstens 4 herhalingen over, ook als je dat niet invulde. Helpt de spier alleen mee, dan half. Een rustweek en een week met vakantie, een tocht of zonder sportschool tellen niet mee, daarom gaat het hier over drie weken. Na Liever niet blijft het acht weken stil over je kuiten.');
+    expect(text.info).toBe('Een set telt met hoogstens 4 herhalingen over, ook als je dat niet invulde. Helpt de spier alleen mee, dan half. Een rustweek telt niet mee, een week met vakantie, tocht of zonder sportschool alleen met krachtwerk, daarom gaat het hier over drie weken. Na Liever niet blijft het acht weken stil over je kuiten.');
     // Het voorstel plant niets en de vakantie verandert niet.
     expect(p).not.toHaveProperty('date');
   });
 
   it('minder dan twee weken over door vakantie of een tocht: het zwijgt, ook het voorstel en Ruilen in Forge', () => {
     const trek = [away('trek', '2026-10-12', '2026-10-31')];
-    expect(mountainMusclesShort(input().logs, LAST, null, trek)).toEqual([]);
+    // Alleen de eerste week kracht; in de tochtweken niets.
+    const logs = [log('l0', WEEKS[0], [squat(4)])];
+    expect(mountainMusclesShort(logs, LAST, null, trek)).toEqual([]);
     // Zonder de periode komt de kuit; met de periode komt er geen voorstel, ook niet voor evenwicht.
-    expect(mountainMuscleProposal(input())?.muscle).toBe('calves');
-    expect(mountainMuscleProposal(input({ leave: trek }))).toBeNull();
-    const swap = { on: true, goals: [goal()], milestones: ladder, logs: input().logs, today: '2026-11-02' };
-    expect(swapPreference(swap)).toEqual(['calves', 'tibialis']);
+    expect(mountainMuscleProposal(input({ logs }))?.muscle).toBe('calves');
+    expect(mountainMuscleProposal(input({ logs, leave: trek }))).toBeNull();
+    const swap = { on: true, goals: [goal()], milestones: ladder, logs, today: '2026-11-02' };
+    expect(swapPreference(swap)).toContain('calves');
     expect(swapPreference({ ...swap, leave: trek })).toEqual([]);
     // Precies twee weken over: het telt weer.
-    expect(mountainMusclesShort(input().logs, LAST, null, [away('no_gym', '2026-10-19', '2026-10-31')])[0]).toMatchObject({ muscle: 'calves', weeks: 2, restLeftOut: true });
+    const two = WEEKS.slice(0, 2).map((d, i) => log(`l${i}`, d, [squat(4)]));
+    expect(mountainMusclesShort(two, LAST, null, [away('no_gym', '2026-10-19', '2026-10-31')])[0]).toMatchObject({ muscle: 'calves', weeks: 2, restLeftOut: true });
+  });
+
+  it('een week met verlof waarin je toch krachtwerk deed telt mee (besluit 2026-11-29-verlof-met-krachtwerk)', () => {
+    // Eén vrije dag als vakantie in een week waarin je trainde: de week blijft, vier weken.
+    const oneDay = [away('no_training', '2026-10-30', '2026-10-30')];
+    expect(mountainMusclesShort(input().logs, LAST, null, oneDay)[0]).toMatchObject({ muscle: 'calves', weeks: 4, restLeftOut: false });
+    // Zonder krachtwerk in die week valt hij weg.
+    const three = WEEKS.slice(0, 3).map((d, i) => log(`l${i}`, d, [squat(4)]));
+    expect(mountainMusclesShort(three, LAST, null, oneDay)[0]).toMatchObject({ weeks: 3, restLeftOut: true });
+    // Alleen opwarmsets zijn geen krachtwerk.
+    const warm = [...three, log('w', WEEKS[3], [tib(3, 'warmup')])];
+    expect(mountainMusclesShort(warm, LAST, null, oneDay)[0]).toMatchObject({ weeks: 3 });
   });
 
   it('Ruilen in Forge volgt mee: een spier die alleen door de vakantieweek te weinig leek, krijgt geen voorrang meer', () => {
@@ -135,7 +150,8 @@ describe('bergspieren onder de ondergrens', () => {
 
   it('een rustweek en een vakantieweek samen: beide vallen weg', () => {
     const program = { id: 'p', name: 'p', startDate: '2026-10-05', phases: [{ id: 'f', name: 'Basis', order: 1, weekCount: 8 }] } as never;
-    const short = mountainMusclesShort(input().logs, LAST, program, [away('no_training', '2026-10-19', '2026-10-25')]);
+    const logs = input().logs.filter((l) => l.completedDate !== WEEKS[2]);
+    const short = mountainMusclesShort(logs, LAST, program, [away('no_training', '2026-10-19', '2026-10-25')]);
     expect(short[0]).toMatchObject({ muscle: 'calves', weeks: 2, restLeftOut: true });
   });
 
@@ -229,6 +245,10 @@ describe('ruilen met voorrang', () => {
     expect(swapReason(exerciseById('step-up')!, ['calves'])).toBe('Ook voor je kuiten, die kregen weinig de laatste vier weken.');
     expect(swapReason(exerciseById('back-squat')!, ['calves'])).toBeUndefined();
     expect(swapReason(exerciseById('step-up')!, [])).toBeUndefined();
+    // Het echte aantal weken dat meetelde, niet vast vier.
+    expect(swapReason(exerciseById('step-up')!, ['calves'], 3)).toBe('Ook voor je kuiten, die kregen weinig de laatste drie weken.');
+    const logs = WEEKS.slice(0, 3).map((d, i) => log(`l${i}`, d, [squat(4)]));
+    expect(swapWindow({ on: true, goals: [goal()], milestones: ladder, logs, today: '2026-11-02', leave: [{ id: 'v', kind: 'no_training', startDate: '2026-10-26', endDate: '2026-11-01' }] })).toMatchObject({ weeks: 3 });
   });
 });
 
@@ -299,11 +319,13 @@ describe('enkel en evenwicht', () => {
     for (const kind of ['no_training', 'trek', 'no_gym'] as const) expect(balanceShort(logs, LAST, null, [away(kind, '2026-10-27', '2026-10-31')]), kind).toBeNull();
     expect(balanceShort(logs, LAST, null, [away('free_days', '2026-10-27', '2026-10-28')])?.avgSets).toBe(1.5);
     // Met een te korte rest zwijgt het, en de tekst noemt de weggelaten weken eerlijk.
-    expect(balanceShort(logs, LAST, null, [away('trek', '2026-10-05', '2026-10-25')])).toBeNull();
-    const p = mountainMuscleProposal(base({ leave: [away('trek', '2026-10-27', '2026-10-31')] }));
+    expect(balanceShort([logs[0]], LAST, null, [away('trek', '2026-10-12', '2026-10-31')])).toBeNull();
+    // Een tocht in weken waarin je toch kracht deed: die weken tellen mee.
+    expect(balanceShort(logs, LAST, null, [away('trek', '2026-10-05', '2026-10-25')])?.avgSets).toBe(1.5);
+    const p = mountainMuscleProposal(base({ logs: input().logs.slice(0, 3), leave: [away('trek', '2026-10-27', '2026-10-31')] }));
     const text = muscleNoticeText(p!);
     expect(text.why).toMatch(/^Je deed de laatste drie weken geen evenwichtsoefening\. /);
-    expect(text.info).toContain('Een rustweek en een week met vakantie, een tocht of zonder sportschool tellen niet mee, daarom gaat het hier over drie weken.');
+    expect(text.info).toContain('Een rustweek telt niet mee, een week met vakantie, tocht of zonder sportschool alleen met krachtwerk, daarom gaat het hier over drie weken.');
     // Het voorstel plant niets: het noemt alleen een training, de tocht verandert niet.
     expect(p).not.toHaveProperty('date');
   });
@@ -354,9 +376,9 @@ describe('de woorden van het voorstel', () => {
     expect(make({ muscle: 'glutes', exerciseId: 'glute-bridge', reps: '10-12' }).why).toBe('Je deed de laatste vier weken geen sets voor je bilspieren. Sterkere bilspieren kunnen helpen bij klimmen met een rugzak.');
     expect(make({ muscle: 'balance', exerciseId: 'single-leg-stance', reps: '4-6' }).why).toBe('Je deed de laatste vier weken geen evenwichtsoefening. Evenwichtsoefeningen kunnen je enkels helpen op ongelijke paden en bij afdalen.');
     // Dezelfde weken vallen weg bij elke rij (besluit 2026-11-14-bergspieren-zonder-vakantieweek).
-    for (const muscle of ['calves', 'tibialis', 'glutes'] as const) expect(make({ muscle }).info).toContain('Een rustweek en een week met vakantie, een tocht of zonder sportschool tellen niet mee.');
-    expect(make({ muscle: 'balance', exerciseId: 'single-leg-stance' }).info).toBe('Elke werkset van een evenwichtsoefening telt, opwarmen niet. Een rustweek en een week met vakantie, een tocht of zonder sportschool tellen niet mee. Na Liever niet blijft het acht weken stil over je evenwicht.');
-    expect(make({ muscle: 'glutes', exerciseId: 'glute-bridge' }).info).toBe('Een set telt met hoogstens 4 herhalingen over, ook als je dat niet invulde. Helpt de spier alleen mee, dan half. Een rustweek en een week met vakantie, een tocht of zonder sportschool tellen niet mee. Na Liever niet blijft het acht weken stil over je bilspieren.');
+    for (const muscle of ['calves', 'tibialis', 'glutes'] as const) expect(make({ muscle }).info).toContain('Een rustweek telt niet mee, een week met vakantie, tocht of zonder sportschool alleen met krachtwerk.');
+    expect(make({ muscle: 'balance', exerciseId: 'single-leg-stance' }).info).toBe('Elke werkset van een evenwichtsoefening telt, opwarmen niet. Een rustweek telt niet mee, een week met vakantie, tocht of zonder sportschool alleen met krachtwerk. Na Liever niet blijft het acht weken stil over je evenwicht.');
+    expect(make({ muscle: 'glutes', exerciseId: 'glute-bridge' }).info).toBe('Een set telt met hoogstens 4 herhalingen over, ook als je dat niet invulde. Helpt de spier alleen mee, dan half. Een rustweek telt niet mee, een week met vakantie, tocht of zonder sportschool alleen met krachtwerk. Na Liever niet blijft het acht weken stil over je bilspieren.');
     // De i blijft kort: ongeveer 40 woorden, met de zin over de weggevallen week hoogstens 55.
     const words = (t: string) => t.split(/\s+/).length;
     for (const muscle of ['calves', 'tibialis', 'glutes', 'balance'] as const) {
@@ -380,7 +402,7 @@ describe('de woorden van het voorstel', () => {
     expect(three.why).toContain('de laatste drie weken');
     // Op het scherm alleen de weken; wat niet meetelde staat achter de i.
     expect(three.why).not.toMatch(/zonder|rustweek|vakantie/);
-    expect(three.info).toContain('Een rustweek en een week met vakantie, een tocht of zonder sportschool tellen niet mee, daarom gaat het hier over drie weken.');
+    expect(three.info).toContain('Een rustweek telt niet mee, een week met vakantie, tocht of zonder sportschool alleen met krachtwerk, daarom gaat het hier over drie weken.');
     expect(make({ weeks: 2, restLeftOut: true }).why).toContain('de laatste twee weken');
   });
 
