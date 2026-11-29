@@ -5,6 +5,7 @@
 // is er geen lijst. Besluit docs/beslissingen/2026-11-29-hoogte-per-plek.md, ontwerp docs/visie/Ontwerp Avontuurlijke
 // plekken.md.
 //
+// Alles verwijderen wist hem mee (clearAllStores leegt de hele meta-store).
 // Vraagt alleen na het ja op "mag ASCEND heuvels zoeken?" (dezelfde toestemming als de kaart van de omgeving).
 
 import { MetaRepo } from './database';
@@ -109,13 +110,4 @@ async function reliefsOf(pool: readonly AdventureCandidate[], options: Adventure
   const out: Record<string, number> = {};
   for (const [k, v] of got) if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
   return out;
-}
-
-// Wist de cache (bij Uit, of Alles wissen).
-export async function clearAdventurePlaces(): Promise<void> {
-  try {
-    await MetaRepo.set(KEY, {});
-  } catch {
-    // niets te wissen
-  }
 }
