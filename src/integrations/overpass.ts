@@ -20,6 +20,7 @@
 import type { NearbyTerrain, TerrainFailure, TerrainFeature, TerrainKind, TerrainServerFailure } from '../models/nearbyTerrain';
 import type { WeatherPlace } from '../models/weather';
 import { roundCoordinate } from './openMeteo';
+import type { AdventureCandidate, AdventureKind } from '../engine/adventurePlaces';
 
 export const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
 export const OVERPASS_SPARE_URL = 'https://overpass.private.coffee/api/interpreter';
@@ -187,14 +188,14 @@ export type OverpassAnswer<T> = { ok: true; value: T; server: TerrainServerFailu
 
 // Eén vraag, eerst bij de hoofdserver en bij elke fout één keer bij de reserve. `read` zet het antwoord om en gooit
 // bij een antwoord zonder lijst (dat telt als onleesbaar). Gooit nooit.
-async function askOverpass<T>(query: string, read: (body: unknown) => T, doFetch: typeof fetch, now: () => Date): Promise<OverpassAnswer<T>> {
+async function askOverpass<T>(query: string, read: (body: unknown) => T, doFetch: typeof fetch, now: () => Date, timeoutMs = OVERPASS_TIMEOUT_MS): Promise<OverpassAnswer<T>> {
   const tries: TerrainServerFailure[] = [];
   for (const { server, url } of OVERPASS_SERVERS) {
     const began = Date.now();
     const answer = await request(
       url,
       { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: `data=${encodeURIComponent(query)}` },
-      OVERPASS_TIMEOUT_MS,
+      timeoutMs,
       doFetch,
     );
     const ms = Math.max(0, Date.now() - began);
@@ -266,4 +267,64 @@ export async function fetchScenery(place: WeatherPlace, options: OverpassOptions
     doFetch,
     () => options.now ?? new Date(),
   );
+}
+
+// ---------- Avontuurlijke plekken (I-216) ----------
+// Benoemde toppen, kammen, uitkijkpunten, natuurgebieden en nationale parken binnen het bereik van de training (25 of 75
+// km), om de afgeronde start. Alleen met een naam; geen bos zonder naam, geen paden en geen routes. Het antwoord is
+// begrensd in tijd, grootte en aantal; besluit docs/beslissingen/2026-11-29-hoogte-per-plek.md.
+export const ADVENTURE_QUERY_TIMEOUT_S = 20;
+export const ADVENTURE_TIMEOUT_MS = 23_000;
+export const ADVENTURE_MAX_ELEMENTS = 300;
+
+export function adventureQuery(place: WeatherPlace, radiusM: number): string {
+  const at = aroundOf(place, radiusM, false);
+  return [
+    `[out:json][timeout:${ADVENTURE_QUERY_TIMEOUT_S}][maxsize:16000000];(`,
+    `node["natural"="peak"]["name"]${at};`,
+    `way["natural"="ridge"]["name"]${at};`,
+    `node["tourism"="viewpoint"]["name"]${at};`,
+    `nwr["leisure"="nature_reserve"]["name"]${at};`,
+    `nwr["boundary"="national_park"]["name"]${at};`,
+    `);out center tags ${ADVENTURE_MAX_ELEMENTS};`,
+  ].join('');
+}
+
+function adventureKindOf(tags: Record<string, unknown>): AdventureKind | undefined {
+  const t = (k: string) => (typeof tags[k] === 'string' ? (tags[k] as string) : '');
+  if (t('natural') === 'peak') return 'peak';
+  if (t('natural') === 'ridge') return 'ridge';
+  if (t('tourism') === 'viewpoint') return 'viewpoint';
+  if (t('boundary') === 'national_park') return 'park';
+  if (t('leisure') === 'nature_reserve') return 'reserve';
+  return undefined;
+}
+
+// Zet het antwoord om in benoemde plekken met een afstand. Gooit bij een antwoord zonder lijst.
+export function mapAdventure(raw: unknown, place: WeatherPlace, radiusM: number): AdventureCandidate[] {
+  const elements = (raw as { elements?: unknown } | null)?.elements;
+  if (!Array.isArray(elements)) throw new Error('response');
+  const lat0 = centre(place.lat, false);
+  const lon0 = centre(place.lon, false);
+  const out: AdventureCandidate[] = [];
+  for (const el of elements as Record<string, unknown>[]) {
+    const tags = (el?.tags ?? {}) as Record<string, unknown>;
+    const kind = adventureKindOf(tags);
+    const name = typeof tags.name === 'string' ? tags.name.trim().slice(0, 80) : '';
+    const center = (el?.center ?? {}) as Record<string, unknown>;
+    const lat = num(el?.lat) ?? num(center.lat);
+    const lon = num(el?.lon) ?? num(center.lon);
+    if (!kind || !name || lat === undefined || lon === undefined) continue;
+    const distanceM = distanceMeters(lat0, lon0, lat, lon);
+    if (distanceM > radiusM * 1.1) continue;
+    out.push({ kind, name, lat: r4(lat), lon: r4(lon), distanceM });
+  }
+  return out.sort((a, b) => a.distanceM - b.distanceM);
+}
+
+// De plekken binnen bereik, of de reden waarom niet. Alleen de afgeronde start gaat de deur uit. Gooit nooit.
+export async function fetchAdventurePlaces(place: WeatherPlace, radiusM: number, options: { fetchImpl?: typeof fetch; now?: Date } = {}): Promise<OverpassAnswer<AdventureCandidate[]>> {
+  const doFetch = options.fetchImpl ?? fetch;
+  const rounded: WeatherPlace = { name: '', lat: centre(place.lat, false), lon: centre(place.lon, false) };
+  return askOverpass(adventureQuery(rounded, radiusM), (body) => mapAdventure(body, rounded, radiusM), doFetch, () => options.now ?? new Date(), ADVENTURE_TIMEOUT_MS);
 }

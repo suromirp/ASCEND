@@ -1,5 +1,13 @@
 # Overdracht coördinator ASCEND
 
+## Bouwronde 29 november R (Sherpa Plekken, branch claude/bouwronde-29nov-r)
+
+- Live: main 9516cef (I-214 wankele test routeProposal met nagemaakte klok, I-215 heightCheck in CLAUDE.md en historie-en-logs). Backlog-commit d33e55e (I-214, I-215 naar Pas live) alleen op de branch: directe push naar main geweigerd door de classifier, niet omzeild.
+- Eigenaar 29 nov 17:56: stap 4 Hoogtemeters "ja, altijd" (één Mapterhorn-tegel per kandidaat, privacyregel achter de i, instelbaar, advies Aan; besluit docs/beslissingen/2026-11-29-hoogte-per-plek.md). I-210 ja na een tik: spoor van horlogeloop, hoogstens 800 punten, alleen als de loop binnen 300 m van een bewaarde plek begint. De 10 procent blijft, kaartlijn standaard aan, "± N m" blijft.
+- Nummerbotsing: I-214 en I-215 waren al vergeven. Stap 4 plus avontuurlijke plekken onder I-216, horlogeroute onder I-210 (gemeld aan coördinator).
+- Stand I-216: engine src/engine/adventurePlaces.ts gepusht (e2556c5); integratie (overpass adventureQuery/fetchAdventurePlaces, elevationTiles reliefOfPlaces) in de maak; daarna cache 30 dagen, instelling, UI in NewPlaceSheet (TrainingBriefing niet aanraken), poorten, squash.
+- Open vragen ontwerp: eigen instelling of routevraag plus rij (advies: rij in de route-bundel); terugval naar 25 km als 75 km te zwaar is (advies: ja).
+
 ## Bouwronde 29 november B (branch claude/bouwronde-29nov-b, I-173 en I-174)
 
 - Opdracht coördinator: placeAdvice (rijden, heuvel dichterbij, thuis), precies één nieuwe instelling "Wanneer adviseert de app de rit" (3 keer advies, Vaker 2, Zelden 4, Nooit), buitenklok, herhalingen alleen bij heuveltraining, advies eerst in Briefing en routeblad, nieuw besluit dat 2026-11-12-route-blok vervangt. Forge niet aanraken (andere bouwer). Poorten Warden, Lookout 360/390/412, Pathfinder.

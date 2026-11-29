@@ -13,6 +13,7 @@
 import type { HeightAnswer, HeightFn, RouteFn, RoutePoint } from '../models/route';
 import { densify, elevateLine, inNetherlands, MAX_TILES_PER_LINE, parentKey, pdokVerdict, decodeTerrarium, tileKeyText, tilesFor, topAndFoot, TILE_FALLBACK_ZOOM, type HeightGrid, type TileKey } from '../engine/tileHeights';
 import { isOffline, parseJson } from './routing';
+import { reliefInGrid, reliefTileOf } from '../engine/adventurePlaces';
 
 export const MAPTERHORN_TILES = 'https://tiles.mapterhorn.com';
 export const MAPTERHORN_ATTRIBUTION = 'https://mapterhorn.com/attribution';
@@ -228,3 +229,64 @@ export const sharedTileHeights = (): HeightFn => (shared ??= mapterhornHeights()
 // die zou twee precieze punten van je echte spoor krijgen. Een eigen geheugen voor tegels.
 let sharedTrack: HeightFn | undefined;
 export const sharedTrackHeights = (): HeightFn => (sharedTrack ??= mapterhornHeights({ pdok: false }));
+
+// ---------- Hoogte per plek (stap 4, I-216) ----------
+// Het hoogteverschil in de buurt van elke kandidaat-plek uit één tegel van Mapterhorn (besluit
+// docs/beslissingen/2026-11-29-hoogte-per-plek.md). Wat de deur uit gaat: alleen welke tegels, een vak van ongeveer
+// 3 km per plek. Geen route, geen spoor, niets naar PDOK. Plekken in dezelfde tegel delen hem. Gooit nooit: een
+// plek zonder tegel (fout, te laat, geen netwerk) krijgt geen getal.
+export const RELIEF_LIMIT_MS = 10_000;
+
+export async function reliefOfPlaces<T extends { lat: number; lon: number }>(
+  places: readonly T[],
+  keyOf: (p: T) => string,
+  options: { fetchImpl?: typeof fetch; decode?: TileDecoder; timeoutMs?: number } = {},
+): Promise<Map<string, number | undefined>> {
+  const out = new Map<string, number | undefined>();
+  if (places.length === 0 || isOffline()) return out;
+  const doFetch = options.fetchImpl ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
+  const decode = options.decode ?? decodeInBrowser;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? RELIEF_LIMIT_MS);
+  const grids = new Map<string, Promise<{ key: TileKey; grid: HeightGrid } | undefined>>();
+  const one = async (k: TileKey): Promise<{ key: TileKey; grid: HeightGrid } | 'missing' | undefined> => {
+    try {
+      const res = await doFetch(mapterhornUrl(k), { signal: controller.signal });
+      if (res.status === 404) return 'missing';
+      if (!res.ok) return undefined;
+      const pixels = await decode(await res.blob());
+      const grid = pixels ? decodeTerrarium(pixels.rgba, pixels.width, pixels.height) : undefined;
+      return grid ? { key: k, grid } : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const gridFor = (k: TileKey) => {
+    const text = tileKeyText(k);
+    let p = grids.get(text);
+    if (!p) {
+      p = one(k).then(async (got) => {
+        if (got !== 'missing') return got;
+        // Op zoom 13 niet: de ouder op zoom 12.
+        const up = await one(parentKey(k, TILE_FALLBACK_ZOOM));
+        return up === 'missing' ? undefined : up;
+      });
+      grids.set(text, p);
+    }
+    return p;
+  };
+  try {
+    const queue = [...places];
+    const work = async () => {
+      while (queue.length > 0 && !controller.signal.aborted) {
+        const place = queue.shift() as T;
+        const got = await gridFor(reliefTileOf(place));
+        out.set(keyOf(place), got ? reliefInGrid(got.grid, got.key, place) : undefined);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(PARALLEL, places.length) }, work));
+  } finally {
+    clearTimeout(timer);
+  }
+  return out;
+}
