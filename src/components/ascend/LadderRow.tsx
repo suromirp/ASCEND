@@ -5,14 +5,15 @@ import { Icon } from '../icons';
 
 // Eén ladder als rij (docs/visie/Ontwerp Ascend en Logboek minimaal.md, Vaardigheid en Algemeen sterk): links de naam,
 // rechts de trap als stippen van 8 px met 6 px ertussen, eronder in 12 px gedempt de naam van de volgende stap. Gehaald
-// is vol in --color-progress, je stap van nu heeft een rand in gewone inkt, de doelstap is open. De rij is het tikdoel en
+// is vol in --color-progress, je stap van nu heeft een rand in gewone inkt, de doelstap is open en vierkant. De rij is het tikdoel en
 // opent het blad van de ladder. Rekent niets: de stippen komen uit engine/ladderDots.ts.
 
-const DOT: Record<DotState, { background?: string; border: string }> = {
-  cleared: { background: 'var(--color-progress)', border: 'var(--color-progress)' },
-  current: { border: 'var(--color-ink)' },
-  ahead: { border: 'var(--color-card-border)' },
-  target: { border: 'var(--color-ink-dim)' },
+// De doelstap is een vierkantje, zodat hij ook zonder kleur te onderscheiden is van een stap die nog komt.
+const DOT: Record<DotState, { background?: string; border: string; radius: string }> = {
+  cleared: { background: 'var(--color-progress)', border: 'var(--color-progress)', radius: 'rounded-full' },
+  current: { border: 'var(--color-ink)', radius: 'rounded-full' },
+  ahead: { border: 'var(--color-ink-dim)', radius: 'rounded-full' },
+  target: { border: 'var(--color-ink)', radius: 'rounded-[2px]' },
 };
 
 export function LadderDotsView({ steps }: { steps: readonly SkillStepView[] }) {
@@ -23,7 +24,7 @@ export function LadderDotsView({ steps }: { steps: readonly SkillStepView[] }) {
       {dots.map((d) => (
         <span
           key={d.step}
-          className="block h-2 w-2 rounded-full"
+          className={`block h-2 w-2 ${DOT[d.state].radius}`}
           style={{ background: DOT[d.state].background ?? 'transparent', boxShadow: `inset 0 0 0 1.5px ${DOT[d.state].border}` }}
         />
       ))}

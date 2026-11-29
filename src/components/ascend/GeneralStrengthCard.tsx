@@ -57,7 +57,7 @@ export function GeneralStrengthCard({ name, readiness, onRemove, proposal }: { n
           steps={row.steps}
           work={row.work}
           line={row.line}
-          removeLabel="Doel weghalen"
+          removeLabel={`${name} weghalen`}
           onRemove={onRemove}
           onClose={() => setOpenId(null)}
         />
