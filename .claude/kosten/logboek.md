@@ -676,3 +676,7 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Pathfinder bouwronde 29 nov M | pathfinder helper | opus | 24k tok | 0,5 min | twee Moet (regel en optie Precies), hersteld; Mag 5 meegenomen |
 | 2026-11-29 | Lookout bouwronde 29 nov M | tester helper | opus | 78k tok | 10 min | instelling en eerste vraag groen op 360 en 412; bronregel niet gezien (tegels laadden niet) |
 | 2026-11-29 | Sherpa O3 (I-204, Vandaag) | sherpa zelf | opus | klein | 15 min | test eerst rood, plannedRowMinutes gedeeld door rij, missiekaart, Korter en fullDuration; Lookout zelf groen |
+| 2026-11-29 | Sherpa bouwronde 29 nov N deel 2 (Nieuwe plek vooraf) | bouwer | opus | niet gemeten | middel | blad Nieuwe plek met zoeken, pin (RouteMap pinPick), naam en Bewaar plek |
+| 2026-11-29 | Warden Nieuwe plek | reviewer helper | opus | 31k tok | 1 min | geen Moet; uitkomst ook na sluiten en opmerking bij time-out meegenomen |
+| 2026-11-29 | Pathfinder Nieuwe plek | pathfinder helper | opus | 33k tok | 1 min | Moet: foutregel amber; focus alleen zonder Thuis meegenomen |
+| 2026-11-29 | Lookout Nieuwe plek | tester helper | opus | 35k tok | 2 min | vijf stappen groen op 360 en 412, 39 woorden; stand met Thuis en foutregel niet gezien |

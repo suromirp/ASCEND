@@ -8,11 +8,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SkyBand } from '../../components/SkyBand';
 import { Icon } from '../../components/icons';
-import { Card } from '../../components/ui';
+import { Card, SecondaryButton } from '../../components/ui';
+import { PlacePickSheet } from '../../components/PlacePickSheet';
 import { TextButton } from '../../components/TextButton';
 import { readPlaceStore, removePlace, removeRoute, savePlace } from '../../storage/places';
 import { clearRouteStartPoint } from '../../storage/routeStart';
-import { cleanPlaceName, placesInOrder, ROUTE_WIPE_QUESTION, routeRunLine, wipeQuestion } from '../../engine/placesPage';
+import { cleanPlaceName, newPlaceSaved, placesInOrder, ROUTE_WIPE_QUESTION, routeRunLine, wipeQuestion } from '../../engine/placesPage';
 import { routeRunDates } from '../../engine/places';
 import { routeFactsLine } from '../../engine/placeRoutes';
 import { RouteShape } from '../../components/RouteShape';
@@ -36,6 +37,7 @@ export function PlacesPage() {
   const [open, setOpen] = useState<{ id: string; what: 'rename' | 'wipe' } | undefined>();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+  const [adding, setAdding] = useState(false);
   const alive = useRef(true);
 
   // Leest de opslag opnieuw; wat er stond blijft staan tot het antwoord er is.
@@ -104,8 +106,13 @@ export function PlacesPage() {
         </button>
         <h1 className="st-title">Je plekken</h1>
       </SkyBand>
-      <p className="st-hint" style={{ marginLeft: 0, marginRight: 0 }}>Waar je lussen beginnen, met de routes die je er bewaarde. Een plek bewaar je op de kaart van Route voorstellen.</p>
+      <p className="st-hint" style={{ marginLeft: 0, marginRight: 0 }}>Waar je lussen beginnen, met de routes die je er bewaarde. Een plek bewaar je hier of op de kaart van Route voorstellen.</p>
       <p className="st-hint" role="status" style={{ marginLeft: 0, marginRight: 0, color: 'var(--color-ink)' }}>{note}</p>
+      {read.kind === 'ok' && (
+        <div className="mt-2">
+          <SecondaryButton className="w-full" disabled={busy} onClick={() => { setNote(''); setOpen(undefined); setAdding(true); }}>Nieuwe plek</SecondaryButton>
+        </div>
+      )}
       <div className="mt-2 flex flex-col gap-3">
         {read.kind === 'loading' && <p className="text-sm" style={dim}>Je plekken worden gelezen.</p>}
         {read.kind === 'failed' && (
@@ -133,6 +140,16 @@ export function PlacesPage() {
           />
         ))}
       </div>
+      {adding && read.kind === 'ok' && (
+        <PlacePickSheet
+          places={read.places}
+          onSaved={(place) => {
+            setNote(newPlaceSaved(place.name));
+            load();
+          }}
+          onClose={() => setAdding(false)}
+        />
+      )}
     </div>
   );
 }

@@ -70,7 +70,7 @@ function PhotoSwitch({ value, onPick }: { value: MapPhoto; onPick: (v: MapPhoto)
 // Bij Bewaar als plek: wat er gebeurt, in één zin (engine/routeMap.ts).
 export { MAKE_HOME_MOVE, MAKE_HOME_NEW };
 
-export function RouteMap({ routes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick }: {
+export function RouteMap({ routes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick }: {
   routes: MapRoute[];
   chosen: RouteStyle | undefined;
   // Waar de lus begint (of waar het paneel zoekt, zolang er nog geen lus is). Zonder start: de kaart zonder lus.
@@ -114,6 +114,9 @@ export function RouteMap({ routes, chosen, start, center: centerIn, base, onChoo
   // Kiesstand van Andere lus, Via een punt: een tik zet een speld, Lus erlangs zoekt de lus, Annuleren herstelt.
   // Zolang dit staat doet een tik geen Start hier.
   viaPick?: { onApply: (point: RoutePoint) => void; onCancel: () => void };
+  // Alleen een pin (Nieuwe plek op Je plekken): de ring staat waar `pin` zegt en een tik geeft het punt door.
+  // Geen Start hier, geen Bewaar als plek; de kaart springt niet bij elke tik.
+  pinPick?: { pin?: RoutePoint; onPin: (point: RoutePoint) => void };
 }) {
   const quiet = onOpen !== undefined;
   // Het midden op zijn getallen: een nieuw object met dezelfde plek zet de kaart niet opnieuw.
@@ -124,7 +127,12 @@ export function RouteMap({ routes, chosen, start, center: centerIn, base, onChoo
   const box = useRef<HTMLDivElement>(null);
   const view = useRef<RouteMapView | undefined>(undefined);
   const [state, setState] = useState<MapViewState>({ kind: 'loading' });
-  const [pick, setPick] = useState<RoutePoint | undefined>();
+  const [ownPick, setPick] = useState<RoutePoint | undefined>();
+  const pick = pinPick ? pinPick.pin : ownPick;
+  const onPinRef = useRef(pinPick?.onPin);
+  useEffect(() => {
+    onPinRef.current = pinPick?.onPin;
+  });
   // Naar mijn plek (een tik) mag een grove plek zijn; anders de plek die de zoektocht vond.
   const [asked, setAsked] = useState<RoutePoint | undefined>();
   const me = asked ?? found;
@@ -165,6 +173,7 @@ export function RouteMap({ routes, chosen, start, center: centerIn, base, onChoo
         latest.current.onChoose(style);
       },
       onMapTap: (point) => {
+        if (onPinRef.current) return onPinRef.current(point);
         setPick(point);
         setLine('');
         setSaving(false);
@@ -379,7 +388,7 @@ export function RouteMap({ routes, chosen, start, center: centerIn, base, onChoo
           </div>
         </div>
       )}
-      {!quiet && !viaPick && (pick || (keepable && onMakeHome)) && (
+      {!quiet && !viaPick && !pinPick && (pick || (keepable && onMakeHome)) && (
         <div className="flex flex-wrap gap-x-5">
           {pick && !saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void startAt({ tap: pick })}>Start hier</TextButton>}
           {keepable && onMakeHome && !saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => { setLine(''); setSaving(true); }}>Bewaar als plek</TextButton>}

@@ -5132,6 +5132,17 @@
    "vultAan": [
     "docs/beslissingen/2026-11-11-avond-ervoor.md"
    ]
+  },
+  "docs/beslissingen/2026-11-29-nieuwe-plek-vooraf.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Nieuwe plek op Je plekken: zoeken, één pin op de kaart (RouteMap pinPick), naam en Bewaar plek; geen kenmerken, bron search of map, niets dubbel binnen 300 m, geen locatievraag.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-11-plekken-en-routes.md",
+    "docs/beslissingen/2026-11-29-plekken-routes-bij-de-plek.md"
+   ]
   }
  }
 }
