@@ -9,9 +9,6 @@ Hoe Forge rekent. Het advies is meestal goed.
 [knop: Forge rekent mee]
 Forge rekent mee
 [knop: Uitleg: Forge rekent mee]
-[knop: Afvinken telt als het doel]
-Afvinken telt als het doel
-[knop: Uitleg: Afvinken telt als het doel]
 [knop: Werksets, Dalend]
 Werksets
 Dalend

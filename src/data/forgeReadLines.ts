@@ -10,5 +10,6 @@ export const FORGE_READ_LINES: readonly { head: string; text: string }[] = [
   { head: 'Plan', text: 'Wat Forge voor deze set voorstelt. Vorige laat zien wat je de vorige keer deed. Tik op de kop om te wisselen.' },
   { head: 'Herh.', text: 'Herhalingen: hoe vaak je het gewicht optilt in één set.' },
   { head: 'Over', text: 'Hoeveel herhalingen je nog had kunnen doen. Een schatting is genoeg. Twijfel je tussen twee, kies de laagste. In de instellingen heet dit herhalingen in reserve (RIR).' },
+  { head: 'F', text: 'Tot falen: je gaat door tot het niet meer lukt. Een plus, zoals 7+, is het minimum.' },
   { head: 'W', text: 'Een opwarmset: licht, om te wennen aan de beweging. Hij telt niet mee als werkset.' },
 ];

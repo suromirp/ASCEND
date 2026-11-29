@@ -29,10 +29,6 @@ Vegen om te verwijderen
 Over vooraf invullen
 [knop: Uitleg: Over vooraf invullen]
 Als hint
-[knop: Hoeveel over na een set, Bij afwijking]
-Hoeveel over na een set
-[knop: Uitleg: Hoeveel over na een set]
-Bij afwijking
 [knop: Stappen bij calisthenics]
 Stappen bij calisthenics
 [knop: Uitleg: Stappen bij calisthenics]

@@ -124,6 +124,9 @@ export interface WorkoutExercise {
   usedKg?: number[];
   // The Forge sentence why ("Zelfde gewicht als vorige keer...").
   reason?: string;
+  // A warning that stays visible under the name (for example the last weight does not fit the gym). Absent in a
+  // draft from before this field: that draft still has the warning glued before `reason`.
+  notice?: string;
   // The sets of the last time, warm-up and work, in order.
   previous?: SetLog[];
   // How many trainings with this exercise came before today ("Hoeveel over?" asks every set the first
@@ -560,8 +563,9 @@ export function planExercise(planned: ExercisePrescription, ctx: PlanContext, st
   const repsHigh = rows.find((r) => r.kind === 'work')?.target.repsHigh;
   const programRest = targets?.find((x) => x.restSec !== undefined)?.restSec;
   const why = rx ? (fromProgram?.differs ? `Je programma vraagt nu ${programLine(targets!)}.` : rx.reason) : undefined;
-  const noticed = why && rx?.notice ? `${rx.notice} ${why}` : why;
-  const reason = crossNote ? (noticed ? `${crossNote} ${noticed}` : crossNote) : noticed;
+  // De waarschuwing (bijvoorbeeld dat je vorige gewicht niet bij je sportschool past) staat apart van de reden:
+  // de reden staat achter het icoon, de waarschuwing blijft zichtbaar (docs/beslissingen/2026-11-29-forge-voorschrift-in-de-rij.md).
+  const reason = crossNote ? (why ? `${crossNote} ${why}` : crossNote) : why;
   state.before?.push({ exercise, hard: expectedHard(hardPlanned(rows), loggedHard(history, ctx)) });
   return {
     slot: slot.id,
@@ -571,6 +575,7 @@ export function planExercise(planned: ExercisePrescription, ctx: PlanContext, st
     rows,
     ...(learned && learned.length > 0 ? { usedKg: [...new Set(learned)] } : {}),
     ...(reason ? { reason } : {}),
+    ...(rx?.notice ? { notice: rx.notice } : {}),
     ...(last ? { previous: last.sets } : {}),
     trainings: history?.sessions.filter((s) => s.date < ctx.date).length ?? 0,
     restSec: ctx.settings.restSeconds[exerciseId] ?? programRest ?? restFor(exerciseId, exercise, repsHigh, ctx.settings.restSeconds),
@@ -892,14 +897,29 @@ export function repsText(t: RowTarget): string {
   return t.failure || t.open ? `${t.repsLow}+` : t.repsLow === t.repsHigh ? `${t.repsLow}` : `${t.repsLow}-${t.repsHigh}`;
 }
 
+// The prescription of a set in two parts, so the screen can break the line between weight and reps and never
+// inside "8-10": `lead` is "47,5 kg ×" (or "hulp 30 kg ×"), `reps` is "11-13", "7+" or "45 sec". A set without a
+// weight has no lead: "7-9 herh.".
+export function targetParts(row: WorkoutRow, exercise?: Exercise): { lead: string; reps: string } {
+  const t = row.target;
+  if (t.timedSec !== undefined) return { lead: '', reps: `${t.timedSec} sec` };
+  if (t.holdSec !== undefined) return t.weightKg !== undefined ? { lead: `${weightText(t.weightKg, exercise)} ×`, reps: `${t.holdSec} sec` } : { lead: '', reps: `${t.holdSec} sec` };
+  const reps = repsText(t);
+  return t.weightKg !== undefined ? { lead: `${weightText(t.weightKg, exercise)} ×`, reps } : { lead: '', reps: `${reps} herh.` };
+}
+
 // "47,5 kg x 11-13" in the prescription column. A hold: "45 sec".
 // With help on an assisted machine: "hulp 30 kg × 9-11", not "-30 kg".
 export function targetText(row: WorkoutRow, exercise?: Exercise): string {
-  const t = row.target;
-  if (t.timedSec !== undefined) return `${t.timedSec} sec`;
-  if (t.holdSec !== undefined) return t.weightKg !== undefined ? `${weightText(t.weightKg, exercise)} × ${t.holdSec} sec` : `${t.holdSec} sec`;
-  const reps = repsText(t);
-  return t.weightKg !== undefined ? `${weightText(t.weightKg, exercise)} × ${reps}` : `${reps} herh.`;
+  const { lead, reps } = targetParts(row, exercise);
+  return lead ? `${lead} ${reps}` : reps;
+}
+
+// What the round "Over" shows: "F" for a set to failure while the value is 0 (0 left is to failure), otherwise the
+// number (5 and up as "5+"). A number you filled in yourself above 0 stays a number.
+export function overFace(row: WorkoutRow, value: number): string {
+  if (row.target.failure && value === 0) return 'F';
+  return value >= 5 ? '5+' : String(value);
 }
 
 const weightText = (kg: number, exercise?: Exercise): string => (exercise?.resistance === 'assisted_bodyweight' ? formatWeight(exercise, kg) : `${kgText(kg)} kg`);
