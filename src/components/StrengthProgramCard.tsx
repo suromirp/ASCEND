@@ -13,11 +13,11 @@ import { makeId } from '../utils/id';
 import { Card, SecondaryButton, Eyebrow, NumText } from './ui';
 import { StrengthProgramWizard } from './StrengthProgramWizard';
 
-function blankStrategyDraft(external: boolean): StrengthProgramStrategy {
+function blankStrategyDraft(): StrengthProgramStrategy {
   const now = new Date().toISOString();
   return {
     id: makeId('strength'),
-    source: external ? 'macrofactor_workouts' : 'manual',
+    source: 'manual',
     startDate: todayISO(),
     sessionsPerWeek: 3,
     splitType: 'upper_lower',
@@ -43,7 +43,7 @@ function cloneForRepeat(strategy: StrengthProgramStrategy): StrengthProgramStrat
 }
 
 export function StrengthProgramCard() {
-  const { templates, strengthExternal, strengthProgramStrategies, strengthRecommendation, activateStrengthProgram, reportStrengthSchemaEnded, resolveStrengthRecommendation } = useAppData();
+  const { templates, strengthProgramStrategies, strengthRecommendation, activateStrengthProgram, reportStrengthSchemaEnded, resolveStrengthRecommendation } = useAppData();
   const [wizard, setWizard] = useState<{ mode: 'create' | 'edit'; draft: StrengthProgramStrategy } | null>(null);
 
   const templateById = useMemo(() => new Map(templates.map((t) => [t.id, t])), [templates]);
@@ -58,7 +58,7 @@ export function StrengthProgramCard() {
 
   function reviewNextBlock() {
     if (!strengthRecommendation) return;
-    const base = strategy ?? blankStrategyDraft(strengthExternal);
+    const base = strategy ?? blankStrategyDraft();
     setWizard({
       mode: strategy ? 'edit' : 'create',
       draft: {
@@ -82,9 +82,9 @@ export function StrengthProgramCard() {
         <>
           <p className="text-sm" style={{ color: 'var(--color-ink-dim)' }}>
             Nog geen krachtblok ingesteld. Hoe vaak je traint, de split en de planning komen hier vandaan; de oefeningen
-            komen uit MacroFactor Workouts.
+            vul je zelf in bij het trainen in Forge.
           </p>
-          <SecondaryButton onClick={() => setWizard({ mode: 'create', draft: blankStrategyDraft(strengthExternal) })}>
+          <SecondaryButton onClick={() => setWizard({ mode: 'create', draft: blankStrategyDraft() })}>
             Krachtblok starten
           </SecondaryButton>
         </>

@@ -22,12 +22,10 @@ function facts(over: Partial<SettingsFacts> = {}): SettingsFacts {
     trekGoal: true,
     vacations: 0,
     activeInjuries: 0,
-    strengthExternal: false,
     ambition: { chosen: 'standaard', effective: 'standaard' },
     weight: null,
     hasBodyFat: true,
     watch: watch(),
-    macroFactor: { readAt: '2026-10-22T08:00:00.000Z', leads: true },
     strengthDurations: [{ name: 'A', minutes: 60, source: 'default', basedOn: 0 }],
     folderSupported: true,
     folderChosen: false,
@@ -45,6 +43,21 @@ function facts(over: Partial<SettingsFacts> = {}): SettingsFacts {
 const withSettings = (extra: Partial<SettingsFacts['settings']>) => facts({ settings: { strengthTrackedExternally: false, introSoundEnabled: true, ...extra } });
 
 describe('rowAvailability', () => {
+  it('zoeken vindt geen Forge-rij die verborgen blijft door MacroFactor (I-213)', () => {
+    // Een oude back-up met de schakelaar van MacroFactor Workouts nog aan: elke Forge-rij is er gewoon.
+    const old = withSettings({ strengthTrackedExternally: true });
+    const forgeRows = SETTINGS_INDEX.filter((i) => i.group === 'forge').map((i) => i.id);
+    expect(forgeRows.length).toBeGreaterThan(0);
+    for (const id of forgeRows) {
+      const a = settingAvailabilityOnPage(id, old);
+      expect(a.available ? '' : a.reason, id).not.toMatch(/macrofactor|in de app bijhoudt/i);
+    }
+    for (const id of SETTINGS_INDEX.map((i) => i.id)) {
+      const a = settingAvailabilityOnPage(id, old);
+      if (!a.available) expect(a.reason, id).not.toMatch(/sets in de app|MacroFactor-export/i);
+    }
+  });
+
   it('staat alles aan en is alles gekoppeld, dan is er niets aan de hand', () => {
     for (const id of CONDITIONAL_ROWS) expect(rowAvailability(id, facts({ noGoal: true })), id).toEqual({ available: true });
   });
@@ -67,16 +80,15 @@ describe('rowAvailability', () => {
     expect(settingAvailabilityOnPage('forge', off)).toEqual({ available: true });
   });
 
-  it('Geschatte 1RM tonen uit: de keuze tussen 1RM en werkgewicht en de MacroFactor-1RM staan er niet', () => {
+  it('Geschatte 1RM tonen uit: de keuze tussen 1RM en werkgewicht staat er niet', () => {
     const noOneRm = withSettings({ strengthModel: { showOneRm: false } });
     const expected = { available: false, reason: 'Zichtbaar zodra Geschatte 1RM tonen aan staat', parent: 'forge-1rm' };
     expect(rowAvailability('forge-weergave', noOneRm)).toEqual(expected);
-    expect(settingAvailabilityOnPage('forge-1rm-macrofactor', noOneRm)).toEqual(expected);
     expect(rowAvailability('forge-weergave', facts())).toEqual({ available: true });
   });
 
   it('niet gekoppeld: de horlogeschakelaars en de MacroFactor-keuzes staan er niet, met de reden', () => {
-    const none = facts({ watch: watch({ linked: false }), macroFactor: { leads: true }, healthConnect: { inApp: true, enabled: false } });
+    const none = facts({ watch: watch({ linked: false }), healthConnect: { inApp: true, enabled: false } });
     expect(rowAvailability('slaap', none)).toEqual({ available: false, reason: 'Zichtbaar zodra Garmin is gekoppeld of Health Connect aan staat', parent: 'garmin' });
     // Met Health Connect aan staan de keuzes er wel (de rij heet dan Gebruik van je gegevens).
     expect(rowAvailability('slaap', facts({ watch: watch({ linked: false }), healthConnect: { inApp: true, enabled: true } })).available).toBe(true);
@@ -105,22 +117,12 @@ describe('rowAvailability', () => {
     }
   });
 
-  it('sets in MacroFactor: de rusttimer, het bijsturen en de invulkeuzes doen niets en verdwijnen, het scherm aan blijft', () => {
-    const external = facts({ strengthExternal: true });
-    for (const id of ['bundel-rusttimer', 'forge-rust', 'forge-signaal', 'forge-geluid', 'forge-bijsturen', 'bundel-invullen', 'forge-rir-vooraf', 'forge-doorvoeren', 'forge-schijven']) {
-      expect(rowAvailability(id, external), id).toMatchObject({ available: false, parent: 'kracht' });
-    }
-    expect(rowAvailability('forge-scherm', external)).toEqual({ available: true });
-    expect(rowAvailability('forge-opwarmen', external)).toEqual({ available: true });
-  });
-
   it('calisthenics: Ging het netjes? en de band staan er zodra Stappen bij calisthenics aan staat', () => {
     const on = withSettings({});
     for (const id of ['forge-stappen', 'forge-netjes', 'forge-band']) expect(rowAvailability(id, on), id).toEqual({ available: true });
     const off = withSettings({ strengthModel: { ladderRow: false } });
     expect(rowAvailability('forge-stappen', off)).toEqual({ available: true });
     for (const id of ['forge-netjes', 'forge-band']) expect(rowAvailability(id, off), id).toMatchObject({ available: false, parent: 'forge-stappen' });
-    for (const id of ['forge-stappen', 'forge-netjes', 'forge-band']) expect(rowAvailability(id, facts({ strengthExternal: true })), id).toMatchObject({ available: false, parent: 'kracht' });
   });
 
   it('de rusttimer uit: het signaal en het geluid verdwijnen, bij geen signaal ook het geluid', () => {
@@ -147,7 +149,7 @@ describe('rowAvailability', () => {
 
   it('elke rij die ontbreekt heeft een eigen reden "Zichtbaar zodra ...", zonder streepje', () => {
     const states: SettingsFacts[] = [
-      facts({ settings: { strengthTrackedExternally: false, introSoundEnabled: true, strengthModel: { enabled: false, restAuto: false }, overviews: { weekReview: false, clothingAdvice: false, morningCheckIn: false }, runInsight: { enabled: false }, sky: 'night' }, pairing: 'never', strengthDurations: [], folderSupported: false, longSundayVisible: false, watch: null, macroFactor: null, goal: null, position: null, treks: 0, strengthExternal: true, hasBodyFat: false, notice: { support: 'unavailable', granted: false } }),
+      facts({ settings: { strengthTrackedExternally: false, introSoundEnabled: true, strengthModel: { enabled: false, restAuto: false }, overviews: { weekReview: false, clothingAdvice: false, morningCheckIn: false }, runInsight: { enabled: false }, sky: 'night' }, pairing: 'never', strengthDurations: [], folderSupported: false, longSundayVisible: false, watch: null, goal: null, position: null, treks: 0, hasBodyFat: false, notice: { support: 'unavailable', granted: false } }),
       facts({ watch: watch({ use: { ...DEFAULT_WATCH_USE, activities: false }, sendEnabled: false }) }),
     ];
     for (const f of states) {

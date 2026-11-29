@@ -143,7 +143,8 @@ export function KoppelingenGroup({ facts, reload, sheet, setSheet }: GroupProps)
         </SettingsSection>
       )}
 
-      <SettingsSection title="Health Connect">
+      {/* Geen kopje: de rij heet zelf Health Connect (regel 2, een groep die zichzelf uitlegt). */}
+      <SettingsSection>
         {/* In de browser gedimd met uitleg, zonder schakelaar (engine/settingsSummary.ts#healthConnectRow). */}
         <SummaryRow id="health-connect" title="Health Connect" facts={facts} kind="static" onChange={(on) => void changeHealth(on)} />
         {facts.watch?.linked !== true && usageRow}

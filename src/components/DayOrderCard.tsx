@@ -15,7 +15,7 @@ export function DayOrderCard({ advice, sessions, templateById, title = 'Volgorde
   const accent = advice.avoid ? 'var(--color-warning)' : 'var(--color-action)';
   return (
     <Card className="flex flex-col gap-3">
-      <Eyebrow tone={advice.avoid ? 'var(--color-warning)' : undefined}>{advice.avoid ? 'Beter niet op één dag' : title}</Eyebrow>
+      <Eyebrow warn={advice.avoid}>{advice.avoid ? 'Beter niet op één dag' : title}</Eyebrow>
 
       <ol className="flex flex-col">
         {ordered.map((s, i) => {

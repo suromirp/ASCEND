@@ -67,6 +67,18 @@ export const LICHAAM_CHOICES = {
       { value: 'plan', label: 'Naar het plan', note: 'Elke training telt als wat ze bedoeld was', short: 'Naar het plan' },
     ],
   }),
+  hartslagGat: def({
+    group: 'Lichaam',
+    title: 'Gat in je hartslag',
+    line: 'Hoe lang één meetpunt van je horloge hoogstens telt in de tijd per zone. Een langere stilte telt niet mee.',
+    advice: 10 as 5 | 10 | 30,
+    help: 'hartslag-gat',
+    options: [
+      { value: 5, label: '5 seconden', note: 'Streng: alleen een horloge dat elke seconde meet', short: '5 s' },
+      { value: 10, label: '10 seconden', note: 'Past bij de meeste horloges, ook met slim opnemen', short: '10 s' },
+      { value: 30, label: '30 seconden', note: 'Ruim: een horloge dat zuinig opneemt', short: '30 s' },
+    ],
+  }),
   figuur: def({
     group: 'Lichaam',
     title: 'Figuur',
@@ -423,6 +435,16 @@ export const LICHAAM: SettingDef[] = [
     keywords: ['je stand', 'intensiteit', 'rustig', 'hard', 'zone', 'hartslag', '80', 'polair', 'verdeling', 'minuten', 'plan'],
     help: true,
     choice: { key: 'intensiteit', def: LICHAAM_CHOICES.intensiteit },
+  },
+  {
+    id: 'hartslag-gat',
+    page: 'lichaam',
+    place: { in: 'hartslag' },
+    title: 'Gat in je hartslag',
+    note: 'Hoe lang één meetpunt hoogstens telt in je uitslag per zone. Een andere keuze leest je trainingen van de laatste 12 weken opnieuw.',
+    keywords: ['hartslag', 'zone', 'uitslag', 'tijd per zone', 'gat', 'pauze', 'meetpunt', 'horloge', 'opname', 'seconden'],
+    help: true,
+    choice: { key: 'hartslagGat', def: LICHAAM_CHOICES.hartslagGat },
   },
   {
     id: 'tempo-stukken',

@@ -6,7 +6,7 @@ import type { LegEaseDay } from '../models/legEase';
 import type { ExercisePrescription, PlannedSession, SessionLog } from '../models/training';
 import { legFatigueOn } from './legFatigue';
 import {
-  combineSignals, decisionFor, earlierTodayPoints, easeBecause, easeExerciseReason, easeExplain, easeFact, easeFactShort, easeForgeExplain, easeAdvice, easeMacroFactorLine, easeSlots, easeSummary, easeTarget,
+  combineSignals, decisionFor, earlierTodayPoints, easeBecause, easeExerciseReason, easeExplain, easeFact, easeFactShort, easeForgeExplain, easeAdvice, easeSlots, easeSummary, easeTarget,
   easedLogIds, easeDoneLine, EASE_INDEX_EXPLAIN, EASE_SAVE_FAILED, EASE_STARTED_LINE, legDaySignals, LEG_EASE_INDEX, makeDecision, MAX_LEG_EASE_DAYS, moveLabel, moveLegNote, recordDecision, removeDecision, shouldOfferEase, soreFromNotes,
   type SignalDeps,
 } from './legDayEase';
@@ -323,7 +323,7 @@ describe('de teksten', () => {
   const sore = combineSignals({ date: TODAY, earlier: { points: 9.5, label: 'testloop', morning: true }, baseIndex: 5.5, sore: 'spierpijn' });
   const all = [
     easeFact(sore), easeFactShort(sore), EASE_INDEX_EXPLAIN, easeAdvice(true, true), easeAdvice(true, false), easeAdvice(false, true), easeExplain('standaard'), easeExplain('alleen-gewicht'), easeExplain('extra', false),
-    easeForgeExplain('standaard'), easeForgeExplain('alleen-gewicht', false), easeDoneLine('standaard'), easeDoneLine('alleen-gewicht'), easeDoneLine('extra', false), easeMacroFactorLine('extra'), EASE_STARTED_LINE, EASE_SAVE_FAILED,
+    easeForgeExplain('standaard'), easeForgeExplain('alleen-gewicht', false), easeDoneLine('standaard'), easeDoneLine('alleen-gewicht'), easeDoneLine('extra', false), EASE_STARTED_LINE, EASE_SAVE_FAILED,
     easeSummary({ setsRemoved: 3, lighter: 2, dropped: ['Side plank'] }), easeExerciseReason(3, easeBecause(sore.reasons)), moveLabel('2026-10-23'),
   ];
 
@@ -362,7 +362,6 @@ describe('de teksten', () => {
     expect(easeExplain('standaard')).toBe('Lichter is minder gewicht, zeker 3 herhalingen over en een set minder per oefening. Het blijft dezelfde training.');
     expect(easeExplain('standaard', false)).toContain('Het gewicht blijft zoals voorgeschreven');
     expect(easeSummary({ setsRemoved: 3, lighter: 2, dropped: ['Side plank'] })).toBe('Lichter gemaakt: 3 sets minder, 2 oefeningen lichter, Side plank vervalt.');
-    expect(easeMacroFactorLine('standaard')).toBe('Doe je de training in MacroFactor? Kies daar zelf een lichtere set met zeker 3 herhalingen over.');
     expect(easeExerciseReason(3, 'spierpijn')).toBe('Lichter door spierpijn: zeker 3 herhalingen over.');
     expect(moveLabel('2026-10-23')).toBe('Naar vrijdag');
     expect(easeBecause(['spierpijn', 'harde-loop'])).toBe('spierpijn');

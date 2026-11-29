@@ -13,11 +13,9 @@ function facts(over: Partial<SettingsFacts> = {}): SettingsFacts {
     treks: 0,
     vacations: 0,
     activeInjuries: 0,
-    strengthExternal: false,
     ambition: { chosen: 'standaard', effective: 'standaard' },
     weight: null,
     watch: null,
-    macroFactor: null,
     strengthDurations: [],
     folderSupported: false,
     folderChosen: false,
@@ -85,10 +83,6 @@ describe('Rijen waarvan de bron te traag was of faalde', () => {
     const f = facts({ unknown: ['snapshots'] });
     expect(rowSummary('momentopnamen', f)).toEqual({ value: 'Onbekend', dim: true });
     expect(groupSummary('gegevens', f)).toEqual({ value: 'Onbekend', sub: '', dim: true });
-  });
-  it('MacroFactor: geen "Niet gekoppeld" bij een time-out', () => {
-    const f = facts({ unknown: ['macroFactor'] });
-    expect(groupSummary('koppelingen', f)).toEqual({ value: 'Onbekend', sub: '', dim: true });
   });
   it('opslag en Health Connect: Onbekend', () => {
     expect(rowSummary('opslag', facts({ unknown: ['storage'], storage: undefined }))).toEqual({ value: 'Onbekend', dim: true });

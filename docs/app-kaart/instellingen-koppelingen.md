@@ -12,7 +12,6 @@ Via intervals.icu
 Trainingen, slaap en hartslag
 Koppelen
 Health Connect
-Health Connect
 [knop: Uitleg: Health Connect]
 Werkt in de Android-app van ASCEND
 Alleen in de app

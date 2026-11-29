@@ -218,7 +218,7 @@ function Body({ log, templates, settings, refresh, onClose }: { log: SessionLog;
     return (
       <div className="mt-3 flex flex-col gap-3">
         <Card texture>
-          <Eyebrow>Hoe de loop liep</Eyebrow>
+          <Eyebrow tone="var(--color-ink-dim)">Hoe de loop liep</Eyebrow>
           <div className="mt-3 grid grid-cols-3 gap-3">
             <Stat label="Tijd" value={`${log.durationMinutes}`} unit="min" />
             {d?.distanceKm !== undefined && <Stat label="Afstand" value={formatNumberNL(d.distanceKm, 2)} unit="km" />}
@@ -265,7 +265,7 @@ function Body({ log, templates, settings, refresh, onClose }: { log: SessionLog;
 
       {/* 4.2: binnen twee seconden */}
       <Card texture>
-        <Eyebrow>Hoe de loop liep</Eyebrow>
+        <Eyebrow tone="var(--color-ink-dim)">Hoe de loop liep</Eyebrow>
         {verdict && (
           <>
             <p className="mt-2 font-display text-2xl leading-tight" style={ink}>{verdict.word}</p>
@@ -290,7 +290,7 @@ function Body({ log, templates, settings, refresh, onClose }: { log: SessionLog;
       {/* 6.2: zo was je test opgebouwd */}
       {layout && (
         <Card>
-          <Eyebrow>Zo was je test opgebouwd</Eyebrow>
+          <Eyebrow tone="var(--color-ink-dim)">Zo was je test opgebouwd</Eyebrow>
           <div className="mt-3 flex h-3 overflow-hidden rounded-full" aria-hidden="true">
             <span style={{ width: `${layout.warmFrac * 100}%`, background: 'var(--color-track)' }} />
             <span style={{ width: `${layout.bestFrac * 100}%`, background: 'var(--color-action)' }} />
@@ -322,7 +322,7 @@ function Body({ log, templates, settings, refresh, onClose }: { log: SessionLog;
       {bars && rd.kms.length >= 2 ? (
         <Card>
           <div className="flex items-center justify-between gap-2">
-            <Eyebrow>{bars.by === 'lap' ? 'Tempo per ronde' : 'Tempo per kilometer'}</Eyebrow>
+            <Eyebrow tone="var(--color-ink-dim)">{bars.by === 'lap' ? 'Tempo per ronde' : 'Tempo per kilometer'}</Eyebrow>
             <InfoButton onClick={() => setInfo('bars')} label="Over tempo per kilometer" />
           </div>
           <div className="mt-2">
@@ -331,14 +331,14 @@ function Body({ log, templates, settings, refresh, onClose }: { log: SessionLog;
         </Card>
       ) : (
         <Card>
-          <Eyebrow>Tempo per kilometer</Eyebrow>
+          <Eyebrow tone="var(--color-ink-dim)">Tempo per kilometer</Eyebrow>
           <p className="mt-2 text-sm" style={dim}>Te kort voor een verdeling.</p>
         </Card>
       )}
 
       {/* 4.5: over de afstand */}
       <Card>
-        <Eyebrow>Over de afstand</Eyebrow>
+        <Eyebrow tone="var(--color-ink-dim)">Over de afstand</Eyebrow>
         <div className="mt-2">
           <DistanceCharts line={rd.line} best={best} selectedKm={selectedBand} hr={settings.heartRate} gainM={runGainTotal(rd)} cursor={cursor} onCursor={setCursor} mapLine={mapLine} />
         </div>
@@ -361,7 +361,7 @@ function Body({ log, templates, settings, refresh, onClose }: { log: SessionLog;
             ]}
           />
         ) : (
-          <Eyebrow>Per kilometer</Eyebrow>
+          <Eyebrow tone="var(--color-ink-dim)">Per kilometer</Eyebrow>
         )}
         <div className="mt-2 flex flex-col">
           {mode === 'lap' && laps.length > 0

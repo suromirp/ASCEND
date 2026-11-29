@@ -24,6 +24,7 @@ import { locationEnabled } from './locationSetting';
 import { AUTO_BACKUP_ADVICE, AUTO_BACKUP_KEEP_ADVICE, resolveAutoBackup, resolveAutoBackupKeep } from './autoBackup';
 import { resolveFigureSetting } from './figureSettings';
 import { resolveIntensityCounting } from './intensitySettings';
+import { resolveHrGapSec } from './hrTime';
 import { resolveMotion } from './motionSettings';
 import { resolveQuoteLanguage } from './quoteSettings';
 import { resolveNavigation, resumeLabel } from './navigationSettings';
@@ -273,13 +274,11 @@ const RULES: AdviceRule[] = [
   strengthFlag('forge-kent-je', 'knowsYou'),
   strengthFlag('forge-1rm', 'showOneRm'),
   strengthChoice('forge-weergave', 'oneRmView', 'forgeWeergave'),
-  strengthFlag('forge-1rm-macrofactor', 'showMacroFactorOneRm'),
   strengthChoice('forge-vergelijken', 'compareWeeks', 'forgeVergelijken'),
   strengthFlag('forge-extras', 'showExtras'),
   strengthFlag('forge-lijntjes', 'showTrendLines'),
   strengthChoice('forge-volgorde-lijst', 'listSort', 'forgeVolgorde'),
   strengthChoice('forge-woorden', 'words', 'forgeWoorden'),
-  strengthFlag('forge-naast', 'showComparison'),
 
   // Lichaam
   flag('vetpercentage', 'showBodyFat'),
@@ -298,6 +297,12 @@ const RULES: AdviceRule[] = [
   flag('wat-overzicht', 'influenceOverview'),
   flag('wat-test', 'influenceTestMove'),
   flag('wat-namen', 'influenceNames'),
+  {
+    id: 'hartslag-gat',
+    differs: (s) => resolveHrGapSec(s) !== 10,
+    value: (s) => choiceShort('hartslagGat', resolveHrGapSec(s)),
+    reset: () => ({ hrTimeMaxGapSec: undefined }),
+  },
   {
     id: 'intensiteit',
     differs: (s) => resolveIntensityCounting(s) !== 'heartrate',

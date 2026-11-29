@@ -4,7 +4,7 @@ import type { Part } from '../../utils/loadParts';
 import type { SettingsSource } from '../../engine/settingsPending';
 
 interface T { snapshots: number; macro: string | null }
-const ALL: readonly SettingsSource[] = ['snapshots', 'macroFactor'];
+const ALL: readonly SettingsSource[] = ['snapshots', 'storage'];
 const never = () => new Promise<never>(() => undefined);
 const INITIAL: T = { snapshots: 0, macro: null };
 
@@ -21,7 +21,7 @@ describe('laadstand van de instellingen', () => {
     const r = recorder();
     const parts = (): Part<SettingsSource, T>[] => [
       { key: 'snapshots', ms: 4000, load: never },
-      { key: 'macroFactor', ms: 3000, load: async () => ({ macro: 'gelezen' }) },
+      { key: 'storage', ms: 3000, load: async () => ({ macro: 'gelezen' }) },
     ];
     const loader = createFactsLoader(parts, INITIAL, ALL, r.onState);
     const done = loader.load();
@@ -135,16 +135,16 @@ describe('laadstand van de instellingen', () => {
     const run = startFactsLoading(
       () => [
         { key: 'snapshots', ms: 1000, load: async () => { loads.push('snapshots'); return { snapshots: 1 }; } },
-        { key: 'macroFactor', ms: 1000, load: async () => { loads.push('macroFactor'); return { macro: 'x' }; } },
+        { key: 'storage', ms: 1000, load: async () => { loads.push('storage'); return { macro: 'x' }; } },
       ],
       INITIAL,
       ALL,
-      [{ subscribe: (l) => { notify = l; return () => { unsubscribed = true; }; }, sources: ['macroFactor'] }],
+      [{ subscribe: (l) => { notify = l; return () => { unsubscribed = true; }; }, sources: ['storage'] }],
       r.onState,
     );
     await vi.waitFor(() => expect(loads).toHaveLength(2));
     notify();
-    await vi.waitFor(() => expect(loads).toEqual(['snapshots', 'macroFactor', 'macroFactor']));
+    await vi.waitFor(() => expect(loads).toEqual(['snapshots', 'storage', 'storage']));
     run.stop();
     expect(unsubscribed).toBe(true);
   });

@@ -173,15 +173,7 @@ describe('buildStrengthProgramRecommendation', () => {
 });
 
 describe('strengthTrackedExternally', () => {
-  const block = (source: StrengthProgramStrategy['source'], status: StrengthProgramStrategy['status'] = 'active'): StrengthProgramStrategy => ({
-    id: source, source, startDate: '2026-09-28', sessionsPerWeek: 3, splitType: 'upper_lower', sessionTemplateIds: [], status, createdAt: '', updatedAt: '',
-  });
-  it('follows the active block, so the two settings can never disagree', () => {
-    expect(strengthTrackedExternally([block('macrofactor_workouts')], false)).toBe(true);
-    expect(strengthTrackedExternally([block('manual')], true)).toBe(false);
-  });
-  it('falls back to the settings switch without an active block', () => {
-    expect(strengthTrackedExternally([block('manual', 'completed')], true)).toBe(true);
-    expect(strengthTrackedExternally([], false)).toBe(false);
+  it('is false, also for a block or switch stored from the MacroFactor time', () => {
+    expect(strengthTrackedExternally()).toBe(false);
   });
 });

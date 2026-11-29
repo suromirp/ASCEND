@@ -44,7 +44,7 @@ fris en sportief op donker marine.
   de ene kaart met de mint gloed. Gewone knoppen zijn mint omlijnd
   (`SecondaryButton`), een gekozen keuze en voortgang (ring, vinkjes, meters)
   zijn ook mint. IJsblauw (`--color-status`) is alleen status: waar je bent,
-  vandaag in de week. Amber (`--color-warning`) is let op en beendagen. Al het
+  vandaag in de week. Amber (`--color-warning`) is let op; de beendag is sage. Al het
   andere is marine: kaarten, haarlijnen, gedempte inkt. Geen brons of goud.
 - De lichte lucht (`SkyBand`, `src/components/SkyBand.tsx`) staat bovenaan
   elke tab: van `--color-sky-top` naar `--color-sky-bottom`, met twee rijen

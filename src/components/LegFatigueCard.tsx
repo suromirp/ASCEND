@@ -20,7 +20,7 @@ const SCALE = 20;
 // Drie zones op de balk, met dezelfde grenzen als het woord erboven (engine/legFatigue.ts#fatigueWord):
 // fris is mint, wat vermoeid amber (de kleur van de benen), vermoeid oranje op de inspanningsschaal.
 // Geen verloop: een verloop van mint naar amber leest tussen de twee als bruin.
-const LEVEL_COLOR = ['var(--color-progress)', 'var(--color-warning)', 'var(--color-effort-4)'];
+const LEVEL_COLOR = ['var(--color-progress)', 'var(--color-sage)', 'var(--color-effort-4)'];
 const ZONE_EDGES = [0, FATIGUE_THRESHOLDS.test.fresh, FATIGUE_THRESHOLDS.hard.fresh, SCALE];
 
 // Je eigen beenindex (engine/legIndexLearning.ts): standaard de factor voor alles wat beslist, nooit onder 1.

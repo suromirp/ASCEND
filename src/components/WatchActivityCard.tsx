@@ -255,9 +255,9 @@ function ProposalCard({
       )}
       <p className="text-sm" style={{ color: 'var(--color-ink)' }}>
         {match
-          ? <>Hoort bij <span style={{ color: 'var(--color-action)' }}>{match.template.name}</span>, gepland voor {dayLabel(match.session.scheduledDate)}.</>
+          ? <>Hoort bij <span className="font-semibold" style={{ color: 'var(--color-ink)' }}>{match.template.name}</span>, gepland voor {dayLabel(match.session.scheduledDate)}.</>
           : template
-            ? <>Er stond niets passends gepland. Met Opslaan komt hij los in je logboek, als <span style={{ color: 'var(--color-action)' }}>{template.name}</span>.</>
+            ? <>Er stond niets passends gepland. Met Opslaan komt hij los in je logboek, als <span className="font-semibold" style={{ color: 'var(--color-ink)' }}>{template.name}</span>.</>
             : 'Er stond niets passends gepland. Kies bij Andere training wat het was.'}
       </p>
       {/* Kort, hard of in wandeltempo (engine/activityFit.ts): een regel, de keuze blijft bij jou. */}

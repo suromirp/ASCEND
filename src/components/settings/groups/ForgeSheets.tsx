@@ -1,10 +1,8 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { programCycle } from '../../../engine/macrofactorProgram';
 import { useAppData } from '../../../state/AppDataContext';
 import { MIN_LOGS_TO_LEARN, predictDuration, usableLogCount } from '../../../engine/durationLearning';
 import { smallestBarJump } from '../../../engine/gymProfileEdit';
-import { DEFAULT_CHECK_FROM, normalizeStrengthSettings, resolveStrengthSettings, withProfile, type GymProfile } from '../../../engine/strengthSettings';
+import { normalizeStrengthSettings, resolveStrengthSettings, withProfile, type GymProfile } from '../../../engine/strengthSettings';
 import { durationNote } from '../../../engine/settingsSummary';
 import { todayISO } from '../../../utils/dates';
 import { formatNumberNL } from '../../../utils/number';
@@ -123,92 +121,3 @@ export function DurationSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-// Stil meten sinds: de dag vanaf wanneer "raak" apart wordt geteld (engine/prescriptionCheck.ts).
-export function CheckFromSheet({ onClose }: { onClose: () => void }) {
-  const { settings, updateSettings } = useAppData();
-  const from = resolveStrengthSettings(settings.strengthModel).checkFrom;
-  const save = (checkFrom: string | undefined) => {
-    const next = { ...settings.strengthModel };
-    if (checkFrom) next.checkFrom = checkFrom;
-    else delete next.checkFrom;
-    void updateSettings({ strengthModel: next });
-  };
-  return (
-    <Sheet eyebrow="Forge" title="Stil meten sinds" line="Vanaf deze dag staat raak apart naast alles." onClose={onClose}>
-      <div className="flex flex-col gap-3 pb-4">
-        <label htmlFor="forge-sinds-datum" className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Vanaf</label>
-        <input
-          id="forge-sinds-datum"
-          type="date" lang="nl"
-          value={from}
-          onChange={(e) => /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) && save(e.target.value)}
-          className="min-h-[44px] w-full rounded-lg border bg-transparent px-3 text-base"
-          style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)', colorScheme: 'dark' }}
-        />
-        {from !== DEFAULT_CHECK_FROM && (
-          <div className="st-btns col">
-            <button type="button" className="st-btn" onClick={() => save(undefined)}>Terug naar de standaard</button>
-          </div>
-        )}
-      </div>
-    </Sheet>
-  );
-}
-
-// Het trainingsprogramma uit MacroFactor: welke week het is en welke training wat volgt.
-// Inlezen gaat op de pagina MacroFactor inlezen, als voorstel met Akkoord.
-export function ProgramSheet({ onClose }: { onClose: () => void }) {
-  const navigate = useNavigate();
-  const { settings, updateSettings, templates } = useAppData();
-  const [confirm, setConfirm] = useState(false);
-  const program = settings.strengthModel?.program;
-  const name = (id: string) => templates.find((t) => t.id === id)?.name ?? id;
-  if (!program) {
-    return (
-      <Sheet eyebrow="Forge" title="Programma" line="Nu volgen je krachttrainingen het programma van ASCEND." onClose={onClose}>
-        <p className="st-hint" style={{ marginLeft: 0 }}>Staat er een programma in je MacroFactor-export, dan komt er een voorstel om je krachttrainingen ermee te vullen.</p>
-        <div className="st-btns col">
-          <button type="button" className="st-btn" onClick={() => navigate('/koppelen/macrofactor')}>MacroFactor inlezen</button>
-        </div>
-      </Sheet>
-    );
-  }
-  return (
-    <Sheet eyebrow="Forge" title={program.name} line={`Week ${programCycle(program, todayISO()) + 1} van ${program.cycleCount}.`} onClose={onClose}>
-      {(close) => (
-        <>
-          <div className="st-list">
-            {program.days.map((d) => (
-              <div key={d.templateId} className="st-row">
-                <span className="t"><span className="st-title-text">{name(d.templateId)}</span></span>
-                <span className="v">{d.name}</span>
-              </div>
-            ))}
-          </div>
-          {confirm && <p className="st-hint" style={{ marginLeft: 0 }} role="alert">Je krachttrainingen krijgen weer de oefeningen van ASCEND. Wat je al deed blijft staan.</p>}
-          <div className="st-btns">
-            {confirm ? (
-              <>
-                <button type="button" className="st-btn" onClick={() => setConfirm(false)}>Annuleren</button>
-                <button
-                  type="button"
-                  className="st-btn"
-                  onClick={() => {
-                    const next = { ...settings.strengthModel };
-                    delete next.program;
-                    void updateSettings({ strengthModel: next });
-                    close();
-                  }}
-                >
-                  Loslaten
-                </button>
-              </>
-            ) : (
-              <button type="button" className="st-btn" onClick={() => setConfirm(true)}>Programma loslaten</button>
-            )}
-          </div>
-        </>
-      )}
-    </Sheet>
-  );
-}

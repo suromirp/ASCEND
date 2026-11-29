@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildHrTime, hrSecondsOf, isStaleHrTime, readHrTime, zoneResult, zoneSeconds } from './hrTime';
+import { buildHrTime, hrSecondsOf, isStaleHrTime, readHrTime, resolveHrGapSec, zoneResult, zoneSeconds } from './hrTime';
 
 // Nagemaakt: een punt per seconde, 600 s op 140 en 300 s op 165.
 const set = () => {
@@ -66,14 +66,55 @@ describe('readHrTime', () => {
     expect(readHrTime({ ...ok, bins: [[140, -1]] })).toBeUndefined();
     expect(readHrTime({ ...ok, bins: [[140]] })).toBeUndefined();
     expect(readHrTime('x')).toBeUndefined();
+    expect(readHrTime({ ...ok, maxStepSec: 0 })).toBeUndefined();
+    expect(readHrTime({ ...ok, maxStepSec: 'x' })).toBeUndefined();
+  });
+  it('houdt een eigen gat (Gat in je hartslag) en mist het zonder', () => {
+    expect(readHrTime({ ...ok, maxStepSec: 30 })?.maxStepSec).toBe(30);
+    expect(readHrTime(ok)).not.toHaveProperty('maxStepSec');
   });
 });
 
+describe('Gat in je hartslag', () => {
+  const set = { timeSec: [0, 60, 61], heartRate: [140, 140, 140] };
+  it('telt een meetpunt hoogstens zo lang als de instelling', () => {
+    expect(hrSecondsOf(set)).toEqual([[140, 11]]);
+    expect(hrSecondsOf(set, 30)).toEqual([[140, 31]]);
+    expect(hrSecondsOf(set, 5)).toEqual([[140, 6]]);
+  });
+  it('een veld met de standaard heeft geen eigen waarde; een ander gat maakt het oud', () => {
+    const now = new Date('2026-11-29T10:00:00Z');
+    const std = buildHrTime(set, 5, 30, now)!;
+    expect(std).not.toHaveProperty('maxStepSec');
+    expect(isStaleHrTime(std, 5, 30, 10)).toBe(false);
+    expect(isStaleHrTime(std, 5, 30, 30)).toBe(true);
+    const wide = buildHrTime(set, 5, 30, now, 30)!;
+    expect(wide.maxStepSec).toBe(30);
+    expect(isStaleHrTime(wide, 5, 30, 30)).toBe(false);
+    expect(isStaleHrTime(wide, 5, 30)).toBe(false);
+  });
+  it('een onbekende instelling leest als het advies', () => {
+    expect(resolveHrGapSec({ hrTimeMaxGapSec: 7 })).toBe(10);
+    expect(resolveHrGapSec({ hrTimeMaxGapSec: 30 })).toBe(30);
+    expect(resolveHrGapSec(undefined)).toBe(10);
+  });
+});
+
+// De zin met gewone spaties, om te lezen; de echte zin heeft harde spaties tussen getal en woord.
+const plain = (line: string | undefined) => line?.replace(/\u00a0/g, ' ');
+
 describe('zoneResult', () => {
-  it('langste zone eerst, alleen hele minuten, met en voor de laatste', () => {
+  it('langste zone eerst, hele minuten, met en voor de laatste; een zone onder een minuut apart', () => {
     const bins: [number, number][] = [[140, 1920], [160, 360], [120, 60], [180, 20]];
-    expect(zoneResult({ bins }, { lthr: 170 })?.line).toBe('32 min in zone 2, 6 min in zone 3 en 1 min in zone 1.');
-    expect(zoneResult({ bins: [[140, 600]] }, { lthr: 170 })?.line).toBe('10 min in zone 2.');
+    expect(plain(zoneResult({ bins }, { lthr: 170 })?.line)).toBe('32 min in zone 2, 6 min in zone 3 en 1 min in zone 1. Minder dan een minuut in zone 5.');
+    expect(plain(zoneResult({ bins: [[140, 600]] }, { lthr: 170 })?.line)).toBe('10 min in zone 2.');
+    expect(plain(zoneResult({ bins: [[140, 600], [168, 40], [200, 5]] }, { lthr: 170 })?.line)).toBe('10 min in zone 2. Minder dan een minuut in zone 4 en 5.');
+    expect(plain(zoneResult({ bins: [[120, 40], [140, 40]] }, { lthr: 170 })?.line)).toBe('Minder dan een minuut in zone 1 en 2.');
+  });
+  it('breekt nooit tussen zone en getal (360 en 390 px)', () => {
+    const line = zoneResult({ bins: [[140, 1920], [160, 360], [180, 20]] }, { lthr: 170 })!.line;
+    expect(line).not.toMatch(/zone \d|\d min/);
+    expect(line).toMatch(/zone\u00a03\./);
   });
   it('niets zonder instelling, zonder veld of met minder dan een minuut', () => {
     expect(zoneResult({ bins: [[140, 600]] }, undefined)).toBeUndefined();

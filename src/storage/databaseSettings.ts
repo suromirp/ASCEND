@@ -764,6 +764,9 @@ export interface AppSettings {
   // hartslag ('heartrate', de standaard) of naar het plan ('plan'). Optional and additive;
   // read defensively, so no migration step is needed.
   intensityCounting?: 'heartrate' | 'plan';
+  // "Gat in je hartslag" (engine/hrTime.ts#resolveHrGapSec): hoe lang één meetpunt hoogstens telt in de tijd
+  // per zone. Absent = 10 s (het advies). Optional and additive; read defensively, so no migration step is needed.
+  hrTimeMaxGapSec?: 5 | 10 | 30;
   // "Figuur" (engine/figureSettings.ts): of het figuur op Lichaam een man of een vrouw is.
   // Absent = 'auto' (van de koppeling als die het weet, anders een man). Optional and
   // additive; read defensively, so no migration step is needed.

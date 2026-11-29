@@ -15,8 +15,18 @@ import { isNum } from '../utils/guards';
 
 export const HR_TIME_RULES = { maxStepSec: 10, minBpm: 30, maxBpm: 240, maxBins: 211 } as const;
 
+// Hoe lang één meetpunt hoogstens telt (instelling `hrTimeMaxGapSec`, Lichaam, Gat in je hartslag). Advies 10 s;
+// een veld zonder eigen waarde is met 10 s gelezen.
+export const HR_GAP_CHOICES = [5, 10, 30] as const;
+export type HrGapSec = (typeof HR_GAP_CHOICES)[number];
+export function resolveHrGapSec(s: { hrTimeMaxGapSec?: unknown } | undefined): HrGapSec {
+  const v = s?.hrTimeMaxGapSec;
+  return (HR_GAP_CHOICES as readonly unknown[]).includes(v) ? (v as HrGapSec) : HR_TIME_RULES.maxStepSec;
+}
+export const hrTimeGapOf = (h: Pick<HrTime, 'maxStepSec'>): number => h.maxStepSec ?? HR_TIME_RULES.maxStepSec;
+
 // [bpm, seconden] uit de reeks; leeg zonder bruikbare hartslag.
-export function hrSecondsOf(set: Pick<StreamSet, 'timeSec' | 'heartRate'>): [number, number][] {
+export function hrSecondsOf(set: Pick<StreamSet, 'timeSec' | 'heartRate'>, maxStepSec: number = HR_TIME_RULES.maxStepSec): [number, number][] {
   const { timeSec: t, heartRate: hr } = set;
   if (!hr || t.length < 2) return [];
   const sec = new Map<number, number>();
@@ -27,17 +37,21 @@ export function hrSecondsOf(set: Pick<StreamSet, 'timeSec' | 'heartRate'>): [num
     if (bpm < HR_TIME_RULES.minBpm || bpm > HR_TIME_RULES.maxBpm) continue;
     const dt = t[i + 1] - t[i];
     if (!Number.isFinite(dt) || dt <= 0) continue;
-    sec.set(bpm, (sec.get(bpm) ?? 0) + Math.min(dt, HR_TIME_RULES.maxStepSec));
+    sec.set(bpm, (sec.get(bpm) ?? 0) + Math.min(dt, maxStepSec));
   }
   return [...sec.entries()].sort((a, b) => a[0] - b[0]).map(([b, s]) => [b, Math.round(s * 10) / 10]);
 }
 
-export function buildHrTime(set: Pick<StreamSet, 'timeSec' | 'heartRate'>, wholeKm: number, wholeMinutes: number, now: Date = new Date()): HrTime | undefined {
-  const bins = hrSecondsOf(set);
-  return bins.length ? { version: 1, wholeKm, wholeMinutes, builtAt: now.toISOString(), bins } : undefined;
+export function buildHrTime(set: Pick<StreamSet, 'timeSec' | 'heartRate'>, wholeKm: number, wholeMinutes: number, now: Date = new Date(), maxStepSec: number = HR_TIME_RULES.maxStepSec): HrTime | undefined {
+  const bins = hrSecondsOf(set, maxStepSec);
+  // Met de standaard geen eigen veld: zo blijft een veld van voor de instelling gelijk aan een nieuw.
+  return bins.length ? { version: 1, wholeKm, wholeMinutes, builtAt: now.toISOString(), bins, ...(maxStepSec !== HR_TIME_RULES.maxStepSec ? { maxStepSec } : {}) } : undefined;
 }
 
-export function isStaleHrTime(h: Pick<HrTime, 'wholeKm' | 'wholeMinutes'>, km: number, minutes: number): boolean {
+// Bij andere totalen hoort het veld niet meer bij het log. Met `maxStepSec` ook niet bij een andere instelling
+// Gat in je hartslag: dan wordt het opnieuw gelezen uit de bewaarde reeks (storage/hrTime.ts#wantsHrTime).
+export function isStaleHrTime(h: Pick<HrTime, 'wholeKm' | 'wholeMinutes' | 'maxStepSec'>, km: number, minutes: number, maxStepSec?: number): boolean {
+  if (maxStepSec !== undefined && hrTimeGapOf(h) !== maxStepSec) return true;
   return Math.abs(h.wholeKm - km) > 0.005 || Math.abs(h.wholeMinutes - minutes) > 0.05;
 }
 
@@ -56,7 +70,9 @@ export function readHrTime(raw: unknown): HrTime | undefined {
     prev = bpm;
     bins.push([bpm, s]);
   }
-  return { version: 1, wholeKm: r.wholeKm, wholeMinutes: r.wholeMinutes, builtAt: r.builtAt, bins };
+  const gap = r.maxStepSec;
+  if (gap !== undefined && !(isNum(gap) && gap > 0 && gap <= 600)) return undefined;
+  return { version: 1, wholeKm: r.wholeKm, wholeMinutes: r.wholeMinutes, builtAt: r.builtAt, bins, ...(gap !== undefined ? { maxStepSec: gap } : {}) };
 }
 
 // Seconden in zone 1 tot 5 met je huidige zones; afwezig zonder hartslaginstelling.
@@ -74,23 +90,31 @@ export function zoneSeconds(h: Pick<HrTime, 'bins'>, hr: HeartRateSettings | und
   return out;
 }
 
-// De zonebalk als uitslag (spoor 9): de seconden per zone en de zin eronder, langste zone eerst, alleen
-// zones met minstens een minuut. Afwezig zonder hartslaginstelling of met minder dan een minuut hartslag.
+// De zonebalk als uitslag (spoor 9): de seconden per zone en de zin eronder, langste zone eerst. Een zone onder een
+// minuut staat wel op de balk; de zin noemt hem apart ("Minder dan een minuut in zone 4."). Afwezig zonder
+// hartslaginstelling of met minder dan een minuut hartslag.
 export interface ZoneResult {
   seconds: [number, number, number, number, number];
-  // "32 min in zone 2, 6 min in zone 3 en 1 min in zone 1."
+  // "32 min in zone 2, 6 min in zone 3 en 1 min in zone 1." Tussen getal en woord een harde spatie, zodat
+  // "zone 3." nooit over twee regels breekt.
   line: string;
 }
+
+const NBSP = '\u00a0';
+const andList = (xs: string[]): string => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} en ${xs[xs.length - 1]}` : xs[0]);
 
 export function zoneResult(h: Pick<HrTime, 'bins'> | undefined, hr: HeartRateSettings | undefined): ZoneResult | undefined {
   if (!h) return undefined;
   const seconds = zoneSeconds(h, hr);
   if (!seconds || seconds.reduce((a, b) => a + b, 0) < 60) return undefined;
-  const parts = seconds
-    .map((sec, i) => ({ zone: i + 1, min: Math.round(sec / 60) }))
-    .filter((p) => p.min >= 1)
+  const zones = seconds.map((sec, i) => ({ zone: i + 1, sec }));
+  const parts = zones
+    .filter((p) => p.sec >= 60)
+    .map((p) => ({ zone: p.zone, min: Math.round(p.sec / 60) }))
     .sort((a, b) => b.min - a.min || a.zone - b.zone)
-    .map((p) => `${p.min} min in zone ${p.zone}`);
-  const line = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} en ${parts[parts.length - 1]}.` : `${parts[0]}.`;
+    .map((p) => `${p.min}${NBSP}min in zone${NBSP}${p.zone}`);
+  const short = zones.filter((p) => p.sec > 0 && p.sec < 60).map((p) => `${p.zone}`);
+  const shortLine = short.length ? `Minder dan een minuut in zone${NBSP}${andList(short)}.` : '';
+  const line = [parts.length ? `${andList(parts)}.` : '', shortLine].filter(Boolean).join(' ');
   return { seconds, line };
 }

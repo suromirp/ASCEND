@@ -19,12 +19,10 @@ const strength = (s: AppSettings) => resolveStrengthSettings(s.strengthModel);
 export const B = {
   forge: { ok: (s) => strength(s).enabled, reason: 'Zichtbaar zodra Kracht meerekenen aan staat', parent: 'forge' },
   oneRm: { ok: (s) => strength(s).showOneRm, reason: 'Zichtbaar zodra Geschatte 1RM tonen aan staat', parent: 'forge-1rm' },
-  inApp: { ok: (_s, c) => c.strengthInApp, reason: 'Zichtbaar zodra je sets in de app bijhoudt', parent: 'kracht' },
   ladderRow: { ok: (s) => strength(s).ladderRow, reason: 'Zichtbaar zodra Stappen bij calisthenics aan staat', parent: 'forge-stappen' },
   mountain: { ok: (s) => strength(s).mountainMuscles, reason: 'Zichtbaar zodra Spieren voor de berg aan staat', parent: 'forge-bergspieren-aan' },
   restAuto: { ok: (s) => strength(s).restAuto, reason: 'Zichtbaar zodra de rusttimer aan staat', parent: 'forge-rust' },
   restAlert: { ok: (s) => strength(s).restAlert !== 'off', reason: 'Zichtbaar zodra de rusttimer een signaal geeft', parent: 'forge-signaal' },
-  mf: { ok: (_s, c) => c.macroFactorExport, reason: 'Zichtbaar zodra je een MacroFactor-export hebt ingelezen', parent: 'macrofactor' },
   // Sinds I-213 leest MacroFactor alleen nog gewicht: de schakelaar Gewicht gebruiken hangt aan het gewicht zelf.
   mfWeight: { ok: (s) => hasMacroFactorWeight(s.weightEntries), reason: 'Zichtbaar zodra je gewicht uit MacroFactor hebt ingelezen', parent: 'macrofactor' },
   garmin: { ok: (_s, c) => c.garmin, reason: 'Zichtbaar zodra Garmin is gekoppeld', parent: 'garmin' },
@@ -50,7 +48,7 @@ export const B = {
   trekGoal: { ok: (_s, c) => c.trekGoal, reason: 'Zichtbaar zodra je een meerdaagse tocht als doel hebt', parent: 'doelen' },
   longSunday: { ok: (_s, c) => c.longSundayVisible, reason: 'Zichtbaar zodra je hoofddoel geen bergtocht is', parent: 'doelen' },
   pairing: { ok: (_s, c) => c.sameDayAllowed, reason: 'Zichtbaar zodra twee trainingen op een dag mag', parent: 'meerdere' },
-  trainings: { ok: (_s, c) => c.strengthTrainings, reason: 'Zichtbaar zodra er krachttrainingen in je planning staan', parent: 'kracht' },
+  trainings: { ok: (_s, c) => c.strengthTrainings, reason: 'Zichtbaar zodra er krachttrainingen in je planning staan', parent: 'forge' },
   ownLegFactor: { ok: (s) => legFactorsOf(s).shown !== 1, reason: 'Zichtbaar zodra de beenindex met je eigen factor rekent', parent: 'beenindex-leert' },
   bodyFat: { ok: (_s, c) => c.bodyFat, reason: 'Zichtbaar zodra je weegmetingen met een vetpercentage hebt', parent: 'lichaamsgewicht' },
   morning: { ok: (s) => resolveOverviews(s.overviews).morningCheckIn, reason: 'Zichtbaar zodra de ochtendcheck aan staat', parent: 'ochtendcheck' },

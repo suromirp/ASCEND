@@ -116,7 +116,7 @@ function BulletList({ items }: { items: string[] }) {
     <ul className="mt-1.5 flex flex-col gap-1.5">
       {items.map((item, i) => (
         <li key={i} className="flex gap-2 text-sm" style={{ color: 'var(--color-ink)' }}>
-          <span style={{ color: 'var(--color-action)' }}>·</span>
+          <span style={{ color: 'var(--color-ink-dim)' }}>·</span>
           <span>{item}</span>
         </li>
       ))}

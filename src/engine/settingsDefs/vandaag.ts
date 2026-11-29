@@ -530,7 +530,7 @@ export const VANDAAG: SettingDef[] = [
     place: { row: true },
     title: 'Lichter bij vermoeide benen',
     note: 'Na spierpijn of een zware loop een lichtere beendag of een dag later voorstellen. Met een voorstel, alleen een regel of uit.',
-    keywords: ['spierpijn', 'benen', 'vermoeid', 'lichter', 'beendag', 'beenindex', 'zware beendag', 'testloop', 'minder gewicht', 'reserve', 'macrofactor', 'verplaatsen'],
+    keywords: ['spierpijn', 'benen', 'vermoeid', 'lichter', 'beendag', 'beenindex', 'zware beendag', 'testloop', 'minder gewicht', 'reserve', 'verplaatsen'],
     help: true,
     choice: { key: 'lichterbenen', def: VANDAAG_CHOICES.lichterbenen },
   },

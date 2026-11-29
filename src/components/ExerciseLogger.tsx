@@ -11,7 +11,6 @@ import { placeHasRoute, placeIsOutdoor } from '../engine/trainingPlace';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLogForm } from './logForm/useLogForm';
 import { blocksSave } from './logForm/manualLog';
-import { useMacroFactorLinked } from '../state/useMacroFactor';
 import { asksDoneOn } from './logForm/formRules';
 import { DetailsField, DoneOnRow, DurationField, FeelField, LegsField, ModalityFields, NotesField, OtherDoneField, PainField, RpeField } from './logForm/LogFormParts';
 import { HowDidItGoSheet } from './HowDidItGoSheet';
@@ -101,8 +100,6 @@ function GeneralLogger({
   const form = useLogForm({ template, plannedSessionId, scheduledDate, program, initialVariant, startAtForm, preview, quickComplete });
   const { today, plan, conditioningSteps, exercises, shape, values, reachedForm } = form;
   const { variant, setLogs, guidanceMode, modalityKey } = values;
-  // MacroFactor alleen noemen als het gekoppeld is (punt I).
-  const macroFactorLinked = useMacroFactorLinked();
   const selectedModality = shape.selectedModality;
   // Annuleren of terug gooit het concept weg; herladen niet. Zolang er opgeslagen wordt blijft het staan
   // (state/logSave.ts#closeClearsDraft): komt het antwoord later als nee, dan staat je invulling er nog.
@@ -181,7 +178,6 @@ function GeneralLogger({
   const brief = buildSessionBrief(template, scheduledDate ?? today, program, {
     modalityKey: guidanceMode === 'ascend_guided' ? modalityKey : undefined,
     templates,
-    macroFactor: macroFactorLinked,
   });
   const guide = useTrainingGuide(template.id);
   const trainingDate = scheduledDate ?? today;
@@ -283,15 +279,6 @@ function GeneralLogger({
           </div>
         )}
 
-        {!preview && quickComplete && (
-          <Card className="mt-4">
-            <p className="text-sm" style={{ color: 'var(--color-ink)' }}>Kracht bijgehouden in MacroFactor</p>
-            <p className="mt-1 text-xs" style={{ color: 'var(--color-ink-dim)' }}>
-              Oefeningen, sets en gewicht staan in MacroFactor. Hier vink je de training alleen af.
-            </p>
-          </Card>
-        )}
-
         {!restChosen && !quickComplete && plan && conditioningSteps.length > 0 && (
           <Card className="mt-4">
             <Eyebrow>Zo doe je het</Eyebrow>
@@ -361,7 +348,7 @@ function GeneralLogger({
         {template.type === 'strength' && !restChosen && !quickComplete && !preview && (
           <Card className="mt-4">
             <div className="flex flex-col gap-2">
-                <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{macroFactorLinked ? 'Zwaarte volgens MacroFactor. ' : ''}Vul alleen in wat je wilt bijhouden.</p>
+                <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Vul alleen in wat je wilt bijhouden.</p>
                 {exercises.map((ex) => {
                   const timed = /\d\s*(s|sec)\b/i.test(ex.reps);
                   const open = openExercise === ex.id;
@@ -413,7 +400,7 @@ function GeneralLogger({
 
         {brief.stopSignals.length > 0 && !restChosen && (
           <Card className="mt-4">
-            <Eyebrow tone="var(--color-warning)">Stop of schakel terug als</Eyebrow>
+            <Eyebrow warn>Stop of schakel terug als</Eyebrow>
             <StopSignals signals={brief.stopSignals} />
           </Card>
         )}

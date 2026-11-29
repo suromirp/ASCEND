@@ -22,13 +22,11 @@ export function activeStrengthStrategy(strategies: StrengthProgramStrategy[]): S
   return strategies.find((s) => s.status === 'active' || s.status === 'ending');
 }
 
-// Whether sets and reps are logged outside ASCEND (MacroFactor or another
-// app), so a strength session is ticked off in one tap. One answer for the
-// whole app: the active strength block's source decides; without a block,
-// the older settings switch does (audit 2026-10, 7.2).
-export function strengthTrackedExternally(strategies: StrengthProgramStrategy[], fallback: boolean): boolean {
-  const active = activeStrengthStrategy(strategies);
-  return active ? active.source !== 'manual' : fallback;
+// Sets and reps are always logged in ASCEND since I-213 (MacroFactor Workouts
+// is gone from the UI). A stored 'macrofactor_workouts' source on a block or the
+// old settings switch stay in storage but are read as the ASCEND default.
+export function strengthTrackedExternally(): boolean {
+  return false;
 }
 
 export function daysUntilBlockEnd(strategy: StrengthProgramStrategy, asOf: string): number | undefined {

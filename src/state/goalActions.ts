@@ -3,16 +3,15 @@
 
 import { useCallback } from 'react';
 import type { TrainingGoal, GoalMilestone } from '../models/goals';
-import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import type { CelebrationEvent } from '../components/CompletionMoment';
 import { haptics } from '../utils/haptics';
 import { playMilestoneChime } from '../utils/sound';
 import { pickVictoryQuote } from '../utils/quotes';
-import { TrainingGoalsRepo, GoalMilestoneProgressRepo, StrengthProgramStrategiesRepo, SettingsRepo, milestoneProgressId, type AppSettings } from '../storage/database';
+import { TrainingGoalsRepo, GoalMilestoneProgressRepo, SettingsRepo, milestoneProgressId, type AppSettings } from '../storage/database';
 import { withPackWeight } from '../engine/gr5Profile';
 import { orderForRestored } from '../engine/goalList';
 import type { PlanChangeProposal, RecentPlanChange } from '../models/planChange';
-import { activeStrengthStrategy, strengthTrackedExternally } from '../engine/strengthProgram';
+import { strengthTrackedExternally } from '../engine/strengthProgram';
 import { todayISO } from '../utils/dates';
 import { makeId } from '../utils/id';
 import { bumpPlanRevision } from './planningSync';
@@ -29,11 +28,9 @@ export function useGoalActions(deps: {
   setSettings: Dispatch<SetStateAction<AppSettings>>;
   setCelebration: Dispatch<SetStateAction<CelebrationEvent | null>>;
   setRecentChange: Dispatch<SetStateAction<RecentPlanChange | null>>;
-  strengthProgramStrategies: StrengthProgramStrategy[];
-  setStrengthProgramStrategies: Dispatch<SetStateAction<StrengthProgramStrategy[]>>;
   refresh: (fromOtherWindow?: boolean) => Promise<void>;
 }) {
-  const { trainingGoals, goalMilestones, settings, setSettings, setCelebration, setRecentChange, strengthProgramStrategies, setStrengthProgramStrategies, refresh } = deps;
+  const { trainingGoals, goalMilestones, settings, setSettings, setCelebration, setRecentChange, refresh } = deps;
   const clearMilestoneManually = useCallback(
     async (goalId: string, milestoneId: string) => {
       // One line per milestone, also when a log cleared it at the same moment.
@@ -128,19 +125,7 @@ export function useGoalActions(deps: {
     [trainingGoals, goalMilestones, refresh],
   );
 
-  const strengthExternal = strengthTrackedExternally(strengthProgramStrategies, settings.strengthTrackedExternally);
-
-  // One switch: the settings flag and the active block's source move together.
-  const setStrengthExternal = useCallback(async (external: boolean) => {
-    const active = activeStrengthStrategy(await StrengthProgramStrategiesRepo.getAll());
-    if (active && (active.source !== 'manual') !== external) {
-      await StrengthProgramStrategiesRepo.put({ ...active, source: external ? 'macrofactor_workouts' : 'manual', updatedAt: new Date().toISOString() });
-    }
-    // The switch shows its new place at once; the rest follows in refresh.
-    setSettings(await SettingsRepo.set({ strengthTrackedExternally: external }));
-    setStrengthProgramStrategies(await StrengthProgramStrategiesRepo.getAll());
-    await refresh();
-  }, [refresh, setSettings, setStrengthProgramStrategies]);
+  const strengthExternal = strengthTrackedExternally();
 
   const updateSettings = useCallback(async (patch: Partial<AppSettings>): Promise<AppSettings> => {
     const next = await SettingsRepo.set(patch);
@@ -194,5 +179,5 @@ export function useGoalActions(deps: {
     });
   }, [refresh, setRecentChange, setSettings]);
 
-  return { clearMilestoneManually, updateGoal, archiveGoal, unarchiveGoal, strengthExternal, setStrengthExternal, updateSettings, showStatusOnlyChange, undoReentry };
+  return { clearMilestoneManually, updateGoal, archiveGoal, unarchiveGoal, strengthExternal, updateSettings, showStatusOnlyChange, undoReentry };
 }

@@ -2,11 +2,11 @@
 // staat er "Bezig…" in plaats van een waarde die nog niet klopt. Een bron heeft een eigen grens
 // (utils/loadParts.ts), dus het blijft kort.
 
-export type SettingsSource = 'watch' | 'macroFactor' | 'storage' | 'snapshots' | 'autoBackup' | 'streams' | 'storageUse' | 'device' | 'healthConnect';
+export type SettingsSource = 'watch' | 'storage' | 'snapshots' | 'autoBackup' | 'streams' | 'storageUse' | 'device' | 'healthConnect';
 
 const ROWS: Record<string, readonly SettingsSource[]> = {
   garmin: ['watch'],
-  koppelingen: ['watch', 'macroFactor'],
+  koppelingen: ['watch'],
   'health-connect': ['healthConnect'],
   opslag: ['storage'],
   momentopnamen: ['snapshots'],

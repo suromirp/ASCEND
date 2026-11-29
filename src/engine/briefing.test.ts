@@ -329,8 +329,20 @@ describe('spoor 9: de zonebalk als uitslag', () => {
   const done = (over: Partial<SessionLog> = {}) => ({ id: 'l1', templateId: 'tpl_easy_run', plannedSessionId: 'p1', completedDate: TODAY, type: 'cardio', variant: 'full', durationMinutes: 40, hrTime, ...over }) as SessionLog;
   it('na de training de tijd per zone met je huidige zones', () => {
     const view = briefing(input({ logs: [done()], heartRate: { lthr: 170 } }));
-    expect(view?.heart.result).toEqual({ seconds: [0, 1920, 360, 0, 0], line: '32 min in zone 2 en 6 min in zone 3.' });
+    expect(view?.heart.result).toEqual({ seconds: [0, 1920, 360, 0, 0], line: '32\u00a0min in zone\u00a02 en 6\u00a0min in zone\u00a03.' });
     expect(view?.heart.zones).toBeDefined();
+  });
+  it('de kerngetallen tonen wat je liep, niet het plan', () => {
+    const plan = briefing(input({ logs: [], heartRate: { lthr: 170 } }))!.heart.facts;
+    const view = briefing(input({ logs: [done({ durationMinutes: 52, outdoorData: { distanceKm: 8.43, avgHeartRate: 141.6 } as SessionLog['outdoorData'], hrTime: { ...hrTime, wholeKm: 8.43, wholeMinutes: 52 } })], heartRate: { lthr: 170 } }));
+    expect(view?.heart.result).toBeDefined();
+    expect(view?.heart.facts).toEqual([{ value: '52 min', label: 'gelopen' }, { value: '8,43', label: 'km' }, { value: '142', label: 'gem. hartslag' }]);
+    expect(view?.heart.facts).not.toEqual(plan);
+    expect(view?.heart.paceNote).toBeUndefined();
+  });
+  it('zonder uitslag blijven de kerngetallen het plan', () => {
+    const plan = briefing(input({ logs: [], heartRate: { lthr: 170 } }))!.heart.facts;
+    expect(briefing(input({ logs: [done({ durationMinutes: 45 })], heartRate: { lthr: 170 } }))!.heart.facts).toEqual(plan);
   });
   it('niets vooraf, zonder hartslaginstelling of bij andere totalen', () => {
     expect(briefing(input({ logs: [], heartRate: { lthr: 170 } }))?.heart.result).toBeUndefined();

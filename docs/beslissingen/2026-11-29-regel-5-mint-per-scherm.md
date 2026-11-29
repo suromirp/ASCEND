@@ -1,7 +1,7 @@
 # Regel 5: mint alleen voor de hoofdactie, op elk scherm
 
 Datum: 2026-11-29
-Status: voorgesteld
+Status: aangenomen
 
 ## Besluit
 

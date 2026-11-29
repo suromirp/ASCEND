@@ -127,7 +127,8 @@ describe('fetching the profile after the save', () => {
     expect(log.heightCheck).toMatchObject({ version: 1, source: 'mapterhorn', kind: 'lidar', watchGainM: 12 });
     expect(log.heightCheck!.modelGainM).toBeGreaterThan(100);
     expect(log.heightCheck!.line).toHaveLength(log.runDetail!.line.n);
-    expect(JSON.stringify(log.heightCheck)).not.toContain('52.3');
+    // Zonder builtAt: die tijd komt van de echte klok en kan zelf 52.3 bevatten (21:24:52.382Z).
+    expect(JSON.stringify({ ...log.heightCheck, builtAt: undefined })).not.toContain('52.3');
     // Een tweede keer vraagt niets meer.
     expect(await attachActivityDetail(ACTIVITY, { fetchImpl: asFetch(requests()), heights })).toBe('skipped');
     expect(heights).toHaveBeenCalledTimes(1);

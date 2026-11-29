@@ -335,7 +335,7 @@ function SessionsStep({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Eyebrow>Sessietypes in dit blok</Eyebrow>
+        <Eyebrow tone="var(--color-ink-dim)">Sessietypes in dit blok</Eyebrow>
         {strengthTemplates.length === 0 && (
           <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Geen krachtsessies gevonden om te kiezen.</p>
         )}
@@ -538,7 +538,7 @@ function PreviewStep({
   return (
     <div className="mt-4 flex flex-col gap-4">
       <div>
-        <Eyebrow>Blok</Eyebrow>
+        <Eyebrow tone="var(--color-ink-dim)">Blok</Eyebrow>
         <p className="mt-1 text-sm" style={{ color: 'var(--color-ink)' }}>
           {strengthBlockLabel(draft.sessionsPerWeek, draft.splitType)}
         </p>
@@ -548,7 +548,7 @@ function PreviewStep({
       </div>
 
       <div>
-        <Eyebrow>Wat er in je planning verandert</Eyebrow>
+        <Eyebrow tone="var(--color-ink-dim)">Wat er in je planning verandert</Eyebrow>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{proposal.explanation}</p>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{proposal.consequences}</p>
       </div>

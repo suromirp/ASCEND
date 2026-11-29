@@ -6,7 +6,6 @@
 
 import { formatShortDateNL } from '../../utils/dates';
 import { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Icon } from '../icons';
 import { ExerciseArtButton } from '../ExerciseArtButton';
 import { Eyebrow } from '../ui';
@@ -14,7 +13,6 @@ import { useForgeWords } from '../useForgeWords';
 import { refillText } from '../../engine/forgeWords';
 import { ExerciseChart } from './ExerciseChart';
 import { TrendSpark } from './TrendSpark';
-import type { OneRmReading } from '../../models/metrics';
 import { TextButton } from '../TextButton';
 import { compareExercise, forgePoints, trendValues, type Comparison, type ForgePoint } from '../../engine/forgeHistory';
 import { deltaText, deltaTone, extraText, extraTone, topSetText, valueKind, valueText, type DeltaTone } from '../../engine/forgeText';
@@ -36,7 +34,6 @@ export function ExerciseRow({
   weeks,
   showExtras,
   showTrendLines,
-  macroFactor,
   open,
   onToggle,
   onHistory,
@@ -49,7 +46,6 @@ export function ExerciseRow({
   showExtras: boolean;
   // Het kleine lijntje in de rij en de grafiek in de opengeklapte rij.
   showTrendLines: boolean;
-  macroFactor?: OneRmReading[];
   open: boolean;
   onToggle: () => void;
   onHistory: () => void;
@@ -109,7 +105,7 @@ export function ExerciseRow({
         <>
           {showTrendLines && (
             <div className="pb-3">
-              <ExerciseChart view={view} mode={mode} bodyKg={bodyKg} today={today} macroFactor={macroFactor} height={90} />
+              <ExerciseChart view={view} mode={mode} bodyKg={bodyKg} today={today} height={90} />
             </div>
           )}
           <ExerciseDetail view={view} kind={kind} bodyKg={bodyKg} today={today} cmp={cmp} showExtras={showExtras} onHistory={onHistory} />
@@ -146,7 +142,6 @@ function Cell({ label, point, status = 'ok', today, kind, view, bodyKg, showExtr
 
 function ExerciseDetail({ view, kind, bodyKg, today, cmp, showExtras, onHistory }: { view: ExerciseView; kind: ValueKind; bodyKg: number | undefined; today: string; cmp: Comparison; showExtras: boolean; onHistory: () => void }) {
   const words = useForgeWords();
-  const navigate = useNavigate();
   const { history, next, strengthKg, weightMismatch } = view;
   const exercise = history.exercise;
   const [m1, m2] = cmp.moments;
@@ -222,11 +217,6 @@ function ExerciseDetail({ view, kind, bodyKg, today, cmp, showExtras, onHistory 
         </div>
       )}
       {missing && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{missing}</p>}
-      {refill && (
-        <TextButton onClick={() => navigate('/koppelen/macrofactor')} className="self-start text-left" icon="verder">
-          MacroFactor opnieuw inlezen
-        </TextButton>
-      )}
       <TextButton onClick={onHistory} className="self-start text-left" icon="verder">
         Hele geschiedenis van {history.name}
       </TextButton>

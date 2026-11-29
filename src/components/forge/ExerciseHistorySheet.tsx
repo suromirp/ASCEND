@@ -1,7 +1,6 @@
 // ASCEND: de volledige geschiedenis van een oefening op Forge, in een onderblad
 // (Sheet, dus de terugknop sluit het). Bovenaan de grafiek, daaronder elke training
-// met de datum, de zwaarste set, het volume en de 1RM van ASCEND en die van
-// MacroFactor als die er is. Het rekenwerk staat in engine/forgeHistory.ts.
+// met de datum, de zwaarste set, het volume en de 1RM van ASCEND. Het rekenwerk staat in engine/forgeHistory.ts.
 
 import { formatShortDateNL } from '../../utils/dates';
 import { useMemo } from 'react';
@@ -11,7 +10,6 @@ import { historyRows, isRepsBased } from '../../engine/forgeHistory';
 import { repsLabel, topSetText } from '../../engine/forgeText';
 import type { ExerciseView } from '../../engine/strengthHistory';
 import type { OneRmView } from '../../engine/strengthSettings';
-import type { OneRmReading } from '../../models/metrics';
 import { kgLabel } from '../../utils/kg';
 
 
@@ -20,7 +18,6 @@ export function ExerciseHistorySheet({
   mode,
   bodyKg,
   today,
-  macroFactor,
   onClose,
 }: {
   view: ExerciseView;
@@ -28,13 +25,11 @@ export function ExerciseHistorySheet({
   bodyKg: number | undefined;
   today: string;
   // De 1RM van deze oefening uit de MacroFactor-export, oudste eerst; leeg als er geen is of de regel uit staat.
-  macroFactor?: OneRmReading[];
   onClose: () => void;
 }) {
   const { history } = view;
   const exercise = history.exercise;
-  const rows = useMemo(() => historyRows(view, macroFactor), [view, macroFactor]);
-  const hasMacroFactor = rows.some((r) => r.macroFactorKg !== undefined);
+  const rows = useMemo(() => historyRows(view), [view]);
 
   const repsLed = isRepsBased(view);
   const oldest = rows[rows.length - 1];
@@ -48,7 +43,7 @@ export function ExerciseHistorySheet({
       onClose={onClose}
     >
       <div className="flex flex-col gap-4 pb-4">
-        <ExerciseChart view={view} mode={mode} bodyKg={bodyKg} today={today} macroFactor={macroFactor} height={110} />
+        <ExerciseChart view={view} mode={mode} bodyKg={bodyKg} today={today} height={110} />
 
         <div className="flex flex-col">
           {rows.map((r) => {
@@ -73,15 +68,11 @@ export function ExerciseHistorySheet({
                   {r.volumeKg !== undefined && <span>Volume {kgLabel(r.volumeKg, 0)}</span>}
                   <span>{r.workSetCount} {r.workSetCount === 1 ? 'werkset' : 'werksets'}</span>
                   {r.ascendKg !== undefined && <span>1RM ASCEND {kgLabel(r.ascendKg)}</span>}
-                  {r.macroFactorKg !== undefined && <span>1RM MacroFactor {kgLabel(r.macroFactorKg)}</span>}
                 </div>
               </div>
             );
           })}
         </div>
-        {!repsLed && !hasMacroFactor && macroFactor !== undefined && macroFactor.length > 0 && (
-          <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>MacroFactor heeft geen 1RM op de dagen van deze trainingen.</p>
-        )}
       </div>
     </Sheet>
   );

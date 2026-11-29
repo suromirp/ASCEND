@@ -73,7 +73,6 @@ import { WeeklyQuestionCard } from '../components/WeeklyQuestionCard';
 import { reviewWeekToShow, morningCheckInMode, showWeeklyQuestion } from '../engine/overviewSettings';
 import { leaveLabelOn } from '../engine/leave';
 import { coachLineForToday } from '../engine/coach';
-import { useMacroFactorLinked } from '../state/useMacroFactor';
 import { CoachCard } from '../components/CoachCard';
 import { LegEaseCard } from '../components/LegEaseCard';
 import { InfluenceMoveCard } from '../components/influence/InfluenceMoveCard';
@@ -272,11 +271,10 @@ function TodayContent() {
   // The order card has its own say; the old tip only for what it doesn't cover.
   const concurrentTrainingTip = dayOrderAdvice ? null : suggestSameDayOrder(todaySessions, templateById);
   // The mission's three key numbers; the pace comes from the latest test run.
-  const macroFactorLinked = useMacroFactorLinked();
   const paces = useMemo(() => pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces, [sessionLogs, settings]);
   const recentPaceOfRuns = primaryTemplate ? recentRunPace(sessionLogs, primaryTemplate.id, today) : undefined;
   const mission = primary && primaryTemplate
-    ? missionFacts(primaryTemplate.id, buildSessionBrief(primaryTemplate, primary.scheduledDate, program, { templates, macroFactor: macroFactorLinked }), paces, plannedRowMinutes(primary, primaryTemplate, program), recentPaceOfRuns?.range, recentPaceOfRuns?.runs)
+    ? missionFacts(primaryTemplate.id, buildSessionBrief(primaryTemplate, primary.scheduledDate, program, { templates }), paces, plannedRowMinutes(primary, primaryTemplate, program), recentPaceOfRuns?.range, recentPaceOfRuns?.runs)
     : undefined;
   // Morgen uit het dagbeeld, zoals de balk: wat je vandaag al deed staat er niet meer, ook na zondag.
   const tomorrow = tomorrowEntryOf(plan.day(addDays(today, 1)), program);

@@ -26,7 +26,10 @@ export function CalibrationBody({ view }: { view: CalibrationView }) {
       {view.caveats.length > 0 && (
         <ul className="flex flex-col gap-1.5" aria-label="Voorbehoud">
           {view.caveats.map((c) => (
-            <li key={c} className="text-sm leading-relaxed" style={{ color: 'var(--color-warning)' }}>{c}</li>
+            <li key={c} className="flex gap-2 text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>
+              <span aria-hidden="true" className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: 'var(--color-warning)' }} />
+              <span>{c}</span>
+            </li>
           ))}
         </ul>
       )}
