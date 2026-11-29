@@ -36,7 +36,8 @@ describe('herhalingen schatten bij een ander gewicht', () => {
     const up = typeWeight(ex, 'r0', 70);
     const down = typeWeight(ex, 'r0', 50);
     expect(up.rows[0].reps).toBe(expectedReps(STRENGTH, 70, 2));
-    expect(down.rows[0].reps).toBe(expectedReps(STRENGTH, 50, 2));
+    // Lichter geeft meer, maar nooit boven de bovenkant van het bereik (I-190): 9 tot 11 vraagt hoogstens 11.
+    expect(down.rows[0].reps).toBe(Math.min(11, expectedReps(STRENGTH, 50, 2)));
     expect(up.rows[0].reps!).toBeLessThan(10);
     expect(down.rows[0].reps!).toBeGreaterThan(10);
     expect(up.rows[0].repsEstimated).toBe(true);
@@ -69,9 +70,12 @@ describe('herhalingen schatten bij een ander gewicht', () => {
     expect(after.rows[2].reps).toBe(expectedReps(STRENGTH * 0.97 ** 2, 70, 2));
   });
 
-  it('begrensd tussen 1 en 30, naar beneden afgerond', () => {
+  it('begrensd tussen 1 en 30, naar beneden afgerond; met een bereik hoogstens de bovenkant', () => {
     const light = typeWeight(bench(three()), 'r0', 20);
-    expect(light.rows[0].reps).toBe(RECKON_MAX_REPS);
+    expect(light.rows[0].reps).toBe(11);
+    // Een open doel heeft geen bovenkant: daar is 30 de grens.
+    const open = typeWeight(bench(three().map((r) => ({ ...r, target: { ...r.target, open: true } }))), 'r0', 20);
+    expect(open.rows[0].reps).toBe(RECKON_MAX_REPS);
     const heavy = typeWeight(bench(three()), 'r0', 120);
     expect(heavy.rows[0].reps).toBe(1);
   });

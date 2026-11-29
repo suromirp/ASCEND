@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { exerciseById } from '../data/exercises';
-import { applyWeight, carryChange } from './forgeInput';
-import { linesPerSet, type ForgeEvent } from './forgeLog';
+import { applyReps, applyWeight, carryChange } from './forgeInput';
+import { appendEvents, deriveChanges, linesPerSet, type ForgeEvent } from './forgeLog';
 import { cappedReps, reckonAfterTick, reckonWeight, type ReckonContext } from './forgeReckon';
 import { tickRow, type WorkoutExercise, type WorkoutRow } from './forgeWorkout';
 import { REPS_ROOM } from './prescriptionCheck';
@@ -49,9 +49,9 @@ describe('hulp 41 in set 2: de open sets blijven binnen het bereik', () => {
     });
   }
 
-  it('de set die je zelf veranderde mag de schatting tonen, ook boven de bovenkant', () => {
+  it('ook de set die je zelf veranderde blijft binnen het bereik (I-190)', () => {
     const after = typeSecondSet(training(), -41, true, ctx('equal'));
-    expect(after.rows[1].reps).toBeGreaterThan(13);
+    expect(after.rows[1].reps).toBe(13);
   });
 
   it('invariant: een open set die Forge aanpast krijgt nooit meer dan de bovenkant plus de marge, behalve open of tot falen', () => {
@@ -106,5 +106,72 @@ describe('de redenen in het verloop', () => {
     const reason = linesPerSet([ev], { view: 'wijzigingen' })[0].lines[0].reason;
     expect(reason).toBe('Zwaarder gezet omdat set 3 beter ging dan Forge vroeg.');
     expect(reason).not.toContain('gepland');
+  });
+});
+
+// I-190: met Wijzigingen doorvoeren op Gelijke sets (carryMode equal) schuift een set alleen mee als hij precies gelijk
+// stond. Staan set 3 en set 4 verschillend (hulp 36 en 43) en zet je ze elk zelf op hulp 50, dan is elk de set die je
+// veranderde, en die kreeg de ruwe schatting: 20 en 16 bij 11 tot 13.
+describe('I-190: hulp 50 in twee sets die je elk zelf verandert, met Gelijke sets', () => {
+  const differing = (strengthKg: number): WorkoutExercise => {
+    const ex = training(strengthKg);
+    return { ...ex, rows: ex.rows.map((r) => (r.id === 'r3' ? { ...r, weightKg: -43 } : r)) };
+  };
+  const typeSet = (ex: WorkoutExercise, rowId: string, kg: number, c: ReckonContext) => {
+    const changed = applyWeight(ex, rowId, kg, false, undefined, -400);
+    return reckonWeight(ex, carryChange(ex, changed, rowId, 'weightKg'), rowId, c);
+  };
+
+  for (const workSets of ['equal', 'descending'] as const) {
+    it(`de set die je zelf lichter zet krijgt hoogstens de bovenkant van het bereik (${workSets})`, () => {
+      for (const strengthKg of [50, 60, 70, 85]) {
+        let ex = typeSet(differing(strengthKg), 'r2', -50, ctx(workSets));
+        ex = typeSet(ex, 'r3', -50, ctx(workSets));
+        const [three, four] = [ex.rows[2], ex.rows[3]];
+        expect(three.weightKg).toBe(-50);
+        expect(four.weightKg).toBe(-50);
+        expect(three.reps!, `${strengthKg}`).toBeLessThanOrEqual(13);
+        expect(four.reps!, `${strengthKg}`).toBeLessThanOrEqual(13);
+      }
+    });
+  }
+
+  it('zwaarder dan het bereik toont de set die je veranderde nog wat je verwacht, onder de onderkant', () => {
+    const ex = typeSet(differing(60), 'r2', -6, ctx('equal'));
+    expect(ex.rows[2].reps!).toBeLessThan(11);
+  });
+});
+
+describe('I-190: de reden in het verloop past bij wat er veranderde', () => {
+  const c = ctx('equal');
+  let n = 0;
+  const id = () => `fe${n++}`;
+  const typeKg = (ex: WorkoutExercise, rowId: string, kg: number) => reckonWeight(ex, carryChange(ex, applyWeight(ex, rowId, kg, false, undefined, -400), rowId, 'weightKg'), rowId, c);
+  const reasons = (log: ForgeEvent[]) => linesPerSet(log, { view: 'wijzigingen' })[0].lines.map((l) => `${l.set}: ${l.reason}`);
+
+  it('alleen het gewicht veranderd: zelf het gewicht, Forge de herhalingen', () => {
+    const before = training(70);
+    const after = typeKg(before, 'r2', -50);
+    const log = deriveChanges([before], [after], { kind: 'eigen', edited: { slot: 's', rowId: 'r2' } }, 1000, id);
+    // Set 3 zelf op hulp 50, set 4 schoof mee (gelijk gewicht en herhalingen); in beide zette Forge de herhalingen.
+    expect(reasons(log)).toEqual(['3: Gewicht zelf aangepast, herhalingen door Forge meegerekend.', '4: Doorgevoerd vanuit set 3, herhalingen door Forge meegerekend.']);
+  });
+
+  it('herhalingen die je zelf typt heten zelf aangepast', () => {
+    const before = training(70);
+    const after = carryChange(before, applyReps(before, 'r2', 10), 'r2', 'reps');
+    const log = deriveChanges([before], [after], { kind: 'eigen', edited: { slot: 's', rowId: 'r2' } }, 1000, id);
+    expect(reasons(log)[0]).toBe('3: Zelf aangepast.');
+  });
+
+  it('eerst het gewicht en daarna zelf de herhalingen, binnen een minuut: de laatste stap telt', () => {
+    const start = training(70);
+    const kg = typeKg(start, 'r2', -50);
+    const cause = { kind: 'eigen' as const, edited: { slot: 's', rowId: 'r2' } };
+    let log = appendEvents([], deriveChanges([start], [kg], cause, 1000, id));
+    const typed = applyReps(kg, 'r2', 11);
+    log = appendEvents(log, deriveChanges([kg], [typed], cause, 2000, id));
+    expect(reasons(log)).toContain('3: Zelf aangepast.');
+    expect(reasons(log)).toContain('4: Doorgevoerd vanuit set 3, herhalingen door Forge meegerekend.');
   });
 });

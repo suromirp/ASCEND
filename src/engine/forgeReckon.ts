@@ -186,10 +186,11 @@ export function reckonWeight(before: WorkoutExercise, after: WorkoutExercise, ro
     if (r.id !== rowId && r.edited) return r;
     const estimated = estimateRepsAt(after, r.id, r.weightKg, ctx);
     if (estimated === undefined) return r;
-    // Een set die vanzelf meeging (niet de set die jij veranderde) blijft binnen het bereik van het voorschrift:
-    // bij een veel lichter gewicht is de schatting 20 of meer, maar de set vraagt de bovenkant. Een open of
-    // tot-falen-set heeft geen bovenkant.
-    const reps = r.id !== rowId ? cappedReps(r, estimated) : estimated;
+    // Elke set blijft binnen het bereik van het voorschrift, ook de set die jij veranderde: bij een veel lichter
+    // gewicht is de schatting 20 of meer, maar de set vraagt de bovenkant (I-178, I-190: met Gelijke sets is elke set
+    // die je op hulp 50 zet de set die je veranderde). Doe je er meer, dan rekent Forge na het afvinken mee. Onder de
+    // onderkant blijft de schatting staan: dat zegt dat het gewicht te zwaar is. Open of tot falen heeft geen bovenkant.
+    const reps = cappedReps(r, estimated);
     changed = true;
     return { ...r, reps, forgeReps: reps, ...(r.edited ? { repsEstimated: true } : {}) };
   });

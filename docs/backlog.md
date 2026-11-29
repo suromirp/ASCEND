@@ -7,7 +7,8 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-189. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-190. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+- [I-190] (29 november, coördinator) Oorzaak van hulp 50 kg x 20 en x 16 bij een optrekoefening met hulp (I-178) is niet gevonden: de eigenaar heeft Wijzigingen doorvoeren op Gelijke sets (carryMode equal), en alleen shift gaf het. Stappen bij calisthenics staat aan.
 - [I-187] (29 november, eigenaar) Warming-up kracht: de teller "2 van 2" weg, alleen de balk blijft. Hij telde Op temperatuur niet mee en klopte niet met de drie zichtbare stappen.
 - [I-188] (29 november, eigenaar) Adviesregel op de Briefing leest verkeerd als de lus genoeg haalt: "je lus haalt 400 van je 110 hoogtemeters" (`engine/placeAdvice.ts`, de regel met 'Doe het hier'). Wordt: "Doe het hier: je lus haalt 400 m, je training vraagt 110." Test op de zin.
 - [I-189] (29 november, eigenaar) De IJkset-kaart in Forge heeft meer dan één mint accent; één accent overhouden, de rest gedempt.
