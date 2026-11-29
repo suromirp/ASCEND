@@ -8,12 +8,12 @@
 //   resolveLongerForDrive(raw): 'on' | 'off'                      de instelling Langer maken voor de rit, advies aan
 //   longerForDriveOffer(input): LongerForDriveOffer | undefined    of het voorstel er staat, met de getallen
 //   longerForDriveProposal(offer, at, id): PlanChangeProposal      wat Akkoord schrijft (één 'keep' met de nieuwe lengte)
-//   longerForDriveText(offer, stand): { line, sub, why }           de teksten
+//   longerForDriveText(offer, advice): { line, key?, sub, why }    de teksten
 //   parseLongerDeclines(raw): string[] | undefined                 Liever niet, per training (id van de rij)
 
 import type { PlanChangeProposal } from '../models/planChange';
 import type { PlannedSession, SessionLog } from '../models/training';
-import type { PlaceAdvice, PlaceAdviceSpot } from './placeAdvice';
+import { keyReason, type PlaceAdvice, type PlaceAdviceSpot } from './placeAdvice';
 
 export type LongerForDriveSetting = 'on' | 'off';
 export const LONGER_FOR_DRIVE_ADVICE: LongerForDriveSetting = 'on';
@@ -84,12 +84,17 @@ export function longerForDriveProposal(offer: LongerForDriveOffer, at: string, i
   };
 }
 
-export function longerForDriveText(offer: LongerForDriveOffer, advice: PlaceAdvice): { line: string; sub: string; why: string } {
+// De getallen staan één keer: de rijtijd, Z en de lengte nu staan al in de zin van regel 0 (de reden in Waarom dit
+// advies) en in het blok; de alinea erbij noemt alleen wat nieuw is, de factor en de weg terug (I-192). Is de
+// training een sleuteltocht, dan zegt het blok in één zin waarom juist deze de rit waard is (regel K, I-193).
+export function longerForDriveText(offer: LongerForDriveOffer, advice: PlaceAdvice): { line: string; key?: string; sub: string; why: string } {
   const near = advice.kind === 'advice' && advice.stand === 'nearer' && advice.spot ? advice.spot.name : undefined;
+  const key = advice.kind === 'advice' && advice.key ? keyReason(advice.key) : undefined;
   return {
     line: `Maak hem ${offer.toMinutes} minuten en rijd naar ${offer.spot.name}, dan loont de rit.`,
+    ...(key ? { key } : {}),
     sub: `Nu duurt hij ${offer.fromMinutes} minuten. Zonder Akkoord blijft hij zo en train je ${near ? `bij ${near}` : 'thuis'}.`,
-    why: `De rit naar ${offer.spot.name} is ${offer.spot.minutes} minuten enkele reis. Je stelde in dat de rit loont vanaf ${offer.factor} keer de rijtijd, dat is ${offer.toMinutes} minuten. Deze training duurt ${offer.fromMinutes}.`,
+    why: `Je stelde in dat de rit loont vanaf ${offer.factor} keer de rijtijd. Akkoord maakt alleen deze training langer, en Ongedaan maken zet hem terug.`,
   };
 }
 

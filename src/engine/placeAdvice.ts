@@ -42,6 +42,7 @@ import { templateSport } from './sports';
 import { hasRole } from './templateRoles';
 import { WALKABLE_ROAD_KM, driveMinutes, roadKm, straightKm, walkMinutes } from './trainingSpots';
 import { keyHikeOf, type KeyHike } from './keyHike';
+import { plannedMinutesOf } from './substitutions';
 import type { Program } from '../models/program';
 
 // ---------- Constanten ----------
@@ -299,7 +300,8 @@ export function outdoorClock(input: { date: string; tripDate?: string; logs?: re
 }
 
 // Is deze training de eerstvolgende die de klok kan halen (een wandeling, of een loop met daling boven het
-// thuisplafond, lang genoeg voor de rit)? Een overgeslagen of al gelogde training telt niet.
+// thuisplafond, lang genoeg voor de rit)? Een overgeslagen of al gelogde training telt niet. De lengte is die van Week
+// (substitutions.ts#plannedMinutesOf): een rij die Langer en rijd al langer maakte telt met die lengte (I-195).
 function isFirstEligible(input: PlaceAdviceInput, factor: number, driveMin: number): boolean {
   const { sessionId, plannedSessions, templates } = input;
   if (!sessionId || !plannedSessions || !templates) return true;
@@ -315,7 +317,7 @@ function isFirstEligible(input: PlaceAdviceInput, factor: number, driveMin: numb
     if (!t) continue;
     const asked = Math.max(0, t.outdoorTarget?.targetElevationM ?? 0);
     const kind = walkKind(t) === 'walk' ? 'walk' : templateSport(t) === 'running' && !carries(t, 'hills') && asked > HOME_CEILING_M ? 'long' : undefined;
-    if (kind && (t.durationVariants?.full ?? 0) >= factor * driveMin) return false;
+    if (kind && plannedMinutesOf(p, t, input.program) >= factor * driveMin) return false;
   }
   return true;
 }
@@ -399,8 +401,8 @@ export function placeAdvice(input: PlaceAdviceInput): PlaceAdvice {
   return { kind: 'advice', stand: 'drive', rule: key ? 'K' : clockDue ? 'D' : rule, spot: drive, ...(key ? { key } : {}), reason: `${why} ${minutes} minuten loont ${drive.minutes} minuten rijden.` };
 }
 
-// De reden van een sleuteltocht, het droge feit eerst.
-function keyReason(key: KeyHike): string {
+// De reden van een sleuteltocht, het droge feit eerst. Ook in het blok Langer en rijd (engine/longerForDrive.ts, I-193).
+export function keyReason(key: KeyHike): string {
   return key.kind === 'rehearsal'
     ? 'Dit is je generale repetitie: je test je spullen, je eten en je tempo op een echt pad.'
     : `Dit is je eerste tocht met je tochtgewicht van ${formatNumberNL(key.tripPackKg, 1)} kg: test je rugzak op een echt pad.`;
