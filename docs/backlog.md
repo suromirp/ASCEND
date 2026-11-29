@@ -52,13 +52,10 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
-<<<<<<< HEAD
 - Hoogtemeters met precisie, stap 2 en de instelling: hoogte uit de tegels van Mapterhorn met PDOK-controle in Nederland, tijdsgrens en terugval op de routeplanner (`2026-11-29-hoogte-uit-tegels.md`); instelling Hoogtemeters bij twijfel (`2026-11-29-hoogtemeters-bij-twijfel.md`) (29 november)
-=======
 - [I-203] De rij in Jouw dag op Vandaag toont bij een overgeslagen rij na Langer en rijd nog de lengte van… (29 november, 6256fdf)
 - [I-30] Samen 14 november, rest (29 november, 43d1ebd)
 - [I-198] Na Langer en rijd en dan overslaan toont de overgeslagen rij in Week de lengte van het sjabloon in… (29 november, 43d1ebd)
->>>>>>> origin/main
 - [I-202] De drie vervangers in de warming-up krijgen sportschoolnamen (29 november, 883f113)
 - [I-201] Ondergrond (29 november, 621d32a)
 - [I-200] De avond ervoor, plek (29 november, 621d32a)
