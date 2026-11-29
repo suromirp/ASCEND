@@ -60,10 +60,6 @@ Je hebt hier nog niets voor gelogd. Ging hij niet door, dan komt hij op overgesl
 [knop: Niet nu]
 
 --- kaart 8 ---
-Back-up
-Tijd voor je back-up.
-Je hebt nog geen back-up. Je 13 trainingen staan alleen op deze telefoon.
-[knop: Niet nu]
-[knop: Back-up maken]
+[knop: 13 trainingen alleen hierBack-up]
 [knop: “Look within. Within is the fountain of good, and it will ever bubble up, if thou wilt ever dig.”] (aria: Nederlandse vertaling tonen)
 [knop: Marcus Aurelius · Meditations 7.59]

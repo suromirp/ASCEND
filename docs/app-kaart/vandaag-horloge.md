@@ -48,10 +48,6 @@ Doeltijd 10 km: 45:00 vraagt meer dan je test laat zien
 [knop: Bekijk]
 
 --- kaart 7 ---
-Back-up
-Tijd voor je back-up.
-Je hebt nog geen back-up. Je 13 trainingen staan alleen op deze telefoon.
-[knop: Niet nu]
-[knop: Back-up maken]
+[knop: 13 trainingen alleen hierBack-up]
 [knop: “If you want to improve, be content to be thought foolish and stupid with regard to external things.”] (aria: Nederlandse vertaling tonen)
 [knop: Epictetus · Enchiridion 13]
