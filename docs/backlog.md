@@ -8,13 +8,10 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 
 ## Inbox
 Hoogste code: I-191. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
-- [I-191] (29 november, coördinator) De vaste forge-doorloop van Lookout was rood: de stand `state-kracht.json` is van 31 oktober en op de echte datum legt de app het blad "Rustiger instap" over het scherm. De kit zet nu de vaste klok van de standen (`kit/lib.mjs#KLOK`, zelfde als de tekstkaart); een back-up met een pad houdt de echte klok.
-- [I-183] (29 november, Lookout bouwronde B, mag) Bij een heuveltraining viel Heen en weer weg met de nagebootste data; de Briefing zegt nu "Heen en weer lukte niet, dit is een Rondje." De oorzaak is niet gemeten. Uitgezocht (29 november, bouwronde D, geen code gewijzigd): de hellingzoeker is niet te streng. `proposeSimple` met nagemaakte hellingen van 8 tot 50 m, afstanden 3, 5 en 8 km en 110 of 300 m haalt altijd een lus. Alleen als de routelijn geen hoogte (`ele`) heeft, geeft `composeSimple` niets terug (`climbOnLine` vindt geen helling) en valt Heen en weer stil terug op Rondje. BRouter en Valhalla geven allebei hoogte, dus de nagebootste route van Lookout bouwronde B had waarschijnlijk geen `ele` (niet bevestigd, die data is weg). Open: de foutzin zegt dan "Geen helling gevonden die past" terwijl de hoogte ontbrak; een eigen reden voor een route zonder hoogte is een kleine engine-wijziging op `PlanOutcome`, pas doen als dat in de praktijk voorkomt.
 - [I-185] (29 november, besluit advies-eerst) Het voorstel met Akkoord "maak hem langer en rijd" bestaat nog niet: de plekregel zegt alleen dat de rit niet loont als de training te kort is. Bouwen als voorstel, nooit stil.
 - [I-186] (29 november, besluit advies-eerst) De plekregel herkent een sleuteltocht nog niet (generale repetitie, eerste keer met tochtgewicht); die zou de buitenklok voor moeten gaan.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 - [I-104] Zin "Je rustige loop van <dag> krijgt dan geen korte test meer." (I-99) niet op het scherm gezien; alleen in tests. Bij de volgende Lookout meenemen.
-- [I-103] Token voor de zachte mint vulling (Warden 21 november, mag): de 18%-vulling van Akkoord staat nu in StepProposalNotice en CalibrationNotice; komt hij een derde keer terug, maak dan een token `--color-action-soft` in `src/index.css`.
 - [I-76] Luchtfoto buiten Nederland en Frankrijk (eigenaar 16 november 08:51): "waarom hebben we geen betere satellietfoto hier, je kan echt niet inzoomen". Buiten NL en FR valt de luchtfoto terug op EOX (Sentinel-2, ongeveer 10 m per pixel). Onderzoek per land een open nationale luchtfoto zoals PDOK en IGN (Portugal: de orthofoto van DGT; Spanje: PNOA van IGN-ES), met licentie, naamsvermelding en grensvlak volgens de valkuilen in koppelingen-en-data; daarna een vlak per land zoals NL en FR. Scout eerst, dan Sherpa.
 
 - [I-10] Profielendoorloop 14 november (verslagen in `docs/profielen/2026-11-14-*.md` op de branches `claude/profiel-*`; vier van vijf binnen, ziek-vakantie loopt). Moet, gegroepeerd, in volgorde van bouwen:
@@ -61,6 +58,9 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-103] Token voor de zachte mint vulling (29 november, 4819448)
+- [I-183] Bij een heuveltraining viel Heen en weer weg met de nagebootste data; de Briefing zegt nu "Heen en… (29 november, 4819448)
+- [I-191] De vaste forge-doorloop van Lookout was rood (29 november, 4819448)
 - [I-190] Hulp 50 kg x 20 en x 16: de set die je zelf verandert blijft nu binnen het bereik, verloop zegt "herhalingen door Forge meegerekend" (29 november, aa61a1c)
 - [I-184] clearTrainingPlace zet de cache niet terug als het wissen in IndexedDB mislukt; dan toont het… (29 november, f598dfd)
 - [I-189] De IJkset-kaart in Forge heeft meer dan één mint accent; één accent overhouden, de rest gedempt (29 november, f598dfd)
