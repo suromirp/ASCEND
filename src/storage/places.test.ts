@@ -6,12 +6,12 @@ import { MetaRepo, wipeAllData } from './database';
 import { runBootMigrations } from './bootMigrations';
 import { buildBackupEnvelope } from './backupExport';
 import { normalizeBackupToCurrentModel } from './backupNormalize';
-import { buildImportPreview } from './backupPreview';
+import { buildImportPreview, placesImportNote } from './backupPreview';
 import { createImportPlan, createPreImportSnapshot, applyImportPlan, listSnapshots, restoreSnapshot } from './backupApply';
 import { defaultActionsForMode, defaultPlanPolicyForMode } from './backupMerge';
 import { CURRENT_BACKUP_SCHEMA_VERSION } from './backupTypes';
 import { CURRENT_SCHEMA_VERSION, migrateExport, migratePlaces, migrateSavedRoutes, type AscendExport } from './migrations';
-import { OLD_START_POINT_KEY, PLACES_KEY, SAVED_ROUTES_KEY, clearHome, loadPlaces, loadSavedRoutes, migrateStartPointToHome, readPlaceStore, removePlace, removeRoute, savePlace, saveRoute, setHomePoint, type PlacesMeta } from './places';
+import { OLD_START_POINT_KEY, PLACES_KEY, SAVED_ROUTES_KEY, chooseSavedRoute, keepRouteAtPlace, subscribePlaceStore, clearHome, loadPlaces, loadSavedRoutes, migrateStartPointToHome, readPlaceStore, removePlace, removeRoute, savePlace, saveRoute, setHomePoint, type PlacesMeta } from './places';
 import { clearRouteStartPoint, getRouteStartPoint, saveRouteStartPoint } from './routeStart';
 import { HOME_PLACE_ID, homeFromStartPoint, homeOf, isLoopRoute } from '../engine/places';
 import { chooseStart } from '../engine/routeStart';
@@ -534,5 +534,72 @@ describe('Je plekken: Thuis wissen via removePlace', () => {
     const { meta, data } = fakeMeta({ [PLACES_KEY]: [hill], [OLD_START_POINT_KEY]: OLD_POINT });
     expect(await removePlace('place_hill', meta)).toBe(true);
     expect(data.has(OLD_START_POINT_KEY)).toBe(true);
+  });
+});
+
+describe('een route bij de plek bewaren (besluit 2026-11-29-plekken-routes-bij-de-plek.md)', () => {
+  const lap = [{ lat: 51.9, lon: 5.9 }, { lat: 51.905, lon: 5.9 }, { lat: 51.905, lon: 5.91 }, { lat: 51.9, lon: 5.91 }, { lat: 51.9, lon: 5.9 }];
+  const proposal = { style: 'adventure' as const, source: 'valhalla' as const, points: lap, distanceM: 2400, ascentM: 30 };
+  const choice = { date: '2026-11-30', plannedSessionId: 'ps_9' };
+  const input = { proposal, today: '2026-11-29', choice, newId: 'route_new' };
+
+  it('bewaart de lus bij de plek en een tweede keer niet dubbel', async () => {
+    const { meta, data } = fakeMeta({ [PLACES_KEY]: [hill], [SAVED_ROUTES_KEY]: [] });
+    let heard = 0;
+    const stop = subscribePlaceStore(() => heard++);
+    expect((await keepRouteAtPlace(input, meta))?.kind).toBe('new');
+    expect((await keepRouteAtPlace({ ...input, newId: 'route_other', choice: { date: '2026-12-02', plannedSessionId: 'ps_10' } }, meta))?.kind).toBe('same');
+    stop();
+    const routes = data.get(SAVED_ROUTES_KEY) as SavedRoute[];
+    expect(routes).toHaveLength(1);
+    expect(routes[0]).toMatchObject({ id: 'route_new', routeSource: 'valhalla', style: 'adventure' });
+    expect(routes[0].chosenFor).toEqual([choice, { date: '2026-12-02', plannedSessionId: 'ps_10' }]);
+    // Alleen de echte opslag meldt een wijziging aan de app; een nagemaakte opslag niet.
+    expect(heard).toBe(0);
+  });
+
+  it('twee snelle tikken geven nooit twee routes', async () => {
+    const { meta, data } = fakeMeta({ [PLACES_KEY]: [hill], [SAVED_ROUTES_KEY]: [] });
+    await Promise.all([keepRouteAtPlace(input, meta), keepRouteAtPlace({ ...input, newId: 'route_b' }, meta)]);
+    expect(data.get(SAVED_ROUTES_KEY) as SavedRoute[]).toHaveLength(1);
+  });
+
+  it('een leesfout schrijft niets en geeft geen uitkomst', async () => {
+    const { meta, state } = fakeMeta({ [PLACES_KEY]: [hill] });
+    state.failGet = true;
+    expect(await keepRouteAtPlace(input, meta)).toBeUndefined();
+    expect(state.writes).toBe(0);
+  });
+
+  it('een lus ver van elke plek schrijft niets', async () => {
+    const { meta, state } = fakeMeta({ [PLACES_KEY]: [hill] });
+    const far = { ...proposal, points: lap.map((p) => ({ lat: p.lat + 1, lon: p.lon })) };
+    expect((await keepRouteAtPlace({ ...input, proposal: far }, meta))?.kind).toBe('none');
+    expect(state.writes).toBe(0);
+  });
+
+  it('chooseSavedRoute zet de training bij de route, eens per training', async () => {
+    const { meta, data } = fakeMeta({ [PLACES_KEY]: [hill], [SAVED_ROUTES_KEY]: [loop] });
+    expect(await chooseSavedRoute(loop.id, { date: '2026-11-20', plannedSessionId: 'ps_1' }, meta)).toBe(true);
+    expect(await chooseSavedRoute(loop.id, choice, meta)).toBe(true);
+    expect((data.get(SAVED_ROUTES_KEY) as SavedRoute[])[0].chosenFor).toEqual([{ date: '2026-11-20', plannedSessionId: 'ps_1' }, choice]);
+  });
+
+  it('routeSource wordt gelezen; een oude route zonder blijft geldig, een onbekende waarde valt weg', () => {
+    const [withSource, without, odd] = migrateSavedRoutes([{ ...loop, routeSource: 'brouter' }, { ...loop, id: 'r2' }, { ...loop, id: 'r3', routeSource: 'iets' }]).list ?? [];
+    expect(withSource.routeSource).toBe('brouter');
+    expect(without.id).toBe('r2');
+    expect(without.routeSource).toBeUndefined();
+    expect(odd.id).toBe('r3');
+    expect(odd.routeSource).toBeUndefined();
+  });
+
+  it('het voorbeeld van een import noemt je plekken', () => {
+    expect(placesImportNote({ places: [hill], savedRoutes: [loop] }, 'replace')).toBe('Je plekken worden vervangen door die uit de back-up (één plek, één route).');
+    expect(placesImportNote({ places: [hill, { ...hill, id: 'p2' }] }, 'replace')).toBe('Je plekken worden vervangen door die uit de back-up (2 plekken). Routes bij een plek die blijft, blijven staan.');
+    expect(placesImportNote({ places: [] }, 'replace')).toBe('Deze back-up heeft geen plekken. Je plekken en hun routes gaan weg.');
+    expect(placesImportNote({ savedRoutes: [loop] }, 'replace')).toBe('De routes bij je plekken worden vervangen door die uit de back-up. Je plekken blijven staan; een route zonder plek vervalt.');
+    expect(placesImportNote({}, 'replace')).toBe('Je plekken blijven zoals ze zijn.');
+    expect(placesImportNote({ places: [hill] }, 'keep_current')).toBeUndefined();
   });
 });

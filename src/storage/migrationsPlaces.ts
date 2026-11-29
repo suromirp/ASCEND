@@ -89,6 +89,7 @@ export function readSavedRoute(raw: unknown): SavedRoute | undefined {
     name,
     source,
     ...(raw.style === 'simple' || raw.style === 'adventure' ? { style: raw.style } : {}),
+    ...(raw.routeSource === 'brouter' || raw.routeSource === 'valhalla' ? { routeSource: raw.routeSource } : {}),
     distanceM: Math.round(raw.distanceM),
     ascentM: Math.round(raw.ascentM),
     points,

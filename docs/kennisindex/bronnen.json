@@ -5016,7 +5016,7 @@
    "onderwerpen": [
     "forge"
    ],
-   "kern": "De warming-up van een krachtdag (I-176): per plek een oefening die in je sportschool kan (standaard zonder elastiek), Ruilen onthouden per sportschool, een timer die je zelf start en die bij aflopen afvinkt, Op temperatuur telt niet mee; drie zwakste vervangers nog te controleren.",
+   "kern": "De warming-up van een krachtdag (I-176): per plek een oefening die in je sportschool kan (standaard zonder elastiek), Ruilen onthouden per sportschool, een timer die je zelf start en die bij aflopen afvinkt, Op temperatuur telt niet mee; de drie zwakste vervangers zijn sindsdien goedgekeurd (2026-11-29-warming-up-namen.md).",
    "stand": "geldt",
    "vultAan": [
     "docs/beslissingen/2026-10-23-opwarmen-per-spiergroep.md"
@@ -5069,6 +5069,34 @@
    ],
    "kern": "Na een loop één moment (I-34): de Terugblik zit in het moment (Telt mee bovenaan, je test, Telt mee voor, advies, engine/afterRunMoment.ts), het rustige moment na Hoe ging het?, het Logboek opent bij één training het logblad, de Kennisbank in de tochtmodule op Ascend en een blad Instellen met acht Forge-keuzes tijdens het trainen.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-11-29-warming-up-namen.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "De drie zwakste vervangers van de warming-up zijn goedgekeurd en heten Wall slides, Externe rotatie, duwen tegen de muur en Diepe squat, knie naar voren (I-202); ids blijven gelijk.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-29-warming-up-kracht.md"
+   ]
+  },
+  "docs/beslissingen/2026-11-29-plekken-routes-bij-de-plek.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Bewaar voor deze training bewaart de lus ook bij de plek waar hij begint, nooit dubbel en hoogstens tien per plek; de voorgestelde eigen plek toont zijn bewaarde route als tikrij; Je plekken toont routes als lijnvorm met Wissen; het import-voorbeeld noemt je plekken.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-11-plekken-en-routes.md",
+    "docs/beslissingen/2026-11-24-route-per-training.md"
+   ]
+  },
+  "docs/visie/Ontwerp Plekken rest.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Ontwerp van Cartographer van 29 november 2026 voor de rest van Plekken en routes: route bij de plek, de plek met zijn route in de Briefing, routes op Je plekken en Nieuwe plek vooraf met een pin; besloten in `docs/beslissingen/2026-11-29-plekken-routes-bij-de-plek.md`.",
+   "stand": "achtergrond"
   },
   "docs/beslissingen/2026-11-29-avond-ervoor-onder-de-missie.md": {
    "onderwerpen": [

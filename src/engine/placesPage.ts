@@ -29,3 +29,16 @@ export function cleanPlaceName(raw: string): string | undefined {
   const name = raw.trim().replace(/\s+/g, ' ').slice(0, PLACE_NAME_MAX).trim();
   return name.length > 0 ? name : undefined;
 }
+
+// ---------- Routes bij een plek ----------
+
+// De vraag bij Route wissen: alleen de route gaat weg, de plek en je logs blijven.
+export const ROUTE_WIPE_QUESTION = 'Route wissen? De plek blijft staan.';
+
+// De regel onder een geopende route: wanneer hij gelopen is, uit de logs (engine/places.ts#routeRunDates).
+export function routeRunLine(runDates: readonly string[], dayMonth: (iso: string) => string): string {
+  const n = runDates.length;
+  if (n === 0) return 'Nog niet gelopen';
+  const last = dayMonth(runDates[n - 1]);
+  return n === 1 ? `Gelopen op ${last}` : `${n} keer gelopen, laatst op ${last}`;
+}

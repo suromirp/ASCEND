@@ -321,6 +321,11 @@ function PreviewStep({ preview, deviceEmpty, onConfirm, onBack }: { preview: Imp
           {preview.backupMeta.skillGoalNote}
         </p>
       )}
+      {preview.backupMeta.placesNote && (
+        <p className="rounded-lg border p-2 text-xs" style={{ borderColor: 'var(--color-card-border)', color: 'var(--color-ink)' }}>
+          {preview.backupMeta.placesNote}
+        </p>
+      )}
       {logsSinceBackup > 0 && (
         <p className="rounded-lg border p-2 text-xs" style={{ borderColor: 'var(--color-card-border)', color: 'var(--color-ink)' }}>
           Je hebt na deze back-up nog {logsSinceBackup} {logsSinceBackup === 1 ? 'training' : 'trainingen'} gelogd. Die blijven bewaard.
