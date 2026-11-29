@@ -3,6 +3,9 @@
 // nieuwe naam. Zonder React of opslag; niets hier verandert de planning.
 
 import { PLACE_NAME_MAX, type Place, type SavedRoute } from '../models/place';
+import type { RoutePoint } from '../models/route';
+import { nearestPlace } from './places';
+import { roundExact } from './routeStart';
 
 // Thuis bovenaan, daarna de recentste eerst; bij dezelfde dag de laatst bewaarde eerst.
 export function placesInOrder(places: readonly Place[]): Place[] {
@@ -41,4 +44,31 @@ export function routeRunLine(runDates: readonly string[], dayMonth: (iso: string
   if (n === 0) return 'Nog niet gelopen';
   const last = dayMonth(runDates[n - 1]);
   return n === 1 ? `Gelopen op ${last}` : `${n} keer gelopen, laatst op ${last}`;
+}
+
+// ---------- Nieuwe plek ----------
+
+// Het blad Nieuwe plek: de regel onder de kaart, de foutregel en de uitkomst op de pagina.
+export const NEW_PLACE_PIN_LINE = 'Tik waar je begint.';
+export const NEW_PLACE_FAILED = 'Bewaren lukte niet. Je plek staat er nog niet.';
+export const newPlaceSaved = (name: string) => `Bewaard: ${name}.`;
+
+// Mag Bewaar plek? Zonder pin of naam niet; ligt de pin binnen 300 m van een plek, dan is dat die plek.
+export function newPlaceCheck(pin: RoutePoint | undefined, rawName: string, places: readonly Place[]):
+  | { kind: 'wait' }
+  | { kind: 'near'; line: string }
+  | { kind: 'ready'; name: string } {
+  if (!pin) return { kind: 'wait' };
+  const near = nearestPlace(pin, places);
+  if (near) return { kind: 'near', line: `Hier ligt al ${near.name}.` };
+  const name = cleanPlaceName(rawName);
+  return name ? { kind: 'ready', name } : { kind: 'wait' };
+}
+
+// De plek die bewaard wordt: de bron is de zoektocht als de pin op de treffer staat, anders de kaart.
+// Zonder kenmerken (ontwerp Plekken rest, Stuk 3). `id` en `today` komen van buiten, zodat dit puur blijft.
+export function newPlaceFromPin(pin: RoutePoint, name: string, found: RoutePoint | undefined, today: string, id: string): Place {
+  const at = roundExact(pin);
+  const onHit = !!found && roundExact(found).lat === at.lat && roundExact(found).lon === at.lon;
+  return { id, name, lat: at.lat, lon: at.lon, source: onHit ? 'search' : 'map', createdAt: today };
 }
