@@ -4,6 +4,7 @@
 
 Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen grep op I-nummer. Vaste regels en lessen: `werkwijze.md` (weeklimiet zondag 19:00, squash met fetch-check). Oude standen: git-geschiedenis.
 
+- 29 nov 22:20 eigenaar: hij praat voortaan in de coördinator-chat (session_01LnDpSnViJ8UzvoDNSoakGR), niet meer in de chat ASCEND. Meldingen voor hem gaan daar.
 - Chat ASCEND (eigenaar) is session_01LnDpSjkesdr3Yd8mZZV9XL. Berichten aan sessies: create_trigger met persistent_session_id, run_once_at 1 à 2 min vooruit; nooit fire_trigger.
 - Main fa3310b2 (deploy 873). Vanavond live: I-223 (rustige loop standaard alleen zone 2, b6ae96fa), I-221 (Vandaag drie soorten kaarten, back-up als rij, 1d562d42), eerder I-212, I-216, I-218.
 - Lopend, elk apart squashen met fetch-check (de sessies mogen niet zelf naar main):
