@@ -5069,6 +5069,16 @@
    ],
    "kern": "Na een loop één moment (I-34): de Terugblik zit in het moment (Telt mee bovenaan, je test, Telt mee voor, advies, engine/afterRunMoment.ts), het rustige moment na Hoe ging het?, het Logboek opent bij één training het logblad, de Kennisbank in de tochtmodule op Ascend en een blad Instellen met acht Forge-keuzes tijdens het trainen.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-11-29-avond-ervoor-onder-de-missie.md": {
+   "onderwerpen": [
+    "bediening-en-beweging"
+   ],
+   "kern": "De kaart De avond ervoor staat op Vandaag direct onder de missie, boven de meldingen en Je dag; verder blijft de kaart gelijk (alleen tekst, geen knop, geen accent).",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-11-avond-ervoor.md"
+   ]
   }
  }
 }
