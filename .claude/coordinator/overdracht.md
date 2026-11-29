@@ -4,7 +4,10 @@
 
 - Opdracht coördinator: sporen A1 tot A4 uit het ontwerp Ascend en Logboek minimaal, elk een eigen squash; "Klaar: I-217" pas bij A4. Poorten A1 en A3 Lookout, A2 en A4 Warden en Lookout, Pathfinder na A4. Woorddoelen: wedstrijddoel 70, zonder doel 45, Algemeen sterk 110 (invariant bij A4). Keuzes eigenaar: strook pas bij twee doelen, wedstrijddoel alleen de droge regel ("Op 20 maart ongeveer 49:51"), hoogstens één regel per onderdeel. Niet aanraken: History, Week, Today, training, Briefing, MacroFactor (Q), plekken en routes (R), golden A en C.
 - A1 live: main 372e553, Lookout groen, besluit op genomen, gemeld. Afwijkingen: uitlegregel Wandeling plannen niet in WalkPlanSheet (van R); in het blad Richting staat de zin twee keer.
-- A2 gebouwd (300fb98, hartkaart met cardLine); Sleuteltraining opent het doelblad, niet het dagblad van Week (Week.tsx niet aanraken). Nu: kaart, Warden en Lookout, dan squash. Daarna A3 (andere doelen als rijen) en A4 (trap als stippen).
+- A2 live: main 4f9fbe0 (Warden geen Moet, Mag hersteld 643eb86; Lookout groen, pijltje op 360 hersteld 23c83f7), gemeld (trig_013eLLa9oYMHZadk343aCYzf). Sleuteltraining opent het doelblad, NextStep staat daar bovenaan (Pathfinder Moet).
+- A3 en A4 gebouwd in worktree scratchpad/wt-a3 (branch claude/bouwronde-29nov-t-a3, per ongeluk ook op de remote; verwijderen gaf 403, gemeld). Warden A4: twee Moet (lichter voorstel als volgende stap) hersteld in b71dcb1. Pathfinder verwerkt in fcd5a11 (richtingzin één keer, doelnaam bij weghalen, doelstap vierkant, ahead rand ink-dim). Lookout A3/A4 loopt nog. Squash A3, dan A4 met Klaar: I-217, dan kostenlogboek.
+- Coördinator: wordt een push naar main geweigerd, niet omheen werken maar de commit melden (hij squasht). Tot 19:00 volle kracht, helpers tegelijk, branch na elk stuk pushen.
+- Kaartflake: instellingen-vandaag kan "Bezig…" tonen als twee kaartruns tegelijk lopen; geen echte wijziging.
 - Al van voor: ascend-tocht zegt "Langste dag 0 min van 150 uur" (eenheid?).
 
 ## Bouwronde 29 november Q (branch claude/bouwronde-29nov-q, I-211 tot I-213)
