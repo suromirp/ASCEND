@@ -7,7 +7,7 @@
 // API
 //   resolveLongerForDrive(raw): 'on' | 'off'                      de instelling Langer maken voor de rit, advies aan
 //   longerForDriveOffer(input): LongerForDriveOffer | undefined    of het voorstel er staat, met de getallen
-//   longerForDriveProposal(offer, at, id): PlanChangeProposal      wat Akkoord schrijft (één 'move' op dezelfde dag)
+//   longerForDriveProposal(offer, at, id): PlanChangeProposal      wat Akkoord schrijft (één 'keep' met de nieuwe lengte)
 //   longerForDriveText(offer, stand): { line, sub, why }           de teksten
 //   parseLongerDeclines(raw): string[] | undefined                 Liever niet, per training (id van de rij)
 
@@ -59,8 +59,8 @@ export function longerForDriveOffer(input: LongerForDriveInput): LongerForDriveO
   if (session.status === 'skipped' || session.scheduledDate < input.today) return undefined;
   // Historie: een gelogde training verandert nooit.
   if (input.logs.some((l) => l.plannedSessionId === session.id)) return undefined;
-  // Een lengte die jij zelf koos, is jouw keuze.
-  if (session.lock?.by === 'user' && session.plannedMinutes !== undefined) return undefined;
+  // Een training die jij zelf neerzette of op lengte zette, blijft jouw keuze: Akkoord zou jouw slot vervangen.
+  if (session.lock?.by === 'user') return undefined;
   if ((input.declined ?? []).includes(session.id)) return undefined;
   const from = Math.round(input.minutes);
   const to = advice.pays.minutes;
@@ -68,14 +68,15 @@ export function longerForDriveOffer(input: LongerForDriveInput): LongerForDriveO
   return { id: longerOfferId(session.id), sessionId: session.id, date: session.scheduledDate, fromMinutes: from, toMinutes: to, spot: advice.pays.spot, factor: factor ?? 3 };
 }
 
-// Akkoord: dezelfde dag, een vaste lengte. Zoals elk aangenomen voorstel krijgt de rij het slot van het voorstel.
+// Akkoord: dezelfde dag, een vaste lengte. Een 'keep' met plannedMinutes, geen 'move': een move zet de status op
+// verplaatst. Zoals elk aangenomen voorstel krijgt de rij het slot van het voorstel.
 export function longerForDriveProposal(offer: LongerForDriveOffer, at: string, id: string): PlanChangeProposal {
   const reason = `Langer voor de rit naar ${offer.spot.name}: ${offer.fromMinutes} naar ${offer.toMinutes} minuten.`;
   return {
     id,
     trigger: 'place_longer',
     issue: 'Langer voor de rit',
-    changes: [{ plannedSessionId: offer.sessionId, action: 'move', fromDate: offer.date, toDate: offer.date, plannedMinutes: offer.toMinutes, fromMinutes: offer.fromMinutes, toMinutes: offer.toMinutes, reason, generatedBy: ['engine/longerForDrive.ts', 'PLACE-RULE-0'] }],
+    changes: [{ plannedSessionId: offer.sessionId, action: 'keep', fromDate: offer.date, toDate: offer.date, plannedMinutes: offer.toMinutes, fromMinutes: offer.fromMinutes, toMinutes: offer.toMinutes, reason, generatedBy: ['engine/longerForDrive.ts', 'PLACE-RULE-0'] }],
     alternatives: [],
     consequences: `Hij duurt nu ${offer.toMinutes} minuten.`,
     explanation: reason,

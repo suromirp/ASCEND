@@ -57,6 +57,11 @@ describe('regel K: de sleuteltocht gaat voor de buitenklok', () => {
     expect(a).toMatchObject({ stand: 'home', rule: '0', key: { kind: 'firstPack' }, pays: { minutes: 75, spot: { name: 'Nepberg ver', minutes: 24 } } });
     expect(a.kind === 'advice' && a.reason).toContain('de rit loont vanaf 75 minuten.');
   });
+  it('regel 0 schakelt op het afgeronde getal: 73 minuten is nog te kort, 75 haalt het', () => {
+    const at = (m: number) => placeAdvice(input({ minutes: m, plannedSessions: [plan(own.id, DATE, m)], program: PROGRAM }));
+    expect(at(73)).toMatchObject({ rule: '0', pays: { minutes: 75 } });
+    expect(at(75)).toMatchObject({ stand: 'drive', rule: 'K' });
+  });
   it('pijn en de afbouw gaan voor de sleuteltocht', () => {
     expect(placeAdvice(input({ logs: [fresh, painLog(addDays(TODAY, -2))] }))).toMatchObject({ stand: 'home', rule: 'E' });
     expect(placeAdvice(input({ tripDate: addDays(DATE, 7), program: PROGRAM }))).toMatchObject({ stand: 'home', rule: 'D' });

@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import type { PlannedSession, SessionLog } from '../models/training';
 import type { PlaceAdvice } from './placeAdvice';
+import { applyPlanChangeItems, staleItems } from './proposalEngine';
+import { deriveSessionStatus } from './sessionStatus';
 import { LONGER_DECLINES_MAX, longerForDriveOffer, longerForDriveProposal, longerForDriveText, longerOfferId, parseLongerDeclines, resolveLongerForDrive, withLongerDecline, type LongerForDriveInput } from './longerForDrive';
 
 const SPOT = { name: 'Nepberg ver', minutes: 30 } as NonNullable<Extract<PlaceAdvice, { kind: 'advice' }>['pays']>['spot'];
@@ -29,6 +31,8 @@ describe('longerForDriveOffer', () => {
     expect(longerForDriveOffer(input({ session: { ...SESSION, status: 'skipped' } }))).toBeUndefined();
     expect(longerForDriveOffer(input({ today: '2026-12-06' }))).toBeUndefined();
     expect(longerForDriveOffer(input({ session: { ...SESSION, plannedMinutes: 60, lock: { by: 'user' } } as PlannedSession }))).toBeUndefined();
+    // Ook een rij die je zelf verplaatste zonder lengte: Akkoord zou jouw slot vervangen (Warden).
+    expect(longerForDriveOffer(input({ session: { ...SESSION, status: 'moved', movedFromDate: '2026-12-04', lock: { by: 'user', at: 'x' } } as PlannedSession }))).toBeUndefined();
     // Een slot van een eerder voorstel houdt het niet tegen.
     expect(longerForDriveOffer(input({ session: { ...SESSION, plannedMinutes: 60, lock: { by: 'proposal' } } as PlannedSession }))).toBeDefined();
   });
@@ -51,7 +55,20 @@ describe('longerForDriveProposal en de teksten', () => {
   it('één wijziging op dezelfde dag met de nieuwe lengte', () => {
     const p = longerForDriveProposal(offer, '2026-12-01T08:00:00.000Z', 'pc_1');
     expect(p).toMatchObject({ id: 'pc_1', trigger: 'place_longer', consequences: 'Hij duurt nu 90 minuten.' });
-    expect(p.changes).toEqual([expect.objectContaining({ plannedSessionId: 'ps_1', action: 'move', fromDate: '2026-12-05', toDate: '2026-12-05', plannedMinutes: 90 })]);
+    expect(p.changes).toEqual([expect.objectContaining({ plannedSessionId: 'ps_1', action: 'keep', fromDate: '2026-12-05', toDate: '2026-12-05', plannedMinutes: 90 })]);
+  });
+  it('na Akkoord: zelfde dag, nieuwe lengte, slot van het voorstel, niet verplaatst; de rest onaangeroerd', () => {
+    const p = longerForDriveProposal(offer, '2026-12-01T08:00:00.000Z', 'pc_1');
+    const other = { ...SESSION, id: 'ps_2', scheduledDate: '2026-12-06' } as PlannedSession;
+    const lock = { by: 'proposal' as const, proposalId: 'pc_1', at: '2026-12-01T08:00:00.000Z' };
+    const { sessions, unsupported } = applyPlanChangeItems(p.changes, [SESSION, other], undefined, lock);
+    expect(unsupported).toEqual([]);
+    expect(sessions[0]).toEqual({ ...SESSION, plannedMinutes: 90, lock });
+    expect(sessions[1]).toBe(other);
+    expect(deriveSessionStatus(sessions[0], [], false).wasMoved).toBe(false);
+    expect(staleItems(p.changes, [SESSION, other])).toEqual([]);
+    // Na Akkoord staat het voorstel er niet meer: de lengte haalt de rit.
+    expect(longerForDriveOffer(input({ session: sessions[0], minutes: 90 }))).toBeUndefined();
   });
   it('de zinnen noemen de getallen, zonder gedachtestreepje', () => {
     const t = longerForDriveText(offer, ADVICE);

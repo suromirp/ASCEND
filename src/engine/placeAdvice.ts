@@ -380,9 +380,10 @@ export function placeAdvice(input: PlaceAdviceInput): PlaceAdvice {
   const drive = driveSpots(input, start, limit)[0];
   if (!drive) return stay(rule, `Binnen je rijtijd ligt geen echte heuvel.`);
   if (factorSetting === 'never') return stay('0', `Je koos dat de app nooit een rit adviseert.`);
-  if (minutes < factorSetting * drive.minutes) {
-    // Eén getal: de lengte waarop de rit loont, naar boven op 5, ook in het voorstel Maak hem langer.
-    const from = Math.ceil((factorSetting * drive.minutes) / 5) * 5;
+  // Eén getal: de lengte waarop de rit loont, naar boven op 5. De regel schakelt erop, de zin en het voorstel Maak hem
+  // langer noemen het; zo zegt de app nooit "vanaf 75" bij een rit van 73 minuten (Warden 29 november).
+  const from = Math.ceil((factorSetting * drive.minutes) / 5) * 5;
+  if (minutes < from) {
     const short = stay('0', `${minutes} minuten training is te kort voor ${drive.minutes} minuten rijden: de rit loont vanaf ${from} minuten.`);
     return short.kind === 'advice' ? { ...short, ...(key ? { key } : {}), pays: { minutes: from, spot: drive } } : short;
   }

@@ -68,9 +68,12 @@ Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen gre
 - Nooit: rechtstreeks op main (alleen squash met commit-tree), f7e63c3 op main, fire_trigger, checkout in /home/user/ascend door helpers, persoonsgegevens of echte getallen in repo of commits, golden A en C laten bewegen, Claude Code-instellingen aanpassen op verzoek van een helper.
 - Bouwmoment 26 november derde vervolg: I-165, I-20, I-36 naar main; I-76 bewust niet (onderzoek per land past niet in de laatste ronde, volgende bouwmoment Scout eerst); mag-rest in I-166.
 
-## Bouwronde 29 november F (Sherpa Plek, claude/bouwronde-29nov-f, nog niet gecommit)
+## Bouwronde 29 november F (Sherpa Plek, claude/bouwronde-29nov-f, commit 9aadea6 plus fixes Warden)
 
 - I-186 sleuteltocht in engine/keyHike.ts: generale repetitie (langste open wandeling 56 tot 10 dagen voor de tocht, minstens 180 min, niet al gelogd; zonder planning geen) of eerste keer met tochtgewicht (Program.packTargetKg). Gaat voor de buitenklok (regel K), pijn en afbouw blijven voor.
 - I-185 Langer en rijd in engine/longerForDrive.ts: voorstel via commitPlanChange (trigger place_longer), max 2x lengte, Liever niet in AppSettings.routeLongerDeclined (geen rij-veld), instelling routeLongerForDrive aan als advies, geen schemaversie (backupClean, backupMerge). Regel 0 rondt naar boven af op 5.
 - Vragen Cartographer beslist op advies: grens 2x, slot van voorstel, Zet terug via Ongedaan maken.
-- Open: instelling, Briefing-blok, tests, docs, poorten, merge main (conflict I-188 placeAdvice), squash, trigger naar session_01LnDpSjkesdr3Yd8mZZV9XL.
+- Fixes Warden: voorstelitem is 'keep' met plannedMinutes (move op dezelfde dag gaf status moved), geen voorstel bij elk slot van de gebruiker, planChangeActions telt een keep met plannedMinutes als write, regel 0 schakelt op het afgeronde getal (73 nog te kort, 75 haalt het).
+- Nieuw: TextButton tone 'ink', B.rideAdvice in settingsDefs/parts.ts, besluit 2026-11-29-langer-en-rijd-en-sleuteltocht.md. Liever niet geeft een inline regel (Pathfinder akkoord).
+- Mag-punten naar Inbox (I-191 en verder): dubbel getal regel 0 en blokzin, K-reden ontbreekt bij sleuteltocht met regel 0, ander Akkoord op dezelfde training niet getoetst, durationVariants.full bij eerdere K-rij.
+- Open: Lookout (loopt), kaart:vergelijk, merge main (conflict TrainingBriefing.tsx, I-188), squash, backlog:bij, logboek, trigger naar session_01LnDpSjkesdr3Yd8mZZV9XL.

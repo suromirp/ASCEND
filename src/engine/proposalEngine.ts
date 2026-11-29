@@ -163,8 +163,10 @@ export function applyPlanChangeItems(
           break;
         }
         // A session the proposal shows unchanged ("Benen A erna") is part
-        // of what you agreed to.
-        if (lock && item.plannedSessionId) next = next.map((s) => (s.id === item.plannedSessionId ? { ...s, lock } : s));
+        // of what you agreed to. With plannedMinutes it keeps its day and status
+        // but gets that length (engine/longerForDrive.ts): not a move, so no
+        // screen calls it "verplaatst".
+        if (lock && item.plannedSessionId) next = next.map((s) => (s.id === item.plannedSessionId ? { ...s, ...(item.plannedMinutes ? { plannedMinutes: item.plannedMinutes } : {}), lock } : s));
         break;
       case 'replace':
       case 'reduce':
