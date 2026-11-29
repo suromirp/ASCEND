@@ -9,22 +9,22 @@ describe('announcementFor', () => {
     expect(announcementFor([])).toBeUndefined();
   });
 
-  it('gives a single training its own moment, the coach line and the debrief', () => {
+  it('gives a single training its own moment, the coach line and what it means', () => {
     expect(announcementFor([moment('a', { coachNote: 'Netjes.' })])).toEqual({
-      kind: 'session', title: undefined, coachNote: 'Netjes.', logIds: ['a'], debriefLogId: 'a',
+      kind: 'session', title: undefined, coachNote: 'Netjes.', logIds: ['a'], meaningLogId: 'a',
     });
   });
 
-  it('opens no debrief for a training that was ticked off by itself, also when it cleared a milestone', () => {
+  it('says no meaning for a training that was ticked off by itself, also when it cleared a milestone', () => {
     const auto = announcementFor([moment('a', { auto: true, clearedTitle: 'Tien kilometer' })]);
     expect(auto).toMatchObject({ kind: 'milestone', title: 'Tien kilometer', logIds: ['a'] });
-    expect(auto?.debriefLogId).toBeUndefined();
-    expect(announcementFor([moment('a', { auto: true })])?.debriefLogId).toBeUndefined();
+    expect(auto?.meaningLogId).toBeUndefined();
+    expect(announcementFor([moment('a', { auto: true })])?.meaningLogId).toBeUndefined();
   });
 
-  it('gives several one summary, without coach line or debrief, and the milestone wins', () => {
+  it('gives several one summary, without coach line or meaning, and the milestone wins', () => {
     const several = announcementFor([moment('a', { coachNote: 'x' }), moment('b', { clearedTitle: 'Vijf kilometer' }), moment('c')]);
-    expect(several).toEqual({ kind: 'milestone', title: 'Vijf kilometer', coachNote: undefined, logIds: ['a', 'b', 'c'], debriefLogId: undefined });
+    expect(several).toEqual({ kind: 'milestone', title: 'Vijf kilometer', coachNote: undefined, logIds: ['a', 'b', 'c'], meaningLogId: undefined });
   });
 
   it('calls it a recovery moment only when all of them are recovery', () => {

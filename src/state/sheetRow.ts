@@ -1,8 +1,8 @@
 // ASCEND: de gedeelde rij van bladen en momenten die vanzelf opengaan (I-157, docs/beslissingen/2026-11-26-belangrijk-advies-als-blad.md).
 //
 // Het blad met belangrijk advies (components/FirstAdviceHost.tsx) gaat nooit open als er al een ander blad of moment
-// staat. De bladen die vanzelf opengaan melden zich hier zolang ze open zijn: de terugblik (DebriefSheet), het
-// moment na een training (CompletionMoment), de welkomstvraag om toestemming (PermissionWelcome), een update
+// staat. De bladen die vanzelf opengaan melden zich hier zolang ze open zijn: het moment na een
+// training (CompletionMoment), de welkomstvraag om toestemming (PermissionWelcome), een update
 // (UpdatePrompt, LiveUpdateHost), een wijziging die verscheen (ChangeNotice) en het welkom op een lege app
 // (StartWelcome). Wie zich als eerste meldde, staat vooraan; de anderen blijven gewoon zichtbaar zoals altijd.
 // Alleen het advies wacht: dat verschijnt pas als het zelf vooraan staat. Niets wordt opgeslagen.

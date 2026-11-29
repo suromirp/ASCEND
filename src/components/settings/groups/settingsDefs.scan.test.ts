@@ -66,6 +66,16 @@ describe('groepspagina’s en de verklaringen', () => {
     }
   });
 
+  // ForgeSettingsSheet geeft nog een eigen info= mee (SummaryRow negeert die); hij moet gelijk zijn aan de verklaring.
+  it('een info= die SummaryRow nog krijgt, is gelijk aan de verklaring', () => {
+    const extra = import.meta.glob<string>('../../forge/ForgeSettingsSheet.tsx', { query: '?raw', import: 'default', eager: true });
+    for (const [file, text] of Object.entries(extra)) {
+      for (const m of text.matchAll(/<SummaryRow\b(?:[^>]|=>)*?\bid="([^"]+)"(?:[^>]|=>)*?\binfo="([^"]+)"/g)) {
+        expect(m[2], `${file}: ${m[1]}`).toBe(rowHelpKey(m[1]));
+      }
+    }
+  });
+
   it('elke uitleg achter de i van een rij bestaat', () => {
     for (const { file, text } of sources()) {
       for (const m of text.matchAll(/<SummaryRow\b(?:[^>]|=>)*?\bid="([^"]+)"/g)) {
