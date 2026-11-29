@@ -4,6 +4,33 @@ De coördinator houdt dit bestand bij bij elke verandering: een vraag erbij of b
 
 ## Vraag aan u
 
+### Vlak stuk: mogen oude vergelijkingen verschuiven? (I-227, 30 november)
+De nieuwe regel voor een vlak, rustig stuk geldt voor al je lopen; je logs veranderen niet, alleen de afgeleide vergelijkingen (efficiëntie, trend).
+Keuzes: ja, oude en nieuwe lopen door dezelfde regel (advies); of alleen nieuwe lopen.
+Zonder antwoord: ja; AA meldt wat er verschoof.
+Sinds: 30 november.
+
+### Weerwaarschuwing achter een tik? (Vandaag, 29 november)
+Keuzes: blijft een eigen amber regel op Vandaag (advies); of achter een tik.
+Zonder antwoord: het blijft zoals het is.
+Sinds: 29 november.
+
+### Coachregel en citaat als tip? (Vandaag, 29 november)
+Keuzes: apart kort werk met Lookout (advies); of laten zoals het is.
+Zonder antwoord: het blijft zoals het is.
+Sinds: 29 november.
+
+### Woonplaats in de code (src/data/trainingSpots.ts, 29 november)
+De repo is openbaar; uw woonplaats staat in een vaste lijst met plekken.
+Keuzes: weghalen (advies); of laten staan.
+Zonder antwoord: het blijft staan.
+Sinds: 29 november.
+
+### Woordtelling op Ascend (29 november)
+Keuzes: telt alleen de inhoud onder de kop (advies); of met de kop mee.
+Zonder antwoord: zonder kop.
+Sinds: 29 november.
+
 ### Terugkeer na een pauze: Bekijk of Akkoord op de kaart (I-124, 23 november)
 Keuzes: de kaart houdt Bekijk en Akkoord staat in het blad dat opent, zoals elk voorstel in de app (advies); of Akkoord direct op de kaart.
 Zonder antwoord: het blijft Bekijk.
