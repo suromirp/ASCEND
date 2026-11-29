@@ -50,7 +50,7 @@ export function ExportReminderBanner({ logsSinceBackup, neverBackedUp, onExport,
                   <SecondaryButton onClick={() => { afterClose.current = () => onDismissResult?.(); close(); }}>Begrepen</SecondaryButton>
                 ) : (
                   <>
-                    <SecondaryButton onClick={() => { afterClose.current = onDismiss; close(); }} disabled={busy}>Niet nu</SecondaryButton>
+                    <SecondaryButton onClick={() => { afterClose.current = () => { onDismiss(); if (result) onDismissResult?.(); }; close(); }} disabled={busy}>Niet nu</SecondaryButton>
                     <SecondaryButton onClick={onExport} disabled={busy}>{busy ? 'Back-up maken…' : 'Back-up maken'}</SecondaryButton>
                   </>
                 )}
