@@ -5207,6 +5207,13 @@
    ],
    "kern": "Ontwerp van Cartographer van 29 november 2026 voor avontuurlijke plekken uit OpenStreetMap in het blad Andere plek (In de buurt, kijkstand na een tik); niet gebouwd, wacht op het besluit van de eigenaar over stap 4 van Hoogtemeters.",
    "stand": "achtergrond"
+  },
+  "docs/onderzoek/Kaart van de omgeving betrouwbaar.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Waarom de kaart van de omgeving via Overpass vaak niet binnenkomt (504, 429, geen terugval bij een nieuw startpunt) en hoe: terugval op een bewaarde kaart in de buurt, vooraf ophalen, lichtere vraag en OpenFreeMap als tweede bron.",
+   "stand": "achtergrond"
   }
  }
 }
