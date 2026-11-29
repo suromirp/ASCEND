@@ -103,6 +103,16 @@ describe('skillReadinessFor: de trap, het werk en één droge regel', () => {
     expect(r.line).toBe('Nog geen training op deze ladder.');
     expect(r.work).toBe('Begin bij Dead Hang. Toets: 3 keer 30 seconden.');
     expect(r).not.toHaveProperty('percent');
+    // Nog niet begonnen: geen volgende stap onder de stippen, de regel staat er.
+    expect(r).not.toHaveProperty('nextName');
+  });
+
+  it('een lichter voorstel: geen volgende stap onder de stippen, de regel zegt de lichtere stap', () => {
+    const miss = { 'incline-push-up': reps(6, 6, 6), 'push-up': reps(3, 3, 3) };
+    const g = goal({ ladderId: 'push-up', targetStep: 6, name: 'Push-up' });
+    const r = skillReadinessFor(g, [log('2026-11-02', miss), log('2026-11-04', miss), log('2026-11-06', miss)], TODAY, [])!;
+    expect(r.line).toBe('Drie trainingen onder de onderkant. Lichtere stap: Incline Push-Up.');
+    expect(r).not.toHaveProperty('nextName');
   });
 
   it('halverwege: gehaalde stappen, de stap waar je aan werkt en hoeveel stappen er nog zijn', () => {

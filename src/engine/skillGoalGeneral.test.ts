@@ -134,6 +134,8 @@ describe('generalReadinessFor: per ladder het werk en één regel', () => {
     const before = JSON.stringify(g);
     const r = generalReadinessFor(g, logs, TODAY)!;
     expect(r.rows[0]).toMatchObject({ current: 3, higher: false, line: 'Drie trainingen onder de onderkant. Lichtere stap: Incline Push-Up.' });
+    // Een lichter voorstel is nooit de volgende stap onder de stippen: de regel staat er.
+    expect(r.rows[0]).not.toHaveProperty('nextName');
     expect(JSON.stringify(g)).toBe(before);
   });
 

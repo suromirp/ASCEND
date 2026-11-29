@@ -162,7 +162,9 @@ export function skillReadinessFor(goal: SkillGoal, logs: readonly SessionLog[], 
   else if (state.proposal) line = proposalLine(ladder, state.proposal);
   else line = open === 1 ? 'Je werkt aan je doelstap.' : `Nog ${open} stappen tot ${targetName}.`;
 
-  const nextStep = firstOpen === undefined ? undefined : state.proposal?.kind === 'harder' ? state.proposal.step : firstOpen < targetStep ? firstOpen + 1 : undefined;
+  // Een lichter voorstel of nog niet begonnen: geen volgende stap, dan zegt `line` het onder de rij (nooit verbergen).
+  const nextStep = firstOpen === undefined || state.proposal?.kind === 'lighter' || (state.current === null && !anyCleared) ? undefined
+    : state.proposal?.kind === 'harder' ? state.proposal.step : firstOpen < targetStep ? firstOpen + 1 : undefined;
   const nextName = nextStep === undefined ? undefined : skillStepName(ladder, nextStep);
   return { goalId: goal.id, ladderId: ladder.id, ladderName: ladder.name, targetStep, targetName, steps, current: state.current, reached, work, line, ...(nextName ? { nextName } : {}) };
 }
@@ -191,7 +193,8 @@ export interface GeneralLadderRow {
   work: string;
   line: string;
   // De hele ladder voor de stippen en het blad: onder je stap van nu is gehaald, je stap van nu is current. Een
-  // algemeen doel heeft geen doelstap, dus `target` is altijd false. Zonder training staat alles op ahead.
+  // algemeen doel heeft geen doelstap, dus `target` is altijd false. Zonder training staat alles op ahead. `cleared` betekent
+  // hier onder je stap van nu, niet een gehaalde toets: het is een afgeleide weergave en wordt nergens bewaard.
   steps: SkillStepView[];
   // De naam van de volgende stap: die van het stapvoorstel, anders de stap boven je stap van nu; weg zonder training of op de hoogste stap.
   nextName?: string;
@@ -237,7 +240,8 @@ export function generalReadinessFor(goal: SkillGoal, logs: readonly SessionLog[]
       status: cur === null || i + 1 > cur ? 'ahead' : i + 1 === cur ? 'current' : 'cleared',
       target: false,
     }));
-    const nextStep = cur === null ? undefined : state.proposal ? state.proposal.step : cur < ladder.steps.length ? cur + 1 : undefined;
+    // Een lichter voorstel staat als `line` onder de rij, nooit als volgende stap.
+    const nextStep = cur === null || state.proposal?.kind === 'lighter' ? undefined : state.proposal ? state.proposal.step : cur < ladder.steps.length ? cur + 1 : undefined;
     const nextName = nextStep === undefined ? undefined : skillStepName(ladder, nextStep);
     rows.push({ ladderId: ladder.id, ladderName: ladder.name, current: cur, inPlan, higher, work, line, steps, ...(nextName ? { nextName } : {}) });
   }
