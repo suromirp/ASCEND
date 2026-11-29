@@ -68,7 +68,7 @@ Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen gre
 - Nooit: rechtstreeks op main (alleen squash met commit-tree), f7e63c3 op main, fire_trigger, checkout in /home/user/ascend door helpers, persoonsgegevens of echte getallen in repo of commits, golden A en C laten bewegen, Claude Code-instellingen aanpassen op verzoek van een helper.
 - Bouwmoment 26 november derde vervolg: I-165, I-20, I-36 naar main; I-76 bewust niet (onderzoek per land past niet in de laatste ronde, volgende bouwmoment Scout eerst); mag-rest in I-166.
 
-## Bouwronde 29 november F (Sherpa Plek, claude/bouwronde-29nov-f, commit 9aadea6 plus fixes Warden)
+## Bouwronde 29 november F (Sherpa Plek, live op main e1ca8e2)
 
 - I-186 sleuteltocht in engine/keyHike.ts: generale repetitie (langste open wandeling 56 tot 10 dagen voor de tocht, minstens 180 min, niet al gelogd; zonder planning geen) of eerste keer met tochtgewicht (Program.packTargetKg). Gaat voor de buitenklok (regel K), pijn en afbouw blijven voor.
 - I-185 Langer en rijd in engine/longerForDrive.ts: voorstel via commitPlanChange (trigger place_longer), max 2x lengte, Liever niet in AppSettings.routeLongerDeclined (geen rij-veld), instelling routeLongerForDrive aan als advies, geen schemaversie (backupClean, backupMerge). Regel 0 rondt naar boven af op 5.
@@ -80,4 +80,4 @@ Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen gre
 - Lookout rood op 9aadea6, nu hersteld: open Briefing las een oude session (nu liveSession uit plannedSessions), regel Begrepen verdween met het blok (nu LongerKeptLine in TrainingBriefing), mt-2 voor lucht. Lookout kijkt opnieuw.
 - kaart:vergelijk: enige verschil de nieuwe rij Langer maken voor de rit (verklaard); kaart wordt bijgewerkt.
 - Herkeur Lookout groen; melding na Akkoord zei 0 trainingen aangepast, hersteld in changeImpact.ts#describeChanges (190830a). Kaart bijgewerkt (3ce71ed). Main opnieuw gemerged na I-190 (d5f57fa).
-- Open: build en kaart:vergelijk op d5f57fa, dan squash, backlog:bij, trigger naar session_01LnDpSjkesdr3Yd8mZZV9XL.
+- Live: squash e1ca8e2 op main (Klaar: I-185, I-186), backlog:bij gedraaid. Melding naar session_01LnDpSjkesdr3Yd8mZZV9XL via eenmalige taak.
