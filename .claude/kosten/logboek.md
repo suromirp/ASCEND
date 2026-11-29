@@ -669,3 +669,7 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Pathfinder Plekken (vooraf en doorloop) | pathfinder helper | opus | 39k tok doorloop | 1 min doorloop | geen Moet; tikrij alleen getallen, kortere wisregels meegenomen |
 | 2026-11-29 | Warden Plekken | reviewer helper | opus | 58k tok | 3 min | geen Moet; vijf Mag meegenomen |
 | 2026-11-29 | Lookout Plekken | tester helper | opus | 53k tok | 3 min | Je plekken en import-voorbeeld groen op 360 en 412, 36 woorden; Briefing-tikrij niet gezien |
+| 2026-11-29 | Sherpa bouwronde 29 nov N deel 2 (Nieuwe plek vooraf) | bouwer | opus | niet gemeten | middel | blad Nieuwe plek met zoeken, pin (RouteMap pinPick), naam en Bewaar plek |
+| 2026-11-29 | Warden Nieuwe plek | reviewer helper | opus | 31k tok | 1 min | geen Moet; uitkomst ook na sluiten en opmerking bij time-out meegenomen |
+| 2026-11-29 | Pathfinder Nieuwe plek | pathfinder helper | opus | 33k tok | 1 min | Moet: foutregel amber; focus alleen zonder Thuis meegenomen |
+| 2026-11-29 | Lookout Nieuwe plek | tester helper | opus | 35k tok | 2 min | vijf stappen groen op 360 en 412, 39 woorden; stand met Thuis en foutregel niet gezien |
