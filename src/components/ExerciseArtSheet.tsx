@@ -198,7 +198,7 @@ function ArtBody({ exerciseId, requestClose, onOpen, backName, onBack }: {
         <div className="flex flex-col gap-3.5 pt-1">
           {cues.map((c) => (
             <div key={c.text} className="flex flex-col gap-0.5">
-              {c.label && <Eyebrow>{c.label}</Eyebrow>}
+              {c.label && <span className="text-sm" style={{ color: 'var(--color-ink-dim)' }}>{c.label}</span>}
               <p className="text-base leading-snug" style={{ color: 'var(--color-ink)' }}>{c.text}</p>
             </div>
           ))}

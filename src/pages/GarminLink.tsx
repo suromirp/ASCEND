@@ -225,7 +225,7 @@ export function GarminLinkPage() {
 
       <Card className="flex flex-col gap-3">
         <Eyebrow>Drie stappen</Eyebrow>
-        <Step n={1}>Maak een gratis account op <span style={{ color: 'var(--color-action)' }}>intervals.icu</span>.</Step>
+        <Step n={1}>Maak een gratis account op <span className="font-semibold" style={{ color: 'var(--color-ink)' }}>intervals.icu</span>.</Step>
         <Step n={2}>Koppel daar je Garmin. Vanaf dan komt elke training na het synchroniseren vanzelf op intervals.icu te staan.</Step>
         <Step n={3}>Open de instellingen van intervals.icu, onder Developer Settings. Kopieer je athlete-id en je API-sleutel en plak ze hieronder.</Step>
         <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>

@@ -1,7 +1,7 @@
 # Regel 2: één koptype, de Eyebrow streng
 
 Datum: 2026-11-29
-Status: voorgesteld
+Status: aangenomen
 
 ## Besluit
 

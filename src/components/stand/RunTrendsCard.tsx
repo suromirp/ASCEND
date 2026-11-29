@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import type { TrendRow } from '../../engine/runTrends';
 import { useRunTrendRows } from './useRunTrendRows';
-import { Card, Eyebrow } from '../ui';
+import { Card } from '../ui';
 import { RunInsightSheet } from '../RunInsightSheet';
 import { Sparkline } from './Sparkline';
 
@@ -31,7 +31,7 @@ export function RunTrendsCard() {
             aria-label={`${r.title}: ${r.word}. Toon waarom`}
           >
             <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <Eyebrow as="span">{r.title}</Eyebrow>
+              <span className="text-sm" style={{ color: 'var(--color-ink-dim)' }}>{r.title}</span>
               {r.word !== 'Te weinig gegevens' && <Sparkline points={r.points} />}
             </span>
             {r.word === 'Te weinig gegevens' ? (

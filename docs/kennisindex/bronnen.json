@@ -5275,6 +5275,18 @@
    "vultAan": [
     "docs/beslissingen/2026-11-29-tijd-per-zone.md"
    ]
+  },
+  "docs/beslissingen/2026-11-29-macrofactor-eruit-deel-2.md": {
+   "onderwerpen": [
+    "koppelingen-en-data",
+    "forge"
+   ],
+   "kern": "MacroFactor levert alleen nog je gewicht; de Forge-ingangen en de blokkers inApp en mf zijn weg, de velden in het krachtmodel blijven voor oude back-ups.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-10-22-macrofactor-leidend-voor-kracht.md",
+    "docs/beslissingen/2026-10-25-macrofactor-workouts-tijdelijk.md"
+   ]
   }
  }
 }

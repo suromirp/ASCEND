@@ -455,8 +455,23 @@ async function maakScherm(id, uitMap, fotoMap, markeer) {
       return teVeel > 0 ? { n: kaarten.length, limiet, ids: kaarten.map((k) => k.id) } : null;
     });
     const bovenRegel = boven ? `\n[boven de missie: ${boven.n} kaarten, hoogstens ${boven.limiet === 'all' ? 'alles' : boven.limiet}: ${boven.ids.join(', ')}]\n` : '';
-    let breedteRegel = '';
+    // Kopjes: hoogstens drie Eyebrows in beeld zonder scrollen, gemeten op 360 bij 640 (regel 2,
+    // docs/beslissingen/2026-11-29-regel-2-kopjes-per-tab.md). Een Eyebrow herkennen we aan zijn vaste letterafstand
+    // in hoofdletters; telt in het open blad als er een blad open staat, anders op de pagina zonder de tabbalk. Alleen
+    // bij meer dan drie komt er een regel bij (de invariant "Hoogstens drie kopjes boven de vouw" leest die).
     const hoogteNu = o.page.viewportSize().height;
+    await o.page.setViewportSize({ width: 360, height: 640 });
+    await o.page.waitForTimeout(500);
+    const kopjes = await o.page.evaluate(() => {
+      const zicht = (e) => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.display !== 'none'; };
+      const blad = [...document.querySelectorAll('[role=dialog]')].filter(zicht).pop();
+      return [...(blad || document.body).querySelectorAll('div,span,h2,h3,p')]
+        .filter((e) => !e.closest('nav') && e.className && typeof e.className === 'string' && e.className.includes('tracking-[0.08em]') && e.className.includes('uppercase'))
+        .filter((e) => { if (!zicht(e)) return false; const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; })
+        .map((e) => (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30));
+    });
+    const kopjesRegel = kopjes.length > 3 ? `\n[kopjes boven de vouw: ${kopjes.length}, ${kopjes.map((m) => `"${m}"`).join(', ')}]\n` : '';
+    let breedteRegel = '';
     for (const breedte of [390, 360, 320]) {
       if (breedte !== 390) { await o.page.setViewportSize({ width: breedte, height: hoogteNu }); await o.page.waitForTimeout(500); }
       const breed = await meetBreedte();
@@ -465,7 +480,7 @@ async function maakScherm(id, uitMap, fotoMap, markeer) {
     await o.page.setViewportSize({ width: 390, height: hoogteNu });
     await o.page.waitForTimeout(300);
     const fouten = o.errs.filter((e) => !/favicon|manifest|Service Worker/i.test(e)).map((e) => `[console: ${e.slice(0, 160)}]`);
-    const md = `# ${s.titel}\n\nAdres: \`${s.pad}\`. Klok: ${s.klok ? klokTekst(s.klok) : '31 oktober 2026, 08:00'}. Breedte: 390 px.\n\n${tekst}${mintRegel}${bovenRegel}${breedteRegel}${fouten.length ? '\n## Console\n\n' + [...new Set(fouten)].join('\n') + '\n' : ''}`;
+    const md = `# ${s.titel}\n\nAdres: \`${s.pad}\`. Klok: ${s.klok ? klokTekst(s.klok) : '31 oktober 2026, 08:00'}. Breedte: 390 px.\n\n${tekst}${mintRegel}${bovenRegel}${kopjesRegel}${breedteRegel}${fouten.length ? '\n## Console\n\n' + [...new Set(fouten)].join('\n') + '\n' : ''}`;
     writeFileSync(join(uitMap, id + '.md'), md);
     if (fotoMap) return await volleAfdruk(o.page, join(fotoMap, id + '.png'), markeer);
     return false;

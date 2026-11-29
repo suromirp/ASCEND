@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { insightRows, type InsightLine } from '../engine/runInsight';
 import { useRunInsight } from './useRunInsight';
 import { RunInsightSheet } from './RunInsightSheet';
-import { Card, Eyebrow, InfoButton } from './ui';
+import { Card, InfoButton } from './ui';
 
 export function RunInsightCard({ logId, delayMs = 640 }: { logId: string | undefined; delayMs?: number }) {
   const { insight } = useRunInsight(logId);
@@ -28,7 +28,7 @@ export function RunInsightCard({ logId, delayMs = 640 }: { logId: string | undef
           rows.map((row, i) => (
             <div key={row.kind === 'line' ? row.line.topic : 'pacing'} className="flex min-h-[52px] items-start gap-3 py-2.5" style={{ borderTop: i === 0 ? undefined : '1px solid var(--color-card-border)' }}>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <Eyebrow>{row.kind === 'line' ? row.line.word : row.word}</Eyebrow>
+                <span className="text-sm" style={{ color: 'var(--color-ink-dim)' }}>{row.kind === 'line' ? row.line.word : row.word}</span>
                 <p className="text-[14.5px] leading-snug" style={{ color: 'var(--color-ink)' }}>{row.kind === 'line' ? row.line.text : row.text}</p>
               </div>
               {row.kind === 'line' && (

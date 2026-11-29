@@ -24,7 +24,7 @@ export function FormCard({ rd, keys }: { rd: RunDetail; keys: FormKey[] }) {
   const fact = formFactLine(rd, shown);
   return (
     <Card>
-      <Eyebrow>Loopvorm</Eyebrow>
+      <Eyebrow tone="var(--color-ink-dim)">Loopvorm</Eyebrow>
       {keys.length > 1 && (
         <div className="mt-3">
           {keys.length <= 3 ? (
@@ -66,7 +66,7 @@ export function PatternsCard({ patterns }: { patterns: RunPattern[] }) {
   const [open, setOpen] = useState<RunPattern | null>(null);
   return (
     <Card>
-      <Eyebrow>Wat opvalt</Eyebrow>
+      <Eyebrow tone="var(--color-ink-dim)">Wat opvalt</Eyebrow>
       {patterns.length === 0 ? (
         <p className="mt-2 text-sm leading-snug" style={ink}>Niets dat opvalt. Een gelijkmatige loop.</p>
       ) : (
@@ -104,7 +104,7 @@ export function CompareCard({ rd, comparison, reason }: { rd: RunDetail; compari
   const median = comparison?.medianPerKm.flatMap((v, i) => (v === null || rd.kms[i]?.partial ? [] : [{ km: i + 1, value: v }])) ?? [];
   return (
     <Card>
-      <Eyebrow>Tegen je eerdere lopen</Eyebrow>
+      <Eyebrow tone="var(--color-ink-dim)">Tegen je eerdere lopen</Eyebrow>
       {comparison ? (
         <>
           <p className="mt-2 text-sm leading-snug" style={dim}>Vergeleken met je {comparison.n} laatste lopen van dezelfde soort en ongeveer dezelfde afstand.</p>
@@ -140,7 +140,7 @@ export function AdviceCard({ advice }: { advice: RunAdvice }) {
   return (
     <Card>
       <div className="flex items-center justify-between gap-2">
-        <Eyebrow>{advice.title}</Eyebrow>
+        <Eyebrow tone="var(--color-ink-dim)">{advice.title}</Eyebrow>
         <InfoButton onClick={() => setWhy(true)} label="Waarom dit advies" />
       </div>
       <div className="mt-2 flex flex-col gap-2">
