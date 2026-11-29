@@ -16,6 +16,7 @@ import { isRecord, isNum } from '../utils/guards';
 import { normalizeAddedExercises, type AddedExercises } from './addedExercises';
 import { normalizeStepSwaps, type StepSwaps } from './stepSwaps';
 import { DEFAULT_REST_SOUND, DEFAULT_REST_VOLUME, readRestSound, readRestVolume, type RestSound, type RestVolume } from './restSounds';
+import { WARMUP_GEAR, type WarmupGear } from '../data/strengthWarmup';
 
 type ProgressionFirst = 'weight_first' | 'reps_first';
 export type WorkSetsMode = 'descending' | 'equal';
@@ -56,6 +57,7 @@ type RirPrefill = 'hint' | 'target';
 export type QuickRirMode = 'twijfel' | 'vaker' | 'uit';
 // IJkset (docs/beslissingen/2026-11-15-ijkset-automatisch.md).
 export type CalibrationMode = 'vragen' | 'automatisch' | 'uit';
+export type WarmupTimer = 'zelf' | 'vanzelf' | 'uit';
 
 export interface DumbbellRack {
   // The lightest dumbbell, the step up to `upToKg`, the step above that and the heaviest.
@@ -199,6 +201,11 @@ export interface GymProfile {
   // Er zijn veiligheidsarmen of een rek met vangers: tot het uiterste gaan mag dan, ook met een stang
   // op je borst of schouders (engine/spotter.ts). Absent: er zijn er geen.
   spotterRack?: boolean;
+  // Het gereedschap voor de warming-up in deze sportschool (data/strengthWarmup.ts). Afwezig: de standaard,
+  // zonder elastiek; een lege lijst: alleen dumbbells en eigen gewicht (docs/beslissingen/2026-11-29-warming-up-kracht.md).
+  warmupGear?: WarmupGear[];
+  // Per plek van de warming-up de oefening die je met Ruilen koos (plek-id naar oefening-id).
+  warmupPicks?: Record<string, string>;
 }
 
 export interface StrengthSettings {
@@ -261,6 +268,8 @@ export interface StrengthSettings {
   // De stand van de ijkset (docs/beslissingen/2026-11-15-ijkset-automatisch.md): Vragen (het advies), Automatisch erbij
   // of Uit. Afwezig: 'vragen', of 'uit' als calibration false is (oude back-ups).
   calibrationMode?: CalibrationMode;
+  // De timer bij de warming-up: zelf starten (advies), vanzelf de volgende na een vinkje, of geen timer.
+  warmupTimer?: WarmupTimer;
   // De dag van de laatste Akkoord op een ijkset (yyyy-mm-dd); daarna vier weken niets.
   calibratedAt?: string;
   // "Hoe goed kent Forge je" (docs/beslissingen/2026-11-09-hoe-goed-kent-forge-je.md): het blok op de Forge-pagina met
@@ -371,6 +380,7 @@ export interface ResolvedStrengthSettings {
   stepProposal: boolean;
   calibration: boolean;
   calibrationMode: CalibrationMode;
+  warmupTimer: WarmupTimer;
   calibratedAt?: string;
   knowsYou: boolean;
   showOneRm: boolean;
@@ -456,6 +466,23 @@ export function cleanAddOnOverride(raw: unknown): number[] | undefined {
   return raw.length === 0 ? [] : cleanAddOns(raw);
 }
 
+// Het gereedschap en de keuzes van de warming-up: bekende waarden, ontdubbeld, in vaste volgorde. Een lijst die
+// alleen rommel had valt weg (dan de standaard); een lege lijst blijft leeg.
+function cleanWarmupFields(raw: Record<string, unknown>): Pick<GymProfile, 'warmupGear' | 'warmupPicks'> {
+  const out: Pick<GymProfile, 'warmupGear' | 'warmupPicks'> = {};
+  if (Array.isArray(raw.warmupGear)) {
+    const gear = WARMUP_GEAR.filter((g) => (raw.warmupGear as unknown[]).includes(g));
+    if (gear.length > 0 || raw.warmupGear.length === 0) out.warmupGear = gear;
+  }
+  if (isRecord(raw.warmupPicks)) {
+    const entries = Object.entries(raw.warmupPicks)
+      .filter((e): e is [string, string] => e[0].length > 0 && e[0].length <= 40 && typeof e[1] === 'string' && e[1].length > 0 && e[1].length <= 60)
+      .slice(0, 20);
+    if (entries.length > 0) out.warmupPicks = Object.fromEntries(entries);
+  }
+  return out;
+}
+
 // A profile that can be stored, or nothing.
 export function normalizeProfile(raw: unknown): GymProfile | undefined {
   if (!isRecord(raw) || typeof raw.id !== 'string' || raw.id.trim() === '' || raw.id.length > 40) return undefined;
@@ -517,6 +544,7 @@ export function normalizeProfile(raw: unknown): GymProfile | undefined {
     ...(addOnKg ? { addOnKg } : {}),
     ...(exerciseAddOnKg ? { exerciseAddOnKg } : {}),
     ...(raw.spotterRack === true ? { spotterRack: true } : {}),
+    ...cleanWarmupFields(raw),
   };
 }
 
@@ -532,6 +560,7 @@ const CARRY_MODES: CarryMode[] = ['equal', 'shift', 'off'];
 const RIR_PREFILLS: RirPrefill[] = ['hint', 'target'];
 const QUICK_RIR_MODES: QuickRirMode[] = ['twijfel', 'vaker', 'uit'];
 const CALIBRATION_MODES: CalibrationMode[] = ['vragen', 'automatisch', 'uit'];
+const WARMUP_TIMERS: WarmupTimer[] = ['zelf', 'vanzelf', 'uit'];
 const DUMBBELL_LOGS: DumbbellLog[] = ['auto', 'each', 'total'];
 const FATIGUE_MODES: FatigueMode[] = ['learned', 'fixed'];
 const STACK_WEIGHTS: StackWeights[] = ['learned', 'used_only', 'profile'];
@@ -607,6 +636,8 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   if (typeof raw.calibration === 'boolean') out.calibration = raw.calibration;
   const calibrationMode = CALIBRATION_MODES.find((v) => v === raw.calibrationMode);
   if (calibrationMode) out.calibrationMode = calibrationMode;
+  const warmupTimer = WARMUP_TIMERS.find((v) => v === raw.warmupTimer);
+  if (warmupTimer) out.warmupTimer = warmupTimer;
   if (typeof raw.knowsYou === 'boolean') out.knowsYou = raw.knowsYou;
   if (typeof raw.calibratedAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.calibratedAt)) out.calibratedAt = raw.calibratedAt;
   if (typeof raw.showOneRm === 'boolean') out.showOneRm = raw.showOneRm;
@@ -693,6 +724,7 @@ export function resolveStrengthSettings(raw: StrengthSettings | undefined | null
     stepProposal: s.stepProposal ?? true,
     calibration: (s.calibrationMode ?? (s.calibration === false ? 'uit' : 'vragen')) !== 'uit',
     calibrationMode: s.calibrationMode ?? (s.calibration === false ? 'uit' : 'vragen'),
+    warmupTimer: s.warmupTimer ?? 'zelf',
     ...(s.calibratedAt ? { calibratedAt: s.calibratedAt } : {}),
     knowsYou: s.knowsYou ?? true,
     showOneRm: s.showOneRm ?? true,
@@ -722,6 +754,14 @@ export function resolveStrengthSettings(raw: StrengthSettings | undefined | null
     mountainMuscles: s.mountainMuscles ?? true,
     mountainBalance: s.mountainBalance ?? true,
   };
+}
+
+function withoutWarmup(p: GymProfile): GymProfile {
+  if (!p.warmupGear && !p.warmupPicks) return p;
+  const rest = { ...p };
+  delete rest.warmupGear;
+  delete rest.warmupPicks;
+  return rest;
 }
 
 export const strengthModelOn = (raw: StrengthSettings | undefined): boolean => resolveStrengthSettings(raw).enabled;
@@ -789,6 +829,9 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
   delete copy.calibrationMode;
   // Opwarmset later dempen verandert geen gewicht en geen telling, alleen hoe de set eruitziet.
   delete copy.warmupMuted;
+  // De warming-up (timer, gereedschap, keuzes) raakt geen gewicht en geen telling.
+  delete copy.warmupTimer;
+  if (copy.profiles) copy.profiles = copy.profiles.map(withoutWarmup);
   return JSON.stringify(copy);
 }
 
@@ -797,6 +840,6 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
 // them on a settings page does not recount the whole strength history.
 export function checkModelKey(raw: StrengthSettings | undefined): string {
   const r = normalizeStrengthSettings(raw) ?? {};
-  const keep: StrengthSettings = { enabled: r.enabled, progression: r.progression, workSets: r.workSets, widenRange: r.widenRange, estimateUpTo: r.estimateUpTo, activeProfileId: r.activeProfileId, profiles: r.profiles, stackWeights: r.stackWeights, lighterAfterBreak: r.lighterAfterBreak, dumbbellLog: r.dumbbellLog, fatigue: r.fatigue, noSpotter: r.noSpotter, reckon: r.reckon, learnStands: r.learnStands, assumedCounts: r.assumedCounts, program: r.program, checkFrom: r.checkFrom };
+  const keep: StrengthSettings = { enabled: r.enabled, progression: r.progression, workSets: r.workSets, widenRange: r.widenRange, estimateUpTo: r.estimateUpTo, activeProfileId: r.activeProfileId, profiles: r.profiles?.map(withoutWarmup), stackWeights: r.stackWeights, lighterAfterBreak: r.lighterAfterBreak, dumbbellLog: r.dumbbellLog, fatigue: r.fatigue, noSpotter: r.noSpotter, reckon: r.reckon, learnStands: r.learnStands, assumedCounts: r.assumedCounts, program: r.program, checkFrom: r.checkFrom };
   return JSON.stringify(keep);
 }

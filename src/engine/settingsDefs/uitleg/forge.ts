@@ -167,6 +167,24 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Per sportschool', text: 'dit hoort bij de sportschool die je koos. In een andere sportschool zonder rek staat het weer uit.' },
     ],
   },
+  'opwarm-gereedschap': {
+    title: 'Warming-up',
+    lead: 'De warming-up kiest per stap een oefening die kan met wat er in je sportschool staat.',
+    points: [
+      { head: 'Zonder elastiek', text: 'dat is de standaard. Dan doe je bijvoorbeeld face pulls aan de kabel in plaats van band pull-aparts.' },
+      { head: 'Per sportschool', text: 'wat je hier aanzet en wat je met Ruilen kiest, hoort bij deze sportschool.' },
+      { head: 'Afgeleid', text: 'de vervangers doen hetzelfde werk met ander gereedschap. Ze zijn niet los onderzocht.' },
+    ],
+  },
+  'opwarm-timer': {
+    title: 'Timer bij de warming-up',
+    lead: 'Elke oefening van de warming-up heeft een vaste tijd. De timer telt die af.',
+    points: [
+      { head: 'Zelf starten', text: 'het advies. Je tikt op de timer als je begint. Loopt hij af, dan vinkt de stap zichzelf af; een tik haalt het vinkje weg.' },
+      { head: 'Vanzelf de volgende', text: 'na een vinkje start de timer van de volgende stap. De eerste start je zelf.' },
+      { head: 'Uit', text: 'geen timerknop, alleen vinkjes.' },
+    ],
+  },
   'forge-dumbbells': {
     title: 'Dumbbells in je log',
     lead: 'Sommigen loggen bij een duwoefening het totaal van twee dumbbells, anderen het gewicht per dumbbell.',

@@ -670,6 +670,10 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: forge.mountainBalance };
     case 'spotterrek':
       return { checked: !!forge.profile.spotterRack };
+    case 'opwarm-gereedschap':
+      return { value: forge.profile.warmupGear?.includes('band') ? 'Met elastiek' : 'Zonder elastiek' };
+    case 'opwarm-timer':
+      return { value: choiceShort('opwarmTimer', forge.warmupTimer), dim: forge.warmupTimer === 'uit' };
     case 'forge-rir-vooraf':
       return { value: choiceShort('rirVooraf', forge.rirPrefill) };
     case 'forge-doorvoeren':
