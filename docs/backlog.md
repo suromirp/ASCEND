@@ -9,9 +9,6 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 ## Inbox
 Hoogste code: I-201. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
 - [I-198] (29 november, Lookout) Na Langer en rijd en dan overslaan toont de overgeslagen rij in Week de lengte van het sjabloon (120 min) in plaats van de vaste lengte (55). Nagaan of dat zo moet en wat Toch doen terugzet.
-- [I-199] (29 november, Bouwrij) Je week tot nu, spoor 6 (sporen 1 tot 5 live, ab5294d): een tik op een dag in de strip opent die training (`WeekStrip.tsx` heeft nog geen tik).
-- [I-200] (29 november, Bouwrij) De avond ervoor, plek (Sherpa 14 november, advies; besluit van de coördinator): de kaart direct onder de missie op de avond. Klein.
-- [I-201] (29 november, bouwronde I) Ondergrond: in de uitleg breekt "IGN-ES" op 412 px af op het koppelteken; voorkomen zonder redesign.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 
 - [I-10] Profielendoorloop 14 november (verslagen in `docs/profielen/2026-11-14-*.md` op de branches `claude/profiel-*`; vier van vijf binnen, ziek-vakantie loopt). Moet, gegroepeerd, in volgorde van bouwen:
@@ -56,6 +53,9 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-201] Ondergrond (29 november, 621d32a)
+- [I-200] De avond ervoor, plek (29 november, 621d32a)
+- [I-199] Je week tot nu, spoor 6 (29 november, 621d32a)
 - Instellingen op één plek, rest: samenvatting en groepspagina's lezen titel, pagina en uitleg uit `settingsDefs`, test op een rij zonder verklaring (29 november)
 - [I-197] Een race-test (29 november, de61b84)
 - [I-196] Een test op de Briefing-kant van clearTrainingPlace als het wissen in IndexedDB mislukt (29 november, de61b84)
