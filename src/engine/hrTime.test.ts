@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildHrTime, hrSecondsOf, isStaleHrTime, readHrTime, zoneSeconds } from './hrTime';
+import { buildHrTime, hrSecondsOf, isStaleHrTime, readHrTime, zoneResult, zoneSeconds } from './hrTime';
 
 // Nagemaakt: een punt per seconde, 600 s op 140 en 300 s op 165.
 const set = () => {
@@ -66,5 +66,18 @@ describe('readHrTime', () => {
     expect(readHrTime({ ...ok, bins: [[140, -1]] })).toBeUndefined();
     expect(readHrTime({ ...ok, bins: [[140]] })).toBeUndefined();
     expect(readHrTime('x')).toBeUndefined();
+  });
+});
+
+describe('zoneResult', () => {
+  it('langste zone eerst, alleen hele minuten, met en voor de laatste', () => {
+    const bins: [number, number][] = [[140, 1920], [160, 360], [120, 60], [180, 20]];
+    expect(zoneResult({ bins }, { lthr: 170 })?.line).toBe('32 min in zone 2, 6 min in zone 3 en 1 min in zone 1.');
+    expect(zoneResult({ bins: [[140, 600]] }, { lthr: 170 })?.line).toBe('10 min in zone 2.');
+  });
+  it('niets zonder instelling, zonder veld of met minder dan een minuut', () => {
+    expect(zoneResult({ bins: [[140, 600]] }, undefined)).toBeUndefined();
+    expect(zoneResult(undefined, { lthr: 170 })).toBeUndefined();
+    expect(zoneResult({ bins: [[140, 30]] }, { lthr: 170 })).toBeUndefined();
   });
 });

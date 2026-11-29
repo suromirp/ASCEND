@@ -73,3 +73,24 @@ export function zoneSeconds(h: Pick<HrTime, 'bins'>, hr: HeartRateSettings | und
   }
   return out;
 }
+
+// De zonebalk als uitslag (spoor 9): de seconden per zone en de zin eronder, langste zone eerst, alleen
+// zones met minstens een minuut. Afwezig zonder hartslaginstelling of met minder dan een minuut hartslag.
+export interface ZoneResult {
+  seconds: [number, number, number, number, number];
+  // "32 min in zone 2, 6 min in zone 3 en 1 min in zone 1."
+  line: string;
+}
+
+export function zoneResult(h: Pick<HrTime, 'bins'> | undefined, hr: HeartRateSettings | undefined): ZoneResult | undefined {
+  if (!h) return undefined;
+  const seconds = zoneSeconds(h, hr);
+  if (!seconds || seconds.reduce((a, b) => a + b, 0) < 60) return undefined;
+  const parts = seconds
+    .map((sec, i) => ({ zone: i + 1, min: Math.round(sec / 60) }))
+    .filter((p) => p.min >= 1)
+    .sort((a, b) => b.min - a.min || a.zone - b.zone)
+    .map((p) => `${p.min} min in zone ${p.zone}`);
+  const line = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} en ${parts[parts.length - 1]}.` : `${parts[0]}.`;
+  return { seconds, line };
+}
