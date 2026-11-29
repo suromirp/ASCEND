@@ -83,6 +83,8 @@ import { ADVICE_TEXT, adviceLineView, afterBackToAdvice, adviceNote, adviceSpot,
 import { defaultPlace, placeIsOutdoor } from '../engine/trainingPlace';
 import type { SettingsPageId } from '../data/settingsLayout';
 import { jumpRoute } from './settings/jump';
+import { ZonesSheet } from './vandaag/ZonesSheet';
+import { ZONE_GUIDE_TEXT } from '../engine/zoneGuide';
 import { useRouteSearch, type RouteSearchModel } from './useRouteSearch';
 import { IntervalProfile, KeyNumbers, StepList } from './duur/DuurParts';
 import { StretchItems } from './StretchList';
@@ -221,7 +223,7 @@ export function TrainingBriefing({
   const placeWeather = briefingWeather(weatherTarget, usePlaceWeather(weatherTarget), input.forecast, searchOn && model.stage === 'ask');
   const view = placeWeather.place ? briefing({ ...shownInput, forecast: placeWeather.forecast, weatherPlace: placeWeather.place }) : shownHome;
 
-  const [sheet, setSheet] = useState<'info' | 'watch' | 'steps' | 'fuel' | 'stretch' | 'route' | 'why' | 'another' | undefined>();
+  const [sheet, setSheet] = useState<'info' | 'watch' | 'steps' | 'zones' | 'fuel' | 'stretch' | 'route' | 'why' | 'another' | undefined>();
   const send = useSendRoute(model, date);
   const [footerRef, footerHeight] = useHeight<HTMLDivElement>();
 
@@ -351,12 +353,17 @@ export function TrainingBriefing({
                   <IntervalProfile plan={plan} />
                 </button>
               ) : heart.zone ? (
-                <div className="flex flex-col gap-3">
-                  <ZoneBar active={heart.zone} label={`Zone ${heart.zone}`} />
-                  <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>
-                    <span className="font-semibold">Zone {heart.zone}.</span> {ZONE_SENTENCE[heart.zone]}
-                  </p>
-                </div>
+                // Spoor 7: de balk en zijn zin zijn één tikvlak naar het blad Zones; de hartslag staat in de zin, het
+                // tempo is al een kerngetal. Het pijltje zegt dat je kunt tikken, gedimd: de knop onderaan is het mint.
+                <button type="button" data-sheet-from="" onClick={() => setSheet('zones')} aria-label={`${ZONE_GUIDE_TEXT.open}. Zone ${heart.zone}${heart.zones?.todayBpm ? `, ${heart.zones.todayBpm}` : ''}`} className="-m-2 flex items-center gap-2 rounded-xl p-2 text-left">
+                  <div className="flex min-w-0 flex-1 flex-col gap-3">
+                    <ZoneBar active={heart.zone} label={`Zone ${heart.zone}`} grow />
+                    <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>
+                      <span className="font-semibold">Zone {heart.zone}{heart.zones?.todayBpm ? `, ${heart.zones.todayBpm}` : ''}.</span> {ZONE_SENTENCE[heart.zone]}
+                    </p>
+                  </div>
+                  <span aria-hidden="true" className="shrink-0" style={{ color: 'var(--color-ink-dim)' }}><Icon name="verder" size={20} /></span>
+                </button>
               ) : null}
               {heart.tomorrow && <p className="-mt-2 text-xs" style={{ color: 'var(--color-ink-dim)' }}>{heart.tomorrow}</p>}
             </Card>
@@ -445,6 +452,9 @@ export function TrainingBriefing({
         <TodaySheet eyebrow={template.name} title="Zo doe je het" onClose={() => setSheet(undefined)}>
           <StepList plan={plan} />
         </TodaySheet>
+      )}
+      {sheet === 'zones' && heart.zones && (
+        <ZonesSheet eyebrow={template.name} guide={heart.zones} onSettings={() => { const r = jumpRoute('lichaam', { jumpTo: 'hartslag' }); toPage(r.to, r.state); }} onClose={() => setSheet(undefined)} />
       )}
       {sheet === 'fuel' && (
         <TodaySheet eyebrow={BRIEFING_TEXT.fuelSheet} title={template.name} onClose={() => setSheet(undefined)}>

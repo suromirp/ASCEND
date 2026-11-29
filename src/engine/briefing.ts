@@ -28,6 +28,7 @@ import { paceRangeText, trainingPace } from './missionFacts';
 import { watchSportFor, watchSportOf, type WatchSport } from './watchWorkout';
 import { walkBpm, walkBpmBriefing } from './walkHeartRate';
 import type { HeartRateSettings } from './heartRateZones';
+import { zoneGuide, type ZoneGuide } from './zoneGuide';
 import type { WatchStatus } from './watchStatus';
 import { formatClockTime, goesOnWhen } from './watchStatus';
 import { watchSheet, type WatchSheetInput } from './watchSheet';
@@ -160,6 +161,9 @@ export interface BriefingHeart {
   paceNote?: string;
   // De stappen zoals de gekozen manier ze noemt (profiel en Zo doe je het); het horloge leest het plan zelf.
   plan?: WorkoutPlan;
+  // Het blad Zones achter de zonebalk (spoor 7, engine/zoneGuide.ts); alleen bij een zone. `todayBpm` staat in de
+  // zin onder de balk; het tempo niet, dat is al een kerngetal.
+  zones?: ZoneGuide;
 }
 
 // De onderbalk heeft één knop, of is er niet (dan sluit de terugknop). `fallback`: wat de knop is
@@ -243,6 +247,9 @@ export interface BriefingInput {
   // Instelling Hartslag bij wandelen (engine/walkHeartRate.ts): je hartslaginstellingen als hij aan staat, anders
   // afwezig. Bij een wandelworkout zegt de rij Horloge dan welke bpm. Afwezig: geen regel.
   walkHr?: HeartRateSettings;
+  // Je hartslaginstellingen (AppSettings.heartRate), voor de hartslag bij de zonebalk en het blad Zones.
+  // Afwezig: alleen het zonenummer en de zin.
+  heartRate?: HeartRateSettings;
   // Instelling Eigen workout bij een andere manier (AppSettings.watchPlaceWorkout); afwezig is aan.
   placeWorkout?: boolean;
   // Het weer; afwezig zonder netwerk of plaats.
@@ -394,6 +401,7 @@ function heartOf(input: BriefingInput, brief: SessionBrief, place: string | unde
     label: sport === 'running' ? BRIEFING_TEXT.run : BRIEFING_TEXT.doing,
     facts,
     zone,
+    ...(zone ? { zones: zoneGuide(zone, input.heartRate, input.paces, sport === 'running') } : {}),
     steps: conditioning.length > 1,
     ...(brief.tomorrow ? { tomorrow: brief.tomorrow } : {}),
     ...(pace.note ? { paceNote: pace.note } : {}),

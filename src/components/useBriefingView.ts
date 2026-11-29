@@ -64,6 +64,7 @@ export function useBriefingInput({ template, session, date, program, storedPlace
     watch: { showStatus: settings.showWatchStatus !== false, fieldsShown: watchFieldsShown(settings), model: resolveWatchModel(settings.watchModel), store: settings.watchFieldVersions, hasZonesNote: !!guide?.garminNote },
     watchStatus: session && ready ? statusOf(session, template) : undefined,
     walkHr: walkHrFromSettings(settings),
+    heartRate: settings.heartRate,
     placeWorkout: settings.watchPlaceWorkout,
     forecast: weather.forecast ?? undefined,
     weatherOn: showWeatherLine(settings.overviews),

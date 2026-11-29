@@ -926,6 +926,15 @@ html[data-motion='calm'] .mx-unfold-arrow {
   animation: mx-ring 0.7s ease-out backwards;
 }
 
+/* De zonebalk van de Briefing (ZoneBar met `grow`, spoor 7): één keer van links naar rechts, 300 ms. */
+@keyframes mx-zonebar {
+  from { clip-path: inset(0 100% 0 0); }
+}
+
+.mx-zonebar {
+  animation: mx-zonebar 0.3s ease-out backwards;
+}
+
 .mx-meter {
   animation: mx-meter 0.7s ease-out backwards;
   transition: width 0.4s ease-out;
@@ -1127,6 +1136,7 @@ html[data-motion='calm'] .mx-ghost-settled {
    op een zachte gloed, alles is meteen op de eindstand. */
 html[data-motion='calm'] .mx-ring,
 html[data-motion='calm'] .mx-meter,
+html[data-motion='calm'] .mx-zonebar,
 html[data-motion='calm'] .mx-pulse-once,
 html[data-motion='calm'] .mx-pic-1,
 html[data-motion='calm'] .mx-pic-2,

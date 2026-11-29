@@ -442,11 +442,13 @@ export function Meter({ value, label, tone = 'progress' }: { value: number; labe
 // De vijf inspanningszones naast elkaar: de actieve breder en hoger in haar eigen
 // kleur, de rest gedempt op de baan. Eronder Z1 tot Z5, want kleur is nooit het
 // enige signaal. `active` is 1 tot 5, of leeg als er geen zone geldt.
-export function ZoneBar({ active, label }: { active?: 1 | 2 | 3 | 4 | 5; label?: string }) {
+// `grow`: de balk groeit bij het verschijnen één keer van links naar rechts (300 ms, ease-out; in Rustig en Uit
+// meteen op de eindstand), zoals in de Briefing (spoor 7).
+export function ZoneBar({ active, label, grow = false }: { active?: 1 | 2 | 3 | 4 | 5; label?: string; grow?: boolean }) {
   const zones = [1, 2, 3, 4, 5] as const;
   return (
     <div className="flex flex-col gap-2" role="img" aria-label={label ?? (active ? `Zone ${active}` : 'Zone 1 tot 5')}>
-      <div aria-hidden="true" className="flex items-center gap-1">
+      <div aria-hidden="true" className={`flex items-center gap-1${grow ? ' mx-zonebar' : ''}`}>
         {zones.map((z) => (
           <span
             key={z}
