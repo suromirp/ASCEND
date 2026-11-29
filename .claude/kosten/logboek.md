@@ -686,3 +686,7 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Warden route bij de plek | reviewer helper | opus | 30k tok | 5 min | geen Moet; valkuil en verwijzing meegenomen |
 | 2026-11-29 | Pathfinder route bij de plek | pathfinder helper | opus | 25k tok | 1 min | geen Moet; kortere uitleg meegenomen |
 | 2026-11-29 | Lookout route bij de plek | tester helper | opus | 69k tok | 6 min | blad en Briefing groen op 360 en 412; Bewaar met instelling uit niet te zien zonder netwerk |
+| 2026-11-29 | Sherpa bouwronde 29 nov M deel 2 (Hoogte ijken) | bouwer | opus | niet gemeten | groot | ijkpaar, marge, kaartlijn, instelling; stap 4 wacht op de eigenaar |
+| 2026-11-29 | Warden Hoogte ijken | reviewer helper | opus | 70k tok | 6 min | geen Moet; trim, test op gewicht, werkbriefje meegenomen |
+| 2026-11-29 | Pathfinder Hoogte ijken | pathfinder helper | opus | 33k tok | 1 min | één Moet: tegels alleen na ja op de routevraag, verwerkt |
+| 2026-11-29 | Lookout Hoogte ijken | tester helper | opus | 56k tok | 8 min | instelling en kaartlijn groen op 360 en 412; routeblad niet te zien zonder netwerk |
