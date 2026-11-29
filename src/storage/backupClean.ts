@@ -471,6 +471,11 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
     delete s.routeAscentLean;
     skipped.n++;
   }
+  // Hoogte ijken: on, noMargin of off; iets anders valt weg, dan geldt het advies (Aan).
+  if ('routeHeightCheck' in s && !['on', 'noMargin', 'off'].includes(s.routeHeightCheck as string)) {
+    delete s.routeHeightCheck;
+    skipped.n++;
+  }
   // Startpunt van je lus: Waar je nu bent, Vast punt ('exact') of Ongeveer. Iets anders valt weg, en
   // dan geldt de standaard (Waar je nu bent). Het punt zelf staat nooit in een back-up.
   if ('routeStart' in s && s.routeStart !== 'here' && s.routeStart !== 'approx' && s.routeStart !== 'exact') {

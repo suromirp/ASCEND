@@ -34,7 +34,7 @@ import { resolveRouteStart } from './routeStart';
 import { resolveMapGround } from './routeMap';
 import { resolveRouteSearch } from './routeSearchSetting';
 import { resolveWalkKm } from './walkPlan';
-import { resolveAscentLean, resolveAscentLength, resolveDriveLimit, resolveLoopPrioritySetting } from './routeClimbPlan';
+import { resolveAscentLean, resolveHeightCheckMode, resolveAscentLength, resolveDriveLimit, resolveLoopPrioritySetting } from './routeClimbPlan';
 import { matchTodayProfile, TODAY_PROFILE_SHORT } from './settingsProfiles';
 import { SHOW_WHEN, isRowShown, type RowContext, type SettingsPageId } from '../data/settingsLayout';
 import { ADVICE_SPECS, countDifferences, fromStart } from './settingsDiff';
@@ -1086,6 +1086,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: choiceShort('langerVoorHoogte', resolveAscentLength(s.routeAscentLength)) };
     case 'hoogte-twijfel':
       return { value: choiceShort('hoogteTwijfel', resolveAscentLean(s.routeAscentLean)) };
+    case 'hoogte-ijken':
+      return { value: choiceShort('hoogteIjken', resolveHeightCheckMode(s.routeHeightCheck)) };
     case 'route-grote-wegen':
       return { checked: s.routeAvoidBigRoads !== false };
     case 'route-wind':

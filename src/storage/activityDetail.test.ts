@@ -10,6 +10,7 @@ import { defaultActionsForMode, defaultPlanPolicyForMode } from './backupMerge';
 import { CURRENT_BACKUP_SCHEMA_VERSION } from './backupTypes';
 import { migrateActivityDetail, migrateLogDetail } from './migrations';
 import { buildActivityDetail } from '../engine/activityDetail';
+import { grantRouteConsent } from './routeProposal';
 import { asProviderAnswer, makeStreams } from '../engine/fixtures/runStreams';
 import type { ExternalActivity } from '../engine/activityImport';
 import type { ActivityDetail } from '../models/activityDetail';
@@ -109,6 +110,42 @@ describe('fetching the profile after the save', () => {
     const text = JSON.stringify(log.detail);
     expect(text).not.toContain('52.37');
     expect(text).not.toContain('geheime');
+  });
+
+  it('legt de hoogtekaart langs het spoor en bewaart alleen het ijkpaar, zonder spoor', async () => {
+    await grantRouteConsent();
+    const f = requests();
+    const asked: number[] = [];
+    const heights = vi.fn(async (points: { lat: number; lon: number }[]) => {
+      asked.push(points.length);
+      return { ok: true as const, points: points.map((p, i) => ({ ...p, ele: 5 + (i % 40 < 20 ? i % 40 : 40 - (i % 40)) })), height: { source: 'mapterhorn' as const, kind: 'lidar' as const } };
+    });
+    expect(await attachActivityDetail(ACTIVITY, { fetchImpl: asFetch(f), heights })).toBe('attached');
+    expect(heights).toHaveBeenCalledTimes(1);
+    const log = (await SessionLogsRepo.getAll())[0];
+    expect(log.heightCheck).toMatchObject({ version: 1, source: 'mapterhorn', kind: 'lidar', watchGainM: 12 });
+    expect(log.heightCheck!.modelGainM).toBeGreaterThan(100);
+    expect(log.heightCheck!.line).toHaveLength(log.runDetail!.line.n);
+    expect(JSON.stringify(log.heightCheck)).not.toContain('52.3');
+    // Een tweede keer vraagt niets meer.
+    expect(await attachActivityDetail(ACTIVITY, { fetchImpl: asFetch(requests()), heights })).toBe('skipped');
+    expect(heights).toHaveBeenCalledTimes(1);
+  });
+
+  it('zonder ja op de eerste routevraag gaan er geen tegels de deur uit', async () => {
+    const heights = vi.fn();
+    expect(await attachActivityDetail(ACTIVITY, { fetchImpl: asFetch(requests()), heights })).toBe('attached');
+    expect(heights).not.toHaveBeenCalled();
+    expect((await SessionLogsRepo.getAll())[0].heightCheck).toBeUndefined();
+  });
+
+  it('met Hoogte ijken op Uit gaan er geen tegels de deur uit', async () => {
+    await grantRouteConsent();
+    await SettingsRepo.set({ routeHeightCheck: 'off' });
+    const heights = vi.fn();
+    expect(await attachActivityDetail(ACTIVITY, { fetchImpl: asFetch(requests()), heights })).toBe('attached');
+    expect(heights).not.toHaveBeenCalled();
+    expect((await SessionLogsRepo.getAll())[0].heightCheck).toBeUndefined();
   });
 
   it('a second time does nothing: the log already has its profile', async () => {

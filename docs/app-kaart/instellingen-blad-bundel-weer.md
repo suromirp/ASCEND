@@ -60,6 +60,9 @@ Langer voor hoogtemeters
 [knop: Hoogtemeters bij twijfel, Iets meer]
 Hoogtemeters bij twijfel
 Iets meer
+[knop: Hoogte ijken, Aan]
+Hoogte ijken
+Aan
 [knop: Grote wegen mijden]
 Grote wegen mijden
 [knop: Uitleg: Grote wegen mijden]
@@ -71,6 +74,8 @@ Terug voor het donker
 [knop: Uitleg: Terug voor het donker]
 [knop: Gekozen plek onthouden]
 Gekozen plek onthouden
+[knop: Route ook bij de plek bewaren]
+Route ook bij de plek bewaren
 [knop: Ondergrond van de kaart, Donker]
 Ondergrond van de kaart
 [knop: Uitleg: Ondergrond van de kaart]

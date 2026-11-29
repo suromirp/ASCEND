@@ -38,6 +38,12 @@ import type { DetailConditions } from '../models/activityDetail';
 import { daysBetween, todayISO } from '../utils/dates';
 import { TimeoutError, withTimeout } from '../utils/withTimeout';
 import { attachZone2PiecesFromStreams } from './zone2Pieces';
+import type { HeightFn } from '../models/route';
+import type { HeightCheck } from '../models/heightCheck';
+import { heightCheckFrom, isStaleHeightCheck, trackForHeights } from '../engine/heightCalibration';
+import { resolveHeightCheckMode } from '../engine/routeClimbPlan';
+import { hasRouteConsent } from './routeProposal';
+import { mapterhornHeights, sharedTrackHeights, HEIGHT_LIMIT_MS } from '../integrations/elevationTiles';
 
 export type AttachResult = 'attached' | 'skipped' | 'failed';
 
@@ -56,6 +62,8 @@ export interface AttachOptions extends FetchOptions {
   // A tap on "Details ophalen" (engine/detailFetch.ts): ask once more, even when this log failed
   // earlier this session. Only for the one log of the tap.
   manual?: boolean;
+  // De hoogte uit de tegels voor het ijkpaar (een test geeft er een eigen); standaard de gedeelde bron.
+  heights?: HeightFn;
 }
 
 // A series that could not be fetched this session (no connection, no stream): not asked again
@@ -256,17 +264,54 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions): Pr
       }
     }
 
+    // Het ijkpaar voor de hoogtemeters (engine/heightCalibration.ts): de hoogtekaart langs het spoor, terwijl het
+    // spoor nog in het geheugen is. Alleen het paar en de kaarthoogte op de lijn blijven; het spoor gaat mee met de
+    // StreamSet. Geen tegels, te laat of mislukt: geen paar, en niets meldt zich.
+    const heightCheck = !storedSet && !activity.treadmill ? await heightCheckOf(log, streams, activity.elevationGainM ?? log.outdoorData?.elevationGainM, runDetail, settings.routeHeightCheck, options) : undefined;
+
     // De stabiele stukken voor tempo bij zone 2 (engine/zone2Pieces.ts): de reeks is er nu toch.
     const piecesAdded = activity.kind === 'run' && !activity.treadmill ? await attachZone2PiecesFromStreams(log, streams) : false;
-    if (!detail && !bestEffort && !reread && !tried && !runDetail && !runTried) return streamsKept || piecesAdded ? 'attached' : 'skipped';
+    if (!detail && !bestEffort && !reread && !tried && !runDetail && !runTried && !heightCheck) return streamsKept || piecesAdded ? 'attached' : 'skipped';
     // Read and write in one transaction: the log may have changed while the
     // series were on their way (your feeling, a putting back), and this only
     // adds the derived fields, never writes back an older copy of the rest.
-    const added = await attachDerivedToStoredLog(log.id, { detail, bestEffort, reread, supersede, tried, runDetail, runTried });
+    const added = await attachDerivedToStoredLog(log.id, { detail, bestEffort, reread, supersede, tried, runDetail, runTried, heightCheck });
     return added || streamsKept || piecesAdded ? 'attached' : 'skipped';
   } catch {
     failedThisSession.add(log.id);
     return 'failed';
+  }
+}
+
+// Het ijkpaar van één loop, of undefined. Alleen met spoor, een getal van het horloge, de instelling niet op Uit,
+// een ja op de eerste routevraag en nog geen geldig paar op het log. Gooit nooit: de tegels hebben hun eigen tijdsgrens (HEIGHT_LIMIT_MS).
+async function heightCheckOf(
+  log: SessionLog,
+  streams: Parameters<typeof trackForHeights>[0],
+  watchGainM: number | undefined,
+  runDetail: RunDetail | undefined,
+  mode: unknown,
+  options: AttachOptions,
+): Promise<HeightCheck | undefined> {
+  if (resolveHeightCheckMode(mode) === 'off' || watchGainM === undefined || !Number.isFinite(watchGainM)) return undefined;
+  const { km, minutes } = testTotals(log);
+  if (log.heightCheck && !isStaleHeightCheck(log.heightCheck, km, minutes)) return undefined;
+  const track = trackForHeights(streams);
+  if (!track) return undefined;
+  // Alleen na je ja op de eerste routevraag: zonder dat ja gaat er na een loop niets de deur uit.
+  if (!(await hasRouteConsent())) return undefined;
+  try {
+    const heights = options.heights ?? (options.fetchImpl ? mapterhornHeights({ pdok: false, fetchImpl: options.fetchImpl }) : sharedTrackHeights());
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<undefined>((resolve) => {
+      timer = setTimeout(() => resolve(undefined), HEIGHT_LIMIT_MS + 1_000);
+    });
+    const answer = await Promise.race([heights(track.points), late]);
+    clearTimeout(timer);
+    if (!answer || !answer.ok) return undefined;
+    return heightCheckFrom({ points: answer.points, distM: track.distM, height: answer.height, watchGainM, wholeKm: km, wholeMinutes: minutes, builtAt: new Date().toISOString(), lineDistM: runDetail?.line.distM });
+  } catch {
+    return undefined;
   }
 }
 
@@ -275,7 +320,7 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions): Pr
 // log does not have yet. Nothing measured is touched. Returns whether anything was added.
 async function attachDerivedToStoredLog(
   logId: string,
-  derived: { detail?: ActivityDetail; bestEffort?: BestEffort; reread?: BestEffort; supersede?: boolean; tried?: string; runDetail?: RunDetail; runTried?: string },
+  derived: { detail?: ActivityDetail; bestEffort?: BestEffort; reread?: BestEffort; supersede?: boolean; tried?: string; runDetail?: RunDetail; runTried?: string; heightCheck?: HeightCheck },
 ): Promise<boolean> {
   const db = await getDB();
   const tx = db.transaction('sessionLogs', 'readwrite');
@@ -314,6 +359,11 @@ async function attachDerivedToStoredLog(
     if (!isUsableRunDetail(current.runDetail) || isStaleRunDetail(current.runDetail, km, minutes)) add.runDetail = derived.runDetail;
   }
   if (derived.runTried && current.runDetailTried !== derived.runTried) add.runDetailTried = derived.runTried;
+  if (derived.heightCheck) {
+    // Zoals `runDetail`: alleen als er geen is, of de bestaande voor andere totalen gemaakt is.
+    const { km, minutes } = testTotals(current);
+    if (!current.heightCheck || isStaleHeightCheck(current.heightCheck, km, minutes)) add.heightCheck = derived.heightCheck;
+  }
   if (Object.keys(add).length === 0) {
     await tx.done;
     return false;
