@@ -37,15 +37,15 @@ describe('routeGpx', () => {
 
 describe('gpxFileName', () => {
   it('heeft de soort en de dag, en een volgnummer als de naam bezet is', () => {
-    expect(gpxFileName('simple', '2026-11-09')).toBe('ascend-route-simpel-2026-11-09.gpx');
-    expect(gpxFileName('adventure', '2026-11-09', 3)).toBe('ascend-route-avontuurlijk-2026-11-09-3.gpx');
+    expect(gpxFileName('simple', '2026-11-09')).toBe('ascend-route-heen-en-weer-2026-11-09.gpx');
+    expect(gpxFileName('adventure', '2026-11-09', 3)).toBe('ascend-route-rondje-2026-11-09-3.gpx');
   });
 });
 
 describe('gpxCourseName', () => {
   it('noemt alleen de soort lus en de afstand, nooit een training of een plek', () => {
-    expect(gpxCourseName('simple', 6040)).toBe('ASCEND Simpel 6 km');
-    expect(gpxCourseName('adventure', 8249)).toBe('ASCEND Avontuurlijk 8,2 km');
-    expect(gpxCourseName('adventure', -5)).toBe('ASCEND Avontuurlijk 0 km');
+    expect(gpxCourseName('simple', 6040)).toBe('ASCEND Heen en weer 6 km');
+    expect(gpxCourseName('adventure', 8249)).toBe('ASCEND Rondje 8,2 km');
+    expect(gpxCourseName('adventure', -5)).toBe('ASCEND Rondje 0 km');
   });
 });

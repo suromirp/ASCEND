@@ -14,13 +14,13 @@ function sender(platform: 'app' | 'browser', run: () => Promise<SendResult>) {
 afterEach(() => vi.useRealTimers());
 
 describe('sendRouteGpx', () => {
-  it('biedt het bestand aan met een naam zonder plek, voor Simpel en Avontuurlijk', async () => {
+  it('biedt het bestand aan met een naam zonder plek, voor Heen en weer en het Rondje', async () => {
     const { s, calls } = sender('app', async () => 'offered');
     expect(await sendRouteGpx('<gpx/>', 'simple', '2026-11-10', s)).toEqual({ kind: 'offered' });
     expect(await sendRouteGpx('<gpx/>', 'adventure', '2026-11-10', s)).toEqual({ kind: 'offered' });
     expect(calls).toEqual([
-      'ascend-route-simpel-2026-11-10.gpx|application/gpx+xml|Koers openen met|<gpx/>',
-      'ascend-route-avontuurlijk-2026-11-10.gpx|application/gpx+xml|Koers openen met|<gpx/>',
+      'ascend-route-heen-en-weer-2026-11-10.gpx|application/gpx+xml|Koers openen met|<gpx/>',
+      'ascend-route-rondje-2026-11-10.gpx|application/gpx+xml|Koers openen met|<gpx/>',
     ]);
   });
 
@@ -93,8 +93,8 @@ describe('sendRouteGpx', () => {
   it('de keten lukt: het bestand staat klaar en de keuzelijst opent één keer', async () => {
     const { s, files, opened } = chain(async () => undefined);
     expect(await sendRouteGpx('<gpx/>', 'simple', '2026-11-10', s)).toEqual({ kind: 'offered' });
-    expect([...files.keys()]).toEqual(['ascend-route-simpel-2026-11-10.gpx']);
-    expect(opened).toEqual(['ascend-route-simpel-2026-11-10.gpx']);
+    expect([...files.keys()]).toEqual(['ascend-route-heen-en-weer-2026-11-10.gpx']);
+    expect(opened).toEqual(['ascend-route-heen-en-weer-2026-11-10.gpx']);
   });
 
   it('in de browser is de knop na de grens weer vrij, zonder fout', async () => {

@@ -447,6 +447,11 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
     delete s.routeDriveMinutes;
     skipped.n++;
   }
+  // Wanneer adviseert de app de rit (I-173): 2, 3, 4 of 'never'; iets anders valt weg, dan geldt het advies.
+  if ('routeDriveFactor' in s && ![2, 3, 4, 'never'].includes(s.routeDriveFactor as number | string)) {
+    delete s.routeDriveFactor;
+    skipped.n++;
+  }
   // Langer voor hoogtemeters (I-164): 1.2, 1.3, 1.5 of 2; iets anders valt weg, dan geldt het advies.
   if ('routeAscentLength' in s && ![1.2, 1.3, 1.5, 2].includes(s.routeAscentLength as number)) {
     delete s.routeAscentLength;

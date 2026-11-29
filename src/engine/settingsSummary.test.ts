@@ -845,9 +845,9 @@ describe('rowSummary: datavelden voor je horloge', () => {
 describe('rowSummary: route voorstellen', () => {
   const withSettings = (extra: object) => facts({ settings: { ...facts().settings, ...extra } });
 
-  it('staat standaard aan, met Avontuurlijk bovenaan', () => {
+  it('staat standaard aan, met het Rondje bovenaan', () => {
     expect(rowSummary('route-voorstel', facts()).checked).toBe(true);
-    expect(rowSummary('route-soort', facts()).value).toBe('Avontuurlijk');
+    expect(rowSummary('route-soort', facts()).value).toBe('Rondje');
     expect(rowSummary('route-grote-wegen', facts()).checked).toBe(true);
     expect(rowSummary('route-grote-wegen', withSettings({ routeAvoidBigRoads: false })).checked).toBe(false);
     expect(rowSummary('bundel-weer', withSettings({ routeAvoidBigRoads: false })).value).toBe('15 van 16 aan');
@@ -861,8 +861,8 @@ describe('rowSummary: route voorstellen', () => {
   });
 
   it('volgt de keuze, en een onbekende waarde is het advies', () => {
-    expect(rowSummary('route-soort', withSettings({ routeStyle: 'simple' })).value).toBe('Simpel');
-    expect(rowSummary('route-soort', withSettings({ routeStyle: 'onzin' })).value).toBe('Avontuurlijk');
+    expect(rowSummary('route-soort', withSettings({ routeStyle: 'simple' })).value).toBe('Heen en weer');
+    expect(rowSummary('route-soort', withSettings({ routeStyle: 'onzin' })).value).toBe('Rondje');
   });
 
   it('uit: de rij zegt Uit en de keuze is weg', () => {

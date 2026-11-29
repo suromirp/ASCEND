@@ -172,12 +172,12 @@ export const VANDAAG_CHOICES = {
   routeSoort: def({
     group: 'Vandaag en meldingen',
     title: 'Welke lus eerst',
-    line: 'Twee lussen als voorstel. Deze staat bovenaan.',
+    line: 'Twee lussen als voorstel. Deze staat bovenaan, behalve bij hoogtemeters: dan kiest de soort training.',
     advice: 'adventure' as 'simple' | 'adventure',
     help: 'routeVoorstel',
     options: [
-      { value: 'adventure', label: 'Avontuurlijk', note: 'Eén lange lus langs verschillende hellingen en paden', short: 'Avontuurlijk' },
-      { value: 'simple', label: 'Simpel', note: 'Dezelfde helling op en af tot de hoogtemeters er zijn', short: 'Simpel' },
+      { value: 'adventure', label: 'Rondje', note: 'Eén lange lus langs verschillende hellingen en paden', short: 'Rondje' },
+      { value: 'simple', label: 'Heen en weer', note: 'Over hetzelfde pad terug, bij een heuveltraining dezelfde helling op en af', short: 'Heen en weer' },
     ],
   }),
   wandelAfstand: def({
@@ -195,7 +195,7 @@ export const VANDAAG_CHOICES = {
   routeVoorrang: def({
     group: 'Vandaag en meldingen',
     title: 'Wat gaat voor in een lus',
-    line: 'Wat Simpel eerst toont als de hoogtemeters en de afstand niet samen passen. In het blad kies je altijd de andere.',
+    line: 'Wat Heen en weer eerst toont als de hoogtemeters en de afstand niet samen passen. In het blad kies je altijd de andere.',
     advice: 'auto' as 'auto' | 'ascent' | 'distance',
     options: [
       { value: 'auto', label: 'Naar de training', note: 'Hoogtemeters als de training ze vraagt, anders de afstand', short: 'Naar de training' },
@@ -214,6 +214,20 @@ export const VANDAAG_CHOICES = {
       { value: 30, label: '30 minuten', short: '30 min' },
       { value: 45, label: '45 minuten', short: '45 min' },
       { value: 'free', label: 'Geen grens', short: 'Geen grens' },
+    ],
+  }),
+  // Regel 0 van de plekregel (engine/placeAdvice.ts, I-173): de rit alleen als de training zoveel keer de enkele
+  // rijtijd duurt. Nooit: geen rit, een heuvel dichterbij en thuis blijven.
+  rijAdvies: def({
+    group: 'Vandaag en meldingen',
+    title: 'Wanneer adviseert de app de rit',
+    line: 'Een rit naar echte heuvels krijg je alleen als je training zoveel keer zo lang duurt als de rit heen.',
+    advice: 3 as 2 | 3 | 4 | 'never',
+    options: [
+      { value: 3, label: 'Advies vanaf 3 keer de rijtijd', note: 'Met 30 minuten rijden vanaf 1 uur 30 training', short: '3 keer' },
+      { value: 2, label: 'Vaker', note: 'Vanaf 2 keer de rijtijd', short: 'Vaker' },
+      { value: 4, label: 'Zelden', note: 'Vanaf 4 keer de rijtijd', short: 'Zelden' },
+      { value: 'never', label: 'Nooit', note: 'Geen rit; een heuvel dichterbij of thuis blijft', short: 'Nooit' },
     ],
   }),
   langerVoorHoogte: def({
@@ -697,8 +711,8 @@ export const VANDAAG: SettingDef[] = [
     page: 'vandaag',
     place: { in: 'bundel-weer' },
     title: 'Welke lus eerst',
-    note: 'Avontuurlijk (één lange lus langs verschillende hellingen) of Simpel (dezelfde helling op en af). Voor Route voorstellen.',
-    keywords: ['route', 'lus', 'simpel', 'avontuurlijk', 'helling', 'herhalingen', 'paden', 'onverhard'],
+    note: 'Rondje (één lange lus langs verschillende hellingen) of Heen en weer (over hetzelfde pad terug). Vraagt de training hoogtemeters, dan staat Heen en weer bovenaan bij een heuveltraining en het Rondje bij elke andere.',
+    keywords: ['route', 'lus', 'rondje', 'heen en weer', 'simpel', 'avontuurlijk', 'helling', 'herhalingen', 'paden', 'onverhard'],
     choice: { key: 'routeSoort', def: VANDAAG_CHOICES.routeSoort },
     showWhen: [B.route],
   },
@@ -748,7 +762,7 @@ export const VANDAAG: SettingDef[] = [
     page: 'vandaag',
     place: { in: 'bundel-weer' },
     title: 'Wat gaat voor in een lus',
-    note: 'Passen de hoogtemeters en de afstand van je training niet samen in Simpel, dan toont het blad eerst deze keuze. Het advies is de hoogtemeters als de training ze vraagt, anders de afstand.',
+    note: 'Passen de hoogtemeters en de afstand van je training niet samen in Heen en weer, dan toont het blad eerst deze keuze. Het advies is de hoogtemeters als de training ze vraagt, anders de afstand.',
     keywords: ['route', 'lus', 'hoogtemeters', 'afstand', 'simpel', 'helling', 'herhalingen', 'voorrang', 'langer'],
     choice: { key: 'routeVoorrang', def: VANDAAG_CHOICES.routeVoorrang },
     showWhen: [B.route],
@@ -764,11 +778,21 @@ export const VANDAAG: SettingDef[] = [
     showWhen: [B.route],
   },
   {
+    id: 'rijden-advies',
+    page: 'vandaag',
+    place: { in: 'bundel-weer' },
+    title: 'Wanneer adviseert de app de rit',
+    note: 'De rit naar echte heuvels loont alleen bij een lange training: hoogstens een derde van de tijd onderweg. Korte heuvelherhalingen krijgen nooit een rit. Het advies is 3 keer de rijtijd.',
+    keywords: ['route', 'rijden', 'rit', 'rijtijd', 'auto', 'heuvel', 'heuvels', 'plek', 'loopband', 'thuis', 'advies'],
+    choice: { key: 'rijAdvies', def: VANDAAG_CHOICES.rijAdvies },
+    showWhen: [B.route],
+  },
+  {
     id: 'langer-voor-hoogte',
     page: 'vandaag',
     place: { in: 'bundel-weer' },
     title: 'Langer voor hoogtemeters',
-    note: 'Bij Hoogtemeters halen herhaalt Simpel de helling tot je hoogtemeters gehaald zijn, maar de lus wordt hoogstens zoveel keer de afstand van je training. Stopt hij op die grens, dan zegt een regel bij de lus dat. Het advies is 1,3 keer.',
+    note: 'Bij Hoogtemeters halen herhaalt Heen en weer de helling bij een heuveltraining tot je hoogtemeters gehaald zijn, maar de lus wordt hoogstens zoveel keer de afstand van je training. Stopt hij op die grens, dan zegt een regel bij de lus dat. Het advies is 1,3 keer.',
     keywords: ['route', 'lus', 'hoogtemeters', 'afstand', 'langer', 'simpel', 'helling', 'herhalingen', 'grens'],
     choice: { key: 'langerVoorHoogte', def: VANDAAG_CHOICES.langerVoorHoogte },
     showWhen: [B.route],

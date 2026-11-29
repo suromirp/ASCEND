@@ -206,9 +206,9 @@ export function loopTitle(p: RouteProposal, target: RouteTarget, notes: string[]
   return proposalTitle(p, !!spur && loopLines(p, target, notes).warn.includes(spur));
 }
 
-// De andere lus in één regel onder de gekozen lus in de Briefing, met zijn vorm: "Simpel, heen en
-// terug: 6 km · vrijwel vlak" of "Simpel, 3 × de helling op en af: ...". Simpel is altijd over hetzelfde
-// pad terug; Avontuurlijk is een lus (besluit 2026-11-12-route-blok.md).
+// De andere lus in één regel onder de gekozen lus in de Briefing, met zijn vorm: "Heen en weer, heen en
+// terug: 6 km · vrijwel vlak" of "Heen en weer, 3 × de helling op en af: ...". Heen en weer loopt over hetzelfde
+// pad terug; het Rondje is een lus (besluit 2026-11-12-route-blok.md).
 export function otherLoopLine(name: string, p: RouteProposal, target?: RouteTarget): string {
   const spur = deadEndLine(p);
   // De amberregel eronder (otherLoopWarn) zegt het stuk heen en terug al: dan de titel zonder.

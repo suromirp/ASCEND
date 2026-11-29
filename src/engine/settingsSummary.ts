@@ -28,6 +28,7 @@ import { resolveLthrFactor, resolveNoStrapTest } from './thresholdEstimate';
 import { resolveStravaTextParts } from './activityText';
 import { resolveWatchModel, watchFieldsShown } from './watchFields';
 import { resolveRouteStyle } from './routeTarget';
+import { resolveDriveFactor } from './placeAdvice';
 import { resolveRouteStart } from './routeStart';
 import { resolveMapGround } from './routeMap';
 import { resolveRouteSearch } from './routeSearchSetting';
@@ -1066,6 +1067,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: choiceShort('routeVoorrang', resolveLoopPrioritySetting(s.routeLoopPriority)) };
     case 'rijtijd-heuvels':
       return { value: choiceShort('rijtijdHeuvels', resolveDriveLimit(s.routeDriveMinutes)) };
+    case 'rijden-advies':
+      return { value: choiceShort('rijAdvies', resolveDriveFactor(s.routeDriveFactor)) };
     case 'langer-voor-hoogte':
       return { value: choiceShort('langerVoorHoogte', resolveAscentLength(s.routeAscentLength)) };
     case 'route-grote-wegen':
