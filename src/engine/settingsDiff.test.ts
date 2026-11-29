@@ -18,6 +18,7 @@ const everything: AppSettings = {
   routeDriveFactor: 'never',
   routeLongerForDrive: 'off',
   routeAscentLength: 2,
+  routeAscentLean: 'less',
   changeApplyMode: 'always_ask',
   ambition: 'stevig',
   restDayMode: 'active',
