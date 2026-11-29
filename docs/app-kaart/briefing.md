@@ -19,8 +19,7 @@ omhoog als het kan
 6:45 tot 7:40
 per km
 Tempo uit je testloop van 10 oktober. Dat is ongeveer 7 km.
-[label: Zone 2]
-Zone 2. Je moet nog hele zinnen kunnen praten.
+[knop: Z1Z2Z3Z4Z5Zone 2. Je moet nog hele zinnen kunnen praten.] (aria: Alle zones. Zone 2)
 Een lus begint bij je plaats. Die heb je nog niet gekozen.
 [knop: Kies je plaats]
 [knop: Anders kiezen]
