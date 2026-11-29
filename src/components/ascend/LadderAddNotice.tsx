@@ -37,7 +37,7 @@ export function LadderAddNotice({ text, state, onAccept, onDecline, onUndo }: {
           {state === 'failed' && <p role="status" className="text-xs" style={warn}>Opslaan lukte niet op tijd. Probeer het nog eens; je plan is niet veranderd.</p>}
           <div className="mt-1 flex gap-3">
             <SecondaryButton disabled={state === 'busy'} onClick={onDecline}>Liever niet</SecondaryButton>
-            <SecondaryButton disabled={state === 'busy'} onClick={onAccept} className="bg-[color-mix(in_srgb,var(--color-action)_18%,transparent)]">Akkoord</SecondaryButton>
+            <SecondaryButton disabled={state === 'busy'} onClick={onAccept} className="bg-action-soft">Akkoord</SecondaryButton>
           </div>
         </>
       )}
