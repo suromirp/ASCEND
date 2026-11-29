@@ -35,6 +35,16 @@ describe('de keuze Waar train je? op dit toestel', () => {
     expect(await getTrainingPlace('p2')).toBe('run_outdoor');
     expect(peekTrainingPlaces()).toEqual({ p2: 'run_outdoor' });
   });
+  it('mislukt het wissen, dan staat de keuze er nog en de cache zegt dat ook (I-184)', async () => {
+    await saveTrainingPlace('p1', '2026-11-12', 'run_treadmill', '2026-11-11');
+    const spy = vi.spyOn(MetaRepo, 'set').mockRejectedValueOnce(new Error('vol'));
+    const pending = clearTrainingPlace('p1');
+    expect(peekTrainingPlaces()).toEqual({});
+    expect(await pending).toBe(false);
+    spy.mockRestore();
+    expect(peekTrainingPlaces()).toEqual({ p1: 'run_treadmill' });
+    expect(await getTrainingPlace('p1')).toBe('run_treadmill');
+  });
   it('staat niet in de export en niet in een back-up', async () => {
     await saveTrainingPlace('p1', '2026-11-12', 'run_treadmill', '2026-11-11');
     const backup = JSON.stringify(await buildBackupEnvelope());

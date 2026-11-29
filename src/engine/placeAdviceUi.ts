@@ -18,6 +18,7 @@ export const ADVICE_TEXT = {
   why: 'Waarom dit advies',
   another: 'Anders kiezen',
   back: 'Terug naar het advies',
+  backFailed: 'Terug naar het advies lukte niet. Je eigen keuze staat er nog.',
   tag: 'Advies',
   whereTrain: 'Waar train je?',
   startAt: 'Start bij',

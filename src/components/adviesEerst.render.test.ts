@@ -79,7 +79,7 @@ describe('de Briefing bij een heuveltraining: de adviesregel boven één stille 
   });
   it('doe het hier: de getallen in de regel', () => {
     const html = render({ kind: 'none', cause: 'fits', ascentM: 280, askedM: 300 });
-    expect(html).toContain('Doe het hier: je lus haalt 280 van je 300 hoogtemeters.');
+    expect(html).toContain('Doe het hier: je lus haalt 280 m, je training vraagt 300.');
     expect(html).toContain('>Rondje<');
   });
   it('zoeken: de regel op een vaste hoogte van twee regels, daaronder de zoekstand', () => {

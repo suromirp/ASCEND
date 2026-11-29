@@ -90,7 +90,7 @@ describe('placeAdvice: geen advies, met de oorzaak', () => {
   it('haalt de lus vanaf je start het al, dan is er niets te rijden', () => {
     const a = placeAdvice(input({ loop: { status: 'found', ascentM: 380 } }));
     expect(a).toEqual({ kind: 'none', cause: 'fits', ascentM: 380, askedM: 500 });
-    expect(placeAdviceText(a)?.line).toBe('Doe het hier: je lus haalt 380 van je 500 hoogtemeters.');
+    expect(placeAdviceText(a)?.line).toBe('Doe het hier: je lus haalt 380 m, je training vraagt 500.');
   });
 });
 

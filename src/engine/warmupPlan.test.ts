@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WARMUPS, WARMUP_LOWER, WARMUP_UPPER } from '../data/strengthWarmup';
-import { formatCountdown, nextWarmupStep, planWarmup } from './warmupPlan';
+import { formatCountdown, nextWarmupStep, planWarmup, warmupProgress } from './warmupPlan';
 
 const step = (plan: ReturnType<typeof planWarmup>, slot: string) => plan.blocks.flatMap((b) => b.steps).find((s) => s.slot.id === slot)!;
 
@@ -87,5 +87,16 @@ describe('formatCountdown', () => {
     expect(formatCountdown(45_000)).toBe('0:45');
     expect(formatCountdown(64_200)).toBe('1:05');
     expect(formatCountdown(-5)).toBe('0:00');
+  });
+});
+
+describe('warmupProgress: de balk', () => {
+  it('telt alleen de stappen die meetellen; Op temperatuur verschuift de balk niet', () => {
+    const plan = planWarmup(WARMUP_UPPER, { gym: true });
+    const optional = plan.blocks.filter((b) => b.optional).flatMap((b) => b.steps.map((s) => s.slot.id));
+    expect(optional.length).toBeGreaterThan(0);
+    expect(warmupProgress(plan, new Set(optional))).toEqual({ done: 0, total: plan.counted.length, value: 0 });
+    expect(warmupProgress(plan, new Set([plan.counted[0]])).value).toBeCloseTo(1 / plan.counted.length);
+    expect(warmupProgress(plan, new Set(plan.counted)).value).toBe(1);
   });
 });

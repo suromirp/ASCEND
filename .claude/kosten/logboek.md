@@ -636,3 +636,6 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Coördinator bouwronde 29 nov (I-181, I-175, merges) | bouwer | opus | ongeveer 300k tok, twee contexten | lang | I-181 kilorooster met meerderheidsregel, I-175 nagespeeld en hersteld, Warden Mag 1 hersteld |
 | 2026-11-29 | Warden bouwronde 29 nov | reviewer helper | sonnet | 61k tok | 7 min | geen Moet, Mag 1 hersteld, rest verdedigbaar |
 | 2026-11-29 | Lookout bouwronde 29 nov | tester helper | sonnet | 93k tok | 11 min | groen op 360, 390, 412; tot falen en amber regel niet te zien in de stand |
+| 2026-11-29 | Sherpa bouwronde 29 nov D (I-188, I-187, I-189, I-184) | bouwer | sonnet | niet gemeten | lang | I-183 niet uitgezocht; Warden Moet (verouderde stand in backToAdvice) hersteld |
+| 2026-11-29 | Warden bouwronde 29 nov D | reviewer helper | sonnet | 33k tok | 1 min | 1 Moet hersteld |
+| 2026-11-29 | Lookout bouwronde 29 nov D | tester helper | sonnet | 66k tok | 10 min | warming-up groen; adviesregel en IJkset-kaart niet in de app bereikbaar met nagemaakte data |

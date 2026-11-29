@@ -10,16 +10,16 @@ export function CalibrationNotice({ name, phase: state, onAccept, onLater, onSet
   const accept = () => void onAccept();
   return (
     <div className="mx-row-in mb-2" role="group" aria-label="IJkset" data-testid="forge-ijkset">
-      <Eyebrow>IJkset</Eyebrow>
+      <Eyebrow tone="var(--color-ink-dim)">IJkset</Eyebrow>
       <div className="mt-2 flex flex-col gap-1.5">
         {state === 'open' ? (
           <>
             <p className="text-sm leading-relaxed" style={ink}>Eens per vier weken ijk je je gevoel voor wat je over hebt. Nog één set bij {name}, zo ver als netjes gaat?</p>
             <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>Er komt een set bij met nog één over als doel. Daarna kies je zoals altijd hoeveel je over had.</p>
             <div className="mt-1 flex flex-wrap items-center gap-x-3">
-              <SecondaryButton onClick={onLater}>Niet nu</SecondaryButton>
-              {/* Akkoord is de hoofdkeuze van de kaart. De gevulde mint knop is hier al van Afronden in de kop (één mint accent
-                per scherm), dus een tint sterker: dezelfde omlijnde knop met een zachte mint vulling. */}
+              <TextButton tone="dim" onClick={onLater}>Niet nu</TextButton>
+              {/* Akkoord is het ene mint accent van de kaart (I-189): kopje en Niet nu zijn gedempt. De gevulde mint knop is hier al van
+                Afronden in de kop, dus Akkoord is de omlijnde knop met een zachte mint vulling. */}
               <SecondaryButton onClick={accept} className="bg-[color-mix(in_srgb,var(--color-action)_18%,transparent)]">Akkoord</SecondaryButton>
               <TextButton tone="dim" onClick={onSettings}>IJkset aanpassen</TextButton>
             </div>
