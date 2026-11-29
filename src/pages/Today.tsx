@@ -7,7 +7,8 @@ import { resolveProgramWeek } from '../utils/dates';
 import { weekPositionLabel } from '../engine/weekLabel';
 import { waveHeader } from '../engine/programLayout';
 import { addDays, daysBetween, formatDateNL, isoWeekday, mondayOfWeek, todayISO, weekdayShortNL, localDateOf } from '../utils/dates';
-import { deriveSessionStatus, loggedMinutes, rowMinutes } from '../engine/sessionStatus';
+import { deriveSessionStatus, loggedMinutes } from '../engine/sessionStatus';
+import { weekRowMinutes } from '../engine/weekRow';
 import { activeIllness, recoveryRamp } from '../engine/illness';
 import { QUIET_TODAY_LINES, capAboveMission, isSafetyCard, placeTodayCards, resolveAboveMission, type TodayCardId } from '../engine/todayCards';
 import { hasRole } from '../engine/templateRoles';
@@ -369,7 +370,7 @@ function TodayContent() {
     if (!t) continue;
     const { status, wasMoved, log } = deriveSessionStatus(s, sessionLogs);
     const rest = isRestSession(s);
-    const minutes = rowMinutes(log, resolveEffectiveFullDuration(t, s.scheduledDate, program));
+    const minutes = weekRowMinutes(s, t, program, log);
     const done = status === 'completed';
     const skipped = status === 'skipped';
     yourDayItems.push({
