@@ -4,20 +4,21 @@ De coördinator houdt dit bestand bij bij elke verandering: een vraag erbij of b
 
 ## Vraag aan u
 
-### Warming-up: drie vervangers nakijken (I-176, 29 november)
-Keuzes: rotatie tegen de muur, muurglijders en wiegen in de diepe squat goedkeuren of afkeuren.
-Zonder antwoord: ze blijven live als nog te controleren.
-Sinds: 29 november.
-
 ### Telefoontest met kabel (I-182, 29 november)
 Keuzes: een map delen, USB-foutopsporing aan en de kabel in; of later.
-Zonder antwoord: het wacht.
+Zonder antwoord: het wacht. Beantwoord 29 november 13:30: later, u meldt het zelf.
 Sinds: 29 november.
 
 ### Na een loop één moment: vijf keuzes (I-34, 23 november)
 Na een loop één moment in plaats van zes tot acht lagen. Keuzes, advies telkens ja: een rustige vorm van het moment na Hoe ging het?; een test die op Telt mee wacht bovenaan; één training op een dag in het Logboek opent meteen het logblad; de Kennisbank op Ascend alleen bij een tocht als doel; acht Forge-keuzes in een blad tijdens het trainen.
 Zonder antwoord: het advies.
 Sinds: 23 november.
+
+## Beantwoord 29 november
+
+- Warming-up (I-176): de drie vervangers zijn goed, maar ze krijgen sportschoolnamen: Wall slides; Externe rotatie, duwen tegen de muur; Diepe squat, knie naar voren (I-199).
+- Oude branches van 26 november en inbox-i172: verwijderen. Lukt nog niet, GitHub weigert het verwijderen vanuit de cloud.
+- Sessies ECHO en Dual Ubuntu/Windows: gearchiveerd.
 
 ## Beslist op advies (23 november, uw opdracht van 07:42)
 
