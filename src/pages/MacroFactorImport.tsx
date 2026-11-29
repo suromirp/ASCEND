@@ -1,6 +1,6 @@
 // ASCEND: Koppelingen, gewicht uit MacroFactor.
 //
-// Sinds I-212 (MacroFactor Workouts eruit) leest deze pagina alleen het gewicht uit een MacroFactor-export
+// Sinds I-213 (MacroFactor Workouts eruit) leest deze pagina alleen het gewicht uit een MacroFactor-export
 // (de weging en/of het trendgewicht per dag, engine/macrofactorWeight.ts), als xlsx of CSV. Krachttrainingen,
 // 1RM en een programma in hetzelfde bestand blijven liggen: die hou je bij in Forge. Wat eerder werd ingelezen
 // blijft in je logboek staan (historie is append-only). Het bestand komt binnen via "Delen, ASCEND" op Android

@@ -80,7 +80,7 @@ describe('rowAvailability', () => {
     expect(rowAvailability('slaap', none)).toEqual({ available: false, reason: 'Zichtbaar zodra Garmin is gekoppeld of Health Connect aan staat', parent: 'garmin' });
     // Met Health Connect aan staan de keuzes er wel (de rij heet dan Gebruik van je gegevens).
     expect(rowAvailability('slaap', facts({ watch: watch({ linked: false }), healthConnect: { inApp: true, enabled: true } })).available).toBe(true);
-    // Gewicht gebruiken hangt sinds I-212 aan gewicht uit MacroFactor, niet aan een export van krachttrainingen.
+    // Gewicht gebruiken hangt sinds I-213 aan gewicht uit MacroFactor, niet aan een export van krachttrainingen.
     expect(rowAvailability('macrofactor-gewicht', { ...none, settings: { ...none.settings, weightEntries: [] } })).toMatchObject({ available: false, parent: 'macrofactor' });
     expect(settingAvailabilityOnPage('horloge-gebruik', none).available).toBe(false);
     expect(settingAvailabilityOnPage('garmin', none).available).toBe(true);

@@ -40,14 +40,14 @@ describe('the file', () => {
   it('punt I: ontkoppelen na een import wist readAt, het teken voor "gekoppeld" (state/useMacroFactor.ts#useMacroFactorLinked)', async () => {
     await importMacroFactorText(csv, 'workout-log.csv', new Date('2026-10-19T08:00:00.000Z'));
     expect(!!(await getMacroFactorState()).readAt).toBe(true);
-    // Sinds I-212 nooit meer gekoppeld voor kracht, ook met een oude export op de telefoon.
+    // Sinds I-213 nooit meer gekoppeld voor kracht, ook met een oude export op de telefoon.
     expect(await readMacroFactorLinked()).toBe(false);
     await clearMacroFactorWorkouts();
     expect((await getMacroFactorState()).readAt).toBeUndefined();
     expect(await readMacroFactorLinked()).toBe(false);
   });
 
-  it('I-212: MacroFactor is nooit meer de bron van de zwaarte, wat er ook op de telefoon staat (de oude export blijft)', async () => {
+  it('I-213: MacroFactor is nooit meer de bron van de zwaarte, wat er ook op de telefoon staat (de oude export blijft)', async () => {
     expect(await readMacroFactorLinked()).toBe(false);
     await importMacroFactorText(csv, 'workout-log.csv', new Date('2026-10-19T08:00:00.000Z'));
     await setMacroFactorLeads(true);

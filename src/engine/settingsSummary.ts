@@ -375,7 +375,7 @@ function listWeights(list: number[]): string {
 // ---- de rijen ------------------------------------------------------------------
 
 // Wat deze telefoon en deze gegevens zijn, voor de voorwaarden in data/settingsLayout.ts.
-// De laatste dag met gewicht uit MacroFactor; sinds I-212 de enige stand van de koppeling.
+// De laatste dag met gewicht uit MacroFactor; sinds I-213 de enige stand van de koppeling.
 function lastMacroFactorWeight(s: AppSettings): string | undefined {
   return (s.weightEntries ?? []).filter((e) => e.source === 'macrofactor').map((e) => e.date).sort().pop();
 }
@@ -1219,7 +1219,7 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
     case 'horloge-status-week':
       return { checked: s.showWatchStatus !== false && s.showWatchStatusOnWeek !== false };
     case 'macrofactor': {
-      // Het gewicht uit de voedingsapp blijft; krachttrainingen lees je niet meer in (I-212).
+      // Het gewicht uit de voedingsapp blijft; krachttrainingen lees je niet meer in (I-213).
       const last = lastMacroFactorWeight(s);
       return last
         ? { title: rowTitleOf('macrofactor'), value: formatDayMonthNL(last) }

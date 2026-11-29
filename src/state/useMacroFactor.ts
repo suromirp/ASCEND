@@ -69,7 +69,7 @@ let lastLinked = false;
 
 // Gekoppeld: er is een export ingelezen én MacroFactor is leidend voor kracht (I-158: zonder leidend
 // komt de zwaarte niet uit MacroFactor, dus zegt geen scherm dat het zo is). Los van de hook, zodat een test het kan lezen.
-// Sinds I-212 (MacroFactor Workouts eruit) lees je geen krachttrainingen meer in; Forge houdt ze bij. Dus is
+// Sinds I-213 (MacroFactor Workouts eruit) lees je geen krachttrainingen meer in; Forge houdt ze bij. Dus is
 // MacroFactor nooit meer de bron van de zwaarte, ook niet met een oude export op de telefoon (die blijft staan).
 export async function readMacroFactorLinked(): Promise<boolean> {
   lastLinked = false;

@@ -4,7 +4,9 @@
 
 - Spoor 7 live (I-211, main bf9f29e en 3e56638): de zonebalk in de Briefing opent het blad Zones (vijf rijen met jouw bpm en tempo). Spoor 8 deels live. Vandaag blijft zonder tik op de zonebalk (advies Pathfinder). De grens van zone 5 staat achter de i (Warden). De mint eyebrow in de bladkop is de tabkleur, geen tweede accent.
 - Open vraag eigenaar, spoor 9 (balk als uitslag): logs hebben geen tijd per zone. Advies: nieuw afgeleid veld uit de hartslagreeks, append-only zoals runDetail, eigen deel met Warden. Zonder antwoord blijft spoor 9 open.
-- Nu: app-kaart opnieuw (verschil van N weg) als eigen kleine squash, met de regel Spieren voor de berg onder Pas live. Daarna MacroFactor eruit met I-212 en I-213 (UI en instellingen weg, oude data blijft leesbaar en importeerbaar), poorten Pathfinder, Warden en Lookout. Niet aanraken: plekken, routes, routeProposal (R).
+- Eigenaar 29 nov 17:56: spoor 9 ja (nieuw afgeleid veld met de tijd per zone uit de hartslagreeks, append-only zoals runDetail, eigen deel met Warden, besluit van vandaag, veld in de lijst van CLAUDE.md en historie-en-logs.md). Volgorde: (1) app-kaart, (2) spoor 9 als I-212, (3) MacroFactor eruit als I-213.
+- Push naar main is geweigerd door de classifier van Q; de coördinator squasht zelf of geeft toestemming. App-kaart klaar op 729b24ce. MacroFactor deel 1 (I-213) op de branch: Vandaag zonder kaart, importpagina alleen gewicht, Koppelingen zonder Leidend en Loskoppelen, readMacroFactorLinked altijd false. Deel 2 = Forge-ingangen (vraag of het mag, P).
+- Niet aanraken: plekken, routes, routeProposal (R).
 
 ## Bouwronde 29 november B (branch claude/bouwronde-29nov-b, I-173 en I-174)
 

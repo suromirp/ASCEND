@@ -25,7 +25,7 @@ export const B = {
   restAuto: { ok: (s) => strength(s).restAuto, reason: 'Zichtbaar zodra de rusttimer aan staat', parent: 'forge-rust' },
   restAlert: { ok: (s) => strength(s).restAlert !== 'off', reason: 'Zichtbaar zodra de rusttimer een signaal geeft', parent: 'forge-signaal' },
   mf: { ok: (_s, c) => c.macroFactorExport, reason: 'Zichtbaar zodra je een MacroFactor-export hebt ingelezen', parent: 'macrofactor' },
-  // Sinds I-212 leest MacroFactor alleen nog gewicht: de schakelaar Gewicht gebruiken hangt aan het gewicht zelf.
+  // Sinds I-213 leest MacroFactor alleen nog gewicht: de schakelaar Gewicht gebruiken hangt aan het gewicht zelf.
   mfWeight: { ok: (s) => hasMacroFactorWeight(s.weightEntries), reason: 'Zichtbaar zodra je gewicht uit MacroFactor hebt ingelezen', parent: 'macrofactor' },
   garmin: { ok: (_s, c) => c.garmin, reason: 'Zichtbaar zodra Garmin is gekoppeld', parent: 'garmin' },
   route: { ok: (s) => s.routeProposal !== false, reason: 'Zichtbaar zodra Route voorstellen aan staat', parent: 'route-voorstel' },

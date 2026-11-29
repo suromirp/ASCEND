@@ -49,7 +49,7 @@ describe('lokale dag van een tijdstempel', () => {
     expect(sourceUpdateLine(log)).toBe(`Bijgewerkt uit intervals.icu op ${formatDateNL('2026-10-28')}`);
   });
 
-  it('de rij van MacroFactor noemt de dag van het laatste gewicht uit MacroFactor (I-212), niet een tijdstempel van de export', () => {
+  it('de rij van MacroFactor noemt de dag van het laatste gewicht uit MacroFactor (I-213), niet een tijdstempel van de export', () => {
     const f = { today: '2026-10-28', settings: { weightEntries: [{ date: '2026-10-28', kg: 80, source: 'macrofactor' }] }, macroFactor: { readAt: NA_MIDDERNACHT, leads: true } } as unknown as SettingsFacts;
     const row = rowSummary('macrofactor', f);
     expect(row.value).not.toMatch(/27/);

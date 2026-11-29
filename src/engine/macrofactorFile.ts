@@ -217,7 +217,7 @@ export interface ImportSummaryInput {
   // The 1RM per exercise: for how many exercises how many new days were stored.
   oneRm?: { exercises: number; added: number };
   ignoredSheets: number;
-  // Sinds I-212 leest de pagina alleen het gewicht: krachttrainingen, 1RM en programma in het bestand blijven
+  // Sinds I-213 leest de pagina alleen het gewicht: krachttrainingen, 1RM en programma in het bestand blijven
   // liggen, met één regel dat Forge ze bijhoudt.
   weightOnly?: { strengthInFile: boolean };
 }

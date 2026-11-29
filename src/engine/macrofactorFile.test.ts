@@ -340,7 +340,7 @@ describe('an export with the sheet Exercises - 1-RM', () => {
   });
 });
 
-describe('importSummary met alleen gewicht (I-212)', () => {
+describe('importSummary met alleen gewicht (I-213)', () => {
   it('noemt het gewicht en zegt dat krachttrainingen blijven liggen, zonder koppelregels', () => {
     const lines = importSummary({ weight: { kg: 80, date: '2026-10-20', basis: 'trend', added: 3, offInSettings: false }, ignoredSheets: 0, weightOnly: { strengthInFile: true } }, (d) => d);
     expect(lines[0]).toMatch(/^Gewicht: 80,0 kg/);
