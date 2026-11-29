@@ -26,9 +26,6 @@ export function SummaryRow({
   noChevron?: boolean;
   // Een eigen regel, als de samenvatting er geen heeft.
   sub?: string;
-  /** @deprecated Wordt genegeerd: de i komt uit de verklaring (rowHelpKey). Staat er nog voor
-   * components/forge/ForgeSettingsSheet.tsx, waar dezelfde sleutels staan; weg zodra dat blad ze niet meer meegeeft. */
-  info?: string;
 }) {
   const r = rowSummary(id, facts);
   if (r.hidden) return null;

@@ -94,13 +94,24 @@ export interface MuscleShort {
   unknownSets: number;
 }
 
+// De weken met krachtwerk: minstens een werkset in een krachtlog.
+function strengthWeeks(logs: readonly SessionLog[]): Set<string> {
+  const out = new Set<string>();
+  for (const log of logs) {
+    if ((log.strengthData ?? []).some((entry) => (entry.sets ?? []).some((set) => !!set && isWorkSet(set)))) out.add(mondayOfWeek(log.completedDate));
+  }
+  return out;
+}
+
 // De weken van het venster van vier die meetellen, eindigend met `lastWeekStart`: binnen het programma, geen
-// rustweek en geen week met vakantie, een tocht of zonder sportschool. `leftOut`: of er zo'n week wegviel.
-function countedWeeks(lastWeekStart: string, program?: Program | null, leave?: readonly LeavePeriod[]): { weeks: string[]; leftOut: boolean } {
+// rustweek en geen week met vakantie, een tocht of zonder sportschool. Een week met verlof waarin je toch krachtwerk
+// deed telt wel mee (besluit 2026-11-29-verlof-met-krachtwerk.md). `leftOut`: of er zo'n week wegviel.
+function countedWeeks(lastWeekStart: string, logs: readonly SessionLog[], program?: Program | null, leave?: readonly LeavePeriod[]): { weeks: string[]; leftOut: boolean } {
   const last = mondayOfWeek(lastWeekStart);
   const start = program ? mondayOfWeek(program.startDate) : undefined;
   const inProgram = Array.from({ length: MOUNTAIN_WINDOW_WEEKS }, (_, k) => addDays(last, -7 * k)).filter((w) => start === undefined || w >= start);
-  const away = (w: string) => periodsInWeek([...(leave ?? [])], w).some((p) => LEAVE_SKIP.has(p.kind));
+  const trained = strengthWeeks(logs);
+  const away = (w: string) => !trained.has(w) && periodsInWeek([...(leave ?? [])], w).some((p) => LEAVE_SKIP.has(p.kind));
   const weeks = inProgram.filter((w) => !(program && isRestWeekAt(program, w)) && !away(w));
   return { weeks, leftOut: weeks.length < inProgram.length };
 }
@@ -108,7 +119,7 @@ function countedWeeks(lastWeekStart: string, program?: Program | null, leave?: r
 // De bergspieren onder de ondergrens, de laagste eerst, over de vier weken die eindigen met `lastWeekStart`.
 // Leeg bij minder dan twee weken die meetellen of als er in die weken helemaal geen krachtwerk was.
 export function mountainMusclesShort(logs: readonly SessionLog[], lastWeekStart: string, program?: Program | null, leave?: readonly LeavePeriod[]): MuscleShort[] {
-  const { weeks, leftOut: restLeftOut } = countedWeeks(lastWeekStart, program, leave);
+  const { weeks, leftOut: restLeftOut } = countedWeeks(lastWeekStart, logs, program, leave);
   if (weeks.length < 2) return [];
   const byWeek = new Map(muscleVolumeByWeek(logs as SessionLog[]).map((v) => [v.weekStart, v]));
   const counted = weeks.map((w) => byWeek.get(w)).filter((v) => !!v);
@@ -145,7 +156,7 @@ function balanceSetsByWeek(logs: readonly SessionLog[]): Map<string, { sets: num
 // en een week met vakantie, een tocht of zonder sportschool tellen niet mee; zonder krachtwerk in die weken, of met
 // minder dan twee weken die meetellen, zwijgt het.
 export function balanceShort(logs: readonly SessionLog[], lastWeekStart: string, program?: Program | null, leave?: readonly LeavePeriod[]): MuscleShort | null {
-  const { weeks, leftOut } = countedWeeks(lastWeekStart, program, leave);
+  const { weeks, leftOut } = countedWeeks(lastWeekStart, logs, program, leave);
   if (weeks.length < 2) return null;
   const byWeek = balanceSetsByWeek(logs);
   if (!weeks.some((w) => byWeek.get(w)?.strength)) return null;
@@ -160,18 +171,24 @@ export function ankleComplaintOpen(injuries: readonly InjuryNote[] | undefined, 
   return (injuries ?? []).some((n) => !isSoreness(n) && isOpenOn(n, today) && n.date <= today && BALANCE_INJURY_PARTS.some((p) => new RegExp(`(^|[^a-z])${p}($|[^a-z])`).test(n.bodyPart.toLowerCase())));
 }
 
-// De spieren die Ruilen in Forge voorrang geeft: alleen bij een bergdoel en met de instelling aan.
-export function swapPreference(input: { on: boolean; goals: readonly TrainingGoal[]; milestones: Ladder; logs: readonly SessionLog[]; today: string; program?: Program | null; leave?: readonly LeavePeriod[] }): MuscleGroup[] {
-  if (!input.on || !hasMountainGoal(input.goals, input.milestones)) return [];
+// De spieren die Ruilen in Forge voorrang geeft, met het aantal weken dat meetelde: alleen bij een bergdoel en met de
+// instelling aan.
+export function swapWindow(input: { on: boolean; goals: readonly TrainingGoal[]; milestones: Ladder; logs: readonly SessionLog[]; today: string; program?: Program | null; leave?: readonly LeavePeriod[] }): { prefer: MuscleGroup[]; weeks: number } {
+  if (!input.on || !hasMountainGoal(input.goals, input.milestones)) return { prefer: [], weeks: 0 };
   // De vier hele weken voor deze week: de lopende week is nog niet af.
-  return mountainMusclesShort(input.logs, addDays(mondayOfWeek(input.today), -7), input.program, input.leave).map((m) => m.muscle as MuscleGroup);
+  const short = mountainMusclesShort(input.logs, addDays(mondayOfWeek(input.today), -7), input.program, input.leave);
+  return { prefer: short.map((m) => m.muscle as MuscleGroup), weeks: short[0]?.weeks ?? 0 };
 }
 
-// De korte reden bij een keuze in het ruilblad die zo'n spier bedient.
-export function swapReason(exercise: Exercise, prefer: readonly MuscleGroup[]): string | undefined {
+export function swapPreference(input: Parameters<typeof swapWindow>[0]): MuscleGroup[] {
+  return swapWindow(input).prefer;
+}
+
+// De korte reden bij een keuze in het ruilblad die zo'n spier bedient, met het echte aantal weken dat meetelde.
+export function swapReason(exercise: Exercise, prefer: readonly MuscleGroup[], weeks: number = MOUNTAIN_WINDOW_WEEKS): string | undefined {
   if (isBalance(exercise)) return undefined;
   const muscle = prefer.find((m) => exercise.primary.includes(m) || exercise.secondary.includes(m));
-  return muscle ? `Ook voor ${NAMED[muscle].your}, die ${NAMED[muscle].got} weinig de laatste vier weken.` : undefined;
+  return muscle ? `Ook voor ${NAMED[muscle].your}, die ${NAMED[muscle].got} weinig de laatste ${WEEKS_WORD[weeks] ?? weeks} weken.` : undefined;
 }
 
 export interface MuscleDecline {
@@ -336,7 +353,7 @@ export function muscleNoticeText(p: MuscleProposal): MuscleNoticeText {
     // Zoals engine/muscleVolume.ts telt: ook een set zonder ingevulde reserve, en een spier die alleen meehelpt half
     // (vandaar een gemiddelde als 1,5).
     balance ? 'Elke werkset van een evenwichtsoefening telt, opwarmen niet.' : 'Een set telt met hoogstens 4 herhalingen over, ook als je dat niet invulde. Helpt de spier alleen mee, dan half.',
-    `Een rustweek en een week met vakantie, een tocht of zonder sportschool tellen niet mee${fewer}.`,
+    `Een rustweek telt niet mee, een week met vakantie, tocht of zonder sportschool alleen met krachtwerk${fewer}.`,
     `Na Liever niet blijft het acht weken stil over ${balance ? 'je evenwicht' : NAMED[p.muscle].your}.`,
   ].filter(Boolean).join(' ');
   const inForge = exercise?.name ?? p.exerciseName;

@@ -10,7 +10,7 @@ import { resolveExerciseArt, showsExerciseArt } from '../../engine/exerciseArtSe
 import { exerciseOf, swapGroups, type WorkoutExercise } from '../../engine/forgeWorkout';
 import { hasStack } from '../../engine/machineWeights';
 import { standCount } from '../../engine/toestelStanden';
-import { swapPreference, swapReason } from '../../engine/mountainMuscles';
+import { swapReason, swapWindow } from '../../engine/mountainMuscles';
 import { SPOTTER_EXPLAIN, SPOTTER_HOW, SPOTTER_SIGN } from '../../engine/spotter';
 import { formatAway } from '../../engine/forgeSession';
 import type { resolveStrengthSettings } from '../../engine/strengthSettings';
@@ -219,9 +219,9 @@ export function SwapSheet({ ex, workout, strength, program, onPick, onClose }: {
     <ForgeSheet title={`${ex.name} ruilen`} sub="Zelfde spieren, met wat je sportschool heeft. Je programma blijft zoals het is." onClose={onClose}>
       {(close) => {
         // Bij een bergdoel staat bij gelijke keuze een oefening voorop voor een spier die weinig kreeg (engine/mountainMuscles.ts).
-        const prefer = swapPreference({ on: strength.mountainMuscles, goals: trainingGoals, milestones: goalMilestones, logs: sessionLogs, today: todayISO(), program, leave: leavePeriods });
+        const { prefer, weeks } = swapWindow({ on: strength.mountainMuscles, goals: trainingGoals, milestones: goalMilestones, logs: sessionLogs, today: todayISO(), program, leave: leavePeriods });
         const groups = swapGroups(exerciseOf(ex), strength.profile, workout.map((e) => e.exerciseId), 8, prefer);
-        if (groups.same.length + groups.other.length > 0) return <SwapList groups={groups} reasonOf={(e) => swapReason(e, prefer)} onPick={(id) => { onPick(id); close(); }} />;
+        if (groups.same.length + groups.other.length > 0) return <SwapList groups={groups} reasonOf={(e) => swapReason(e, prefer, weeks)} onPick={(id) => { onPick(id); close(); }} />;
         return <p className="py-2 text-sm" style={{ color: 'var(--color-ink-dim)' }}>Voor deze oefening kent Forge geen vervanger met dezelfde spieren.</p>;
       }}
     </ForgeSheet>

@@ -8,6 +8,7 @@ import { SETTINGS_HELP } from '../../../data/settingsHelp';
 const PAGES = {
   ...import.meta.glob<string>('./*.tsx', { query: '?raw', import: 'default', eager: true }),
   ...import.meta.glob<string>('../../../pages/settings/SportsPage.tsx', { query: '?raw', import: 'default', eager: true }),
+  ...import.meta.glob<string>('../../forge/ForgeSettingsSheet.tsx', { query: '?raw', import: 'default', eager: true }),
 };
 const sources = () => Object.entries(PAGES).map(([file, text]) => ({ file, text }));
 
@@ -20,9 +21,8 @@ const PART_OF: Record<string, string> = {
   'golven-licht': 'golven',
   'golven-terugblik': 'golven',
   'weekbudget-dubbel': 'weekbudget',
-  // Het anker op de pagina wijkt af van de id van de verklaring (herinnering-gewicht en macrofactor-gewicht);
-  // gelijktrekken verandert waar het zoekveld heen springt en is een eigen punt.
-  'gewicht-herinnering': 'lichaamsgewicht',
+  // Een tweede schakelaar voor macrofactor-gewicht (Koppelingen), in het blad Lichaamsgewicht met een eigen titel
+  // ("Uit MacroFactor"); daarom een eigen anker. Het zoekveld springt naar de rij op Koppelingen.
   'gewicht-macrofactor': 'lichaamsgewicht',
 };
 

@@ -1,6 +1,6 @@
 // ASCEND: welke tekening bij welke oefening hoort. De tekeningen zijn van Workout Guide (de
 // vernieuwde Everkinetic-set, CC BY-SA 4.0), bewaard in public/exercise-art/<slug>.json; de 23 stappen van de
-// overige calisthenicsladders zijn eigen werk (zelfde formaat, zelfde licentie).
+// overige calisthenicsladders en de 4 evenwichtsoefeningen zijn eigen werk (zelfde formaat, zelfde licentie).
 // Eén slug kan bij meer oefeningen horen (een gewone en een pauze-squat). 'zeker' is dezelfde
 // oefening; 'variant' is dezelfde beweging met één verschil, dat in `note` staat en in het blad
 // onder de tekening verschijnt ("Op de tekening: ..."). Een oefening die hier niet staat heeft
@@ -162,6 +162,11 @@ export const EXERCISE_ART: Record<string, ExerciseArtLink> = {
   'straight-bar-dip': o('straight-bar-dip'),
   'negative-muscle-up': o('negative-muscle-up'),
   'muscle-up': o('muscle-up'),
+  // enkel en evenwicht (docs/beslissingen/2026-11-11-enkel-evenwicht.md), eigen werk
+  'single-leg-stance': o('single-leg-stance'),
+  'single-leg-stance-eyes-closed': o('single-leg-stance-eyes-closed'),
+  'single-leg-stance-cushion': o('single-leg-stance-cushion'),
+  'star-excursion-reach': o('star-excursion-reach'),
 };
 
 // De volgorde van de drie beelden in een bestand is die van de bron en niet altijd die van de
