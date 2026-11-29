@@ -88,7 +88,7 @@ const usable = (input: PlanInput, p: RouteProposal) => !crossesAny(p.points, inp
 
 // `at: 'start'`: bij het startpunt zelf ligt geen pad; een andere lus proberen heeft dan geen zin.
 // `farOff`: er was wel een lus, maar hij zat ver onder de afstand en een ander voorstel past (zie proposeRoutes).
-export type PlanOutcome = { ok: true; proposal: RouteProposal } | { ok: false; reason: RouteFailure | 'nothing'; at?: 'start'; farOff?: true };
+export type PlanOutcome = { ok: true; proposal: RouteProposal } | { ok: false; reason: RouteFailure | 'nothing' | 'noElevation'; at?: 'start'; farOff?: true };
 
 // Wat er in het zoekgebied op de kaart ligt: het aantal hellingen waar de planner mee werkt, en de
 // hoogste (hoeveel hoger dan de plek). Alleen in het geheugen, voor de uitleg in het paneel.
@@ -408,6 +408,9 @@ export function composeOutAndBack(line: RoutedLine, target: RouteTarget): RouteP
 
 const failed = (a: RouteAnswer): a is Extract<RouteAnswer, { ok: false }> => !a.ok;
 // Zonder netwerk of na de tijdgrens heeft nog een keer vragen geen zin.
+// Gaf de route wel lijnen maar geen enkele met hoogte, dan zocht de planner een helling die hij niet kon zien (I-183):
+// dat is een eigen reden, geen "geen helling".
+const withoutHeight = (lines: RoutePoint[][]): boolean => lines.length > 0 && lines.every((points) => points.every((p) => p.ele === undefined));
 const stops = (reason: RouteFailure) => reason === 'offline' || reason === 'timeout';
 
 // `spare`: een lijn die er al is (de avontuurlijke lus). Vindt de kaart geen helling die past, dan
@@ -417,6 +420,7 @@ export async function proposeSimple(input: PlanInput, route: RouteFn, spare?: Ro
   const score = (p: RouteProposal) => missScore(p, input.target);
   let best: RouteProposal | undefined;
   let lastFailure: RouteFailure | undefined;
+  const seen: RoutePoint[][] = [];
   for (const candidate of simpleCandidates(input).filter((c) => !insideAny(c, input.avoid))) {
     const answer = await route([input.start, candidate], routeOptions(input));
     if (failed(answer)) {
@@ -426,6 +430,7 @@ export async function proposeSimple(input: PlanInput, route: RouteFn, spare?: Ro
       if (answer.reason === 'unmapped' && answer.waypoint === 0) return { ok: false, reason: 'unmapped', at: 'start' };
       continue;
     }
+    seen.push(answer.line.points);
     const anchored = input.anchor ? anchorLine(answer.line.points, input.start, false) : { points: answer.line.points, gapM: 0 };
     const line: RoutedLine = { source: answer.line.source, points: anchored.points };
     const made = flat ? composeOutAndBack(line, input.target) : composeSimple(line, input.target);
@@ -445,6 +450,7 @@ export async function proposeSimple(input: PlanInput, route: RouteFn, spare?: Ro
     }
   }
   if (best) return { ok: true, proposal: best };
+  if (!flat && seen.length > 0 && withoutHeight(spare ? [...seen, spare.points] : seen)) return { ok: false, reason: 'noElevation' };
   return { ok: false, reason: lastFailure ?? 'nothing' };
 }
 
@@ -487,6 +493,7 @@ export async function proposeSimpleChoices(input: PlanInput & { loop: LoopOption
   }
   let best: Record<LoopPriority, RouteProposal> | undefined;
   let lastFailure: RouteFailure | undefined;
+  const seen: RoutePoint[][] = [];
   for (const candidate of steepCandidates(input).filter((c) => !insideAny(c, input.avoid))) {
     const answer = await route([input.start, candidate], routeOptions(input));
     if (failed(answer)) {
@@ -498,6 +505,7 @@ export async function proposeSimpleChoices(input: PlanInput & { loop: LoopOption
       }
       continue;
     }
+    seen.push(answer.line.points);
     const anchored = input.anchor ? anchorLine(answer.line.points, input.start, false) : { points: answer.line.points, gapM: 0 };
     const both = bothFrom({ source: answer.line.source, points: anchored.points }, input);
     if (!both) continue;
@@ -516,7 +524,7 @@ export async function proposeSimpleChoices(input: PlanInput & { loop: LoopOption
     }
   }
   if (best) return { ascent: { ok: true, proposal: best.ascent }, distance: { ok: true, proposal: best.distance } };
-  const o: PlanOutcome = { ok: false, reason: lastFailure ?? 'nothing' };
+  const o: PlanOutcome = { ok: false, reason: seen.length > 0 && withoutHeight(spare ? [...seen, spare.points] : seen) ? 'noElevation' : (lastFailure ?? 'nothing') };
   return { ascent: o, distance: o };
 }
 
@@ -1132,6 +1140,7 @@ export function failureLine(style: RouteProposal['style'], outcome: Extract<Plan
   const flat = plainFlat || target?.hillRepeats === false;
   if (outcome.at === 'start') return 'Geen lus zonder pad bij je startpunt.';
   if (outcome.farOff) return `Geen tweede voorstel dat bij de afstand van ${aimWord(target)} past.`;
+  if (outcome.reason === 'noElevation') return 'De route geeft geen hoogte door, dus de app vindt geen helling.';
   if (outcome.reason === 'nothing' || outcome.reason === 'unmapped') return style === 'simple' ? (flat ? 'Geen pad gevonden vanaf je plek.' : `Geen helling gevonden die bij ${aimWord(target)} past.`) : 'Geen lus gevonden vanaf je plek.';
   // Bij zwak bereik houdt de zoektocht vlak voor zijn grens op en toont wat er al is: deze lus kwam niet op tijd.
   if (outcome.reason === 'timeout') return 'De routeplanner antwoordde niet op tijd.';

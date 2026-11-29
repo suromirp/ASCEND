@@ -20,7 +20,7 @@ export function CalibrationNotice({ name, phase: state, onAccept, onLater, onSet
               <TextButton tone="dim" onClick={onLater}>Niet nu</TextButton>
               {/* Akkoord is het ene mint accent van de kaart (I-189): kopje en Niet nu zijn gedempt. De gevulde mint knop is hier al van
                 Afronden in de kop, dus Akkoord is de omlijnde knop met een zachte mint vulling. */}
-              <SecondaryButton onClick={accept} className="bg-[color-mix(in_srgb,var(--color-action)_18%,transparent)]">Akkoord</SecondaryButton>
+              <SecondaryButton onClick={accept} className="bg-action-soft">Akkoord</SecondaryButton>
               <TextButton tone="dim" onClick={onSettings}>IJkset aanpassen</TextButton>
             </div>
           </>
