@@ -99,7 +99,10 @@ export function SessionPill({ session, gone = false, onSheet }: { session: Sessi
         <span style={{ color: 'var(--color-sport-strength)' }}><Pictogram name={template ? sportPictogram(template) : 'kracht'} size={22} /></span>
         <span className="min-w-0 flex-1 truncate font-display text-base leading-tight">{session.pointer.name}</span>
         {left ? (
-          <span aria-hidden="true" className="shrink-0 text-xs font-medium" style={{ color: 'var(--color-warning)' }}>Niet afgerond</span>
+          <span aria-hidden="true" className="flex shrink-0 items-center gap-1.5 text-xs font-medium" style={{ color: 'var(--color-ink-dim)' }}>
+            <span className="h-1.5 w-1.5 rounded-full" style={{ background: 'var(--color-warning)' }} />
+            Niet afgerond
+          </span>
         ) : paused ? (
           <span className="shrink-0" style={{ color: 'var(--color-ink-dim)' }}><Icon name="pauze" size={16} /></span>
         ) : (

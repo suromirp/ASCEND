@@ -19,7 +19,9 @@ import { Icon } from './icons';
 import { useAdviceAccept } from './useAdviceAccept';
 import { WAITING_LINE } from '../engine/oneAnswerPerDay';
 
-const KIND: Record<AdviceTrigger, { label: string; color: string; icon: ReactNode }> = {
+// `warn`: alleen Zwaar en Blessure krijgen de amber stip voor het kopje; de
+// andere soorten krijgen een gedempt kopje (regel 4).
+const KIND: Record<AdviceTrigger, { label: string; color: string; warn?: boolean; icon: ReactNode }> = {
   session_missed: {
     label: 'Gemist',
     color: 'var(--color-warning)',
@@ -27,6 +29,7 @@ const KIND: Record<AdviceTrigger, { label: string; color: string; icon: ReactNod
   },
   session_too_hard: {
     label: 'Zwaar',
+    warn: true,
     color: 'var(--color-warning)',
     icon: <path d="M4 16a8 8 0 1 1 16 0M12 16l4-5M4 16h2M18 16h2" />,
   },
@@ -37,6 +40,7 @@ const KIND: Record<AdviceTrigger, { label: string; color: string; icon: ReactNod
   },
   injury_active: {
     label: 'Blessure',
+    warn: true,
     color: 'var(--color-danger-text)',
     icon: <path d="M12 7v10M7 12h10M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" />,
   },
@@ -216,7 +220,7 @@ export function AdviceItem({ advice, compact = false, primary = false }: { advic
         <KindIcon trigger={advice.trigger} />
         <div className="min-w-0 flex-1">
           {/* In een blad met één advies staat "Advies" al erboven; dan hoeft de soort er niet nog een keer boven. */}
-          {!primary && <Eyebrow tone={kind.color}>{kind.label}</Eyebrow>}
+          {!primary && <Eyebrow warn={kind.warn} tone="var(--color-ink-dim)">{kind.label}</Eyebrow>}
           <p className={`${primary ? '' : 'mt-0.5 '}text-sm font-medium leading-snug`} style={{ color: 'var(--color-ink)' }}>{advice.title}</p>
           {glance ? (
             <p className="mt-1 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{adviceLead(advice)}</p>

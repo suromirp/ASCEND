@@ -1,7 +1,7 @@
 # Regel 4: amber alleen voor waarschuwing, de beendag wordt sage
 
 Datum: 2026-11-29
-Status: voorgesteld
+Status: aangenomen
 
 ## Besluit
 

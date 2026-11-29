@@ -400,7 +400,7 @@ function GeneralLogger({
 
         {brief.stopSignals.length > 0 && !restChosen && (
           <Card className="mt-4">
-            <Eyebrow tone="var(--color-warning)">Stop of schakel terug als</Eyebrow>
+            <Eyebrow warn>Stop of schakel terug als</Eyebrow>
             <StopSignals signals={brief.stopSignals} />
           </Card>
         )}

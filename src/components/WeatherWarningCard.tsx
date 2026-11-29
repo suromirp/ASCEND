@@ -26,7 +26,7 @@ export function WeatherWarningCard({ state }: { state: WeatherWarningsState }) {
   const { lines, avalanche, avalancheMissing, fetchedAt } = state;
   return (
     <Card className="flex flex-col gap-2" role="status">
-      <Eyebrow tone="var(--color-warning)">Let op</Eyebrow>
+      <Eyebrow warn>Let op</Eyebrow>
       {lines.map((line) => (
         <p key={line} className="text-base leading-relaxed tabular-nums" style={{ color: 'var(--color-ink)' }}>{line}</p>
       ))}

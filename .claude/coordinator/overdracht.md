@@ -1,5 +1,12 @@
 # Overdracht coördinator ASCEND
 
+## Bouwronde 29 november X (Sherpa Trainingsscherm, branch claude/bouwronde-29nov-x)
+
+- Opdracht coördinator: (1) I-213 deel 2 op main, (2) Mag-punten spoor 9, (3) I-220 regel 4, 5 en 2, (4) app-kaart bijwerken; Warden en Lookout één keer over het geheel; melden met create_trigger naar session_01LnDpSjkesdr3Yd8mZZV9XL, nooit fire_trigger. Uit Plekken (W) en Vandaag/todayCards (Y) blijven.
+- Stap 1 gepusht: 527d6e2 (deel 2, Klaar: I-213), 11e722b (nazorg, toets geen verborgen Forge-rijen). Dood maar onbereikbaar: StrengthDoneElsewhere, quick-tak SessionActionSheet, ProgramProposal.
+- Stap 2 gepusht: 7077317 (instelling Gat in je hartslag in blad Hartslag, kerngetallen wat je liep, zin zone onder 1 min, NBSP; besluit 2026-11-29-gat-in-je-hartslag.md). Vitest 13300 groen.
+- Stap 3 bezig: regel 4. WeatherWarningCard, DayOrderCard, ChangeNotice raken Vandaag (Y): klein, melden.
+
 ## Bouwronde 29 november R (Sherpa Plekken, branch claude/bouwronde-29nov-r)
 
 - Live: main 9516cef (I-214 wankele test routeProposal met nagemaakte klok, I-215 heightCheck in CLAUDE.md en historie-en-logs). Backlog-commit d33e55e (I-214, I-215 naar Pas live) alleen op de branch: directe push naar main geweigerd door de classifier, niet omzeild.

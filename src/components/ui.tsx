@@ -165,12 +165,15 @@ export function NumText({ children }: { children: string }) {
 // Het kleine kopje in hoofdletters: 12 px, halfvet, smalle letterafstand, in de
 // kleur van de tab waar je bent (--color-page; mint buiten de tabs, donker op de
 // lichte lucht). Hooguit één per kaart. `tone` is voor een kopje met een eigen
-// betekenis (amber, ijs). `as="span"` inside a button or a line of
-// text, where a div is not allowed.
-export function Eyebrow({ children, as = 'div', tone }: { children: ReactNode; as?: 'div' | 'span'; tone?: string }) {
+// betekenis (ijs). `warn` is "hier moet je iets mee": een gedempt kopje met een
+// amber stip ervoor; een amber kopje bestaat niet (regel 4). `as="span"` inside
+// a button or a line of text, where a div is not allowed.
+export function Eyebrow({ children, as = 'div', tone, warn }: { children: ReactNode; as?: 'div' | 'span'; tone?: string; warn?: boolean }) {
   const Tag = as;
+  const layout = warn ? 'flex items-center gap-1.5 ' : as === 'span' ? 'block ' : '';
   return (
-    <Tag className={`${as === 'span' ? 'block ' : ''}text-xs font-semibold uppercase leading-4 tracking-[0.08em]`} style={{ color: tone ?? 'var(--color-page)' }}>
+    <Tag className={`${layout}text-xs font-semibold uppercase leading-4 tracking-[0.08em]`} style={{ color: warn ? 'var(--color-ink-dim)' : tone ?? 'var(--color-page)' }}>
+      {warn && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: 'var(--color-warning)' }} />}
       {children}
     </Tag>
   );

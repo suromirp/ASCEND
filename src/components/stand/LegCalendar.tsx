@@ -52,7 +52,7 @@ export function LegCalendar({ days, today }: { days: LegDay[]; today: string }) 
                 <span
                   className="absolute inset-[3px] rounded-md"
                   style={{
-                    background: 'var(--color-warning)',
+                    background: 'var(--color-sage)',
                     opacity: LEVEL_OPACITY[d.level] * (d.planned ? 0.7 : 1),
                     border: d.planned ? '1px dashed var(--color-ink)' : undefined,
                   }}
@@ -67,7 +67,7 @@ export function LegCalendar({ days, today }: { days: LegDay[]; today: string }) 
 
       <div className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--color-ink-dim)' }} aria-hidden>
         <span>licht</span>
-        {LEVEL_OPACITY.slice(1).map((o) => <span key={o} className="h-2.5 w-4 rounded-sm" style={{ background: 'var(--color-warning)', opacity: o }} />)}
+        {LEVEL_OPACITY.slice(1).map((o) => <span key={o} className="h-2.5 w-4 rounded-sm" style={{ background: 'var(--color-sage)', opacity: o }} />)}
         <span>zwaar</span>
       </div>
 

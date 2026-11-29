@@ -96,7 +96,7 @@ export function ChangeNotice() {
       >
         <div className="flex items-center gap-1">
           <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="min-h-[44px] min-w-0 flex-1 py-1.5 text-left">
-            <Eyebrow tone={recentChange.failed ? 'var(--color-warning)' : undefined}>{recentChange.failed ? 'Niet gelukt' : 'Aangepast'}</Eyebrow>
+            <Eyebrow warn={recentChange.failed}>{recentChange.failed ? 'Niet gelukt' : 'Aangepast'}</Eyebrow>
             <p className="mt-0.5 line-clamp-2 text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{recentChange.title}</p>
             {!open && <p className="line-clamp-3 text-xs" style={{ color: 'var(--color-ink-dim)' }}>{summary}{recentChange.why ? ' · waarom' : ''}</p>}
           </button>
