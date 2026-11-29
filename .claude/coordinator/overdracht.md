@@ -6,6 +6,7 @@
 - I-222 klaar: d89ebef (In de buurt weg bij plekadvies home of fits, hint zonder terreintoestemming, regel 75/25 km in het werkbriefje; terugval naar 25 km bewust niet gebouwd tot een meting op de telefoon).
 - I-210: advies geldt (eigenaar gaf geen antwoord). Spoor nooit bewaard, pas na een tik opnieuw opgehaald bij intervals.icu, alleen de route bewaard. Geen plek bij de start: knop Bewaar als plek maakt "Start van je loop, <datum>". Besluit 2026-11-29-route-uit-horlogeloop.md.
 - I-210 gecommit: d83294a. I-219 gecommit: 5620c93 (terugval op kaart vlakbij als oude kaart, 90 dagen en 30 plekken via instelling kaart-bewaren, vooraf ophalen via kaart-vooraf, maxsize en =-regels, alleen sports_ground, 30 s geen vraag na een 429; avontuurlijke plekken houden 30 dagen en zes). Besluit 2026-11-29-kaart-van-de-omgeving-bewaren.md.
+- Coördinator gewisseld (21:10 UTC): melden aan session_01LnDpSnViJ8UzvoDNSoakGR, niet meer aan de oude. Voor de melding origin/main (798bb5f5 of later, I-223 en I-221) inmergen.
 - Poorten lopen: één Warden en één Lookout voor de drie commits. Kaartreferentie wordt bijgewerkt (verschillen kwamen uit I-216 en I-213, niet uit deze ronde).
 
 ## Bouwronde 29 november R (Sherpa Plekken, branch claude/bouwronde-29nov-r)
