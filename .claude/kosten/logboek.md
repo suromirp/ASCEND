@@ -682,3 +682,7 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Warden Nieuwe plek | reviewer helper | opus | 31k tok | 1 min | geen Moet; uitkomst ook na sluiten en opmerking bij time-out meegenomen |
 | 2026-11-29 | Pathfinder Nieuwe plek | pathfinder helper | opus | 33k tok | 1 min | Moet: foutregel amber; focus alleen zonder Thuis meegenomen |
 | 2026-11-29 | Lookout Nieuwe plek | tester helper | opus | 35k tok | 2 min | vijf stappen groen op 360 en 412, 39 woorden; stand met Thuis en foutregel niet gezien |
+| 2026-11-29 | Sherpa bouwronde 29 nov N deel 3 (route bij de plek, weer bij bewaarde route) | bouwer | opus | niet gemeten | middel | instelling routeAtPlace, savedRouteWeatherPlace; horlogeloop open (I-210) |
+| 2026-11-29 | Warden route bij de plek | reviewer helper | opus | 30k tok | 5 min | geen Moet; valkuil en verwijzing meegenomen |
+| 2026-11-29 | Pathfinder route bij de plek | pathfinder helper | opus | 25k tok | 1 min | geen Moet; kortere uitleg meegenomen |
+| 2026-11-29 | Lookout route bij de plek | tester helper | opus | 69k tok | 6 min | blad en Briefing groen op 360 en 412; Bewaar met instelling uit niet te zien zonder netwerk |

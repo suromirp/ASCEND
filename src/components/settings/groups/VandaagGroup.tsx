@@ -206,6 +206,7 @@ export function VandaagGroup({ facts, reload, sheet, setSheet }: GroupProps) {
           <SummaryRow id="route-wind" title="Wind bepaalt de richting" facts={facts} onChange={(on) => void updateSettings({ routeWind: on })} />
           <SummaryRow id="route-donker" title="Terug voor het donker" facts={facts} onChange={(on) => void updateSettings({ routeBackBeforeDark: on })} />
           <SummaryRow id="plek-onthouden" title="Gekozen plek onthouden" facts={facts} onChange={(on) => { void updateSettings({ rememberStartPlace: on }); if (!on) void clearStartPlaceChoices(); }} />
+          <SummaryRow id="route-bij-plek" title="Route ook bij de plek bewaren" facts={facts} onChange={(on) => void updateSettings({ routeAtPlace: on })} />
           <SummaryRow id="route-kaart" title="Ondergrond van de kaart" facts={facts} onClick={() => setInner('route-kaart')} />
           <SummaryRow id="maanstand" title="Maanstand bij een avondtocht" facts={facts} onChange={(on) => set({ moonLine: on })} />
           <SummaryRow id="weerruil" title="Ruilen bij slecht weer" facts={facts} onChange={(on) => set({ weatherSwap: on })} />
