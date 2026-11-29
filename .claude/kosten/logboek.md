@@ -655,3 +655,5 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Sherpa bouwronde 29 nov J (I-192 tot I-197) | bouwer | opus | niet gemeten | middel | plannedMinutesOf bij eerdere training, één getal in Waarom, sleuteltochtzin in blok, tests ander Akkoord en terug naar advies |
 | 2026-11-29 | Warden bouwronde 29 nov J | reviewer helper | opus | 31k tok | 2 min | geen Moet; Mag 1 (strengere test) meegenomen |
 | 2026-11-29 | Lookout bouwronde 29 nov J | tester helper | sonnet | 125k tok | 27 min | alles groen; zijbevinding naar I-198 |
+| 2026-11-29 | Sherpa bouwronde 29 nov K (I-199 tot I-201) | bouwer | opus | niet gemeten | middel | tik in de strip van Je week tot nu, De avond ervoor onder de missie, IGN-ES breekt niet af; Lookout zelf via de kit op 360, 390, 412 |
+| 2026-11-29 | Pathfinder bouwronde 29 nov K | pathfinder helper | opus | 21k tok | 1 min | akkoord: alleen het blad, tik op logs van de dag, geen herstel, Vandaag bewust zonder tik |
