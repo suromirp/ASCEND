@@ -174,4 +174,15 @@ describe('I-190: de reden in het verloop past bij wat er veranderde', () => {
     expect(reasons(log)).toContain('3: Zelf aangepast.');
     expect(reasons(log)).toContain('4: Doorgevoerd vanuit set 3, herhalingen door Forge meegerekend.');
   });
+
+  it('zoals het scherm met Gelijke sets: je getypte herhalingen schuiven mee en zijn dan ook in set 4 van jou', () => {
+    const start = training(70);
+    const kg = typeKg(start, 'r2', -50);
+    const cause = { kind: 'eigen' as const, edited: { slot: 's', rowId: 'r2' } };
+    let log = appendEvents([], deriveChanges([start], [kg], cause, 1000, id));
+    const typed = carryChange(kg, applyReps(kg, 'r2', 11), 'r2', 'reps');
+    log = appendEvents(log, deriveChanges([kg], [typed], cause, 2000, id));
+    expect(reasons(log)).toContain('3: Zelf aangepast.');
+    expect(reasons(log)).toContain('4: Doorgevoerd vanuit set 3.');
+  });
 });
