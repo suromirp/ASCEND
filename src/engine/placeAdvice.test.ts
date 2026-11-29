@@ -126,7 +126,7 @@ describe('placeAdvice: de drie standen', () => {
     const place: Place = { id: 'place_nep', name: 'Eigen heuvel', ...north(12), source: 'map', createdAt: '2026-11-13' };
     const route: SavedRoute = { id: 'r1', placeId: 'place_nep', name: 'Rondje 8 km', source: 'proposal', style: 'adventure', distanceM: 8000, ascentM: 380, points: [], createdAt: '2026-11-13' };
     const a = placeAdvice(input({ saved: { places: [place], routes: [route] } }));
-    expect(a).toMatchObject({ stand: 'drive', spot: { placeId: 'place_nep', name: 'Eigen heuvel' } });
+    expect(a).toMatchObject({ stand: 'drive', spot: { placeId: 'place_nep', name: 'Eigen heuvel', routeId: 'r1' } });
   });
 });
 

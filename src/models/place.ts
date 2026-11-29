@@ -6,7 +6,7 @@
 // Provider-neutraal: waar iets vandaan komt staat in `source`, geen veld draagt de naam van een
 // leverancier. Beide gaan mee in de back-up, als twee optionele velden (`places`, `savedRoutes`).
 
-import type { RoutePoint, RouteStyle } from './route';
+import type { RoutePoint, RouteSource, RouteStyle } from './route';
 
 // De korte vaste lijst kenmerken om uit te tikken: Heuvel, Trap, Bos of zacht pad, Vlak, Parkeren.
 export type PlaceFeature = 'hill' | 'stairs' | 'forest' | 'flat' | 'parking';
@@ -53,6 +53,10 @@ export interface SavedRoute {
   source: SavedRouteSource;
   // Alleen bij een voorstel.
   style?: RouteStyle;
+  // Alleen bij een voorstel: de routeplanner die hem vond. Optioneel en aanvullend (besluit
+  // 2026-11-29-plekken-routes-bij-de-plek.md): een oudere route heeft het niet en kan dan niet als route voor een
+  // training gekozen worden (engine/placeRoutes.ts#sessionRouteFromSaved).
+  routeSource?: RouteSource;
   distanceM: number;
   ascentM: number;
   // Hoogstens ROUTE_MAX_POINTS punten, met hoogte waar die er is. Of het een lus is wordt niet bewaard:

@@ -286,6 +286,8 @@ export interface ImportPreview {
     fixedSportNote?: string;
     // De back-up heeft vaardigheden (models/skillGoals.ts): wat er bij het terugzetten mee gebeurt.
     skillGoalNote?: string;
+    // Wat er met Je plekken en hun routes gebeurt (storage/backupPreview.ts#placesImportNote).
+    placesNote?: string;
   };
   diffByCategory: ImportDiffEntry[];
   settingsChanges: { key: string; current: unknown; incoming: unknown }[];

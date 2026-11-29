@@ -90,6 +90,12 @@ import { ChevronGlyph, CheckGlyph } from './vandaag/glyphs';
 import { StopSignals } from './SessionHeader';
 import { ZONE_SENTENCE } from './vandaag/zone';
 import { SavedRouteBlock } from './SavedRouteBlock';
+import { SavedRouteChoice } from './SavedRouteChoice';
+import { usePlaceStore } from './usePlaceStore';
+import { chooseSavedRoute, keepRouteAtPlace } from '../storage/places';
+import { keptLine, sessionRouteFromSaved } from '../engine/placeRoutes';
+import { makeId } from '../utils/id';
+import { withTimeout } from '../utils/withTimeout';
 import { useSessionRoutes } from '../state/useSessionRoutes';
 import { routeOfSession, sessionRouteFrom, ROUTE_STYLE_NAME, SAVED_ROUTE_TEXT } from '../engine/sessionRoute';
 import { removeSessionRoute, saveSessionRoute } from '../storage/sessionRoutes';
@@ -97,6 +103,8 @@ import { removeSessionRoute, saveSessionRoute } from '../storage/sessionRoutes';
 // Groter (op de kaart bij de vraag waar de lus begint): het blad Route met de volle kaart en de lange tekst.
 const BIGGER = 'Groter';
 const SEARCH_LOOP = 'Zoek een lus';
+// Bewaren bij de plek mag hoogstens zo lang duren; daarna blijft hij alleen bij de training.
+const PLACE_KEEP_LIMIT_MS = 3000;
 // Zonder plaats: geen doodlopende zin, maar de weg naar de plaatskeuze op de pagina Weer.
 export const NO_PLACE_BRIEFING = 'Een lus begint bij je plaats. Die heb je nog niet gekozen.';
 export const CHOOSE_PLACE = 'Kies je plaats';
@@ -174,7 +182,13 @@ export function TrainingBriefing({
   // Je eigen keuze: een manier die je zelf koos en die niet de standaard is. Dan volgt de regel het advies niet meer.
   const choosable = homeView?.places.filter((p) => !p.locked && (p.key === homeView.place || isSportEnabled(modalitySport(p.key), settings.enabledSports))) ?? [];
   // Thuisadvies zonder binnenmanier om te kiezen laat het scherm doodlopen: dan geen advies, de bestaande indeling.
-  const advice = usableAdvice(usePlaceAdvice({ template, session: liveSession, date, minutes, modalityKey: homeView?.place, model, on: searchOn && !!routeMap }), choosable.map((p) => p.key));
+  // Je plekken en hun routes: een eigen plek met een passende route kan het advies worden (engine/placeRoutes.ts).
+  const placeStore = usePlaceStore(!!routeMap);
+  const advice = usableAdvice(usePlaceAdvice({ template, session: liveSession, date, minutes, modalityKey: homeView?.place, model, on: searchOn && !!routeMap, ...(placeStore ? { routes: placeStore.routes } : {}) }), choosable.map((p) => p.key));
+  // De bewaarde route bij de voorgestelde plek, als hij als route voor deze training kan (een route uit een voorstel).
+  const adviceRoute = advice?.kind === 'advice' && advice.spot?.routeId && session ? placeStore?.routes.find((r) => r.id === advice.spot?.routeId && !!sessionRouteFromSaved(r, session.id, today)) : undefined;
+  // Na Bewaar voor deze training: wat er bij de plek gebeurde, in één regel (engine/placeRoutes.ts#keptLine).
+  const [placeNote, setPlaceNote] = useState<string | undefined>();
   // Elke manier die je zelf koos en die niet het advies is, ook de standaard buiten als het advies thuis is.
   const advisedKey = advisedPlaceKey(advice, defaultPlace(template)) ?? defaultPlace(template);
   const ownKey = typeof stored === 'string' && choosable.length > 1 && stored !== advisedKey && choosable.some((p) => p.key === stored) ? stored : undefined;
@@ -259,7 +273,24 @@ export function TrainingBriefing({
     setSaveState('busy');
     const ok = await saveSessionRoute(session, sessionRouteFrom(session.id, picked.proposal, today));
     setSaveState(ok ? undefined : 'failed');
-    if (ok) setChanging(false);
+    if (!ok) return;
+    setChanging(false);
+    // Ook bij de plek waar hij begint; mislukt dat, dan staat hij toch bij de training en zegt de regel niets.
+    const kept = await withTimeout(keepRouteAtPlace({ proposal: picked.proposal, today, choice: { date, plannedSessionId: session.id }, newId: makeId('route') }), PLACE_KEEP_LIMIT_MS).catch(() => undefined);
+    setPlaceNote(keptLine(kept));
+  }
+  // De voorgestelde plek met zijn bewaarde route: kiezen voor deze training, dan staat hij klaar voor Garmin Connect.
+  async function chooseAdviceRoute() {
+    if (!session || !adviceRoute) return;
+    const route = sessionRouteFromSaved(adviceRoute, session.id, today);
+    if (!route) return;
+    setSaveState('busy');
+    const ok = await saveSessionRoute(session, route);
+    setSaveState(ok ? undefined : 'failed');
+    if (!ok) return;
+    setChanging(false);
+    setPlaceNote(undefined);
+    void withTimeout(chooseSavedRoute(adviceRoute.id, { date, plannedSessionId: session.id }), PLACE_KEEP_LIMIT_MS).catch(() => undefined);
   }
   const places = choosable;
   // De ene knop onderaan: de route als de lus er is, anders Gedaan (zelf invullen), anders geen onderbalk.
@@ -326,7 +357,10 @@ export function TrainingBriefing({
             <div key={view.map.kind} style={{ animation: placeTransition(motion) }}>
               {note && !adviceLine && view.map.kind === 'route' && !showSaved && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{note}</p>}
               {showSaved && saved && session ? (
-                <SavedRouteBlock route={saved} title={template.name} base={model.base} photo={model.photo} onOther={() => { setDeclined(false); setChanging(true); }} onRemove={() => removeSessionRoute(session)} />
+                <>
+                  <SavedRouteBlock route={saved} title={template.name} base={model.base} photo={model.photo} onOther={() => { setDeclined(false); setChanging(true); setPlaceNote(undefined); }} onRemove={() => removeSessionRoute(session)} />
+                  {placeNote && <p role="status" className="mt-1 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{placeNote}</p>}
+                </>
               ) : (
                 <MapPlace view={view} model={model} searchOn={searchOn} declined={declined} onTap={() => { setDeclined(false); setTapped(true); }} onDecline={() => setDeclined(true)} onBigger={() => setSheet('route')} onPlace={() => toPage('/weer')} date={date} advice={{ line: adviceLine, onWhy: () => setSheet('why'), showLoop, covered: !!adviceLine?.coversGoal, proposal: longerBlock }} />
               )}
@@ -337,6 +371,8 @@ export function TrainingBriefing({
               {indoorNote && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{ADVICE_TEXT.indoorDefault}</p>}
               {/* Wat je op de band of de trap instelt (engine/briefing.ts#placeLine): alleen als de engine het geeft. */}
               {view.placeLine && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{view.placeLine}</p>}
+              {/* De bewaarde route bij de voorgestelde plek: één tik kiest hem voor deze training, zonder zoektocht. */}
+              {adviceRoute && !showSaved && <SavedRouteChoice route={adviceRoute} disabled={saveState === 'busy'} onChoose={() => void chooseAdviceRoute()} />}
               {/* Eén rij tekstknoppen: Anders kiezen, en Bewaar bij deze training (I-160); bij Andere route kan Annuleren terug naar de bewaarde. */}
               {(canAnother || canKeep || (changing && !!saved)) && (
                 <div className="flex flex-col items-start" data-keep-route="">

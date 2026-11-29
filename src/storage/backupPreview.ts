@@ -284,6 +284,24 @@ export function skillGoalImportNote(skillGoals: SkillGoalStore | undefined, goal
   return `Deze back-up heeft ${n === 1 ? 'één vaardigheid' : `${n} vaardigheden`}. Ze ${n === 1 ? 'komt' : 'komen'} erbij; vaardigheden en gehaalde stappen op dit toestel blijven staan.`;
 }
 
+// Wat een import met Je plekken doet (alleen als de instellingen vervangen worden; daar horen ze bij). Met plekken in
+// het bestand vervangt hij de lijst; zonder blijft die van het toestel. Een lege lijst in het bestand wist ze.
+export function placesImportNote(
+  backup: Pick<NormalizedBackupData, 'places' | 'savedRoutes'>,
+  settingsAction: CategoryAction | undefined,
+): string | undefined {
+  if (settingsAction !== 'replace') return undefined;
+  if (backup.places) {
+    const n = backup.places.length;
+    const r = backup.places.length === 0 ? 0 : routesOfPlaces(backup.savedRoutes ?? [], backup.places).length;
+    if (n === 0) return 'Deze back-up heeft geen plekken. Je plekken en hun routes gaan weg.';
+    const what = `${n === 1 ? 'één plek' : `${n} plekken`}${backup.savedRoutes ? `, ${r === 1 ? 'één route' : `${r} routes`}` : ''}`;
+    return `Je plekken worden vervangen door die uit de back-up (${what}).`;
+  }
+  if (backup.savedRoutes) return 'De routes bij je plekken worden vervangen door die uit de back-up. Je plekken blijven staan.';
+  return 'Je plekken blijven zoals ze zijn.';
+}
+
 export async function buildImportPreview(
   backup: NormalizedBackupData,
   categorySelections: Partial<Record<BackupDataCategory, CategoryAction>>,
@@ -310,6 +328,7 @@ export async function buildImportPreview(
   const logsSinceBackup = logsNotInBackup(current.sessionLogs, backup.sessionLogs);
   const fixedSportNote = fixedSportImportNote(backup, current.settings);
   const skillGoalNote = skillGoalImportNote(backup.skillGoals, effective.objectives_and_milestones);
+  const placesNote = placesImportNote(backup, effective.app_settings);
 
   return {
     backupMeta: {
@@ -323,6 +342,7 @@ export async function buildImportPreview(
       skippedInvalid: backup.skippedInvalid,
       ...(fixedSportNote ? { fixedSportNote } : {}),
       ...(skillGoalNote ? { skillGoalNote } : {}),
+      ...(placesNote ? { placesNote } : {}),
     },
     diffByCategory,
     settingsChanges,
