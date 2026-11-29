@@ -3463,6 +3463,21 @@
    "kern": "De beenindex leert een eigen factor (0,7 tot 1,4) uit je ochtendantwoorden, alleen als voorstel met Akkoord; alles wat beslist rekent met max(1, k), alleen de woorden volgen k onder 1; uit of terug naar de standaard zet k op 1, bij een factor boven 1 eerst als voorstel.",
    "stand": "geldt"
   },
+  "docs/beslissingen/2026-11-29-hoogtemeters-bij-twijfel.md": {
+   "onderwerpen": [
+    "lopen-en-tests"
+   ],
+   "kern": "Instelling Hoogtemeters bij twijfel (Liever iets meer als advies, Zo precies mogelijk, Liever iets minder): binnen 10 procent aan de gekozen kant telt een lus als raak; verandert alleen de keuze van de lus.",
+   "stand": "geldt"
+  },
+  "docs/beslissingen/2026-11-29-hoogte-uit-tegels.md": {
+   "onderwerpen": [
+    "lopen-en-tests",
+    "koppelingen-en-data"
+   ],
+   "kern": "Een lus van de routeplanner krijgt zijn hoogte uit de tegels van Mapterhorn (Lidar waar die er is, drempel 2 m), in Nederland nagemeten bij PDOK; lukt dat niet binnen de tijd, dan blijft de hoogte van de routeplanner staan.",
+   "stand": "geldt"
+  },
   "docs/beslissingen/2026-11-29-luchtfoto-buiten-nl-en-fr.md": {
    "onderwerpen": [
     "koppelingen-en-data"
