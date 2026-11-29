@@ -4,21 +4,24 @@ import { describe, expect, it } from 'vitest';
 // alleen tokens, niets kleiner dan 12 px, tikdoelen van 44 px, zinsletters, geen percentage, en een verschijning die
 // in Rustig en Uit meteen op de eindstand staat. Vitest leest CSS als lege tekst; de regel voor `.mx-row-in` in
 // Rustig staat in src/index.css bij de andere klassen zonder beweging, Uit zet alles op de eindstand.
-const SOURCES = import.meta.glob<string>(['./SkillGoalCard.tsx', './SkillGoalSheet.tsx', './useSkillGoals.ts', '../../pages/Ascend.tsx'], { query: '?raw', import: 'default', eager: true });
+const SOURCES = import.meta.glob<string>(['./SkillGoalCard.tsx', './LadderRow.tsx', './LadderSheet.tsx', './SkillGoalSheet.tsx', './useSkillGoals.ts', '../../pages/Ascend.tsx'], { query: '?raw', import: 'default', eager: true });
 const read = (f: string): string => SOURCES[f] ?? '';
 
 describe('de vaardigheid op de Ascend-tab', () => {
   const card = read('./SkillGoalCard.tsx');
+  // De rij met de stippen en het blad van de ladder horen bij de kaart (docs/visie/Ontwerp Ascend en Logboek minimaal.md).
+  const row = read('./LadderRow.tsx');
+  const ladderSheet = read('./LadderSheet.tsx');
   const sheet = read('./SkillGoalSheet.tsx');
   const hook = read('./useSkillGoals.ts');
   const page = read('../../pages/Ascend.tsx');
 
   it('leest de bestanden', () => {
-    for (const src of [card, sheet, hook, page]) expect(src.length).toBeGreaterThan(100);
+    for (const src of [card, row, ladderSheet, sheet, hook, page]) expect(src.length).toBeGreaterThan(100);
   });
 
   it('alleen tokens, niets kleiner dan 12 px, geen hoofdletters als stijl', () => {
-    for (const src of [card, sheet]) {
+    for (const src of [card, row, ladderSheet, sheet]) {
       expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
       expect(src).not.toMatch(/rgba?\(/);
       expect(src).not.toMatch(/text-\[(\d|1[01])px\]/);
@@ -33,7 +36,9 @@ describe('de vaardigheid op de Ascend-tab', () => {
   });
 
   it('geen percentage en geen Ring of Meter: de trap, het werk en één regel', () => {
-    expect(card).not.toMatch(/\.percent\b|<Ring\b|<Meter\b|\}%|\d%/);
+    for (const src of [card, row, ladderSheet]) expect(src).not.toMatch(/\.percent\b|<Ring\b|<Meter\b|\}%|\d%/);
+    expect(card).toContain('<LadderRow');
+    // Het werk en de regel staan in het blad van de ladder.
     expect(card).toContain('readiness.work');
     expect(card).toContain('readiness.line');
   });
@@ -46,8 +51,9 @@ describe('de vaardigheid op de Ascend-tab', () => {
 
   it('tikdoelen van minstens 44 px: de stappen in het blad en de rijen van de trap', () => {
     expect(sheet).toContain('min-h-[52px]');
-    expect(card).toContain('min-h-[44px]');
-    expect(card).toContain('<TextButton tone="dim"');
+    expect(row).toContain('min-h-[56px]');
+    expect(ladderSheet).toContain('min-h-[44px]');
+    expect(ladderSheet).toContain('<TextButton tone="dim"');
   });
 
   it('toevoegen en weghalen gaan via Akkoord, met de vaste woorden, en elke schrijfactie heeft een grens in tijd', () => {

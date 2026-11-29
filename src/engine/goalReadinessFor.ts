@@ -118,6 +118,9 @@ export interface SkillReadiness {
   work: string;
   // Eén droge regel, geen oordeel over het doel.
   line: string;
+  // De naam van de volgende stap, voor onder de stippen: die van het stapvoorstel, anders de stap na die waar je aan werkt.
+  // Weg als je aan de doelstap werkt of hem gehaald hebt (dan zegt `line` het).
+  nextName?: string;
 }
 
 function testText(test: SkillTest): string {
@@ -159,7 +162,9 @@ export function skillReadinessFor(goal: SkillGoal, logs: readonly SessionLog[], 
   else if (state.proposal) line = proposalLine(ladder, state.proposal);
   else line = open === 1 ? 'Je werkt aan je doelstap.' : `Nog ${open} stappen tot ${targetName}.`;
 
-  return { goalId: goal.id, ladderId: ladder.id, ladderName: ladder.name, targetStep, targetName, steps, current: state.current, reached, work, line };
+  const nextStep = firstOpen === undefined ? undefined : state.proposal?.kind === 'harder' ? state.proposal.step : firstOpen < targetStep ? firstOpen + 1 : undefined;
+  const nextName = nextStep === undefined ? undefined : skillStepName(ladder, nextStep);
+  return { goalId: goal.id, ladderId: ladder.id, ladderName: ladder.name, targetStep, targetName, steps, current: state.current, reached, work, line, ...(nextName ? { nextName } : {}) };
 }
 
 // De zin bij een stapvoorstel, zoals Forge: dezelfde voor een vaardigheid en een ladder van het algemene doel.
@@ -185,6 +190,11 @@ export interface GeneralLadderRow {
   higher: boolean;
   work: string;
   line: string;
+  // De hele ladder voor de stippen en het blad: onder je stap van nu is gehaald, je stap van nu is current. Een
+  // algemeen doel heeft geen doelstap, dus `target` is altijd false. Zonder training staat alles op ahead.
+  steps: SkillStepView[];
+  // De naam van de volgende stap: die van het stapvoorstel, anders de stap boven je stap van nu; weg zonder training of op de hoogste stap.
+  nextName?: string;
 }
 
 export interface GeneralReadiness {
@@ -220,7 +230,16 @@ export function generalReadinessFor(goal: SkillGoal, logs: readonly SessionLog[]
       else if (state.passed && state.current === ladder.steps.length) line = 'Toets gehaald op de hoogste stap.';
       else line = `Toets: ${testText(ladder.steps[state.current - 1].test)}.`;
     }
-    rows.push({ ladderId: ladder.id, ladderName: ladder.name, current: state.current, inPlan, higher, work, line });
+    const cur = state.current;
+    const steps: SkillStepView[] = ladder.steps.map((_, i) => ({
+      step: i + 1,
+      name: skillStepName(ladder, i + 1),
+      status: cur === null || i + 1 > cur ? 'ahead' : i + 1 === cur ? 'current' : 'cleared',
+      target: false,
+    }));
+    const nextStep = cur === null ? undefined : state.proposal ? state.proposal.step : cur < ladder.steps.length ? cur + 1 : undefined;
+    const nextName = nextStep === undefined ? undefined : skillStepName(ladder, nextStep);
+    rows.push({ ladderId: ladder.id, ladderName: ladder.name, current: cur, inPlan, higher, work, line, steps, ...(nextName ? { nextName } : {}) });
   }
   if (rows.length === 0) return undefined;
   const higher = rows.filter((r) => r.higher).length;

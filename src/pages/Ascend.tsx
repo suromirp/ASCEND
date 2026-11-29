@@ -35,7 +35,6 @@ import { CalisthenicsChoiceSheet } from '../components/ascend/CalisthenicsChoice
 import { GeneralStrengthCard } from '../components/ascend/GeneralStrengthCard';
 import { useSkillGoals } from '../components/ascend/useSkillGoals';
 import { useLadderAddProposal } from '../components/ascend/useLadderAddProposal';
-import { LadderAddNotice } from '../components/ascend/LadderAddNotice';
 import { buildGeneralGoal, liveGeneralGoal, liveSkillGoals, planStartSteps, takenSkillSteps } from '../engine/skillGoal';
 import { TimeoutError } from '../utils/withTimeout';
 import { skillLadderById } from '../data/skillLadders';
@@ -269,10 +268,7 @@ export function AscendPage() {
           name={generalGoal.name}
           readiness={generalView}
           onRemove={() => { clearNotes(); setSkillRemoving(generalGoal); }}
-          below={ladderAdd.proposal && ladderAdd.text ? {
-            ladderId: ladderAdd.proposal.ladderId,
-            node: <LadderAddNotice text={ladderAdd.text} state={ladderAdd.state} onAccept={() => void ladderAdd.accept()} onDecline={ladderAdd.decline} onUndo={() => void ladderAdd.undo()} />,
-          } : undefined}
+          proposal={ladderAdd.proposal && ladderAdd.text ? { text: ladderAdd.text, state: ladderAdd.state, onAccept: () => void ladderAdd.accept(), onDecline: ladderAdd.decline, onUndo: () => void ladderAdd.undo() } : undefined}
         />
       )}
 

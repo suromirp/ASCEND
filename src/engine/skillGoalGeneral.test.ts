@@ -101,6 +101,8 @@ describe('generalReadinessFor: per ladder het werk en één regel', () => {
     expect(r.rows[0]).toMatchObject({ ladderName: 'Push-up', current: null, inPlan: true, higher: false, work: 'Begin bij Push-Up.', line: 'Nog geen training gelogd.' });
     expect(r.rows[1]).toMatchObject({ inPlan: false, work: 'Begin bij Dead Hang.', line: 'Staat nog niet in je trainingen.' });
     expect(r.rows[3].work).toBe('Begin bij Assisted Pistol Squat.');
+    expect(r.rows[0].steps.every((x) => x.status === 'ahead')).toBe(true);
+    expect(r.rows[0]).not.toHaveProperty('nextName');
     expect(r.line).toBe('Nog geen training op deze ladders.');
     expect(r).toMatchObject({ goalId: 'algemeen_1', startDate: START, higher: 0 });
     expect(r).not.toHaveProperty('percent');
@@ -110,6 +112,10 @@ describe('generalReadinessFor: per ladder het werk en één regel', () => {
   it('met training: de stap en de toets', () => {
     const r = generalReadinessFor(general({ 'push-up': 4 }), [log('2026-11-12', { 'push-up': reps(6, 6, 6) })], TODAY)!;
     expect(r.rows[0]).toMatchObject({ current: 4, higher: false, work: 'Stap 4: Push-Up.', line: 'Toets: 3 keer 8.' });
+    // De stippen en de volgende stap: onder stap 4 gehaald, stap 4 nu, geen doelstap.
+    expect(r.rows[0].steps.slice(0, 5).map((x) => x.status)).toEqual(['cleared', 'cleared', 'cleared', 'current', 'ahead']);
+    expect(r.rows[0].steps.some((x) => x.target)).toBe(false);
+    expect(r.rows[0].nextName).toBe('Decline Push-Up');
     expect(r.line).toBe('Nog geen ladder een stap hoger dan op 9 nov.');
     const hold = generalReadinessFor(general(), [log('2026-11-12', { 'tuck-l-sit': secs(20, 20, 20) })], TODAY)!;
     expect(hold.rows[4]).toMatchObject({ work: 'Stap 1: Tuck L-Sit.', line: 'Toets: 3 keer 30 seconden.' });
