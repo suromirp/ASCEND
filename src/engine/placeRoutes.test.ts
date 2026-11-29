@@ -126,3 +126,10 @@ describe('teksten en lijnvorm', () => {
     expect(routeShapePath([{ lat: Number.NaN, lon: 5.9 }, { lat: 51.9, lon: 5.9 }], 56, 40)).toBe('');
   });
 });
+
+describe('een oude route zonder routeplanner', () => {
+  it('krijgt nooit een tikrij: er is geen route voor de training van te maken', () => {
+    const old = saved('oud', { routeSource: undefined });
+    expect(sessionRouteFromSaved(old, 'ps_1', DAY)).toBeUndefined();
+  });
+});

@@ -596,9 +596,9 @@ describe('een route bij de plek bewaren (besluit 2026-11-29-plekken-routes-bij-d
 
   it('het voorbeeld van een import noemt je plekken', () => {
     expect(placesImportNote({ places: [hill], savedRoutes: [loop] }, 'replace')).toBe('Je plekken worden vervangen door die uit de back-up (één plek, één route).');
-    expect(placesImportNote({ places: [hill, { ...hill, id: 'p2' }] }, 'replace')).toBe('Je plekken worden vervangen door die uit de back-up (2 plekken).');
+    expect(placesImportNote({ places: [hill, { ...hill, id: 'p2' }] }, 'replace')).toBe('Je plekken worden vervangen door die uit de back-up (2 plekken). Routes bij een plek die blijft, blijven staan.');
     expect(placesImportNote({ places: [] }, 'replace')).toBe('Deze back-up heeft geen plekken. Je plekken en hun routes gaan weg.');
-    expect(placesImportNote({ savedRoutes: [loop] }, 'replace')).toBe('De routes bij je plekken worden vervangen door die uit de back-up. Je plekken blijven staan.');
+    expect(placesImportNote({ savedRoutes: [loop] }, 'replace')).toBe('De routes bij je plekken worden vervangen door die uit de back-up. Je plekken blijven staan; een route zonder plek vervalt.');
     expect(placesImportNote({}, 'replace')).toBe('Je plekken blijven zoals ze zijn.');
     expect(placesImportNote({ places: [hill] }, 'keep_current')).toBeUndefined();
   });

@@ -189,6 +189,12 @@ export function TrainingBriefing({
   const adviceRoute = advice?.kind === 'advice' && advice.spot?.routeId && session ? placeStore?.routes.find((r) => r.id === advice.spot?.routeId && !!sessionRouteFromSaved(r, session.id, today)) : undefined;
   // Na Bewaar voor deze training: wat er bij de plek gebeurde, in één regel (engine/placeRoutes.ts#keptLine).
   const [placeNote, setPlaceNote] = useState<string | undefined>();
+  // De regel hoort bij deze ene training: een andere training in hetzelfde blad begint zonder.
+  const [noteFor, setNoteFor] = useState(session?.id);
+  if (noteFor !== session?.id) {
+    setNoteFor(session?.id);
+    setPlaceNote(undefined);
+  }
   // Elke manier die je zelf koos en die niet het advies is, ook de standaard buiten als het advies thuis is.
   const advisedKey = advisedPlaceKey(advice, defaultPlace(template)) ?? defaultPlace(template);
   const ownKey = typeof stored === 'string' && choosable.length > 1 && stored !== advisedKey && choosable.some((p) => p.key === stored) ? stored : undefined;
@@ -290,6 +296,7 @@ export function TrainingBriefing({
     if (!ok) return;
     setChanging(false);
     setPlaceNote(undefined);
+    // Stil bij een fout: de route staat bij de training; alleen "Gelopen op" op Je plekken mist dan deze training.
     void withTimeout(chooseSavedRoute(adviceRoute.id, { date, plannedSessionId: session.id }), PLACE_KEEP_LIMIT_MS).catch(() => undefined);
   }
   const places = choosable;
@@ -358,7 +365,7 @@ export function TrainingBriefing({
               {note && !adviceLine && view.map.kind === 'route' && !showSaved && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{note}</p>}
               {showSaved && saved && session ? (
                 <>
-                  <SavedRouteBlock route={saved} title={template.name} base={model.base} photo={model.photo} onOther={() => { setDeclined(false); setChanging(true); setPlaceNote(undefined); }} onRemove={() => removeSessionRoute(session)} />
+                  <SavedRouteBlock route={saved} title={template.name} base={model.base} photo={model.photo} onOther={() => { setDeclined(false); setChanging(true); setPlaceNote(undefined); }} onRemove={() => { setPlaceNote(undefined); return removeSessionRoute(session); }} />
                   {placeNote && <p role="status" className="mt-1 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{placeNote}</p>}
                 </>
               ) : (

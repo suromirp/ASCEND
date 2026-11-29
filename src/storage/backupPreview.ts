@@ -296,9 +296,10 @@ export function placesImportNote(
     const r = backup.places.length === 0 ? 0 : routesOfPlaces(backup.savedRoutes ?? [], backup.places).length;
     if (n === 0) return 'Deze back-up heeft geen plekken. Je plekken en hun routes gaan weg.';
     const what = `${n === 1 ? 'één plek' : `${n} plekken`}${backup.savedRoutes ? `, ${r === 1 ? 'één route' : `${r} routes`}` : ''}`;
-    return `Je plekken worden vervangen door die uit de back-up (${what}).`;
+    const kept = backup.savedRoutes ? '' : ' Routes bij een plek die blijft, blijven staan.';
+    return `Je plekken worden vervangen door die uit de back-up (${what}).${kept}`;
   }
-  if (backup.savedRoutes) return 'De routes bij je plekken worden vervangen door die uit de back-up. Je plekken blijven staan.';
+  if (backup.savedRoutes) return 'De routes bij je plekken worden vervangen door die uit de back-up. Je plekken blijven staan; een route zonder plek vervalt.';
   return 'Je plekken blijven zoals ze zijn.';
 }
 

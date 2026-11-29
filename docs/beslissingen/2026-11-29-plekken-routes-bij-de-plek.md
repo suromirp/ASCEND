@@ -13,7 +13,7 @@ De eigenaar wil weinig tekst en laten zien boven uitleggen (bouwronde 29 novembe
 
 Bijna dezelfde route (`engine/placeRoutes.ts#sameRoute`): lengte binnen 5 procent, hoogtemeters binnen 10 procent of 20 m, en 40 steekpunten van elke lijn binnen 30 m van de andere, beide kanten op, zodat een lus andersom dezelfde is en een heen-en-weer over een stuk ervan niet. Een NaN is nooit dezelfde.
 
-Opslag: `SavedRoute` krijgt een optioneel veld `routeSource` (BRouter of Valhalla), nodig om een bewaarde route weer als route van een training te tonen. Zoals bij `places` en `warmupGear` is dat een optioneel veld zonder hogere schemaversie: `migrationsPlaces.readSavedRoute` leest het, een oude back-up zonder blijft geldig en een route zonder kan alleen niet als tikrij gekozen worden. Logs veranderen nooit; gelopen blijft afgeleid uit de logs (`routeRunDates`).
+Opslag: `SavedRoute` krijgt een optioneel veld `routeSource` (BRouter of Valhalla), nodig om een bewaarde route weer als route van een training te tonen. Zoals bij `places` en `warmupGear` is dat een optioneel veld zonder hogere schemaversie: `migrationsPlaces.readSavedRoute` leest het, een oude back-up zonder blijft geldig en een route zonder kan alleen niet als tikrij gekozen worden. Logs veranderen nooit; gelopen blijft afgeleid uit de logs (`routeRunDates`). Mislukt het bijschrijven van de training bij een gekozen bewaarde route, dan blijft dat stil: de route staat bij de training, alleen "Gelopen op" mist die ene keer.
 
 De plekregel (`engine/placeAdvice.ts`) gebruikt de rijtijd uit Instellingen (`routeDriveMinutes`), niet de regel van 75 km en 25 km onder 90 minuten uit `2026-11-11-plekken-antwoorden.md`. Dat was al zo sinds I-173 en blijft zo: rijtijd zegt meer dan kilometers.
 
