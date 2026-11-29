@@ -150,6 +150,7 @@ const everything: AppSettings = {
   routeWind: false,
   routeBackBeforeDark: false,
   rememberStartPlace: false,
+  routeAtPlace: false,
   routeStyle: 'simple',
   walkPlanKm: 8,
   routeStart: 'exact',

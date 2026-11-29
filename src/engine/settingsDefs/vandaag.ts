@@ -883,6 +883,15 @@ export const VANDAAG: SettingDef[] = [
     showWhen: [B.route],
   },
   {
+    id: 'route-bij-plek',
+    page: 'vandaag',
+    place: { in: 'bundel-weer' },
+    title: 'Route ook bij de plek bewaren',
+    note: 'Een lus die binnen 300 m van een van je plekken begint, komt bij Bewaar voor deze training ook bij die plek te staan, nooit dubbel en hoogstens tien per plek. Uit: alleen bij de training. Het advies is aan.',
+    keywords: ['route', 'lus', 'plek', 'plekken', 'bewaren', 'je plekken', 'briefing', 'routes'],
+    showWhen: [B.route],
+  },
+  {
     id: 'route-kaart',
     page: 'vandaag',
     place: { in: 'bundel-weer' },
