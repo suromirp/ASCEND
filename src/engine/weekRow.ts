@@ -25,8 +25,16 @@ export function weekRowMinutes(
   program: Program | null | undefined,
   log: Pick<SessionLog, 'durationMinutes'> | undefined,
 ): number | undefined {
-  const planned = session.fixed && session.plannedMinutes ? session.plannedMinutes : resolveEffectiveFullDuration(template, session.scheduledDate, program, session.plannedMinutes);
-  return rowMinutes(log, planned);
+  return rowMinutes(log, plannedRowMinutes(session, template, program));
+}
+
+// De geplande lengte van een rij, zonder log: wat de rij, de missiekaart, Korter en het blad op Vandaag delen (I-204).
+export function plannedRowMinutes(
+  session: Pick<PlannedSession, 'scheduledDate' | 'plannedMinutes' | 'fixed'>,
+  template: SessionTemplate,
+  program: Program | null | undefined,
+): number {
+  return session.fixed && session.plannedMinutes ? session.plannedMinutes : resolveEffectiveFullDuration(template, session.scheduledDate, program, session.plannedMinutes);
 }
 
 export interface RowFacts {
