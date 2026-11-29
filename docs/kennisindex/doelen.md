@@ -11,6 +11,7 @@ Gemaakt met `npm run kennisindex`. Het overzicht staat in [README.md](README.md)
 
 Nieuwste eerst. Bij een besluit staat welk later besluit het aanvult.
 
+- 2026-11-29 [Ascend en Logboek minimaal](../beslissingen/2026-11-29-ascend-en-logboek-minimaal.md): Voorstel: Ascend en Logboek in de lijn van Week en Stand, in zes losse sporen met een woordtelling per scherm. Status: voorgesteld.
 - 2026-11-26 [De vaste ijktocht](../beslissingen/2026-11-26-ijktocht.md): Met een bergdoel of bergtocht stelt ASCEND om de zes weken (instelbaar: acht of uit) een vaste ijktocht voor, alleen met Akkoord, op een vrije dag weg van test, wedstrijd en tocht; de uitkomst (klimtempo, hartslag aan het eind, benen de dag erna) staat in Je stand, Belasting. Aangevuld door: 2026-11-28-ijktocht-telt-alleen-aangewezen.
 - 2026-11-26 [Calisthenics algemeen: de squat op één been en de L-sit als voorstel in een training](../beslissingen/2026-11-26-calisthenics-voorstel-benen-en-romp.md): Staat de squat op één been of de L-sit van Calisthenics algemeen nergens in je trainingen, dan stelt de kaart op Ascend één keer per ladder voor om de eerste passende stap als toegevoegde oefening in één krachttraining te zetten (addedExercises, Akkoord, Liever niet, Ongedaan maken; instelling Stap voorstellen).
 - 2026-11-15 [Na de race: de afbouw vervalt, de herstelweek wordt niet ingehaald](../beslissingen/2026-11-15-na-de-race.md): Een training uit de afbouw voor een race (de zeven dagen ervoor) die niet gedaan is, vervalt zodra de racedag er is.
@@ -69,6 +70,7 @@ Nieuwste eerst. Van deze besluiten geldt alleen nog wat achter "Geldt nog" staat
 - [visie/Ascend-tab als doelen.md](../visie/Ascend-tab%20als%20doelen.md): Ontwerpvoorstel van 26 oktober 2026 voor de Ascend-tab als plek van je doelen; besloten in `docs/beslissingen/2026-10-26-ascend-tab-als-doelen.md`.
 - [visie/GR5-reis en coaching.md](../visie/GR5-reis%20en%20coaching.md): Visie van 21 oktober 2026 op de GR5 alleen en grotendeels met tent, en hoe de app daarheen en eroverheen brengt.
 - [visie/Kracht en berg in één plan.md](../visie/Kracht%20en%20berg%20in%20%C3%A9%C3%A9n%20plan.md): Wat ASCEND is als de GR5 niet meer de kern is en waarmee het zich onderscheidt; besloten in `docs/beslissingen/2026-10-26-kracht-en-berg-voor-iedereen.md`.
+- [visie/Ontwerp Ascend en Logboek minimaal.md](../visie/Ontwerp%20Ascend%20en%20Logboek%20minimaal.md): Ontwerpvoorstel van 29 november 2026 voor Ascend en Logboek; voorgesteld in `docs/beslissingen/2026-11-29-ascend-en-logboek-minimaal.md`.
 
 ## Vervangen of verouderd
 
