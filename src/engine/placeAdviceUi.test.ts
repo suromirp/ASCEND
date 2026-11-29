@@ -3,7 +3,7 @@ import type { RouteProposal, RouteTarget } from '../models/route';
 import type { PlaceAdvice } from './placeAdvice';
 import { proposalNotes } from './routePlanner';
 import { routeSheetParts } from './routeSheet';
-import { ADVICE_TEXT, adviceLineView, adviceNote, fellBackLine, loopFailures, usableAdvice, adviceLoopState, advisedPlaceKey, adviceSpot, anotherRows, showsLoop, spotRowText, splitLoopNotes, type AnotherInput } from './placeAdviceUi';
+import { ADVICE_TEXT, adviceLineView, afterBackToAdvice, adviceNote, fellBackLine, loopFailures, usableAdvice, adviceLoopState, advisedPlaceKey, adviceSpot, anotherRows, showsLoop, spotRowText, splitLoopNotes, type AnotherInput } from './placeAdviceUi';
 
 const target: RouteTarget = { distanceKm: 10, ascentM: 200 };
 const loop = (over: Partial<RouteProposal> = {}): RouteProposal => ({ style: 'adventure', source: 'brouter', points: [], distanceM: 10_000, ascentM: 210, repeatedShare: 0, hills: 2, ...over });
@@ -165,5 +165,18 @@ describe('herstel na de review: thuis, plekken, gemis', () => {
     expect(fellBackLine('simple', 'simple', true, names)).toBeUndefined();
     expect(fellBackLine('simple', 'adventure', true, names)).toBeUndefined();
     expect(fellBackLine('simple', undefined, false, names)).toBeUndefined();
+  });
+});
+
+describe('terug naar het advies in de Briefing (I-196)', () => {
+  it('gelukt: niets terug te zetten', () => {
+    expect(afterBackToAdvice(true, 'run_treadmill')).toEqual({ failed: false });
+  });
+  it('mislukt: je keuze komt terug, tenzij je intussen iets anders koos', () => {
+    const out = afterBackToAdvice(false, 'run_treadmill');
+    expect(out.failed).toBe(true);
+    if (!out.failed) return;
+    expect(out.restore(undefined)).toBe('run_treadmill');
+    expect(out.restore('run_walk')).toBe('run_walk');
   });
 });

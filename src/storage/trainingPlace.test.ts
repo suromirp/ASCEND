@@ -89,3 +89,40 @@ describe('bewaren een voor een, en terug bij een mislukte schrijfactie (Warden)'
     expect(await getTrainingPlace('p1')).toBe('run_outdoor');
   });
 });
+
+// I-197: opslaan tegen een mislukte terug naar het advies, in beide volgordes. Het laatste dat lukte geldt.
+describe('opslaan tegen een mislukte terug naar het advies (I-197)', () => {
+  // Laat alleen de n-de schrijfactie mislukken; de rest gaat echt naar IndexedDB.
+  function failNth(n: number) {
+    const real = MetaRepo.set.bind(MetaRepo);
+    let calls = 0;
+    return vi.spyOn(MetaRepo, 'set').mockImplementation((...args: Parameters<typeof MetaRepo.set>) => (++calls === n ? Promise.reject(new Error('vol')) : real(...args)));
+  }
+  it('wissen mislukt en meteen erna een nieuwe tik: de nieuwe tik blijft', async () => {
+    await saveTrainingPlace('p1', '2026-11-12', 'run_treadmill', '2026-11-11');
+    const spy = failNth(1);
+    const clear = clearTrainingPlace('p1');
+    const save = saveTrainingPlace('p1', '2026-11-12', 'run_walk', '2026-11-11');
+    expect(peekTrainingPlaces()).toEqual({ p1: 'run_walk' });
+    expect(await clear).toBe(false);
+    expect(peekTrainingPlaces()).toEqual({ p1: 'run_walk' });
+    expect(await save).toBe(true);
+    spy.mockRestore();
+    expect(peekTrainingPlaces()).toEqual({ p1: 'run_walk' });
+    resetTrainingPlaceCache();
+    expect(await getTrainingPlace('p1')).toBe('run_walk');
+  });
+  it('een tik en meteen erna een wissen dat mislukt: de tik blijft staan', async () => {
+    await saveTrainingPlace('p1', '2026-11-12', 'run_treadmill', '2026-11-11');
+    const spy = failNth(2);
+    const save = saveTrainingPlace('p1', '2026-11-12', 'run_walk', '2026-11-11');
+    const clear = clearTrainingPlace('p1');
+    expect(peekTrainingPlaces()).toEqual({});
+    expect(await save).toBe(true);
+    expect(await clear).toBe(false);
+    spy.mockRestore();
+    expect(peekTrainingPlaces()).toEqual({ p1: 'run_walk' });
+    resetTrainingPlaceCache();
+    expect(await getTrainingPlace('p1')).toBe('run_walk');
+  });
+});

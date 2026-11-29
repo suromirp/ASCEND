@@ -54,6 +54,7 @@ export function LongerForDriveBlock({ offer, advice, onKept }: { offer: LongerFo
   return (
     <div className="mt-2 flex flex-col" role="group" aria-label={LONGER_TEXT.title} data-longer-for-drive="">
       <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{text.line}</p>
+      {text.key && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{text.key}</p>}
       <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{text.sub}</p>
       {failed && <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{LONGER_TEXT.failed}</p>}
       <div className="flex gap-4">
