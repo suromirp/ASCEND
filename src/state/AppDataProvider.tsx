@@ -139,7 +139,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   // Volgnummer van loadState: alleen de laatst gestarte lezing zet haar uitkomst neer.
   const loadRunner = useRef(createLatestRunner());
   const missedWriting = useRef(0);
-  const [debriefLogId, setDebriefLogId] = useState<string | null>(null);
   const [storageNotice, setStorageNotice] = useState<string | null>(null);
   // Planned sessions with a log being written right now: a second tap
   // before the first write lands must not create a second log.
@@ -290,7 +289,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     (weekStartDate: string) => plannedSessions.filter((s) => mondayOfWeek(s.scheduledDate) === weekStartDate),
     [plannedSessions],
   );
-  const { announceSaved, logSession, undoLog, setLogFeedback, alignWithWatch, skipMissed } = useLogActions({ goalMilestoneProgress, settings, setCelebration, setRecentChange, setDebriefLogId, loggingInFlight, reportStorageError, refresh });
+  const { announceSaved, showCalmMoment, logSession, undoLog, setLogFeedback, alignWithWatch, skipMissed } = useLogActions({ goalMilestoneProgress, settings, setCelebration, setRecentChange, loggingInFlight, reportStorageError, refresh });
 
   // Een antwoord op de kaart (Niet nu, Liever niet, wat ASCEND zelf oversloeg): meteen in beeld, dan op dit toestel.
   const rememberMissed = useCallback((change: (m: ResolvedMissedMemory) => MissedMemory) => {
@@ -350,6 +349,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     sessionsForWeek,
     logSession,
     announceSaved,
+    showCalmMoment,
     undoLog,
     setLogFeedback,
     alignWithWatch,
@@ -483,8 +483,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     planHorizonChange: planHorizonChangeImpl,
     applyHorizonPlan: applyHorizonPlanImpl,
     respondToAdvice,
-    debriefLogId,
-    dismissDebrief: () => setDebriefLogId(null),
     recentChange,
     commitPlanChange,
     undoRecentChange,

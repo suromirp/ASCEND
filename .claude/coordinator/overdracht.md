@@ -88,4 +88,12 @@ Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen gre
 - Opdracht eigenaar via coördinator (13:45): hoogtemeters eerst. Stap 2 (tegels Mapterhorn met PDOK-controle in NL, generieke adapter, tijdsgrens, terugval op de routeplanner), stap 3 toetsen naast besluit 23 nov, stap 4 (rangschikken met één tegel), instelling "Hoogtemeters bij twijfel" (Liever iets meer standaard, hoogstens +10 procent, alleen de keuze van de lus). Mag in twee squashes: stap 2 plus instelling eerst.
 - Instellingen-bestanden (settingsDefs, settingsSummary, groups/) pas raken als claude/bouwronde-29nov-l op main staat; dan main eerst mergen.
 - Gemeten 29 nov: CORS van tiles.mapterhorn.com en PDOK AHN WMS staat open (Access-Control-Allow-Origin *); ontcijferen in Chromium klopt op 0,11 m van PDOK.
-- Stand: stap 2 in de werkmap (tileHeights.ts, elevationTiles.ts, planner en routeblad), nog niets gecommit; tests en besluit 2026-11-29-hoogte-uit-tegels.md volgen.
+- Stand 13:15: stap 2 en de planner-kant van Hoogtemeters bij twijfel gecommit (ef2541e, b377739b); L op main (f11c3e16) en gemerged; nu de instelling in settingsDefs/settingsSummary/VandaagGroup. Keuze: buiten de band van 10 procent het dichtstbij aantal herhalingen (een harde grens gaf 80 procent bij 120 m per keer). Stap 3 geldt in aangepaste vorm (modelgetal alleen ijkdata, nooit getoond), bouw in deel 2 net als stap 4.
+- Bouwronde 29 november G (Sherpa, claude/bouwronde-29nov-g): I-34 deels gebouwd, alle vijf keuzes op advies (besluit 2026-11-29-na-een-loop-een-moment.md); Terugblik weg, rustig moment, Logboek één training direct, Kennisbank op Ascend bij tocht, Forge-blad Instellen. Mag-punten waren al live. Rest in de I-34-regel. Warden-Moet (plan-advies onder het moment) opgelost; Lookout groen, Pathfinder geen Moet; squash naar main zonder Klaar: I-34. Werkwijze: commit in een aparte aanroep, de hook blokkeert het hele commando.
+
+## Bouwronde 29 november L (Sherpa Instellingen, tak claude/bouwronde-29nov-l)
+
+- Instellingen op één plek, rest: settingsDiff (ADVICE_SPECS) en settingsSummary lezen titel en pagina uit settingsDefs; de i op groepspagina's komt uit rowHelpKey(id) in SummaryRow, 243 eigen info= weg. Enige afwijking: route-start kreeg rowInfo: false (pagina toonde geen i).
+- BUNDLE_FILL bewust niet afgeleid (zou forge-oefeningen, -verloop, -vegen meetellen). forge-open blijft los (foto).
+- Bevinding als eigen punt: ankers gewicht-herinnering en gewicht-macrofactor wijken af van de def-ids (staan in PART_OF van de scan-test).
+- Warden akkoord zonder Moet; Lookout en kaart:vergelijk lopen. Daarna squash, backlog naar Pas live, kostenregel, melding "Bouwronde 29 nov L klaar".

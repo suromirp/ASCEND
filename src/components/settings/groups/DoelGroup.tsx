@@ -62,51 +62,51 @@ export function DoelGroup({ facts, sheet, setSheet }: GroupProps) {
     <>
       {(note || plan.note || direction.note || shelter.note) && <p className="st-hint" style={{ marginLeft: 0, marginRight: 0, color: 'var(--color-ink)' }} role="status">{note ?? plan.note ?? direction.note ?? shelter.note}</p>}
       <SettingsSection title="Doel">
-        <SummaryRow id="doelen" title="Hoofddoel" facts={facts} info="hoofddoel" onClick={() => navigate('/ascend/doelen')} />
-        <SummaryRow id="programma" title="Programma" facts={facts} info="programma" onClick={() => setSheet('programma')} />
+        <SummaryRow id="doelen" title="Hoofddoel" facts={facts} onClick={() => navigate('/ascend/doelen')} />
+        <SummaryRow id="programma" title="Programma" facts={facts} onClick={() => setSheet('programma')} />
         <SummaryRow id="bundel-zonder-doel" title="Zonder doel" facts={facts} onClick={() => setSheet('bundel-zonder-doel')} />
-        <SummaryRow id="lange-zondag" title="De lange zondag" facts={facts} info="langeZondag" onClick={() => setSheet('lange-zondag')} />
-        <SummaryRow id="na-hoofddoel" title="Na je hoofddoel" facts={facts} info="naHoofddoel" onClick={() => setSheet('na-hoofddoel')} />
-        <SummaryRow id="klaar-weging" title="Weging bij een doeltijd" facts={facts} info="klaarWeging" onClick={() => setSheet('klaar-weging')} />
-        <SummaryRow id="klaar-groei" title="Groei bij het rekenen" facts={facts} info="klaarGroei" onClick={() => setSheet('klaar-groei')} />
-        <SummaryRow id="klaar-marge" title="Marge bij een tijdslimiet" facts={facts} info="klaarMarge" onClick={() => setSheet('klaar-marge')} />
-        <SummaryRow id="doeltijd-voorstel" title="Doeltijd aanpassen voorstellen" facts={facts} info="doeltijdVoorstel" onChange={(on) => void updateSettings({ proposeTargetTime: on })} />
-        <SummaryRow id="bundel-ascend" title="Op de Ascend-tab" facts={facts} info="bundelAscend" onClick={() => setSheet('bundel-ascend')} />
+        <SummaryRow id="lange-zondag" title="De lange zondag" facts={facts} onClick={() => setSheet('lange-zondag')} />
+        <SummaryRow id="na-hoofddoel" title="Na je hoofddoel" facts={facts} onClick={() => setSheet('na-hoofddoel')} />
+        <SummaryRow id="klaar-weging" title="Weging bij een doeltijd" facts={facts} onClick={() => setSheet('klaar-weging')} />
+        <SummaryRow id="klaar-groei" title="Groei bij het rekenen" facts={facts} onClick={() => setSheet('klaar-groei')} />
+        <SummaryRow id="klaar-marge" title="Marge bij een tijdslimiet" facts={facts} onClick={() => setSheet('klaar-marge')} />
+        <SummaryRow id="doeltijd-voorstel" title="Doeltijd aanpassen voorstellen" facts={facts} onChange={(on) => void updateSettings({ proposeTargetTime: on })} />
+        <SummaryRow id="bundel-ascend" title="Op de Ascend-tab" facts={facts} onClick={() => setSheet('bundel-ascend')} />
       </SettingsSection>
 
       <SettingsSection title="Tochten">
-        <SummaryRow id="bundel-tochten" title="Tochten" facts={facts} info="bundelTochten" onClick={() => setSheet('bundel-tochten')} />
-        <SummaryRow id="vrije-dagen" title="Vrije dagen en vakanties" facts={facts} info="vrijeDagen" onClick={() => navigate('/week')} />
+        <SummaryRow id="bundel-tochten" title="Tochten" facts={facts} onClick={() => setSheet('bundel-tochten')} />
+        <SummaryRow id="vrije-dagen" title="Vrije dagen en vakanties" facts={facts} onClick={() => navigate('/week')} />
       </SettingsSection>
 
       {sheet === 'bundel-tochten' && (
         <BundleSheet eyebrow="Doel en tochten" title="Tochten" line="Wat er gebeurt rond een tocht." onClose={close}>
-          <SummaryRow id="slapen-onderweg" title="Slapen onderweg" facts={facts} info="slapenOnderweg" onClick={() => setInner('slapen-onderweg')} />
+          <SummaryRow id="slapen-onderweg" title="Slapen onderweg" facts={facts} onClick={() => setInner('slapen-onderweg')} />
           <SummaryRow id="volgende-tocht" title="Volgende tocht op Vandaag" facts={facts} onChange={(on) => void updateSettings({ showNextTrek: on })} />
-          <SummaryRow id="water-per-etappe" title="Water per etappe tonen" facts={facts} info="waterPerEtappe" onChange={(on) => void updateSettings({ showStageWater: on })} />
-          <SummaryRow id="rust-na-tocht" title="Rust na een bergtocht" facts={facts} info="rustNaTocht" onClick={() => setInner('rust-na-tocht')} />
-          <SummaryRow id="afdaalklok" title="Afdaalklok" facts={facts} info="afdaalklok" onClick={() => setInner('afdaalklok')} />
-          <SummaryRow id="ijktocht" title="IJktocht" facts={facts} info="ijktocht" onClick={() => setInner('ijktocht')} />
-          <SummaryRow id="bergschoenen" title="Bergschoenen inlopen" facts={facts} info="bergschoenen" onClick={() => setInner('bergschoenen')} />
-          <SummaryRow id="bergschoenen-herinnering" title="Herinnering bij lange tochten" facts={facts} info="bergschoenenHerinnering" onChange={(on) => void updateSettings({ bootBreakInReminder: on })} />
+          <SummaryRow id="water-per-etappe" title="Water per etappe tonen" facts={facts} onChange={(on) => void updateSettings({ showStageWater: on })} />
+          <SummaryRow id="rust-na-tocht" title="Rust na een bergtocht" facts={facts} onClick={() => setInner('rust-na-tocht')} />
+          <SummaryRow id="afdaalklok" title="Afdaalklok" facts={facts} onClick={() => setInner('afdaalklok')} />
+          <SummaryRow id="ijktocht" title="IJktocht" facts={facts} onClick={() => setInner('ijktocht')} />
+          <SummaryRow id="bergschoenen" title="Bergschoenen inlopen" facts={facts} onClick={() => setInner('bergschoenen')} />
+          <SummaryRow id="bergschoenen-herinnering" title="Herinnering bij lange tochten" facts={facts} onChange={(on) => void updateSettings({ bootBreakInReminder: on })} />
         </BundleSheet>
       )}
       {sheet === 'bundel-ascend' && (
         <BundleSheet eyebrow="Doel en tochten" title="Op de Ascend-tab" line="Wat Ascend naast je doelen laat zien." onClose={close}>
-          <SummaryRow id="seizoensstrook" title="Seizoensstrook tonen" facts={facts} info="seizoensstrook" onChange={(on) => void updateSettings({ showSeasonStrip: on })} />
-          <SummaryRow id="vaardigheidsdoelen" title="Calisthenicsdoelen tonen" facts={facts} info="vaardigheidsdoelen" onChange={(on) => void updateSettings({ showSkillGoals: on })} />
-          <SummaryRow id="racedag" title="Racedag-blad" facts={facts} info="racedag" onChange={(on) => void updateSettings({ raceDay: on })} />
+          <SummaryRow id="seizoensstrook" title="Seizoensstrook tonen" facts={facts} onChange={(on) => void updateSettings({ showSeasonStrip: on })} />
+          <SummaryRow id="vaardigheidsdoelen" title="Calisthenicsdoelen tonen" facts={facts} onChange={(on) => void updateSettings({ showSkillGoals: on })} />
+          <SummaryRow id="racedag" title="Racedag-blad" facts={facts} onChange={(on) => void updateSettings({ raceDay: on })} />
         </BundleSheet>
       )}
       {sheet === 'programma' && <ProgramSheet onClose={close} onRestart={() => setSheet('opnieuw')} />}
       {sheet === 'opnieuw' && <RestartSheet onClose={close} />}
       {sheet === 'bundel-zonder-doel' && (
         <BundleSheet eyebrow="Doel en tochten" title="Zonder doel" line="Hoe je weken eruitzien en tellen als je geen doel hebt." onClose={close}>
-          <SummaryRow id="richting" title="Richting" facts={facts} info="richting" onClick={() => setInner('richting')} />
-          <SummaryRow id="weekbudget" title="Weekbudget" facts={facts} info="weekbudget" onClick={() => setInner('weekbudget')} />
-          <SummaryRow id="golven" title="Golven" facts={facts} info="golven" onClick={() => setInner('golven')} />
-          <SummaryRow id="beginnersstart" title="Beginnersstart" facts={facts} info="beginnersstart" onClick={() => setInner('beginnersstart')} />
-          <SummaryRow id="opbouw-start" title="Opbouw van de start" facts={facts} info="opbouw-start" onClick={() => setInner('opbouw-start')} />
+          <SummaryRow id="richting" title="Richting" facts={facts} onClick={() => setInner('richting')} />
+          <SummaryRow id="weekbudget" title="Weekbudget" facts={facts} onClick={() => setInner('weekbudget')} />
+          <SummaryRow id="golven" title="Golven" facts={facts} onClick={() => setInner('golven')} />
+          <SummaryRow id="beginnersstart" title="Beginnersstart" facts={facts} onClick={() => setInner('beginnersstart')} />
+          <SummaryRow id="opbouw-start" title="Opbouw van de start" facts={facts} onClick={() => setInner('opbouw-start')} />
         </BundleSheet>
       )}
       {inner === 'weekbudget' && <WeekBudgetSheet onClose={closeInner} onPropose={(weekBudget) => { setNote(null); plan.clearNote(); void direction.proposeBudget(weekBudget); }} />}

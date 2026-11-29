@@ -1,7 +1,9 @@
 // De bladen van het workoutscherm van Forge (ForgeWorkout.tsx): welk blad open staat komt uit useForgeSheets.ts,
 // de handelingen en de gegevens geeft het scherm mee. Geen eigen regels; de engine rekent.
 
-import type { Dispatch, SetStateAction } from 'react';
+import { lazy, Suspense, useState, type Dispatch, type SetStateAction } from 'react';
+// Pas geladen als je Instellen tikt: het blad leest de samenvattingen van de instellingen (I-34).
+const ForgeSettingsSheet = lazy(() => import('./ForgeSettingsSheet').then((m) => ({ default: m.ForgeSettingsSheet })));
 import { copyRow } from '../../engine/forgeInput';
 import { exerciseOf, removeLastRow, updateRow, type WorkoutExercise } from '../../engine/forgeWorkout';
 import { refitAfterFill, type Adjustment, type NoFit } from '../../engine/forgeAdjust';
@@ -83,6 +85,7 @@ export function ForgeSheets(p: ForgeSheetsProps) {
   const { sh, template, plannedSessionId, scheduledDate, date, program, initialVariant, readOnly, preview, strength, workout, effSlots, markCause, setExercise, saveStrength, onClose } = p;
   const { logSession, reportStorageError, settings, updateSettings, plannedSessions } = useAppData();
   const guide = useTrainingGuide(template.id);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const menuEx = workout.find((e) => e.slot === sh.menuFor);
   const swapEx = workout.find((e) => e.slot === sh.swapFor);
   const noteEx = workout.find((e) => e.slot === sh.noteFor);
@@ -200,10 +203,13 @@ export function ForgeSheets(p: ForgeSheetsProps) {
           onTogglePause={p.togglePause}
           onLayout={(on) => void updateSettings({ forgeLayout: on ? 'scherm' : 'lijst' })}
           onGuide={() => sh.setShowGuide(true)}
+          onSettings={() => p.later(() => setSettingsOpen(true), 230)}
           onDiscard={() => p.later(() => sh.setConfirmDiscard(true), 230)}
           onClose={() => sh.setWorkoutMenu(false)}
         />
       )}
+
+      {settingsOpen && <Suspense fallback={null}><ForgeSettingsSheet onClose={() => setSettingsOpen(false)} /></Suspense>}
 
       {sh.confirmDiscard && <DiscardSheet onDiscard={() => { p.dropDraft(); sh.setConfirmDiscard(false); onClose(); }} onClose={() => sh.setConfirmDiscard(false)} />}
 
