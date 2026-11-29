@@ -11,6 +11,14 @@
 - I-210 open: het spoor wordt nooit bewaard, dus een tik achteraf kan het niet lezen; keuze opnieuw ophalen bij de bron of tijdelijk bewaren tot de tik. Vraag aan coördinator.
 - Niet afgedwongen: Pathfinder vooraf wilde geen lijst bij plekadvies home/fits; dat zit in TrainingBriefing (buiten bereik). Melden aan coördinator.
 - Open vragen ontwerp: eigen instelling of routevraag plus rij (advies: rij in de route-bundel); terugval naar 25 km als 75 km te zwaar is (advies: ja).
+
+## Bouwronde 29 november T (branch claude/bouwronde-29nov-t, I-217, Ascend minimaal)
+
+- Opdracht coördinator: sporen A1 tot A4 uit het ontwerp Ascend en Logboek minimaal, elk een eigen squash; "Klaar: I-217" pas bij A4. Poorten A1 en A3 Lookout, A2 en A4 Warden en Lookout, Pathfinder na A4. Woorddoelen: wedstrijddoel 70, zonder doel 45, Algemeen sterk 110 (invariant bij A4). Keuzes eigenaar: strook pas bij twee doelen, wedstrijddoel alleen de droge regel ("Op 20 maart ongeveer 49:51"), hoogstens één regel per onderdeel. Niet aanraken: History, Week, Today, training, Briefing, MacroFactor (Q), plekken en routes (R), golden A en C.
+- A1 live: main 372e553, Lookout groen, besluit op genomen, gemeld. Afwijkingen: uitlegregel Wandeling plannen niet in WalkPlanSheet (van R); in het blad Richting staat de zin twee keer.
+- A2 gebouwd (300fb98, hartkaart met cardLine); Sleuteltraining opent het doelblad, niet het dagblad van Week (Week.tsx niet aanraken). Nu: kaart, Warden en Lookout, dan squash. Daarna A3 (andere doelen als rijen) en A4 (trap als stippen).
+- Al van voor: ascend-tocht zegt "Langste dag 0 min van 150 uur" (eenheid?).
+
 ## Bouwronde 29 november Q (branch claude/bouwronde-29nov-q, I-211 tot I-213)
 
 - Spoor 7 live (I-211, main bf9f29e en 3e56638): de zonebalk in de Briefing opent het blad Zones (vijf rijen met jouw bpm en tempo). Spoor 8 deels live. Vandaag blijft zonder tik op de zonebalk (advies Pathfinder). De grens van zone 5 staat achter de i (Warden). De mint eyebrow in de bladkop is de tabkleur, geen tweede accent.

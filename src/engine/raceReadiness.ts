@@ -58,6 +58,9 @@ export interface RaceFacts {
   // Haalbaarheid als droog feit, uit dezelfde weken als de meter: "Op 20 maart: ongeveer 50 minuten, bij gemiddelde
   // groei. 45:00 vraagt ongeveer 39 weken, er zijn er 21." De gebruiker oordeelt zelf.
   bandLine?: string;
+  // De korte regel voor de hartkaart op Ascend, uit dezelfde rekening als `bandLine`: alleen de dag en de tijd,
+  // "Op 20 maart ongeveer 49:51." Geen oordeel; de weken en de groei staan in het blad (bandLine).
+  cardLine?: string;
   // Weken werk bij gemiddelde groei van de verwachte tijd naar de doeltijd (0 als je er al onder zit).
   weeksOfWork?: number;
   // "Uit je snelste 5 km van 12 okt (26:42)." of "Uit je hele loop van 5 km op 12 okt (26:42)."
@@ -133,11 +136,13 @@ function speedAt(goal: TrainingGoal, logs: SessionLog[], date: string, options: 
 
   // Eén rekening voor alles op de kaart: dezelfde gemiddelde groei en dezelfde weken als de meter, geteld vanaf vandaag.
   let bandLine: string | undefined;
+  let cardLine: string | undefined;
   if (goal.status === 'active' && !paces.doubtful) {
     const left = daysBetween(date, goal.targetDate) / 7;
     if (left > 0) {
       const outlook = raceOutlook(expected, target, left, options.growth);
       const day = formatDateNL(goal.targetDate).replace(/ \d{4}$/, '');
+      cardLine = `Op ${day} ${outlookSaid(outlook, km)}.`;
       const head = `Op ${day}: ${outlookSaid(outlook, km)}, bij ${options.growth === 'careful' ? 'voorzichtige' : 'gemiddelde'} groei`;
       if (outlook.holds && !outlook.fits) {
         // Binnen de spreiding van de verwachting: de kaart zegt "past", ook de dag na een Akkoord op het voorstel.
@@ -163,7 +168,7 @@ function speedAt(goal: TrainingGoal, logs: SessionLog[], date: string, options: 
     : `Uit je hele loop van ${kmText} km op ${formatShortDateNL(paces.test.date)} (${clock(paces.test.minutes)}).`;
 
   return {
-    facts: { status: 'counted', targetMinutes: target, expectedMinutes: expected, nowLine, bandLine, basisLine, weeksOfWork: work },
+    facts: { status: 'counted', targetMinutes: target, expectedMinutes: expected, nowLine, bandLine, cardLine, basisLine, weeksOfWork: work },
     share,
     text: `${clock(expected)}, doel ${clock(target)}`,
     test: paces.test,
