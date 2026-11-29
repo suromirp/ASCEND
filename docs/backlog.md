@@ -9,12 +9,7 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 ## Inbox
 Hoogste code: I-182. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
 - [I-173] (28 november, eigenaar) De app kiest per heuveltraining de plek en zegt het in één regel: rijden waard of thuis doen, met wat je thuis mist (dalen). Echte heuvels zijn voor hem 40 minuten rijden heen en 40 terug, een halve dag; hij weet nu niet wat hij moet kiezen tussen Heuvel, Loopband en StairMaster. De knoppen van nu gaan achter Anders kiezen. De planning vraagt echte heuvels zelden en bewust, op een dag met tijd. Eerst de sportwetenschapper (hoe vaak is echt dalen nodig), dan ontwerp, dan bouwen. Bestaand: besluit `2026-11-24-route-per-training.md`, `docs/visie/Ontwerp route per training.md`. Niet in het bouwmoment van 28 november: onderzoek en ontwerp lopen bij de coördinator.
-- [I-175] (28 november, Lookout bouwmoment) In een nagemaakte stand met een voorstel "Rustiger instap" staat dat blad twee keer in de DOM (dubbele dialoog) op de Week-tab; een tik op Briefing kan dan mislukken zolang het open is. Eerst naspelen, dan herstellen.
 - [I-174] (28 november, eigenaar) De app is te vol en niet makkelijk te navigeren: veel functies, "wat moet ik eigenlijk?". Hij wil minder knoppen, een duidelijkere en logischer inrichting. Eerst Pathfinder (totaalplaatje, loopt bij de coördinator), dan een voorstel aan de eigenaar; geen redesign als bijwerking. Niet in het bouwmoment van 28 november.
-- [I-177] (28 november, eigenaar) Het voorschrift per set terug in Forge: de wisselkolom terug, Voorschrift als standaard, een tik op de kop toont Vorige keer. De kolom ging op 26 november weg (96899a3, besluit `2026-11-26-forge-herinrichting-rest.md`) zonder hem te vragen. Nieuw besluit, het oude niet herschrijven. Samen met I-180 ontwerpen.
-- [I-179] (29 november, eigenaar) De Forge-instellingen "Afvinken telt als het doel" en "Hoeveel over na een set" zijn onvindbaar: beide bundels staan achter Geavanceerd (`advanced: true` in `settingsDefs/forge.ts`). Uit Geavanceerd halen en bereikbaar maken vanuit Forge zelf (bij de kolom Over). Met I-174.
-- [I-180] (29 november, eigenaar) Te veel tekst in Forge: het voorschrift staat drie keer (ondertitel, citaat "Je programma vraagt nu", de rijen). Geen tekst als de UI het kan zeggen: ondertitel en citaat weg, het schema in de rij (Herh. toont 7+ of 7-9, Over toont F bij tot falen), Waarom zo als icoon. Samen met I-177, eerst een ontwerp.
-- [I-181] (29 november, eigenaar) Kabelgewichten als 29,3, 26,1 en 22,6 kg: `learnedStack` en `usedOnlyWeights` nemen omgerekende ponden uit MacroFactor-logs (24,8 en 20,3 kg) als standen; `looksLikePounds` vangt alleen ronde ponden. Zijn kabelstapel is in kilo. Omgerekende ponden niet als stand leren, afronden op kilostappen.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 - [I-104] Zin "Je rustige loop van <dag> krijgt dan geen korte test meer." (I-99) niet op het scherm gezien; alleen in tests. Bij de volgende Lookout meenemen.
 - [I-103] Token voor de zachte mint vulling (Warden 21 november, mag): de 18%-vulling van Akkoord staat nu in StepProposalNotice en CalibrationNotice; komt hij een derde keer terug, maak dan een token `--color-action-soft` in `src/index.css`.
@@ -64,6 +59,11 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-179] De Forge-instellingen "Afvinken telt als het doel" en "Hoeveel over na een set" zijn onvindbaar (29 november, f6b7d72)
+- [I-180] Te veel tekst in Forge (29 november, f6b7d72)
+- [I-177] Het voorschrift per set terug in Forge (29 november, f6b7d72)
+- [I-175] In een nagemaakte stand met een voorstel "Rustiger instap" staat dat blad twee keer in de DOM op de… (29 november, f6b7d72)
+- [I-181] Kabelgewichten als 29,3, 26,1 en 22,6 kg (29 november, f6b7d72)
 - [I-176] Warming-up voor krachttraining (29 november, fe642f1)
 - [I-178] Forge zette bij een optrekoefening met hulp open sets op hulp 50 kg x 20 en x 16 terwijl het… (29 november, e1fdcef)
 - [I-172] De lussen zijn zonder kaart van de omgeving gezocht (28 november, 0da70bf)
