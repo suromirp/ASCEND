@@ -428,6 +428,22 @@ describe('Een route zonder hoogte (I-183)', () => {
     expect(o).toEqual({ ok: false, reason: 'noElevation' });
   });
 
+  it('met een keuze (proposeSimpleChoices) beide keuzes dezelfde reden', async () => {
+    const plans = await proposeRoutes({ start: START, target, terrain: hill, loop: { priority: 'ascent' } }, withoutEle(landRoute()));
+    expect(plans.choices?.simple.ascent).toEqual({ ok: false, reason: 'noElevation' });
+    expect(plans.choices?.simple.distance).toEqual({ ok: false, reason: 'noElevation' });
+  });
+
+  it('een route met hoogte op maar een paar punten telt als met hoogte', async () => {
+    const some = landRoute({ bumps: [{ at: offsetPoint(START, 30, 1200), heightM: 40, widthM: 300 }] });
+    const mixed: RouteFn = async (...args) => {
+      const a = await some(...args);
+      return a.ok ? { ok: true, line: { ...a.line, points: a.line.points.map(({ ele, ...p }, i) => (i % 2 === 0 ? { ...p, ele } : p)) } } : a;
+    };
+    const o = await proposeSimple({ start: START, target, terrain: hill }, mixed);
+    expect(!o.ok && o.reason === 'noElevation').toBe(false);
+  });
+
   it('met hoogte blijft de uitkomst een lus', async () => {
     const o = await proposeSimple({ start: START, target, terrain: hill }, landRoute({ bumps: [{ at: offsetPoint(START, 30, 1200), heightM: 40, widthM: 300 }] }));
     expect(o.ok).toBe(true);

@@ -450,7 +450,7 @@ export async function proposeSimple(input: PlanInput, route: RouteFn, spare?: Ro
     }
   }
   if (best) return { ok: true, proposal: best };
-  if (!flat && withoutHeight(spare ? [...seen, spare.points] : seen)) return { ok: false, reason: 'noElevation' };
+  if (!flat && seen.length > 0 && withoutHeight(spare ? [...seen, spare.points] : seen)) return { ok: false, reason: 'noElevation' };
   return { ok: false, reason: lastFailure ?? 'nothing' };
 }
 
@@ -524,7 +524,7 @@ export async function proposeSimpleChoices(input: PlanInput & { loop: LoopOption
     }
   }
   if (best) return { ascent: { ok: true, proposal: best.ascent }, distance: { ok: true, proposal: best.distance } };
-  const o: PlanOutcome = { ok: false, reason: withoutHeight(spare ? [...seen, spare.points] : seen) ? 'noElevation' : (lastFailure ?? 'nothing') };
+  const o: PlanOutcome = { ok: false, reason: seen.length > 0 && withoutHeight(spare ? [...seen, spare.points] : seen) ? 'noElevation' : (lastFailure ?? 'nothing') };
   return { ascent: o, distance: o };
 }
 
