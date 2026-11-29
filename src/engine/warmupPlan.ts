@@ -71,6 +71,13 @@ export function planWarmup(
   return { blocks, minutes: Math.max(1, Math.round(seconds / 60)), counted };
 }
 
+// De stand van de voortgangsbalk: alleen de stappen die meetellen (Op temperatuur is optioneel en telt niet mee).
+// Een vinkje op een stap die niet meetelt verschuift de balk niet; de balk is vol als alle tellende stappen klaar zijn.
+export function warmupProgress(plan: WarmupPlan, done: ReadonlySet<string>): { done: number; total: number; value: number } {
+  const n = plan.counted.filter((id) => done.has(id)).length;
+  return { done: n, total: plan.counted.length, value: plan.counted.length ? n / plan.counted.length : 0 };
+}
+
 // De volgende open stap die meetelt, na `afterId` (Vanzelf: na een vinkje of een afgelopen timer).
 export function nextWarmupStep(plan: WarmupPlan, afterId: string, done: ReadonlySet<string>): WarmupStepPlan | undefined {
   const steps = plan.blocks.flatMap((b) => b.steps);

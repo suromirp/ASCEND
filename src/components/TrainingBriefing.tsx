@@ -161,6 +161,7 @@ export function TrainingBriefing({
   const sessionRoutes = useSessionRoutes();
   const saved = session && routeMap ? routeOfSession(session, sessionRoutes, plannedSessions) : undefined;
   const [changing, setChanging] = useState(false);
+  const [backFailed, setBackFailed] = useState(false);
   const [saveState, setSaveState] = useState<'busy' | 'failed' | undefined>();
   const showSaved = !!saved && !changing;
   const searchOn = !!routeMap && !declined && !showSaved && (routeMap.search === 'open' || tapped || changing);
@@ -198,6 +199,7 @@ export function TrainingBriefing({
   function choosePlace(key: string) {
     // Het advies kiezen is geen eigen keuze: dan geldt weer het advies.
     if (key === advisedKey) { backToAdvice(); return; }
+    setBackFailed(false);
     setStored(key);
     // Eerst bewaren, dan het horloge: een andere soort workout (wandelen op de StairMaster) vervangt de oude.
     if (session) void chooseTrainingPlace(session.id, date, key);
@@ -223,9 +225,12 @@ export function TrainingBriefing({
   }
 
   // Terug naar het advies: je eigen keuze weg, de standaard geldt weer.
+  // Lukt het wissen niet, dan staat je keuze er nog: terug zetten en het zeggen (I-184).
   function backToAdvice() {
+    const before = stored;
+    setBackFailed(false);
     setStored(undefined);
-    if (session) void clearTrainingPlaceChoice(session.id);
+    if (session) void clearTrainingPlaceChoice(session.id).then((r) => { if (!r.cleared) { setStored((prev: unknown) => (prev === undefined ? before : prev)); setBackFailed(true); } }).catch(() => undefined);
   }
 
   // Een plek uit het advies (rijden of dichterbij) staat al in de regel en in Anders kiezen: de rij Plekken en de
@@ -318,6 +323,7 @@ export function TrainingBriefing({
               )}
               {/* Zonder lus (binnen gekozen): alleen de regel dat je zelf koos. */}
               {view.map.kind !== 'route' && adviceLine && <PlaceAdviceLine view={adviceLine} onWhy={() => setSheet('why')} />}
+              {backFailed && <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{ADVICE_TEXT.backFailed}</p>}
               {indoorNote && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{ADVICE_TEXT.indoorDefault}</p>}
               {/* Wat je op de band of de trap instelt (engine/briefing.ts#placeLine): alleen als de engine het geeft. */}
               {view.placeLine && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{view.placeLine}</p>}

@@ -416,7 +416,7 @@ export function placeAdviceText(advice: PlaceAdvice): PlaceAdviceText | undefine
       case 'height':
         return { line: 'Hoogte van de lus onbekend, dus geen advies over heuvels.' };
       case 'fits':
-        return { line: `Doe het hier: je lus haalt ${formatNumberNL(advice.ascentM, 0)} van je ${formatNumberNL(advice.askedM, 0)} hoogtemeters.` };
+        return { line: `Doe het hier: je lus haalt ${formatNumberNL(advice.ascentM, 0)} m, je training vraagt ${formatNumberNL(advice.askedM, 0)}.` };
     }
   }
   const miss = advice.miss ? { miss: advice.miss } : {};

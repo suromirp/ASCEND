@@ -140,6 +140,8 @@ export function saveTrainingPlace(plannedSessionId: string, date: string, key: s
 // Mislukt het wissen, dan staat de keuze er nog en zegt het scherm dat niet; het gooit nooit.
 export function clearTrainingPlace(plannedSessionId: string): Promise<boolean> {
   pending.delete(plannedSessionId);
+  // De oude waarde bewaren: mislukt het wissen, dan gaat de cache terug en toont het scherm weer wat er echt staat (I-184).
+  const previous = cache?.[plannedSessionId];
   if (cache && plannedSessionId in cache) {
     const { [plannedSessionId]: _gone, ...rest } = cache;
     cache = rest;
@@ -160,6 +162,7 @@ export function clearTrainingPlace(plannedSessionId: string): Promise<boolean> {
     } catch {
       ok = false;
     }
+    if (!ok && previous && cache && !(plannedSessionId in cache)) cache = { ...cache, [plannedSessionId]: previous };
     notify();
     return ok;
   });

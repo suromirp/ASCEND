@@ -21,8 +21,11 @@ describe('de adviesregel in de Briefing', () => {
   });
   it('doe het hier: de getallen staan in de regel en in de reden', () => {
     const v = adviceLineView({ kind: 'none', cause: 'fits', ascentM: 280, askedM: 300 })!;
-    expect(v.line).toBe('Doe het hier: je lus haalt 280 van je 300 hoogtemeters.');
+    expect(v.line).toBe('Doe het hier: je lus haalt 280 m, je training vraagt 300.');
     expect(v.reason).toContain('280 van de 300');
+  });
+  it('doe het hier met een lus die ruim genoeg haalt: dezelfde vorm', () => {
+    expect(adviceLineView({ kind: 'none', cause: 'fits', ascentM: 400, askedM: 110 })!.line).toBe('Doe het hier: je lus haalt 400 m, je training vraagt 110.');
   });
   it('zoeken: de zoektekst op een vaste hoogte, zonder i', () => {
     const v = adviceLineView({ kind: 'none', cause: 'searching' })!;
