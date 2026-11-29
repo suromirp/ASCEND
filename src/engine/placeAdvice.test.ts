@@ -9,6 +9,7 @@ import {
   DRIVE_FACTOR_ADVICE,
   HOME_CEILING_M,
   MISS_SMALL_HILL,
+  MISS_REPEATS_HOME,
   MISS_TREADMILL,
   outdoorClock,
   placeAdvice,
@@ -76,6 +77,9 @@ describe('placeAdvice: geen advies, met de oorzaak', () => {
     expect(placeAdvice(input({ template: easy, target: { distanceKm: 8, ascentM: 0 } }))).toEqual({ kind: 'none', cause: 'flat' });
     expect(placeAdviceText({ kind: 'none', cause: 'flat' })).toBeUndefined();
   });
+  it('een fietstocht met hoogtemeters is geen wandeling: niets', () => {
+    expect(placeAdvice(input({ template: byId('tpl_bike'), target: { distanceKm: 30, ascentM: 300 } }))).toEqual({ kind: 'none', cause: 'flat' });
+  });
   it('geen startpunt, de lus wordt gezocht, de kaart antwoordde niet, de hoogte ontbrak', () => {
     expect(placeAdvice(input({ start: undefined }))).toEqual({ kind: 'none', cause: 'start' });
     expect(placeAdvice(input({ loop: { status: 'searching' } }))).toEqual({ kind: 'none', cause: 'searching' });
@@ -107,7 +111,7 @@ describe('placeAdvice: de drie standen', () => {
   });
   it('home: loopband op helling eerst bij hardlopen, de StairMaster als alternatief', () => {
     const a = placeAdvice(input({ template: hills, target: HILL_TARGET, minutes: 60, spots: [FAR] }));
-    expect(a).toMatchObject({ stand: 'home', rule: 'A', miss: MISS_TREADMILL, indoor: { main: 'treadmill', alternative: 'stairmaster', mainKey: 'incline_treadmill_intervals', alternativeKey: 'stairmaster_intervals' } });
+    expect(a).toMatchObject({ stand: 'home', rule: 'A', miss: MISS_REPEATS_HOME, indoor: { main: 'treadmill', alternative: 'stairmaster', mainKey: 'incline_treadmill_intervals', alternativeKey: 'stairmaster_intervals' } });
     expect(placeAdviceText(a)?.line).toBe('Doe het thuis: loopband op helling, of anders de StairMaster.');
   });
   it('een trap is nooit rijden waard', () => {
@@ -171,7 +175,7 @@ describe('regel A: korte heuvelherhalingen nooit rijden', () => {
 describe('regel B: een lange duurloop met hoogtemeters', () => {
   it('zonder bergdoel en zonder heuvelachtig doel: thuis', () => {
     const a = placeAdvice(input({ template: long, target: LONG_TARGET, minutes: 75 }));
-    expect(a).toMatchObject({ stand: 'home', rule: 'B', indoor: { main: 'treadmill' } });
+    expect(a).toMatchObject({ stand: 'home', rule: 'B', miss: MISS_TREADMILL, indoor: { main: 'treadmill' } });
   });
   it('met een trail als doel, daling boven het plafond en lang genoeg: rijden', () => {
     expect(stand(placeAdvice(input({ template: long, target: LONG_TARGET, minutes: 75, hillyRaceGoal: true })))).toBe('drive');
@@ -217,6 +221,13 @@ describe('regel D: de buitenklok per fase', () => {
     const small = descentLog('k', date, 250);
     for (const log of [stair, band, small]) expect(stand(clockWalk(30, undefined, { logs: [log] }))).toBe('drive');
     expect(stand(clockWalk(30, undefined, { logs: [descentLog('e', date, 300)] }))).toBe('home');
+    // Ook met een daling op het log (Warden 29 november): een loopband, een StairMaster of een binnenmanier telt niet.
+    const bandLoss = descentLog('bl', date, 400, { outdoorData: { durationMinutes: 60, elevationGainM: 400, elevationLossM: 400, environment: 'treadmill' } as SessionLog['outdoorData'] });
+    const stairMaster = descentLog('sm', date, 400, { outdoorData: { durationMinutes: 60, elevationLossM: 400, modality: 'stairmaster' } as SessionLog['outdoorData'] });
+    const indoorWay = descentLog('iw', date, 400, { outdoorData: { durationMinutes: 60, elevationLossM: 400, modality: 'incline_treadmill' } as SessionLog['outdoorData'] });
+    for (const log of [bandLoss, stairMaster, indoorWay]) expect(stand(clockWalk(30, undefined, { logs: [log] }))).toBe('drive');
+    const outdoorWay = descentLog('ow', date, 400, { outdoorData: { durationMinutes: 180, elevationLossM: 400, modality: 'hill_hike', environment: 'outdoor' } as SessionLog['outdoorData'] });
+    expect(stand(clockWalk(30, undefined, { logs: [outdoorWay] }))).toBe('home');
   });
   it('zonder bergdoel geen klok: een lage wandeling blijft thuis', () => {
     expect(placeAdvice(input({ target: LOW_WALK }))).toMatchObject({ stand: 'home', rule: 'C' });
@@ -249,6 +260,13 @@ describe('regel E: pijn waar dalen op drukt', () => {
     for (const log of [painLog(addDays(TODAY, -3), 'Knie', 2), painLog(addDays(TODAY, -20), 'Knie', 5), painLog(addDays(TODAY, -3), 'Schouder', 5)]) {
       expect(stand(placeAdvice(input({ logs: [log] })))).toBe('drive');
     }
+  });
+  it('met pijn ook geen korte rit: alleen een heuvel op loopafstand, anders thuis', () => {
+    const pain = [painLog(addDays(TODAY, -2), 'Knie', 4)];
+    expect(placeAdvice(input({ logs: pain, spots: [FAR, NEAR] }))).toMatchObject({ stand: 'home', rule: 'E' });
+    expect(placeAdvice(input({ logs: pain, spots: [FAR, NEAR, DIKE] }))).toMatchObject({ stand: 'nearer', rule: 'E', spot: { travel: 'walk' } });
+    // Zonder pijn mag de korte rit wel.
+    expect(placeAdvice(input({ template: hills, target: HILL_TARGET, spots: [FAR, NEAR] }))).toMatchObject({ stand: 'nearer', spot: { travel: 'drive' } });
   });
   it('pijn gaat voor regel A: de reden noemt de pijn', () => {
     expect(rule(placeAdvice(input({ template: hills, target: HILL_TARGET, logs: [painLog(TODAY, 'Enkel', 3)] })))).toBe('E');

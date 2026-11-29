@@ -6,6 +6,7 @@ import { buildDefaultProgramData } from '../data/defaultProgram';
 import { metersBetween, offsetPoint } from './routeGeometry';
 import { proposeRoutes, failureLine } from './routePlanner';
 import { firstLoopStyle, hillRepeatsFor, routeTarget } from './routeTarget';
+import { walkPlanTarget } from './walkPlan';
 
 // De fout van de eigenaar (I-173): een gewone duurloop plande herhalingen op een brug in plaats van een rondje.
 // Alles is nagemaakt: een startpunt dat nergens is, een "brug" van 8 m als helling op de kaart.
@@ -72,6 +73,17 @@ describe('de vorm van de lus volgt de soort training (I-173, punt 4)', () => {
     // Ook zonder de keuze (de oude som).
     const plain = await proposeRoutes({ start: START, target, terrain: bridgeAndLake }, fakeRoute(12, 300));
     if (plain.simple.ok) expect(plain.simple.proposal.repeats).toBeUndefined();
+  });
+
+  it('Wandeling plannen met heuvels herhaalt ook geen helling op de brug (Warden 29 november)', async () => {
+    const target = walkPlanTarget({ km: 5, climb: 'hilly' });
+    expect(target.hillRepeats).toBe(false);
+    const plans = await proposeRoutes({ start: START, target, terrain: bridgeAndLake, loop: { priority: 'ascent' } }, fakeRoute(12, 300));
+    if (plans.simple.ok) expect(plans.simple.proposal.repeats).toBeUndefined();
+    for (const o of Object.values(plans.choices?.simple ?? {})) if (o.ok) expect(o.proposal.repeats).toBeUndefined();
+    expect(firstLoopStyle(target, 'simple')).toBe('adventure');
+    // Vlak of zonder voorkeur: geen hoogtemeters, dan geen veld.
+    expect(walkPlanTarget({ km: 5, climb: 'flat' }).hillRepeats).toBeUndefined();
   });
 
   it('een heuveltraining herhaalt de helling nog wel', async () => {

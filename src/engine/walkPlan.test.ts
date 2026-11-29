@@ -61,7 +61,9 @@ describe('de zinnen van de planner bij een wandeling', () => {
     expect(aimWord({})).toBe('je training');
     expect(shortLine(p, walk)).toBe('3 km, korter dan de 5 km van je wandeling.');
     expect(shortLine(p, { distanceKm: 5, ascentM: 0 })).toBe('3 km, korter dan de 5 km van je training.');
-    expect(failureLine('simple', { ok: false, reason: 'nothing' }, false, walk)).toBe('Geen helling gevonden die bij je wandeling past.');
+    // Een wandeling herhaalt geen helling (I-173): Heen en weer zoekt geen helling, dus de zin noemt er geen.
+    expect(failureLine('simple', { ok: false, reason: 'nothing' }, false, walk)).toBe('Geen pad gevonden vanaf je plek.');
+    expect(failureLine('simple', { ok: false, reason: 'nothing' }, false, { plannedWalk: true })).toBe('Geen helling gevonden die bij je wandeling past.');
     expect(failureLine('simple', { ok: false, reason: 'nothing' }, false)).toBe('Geen helling gevonden die bij je training past.');
     expect(stepDistance(5, 3, 'longer', true)).toMatchObject({ ok: false, line: expect.stringContaining('niet bij deze wandeling') });
     expect(stepDistance(5, 3, 'longer')).toMatchObject({ ok: false, line: expect.stringContaining('niet bij deze training') });

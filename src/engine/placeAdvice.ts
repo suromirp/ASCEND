@@ -28,7 +28,7 @@ import type { RoutePoint, RouteTarget } from '../models/route';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
 import type { Place, SavedRoute } from '../models/place';
 import { TRAINING_SPOTS, type TrainingSpot } from '../data/trainingSpots';
-import { getModalities } from '../data/modalities';
+import { findModalityByKey, getModalities } from '../data/modalities';
 import { defaultRolesOf } from '../data/templateRoles';
 import { addDays, daysBetween } from '../utils/dates';
 import { formatNumberNL } from '../utils/number';
@@ -79,6 +79,8 @@ export const resolveDriveFactor = (raw: unknown): DriveFactorSetting => (raw ===
 
 export const MISS_TREADMILL = 'Bergop krijg je bijna dezelfde prikkel, maar je mist de afdaling en het oneffen pad, en een echt pad kost bij hetzelfde tempo ongeveer een tiende meer.';
 export const MISS_STAIRMASTER = 'Goed voor je conditie en de klim, maar je daalt nul meter, en vaste treden leren je geen voetplaatsing.';
+// Regel A (hoofdstuk 4): korte herhalingen op de band missen bijna niets.
+export const MISS_REPEATS_HOME = 'Je mist bijna niets: alleen het beetje dalen als je buiten terug naar beneden loopt.';
 export const MISS_SMALL_HILL = 'Prima korte heuvels, maar elke klim en daling is maar 5 tot 15 m.';
 export const MISS_STAIRS = 'Echte remkracht voor je bovenbenen, maar met vaste treden en in korte stukken, dus geen lange daling en geen pad.';
 
@@ -166,7 +168,19 @@ export interface PlaceAdviceInput {
 
 const carries = (t: SessionTemplate, role: 'hills' | 'descent') => hasRole(t, role) || defaultRolesOf(t.id).includes(role);
 const isStairSpot = (s: TrainingSpot) => /^Trap\b/.test(s.kind) || /met trap/.test(s.kind) || (s.uses.includes('trap') && !s.uses.includes('lange tocht') && (s.climbM ?? 0) < DRIVE_CLIMB_M);
-const isStairLog = (l: SessionLog) => l.templateId === 'tpl_stairs_down' || /stair/.test(String(l.outdoorData?.modality ?? l.cardioData?.modality ?? ''));
+// Een echte afdaling is buiten op een pad: geen trap, geen loopband, geen StairMaster en geen andere binnenmanier,
+// ook niet als het log een daling (elevationLossM) heeft.
+function outdoorOnPath(l: SessionLog): boolean {
+  if (l.templateId === 'tpl_stairs_down') return false;
+  for (const d of [l.outdoorData, l.cardioData]) {
+    if (!d) continue;
+    if (d.environment === 'treadmill' || d.estimatedElevation) return false;
+    if (/stair/.test(String(d.modality ?? ''))) return false;
+    const way = findModalityByKey(d.modality);
+    if (way && way.environment !== 'outdoor') return false;
+  }
+  return true;
+}
 
 type Kind = 'repeats' | 'long' | 'walk';
 
@@ -177,7 +191,10 @@ function kindOf(template: SessionTemplate, target: RouteTarget, modalityKey: str
   if (askedAscent(target) < MIN_ASCENT_TARGET_M) return undefined;
   // Heuvel op en af wandelen is een heuveltraining, ook in een wandelsjabloon: eerst de herhalingen.
   if (target.hillRepeats === true || hillRepeatsFor(template, modalityKey)) return 'repeats';
-  return walkKind(template) === 'walk' || templateSport(template) !== 'running' ? 'walk' : 'long';
+  // Alleen lopen en wandelen: een fietstocht met hoogtemeters is geen wandeling en krijgt geen plekregel.
+  const sport = templateSport(template);
+  if (walkKind(template) === 'walk' || sport === 'hiking') return 'walk';
+  return sport === 'running' ? 'long' : undefined;
 }
 
 // Een plek uit de gids of van jezelf, met zijn reistijd vanaf de start.
@@ -252,7 +269,7 @@ export type OutdoorClock =
 export function lastRealDescent(logs: readonly SessionLog[], before: string): string | undefined {
   let last: string | undefined;
   for (const l of logs) {
-    if (l.completedDate >= before || isStairLog(l) || descentOf(l) < REAL_DESCENT_M) continue;
+    if (l.completedDate >= before || !outdoorOnPath(l) || descentOf(l) < REAL_DESCENT_M) continue;
     if (!last || l.completedDate > last) last = l.completedDate;
   }
   return last;
@@ -314,11 +331,14 @@ export function placeAdvice(input: PlaceAdviceInput): PlaceAdvice {
   const indoor = indoorOf(input.template);
   const facts = { asked, here, minutes };
 
-  // Niet rijden: een heuvel dichterbij als die er is, anders thuis.
-  const stay = (rule: PlaceRule, why: string): PlaceAdvice =>
-    nearer
-      ? { kind: 'advice', stand: 'nearer', rule, spot: nearer, ...optional('miss', missNearer(input, nearer)), reason: `${why} ${nearerReason(nearer)}` }
-      : { kind: 'advice', stand: 'home', rule, indoor, miss: MISS_TREADMILL, reason: `${why} ${homeReason(facts)}` };
+  // Niet rijden: een heuvel dichterbij als die er is, anders thuis. Bij pijn (regel E) geen rit, ook geen korte:
+  // alleen een heuvel op loopafstand. Bij korte herhalingen (regel A) mis je thuis bijna niets.
+  const stay = (rule: PlaceRule, why: string): PlaceAdvice => {
+    const near = rule === 'E' && nearer?.travel === 'drive' ? undefined : nearer;
+    return near
+      ? { kind: 'advice', stand: 'nearer', rule, spot: near, ...optional('miss', missNearer(input, near)), reason: `${why} ${nearerReason(near)}` }
+      : { kind: 'advice', stand: 'home', rule, indoor, miss: rule === 'A' ? MISS_REPEATS_HOME : MISS_TREADMILL, reason: `${why} ${homeReason(facts)}` };
+  };
 
   // Regel E: pijn.
   const pain = descentPain(logs, input.today);
