@@ -65,7 +65,7 @@ export const GoalCard = forwardRef<HTMLDivElement, {
   if (first) {
     const meters = readiness?.meters ?? [];
     // Zonder meters zegt de ene zin waarom er nog niets te meten is; met meters spreken de meters voor zich.
-    const emptyLine = meters.length === 0 && !readiness?.race?.statusLine ? sentence : undefined;
+    const emptyLine = meters.length === 0 && !(readiness?.race?.statusLine && readiness.race.status !== 'no-target') ? sentence : undefined;
     return (
       <div
         ref={ref}
@@ -131,17 +131,18 @@ export const GoalCard = forwardRef<HTMLDivElement, {
           ))}
           {/* Een wedstrijd met doeltijd: één droge regel, de rest (verwacht nu, de weken) staat in het blad. */}
           {readiness?.race?.cardLine && <p className="text-sm tabular-nums" style={{ color: 'var(--color-ink)' }}>{readiness.race.cardLine}</p>}
-          {readiness?.race?.statusLine && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>{readiness.race.statusLine}</p>}
+          {readiness?.race?.statusLine && readiness.race.status !== 'no-target' && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>{readiness.race.statusLine}</p>}
           {emptyLine && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{emptyLine}</p>}
         </div>
-
-        {next && <KeySessionRow next={next} onOpen={onDetails} />}
 
         {kind && isTrekGoal(kind) && <JourneyRows compact onNavigate={navigate} />}
 
         {timing.state === 'underway' && (
           <p className="text-xs leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>Tijdens het doel staat er geen training. Het doel is je training.</p>
         )}
+
+        {/* De sleuteltraining is de laatste rij en loopt door tot de rand van de kaart. */}
+        {next && <KeySessionRow next={next} onOpen={onDetails} />}
       </div>
     );
   }

@@ -213,7 +213,9 @@ export const INVARIANTEN = [
       const vandaag = k('vandaag').match(/in ongeveer (\d+) minuten/);
       // Op de hartkaart staat de verwachte tijd één keer, als waarde van de rij Snelheid: "55:40, doel 45:00".
       const ascend = k('ascend').match(/^(\d+(?::\d{2}){1,2}), doel \d/m);
-      if (!vandaag || !ascend) return [];
+      if (!vandaag) return [];
+      // Een wedstrijddoel met de rij Snelheid zonder herkenbare tijd is een fout in de kaart of de tekst, geen stil groen.
+      if (!ascend) return /^Snelheid/m.test(k('ascend') ?? '') && /doel \d/.test(k('ascend') ?? '') ? ['Ascend heeft de rij Snelheid maar de verwachte tijd ("55:40, doel 45:00") is niet te lezen'] : [];
       const v = Number(vandaag[1]), a = naarMin(ascend[1]);
       return Math.abs(v - a) > 1 ? [`Vandaag zegt "ongeveer ${v} minuten", Ascend zegt "${ascend[1]}" bij Snelheid (${Math.abs(v - a).toFixed(1)} min verschil)`] : [];
     },
