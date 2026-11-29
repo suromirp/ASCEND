@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { SessionTemplate } from '../models/training';
 import type { WarmupMove } from '../data/strengthWarmup';
 import { normalizeStrengthSettings, resolveStrengthSettings, withProfile } from '../engine/strengthSettings';
-import { planWarmup, warmupFor } from '../engine/warmupPlan';
+import { nextWarmupStep, planWarmup, warmupFor } from '../engine/warmupPlan';
 import { isGymStrengthTemplate } from '../engine/templateRoles';
 import { useAppData } from '../state/AppDataContext';
 import { readWarmupDay, writeWarmupDay, type WarmupDay } from '../utils/warmupStore';
@@ -43,29 +43,38 @@ export function WarmupSheet({ template, date, onClose }: { template: SessionTemp
   const allDone = countedDone === plan.counted.length;
   const activeId = steps.find((s) => plan.counted.includes(s.slot.id) && !done.has(s.slot.id))?.slot.id;
 
+  // De actuele dag en het plan voor de afloop van de timer, die buiten de render komt.
+  const dayRef = useRef(day);
+  const planRef = useRef(plan);
+  useEffect(() => {
+    dayRef.current = day;
+    planRef.current = plan;
+  });
   const save = useCallback((next: WarmupDay) => {
+    dayRef.current = next;
     setDay(next);
     writeWarmupDay(template.id, date, next);
   }, [template.id, date]);
 
   const timerMode = strength.warmupTimer;
-  const markDone = useCallback((slotId: string) => {
-    setDay((d) => {
-      if (d.done.includes(slotId)) return d;
-      const next = { ...d, done: [...d.done, slotId] };
-      writeWarmupDay(template.id, date, next);
-      return next;
-    });
-  }, [template.id, date]);
-  const t = useWarmupTimer(strength, markDone);
-
-  // Vanzelf: na een vinkje start de timer van de volgende open stap die meetelt.
-  const startNext = (afterId: string, nextDone: Set<string>) => {
+  const startRef = useRef<(slotId: string, seconds: number, sides: boolean) => void>(() => {});
+  // Vanzelf: na een vinkje of een afgelopen timer start de timer van de volgende open stap die meetelt.
+  const startNext = useCallback((afterId: string, nextDone: ReadonlySet<string>) => {
     if (timerMode !== 'vanzelf') return;
-    const from = steps.findIndex((s) => s.slot.id === afterId);
-    const next = steps.slice(from + 1).find((s) => plan.counted.includes(s.slot.id) && !nextDone.has(s.slot.id));
-    if (next) t.start(next.slot.id, next.move.seconds, next.move.sides === 2);
-  };
+    const next = nextWarmupStep(planRef.current, afterId, nextDone);
+    if (next) startRef.current(next.slot.id, next.move.seconds, next.move.sides === 2);
+  }, [timerMode]);
+  const markDone = useCallback((slotId: string) => {
+    const d = dayRef.current;
+    if (d.done.includes(slotId)) return;
+    const list = [...d.done, slotId];
+    save({ ...d, done: list });
+    startNext(slotId, new Set(list));
+  }, [save, startNext]);
+  const t = useWarmupTimer(strength, markDone);
+  useEffect(() => {
+    startRef.current = t.start;
+  });
 
   const toggle = (slotId: string) => {
     const on = !done.has(slotId);

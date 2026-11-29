@@ -1,4 +1,4 @@
-// ASCEND — de warming-up voor een krachtdag, ongeveer 3 minuten: only
+// ASCEND: de warming-up voor een krachtdag, ongeveer 3 minuten: only
 // what demonstrably helps or is cheap and well argued (production feedback:
 // "de combi van nuttig en snel, de workouts zelf zijn al lang")
 // (docs/onderzoek/Warming up voor krachttraining.md). What the research

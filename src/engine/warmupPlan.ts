@@ -1,4 +1,4 @@
-// ASCEND — welke oefening per plek van de warming-up (docs/beslissingen/2026-11-29-warming-up-kracht.md).
+// ASCEND: welke oefening per plek van de warming-up (docs/beslissingen/2026-11-29-warming-up-kracht.md).
 // Puur en deterministisch: advies volgt uit het gereedschap van je sportschool, de keuze is van jou.
 // Nooit een verandering van je planning; dit kiest alleen een oefening in een lijstje.
 
@@ -69,6 +69,13 @@ export function planWarmup(
     return { title: b.title, optional: !!b.optional, steps, ...(b.line ? { line: b.line } : {}) };
   });
   return { blocks, minutes: Math.max(1, Math.round(seconds / 60)), counted };
+}
+
+// De volgende open stap die meetelt, na `afterId` (Vanzelf: na een vinkje of een afgelopen timer).
+export function nextWarmupStep(plan: WarmupPlan, afterId: string, done: ReadonlySet<string>): WarmupStepPlan | undefined {
+  const steps = plan.blocks.flatMap((b) => b.steps);
+  const from = steps.findIndex((s) => s.slot.id === afterId);
+  return steps.slice(from + 1).find((s) => plan.counted.includes(s.slot.id) && !done.has(s.slot.id));
 }
 
 // Een beendag krijgt enkels en heupen, al het andere de schouders.

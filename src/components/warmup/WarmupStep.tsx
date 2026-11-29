@@ -66,7 +66,7 @@ export function WarmupStep({
         </button>
         <div className="min-w-0 flex-1 py-1">
           <p className="text-sm leading-snug" style={{ color: ink }}>{move.name}</p>
-          <p className="text-xs tabular-nums" style={{ color: done ? 'var(--color-ink-dim)' : 'var(--color-action)' }}>{move.amount}</p>
+          <p className="text-xs tabular-nums" style={{ color: active ? 'var(--color-action)' : 'var(--color-ink-dim)' }}>{move.amount}</p>
         </div>
         {timerMode !== 'uit' && !timer && (
           <button type="button" onClick={onTimer} aria-label={`Timer starten, ${move.seconds} seconden`} className="flex h-11 w-11 shrink-0 items-center justify-center" style={{ color: 'var(--color-ink-dim)' }}>

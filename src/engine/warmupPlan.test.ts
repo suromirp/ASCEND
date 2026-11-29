@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WARMUPS, WARMUP_LOWER, WARMUP_UPPER } from '../data/strengthWarmup';
-import { formatCountdown, planWarmup } from './warmupPlan';
+import { formatCountdown, nextWarmupStep, planWarmup } from './warmupPlan';
 
 const step = (plan: ReturnType<typeof planWarmup>, slot: string) => plan.blocks.flatMap((b) => b.steps).find((s) => s.slot.id === slot)!;
 
@@ -70,6 +70,15 @@ describe('de data van de warming-up', () => {
 
   it('geen gedachtestreepjes', () => {
     expect(JSON.stringify(WARMUPS)).not.toMatch(/[–—]/);
+  });
+});
+
+describe('nextWarmupStep', () => {
+  it('slaat Op temperatuur en gedane stappen over', () => {
+    const plan = planWarmup(WARMUP_UPPER, { gym: true });
+    expect(nextWarmupStep(plan, 'temperatuur-boven', new Set())?.slot.id).toBe('schouderblad');
+    expect(nextWarmupStep(plan, 'schouderblad', new Set(['schouderblad']))?.slot.id).toBe('schouderrotatie');
+    expect(nextWarmupStep(plan, 'schouderrotatie', new Set(['schouderblad', 'schouderrotatie']))).toBeUndefined();
   });
 });
 
