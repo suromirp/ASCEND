@@ -8,7 +8,7 @@ import { weekPositionLabel } from '../engine/weekLabel';
 import { waveHeader } from '../engine/programLayout';
 import { addDays, daysBetween, formatDateNL, isoWeekday, mondayOfWeek, todayISO, weekdayShortNL, localDateOf } from '../utils/dates';
 import { deriveSessionStatus, loggedMinutes } from '../engine/sessionStatus';
-import { weekRowMinutes } from '../engine/weekRow';
+import { plannedRowMinutes, weekRowMinutes } from '../engine/weekRow';
 import { activeIllness, recoveryRamp } from '../engine/illness';
 import { QUIET_TODAY_LINES, capAboveMission, isSafetyCard, placeTodayCards, resolveAboveMission, type TodayCardId } from '../engine/todayCards';
 import { hasRole } from '../engine/templateRoles';
@@ -16,7 +16,7 @@ import { hillIntervalsDegradingLongRun } from '../engine/recoveryCheck';
 import { suggestSameDayOrder } from '../engine/concurrentTraining';
 import { weekPlan } from '../engine/dayPlan';
 import { DayOrderCard } from '../components/DayOrderCard';
-import { resolveEffectiveFullDuration, resolveVariantDuration, weeklyProgressionNote } from '../engine/substitutions';
+import { resolveVariantDuration, weeklyProgressionNote } from '../engine/substitutions';
 import type { PlannedSession, SessionTemplate, SessionVariant, SubjectiveFeel } from '../models/training';
 import { TodayMissionCard } from '../components/TodayMissionCard';
 import { EveningBeforeCard } from '../components/EveningBeforeCard';
@@ -267,7 +267,7 @@ function TodayContent() {
   const paces = useMemo(() => pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces, [sessionLogs, settings]);
   const recentPaceOfRuns = primaryTemplate ? recentRunPace(sessionLogs, primaryTemplate.id, today) : undefined;
   const mission = primary && primaryTemplate
-    ? missionFacts(primaryTemplate.id, buildSessionBrief(primaryTemplate, primary.scheduledDate, program, { templates, macroFactor: macroFactorLinked }), paces, resolveEffectiveFullDuration(primaryTemplate, primary.scheduledDate, program), recentPaceOfRuns?.range, recentPaceOfRuns?.runs)
+    ? missionFacts(primaryTemplate.id, buildSessionBrief(primaryTemplate, primary.scheduledDate, program, { templates, macroFactor: macroFactorLinked }), paces, plannedRowMinutes(primary, primaryTemplate, program), recentPaceOfRuns?.range, recentPaceOfRuns?.runs)
     : undefined;
   // Morgen uit het dagbeeld, zoals de balk: wat je vandaag al deed staat er niet meer, ook na zondag.
   const tomorrow = tomorrowEntryOf(plan.day(addDays(today, 1)), program);
@@ -400,7 +400,7 @@ function TodayContent() {
   const shorterSetting = resolveShorterToday(settings.shorterToday);
   function proposeShorter(session: PlannedSession, template: SessionTemplate, minutes: number) {
     if (shorterSetting === 'off') return;
-    const plan = planShorter({ template, fullMinutes: resolveEffectiveFullDuration(template, session.scheduledDate, program), available: minutes, how: shorterSetting });
+    const plan = planShorter({ template, fullMinutes: plannedRowMinutes(session, template, program), available: minutes, how: shorterSetting });
     if (plan.kind !== 'ok') return;
     setShorter({ advice: shorterAdvice({ session, template, plan, now: new Date().toISOString() }), lines: plan.lines });
   }
@@ -415,7 +415,7 @@ function TodayContent() {
     <TodayMissionCard
       session={primary}
       template={primaryTemplate}
-      fullDuration={resolveEffectiveFullDuration(primaryTemplate, primary.scheduledDate, program)}
+      fullDuration={plannedRowMinutes(primary, primaryTemplate, program)}
       weekNote={weeklyProgressionNote(primaryTemplate, primary.scheduledDate, program)}
       chips={mission.chips}
       zone={zoneOfTemplate(primaryTemplate, primary.scheduledDate, program, templates)}

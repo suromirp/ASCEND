@@ -3,7 +3,7 @@ import type { PlannedSession, SessionTemplate } from '../models/training';
 import { skipSession } from './scheduler';
 import { restoredRow } from './testMoveRestore';
 import { setFixedSessionMinutes } from './substitutions';
-import { weekRowMinutes } from './weekRow';
+import { plannedRowMinutes, weekRowMinutes } from './weekRow';
 
 // I-198: na Langer en rijd en dan overslaan toonde Week bij de overgeslagen rij de lengte van het sjabloon (120) in
 // plaats van de vaste lengte van de rij (55). Een overgeslagen rij staat niet in het register van vaste lengtes
@@ -53,5 +53,17 @@ describe('de lengte van een overgeslagen rij (I-198)', () => {
     const today = import.meta.glob<string>(['../pages/Today.tsx'], { query: '?raw', import: 'default', eager: true })['../pages/Today.tsx'];
     expect(today).toContain('weekRowMinutes(s, t, program, log)');
     expect(today).not.toContain('rowMinutes(log, resolveEffectiveFullDuration(');
+  });
+
+  it('op Vandaag lezen missiekaart, Korter en de volle duur dezelfde lengte als de rij (I-204)', () => {
+    const fixedRow: PlannedSession = { ...row, fixed: { sport: 'padel', day: 6, intensity: 'moderate' }, plannedMinutes: 150 };
+    setFixedSessionMinutes([fixedRow]);
+    // Een vaste afspraak houdt de lengte die je koos, ook boven de grens van de opbouw; de rij en de kaart gelijk.
+    expect(plannedRowMinutes(fixedRow, template, null)).toBe(150);
+    expect(weekRowMinutes(fixedRow, template, null, undefined)).toBe(plannedRowMinutes(fixedRow, template, null));
+    expect(plannedRowMinutes(row, template, null)).toBe(55);
+    const today = import.meta.glob<string>(['../pages/Today.tsx'], { query: '?raw', import: 'default', eager: true })['../pages/Today.tsx'];
+    expect(today).not.toContain('resolveEffectiveFullDuration(');
+    expect(today.match(/plannedRowMinutes\(/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
   });
 });
