@@ -671,4 +671,8 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Lookout Plekken | tester helper | opus | 53k tok | 3 min | Je plekken en import-voorbeeld groen op 360 en 412, 36 woorden; Briefing-tikrij niet gezien |
 | 2026-11-29 | Sherpa O2 (I-203, Vandaag) | sherpa zelf | opus | klein | 15 min | bronscan eerst rood, Today via weekRowMinutes; Lookout zelf groen op 360, 390, 412 |
 | 2026-11-29 | Warden O2 | reviewer helper | sonnet | 24k tok | 1 min | geen Moet; Mag naar I-204 |
+| 2026-11-29 | Sherpa bouwronde 29 nov M deel 1 (Hoogtemeters: tegels en instelling) | bouwer | opus | niet gemeten | groot | Mapterhorn en PDOK als adapter, drempel per lijn, Hoogtemeters bij twijfel; kaart één verklaard verschil |
+| 2026-11-29 | Warden bouwronde 29 nov M | reviewer helper | opus | 58k tok | 7 min | één Moet (tekst beloofde hoogstens 10 procent), hersteld; Mag 2 en 3 meegenomen |
+| 2026-11-29 | Pathfinder bouwronde 29 nov M | pathfinder helper | opus | 24k tok | 0,5 min | twee Moet (regel en optie Precies), hersteld; Mag 5 meegenomen |
+| 2026-11-29 | Lookout bouwronde 29 nov M | tester helper | opus | 78k tok | 10 min | instelling en eerste vraag groen op 360 en 412; bronregel niet gezien (tegels laadden niet) |
 | 2026-11-29 | Sherpa O3 (I-204, Vandaag) | sherpa zelf | opus | klein | 15 min | test eerst rood, plannedRowMinutes gedeeld door rij, missiekaart, Korter en fullDuration; Lookout zelf groen |
