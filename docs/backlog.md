@@ -10,7 +10,6 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 Hoogste code: I-221. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 - [I-210] (29 november) Een route uit een horlogeloop bewaren bij de plek. Wacht op de eigenaar: het spoor van een loop wordt nooit bewaard, dus eerst zijn keuze. Zie de regel Plekken en routes, rest in de Bouwrij.
-- [I-212] (29 november, eigenaar) Trainingsscherm spoor 9: de zonebalk als uitslag, met een afgeleid veld voor de tijd per zone uit de hartslagreeks (besluit `2026-11-29-tijd-per-zone.md`).
 - [I-213] (29 november, eigenaar) MacroFactor eruit: UI-ingangen en instellingen van MacroFactor Workouts weg, het gewicht blijft, oude logs blijven leesbaar.
 - [I-216] (29 november) Avontuurlijke plekken in Andere plek. Niet gebouwd: zonder reliëf vooraf is het een naamlijst. Ontwerp klaar in `docs/visie/Ontwerp Avontuurlijke plekken.md`; wacht op de eigenaar (stap 4 van Hoogtemeters: mag ASCEND zonder tik de hoogte per kandidaat ophalen?).
 - [I-218] (29 november, eigenaar) Buiten plus een helling telt het hellingwerk bovenop de volle lus en de weg erheen niet mee (lange duurloop werd 21,1 km). Samen rond de trainingsafstand houden; anders minder keer op en neer met een droge regel. Sherpa Plekken bouwt.
@@ -57,6 +56,7 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-212] Trainingsscherm spoor 9 (29 november, 6b465d3)
 - [I-217] Ascend minimaal, sporen A1 tot A4 uit docs/visie/Ontwerp Ascend en Logboek minimaal.md (29 november, 599a529)
 - [I-215] heightCheck in de opsomming van afgeleide toevoegingen in CLAUDE.md en… (29 november, 9516cef)
 - [I-214] De wankele test in routeProposal deterministisch maken (29 november, 9516cef)
