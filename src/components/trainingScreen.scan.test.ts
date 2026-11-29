@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import briefingScreen from './TrainingBriefing.tsx?raw';
 import actionSheet from './SessionActionSheet.tsx?raw';
 import missionCard from './TodayMissionCard.tsx?raw';
+const nodeFs = (await import('node:' + 'fs')) as { readFileSync: (url: URL, encoding: string) => string };
+const css = nodeFs.readFileSync(new URL('../index.css', import.meta.url), 'utf8');
 
 // Sporen 1 tot 4 van docs/visie/Ontwerp trainingsscherm minimaal.md: wat de engine niet kan toetsen omdat het in
 // het scherm zit. Wat erop staat zegt engine/briefing.ts (briefing.test.ts).
@@ -23,7 +25,16 @@ describe('het ene scherm vooraf', () => {
     expect(briefingScreen).toContain('<IntervalProfile plan={plan} />');
     expect(briefingScreen).not.toContain('RunDetail');
     // "Zone 2." in gewone inkt, halfvet: geen mint woord in een zin.
-    expect(briefingScreen).toContain('<span className="font-semibold">Zone {heart.zone}.</span>');
+    expect(briefingScreen).toContain('<span className="font-semibold">Zone {heart.zone}{heart.zones?.todayBpm');
+  });
+  it('spoor 7: de zonebalk groeit één keer en opent het blad Zones; Vandaag blijft zonder tik', () => {
+    expect(briefingScreen).toContain('<ZoneBar active={heart.zone} label={`Zone ${heart.zone}`} grow />');
+    expect(briefingScreen).toContain("onClick={() => setSheet('zones')}");
+    expect(briefingScreen).toContain('<ZonesSheet ');
+    expect(css).toMatch(/\.mx-zonebar \{\n  animation: mx-zonebar 0\.3s ease-out backwards;/);
+    expect(css).toContain("html[data-motion='calm'] .mx-zonebar,");
+    expect(missionCard).not.toContain('ZonesSheet');
+    expect(missionCard).not.toMatch(/<ZoneBar[^>]*grow/);
   });
   it('spoor 3: één lijst zonder kopje, de onderbalk met hoogstens één knop en geen knop Horloge', () => {
     expect(briefingScreen).toContain('<BriefingRows rows={rows} onOpen={openRow} />');
