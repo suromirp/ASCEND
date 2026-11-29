@@ -8,7 +8,6 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 
 ## Inbox
 Hoogste code: I-190. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
-- [I-190] (29 november, coördinator) Oorzaak van hulp 50 kg x 20 en x 16 bij een optrekoefening met hulp (I-178) is niet gevonden: de eigenaar heeft Wijzigingen doorvoeren op Gelijke sets (carryMode equal), en alleen shift gaf het. Stappen bij calisthenics staat aan.
 - [I-183] (29 november, Lookout bouwronde B, mag) Bij een heuveltraining viel Heen en weer weg met de nagebootste data; de Briefing zegt nu "Heen en weer lukte niet, dit is een Rondje." De oorzaak is niet gemeten. Uitgezocht (29 november, bouwronde D, geen code gewijzigd): de hellingzoeker is niet te streng. `proposeSimple` met nagemaakte hellingen van 8 tot 50 m, afstanden 3, 5 en 8 km en 110 of 300 m haalt altijd een lus. Alleen als de routelijn geen hoogte (`ele`) heeft, geeft `composeSimple` niets terug (`climbOnLine` vindt geen helling) en valt Heen en weer stil terug op Rondje. BRouter en Valhalla geven allebei hoogte, dus de nagebootste route van Lookout bouwronde B had waarschijnlijk geen `ele` (niet bevestigd, die data is weg). Open: de foutzin zegt dan "Geen helling gevonden die past" terwijl de hoogte ontbrak; een eigen reden voor een route zonder hoogte is een kleine engine-wijziging op `PlanOutcome`, pas doen als dat in de praktijk voorkomt.
 - [I-185] (29 november, besluit advies-eerst) Het voorstel met Akkoord "maak hem langer en rijd" bestaat nog niet: de plekregel zegt alleen dat de rit niet loont als de training te kort is. Bouwen als voorstel, nooit stil.
 - [I-186] (29 november, besluit advies-eerst) De plekregel herkent een sleuteltocht nog niet (generale repetitie, eerste keer met tochtgewicht); die zou de buitenklok voor moeten gaan.
@@ -61,6 +60,7 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-190] Hulp 50 kg x 20 en x 16: de set die je zelf verandert blijft nu binnen het bereik, verloop zegt "herhalingen door Forge meegerekend" (29 november, aa61a1c)
 - [I-184] clearTrainingPlace zet de cache niet terug als het wissen in IndexedDB mislukt; dan toont het… (29 november, f598dfd)
 - [I-189] De IJkset-kaart in Forge heeft meer dan één mint accent; één accent overhouden, de rest gedempt (29 november, f598dfd)
 - [I-187] Warming-up kracht (29 november, f598dfd)
