@@ -236,6 +236,9 @@ export interface AppSettings {
   // als hij de hoogtemeters niet precies haalt, 'more' (afwezig, het advies), 'exact' of 'less'. Optioneel en
   // erbij, dus geen migratiestap: een oude back-up zonder het veld krijgt het advies.
   routeAscentLean?: 'more' | 'exact' | 'less';
+  // Hoogte ijken (engine/routeClimbPlan.ts#resolveHeightCheckMode): na een loop met spoor de hoogtekaart ernaast
+  // leggen, met de lijn in het profiel en de marge in het routeblad. Ontbreekt: Aan.
+  routeHeightCheck?: 'on' | 'noMargin' | 'off';
   // Where a proposed loop starts (engine/routeStart.ts): where you are now, asked once per search
   // ('here', absent = here), your own fixed point, shown as Vast punt ('exact'), or about your place,
   // rounded to a kilometre ('approx'). The fixed point itself is never a

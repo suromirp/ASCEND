@@ -51,6 +51,8 @@ import { TextButton } from '../TextButton';
 import { TestVerdictCard } from '../TestVerdictCard';
 import { Card, Eyebrow, InfoButton, Num, SecondaryButton, Segmented, Stat } from '../ui';
 import { DistanceCharts, PaceBarsChart } from './RunDetailCharts';
+import { profileMapLine } from '../../engine/heightCalibration';
+import { resolveHeightCheckMode } from '../../engine/routeClimbPlan';
 import { AdviceCard, CompareCard, FormCard, PatternsCard } from './RunDetailExtras';
 import { useLegFatigueInputs } from '../LegFatigueCard';
 import { useExcludedLogIds } from '../influence/useExcludedLogIds';
@@ -154,6 +156,7 @@ function Body({ log, templates, settings, refresh, onClose }: { log: SessionLog;
   }, [runDetail, edgesRead, edges, log]);
   const rd = shown?.rd;
   const rules = shown?.rules;
+  const mapLine = useMemo(() => (rd ? profileMapLine(log, log.runDetail?.line.distM, rd.line, resolveHeightCheckMode(settings.routeHeightCheck)) : undefined), [rd, log, settings.routeHeightCheck]);
   const d = log.cardioData ?? log.outdoorData;
   const stale = !!rd && isStaleRunDetail(rd, d?.distanceKm ?? 0, d?.durationMinutes || log.durationMinutes);
   const kind = runKindOf(log, templates);
@@ -337,7 +340,7 @@ function Body({ log, templates, settings, refresh, onClose }: { log: SessionLog;
       <Card>
         <Eyebrow>Over de afstand</Eyebrow>
         <div className="mt-2">
-          <DistanceCharts line={rd.line} best={best} selectedKm={selectedBand} hr={settings.heartRate} gainM={runGainTotal(rd)} cursor={cursor} onCursor={setCursor} />
+          <DistanceCharts line={rd.line} best={best} selectedKm={selectedBand} hr={settings.heartRate} gainM={runGainTotal(rd)} cursor={cursor} onCursor={setCursor} mapLine={mapLine} />
         </div>
         {hrNote && <p className="mt-2 text-xs leading-snug" style={dim}>{hrNote}</p>}
         {rd.pauseSec > 0 && <p className="mt-1 font-sans text-xs tabular-nums" style={dim}>Je stond samen {clock(rd.pauseSec)} stil; dat telt niet mee in je tempo.</p>}

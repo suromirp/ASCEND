@@ -5143,6 +5143,25 @@
     "docs/beslissingen/2026-11-11-plekken-en-routes.md",
     "docs/beslissingen/2026-11-29-plekken-routes-bij-de-plek.md"
    ]
+  },
+  "docs/visie/Ontwerp Hoogtemeters ijken en plekken.md": {
+   "onderwerpen": [
+    "lopen-en-tests",
+    "koppelingen-en-data"
+   ],
+   "kern": "Ontwerp van Cartographer van 29 november 2026 voor stap 3 en 4 van Hoogtemeters met precisie: kaartlijn in het hoogteprofiel, marge met punten in het routeblad, staafje per plek en de instelling Hoogte ijken; besloten in `docs/beslissingen/2026-11-29-hoogte-ijken.md`.",
+   "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-11-29-hoogte-ijken.md": {
+   "onderwerpen": [
+    "lopen-en-tests",
+    "koppelingen-en-data"
+   ],
+   "kern": "Na een loop met spoor een ijkpaar (horloge en hoogtekaart, zonder spoor) op het log; een kaartlijn in het hoogteprofiel, een marge met punten bij de hoogtemeters van een lus, instelling Hoogte ijken (Aan, Zonder marge, Uit); het getal van de loop en van de lus blijft; stap 4 wacht op de eigenaar.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-29-hoogte-uit-tegels.md"
+   ]
   }
  }
 }

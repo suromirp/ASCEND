@@ -53,6 +53,8 @@ import { adjustKey, adjustSummary, avoidPiece, canReverse, isAdjusted, loopPiece
 import { reverseLoop, type OtherLoopChoice } from '../engine/routeOtherLoop';
 import { orientByWind, pinWind, windForStart, windLine, type WindPin } from '../engine/routeWind';
 import { usualStartHour } from '../engine/weather';
+import { heightPairs as pairsOf, type HeightPair } from '../engine/heightCalibration';
+import { resolveHeightCheckMode } from '../engine/routeClimbPlan';
 
 const CONSENT_LIMIT_MS = 3000;
 export const SOURCE_NAME = { brouter: 'BRouter', valhalla: 'Valhalla' } as const;
@@ -124,6 +126,8 @@ export interface RouteSearchModel {
   sources: string[];
   // De hoogte van een getoonde lus kwam uit de tegels van Mapterhorn (integrations/elevationTiles.ts).
   heightFromTiles?: boolean;
+  // De ijkparen voor de marge bij de stijging (engine/heightCalibration.ts); undefined als Hoogte ijken geen marge toont.
+  heightPairs?: HeightPair[];
   parts: RouteSheetPart[];
   retry: () => void;
   // Je plek lukte niet: de reden, en of er een Thuis is om te kiezen. Geen zoektocht tot een tik.
@@ -538,6 +542,8 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     : reversedPlans;
   const sources = plans ? [...new Set(order.flatMap((s) => { const o = plans[s]; return o.ok ? [SOURCE_NAME[o.proposal.source]] : []; }))] : [];
   const heightFromTiles = !!plans && order.some((s) => { const o = plans[s]; return o.ok && o.proposal.height?.source === 'mapterhorn'; });
+  const heightMode = resolveHeightCheckMode(settings.routeHeightCheck);
+  const heightPairs = useMemo(() => (heightMode === 'on' ? pairsOf(sessionLogs) : undefined), [heightMode, sessionLogs]);
   const okStyles = plans ? order.filter((s) => plans[s].ok) : [];
   const picked = chosen && okStyles.includes(chosen) ? chosen : okStyles[0];
   const pickedOutcome = plans && picked ? plans[picked] : undefined;
@@ -675,6 +681,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     mapLine: plans && !showMapRetry ? mapAgeLine(plans) : '',
     sources,
     heightFromTiles,
+    heightPairs,
     parts: routeSheetParts(stage, plans ? { anyOk: okStyles.length > 0, anyFailed: order.some((s) => !plans[s].ok), mapMissing: showMapRetry, priority: choiceRows.length > 0, plus: !!plus } : undefined),
     retry: () => setAttempt((n) => n + 1),
     ask: start.ask,

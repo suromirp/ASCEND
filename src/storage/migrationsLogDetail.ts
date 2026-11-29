@@ -5,6 +5,7 @@ import { counterMark } from '../engine/elevation';
 import { isUsableRunDetail } from '../engine/runDetail';
 import { deserializeStreams } from '../engine/streamPack';
 import { readZone2Pieces } from '../engine/zone2Pieces';
+import { readHeightCheck } from '../engine/heightCalibration';
 import type { ActivityStreams } from '../models/activityStreams';
 import type { ActivityDetail, DetailConditions, DetailSlice, RunDynamics, TerrainStretch } from '../models/activityDetail';
 import type { MetricSource, SessionLog, SessionTrim, SourceField, SourceNumbers, SourceSync, SourceUpdate, TrimField } from '../models/training';
@@ -167,6 +168,17 @@ export function migrateLogZone2Pieces(log: SessionLog): SessionLog {
   const { zone2Pieces: raw, ...rest } = out;
   const read = readZone2Pieces(raw);
   return read ? { ...rest, zone2Pieces: read } : rest;
+}
+
+// --- hoogtemeters ijken: SessionLog.heightCheck ------------------------------------------------
+// Het ijkpaar van een loop (models/heightCheck.ts), afgeleid bij het importeren. Optioneel en additief, dus
+// het schemanummer van de back-up schuift niet: een bestand van ervoor heeft er geen en komt binnen zoals het
+// was. Een beschadigd paar valt als geheel weg en de log houdt al het andere; onbekende velden blijven niet.
+export function migrateLogHeightCheck(log: SessionLog): SessionLog {
+  if (!('heightCheck' in log)) return log;
+  const { heightCheck: raw, ...rest } = log;
+  const read = readHeightCheck(raw);
+  return read ? { ...rest, heightCheck: read } : rest;
 }
 
 // The full series in a backup file (payload.activityStreams, base64): read series by series.

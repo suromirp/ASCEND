@@ -21,6 +21,7 @@ import type { PlannedLeaveMark } from './leave';
 import type { ActivityDetail, RunDynamics } from './activityDetail';
 import type { ForgeEvent } from './forgeLog';
 import type { RunDetail } from './runDetail';
+import type { HeightCheck } from './heightCheck';
 import type { Zone2Pieces } from './zone2Pieces';
 
 export type MetricSource = 'manual' | 'garmin' | 'health-connect' | 'macrofactor' | 'import';
@@ -619,6 +620,11 @@ export interface SessionLog {
   // The totals whose kept series could not be read into pieces, so the opening does not try
   // again for the same numbers (engine/runDetail.ts#runDetailFingerprint). Derived, optional.
   zone2PiecesTried?: string;
+  // Het ijkpaar voor de hoogtemeters: de stijging van het horloge en die van de hoogtekaart langs het spoor,
+  // bij het importeren uitgerekend terwijl het spoor even in het geheugen was (models/heightCheck.ts,
+  // engine/heightCalibration.ts, docs/beslissingen/2026-11-29-hoogte-ijken.md). Afgeleid en append-only zoals
+  // `runDetail`, gebonden aan de totalen; het spoor zelf wordt nooit bewaard. Optioneel, additief.
+  heightCheck?: HeightCheck;
   // Gekoppeld na je Akkoord: een log van het horloge of MacroFactor die nergens aan hing, kreeg
   // later zijn geplande training (`plannedSessionId`). Alleen het moment; de log zelf is niet
   // veranderd, en Ongedaan maken haalt precies de verwijzing en dit veld weg

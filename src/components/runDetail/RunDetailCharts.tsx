@@ -4,7 +4,7 @@
 // dun streepje, de hoogte een gedempt vlak. Een tik kiest een plek; er wordt hier niets berekend
 // wat de engine al weet (engine/runDetailView.ts).
 
-import type { PointerEvent, ReactNode } from 'react';
+import { useState, type PointerEvent, type ReactNode } from 'react';
 import type { RunLine } from '../../models/runDetail';
 import type { PaceBars } from '../../engine/runDetailView';
 import type { HeartRateSettings } from '../../engine/heartRateZones';
@@ -110,6 +110,7 @@ export function DistanceCharts({
   gainM,
   cursor,
   onCursor,
+  mapLine,
 }: {
   line: RunLine;
   best?: Band;
@@ -119,7 +120,10 @@ export function DistanceCharts({
   gainM?: number;
   cursor: number | null;
   onCursor: (i: number) => void;
+  // De kaarthoogte op dezelfde punten, vanaf hetzelfde beginpunt (engine/heightCalibration.ts#profileMapLine).
+  mapLine?: (number | null)[];
 }) {
+  const [mapOn, setMapOn] = useState(true);
   const total = line.distM[line.n - 1] || 1;
   const xs = line.distM.map((d) => (d / total) * W);
   const xOf = (m: number) => (Math.max(0, Math.min(total, m)) / total) * W;
@@ -134,13 +138,15 @@ export function DistanceCharts({
   const paceY = line.paceSecKm.map((p) => (isNum(p) ? pad + (Math.min(Math.max(p, pLo - 5), pHi + 5) - (pLo - 5)) / (span + 10) * (H - 2 * pad) : null));
   const hrR = range(line.hr);
   const hrY = line.hr.map((v) => (isNum(v) && hrR ? H - pad - ((v - hrR.lo) / Math.max(5, hrR.hi - hrR.lo)) * (H - 2 * pad) : null));
-  const altRaw = range(line.altitudeM);
+  const withMap = !!mapLine && mapLine.length === line.n;
+  const altRaw = range(withMap ? [...line.altitudeM, ...(mapLine as (number | null)[])] : line.altitudeM);
   // A flat road (or a treadmill) has no height worth a layer.
   const altR = altRaw && altRaw.hi - altRaw.lo >= 3 ? altRaw : undefined;
   const altSpan = altR ? Math.max(15, altR.hi - altR.lo) : 1;
   const altY = line.altitudeM.map((v) => (isNum(v) && altR ? H - pad - ((v - altR.lo) / altSpan) * (H - 2 * pad) : null));
   const altPath = pathOf(xs, altY);
   const altArea = altPath ? `${altPath} L ${xs[line.n - 1].toFixed(1)} ${H} L ${xs[0].toFixed(1)} ${H} Z` : '';
+  const mapPath = withMap && altR ? pathOf(xs, (mapLine as (number | null)[]).map((v) => (isNum(v) ? H - pad - ((v - altR.lo) / altSpan) * (H - 2 * pad) : null))) : '';
   const zones = line.hr.map((v) => hrZoneOf(v, hr));
   const hasZones = zones.some((z) => z !== undefined);
 
@@ -195,10 +201,16 @@ export function DistanceCharts({
             <>
               <path d={altArea} fill="var(--color-track)" opacity="0.8" />
               <path d={altPath} fill="none" stroke="var(--color-card-border)" strokeWidth="1" />
+              {mapPath && mapOn && <path d={mapPath} fill="none" stroke="var(--color-ink)" strokeWidth="1" strokeLinejoin="round" className="mx-chart-in" />}
             </>,
             altR ? `${Math.round(altR.lo)} tot ${Math.round(altR.hi)} m${gainM !== undefined ? `, ${gainM} m omhoog` : ''}` : undefined,
           )}
       </div>
+      {mapPath && (
+        <button type="button" aria-pressed={mapOn} onClick={() => setMapOn((v) => !v)} className="flex min-h-[44px] w-full items-center text-left font-sans text-xs" style={dim}>
+          {mapOn ? 'Vlak is horloge, lijn is kaart.' : 'Kaartlijn tonen'}
+        </button>
+      )}
       {hasZones && <p className="mt-1 font-sans text-xs" style={dim}>Het streepje onder de hartslag is je zone, van Z1 tot Z5.</p>}
       <div className="mt-1 flex justify-between font-sans text-xs tabular-nums" style={dim}>
         <span>0 km</span>

@@ -223,3 +223,8 @@ export function withTileHeights(route: RouteFn, heights: HeightFn, budgetMs: () 
 // Eén bron voor de hele app, zodat het geheugen voor tegels gedeeld is.
 let shared: HeightFn | undefined;
 export const sharedTileHeights = (): HeightFn => (shared ??= mapterhornHeights());
+
+// Voor het ijkpaar na een loop (engine/heightCalibration.ts): dezelfde tegels, maar zonder controle bij PDOK, want
+// die zou twee precieze punten van je echte spoor krijgen. Een eigen geheugen voor tegels.
+let sharedTrack: HeightFn | undefined;
+export const sharedTrackHeights = (): HeightFn => (sharedTrack ??= mapterhornHeights({ pdok: false }));

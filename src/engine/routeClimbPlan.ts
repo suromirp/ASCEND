@@ -41,6 +41,14 @@ export const resolveAscentLength = (raw: unknown): AscentLengthSetting => (ASCEN
 export const ASCENT_LEAN_VALUES: readonly AscentLean[] = ['more', 'exact', 'less'];
 export const resolveAscentLean = (raw: unknown): AscentLean => (ASCENT_LEAN_VALUES.includes(raw as AscentLean) ? (raw as AscentLean) : ADVISED_ASCENT_LEAN);
 
+// Hoogte ijken (docs/beslissingen/2026-11-29-hoogte-ijken.md): 'on' ijkt na een loop met spoor, met de lijn in het
+// profiel en de marge in het routeblad; 'noMargin' ijkt en tekent de lijn, zonder marge; 'off' haalt na een loop
+// geen tegels op, en er is geen lijn en geen marge. De tegels voor een lus blijven (stap 2).
+export type HeightCheckMode = 'on' | 'noMargin' | 'off';
+export const HEIGHT_CHECK_VALUES: readonly HeightCheckMode[] = ['on', 'noMargin', 'off'];
+export const ADVISED_HEIGHT_CHECK: HeightCheckMode = 'on';
+export const resolveHeightCheckMode = (raw: unknown): HeightCheckMode => (HEIGHT_CHECK_VALUES.includes(raw as HeightCheckMode) ? (raw as HeightCheckMode) : ADVISED_HEIGHT_CHECK);
+
 // ---------- Hoogtemeters halen of afstand houden ----------
 
 const km = (meters: number) => `${formatNumberNL(Math.round(meters / 100) / 10, 1)} km`;

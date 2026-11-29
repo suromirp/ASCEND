@@ -111,6 +111,33 @@ describe('fetching the profile after the save', () => {
     expect(text).not.toContain('geheime');
   });
 
+  it('legt de hoogtekaart langs het spoor en bewaart alleen het ijkpaar, zonder spoor', async () => {
+    const f = requests();
+    const asked: number[] = [];
+    const heights = vi.fn(async (points: { lat: number; lon: number }[]) => {
+      asked.push(points.length);
+      return { ok: true as const, points: points.map((p, i) => ({ ...p, ele: 5 + (i % 40 < 20 ? i % 40 : 40 - (i % 40)) })), height: { source: 'mapterhorn' as const, kind: 'lidar' as const } };
+    });
+    expect(await attachActivityDetail(ACTIVITY, { fetchImpl: asFetch(f), heights })).toBe('attached');
+    expect(heights).toHaveBeenCalledTimes(1);
+    const log = (await SessionLogsRepo.getAll())[0];
+    expect(log.heightCheck).toMatchObject({ version: 1, source: 'mapterhorn', kind: 'lidar', watchGainM: 12 });
+    expect(log.heightCheck!.modelGainM).toBeGreaterThan(100);
+    expect(log.heightCheck!.line).toHaveLength(log.runDetail!.line.n);
+    expect(JSON.stringify(log.heightCheck)).not.toContain('52.3');
+    // Een tweede keer vraagt niets meer.
+    expect(await attachActivityDetail(ACTIVITY, { fetchImpl: asFetch(requests()), heights })).toBe('skipped');
+    expect(heights).toHaveBeenCalledTimes(1);
+  });
+
+  it('met Hoogte ijken op Uit gaan er geen tegels de deur uit', async () => {
+    await SettingsRepo.set({ routeHeightCheck: 'off' });
+    const heights = vi.fn();
+    expect(await attachActivityDetail(ACTIVITY, { fetchImpl: asFetch(requests()), heights })).toBe('attached');
+    expect(heights).not.toHaveBeenCalled();
+    expect((await SessionLogsRepo.getAll())[0].heightCheck).toBeUndefined();
+  });
+
   it('a second time does nothing: the log already has its profile', async () => {
     const f = requests();
     await attachActivityDetail(ACTIVITY, { fetchImpl: asFetch(f) });

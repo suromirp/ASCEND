@@ -264,6 +264,17 @@ export const VANDAAG_CHOICES = {
       { value: 'less', label: 'Liever iets minder', note: 'Tot 10 procent eronder; past dat niet, dan het dichtstbij', short: 'Iets minder' },
     ],
   }),
+  hoogteIjken: def({
+    group: 'Vandaag en meldingen',
+    title: 'Hoogte ijken',
+    line: 'ASCEND vergelijkt je horloge met de hoogtekaart om routes eerlijker te schatten.',
+    advice: 'on' as 'on' | 'noMargin' | 'off',
+    options: [
+      { value: 'on', label: 'Aan', note: 'Een kaartlijn in je hoogteprofiel en een marge bij je lus', short: 'Aan' },
+      { value: 'noMargin', label: 'Zonder marge', note: 'De kaartlijn wel, de marge bij je lus niet', short: 'Zonder marge' },
+      { value: 'off', label: 'Uit', note: 'Na een loop geen hoogtetegels, geen lijn en geen marge', short: 'Uit' },
+    ],
+  }),
   routeStart: def({
     group: 'Vandaag en meldingen',
     title: 'Startpunt van je lus',
@@ -723,7 +734,7 @@ export const VANDAAG: SettingDef[] = [
     page: 'vandaag',
     place: { in: 'bundel-weer' },
     title: 'Route voorstellen',
-    note: `Bij een looptraining een knop die twee lussen voorstelt vanaf je plaats, met een GPX-bestand of Naar Garmin Connect voor je horloge; daarvoor gaat standaard je plek van nu naar de routeplanner (BRouter, anders Valhalla) en naar OpenStreetMap, en de hoogte komt uit hoogtetegels van Mapterhorn (in Nederland nagemeten bij PDOK); bij Startpunt van je lus kies je ook Thuis of Ongeveer (een afgeronde plek). De kaart haalt kaarttegels op bij OpenFreeMap, anders bij OpenStreetMap. ${PHOTO_SOURCES_LINE}`,
+    note: `Bij een looptraining een knop die twee lussen voorstelt vanaf je plaats, met een GPX-bestand of Naar Garmin Connect voor je horloge; daarvoor gaat standaard je plek van nu naar de routeplanner (BRouter, anders Valhalla) en naar OpenStreetMap, en de hoogte komt uit hoogtetegels van Mapterhorn (in Nederland nagemeten bij PDOK), en na een loop met spoor ook de tegels van dat gebied, zonder je spoor; bij Startpunt van je lus kies je ook Thuis of Ongeveer (een afgeronde plek). De kaart haalt kaarttegels op bij OpenFreeMap, anders bij OpenStreetMap. ${PHOTO_SOURCES_LINE}`,
     keywords: ['route', 'lus', 'gpx', 'koers', 'horloge', 'garmin', 'helling', 'heuvels', 'hoogtemeters', 'routeplanner', 'brouter', 'kaart', 'navigatie', 'rondje', 'mapterhorn', 'pdok', 'hoogte'],
     help: true,
     helpKey: 'routeVoorstel',
@@ -838,6 +849,16 @@ export const VANDAAG: SettingDef[] = [
     note: 'Haalt geen lus je hoogtemeters precies, dan kiest ASCEND er een net boven, net onder of zo dicht mogelijk bij; je training en je doel blijven gelijk.',
     keywords: ['route', 'lus', 'hoogtemeters', 'stijging', 'twijfel', 'meer', 'minder', 'precies', 'herhalingen', 'helling'],
     choice: { key: 'hoogteTwijfel', def: VANDAAG_CHOICES.hoogteTwijfel },
+    showWhen: [B.route],
+  },
+  {
+    id: 'hoogte-ijken',
+    page: 'vandaag',
+    place: { in: 'bundel-weer' },
+    title: 'Hoogte ijken',
+    note: 'Na een loop met spoor haalt ASCEND de hoogtetegels van dat gebied bij Mapterhorn en legt ze naast je horloge; je spoor gaat niet mee en wordt niet bewaard. Daaruit komen de kaartlijn in je hoogteprofiel en de marge bij de hoogtemeters van een lus. Het getal van je loop blijft dat van je horloge.',
+    keywords: ['route', 'lus', 'hoogtemeters', 'stijging', 'ijken', 'marge', 'horloge', 'hoogtekaart', 'mapterhorn', 'tegels', 'profiel'],
+    choice: { key: 'hoogteIjken', def: VANDAAG_CHOICES.hoogteIjken },
     showWhen: [B.route],
   },
   {

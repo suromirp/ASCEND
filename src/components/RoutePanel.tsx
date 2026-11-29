@@ -15,6 +15,8 @@ import type { SessionTemplate } from '../models/training';
 import type { RouteProposal, RouteStyle, RouteTarget } from '../models/route';
 import { targetText } from '../engine/routeTarget';
 import { walkPlanText } from '../engine/walkPlan';
+import { ascentMargin, CALIBRATION_PAIRS, type HeightPair } from '../engine/heightCalibration';
+import type { LineHeightKind } from '../models/route';
 import { MIN_ASCENT_TARGET_M, climbStretch, failureLine, proposalFacts, proposalNotes, type PlanOutcome } from '../engine/routePlanner';
 import { gpxCourseName, routeGpx } from '../engine/gpx';
 import { SEND_LABEL, type RouteSendOutcome } from '../engine/routeSend';
@@ -154,7 +156,7 @@ const amberAndQuiet = (p: RouteProposal, target: RouteTarget) => splitLoopNotes(
 // Een lus als rij om te kiezen: geen uitklap. De gekozen rij heeft een rand in inkt; het mint accent
 // is de lus op de kaart. Een melding (te kort, te weinig hoogtemeters) staat in amber in een eigen regel
 // in de rij. Een lus die er niet kwam is een rij tekst die je niet kunt kiezen.
-export function LoopRow({ style, outcome, picked, onMap, target, motion, onChoose }: { style: RouteStyle; outcome: PlanOutcome; picked: boolean; onMap: boolean; target: RouteTarget; motion: 'full' | 'calm' | 'off'; onChoose: () => void }) {
+export function LoopRow({ style, outcome, picked, onMap, target, motion, onChoose, pairs }: { style: RouteStyle; outcome: PlanOutcome; picked: boolean; onMap: boolean; target: RouteTarget; motion: 'full' | 'calm' | 'off'; onChoose: () => void; pairs?: HeightPair[] }) {
   const dim = { color: 'var(--color-ink-dim)' };
   if (!outcome.ok) {
     return (
@@ -176,7 +178,7 @@ export function LoopRow({ style, outcome, picked, onMap, target, motion, onChoos
       <span className="min-w-0 flex-1">
         <span className="block"><Eyebrow as="span" tone="var(--color-ink-dim)">{onMap ? `${ROUTE_STYLE_NAME[style]} · ${picked ? 'doorgetrokken' : 'gestreept'}` : ROUTE_STYLE_NAME[style]}</Eyebrow></span>
         <span className="block text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{loopTitle(outcome.proposal, target, proposalNotes(outcome.proposal, target))}</span>
-        <span className="block text-sm tabular-nums leading-snug" style={dim}>{proposalFacts(outcome.proposal, target)}</span>
+        <span className="block text-sm tabular-nums leading-snug" style={dim}>{proposalFacts(outcome.proposal, target)}{pairs && <AscentMarginMark ascentM={outcome.proposal.ascentM} kind={outcome.proposal.height?.kind} pairs={pairs} />}</span>
         {amberAndQuiet(outcome.proposal, target).amber.map((note) => (
           <span key={note} className="block text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{note}</span>
         ))}
@@ -189,6 +191,26 @@ export function LoopRow({ style, outcome, picked, onMap, target, motion, onChoos
   );
 }
 
+// De marge achter de stijging van een lus (Hoogte ijken, engine/heightCalibration.ts): "± 25 m", en zolang er
+// minder dan vijf geijkte lopen zijn vijf kleine punten die tonen hoe ver het leren is. Geen zin, geen amber.
+function AscentMarginMark({ ascentM, kind, pairs }: { ascentM: number; kind: LineHeightKind | undefined; pairs: HeightPair[] }) {
+  const margin = ascentMargin(ascentM, kind, pairs);
+  if (!margin) return null;
+  const learning = kind !== undefined && margin.pairs < CALIBRATION_PAIRS;
+  return (
+    <>
+      {` ± ${margin.marginM} m`}
+      {learning && (
+        <span className="ml-2 inline-flex items-center gap-[3px] align-middle" role="img" aria-label={`${margin.pairs} van ${CALIBRATION_PAIRS} lopen geijkt`}>
+          {Array.from({ length: CALIBRATION_PAIRS }, (_, i) => (
+            <span key={i} className="inline-block h-[8px] w-[8px] rounded-full border" style={{ borderColor: i < margin.pairs ? 'var(--color-ink)' : 'var(--color-control-border)', background: i < margin.pairs ? 'var(--color-ink)' : 'transparent' }} />
+          ))}
+        </span>
+      )}
+    </>
+  );
+}
+
 // De eerste keer: de vraag of ASCEND mag zoeken, met wat er de deur uit gaat. Ongewijzigd; ook in de
 // Briefing op de plek van de kaart.
 export function RouteFirstQuestion({ model, onDecline }: { model: RouteSearchModel; onDecline: () => void }) {
@@ -198,7 +220,7 @@ export function RouteFirstQuestion({ model, onDecline }: { model: RouteSearchMod
       <p className="text-sm leading-snug" style={dim}>Een lus zoeken voor deze {model.trainingTarget.plannedWalk ? 'wandeling' : 'training'}? Kies waar de lus begint. Er gaat geen naam of adres mee.</p>
       <TextButton onClick={() => void model.choose('here')}>Waar je nu bent</TextButton>
       <p className="text-xs leading-snug" style={dim}>
-        Bij elke zoektocht wordt je plek één keer gevraagd. Die gaat precies naar de routeplanner (BRouter, anders Valhalla van FOSSGIS); heuvels, paden, water en bos zoekt OpenStreetMap om je plek op ongeveer 100 m, en de hoogte van heuvels komt van Open-Meteo, om hetzelfde punt. De hoogte langs de lus komt uit hoogtetegels van Mapterhorn (een vak van ongeveer 3 km); in Nederland worden twee punten van de lus nagemeten bij PDOK. Je plek wordt niet als startpunt bewaard. De kaart haalt kaarttegels rond je plek op bij OpenFreeMap, anders bij OpenStreetMap. {PHOTO_SOURCES_LINE}
+        Bij elke zoektocht wordt je plek één keer gevraagd. Die gaat precies naar de routeplanner (BRouter, anders Valhalla van FOSSGIS); heuvels, paden, water en bos zoekt OpenStreetMap om je plek op ongeveer 100 m, en de hoogte van heuvels komt van Open-Meteo, om hetzelfde punt. De hoogte langs de lus komt uit hoogtetegels van Mapterhorn (een vak van ongeveer 3 km); in Nederland worden twee punten van de lus nagemeten bij PDOK. Na een loop met spoor haalt ASCEND ook de tegels van dat gebied, zonder je spoor. Je plek wordt niet als startpunt bewaard. De kaart haalt kaarttegels rond je plek op bij OpenFreeMap, anders bij OpenStreetMap. {PHOTO_SOURCES_LINE}
       </p>
       <TextButton tone="dim" onClick={() => void model.choose('exact')}>Thuis</TextButton>
       <p className="text-xs leading-snug" style={dim}>
@@ -338,7 +360,7 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false, adv
       case 'loops':
         return plans ? (
           <div key={p} className="flex flex-col gap-2">
-            {order.map((s) => <LoopRow key={s} style={s} outcome={plans[s]} picked={s === picked} onMap={!noMap && okStyles.length > 1} target={target} motion={motion} onChoose={() => model.setChosen(s)} />)}
+            {order.map((s) => <LoopRow key={s} style={s} outcome={plans[s]} picked={s === picked} onMap={!noMap && okStyles.length > 1} target={target} motion={motion} onChoose={() => model.setChosen(s)} pairs={model.heightPairs} />)}
           </div>
         ) : null;
       case 'found':
