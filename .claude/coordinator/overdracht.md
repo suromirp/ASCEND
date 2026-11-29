@@ -79,4 +79,5 @@ Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen gre
 - Main gemerged (dcda06f, conflicten TrainingBriefing.tsx en backlog.md opgelost); Mag-punten staan als I-191 tot I-194 in de Inbox.
 - Lookout rood op 9aadea6, nu hersteld: open Briefing las een oude session (nu liveSession uit plannedSessions), regel Begrepen verdween met het blok (nu LongerKeptLine in TrainingBriefing), mt-2 voor lucht. Lookout kijkt opnieuw.
 - kaart:vergelijk: enige verschil de nieuwe rij Langer maken voor de rit (verklaard); kaart wordt bijgewerkt.
-- Open: herkeur Lookout, commit, controles, squash, backlog:bij, logboek, trigger naar session_01LnDpSjkesdr3Yd8mZZV9XL.
+- Herkeur Lookout groen; melding na Akkoord zei 0 trainingen aangepast, hersteld in changeImpact.ts#describeChanges (190830a). Kaart bijgewerkt (3ce71ed). Main opnieuw gemerged na I-190 (d5f57fa).
+- Open: build en kaart:vergelijk op d5f57fa, dan squash, backlog:bij, trigger naar session_01LnDpSjkesdr3Yd8mZZV9XL.

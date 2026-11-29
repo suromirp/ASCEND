@@ -642,3 +642,7 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Sherpa bouwronde 29 nov E (I-190) | bouwer | opus | niet gemeten | lang | oorzaak gevonden (eigen set kreeg ruwe schatting), fix met rode test; verloopreden gecorrigeerd |
 | 2026-11-29 | Warden bouwronde 29 nov E | reviewer helper | sonnet | 48k tok | 1,5 min | Akkoord, geen Moet; Mag-punten verwerkt |
 | 2026-11-29 | Lookout bouwronde 29 nov E | tester helper | sonnet | 64k tok | 10 min | stap 2 en 3 groen op 360, 390, 412; vaste forge-doorloop rood door verouderde kit-stand (buiten I-190) |
+| 2026-11-29 | Sherpa bouwronde 29 nov F (I-185, I-186) | bouwer | opus | niet gemeten | lang | sleuteltocht en Langer en rijd met instelling, voorstel als keep met lengte; fixes na Warden en Lookout |
+| 2026-11-29 | Warden bouwronde 29 nov F | reviewer helper | sonnet | niet gemeten | kort | 2 Moet hersteld (eigen slot, eindstand en Ongedaan maken getoetst), Mag naar I-194 |
+| 2026-11-29 | Pathfinder bouwronde 29 nov F | pathfinder helper | sonnet | niet gemeten | kort | plek akkoord; Mag naar I-191 tot I-193 |
+| 2026-11-29 | Lookout bouwronde 29 nov F | tester helper | sonnet | 269k tok | 40 min | eerste ronde 2 rood (open Briefing, regel Begrepen), herkeur groen; melding 0 trainingen aangepast gevonden en hersteld |
