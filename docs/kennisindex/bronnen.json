@@ -5185,6 +5185,22 @@
     "docs/beslissingen/2026-11-12-weer-op-de-plek.md"
    ]
   },
+  "docs/beslissingen/2026-11-29-ascend-en-logboek-minimaal.md": {
+   "onderwerpen": [
+    "doelen",
+    "bediening-en-beweging"
+   ],
+   "kern": "Voorstel: Ascend en Logboek in de lijn van Week en Stand, in zes losse sporen met een woordtelling per scherm.",
+   "stand": "geldt"
+  },
+  "docs/visie/Ontwerp Ascend en Logboek minimaal.md": {
+   "onderwerpen": [
+    "doelen",
+    "bediening-en-beweging"
+   ],
+   "kern": "Ontwerpvoorstel van 29 november 2026 voor Ascend en Logboek; voorgesteld in `docs/beslissingen/2026-11-29-ascend-en-logboek-minimaal.md`.",
+   "stand": "achtergrond"
+  },
   "docs/visie/Ontwerp Avontuurlijke plekken.md": {
    "onderwerpen": [
     "koppelingen-en-data"
