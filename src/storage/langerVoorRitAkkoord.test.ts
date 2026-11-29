@@ -40,6 +40,9 @@ describe('Akkoord op Maak hem langer en rijd', () => {
     const before = await PlannedSessionsRepo.getAll();
     const { actions, change } = useFlow();
     expect(await actions.commitPlanChange(longerForDriveProposal(OFFER, `${TODAY}T10:00:00.000Z`, 'pc_langer'), 'Langer voor de rit')).toBe(true);
+    // De melding noemt de nieuwe lengte, nooit "0 trainingen aangepast" (Lookout, 29 november).
+    expect(change()?.lines).toHaveLength(1);
+    expect(change()?.lines[0]).toMatch(/→ 90 minuten$/);
     const after = await PlannedSessionsRepo.getAll();
     const hike = after.find((s) => s.id === 'hike')!;
     expect(hike).toMatchObject({ scheduledDate: '2027-03-27', status: 'planned', plannedMinutes: 90, lock: { by: 'proposal', proposalId: 'pc_langer' } });
