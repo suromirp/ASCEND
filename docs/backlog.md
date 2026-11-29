@@ -11,8 +11,6 @@ Hoogste code: I-221. Een nieuw punt krijgt het volgende nummer (zet het getal hi
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 - [I-210] (29 november) Een route uit een horlogeloop bewaren bij de plek. Wacht op de eigenaar: het spoor van een loop wordt nooit bewaard, dus eerst zijn keuze. Zie de regel Plekken en routes, rest in de Bouwrij.
 - [I-213] (29 november, eigenaar) MacroFactor eruit: UI-ingangen en instellingen van MacroFactor Workouts weg, het gewicht blijft, oude logs blijven leesbaar.
-- [I-216] (29 november) Avontuurlijke plekken in Andere plek, met het hoogteverschil uit één hoogtetegel per plek (stap 4 van Hoogtemeters, eigenaar 29 november: ja, altijd; besluit `docs/beslissingen/2026-11-29-hoogte-per-plek.md`). Gebouwd op claude/bouwronde-29nov-r. Open na de poorten: bij plekadvies home of fits toont Andere plek toch In de buurt (afdwingen in TrainingBriefing of usePlaceAdvice zodra die vrij is); zonder terreintoestemming geen hint in het blad; de terugval naar 25 km is niet gemeten tegen Overpass.
-- [I-218] (29 november, eigenaar) Buiten plus een helling telt het hellingwerk bovenop de volle lus en de weg erheen niet mee (lange duurloop werd 21,1 km). Samen rond de trainingsafstand houden; anders minder keer op en neer met een droge regel. Sherpa Plekken bouwt.
 - [I-219] (29 november, eigenaar) Geen actuele kaart van de omgeving bij een nieuwe plek of startpunt. Onderzoek klaar in `docs/onderzoek/Kaart van de omgeving betrouwbaar.md`: terugval op de dichtstbijzijnde bewaarde kaart als oud, 90 dagen en 30 plekken instelbaar, vooraf ophalen bij een bewaarde plek, lichtere vraag, na een 429 minstens 30 s. Eigenaar: Sherpa Plekken bouwt het na I-218, I-216 en I-210.
 - [I-220] (29 november, eigenaar) Spoor 10 regel 4: amber alleen voor waarschuwing; de beendag op Stand en "wat vermoeid" worden sage, amber kopjes gedempt met een stip. Besluit `docs/beslissingen/2026-11-29-regel-4-beendag-sage.md`, keuze van de eigenaar: beide naar sage. Daarna regel 5 en regel 2.
 - [I-221] (29 november, eigenaar) Spoor 10 regel 6: rond de missie beslissing, melding of tip; de back-up op Vandaag wordt één rij met een pijltje, knoppen in het blad. Besluit `docs/beslissingen/2026-11-29-regel-6-drie-soorten.md`. Raakt `engine/todayCards.ts`: eigen bouwmoment met Warden en Lookout.
@@ -56,6 +54,8 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-218] Buiten plus een helling telt het hellingwerk bovenop de volle lus en de weg erheen niet mee (29 november, 031b007)
+- [I-216] Avontuurlijke plekken in Andere plek, met het hoogteverschil uit één hoogtetegel per plek (29 november, 031b007)
 - [I-212] Trainingsscherm spoor 9 (29 november, 6b465d3)
 - [I-217] Ascend minimaal, sporen A1 tot A4 uit docs/visie/Ontwerp Ascend en Logboek minimaal.md (29 november, 599a529)
 - [I-215] heightCheck in de opsomming van afgeleide toevoegingen in CLAUDE.md en… (29 november, 9516cef)
