@@ -669,3 +669,5 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Pathfinder Plekken (vooraf en doorloop) | pathfinder helper | opus | 39k tok doorloop | 1 min doorloop | geen Moet; tikrij alleen getallen, kortere wisregels meegenomen |
 | 2026-11-29 | Warden Plekken | reviewer helper | opus | 58k tok | 3 min | geen Moet; vijf Mag meegenomen |
 | 2026-11-29 | Lookout Plekken | tester helper | opus | 53k tok | 3 min | Je plekken en import-voorbeeld groen op 360 en 412, 36 woorden; Briefing-tikrij niet gezien |
+| 2026-11-29 | Sherpa O2 (I-203, Vandaag) | sherpa zelf | opus | klein | 15 min | bronscan eerst rood, Today via weekRowMinutes; Lookout zelf groen op 360, 390, 412 |
+| 2026-11-29 | Warden O2 | reviewer helper | sonnet | 24k tok | 1 min | geen Moet; Mag naar I-204 |

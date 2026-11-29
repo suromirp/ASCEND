@@ -7,7 +7,8 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-203. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-204. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+- [I-204] (29 november, Warden bouwronde O2, mag) Op Vandaag lezen de missiekaart (`src/pages/Today.tsx`, rond regel 270), Korter (`planShorter`, rond 403) en `fullDuration` (rond 418) de lengte nog via het register zonder `primary.plannedMinutes`. Bij een vaste sportafspraak (`fixed`) kan de kaart daardoor een andere lengte tonen dan de rij. Geef `primary.plannedMinutes` mee, net als in `SessionActionSheet`. Klein.
 - [I-203] (29 november, Warden bouwronde O) De rij in Jouw dag op Vandaag (`src/pages/Today.tsx`, rond regel 372) toont bij een overgeslagen rij na Langer en rijd nog de lengte van het sjabloon: dezelfde oorzaak als I-198. Gebruik `engine/weekRow.ts#weekRowMinutes` en breid de bronscan in `src/engine/skippedRowMinutes.test.ts` uit met Today.tsx. Niet in ronde O gedaan: Today was van bouwer N.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 
