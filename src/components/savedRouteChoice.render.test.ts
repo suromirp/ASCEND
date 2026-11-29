@@ -11,10 +11,9 @@ const route: SavedRoute = {
 };
 
 describe('SavedRouteChoice', () => {
-  it('toont lijnvorm, naam en hoogte in één tikrij van minstens 44 px', () => {
+  it('toont lijnvorm en getallen in één tikrij van minstens 44 px', () => {
     const out = renderToStaticMarkup(createElement(SavedRouteChoice, { route, onChoose: () => undefined }));
-    expect(out).toContain('Rondje 8,2 km');
-    expect(out).toContain('240 m omhoog');
+    expect(out).toContain('8,2 km · 240 m');
     expect(out).toContain('<path d="M');
     expect(out).toContain('min-h-11');
     expect(out).toContain('aria-label="Rondje 8,2 km kiezen voor deze training"');

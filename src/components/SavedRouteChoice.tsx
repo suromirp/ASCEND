@@ -1,9 +1,9 @@
 // ASCEND: onder de adviesregel van de Briefing de bewaarde route bij de voorgestelde plek, als één tikrij: de
-// lijnvorm, de naam en de getallen. Een tik kiest hem voor deze training (geen zoektocht); daarna staat het
+// lijnvorm en de getallen; de naam staat alleen in de aria-label. Een tik kiest hem voor deze training (geen zoektocht); daarna staat het
 // Route-blok met de bewaarde route en de knop naar Garmin Connect. Rendert alleen.
 
 import type { SavedRoute } from '../models/place';
-import { routeAscentText } from '../engine/placeRoutes';
+import { routeFactsLine } from '../engine/placeRoutes';
 import { Icon } from './icons';
 import { RouteShape } from './RouteShape';
 
@@ -19,10 +19,7 @@ export function SavedRouteChoice({ route, disabled, onChoose }: { route: SavedRo
       style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-card)' }}
     >
       <RouteShape points={route.points} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm" style={{ color: 'var(--color-ink)' }}>{route.name}</span>
-        <span className="block text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{routeAscentText(route)}</span>
-      </span>
+      <span className="min-w-0 flex-1 text-sm tabular-nums" style={{ color: 'var(--color-ink)' }}>{routeFactsLine(route)}</span>
       <span className="shrink-0" style={{ color: 'var(--color-ink-dim)' }} aria-hidden><Icon name="verder" size={16} /></span>
     </button>
   );

@@ -91,7 +91,7 @@ export function PlacesPage() {
     const ok = await withTimeout(removeRoute(route.id), LIMIT_MS).catch(() => false);
     if (!alive.current) return;
     setBusy(false);
-    setNote(ok ? `${route.name} is gewist.` : 'Wissen lukte niet of duurt langer dan verwacht. Hieronder staat wat er nu bewaard is.');
+    setNote(ok ? 'Route gewist.' : 'Wissen lukte niet. Je route staat er nog.');
     load();
   }
 

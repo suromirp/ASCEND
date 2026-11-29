@@ -5,7 +5,7 @@ Status: aangenomen
 
 ## Besluit
 
-Bewaar voor deze training bewaart de lus ook bij de plek waar hij begint (binnen `NEAR_PLACE_M`), zonder tweede knop. Ligt er al bijna dezelfde route, dan krijgt die alleen de training erbij; een plek houdt hoogstens tien routes en een volle plek krijgt er geen bij, niets verdwijnt vanzelf. Stelt de plekregel in de Briefing een eigen plek met een bewaarde route voor, dan staat die route eronder als één tikrij met zijn lijnvorm; een tik maakt hem de route van deze training. Je plekken toont per plek de routes als lijnvorm met de getallen, en een tik laat zien wanneer hij gelopen is, met Wissen na een vraag. Het voorbeeld van een import zegt wat er met je plekken gebeurt. Vult `2026-11-11-plekken-en-routes.md` en `2026-11-24-route-per-training.md` aan.
+Bewaar voor deze training bewaart de lus ook bij de plek waar hij begint (binnen `NEAR_PLACE_M`), zonder tweede knop. Ligt er al bijna dezelfde route, dan krijgt die alleen de training erbij; een plek houdt hoogstens tien routes en een volle plek krijgt er geen bij, niets verdwijnt vanzelf. Stelt de plekregel in de Briefing een eigen plek met een bewaarde route voor, dan staat die route eronder als één tikrij met zijn lijnvorm; een tik maakt hem de route van deze training. Je plekken toont per plek de routes als lijnvorm met de getallen, en een tik laat op dezelfde plek zien wanneer hij gelopen is, met Wissen na een vraag (lichter dan het blad met de grote kaart uit het ontwerp; de route groot zien volgt met de kaartcomponenten). Het voorbeeld van een import zegt wat er met je plekken gebeurt. Vult `2026-11-11-plekken-en-routes.md` en `2026-11-24-route-per-training.md` aan.
 
 ## Reden
 
@@ -25,7 +25,7 @@ De plekregel (`engine/placeAdvice.ts`) gebruikt de rijtijd uit Instellingen (`ro
 
 ## Open
 
-Nieuwe plek vooraf op Je plekken met een pin op de kaart wacht op de kaartcomponenten van bouwronde K. Een route uit een horlogeloop bij de plek, en het weer bij een gekozen bewaarde route, volgen later.
+Nieuwe plek vooraf op Je plekken met een pin op de kaart wacht op de kaartcomponenten van bouwronde K. Een route uit een horlogeloop bij de plek, en het weer bij een gekozen bewaarde route, volgen later. Mislukt het bewaren bij de plek, dan zegt de Briefing nu niets (de route staat wel bij de training); een korte regel daarvoor volgt met de instelling.
 
 ## Bron
 
