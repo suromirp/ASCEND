@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlannedSession, SessionLog } from '../models/training';
 import type { PlaceAdvice } from './placeAdvice';
+import type { KeyHike } from './keyHike';
 import { applyPlanChangeItems, staleItems } from './proposalEngine';
 import { deriveSessionStatus } from './sessionStatus';
 import { LONGER_DECLINES_MAX, longerForDriveOffer, longerForDriveProposal, longerForDriveText, longerOfferId, parseLongerDeclines, resolveLongerForDrive, withLongerDecline, type LongerForDriveInput } from './longerForDrive';
@@ -74,7 +75,8 @@ describe('longerForDriveProposal en de teksten', () => {
     const t = longerForDriveText(offer, ADVICE);
     expect(t.line).toBe('Maak hem 90 minuten en rijd naar Nepberg ver, dan loont de rit.');
     expect(t.sub).toBe('Nu duurt hij 60 minuten. Zonder Akkoord blijft hij zo en train je thuis.');
-    expect(t.why).toBe('De rit naar Nepberg ver is 30 minuten enkele reis. Je stelde in dat de rit loont vanaf 3 keer de rijtijd, dat is 90 minuten. Deze training duurt 60.');
+    expect(t.why).toBe('Je stelde in dat de rit loont vanaf 3 keer de rijtijd. Akkoord maakt alleen deze training langer, en Ongedaan maken zet hem terug.');
+    expect(t.key).toBeUndefined();
     const nearer = longerForDriveText(offer, { ...ADVICE, stand: 'nearer', spot: { name: 'Nepdijk' } } as unknown as PlaceAdvice);
     expect(nearer.sub).toContain('train je bij Nepdijk.');
     for (const s of Object.values(t)) expect(s).not.toMatch(/[–—]/);
@@ -95,5 +97,53 @@ describe('de instelling en de lijst Liever niet', () => {
     expect(withLongerDecline(['a', 'b'], 'a')).toEqual(['b', 'a']);
     expect(withLongerDecline(many, 'nieuw').at(-1)).toBe('nieuw');
     expect(withLongerDecline(many, 'nieuw')).toHaveLength(LONGER_DECLINES_MAX);
+  });
+  it('de alinea in Waarom dit advies noemt de getallen van regel 0 niet nog een keer (I-192)', () => {
+    const offer = longerForDriveOffer(input())!;
+    // De zin van regel 0 zoals placeAdvice hem schrijft: 60 minuten, 30 minuten rijden, vanaf 90.
+    const rule0 = '60 minuten training is te kort voor 30 minuten rijden: de rit loont vanaf 90 minuten.';
+    const { why } = longerForDriveText(offer, ADVICE);
+    for (const n of ['60', '30', '90']) {
+      expect(rule0).toContain(n);
+      expect(why).not.toContain(n);
+    }
+  });
+  it('een sleuteltocht noemt in het blok in één zin waarom deze de rit waard is (I-193)', () => {
+    const offer = longerForDriveOffer(input())!;
+    const rehearsal = longerForDriveText(offer, { ...ADVICE, key: { kind: 'rehearsal' } as KeyHike } as PlaceAdvice);
+    expect(rehearsal.key).toBe('Dit is je generale repetitie: je test je spullen, je eten en je tempo op een echt pad.');
+    const pack = longerForDriveText(offer, { ...ADVICE, key: { kind: 'firstPack', tripPackKg: 12.5 } as KeyHike } as PlaceAdvice);
+    expect(pack.key).toBe('Dit is je eerste tocht met je tochtgewicht van 12,5 kg: test je rugzak op een echt pad.');
+    for (const s of [rehearsal.key, pack.key]) expect(s!.split('. ').length).toBe(1);
+  });
+});
+
+// I-194: een ander Akkoord op dezelfde training na Langer en rijd. De lengte en het slot volgen het laatste Akkoord;
+// Ongedaan maken van Langer en rijd kan dan niet meer stil over dat andere Akkoord heen.
+describe('een ander Akkoord na Langer en rijd', () => {
+  const offer = longerForDriveOffer(input())!;
+  const longer = longerForDriveProposal(offer, '2026-12-01T08:00:00.000Z', 'pc_1');
+  const lock1 = { by: 'proposal' as const, proposalId: 'pc_1', at: '2026-12-01T08:00:00.000Z' };
+  const lock2 = { by: 'proposal' as const, proposalId: 'pc_2', at: '2026-12-02T08:00:00.000Z' };
+  const after = applyPlanChangeItems(longer.changes, [SESSION], undefined, lock1).sessions;
+  const base = { plannedSessionId: 'ps_1', fromDate: '2026-12-05', reason: 'x', generatedBy: ['test'] };
+
+  it('verplaatsen: de nieuwe dag houdt de 90 minuten, het slot van het nieuwe voorstel, geen nieuw aanbod', () => {
+    const moved = applyPlanChangeItems([{ ...base, action: 'move', toDate: '2026-12-06' }], after, undefined, lock2).sessions[0];
+    expect(moved).toMatchObject({ scheduledDate: '2026-12-06', status: 'moved', movedFromDate: '2026-12-05', plannedMinutes: 90, lock: lock2 });
+    expect(longerForDriveOffer(input({ session: moved, minutes: 90 }))).toBeUndefined();
+    expect(staleItems(longer.changes, [moved])).toHaveLength(1);
+  });
+  it('korter: de kortere lengte en het nieuwe slot; het aanbod mag terugkomen tot Liever niet', () => {
+    const shorter = applyPlanChangeItems([{ ...base, action: 'keep', toDate: '2026-12-05', plannedMinutes: 45 }], after, undefined, lock2).sessions[0];
+    expect(shorter).toMatchObject({ scheduledDate: '2026-12-05', status: 'planned', plannedMinutes: 45, lock: lock2 });
+    expect(longerForDriveOffer(input({ session: shorter, minutes: 45 }))).toMatchObject({ fromMinutes: 45, toMinutes: 90 });
+    expect(longerForDriveOffer(input({ session: shorter, minutes: 45, declined: ['ps_1'] }))).toBeUndefined();
+  });
+  it('overslaan: overgeslagen, de lengte blijft staan, geen aanbod meer', () => {
+    const skipped = applyPlanChangeItems([{ ...base, action: 'remove' }], after, undefined, lock2).sessions[0];
+    expect(skipped).toMatchObject({ status: 'skipped', plannedMinutes: 90, lock: lock2 });
+    expect(longerForDriveOffer(input({ session: skipped, minutes: 90 }))).toBeUndefined();
+    expect(longerForDriveOffer(input({ session: { ...skipped, plannedMinutes: 60 }, minutes: 60 }))).toBeUndefined();
   });
 });

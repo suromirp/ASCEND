@@ -86,6 +86,12 @@ export function adviceLineView(advice: PlaceAdvice | undefined, own?: { label: s
   return { line: text.line, ...(text.miss ? { miss: text.miss } : {}), ...(text.reason ? { reason: text.reason } : {}), searching: false };
 }
 
+// Terug naar het advies in de Briefing (I-184, I-196): na het wissen. Lukte het niet, dan komt je keuze terug en
+// toont het scherm de foutregel; koos je intussen al iets anders, dan blijft dat staan.
+export function afterBackToAdvice(cleared: boolean, before: unknown): { failed: false } | { failed: true; restore: (now: unknown) => unknown } {
+  return cleared ? { failed: false } : { failed: true, restore: (now: unknown) => (now === undefined ? before : now) };
+}
+
 // Een stille zin boven de bestaande indeling als er geen adviesregel is om een reden die de gebruiker mag
 // weten: geen startpunt, kaart die niet antwoordde, hoogte onbekend.
 export function adviceNote(advice: PlaceAdvice | undefined): string | undefined {
