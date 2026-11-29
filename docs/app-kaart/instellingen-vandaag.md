@@ -19,10 +19,10 @@ Minder tijd vandaag
 [knop: Uitleg: Minder tijd vandaag]
 Kernsets
 Meldingen
-[knop: Meldingen, Bezig…]
+[knop: Meldingen, Uit]
 Meldingen
 [knop: Uitleg: Meldingen]
-Bezig…
+Uit
 Weer
 [knop: Plaats, Niet gekozen]
 Plaats
