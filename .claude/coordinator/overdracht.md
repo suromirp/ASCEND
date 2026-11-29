@@ -1,5 +1,13 @@
 # Overdracht coördinator ASCEND
 
+## Bouwronde 29 november W (Sherpa Plekken, branch claude/bouwronde-29nov-w)
+
+- Opdracht coördinator: I-222 (rest I-216), I-210 en I-219 in die volgorde, elk een commit met Klaar. Poorten per punt Warden en Lookout. Uit de bestanden van X (training, Forge, Stand) en Y (Vandaag, todayCards).
+- I-222 klaar: d89ebef (In de buurt weg bij plekadvies home of fits, hint zonder terreintoestemming, regel 75/25 km in het werkbriefje; terugval naar 25 km bewust niet gebouwd tot een meting op de telefoon).
+- I-210: advies geldt (eigenaar gaf geen antwoord). Spoor nooit bewaard, pas na een tik opnieuw opgehaald bij intervals.icu, alleen de route bewaard. Geen plek bij de start: knop Bewaar als plek maakt "Start van je loop, <datum>". Besluit 2026-11-29-route-uit-horlogeloop.md.
+- I-210 gecommit: d83294a. I-219 gecommit: 5620c93 (terugval op kaart vlakbij als oude kaart, 90 dagen en 30 plekken via instelling kaart-bewaren, vooraf ophalen via kaart-vooraf, maxsize en =-regels, alleen sports_ground, 30 s geen vraag na een 429; avontuurlijke plekken houden 30 dagen en zes). Besluit 2026-11-29-kaart-van-de-omgeving-bewaren.md.
+- Poorten lopen: één Warden en één Lookout voor de drie commits. Kaartreferentie wordt bijgewerkt (verschillen kwamen uit I-216 en I-213, niet uit deze ronde).
+
 ## Bouwronde 29 november R (Sherpa Plekken, branch claude/bouwronde-29nov-r)
 
 - Live: main 9516cef (I-214 wankele test routeProposal met nagemaakte klok, I-215 heightCheck in CLAUDE.md en historie-en-logs). Backlog-commit d33e55e (I-214, I-215 naar Pas live) alleen op de branch: directe push naar main geweigerd door de classifier, niet omzeild.
@@ -8,7 +16,6 @@
 - Stand I-216: gebouwd en gepusht (e2556c5 engine, 716f49b Overpass en hoogte per tegel, b6762a6 cache 30 dagen, instelling adventureRelief "Hoogte bij plekken in de buurt" (id hoogte-bij-plekken, route-bundel, nu 18 rijen), NearbyPlaces in NewPlaceSheet via model.nearby uit useRouteSearch). Uit zet alleen de tegels uit, lijst valt terug op soort en afstand (conform besluit). Poorten lopen: Warden af465a08cde762d12, Lookout a114878faf0f2301a. Daarna Pathfinder-doorloop, controles, squash "Klaar: I-216".
 - Poorten I-216: Warden geen Moet (wisfunctie weg), Lookout groen 360/390/412, Pathfinder geen Moet (home/fits en hint zonder toestemming open in de backlog).
 - I-218 (coördinator 17:40 UTC, gaat voor): outdoorPlus telt weg erheen en terug en op en neer binnen de trainingsafstand, minder keer plus tekortregel. Warden geen Moet (Mag 1, 2 hersteld), Lookout screenshot 412 groen. Coördinator doet de squash zelf (17:20 UTC); ik meld de commit. Origin/main e1c87885 gemerged.
-- I-210 open: het spoor wordt nooit bewaard, dus een tik achteraf kan het niet lezen; keuze opnieuw ophalen bij de bron of tijdelijk bewaren tot de tik. Vraag aan coördinator.
 - Niet afgedwongen: Pathfinder vooraf wilde geen lijst bij plekadvies home/fits; dat zit in TrainingBriefing (buiten bereik). Melden aan coördinator.
 - Open vragen ontwerp: eigen instelling of routevraag plus rij (advies: rij in de route-bundel); terugval naar 25 km als 75 km te zwaar is (advies: ja).
 
