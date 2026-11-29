@@ -141,7 +141,7 @@ export function DirectionSheet({
   const strengthOn = strengthTrainingOn(settings);
   const [picked, setPicked] = useState<DirectionId | undefined>(current);
   const options: ChoiceOption<string>[] = [
-    ...directionChoices(strengthOn, current).map((id) => ({ value: id, label: DIRECTIONS[id].label, note: `${(!strengthOn && DIRECTIONS[id].lineNoStrength) || DIRECTIONS[id].line} ${(!strengthOn && DIRECTIONS[id].effectNoStrength) || DIRECTIONS[id].effect}` })),
+    ...directionChoices(strengthOn, current).map((id) => ({ value: id, label: DIRECTIONS[id].label, note: id === current && line ? (!strengthOn && DIRECTIONS[id].effectNoStrength) || DIRECTIONS[id].effect : `${(!strengthOn && DIRECTIONS[id].lineNoStrength) || DIRECTIONS[id].line} ${(!strengthOn && DIRECTIONS[id].effectNoStrength) || DIRECTIONS[id].effect}` })),
     ...(onGoal ? [{ value: GOAL_ROW, label: 'Naar een doel', note: 'Kies een tocht of wedstrijd.' }] : []),
   ];
   return (

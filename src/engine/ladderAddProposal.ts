@@ -100,12 +100,14 @@ export function ladderAddProposals(input: LadderAddInput): LadderAddProposal[] {
 
 // De woorden: de vraag, de dosis in klein, en wat er na Akkoord staat. Het droge feit ("Staat nog niet in je
 // trainingen.") staat al in de rij erboven.
-export function ladderAddText(p: LadderAddProposal): { question: string; dose: string; done: string; undone: string } {
+export function ladderAddText(p: LadderAddProposal): { short: string; question: string; dose: string; done: string; undone: string } {
   const exercise = exerciseById(p.exerciseId);
   const dose = exercise?.measure === 'hold'
     ? `${p.sets} keer ${SKILL_FLOOR_SECONDS} seconden`
     : `${p.sets} keer ${SKILL_FLOOR_REPS}${exercise?.perSide ? ' per been' : ''}`;
   return {
+    // De rij Voorstel op de kaart: wat en waar, zonder vraag.
+    short: `${p.exerciseName} in ${p.templateName}`,
     question: `Zet ${p.exerciseName} in ${p.templateName}?`,
     dose: `Sets en herhalingen: ${dose}, als laatste oefening.`,
     done: `${p.exerciseName} staat in ${p.templateName}. Je ziet het de volgende keer dat je die training opent.`,

@@ -29,29 +29,13 @@ Op 20 maart ongeveer 49:51.
 --- kaart 2 ---
 Calisthenics · Algemeen
 ### Algemeen sterk met eigen gewicht
-Push-up
-Hoger
-Stap 4: Push-Up.
-Toets gehaald. Volgende stap: Decline Push-Up.
-Optrekken
-Stap 4: Pull-Up.
-Toets: 3 keer 8.
-Dip
-Begin bij Parallel Bar Support Hold.
-Staat nog niet in je trainingen.
-Squat op één been
-Begin bij Assisted Pistol Squat.
-Staat nog niet in je trainingen.
-[label: Voorstel voor je training]
-Zet Assisted Pistol Squat in Benen A (zwaar)?
-Sets en herhalingen: 3 keer 5 per been, als laatste oefening.
-[knop: Liever niet]
-[knop: Akkoord]
-L-sit
-Begin bij Tuck L-Sit.
-Staat nog niet in je trainingen.
+[knop: VoorstelAssisted Pistol Squat in Benen A (zwaar)]
+[knop: Push-upHogerDecline Push-Up] (aria: Push-up, stap 4 van 7. Decline Push-Up)
+[knop: OptrekkenPull-Up With Added Weight] (aria: Optrekken, stap 4 van 5. Pull-Up With Added Weight)
+[knop: DipStaat nog niet in je trainingen.] (aria: Dip, 0 van 4 gehaald. Staat nog niet in je trainingen.)
+[knop: Squat op één beenStaat nog niet in je trainingen.] (aria: Squat op één been, 0 van 4 gehaald. Staat nog niet in je trainingen.)
+[knop: L-sitStaat nog niet in je trainingen.] (aria: L-sit, 0 van 3 gehaald. Staat nog niet in je trainingen.)
 Eén ladder een stap hoger dan op 20 okt.
-[knop: Weghalen]
 
 --- kaart 3 ---
 [knop: Tochten]

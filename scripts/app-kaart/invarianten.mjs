@@ -78,6 +78,14 @@ export function zelftoets() {
   return ZELFTOETS.flatMap(([zin, n]) => { const g = ascendAlsOnderwerp(zin).length; return g === n ? [] : [`"${zin}": ${g} geteld, ${n} verwacht`]; });
 }
 
+// De zichtbare woorden van een scherm op de tekstkaart (zie de invariant over de woorden op Ascend).
+export function woordenOpScherm(t) {
+  return t.split('\n').slice(1)
+    .filter((r) => !/^Adres: /.test(r) && !/^--- /.test(r) && !/^\[label: /.test(r) && !/^\[knop: Verplaats /.test(r) && !/^\[link: Meer: /.test(r))
+    .map((r) => r.replace(/\s*\(aria: [^)]*\)/g, '').replace(/^\[(knop|link|veld|keuze)[^:]*: /, '').replace(/\]$/, ''))
+    .join(' ').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+}
+
 export const INVARIANTEN = [
   {
     // Backlogpunt G (Lookout profiel GR5, 14 november): bij een late start staan taken waarvan de tijd voorbij is samen
@@ -202,6 +210,23 @@ export const INVARIANTEN = [
       }
       if (new Set(Object.values(nummers)).size > 1) uit.push(`weeknummer verschilt: ${JSON.stringify(nummers)}`);
       if (new Set(Object.values(fasen)).size > 1) uit.push(`fase verschilt: ${JSON.stringify(fasen)}`);
+      return uit;
+    },
+  },
+  {
+    // Laten zien boven uitleggen (docs/beslissingen/2026-11-29-ascend-en-logboek-minimaal.md): de woorden op Ascend
+    // blijven onder het doel per stand. Telt de zichtbare tekst: zonder de kop van het bestand, de kaartgrenzen, de
+    // labels van meters, de aria-teksten en de naam van een knop zonder tekst (de greep, het tandwiel).
+    naam: 'Woorden op Ascend onder het doel (wedstrijddoel 70, zonder doel 45, Algemeen sterk 110)',
+    controleer: (k) => {
+      const doel = { ascend: 70, 'ascend-zonder-doel': 45, 'ascend-algemeen': 110 };
+      const uit = [];
+      for (const [s, max] of Object.entries(doel)) {
+        const t = k(s);
+        if (!t) { uit.push(`${s} ontbreekt op de kaart`); continue; }
+        const n = woordenOpScherm(t);
+        if (n > max) uit.push(`${s} heeft ${n} woorden, het doel is ${max}`);
+      }
       return uit;
     },
   },

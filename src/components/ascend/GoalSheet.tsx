@@ -90,6 +90,8 @@ export function GoalSheet({
               <span className="text-sm" style={{ color: 'var(--color-ink-dim)' }}>Hoe belangrijk dit doel voor jou is</span>
               <LabelPill priority={item.priority} onClick={onLabel} strong={item.priority === 'top'} />
             </div>
+            {/* De rij Sleuteltraining op de hartkaart opent dit blad: dan staat de training bovenaan. */}
+            {index === 0 && next && <NextStep next={next} />}
             <div className="flex items-center gap-4 rounded-2xl border p-4" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-card)' }}>
               <Ring value={percent === undefined ? 0 : percent / 100} label={percent === undefined ? 'Nog niet te meten' : `Klaar voor je doel: ${percent}%`} size={84} stroke={8}>
                 <span className="font-sans text-2xl font-semibold tabular-nums" style={{ color: 'var(--color-ink)' }}>{percent === undefined ? '-' : percent}{percent !== undefined && <span className="text-xs font-medium">%</span>}</span>
@@ -134,8 +136,6 @@ export function GoalSheet({
             {readiness?.weakestSentence && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{readiness.weakestSentence}</p>}
             {readiness?.missingSentence && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{readiness.missingSentence}</p>}
             {readiness?.derivedNote && <p className="text-xs leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{readiness.derivedNote}</p>}
-
-            {index === 0 && next && <NextStep next={next} />}
 
             {goal.targetDate && goal.status === 'active' && timing.state === 'ahead' && <OnCourseCard goalName={goal.name} goalDate={goal.targetDate} />}
 
