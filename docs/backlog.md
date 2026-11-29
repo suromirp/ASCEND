@@ -8,7 +8,7 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 
 ## Inbox
 Hoogste code: I-229. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
-- [I-228] (30 november, eigenaar) Minder wijzen naar één thuisplaats: HOME_PLACES in src/data/trainingSpots.ts op alfabet, en de tests (trainingSpots.test.ts, openMeteo.test.ts) een andere stad als thuis geven. De plekken zelf blijven. Geschiedenis niet herschrijven (besluit eigenaar).
+- [I-228] (30 november, eigenaar; in bouw bij AA) Minder wijzen naar één thuisplaats: HOME_PLACES in src/data/trainingSpots.ts op alfabet, en de tests (trainingSpots.test.ts, openMeteo.test.ts) een andere stad als thuis geven. De plekken zelf blijven. Geschiedenis niet herschrijven (besluit eigenaar).
 - [I-229] (30 november, eigenaar) Coachregel en citaat op Vandaag als tip tonen, als apart kort werk met Lookout.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 - [I-226] (29 november, eigenaar) De ochtendkaart (dagkaart) is weg: een tik op Alles normaal in de ochtendvraag laat de hele kaart verdwijnen (showMorningCard vereist geen check-in). Naspelen en de kaart laten staan na het antwoord.
