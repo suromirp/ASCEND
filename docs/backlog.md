@@ -10,8 +10,6 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 Hoogste code: I-216. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 - [I-210] (29 november) Een route uit een horlogeloop bewaren bij de plek. Wacht op de eigenaar: het spoor van een loop wordt nooit bewaard, dus eerst zijn keuze. Zie de regel Plekken en routes, rest in de Bouwrij.
-- [I-214] (29 november) De wankele test in routeProposal ("zwak bereik, tijd op") deterministisch maken.
-- [I-215] (29 november, Warden van M) `heightCheck` in de opsomming van afgeleide toevoegingen in CLAUDE.md en `docs/architectuur/historie-en-logs.md`.
 - [I-216] (29 november) Avontuurlijke plekken in Andere plek. Niet gebouwd: zonder reliëf vooraf is het een naamlijst. Ontwerp klaar in `docs/visie/Ontwerp Avontuurlijke plekken.md`; wacht op de eigenaar (stap 4 van Hoogtemeters: mag ASCEND zonder tik de hoogte per kandidaat ophalen?).
 
 - [I-10] Profielendoorloop 14 november (verslagen in `docs/profielen/2026-11-14-*.md` op de branches `claude/profiel-*`; vier van vijf binnen, ziek-vakantie loopt). Moet, gegroepeerd, in volgorde van bouwen:
@@ -53,6 +51,8 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-215] heightCheck in de opsomming van afgeleide toevoegingen in CLAUDE.md en… (29 november, 9516cef)
+- [I-214] De wankele test in routeProposal deterministisch maken (29 november, 9516cef)
 - Spieren voor de berg, rest: een week met verlof telt mee als je die week krachtwerk deed (`2026-11-29-verlof-met-krachtwerk.md`), Ruilen noemt het echte aantal weken, tekeningen voor de vier evenwichtsoefeningen, tests op verlof bij Ruilen en op reps 4-6 (29 november, e75769b)
 - [I-211] Trainingsscherm spoor 7 (29 november, bf9f29e)
 - [I-204] Op Vandaag lezen de missiekaart, Korter en fullDuration de lengte nog via het register zonder… (29 november, 048b094)
