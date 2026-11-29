@@ -49,6 +49,7 @@ import { runDetailRowLine, runTotalsOf } from '../engine/runDetailView';
 import { resolveRunInsight } from '../engine/runInsightSettings';
 import { logSport } from '../engine/sports';
 import { useDetailsOn } from './useRunInsight';
+import { RunInsightCard } from './RunInsightCard';
 import { kgLabel } from '../utils/kg';
 
 // Putting the numbers back is local work; longer than this means it is stuck.
@@ -244,6 +245,9 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
           <p className="mt-0.5 text-xs" style={{ color: 'var(--color-ink-dim)' }}>
             {logKindLabel(log)} · {minutesText(log.durationMinutes)}
           </p>
+
+          {/* Het loopinzicht van dit log, bij het openen berekend (I-225); ook voor een log uit de horlogesync, dat bewust geen moment krijgt. */}
+          <RunInsightCard logId={log.id} place="sheet" />
 
           {showRunDetail && (
             <div className="mt-3">
