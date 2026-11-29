@@ -261,7 +261,7 @@ export function RirSheet({ words, target, current, assumed, onPick, onClose }: {
 
 // Kleiner maken (de terugknop) en Afronden staan in de kop van de training, niet nog eens hier
 // (docs/beslissingen/2026-11-26-forge-herinrichting-rest.md).
-export function WorkoutMenuSheet({ name, readOnly, preview, paused, hasGuide, layoutPaged, onTogglePause, onLayout, onGuide, onDiscard, onClose }: {
+export function WorkoutMenuSheet({ name, readOnly, preview, paused, hasGuide, layoutPaged, onTogglePause, onLayout, onGuide, onSettings, onDiscard, onClose }: {
   name: string;
   readOnly: boolean;
   preview: boolean;
@@ -271,6 +271,8 @@ export function WorkoutMenuSheet({ name, readOnly, preview, paused, hasGuide, la
   onTogglePause: () => void;
   onLayout: (paged: boolean) => void;
   onGuide: () => void;
+  // Het blad Instellen met de Forge-keuzes voor tijdens het trainen (I-34, components/forge/ForgeSettingsSheet.tsx).
+  onSettings: () => void;
   onDiscard: () => void;
   onClose: () => void;
 }) {
@@ -288,6 +290,7 @@ export function WorkoutMenuSheet({ name, readOnly, preview, paused, hasGuide, la
             sub="Opzij vegen van oefening naar oefening. Uit zet ze onder elkaar."
             right={<Toggle checked={layoutPaged} onChange={onLayout} label="Een oefening per scherm" />}
           />
+          <MenuRow title="Instellen" sub="Rust, signaal, schijven, 1RM, bijsturen en uitleg." onClick={() => { close(); onSettings(); }} right={<span style={{ color: 'var(--color-ink-dim)' }}><Icon name="verder" size={18} /></span>} />
           {hasGuide && <MenuRow title="Waarom deze training" onClick={() => { close(); onGuide(); }} right={<span style={{ color: 'var(--color-ink-dim)' }}><Icon name="verder" size={18} /></span>} />}
           {!readOnly && (
             <MenuRow icon="sluiten" title="Training verwijderen" sub="De sets gaan weg. De training blijft gepland." danger onClick={() => { close(); onDiscard(); }} />
