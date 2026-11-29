@@ -9,11 +9,6 @@ Keuzes: rotatie tegen de muur, muurglijders en wiegen in de diepe squat goedkeur
 Zonder antwoord: ze blijven live als nog te controleren.
 Sinds: 29 november.
 
-### Wijzigingen doorvoeren in Forge (I-178, 29 november)
-Keuzes: staat Instellingen, Forge, Wijzigingen doorvoeren op Zelfde verschil (dan ja) of op Gelijke sets of Uit? Het scherm toont alleen de stand van nu.
-Zonder antwoord: de fix blijft live en I-178 blijft open.
-Sinds: 29 november.
-
 ### Telefoontest met kabel (I-182, 29 november)
 Keuzes: een map delen, USB-foutopsporing aan en de kabel in; of later.
 Zonder antwoord: het wacht.
