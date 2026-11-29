@@ -7,6 +7,7 @@ Week van 26 oktober
 [knop: Sluiten]
 ### Je week tot nu
 Basisfase, week 1 van 4
+[knop: M] (aria: Open Rustige duurloop)
 0 gedaan · 1 losse training · 56 min
 
 --- kaart 2 ---

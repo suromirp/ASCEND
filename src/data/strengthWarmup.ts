@@ -101,7 +101,7 @@ const SCAPULA: WarmupSlot = {
     { id: 'pull-apart-band', name: 'Band pull-aparts', amount: '15 keer', seconds: 30, needs: 'band', note: 'Band op borsthoogte uit elkaar, schouderbladen naar elkaar.' },
     { id: 'face-pull-kabel', name: 'Face pull, heel licht', amount: '15 keer', seconds: 40, needs: 'kabel', note: 'Touw naar je voorhoofd, ellebogen hoog en naar buiten.' },
     { id: 'reverse-fly-db', name: 'Omgekeerde fly, lichte dumbbells', amount: '12 keer', seconds: 35, needs: 'dumbbell', note: 'Voorovergebogen, armen zijwaarts omhoog, schouderbladen naar elkaar.' },
-    { id: 'muurglijders', name: 'Muurglijders', amount: '10 keer', seconds: 30, note: 'Rug en armen tegen de muur, armen langzaam omhoog en omlaag.' },
+    { id: 'muurglijders', name: 'Wall slides', amount: '10 keer', seconds: 30, note: 'Rug en armen tegen de muur, armen langzaam omhoog en omlaag.' },
   ],
 };
 
@@ -113,7 +113,7 @@ const ROTATION: WarmupSlot = {
     { id: 'rotatie-band', name: 'Externe rotatie met band', amount: '12 per arm', seconds: 45, sides: 2, needs: 'band', note: 'Elleboog in 90 graden tegen je zij, onderarm naar buiten.' },
     { id: 'rotatie-kabel', name: 'Externe rotatie aan de kabel', amount: '12 per arm', seconds: 45, sides: 2, needs: 'kabel', note: 'Kabel op ellebooghoogte, elleboog tegen je zij, onderarm naar buiten.' },
     { id: 'rotatie-zijlig-db', name: 'Externe rotatie op je zij', amount: '12 per arm', seconds: 50, sides: 2, needs: 'dumbbell', note: 'Op je zij, dumbbell van 1 tot 2 kg, elleboog op je heup, onderarm omhoog.' },
-    { id: 'rotatie-muur', name: 'Rotatie tegen de muur', amount: '5 × 5 sec per arm', seconds: 45, sides: 2, note: 'Elleboog in 90 graden, buitenkant van je hand tegen de muur, 5 seconden duwen.' },
+    { id: 'rotatie-muur', name: 'Externe rotatie, duwen tegen de muur', amount: '5 × 5 sec per arm', seconds: 45, sides: 2, note: 'Elleboog in 90 graden, buitenkant van je hand tegen de muur, 5 seconden duwen.' },
   ],
 };
 
@@ -123,7 +123,7 @@ const ANKLE: WarmupSlot = {
   does: 'Je knie verder over je tenen, voor een diepere squat.',
   moves: [
     { id: 'knie-muur', name: 'Knie naar de muur', amount: '8 per kant', seconds: 40, sides: 2, note: 'Voet een handbreedte van de muur, knie over je tenen naar de muur.' },
-    { id: 'squat-wiegen', name: 'Wiegen in de diepe squat', amount: '8 per kant', seconds: 40, sides: 2, note: 'Onderin, handen aan een rek, knie om de beurt naar voren.' },
+    { id: 'squat-wiegen', name: 'Diepe squat, knie naar voren', amount: '8 per kant', seconds: 40, sides: 2, note: 'Onderin, handen aan een rek, knie om de beurt naar voren.' },
   ],
 };
 

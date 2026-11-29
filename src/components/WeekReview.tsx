@@ -1,7 +1,7 @@
 import { resolveIntensityCounting } from '../engine/intensitySettings';
 import { useKeyFocus } from './useKeyFocus';
 import { useState } from 'react';
-import { plannedByIdOf } from '../engine/logDay';
+import { logDay, plannedByIdOf } from '../engine/logDay';
 import { useAppData } from '../state/AppDataContext';
 import { buildWeekReview, type WeekReview } from '../engine/weekReview';
 import { weekReviewCardShown } from '../engine/overviewSettings';
@@ -9,7 +9,7 @@ import { weekHighlights } from '../engine/weekHighlights';
 import { attentionLines, hasWeekTally, nextWeekLine, sportLines, weekCardLine, weekCountLine, weekRestLines } from '../engine/weekGlance';
 import { looseLogsOfWeek, weekLogsOf } from '../engine/weekLogs';
 import { intentionForWeek } from '../engine/weeklyQuestion';
-import { formatDateNL, formatHoursMinutesNL, formatShortDayNL, todayISO } from '../utils/dates';
+import { formatDateNL, formatHoursMinutesNL, formatShortDayNL, todayISO, weekdayLongNL } from '../utils/dates';
 import { useSheetClose } from '../utils/useSheetClose';
 import { SettingsLinkRow } from './settings/SettingsLink';
 import { Portal } from './Portal';
@@ -117,9 +117,19 @@ export function WeekReviewSheet({ review, onClose }: { review: WeekReview; onClo
   const attention = attentionLines(review);
   const restLines = weekRestLines(review, { missedShown: attention.some((a) => a.key === 'missed') });
   const next = review.next ? nextWeekLine(review.next) : null;
-  const weekLogs = weekLogsOf(sessionLogs, new Map(templates.map((t) => [t.id, t])), review.weekStart, plannedByIdOf(plannedSessions))
+  const plannedById = plannedByIdOf(plannedSessions);
+  const weekLogs = weekLogsOf(sessionLogs, new Map(templates.map((t) => [t.id, t])), review.weekStart, plannedById)
     .sort((a, b) => a.completedDate.localeCompare(b.completedDate));
   const sports = sportLines(review);
+  // Spoor 6: een dag met een gedane training opent die training; twee of meer openen Je trainingen. Op de dag van
+  // uitvoeren (logDay), dezelfde logs als de rij Je trainingen, dus ook een losse training en geen herstel.
+  const stripTap = new Map<string, { hint: string; open: () => void }>();
+  for (const day of new Set(weekLogs.map((l) => logDay(l, plannedById)))) {
+    const ofDay = weekLogs.filter((l) => logDay(l, plannedById) === day);
+    stripTap.set(day, ofDay.length === 1
+      ? { hint: `Open ${templateById.get(ofDay[0].templateId)?.name ?? 'de training'}`, open: () => setPicked(ofDay[0]) }
+      : { hint: `Open je ${ofDay.length} trainingen van ${weekdayLongNL(day)}`, open: () => setView('trainings') });
+  }
   const title = review.running ? 'Je week tot nu' : 'Je week';
   const header = view === 'main'
     ? <SheetHeader eyebrow={`Week van ${formatDateNL(review.weekStart)}`} title={title} facts={review.label} onClose={requestClose} />
@@ -148,7 +158,7 @@ export function WeekReviewSheet({ review, onClose }: { review: WeekReview; onClo
             {view === 'main' && (
               <>
                 <div className="mt-4 flex flex-col gap-3">
-                  <WeekStrip plain loose={looseLogsOfWeek(sessionLogs, plannedSessions, review.weekStart)} plan={weekPlan({ weekStart: review.weekStart, sessions: plannedSessions, logs: sessionLogs, templateById, today, illness: settings.illnessEpisodes })} today={today} />
+                  <WeekStrip plain loose={looseLogsOfWeek(sessionLogs, plannedSessions, review.weekStart)} plan={weekPlan({ weekStart: review.weekStart, sessions: plannedSessions, logs: sessionLogs, templateById, today, illness: settings.illnessEpisodes })} today={today} tap={stripTap} />
                   <div>
                     <p className="font-sans text-sm tabular-nums" style={{ color: 'var(--color-ink)' }}>{weekCountLine(review)}</p>
                     {restLines.map((line) => <p key={line} className="mt-0.5 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{line}</p>)}

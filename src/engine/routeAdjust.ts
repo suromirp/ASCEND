@@ -154,7 +154,7 @@ export function pieceLine(p: LoopPiece): string {
 }
 
 // Afstand in meters van punt p tot het stuk a-b, plat gerekend rond p (op deze schaal klopt dat op een meter).
-function toSegmentM(p: RoutePoint, a: RoutePoint, b: RoutePoint): number {
+export function toSegmentM(p: RoutePoint, a: RoutePoint, b: RoutePoint): number {
   const k = Math.cos((p.lat * Math.PI) / 180);
   const ax = (a.lon - p.lon) * k, ay = a.lat - p.lat;
   const bx = (b.lon - p.lon) * k, by = b.lat - p.lat;

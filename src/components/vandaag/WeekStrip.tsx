@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { SessionLog } from '../../models/training';
 import { weekdayLongNL } from '../../utils/dates';
 import type { WeekPlan } from '../../engine/dayPlan';
@@ -16,6 +17,9 @@ import { lookOfLog } from '../logbook/sportLook';
 // staat komt uit het dagbeeld (engine/dayPlan.ts#weekPlan), dezelfde afleiding als Vandaag en Week.
 // De sportkleuren zijn hier de donkere varianten op licht: de strook staat in een
 // LightCard, dus `.on-light` zet ze om.
+// In het blad Je week tot nu is de strip ook het bedieningsvlak (spoor 6, docs/visie/Ontwerp Je week tot nu.md):
+// een dag met een gedane training is een knop over de hele dag (`tap`). De strip op Vandaag heeft bewust geen tik:
+// daar is hij een glimp van de week. Een dag zonder gedane training is geen knop en zegt niets.
 
 const MAX_PER_DAY = 2;
 
@@ -45,11 +49,29 @@ function DayGlyph({ icon, done, small }: { icon: PictogramName; done: boolean; s
   );
 }
 
+// De dag als knop over de hele kolom (minstens 44 bij 44 px), of gewoon de dag als er niets te openen is. De weergave
+// blijft gelijk; de knop krijgt de indruk van de andere knoppen en de focusring uit index.css.
+function DayTap({ tap, children }: { tap?: { hint: string; open: () => void }; children: ReactNode }) {
+  if (!tap) return <div className="flex flex-col items-center gap-1.5">{children}</div>;
+  return (
+    <button
+      type="button"
+      onClick={tap.open}
+      aria-label={tap.hint}
+      data-sheet-from=""
+      className="flex min-h-[44px] w-full min-w-[44px] flex-col items-center gap-1.5 rounded-xl active:opacity-70"
+    >
+      {children}
+    </button>
+  );
+}
+
 export function WeekStrip({
   plan,
   today,
   plain = false,
   loose = [],
+  tap,
 }: {
   // Het dagbeeld van de week, met een gedane training op de dag van uitvoeren (engine/dayPlan.ts).
   plan: WeekPlan;
@@ -59,11 +81,13 @@ export function WeekStrip({
   plain?: boolean;
   // Trainingen zonder plan op een dag zonder geplande training: ook die staan er als gedaan.
   loose?: SessionLog[];
+  // Per dag wat een tik opent, met de zin voor de schermlezer; een dag zonder regel is geen knop.
+  tap?: ReadonlyMap<string, { hint: string; open: () => void }>;
 }) {
   const Wrap = plain ? 'div' : LightCard;
   return (
     <Wrap>
-      <ol className="grid grid-cols-7 gap-1" aria-label="Je week">
+      <ol className={`grid grid-cols-7 ${tap ? 'gap-0' : 'gap-1'}`} aria-label="Je week">
         {plan.days.map(({ date, strip: training, stripRest: rest }) => {
           const letter = weekdayLongNL(date).charAt(0).toUpperCase();
           const isToday = date === today;
@@ -75,7 +99,8 @@ export function WeekStrip({
             : rest ? 'rustdag' : 'vrij';
           const label = weekdayLongNL(date);
           return (
-            <li key={date} className="flex flex-col items-center gap-1.5" aria-label={`${label.charAt(0).toUpperCase()}${label.slice(1)}${isToday ? ' (vandaag)' : ''}: ${what}`}>
+            <li key={date} className="flex flex-col items-center" aria-label={`${label.charAt(0).toUpperCase()}${label.slice(1)}${isToday ? ' (vandaag)' : ''}: ${what}`}>
+              <DayTap tap={tap?.get(date)}>
               <div aria-hidden="true" className="flex h-10 flex-col items-center justify-center gap-[3px]">
                 {shown.length > 0 ? (
                   shown.map((t) => (
@@ -100,6 +125,7 @@ export function WeekStrip({
               >
                 {letter}
               </span>
+              </DayTap>
             </li>
           );
         })}
