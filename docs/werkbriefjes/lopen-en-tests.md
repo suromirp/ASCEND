@@ -5,6 +5,7 @@ Hartslag op het horloge, run in detail en de testloop met de tempo's, de beste 5
 ## Bestanden
 - `src/engine/racePrediction.ts#countedTests` welke tests meetellen; tempo's, voorspelling en horloge lezen dit
 - `src/engine/testJudgment.ts#pacesFromLogs` tempo's uit de logs, met "Telt mee" of "Telt niet mee"
+- `src/engine/afterRunMoment.ts#afterRunMoment` wat het moment na een training zegt bovenop de feiten: een test die op Telt mee wacht bovenaan, wat je test betekent, Telt mee voor en het advies bij dit log; er is geen Terugblik meer (besluit `2026-11-29-na-een-loop-een-moment.md`). Het rustige moment na Hoe ging het? is `showCalmMoment` (`state/logActions.ts`): eindstand, geen geluid, geen citaat
 - `src/engine/bestEffort.ts#bestEffortFromStream` de snelste 5 km aaneen uit de reeks van het horloge
 - `src/storage/activityDetail.ts#ensureRecentTestEfforts` leest recente tests op de achtergrond bij het openen
 - `src/engine/runDetail.ts#buildRunDetail` kilometers, rondes en lijn van een run; oordelen in `runDetailRules.ts`
