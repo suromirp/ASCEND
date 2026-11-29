@@ -4,14 +4,38 @@ De coördinator houdt dit bestand bij bij elke verandering: een vraag erbij of b
 
 ## Vraag aan u
 
+### Warming-up: teller weg? (I-176, 29 november)
+Keuzes: de teller "2 van 2" weg en alleen de balk (advies), of de teller laten staan. Nu telt hij Op temperatuur niet mee en klopt hij niet met wat u ziet.
+Zonder antwoord: het blijft zoals het is.
+Sinds: 29 november.
+
+### Warming-up: drie vervangers nakijken (I-176, 29 november)
+Keuzes: rotatie tegen de muur, muurglijders en wiegen in de diepe squat goedkeuren of afkeuren.
+Zonder antwoord: ze blijven live als nog te controleren.
+Sinds: 29 november.
+
+### IJkset-kaart in Forge: meerdere mint accenten (29 november)
+Keuzes: als Inbox-punt zetten (advies) of laten.
+Zonder antwoord: het advies, bij het volgende bouwmoment.
+Sinds: 29 november.
+
+### Gewicht doorschuiven (I-178, 29 november)
+Keuzes: stond deze instelling ooit aan bij u? Ja of nee.
+Zonder antwoord: de fix blijft live en I-178 blijft open.
+Sinds: 29 november.
+
+### Telefoontest met kabel (I-182, 29 november)
+Keuzes: een map delen, USB-foutopsporing aan en de kabel in; of later.
+Zonder antwoord: het wacht.
+Sinds: 29 november.
+
 ### Na een loop één moment: vijf keuzes (I-34, 23 november)
-Na een loop één moment in plaats van zes tot acht lagen; de Terugblik als apart blad vervalt. Keuzes, advies telkens ja: een rustige vorm van het moment na Hoe ging het?; een test die op Telt mee wacht bovenaan; één training op een dag in het Logboek opent meteen het logblad; de Kennisbank op Ascend alleen bij een tocht als doel; acht Forge-keuzes in een blad tijdens het trainen.
+Na een loop één moment in plaats van zes tot acht lagen. Keuzes, advies telkens ja: een rustige vorm van het moment na Hoe ging het?; een test die op Telt mee wacht bovenaan; één training op een dag in het Logboek opent meteen het logblad; de Kennisbank op Ascend alleen bij een tocht als doel; acht Forge-keuzes in een blad tijdens het trainen.
 Zonder antwoord: het advies.
 Sinds: 23 november.
 
 ## Beslist op advies (23 november, uw opdracht van 07:42)
 
-- Terugkeer (I-124), Eén plan (I-14), Beginner (I-18) en Losse sport (I-23): gebouwd met het advies.
 - Opwarmset na een ruil (I-30): blijft zoals u op 14 november besloot, een gewone opwarmset.
 - Week van uitvoeren (I-58): een open Forge-training telt pas na Afronden; een sleuteltraining of Gemist blijft bij de geplande week.
 - Wachttijd intervals.icu (I-35): hoogstens 120 seconden per aanroep.
@@ -21,49 +45,31 @@ Sinds: 23 november.
 
 ## Stuk of vast
 
-- Niets.
-
+Niets.
 
 ## Loopt
 
-- Volgend bouwmoment (vrijdag 27 november): belangrijk advies (I-157), kleine punten I-146, I-147, I-148, I-151, I-155, I-156, de check op het krachtblok en de review-punten van I-163.
-- Graphify, eerlijke proef: zodra de lijst leeg is. De koppeling alleen op een proefbranch, drie echte taken met en zonder graaf; daarna beslist u.
+Niets; de bouwrondes van 29 november staan live.
 
 ## Net live
 
-### 26 november 02:30
-- Route per training (I-160): kies in de Briefing vooraf een route bij een geplande training; hij schuift mee als de training verschuift en staat stil in Week en Vandaag.
-- Routeplanner: Simpel begint aan de voet van de steilste helling. Kies Hoogtemeters halen (advies) of Afstand houden; is buiten te weinig hoogte, dan stelt hij trap of loopband erbij voor. Rijtijd naar heuvels instelbaar (advies 30 min).
-- Terugkeer na een pauze (I-159): een lichte gemiste training op je eerste rustdag, als voorstel.
-- Rustdag schuift mee (I-162, I-150): sleep je een training naar je rustdag, dan komt een voorstel om de rustdag naar de vrije dag te zetten.
-- MacroFactor (I-158): telt alleen als leidend; knop MacroFactor loskoppelen in Koppelingen.
-- Teksten (I-161, I-149, I-152, I-153): je hoofddoel in plaats van een vaste GR5; rustdagwoord volgt je instelling.
+### 29 november 04:31 (bouwronde B)
+- Advies eerst (I-173, I-174): de Briefing zegt waar u traint (rijden, een heuvel dichterbij of thuis) met één hoofdknop; Anders kiezen opent een blad. Een duurloop krijgt een Rondje, Heen en weer alleen bij een heuveltraining.
+- Nieuwe instelling: Wanneer adviseert de app de rit (standaard bij drie keer de rijtijd; Vaker, Zelden, Nooit).
+- Warming-up voor kracht (I-176) staat ook live: korter, timer start u zelf, Ruilen per sportschool onthouden.
+- Wat u doet: de app twee keer openen.
 
-### 23 november 18:00
-- Terugkeer gaat voor inhalen (I-154): na een pauze staat de rustige terugkeer bovenaan Vandaag, zonder inhaaladvies of testpoging ernaast. Na Liever niet op de terugkeer komt het inhalen weer.
+### 29 november (bouwronde)
+- Forge, oefeningblok (I-177, I-180): per set een kolom Plan met gewicht en herhalingen (in Vaktaal heet hij Voorschrift); tik op de kop voor Vorige keer. Waarom zo is een icoon op de kopregel; een waarschuwing staat als eigen amber regel, nooit achter een tik.
+- Afvinken telt als het doel en Hoeveel over na een set (I-179) staan nu gewoon op de Forge-pagina en ook onder de i bij de kolom Over.
+- Kabelgewichten (I-181): omgerekende ponden uit MacroFactor (24,8 en 20,3) worden geen stand meer; voorstellen blijven op hele en halve kilo's. Een eerder bewaarde stand die alleen uit die twee bestaat, blijft staan; die kunt u in Standen weghalen.
+- Rustiger instap op Week (I-175): één dialoog, en na Niet nu werkt de tabbalk meteen.
+- Wat u doet: de app twee keer openen.
 
-### 23 november 16:40
-- Losse sport (I-23) helemaal: een voorstel na een zware sport blijft tot je kiest, en een duur verandert na een sport niet meer stil maar als voorstel met Akkoord. Beide instelbaar.
-
-### 23 november 15:05
-- Beginner heel licht (I-18) helemaal live: de zin van week 1 in het voorstel noemt wat je week heeft en belooft "elke week iets meer"; Forge zegt Plan, Over en Zwaarte, met uitleg achter de i en een instelling Woorden in Forge (Gewoon of Vaktaal).
-
-### 23 november 13:17
-- Eén plan, je dag (I-14, laatste stap): Vandaag, Week en de weekbalk zeggen voor dezelfde dag hetzelfde. Twee trainingen staan in de balk in de volgorde van Vandaag; doe je de training van morgen vandaag, dan zegt Vandaag "Vandaag zit erop" en is morgen vrij, ook in de regel "Morgen:". Eén plan is daarmee af.
-
-### 23 november 12:04
-- Eén plan, je eerste voorstel (I-14 stap A): de rustdag heet zoals in Week ("Rustdag · wandelen mag", of Hersteldag in die stand), de zin over kracht noemt de richtlijn, en wat het voorstel toont is wat er na Akkoord staat.
-- Hersteld: een wedstrijd of test op een dag die niet in je trainingsdagen zit, bleef bij het openen van de app niet staan. Nu wel.
-
-### 23 november 10:37
-- Beginnersladder (I-143): kies je bij kracht Meer, dan gaat in je startweken de ladder voor; het voorstel en Week noemen hetzelfde getal (35 en 45 minuten), ook voor een training die Meer erbij zet.
-- Losse sport (I-145): "Je deed vandaag padel, 1 uur."; het afrondscherm noemt de sport bij naam en zegt dat hij niet meetelt in plaats van "0 van 4".
-- Tocht (I-142): een gepauzeerd trekdoel telt niet als tocht; de Kennisbank en de les van de week alleen met een tocht als doel; Etappes zegt "Nog geen gelopen dag om mee te vergelijken".
-
-### 23 november 09:28
-- Rustdag na een pauze (I-144): uw situatie gaf de terugkeerkaart al; waarschijnlijk draaide de app nog een oude versie, ververs hem. Daarnaast: ook een pauze die eerder eindigde telt, de eerste dag wordt niet geruild als je al trainde, zware benen komen niet binnen 48 uur na zware benen, en zonder Akkoord zegt Vandaag "Je trainde N dagen niet. Vandaag rustig beginnen".
-- Eén plan (I-14, deel): "Deze week nog een keer?" noemt één getal, dat van Week; na een test geen dubbel advies.
-- Losse sport (I-23, deel): Padel, Voetbal, Yoga en Zwemmen altijd onder Anders; na het loggen vraagt Vandaag "Hoe telt dit?"; de coachzin past bij de sport.
+### 28 november (bouwmoment)
+- Kaart bij de route (I-172): lukt de kaart niet, dan zegt het routeblad in één zin waarom (bijvoorbeeld de kaartserver weigerde, te veel vragen). Er is een tweede kaartserver als reserve, en de kaart komt in twee stappen, zodat de hellingen er eerder zijn. Opnieuw proberen zegt elke keer iets nieuws. Bij de eerste zoektocht staat er meestal nog "niet binnen 10 seconden"; de echte reden ziet u na Opnieuw proberen.
+- Verder: ladder en beenindex (I-167, I-171), de melding onder een open blad en de stapkaart (I-166, I-169), de ijktocht telt alleen als u hem aanwijst (I-170), feestdagen (I-168).
+- Wat u doet: de app twee keer openen. Het echte bewijs is de zin in het routeblad op uw telefoon als de kaart een keer niet lukt.
 
 ### 23 november 08:25
 - Beginnersstart (I-18): op Heel licht wordt de start echt licht, na je Akkoord: kracht in week 1 35 minuten met 2 sets per oefening, wandelen en dribbelen 20 en 30 minuten, elke week iets meer. Een start die al loopt krijgt eerst het voorstel "Je start wordt lichter"; Liever niet laat alles zoals het was.
