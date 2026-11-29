@@ -4323,6 +4323,14 @@
    "kern": "Ontwerpvoorstel van 28 november 2026 (I-173, I-174) voor advies eerst in Briefing en routeblad: een plekregel in drie standen, één lus met Rondje en Heen en weer, het blad Anders kiezen en de bouwvolgorde met de Veldtest eerst; nog geen besluit.",
    "stand": "achtergrond"
   },
+  "docs/visie/Ontwerp langer en rijd.md": {
+   "onderwerpen": [
+    "bediening-en-beweging",
+    "koppelingen-en-data"
+   ],
+   "kern": "Ontwerpvoorstel van 29 november 2026 (I-185) voor het voorstel Langer en rijd in de Briefing: als alleen regel 0 de rit tegenhoudt, stelt de app voor deze ene training Z minuten te maken, met Akkoord en Liever niet, en een instelling aan of uit; nog geen besluit.",
+   "stand": "achtergrond"
+  },
   "docs/visie/Ontwerp Plekken en routes.md": {
    "onderwerpen": [
     "koppelingen-en-data"
@@ -5030,6 +5038,18 @@
    ],
    "kern": "Ontwerpvoorstel van 29 november 2026 (I-177, I-180) voor het oefeningblok in Forge: één regel boven de tabel, de kolom Plan met het doel per set, een tik op de kop voor Vorige keer, F bij tot falen en de waarschuwing als eigen zichtbaar veld; nog geen besluit.",
    "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-11-29-langer-en-rijd-en-sleuteltocht.md": {
+   "onderwerpen": [
+    "lopen-en-tests",
+    "planning",
+    "bediening-en-beweging"
+   ],
+   "kern": "Sleuteltocht en Langer en rijd (I-185, I-186): een generale repetitie of de eerste keer met het tochtgewicht gaat voor de buitenklok (regel K); houdt alleen regel 0 de rit tegen, dan stelt de Briefing voor die ene training langer te maken, met Akkoord en Liever niet, nooit meer dan twee keer zo lang, instelbaar als Langer maken voor de rit.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-29-advies-eerst.md"
+   ]
   },
   "docs/beslissingen/2026-11-29-advies-eerst.md": {
    "onderwerpen": [

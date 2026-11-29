@@ -7,8 +7,10 @@ import { Icon, type IconName } from './icons';
 //
 // `tone`: 'action' (mint, de gewone keuze), 'dim' (gedempt, voor "Niet nu" en
 // andere afwijzingen) of 'danger' (rood, voor iets wat je weggooit).
-const TONE: Record<'action' | 'dim' | 'danger', string> = {
+const TONE: Record<'action' | 'ink' | 'dim' | 'danger', string> = {
   action: 'var(--color-action)',
+  // Gewone tekstkleur: een Akkoord naast een mint hoofdknop, zonder tweede accent.
+  ink: 'var(--color-ink)',
   dim: 'var(--color-ink-dim)',
   danger: 'var(--color-danger-text)',
 };

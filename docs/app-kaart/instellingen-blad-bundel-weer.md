@@ -51,6 +51,9 @@ Rijtijd naar heuvels
 [knop: Wanneer adviseert de app de rit, 3 keer]
 Wanneer adviseert de app de rit
 3 keer
+[knop: Langer maken voor de rit, Aan]
+Langer maken voor de rit
+Aan
 [knop: Langer voor hoogtemeters, 1,3 keer]
 Langer voor hoogtemeters
 1,3 keer

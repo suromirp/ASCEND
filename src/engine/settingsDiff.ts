@@ -383,6 +383,7 @@ export const ADVICE_SPECS: AdviceSpec[] = [
   choice('route-voorrang', 'Wat gaat voor in een lus', 'vandaag', 'routeLoopPriority', 'auto', 'routeVoorrang'),
   choice('rijtijd-heuvels', 'Rijtijd naar heuvels', 'vandaag', 'routeDriveMinutes', 30, 'rijtijdHeuvels'),
   choice('rijden-advies', 'Wanneer adviseert de app de rit', 'vandaag', 'routeDriveFactor', 3, 'rijAdvies'),
+  choice('langer-voor-rit', 'Langer maken voor de rit', 'vandaag', 'routeLongerForDrive', 'on', 'langerVoorRit'),
   choice('langer-voor-hoogte', 'Langer voor hoogtemeters', 'vandaag', 'routeAscentLength', 1.3, 'langerVoorHoogte'),
   flag('route-grote-wegen', 'Grote wegen mijden', 'vandaag', 'routeAvoidBigRoads'),
   flag('route-wind', 'Wind bepaalt de richting', 'vandaag', 'routeWind'),

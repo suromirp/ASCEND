@@ -26,16 +26,19 @@ export function PlaceAdviceLine({ view, onWhy, extra }: { view: AdviceLineView; 
 }
 
 // Het blad Waarom dit advies: de zin zoals hij staat, de reden, en de instellingen die hem sturen.
-export function WhyAdviceSheet({ eyebrow, view, onSettings, onClose }: { eyebrow: string; view: AdviceLineView; onSettings: (page: string, row: string) => void; onClose: () => void }) {
+// `longer`: de alinea van het voorstel Langer en rijd (engine/longerForDrive.ts), als het er staat.
+export function WhyAdviceSheet({ eyebrow, view, longer, onSettings, onClose }: { eyebrow: string; view: AdviceLineView; longer?: string; onSettings: (page: string, row: string) => void; onClose: () => void }) {
   return (
     <TodaySheet eyebrow={eyebrow} title={ADVICE_TEXT.why} onClose={onClose}>
       <div className="flex flex-col gap-2">
         <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>{view.line}</p>
         {view.reason && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>{view.reason}</p>}
         {view.miss && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{view.miss}</p>}
+        {longer && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{longer}</p>}
         <div className="mt-1 flex flex-col items-start">
           <TextButton tone="dim" icon="verder" onClick={() => onSettings(ADVICE_SETTINGS.drive.page, ADVICE_SETTINGS.drive.row)}>{ADVICE_TEXT.settingsDrive}</TextButton>
           <TextButton tone="dim" icon="verder" onClick={() => onSettings(ADVICE_SETTINGS.when.page, ADVICE_SETTINGS.when.row)}>{ADVICE_TEXT.settingsWhen}</TextButton>
+          {longer && <TextButton tone="dim" icon="verder" onClick={() => onSettings(ADVICE_SETTINGS.longer.page, ADVICE_SETTINGS.longer.row)}>{ADVICE_TEXT.settingsLonger}</TextButton>}
         </div>
       </div>
     </TodaySheet>

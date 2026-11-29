@@ -222,6 +222,12 @@ export interface AppSettings {
   // training 2, 3 (afwezig, het advies) of 4 keer de enkele rijtijd duurt, of 'never'. Optioneel en erbij, dus
   // geen migratiestap: een oude back-up zonder het veld krijgt het advies.
   routeDriveFactor?: 2 | 3 | 4 | 'never';
+  // Langer maken voor de rit (engine/longerForDrive.ts#resolveLongerForDrive, I-185): 'on' (afwezig, het advies)
+  // of 'off'. Optioneel en erbij, dus geen schemaversie: een oude back-up zonder het veld krijgt het advies.
+  routeLongerForDrive?: 'on' | 'off';
+  // Liever niet op het voorstel Maak hem langer en rijd: de id's van de geplande trainingen, alleen toevoegen,
+  // hoogstens 200. Optioneel en erbij; bij import opgeschoond (migrationsSettings.ts#migrateLongerDeclines).
+  routeLongerDeclined?: string[];
   // Langer voor hoogtemeters (engine/routeClimbPlan.ts#resolveAscentLength): zoveel keer de afstand mag een lus
   // bij Hoogtemeters halen worden, 1.2, 1.3 (afwezig, het advies), 1.5 of 2. Optioneel en erbij, dus geen
   // migratiestap: een oude back-up zonder het veld krijgt het advies.
