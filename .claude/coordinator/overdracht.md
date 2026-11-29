@@ -8,7 +8,7 @@
 - Push naar main is geweigerd door de classifier van Q; de coördinator squasht zelf of geeft toestemming. App-kaart klaar op 729b24ce. MacroFactor deel 1 (I-213) op de branch: Vandaag zonder kaart, importpagina alleen gewicht, Koppelingen zonder Leidend en Loskoppelen, readMacroFactorLinked altijd false. Deel 2 = Forge-ingangen (vraag of het mag, P).
 - MacroFactor deel 1: Warden (geen Moet, akkoord) en Lookout (groen op 360, 390, 412) klaar; nazorg op 210a7172. alle-teksten.md niet opnieuw gemaakt (generator gaf 4800 regels diff). Melding trig_01RGdqzF gestuurd met verzoek om squash; oude trigger trig_01R5fX uitgezet.
 - Open vraag eigenaar (via coördinator): mag deel 2 de MacroFactor-instellingen in Forge weghalen (bestanden van P)? Advies ja, met Warden. Zonder antwoord alleen als P niet meer aan Forge werkt.
-- Q werkt nu aan spoor 9 (I-212).
+- Spoor 9 (I-212) op de branch: deel A c. 569d8862 (veld hrTime, seconden per hartslag, zones bij het lezen; besluit 2026-11-29-tijd-per-zone.md; Warden geen Moet), deel B c9897957 (zonebalk als uitslag in de Briefing). Lookout en Pathfinder lopen. I-212 en I-213 staan nu in de Inbox (main had ze niet). Mag van Warden niet gedaan: maxStepSec (10 s) instelbaar maken.
 - Niet aanraken: plekken, routes, routeProposal (R).
 
 ## Bouwronde 29 november B (branch claude/bouwronde-29nov-b, I-173 en I-174)

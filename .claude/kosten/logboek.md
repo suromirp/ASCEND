@@ -700,3 +700,8 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-11-29 | Cartographer avontuurlijke plekken | ontwerper helper | opus | 37k tok | 1 min | zinvol met kijkstand; ontwerp vastgelegd, niet gebouwd |
 | 2026-11-29 | Pathfinder avontuurlijke plekken | pathfinder helper | opus | 40k tok | 1 min | naamlijst zonder reliëf; voorstel stap 4 aan eigenaar |
 | 2026-11-29 | Sherpa Plekken (ronde R) | bouwer | opus | n.b. | 40 min | I-214 en I-215 klaar, I-216 wacht op de eigenaar |
+| 2026-11-29 | Pathfinder MacroFactor eruit deel 1 (ronde Q) | pathfinder helper | opus | n.b. | kort | pagina kleiner in plaats van weg; deel 2 lijst Forge-ingangen |
+| 2026-11-29 | Warden MacroFactor eruit deel 1 (ronde Q) | reviewer helper | opus | n.b. | kort | geen Moet, akkoord |
+| 2026-11-29 | Lookout MacroFactor eruit deel 1 (ronde Q) | tester helper | opus | n.b. | kort | groen op 360, 390, 412; oranje: vier verborgen Forge-rijen bij zoeken |
+| 2026-11-29 | Warden spoor 9 deel A, hrTime (ronde Q) | reviewer helper | opus | 36k tok | 1 min | geen Moet, akkoord; stale-toets in de Briefing overgenomen |
+| 2026-11-29 | Sherpa Q (app-kaart, MacroFactor deel 1, spoor 9) | bouwer | opus | n.b. | lang | I-212 en I-213 deel 1 op de branch, main wacht op de squash |
