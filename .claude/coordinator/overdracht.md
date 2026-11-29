@@ -1,5 +1,11 @@
 # Overdracht coördinator ASCEND
 
+## Bouwronde 29 november B (branch claude/bouwronde-29nov-b, I-173 en I-174)
+
+- Opdracht coördinator: placeAdvice (rijden, heuvel dichterbij, thuis), precies één nieuwe instelling "Wanneer adviseert de app de rit" (3 keer advies, Vaker 2, Zelden 4, Nooit), buitenklok, herhalingen alleen bij heuveltraining, advies eerst in Briefing en routeblad, nieuw besluit dat 2026-11-12-route-blok vervangt. Forge niet aanraken (andere bouwer). Poorten Warden, Lookout 360/390/412, Pathfinder.
+- Engine klaar (Sherpa opus, b2658859): placeAdvice.ts, brug-fout met test, Rondje en Heen en weer, instelling routeDriveFactor. Keuzes in docs/werkbriefjes/_sherpa-plekregel-keuzes.md (gaat naar het besluit, daarna weg). Geen stand `here`: haalt de lus het, dan none/fits.
+- UI loopt (Sherpa sonnet). Daarna besluit, poorten, rebase op origin/main, squash, backlog:bij, melding naar session_01LnDpSjkesdr3Yd8mZZV9XL "Bouwronde 29 nov B klaar" met screenshot Briefing 412.
+
 ## Bouwmoment 28 november (extra, branch claude/bouwmoment-28nov)
 
 - Opdracht coördinator: I-172 voorop (kaart van de omgeving), daarna I-166 tot en met I-171; I-173 en I-174 alleen in de Inbox (gedaan, hoogste code I-174). Eigenaar antwoordt niet: advies geldt, elke keuze in de melding.
