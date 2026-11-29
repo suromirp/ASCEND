@@ -1,10 +1,9 @@
 import { PrimaryButton } from '../ui';
 
-// De afsluiting als alles gedaan is: één regel en de enige gevulde knop van het blad.
+// De afsluiting als alles gedaan is: alleen de knop; de meter op 2 van 2 zegt de rest.
 export function WarmupDone({ onDone }: { onDone: () => void }) {
   return (
-    <div className="mx-row-in flex flex-col gap-3">
-      <p className="text-sm" style={{ color: 'var(--color-ink)' }}>Opgewarmd. De eerste echte set kan.</p>
+    <div className="mx-row-in">
       <PrimaryButton onClick={onDone}>Klaar</PrimaryButton>
     </div>
   );

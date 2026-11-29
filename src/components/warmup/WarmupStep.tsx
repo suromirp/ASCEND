@@ -9,6 +9,8 @@ import type { WarmupTimerState } from './useWarmupTimer';
 
 // Eén stap van de warming-up: links het vinkje onder de duim, in het midden de oefening, rechts de timer en
 // Ruilen. Een lopende timer maakt de rij hoger (een tweede regel), geen uitklap. Een gedane stap dimt en blijft staan.
+const SWAP_MS = 2000;
+
 export function WarmupStep({
   step,
   done,
@@ -43,7 +45,9 @@ export function WarmupStep({
   const { move } = step;
   const ink = done ? 'var(--color-ink-dim)' : 'var(--color-ink)';
   const paused = !!timer && timer.endsAt === undefined;
-  const otherSide = !!timer && timer.sides && leftMs <= timer.totalMs / 2;
+  // Per kant: een teken op de helft van de ring en twee seconden lang "Wissel" op het moment zelf.
+  const half = timer ? timer.totalMs / 2 : 0;
+  const swapNow = !!timer && timer.sides && leftMs <= half && leftMs > half - SWAP_MS;
   return (
     <li className={`forge-row rounded-xl ${fresh ? 'mx-row-in' : ''}`} data-active={active ? 'true' : undefined} style={{ background: 'var(--color-charcoal)' }}>
       <div className="flex min-h-[64px] items-center gap-1 py-1 pl-1 pr-1">
@@ -79,11 +83,15 @@ export function WarmupStep({
       </div>
       {timer && (
         <div className="flex items-center gap-3 pb-3 pl-3 pr-2">
-          <Ring value={timer.totalMs > 0 ? leftMs / timer.totalMs : 0} label={`Nog ${formatCountdown(leftMs)}`} size={56} stroke={5}>
-            <span className="text-sm tabular-nums" style={{ color: 'var(--color-ink)' }}>{formatCountdown(leftMs)}</span>
+          <Ring value={timer.totalMs > 0 ? leftMs / timer.totalMs : 0} label={`Nog ${formatCountdown(leftMs)}`} size={56} stroke={5} marks={timer.sides ? [0.5] : undefined}>
+            {swapNow ? (
+              <span className="text-xs" style={{ color: 'var(--color-ink)' }}>Wissel</span>
+            ) : (
+              <span className="text-sm tabular-nums" style={{ color: 'var(--color-ink)' }}>{formatCountdown(leftMs)}</span>
+            )}
           </Ring>
+          {timer.sides && <span className="sr-only" aria-live="polite">{swapNow ? 'Wissel van kant' : ''}</span>}
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
-            {timer.sides && <span className="w-full text-xs" style={{ color: otherSide ? 'var(--color-ink)' : 'var(--color-ink-dim)' }} aria-live="polite">{otherSide ? 'Andere kant' : 'Eerste kant'}</span>}
             <TextButton tone="dim" onClick={onExtend}>+15 s</TextButton>
             <TextButton tone="dim" onClick={paused ? onResume : onPause}>{paused ? 'Verder' : 'Pauze'}</TextButton>
             <TextButton tone="dim" onClick={onStop}>Stop</TextButton>

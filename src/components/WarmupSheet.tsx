@@ -161,7 +161,6 @@ export function WarmupSheet({ template, date, onClose }: { template: SessionTemp
                   {notes.map((s) => (
                     <p key={s.slot.id}><span style={{ color: 'var(--color-ink)' }}>{s.move.name}. </span>{s.move.note}</p>
                   ))}
-                  <p><span style={{ color: 'var(--color-ink)' }}>Daarna. </span>{warmup.later}</p>
                   <p>{warmup.short}</p>
                   <p>Opwarmsets van je eerste oefening helpen het meest. Rustig cardio alleen als je koud bent. Kort losmaken kost niets, lang statisch rekken maakt je wat zwakker. Dat een warming-up blessures voorkomt is bij krachttraining niet aangetoond. De vervangers doen hetzelfde werk met ander gereedschap en zijn niet los onderzocht.</p>
                 </div>
@@ -176,11 +175,14 @@ export function WarmupSheet({ template, date, onClose }: { template: SessionTemp
             <div className="flex flex-col gap-5">
               {plan.blocks.map((block) => (
                 <section key={block.title} className="flex flex-col gap-2">
-                  <p className="text-sm font-medium" style={{ color: 'var(--color-ink)' }}>
-                    {block.title}
-                    {block.optional && <span className="font-normal" style={{ color: 'var(--color-ink-dim)' }}> · als je koud bent</span>}
-                  </p>
-                  {block.line && <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{block.line}</p>}
+                  {block.line ? (
+                    <p className="text-sm" style={{ color: 'var(--color-ink-dim)' }}>{block.line}</p>
+                  ) : (
+                    <p className="text-sm font-medium" style={{ color: 'var(--color-ink)' }}>
+                      {block.title}
+                      {block.optional && <span className="font-normal" style={{ color: 'var(--color-ink-dim)' }}> · als je koud bent</span>}
+                    </p>
+                  )}
                   {block.steps.length > 0 && (
                     <ul className="flex flex-col gap-2">
                       {block.steps.map((s) => (
