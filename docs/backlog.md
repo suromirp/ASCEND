@@ -7,7 +7,8 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-231. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-232. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+- [I-232] (30 november, eigenaar) De routezoeker keurt bij een looptraining een lus goed die tot 12 procent langer is dan het doel (`routePlanner.ts#CLOSE_ENOUGH`, `fitsDistance`). Dat botst met I-230, duur gaat voor. Wens: wat logisch is, en instelbaar. Advies: bij lopen hoogstens 3 procent langer, wandelen houdt 12; de korte kant (`SHORT_LIMIT`) blijft.
 - [I-231] (30 november, Lookout) Escape sluit Run in detail (`RunDetailScreen.tsx`) niet: `useOverlayA11y` klikt de bovenste laag, en dit scherm heeft geen klik op de achtergrond. Bestond al; Sluiten werkt wel.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 
