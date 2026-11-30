@@ -8,7 +8,6 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 
 ## Inbox
 Hoogste code: I-230. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
-- [I-230] (30 november, eigenaar; naspeld met zijn back-up) De lus voor een lange duurloop is veel te lang. Twee oorzaken. 1: `routeTarget.ts#runPaceSecKm` neemt het midden van snelste en traagste van de laatste drie lopen (`recentRunPace.ts`, met marge), zodat één korte snelle loop het tempo te snel maakt en de afstand te lang. 2: een looptraining met hoogtemeters in vlak land mag tot `MAX_LOOP_DISTANCE_FACTOR` (1,3) keer langer (`routePlanner.ts#ascentRepeatsCap`). Besluit eigenaar, duur gaat voor: tempo uit het middelste van de laatste drie lopen; bij een looptraining is de lus nooit langer dan de duur (factor 1 als advies), met één zin als er minder hoogtemeters in zitten; instelbaar via Langer voor hoogtemeters (I-164). Wandelen blijft zoals het is. Tests op nagemaakte lopen; golden A en C bewegen niet.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 
 - [I-10] Profielendoorloop 14 november (verslagen in `docs/profielen/2026-11-14-*.md` op de branches `claude/profiel-*`; vier van vijf binnen, ziek-vakantie loopt). Moet, gegroepeerd, in volgorde van bouwen:
@@ -50,6 +49,7 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-230] De lus voor een lange duurloop is veel te lang (30 november, d964c52)
 - [I-229] Coachregel en citaat op Vandaag als tip tonen, als apart kort werk met Lookout (30 november, f15df9b)
 - [I-226] De ochtendkaart is weg (30 november, f15df9b)
 - [I-228] Minder wijzen naar één thuisplaats (30 november, 7420989)

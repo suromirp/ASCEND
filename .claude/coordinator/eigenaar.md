@@ -50,11 +50,12 @@ Niets.
 
 ## Loopt
 
-- CC, Sherpa Route: de lus voor een looptraining nooit langer dan de duur, tempo uit uw gewone lopen (I-230).
+Niets.
 
 ## Net live
 
 ### 30 november (nacht)
+- Lus voor een looptraining (I-230): nooit langer dan de duur; tempo uit uw gewone lopen, hoogtemeters gaan niet meer boven de tijd uit. Uw lange duurloop past nu in de tijd.
 - Ochtendkaart (I-226): blijft na uw antwoord staan, ook na herladen, tot 12 uur of tot u getraind hebt.
 - Tip voor vandaag (I-229): de coachregel staat nu daar in plaats van in de missiekaart; het citaat alleen als er geen tip is.
 - Loopinzicht (I-227, I-225): een vlak, rustig stuk wordt nu gemeten op afgevlakt tempo, dus GPS-ruis breekt het niet meer af; uw lange duurloop van gisteren krijgt een vergelijking. Het loopinzicht staat nu ook bovenaan het logblad, en een lange duurloop zonder vlak stuk krijgt een zin met uw eigen cijfers.
