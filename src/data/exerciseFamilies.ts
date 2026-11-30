@@ -34,7 +34,7 @@ const FAMILIES: Record<string, (string | [string, ...Nuance[]])[]> = {
   anti_rotation: ['pallof-press', 'horizontal-cable-chop', 'machine-torso-rotation'],
   side_plank: ['side-plank'],
   carry: ['farmers-carry'],
-  flat_press: ['bench-press', 'dumbbell-bench-press', 'machine-chest-press', ['wide-grip-bench-press', 'wide'], ['pause-dumbbell-bench-press', 'pause']],
+  flat_press: ['bench-press', 'dumbbell-bench-press', 'machine-chest-press', 'machine-chest-press-plates', 'vertical-chest-press-plates', ['wide-grip-bench-press', 'wide'], ['pause-dumbbell-bench-press', 'pause']],
   incline_press: ['incline-bench-press', 'incline-dumbbell-press', ['low-incline-barbell-press', 'low'], ['low-incline-dumbbell-press', 'low']],
   close_press: ['close-grip-bench-press'],
   dip: ['dip', ['negative-dip', 'negative'], ['weighted-dip', 'added']],

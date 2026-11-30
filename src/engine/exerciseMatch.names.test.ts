@@ -126,6 +126,21 @@ describe('the names of a MacroFactor export', () => {
     for (const e of EXERCISES.filter((x) => /plate-loaded/i.test(x.name))) expect(e.resistance, e.id).toBe('machine_plates');
   });
 
+  it('has two plate-loaded chest presses next to the pin-loaded one, swappable in the flat press family', () => {
+    const pin = EXERCISES.find((e) => e.id === 'machine-chest-press')!;
+    for (const id of ['machine-chest-press-plates', 'vertical-chest-press-plates']) {
+      const e = EXERCISES.find((x) => x.id === id)!;
+      expect(e.resistance).toBe('machine_plates');
+      expect(e.family).toBe('flat_press');
+      expect(e.family).toBe(pin.family);
+    }
+    expect(matchExercise('Plate-Loaded Machine Chest Press')).toBe('machine-chest-press-plates');
+    expect(matchExercise('Plate Loaded Chest Press')).toBe('machine-chest-press-plates');
+    expect(matchExercise('Plate-Loaded Vertical Chest Press')).toBe('vertical-chest-press-plates');
+    expect(matchExercise('Vertical Chest Press')).toBe('vertical-chest-press-plates');
+    expect(matchExercise('Pin-Loaded Machine Chest Press')).toBe('machine-chest-press');
+  });
+
   it('still finds every old name of an exercise that got a new main name', () => {
     for (const name of ['Barbell Row', 'Lat Pulldown', 'Machine Chest Press', 'Leg Press', 'Deadlift', 'Seated Leg Curl', 'Incline Dumbbell Press', 'Dumbbell Lateral Raise', 'Cable Fly', 'Triceps Pushdown', 'Seated Calf Raise', 'Romanian Deadlift', 'Assisted Pull-Up', 'Face Pull', 'Straight Arm Pulldown', 'Dumbbell Shoulder Press', 'Incline Bench Press']) {
       expect(matchExercise(name), name).toBeDefined();
