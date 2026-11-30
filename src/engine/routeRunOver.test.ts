@@ -1,6 +1,6 @@
 // I-232: hoeveel langer een lus bij een looptraining mag zijn. Advies 3 procent, wandelen houdt 12.
 import { describe, expect, it } from 'vitest';
-import { CLOSE_ENOUGH, SHORT_LIMIT, fitsDistance, overLimitOf, proposalNotes, tooShort } from './routePlanner';
+import { CLOSE_ENOUGH, SHORT_LIMIT, aimOf, better, fitsDistance, overLimitOf, proposalNotes, tooShort } from './routePlanner';
 import { RUN_OVER_ADVICE, resolveRunOver } from './routeClimbPlan';
 
 const loop = (distanceM: number) => ({ style: 'adventure' as const, source: 'brouter' as const, points: [], distanceM, ascentM: 0, repeatedShare: 0 });
@@ -37,5 +37,22 @@ describe('Lus mag langer zijn', () => {
     expect(proposalNotes(loop(10300), run)).toEqual([]);
     expect(proposalNotes(loop(11000), { ...run, overLimit: 0.12 })).toEqual([]);
     expect(proposalNotes(loop(10400), walk).some((n) => n.startsWith('Langer dan'))).toBe(false);
+  });
+
+  it('het mikpunt bij lopen ligt onder de afstand, bij wandelen en zonder grens blijft het 1,03', () => {
+    expect(aimOf(run)).toBeLessThan(1);
+    expect(aimOf({ ...run, overLimit: 0.12 })).toBe(1);
+    expect(aimOf(walk)).toBe(1.03);
+    expect(aimOf({})).toBe(1.03);
+  });
+
+  it('als niets past wint bij lopen een te korte lus van een te lange, bij wandelen het oude gedrag', () => {
+    const score = (p: { distanceM: number }) => Math.abs(p.distanceM - 10000);
+    const short = { ...loop(8800), style: 'adventure' as const };
+    const long = { ...loop(10800), style: 'adventure' as const };
+    expect(better(short, long, run, score)).toBe(true);
+    expect(better(long, short, run, score)).toBe(false);
+    expect(better(short, long, walk, score)).toBe(false);
+    expect(better(long, short, walk, score)).toBe(true);
   });
 });
