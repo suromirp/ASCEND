@@ -3,26 +3,28 @@ import { straightKm, travelAdvice, spotsByDistance, spotsForTraining, spotTraini
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import { TRAINING_SPOTS, HOME_PLACES } from '../data/trainingSpots';
 
-const amersfoort = HOME_PLACES.find((p) => p.name === 'Amersfoort')!;
+const home = HOME_PLACES.find((p) => p.name === 'Arnhem')!;
 const spot = (id: string) => TRAINING_SPOTS.find((s) => s.id === id)!;
 
 describe('training spots', () => {
-  it('straight-line distance matches the research (Amersfoort to Kwintelooijen ±21.7 km)', () => {
-    expect(straightKm(amersfoort, spot('kwintelooijen'))).toBeCloseTo(21.7, 0);
+  it('straight-line distance from home to a spot (Arnhem to the Posbank ±9.9 km)', () => {
+    expect(straightKm(home, spot('posbank'))).toBeCloseTo(9.9, 0);
   });
 
   it('suggests walking, cycling or the car by distance', () => {
-    expect(travelAdvice(amersfoort, spot('amersfoortse-berg')).mode).toBe('lopen');
-    expect(travelAdvice(amersfoort, spot('kwintelooijen')).mode).toBe('fiets');
-    const posbank = travelAdvice(amersfoort, spot('posbank'));
-    expect(posbank.mode).toBe('auto');
-    expect(posbank.text).toMatch(/trein naar Rheden/);
+    // A home right next to the spot: on foot.
+    const posbank = spot('posbank');
+    expect(travelAdvice({ name: 'Vlakbij', lat: posbank.lat + 0.005, lon: posbank.lon }, posbank).mode).toBe('lopen');
+    expect(travelAdvice(home, posbank).mode).toBe('fiets');
+    const far = travelAdvice(home, spot('wilhelminaberg'));
+    expect(far.mode).toBe('auto');
+    expect(far.text).toMatch(/trein naar Landgraaf/);
   });
 
   it('sorts by distance from home, and filters by what you want to train', () => {
-    const sorted = spotsByDistance(TRAINING_SPOTS, amersfoort);
-    expect(sorted[0].id).toBe('amersfoortse-berg');
-    expect(spotsByDistance(TRAINING_SPOTS, amersfoort, 'trap').every((s) => s.uses.includes('trap'))).toBe(true);
+    const sorted = spotsByDistance(TRAINING_SPOTS, home);
+    expect(sorted[0].id).toBe('posbank');
+    expect(spotsByDistance(TRAINING_SPOTS, home, 'trap').every((s) => s.uses.includes('trap'))).toBe(true);
   });
 
   it('every spot has coordinates in the Netherlands and at least one source', () => {
@@ -38,19 +40,19 @@ describe('training spots', () => {
   it('every training a spot names exists in the catalogue, and every filter has a spot', () => {
     const ids = new Set(buildDefaultProgramData().templates.map((t) => t.id));
     for (const s of TRAINING_SPOTS) for (const id of spotTrainings(s)) expect(ids.has(id)).toBe(true);
-    for (const f of TRAINING_FILTERS) expect(spotsForTraining(TRAINING_SPOTS, amersfoort, f).length).toBeGreaterThan(0);
+    for (const f of TRAINING_FILTERS) expect(spotsForTraining(TRAINING_SPOTS, home, f).length).toBeGreaterThan(0);
   });
 
-  it('hill intervals from Amersfoort: the Amersfoortse Berg first, a spot that only fits limited comes after the good ones', () => {
-    const list = spotsForTraining(TRAINING_SPOTS, amersfoort, filterForTraining('tpl_hill_intervals'));
-    expect(list[0].id).toBe('amersfoortse-berg');
+  it('hill intervals from Arnhem: the nearest good spot first, a spot that only fits limited comes after the good ones', () => {
+    const list = spotsForTraining(TRAINING_SPOTS, home, filterForTraining('tpl_hill_intervals'));
+    expect(list[0].id).toBe('amerongse-berg');
     const firstLimited = list.findIndex((s) => s.sessions?.find((x) => x.templateId === 'tpl_hill_intervals')?.limited);
     expect(list.slice(firstLimited).every((s) => s.sessions?.find((x) => x.templateId === 'tpl_hill_intervals')?.limited)).toBe(true);
     expect(list.map((s) => s.id)).toContain('grasheuvel-waterpark');
   });
 
   it('the test run goes to a track or a flat route, never the dunes', () => {
-    const list = spotsForTraining(TRAINING_SPOTS, amersfoort, filterForTraining('tpl_test_run')).map((s) => s.id);
+    const list = spotsForTraining(TRAINING_SPOTS, home, filterForTraining('tpl_test_run')).map((s) => s.id);
     expect(list[0]).toBe('atletiekbaan-amersfoort');
     expect(list).not.toContain('soester-duinen');
   });

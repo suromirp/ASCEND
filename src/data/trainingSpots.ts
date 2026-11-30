@@ -587,10 +587,9 @@ export const FLAT_COUNTRY_TIPS: string[] = [
 ];
 
 // Places to set as "home" without location access: station coordinates
-// of larger towns (approximate, only used for distance).
+// of larger towns (approximate, only used for distance), in alphabetical order.
 export const HOME_PLACES: { name: string; lat: number; lon: number }[] = [
   { name: 'Amersfoort', lat: 52.1539, lon: 5.3741 },
-  { name: 'Utrecht', lat: 52.0894, lon: 5.1098 },
   { name: 'Amsterdam', lat: 52.3789, lon: 4.9003 },
   { name: 'Apeldoorn', lat: 52.2092, lon: 5.9701 },
   { name: 'Arnhem', lat: 51.9849, lon: 5.8987 },
@@ -606,6 +605,7 @@ export const HOME_PLACES: { name: string; lat: number; lon: number }[] = [
   { name: 'Nijmegen', lat: 51.8430, lon: 5.8536 },
   { name: 'Rotterdam', lat: 51.9250, lon: 4.4690 },
   { name: 'Soest', lat: 52.1740, lon: 5.2920 },
+  { name: 'Utrecht', lat: 52.0894, lon: 5.1098 },
   { name: 'Veenendaal', lat: 52.0293, lon: 5.5622 },
   { name: 'Zeist', lat: 52.0894, lon: 5.2333 },
   { name: 'Zwolle', lat: 52.5050, lon: 6.0915 },

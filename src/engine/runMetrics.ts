@@ -67,15 +67,25 @@ export interface BlockOptions {
   untilSec?: number;
   // Every piece within plus or minus this gradient, percent.
   maxGradePct: number;
-  // The pace of the pieces varies at most this much, percent of the mean.
+  // The smoothed pace (`PACE_SMOOTH_SLICES` pieces around each piece) varies
+  // at most this much over the block, highest minus lowest, percent of the mean.
   maxPaceSpreadPct: number;
+  // The pace of the single pieces varies at most this much, the coefficient of
+  // variation in percent: intervals that the smoothing would even out stay out.
+  maxPaceCvPct: number;
 }
 
 // Own assumptions: 15 minutes, after the first 10, 2 percent, 8 percent
 // (Nuuttila 2022 measured minute 5 to 10 of a flat warm-up to keep drift out).
-export const EFFICIENCY_BLOCK: BlockOptions = { minSec: 15 * 60, afterSec: 10 * 60, maxGradePct: 2, maxPaceSpreadPct: 8 };
+// The spread is read on the smoothed pace since I-227: GPS and stride noise
+// make single pieces of a minute and a half differ 15 to 20 percent on a flat,
+// easy run, and the raw spread broke every block before 15 minutes.
+export const EFFICIENCY_BLOCK: BlockOptions = { minSec: 15 * 60, afterSec: 10 * 60, maxGradePct: 2, maxPaceSpreadPct: 8, maxPaceCvPct: 8 };
 // For drift: 45 minutes in a row after the warm start, 3 percent.
-export const DRIFT_BLOCK: BlockOptions = { minSec: 45 * 60, afterSec: 10 * 60, maxGradePct: 3, maxPaceSpreadPct: 8 };
+export const DRIFT_BLOCK: BlockOptions = { minSec: 45 * 60, afterSec: 10 * 60, maxGradePct: 3, maxPaceSpreadPct: 8, maxPaceCvPct: 8 };
+// The pace of a piece is smoothed over this many pieces, centred, inside the
+// run of eligible pieces (a hill next to the block never leaks in).
+export const PACE_SMOOTH_SLICES = 5;
 // The efficiency of a long run is read on its first 40 minutes when those were flat.
 export const LONG_RUN_EFFICIENCY_WINDOW_SEC = 40 * 60;
 
@@ -113,25 +123,48 @@ export function steadyBlock(detail: ActivityDetail, opts: BlockOptions): SteadyB
     if (opts.untilSec !== undefined && starts[i] + s.sec > opts.untilSec + 1) return false;
     return (Math.abs(s.gainM - s.lossM) / s.distanceM) * 100 <= opts.maxGradePct;
   });
+  // The smoothed pace: time over distance of up to five pieces around each
+  // piece, never across a piece that is not eligible.
+  const half = Math.floor(PACE_SMOOTH_SLICES / 2);
+  const smooth = slices.map((_, k) => {
+    if (!eligible[k]) return undefined;
+    let sec = slices[k].sec;
+    let dist = slices[k].distanceM;
+    for (const step of [-1, 1]) {
+      for (let d = 1, m = k + step; d <= half && m >= 0 && m < slices.length && eligible[m]; d++, m += step) {
+        sec += slices[m].sec;
+        dist += slices[m].distanceM;
+      }
+    }
+    return (sec / dist) * 1000;
+  });
   let best: { from: number; to: number; sec: number } | undefined;
   for (let i = 0; i < slices.length; i++) {
     if (!eligible[i]) continue;
     let lo = Infinity;
     let hi = -Infinity;
+    let sumSmooth = 0;
     let sumPace = 0;
+    let sumSq = 0;
     let sec = 0;
     for (let j = i; j < slices.length && eligible[j]; j++) {
-      const pace = slicePace(slices[j]) as number;
-      const nlo = Math.min(lo, pace);
-      const nhi = Math.max(hi, pace);
+      const sm = smooth[j] as number;
+      const nlo = Math.min(lo, sm);
+      const nhi = Math.max(hi, sm);
       const n = j - i + 1;
-      const mean = (sumPace + pace) / n;
+      const mean = (sumSmooth + sm) / n;
       if (((nhi - nlo) / mean) * 100 > opts.maxPaceSpreadPct) break;
       lo = nlo;
       hi = nhi;
+      sumSmooth += sm;
+      const pace = slicePace(slices[j]) as number;
       sumPace += pace;
+      sumSq += pace * pace;
       sec += slices[j].sec;
-      if (sec >= opts.minSec && (!best || sec > best.sec)) best = { from: i, to: j + 1, sec };
+      if (sec < opts.minSec || (best && sec <= best.sec)) continue;
+      const m = sumPace / n;
+      const cv = (Math.sqrt(Math.max(0, sumSq / n - m * m)) / m) * 100;
+      if (cv <= opts.maxPaceCvPct) best = { from: i, to: j + 1, sec };
     }
   }
   if (!best) return undefined;

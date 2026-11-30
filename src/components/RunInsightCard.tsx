@@ -4,6 +4,8 @@
 // van "Let op" en heeft geen blad. Alleen woorden: geen icoon, geen kleurvlak, geen pijltje.
 // Staat er niets te zeggen, dan geen kaart, behalve de ene zin met de reden als iets niet te
 // vergelijken was. Besluit: docs/beslissingen/2026-10-22-loopinzicht.md.
+// Ook bovenaan het logblad (I-225, `place="sheet"`): daar zonder opkomen en zonder de rem,
+// want een oud log terugkijken mag niet tellen als getoond na een training.
 
 import { useState } from 'react';
 import { insightRows, type InsightLine } from '../engine/runInsight';
@@ -11,8 +13,8 @@ import { useRunInsight } from './useRunInsight';
 import { RunInsightSheet } from './RunInsightSheet';
 import { Card, InfoButton } from './ui';
 
-export function RunInsightCard({ logId, delayMs = 640 }: { logId: string | undefined; delayMs?: number }) {
-  const { insight } = useRunInsight(logId);
+export function RunInsightCard({ logId, delayMs = 640, place = 'moment' }: { logId: string | undefined; delayMs?: number; place?: 'moment' | 'sheet' }) {
+  const { insight } = useRunInsight(logId, { brake: place === 'moment' });
   const [open, setOpen] = useState<InsightLine | null>(null);
   if (!insight) return null;
   const rows = insightRows(insight);
@@ -20,7 +22,7 @@ export function RunInsightCard({ logId, delayMs = 640 }: { logId: string | undef
   const notCompared = (insight.notCompared ?? []).map((n) => n.text);
   return (
     <>
-      <div className="completion-rise mt-3" style={{ '--d': `${delayMs}ms` } as React.CSSProperties}>
+      <div className={place === 'moment' ? 'completion-rise mt-3' : 'mt-3'} style={place === 'moment' ? ({ '--d': `${delayMs}ms` } as React.CSSProperties) : undefined}>
       <Card className="!py-1">
         {rows.length === 0 ? (
           <p className="py-3 text-[14.5px] leading-snug" style={{ color: 'var(--color-ink)' }}>{insight.note}</p>

@@ -213,6 +213,41 @@ describe('a long run: drift', () => {
   });
 });
 
+describe('a long run without a flat, easy stretch (I-225)', () => {
+  const long = { ...EASY, minutes: 85 };
+  const history = () =>
+    ['2026-10-02', '2026-10-06', '2026-10-10', '2026-10-14'].map((date, i) => runLog({ id: `l${i}`, date, spec: { ...long, seed: i + 3 }, templateId: 'tpl_long_run', conditions: cool, strap: true }));
+  const hilly = (over: Partial<RunSpec> = {}) =>
+    runLog({ id: 's', date: DATE, spec: { ...long, grade: (m) => 0.05 * Math.sin(m / 3), seed: 99, ...over }, templateId: 'tpl_long_run', conditions: cool, strap: true });
+
+  it('gives the own figures of the run, the dry fact first', () => {
+    const r = insight(hilly(), history());
+    expect(r.better).toBeUndefined();
+    expect(r.watch).toBeUndefined();
+    expect(r.note).toMatch(/^Je liep \d+,\d km in 85 min zonder stilstaan, gemiddeld \d:\d\d per km, hartslag gemiddeld 14\d\. Een vlak, rustig stuk van 15 minuten zat er niet in, dus geen vergelijking met je laatste lopen\.$/);
+    expect(r.note).not.toMatch(/[\u2013\u2014]/);
+  });
+
+  it('keeps the old reason for a long run without a heart rate: the heart rate is why, not the route', () => {
+    const flat = runLog({ id: 's', date: DATE, spec: { ...long, hr: null, seed: 99 }, templateId: 'tpl_long_run', conditions: cool, strap: true });
+    expect(insight(flat, history()).note ?? '').not.toMatch(/^Je liep/);
+    expect(insight(hilly({ hr: null }), history()).note ?? '').not.toMatch(/^Je liep/);
+  });
+
+  it('keeps the comparison for a flat long run with GPS noise between the pieces (I-227)', () => {
+    const pattern = [0.08, -0.06, 0.02, -0.09, 0.05, 0, -0.03, 0.07, -0.05, 0.01];
+    const noisy = (m: number) => 360 * (1 + pattern[Math.floor((m * 60) / 106.25) % pattern.length]);
+    const r = insight(runLog({ id: 's', date: DATE, spec: { ...long, pace: noisy, seed: 99 }, templateId: 'tpl_long_run', conditions: cool, strap: true }), history());
+    expect(r.note ?? '').not.toContain('vlak, rustig stuk');
+    expect(r.notCompared ?? []).toEqual([]);
+  });
+
+  it('is no long run, so no figures: a short hilly run keeps the old sentence', () => {
+    const r = insight(subjectOf({ ...EASY, grade: (m) => 0.05 * Math.sin(m / 3) }), earlierLogs(EASY));
+    expect(r.note ?? '').not.toMatch(/^Je liep/);
+  });
+});
+
 describe('a tocht: climbing and descending', () => {
   const grade = (m: number) => (m < 15 ? 0 : m < 45 ? 0.12 : m < 60 ? 0 : m < 85 ? -0.1 : 0);
   const hike = (pace: number, over: { hr?: number; descentSlow?: boolean } = {}): RunSpec => ({

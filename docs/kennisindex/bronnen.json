@@ -5302,6 +5302,16 @@
     "docs/beslissingen/2026-10-22-macrofactor-leidend-voor-kracht.md",
     "docs/beslissingen/2026-10-25-macrofactor-workouts-tijdelijk.md"
    ]
+  },
+  "docs/beslissingen/2026-11-30-vlak-stuk-afgevlakt-tempo.md": {
+   "onderwerpen": [
+    "lopen-en-tests"
+   ],
+   "kern": "Het vlakke, rustige stuk voor efficiëntie en drift meet de tempospreiding op tempo afgevlakt over vijf stukjes plus een variatiecoëfficiënt van hoogstens 8 procent (I-227); een lange duurloop zonder zo'n stuk krijgt zijn eigen cijfers en het loopinzicht staat ook in het logblad (I-225).",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-10-22-loopinzicht.md"
+   ]
   }
  }
 }
