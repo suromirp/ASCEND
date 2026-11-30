@@ -35,3 +35,4 @@ Lees dit en CLAUDE.md. `eigenaar.md` en `docs/backlog.md` niet lezen, alleen gre
 - I-233 eigenaar: Chrome-versie niet laten tekortkomen; beide wegen bouwen. Idee: één gewoon-JS weermeldingsscript voor service worker en Capacitor Background Runner, zodat de logica niet drie keer bestaat. Grenzen Chrome: tijd bepaalt Chrome, geen widget.
 - I-232: Warden akkoord met Moet (overLimit centraal, ook plekken, Briefing, avond ervoor), Lookout groen; bouwer werkt de Moet af. I-234 (plate-loaded chest press) tweede bouwer in ../proef-i234.
 - I-234 eigenaar: twee oefeningen (Plate-Loaded Machine Chest Press en Plate-Loaded Vertical Chest Press). I-235 (correctie 'Dit was eigenlijk' plus blok 'Ook op een ander toestel'): eigenaar koos allebei; Pathfinder vooraf, bouwen na I-234; besluit nodig voor de zesde uitzondering.
+- I-236 (later): persoonlijke verhouding tussen verwante toestellen als startadvies, na I-235.
