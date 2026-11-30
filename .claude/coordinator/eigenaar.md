@@ -46,15 +46,18 @@ Sinds: 23 november.
 
 ## Stuk of vast
 
-- Vandaag een rustdag na een week niets (I-144): wordt nagespeeld en hersteld, voorrang boven bundel 9.
-
+- De ochtendkaart verdwijnt na Alles normaal (I-226): BB herstelt het nu.
 
 ## Loopt
 
-- Bundel 9 (I-14, I-18, I-23, I-34): vier ontwerpen klaar. Beginnersladder gebouwd, wordt nagekeken; Eén plan en Losse sport worden gebouwd.
-- Graphify, eerlijke proef: zodra de lijst leeg is. De koppeling alleen op een proefbranch, drie echte taken met en zonder graaf; daarna beslist u.
+- BB, Sherpa Vandaag: ochtendkaart blijft na het antwoord (I-226), daarna coachregel en citaat als één tip (I-229).
+- CC, Sherpa Route: de lus voor een looptraining nooit langer dan de duur, tempo uit uw gewone lopen (I-230).
 
 ## Net live
+
+### 30 november (nacht)
+- Loopinzicht (I-227, I-225): een vlak, rustig stuk wordt nu gemeten op afgevlakt tempo, dus GPS-ruis breekt het niet meer af; uw lange duurloop van gisteren krijgt een vergelijking. Het loopinzicht staat nu ook bovenaan het logblad, en een lange duurloop zonder vlak stuk krijgt een zin met uw eigen cijfers.
+- Thuisplaatsen (I-228): de lijst staat op alfabet en de tests rekenen vanuit een andere stad.
 
 ### 29 november (late avond)
 - Zonedoel (I-224): bij een loop met zone staat nu alleen die zone, met het midden als mikpunt ("Zone 2, mik op 152"). Het blad Zones houdt de volle bereiken; het horloge en opgeslagen doelen zijn niet veranderd.
