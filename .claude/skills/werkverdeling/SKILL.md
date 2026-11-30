@@ -9,6 +9,16 @@ De coördinator kiest met deze tabel, niet op gevoel en niet met een aparte keuz
 weer tokens). Start een helper altijd als zijn rol (`subagent_type`), nooit als `general-purpose`:
 die erft het model van de coördinator.
 
+## Beslisvolgorde (besluit 2026-11-30-werkverdeling-per-taak.md, lees dit eerst)
+
+1. Is het stuk of vraagt de eigenaar het nu? Nee: naar de Inbox en het bouwmoment. Ja: benoem dat je tussendoor bouwt.
+2. Raakt het planner, opslag, migraties of historie? Ja: Sherpa op opus, plan eerst langs Warden op opus; losse chat alleen bij opslag of migraties.
+3. Is het een tekst, label, één regel of kleine bug? Ja: de coördinator zelf, met de controles en één screenshot.
+4. Anders: één Sherpa op sonnet in de chat, in een eigen worktree; Lookout op sonnet; Warden op sonnet als de engine geraakt wordt; Pathfinder vooraf alleen bij een nieuw scherm of nieuwe flow.
+5. Geef `model` nooit hoger mee dan de rol in `.claude/agents/` zegt, tenzij stap 2 geldt.
+6. Na afloop: één regel in het kostenlogboek met tokens en duur uit de melding (`subagent_tokens`, `duration_ms`). "n.b." mag niet; een losse chat meet je met `get_session` of je schat en zet er "schatting" bij.
+7. Maandag: vergelijk de week met de vorige en stel deze volgorde of de tabel bij, met de reden in de commit.
+
 ## Zuinige stand (eigenaar 21 november, gaat voor alles hieronder)
 
 Besluit `docs/beslissingen/2026-11-21-zuinige-stand.md`. De eigenaar ging te snel door zijn abonnement.

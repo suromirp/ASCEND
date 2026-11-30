@@ -14,6 +14,7 @@ Gemaakt met `npm run kennisindex`. Het overzicht staat in [README.md](README.md)
 
 Nieuwste eerst. Bij een besluit staat welk later besluit het aanvult.
 
+- 2026-11-30 [Werkverdeling per taak, met meten](../beslissingen/2026-11-30-werkverdeling-per-taak.md): Per soort taak liggen vorm, model en poorten vast in de skill werkverdeling met een beslisvolgorde; elke regel in het kostenlogboek krijgt tokens en duur, nooit n.b.; de maandagcheck stelt de tabel bij op grond van het logboek.
 - 2026-11-23 [Zuinige start van de coördinator](../beslissingen/2026-11-23-zuinige-start-coordinator.md): De coördinator wisselt bij ongeveer 200k context of na drie bundels; bij de start alleen CLAUDE.md en het blok Start van de overdracht (hoogstens 3 KB), `werkwijze.md` alleen bij nodig, backlog en `eigenaar.md` alleen met grep; helpers antwoorden in hoogstens tien regels.
 - 2026-11-23 [Zuinig, een proef: coördinator op Sonnet, bouwen op het bouwmoment](../beslissingen/2026-11-23-zuinig-proef.md): Proef: de coördinator draait op Sonnet, bouwers en Warden aan engine, opslag of planning op Opus; bouwen alleen op het bouwmoment, tussendoor alleen wat stuk is; meldingen en wissel via de nieuwe chat ASCEND. Status: aangenomen (proef).
 - 2026-11-21 [Zuinige stand](../beslissingen/2026-11-21-zuinige-stand.md): Zuinige stand: bouwer en Warden op Sonnet, Opus alleen voor planner, opslag, migraties en historie, Fable alleen op verzoek; poorten naar risico, één Warden en één Lookout per bouwmoment, bouwen alleen op het bouwmoment. Aangevuld door: 2026-11-23-zuinig-proef.

@@ -5323,6 +5323,16 @@
    "vultAan": [
     "docs/beslissingen/2026-10-22-loopinzicht.md"
    ]
+  },
+  "docs/beslissingen/2026-11-30-werkverdeling-per-taak.md": {
+   "onderwerpen": [
+    "werkwijze"
+   ],
+   "kern": "Per soort taak liggen vorm, model en poorten vast in de skill werkverdeling met een beslisvolgorde; elke regel in het kostenlogboek krijgt tokens en duur, nooit n.b.; de maandagcheck stelt de tabel bij op grond van het logboek.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-21-zuinige-stand.md"
+   ]
   }
  }
 }
