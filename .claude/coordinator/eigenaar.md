@@ -50,7 +50,8 @@ Niets.
 
 ## Loopt
 
-Niets.
+- DD, Sherpa Logblad: Beter en Let op in dezelfde kaart als doel en benen, ook bovenaan het logblad (I-34).
+- EE, Sherpa Vandaag: Training bekijken op Vandaag en kleine opruimpunten (I-34).
 
 ## Net live
 
