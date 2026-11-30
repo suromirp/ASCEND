@@ -22,7 +22,7 @@ import { judgmentOptions, pacesFromLogs } from '../engine/testJudgment';
 import { loadBodyKg } from '../engine/weightTrend';
 import { firstLoopStyle, roundStart, routeTarget, runPaceSecKm, walkKind } from '../engine/routeTarget';
 import { mapAgeLine, plansWithPriority, renotedProposal, searchLines, type LoopPriority, type PlanOutcome } from '../engine/routePlanner';
-import { driveLimitMinutes, loopChoiceRows, outdoorPlus, ascentLengthFor, resolveAscentLean, resolveDriveLimit, resolveLoopPriority, type LoopChoiceRow, type OutdoorPlus } from '../engine/routeClimbPlan';
+import { driveLimitMinutes, loopChoiceRows, outdoorPlus, ascentLengthFor, resolveRunOver, resolveAscentLean, resolveDriveLimit, resolveLoopPriority, type LoopChoiceRow, type OutdoorPlus } from '../engine/routeClimbPlan';
 import { mapMissing, mapRetryLine, type MapRetryState } from '../engine/routeSheet';
 import { retryRouteMap } from '../storage/routeMapRetry';
 import type { TerrainFailure } from '../models/nearbyTerrain';
@@ -255,7 +255,11 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   // Een wandeltraining rekent met je lichaamsgewicht voor de rugzak op je eigen klimtempo (engine/hikeTarget.ts).
   // Eén keer per training, logs of instellingen: het klimtempo en de testtempo's lopen alle logs door.
   const trainingTarget = useMemo(
-    () => walk ?? routeTarget({ template, date, program, logs: sessionLogs, testPace: pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces?.easy, bodyKg: loadBodyKg(settings), ...(modalityKey ? { modalityKey } : {}) }),
+    () => {
+      const base = walk ?? routeTarget({ template, date, program, logs: sessionLogs, testPace: pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces?.easy, bodyKg: loadBodyKg(settings), ...(modalityKey ? { modalityKey } : {}) });
+      // Een looptraining: hoeveel langer de lus mag zijn (instelling Lus mag langer zijn); een wandeling houdt zijn regel.
+      return base.minutes === undefined && !base.plannedWalk ? { ...base, overLimit: resolveRunOver(settings.routeRunOver) } : base;
+    },
     [walk, template, date, program, sessionLogs, settings, modalityKey],
   );
   // De eerste lus volgt de training: Heen en weer bij herhalingen op een helling, anders de instelling Soort lus.

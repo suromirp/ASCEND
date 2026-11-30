@@ -254,6 +254,17 @@ export const VANDAAG_CHOICES = {
       { value: 2, label: '2 keer', note: 'Meer hoogtemeters, een veel langere lus', short: '2 keer' },
     ],
   }),
+  lusLanger: def({
+    group: 'Vandaag en meldingen',
+    title: 'Lus mag langer zijn',
+    line: 'Hoeveel langer dan je afstand een lus voor een looptraining mag zijn. Een wandeling houdt altijd 12 procent, daar gaat de tijd voor. Zonder keuze: bij lopen 3 procent.',
+    advice: 0.03 as 0.03 | 0.08 | 0.12,
+    options: [
+      { value: 0.03, label: 'Precies de duur (3 procent)', note: 'De duur gaat voor, de lus past bij je tijd', short: '3 procent' },
+      { value: 0.08, label: 'Iets langer (8 procent)', note: 'Vaker een lus die past, een stukje langer', short: '8 procent' },
+      { value: 0.12, label: 'Ruim (12 procent)', note: 'De meeste lussen passen, soms langer dan je tijd', short: '12 procent' },
+    ],
+  }),
   hoogteTwijfel: def({
     group: 'Vandaag en meldingen',
     title: 'Hoogtemeters bij twijfel',
@@ -856,6 +867,16 @@ export const VANDAAG: SettingDef[] = [
     note: 'Bij Hoogtemeters halen herhaalt Heen en weer de helling bij een heuveltraining tot je hoogtemeters gehaald zijn, maar de lus wordt hoogstens zoveel keer de afstand van je training. Stopt hij op die grens, dan zegt een regel bij de lus dat. Het advies is 1,3 keer.',
     keywords: ['route', 'lus', 'hoogtemeters', 'afstand', 'langer', 'simpel', 'helling', 'herhalingen', 'grens'],
     choice: { key: 'langerVoorHoogte', def: VANDAAG_CHOICES.langerVoorHoogte },
+    showWhen: [B.route],
+  },
+  {
+    id: 'lus-langer',
+    page: 'vandaag',
+    place: { in: 'bundel-weer' },
+    title: 'Lus mag langer zijn',
+    note: 'Een lus voor een looptraining mag hoogstens zoveel procent langer zijn dan je afstand, anders zoekt ASCEND verder en zegt een regel bij de lus dat hij langer is. Een wandeling houdt altijd 12 procent. Zonder keuze geldt bij lopen 3 procent.',
+    keywords: ['route', 'lus', 'afstand', 'langer', 'lopen', 'duur', 'procent', 'grens'],
+    choice: { key: 'lusLanger', def: VANDAAG_CHOICES.lusLanger },
     showWhen: [B.route],
   },
   {

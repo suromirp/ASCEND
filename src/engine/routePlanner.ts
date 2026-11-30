@@ -160,7 +160,10 @@ export const aimWord = (target: Pick<RouteTarget, 'plannedWalk'> | undefined): s
 
 export const tooShort = (p: Pick<RouteProposal, 'distanceM'>, target: RouteTarget): boolean => p.distanceM < target.distanceKm * 1000 * (1 - SHORT_LIMIT);
 // De afstand past: niet meer dan SHORT_LIMIT korter en niet meer dan CLOSE_ENOUGH langer.
-export const fitsDistance = (p: Pick<RouteProposal, 'distanceM'>, target: RouteTarget): boolean => !tooShort(p, target) && p.distanceM <= target.distanceKm * 1000 * (1 + CLOSE_ENOUGH);
+// Hoeveel langer een lus mag zijn: bij een looptraining de instelling Lus mag langer zijn (RouteTarget.overLimit), bij een
+// wandeling altijd CLOSE_ENOUGH (I-232).
+export const overLimitOf = (target: Pick<RouteTarget, 'minutes' | 'overLimit'>): number => (target.minutes !== undefined ? CLOSE_ENOUGH : target.overLimit ?? CLOSE_ENOUGH);
+export const fitsDistance = (p: Pick<RouteProposal, 'distanceM'>, target: RouteTarget): boolean => !tooShort(p, target) && p.distanceM <= target.distanceKm * 1000 * (1 + overLimitOf(target));
 
 // Zoveel doodlopende stukken hoort een lus te hebben: heen en terug (Simpel) één, een lus geen.
 export const allowedDeadEnds = (style: RouteProposal['style']): number => (style === 'simple' ? 1 : 0);
@@ -1128,7 +1131,7 @@ export function proposalNotes(p: RouteProposal, target: RouteTarget, climbMarked
   // Een wandeling is een duur: te lang zegt de tijd, in amber (loopLines), niet de kilometers.
   else if (walk && walkTooLong(p, target)) notes.push(longerWalkLine(loopMinutes(p, target) as number, target.minutes as number));
   else if (shortBy > 0) notes.push(`${km(shortBy * 100)} korter dan ${aimWord(target)}. Tot ${formatNumberNL(Math.round(SHORT_LIMIT * 100), 0)} procent korter is goed genoeg.`);
-  else if (!walk && p.distanceM > d * (1 + CLOSE_ENOUGH)) notes.push(`Langer dan de ${formatNumberNL(target.distanceKm, 1)} km van ${aimWord(target)}.`);
+  else if (!walk && p.distanceM > d * (1 + overLimitOf(target))) notes.push(`Langer dan de ${formatNumberNL(target.distanceKm, 1)} km van ${aimWord(target)}.`);
   const over = ascentOverLine(p, target);
   if (over) notes.push(over);
   if (p.ascentCapped) notes.push(p.ascentCapRepeats ? ascentRepeatsLine(target) : ascentCappedLine(target, p.ascentCapFactor));

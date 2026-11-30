@@ -91,6 +91,10 @@ export interface RouteTarget {
   // zonder herhalingen op een helling, en het Rondje staat eerst (I-173). Afwezig: zonder hoogtemeters, of een doel
   // van voor dit veld; dan de oude regel. Alleen in het geheugen.
   hillRepeats?: boolean;
+  // Hoeveel een lus bij een looptraining langer dan de afstand mag zijn (0,03 is 3 procent; instelling Lus mag langer
+  // zijn, engine/routeClimbPlan.ts#resolveRunOver). Afwezig: CLOSE_ENOUGH. Een wandeling houdt CLOSE_ENOUGH, de duur
+  // zegt daar de rest. Alleen in het geheugen.
+  overLimit?: number;
 }
 
 // Het wandeltempo van een lus: vlak, omhoog en omlaag, op je eigen klimtempo of op de wandelnorm.

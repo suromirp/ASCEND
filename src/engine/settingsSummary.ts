@@ -34,7 +34,7 @@ import { resolveRouteStart } from './routeStart';
 import { resolveMapGround } from './routeMap';
 import { resolveRouteSearch } from './routeSearchSetting';
 import { resolveWalkKm } from './walkPlan';
-import { resolveAscentLean, resolveHeightCheckMode, resolveAscentLength, resolveDriveLimit, resolveLoopPrioritySetting } from './routeClimbPlan';
+import { resolveRunOver, resolveAscentLean, resolveHeightCheckMode, resolveAscentLength, resolveDriveLimit, resolveLoopPrioritySetting } from './routeClimbPlan';
 import { matchTodayProfile, TODAY_PROFILE_SHORT } from './settingsProfiles';
 import { SHOW_WHEN, isRowShown, type RowContext, type SettingsPageId } from '../data/settingsLayout';
 import { ADVICE_SPECS, countDifferences, fromStart } from './settingsDiff';
@@ -1064,6 +1064,9 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
     case 'langer-voor-hoogte':
       // Zonder keuze geldt een advies per soort (routeClimbPlan.ts#ascentLengthFor): lopen 1, wandelen 1,3.
       return { value: s.routeAscentLength === undefined ? 'Lopen 1, wandelen 1,3' : choiceShort('langerVoorHoogte', resolveAscentLength(s.routeAscentLength)) };
+    case 'lus-langer':
+      // Zonder keuze geldt lopen 3 procent, wandelen 12 (routePlanner.ts#overLimitOf).
+      return { value: s.routeRunOver === undefined ? 'Lopen 3 procent, wandelen 12' : choiceShort('lusLanger', resolveRunOver(s.routeRunOver)) };
     case 'hoogte-twijfel':
       return { value: choiceShort('hoogteTwijfel', resolveAscentLean(s.routeAscentLean)) };
     case 'hoogte-ijken':

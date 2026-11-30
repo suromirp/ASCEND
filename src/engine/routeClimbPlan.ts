@@ -43,6 +43,14 @@ export const RUN_ASCENT_LENGTH_ADVICE: AscentLengthSetting = 1;
 export const ascentLengthFor = (raw: unknown, run: boolean): AscentLengthSetting =>
   ASCENT_LENGTH_VALUES.includes(raw as AscentLengthSetting) ? (raw as AscentLengthSetting) : run ? RUN_ASCENT_LENGTH_ADVICE : ASCENT_LENGTH_ADVICE;
 
+// Lus mag langer zijn (I-232): hoeveel een lus bij een looptraining langer dan de afstand mag zijn, als deel van die
+// afstand. Advies 3 procent (de duur gaat voor, I-230). Een wandeling houdt 12 procent (routePlanner.ts#CLOSE_ENOUGH).
+// Iets anders, of geen veld in een oude back-up, geeft het advies.
+export type RunOverSetting = 0.03 | 0.08 | 0.12;
+export const RUN_OVER_ADVICE: RunOverSetting = 0.03;
+export const RUN_OVER_VALUES: readonly RunOverSetting[] = [0.03, 0.08, 0.12];
+export const resolveRunOver = (raw: unknown): RunOverSetting => (RUN_OVER_VALUES.includes(raw as RunOverSetting) ? (raw as RunOverSetting) : RUN_OVER_ADVICE);
+
 // Hoogtemeters bij twijfel (routePlanner.ts#ascentMiss en #repeatsForAscent): iets anders, of geen veld, geeft het advies.
 export const ASCENT_LEAN_VALUES: readonly AscentLean[] = ['more', 'exact', 'less'];
 export const resolveAscentLean = (raw: unknown): AscentLean => (ASCENT_LEAN_VALUES.includes(raw as AscentLean) ? (raw as AscentLean) : ADVISED_ASCENT_LEAN);
