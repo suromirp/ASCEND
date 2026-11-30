@@ -57,7 +57,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function card(id: string, { quickComplete = false, coachLine }: { quickComplete?: boolean; coachLine?: string } = {}) {
+function card(id: string, { quickComplete = false }: { quickComplete?: boolean } = {}) {
   const template = tpl(id);
   const session: PlannedSession = { id: `ps-${id}`, templateId: id, scheduledDate: TODAY, status: 'planned' } as PlannedSession;
   const fullDuration = resolveEffectiveFullDuration(template, TODAY, program.program);
@@ -75,7 +75,6 @@ function card(id: string, { quickComplete = false, coachLine }: { quickComplete?
         paceNote: facts.paceNote,
         zone: zoneOfTemplate(template, TODAY, program.program, program.templates),
         quickComplete,
-        coachLine,
         onStart: () => undefined,
         onLog: () => undefined,
         onShowPlan: () => undefined,
@@ -178,13 +177,7 @@ describe('het tempo bij een training met een Briefing', () => {
   });
 });
 
-describe('de coachregel en opwarmen staan onder de knop', () => {
-  it('de tip komt na de hoofdknop en Verplaatsen', () => {
-    const html = card('tpl_easy_run', { coachLine: 'Rustig blijven, ook bergop.' });
-    expect(html.indexOf('Rustig blijven, ook bergop.')).toBeGreaterThan(html.indexOf('mx-primary'));
-    expect(html.indexOf('Rustig blijven, ook bergop.')).toBeGreaterThan(html.indexOf('>Verplaatsen<'));
-    expect(html).not.toMatch(/border-color:var\(--color-action\)[^"]*"[^>]*>Rustig blijven/);
-  });
+describe('opwarmen staat onder de knop', () => {
   it('opwarmen bij kracht na de knop, met het vlammetje gedempt', () => {
     const html = card('tpl_lower_a');
     expect(html.indexOf('Opwarmen')).toBeGreaterThan(html.indexOf('Training starten'));

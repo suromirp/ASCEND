@@ -143,7 +143,7 @@ export function ChoiceList<T extends string | number>({
 }: {
   label: string;
   options: ChoiceOption<T>[];
-  value: T;
+  value: T | undefined;
   advice?: T;
   onPick: (value: T) => void;
 }) {
@@ -192,7 +192,8 @@ export function ChoiceSheet<T extends string | number>({
   title: string;
   line?: string;
   options: ChoiceOption<T>[];
-  value: T;
+  // Zonder waarde staat er niets gekozen (bij een advies dat per soort verschilt).
+  value: T | undefined;
   advice?: T;
   helpKey?: string;
   onPick: (value: T) => void;
