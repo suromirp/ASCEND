@@ -80,7 +80,6 @@ export function TodayMissionCard({
   suggestions,
   onPickSuggestion,
   originalDate,
-  coachLine,
   weatherSlot,
   session,
   onShorter,
@@ -105,9 +104,7 @@ export function TodayMissionCard({
   suggestions: MoveSuggestion[];
   onPickSuggestion: (suggestion: MoveSuggestion) => void;
   originalDate?: string;
-  // engine/coach.ts#coachLineForToday
-  coachLine?: string;
-  // Hier komt de weerregel (WeatherLine) tussen de coachregel en de knop.
+  // Hier komt de weerregel (WeatherLine).
   weatherSlot?: ReactNode;
   // De geplande training zelf: voor de regel over het horloge.
   session?: PlannedSession;
@@ -325,13 +322,6 @@ export function TodayMissionCard({
 
       {/* Opwarmen bij kracht opent een blad: onder de knop, zodat de knop boven de vouw staat. */}
       <WarmupRow template={template} quiet />
-
-      {/* De coachregel is een tip (regel 6): onder de knop, zodat de missie en de knop boven de vouw staan. */}
-      {coachLine && (
-        <p className="border-l-2 pl-3 text-[15px] leading-snug" style={{ borderColor: 'var(--color-card-border)', color: 'var(--color-ink)' }}>
-          {coachLine}
-        </p>
-      )}
 
       {showMenu && (
         <TodaySheet

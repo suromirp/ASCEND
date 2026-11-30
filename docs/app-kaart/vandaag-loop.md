@@ -21,7 +21,6 @@ minuten
 [knop: Gedaan]
 [knop: Verplaatsen]
 [knop: Niet fit?]
-De langste loop van de week. Rustig, op vermoeide benen is precies de bedoeling; wandelen bergop mag.
 
 --- kaart 3 ---
 Goedemorgen
@@ -61,5 +60,7 @@ Je hebt hier nog niets voor gelogd. Ging hij niet door, dan komt hij op overgesl
 
 --- kaart 8 ---
 [knop: 13 trainingen alleen hierBack-up]
-[knop: “Look within. Within is the fountain of good, and it will ever bubble up, if thou wilt ever dig.”] (aria: Nederlandse vertaling tonen)
-[knop: Marcus Aurelius · Meditations 7.59]
+
+--- kaart 9 ---
+Tip voor vandaag
+De langste loop van de week. Rustig, op vermoeide benen is precies de bedoeling; wandelen bergop mag.

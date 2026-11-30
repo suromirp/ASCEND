@@ -58,9 +58,9 @@ Wanneer adviseert de app de rit
 [knop: Langer maken voor de rit, Aan]
 Langer maken voor de rit
 Aan
-[knop: Langer voor hoogtemeters, 1,3 keer]
+[knop: Langer voor hoogtemeters, Lopen 1, wandelen 1,3]
 Langer voor hoogtemeters
-1,3 keer
+Lopen 1, wandelen 1,3
 [knop: Hoogtemeters bij twijfel, Iets meer]
 Hoogtemeters bij twijfel
 Iets meer

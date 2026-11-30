@@ -26,7 +26,7 @@ import { resolveRouteStart } from '../../../engine/routeStart';
 import { groundSettings, resolveMapGround } from '../../../engine/routeMap';
 import { resolveRouteSearch } from '../../../engine/routeSearchSetting';
 import { resolveWalkKm } from '../../../engine/walkPlan';
-import { resolveAscentLean, resolveHeightCheckMode, resolveAscentLength, resolveDriveLimit, resolveLoopPrioritySetting } from '../../../engine/routeClimbPlan';
+import { resolveAscentLean, resolveHeightCheckMode, ASCENT_LENGTH_VALUES, resolveDriveLimit, type AscentLengthSetting, resolveLoopPrioritySetting } from '../../../engine/routeClimbPlan';
 import { RouteStartFooter } from './RouteStartFooter';
 import { BundleSheet } from './BundleSheet';
 import { ChoiceFromDef } from './ChoiceFromDef';
@@ -226,7 +226,7 @@ export function VandaagGroup({ facts, reload, sheet, setSheet }: GroupProps) {
       {inner === 'langer-voor-rit' && <ChoiceFromDef def={CHOICES.langerVoorRit} value={resolveLongerForDrive(settings.routeLongerForDrive)} onPick={(v) => void updateSettings({ routeLongerForDrive: v })} onClose={closeInner} />}
       {inner === 'hoogte-twijfel' && <ChoiceFromDef def={CHOICES.hoogteTwijfel} value={resolveAscentLean(settings.routeAscentLean)} onPick={(v) => void updateSettings({ routeAscentLean: v })} onClose={closeInner} />}
       {inner === 'hoogte-ijken' && <ChoiceFromDef def={CHOICES.hoogteIjken} value={resolveHeightCheckMode(settings.routeHeightCheck)} onPick={(v) => void updateSettings({ routeHeightCheck: v })} onClose={closeInner} />}
-      {inner === 'langer-voor-hoogte' && <ChoiceFromDef def={CHOICES.langerVoorHoogte} value={resolveAscentLength(settings.routeAscentLength)} onPick={(v) => void updateSettings({ routeAscentLength: v })} onClose={closeInner} />}
+      {inner === 'langer-voor-hoogte' && <ChoiceFromDef def={CHOICES.langerVoorHoogte} value={ASCENT_LENGTH_VALUES.includes(settings.routeAscentLength as AscentLengthSetting) ? (settings.routeAscentLength as AscentLengthSetting) : undefined} noAdviceTag onPick={(v) => void updateSettings({ routeAscentLength: v })} onClose={closeInner} />}
       {inner === 'wandel-afstand' && <ChoiceFromDef def={CHOICES.wandelAfstand} value={resolveWalkKm(settings.walkPlanKm)} onPick={(v) => void updateSettings({ walkPlanKm: v })} onClose={closeInner} />}
       {inner === 'route-zoeken' && <ChoiceFromDef def={CHOICES.routeZoeken} value={resolveRouteSearch(settings.routeSearch)} onPick={(v) => void updateSettings({ routeSearch: v })} onClose={closeInner} />}
       {inner === 'route-kaart' && <ChoiceFromDef def={CHOICES.routeKaart} value={resolveMapGround(settings)} onPick={(v) => void updateSettings(groundSettings(v, settings))} onClose={closeInner} />}

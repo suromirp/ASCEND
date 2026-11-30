@@ -18,7 +18,7 @@ import { suggestSameDayOrder } from '../engine/concurrentTraining';
 import { weekPlan } from '../engine/dayPlan';
 import { DayOrderCard } from '../components/DayOrderCard';
 import { resolveVariantDuration, weeklyProgressionNote } from '../engine/substitutions';
-import type { PlannedSession, SessionTemplate, SessionVariant, SubjectiveFeel } from '../models/training';
+import type { PlannedSession, SessionLog, SessionTemplate, SessionVariant, SubjectiveFeel } from '../models/training';
 import { TodayMissionCard } from '../components/TodayMissionCard';
 import { EveningBeforeCard } from '../components/EveningBeforeCard';
 import { NextTrekLine } from '../components/NextTrekLine';
@@ -46,6 +46,7 @@ import { useIllnessSign } from '../components/useIllnessSign';
 import { WeatherWarningCard } from '../components/WeatherWarningCard';
 import { useWeatherWarnings } from '../components/useWeatherWarnings';
 import { SessionActionSheet } from '../components/SessionActionSheet';
+import { LogDetailSheet } from '../components/LogDetailSheet';
 import { useBriefingReturn } from '../utils/briefingReturn';
 import { DailyStretchCard } from '../components/DailyStretchCard';
 import { StandSummaryCard } from '../components/StandSummaryCard';
@@ -146,6 +147,8 @@ function TodayContent() {
   const navigate = useNavigate();
   const location = useLocation();
   const [actionSheetSession, setActionSheetSession] = useState<PlannedSession | null>(null);
+  // Training bekijken in het blad van een gedane training: hetzelfde logblad als in Week.
+  const [openLog, setOpenLog] = useState<SessionLog | null>(null);
   // Terug vanaf een pagina die je uit de Briefing van een blad opende: het blad opent weer met de Briefing
   // erover (engine/briefingReturn.ts). Alleen voor dit ene blad.
   const [briefingFor, setBriefingFor] = useState<string | null>(null);
@@ -693,6 +696,7 @@ function TodayContent() {
           program={program}
           quickComplete={isQuickComplete(actionSheetTemplate)}
           completedLog={actionSheetLog}
+          onOpenLog={actionSheetLog ? () => setOpenLog(actionSheetLog) : undefined}
           onStart={(variant, feel, durationMinutes, extra) => {
             startSession(actionSheetSession, actionSheetTemplate, variant, feel, durationMinutes, extra);
             setActionSheetSession(null);
@@ -728,6 +732,9 @@ function TodayContent() {
           }}
           onClose={() => setActionSheetSession(null)}
         />
+      )}
+      {openLog && (
+        <LogDetailSheet log={openLog} templateName={templateById.get(openLog.templateId)?.name ?? openLog.templateId} onClose={() => setOpenLog(null)} />
       )}
 
       {shorter && (

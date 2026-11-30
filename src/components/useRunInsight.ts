@@ -7,6 +7,7 @@ import { insightRows, runInsight, type RunInsight, type ShownInsight } from '../
 import { getWatchState, onWatchChange } from '../storage/externalActivities';
 import { getShownInsights, recordShownInsights } from '../storage/runInsightShown';
 import { detailsWanted } from '../engine/watchUse';
+import { INSIGHT_LIMIT_MS, insightPhase, type InsightPhase } from '../engine/meaningCard';
 import { useExcludedLogIds } from './influence/useExcludedLogIds';
 import { todayISO } from '../utils/dates';
 import type { SessionLog } from '../models/training';
@@ -41,7 +42,7 @@ function useShown(): ShownInsight[] | undefined {
   return shown;
 }
 
-export function useRunInsight(logId: string | undefined, options: { brake?: boolean } = {}): { log?: SessionLog; insight?: RunInsight } {
+export function useRunInsight(logId: string | undefined, options: { brake?: boolean } = {}): { log?: SessionLog; insight?: RunInsight; phase: InsightPhase } {
   const { sessionLogs, templates, program, settings } = useAppData();
   const legs = useLegFatigueInputs();
   const detailsOn = useDetailsOn();
@@ -49,14 +50,34 @@ export function useRunInsight(logId: string | undefined, options: { brake?: bool
   const excluded = useExcludedLogIds();
   const brake = options.brake !== false;
   const log = useMemo(() => sessionLogs.find((l) => l.id === logId), [sessionLogs, logId]);
-  const insight = useMemo(() => {
-    if (!log || (brake && shown === undefined)) return undefined;
-    return runInsight({
-      log, logs: sessionLogs, templates, program, hr: settings.heartRate, legs,
-      settings: settings.runInsight, detailsOn, shown: brake ? shown : undefined, today: todayISO(),
-      excludedLogIds: excluded,
-    });
+  const computed = useMemo((): { insight?: RunInsight; failed: boolean } => {
+    if (!log || (brake && shown === undefined)) return { failed: false };
+    try {
+      return {
+        failed: false,
+        insight: runInsight({
+          log, logs: sessionLogs, templates, program, hr: settings.heartRate, legs,
+          settings: settings.runInsight, detailsOn, shown: brake ? shown : undefined, today: todayISO(),
+          excludedLogIds: excluded,
+        }),
+      };
+    } catch {
+      // Een kaart zonder inzicht is beter dan een scherm dat breekt: de kaart zegt dat vergelijken niet lukte.
+      return { failed: true };
+    }
   }, [log, sessionLogs, templates, program, settings.heartRate, settings.runInsight, excluded, legs, detailsOn, shown, brake]);
+  const insight = computed.insight;
+
+  // Tijdsgrens: leest het inzicht na 8 seconden nog, dan geeft de kaart het op met één regel.
+  const ready = !!insight || !log;
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => {
+    setTimedOut(false);
+    if (ready) return;
+    const t = setTimeout(() => setTimedOut(true), INSIGHT_LIMIT_MS);
+    return () => clearTimeout(t);
+  }, [ready, logId]);
+  const phase = insightPhase({ ready, failed: computed.failed, timedOut });
 
   // What the card showed is remembered, so the same line does not come back
   // right away after the next training.
@@ -70,5 +91,5 @@ export function useRunInsight(logId: string | undefined, options: { brake?: bool
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, log?.id, brake]);
 
-  return { log, insight };
+  return { log, insight, phase };
 }
