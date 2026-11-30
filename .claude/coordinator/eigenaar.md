@@ -46,16 +46,17 @@ Sinds: 23 november.
 
 ## Stuk of vast
 
-- De ochtendkaart verdwijnt na Alles normaal (I-226): BB herstelt het nu.
+Niets.
 
 ## Loopt
 
-- BB, Sherpa Vandaag: ochtendkaart blijft na het antwoord (I-226), daarna coachregel en citaat als één tip (I-229).
 - CC, Sherpa Route: de lus voor een looptraining nooit langer dan de duur, tempo uit uw gewone lopen (I-230).
 
 ## Net live
 
 ### 30 november (nacht)
+- Ochtendkaart (I-226): blijft na uw antwoord staan, ook na herladen, tot 12 uur of tot u getraind hebt.
+- Tip voor vandaag (I-229): de coachregel staat nu daar in plaats van in de missiekaart; het citaat alleen als er geen tip is.
 - Loopinzicht (I-227, I-225): een vlak, rustig stuk wordt nu gemeten op afgevlakt tempo, dus GPS-ruis breekt het niet meer af; uw lange duurloop van gisteren krijgt een vergelijking. Het loopinzicht staat nu ook bovenaan het logblad, en een lange duurloop zonder vlak stuk krijgt een zin met uw eigen cijfers.
 - Thuisplaatsen (I-228): de lijst staat op alfabet en de tests rekenen vanuit een andere stad.
 
