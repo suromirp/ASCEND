@@ -33,10 +33,6 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde van het Rooster hie
 
 - Profielen, vervolg (coördinator 14 november, eigenaar vroeg of er meer nodig zijn): niet nu. Eerst D, H en Q op main. Dan de negen profielen van 14 november opnieuw als herhaling (werken de reparaties, brak er niets). Daarna een derde ronde op wat nog niemand bekeek: lange termijn (zes weken Forge, een GR5-doel over maanden met de Ascend-tab en de rugzakladder), de echte Android-app (installeren, back-up in de map, meldingen), toegankelijkheid (grote letters, één hand), lang offline (meerdaagse tocht). Sonnet, hoogstens drie tegelijk. (nakijken: of de herhaalronde en de derde ronde gedraaid zijn is niet uit de code vast te stellen)
 - Volgorde na de huidige rij (eigenaar 14 november: "kies jij"): de vaste ijktocht staat live (Rooster ronde 5; routes voor wandelen staan live: 6517ccf, bf7acc7). Open: MacroFactor eruit (eigenaar), als opruimklus; oude logs blijven leesbaar. Op main staan nog MacroFactorCard, MacroFactorLinkCard en MacroFactorDurationSheet.
-- Instellingen op één plek, nazorg: de ankers `gewicht-herinnering` en `gewicht-macrofactor` op de pagina wijken af van de verklaringen (`herinnering-gewicht`, `macrofactor-gewicht`; gelijktrekken verandert waar het zoekveld heen springt), en `components/forge/ForgeSettingsSheet.tsx` geeft nog `info=` mee aan `SummaryRow` (genegeerd, gelijk aan de verklaring; daarna de prop weg). Klein.
-- Plekken en routes, rest (getoetst tegen main op 29 november; live: opslag met migratie Vast punt wordt Thuis, export en import, engine, Je plekken, Andere plek met zoeken, Bewaar als plek en Wis startpunt vraagt eerst; bouwronde 29 nov N: route ook bij de plek, de voorgestelde plek met zijn route in de Briefing, routes op Je plekken en het import-voorbeeld, besluit `2026-11-29-plekken-routes-bij-de-plek.md`; Nieuwe plek vooraf op Je plekken met zoeken en een pin, besluit `2026-11-29-nieuwe-plek-vooraf.md`; de instelling Route ook bij de plek bewaren en het weer bij een gekozen bewaarde route, besluit `2026-11-29-route-bij-de-plek-instelling-en-weer.md`) (besluit `2026-11-11-plekken-en-routes.md`, ontwerp `docs/visie/Ontwerp Plekken rest.md`): open is een route uit een horlogeloop bij de plek (I-210); wacht op de eigenaar, want het spoor van een loop wordt nooit bewaard. Garmin vooraf: `docs/onderzoek/Garmin koers vooraf klaarzetten.md`. Niet door het bouwmoment.
-- Zoeken op de kaart en avontuurlijke plekken (zoeken op naam live, 1af978e en 41587a4; avontuurlijke plekken open, ontwerp `docs/visie/Ontwerp Avontuurlijke plekken.md`, wacht op stap 4, I-216) (eigenaar 11 november avond): een plek intypen of zoeken (spoor 7 van Plekken, `integrations/openMeteo.ts#searchPlaces`, naar voren halen na de startkeuzes), en voorstellen van heuvels, bossen en natuurgebieden binnen de afstand van de training (25 of 75 km). Geen eigen lijst: die veroudert en dekt alleen wat iemand intypte. Bron: OpenStreetMap via Overpass (al in gebruik bij heuvels en paden) plus hoogtetegels voor hoogtemeters, met één zin waarom de plek past. Scout eerst: welke OSM-kenmerken (natural=peak, ridge, wood, boundary=protected_area, leisure=nature_reserve, route=hiking), grenzen van Overpass, en hoe het in Nederland werkt waar toppen laag zijn. Daarna ontwerp met Pathfinder, dan bouwen. Geen plaatsnamen van de eigenaar in tests of docs. Scout klaar (12 november, `docs/onderzoek/Avontuurlijke plekken uit OpenStreetMap.md`): de app heeft geen hoogtetegels, dus reliëf via één Open-Meteo-aanroep; alleen benoemde toppen, uitzichtpunten en natuurgebieden; hoogstens drie voorstellen; startpunt pas na een tik. Eerst ijken van de grove hoogtemetermaat tegen bewaarde routes en een proefaanroep (tijdgrens, CORS van de tweede server). Zoeken op naam bouwt Sherpa Zoeken op naam nu. (nakijken: in de opruimronde van 26 november niet getoetst tegen main)
-- Vervallen door de Briefing (spoor 7), alleen nog als bron: Info-blad spoor 3 en 4: Uitleg opschonen (De stappen eruit, namen gelijk: "Meer over deze training" en de i), daarna Datavelden bekijken naar Gidsen. Plus van Warden: de rij Je horloge op Vandaag met de stand eronder zoals in Week; garmin in useWatchSheet zelf ophalen in plaats van buildWorkoutPlan in drie componenten. Opus. (nakijken: niet getoetst in de opruimronde van 26 november)
 - Hoogtemeters met precisie, rest (eigenaar 12 november, `docs/onderzoek/Hoogtemeters met precisie.md`; stap 1, 2, 3 en de instellingen live, zie Pas live). Open: één bekende heuvellus naast het horloge (echte proef van stap 2 en 3); stap 4, plekken rangschikken met één tegel (wacht op de eigenaar: mag ASCEND zonder tik één hoogtetegel per kandidaat ophalen; daarna de plekkaart). De planning verandert alleen via een voorstel.
 - Trainingsscherm en ontwerpregels (getoetst tegen main op 29 november: sporen 1 tot 4 live, 86be2a9; Route-blok 7fa66cc; Briefing per manier 540d0de; spoor 5 live, het blad Hoe ging het? (`HowDidItGoSheet`); spoor 6 live, de rij in Je dag met `WatchAskSheet` en de instelling Vragen na je loop; spoor 7 live (I-211, bf9f29e); spoor 8 deels: het hoogteprofiel staat in het blad Route, in de Briefing bewust niet (de kaart in de lage stand boven de vouw, `RouteInfo` met `compact`); open zijn spoor 9, de balk als uitslag, en spoor 10) (besluit `2026-11-12-trainingsscherm-en-ontwerpregels.md`, ontwerp `docs/visie/Ontwerp trainingsscherm minimaal.md`): sporen 1 tot 4 zodra Andere plek op main staat (zelfde bestanden van de Briefing), spoor 5 en 6 na Je dag, 7 tot 9 daarna, spoor 10 per regel met eigen besluit. Daarna Je week tot nu (Cartographer bezig) en dan Week, Stand en Logboek met dezelfde regels.
 - Lookout-kit (14 november): de stand kracht begint niet meer rustig; er verschijnt "Weekplanning bijgewerkt" over de afdrukken. Standen opnieuw maken met `npm run kaart:standen`. (nakijken: niet getoetst in de opruimronde van 26 november)
@@ -50,6 +46,17 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- Opruimronde 30 november, bewijs op main cb2e8b2: Instellingen op één plek, nazorg (herinnering-gewicht in LichaamSheets.tsx, gewicht-macrofactor bewust eigen anker)
+- Opruimronde 30 november, bewijs op main cb2e8b2: Plekken en routes, rest (besluit 2026-11-29-route-uit-horlogeloop.md, WatchRouteRow.tsx)
+- Opruimronde 30 november, bewijs op main cb2e8b2: Zoeken op de kaart en avontuurlijke plekken (openMeteo.ts#searchPlaces, engine/adventurePlaces.ts, 031b0071)
+- Opruimronde 30 november, bewijs op main cb2e8b2: Info-blad spoor 3 en 4 (vervallen door besluit 2026-11-11-briefing.md)
+- Opruimronde 30 november, bewijs op main cb2e8b2: Briefing spoor 1, 3 en 4 (besluit 2026-11-11-briefing-sporen-1-3-4.md)
+- Opruimronde 30 november, bewijs op main cb2e8b2: Briefing spoor 2, blad Route met kaart (engine/routeSheet.ts, RouteInfo.tsx)
+- Opruimronde 30 november, bewijs op main cb2e8b2: Briefing spoor 5 en 6 (besluit 2026-11-11-briefing-sporen-5-6.md)
+- Opruimronde 30 november, bewijs op main cb2e8b2: Het oude Info-blad spoor 3 en 4 vervallen (vervallen door besluit 2026-11-11-briefing.md)
+- Opruimronde 30 november, bewijs op main cb2e8b2: Proefversie per branch die de eigenaar op zijn telefoon kan openen vóór main (android.yml bouwt ascend-proef.apk op elke branch)
+- Opruimronde 30 november, bewijs op main cb2e8b2: Helpers zetten de hoofdmap niet meer op een andere commit (werkwijze.md: opdracht in eigen worktree)
+- Opruimronde 30 november, bewijs op main cb2e8b2: Routeplanner na het kaartje (routeStart.ts, PlacesPage.tsx, PlacePickSheet.tsx)
 - [I-230] De lus voor een lange duurloop is veel te lang (30 november, d964c52)
 - [I-229] Coachregel en citaat op Vandaag als tip tonen, als apart kort werk met Lookout (30 november, f15df9b)
 - [I-226] De ochtendkaart is weg (30 november, f15df9b)
@@ -301,15 +308,10 @@ Opgeschoond 14 november (coördinator): de regels van 11 en 12 november staan in
 ## De Briefing (eigenaar akkoord 11 november, besluit `2026-11-11-briefing.md`)
 
 Elf sporen uit `docs/visie/Ontwerp Route en trainingsscherm.md`, hoofdstuk 7, allemaal Opus, geen planning. Volgorde:
-- Live 11 november: spoor 1, 3 en 4 (Briefing A).
-- Live 11 november: spoor 2 (het blad Route met de kaart bovenaan).
-- Live 11 november: spoor 5 en 6 (scherm Briefing, knop Briefing op Vandaag en in Week).
 - Daarna spoor 7 (namen gelijk, Waarom deze training, het dubbele weg), 8 (past het best), 9 (de lus onthouden tot middernacht), 10 (hoogteprofiel), 11 (wandelen en rugzak).
-- Het oude Info-blad spoor 3 en 4 vervallen: spoor 7 hier vervangt ze.
 
 ## Werkwijze (onderzoek autonome agents, 11 november)
 
-- Proefversie per branch die de eigenaar op zijn telefoon kan openen vóór main: een debug-APK met `applicationIdSuffix` en eigen opslag, via de Android-workflow per branch. Native: eerst een proefbouw. Opus.
 - Een Stop-hook die een bouwer pas laat stoppen als tsc en de gerichte tests groen zijn (instellingen van Claude Code: alleen met akkoord van de eigenaar).
 
 ## Samenhang (Pathfinder)
@@ -328,7 +330,6 @@ Elf sporen uit `docs/visie/Ontwerp Route en trainingsscherm.md`, hoofdstuk 7, al
 
 - Briefing spoor 2 (Warden, moet, later): `engine/routeSheet.ts#loopLines` herkent de korter-zin aan de tekst van proposalNotes; laat de planner de notes als {text, warn} teruggeven zodra routePlanner.ts mag bewegen (spoor 8).
 - Briefing spoor 2 (Pathfinder, mag): de eerste vraag van de route is een lange tekstmuur zonder mint knop.
-- Werkwijze (coördinator): Warden en Pathfinder zetten soms de hoofdmap op een andere commit (git checkout); in hun opdracht expliciet "alleen in een eigen worktree, nooit checkout in /home/user/ascend".
 
 - Briefing A (Warden, mag): De avond ervoor laat de route-regel weg zolang de plekkeuzes nog niet gelezen zijn (nu telt dan de standaard; alleen als lezen langer dan 1 s duurt). (op main 9feda395 nog open: `useEveningBefore.ts` wacht niet op `useTrainingPlaces`)
 - Briefing A (Warden, mag): readMap in storage/trainingPlace.ts neemt een lezing alleen over als er sinds de start geen save klaar is (versieteller).
@@ -350,7 +351,6 @@ Wat Pathfinder vindt en niet meteen terug naar een bouwer gaat. Eerste lijst (co
 
 - Herinrichting uit de ontwerprapporten (`docs/visie/Ontwerprapport gegevens.md`, `instellingen.md`): Stand met Ritme, de weekterugblik, het Logboek, Geavanceerd als eigen pagina, één notatie voor tijden ("13.05" bij het weer tegenover "06:11" in Instellingen). Een eigen ronde van een uur of meer met Cartographer. De keuzes uit de rapporten maakt de coördinator met het advies.
 - Teksten stap 4: de teksten uit de code naar een vertaalbestand per taal, daarna Engels, te kiezen in Instellingen. Groot werk in alle componenten; de engine geeft ook zinnen terug. Pas na R10. Wacht: "Engels wacht" (plan van de coördinator, 9 november).
-- Routeplanner na het kaartje: startpunt kiezen, huidige locatie en bijsturen (zie Inbox). `engine/route*`, `integrations/`. (nakijken: startpunt kiezen en huidige locatie staan deels live via route-start; `engine/route*` niet doorgelezen in de opruimronde van 26 november)
 
 ## Middelgroot
 
