@@ -8,13 +8,10 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 
 ## Inbox
 Hoogste code: I-230. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
-- [I-228] (30 november, eigenaar; in bouw bij AA) Minder wijzen naar één thuisplaats: HOME_PLACES in src/data/trainingSpots.ts op alfabet, en de tests (trainingSpots.test.ts, openMeteo.test.ts) een andere stad als thuis geven. De plekken zelf blijven. Geschiedenis niet herschrijven (besluit eigenaar).
 - [I-229] (30 november, eigenaar) Coachregel en citaat op Vandaag als tip tonen, als apart kort werk met Lookout.
 - [I-230] (30 november, eigenaar; naspeld met zijn back-up) De lus voor een lange duurloop is veel te lang. Twee oorzaken. 1: `routeTarget.ts#runPaceSecKm` neemt het midden van snelste en traagste van de laatste drie lopen (`recentRunPace.ts`, met marge), zodat één korte snelle loop het tempo te snel maakt en de afstand te lang. 2: een looptraining met hoogtemeters in vlak land mag tot `MAX_LOOP_DISTANCE_FACTOR` (1,3) keer langer (`routePlanner.ts#ascentRepeatsCap`). Besluit eigenaar, duur gaat voor: tempo uit het middelste van de laatste drie lopen; bij een looptraining is de lus nooit langer dan de duur (factor 1 als advies), met één zin als er minder hoogtemeters in zitten; instelbaar via Langer voor hoogtemeters (I-164). Wandelen blijft zoals het is. Tests op nagemaakte lopen; golden A en C bewegen niet.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 - [I-226] (29 november, eigenaar) De ochtendkaart (dagkaart) is weg: een tik op Alles normaal in de ochtendvraag laat de hele kaart verdwijnen (showMorningCard vereist geen check-in). Naspelen en de kaart laten staan na het antwoord.
-- [I-225] (29 november) Na een loop geen nabeschouwing meer gezien (wat goed ging, de cijfers). Naspelen: een log uit de horlogesync krijgt bewust geen moment (WatchActivityCard autoTickLog quiet), het loopinzicht staat alleen in CompletionMoment en nergens in het logblad, en voor zijn lange duurloop gaf runInsight alleen "Niet te vergelijken" (geen vlak stuk van 15 min). Kleinste fix: RunInsightCard ook bovenaan LogDetailSheet; apart: bij een lange duurloop zonder vlak stuk een zin met de eigen cijfers.
-- [I-227] (30 november, eigenaar) Na een lange duurloop zei het loopinzicht "Niet te vergelijken: er was geen vlak, rustig stuk van 15 minuten", terwijl de loop wel vlak en rustig was. Naspelen met zijn back-up (alleen lezen): bijna alle stukjes liggen binnen 2 procent helling en de hartslag is de hele loop stabiel, maar het langste blok volgens `steadyBlock` (runMetrics.ts) blijft onder de 15 minuten. Oorzaak: de eis dat het tempo van elk stukje hoogstens 8 procent van het gemiddelde uiteenloopt (hoogste min laagste) breekt elk blok af op GPS- en pasruis in stukjes van ruim anderhalve minuut. Advies: de spreiding meten op afgevlakt tempo (bijvoorbeeld voortschrijdend over vijf stukjes) of op de variatiecoëfficiënt, met een test op een nagemaakte loop met die ruis; hartslag en helling blijven de poort. Alleen een afgeleide berekening, nooit een log herschrijven.
 
 - [I-10] Profielendoorloop 14 november (verslagen in `docs/profielen/2026-11-14-*.md` op de branches `claude/profiel-*`; vier van vijf binnen, ziek-vakantie loopt). Moet, gegroepeerd, in volgorde van bouwen:
   Mag: zie de verslagen (back-upkaart op dag 1, dubbele zin na afronden, Kies je plaats landt op Weer en kleding, 0 km voor onbekend, afronding van weken).
@@ -55,6 +52,9 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-228] Minder wijzen naar één thuisplaats (30 november, 7420989)
+- [I-225] Na een loop geen nabeschouwing meer gezien (30 november, 7420989)
+- [I-227] Na een lange duurloop zei het loopinzicht "Niet te vergelijken (30 november, 7420989)
 - [I-220] Spoor 10 regel 4 (29 november, e574d21)
 - [I-213] MacroFactor eruit (29 november, e574d21)
 - [I-219] Geen actuele kaart van de omgeving bij een nieuwe plek of startpunt (29 november, 801c76f)
