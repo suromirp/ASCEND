@@ -7,9 +7,10 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-229. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-230. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
 - [I-228] (30 november, eigenaar; in bouw bij AA) Minder wijzen naar één thuisplaats: HOME_PLACES in src/data/trainingSpots.ts op alfabet, en de tests (trainingSpots.test.ts, openMeteo.test.ts) een andere stad als thuis geven. De plekken zelf blijven. Geschiedenis niet herschrijven (besluit eigenaar).
 - [I-229] (30 november, eigenaar) Coachregel en citaat op Vandaag als tip tonen, als apart kort werk met Lookout.
+- [I-230] (30 november, eigenaar vroeg naar "die verkeerde afstand"; geen antwoord op welke, dus de routeplanner) Voorgestelde lussen zijn korter dan de training (afdruk: 4,2 en 4,6 km bij 6 km). `routePlanner.ts` heeft `SHORT_LIMIT = 0.1` en een korter-regel. Naspelen met de opgeslagen routes in zijn back-up (alleen lezen, coördinator), dan op het bouwmoment fixen met een test op een nagemaakte lus.
 - [I-182] (28 november, eigenaar) De app testen op zijn echte telefoon (S25 Ultra) met een kabel aan zijn Windows-computer; de coördinator vertelt wat hij moet doen. Wacht op de eigenaar (map delen via Remote Control, USB-foutopsporing).
 - [I-226] (29 november, eigenaar) De ochtendkaart (dagkaart) is weg: een tik op Alles normaal in de ochtendvraag laat de hele kaart verdwijnen (showMorningCard vereist geen check-in). Naspelen en de kaart laten staan na het antwoord.
 - [I-225] (29 november) Na een loop geen nabeschouwing meer gezien (wat goed ging, de cijfers). Naspelen: een log uit de horlogesync krijgt bewust geen moment (WatchActivityCard autoTickLog quiet), het loopinzicht staat alleen in CompletionMoment en nergens in het logblad, en voor zijn lange duurloop gaf runInsight alleen "Niet te vergelijken" (geen vlak stuk van 15 min). Kleinste fix: RunInsightCard ook bovenaan LogDetailSheet; apart: bij een lange duurloop zonder vlak stuk een zin met de eigen cijfers.
