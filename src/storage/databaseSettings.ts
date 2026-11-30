@@ -238,9 +238,9 @@ export interface AppSettings {
   // hoogstens 200. Optioneel en erbij; bij import opgeschoond (migrationsSettings.ts#migrateLongerDeclines).
   routeLongerDeclined?: string[];
   // Langer voor hoogtemeters (engine/routeClimbPlan.ts#resolveAscentLength): zoveel keer de afstand mag een lus
-  // bij Hoogtemeters halen worden, 1.2, 1.3 (afwezig, het advies), 1.5 of 2. Optioneel en erbij, dus geen
+  // bij Hoogtemeters halen worden, 1, 1.2, 1.3, 1.5 of 2 (afwezig: bij lopen 1, bij wandelen 1,3). Optioneel en erbij, dus geen
   // migratiestap: een oude back-up zonder het veld krijgt het advies.
-  routeAscentLength?: 1.2 | 1.3 | 1.5 | 2;
+  routeAscentLength?: 1 | 1.2 | 1.3 | 1.5 | 2;
   // Hoogtemeters bij twijfel (engine/routeClimbPlan.ts#resolveAscentLean): naar welke kant een lus mag afwijken
   // als hij de hoogtemeters niet precies haalt, 'more' (afwezig, het advies), 'exact' of 'less'. Optioneel en
   // erbij, dus geen migratiestap: een oude back-up zonder het veld krijgt het advies.

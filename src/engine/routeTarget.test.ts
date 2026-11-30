@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SessionLog, SessionTemplate } from '../models/training';
 import type { RouteTarget } from '../models/route';
 import { buildDefaultProgramData } from '../data/defaultProgram';
-import { DEFAULT_PACE_SEC_KM, hillRepeatsFor, isTrekDay, walkShortText, resolveRouteStyle, roundStart, routeTarget, searchesOnOpen, targetText, walkKind, wantsRoute, wantsRouteAt } from './routeTarget';
+import { DEFAULT_PACE_SEC_KM, runPaceSecKm, hillRepeatsFor, isTrekDay, walkShortText, resolveRouteStyle, roundStart, routeTarget, searchesOnOpen, targetText, walkKind, wantsRoute, wantsRouteAt } from './routeTarget';
 import { climbHikes } from './fixtures/climbLogs';
 import { progressionTarget } from './programLayout';
 import { recentRunPace } from './recentRunPace';
@@ -33,6 +33,18 @@ describe('routeTarget', () => {
     expect(routeTarget({ template: easy, date: '2026-11-12', testPace: { fast: 330, slow: 370 } }).distanceKm).toBe(6);
     // Je eigen lopen gaan voor de test.
     expect(routeTarget({ template: easy, date: '2026-11-12', logs, testPace: { fast: 330, slow: 370 } }).distanceKm).toBe(7);
+  });
+
+  it('I-230: het tempo is het middelste van de laatste lopen, niet het midden van snelste en traagste', () => {
+    // 6:20, 7:45 en 8:30 per km, elk 6 km.
+    const three = [run('2026-11-01', 6, 38), run('2026-11-03', 6, 46.5), run('2026-11-05', 6, 51)];
+    expect(runPaceSecKm(three, 'tpl_easy_run', '2026-11-12')).toBeCloseTo(465, 5);
+    const long = { ...easy, id: 'tpl_easy_run', durationVariants: { ...easy.durationVariants, full: 75 } } as SessionTemplate;
+    expect(routeTarget({ template: long, date: '2026-11-12', logs: three }).distanceKm).toBe(9.5);
+    // Twee lopen: het gemiddelde; zonder lopen de test, dan het standaardtempo.
+    expect(runPaceSecKm(three.slice(0, 2), 'tpl_easy_run', '2026-11-12')).toBeCloseTo(422.5, 5);
+    expect(runPaceSecKm([], 'tpl_easy_run', '2026-11-12', { fast: 330, slow: 370 })).toBe(350);
+    expect(runPaceSecKm([], 'tpl_easy_run', '2026-11-12')).toBe(DEFAULT_PACE_SEC_KM);
   });
 
   it('een afstand en hoogtemeters op de training zelf gaan voor', () => {

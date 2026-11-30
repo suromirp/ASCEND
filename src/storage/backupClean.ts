@@ -466,8 +466,8 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
     else s.routeLongerDeclined = longer.value.routeLongerDeclined;
     skipped.n += longer.skipped;
   }
-  // Langer voor hoogtemeters (I-164): 1.2, 1.3, 1.5 of 2; iets anders valt weg, dan geldt het advies.
-  if ('routeAscentLength' in s && ![1.2, 1.3, 1.5, 2].includes(s.routeAscentLength as number)) {
+  // Langer voor hoogtemeters (I-164): 1, 1.2, 1.3, 1.5 of 2; iets anders valt weg, dan geldt het advies.
+  if ('routeAscentLength' in s && ![1, 1.2, 1.3, 1.5, 2].includes(s.routeAscentLength as number)) {
     delete s.routeAscentLength;
     skipped.n++;
   }

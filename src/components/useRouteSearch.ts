@@ -22,7 +22,7 @@ import { judgmentOptions, pacesFromLogs } from '../engine/testJudgment';
 import { loadBodyKg } from '../engine/weightTrend';
 import { firstLoopStyle, roundStart, routeTarget, runPaceSecKm, walkKind } from '../engine/routeTarget';
 import { mapAgeLine, plansWithPriority, renotedProposal, searchLines, type LoopPriority, type PlanOutcome } from '../engine/routePlanner';
-import { driveLimitMinutes, loopChoiceRows, outdoorPlus, resolveAscentLean, resolveAscentLength, resolveDriveLimit, resolveLoopPriority, type LoopChoiceRow, type OutdoorPlus } from '../engine/routeClimbPlan';
+import { driveLimitMinutes, loopChoiceRows, outdoorPlus, ascentLengthFor, resolveAscentLean, resolveDriveLimit, resolveLoopPriority, type LoopChoiceRow, type OutdoorPlus } from '../engine/routeClimbPlan';
 import { mapMissing, mapRetryLine, type MapRetryState } from '../engine/routeSheet';
 import { retryRouteMap } from '../storage/routeMapRetry';
 import type { TerrainFailure } from '../models/nearbyTerrain';
@@ -390,7 +390,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   // Simpel met een keuze (I-160): de zoektocht geeft beide; welke eerst staat volgt de instelling of je tik.
   const advisedPriority = resolveLoopPriority(settings.routeLoopPriority, trainingTarget);
   const driveLimit = driveLimitMinutes(resolveDriveLimit(settings.routeDriveMinutes));
-  const lengthFactor = resolveAscentLength(settings.routeAscentLength);
+  const lengthFactor = ascentLengthFor(settings.routeAscentLength, !walk && !!template && !walkKind(template));
   const ascentLean = resolveAscentLean(settings.routeAscentLean);
   const [priorityPick, setPriorityPick] = useState<LoopPriority | undefined>();
   const priority = priorityPick ?? advisedPriority;

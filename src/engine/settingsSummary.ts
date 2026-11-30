@@ -1062,7 +1062,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
     case 'langer-voor-rit':
       return { value: choiceShort('langerVoorRit', resolveLongerForDrive(s.routeLongerForDrive)) };
     case 'langer-voor-hoogte':
-      return { value: choiceShort('langerVoorHoogte', resolveAscentLength(s.routeAscentLength)) };
+      // Zonder keuze geldt een advies per soort (routeClimbPlan.ts#ascentLengthFor): lopen 1, wandelen 1,3.
+      return { value: s.routeAscentLength === undefined ? 'Lopen 1, wandelen 1,3' : choiceShort('langerVoorHoogte', resolveAscentLength(s.routeAscentLength)) };
     case 'hoogte-twijfel':
       return { value: choiceShort('hoogteTwijfel', resolveAscentLean(s.routeAscentLean)) };
     case 'hoogte-ijken':

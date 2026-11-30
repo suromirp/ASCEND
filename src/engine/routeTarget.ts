@@ -10,7 +10,7 @@ import type { Program } from '../models/program';
 import type { RoutePoint, RouteStyle, RouteTarget } from '../models/route';
 import type { PaceRange } from './racePaces';
 import { progressionTarget } from './programLayout';
-import { recentRunPace } from './recentRunPace';
+import { middlePace, recentRunPace } from './recentRunPace';
 import { templateSport } from './sports';
 import { hasRole } from './templateRoles';
 import { climbPace, type ClimbPaceState } from './climbPace';
@@ -136,9 +136,12 @@ const clampKm = (km: number) => Math.min(MAX_ROUTE_KM, Math.max(MIN_ROUTE_KM, Ma
 export const MIN_WALK_KM = 1;
 const clampWalkKm = (km: number) => Math.min(MAX_ROUTE_KM, Math.max(MIN_WALK_KM, Math.round(km * 2) / 2));
 
-// Het tempo waarop de afstand van een looptraining is bepaald: je laatste lopen, anders je test, anders het standaardtempo.
+// Het tempo waarop de afstand van een looptraining is bepaald: het middelste van je laatste lopen (hoogstens drie;
+// één korte snelle loop maakt het tempo zo niet te snel, I-230), anders je test, anders het standaardtempo.
 export function runPaceSecKm(logs: SessionLog[], templateId: string, date: string, testPace?: PaceRange): number {
-  const range = recentRunPace(logs, templateId, date)?.range ?? testPace;
+  const recent = recentRunPace(logs, templateId, date);
+  if (recent) return middlePace(recent.paces);
+  const range = testPace;
   return range && range.fast > 0 && range.slow > 0 ? (range.fast + range.slow) / 2 : DEFAULT_PACE_SEC_KM;
 }
 

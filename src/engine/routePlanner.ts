@@ -401,7 +401,9 @@ export function ascentRepeatsCap(target: RouteTarget, approachM: number, climbLe
   return Math.max(1, Math.floor(room / (2 * climbLengthM)));
 }
 export const ascentCappedLine = (target: RouteTarget, factor = MAX_LOOP_DISTANCE_FACTOR): string =>
-  `Minder hoogtemeters dan de ${formatNumberNL(Math.round(target.ascentM), 0)} die je vroeg: met meer herhalingen werd de lus meer dan ${formatNumberNL(factor, 1)} keer zo lang als je training.`;
+  factor <= 1
+    ? `Minder hoogtemeters dan de ${formatNumberNL(Math.round(target.ascentM), 0)} die je vroeg: met meer herhalingen werd de lus langer dan je training.`
+    : `Minder hoogtemeters dan de ${formatNumberNL(Math.round(target.ascentM), 0)} die je vroeg: met meer herhalingen werd de lus meer dan ${formatNumberNL(factor, 1)} keer zo lang als je training.`;
 export const ascentRepeatsLine = (target: RouteTarget): string =>
   `Minder hoogtemeters dan de ${formatNumberNL(Math.round(target.ascentM), 0)} die je vroeg: vaker dan ${MAX_REPEATS} keer dezelfde helling op plant de app niet.`;
 // Zo vaak de helling op als de hoogtemeters vragen, naar de kant van Hoogtemeters bij twijfel: 'more' rondt naar boven
