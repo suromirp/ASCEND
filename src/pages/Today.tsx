@@ -417,6 +417,17 @@ function TodayContent() {
   // 2026-11-12-missiekaart.md).
   const missionMint = !!(primary && primaryTemplate && mission) || (!!restToday && !allTodayDone && restMode === 'active');
 
+  // De coachregel staat niet meer in de missiekaart maar op de plek Tip voor vandaag (I-229).
+  const coachLine = primary && primaryTemplate && mission ? coachLineForToday({
+    template: primaryTemplate,
+    date: primary.scheduledDate,
+    program,
+    tomorrow: plan.day(addDays(today, 1)).strip.filter((e) => !e.done).map((e) => e.template),
+    yesterdayLogs: sessionLogs.filter((l) => l.completedDate === addDays(today, -1)),
+    templateById,
+  }) : undefined;
+  const tipText = concurrentTrainingTip?.reason ?? coachLine;
+
   // De missie: je training van vandaag, of de rustige kaart van een dag zonder.
   const missionCard: ReactNode = primary && primaryTemplate && mission ? (
     <TodayMissionCard
@@ -437,14 +448,6 @@ function TodayContent() {
       onPickSuggestion={(sug) => void applyProposal(sug.proposal)}
       originalDate={primary.movedFromDate}
       onShorter={shorterSetting === 'off' ? undefined : (minutes) => proposeShorter(primary, primaryTemplate, minutes)}
-      coachLine={coachLineForToday({
-        template: primaryTemplate,
-        date: primary.scheduledDate,
-        program,
-        tomorrow: plan.day(addDays(today, 1)).strip.filter((e) => !e.done).map((e) => e.template),
-        yesterdayLogs: sessionLogs.filter((l) => l.completedDate === addDays(today, -1)),
-        templateById,
-      })}
     />
   ) : restToday && !allTodayDone ? (
     <QuietDayCard
@@ -641,20 +644,20 @@ function TodayContent() {
       <NextTrekLine onlyWhenOn />
 
 
-      {concurrentTrainingTip && (
+      {/* Eén rustige plek voor een tip. Volgorde: de tip van de dagvolgorde wint, dan de coachregel, dan het citaat
+          (het citaat alleen als er niets anders is en de instelling het toestaat). */}
+      {tipText ? (
         <Card className="flex flex-col gap-1">
           <Eyebrow>Tip voor vandaag</Eyebrow>
-          <p className="text-sm" style={{ color: 'var(--color-ink)' }}>{concurrentTrainingTip.reason}</p>
+          <p className="text-sm" style={{ color: 'var(--color-ink)' }}>{tipText}</p>
         </Card>
-      )}
+      ) : quoteLanguage !== 'off' ? <QuoteCard quote={quote} language={quoteLanguage} /> : null}
 
       <LegEaseCard />
 
       {reviewWeek && <WeekReviewCard weekStart={reviewWeek} />}
 
       <BodyCheckCard />
-
-      {quoteLanguage !== 'off' && <QuoteCard quote={quote} language={quoteLanguage} />}
 
       {loggingSession && loggingTemplate && (
         <ExerciseLogger
