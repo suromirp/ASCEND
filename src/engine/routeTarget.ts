@@ -16,6 +16,7 @@ import { hasRole } from './templateRoles';
 import { climbPace, type ClimbPaceState } from './climbPace';
 import { walkRates, walkTarget, walkTimeText } from './hikeTarget';
 import { MIN_ASCENT_TARGET_M, askedAscent } from './routePlanner';
+import { resolveRunOver } from './routeClimbPlan';
 import { leaveDays } from './leave';
 import type { LeavePeriod } from '../models/leave';
 import { defaultRolesOf } from '../data/templateRoles';
@@ -128,6 +129,9 @@ export interface RouteTargetInput {
   // De gekozen manier (Waar train je?), als die er is: Wandelen, heuvel op en af herhalen maakt er een
   // heuveltraining van (hillRepeatsFor). Afwezig: de training zelf.
   modalityKey?: string;
+  // Lopen: de instelling Lus mag langer zijn (routeRunOver, ongelezen); afwezig is het advies. Elke plek die een doel
+  // voor lopen maakt geeft haar mee, zodat zoeker, plekken, Briefing en avond ervoor dezelfde grens hebben (I-232).
+  runOver?: unknown;
 }
 
 const clampKm = (km: number) => Math.min(MAX_ROUTE_KM, Math.max(MIN_ROUTE_KM, Math.round(km * 2) / 2));
@@ -156,7 +160,7 @@ export function routeTarget(input: RouteTargetInput): RouteTarget {
   const distanceKm = clampKm(rawKm);
   const asked = step?.step.elevationGainM ?? template.outdoorTarget?.targetElevationM;
   const ascentM = asked ?? (hasRole(template, 'hills') ? Math.round((minutes * HILL_ASCENT_PER_MIN) / 10) * 10 : 0);
-  return { distanceKm, ascentM: Math.max(0, ascentM), ...repeatsField(template, input.modalityKey, Math.max(0, ascentM)) };
+  return { distanceKm, ascentM: Math.max(0, ascentM), ...repeatsField(template, input.modalityKey, Math.max(0, ascentM)), overLimit: resolveRunOver(input.runOver) };
 }
 
 // Een wandeltraining: de duur, de hoogtemeters en de rugzak uit de stap van de week (of het sjabloon),

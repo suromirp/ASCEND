@@ -1066,7 +1066,7 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: s.routeAscentLength === undefined ? 'Lopen 1, wandelen 1,3' : choiceShort('langerVoorHoogte', resolveAscentLength(s.routeAscentLength)) };
     case 'lus-langer':
       // Zonder keuze geldt lopen 3 procent, wandelen 12 (routePlanner.ts#overLimitOf).
-      return { value: s.routeRunOver === undefined ? 'Lopen 3 procent, wandelen 12' : choiceShort('lusLanger', resolveRunOver(s.routeRunOver)) };
+      return { value: s.routeRunOver === undefined ? 'Lopen 3 procent, wandelen 12' : `Lopen ${choiceShort('lusLanger', resolveRunOver(s.routeRunOver))}` };
     case 'hoogte-twijfel':
       return { value: choiceShort('hoogteTwijfel', resolveAscentLean(s.routeAscentLean)) };
     case 'hoogte-ijken':

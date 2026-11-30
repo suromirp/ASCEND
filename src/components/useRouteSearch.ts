@@ -22,7 +22,7 @@ import { judgmentOptions, pacesFromLogs } from '../engine/testJudgment';
 import { loadBodyKg } from '../engine/weightTrend';
 import { firstLoopStyle, roundStart, routeTarget, runPaceSecKm, walkKind } from '../engine/routeTarget';
 import { mapAgeLine, plansWithPriority, renotedProposal, searchLines, type LoopPriority, type PlanOutcome } from '../engine/routePlanner';
-import { driveLimitMinutes, loopChoiceRows, outdoorPlus, ascentLengthFor, resolveRunOver, resolveAscentLean, resolveDriveLimit, resolveLoopPriority, type LoopChoiceRow, type OutdoorPlus } from '../engine/routeClimbPlan';
+import { driveLimitMinutes, loopChoiceRows, outdoorPlus, ascentLengthFor, resolveAscentLean, resolveDriveLimit, resolveLoopPriority, type LoopChoiceRow, type OutdoorPlus } from '../engine/routeClimbPlan';
 import { mapMissing, mapRetryLine, type MapRetryState } from '../engine/routeSheet';
 import { retryRouteMap } from '../storage/routeMapRetry';
 import type { TerrainFailure } from '../models/nearbyTerrain';
@@ -256,9 +256,9 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   // Eén keer per training, logs of instellingen: het klimtempo en de testtempo's lopen alle logs door.
   const trainingTarget = useMemo(
     () => {
-      const base = walk ?? routeTarget({ template, date, program, logs: sessionLogs, testPace: pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces?.easy, bodyKg: loadBodyKg(settings), ...(modalityKey ? { modalityKey } : {}) });
-      // Een looptraining: hoeveel langer de lus mag zijn (instelling Lus mag langer zijn); een wandeling houdt zijn regel.
-      return base.minutes === undefined && !base.plannedWalk ? { ...base, overLimit: resolveRunOver(settings.routeRunOver) } : base;
+      const base = walk ?? routeTarget({ template, date, program, logs: sessionLogs, testPace: pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces?.easy, bodyKg: loadBodyKg(settings), ...(modalityKey ? { modalityKey } : {}), runOver: settings.routeRunOver });
+      // Een looptraining krijgt zijn grens van routeTarget; Wandeling plannen (walk) is een wandeling en houdt de zijne.
+      return base;
     },
     [walk, template, date, program, sessionLogs, settings, modalityKey],
   );

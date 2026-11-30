@@ -120,6 +120,8 @@ export interface EveningInput {
   easyPace?: PaceRange;
   // Je lichaamsgewicht, voor de rugzak van een wandeltraining op je eigen klimtempo (engine/hikeTarget.ts).
   bodyKg?: number;
+  // Instelling Lus mag langer zijn (ongelezen); afwezig is het advies.
+  runOver?: unknown;
   // Instelling Eten onderweg (engine/fuelOnTheGo.ts). Afwezig is hier uit; de hook geeft de instelling door.
   fuelOn?: boolean;
   // Het weer van de plek die je in de Briefing voor een training van morgen koos (engine/startPlaceChoice.ts):
@@ -256,7 +258,7 @@ function trainingPrep(input: EveningInput, session: PlannedSession, template: Se
   // 8. De route, als Route voorstellen aan staat: de lus staat in de Briefing van morgen (spoor 5). De kaart
   // krijgt geen knop (besluit 2026-11-11-briefing.md); de rij Morgen in Je dag opent het blad met Briefing.
   if (input.routeOn && routeShownFor(template, input.trainingPlaces?.[session.id])) {
-    const target = routeTarget({ template, date, program: input.program, logs: input.logs, testPace: input.easyPace, bodyKg: input.bodyKg });
+    const target = routeTarget({ template, date, program: input.program, logs: input.logs, testPace: input.easyPace, bodyKg: input.bodyKg, runOver: input.runOver });
     // Een wandeling zoals in de Briefing: "3 uur, ongeveer 8 km"; de rugzak staat al in een eigen regel.
     lines.push(`Route ${walkShortText(target) ?? targetText(target)}: je lus staat in de Briefing.`);
   }
