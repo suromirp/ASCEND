@@ -50,12 +50,13 @@ Niets.
 
 ## Loopt
 
-- DD, Sherpa Logblad: Beter en Let op in dezelfde kaart als doel en benen, ook bovenaan het logblad (I-34).
-- EE, Sherpa Vandaag: Training bekijken op Vandaag en kleine opruimpunten (I-34).
+Niets.
 
 ## Net live
 
 ### 30 november (nacht)
+- Na een loop één kaart Wat het betekent (I-34): doel, week, benen en Beter en Let op samen, ook bovenaan het logblad; lukt vergelijken niet binnen 8 seconden, dan één rustige zin. Op het moment een stille knop Run in detail.
+- Vandaag: Training bekijken in het blad van een gedane training opent het logblad.
 - Lus voor een looptraining (I-230): nooit langer dan de duur; tempo uit uw gewone lopen, hoogtemeters gaan niet meer boven de tijd uit. Uw lange duurloop past nu in de tijd.
 - Ochtendkaart (I-226): blijft na uw antwoord staan, ook na herladen, tot 12 uur of tot u getraind hebt.
 - Tip voor vandaag (I-229): de coachregel staat nu daar in plaats van in de missiekaart; het citaat alleen als er geen tip is.
