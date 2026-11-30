@@ -18,8 +18,11 @@ import { suggestSleepFeeling, watchSummaryLine, type WellnessLine, type Wellness
 // tot de middag. Na middernacht is het nog geen ochtend.
 export const MORNING_CARD_UNTIL_HOUR = 12;
 
-export function showMorningCard(p: { enabled: boolean; hour: number; fromHour: number; checkIn: MorningCheckIn | undefined; trainedToday: boolean }): boolean {
-  return p.enabled && !p.checkIn && p.hour >= p.fromHour && p.hour < MORNING_CARD_UNTIL_HOUR && !p.trainedToday;
+// Een check-in van vandaag haalt de kaart niet weg: de kaart blijft staan met de beantwoorde stand
+// (klein, met Wijzigen en Ongedaan maken), ook na herladen en ook als je antwoordde via de rij Gevoel
+// of "Alles normaal" (I-226). Alleen de eindtijd of een training vandaag haalt hem weg.
+export function showMorningCard(p: { enabled: boolean; hour: number; fromHour: number; checkIn?: MorningCheckIn | undefined; trainedToday: boolean }): boolean {
+  return p.enabled && p.hour >= p.fromHour && p.hour < MORNING_CARD_UNTIL_HOUR && !p.trainedToday;
 }
 
 type LegIndex = Pick<LegFatigueResult, 'index' | 'painRecent' | 'contributions'>;

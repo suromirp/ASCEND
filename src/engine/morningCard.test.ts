@@ -9,6 +9,18 @@ import type { SessionLog } from '../models/training';
 const TODAY = '2026-10-22';
 const fresh = { index: 2, painRecent: false, contributions: [{ id: 'a' }] } as Parameters<typeof suggestLegs>[0] & object;
 
+describe('showMorningCard met een check-in van vandaag (I-226)', () => {
+  const answered = { enabled: true, hour: 8, fromHour: 5, checkIn: { date: '2026-11-30', allNormal: true } as const, trainedToday: false };
+  it('blijft staan voor twaalven, ook na herladen', () => {
+    expect(showMorningCard(answered)).toBe(true);
+    expect(showMorningCard({ ...answered, checkIn: { date: '2026-11-30', legs: 'fris' } })).toBe(true);
+  });
+  it('is weg na twaalven en na een training vandaag', () => {
+    expect(showMorningCard({ ...answered, hour: MORNING_CARD_UNTIL_HOUR })).toBe(false);
+    expect(showMorningCard({ ...answered, trainedToday: true })).toBe(false);
+  });
+});
+
 describe('showMorningCard', () => {
   const base = { enabled: true, hour: 8, fromHour: 5, checkIn: undefined as MorningCheckIn | undefined, trainedToday: false };
 
@@ -20,7 +32,6 @@ describe('showMorningCard', () => {
   it('is gone from noon, after a training of today is logged, once filled in, or when switched off', () => {
     expect(showMorningCard({ ...base, hour: MORNING_CARD_UNTIL_HOUR })).toBe(false);
     expect(showMorningCard({ ...base, trainedToday: true })).toBe(false);
-    expect(showMorningCard({ ...base, checkIn: { date: TODAY, allNormal: true } })).toBe(false);
     expect(showMorningCard({ ...base, enabled: false })).toBe(false);
   });
 
