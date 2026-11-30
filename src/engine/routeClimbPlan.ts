@@ -31,11 +31,17 @@ export const driveLimitMinutes = (s: DriveLimitSetting): number | undefined => (
 
 // Langer voor hoogtemeters: zoveel keer de afstand van de training mag een lus bij Hoogtemeters halen worden
 // (routePlanner.ts#ascentRepeatsCap). Advies 1,3 (I-163); iets anders, of geen veld in een oude back-up, geeft het advies.
-export type AscentLengthSetting = 1.2 | 1.3 | 1.5 | 2;
+export type AscentLengthSetting = 1 | 1.2 | 1.3 | 1.5 | 2;
 // Gelijk aan routePlanner.ts#MAX_LOOP_DISTANCE_FACTOR (een test houdt ze gelijk).
 export const ASCENT_LENGTH_ADVICE: AscentLengthSetting = 1.3;
-export const ASCENT_LENGTH_VALUES: readonly AscentLengthSetting[] = [1.2, 1.3, 1.5, 2];
+export const ASCENT_LENGTH_VALUES: readonly AscentLengthSetting[] = [1, 1.2, 1.3, 1.5, 2];
 export const resolveAscentLength = (raw: unknown): AscentLengthSetting => (ASCENT_LENGTH_VALUES.includes(raw as AscentLengthSetting) ? (raw as AscentLengthSetting) : ASCENT_LENGTH_ADVICE);
+
+// Bij een looptraining is het advies 1 (I-230, de duur gaat voor): de lus is nooit langer dan de afstand die bij de
+// duur hoort. Wandelen houdt het advies 1,3. Een gekozen waarde geldt voor beide.
+export const RUN_ASCENT_LENGTH_ADVICE: AscentLengthSetting = 1;
+export const ascentLengthFor = (raw: unknown, run: boolean): AscentLengthSetting =>
+  ASCENT_LENGTH_VALUES.includes(raw as AscentLengthSetting) ? (raw as AscentLengthSetting) : run ? RUN_ASCENT_LENGTH_ADVICE : ASCENT_LENGTH_ADVICE;
 
 // Hoogtemeters bij twijfel (routePlanner.ts#ascentMiss en #repeatsForAscent): iets anders, of geen veld, geeft het advies.
 export const ASCENT_LEAN_VALUES: readonly AscentLean[] = ['more', 'exact', 'less'];

@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest';
 import type { NearbyTerrain, TerrainFeature } from '../models/nearbyTerrain';
 import type { RouteAnswer, RouteFn, RoutePoint, RouteTarget } from '../models/route';
 import type { TrainingSpot } from '../data/trainingSpots';
+import { CLOSE_ENOUGH } from './routePlanner';
 import { metersBetween, offsetPoint } from './routeGeometry';
 import { ascentCappedLine, ascentRepeatsLine, MAX_REPEATS, MAX_LOOP_DISTANCE_FACTOR, composeSimple, footReachable, footStartLine, plansWithPriority, proposalNotes, proposeRoutes, proposeSimple, type PlanOutcome } from './routePlanner';
-import { ASCENT_LENGTH_ADVICE, choiceSum, loopChoiceRows, outdoorPlus, resolveAscentLength, resolveDriveLimit, resolveLoopPriority, driveLimitMinutes, TREADMILL_LINE } from './routeClimbPlan';
+import { ASCENT_LENGTH_ADVICE, ascentLengthFor, choiceSum, loopChoiceRows, outdoorPlus, resolveAscentLength, resolveDriveLimit, resolveLoopPriority, driveLimitMinutes, TREADMILL_LINE } from './routeClimbPlan';
 import { MAP_FAILED_LINE, MAP_FETCHING_LINE, MAP_MISSING_LINE, mapMissing, mapRetryLine, pickTransition, routeSheetParts } from './routeSheet';
 
 const START: RoutePoint = { lat: 52.1, lon: 5.9 };
@@ -319,6 +320,31 @@ describe('I-160: instellingen en beweging', () => {
     expect(resolveAscentLength(1.2)).toBe(1.2);
     expect(resolveAscentLength(1.5)).toBe(1.5);
     expect(resolveAscentLength(2)).toBe(2);
+  });
+
+  it('I-230: bij lopen is het advies 1, bij wandelen 1,3; een gekozen waarde geldt voor beide', () => {
+    expect(ascentLengthFor(undefined, true)).toBe(1);
+    expect(ascentLengthFor(undefined, false)).toBe(1.3);
+    expect(ascentLengthFor('2', true)).toBe(1);
+    expect(ascentLengthFor(1.5, true)).toBe(1.5);
+    expect(ascentLengthFor(1.5, false)).toBe(1.5);
+    expect(ascentLengthFor(1, false)).toBe(1);
+  });
+
+  it('I-230: een looptraining met 300 hm in vlak land blijft binnen de afstand, met de zin; langer gezet geeft de oude lengte', async () => {
+    const at = async (maxLengthFactor: number) => ok((await proposeRoutes({ start: START, target: TARGET, terrain: terrain(FAR_HILL), loop: { priority: 'ascent', driveLimitMin: 30, maxLengthFactor }, now: NOW }, farRoute())).simple)!;
+    const run = await at(ascentLengthFor(undefined, true));
+    expect(run.distanceM).toBeLessThanOrEqual(TARGET.distanceKm * 1000 * (1 + CLOSE_ENOUGH));
+    expect(run.ascentCapped).toBe(true);
+    expect(proposalNotes(run, TARGET)).toContain(ascentCappedLine(TARGET, 1));
+    expect(ascentCappedLine(TARGET, 1)).toMatch(/^Minder hoogtemeters dan de 300 die je vroeg/);
+    const longer = await at(ascentLengthFor(2, true));
+    expect(longer.repeats).toBeGreaterThan(run.repeats!);
+    expect(longer.distanceM).toBeGreaterThan(run.distanceM);
+    // Wandelen houdt het advies van 1,3.
+    const walk = await at(ascentLengthFor(undefined, false));
+    expect(walk.repeats).toBe(3);
+    expect(walk.distanceM).toBe((await at(1.3)).distanceM);
   });
 
   it('Rijtijd naar heuvels: advies 30 minuten, Geen grens is geen getal', () => {

@@ -244,9 +244,10 @@ export const VANDAAG_CHOICES = {
   langerVoorHoogte: def({
     group: 'Vandaag en meldingen',
     title: 'Langer voor hoogtemeters',
-    line: 'Zoveel keer de afstand van je training mag een lus hoogstens worden om de hoogtemeters te halen.',
-    advice: 1.3 as 1.2 | 1.3 | 1.5 | 2,
+    line: 'Zoveel keer de afstand van je training mag een lus hoogstens worden om de hoogtemeters te halen. Zonder keuze: bij lopen 1 keer, bij wandelen 1,3 keer.',
+    advice: 1.3 as 1 | 1.2 | 1.3 | 1.5 | 2,
     options: [
+      { value: 1, label: '1 keer', note: 'De duur gaat voor, de lus past bij je tijd', short: '1 keer' },
       { value: 1.2, label: '1,2 keer', note: 'Dicht bij je afstand, minder hoogtemeters', short: '1,2 keer' },
       { value: 1.3, label: '1,3 keer', short: '1,3 keer' },
       { value: 1.5, label: '1,5 keer', short: '1,5 keer' },

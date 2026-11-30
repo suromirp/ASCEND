@@ -18,6 +18,15 @@ const MARGIN = 0.03;
 export interface RecentRunPace {
   range: PaceRange;
   runs: number;
+  // De echte tempo's (sec/km) van die lopen, nieuwste eerst, zonder marge; de route leest hieruit het middelste.
+  paces: number[];
+}
+
+// Het middelste tempo: bij drie de mediaan, bij twee het gemiddelde, bij één dat ene.
+export function middlePace(paces: number[]): number {
+  const sorted = [...paces].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 // De laatste (hoogstens drie) lopen van deze training in de laatste drie maanden,
@@ -35,5 +44,5 @@ export function recentRunPace(logs: SessionLog[], templateId: string, today: str
     })
     .slice(0, LAST_RUNS);
   if (paces.length === 0) return undefined;
-  return { range: { fast: Math.min(...paces) * (1 - MARGIN), slow: Math.max(...paces) * (1 + MARGIN) }, runs: paces.length };
+  return { range: { fast: Math.min(...paces) * (1 - MARGIN), slow: Math.max(...paces) * (1 + MARGIN) }, runs: paces.length, paces };
 }
