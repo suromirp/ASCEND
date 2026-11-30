@@ -144,20 +144,20 @@ describe('errors read as something to tell the user', () => {
 describe('searching a place', () => {
   const RESPONSE = {
     results: [
-      { id: 1, name: 'Amersfoort', latitude: 50.1549, longitude: 4.3875, country: 'Nederland', admin1: 'Utrecht' },
-      { id: 2, name: 'Amersfoort', latitude: -27.00941, longitude: 29.86643, country: 'Zuid-Afrika', admin1: 'Mpumalanga' },
+      { id: 1, name: 'Bergen', latitude: 50.1549, longitude: 4.3875, country: 'Nederland', admin1: 'Noord-Holland' },
+      { id: 2, name: 'Bergen', latitude: 60.39299, longitude: 5.32415, country: 'Noorwegen', admin1: 'Vestland' },
       { id: 3, name: 'Zonder coordinaten' },
-      { id: 4, name: 'Utrecht', latitude: 50.09, longitude: 4.12, country: 'Nederland', admin1: 'Utrecht' },
+      { id: 4, name: 'Groningen', latitude: 50.09, longitude: 4.12, country: 'Nederland', admin1: 'Groningen' },
     ],
   };
 
   it('keeps the places with coordinates, rounded, with province and country to tell them apart', async () => {
-    const found = await searchPlaces('Amersfoort', { fetchImpl: okFetch(RESPONSE) as unknown as typeof fetch });
+    const found = await searchPlaces('Bergen', { fetchImpl: okFetch(RESPONSE) as unknown as typeof fetch });
     expect(found).toEqual([
-      { name: 'Amersfoort', lat: 50.15, lon: 4.39, region: 'Utrecht', country: 'Nederland' },
-      { name: 'Amersfoort', lat: -27.01, lon: 29.87, region: 'Mpumalanga', country: 'Zuid-Afrika' },
+      { name: 'Bergen', lat: 50.15, lon: 4.39, region: 'Noord-Holland', country: 'Nederland' },
+      { name: 'Bergen', lat: 60.39, lon: 5.32, region: 'Vestland', country: 'Noorwegen' },
       // The province of a city with the same name adds nothing.
-      { name: 'Utrecht', lat: 50.09, lon: 4.12, region: undefined, country: 'Nederland' },
+      { name: 'Groningen', lat: 50.09, lon: 4.12, region: undefined, country: 'Nederland' },
     ]);
   });
 
