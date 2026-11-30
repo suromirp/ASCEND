@@ -49,7 +49,8 @@ import { runDetailRowLine, runTotalsOf } from '../engine/runDetailView';
 import { resolveRunInsight } from '../engine/runInsightSettings';
 import { logSport } from '../engine/sports';
 import { useDetailsOn } from './useRunInsight';
-import { RunInsightCard } from './RunInsightCard';
+import { MeaningCardView } from './MeaningCard';
+import { useMeaningCard } from './useMeaningCard';
 import { kgLabel } from '../utils/kg';
 
 // Putting the numbers back is local work; longer than this means it is stuck.
@@ -113,6 +114,8 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
   // "Run in detail": a run from the watch, with the switch on (docs/visie/Run in detail.md, 3).
   const detailsOn = useDetailsOn();
   const [detailOpen, setDetailOpen] = useState(false);
+  // De feitenregel en de kaart Wat het betekent, dezelfde opbouw als het moment na een training (engine/meaningCard.ts).
+  const meaning = useMeaningCard({ place: 'sheet', logIds: [log.id], meaningLogId: log.id });
   const showRunDetail = detailsOn && resolveRunInsight(settings.runInsight).detail.show && logSport(log) === 'running' && (!!log.runDetail || !!log.externalId);
 
   const rows: { label: string; value: string; icon?: 'horloge' | 'notitie' }[] = [];
@@ -242,12 +245,15 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
           <SheetGrip />
         <Card className="rounded-b-none border-b-0 pb-8">
           <div className="-mt-2"><SheetHeader eyebrow={formatDateNL(log.completedDate)} title={templateName} onClose={requestClose} /></div>
-          <p className="mt-0.5 text-xs" style={{ color: 'var(--color-ink-dim)' }}>
-            {logKindLabel(log)} · {minutesText(log.durationMinutes)}
+          <p className="mt-0.5 text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
+            {[logKindLabel(log), ...(meaning.summary.facts.main.length > 0 ? meaning.summary.facts.main : [minutesText(log.durationMinutes)])].join(' · ')}
           </p>
+          {meaning.summary.facts.extra.length > 0 && (
+            <p className="mt-0.5 text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{meaning.summary.facts.extra.join(' · ')}</p>
+          )}
 
-          {/* Het loopinzicht van dit log, bij het openen berekend (I-225); ook voor een log uit de horlogesync, dat bewust geen moment krijgt. */}
-          <RunInsightCard logId={log.id} place="sheet" />
+          {/* Het loopinzicht is een deel van de kaart (I-225, I-34): ook voor een log uit de horlogesync, dat bewust geen moment krijgt. */}
+          {meaning.card.rows.length > 0 && <MeaningCardView card={meaning.card} className="mt-3" />}
 
           {showRunDetail && (
             <div className="mt-3">

@@ -1,22 +1,21 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { afterRunMoment } from '../engine/afterRunMoment';
-import { judgmentOptions } from '../engine/testJudgment';
+import { useState, type CSSProperties } from 'react';
 import type { Quote } from '../data/quoteLibrary';
 import { QUOTE_NL } from '../data/quoteTranslations';
-import { completionSummary, type CompletionLine } from '../engine/completionSummary';
+import { runDetailAvailable } from '../engine/meaningCard';
 import { useAppData } from '../state/AppDataContext';
-import { todayISO } from '../utils/dates';
 import { useSheetClose } from '../utils/useSheetClose';
 import { useInSheetRow } from '../state/sheetRow';
 import { Portal } from './Portal';
-import { useLegFatigueInputs } from './LegFatigueCard';
 import { Card, Eyebrow, PrimaryButton } from './ui';
 import { Icon } from './icons';
 import { ClothingFeedback } from './ClothingFeedback';
-import { RunInsightCard } from './RunInsightCard';
+import { MeaningCardView } from './MeaningCard';
+import { useMeaningCard } from './useMeaningCard';
+import { useDetailsOn } from './useRunInsight';
+import { RunDetailScreen } from './runDetail/RunDetailScreen';
+import { TextButton } from './TextButton';
 import { TestVerdictCard } from './TestVerdictCard';
 import { ZoneUpdateCard } from './ZoneUpdateCard';
-import { AdviceItem } from './CoachCard';
 import { SweatAfterRow } from './SweatAfter';
 import { useSweatAfter } from './useSweatAfter';
 import './completion.css';
@@ -64,34 +63,19 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
   // In de gedeelde rij: het blad met belangrijk advies wacht tot dit moment weg is (state/sheetRow.ts).
   useInSheetRow('completion');
   const { closing, requestClose } = useSheetClose(onDismiss, CLOSE_MS);
-  const { sessionLogs, plannedSessions, templates, trainingGoals, goalMilestones, goalMilestoneProgress, advice, strengthExternal, settings } = useAppData();
-  const legs = useLegFatigueInputs();
-  const summary = useMemo(
-    () => completionSummary({
-      logs: sessionLogs,
-      logIds: event.logIds ?? [],
-      templates,
-      plannedSessions,
-      goals: trainingGoals,
-      goalMilestones,
-      goalMilestoneProgress,
-      legs,
-      today: todayISO(),
-      milestoneTitle: event.kind === 'milestone' ? event.title : undefined,
-    }),
-    [sessionLogs, plannedSessions, templates, trainingGoals, goalMilestones, goalMilestoneProgress, legs, event],
-  );
+  const { sessionLogs, settings, templates } = useAppData();
+  // De kaart Wat het betekent (engine/meaningCard.ts): doel, week, benen, test, Beter en Let op, Telt mee voor en advies.
+  const { summary, moment, card, adviceItems, log: onlyLog } = useMeaningCard({
+    place: 'moment',
+    logIds: event.logIds ?? [],
+    meaningLogId: event.meaningLogId,
+    milestoneTitle: event.kind === 'milestone' ? event.title : undefined,
+  });
   const { facts } = summary;
-  // Wat het betekent (engine/afterRunMoment.ts): alleen voor één training die je zelf afrondde of beantwoordde.
-  const meaningLog = event.meaningLogId ? sessionLogs.find((l) => l.id === event.meaningLogId) : undefined;
-  const moment = useMemo(
-    () => afterRunMoment({ log: meaningLog, logs: sessionLogs, judgment: judgmentOptions(settings), advice, strengthExternal }),
-    [meaningLog, sessionLogs, settings, advice, strengthExternal],
-  );
-  const momentAdvice = moment.adviceIds.map((id) => advice.find((a) => a.id === id)).filter((a) => !!a);
-  // Bij een test vervangen de rijen van wat je test betekent de regel doel.
-  const lines = moment.meaning ? summary.lines.filter((l) => l.id !== 'goal') : summary.lines;
-  const extraRows = (moment.meaning?.rows.length ?? 0) + (moment.counted ? 1 : 0) + momentAdvice.length;
+  // Run in detail: een stille knop onder de kaart, alleen bij één loop met horlogegegevens; terug is dit moment.
+  const detailsOn = useDetailsOn();
+  const [detailOpen, setDetailOpen] = useState(false);
+  const showRunDetail = event.kind === 'session' && summary.count === 1 && runDetailAvailable(onlyLog, detailsOn, settings.runInsight);
   // Zweetverlies bij het afronden: alleen bij één loop, wandeling of tocht (instelling "Zweetverlies vragen").
   // Niet bij het rustige moment na Hoe ging het?: daar is het log al vanzelf afgevinkt en beantwoord (Warden I-34).
   const sweatLog = event.kind === 'session' && summary.count === 1 && !event.calm ? sessionLogs.find((l) => l.id === event.logIds?.[0]) : undefined;
@@ -163,34 +147,13 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
               </p>
             )}
 
-            {(lines.length > 0 || extraRows > 0) && (
-              <Card className="mt-5 !py-1">
-                {lines.map((line, i) => (
-                  <LineRow key={line.id} line={line} first={i === 0} at={480 + i * 70} />
-                ))}
-                {moment.meaning && (
-                  <MeaningRow first={lines.length === 0} at={480 + lines.length * 70} label="Dit betekent je test" note={moment.meaning.note}>
-                    {moment.meaning.headline}
-                  </MeaningRow>
-                )}
-                {moment.meaning?.rows.map((r) => (
-                  <MeaningRow key={r.label} first={false} at={560 + lines.length * 70} label={r.label} value={r.value} note={r.hint} />
-                ))}
-                {moment.counted && (
-                  <MeaningRow first={lines.length === 0 && !moment.meaning} at={600 + lines.length * 70} label="Telt mee voor" note="Dit gaat mee in wat ASCEND van je weet.">
-                    {moment.counted}
-                  </MeaningRow>
-                )}
-                {momentAdvice.map((a, i) => (
-                  <div key={a.id} className="completion-rise py-2.5" style={{ borderTop: lines.length === 0 && !moment.meaning && !moment.counted && i === 0 ? undefined : '1px solid var(--color-card-border)', ...delay(640 + lines.length * 70) }}>
-                    <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{a.title}</p>
-                    <div className="mt-1"><AdviceItem advice={a} compact /></div>
-                  </div>
-                ))}
-              </Card>
-            )}
+            {card.rows.length > 0 && <MeaningCardView card={card} adviceItems={adviceItems} animated className="mt-5" />}
 
-            {event.kind === 'session' && summary.count === 1 && <RunInsightCard logId={event.logIds?.[0]} />}
+            {showRunDetail && (
+              <div className="completion-rise mt-1 flex justify-center" style={delay(660)}>
+                <TextButton tone="dim" onClick={() => setDetailOpen(true)}>Run in detail</TextButton>
+              </div>
+            )}
 
             {summary.items && summary.items.length > 1 && <ItemList items={summary.items} at={560} />}
 
@@ -216,6 +179,7 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
           </div>
         </div>
       </div>
+      {detailOpen && onlyLog && <RunDetailScreen logId={onlyLog.id} templateName={templates.find((t) => t.id === onlyLog.templateId)?.name ?? summary.title} onClose={() => setDetailOpen(false)} />}
     </Portal>
   );
 }
@@ -285,72 +249,6 @@ function ItemList({ items, at }: { items: string[]; at: number }) {
         </ul>
       )}
     </div>
-  );
-}
-
-function LineRow({ line, first, at }: { line: CompletionLine; first: boolean; at: number }) {
-  return (
-    <div
-      className="completion-rise flex min-h-[52px] items-center gap-3 py-2.5 text-[14.5px] leading-snug"
-      style={{ borderTop: first ? undefined : '1px solid var(--color-card-border)', color: 'var(--color-ink)', ...delay(at) }}
-    >
-      <span className="shrink-0" style={{ color: line.id === 'goal' ? 'var(--color-action)' : line.id === 'week' ? 'var(--color-success-text)' : 'var(--color-ink-dim)' }}>
-        <LineIcon id={line.id} />
-      </span>
-      <span>
-        {line.text}
-        {line.note && <span className="mt-0.5 block text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{line.note}</span>}
-      </span>
-    </div>
-  );
-}
-
-// Een rij in de kaart Wat het betekent zonder eigen icoon: een kop, een waarde of zin, en de korte uitleg.
-function MeaningRow({ label, value, note, first, at, children }: { label: string; value?: string; note?: string; first: boolean; at: number; children?: ReactNode }) {
-  return (
-    <div
-      className="completion-rise flex min-h-[52px] flex-col justify-center gap-0.5 py-2.5 text-[14.5px] leading-snug"
-      style={{ borderTop: first ? undefined : '1px solid var(--color-card-border)', color: 'var(--color-ink)', ...delay(at) }}
-    >
-      <p className="flex items-baseline justify-between gap-3">
-        <span>{label}</span>
-        {value && <span className="tabular-nums" style={{ color: 'var(--color-ink)' }}>{value}</span>}
-      </p>
-      {children && <p className="text-sm" style={{ color: 'var(--color-ink)' }}>{children}</p>}
-      {note && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{note}</p>}
-    </div>
-  );
-}
-
-function LineIcon({ id }: { id: CompletionLine['id'] }) {
-  const paths: Record<CompletionLine['id'], ReactNode> = {
-    goal: (
-      <>
-        <path d="M3 19l6-10 3.5 5.5 2.5-3.5L21 19z" />
-        <path d="M15 11V5.5l3 1-3 1" />
-      </>
-    ),
-    week: (
-      <>
-        <rect x="4" y="5" width="16" height="15" rx="2.5" />
-        <path d="M4 10h16M9 3v4M15 3v4" />
-      </>
-    ),
-    legs: (
-      <>
-        <path d="M3 18h18" />
-        <path d="M6.5 18a5.5 5.5 0 0 1 11 0" />
-        <path d="M12 6.5V8.5" />
-        <path d="M5.6 10.1l1.3 1.3" />
-        <path d="M18.4 10.1l-1.3 1.3" />
-        <path d="M7 21h10" />
-      </>
-    ),
-  };
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {paths[id]}
-    </svg>
   );
 }
 
