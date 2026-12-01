@@ -69,6 +69,7 @@ Nieuwste eerst. Van deze besluiten geldt alleen nog wat achter "Geldt nog" staat
 ## Onderzoek, ontwerpen en verslagen
 
 - [onderhoud/2026-11-28-sherpa-ladder.md](../onderhoud/2026-11-28-sherpa-ladder.md): Verslag van de code-punten van I-167 (ladder-voorstel, Ongedaan maken, catalogus) en I-171 (beenindex: test, ISO-tijdstip, archief): keuzes, tests en wat bleef.
+- [onderhoud/warden-i242-i243-i244.md](../onderhoud/warden-i242-i243-i244.md): Warden over de proefmerge van I-242 (rustige instap met een doel), I-243 (pijn uit een log wordt een klacht, PAIN-SPOT) en I-244 (loopdoel zonder bergtocht): akkoord met vier Moet-punten.
 - [onderzoek/Aanvullend onderzoek GR5 voorbereiding.md](../onderzoek/Aanvullend%20onderzoek%20GR5%20voorbereiding.md): Regels voor afdalen, herstel (slaap, alcohol, ziekte, tekort) en doelkeuze met vier programmatypes, als aanvulling op de trainingsopbouw.
 - [onderzoek/Alcohol en herstel.md](../onderzoek/Alcohol%20en%20herstel.md): Hoeveel alcohol het herstel en de ochtendgetallen echt verschuift en hoe weinig de app ermee hoeft te doen.
 - [onderzoek/Andere manieren om belasting te plannen.md](../onderzoek/Andere%20manieren%20om%20belasting%20te%20plannen.md): Overzicht van andere methoden om belasting te plannen en te tonen, met wat ASCEND al kan berekenen en een aanbeveling in volgorde.
