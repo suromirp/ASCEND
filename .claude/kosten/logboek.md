@@ -753,3 +753,5 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-01 | Scout spierkaart open keuzes | Scout | sonnet | 47k uit, 1,67 USD | ongeveer 20 min | 130 keuzes, advies gevolgd |
 | 2026-12-01 | Sherpa Moet-punten M1 tot M4 | Sherpa | opus | 39k uit, 4,94 USD | ongeveer 40 min | squash 26e33ea; coordinator: app-kaart twee regels na |
 | 2026-12-01 | I-261 Warden stap 1-3 (GROEN, 5 bevindingen) | Warden | opus | 9k uit | ~5 min | 1,09 USD |
+| 2026-12-01 | Sherpa I-240 stap 1 | Sherpa | opus | 81k uit, 7,78 USD | ongeveer 60 min | Warden ROOD, fixes door nieuwe Sherpa |
+| 2026-12-01 | Warden I-240 stap 1 (ROOD) | Warden | opus | 17k uit, 2,68 USD | ongeveer 20 min | rapport niet gepusht; AL-3 vermoeidheid/warming-up |
