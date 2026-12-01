@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import { isOpenOn, isSoreness } from '../../engine/injuryKind';
 import { effectiveAmbition } from '../../engine/ambition';
+import { plansHikes } from '../../engine/mountainMuscles';
 import { hasBodyFat } from '../../engine/bodyFat';
 import { weightsInUse } from '../../engine/bodyWeight';
 import { weightShown } from '../../engine/weightTrend';
@@ -109,7 +110,8 @@ export function useSettingsFacts(): { facts: SettingsFacts; reload: () => void }
       mainIsTrek,
       trekGoal: hasTrekGoal(trainingGoals, ladder, today),
       mountain: !!descentClockContext('advies', trainingGoals, ladder, settings.leavePeriods, today),
-      longSundayVisible: !mainIsTrek || settings.longSundaySession === 'run',
+      // Alleen waar de planning bergtochten zet (I-244): bij een loopdoel blijft de lange duurloop, de keuze doet dan niets.
+      longSundayVisible: plansHikes(trainingGoals, ladder) && (!mainIsTrek || settings.longSundaySession === 'run'),
       noGoal: listedGoals(trainingGoals, ladder, today).length === 0 && !!program && plannedSessions.length > 0,
       notice: loaded.notice,
       device: loaded.device,

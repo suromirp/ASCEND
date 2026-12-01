@@ -725,10 +725,15 @@ export interface SwapSettings {
   // 'hike' (default): the long Sunday becomes a mountain hike from
   // Bergcapaciteit on. 'run': keep the long run every week.
   longSundaySession?: 'hike' | 'run';
+  // Of het hoofddoel een berg- of tochtdoel is (engine/mountainMuscles.ts#mainGoalIsMountain). Alleen dan wordt de
+  // lange duurloop een bergtocht en de heuvelloop een wandeldag; bij een loopdoel (5 km, 10 km, halve marathon) blijft
+  // de lange duurloop de zondagsessie, ook in de laatste weken voor de race (I-244). Leeg: de oude tocht (het
+  // standaardprogramma van data/defaultProgram.ts).
+  hikeGoal?: boolean;
 }
 
 export function activeSwaps(templates: SessionTemplate[], settings: SwapSettings, plannable: (t: SessionTemplate) => boolean): PatternSwap[] {
-  if (settings.longSundaySession === 'run') return [];
+  if (settings.longSundaySession === 'run' || settings.hikeGoal === false) return [];
   const byId = new Map(templates.map((t) => [t.id, t]));
   return PATTERN_SWAPS.filter((s) => {
     const to = byId.get(s.to);

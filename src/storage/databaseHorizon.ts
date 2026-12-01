@@ -27,6 +27,7 @@ import { TENT_PACK_KG, packMilestoneUpdate, packWeightOf, programPackGoal, progr
 import { makeId } from '../utils/id';
 import { mainGoal } from '../engine/mainGoal';
 import { programRunBuild } from '../engine/runGrowth';
+import { plansHikes } from '../engine/mountainMuscles';
 import { SettingsRepo, type AppSettings } from './databaseSettings';
 import { TrainingGoalsRepo, GoalMilestonesRepo, SessionLogsRepo, GoalMilestoneProgressRepo, ProgramsRepo, PlannedSessionsRepo, SessionTemplatesRepo, PlanChangeProposalsRepo, MetaRepo, GoalEngineConfigRepo, replacePlannedSessions, withDerivedWeek } from './databaseRepos';
 
@@ -109,7 +110,7 @@ export async function patternContext(
     // it too (hike templates have no weekday of their own, hence the probe).
     swaps: plan.free
       ? freeSwaps
-      : activeSwaps(templates, settings, (t) => isTemplatePlannable(t, enabledSports) && (!selectPattern || selectPattern([{ ...t, defaultDayOfWeek: 7 }]).length > 0)),
+      : activeSwaps(templates, { longSundaySession: settings.longSundaySession, hikeGoal: plansHikes(goals, milestones) }, (t) => isTemplatePlannable(t, enabledSports) && (!selectPattern || selectPattern([{ ...t, defaultDayOfWeek: 7 }]).length > 0)),
     anchor,
     free: plan.free,
     waveStart: plan.waveStart,
