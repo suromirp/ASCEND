@@ -5356,6 +5356,133 @@
    "vultAan": [
     "docs/beslissingen/2026-11-21-zuinige-stand.md"
    ]
+  },
+  "docs/onderzoek/Forge diepteonderzoek plan 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Het onderzoeksplan voor I-240: acht onderwerpen (spierbijdrage per oefening, bewegingstaxonomie, variatie, volume, lopen en bergen, progressie, planners, pijn en beperkingen), met vragen, bronnen en wanneer klaar.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge spierkaart heupscharnier 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Bijlage bij I-240: per heupscharnier, hamstring- en bilbrugoefening welke spieren met welk gewicht, regio, lengte, beweging en bewijssterkte, met afwijkingen van de huidige indeling.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge spierkaart schouders en triceps 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Bijlage bij I-240: per schouder-, handstand- en tricepsoefening welke spieren met welk gewicht, regio, lengte, beweging en bewijssterkte, met afwijkingen van de huidige indeling.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge spierkaart trekken en armen 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Bijlage bij I-240: per trek-, roei-, shrug- en curloefening welke spieren met welk gewicht, regio, lengte, beweging en bewijssterkte, met afwijkingen van de huidige indeling.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge adaptieve planners en open source 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Hoe open-source planners (Liftosaur, wger, exercemus) en openbare uitleg van commerciële apps en patenten oefeningen kiezen en wisselen: filters op materiaal plus rangorde op spieroverlap, herstelpercentages zijn bedrijfskeuze, geen bewijs dat een algoritme beter kiest dan een coach.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge variatie en rotatie 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Wat onderzoek zegt over dezelfde oefeningen houden tegenover wisselen, bewuste tegenover willekeurige variatie, regionale groei, wisselinterval en wanneer wisselen, met een voorstel voor een wisselregel.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge spierkaart borst en dips 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Bijlage bij I-240: per druk-, push-up-, fly- en dipoefening welke spieren met welk gewicht, regio, lengte, beweging en bewijssterkte, met afwijkingen van de huidige indeling.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge spierkaart romp 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Bijlage bij I-240: per rompoefening, draagoefening en statische calisthenics-houding (L-sit, front lever) welke spieren met welk gewicht, regio, lengte, beweging en bewijssterkte, met afwijkingen van de huidige indeling.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge pijn materiaal en tijd 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Hoe je een oefening vervangt bij pijn, beperkt materiaal of weinig tijd: pijnmonitoring, kenmerken van een veilige vervanger, prioriteit bij weinig tijd en de grens naar arts of fysiotherapeut.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge spierkaart knie 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Bijlage bij I-240: per squat-, pers-, lunge-, step- en pistoloefening welke spieren met welk gewicht, regio, lengte, beweging en bewijssterkte, met afwijkingen van de huidige indeling.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge spierkaart kuit enkel en heup 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Bijlage bij I-240: per kuit-, scheenbeen-, evenwichts-, abductie- en adductieoefening welke spieren met welk gewicht, regio, lengte, beweging en bewijssterkte, met afwijkingen van de huidige indeling.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge bewegingstaxonomie en beenvermoeidheid 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Een voorstel voor taxonomievelden per oefening (patroon, gewrichtsacties, lengte, unilateraal, axiale belasting, stabiliteit), een rangorde van beenvermoeidheid per patroon en een regel voor uitwisselbaarheid.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge volume frequentie en onderhoud 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Dosis per spier per week, fractioneel tellen, sets per spier per sessie, frequentie, nabijheid tot falen, onderhoudsdosis en sessieduur, met getallen en bandbreedte voor de generator.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge progressie deload en stagnatie 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Progressiemodellen, stagnatie herkennen met drempels, deload en pauze, met per regel wat bewijs en wat expertmening is.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge lopen bergen en kracht 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Krachttraining naast lopen en bergtochten: interferentie, afstand in uren tussen beenwerk en lopen, bergspecifieke kracht (dalen, kuit, tibialis, heup, rugzak) en een fasemodel richting een bergdoel.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge spierbijdrage per oefening 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Synthese van de zeven spierkaarten bij I-240: kernstudies naar regionale groei, terugkerende afwijkingen van de huidige spierindeling, voorgestelde velden per oefening en wat onzeker is.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge diepteonderzoek 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Samenvatting van het Forge-diepteonderzoek (I-240 met I-238): de belangrijkste inzichten, deterministische regels G1 tot G14 voor de oefeningengenerator, keuzes zonder bewijs voor de eigenaar en fouten in bestaande documenten.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Weekindeling en split per doel 2026-12-01.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Welke krachtindeling (full body, upper/lower, push/pull/legs) past bij welk doel, aantal dagen, fase en duurbelasting, met een keuzeboom en dagslots voor een eigen indeling (I-240).",
+   "stand": "achtergrond"
   }
  }
 }

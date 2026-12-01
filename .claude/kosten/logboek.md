@@ -736,3 +736,5 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-01 | Planner ontwerp I-240 (gestopt) | productmanager | opus | schatting 80k tok | schatting 4 min | gestopt: eigenaar wil eerst diepteonderzoek; niets gepusht |
 | 2026-12-01 | Warden I-235 (code) | reviewer | opus | 120k tok | 3,9 min | akkoord, zes Moet-punten groen, drie Mag-punten; gestart als claude met reviewer.md |
 | 2026-12-01 | Lookout I-235 | tester | sonnet | 124k tok | 15 min | correctieblad groen; blok ander toestel niet te zien zonder stand |
+| 2026-12-01 | Forge diepteonderzoek I-240 (met I-238): 14 Scouts plus synthese | sportwetenschapper ×14, leider synthese | sonnet (Scouts), opus (leider) | 1.651k tok Scouts, synthese schatting 300k | ongeveer 26 min | losse chat; 18 DOI's via Crossref gecontroleerd, alle juist; PubMed en ExRx niet bereikbaar |
+| 2026-12-01 | Scout weekindeling en split I-240 | sportwetenschapper | opus | schatting 250k tok | ongeveer 11 min | losse chat; drie keuzes voor de eigenaar |
