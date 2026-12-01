@@ -5424,6 +5424,13 @@
    ],
    "kern": "Dosis per spier per week, fractioneel tellen, sets per spier per sessie, frequentie, nabijheid tot falen, onderhoudsdosis en sessieduur, met getallen en bandbreedte voor de generator.",
    "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge progressie deload en stagnatie 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Progressiemodellen, stagnatie herkennen met drempels, deload en pauze, met per regel wat bewijs en wat expertmening is.",
+   "stand": "achtergrond"
   }
  }
 }
