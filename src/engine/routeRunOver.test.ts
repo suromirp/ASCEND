@@ -38,9 +38,12 @@ describe('Lus mag langer zijn', () => {
   });
 
   it('de notitie Langer dan volgt dezelfde grens', () => {
-    expect(proposalNotes(loop(10400), run)).toEqual(['Langer dan de 10 km van je training.']);
-    expect(proposalNotes(loop(10300), run)).toEqual([]);
-    expect(proposalNotes(loop(11000), { ...run, overLimit: 0.12 })).toEqual([]);
+    // Heen en weer: de zin. Rondje zegt de lengte als getal buiten zijn eigen band (routeSheet#loopMark).
+    const simple = (distanceM: number) => ({ ...loop(distanceM), style: 'simple' as const });
+    expect(proposalNotes(simple(10400), run)).toEqual(['Langer dan de 10 km van je training.']);
+    expect(proposalNotes(simple(10300), run)).toEqual([]);
+    expect(proposalNotes(simple(11000), { ...run, overLimit: 0.12 })).toEqual([]);
+    expect(proposalNotes(loop(10400), run)).toEqual([]);
     expect(proposalNotes(loop(10400), walk).some((n) => n.startsWith('Langer dan'))).toBe(false);
   });
 

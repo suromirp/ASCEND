@@ -35,6 +35,7 @@ import { resolveMapGround } from './routeMap';
 import { resolveRouteSearch } from './routeSearchSetting';
 import { resolveWalkKm } from './walkPlan';
 import { resolveRunOver, resolveAscentLean, resolveHeightCheckMode, resolveAscentLength, resolveDriveLimit, resolveLoopPrioritySetting } from './routeClimbPlan';
+import { resolveLoopBand, resolveLoopRepeat } from './routePlanner';
 import { matchTodayProfile, TODAY_PROFILE_SHORT } from './settingsProfiles';
 import { SHOW_WHEN, isRowShown, type RowContext, type SettingsPageId } from '../data/settingsLayout';
 import { ADVICE_SPECS, countDifferences, fromStart } from './settingsDiff';
@@ -1072,6 +1073,10 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
     case 'lus-langer':
       // Zonder keuze geldt lopen 3 procent, wandelen 12 (routePlanner.ts#overLimitOf).
       return { value: s.routeRunOver === undefined ? 'Lopen 3 procent, wandelen 12' : `Lopen ${choiceShort('lusLanger', resolveRunOver(s.routeRunOver))}` };
+    case 'rondje-lengte':
+      return { value: choiceShort('rondjeLengte', resolveLoopBand(s.routeLoopBand)) };
+    case 'rondje-dubbel':
+      return { value: choiceShort('rondjeDubbel', resolveLoopRepeat(s.routeLoopRepeat)) };
     case 'hoogte-twijfel':
       return { value: choiceShort('hoogteTwijfel', resolveAscentLean(s.routeAscentLean)) };
     case 'hoogte-ijken':

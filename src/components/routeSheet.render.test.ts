@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { RouteProposal, RouteTarget } from '../models/route';
-import { ChosenLoop, LoopRow, RouteFailure } from './RoutePanel';
+import { ChosenLoop, LoopFallback, LoopRow, RouteFailure } from './RoutePanel';
+import { BriefingMark } from './LoopMark';
 import { OFFLINE_LINE, ROUTE_MAP_HEIGHT, TIMEOUT_LINE } from '../engine/routeSheet';
 
 // Het blad Route echt gerenderd (zonder DOM: de eerste render, zoals de server hem zou maken).
@@ -32,8 +33,40 @@ describe('het blad Route, gerenderd', () => {
     expect(html.match(/hoogtemeters/g)?.length).toBe(1);
     expect(amber(html)).toEqual([]);
   });
-  it('een te korte lus: de melding in amber, in een eigen regel in de rij', () => {
-    expect(amber(row(loop({ distanceM: 8_500 })))).toEqual(['8,5 km, korter dan de 10 km van je training.']);
+  it('een te korte lus: de melding in amber, in een eigen regel in de rij (Heen en weer)', () => {
+    expect(amber(row(loop({ style: 'simple', distanceM: 8_500 })))).toEqual(['8,5 km, korter dan de 10 km van je training.']);
+  });
+  it('een Rondje buiten de lengteband: het verschil als getal in amber naast de afstand, geen zin', () => {
+    expect(amber(row(loop({ distanceM: 8_500 })))).toEqual(['\u22121,5 km']);
+    expect(amber(row(loop({ distanceM: 9_500 })))).toEqual([]);
+  });
+  it('geen schone lus: de regel en de knop Heen en weer, minstens 44 px; een schone lus zonder knop', () => {
+    const fallback = (p: RouteProposal) => renderToStaticMarkup(createElement(LoopFallback, { proposal: p, target, simpleOk: true, onSimple: () => undefined }));
+    const far = fallback(loop({ distanceM: 6_000 }));
+    expect(far).toContain('Hier ligt geen rondje van 10 km.');
+    expect(far).toMatch(/<button[^>]*min-h-\[44px\][^>]*>[\s\S]*Heen en weer/);
+    expect(fallback(loop({ deadEnds: 1 }))).not.toContain('Hier ligt geen rondje');
+    expect(fallback(loop({ deadEnds: 1 }))).toContain('Heen en weer');
+    expect(fallback(loop())).toBe('');
+  });
+  it('de kaart in de Briefing: Zonder kaart is een pictogram in ijsblauw van 44 px, geen zin; anders het afhaakgetal', () => {
+    // Een vierkant van 2 km rond een nagemaakt punt, elke 100 m een punt.
+    const sq: RouteProposal['points'] = [];
+    for (let i = 0; i < 5; i++) sq.push({ lat: 50 + i * 0.0009, lon: 5 });
+    for (let i = 1; i < 5; i++) sq.push({ lat: 50.0036, lon: 5 + i * 0.0014 });
+    for (let i = 1; i < 5; i++) sq.push({ lat: 50.0036 - i * 0.0009, lon: 5.0056 });
+    for (let i = 1; i <= 4; i++) sq.push({ lat: 50, lon: 5.0056 - i * 0.0014 });
+    const p = loop({ points: sq, distanceM: 1_600 });
+    const mark = (noMap: boolean) => renderToStaticMarkup(createElement(BriefingMark, { proposal: p, noMap, onNoMap: () => undefined }));
+    const off = mark(true);
+    expect(off).toMatch(/<button[^>]*aria-label="Zonder kaart"/);
+    expect(off).toContain('min-h-[44px]');
+    expect(off).toContain('min-w-[44px]');
+    expect(off).toContain('color:var(--color-status)');
+    expect(off).not.toMatch(/seconden|opgehaald|actuele kaart/);
+    const on = mark(false);
+    expect(on).toMatch(/\u21a9 \d+,\d km/);
+    expect(on).not.toContain('afhaken:');
   });
   it('te weinig hoogtemeters: de melding van de lus in amber in de rij', () => {
     const notice = 'Deze lus stijgt 60 m; de training vraagt 200 m.';

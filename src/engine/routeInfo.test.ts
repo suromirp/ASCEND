@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RoutePoint } from '../models/route';
 import { mapBrouter, surfaceOfTags } from '../integrations/brouter';
-import { backLine, bailLine, bailPoint, elevationProfile, loopDurationMin, surfaceLine, STEEP_GRADE } from './routeInfo';
+import { backLine, bailLine, bailMark, bailPoint, elevationProfile, loopDurationMin, surfaceLine, STEEP_GRADE } from './routeInfo';
 import { sunDay } from './sun';
 
 // Een verzonnen punt in het midden van het land, geen echte plek.
@@ -167,6 +167,9 @@ describe('afhaken (I-118)', () => {
     // Elk ander punt in dat venster ligt minstens zo ver van de start.
     expect(b.backM).toBeGreaterThan(0);
     expect(bailLine(b)).toMatch(/^Onderweg kun je hier afhaken: \d+,\d km hemelsbreed terug\.$/);
+    // Op de kaart in de Briefing hetzelfde getal als pictogram, zonder zin (I-261 stap 6).
+    expect(bailMark(b)).toBe(`\u21a9 ${bailLine(b)!.match(/(\d+,\d km)/)![1]}`);
+    expect(bailMark(undefined)).toBeUndefined();
   });
 
   it('is deterministisch', () => {

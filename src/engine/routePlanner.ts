@@ -12,7 +12,7 @@ import type { NearbyTerrain, TerrainFailure, TerrainFeature } from '../models/ne
 import type { AvoidArea, RouteAnswer, RouteFailure, RouteFn, RoutePoint, RouteProposal, RouteTarget, RoutedLine, WalkRates } from '../models/route';
 import { crossesAny, insideAny, tooTiny } from './routeAdjust';
 import { isNearlyFlat, lineThresholdM } from './elevation';
-import { ASCENT_DEAD_BAND_M, ascentOf, bearing, bigRoadMeters, cumulative, deadEnds, lineLength, loopDeadEnds, metersBetween, offsetPoint, repeatedShare, withoutDeadEnds } from './routeGeometry';
+import { ASCENT_DEAD_BAND_M, CLEAN_REPEAT_MAX, LOOP_SPUR_MIN_M, ascentOf, bearing, bigRoadMeters, cumulative, deadEnds, isCleanLoop, lineLength, loopDeadEnds, loopRepeatedShare, metersBetween, offsetPoint, repeatedShare, withoutDeadEnds } from './routeGeometry';
 import { formatNumberNL } from '../utils/number';
 import { hikeMinutes, NORM_WALK_RATES, walkTimeText } from './hikeTarget';
 import { driveMinutes, roadKm, walkMinutes, WALKABLE_ROAD_KM } from './trainingSpots';
@@ -176,9 +176,6 @@ export const fitsDistance = (p: Pick<RouteProposal, 'distanceM'>, target: RouteT
 export const allowedDeadEnds = (style: RouteProposal['style']): number => (style === 'simple' ? 1 : 0);
 export const extraDeadEnds = (p: Pick<RouteProposal, 'style' | 'deadEnds'>): number => Math.max(0, (p.deadEnds ?? 0) - allowedDeadEnds(p.style));
 
-// Een lus zonder tak mag zoveel van de gevraagde afstand afwijken (naar beide kanten) en toch winnen van een lus met een tak.
-export const SPUR_FREE_MARGIN = 0.15;
-export const withinMargin = (p: Pick<RouteProposal, 'distanceM'>, target: RouteTarget): boolean => Math.abs(p.distanceM - target.distanceKm * 1000) <= target.distanceKm * 1000 * SPUR_FREE_MARGIN;
 
 // Een lus waarvan de afstand past gaat voor op een die niet past; dan een met minder doodlopende stukken
 // dan bij zijn soort hoort (een Y valt af als er een betere is); daarna de score (lager is beter).
@@ -186,11 +183,6 @@ export function better(a: RouteProposal, b: RouteProposal | undefined, target: R
   if (!b) return true;
   const ea = extraDeadEnds(a);
   const eb = extraDeadEnds(b);
-  // Avontuurlijk: een lus zonder tak gaat voor, ook als zijn afstand tot SPUR_FREE_MARGIN afwijkt.
-  if (a.style === 'adventure' && ea !== eb) {
-    const clean = ea < eb ? a : b;
-    if (withinMargin(clean, target)) return clean === a;
-  }
   const fa = fitsDistance(a, target);
   if (fa !== fitsDistance(b, target)) return fa;
   // Bij lopen gaat de duur voor: past geen van beide, dan wint de lus die niet te lang is, ook als hij te kort is.
@@ -771,31 +763,10 @@ function ring(start: RoutePoint, distanceM: number): Via[] {
   return [270, 0, 90].map((angle) => ({ ...offsetPoint(centre, angle, radius), hill: false, value: 1, angle, pad: true as const }));
 }
 
-// Zo dicht bij het keerpunt van een doodlopend stuk ligt het punt dat de lus daarheen trok.
-const VIA_AT_DEAD_END_M = 300;
-
-// Het punt van de lus dat het dichtst bij een keerpunt ligt (binnen VIA_AT_DEAD_END_M), of -1.
-export function viaAtDeadEnd(p: RouteProposal, vias: readonly RoutePoint[]): number {
-  if (!p.deadEnds || vias.length < 2) return -1;
-  let at = -1;
-  let near = VIA_AT_DEAD_END_M;
-  for (const end of p.style === 'adventure' ? loopDeadEnds(p.points) : deadEnds(p.points)) {
-    vias.forEach((v, i) => {
-      const d = metersBetween(v, end.tip);
-      if (d <= near) {
-        near = d;
-        at = i;
-      }
-    });
-  }
-  return at;
-}
-
-// Hoe een andere lus eruit moet zien (engine/routeOtherLoop.ts): binnen een boog van de kompasroos, en/of met zo
-// min mogelijk stukken twee keer gelopen. Zonder dit is het de gewone Avontuurlijke lus.
+// Hoe een andere lus eruit moet zien (engine/routeOtherLoop.ts): binnen een boog van de kompasroos, van een soort of
+// via een punt. Zonder dit is het de gewone Avontuurlijke lus.
 export interface AdventureShape {
   arc?: Arc;
-  noRepeat?: boolean;
   // Alleen water, bos of onverharde paden als punten (Soort).
   kind?: LoopKind;
   // Een punt waar de lus langs moet (Via een punt); begint en eindigt bij de start.
@@ -825,70 +796,191 @@ export function viaLoopVias(start: RoutePoint, via: RoutePoint, aim: number): Vi
   }
   return [point, side((lo + hi) / 2)];
 }
-// Tot dit deel van de lus over een stuk dat je eerder liep, telt hij als zonder heen en terug.
-export const REPEAT_OK = 0.03;
+// De lijn van de routeplanner zonder takken; een tak naar het punt van Via een punt blijft (dat is jouw keuze).
+// Blijft er na het knippen minder dan de helft over, dan was het geen tak maar de hele lus heen en terug (een dijk met
+// één weg): dan blijft de lijn zoals hij kwam en telt hij als niet schoon.
+export function prunedLine(line: RoutedLine, via?: RoutePoint): RoutedLine {
+  const keep = via ? (tip: RoutePoint) => metersBetween(tip, via) <= VIA_TOUCH_M : undefined;
+  const points = withoutDeadEnds(line.points, keep, LOOP_SPUR_MIN_M);
+  if (points === line.points || lineLength(points) < PRUNE_KEEP_MIN * lineLength(line.points)) return line;
+  return { ...line, points };
+}
+const PRUNE_KEEP_MIN = 0.5;
+
+// ---------- De lus maken (besluit 2026-12-01-echte-lus.md) ----------
+// Vorm gaat voor lengte. De cirkel is de ruggengraat: drie punten op een cirkel door het startpunt, met de afstand
+// gedeeld door DETOUR als omtrek. Drie richtingen in een vaste volgorde, een aanroep per poging, hooguit
+// MAX_ROUTE_CALLS. Elk antwoord wordt geknipt (prunedLine). Schoon en binnen LOOP_BAND: klaar. Schoon maar niet op
+// lengte: de straal schalen met gevraagd gedeeld door gekregen, zelfde richting. Niet schoon: de volgende richting.
+// Een punt valt nooit weg om een tak.
+
+// Binnen dit deel van de afstand, korter of langer, ligt een Rondje op lengte (het advies, eigenaar 1 december).
+// Instelbaar: Ruimte in de lengte van een Rondje (RouteTarget.loopBand, LOOP_BAND_VALUES).
+export const LOOP_BAND = 0.1;
+export const LOOP_BAND_VALUES = [0.05, 0.1, 0.15] as const;
+export type LoopBandSetting = (typeof LOOP_BAND_VALUES)[number];
+export const resolveLoopBand = (raw: unknown): LoopBandSetting => (LOOP_BAND_VALUES.includes(raw as LoopBandSetting) ? (raw as LoopBandSetting) : LOOP_BAND);
+// Dubbel lopen in een Rondje (RouteTarget.loopRepeat): zoveel buiten de aanloop mag over hetzelfde stuk gaan.
+export const LOOP_REPEAT_VALUES = [0.05, 0.1, 0.2] as const;
+export type LoopRepeatSetting = (typeof LOOP_REPEAT_VALUES)[number];
+export const resolveLoopRepeat = (raw: unknown): LoopRepeatSetting => (LOOP_REPEAT_VALUES.includes(raw as LoopRepeatSetting) ? (raw as LoopRepeatSetting) : CLEAN_REPEAT_MAX);
+export const loopBandOf = (target: Pick<RouteTarget, 'loopBand'>): number => resolveLoopBand(target.loopBand);
+export const loopRepeatOf = (target: Pick<RouteTarget, 'loopRepeat'>): number => resolveLoopRepeat(target.loopRepeat);
+// Meer dan dit deel naast de afstand: geen Rondje aanbieden, Heen en weer wordt het voorstel (met een knop).
+export const LOOP_FAR = 0.25;
+// De richtingen zonder kaart, in deze volgorde (0 is noord).
+export const LOOP_DIRECTIONS = [0, 120, 240] as const;
+// Zo ver van het midden van de cirkel telt een pad op de kaart mee voor de richting (deel van de straal).
+const DIRECTION_REACH = 1.35;
+
+// Drie punten op een cirkel waar het startpunt zelf ook op ligt, met het midden in richting `heading`.
+export function loopRing(start: RoutePoint, distanceM: number, heading: number): Via[] {
+  const radius = distanceM / (2 * Math.PI * DETOUR);
+  const centre = offsetPoint(start, heading, radius);
+  return [-90, 0, 90].map((turn) => {
+    const angle = (heading + turn + 360) % 360;
+    return { ...offsetPoint(centre, angle, radius), hill: false, value: 1, angle, pad: true as const };
+  });
+}
+
+// De volgorde van de richtingen: met een kaart de richting met de meeste paden en hellingen eerst (bij gelijk de vaste volgorde),
+// zonder kaart 0, 120 en 240 graden.
+export function loopDirections(input: Pick<PlanInput, 'start' | 'target' | 'terrain'>): number[] {
+  const paths = (input.terrain?.features ?? []).filter((f) => f.kind === 'dirt_path' || (!input.target.flat && usableHill(f)));
+  if (paths.length === 0) return [...LOOP_DIRECTIONS];
+  const radius = (input.target.distanceKm * 1000) / (2 * Math.PI * DETOUR);
+  const count = (heading: number) => {
+    const centre = offsetPoint(input.start, heading, radius);
+    return paths.filter((f) => metersBetween(centre, f) <= radius * DIRECTION_REACH).length;
+  };
+  return LOOP_DIRECTIONS.map((heading, order) => ({ heading, order, n: count(heading) }))
+    .sort((a, b) => b.n - a.n || a.order - b.order)
+    .map((d) => d.heading);
+}
+
+// Zo ver mag de kaart een cirkelpunt verschuiven, als deel van de straal (stap 4 van het ontwerp).
+export const LOOP_PULL = 0.35;
+// De training vraagt hoogtemeters: dan trekt een helling voor een pad.
+const asksAscent = (target: RouteTarget): boolean => target.ascentM >= MIN_ASCENT_TARGET_M && !target.flat;
+
+// De kaart trekt, hij bepaalt niet: elk cirkelpunt schuift naar het dichtstbijzijnde pad of de dichtstbijzijnde
+// helling binnen LOOP_PULL keer de straal; vraagt de training hoogtemeters, dan eerst naar een helling, bij Vlak
+// alleen naar een pad. Is er niets, dan blijft het punt staan. Twee punten nemen nooit hetzelfde ding van de kaart.
+// De kaart zegt niet of een pad doorloopt: dat doet de router (rechtzetten) en het snoeien.
+export function pulledRing(ring: Via[], input: Pick<PlanInput, 'start' | 'target' | 'terrain' | 'avoid'>, radius: number): Via[] {
+  const flat = !!input.target.flat;
+  const features = (input.terrain?.features ?? []).filter((f) => (f.kind === 'dirt_path' || (!flat && usableHill(f))) && metersBetween(input.start, f) >= NEAR_START_M && !insideAny(f, input.avoid));
+  if (features.length === 0) return ring;
+  const climb = asksAscent(input.target);
+  const used: TerrainFeature[] = [];
+  return ring.map((v) => {
+    const near = features.filter((f) => !used.includes(f) && metersBetween(v, f) <= radius * LOOP_PULL);
+    const hills = near.filter(usableHill);
+    const pool = climb && hills.length > 0 ? hills : near;
+    if (pool.length === 0) return v;
+    const pick = [...pool].sort((a, b) => metersBetween(v, a) - metersBetween(v, b) || a.lat - b.lat || a.lon - b.lon)[0];
+    used.push(pick);
+    return { lat: pick.lat, lon: pick.lon, hill: knownHill(pick), value: knownHill(pick) ? 2 + (pick.heightM as number) / 20 : unknownHill(pick) ? 1.5 : 1, angle: v.angle };
+  });
+}
+
+// Hoe ver een lus van de afstand af ligt, als deel van de afstand.
+export const lengthOff = (p: Pick<RouteProposal, 'distanceM'>, target: RouteTarget): number => {
+  const d = target.distanceKm * 1000;
+  return d > 0 ? Math.abs(p.distanceM - d) / d : 0;
+};
+export const withinLoopBand = (p: Pick<RouteProposal, 'distanceM'>, target: RouteTarget): boolean => lengthOff(p, target) <= loopBandOf(target) + 1e-9;
+
+interface LoopTry {
+  p: RouteProposal;
+  clean: boolean;
+  // Het deel dubbel buiten de aanloop (loopRepeatedShare), niet `repeatedShare` van de hele lijn.
+  repeat: number;
+  order: number;
+}
+// De keuze tussen pogingen: eerst schoon, dan binnen de band, dan het kleinste verschil met de training (afstand en,
+// als de training hoogtemeters vraagt, het stijgen: missScore), dan het minste dubbel buiten de aanloop, dan de eerste
+// poging. Dat laatste maakt de keuze vast.
+export function betterLoop(a: LoopTry, b: LoopTry | undefined, target: RouteTarget, lean: AscentLean = 'exact'): boolean {
+  if (!b) return true;
+  if (a.clean !== b.clean) return a.clean;
+  const inA = withinLoopBand(a.p, target);
+  if (inA !== withinLoopBand(b.p, target)) return inA;
+  const off = missScore(a.p, target, lean) - missScore(b.p, target, lean);
+  if (Math.abs(off) > 1e-9) return off < 0;
+  if (Math.abs(a.repeat - b.repeat) > 1e-9) return a.repeat < b.repeat;
+  return a.order < b.order;
+}
+
+// De straal schaalt hoogstens zoveel per poging: een antwoord dat ver af ligt (een barrière) stuurt niet alles om.
+const SCALE_MIN = 0.6;
+const SCALE_MAX = 1.6;
 
 export async function proposeAdventure(input: PlanInput, route: RouteFn, shape: AdventureShape = {}): Promise<PlanOutcome> {
   const d = input.target.distanceKm * 1000;
-  const score = (p: RouteProposal) => missScore(p, input.target, leanOf(input)) * (input.target.ascentM >= MIN_ASCENT_TARGET_M ? 0.75 : 1) + 0.5 * p.repeatedShare;
-  // Zonder heen en terug: bij lussen die allebei binnen de marge van de afstand vallen wint de kleinste herhaling.
-  const prefer = (a: RouteProposal, b: RouteProposal | undefined) =>
-    shape.noRepeat && b && Math.abs(a.repeatedShare - b.repeatedShare) > REPEAT_OK && withinMargin(a, input.target) && withinMargin(b, input.target)
-      ? a.repeatedShare < b.repeatedShare
-      : better(a, b, input.target, score);
-  let reach = 0.25;
-  const viasAt = (r: number) => (shape.via ? viaLoopVias(input.start, shape.via, d * (r / 0.25)) : adventureVias(input, r, shape.arc, shape.kind)).filter((v) => !insideAny(v, input.avoid));
+  const keepTip = shape.via ? (tip: RoutePoint) => metersBetween(tip, shape.via as RoutePoint) <= VIA_TOUCH_M : undefined;
+  // Zoveel dubbel buiten de aanloop mag (instelling Dubbel lopen in een Rondje).
+  const maxRepeat = loopRepeatOf(input.target);
   const isVia = (v: RoutePoint) => !!shape.via && v.lat === shape.via.lat && v.lon === shape.via.lon;
   const touches = (p: RouteProposal) => !shape.via || p.points.some((pt) => metersBetween(pt, shape.via as RoutePoint) <= VIA_TOUCH_M);
-  let vias = viasAt(reach);
-  let best: RouteProposal | undefined;
+  // De gewone lus volgt de cirkel in drie richtingen; een lus in een boog, van een soort of via een punt houdt zijn
+  // eigen punten en stuurt alleen de lengte bij.
+  const ringed = !shape.arc && !shape.kind && !shape.via;
+  const directions = ringed ? loopDirections(input) : [0];
+  let dir = 0;
+  let scale = 1;
+  const viasFor = (): Via[] => {
+    const aim = d * scale;
+    const list = ringed ? pulledRing(loopRing(input.start, aim, directions[dir]), input, aim / (2 * Math.PI * DETOUR)) : shape.via ? viaLoopVias(input.start, shape.via, aim) : adventureVias(input, 0.25 * scale, shape.arc, shape.kind);
+    return list.filter((v) => !insideAny(v, input.avoid) && !unmapped.some((x) => x.lat === v.lat && x.lon === v.lon));
+  };
+  // Een punt van de kaart zonder pad erbij (bij een lus met eigen punten) komt in een volgende poging niet terug.
+  const unmapped: RoutePoint[] = [];
+  let best: LoopTry | undefined;
   let lastFailure: RouteFailure | undefined;
-  // Een punt zonder pad in de buurt komt in een volgende ronde niet terug.
-  const dropped: RoutePoint[] = [];
-  const kept = (list: Via[]) => list.filter((v) => !dropped.some((x) => x.lat === v.lat && x.lon === v.lon));
-  for (let call = 0; call < MAX_ROUTE_CALLS && vias.length > 0; call++) {
+  for (let call = 0; call < MAX_ROUTE_CALLS; call++) {
+    if (dir >= directions.length) break;
+    const vias = viasFor();
+    if (vias.length === 0) break;
     const answer = await route([input.start, ...vias, input.start], routeOptions(input));
     if (failed(answer)) {
       lastFailure = answer.reason;
       if (stops(answer.reason)) break;
-      // Geen pad bij het startpunt zelf: een punt weglaten verandert daar niets aan.
+      // Geen pad bij het startpunt zelf: een andere richting verandert daar niets aan.
       if (answer.reason === 'unmapped' && (answer.waypoint === 0 || answer.waypoint === vias.length + 1)) return { ok: false, reason: 'unmapped', at: 'start' };
-      // Een punt zonder pad in de buurt valt weg; zegt de bron niet welk, dan het laatste.
-      const i = answer.reason === 'unmapped' && answer.waypoint !== undefined && answer.waypoint >= 1 && answer.waypoint <= vias.length ? answer.waypoint - 1 : vias.length - 1;
-      // Het punt dat de gebruiker koos laat de planner niet vallen: zonder pad erbij geen lus langs dat punt.
-      if (isVia(vias[i])) return { ok: false, reason: 'unmapped' };
-      dropped.push(vias[i]);
-      vias = vias.filter((_, j) => j !== i);
+      // Het punt dat de gebruiker koos: zonder pad erbij geen lus langs dat punt.
+      const at = answer.reason === 'unmapped' && answer.waypoint !== undefined ? vias[answer.waypoint - 1] : undefined;
+      if (at && isVia(at)) return { ok: false, reason: 'unmapped' };
+      // Een punt zonder pad: bij de cirkel een andere richting; bij een lus met eigen punten valt dat ene punt weg (zegt
+      // de bron niet welk, dan stopt het). Om een tak valt nooit een punt weg.
+      if (ringed) dir++;
+      else if (at) unmapped.push(at);
+      else break;
       continue;
     }
-    const anchored = input.anchor ? anchorLine(answer.line.points, input.start, true) : { points: answer.line.points, gapM: 0 };
-    const made = proposal('adventure', answer.line, anchored.points, { hills: vias.filter((v) => v.hill).length });
+    // Altijd snoeien: een tak in en weer uit valt uit de lijn, behalve naar een punt dat je zelf koos. De getoonde lijn,
+    // de afstand en het stijgen komen van de gesnoeide lijn.
+    const line = prunedLine(answer.line, shape.via);
+    const anchored = input.anchor ? anchorLine(line.points, input.start, true) : { points: line.points, gapM: 0 };
+    const made = proposal('adventure', line, anchored.points, { hills: vias.filter((v) => v.hill).length });
     // Door een vermeden stuk: de routeplanner vond er geen weg omheen; nog een keer vragen geeft hetzelfde.
     if (crossesAny(made.points, input.avoid)) break;
     if (anchored.gapM >= START_GAP_NOTE_M) made.startGapM = anchored.gapM;
-    if (!tooTiny(made) && touches(made) && prefer(made, best)) best = made;
-    const fits = fitsDistance(made, input.target);
-    const repeats = !!shape.noRepeat && made.repeatedShare > REPEAT_OK;
-    if (fits || ((extraDeadEnds(made) > 0 || repeats) && withinMargin(made, input.target))) {
-      // Past de afstand (of ligt hij binnen SPUR_FREE_MARGIN) maar loopt de lus een doodlopend stuk in, dan nog
-      // een poging zonder het punt dat daar ligt; de oude lus blijft als er niets beters komt.
-      const loose = viaAtDeadEnd(made, vias);
-      if (loose >= 0 && !isVia(vias[loose])) {
-        dropped.push(vias[loose]);
-        vias = vias.filter((_, j) => j !== loose);
-        continue;
-      }
-      if (fits && !repeats) break;
-    }
-    // Iets boven de afstand mikken: te kort telt als mislukt, iets te lang niet.
-    const off = made.distanceM / d;
-    reach = Math.min(0.6, Math.max(0.08, reach * Math.min(1.6, Math.max(0.6, aimOf(input.target) / off))));
-    const next = kept(viasAt(reach));
-    // Dezelfde punten geven dezelfde lus: dan is er niets beters te halen.
-    if (next.length === vias.length && next.every((v, i) => v.lat === vias[i].lat && v.lon === vias[i].lon)) break;
-    vias = next;
+    const clean = isCleanLoop(made.points, { maxRepeat, allowTip: keepTip });
+    const attempt: LoopTry = { p: made, clean, repeat: loopRepeatedShare(made.points), order: call };
+    if (!tooTiny(made) && touches(made) && betterLoop(attempt, best, input.target, leanOf(input))) best = attempt;
+    // Vraagt de training hoogtemeters, dan is een lus met te weinig stijgen nog niet klaar: een andere richting.
+    const climbs = !asksAscent(input.target) || made.ascentM >= input.target.ascentM * SHORT_ASCENT;
+    const inBand = withinLoopBand(made, input.target);
+    if (clean && inBand && (climbs || !ringed)) break;
+    // Eigen punten, niet schoon maar op lengte: niets om te schalen of te draaien; dezelfde punten opnieuw vragen geeft hetzelfde.
+    if (!ringed && !clean && inBand) break;
+    // Schoon maar niet op lengte (of een lus met eigen punten): de straal schalen met gevraagd gedeeld door gekregen.
+    if ((clean || !ringed) && !inBand) scale *= Math.min(SCALE_MAX, Math.max(SCALE_MIN, d / Math.max(1, made.distanceM)));
+    // Niet schoon, of te weinig stijgen: een andere richting (de schaal gaat mee).
+    if (ringed && (!clean || !climbs)) dir++;
   }
-  if (best) return { ok: true, proposal: best };
+  if (best) return { ok: true, proposal: best.p };
   return { ok: false, reason: lastFailure ?? 'nothing' };
 }
 
@@ -1136,11 +1228,13 @@ export function proposalNotes(p: RouteProposal, target: RouteTarget, climbMarked
   // Korter op de getallen die je ziet (op 100 m): 10,5 km tegen 10,5 km is niet korter.
   const shortBy = Math.round(d / 100) - Math.round(p.distanceM / 100);
   const walk = target.minutes !== undefined;
-  if (tooShort(p, target)) notes.push(shortLine(p, target));
+  // Een Rondje bij een looptraining zegt de lengte als getal naast de afstand (routeSheet.ts#loopMark), geen zin.
+  const loopNumber = p.style === 'adventure' && !walk;
+  if (!loopNumber && tooShort(p, target)) notes.push(shortLine(p, target));
   // Een wandeling is een duur: te lang zegt de tijd, in amber (loopLines), niet de kilometers.
   else if (walk && walkTooLong(p, target)) notes.push(longerWalkLine(loopMinutes(p, target) as number, target.minutes as number));
-  else if (shortBy > 0) notes.push(`${km(shortBy * 100)} korter dan ${aimWord(target)}. Tot ${formatNumberNL(Math.round(SHORT_LIMIT * 100), 0)} procent korter is goed genoeg.`);
-  else if (!walk && p.distanceM > d * (1 + overLimitOf(target))) notes.push(`Langer dan de ${formatNumberNL(target.distanceKm, 1)} km van ${aimWord(target)}.`);
+  else if (!loopNumber && shortBy > 0) notes.push(`${km(shortBy * 100)} korter dan ${aimWord(target)}. Tot ${formatNumberNL(Math.round(SHORT_LIMIT * 100), 0)} procent korter is goed genoeg.`);
+  else if (!loopNumber && !walk && p.distanceM > d * (1 + overLimitOf(target))) notes.push(`Langer dan de ${formatNumberNL(target.distanceKm, 1)} km van ${aimWord(target)}.`);
   const over = ascentOverLine(p, target);
   if (over) notes.push(over);
   if (p.ascentCapped) notes.push(p.ascentCapRepeats ? ascentRepeatsLine(target) : ascentCappedLine(target, p.ascentCapFactor));
@@ -1148,7 +1242,6 @@ export function proposalNotes(p: RouteProposal, target: RouteTarget, climbMarked
   const spur = deadEndLine(p);
   if (spur) notes.push(spur);
   if ((p.bigRoadM ?? 0) >= BIG_ROAD_NOTE_M) notes.push(bigRoadLine(p.bigRoadM as number));
-  if (p.style === 'adventure' && p.repeatedShare > 0.15 && !(p.deadEnds && p.deadEnds > 0)) notes.push('Een deel loop je twee keer.');
   // Een wandeling: waar de tijd op rust, en of de hoogtemeters in de duur passen (gedempt, bij de uitleg).
   if (walk) {
     const fit = walkFitLine(target);

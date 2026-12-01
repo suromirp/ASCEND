@@ -11,6 +11,7 @@ import type { RouteStyle } from '../models/route';
 import type { PlaceChoice } from '../engine/trainingPlace';
 import { startTrio } from '../engine/places';
 import { proposalFacts, proposalNotes } from '../engine/routePlanner';
+import { LoopMark } from './LoopMark';
 import { loopTitle } from '../engine/routeSheet';
 import { ROUTE_STYLE_NAME } from '../engine/sessionRoute';
 import { ADVICE_TEXT, anotherRows, spotRowText, splitLoopNotes } from '../engine/placeAdviceUi';
@@ -107,7 +108,7 @@ export function AnotherChoiceSheet({ template, model, places, chosenPlace, advis
           <span className="min-w-0 flex-1">
             <span className="block text-sm leading-snug" style={{ ...ink, fontWeight: s === picked ? 600 : undefined }}>{ROUTE_STYLE_NAME[s]}</span>
             <span className="block text-sm leading-snug" style={ink}>{loopTitle(o.proposal, target, notes)}</span>
-            <span className="block text-sm tabular-nums leading-snug" style={dim}>{proposalFacts(o.proposal, target)}</span>
+            <span className="block text-sm tabular-nums leading-snug" style={dim}>{proposalFacts(o.proposal, target)}<LoopMark proposal={o.proposal} target={target} /></span>
             {quiet.map((q) => <span key={q} className="block text-sm leading-snug" style={dim}>{q}</span>)}
           </span>
           {s === picked && <span className="shrink-0" style={ink} aria-hidden><Icon name="vinkje" size={18} /></span>}

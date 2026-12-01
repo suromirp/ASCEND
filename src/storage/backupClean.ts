@@ -476,6 +476,15 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
     delete s.routeRunOver;
     skipped.n++;
   }
+  // Rondje: ruimte in de lengte 0.05, 0.1 of 0.15 en dubbel lopen 0.05, 0.1 of 0.2; iets anders valt weg (het advies).
+  if ('routeLoopBand' in s && ![0.05, 0.1, 0.15].includes(s.routeLoopBand as number)) {
+    delete s.routeLoopBand;
+    skipped.n++;
+  }
+  if ('routeLoopRepeat' in s && ![0.05, 0.1, 0.2].includes(s.routeLoopRepeat as number)) {
+    delete s.routeLoopRepeat;
+    skipped.n++;
+  }
   // Hoogtemeters bij twijfel: more, exact of less; iets anders valt weg, dan geldt het advies.
   if ('routeAscentLean' in s && !['more', 'exact', 'less'].includes(s.routeAscentLean as string)) {
     delete s.routeAscentLean;

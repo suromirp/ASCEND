@@ -1,0 +1,36 @@
+import type { RouteProposal, RouteTarget } from '../models/route';
+import { loopMark } from '../engine/routeSheet';
+import { bailMark, bailPoint } from '../engine/routeInfo';
+import { Icon } from './icons';
+
+// Het ene getal bij een Rondje, naast de afstand: "6% dubbel" of "+0,8 km". Amber, geen zin (besluit 2026-12-01-echte-lus.md).
+export function LoopMark({ proposal, target }: { proposal: RouteProposal; target: RouteTarget }) {
+  const mark = loopMark(proposal, target);
+  if (!mark) return null;
+  return (
+    <>
+      {' · '}
+      <span className="tabular-nums" style={{ color: 'var(--color-warning)' }}>{mark.text}</span>
+    </>
+  );
+}
+
+// Op de kaart in de Briefing hooguit één pictogram naast de afstand: Zonder kaart (ijsblauw, een tik opent het blad
+// Route met de uitleg en Opnieuw), anders het afhaakgetal "↩ 1,2 km". Geen zinnen (besluit 2026-12-01-echte-lus.md).
+export function BriefingMark({ proposal, noMap, onNoMap }: { proposal: RouteProposal; noMap: boolean; onNoMap: () => void }) {
+  if (noMap) {
+    return (
+      <button type="button" onClick={onNoMap} aria-label="Zonder kaart" data-sheet-from="" className="-my-3 ml-1 inline-flex min-h-[44px] min-w-[44px] items-center justify-center align-middle" style={{ color: 'var(--color-status)' }}>
+        <Icon name="zonderKaart" size={18} />
+      </button>
+    );
+  }
+  const bail = bailMark(bailPoint(proposal));
+  if (!bail) return null;
+  return (
+    <>
+      {' · '}
+      <span className="tabular-nums" aria-label={`Afhaken: ${bail.slice(2)} hemelsbreed terug`}>{bail}</span>
+    </>
+  );
+}

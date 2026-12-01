@@ -132,9 +132,12 @@ export function overlayColors(c: MapColors, base: MapBase, stage: MapStage) {
 export interface MapRoute {
   style: RouteStyle;
   points: RoutePoint[];
+  // De stukken die je twee keer loopt (Rondje, buiten de aanloop): gestippeld over de gekozen lus
+  // (besluit 2026-12-01-echte-lus.md, engine/routeSheet.ts#loopShapeOf).
+  repeat?: RoutePoint[][];
 }
 
-type LineFeature = { type: 'Feature'; properties: { style: RouteStyle; chosen: boolean }; geometry: { type: 'LineString'; coordinates: [number, number][] } };
+type LineFeature = { type: 'Feature'; properties: { style: RouteStyle; chosen: boolean; repeat?: true }; geometry: { type: 'LineString'; coordinates: [number, number][] } };
 type PointFeature = { type: 'Feature'; properties: { kind: MapDot }; geometry: { type: 'Point'; coordinates: [number, number] } };
 // 'bail': waar je onderweg kunt afhaken (engine/routeInfo.ts#bailPoint); een kleine ring in inkt, geen tikdoel.
 export type MapDot = 'start' | 'me' | 'pick' | 'bail';
@@ -145,6 +148,13 @@ export function routeFeatures(routes: MapRoute[], chosen: RouteStyle | undefined
     .filter((r) => r.points.length >= 2)
     .map((r): LineFeature => ({ type: 'Feature', properties: { style: r.style, chosen: r.style === chosen }, geometry: { type: 'LineString', coordinates: r.points.map((p) => [p.lon, p.lat]) } }));
   lines.sort((a, b) => Number(a.properties.chosen) - Number(b.properties.chosen));
+  // Het dubbele stuk van de gekozen lus als laatste: de stippen liggen bovenop.
+  for (const r of routes) {
+    if (r.style !== chosen) continue;
+    for (const piece of r.repeat ?? []) {
+      if (piece.length >= 2) lines.push({ type: 'Feature', properties: { style: r.style, chosen: true, repeat: true }, geometry: { type: 'LineString', coordinates: piece.map((p) => [p.lon, p.lat]) } });
+    }
+  }
   return { type: 'FeatureCollection', features: lines };
 }
 
@@ -214,17 +224,22 @@ export const OTHER_OFFSET = 5;
 
 // De lussen en stippen bovenop elke ondergrond, als bronnen en lagen in dezelfde stijl.
 export function overlayLayers(colors: ReturnType<typeof overlayColors>): Json[] {
-  const isChosen = ['==', ['get', 'chosen'], true];
+  // Een dubbel stuk (repeat) is alleen de stippellijn; de andere lagen tekenen het niet nog eens.
+  const plain = ['!=', ['get', 'repeat'], true];
+  const isChosen = ['all', ['==', ['get', 'chosen'], true], plain];
+  const isOther = ['all', ['!=', ['get', 'chosen'], true], plain];
   return [
     { id: ROUTE_HIT_LAYER, type: 'line', source: ROUTE_SOURCE, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.casing, 'line-width': ROUTE_HIT_WIDTH, 'line-opacity': 0 } },
     // De andere lus: licht gestreept op een donkere rand, iets naast de lijn gelegd, zodat hij ook te zien
     // is waar hij met de gekozen lus samenloopt (het eerste stuk vanaf de start).
-    { id: 'ascend-route-other-casing', type: 'line', source: ROUTE_SOURCE, filter: ['!', isChosen], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.otherCasing, 'line-width': OTHER_CASING_WIDTH, 'line-offset': OTHER_OFFSET } },
-    { id: 'ascend-route-other', type: 'line', source: ROUTE_SOURCE, filter: ['!', isChosen], layout: { 'line-join': 'round' }, paint: { 'line-color': colors.other, 'line-width': OTHER_WIDTH, 'line-offset': OTHER_OFFSET, 'line-dasharray': [2, 1.25] } },
+    { id: 'ascend-route-other-casing', type: 'line', source: ROUTE_SOURCE, filter: isOther, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.otherCasing, 'line-width': OTHER_CASING_WIDTH, 'line-offset': OTHER_OFFSET } },
+    { id: 'ascend-route-other', type: 'line', source: ROUTE_SOURCE, filter: isOther, layout: { 'line-join': 'round' }, paint: { 'line-color': colors.other, 'line-width': OTHER_WIDTH, 'line-offset': OTHER_OFFSET, 'line-dasharray': [2, 1.25] } },
     // Het gekozen stuk: een rand in inkt om de gekozen lus heen, onder de lus zelf; geen tweede mint.
     { id: 'ascend-piece', type: 'line', source: PIECE_SOURCE, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.pick, 'line-width': PIECE_WIDTH } },
     { id: 'ascend-route-casing', type: 'line', source: ROUTE_SOURCE, filter: isChosen, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.casing, 'line-width': 8 } },
     { id: 'ascend-route-chosen', type: 'line', source: ROUTE_SOURCE, filter: isChosen, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.chosen, 'line-width': 4.5 } },
+    // Het stuk dat je twee keer loopt: stippen in de kleur van de rand over de gekozen lus, zodat hij daar gestippeld is.
+    { id: 'ascend-route-repeat', type: 'line', source: ROUTE_SOURCE, filter: ['==', ['get', 'repeat'], true], layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': colors.casing, 'line-width': 5, 'line-dasharray': [1, 1] } },
     // Startpunt en een gekozen punt: een ring. Je plek: een volle stip.
     {
       id: 'ascend-dots', type: 'circle', source: DOT_SOURCE,

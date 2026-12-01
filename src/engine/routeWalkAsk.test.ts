@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { NearbyTerrain, TerrainFeature } from '../models/nearbyTerrain';
 import type { RouteFn, RoutePoint, RouteProposal, RouteTarget } from '../models/route';
 import { approachLength, deadEnds, lineLength, loopDeadEnds, metersBetween, offsetPoint } from './routeGeometry';
-import { ASCENT_OVER_FACTOR, FAR_OFF, FLAT_ASCENT_NOTE_M, SPUR_FREE_MARGIN, ascentOverLine, deadEndLine, failureLine, proposalNotes, proposalTitle, proposeAdventure, proposeRoutes } from './routePlanner';
+import { ASCENT_OVER_FACTOR, FAR_OFF, FLAT_ASCENT_NOTE_M, LOOP_BAND, ascentOverLine, deadEndLine, failureLine, proposalNotes, proposalTitle, proposeAdventure, proposeRoutes } from './routePlanner';
 import { loopLines, loopTitle, otherLoopLine, otherLoopWarn } from './routeSheet';
 import { walkPlanTarget } from './walkPlan';
 
@@ -108,7 +108,7 @@ describe('Avontuurlijk: eerst een lus zonder tak, ook als de afstand tot 15 proc
         if (b.vias.length < 3) continue;
         const cl = lineLength(b.clean) / (km * 1000);
         const sp = lineLength(b.withSpur) / (km * 1000);
-        if (cl >= 1 - SPUR_FREE_MARGIN && cl < 0.9 && sp >= 0.9 && sp <= 1.12 && loopDeadEnds(b.withSpur).length === 1) found = { km, ...b };
+        if (cl >= 0.85 && cl < 1 - LOOP_BAND && sp >= 0.9 && sp <= 1.12 && loopDeadEnds(b.withSpur).length === 1) found = { km, ...b };
       }
     }
     expect(found).toBeDefined();
@@ -127,18 +127,21 @@ describe('Avontuurlijk: eerst een lus zonder tak, ook als de afstand tot 15 proc
     expect(out.ok && proposalTitle(out.proposal)).toBe('Eén lus');
   });
 
-  it('lukt het niet (de schone is meer dan 15 procent af), dan blijft de lus met tak, met de amber regel', async () => {
+  it('een tak die blijft (hier nagemaakt) krijgt de amber regel; het Rondje zelf knipt hem weg', async () => {
     const line = walk(START, J, L1, at(270, 300, L1), L1, L2, L3, J, START);
     const km = lineLength(line) / 1000;
     const route: RouteFn = async () => ({ ok: true, line: { source: 'brouter', points: line } });
     const out = await proposeAdventure({ start: START, target: { distanceKm: km, ascentM: 0 }, terrain }, route);
-    expect(out.ok && out.proposal.deadEnds).toBe(1);
     if (!out.ok) throw new Error('geen lus');
+    // Altijd snoeien (besluit 2026-12-01-echte-lus.md): geen tak, en de afstand is die van de geknipte lijn.
+    expect(out.proposal.deadEnds).toBeUndefined();
+    expect(out.proposal.distanceM).toBeLessThan(lineLength(line) - 500);
     const target: RouteTarget = { distanceKm: km, ascentM: 0 };
-    const notes = proposalNotes(out.proposal, target);
+    const spurred: RouteProposal = { ...out.proposal, points: line, distanceM: lineLength(line), deadEnds: 1 };
+    const notes = proposalNotes(spurred, target);
     expect(notes).toContain('Deze lus heeft een stuk heen en terug.');
-    expect(loopLines(out.proposal, target, notes).warn).toContain('Deze lus heeft een stuk heen en terug.');
-    expect(otherLoopWarn(out.proposal, target)).toBe('Deze lus heeft een stuk heen en terug.');
+    expect(loopLines(spurred, target, notes).warn).toContain('Deze lus heeft een stuk heen en terug.');
+    expect(otherLoopWarn(spurred, target)).toBe('Deze lus heeft een stuk heen en terug.');
   });
 
   it('de zin zegt het aantal; Simpel heeft zijn heen en terug al in de naam', () => {
@@ -156,10 +159,10 @@ describe('een stuk heen en terug wordt één keer gezegd', () => {
   const target: RouteTarget = { distanceKm: 5, ascentM: 0 };
   const twice = 'Een deel loop je twee keer.';
 
-  it('zonder stuk (0): titel, geen amberregel, en twee keer lopen blijft', () => {
+  it('zonder stuk (0): titel, geen amberregel, en twee keer lopen is geen zin meer (een getal, routeSheet#loopMark)', () => {
     expect(proposalTitle(base)).toBe('Eén lus');
     expect(deadEndLine(base)).toBeUndefined();
-    expect(proposalNotes(base, target)).toContain(twice);
+    expect(proposalNotes(base, target)).not.toContain(twice);
   });
 
   it.each([[1, 'een stuk'], [2, 'twee stukken']])('Avontuurlijk met %i: amberregel ja, titel en twee keer lopen nee', (n, words) => {

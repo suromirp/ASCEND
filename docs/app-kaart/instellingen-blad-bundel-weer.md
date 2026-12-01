@@ -64,6 +64,12 @@ Lopen 1, wandelen 1,3
 [knop: Lus mag langer zijn, Lopen 3 procent, wandelen 12]
 Lus mag langer zijn
 Lopen 3 procent, wandelen 12
+[knop: Ruimte in de lengte van een Rondje, 10 procent]
+Ruimte in de lengte van een Rondje
+10 procent
+[knop: Dubbel lopen in een Rondje, 10 procent]
+Dubbel lopen in een Rondje
+10 procent
 [knop: Hoogtemeters bij twijfel, Iets meer]
 Hoogtemeters bij twijfel
 Iets meer

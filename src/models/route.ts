@@ -95,6 +95,11 @@ export interface RouteTarget {
   // zijn, engine/routeClimbPlan.ts#resolveRunOver). Afwezig: CLOSE_ENOUGH. Een wandeling houdt CLOSE_ENOUGH, de duur
   // zegt daar de rest. Alleen in het geheugen.
   overLimit?: number;
+  // Rondje (besluit 2026-12-01-echte-lus.md): zoveel korter of langer mag een lus zijn voor het verschil erbij staat
+  // (instelling Ruimte in de lengte, engine/routePlanner.ts#resolveLoopBand), en zoveel buiten de aanloop mag dubbel
+  // (instelling Dubbel lopen, #resolveLoopRepeat). Afwezig: het advies, 10 procent. Alleen in het geheugen.
+  loopBand?: number;
+  loopRepeat?: number;
 }
 
 // Het wandeltempo van een lus: vlak, omhoog en omlaag, op je eigen klimtempo of op de wandelnorm.

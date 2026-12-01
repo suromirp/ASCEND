@@ -5,10 +5,11 @@
 // Docs: docs/visie/Ontwerp Route en trainingsscherm.md (hoofdstuk 6 en 7, spoor 2), besluit
 // docs/beslissingen/2026-11-11-briefing.md.
 
-import type { RouteProposal, RouteStyle, RouteTarget } from '../models/route';
+import type { RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../models/route';
+import { loopRepeatedPieces, loopRepeatedShare } from './routeGeometry';
 import type { TerrainFailure, TerrainServerFailure } from '../models/nearbyTerrain';
 import { formatNumberNL } from '../utils/number';
-import { BIG_ROAD_LEAD, BIG_ROAD_NOTE_M, LONGER_WALK_LEAD, ascentOverLead, ascentOverLine, bigRoadLine, deadEndLine, longerWalkLine, loopMinutes, proposalFacts, proposalTitle, shortLine, tooShort, walkTooLong } from './routePlanner';
+import { BIG_ROAD_LEAD, BIG_ROAD_NOTE_M, LONGER_WALK_LEAD, LOOP_FAR, lengthOff, loopRepeatOf, withinLoopBand, ascentOverLead, ascentOverLine, bigRoadLine, deadEndLine, longerWalkLine, loopMinutes, proposalFacts, proposalTitle, shortLine, tooShort, walkTooLong } from './routePlanner';
 import { routeActionLine, type RouteFileLine, type RouteSendOutcome, type SendLine } from './routeSend';
 
 // Zoveel regels in amber hoogstens in één rij van een lus.
@@ -183,6 +184,55 @@ export function loopLines(p: RouteProposal, target: RouteTarget, notes: string[]
   return { warn: ordered.slice(0, MAX_WARN_LINES), info: [...ordered.slice(MAX_WARN_LINES), ...info] };
 }
 
+// ---------- Het ene getal bij een Rondje (besluit 2026-12-01-echte-lus.md) ----------
+// Geen zin maar een getal naast de afstand: het deel dat je twee keer loopt buiten de aanloop ("6% dubbel"), anders
+// het verschil in lengte buiten de band ("+0,8 km", "−0,6 km"). Hooguit één, dubbel gaat voor. Amber.
+
+// Het dubbele deel en de stukken, eenmaal per lijn uitgerekend (de lijn verandert niet zolang de lus staat).
+const shapes = new WeakMap<RoutePoint[], { share: number; pieces: RoutePoint[][] }>();
+export function loopShapeOf(p: Pick<RouteProposal, 'style' | 'points'>): { share: number; pieces: RoutePoint[][] } {
+  if (p.style !== 'adventure') return { share: 0, pieces: [] };
+  const known = shapes.get(p.points);
+  if (known) return known;
+  const share = loopRepeatedShare(p.points);
+  const shape = { share, pieces: share > 0 ? loopRepeatedPieces(p.points) : [] };
+  shapes.set(p.points, shape);
+  return shape;
+}
+
+// Het dubbele deel in hele procenten zoals het getal het zegt; onder een half procent 0.
+export const repeatPercent = (p: Pick<RouteProposal, 'style' | 'points'>): number => Math.round(loopShapeOf(p).share * 100);
+
+// Het getal, of niets. Een wandeling zegt te lang in tijd (LONGER_WALK_LEAD), dus daar alleen dubbel.
+export function loopMark(p: RouteProposal, target: RouteTarget): { kind: 'repeat' | 'length'; text: string } | undefined {
+  if (p.style !== 'adventure') return undefined;
+  const share = repeatPercent(p);
+  if (share >= 1) return { kind: 'repeat', text: `${formatNumberNL(share, 0)}% dubbel` };
+  if (target.minutes !== undefined || withinLoopBand(p, target)) return undefined;
+  const diff = p.distanceM - target.distanceKm * 1000;
+  const size = Math.round(Math.abs(diff) / 100) / 10;
+  if (size === 0) return undefined;
+  // Een echt minteken (U+2212), geen streepje.
+  return { kind: 'length', text: `${diff > 0 ? '+' : '\u2212'}${size.toFixed(1).replace('.', ',')} km` };
+}
+
+// Een Rondje is schoon zonder tak en met hoogstens de instelling Dubbel lopen buiten de aanloop.
+export const loopIsClean = (p: RouteProposal, target: RouteTarget): boolean =>
+  p.style !== 'adventure' || ((p.deadEnds ?? 0) === 0 && loopShapeOf(p).share <= loopRepeatOf(target) + 1e-9);
+// Meer dan LOOP_FAR naast de afstand: geen Rondje aanbieden; Heen en weer wordt het voorstel, met een knop.
+export const loopTooFar = (p: RouteProposal, target: RouteTarget): boolean => p.style === 'adventure' && target.minutes === undefined && lengthOff(p, target) > LOOP_FAR;
+// Geen schone lus bij Rondje: het aanbod Heen en weer onder de gekozen lus, als Heen en weer er is. Ligt de lus
+// meer dan LOOP_FAR naast de afstand of is hij voor meer dan de helft dubbel (een dijk), dan met één regel; anders
+// zegt het getal genoeg. Een knop, geen stille wissel.
+export function loopFallback(p: RouteProposal, target: RouteTarget, simpleOk: boolean): { line?: string } | undefined {
+  if (p.style !== 'adventure' || !simpleOk) return undefined;
+  if (loopTooFar(p, target) || loopShapeOf(p).share > LOOP_HALF) return { line: noLoopLine(target) };
+  return loopIsClean(p, target) ? undefined : {};
+}
+// Het aandeel dubbel telt de tweede keer: een lijn die voor de helft heen en terug is, heeft een kwart dubbel.
+const LOOP_HALF = 0.25;
+export const noLoopLine = (target: Pick<RouteTarget, 'distanceKm'>): string => `Hier ligt geen rondje van ${formatNumberNL(target.distanceKm, Number.isInteger(target.distanceKm) ? 0 : 1)} km.`;
+
 // Een andere lus kiezen: in Vol een overgang van 150 ms, in Rustig en Uit meteen op de eindstand.
 export const pickTransition = (motion: 'full' | 'calm' | 'off'): string =>
   motion === 'full' ? 'border-color 150ms ease-out, background-color 150ms ease-out' : 'none';
@@ -236,11 +286,15 @@ export function otherLoopLine(name: string, p: RouteProposal, target?: RouteTarg
 // regel zelf, en twee keer dezelfde waarschuwing op één kaart is ruis (Lookout, 15 november).
 export function otherLoopWarn(p: RouteProposal, target: RouteTarget, picked?: RouteProposal): string | undefined {
   if ((p.bigRoadM ?? 0) >= BIG_ROAD_NOTE_M) return bigRoadLine(p.bigRoadM as number);
-  if (tooShort(p, target)) return shortLine(p, target);
+  // Een Rondje zegt lengte en dubbel als getal (loopMark), geen zin; een tak en te veel hoogte blijven een zin.
+  const loopNumber = p.style === 'adventure' && target.minutes === undefined;
+  if (!loopNumber && tooShort(p, target)) return shortLine(p, target);
   const over = ascentOverLine(p, target);
   if (over) return over;
   const spur = deadEndLine(p);
   if (spur) return spur;
+  const mark = loopMark(p, target);
+  if (mark) return mark.text;
   if (picked && walkTooLong(picked, target)) return undefined;
   return walkTooLong(p, target) ? longerWalkLine(loopMinutes(p, target) as number, target.minutes as number) : undefined;
 }

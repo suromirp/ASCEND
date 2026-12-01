@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { NearbyTerrain, TerrainFeature } from '../models/nearbyTerrain';
 import type { RouteAnswer, RouteFn, RoutePoint, RouteProposal } from '../models/route';
-import { bearing, metersBetween, offsetPoint, repeatedShare } from './routeGeometry';
-import { MAX_ROUTE_CALLS, proposeAdventure } from './routePlanner';
+import { CLEAN_REPEAT_MAX, bearing, loopRepeatedShare, metersBetween, offsetPoint, repeatedShare } from './routeGeometry';
+import { MAX_ROUTE_CALLS, loopDirections, loopRing, proposeAdventure } from './routePlanner';
 import { DIRECTION_HALF_WIDTH, OTHER_LOOP_CHOICES, SKIP_HALF_WIDTH, loopHeading, proposeOtherLoop, reverseLoop } from './routeOtherLoop';
 
 // Alles hier is nagemaakt: een startpunt dat nergens is en heuvels die niet bestaan.
@@ -154,45 +154,25 @@ describe('Andere lus: een richting', () => {
   });
 });
 
-describe('Andere lus: Zonder heen en terug', () => {
-  it('wint de lus met de kleinste herhaling', async () => {
+describe('Andere lus: zonder heen en terug is de standaard (besluit 2026-12-01-echte-lus.md)', () => {
+  it('een tak wordt geknipt, het punt bij de tak blijft en de lus loopt hoogstens het advies dubbel', async () => {
     const t = terrain(feature('hill', 40, 2400, 40), feature('hill', 130, 2300, 35), feature('hill', 220, 2400, 30), feature('hill', 310, 2300, 30));
-    // De heuvel op 130 graden is een stuk heen en terug zolang dat punt in de lus zit.
-    const spur = { lat: t.features[1].lat, lon: t.features[1].lon };
+    // De cirkel is de ruggengraat: het middelste punt van de eerste richting is een stuk heen en terug.
+    const spur = loopRing(START, TARGET.distanceKm * 1000, loopDirections({ start: START, target: TARGET, terrain: t })[0])[1];
     const route = fakeRoute([spur]);
-    const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: t }, route, 'noRepeat', loopOf({ repeatedShare: 0.1, deadEnds: 1 }));
-    // De planner probeerde eerst de lus met dat stuk en koos daarna de lus zonder.
-    expect(route.calls.some((c) => c.some((p) => metersBetween(p, spur) < 5))).toBe(true);
-    expect(route.calls.length).toBeGreaterThan(1);
+    const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: t }, route, 'otherSide', loopOf({ repeatedShare: 0.1, deadEnds: 1 }));
     expect(route.calls.length).toBeLessThanOrEqual(MAX_ROUTE_CALLS);
     expect(out.ok).toBe(true);
     if (!out.ok) return;
-    expect(out.proposal.points.some((p) => metersBetween(p, spur) < 50)).toBe(false);
-    expect(out.proposal.repeatedShare).toBeLessThanOrEqual(0.03);
+    expect(out.proposal.deadEnds).toBeUndefined();
+    expect(loopRepeatedShare(out.proposal.points)).toBeLessThanOrEqual(CLEAN_REPEAT_MAX);
     expect(repeatedShare(out.proposal.points)).toBe(out.proposal.repeatedShare);
-    expect(out.note).toBeUndefined();
-  });
-
-  it('zegt het eerlijk als elke lus een stuk dubbel loopt', async () => {
-    const route = fakeRoute(undefined, true);
-    const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, route, 'noRepeat', loopOf({ repeatedShare: 0.5, deadEnds: 1 }));
-    expect(route.calls.length).toBeLessThanOrEqual(MAX_ROUTE_CALLS);
-    expect(out.ok).toBe(true);
-    if (!out.ok) return;
-    expect(out.note).toMatch(/^Een lus zonder stukken twee keer lukte hier niet\. Dit is de lus met het minst: ongeveer \d+ procent loop je twee keer\.$/);
-  });
-
-  it('een lus die al niets dubbel loopt geeft de regel, zonder aanroep', async () => {
-    const route = fakeRoute();
-    const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, route, 'noRepeat', loopOf());
-    expect(out).toEqual({ ok: false, line: 'Deze lus loopt al geen stuk twee keer.' });
-    expect(route.calls.length).toBe(0);
   });
 });
 
 describe('Andere lus: de keuzes', () => {
-  it('heeft elf keuzes met een eigen label in zinsletters, zonder Simpel of Avontuurlijk', () => {
-    expect(OTHER_LOOP_CHOICES.map((c) => c.label)).toEqual(['Andersom', 'Een andere kant op', 'Noord', 'Oost', 'Zuid', 'West', 'Zonder heen en terug', 'Langs water', 'Door bos of groen', 'Meer onverhard', 'Via een punt']);
+  it('heeft tien keuzes met een eigen label in zinsletters, zonder Simpel of Avontuurlijk', () => {
+    expect(OTHER_LOOP_CHOICES.map((c) => c.label)).toEqual(['Andersom', 'Een andere kant op', 'Noord', 'Oost', 'Zuid', 'West', 'Langs water', 'Door bos of groen', 'Meer onverhard', 'Via een punt']);
     for (const c of OTHER_LOOP_CHOICES) {
       expect(c.line).not.toMatch(/[–—]/);
       expect(`${c.label} ${c.line}`).not.toMatch(/Simpel|Avontuurlijk/);
@@ -273,5 +253,27 @@ describe('Andere lus: Via een punt', () => {
     const route = (async (): Promise<RouteAnswer> => ({ ok: false, reason: 'unmapped', waypoint: 1 })) as RouteFn;
     const out = await proposeOtherLoop({ start: START, target: TARGET }, route, 'via', loopOf(), VIA);
     expect(out).toEqual({ ok: false, line: 'Bij dat punt ligt geen pad dat de routeplanner kent. De lus blijft zoals hij was.' });
+  });
+});
+
+describe('Rondje met eigen punten: niet schoon maar op lengte', () => {
+  it('stopt na één aanroep: dezelfde punten opnieuw vragen geeft hetzelfde', async () => {
+    // Een lus die het stuk A naar B twee keer in dezelfde richting loopt: geen tak, wel dubbel. Nagemaakt.
+    const a = offsetPoint(START, 0, 1500);
+    const b = offsetPoint(a, 0, 2500);
+    const c = offsetPoint(a, 300, 2000);
+    const via = offsetPoint(b, 120, 1500);
+    const fixed = straight([START, a, b, c, a, b, via, START]);
+    const calls: RoutePoint[][] = [];
+    const route: RouteFn = async (waypoints) => {
+      calls.push(waypoints);
+      return { ok: true, line: { source: 'brouter', points: fixed } };
+    };
+    const length = metersBetween(START, a) + 2 * metersBetween(a, b) + metersBetween(b, c) + metersBetween(c, a) + metersBetween(b, via) + metersBetween(via, START);
+    const target = { distanceKm: Math.round(length / 100) / 10, ascentM: 0 };
+    expect(loopRepeatedShare(fixed)).toBeGreaterThan(CLEAN_REPEAT_MAX);
+    const out = await proposeAdventure({ start: START, target, terrain: terrain() }, route, { via });
+    expect(out.ok).toBe(true);
+    expect(calls).toHaveLength(1);
   });
 });

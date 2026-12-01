@@ -30,6 +30,7 @@ import { resolveEffectiveFullDuration } from '../engine/substitutions';
 import { buildWorkoutPlan } from '../engine/workoutPlan';
 import { modalitySport } from '../data/modalities';
 import { climbStretch, MIN_ASCENT_TARGET_M, proposalFacts, proposalNotes } from '../engine/routePlanner';
+import { BriefingMark, LoopMark } from './LoopMark';
 import { BRIEFING_MAP_HEIGHT, briefingRoutes, footerRoom, loopTitle, routeOutcomeLine } from '../engine/routeSheet';
 import { gpxCourseName, routeGpx } from '../engine/gpx';
 import type { RouteSendOutcome } from '../engine/routeSend';
@@ -71,7 +72,6 @@ import { showPlaceWeather } from '../engine/overviewSettings';
 import { useMotionMode } from './motion';
 import { RouteMap } from './RouteMap';
 import { RouteSearching } from './RouteSearching';
-import { RouteMapMissing } from './RouteClimbRows';
 import { RouteInfo } from './RouteInfo';
 import { AskStart, RouteFailure, RouteFirstQuestion, RoutePanelView, StartChips, type RouteAdviceUi } from './RoutePanel';
 import { PlaceAdviceLine, WhyAdviceSheet } from './PlaceAdviceLine';
@@ -685,11 +685,9 @@ function LoopPlace({ model, target, onBigger, date, covered }: { model: RouteSea
   const notes = proposal ? proposalNotes(proposal, target) : [];
   // Viel de eerste lus weg (bij een heuveltraining Heen en weer), dan zegt de regel dat het een andere is.
   const fellBack = fellBackLine(order[0], picked, plans[order[0]].ok, ROUTE_STYLE_NAME);
-  const amber = proposal ? splitLoopNotes(proposal, target, notes, { covered, reserved: model.mapRetry ? 1 : 0 }).amber : [];
+  const amber = proposal ? splitLoopNotes(proposal, target, notes, { covered }).amber : [];
   return (
     <div className="flex flex-col gap-2">
-      {/* Ontbrak de kaart van de omgeving, dan staat dat bovenaan in amber, met Opnieuw proberen (I-160). */}
-      {model.mapRetry && <RouteMapMissing line={model.mapRetry.line} busy={model.mapRetry.busy} onRetry={model.mapRetry.run} />}
       {fellBack && <p className="text-sm leading-snug" style={dim}>{fellBack}</p>}
       {amber.map((note) => <p key={note} className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{note}</p>)}
       {model.mapStartPoint && (
@@ -712,11 +710,12 @@ function LoopPlace({ model, target, onBigger, date, covered }: { model: RouteSea
       {proposal && picked && (
         <div>
           <Eyebrow tone="var(--color-ink-dim)">{ROUTE_STYLE_NAME[picked]}</Eyebrow>
-          <p className="text-sm tabular-nums leading-snug" style={{ color: 'var(--color-ink)' }}>{loopTitle(proposal, target, notes)} · {proposalFacts(proposal, target)}</p>
+          <p className="text-sm tabular-nums leading-snug" style={{ color: 'var(--color-ink)' }}>{loopTitle(proposal, target, notes)} · {proposalFacts(proposal, target)}<LoopMark proposal={proposal} target={target} /><BriefingMark proposal={proposal} noMap={!!model.mapRetry} onNoMap={onBigger} /></p>
         </div>
       )}
       {date && proposal && <RouteInfo proposal={proposal} target={target} paceSecKm={model.paceSecKm} date={date} compact />}
-      {model.mapLine && <p role="status" className="text-xs leading-snug" style={dim}>{model.mapLine}</p>}
+      {/* Ontbrak de kaart van de omgeving, dan staat dat als pictogram naast de afstand; de uitleg, Opnieuw en de
+          ouderdom van de kaart staan in het blad Route (I-160, besluit 2026-12-01-echte-lus.md). */}
     </div>
   );
 }

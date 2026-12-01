@@ -41,6 +41,11 @@ export function surfaceOfTags(tags: string): 'paved' | 'unpaved' | undefined {
   return PAVED_WAYS.has(highway) ? 'paved' : undefined;
 }
 
+// De routeplanner zet een tussenpunt zelf recht: komt de route er binnen 400 m (de standaard van BRouter) toch langs,
+// dan loopt hij niet het uitstapje naar het punt (een doodlopend pad in en uit). Alleen Rondje vraagt met
+// tussenpunten; bij van en naar doet het niets (besluit 2026-12-01-echte-lus.md). Valhalla kent dit niet.
+export const BROUTER_VIA_PARAMS = '&profile:correctMisplacedViaPoints=1';
+
 const c5 = (v: number) => (Math.round(v * 100_000) / 100_000).toString();
 
 // Een stuk vermijden: BRouter kent `nogos` als lon,lat,straal in meters, gescheiden door |.
@@ -48,7 +53,7 @@ const c5 = (v: number) => (Math.round(v * 100_000) / 100_000).toString();
 export function brouterUrl(waypoints: RoutePoint[], profile = BROUTER_PROFILE, avoid: AvoidArea[] = [], quiet = true): string {
   const lonlats = waypoints.map((p) => `${c5(p.lon)},${c5(p.lat)}`).join('|');
   const nogos = avoid.length > 0 ? `&nogos=${avoid.map((a) => `${c5(a.lon)},${c5(a.lat)},${Math.round(a.radiusM)}`).join('|')}` : '';
-  return `${BROUTER_URL}?lonlats=${lonlats}${nogos}&profile=${profile}${quiet ? BROUTER_PROFILE_PARAMS : ''}&alternativeidx=0&format=geojson`;
+  return `${BROUTER_URL}?lonlats=${lonlats}${nogos}&profile=${profile}${quiet ? BROUTER_PROFILE_PARAMS : ''}${BROUTER_VIA_PARAMS}&alternativeidx=0&format=geojson`;
 }
 
 // Hemelsbreed in meters (plat gerekend; op de stukjes van een routeplanner klopt dat op een meter).

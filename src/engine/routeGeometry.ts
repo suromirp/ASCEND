@@ -68,13 +68,18 @@ const RECENT_M = 120;
 // twintig meter bemonsterd; een monster telt als herhaling als in zijn vakje of een buurvakje een
 // monster ligt van meer dan 120 m eerder.
 export function repeatedShare(points: RoutePoint[]): number {
-  if (points.length < 2) return 0;
+  const samples = repeatSamples(points);
+  return samples.length === 0 ? 0 : samples.filter((x) => x.hit).length / samples.length;
+}
+
+// De monsters van repeatedShare, elk met zijn plek en of het een herhaling is.
+function repeatSamples(points: RoutePoint[]): { lat: number; lon: number; hit: boolean }[] {
+  if (points.length < 2) return [];
   const cum = cumulative(points);
   const total = cum[cum.length - 1];
-  if (total < STEP_M * 2) return 0;
+  if (total < STEP_M * 2) return [];
   const seen = new Map<string, number>(); // vakje -> afstand van het eerste monster
-  let repeated = 0;
-  let samples = 0;
+  const out: { lat: number; lon: number; hit: boolean }[] = [];
   let seg = 1;
   const lonCell = CELL_DEG / Math.max(0.2, Math.cos(points[0].lat * RAD));
   for (let d = 0; d <= total; d += STEP_M) {
@@ -92,12 +97,26 @@ export function repeatedShare(points: RoutePoint[]): number {
         if (at !== undefined && d - at > RECENT_M) hit = true;
       }
     }
-    if (hit) repeated++;
     const key = `${cy},${cx}`;
     if (!seen.has(key)) seen.set(key, d);
-    samples++;
+    out.push({ lat, lon, hit });
   }
-  return samples === 0 ? 0 : repeated / samples;
+  return out;
+}
+
+// De stukken die je een tweede keer loopt, als lijnen (voor de stippellijn op de kaart). Een los monster telt niet.
+export function repeatedPieces(points: RoutePoint[]): RoutePoint[][] {
+  const pieces: RoutePoint[][] = [];
+  let run: RoutePoint[] = [];
+  for (const x of repeatSamples(points)) {
+    if (x.hit) run.push({ lat: x.lat, lon: x.lon });
+    else {
+      if (run.length >= 2) pieces.push(run);
+      run = [];
+    }
+  }
+  if (run.length >= 2) pieces.push(run);
+  return pieces;
 }
 
 // ---------- Doodlopende stukken ----------
@@ -109,7 +128,11 @@ export function repeatedShare(points: RoutePoint[]): number {
 // Om de zoveel meter bemonsterd: een keerpunt ligt dan hoogstens een halve stap naast een monster.
 const SPUR_STEP_M = 5;
 // Een tak korter dan dit telt niet: de routeplanner maakt soms een paar meter heen en terug naar een pad.
+// Geldt voor Heen en weer, Vlak en de aanloop naar een helling.
 export const SPUR_MIN_M = 80;
+// Bij een lus (Rondje) telt een tak al vanaf 30 m: een stompje van 30 m zie je op de kaart en voel je onderweg
+// (besluit 2026-12-01-echte-lus.md; coördinator na Warden: alleen voor lussen).
+export const LOOP_SPUR_MIN_M = 30;
 // Binnen deze afstand liggen heen en terug op hetzelfde pad (de lijn van de routeplanner, op een stap na).
 const SPUR_SAME_M = 12;
 // Rond een keerpunt: wat binnen deze straal ligt hoort bij het keerpunt.
@@ -146,11 +169,11 @@ export interface DeadEnd {
 // De doodlopende stukken van een lijn. Een keerpunt telt alleen als elke keer dat de lijn erlangs komt
 // een keer omkeren is: een voet van een helling waar je ook langs naar huis loopt is geen tak.
 // Het begin en het eind van de lijn zijn nooit een tak (daar sta je).
-export function deadEnds(points: readonly RoutePoint[]): DeadEnd[] {
+export function deadEnds(points: readonly RoutePoint[], minM = SPUR_MIN_M): DeadEnd[] {
   if (points.length < 3) return [];
   const { at, pts } = resample(points, SPUR_STEP_M);
   const n = pts.length;
-  const k = Math.ceil(SPUR_MIN_M / SPUR_STEP_M);
+  const k = Math.ceil(minM / SPUR_STEP_M);
   const same = (i: number, j: number) => j >= 0 && j < n && metersBetween(pts[i], pts[j]) <= SPUR_SAME_M;
   // Hoe ver de lijn rond monster i over zichzelf terugloopt (in stappen).
   const foldAt = (i: number): number => {
@@ -158,7 +181,7 @@ export function deadEnds(points: readonly RoutePoint[]): DeadEnd[] {
     while (i - s - 1 >= 0 && i + s + 1 < n && (same(i - s - 1, i + s + 1) || same(i - s - 1, i + s + 2) || same(i - s - 1, i + s))) s++;
     return s;
   };
-  // Kandidaten: monsters waar de lijn minstens SPUR_MIN_M terugloopt; een rij naast elkaar is één keerpunt.
+  // Kandidaten: monsters waar de lijn minstens `minM` terugloopt; een rij naast elkaar is één keerpunt.
   const folds: { i: number; s: number }[] = [];
   for (let i = k; i + k < n; i++) {
     if (!same(i - k, i + k) && !same(i - k, i + k + 1) && !same(i - k, i + k - 1)) continue;
@@ -203,21 +226,29 @@ function onlyTurnsAt(pts: RoutePoint[], tip: RoutePoint): boolean {
 }
 
 // Een lijn zonder de doodlopende stukken: het stuk heen en terug valt weg, de rest sluit aan. Voor een
-// aanloop naar een helling, waar een tak alleen omweg is.
-export function withoutDeadEnds(points: RoutePoint[]): RoutePoint[] {
-  const ends = deadEnds(points);
-  if (ends.length === 0) return points;
-  const cum = cumulative(points);
-  const cuts = ends.map((e) => [e.atM - e.lengthM, e.atM + e.lengthM] as const);
-  const kept = points.filter((_, i) => !cuts.some(([from, to]) => cum[i] > from && cum[i] < to));
-  return kept.length >= 2 ? kept : points;
+// aanloop naar een helling, waar een tak alleen omweg is, en voor elk Rondje (besluit 2026-12-01-echte-lus.md).
+// `keep`: een tak waarvan het keerpunt hier ja op zegt blijft staan (een punt dat je zelf koos met Via een punt).
+// Een tak in een tak komt pas na het eerste knippen boven: daarom een paar rondes, tot er niets meer af kan.
+export function withoutDeadEnds(points: RoutePoint[], keep?: (tip: RoutePoint) => boolean, minM = SPUR_MIN_M): RoutePoint[] {
+  let line = points;
+  for (let round = 0; round < PRUNE_ROUNDS; round++) {
+    const ends = deadEnds(line, minM).filter((e) => !keep?.(e.tip));
+    if (ends.length === 0) return line;
+    const cum = cumulative(line);
+    const cuts = ends.map((e) => [e.atM - e.lengthM, e.atM + e.lengthM] as const);
+    const kept = line.filter((_, i) => !cuts.some(([from, to]) => cum[i] > from && cum[i] < to));
+    if (kept.length < 2 || kept.length === line.length) return line;
+    line = kept;
+  }
+  return line;
 }
+const PRUNE_ROUNDS = 3;
 
 // De aanloop van een lus: het stuk vanaf het startpunt dat de lus aan het eind weer terugloopt (het pad uit
 // een afgesloten terrein, een steeg naar de eerste kruising). Dat stuk twee keer lopen is onvermijdelijk, geen
 // keuze van de lus. Gemeten op de lijn zonder takken, in meters vanaf het begin.
-export function approachLength(points: RoutePoint[]): number {
-  const clean = withoutDeadEnds(points);
+export function approachLength(points: RoutePoint[], minM = SPUR_MIN_M): number {
+  const clean = withoutDeadEnds(points, undefined, minM);
   if (clean.length < 4) return 0;
   const { at, pts } = resample(clean, SPUR_STEP_M);
   const half = Math.floor(pts.length / 2);
@@ -233,13 +264,56 @@ export function approachLength(points: RoutePoint[]): number {
 
 // De doodlopende stukken van een lus zelf: een tak in de aanloop (vanaf het startpunt tot de eerste kruising
 // en terug, en bij het eind van de lijn hetzelfde) telt niet mee (besluit 2026-11-16-wandelroute-vraag.md).
-export function loopDeadEnds(points: readonly RoutePoint[]): DeadEnd[] {
-  const ends = deadEnds(points);
+export function loopDeadEnds(points: readonly RoutePoint[], minM = LOOP_SPUR_MIN_M): DeadEnd[] {
+  const ends = deadEnds(points, minM);
   if (ends.length === 0) return ends;
-  const approach = approachLength(points as RoutePoint[]);
+  const approach = approachLength(points as RoutePoint[], minM);
   if (approach <= 0) return ends;
   const total = lineLength(points as RoutePoint[]);
   return ends.filter((e) => e.atM - e.lengthM > approach + SPUR_NEAR_M && total - (e.atM + e.lengthM) > approach + SPUR_NEAR_M);
+}
+
+// ---------- Een schone lus ----------
+// Een Rondje heet schoon met nul takken (vanaf LOOP_SPUR_MIN_M) en hooguit `maxRepeat` dubbel gelopen buiten de
+// aanloop: het stuk van de deur naar de lus is op veel plekken de enige weg en telt niet mee
+// (docs/visie/Echte lus bij Rondje.md, De regel).
+
+// Zoveel van een Rondje mag over hetzelfde stuk gaan (buiten de aanloop): het advies, 10 procent.
+export const CLEAN_REPEAT_MAX = 0.1;
+
+// Het deel van de lijn dat je twee keer loopt, zonder de aanloop aan begin en eind.
+export function loopRepeatedShare(points: RoutePoint[]): number {
+  const middle = loopMiddle(points);
+  return middle.length >= 2 ? repeatedShare(middle) : 0;
+}
+
+// De lijn zonder de aanloop aan begin en eind.
+function loopMiddle(points: RoutePoint[]): RoutePoint[] {
+  const approach = approachLength(points, LOOP_SPUR_MIN_M);
+  if (approach <= 0) return points;
+  const total = lineLength(points);
+  const cum = cumulative(points);
+  return points.filter((_, i) => cum[i] >= approach && cum[i] <= total - approach);
+}
+
+// De stukken die je twee keer loopt buiten de aanloop, voor de stippellijn op de kaart.
+export function loopRepeatedPieces(points: RoutePoint[]): RoutePoint[][] {
+  const middle = loopMiddle(points);
+  return middle.length >= 2 ? repeatedPieces(middle) : [];
+}
+
+export interface CleanLoopOptions {
+  // Hoeveel dubbel mag (0 tot 1); standaard CLEAN_REPEAT_MAX.
+  maxRepeat?: number;
+  // Een tak naar een keerpunt waar dit ja op zegt telt niet als fout (Via een punt).
+  allowTip?: (tip: RoutePoint) => boolean;
+}
+
+// Nul takken en hooguit `maxRepeat` dubbel buiten de aanloop.
+export function isCleanLoop(points: RoutePoint[], opts: CleanLoopOptions = {}): boolean {
+  const ends = loopDeadEnds(points).filter((e) => !opts.allowTip?.(e.tip));
+  if (ends.length > 0) return false;
+  return loopRepeatedShare(points) <= (opts.maxRepeat ?? CLEAN_REPEAT_MAX);
 }
 
 // ---------- Grote wegen ----------

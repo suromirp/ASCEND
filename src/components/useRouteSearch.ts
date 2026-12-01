@@ -23,7 +23,7 @@ import { loadBodyKg } from '../engine/weightTrend';
 import { firstLoopStyle, roundStart, routeTarget, runPaceSecKm, walkKind } from '../engine/routeTarget';
 import { mapAgeLine, plansWithPriority, renotedProposal, searchLines, type LoopPriority, type PlanOutcome } from '../engine/routePlanner';
 import { driveLimitMinutes, loopChoiceRows, outdoorPlus, ascentLengthFor, resolveAscentLean, resolveDriveLimit, resolveLoopPriority, type LoopChoiceRow, type OutdoorPlus } from '../engine/routeClimbPlan';
-import { mapMissing, mapRetryLine, type MapRetryState } from '../engine/routeSheet';
+import { loopShapeOf, mapMissing, mapRetryLine, repeatPercent, type MapRetryState } from '../engine/routeSheet';
 import { retryRouteMap } from '../storage/routeMapRetry';
 import type { TerrainFailure } from '../models/nearbyTerrain';
 import { TRAINING_SPOTS } from '../data/trainingSpots';
@@ -258,7 +258,8 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     () => {
       const base = walk ?? routeTarget({ template, date, program, logs: sessionLogs, testPace: pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces?.easy, bodyKg: loadBodyKg(settings), ...(modalityKey ? { modalityKey } : {}), runOver: settings.routeRunOver });
       // Een looptraining krijgt zijn grens van routeTarget; Wandeling plannen (walk) is een wandeling en houdt de zijne.
-      return base;
+      // Rondje: de ruimte in de lengte en het dubbel lopen (besluit 2026-12-01-echte-lus.md), voor lopen en wandelen.
+      return { ...base, ...(settings.routeLoopBand !== undefined ? { loopBand: settings.routeLoopBand } : {}), ...(settings.routeLoopRepeat !== undefined ? { loopRepeat: settings.routeLoopRepeat } : {}) };
     },
     [walk, template, date, program, sessionLogs, settings, modalityKey],
   );
@@ -555,7 +556,8 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const okStyles = plans ? order.filter((s) => plans[s].ok) : [];
   const picked = chosen && okStyles.includes(chosen) ? chosen : okStyles[0];
   const pickedOutcome = plans && picked ? plans[picked] : undefined;
-  const mapRoutes = plans ? okStyles.flatMap((s) => { const o = plans[s]; return o.ok ? [{ style: s, points: o.proposal.points }] : []; }) : [];
+  // Bij een Rondje het stuk dat je twee keer loopt, buiten de aanloop, gestippeld (besluit 2026-12-01-echte-lus.md).
+  const mapRoutes = plans ? okStyles.flatMap((s) => { const o = plans[s]; if (!o.ok) return []; const repeat = repeatPercent(o.proposal) >= 1 ? loopShapeOf(o.proposal).pieces : undefined; return [{ style: s, points: o.proposal.points, ...(repeat ? { repeat } : {}) }]; }) : [];
   const pickedRoute = mapRoutes.find((r) => r.style === picked);
   const pieces = pickedOutcome?.ok ? loopPieces(pickedOutcome.proposal.points, pickedOutcome.proposal.height?.kind) : [];
 

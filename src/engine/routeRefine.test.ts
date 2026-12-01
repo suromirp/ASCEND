@@ -9,6 +9,7 @@ import type { RouteAnswer, RouteFn, RoutePoint, RouteTarget } from '../models/ro
 import { createGate, routeWithFallback } from '../integrations/routing';
 import { SETTINGS_HELP } from '../data/settingsHelp';
 import { lineLength, metersBetween, offsetPoint } from './routeGeometry';
+import { loopMark } from './routeSheet';
 import {
   CLOSE_ENOUGH, MAX_ROUTE_CALLS, MAX_VIAS, NO_PATH_AT_START, failureLine, terrainFound, SHORT_ASCENT, SUBSTITUTE_LINE, adventureVias, anchorLine, ascentNotice, fitsDistance, proposalFacts, proposalNotes, proposeAdventure, proposeRoutes, proposeSimple,
   searchLines, simpleCandidates, tooShort, type PlanInput, type RoutePlans,
@@ -188,7 +189,9 @@ describe('Te kort telt als mislukt', () => {
       expect(o.ok).toBe(true);
       if (!o.ok) continue;
       expect(tooShort(o.proposal, target)).toBe(true);
-      expect(proposalNotes(o.proposal, target).join(' ')).toMatch(/^\d+(,\d)? km, korter dan de 10 km van je training\./);
+      // Heen en weer zegt het in een zin; Rondje met een getal naast de afstand (routeSheet#loopMark).
+      if (o.proposal.style === 'simple') expect(proposalNotes(o.proposal, target).join(' ')).toMatch(/^\d+(,\d)? km, korter dan de 10 km van je training\./);
+      else expect(loopMark(o.proposal, target)?.text).toMatch(/^(\u2212\d+(,\d)? km|\d+% dubbel)$/);
     }
   });
 
@@ -361,9 +364,13 @@ describe('Na de review', () => {
   it('een lus die niet past omdat hij te lang is zegt dat ook: dezelfde grens als de planner', () => {
     const loop = (distanceM: number) => ({ style: 'adventure' as const, source: 'brouter' as const, points: [], distanceM, ascentM: 0, repeatedShare: 0 });
     const target = { distanceKm: 10, ascentM: 0 };
+    const simple = (distanceM: number) => ({ ...loop(distanceM), style: 'simple' as const });
     expect(fitsDistance(loop(11300), target)).toBe(false);
-    expect(proposalNotes(loop(11300), target)).toEqual(['Langer dan de 10 km van je training.']);
-    expect(proposalNotes(loop(10000 * (1 + CLOSE_ENOUGH)), target)).toEqual([]);
+    expect(proposalNotes(simple(11300), target)).toEqual(['Langer dan de 10 km van je training.']);
+    expect(proposalNotes(simple(10000 * (1 + CLOSE_ENOUGH)), target)).toEqual([]);
+    // Een Rondje zegt het als getal: 13 procent te lang valt buiten de band van 10.
+    expect(proposalNotes(loop(11300), target)).toEqual([]);
+    expect(loopMark(loop(11300), target)?.text).toBe('+1,3 km');
   });
 });
 
@@ -400,7 +407,9 @@ describe('Voorbeelden per nagemaakte plek', () => {
       for (const o of [plans.adventure, plans.simple]) {
         if (!o.ok) continue;
         const short = proposalNotes(o.proposal, c.input.target).some((n) => /korter dan de/.test(n));
-        expect(short).toBe(tooShort(o.proposal, c.input.target));
+        // Heen en weer zegt het in een zin, Rondje met een getal (de band is SHORT_LIMIT, dus te kort is altijd buiten de band).
+        expect(short).toBe(o.proposal.style === 'simple' && tooShort(o.proposal, c.input.target));
+        if (o.proposal.style === 'adventure' && tooShort(o.proposal, c.input.target)) expect(loopMark(o.proposal, c.input.target)).toBeDefined();
       }
     }
   });
