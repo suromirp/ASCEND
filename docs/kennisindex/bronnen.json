@@ -5489,7 +5489,7 @@
     "forge",
     "planning"
    ],
-   "kern": "Concept van 1 december 2026 voor I-240: Forge stelt de krachtweek samen in drie lagen (indeling, blok, dag), met schermschetsen, de regels G1 tot G14 vertaald en tien bouwstappen; besluitvoorstel in `docs/beslissingen/2026-12-01-forge-zonder-vast-schema.md`.",
+   "kern": "Concept voor I-240, herzien na Warden: Forge stelt de krachtweek samen in drie lagen (indeling, blok, dag) op het bestaande krachtblok StrengthProgramStrategy, met afgeleide dagslots, één naad voor de plekken, spiervolume als balk met getal, een looptijd per blok en bouwstappen 1 tot 10 (3a en 3b); besluitvoorstel in `docs/beslissingen/2026-12-01-forge-zonder-vast-schema.md`.",
    "stand": "achtergrond"
   },
   "docs/beslissingen/2026-12-01-forge-zonder-vast-schema.md": {
@@ -5497,7 +5497,7 @@
     "forge",
     "planning"
    ],
-   "kern": "Voorgesteld, nog niet aangenomen: Forge kiest oefeningen per patroonslot met vaste regels, anker blijft en hulp wisselt per blok als voorstel, indelingen voor 2 tot 5 dagen, en wie niets kiest houdt het vaste schema.",
+   "kern": "Voorgesteld, nog niet aangenomen: Forge vult het bestaande krachtblok met oefeningen per patroonslot volgens vaste regels, één wisselvoorstel aan het eind van de looptijd (pijn en materiaal direct), afgeleide dagslots met een id uit de inhoud, het ingelezen programma loopt uit, en wie niets kiest houdt het vaste schema.",
    "stand": "achtergrond"
   },
   "docs/onderhoud/i240-warden-concept.md": {
