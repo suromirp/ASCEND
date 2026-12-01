@@ -752,3 +752,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-01 | Cartographer I-240 herzien | ontwerper | opus | 47k uit, 2,58 USD | ongeveer 15 min | na Warden |
 | 2026-12-01 | Scout spierkaart open keuzes | Scout | sonnet | 47k uit, 1,67 USD | ongeveer 20 min | 130 keuzes, advies gevolgd |
 | 2026-12-01 | Sherpa Moet-punten M1 tot M4 | Sherpa | opus | 39k uit, 4,94 USD | ongeveer 40 min | squash 26e33ea; coordinator: app-kaart twee regels na |
+| 2026-12-01 | I-261 Warden stap 1-3 (GROEN, 5 bevindingen) | Warden | opus | 9k uit | ~5 min | 1,09 USD |
