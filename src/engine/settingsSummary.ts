@@ -210,6 +210,8 @@ export interface SettingsFacts {
   buildLabel: string;
   // Of de keuze voor de lange zondag er staat (niet bij een bergdoel).
   longSundayVisible: boolean;
+  // De rustige instap met een doel loopt nog (de eerste twee weken).
+  calmStartOpen?: boolean;
   // Er is geen doel op Ascend (de lijst van de tab is leeg): dan staat de rij Weekbudget er.
   noGoal?: boolean;
   // Wat deze telefoon kan voor de ochtendmelding en of meldingen mogen; weglaten als dat
@@ -390,6 +392,7 @@ export function rowContext(f: SettingsFacts): RowContext {
     mountain: f.mountain === true,
     strengthTrainings: f.strengthDurations.length > 0,
     longSundayVisible: f.longSundayVisible,
+    calmStart: f.calmStartOpen === true,
     noGoal: f.noGoal === true,
     sameDayAllowed: f.pairing !== 'never',
     folderSupported: f.folderSupported || f.autoBackup?.platform === 'app',
@@ -565,6 +568,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return f.position
         ? { value: `Week ${f.position.weekInProgram} van ${f.position.totalWeeks}`, sub: f.goal ? `${capitalize(lower(f.position.phaseName))}, teruggerekend vanaf je doel` : capitalize(lower(f.position.phaseName)) }
         : { value: 'Buiten het programma', dim: true };
+    case 'rustige-instap':
+      return { value: choiceShort('rustigeInstap', f.calmStartOpen ? 'aan' : 'uit') };
     case 'lange-zondag':
       return { value: choiceShort('langeZondag', s.longSundaySession ?? 'hike') };
     case 'na-hoofddoel':

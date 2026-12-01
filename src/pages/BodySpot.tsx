@@ -142,8 +142,8 @@ function FysioFold({ care, signal }: { care: SpotCare; signal: boolean }) {
 }
 
 // Een klacht vastleggen via de bestaande blessurelogica (addInjury). Dit verandert de
-// planning niet en vraagt dus ook geen Akkoord; de tekst zegt dat eerlijk. Zodra melden de
-// planning wel gaat veranderen, hoort er een voorstel met Akkoord tussen (ProposalSheet).
+// planning zelf niet en vraagt dus geen Akkoord. Pijn op Matig of Ernstig geeft daarna een voorstel
+// met Akkoord op Vandaag (engine/painProposal.ts, I-243); de tekst zegt dat eerlijk.
 function ReportForm({ spot, hasOpen }: { spot: BodySpot; hasOpen: boolean }) {
   const { addInjury } = useAppData();
   const [severity, setSeverity] = useState<InjurySeverity>('licht');
@@ -194,7 +194,7 @@ function ReportForm({ spot, hasOpen }: { spot: BodySpot; hasOpen: boolean }) {
         />
       </div>
       <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
-        Melden legt de klacht vast. Je planning verandert er niet door. Bij een klacht aan been of voet zie je op Vandaag een hint bij zware beentrainingen. Jij kiest per training. Je week pas je zelf aan op Week.
+        Melden legt de klacht vast. Bij pijn op Matig of Ernstig zie je op Vandaag een voorstel voor de trainingen die deze plek belasten. Pas na Akkoord verandert je planning.
       </p>
       <PrimaryButton onClick={() => void report()} disabled={busy || !isValidReportDate(date, todayISO())}>{busy ? 'Bezig…' : 'Melden'}</PrimaryButton>
       {state === 'done' && (

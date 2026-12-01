@@ -197,7 +197,8 @@ function GeneralLogger({
   const restChosen = selectedModality?.environment === 'rest';
   // Onder 1 minuut is geen training: Opslaan uit, de zin staat onder het veld Duur (punt B).
   // Alleen waar het veld Duur te zien is: bij Afvinken (quickComplete) zou de knop anders uit staan zonder uitweg.
-  const blocked = reachedForm && !quickComplete && blocksSave(values, template);
+  // Pijn Ja zonder plek: Opslaan uit, de vraag Waar? staat bij de pijnvraag (I-243).
+  const blocked = (reachedForm && !quickComplete && blocksSave(values, template)) || form.painWhereMissing;
   const weekday = weekdayShortNL(scheduledDate ?? today);
   const dateLabel = `${weekday.charAt(0).toUpperCase()}${weekday.slice(1).toLowerCase()} ${formatDateNL(scheduledDate ?? today)}`;
   // Eén doorlopend blok: geen profiel, wel de zone (zoals de missiekaart).

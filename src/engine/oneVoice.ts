@@ -10,10 +10,11 @@
 
 import type { Advice } from './adviceShared';
 
-// Van belangrijk naar minder belangrijk. Een nieuwe testpoging gaat voor: een test heeft zijn eigen rust en vervolg.
+// Van belangrijk naar minder belangrijk. Pijn gaat voor alles (I-243): wie pijn meldde krijgt het voorstel voor die
+// plek, geen testpoging of "houd het rustig" ernaast. Daarna een nieuwe testpoging gaat voor: een test heeft zijn eigen rust en vervolg.
 // Daarna de rust na een zware training (verschuift misschien een dag), dan het bericht dat iets twee keer licht voelde
 // (verandert niets).
-export const VOICE_RANK: readonly string[] = ['TEST-RETRY', 'HARD-THEN-SPACE', 'LIGHT-TWICE'];
+export const VOICE_RANK: readonly string[] = ['PAIN-SPOT', 'TEST-RETRY', 'HARD-THEN-SPACE', 'LIGHT-TWICE'];
 
 const rankOf = (a: Advice) => {
   const i = VOICE_RANK.indexOf(a.ruleId);

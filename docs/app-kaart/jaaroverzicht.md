@@ -39,7 +39,7 @@ Rustige duurloop: 33 tot 44 min
 
 --- kaart 7 ---
 [knop: Bergcapaciteit21 december tot 17 januari 2027 · 4 weken]
-Bergtocht op zondag: 120 tot 165 min, 400 tot 500 m omhoog, 11 tot 13 kg rugzak
+Lange duurloop: 70 tot 81 min
 Rustige duurloop: 35 tot 46 min
 Testloop 5 km: 14 jan en 15 jan
 
@@ -47,6 +47,6 @@ Testloop 5 km: 14 jan en 15 jan
 
 --- kaart 9 ---
 [knop: Expeditieklaar18 januari 2027 tot 14 februari 2027 · 4 weken]
-Bergtocht op zondag: 240 tot 300 min, 800 tot 1000 m omhoog, 13 tot 15 kg rugzak
+Lange duurloop: 74 tot 87 min
 Rustige duurloop: 50 min
 Wedstrijdblok vanaf 18 jan: tempoloop en intervallen (met drie loopjes per week één van de twee)

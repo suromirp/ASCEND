@@ -1,13 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { PainReport } from '../models/checkIn';
 import { PAIN_AREA_OPTIONS } from '../data/bodyAreas';
 import { BONE_RISK_AREAS, PAIN_HOLDS_BACK } from '../engine/pain';
+import { painWhereMissing } from './logForm/formRules';
 
 // "Pijn op een plek?" after a session (docs/onderzoek/Pijn spierpijn en
 // vermoeidheid melden.md): pain you can point at in a tendon, joint or bone,
 // with a score, apart from muscle soreness (asked the next morning).
-export function PainReportFields({ value, onChange }: { value: PainReport[]; onChange: (next: PainReport[]) => void }) {
+// Ja zonder plek is geen antwoord (I-243): de vraag Waar? blijft staan en `onWhereMissing` laat het formulier
+// Opslaan uitzetten tot er een plek of Nee is (logForm/formRules.ts#painWhereMissing).
+
+export function PainReportFields({ value, onChange, onWhereMissing }: { value: PainReport[]; onChange: (next: PainReport[]) => void; onWhereMissing?: (missing: boolean) => void }) {
   const [asked, setAsked] = useState<boolean | undefined>(value.length > 0 ? true : undefined);
+  const missing = painWhereMissing(asked, value);
+  useEffect(() => { onWhereMissing?.(missing); }, [missing, onWhereMissing]);
+  useEffect(() => () => onWhereMissing?.(false), [onWhereMissing]);
   const chip = (on: boolean, warn = true) => ({
     borderColor: on ? (warn ? 'var(--color-warning)' : 'var(--color-action)') : 'var(--color-card-border)',
     color: on ? (warn ? 'var(--color-warning)' : 'var(--color-action)') : 'var(--color-ink-dim)',
@@ -28,6 +35,7 @@ export function PainReportFields({ value, onChange }: { value: PainReport[]; onC
 
       {asked && (
         <div className="mt-3 flex flex-col gap-3">
+          {missing && <p className="text-xs font-semibold" role="status" style={{ color: 'var(--color-warning)' }}>Waar? Tik de plek aan.</p>}
           <div className="flex flex-wrap gap-2">
             {PAIN_AREA_OPTIONS.map((area) => {
               const on = value.some((p) => p.area === area);

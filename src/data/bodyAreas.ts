@@ -21,4 +21,6 @@ export const BODY_PART_OPTIONS = [
 // After a run or a hike: the spots that usually speak up first.
 export const PAIN_AREA_OPTIONS = [
   'Knie', 'Scheen', 'Kuit', 'Achillespees', 'Enkel', 'Voet', 'Heup of lies', 'Hamstring', 'Onderrug',
+  // Bovenlichaam (I-243): een schouder of pols na kracht.
+  'Schouder', 'Elleboog', 'Pols', 'Nek', 'Bovenrug',
 ] as const;

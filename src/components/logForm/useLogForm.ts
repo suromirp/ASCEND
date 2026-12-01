@@ -65,6 +65,8 @@ export function useLogForm({ template, plannedSessionId, scheduledDate, program,
   const [subjectiveFeel, setSubjectiveFeel] = useState<Feel | undefined>(restored?.subjectiveFeel);
   const [legsAtStart, setLegsAtStart] = useState<LegsAtStart | undefined>(restored?.legsAtStart);
   const [painReports, setPainReports] = useState<PainReport[]>(Array.isArray(restored?.painReports) ? restored.painReports : []);
+  // Pijn Ja zonder plek (components/PainReportFields.tsx): Opslaan uit tot er een plek of Nee is (I-243).
+  const [painWhereMissing, setPainWhereMissing] = useState(false);
   // The day it was actually done. Ticking off a session from an earlier day defaults to that day; a
   // loose training can be logged for a past day too (production bug: everything landed on today).
   const today = todayISO();
@@ -172,7 +174,7 @@ export function useLogForm({ template, plannedSessionId, scheduledDate, program,
 
   return {
     storageKey, today, plannedInPast, plan, conditioningSteps, peak, planRpe: peak ? rpeRange(INTENSITY[peak].rpe) : undefined, plannedStep, exercises,
-    supportsGuidanceMode, shape, compatibility, elevation, values, reachedForm, setReachedForm, filled,
+    supportsGuidanceMode, shape, compatibility, elevation, values, reachedForm, setReachedForm, filled, painWhereMissing, setPainWhereMissing,
     setDuration, setRpe, setNotes, setSubjectiveFeel, setLegsAtStart, setPainReports, setDoneOn, setWorkout, setGuidanceMode, choosePlace,
     setGarminSuggestedType, setDistanceKm, setElevationGainM, setElevationLossM, setAvgHeartRate, setBackpackWeightKg, setPoles, setCadence,
     setPower, setSteps, setMachineVerticalM, setTerrain, setInclinePercent, selectVariant, updateSet,

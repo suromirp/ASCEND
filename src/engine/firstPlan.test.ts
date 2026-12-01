@@ -168,8 +168,8 @@ describe('goals that are already there', () => {
     expect(startSteps('trek', true)).toEqual(['days', 'which', 'strength']);
     expect(startSteps('fit')).toEqual(['goal', 'days', 'which', 'strength', 'beginner']);
     expect(startSteps('fit', false, true)).toEqual(['goal', 'days', 'which', 'strength']);
-    expect(startSteps('trek')).toEqual(['goal', 'target', 'shelter', 'date', 'days', 'which', 'strength']);
-    expect(startSteps('race')).toEqual(['goal', 'target', 'race', 'date', 'days', 'which', 'strength']);
+    expect(startSteps('trek')).toEqual(['goal', 'target', 'shelter', 'date', 'days', 'which', 'strength', 'beginner']);
+    expect(startSteps('race')).toEqual(['goal', 'target', 'race', 'date', 'days', 'which', 'strength', 'beginner']);
     const plan = buildFirstPlan(defaultAnswers('trek'), templates, TODAY, NOW, { kind: 'trek' });
     expect(plan.goals).toEqual([]);
     expect(plan.milestones).toEqual([]);
@@ -213,7 +213,7 @@ describe('waar je slaapt op een tocht', () => {
   const { templates } = buildDefaultProgramData();
 
   it('een tocht vraagt het na tocht of wedstrijd, een wedstrijd en een richting niet', () => {
-    expect(startSteps('trek')).toEqual(['goal', 'target', 'shelter', 'date', 'days', 'which', 'strength']);
+    expect(startSteps('trek')).toEqual(['goal', 'target', 'shelter', 'date', 'days', 'which', 'strength', 'beginner']);
     expect(startSteps('race')).not.toContain('shelter');
     expect(startSteps('fit')).not.toContain('shelter');
   });

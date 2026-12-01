@@ -76,6 +76,6 @@ Sinds wanneer?
 [veld: date = 2026-10-31]
 Wat merk je? (mag leeg)
 [veld: textarea]
-Melden legt de klacht vast. Je planning verandert er niet door. Bij een klacht aan been of voet zie je op Vandaag een hint bij zware beentrainingen. Jij kiest per training. Je week pas je zelf aan op Week.
+Melden legt de klacht vast. Bij pijn op Matig of Ernstig zie je op Vandaag een voorstel voor de trainingen die deze plek belasten. Pas na Akkoord verandert je planning.
 [knop: Melden]
 Algemene uitleg, geen diagnose. Twijfel je, vraag het een fysio of je huisarts.

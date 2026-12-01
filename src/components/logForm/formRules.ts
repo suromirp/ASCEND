@@ -3,7 +3,6 @@
 
 import { createContext } from 'react';
 import type { SessionTemplate, SessionVariant } from '../../models/training';
-import { isLegHeavyTemplate } from '../../engine/scheduler';
 import { getModalities, modalitySport } from '../../data/modalities';
 import { isSportEnabled, type EnabledSports } from '../../engine/sports';
 import { shortPlaceLabels } from '../../engine/trainingPlace';
@@ -25,9 +24,15 @@ export function asksDoneOn(form: Pick<LogForm, 'plannedInPast'>, plannedSessionI
   return form.plannedInPast || !plannedSessionId;
 }
 
-// De pijnvraag: bij elke loop en wandeling, en bij kracht die zwaar is voor de benen.
+// Pijn Ja zonder plek is geen antwoord (I-243): Opslaan staat uit tot er een plek of Nee is.
+export function painWhereMissing(asked: boolean | undefined, value: readonly unknown[]): boolean {
+  return asked === true && value.length === 0;
+}
+
+// De pijnvraag: bij elke loop, wandeling en krachttraining. Kracht voor het bovenlichaam hoort erbij sinds I-243: een
+// schouder die pijn doet stuurt de planning ook bij.
 export function asksPain(template: SessionTemplate): boolean {
-  return template.type === 'cardio' || template.type === 'hiking' || (template.type === 'strength' && isLegHeavyTemplate(template));
+  return template.type === 'cardio' || template.type === 'hiking' || template.type === 'strength';
 }
 
 // In het blad Hoe ging het? (regel 5 van het ontwerp): Opslaan is het enige mint, dus een gekozen chip,

@@ -75,6 +75,23 @@ export function mainGoalIsMountain(goals: readonly TrainingGoal[], milestones: L
   return kind === undefined || MOUNTAIN_KINDS.has(kind);
 }
 
+// Of de planning bergtochten zet (de lange zondag als Bergtocht, de wandeldag in Expeditieklaar; I-244): alleen
+// bij een berg- of tochtdoel. Het hoofddoel beslist, ook als het nog geen datum heeft; zonder hoofddoel met een ladder
+// een lopend doel van die soort of zonder soort (de oude tocht). Een loopdoel (5 km, 10 km, halve marathon) houdt zijn lange duurloop. Zonder enig
+// lopend doel blijft het zoals het was: een plan zonder doel verandert alleen met Akkoord op de neutrale golven
+// (docs/beslissingen/2026-10-31-richting-en-weekbudget.md, engine/noGoalWaves.ts).
+export function plansHikes(goals: readonly TrainingGoal[], milestones: Ladder): boolean {
+  const main = mainGoal(goals, milestones, 'activeFirst');
+  if (main) {
+    const kind = goalKindOf(main);
+    return kind === undefined || MOUNTAIN_KINDS.has(kind);
+  }
+  const live = goals.filter((g) => g.status === 'active' || g.status === 'paused');
+  if (live.length === 0) return true;
+  // Een doel zonder soort is de oude tocht, net als bij het hoofddoel hierboven.
+  return live.some((g) => { const kind = goalKindOf(g); return !kind || MOUNTAIN_KINDS.has(kind); });
+}
+
 // Een bergdoel: het hoofddoel is een tocht, een bergtocht of mountaineering (een hoofddoel zonder soort is de
 // oude tocht), of er is een ander actief doel van die soort.
 export function hasMountainGoal(goals: readonly TrainingGoal[], milestones: Ladder): boolean {

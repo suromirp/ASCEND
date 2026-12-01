@@ -30,5 +30,5 @@ Tik op de spier of het gewricht.
 [knop: Linkerenkel en voet]
 Open klachten
 Geen open klachten. Last van iets? Tik de plek aan en meld het.
-[knop: Iets anders melden]
+[knop: Een klacht melden]
 Algemene uitleg, geen diagnose. Twijfel je, vraag het een fysio of je huisarts.

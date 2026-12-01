@@ -9,7 +9,7 @@ import {
   breakableSpotName,
   careForSpot, injuryNameFor, openComplaints, openComplaintsBySpot, resolvedComplaints, spotById, spotForComplaint, spotForStretchArea,
   halfClip, isOpen, noteTitle, spotTitle, openComplaintsBySpot as bySpotOpen, openSoreness, openSorenessBySpot, partnerOf, sideChoicesFor, sideOfInjury, spotsForSide, closedOn,
-  fysioSignal, hitBoxes, isValidReportDate, MIN_TAP, offFigureParts, spotsForInjury, spotsForView, stretchesForSpot, stretchMinutes,
+  fysioSignal, hitBoxes, isValidReportDate, MIN_TAP, reportableParts, spotsForInjury, spotsForView, stretchesForSpot, stretchMinutes,
 } from './bodyMap';
 
 function note(over: Partial<InjuryNote>): InjuryNote {
@@ -212,12 +212,11 @@ describe('de tikvakken op het figuur', () => {
   });
 });
 
-describe('klachten die niet op het figuur staan', () => {
-  it('geeft de namen uit de lijst die geen plek hebben', () => {
-    const parts = offFigureParts();
-    expect(parts).toContain('Elleboog');
-    for (const p of parts) expect(BODY_SPOTS.some((s) => s.injuryParts.includes(p)), p).toBe(false);
-    expect(parts).not.toContain('Knie');
+describe('een klacht melden', () => {
+  it('biedt elke plek aan, ook de schouder en wat al op het figuur staat (I-243)', () => {
+    const parts = reportableParts();
+    for (const p of ['Schouder', 'Elleboog', 'Knie', 'Pols', 'Nek']) expect(parts).toContain(p);
+    expect(parts).toEqual([...parts].sort((a, b) => a.localeCompare(b, 'nl')));
   });
 
   it('neemt een datum van vandaag of eerder aan en geen datum in de toekomst', () => {

@@ -11,6 +11,7 @@ import { longRunCapAfterRace } from './runGrowth';
 import { idHasRole } from './templateRoles';
 import { applyStartLadder, lastRung, startLadderMinutes, walkJogMinutes } from './beginnerPlan';
 import type { StartBuild } from './beginnerStart';
+import { currentCalmStart, setCalmStart } from './calmStart';
 
 // "Short" keeps core + accessory work, drops optional. "Minimum" keeps only
 // core work — the smallest version of the session that still counts.
@@ -190,11 +191,14 @@ export interface DurationScope {
   // Je eigen beenindex voor de planner (engine/scheduler.ts#withLegFactor), nooit onder 1: zo klopt het voorbeeld
   // in het voorstel met wat de planning na Akkoord doet.
   legFactor?: number;
+  // De rustige instap met een doel (engine/calmStart.ts): de startmaandag, of null zonder instap.
+  calmStart?: string | null;
 }
 
 export function withDurationScope<T>(scope: DurationScope | undefined, fn: () => T): T {
   if (!scope) return fn();
-  const saved = { ambition: currentAmbition, adjustments: durationAdjustments, learned: learnedDurations, kinds: kindAmounts, build: startBuild };
+  const saved = { ambition: currentAmbition, adjustments: durationAdjustments, learned: learnedDurations, kinds: kindAmounts, build: startBuild, calm: currentCalmStart() };
+  if (scope.calmStart !== undefined) setCalmStart(scope.calmStart);
   if (scope.startBuild !== undefined) startBuild = scope.startBuild;
   if (scope.ambition !== undefined) currentAmbition = scope.ambition;
   if (scope.durationAdjustments !== undefined) durationAdjustments = scope.durationAdjustments;
@@ -211,6 +215,7 @@ export function withDurationScope<T>(scope: DurationScope | undefined, fn: () =>
     learnedDurations = saved.learned;
     kindAmounts = saved.kinds;
     startBuild = saved.build;
+    setCalmStart(saved.calm);
   }
 }
 

@@ -174,12 +174,15 @@ export function migrateSweatPre(raw: unknown): { list: SweatPre[] | undefined; s
 // newer backup sees soreness as plain pain; that is the price of not bumping the schema.
 const INJURY_KINDS = ['spierpijn', 'stijf', 'pijn'];
 const INJURY_SIDES = ['links', 'midden', 'rechts', 'beide'];
+// InjuryNote.fromLogId (I-243): the log a pain from a training came from. Optional and additive, kept only as a
+// non-empty string; anything else loses only this field, the complaint itself stays.
 export function migrateInjuryNote(note: InjuryNote): InjuryNote {
-  if (typeof note !== 'object' || note === null || (!('kind' in note) && !('side' in note))) return note;
-  const { kind, side, ...rest } = note;
+  if (typeof note !== 'object' || note === null || (!('kind' in note) && !('side' in note) && !('fromLogId' in note))) return note;
+  const { kind, side, fromLogId, ...rest } = note;
   const out: InjuryNote = rest;
   if (typeof kind === 'string' && INJURY_KINDS.includes(kind)) out.kind = kind as InjuryNote['kind'];
   if (typeof side === 'string' && INJURY_SIDES.includes(side)) out.side = side as InjuryNote['side'];
+  if (typeof fromLogId === 'string' && fromLogId.length > 0 && fromLogId.length <= 200) out.fromLogId = fromLogId;
   return out;
 }
 

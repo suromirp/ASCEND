@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import { SEVERITY_CHOICES } from '../../data/bodyCare';
-import { isValidReportDate, offFigureParts } from '../../engine/bodyMap';
+import { isValidReportDate, reportableParts } from '../../engine/bodyMap';
 import type { InjurySeverity } from '../../models/injury';
 import { todayISO } from '../../utils/dates';
 import { useSheetClose } from '../../utils/useSheetClose';
@@ -33,15 +33,15 @@ export function ReportDateField({ id, value, onChange }: { id: string; value: st
   );
 }
 
-// "Iets anders melden": een klacht aan iets wat niet op het figuur staat, zoals een elleboog,
-// met een eigen naam, ernst en datum. Zelfde addInjury als het formulier bij een plek; ook
-// dit verandert de planning niet en vraagt dus geen Akkoord.
+// "Een klacht melden": elke plek uit de lijst (ook de schouder), of een eigen naam, met ernst en datum. Zelfde
+// addInjury als het formulier bij een plek. Melden verandert de planning zelf niet; pijn op Matig of Ernstig geeft
+// daarna een voorstel met Akkoord op Vandaag (engine/painProposal.ts, I-243). Geen plek staat al gekozen.
 export function ReportSheet({ onClose }: { onClose: () => void }) {
   const { addInjury } = useAppData();
   const [busy, setBusy] = useState(false);
   const { closing, requestClose, sheetRef } = useSheetClose(onClose, 200, () => !busy);
-  const options = offFigureParts();
-  const [choice, setChoice] = useState<string>(options[0] ?? OTHER);
+  const options = reportableParts();
+  const [choice, setChoice] = useState<string>('');
   const [custom, setCustom] = useState('');
   const [severity, setSeverity] = useState<InjurySeverity>('licht');
   const [date, setDate] = useState(todayISO());
@@ -74,12 +74,12 @@ export function ReportSheet({ onClose }: { onClose: () => void }) {
           className={`relative max-h-[90vh] w-full max-w-md overflow-y-auto ${closing ? 'animate-sheet-out' : 'animate-sheet-in'}`}
           onClick={(e) => e.stopPropagation()}
           role="dialog"
-          aria-label="Iets anders melden"
+          aria-label="Een klacht melden"
         >
           <SheetGrip />
           <Card className="flex flex-col gap-3 rounded-b-none border-b-0 pb-6">
-            <SheetHeader eyebrow="Klacht" title="Iets anders melden" onClose={() => !busy && requestClose()} />
-            <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>Voor een plek die niet op het figuur staat, of als je het liever zelf benoemt.</p>
+            <SheetHeader eyebrow="Klacht" title="Een klacht melden" onClose={() => !busy && requestClose()} />
+            <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>Pijn op Matig of Ernstig geeft op Vandaag een voorstel voor de trainingen op die plek. Pas na Akkoord verandert je planning.</p>
             <div>
               <label htmlFor="klacht-plek" className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Waar zit het?</label>
               <select
@@ -89,6 +89,7 @@ export function ReportSheet({ onClose }: { onClose: () => void }) {
                 className="mt-1 min-h-[44px] w-full rounded-lg border px-3 text-base"
                 style={reportInputStyle}
               >
+                <option value="" disabled style={{ background: 'var(--color-card)' }}>Kies een plek</option>
                 {options.map((p) => <option key={p} value={p} style={{ background: 'var(--color-card)' }}>{p}</option>)}
                 <option value={OTHER} style={{ background: 'var(--color-card)' }}>Iets anders</option>
               </select>

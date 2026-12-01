@@ -10,6 +10,17 @@ import { SHELTER_CHOICE_OPTIONS } from '../../data/shelterOptions';
 
 // De keuzes van deze groep, onder hun oude sleutel in CHOICES (data/settingsChoices.ts leest ze hier).
 export const DOEL_CHOICES = {
+  rustigeInstap: def({
+    group: 'Doel en tochten',
+    title: 'Rustige instap',
+    line: 'De eerste twee weken van je plan, omdat je in de start zei dat je weinig sportte of terugkomt.',
+    advice: 'aan' as 'aan' | 'uit',
+    help: 'rustige-instap',
+    options: [
+      { value: 'aan', label: 'Aan', note: 'Geen intervallen of testloop, de lange duurloop hoogstens 30 en 35 minuten', short: 'Aan' },
+      { value: 'uit', label: 'Uit', note: 'Meteen het gewone plan van je doel', short: 'Uit' },
+    ],
+  }),
   langeZondag: def({
     group: 'Doel en tochten',
     title: 'De lange zondag',
@@ -247,6 +258,19 @@ export const DOEL: SettingDef[] = [
     note: 'Na elke golf een kaart op Ascend met hoe het ging en wat nu: nog een golf, rustiger aan of een doel. Staat in Golven.',
     keywords: ['terugblik', 'golf', 'golven', 'na een golf', 'stap omhoog', 'zonder doel', 'richting'],
     showWhen: [B.noGoal],
+  },
+  {
+    id: 'rustige-instap',
+    page: 'doel',
+    // In het blad Programma: de groep zit op zijn plafond van twaalf rijen, en de instap hoort bij de eerste weken.
+    place: { in: 'programma' },
+    title: 'Rustige instap',
+    note: 'De eerste twee weken van je plan rustig, omdat je in de start zei dat je weinig sportte of terugkomt. Daarna stopt hij vanzelf.',
+    keywords: ['rustig', 'instap', 'beginner', 'terugkomen', 'weinig gesport', 'intervallen', 'testloop', 'start'],
+    help: true,
+    helpKey: 'rustige-instap',
+    choice: { key: 'rustigeInstap', def: DOEL_CHOICES.rustigeInstap },
+    showWhen: [B.calmStart],
   },
   {
     id: 'lange-zondag',

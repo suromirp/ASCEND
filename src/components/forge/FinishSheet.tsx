@@ -4,7 +4,7 @@ import { useForgeWords } from '../useForgeWords';
 import { forgeLabels } from '../../engine/forgeWords';
 import { useEffect, useRef, useState } from 'react';
 import { lastWorkMoment, progress, type WorkoutExercise } from '../../engine/forgeWorkout';
-import { isLegHeavyTemplate } from '../../engine/scheduler';
+import { asksPain } from '../logForm/formRules';
 import type { SessionTemplate } from '../../models/training';
 import type { PainReport } from '../../models/checkIn';
 import { addDays, formatDateNL, toISODate, todayISO, weekdayShortNL } from '../../utils/dates';
@@ -66,6 +66,8 @@ export function FinishSheet({
   const [rpe, setRpe] = useState<number | undefined>();
   const [feel, setFeel] = useState<FinishExtra['feel']>();
   const [pain, setPain] = useState<PainReport[]>([]);
+  // Pijn Ja zonder plek: Opslaan uit tot er een plek of Nee is (I-243).
+  const [painWhere, setPainWhere] = useState(false);
   const [notes, setNotes] = useState('');
   // Een concept van gisteren afronden: de dag van je laatst afgevinkte set, ook bij een geplande training die je een
   // dag eerder of later deed (de training blijft gekoppeld; alleen de dag van het nieuwe log volgt het werk). Een set
@@ -100,7 +102,7 @@ export function FinishSheet({
   const tooShort = durationTooShort(minutes);
 
   async function save() {
-    if (busy.current || tooShort) return;
+    if (busy.current || tooShort || painWhere) return;
     busy.current = true;
     setSaving(true);
     setOutcome(null);
@@ -187,7 +189,8 @@ export function FinishSheet({
               ))}
             </div>
           </div>
-          {isLegHeavyTemplate(template) && <PainReportFields value={pain} onChange={setPain} />}
+          {/* Bij elke krachttraining, ook bovenlichaam: een schouder stuurt de planning ook bij (I-243). */}
+          {asksPain(template) && <PainReportFields value={pain} onChange={setPain} onWhereMissing={setPainWhere} />}
           <div>
             <label htmlFor="forge-notes" className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Notitie bij deze training</label>
             <textarea id="forge-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="mt-1 w-full rounded-xl border px-3 py-2 text-sm" style={{ background: 'var(--color-charcoal)', borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }} />
@@ -197,7 +200,7 @@ export function FinishSheet({
             <SecondaryButton onClick={close}>{forgeExitLabel(outcomeKind)}</SecondaryButton>
             <PrimaryButton
               fullWidth={false}
-              disabled={saving || waiting || tooShort}
+              disabled={saving || waiting || tooShort || painWhere}
               onClick={() => void save()}
             >
               {saving ? 'Opslaan…' : readOnly ? 'Afvinken' : 'Opslaan'}
