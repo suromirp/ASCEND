@@ -49,6 +49,13 @@ export const START_GAP_NOTE_M = 100;
 const UNKNOWN_HILL_M = 20;
 // Na een lus die niet past mikt de volgende poging hier (deel van de afstand): net erboven.
 const AIM_LONG = 1.03;
+// Bij een looptraining met een grens (RouteTarget.overLimit) mikt de zoeker in het midden van de toegestane band, hoogstens
+// op de afstand zelf: net erboven valt de helft erbuiten (I-232). Wandelen en zonder grens: AIM_LONG.
+export const aimOf = (target: Pick<RouteTarget, 'minutes' | 'overLimit'>): number =>
+  target.minutes === undefined && target.overLimit !== undefined ? Math.min(1, 1 + (target.overLimit - SHORT_LIMIT) / 2) : AIM_LONG;
+// Een lus die langer is dan de grens van een looptraining; zonder grens of bij wandelen nooit (I-232).
+const tooLong = (p: Pick<RouteProposal, 'distanceM'>, target: RouteTarget): boolean =>
+  target.minutes === undefined && target.overLimit !== undefined && p.distanceM > target.distanceKm * 1000 * (1 + target.overLimit);
 const NEAR_START_M = 250;
 const SAME_SPOT_M = 200;
 
@@ -160,7 +167,10 @@ export const aimWord = (target: Pick<RouteTarget, 'plannedWalk'> | undefined): s
 
 export const tooShort = (p: Pick<RouteProposal, 'distanceM'>, target: RouteTarget): boolean => p.distanceM < target.distanceKm * 1000 * (1 - SHORT_LIMIT);
 // De afstand past: niet meer dan SHORT_LIMIT korter en niet meer dan CLOSE_ENOUGH langer.
-export const fitsDistance = (p: Pick<RouteProposal, 'distanceM'>, target: RouteTarget): boolean => !tooShort(p, target) && p.distanceM <= target.distanceKm * 1000 * (1 + CLOSE_ENOUGH);
+// Hoeveel langer een lus mag zijn: bij een looptraining de instelling Lus mag langer zijn (RouteTarget.overLimit), bij een
+// wandeling altijd CLOSE_ENOUGH (I-232).
+export const overLimitOf = (target: Pick<RouteTarget, 'minutes' | 'overLimit'>): number => (target.minutes !== undefined ? CLOSE_ENOUGH : target.overLimit ?? CLOSE_ENOUGH);
+export const fitsDistance = (p: Pick<RouteProposal, 'distanceM'>, target: RouteTarget): boolean => !tooShort(p, target) && p.distanceM <= target.distanceKm * 1000 * (1 + overLimitOf(target));
 
 // Zoveel doodlopende stukken hoort een lus te hebben: heen en terug (Simpel) één, een lus geen.
 export const allowedDeadEnds = (style: RouteProposal['style']): number => (style === 'simple' ? 1 : 0);
@@ -172,7 +182,7 @@ export const withinMargin = (p: Pick<RouteProposal, 'distanceM'>, target: RouteT
 
 // Een lus waarvan de afstand past gaat voor op een die niet past; dan een met minder doodlopende stukken
 // dan bij zijn soort hoort (een Y valt af als er een betere is); daarna de score (lager is beter).
-function better(a: RouteProposal, b: RouteProposal | undefined, target: RouteTarget, score: (p: RouteProposal) => number): boolean {
+export function better(a: RouteProposal, b: RouteProposal | undefined, target: RouteTarget, score: (p: RouteProposal) => number): boolean {
   if (!b) return true;
   const ea = extraDeadEnds(a);
   const eb = extraDeadEnds(b);
@@ -183,6 +193,8 @@ function better(a: RouteProposal, b: RouteProposal | undefined, target: RouteTar
   }
   const fa = fitsDistance(a, target);
   if (fa !== fitsDistance(b, target)) return fa;
+  // Bij lopen gaat de duur voor: past geen van beide, dan wint de lus die niet te lang is, ook als hij te kort is.
+  if (!fa && tooLong(a, target) !== tooLong(b, target)) return !tooLong(a, target);
   if (ea !== eb) return ea < eb;
   return score(a) < score(b);
 }
@@ -478,7 +490,7 @@ export async function proposeSimple(input: PlanInput, route: RouteFn, spare?: Ro
     if (better(made, best, input.target, score)) best = made;
     // Past de afstand en zit de lus dicht genoeg bij de training, dan vraagt de planner niets meer.
     // Een lus met meer doodlopende stukken dan bij Simpel hoort (een Y) is nog geen reden om te stoppen.
-    if (best && fitsDistance(best, input.target) && score(best) <= CLOSE_ENOUGH && extraDeadEnds(best) === 0) break;
+    if (best && fitsDistance(best, input.target) && score(best) <= overLimitOf(input.target) && extraDeadEnds(best) === 0) break;
   }
   if (!best && !flat && spare) {
     // De lus in beide richtingen: de helling met de kortste aanloop past meestal het best.
@@ -870,7 +882,7 @@ export async function proposeAdventure(input: PlanInput, route: RouteFn, shape: 
     }
     // Iets boven de afstand mikken: te kort telt als mislukt, iets te lang niet.
     const off = made.distanceM / d;
-    reach = Math.min(0.6, Math.max(0.08, reach * Math.min(1.6, Math.max(0.6, AIM_LONG / off))));
+    reach = Math.min(0.6, Math.max(0.08, reach * Math.min(1.6, Math.max(0.6, aimOf(input.target) / off))));
     const next = kept(viasAt(reach));
     // Dezelfde punten geven dezelfde lus: dan is er niets beters te halen.
     if (next.length === vias.length && next.every((v, i) => v.lat === vias[i].lat && v.lon === vias[i].lon)) break;
@@ -1128,7 +1140,7 @@ export function proposalNotes(p: RouteProposal, target: RouteTarget, climbMarked
   // Een wandeling is een duur: te lang zegt de tijd, in amber (loopLines), niet de kilometers.
   else if (walk && walkTooLong(p, target)) notes.push(longerWalkLine(loopMinutes(p, target) as number, target.minutes as number));
   else if (shortBy > 0) notes.push(`${km(shortBy * 100)} korter dan ${aimWord(target)}. Tot ${formatNumberNL(Math.round(SHORT_LIMIT * 100), 0)} procent korter is goed genoeg.`);
-  else if (!walk && p.distanceM > d * (1 + CLOSE_ENOUGH)) notes.push(`Langer dan de ${formatNumberNL(target.distanceKm, 1)} km van ${aimWord(target)}.`);
+  else if (!walk && p.distanceM > d * (1 + overLimitOf(target))) notes.push(`Langer dan de ${formatNumberNL(target.distanceKm, 1)} km van ${aimWord(target)}.`);
   const over = ascentOverLine(p, target);
   if (over) notes.push(over);
   if (p.ascentCapped) notes.push(p.ascentCapRepeats ? ascentRepeatsLine(target) : ascentCappedLine(target, p.ascentCapFactor));

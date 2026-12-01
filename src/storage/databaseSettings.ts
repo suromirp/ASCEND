@@ -241,6 +241,10 @@ export interface AppSettings {
   // bij Hoogtemeters halen worden, 1, 1.2, 1.3, 1.5 of 2 (afwezig: bij lopen 1, bij wandelen 1,3). Optioneel en erbij, dus geen
   // migratiestap: een oude back-up zonder het veld krijgt het advies.
   routeAscentLength?: 1 | 1.2 | 1.3 | 1.5 | 2;
+  // Lus mag langer zijn (engine/routeClimbPlan.ts#resolveRunOver): hoeveel een lus bij een looptraining langer dan de
+  // afstand mag zijn, 0.03, 0.08 of 0.12 (afwezig: 0.03; een wandeling houdt altijd 0.12). Optioneel en erbij, dus geen
+  // migratiestap: een oude back-up zonder het veld krijgt het advies.
+  routeRunOver?: 0.03 | 0.08 | 0.12;
   // Hoogtemeters bij twijfel (engine/routeClimbPlan.ts#resolveAscentLean): naar welke kant een lus mag afwijken
   // als hij de hoogtemeters niet precies haalt, 'more' (afwezig, het advies), 'exact' of 'less'. Optioneel en
   // erbij, dus geen migratiestap: een oude back-up zonder het veld krijgt het advies.

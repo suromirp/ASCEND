@@ -18,6 +18,7 @@ const everything: AppSettings = {
   routeDriveFactor: 'never',
   routeLongerForDrive: 'off',
   routeAscentLength: 2,
+  routeRunOver: 0.12,
   routeAscentLean: 'less',
   routeHeightCheck: 'off',
   changeApplyMode: 'always_ask',

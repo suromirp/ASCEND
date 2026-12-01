@@ -54,6 +54,7 @@ export function useBriefingInput({ template, session, date, program, storedPlace
     storedPlace,
     routeOn: settings.routeProposal !== false,
     routeSearch: settings.routeSearch,
+    runOver: settings.routeRunOver,
     easyPace: paces?.easy,
     bodyKg: loadBodyKg(settings),
     leavePeriods,

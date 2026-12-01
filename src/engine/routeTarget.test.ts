@@ -23,7 +23,7 @@ const run = (date: string, km: number, minutes: number): SessionLog => ({
 describe('routeTarget', () => {
   it('zonder lopen en zonder test: de duur op een rustig standaardtempo, op een halve kilometer', () => {
     const t = routeTarget({ template: easy, date: '2026-11-12' });
-    expect(t).toEqual({ distanceKm: Math.round(((35 * 60) / DEFAULT_PACE_SEC_KM) * 2) / 2, ascentM: 0 });
+    expect(t).toEqual({ distanceKm: Math.round(((35 * 60) / DEFAULT_PACE_SEC_KM) * 2) / 2, ascentM: 0, overLimit: 0.03 });
     expect(t.distanceKm).toBe(5.5);
   });
 
@@ -49,7 +49,7 @@ describe('routeTarget', () => {
 
   it('een afstand en hoogtemeters op de training zelf gaan voor', () => {
     const long = { ...easy, id: 'tpl_x', outdoorTarget: { targetDistanceKm: 14, targetElevationM: 300 } };
-    expect(routeTarget({ template: long, date: '2026-11-12' })).toEqual({ distanceKm: 14, ascentM: 300, hillRepeats: false });
+    expect(routeTarget({ template: long, date: '2026-11-12' })).toEqual({ distanceKm: 14, ascentM: 300, hillRepeats: false, overLimit: 0.03 });
   });
 
   it('een heuveltraining zonder getal vraagt ongeveer drie meter stijgen per minuut', () => {
@@ -159,7 +159,9 @@ describe('loopsjablonen: precies hetzelfde doel als voor de wandelroutes', () =>
           // Ook met een lichaamsgewicht en de keuzes erbij: een loop leest die niet.
           const now = routeTarget({ template, date, program, ...extra, bodyKg: 75, walkPace: 'norm', walkClash: 'ascent' });
           // De vorm van de lus (I-173) is nieuw; afstand en hoogtemeters blijven precies gelijk.
-          const { hillRepeats, ...rest } = now;
+          // De grens voor lopen (I-232, overLimit) is nieuw en gaat mee op elk doel voor lopen.
+          const { hillRepeats, overLimit, ...rest } = now;
+          expect(overLimit).toBe(0.03);
           expect(rest).toStrictEqual(runTargetBefore({ template, date, ...extra }));
           if (now.ascentM >= 20) expect(hillRepeats).toBe(hillRepeatsFor(template));
           else expect(hillRepeats).toBeUndefined();

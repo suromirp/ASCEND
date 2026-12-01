@@ -61,6 +61,9 @@ Aan
 [knop: Langer voor hoogtemeters, Lopen 1, wandelen 1,3]
 Langer voor hoogtemeters
 Lopen 1, wandelen 1,3
+[knop: Lus mag langer zijn, Lopen 3 procent, wandelen 12]
+Lus mag langer zijn
+Lopen 3 procent, wandelen 12
 [knop: Hoogtemeters bij twijfel, Iets meer]
 Hoogtemeters bij twijfel
 Iets meer

@@ -471,6 +471,11 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
     delete s.routeAscentLength;
     skipped.n++;
   }
+  // Lus mag langer zijn (I-232): 0.03, 0.08 of 0.12; iets anders valt weg, dan geldt het advies.
+  if ('routeRunOver' in s && ![0.03, 0.08, 0.12].includes(s.routeRunOver as number)) {
+    delete s.routeRunOver;
+    skipped.n++;
+  }
   // Hoogtemeters bij twijfel: more, exact of less; iets anders valt weg, dan geldt het advies.
   if ('routeAscentLean' in s && !['more', 'exact', 'less'].includes(s.routeAscentLean as string)) {
     delete s.routeAscentLean;

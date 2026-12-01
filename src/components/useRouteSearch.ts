@@ -255,7 +255,11 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   // Een wandeltraining rekent met je lichaamsgewicht voor de rugzak op je eigen klimtempo (engine/hikeTarget.ts).
   // Eén keer per training, logs of instellingen: het klimtempo en de testtempo's lopen alle logs door.
   const trainingTarget = useMemo(
-    () => walk ?? routeTarget({ template, date, program, logs: sessionLogs, testPace: pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces?.easy, bodyKg: loadBodyKg(settings), ...(modalityKey ? { modalityKey } : {}) }),
+    () => {
+      const base = walk ?? routeTarget({ template, date, program, logs: sessionLogs, testPace: pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces?.easy, bodyKg: loadBodyKg(settings), ...(modalityKey ? { modalityKey } : {}), runOver: settings.routeRunOver });
+      // Een looptraining krijgt zijn grens van routeTarget; Wandeling plannen (walk) is een wandeling en houdt de zijne.
+      return base;
+    },
     [walk, template, date, program, sessionLogs, settings, modalityKey],
   );
   // De eerste lus volgt de training: Heen en weer bij herhalingen op een helling, anders de instelling Soort lus.

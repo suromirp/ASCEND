@@ -74,9 +74,12 @@ export const NEAR_PLACE_M = 300;
 export const WEATHER_AT_PLACE_KM = 10;
 
 export type PlaceNeed =
-  | { kind: 'ascent'; ascentM: number; distanceKm: number; minutes?: number }
-  | { kind: 'long'; distanceKm: number; ascentM: number; minutes: number }
+  | { kind: 'ascent'; ascentM: number; distanceKm: number; minutes?: number; overLimit?: number }
+  | { kind: 'long'; distanceKm: number; ascentM: number; minutes: number; overLimit?: number }
   | { kind: 'none'; minutes?: number };
+
+// De grens van een looptraining gaat mee naar de plekken (routePlanner.ts#overLimitOf); zonder grens niets.
+const limitOf = (target: RouteTarget): { overLimit?: number } => (target.overLimit !== undefined ? { overLimit: target.overLimit } : {});
 
 // Een bruikbaar aantal minuten, of geen: nul, negatief of geen getal is een training zonder duur.
 const knownMinutes = (raw: unknown): number | undefined => (typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? raw : undefined);
@@ -90,9 +93,9 @@ export function placeNeed(template: Pick<SessionTemplate, 'id' | 'roles' | 'dura
   if (!Number.isFinite(target.ascentM) || !Number.isFinite(target.distanceKm)) return { kind: 'none', minutes: mins };
   const ascentM = Math.max(0, target.ascentM);
   if (ascentM >= PLACE_ASCENT_NEED_M || (hasRole(template, 'hills') && ascentM >= MIN_ASCENT_TARGET_M)) {
-    return { kind: 'ascent', ascentM, distanceKm: target.distanceKm, minutes: mins };
+    return { kind: 'ascent', ascentM, distanceKm: target.distanceKm, minutes: mins, ...limitOf(target) };
   }
-  if (mins !== undefined && mins >= LONG_TRAINING_MIN) return { kind: 'long', distanceKm: target.distanceKm, ascentM, minutes: mins };
+  if (mins !== undefined && mins >= LONG_TRAINING_MIN) return { kind: 'long', distanceKm: target.distanceKm, ascentM, minutes: mins, ...limitOf(target) };
   return { kind: 'none', minutes: mins };
 }
 
@@ -233,7 +236,7 @@ export function suggestPlace(
   logs: readonly Pick<SessionLog, 'plannedSessionId' | 'completedDate'>[] = [],
 ): PlaceSuggestion | undefined {
   if (need.kind === 'none' || places.length === 0 || routes.length === 0) return undefined;
-  const target: RouteTarget = { distanceKm: need.distanceKm, ascentM: need.ascentM };
+  const target: RouteTarget = { distanceKm: need.distanceKm, ascentM: need.ascentM, ...(need.overLimit !== undefined ? { overLimit: need.overLimit } : {}) };
   const atStart = nearestPlace(start, places);
   let hereShare = share(need, here);
   if (atStart) {
