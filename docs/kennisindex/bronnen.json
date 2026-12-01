@@ -3517,6 +3517,14 @@
    "kern": "I-161: lijst van GR5-teksten die het hoofddoel (of je doel) gingen noemen en van de teksten die bewust GR5 bleven.",
    "stand": "achtergrond"
   },
+  "docs/onderhoud/test-lopen-terugkeer.md": {
+   "onderwerpen": [
+    "planning",
+    "lopen-en-tests"
+   ],
+   "kern": "Test van een terugkerende loper na een achillespeesblessure over 10 weken (ziekte, pijn, 10 km, bergwandeling): top 5 bevindingen, tijdlijn per week en wat niet getest is.",
+   "stand": "achtergrond"
+  },
   "docs/onderhoud/2026-11-23-naspelen-terugkeer.md": {
    "onderwerpen": [
     "planning"
