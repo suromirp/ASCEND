@@ -973,6 +973,8 @@ export async function proposeAdventure(input: PlanInput, route: RouteFn, shape: 
     const climbs = !asksAscent(input.target) || made.ascentM >= input.target.ascentM * SHORT_ASCENT;
     const inBand = withinLoopBand(made, input.target);
     if (clean && inBand && (climbs || !ringed)) break;
+    // Eigen punten, niet schoon maar op lengte: niets om te schalen of te draaien; dezelfde punten opnieuw vragen geeft hetzelfde.
+    if (!ringed && !clean && inBand) break;
     // Schoon maar niet op lengte (of een lus met eigen punten): de straal schalen met gevraagd gedeeld door gekregen.
     if ((clean || !ringed) && !inBand) scale *= Math.min(SCALE_MAX, Math.max(SCALE_MIN, d / Math.max(1, made.distanceM)));
     // Niet schoon, of te weinig stijgen: een andere richting (de schaal gaat mee).
@@ -1228,13 +1230,11 @@ export function proposalNotes(p: RouteProposal, target: RouteTarget, climbMarked
   const walk = target.minutes !== undefined;
   // Een Rondje bij een looptraining zegt de lengte als getal naast de afstand (routeSheet.ts#loopMark), geen zin.
   const loopNumber = p.style === 'adventure' && !walk;
-  if (loopNumber) {
-    // niets
-  } else if (tooShort(p, target)) notes.push(shortLine(p, target));
+  if (!loopNumber && tooShort(p, target)) notes.push(shortLine(p, target));
   // Een wandeling is een duur: te lang zegt de tijd, in amber (loopLines), niet de kilometers.
   else if (walk && walkTooLong(p, target)) notes.push(longerWalkLine(loopMinutes(p, target) as number, target.minutes as number));
-  else if (shortBy > 0) notes.push(`${km(shortBy * 100)} korter dan ${aimWord(target)}. Tot ${formatNumberNL(Math.round(SHORT_LIMIT * 100), 0)} procent korter is goed genoeg.`);
-  else if (!walk && p.distanceM > d * (1 + overLimitOf(target))) notes.push(`Langer dan de ${formatNumberNL(target.distanceKm, 1)} km van ${aimWord(target)}.`);
+  else if (!loopNumber && shortBy > 0) notes.push(`${km(shortBy * 100)} korter dan ${aimWord(target)}. Tot ${formatNumberNL(Math.round(SHORT_LIMIT * 100), 0)} procent korter is goed genoeg.`);
+  else if (!loopNumber && !walk && p.distanceM > d * (1 + overLimitOf(target))) notes.push(`Langer dan de ${formatNumberNL(target.distanceKm, 1)} km van ${aimWord(target)}.`);
   const over = ascentOverLine(p, target);
   if (over) notes.push(over);
   if (p.ascentCapped) notes.push(p.ascentCapRepeats ? ascentRepeatsLine(target) : ascentCappedLine(target, p.ascentCapFactor));

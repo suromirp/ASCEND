@@ -255,3 +255,25 @@ describe('Andere lus: Via een punt', () => {
     expect(out).toEqual({ ok: false, line: 'Bij dat punt ligt geen pad dat de routeplanner kent. De lus blijft zoals hij was.' });
   });
 });
+
+describe('Rondje met eigen punten: niet schoon maar op lengte', () => {
+  it('stopt na één aanroep: dezelfde punten opnieuw vragen geeft hetzelfde', async () => {
+    // Een lus die het stuk A naar B twee keer in dezelfde richting loopt: geen tak, wel dubbel. Nagemaakt.
+    const a = offsetPoint(START, 0, 1500);
+    const b = offsetPoint(a, 0, 2500);
+    const c = offsetPoint(a, 300, 2000);
+    const via = offsetPoint(b, 120, 1500);
+    const fixed = straight([START, a, b, c, a, b, via, START]);
+    const calls: RoutePoint[][] = [];
+    const route: RouteFn = async (waypoints) => {
+      calls.push(waypoints);
+      return { ok: true, line: { source: 'brouter', points: fixed } };
+    };
+    const length = metersBetween(START, a) + 2 * metersBetween(a, b) + metersBetween(b, c) + metersBetween(c, a) + metersBetween(b, via) + metersBetween(via, START);
+    const target = { distanceKm: Math.round(length / 100) / 10, ascentM: 0 };
+    expect(loopRepeatedShare(fixed)).toBeGreaterThan(CLEAN_REPEAT_MAX);
+    const out = await proposeAdventure({ start: START, target, terrain: terrain() }, route, { via });
+    expect(out.ok).toBe(true);
+    expect(calls).toHaveLength(1);
+  });
+});
