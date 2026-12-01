@@ -16,10 +16,6 @@ Programma
 [knop: Uitleg: Programma]
 Basisfase
 Week 1 van 16
-[knop: De lange zondag, Bergtocht]
-De lange zondag
-[knop: Uitleg: De lange zondag]
-Bergtocht
 [knop: Doeltijd aanpassen voorstellen]
 Doeltijd aanpassen voorstellen
 [knop: Uitleg: Doeltijd aanpassen voorstellen]

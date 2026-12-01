@@ -26,7 +26,7 @@ Toestemmingen
 Ruimte op dit toestel
 [knop: Uitleg: Ruimte op dit toestel]
 Van de 11 GB die beschikbaar is
-238 KB
+229 KB
 [knop: Kopieën van voor een import, 0]
 Kopieën van voor een import
 [knop: Uitleg: Kopieën van voor een import]
