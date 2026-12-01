@@ -143,6 +143,8 @@ function ArtBody({ exerciseId, requestClose, onOpen, backName, onBack }: {
   const h = Math.round(crop[3] * scale);
   const primary = exercise.primary.filter((g, i, all) => all.indexOf(g) === i);
   const secondary = exercise.secondary.filter((g) => !primary.includes(g));
+  // Licht meehelpen staat alleen in beeld als er verder niets is (muscleMarks).
+  const light = marks.filter((m) => m.level === 'light').map((m) => m.group);
   const cues = splitCues(exercise.cues);
 
   return (
@@ -169,15 +171,26 @@ function ArtBody({ exerciseId, requestClose, onOpen, backName, onBack }: {
           </div>
           <div className="min-w-[12rem] flex-1">
             <div className="mb-2"><Eyebrow tone="var(--color-sport-strength)">Werkt op</Eyebrow></div>
-            <div className="flex items-start gap-2.5">
-              <span aria-hidden="true" className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: 'var(--color-sport-strength)' }} />
-              <div className="min-w-0">
-                <span className="block text-xs" style={{ color: 'var(--color-ink-dim)' }}>Hoofdspier</span>
-                <span className="block text-base leading-snug" style={{ color: 'var(--color-ink)' }}>{muscleNames(primary)}</span>
+            {primary.length > 0 && (
+              <div className="mb-2 flex items-start gap-2.5">
+                <span aria-hidden="true" className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: 'var(--color-sport-strength)' }} />
+                <div className="min-w-0">
+                  <span className="block text-xs" style={{ color: 'var(--color-ink-dim)' }}>Hoofdspier</span>
+                  <span className="block text-base leading-snug" style={{ color: 'var(--color-ink)' }}>{muscleNames(primary)}</span>
+                </div>
               </div>
-            </div>
+            )}
+            {light.length > 0 && (
+              <div className="flex items-start gap-2.5">
+                <span aria-hidden="true" className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: 'var(--color-sport-strength)', opacity: 0.4 }} />
+                <div className="min-w-0">
+                  <span className="block text-xs" style={{ color: 'var(--color-ink-dim)' }}>Helpt licht mee</span>
+                  <span className="block text-base leading-snug" style={{ color: 'var(--color-ink)' }}>{muscleNames(light)}</span>
+                </div>
+              </div>
+            )}
             {secondary.length > 0 && (
-              <div className="mt-2 flex items-start gap-2.5">
+              <div className="flex items-start gap-2.5">
                 <span aria-hidden="true" className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: 'var(--color-sport-strength)', opacity: 0.4 }} />
                 <div className="min-w-0">
                   <span className="block text-xs" style={{ color: 'var(--color-ink-dim)' }}>Helpt mee</span>
@@ -187,7 +200,7 @@ function ArtBody({ exerciseId, requestClose, onOpen, backName, onBack }: {
             )}
           </div>
         </div>
-        <span className="sr-only">{`${primary.map((g) => MUSCLE_LABEL[g]).join(', ')} werken het hardst.`}</span>
+        {primary.length > 0 && <span className="sr-only">{`${primary.map((g) => MUSCLE_LABEL[g]).join(', ')} werken het hardst.`}</span>}
       </div>
 
       {exercise.guide ? (

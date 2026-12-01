@@ -322,3 +322,18 @@ describe('Cable Rope High Row met 3 sets in het programma (inbox 7 november)', (
     expect(minutes / 14).toBeLessThan(4);
   });
 });
+
+// I-240 stap 1: "bergspier" bij de tijdsgrens is een gewicht van minstens 0,5 (primary of secondary), plus de
+// evenwichtsoefeningen. Voor stap 1 was het "hoofdspier"; deze zeven kwamen erbij (bilspieren als helper). Besluit:
+// docs/beslissingen/2026-12-01-spiergewichten-gedrag-gelijk.md. Verandert deze lijst, dan hoort daar een besluit bij.
+describe('welke oefeningen de tijdsgrens bij een bergdoel beschermt', () => {
+  it('na I-240 stap 1 zeven meer dan ervoor, en geen minder', async () => {
+    const { EXERCISES } = await import('../data/exercises');
+    const kept = EXERCISES.filter((e) => servesMountainMuscle({ id: e.id, exerciseName: e.name })).map((e) => e.id);
+    const added = ['front-squat', 'hack-squat', 'leg-press-quad-biased', 'hip-abduction-band', 'cable-hip-abduction', 'hip-abduction-machine', 'side-lying-hip-abduction'];
+    for (const id of added) expect(kept, id).toContain(id);
+    for (const id of ['single-leg-stance', 'single-leg-stance-eyes-closed', 'single-leg-stance-cushion', 'star-excursion-reach', 'seated-calf-raise', 'split-squat', 'step-down']) expect(kept, id).toContain(id);
+    // Voor stap 1: 45 oefeningen met een bergspier als hoofdspier (de vier evenwichtsoefeningen inbegrepen).
+    expect(kept).toHaveLength(45 + added.length);
+  });
+});

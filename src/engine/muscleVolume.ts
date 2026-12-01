@@ -3,9 +3,13 @@
 // week review and the order of Ruilen in Forge).
 //
 // A set counts when it is a working set (not a warm-up) and at most 4 reps were
-// left (RIR 4 or less); a set without a known RIR counts too. A primary muscle
-// gets 1 for the set, a secondary muscle half. The week is Monday to Sunday,
+// left (RIR 4 or less); a set without a known RIR counts too. The week is Monday to Sunday,
 // by the day the training was done.
+//
+// Eén bron voor het gewicht per spier (weightOf, stap 1 van docs/visie/Forge zonder vast schema.md): de lijst
+// waarin de spier staat in data/exercises.ts (primary 1, secondary 0,5, light 0,25, nergens 0), maal het kenmerk
+// van de oefening in data/exerciseTraits.ts (een houding 0, een lichte houding de helft). Een houding met een
+// drempel (L-sit, front lever) telt pas vanaf 10 seconden.
 
 import { exerciseById } from '../data/exercises';
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup } from '../models/exercise';
@@ -14,11 +18,46 @@ import { mondayOfWeek } from '../utils/dates';
 import { matchExercise } from './exerciseMatch';
 import { isWorkSet } from './workSets';
 import { effectiveStrengthData } from './exerciseCorrection';
+import { traitsOf } from '../data/exerciseTraits';
 
 // The most reps in reserve at which a set still counts as hard enough.
 const HARD_SET_MAX_RIR = 4;
 const PRIMARY_WEIGHT = 1;
 const SECONDARY_WEIGHT = 0.5;
+const LIGHT_WEIGHT = 0.25;
+const VOLUME_FACTOR = { none: 0, half: 0.5 } as const;
+
+// De hoofdspieren voor gedrag (Ruilen, families, eerder gedaan): de zwaarste lijst die de oefening heeft. Meestal
+// primary; zonder primary (een houding, de zittende kuitheffing) secondary, en anders light (evenwicht).
+export function topMuscles(exercise: Pick<Exercise, 'primary' | 'secondary' | 'light'>): MuscleGroup[] {
+  if (exercise.primary.length > 0) return exercise.primary;
+  if (exercise.secondary.length > 0) return exercise.secondary;
+  return exercise.light ?? [];
+}
+
+// Spieren die een oefening echt bedient: een lijstgewicht van minstens 0,5 (primary of secondary). Voor het
+// bergdoel en de reden bij Ruilen; licht meehelpen (0,25) is niet genoeg om een spier te bedienen.
+export const servesMuscle = (exercise: Pick<Exercise, 'primary' | 'secondary'>, muscle: MuscleGroup): boolean =>
+  exercise.primary.includes(muscle) || exercise.secondary.includes(muscle);
+
+// Wat één harde set van deze oefening telt voor deze spier: het lijstgewicht maal de factor van de oefening.
+export function weightOf(exercise: Exercise, muscle: MuscleGroup): number {
+  const list = exercise.primary.includes(muscle)
+    ? PRIMARY_WEIGHT
+    : exercise.secondary.includes(muscle)
+      ? SECONDARY_WEIGHT
+      : (exercise.light ?? []).includes(muscle)
+        ? LIGHT_WEIGHT
+        : 0;
+  const volume = traitsOf(exercise.id).volume;
+  return volume ? list * VOLUME_FACTOR[volume] : list;
+}
+
+// Een houding met een drempel telt pas vanaf zoveel seconden; een set zonder seconden telt gewoon.
+const holdCounts = (exercise: Exercise, set: SetLog): boolean => {
+  const from = traitsOf(exercise.id).holdFromSeconds;
+  return from === undefined || set.seconds === undefined || set.seconds >= from;
+};
 
 type MuscleVolume = Record<MuscleGroup, number>;
 
@@ -51,19 +90,23 @@ export function muscleVolumeByWeek(logs: SessionLog[]): WeekVolume[] {
     const weekStart = mondayOfWeek(log.completedDate);
     let week = weeks.get(weekStart);
     for (const entry of data) {
-      const hard = entry.sets.filter(countsAsHardSet).length;
-      if (hard === 0) continue;
+      const hardSets = entry.sets.filter(countsAsHardSet);
+      if (hardSets.length === 0) continue;
       week ??= weeks.set(weekStart, { weekStart, sets: emptyMuscleVolume(), unknownSets: 0 }).get(weekStart)!;
       const exercise = exerciseOfEntry(entry);
       if (!exercise) {
-        week.unknownSets += hard;
+        week.unknownSets += hardSets.length;
         continue;
       }
       // Evenwicht (op één been staan, reiken) is geen harde set voor een spier; het telt apart voor de rij Enkel en
       // evenwicht (engine/mountainMuscles.ts#balanceSetsByWeek).
       if (exercise.pattern === 'balance') continue;
-      for (const m of exercise.primary) week.sets[m] += hard * PRIMARY_WEIGHT;
-      for (const m of exercise.secondary) week.sets[m] += hard * SECONDARY_WEIGHT;
+      const hard = hardSets.filter((set) => holdCounts(exercise, set)).length;
+      if (hard === 0) continue;
+      for (const m of MUSCLE_GROUPS) {
+        const w = weightOf(exercise, m);
+        if (w > 0) week.sets[m] += hard * w;
+      }
     }
   }
   return [...weeks.values()].sort((a, b) => a.weekStart.localeCompare(b.weekStart));

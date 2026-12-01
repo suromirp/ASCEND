@@ -144,11 +144,11 @@ Het eigen rapport *Warming up voor krachttraining* blijft staan: twee opwarmsets
 
 ### Volume per spiergroep en fractioneel tellen
 
-De grootste analyse tot nu toe (67 studies, 2.058 deelnemers) telde een directe set als 1 en een indirecte set (de triceps bij bankdrukken) als een halve. Die fractionele telling voorspelde de uitkomsten het best. Meer volume geeft meer spiergroei en meer kracht, maar met afnemende meeropbrengst, voor kracht veel steiler dan voor spiergroei; vaker trainen helpt vooral de kracht ([Pelland e.a. 2025](https://sponet.de/sponet/Record/4097139?lng=en); [preprint](https://sportrxiv.org/index.php/server/preprint/view/460)) (matig tot sterk). De drempels uit de preprint, ongeveer 2 directe sets per spier per training voor kracht en ongeveer 11 fractionele voor spiergroei, heb ik niet in de definitieve tekst kunnen nalezen (zwak). Praktisch: ongeveer 10 harde sets per spiergroep per week, verdeeld over twee trainingen, is een goede richtwaarde voor een recreant (al vastgelegd als regel F1 in *Aanvullend onderzoek GR5 voorbereiding*).
+De grootste analyse tot nu toe (67 studies, 2.058 deelnemers) telde een directe set als 1 en een indirecte set (de triceps bij bankdrukken) als een halve. Die fractionele telling voorspelde de uitkomsten het best. Meer volume geeft meer spiergroei en meer kracht, maar met afnemende meeropbrengst, voor kracht veel steiler dan voor spiergroei; vaker trainen helpt vooral de kracht ([Pelland e.a. 2025](https://sponet.de/sponet/Record/4097139?lng=en); [preprint](https://sportrxiv.org/index.php/server/preprint/view/460)) (matig tot sterk). De drempels van ongeveer 2 directe sets per spier per training voor kracht en ongeveer 11 fractionele voor spiergroei komen niet uit Pelland, maar uit een andere preprint zonder peer review ([Remmert e.a. 2025](https://doi.org/10.51224/SRXIV.537)) (zwak; correctie 2026-12, deel 11 van *Forge zonder vast schema*). Praktisch: ongeveer 10 harde sets per spiergroep per week, verdeeld over twee trainingen, is een goede richtwaarde voor een recreant (al vastgelegd als regel F1 in *Aanvullend onderzoek GR5 voorbereiding*).
 
 ### Behouden in plaats van opbouwen
 
-In de zomer, met veel bergtochten en daarna de GR5 zelf, is kracht behouden het doel. Jonge volwassenen hielden na 16 weken training hun kracht en spiermassa 32 weken lang vast met een derde en zelfs een negende van het oorspronkelijke volume, zolang de zwaarte bleef ([Bickel e.a. 2011](https://pubmed.ncbi.nlm.nih.gov/21131862/)) (matig, één gecontroleerde studie, 39 jonge deelnemers, matige methodologische score). Dat sluit aan bij de deloadconsensus: volume omlaag, zwaarte mag blijven ([Bell e.a. 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/)) (expert).
+In de zomer, met veel bergtochten en daarna de GR5 zelf, is kracht behouden het doel. Jonge volwassenen hielden na 16 weken training hun kracht en spiermassa 32 weken lang vast met een derde en zelfs een negende van het oorspronkelijke volume, zolang de zwaarte bleef ([Bickel e.a. 2011](https://pubmed.ncbi.nlm.nih.gov/21131862/)) (matig, één gecontroleerde studie, 70 deelnemers, jong en oud, matige methodologische score; correctie 2026-12: eerder stond hier 39 jonge deelnemers). Dat sluit aan bij de deloadconsensus: volume omlaag, zwaarte mag blijven ([Bell e.a. 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/)) (expert).
 
 ### Wat sterk en wat zwak onderbouwd is
 
@@ -253,7 +253,7 @@ Als het gladgestreken maximum van een hoofdoefening na vier trainingen niet meer
 
 ### KR-10. Volume per spiergroep
 
-Per week per spiergroep: werksets met hooguit 4 over tellen; de primaire spier telt 1, een secundaire een halve (Pelland). Tonen als band bij de spiergroep (bijvoorbeeld "billen 9 sets, kuiten 3"), niet als score. Voor ASCEND is de beenkant het interessantst: het aantal harde beensets per week is een betere invoer voor de beenindex dan één RIR per training, en een kuit- of tibialiswerk dat structureel ontbreekt is een nuttige melding richting de GR5.
+Per week per spiergroep: werksets met hooguit 4 over tellen; de primaire spier telt 1, een secundaire een halve (Pelland); sinds 2026-12 telt een lichte helper een kwart en een houding niet (`engine/muscleVolume.ts#weightOf`, afgeleid). Tonen als band bij de spiergroep (bijvoorbeeld "billen 9 sets, kuiten 3"), niet als score. Voor ASCEND is de beenkant het interessantst: het aantal harde beensets per week is een betere invoer voor de beenindex dan één RIR per training, en een kuit- of tibialiswerk dat structureel ontbreekt is een nuttige melding richting de GR5.
 
 ### KR-11. Rustweken en fases
 
@@ -372,6 +372,7 @@ Onderzoek:
 - Ribeiro N e.a. 2019, beenpers na 3, 5 en 7 km: https://doi.org/10.1080/17461391.2018.1500643
 - Pelland e.a. 2025, volume en frequentie, fractioneel tellen: https://sponet.de/sponet/Record/4097139?lng=en (preprint: https://sportrxiv.org/index.php/server/preprint/view/460)
 - Bickel e.a. 2011, behoud met minder volume: https://pubmed.ncbi.nlm.nih.gov/21131862/
+- Remmert e.a. 2025, preprint, sets per sessie: https://doi.org/10.51224/SRXIV.537
 - Bell e.a. 2023, deload-consensus: https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/
 
 Oefeningendatabases:
@@ -419,4 +420,4 @@ Aanvulling bij hoofdstuk 2, zonder de tekst daarboven te veranderen. Wat volgt i
 
 ### Onderzoek erbij: kracht na een pauze
 
-Een meta-analyse van 103 studies vond dat stoppen met krachttraining alle vormen van kracht verlaagt, met meer verlies naarmate de pauze langer duurt en bij ouderen meer dan bij jongeren. Volgens de bespreking door Stronger By Science bleef maximale kracht tot ongeveer 28 dagen vrijwel gelijk en nam het verlies daarna sneller toe ([Bosquet e.a. 2013](https://doi.org/10.1111/sms.12047); [Stronger By Science over detraining](https://www.strongerbyscience.com/detraining/)) (matig; de volledige tekst niet zelf gelezen). Voor de KR-regels betekent dat: KR-3 begint na een pauze van meer dan drie weken opnieuw; na meer dan vier weken iets lichter beginnen is met dit onderzoek te verdedigen (afgeleid).
+Een meta-analyse van 103 studies vond dat stoppen met krachttraining alle vormen van kracht verlaagt, met meer verlies naarmate de pauze langer duurt en bij ouderen meer dan bij jongeren. Volgens de bespreking door Stronger By Science (niet door de samenvatting van Bosquet zelf; correctie 2026-12) bleef maximale kracht tot ongeveer 28 dagen vrijwel gelijk en nam het verlies daarna sneller toe ([Bosquet e.a. 2013](https://doi.org/10.1111/sms.12047); [Stronger By Science over detraining](https://www.strongerbyscience.com/detraining/)) (matig; de volledige tekst niet zelf gelezen). Voor de KR-regels betekent dat: KR-3 begint na een pauze van meer dan drie weken opnieuw; na meer dan vier weken iets lichter beginnen is met dit onderzoek te verdedigen (afgeleid).

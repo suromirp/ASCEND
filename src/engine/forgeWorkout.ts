@@ -41,6 +41,8 @@ import { ladderRows, MAX_ROW_SECONDS, withLastBand } from './forgeLadder';
 import { adjustFirstSet, CROSS_PER_SET, crossFatigue, expectedHard, hardSetsLogged, crossHistory, crossLine, crossPoints, hardPlanned, learnCross, normalBefore, setsBefore, type CrossFatigue, type CrossHistory, type EarlierWork } from './forgeCrossFatigue';
 import { reentryForgeLighter } from './reentry';
 import { effectiveStrengthData } from './exerciseCorrection';
+import { servesMuscle, topMuscles } from './muscleVolume';
+import { loadMusclesOf } from '../data/loadMuscles';
 
 // --- the shapes ---------------------------------------------------------------------------
 
@@ -271,9 +273,14 @@ export interface PlanState {
 }
 
 // Wat je eerder in deze training deed op de spieren van deze oefening (een gedeelde hoofdspier):
-// het zwaarste werkgewicht in hetzelfde patroon en in een ander patroon.
+// het zwaarste werkgewicht in hetzelfde patroon en in een ander patroon. Voor de warming-up, dus met de bevroren
+// oude indeling (data/loadMuscles.ts, AL-3), niet de groeigewichten.
 function doneBefore(state: PlanState, exercise: Exercise): DoneBefore | undefined {
-  const shared = state.done.filter((d) => d.exercise.primary.some((m) => exercise.primary.includes(m) || exercise.secondary.includes(m)) || exercise.primary.some((m) => d.exercise.primary.includes(m)));
+  const mine = loadMusclesOf(exercise);
+  const shared = state.done.filter((d) => {
+    const theirs = loadMusclesOf(d.exercise);
+    return theirs.primary.some((m) => mine.primary.includes(m) || mine.secondary.includes(m)) || mine.primary.some((m) => theirs.primary.includes(m));
+  });
   if (shared.length === 0) return undefined;
   const same = shared.filter((d) => d.exercise.pattern === exercise.pattern).map((d) => d.weightKg);
   const other = shared.filter((d) => d.exercise.pattern !== exercise.pattern).map((d) => d.weightKg);
@@ -1100,9 +1107,14 @@ export function plateList(plates: number[]): string {
 // How well `e` can take the place of `current`: shared main muscles weigh most, then the same movement.
 // Zero when they share no main muscle.
 export function swapScore(current: Exercise, e: Exercise): number {
-  const primary = e.primary.filter((m) => current.primary.includes(m)).length;
+  // Hoofdspieren: de zwaarste lijst die er is (engine/muscleVolume.ts#topMuscles).
+  const top = topMuscles(current);
+  const eTop = topMuscles(e);
+  const primary = eTop.filter((m) => top.includes(m)).length;
   if (primary === 0) return 0;
-  const secondary = e.secondary.filter((m) => current.secondary.includes(m) || current.primary.includes(m)).length;
+  // Helpers: alleen wat niet al als hoofdspier telde. Zonder primary is secondary de hoofdlijst (de zittende
+  // kuitheffing), en dan telde een gedeelde kuit anders twee keer.
+  const secondary = e.secondary.filter((m) => !eTop.includes(m) && (current.secondary.includes(m) || current.primary.includes(m))).length;
   return primary * 3 + secondary + (e.pattern === current.pattern ? 4 : 0) + (e.loadsLegs === current.loadsLegs ? 1 : 0);
 }
 
@@ -1191,7 +1203,7 @@ export function swapReasonSame(current: Exercise, e: Exercise): string {
 export function swapGroups(current: Exercise | undefined, profile: GymProfile, inTraining: string[] = [], limit = 8, prefer: readonly MuscleGroup[] = []): SwapGroups {
   if (!current) return { same: [], other: [] };
   const taken = new Set([current.id, ...inTraining]);
-  const serves = (e: Exercise) => (prefer.some((m) => e.primary.includes(m) || e.secondary.includes(m)) ? 0 : 1);
+  const serves = (e: Exercise) => (prefer.some((m) => servesMuscle(e, m)) ? 0 : 1);
   const same: { e: Exercise; distance: number; order: number }[] = [];
   const other: { e: Exercise; score: number }[] = [];
   EXERCISES.forEach((e, order) => {

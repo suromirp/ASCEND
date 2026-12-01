@@ -16,6 +16,7 @@
 import type { ExercisePrescription, ExercisePriority, SessionTemplate } from '../models/training';
 import { cleanExerciseName } from './exerciseMatch';
 import { MOUNTAIN_MUSCLES } from './mountainMuscles';
+import { servesMuscle } from './muscleVolume';
 import { exerciseKey } from './strengthHistory';
 import { isLegHeavyTemplate } from './scheduler';
 import { joinNL } from '../utils/joinNL';
@@ -277,9 +278,16 @@ export function capRemovedFor(r: Pick<TimeCapResult, 'from' | 'slots'>, ex: { sl
 // "1 set weg door je tijdsgrens", bij de oefening zelf.
 export const capRemovedLine = (n: number): string => `${n === 1 ? '1 set' : `${n} sets`} weg door je tijdsgrens`;
 
-// Een oefening die als hoofdspier een bergspier traint (kuit, scheen, bilspieren; engine/mountainMuscles.ts).
+// Een oefening die een bergspier bedient met minstens 0,5 (kuit, scheen, bilspieren; engine/mountainMuscles.ts,
+// engine/muscleVolume.ts#servesMuscle), of een evenwichtsoefening (de rij Enkel en evenwicht).
 // Alleen bij een bergdoel met "Spieren voor de berg" aan geeft Forge dit als `keep` aan capSlots.
+//
+// Tot I-240 stap 1 was dit "de bergspier is hoofdspier". De drempel 0,5 beschermt zeven oefeningen meer, die een
+// bergspier als helper hebben: front squat, hack squat, leg press quad-biased (bilspieren 0,5) en de vier
+// heupabducties (bilspieren 0,5). De evenwichtsoefeningen hebben de kuit nu alleen licht (0,25) en blijven beschermd
+// via hun patroon. De lijst staat vast in forgeTimeCap.test.ts. Besluit:
+// docs/beslissingen/2026-12-01-spiergewichten-gedrag-gelijk.md.
 export function servesMountainMuscle(slot: Pick<ExercisePrescription, 'id' | 'exerciseName'>): boolean {
   const exercise = exerciseKey(slot.id, slot.exerciseName).exercise;
-  return !!exercise && exercise.primary.some((m) => MOUNTAIN_MUSCLES.includes(m));
+  return !!exercise && (exercise.pattern === 'balance' || MOUNTAIN_MUSCLES.some((m) => servesMuscle(exercise, m)));
 }

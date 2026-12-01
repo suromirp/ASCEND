@@ -12,6 +12,7 @@
 // exercise.
 
 import type { Exercise, MovementPattern, MuscleGroup } from '../models/exercise';
+import { loadMusclesOf } from '../data/loadMuscles';
 
 // Movements that load several joints; the rest is isolation, calves and core.
 export const COMPOUND_PATTERNS: ReadonlySet<MovementPattern> = new Set(['squat', 'hinge', 'lunge_step', 'push_horizontal', 'push_vertical', 'pull_horizontal', 'pull_vertical']);
@@ -53,10 +54,12 @@ export const isCompound = (exercise: Pick<Exercise, 'pattern'>): boolean => COMP
 
 const regionOf = (exercise: Pick<Exercise, 'loadsLegs'>): Region => (exercise.loadsLegs ? 'lower' : 'upper');
 
-// The average warmth of the main muscles of an exercise, 0 to 1.
-export function warmthOf(exercise: Pick<Exercise, 'primary'>, state: WarmState): number {
-  if (exercise.primary.length === 0) return 0;
-  return exercise.primary.reduce((n, m) => n + (state.muscles.get(m) ?? 0), 0) / exercise.primary.length;
+// The average warmth of the main muscles of an exercise, 0 to 1. Warm is about load, not growth: the main and
+// helper muscles here are the frozen old division (data/loadMuscles.ts, AL-3), not the growth weights.
+export function warmthOf(exercise: Pick<Exercise, 'primary'> & Partial<Pick<Exercise, 'id' | 'secondary'>>, state: WarmState): number {
+  const { primary } = loadMusclesOf(exercise);
+  if (primary.length === 0) return 0;
+  return primary.reduce((n, m) => n + (state.muscles.get(m) ?? 0), 0) / primary.length;
 }
 
 // What warm-up this exercise needs, given what was done before it.
@@ -76,9 +79,10 @@ export function warmupKind(exercise: Exercise | undefined, state: WarmState): Wa
 // its build-up.
 export function noteWorked(state: WarmState, exercise: Exercise | undefined, warmed = true, source?: WarmSource): void {
   if (!exercise) return;
-  for (const m of exercise.primary) state.muscles.set(m, 1);
+  const muscles = loadMusclesOf(exercise);
+  for (const m of muscles.primary) state.muscles.set(m, 1);
   if (isCompound(exercise) && warmed) {
-    for (const m of exercise.secondary) state.muscles.set(m, Math.max(state.muscles.get(m) ?? 0, 0.5));
+    for (const m of muscles.secondary) state.muscles.set(m, Math.max(state.muscles.get(m) ?? 0, 0.5));
     state.regions.add(regionOf(exercise));
     state.patterns.add(exercise.pattern);
     state.by.set(exercise.pattern, source ?? { name: exercise.name });

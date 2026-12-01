@@ -36,10 +36,12 @@ describe('de vlakken van de spieren', () => {
 });
 
 describe('muscleMarks', () => {
-  it('geeft elke oefening minstens één hoofdspier, zonder dubbelen', () => {
+  // Zonder primary (I-240 stap 1) tekent het figuur de zwaarste lijst die er is.
+  it('tekent bij elke oefening minstens één spier, de hoofdspier als die er is, zonder dubbelen', () => {
     for (const e of EXERCISES) {
       const marks = muscleMarks(e);
-      expect(marks.some((m) => m.level === 'primary'), e.id).toBe(true);
+      expect(marks.length, e.id).toBeGreaterThan(0);
+      expect(marks.some((m) => m.level === 'primary'), e.id).toBe(e.primary.length > 0);
       expect(new Set(marks.map((m) => m.group)).size, e.id).toBe(marks.length);
       for (const m of marks) expect(regionPath(m.group, m.side), `${e.id} ${m.group}`).toBeTruthy();
     }

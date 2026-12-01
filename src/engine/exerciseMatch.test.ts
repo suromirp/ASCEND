@@ -11,10 +11,11 @@ describe('the exercise list itself', () => {
     expect(new Set(EXERCISES.map((e) => e.id)).size).toBe(EXERCISES.length);
   });
 
-  it('uses only known muscle groups, resistances and patterns, with a primary muscle', () => {
+  // Zonder primary mag sinds I-240 stap 1 (een houding, de zittende kuitheffing, evenwicht), maar zonder spier niet.
+  it('uses only known muscle groups, resistances and patterns, with at least one muscle', () => {
     for (const e of EXERCISES) {
-      expect(e.primary.length, e.id).toBeGreaterThan(0);
-      for (const m of [...e.primary, ...e.secondary]) expect(MUSCLE_GROUPS, e.id).toContain(m);
+      expect(e.primary.length + e.secondary.length + (e.light ?? []).length, e.id).toBeGreaterThan(0);
+      for (const m of [...e.primary, ...e.secondary, ...(e.light ?? [])]) expect(MUSCLE_GROUPS, e.id).toContain(m);
       expect(e.primary.filter((m) => e.secondary.includes(m)), e.id).toEqual([]);
       expect(RESISTANCES).toContain(e.resistance);
       expect(MOVEMENT_PATTERNS).toContain(e.pattern);
@@ -49,7 +50,9 @@ describe('the exercise list itself', () => {
   });
 
   it('counts triceps and biceps as secondary in the compound lifts, and gives the leg machines their own pattern', () => {
-    for (const id of ['bench-press', 'dumbbell-bench-press', 'push-up', 'machine-chest-press', 'dip', 'overhead-press', 'pull-up', 'chin-up', 'assisted-pull-up']) {
+    // Dips hebben de triceps sinds I-240 stap 1 als hoofdspier (BO-14).
+    expect(exerciseById('dip')!.primary).toContain('triceps');
+    for (const id of ['bench-press', 'dumbbell-bench-press', 'push-up', 'machine-chest-press', 'overhead-press', 'pull-up', 'chin-up', 'assisted-pull-up']) {
       const e = exerciseById(id)!;
       expect(e.primary, id).not.toContain('triceps');
       expect(e.primary, id).not.toContain('biceps');

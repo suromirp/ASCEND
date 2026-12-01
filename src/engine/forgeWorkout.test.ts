@@ -4,6 +4,8 @@ import { EXERCISES, exerciseById } from '../data/exercises';
 import { FAMILY_ONLY } from '../data/exerciseFamilies';
 import { LADDER_PLACE, SKILL_LADDERS } from '../data/skillLadders';
 import type { ExercisePrescription } from '../models/training';
+import { MUSCLE_GROUPS } from '../models/exercise';
+import { servesMuscle } from './muscleVolume';
 import { demoStrengthLogs, demoWeights } from './fixtures/strengthLogs';
 import {
   addRow,
@@ -364,10 +366,11 @@ describe('ruilen', () => {
         if (swapScore(current, a) === swapScore(current, b)) expect(serves(a) || !serves(b)).toBe(true);
       }
     }
-    // Er is minstens één geval waarin de volgorde echt verandert.
+    // Er is minstens één geval waarin de volgorde echt verandert. Met de bilspieren: de kuiten helpen bij deze
+    // oefeningen nog maar licht mee (0,25, I-240 stap 1) en bedienen ze dus niet meer.
     const changed = ['bulgarian-split-squat', 'walking-lunge', 'goblet-squat', 'step-down', 'back-squat', 'leg-press'].some((id) => {
       const current = exerciseById(id)!;
-      return swapGroups(current, profile, [], 50).other.map((e) => e.id).join() !== swapGroups(current, profile, [], 50, ['calves']).other.map((e) => e.id).join();
+      return swapGroups(current, profile, [], 50).other.map((e) => e.id).join() !== swapGroups(current, profile, [], 50, ['glutes']).other.map((e) => e.id).join();
     });
     expect(changed).toBe(true);
   });
@@ -377,7 +380,9 @@ describe('ruilen', () => {
     expect(g.same[0].reason).toBe('Zelfde beweging en spieren, met dumbbells.');
     expect(g.same.map((s) => s.exercise.id)).not.toContain('dip');
     expect(g.same.map((s) => s.exercise.id)).not.toContain('push-up');
-    expect(g.other.map((e) => e.id)).toEqual(expect.arrayContaining(['dip', 'push-up']));
+    // De schuine persen delen sinds I-240 stap 1 borst, delts voor en triceps met dezelfde gewichten (AL-8) en
+    // staan in de korte lijst voor dips en push-ups; in de hele lijst staan die er wel.
+    expect(swapGroups(exerciseById('bench-press'), profile, [], 50).other.map((e) => e.id)).toEqual(expect.arrayContaining(['dip', 'push-up']));
     expect(swapOptions(exerciseById('bench-press'), profile).slice(0, g.same.length).map((e) => e.id)).toEqual(g.same.map((s) => s.exercise.id));
   });
   it('Dips heeft alleen zijn eigen varianten van de ladder als echte vervanger', () => {
@@ -411,12 +416,12 @@ describe('ruilen', () => {
     for (let i = 1; i < g.other.length; i++) expect(swapScore(bare, g.other[i - 1])).toBeGreaterThanOrEqual(swapScore(bare, g.other[i]));
     expect(g.other.map((e) => e.id)).toContain('dumbbell-bench-press');
   });
-  it('elke oefening heeft een familie, en elke familie deelt een hoofdspier', () => {
+  it('elke oefening heeft een familie, en elke familie deelt een spier die elk lid bedient (gewicht minstens 0,5)', () => {
     expect(EXERCISES.filter((e) => !e.family).map((e) => e.id)).toEqual([]);
     const byFamily = new Map<string, typeof EXERCISES>();
     for (const e of EXERCISES) byFamily.set(e.family!, [...(byFamily.get(e.family!) ?? []), e]);
     for (const [family, members] of byFamily) {
-      const shared = members[0].primary.filter((m) => members.every((x) => x.primary.includes(m)));
+      const shared = MUSCLE_GROUPS.filter((m) => members.every((x) => servesMuscle(x, m) || (x.primary.length + x.secondary.length === 0 && (x.light ?? []).includes(m))));
       expect(shared.length, family).toBeGreaterThan(0);
     }
   });
@@ -524,5 +529,14 @@ describe('de overige calisthenicsladders in Ruilen (F4f)', () => {
       expect(e.measure === 'hold', id).toBe(hold);
       expect(e.perSide === true, id).toBe(/pistol|skater/.test(id));
     }
+  });
+});
+
+describe('swapScore zonder primary (I-240 stap 1)', () => {
+  it('telt een gedeelde kuit bij de zittende kuitheffing één keer, niet ook als helper', () => {
+    const seated = exerciseById('seated-calf-raise')!;
+    expect(seated.primary).toEqual([]);
+    // 1 hoofdspier maal 3, geen helper, zelfde patroon 4, zelfde beenbelasting 1.
+    expect(swapScore(seated, seated)).toBe(3 + 4 + 1);
   });
 });

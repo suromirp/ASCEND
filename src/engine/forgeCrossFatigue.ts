@@ -19,6 +19,7 @@ import { analyseSessions, DEFAULT_RIR, estimateSet, expectedReps, type LoadConte
 import type { Candidate } from './strengthWeights';
 import { isWorkSet } from './workSets';
 import { effectiveStrengthData } from './exerciseCorrection';
+import { loadMusclesOf } from '../data/loadMuscles';
 
 // --- drempels -------------------------------------------------------------------------------------
 // Alle getallen zijn een gok uit het verslag ("Wat nog onzeker is"), te toetsen met de stille
@@ -47,15 +48,19 @@ export const CROSS_MIN_EXTRA = 1;
 
 // --- spieren ---------------------------------------------------------------------------------------
 
-const hasMuscles = (e: Exercise | undefined): e is Exercise => !!e && e.primary.length > 0;
+// De spieren voor vermoeidheid zijn de bevroren oude indeling (data/loadMuscles.ts), niet de groeigewichten van
+// I-240 stap 1: AL-3 laat de vermoeidheid staan zoals hij was tot er een eigen veld voor is.
+const hasMuscles = (e: Exercise | undefined): e is Exercise => !!e && loadMusclesOf(e).primary.length > 0;
 
 // Hoe zwaar een set van `earlier` telt voor `later`: 1 bij een gedeelde hoofdspier, een half als een
 // hoofdspier van de eerdere alleen een hulpspier van de latere is, anders 0. Dezelfde regels als
 // forgeWorkout.ts#doneBefore. Zonder spiergegevens: 0.
 export function muscleShare(earlier: Exercise | undefined, later: Exercise | undefined): number {
   if (!hasMuscles(earlier) || !hasMuscles(later)) return 0;
-  if (earlier.primary.some((m) => later.primary.includes(m))) return 1;
-  if (earlier.primary.some((m) => later.secondary.includes(m))) return CROSS_SECONDARY_SHARE;
+  const a = loadMusclesOf(earlier);
+  const b = loadMusclesOf(later);
+  if (a.primary.some((m) => b.primary.includes(m))) return 1;
+  if (a.primary.some((m) => b.secondary.includes(m))) return CROSS_SECONDARY_SHARE;
   return 0;
 }
 

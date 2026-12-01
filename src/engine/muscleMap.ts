@@ -6,7 +6,7 @@
 import { MUSCLE_REGIONS, MUSCLE_SIDE, type MuscleSide } from '../data/muscleRegions';
 import { MUSCLE_LABEL, type Exercise, type MuscleGroup } from '../models/exercise';
 
-type MuscleLevel = 'primary' | 'secondary';
+type MuscleLevel = 'primary' | 'secondary' | 'light';
 
 export interface MuscleMark {
   group: MuscleGroup;
@@ -14,13 +14,16 @@ export interface MuscleMark {
   side: MuscleSide;
 }
 
-type Muscles = Pick<Exercise, 'primary' | 'secondary'>;
+type Muscles = Pick<Exercise, 'primary' | 'secondary' | 'light'>;
 
-// Hoofdspieren eerst, dan wie meehelpt. Een spier die in beide lijsten staat telt als hoofdspier.
+// Hoofdspieren eerst, dan wie meehelpt. Een spier die in beide lijsten staat telt als hoofdspier. Dezelfde lijsten
+// als het gewicht (engine/muscleVolume.ts#weightOf). Wie licht meehelpt (light, 0,25) licht alleen op als er
+// verder niets is (de evenwichtsoefeningen), anders blijft het figuur rustig.
 export function muscleMarks(exercise: Muscles): MuscleMark[] {
   const marks: MuscleMark[] = [];
   const seen = new Set<MuscleGroup>();
-  for (const [list, level] of [[exercise.primary, 'primary'], [exercise.secondary, 'secondary']] as const) {
+  const fallback = exercise.primary.length === 0 && exercise.secondary.length === 0 ? (exercise.light ?? []) : [];
+  for (const [list, level] of [[exercise.primary, 'primary'], [exercise.secondary, 'secondary'], [fallback, 'light']] as const) {
     for (const group of list) {
       if (seen.has(group)) continue;
       seen.add(group);

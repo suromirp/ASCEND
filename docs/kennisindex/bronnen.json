@@ -5413,6 +5413,13 @@
    "kern": "Bijlage bij I-240: per rompoefening, draagoefening en statische calisthenics-houding (L-sit, front lever) welke spieren met welk gewicht, regio, lengte, beweging en bewijssterkte, met afwijkingen van de huidige indeling.",
    "stand": "achtergrond"
   },
+  "docs/onderzoek/Forge spierkaart open keuzes 2026-12.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Lijst voor stap 1 van Forge zonder vast schema: 130 open keuzes uit de zeven spierkaart-bijlagen (bereiken, twee opties, tegenspraken) met advies, plus de twee oefeningen zonder kopje (muscle-up en negative-muscle-up) met voorgestelde gewichten.",
+   "stand": "achtergrond"
+  },
   "docs/onderzoek/Forge pijn materiaal en tijd 2026-12-01.md": {
    "onderwerpen": [
     "forge"
@@ -5499,6 +5506,14 @@
    ],
    "kern": "Voorgesteld, nog niet aangenomen: Forge vult het bestaande krachtblok met oefeningen per patroonslot volgens vaste regels, één wisselvoorstel aan het eind van de looptijd (pijn en materiaal direct), afgeleide dagslots met een id uit de inhoud, het ingelezen programma loopt uit, en wie niets kiest houdt het vaste schema.",
    "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-01-spiergewichten-gedrag-gelijk.md": {
+   "onderwerpen": [
+    "forge",
+    "lichaam-en-herstel"
+   ],
+   "kern": "I-240 stap 1 verandert alleen het groeigewicht; vermoeidheid tussen oefeningen, warming-up en de bergspier-keuze lezen de bevroren oude hoofd- en hulpspieren (src/data/loadMuscles.ts, AL-3). De tijdsgrens bij een bergdoel beschermt nu een helper met 0,5: zeven oefeningen meer (aangenomen door de coördinator, terug te draaien).",
+   "stand": "geldt"
   },
   "docs/onderhoud/i240-warden-concept.md": {
    "onderwerpen": [
