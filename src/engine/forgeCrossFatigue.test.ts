@@ -51,7 +51,8 @@ describe('spieren en harde sets', () => {
     expect(muscleShare(pushdown, bench)).toBe(0.5);
     expect(muscleShare(bench, pushdown)).toBe(0);
     expect(muscleShare(undefined, bench)).toBe(0);
-    expect(muscleShare(bench, { ...bench, primary: [] })).toBe(0);
+    // Een eigen oefening zonder spieren (een echte id leest de bevroren indeling, data/loadMuscles.ts).
+    expect(muscleShare(bench, { ...bench, id: 'eigen-oefening', primary: [] })).toBe(0);
   });
 
   it('telt een eigen RIR tot en met 3, nooit een opwarmset, en weet het niet zonder RIR', () => {

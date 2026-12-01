@@ -27,7 +27,8 @@ import { formatNumberNL } from '../utils/number';
 import { addedPrescription } from './addedExercises';
 import { goalKindOf } from './goalLabels';
 import { mainGoal, type Ladder } from './mainGoal';
-import { muscleVolumeByWeek } from './muscleVolume';
+import { muscleVolumeByWeek, servesMuscle } from './muscleVolume';
+import { loadMusclesOf } from '../data/loadMuscles';
 import { exerciseKey } from './strengthHistory';
 import type { GymProfile } from './strengthSettings';
 import { isOpenOn, isSoreness } from './injuryKind';
@@ -206,7 +207,7 @@ export function swapPreference(input: Parameters<typeof swapWindow>[0]): MuscleG
 // De korte reden bij een keuze in het ruilblad die zo'n spier bedient, met het echte aantal weken dat meetelde.
 export function swapReason(exercise: Exercise, prefer: readonly MuscleGroup[], weeks: number = MOUNTAIN_WINDOW_WEEKS): string | undefined {
   if (isBalance(exercise)) return undefined;
-  const muscle = prefer.find((m) => exercise.primary.includes(m) || exercise.secondary.includes(m));
+  const muscle = prefer.find((m) => servesMuscle(exercise, m));
   return muscle ? `Ook voor ${NAMED[muscle].your}, die ${NAMED[muscle].got} weinig de laatste ${WEEKS_WORD[weeks] ?? weeks} weken.` : undefined;
 }
 
@@ -260,10 +261,18 @@ function idsIn(slots: ExercisePrescription[]): Set<string> {
 // Calisthenics en het voorstel voor een ladder (engine/ladderAddProposal.ts), en zou hier de startdosis van een stap
 // krijgen (addedPrescription: 3 keer 5) in plaats van een bereik. De squat op één been heeft de bilspieren als
 // hoofdspier, dus zonder deze regel kon hij ooit gekozen worden.
+//
+// Hoofdspier betekent hier en in mountainMuscleProposal (de spier staat al in je plan) de bevroren oude indeling
+// (data/loadMuscles.ts), niet de groeigewichten van I-240 stap 1. Zo blijft de keuze en de melding gelijk: met de
+// nieuwe lijsten zou de zittende kuitheffing de kuit niet meer als hoofdspier hebben en de split squat en de step-down
+// de bilspieren niet, en kwam er een melding voor een spier die al in je plan staat. Wat telt (het weekvolume) volgt
+// wel de groeigewichten. Besluit: docs/beslissingen/2026-12-01-spiergewichten-gedrag-gelijk.md.
+const mainMuscle = (e: Exercise, muscle: MuscleGroup): boolean => loadMusclesOf(e).primary.includes(muscle);
+
 export function mountainPickFor(muscle: MuscleGroup, inTarget: ReadonlySet<string>, profile: Pick<GymProfile, 'barsKg'>): Exercise | undefined {
   return EXERCISES
-    .filter((e) => e.primary.includes(muscle) && !e.ladder && !isBalance(e) && !inTarget.has(e.id) && (e.resistance !== 'barbell' || profile.barsKg.length > 0))
-    .sort((a, b) => a.primary.length - b.primary.length || RESISTANCE_ORDER.indexOf(a.resistance) - RESISTANCE_ORDER.indexOf(b.resistance) || a.name.localeCompare(b.name))[0];
+    .filter((e) => mainMuscle(e, muscle) && !e.ladder && !isBalance(e) && !inTarget.has(e.id) && (e.resistance !== 'barbell' || profile.barsKg.length > 0))
+    .sort((a, b) => loadMusclesOf(a).primary.length - loadMusclesOf(b).primary.length || RESISTANCE_ORDER.indexOf(a.resistance) - RESISTANCE_ORDER.indexOf(b.resistance) || a.name.localeCompare(b.name))[0];
 }
 
 // De ene melding van de weekterugblik, of null. Geen melding als de training waar hij in zou komen zo'n spier al
@@ -283,7 +292,7 @@ export function mountainMuscleProposal(input: MuscleProposalInput): MusclePropos
   for (const short of mountainMusclesShort(input.logs, input.weekStart, input.program, input.leave)) {
     if (quiet(short.muscle)) continue;
     const muscle = short.muscle as MuscleGroup;
-    if ([...inPlan].some((id) => { const e = exerciseById(id); return !!e && !isBalance(e) && e.primary.includes(muscle); })) continue;
+    if ([...inPlan].some((id) => { const e = exerciseById(id); return !!e && !isBalance(e) && mainMuscle(e, muscle); })) continue;
     const pick = mountainPickFor(muscle, inTarget, input.profile);
     if (!pick) continue;
     return { ...short, templateId: target.id, templateName: target.name, exerciseId: pick.id, exerciseName: pick.name, ...addedPrescription(pick) };

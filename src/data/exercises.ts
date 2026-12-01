@@ -13,8 +13,9 @@
 //
 // Spiergewichten, één bron: een spier in `primary` telt 1 per harde set, in `secondary` 0,5 en in
 // `light` 0,25; een spier die nergens staat telt 0. Het gewicht is de lijst, er is geen tweede record met
-// getallen. De figuur (engine/muscleMap.ts), Ruilen, de vermoeidheid tussen oefeningen en het weekvolume
-// (engine/muscleVolume.ts#weightOf) lezen dezelfde lijsten. Houdingen en vaardigheden die niet of half
+// getallen. De figuur (engine/muscleMap.ts), Ruilen en het weekvolume (engine/muscleVolume.ts#weightOf) lezen
+// dezelfde lijsten. De vermoeidheid tussen oefeningen, de warming-up en de bergspier-keuze lezen tot een eigen
+// vermoeidheidsveld de bevroren oude indeling in data/loadMuscles.ts (AL-3). Houdingen en vaardigheden die niet of half
 // meetellen staan in data/exerciseTraits.ts. Bron per oefening: de zeven spierkaart-bijlagen van
 // 1 december 2026 en de besluiten in docs/onderzoek/Forge spierkaart open keuzes 2026-12.md.
 

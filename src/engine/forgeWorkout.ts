@@ -42,6 +42,7 @@ import { adjustFirstSet, CROSS_PER_SET, crossFatigue, expectedHard, hardSetsLogg
 import { reentryForgeLighter } from './reentry';
 import { effectiveStrengthData } from './exerciseCorrection';
 import { servesMuscle, topMuscles } from './muscleVolume';
+import { loadMusclesOf } from '../data/loadMuscles';
 
 // --- the shapes ---------------------------------------------------------------------------
 
@@ -272,9 +273,14 @@ export interface PlanState {
 }
 
 // Wat je eerder in deze training deed op de spieren van deze oefening (een gedeelde hoofdspier):
-// het zwaarste werkgewicht in hetzelfde patroon en in een ander patroon.
+// het zwaarste werkgewicht in hetzelfde patroon en in een ander patroon. Voor de warming-up, dus met de bevroren
+// oude indeling (data/loadMuscles.ts, AL-3), niet de groeigewichten.
 function doneBefore(state: PlanState, exercise: Exercise): DoneBefore | undefined {
-  const shared = state.done.filter((d) => topMuscles(d.exercise).some((m) => servesMuscle(exercise, m)) || topMuscles(exercise).some((m) => topMuscles(d.exercise).includes(m)));
+  const mine = loadMusclesOf(exercise);
+  const shared = state.done.filter((d) => {
+    const theirs = loadMusclesOf(d.exercise);
+    return theirs.primary.some((m) => mine.primary.includes(m) || mine.secondary.includes(m)) || mine.primary.some((m) => theirs.primary.includes(m));
+  });
   if (shared.length === 0) return undefined;
   const same = shared.filter((d) => d.exercise.pattern === exercise.pattern).map((d) => d.weightKg);
   const other = shared.filter((d) => d.exercise.pattern !== exercise.pattern).map((d) => d.weightKg);
