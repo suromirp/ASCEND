@@ -115,8 +115,13 @@ export interface Exercise {
   // Other names, English and Dutch, also the way MacroFactor writes them.
   // The Dutch name does not have to be repeated here.
   aliases: string[];
+  // Spiergewichten (data/exercises.ts, engine/muscleVolume.ts#weightOf): primary telt 1, secondary 0,5,
+  // light 0,25. Een spier staat in hoogstens één lijst. Een oefening mag zonder primary zijn (een houding,
+  // de zittende kuitheffing): dan is er geen spier die een volle set krijgt.
   primary: MuscleGroup[];
   secondary: MuscleGroup[];
+  // Kleine helper; ontbreekt hij, dan is hij leeg.
+  light?: MuscleGroup[];
   resistance: Resistance;
   pattern: MovementPattern;
   // The share of the body weight that moves with the exercise, 0 to 1, where

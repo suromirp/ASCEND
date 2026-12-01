@@ -192,3 +192,7 @@ In `src/data/exercises.ts` staan 161 oefeningen; 2 hebben geen kopje in een bijl
 - Elke bijlage is volledig gelezen op de oefeningenkopjes, de inleidingen en de afsluitingen. De bronnenlijsten zijn niet gelezen, want daar staan geen twijfels.
 - Kopjes zijn automatisch vergeleken met de ids in `EXERCISES`; de twee oefeningen zonder kopje zijn daarna met de hand nagekeken in de trekbijlage.
 - Er is geen code gewijzigd en geen gewicht is overgenomen in `src`. De getallen zijn die van de bijlagen; waar het advies hier afwijkt van een bijlage is dat gezegd (BO-16, KN-16, KU-2, HS-5, TR-13).
+
+## Besluit van de coördinator (2026-12-01)
+
+Overal geldt het Advies uit deze lijst, ook bij BO-16, KN-16, KU-2, HS-5 en TR-13. Muscle-up en negative-muscle-up krijgen het voorstel uit ZK-1 en ZK-2 en tellen gewoon mee; de optionele rear_delts zijn weggelaten. Afwijkingen van de app zonder alternatief in de bijlagen gaan mee als advies. Ingebouwd in I-240 stap 1: de lijsten in `src/data/exercises.ts` (primary 1, secondary 0,5, light 0,25), de houdingen in `src/data/exerciseTraits.ts` (AL-1, RO-1; RO-9 met een drempel van 10 seconden) en het gewicht in `src/engine/muscleVolume.ts#weightOf`. Wat AL-6 voor later laat (lengte, bewijssterkte, regio, de deelspier rectus femoris) zit er nog niet in. De keuzes van de bouwer: push-press zonder quadriceps (SC-5), glute-ham-raise met de bilspieren op 0,5 (de spierregel van de bijlage), optionele helpers weggelaten.

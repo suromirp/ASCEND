@@ -352,9 +352,9 @@ export function muscleNoticeText(p: MuscleProposal): MuscleNoticeText {
   const fewer = p.restLeftOut ? `, daarom gaat het hier over ${WEEKS_WORD[p.weeks] ?? p.weeks} weken` : '';
   const unknown = Math.round(p.unknownSets);
   const info = [
-    // Zoals engine/muscleVolume.ts telt: ook een set zonder ingevulde reserve, en een spier die alleen meehelpt half
-    // (vandaar een gemiddelde als 1,5).
-    balance ? 'Elke werkset van een evenwichtsoefening telt, opwarmen niet.' : 'Een set telt met hoogstens 4 herhalingen over, ook als je dat niet invulde. Helpt de spier alleen mee, dan half.',
+    // Zoals engine/muscleVolume.ts#weightOf telt: ook een set zonder ingevulde reserve, een spier die meehelpt half en
+    // een die licht meehelpt een kwart (vandaar een gemiddelde als 1,5), een houding niet (de i blijft onder 48 woorden).
+    balance ? 'Elke werkset van een evenwichtsoefening telt, opwarmen niet.' : 'Een set telt met hoogstens 4 herhalingen over, ook als je dat niet invulde. Meehelpen telt half of een kwart.',
     `Een rustweek telt niet mee, een week met vakantie, tocht of zonder sportschool alleen met krachtwerk${fewer}.`,
     `Na Liever niet blijft het acht weken stil over ${balance ? 'je evenwicht' : NAMED[p.muscle].your}.`,
   ].filter(Boolean).join(' ');

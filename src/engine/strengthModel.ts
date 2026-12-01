@@ -51,8 +51,9 @@ const K_DOWN_TIRED_LEGS = 0.1;
 const K_AFTER_BREAK = 0.7;
 const BREAK_DAYS = 21;
 // After more than this many days without the exercise the proposal counts with a
-// little less strength (setting "Na een pauze lichter beginnen"). Up to about four
-// weeks little strength is lost, after that more (Bosquet 2013, moderate).
+// little less strength (setting "Na een pauze lichter beginnen"). Bosquet 2013 finds more loss
+// the longer the break; the four-week line comes from a secondary review (Stronger By Science), not
+// from the abstract of Bosquet itself (derived, correction 2026-12).
 const LIGHTER_AFTER_DAYS = 28;
 const LIGHTER_AFTER_BREAK = 0.05;
 // A day counts as "bad" when it is more than 1% under the smoothed number.

@@ -10,13 +10,13 @@ import { Body } from './lichaam/BodyFigure';
 // data/muscleRegions.ts en het rekenwerk uit engine/muscleMap.ts; hier wordt alleen getekend.
 
 const MIRROR = `translate(${FIGURE_WIDTH} 0) scale(-1 1)`;
-const OPACITY = { primary: 0.92, secondary: 0.4 } as const;
+const OPACITY = { primary: 0.92, secondary: 0.4, light: 0.4 } as const;
 // Eerst de hoofdspier, 200 ms later wie meehelpt (.ea-licht in index.css).
-const DELAY = { primary: 360, secondary: 560 } as const;
+const DELAY = { primary: 360, secondary: 560, light: 560 } as const;
 
 function Muscles({ marks, side }: { marks: MuscleMark[]; side: MuscleSide }) {
   // Wie meehelpt eerst, zodat de hoofdspier bovenop komt.
-  const here = marks.filter((m) => m.side === side).sort((a, b) => (a.level === 'secondary' ? -1 : 1) - (b.level === 'secondary' ? -1 : 1));
+  const here = marks.filter((m) => m.side === side).sort((a, b) => (a.level === 'primary' ? 1 : -1) - (b.level === 'primary' ? 1 : -1));
   return (
     <g style={{ fill: 'var(--color-sport-strength)' }}>
       {here.map((m) => {

@@ -710,7 +710,7 @@ const STRONGER: GoalKindDefinition = {
     {
       id: 'hardeSets', label: 'Harde sets per spiergroep', type: 'volume_of_trend', metric: 'extern', unit: 'aandeel', sports: ['strength'], windowDays: s(28, 'matig', B('10 (4) meter 2')),
       need: s({ from: 'external' }, 'sterk', B('10 (4) meter 2, 10 sets per week (ACSM 2026)')),
-      measure: 'Het deel van je spiergroepen dat gemiddeld 10 harde sets per week haalt (engine/muscleVolume.ts).',
+      measure: 'Het deel van je spiergroepen dat gemiddeld 10 harde sets per week haalt. Een hoofdspier telt een hele set, een spier die meehelpt een halve, een spier die licht meehelpt een kwart; een houding telt niet (engine/muscleVolume.ts).',
       full: '10 harde sets per spiergroep per week; aanpasbaar.',
       why: 'Volume drijft groei; de ideale hoeveelheid voor kracht zelf is niet vastgesteld.',
     },

@@ -108,7 +108,7 @@ describe('bergspieren onder de ondergrens', () => {
     expect(p).toMatchObject({ muscle: 'calves', weeks: 3, avgSets: 2, restLeftOut: true });
     const text = muscleNoticeText(p!);
     expect(text.why).toBe('Je deed de laatste drie weken gemiddeld 2 sets per week voor je kuiten. Sterkere kuiten kunnen helpen bij bergop en bergaf met een rugzak.');
-    expect(text.info).toBe('Een set telt met hoogstens 4 herhalingen over, ook als je dat niet invulde. Helpt de spier alleen mee, dan half. Een rustweek telt niet mee, een week met vakantie, tocht of zonder sportschool alleen met krachtwerk, daarom gaat het hier over drie weken. Na Liever niet blijft het acht weken stil over je kuiten.');
+    expect(text.info).toBe('Een set telt met hoogstens 4 herhalingen over, ook als je dat niet invulde. Meehelpen telt half of een kwart. Een rustweek telt niet mee, een week met vakantie, tocht of zonder sportschool alleen met krachtwerk, daarom gaat het hier over drie weken. Na Liever niet blijft het acht weken stil over je kuiten.');
     // Het voorstel plant niets en de vakantie verandert niet.
     expect(p).not.toHaveProperty('date');
   });
@@ -242,11 +242,13 @@ describe('ruilen met voorrang', () => {
   });
 
   it('een korte reden bij een oefening die zo’n spier bedient', () => {
-    expect(swapReason(exerciseById('step-up')!, ['calves'])).toBe('Ook voor je kuiten, die kregen weinig de laatste vier weken.');
+    // Bij de step-up helpen de kuiten sinds I-240 stap 1 maar licht mee (0,25): dat bedient ze niet.
+    expect(swapReason(exerciseById('step-up')!, ['calves'])).toBeUndefined();
+    expect(swapReason(exerciseById('seated-calf-raise')!, ['calves'])).toBe('Ook voor je kuiten, die kregen weinig de laatste vier weken.');
     expect(swapReason(exerciseById('back-squat')!, ['calves'])).toBeUndefined();
     expect(swapReason(exerciseById('step-up')!, [])).toBeUndefined();
     // Het echte aantal weken dat meetelde, niet vast vier.
-    expect(swapReason(exerciseById('step-up')!, ['calves'], 3)).toBe('Ook voor je kuiten, die kregen weinig de laatste drie weken.');
+    expect(swapReason(exerciseById('seated-calf-raise')!, ['calves'], 3)).toBe('Ook voor je kuiten, die kregen weinig de laatste drie weken.');
     const logs = WEEKS.slice(0, 3).map((d, i) => log(`l${i}`, d, [squat(4)]));
     expect(swapWindow({ on: true, goals: [goal()], milestones: ladder, logs, today: '2026-11-02', leave: [{ id: 'v', kind: 'no_training', startDate: '2026-10-26', endDate: '2026-11-01' }] })).toMatchObject({ weeks: 3 });
   });
@@ -378,7 +380,7 @@ describe('de woorden van het voorstel', () => {
     // Dezelfde weken vallen weg bij elke rij (besluit 2026-11-14-bergspieren-zonder-vakantieweek).
     for (const muscle of ['calves', 'tibialis', 'glutes'] as const) expect(make({ muscle }).info).toContain('Een rustweek telt niet mee, een week met vakantie, tocht of zonder sportschool alleen met krachtwerk.');
     expect(make({ muscle: 'balance', exerciseId: 'single-leg-stance' }).info).toBe('Elke werkset van een evenwichtsoefening telt, opwarmen niet. Een rustweek telt niet mee, een week met vakantie, tocht of zonder sportschool alleen met krachtwerk. Na Liever niet blijft het acht weken stil over je evenwicht.');
-    expect(make({ muscle: 'glutes', exerciseId: 'glute-bridge' }).info).toBe('Een set telt met hoogstens 4 herhalingen over, ook als je dat niet invulde. Helpt de spier alleen mee, dan half. Een rustweek telt niet mee, een week met vakantie, tocht of zonder sportschool alleen met krachtwerk. Na Liever niet blijft het acht weken stil over je bilspieren.');
+    expect(make({ muscle: 'glutes', exerciseId: 'glute-bridge' }).info).toBe('Een set telt met hoogstens 4 herhalingen over, ook als je dat niet invulde. Meehelpen telt half of een kwart. Een rustweek telt niet mee, een week met vakantie, tocht of zonder sportschool alleen met krachtwerk. Na Liever niet blijft het acht weken stil over je bilspieren.');
     // De i blijft kort: ongeveer 40 woorden, met de zin over de weggevallen week hoogstens 55.
     const words = (t: string) => t.split(/\s+/).length;
     for (const muscle of ['calves', 'tibialis', 'glutes', 'balance'] as const) {

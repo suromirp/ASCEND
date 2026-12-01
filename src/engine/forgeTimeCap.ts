@@ -16,6 +16,7 @@
 import type { ExercisePrescription, ExercisePriority, SessionTemplate } from '../models/training';
 import { cleanExerciseName } from './exerciseMatch';
 import { MOUNTAIN_MUSCLES } from './mountainMuscles';
+import { servesMuscle } from './muscleVolume';
 import { exerciseKey } from './strengthHistory';
 import { isLegHeavyTemplate } from './scheduler';
 import { joinNL } from '../utils/joinNL';
@@ -277,9 +278,10 @@ export function capRemovedFor(r: Pick<TimeCapResult, 'from' | 'slots'>, ex: { sl
 // "1 set weg door je tijdsgrens", bij de oefening zelf.
 export const capRemovedLine = (n: number): string => `${n === 1 ? '1 set' : `${n} sets`} weg door je tijdsgrens`;
 
-// Een oefening die als hoofdspier een bergspier traint (kuit, scheen, bilspieren; engine/mountainMuscles.ts).
+// Een oefening die een bergspier bedient met minstens 0,5 (kuit, scheen, bilspieren; engine/mountainMuscles.ts,
+// engine/muscleVolume.ts#servesMuscle).
 // Alleen bij een bergdoel met "Spieren voor de berg" aan geeft Forge dit als `keep` aan capSlots.
 export function servesMountainMuscle(slot: Pick<ExercisePrescription, 'id' | 'exerciseName'>): boolean {
   const exercise = exerciseKey(slot.id, slot.exerciseName).exercise;
-  return !!exercise && exercise.primary.some((m) => MOUNTAIN_MUSCLES.includes(m));
+  return !!exercise && MOUNTAIN_MUSCLES.some((m) => servesMuscle(exercise, m));
 }

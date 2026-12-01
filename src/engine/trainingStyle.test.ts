@@ -258,7 +258,8 @@ describe('de planner leest calisthenics goed', () => {
     expect(UPPER_A.baseStressProfile?.upperBodyLoad).toBe('heavy');
   });
 
-  it('spiergroepen: sets op een ladder tellen voor borst, rug en schouders, houdingen ook, benen niet', () => {
+  // Houdingen (dead hang, support hold) tellen sinds I-240 stap 1 niet voor het weekvolume (AL-1, TR-7, BO-16).
+  it('spiergroepen: sets op een ladder tellen voor borst, rug en schouders, houdingen niet, benen niet', () => {
     const day = addDays(TODAY, -2);
     const logs = [log(day, {
       'incline-push-up-high': reps(8, 8, 8),
@@ -268,7 +269,7 @@ describe('de planner leest calisthenics goed', () => {
     })];
     const v = muscleVolumeForWeek(logs, mondayOfWeek(day));
     expect(v.sets.chest).toBeGreaterThanOrEqual(3);
-    expect(v.sets.forearms).toBeGreaterThanOrEqual(3);
+    expect(v.sets.forearms).toBe(0);
     expect(v.sets.front_delts).toBeGreaterThanOrEqual(3);
     expect(v.sets.triceps).toBeGreaterThan(0);
     expect(v.sets.quadriceps).toBe(0);
