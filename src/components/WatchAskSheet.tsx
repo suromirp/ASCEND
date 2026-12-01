@@ -57,6 +57,8 @@ export function WatchAskSheet({
   const [feel, setFeel] = useState<SubjectiveFeel | undefined>(log.subjectiveFeel);
   const [rpe, setRpe] = useState<number | ''>(log.rpe ?? '');
   const [pain, setPain] = useState<PainReport[]>(log.painReports ?? []);
+  // Pijn Ja zonder plek: Opslaan uit tot er een plek of Nee is (I-243).
+  const [painWhere, setPainWhere] = useState(false);
   const sweat = useSweatAfter(log);
   const [step, setStep] = useState<1 | 2>(1);
   const [info, setInfo] = useState(false);
@@ -105,7 +107,7 @@ export function WatchAskSheet({
       case 'feel':
         return <FeelChoice key={f} value={feel} onChange={setFeel} />;
       case 'pain':
-        return <PainReportFields key={f} value={pain} onChange={setPain} />;
+        return <PainReportFields key={f} value={pain} onChange={setPain} onWhereMissing={setPainWhere} />;
       case 'rpe':
         return <RpeChoice key={f} value={rpe} onChange={setRpe} note={log.rpe !== undefined && rpe === log.rpe ? AFTER_RUN_TEXT.watchRpe : undefined} />;
       case 'sweat':
@@ -124,7 +126,7 @@ export function WatchAskSheet({
       {(slow || outcome) && (
         <p role="status" className="text-xs leading-snug" style={{ color: outcome?.warn ? 'var(--color-warning)' : 'var(--color-ink-dim)' }}>{outcome ? outcome.text : AFTER_RUN_TEXT.slow}</p>
       )}
-      <PrimaryButton onClick={() => void save()} disabled={busy}>{busy ? 'Opslaan…' : afterRunSaveLabel(answered)}</PrimaryButton>
+      <PrimaryButton onClick={() => void save()} disabled={busy || painWhere}>{busy ? 'Opslaan…' : afterRunSaveLabel(answered)}</PrimaryButton>
       <div className="flex justify-center gap-6">
         {canReject && <TextButton tone="dim" onClick={() => void reject()} disabled={busy}>{AFTER_RUN_TEXT.reject}</TextButton>}
         <TextButton tone="dim" onClick={requestClose} disabled={busy && !slow}>{AFTER_RUN_TEXT.later}</TextButton>

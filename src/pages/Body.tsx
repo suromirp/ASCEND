@@ -134,7 +134,7 @@ export function BodyPage() {
           </p>
         )}
         <div>
-          <TextButton onClick={() => setReporting(true)}>Iets anders melden</TextButton>
+          <TextButton onClick={() => setReporting(true)}>Een klacht melden</TextButton>
         </div>
       </section>
       <RecurringCard items={recurring} from={range.from} weeks={RECURRENCE_WEEKS} onPick={pickRecurring} />

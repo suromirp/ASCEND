@@ -22,4 +22,8 @@ export interface InjuryNote {
   kind?: InjuryKind;
   side?: InjurySide;
   resolvedDate?: string; // ISO date — undefined while still open
+  // Pijn die je bij een training meldde werd deze klacht (engine/painComplaint.ts, I-243): het log waar hij vandaan
+  // komt. Alleen een verwijzing, het log verandert nooit. Optional and additive; a damaged value is dropped on
+  // reading (storage/migrationsBody.ts#migrateInjuryNote).
+  fromLogId?: string;
 }

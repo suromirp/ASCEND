@@ -359,11 +359,10 @@ export function spotForComplaint(note: Pick<InjuryNote, 'bodyPart'>): BodySpot |
   return spots.find((s) => s.view === 'front') ?? spots[0];
 }
 
-// De namen uit BODY_PART_OPTIONS die niet op het figuur staan (Elleboog): die meld je via
-// "Iets anders melden". Dezelfde lijst als bij het figuur zelf, dus er verdwijnt niets.
-export function offFigureParts(): string[] {
-  const onFigure = new Set(BODY_SPOTS.flatMap((s) => s.injuryParts));
-  return BODY_PART_OPTIONS.filter((p) => !onFigure.has(p));
+// De plekken in het blad "Een klacht melden": alle namen uit BODY_PART_OPTIONS, op alfabet, ook wat al op het
+// figuur staat (I-243: een schouder was alleen via de plek op het figuur te melden, en dat vond niemand).
+export function reportableParts(): string[] {
+  return [...BODY_PART_OPTIONS].sort((a, b) => a.localeCompare(b, 'nl'));
 }
 
 // Een melding mag een datum in het verleden of vandaag hebben, nooit in de toekomst.
