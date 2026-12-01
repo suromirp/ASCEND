@@ -121,9 +121,10 @@ export default defineConfig({
         // The generated service worker keeps everything it does (precache,
         // offline fallback); two small scripts are added to it: one answers
         // the share POST, the other shows the morning notice on a periodic
-        // sync (public/morning-notice-sw.js). They are not precached: the
+        // sync (public/morning-notice-sw.js), with the weather of the day from
+        // public/day-weather.js, which has to come first. They are not precached: the
         // browser stores imported scripts with the service worker itself.
-        importScripts: ['share-target-sw.js', 'morning-notice-sw.js'],
+        importScripts: ['share-target-sw.js', 'day-weather.js', 'morning-notice-sw.js'],
         // De tekeningen bij oefeningen (public/exercise-art, ruim 5 MB) staan bewust niet in de precache:
         // ze worden geladen als je een oefening opent en op de achtergrond vooraf voor je eigen
         // trainingen, en bewaard in een eigen cache (docs/beslissingen/2026-10-28-plaatjes-bij-oefeningen.md).
@@ -131,7 +132,7 @@ export default defineConfig({
         // het paneel opengaat en is zonder netwerk zinloos, want dan is er ook geen lus. Kaarttegels komen
         // nooit in de service worker en worden nooit vooraf opgehaald (docs/beslissingen/2026-11-11-route-kaart.md),
         // behalve de luchtfoto: die tegels komen hieronder in een begrensde runtime-cache (2026-11-11-luchtfoto.md).
-        globIgnores: ['share-target-sw.js', 'morning-notice-sw.js', 'exercise-art/**', 'privacypolicy.html', 'assets/maplibre-gl-*'],
+        globIgnores: ['share-target-sw.js', 'day-weather.js', 'morning-notice-sw.js', 'exercise-art/**', 'privacypolicy.html', 'assets/maplibre-gl-*'],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.includes('/exercise-art/') && url.pathname.endsWith('.json'),

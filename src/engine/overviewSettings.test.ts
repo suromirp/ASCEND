@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionLog } from '../models/training';
-import { DEFAULT_OVERVIEWS, morningCheckInMode, needsWeather, resolveOverviews, showMorningCheckInCard, reviewWeekToShow, showCompletionQuote, showMorningCheckIn, showMorningCardSetting, showWeatherLine, showWeatherSwap, showWeeklyQuestion, showBestMoment, showPlaceWeather, showRainSoon, showHillsNearby, showMoonLine, weekReviewCardShown } from './overviewSettings';
+import { DEFAULT_OVERVIEWS, morningCheckInMode, needsWeather, resolveOverviews, showMorningCheckInCard, reviewWeekToShow, showCompletionQuote, showMorningCheckIn, showMorningCardSetting, showWeatherLine, showWeatherSwap, showDayWeather, showWeeklyQuestion, showBestMoment, showPlaceWeather, showRainSoon, showHillsNearby, showMoonLine, weekReviewCardShown } from './overviewSettings';
 import { reviewWeekFor } from './weekReview';
 
 describe('resolveOverviews', () => {
@@ -122,8 +122,14 @@ describe('het weer ophalen', () => {
     expect(needsWeather({ weatherLine: false })).toBe(true);
     expect(needsWeather({ weatherSwap: false })).toBe(true);
     expect(needsWeather({ weatherLine: false, weatherSwap: false })).toBe(true);
-    expect(needsWeather({ weatherLine: false, weatherSwap: false, clothingAdvice: false })).toBe(false);
+    expect(needsWeather({ weatherLine: false, weatherSwap: false, clothingAdvice: false })).toBe(true);
+    expect(needsWeather({ weatherLine: false, weatherSwap: false, clothingAdvice: false, dayWeather: false })).toBe(false);
     expect(needsWeather({ clothingAdvice: false })).toBe(true);
+  });
+
+  it('het weer van de dag staat standaard aan', () => {
+    expect(showDayWeather(undefined)).toBe(true);
+    expect(showDayWeather({ dayWeather: false })).toBe(false);
   });
 });
 

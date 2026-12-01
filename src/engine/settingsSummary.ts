@@ -501,7 +501,7 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
     case 'bundel-signalen':
       return { value: `${signalsOnCount(s)} van ${SIGNAL_KEYS.length} aan` };
     case 'bundel-weer':
-      return { value: `${countOn([o.weatherLine, o.bestMoment, o.placeWeather, s.weatherWarnings !== false, s.avalancheBulletin !== false, o.rainSoon, o.hillsNearby, s.routeProposal !== false, s.routeAvoidBigRoads !== false, s.routeWind !== false, s.routeBackBeforeDark !== false, s.rememberStartPlace !== false, s.routeAtPlace !== false, s.adventureRelief !== false, s.terrainKeepLong !== false, s.terrainPrefetch !== false, o.moonLine, o.uvAltitude, o.weatherSwap, o.clothingAdvice])} van 20 aan` };
+      return { value: `${countOn([o.dayWeather, o.weatherLine, o.bestMoment, o.placeWeather, s.weatherWarnings !== false, s.avalancheBulletin !== false, o.rainSoon, o.hillsNearby, s.routeProposal !== false, s.routeAvoidBigRoads !== false, s.routeWind !== false, s.routeBackBeforeDark !== false, s.rememberStartPlace !== false, s.routeAtPlace !== false, s.adventureRelief !== false, s.terrainKeepLong !== false, s.terrainPrefetch !== false, o.moonLine, o.uvAltitude, o.weatherSwap, o.clothingAdvice])} van 21 aan` };
     case 'bundel-run-detail': {
       const d = resolveRunInsight(s.runInsight).detail;
       return d.show ? { value: 'Aan', sub: `Loopvorm: ${formSwitchesLine(d.form)}` } : { value: 'Uit', dim: true };
@@ -1007,6 +1007,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       const n = noticeState(f);
       return { value: choiceShort('ochtendTijd', resolveMorningNotice(s.morningNotice).time), dim: !n.on };
     }
+    case 'ochtendmelding-weer':
+      return { checked: resolveMorningNotice(s.morningNotice).weather, ...(noticeState(f).on ? {} : { dim: true }) };
     case 'weekterugblik':
       return { checked: o.weekReview };
     case 'weekterugblik-dag':
@@ -1037,6 +1039,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
     case 'weerplaats':
       if (follows) return { value: 'Volgt je locatie', auto: true };
       return place ? { value: place.name } : { value: 'Niet gekozen', dim: true };
+    case 'dagweer':
+      return { checked: o.dayWeather };
     case 'weerregel':
       return { checked: o.weatherLine };
     case 'weeralarm':

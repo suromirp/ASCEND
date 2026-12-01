@@ -17,6 +17,9 @@ export interface MorningNoticeSettings {
   enabled?: boolean;
   // "07:30", de tijd van het toestel.
   time?: string;
+  // Het weer van de dag in de melding (docs/beslissingen/2026-12-01-dagweer.md). Ontbreekt de
+  // sleutel, dan staat hij aan.
+  weather?: boolean;
 }
 
 export const DEFAULT_NOTICE_TIME = '07:30';
@@ -28,6 +31,8 @@ export const NOTICE_BODY = 'Tik om je ochtend in te vullen.';
 export const NOTICE_TAG = 'ascend-ochtend';
 // Het adres waar de melding naartoe leidt: Vandaag, met het blad open.
 export const NOTICE_LINK = '#/?actie=ochtend';
+// Met het weer in de melding opent een tik Vandaag zelf, het overzicht van wat je gaat doen.
+export const NOTICE_DAY_LINK = '#/';
 
 function timeToMinutes(time: string): number | undefined {
   const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
@@ -35,14 +40,15 @@ function timeToMinutes(time: string): number | undefined {
 }
 
 // Leest defensief: een back-up kan van een oudere of beschadigde versie zijn.
-export function resolveMorningNotice(raw: unknown): { enabled: boolean; time: string } {
+export function resolveMorningNotice(raw: unknown): { enabled: boolean; time: string; weather: boolean } {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const minutes = typeof r.time === 'string' ? timeToMinutes(r.time) : undefined;
   const valid = minutes !== undefined && minutes < NOTICE_UNTIL_MINUTES;
-  return { enabled: r.enabled === true, time: valid ? (r.time as string) : DEFAULT_NOTICE_TIME };
+  return { enabled: r.enabled === true, time: valid ? (r.time as string) : DEFAULT_NOTICE_TIME, weather: r.weather !== false };
 }
 
 // Het deel van de instellingen dat de beslissing nodig heeft (en de service worker kan lezen).
+// Het weer leest de service worker daarnaast uit homeLocation en uit het bewaarde weer.
 export interface NoticeInputSettings {
   overviews?: { morningCheckIn?: boolean };
   morningNotice?: MorningNoticeSettings;
@@ -64,7 +70,11 @@ export function cleanMorningNotice(raw: unknown): { value: MorningNoticeSettings
     if (minutes !== undefined && minutes < NOTICE_UNTIL_MINUTES) out.time = r.time as string;
     else dropped++;
   }
-  for (const key of Object.keys(r)) if (key !== 'enabled' && key !== 'time') dropped++;
+  if ('weather' in r) {
+    if (typeof r.weather === 'boolean') out.weather = r.weather;
+    else dropped++;
+  }
+  for (const key of Object.keys(r)) if (key !== 'enabled' && key !== 'time' && key !== 'weather') dropped++;
   return { value: Object.keys(out).length > 0 ? out : undefined, dropped };
 }
 

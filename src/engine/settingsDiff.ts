@@ -376,6 +376,7 @@ const RULES: AdviceRule[] = [
   choice('lichterbenen', 'legEase', 'lichterbenen'),
   choice('lichterbenen-hoe', 'legEaseHow', 'lichterbenenHoe'),
   overviewFlag('weekvraag', 'weeklyQuestion'),
+  overviewFlag('dagweer', 'dayWeather'),
   overviewFlag('weerregel', 'weatherLine'),
   overviewFlag('beste-moment', 'bestMoment'),
   overviewFlag('weer-plek', 'placeWeather'),

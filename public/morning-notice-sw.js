@@ -7,8 +7,14 @@
 // Wat er gebeurt: Chrome maakt de service worker af en toe wakker voor een
 // 'periodicsync' (alleen voor een geïnstalleerde app, en Chrome bepaalt zelf
 // hoe vaak en wanneer). Dan lezen we uit IndexedDB de instellingen en of er
-// vandaag al een melding was, en tonen we de melding als dat nog moet. Er gaat
-// niets over het netwerk.
+// vandaag al een melding was, en tonen we de melding als dat nog moet.
+//
+// Het weer van de dag (docs/beslissingen/2026-12-01-dagweer.md): staat het aan en is er
+// een plaats, dan haalt dit script op het moment van de melding vers weer voor die ene
+// dag bij Open-Meteo (alleen de plek, afgerond op twee decimalen). Lukt dat niet binnen
+// acht seconden, dan het weer dat de app bewaarde, met het tijdstip waarop dat is
+// opgehaald. Zonder weer blijft de melding zoals hij was. Het rekenwerk en de woorden
+// komen uit public/day-weather.js (self.ascendDayWeather), dat de app ook gebruikt.
 //
 // De beslissing hieronder is dezelfde als src/engine/morningNotice.ts
 // (shouldNotifyMorning); src/engine/morningNotice.test.ts draait dit script met
@@ -24,6 +30,10 @@ const NOTICE_TAG = 'ascend-ochtend';
 const TITLE = 'Goedemorgen. Hoe voel je je?';
 const BODY = 'Tik om je ochtend in te vullen.';
 const LINK = '#/?actie=ochtend';
+// Met het weer erin opent een tik Vandaag zelf: het overzicht van wat je gaat doen.
+const DAY_LINK = '#/';
+const WEATHER_KEY = 'weatherForecast';
+const FETCH_TIMEOUT_MS = 8000;
 const DEFAULT_TIME = '07:30';
 const UNTIL_MINUTES = 11 * 60;
 
@@ -36,7 +46,7 @@ function resolveNotice(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
   const minutes = typeof r.time === 'string' ? timeToMinutes(r.time) : undefined;
   const valid = minutes !== undefined && minutes < UNTIL_MINUTES;
-  return { enabled: r.enabled === true, time: valid ? r.time : DEFAULT_TIME };
+  return { enabled: r.enabled === true, time: valid ? r.time : DEFAULT_TIME, weather: r.weather !== false };
 }
 
 function pad(n) {
@@ -100,6 +110,47 @@ function writeKey(db, key, value) {
   });
 }
 
+// ---- het weer van de dag ----------------------------------------------------------
+
+function round2(v) {
+  return Math.round(v * 100) / 100;
+}
+
+function homePlace(settings) {
+  const p = settings && settings.homeLocation;
+  return p && typeof p.lat === 'number' && typeof p.lon === 'number' && isFinite(p.lat) && isFinite(p.lon) ? p : undefined;
+}
+
+async function fetchDayHours(place) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const response = await self.fetch(self.ascendDayWeather.dayForecastUrl(place), { headers: { Accept: 'application/json' }, signal: controller.signal });
+    if (!response.ok) return [];
+    return self.ascendDayWeather.hoursFromOpenMeteo(await response.json());
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// De weerzin voor de melding, of niets: vers opgehaald, anders het bewaarde weer van de app
+// (alleen als dat van dezelfde plaats is).
+async function noticeWeather(db, settings, now) {
+  const dw = self.ascendDayWeather;
+  const place = homePlace(settings);
+  if (!dw || !place || !resolveNotice(settings.morningNotice).weather) return undefined;
+  const today = localDate(now);
+  const fresh = dw.summarizeDay(await fetchDayHours(place), today, now);
+  if (fresh) return dw.noticeText(fresh, now.toISOString());
+  const stored = await readKey(db, WEATHER_KEY);
+  const f = stored && stored.forecast;
+  if (!f || !f.place || round2(f.place.lat) !== round2(place.lat) || round2(f.place.lon) !== round2(place.lon)) return undefined;
+  const kept = dw.summarizeDay(f.hours, today, now);
+  return kept && typeof f.fetchedAt === 'string' ? dw.noticeText(kept, f.fetchedAt) : undefined;
+}
+
 async function checkMorning(now) {
   let db;
   try {
@@ -107,13 +158,19 @@ async function checkMorning(now) {
     const settings = await readKey(db, SETTINGS_KEY);
     const lastNotified = await readKey(db, LAST_KEY);
     if (!shouldNotifyMorning({ settings, lastNotified, now })) return;
+    let weather;
+    try {
+      weather = await noticeWeather(db, settings, now);
+    } catch {
+      // Geen weer is beter dan geen melding.
+    }
     await self.registration.showNotification(TITLE, {
-      body: BODY,
+      body: weather || BODY,
       tag: NOTICE_TAG,
       lang: 'nl',
       icon: new URL('pwa-192.png', self.registration.scope).href,
       badge: new URL('pwa-192.png', self.registration.scope).href,
-      data: { url: new URL(LINK, self.registration.scope).href },
+      data: { url: new URL(weather ? DAY_LINK : LINK, self.registration.scope).href },
     });
     await writeKey(db, LAST_KEY, localDate(now));
   } catch {
@@ -127,8 +184,8 @@ self.addEventListener('periodicsync', (event) => {
   if (event.tag === SYNC_TAG) event.waitUntil(checkMorning(new Date()));
 });
 
-// Tik op de melding: de app opent op Vandaag, met het blad van de ochtend open
-// (Vandaag leest ?actie=ochtend, src/engine/shortcutAction.ts).
+// Tik op de melding: de app opent op Vandaag; zonder weer in de melding met het blad van de
+// ochtend open (Vandaag leest ?actie=ochtend, src/engine/shortcutAction.ts).
 self.addEventListener('notificationclick', (event) => {
   if (event.notification.tag !== NOTICE_TAG) return;
   event.notification.close();
@@ -143,4 +200,4 @@ self.addEventListener('notificationclick', (event) => {
 });
 
 // Voor de test: dezelfde beslissing, zonder de browser.
-self.ascendMorningNotice = { shouldNotifyMorning, checkMorning };
+self.ascendMorningNotice = { shouldNotifyMorning, checkMorning, noticeWeather };

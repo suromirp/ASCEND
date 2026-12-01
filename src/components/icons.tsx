@@ -284,6 +284,42 @@ const PATHS = {
   // Alles in beeld op de kaart bij Route voorstellen: een lus binnen vier hoeken (geen volledig scherm).
   inbeeld: <path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 7.5l4.5 4.5-4.5 4.5-4.5-4.5Z" />,
   // Zonder kaart bij Route voorstellen: een gevouwen kaart met een streep erdoor (status, geen waarschuwing).
+  // Het weer van de dag (vandaag/DayWeatherStrip.tsx).
+  weerZon: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" />
+    </>
+  ),
+  weerHalf: (
+    <>
+      <path d="M9 4.5v1.2M3.8 9.8H5M5.2 6l.9.9M12.8 6l-.9.9" />
+      <path d="M6.4 12.3A3.6 3.6 0 1 1 12.4 8.6" />
+      <path d="M8 19.5h9.5a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.4A2.8 2.8 0 0 0 8 19.5z" />
+    </>
+  ),
+  weerBewolkt: <path d="M7 18.5h10.5a4 4 0 0 0 .4-8 6 6 0 0 0-11.5 1.8A3.1 3.1 0 0 0 7 18.5z" />,
+  weerRegen: (
+    <>
+      <path d="M7 14.5h10.5a3.8 3.8 0 0 0 .4-7.6 5.8 5.8 0 0 0-11.2 1.7A3 3 0 0 0 7 14.5z" />
+      <path d="M8.5 17.5l-1 2.5M12.5 17.5l-1 2.5M16.5 17.5l-1 2.5" />
+    </>
+  ),
+  weerSneeuw: (
+    <>
+      <path d="M7 14.5h10.5a3.8 3.8 0 0 0 .4-7.6 5.8 5.8 0 0 0-11.2 1.7A3 3 0 0 0 7 14.5z" />
+      <path d="M8 18.5h.01M12 20h.01M16 18.5h.01" strokeWidth="2.4" />
+    </>
+  ),
+  weerOnweer: (
+    <>
+      <path d="M7 14.5h10.5a3.8 3.8 0 0 0 .4-7.6 5.8 5.8 0 0 0-11.2 1.7A3 3 0 0 0 7 14.5z" />
+      <path d="M12.5 14.5l-2 3.5h3l-2 3.5" />
+    </>
+  ),
+  weerMist: <path d="M4 9h16M6 13h12M4 17h16" />,
+  weerVorst: <path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M10 4.5l2 2 2-2M10 19.5l2-2 2 2" />,
+  weerDruppel: <path d="M12 3.5c3 4 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.5-6 5.5-10z" />,
   zonderKaart: <path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2ZM9 4.5v13M15 6.5v13M3 3l18 18" />,
   // Groter op de kaart bij Route voorstellen: twee pijlen naar de hoeken (de kaart op volle hoogte).
   groter: <path d="M14 4h6v6M20 4l-6.5 6.5M10 20H4v-6M4 20l6.5-6.5" />,

@@ -99,6 +99,7 @@ import { goalTiming } from '../engine/goalRoute';
 import { SkyBand } from '../components/SkyBand';
 import { StretchMenuButton } from '../components/StretchMenuButton';
 import { WeekStrip } from '../components/vandaag/WeekStrip';
+import { DayWeatherStrip } from '../components/vandaag/DayWeatherStrip';
 import { zoneOfTemplate } from '../components/vandaag/zone';
 import { logDay, plannedByIdOf } from '../engine/logDay';
 import { mainGoal as findMainGoal } from '../engine/mainGoal';
@@ -568,6 +569,7 @@ function TodayContent() {
             </p>
           )}
         </header>
+        <DayWeatherStrip today={today} />
         <WeekStrip plan={plan} today={today} />
       </SkyBand>
 
