@@ -3,7 +3,7 @@
 De krachttraining: de sessie met klok en concept, het voorschrift per oefening, bijsturen, het verloop, de spotter en de plaatjes.
 
 ## Bestanden
-- `src/components/forge/ForgeWorkout.tsx#ForgeWorkout` het scherm en de bewaking van de ene sessie
+- `src/components/forge/ForgeWorkout.tsx#ForgeWorkout` het scherm en de bewaking van de ene sessie; `src/engine/sessionExtras.ts` Oefening erbij in een lopende training (I-237): `extraChoices` het zoekblad (familie, dan zelfde hoofdspier), `planExtra` als laatste oefening gepland, plek `erbij:<id>` met rol Extra, alleen in het concept (`WorkoutDraft.extra`, `forgeDraft.ts#sessionExtrasOf`); na Afronden `moreQuestion` (Vaker in deze training?, Ja via `withAddedExercise`, vol zegt het eerlijk); bladen in `src/components/forge/ExtraSheets.tsx`; besluit `docs/beslissingen/2026-12-01-oefening-erbij-in-sessie.md`. De tijdsgrens rekent er bewust niet mee.
 - `src/engine/forgeWorkout.ts#planWorkout` het voorschrift per oefening, rijen, `estimatedRest` voor de rust
 - `src/engine/forgeSession.ts#activeSeconds` klok als som (nu min start min pauzes), pauzeren en hervatten
 - `src/utils/forgeSessionStore.ts#readSession` wijzer en concept in localStorage, de sessie overleeft sluiten

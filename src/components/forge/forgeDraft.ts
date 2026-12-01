@@ -9,6 +9,7 @@ import type { Pause } from '../../engine/forgeSession';
 import { poundStackProposal, poundStackText } from '../../engine/poundStack';
 import { normalizeStepSwaps, type StepSwaps } from '../../engine/stepSwaps';
 import { normalizeAddedExercises, type AddedExercises } from '../../engine/addedExercises';
+import { normalizeSessionExtras } from '../../engine/sessionExtras';
 import type { Rest } from './forgeWorkoutHelpers';
 
 export const DRAFT_VERSION = 1;
@@ -41,6 +42,9 @@ export interface WorkoutDraft {
   // Je Akkoord op de kaart IJkset in deze training. Met Lichter aan staat de set niet in de rijen, dus de rijen alleen
   // onthouden het niet. Optioneel: een concept van voor dit veld leest het uit de rijen.
   calAccepted?: boolean;
+  // De oefeningen die je in deze sessie zelf erbij zette, alleen voor vandaag (engine/sessionExtras.ts, I-237). Optioneel:
+  // een concept zonder veld heeft er geen.
+  extra?: string[];
 }
 
 // Een bewaard concept zoals het uit de opslag komt: bruikbaar als het van deze versie is, oefeningen heeft en een
@@ -66,6 +70,11 @@ export function sessionStepSwaps(restored: Pick<WorkoutDraft, 'stepSwaps'> | und
 export function sessionAddedExercises(restored: Pick<WorkoutDraft, 'added'> | undefined, current: AddedExercises | undefined): AddedExercises | undefined {
   if (restored && restored.added !== undefined) return normalizeAddedExercises(restored.added);
   return normalizeAddedExercises(current);
+}
+
+// De oefeningen erbij van een sessie: alleen uit het concept, want ze staan nergens anders.
+export function sessionExtrasOf(restored: Pick<WorkoutDraft, 'extra'> | undefined): string[] {
+  return normalizeSessionExtras(restored?.extra);
 }
 
 // Het laatste moment van handelen in een concept: het bewaarde moment, of de laatst afgevinkte set, of het wegschrijven.

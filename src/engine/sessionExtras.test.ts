@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import { exerciseById } from '../data/exercises';
+import { FAMILY } from '../data/exerciseFamilies';
+import { forgeSlotsFor } from './forgeSlots';
+import { planWorkout, type PlanContext, type WorkoutExercise } from './forgeWorkout';
+import { topMuscles } from './muscleVolume';
+import { resolveStrengthSettings } from './strengthSettings';
+import {
+  canAddExtra,
+  canRemoveExtra,
+  extraChoices,
+  extraSlotId,
+  extraSlotsFor,
+  isExtraSlot,
+  MAX_SESSION_EXTRAS,
+  moreQuestion,
+  moreQuestionText,
+  normalizeSessionExtras,
+  planExtra,
+  withMoreAccepted,
+} from './sessionExtras';
+
+// I-237, besluit 2026-12-01-oefening-erbij-in-sessie. Nagemaakte training, geen echte data.
+const ctx: PlanContext = { logs: [], templates: [], bodyKg: 80, settings: resolveStrengthSettings(undefined), date: '2026-12-01', modelOn: true };
+const row = (kind: 'work' | 'warmup', done: boolean) => ({ id: `${kind}${done}`, kind, done });
+const ex = (slot: string, exerciseId: string, rows: { kind: string; done: boolean }[]) => ({ slot, exerciseId, rows });
+
+describe('oefening erbij: de lijst in het concept', () => {
+  it('alleen bekende oefeningen, geen dubbele, hoogstens het maximum', () => {
+    expect(normalizeSessionExtras(['face-pull', 'face-pull', 'bestaat-niet', 3])).toEqual(['face-pull']);
+    expect(normalizeSessionExtras('face-pull')).toEqual([]);
+    expect(normalizeSessionExtras(undefined)).toEqual([]);
+    const many = ['face-pull', 'dumbbell-curl', 'plank', 'dead-bug', 'side-plank', 'pallof-press'];
+    expect(normalizeSessionExtras(many)).toHaveLength(MAX_SESSION_EXTRAS);
+    expect(canAddExtra(many.slice(0, MAX_SESSION_EXTRAS))).toBe(false);
+    expect(canAddExtra(['face-pull'])).toBe(true);
+  });
+
+  it('een eigen plek met rol Extra en het voorschrift van een toevoeging', () => {
+    const [slot] = extraSlotsFor(['dumbbell-curl']);
+    expect(slot).toMatchObject({ id: 'erbij:dumbbell-curl', priority: 'optional', sets: 3, reps: '10-12' });
+    expect(isExtraSlot(slot.id)).toBe(true);
+    expect(isExtraSlot('plus:dumbbell-curl')).toBe(false);
+    expect(extraSlotsFor(['tibialis-raise'])[0].reps).toBe('15-20');
+  });
+});
+
+describe('oefening erbij: plannen', () => {
+  it('als laatste oefening, met de vermoeidheid en de warming-up van wat ervoor staat', () => {
+    const template = { id: 'leg', exercises: [{ id: 'back-squat', exerciseName: 'Barbell Back Squat', sets: 3, reps: '5', priority: 'core' as const }] };
+    const workout = planWorkout(template.exercises, ctx);
+    const added = planExtra('goblet-squat', ctx, workout)!;
+    expect(added.slot).toBe(extraSlotId('goblet-squat'));
+    expect(added.exerciseId).toBe('goblet-squat');
+    // Hetzelfde als wanneer Forge de hele training met de oefening erachter plant (zo opent een concept weer).
+    const whole = planWorkout([...template.exercises, ...extraSlotsFor(['goblet-squat'])], ctx);
+    expect(added).toEqual(whole.at(-1));
+  });
+
+  it('weghalen alleen zolang er niets is afgevinkt, en alleen een oefening erbij', () => {
+    expect(canRemoveExtra({ slot: 'erbij:plank', rows: [] })).toBe(true);
+    expect(canRemoveExtra({ slot: 'erbij:plank', rows: [{ done: true } as WorkoutExercise['rows'][number]] })).toBe(false);
+    expect(canRemoveExtra({ slot: 'plus:plank', rows: [] })).toBe(false);
+  });
+
+  it('het plan verandert niet: de training zelf heeft de oefening niet', () => {
+    const template = { id: 'leg', exercises: [{ id: 'back-squat', exerciseName: 'Barbell Back Squat', sets: 3, reps: '5', priority: 'core' as const }] };
+    const before = forgeSlotsFor(template as never, undefined, '2026-12-01');
+    extraSlotsFor(['goblet-squat']);
+    expect(forgeSlotsFor(template as never, undefined, '2026-12-01')).toEqual(before);
+  });
+});
+
+describe('oefening erbij: zoeken', () => {
+  it('eerst de familie, dan dezelfde hoofdspier, nooit wat er al staat', () => {
+    const { near, rest } = extraChoices(['back-squat']);
+    const ids = near.map((e) => e.id);
+    expect(ids).not.toContain('back-squat');
+    expect(rest.map((e) => e.id)).not.toContain('back-squat');
+    const firstOther = ids.findIndex((id) => FAMILY.get(id) !== 'squat');
+    expect(ids.slice(0, firstOther).every((id) => FAMILY.get(id) === 'squat')).toBe(true);
+    expect(ids).toContain('front-squat');
+    const squatMuscles = topMuscles(exerciseById('back-squat')!);
+    for (const e of near.slice(firstOther)) expect(topMuscles(e).some((m) => squatMuscles.includes(m))).toBe(true);
+    for (const e of rest) expect(topMuscles(e).some((m) => squatMuscles.includes(m))).toBe(false);
+  });
+
+  it('een zoekwoord zoekt op naam en andere naam, zonder hoofdletters', () => {
+    const { near, rest } = extraChoices(['back-squat'], 'CURL');
+    const all = [...near, ...rest];
+    expect(all.length).toBeGreaterThan(0);
+    expect(all.every((e) => [e.name, ...e.aliases].some((n) => n.toLowerCase().includes('curl')))).toBe(true);
+    expect(extraChoices([], 'qqqzzz')).toEqual({ near: [], rest: [] });
+  });
+});
+
+describe('na Afronden: Vaker in deze training?', () => {
+  const ids = ['upper', 'lower'];
+  it('alleen een oefening erbij met een afgevinkte werkset', () => {
+    expect(moreQuestion([ex('erbij:face-pull', 'face-pull', [row('warmup', true), row('work', false)])], undefined, 'upper', ids)).toBeUndefined();
+    expect(moreQuestion([ex('bench', 'bench-press', [row('work', true)])], undefined, 'upper', ids)).toBeUndefined();
+    const q = moreQuestion([ex('erbij:face-pull', 'face-pull', [row('work', true)])], undefined, 'upper', ids)!;
+    expect(q.fits.map((e) => e.id)).toEqual(['face-pull']);
+    expect(q.full).toEqual([]);
+    expect(moreQuestionText(q).sub).toBe(`Ja zet ${exerciseById('face-pull')!.name} voortaan achter deze training. Nee laat je plan zoals het is.`);
+  });
+
+  it('Ja is de bestaande toevoeging; Nee verandert niets', () => {
+    const workout = [ex('erbij:face-pull', 'face-pull', [row('work', true)])];
+    const q = moreQuestion(workout, undefined, 'upper', ids)!;
+    expect(withMoreAccepted(undefined, 'upper', ids, q).addedExercises).toEqual({ upper: ['face-pull'] });
+    // Staat hij er al als toevoeging, dan is er niets te vragen.
+    expect(moreQuestion(workout, { addedExercises: { upper: ['face-pull'] } }, 'upper', ids)).toBeUndefined();
+    // Een training die niet meer bestaat: geen vraag.
+    expect(moreQuestion(workout, undefined, 'weg', ids)).toBeUndefined();
+  });
+
+  it('vol (drie toevoegingen): eerlijk zeggen dat het niet past, zonder Ja', () => {
+    const model = { addedExercises: { upper: ['plank', 'dead-bug', 'side-plank'] } };
+    const q = moreQuestion([ex('erbij:face-pull', 'face-pull', [row('work', true)])], model, 'upper', ids)!;
+    expect(q.fits).toEqual([]);
+    expect(q.full.map((e) => e.id)).toEqual(['face-pull']);
+    expect(moreQuestionText(q).fullLine).toBe(`Deze training heeft al 3 toevoegingen. ${exerciseById('face-pull')!.name} past er niet meer bij.`);
+    expect(withMoreAccepted(model, 'upper', ids, q)).toEqual(model);
+  });
+
+  it('met plek voor één van twee: de eerste past, de tweede niet', () => {
+    const model = { addedExercises: { upper: ['plank', 'dead-bug'] } };
+    const q = moreQuestion([ex('erbij:face-pull', 'face-pull', [row('work', true)]), ex('erbij:dumbbell-curl', 'dumbbell-curl', [row('work', true)])], model, 'upper', ids)!;
+    expect(q.fits.map((e) => e.id)).toEqual(['face-pull']);
+    expect(q.full.map((e) => e.id)).toEqual(['dumbbell-curl']);
+    expect(withMoreAccepted(model, 'upper', ids, q).addedExercises).toEqual({ upper: ['plank', 'dead-bug', 'face-pull'] });
+  });
+});
