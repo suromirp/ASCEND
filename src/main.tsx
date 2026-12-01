@@ -20,6 +20,10 @@ import { deviceShell } from './integrations/deviceShell'
 // for another ASCEND (storage/lifecycle.ts).
 installStorageLifecycle()
 
+// iOS Safari negeert user-scalable=no; het knijpgebaar van de pagina houden we hier tegen.
+// Kaarten en grafieken hebben hun eigen touch-action en blijven werken.
+document.addEventListener('gesturestart', (e) => e.preventDefault())
+
 // Looking for (and applying) a new version does not wait for the app to boot.
 startServiceWorkerUpdates()
 

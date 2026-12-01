@@ -166,6 +166,9 @@
 
 html {
   color-scheme: dark;
+  /* Geen inzoomen met knijpen of dubbel tikken: het is een app, geen webpagina (eigenaar 1 december).
+     Schuiven blijft; de kaart (MapLibre) regelt zijn eigen knijpgebaar op zijn eigen laag. */
+  touch-action: pan-x pan-y;
   /* De onderrand: de ruimte onder de inhoud voor de gebaren- of navigatiebalk (en de iPhone-balk).
      Eén plek voor tabbalk, bladen, meldingen en knoppenbalken. In de browser is dit 0. In de
      Android-app geeft de webview de inset door als env(), en Capacitor (SystemBars) zet hem ook
