@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NearbyTerrain, TerrainFeature } from '../models/nearbyTerrain';
 import type { RouteAnswer, RouteFn, RoutePoint, RouteProposal } from '../models/route';
-import { SPUR_MIN_M, bearing, bigRoadMeters, deadEnds, lineLength, metersBetween, offsetPoint, withoutDeadEnds } from './routeGeometry';
+import { LOOP_SPUR_MIN_M, SPUR_MIN_M, bearing, bigRoadMeters, deadEnds, loopDeadEnds, lineLength, metersBetween, offsetPoint, withoutDeadEnds } from './routeGeometry';
 import { BIG_ROAD_LEAD, BIG_ROAD_NOTE_M, proposeSimple, adventureVias, climbStretch, composeSimple, proposalNotes, proposalTitle, proposeAdventure, proposeRoutes } from './routePlanner';
 import { MAX_WARN_LINES, loopLines, otherLoopLine, otherLoopWarn } from './routeSheet';
 import { brouterRoute, brouterUrl, mapBrouter } from '../integrations/brouter';
@@ -74,11 +74,14 @@ describe('doodlopende stukken tellen', () => {
     expect(metersBetween(ends[0].tip, spurTip)).toBeLessThan(15);
   });
 
-  it('een stompje van 40 m telt als tak, een van 20 m niet; een haarspeldbocht met benen 30 m uit elkaar ook niet', () => {
+  it('een tak korter dan 80 m telt niet, bij een lus al vanaf 30 m; een haarspeldbocht met benen 30 m uit elkaar ook niet', () => {
     const mid = at(0, 500);
-    expect(SPUR_MIN_M).toBe(30);
-    expect(deadEnds(walk(START, mid, at(90, 20, mid), mid, at(0, 1000), at(90, 1000), START))).toHaveLength(0);
-    expect(deadEnds(walk(START, mid, at(90, 40, mid), mid, at(0, 1000), at(90, 1000), START))).toHaveLength(1);
+    expect(SPUR_MIN_M).toBe(80);
+    expect(LOOP_SPUR_MIN_M).toBe(30);
+    expect(deadEnds(walk(START, mid, at(90, 50, mid), mid, at(0, 1000), at(90, 1000), START))).toHaveLength(0);
+    expect(deadEnds(walk(START, mid, at(90, 20, mid), mid, at(0, 1000), at(90, 1000), START), LOOP_SPUR_MIN_M)).toHaveLength(0);
+    expect(deadEnds(walk(START, mid, at(90, 40, mid), mid, at(0, 1000), at(90, 1000), START), LOOP_SPUR_MIN_M)).toHaveLength(1);
+    expect(loopDeadEnds(walk(START, mid, at(90, 40, mid), mid, at(0, 1000), at(90, 1000), START))).toHaveLength(1);
     const bend = at(0, 300);
     expect(deadEnds(walk(START, bend, at(90, 30, bend), at(180, 300, at(90, 30, bend)), at(90, 600)))).toHaveLength(0);
   });

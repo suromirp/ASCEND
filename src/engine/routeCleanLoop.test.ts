@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { RouteAnswer, RouteFn, RoutePoint } from '../models/route';
-import { CLEAN_REPEAT_MAX, ascentOf, deadEnds, isCleanLoop, lineLength, loopRepeatedShare, metersBetween, offsetPoint, withoutDeadEnds } from './routeGeometry';
+import { CLEAN_REPEAT_MAX, LOOP_SPUR_MIN_M, ascentOf, deadEnds, isCleanLoop, lineLength, loopRepeatedShare, metersBetween, offsetPoint, withoutDeadEnds } from './routeGeometry';
 import { proposeAdventure, prunedLine } from './routePlanner';
 import { valhallaRoute } from '../integrations/valhalla';
 
@@ -49,14 +49,17 @@ describe('een schone lus', () => {
     expect(Math.abs(lineLength(line) - lineLength(clean) - 400)).toBeLessThan(40);
   });
 
-  it('een stompje van 40 m wordt geknipt, een van 20 m blijft', () => {
+  it('bij een lus wordt een stompje van 40 m geknipt, een van 20 m blijft', () => {
     const mid = at(0, 700);
     const with40 = walk(START, mid, at(90, 40, mid), mid, corners[0], corners[1], corners[2], START);
     const with20 = walk(START, mid, at(90, 20, mid), mid, corners[0], corners[1], corners[2], START);
-    expect(deadEnds(with40)).toHaveLength(1);
-    expect(deadEnds(withoutDeadEnds(with40))).toHaveLength(0);
-    expect(deadEnds(with20)).toHaveLength(0);
-    expect(withoutDeadEnds(with20)).toBe(with20);
+    expect(deadEnds(with40, LOOP_SPUR_MIN_M)).toHaveLength(1);
+    expect(deadEnds(withoutDeadEnds(with40, undefined, LOOP_SPUR_MIN_M), LOOP_SPUR_MIN_M)).toHaveLength(0);
+    expect(deadEnds(with20, LOOP_SPUR_MIN_M)).toHaveLength(0);
+    expect(withoutDeadEnds(with20, undefined, LOOP_SPUR_MIN_M)).toBe(with20);
+    // Heen en weer en de aanloop naar een helling houden 80 m: daar blijft het stompje van 40 m staan.
+    expect(deadEnds(with40)).toHaveLength(0);
+    expect(isCleanLoop(with40)).toBe(false);
   });
 
   it('de aanloop telt niet als dubbel; een lus die de helft heen en terug is wel', () => {

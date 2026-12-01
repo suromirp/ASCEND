@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { NearbyTerrain, TerrainFeature } from '../models/nearbyTerrain';
 import type { RouteFn, RoutePoint, RouteProposal, RouteTarget } from '../models/route';
 import { approachLength, deadEnds, lineLength, loopDeadEnds, metersBetween, offsetPoint } from './routeGeometry';
-import { ASCENT_OVER_FACTOR, FAR_OFF, FLAT_ASCENT_NOTE_M, SPUR_FREE_MARGIN, ascentOverLine, deadEndLine, failureLine, proposalNotes, proposalTitle, proposeAdventure, proposeRoutes } from './routePlanner';
+import { ASCENT_OVER_FACTOR, FAR_OFF, FLAT_ASCENT_NOTE_M, LOOP_BAND, ascentOverLine, deadEndLine, failureLine, proposalNotes, proposalTitle, proposeAdventure, proposeRoutes } from './routePlanner';
 import { loopLines, loopTitle, otherLoopLine, otherLoopWarn } from './routeSheet';
 import { walkPlanTarget } from './walkPlan';
 
@@ -108,7 +108,7 @@ describe('Avontuurlijk: eerst een lus zonder tak, ook als de afstand tot 15 proc
         if (b.vias.length < 3) continue;
         const cl = lineLength(b.clean) / (km * 1000);
         const sp = lineLength(b.withSpur) / (km * 1000);
-        if (cl >= 1 - SPUR_FREE_MARGIN && cl < 0.9 && sp >= 0.9 && sp <= 1.12 && loopDeadEnds(b.withSpur).length === 1) found = { km, ...b };
+        if (cl >= 0.85 && cl < 1 - LOOP_BAND && sp >= 0.9 && sp <= 1.12 && loopDeadEnds(b.withSpur).length === 1) found = { km, ...b };
       }
     }
     expect(found).toBeDefined();
