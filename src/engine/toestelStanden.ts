@@ -20,6 +20,7 @@ import { formatNumberNL } from '../utils/number';
 import { looksLikePounds, onKiloGrid, withoutKiloTraces } from './strengthWeights';
 import { STAND_LIMITS, cleanStandList, resolveStrengthSettings, type GymProfile, type MachineStandList, type StrengthSettings } from './strengthSettings';
 import { r2 } from '../utils/round';
+import { effectiveStrengthData } from './exerciseCorrection';
 
 export { STAND_LIMITS };
 
@@ -206,7 +207,7 @@ export function usedKgFromLogs(logs: SessionLog[], exercise: Exercise | undefine
   for (const log of logs) {
     if (!countsForProfile(log.gymProfileId, profileId)) continue;
     const imported = fromMacroFactor(log);
-    for (const entry of log.strengthData ?? []) {
+    for (const entry of effectiveStrengthData(log) ?? []) {
       if (exerciseKey(entry.exerciseId, entry.exerciseName).key !== exercise.id) continue;
       for (const set of entry.sets) if (typeof set.weightKg === 'number' && set.weightKg > 0 && (!imported || onKiloGrid(set.weightKg))) out.push(set.weightKg);
     }

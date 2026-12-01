@@ -3503,7 +3503,30 @@
    "stand": "verouderd",
    "waarom": "De meting van 2 november (`docs/onderhoud/2026-11-02-exports.md`) heeft deze lijst niet gebruikt en is nieuwer."
   },
-  "docs/onderhoud/sherpa-kleine-woorden.md": {
+  "docs/onderhoud/i235-warden-plan.md": {
+   "onderwerpen": [
+    "historie-en-logs"
+   ],
+   "kern": "I-235: oordeel van Warden over het plan voor de correctie Dit was eigenlijk (overlay op SessionLog) en het blok Ook op een ander toestel: zes Moet-punten, Mag-punten en een bouwlijst voor de bouwer.",
+   "stand": "achtergrond"
+  },
+ "docs/onderhoud/i235-sherpa.md": {
+   "onderwerpen": [
+    "historie-en-logs",
+    "forge"
+   ],
+   "kern": "I-235: verslag van de bouwer van Dit was eigenlijk (selector effectiveStrengthData, opslag in één transactie, schoonmaak bij import, bewakingstest) en het blok Ook op een ander toestel, met de zes Moet-punten van Warden, de controles en wat open staat.",
+   "stand": "achtergrond"
+  },
+ "docs/beslissingen/2026-12-01-dit-was-eigenlijk.md": {
+   "onderwerpen": [
+    "historie-en-logs",
+    "forge"
+   ],
+   "kern": "Zesde uitzondering op append-only, op verzoek van de eigenaar en terug te zetten: een correctie Dit was eigenlijk ligt over strengthData (exerciseCorrections, vingerafdruk wasExerciseId), alles leest via effectiveStrengthData, gehaalde stappen lezen rauw, samenvoegen laat een bestaand log staan (onlyNew); plus het blok Ook op een ander toestel zonder kilo-vergelijking. Akkoord van de eigenaar op de zesde uitzondering staat nog open.",
+   "stand": "geldt"
+  },
+ "docs/onderhoud/sherpa-kleine-woorden.md": {
    "onderwerpen": [
     "forge"
    ],

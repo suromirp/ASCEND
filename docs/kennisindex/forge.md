@@ -12,6 +12,7 @@ Gemaakt met `npm run kennisindex`. Het overzicht staat in [README.md](README.md)
 
 Nieuwste eerst. Bij een besluit staat welk later besluit het aanvult.
 
+- 2026-12-01 [Dit was eigenlijk: een oefening achteraf corrigeren](../beslissingen/2026-12-01-dit-was-eigenlijk.md): Zesde uitzondering op append-only, op verzoek van de eigenaar en terug te zetten: een correctie Dit was eigenlijk ligt over strengthData (exerciseCorrections, vingerafdruk wasExerciseId), alles leest via effectiveStrengthData, gehaalde stappen lezen rauw, samenvoegen laat een bestaand log staan (onlyNew); plus het blok Ook op een ander toestel zonder kilo-vergelijking. Akkoord van de eigenaar op de zesde uitzondering staat nog open. Status: aangenomen (akkoord van de eigenaar op de zesde uitzondering, 1 december 2026).
 - 2026-11-29 [Warming-up: de drie vervangers goedgekeurd, met sportschoolnamen](../beslissingen/2026-11-29-warming-up-namen.md): De drie zwakste vervangers van de warming-up zijn goedgekeurd en heten Wall slides, Externe rotatie, duwen tegen de muur en Diepe squat, knie naar voren (I-202); ids blijven gelijk.
 - 2026-11-29 [Warming-up voor een krachtdag: vervangers, Ruilen, timer en afvinken](../beslissingen/2026-11-29-warming-up-kracht.md): De warming-up van een krachtdag (I-176): per plek een oefening die in je sportschool kan (standaard zonder elastiek), Ruilen onthouden per sportschool, een timer die je zelf start en die bij aflopen afvinkt, Op temperatuur telt niet mee; de drie zwakste vervangers zijn sindsdien goedgekeurd (2026-11-29-warming-up-namen.md). Aangevuld door: 2026-11-29-warming-up-namen.
 - 2026-11-29 [Spieren voor de berg: een week met verlof en krachtwerk telt mee](../beslissingen/2026-11-29-verlof-met-krachtwerk.md): Een week met vakantie, een tocht of zonder sportschool valt alleen uit het venster van Spieren voor de berg als je die week geen krachtwerk deed; Ruilen zegt het echte aantal weken.
@@ -113,6 +114,7 @@ Nieuwste eerst. Van deze besluiten geldt alleen nog wat achter "Geldt nog" staat
 
 ## Onderzoek, ontwerpen en verslagen
 
+- [onderhoud/i235-sherpa.md](../onderhoud/i235-sherpa.md): I-235: verslag van de bouwer van Dit was eigenlijk (selector effectiveStrengthData, opslag in één transactie, schoonmaak bij import, bewakingstest) en het blok Ook op een ander toestel, met de zes Moet-punten van Warden, de controles en wat open staat.
 - [onderhoud/sherpa-kleine-woorden.md](../onderhoud/sherpa-kleine-woorden.md): I-149, I-152, I-153: RPE 3-4, RIR en rustdag volgen de instellingen Woorden en Op je rustdag. Wat veranderde, welk kaartverschil en wat bewust bleef staan.
 - [onderzoek/Afbeeldingen bij oefeningen.md](../onderzoek/Afbeeldingen%20bij%20oefeningen.md): Welke vrije bronnen voor plaatjes bij oefeningen bruikbaar zijn in een openbare repo en offline, met de dekking en een advies.
 - [onderzoek/Bronnen bij de uitleg van oefeningen, batch 1.md](../onderzoek/Bronnen%20bij%20de%20uitleg%20van%20oefeningen,%20batch%201.md): Waar de uitleg van twintig oefeningen uit het demoprogramma en de Dip op rust; geen bron is nagelezen.

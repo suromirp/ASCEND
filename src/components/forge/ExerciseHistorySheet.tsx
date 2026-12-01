@@ -11,6 +11,9 @@ import { repsLabel, topSetText } from '../../engine/forgeText';
 import type { ExerciseView } from '../../engine/strengthHistory';
 import type { OneRmView } from '../../engine/strengthSettings';
 import { kgLabel } from '../../utils/kg';
+import { exerciseById } from '../../data/exercises';
+import { Eyebrow } from '../ui';
+import type { OtherDeviceRow } from '../../engine/otherDevice';
 
 
 export function ExerciseHistorySheet({
@@ -18,13 +21,15 @@ export function ExerciseHistorySheet({
   mode,
   bodyKg,
   today,
+  others = [],
   onClose,
 }: {
   view: ExerciseView;
   mode: OneRmView;
   bodyKg: number | undefined;
   today: string;
-  // De 1RM van deze oefening uit de MacroFactor-export, oudste eerst; leeg als er geen is of de regel uit staat.
+  // Dezelfde beweging op een ander toestel (engine/otherDevice.ts), het laatst gebruikte eerst.
+  others?: OtherDeviceRow[];
   onClose: () => void;
 }) {
   const { history } = view;
@@ -73,6 +78,28 @@ export function ExerciseHistorySheet({
             );
           })}
         </div>
+
+        {others.length > 0 && (
+          <div className="flex flex-col">
+            <Eyebrow>Ook op een ander toestel</Eyebrow>
+            <p className="mt-1 text-xs" style={{ color: 'var(--color-ink-dim)' }}>Zoals je het logde. Een ander toestel weegt anders, dus de kilo's zijn niet te vergelijken.</p>
+            {others.map((o) => {
+              const top = o.weightKg !== undefined ? topSetText(exerciseById(o.key), o.weightKg, o.reps) : repsLabel(o.reps);
+              return (
+                <div key={o.key} className="mt-2 flex items-baseline justify-between gap-3 border-t py-3" style={{ borderColor: 'var(--color-card-border)' }}>
+                  <span className="min-w-0">
+                    <span className="block font-sans text-sm font-semibold" style={{ color: 'var(--color-ink)' }}>{o.name}</span>
+                    {o.nuance && <span className="block text-xs" style={{ color: 'var(--color-ink-dim)' }}>{o.nuance}</span>}
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="block font-sans text-sm font-semibold tabular-nums" style={{ color: 'var(--color-ink)' }}>{top}</span>
+                    <span className="block text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{formatShortDateNL(o.date, today)}</span>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </Sheet>
   );

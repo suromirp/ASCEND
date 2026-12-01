@@ -25,6 +25,7 @@ import { computeGoalReadiness, readinessInputOf, type ExternalValue, type GoalRe
 import { fillFromWeeks, weeksOfWork } from './goalGap';
 import { EPLEY_DIVISOR, estimateSet } from './strengthModel';
 import { kgLabel } from '../utils/kg';
+import { effectiveStrengthData } from './exerciseCorrection';
 
 const STRENGTH_WINDOW_DAYS = 28;
 // Vanaf zoveel dagen geschiedenis op een oefening geldt "ervaren".
@@ -64,8 +65,9 @@ function readExercise(target: { exercise: string; kg: number; reps: number }, lo
   let best: number | undefined;
   let first: string | undefined;
   for (const log of logs) {
-    if (log.completedDate > date || !log.strengthData) continue;
-    for (const ex of log.strengthData) {
+    const data = effectiveStrengthData(log);
+    if (log.completedDate > date || !data) continue;
+    for (const ex of data) {
       const same = norm(ex.exerciseName) === name || norm(ex.exerciseId) === name
         || (targetId !== undefined && (listId(ex.exerciseId) === targetId || listId(ex.exerciseName) === targetId));
       if (!same) continue;

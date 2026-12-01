@@ -21,7 +21,7 @@ export const SPORT_LOOK: Record<SportKey, { label: string; color: string; icon: 
 };
 
 // The look of one log: a sport that only counts (zwemmen, padel, voetbal) with its own name and pictogram.
-export function lookOfLog(log: Pick<SessionLog, 'type' | 'sport' | 'cardioData' | 'outdoorData' | 'countedSport' | 'customSport' | 'strengthData'> & { templateId?: string }): { label: string; color: string; icon: PictogramName } {
+export function lookOfLog(log: Pick<SessionLog, 'type' | 'sport' | 'cardioData' | 'outdoorData' | 'countedSport' | 'customSport' | 'strengthData' | 'exerciseCorrections'> & { templateId?: string }): { label: string; color: string; icon: PictogramName } {
   // A sport of your own: its name, in sage, with the body (no pictogram of its own).
   // Ook een log van voor 14 november dat zijn sport alleen in het templateId noemt (engine/sportOfLog.ts).
   const { countedSport, customSport } = sportOfLog(log);

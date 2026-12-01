@@ -21,6 +21,7 @@ import type { MeasuredValue } from '../models/units';
 import { UNIT_COMPARISON_DIRECTION } from '../models/units';
 import { daysBetween } from '../utils/dates';
 import { logSport, isIndoorLog } from './sports';
+import { effectiveStrengthData } from './exerciseCorrection';
 
 // Exported (Phase 6) so any caller matching a CapabilityKey against a
 // Map<string, ...> keyed the same way (e.g. engine/adaptiveReplanner.ts's
@@ -156,8 +157,9 @@ export function extractEvidenceFromLog(log: SessionLog): CapabilityEvidence[] {
   // evidence here is never read as zero — computeCapabilityEstimate below
   // reads it as confidence: 'unknown', matching v0.2 §23's "missing data
   // is never interpreted as bad capability".
-  if (log.type === 'strength' && log.strengthData && log.strengthData.length > 0) {
-    const heaviestSet = log.strengthData
+  const strengthData = effectiveStrengthData(log);
+  if (log.type === 'strength' && strengthData && strengthData.length > 0) {
+    const heaviestSet = strengthData
       .flatMap((exercise) => exercise.sets.filter(isWorkSet))
       .reduce<number>((max, set) => (set.weightKg !== undefined && set.weightKg > max ? set.weightKg : max), 0);
     if (heaviestSet > 0) {

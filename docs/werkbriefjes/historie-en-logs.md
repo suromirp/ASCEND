@@ -1,6 +1,6 @@
 # Historie en logs
 
-De regel dat historie nooit herschreven wordt, de vijf uitzonderingen op verzoek van de eigenaar en het append-only patroon voor afgeleide toevoegingen.
+De regel dat historie nooit herschreven wordt, de zes uitzonderingen op verzoek van de eigenaar en het append-only patroon voor afgeleide toevoegingen.
 
 ## Bestanden
 - `src/engine/sessionStatus.ts#deriveSessionStatus` "gedaan" komt uit de aanwezigheid van een `SessionLog`, nooit uit een vlag
@@ -9,6 +9,7 @@ De regel dat historie nooit herschreven wordt, de vijf uitzonderingen op verzoek
 - `src/engine/trimLog.ts#undoTrim` horlogelog bij begin en einde ingekort (`trim`) en weer terug
 - `src/engine/sourceCorrection.ts#restoreSourceUpdate` log volgt correcties uit intervals.icu (`sourceSync`)
 - `src/engine/missedTraining.ts#linkLog` los log achteraf aan een geplande training na Akkoord (`linkedLater`), `unlinkLog` haalt alleen dat weg; `src/engine/linkShortTest.ts#linkShortTestShift` zegt vooraf in het voorstel of de korte test van de week daardoor verschuift (alleen lezen)
+- `src/engine/exerciseCorrection.ts#effectiveStrengthData` leest een krachtlog met de correctie Dit was eigenlijk erover (`SessionLog.exerciseCorrections`, vingerafdruk op plek en oude oefening); schrijven en terugzetten in `src/storage/exerciseCorrection.ts`; wie `strengthData` leest gaat via de selector of staat met reden in `exerciseCorrection.scan.test.ts` (een import van de selector is geen bewijs dat elders niet rauw gelezen wordt)
 - `src/storage/missedTraining.ts#linkLogNow` schrijft die koppeling, kijken en schrijven in één readwrite-transactie over logs en geplande trainingen; `unlinkLogsNow` zet in één transactie terug (alles of niets, test met een fout halverwege in `missedTraining.test.ts`)
 - `src/engine/logDay.ts#logDay` op welke dag een log wordt getoond; alleen weergave; `src/engine/forgeSession.ts#finishDayDefault` welke `completedDate` een nieuw Forge-log krijgt (de dag van de laatste set); raakt geen bestaand log; `finishCompletedAt` in hetzelfde bestand geeft het tijdstip erbij. Wie `completedDate` kiest, geeft ook `completedAt` mee; de twee mogen nooit een dag of meer uit elkaar lopen
 - `src/engine/macrofactorDuration.ts#withChosenDuration` duur van een nieuw MacroFactor-log dat te lang is, bij het maken
@@ -19,7 +20,7 @@ De regel dat historie nooit herschreven wordt, de vijf uitzonderingen op verzoek
 ## Nooit
 - Een bestaand `SessionLog` of `MilestoneProgress` omschrijven omdat de planning verandert, of om iets recht te zetten.
 - "Voltooid" opslaan als vlag, ook niet op `PlannedSession`.
-- Een zesde uitzondering maken zonder verzoek van de eigenaar, besluit in `docs/beslissingen/` en een eigen terugzetfunctie.
+- Een zevende uitzondering maken zonder verzoek van de eigenaar, besluit in `docs/beslissingen/` en een eigen terugzetfunctie.
 - Een meetgetal, datum of bestaande verwijzing wijzigen bij een koppeling achteraf; alleen een lege `plannedSessionId` vullen.
 - Een ingekort log overschrijven met nieuwe bronnummers: die worden alleen aangeboden.
 - Load, beenindex of planning de getoonde dag van `logDay` laten lezen; die blijven `completedDate` gebruiken.

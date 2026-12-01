@@ -38,6 +38,8 @@ import { useForgeWords } from '../components/useForgeWords';
 import { emptyForgeNeed } from '../engine/forgeWords';
 import { usePageState } from '../components/usePageState';
 import { TextButton } from '../components/TextButton';
+import { effectiveStrengthData } from '../engine/exerciseCorrection';
+import { otherDevices } from '../engine/otherDevice';
 
 export function ForgePage() {
   const forgeWords = useForgeWords();
@@ -74,7 +76,7 @@ export function ForgePage() {
   const model = useMemo(() => {
     const s = resolveStrengthSettings(JSON.parse(strengthKey) as typeof settings.strengthModel);
     if (!s.enabled) return undefined;
-    const strengthLogs = sessionLogs.filter((l) => l.strengthData && l.strengthData.length > 0);
+    const strengthLogs = sessionLogs.filter((l) => (effectiveStrengthData(l)?.length ?? 0) > 0);
     const deps = { logs: sessionLogs, templates, program, bodyKg, sore: { injuries: injuryNotes, checkIns: settings.morningCheckIns ?? [] }, factor: legSafe };
     const histories = exerciseHistories(strengthLogs, templates, deps);
     const tiredNow = legsTiredAt(today, undefined, deps);
@@ -93,6 +95,7 @@ export function ForgePage() {
   const split = useMemo(() => splitByRecency(shown, today, weeks[1] * 7), [shown, today, weeks]);
   const [showOlder, setShowOlder] = usePageState('eerder', false);
   const historyView = historyKey ? model?.views.find((v) => v.history.key === historyKey) : undefined;
+  const otherRows = useMemo(() => (historyView && model ? otherDevices(historyView.history, model.views.map((v) => v.history)) : []), [historyView, model]);
   const filtering = query.trim() !== '' || training !== null;
 
   return (
@@ -214,7 +217,7 @@ export function ForgePage() {
       )}
 
       {historyView && (
-        <ExerciseHistorySheet view={historyView} mode={mode} bodyKg={bodyKg} today={today} onClose={() => setHistoryKey(null)} />
+        <ExerciseHistorySheet view={historyView} mode={mode} bodyKg={bodyKg} today={today} others={otherRows} onClose={() => setHistoryKey(null)} />
       )}
     </div>
   );

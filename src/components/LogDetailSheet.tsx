@@ -52,6 +52,8 @@ import { useDetailsOn } from './useRunInsight';
 import { MeaningCardView } from './MeaningCard';
 import { useMeaningCard } from './useMeaningCard';
 import { kgLabel } from '../utils/kg';
+import { effectiveStrengthData, shownCorrections } from '../engine/exerciseCorrection';
+import { ExerciseCorrectionSheet } from './ExerciseCorrectionSheet';
 
 // Putting the numbers back is local work; longer than this means it is stuck.
 const RESTORE_TIMEOUT_MS = 15_000;
@@ -66,7 +68,10 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
   const navigate = useNavigate();
   // Read the log fresh, so the sheet follows a change (the own numbers put back).
   const log = sessionLogs.find((l) => l.id === shown.id) ?? shown;
-  const strengthExercises = [...new Set((log.strengthData ?? []).map((e) => e.exerciseName).filter((n) => n.trim() !== ''))];
+  // De oefeningen zoals ze gelden, met een correctie "Dit was eigenlijk" erover (engine/exerciseCorrection.ts).
+  const strengthExercises = [...new Set((effectiveStrengthData(log) ?? []).map((e) => e.exerciseName).filter((n) => n.trim() !== ''))];
+  const wasOf = new Map(shownCorrections(log).map((c) => [c.nowName, c.wasName]));
+  const [correcting, setCorrecting] = useState(false);
   const activity = log.outdoorData ?? log.cardioData;
   const modality = activity?.modality ? getModality(log.templateId, activity.modality) : undefined;
   const garminType = activity?.garminSuggestedType;
@@ -304,10 +309,16 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
               <Eyebrow>Oefeningen</Eyebrow>
               {strengthExercises.map((name) => (
                 <div key={name} className="flex items-center justify-between gap-3 border-b text-sm" style={{ borderColor: 'var(--color-card-border)' }}>
-                  <span className="min-w-0" style={{ color: 'var(--color-ink)' }}>{name}</span>
+                  <span className="min-w-0">
+                    <span className="block" style={{ color: 'var(--color-ink)' }}>{name}</span>
+                    {wasOf.has(name) && <span className="block text-xs" style={{ color: 'var(--color-ink-dim)' }}>Was {wasOf.get(name)}</span>}
+                  </span>
                   <TextButton aria-label={`Deze oefening in Forge: ${name}`} onClick={() => { requestClose(); window.setTimeout(() => navigate('/forge', { state: { zoek: name } }), 280); }}>In Forge</TextButton>
                 </div>
               ))}
+              <div className="mt-1 flex">
+                <TextButton tone="dim" onClick={() => setCorrecting(true)}>Dit was eigenlijk</TextButton>
+              </div>
             </div>
           )}
 
@@ -477,6 +488,7 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
     </Portal>
     {/* Next to the sheet, not inside it: a tap in this one must not close that one. */}
     {forgeLogOpen && log.forgeLog && <ForgeLogSheet events={log.forgeLog} logged={log.strengthData} eyebrow={`${templateName}, ${formatDateNL(log.completedDate)}`} onClose={() => setForgeLogOpen(false)} />}
+    {correcting && <ExerciseCorrectionSheet log={log} onClose={() => setCorrecting(false)} />}
     {detailOpen && <RunDetailScreen logId={log.id} templateName={templateName} onClose={() => setDetailOpen(false)} />}
     {trimming && <TrimSheet log={log} templateName={templateName} onClose={() => setTrimming(false)} />}
     {sweatOpen && <SweatSheet log={log} templateName={templateName} onClose={() => setSweatOpen(false)} />}

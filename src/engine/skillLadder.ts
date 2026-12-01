@@ -24,6 +24,7 @@ import { SKILL_FLOOR_REPS, SKILL_FLOOR_SECONDS, SKILL_LADDERS, LADDER_PLACE, ski
 import { exerciseById } from '../data/exercises';
 import type { SessionLog, SetLog } from '../models/training';
 import { isWorkSet } from './workSets';
+import { effectiveStrengthData } from './exerciseCorrection';
 
 const MISSES_FOR_LIGHTER = 3;
 
@@ -102,9 +103,10 @@ function trainingsOn(ladder: SkillLadder, logs: readonly SessionLog[], today: st
   const stepOf = new Map(ladder.steps.map((s, i) => [s.exerciseId, i + 1]));
   const lastPerDay = new Map<string, { log: SessionLog; steps: Map<number, StepResult> }>();
   for (const log of logs) {
-    if (!log || typeof log.completedDate !== 'string' || log.completedDate > today || !Array.isArray(log.strengthData)) continue;
+    const data = log ? effectiveStrengthData(log) : undefined;
+    if (!log || typeof log.completedDate !== 'string' || log.completedDate > today || !Array.isArray(data)) continue;
     const byStep = new Map<number, SetLog[]>();
-    for (const e of log.strengthData) {
+    for (const e of data) {
       const step = e ? stepOf.get(e.exerciseId) : undefined;
       if (step === undefined || !Array.isArray(e.sets)) continue;
       const up = addedStepAbove(ladder, step, e.exerciseId);

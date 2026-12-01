@@ -40,6 +40,7 @@ import { isWorkSet } from './workSets';
 import { ladderRows, MAX_ROW_SECONDS, withLastBand } from './forgeLadder';
 import { adjustFirstSet, CROSS_PER_SET, crossFatigue, expectedHard, hardSetsLogged, crossHistory, crossLine, crossPoints, hardPlanned, learnCross, normalBefore, setsBefore, type CrossFatigue, type CrossHistory, type EarlierWork } from './forgeCrossFatigue';
 import { reentryForgeLighter } from './reentry';
+import { effectiveStrengthData } from './exerciseCorrection';
 
 // --- the shapes ---------------------------------------------------------------------------
 
@@ -286,7 +287,7 @@ function noteDone(state: PlanState, exercise: Exercise | undefined, rows: Workou
 }
 
 export function planState(ctx: PlanContext): PlanState {
-  const strengthLogs = ctx.logs.filter((l) => l.strengthData && l.strengthData.length > 0);
+  const strengthLogs = ctx.logs.filter((l) => (effectiveStrengthData(l)?.length ?? 0) > 0);
   const deps = { logs: ctx.logs, templates: ctx.templates, program: ctx.program, bodyKg: ctx.bodyKg, ...(ctx.sore ? { sore: ctx.sore } : {}), ...(ctx.legFactor !== undefined ? { factor: ctx.legFactor } : {}) };
   const histories = new Map(exerciseHistories(strengthLogs, ctx.templates, deps).map((h) => [h.key, h]));
   const crossOn = ctx.modelOn && ctx.settings.crossFatigue;
@@ -1131,7 +1132,7 @@ const EQUIPMENT_TEXT: Record<Resistance, string> = {
 };
 
 // Wat de nuance zegt als de vervanger hem heeft (`on`) of juist mist (`off`).
-const NUANCE_TEXT: Record<string, { on: string; off: string }> = {
+export const NUANCE_TEXT: Record<string, { on: string; off: string }> = {
   pause: { on: 'met een pauze', off: 'zonder pauze' },
   wide: { on: 'met een brede greep', off: 'zonder brede greep' },
   low: { on: 'op een lage helling', off: 'zonder lage helling' },

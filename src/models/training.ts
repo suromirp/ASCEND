@@ -503,8 +503,8 @@ export interface SourceSync {
 }
 
 // The record of what actually happened. Corrections are made by adding a new
-// log, not mutating this one (exceptions: `manualMeasured`, `trim` and
-// `sourceSync`, see above).
+// log, not mutating this one (exceptions: `manualMeasured`, `trim`,
+// `sourceSync`, `linkedLater` and `exerciseCorrections`, see above).
 export interface SessionLog {
   id: string;
   plannedSessionId?: string; // absent for ad-hoc / unplanned sessions
@@ -638,7 +638,25 @@ export interface SessionLog {
   // veranderd, en Ongedaan maken haalt precies de verwijzing en dit veld weg
   // (engine/missedTraining.ts, docs/beslissingen/2026-11-01-niet-doorgegaan.md). Optional, additive.
   linkedLater?: { at: string };
+  // "Dit was eigenlijk": een oefening in `strengthData` die achteraf een andere bleek (I-235, de zesde
+  // uitzondering, docs/beslissingen/2026-12-01-dit-was-eigenlijk.md). Een laag erover: `strengthData` blijft
+  // zoals het was, `engine/exerciseCorrection.ts#effectiveStrengthData` leest de correctie bij het lezen en
+  // `undoExerciseCorrection` haalt precies die weer weg. Optioneel, additief; het schemanummer van de back-up
+  // gaat niet omhoog (opgeschoond door migrationsLogs.ts#migrateLogExerciseCorrections).
+  exerciseCorrections?: ExerciseCorrection[];
   source: MetricSource;
+}
+
+// Eén correctie "Dit was eigenlijk" op een krachtlog. `wasExerciseId` is de vingerafdruk: de correctie geldt
+// alleen zolang `strengthData[entryIndex].exerciseId` nog die oefening is (MacroFactor kan de sets later
+// overnemen, Terugzetten kan ze terugzetten); anders wordt ze genegeerd en blijft ze terug te zetten.
+export interface ExerciseCorrection {
+  // De plek in `strengthData` (vanaf 0). Hoogstens één correctie per plek.
+  entryIndex: number;
+  wasExerciseId: string;
+  nowExerciseId: string;
+  // Wanneer je het aanpaste (ISO-moment).
+  at: string;
 }
 
 // The fastest `km` of a run, in minutes.
