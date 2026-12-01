@@ -5438,6 +5438,20 @@
    ],
    "kern": "Krachttraining naast lopen en bergtochten: interferentie, afstand in uren tussen beenwerk en lopen, bergspecifieke kracht (dalen, kuit, tibialis, heup, rugzak) en een fasemodel richting een bergdoel.",
    "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge spierbijdrage per oefening 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Synthese van de zeven spierkaarten bij I-240: kernstudies naar regionale groei, terugkerende afwijkingen van de huidige spierindeling, voorgestelde velden per oefening en wat onzeker is.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge diepteonderzoek 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Samenvatting van het Forge-diepteonderzoek (I-240 met I-238): de belangrijkste inzichten, deterministische regels G1 tot G14 voor de oefeningengenerator, keuzes zonder bewijs voor de eigenaar en fouten in bestaande documenten.",
+   "stand": "achtergrond"
   }
  }
 }

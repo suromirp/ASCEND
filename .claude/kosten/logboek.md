@@ -733,3 +733,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-01 | Explore kaart Forge-planning I-240 | verkenner | sonnet | 160k tok | 1,8 min | naad gevonden: forgeSlots.ts baseSlotsFor |
 | 2026-12-01 | Scout spierdata I-240 | sportwetenschapper | sonnet | 126k tok | 2 min | rapport in scratchpad; Pelland en twee studies uit samenvattingen |
 | 2026-12-01 | Scout variatie en volume I-240 (neemt I-238 mee) | sportwetenschapper | sonnet | 172k tok | 3,2 min | rapport in scratchpad; twee genoemde bronnen bestonden niet zoals genoemd |
+| 2026-12-01 | Forge diepteonderzoek I-240 (met I-238): 14 Scouts plus synthese | sportwetenschapper ×14, coördinator synthese | sonnet (Scouts), opus (synthese) | 1.651k tok Scouts, synthese schatting 300k | ongeveer 26 min wand | 18 DOI's via Crossref gecontroleerd, alle juist; PubMed en ExRx niet bereikbaar |
