@@ -3503,7 +3503,14 @@
    "stand": "verouderd",
    "waarom": "De meting van 2 november (`docs/onderhoud/2026-11-02-exports.md`) heeft deze lijst niet gebruikt en is nieuwer."
   },
-  "docs/onderhoud/sherpa-kleine-woorden.md": {
+  "docs/onderhoud/i235-warden-plan.md": {
+   "onderwerpen": [
+    "historie-en-logs"
+   ],
+   "kern": "I-235: oordeel van Warden over het plan voor de correctie Dit was eigenlijk (overlay op SessionLog) en het blok Ook op een ander toestel: zes Moet-punten, Mag-punten en een bouwlijst voor de bouwer.",
+   "stand": "achtergrond"
+  },
+ "docs/onderhoud/sherpa-kleine-woorden.md": {
    "onderwerpen": [
     "forge"
    ],
