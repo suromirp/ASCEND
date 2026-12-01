@@ -18,6 +18,8 @@ export interface DaySpan {
   // Van dit uur tot dit uur (het laatste uur telt tot het volgende hele uur).
   from: number;
   to: number;
+  // De aaneengesloten stukken, als er een gat in zit (vorst 7 tot 9 en weer om 21 uur).
+  parts?: { from: number; to: number }[];
 }
 
 export interface DayWeatherSummary {
@@ -37,7 +39,8 @@ export interface DayWeatherSummary {
 type DayHour = Pick<WeatherHour, 'time' | 'tempC' | 'feelsC' | 'precipMm' | 'precipProb' | 'code' | 'uvIndex'>;
 
 interface DayWeatherApi {
-  RULES: { DAY_FROM_HOUR: number; DAY_TO_HOUR: number; WET_MM: number; WET_SHARE_SKY: number; FROST_C: number; CLOTHING: Record<string, number> };
+  RULES: { DAY_FROM_HOUR: number; DAY_TO_HOUR: number; WET_MM: number; WET_SHARE_SKY: number; FROST_C: number; CLOTHING: Record<string, number>; NOTICE_MAX_AGE_HOURS: number; WEATHER_PARTS: string[] };
+  usesWeather(overviews: unknown): boolean;
   localDate(now: Date): string;
   summarizeDay(hours: readonly DayHour[], date: string, now?: Date): DayWeatherSummary | undefined;
   skyWord(sky: DaySky): string;
@@ -54,9 +57,12 @@ interface DayWeatherApi {
 const api = (globalThis as unknown as { ascendDayWeather: DayWeatherApi }).ascendDayWeather;
 
 export const DAY_WEATHER_RULES = api.RULES;
+// Staat er iets van Vandaag aan dat het weer gebruikt? Gelijk aan needsWeather (overviewSettings.ts).
+export const dayUsesWeather = api.usesWeather;
 export const summarizeDay = api.summarizeDay;
 export const daySkyWord = api.skyWord;
-// Een stuk van de dag als tekst: "tot 9 uur", "vanaf 20 uur", "de hele dag", "14 tot 17 uur".
+// Uren van de dag als tekst: "tot 9 uur", "vanaf 20 uur", "de hele dag", "14 tot 17 uur", met een
+// gat "7 tot 9, 21 uur", en met meer dan twee stukken "7 tot 22 uur, wisselend".
 export const daySpanText = api.spanText;
 export const dayTempText = api.tempText;
 export const dayRainText = api.rainText;
@@ -105,8 +111,9 @@ export function dayWeatherView(input: {
 }
 
 // Een voorspelling ouder dan dit (gerekend tot het moment van de melding) gaat niet meer in een
-// vooraf geplande melding: dan liever de gewone vraag dan een weerbericht van dagen terug.
-export const NOTICE_WEATHER_MAX_AGE_HOURS = 36;
+// vooraf geplande melding: dan liever de gewone vraag dan een weerbericht van dagen terug. De grens
+// staat in public/day-weather.js, zodat de service worker dezelfde gebruikt.
+export const NOTICE_WEATHER_MAX_AGE_HOURS = api.RULES.NOTICE_MAX_AGE_HOURS;
 
 // De weerzin voor een ochtendmelding die de Android-app vooraf plant (engine/deviceNotices.ts),
 // uit het bewaarde weer. Niets zonder voorspelling, met een te oude, of zonder uren voor die dag.

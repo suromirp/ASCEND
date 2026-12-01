@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionLog } from '../models/training';
 import { DEFAULT_OVERVIEWS, morningCheckInMode, needsWeather, resolveOverviews, showMorningCheckInCard, reviewWeekToShow, showCompletionQuote, showMorningCheckIn, showMorningCardSetting, showWeatherLine, showWeatherSwap, showDayWeather, showWeeklyQuestion, showBestMoment, showPlaceWeather, showRainSoon, showHillsNearby, showMoonLine, weekReviewCardShown } from './overviewSettings';
+import type { OverviewSettings } from './overviewSettings';
+import { DAY_WEATHER_RULES, dayUsesWeather as usesWeather } from './dayWeather';
 import { reviewWeekFor } from './weekReview';
 
 describe('resolveOverviews', () => {
@@ -125,6 +127,18 @@ describe('het weer ophalen', () => {
     expect(needsWeather({ weatherLine: false, weatherSwap: false, clothingAdvice: false })).toBe(true);
     expect(needsWeather({ weatherLine: false, weatherSwap: false, clothingAdvice: false, dayWeather: false })).toBe(false);
     expect(needsWeather({ clothingAdvice: false })).toBe(true);
+  });
+
+  it('de service worker beslist precies hetzelfde (usesWeather in public/day-weather.js)', () => {
+    const keys = DAY_WEATHER_RULES.WEATHER_PARTS as (keyof OverviewSettings)[];
+    expect([...keys].sort()).toEqual(['clothingAdvice', 'dayWeather', 'weatherLine', 'weatherSwap']);
+    for (let mask = 0; mask < 16; mask++) {
+      const raw = Object.fromEntries(keys.map((k, i) => [k, (mask & (1 << i)) !== 0])) as OverviewSettings;
+      expect(usesWeather(raw)).toBe(needsWeather(raw));
+    }
+    for (const raw of [undefined, {}, { weatherLine: 'nee' }, { weatherLine: false, dayWeather: false, weatherSwap: false, clothingAdvice: 0 }] as OverviewSettings[]) {
+      expect(usesWeather(raw)).toBe(needsWeather(raw));
+    }
   });
 
   it('het weer van de dag staat standaard aan', () => {

@@ -136,19 +136,23 @@ async function fetchDayHours(place) {
 }
 
 // De weerzin voor de melding, of niets: vers opgehaald, anders het bewaarde weer van de app
-// (alleen als dat van dezelfde plaats is).
+// (alleen als dat van dezelfde plaats is en niet ouder dan RULES.NOTICE_MAX_AGE_HOURS, dezelfde
+// grens als Android). Staan alle weeronderdelen van Vandaag uit (usesWeather, gelijk aan
+// needsWeather in de app), dan gaat er ook vanuit hier niets naar de weerdienst.
 async function noticeWeather(db, settings, now) {
   const dw = self.ascendDayWeather;
   const place = homePlace(settings);
-  if (!dw || !place || !resolveNotice(settings.morningNotice).weather) return undefined;
+  if (!dw || !place || !resolveNotice(settings.morningNotice).weather || !dw.usesWeather(settings.overviews)) return undefined;
   const today = localDate(now);
   const fresh = dw.summarizeDay(await fetchDayHours(place), today, now);
   if (fresh) return dw.noticeText(fresh, now.toISOString());
   const stored = await readKey(db, WEATHER_KEY);
   const f = stored && stored.forecast;
   if (!f || !f.place || round2(f.place.lat) !== round2(place.lat) || round2(f.place.lon) !== round2(place.lon)) return undefined;
+  const fetched = typeof f.fetchedAt === 'string' ? Date.parse(f.fetchedAt) : NaN;
+  if (!isFinite(fetched) || now.getTime() - fetched > dw.RULES.NOTICE_MAX_AGE_HOURS * 3600000) return undefined;
   const kept = dw.summarizeDay(f.hours, today, now);
-  return kept && typeof f.fetchedAt === 'string' ? dw.noticeText(kept, f.fetchedAt) : undefined;
+  return kept ? dw.noticeText(kept, f.fetchedAt) : undefined;
 }
 
 async function checkMorning(now) {

@@ -22,13 +22,20 @@
   var DAY_TO_HOUR = 22;
   // Een uur met minstens zoveel neerslag is een nat uur.
   var WET_MM = 0.2;
-  // Is minstens dit deel van de uren nat, dan is de lucht van de dag regen (of sneeuw).
+  // Is meer dan dit deel van de uren nat, dan is de lucht van de dag regen (of sneeuw).
   var WET_SHARE_SKY = 0.5;
   // Vorst: een uur op of onder nul.
   var FROST_C = 0;
   // Zonnebrand in de kledingregel vanaf deze UV-index, als het niet koud is.
   var SUN_UV = 5;
   var SUN_MIN_FEELS_C = 15;
+  // Bewaard weer (de voorspelling die de app ophaalde) mag een ochtendmelding nog vullen tot het
+  // zo oud is. Dezelfde grens voor de service worker en voor Android (engine/dayWeather.ts).
+  var NOTICE_MAX_AGE_HOURS = 36;
+  // De onderdelen van Vandaag die het weer gebruiken (models/settings, overviews), alle vier
+  // standaard aan. Staan ze alle vier uit, dan gaat er niets naar de weerdienst, ook niet vanuit
+  // de service worker. Hetzelfde als needsWeather in engine/overviewSettings.ts (test legt dat vast).
+  var WEATHER_PARTS = ['weatherLine', 'dayWeather', 'weatherSwap', 'clothingAdvice'];
 
   // Kleding voor de dag (geen training): de hoogste gevoelstemperatuur bepaalt de basis,
   // de laagste of er iets bij moet. Gangbare praktijk, geen tabel uit onderzoek; de
@@ -72,12 +79,45 @@
     return 2;
   }
 
-  // Een aaneengesloten stuk uren als tekst: "tot 9 uur", "vanaf 20 uur", "de hele dag", "14 tot 17 uur".
+  // Staat er iets aan dat het weer gebruikt? Een onderdeel staat aan tenzij het uit is gezet.
+  function usesWeather(overviews) {
+    var o = overviews && typeof overviews === 'object' ? overviews : {};
+    return WEATHER_PARTS.some(function (key) {
+      return typeof o[key] === 'boolean' ? o[key] : true;
+    });
+  }
+
+  // Uren (oplopend) naar aaneengesloten stukken: [7, 8, 21] wordt [{7, 9}, {21, 22}].
+  function partsOf(list) {
+    var parts = [];
+    list.forEach(function (hour) {
+      var last = parts[parts.length - 1];
+      if (last && last.to === hour) last.to = hour + 1;
+      else parts.push({ from: hour, to: hour + 1 });
+    });
+    return parts;
+  }
+
+  // Eén stuk zonder "uur" erachter: "tot 9", "vanaf 20", "21" (één uur), "14 tot 17".
+  function partText(p, from, to, single) {
+    if (p.from <= from) return 'tot ' + p.to;
+    if (p.to >= to + 1) return 'vanaf ' + p.from;
+    if (single && p.to - p.from === 1) return String(p.from);
+    return p.from + ' tot ' + p.to;
+  }
+
+  // Uren als tekst. Eén stuk: "tot 9 uur", "vanaf 20 uur", "de hele dag", "14 tot 17 uur".
+  // Twee stukken met een droog (of vorstvrij) gat: "7 tot 9, 21 uur". Meer stukken: van het
+  // eerste tot het laatste uur, met "wisselend", want zo vaak aan en uit leest niemand.
   function spanText(span, from, to) {
-    if (span.from <= from && span.to >= to + 1) return 'de hele dag';
-    if (span.from <= from) return 'tot ' + span.to + ' uur';
-    if (span.to >= to + 1) return 'vanaf ' + span.from + ' uur';
-    return span.from + ' tot ' + span.to + ' uur';
+    var parts = Array.isArray(span.parts) && span.parts.length > 0 ? span.parts : [span];
+    if (parts.length === 1) {
+      var p = parts[0];
+      if (p.from <= from && p.to >= to + 1) return 'de hele dag';
+      return partText(p, from, to, false) + ' uur';
+    }
+    if (parts.length === 2) return partText(parts[0], from, to, true) + ', ' + partText(parts[1], from, to, true) + ' uur';
+    return parts[0].from + ' tot ' + parts[parts.length - 1].to + ' uur, wisselend';
   }
 
   // Het weer van één dag uit de uren van een voorspelling (de vorm van models/weather.ts:
@@ -124,7 +164,7 @@
     var snow = wet.length > 0 && snowWet * 2 >= wet.length;
     var sky;
     if (thunder) sky = 'onweer';
-    else if (wet.length >= WET_SHARE_SKY * day.length || dry === 0) sky = snow ? 'sneeuw' : 'regen';
+    else if (wet.length > WET_SHARE_SKY * day.length || dry === 0) sky = snow ? 'sneeuw' : 'regen';
     else if (fog * 2 >= dry) sky = 'mist';
     else {
       var avg = cloud / dry;
@@ -133,9 +173,12 @@
 
     var first = day[0].time.slice(11, 13);
     var last = day[day.length - 1].time.slice(11, 13);
+    // Van het eerste tot na het laatste uur, met de losse stukken als er een gat in zit.
     var span = function (list) {
-      return list.length === 0 ? undefined : { from: list[0], to: list[list.length - 1] + 1 };
+      if (list.length === 0) return undefined;
+      return { from: list[0], to: list[list.length - 1] + 1, parts: partsOf(list) };
     };
+    var wetSpan = span(wet);
     return {
       date: date,
       fromHour: Number(first),
@@ -145,8 +188,8 @@
       feelsMinC: Math.round(feelsMinC),
       feelsMaxC: Math.round(feelsMaxC),
       sky: sky,
-      // Neerslag: van het eerste tot na het laatste natte uur, in hele mm (minstens 1 als er iets valt).
-      rain: wet.length === 0 ? undefined : { from: span(wet).from, to: span(wet).to, mm: Math.max(1, Math.round(mm)), snow: snow, prob: prob || undefined },
+      // Neerslag: de natte uren (zie span), in hele mm (minstens 1 als er iets valt).
+      rain: wetSpan && { from: wetSpan.from, to: wetSpan.to, parts: wetSpan.parts, mm: Math.max(1, Math.round(mm)), snow: snow, prob: prob || undefined },
       frost: span(frost),
       uvMax: Math.round(uvMax),
     };
@@ -162,8 +205,14 @@
     onweer: 'Onweer',
   };
 
+  // Een graad als tekst, onder nul met een echt min-teken (U+2212): dat breekt niet af van het
+  // getal en staat in het lettertype even breed als een cijfer, zonder spleet.
+  function degrees(n) {
+    return n < 0 ? '\u2212' + Math.abs(n) : String(n);
+  }
+
   function tempText(s) {
-    return s.minC === s.maxC ? s.maxC + '°' : s.minC + ' tot ' + s.maxC + '°';
+    return s.minC === s.maxC ? degrees(s.maxC) + '°' : degrees(s.minC) + ' tot ' + degrees(s.maxC) + '°';
   }
 
   function rainText(s) {
@@ -266,7 +315,8 @@
   }
 
   root.ascendDayWeather = {
-    RULES: { DAY_FROM_HOUR: DAY_FROM_HOUR, DAY_TO_HOUR: DAY_TO_HOUR, WET_MM: WET_MM, WET_SHARE_SKY: WET_SHARE_SKY, FROST_C: FROST_C, CLOTHING: CLOTHING },
+    RULES: { DAY_FROM_HOUR: DAY_FROM_HOUR, DAY_TO_HOUR: DAY_TO_HOUR, WET_MM: WET_MM, WET_SHARE_SKY: WET_SHARE_SKY, FROST_C: FROST_C, CLOTHING: CLOTHING, NOTICE_MAX_AGE_HOURS: NOTICE_MAX_AGE_HOURS, WEATHER_PARTS: WEATHER_PARTS },
+    usesWeather: usesWeather,
     localDate: localDate,
     summarizeDay: summarizeDay,
     skyWord: function (sky) { return SKY_WORD[sky]; },

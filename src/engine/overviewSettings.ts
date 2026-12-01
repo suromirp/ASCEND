@@ -170,7 +170,9 @@ export function showMorningCheckInCard(raw: OverviewSettings | undefined, today:
 }
 
 // Het weer hoeft alleen opgehaald te worden als iets het gebruikt: de weerregel, het weer van de dag,
-// de ruilvoorstellen of het kledingadvies. Staan ze alle vier uit, dan gaat er niets naar de weerdienst.
+// de ruilvoorstellen of het kledingadvies. Staan ze alle vier uit, dan gaat er niets naar de weerdienst,
+// ook niet vanuit de service worker voor de ochtendmelding: die kijkt naar dezelfde vier
+// (usesWeather in public/day-weather.js; overviewSettings.test.ts legt vast dat ze gelijk zijn).
 export const needsWeather = (raw: OverviewSettings | undefined): boolean => {
   const r = resolveOverviews(raw);
   return r.weatherLine || r.dayWeather || r.weatherSwap || r.clothingAdvice;

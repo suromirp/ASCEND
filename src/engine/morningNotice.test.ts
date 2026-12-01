@@ -144,7 +144,7 @@ describe('public/morning-notice-sw.js', () => {
     });
     await api.checkMorning(at(8));
     expect(urls[0]).toContain('latitude=50&longitude=4');
-    expect(shown[0].options.body).toBe('Zonnig, -1 tot 7°. Vorst tot 9 uur. Weer van 08:00.');
+    expect(shown[0].options.body).toBe('Zonnig, \u22121 tot 7°. Vorst tot 9 uur. Weer van 08:00.');
     expect(shown[0].options.data.url).toBe(`https://example.test/ascend/${NOTICE_DAY_LINK}`);
   });
 
@@ -156,6 +156,66 @@ describe('public/morning-notice-sw.js', () => {
     });
     await api.checkMorning(at(8));
     expect(shown[0].options.body).toBe('Bewolkt, 14°. Weer van wo 21:10.');
+  });
+
+  it('does not use stored weather older than 36 hours, like Android', async () => {
+    await MetaRepo.set('settings', { ...on, homeLocation: { name: 'Teststad', lat: 50, lon: 4 } });
+    const offline = async () => {
+      throw new Error('offline');
+    };
+    // 36 uur en een minuut voor 08:00.
+    await MetaRepo.set('weatherForecast', { forecast: makeForecast('2026-10-22', undefined, { fetchedAt: new Date(2026, 9, 20, 19, 59).toISOString() }) });
+    let run = loadScript(offline);
+    await run.api.checkMorning(at(8));
+    expect(run.shown[0].options.body).toBe(NOTICE_BODY);
+    // Precies 36 uur: nog goed.
+    await wipeAllData();
+    await MetaRepo.set('settings', { ...on, homeLocation: { name: 'Teststad', lat: 50, lon: 4 } });
+    await MetaRepo.set('weatherForecast', { forecast: makeForecast('2026-10-22', undefined, { fetchedAt: new Date(2026, 9, 20, 20, 0).toISOString() }) });
+    run = loadScript(offline);
+    await run.api.checkMorning(at(8));
+    expect(run.shown[0].options.body).toBe('Bewolkt, 14°. Weer van di 20:00.');
+  });
+
+  it('fetches nothing when every weather part of Today is off', async () => {
+    const off = { weatherLine: false, dayWeather: false, weatherSwap: false, clothingAdvice: false };
+    await MetaRepo.set('settings', { ...on, overviews: off, homeLocation: { name: 'Teststad', lat: 50, lon: 4 } });
+    await MetaRepo.set('weatherForecast', { forecast: makeForecast('2026-10-22', undefined, { fetchedAt: new Date(2026, 9, 22, 6, 0).toISOString() }) });
+    const fetchImpl = vi.fn(async () => ({ ok: true, json: async () => ({}) }));
+    const { api, shown } = loadScript(fetchImpl);
+    await api.checkMorning(at(8));
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(shown[0].options.body).toBe(NOTICE_BODY);
+  });
+
+  it('gives up on a fetch that hangs after 8 seconds and falls back to the stored weather', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await MetaRepo.set('settings', { ...on, homeLocation: { name: 'Teststad', lat: 50, lon: 4 } });
+      await MetaRepo.set('weatherForecast', { forecast: makeForecast('2026-10-22', undefined, { fetchedAt: new Date(2026, 9, 21, 21, 10).toISOString() }) });
+      let aborted = false;
+      let started: () => void = () => undefined;
+      const fetching = new Promise<void>((resolve) => (started = resolve));
+      const hanging = (_url: string, init?: { signal?: AbortSignal }) =>
+        new Promise<unknown>((_resolve, reject) => {
+          started();
+          init?.signal?.addEventListener('abort', () => {
+            aborted = true;
+            reject(new Error('aborted'));
+          });
+        });
+      const { api, shown } = loadScript(hanging as (url: string) => Promise<unknown>);
+      const done = api.checkMorning(at(8));
+      await fetching;
+      await vi.advanceTimersByTimeAsync(7_999);
+      expect(aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(aborted).toBe(true);
+      await done;
+      expect(shown[0].options.body).toBe('Bewolkt, 14°. Weer van wo 21:10.');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps the plain notice without a place, with the weather switched off, or with nothing to fall back on', async () => {
