@@ -5483,6 +5483,30 @@
    ],
    "kern": "Welke krachtindeling (full body, upper/lower, push/pull/legs) past bij welk doel, aantal dagen, fase en duurbelasting, met een keuzeboom en dagslots voor een eigen indeling (I-240).",
    "stand": "achtergrond"
+  },
+  "docs/visie/Forge zonder vast schema.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Concept voor I-240, herzien na Warden: Forge stelt de krachtweek samen in drie lagen (indeling, blok, dag) op het bestaande krachtblok StrengthProgramStrategy, met afgeleide dagslots, één naad voor de plekken, spiervolume als balk met getal, een looptijd per blok en bouwstappen 1 tot 10 (3a en 3b); besluitvoorstel in `docs/beslissingen/2026-12-01-forge-zonder-vast-schema.md`.",
+   "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-01-forge-zonder-vast-schema.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Voorgesteld, nog niet aangenomen: Forge vult het bestaande krachtblok met oefeningen per patroonslot volgens vaste regels, één wisselvoorstel aan het eind van de looptijd (pijn en materiaal direct), afgeleide dagslots met een id uit de inhoud, het ingelezen programma loopt uit, en wie niets kiest houdt het vaste schema.",
+   "stand": "achtergrond"
+  },
+  "docs/onderhoud/i240-warden-concept.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Review van Warden op het concept Forge zonder vast schema (I-240): eerst herzien. Er bestaat al een krachtblok (StrengthProgramStrategy) dat het concept niet noemt, de naad moet ook withProgramExercises raken, nieuwe sjablonen liever afgeleid, en de spierkaart heeft één bron nodig.",
+   "stand": "achtergrond"
   }
  }
 }
