@@ -14,6 +14,7 @@ Lopend (1 dec 11:30): proefmerge claude/proef-i243-i244 (I-244, I-242 op claude/
 
 Eigenaar 1 dec: nooit stilstaan op een vraag; altijd doorgaan met het advies, pas stoppen als het proces breekt. Roltypes uit .claude/agents zijn in deze sessie niet geregistreerd: start Lookout en Warden als `claude` met het rolbestand als instructie.
 
+I-240 Z7: Scout (session_01LnDpSmhmYwZR5qDJjmwmdW) leverde docs/onderzoek/Forge spierkaart open keuzes 2026-12.md op claude/i240-spierkaart-keuzes: 130 open keuzes in acht groepen (BO, HS, KN, KU, RO, SC, TR, AL) met advies, 2 oefeningen zonder kopje (muscle-up, negative-muscle-up, ZK-1 en ZK-2). Coördinator beslist met het advies als standaard; daarna Sherpa.
 Open vragen (zonder antwoord geldt het advies): bouwers in losse chats (nee, alleen opslag/migraties); meer dan twee bouwers (nee); woordtelling Ascend (zonder kop); punten 1 tot 5 van Scout (naar het bouwmoment).
 
 Nooit: ECHO (session_01Rv5b9Y6aEmY862feKG72yU) aanraken; f7e63c3 op main; --no-verify; golden A en C laten bewegen; geschiedenis herschrijven; namen, plaatsen, getallen of foto's van de eigenaar in repo of coördinatorbestanden; meer dan drie bouwers of twee aan dezelfde bestanden; een helper in de hoofdmap laten uitchecken. Back-up van de eigenaar bestond alleen in de scratchpad van de vorige chat: vraag een verse als je hem nodig hebt.
