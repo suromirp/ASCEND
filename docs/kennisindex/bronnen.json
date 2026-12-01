@@ -5354,6 +5354,20 @@
    ],
    "kern": "Bijlage bij I-240: per schouder-, handstand- en tricepsoefening welke spieren met welk gewicht, regio, lengte, beweging en bewijssterkte, met afwijkingen van de huidige indeling.",
    "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge spierkaart trekken en armen 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Bijlage bij I-240: per trek-, roei-, shrug- en curloefening welke spieren met welk gewicht, regio, lengte, beweging en bewijssterkte, met afwijkingen van de huidige indeling.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge adaptieve planners en open source 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Hoe open-source planners (Liftosaur, wger, exercemus) en openbare uitleg van commerciële apps en patenten oefeningen kiezen en wisselen: filters op materiaal plus rangorde op spieroverlap, herstelpercentages zijn bedrijfskeuze, geen bewijs dat een algoritme beter kiest dan een coach.",
+   "stand": "achtergrond"
   }
  }
 }
