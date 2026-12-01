@@ -5483,6 +5483,22 @@
    ],
    "kern": "Welke krachtindeling (full body, upper/lower, push/pull/legs) past bij welk doel, aantal dagen, fase en duurbelasting, met een keuzeboom en dagslots voor een eigen indeling (I-240).",
    "stand": "achtergrond"
+  },
+  "docs/visie/Forge zonder vast schema.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Concept van 1 december 2026 voor I-240: Forge stelt de krachtweek samen in drie lagen (indeling, blok, dag), met schermschetsen, de regels G1 tot G14 vertaald en tien bouwstappen; besluitvoorstel in `docs/beslissingen/2026-12-01-forge-zonder-vast-schema.md`.",
+   "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-01-forge-zonder-vast-schema.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Voorgesteld, nog niet aangenomen: Forge kiest oefeningen per patroonslot met vaste regels, anker blijft en hulp wisselt per blok als voorstel, indelingen voor 2 tot 5 dagen, en wie niets kiest houdt het vaste schema.",
+   "stand": "achtergrond"
   }
  }
 }
