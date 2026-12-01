@@ -274,3 +274,4 @@ Gedaan
 45 sec
 45
 [knop: Set 3 gedaan]
+[knop: Oefening]
