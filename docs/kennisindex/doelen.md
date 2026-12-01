@@ -56,6 +56,7 @@ Nieuwste eerst. Van deze besluiten geldt alleen nog wat achter "Geldt nog" staat
 
 - [onderhoud/2026-11-28-sherpa-ladder.md](../onderhoud/2026-11-28-sherpa-ladder.md): Verslag van de code-punten van I-167 (ladder-voorstel, Ongedaan maken, catalogus) en I-171 (beenindex: test, ISO-tijdstip, archief): keuzes, tests en wat bleef.
 - [onderhoud/sherpa-i161.md](../onderhoud/sherpa-i161.md): I-161: lijst van GR5-teksten die het hoofddoel (of je doel) gingen noemen en van de teksten die bewust GR5 bleven.
+- [onderhoud/test-lopen-gevorderd.md](../onderhoud/test-lopen-gevorderd.md): Naspeling van een gevorderde recreatieloper (halve marathon in 12 weken): top 5 bevindingen (bergtocht in plaats van lange duurloop, doel heet Marathon zonder doeltijd, te laag volume, slechte testinvoer, pijn zonder plek), tijdlijn per week en wat niet getest is.
 - [onderzoek/ASCEND voor iedereen.md](../onderzoek/ASCEND%20voor%20iedereen.md): Hoe ASCEND werkt voor iedereen: met of zonder doel, eigen sporten, een hoeveelheid per soort training en sporten die eerlijk meetellen.
 - [onderzoek/Aanvullend onderzoek GR5 voorbereiding.md](../onderzoek/Aanvullend%20onderzoek%20GR5%20voorbereiding.md): Regels voor afdalen, herstel (slaap, alcohol, ziekte, tekort) en doelkeuze met vier programmatypes, als aanvulling op de trainingsopbouw.
 - [onderzoek/Doelsoorten berg en buiten.md](../onderzoek/Doelsoorten%20berg%20en%20buiten.md): Wat de engine per berg- en buitendoel nodig heeft: minimale eisen, opbouwduur, fasen, afbouw, meters en herstel.
