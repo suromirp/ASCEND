@@ -8,7 +8,7 @@ Warden, I-233 dagweer, tak `claude/i233-dagweer` (0f0daf4) tegen origin/main. Ge
 - `npm run lint`: groen (alleen de bestaande waarschuwing in `LegFatigueCard.tsx:28`).
 - `npx vitest run`: groen, 13533 tests. De drie weertestbestanden ook groen met `TZ=America/New_York` (68 tests).
 - `npm run build`: groen. In `dist/sw.js`: `importScripts("share-target-sw.js","day-weather.js","morning-notice-sw.js")`, dus de volgorde klopt, en `day-weather.js` staat niet in de precache.
-- `kaart:vergelijk` en `kennisindex:vergelijk`: liepen nog bij het eerste schrijven; uitslag volgt in een tweede commit op deze tak.
+- `npm run kaart:vergelijk`: groen (111 schermen gelijk, geen verschil met docs/app-kaart/, invarianten zonder schendingen). `npm run kennisindex:vergelijk`: "Geen verschil met docs/kennisindex/."
 
 ## Wat klopt
 
