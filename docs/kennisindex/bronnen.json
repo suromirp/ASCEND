@@ -3503,6 +3503,13 @@
    "stand": "verouderd",
    "waarom": "De meting van 2 november (`docs/onderhoud/2026-11-02-exports.md`) heeft deze lijst niet gebruikt en is nieuwer."
   },
+  "docs/onderhoud/test-forge-gevorderd.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Lookout-test van Forge met een gevorderde lifter over twaalf weken: 4-daags schema, schouderklacht, rustweek, progressie. Top 5 bevindingen en wat niet te testen was.",
+   "stand": "achtergrond"
+  },
   "docs/onderhoud/sherpa-kleine-woorden.md": {
    "onderwerpen": [
     "forge"
