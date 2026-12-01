@@ -6,6 +6,7 @@ import { useDrawingsFor } from '../useExerciseArtPrefetch';
 import { MUSCLE_LABEL } from '../../models/exercise';
 import type { Exercise } from '../../models/exercise';
 import type { SwapGroups } from '../../engine/forgeWorkout';
+import { topMuscles } from '../../engine/muscleVolume';
 import { EXERCISE_NOTE_MAX } from '../../engine/strengthSettings';
 import { Icon } from '../icons';
 import { PrimaryButton, SecondaryButton } from '../ui';
@@ -55,7 +56,7 @@ export function SwapList({ groups, onPick, reasonOf }: { groups: SwapGroups; onP
       ))}
       {groups.other.length > 0 && heading('Zelfde spier, anders')}
       {groups.other.map((o) => (
-        <MenuRow key={o.id} lead={<ExerciseArtButton exerciseId={o.id} name={o.name} />} title={o.name} sub={[o.primary.map((m) => MUSCLE_LABEL[m]).join(', '), reasonOf?.(o)].filter(Boolean).join('. ')} onClick={() => onPick(o.id)} right={arrow} />
+        <MenuRow key={o.id} lead={<ExerciseArtButton exerciseId={o.id} name={o.name} />} title={o.name} sub={[topMuscles(o).map((m) => MUSCLE_LABEL[m]).join(', '), reasonOf?.(o)].filter(Boolean).join('. ')} onClick={() => onPick(o.id)} right={arrow} />
       ))}
     </div>
   );

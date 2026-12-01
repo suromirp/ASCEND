@@ -1,7 +1,7 @@
 # Spiergewichten: groei verandert, vermoeidheid en opwarmen blijven gelijk
 
 Datum: 2026-12-01
-Status: aangenomen voor vermoeidheid, opwarmen en de bergspier-keuze (AL-3, besluit van de coördinator onder de keuzelijst); voorgesteld voor de tijdsgrens (de zeven oefeningen hieronder), de coördinator neemt het aan of draait het terug
+Status: aangenomen voor vermoeidheid, opwarmen en de bergspier-keuze (AL-3, besluit van de coördinator onder de keuzelijst); de tijdsgrens (de zeven oefeningen hieronder) aangenomen door de coördinator op 1 december 2026
 
 ## Besluit
 

@@ -1109,9 +1109,12 @@ export function plateList(plates: number[]): string {
 export function swapScore(current: Exercise, e: Exercise): number {
   // Hoofdspieren: de zwaarste lijst die er is (engine/muscleVolume.ts#topMuscles).
   const top = topMuscles(current);
-  const primary = topMuscles(e).filter((m) => top.includes(m)).length;
+  const eTop = topMuscles(e);
+  const primary = eTop.filter((m) => top.includes(m)).length;
   if (primary === 0) return 0;
-  const secondary = e.secondary.filter((m) => current.secondary.includes(m) || current.primary.includes(m)).length;
+  // Helpers: alleen wat niet al als hoofdspier telde. Zonder primary is secondary de hoofdlijst (de zittende
+  // kuitheffing), en dan telde een gedeelde kuit anders twee keer.
+  const secondary = e.secondary.filter((m) => !eTop.includes(m) && (current.secondary.includes(m) || current.primary.includes(m))).length;
   return primary * 3 + secondary + (e.pattern === current.pattern ? 4 : 0) + (e.loadsLegs === current.loadsLegs ? 1 : 0);
 }
 

@@ -5512,7 +5512,7 @@
     "forge",
     "lichaam-en-herstel"
    ],
-   "kern": "I-240 stap 1 verandert alleen het groeigewicht; vermoeidheid tussen oefeningen, warming-up en de bergspier-keuze lezen de bevroren oude hoofd- en hulpspieren (src/data/loadMuscles.ts, AL-3). De tijdsgrens bij een bergdoel beschermt nu een helper met 0,5: zeven oefeningen meer (voorgesteld, terug te draaien).",
+   "kern": "I-240 stap 1 verandert alleen het groeigewicht; vermoeidheid tussen oefeningen, warming-up en de bergspier-keuze lezen de bevroren oude hoofd- en hulpspieren (src/data/loadMuscles.ts, AL-3). De tijdsgrens bij een bergdoel beschermt nu een helper met 0,5: zeven oefeningen meer (aangenomen door de coördinator, terug te draaien).",
    "stand": "geldt"
   },
   "docs/onderhoud/i240-warden-concept.md": {

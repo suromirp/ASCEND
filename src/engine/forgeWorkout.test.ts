@@ -531,3 +531,12 @@ describe('de overige calisthenicsladders in Ruilen (F4f)', () => {
     }
   });
 });
+
+describe('swapScore zonder primary (I-240 stap 1)', () => {
+  it('telt een gedeelde kuit bij de zittende kuitheffing één keer, niet ook als helper', () => {
+    const seated = exerciseById('seated-calf-raise')!;
+    expect(seated.primary).toEqual([]);
+    // 1 hoofdspier maal 3, geen helper, zelfde patroon 4, zelfde beenbelasting 1.
+    expect(swapScore(seated, seated)).toBe(3 + 4 + 1);
+  });
+});
