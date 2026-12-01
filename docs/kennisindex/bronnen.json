@@ -5333,6 +5333,14 @@
    "vultAan": [
     "docs/beslissingen/2026-11-21-zuinige-stand.md"
    ]
+  },
+  "docs/onderhoud/test-lopen-beginner.md": {
+   "onderwerpen": [
+    "lopen-en-tests",
+    "planning"
+   ],
+   "kern": "Testverslag van een beginner zonder loopervaring met een 5 km doel in 10 weken: start, planning, pijn, ziekte en wat de app daarbij zei.",
+   "stand": "achtergrond"
   }
  }
 }
