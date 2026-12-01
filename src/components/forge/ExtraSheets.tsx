@@ -62,7 +62,7 @@ export function AddExtraSheet({ inWorkout, onPick, onClose }: { inWorkout: reado
 }
 
 // Na Afronden, als je een oefening erbij deed: één vraag. Ja is het Akkoord (de bestaande toevoeging), Nee en sluiten
-// laten het plan zoals het is. Is de training vol, dan zegt het blad dat en is er alleen Begrepen.
+// laten het plan zoals het is. Past er niets meer bij of hoort hij er al bij, dan zegt het blad dat en is er alleen Begrepen.
 export function MoreSheet({ question, onYes, onDone }: { question: MoreQuestion; onYes: () => Promise<unknown>; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -81,10 +81,11 @@ export function MoreSheet({ question, onYes, onDone }: { question: MoreQuestion;
     }
   }
   return (
-    <ForgeSheet title={canAsk ? 'Vaker in deze training?' : 'Deze training is vol'} sub={text.sub} onClose={onDone}>
+    <ForgeSheet title={text.title} sub={text.sub} onClose={onDone}>
       {(close) => (
         <div className="flex flex-col gap-3">
           {text.fullLine && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{text.fullLine}</p>}
+          {text.planLine && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{text.planLine}</p>}
           {failed && <p role="status" className="text-xs leading-snug" style={{ color: 'var(--color-warning)' }}>{failed}</p>}
           {canAsk && !failed ? (
             <div className="flex gap-3">

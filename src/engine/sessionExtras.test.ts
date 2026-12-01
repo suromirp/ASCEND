@@ -12,13 +12,18 @@ import {
   extraSlotId,
   extraSlotsFor,
   isExtraSlot,
+  canPickExtra,
   MAX_SESSION_EXTRAS,
   moreQuestion,
   moreQuestionText,
   normalizeSessionExtras,
   planExtra,
+  sessionSlotsWith,
+  stepTarget,
+  takenIds,
   withMoreAccepted,
 } from './sessionExtras';
+import { MAX_ADDED_TEMPLATES } from './addedExercises';
 
 // I-237, besluit 2026-12-01-oefening-erbij-in-sessie. Nagemaakte training, geen echte data.
 const ctx: PlanContext = { logs: [], templates: [], bodyKg: 80, settings: resolveStrengthSettings(undefined), date: '2026-12-01', modelOn: true };
@@ -130,5 +135,69 @@ describe('na Afronden: Vaker in deze training?', () => {
     expect(q.fits.map((e) => e.id)).toEqual(['face-pull']);
     expect(q.full.map((e) => e.id)).toEqual(['dumbbell-curl']);
     expect(withMoreAccepted(model, 'upper', ids, q).addedExercises).toEqual({ upper: ['plank', 'dead-bug', 'face-pull'] });
+  });
+});
+
+describe('ruilen van een oefening erbij (Warden I-237)', () => {
+  const swapped = [ex('erbij:face-pull', 'dumbbell-curl', [row('work', true)])];
+  it('de vraag noemt wat je echt deed, en Ja zet die erin', () => {
+    const q = moreQuestion(swapped, undefined, 'upper', ['upper'])!;
+    expect(q.fits.map((e) => e.id)).toEqual(['dumbbell-curl']);
+    expect(withMoreAccepted(undefined, 'upper', ['upper'], q).addedExercises).toEqual({ upper: ['dumbbell-curl'] });
+  });
+  it('de oefening van de plek blijft bezet: geen tweede plek erbij:X', () => {
+    expect(takenIds(swapped, ['face-pull'])).toEqual(['dumbbell-curl', 'face-pull']);
+    expect(canPickExtra('face-pull', swapped, ['face-pull'])).toBe(false);
+    expect(canPickExtra('plank', swapped, ['face-pull'])).toBe(true);
+    const { near, rest } = extraChoices(takenIds(swapped, ['face-pull']));
+    expect([...near, ...rest].map((e) => e.id)).not.toContain('face-pull');
+  });
+  it('twee plekken met dezelfde oefening: één keer in de vraag', () => {
+    const q = moreQuestion([...swapped, ex('erbij:dumbbell-curl', 'dumbbell-curl', [row('work', true)])], undefined, 'upper', ['upper'])!;
+    expect(q.fits.map((e) => e.id)).toEqual(['dumbbell-curl']);
+  });
+});
+
+describe('Stap lichter en zwaarder op een oefening erbij (Warden I-237)', () => {
+  const workout = [...planWorkout([], ctx), planExtra('goblet-squat', ctx, [])!];
+  it('met de oefeningen erbij vindt de stap het voorschrift; zonder niet (de fout)', () => {
+    expect(stepTarget([], workout, 'erbij:goblet-squat', 'front-squat')).toBeUndefined();
+    const step = stepTarget(sessionSlotsWith([], ['goblet-squat']), workout, 'erbij:goblet-squat', 'front-squat')!;
+    expect(step.prescription.id).toBe('erbij:goblet-squat');
+    expect(step.to).toBe('front-squat');
+    // Terug naar de eigen oefening van de plek.
+    expect(stepTarget(sessionSlotsWith([], ['goblet-squat']), workout, 'erbij:goblet-squat', 'goblet-squat')!.to).toBeNull();
+  });
+  it('met Lichter zijn ook de oefeningen erbij lichter', () => {
+    const plain = sessionSlotsWith([], ['goblet-squat']);
+    expect(sessionSlotsWith([], ['goblet-squat'], 'standaard')).not.toEqual(plain);
+  });
+});
+
+describe('na Afronden: eerlijke tekst als het niet past (Warden I-237)', () => {
+  it('twintig andere trainingen met toevoegingen: zegt dat, niet "al 3 toevoegingen"', () => {
+    const ids = Array.from({ length: MAX_ADDED_TEMPLATES }, (_, i) => `t${i}`);
+    const model = { addedExercises: Object.fromEntries(ids.map((id) => [id, ['plank']])) };
+    const q = moreQuestion([ex('erbij:face-pull', 'face-pull', [row('work', true)])], model, 'upper', [...ids, 'upper'])!;
+    expect(q.fits).toEqual([]);
+    expect(q.fullBecause).toBe('trainingen');
+    const text = moreQuestionText(q);
+    expect(text.fullLine).toBe(`Je hebt al bij ${MAX_ADDED_TEMPLATES} trainingen oefeningen toegevoegd. ${exerciseById('face-pull')!.name} past er niet meer bij.`);
+    expect(text.title).toBe('Er past niets meer bij');
+  });
+  it('vol in deze training: de titel zegt vol', () => {
+    const q = moreQuestion([ex('erbij:face-pull', 'face-pull', [row('work', true)])], { addedExercises: { upper: ['plank', 'dead-bug', 'side-plank'] } }, 'upper', ['upper'])!;
+    expect(q.fullBecause).toBe('training');
+    expect(moreQuestionText(q).title).toBe('Deze training is vol');
+  });
+  it('al in het plan van de training (vandaag weggevallen): geen toevoeging, wel gezegd', () => {
+    const planSlots = [{ id: 'back-squat', exerciseName: 'Barbell Back Squat' }, { id: 'face-pull', exerciseName: 'Face Pull' }];
+    const q = moreQuestion([ex('erbij:face-pull', 'face-pull', [row('work', true)])], undefined, 'upper', ['upper'], planSlots)!;
+    expect(q.fits).toEqual([]);
+    expect(q.inPlan.map((e) => e.id)).toEqual(['face-pull']);
+    expect(withMoreAccepted(undefined, 'upper', ['upper'], q)).toEqual({});
+    const text = moreQuestionText(q);
+    expect(text.title).toBe('Hoort er al bij');
+    expect(text.planLine).toBe(`${exerciseById('face-pull')!.name} hoort al bij deze training. Je plan houdt hem.`);
   });
 });

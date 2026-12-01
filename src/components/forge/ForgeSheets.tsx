@@ -26,7 +26,7 @@ import { MachineWeightsForgeSheet } from './MachineWeights';
 import { NoteSheet } from './ExerciseSheets';
 import { FinishSheet } from './FinishSheet';
 import { MoreSheet } from './ExtraSheets';
-import { moreQuestion, withMoreAccepted, type MoreQuestion } from '../../engine/sessionExtras';
+import { questionAfterSave, withMoreAccepted, type MoreQuestion } from '../../engine/sessionExtras';
 import { AwaySheet, DiscardSheet, ExerciseMenuSheet, RirSheet, RowMenuSheet, SpotterSheet, SwapSheet, WorkoutMenuSheet } from './ForgeMenus';
 import { reportIfGone, settleWithOwnNotice } from '../../state/logSave';
 import { forgeLogInput } from './forgeFinishLog';
@@ -71,6 +71,8 @@ interface ForgeSheetsProps {
   removeAddedExercise: (slot: string) => void;
   // Een oefening erbij weer weghalen, zolang er geen set van is afgevinkt (engine/sessionExtras.ts).
   removeExtra: (slot: string) => void;
+  // De voorschriften van het plan van deze training: een oefening erbij die daar al in staat, wordt geen toevoeging.
+  planSlots: readonly ExercisePrescription[];
   undoStepSwap: (slot: string) => Promise<unknown>;
   saveStrength: (next: ReturnType<typeof useAppData>['settings']['strengthModel']) => void;
   startedAt: number | null;
@@ -250,7 +252,7 @@ export function ForgeSheets(p: ForgeSheetsProps) {
             if (saved && !readOnly && calibrationDone(workout)) void updateSettings({ strengthModel: { ...settings.strengthModel, calibratedAt: extra.doneOn } }).catch(() => undefined);
             p.dropDraft();
             if (saved) {
-              const question = readOnly ? undefined : moreQuestion(workout, settings.strengthModel, template.id, templates.map((t) => t.id));
+              const question = questionAfterSave(saved, readOnly, workout, settings.strengthModel, template.id, templates.map((t) => t.id), p.planSlots);
               if (question) {
                 setMore(question);
                 sh.setFinishing(false);

@@ -77,6 +77,11 @@ export function sessionExtrasOf(restored: Pick<WorkoutDraft, 'extra'> | undefine
   return normalizeSessionExtras(restored?.extra);
 }
 
+// Het veld in het concept: alleen als je er een erbij zette, zodat een concept zonder ze eruitziet als voorheen.
+export function draftExtraField(extra: readonly string[]): Pick<WorkoutDraft, 'extra'> {
+  return extra.length > 0 ? { extra: [...extra] } : {};
+}
+
 // Het laatste moment van handelen in een concept: het bewaarde moment, of de laatst afgevinkte set, of het wegschrijven.
 export function lastActionOfDraft(d: Partial<WorkoutDraft>, startedAt: number): number {
   const ticks = (d.exercises ?? []).flatMap((e) => e.rows.map((r) => r.doneAt)).filter((t): t is number => typeof t === 'number' && Number.isFinite(t));
