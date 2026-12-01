@@ -729,3 +729,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-01 | Lookout I-234 (borstpersen met schijven) | tester | sonnet | 109k tok | 3 min | beide oefeningen vindbaar, tekening, maten en console groen; gestart als claude met tester.md omdat het roltype niet geregistreerd was |
 | 2026-12-01 | Warden plan I-235 (correctie en ander toestel) | reviewer | opus | 143k tok | 3,7 min | niet akkoord tot zes Moet-punten erin staan; oordeel in docs/onderhoud/i235-warden-plan.md; gestart als claude met reviewer.md |
 | 2026-12-01 | Coördinator: I-232 en I-234 gecontroleerd en gesquasht, I-239 zoom, I-238 Inbox | coördinator zelf | sonnet | schatting 400k tok | schatting 3 uur, grotendeels wachten | zes falende tests van I-234 zelf hersteld; kaart:vergelijk 15 min per run |
+| 2026-12-01 | Scout planners I-240 | sportwetenschapper | sonnet | 111k tok | 1,5 min | rapport in scratchpad; helpcentra deels 403 |
