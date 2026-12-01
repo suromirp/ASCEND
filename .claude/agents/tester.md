@@ -28,3 +28,5 @@ Controleer ook, met een korte zoekopdracht op de gewijzigde bestanden:
 - geen identificerende persoonsgegevens (naam, woonplaats, adres).
 
 Rapporteer: per stap groen of rood met de eerste relevante foutmelding, wat je bekeken hebt, en eerlijk wat je niet kon controleren. Herstel niets zelf.
+
+Speel je een profiel ("test als ..."), volg dan eerst de skill `.claude/skills/testpersoon/SKILL.md`: start, kit, standen, naspelen en valkuilen staan daar.
