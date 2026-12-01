@@ -26,6 +26,7 @@ import { chainTouch, type SyncTouch } from '../engine/undoGuard';
 import type { RecentPlanChange } from '../models/planChange';
 import { todayISO } from '../utils/dates';
 import { makeId } from '../utils/id';
+import { setCalmStart } from '../engine/calmStart';
 import { setDurationAdjustments, setRecentSessionMaxima, recentSessionMaxima, setLearnedDurations, setFixedSessionMinutes, setAmbition, setKindAmounts, setStartBuild, resolveVariantDuration } from '../engine/substitutions';
 import { durationScopeFor } from '../engine/durationScope';
 import { syncProgramHorizon, type ProgramHorizonResult } from '../storage/database';
@@ -101,6 +102,7 @@ export function setPlanningRegisters(program: Program | null, tpls: SessionTempl
   setAmbition(scope.ambition);
   setKindAmounts(scope.kindAmounts);
   setStartBuild(scope.startBuild);
+  setCalmStart(scope.calmStart);
 }
 
 // Always as stored. A proposal's preview never sets these to values you did

@@ -16,6 +16,7 @@ import { reentryAdjustments } from './reentry';
 import { learnedStrengthDurations } from './durationLearning';
 import { parseKindAmounts } from './kindAmount';
 import { resolveStartBuild } from './beginnerStart';
+import { parseCalmStart } from './calmStart';
 
 export interface DurationSettings {
   ambition?: Ambition;
@@ -28,6 +29,8 @@ export interface DurationSettings {
   // en de rem na de start zonder logs.
   beginnerBuild?: unknown;
   beginnerLadder?: unknown;
+  // De rustige instap met een doel (engine/calmStart.ts): de startmaandag uit je antwoord in de start.
+  calmStart?: unknown;
 }
 
 export function durationScopeFor(settings: DurationSettings, logs: SessionLog[], templates: SessionTemplate[], program: Program | null | undefined, today: string): Required<Omit<DurationScope, 'hardSameDay' | 'longRunThenLegs' | 'testRest' | 'legFactor'>> {
@@ -37,5 +40,6 @@ export function durationScopeFor(settings: DurationSettings, logs: SessionLog[],
     learnedDurations: learnedStrengthDurations(templates, logs, settings.sessionDurationEstimates),
     kindAmounts: parseKindAmounts(settings.kindAmount).value ?? {},
     startBuild: resolveStartBuild(settings),
+    calmStart: parseCalmStart(settings.calmStart) ?? null,
   };
 }

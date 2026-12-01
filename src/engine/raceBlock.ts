@@ -59,6 +59,7 @@ import { templateSport } from './sports';
 import { idHasRole } from './templateRoles';
 import { effectivePriority, isPlanned, goalDetailsOf, goalKindOf, goalRecoveryDays, goalTaperDays, goalPlanRole, isRaceGoal, type GoalPlanRole } from './goalLabels';
 import type { GoalPriority } from '../models/goals';
+import { calmLongRunCap, calmTemplateFor, calmWeekOf, currentCalmStart } from './calmStart';
 
 // Waar het label van een doel en de oude rol gelezen worden staat in goalLabels.ts.
 export { goalPlanRole, isRaceGoal };
@@ -279,6 +280,7 @@ export function applyRaceBlocks(
   const remove: PlannedSession[] = [];
   const add: PlannedSession[] = [];
   const raceDates = new Set(blocks.map((b) => b.raceDate));
+  const calmStart = currentCalmStart();
 
   for (const s of open) {
     // A race whose goal moved or went: out of the plan.
@@ -291,6 +293,20 @@ export function applyRaceBlocks(
     // that one, so it goes back to hills, intervals or hills with descending
     // when the week has room again or the block is gone.
     const asSaturday = s.templateId === QUIET_TEMPLATE_ID && s.blockQuiet;
+    // De rustige instap met een doel (engine/calmStart.ts): de eerste twee weken niets hards, de lange duurloop begrensd.
+    const calmWeek = calmWeekOf(calmStart, s.scheduledDate);
+    if (calmWeek !== undefined) {
+      const calm = calmTemplateFor(asSaturday ? HILLS_TEMPLATE_ID : s.templateId);
+      const to = calm !== s.templateId && byId.has(calm) ? calm : s.templateId;
+      const cap = calmLongRunCap(to, calmWeek);
+      const minutes = cap !== undefined ? Math.min(s.plannedMinutes ?? cap, cap) : s.plannedMinutes;
+      if (to !== s.templateId || minutes !== s.plannedMinutes) {
+        const { blockQuiet: _quiet, plannedMinutes: _minutes, ...rest } = s;
+        void _quiet; void _minutes;
+        update.set(s.id, { ...rest, templateId: to, ...(minutes !== undefined ? { plannedMinutes: minutes } : {}) });
+      }
+      continue;
+    }
     const target = templateForRaceBlock(asSaturday ? HILLS_TEMPLATE_ID : s.templateId, s.scheduledDate, blocks, program, byId.has(QUIET_TEMPLATE_ID) ? qualityOf(s.scheduledDate) : undefined);
     if (target !== s.templateId && known(target)) {
       const { blockQuiet: _quiet, ...rest } = s;
