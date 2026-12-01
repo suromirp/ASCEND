@@ -116,6 +116,7 @@ Nieuwste eerst. Van deze besluiten geldt alleen nog wat achter "Geldt nog" staat
 ## Onderzoek, ontwerpen en verslagen
 
 - [onderhoud/i235-sherpa.md](../onderhoud/i235-sherpa.md): I-235: verslag van de bouwer van Dit was eigenlijk (selector effectiveStrengthData, opslag in één transactie, schoonmaak bij import, bewakingstest) en het blok Ook op een ander toestel, met de zes Moet-punten van Warden, de controles en wat open staat.
+- [onderhoud/i240-warden-concept.md](../onderhoud/i240-warden-concept.md): Review van Warden op het concept Forge zonder vast schema (I-240): eerst herzien. Er bestaat al een krachtblok (StrengthProgramStrategy) dat het concept niet noemt, de naad moet ook withProgramExercises raken, nieuwe sjablonen liever afgeleid, en de spierkaart heeft één bron nodig.
 - [onderhoud/sherpa-kleine-woorden.md](../onderhoud/sherpa-kleine-woorden.md): I-149, I-152, I-153: RPE 3-4, RIR en rustdag volgen de instellingen Woorden en Op je rustdag. Wat veranderde, welk kaartverschil en wat bewust bleef staan.
 - [onderzoek/Afbeeldingen bij oefeningen.md](../onderzoek/Afbeeldingen%20bij%20oefeningen.md): Welke vrije bronnen voor plaatjes bij oefeningen bruikbaar zijn in een openbare repo en offline, met de dekking en een advies.
 - [onderzoek/Bronnen bij de uitleg van oefeningen, batch 1.md](../onderzoek/Bronnen%20bij%20de%20uitleg%20van%20oefeningen,%20batch%201.md): Waar de uitleg van twintig oefeningen uit het demoprogramma en de Dip op rust; geen bron is nagelezen.

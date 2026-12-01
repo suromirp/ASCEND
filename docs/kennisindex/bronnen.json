@@ -5499,6 +5499,14 @@
    ],
    "kern": "Voorgesteld, nog niet aangenomen: Forge kiest oefeningen per patroonslot met vaste regels, anker blijft en hulp wisselt per blok als voorstel, indelingen voor 2 tot 5 dagen, en wie niets kiest houdt het vaste schema.",
    "stand": "achtergrond"
+  },
+  "docs/onderhoud/i240-warden-concept.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Review van Warden op het concept Forge zonder vast schema (I-240): eerst herzien. Er bestaat al een krachtblok (StrengthProgramStrategy) dat het concept niet noemt, de naad moet ook withProgramExercises raken, nieuwe sjablonen liever afgeleid, en de spierkaart heeft één bron nodig.",
+   "stand": "achtergrond"
   }
  }
 }
