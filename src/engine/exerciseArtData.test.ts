@@ -21,10 +21,10 @@ describe('de koppeling van oefeningen aan tekeningen', () => {
   });
 
   // De vier oefeningen van enkel en evenwicht (docs/beslissingen/2026-11-11-enkel-evenwicht.md) hebben een eigen tekening.
-  it('telt 103 exacte, 32 varianten en 24 oefeningen zonder tekening (12 van de calisthenicsladders; de 23 stappen van F4f en de 4 evenwichtsoefeningen hebben een eigen tekening)', () => {
+  it('telt 103 exacte, 34 varianten en 24 oefeningen zonder tekening (12 van de calisthenicsladders; de 23 stappen van F4f en de 4 evenwichtsoefeningen hebben een eigen tekening)', () => {
     const links = Object.values(EXERCISE_ART);
     expect(links.filter((l) => l.match === 'zeker')).toHaveLength(103);
-    expect(links.filter((l) => l.match === 'variant')).toHaveLength(32);
+    expect(links.filter((l) => l.match === 'variant')).toHaveLength(34);
     expect(EXERCISES.filter((e) => !EXERCISE_ART[e.id])).toHaveLength(24);
     expect(new Set(links.map((l) => l.slug)).size).toBe(116);
   });

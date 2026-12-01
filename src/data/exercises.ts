@@ -422,6 +422,16 @@ export const EXERCISES: Exercise[] = [
     'Let op: stel de zitting zo in dat de handgrepen op borsthoogte zijn.',
     'Vaak fout: je schouders naar voren laten rollen.',
   ]),
+  ex('machine-chest-press-plates', 'Plate-Loaded Machine Chest Press', ['Plate Loaded Chest Press', 'Plate-Loaded Chest Press', 'Borstpers met schijven'], ['chest'], ['front_delts', 'triceps'], 'machine_plates', 'push_horizontal', false, [
+    'Doen: duw de handgrepen naar voren en laat gecontroleerd terugkomen.',
+    'Let op: laad de schijven aan beide kanten gelijk.',
+    'Vaak fout: de schijven laten terugvallen in plaats van afremmen.',
+  ]),
+  ex('vertical-chest-press-plates', 'Plate-Loaded Vertical Chest Press', ['Vertical Chest Press'], ['chest'], ['front_delts', 'triceps'], 'machine_plates', 'push_horizontal', false, [
+    'Doen: zit rechtop en duw de handgrepen op borsthoogte naar voren, laat gecontroleerd terugkomen.',
+    'Let op: de armen bewegen los van elkaar, dus laad de schijven aan beide kanten gelijk en duw met beide even hard.',
+    'Vaak fout: de schijven laten terugvallen in plaats van afremmen.',
+  ]),
   ex('cable-fly', 'Horizontal Cable Fly', ['Cable Chest Fly', 'Cable Crossover', 'Standing Cable Fly', 'Kabel fly', 'Cable Fly'], ['chest'], ['front_delts'], 'cable', 'isolation_upper', false, [
     'Doen: met licht gebogen ellebogen breng je de handgrepen in een boog naar elkaar.',
     'Let op: voel de rek in je borst.',

@@ -80,6 +80,8 @@ export const EXERCISE_ART: Record<string, ExerciseArtLink> = {
   'close-grip-bench-press': z('close-grip-bench-press'),
   'push-up': z('push-up'),
   'machine-chest-press': z('machine-chest-press'),
+  'machine-chest-press-plates': v('machine-chest-press', 'een ander toestel'),
+  'vertical-chest-press-plates': v('machine-chest-press', 'een ander toestel'),
   'cable-fly': z('cable-fly'),
   'pec-deck-fly': z('pec-deck'),
   dip: v('dip', 'op een toestel dat je helpt, op je knieën'),

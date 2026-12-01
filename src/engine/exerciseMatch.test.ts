@@ -43,7 +43,7 @@ describe('the exercise list itself', () => {
   });
 
   it('does not take a doubtful name for an exercise', () => {
-    for (const name of ['Barbell Split Squat', 'Barbell Reverse Lunge', 'Kettlebell Goblet Squat', 'Cable Lateral Raise', 'Cable Rope Hammer Curl', 'Dumbbell Overhead Triceps Extension', 'Barbell Shrug', 'Machine Chest Press (Plate Loaded)', 'Tempo Squat', 'French Press', 'Toe Raise', 'Calf Raise']) {
+    for (const name of ['Barbell Split Squat', 'Barbell Reverse Lunge', 'Kettlebell Goblet Squat', 'Cable Lateral Raise', 'Cable Rope Hammer Curl', 'Dumbbell Overhead Triceps Extension', 'Barbell Shrug', 'Tempo Squat', 'French Press', 'Toe Raise', 'Calf Raise']) {
       expect(matchExercise(name), name).toBeUndefined();
     }
   });
