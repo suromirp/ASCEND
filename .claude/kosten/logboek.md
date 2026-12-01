@@ -740,3 +740,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-01 | Scout weekindeling en split I-240 | sportwetenschapper | opus | schatting 250k tok | ongeveer 11 min | losse chat; drie keuzes voor de eigenaar |
 | 2026-12-01 | Bundel vijf testrapporten tot Inbox | helper | sonnet | 114k tok | 1,4 min | I-242 tot I-255, negen werkwijze-lessen in skill testpersoon |
 | 2026-12-01 | I-244 loopdoel zonder bergtocht, I-242 rustige instap met een doel | Sherpa (ontwikkelaar) | opus | schatting 900k tok | ongeveer 70 min | tak claude/i244-loopplan; golden C bewoog (acht zondagen), A en D stil |
+| 2026-12-01 | I-243 pijn stuurt bij (klacht uit log, PAIN-SPOT, Waar?, schouder) | Sherpa | opus | schatting 600k tok | ongeveer 70 min | geen helpers; Warden en Lookout nog te doen |

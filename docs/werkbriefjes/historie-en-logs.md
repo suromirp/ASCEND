@@ -39,6 +39,5 @@ De regel dat historie nooit herschreven wordt, de zes uitzonderingen op verzoek 
 - Nooit laten bewegen: `src/storage/planGolden.test.ts`. Tekstkaart (`npm run kaart:vergelijk`) alleen als een scherm verandert.
 
 ## Lees verder
-- `docs/architectuur/historie-en-logs.md`
-- `docs/beslissingen/2026-10-22-garmin-is-leidend.md`, `docs/beslissingen/2026-10-25-correcties-uit-intervals.md`
+- `docs/architectuur/historie-en-logs.md`, `docs/beslissingen/2026-10-22-garmin-is-leidend.md`, `docs/beslissingen/2026-10-25-correcties-uit-intervals.md`
 - `docs/beslissingen/2026-11-01-niet-doorgegaan.md`, `docs/beslissingen/2026-10-29-dag-van-een-training.md`

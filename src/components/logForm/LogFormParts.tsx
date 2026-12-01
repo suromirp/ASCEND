@@ -164,9 +164,9 @@ export function RpeChoice({ value: rpe, onChange, planRpe, peak, steps = [], not
   );
 }
 
-// De pijnvraag: bij elke loop en wandeling, en bij kracht die zwaar is voor de benen.
+// De pijnvraag: bij elke loop, wandeling en krachttraining.
 export function PainField({ form, template }: Part) {
-  return asksPain(template) ? <PainReportFields value={form.values.painReports} onChange={form.setPainReports} /> : null;
+  return asksPain(template) ? <PainReportFields value={form.values.painReports} onChange={form.setPainReports} onWhereMissing={form.setPainWhereMissing} /> : null;
 }
 
 export function LegsField({ form, template }: Part) {

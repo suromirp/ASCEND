@@ -9,7 +9,7 @@ const advice = (id: string, ruleId: string, relatedLogId?: string, priority = 1)
 
 describe('oneVoicePerLog', () => {
   it('de vaste volgorde: een nieuwe testpoging, dan rust na zwaar, dan twee keer licht', () => {
-    expect(VOICE_RANK).toEqual(['TEST-RETRY', 'HARD-THEN-SPACE', 'LIGHT-TWICE']);
+    expect(VOICE_RANK).toEqual(['PAIN-SPOT', 'TEST-RETRY', 'HARD-THEN-SPACE', 'LIGHT-TWICE']);
   });
 
   it('twee adviezen voor hetzelfde log worden er één: de belangrijkste wint, ongeacht de volgorde van binnenkomst', () => {
