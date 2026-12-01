@@ -5333,6 +5333,13 @@
    "vultAan": [
     "docs/beslissingen/2026-11-21-zuinige-stand.md"
    ]
+  },
+  "docs/onderhoud/test-forge-calisthenics.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Test van Forge als thuistrainer met calisthenics over tien weken: pull-up ontbreekt in het plan, schouderklacht wordt elleboog, 75 minuten bij 40, push-upladders lopen uiteen; stapvoorstel en vakantievoorstel werken goed.",
+   "stand": "achtergrond"
   }
  }
 }
