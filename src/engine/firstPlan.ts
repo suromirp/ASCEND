@@ -30,6 +30,7 @@ import { adviceDays, chooseWeekShape, isStrengthTemplateId, type StartGoalKind }
 import { DIRECTIONS, type DirectionId } from '../data/directions';
 import { directionChangeLines } from './directionChange';
 import { budgetFor } from './weekBudget';
+import { CALM_START_LINE } from './calmStart';
 import { beginnerStartLine, beginnerWeekOneLine, isBeginnerStart, LADDER_CONSENT, WALK_JOG_LINE } from './beginnerStart';
 import { kindForShelter, SHELTER_ADVICE, type TrekShelter } from './trekShelter';
 
@@ -69,8 +70,8 @@ function directionOfStart(goal: StartGoalKind): DirectionId | undefined {
 export type StartStep = 'goal' | 'target' | 'shelter' | 'race' | 'date' | 'days' | 'which' | 'strength' | 'beginner';
 
 // De vragen die bij dit doel horen, in volgorde: tocht of wedstrijd, de afstand alleen voor een
-// wedstrijd, de datum alleen met een doel. Bij een richting de beginnersvraag, behalve als je
-// geschiedenis het al zegt (`hasHistory`).
+// wedstrijd, de datum alleen met een doel. De beginnersvraag, behalve als je geschiedenis het al zegt
+// (`hasHistory`): bij een richting de beginnersstart, bij een doel de rustige instap (engine/calmStart.ts, I-242).
 export function startSteps(goal: StartGoalKind, hasGoal = false, hasHistory = false): StartStep[] {
   // A goal that is already there (set by hand before the first plan) stays as
   // it is: only the week is asked.
@@ -84,7 +85,7 @@ export function startSteps(goal: StartGoalKind, hasGoal = false, hasHistory = fa
     ...(goal === 'trek' ? (['shelter'] as StartStep[]) : []),
     ...(direction ? [] : (['date'] as StartStep[])),
     'days', 'which', 'strength',
-    ...(direction && !hasHistory ? (['beginner'] as StartStep[]) : []),
+    ...(!hasHistory ? (['beginner'] as StartStep[]) : []),
   ];
 }
 
@@ -153,6 +154,9 @@ export interface FirstPlanSetup {
     direction?: DirectionId; directionStart?: string; beginnerStart?: 'ja' | 'nee'; beginnerBuild?: 'licht'; beginnerLadder?: 'agreed';
     // De antwoorden uit de start die een instelling met een advies zetten (AppSettings.startChoices).
     startChoices: { beginnerStart?: 'ja' | 'nee' };
+    // Met een doel: de rustige instap als je zei dat je weinig sportte (engine/calmStart.ts). Altijd mee: een nieuwe
+    // start zonder dat antwoord haalt een oude instap weg.
+    calmStart: string | undefined;
   };
   allowedDays: Weekday[];
   strategy: StrengthProgramStrategy | null;
@@ -253,6 +257,8 @@ export function buildFirstPlan(answers: StartAnswers, templates: SessionTemplate
   // Wordt dit een beginnersstart? Je antwoord, of zonder antwoord Automatisch met je logs.
   const beginnerAnswer = direction && answers.beginner !== undefined ? (answers.beginner ? 'ja' as const : 'nee' as const) : undefined;
   const beginner = !!direction && isBeginnerStart(beginnerAnswer ?? known.beginnerStart, known.logs ?? [], startDate);
+  // Met een doel en Ja op de beginnersvraag: de eerste twee weken rustig (engine/calmStart.ts, I-242).
+  const calm = !direction && !existing && answers.beginner === true;
 
   const strengthIds = week.kept.filter(isStrengthTemplateId);
   const strategy: StrengthProgramStrategy | null = answers.strength && strengthIds.length > 0
@@ -280,6 +286,7 @@ export function buildFirstPlan(answers: StartAnswers, templates: SessionTemplate
       ...(beginner && direction !== 'easy' ? [beginnerStartLine(startDate, startDate) ?? ''] : []),
       // Heel licht (het advies) hoort bij dit Akkoord: wandelen en dribbelen in de start (engine/beginnerStart.ts).
       ...(beginner ? [WALK_JOG_LINE, beginnerWeekOneLine(week.kept) ?? ''] : []),
+      ...(calm ? [CALM_START_LINE] : []),
       ...(direction ? ['Je week bestaat uit kracht en lopen. Andere sporten die je doet tellen straks gewoon mee.'] : []),
       ...week.notes,
       // I-148: met een doel met een datum stemt het weekvoorschrift bij elke opening de vervolgweken af (een rustige
@@ -308,6 +315,7 @@ export function buildFirstPlan(answers: StartAnswers, templates: SessionTemplate
       // Wat je hier koos is jouw keuze, geen afwijking van het advies (engine/settingsDiff.ts#fromStart). Altijd mee,
       // ook leeg: een nieuwe start vervangt wat een vorige start koos.
       startChoices: beginnerAnswer ? { beginnerStart: beginnerAnswer } : {},
+      calmStart: calm ? startDate : undefined,
     },
     allowedDays: answers.allowedDays.filter((d) => d >= 1 && d <= 7).map((d) => WEEKDAY_KEYS[d - 1]),
     strategy,

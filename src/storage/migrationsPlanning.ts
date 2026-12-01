@@ -8,6 +8,7 @@ import { parseTrekPlace } from '../engine/trek';
 import { parseWeekShape, type WeekShape } from '../engine/sports';
 import { parseDirection, parseDirectionStart } from '../engine/direction';
 import { resolveWeekBudget } from '../engine/weekBudget';
+import { parseCalmStart } from '../engine/calmStart';
 import type { LeavePeriod } from '../models/leave';
 import { isRecord } from '../utils/guards';
 import { isNoGymDetails } from '../engine/noGymDetails';
@@ -133,6 +134,14 @@ export function migrateStartChoices(raw: unknown): { value?: { beginnerStart?: '
     else skipped++;
   }
   return { value, skipped };
+}
+
+// De rustige instap met een doel (AppSettings.calmStart, engine/calmStart.ts, I-242): alleen een echte maandag blijft
+// over, de rest wordt weggelaten en geteld. Een oud bestand zonder dit veld importeert zoals het was: dan geen
+// rustige instap, zoals voor I-242. Het schemanummer blijft staan (optioneel en additief).
+export function migrateCalmStart(raw: unknown): { value?: string; skipped: number } {
+  const value = parseCalmStart(raw);
+  return value ? { value, skipped: 0 } : { skipped: 1 };
 }
 
 // Zonder doel, de keuzes rond golven (docs/beslissingen/2026-10-31-zonder-doel-beginnersstart.md):

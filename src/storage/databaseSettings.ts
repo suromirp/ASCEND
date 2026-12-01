@@ -387,6 +387,11 @@ export interface AppSettings {
   // daarop staat is het jouw keuze, geen afwijking van het advies (engine/settingsDiff.ts#fromStart, backlog Q).
   // Een nieuwe start vervangt het. Optional and additive; cleaned on import (migrationsPlanning.ts#migrateStartChoices).
   startChoices?: { beginnerStart?: 'ja' | 'nee' };
+  // De rustige instap met een doel (engine/calmStart.ts, I-242): de startmaandag van een plan met een doel waarbij je
+  // in de start zei dat je weinig sportte of terugkomt. De eerste twee weken vanaf hier niets hards en een kortere lange
+  // duurloop. Alleen gezet door je antwoord in de start; een nieuwe start vervangt het. Optional and additive; cleaned
+  // on import (migrationsPlanning.ts#migrateCalmStart).
+  calmStart?: string;
   // De instelling Golven zonder doel (engine/waves.ts#resolveWaveSettings): de lengte (3, 4 of 6
   // weken; absent = 4) en of de laatste week lichter is (absent = ja). Optional and additive.
   waves?: { length?: 3 | 6; lightWeek?: false; review?: false; weeksForStep?: number };

@@ -1175,7 +1175,7 @@ describe('waitForEarlierSave: Opslaan weer aan zodra de eerdere poging klaar is 
     expect(forgeExitLabel('failed')).toBe(HOW_TEXT.cancel);
     expect(forgeExitLabel(undefined)).toBe(HOW_TEXT.cancel);
     expect(finishSrc).toContain('{forgeExitLabel(outcomeKind)}');
-    expect(finishSrc).toContain('disabled={saving || waiting || tooShort}');
+    expect(finishSrc).toContain('disabled={saving || waiting || tooShort || painWhere}');
     expect(finishSrc).not.toContain('>Annuleren<');
   });
 });

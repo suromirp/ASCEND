@@ -26,6 +26,8 @@ export interface RowContext {
   // Er staan krachttrainingen in de planning.
   strengthTrainings: boolean;
   longSundayVisible: boolean;
+  // De rustige instap met een doel loopt nog (engine/calmStart.ts#calmStartOpen).
+  calmStart?: boolean;
   // Er is geen doel op Ascend: dan geldt een richting met een weekbudget.
   noGoal: boolean;
   // Twee trainingen op een dag mag.

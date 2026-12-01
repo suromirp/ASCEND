@@ -40,6 +40,7 @@ import { rankFocusGaps } from '../engine/extraRun';
 import { raceBlocks, afterGoalWindows } from '../engine/raceBlock';
 import { needsWeather, showWeatherSwap } from '../engine/overviewSettings';
 import { mainGoal } from '../engine/mainGoal';
+import { plansHikes } from '../engine/mountainMuscles';
 import { keyFocusOf } from '../engine/keySession';
 import { answeredDays, descentClockContext } from '../engine/descentClock';
 import { calibrationContext } from '../engine/ijktocht';
@@ -82,6 +83,7 @@ export function useAdviceAndWeek(deps: {
       restDay: settings.restDay,
       planChangeLog,
       leave: settings.leavePeriods,
+      mountain: plansHikes(trainingGoals, ladder),
     };
   }, [trainingGoals, goalMilestones, goalOverviews, settings.ambition, settings.restDay, settings.leavePeriods, settings.afterMainGoal, planChangeLog]);
 

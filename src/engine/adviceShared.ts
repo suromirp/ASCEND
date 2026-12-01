@@ -154,7 +154,7 @@ export interface AdviceInputs {
   // Holidays, treks and free days (engine/leave.ts): the new test and what moves for it avoid them (rule TEST-RETRY).
   leave?: LeavePeriod[];
   // The extra training of the week (engine/extraRun.ts, rule EXTRA-SESSION).
-  extraSession?: Pick<ExtraAdviceInputs, 'gaps' | 'races' | 'ambition' | 'anchor' | 'restDay' | 'planChangeLog' | 'leave'>;
+  extraSession?: Pick<ExtraAdviceInputs, 'gaps' | 'races' | 'ambition' | 'anchor' | 'restDay' | 'planChangeLog' | 'leave' | 'mountain'>;
   // The main goal still carries the old hut default of 12 kg (rule
   // GR5-PACK-TENT, engine/gr5Profile.ts#tentPackProposal).
   tentPack?: TentPackProposal;

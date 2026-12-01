@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useAppData } from '../../../state/AppDataContext';
 import { PHASE_BASIS, PHASE_LENGTH_LIMITS, PHASE_OPBOUW, programAnchorDate, type AdjustablePhaseId, type PhaseLengthOverrides } from '../../../engine/programLayout';
 import { formatDayMonthNL } from '../../../utils/dates';
@@ -28,7 +28,8 @@ const weeks = (n: number) => `${n} ${n === 1 ? 'week' : 'weken'}`;
 // Programma: de fases tot aan je doel als één balk met een streepje voor nu, en per fase de lengte
 // met min en plus. De basis vult aan wat overblijft; wat je zelf zet staat vast
 // (storage/database.ts#syncProgramHorizon legt het programma opnieuw neer).
-export function ProgramSheet({ onClose, onRestart }: { onClose: () => void; onRestart: () => void }) {
+// `extra`: rijen die in dit blad horen (de rustige instap, I-242), onder de fases.
+export function ProgramSheet({ onClose, onRestart, extra }: { onClose: () => void; onRestart: () => void; extra?: ReactNode }) {
   const { program, settings, trainingGoals, goalMilestones } = useAppData();
   // Other phase lengths change the plan: a proposal first (usePlanSettingChange).
   const plan = usePlanSettingChange();
@@ -105,6 +106,7 @@ export function ProgramSheet({ onClose, onRestart }: { onClose: () => void; onRe
           );
         })}
       </SettingsList>
+      {extra && <SettingsList className="mt-2">{extra}</SettingsList>}
       {goalDate && Object.keys(overrides).length > 0 && (
         <div className="st-btns">
           <button type="button" className="st-btn" onClick={() => void save(undefined)}>Terug naar automatisch</button>

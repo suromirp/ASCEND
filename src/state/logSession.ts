@@ -1,6 +1,7 @@
 // ASCEND: een log schrijven na Gedaan, zonder React (de hook in logActions.ts geeft het door).
 // Besluit docs/beslissingen/2026-11-12-dubbel-log.md.
 
+import { recordPainComplaints } from '../storage/painComplaints';
 import type { SessionLog } from '../models/training';
 import { PlannedSessionsRepo, ProgramsRepo, SessionTemplatesRepo, SessionLogsRepo, SettingsRepo, MetaRepo, type AppSettings } from '../storage/database';
 import { isRestLog, type SavedMoment } from '../engine/savedMoments';
@@ -159,6 +160,13 @@ async function writeLog(input: LogSessionInput, opts: LogSessionOpts | undefined
     } catch (err) {
       failed = true;
       followUpFailed(err);
+    }
+    // Pijn op een plek wordt een open klacht op Lichaam (I-243); het log blijft zoals het is.
+    try {
+      await recordPainComplaints(log);
+    } catch (err) {
+      if (!failed) followUpFailed(err);
+      failed = true;
     }
 
     try {

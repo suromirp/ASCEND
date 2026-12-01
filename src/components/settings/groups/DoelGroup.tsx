@@ -98,7 +98,13 @@ export function DoelGroup({ facts, sheet, setSheet }: GroupProps) {
           <SummaryRow id="racedag" title="Racedag-blad" facts={facts} onChange={(on) => void updateSettings({ raceDay: on })} />
         </BundleSheet>
       )}
-      {sheet === 'programma' && <ProgramSheet onClose={close} onRestart={() => setSheet('opnieuw')} />}
+      {sheet === 'programma' && (
+        <ProgramSheet
+          onClose={close}
+          onRestart={() => setSheet('opnieuw')}
+          extra={facts.calmStartOpen ? <SummaryRow id="rustige-instap" title="Rustige instap" facts={facts} onClick={() => setInner('rustige-instap')} /> : undefined}
+        />
+      )}
       {sheet === 'opnieuw' && <RestartSheet onClose={close} />}
       {sheet === 'bundel-zonder-doel' && (
         <BundleSheet eyebrow="Doel en tochten" title="Zonder doel" line="Hoe je weken eruitzien en tellen als je geen doel hebt." onClose={close}>
@@ -139,6 +145,9 @@ export function DoelGroup({ facts, sheet, setSheet }: GroupProps) {
           onChoose={(id) => { setNote(null); plan.clearNote(); void direction.choose(id); }}
           onClose={closeInner}
         />
+      )}
+      {inner === 'rustige-instap' && (
+        <ChoiceFromDef def={CHOICES.rustigeInstap} value="aan" onPick={(v) => { if (v === 'uit') { setNote(null); void plan.changeSetting('Rustige instap: uit', { calmStart: undefined }, 'Je zet de rustige instap uit: meteen het gewone plan van je doel.'); } }} onClose={closeInner} />
       )}
       {sheet === 'lange-zondag' && (
         <ChoiceFromDef def={CHOICES.langeZondag} value={settings.longSundaySession ?? 'hike'} onPick={(v) => { if (v !== (settings.longSundaySession ?? 'hike')) { setNote(null); void plan.changeSetting(`De lange zondag: ${choiceShort('langeZondag', v)}`, { longSundaySession: v }, 'Volgt je keuze voor de lange zondag.'); } }} onClose={close} />

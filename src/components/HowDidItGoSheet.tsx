@@ -99,7 +99,8 @@ export function HowDidItGoSheet({
   const foot = footState({ alreadyDone, confirmLong });
   const { shape, values } = form;
   // Onder 1 minuut is geen training: Opslaan uit, de zin staat onder het veld Duur (punt B).
-  const blocked = blocksSave(values, template);
+  // Pijn Ja zonder plek: Opslaan uit, de vraag Waar? staat bij de pijnvraag (I-243).
+  const blocked = blocksSave(values, template) || form.painWhereMissing;
 
   // Wacht zichtbaar op een eerdere poging voor deze training (loggingInFlight): dezelfde wachtzin als Forge, Opslaan
   // uit tot ze klaar is of faalt, hoogstens EARLIER_SAVE_LIMIT_MS; dan een zichtbare uitkomst.

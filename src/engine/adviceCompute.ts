@@ -24,6 +24,7 @@ import { raceDatesOf } from './raceWindow';
 import { TEST_RUN_ID, testRunAdvice } from './adviceTestRun';
 import { missedAdvice, skippedKeyAdvice, restSwapAdvice, restPullAdvice, extraSessionAdvice } from './adviceWeek';
 import { tooHardAdvice, tooLightAdvice, injuryAdvice, strengthAdvice, spacingAdvice } from './adviceLoad';
+import { painNoteIdOf, painSpotAdvice } from './painProposal';
 import { restWeekSkipAdvice, repeatWeekAdvice, reentryAdvice, tentPackAdvice, targetTimeAdvice } from './adviceBlock';
 import { morningAdvice } from './adviceMorning';
 import { descentAdvice } from './descentClock';
@@ -521,7 +522,10 @@ export function computeAdvice(inputs: AdviceInputs): Advice[] {
   const restPull = restPullAdvice(inputs, templateById, usedIds);
   const tooHard = tooHardAdvice(inputs, templateById);
   const tooLight = tooLightAdvice(inputs, templateById);
-  const injury = injuryAdvice(inputs, templateById);
+  // Pijn stuurt bij (I-243): een voorstel per open klacht. De hint INJURY-LEGS voor dezelfde klacht wijkt dan.
+  const painSpot = fresh(painSpotAdvice(inputs)).filter((a) => !a.proposal?.changes.some((c) => c.plannedSessionId && usedIds.has(c.plannedSessionId)));
+  const painNotes = new Set(painSpot.map((a) => painNoteIdOf(a.id)));
+  const injury = injuryAdvice(inputs, templateById).filter((a) => !painNotes.has(a.id.slice('injury:'.length)));
   const strength = strengthAdvice(inputs, templateById);
   const spacing = spacingAdvice(inputs, templateById);
   const extraSession = extraSessionAdvice(inputs, templateById);
@@ -544,7 +548,7 @@ export function computeAdvice(inputs: AdviceInputs): Advice[] {
   });
   // TEST-RETRY touches no session that already stands in another proposal.
   const retryUsed = new Set(usedIds);
-  for (const a of fresh([...restSwap, ...restPull, ...tooHard, ...tooLight, ...injury, ...strength, ...spacing, ...extraSession, ...restWeekSkip, ...repeatWeek, ...tentPack, ...targetTime, ...weather, ...morning, ...restBack])) {
+  for (const a of fresh([...restSwap, ...restPull, ...tooHard, ...tooLight, ...painSpot, ...injury, ...strength, ...spacing, ...extraSession, ...restWeekSkip, ...repeatWeek, ...tentPack, ...targetTime, ...weather, ...morning, ...restBack])) {
     for (const p of [a.proposal, ...(a.options?.map((o) => o.proposal) ?? [])]) for (const c of p?.changes ?? []) if (c.plannedSessionId) retryUsed.add(c.plannedSessionId);
   }
   // Tijdens een open instap geen nieuwe testpoging: een test herhalen past niet bij rustig opbouwen (I-154).
@@ -564,6 +568,7 @@ export function computeAdvice(inputs: AdviceInputs): Advice[] {
     ...restPull,
     ...tooHard,
     ...tooLight,
+    ...painSpot,
     ...injury,
     ...strength,
     ...spacing,

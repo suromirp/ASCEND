@@ -204,7 +204,9 @@ export interface ExtraChoice {
 // Fixed rules, per phase. Opbouw is for running, so a running gap gets a
 // run; climbing gets the uphill walk. In Bergcapaciteit the weekend already
 // has hills and a mountain hike, so the extra is low-impact hiking work.
-export function chooseExtraSession(ctx: { phaseId: string; wave: number; inRaceBlock: boolean; afterRace: boolean; gaps: FocusGap[] }): ExtraChoice {
+// `mountain` false (een loopdoel, engine/mountainMuscles.ts#plansHikes): nooit een rugzakwandeling, dan een extra
+// rustige loop (I-244). Leeg: zoals voorheen.
+export function chooseExtraSession(ctx: { phaseId: string; wave: number; inRaceBlock: boolean; afterRace: boolean; gaps: FocusGap[]; mountain?: boolean }): ExtraChoice {
   if (ctx.afterRace) return { templateId: 'tpl_recovery_run', reason: 'Je wedstrijd is net achter de rug. Een heel rustige loop houdt het ritme erin. Sneller herstellen doe je er niet van, rust mag ook.' };
   if (ctx.inRaceBlock && ctx.phaseId === PHASE_OPBOUW) {
     return { templateId: 'tpl_strides_run', reason: 'Je wedstrijd komt eraan en de tempoloop staat er al. De extra loop blijft daarom rustig, met een paar versnellingen.' };
@@ -229,6 +231,9 @@ export function chooseExtraSession(ctx: { phaseId: string; wave: number; inRaceB
     }
     return { templateId: 'tpl_strides_run', reason: `${lead}Een extra rustige loop maakt je week langer zonder dat één loop te veel groeit. Dat bouwt het veiligst op.` };
   }
+  if (ctx.mountain === false) {
+    return { templateId: 'tpl_strides_run', reason: 'Een extra rustige loop met een paar versnellingen maakt je week langer zonder dat één loop te veel groeit.' };
+  }
   if (d === 'ascent_capacity' || d === 'descent_tolerance') {
     return { templateId: 'tpl_bergconditie', reason: `${lead}Bergop en bergaf wandelen op een helling of trap bouwt dat op, naast je bergtocht.` };
   }
@@ -241,6 +246,8 @@ export interface ExtraAdviceInputs extends Omit<ExtraRunInputs, 'newId'> {
   gaps: FocusGap[];
   races?: { blockStart: string; raceDate: string }[];
   respondedIds: Set<string>;
+  // Of de planning bergtochten zet (engine/mountainMuscles.ts#plansHikes); false: geen rugzakwandeling als extra.
+  mountain?: boolean;
 }
 
 export interface ExtraProposal {
@@ -276,6 +283,7 @@ export function proposeExtraSession(inputs: ExtraAdviceInputs): ExtraProposal | 
       inRaceBlock: races.some((r) => weekStart >= mondayOfWeek(r.blockStart) && weekStart < mondayOfWeek(r.raceDate)),
       afterRace: races.some((r) => mondayOfWeek(r.raceDate) === addDays(weekStart, -7)),
       gaps,
+      mountain: inputs.mountain,
     });
     const template = byId.get(choice.templateId);
     if (!template) continue;

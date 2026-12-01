@@ -288,8 +288,9 @@ export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAns
                 <ChoiceList<'ja' | 'nee'>
                   label={title.beginner}
                   options={[
-                    { value: 'ja', label: 'Ja, ik begin weer', note: 'De eerste weken alleen makkelijk, en hoogstens vier dagen per week' },
-                    { value: 'nee', label: 'Nee, ik sport geregeld', note: 'Meteen het gewone ritme van je richting' },
+                    // Met een doel de rustige instap (engine/calmStart.ts, I-242), zonder doel de beginnersstart.
+                    { value: 'ja', label: 'Ja, ik begin weer', note: isDirectionKind(answers.goal) ? 'De eerste weken alleen makkelijk, en hoogstens vier dagen per week' : 'De eerste twee weken rustig: geen intervallen en geen testloop' },
+                    { value: 'nee', label: 'Nee, ik sport geregeld', note: isDirectionKind(answers.goal) ? 'Meteen het gewone ritme van je richting' : 'Meteen het gewone ritme van je plan' },
                   ]}
                   value={answers.beginner === undefined ? ('none' as 'ja') : answers.beginner ? 'ja' : 'nee'}
                   onPick={(v) => set({ beginner: v === 'ja' })}

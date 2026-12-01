@@ -3510,7 +3510,7 @@
    "kern": "I-235: oordeel van Warden over het plan voor de correctie Dit was eigenlijk (overlay op SessionLog) en het blok Ook op een ander toestel: zes Moet-punten, Mag-punten en een bouwlijst voor de bouwer.",
    "stand": "achtergrond"
   },
- "docs/onderhoud/i235-sherpa.md": {
+  "docs/onderhoud/i235-sherpa.md": {
    "onderwerpen": [
     "historie-en-logs",
     "forge"
@@ -3518,7 +3518,7 @@
    "kern": "I-235: verslag van de bouwer van Dit was eigenlijk (selector effectiveStrengthData, opslag in één transactie, schoonmaak bij import, bewakingstest) en het blok Ook op een ander toestel, met de zes Moet-punten van Warden, de controles en wat open staat.",
    "stand": "achtergrond"
   },
- "docs/beslissingen/2026-12-01-dit-was-eigenlijk.md": {
+  "docs/beslissingen/2026-12-01-dit-was-eigenlijk.md": {
    "onderwerpen": [
     "historie-en-logs",
     "forge"
@@ -3526,7 +3526,7 @@
    "kern": "Zesde uitzondering op append-only, op verzoek van de eigenaar en terug te zetten: een correctie Dit was eigenlijk ligt over strengthData (exerciseCorrections, vingerafdruk wasExerciseId), alles leest via effectiveStrengthData, gehaalde stappen lezen rauw, samenvoegen laat een bestaand log staan (onlyNew); plus het blok Ook op een ander toestel zonder kilo-vergelijking. Akkoord van de eigenaar op de zesde uitzondering staat nog open.",
    "stand": "geldt"
   },
- "docs/onderhoud/sherpa-kleine-woorden.md": {
+  "docs/onderhoud/sherpa-kleine-woorden.md": {
    "onderwerpen": [
     "forge"
    ],
@@ -5514,6 +5514,43 @@
    ],
    "kern": "Review van Warden op het concept Forge zonder vast schema (I-240): eerst herzien. Er bestaat al een krachtblok (StrengthProgramStrategy) dat het concept niet noemt, de naad moet ook withProgramExercises raken, nieuwe sjablonen liever afgeleid, en de spierkaart heeft één bron nodig.",
    "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-01-loopdoel-geen-bergtocht.md": {
+   "onderwerpen": [
+    "planning",
+    "doelen"
+   ],
+   "kern": "Bij een loopdoel geen bergtocht op zondag maar de lange duurloop (I-244, plansHikes); golden C beweegt daarom op acht zondagen, A, B, D en E blijven gelijk. De regel dat A en C niet bewegen blijft gelden voor wijzigingen zonder doel.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-10-31-zonder-doel-stap-4.md",
+    "docs/beslissingen/2026-10-31-richting-en-weekbudget.md"
+   ]
+  },
+  "docs/onderzoek/Echte lus bij Rondje.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Waarom Rondje te kort uitvalt en uitstulpingen heeft (tussenpunten op doodlopende paden, en een reparatie die punten laat vallen), nagemeten op zestien nagemaakte gevallen, en hoe andere lusmakers het oplossen.",
+   "stand": "achtergrond"
+  },
+  "docs/visie/Echte lus bij Rondje.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Ontwerpvoorstel van 1 december 2026: bij Rondje gaat de vorm voor de lengte, met zes bouwstappen en testgevallen; voorgesteld in `docs/beslissingen/2026-12-01-echte-lus.md`.",
+   "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-01-echte-lus.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Aangenomen 1 december, nog niet gebouwd: een Rondje is schoon (nul takken vanaf 30 m, hooguit 10 procent dubbel, instelbaar) of wordt niet als Rondje aangeboden; de lengte mag 10 procent afwijken zonder melding; dubbel gelopen stukken staan als getal en gestippeld op de kaart.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-14-routes-vorm.md",
+    "docs/beslissingen/2026-11-22-andere-lus.md"
+   ]
   }
  }
 }
