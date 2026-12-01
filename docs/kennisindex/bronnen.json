@@ -5507,6 +5507,31 @@
    ],
    "kern": "Review van Warden op het concept Forge zonder vast schema (I-240): eerst herzien. Er bestaat al een krachtblok (StrengthProgramStrategy) dat het concept niet noemt, de naad moet ook withProgramExercises raken, nieuwe sjablonen liever afgeleid, en de spierkaart heeft één bron nodig.",
    "stand": "achtergrond"
+  },
+  "docs/onderzoek/Echte lus bij Rondje.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Waarom Rondje te kort uitvalt en uitstulpingen heeft (tussenpunten op doodlopende paden, en een reparatie die punten laat vallen), nagemeten op zestien nagemaakte gevallen, en hoe andere lusmakers het oplossen.",
+   "stand": "achtergrond"
+  },
+  "docs/visie/Echte lus bij Rondje.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Ontwerpvoorstel van 1 december 2026: bij Rondje gaat de vorm voor de lengte, met zes bouwstappen en testgevallen; voorgesteld in `docs/beslissingen/2026-12-01-echte-lus.md`.",
+   "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-01-echte-lus.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Voorgesteld, nog niet aangenomen en niet gebouwd: een Rondje is schoon (nul takken vanaf 30 m, hooguit 10 procent dubbel) of wordt niet als Rondje aangeboden; de lengte mag 10 procent afwijken zonder melding.",
+   "stand": "achtergrond",
+   "vultAan": [
+    "docs/beslissingen/2026-11-14-routes-vorm.md",
+    "docs/beslissingen/2026-11-22-andere-lus.md"
+   ]
   }
  }
 }

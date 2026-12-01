@@ -742,3 +742,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-01 | Cartographer I-240 concept (Fable, akkoord eigenaar) | ontwerper | fable | 214k context, 76k uit, 6,90 USD | ongeveer 9 min | losse chat; drie lagen, vijf afwijkingen, vier vragen; Warden opus volgt |
 | 2026-12-01 | Warden concept I-240 | Warden | opus | 29k uit, 3,50 USD | ongeveer 5 min | eerst herzien, zeven Moet-punten |
 | 2026-12-01 | Testpersoon Forge gevorderde lifter, twaalf weken | Lookout (tester) | sonnet | 83k uit, 3,73 USD | ongeveer 87 min | I-256 tot I-260; script speelde 99 dagen met page.clock |
+| 2026-12-01 | Echte lus bij Rondje: onderzoek, ontwerp, besluitvoorstel | ontwerper | fable | niet gemeten (losse chat, een keer samengevat) | ongeveer 2 uur | zestien gevallen nagemeten tegen BRouter; drie documenten, niets in src; zes open keuzes |
