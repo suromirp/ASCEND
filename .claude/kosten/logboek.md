@@ -761,3 +761,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-01 | Warden I-240 hercheck (GROEN) | Warden | opus | 13k uit, 1,51 USD | ongeveer 7 min | rapport op tak |
 | 2026-12-01 | Lookout I-240 figuur en I-261 kaart | Lookout | sonnet | niet gemeten | ongeveer 15 min | beide OK; 0,25 en 0,5 niet te onderscheiden |
 | 2026-12-01 | Sherpa I-233 dagweer (strook, melding, SW, native-plan) | Sherpa | opus | niet gemeten in de sessie | ongeveer 3 uur, met een samenvatting | tak claude/i233-dagweer |
+| 2026-12-01 | Sherpa I-233 fixes na Warden en Lookout (vijf punten) | Sherpa | opus | niet gemeten in de sessie | ongeveer 45 min | tak claude/i233-dagweer |
