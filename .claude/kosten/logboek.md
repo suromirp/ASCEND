@@ -739,3 +739,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-01 | Forge diepteonderzoek I-240 (met I-238): 14 Scouts plus synthese | sportwetenschapper ×14, leider synthese | sonnet (Scouts), opus (leider) | 1.651k tok Scouts, synthese schatting 300k | ongeveer 26 min | losse chat; 18 DOI's via Crossref gecontroleerd, alle juist; PubMed en ExRx niet bereikbaar |
 | 2026-12-01 | Scout weekindeling en split I-240 | sportwetenschapper | opus | schatting 250k tok | ongeveer 11 min | losse chat; drie keuzes voor de eigenaar |
 | 2026-12-01 | Bundel vijf testrapporten tot Inbox | helper | sonnet | 114k tok | 1,4 min | I-242 tot I-255, negen werkwijze-lessen in skill testpersoon |
+| 2026-12-01 | Cartographer I-240 concept (Fable, akkoord eigenaar) | ontwerper | fable | 214k context, 76k uit, 6,90 USD | ongeveer 9 min | losse chat; drie lagen, vijf afwijkingen, vier vragen; Warden opus volgt |
