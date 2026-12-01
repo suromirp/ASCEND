@@ -735,3 +735,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-01 | Scout variatie en volume I-240 (neemt I-238 mee) | sportwetenschapper | sonnet | 172k tok | 3,2 min | rapport in scratchpad; twee genoemde bronnen bestonden niet zoals genoemd |
 | 2026-12-01 | Planner ontwerp I-240 (gestopt) | productmanager | opus | schatting 80k tok | schatting 4 min | gestopt: eigenaar wil eerst diepteonderzoek; niets gepusht |
 | 2026-12-01 | Warden I-235 (code) | reviewer | opus | 120k tok | 3,9 min | akkoord, zes Moet-punten groen, drie Mag-punten; gestart als claude met reviewer.md |
+| 2026-12-01 | Lookout I-235 | tester | sonnet | 124k tok | 15 min | correctieblad groen; blok ander toestel niet te zien zonder stand |
