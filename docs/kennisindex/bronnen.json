@@ -5417,6 +5417,13 @@
    ],
    "kern": "Een voorstel voor taxonomievelden per oefening (patroon, gewrichtsacties, lengte, unilateraal, axiale belasting, stabiliteit), een rangorde van beenvermoeidheid per patroon en een regel voor uitwisselbaarheid.",
    "stand": "achtergrond"
+  },
+  "docs/onderzoek/Forge volume frequentie en onderhoud 2026-12-01.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Dosis per spier per week, fractioneel tellen, sets per spier per sessie, frequentie, nabijheid tot falen, onderhoudsdosis en sessieduur, met getallen en bandbreedte voor de generator.",
+   "stand": "achtergrond"
   }
  }
 }
