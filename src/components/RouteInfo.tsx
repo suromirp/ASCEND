@@ -19,6 +19,7 @@ function utcOffsetOn(date: string): number {
 }
 
 // `compact`: de Briefing, met de kaart in de lagere stand boven de vouw: alleen de regels, zonder profiel en ondergrond.
+// De afhaakzin staat dan niet hier maar als getal naast de afstand (BriefingMarks); de zin staat in het blad Route.
 export function RouteInfo({ proposal, target, paceSecKm, date, compact = false }: { proposal: RouteProposal; target: RouteTarget; paceSecKm: number | undefined; date: string; compact?: boolean }) {
   const { settings } = useAppData();
   const [now] = useState(() => new Date());
@@ -36,7 +37,7 @@ export function RouteInfo({ proposal, target, paceSecKm, date, compact = false }
     : undefined;
   const profile = compact ? undefined : elevationProfile(proposal);
   const surface = compact ? undefined : surfaceLine(proposal.points);
-  const bail = bailLine(bailPoint(proposal));
+  const bail = compact ? undefined : bailLine(bailPoint(proposal));
   if (!back && !profile && !surface && !bail) return null;
 
   return (
