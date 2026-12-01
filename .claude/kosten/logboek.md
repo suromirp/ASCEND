@@ -731,3 +731,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-01 | Coördinator: I-232 en I-234 gecontroleerd en gesquasht, I-239 zoom, I-238 Inbox | coördinator zelf | sonnet | schatting 400k tok | schatting 3 uur, grotendeels wachten | zes falende tests van I-234 zelf hersteld; kaart:vergelijk 15 min per run |
 | 2026-12-01 | Scout planners I-240 | sportwetenschapper | sonnet | 111k tok | 1,5 min | rapport in scratchpad; helpcentra deels 403 |
 | 2026-12-01 | Explore kaart Forge-planning I-240 | verkenner | sonnet | 160k tok | 1,8 min | naad gevonden: forgeSlots.ts baseSlotsFor |
+| 2026-12-01 | Scout spierdata I-240 | sportwetenschapper | sonnet | 126k tok | 2 min | rapport in scratchpad; Pelland en twee studies uit samenvattingen |
