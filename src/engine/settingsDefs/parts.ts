@@ -46,6 +46,7 @@ export const B = {
   // De afdaalklok en de ijktocht: zichtbaar zodra er een voorstel kan komen, dus ook bij een bergdoel dat geen hoofddoel is.
   goalTrekOrMountain: { ok: (_s, c) => c.goal || c.trek || c.mountain, reason: 'Zichtbaar zodra je een hoofddoel, bergdoel of tocht hebt', parent: 'doelen' },
   trekGoal: { ok: (_s, c) => c.trekGoal, reason: 'Zichtbaar zodra je een meerdaagse tocht als doel hebt', parent: 'doelen' },
+  calmStart: { ok: (_s, c) => c.calmStart === true, reason: 'Zichtbaar in de eerste twee weken van een plan met de rustige instap', parent: 'doelen' },
   longSunday: { ok: (_s, c) => c.longSundayVisible, reason: 'Zichtbaar zodra je hoofddoel een berg- of dagtocht is, geen meerdaagse tocht', parent: 'doelen' },
   pairing: { ok: (_s, c) => c.sameDayAllowed, reason: 'Zichtbaar zodra twee trainingen op een dag mag', parent: 'meerdere' },
   trainings: { ok: (_s, c) => c.strengthTrainings, reason: 'Zichtbaar zodra er krachttrainingen in je planning staan', parent: 'forge' },

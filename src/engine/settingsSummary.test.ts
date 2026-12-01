@@ -1,3 +1,4 @@
+import { calmStartOpen } from './calmStart';
 import { describe, expect, it } from 'vitest';
 import { durationNote, groupSummary, rowSummary, searchValue, SUB_MAX_LENGTH, type SettingsFacts } from './settingsSummary';
 import { adviceDifferences } from './settingsDiff';
@@ -127,6 +128,15 @@ describe('rowSummary: doel en tochten', () => {
   it('de lange zondag is verborgen bij een bergdoel', () => {
     expect(rowSummary('lange-zondag', facts({ longSundayVisible: false })).hidden).toBe(true);
     expect(rowSummary('lange-zondag', facts()).value).toBe('Bergtocht');
+  });
+
+  it('de rustige instap staat er alleen in zijn eerste twee weken (I-242, instelbaar)', () => {
+    expect(rowSummary('rustige-instap', facts()).hidden).toBe(true);
+    expect(rowSummary('rustige-instap', facts({ calmStartOpen: true }))).toMatchObject({ value: 'Aan' });
+    expect(calmStartOpen('2026-11-30', '2026-12-13')).toBe(true);
+    expect(calmStartOpen('2026-11-30', '2026-12-14')).toBe(false);
+    expect(calmStartOpen('2026-12-01', '2026-12-02')).toBe(false);
+    expect(calmStartOpen(undefined, '2026-12-02')).toBe(false);
   });
 });
 

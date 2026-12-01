@@ -64,6 +64,15 @@ export const DOEL_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Nog niet gekozen', text: 'liep je start al voor deze keuze bestond, dan blijft hij gewoon tot je Akkoord geeft.' },
     ],
   },
+  'rustige-instap': {
+    title: 'Rustige instap',
+    lead: 'Zei je in de start dat je een tijd weinig sportte of terugkomt, dan zijn de eerste twee weken van je plan rustig. Wie net (weer) begint met lopen raakt in de eerste weken het vaakst geblesseerd.',
+    points: [
+      { head: 'Aan', text: 'het advies. Geen intervallen, geen heuvelintervallen, geen tempoloop en geen testloop; de lange duurloop hoogstens 30 en daarna 35 minuten, ook in de afbouw voor een race.' },
+      { head: 'Uit', text: 'meteen het gewone plan van je doel. Je ziet eerst wat er verandert, pas na Akkoord verandert je planning.' },
+      { head: 'Na twee weken', text: 'stopt de instap vanzelf en staat deze keuze er niet meer.' },
+    ],
+  },
   'lange-zondag': {
     title: 'De lange zondag',
     lead: 'Op zondag staat je langste training: een bergtocht of een lange duurloop. Een andere keuze laat eerst zien wat er verschuift.',

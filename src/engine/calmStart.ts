@@ -46,6 +46,13 @@ export function calmWeekOf(start: string | undefined, date: string): number | un
   return Math.floor(daysBetween(start, date) / 7);
 }
 
+// Of de rustige instap nog loopt: een startmaandag en vandaag binnen de twee weken. Alleen dan staat de rij in
+// Instellingen (Doel en tochten, blad Programma); daarna sluit het venster vanzelf.
+export function calmStartOpen(raw: unknown, today: string): boolean {
+  const start = parseCalmStart(raw);
+  return !!start && today < addDays(start, 7 * CALM_START_WEEKS);
+}
+
 // Het sjabloon dat een training in de rustige instap krijgt; een sjabloon dat al rustig is blijft.
 export function calmTemplateFor(templateId: string): string {
   return CALM_TEMPLATE[templateId] ?? templateId;

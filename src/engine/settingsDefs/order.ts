@@ -23,7 +23,7 @@ export const INDEX_ORDER: readonly string[] = [
   'test-stilstaan', 'ambitie', 'hartslag', 'blessures', 'gewicht-kaart', 'eten-onderweg', 'tempo-stukken',
   'intensiteit', 'figuur', 'lichaamsgewicht', 'gewicht-eigen', 'gewicht-periode', 'gewichtstrend', 'vetpercentage',
   'wat-teken', 'wat-oorzaak', 'wat-overzicht', 'wat-test', 'wat-namen', 'wat-vastgelegd', 'herinnering-gewicht',
-  'programma', 'lange-zondag', 'na-hoofddoel', 'doelen', 'rugzak', 'vaardigheidsdoelen', 'seizoensstrook',
+  'programma', 'rustige-instap', 'lange-zondag', 'na-hoofddoel', 'doelen', 'rugzak', 'vaardigheidsdoelen', 'seizoensstrook',
   'volgende-tocht', 'water-per-etappe', 'klaar-weging', 'klaar-groei', 'klaar-marge', 'doeltijd-voorstel', 'racedag',
   'rust-na-tocht', 'vakantie-schuiven', 'vakantie-achteraf', 'vakantie-opzij', 'feestdagen', 'feestdagen-land', 'zonder-sportschool', 'vrije-dagen', 'reisplanner',
   'afdaalklok', 'ijktocht', 'bergschoenen', 'bergschoenen-herinnering', 'paklijst', 'boven-missie', 'kaarten',
