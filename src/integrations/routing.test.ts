@@ -14,7 +14,13 @@ const text = (body: string, status = 200) => new Response(body, { status });
 describe('BRouter', () => {
   it('vraagt met lengte eerst, vijf decimalen en het wandelprofiel; geen naam', () => {
     const url = brouterUrl([A, B, A]);
-    expect(url).toBe(`https://brouter.de/brouter?lonlats=5.65,52.12|5.66123,52.13123|5.65,52.12&profile=${BROUTER_PROFILE}&profile:consider_noise=1&alternativeidx=0&format=geojson`);
+    expect(url).toBe(`https://brouter.de/brouter?lonlats=5.65,52.12|5.66123,52.13123|5.65,52.12&profile=${BROUTER_PROFILE}&profile:consider_noise=1&profile:correctMisplacedViaPoints=1&alternativeidx=0&format=geojson`);
+  });
+
+  it('laat de routeplanner tussenpunten rechtzetten, ook zonder grote wegen mijden; Valhalla niet (besluit 2026-12-01-echte-lus.md)', () => {
+    expect(brouterUrl([A, B, A])).toContain('&profile:correctMisplacedViaPoints=1&');
+    expect(brouterUrl([A, B, A], BROUTER_PROFILE, [], false)).toContain('&profile:correctMisplacedViaPoints=1&');
+    expect(valhallaUrl([A, B, A])).not.toContain('correctMisplacedViaPoints');
   });
 
   it('leest de punten met hoogte', () => {
