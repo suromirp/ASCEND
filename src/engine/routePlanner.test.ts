@@ -185,7 +185,7 @@ describe('Avontuurlijk: één lus langs verschillende hellingen', () => {
     expect(vias.filter((v) => v.hill).length).toBeGreaterThanOrEqual(vias.filter((v) => !v.hill).length);
   });
 
-  it('maakt een lus die op het startpunt begint en eindigt, en telt de hellingen', async () => {
+  it('maakt een lus die op het startpunt begint en eindigt, over drie punten op een cirkel (ook met kaart)', async () => {
     const route = fakeRoute();
     const out = await proposeAdventure({ start: START, target: { distanceKm: 10, ascentM: 0 }, terrain: around }, route);
     expect(out.ok).toBe(true);
@@ -193,20 +193,19 @@ describe('Avontuurlijk: één lus langs verschillende hellingen', () => {
     const first = route.calls[0];
     expect(first[0]).toEqual(START);
     expect(first[first.length - 1]).toEqual(START);
-    expect(out.proposal.hills).toBeGreaterThanOrEqual(2);
+    // De cirkel is de ruggengraat (besluit 2026-12-01-echte-lus.md); de kaart trekt pas in stap 4 aan de punten.
+    expect(first).toHaveLength(5);
     expect(out.proposal.repeatedShare).toBeLessThan(0.1);
     expect(route.calls.length).toBeLessThanOrEqual(MAX_ROUTE_CALLS);
-    expect(proposalTitle(out.proposal)).toMatch(/^Eén lus langs \d hellingen$/);
+    expect(proposalTitle(out.proposal)).toMatch(/^Eén lus/);
   });
 
-  it('een punt zonder pad in de buurt valt weg en de planner vraagt opnieuw', async () => {
+  it('een punt zonder pad in de buurt: een andere richting met weer drie punten, geen punt minder', async () => {
     const route = fakeRoute({ answers: [{ ok: false, reason: 'unmapped', waypoint: 1 }] });
     const out = await proposeAdventure({ start: START, target: { distanceKm: 10, ascentM: 0 }, terrain: around }, route);
     expect(out.ok).toBe(true);
-    expect(route.calls[1]).toHaveLength(route.calls[0].length - 1);
+    expect(route.calls[1]).toHaveLength(route.calls[0].length);
     expect(route.calls[1]).not.toContainEqual(route.calls[0][1]);
-    // Ook in een latere ronde, met een ander bereik, komt het punt niet terug.
-    for (const call of route.calls.slice(1)) expect(call).not.toContainEqual(route.calls[0][1]);
   });
 
   it('zonder iets in de buurt: drie punten op een cirkel door het startpunt', async () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { NearbyTerrain, TerrainFeature } from '../models/nearbyTerrain';
 import type { RouteAnswer, RouteFn, RoutePoint, RouteProposal } from '../models/route';
 import { bearing, metersBetween, offsetPoint, repeatedShare } from './routeGeometry';
-import { MAX_ROUTE_CALLS, proposeAdventure } from './routePlanner';
+import { MAX_ROUTE_CALLS, loopDirections, loopRing, proposeAdventure } from './routePlanner';
 import { DIRECTION_HALF_WIDTH, OTHER_LOOP_CHOICES, SKIP_HALF_WIDTH, loopHeading, proposeOtherLoop, reverseLoop } from './routeOtherLoop';
 
 // Alles hier is nagemaakt: een startpunt dat nergens is en heuvels die niet bestaan.
@@ -155,14 +155,13 @@ describe('Andere lus: een richting', () => {
 });
 
 describe('Andere lus: Zonder heen en terug', () => {
-  it('wint de lus met de kleinste herhaling; een tak wordt geknipt, het punt blijft', async () => {
+  it('een tak wordt geknipt, het punt bij de tak blijft en de lus loopt niets dubbel', async () => {
     const t = terrain(feature('hill', 40, 2400, 40), feature('hill', 130, 2300, 35), feature('hill', 220, 2400, 30), feature('hill', 310, 2300, 30));
-    // De heuvel op 130 graden is een stuk heen en terug zolang dat punt in de lus zit.
-    const spur = { lat: t.features[1].lat, lon: t.features[1].lon };
+    // De cirkel is de ruggengraat (besluit 2026-12-01-echte-lus.md): het middelste punt van de eerste richting is een stuk heen en terug.
+    const spur = loopRing(START, TARGET.distanceKm * 1000, loopDirections({ start: START, target: TARGET, terrain: t })[0])[1];
     const route = fakeRoute([spur]);
     const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: t }, route, 'noRepeat', loopOf({ repeatedShare: 0.1, deadEnds: 1 }));
-    // Het punt bij het stuk heen en terug valt niet weg: de tak wordt uit de lijn geknipt (besluit 2026-12-01-echte-lus.md).
-    expect(route.calls.some((c) => c.some((p) => metersBetween(p, spur) < 5))).toBe(true);
+    expect(route.calls[0].some((p) => metersBetween(p, spur) < 5)).toBe(true);
     expect(route.calls.length).toBeLessThanOrEqual(MAX_ROUTE_CALLS);
     expect(out.ok).toBe(true);
     if (!out.ok) return;

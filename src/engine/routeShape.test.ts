@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NearbyTerrain, TerrainFeature } from '../models/nearbyTerrain';
 import type { RouteAnswer, RouteFn, RoutePoint, RouteProposal } from '../models/route';
 import { SPUR_MIN_M, bearing, bigRoadMeters, deadEnds, lineLength, metersBetween, offsetPoint, withoutDeadEnds } from './routeGeometry';
-import { BIG_ROAD_LEAD, BIG_ROAD_NOTE_M, proposeSimple, adventureVias, climbStretch, composeSimple, proposalNotes, proposalTitle, proposeAdventure, proposeRoutes, viaAtDeadEnd } from './routePlanner';
+import { BIG_ROAD_LEAD, BIG_ROAD_NOTE_M, proposeSimple, adventureVias, climbStretch, composeSimple, proposalNotes, proposalTitle, proposeAdventure, proposeRoutes } from './routePlanner';
 import { MAX_WARN_LINES, loopLines, otherLoopLine, otherLoopWarn } from './routeSheet';
 import { brouterRoute, brouterUrl, mapBrouter } from '../integrations/brouter';
 import { valhallaRoute, valhallaUrl } from '../integrations/valhalla';
@@ -183,11 +183,6 @@ describe('de keuze: een Y valt af als er een betere is', () => {
     expect(calls).toBe(2);
     expect(out.ok && out.proposal.deadEnds).toBe(1);
     expect(out.ok && proposalTitle(out.proposal)).toBe('Heen en terug over hetzelfde pad');
-  });
-
-  it('viaAtDeadEnd: geen tak of geen punt in de buurt is -1', () => {
-    const p: RouteProposal = { style: 'adventure', source: 'brouter', points: walk(START, at(0, 1000), at(90, 1000), START), distanceM: 3400, ascentM: 0, repeatedShare: 0 };
-    expect(viaAtDeadEnd(p, [at(0, 1000), at(90, 1000)])).toBe(-1);
   });
 });
 
