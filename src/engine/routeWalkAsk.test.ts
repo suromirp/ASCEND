@@ -127,18 +127,21 @@ describe('Avontuurlijk: eerst een lus zonder tak, ook als de afstand tot 15 proc
     expect(out.ok && proposalTitle(out.proposal)).toBe('Eén lus');
   });
 
-  it('lukt het niet (de schone is meer dan 15 procent af), dan blijft de lus met tak, met de amber regel', async () => {
+  it('een tak die blijft (hier nagemaakt) krijgt de amber regel; het Rondje zelf knipt hem weg', async () => {
     const line = walk(START, J, L1, at(270, 300, L1), L1, L2, L3, J, START);
     const km = lineLength(line) / 1000;
     const route: RouteFn = async () => ({ ok: true, line: { source: 'brouter', points: line } });
     const out = await proposeAdventure({ start: START, target: { distanceKm: km, ascentM: 0 }, terrain }, route);
-    expect(out.ok && out.proposal.deadEnds).toBe(1);
     if (!out.ok) throw new Error('geen lus');
+    // Altijd snoeien (besluit 2026-12-01-echte-lus.md): geen tak, en de afstand is die van de geknipte lijn.
+    expect(out.proposal.deadEnds).toBeUndefined();
+    expect(out.proposal.distanceM).toBeLessThan(lineLength(line) - 500);
     const target: RouteTarget = { distanceKm: km, ascentM: 0 };
-    const notes = proposalNotes(out.proposal, target);
+    const spurred: RouteProposal = { ...out.proposal, points: line, distanceM: lineLength(line), deadEnds: 1 };
+    const notes = proposalNotes(spurred, target);
     expect(notes).toContain('Deze lus heeft een stuk heen en terug.');
-    expect(loopLines(out.proposal, target, notes).warn).toContain('Deze lus heeft een stuk heen en terug.');
-    expect(otherLoopWarn(out.proposal, target)).toBe('Deze lus heeft een stuk heen en terug.');
+    expect(loopLines(spurred, target, notes).warn).toContain('Deze lus heeft een stuk heen en terug.');
+    expect(otherLoopWarn(spurred, target)).toBe('Deze lus heeft een stuk heen en terug.');
   });
 
   it('de zin zegt het aantal; Simpel heeft zijn heen en terug al in de naam', () => {

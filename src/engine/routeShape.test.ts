@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NearbyTerrain, TerrainFeature } from '../models/nearbyTerrain';
 import type { RouteAnswer, RouteFn, RoutePoint, RouteProposal } from '../models/route';
-import { bearing, bigRoadMeters, deadEnds, lineLength, metersBetween, offsetPoint, withoutDeadEnds } from './routeGeometry';
+import { SPUR_MIN_M, bearing, bigRoadMeters, deadEnds, lineLength, metersBetween, offsetPoint, withoutDeadEnds } from './routeGeometry';
 import { BIG_ROAD_LEAD, BIG_ROAD_NOTE_M, proposeSimple, adventureVias, climbStretch, composeSimple, proposalNotes, proposalTitle, proposeAdventure, proposeRoutes, viaAtDeadEnd } from './routePlanner';
 import { MAX_WARN_LINES, loopLines, otherLoopLine, otherLoopWarn } from './routeSheet';
 import { brouterRoute, brouterUrl, mapBrouter } from '../integrations/brouter';
@@ -74,9 +74,11 @@ describe('doodlopende stukken tellen', () => {
     expect(metersBetween(ends[0].tip, spurTip)).toBeLessThan(15);
   });
 
-  it('een tak korter dan 80 m telt niet, een haarspeldbocht met benen 30 m uit elkaar ook niet', () => {
+  it('een stompje van 40 m telt als tak, een van 20 m niet; een haarspeldbocht met benen 30 m uit elkaar ook niet', () => {
     const mid = at(0, 500);
-    expect(deadEnds(walk(START, mid, at(90, 50, mid), mid, at(0, 1000), at(90, 1000), START))).toHaveLength(0);
+    expect(SPUR_MIN_M).toBe(30);
+    expect(deadEnds(walk(START, mid, at(90, 20, mid), mid, at(0, 1000), at(90, 1000), START))).toHaveLength(0);
+    expect(deadEnds(walk(START, mid, at(90, 40, mid), mid, at(0, 1000), at(90, 1000), START))).toHaveLength(1);
     const bend = at(0, 300);
     expect(deadEnds(walk(START, bend, at(90, 30, bend), at(180, 300, at(90, 30, bend)), at(90, 600)))).toHaveLength(0);
   });
@@ -133,7 +135,7 @@ describe('de keuze: een Y valt af als er een betere is', () => {
     expect(proposalTitle(made as RouteProposal)).toBe('6 × de helling op en af');
   });
 
-  it('Avontuurlijk: past een lus met een tak, dan nog een poging zonder het punt bij de tak; de schone wint', async () => {
+  it('Rondje: een tak wordt geknipt, er valt geen punt weg en de lengte komt van de geknipte lijn', async () => {
     const feature = (deg: number, m: number): TerrainFeature => ({ kind: 'dirt_path', ...at(deg, m), distanceM: m });
     const terrain: NearbyTerrain = { source: 'osm', fetchedAt: '2026-11-01T08:00:00.000Z', place: { name: '', lat: START.lat, lon: START.lon }, radiusM: 3000, features: [0, 60, 120, 180, 240, 300].map((d) => feature(d, 900)) };
     // De routeplanner loopt om (1,3 keer hemelsbreed): de lus gaat langs punten iets verder weg dan de vraag.
@@ -157,10 +159,16 @@ describe('de keuze: een Y valt af als er een betere is', () => {
       return { ok: true, line: { source: 'brouter', points: calls.length === 1 ? withSpur : clean } };
     };
     const out = await proposeAdventure({ start: START, target: { distanceKm: targetKm, ascentM: 0 }, terrain }, route);
-    expect(calls).toHaveLength(2);
-    expect(calls[1].some((p) => p.lat === spurAt.lat && p.lon === spurAt.lon)).toBe(false);
-    expect(out.ok && out.proposal.deadEnds).toBeFalsy();
-    expect(out.ok && proposalTitle(out.proposal)).toBe('Eén lus');
+    // De eerste lus past na het knippen al: één aanroep, met alle punten (besluit 2026-12-01-echte-lus.md).
+    expect(calls).toHaveLength(1);
+    expect(calls[0].some((p) => p.lat === spurAt.lat && p.lon === spurAt.lon)).toBe(true);
+    expect(calls[0]).toHaveLength(vias.length + 2);
+    if (!out.ok) throw new Error('geen lus');
+    expect(out.proposal.deadEnds).toBeUndefined();
+    expect(deadEnds(out.proposal.points)).toHaveLength(0);
+    expect(out.proposal.distanceM).toBeCloseTo(lineLength(out.proposal.points), 6);
+    expect(out.proposal.distanceM).toBeLessThan(lineLength(withSpur) - 250);
+    expect(proposalTitle(out.proposal)).toBe('Eén lus');
   });
 
   it('Simpel stopt niet bij een passende Y: de volgende kandidaat zonder tak wint', async () => {

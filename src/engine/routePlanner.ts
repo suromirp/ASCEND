@@ -825,6 +825,17 @@ export function viaLoopVias(start: RoutePoint, via: RoutePoint, aim: number): Vi
   }
   return [point, side((lo + hi) / 2)];
 }
+// De lijn van de routeplanner zonder takken; een tak naar het punt van Via een punt blijft (dat is jouw keuze).
+// Blijft er na het knippen minder dan de helft over, dan was het geen tak maar de hele lus heen en terug (een dijk met
+// één weg): dan blijft de lijn zoals hij kwam en telt hij als niet schoon.
+export function prunedLine(line: RoutedLine, via?: RoutePoint): RoutedLine {
+  const keep = via ? (tip: RoutePoint) => metersBetween(tip, via) <= VIA_TOUCH_M : undefined;
+  const points = withoutDeadEnds(line.points, keep);
+  if (points === line.points || lineLength(points) < PRUNE_KEEP_MIN * lineLength(line.points)) return line;
+  return { ...line, points };
+}
+const PRUNE_KEEP_MIN = 0.5;
+
 // Tot dit deel van de lus over een stuk dat je eerder liep, telt hij als zonder heen en terug.
 export const REPEAT_OK = 0.03;
 
@@ -861,8 +872,11 @@ export async function proposeAdventure(input: PlanInput, route: RouteFn, shape: 
       vias = vias.filter((_, j) => j !== i);
       continue;
     }
-    const anchored = input.anchor ? anchorLine(answer.line.points, input.start, true) : { points: answer.line.points, gapM: 0 };
-    const made = proposal('adventure', answer.line, anchored.points, { hills: vias.filter((v) => v.hill).length });
+    // Altijd snoeien: een tak in en weer uit valt uit de lijn, behalve naar een punt dat je zelf koos. De getoonde lijn,
+    // de afstand en het stijgen komen van de gesnoeide lijn (besluit 2026-12-01-echte-lus.md).
+    const line = prunedLine(answer.line, shape.via);
+    const anchored = input.anchor ? anchorLine(line.points, input.start, true) : { points: line.points, gapM: 0 };
+    const made = proposal('adventure', line, anchored.points, { hills: vias.filter((v) => v.hill).length });
     // Door een vermeden stuk: de routeplanner vond er geen weg omheen; nog een keer vragen geeft hetzelfde.
     if (crossesAny(made.points, input.avoid)) break;
     if (anchored.gapM >= START_GAP_NOTE_M) made.startGapM = anchored.gapM;

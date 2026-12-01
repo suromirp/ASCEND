@@ -109,7 +109,8 @@ export function repeatedShare(points: RoutePoint[]): number {
 // Om de zoveel meter bemonsterd: een keerpunt ligt dan hoogstens een halve stap naast een monster.
 const SPUR_STEP_M = 5;
 // Een tak korter dan dit telt niet: de routeplanner maakt soms een paar meter heen en terug naar een pad.
-export const SPUR_MIN_M = 80;
+// Een stompje van 30 m zie je op de kaart en voel je onderweg (besluit 2026-12-01-echte-lus.md; was 80 m).
+export const SPUR_MIN_M = 30;
 // Binnen deze afstand liggen heen en terug op hetzelfde pad (de lijn van de routeplanner, op een stap na).
 const SPUR_SAME_M = 12;
 // Rond een keerpunt: wat binnen deze straal ligt hoort bij het keerpunt.
@@ -203,15 +204,23 @@ function onlyTurnsAt(pts: RoutePoint[], tip: RoutePoint): boolean {
 }
 
 // Een lijn zonder de doodlopende stukken: het stuk heen en terug valt weg, de rest sluit aan. Voor een
-// aanloop naar een helling, waar een tak alleen omweg is.
-export function withoutDeadEnds(points: RoutePoint[]): RoutePoint[] {
-  const ends = deadEnds(points);
-  if (ends.length === 0) return points;
-  const cum = cumulative(points);
-  const cuts = ends.map((e) => [e.atM - e.lengthM, e.atM + e.lengthM] as const);
-  const kept = points.filter((_, i) => !cuts.some(([from, to]) => cum[i] > from && cum[i] < to));
-  return kept.length >= 2 ? kept : points;
+// aanloop naar een helling, waar een tak alleen omweg is, en voor elk Rondje (besluit 2026-12-01-echte-lus.md).
+// `keep`: een tak waarvan het keerpunt hier ja op zegt blijft staan (een punt dat je zelf koos met Via een punt).
+// Een tak in een tak komt pas na het eerste knippen boven: daarom een paar rondes, tot er niets meer af kan.
+export function withoutDeadEnds(points: RoutePoint[], keep?: (tip: RoutePoint) => boolean): RoutePoint[] {
+  let line = points;
+  for (let round = 0; round < PRUNE_ROUNDS; round++) {
+    const ends = deadEnds(line).filter((e) => !keep?.(e.tip));
+    if (ends.length === 0) return line;
+    const cum = cumulative(line);
+    const cuts = ends.map((e) => [e.atM - e.lengthM, e.atM + e.lengthM] as const);
+    const kept = line.filter((_, i) => !cuts.some(([from, to]) => cum[i] > from && cum[i] < to));
+    if (kept.length < 2 || kept.length === line.length) return line;
+    line = kept;
+  }
+  return line;
 }
+const PRUNE_ROUNDS = 3;
 
 // De aanloop van een lus: het stuk vanaf het startpunt dat de lus aan het eind weer terugloopt (het pad uit
 // een afgesloten terrein, een steeg naar de eerste kruising). Dat stuk twee keer lopen is onvermijdelijk, geen
@@ -240,6 +249,38 @@ export function loopDeadEnds(points: readonly RoutePoint[]): DeadEnd[] {
   if (approach <= 0) return ends;
   const total = lineLength(points as RoutePoint[]);
   return ends.filter((e) => e.atM - e.lengthM > approach + SPUR_NEAR_M && total - (e.atM + e.lengthM) > approach + SPUR_NEAR_M);
+}
+
+// ---------- Een schone lus ----------
+// Een Rondje heet schoon met nul takken (vanaf SPUR_MIN_M) en hooguit `maxRepeat` dubbel gelopen buiten de
+// aanloop: het stuk van de deur naar de lus is op veel plekken de enige weg en telt niet mee
+// (docs/visie/Echte lus bij Rondje.md, De regel).
+
+// Zoveel van een Rondje mag over hetzelfde stuk gaan (buiten de aanloop): het advies, 10 procent.
+export const CLEAN_REPEAT_MAX = 0.1;
+
+// Het deel van de lijn dat je twee keer loopt, zonder de aanloop aan begin en eind.
+export function loopRepeatedShare(points: RoutePoint[]): number {
+  const approach = approachLength(points);
+  if (approach <= 0) return repeatedShare(points);
+  const total = lineLength(points);
+  const cum = cumulative(points);
+  const middle = points.filter((_, i) => cum[i] >= approach && cum[i] <= total - approach);
+  return middle.length >= 2 ? repeatedShare(middle) : 0;
+}
+
+export interface CleanLoopOptions {
+  // Hoeveel dubbel mag (0 tot 1); standaard CLEAN_REPEAT_MAX.
+  maxRepeat?: number;
+  // Een tak naar een keerpunt waar dit ja op zegt telt niet als fout (Via een punt).
+  allowTip?: (tip: RoutePoint) => boolean;
+}
+
+// Nul takken en hooguit `maxRepeat` dubbel buiten de aanloop.
+export function isCleanLoop(points: RoutePoint[], opts: CleanLoopOptions = {}): boolean {
+  const ends = loopDeadEnds(points).filter((e) => !opts.allowTip?.(e.tip));
+  if (ends.length > 0) return false;
+  return loopRepeatedShare(points) <= (opts.maxRepeat ?? CLEAN_REPEAT_MAX);
 }
 
 // ---------- Grote wegen ----------

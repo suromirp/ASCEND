@@ -155,19 +155,20 @@ describe('Andere lus: een richting', () => {
 });
 
 describe('Andere lus: Zonder heen en terug', () => {
-  it('wint de lus met de kleinste herhaling', async () => {
+  it('wint de lus met de kleinste herhaling; een tak wordt geknipt, het punt blijft', async () => {
     const t = terrain(feature('hill', 40, 2400, 40), feature('hill', 130, 2300, 35), feature('hill', 220, 2400, 30), feature('hill', 310, 2300, 30));
     // De heuvel op 130 graden is een stuk heen en terug zolang dat punt in de lus zit.
     const spur = { lat: t.features[1].lat, lon: t.features[1].lon };
     const route = fakeRoute([spur]);
     const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: t }, route, 'noRepeat', loopOf({ repeatedShare: 0.1, deadEnds: 1 }));
-    // De planner probeerde eerst de lus met dat stuk en koos daarna de lus zonder.
+    // Het punt bij het stuk heen en terug valt niet weg: de tak wordt uit de lijn geknipt (besluit 2026-12-01-echte-lus.md).
     expect(route.calls.some((c) => c.some((p) => metersBetween(p, spur) < 5))).toBe(true);
-    expect(route.calls.length).toBeGreaterThan(1);
     expect(route.calls.length).toBeLessThanOrEqual(MAX_ROUTE_CALLS);
     expect(out.ok).toBe(true);
     if (!out.ok) return;
-    expect(out.proposal.points.some((p) => metersBetween(p, spur) < 50)).toBe(false);
+    expect(out.proposal.deadEnds).toBeUndefined();
+    const tip = offsetPoint(spur, 130, 280);
+    expect(out.proposal.points.some((p) => metersBetween(p, tip) < 100)).toBe(false);
     expect(out.proposal.repeatedShare).toBeLessThanOrEqual(0.03);
     expect(repeatedShare(out.proposal.points)).toBe(out.proposal.repeatedShare);
     expect(out.note).toBeUndefined();
