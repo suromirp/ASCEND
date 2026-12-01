@@ -744,6 +744,7 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-01 | Cartographer I-240 concept (Fable, akkoord eigenaar) | ontwerper | fable | 214k context, 76k uit, 6,90 USD | ongeveer 9 min | losse chat; drie lagen, vijf afwijkingen, vier vragen; Warden opus volgt |
 | 2026-12-01 | Warden concept I-240 | Warden | opus | 29k uit, 3,50 USD | ongeveer 5 min | eerst herzien, zeven Moet-punten |
 | 2026-12-01 | Testpersoon Forge gevorderde lifter, twaalf weken | Lookout (tester) | sonnet | 83k uit, 3,73 USD | ongeveer 87 min | I-256 tot I-260; script speelde 99 dagen met page.clock |
+| 2026-12-01 | Echte lus bij Rondje: onderzoek, ontwerp, besluitvoorstel | ontwerper | fable | 49k uit, 7,65 USD | ongeveer 22 min | zestien gevallen nagemeten tegen BRouter; drie documenten, niets in src; zes open keuzes |
 | 2026-12-01 | Sherpa I-244 en I-242 loopplan | Sherpa | opus | 88k uit, 10,60 USD | ongeveer 90 min | lange duurloop bij loopdoel, rustige instap |
 | 2026-12-01 | Sherpa I-243 pijn stuurt bij (werkelijk) | Sherpa | opus | 68k uit, 7,18 USD | zie regel hierboven | |
 | 2026-12-01 | Warden proefmerge I-242 tot I-244 | Warden | opus | 22k uit, 2,49 USD | ongeveer 10 min | vier Moet-punten |
