@@ -19,6 +19,7 @@ import { learnedMinutesPerSet } from '../../engine/durationLearning';
 import { firstStrengthLine } from '../../engine/beginnerPlan';
 import { capForTemplate, capLineFor, capRemovedFor, capRemovedLine, capSlots, referenceMinutes, resolveTimeCap, roleLabel, servesMountainMuscle, startLadderSlots } from '../../engine/forgeTimeCap';
 import { forgeSlotsFor } from '../../engine/forgeSlots';
+import { canAddExtra, canPickExtra, extraSlotId, extraSlotsFor, planExtra, planWithExtras, sessionSlotsWith, stepTarget, takenIds } from '../../engine/sessionExtras';
 import { withoutStepSwap } from '../../engine/stepSwaps';
 import { hasMountainGoal } from '../../engine/mountainMuscles';
 import { resolveForgeLayout } from '../../engine/forgeLayout';
@@ -41,7 +42,6 @@ import {
   legDayLine,
   planExercise,
   planStateBefore,
-  planWorkout,
   progress,
   tickAllRows,
   tickRow,
@@ -89,7 +89,8 @@ import { resolveDeviceNotices } from '../../engine/deviceNotices';
 import { type Rest, clock, type BlockActions } from './forgeWorkoutHelpers';
 import { ExerciseBlock } from './ExerciseBlock';
 import { OtherSessionRunning } from './OtherSessionRunning';
-import { calAcceptedOf, columnOfDraft, draftFromStore, initialForgeLog, poundLine, sessionAddedExercises, sessionStepSwaps, type WorkoutDraft } from './forgeDraft';
+import { calAcceptedOf, columnOfDraft, draftFromStore, initialForgeLog, poundLine, sessionAddedExercises, sessionExtrasOf, sessionStepSwaps, type WorkoutDraft } from './forgeDraft';
+import { AddExtraButton, AddExtraSheet } from './ExtraSheets';
 import { useForgeDraft } from './useForgeDraft';
 import { useForgeClock } from './useForgeClock';
 import { useForgeStands } from './useForgeStands';
@@ -103,7 +104,6 @@ import { ownWeightsTickedAll } from '../../engine/toestelStanden';
 import { REST_DONE_LINGER_MS, useRestAlert } from './useRestAlert';
 import { asksClean, ladderHint, ladderLines, withBand, withClean } from '../../engine/forgeLadder';
 import { ladderStateFor } from '../../engine/skillLadder';
-import { exerciseKey } from '../../engine/strengthHistory';
 import type { SetBand } from '../../models/training';
 import { restNameAfter, useForgePager, useLater } from './useForgePager';
 import { restBeforeNewExercise } from '../../engine/forgeInput';
@@ -206,6 +206,10 @@ function ForgeWorkoutInner({
   // Zo ook de toevoegingen van Spieren voor de berg (forgeDraft.ts#sessionAddedExercises): een Akkoord tijdens de sessie
   // geldt vanaf de volgende keer; Uit deze training halen haalt hem ook hier weg.
   const [sessionAdded, setSessionAdded] = useState(() => sessionAddedExercises(restored, settings.strengthModel?.addedExercises));
+  // Oefeningen die je in deze sessie zelf erbij zette (engine/sessionExtras.ts, I-237): alleen vandaag, alleen in het
+  // concept. Ze staan achter de training en vallen nooit weg door de tijdsgrens: je koos ze zelf.
+  const [sessionExtras, setSessionExtras] = useState<string[]>(() => sessionExtrasOf(restored));
+  const [addingExtra, setAddingExtra] = useState(false);
   const allSlots = useMemo(() => forgeSlotsFor(template, { ...settings.strengthModel, stepSwaps: sessionSwaps, addedExercises: sessionAdded }, date), [template, settings.strengthModel, sessionSwaps, sessionAdded, date]);
   // Hoogstens per krachttraining (engine/forgeTimeCap.ts): met de geleerde tijd per set gaat er eerst bijwerk af
   // als de training langer zou duren dan de grens. Alleen de inhoud van deze sessie; de planning blijft zoals hij is.
@@ -221,7 +225,7 @@ function ForgeWorkoutInner({
   // De referentie voor de regel onder de klok (ForgeHeader.tsx): een gekozen grens, anders 60 of op een beendag 75.
   const reference = referenceMinutes(template, capSetting);
   // De rol per plek (Kern, Bijwerk, Extra), uit het voorschrift; een geruilde oefening houdt de rol van zijn plek.
-  const priorityBySlot = useMemo(() => new Map(allSlots.map((s) => [s.id, s.priority])), [allSlots]);
+  const priorityBySlot = useMemo(() => new Map([...allSlots, ...extraSlotsFor(sessionExtras)].map((s) => [s.id, s.priority])), [allSlots, sessionExtras]);
   const priorityOf = useCallback((slot: string) => priorityBySlot.get(slot) ?? 'core', [priorityBySlot]);
   // De beginnersstart op heel licht (engine/beginnerPlan.ts): de sets van die week van de ladder, voor de tijdsgrens.
   const beginnerBuild = settings.beginnerBuild;
@@ -257,6 +261,8 @@ function ForgeWorkoutInner({
   const ease = useMemo(() => (easeOn ? { how: easeHow, because: easeBecause(legEase.state?.signals.reasons ?? easeReasons) } : undefined), [easeOn, easeHow, legEase.state, easeReasons]);
   const ctx = useMemo<PlanContext>(() => ({ ...baseCtx, ...(ease ? { ease } : {}) }), [baseCtx, ease]);
   const effSlots = useMemo(() => (easeOn ? easeSlots(slots, easeHow).slots : slots), [easeOn, slots, easeHow]);
+  // De voorschriften van deze sessie met de oefeningen erbij: daarmee rekent Ruilen ook voor zo'n oefening.
+  const sessionSlots = useMemo(() => sessionSlotsWith(effSlots, sessionExtras, easeOn ? easeHow : undefined), [effSlots, sessionExtras, easeOn, easeHow]);
   // Waarom de ijkset nu niet kan (engine/calibration.ts): ziek, weg, zonder sportschool, lichter, een ander concept met
   // een ijkset, recent, tocht of test. `pendingCal` leest één keer het concept van een andere lopende training.
   const [pendingCal] = useState(() => !readOnly && otherDraftHasCalibration(key));
@@ -272,7 +278,7 @@ function ForgeWorkoutInner({
   // een concept dat zijn rijen houdt, houdt ook de ijkset of dat je hem weghaalde.
   const calInput = (eased: boolean, accepted: boolean) => ({ mode: strength.calibrationMode, blocked: !!calBlockFor(eased), accepted, readOnly });
   const [opening] = useState(() => {
-    const plan = planWorkout(slots, ctx);
+    const plan = planWithExtras(slots, sessionExtras, ctx);
     const replanned = draftReplanned(restored?.exercises, restored?.eased, easeOn);
     // Een onaangeraakte oefening krijgt in mergeDraft het plan van nu: met de ijkset erin als het concept hem had.
     const draftCal = restored && !replanned ? restored.exercises.find((e) => hasCalibrationRow([e]))?.slot : undefined;
@@ -348,7 +354,7 @@ function ForgeWorkoutInner({
   }, [openSlot]);
 
   // Het concept en de wijzer van de sessie (useForgeDraft.ts).
-  const { dropDraft } = useForgeDraft({ key, template, plannedSessionId, scheduledDate, variant: initialVariant, readOnly, startedAt, pauses, lastAction, workout, easeOn, rest, column, forgeLog, seenAt, stepSwaps: sessionSwaps, added: sessionAdded, calAccepted });
+  const { dropDraft } = useForgeDraft({ key, template, plannedSessionId, scheduledDate, variant: initialVariant, readOnly, startedAt, pauses, lastAction, workout, easeOn, rest, column, forgeLog, seenAt, stepSwaps: sessionSwaps, added: sessionAdded, calAccepted, extra: sessionExtras });
   // Jouw handelingen zetten het laatste moment van handelen: een set afvinken, typen, een oefening ruilen.
   const firstWorkout = useRef(workout);
   useEffect(() => {
@@ -391,7 +397,7 @@ function ForgeWorkoutInner({
   // Opnieuw rekenen met of zonder Lichter. Alleen zolang er niets is afgevinkt.
   function replan(on: boolean) {
     const because = easeBecause(legEase.state?.signals.reasons ?? easeReasons);
-    const plan = planWorkout(slots, { ...baseCtx, ...(on ? { ease: { how: easeHow, because } } : {}) });
+    const plan = planWithExtras(slots, sessionExtras, { ...baseCtx, ...(on ? { ease: { how: easeHow, because } } : {}) });
     // De ijkset volgt de nieuwe stand: een lichtere training krijgt er geen (calibrationBlock 'eased'), Terugzetten zet
     // hem terug, behalve als je hem zelf weghaalde (dat blijft in het verloop staan).
     const removed = forgeLog.filter((e) => e.kind === 'weggehaald' && isCalibrationRow({ id: e.rowId }));
@@ -595,13 +601,12 @@ function ForgeWorkoutInner({
   // Stap lichter of Stap zwaarder: dezelfde weg als Ruilen, alleen voor dit scherm. Terug naar de oefening van het
   // plan is gewoon "Terug naar", zonder "voor ..." in de kop.
   function stepTo(slot: string, exerciseId: string) {
-    const current = workout.find((e) => e.slot === slot);
-    const prescription = current ? sessionPrescription(effSlots, current) : undefined;
-    if (!prescription) return;
+    // Met de oefeningen erbij (sessionSlots), zoals canStep: ook daar doet de knop wat hij zegt.
+    const step = stepTarget(sessionSlots, workout, slot, exerciseId);
+    if (!step) return;
     haptics.tap();
     setCleanAsk((c) => (c?.slot === slot ? null : c));
-    const own = exerciseKey(prescription.id, prescription.exerciseName).exercise?.id;
-    swap(slot, exerciseId === own ? null : exerciseId, { ladderStep: true });
+    swap(slot, step.to, { ladderStep: true });
   }
 
   // Het toestel als ponden opslaan in je sportschool: alleen na een tik op Opslaan.
@@ -658,8 +663,8 @@ function ForgeWorkoutInner({
   function swap(slot: string, exerciseId: string | null, opts: PlanExerciseOptions = {}) {
     const current = workout.find((e) => e.slot === slot);
     // Vangnet: met een afgevinkte set wordt nooit geruild, want ruilen zet nieuwe rijen neer.
-    if (!current || !canSwap(effSlots, current)) return;
-    const prescription = sessionPrescription(effSlots, current);
+    if (!current || !canSwap(sessionSlots, current)) return;
+    const prescription = sessionPrescription(sessionSlots, current);
     if (!prescription) return;
     const state = planStateBefore(ctx, workout, slot);
     const to = exerciseId ? exerciseById(exerciseId) : undefined;
@@ -684,6 +689,29 @@ function ForgeWorkoutInner({
     saveStrength(withoutAddedSlot(settings.strengthModel, template.id, slot));
     setSessionAdded((a) => withoutAddedSlot({ addedExercises: a }, template.id, slot).addedExercises);
     setWorkout((w) => workoutWithoutAdded(w, slot));
+  }
+
+  // Oefening erbij: alleen in deze sessie, als laatste oefening gepland. Het plan verandert niet; dat vraagt Forge pas
+  // na Afronden (ForgeSheets.tsx, Vaker in deze training?). Toevoegen is een echte handeling: de sessie begint.
+  function addExtra(exerciseId: string) {
+    if (readOnly || !canPickExtra(exerciseId, workout, sessionExtras)) return;
+    const planned = planExtra(exerciseId, ctx, workout);
+    if (!planned) return;
+    begin();
+    setSessionExtras((ids) => [...ids, exerciseId]);
+    const found = spotterEvents([planned], Date.now(), () => makeId('fe'));
+    if (found.length > 0) setForgeLog((l) => appendEvents(l, found));
+    markCause({ kind: 'negeer' });
+    setWorkout((w) => [...w, planned]);
+    if (paged) later(() => jumpTo(workout.length), 50);
+  }
+
+  // Weer weghalen, zolang er geen set van is afgevinkt.
+  function removeExtra(slot: string) {
+    const ex = workout.find((e) => e.slot === slot);
+    if (!ex || ex.rows.some((r) => r.done)) return;
+    setSessionExtras((ids) => ids.filter((id) => extraSlotId(id) !== slot));
+    setWorkout((w) => w.filter((e) => e.slot !== slot));
   }
 
   // "Terug naar ... in je plan": de ladderstap gaat uit je plan, de volgende keer dat je de training opent. Deze sessie
@@ -777,7 +805,7 @@ function ForgeWorkoutInner({
               bodyLoad={bodyLoadView(exerciseOf(ex), loadW, settings.weightForLoad)?.chip}
               ladderHint={lines ? ladderHint(exerciseOf(ex), ladderStates.get(ex.exerciseId)) : undefined}
               calibrationLine={!readOnly && ex.rows.some(isCalibrationRow) ? CALIBRATION_AUTO_LINE : undefined}
-              canStep={!!lines && !readOnly && canSwap(effSlots, ex)}
+              canStep={!!lines && !readOnly && canSwap(sessionSlots, ex)}
               bandOn={bandOn}
               cleanRow={cleanAsk?.slot === ex.slot && cleanOn ? cleanAsk.rowId : undefined}
               poundText={!readOnly && !poundKept[ex.slot] && ex.rows.some((r) => r.done) ? poundLine(ex, strength.profile) : undefined}
@@ -785,6 +813,8 @@ function ForgeWorkoutInner({
             />
     );
   };
+
+  const extraButton = !readOnly && workout.length > 0 && canAddExtra(sessionExtras) ? <AddExtraButton onClick={() => setAddingExtra(true)} /> : null;
 
   return (
     <Portal>
@@ -824,11 +854,15 @@ function ForgeWorkoutInner({
                 <div key={ex.slot} className="forge-page" data-forge-page={i} style={{ paddingBottom: bottomPad }}>
                   {i === 0 && intro}
                   {exerciseBlock(ex, i)}
+                  {i === workout.length - 1 && extraButton}
                 </div>
               ))}
             </div>
           ) : (
-            workout.map((ex, i) => exerciseBlock(ex, i))
+            <>
+              {workout.map((ex, i) => exerciseBlock(ex, i))}
+              {extraButton}
+            </>
           )}
         </div>
 
@@ -857,7 +891,7 @@ function ForgeWorkoutInner({
         strength={strength}
         bodyKg={bodyKg}
         workout={workout}
-        effSlots={effSlots}
+        effSlots={sessionSlots}
         forgeLog={forgeLog}
         noFit={noFit}
         setWorkout={setWorkout}
@@ -875,6 +909,8 @@ function ForgeWorkoutInner({
         cleanOn={cleanOn}
         chooseClean={chooseClean}
         removeAddedExercise={removeAddedExercise}
+        removeExtra={removeExtra}
+        planSlots={allSlots}
         undoStepSwap={undoStepSwap}
         saveStrength={saveStrength}
         startedAt={startedAt}
@@ -894,6 +930,7 @@ function ForgeWorkoutInner({
         return ex && view ? <BodyLoadSheet name={ex.name} view={view} onAdjust={() => setWeightOpen(true)} onClose={() => setBodyLoadSlot(null)} /> : null;
       })()}
       {weightOpen && <WeightSheet onClose={() => setWeightOpen(false)} />}
+      {addingExtra && <AddExtraSheet inWorkout={takenIds(workout, sessionExtras)} onPick={addExtra} onClose={() => setAddingExtra(false)} />}
     </Portal>
   );
 }

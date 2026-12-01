@@ -5,6 +5,7 @@
 import { forgeLabels, type ForgeWords } from '../../engine/forgeWords';
 import { canRemoveRow, reasonWithOwnCount } from '../../engine/forgeRows';
 import { canSwap, isAddedSlot } from '../../engine/addedExercises';
+import { canRemoveExtra } from '../../engine/sessionExtras';
 import { useState } from 'react';
 import { resolveExerciseArt, showsExerciseArt } from '../../engine/exerciseArtSettings';
 import { exerciseOf, swapGroups, type WorkoutExercise } from '../../engine/forgeWorkout';
@@ -79,7 +80,7 @@ export function RowMenuSheet({ words, ex, rowId, onTake, onCopy, onRemove, onCle
 // Het blad Oefening (docs/beslissingen/2026-11-02-forge-herinrichting.md): bovenaan Waarom zo, dan vier
 // groepen onder elkaar. Wat eerst als snelknop onder de naam stond (Ruilen, Opwarmset, Notitie) en de kolom
 // Alles staan hier, elk één keer.
-export function ExerciseMenuSheet({ ex, workout, effSlots, readOnly, preview, templateId, settings, strength, onSwapBack, onPickSwap, onNote, onArt, onFill, onAddOn, onRemoveAdded, onUndoStep, onAddSet, onTickAll, onRemoveLast, onRestSeconds, onStartRest, onClose }: {
+export function ExerciseMenuSheet({ ex, workout, effSlots, readOnly, preview, templateId, settings, strength, onSwapBack, onPickSwap, onNote, onArt, onFill, onAddOn, onRemoveAdded, onRemoveExtra, onUndoStep, onAddSet, onTickAll, onRemoveLast, onRestSeconds, onStartRest, onClose }: {
   ex: WorkoutExercise;
   // De hele training: of een gedempte opwarmset mag blijven liggen hangt af van wat er al is afgevinkt.
   workout: readonly WorkoutExercise[];
@@ -96,6 +97,8 @@ export function ExerciseMenuSheet({ ex, workout, effSlots, readOnly, preview, te
   onFill: () => void;
   onAddOn: () => void;
   onRemoveAdded: () => void;
+  // Een oefening die je vandaag erbij zette weer weghalen, zolang er geen set van is afgevinkt.
+  onRemoveExtra?: () => void;
   // Een ladderstap die je na een voorstel koos weer terug naar de oefening van het sjabloon (StepUndoRow.tsx).
   onUndoStep: () => Promise<unknown>;
   onAddSet: (kind: 'work' | 'warmup') => void;
@@ -144,6 +147,9 @@ export function ExerciseMenuSheet({ ex, workout, effSlots, readOnly, preview, te
               )}
               {added && (
                 <MenuRow icon="min" title="Uit deze training halen" sub={ex.rows.some((r) => r.done) ? 'Vanaf je volgende training. Wat je vandaag afvinkte blijft staan.' : 'Je voegde hem toe na een voorstel. Je sets van eerder blijven staan.'} onClick={() => { close(); onRemoveAdded(); }} />
+              )}
+              {!readOnly && !preview && onRemoveExtra && canRemoveExtra(ex) && (
+                <MenuRow icon="min" title="Weghalen" sub="Je zette hem vandaag erbij. Je plan verandert niet." onClick={() => { close(); onRemoveExtra(); }} />
               )}
               {stepFrom && <StepUndoRow fromName={stepFrom} onUndo={onUndoStep} />}
             </SheetGroup>

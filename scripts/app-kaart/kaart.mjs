@@ -205,6 +205,9 @@ const SCHERMEN = {
   // Forge (docs/beslissingen/2026-11-11-forge-kern-zichtbaar.md): Benen A uit Week (woensdag 28 oktober), na Training
   // starten. Elke oefening toont zijn rol (Kern, Bijwerk, Extra); de klok loopt nog niet, dus geen regel onder de klok.
   forge: { titel: 'Forge met Benen A (blad in Week, Training starten)', pad: '#/week', actie: async (p) => { await tik(p, 'button[data-sheet-from]:has-text("Benen A")'); await tik(p, 'button:has-text("Training starten")'); } },
+  // Oefening erbij in een lopende training (I-237, besluit 2026-12-01-oefening-erbij-in-sessie.md): de knop onder de
+  // laatste oefening opent het zoekblad, met wat bij Benen A past bovenaan.
+  'forge-oefening-erbij': { titel: 'Forge: blad Oefening erbij (Benen A)', pad: '#/week', actie: async (p) => { await tik(p, 'button[data-sheet-from]:has-text("Benen A")'); await tik(p, 'button:has-text("Training starten")'); await tik(p, '[data-testid="forge-oefening-erbij"]'); } },
   'training-blad': { titel: 'Blad van een geplande training (Week)', pad: '#/week', actie: (p) => tik(p, 'button[data-sheet-from]:has-text("Lange duurloop")') },
   // De Briefing van de Lange duurloop (morgen) uit het blad in Week: het enige scherm vooraf voor een training te voet
   // (docs/visie/Ontwerp trainingsscherm minimaal.md, sporen 1 tot 4). Zone, praattest, duur en horloge staan er één keer.

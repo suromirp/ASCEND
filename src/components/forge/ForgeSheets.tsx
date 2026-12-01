@@ -25,6 +25,8 @@ import { ForgeLogSheet } from './ForgeLogSheet';
 import { MachineWeightsForgeSheet } from './MachineWeights';
 import { NoteSheet } from './ExerciseSheets';
 import { FinishSheet } from './FinishSheet';
+import { MoreSheet } from './ExtraSheets';
+import { questionAfterSave, withMoreAccepted, type MoreQuestion } from '../../engine/sessionExtras';
 import { AwaySheet, DiscardSheet, ExerciseMenuSheet, RirSheet, RowMenuSheet, SpotterSheet, SwapSheet, WorkoutMenuSheet } from './ForgeMenus';
 import { reportIfGone, settleWithOwnNotice } from '../../state/logSave';
 import { forgeLogInput } from './forgeFinishLog';
@@ -67,6 +69,10 @@ interface ForgeSheetsProps {
   cleanOn: boolean;
   chooseClean: (slot: string, rowId: string, clean: boolean | undefined) => void;
   removeAddedExercise: (slot: string) => void;
+  // Een oefening erbij weer weghalen, zolang er geen set van is afgevinkt (engine/sessionExtras.ts).
+  removeExtra: (slot: string) => void;
+  // De voorschriften van het plan van deze training: een oefening erbij die daar al in staat, wordt geen toevoeging.
+  planSlots: readonly ExercisePrescription[];
   undoStepSwap: (slot: string) => Promise<unknown>;
   saveStrength: (next: ReturnType<typeof useAppData>['settings']['strengthModel']) => void;
   startedAt: number | null;
@@ -83,7 +89,10 @@ interface ForgeSheetsProps {
 
 export function ForgeSheets(p: ForgeSheetsProps) {
   const { sh, template, plannedSessionId, scheduledDate, date, program, initialVariant, readOnly, preview, strength, workout, effSlots, markCause, setExercise, saveStrength, onClose } = p;
-  const { logSession, reportStorageError, settings, updateSettings, plannedSessions } = useAppData();
+  const { logSession, reportStorageError, settings, updateSettings, plannedSessions, templates } = useAppData();
+  // Na Afronden met een oefening erbij: de ene vraag Vaker in deze training? (engine/sessionExtras.ts). Forge sluit
+  // pas na het antwoord; het log staat er dan al.
+  const [more, setMore] = useState<MoreQuestion | null>(null);
   const guide = useTrainingGuide(template.id);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const menuEx = workout.find((e) => e.slot === sh.menuFor);
@@ -132,6 +141,7 @@ export function ForgeSheets(p: ForgeSheetsProps) {
           onFill={() => sh.setFillFor(menuEx.slot)}
           onAddOn={() => sh.setAddOnFor(menuEx.slot)}
           onRemoveAdded={() => p.removeAddedExercise(menuEx.slot)}
+          onRemoveExtra={() => p.removeExtra(menuEx.slot)}
           onUndoStep={() => p.undoStepSwap(menuEx.slot)}
           onAddSet={(kind) => p.addSetLogged(menuEx.slot, kind)}
           onTickAll={() => p.tickAll(menuEx.slot)}
@@ -241,9 +251,22 @@ export function ForgeSheets(p: ForgeSheetsProps) {
             // Lukt onthouden niet, dan staat hij de volgende keer weer klaar; het log staat er al.
             if (saved && !readOnly && calibrationDone(workout)) void updateSettings({ strengthModel: { ...settings.strengthModel, calibratedAt: extra.doneOn } }).catch(() => undefined);
             p.dropDraft();
-            if (saved) onClose();
+            if (saved) {
+              const question = questionAfterSave(saved, readOnly, workout, settings.strengthModel, template.id, templates.map((t) => t.id), p.planSlots);
+              if (question) {
+                setMore(question);
+                sh.setFinishing(false);
+              } else onClose();
+            }
             return saved;
           }}
+        />
+      )}
+      {more && (
+        <MoreSheet
+          question={more}
+          onYes={() => updateSettings({ strengthModel: withMoreAccepted(settings.strengthModel, template.id, templates.map((t) => t.id), more) })}
+          onDone={() => { setMore(null); onClose(); }}
         />
       )}
     </>

@@ -764,3 +764,5 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-01 | Warden I-233 dagweer (GROEN) | Warden | opus | 15k uit, 2,03 USD | ongeveer 20 min | twee zou-punten, gefixt |
 | 2026-12-01 | Warden I-237 oefening erbij (ROOD) | Warden | opus | 13k uit, 1,74 USD | ongeveer 20 min | ruilen en ladderknop |
 | 2026-12-01 | Lookout I-237 zoekblad en I-233 weerstrook | Lookout | sonnet | 31k uit, 1,48 USD | ongeveer 15 min | A OK, B vorststuk en min-teken |
+| 2026-12-01 | Sherpa I-237 oefening erbij plus fixes | Sherpa | opus | 69k uit, 7,24 USD | ongeveer 2 uur | zoeken, eenmalig, vraag na Afronden |
+| 2026-12-01 | Warden I-237 hercheck (GROEN) | Warden | opus | 10k uit, 1,32 USD | ongeveer 20 min | vijf punten opgelost, dubbele zin weg |
