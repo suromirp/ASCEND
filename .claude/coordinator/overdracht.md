@@ -19,3 +19,5 @@ Open vragen (zonder antwoord geldt het advies): bouwers in losse chats (nee, all
 Nooit: ECHO (session_01Rv5b9Y6aEmY862feKG72yU) aanraken; f7e63c3 op main; --no-verify; golden A en C laten bewegen; geschiedenis herschrijven; namen, plaatsen, getallen of foto's van de eigenaar in repo of coördinatorbestanden; meer dan drie bouwers of twee aan dezelfde bestanden; een helper in de hoofdmap laten uitchecken. Back-up van de eigenaar bestond alleen in de scratchpad van de vorige chat: vraag een verse als je hem nodig hebt.
 
 Squash: worktree ../proef-X met node_modules-link; tsc, lint, volle vitest (hook draait niet in een worktree), build, kaart:vergelijk; git commit-tree HEAD^{tree} -p origin/main; fetch en merge-base-check; push HEAD:main; in hoofdmap pull en backlog:bij; Werkkaart (lees eerst de datasets-lijst).
+
+Test Forge calisthenics (Lookout, taak van de eigenaar): rapport naar docs/onderhoud/test-forge-calisthenics.md, tak claude/test-forge-calisthenics, geen PR, geen codewijziging. Losse Playwright-scripts in de scratchpad; een code-evaluerende daemon is door de classifier geweigerd en niet omzeild.
