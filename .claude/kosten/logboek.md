@@ -741,3 +741,6 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-01 | Bundel vijf testrapporten tot Inbox | helper | sonnet | 114k tok | 1,4 min | I-242 tot I-255, negen werkwijze-lessen in skill testpersoon |
 | 2026-12-01 | I-244 loopdoel zonder bergtocht, I-242 rustige instap met een doel | Sherpa (ontwikkelaar) | opus | schatting 900k tok | ongeveer 70 min | tak claude/i244-loopplan; golden C bewoog (acht zondagen), A en D stil |
 | 2026-12-01 | I-243 pijn stuurt bij (klacht uit log, PAIN-SPOT, Waar?, schouder) | Sherpa | opus | schatting 600k tok | ongeveer 70 min | geen helpers; Warden en Lookout nog te doen |
+| 2026-12-01 | Cartographer I-240 concept (Fable, akkoord eigenaar) | ontwerper | fable | 214k context, 76k uit, 6,90 USD | ongeveer 9 min | losse chat; drie lagen, vijf afwijkingen, vier vragen; Warden opus volgt |
+| 2026-12-01 | Warden concept I-240 | Warden | opus | 29k uit, 3,50 USD | ongeveer 5 min | eerst herzien, zeven Moet-punten |
+| 2026-12-01 | Testpersoon Forge gevorderde lifter, twaalf weken | Lookout (tester) | sonnet | 83k uit, 3,73 USD | ongeveer 87 min | I-256 tot I-260; script speelde 99 dagen met page.clock |
