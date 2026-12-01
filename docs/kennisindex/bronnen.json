@@ -5333,6 +5333,14 @@
    "vultAan": [
     "docs/beslissingen/2026-11-21-zuinige-stand.md"
    ]
+  },
+  "docs/onderzoek/Weekindeling en split per doel 2026-12-01.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Welke krachtindeling (full body, upper/lower, push/pull/legs) past bij welk doel, aantal dagen, fase en duurbelasting, met een keuzeboom en dagslots voor een eigen indeling (I-240).",
+   "stand": "achtergrond"
   }
  }
 }
