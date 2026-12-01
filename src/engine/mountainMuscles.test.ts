@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TrainingGoal } from '../models/goals';
 import type { ExercisePrescription, ExerciseSetLog, SessionLog, SessionTemplate } from '../models/training';
 import { exerciseById } from '../data/exercises';
-import { DECLINE_QUIET_WEEKS, ankleComplaintOpen, balanceShort, hasMountainGoal, mountainMuscleProposal, mountainMusclesShort, mountainPickFor, MOUNTAIN_MUSCLES, muscleNoticeText, swapPreference, swapReason, swapWindow, type MuscleProposalInput } from './mountainMuscles';
+import { DECLINE_QUIET_WEEKS, ankleComplaintOpen, plansHikes, balanceShort, hasMountainGoal, mountainMuscleProposal, mountainMusclesShort, mountainPickFor, MOUNTAIN_MUSCLES, muscleNoticeText, swapPreference, swapReason, swapWindow, type MuscleProposalInput } from './mountainMuscles';
 import { muscleVolumeByWeek } from './muscleVolume';
 import { resolveStrengthSettings, normalizeStrengthSettings } from './strengthSettings';
 import { addedPrescription } from './addedExercises';
@@ -523,5 +523,15 @@ describe('Spieren voor de berg kiest geen ladderoefening', () => {
     expect(p?.muscle).toBe('glutes');
     expect(exerciseById(p!.exerciseId)?.ladder).toBeUndefined();
     expect(p?.reps).not.toBe('5');
+  });
+});
+
+describe('plansHikes: een doel zonder soort is de oude tocht (Warden Mag, I-244)', () => {
+  const goal = (over: Partial<TrainingGoal>): TrainingGoal => ({ id: 'g', name: 'Doel', status: 'active', requirements: [], createdAt: '', updatedAt: '', ...over } as unknown as TrainingGoal);
+  it('hoofddoel of lopend doel zonder soort: bergtochten; een loopdoel zonder hoofddoel niet', () => {
+    expect(plansHikes([goal({})], new Set(['g']))).toBe(true);
+    expect(plansHikes([goal({})], new Set())).toBe(true);
+    expect(plansHikes([goal({ kind: 'run_race' })], new Set())).toBe(false);
+    expect(plansHikes([], new Set())).toBe(true);
   });
 });

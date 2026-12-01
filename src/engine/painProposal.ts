@@ -3,7 +3,7 @@
 // Een open klacht (pijn, geen spierpijn of stijf) op Matig of Ernstig, uit Lichaam of uit een log
 // (engine/painComplaint.ts), kijkt naar de trainingen van de komende 7 dagen die die plek belasten. Richtlijn G13
 // (docs/onderzoek/Forge diepteonderzoek 2026-12-01.md) en het pijnmodel (engine/pain.ts):
-// - 0 tot 2 (Licht): blijft, geen voorstel.
+// - 0 tot 2 (Licht): blijft, geen voorstel. Behalve op het bot of erger tijdens het doorgaan: dat is Ernstig.
 // - 3 tot 5 (Matig): een lichtere variant. Een harde loop wordt een rustige duurloop, een lange loop of tocht korter.
 // - Boven 5 (Ernstig): de eerste 2 dagen na de pijn niet lopen of springen op die plek (de stopregel die de reactie na
 //   het afvinken al noemt, engine/coach.ts#painReaction): die trainingen vallen weg, rust. Een krachttraining voor
@@ -19,6 +19,8 @@ import { addDays, daysBetween, formatWeekdayDateNL } from '../utils/dates';
 import { joinNL } from '../utils/joinNL';
 import { proposal, type Advice, type AdviceInputs } from './adviceShared';
 import { mayPropose } from './dayRules';
+import { painReports } from './pain';
+import { complaintPart, painSeverity, sameSpot } from './painComplaint';
 import { isOpenOn, isSoreness } from './injuryKind';
 import { isLegSpot } from './legSpots';
 import { isHardRun } from './scheduler';
@@ -71,7 +73,23 @@ export function loadsSpot(t: SessionTemplate, kind: SpotKind): boolean {
 
 const round5 = (n: number) => Math.max(SHORTER_MIN, Math.round(n / 5) * 5);
 
-export const painProposalId = (note: Pick<InjuryNote, 'id' | 'severity'>) => `pain:${note.id}:${note.severity}`;
+const PAIN_PREFIX = 'pain:';
+export const painProposalId = (note: Pick<InjuryNote, 'id' | 'severity'>) => `${PAIN_PREFIX}${note.id}:${note.severity}`;
+// De klacht achter een PAIN-SPOT-voorstel (het id zonder voorvoegsel en ernst).
+export const painNoteIdOf = (adviceId: string): string | undefined =>
+  adviceId.startsWith(PAIN_PREFIX) ? adviceId.slice(PAIN_PREFIX.length, adviceId.lastIndexOf(':')) : undefined;
+
+// Waar de pijn telt: het nieuwste log tot vandaag met pijn op die plek en die ernst. Een klacht die ernstiger werd
+// houdt zijn oude datum (engine/painComplaint.ts), maar de pijn is van dat log. Zonder log: de datum van de klacht.
+export function painDateOf(note: InjuryNote, logs: AdviceInputs['logs'], asOf: string): string {
+  let date = note.date;
+  for (const l of logs) {
+    if (l.completedDate <= date || l.completedDate > asOf) continue;
+    const hit = painReports(l).some((p) => painSeverity(p) === note.severity && sameSpot(note, complaintPart(p.area), p.side));
+    if (hit) date = l.completedDate;
+  }
+  return date;
+}
 
 const lower = (s: string) => s.toLowerCase();
 
@@ -82,10 +100,12 @@ export function painSpotAdvice(inputs: AdviceInputs): Advice[] {
   const easy = byId.get(EASY_RUN_ID);
   const used = new Set<string>();
   const advice: Advice[] = [];
+  const painDate = new Map(inputs.injuries.map((n) => [n.id, painDateOf(n, inputs.logs, inputs.asOf)]));
+  const dateOf = (n: InjuryNote) => painDate.get(n.id) ?? n.date;
   const notes = inputs.injuries
-    .filter((n) => isOpenOn(n, inputs.asOf) && !isSoreness(n) && n.severity !== 'licht' && daysBetween(n.date, inputs.asOf) <= FRESH_DAYS && n.date <= inputs.asOf)
+    .filter((n) => isOpenOn(n, inputs.asOf) && !isSoreness(n) && n.severity !== 'licht' && daysBetween(dateOf(n), inputs.asOf) <= FRESH_DAYS && n.date <= inputs.asOf)
     // Ernstig eerst, dan de nieuwste.
-    .sort((a, b) => Number(b.severity === 'ernstig') - Number(a.severity === 'ernstig') || b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+    .sort((a, b) => Number(b.severity === 'ernstig') - Number(a.severity === 'ernstig') || dateOf(b).localeCompare(dateOf(a)) || a.id.localeCompare(b.id));
   for (const note of notes) {
     const id = painProposalId(note);
     if (inputs.respondedIds.has(id)) continue;
@@ -93,7 +113,7 @@ export function painSpotAdvice(inputs: AdviceInputs): Advice[] {
     if (!kind) continue;
     const serious = note.severity === 'ernstig';
     const until = addDays(inputs.asOf, LOOK_AHEAD_DAYS);
-    const stopUntil = addDays(note.date, STOP_DAYS);
+    const stopUntil = addDays(dateOf(note), STOP_DAYS);
     const sessions = inputs.plannedSessions
       .filter((s) => s.status !== 'skipped' && !logged.has(s.id) && !used.has(s.id) && s.scheduledDate >= inputs.asOf && s.scheduledDate <= until)
       .filter((s) => { const t = byId.get(s.templateId); return !!t && !isRace(t) && loadsSpot(t, kind); })

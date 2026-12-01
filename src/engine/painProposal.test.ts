@@ -3,8 +3,8 @@ import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { InjuryNote } from '../models/injury';
 import type { PlannedSession, SessionLog } from '../models/training';
 import { computeAdvice } from './adviceEngine';
-import { complaintsFromLog } from './painComplaint';
-import { painSpotAdvice, PAIN_SPOT_RULE } from './painProposal';
+import { complaintsFromLog, complaintsMadeBy } from './painComplaint';
+import { painNoteIdOf, painProposalId, painSpotAdvice, PAIN_SPOT_RULE } from './painProposal';
 import type { AdviceInputs } from './adviceShared';
 
 // I-243, nagemaakt profiel: za 2 jan heuvelintervallen met pijn, zo 3 jan lange duurloop, di 5 jan rustige duurloop,
@@ -74,5 +74,36 @@ describe('PAIN-SPOT: pijn stuurt de planning bij, met Akkoord', () => {
     const advice = computeAdvice(inputs([], [note]));
     expect(advice.some((a) => a.ruleId === PAIN_SPOT_RULE)).toBe(true);
     expect(advice.some((a) => a.ruleId === 'INJURY-LEGS')).toBe(false);
+  });
+
+  it('een klacht die ernstiger werd telt vanaf het log met die pijn, niet vanaf zijn oude datum (Warden M1)', () => {
+    // Matig uit een loop van 20 dagen terug, vandaag bij de heuvelintervallen 8: dezelfde klacht, nu Ernstig.
+    const old: SessionLog = { ...runLog([{ area: 'Knie', score: 4 }]), id: 'l0', plannedSessionId: undefined, completedDate: '2026-12-13', completedAt: '2026-12-13T10:00:00Z' };
+    const [matig] = complaintsFromLog(old, []).add;
+    expect(matig.date).toBe('2026-12-13');
+    const today = runLog([{ area: 'Knie', score: 8 }]);
+    const { add, raise } = complaintsFromLog(today, [matig]);
+    expect(add).toEqual([]);
+    expect(raise[0]).toMatchObject({ severity: 'ernstig', date: '2026-12-13' });
+    const pain = painSpotAdvice(inputs([old, today], raise))[0];
+    expect(pain).toBeTruthy();
+    // Rust de komende 2 dagen: de lange duurloop morgen vervalt.
+    expect(changes(pain)).toEqual(['remove:lr', 'keep:er', 'remove:hs2', 'add:tpl_easy_run']);
+    // Zonder het log valt hij terug op de datum van de klacht: te oud, geen voorstel.
+    expect(painSpotAdvice(inputs([], raise))).toEqual([]);
+  });
+
+  it('een verwijderd log laat geen klacht en geen voorstel achter (Warden M2)', () => {
+    const log = runLog([{ area: 'Knie', score: 8 }]);
+    const notes = fromLog(log);
+    expect(painSpotAdvice(inputs([log], notes))).toHaveLength(1);
+    const left = notes.filter((n) => !complaintsMadeBy(log.id, notes).includes(n));
+    expect(left).toEqual([]);
+    expect(computeAdvice(inputs([], left)).some((a) => a.ruleId === PAIN_SPOT_RULE)).toBe(false);
+  });
+
+  it('het id van een voorstel geeft de klacht terug, ook met een dubbele punt erin', () => {
+    expect(painNoteIdOf(painProposalId({ id: 'inj:x', severity: 'matig' }))).toBe('inj:x');
+    expect(painNoteIdOf('injury:inj_1')).toBeUndefined();
   });
 });

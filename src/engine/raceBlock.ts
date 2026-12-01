@@ -340,7 +340,11 @@ export function applyRaceBlocks(
       }
       if (exploring) continue;
       // The taper before the race (race week for a Top, the short taper of its kind for a Voortop): the short version.
-      const short = byId.get(current.templateId)?.durationVariants.short;
+      // In de rustige instap nooit boven de grens van die week (I-242, Warden M3).
+      const plainShort = byId.get(current.templateId)?.durationVariants.short;
+      const calmWeek = calmWeekOf(calmStart, s.scheduledDate);
+      const calmCap = calmWeek !== undefined ? calmLongRunCap(current.templateId, calmWeek) : undefined;
+      const short = plainShort !== undefined && calmCap !== undefined ? Math.min(plainShort, calmCap) : plainShort;
       if (s.scheduledDate >= taperFrom && s.scheduledDate < b.raceDate && short && current.plannedMinutes !== short) {
         update.set(s.id, { ...current, plannedMinutes: short });
         continue;

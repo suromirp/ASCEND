@@ -1,7 +1,7 @@
 // Logs maken, terugnemen en bijwerken: het moment na Gedaan, de horlogecijfers, inkorten, correcties
 // van de bron, MacroFactor en een gemiste training.
 
-import { recordPainComplaints } from '../storage/painComplaints';
+import { recordPainComplaints, removePainComplaintsOf } from '../storage/painComplaints';
 import { useCallback, useEffect } from 'react';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
 import type { GoalMilestoneProgress } from '../models/goals';
@@ -93,6 +93,8 @@ export function useLogActions(deps: {
   const undoLog = useCallback(
     async (logId: string) => {
       await SessionLogsRepo.delete(logId);
+      // Een klacht die dit log maakte gaat mee (I-243): anders blijft PAIN-SPOT rust voorstellen zonder log.
+      await removePainComplaintsOf(logId);
       for (const p of goalMilestoneProgress) {
         if (p.sourceSessionLogId === logId) await GoalMilestoneProgressRepo.delete(p.id);
       }

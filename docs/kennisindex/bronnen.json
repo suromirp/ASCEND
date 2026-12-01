@@ -5483,6 +5483,18 @@
    ],
    "kern": "Welke krachtindeling (full body, upper/lower, push/pull/legs) past bij welk doel, aantal dagen, fase en duurbelasting, met een keuzeboom en dagslots voor een eigen indeling (I-240).",
    "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-01-loopdoel-geen-bergtocht.md": {
+   "onderwerpen": [
+    "planning",
+    "doelen"
+   ],
+   "kern": "Bij een loopdoel geen bergtocht op zondag maar de lange duurloop (I-244, plansHikes); golden C beweegt daarom op acht zondagen, A, B, D en E blijven gelijk. De regel dat A en C niet bewegen blijft gelden voor wijzigingen zonder doel.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-10-31-zonder-doel-stap-4.md",
+    "docs/beslissingen/2026-10-31-richting-en-weekbudget.md"
+   ]
   }
  }
 }

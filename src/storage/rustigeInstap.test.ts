@@ -71,6 +71,16 @@ describe('I-242: de rustige instap met een doel', () => {
     });
   }
 
+  it('een 5 km binnen twee weken: ook in de afbouw en de dag na de race de lange duurloop hoogstens 35 minuten (Warden M3)', async () => {
+    await firstPlan({ ...defaultAnswers('race'), race: '5k', goalDate: '2026-12-12', daysPerWeek: 4, beginner: true });
+    const rows = await firstTwoWeeks();
+    expect(rows.some((r) => r.date === '2026-12-12' && r.id === 'tpl_race')).toBe(true);
+    const long = rows.filter((r) => r.id === 'tpl_long_run');
+    expect(long.length).toBeGreaterThan(0);
+    for (const r of long) expect(r.minutes, r.date).toBeLessThanOrEqual(r.date < addDays(START, 7) ? 30 : 35);
+    expect(rows.filter((r) => CALM_HARD_TEMPLATES.has(r.id))).toEqual([]);
+  });
+
   it('een wedstrijd met Nee houdt het gewone plan: de testloop in week 2', async () => {
     await firstPlan({ ...defaultAnswers('race'), race: '5k', goalDate: '2027-02-14', daysPerWeek: 4, beginner: false });
     expect((await SettingsRepo.get()).calmStart).toBeUndefined();
