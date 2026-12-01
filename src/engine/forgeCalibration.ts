@@ -23,6 +23,7 @@ import { logOrigin, REPS_ROOM } from './prescriptionCheck';
 import { estimateSet, sessionStrength, type LoadContext } from './strengthModel';
 import { exerciseKey } from './strengthHistory';
 import { isWorkSet } from './workSets';
+import { effectiveStrengthData } from './exerciseCorrection';
 
 export const CALIBRATION_WEEKS = 4;
 export const MIN_SETS = 6;
@@ -149,7 +150,7 @@ export function windowStart(today: string, weeks = CALIBRATION_WEEKS): string {
 }
 
 function logsInWindow(logs: SessionLog[], from: string, to: string): SessionLog[] {
-  return logs.filter((l) => l.strengthData && l.strengthData.length > 0 && logOrigin(l) === 'forge' && l.completedDate > from && l.completedDate <= to);
+  return logs.filter((l) => (effectiveStrengthData(l)?.length ?? 0) > 0 && logOrigin(l) === 'forge' && l.completedDate > from && l.completedDate <= to);
 }
 
 export function exerciseCalibration(input: CalibrationInput): ExerciseCalibration[] {
@@ -158,7 +159,7 @@ export function exerciseCalibration(input: CalibrationInput): ExerciseCalibratio
   const min = input.minSets ?? MIN_SETS;
   const byKey = new Map<string, { name: string; sets: AskedSet[] }>();
   for (const log of logsInWindow(input.logs, from, to)) {
-    for (const entry of log.strengthData ?? []) {
+    for (const entry of effectiveStrengthData(log) ?? []) {
       const { key, exercise } = exerciseKey(entry.exerciseId, entry.exerciseName);
       let g = byKey.get(key);
       if (!g) byKey.set(key, (g = { name: exercise?.name ?? entry.exerciseName, sets: [] }));
@@ -208,7 +209,7 @@ export function strengthTrends(input: CalibrationInput): TrendReading[] {
   const from = addDays(to, -TREND_DAYS);
   const groups = new Map<string, { name: string; exercise?: Exercise; points: { day: number; value: number }[] }>();
   for (const log of [...logsInWindow(input.logs, from, to)].sort((a, b) => a.completedAt.localeCompare(b.completedAt))) {
-    for (const entry of log.strengthData ?? []) {
+    for (const entry of effectiveStrengthData(log) ?? []) {
       const { key, exercise } = exerciseKey(entry.exerciseId, entry.exerciseName);
       if (!exercise || !COMPOUND.has(exercise.pattern) || exercise.measure === 'hold') continue;
       const ctx: LoadContext = { exercise, bodyKg: input.bodyKg, maxToFailure: input.maxToFailure };

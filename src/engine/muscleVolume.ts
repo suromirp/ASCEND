@@ -13,6 +13,7 @@ import type { ExerciseSetLog, SessionLog, SetLog } from '../models/training';
 import { mondayOfWeek } from '../utils/dates';
 import { matchExercise } from './exerciseMatch';
 import { isWorkSet } from './workSets';
+import { effectiveStrengthData } from './exerciseCorrection';
 
 // The most reps in reserve at which a set still counts as hard enough.
 const HARD_SET_MAX_RIR = 4;
@@ -45,10 +46,11 @@ export interface WeekVolume {
 export function muscleVolumeByWeek(logs: SessionLog[]): WeekVolume[] {
   const weeks = new Map<string, WeekVolume>();
   for (const log of logs) {
-    if (!log.strengthData || log.strengthData.length === 0) continue;
+    const data = effectiveStrengthData(log);
+    if (!data || data.length === 0) continue;
     const weekStart = mondayOfWeek(log.completedDate);
     let week = weeks.get(weekStart);
-    for (const entry of log.strengthData) {
+    for (const entry of data) {
       const hard = entry.sets.filter(countsAsHardSet).length;
       if (hard === 0) continue;
       week ??= weeks.set(weekStart, { weekStart, sets: emptyMuscleVolume(), unknownSets: 0 }).get(weekStart)!;

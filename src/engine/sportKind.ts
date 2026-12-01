@@ -1,8 +1,9 @@
-import type { SessionTemplate } from '../models/training';
+import type { SessionLog, SessionTemplate } from '../models/training';
 import { templateSport } from './sports';
 import { BODYWEIGHT_TEMPLATE_ID } from './noGymDetails';
 import { exerciseById } from '../data/exercises';
 import { matchExercise } from './exerciseMatch';
+import { effectiveStrengthData } from './exerciseCorrection';
 
 // De sport van een training: hardlopen, kracht, wandelen, bergtocht, fietsen of rust.
 // Puur; de kleuren en pictogrammen staan in components/sportKind.ts.
@@ -36,9 +37,9 @@ export function isBodyweightTemplate(template: Pick<SessionTemplate, 'id' | 'typ
   return list.length > 0 && list.every((x) => isBodyweightExercise(exerciseById(matchExercise(x.exerciseName) ?? '')));
 }
 
-export function isBodyweightLog(log: { type: SessionTemplate['type']; templateId?: string; strengthData?: { exerciseId: string }[] }): boolean {
+export function isBodyweightLog(log: Pick<SessionLog, 'type' | 'strengthData' | 'exerciseCorrections'> & { templateId?: string }): boolean {
   if (log.type !== 'strength') return false;
   if (log.templateId === BODYWEIGHT_TEMPLATE_ID) return true;
-  const list = log.strengthData ?? [];
+  const list = effectiveStrengthData(log) ?? [];
   return list.length > 0 && list.every((x) => isBodyweightExercise(exerciseById(x.exerciseId)));
 }

@@ -18,6 +18,7 @@ import { forgeSlotsFor } from './forgeSlots';
 import { ladderState, type LadderState } from './skillLadder';
 import { slotExerciseId, type StepSwaps } from './stepSwaps';
 import type { StoredStrengthProgram } from './strengthProgramStore';
+import { effectiveStrengthData, withoutCorrections } from './exerciseCorrection';
 
 // De naam van een stap: de naam van de oefening, zoals Forge hem toont.
 export function skillStepName(ladder: SkillLadder, step: number): string {
@@ -36,7 +37,10 @@ export function skillStepMilestones(goal: Pick<SkillGoal, 'ladderId' | 'targetSt
 // Alleen de logs met een oefening op deze ladder: de rest verandert de stand niet.
 function logsOnLadder(ladder: SkillLadder, logs: readonly SessionLog[]): SessionLog[] {
   const ids = new Set(ladder.steps.map((s) => s.exerciseId));
-  return logs.filter((l) => !!l && Array.isArray(l.strengthData) && l.strengthData.some((e) => !!e && ids.has(e.exerciseId)));
+  return logs.filter((l) => {
+    const data = l ? effectiveStrengthData(l) : undefined;
+    return Array.isArray(data) && data.some((e) => !!e && ids.has(e.exerciseId));
+  });
 }
 
 // Per stap de eerste dag waarop hij gehaald was, uit de logs tot en met `today`. Een log van na vandaag telt niet;
@@ -61,6 +65,9 @@ export const liveSkillGoals = (store: SkillGoalStore): SkillGoal[] => store.goal
 // De rijen die erbij komen: een gehaalde stap van een doel die nog geen rij heeft. Bestaande rijen blijven zoals
 // ze zijn; een stap met een rij krijgt nooit een tweede.
 export function newSkillStepProgress(store: SkillGoalStore, logs: readonly SessionLog[], today: string, newId: () => string): SkillStepProgress[] {
+  // Bewust rauw: een gehaalde stap wordt blijvend bewaard, en een correctie "Dit was eigenlijk" mag niets
+  // blijvends achterlaten dat Terugzetten niet weghaalt (besluit 2026-12-01-dit-was-eigenlijk.md).
+  logs = logs.map(withoutCorrections);
   const have = new Set(store.progress.map((p) => `${p.goalId}|${p.step}`));
   const out: SkillStepProgress[] = [];
   const perLadder = new Map<string, Map<number, string>>();

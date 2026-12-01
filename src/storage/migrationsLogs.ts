@@ -125,6 +125,38 @@ export function migrateLogLinkedLater(log: SessionLog): SessionLog {
   return rest;
 }
 
+// --- SessionLog.exerciseCorrections -------------------------------------------------------------
+// "Dit was eigenlijk" (engine/exerciseCorrection.ts, besluit 2026-12-01-dit-was-eigenlijk.md). Optioneel en
+// additief: een bestand van ervoor heeft het niet en leest zoals het was; het schemanummer gaat niet omhoog.
+// Regel voor regel: een hele regel blijft (geheel getal vanaf 0, niet-lege oefeningen, een moment), een kapotte of
+// een tweede op dezelfde plek valt weg; blijft er niets over, dan verdwijnt het veld. Het log blijft altijd.
+const MAX_CORRECTION_ID = 120;
+const isCorrectionId = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= MAX_CORRECTION_ID;
+export function migrateLogExerciseCorrections(log: SessionLog): SessionLog {
+  if (!('exerciseCorrections' in log)) return log;
+  const raw = (log as { exerciseCorrections?: unknown }).exerciseCorrections;
+  const kept: NonNullable<SessionLog['exerciseCorrections']> = [];
+  const seen = new Set<number>();
+  let changed = !Array.isArray(raw);
+  for (const c of Array.isArray(raw) ? raw : []) {
+    const ok = isObj(c) && Number.isInteger(c.entryIndex) && (c.entryIndex as number) >= 0 && !seen.has(c.entryIndex as number)
+      && isCorrectionId(c.wasExerciseId) && isCorrectionId(c.nowExerciseId) && c.wasExerciseId !== c.nowExerciseId
+      && typeof c.at === 'string' && c.at.length <= 40 && !Number.isNaN(Date.parse(c.at));
+    if (!ok) {
+      changed = true;
+      continue;
+    }
+    seen.add(c.entryIndex as number);
+    const whole = { entryIndex: c.entryIndex as number, wasExerciseId: c.wasExerciseId as string, nowExerciseId: c.nowExerciseId as string, at: c.at as string };
+    if (Object.keys(c).length !== 4) changed = true;
+    kept.push(whole);
+  }
+  if (!changed && kept.length > 0) return log;
+  const { exerciseCorrections: _old, ...rest } = log;
+  void _old;
+  return kept.length > 0 ? { ...rest, exerciseCorrections: kept } : rest;
+}
+
 // --- SessionLog.forgeLog ---------------------------------------------------------------------
 // Het verloop van een krachttraining in Forge (engine/forgeLog.ts, decision
 // 2026-10-28-forge-logboek.md). Optional and additive: a file from before it has none and imports as

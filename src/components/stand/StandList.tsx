@@ -20,6 +20,7 @@ import { hasAnythingToShow, recordedCounts } from '../../engine/influenceEffects
 import { influenceRowShown, influenceRowValue, runRowValue, standListRows, type StandListId, type StandRowId } from '../../engine/standPage';
 import { todayISO } from '../../utils/dates';
 import { formatNumberNL } from '../../utils/number';
+import { effectiveStrengthData } from '../../engine/exerciseCorrection';
 
 // Je stand, blok 3: één kaart met rijen, zonder kopje (docs/visie/Ontwerp Stand minimaal.md, 2). Links het vaste
 // woord gedempt, dan de waarde in gewone inkt, rechts een pijltje. Een rij is er alleen als er iets achter zit,
@@ -38,7 +39,7 @@ function useForgeEntry() {
   return useMemo(() => {
     const s = resolveStrengthSettings(JSON.parse(strengthKey) as typeof settings.strengthModel);
     if (!s.enabled) return forgeEntryLine({ enabled: false, series: [], proposals: 0, today, weeks: 8 });
-    const strengthLogs = sessionLogs.filter((l) => l.strengthData && l.strengthData.length > 0);
+    const strengthLogs = sessionLogs.filter((l) => (effectiveStrengthData(l)?.length ?? 0) > 0);
     const deps = { logs: sessionLogs, templates, program, bodyKg, sore: { injuries: injuryNotes, checkIns: settings.morningCheckIns ?? [] }, factor: legSafe };
     const histories = exerciseHistories(strengthLogs, templates, deps);
     const views = exerciseViews(histories, s, bodyKg, today, legsTiredAt(today, undefined, deps));

@@ -36,6 +36,7 @@ import { hasRole, isGymStrengthTemplate } from './templateRoles';
 import { isRestWeekAt } from './weekLoadChange';
 import { noticeExerciseName } from './exerciseNames';
 import { isWorkSet } from './workSets';
+import { effectiveStrengthData } from './exerciseCorrection';
 
 export const MOUNTAIN_MUSCLES: readonly MuscleGroup[] = ['calves', 'tibialis', 'glutes'];
 // De rijen van Spieren voor de berg: de drie spieren en enkel en evenwicht.
@@ -98,7 +99,7 @@ export interface MuscleShort {
 function strengthWeeks(logs: readonly SessionLog[]): Set<string> {
   const out = new Set<string>();
   for (const log of logs) {
-    if ((log.strengthData ?? []).some((entry) => (entry.sets ?? []).some((set) => !!set && isWorkSet(set)))) out.add(mondayOfWeek(log.completedDate));
+    if ((effectiveStrengthData(log) ?? []).some((entry) => (entry.sets ?? []).some((set) => !!set && isWorkSet(set)))) out.add(mondayOfWeek(log.completedDate));
   }
   return out;
 }
@@ -138,10 +139,11 @@ const isBalance = (e: Exercise | undefined): boolean => e?.pattern === 'balance'
 function balanceSetsByWeek(logs: readonly SessionLog[]): Map<string, { sets: number; strength: boolean }> {
   const out = new Map<string, { sets: number; strength: boolean }>();
   for (const log of logs) {
-    if (!log.strengthData || log.strengthData.length === 0) continue;
+    const data = effectiveStrengthData(log);
+    if (!data || data.length === 0) continue;
     const week = mondayOfWeek(log.completedDate);
     const row = out.get(week) ?? { sets: 0, strength: false };
-    for (const entry of log.strengthData) {
+    for (const entry of data) {
       const work = (entry.sets ?? []).filter((set) => !!set && isWorkSet(set)).length;
       if (work === 0) continue;
       row.strength = true;

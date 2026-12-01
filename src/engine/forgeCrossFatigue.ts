@@ -18,6 +18,7 @@ import { exerciseKey } from './strengthHistory';
 import { analyseSessions, DEFAULT_RIR, estimateSet, expectedReps, type LoadContext, type SessionInput } from './strengthModel';
 import type { Candidate } from './strengthWeights';
 import { isWorkSet } from './workSets';
+import { effectiveStrengthData } from './exerciseCorrection';
 
 // --- drempels -------------------------------------------------------------------------------------
 // Alle getallen zijn een gok uit het verslag ("Wat nog onzeker is"), te toetsen met de stille
@@ -121,7 +122,8 @@ export type CrossHistory = Map<string, Map<string, number | undefined>>;
 export function crossHistory(logs: readonly SessionLog[], confirmOn: boolean): CrossHistory {
   const out: CrossHistory = new Map();
   for (const log of logs) {
-    const data = Array.isArray(log.strengthData) ? log.strengthData : [];
+    const effective = effectiveStrengthData(log);
+    const data = Array.isArray(effective) ? effective : [];
     if (data.length === 0) continue;
     const earlier: EarlierWork[] = [];
     const per = new Map<string, number | undefined>();

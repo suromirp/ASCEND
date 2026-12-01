@@ -36,6 +36,7 @@ import type { ResolvedStrengthSettings } from './strengthSettings';
 import { loadFromExternal } from './strengthWeights';
 import { SPOTTER_MIN_RIR, spotterAppliesOnLog } from './spotter';
 import { isWorkSet } from './workSets';
+import { correctionKey, effectiveStrengthData } from './exerciseCorrection';
 
 // --- tired legs --------------------------------------------------------------------------
 
@@ -135,7 +136,7 @@ export function exerciseHistories(logs: SessionLog[], templates: SessionTemplate
   const map = new Map<string, ExerciseHistory>();
   const tiredCache = new Map<string, LegsTired | undefined>();
   for (const log of [...logs].sort((a, b) => a.completedAt.localeCompare(b.completedAt))) {
-    for (const entry of log.strengthData ?? []) {
+    for (const entry of effectiveStrengthData(log) ?? []) {
       if (!entry.sets.some(isWorkSet)) continue;
       const { key, exercise } = exerciseKey(entry.exerciseId, entry.exerciseName);
       let history = map.get(key);
@@ -352,7 +353,7 @@ export function checkSummary(rows: ComparisonRow[], from: string): CheckSummary 
 
 // Raak for the settings and the block on Forge, from the stored logs. Pure.
 export function quietCheck(logs: SessionLog[], templates: SessionTemplate[], deps: LegsDeps, settings: ResolvedStrengthSettings, eased?: ReadonlySet<string>): CheckSummary {
-  const strengthLogs = logs.filter((l) => l.strengthData && l.strengthData.length > 0);
+  const strengthLogs = logs.filter((l) => (effectiveStrengthData(l)?.length ?? 0) > 0);
   const rows = comparisonRows(exerciseHistories(strengthLogs, templates, deps), settings, deps.bodyKg, templates, eased);
   return checkSummary(rows, settings.checkFrom);
 }
@@ -401,8 +402,11 @@ export function checkDataKey(logs: SessionLog[], templates: SessionTemplate[], p
   const parts: string[] = [];
   for (const l of logs) {
     // Every log counts a little (tired legs come from hikes and runs), a strength log with its sets.
-    const sets = l.strengthData ? l.strengthData.reduce((n, e) => n + e.sets.length, 0) : 0;
-    parts.push(`${l.id}|${l.completedDate}|${l.type}|${l.source}|${l.templateId}|${l.durationMinutes}|${l.rpe ?? ''}|${l.manualMeasured?.strength ? 'm' : ''}|${sets}`);
+    const data = effectiveStrengthData(l);
+    const sets = data ? data.reduce((n, e) => n + e.sets.length, 0) : 0;
+    // Een correctie "Dit was eigenlijk" verandert welke oefening een set is: die hoort in de sleutel.
+    const fixed = correctionKey(l);
+    parts.push(`${l.id}|${l.completedDate}|${l.type}|${l.source}|${l.templateId}|${l.durationMinutes}|${l.rpe ?? ''}|${l.manualMeasured?.strength ? 'm' : ''}|${sets}${fixed ? `|${fixed}` : ''}`);
   }
   const tpl = templates.filter((t) => t.type === 'strength').map((t) => JSON.stringify([t.id, t.exercises]));
   return JSON.stringify([parts, tpl, program ? [program.startDate, program.phases] : null, bodyKg]);
