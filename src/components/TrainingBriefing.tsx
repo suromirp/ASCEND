@@ -30,6 +30,7 @@ import { resolveEffectiveFullDuration } from '../engine/substitutions';
 import { buildWorkoutPlan } from '../engine/workoutPlan';
 import { modalitySport } from '../data/modalities';
 import { climbStretch, MIN_ASCENT_TARGET_M, proposalFacts, proposalNotes } from '../engine/routePlanner';
+import { LoopMark } from './LoopMark';
 import { BRIEFING_MAP_HEIGHT, briefingRoutes, footerRoom, loopTitle, routeOutcomeLine } from '../engine/routeSheet';
 import { gpxCourseName, routeGpx } from '../engine/gpx';
 import type { RouteSendOutcome } from '../engine/routeSend';
@@ -712,7 +713,7 @@ function LoopPlace({ model, target, onBigger, date, covered }: { model: RouteSea
       {proposal && picked && (
         <div>
           <Eyebrow tone="var(--color-ink-dim)">{ROUTE_STYLE_NAME[picked]}</Eyebrow>
-          <p className="text-sm tabular-nums leading-snug" style={{ color: 'var(--color-ink)' }}>{loopTitle(proposal, target, notes)} · {proposalFacts(proposal, target)}</p>
+          <p className="text-sm tabular-nums leading-snug" style={{ color: 'var(--color-ink)' }}>{loopTitle(proposal, target, notes)} · {proposalFacts(proposal, target)}<LoopMark proposal={proposal} target={target} /></p>
         </div>
       )}
       {date && proposal && <RouteInfo proposal={proposal} target={target} paceSecKm={model.paceSecKm} date={date} compact />}

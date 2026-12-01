@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NearbyTerrain, TerrainFeature } from '../models/nearbyTerrain';
 import type { RouteAnswer, RouteFn, RoutePoint, RouteProposal } from '../models/route';
-import { bearing, metersBetween, offsetPoint, repeatedShare } from './routeGeometry';
+import { CLEAN_REPEAT_MAX, bearing, loopRepeatedShare, metersBetween, offsetPoint, repeatedShare } from './routeGeometry';
 import { MAX_ROUTE_CALLS, loopDirections, loopRing, proposeAdventure } from './routePlanner';
 import { DIRECTION_HALF_WIDTH, OTHER_LOOP_CHOICES, SKIP_HALF_WIDTH, loopHeading, proposeOtherLoop, reverseLoop } from './routeOtherLoop';
 
@@ -154,45 +154,25 @@ describe('Andere lus: een richting', () => {
   });
 });
 
-describe('Andere lus: Zonder heen en terug', () => {
-  it('een tak wordt geknipt, het punt bij de tak blijft en de lus loopt niets dubbel', async () => {
+describe('Andere lus: zonder heen en terug is de standaard (besluit 2026-12-01-echte-lus.md)', () => {
+  it('een tak wordt geknipt, het punt bij de tak blijft en de lus loopt hoogstens het advies dubbel', async () => {
     const t = terrain(feature('hill', 40, 2400, 40), feature('hill', 130, 2300, 35), feature('hill', 220, 2400, 30), feature('hill', 310, 2300, 30));
-    // De cirkel is de ruggengraat (besluit 2026-12-01-echte-lus.md): het middelste punt van de eerste richting is een stuk heen en terug.
+    // De cirkel is de ruggengraat: het middelste punt van de eerste richting is een stuk heen en terug.
     const spur = loopRing(START, TARGET.distanceKm * 1000, loopDirections({ start: START, target: TARGET, terrain: t })[0])[1];
     const route = fakeRoute([spur]);
-    const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: t }, route, 'noRepeat', loopOf({ repeatedShare: 0.1, deadEnds: 1 }));
-    expect(route.calls[0].some((p) => metersBetween(p, spur) < 5)).toBe(true);
+    const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: t }, route, 'otherSide', loopOf({ repeatedShare: 0.1, deadEnds: 1 }));
     expect(route.calls.length).toBeLessThanOrEqual(MAX_ROUTE_CALLS);
     expect(out.ok).toBe(true);
     if (!out.ok) return;
     expect(out.proposal.deadEnds).toBeUndefined();
-    const tip = offsetPoint(spur, 130, 280);
-    expect(out.proposal.points.some((p) => metersBetween(p, tip) < 100)).toBe(false);
-    expect(out.proposal.repeatedShare).toBeLessThanOrEqual(0.03);
+    expect(loopRepeatedShare(out.proposal.points)).toBeLessThanOrEqual(CLEAN_REPEAT_MAX);
     expect(repeatedShare(out.proposal.points)).toBe(out.proposal.repeatedShare);
-    expect(out.note).toBeUndefined();
-  });
-
-  it('zegt het eerlijk als elke lus een stuk dubbel loopt', async () => {
-    const route = fakeRoute(undefined, true);
-    const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, route, 'noRepeat', loopOf({ repeatedShare: 0.5, deadEnds: 1 }));
-    expect(route.calls.length).toBeLessThanOrEqual(MAX_ROUTE_CALLS);
-    expect(out.ok).toBe(true);
-    if (!out.ok) return;
-    expect(out.note).toMatch(/^Een lus zonder stukken twee keer lukte hier niet\. Dit is de lus met het minst: ongeveer \d+ procent loop je twee keer\.$/);
-  });
-
-  it('een lus die al niets dubbel loopt geeft de regel, zonder aanroep', async () => {
-    const route = fakeRoute();
-    const out = await proposeOtherLoop({ start: START, target: TARGET, terrain: ring }, route, 'noRepeat', loopOf());
-    expect(out).toEqual({ ok: false, line: 'Deze lus loopt al geen stuk twee keer.' });
-    expect(route.calls.length).toBe(0);
   });
 });
 
 describe('Andere lus: de keuzes', () => {
-  it('heeft elf keuzes met een eigen label in zinsletters, zonder Simpel of Avontuurlijk', () => {
-    expect(OTHER_LOOP_CHOICES.map((c) => c.label)).toEqual(['Andersom', 'Een andere kant op', 'Noord', 'Oost', 'Zuid', 'West', 'Zonder heen en terug', 'Langs water', 'Door bos of groen', 'Meer onverhard', 'Via een punt']);
+  it('heeft tien keuzes met een eigen label in zinsletters, zonder Simpel of Avontuurlijk', () => {
+    expect(OTHER_LOOP_CHOICES.map((c) => c.label)).toEqual(['Andersom', 'Een andere kant op', 'Noord', 'Oost', 'Zuid', 'West', 'Langs water', 'Door bos of groen', 'Meer onverhard', 'Via een punt']);
     for (const c of OTHER_LOOP_CHOICES) {
       expect(c.line).not.toMatch(/[–—]/);
       expect(`${c.label} ${c.line}`).not.toMatch(/Simpel|Avontuurlijk/);

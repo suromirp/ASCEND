@@ -27,6 +27,7 @@ import { groundSettings, resolveMapGround } from '../../../engine/routeMap';
 import { resolveRouteSearch } from '../../../engine/routeSearchSetting';
 import { resolveWalkKm } from '../../../engine/walkPlan';
 import { resolveAscentLean, resolveHeightCheckMode, ASCENT_LENGTH_VALUES, RUN_OVER_VALUES, type RunOverSetting, resolveDriveLimit, type AscentLengthSetting, resolveLoopPrioritySetting } from '../../../engine/routeClimbPlan';
+import { resolveLoopBand, resolveLoopRepeat } from '../../../engine/routePlanner';
 import { RouteStartFooter } from './RouteStartFooter';
 import { BundleSheet } from './BundleSheet';
 import { ChoiceFromDef } from './ChoiceFromDef';
@@ -204,6 +205,8 @@ export function VandaagGroup({ facts, reload, sheet, setSheet }: GroupProps) {
           <SummaryRow id="langer-voor-rit" title="Langer maken voor de rit" facts={facts} onClick={() => setInner('langer-voor-rit')} />
           <SummaryRow id="langer-voor-hoogte" title="Langer voor hoogtemeters" facts={facts} onClick={() => setInner('langer-voor-hoogte')} />
           <SummaryRow id="lus-langer" title="Lus mag langer zijn" facts={facts} onClick={() => setInner('lus-langer')} />
+          <SummaryRow id="rondje-lengte" title="Ruimte in de lengte van een Rondje" facts={facts} onClick={() => setInner('rondje-lengte')} />
+          <SummaryRow id="rondje-dubbel" title="Dubbel lopen in een Rondje" facts={facts} onClick={() => setInner('rondje-dubbel')} />
           <SummaryRow id="hoogte-twijfel" title="Hoogtemeters bij twijfel" facts={facts} onClick={() => setInner('hoogte-twijfel')} />
           <SummaryRow id="hoogte-ijken" title="Hoogte ijken" facts={facts} onClick={() => setInner('hoogte-ijken')} />
           <SummaryRow id="route-grote-wegen" title="Grote wegen mijden" facts={facts} onChange={(on) => void updateSettings({ routeAvoidBigRoads: on })} />
@@ -225,6 +228,8 @@ export function VandaagGroup({ facts, reload, sheet, setSheet }: GroupProps) {
       {inner === 'rijtijd-heuvels' && <ChoiceFromDef def={CHOICES.rijtijdHeuvels} value={resolveDriveLimit(settings.routeDriveMinutes)} onPick={(v) => void updateSettings({ routeDriveMinutes: v })} onClose={closeInner} />}
       {inner === 'rijden-advies' && <ChoiceFromDef def={CHOICES.rijAdvies} value={resolveDriveFactor(settings.routeDriveFactor)} onPick={(v) => void updateSettings({ routeDriveFactor: v })} onClose={closeInner} />}
       {inner === 'langer-voor-rit' && <ChoiceFromDef def={CHOICES.langerVoorRit} value={resolveLongerForDrive(settings.routeLongerForDrive)} onPick={(v) => void updateSettings({ routeLongerForDrive: v })} onClose={closeInner} />}
+      {inner === 'rondje-lengte' && <ChoiceFromDef def={CHOICES.rondjeLengte} value={resolveLoopBand(settings.routeLoopBand)} onPick={(v) => void updateSettings({ routeLoopBand: v })} onClose={closeInner} />}
+      {inner === 'rondje-dubbel' && <ChoiceFromDef def={CHOICES.rondjeDubbel} value={resolveLoopRepeat(settings.routeLoopRepeat)} onPick={(v) => void updateSettings({ routeLoopRepeat: v })} onClose={closeInner} />}
       {inner === 'hoogte-twijfel' && <ChoiceFromDef def={CHOICES.hoogteTwijfel} value={resolveAscentLean(settings.routeAscentLean)} onPick={(v) => void updateSettings({ routeAscentLean: v })} onClose={closeInner} />}
       {inner === 'hoogte-ijken' && <ChoiceFromDef def={CHOICES.hoogteIjken} value={resolveHeightCheckMode(settings.routeHeightCheck)} onPick={(v) => void updateSettings({ routeHeightCheck: v })} onClose={closeInner} />}
       {inner === 'langer-voor-hoogte' && <ChoiceFromDef def={CHOICES.langerVoorHoogte} value={ASCENT_LENGTH_VALUES.includes(settings.routeAscentLength as AscentLengthSetting) ? (settings.routeAscentLength as AscentLengthSetting) : undefined} noAdviceTag onPick={(v) => void updateSettings({ routeAscentLength: v })} onClose={closeInner} />}

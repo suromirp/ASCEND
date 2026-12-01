@@ -17,6 +17,7 @@ import { targetText } from '../engine/routeTarget';
 import { walkPlanText } from '../engine/walkPlan';
 import { ascentMargin, CALIBRATION_PAIRS, type HeightPair } from '../engine/heightCalibration';
 import type { LineHeightKind } from '../models/route';
+import { LoopMark } from './LoopMark';
 import { MIN_ASCENT_TARGET_M, climbStretch, failureLine, proposalFacts, proposalNotes, type PlanOutcome } from '../engine/routePlanner';
 import { gpxCourseName, routeGpx } from '../engine/gpx';
 import { SEND_LABEL, type RouteSendOutcome } from '../engine/routeSend';
@@ -29,7 +30,7 @@ import { MAPTERHORN_ATTRIBUTION } from '../integrations/elevationTiles';
 import { TextButton } from './TextButton';
 import { RouteMap } from './RouteMap';
 import type { MapRoute } from '../engine/routeMap';
-import { NO_PLACE_LINE, OFFLINE_LINE, ROUTE_MAP_HEIGHT, TIMEOUT_LINE, loopLines, loopTitle, pickTransition, routeOutcomeLine, routeSheetParts, type RouteSheetPart } from '../engine/routeSheet';
+import { NO_PLACE_LINE, OFFLINE_LINE, ROUTE_MAP_HEIGHT, TIMEOUT_LINE, loopFallback, loopLines, loopTitle, pickTransition, routeOutcomeLine, routeSheetParts, type RouteSheetPart } from '../engine/routeSheet';
 import { ROUTE_STYLE_NAME } from '../engine/sessionRoute';
 import { ADVICE_TEXT, splitLoopNotes } from '../engine/placeAdviceUi';
 import { useMotionMode } from './motion';
@@ -178,7 +179,7 @@ export function LoopRow({ style, outcome, picked, onMap, target, motion, onChoos
       <span className="min-w-0 flex-1">
         <span className="block"><Eyebrow as="span" tone="var(--color-ink-dim)">{onMap ? `${ROUTE_STYLE_NAME[style]} · ${picked ? 'doorgetrokken' : 'gestreept'}` : ROUTE_STYLE_NAME[style]}</Eyebrow></span>
         <span className="block text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{loopTitle(outcome.proposal, target, proposalNotes(outcome.proposal, target))}</span>
-        <span className="block text-sm tabular-nums leading-snug" style={dim}>{proposalFacts(outcome.proposal, target)}{pairs && <AscentMarginMark ascentM={outcome.proposal.ascentM} kind={outcome.proposal.height?.kind} pairs={pairs} />}</span>
+        <span className="block text-sm tabular-nums leading-snug" style={dim}>{proposalFacts(outcome.proposal, target)}<LoopMark proposal={outcome.proposal} target={target} />{pairs && <AscentMarginMark ascentM={outcome.proposal.ascentM} kind={outcome.proposal.height?.kind} pairs={pairs} />}</span>
         {amberAndQuiet(outcome.proposal, target).amber.map((note) => (
           <span key={note} className="block text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{note}</span>
         ))}
@@ -188,6 +189,20 @@ export function LoopRow({ style, outcome, picked, onMap, target, motion, onChoos
       </span>
       {picked && <span className="shrink-0" style={{ color: 'var(--color-ink)' }} aria-hidden><Icon name="vinkje" size={18} /></span>}
     </button>
+  );
+}
+
+// Geen schone lus bij Rondje: eventueel "Hier ligt geen rondje van 10 km." en de knop Heen en weer.
+export function LoopFallback({ proposal, target, simpleOk, onSimple }: { proposal: RouteProposal; target: RouteTarget; simpleOk: boolean; onSimple: () => void }) {
+  const offer = loopFallback(proposal, target, simpleOk);
+  if (!offer) return null;
+  return (
+    <div className="flex flex-col">
+      {offer.line && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{offer.line}</p>}
+      <div className="flex flex-wrap items-center gap-x-4">
+        <TextButton tone="dim" icon="verder" onClick={onSimple}>{ROUTE_STYLE_NAME.simple}</TextButton>
+      </div>
+    </div>
   );
 }
 
@@ -353,6 +368,7 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false, adv
         return picked && pickedOutcome?.ok ? (
           <div key={`chosen-${picked}`} className="flex flex-col gap-1">
             <ChosenLoop style={picked} proposal={pickedOutcome.proposal} date={date} target={target} sender={sender} climbMarked={selected === undefined} />
+            {!advice && picked === 'adventure' && <LoopFallback proposal={pickedOutcome.proposal} target={target} simpleOk={plans?.simple.ok === true} onSimple={() => model.setChosen('simple')} />}
             {!advice && <OtherLoop model={model} />}
           </div>
         ) : null;

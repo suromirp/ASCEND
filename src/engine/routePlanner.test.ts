@@ -1,3 +1,4 @@
+import { loopMark } from './routeSheet';
 import { describe, expect, it } from 'vitest';
 import type { NearbyTerrain, TerrainFeature } from '../models/nearbyTerrain';
 import type { RouteAnswer, RouteFn, RoutePoint, RouteProposal } from '../models/route';
@@ -230,8 +231,11 @@ describe('Avontuurlijk: één lus langs verschillende hellingen', () => {
     if (!out.ok) return;
     // De melding hangt aan de lus (proposeRoutes zet hem erop) en staat dan tussen de regels.
     expect(proposalNotes({ ...out.proposal, notice: ascentNotice(out.proposal, { distanceKm: 10, ascentM: 300 }) }, { distanceKm: 10, ascentM: 300 })).toContain('Deze lus stijgt 0 m; de training vraagt 300 m.');
-    expect(proposalNotes({ ...out.proposal, distanceM: 5000 }, { distanceKm: 10, ascentM: 0 })).toContain('5 km, korter dan de 10 km van je training.');
-    expect(proposalNotes({ ...out.proposal, distanceM: 14000 }, { distanceKm: 10.5, ascentM: 0 })).toContain('Langer dan de 10,5 km van je training.');
+    // Bij Heen en weer een zin; bij Rondje een getal naast de afstand (routeSheet#loopMark), geen zin.
+    expect(proposalNotes({ ...out.proposal, style: 'simple', distanceM: 5000 }, { distanceKm: 10, ascentM: 0 })).toContain('5 km, korter dan de 10 km van je training.');
+    expect(proposalNotes({ ...out.proposal, style: 'simple', distanceM: 14000 }, { distanceKm: 10.5, ascentM: 0 })).toContain('Langer dan de 10,5 km van je training.');
+    expect(proposalNotes({ ...out.proposal, distanceM: 5000 }, { distanceKm: 10, ascentM: 0 }).some((n) => /korter dan|Langer dan/.test(n))).toBe(false);
+    expect(loopMark({ ...out.proposal, points: [], distanceM: 14000 }, { distanceKm: 10.5, ascentM: 0 })?.text).toBe('+3,5 km');
   });
 });
 
@@ -345,9 +349,14 @@ describe('Wat er gevonden is', () => {
   });
 
   const loop = (distanceM: number) => ({ style: 'adventure' as const, source: 'brouter' as const, points: [], distanceM, ascentM: 0, repeatedShare: 0 });
+  const loopOf = loop;
   const pct = String(Math.round(SHORT_LIMIT * 100));
 
-  it('een lus binnen de marge korter: hoeveel korter, en dat dat goed genoeg is (het getal uit de planner)', () => {
+  it('een lus binnen de marge korter: hoeveel korter, en dat dat goed genoeg is (het getal uit de planner; Heen en weer)', () => {
+    const loop = (distanceM: number) => ({ ...loopOf(distanceM), style: 'simple' as const });
+    // Een Rondje binnen de band van 10 procent zegt niets: het getal van de lus zegt genoeg.
+    expect(proposalNotes(loopOf(9600), { distanceKm: 10.5, ascentM: 0 })).toEqual([]);
+    expect(loopMark(loopOf(9600), { distanceKm: 10.5, ascentM: 0 })).toBeUndefined();
     const notes = proposalNotes(loop(9600), { distanceKm: 10.5, ascentM: 0 });
     expect(CLOSE_ENOUGH).toBeGreaterThan(SHORT_LIMIT);
     expect(notes).toEqual([`0,9 km korter dan je training. Tot ${pct} procent korter is goed genoeg.`]);

@@ -159,10 +159,10 @@ describe('een stuk heen en terug wordt één keer gezegd', () => {
   const target: RouteTarget = { distanceKm: 5, ascentM: 0 };
   const twice = 'Een deel loop je twee keer.';
 
-  it('zonder stuk (0): titel, geen amberregel, en twee keer lopen blijft', () => {
+  it('zonder stuk (0): titel, geen amberregel, en twee keer lopen is geen zin meer (een getal, routeSheet#loopMark)', () => {
     expect(proposalTitle(base)).toBe('Eén lus');
     expect(deadEndLine(base)).toBeUndefined();
-    expect(proposalNotes(base, target)).toContain(twice);
+    expect(proposalNotes(base, target)).not.toContain(twice);
   });
 
   it.each([[1, 'een stuk'], [2, 'twee stukken']])('Avontuurlijk met %i: amberregel ja, titel en twee keer lopen nee', (n, words) => {

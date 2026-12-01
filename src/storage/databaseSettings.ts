@@ -245,6 +245,11 @@ export interface AppSettings {
   // afstand mag zijn, 0.03, 0.08 of 0.12 (afwezig: 0.03; een wandeling houdt altijd 0.12). Optioneel en erbij, dus geen
   // migratiestap: een oude back-up zonder het veld krijgt het advies.
   routeRunOver?: 0.03 | 0.08 | 0.12;
+  // Rondje (besluit 2026-12-01-echte-lus.md, engine/routePlanner.ts#resolveLoopBand en #resolveLoopRepeat): zoveel
+  // korter of langer mag een lus zijn voor het verschil erbij staat (0.05, 0.1 of 0.15), en zoveel buiten de aanloop
+  // mag over hetzelfde stuk gaan (0.05, 0.1 of 0.2). Afwezig: 0.1. Optioneel en erbij, dus geen migratiestap.
+  routeLoopBand?: 0.05 | 0.1 | 0.15;
+  routeLoopRepeat?: 0.05 | 0.1 | 0.2;
   // Hoogtemeters bij twijfel (engine/routeClimbPlan.ts#resolveAscentLean): naar welke kant een lus mag afwijken
   // als hij de hoogtemeters niet precies haalt, 'more' (afwezig, het advies), 'exact' of 'less'. Optioneel en
   // erbij, dus geen migratiestap: een oude back-up zonder het veld krijgt het advies.

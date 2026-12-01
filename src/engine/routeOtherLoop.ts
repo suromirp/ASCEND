@@ -1,7 +1,7 @@
 // ASCEND: Andere lus, het pure deel (besluit 2026-11-22-andere-lus.md). Onder de lus staat een knop met
 // vijf keuzes: Andersom (dezelfde lus achterstevoren, geen aanroep), Een andere kant op (de planner slaat de
-// kant over waar de vorige lus heen ging), Noord, Oost, Zuid of West (een lus die die kant op gaat) en Zonder
-// heen en terug (zo min mogelijk stukken twee keer). Alles gaat door proposeAdventure, dus binnen
+// kant over waar de vorige lus heen ging), Noord, Oost, Zuid of West (een lus die die kant op gaat), Soort en Via een
+// punt. Zonder heen en terug is sinds de echte lus (besluit 2026-12-01-echte-lus.md) de standaard en geen rij meer. Alles gaat door proposeAdventure, dus binnen
 // MAX_ROUTE_CALLS: elke keuze behalve Andersom is één zoektocht. Deterministisch: dezelfde invoer en
 // dezelfde antwoorden geven dezelfde lus. Plant niets en bewaart niets; de lus geldt zolang het blad open is.
 
@@ -9,11 +9,11 @@ import type { RoutePoint, RouteFn, RouteProposal } from '../models/route';
 import { formatNumberNL } from '../utils/number';
 import { insideAny, reverseProposal } from './routeAdjust';
 import { bearing, metersBetween } from './routeGeometry';
-import { REPEAT_OK, adventureVias, notedOutcome, proposeAdventure, terrainFound, type Arc, type LoopKind, type PlanInput } from './routePlanner';
+import { adventureVias, notedOutcome, proposeAdventure, terrainFound, type Arc, type LoopKind, type PlanInput } from './routePlanner';
 
 const DIRECTION_LINE = 'Een nieuwe lus die die kant op gaat. Ligt daar niets, dan staat dat erbij.';
 
-export type OtherLoopChoice = 'reverse' | 'otherSide' | 'north' | 'east' | 'south' | 'west' | 'noRepeat' | LoopKind | 'via';
+export type OtherLoopChoice = 'reverse' | 'otherSide' | 'north' | 'east' | 'south' | 'west' | LoopKind | 'via';
 
 // De keuzes in het blad, met één regel uitleg per rij. De vier richtingen delen één regel (`DIRECTION_LINE`).
 export const OTHER_LOOP_CHOICES: { choice: OtherLoopChoice; label: string; line: string }[] = [
@@ -23,7 +23,6 @@ export const OTHER_LOOP_CHOICES: { choice: OtherLoopChoice; label: string; line:
   { choice: 'east', label: 'Oost', line: DIRECTION_LINE },
   { choice: 'south', label: 'Zuid', line: DIRECTION_LINE },
   { choice: 'west', label: 'West', line: DIRECTION_LINE },
-  { choice: 'noRepeat', label: 'Zonder heen en terug', line: 'Een nieuwe lus met zo min mogelijk stukken die je twee keer loopt.' },
   { choice: 'water', label: 'Langs water', line: 'Een nieuwe lus langs rivieren, kanalen en plassen.' },
   { choice: 'wood', label: 'Door bos of groen', line: 'Een nieuwe lus langs bos en parken.' },
   { choice: 'unpaved', label: 'Meer onverhard', line: 'Een nieuwe lus over zoveel mogelijk onverharde paden.' },
@@ -97,7 +96,7 @@ export function otherLoopFailLine(reason: string): string {
 }
 
 // Een nieuwe lus voor een keuze, met één zoektocht van de planner (hoogstens MAX_ROUTE_CALLS aanroepen).
-// `previous` is de lus die nu staat: Een andere kant op en Zonder heen en terug lezen hem. Andersom gebruikt
+// `previous` is de lus die nu staat: Een andere kant op leest hem. Andersom gebruikt
 // reverseLoop en komt hier niet.
 export async function proposeOtherLoop(input: PlanInput, route: RouteFn, choice: Exclude<OtherLoopChoice, 'reverse'>, previous: RouteProposal, via?: RoutePoint): Promise<OtherLoopResult> {
   const found = terrainFound(input.terrain);
@@ -121,19 +120,6 @@ export async function proposeOtherLoop(input: PlanInput, route: RouteFn, choice:
     const radius = km(input.target.distanceKm * 1000 * FIRST_REACH);
     if (adventureVias(input, FIRST_REACH, undefined, choice).every((v) => v.pad)) return { ok: false, line: `Binnen ${radius} ${NOTHING_OF_KIND[choice]}. ${STAYS}` };
     return finish(await proposeAdventure(input, route, { kind: choice }));
-  }
-
-  if (choice === 'noRepeat') {
-    // Deze lus loopt al niets dubbel: een nieuwe zoektocht geeft dezelfde lus, dus er gaat niets de deur uit.
-    if (previous.repeatedShare <= REPEAT_OK && (previous.deadEnds ?? 0) === 0) return { ok: false, line: 'Deze lus loopt al geen stuk twee keer.' };
-    const out = await proposeAdventure(input, route, { noRepeat: true });
-    if (!out.ok) return finish(out);
-    const p = out.proposal;
-    if (p.repeatedShare > REPEAT_OK || (p.deadEnds ?? 0) > 0) {
-      const share = Math.max(1, Math.round(p.repeatedShare * 100));
-      return finish(out, `Een lus zonder stukken twee keer lukte hier niet. Dit is de lus met het minst: ongeveer ${formatNumberNL(share, 0)} procent loop je twee keer.`);
-    }
-    return finish(out);
   }
 
   if (choice === 'otherSide') {

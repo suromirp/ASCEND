@@ -272,7 +272,8 @@ describe('grote wegen', () => {
   });
 
   it('de regel en de amber-herkenning delen hun begin; hoogstens twee regels in amber per rij', () => {
-    const p: RouteProposal = { style: 'adventure', source: 'brouter', points: [START], distanceM: 4000, ascentM: 0, repeatedShare: 0, bigRoadM: 800, notice: 'Deze lus stijgt 0 m; de training vraagt 100 m.' };
+    // Heen en weer: daar is te kort nog een zin (bij Rondje een getal naast de afstand).
+    const p: RouteProposal = { style: 'simple', source: 'brouter', points: [START], distanceM: 4000, ascentM: 0, repeatedShare: 0, bigRoadM: 800, notice: 'Deze lus stijgt 0 m; de training vraagt 100 m.' };
     const target = { distanceKm: 6, ascentM: 100 };
     const { warn, info } = loopLines(p, target, proposalNotes(p, target));
     expect(warn).toHaveLength(MAX_WARN_LINES);
@@ -330,7 +331,9 @@ afterEach(() => vi.unstubAllGlobals());
 describe('de ingeklapte rij van de andere lus', () => {
   const p: RouteProposal = { style: 'adventure', source: 'brouter', points: [START], distanceM: 6000, ascentM: 0, repeatedShare: 0 };
   it('zegt het als hij veel korter is dan de training', () => {
-    expect(otherLoopWarn(p, { distanceKm: 10, ascentM: 0 })).toBe('6 km, korter dan de 10 km van je training.');
+    expect(otherLoopWarn({ ...p, style: 'simple' }, { distanceKm: 10, ascentM: 0 })).toBe('6 km, korter dan de 10 km van je training.');
+    // Een Rondje: het getal, geen zin.
+    expect(otherLoopWarn(p, { distanceKm: 10, ascentM: 0 })).toBe('\u22124,0 km');
     expect(otherLoopWarn(p, { distanceKm: 6.5, ascentM: 0 })).toBeUndefined();
     // Een grote weg gaat voor, ook als hij ook te kort is.
     expect(otherLoopWarn({ ...p, bigRoadM: 500 }, { distanceKm: 10, ascentM: 0 })).toBe('Langs een grote weg: 0,5 km.');

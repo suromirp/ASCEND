@@ -763,11 +763,10 @@ function ring(start: RoutePoint, distanceM: number): Via[] {
   return [270, 0, 90].map((angle) => ({ ...offsetPoint(centre, angle, radius), hill: false, value: 1, angle, pad: true as const }));
 }
 
-// Hoe een andere lus eruit moet zien (engine/routeOtherLoop.ts): binnen een boog van de kompasroos, en/of met zo
-// min mogelijk stukken twee keer gelopen. Zonder dit is het de gewone Avontuurlijke lus.
+// Hoe een andere lus eruit moet zien (engine/routeOtherLoop.ts): binnen een boog van de kompasroos, van een soort of
+// via een punt. Zonder dit is het de gewone Avontuurlijke lus.
 export interface AdventureShape {
   arc?: Arc;
-  noRepeat?: boolean;
   // Alleen water, bos of onverharde paden als punten (Soort).
   kind?: LoopKind;
   // Een punt waar de lus langs moet (Via een punt); begint en eindigt bij de start.
@@ -808,9 +807,6 @@ export function prunedLine(line: RoutedLine, via?: RoutePoint): RoutedLine {
 }
 const PRUNE_KEEP_MIN = 0.5;
 
-// Tot dit deel van de lus over een stuk dat je eerder liep, telt hij als zonder heen en terug.
-export const REPEAT_OK = 0.03;
-
 // ---------- De lus maken (besluit 2026-12-01-echte-lus.md) ----------
 // Vorm gaat voor lengte. De cirkel is de ruggengraat: drie punten op een cirkel door het startpunt, met de afstand
 // gedeeld door DETOUR als omtrek. Drie richtingen in een vaste volgorde, een aanroep per poging, hooguit
@@ -819,7 +815,19 @@ export const REPEAT_OK = 0.03;
 // Een punt valt nooit weg om een tak.
 
 // Binnen dit deel van de afstand, korter of langer, ligt een Rondje op lengte (het advies, eigenaar 1 december).
+// Instelbaar: Ruimte in de lengte van een Rondje (RouteTarget.loopBand, LOOP_BAND_VALUES).
 export const LOOP_BAND = 0.1;
+export const LOOP_BAND_VALUES = [0.05, 0.1, 0.15] as const;
+export type LoopBandSetting = (typeof LOOP_BAND_VALUES)[number];
+export const resolveLoopBand = (raw: unknown): LoopBandSetting => (LOOP_BAND_VALUES.includes(raw as LoopBandSetting) ? (raw as LoopBandSetting) : LOOP_BAND);
+// Dubbel lopen in een Rondje (RouteTarget.loopRepeat): zoveel buiten de aanloop mag over hetzelfde stuk gaan.
+export const LOOP_REPEAT_VALUES = [0.05, 0.1, 0.2] as const;
+export type LoopRepeatSetting = (typeof LOOP_REPEAT_VALUES)[number];
+export const resolveLoopRepeat = (raw: unknown): LoopRepeatSetting => (LOOP_REPEAT_VALUES.includes(raw as LoopRepeatSetting) ? (raw as LoopRepeatSetting) : CLEAN_REPEAT_MAX);
+export const loopBandOf = (target: Pick<RouteTarget, 'loopBand'>): number => resolveLoopBand(target.loopBand);
+export const loopRepeatOf = (target: Pick<RouteTarget, 'loopRepeat'>): number => resolveLoopRepeat(target.loopRepeat);
+// Meer dan dit deel naast de afstand: geen Rondje aanbieden, Heen en weer wordt het voorstel (met een knop).
+export const LOOP_FAR = 0.25;
 // De richtingen zonder kaart, in deze volgorde (0 is noord).
 export const LOOP_DIRECTIONS = [0, 120, 240] as const;
 // Zo ver van het midden van de cirkel telt een pad op de kaart mee voor de richting (deel van de straal).
@@ -877,11 +885,11 @@ export function pulledRing(ring: Via[], input: Pick<PlanInput, 'start' | 'target
 }
 
 // Hoe ver een lus van de afstand af ligt, als deel van de afstand.
-const lengthOff = (p: Pick<RouteProposal, 'distanceM'>, target: RouteTarget): number => {
+export const lengthOff = (p: Pick<RouteProposal, 'distanceM'>, target: RouteTarget): number => {
   const d = target.distanceKm * 1000;
   return d > 0 ? Math.abs(p.distanceM - d) / d : 0;
 };
-export const withinLoopBand = (p: Pick<RouteProposal, 'distanceM'>, target: RouteTarget): boolean => lengthOff(p, target) <= LOOP_BAND;
+export const withinLoopBand = (p: Pick<RouteProposal, 'distanceM'>, target: RouteTarget): boolean => lengthOff(p, target) <= loopBandOf(target) + 1e-9;
 
 interface LoopTry {
   p: RouteProposal;
@@ -911,8 +919,8 @@ const SCALE_MAX = 1.6;
 export async function proposeAdventure(input: PlanInput, route: RouteFn, shape: AdventureShape = {}): Promise<PlanOutcome> {
   const d = input.target.distanceKm * 1000;
   const keepTip = shape.via ? (tip: RoutePoint) => metersBetween(tip, shape.via as RoutePoint) <= VIA_TOUCH_M : undefined;
-  // Zonder heen en terug (Andere lus) mag minder dubbel dan het advies.
-  const maxRepeat = shape.noRepeat ? REPEAT_OK : CLEAN_REPEAT_MAX;
+  // Zoveel dubbel buiten de aanloop mag (instelling Dubbel lopen in een Rondje).
+  const maxRepeat = loopRepeatOf(input.target);
   const isVia = (v: RoutePoint) => !!shape.via && v.lat === shape.via.lat && v.lon === shape.via.lon;
   const touches = (p: RouteProposal) => !shape.via || p.points.some((pt) => metersBetween(pt, shape.via as RoutePoint) <= VIA_TOUCH_M);
   // De gewone lus volgt de cirkel in drie richtingen; een lus in een boog, van een soort of via een punt houdt zijn
@@ -1218,7 +1226,11 @@ export function proposalNotes(p: RouteProposal, target: RouteTarget, climbMarked
   // Korter op de getallen die je ziet (op 100 m): 10,5 km tegen 10,5 km is niet korter.
   const shortBy = Math.round(d / 100) - Math.round(p.distanceM / 100);
   const walk = target.minutes !== undefined;
-  if (tooShort(p, target)) notes.push(shortLine(p, target));
+  // Een Rondje bij een looptraining zegt de lengte als getal naast de afstand (routeSheet.ts#loopMark), geen zin.
+  const loopNumber = p.style === 'adventure' && !walk;
+  if (loopNumber) {
+    // niets
+  } else if (tooShort(p, target)) notes.push(shortLine(p, target));
   // Een wandeling is een duur: te lang zegt de tijd, in amber (loopLines), niet de kilometers.
   else if (walk && walkTooLong(p, target)) notes.push(longerWalkLine(loopMinutes(p, target) as number, target.minutes as number));
   else if (shortBy > 0) notes.push(`${km(shortBy * 100)} korter dan ${aimWord(target)}. Tot ${formatNumberNL(Math.round(SHORT_LIMIT * 100), 0)} procent korter is goed genoeg.`);
@@ -1230,7 +1242,6 @@ export function proposalNotes(p: RouteProposal, target: RouteTarget, climbMarked
   const spur = deadEndLine(p);
   if (spur) notes.push(spur);
   if ((p.bigRoadM ?? 0) >= BIG_ROAD_NOTE_M) notes.push(bigRoadLine(p.bigRoadM as number));
-  if (p.style === 'adventure' && p.repeatedShare > 0.15 && !(p.deadEnds && p.deadEnds > 0)) notes.push('Een deel loop je twee keer.');
   // Een wandeling: waar de tijd op rust, en of de hoogtemeters in de duur passen (gedempt, bij de uitleg).
   if (walk) {
     const fit = walkFitLine(target);

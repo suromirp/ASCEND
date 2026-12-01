@@ -68,13 +68,18 @@ const RECENT_M = 120;
 // twintig meter bemonsterd; een monster telt als herhaling als in zijn vakje of een buurvakje een
 // monster ligt van meer dan 120 m eerder.
 export function repeatedShare(points: RoutePoint[]): number {
-  if (points.length < 2) return 0;
+  const samples = repeatSamples(points);
+  return samples.length === 0 ? 0 : samples.filter((x) => x.hit).length / samples.length;
+}
+
+// De monsters van repeatedShare, elk met zijn plek en of het een herhaling is.
+function repeatSamples(points: RoutePoint[]): { lat: number; lon: number; hit: boolean }[] {
+  if (points.length < 2) return [];
   const cum = cumulative(points);
   const total = cum[cum.length - 1];
-  if (total < STEP_M * 2) return 0;
+  if (total < STEP_M * 2) return [];
   const seen = new Map<string, number>(); // vakje -> afstand van het eerste monster
-  let repeated = 0;
-  let samples = 0;
+  const out: { lat: number; lon: number; hit: boolean }[] = [];
   let seg = 1;
   const lonCell = CELL_DEG / Math.max(0.2, Math.cos(points[0].lat * RAD));
   for (let d = 0; d <= total; d += STEP_M) {
@@ -92,12 +97,26 @@ export function repeatedShare(points: RoutePoint[]): number {
         if (at !== undefined && d - at > RECENT_M) hit = true;
       }
     }
-    if (hit) repeated++;
     const key = `${cy},${cx}`;
     if (!seen.has(key)) seen.set(key, d);
-    samples++;
+    out.push({ lat, lon, hit });
   }
-  return samples === 0 ? 0 : repeated / samples;
+  return out;
+}
+
+// De stukken die je een tweede keer loopt, als lijnen (voor de stippellijn op de kaart). Een los monster telt niet.
+export function repeatedPieces(points: RoutePoint[]): RoutePoint[][] {
+  const pieces: RoutePoint[][] = [];
+  let run: RoutePoint[] = [];
+  for (const x of repeatSamples(points)) {
+    if (x.hit) run.push({ lat: x.lat, lon: x.lon });
+    else {
+      if (run.length >= 2) pieces.push(run);
+      run = [];
+    }
+  }
+  if (run.length >= 2) pieces.push(run);
+  return pieces;
 }
 
 // ---------- Doodlopende stukken ----------
@@ -264,12 +283,23 @@ export const CLEAN_REPEAT_MAX = 0.1;
 
 // Het deel van de lijn dat je twee keer loopt, zonder de aanloop aan begin en eind.
 export function loopRepeatedShare(points: RoutePoint[]): number {
+  const middle = loopMiddle(points);
+  return middle.length >= 2 ? repeatedShare(middle) : 0;
+}
+
+// De lijn zonder de aanloop aan begin en eind.
+function loopMiddle(points: RoutePoint[]): RoutePoint[] {
   const approach = approachLength(points, LOOP_SPUR_MIN_M);
-  if (approach <= 0) return repeatedShare(points);
+  if (approach <= 0) return points;
   const total = lineLength(points);
   const cum = cumulative(points);
-  const middle = points.filter((_, i) => cum[i] >= approach && cum[i] <= total - approach);
-  return middle.length >= 2 ? repeatedShare(middle) : 0;
+  return points.filter((_, i) => cum[i] >= approach && cum[i] <= total - approach);
+}
+
+// De stukken die je twee keer loopt buiten de aanloop, voor de stippellijn op de kaart.
+export function loopRepeatedPieces(points: RoutePoint[]): RoutePoint[][] {
+  const middle = loopMiddle(points);
+  return middle.length >= 2 ? repeatedPieces(middle) : [];
 }
 
 export interface CleanLoopOptions {

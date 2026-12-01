@@ -1,6 +1,6 @@
 // ASCEND: de knop Andere lus onder de lus, met het blad met de keuzes (engine/routeOtherLoop.ts, besluit
 // 2026-11-22-andere-lus.md). Bovenaan Andersom en Een andere kant op, dan de richting als vier chips, dan
-// Zonder heen en terug; elke rij met één regel uitleg. Een keuze is een eenmalige afwijking van de lus die nu
+// Soort en Via een punt (Zonder heen en terug is de standaard sinds besluit 2026-12-01-echte-lus.md); elke rij met één regel uitleg. Een keuze is een eenmalige afwijking van de lus die nu
 // staat: de instelling Soort lus verandert nooit. Het blad rendert alleen; de zoektocht loopt in
 // useRouteSearch. Zolang er gezocht wordt staat er een regel met de tijdgrens; mislukt het, dan de regel
 // en Opnieuw, en de lus blijft zoals hij was.
@@ -20,7 +20,7 @@ const dim = { color: 'var(--color-ink-dim)' };
 const choice = (c: OtherLoopChoice) => OTHER_LOOP_CHOICES.find((x) => x.choice === c)!;
 const DIRECTIONS: OtherLoopChoice[] = ['north', 'east', 'south', 'west'];
 
-// De rijen van het blad: Andersom, de richtingen, Zonder heen en terug, de groep Soort en Via een punt.
+// De rijen van het blad: Andersom, de richtingen, de groep Soort en Via een punt.
 export function OtherLoopRows({ pick }: { pick: (c: OtherLoopChoice) => void }) {
   const row = (c: OtherLoopChoice) => (
     <button
@@ -47,7 +47,6 @@ export function OtherLoopRows({ pick }: { pick: (c: OtherLoopChoice) => void }) 
               </div>
               <p className="text-sm leading-snug" style={dim}>{choice('north').line}</p>
             </div>
-            {row('noRepeat')}
             <div className="flex flex-col gap-2">
               <Eyebrow tone="var(--color-ink-dim)">Soort</Eyebrow>
               {LOOP_KINDS.map((k) => row(k))}
