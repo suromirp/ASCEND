@@ -755,3 +755,8 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-01 | I-261 Warden stap 1-3 (GROEN, 5 bevindingen) | Warden | opus | 9k uit | ~5 min | 1,09 USD |
 | 2026-12-01 | Sherpa I-240 stap 1 | Sherpa | opus | 81k uit, 7,78 USD | ongeveer 60 min | Warden ROOD, fixes door nieuwe Sherpa |
 | 2026-12-01 | Warden I-240 stap 1 (ROOD) | Warden | opus | 17k uit, 2,68 USD | ongeveer 20 min | rapport niet gepusht; AL-3 vermoeidheid/warming-up |
+| 2026-12-01 | Sherpa I-261 stap 1-6 plus fixes | Sherpa | opus | 178k uit, 17,17 USD | ongeveer 2,5 uur | squash ccae770, kaart:vergelijk geen verschil |
+| 2026-12-01 | Warden I-261 stap 4-6 (GROEN) | Warden | opus | 12k uit, 1,62 USD | ongeveer 8 min | rapport op tak |
+| 2026-12-01 | Fix-Sherpa I-240 na ROOD | Sherpa | opus | 30k uit, 3,10 USD plus nafix | ongeveer 40 min | a6eb7d7, 030849e |
+| 2026-12-01 | Warden I-240 hercheck (GROEN) | Warden | opus | 13k uit, 1,51 USD | ongeveer 7 min | rapport op tak |
+| 2026-12-01 | Lookout I-240 figuur en I-261 kaart | Lookout | sonnet | niet gemeten | ongeveer 15 min | beide OK; 0,25 en 0,5 niet te onderscheiden |

@@ -8,7 +8,6 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 
 ## Inbox
 Hoogste code: I-265. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
-- [I-261] (1 december, eigenaar, schermafbeelding) Rondje geeft geen echte lus: heen-en-weer-stukken en doodlopende uitstulpingen (4,1 km met drie aftakkingen). Eigenaar: echte lus gaat voor exacte lengte; grenzen ruimer met een korte melding (getal); minder tekst bij de trage kaart. Fable denkt het uit (tak claude/route-echte-lus); bouwen na besluit.
 - [I-262] (1 december, Lookout I-242 tot I-244) De ja/nee-knop in PainReportFields is 32 bij 44 en 43 bij 44 px; ontwerpregel vraagt minimaal 44 breed.
 - [I-263] (1 december, Lookout) Na antwoord op PAIN-SPOT komt INJURY-LEGS terug voor dezelfde klacht.
 - [I-264] (1 december, Lookout) Na de rustige instap springt de lange duurloop van 35 naar 70 minuten in week 3 (geen ladder); kracht blijft 75 minuten met Benen A in de rustige weken. Geen regressie ten opzichte van main.
@@ -73,6 +72,7 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-261] Rondje geeft geen echte lus (01 december, ccae770)
 - [I-244] STUK, zwaarste punt (01 december, 26e33ea)
 - [I-243] STUK, pijn stuurt niet bij (01 december, 26e33ea)
 - [I-242] STUK, harde start (01 december, 26e33ea)
