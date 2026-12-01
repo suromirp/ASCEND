@@ -8,11 +8,11 @@ Werkwijze (eigenaar 30 nov, uitvoeren, niet alleen opschrijven): volg de beslisv
 
 Eigenaar praat in de chat van de coördinator. De vaste chat "ASCEND" is gearchiveerd: bij de volgende wissel start de coördinator zijn opvolger zelf (create_session) of vraagt de eigenaar. Vragen aan hem als vraagkaart (AskUserQuestion).
 
-Taken, in volgorde:
-1. I-232 (lus lopen 3/8/12 procent): branch claude/i232-lus-lopen (7973fc3c), Warden akkoord, Lookout groen, volle vitest 13390 groen en build groen bij de vorige coördinator. Doen: worktree, kaart:vergelijk, squash naar main, backlog:bij, Werkkaart, pushmelding. Mag later: besluitregel voor 3/8/12; na een keuze geen terug naar geen keuze.
-2. I-234 (twee oefeningen: Plate-Loaded Machine Chest Press en Plate-Loaded Vertical Chest Press, flat_press, tekening, uitleg, opwarmen): branch claude/i234-borstpers-schijven, stand in docs/onderhoud/i234-stand.md op die tak. Afmaken met een Sherpa op sonnet als er nog iets openstaat, dan Lookout op sonnet, squash.
-3. I-235 (correctie "Dit was eigenlijk" plus blok "Ook op een ander toestel"): plan van Pathfinder staat in de git-geschiedenis van dit bestand (30 nov). Raakt opslag en historie: Sherpa op opus in een losse chat, plan eerst langs Warden op opus. Zesde uitzondering op append-only: CLAUDE.md alleen aanpassen na akkoord van de eigenaar (vraagkaart).
-4. Bouwmoment woensdag: I-233 (weer van de dag: opdracht 1 strook DayWeatherStrip onder de missie met blad van uren en kleding; opdracht 2 melding, native achtergrondtaak in de Android-app plus service worker met terugval, weer kort op de widget; nieuwe APK) en I-237 (eenmalig oefening toevoegen in Forge, na Afronden "Vaker in deze training?", nieuw besluit). I-236 later, na I-235.
+Stand 1 dec 10:00 Amsterdam (main 04fc8e24): I-232, I-234, I-239 (geen inzoomen, eigenaar 1 dec) live. I-238 (variatie en volume, Scout dan voorstel) in de Inbox, bouwmoment. Coordinator draait op Sonnet (zuinige proef 23 nov); eigenaar vroeg waarom, antwoord gegeven.
+
+Lopend: Sherpa I-235 (opus, losse chat session_01LnDpSmvG8Lwf8jn6eHxJq5, tak claude/i235-correctie, plan en Moet-punten in docs/onderhoud/i235-warden-plan.md; CLAUDE.md niet aanraken tot de eigenaar akkoord geeft op de zesde uitzondering). Daarna Warden opus en Lookout, dan squash. Zes testers (sonnet, tag ascend:tester, takken claude/test-lopen-beginner, -lopen-gevorderd, -lopen-terugkeer, -forge-beginner, -forge-gevorderd, -forge-calisthenics, rapport docs/onderhoud/test-<naam>.md): lees de rapporten, maak Inbox-punten, nooit de takken mergen. Werkkaart en I-236 nog open; woensdag bouwmoment I-233 en I-237.
+
+Eigenaar 1 dec: nooit stilstaan op een vraag; altijd doorgaan met het advies, pas stoppen als het proces breekt. Roltypes uit .claude/agents zijn in deze sessie niet geregistreerd: start Lookout en Warden als `claude` met het rolbestand als instructie.
 
 Open vragen (zonder antwoord geldt het advies): bouwers in losse chats (nee, alleen opslag/migraties); meer dan twee bouwers (nee); woordtelling Ascend (zonder kop); punten 1 tot 5 van Scout (naar het bouwmoment).
 
