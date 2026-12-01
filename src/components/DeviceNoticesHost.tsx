@@ -10,13 +10,14 @@ import { morningFromHour, resolveOverviews } from '../engine/overviewSettings';
 import { notificationPort, syncTimedNotices } from '../integrations/notifications';
 import { mondayOfWeek, toISODate, todayISO } from '../utils/dates';
 import { EveningNoticeHost } from './EveningNoticeHost';
+import { noticeWeatherFor } from '../engine/dayWeather';
 
 // De vaste meldingen van de app: de ochtendvraag en de weekmelding op zondag. Wat er komt en wanneer
 // beslist engine/deviceNotices.ts; dit onderdeel geeft het door aan de laag
 // (integrations/notifications.ts) als er iets verandert en als je de app weer opent. In de browser
 // doet de laag niets. Een tik op een melding opent het adres dat erbij hoort.
 export function DeviceNoticesHost() {
-  const { settings, plannedSessions, sessionLogs, templates, program, planChangeLog, openDraftId } = useAppData();
+  const { settings, plannedSessions, sessionLogs, templates, program, planChangeLog, openDraftId, weather } = useAppData();
   const keyFocus = useKeyFocus();
   const navigate = useNavigate();
   const port = notificationPort();
@@ -33,7 +34,10 @@ export function DeviceNoticesHost() {
     return weekNoticeText(review);
   }, [openDraftId, keyFocus, port.timed, notices.week, notices.weekTime, plannedSessions, sessionLogs, templates, program, planChangeLog, settings.illnessEpisodes, settings.leavePeriods, settings.weeklyHealthChecks, settings.heartRate, counting]);
 
-  const morningKey = JSON.stringify([notices.morning, resolveOverviews(settings.overviews).morningCheckIn, morningFromHour(settings.overviews), (settings.morningCheckIns ?? []).map((c) => c.date).slice(-3)]);
+  // Het weer van de ochtend gaat mee in de vooraf geplande melding (docs/beslissingen/2026-12-01-dagweer.md):
+  // een nieuwe voorspelling plant de meldingen opnieuw, met het weer van dat moment.
+  const forecast = notices.morning.weather ? weather.forecast : undefined;
+  const morningKey = JSON.stringify([notices.morning, resolveOverviews(settings.overviews).morningCheckIn, morningFromHour(settings.overviews), (settings.morningCheckIns ?? []).map((c) => c.date).slice(-3), forecast?.fetchedAt]);
 
   useEffect(() => {
     if (!port.timed) return;
@@ -47,6 +51,7 @@ export function DeviceNoticesHost() {
         checkInOn: resolveOverviews(settings.overviews).morningCheckIn,
         checkedIn: (settings.morningCheckIns ?? []).map((c) => c.date),
         haptics,
+        weatherFor: (date, at) => noticeWeatherFor(forecast, date, at),
       });
       const week = weekNoticeSchedule({ now, enabled: notices.week, time: notices.weekTime, text: weekText, haptics });
       void syncTimedNotices(port, [...morning, ...(week ? [week] : [])]).catch(() => undefined);

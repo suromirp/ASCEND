@@ -631,6 +631,15 @@ export const VANDAAG: SettingDef[] = [
     showWhen: [B.notice],
   },
   {
+    id: 'ochtendmelding-weer',
+    page: 'vandaag',
+    place: { in: 'bundel-meldingen' },
+    title: 'Weer in de ochtendvraag',
+    note: 'De melding noemt het weer van de dag, met het tijdstip van ophalen; een tik opent Vandaag.',
+    keywords: ['melding', 'weer', 'ochtend', 'temperatuur', 'regen', 'vorst', 'notificatie', 'ochtendmelding'],
+    showWhen: [B.notice],
+  },
+  {
     id: 'rust-melding',
     page: 'vandaag',
     place: { in: 'bundel-meldingen' },
@@ -701,6 +710,14 @@ export const VANDAAG: SettingDef[] = [
     sheet: { eyebrow: 'Vandaag en meldingen', title: 'Weer en kleding', line: 'Het weer bij je training en wat je aantrekt.' },
     help: true,
     helpKey: 'bundelWeer',
+  },
+  {
+    id: 'dagweer',
+    page: 'vandaag',
+    place: { in: 'bundel-weer' },
+    title: 'Weer van de dag',
+    note: 'Bovenaan Vandaag het weer van de hele dag, met wat je aantrekt.',
+    keywords: ['weer', 'dag', 'temperatuur', 'regen', 'vorst', 'zon', 'bewolking', 'kleding', 'vandaag', 'weer en kleding'],
   },
   {
     id: 'weerregel',

@@ -175,6 +175,7 @@ export function VandaagGroup({ facts, reload, sheet, setSheet }: GroupProps) {
         >
           <SummaryRow id="ochtendmelding" title="Ochtendvraag" facts={facts} onChange={(on) => void setNotice(on)} onClick={() => setInner('ochtendmelding-info')} />
           <SummaryRow id="ochtendmelding-tijd" title="Tijd van de ochtendvraag" facts={facts} onClick={() => setInner('ochtendmelding-tijd')} />
+          <SummaryRow id="ochtendmelding-weer" title="Weer in de ochtendvraag" facts={facts} onChange={(on) => void updateSettings({ morningNotice: { ...settings.morningNotice, weather: on } })} />
           <SummaryRow id="rust-melding" title="Einde van de rust" facts={facts} onChange={(on) => void updateSettings({ restNotice: on })} />
           <SummaryRow id="weekmelding" title="Weekmelding op zondag" facts={facts} onChange={(on) => void updateSettings({ weekNotice: on })} />
           <SummaryRow id="weekmelding-tijd" title="Tijd van de weekmelding" facts={facts} onClick={() => setInner('weekmelding-tijd')} />
@@ -184,6 +185,7 @@ export function VandaagGroup({ facts, reload, sheet, setSheet }: GroupProps) {
       {inner === 'weekmelding-tijd' && <ChoiceFromDef def={CHOICES.weekmeldingTijd} value={resolveDeviceNotices(settings).weekTime} onPick={(v) => void updateSettings({ weekNoticeTime: v })} onClose={closeInner} />}
       {sheet === 'bundel-weer' && (
         <BundleSheet eyebrow="Vandaag en meldingen" title="Weer en kleding" line="Het weer bij je training en wat je aantrekt." onClose={close}>
+          <SummaryRow id="dagweer" title="Weer van de dag" facts={facts} onChange={(on) => set({ dayWeather: on })} />
           <SummaryRow id="weerregel" title="Weer bij je training" facts={facts} onChange={(on) => set({ weatherLine: on })} />
           <SummaryRow id="beste-moment" title="Beste moment tonen" facts={facts} onChange={(on) => set({ bestMoment: on })} />
           <SummaryRow id="weer-plek" title="Weer van de gekozen plek" facts={facts} onChange={(on) => set({ placeWeather: on })} />

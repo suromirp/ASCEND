@@ -6,6 +6,8 @@ Vandaag en meldingen
 ### Weer en kleding
 [knop: Sluiten]
 Het weer bij je training en wat je aantrekt.
+[knop: Weer van de dag]
+Weer van de dag
 [knop: Weer bij je training]
 Weer bij je training
 [knop: Beste moment tonen]

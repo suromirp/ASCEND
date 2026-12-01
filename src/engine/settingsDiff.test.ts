@@ -72,7 +72,7 @@ const everything: AppSettings = {
   hrTimeMaxGapSec: 30,
   overviews: {
     morningCheckIn: false, morningCard: false, legsAfterEffort: false, morningCardFrom: '7', weekReview: false, weekReviewDay: 'sunday', weeklyQuestion: true,
-    weatherLine: false, weatherSwap: false, bestMoment: false, placeWeather: false, rainSoon: false, hillsNearby: false, moonLine: false, uvAltitude: false, clothingAdvice: false, completionMoment: false,
+    dayWeather: false, weatherLine: false, weatherSwap: false, bestMoment: false, placeWeather: false, rainSoon: false, hillsNearby: false, moonLine: false, uvAltitude: false, clothingAdvice: false, completionMoment: false,
   },
   askShortNight: false,
   journeyOnToday: 'never',

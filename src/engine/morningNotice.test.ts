@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import script from '../../public/morning-notice-sw.js?raw';
+import dayWeatherScript from '../../public/day-weather.js?raw';
+import { makeForecast } from './fixtures/weatherFixture';
 import { MetaRepo, wipeAllData } from '../storage/database';
 import {
-  cleanMorningNotice, DEFAULT_NOTICE_TIME, NOTICE_BODY, NOTICE_LINK, NOTICE_NOT_DONE_TEXT, NOTICE_SUPPORT_TEXT, NOTICE_SYNC_REFUSED_TEXT, noticeProblemText, NOTICE_TAG, NOTICE_TITLE, noticeSupport, resolveMorningNotice, shouldNotifyMorning,
+  cleanMorningNotice, DEFAULT_NOTICE_TIME, NOTICE_BODY, NOTICE_DAY_LINK, NOTICE_LINK, NOTICE_NOT_DONE_TEXT, NOTICE_SUPPORT_TEXT, NOTICE_SYNC_REFUSED_TEXT, noticeProblemText, NOTICE_TAG, NOTICE_TITLE, noticeSupport, resolveMorningNotice, shouldNotifyMorning,
   type NoticeEnvironment, type NoticeInputSettings,
 } from './morningNotice';
 
@@ -13,7 +15,8 @@ const on: NoticeInputSettings = { morningNotice: { enabled: true, time: '07:30' 
 type Decide = (p: { settings: NoticeInputSettings; lastNotified?: string; now: Date }) => boolean;
 
 // The service worker script as the browser runs it, with a bare scope.
-function loadScript() {
+// Met `fetchImpl` laadt hij ook public/day-weather.js, zoals importScripts in de echte service worker.
+function loadScript(fetchImpl?: (url: string) => Promise<unknown>) {
   const listeners = new Map<string, (e: unknown) => void>();
   const shown: { title: string; options: NotificationOptions }[] = [];
   const self: Record<string, unknown> = {
@@ -22,7 +25,9 @@ function loadScript() {
       showNotification: async (title: string, options: NotificationOptions) => void shown.push({ title, options }),
     },
     addEventListener: (type: string, fn: (e: unknown) => void) => void listeners.set(type, fn),
+    fetch: fetchImpl,
   };
+  if (fetchImpl) new Function('self', dayWeatherScript)(self);
   new Function('self', 'indexedDB', 'URL', script)(self, indexedDB, URL);
   const api = self.ascendMorningNotice as { shouldNotifyMorning: Decide; checkMorning: (now: Date) => Promise<void> };
   return { api, listeners, shown };
@@ -58,10 +63,11 @@ describe('shouldNotifyMorning', () => {
 
 describe('resolveMorningNotice', () => {
   it('is off at 07:30 when nothing is stored, and reads defensively', () => {
-    expect(resolveMorningNotice(undefined)).toEqual({ enabled: false, time: DEFAULT_NOTICE_TIME });
-    expect(resolveMorningNotice('aan')).toEqual({ enabled: false, time: DEFAULT_NOTICE_TIME });
-    expect(resolveMorningNotice({ enabled: 'ja', time: 5 })).toEqual({ enabled: false, time: DEFAULT_NOTICE_TIME });
-    expect(resolveMorningNotice({ enabled: true, time: '08:00' })).toEqual({ enabled: true, time: '08:00' });
+    expect(resolveMorningNotice(undefined)).toEqual({ enabled: false, time: DEFAULT_NOTICE_TIME, weather: true });
+    expect(resolveMorningNotice('aan')).toEqual({ enabled: false, time: DEFAULT_NOTICE_TIME, weather: true });
+    expect(resolveMorningNotice({ enabled: 'ja', time: 5 })).toEqual({ enabled: false, time: DEFAULT_NOTICE_TIME, weather: true });
+    expect(resolveMorningNotice({ enabled: true, time: '08:00' })).toEqual({ enabled: true, time: '08:00', weather: true });
+    expect(resolveMorningNotice({ enabled: true, weather: false }).weather).toBe(false);
   });
 });
 
@@ -71,6 +77,8 @@ describe('cleanMorningNotice', () => {
     expect(cleanMorningNotice({ enabled: 'ja', time: '25:00', extra: 1 })).toEqual({ value: undefined, dropped: 3 });
     expect(cleanMorningNotice({ enabled: false, time: '11:30' })).toEqual({ value: { enabled: false }, dropped: 1 });
     expect(cleanMorningNotice('aan')).toEqual({ value: undefined, dropped: 1 });
+    expect(cleanMorningNotice({ enabled: true, weather: false })).toEqual({ value: { enabled: true, weather: false }, dropped: 0 });
+    expect(cleanMorningNotice({ enabled: true, weather: 'nee' })).toEqual({ value: { enabled: true }, dropped: 1 });
   });
 });
 
@@ -124,6 +132,106 @@ describe('public/morning-notice-sw.js', () => {
     await MetaRepo.set('settings', { morningNotice: { enabled: false } });
     await api.checkMorning(at(8));
     expect(shown).toHaveLength(0);
+  });
+
+  it('puts fresh weather of the day in it, and a tap opens Today itself', async () => {
+    await MetaRepo.set('settings', { ...on, homeLocation: { name: 'Teststad', lat: 50, lon: 4 } });
+    const urls: string[] = [];
+    const raw = { hourly: { time: Array.from({ length: 24 }, (_, h) => `2026-10-22T${String(h).padStart(2, '0')}:00`), temperature_2m: Array.from({ length: 24 }, (_, h) => (h < 9 ? -1 : 7)), weather_code: Array(24).fill(1) } };
+    const { api, shown } = loadScript(async (url) => {
+      urls.push(url);
+      return { ok: true, json: async () => raw };
+    });
+    await api.checkMorning(at(8));
+    expect(urls[0]).toContain('latitude=50&longitude=4');
+    expect(shown[0].options.body).toBe('Zonnig, \u22121 tot 7°. Vorst tot 9 uur. Weer van 08:00.');
+    expect(shown[0].options.data.url).toBe(`https://example.test/ascend/${NOTICE_DAY_LINK}`);
+  });
+
+  it('falls back to the stored weather of the same place, with the time it was fetched', async () => {
+    await MetaRepo.set('settings', { ...on, homeLocation: { name: 'Teststad', lat: 50, lon: 4 } });
+    await MetaRepo.set('weatherForecast', { forecast: makeForecast('2026-10-22', undefined, { fetchedAt: new Date(2026, 9, 21, 21, 10).toISOString() }) });
+    const { api, shown } = loadScript(async () => {
+      throw new Error('offline');
+    });
+    await api.checkMorning(at(8));
+    expect(shown[0].options.body).toBe('Bewolkt, 14°. Weer van wo 21:10.');
+  });
+
+  it('does not use stored weather older than 36 hours, like Android', async () => {
+    await MetaRepo.set('settings', { ...on, homeLocation: { name: 'Teststad', lat: 50, lon: 4 } });
+    const offline = async () => {
+      throw new Error('offline');
+    };
+    // 36 uur en een minuut voor 08:00.
+    await MetaRepo.set('weatherForecast', { forecast: makeForecast('2026-10-22', undefined, { fetchedAt: new Date(2026, 9, 20, 19, 59).toISOString() }) });
+    let run = loadScript(offline);
+    await run.api.checkMorning(at(8));
+    expect(run.shown[0].options.body).toBe(NOTICE_BODY);
+    // Precies 36 uur: nog goed.
+    await wipeAllData();
+    await MetaRepo.set('settings', { ...on, homeLocation: { name: 'Teststad', lat: 50, lon: 4 } });
+    await MetaRepo.set('weatherForecast', { forecast: makeForecast('2026-10-22', undefined, { fetchedAt: new Date(2026, 9, 20, 20, 0).toISOString() }) });
+    run = loadScript(offline);
+    await run.api.checkMorning(at(8));
+    expect(run.shown[0].options.body).toBe('Bewolkt, 14°. Weer van di 20:00.');
+  });
+
+  it('fetches nothing when every weather part of Today is off', async () => {
+    const off = { weatherLine: false, dayWeather: false, weatherSwap: false, clothingAdvice: false };
+    await MetaRepo.set('settings', { ...on, overviews: off, homeLocation: { name: 'Teststad', lat: 50, lon: 4 } });
+    await MetaRepo.set('weatherForecast', { forecast: makeForecast('2026-10-22', undefined, { fetchedAt: new Date(2026, 9, 22, 6, 0).toISOString() }) });
+    const fetchImpl = vi.fn(async () => ({ ok: true, json: async () => ({}) }));
+    const { api, shown } = loadScript(fetchImpl);
+    await api.checkMorning(at(8));
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(shown[0].options.body).toBe(NOTICE_BODY);
+  });
+
+  it('gives up on a fetch that hangs after 8 seconds and falls back to the stored weather', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await MetaRepo.set('settings', { ...on, homeLocation: { name: 'Teststad', lat: 50, lon: 4 } });
+      await MetaRepo.set('weatherForecast', { forecast: makeForecast('2026-10-22', undefined, { fetchedAt: new Date(2026, 9, 21, 21, 10).toISOString() }) });
+      let aborted = false;
+      let started: () => void = () => undefined;
+      const fetching = new Promise<void>((resolve) => (started = resolve));
+      const hanging = (_url: string, init?: { signal?: AbortSignal }) =>
+        new Promise<unknown>((_resolve, reject) => {
+          started();
+          init?.signal?.addEventListener('abort', () => {
+            aborted = true;
+            reject(new Error('aborted'));
+          });
+        });
+      const { api, shown } = loadScript(hanging as (url: string) => Promise<unknown>);
+      const done = api.checkMorning(at(8));
+      await fetching;
+      await vi.advanceTimersByTimeAsync(7_999);
+      expect(aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(aborted).toBe(true);
+      await done;
+      expect(shown[0].options.body).toBe('Bewolkt, 14°. Weer van wo 21:10.');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the plain notice without a place, with the weather switched off, or with nothing to fall back on', async () => {
+    const offline = async () => {
+      throw new Error('offline');
+    };
+    const home = { name: 'Teststad', lat: 50, lon: 4 };
+    const cases: NoticeInputSettings[] = [{ ...on }, { morningNotice: { enabled: true, time: '07:30', weather: false }, homeLocation: home } as NoticeInputSettings, { ...on, homeLocation: home } as NoticeInputSettings];
+    for (const settings of cases) {
+      await wipeAllData();
+      await MetaRepo.set('settings', settings);
+      const { api, shown } = loadScript(offline);
+      await api.checkMorning(at(8));
+      expect(shown[0].options.body).toBe(NOTICE_BODY);
+      expect(shown[0].options.data.url).toBe(`https://example.test/ascend/${NOTICE_LINK}`);
+    }
   });
 
   it('does not remember a notice that could not be shown', async () => {

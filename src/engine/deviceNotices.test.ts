@@ -59,10 +59,10 @@ const BROWSER: DevicePermissions = { timed: false, notifications: 'prompt', exac
 
 describe('de instellingen van de meldingen', () => {
   it('heeft het advies als niets is opgeslagen: rust en week aan, zondag 19:00', () => {
-    expect(resolveDeviceNotices({})).toEqual({ rest: true, week: true, weekTime: '19:00', morning: { enabled: false, time: '07:30' } });
+    expect(resolveDeviceNotices({})).toEqual({ rest: true, week: true, weekTime: '19:00', morning: { enabled: false, time: '07:30', weather: true } });
   });
   it('leest uit wat je zelf koos', () => {
-    expect(resolveDeviceNotices({ restNotice: false, weekNotice: false, weekNoticeTime: '20:00', morningNotice: { enabled: true, time: '08:00' } })).toEqual({ rest: false, week: false, weekTime: '20:00', morning: { enabled: true, time: '08:00' } });
+    expect(resolveDeviceNotices({ restNotice: false, weekNotice: false, weekNoticeTime: '20:00', morningNotice: { enabled: true, time: '08:00' } })).toEqual({ rest: false, week: false, weekTime: '20:00', morning: { enabled: true, time: '08:00', weather: true } });
   });
   it('een onbekende tijd valt terug op het advies', () => {
     expect(resolveDeviceNotices({ weekNoticeTime: '03:00' }).weekTime).toBe(DEFAULT_WEEK_NOTICE_TIME);
@@ -119,6 +119,11 @@ describe('de ochtendvraag', () => {
   it('niets als de melding of de ochtendcheck uit staat', () => {
     expect(morningNoticeSchedule({ ...base, enabled: false })).toEqual([]);
     expect(morningNoticeSchedule({ ...base, checkInOn: false })).toEqual([]);
+  });
+  it('zet het weer van die ochtend erin als dat er is, en opent dan Vandaag zelf', () => {
+    const list = morningNoticeSchedule({ ...base, weatherFor: (date) => (date === '2026-10-28' ? 'Zonnig, 4 tot 12°. Weer van 05:50.' : undefined) });
+    expect(list[0]).toMatchObject({ body: 'Zonnig, 4 tot 12°. Weer van 05:50.', link: '#/' });
+    expect(list[1]).toMatchObject({ body: 'Tik om je ochtend in te vullen.', link: '#/?actie=ochtend' });
   });
   it('trilt alleen als Trillen aan staat', () => {
     expect(morningNoticeSchedule({ ...base, haptics: false })[0].channel).toBe('ascend-meldingen-stil');

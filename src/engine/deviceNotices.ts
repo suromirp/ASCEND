@@ -8,7 +8,7 @@
 //
 // Puur: geen React, geen IndexedDB, geen browser.
 
-import { resolveMorningNotice, NOTICE_BODY, NOTICE_LINK, NOTICE_TITLE, type MorningNoticeSettings, type NoticeSupport } from './morningNotice';
+import { resolveMorningNotice, NOTICE_BODY, NOTICE_DAY_LINK, NOTICE_LINK, NOTICE_TITLE, type MorningNoticeSettings, type NoticeSupport } from './morningNotice';
 import type { RestAlert } from './strengthSettings';
 import type { WeekReview } from './weekReview';
 import { elsewhereNotes, onlyElsewhereText } from './weekGlance';
@@ -33,7 +33,7 @@ export interface DeviceNoticeSettings {
   rest: boolean;
   week: boolean;
   weekTime: WeekNoticeTime;
-  morning: { enabled: boolean; time: string };
+  morning: { enabled: boolean; time: string; weather: boolean };
 }
 
 export function cleanWeekNoticeTime(raw: unknown): WeekNoticeTime | undefined {
@@ -150,6 +150,8 @@ export function morningNoticeSchedule(p: {
   checkInOn: boolean;
   checkedIn: string[];
   haptics: boolean;
+  // De weerzin voor die ochtend (engine/dayWeather.ts), of niets. Met weer opent een tik Vandaag zelf.
+  weatherFor?: (date: string, at: Date) => string | undefined;
 }): ScheduledNotice[] {
   if (!p.enabled || !p.checkInOn) return [];
   const minutes = Math.max(minutesOf(p.time), p.morningFromHour * 60);
@@ -158,7 +160,8 @@ export function morningNoticeSchedule(p: {
   for (let day = 0; out.length < MORNING_NOTICE_DAYS && day <= MORNING_NOTICE_DAYS; day++) {
     const at = new Date(p.now.getFullYear(), p.now.getMonth(), p.now.getDate() + day, Math.floor(minutes / 60), minutes % 60);
     if (at.getTime() <= p.now.getTime() || done.has(toISODate(at))) continue;
-    out.push({ id: MORNING_NOTICE_IDS[out.length], at: at.getTime(), title: NOTICE_TITLE, body: NOTICE_BODY, channel: generalChannel(p.haptics), link: NOTICE_LINK });
+    const weather = p.weatherFor?.(toISODate(at), at);
+    out.push({ id: MORNING_NOTICE_IDS[out.length], at: at.getTime(), title: NOTICE_TITLE, body: weather ?? NOTICE_BODY, channel: generalChannel(p.haptics), link: weather ? NOTICE_DAY_LINK : NOTICE_LINK });
   }
   return out;
 }

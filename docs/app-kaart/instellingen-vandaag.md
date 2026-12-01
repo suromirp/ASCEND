@@ -28,10 +28,10 @@ Weer
 Plaats
 [knop: Uitleg: Plaats]
 Niet gekozen
-[knop: Weer en kleding, 20 van 20 aan]
+[knop: Weer en kleding, 21 van 21 aan]
 Weer en kleding
 [knop: Uitleg: Weer en kleding]
-20 van 20 aan
+21 van 21 aan
 Na een training
 [knop: Zweetverlies vragen]
 Zweetverlies vragen

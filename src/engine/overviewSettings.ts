@@ -37,6 +37,9 @@ export interface OverviewSettings {
   morningCardFrom?: MorningFrom;
   // De weerregel bij een training.
   weatherLine?: boolean;
+  // Het weer van de dag bovenaan Vandaag, met wat je aantrekt (engine/dayWeather.ts). Ontbreekt de
+  // sleutel, dan staat hij aan.
+  dayWeather?: boolean;
   // Ruilvoorstellen bij slecht weer (regel WEATHER-SWAP).
   weatherSwap?: boolean;
   // Het beste moment van de dag voor een buitentraining, één rustige regel
@@ -81,6 +84,7 @@ export const DEFAULT_OVERVIEWS: ResolvedOverviews = {
   legsAfterEffort: true,
   morningCardFrom: '5',
   weatherLine: true,
+  dayWeather: true,
   weatherSwap: true,
   bestMoment: true,
   placeWeather: true,
@@ -110,6 +114,7 @@ export function resolveOverviews(raw: OverviewSettings | undefined | null): Reso
     legsAfterEffort: flag('legsAfterEffort'),
     morningCardFrom: MORNING_FROM.find((h) => h === r.morningCardFrom) ?? DEFAULT_OVERVIEWS.morningCardFrom,
     weatherLine: flag('weatherLine'),
+    dayWeather: flag('dayWeather'),
     weatherSwap: flag('weatherSwap'),
     bestMoment: flag('bestMoment'),
     placeWeather: flag('placeWeather'),
@@ -164,14 +169,17 @@ export function showMorningCheckInCard(raw: OverviewSettings | undefined, today:
   return morningCheckInMode(raw, today, logs) !== 'none';
 }
 
-// Het weer hoeft alleen opgehaald te worden als iets het gebruikt: de weerregel,
-// de ruilvoorstellen of het kledingadvies. Staan alle drie uit, dan gaat er niets naar de weerdienst.
+// Het weer hoeft alleen opgehaald te worden als iets het gebruikt: de weerregel, het weer van de dag,
+// de ruilvoorstellen of het kledingadvies. Staan ze alle vier uit, dan gaat er niets naar de weerdienst,
+// ook niet vanuit de service worker voor de ochtendmelding: die kijkt naar dezelfde vier
+// (usesWeather in public/day-weather.js; overviewSettings.test.ts legt vast dat ze gelijk zijn).
 export const needsWeather = (raw: OverviewSettings | undefined): boolean => {
   const r = resolveOverviews(raw);
-  return r.weatherLine || r.weatherSwap || r.clothingAdvice;
+  return r.weatherLine || r.dayWeather || r.weatherSwap || r.clothingAdvice;
 };
 
 export const showWeatherLine = (raw: OverviewSettings | undefined) => resolveOverviews(raw).weatherLine;
+export const showDayWeather = (raw: OverviewSettings | undefined) => resolveOverviews(raw).dayWeather;
 export const showClothingAdvice = (raw: OverviewSettings | undefined) => resolveOverviews(raw).clothingAdvice;
 export const followsLocation = (raw: OverviewSettings | undefined) => resolveOverviews(raw).weatherFollowsLocation;
 export const showWeatherSwap = (raw: OverviewSettings | undefined) => resolveOverviews(raw).weatherSwap;
