@@ -11,6 +11,7 @@ import { makeId } from '../../utils/id';
 import { Pictogram } from '../pictograms';
 import { Chip, Eyebrow, PrimaryButton } from '../ui';
 import { NumberField } from '../NumberField';
+import { RaceTimeField } from './RaceTimeField';
 import { TextButton } from '../TextButton';
 import { Sheet } from '../settings/Sheet';
 import { LabelBars } from './GoalLabel';
@@ -59,6 +60,7 @@ export function GoalFormSheet({
   const [strengthDraft, setStrengthDraft] = useState<StrengthTargetInput>({ exercise: '', kg: undefined, reps: undefined });
   const [picked, setPicked] = useState<GoalPriority | undefined>(undefined);
   const [skillPicked, setSkillPicked] = useState(false);
+  const [timeProblem, setTimeProblem] = useState<string | undefined>();
   const live = existing.filter((g) => g.status !== 'archived');
   const tile = ADD_TILES.find((t) => t.id === tileId);
   const dateValue = date || undefined;
@@ -70,6 +72,7 @@ export function GoalFormSheet({
   const problems = [
     ...(tileId ? draftProblems(tileId, finalDetails, dateValue, today, goal?.targetDate, goal && tileId === startTile ? detailsFromGoal(goal) : undefined) : []),
     ...(finished?.problem ? [finished.problem] : []),
+    ...(timeProblem && tileId && questionsFor(tileId).some((q) => q.key === 'targetMinutes') ? ['Controleer je doeltijd.'] : []),
   ];
   const nextOrder = live.reduce((m, g, i) => Math.max(m, (g.order ?? i) + 1), 0);
   const questions = useMemo(() => (tileId ? questionsFor(tileId).filter((q) => !q.showIf || q.showIf(details)) : []), [tileId, details]);
@@ -159,6 +162,14 @@ export function GoalFormSheet({
                     ))}
                   </div>
                 </>
+              ) : q.key === 'targetMinutes' ? (
+                <RaceTimeField
+                  label={`${q.label} (mag leeg)`}
+                  value={details.targetMinutes}
+                  onChange={(v) => set('targetMinutes', v)}
+                  onProblem={setTimeProblem}
+                  helper={paceText(km, details.targetMinutes) ?? 'Bijvoorbeeld 49:30 of 1:45:00.'}
+                />
               ) : (
                 <NumberField
                   label={`${q.label}${q.required ? '' : ' (mag leeg)'}`}
@@ -166,7 +177,7 @@ export function GoalFormSheet({
                   decimals={q.unit === 'km' || q.unit === 'kg' ? 1 : 0}
                   value={typeof details[q.key] === 'number' ? (details[q.key] as number) : undefined}
                   onChange={(v) => set(q.key, v)}
-                  helper={q.key === 'targetMinutes' ? paceText(km, details.targetMinutes) : q.key === 'timeLimitMinutes' || q.key === 'cutoffMinutes' ? limitText(details[q.key]) : undefined}
+                  helper={q.key === 'timeLimitMinutes' || q.key === 'cutoffMinutes' ? limitText(details[q.key]) : undefined}
                   tall
                 />
               )}

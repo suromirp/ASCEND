@@ -307,7 +307,18 @@ export function applyGoalEdit(goal: TrainingGoal, input: EditInput): TrainingGoa
   }
   const typed = input.name.trim();
   let name = typed || goal.name;
-  if (name === MARATHON_GOAL_NAME && goal.name !== MARATHON_GOAL_NAME) name = 'Marathon wedstrijd';
+  // Een naam die de afstand volgde (de standaardnaam, of die van de snelkeuze) volgt hem ook na het aanpassen.
+  if (!typed && kind === 'run_race' && details.distanceKm !== undefined) {
+    const was = detailsFromGoal(goal);
+    const wasDefault = tile ? defaultGoalName(tile, was) : undefined;
+    const wasSlotName = goal.marathonSlot === true && (goal.name === 'Marathon' || goal.name === 'Halve marathon');
+    if (goal.name === wasDefault || wasSlotName) {
+      const km = details.distanceKm;
+      if (wasSlotName) name = Math.abs(km - RACE_KM.half) < 0.5 ? 'Halve marathon' : Math.abs(km - RACE_KM.marathon) < 0.5 ? 'Marathon' : name;
+      else if (tile) name = defaultGoalName(tile, { ...details, variant: Object.entries(RACE_KM).find(([, k]) => Math.abs(k - km) < 0.05)?.[0] });
+    }
+  }
+  if (name === MARATHON_GOAL_NAME && goal.name !== MARATHON_GOAL_NAME && !goal.marathonSlot) name = 'Marathon wedstrijd';
   const base = { ...goal, name, kind, details, requirements, updatedAt: input.now };
   if (multi && !base.execution) base.execution = 'stages';
   if (input.date) return { ...base, status: 'active', targetDate: input.date };

@@ -4,7 +4,7 @@ import { EXERCISES } from '../data/exercises';
 import { FAMILY_ONLY } from '../data/exerciseFamilies';
 import type { ExerciseSetLog, SessionLog, SetLog } from '../models/training';
 import { migrateLogExerciseCorrections } from '../storage/migrations';
-import { correctExercise, correctionChoices, correctionKey, effectiveStrengthData, shownCorrections, undoExerciseCorrection, withEffectiveStrength, withEffectiveStrengthAll, withoutCorrections } from './exerciseCorrection';
+import { correctExercise, correctionChoices, correctionKey, effectiveStrengthData, shownCorrections, staleCorrections, undoExerciseCorrection, withEffectiveStrength, withEffectiveStrengthAll, withoutCorrections } from './exerciseCorrection';
 import { isBodyweightLog } from './sportKind';
 import { checkDataKey, exerciseHistories } from './strengthHistory';
 import { muscleVolumeByWeek } from './muscleVolume';
@@ -56,6 +56,16 @@ describe('effectiveStrengthData', () => {
     expect(effectiveStrengthData(replaced)).toBe(replaced.strengthData);
     expect(shownCorrections(replaced)).toEqual([]);
     expect(undoExerciseCorrection(replaced, 0, AT)?.exerciseCorrections).toBeUndefined();
+  });
+
+  it('een correctie die niet meer geldt staat bij staleCorrections, een geldige niet (I-241)', () => {
+    const l = correctExercise(log(), 0, 'bench-press', AT)!;
+    expect(staleCorrections(l)).toEqual([]);
+    const replaced: SessionLog = { ...l, strengthData: [entry('dumbbell-row', 'Dumbbell Row')] };
+    const stale = staleCorrections(replaced);
+    expect(stale).toHaveLength(1);
+    expect(stale[0]).toMatchObject({ correction: l.exerciseCorrections![0], wasName: exerciseById('machine-chest-press')!.name, nowName: exerciseById('bench-press')!.name });
+    expect(staleCorrections({ strengthData: undefined })).toEqual([]);
   });
 
   it('een plek die niet (meer) bestaat of een onbekende oefening: niets', () => {

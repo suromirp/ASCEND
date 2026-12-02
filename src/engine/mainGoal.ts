@@ -31,6 +31,6 @@ export function mainGoal<G extends Pick<TrainingGoal, 'id' | 'status'>>(
 // TODO: het marathondoel wordt op naam herkend; een eigen soort of veld op het
 // doel is robuuster. Tot dan staat de naamvergelijking alleen hier.
 export const MARATHON_GOAL_NAME = 'Marathon';
-export function isMarathonGoal(goal: Pick<TrainingGoal, 'name'>): boolean {
-  return goal.name === MARATHON_GOAL_NAME;
+export function isMarathonGoal(goal: Pick<TrainingGoal, 'name'> & { marathonSlot?: boolean }): boolean {
+  return goal.marathonSlot === true || goal.name === MARATHON_GOAL_NAME;
 }

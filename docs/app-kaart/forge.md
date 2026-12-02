@@ -24,6 +24,7 @@ Beenindex 1, fris.
 ### Barbell Back Squat
 Kern · Rust 3:00
 [knop: Menu van Barbell Back Squat]
+Nog geen gewicht bekend. Begin met de lege stang en voeg pas iets toe als 12 herhalingen makkelijk gaan.
 4 sets van 5 tot 8 met 2 over
 [label: Sets van Barbell Back Squat]
 Set
@@ -115,6 +116,7 @@ Gedaan
 ### Seated Hamstring Curl
 Bijwerk · Rust 1:30
 [knop: Menu van Seated Hamstring Curl]
+Nog geen gewicht bekend. Kies een gewicht waarmee je 12 herhalingen makkelijk haalt, liever te licht dan te zwaar.
 [melding]
 Tik het getal dat op het blok staat. Forge onthoudt het.
 3 sets van 10 tot 12 met 2 over

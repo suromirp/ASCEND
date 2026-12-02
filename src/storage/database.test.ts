@@ -218,7 +218,7 @@ describe('resetToDemoData', () => {
     await migrateToGoalEngine();
 
     const beforeReset = await TrainingGoalsRepo.getAll();
-    expect(beforeReset.some((g) => g.name === 'Marathon' && g.status === 'paused')).toBe(true);
+    expect(beforeReset.some((g) => g.name === 'Halve marathon' && g.status === 'paused')).toBe(true);
 
     await resetToDemoData();
 
@@ -232,7 +232,7 @@ describe('resetToDemoData', () => {
     // leftover settings.
     await migrateToGoalEngine();
     const afterReset = await TrainingGoalsRepo.getAll();
-    expect(afterReset.some((g) => g.name === 'Marathon')).toBe(false);
+    expect(afterReset.some((g) => g.marathonSlot === true)).toBe(false);
   });
 
   it('ends like a fresh install: templates, but no program or planning', async () => {

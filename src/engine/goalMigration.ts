@@ -107,9 +107,11 @@ export function buildMarathonGoal(
     requirements.push({ id: makeId('req'), kind: 'targetTime', scope: 'SINGLE_EVENT', target: { amount: marathonTargetTimeMinutes, unit: 'min' }, discipline: 'running' });
   }
 
+  // De naam volgt de afstand; de plek blijft herkenbaar aan marathonSlot.
+  const name = marathonRaceType === 'half' ? 'Halve marathon' : 'Marathon';
   return marathonTargetDate
-    ? { id: makeId('goal'), name: 'Marathon', requirements, createdAt: now, updatedAt: now, status: 'active', targetDate: marathonTargetDate }
-    : { id: makeId('goal'), name: 'Marathon', requirements, createdAt: now, updatedAt: now, status: 'paused' };
+    ? { id: makeId('goal'), name, marathonSlot: true, requirements, createdAt: now, updatedAt: now, status: 'active', targetDate: marathonTargetDate }
+    : { id: makeId('goal'), name, marathonSlot: true, requirements, createdAt: now, updatedAt: now, status: 'paused' };
 }
 
 // One-time default (Strength Program Strategy Addendum v0.1, Phase 8) —

@@ -7,6 +7,8 @@ import { getGR5MilestoneDetail, GR5_TRACK_DESCRIPTION } from '../../data/gr5Deta
 import { changeLabel } from '../../engine/goalReadiness';
 import { raceWeightSentence } from '../../engine/raceReadiness';
 import { computeGoalProgress } from '../../engine/progression';
+import { goalDetailsOf } from '../../engine/goalLabels';
+import { raceTimeText } from '../../engine/raceTimeInput';
 import { labelLine } from '../../engine/goalList';
 import type { NextKeySession } from '../../engine/keySession';
 import { formatDateNL } from '../../utils/dates';
@@ -70,7 +72,8 @@ export function GoalSheet({
   const percent = readiness?.percent;
   const metersSheet = item.isMain && usesMilestoneReadiness(goal) && !!readiness && percent !== undefined && readiness.meters.length > 0;
   const change = readiness ? changeLabel(readiness.change) : undefined;
-  const line = [goal.targetDate ? formatDateNL(goal.targetDate) : undefined, when.text].filter(Boolean).join(' · ');
+  const goalTime = goalDetailsOf(goal).targetMinutes;
+  const line = [goal.targetDate ? formatDateNL(goal.targetDate) : undefined, when.text, goalTime ? `doeltijd ${raceTimeText(goalTime)}` : undefined].filter(Boolean).join(' · ');
 
   return (
     <>
