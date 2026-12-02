@@ -62,7 +62,7 @@ describe('buildMarathonGoal', () => {
   it('builds an active goal with distance + targetTime requirements when fully configured', () => {
     const goal = buildMarathonGoal('full', '2027-04-01', 240);
     expect(goal?.status).toBe('active');
-    expect(goal?.name).toBe('Marathon');
+    expect(goal?.name).toBe('Hele marathon');
     expect(goal?.requirements).toEqual([
       { id: expect.any(String), kind: 'distance', scope: 'SINGLE_EVENT', target: { amount: 42.2, unit: 'km' }, discipline: 'running' },
       { id: expect.any(String), kind: 'targetTime', scope: 'SINGLE_EVENT', target: { amount: 240, unit: 'min' }, discipline: 'running' },

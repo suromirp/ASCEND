@@ -311,7 +311,21 @@ describe('de naam volgt de afstand (I-246)', () => {
   it('het doel van de snelkeuze houdt zijn plek en zijn naam volgt de afstand', () => {
     const slot = race('Halve marathon', { marathonSlot: true });
     const full = applyGoalEdit(slot, { details: { variant: 'marathon' }, date: slot.targetDate, name: '', now: NOW });
-    expect(full.name).toBe('Marathon');
+    expect(full.name).toBe('Hele marathon');
     expect(full.marathonSlot).toBe(true);
+  });
+
+  it('een snelkeuzedoel dat naar 10 km gaat heet 10 km wedstrijd, ook als het nog Marathon heette (I-287)', () => {
+    for (const was of ['Halve marathon', 'Marathon', 'Hele marathon']) {
+      const slot = race(was, { marathonSlot: true });
+      const ten = applyGoalEdit(slot, { details: { variant: '10k' }, date: slot.targetDate, name: '', now: NOW });
+      expect(ten.name).toBe('10 km wedstrijd');
+      expect(ten.marathonSlot).toBe(true);
+    }
+  });
+
+  it('een eigen naam op een snelkeuzedoel blijft', () => {
+    const slot = race('Mijn Marathon', { marathonSlot: true });
+    expect(applyGoalEdit(slot, { details: { variant: '10k' }, date: slot.targetDate, name: '', now: NOW }).name).toBe('Mijn Marathon');
   });
 });

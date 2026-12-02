@@ -41,6 +41,18 @@ export const ADD_TILES: readonly AddTile[] = [
 
 export const RACE_KM: Record<string, number> = { '5k': 5, '10k': 10, half: 21.1, marathon: 42.2 };
 
+// De ene naam per afstand van een hardloopwedstrijd; elke plek die een doel een naam geeft leest hem hier.
+export const RACE_NAMES: Record<string, string> = { '5k': '5 km wedstrijd', '10k': '10 km wedstrijd', half: 'Halve marathon', marathon: 'Hele marathon' };
+// Namen die een doel van de snelkeuze ooit kreeg; ook "Marathon" van voor I-287 blijft herkend.
+const SLOT_NAMES = ['Marathon', RACE_NAMES.half, RACE_NAMES.marathon];
+
+// De afstand naar zijn soort: de vaste afstanden op 50 m, een halve en hele marathon ruimer (21,1 en 42,2 zijn afgerond).
+function raceVariantOf(km: number): string | undefined {
+  const exact = Object.entries(RACE_KM).find(([, k]) => Math.abs(k - km) < 0.05)?.[0];
+  if (exact) return exact;
+  return Math.abs(km - RACE_KM.half) < 0.5 ? 'half' : Math.abs(km - RACE_KM.marathon) < 0.5 ? 'marathon' : undefined;
+}
+
 // Wat een nieuw doel van deze tegel al ingevuld heeft: een tocht slaapt standaard volgens het advies (tent).
 export function defaultDetails(id: AddTileId): GoalDetails {
   return id === 'trek' ? { shelter: SHELTER_ADVICE } : {};
@@ -152,7 +164,7 @@ const PRIORITY_ROLE: Record<GoalPriority, 'secondary' | 'track'> = { top: 'secon
 function defaultGoalName(id: AddTileId, details: GoalDetails): string {
   if (id === 'run_race') {
     const v = details.variant;
-    return v === '5k' ? '5 km wedstrijd' : v === '10k' ? '10 km wedstrijd' : v === 'half' ? 'Halve marathon' : v === 'marathon' ? 'Hele marathon' : 'Hardloopwedstrijd';
+    return (v && RACE_NAMES[v]) || 'Hardloopwedstrijd';
   }
   if (id === 'trail') return details.distanceKm ? `Trailrun ${String(details.distanceKm).replace('.', ',')} km` : 'Trailrun';
   return ADD_TILES.find((t) => t.id === id)?.label ?? 'Doel';
@@ -311,12 +323,8 @@ export function applyGoalEdit(goal: TrainingGoal, input: EditInput): TrainingGoa
   if (!typed && kind === 'run_race' && details.distanceKm !== undefined) {
     const was = detailsFromGoal(goal);
     const wasDefault = tile ? defaultGoalName(tile, was) : undefined;
-    const wasSlotName = goal.marathonSlot === true && (goal.name === 'Marathon' || goal.name === 'Halve marathon');
-    if (goal.name === wasDefault || wasSlotName) {
-      const km = details.distanceKm;
-      if (wasSlotName) name = Math.abs(km - RACE_KM.half) < 0.5 ? 'Halve marathon' : Math.abs(km - RACE_KM.marathon) < 0.5 ? 'Marathon' : name;
-      else if (tile) name = defaultGoalName(tile, { ...details, variant: Object.entries(RACE_KM).find(([, k]) => Math.abs(k - km) < 0.05)?.[0] });
-    }
+    const wasSlotName = goal.marathonSlot === true && SLOT_NAMES.includes(goal.name);
+    if ((goal.name === wasDefault || wasSlotName) && tile) name = defaultGoalName(tile, { ...details, variant: raceVariantOf(details.distanceKm) });
   }
   if (name === MARATHON_GOAL_NAME && goal.name !== MARATHON_GOAL_NAME && !goal.marathonSlot) name = 'Marathon wedstrijd';
   const base = { ...goal, name, kind, details, requirements, updatedAt: input.now };

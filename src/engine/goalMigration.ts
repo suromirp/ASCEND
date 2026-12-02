@@ -15,6 +15,7 @@ import type { Objective, MilestoneProgress } from '../models/objectives';
 import type { TrainingGoal, GoalRequirement, GoalMilestone, GoalMilestoneProgress } from '../models/goals';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import { makeId } from '../utils/id';
+import { RACE_NAMES } from './goalDraft';
 
 // One-time id remap (Technical Architecture v0.3.1 REVISED, Migration
 // plan) — stable semantic ids. Order matches
@@ -108,7 +109,7 @@ export function buildMarathonGoal(
   }
 
   // De naam volgt de afstand; de plek blijft herkenbaar aan marathonSlot.
-  const name = marathonRaceType === 'half' ? 'Halve marathon' : 'Marathon';
+  const name = marathonRaceType === 'half' ? RACE_NAMES.half : RACE_NAMES.marathon;
   return marathonTargetDate
     ? { id: makeId('goal'), name, marathonSlot: true, requirements, createdAt: now, updatedAt: now, status: 'active', targetDate: marathonTargetDate }
     : { id: makeId('goal'), name, marathonSlot: true, requirements, createdAt: now, updatedAt: now, status: 'paused' };
