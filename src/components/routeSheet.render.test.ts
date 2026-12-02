@@ -66,6 +66,8 @@ describe('het blad Route, gerenderd', () => {
     expect(off).not.toMatch(/seconden|opgehaald|actuele kaart/);
     const on = mark(false);
     expect(on).toMatch(/\d+,\d km/);
+    // Ring en getal blijven bij elkaar, ook op 360 px.
+    expect(on).toMatch(/class="inline-flex[^"]*whitespace-nowrap/);
     expect(on).not.toContain('afhaken:');
   });
   it('te weinig hoogtemeters: de melding van de lus in amber in de rij', () => {

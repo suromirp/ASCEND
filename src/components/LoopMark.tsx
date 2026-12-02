@@ -31,8 +31,8 @@ export function BriefingMark({ proposal, noMap, onNoMap }: { proposal: RouteProp
   return (
     <>
       {' · '}
-      <span className="tabular-nums" aria-label={`Afhaken: ${bail} hemelsbreed terug`} title={`Afhaken: ${bail} hemelsbreed terug`}>
-        <span aria-hidden="true" className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ border: '2px solid var(--color-ink)', background: 'var(--color-bg)' }} />
+      <span className="inline-flex items-center whitespace-nowrap align-middle tabular-nums" aria-label={`Afhaken: ${bail} hemelsbreed terug`} title={`Afhaken: ${bail} hemelsbreed terug`}>
+        <span aria-hidden="true" className="mr-1 inline-block h-2 w-2 rounded-full" style={{ border: '2px solid var(--color-ink)', background: 'var(--color-bg)' }} />
         {bail}
       </span>
     </>
