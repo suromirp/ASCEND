@@ -213,7 +213,16 @@ export function reasonText(reason: NotComparable, noun: string): string {
     case 'rainy':
       return 'het regende veel';
     case 'legsTired':
-      return 'je benen waren niet uitgerust';
+      switch (reason.cause) {
+        case 'legDay':
+          return 'je had twee dagen ervoor een zware beendag';
+        case 'descent':
+          return 'je liep twee dagen ervoor veel bergaf';
+        case 'pain':
+          return 'je had pijn in je benen';
+        default:
+          return 'je benen waren niet uitgerust';
+      }
     case 'heartRateSource':
       return 'je hartslag kwam niet altijd van dezelfde bron';
     case 'tooFew':
