@@ -5,7 +5,8 @@ import { applyHorizonPlanNow, computeHorizonPlan, type HorizonChangeInput, type 
 import { buildFirstPlan, defaultAnswers, type StartAnswers } from '../engine/firstPlan';
 import { isStrengthTemplateId } from '../engine/weekShape';
 import { capsTemplate } from '../engine/sessionCap';
-import { resolveEffectiveFullDuration } from '../engine/substitutions';
+import { resolveEffectiveFullDuration, resolveVariantDuration, withDurationScope } from '../engine/substitutions';
+import { previewProposal } from '../engine/proposalPreview';
 import { primePlanningRegisters } from '../state/planningSync';
 import { migrateSessionCap } from './migrations';
 import { addDays } from '../utils/dates';
@@ -18,16 +19,19 @@ const TODAY = '2026-12-01';
 const START = '2026-11-30';
 const WEEKS = 8;
 
-async function firstPlan(answers: StartAnswers): Promise<HorizonPlan> {
+async function startInput(answers: StartAnswers): Promise<HorizonChangeInput> {
   const setup = buildFirstPlan(answers, await SessionTemplatesRepo.getAll(), TODAY, `${TODAY}T08:00:00.000Z`);
   const { marathonRaceType, marathonTargetDate, ...rest } = setup.settings;
-  const input: HorizonChangeInput = {
+  return {
     title: setup.title, why: 'Test.', explanation: 'Test.', trigger: 'goal_created', notes: setup.lines,
     program: setup.program, goals: setup.goals,
     settings: { ...rest, ...(marathonRaceType ? { marathonRaceType, marathonTargetDate } : {}) },
     firstPlan: { milestones: setup.milestones, strategy: setup.strategy, allowedDays: setup.allowedDays, restDay: setup.settings.restDay, text: setup.text },
   };
-  const plan = await computeHorizonPlan(input);
+}
+
+async function firstPlan(answers: StartAnswers): Promise<HorizonPlan> {
+  const plan = await computeHorizonPlan(await startInput(answers));
   // Een tweede start die alleen een instelling verandert is 'unchanged' en bewaart die instelling wel.
   expect(['applied', 'unchanged']).toContain((await applyHorizonPlanNow(plan, { prime: primePlanningRegisters })).status);
   for (let i = 0; i < 2; i++) {
@@ -78,6 +82,22 @@ describe('I-256 en I-247: de keuzes uit de start gelden', () => {
     // Vier keer kracht is geen tekort: alleen de minuten mogen onder de richtlijn heten.
     expect(text).not.toMatch(/keer kracht[^.]*onder de richtlijn/);
     expect(text).not.toContain('kracht. Dat is onder de richtlijn');
+  });
+
+  it('I-247 (Lookout punt 1): het voorstel "Zo ziet je eerste week eruit" toont al de begrensde minuten, zoals Week na Akkoord', async () => {
+    const input = await startInput({ ...defaultAnswers('stronger'), daysPerWeek: 4, strengthSessions: 4, beginner: false, sessionCap: 30 });
+    const plan = await computeHorizonPlan(input);
+    expect(plan.registers?.sessionCap).toBe(30);
+    // Zoals ProposalSheet ze leest: de registers van het voorstel, niet de opgeslagen (daar is nog geen grens).
+    const templates = await SessionTemplatesRepo.getAll();
+    const byId = new Map(templates.map((t) => [t.id, t]));
+    const sessions = await PlannedSessionsRepo.getAll();
+    const data = withDurationScope(plan.registers, () => previewProposal(plan.proposal.changes, sessions, templates));
+    const shown = data.weeks.flatMap((w) => w.days.flatMap((d) => d.entries.filter((e) => e.type !== 'recovery' && capsTemplate(byId.get(e.templateId)!)).map((e) => ({ id: e.templateId,
+      minutes: e.plannedMinutes ?? withDurationScope(plan.registers, () => resolveVariantDuration(byId.get(e.templateId)!, 'full', d.date, input.program)) }))));
+    expect(shown.length).toBeGreaterThan(0);
+    for (const r of shown) expect(r.minutes, r.id).toBeLessThanOrEqual(30);
+    for (const m of data.moves.filter((x) => x.isNew && x.minutes !== undefined)) expect(m.minutes, m.name).toBeLessThanOrEqual(30);
   });
 
   it('I-247: 3 dagen en 30 minuten zijn hoogstens 3 trainingen per week en elke training hoogstens 30 minuten', async () => {

@@ -159,7 +159,7 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
         <ChoiceFromDef
           def={CHOICES.tijdPerTraining}
           value={parseSessionCap(settings.sessionCap) ?? 0}
-          onPick={(v) => { if (v !== (parseSessionCap(settings.sessionCap) ?? 0)) void plan.changeSetting(`Tijd per training: ${choiceShort('tijdPerTraining', v)}`, { sessionCap: parseSessionCap(v) }, v ? `Elke training hoogstens ${v} minuten.` : 'Geen vaste grens per training.'); }}
+          onPick={(v) => { if (v !== (parseSessionCap(settings.sessionCap) ?? 0)) void plan.changeSetting(`Tijd per training: ${choiceShort('tijdPerTraining', v)}`, { sessionCap: parseSessionCap(v) }, v ? `Elke training hoogstens ${v} minuten.` : 'Geen vaste grens per training.', { askLengths: true }); }}
           onClose={closeInner}
         />
       )}

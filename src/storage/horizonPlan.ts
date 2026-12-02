@@ -111,6 +111,9 @@ export interface HorizonPlan {
   // The stored program the proposal was made against, when it changes the
   // program: another one at Akkoord means the plan changed in between.
   programWas?: string;
+  // De duurregisters zoals de wijziging ze zou zetten (Tijd per training, ambitie): het voorstel toont de minuten
+  // hiermee, dezelfde als Week na Akkoord (Lookout I-247 punt 1).
+  registers?: DurationScope;
 }
 
 // What undo puts back: the settings and goals as they were just before
@@ -348,6 +351,7 @@ export async function computeHorizonPlan(given: HorizonChangeInput, deps: Horizo
     input, proposal, notes: [...own, ...(capNote ? [capNote] : []), ...conflictNotes, ...diff.notes], lengths: input.lengths ?? lengths, counts: diff.counts,
     ...(conflicts.length > 0 ? { conflicts } : {}),
     ...(input.program ? { programWas: JSON.stringify(programs[0] ?? null) } : {}),
+    ...(registers ? { registers } : {}),
   };
 }
 
