@@ -56,10 +56,10 @@ describe('de zin na het melden', () => {
     expect(afterReportLine('spierpijn', undefined, 'Schouder rechts')).toBe('Je planning verandert niet.');
     expect(afterReportLine('pijn', 'licht', 'Schouder rechts')).toBe('Je planning verandert niet.');
   });
-  it.each(['matig', 'ernstig'] as const)('schouder %s: noemt de hint in Forge en Akkoord', (severity) => {
+  it.each(['matig', 'ernstig'] as const)('schouder %s: noemt de hint in Forge, geen Akkoord-belofte', (severity) => {
     const line = afterReportLine('pijn', severity, 'Schouder rechts');
     expect(line).toContain('Forge');
-    expect(line).toContain('Akkoord');
+    expect(line).toBe('Forge zet een hint bij oefeningen voor deze plek.');
     expect(line).not.toContain('verandert niet.');
   });
   it('been: een voorstel op Vandaag, pas na Akkoord', () => {

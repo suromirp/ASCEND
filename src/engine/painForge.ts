@@ -50,10 +50,10 @@ export function forgeComplaintHint(exercise: Exercise | undefined, injuries: Inj
 
 // Wat er na het melden gebeurt, in één zin. Spierpijn, stijf en Licht veranderen niets; pijn op Matig of Ernstig geeft
 // een voorstel (benen en lopen, PAIN-SPOT) of een hint in Forge (bovenlichaam en rug), en de planning verandert
-// pas na Akkoord.
+// pas na Akkoord; de hint voor het bovenlichaam is alleen tekst en belooft geen Akkoord.
 export function afterReportLine(kind: InjuryKind, severity: InjurySeverity | undefined, bodyPart: string): string {
   if (kind !== 'pijn' || !severity || severity === 'licht') return 'Je planning verandert niet.';
   if (isLegSpot(bodyPart)) return 'Op Vandaag kan een voorstel staan voor je trainingen. Je planning verandert pas na Akkoord.';
-  if (complaintMuscles(bodyPart).length > 0) return 'Forge zet een hint bij oefeningen voor deze plek. Je planning verandert pas na Akkoord.';
-  return 'Je planning verandert pas na Akkoord.';
+  if (complaintMuscles(bodyPart).length > 0) return 'Forge zet een hint bij oefeningen voor deze plek.';
+  return 'Je planning verandert niet.';
 }
