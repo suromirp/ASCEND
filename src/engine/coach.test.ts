@@ -3,6 +3,7 @@ import { coachLineForToday, coachReaction } from './coach';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { Program } from '../models/program';
 import type { SessionLog } from '../models/training';
+import type { InjuryNote } from '../models/injury';
 import { resolveEffectiveFullDuration } from './substitutions';
 import { sportTemplate } from './sportTemplate';
 import type { SessionTemplate } from '../models/training';
@@ -82,7 +83,12 @@ describe('pain after a run or a hike', () => {
     const now = log('tpl_easy_run', '2026-10-08', { id: 'now', painAreas: ['Knie'] });
     expect(coachReaction(now, t('tpl_easy_run'), program)).toContain('Pijn aan je knie.');
     const earlier = log('tpl_long_run', '2026-10-04', { id: 'earlier', painAreas: ['Knie', 'Enkel'] });
-    expect(coachReaction(now, t('tpl_easy_run'), program, [earlier, now])).toMatch(/^Knie deed de afgelopen twee weken vaker pijn\. Het staat bij Lichaam/);
+    expect(coachReaction(now, t('tpl_easy_run'), program, [earlier, now])).toMatch(/^Knie deed de afgelopen twee weken vaker pijn\. Meld het bij Lichaam/);
+    // Staat de plek open op Lichaam, dan staat het er al; zo niet, dan blijft de uitnodiging.
+    const knie: InjuryNote = { id: 'n1', date: '2026-10-08', bodyPart: 'Knie', severity: 'matig', kind: 'pijn' };
+    expect(coachReaction(now, t('tpl_easy_run'), program, [earlier, now], { injuries: [knie] })).toContain('Het staat bij Lichaam');
+    expect(coachReaction(now, t('tpl_easy_run'), program, [earlier, now], { injuries: [] })).toContain('Meld het bij Lichaam');
+    expect(coachReaction(now, t('tpl_easy_run'), program, [earlier, now], { injuries: [{ ...knie, resolvedDate: '2026-10-08' }] })).toContain('Meld het bij Lichaam');
     const longAgo = log('tpl_long_run', '2026-09-20', { id: 'old', painAreas: ['Knie'] });
     expect(coachReaction(now, t('tpl_easy_run'), program, [longAgo, now])).toContain('Pijn aan je knie.');
   });

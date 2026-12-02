@@ -83,6 +83,11 @@ describe('PAIN-SPOT: pijn stuurt de planning bij, met Akkoord', () => {
     const after = computeAdvice(inputs([], [note], { respondedIds: new Set([pain.id]) }));
     expect(after.some((a) => a.ruleId === PAIN_SPOT_RULE)).toBe(false);
     expect(after.some((a) => a.ruleId === 'INJURY-LEGS')).toBe(false);
+    // Wordt dezelfde klacht ernstiger (ander pain-id), dan is het antwoord van toen niet meer van toen: INJURY-LEGS komt terug.
+    const matig: InjuryNote = { ...note, severity: 'matig' };
+    const answeredMatig = computeAdvice(inputs([], [note], { respondedIds: new Set([painProposalId(matig)]) }));
+    expect(answeredMatig.some((a) => a.ruleId === PAIN_SPOT_RULE)).toBe(true);
+    expect(answeredMatig.some((a) => a.ruleId === 'INJURY-LEGS')).toBe(false);
     // Een andere, onbeantwoorde klacht aan de benen houdt zijn eigen hint.
     const other: InjuryNote = { id: 'inj_e', date: '2027-01-01', bodyPart: 'Enkel', severity: 'licht' };
     const both = computeAdvice(inputs([], [note, other], { respondedIds: new Set([pain.id]) }));

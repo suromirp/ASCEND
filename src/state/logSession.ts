@@ -3,7 +3,8 @@
 
 import { recordPainComplaints } from '../storage/painComplaints';
 import type { SessionLog } from '../models/training';
-import { PlannedSessionsRepo, ProgramsRepo, SessionTemplatesRepo, SessionLogsRepo, SettingsRepo, MetaRepo, type AppSettings } from '../storage/database';
+import { complaintsFromLog } from '../engine/painComplaint';
+import { PlannedSessionsRepo, ProgramsRepo, SessionTemplatesRepo, SessionLogsRepo, SettingsRepo, MetaRepo, InjuryNotesRepo, type AppSettings } from '../storage/database';
 import { isRestLog, type SavedMoment } from '../engine/savedMoments';
 import { recordClearedMilestones } from '../storage/milestoneClearing';
 import { LogStoredFollowUpFailed } from '../storage/storageError';
@@ -194,7 +195,11 @@ async function writeLog(input: LogSessionInput, opts: LogSessionOpts | undefined
       const storedSettings = await SettingsRepo.get();
       const coachTemplates = withCountingSports(allTemplates, storedSettings);
       const logSport = sportOfLog(log).countedSport;
-      let coachNote = coachReaction(log, coachTemplates.find((t) => t.id === log.templateId), currentProgram, allLogs, { hr: settings.heartRate, sessionMinutes, sportOff: logSport !== undefined && sportRole(storedSettings, logSport) === 'off' });
+      // De klachten op Lichaam, met wat dit log er zelf aan toevoegt (storage/painComplaints.ts schrijft ze na dit log).
+      const madeNotes = await InjuryNotesRepo.getAll();
+      const complaints = complaintsFromLog(log, madeNotes);
+      const injuries = [...madeNotes.map((n) => complaints.raise.find((r) => r.id === n.id) ?? n), ...complaints.add];
+      let coachNote = coachReaction(log, coachTemplates.find((t) => t.id === log.templateId), currentProgram, allLogs, { hr: settings.heartRate, sessionMinutes, sportOff: logSport !== undefined && sportRole(storedSettings, logSport) === 'off', injuries });
       // Faster at the same heart rate over weeks: said once, right after
       // an easy run (engine/aerobicTrend.ts#progressMoment).
       // A training set to "Niet meetellen voor hartslag" stays out of the trend (engine/influence.ts).

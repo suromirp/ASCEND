@@ -10,6 +10,9 @@ import { buildSessionBrief } from './sessionBrief';
 import { isShortTraining, SHORT_TRAINING_TEXT } from './shortTraining';
 import { isStopPain, painReports, significantPain } from './pain';
 import type { Program } from '../models/program';
+import type { InjuryNote } from '../models/injury';
+import { complaintPart, sameSpot } from './painComplaint';
+import { isOpenOn, isSoreness } from './injuryKind';
 import type { SessionLog, SessionTemplate } from '../models/training';
 import { buildWorkoutPlan } from './workoutPlan';
 import { progressionTarget } from './programLayout';
@@ -129,7 +132,8 @@ const PAIN_WINDOW_DAYS = 14;
 // melden.md): up to 2 is fine if it is gone by the morning, 3 to 5 holds
 // back building on that spot, above 5, worse while going on or on a bone
 // means a stop.
-function painReaction(log: SessionLog, history: SessionLog[]): string | undefined {
+// `injuries`: de klachten op Lichaam, met wat dit log er zelf aan toevoegt; zonder kennen we ze niet en blijft de uitnodiging om te melden staan.
+function painReaction(log: SessionLog, history: SessionLog[], injuries?: readonly InjuryNote[]): string | undefined {
   const reports = painReports(log);
   if (reports.length === 0) return undefined;
   const stop = reports.filter(isStopPain);
@@ -148,7 +152,9 @@ function painReaction(log: SessionLog, history: SessionLog[]): string | undefine
   const where = joinNL(areas.map((a) => a.toLowerCase()));
   if (again.length > 0) {
     const which = joinNL(again.map((a) => a.toLowerCase()));
-    return `${which.charAt(0).toUpperCase()}${which.slice(1)} deed de afgelopen twee weken vaker pijn. Het staat bij Lichaam, daar houdt je planning er rekening mee. Wordt het erger, laat een fysiotherapeut ernaar kijken.`;
+    const known = !!injuries && again.every((a) => injuries.some((n) => isOpenOn(n, log.completedDate) && !isSoreness(n) && sameSpot(n, complaintPart(a), undefined)));
+    const where2 = known ? 'Het staat bij Lichaam, daar houdt je planning er rekening mee.' : 'Meld het bij Lichaam, dan houdt je planning er rekening mee.';
+    return `${which.charAt(0).toUpperCase()}${which.slice(1)} deed de afgelopen twee weken vaker pijn. ${where2} Wordt het erger, laat een fysiotherapeut ernaar kijken.`;
   }
   return `Pijn aan je ${where}. Trainen mag, zolang het morgenochtend niet erger is; de komende 2 weken blijft de opbouw op die plek gelijk. Scherpe pijn of pijn die erger wordt is een reden om te stoppen.`;
 }
@@ -176,8 +182,8 @@ function sportReaction(log: SessionLog, template: SessionTemplate | undefined, o
   return `Opgeslagen. ${label} telt mee voor je benen en je week.`;
 }
 
-export function coachReaction(log: SessionLog, template: SessionTemplate | undefined, program: Program | null | undefined, history: SessionLog[] = [], fit: Pick<FitContext, 'hr' | 'easyPace'> & { sessionMinutes?: number; sportOff?: boolean } = {}): string {
-  const pain = painReaction(log, history);
+export function coachReaction(log: SessionLog, template: SessionTemplate | undefined, program: Program | null | undefined, history: SessionLog[] = [], fit: Pick<FitContext, 'hr' | 'easyPace'> & { sessionMinutes?: number; sportOff?: boolean; injuries?: readonly InjuryNote[] } = {}): string {
+  const pain = painReaction(log, history, fit.injuries);
   if (pain) return pain;
   const sport = sportReaction(log, template, fit.sportOff);
   if (sport) return sport;

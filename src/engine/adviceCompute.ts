@@ -24,7 +24,7 @@ import { raceDatesOf } from './raceWindow';
 import { TEST_RUN_ID, testRunAdvice } from './adviceTestRun';
 import { missedAdvice, skippedKeyAdvice, restSwapAdvice, restPullAdvice, extraSessionAdvice } from './adviceWeek';
 import { tooHardAdvice, tooLightAdvice, injuryAdvice, strengthAdvice, spacingAdvice } from './adviceLoad';
-import { painNoteIdOf, painSpotAdvice } from './painProposal';
+import { painNoteIdOf, painProposalId, painSpotAdvice } from './painProposal';
 import { restWeekSkipAdvice, repeatWeekAdvice, reentryAdvice, tentPackAdvice, targetTimeAdvice } from './adviceBlock';
 import { morningAdvice } from './adviceMorning';
 import { descentAdvice } from './descentClock';
@@ -526,8 +526,9 @@ export function computeAdvice(inputs: AdviceInputs): Advice[] {
   const painSpot = fresh(painSpotAdvice(inputs)).filter((a) => !a.proposal?.changes.some((c) => c.plannedSessionId && usedIds.has(c.plannedSessionId)));
   // Ook een beantwoord voorstel telt (I-263): wat je over een klacht al beantwoordde, vraagt INJURY-LEGS niet opnieuw.
   const painNotes = new Set<string>();
-  for (const a of painSpotAdvice(inputs)) { const id = painNoteIdOf(a.id); if (id) painNotes.add(id); }
-  for (const id of inputs.respondedIds) { const note = painNoteIdOf(id); if (note) painNotes.add(note); }
+  for (const a of painSpot) { const id = painNoteIdOf(a.id); if (id) painNotes.add(id); }
+  // Alleen het antwoord op de ernst van nu: wordt de klacht ernstiger, dan is dat een nieuwe vraag.
+  for (const n of inputs.injuries) if (inputs.respondedIds.has(painProposalId(n))) painNotes.add(n.id);
   const injury = injuryAdvice(inputs, templateById, painNotes);
   const strength = strengthAdvice(inputs, templateById);
   const spacing = spacingAdvice(inputs, templateById);
