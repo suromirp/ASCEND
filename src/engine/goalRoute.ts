@@ -13,6 +13,7 @@
 
 import type { GoalRequirement, GoalExecution, TrainingGoal } from '../models/goals';
 import type { MeasuredValue } from '../models/units';
+import { daysBetween } from '../utils/dates';
 import { makeId } from '../utils/id';
 import { formatNumberNL } from '../utils/number';
 import { kgLabel } from '../utils/kg';
@@ -45,10 +46,16 @@ export type GoalTiming =
   | { state: 'past' }
   | { state: 'undated' };
 
+// Het aantal weken van een datum tot een andere, naar boven afgerond: de enige telling voor "nog N weken" op Ascend,
+// in de kop, op de kaart, in de strook en in het overzicht (I-255: 7 naast 8 weken kwam van afronden naar beneden).
+export function weeksUntil(fromIso: string, toIso: string): number {
+  return Math.max(0, Math.ceil(daysBetween(fromIso, toIso) / 7));
+}
+
 export function goalTiming(goal: { targetDate?: string; requirements: GoalRequirement[] }, today: string): GoalTiming {
   if (!goal.targetDate) return { state: 'undated' };
   const daysUntil = Math.round((Date.parse(`${goal.targetDate}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
-  if (daysUntil > 0) return { state: 'ahead', weeksLeft: Math.ceil(daysUntil / 7) };
+  if (daysUntil > 0) return { state: 'ahead', weeksLeft: weeksUntil(today, goal.targetDate) };
   const days = Math.max(1, Math.round(eventDaysRequirement(goal.requirements)?.target?.amount ?? 1));
   const day = 1 - daysUntil;
   return day <= days ? { state: 'underway', day, days } : { state: 'past' };

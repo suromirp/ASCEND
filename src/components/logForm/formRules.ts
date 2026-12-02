@@ -60,3 +60,12 @@ export function visiblePlaces(template: SessionTemplate, selected: string | unde
 export function chosenPlaceLabel(template: SessionTemplate, modalityKey: string | undefined, enabledSports?: Partial<EnabledSports>): string | undefined {
   return visiblePlaces(template, modalityKey, enabledSports).find((p) => p.key === modalityKey)?.short;
 }
+
+// "Rustig ertussen" hoort alleen bij een training met rust tussen zware stukken (intervallen). Inlopen en uitlopen
+// zijn ook rustig, maar staan om de zware stukken heen: een testloop heeft één zwaar stuk en geen "ertussen" (I-255).
+export function restBetweenHard(steps: ReadonlyArray<{ intensity: number }>): boolean {
+  const first = steps.findIndex((s) => s.intensity >= 3);
+  if (first < 0) return false;
+  const last = steps.length - 1 - [...steps].reverse().findIndex((s) => s.intensity >= 3);
+  return steps.slice(first, last + 1).some((s) => s.intensity <= 2);
+}

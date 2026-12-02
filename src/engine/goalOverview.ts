@@ -45,7 +45,7 @@ export function computeActiveGoalOverviews(
     const estimates = demands.map((d) => computeCapabilityEstimate(d.key, allEvidence, asOf, d.demand.unit));
     const gaps = computeCapabilityGaps(demands, estimates);
     const daysToGoal = daysBetween(asOf, goal.targetDate);
-    const weeksRemaining = Math.ceil(daysToGoal / 7);
+    const weeksRemaining = Math.ceil(daysToGoal / 7); // gelijk aan weeksUntil (goalRoute.ts)
     const isTapering = daysToGoal >= 0 && daysToGoal <= TAPER_WINDOW_DAYS;
 
     const feasibility = computeFeasibility({ goalId: goal.id, gaps, weeksRemaining, availability, guardrails });

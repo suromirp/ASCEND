@@ -308,9 +308,9 @@ export function undoRaise(ex: WorkoutExercise, snap: (kg: number) => number = r2
   return { ...rest, rows, raiseUndone: true, ...(raise.reason ? { reason: raise.reason } : {}) };
 }
 
-// "Hoeveel over?" na het afvinken: de keuzes, 3 is "3+".
-export const QUICK_RIR = [0, 1, 2, 3] as const;
-export const quickRirLabel = (n: number): string => (n >= 3 ? '3+' : String(n));
+// "Hoeveel over?" na het afvinken: dezelfde keuzes als het blad (0 tot 5, 5 is "5+"; I-255).
+export const QUICK_RIR = [0, 1, 2, 3, 4, 5] as const;
+export const quickRirLabel = (n: number): string => (n >= 5 ? '5+' : String(n));
 // De uitlegzin onder de bolletjes (verslag RIR en RPE, hoofdstuk 5): een schatting is genoeg.
 export const QUICK_RIR_HINT = 'Een schatting is genoeg. Twijfel je tussen twee, kies het lagere: dan rekent Forge voorzichtig.';
 
