@@ -22,7 +22,7 @@ Hoe het plan ontstaat en wie een geplande sessie mag aanraken: hoofddoel, rollen
 - Een training herkennen aan een lijst template-id's, of sets tellen zonder `isWorkSet`.
 - Twee beenzware sessies binnen 48 uur; 72 uur na een bergtocht met afdalen.
 - Bij het starten een programma of planning maken: eerst vragen, dan een voorstel (`src/engine/firstPlan.ts`).
-- Weken opslaan: ze zijn afgeleid. Zonder doel geen bergtocht, wandeldag of rugzakladder.
+- Weken opslaan: ze zijn afgeleid. Voorschriften schrijft alleen `src/storage/weeklyPrescriptionStep.ts` (scan `src/trainingPrescriptions.scan.test.ts`). Zonder doel geen bergtocht, wandeldag of rugzakladder.
 - Een ziekmelding, vrije periode of tocht opslaan voordat de gebruiker Akkoord geeft.
 
 ## Valkuilen
