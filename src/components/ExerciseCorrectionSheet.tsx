@@ -30,7 +30,7 @@ export function ExerciseCorrectionSheet({ log, onClose }: { log: SessionLog; onC
   const shown = shownCorrections(log);
   const stale = staleCorrections(log);
   const corrected = new Map(shown.map((s) => [s.correction.entryIndex, s]));
-  const [picked, setPicked] = useState<number | null>(raw.length === 1 ? 0 : null);
+  const [picked, setPicked] = useState<number | null>(raw.length === 1 && stale.length === 0 ? 0 : null);
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);

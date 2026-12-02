@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import forgeWorkoutSource from '../components/forge/ForgeWorkout.tsx?raw';
+import forgeShownSource from './forgeShown.ts?raw';
 import type { ExercisePrescription, SessionLog, SessionTemplate } from '../models/training';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import { learnedMinutesPerSet } from './durationLearning';
@@ -375,6 +376,7 @@ describe('de rustige instap begrenst Forge zoals Week', () => {
     expect(referenceMinutes(t, none, '2026-12-09')).toBe(45);
     const src = forgeWorkoutSource;
     expect(src).toContain('referenceMinutes(template, capSetting, date)');
-    expect(src).toContain('capForTemplate(template, capSetting, undefined, date)');
+    expect(src).toContain('forgeShown({ template, date,');
+    expect(forgeShownSource).toContain('capForTemplate(template, capSetting, undefined, date)');
   });
 });

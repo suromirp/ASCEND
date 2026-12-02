@@ -53,7 +53,7 @@ const read = (name: string): string => Object.entries(SOURCES).find(([p]) => p.e
 describe('Forge gebruikt de toevoegingen van de sessie', () => {
   it('allSlots met sessionAdded, het concept met added, Uit deze training halen ook in de sessie', () => {
     const forge = read('ForgeWorkout.tsx');
-    expect(forge).toContain('addedExercises: sessionAdded }');
+    expect(forge).toContain('added: sessionAdded }');
     expect(forge).toContain('added: sessionAdded, calAccepted');
     expect(forge).toMatch(/setSessionAdded\(\(a\) => withoutAddedSlot\(/);
     expect(read('useForgeDraft.ts')).toContain('added: added ?? null');

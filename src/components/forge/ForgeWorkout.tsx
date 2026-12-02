@@ -15,11 +15,10 @@ import { exerciseById } from '../../data/exercises';
 import { useDrawingsFor } from '../useExerciseArtPrefetch';
 import { restoreDropped, swipeDeleteOn } from '../../engine/forgeRows';
 import { canSwap, sessionPrescription, withoutAddedSlot, workoutWithoutAdded } from '../../engine/addedExercises';
-import { learnedMinutesPerSet } from '../../engine/durationLearning';
 import { firstStrengthLine } from '../../engine/beginnerPlan';
 import { startAdvice } from '../../engine/forgeStartAdvice';
-import { capForTemplate, capLineFor, capRemovedFor, capRemovedLine, capSlots, referenceMinutes, resolveTimeCap, roleLabel, servesMountainMuscle, startLadderSlots } from '../../engine/forgeTimeCap';
-import { forgeSlotsFor } from '../../engine/forgeSlots';
+import { capLineFor, capRemovedFor, capRemovedLine, referenceMinutes, resolveTimeCap, roleLabel } from '../../engine/forgeTimeCap';
+import { forgeShown } from '../../engine/forgeShown';
 import { canAddExtra, canPickExtra, extraSlotId, extraSlotsFor, planExtra, planWithExtras, sessionSlotsWith, stepTarget, takenIds } from '../../engine/sessionExtras';
 import { withoutStepSwap } from '../../engine/stepSwaps';
 import { hasMountainGoal } from '../../engine/mountainMuscles';
@@ -53,7 +52,6 @@ import {
 } from '../../engine/forgeWorkout';
 import { profileFor } from '../../engine/strengthWeights';
 import { isLegHeavyTemplate } from '../../engine/scheduler';
-import { exercisesForVariant } from '../../engine/substitutions';
 import { resolveStrengthSettings } from '../../engine/strengthSettings';
 import type { Program } from '../../models/program';
 import { quietWeeks } from '../../engine/quietWeeks';
@@ -212,15 +210,12 @@ function ForgeWorkoutInner({
   // concept. Ze staan achter de training en vallen nooit weg door de tijdsgrens: je koos ze zelf.
   const [sessionExtras, setSessionExtras] = useState<string[]>(() => sessionExtrasOf(restored));
   const [addingExtra, setAddingExtra] = useState(false);
-  const allSlots = useMemo(() => forgeSlotsFor(template, { ...settings.strengthModel, stepSwaps: sessionSwaps, addedExercises: sessionAdded }, date), [template, settings.strengthModel, sessionSwaps, sessionAdded, date]);
-  // Hoogstens per krachttraining (engine/forgeTimeCap.ts): met de geleerde tijd per set gaat er eerst bijwerk af
-  // als de training langer zou duren dan de grens. Alleen de inhoud van deze sessie; de planning blijft zoals hij is.
-  const estimate = settings.sessionDurationEstimates?.[template.id];
-  // Terugval zonder genoeg logs: de verwachte duur van het sjabloon (of je eigen schatting), nooit een duur die
-  // geleerd is uit logs met een ander aantal sets dan nu klaarstaat.
-  const fullMinutes = estimate && estimate > 0 ? estimate : template.durationVariants.full;
-  const minutesPerSet = useMemo(() => learnedMinutesPerSet(template, sessionLogs), [template, sessionLogs]);
+  // Hoogstens per krachttraining en de beginnersladder: dezelfde berekening als de Vandaag-kaart
+  // (engine/forgeShown.ts, I-291). Alleen de inhoud van deze sessie; de planning blijft zoals hij is.
   const mountainGoal = useMemo(() => strength.mountainMuscles && hasMountainGoal(trainingGoals, goalMilestones), [strength.mountainMuscles, trainingGoals, goalMilestones]);
+  const shown = useMemo(() => forgeShown({ template, date, variant: initialVariant, program, settings, logs: sessionLogs, mountainGoal, stepSwaps: sessionSwaps, added: sessionAdded }), [template, date, initialVariant, program, settings, sessionLogs, mountainGoal, sessionSwaps, sessionAdded]);
+  const allSlots = shown.all;
+  const capped = shown.capped;
   const capStrength = settings.forgeCapStrength;
   const capLegs = settings.forgeCapLegs;
   const capSetting = useMemo(() => resolveTimeCap({ forgeCapStrength: capStrength, forgeCapLegs: capLegs }), [capStrength, capLegs]);
@@ -229,20 +224,6 @@ function ForgeWorkoutInner({
   // De rol per plek (Kern, Bijwerk, Extra), uit het voorschrift; een geruilde oefening houdt de rol van zijn plek.
   const priorityBySlot = useMemo(() => new Map([...allSlots, ...extraSlotsFor(sessionExtras)].map((s) => [s.id, s.priority])), [allSlots, sessionExtras]);
   const priorityOf = useCallback((slot: string) => priorityBySlot.get(slot) ?? 'core', [priorityBySlot]);
-  // De beginnersstart op heel licht (engine/beginnerPlan.ts): de sets van die week van de ladder, voor de tijdsgrens.
-  const beginnerBuild = settings.beginnerBuild;
-  const beginnerLadder = settings.beginnerLadder;
-  const capped = useMemo(() => capSlots({
-    slots: startLadderSlots(exercisesForVariant({ ...template, exercises: allSlots }, initialVariant), allSlots, { program, date, settings: { beginnerBuild, beginnerLadder } }),
-    fullSlots: allSlots,
-    fullMinutes,
-    minutesPerSet,
-    // Met de standaard "Tonen, niet inkorten" is dit 0: capSlots laat dan alles staan.
-    // De datum van de sessie, niet vandaag: Week en Forge lezen dezelfde rustige-instapgrens.
-    cap: capForTemplate(template, capSetting, undefined, date),
-    // Bij een bergdoel (zoals Spieren voor de berg het leest) vallen kuit, scheen en bilspieren als laatste weg.
-    ...(mountainGoal ? { keep: servesMountainMuscle } : {}),
-  }), [template, allSlots, initialVariant, fullMinutes, minutesPerSet, capSetting, mountainGoal, program, date, beginnerBuild, beginnerLadder]);
   const slots = capped.slots;
 
   // De planning van de rijen, één keer: de geschiedenis per oefening uit de logs.

@@ -87,6 +87,9 @@ import { missionFacts } from '../engine/missionFacts';
 import { recentRunPace } from '../engine/recentRunPace';
 import { standTomorrow, tomorrowEntryOf, tomorrowText, trainingRowState, trainingRowsForYourDay } from '../engine/yourDay';
 import { buildSessionBrief } from '../engine/sessionBrief';
+import { forgeShownCount } from '../engine/forgeShown';
+import { resolveStrengthSettings } from '../engine/strengthSettings';
+import { hasMountainGoal } from '../engine/mountainMuscles';
 import { judgmentOptions, pacesFromLogs } from '../engine/testJudgment';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { wantsLogShortcut, withoutShortcut } from '../engine/shortcutAction';
@@ -277,8 +280,14 @@ function TodayContent() {
   // The mission's three key numbers; the pace comes from the latest test run.
   const paces = useMemo(() => pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces, [sessionLogs, settings]);
   const recentPaceOfRuns = primaryTemplate ? recentRunPace(sessionLogs, primaryTemplate.id, today) : undefined;
+  // Het aantal oefeningen op de kaart is wat Forge toont na de tijdsgrens (engine/forgeShown.ts, I-291).
+  const exerciseCount = useMemo(() => {
+    if (!primary || !primaryTemplate || primaryTemplate.type !== 'strength') return undefined;
+    const mountainGoal = resolveStrengthSettings(settings.strengthModel).mountainMuscles && hasMountainGoal(trainingGoals, goalMilestones);
+    return forgeShownCount({ template: primaryTemplate, date: primary.scheduledDate, program, settings, logs: sessionLogs, mountainGoal });
+  }, [primary, primaryTemplate, program, settings, sessionLogs, trainingGoals, goalMilestones]);
   const mission = primary && primaryTemplate
-    ? missionFacts(primaryTemplate.id, buildSessionBrief(primaryTemplate, primary.scheduledDate, program, { templates }), paces, plannedRowMinutes(primary, primaryTemplate, program), recentPaceOfRuns?.range, recentPaceOfRuns?.runs)
+    ? missionFacts(primaryTemplate.id, buildSessionBrief(primaryTemplate, primary.scheduledDate, program, { templates, ...(exerciseCount !== undefined ? { exerciseCount } : {}) }), paces, plannedRowMinutes(primary, primaryTemplate, program), recentPaceOfRuns?.range, recentPaceOfRuns?.runs)
     : undefined;
   // Morgen uit het dagbeeld, zoals de balk: wat je vandaag al deed staat er niet meer, ook na zondag.
   const tomorrow = tomorrowEntryOf(plan.day(addDays(today, 1)), program);
