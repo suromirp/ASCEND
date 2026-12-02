@@ -57,7 +57,7 @@ export function buildSessionBrief(
   program: Program | null | undefined,
   // `macroFactor`: of MacroFactor gekoppeld is. Alleen met true het feit "Zwaarte volgens MacroFactor"
   // (profielen 14 november, punt I); niet meegegeven telt als niet gekoppeld.
-  options: { modalityKey?: string; templates?: SessionTemplate[]; macroFactor?: boolean } = {},
+  options: { modalityKey?: string; templates?: SessionTemplate[]; macroFactor?: boolean; exerciseCount?: number } = {},
 ): SessionBrief {
   const style = SESSION_STYLE[template.id];
   const plan = buildWorkoutPlan(template, dateIso, program);
@@ -148,8 +148,8 @@ export function buildSessionBrief(
         return [total, { value: 'Inlopen', label: 'met versnellingen' }, { value: 'Rustig starten', label: 'eerste km' }];
       case 'strength':
         return options.macroFactor !== true
-          ? [total, { value: String(template.exercises?.length ?? 0), label: 'oefeningen' }]
-          : [total, { value: String(template.exercises?.length ?? 0), label: 'oefeningen' }, { value: 'MacroFactor', label: 'zwaarte volgens' }];
+          ? [total, { value: String(options.exerciseCount ?? template.exercises?.length ?? 0), label: 'oefeningen' }]
+          : [total, { value: String(options.exerciseCount ?? template.exercises?.length ?? 0), label: 'oefeningen' }, { value: 'MacroFactor', label: 'zwaarte volgens' }];
       case 'walk':
         return [total, { value: 'Eigen tempo', label: 'geen doel' }];
       case 'recovery':
