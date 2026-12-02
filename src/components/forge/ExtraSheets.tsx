@@ -15,12 +15,19 @@ import { ForgeSheet, MenuRow } from './parts';
 const MAX_REST = 40;
 const SAVE_MS = 10_000;
 
-// Pictogram en één woord, onder de laatste oefening; tikdoel 44 px.
+// Een volle rij met rand, secundair (geen mint): onder elke oefening in de paginaweergave en onder de laatste in de
+// lijst, en ook in het menu van de training. Tikdoel 48 px.
 export function AddExtraButton({ onClick }: { onClick: () => void }) {
   return (
-    <div className="px-4 pt-2">
-      <button type="button" onClick={onClick} data-testid="forge-oefening-erbij" className="flex min-h-[44px] items-center gap-2 text-sm" style={{ color: 'var(--color-ink-dim)' }}>
-        <Icon name="plus" size={18} /> Oefening
+    <div className="px-4 pt-3">
+      <button
+        type="button"
+        onClick={onClick}
+        data-testid="forge-oefening-erbij"
+        className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border text-sm font-medium"
+        style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)', background: 'transparent' }}
+      >
+        <Icon name="plus" size={18} /> Oefening erbij
       </button>
     </div>
   );

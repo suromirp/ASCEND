@@ -83,6 +83,8 @@ interface ForgeSheetsProps {
   dismissBreak: () => void;
   answerBreak: (counts: boolean) => void;
   later: (fn: () => void, ms: number) => void;
+  // Oefening erbij vanuit het menu; leeg als het niet kan (alleen lezen, of al vol).
+  onAddExtra?: () => void;
   dropDraft: () => void;
   onClose: () => void;
 }
@@ -213,6 +215,7 @@ export function ForgeSheets(p: ForgeSheetsProps) {
           onTogglePause={p.togglePause}
           onLayout={(on) => void updateSettings({ forgeLayout: on ? 'scherm' : 'lijst' })}
           onGuide={() => sh.setShowGuide(true)}
+          onAddExtra={p.onAddExtra ? () => p.later(() => p.onAddExtra?.(), 230) : undefined}
           onSettings={() => p.later(() => setSettingsOpen(true), 230)}
           onDiscard={() => p.later(() => sh.setConfirmDiscard(true), 230)}
           onClose={() => sh.setWorkoutMenu(false)}
