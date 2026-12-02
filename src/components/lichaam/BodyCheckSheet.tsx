@@ -7,6 +7,7 @@ import { BODY_VIEWS, injuryNameFor, SIDE_LABEL, sideChoicesFor, spotTitle, type 
 import type { BodySpot, BodyView } from '../../data/bodySpots';
 import { resolveFigure } from '../../engine/figureSettings';
 import type { InjuryKind, InjurySeverity } from '../../models/injury';
+import { afterReportLine } from '../../engine/painForge';
 import { todayISO } from '../../utils/dates';
 import { useSheetClose } from '../../utils/useSheetClose';
 import { withTimeout } from '../../utils/withTimeout';
@@ -181,7 +182,7 @@ export function BodyCheckSheet({
                   </>
                 )}
 
-                {step === 'done' && <Suggestion spot={spot} kind={kind} onAll={() => { goto.current = `/lichaam/${spot.id}`; requestClose(); }} onDone={requestClose} />}
+                {step === 'done' && <Suggestion spot={spot} kind={kind} severity={severity} onAll={() => { goto.current = `/lichaam/${spot.id}`; requestClose(); }} onDone={requestClose} />}
               </>
             )}
           </Card>
@@ -194,11 +195,13 @@ export function BodyCheckSheet({
 function Suggestion({
   spot,
   kind,
+  severity,
   onAll,
   onDone,
 }: {
   spot: BodySpot;
   kind: InjuryKind;
+  severity: InjurySeverity | undefined;
   onAll: () => void;
   onDone: () => void;
 }) {
@@ -240,7 +243,7 @@ function Suggestion({
       <PrimaryButton onClick={onDone}>Klaar</PrimaryButton>
       <div className="-mt-2 flex flex-col items-start">
         <TextButton onClick={onAll} icon="verder">Alles voor deze plek</TextButton>
-        <span className="whitespace-nowrap text-sm" style={{ color: 'var(--color-ink-dim)' }}>Je planning verandert niet.</span>
+        <span className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{afterReportLine(kind, severity, injuryNameFor(spot))}</span>
       </div>
     </>
   );

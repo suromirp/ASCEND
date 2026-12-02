@@ -59,6 +59,7 @@ import { quietWeeks } from '../../engine/quietWeeks';
 import { strengthTrainingOn } from '../../engine/strengthTraining';
 import type { SessionTemplate, SessionVariant } from '../../models/training';
 import { useAppData } from '../../state/AppDataContext';
+import { forgeComplaintHint } from '../../engine/painForge';
 import { todayISO } from '../../utils/dates';
 import { haptics } from '../../utils/haptics';
 import { reducedMotion } from '../../utils/motion';
@@ -622,7 +623,7 @@ function ForgeWorkoutInner({
   useEffect(() => {
     latest.current = { tick, tickAll, openField, take, setExercise, takeLighter, takeBack, addSetLogged, removeSetLogged, undoRemove, chooseQuickRir, savePounds, standUndo: stands.undo, stepTo, chooseBand, chooseClean };
   });
-  const { setMenuFor, setRowMenu, setRirFor, setFillFor, setSpotterInfo } = sh;
+  const { setMenuFor, setRowMenu, setRirFor, setFillFor, setSpotterInfo, setSwapFor } = sh;
   const actions = useMemo<BlockActions>(
     () => ({
       column: () => setColumn((c) => (c === 'target' ? 'previous' : 'target')),
@@ -652,10 +653,11 @@ function ForgeWorkoutInner({
       standUndo: () => latest.current.standUndo(),
       step: (slot, exerciseId) => latest.current.stepTo(slot, exerciseId),
       bodyLoad: (slot) => setBodyLoadSlot(slot),
+      swapSheet: (slot) => setSwapFor(slot),
       band: (slot, band) => latest.current.chooseBand(slot, band),
       clean: (slot, rowId, clean) => latest.current.chooseClean(slot, rowId, clean),
     }),
-    [setMenuFor, setRowMenu, setRirFor, setFillFor, setSpotterInfo, setBodyLoadSlot],
+    [setMenuFor, setRowMenu, setRirFor, setFillFor, setSpotterInfo, setSwapFor, setBodyLoadSlot],
   );
 
   // `opts.ladderStep`: de ruil komt van Stap lichter of Stap zwaarder; alleen dan krijgt een ladderstap de rijen van
@@ -803,6 +805,7 @@ function ForgeWorkoutInner({
               standLine={stands.lineFor(ex, exerciseComplete(ex))}
               ladderLines={lines}
               bodyLoad={bodyLoadView(exerciseOf(ex), loadW, settings.weightForLoad)?.chip}
+              painHint={!readOnly && !exerciseComplete(ex) ? forgeComplaintHint(exerciseOf(ex), injuryNotes, date) : undefined}
               ladderHint={lines ? ladderHint(exerciseOf(ex), ladderStates.get(ex.exerciseId)) : undefined}
               calibrationLine={!readOnly && ex.rows.some(isCalibrationRow) ? CALIBRATION_AUTO_LINE : undefined}
               canStep={!!lines && !readOnly && canSwap(sessionSlots, ex)}

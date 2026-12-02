@@ -69,8 +69,9 @@ export const BODY_CARE: Record<string, BodyCare> = {
   },
   schouder: {
     bijLast: [
-      'Een zeurende schouder na een zware rugzak komt vaak door de banden en een gespannen nek en bovenrug. Stel de heupband en de schouderbanden opnieuw af en neem wat lichter mee.',
+      'Een zeurende schouder komt vaak door drukken, trekken of een gespannen nek en bovenrug. Doe een paar dagen minder drukwerk en kies bij oefeningen een lichtere variant of een andere oefening.',
       'Blijf rustig bewegen binnen wat zonder pijn gaat. Forceer niets boven schouderhoogte.',
+      'Draag je een rugzak: stel de heupband en de schouderbanden opnieuw af.',
     ],
     fysio: ['een val of klap op de schouder', 'een arm die slap of tintelend aanvoelt'],
     voorkomen: {
