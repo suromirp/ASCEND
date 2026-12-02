@@ -170,6 +170,58 @@ describe('Rondje over het rooster', () => {
     expect(out.proposal.distanceM / 5500).toBeLessThan(1.19);
   });
 
+  // I-266: de band stuurt de keuze. Een schone lus van 6,8 km (+24 procent) tegen een echte lus van 5,6 km die ruim 10 procent
+  // dubbel loopt: de lus binnen de band wint. Is er binnen de band geen echte lus (een dijk), dan blijft de schone lus erbuiten.
+  function scripted(answers: RoutePoint[][]): RouteFn & { calls: RoutePoint[][] } {
+    const calls: RoutePoint[][] = [];
+    const fn = (async (wps: RoutePoint[]): Promise<RouteAnswer> => {
+      calls.push(wps);
+      return { ok: true, line: { source: 'brouter', points: answers[Math.min(calls.length - 1, answers.length - 1)] } };
+    }) as RouteFn & { calls: RoutePoint[][] };
+    fn.calls = calls;
+    return fn;
+  }
+  const squareOf = (side: number): RoutePoint[] => {
+    const a = at(90, side);
+    const b = at(0, side, a);
+    const c = at(0, side);
+    return [START, ...straight(START, a), ...straight(a, b), ...straight(b, c), ...straight(c, START)];
+  };
+  // Een lus van 5,6 km waarvan een kant een tweede keer dezelfde kant op gaat (geen tak, wel dubbel).
+  const doubledLoop = (): RoutePoint[] => {
+    const a = at(90, 1250);
+    const b = at(0, 1250, a);
+    const c = at(0, 1250);
+    const back = at(180, 300, b);
+    return [START, ...straight(START, a), ...straight(a, b), ...straight(b, back), ...straight(back, b), ...straight(b, c), ...straight(c, START)];
+  };
+
+  it('een schone lus van +24 procent tegen een lus binnen de band met ruim 10 procent dubbel: de lus binnen de band wint', async () => {
+    const clean = squareOf(6800 / 4);
+    const inBand = doubledLoop();
+    expect(isCleanLoop(clean)).toBe(true);
+    expect(off(lineLength(clean), 5.5)).toBeGreaterThan(0.2);
+    expect(isCleanLoop(inBand)).toBe(false);
+    expect(deadEnds(inBand)).toHaveLength(0);
+    expect(loopRepeatedShare(inBand)).toBeLessThanOrEqual(0.25);
+    expect(off(lineLength(inBand), 5.5)).toBeLessThanOrEqual(LOOP_BAND);
+    const route = scripted([clean, inBand, inBand]);
+    const out = await proposeAdventure({ start: START, target: target(5.5) }, route);
+    if (!out.ok) throw new Error('geen lus');
+    expect(off(out.proposal.distanceM, 5.5)).toBeLessThanOrEqual(LOOP_BAND);
+  });
+
+  it('binnen de band geen echte lus (een dijk): de schone lus erbuiten blijft staan', async () => {
+    const clean = squareOf(6800 / 4);
+    const a = at(0, 2750);
+    const dyke = [START, ...straight(START, a), ...straight(a, START)];
+    const route = scripted([clean, dyke, dyke]);
+    const out = await proposeAdventure({ start: START, target: target(5.5) }, route);
+    if (!out.ok) throw new Error('geen lus');
+    expect(isCleanLoop(out.proposal.points)).toBe(true);
+    expect(out.proposal.distanceM / 5500).toBeGreaterThan(1.2);
+  });
+
   it('één weg (een dijk): geen schone lus na drie richtingen; de lus blijft heen en terug en wordt niet weggeknipt', async () => {
     const route = fakeRouter({ dyke: true });
     const out = await proposeAdventure({ start: START, target: target(5.5) }, route);
