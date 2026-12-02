@@ -6,9 +6,9 @@ Lees dit en CLAUDE.md, verder niets bij de start. `eigenaar.md` en `docs/backlog
 
 Opdracht eigenaar 2 dec: werk de hele open backlog af (Inbox en Bouwrij), bouwmoment na bouwmoment, tot alles af is of alleen punten over zijn die de eigenaar zelf moet doen. Nooit stilstaan op een vraag: zonder antwoord geldt het advies, vastleggen en door.
 
-Stand 2 dec (main d505e7a): ronde 1 en 2 live (I-271, I-267, I-268, I-269, I-231, I-262, I-255, I-270 stap 1; I-256, I-247, I-258, I-265, I-266). Nieuw in Inbox: I-272 tot I-280 (Mag-punten; I-280 advies niet doen). Ronde 3 start: I-270 stap 2 met I-272 (videolinks), klein I-273/I-274/I-260, pijnvragen I-263/I-251.
+Stand 2 dec (main cd3c34d): ronde 1 t/m 3 live (laatste: I-270 stap 2, I-272, I-273, I-274, I-260, I-263, I-251). Inbox nieuw: I-272 t/m I-283 (Mag-punten; I-280 advies niet doen; I-281 teller onbekend scherm). Ronde 4 start: planner opus I-264 + I-252; I-246 doel en tijd; I-254 + I-241 Forge beginner.
 
-Volgorde: (1) Ronde 3 zoals hierboven. (2) Planner, opus, een tegelijk: I-264, I-252, I-245, I-249, I-250, I-253, I-257, I-259. (3) Overig Inbox: I-246, I-248, I-254, I-241, I-275 t/m I-279. (4) I-238/I-240 vervolg, I-236, I-233 stap 2 (native taak en widget, volgende APK-ronde). (5) Bouwrij.
+Volgorde: (1) Ronde 4 zoals hierboven. (2) Planner, opus, een tegelijk: I-245, I-249, I-250, I-253, I-257, I-259. (3) Overig Inbox: I-248, I-275 t/m I-279, I-281 t/m I-283. (4) I-238/I-240 vervolg, I-236, I-233 stap 2 (native taak en widget, volgende APK-ronde). (5) Bouwrij.
 
 Wacht op eigenaar (niet zelf doen): I-182 (telefoon en kabel). APK-installatie testen.
 
