@@ -84,15 +84,21 @@ export function calmLongRunAfter(templateId: string, date: string, step: (minute
   return cap;
 }
 
+// De krachtminuten van de beginnersladder in een week van de instap (35 en 45).
+function ladderStrength(week: number): number {
+  return BEGINNER_LADDER[Math.min(week, BEGINNER_LADDER.length - 1)].strengthMinutes.value;
+}
+
 // Kracht in de rustige weken (I-264): hoogstens de minuten van de beginnersladder in die week (35 en 45).
 export function calmStrengthCap(type: string, date: string): number | undefined {
   const week = calmWeekOf(calmStart, date);
   if (type !== 'strength' || week === undefined) return undefined;
-  return BEGINNER_LADDER[Math.min(week, BEGINNER_LADDER.length - 1)].strengthMinutes.value;
+  return ladderStrength(week);
 }
 
 // De zin in het eerste voorstel bij de rustige instap (engine/firstPlan.ts).
-export const CALM_START_LINE = `De eerste twee weken rustig: geen intervallen, geen testloop, en de lange duurloop hoogstens ${calmLongRunCap(LONG_RUN, 0)} en ${calmLongRunCap(LONG_RUN, 1)} minuten.`;
+// Eén zin (I-288): ook kracht, met dezelfde getallen als calmStrengthCap.
+export const CALM_START_LINE = `De eerste twee weken rustig: geen intervallen, geen testloop, de lange duurloop hoogstens ${calmLongRunCap(LONG_RUN, 0)} en ${calmLongRunCap(LONG_RUN, 1)} minuten en kracht ${ladderStrength(0)} en ${ladderStrength(1)} minuten.`;
 
 // Het register: de startmaandag van de rustige instap zoals hij bewaard is (state/planningSync.ts), of zoals een
 // voorstel hem zou zetten (withDurationScope in engine/substitutions.ts).
