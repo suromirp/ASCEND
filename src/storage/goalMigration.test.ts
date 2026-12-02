@@ -59,7 +59,7 @@ describe('migrateToGoalEngine', () => {
     await migrateToGoalEngine();
 
     const goals = await TrainingGoalsRepo.getAll();
-    const marathon = goals.find((g) => g.name === 'Marathon');
+    const marathon = goals.find((g) => g.name === 'Hele marathon' && g.marathonSlot === true);
     expect(marathon).toBeDefined();
     expect(marathon?.status).toBe('active');
   });
