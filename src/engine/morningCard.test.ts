@@ -3,7 +3,7 @@ import type { MorningCheckIn } from '../models/checkIn';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { PlannedSession } from '../models/training';
 import type { AdviceInputs } from './adviceEngine';
-import { LEG_CARD_TARGET, isCompactAsk, MORNING_CARD_UNTIL_HOUR, NOTHING_PLANNED_TEXT, lastLookedText, legsShortText, maxEffortYesterday, morningConsequence, morningPrefill, showMorningCard, sleepFetchView, suggestLegs } from './morningCard';
+import { LEG_CARD_TARGET, isCompactAsk, legsChoicesShown, MORNING_CARD_UNTIL_HOUR, NOTHING_PLANNED_TEXT, lastLookedText, legsShortText, maxEffortYesterday, morningConsequence, morningPrefill, showMorningCard, sleepFetchView, suggestLegs } from './morningCard';
 import type { SessionLog } from '../models/training';
 
 const TODAY = '2026-10-22';
@@ -213,6 +213,18 @@ describe('morningConsequence', () => {
     expect(morningConsequence({ date: day, allNormal: true }, ctx([])).answer).toBe('Gaat goed genoteerd.');
     expect(legsShortText({ legs: 'flink' })).toBe('Benen flinke spierpijn');
     expect(legsShortText({ allNormal: true })).toBe('Gaat goed');
+  });
+});
+
+describe('legsChoicesShown', () => {
+  it('verbergt de keuzes na Ja bij moe tot Nee op de beenvraag', () => {
+    expect(legsChoicesShown({ hasSuggestion: true, tired: 'moe', legsDenied: false })).toBe(false);
+    expect(legsChoicesShown({ hasSuggestion: true, tired: 'moe', legsDenied: true })).toBe(true);
+  });
+  it('toont ze anders gewoon', () => {
+    expect(legsChoicesShown({ hasSuggestion: true, tired: 'gewoon', legsDenied: false })).toBe(true);
+    expect(legsChoicesShown({ hasSuggestion: false, tired: 'moe', legsDenied: false })).toBe(true);
+    expect(legsChoicesShown({ hasSuggestion: true, tired: undefined, legsDenied: false })).toBe(true);
   });
 });
 
