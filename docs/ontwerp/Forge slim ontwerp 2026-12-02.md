@@ -207,3 +207,29 @@ DOI's gecontroleerd via Crossref of Europe PMC op 2 december 2026; samenvattinge
 - Al in de repo en hier hergebruikt: Ramos-Campo 2024, Pelland 2026, Schoenfeld 2017 en 2019, Bickel 2011, Spiering 2021, Schumann 2022, Wilson 2012, de França 2015, Maeo 2023, Baz-Valle 2019, Bosquet 2007; preprint Remmert 2025 (10.51224/SRXIV.537).
 
 Geen medisch advies. Bij pijn of klachten: een arts of fysiotherapeut.
+
+## 13. Aanvulling 3 december (na de antwoorden van de eigenaar)
+
+Besluit: `docs/beslissingen/2026-12-03-forge-slim-keuzes.md`. Dat besluit gaat voor waar het afwijkt van paragraaf 8 en 10.
+
+**A1. Voor iedereen, alles instelbaar.** Elke aanname over de persoon wordt een instelling of profielvraag met het advies als standaard: doel van krachttraining (uiterlijk, kracht, lopen en bergen), slim of vast, lengte van het focusblok, rustweek, plek en materiaal, ervaring.
+
+**A2. Schakelaar slim of vast.** Vast: het schema of programma van de gebruiker blijft zoals het is; het spierbudget meet en toont alleen, en wijzigingen komen als voorstel. Slim: de app vult tekorten zelf aan binnen de tijd (bijvoorbeeld een kort blok kuit of benen bij een boventraining), binnen de grenzen van A3. Standaard: vast, tot de gebruiker slim kiest.
+
+**A3. Autonomie naar afstand in de tijd** (vervangt keuze 1):
+
+- Lopende week: nooit zelf; alleen een voorstel met Akkoord.
+- Volgende week: alleen kleine, zekere wijzigingen (één set erbij of eraf, een hulpoefening wisselen) met melding en terugdraaiknop; bij twijfel een voorstel.
+- Verder weg: de app past zelf aan met melding en terugdraaiknop.
+- Altijd een voorstel: doel, focus, aantal dagen, hoofdoefening, rustweek.
+- "Zeker" is een regel, geen gevoel: de wijziging dicht een tekort onder het minimum of volgt een drempel uit paragraaf 3, en raakt geen hoofdoefening. Elke zelfstandige wijziging komt in `budgetChanges` (append-only) met reden.
+
+**A4. Het programmapad.** Niet iedereen traint op `template.exercises`. Een opgeslagen programma (`strengthModel.program`, met cycli) vult de sessie via `forgeSlotsFor` (`src/engine/forgeSlots.ts`). De rekenkern werkt op `ExercisePrescription[]` en dekt dat pad dus; de schaduwmodus (stap 2) moet de week altijd opbouwen via `forgeSlotsFor` en nooit rechtstreeks uit de templates. De startdoelen (L1) komen uit de echte logs.
+
+**A5. Eerste zichtbare waarde.** Vóór iets verandert: het blad "week per spier" met per spier gedaan tegen doel en een stip bij een spier onder het minimum. Een schema kan op papier boven en onder heten en in de praktijk elke spier één keer raken, met grote verschillen tussen spieren; dat moet de gebruiker in één blik zien.
+
+**A6. Blokeinde als moment.** Loopt het programma of blok af (laatste cyclus voorbij), dan komt het eerste voorstel: dezelfde hoofdoefeningen en dagen, de tekorten gedicht binnen de tijd. Na de laatste cyclus herhaalt `programExercisesFor` nu stil de eerste gevulde cyclus; dat blijft zo tot de gebruiker het voorstel aanneemt.
+
+**A7. Hoofdoefeningen en andere sport** komen uit `docs/onderzoek/Forge hoofdoefeningen en andere sport 2026-12-03.md` (in de maak). Tot dan gelden paragraaf 4 en 5.
+
+Gevolg voor het bouwplan: stap 3 bouwer B (week per spier) gaat voor bouwer A; stap 3 bouwer C slaat ook `mode: 'slim' | 'vast'` en het doel op; stap 5 krijgt de regels van A3 en het blokeinde van A6.
