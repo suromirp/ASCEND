@@ -5599,6 +5599,13 @@
    ],
    "kern": "Plan voor vers weer in de Android-app en op de widget met @capacitor/background-runner (native niveau 10), niet gebouwd zonder toestel-test; met de zes stappen die de eigenaar op het toestel test.",
    "stand": "achtergrond"
+  },
+  "docs/onderhoud/2026-12-02-i256-i247-plan.md": {
+   "onderwerpen": [
+    "planning"
+   ],
+   "kern": "Oorzaak en plan van I-256 (4 keer kracht wordt 3, Benen B ontbreekt) en I-247 (gekozen dagen en tijd per training als bovengrens): naspelen, oorzaak, plan, tests en wat naar I-240 gaat.",
+   "stand": "achtergrond"
   }
  }
 }
