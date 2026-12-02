@@ -261,3 +261,13 @@ describe('sleepFetchView', () => {
     expect(lastLookedText([undefined, 'geen datum'], now)).toBeUndefined();
   });
 });
+
+describe("de vraag over de benen na Ja op Ben je moe (I-268)", () => {
+  it("is een eigen korte vraag, geen Klopt-knop", async () => {
+    const { legsConfirmQuestion } = await import("./morningCard");
+    expect(legsConfirmQuestion("fris")).toBe("Voelen je benen fris?");
+    expect(legsConfirmQuestion("stijf")).toBe("Voelen je benen wat stijf?");
+    expect(legsConfirmQuestion("spierpijn")).toBe("Heb je spierpijn in je benen?");
+    expect(legsConfirmQuestion("fris")).not.toMatch(/klopt/i);
+  });
+});

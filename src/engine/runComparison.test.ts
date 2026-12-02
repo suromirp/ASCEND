@@ -1,3 +1,4 @@
+import { reasonText } from './runInsight';
 import { describe, it, expect } from 'vitest';
 import { baselineOf, comparableLogs, conditionVerdict, median, type ComparisonContext } from './runComparison';
 import { EARLIER_DATES, EASY, context, runLog } from './fixtures/runLogs';
@@ -146,14 +147,26 @@ describe('efficiency: legs and the source of the heart rate', () => {
     };
     const c = compare(subjectLog(), [...earlier(), legDay]);
     expect(c.logs).toEqual([]);
-    expect(c.reasons).toEqual([{ code: 'legsTired' }]);
+    expect(c.reasons).toEqual([{ code: 'legsTired', cause: 'legDay' }]);
   });
 
-  it('leaves out an earlier run that followed a long run or a leg day', () => {
-    const longRun = runLog({ id: 'long', date: '2026-10-14', spec: { ...EASY, minutes: 75 }, conditions: cool, strap: true });
+  it('a long flat run two days before no longer switches the comparison off (I-267)', () => {
+    const longRun = runLog({ id: 'long', date: '2026-10-15', spec: { ...EASY, minutes: 71 }, conditions: cool, strap: true });
+    const c = compare(subjectLog(), [...earlier(), longRun]);
+    expect(c.reasons.some((r) => r.code === 'legsTired')).toBe(false);
+    expect(c.enough).toBe(true);
+  });
+
+  it('leaves out an earlier run that followed a leg day, and names the cause', () => {
+    const legDay: SessionLog = {
+      id: 'legs', templateId: 'tpl_lower_a', type: 'strength', completedDate: '2026-10-14', completedAt: '2026-10-14T18:00:00.000Z',
+      variant: 'full', durationMinutes: 60, rpe: 8, source: 'manual',
+    };
     const after = runLog({ id: 'after', date: '2026-10-15', spec: EASY, conditions: cool, strap: true });
-    const c = compare(subjectLog(), [...earlier(3).filter((l) => l.id !== 'e0'), longRun, after, runLog({ id: 'e0b', date: '2026-10-10', spec: EASY, conditions: cool, strap: true })]);
+    const c = compare(subjectLog(), [...earlier(3).filter((l) => l.id !== 'e0'), legDay, after]);
     expect(c.logs.map((l) => l.id)).not.toContain('after');
+    expect(reasonText({ code: 'legsTired', cause: 'legDay' }, 'lopen')).toBe('je had twee dagen ervoor een zware beendag');
+    expect(reasonText({ code: 'legsTired', cause: 'descent' }, 'lopen')).toBe('je liep twee dagen ervoor veel bergaf');
   });
 
   it('with the strap switch on, every run counts as measured by the strap', () => {

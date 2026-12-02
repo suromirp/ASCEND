@@ -130,7 +130,7 @@ export function MorningCheckInSheet({ painOnly = false, initialLegs, initialEner
         {spot && (
           <div>
             <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Hoe is je {spot.area.toLowerCase()} vanochtend? 0 is niets. Na de training was het {spot.lastScore}.</p>
-            <div className="mt-1.5 grid grid-cols-11 gap-1">
+            <div className="mt-1.5 grid grid-cols-6 gap-1.5">
               {Array.from({ length: 11 }, (_, n) => n).map((n) => {
                 const on = draft.spot?.score === n;
                 return (

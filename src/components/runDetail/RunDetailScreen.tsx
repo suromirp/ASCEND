@@ -87,6 +87,8 @@ export function RunDetailScreen({ logId, templateName, onClose }: { logId: strin
         style={{ background: 'var(--color-bg)' }}
         role="dialog"
         aria-label="Run in detail"
+        // useOverlayA11y laat Escape de bovenste laag aanklikken; zonder deze klik op de achtergrond bleef dit scherm open (I-231).
+        onClick={(e) => { if (e.target === e.currentTarget) requestClose(); }}
         onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}
       >
         <div className="mx-auto max-w-md px-4 pb-16">

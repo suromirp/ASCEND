@@ -16,7 +16,7 @@ import { effectivePriority, goalKindOf, goalRecoveryDays, goalTaperDays, PRIORIT
 import { conflictsForGoals } from './goalConflicts';
 import { isMarathonGoal, mainGoal } from './mainGoal';
 import { RACE_KM } from './goalDraft';
-import { goalTiming } from './goalRoute';
+import { goalTiming, weeksUntil } from './goalRoute';
 import { capitalize } from '../utils/capitalize';
 
 export interface ListedGoal {
@@ -124,7 +124,7 @@ export function seasonStrip(listed: readonly ListedGoal[], today: string): Seaso
   });
   const gaps: SeasonGap[] = [];
   for (let i = 1; i < dated.length; i++) {
-    const weeks = Math.round(daysBetween(dated[i - 1].goal.targetDate as string, dated[i].goal.targetDate as string) / 7);
+    const weeks = weeksUntil(dated[i - 1].goal.targetDate as string, dated[i].goal.targetDate as string);
     gaps.push({ from: flags[i - 1].fraction, to: flags[i].fraction, weeks });
   }
   const months: SeasonMonth[] = [];

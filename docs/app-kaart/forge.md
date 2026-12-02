@@ -68,6 +68,7 @@ Gedaan
 [knop: 2] (aria: Plan 2 over, set 4, tik om je eigen waarde in te vullen)
 [knop: Set 4 gedaan]
 [knop: Set toevoegen]
+[knop: Oefening erbij]
 
 --- kaart 2 ---
 [knop: Uitleg van Barbell Romanian Deadlift]
@@ -107,6 +108,7 @@ Gedaan
 [knop: 2] (aria: Plan 2 over, set 3, tik om je eigen waarde in te vullen)
 [knop: Set 3 gedaan]
 [knop: Set toevoegen]
+[knop: Oefening erbij]
 
 --- kaart 3 ---
 [knop: Uitleg van Seated Hamstring Curl]
@@ -143,6 +145,7 @@ Gedaan
 [knop: 2] (aria: Plan 2 over, set 3, tik om je eigen waarde in te vullen)
 [knop: Set 3 gedaan]
 [knop: Set toevoegen]
+[knop: Oefening erbij]
 
 --- kaart 4 ---
 [knop: Uitleg van Bulgarian Split Squat]
@@ -177,6 +180,7 @@ Gedaan
 [knop: 2] (aria: Plan 2 over, set 3, tik om je eigen waarde in te vullen)
 [knop: Set 3 gedaan]
 [knop: Set toevoegen]
+[knop: Oefening erbij]
 
 --- kaart 5 ---
 [knop: Uitleg van Step-Down]
@@ -212,6 +216,7 @@ Gedaan
 [knop: 2] (aria: Plan 2 over, set 3, tik om je eigen waarde in te vullen)
 [knop: Set 3 gedaan]
 [knop: Set toevoegen]
+[knop: Oefening erbij]
 
 --- kaart 6 ---
 [knop: Uitleg van Pin-Loaded Leg Press Calf Raise]
@@ -248,6 +253,7 @@ Gedaan
 [knop: 2] (aria: Plan 2 over, set 3, tik om je eigen waarde in te vullen)
 [knop: Set 3 gedaan]
 [knop: Set toevoegen]
+[knop: Oefening erbij]
 
 --- kaart 7 ---
 [knop: Uitleg van Plank]
@@ -274,4 +280,4 @@ Gedaan
 45 sec
 45
 [knop: Set 3 gedaan]
-[knop: Oefening]
+[knop: Oefening erbij]

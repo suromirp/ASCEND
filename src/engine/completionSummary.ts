@@ -23,6 +23,7 @@ import { customName, logSport } from './sports';
 import { sportOfLog } from './sportOfLog';
 import { anySportDefinition } from '../data/sports';
 import { addDays, daysBetween, formatDateNL, formatHoursMinutesNL, mondayOfWeek, weekdayLongNL } from '../utils/dates';
+import { weeksUntil } from './goalRoute';
 import { formatNumberNL } from '../utils/number';
 import { mainGoal } from './mainGoal';
 import { kgLabel } from '../utils/kg';
@@ -140,7 +141,7 @@ export function logFacts(log: SessionLog): CompletionFacts {
 // --- de drie regels ---------------------------------------------------------------
 
 function weeksTo(today: string, date: string): number {
-  return Math.max(0, Math.ceil(daysBetween(today, date) / 7));
+  return weeksUntil(today, date);
 }
 
 function weeksText(today: string, goal: TrainingGoal): string | undefined {
