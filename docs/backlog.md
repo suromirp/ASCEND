@@ -7,7 +7,9 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-292. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-294. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+- [I-293] (2 december, Warden ronde 5, rest van I-291) Het blad Zo train je (TrainingGuideSheet, via SessionHeader) toont nog `template.exercises.length` ("7 oefeningen") waar kaart en Forge er 3 tonen; geef het `forgeShownCount` mee. Ook: de kaart rekent met de volle variant zonder concept.
+- [I-294] (2 december, Warden ronde 5, rest van I-290) ProposalSheet rekent met het programma van voor Akkoord; geef `pending.plan.input.program` mee, zodat een verschoven rij bij een nieuw programma dezelfde minuten toont als Week erna.
 - [I-290] (2 december, Lookout ronde 4, rest van I-264) Het voorstelblad "Zo ziet je eerste week eruit" toont kracht 75 minuten, Week na Akkoord 35 en 45. Het voorstel moet tonen wat er na Akkoord staat (calmStrengthCap ook in het voorstel). Voorrang in ronde 5.
 - [I-291] (2 december, Lookout ronde 4) De Vandaag-kaart zegt "35 minuten, 7 oefeningen" terwijl Forge door de tijdsgrens 3 laat staan; de kaart telt na `capSlots`.
 - [I-292] (2 december, Lookout ronde 4, randgeval) Bij een log met één oefening opent "Dit was eigenlijk" meteen de kiezer, zodat een verouderde correctie (Geldt niet meer, Terugzetten) niet te zien is.

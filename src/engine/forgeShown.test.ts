@@ -65,4 +65,10 @@ describe('de oefeningen die Forge toont', () => {
     expect(todaySource).toContain('forgeShownCount(');
     expect(todaySource).not.toContain('capSlots(');
   });
+
+  it('een begonnen Forge houdt zijn eigen toevoegingen, ook als die leeg zijn (Warden ronde 5)', () => {
+    const settings = { strengthModel: { addedExercises: { tpl_eigen_boven: ['plank'] } } };
+    expect(forgeShown({ ...base, settings }).all.length).toBe(8);
+    expect(forgeShown({ ...base, settings, added: undefined, stepSwaps: undefined }).all.length).toBe(7);
+  });
 });

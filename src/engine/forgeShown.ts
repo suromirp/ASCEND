@@ -21,7 +21,8 @@ export interface ForgeShownArgs {
   logs: SessionLog[];
   // Bij een bergdoel met Spieren voor de berg aan beschermt de tijdsgrens kuit, scheen en bilspieren.
   mountainGoal?: boolean;
-  // Wat je in de sessie zelf wisselde of toevoegde (Forge); de kaart laat het weg.
+  // Wat je in de sessie zelf wisselde of toevoegde (Forge); de kaart laat het weg. Geeft Forge de sleutel mee, ook
+  // als undefined, dan geldt alleen dat: een stap die je midden in de sessie aanneemt, verandert de sessie niet.
   stepSwaps?: Model['stepSwaps'];
   added?: Model['addedExercises'];
 }
@@ -33,7 +34,7 @@ export interface ForgeShown {
 
 export function forgeShown(a: ForgeShownArgs): ForgeShown {
   const { template, date, program, settings } = a;
-  const all = forgeSlotsFor(template, { ...settings.strengthModel, ...(a.stepSwaps ? { stepSwaps: a.stepSwaps } : {}), ...(a.added ? { addedExercises: a.added } : {}) }, date);
+  const all = forgeSlotsFor(template, { ...settings.strengthModel, ...('stepSwaps' in a ? { stepSwaps: a.stepSwaps } : {}), ...('added' in a ? { addedExercises: a.added } : {}) }, date);
   const estimate = settings.sessionDurationEstimates?.[template.id];
   // Terugval zonder genoeg logs: de verwachte duur van het sjabloon (of je eigen schatting).
   const fullMinutes = estimate && estimate > 0 ? estimate : template.durationVariants.full;

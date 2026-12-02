@@ -17,7 +17,7 @@ const MAX_MINUTES = 24 * 60;
 // Een redelijk bereik per afstand, in minuten: ruim genoeg voor wie snel of rustig loopt, krap genoeg om
 // 1:45 bij een halve marathon (1 minuut 45) te herkennen als een u:mm zonder seconden (I-286).
 const RANGES: { km: number; min: number; max: number }[] = [
-  { km: 5, min: 12, max: 60 },
+  { km: 5, min: 12, max: 90 },
   { km: 10, min: 25, max: 120 },
   { km: 21.1, min: 55, max: 240 },
   { km: 42.2, min: 120, max: 420 },
@@ -57,7 +57,7 @@ export function parseRaceTime(raw: string, km?: number): RaceTimeParsed {
       if (n.length === 2) {
         const asked = fromParts(0, n[0], n[1], km);
         const range = rangeFor(km);
-        if (range && asked.problem && n[0] < 10 && n[1] < 60) {
+        if (range && asked.problem && n[0] >= 1 && n[0] < 10 && n[1] < 60) {
           const alt = n[0] * 60 + n[1];
           if (alt >= range.min && alt <= range.max) return { problem: `Bedoel je ${n[0]}:${parts[1]}:00?` };
         }
