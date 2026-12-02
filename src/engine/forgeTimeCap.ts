@@ -24,6 +24,8 @@ import type { Program } from '../models/program';
 import { startLadderSets } from './beginnerPlan';
 import { resolveStartBuild } from './beginnerStart';
 import { capsTemplate, currentSessionCap } from './sessionCap';
+import { calmStrengthCap } from './calmStart';
+import { todayISO } from '../utils/dates';
 
 // 0 is "Tonen, niet inkorten" (het advies, ook voor een oude back-up met Uit of zonder veld).
 export const TIME_CAP_OPTIONS = [0, 45, 60, 75, 90] as const;
@@ -48,12 +50,20 @@ export function resolveTimeCap(raw: { forgeCapStrength?: unknown; forgeCapLegs?:
 
 // De grens voor deze training: een beendag herkend aan zijn belasting (zwaar voor de benen, zoals de
 // planner en Lichter bij vermoeide benen hem lezen), nooit aan een id. 0 is geen grens. De tijd per training uit de
-// start of Planning (engine/sessionCap.ts, I-247) geldt ook hier: de laagste van de twee.
-export function capForTemplate(template: SessionTemplate, setting: { strength: TimeCap; legs: TimeCap }, session: number = currentSessionCap()): number {
+// start of Planning (engine/sessionCap.ts, I-247) geldt ook hier, en in de rustige instap de krachtduur van die week
+// (engine/calmStart.ts#calmStrengthCap, I-264: 35 en 45 minuten, dezelfde grens als Week): de laagste ervan.
+export function capForTemplate(
+  template: SessionTemplate,
+  setting: { strength: TimeCap; legs: TimeCap },
+  session: number = currentSessionCap(),
+  date: string = todayISO(),
+): number {
   if (template.type !== 'strength') return 0;
   const own = isLegHeavyTemplate(template) ? setting.legs : setting.strength;
   const plan = capsTemplate(template) ? session : 0;
-  return own > 0 && plan > 0 ? Math.min(own, plan) : own || plan;
+  const calm = capsTemplate(template) ? calmStrengthCap(template.type, date) ?? 0 : 0;
+  const caps = [own, plan, calm].filter((c) => c > 0);
+  return caps.length > 0 ? Math.min(...caps) : 0;
 }
 
 // De werksets van een voorschrift. Een voorschrift kent alleen werksets: de opwarmsets maakt Forge er

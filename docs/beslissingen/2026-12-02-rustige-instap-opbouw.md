@@ -28,6 +28,8 @@ Niets. Vult de rustige instap van I-242 aan (er was geen besluitbestand voor).
 
 `calmLongRunAfter` en `calmStrengthCap` in `src/engine/calmStart.ts` geven dan niets terug; `resolveEffectiveFullDuration` in `src/engine/substitutions.ts` leest ze op twee plekken.
 
+Forge neemt dezelfde grens mee: `capForTemplate` in `src/engine/forgeTimeCap.ts` neemt de laagste van de eigen grens, de tijd per training en `calmStrengthCap`, zodat Week en Forge in de rustige weken allebei 35 en 45 minuten zeggen.
+
 ## Niet gedaan
 
-De inhoud van de krachttraining (sets, oefeningen) past Forge niet aan de kortere tijd aan; dat hoort bij I-240, zoals bij de tijd per training.
+Hoe de inhoud van een krachttraining verder bij de tijd past (welke oefeningen, buiten het inkorten van Forge) hoort bij I-240.
