@@ -812,6 +812,15 @@ export function tickRow(workout: WorkoutExercise[], slot: string, rowId: string,
 
 // One more working set (a copy of the last one, not ticked) or warm-up set (in
 // front of the working sets).
+// De opwarmset die je zelf toevoegt: de helft van de eerste werkset, op 2,5 kg. Bij een heel licht gewicht (2,5 kg)
+// rondde dat op naar de werkset zelf; dan geldt de kale helft op kwart kilo's. Een opwarmset is altijd lichter.
+export function warmupWeightFor(workKg: number): number | undefined {
+  const w = Math.round((workKg * 0.5) / 2.5) * 2.5;
+  if (w > 0 && w < workKg * 0.92) return w;
+  const half = Math.round(workKg * 0.5 * 4) / 4;
+  return half > 0 && half < workKg ? half : undefined;
+}
+
 export function addRow(ex: WorkoutExercise, kind: SetKind): WorkoutExercise {
   const n = ex.rows.length;
   const id = `${ex.slot}:a${Date.now().toString(36)}${n}`;
@@ -822,7 +831,7 @@ export function addRow(ex: WorkoutExercise, kind: SetKind): WorkoutExercise {
     return { ...ex, rows: [...ex.rows, row] };
   }
   const firstWork = ex.rows.find((r) => r.kind === 'work');
-  const weight = firstWork?.weightKg !== undefined ? Math.round(firstWork.weightKg * 0.5 / 2.5) * 2.5 : undefined;
+  const weight = firstWork?.weightKg !== undefined ? warmupWeightFor(firstWork.weightKg) : undefined;
   const row: WorkoutRow = { id, kind, target: { ...(weight !== undefined ? { weightKg: weight } : {}), repsLow: 8, repsHigh: 8 }, ...(weight !== undefined ? { weightKg: weight } : {}), reps: 8, done: false };
   const at = ex.rows.findIndex((r) => r.kind === 'work');
   const rows = at < 0 ? [...ex.rows, row] : [...ex.rows.slice(0, at), row, ...ex.rows.slice(at)];

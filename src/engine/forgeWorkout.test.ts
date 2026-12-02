@@ -34,6 +34,7 @@ import {
   updateRow,
   type PlanContext,
   type WorkoutExercise,
+  warmupWeightFor,
 } from './forgeWorkout';
 import { resolveStrengthSettings } from './strengthSettings';
 import { isWorkSet } from './workSets';
@@ -230,6 +231,18 @@ describe('sets toevoegen en weghalen', () => {
     const firstWork = more.rows.findIndex((r) => r.kind === 'work');
     expect(more.rows[firstWork - 1].kind).toBe('warmup');
     expect(more.rows.filter((r) => r.kind === 'warmup')).toHaveLength(ex.rows.filter((r) => r.kind === 'warmup').length + 1);
+  });
+  it('een opwarmset die je toevoegt is lichter dan de werkset, ook bij 2,5 of 5 kg (I-254)', () => {
+    for (const kg of [1, 2.5, 4, 5, 7.5, 10, 60]) {
+      const w = warmupWeightFor(kg);
+      expect(w, `${kg} kg`).toBeDefined();
+      expect(w!).toBeLessThan(kg);
+    }
+    expect(warmupWeightFor(2.5)).toBe(1.25);
+    expect(warmupWeightFor(60)).toBe(30);
+    const light = { ...ex, rows: ex.rows.filter((r) => r.kind === 'work').map((r) => ({ ...r, weightKg: 2.5 })) };
+    const more = addRow(light, 'warmup');
+    expect(more.rows[0].weightKg).toBeLessThan(2.5);
   });
   it('weghalen neemt de laatste set die nog niet gedaan is', () => {
     const lastId = ex.rows.at(-1)!.id;
