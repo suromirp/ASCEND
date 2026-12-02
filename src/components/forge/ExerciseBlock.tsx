@@ -6,6 +6,7 @@ import { QUICK_RIR, QUICK_RIR_HINT, quickRirLabel, raiseOpen } from '../../engin
 import { barNote } from '../../engine/barCheck';
 import { canRemoveRow, droppedCount, droppedLine, isOwnRow, reasonWithOwnCount } from '../../engine/forgeRows';
 import { isCalibrationRow } from '../../engine/calibration';
+import { startAdvice } from '../../engine/forgeStartAdvice';
 import { SwipeRow } from './SwipeRow';
 import {
   exerciseComplete,
@@ -51,6 +52,7 @@ import { mutedWarmup, warmAlreadyLine } from '../../engine/warmupLater';
 export const ExerciseBlock = memo(function ExerciseBlock({
   ex,
   role,
+  startAdviceOn = false,
   first,
   paged = false,
   readOnly,
@@ -87,6 +89,8 @@ export const ExerciseBlock = memo(function ExerciseBlock({
   ex: WorkoutExercise;
   // De rol in de training (Kern, Bijwerk, Extra; engine/forgeTimeCap.ts#roleLabel), vooraan in de regel onder de naam.
   role?: string;
+  // Het startadvies (engine/forgeStartAdvice.ts) staat hier; de ouder zet het één keer per soort.
+  startAdviceOn?: boolean;
   first: boolean;
   // Een oefening per scherm: elke oefening is een kaart, niet alleen die aan de beurt.
   paged?: boolean;
@@ -186,6 +190,7 @@ export const ExerciseBlock = memo(function ExerciseBlock({
       {ex.swappedFrom ? ` · voor ${ex.swappedFrom}` : ''}
     </span>
   );
+  const startAdviceLine = startAdviceOn ? startAdvice(ex, exerciseOf(ex)) : undefined;
   const card = paged || active !== undefined;
   return (
     <section
@@ -271,6 +276,9 @@ export const ExerciseBlock = memo(function ExerciseBlock({
           )}
           {ex.notice && (
             <p role="note" className="mt-1.5 border-l-2 pl-2 text-xs leading-snug" style={{ borderColor: 'var(--color-warning)', color: 'var(--color-ink-dim)' }} data-testid="forge-waarschuwing">{ex.notice}</p>
+          )}
+          {!readOnly && startAdviceLine && (
+            <p className="mt-1.5 text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }} data-testid="forge-startadvies">{startAdviceLine}</p>
           )}
 
           {lighterText && !readOnly && (

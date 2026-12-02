@@ -156,7 +156,7 @@ describe('opstart twee keer naspelen', () => {
     const weeklyBefore = await WeeklyPrescriptionsRepo.getAll();
     // De gebruiker haalt zijn eerste doel naar voren: de weekplanning moet dat volgen.
     const goals = await TrainingGoalsRepo.getAll();
-    const race = goals.find((g) => g.name === 'Marathon')!;
+    const race = goals.find((g) => g.marathonSlot === true)!;
     await TrainingGoalsRepo.put({ ...race, targetDate: addDays(mondayOfWeek(TODAY), 7 * 6) });
     await boot();
     await boot();

@@ -281,3 +281,22 @@ describe('de plek in de lijst (TrainingGoal.order, ronde 2c)', () => {
     expect('order' in migrateTrainingGoal(followGoal, { isMain: false, tent: false })).toBe(false);
   });
 });
+
+describe('de naam van het marathondoel (I-246)', () => {
+  const base = { id: 'm', status: 'paused', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' };
+  const ctx = { isMain: false, tent: false };
+  const dist = (km: number) => [{ id: 'r', kind: 'distance', scope: 'SINGLE_EVENT', target: { amount: km, unit: 'km' }, discipline: 'running' }];
+  it('een halve marathon die Marathon heette heet Halve marathon en houdt zijn plek', () => {
+    const goal = { ...base, name: 'Marathon', requirements: dist(21.1) } as unknown as TrainingGoal;
+    const next = migrateTrainingGoal(goal, ctx);
+    expect(next.name).toBe('Halve marathon');
+    expect(next.marathonSlot).toBe(true);
+    expect(migrateTrainingGoal(next, ctx)).toEqual(next);
+  });
+  it('een hele marathon houdt zijn naam, en een gewoon doel krijgt geen plek', () => {
+    const full = { ...base, name: 'Marathon', requirements: dist(42.2) } as unknown as TrainingGoal;
+    expect(migrateTrainingGoal(full, ctx)).toMatchObject({ name: 'Marathon', marathonSlot: true });
+    const plain = { ...base, name: 'Halve marathon', requirements: [] } as unknown as TrainingGoal;
+    expect(migrateTrainingGoal(plain, ctx).marathonSlot).toBeUndefined();
+  });
+});

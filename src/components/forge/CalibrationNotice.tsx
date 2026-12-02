@@ -14,8 +14,8 @@ export function CalibrationNotice({ name, phase: state, onAccept, onLater, onSet
       <div className="mt-2 flex flex-col gap-1.5">
         {state === 'open' ? (
           <>
-            <p className="text-sm leading-relaxed" style={ink}>Eens per vier weken ijk je je gevoel voor wat je over hebt. Nog één set bij {name}, zo ver als netjes gaat?</p>
-            <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>Er komt een set bij met nog één over als doel. Daarna kies je zoals altijd hoeveel je over had.</p>
+            <p className="text-sm leading-relaxed" style={ink}>Eens per vier weken een extra set bij {name} om te zien of je inschatting klopt. Zo zwaar dat je er nog één had kunnen doen.</p>
+            <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>Daarna kies je zoals altijd hoeveel je over had.</p>
             <div className="mt-1 flex flex-wrap items-center gap-x-3">
               <TextButton tone="dim" onClick={onLater}>Niet nu</TextButton>
               {/* Akkoord is het ene mint accent van de kaart (I-189): kopje en Niet nu zijn gedempt. De gevulde mint knop is hier al van

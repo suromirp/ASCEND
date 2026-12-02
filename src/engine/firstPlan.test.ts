@@ -47,7 +47,7 @@ describe('buildFirstPlan', () => {
 
   it('half marathon: the Marathon goal and its settings', () => {
     const plan = buildFirstPlan({ ...defaultAnswers('race'), race: 'half', goalDate: '2027-04-11' }, templates, TODAY, NOW);
-    expect(plan.goals[0].name).toBe('Marathon');
+    expect(plan.goals[0].name).toBe('Halve marathon');
     expect(plan.settings.marathonRaceType).toBe('half');
     expect(plan.settings.marathonTargetDate).toBe('2027-04-11');
     expect(plan.milestones).toEqual([]);

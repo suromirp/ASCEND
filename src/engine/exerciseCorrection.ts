@@ -91,6 +91,19 @@ export function shownCorrections(log: Corrected): ShownCorrection[] {
   return out.sort((a, b) => a.correction.entryIndex - b.correction.entryIndex);
 }
 
+// Correcties die in het log staan maar niet meer gelden (de vingerafdruk klopt niet meer, bijvoorbeeld na een
+// MacroFactor-overname, of de oefening bestaat niet meer): het blad toont ze met "Geldt niet meer" en Terugzetten.
+export function staleCorrections(log: Corrected): ShownCorrection[] {
+  const data = log.strengthData;
+  if (!Array.isArray(data) || !Array.isArray(log.exerciseCorrections)) return [];
+  const out: ShownCorrection[] = [];
+  for (const c of log.exerciseCorrections) {
+    if (validAt(data, c)) continue;
+    out.push({ correction: c, wasName: exerciseById(c.wasExerciseId)?.name ?? c.wasExerciseId, nowName: exerciseById(c.nowExerciseId)?.name ?? c.nowExerciseId });
+  }
+  return out.sort((a, b) => a.correction.entryIndex - b.correction.entryIndex);
+}
+
 // Een nieuwe correctie op een plek. Een eerdere correctie op die plek gaat eruit (opnieuw corrigeren is
 // terugzetten plus nieuw). Terug naar de oefening die er echt staat is geen correctie: gebruik dan
 // undoExerciseCorrection. Geeft undefined als het niet kan (plek bestaat niet, onbekende oefening, niets veranderd).

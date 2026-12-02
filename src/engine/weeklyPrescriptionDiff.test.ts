@@ -86,26 +86,28 @@ describe('realPlanChanges: wat telt als wijziging van de planning', () => {
     ({ id, templateId: 'tpl_easy_run', scheduledDate: '2026-11-03', weekStartDate: '2026-11-02', status: 'planned', ...over }) as PlannedSession;
   const reduce: PlanChangeItem = { plannedSessionId: 's1', action: 'reduce', newPrescriptionId: 'p1', reason: 'r' };
 
-  it('bij de eerste opbouw telt een replace of reduce niet als de rij gelijk blijft', () => {
+  it('een replace of reduce telt niet als de rij gelijk blijft', () => {
     const before = [session('s1')];
-    expect(realPlanChanges([replace('s1', 'p1'), reduce], { initialBuild: true, before, after: [session('s1')] })).toEqual([]);
+    expect(realPlanChanges([replace('s1', 'p1'), reduce], { before, after: [session('s1')] })).toEqual([]);
   });
 
-  it('bij de eerste opbouw telt een replace of reduce wel als de rij anders wordt', () => {
+  it('een replace of reduce telt wel als de rij anders wordt', () => {
     const before = [session('s1')];
     const after = [session('s1', { plannedMinutes: 30 })];
-    expect(realPlanChanges([reduce], { initialBuild: true, before, after })).toEqual([reduce]);
+    expect(realPlanChanges([reduce], { before, after })).toEqual([reduce]);
   });
 
-  it('bij de eerste opbouw telt een replace voor een rij die verdwijnt of niet bestond wel', () => {
-    expect(realPlanChanges([reduce], { initialBuild: true, before: [session('s1')], after: [] })).toEqual([reduce]);
-    expect(realPlanChanges([reduce], { initialBuild: true, before: [], after: [] })).toEqual([reduce]);
+  it('een replace voor een rij die verdwijnt of niet bestond telt wel', () => {
+    expect(realPlanChanges([reduce], { before: [session('s1')], after: [] })).toEqual([reduce]);
+    expect(realPlanChanges([reduce], { before: [], after: [] })).toEqual([reduce]);
   });
 
-  it('buiten de eerste opbouw telt elke replace of reduce, en keep nooit', () => {
+  it('ook buiten de eerste opbouw telt een replace of reduce met een gelijke rij niet, en keep nooit (I-252)', () => {
     const before = [session('s1')];
     const keep: PlanChangeItem = { plannedSessionId: 's1', action: 'keep', reason: 'r' };
-    expect(realPlanChanges([keep, reduce], { initialBuild: false, before, after: before })).toEqual([reduce]);
+    expect(realPlanChanges([keep, reduce, replace('s1', 'p2')], { before, after: before })).toEqual([]);
+    const move: PlanChangeItem = { plannedSessionId: 's1', action: 'move', fromDate: '2026-11-03', toDate: '2026-11-04', reason: 'r' };
+    expect(realPlanChanges([move, reduce], { before, after: [session('s1', { scheduledDate: '2026-11-04' })] })).toEqual([move, reduce]);
   });
 });
 

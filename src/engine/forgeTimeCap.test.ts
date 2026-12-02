@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import forgeWorkoutSource from '../components/forge/ForgeWorkout.tsx?raw';
 import type { ExercisePrescription, SessionLog, SessionTemplate } from '../models/training';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import { learnedMinutesPerSet } from './durationLearning';
 import { estimatedRest } from './forgeWorkout';
 import { exerciseKey } from './strengthHistory';
-import { capForTemplate, capLineFor, capRemovedFor, capRemovedLine, capSlots, prescribedSets, resolveTimeCap, servesMountainMuscle, timeCapLine } from './forgeTimeCap';
+import { setCalmStart } from './calmStart';
+import { capForTemplate, referenceMinutes, capLineFor, capRemovedFor, capRemovedLine, capSlots, prescribedSets, resolveTimeCap, servesMountainMuscle, timeCapLine } from './forgeTimeCap';
 
 // Nagemaakte trainingen: geen ingebouwd sjabloon, zodat de beendag alleen uit de belasting komt.
 const slot = (id: string, priority: ExercisePrescription['priority'], sets: number): ExercisePrescription => ({ id, exerciseName: id, sets, reps: '8-10', priority });
@@ -335,5 +337,44 @@ describe('welke oefeningen de tijdsgrens bij een bergdoel beschermt', () => {
     for (const id of ['single-leg-stance', 'single-leg-stance-eyes-closed', 'single-leg-stance-cushion', 'star-excursion-reach', 'seated-calf-raise', 'split-squat', 'step-down']) expect(kept, id).toContain(id);
     // Voor stap 1: 45 oefeningen met een bergspier als hoofdspier (de vier evenwichtsoefeningen inbegrepen).
     expect(kept).toHaveLength(45 + added.length);
+  });
+});
+
+// I-264: in de rustige instap toont Week kracht als 35 en 45 minuten (engine/calmStart.ts#calmStrengthCap); Forge
+// gebruikt dezelfde grens, anders staat er in Week 35 minuten en in Forge de volle training.
+describe('de rustige instap begrenst Forge zoals Week', () => {
+  afterEach(() => setCalmStart(undefined));
+  const none = resolveTimeCap(undefined);
+
+  it('rustige week 1: het Forge-plan past in 35 minuten, de kern blijft', () => {
+    setCalmStart('2026-11-30');
+    const t = template('tpl_eigen_boven', 'light');
+    const cap = capForTemplate(t, none, 0, '2026-12-02');
+    expect(cap).toBe(35);
+    const r = capSlots({ slots: upper, fullMinutes: 60, cap });
+    expect(r.minutes).toBeLessThanOrEqual(35);
+    expect(r.coreOver).toBe(false);
+    expect(r.slots.filter((s) => s.priority === 'core').map(prescribedSets)).toEqual([4, 4]);
+  });
+
+  it('week 2 is 45, daarna geen grens meer; de laagste grens wint, een test wordt niet ingekort', () => {
+    setCalmStart('2026-11-30');
+    const t = template('tpl_eigen_boven', 'light');
+    expect(capForTemplate(t, none, 0, '2026-12-09')).toBe(45);
+    expect(capForTemplate(t, none, 0, '2026-12-16')).toBe(0);
+    expect(capForTemplate(t, resolveTimeCap({ forgeCapStrength: 60 }), 0, '2026-12-02')).toBe(35);
+    expect(capForTemplate(t, none, 30, '2026-12-09')).toBe(30);
+    expect(capForTemplate({ ...t, roles: ['test'] } as SessionTemplate, none, 0, '2026-12-02')).toBe(0);
+    setCalmStart(undefined);
+    expect(capForTemplate(t, none, 0, '2026-12-02')).toBe(0);
+  });
+
+  it('Forge leest de grens op de dag van de sessie, niet vandaag (ook de referentie)', () => {
+    setCalmStart('2026-11-30');
+    const t = template('tpl_eigen_boven', 'light');
+    expect(referenceMinutes(t, none, '2026-12-09')).toBe(45);
+    const src = forgeWorkoutSource;
+    expect(src).toContain('referenceMinutes(template, capSetting, date)');
+    expect(src).toContain('capForTemplate(template, capSetting, undefined, date)');
   });
 });

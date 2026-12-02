@@ -1,7 +1,7 @@
 // Maakt de nagemaakte standen voor de tekstkaart (docs/app-kaart/README.md) en laat elk één planningsronde
 // draaien op de vaste klok van de kaart, zodat een start daarna niets meer bijwerkt.
 //   node scripts/app-kaart/maak-standen.mjs            maakt alle standen opnieuw
-//   node scripts/app-kaart/maak-standen.mjs horloge    maakt alleen die stand (kracht, horloge, vakantie, zonder-doel, zonder-kracht, zonder-kracht-geen-blok, ziek, ziek-eerder, vaardigheid, algemeen, voorstel, aangepast, volle-week, voorstel-wacht, rustweek, heuvel, herstel, concept, zonder-sportschool, belangrijk-advies)
+//   node scripts/app-kaart/maak-standen.mjs horloge    maakt alleen die stand (kracht, horloge, vakantie, zonder-doel, zonder-kracht, zonder-kracht-geen-blok, ziek, ziek-eerder, vaardigheid, algemeen, twee-toestellen, voorstel, aangepast, volle-week, voorstel-wacht, rustweek, heuvel, herstel, concept, zonder-sportschool, belangrijk-advies)
 // Alles is nagemaakt: de basis is state-kracht.json, de rest zijn kleine wijzigingen met verzonnen getallen.
 //
 // Waarom "settle": bij de eerste start na het laden van een stand vindt de planningsronde nog iets te
@@ -153,6 +153,24 @@ function metAlgemeen(state) {
       strengthData: [{ exerciseId: 'push-up', exerciseName: 'Push-Up', sets: sets(8) }, { exerciseId: 'pull-up', exerciseName: 'Pull-Up', sets: sets(5) }],
     },
   });
+}
+
+// Twee toestellen uit één familie (I-241): twee nagemaakte logs, een borstpers aan een toestel en dumbbell-bankdrukken,
+// zodat onder de geschiedenis van een van beide "Ook op een ander toestel" staat. Verzonnen getallen.
+function metTweeToestellen(state) {
+  const logs = winkel(state, 'sessionLogs');
+  const voorbeeld = logs.records.find((r) => r.value?.strengthData);
+  const sets = (kg, reps) => [1, 2, 3].map(() => ({ weightKg: kg, reps, rir: 2 }));
+  const maak = (id, datum, exerciseId, exerciseName, kg) => ({
+    ...voorbeeld,
+    ...(voorbeeld && 'key' in voorbeeld ? { key: id } : {}),
+    value: {
+      id, templateId: voorbeeld?.value?.templateId ?? 'tpl_upper_a', type: 'strength', completedDate: datum, completedAt: `${datum}T18:00:00Z`,
+      variant: 'full', durationMinutes: 40, source: 'manual',
+      strengthData: [{ exerciseId, exerciseName, sets: sets(kg, 8) }],
+    },
+  });
+  logs.records.push(maak('fake_toestel_1', '2026-10-20', 'machine-chest-press', 'Machine Chest Press', 40), maak('fake_toestel_2', '2026-10-27', 'dumbbell-bench-press', 'Dumbbell Bench Press', 32));
 }
 
 // Een voorstel voor spieren voor de berg in de weekterugblik (docs/beslissingen/2026-11-12-je-week-tot-nu.md):
@@ -314,6 +332,7 @@ export const STANDEN = {
   'ziek-eerder': ziekEerder,
   vaardigheid: metVaardigheid,
   algemeen: metAlgemeen,
+  'twee-toestellen': metTweeToestellen,
   voorstel: metVoorstel,
   aangepast: metAanpassingen,
   'volle-week': metVolleWeek,

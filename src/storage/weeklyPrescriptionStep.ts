@@ -158,17 +158,15 @@ export async function runWeeklyPrescriptionStep(asOf: string = todayISO()): Prom
   // opslag), zodat de telling hieronder de uitkomst kan vergelijken.
   const { sessions: updatedSessions, unsupported } = applyPlanChangeItems(proposal.changes, planned);
 
-  // 'keep' is geen wijziging. Bij de eerste opbouw (nog geen enkel voorschrift
-  // opgeslagen: een verse installatie of net een back-up teruggezet, want
-  // voorschriften zijn afgeleide gegevens en zitten niet in de back-up) is het
-  // invullen van de inhoud van trainingen geen wijziging zolang de rij van de
-  // training gelijk blijft: het toestel had diezelfde inhoud al. Zonder dit
-  // meldde de eerste opening na een back-up "Weekplanning bijgewerkt (9
-  // trainingen)" bij een planning die al klopte (Doorloop, punt 14). Wordt de
-  // rij wel anders, dan telt het gewoon, met de vraag of melding erbij
-  // (engine/weeklyPrescriptionDiff.ts#realPlanChanges).
-  const initialBuild = previousPrescriptions.length === 0 && storedTraining.length === 0;
-  const realChanges = realPlanChanges(proposal.changes, { initialBuild, before: planned, after: updatedSessions });
+  // 'keep' is geen wijziging, en een nieuw trainingsvoorschrift ook niet zolang
+  // de rij van de training gelijk blijft: dat is herberekening (tempo, volume)
+  // die niets in de app terugleest. Zonder dit meldde de eerste opening na een
+  // back-up "Weekplanning bijgewerkt (9 trainingen)" (Doorloop, punt 14) en
+  // daarna bijna elke week "de inhoud van 22 tot 32 trainingen bijgesteld"
+  // (I-252). Wordt de rij wel anders, dan telt het gewoon, met de vraag of
+  // melding erbij (engine/weeklyPrescriptionDiff.ts#realPlanChanges). Het
+  // voorschrift zelf wordt hieronder wel bijgewerkt.
+  const realChanges = realPlanChanges(proposal.changes, { before: planned, after: updatedSessions });
 
   // Wijzigingen: the same rule as every setting (engine/changeImpact.ts
   // #askBeforeApplying). With "Altijd eerst vragen", and with "Kleine

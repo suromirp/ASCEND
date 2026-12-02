@@ -11,7 +11,7 @@ import { longRunCapAfterRace } from './runGrowth';
 import { idHasRole } from './templateRoles';
 import { applyStartLadder, lastRung, startLadderMinutes, walkJogMinutes } from './beginnerPlan';
 import type { StartBuild } from './beginnerStart';
-import { currentCalmStart, setCalmStart } from './calmStart';
+import { calmLongRunAfter, calmStrengthCap, currentCalmStart, setCalmStart } from './calmStart';
 import { cappedMinutes, currentSessionCap, setSessionCap } from './sessionCap';
 
 // "Short" keeps core + accessory work, drops optional. "Minimum" keeps only
@@ -264,11 +264,18 @@ export function resolveEffectiveFullDuration(
   if (amount) base = scaledMinutes(base, amount, !target && logged ? Math.round((logged * SESSION_SPIKE_LIMIT) / 5) * 5 : undefined);
   // De ladder gaat voor Hoeveel per soort: voorstel en Week noemen dan hetzelfde getal (kracht 35 in week 1, I-143).
   if (!fixed) base = applyStartLadder(base, startLadderMinutes(template, scheduledDate, program, startBuild));
+  // Kracht in de rustige instap met een doel: hoogstens de krachtminuten van de beginnersladder (I-264).
+  const calmStrength = fixed ? undefined : calmStrengthCap(template.type, scheduledDate);
+  if (calmStrength !== undefined) base = Math.min(base, calmStrength);
   // Only the setting "Sneller dan het onderzoek" (Program.runBuild.spikeLimit) lifts the 110% of the long run.
   const limit = template.id === LONG_RUN_ID ? readRunBuild(program?.runBuild)?.spikeLimit ?? SESSION_SPIKE_LIMIT : SESSION_SPIKE_LIMIT;
   // De maat van het plan na de beginnersstart (plannedAfterStart): de rem zonder log, en de bovengrens van de bodem
   // hieronder naast een eigen log.
-  const planned = !fixed && target ? plannedAfterStart(template, scheduledDate, program, limit) : undefined;
+  // Na de rustige instap met een doel (engine/calmStart.ts, I-264) net zo: vanaf de laatste grens van de instap elke
+  // week één stap, anders springt de lange duurloop in week 3 van 35 naar het plan.
+  const startPlanned = !fixed && target ? plannedAfterStart(template, scheduledDate, program, limit) : undefined;
+  const calmPlanned = !fixed && target ? calmLongRunAfter(template.id, scheduledDate, (m) => afterStartStep(m, limit)) : undefined;
+  const planned = startPlanned !== undefined && calmPlanned !== undefined ? Math.min(startPlanned, calmPlanned) : startPlanned ?? calmPlanned;
   if (!fixed && target && longest && inWindow) {
     // Never below the first "Wennen" step: one short session must not pull
     // the whole build down. Na de start nooit boven de maat van het plan: wie de start niet logde en in week 5 zijn

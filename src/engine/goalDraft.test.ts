@@ -294,3 +294,24 @@ describe('hutten en tent bij Doel aanpassen', () => {
     expect(back.details?.shelter).toBe('hut');
   });
 });
+
+describe('de naam volgt de afstand (I-246)', () => {
+  const race = (name: string, extra: Partial<TrainingGoal> = {}): TrainingGoal => ({
+    id: 'g1', name, status: 'active', targetDate: '2027-03-20', createdAt: NOW, updatedAt: NOW, kind: 'run_race', priority: 'top', details: { distanceKm: 21.1, variant: 'half' },
+    requirements: [{ id: 'r1', kind: 'distance', scope: 'SINGLE_EVENT', target: { amount: 21.1, unit: 'km' }, discipline: 'running' }], ...extra,
+  }) as TrainingGoal;
+
+  it('een standaardnaam gaat mee naar de nieuwe afstand, een eigen naam blijft', () => {
+    const half = race('Halve marathon');
+    expect(applyGoalEdit(half, { details: { variant: 'marathon' }, date: half.targetDate, name: '', now: NOW }).name).toBe('Hele marathon');
+    const own = race('Mijn halve');
+    expect(applyGoalEdit(own, { details: { variant: 'marathon' }, date: own.targetDate, name: '', now: NOW }).name).toBe('Mijn halve');
+  });
+
+  it('het doel van de snelkeuze houdt zijn plek en zijn naam volgt de afstand', () => {
+    const slot = race('Halve marathon', { marathonSlot: true });
+    const full = applyGoalEdit(slot, { details: { variant: 'marathon' }, date: slot.targetDate, name: '', now: NOW });
+    expect(full.name).toBe('Marathon');
+    expect(full.marathonSlot).toBe(true);
+  });
+});

@@ -17,6 +17,7 @@ import { restoreDropped, swipeDeleteOn } from '../../engine/forgeRows';
 import { canSwap, sessionPrescription, withoutAddedSlot, workoutWithoutAdded } from '../../engine/addedExercises';
 import { learnedMinutesPerSet } from '../../engine/durationLearning';
 import { firstStrengthLine } from '../../engine/beginnerPlan';
+import { startAdvice } from '../../engine/forgeStartAdvice';
 import { capForTemplate, capLineFor, capRemovedFor, capRemovedLine, capSlots, referenceMinutes, resolveTimeCap, roleLabel, servesMountainMuscle, startLadderSlots } from '../../engine/forgeTimeCap';
 import { forgeSlotsFor } from '../../engine/forgeSlots';
 import { canAddExtra, canPickExtra, extraSlotId, extraSlotsFor, planExtra, planWithExtras, sessionSlotsWith, stepTarget, takenIds } from '../../engine/sessionExtras';
@@ -224,7 +225,7 @@ function ForgeWorkoutInner({
   const capLegs = settings.forgeCapLegs;
   const capSetting = useMemo(() => resolveTimeCap({ forgeCapStrength: capStrength, forgeCapLegs: capLegs }), [capStrength, capLegs]);
   // De referentie voor de regel onder de klok (ForgeHeader.tsx): een gekozen grens, anders 60 of op een beendag 75.
-  const reference = referenceMinutes(template, capSetting);
+  const reference = referenceMinutes(template, capSetting, date);
   // De rol per plek (Kern, Bijwerk, Extra), uit het voorschrift; een geruilde oefening houdt de rol van zijn plek.
   const priorityBySlot = useMemo(() => new Map([...allSlots, ...extraSlotsFor(sessionExtras)].map((s) => [s.id, s.priority])), [allSlots, sessionExtras]);
   const priorityOf = useCallback((slot: string) => priorityBySlot.get(slot) ?? 'core', [priorityBySlot]);
@@ -237,7 +238,8 @@ function ForgeWorkoutInner({
     fullMinutes,
     minutesPerSet,
     // Met de standaard "Tonen, niet inkorten" is dit 0: capSlots laat dan alles staan.
-    cap: capForTemplate(template, capSetting),
+    // De datum van de sessie, niet vandaag: Week en Forge lezen dezelfde rustige-instapgrens.
+    cap: capForTemplate(template, capSetting, undefined, date),
     // Bij een bergdoel (zoals Spieren voor de berg het leest) vallen kuit, scheen en bilspieren als laatste weg.
     ...(mountainGoal ? { keep: servesMountainMuscle } : {}),
   }), [template, allSlots, initialVariant, fullMinutes, minutesPerSet, capSetting, mountainGoal, program, date, beginnerBuild, beginnerLadder]);
@@ -773,6 +775,13 @@ function ForgeWorkoutInner({
       },
     } : undefined;
   const intro = <ForgeIntro templateId={template.id} date={date} program={program} preview={preview} readOnly={readOnly} mountainNotice={mountainNotice} stepNotice={stepNotice} calibration={calibration} capLine={capLine} startLine={startLine} legLine={legLine} legPanel={legPanel} />;
+  // Het startadvies staat één keer per soort (stang of vrij gewicht), bij de eerste oefening die het nodig heeft: minder tekst.
+  const adviceSlots = new Set<string>();
+  const adviceSeen = new Set<string>();
+  for (const e of workout) {
+    const line = startAdvice(e, exerciseOf(e));
+    if (line && !adviceSeen.has(line)) { adviceSeen.add(line); adviceSlots.add(e.slot); }
+  }
   const exerciseBlock = (ex: WorkoutExercise, i: number) => {
     const capRemoved = capRemovedFor(capped, ex, effSlots);
     const lines = stepsOn && ex.known ? ladderLines(exerciseOf(ex)) : undefined;
@@ -781,6 +790,7 @@ function ForgeWorkoutInner({
               key={ex.slot}
               ex={ex}
               role={roleLabel(priorityOf(ex.slot))}
+              startAdviceOn={adviceSlots.has(ex.slot)}
               first={paged || i === 0}
               paged={paged}
               readOnly={readOnly}

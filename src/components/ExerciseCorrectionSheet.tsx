@@ -5,7 +5,7 @@
 
 import { useMemo, useState } from 'react';
 import { EXERCISES } from '../data/exercises';
-import { correctionChoices, effectiveStrengthData, shownCorrections } from '../engine/exerciseCorrection';
+import { correctionChoices, effectiveStrengthData, shownCorrections, staleCorrections } from '../engine/exerciseCorrection';
 import { normalizeExerciseName } from '../engine/exerciseMatch';
 import type { Exercise } from '../models/exercise';
 import type { SessionLog } from '../models/training';
@@ -28,6 +28,7 @@ export function ExerciseCorrectionSheet({ log, onClose }: { log: SessionLog; onC
   const raw = log.strengthData ?? [];
   const effective = effectiveStrengthData(log) ?? [];
   const shown = shownCorrections(log);
+  const stale = staleCorrections(log);
   const corrected = new Map(shown.map((s) => [s.correction.entryIndex, s]));
   const [picked, setPicked] = useState<number | null>(raw.length === 1 ? 0 : null);
   const [query, setQuery] = useState('');
@@ -72,6 +73,22 @@ export function ExerciseCorrectionSheet({ log, onClose }: { log: SessionLog; onC
     <Sheet eyebrow="Dit was eigenlijk" title={entry ? (effective[picked!]?.exerciseName ?? entry.exerciseName) : 'Welke oefening?'} line={entry ? 'Kies wat je echt deed. Je sets blijven zoals ze zijn.' : 'Je sets blijven zoals ze zijn; alleen de oefening verandert.'} onClose={onClose}>
       <div className="flex flex-col gap-3 pb-4">
         {note && <p className="text-sm" role="status" style={{ color: 'var(--color-ink)' }}>{note}</p>}
+
+        {!entry && stale.length > 0 && (
+          <SheetRows label="Aanpassingen die niet meer gelden">
+            {stale.map((c) => (
+              <div key={`${c.correction.entryIndex}-${c.correction.at}`} className="flex items-center justify-between gap-3 px-4 py-2">
+                <span className="min-w-0 text-sm" style={{ color: 'var(--color-ink)' }}>
+                  {c.wasName} naar {c.nowName}
+                  <span className="block text-xs" style={{ color: 'var(--color-ink-dim)' }}>Geldt niet meer: het log is intussen veranderd.</span>
+                </span>
+                <TextButton disabled={busy} aria-label={`Terugzetten, ${c.wasName} naar ${c.nowName}`} onClick={() => {
+                  void run(() => undoExerciseCorrectionNow(log.id, c.correction.entryIndex, c.correction.at), (r) => (r ? 'Weggehaald. Het log staat zoals het was.' : 'Niets terug te zetten. Het log staat al zo.'), 'Terugzetten lukte niet. Er is niets veranderd. Probeer het zo nog eens.');
+                }}>Terugzetten</TextButton>
+              </div>
+            ))}
+          </SheetRows>
+        )}
 
         {!entry && (
           <SheetRows label="Oefeningen in deze training">

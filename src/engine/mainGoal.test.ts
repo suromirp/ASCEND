@@ -41,4 +41,9 @@ describe('isMarathonGoal', () => {
     expect(isMarathonGoal({ name: 'Marathon' })).toBe(true);
     expect(isMarathonGoal({ name: 'Halve' })).toBe(false);
   });
+
+  it('herkent het doel van de snelkeuze ook onder de naam Halve marathon, een gewoon doel met die naam niet', () => {
+    expect(isMarathonGoal({ name: 'Halve marathon', marathonSlot: true })).toBe(true);
+    expect(isMarathonGoal({ name: 'Halve marathon' })).toBe(false);
+  });
 });

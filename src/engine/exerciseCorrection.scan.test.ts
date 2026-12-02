@@ -23,13 +23,18 @@ const RAW: Record<string, string> = {
 
 const READS = /\.strengthData\b/;
 
+// Een import van de selector is geen bewijs van gebruik (I-241): zonder imports en commentaar moet hij echt
+// aangeroepen worden.
+const code = (s: string): string => s.replace(/import[^;]*;/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+const USES = /\b(?:effectiveStrengthData|withEffectiveStrength|withEffectiveStrengthAll)\s*[(<]/;
+
 describe('lezers van log-oefeningen', () => {
   const files = Object.entries(SOURCES)
     .map(([p, s]) => [p.replace(/^\//, ''), s] as const)
     .filter(([p]) => !/\.test\.tsx?$/.test(p) && !p.startsWith('src/models/'));
 
   it('elk bestand leest via de selector of staat op de lijst van rauwe lezers', () => {
-    const loose = files.filter(([p, s]) => READS.test(s) && !s.includes('effectiveStrengthData') && !(p in RAW)).map(([p]) => p);
+    const loose = files.filter(([p, s]) => READS.test(s) && !USES.test(code(s)) && !(p in RAW)).map(([p]) => p);
     expect(loose).toEqual([]);
   });
 
@@ -42,6 +47,6 @@ describe('lezers van log-oefeningen', () => {
   it('de engine-ingangen uit het plan lezen via de selector', () => {
     const must = ['strengthHistory', 'forgeCrossFatigue', 'skillLadder', 'skillGoal', 'sportKind', 'muscleVolume', 'capability', 'mountainMuscles', 'strengthReadiness', 'forgeCalibration', 'toestelStanden', 'forgeWorkout'];
     const byPath = new Map(files);
-    expect(must.filter((n) => !byPath.get(`src/engine/${n}.ts`)?.includes('effectiveStrengthData'))).toEqual([]);
+    expect(must.filter((n) => !USES.test(code(byPath.get(`src/engine/${n}.ts`) ?? '')))).toEqual([]);
   });
 });
