@@ -5571,6 +5571,16 @@
    "kern": "Ontwerpvoorstel van 1 december 2026: bij Rondje gaat de vorm voor de lengte, met zes bouwstappen en testgevallen; voorgesteld in `docs/beslissingen/2026-12-01-echte-lus.md`.",
    "stand": "achtergrond"
   },
+  "docs/beslissingen/2026-12-02-lus-binnen-de-band.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Aangenomen 2 december (I-266): bij Rondje gaat een echte lus binnen de lengteband voor een schonere lus erbuiten; heen en terug is geen echte lus; één band; het afhaakpunt heeft dezelfde ring in de Briefing.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-01-echte-lus.md"
+   ]
+  },
   "docs/beslissingen/2026-12-01-echte-lus.md": {
    "onderwerpen": [
     "koppelingen-en-data"
