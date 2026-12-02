@@ -397,6 +397,10 @@ export interface AppSettings {
   // duurloop. Alleen gezet door je antwoord in de start; een nieuwe start vervangt het. Optional and additive; cleaned
   // on import (migrationsPlanning.ts#migrateCalmStart).
   calmStart?: string;
+  // De tijd per training (engine/sessionCap.ts, I-247): een bovengrens in minuten (30, 45, 60, 75 of 90) uit de start
+  // of Planning, Dagen en tijd; absent = geen vaste grens, het advies. Een wedstrijd, test of ijktocht en een rij met een
+  // eigen vaste lengte blijven zoals ze zijn. Optional and additive; cleaned on import (migrationsPlanning.ts#migrateSessionCap).
+  sessionCap?: 30 | 45 | 60 | 75 | 90;
   // De instelling Golven zonder doel (engine/waves.ts#resolveWaveSettings): de lengte (3, 4 of 6
   // weken; absent = 4) en of de laatste week lichter is (absent = ja). Optional and additive.
   waves?: { length?: 3 | 6; lightWeek?: false; review?: false; weeksForStep?: number };

@@ -771,3 +771,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-02 | Sherpa I-231, I-262, I-255 (bediening) | Sherpa | sonnet | 161k, 68 tools | 28 min | vijf kleine punten |
 | 2026-12-02 | Warden ronde 2 dec (GROEN) | Warden | sonnet | 90k, 8 tools | 4 min | drie Mag-punten |
 | 2026-12-02 | Lookout ronde 2 dec (OK) | Lookout | sonnet | 139k, 43 tools | 10 min | twee kanttekeningen naar I-274 |
+| 2026-12-02 | Sherpa Planning I-256, I-247 (start is bovengrens) | Sherpa | opus | groot, twee contexten | ongeveer 2 uur | vier keer kracht, tijd per training; inhoud naar I-240 |

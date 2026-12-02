@@ -220,6 +220,16 @@ export const PLANNING_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Alleen vandaag', text: 'je antwoord geldt voor vandaag en voor die ene training. Er verandert niets in je planning.' },
     ],
   },
+  'tijd-per-training': {
+    title: 'Tijd per training',
+    lead: 'Hoeveel tijd je per training hebt, uit de start of hier. Een training wordt nooit langer dan dit.',
+    points: [
+      { head: 'Geen vaste grens', text: 'het advies. De training is zo lang als je doel en je opbouw vragen.' },
+      { head: 'Een grens', text: 'Week, Vandaag en Forge houden zich eraan. Een wedstrijd, test of ijktocht en een training waarvan je zelf de lengte vastzette blijven zoals ze zijn.' },
+      { head: 'Eerlijk', text: 'vraagt je doel langere trainingen, dan zegt het voorstel dat in één zin. De grens wordt nooit stil opgerekt.' },
+      { head: 'Met Akkoord', text: 'een andere keuze is een voorstel: pas na Akkoord verandert er iets.' },
+    ],
+  },
   'sport-duur': {
     title: 'Duur aanpassen na een sport',
     lead: 'Met een zware vaste sport of een gelogde sportdag kan een training van ASCEND in die week te veel zijn. Dan wordt hij rustiger of korter.',

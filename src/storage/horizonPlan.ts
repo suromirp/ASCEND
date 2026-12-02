@@ -45,6 +45,7 @@ import { activeGoalDemandKeys } from '../engine/progressionDecisions';
 import { computeForecastReplan } from '../engine/adaptiveReplanner';
 import { ladderMinutesOf, resolveVariantDuration, withDurationScope, type DurationScope } from '../engine/substitutions';
 import { durationScopeFor } from '../engine/durationScope';
+import { capsTemplate, currentSessionCap, sessionCapLine, type CapCut } from '../engine/sessionCap';
 import { withWavesConsent } from '../engine/noGoalWaves';
 import { isWavePhase } from '../engine/programLayout';
 
@@ -223,6 +224,23 @@ function upcomingMinutes(sessions: PlannedSession[], templates: SessionTemplate[
   return out;
 }
 
+// De tijd per training (engine/sessionCap.ts, I-247): kort de grens een training van het plan in, dan zegt het voorstel
+// dat in één zin, nooit stil. Alleen bij het eerste plan, een nieuwe grens of een ander doel; daarbuiten is het al gezegd.
+async function sessionCapNote(input: HorizonChangeInput, registers: DurationScope | undefined, sessions: PlannedSession[], templates: SessionTemplate[], program: Program | null | undefined, today: string): Promise<string | undefined> {
+  if (!input.firstPlan && !input.goals?.length && !(input.settings && 'sessionCap' in input.settings)) return undefined;
+  const cap = registers?.sessionCap ?? currentSessionCap();
+  if (!(cap > 0)) return undefined;
+  const byId = new Map(templates.map((t) => [t.id, t]));
+  const cuts: CapCut[] = withDurationScope({ ...(registers ?? {}), sessionCap: 0 }, () => sessions.flatMap((s) => {
+    const t = byId.get(s.templateId);
+    if (!t || s.status === 'skipped' || s.scheduledDate < today || s.plannedMinutes || t.type === 'recovery' || !capsTemplate(t)) return [];
+    const wanted = resolveVariantDuration(t, 'full', s.scheduledDate, program);
+    return wanted > cap ? [{ name: t.name, wanted }] : [];
+  }));
+  const goals = [...(input.goals ?? []), ...(await TrainingGoalsRepo.getAll())];
+  return sessionCapLine(cap, cuts, goals.some((g) => g.status === 'active'));
+}
+
 const dayNL = (iso: string) => `${weekdayShortNL(iso).toLowerCase()} ${formatDateNL(iso)}`;
 
 export interface HorizonDeps {
@@ -325,8 +343,9 @@ export async function computeHorizonPlan(given: HorizonChangeInput, deps: Horizo
   const text = input.firstPlan?.text;
   const week = text ? textWeek(stored, today) : undefined;
   const own = text && week ? firstPlanLines(text, weekRows(done.run.after, templates, week.from), week.only, (input.settings?.restDayMode ?? (await SettingsRepo.get()).restDayMode) ?? 'rest') : (input.notes ?? []);
+  const capNote = await sessionCapNote(input, registers, done.run.after, templates, done.run.program, today);
   return {
-    input, proposal, notes: [...own, ...conflictNotes, ...diff.notes], lengths: input.lengths ?? lengths, counts: diff.counts,
+    input, proposal, notes: [...own, ...(capNote ? [capNote] : []), ...conflictNotes, ...diff.notes], lengths: input.lengths ?? lengths, counts: diff.counts,
     ...(conflicts.length > 0 ? { conflicts } : {}),
     ...(input.program ? { programWas: JSON.stringify(programs[0] ?? null) } : {}),
   };

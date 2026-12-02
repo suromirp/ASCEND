@@ -28,8 +28,10 @@ const STRENGTH_PRIORITY: readonly string[] = ['tpl_upper_a', 'tpl_lower_a', 'tpl
 const HERSTEL = 'tpl_herstel';
 
 // Het aantal keer kracht dat bij je richting en je weekbudget hoort, hoogstens het aantal krachtsjablonen.
+// Hoogstens de sjablonen die het herschikken hieronder kent (drie): Benen B als vierde in een bestaande week hoort bij
+// I-240. De start zet vier keer kracht wel (engine/weekShape.ts, I-256).
 export function strengthTargetFor(id: DirectionId, budget: { strength?: number }): number {
-  return Math.max(1, Math.min(WEEK_SHAPE_STRENGTH.length, budget.strength ?? DIRECTIONS[id].strength.value));
+  return Math.max(1, Math.min(STRENGTH_PRIORITY.length, budget.strength ?? DIRECTIONS[id].strength.value));
 }
 
 export interface StrengthReshape {
