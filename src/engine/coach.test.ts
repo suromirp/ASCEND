@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { coachLineForToday, coachReaction } from './coach';
+import { coachLineForToday, coachReaction, UNDER_RANGE_TEXT } from './coach';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { Program } from '../models/program';
 import type { SessionLog } from '../models/training';
@@ -72,6 +72,9 @@ describe('coachReaction', () => {
     // Onder de helft: een korte training (profielen 14 november, punt C).
     expect(coachReaction(log('tpl_easy_run', '2026-09-29', { durationMinutes: Math.floor(planned * 0.5) - 1 }), t('tpl_easy_run'), program)).toBe('Een korte training. Dat telt ook.');
     expect(coachReaction(log('tpl_easy_run', '2026-09-29', { durationMinutes: 30, rpe: 3, plannedSessionId: 'p' }), t('tpl_easy_run'), program)).toBe('Gedaan zoals gepland. Zo bouw je op.');
+    // Een set onder het bereik: niet "zoals gepland" (I-260).
+    const under = log('tpl_easy_run', '2026-09-29', { durationMinutes: 30, rpe: 3, plannedSessionId: 'p', forgeLog: [{ id: 'e', at: 1, exerciseId: 'bench-press', exercise: 'Bankdrukken', rowId: 'r', set: '1', kind: 'onder' }] });
+    expect(coachReaction(under, t('tpl_easy_run'), program)).toBe(UNDER_RANGE_TEXT);
     // Niet gepland: een extra training, nooit "zoals gepland" (profiel horloge, punt 2).
     expect(coachReaction(log('tpl_easy_run', '2026-09-29', { durationMinutes: 30, rpe: 3 }), t('tpl_easy_run'), program)).toBe('Opgeslagen als extra training.');
   });
@@ -82,7 +85,7 @@ describe('pain after a run or a hike', () => {
     const now = log('tpl_easy_run', '2026-10-08', { id: 'now', painAreas: ['Knie'] });
     expect(coachReaction(now, t('tpl_easy_run'), program)).toContain('Pijn aan je knie.');
     const earlier = log('tpl_long_run', '2026-10-04', { id: 'earlier', painAreas: ['Knie', 'Enkel'] });
-    expect(coachReaction(now, t('tpl_easy_run'), program, [earlier, now])).toMatch(/^Knie deed de afgelopen twee weken vaker pijn\. Meld het bij Lichaam/);
+    expect(coachReaction(now, t('tpl_easy_run'), program, [earlier, now])).toMatch(/^Knie deed de afgelopen twee weken vaker pijn\. Het staat bij Lichaam/);
     const longAgo = log('tpl_long_run', '2026-09-20', { id: 'old', painAreas: ['Knie'] });
     expect(coachReaction(now, t('tpl_easy_run'), program, [longAgo, now])).toContain('Pijn aan je knie.');
   });

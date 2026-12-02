@@ -76,6 +76,19 @@ describe('PAIN-SPOT: pijn stuurt de planning bij, met Akkoord', () => {
     expect(advice.some((a) => a.ruleId === 'INJURY-LEGS')).toBe(false);
   });
 
+  it('I-263: na antwoord op PAIN-SPOT komt INJURY-LEGS niet terug voor dezelfde klacht', () => {
+    const note: InjuryNote = { id: 'inj_k', date: '2027-01-02', bodyPart: 'Knie', severity: 'ernstig' };
+    const first = computeAdvice(inputs([], [note]));
+    const pain = first.find((a) => a.ruleId === PAIN_SPOT_RULE)!;
+    const after = computeAdvice(inputs([], [note], { respondedIds: new Set([pain.id]) }));
+    expect(after.some((a) => a.ruleId === PAIN_SPOT_RULE)).toBe(false);
+    expect(after.some((a) => a.ruleId === 'INJURY-LEGS')).toBe(false);
+    // Een andere, onbeantwoorde klacht aan de benen houdt zijn eigen hint.
+    const other: InjuryNote = { id: 'inj_e', date: '2027-01-01', bodyPart: 'Enkel', severity: 'licht' };
+    const both = computeAdvice(inputs([], [note, other], { respondedIds: new Set([pain.id]) }));
+    expect(both.filter((a) => a.ruleId === 'INJURY-LEGS').map((a) => a.id)).toEqual(['injury:inj_e']);
+  });
+
   it('een klacht die ernstiger werd telt vanaf het log met die pijn, niet vanaf zijn oude datum (Warden M1)', () => {
     // Matig uit een loop van 20 dagen terug, vandaag bij de heuvelintervallen 8: dezelfde klacht, nu Ernstig.
     const old: SessionLog = { ...runLog([{ area: 'Knie', score: 4 }]), id: 'l0', plannedSessionId: undefined, completedDate: '2026-12-13', completedAt: '2026-12-13T10:00:00Z' };

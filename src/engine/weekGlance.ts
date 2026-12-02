@@ -139,7 +139,7 @@ export function attentionLines(r: WeekReview): AttentionLine[] {
   const checkArea = r.weeklyCheck?.area?.toLowerCase();
   const pain = r.pain.filter((p) => !checkArea || !p.startsWith(checkArea));
   if (pain.length > 0) {
-    out.push({ key: 'pain', label: 'Pijn', value: `${capital(joinNames(pain))}. Meld het bij Lichaam, dan houdt je planning er rekening mee.`, warn: true });
+    out.push({ key: 'pain', label: 'Pijn', value: `${capital(joinNames(pain))}. ${r.painKnown ? 'Het staat bij Lichaam, daar houdt je planning er rekening mee.' : 'Meld het bij Lichaam, dan houdt je planning er rekening mee.'}`, warn: true });
   }
   if (r.missed.length > 0) {
     const names = joinNames(r.missed);

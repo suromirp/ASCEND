@@ -80,14 +80,32 @@ describe('de vraag "Niet gedaan?" op Vandaag', () => {
     expect(planMissed(input({ plannedSessions: [planned('easy', 'tpl_easy_run', '2026-10-26')], logs: [log] })).item).toBeUndefined();
   });
 
-  it('vraagt niet naar een training van meer dan een week terug: Nog open ouder dan zeven dagen verdwijnt vanzelf', () => {
-    expect(planMissed(input({ plannedSessions: [planned('old', 'tpl_easy_run', '2026-10-20')] })).item).toBeUndefined();
-    expect(planMissed(input({ plannedSessions: [planned('edge', 'tpl_easy_run', '2026-10-21')] })).item).toMatchObject({ session: { id: 'edge' } });
+  it('I-251: de vraag staat hoogstens 2 dagen, daarna blijft de training gewoon gemist zonder kaart', () => {
+    const at = (date: string, today: string) => planMissed(input({ plannedSessions: [planned('e', 'tpl_easy_run', date)], today })).item;
+    // Gepland ma 26: vraag op wo 28 (na 2 dagen) en do 29; vr 30 niet meer.
+    expect(at('2026-10-26', '2026-10-28')).toMatchObject({ kind: 'ask' });
+    expect(at('2026-10-26', '2026-10-29')).toMatchObject({ kind: 'ask' });
+    expect(at('2026-10-26', '2026-10-30')).toBeUndefined();
+    expect(at('2026-10-20', TODAY)).toBeUndefined();
+    // Met 3 dagen kiezen: nog steeds twee dagen de vraag.
+    const three = (today: string) => planMissed(input({ plannedSessions: [planned('e', 'tpl_easy_run', '2026-10-24')], settings: { ...MISSED_ADVICE, days: 3 }, today })).item;
+    expect(three('2026-10-27')).toMatchObject({ kind: 'ask' });
+    expect(three('2026-10-28')).toMatchObject({ kind: 'ask' });
+    expect(three('2026-10-29')).toBeUndefined();
   });
 
-  it('één vraag tegelijk, de oudste eerst', () => {
-    const plan = planMissed(input({ plannedSessions: [planned('b', 'tpl_upper_a', '2026-10-24'), planned('a', 'tpl_easy_run', '2026-10-21'), planned('c', 'tpl_long_run', '2026-10-25')] }));
-    expect(plan.item).toMatchObject({ kind: 'ask', session: { id: 'a' } });
+  it('I-251: komt dezelfde training weer aan de beurt, dan verdwijnt de vraag over de vorige', () => {
+    const sessions = [planned('old', 'tpl_easy_run', '2026-10-26'), planned('next', 'tpl_easy_run', '2026-10-28')];
+    expect(planMissed(input({ plannedSessions: sessions })).item).toBeUndefined();
+    // Een andere training is niet de volgende van dat soort.
+    expect(planMissed(input({ plannedSessions: [planned('old', 'tpl_easy_run', '2026-10-26'), planned('other', 'tpl_upper_a', '2026-10-28')] })).item).toMatchObject({ session: { id: 'old' } });
+    // Een volgende die nog moet komen telt niet.
+    expect(planMissed(input({ plannedSessions: [planned('old', 'tpl_easy_run', '2026-10-26'), planned('later', 'tpl_easy_run', '2026-10-30')] })).item).toMatchObject({ session: { id: 'old' } });
+  });
+
+  it('een koppelvoorstel voor een log van je horloge blijft een week staan', () => {
+    const plan = planMissed(input({ plannedSessions: [planned('easy', 'tpl_easy_run', '2026-10-22')], logs: [watchRun('w1', '2026-10-23')] }));
+    expect(plan.item).toMatchObject({ kind: 'link' });
   });
 
   it('niet bij overgeslagen, een rustdag of een ziektedag', () => {
@@ -106,7 +124,7 @@ describe('de vraag "Niet gedaan?" op Vandaag', () => {
   });
 
   it('Niet nu: die training komt niet terug, en vandaag komt er geen volgende', () => {
-    const sessions = [planned('a', 'tpl_easy_run', '2026-10-20'), planned('b', 'tpl_upper_a', '2026-10-24')];
+    const sessions = [planned('a', 'tpl_easy_run', '2026-10-26'), planned('b', 'tpl_upper_a', '2026-10-27')];
     expect(planMissed(input({ plannedSessions: sessions, memory: { notNow: ['a'], notNowOn: TODAY } })).item).toBeUndefined();
     expect(planMissed(input({ plannedSessions: sessions, today: '2026-10-29', memory: { notNow: ['a'], notNowOn: TODAY } })).item).toMatchObject({ session: { id: 'b' } });
   });
@@ -123,9 +141,9 @@ describe('de vraag "Niet gedaan?" op Vandaag', () => {
 });
 
 describe('ziek gemeld: de vragen wachten', () => {
-  // Ziek sinds maandag 26 oktober, nog niet beter. De training van zaterdag 24 oktober was van voor de ziekte.
+  // Ziek sinds maandag 26 oktober, nog niet beter. De training van zondag 25 oktober was van voor de ziekte.
   const ill = [{ id: 'ziek', kind: 'below_neck' as const, startDate: '2026-10-26' }];
-  const before = planned('za', 'tpl_easy_run', '2026-10-24');
+  const before = planned('za', 'tpl_easy_run', '2026-10-25');
 
   it('geen Niet gedaan? zolang je ziek bent; de regel Vervallen noemt alleen wat binnen de ziekte stond', () => {
     expect(planMissed(input({ plannedSessions: [before] })).item).toMatchObject({ kind: 'ask', session: { id: 'za' } });
@@ -182,25 +200,25 @@ describe('Zelf overslaan', () => {
   });
 
   it('een test of wedstrijd nooit vanzelf: die krijgt de vraag', () => {
-    const plan = planMissed(input({ plannedSessions: [planned('test', 'tpl_test_run', '2026-10-24'), planned('race', 'tpl_race', '2026-10-25')], settings: auto }));
+    const plan = planMissed(input({ plannedSessions: [planned('test', 'tpl_test_run', '2026-10-26'), planned('race', 'tpl_race', '2026-10-25')], settings: auto }));
     expect(plan.autoSkip).toEqual([]);
     // De test ligt in de afbouw van de wedstrijd van de dag erna: die vervalt (backlog R, engine/raceWindow.ts),
     // dus de vraag gaat over de wedstrijd. Zonder wedstrijd krijgt de test de vraag.
     expect(plan.item).toMatchObject({ kind: 'ask', session: { id: 'race' } });
-    const alone = planMissed(input({ plannedSessions: [planned('test', 'tpl_test_run', '2026-10-24')], settings: auto }));
+    const alone = planMissed(input({ plannedSessions: [planned('test', 'tpl_test_run', '2026-10-26')], settings: auto }));
     expect(alone.autoSkip).toEqual([]);
     expect(alone.item).toMatchObject({ kind: 'ask', session: { id: 'test' } });
   });
 
   it('een test herkend via de rol, ook onder een ander id', () => {
     const own = { ...templates.find((t) => t.id === 'tpl_easy_run')!, id: 'tpl_eigen_test', name: 'Eigen test', roles: ['test' as const] };
-    const plan = planMissed(input({ templates: [...templates, own], plannedSessions: [planned('own', 'tpl_eigen_test', '2026-10-24')], settings: auto }));
+    const plan = planMissed(input({ templates: [...templates, own], plannedSessions: [planned('own', 'tpl_eigen_test', '2026-10-26')], settings: auto }));
     expect(plan.autoSkip).toEqual([]);
     expect(plan.item).toMatchObject({ kind: 'ask', session: { id: 'own' } });
   });
 
   it('wat je zelf vastzette nooit vanzelf: dat krijgt de vraag', () => {
-    const plan = planMissed(input({ plannedSessions: [planned('mine', 'tpl_easy_run', '2026-10-24', { lock: { by: 'user', at: '2026-10-20T08:00:00Z' } })], settings: auto }));
+    const plan = planMissed(input({ plannedSessions: [planned('mine', 'tpl_easy_run', '2026-10-26', { lock: { by: 'user', at: '2026-10-20T08:00:00Z' } })], settings: auto }));
     expect(plan.autoSkip).toEqual([]);
     expect(plan.item).toMatchObject({ kind: 'ask', session: { id: 'mine' } });
   });
@@ -259,16 +277,16 @@ describe('een log op een andere dag koppelen', () => {
   });
 
   it('geen koppelvoorstel bij een log die al gekoppeld is', () => {
-    const other = planned('other', 'tpl_easy_run', '2026-10-27');
+    const other = planned('other', 'tpl_long_run', '2026-10-27');
     const plan = planMissed(input({ plannedSessions: [planned('easy', 'tpl_easy_run', '2026-10-26'), other], logs: [{ ...watchRun('w1', '2026-10-27'), plannedSessionId: 'other' }] }));
     expect(plan.item).toMatchObject({ kind: 'ask', session: { id: 'easy' } });
   });
 
   it('geen koppelvoorstel bij een log die je zelf invulde, of te ver weg', () => {
-    const sessions = [planned('easy', 'tpl_easy_run', '2026-10-24')];
-    const hand = { ...watchRun('h1', '2026-10-25'), externalId: undefined, source: 'manual' as const };
+    const sessions = [planned('easy', 'tpl_easy_run', '2026-10-25')];
+    const hand = { ...watchRun('h1', '2026-10-26'), externalId: undefined, source: 'manual' as const };
     expect(planMissed(input({ plannedSessions: sessions, logs: [hand] })).item).toMatchObject({ kind: 'ask' });
-    expect(planMissed(input({ plannedSessions: sessions, logs: [watchRun('w1', '2026-10-27')] })).item).toMatchObject({ kind: 'ask' });
+    expect(planMissed(input({ plannedSessions: sessions, logs: [watchRun('w1', '2026-10-28')] })).item).toMatchObject({ kind: 'ask' });
   });
 
   it('een log hoort bij de dichtstbijzijnde training van dezelfde soort', () => {

@@ -524,8 +524,9 @@ function QuickRir({ label, aim, onPick }: { label: string; aim?: number; onPick:
   const aimAt = aim === undefined ? undefined : Math.min(aim, 5);
   return (
     <div className="animate-fade-in flex flex-col gap-1 pb-1 pl-1" role="group" aria-label={`Hoeveel had je over bij set ${label}?`}>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-xs" style={{ color: 'var(--color-ink-dim)' }}>Hoeveel over?</span>
+      <span className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Hoeveel over?</span>
+      {/* Zes ronde knoppen van 44 px op één regel, ook op 360 px (I-274): nooit wrappen. */}
+      <div className="flex flex-nowrap items-center gap-1">
         {QUICK_RIR.map((n) => (
           <button
             key={n}

@@ -113,7 +113,7 @@ describe('R: geen inhaaladvies na de race', () => {
 
 describe('R: geen vraag "Niet gedaan?" over de afbouw', () => {
   it('zonder race de vraag over de rustige loop, met race niet: de dag na', () => {
-    expect(planMissed(missedInput({ plannedSessions: withoutRace, today: '2027-03-15' })).item?.session.id).toBe(tempo.id);
+    expect(planMissed(missedInput({ plannedSessions: withoutRace, today: '2027-03-15' })).item?.session.id).toBe(easy.id);
     expect(planMissed(missedInput({ today: '2027-03-15' })).item).toBeUndefined();
   });
 

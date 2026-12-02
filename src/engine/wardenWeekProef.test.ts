@@ -299,8 +299,8 @@ describe('een rij van voor de start van het programma (I-57)', () => {
   });
 
   it('Niet gedaan? vraagt er niet over, wel over een rij na de start', () => {
-    const sessions = [ps('a', 'tpl_easy_run', '2026-10-06'), ps('b', 'tpl_easy_run', '2026-10-08')];
-    const mi = { plannedSessions: sessions, logs: [], templates, today: '2026-10-12', settings: MISSED_ADVICE, memory: {} };
+    const sessions = [ps('a', 'tpl_easy_run', '2026-10-07'), ps('b', 'tpl_long_run', '2026-10-08')];
+    const mi = { plannedSessions: sessions, logs: [], templates, today: '2026-10-10', settings: MISSED_ADVICE, memory: {} };
     expect(planMissed({ ...mi, programStart: late.startDate }).item).toMatchObject({ session: { id: 'b' } });
     expect(planMissed({ ...mi, plannedSessions: [sessions[0]], programStart: late.startDate }).item).toBeUndefined();
   });

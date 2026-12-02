@@ -385,6 +385,12 @@ describe('ruilen', () => {
     expect(swapGroups(exerciseById('bench-press'), profile, [], 50).other.map((e) => e.id)).toEqual(expect.arrayContaining(['dip', 'push-up']));
     expect(swapOptions(exerciseById('bench-press'), profile).slice(0, g.same.length).map((e) => e.id)).toEqual(g.same.map((s) => s.exercise.id));
   });
+  it('Barbell Bench Press: de korte lijst biedt ook schuin bankdrukken en close grip (I-260)', () => {
+    const g = swapGroups(exerciseById('bench-press'), profile);
+    const ids = [...g.same.map((s) => s.exercise.id), ...g.other.map((e) => e.id)];
+    expect(ids).toEqual(expect.arrayContaining(['incline-bench-press', 'close-grip-bench-press']));
+    expect(g.same.find((s) => s.exercise.id === 'close-grip-bench-press')?.reason).toBe('Zelfde beweging en spieren, met een smalle greep.');
+  });
   it('Dips heeft alleen zijn eigen varianten van de ladder als echte vervanger', () => {
     const g = swapGroups(exerciseById('dip'), profile);
     expect(g.same.map((s) => s.exercise.id)).toEqual(['negative-dip', 'weighted-dip']);

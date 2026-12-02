@@ -3473,6 +3473,14 @@
    "kern": "De beenindex leert een eigen factor (0,7 tot 1,4) uit je ochtendantwoorden, alleen als voorstel met Akkoord; alles wat beslist rekent met max(1, k), alleen de woorden volgen k onder 1; uit of terug naar de standaard zet k op 1, bij een factor boven 1 eerst als voorstel.",
    "stand": "geldt"
   },
+  "docs/beslissingen/2026-12-02-niet-gedaan-kort.md": {
+   "onderwerpen": [
+    "lichaam-en-herstel",
+    "planning"
+   ],
+   "kern": "Een beantwoorde pijnvraag komt niet terug (INJURY-LEGS na PAIN-SPOT, de ochtendvraag over een plek); de terugblik zegt dat pijn al op Lichaam staat; de vraag Niet gedaan? staat hoogstens 2 dagen en vervalt zodra dezelfde training weer aan de beurt is.",
+   "stand": "geldt"
+  },
   "docs/beslissingen/2026-11-29-hoogtemeters-bij-twijfel.md": {
    "onderwerpen": [
     "lopen-en-tests"

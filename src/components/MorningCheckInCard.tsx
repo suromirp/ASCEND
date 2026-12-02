@@ -23,7 +23,7 @@ export function MorningCheckInCard({ painOnly = false, hideTodo = false }: { pai
   const today = todayISO();
   const existing = checkInFor(today, settings.morningCheckIns);
   const [open, setOpen] = useState(false);
-  const spot = recentPainSpot(today, sessionLogs);
+  const spot = recentPainSpot(today, sessionLogs, settings.morningCheckIns);
   // Voor het begin van de ochtend (instelbaar, standaard 5 uur) vraagt ASCEND nog niets,
   // behalve naar een pijnplek: die vraag mag ook eerder staan. Staat de ochtendkaart er nog,
   // dan stelt die de vraag of toont het antwoord, dus deze regel niet.

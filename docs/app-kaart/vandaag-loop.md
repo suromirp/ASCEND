@@ -50,17 +50,8 @@ Doeltijd 10 km: 45:00 vraagt meer dan je test laat zien
 [knop: Bekijk]
 
 --- kaart 7 ---
-Gemist
-Niet gedaan?
-Benen A (zwaar) van woensdag 28 oktober
-Je hebt hier nog niets voor gelogd. Ging hij niet door, dan komt hij op overgeslagen; verder verandert er niets.
-[knop: Niet gedaan]
-[knop: Toch gedaan]
-[knop: Niet nu]
-
---- kaart 8 ---
 [knop: 13 trainingen alleen hierBack-up]
 
---- kaart 9 ---
+--- kaart 8 ---
 Tip voor vandaag
 De langste loop van de week. Rustig, op vermoeide benen is precies de bedoeling; wandelen bergop mag.

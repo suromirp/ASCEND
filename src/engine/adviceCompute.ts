@@ -524,8 +524,11 @@ export function computeAdvice(inputs: AdviceInputs): Advice[] {
   const tooLight = tooLightAdvice(inputs, templateById);
   // Pijn stuurt bij (I-243): een voorstel per open klacht. De hint INJURY-LEGS voor dezelfde klacht wijkt dan.
   const painSpot = fresh(painSpotAdvice(inputs)).filter((a) => !a.proposal?.changes.some((c) => c.plannedSessionId && usedIds.has(c.plannedSessionId)));
-  const painNotes = new Set(painSpot.map((a) => painNoteIdOf(a.id)));
-  const injury = injuryAdvice(inputs, templateById).filter((a) => !painNotes.has(a.id.slice('injury:'.length)));
+  // Ook een beantwoord voorstel telt (I-263): wat je over een klacht al beantwoordde, vraagt INJURY-LEGS niet opnieuw.
+  const painNotes = new Set<string>();
+  for (const a of painSpotAdvice(inputs)) { const id = painNoteIdOf(a.id); if (id) painNotes.add(id); }
+  for (const id of inputs.respondedIds) { const note = painNoteIdOf(id); if (note) painNotes.add(note); }
+  const injury = injuryAdvice(inputs, templateById, painNotes);
   const strength = strengthAdvice(inputs, templateById);
   const spacing = spacingAdvice(inputs, templateById);
   const extraSession = extraSessionAdvice(inputs, templateById);

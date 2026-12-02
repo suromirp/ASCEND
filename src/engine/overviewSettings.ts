@@ -11,6 +11,7 @@
 
 import type { SessionLog } from '../models/training';
 import { recentPainSpot } from './wellbeing';
+import type { MorningCheckIn } from '../models/checkIn';
 import { reviewWeekFor } from './weekReview';
 
 type ReviewDay = 'both' | 'sunday' | 'monday';
@@ -160,13 +161,13 @@ export const morningFromHour = (raw: OverviewSettings | undefined) => Number(res
 // slaap) die je net hebt uitgezet.
 export type MorningCheckInMode = 'full' | 'pain_only' | 'none';
 
-export function morningCheckInMode(raw: OverviewSettings | undefined, today: string, logs: SessionLog[]): MorningCheckInMode {
+export function morningCheckInMode(raw: OverviewSettings | undefined, today: string, logs: SessionLog[], checkIns?: MorningCheckIn[]): MorningCheckInMode {
   if (resolveOverviews(raw).morningCheckIn) return 'full';
-  return recentPainSpot(today, logs) !== undefined ? 'pain_only' : 'none';
+  return recentPainSpot(today, logs, checkIns) !== undefined ? 'pain_only' : 'none';
 }
 
-export function showMorningCheckInCard(raw: OverviewSettings | undefined, today: string, logs: SessionLog[]): boolean {
-  return morningCheckInMode(raw, today, logs) !== 'none';
+export function showMorningCheckInCard(raw: OverviewSettings | undefined, today: string, logs: SessionLog[], checkIns?: MorningCheckIn[]): boolean {
+  return morningCheckInMode(raw, today, logs, checkIns) !== 'none';
 }
 
 // Het weer hoeft alleen opgehaald te worden als iets het gebruikt: de weerregel, het weer van de dag,

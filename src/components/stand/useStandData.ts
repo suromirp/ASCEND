@@ -24,7 +24,7 @@ import { calibrationView } from '../../engine/ijktocht';
 // en het scherm erachter altijd hetzelfde getal tonen. Alleen lezen: elke berekening staat in engine/
 // (standing.ts, standRhythm.ts, legFatigue.ts, onCourse.ts) en verandert hier niet.
 export function useStandData() {
-  const { program, plannedSessions, sessionLogs, templates, templateById, settings, planChangeLog, trainingGoals, goalMilestones, openDraftId } = useAppData();
+  const { program, plannedSessions, sessionLogs, templates, templateById, settings, planChangeLog, trainingGoals, goalMilestones, openDraftId, injuryNotes } = useAppData();
   const keyFocus = useKeyFocus();
   // Je stand toont de woorden en de grafiek met je eigen factor (engine/legIndexLearning.ts).
   const inputs = useLegFatigueInputs({ shown: true });
@@ -68,8 +68,8 @@ export function useStandData() {
   );
   const thisWeek = useMemo(() => {
     const planned = plannedSessions.filter((s) => !s.fixed);
-    return buildWeekReview({ plannedById: plannedByIdOf(planned), weekStart: mondayOfWeek(today), plannedSessions: planned, logs: sessionLogs, templates, program, planChangeLog, asOf: today, illnessEpisodes: settings.illnessEpisodes, leavePeriods: settings.leavePeriods, openDraft: openDraftId, heartRate: settings.heartRate, intensityCounting: counting, keyFocus });
-  }, [today, program, plannedSessions, sessionLogs, templates, planChangeLog, settings.illnessEpisodes, settings.leavePeriods, settings.heartRate, counting, keyFocus, openDraftId]);
+    return buildWeekReview({ plannedById: plannedByIdOf(planned), weekStart: mondayOfWeek(today), plannedSessions: planned, logs: sessionLogs, templates, program, planChangeLog, asOf: today, illnessEpisodes: settings.illnessEpisodes, leavePeriods: settings.leavePeriods, openDraft: openDraftId, heartRate: settings.heartRate, intensityCounting: counting, keyFocus, injuries: injuryNotes });
+  }, [today, program, plannedSessions, sessionLogs, templates, planChangeLog, settings.illnessEpisodes, settings.leavePeriods, settings.heartRate, counting, keyFocus, openDraftId, injuryNotes]);
   const streak = useMemo(
     () => computeCurrentStreak(plannedSessions, sessionLogs, { templateById, programStart: program?.startDate, illnessEpisodes: settings.illnessEpisodes, leftOut: leftOutOfCount(plannedSessions, planChangeLog, settings.illnessEpisodes, today, program?.startDate, { periods: settings.leavePeriods, templates: templateById, loggedIds: new Set(sessionLogs.map((l) => l.plannedSessionId)), races: raceDatesOf(plannedSessions, templateById), openDraft: openDraftId }) }),
     [plannedSessions, sessionLogs, templateById, program?.startDate, settings.illnessEpisodes, settings.leavePeriods, planChangeLog, today, openDraftId],

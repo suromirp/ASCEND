@@ -117,6 +117,12 @@ export function legsConfirmQuestion(value: LegFeeling): string {
   return 'Heb je spierpijn in je benen?';
 }
 
+// De andere keuzes (Wat stijf, Spierpijn, Flinke spierpijn) staan pas in beeld als de vraag over de benen
+// beantwoord is met Nee; zolang "Voelen je benen fris?" open staat zijn het twee vragen tegelijk (I-274).
+export function legsChoicesShown(a: { hasSuggestion: boolean; tired: EnergyFeeling | undefined; legsDenied: boolean }): boolean {
+  return !(a.hasSuggestion && a.tired === 'moe' && !a.legsDenied);
+}
+
 export const ENERGY: [EnergyFeeling, string][] = [['fit', 'Fit'], ['gewoon', 'Gewoon'], ['moe', 'Moe'], ['op', 'Op']];
 export const SLEEP: [SleepFeeling, string][] = [['goed', 'Goed'], ['gewoon', 'Gewoon'], ['matig', 'Matig'], ['slecht', 'Slecht of kort']];
 

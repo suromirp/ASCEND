@@ -43,6 +43,22 @@ describe('the morning check-in', () => {
     expect(morningSignals({ date: '2026-11-03', legs: 'fris', energy: 'fit', sleep: 'goed', spot: { area: 'Knie', score: 3 } }, logs).spotWorse).toBeUndefined();
   });
 
+  it('I-251: een pijnplek die je een eerdere ochtend al beantwoordde, komt niet terug; een nieuw log met pijn wel', () => {
+    const logs = [log('2026-11-02', { painReports: [{ area: 'Knie', score: 4 }] })];
+    const answered = [{ date: '2026-11-03', spot: { area: 'Knie', score: 2 } }];
+    expect(recentPainSpot('2026-11-04', logs, answered)).toBeUndefined();
+    // Dezelfde ochtend blijft hij staan, zodat Wijzigen werkt.
+    expect(recentPainSpot('2026-11-03', logs, answered)).toMatchObject({ area: 'Knie' });
+    // Een ochtend zonder pijnvraag, of een andere plek, beantwoordt hem niet.
+    expect(recentPainSpot('2026-11-04', logs, [{ date: '2026-11-03', allNormal: true }])).toMatchObject({ area: 'Knie' });
+    expect(recentPainSpot('2026-11-04', logs, [{ date: '2026-11-03', spot: { area: 'Enkel', score: 1 } }])).toMatchObject({ area: 'Knie' });
+    // Een antwoord van voor het log telt niet.
+    expect(recentPainSpot('2026-11-04', logs, [{ date: '2026-11-01', spot: { area: 'Knie', score: 1 } }])).toMatchObject({ area: 'Knie' });
+    // Nieuwe pijn na het antwoord: de vraag komt terug.
+    const again = [...logs, log('2026-11-04', { id: 'l2', painReports: [{ area: 'Knie', score: 5 }] })];
+    expect(recentPainSpot('2026-11-05', again, answered)).toMatchObject({ area: 'Knie', date: '2026-11-04' });
+  });
+
   it('spierpijn alleen in het bovenlichaam telt niet voor de benen', () => {
     const base = { date: 'd', energy: 'gewoon' as const, sleep: 'goed' as const };
     expect(morningSignals({ ...base, legs: 'spierpijn' }, [])).toMatchObject({ sore: 'spierpijn', negatives: 0 });

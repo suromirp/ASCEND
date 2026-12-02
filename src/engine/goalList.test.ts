@@ -75,6 +75,11 @@ describe('de seizoensstrook', () => {
     expect(strip.gaps[0].to).toBeCloseTo(strip.flags[1].fraction, 5);
   });
 
+  it('rondt de afstand tussen twee doelen af, niet naar boven (24 dagen is 3 weken)', () => {
+    const two = seasonStrip(listedGoals([run10('a', '2026-12-20'), run10('b', '2027-01-13')], new Set(), TODAY), TODAY)!;
+    expect(two.gaps.map((g) => g.weeks)).toEqual([3]);
+  });
+
   it('geeft maanden als letter op hun plek', () => {
     expect(strip.months.length).toBeGreaterThan(8);
     expect(strip.months[0].fraction).toBeGreaterThanOrEqual(0);

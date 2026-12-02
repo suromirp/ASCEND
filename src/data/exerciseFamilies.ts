@@ -6,7 +6,7 @@
 // besluit docs/beslissingen/2026-11-09-forge-echte-vervangers.md.
 
 export type Nuance =
-  | 'pause' | 'wide' | 'low' | 'front' | 'light' | 'single' | 'underhand' | 'preacher' | 'floor' | 'step'
+  | 'pause' | 'wide' | 'close' | 'low' | 'front' | 'light' | 'single' | 'underhand' | 'preacher' | 'floor' | 'step'
   | 'walking' | 'elevated' | 'feet' | 'trap' | 'sumo' | 'quad' | 'hinged' | 'legs' | 'negative' | 'lying' | 'frog' | 'y' | 'added';
 
 // Eén regel per familie: een id, of [id, ...nuances].
@@ -34,9 +34,8 @@ const FAMILIES: Record<string, (string | [string, ...Nuance[]])[]> = {
   anti_rotation: ['pallof-press', 'horizontal-cable-chop', 'machine-torso-rotation'],
   side_plank: ['side-plank'],
   carry: ['farmers-carry'],
-  flat_press: ['bench-press', 'dumbbell-bench-press', 'machine-chest-press', 'machine-chest-press-plates', 'vertical-chest-press-plates', ['wide-grip-bench-press', 'wide'], ['pause-dumbbell-bench-press', 'pause']],
+  flat_press: ['bench-press', 'dumbbell-bench-press', 'machine-chest-press', 'machine-chest-press-plates', 'vertical-chest-press-plates', ['wide-grip-bench-press', 'wide'], ['pause-dumbbell-bench-press', 'pause'], ['close-grip-bench-press', 'close']],
   incline_press: ['incline-bench-press', 'incline-dumbbell-press', ['low-incline-barbell-press', 'low'], ['low-incline-dumbbell-press', 'low']],
-  close_press: ['close-grip-bench-press'],
   dip: ['dip', ['negative-dip', 'negative'], ['weighted-dip', 'added']],
   support_hold: ['support-hold'],
   push_up: ['push-up', ['incline-push-up', 'light'], ['decline-push-up', 'feet'], ['knee-push-up', 'light'], ['incline-push-up-high', 'light'], ['archer-push-up', 'single']],
