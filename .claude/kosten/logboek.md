@@ -783,3 +783,6 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-02 | Warden ronde 3 (ROOD, daarna hersteld) | Warden | sonnet | 116k, 21 tools | 4 min | coachzin Lichaam voorwaardelijk |
 | 2026-12-02 | Lookout ronde 3 (OK) | Lookout | sonnet | 198k, 92 tools | 18 min | zeven punten op 360 px |
 | 2026-12-02 | Sherpa pijnvragen herstel Warden | Sherpa | sonnet | 15k | 5 min | ernst telt per antwoord |
+| 2026-12-02 | Sherpa Planner I-264, I-252 (rustige instap, herberekening) | Sherpa | opus | 222k + herstel 92k | ongeveer 72 min | twee besluiten; Forge-grens rustige weken |
+| 2026-12-02 | Sherpa I-246 (doel en tijd) | Sherpa | sonnet | 188k, 85 tools | 37 min | migratie marathonSlot; deel 3 naar I-284 |
+| 2026-12-02 | Sherpa I-254, I-241 (Forge beginner) | Sherpa | sonnet | 200k, 107 tools | 70 min | startadvies; namen naar I-285 |

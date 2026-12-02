@@ -7,7 +7,9 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-283. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-285. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+- [I-285] (2 december, Sherpa ronde 4, rest van I-254) Oefeningnamen in Forge en Ruilen zijn grotendeels Engels (161 oefeningen in data/exercises.ts, Nederlandse aliassen bestaan). Vertalen als eigen opdracht; zoeken op oude naam moet blijven werken.
+- [I-284] (2 december, Sherpa ronde 4, rest van I-246, keuze eigenaar) "10 km zonder wandelen" en "800 hoogtemeter" als doel: elk doel is nu een gebeurtenis met datum; een prestatiedoel zonder datum vraagt een nieuwe doelsoort, voortgang en planner. Advies: nu niet bouwen; wie het wil kiest een wedstrijd of trailrun met een eigen datum. Zonder antwoord geldt het advies.
 - [I-283] (2 december, Lookout ronde 3, Mag) Lichaam-kaart "Hoe voelt je lijf? Je meldde pijn aan je knie" blijft staan na antwoord op de ochtendvraag en het pijnvoorstel. Overwegen hem na een antwoord die dag zachter of weg te laten.
 - [I-282] (2 december, Sherpa ronde 3, Mag) Opwarmvideo's die maar half passen: Fiets (sportschoolketen, geen kliniek), Armen zwaaien en marcheren (alleen armzwaaien), Knie naar de muur (de test), Squat met pauze (zonder pauze). Beter vervangen als er een betere bron is.
 - [I-281] (2 december, rest van I-260) Teller "1 van 4 trainingen" telt de duurloop mee: niet gevonden welke teller de testpersoon bedoelde (Kracht in adviceLoad telt al alleen kracht; Weekterugblik telt bewust alle sporten). Eerst het scherm vinden, dan pas veranderen.
