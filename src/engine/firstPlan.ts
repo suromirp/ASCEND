@@ -41,7 +41,7 @@ export const RACE_OPTIONS: { id: StartRace; label: string; km: number }[] = [
   { id: '5k', label: '5 kilometer', km: 5 },
   { id: '10k', label: '10 kilometer', km: 10 },
   { id: 'half', label: 'Halve marathon', km: 21.1 },
-  { id: 'full', label: 'Marathon', km: 42.2 },
+  { id: 'full', label: 'Hele marathon', km: 42.2 },
 ];
 
 // De eerste vraag (docs/visie/Zonder doel.md, 2.1): vier richtingen zonder datum en een tocht of
