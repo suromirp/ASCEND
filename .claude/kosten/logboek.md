@@ -766,3 +766,8 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-01 | Lookout I-237 zoekblad en I-233 weerstrook | Lookout | sonnet | 31k uit, 1,48 USD | ongeveer 15 min | A OK, B vorststuk en min-teken |
 | 2026-12-01 | Sherpa I-237 oefening erbij plus fixes | Sherpa | opus | 69k uit, 7,24 USD | ongeveer 2 uur | zoeken, eenmalig, vraag na Afronden |
 | 2026-12-01 | Warden I-237 hercheck (GROEN) | Warden | opus | 10k uit, 1,32 USD | ongeveer 20 min | vijf punten opgelost, dubbele zin weg |
+| 2026-12-02 | Sherpa I-271 en I-270 stap 1 (Forge) | Sherpa | sonnet | 145k, 62 tools | 28 min | rij Oefening erbij, kaartjes bij opwarmen |
+| 2026-12-02 | Sherpa I-267, I-268, I-269 (ochtend en vergelijken) | Sherpa | sonnet | 146k, 46 tools | 28 min | besluit lange duurloop |
+| 2026-12-02 | Sherpa I-231, I-262, I-255 (bediening) | Sherpa | sonnet | 161k, 68 tools | 28 min | vijf kleine punten |
+| 2026-12-02 | Warden ronde 2 dec (GROEN) | Warden | sonnet | 90k, 8 tools | 4 min | drie Mag-punten |
+| 2026-12-02 | Lookout ronde 2 dec (OK) | Lookout | sonnet | 139k, 43 tools | 10 min | twee kanttekeningen naar I-274 |
