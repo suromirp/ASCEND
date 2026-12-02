@@ -400,7 +400,7 @@ const MOUNTAINEERING: GoalKindDefinition = {
 };
 
 const RUN_VARIANTS: VariantSpec[] = [
-  { id: '5k', label: '5 km' }, { id: '10k', label: '10 km' }, { id: 'half', label: 'Halve marathon' }, { id: 'marathon', label: 'Marathon' },
+  { id: '5k', label: '5 km' }, { id: '10k', label: '10 km' }, { id: 'half', label: 'Halve marathon' }, { id: 'marathon', label: 'Hele marathon' },
 ];
 
 const RUN_RACE: GoalKindDefinition = {

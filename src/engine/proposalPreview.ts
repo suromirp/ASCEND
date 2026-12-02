@@ -9,7 +9,8 @@ import type { PlanChangeItem } from '../models/planChange';
 import type { LeavePeriod } from '../models/leave';
 import type { PlannedSession, SessionTemplate, SessionType } from '../models/training';
 import { applyPlanChangeItems } from './proposalEngine';
-import { cappedMinutes } from './sessionCap';
+import { plannedMinutesOf } from './substitutions';
+import type { Program } from '../models/program';
 import { mondayOfWeek, weekDates } from '../utils/dates';
 import { leaveLabelOn, type LeaveLabel } from './leave';
 import { REST_DAY_COPY } from '../data/restDayCopy';
@@ -93,8 +94,8 @@ export const MOVE_ORDER: Record<PreviewMove['action'], number> = { move: 0, chan
 // block shifts, something the week check puts right. Applied the way Akkoord
 // applies it, with what the proposal shows fixed in place.
 // `leave`: the periods after the proposal, so the days show as holiday, trek
-// or free days.
-export function previewProposal(items: PlanChangeItem[], sessions: PlannedSession[], templates: SessionTemplate[], pass?: (sessions: PlannedSession[]) => PlannedSession[], leave?: LeavePeriod[]): ProposalPreviewData {
+// or free days. `program`: het programma waarmee Week de minuten rekent (`previewBetween`).
+export function previewProposal(items: PlanChangeItem[], sessions: PlannedSession[], templates: SessionTemplate[], pass?: (sessions: PlannedSession[]) => PlannedSession[], leave?: LeavePeriod[], program?: Program | null): ProposalPreviewData {
   const empty = { moves: [], weeks: [] };
   // Een keep die alleen het merkteken van een periode weghaalt, verandert de rij wel.
   const real = items.filter((i) => (i.action !== 'keep' || i.leave === null) && i.action !== 'replace');
@@ -102,12 +103,12 @@ export function previewProposal(items: PlanChangeItem[], sessions: PlannedSessio
   let n = 0;
   const applied = applyPlanChangeItems(items.filter((i) => i.action !== 'replace'), sessions, () => `preview-${n++}`, { by: 'proposal', at: 'preview' });
   if (applied.unsupported.length > 0) return { ...empty, failed: true };
-  return previewBetween(sessions, pass ? pass(applied.sessions) : applied.sessions, templates, leave);
+  return previewBetween(sessions, pass ? pass(applied.sessions) : applied.sessions, templates, leave, [], program);
 }
 
 // Het verschil tussen het plan nu (`sessions`) en zoals het wordt (`after`), dag voor dag. `alsoWeeks`: weken
 // die er ook in horen (een voorstel met een eigen lijst, zoals Week opnieuw plannen).
-export function previewBetween(sessions: PlannedSession[], after: PlannedSession[], templates: SessionTemplate[], leave?: LeavePeriod[], alsoWeeks: string[] = []): ProposalPreviewData {
+export function previewBetween(sessions: PlannedSession[], after: PlannedSession[], templates: SessionTemplate[], leave?: LeavePeriod[], alsoWeeks: string[] = [], program?: Program | null): ProposalPreviewData {
   const byId = new Map(templates.map((t) => [t.id, t]));
   // Een recovery-rij heet zoals Week hem noemt: Rustdag (components/WeekPlanner.tsx, de dagkaart hieronder ook).
   const info = (s: PlannedSession) => {
@@ -118,8 +119,9 @@ export function previewBetween(sessions: PlannedSession[], after: PlannedSession
   // weekopbouw. Bij een weekopbouw hangt de lengte van de week af en zegt het voorstel liever niets dan iets dat niet klopt.
   const newMinutes = (s: PlannedSession): number | undefined => {
     const t = byId.get(s.templateId);
-    // Met Tijd per training (engine/sessionCap.ts) nooit langer dan de grens, zoals Week.
-    return s.plannedMinutes ?? (t && !t.weeklyProgression?.length ? cappedMinutes(t.durationVariants.full, t) : undefined);
+    // Dezelfde bron als Week (substitutions.ts#plannedMinutesOf, met de registers van het voorstel): Tijd per training,
+    // de rustige instap (kracht 35 en 45, I-290) en de rest; nooit een eigen som.
+    return s.plannedMinutes ?? (t && !t.weeklyProgression?.length ? plannedMinutesOf(s, t, program) : undefined);
   };
   const before = new Map(sessions.map((s) => [s.id, s]));
   const afterIds = new Set(after.map((s) => s.id));

@@ -166,6 +166,7 @@ export function GoalFormSheet({
                 <RaceTimeField
                   label={`${q.label} (mag leeg)`}
                   value={details.targetMinutes}
+                  km={km}
                   onChange={(v) => set('targetMinutes', v)}
                   onProblem={setTimeProblem}
                   helper={paceText(km, details.targetMinutes) ?? 'Bijvoorbeeld 49:30 of 1:45:00.'}

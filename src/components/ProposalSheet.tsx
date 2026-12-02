@@ -102,7 +102,7 @@ export function ProposalSheet({ advice, onClose, onRespond, previewPass, leave, 
   // With more than one option: the chosen one drives the week shown and Akkoord.
   const [choice, setChoice] = useState(0);
   const chosen = advice.options?.[choice]?.proposal ?? advice.proposal;
-  const data = useMemo(() => preview ?? (chosen ? withDurationScope(scope, () => previewProposal(chosen.changes, plannedSessions, templates, planPreviewPass, leave)) : { moves: [], weeks: [] }), [preview, chosen, plannedSessions, templates, planPreviewPass, leave, scope]);
+  const data = useMemo(() => preview ?? (chosen ? withDurationScope(scope, () => previewProposal(chosen.changes, plannedSessions, templates, planPreviewPass, leave, program)) : { moves: [], weeks: [] }), [preview, chosen, plannedSessions, templates, planPreviewPass, leave, scope, program]);
   // Nooit Akkoord naast een lege lijst, nooit "er verandert niets" naast Akkoord als het voorstel iets doet.
   const answer = sheetAnswer({ answerless, items: chosen?.changes ?? [], data, extraLines: extraLines?.length ?? 0 });
   const byId = useMemo(() => new Map(templates.map((t) => [t.id, t])), [templates]);
@@ -400,9 +400,9 @@ function EntryCard({ entry, minutes, afterTest }: { entry: PreviewEntry; minutes
 // (pictogram, naam, "do 29 okt > zo 1 nov", "wordt Testloop 5 km", "vervalt"). Dezelfde regels als
 // bovenaan "Zo ziet je week eruit", zodat het advies en het voorstel hetzelfde laten zien.
 export function ProposalChangeList({ proposal }: { proposal: PlanChangeProposal }) {
-  const { plannedSessions, templates: ctxTemplates, planPreviewPass } = useAppData();
+  const { plannedSessions, templates: ctxTemplates, planPreviewPass, program } = useAppData();
   const templates = useMemo(() => withSportNames(ctxTemplates), [ctxTemplates]);
-  const data = useMemo(() => previewProposal(proposal.changes, plannedSessions, templates, planPreviewPass), [proposal, plannedSessions, templates, planPreviewPass]);
+  const data = useMemo(() => previewProposal(proposal.changes, plannedSessions, templates, planPreviewPass, undefined, program), [proposal, plannedSessions, templates, planPreviewPass, program]);
   if (data.moves.length === 0) return null;
   return (
     <div className="flex flex-col gap-2.5 rounded-xl border p-3.5" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-charcoal)' }}>

@@ -788,3 +788,8 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-02 | Sherpa I-254, I-241 (Forge beginner) | Sherpa | sonnet | 200k, 107 tools | 70 min | startadvies; namen naar I-285 |
 | 2026-12-02 | Warden ronde 4 (ROOD, coördinator herstelde) | Warden | opus | 152k, 35 tools | 11 min | briefje 46 regels; sessiedatum in Forge-grens |
 | 2026-12-02 | Lookout ronde 4 (OK) | Lookout | sonnet | 186k, 88 tools | 26 min | vijf punten op 360 px; drie Mag naar I-290 t/m I-292 |
+| 2026-12-02 | Sherpa I-290, I-288 (voorstel en rustige instap) | Sherpa | opus | 146k, 29 tools | 18 min | minuten uit één bron |
+| 2026-12-02 | Sherpa I-291, I-292 (Forge-telling) | Sherpa | sonnet | 157k, 59 tools | 29 min | forgeShown; Mag naar I-293 |
+| 2026-12-02 | Sherpa I-286, I-287, I-289 (doel) | Sherpa | sonnet | 145k, 42 tools | 29 min | tijden per afstand, namen |
+| 2026-12-02 | Warden ronde 5 (ROOD, coördinator herstelde) | Warden | opus | 190k, 49 tools | 12 min | stap tijdens sessie; I-294 |
+| 2026-12-02 | Lookout ronde 5 (NIET OK, coördinator herstelde) | Lookout | sonnet | 180k, 71 tools | 16 min | naam bij doel verplaatsen |

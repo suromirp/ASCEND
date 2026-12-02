@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { runBootMigrations } from './bootMigrations';
 import { wipeAllData, syncProgramHorizon, PlannedSessionsRepo, ProgramsRepo, SessionTemplatesRepo, SettingsRepo } from './database';
-import { plannedMinutesOf } from '../engine/substitutions';
+import { plannedMinutesOf, withDurationScope } from '../engine/substitutions';
+import { previewProposal } from '../engine/proposalPreview';
 import { BEGINNER_LADDER } from '../data/beginnerLadder';
 import { applyHorizonPlanNow, computeHorizonPlan, type HorizonChangeInput } from './horizonPlan';
 import { buildFirstPlan, defaultAnswers, startSteps, type StartAnswers } from '../engine/firstPlan';
@@ -141,9 +142,43 @@ describe('I-242: de rustige instap met een doel', () => {
     expect((await minutesByWeek((_id, type) => type === 'strength')).get(START)).toBeGreaterThan(BEGINNER_LADDER[1].strengthMinutes.value);
   });
 
+  // I-290 (Lookout ronde 4): het blad "Zo ziet je eerste week eruit" noemde kracht 75 minuten, Week na Akkoord 35 en
+  // 45. Invariant: elke nieuwe training die het blad met minuten noemt, staat na Akkoord met dezelfde minuten in Week.
+  it('I-290: het voorstel noemt kracht zoals Week na Akkoord', async () => {
+    const setup = buildFirstPlan({ ...defaultAnswers('race'), race: 'half', goalDate: '2027-04-25', daysPerWeek: 4, beginner: true }, await SessionTemplatesRepo.getAll(), TODAY, `${TODAY}T08:00:00.000Z`);
+    const { marathonRaceType, marathonTargetDate, ...rest } = setup.settings;
+    const plan = await computeHorizonPlan({
+      title: setup.title, why: 'Test.', explanation: 'Test.', trigger: 'goal_created',
+      program: setup.program, goals: setup.goals,
+      settings: { ...rest, ...(marathonRaceType ? { marathonRaceType, marathonTargetDate } : {}) },
+      firstPlan: { milestones: setup.milestones, strategy: setup.strategy, allowedDays: setup.allowedDays, restDay: setup.settings.restDay },
+    });
+    const templates = await SessionTemplatesRepo.getAll();
+    const stored = await PlannedSessionsRepo.getAll();
+    // Zoals het blad (components/useHorizonChange.tsx): de items zijn de hele ronde, met de registers van het voorstel.
+    const sheet = withDurationScope(plan.registers, () => previewProposal(plan.proposal.changes, stored, templates, (s) => s));
+    const strengthNames = new Set(templates.filter((t) => t.type === 'strength').map((t) => t.name));
+    const shown = sheet.moves.filter((m) => m.isNew && m.minutes !== undefined && strengthNames.has(m.name) && m.to! < addDays(START, 14));
+    expect(shown.length).toBeGreaterThan(0);
+    expect((await applyHorizonPlanNow(plan, { prime: primePlanningRegisters })).status).toBe('applied');
+    await primePlanningRegisters();
+    await syncProgramHorizon();
+    const program = (await ProgramsRepo.getAll())[0];
+    const week = (await PlannedSessionsRepo.getAll()).filter((s) => s.status !== 'skipped');
+    for (const m of shown) {
+      const row = week.find((s) => s.scheduledDate === m.to && templates.find((t) => t.id === s.templateId)?.name === m.name);
+      expect(row, `${m.name} ${m.to}`).toBeDefined();
+      expect(m.minutes, `${m.name} ${m.to}`).toBe(plannedMinutesOf(row!, templates.find((t) => t.id === row!.templateId)!, program));
+      expect(m.minutes).toBeLessThanOrEqual(m.to! < addDays(START, 7) ? BEGINNER_LADDER[0].strengthMinutes.value : BEGINNER_LADDER[1].strengthMinutes.value);
+    }
+  });
+
   it('het voorstel zegt het', () => {
     const plan = buildFirstPlan({ ...defaultAnswers('race'), race: '5k', goalDate: '2027-02-14', beginner: true }, [], TODAY);
     expect(plan.text.tail).toContain(CALM_START_LINE);
+    // I-288: één zin, ook met kracht zoals Week die toont (35 en 45 minuten).
+    expect(CALM_START_LINE).toContain(`kracht ${BEGINNER_LADDER[0].strengthMinutes.value} en ${BEGINNER_LADDER[1].strengthMinutes.value} minuten`);
+    expect(CALM_START_LINE.split('. ').length).toBe(1);
     expect(buildFirstPlan({ ...defaultAnswers('race'), race: '5k', goalDate: '2027-02-14', beginner: false }, [], TODAY).settings.calmStart).toBeUndefined();
   });
 
