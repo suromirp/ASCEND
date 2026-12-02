@@ -90,6 +90,7 @@ import { resolveForgeLayout } from './forgeLayout';
 import { resolveForgeLogView } from './forgeLog';
 import { resolveBreakAsk, resolveLeftAfter } from './forgeSession';
 import { resolveTimeCap } from './forgeTimeCap';
+import { parseSessionCap } from './sessionCap';
 import { resolveSportCounting } from './sportRole';
 import { sportsRowSummary } from './sportsScreen';
 import { isRowPending, isRowUnknown, type SettingsSource } from './settingsPending';
@@ -529,6 +530,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       const n = trainingDays(f);
       return n > 0 ? { value: plural(n, 'dag', 'dagen') } : { value: 'Niet ingesteld', dim: true };
     }
+    case 'tijd-per-training':
+      return { value: choiceShort('tijdPerTraining', parseSessionCap(s.sessionCap) ?? 0) };
     case 'rustdag': {
       // A week you chose at the first questions: say so, with its days.
       const shape = parseWeekShape(s.weekShape);

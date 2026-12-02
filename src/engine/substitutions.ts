@@ -12,6 +12,7 @@ import { idHasRole } from './templateRoles';
 import { applyStartLadder, lastRung, startLadderMinutes, walkJogMinutes } from './beginnerPlan';
 import type { StartBuild } from './beginnerStart';
 import { currentCalmStart, setCalmStart } from './calmStart';
+import { cappedMinutes, currentSessionCap, setSessionCap } from './sessionCap';
 
 // "Short" keeps core + accessory work, drops optional. "Minimum" keeps only
 // core work — the smallest version of the session that still counts.
@@ -193,12 +194,15 @@ export interface DurationScope {
   legFactor?: number;
   // De rustige instap met een doel (engine/calmStart.ts): de startmaandag, of null zonder instap.
   calmStart?: string | null;
+  // De tijd per training (engine/sessionCap.ts, I-247): de bovengrens in minuten, 0 zonder grens.
+  sessionCap?: number;
 }
 
 export function withDurationScope<T>(scope: DurationScope | undefined, fn: () => T): T {
   if (!scope) return fn();
-  const saved = { ambition: currentAmbition, adjustments: durationAdjustments, learned: learnedDurations, kinds: kindAmounts, build: startBuild, calm: currentCalmStart() };
+  const saved = { ambition: currentAmbition, adjustments: durationAdjustments, learned: learnedDurations, kinds: kindAmounts, build: startBuild, calm: currentCalmStart(), cap: currentSessionCap() };
   if (scope.calmStart !== undefined) setCalmStart(scope.calmStart);
+  if (scope.sessionCap !== undefined) setSessionCap(scope.sessionCap);
   if (scope.startBuild !== undefined) startBuild = scope.startBuild;
   if (scope.ambition !== undefined) currentAmbition = scope.ambition;
   if (scope.durationAdjustments !== undefined) durationAdjustments = scope.durationAdjustments;
@@ -216,6 +220,7 @@ export function withDurationScope<T>(scope: DurationScope | undefined, fn: () =>
     kindAmounts = saved.kinds;
     startBuild = saved.build;
     setCalmStart(saved.calm);
+    setSessionCap(saved.cap);
   }
 }
 
@@ -286,9 +291,10 @@ export function resolveEffectiveFullDuration(
     }
   }
   const adjustment = durationAdjustments.find((a) => scheduledDate >= a.from && scheduledDate <= a.until);
-  if (!adjustment) return base;
   // Rounded to whole 5 minutes, never below 15.
-  return Math.max(15, Math.round((base * adjustment.factor) / 5) * 5);
+  const adjusted = adjustment ? Math.max(15, Math.round((base * adjustment.factor) / 5) * 5) : base;
+  // De tijd per training is een bovengrens (engine/sessionCap.ts, I-247); een eigen vaste lengte is jouw keuze.
+  return fixed ? adjusted : cappedMinutes(adjusted, template);
 }
 
 // De lengte van een rij die er nog niet is, als de ladder van de start hem bepaalt (I-143): het voorstel noemt dan

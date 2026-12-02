@@ -4,7 +4,7 @@ import { useHorizonChange } from '../useHorizonChange';
 import { ChoiceList, Sheet, SheetButtons } from '../settings/Sheet';
 import { TextButton } from '../TextButton';
 import { SHELTER_ADVICE, SHELTER_OPTIONS, type TrekShelter } from '../../engine/trekShelter';
-import { buildFirstPlan, defaultAnswers, isDirectionKind, kindOfExistingGoals, GOAL_OPTIONS, RACE_OPTIONS, STRONGER_ADVICE, STRONGER_SESSIONS, TARGET_OPTIONS, startDateProblem, startSteps, stepCounter, tapTooSoon, WEEKDAY_NAMES, WEEKDAY_SHORT, type StartAnswers, type StartRace, type StartStep } from '../../engine/firstPlan';
+import { buildFirstPlan, defaultAnswers, isDirectionKind, kindOfExistingGoals, GOAL_OPTIONS, RACE_OPTIONS, SESSION_CAP_CHOICES, STRONGER_ADVICE, STRONGER_SESSIONS, TARGET_OPTIONS, startDateProblem, startSteps, stepCounter, tapTooSoon, WEEKDAY_NAMES, WEEKDAY_SHORT, type StartAnswers, type StartRace, type StartStep } from '../../engine/firstPlan';
 import { adviceDays, maxDaysWithoutStrength, MAX_DAYS, MIN_DAYS, type StartGoalKind } from '../../engine/weekShape';
 import { addDays, todayISO } from '../../utils/dates';
 import { haptics } from '../../utils/haptics';
@@ -72,6 +72,7 @@ export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAns
     date: answers.goal === 'trek' ? 'Wanneer begint je tocht?' : 'Wanneer is je wedstrijd?',
     days: 'Hoeveel dagen per week wil je trainen?',
     which: 'Op welke dagen kun je?',
+    time: 'Hoeveel tijd heb je per training?',
     strength: stronger ? 'Hoeveel keer kracht?' : 'Wil je ook krachttraining?',
   };
   const line: Record<StartStep, string> = {
@@ -83,6 +84,7 @@ export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAns
     date: 'Met een datum bouwt je plan naar die dag toe. Zonder datum loopt het rustig door.',
     days: advice.reason,
     which: 'Tik de dagen aan waarop je kunt. Staan ze allemaal aan, dan worden de beste vanzelf gekozen.',
+    time: 'Een bovengrens. Past je doel er niet in, dan zeg ik dat eerlijk.',
     strength: stronger ? 'Kracht staat voorop. Tussen zware beendagen houd ik 48 uur rust.' : 'Bovenlichaam en benen, ingepland tussen je andere trainingen.',
   };
 
@@ -243,6 +245,22 @@ export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAns
                 <SheetButtons>
                   {index > 0 && <button type="button" className="st-btn" onClick={() => go(-1)}>Terug</button>}
                   <button type="button" className="st-btn gold" disabled={tooFewDays} onClick={() => go(1)}>Volgende</button>
+                </SheetButtons>
+              </>
+            )}
+
+            {step === 'time' && (
+              <>
+                <ChoiceList<number>
+                  label={title.time}
+                  options={SESSION_CAP_CHOICES.map((c) => ({ value: c.minutes, label: c.label, ...(c.note ? { note: c.note } : {}) }))}
+                  value={answers.sessionCap ?? 0}
+                  advice={0}
+                  onPick={(sessionCap) => set({ sessionCap })}
+                />
+                <SheetButtons>
+                  {index > 0 && <button type="button" className="st-btn" onClick={() => go(-1)}>Terug</button>}
+                  <button type="button" className="st-btn gold" onClick={() => go(1)}>Volgende</button>
                 </SheetButtons>
               </>
             )}

@@ -34,7 +34,9 @@ function strengthPart(budget: number, planned: PlannedStrength | undefined): str
   const fits = planned.fitsWith === undefined ? ''
     : planned.days !== undefined && planned.fitsWith === planned.days + 1 && ORDINAL[planned.fitsWith] ? `, met een ${ORDINAL[planned.fitsWith]} dag past het`
     : `, met ${planned.fitsWith} dagen per week past het`;
-  return `${planned.strength} keer kracht; je richting vraagt ${budget}${planned.strength < budget ? fits : ''}`;
+  // Meer dan de richting vraagt (Sterker worden met 4 keer, I-256): dat is geen tekort, dus zonder "past het".
+  if (planned.strength > budget) return `${planned.strength} keer kracht, meer dan de ${budget} die je richting vraagt`;
+  return `${planned.strength} keer kracht; je richting vraagt ${budget}${fits}`;
 }
 
 // Onder de richtlijn is een keuze. Noemt de zin twee getallen voor kracht (het plan en de richting), dan zegt hij welk

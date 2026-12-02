@@ -9,6 +9,7 @@ import { parseWeekShape, type WeekShape } from '../engine/sports';
 import { parseDirection, parseDirectionStart } from '../engine/direction';
 import { resolveWeekBudget } from '../engine/weekBudget';
 import { parseCalmStart } from '../engine/calmStart';
+import { parseSessionCap, type SessionCap } from '../engine/sessionCap';
 import type { LeavePeriod } from '../models/leave';
 import { isRecord } from '../utils/guards';
 import { isNoGymDetails } from '../engine/noGymDetails';
@@ -141,6 +142,14 @@ export function migrateStartChoices(raw: unknown): { value?: { beginnerStart?: '
 // rustige instap, zoals voor I-242. Het schemanummer blijft staan (optioneel en additief).
 export function migrateCalmStart(raw: unknown): { value?: string; skipped: number } {
   const value = parseCalmStart(raw);
+  return value ? { value, skipped: 0 } : { skipped: 1 };
+}
+
+// De tijd per training (AppSettings.sessionCap, engine/sessionCap.ts, I-247): alleen 30, 45, 60, 75 of 90 blijft over,
+// de rest wordt weggelaten en geteld (dan geen grens, het advies). Een oud bestand zonder dit veld importeert zoals het
+// was. Het schemanummer blijft staan (optioneel en additief).
+export function migrateSessionCap(raw: unknown): { value?: SessionCap; skipped: number } {
+  const value = parseSessionCap(raw);
   return value ? { value, skipped: 0 } : { skipped: 1 };
 }
 

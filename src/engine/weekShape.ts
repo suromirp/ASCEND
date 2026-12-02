@@ -62,13 +62,17 @@ const CARDIO_ORDER: Record<StartGoalKind, string[]> = {
   easy: ['tpl_easy_run', 'tpl_long_run', 'tpl_hill_intervals'],
 };
 const STRENGTH_ORDER: Record<StartGoalKind, string[]> = {
-  trek: ['tpl_lower_a', 'tpl_upper_a', 'tpl_upper_b'],
-  race: ['tpl_lower_a', 'tpl_upper_a', 'tpl_upper_b'],
-  fit: ['tpl_upper_a', 'tpl_lower_a', 'tpl_upper_b'],
-  improve: ['tpl_upper_a', 'tpl_lower_a', 'tpl_upper_b'],
-  stronger: ['tpl_upper_a', 'tpl_lower_a', 'tpl_upper_b'],
-  easy: ['tpl_upper_a', 'tpl_lower_a', 'tpl_upper_b'],
+  trek: ['tpl_lower_a', 'tpl_upper_a', 'tpl_upper_b', 'tpl_lower_b'],
+  race: ['tpl_lower_a', 'tpl_upper_a', 'tpl_upper_b', 'tpl_lower_b'],
+  fit: ['tpl_upper_a', 'tpl_lower_a', 'tpl_upper_b', 'tpl_lower_b'],
+  improve: ['tpl_upper_a', 'tpl_lower_a', 'tpl_upper_b', 'tpl_lower_b'],
+  stronger: ['tpl_upper_a', 'tpl_lower_a', 'tpl_upper_b', 'tpl_lower_b'],
+  easy: ['tpl_upper_a', 'tpl_lower_a', 'tpl_upper_b', 'tpl_lower_b'],
 };
+
+// De dag waar een sjabloon zonder vaste dag thuishoort, alleen voor de kosten van verplaatsen: Benen B op zaterdag,
+// waar het beenblok van het weekend stond (data/defaultProgram.ts). De 48 uur tussen beendagen kiest de echte dag.
+const HOME_DAY: Record<string, number> = { tpl_lower_b: 6 };
 
 export const MIN_DAYS = 2;
 export const MAX_DAYS = 6;
@@ -91,8 +95,9 @@ export function maxDaysWithoutStrength(): number {
 // Hoeveel krachttrainingen bij dit aantal dagen (alleen als je kracht wilt).
 function strengthCount(total: number, available: number, asked?: number): number {
   const needed = Math.max(0, total - CARDIO.length);
-  // Gevraagd: zoveel als er sjablonen en dagen zijn, en minstens een duurtraining blijft over.
-  if (asked !== undefined && asked > 0) return Math.min(available, Math.max(asked, needed), Math.max(1, total - 1));
+  // Gevraagd: zoveel als er sjablonen en dagen zijn. Je keuze gaat voor de duurtraining: 4 keer kracht op 4 dagen is 4
+  // keer kracht (I-256), 3 op 3 dagen is 3 (I-247).
+  if (asked !== undefined && asked > 0) return Math.min(available, Math.max(asked, needed), total);
   const wanted = total <= 3 ? 1 : 2;
   return Math.min(available, Math.max(wanted, needed), total);
 }
@@ -162,7 +167,8 @@ const WEEKDAYS = [1, 2, 3, 4, 5];
 // dag waarop niets staat: bij voorkeur een dag waarop je niet kunt.
 export function chooseWeekShape(templates: SessionTemplate[], input: WeekShapeInput): WeekShapeResult {
   const byId = new Map(templates.map((t) => [t.id, t]));
-  const has = (id: string) => !!byId.get(id)?.defaultDayOfWeek;
+  const homeDay = (id: string): number | undefined => byId.get(id)?.defaultDayOfWeek ?? (byId.has(id) ? HOME_DAY[id] : undefined);
+  const has = (id: string) => !!homeDay(id);
   const allowed = [...new Set(input.allowedDays.filter((d) => d >= 1 && d <= 7))].sort((a, b) => a - b);
   const notes: string[] = [];
   let count = Math.max(MIN_DAYS, Math.min(MAX_DAYS, Math.round(input.daysPerWeek)));
@@ -187,12 +193,16 @@ export function chooseWeekShape(templates: SessionTemplate[], input: WeekShapeIn
 
   if (count < 1) return { shape: { days: {} }, restDay: 1, kept: [], count: 0, notes: [...notes, 'Met deze dagen past er geen vaste week. Kies er een paar meer.'] };
   const ids = keptFor(input, count, has);
+  const placedStrength = ids.filter((id) => STRENGTH.includes(id)).length;
+  if (input.goal === 'stronger' && input.strength && input.strengthSessions !== undefined && input.strengthSessions > placedStrength) {
+    notes.push(`Je koos ${input.strengthSessions} keer kracht; met ${count} ${count === 1 ? 'dag' : 'dagen'} ${placedStrength === 1 ? 'is' : 'zijn'} het er ${placedStrength}.`);
+  }
   const slotsOf = (days: number[]): Slot[] => ids.map((id, i) => ({ t: byId.get(id)!, day: days[i] }));
   const usable: { days: number[]; moved: number }[] = [];
   for (const days of assignments(ids, allowed)) {
     // Er moet een doordeweekse dag vrij blijven.
     if (!WEEKDAYS.some((d) => !days.includes(d))) continue;
-    const moved = ids.reduce((n, id, i) => n + Math.abs(days[i] - (byId.get(id)!.defaultDayOfWeek as number)), 0)
+    const moved = ids.reduce((n, id, i) => n + Math.abs(days[i] - (homeDay(id) as number)), 0)
       // De lange training hoort op het weekend, als het kan.
       + (ids.includes('tpl_long_run') && allowed.some((d) => d >= 6) && days[ids.indexOf('tpl_long_run')] < 6 ? 6 : 0);
     usable.push({ days: [...days], moved });

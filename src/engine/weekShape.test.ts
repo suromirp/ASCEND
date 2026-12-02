@@ -144,10 +144,22 @@ describe('chooseWeekShape with a number of strength sessions (Sterker worden)', 
     const count = (n: number, days = 4) => chooseWeekShape(templates, { ...base, goal: 'fit', daysPerWeek: days, strengthSessions: n }).kept.filter(isStrengthTemplateId).length;
     expect(count(3)).toBe(3);
     expect(count(2)).toBe(2);
-    // Three strength templates in the pattern: four asks for three.
-    expect(count(4, 5)).toBe(3);
-    // At least one endurance session stays.
-    expect(count(3, 3)).toBe(2);
+    // Vier keer kracht is vier, met Benen B (I-256).
+    expect(count(4, 5)).toBe(4);
+    expect(count(4, 4)).toBe(4);
+    // Je keuze gaat voor de duurtraining: 3 op 3 dagen is 3 (I-247).
+    expect(count(3, 3)).toBe(3);
+    // Meer dan er dagen zijn kan niet: dan zoveel als er dagen zijn.
+    expect(count(4, 3)).toBe(3);
+  });
+
+  it('I-256: vier keer kracht zet Benen B in de week, 48 uur na Benen A, en zegt eerlijk wat niet past', () => {
+    const four = chooseWeekShape(templates, { ...base, goal: 'stronger', daysPerWeek: 4, strengthSessions: 4 });
+    expect(four.kept.filter(isStrengthTemplateId).sort()).toEqual(['tpl_lower_a', 'tpl_lower_b', 'tpl_upper_a', 'tpl_upper_b']);
+    expect(shapeSpacingConflicts(templates, four.shape.days)).toBe(0);
+    expect(four.notes).toEqual([]);
+    const three = chooseWeekShape(templates, { ...base, goal: 'stronger', daysPerWeek: 3, strengthSessions: 4 });
+    expect(three.notes).toContain('Je koos 4 keer kracht; met 3 dagen zijn het er 3.');
   });
 
   it('without it the number follows the days, as before', () => {

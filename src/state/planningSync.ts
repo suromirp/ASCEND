@@ -27,6 +27,7 @@ import type { RecentPlanChange } from '../models/planChange';
 import { todayISO } from '../utils/dates';
 import { makeId } from '../utils/id';
 import { setCalmStart } from '../engine/calmStart';
+import { setSessionCap } from '../engine/sessionCap';
 import { setDurationAdjustments, setRecentSessionMaxima, recentSessionMaxima, setLearnedDurations, setFixedSessionMinutes, setAmbition, setKindAmounts, setStartBuild, resolveVariantDuration } from '../engine/substitutions';
 import { durationScopeFor } from '../engine/durationScope';
 import { syncProgramHorizon, type ProgramHorizonResult } from '../storage/database';
@@ -103,6 +104,7 @@ export function setPlanningRegisters(program: Program | null, tpls: SessionTempl
   setKindAmounts(scope.kindAmounts);
   setStartBuild(scope.startBuild);
   setCalmStart(scope.calmStart);
+  setSessionCap(scope.sessionCap);
 }
 
 // Always as stored. A proposal's preview never sets these to values you did
@@ -175,6 +177,8 @@ export async function horizonKey(): Promise<string> {
       settings.beginnerBuild,
       // Je Akkoord op de ladder van heel licht (engine/beginnerPlan.ts): andere lengtes in de start.
       settings.beginnerLadder,
+      // De tijd per training (engine/sessionCap.ts): andere lengtes, dus de ronde opnieuw.
+      settings.sessionCap,
       // The fourth run in Opbouw (engine/extraRun.ts) is off on Rustig.
       settings.ambition,
       // Tussendoelen (engine/raceBlock.ts) change the plan too. The rucksack

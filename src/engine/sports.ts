@@ -126,7 +126,9 @@ export interface WeekShape {
 
 // The templates a week shape may name: the fixed weekly pattern. One list, also read by
 // engine/weekShape.ts, so a new template in the pattern is added in one place.
-export const WEEK_SHAPE_STRENGTH: readonly string[] = ['tpl_upper_a', 'tpl_lower_a', 'tpl_upper_b'];
+// Benen B (`tpl_lower_b`) heeft geen vaste dag in het standaardpatroon; alleen een weekvorm met vier keer kracht zet hem
+// erin, met een eigen dag (I-256).
+export const WEEK_SHAPE_STRENGTH: readonly string[] = ['tpl_upper_a', 'tpl_lower_a', 'tpl_upper_b', 'tpl_lower_b'];
 export const WEEK_SHAPE_CARDIO: readonly string[] = ['tpl_long_run', 'tpl_hill_intervals', 'tpl_easy_run'];
 export const WEEK_SHAPE_TEMPLATE_IDS: readonly string[] = [...WEEK_SHAPE_STRENGTH, ...WEEK_SHAPE_CARDIO, 'tpl_herstel'];
 
@@ -169,8 +171,11 @@ export interface PatternSettings {
 // settings: sports that are off drop out, and so does strength when you
 // switched it off. A sport with a fixed number per week is then brought to
 // that number by engine/sportFrequency.ts.
+// Een sjabloon zonder vaste dag (Benen B) hoort erbij als je weekvorm hem een dag geeft (I-256); zonder weekvorm
+// blijft het patroon zoals het was.
 export function weeklyPatternTemplates(templates: SessionTemplate[], settings: PatternSettings): SessionTemplate[] {
-  return applyWeekShape(templates.filter((t) => t.defaultDayOfWeek && isTemplatePlannable(t, settings.enabledSports) && strengthAllows(t, settings)), settings.weekShape);
+  const shaped = parseWeekShape(settings.weekShape)?.days ?? {};
+  return applyWeekShape(templates.filter((t) => (t.defaultDayOfWeek || shaped[t.id] !== undefined) && isTemplatePlannable(t, settings.enabledSports) && strengthAllows(t, settings)), settings.weekShape);
 }
 
 // Sports the user pinned to a number per week — the automatic weekly

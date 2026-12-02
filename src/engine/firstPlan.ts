@@ -31,6 +31,7 @@ import { DIRECTIONS, type DirectionId } from '../data/directions';
 import { directionChangeLines } from './directionChange';
 import { budgetFor } from './weekBudget';
 import { CALM_START_LINE } from './calmStart';
+import { parseSessionCap, SESSION_CAP_OPTIONS, type SessionCap } from './sessionCap';
 import { beginnerStartLine, beginnerWeekOneLine, isBeginnerStart, LADDER_CONSENT, WALK_JOG_LINE } from './beginnerStart';
 import { kindForShelter, SHELTER_ADVICE, type TrekShelter } from './trekShelter';
 
@@ -67,7 +68,7 @@ function directionOfStart(goal: StartGoalKind): DirectionId | undefined {
   return goal === 'fit' ? 'maintain' : (goal as DirectionId);
 }
 
-export type StartStep = 'goal' | 'target' | 'shelter' | 'race' | 'date' | 'days' | 'which' | 'strength' | 'beginner';
+export type StartStep = 'goal' | 'target' | 'shelter' | 'race' | 'date' | 'days' | 'which' | 'time' | 'strength' | 'beginner';
 
 // De vragen die bij dit doel horen, in volgorde: tocht of wedstrijd, de afstand alleen voor een
 // wedstrijd, de datum alleen met een doel. De beginnersvraag, behalve als je geschiedenis het al zegt
@@ -75,7 +76,7 @@ export type StartStep = 'goal' | 'target' | 'shelter' | 'race' | 'date' | 'days'
 export function startSteps(goal: StartGoalKind, hasGoal = false, hasHistory = false): StartStep[] {
   // A goal that is already there (set by hand before the first plan) stays as
   // it is: only the week is asked.
-  if (hasGoal) return ['days', 'which', 'strength'];
+  if (hasGoal) return ['days', 'which', 'time', 'strength'];
   const direction = isDirectionKind(goal);
   return [
     'goal',
@@ -84,7 +85,8 @@ export function startSteps(goal: StartGoalKind, hasGoal = false, hasHistory = fa
     // Een tocht vraagt waar je slaapt (docs/beslissingen/2026-11-14-keuzes-avond.md).
     ...(goal === 'trek' ? (['shelter'] as StartStep[]) : []),
     ...(direction ? [] : (['date'] as StartStep[])),
-    'days', 'which', 'strength',
+    // Hoeveel tijd per training (engine/sessionCap.ts, I-247): een bovengrens, net als de dagen.
+    'days', 'which', 'time', 'strength',
     ...(!hasHistory ? (['beginner'] as StartStep[]) : []),
   ];
 }
@@ -120,7 +122,15 @@ export interface StartAnswers {
   strengthSessions?: number;
   // De beginnersvraag: ja, nee, of niet gevraagd (dan Automatisch, engine/beginnerStart.ts).
   beginner?: boolean;
+  // Hoeveel tijd per training (engine/sessionCap.ts, I-247): 30 tot 90 minuten; leeg of 0 is geen vaste grens, het advies.
+  sessionCap?: number;
 }
+
+// De keuzes bij Hoeveel tijd heb je per training? 0 is Geen vaste grens, het advies.
+export const SESSION_CAP_CHOICES: { minutes: number; label: string; note?: string }[] = [
+  { minutes: 0, label: 'Geen vaste grens', note: 'De training is zo lang als je doel vraagt.' },
+  ...SESSION_CAP_OPTIONS.map((m) => ({ minutes: m, label: `Hoogstens ${m} minuten` })),
+];
 
 export const STRONGER_SESSIONS = [2, 3, 4];
 export const STRONGER_ADVICE = 3;
@@ -157,6 +167,8 @@ export interface FirstPlanSetup {
     // Met een doel: de rustige instap als je zei dat je weinig sportte (engine/calmStart.ts). Altijd mee: een nieuwe
     // start zonder dat antwoord haalt een oude instap weg.
     calmStart: string | undefined;
+    // De tijd per training (engine/sessionCap.ts, I-247). Altijd mee: een nieuwe start zonder grens haalt een oude weg.
+    sessionCap: SessionCap | undefined;
   };
   allowedDays: Weekday[];
   strategy: StrengthProgramStrategy | null;
@@ -259,6 +271,7 @@ export function buildFirstPlan(answers: StartAnswers, templates: SessionTemplate
   const beginner = !!direction && isBeginnerStart(beginnerAnswer ?? known.beginnerStart, known.logs ?? [], startDate);
   // Met een doel en Ja op de beginnersvraag: de eerste twee weken rustig (engine/calmStart.ts, I-242).
   const calm = !direction && !existing && answers.beginner === true;
+  const sessionCap = parseSessionCap(answers.sessionCap);
 
   const strengthIds = week.kept.filter(isStrengthTemplateId);
   const strategy: StrengthProgramStrategy | null = answers.strength && strengthIds.length > 0
@@ -287,6 +300,7 @@ export function buildFirstPlan(answers: StartAnswers, templates: SessionTemplate
       // Heel licht (het advies) hoort bij dit Akkoord: wandelen en dribbelen in de start (engine/beginnerStart.ts).
       ...(beginner ? [WALK_JOG_LINE, beginnerWeekOneLine(week.kept) ?? ''] : []),
       ...(calm ? [CALM_START_LINE] : []),
+      ...(sessionCap ? [`Elke training hoogstens ${sessionCap} minuten; een wedstrijd of test blijft zoals hij is.`] : []),
       ...(direction ? ['Je week bestaat uit kracht en lopen. Andere sporten die je doet tellen straks gewoon mee.'] : []),
       ...week.notes,
       // I-148: met een doel met een datum stemt het weekvoorschrift bij elke opening de vervolgweken af (een rustige
@@ -316,6 +330,7 @@ export function buildFirstPlan(answers: StartAnswers, templates: SessionTemplate
       // ook leeg: een nieuwe start vervangt wat een vorige start koos.
       startChoices: beginnerAnswer ? { beginnerStart: beginnerAnswer } : {},
       calmStart: calm ? startDate : undefined,
+      sessionCap,
     },
     allowedDays: answers.allowedDays.filter((d) => d >= 1 && d <= 7).map((d) => WEEKDAY_KEYS[d - 1]),
     strategy,
