@@ -100,17 +100,19 @@ function hrvSignal(value: number, base: number[]): MorningSignal | undefined {
   return { key: 'hrv', verdict: 'normaal', off: false, text: 'HRV normaal' };
 }
 
+// Woord en kleur komen uit één beslissing: een nacht onder de 6 uur is altijd "korter" en afwijkend,
+// ook als je eigen gemiddelde lager ligt (I-269). Alleen boven de 6 uur beslist het gemiddelde.
 function sleepSignal(minutes: number, base: number[]): MorningSignal {
   const short = minutes < SHORT_NIGHT_MINUTES;
-  if (base.length < MIN_BASELINE_DAYS) {
-    return short
-      ? { key: 'sleep', verdict: 'korter', off: true, text: `slaap ${sleepLabel(minutes)}, korter dan 6 uur` }
-      : { key: 'sleep', verdict: 'normaal', off: false, text: `slaap ${sleepLabel(minutes)}` };
+  const diff = base.length < MIN_BASELINE_DAYS ? 0 : Math.round(minutes - mean(base));
+  if (short) {
+    const text = diff <= -SLEEP_SAME ? `slaap ${sleepLabel(-diff)} korter dan normaal` : `slaap ${sleepLabel(minutes)}, korter dan 6 uur`;
+    return { key: 'sleep', verdict: 'korter', off: true, text };
   }
-  const diff = Math.round(minutes - mean(base));
-  if (diff <= -SLEEP_SAME) return { key: 'sleep', verdict: 'korter', off: short || diff <= -SLEEP_SHORTER_OFF, text: `slaap ${sleepLabel(-diff)} korter dan normaal` };
-  if (diff >= SLEEP_SAME) return { key: 'sleep', verdict: 'langer', off: short, text: `slaap ${sleepLabel(diff)} langer dan normaal` };
-  return { key: 'sleep', verdict: 'normaal', off: short, text: short ? `slaap ${sleepLabel(minutes)}, korter dan 6 uur` : 'slaap normaal' };
+  if (base.length < MIN_BASELINE_DAYS) return { key: 'sleep', verdict: 'normaal', off: false, text: `slaap ${sleepLabel(minutes)}` };
+  if (diff <= -SLEEP_SAME) return { key: 'sleep', verdict: 'korter', off: diff <= -SLEEP_SHORTER_OFF, text: `slaap ${sleepLabel(-diff)} korter dan normaal` };
+  if (diff >= SLEEP_SAME) return { key: 'sleep', verdict: 'langer', off: false, text: `slaap ${sleepLabel(diff)} langer dan normaal` };
+  return { key: 'sleep', verdict: 'normaal', off: false, text: 'slaap normaal' };
 }
 
 // De regel voor deze ochtend, of undefined als het horloge nog niets gaf of er te weinig eigen
