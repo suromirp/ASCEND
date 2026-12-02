@@ -188,9 +188,9 @@ export function bailPoint(p: Pick<RouteProposal, 'points'> & { repeatedShare?: n
 }
 
 // "Onderweg kun je hier afhaken: 1,2 km hemelsbreed terug." Hemelsbreed, want de weg terug kan langer zijn.
-// Op de kaart (de Briefing) een pictogram met het getal; de zin staat in het blad Route (besluit 2026-12-01-echte-lus.md).
+// Op de kaart (de Briefing) een ring (dezelfde als op de kaart) met het getal; de zin staat in het blad Route (besluit 2026-12-01-echte-lus.md).
 export function bailMark(b: BailPoint | undefined): string | undefined {
-  return b ? `\u21a9 ${km1(b.backM)}` : undefined;
+  return b ? km1(b.backM) : undefined;
 }
 
 export function bailLine(b: BailPoint | undefined): string | undefined {

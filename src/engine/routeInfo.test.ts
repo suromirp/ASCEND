@@ -168,7 +168,7 @@ describe('afhaken (I-118)', () => {
     expect(b.backM).toBeGreaterThan(0);
     expect(bailLine(b)).toMatch(/^Onderweg kun je hier afhaken: \d+,\d km hemelsbreed terug\.$/);
     // Op de kaart in de Briefing hetzelfde getal als pictogram, zonder zin (I-261 stap 6).
-    expect(bailMark(b)).toBe(`\u21a9 ${bailLine(b)!.match(/(\d+,\d km)/)![1]}`);
+    expect(bailMark(b)).toBe(bailLine(b)!.match(/(\d+,\d km)/)![1]);
     expect(bailMark(undefined)).toBeUndefined();
   });
 

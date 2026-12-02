@@ -828,6 +828,8 @@ export const loopBandOf = (target: Pick<RouteTarget, 'loopBand'>): number => res
 export const loopRepeatOf = (target: Pick<RouteTarget, 'loopRepeat'>): number => resolveLoopRepeat(target.loopRepeat);
 // Meer dan dit deel naast de afstand: geen Rondje aanbieden, Heen en weer wordt het voorstel (met een knop).
 export const LOOP_FAR = 0.25;
+// Meer dan dit deel dubbel gelopen is geen lus meer maar heen en terug (routeSheet.ts#loopLines, betterLoop).
+export const LOOP_HALF = 0.25;
 // De richtingen zonder kaart, in deze volgorde (0 is noord).
 export const LOOP_DIRECTIONS = [0, 120, 240] as const;
 // Zo ver van het midden van de cirkel telt een pad op de kaart mee voor de richting (deel van de straal).
@@ -898,14 +900,18 @@ interface LoopTry {
   repeat: number;
   order: number;
 }
-// De keuze tussen pogingen: eerst schoon, dan binnen de band, dan het kleinste verschil met de training (afstand en,
+// De keuze tussen pogingen (I-266): eerst een echte lus (schoon, of hooguit LOOP_HALF dubbel; heen en terug is geen lus),
+// dan binnen de band (ook als een schonere lus erbuiten ligt: de band stuurt de keuze), dan schoon, dan het kleinste verschil met de training (afstand en,
 // als de training hoogtemeters vraagt, het stijgen: missScore), dan het minste dubbel buiten de aanloop, dan de eerste
 // poging. Dat laatste maakt de keuze vast.
+const isRealLoop = (t: LoopTry): boolean => t.clean || ((t.p.deadEnds ?? 0) === 0 && t.repeat <= LOOP_HALF);
 export function betterLoop(a: LoopTry, b: LoopTry | undefined, target: RouteTarget, lean: AscentLean = 'exact'): boolean {
   if (!b) return true;
-  if (a.clean !== b.clean) return a.clean;
+  const realA = isRealLoop(a);
+  if (realA !== isRealLoop(b)) return realA;
   const inA = withinLoopBand(a.p, target);
   if (inA !== withinLoopBand(b.p, target)) return inA;
+  if (a.clean !== b.clean) return a.clean;
   const off = missScore(a.p, target, lean) - missScore(b.p, target, lean);
   if (Math.abs(off) > 1e-9) return off < 0;
   if (Math.abs(a.repeat - b.repeat) > 1e-9) return a.repeat < b.repeat;
