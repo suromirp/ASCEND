@@ -11,13 +11,6 @@ Hoogste code: I-295. Een nieuw punt krijgt het volgende nummer (zet het getal hi
 - [I-295] (2 december, eigenaar) Soorten krachtschema's kiezen en bladeren. Eigenaar: verschillende soorten workouts kunnen selecteren, advies op het aantal dagen dat je kiest ("je kan beter dit doen"), en door schema's heen kunnen bladeren. Nu is de split-keuze in StrengthProgramWizard alleen een label (`utils/splitLabel.ts`): de oefeningen blijven de vier vaste sessies uit `data/defaultProgram.ts`. Advies: bouwen bovenop I-240 (Forge stelt sessies samen uit regels; een split is dan een set regels), niet als losse catalogus vaste schema's. Advies per dagen: 2 hele lichaam, 3 hele lichaam, 4 boven/onder, 5-6 duwen/trekken/benen of boven/onder plus; altijd als voorstel met Akkoord. Samen met I-238 en I-240 vervolg in ronde 6 (Forge slim), opus.
 - [I-293] (2 december, Warden ronde 5, rest van I-291) Het blad Zo train je (TrainingGuideSheet, via SessionHeader) toont nog `template.exercises.length` ("7 oefeningen") waar kaart en Forge er 3 tonen; geef het `forgeShownCount` mee. Ook: de kaart rekent met de volle variant zonder concept.
 - [I-294] (2 december, Warden ronde 5, rest van I-290) ProposalSheet rekent met het programma van voor Akkoord; geef `pending.plan.input.program` mee, zodat een verschoven rij bij een nieuw programma dezelfde minuten toont als Week erna.
-- [I-290] (2 december, Lookout ronde 4, rest van I-264) Het voorstelblad "Zo ziet je eerste week eruit" toont kracht 75 minuten, Week na Akkoord 35 en 45. Het voorstel moet tonen wat er na Akkoord staat (calmStrengthCap ook in het voorstel). Voorrang in ronde 5.
-- [I-291] (2 december, Lookout ronde 4) De Vandaag-kaart zegt "35 minuten, 7 oefeningen" terwijl Forge door de tijdsgrens 3 laat staan; de kaart telt na `capSlots`.
-- [I-292] (2 december, Lookout ronde 4, randgeval) Bij een log met één oefening opent "Dit was eigenlijk" meteen de kiezer, zodat een verouderde correctie (Geldt niet meer, Terugzetten) niet te zien is.
-- [I-286] (2 december, Warden ronde 4, rest van I-246) Doeltijd: "1:45" bij een halve marathon geeft "minder dan 5 minuten"; vraag "Bedoel je 1:45:00?" en zet een grens per afstand in `parseRaceTime`. Ook: RaceTimeField volgt een nieuwe waarde niet (key op de waarde).
-- [I-287] (2 december, Warden ronde 4, rest van I-246) Een snelkeuzedoel dat naar 10 km gaat houdt de naam "Halve marathon"; "Marathon" en "Hele marathon" door elkaar. Eén naam per afstand.
-- [I-288] (2 december, Warden ronde 4, rest van I-264) `CALM_START_LINE` (calmStart.ts) noemt kracht 35 en 45 minuten en de ladder niet; het eerste voorstel zegt dus minder dan Week doet.
-- [I-289] (2 december, Warden ronde 4, rest van I-252) Scantest dat alleen de planner `TrainingPrescriptionsRepo` schrijft, met een valkuil in docs/werkbriefjes/planning.md.
 - [I-285] (2 december, Sherpa ronde 4, rest van I-254) Oefeningnamen in Forge en Ruilen zijn grotendeels Engels (161 oefeningen in data/exercises.ts, Nederlandse aliassen bestaan). Vertalen als eigen opdracht; zoeken op oude naam moet blijven werken.
 - [I-284] (2 december, Sherpa ronde 4, rest van I-246, keuze eigenaar) "10 km zonder wandelen" en "800 hoogtemeter" als doel: elk doel is nu een gebeurtenis met datum; een prestatiedoel zonder datum vraagt een nieuwe doelsoort, voortgang en planner. Advies: nu niet bouwen; wie het wil kiest een wedstrijd of trailrun met een eigen datum. Zonder antwoord geldt het advies.
 - [I-283] (2 december, Lookout ronde 3, Mag) Lichaam-kaart "Hoe voelt je lijf? Je meldde pijn aan je knie" blijft staan na antwoord op de ochtendvraag en het pijnvoorstel. Overwegen hem na een antwoord die dag zachter of weg te laten.
@@ -75,6 +68,13 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-289] Scantest dat alleen de planner TrainingPrescriptionsRepo schrijft, met een valkuil in… (03 december, 9518ad0)
+- [I-287] Een snelkeuzedoel dat naar 10 km gaat houdt de naam "Halve marathon"; "Marathon" en "Hele marathon"… (03 december, 9518ad0)
+- [I-286] Doeltijd (03 december, 9518ad0)
+- [I-292] Bij een log met één oefening opent "Dit was eigenlijk" meteen de kiezer, zodat een verouderde… (03 december, 9518ad0)
+- [I-291] De Vandaag-kaart zegt "35 minuten, 7 oefeningen" terwijl Forge door de tijdsgrens 3 laat staan; de… (03 december, 9518ad0)
+- [I-288] CALM_START_LINE noemt kracht 35 en 45 minuten en de ladder niet; het eerste voorstel zegt dus… (03 december, 9518ad0)
+- [I-290] Het voorstelblad "Zo ziet je eerste week eruit" toont kracht 75 minuten, Week na Akkoord 35 en 45 (03 december, 9518ad0)
 - [I-241] Nazorg Dit was eigenlijk (02 december, 8f8df45)
 - [I-254] Forge voor een beginner (02 december, 8f8df45)
 - [I-246] Doel en tijd (02 december, 8f8df45)
