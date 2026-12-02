@@ -322,6 +322,10 @@ describe('de naam volgt de afstand (I-246)', () => {
       expect(ten.name).toBe('10 km wedstrijd');
       expect(ten.marathonSlot).toBe(true);
     }
+    // Het formulier geeft bij aanpassen de oude naam mee (GoalFormSheet); dat is geen eigen naam.
+    const slot = race('Halve marathon', { marathonSlot: true });
+    expect(applyGoalEdit(slot, { details: { variant: '10k' }, date: slot.targetDate, name: 'Halve marathon', now: NOW }).name).toBe('10 km wedstrijd');
+    expect(applyGoalEdit(slot, { details: { variant: '10k' }, date: slot.targetDate, name: 'Stadsloop', now: NOW }).name).toBe('Stadsloop');
   });
 
   it('een eigen naam op een snelkeuzedoel blijft', () => {

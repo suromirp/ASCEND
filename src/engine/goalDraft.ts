@@ -317,7 +317,8 @@ export function applyGoalEdit(goal: TrainingGoal, input: EditInput): TrainingGoa
       requirements = requirements.filter((_, i) => i !== at);
     }
   }
-  const typed = input.name.trim();
+  // Het formulier vult bij aanpassen de oude naam in; alleen een andere naam is zelf getypt (Lookout ronde 5).
+  const typed = input.name.trim() === goal.name ? '' : input.name.trim();
   let name = typed || goal.name;
   // Een naam die de afstand volgde (de standaardnaam, of die van de snelkeuze) volgt hem ook na het aanpassen.
   if (!typed && kind === 'run_race' && details.distanceKm !== undefined) {
