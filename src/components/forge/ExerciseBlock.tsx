@@ -251,7 +251,7 @@ export const ExerciseBlock = memo(function ExerciseBlock({
           {painHint && (
             <div className="mt-1.5 flex items-center gap-2 border-l-2 pl-2" style={{ borderColor: 'var(--color-warning)' }} data-testid="forge-klachthint">
               <p className="min-w-0 flex-1 text-xs leading-snug" style={{ color: 'var(--color-ink)' }}>{painHint.text}</p>
-              <TextButton onClick={() => act.swapSheet(ex.slot)} size="xs" className="shrink-0" aria-label={`Ruilen, ${ex.name}`}>Ruilen</TextButton>
+              <TextButton tone="dim" onClick={() => act.swapSheet(ex.slot)} size="xs" className="shrink-0" aria-label={`Ruilen, ${ex.name}`}>Ruilen</TextButton>
             </div>
           )}
           {calibrationLine && (
