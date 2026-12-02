@@ -7,8 +7,10 @@
 // de start) wordt wat het systeem plande rustig: geen intervallen, geen heuvelintervallen, geen tempoloop en geen
 // testloop; de zaterdag wordt een herstelloop, de plek van de tempoloop of de test een rustige duurloop, en de lange
 // duurloop is hoogstens zo lang als de langste sessie van de beginnersladder in die week (data/beginnerLadder.ts:
-// 30 en 35 minuten). Wat jij zelf vastzette, een wedstrijd en wat al gelogd is blijven zoals ze zijn. Na de twee
-// weken loopt het plan zoals het was; de testloop vier weken voor de race blijft het meetpunt.
+// 30 en 35 minuten), en kracht hoogstens de krachtminuten van die ladder (35 en 45, I-264). Wat jij zelf vastzette,
+// een wedstrijd en wat al gelogd is blijven zoals ze zijn. Na de twee weken loopt het plan zoals het was, behalve de
+// lange duurloop: die groeit zonder log hoogstens 10 procent per week vanaf 35 (I-264,
+// docs/beslissingen/2026-12-02-rustige-instap-opbouw.md); de testloop vier weken voor de race blijft het meetpunt.
 //
 // Een register, zoals de duurregisters (engine/substitutions.ts): de planningsronde, het voorbeeld van een voorstel
 // en de opening zien hetzelfde (Warden Planning punt 3).
@@ -62,6 +64,31 @@ export function calmTemplateFor(templateId: string): string {
 export function calmLongRunCap(templateId: string, week: number): number | undefined {
   if (templateId !== LONG_RUN) return undefined;
   return BEGINNER_LADDER[Math.min(week, BEGINNER_LADDER.length - 1)].longMinutes.value;
+}
+
+// Na de instap (I-264, docs/beslissingen/2026-12-02-rustige-instap-opbouw.md): de week na de instap waarin een datum
+// valt (0 is de eerste week erna), of niets. De lange duurloop groeit daar vanaf de laatste grens van de instap.
+export function weeksAfterCalm(start: string | undefined, date: string): number | undefined {
+  if (!start) return undefined;
+  const end = addDays(start, 7 * CALM_START_WEEKS);
+  return date < end ? undefined : Math.floor(daysBetween(end, date) / 7);
+}
+
+// De grens van de lange duurloop na de instap, zonder log dat meetelt: vanaf de laatste grens van de instap elke week
+// één stap (`step`, de rem van 10 procent in engine/substitutions.ts). Tot het plan het niet meer raakt.
+export function calmLongRunAfter(templateId: string, date: string, step: (minutes: number) => number): number | undefined {
+  const after = weeksAfterCalm(calmStart, date);
+  if (templateId !== LONG_RUN || after === undefined) return undefined;
+  let cap = calmLongRunCap(LONG_RUN, CALM_START_WEEKS - 1)!;
+  for (let week = 0; week <= after; week++) cap = step(cap);
+  return cap;
+}
+
+// Kracht in de rustige weken (I-264): hoogstens de minuten van de beginnersladder in die week (35 en 45).
+export function calmStrengthCap(type: string, date: string): number | undefined {
+  const week = calmWeekOf(calmStart, date);
+  if (type !== 'strength' || week === undefined) return undefined;
+  return BEGINNER_LADDER[Math.min(week, BEGINNER_LADDER.length - 1)].strengthMinutes.value;
 }
 
 // De zin in het eerste voorstel bij de rustige instap (engine/firstPlan.ts).

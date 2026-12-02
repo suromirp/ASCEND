@@ -1,12 +1,14 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { runBootMigrations } from './bootMigrations';
-import { wipeAllData, syncProgramHorizon, PlannedSessionsRepo, SessionTemplatesRepo, SettingsRepo } from './database';
+import { wipeAllData, syncProgramHorizon, PlannedSessionsRepo, ProgramsRepo, SessionTemplatesRepo, SettingsRepo } from './database';
+import { plannedMinutesOf } from '../engine/substitutions';
+import { BEGINNER_LADDER } from '../data/beginnerLadder';
 import { applyHorizonPlanNow, computeHorizonPlan, type HorizonChangeInput } from './horizonPlan';
 import { buildFirstPlan, defaultAnswers, startSteps, type StartAnswers } from '../engine/firstPlan';
 import { CALM_HARD_TEMPLATES, CALM_START_LINE, parseCalmStart } from '../engine/calmStart';
 import { primePlanningRegisters } from '../state/planningSync';
 import { migrateCalmStart } from './migrations';
-import { addDays } from '../utils/dates';
+import { addDays, mondayOfWeek } from '../utils/dates';
 
 // I-242 (testrapporten 1 december): een beginner of terugkeerder met een doel kreeg in week 1 heuvelintervallen, een
 // Testloop 5 km op dag 2 of 8 en een lange duurloop van 50 minuten. Invariant: wie in de start Ja zegt op de
@@ -92,6 +94,51 @@ describe('I-242: de rustige instap met een doel', () => {
     expect((await firstTwoWeeks()).filter((r) => CALM_HARD_TEMPLATES.has(r.id))).toEqual([]);
     const later = (await PlannedSessionsRepo.getAll()).filter((s) => s.scheduledDate >= addDays(START, 14) && s.scheduledDate < addDays(START, 42));
     expect(later.some((s) => CALM_HARD_TEMPLATES.has(s.templateId))).toBe(true);
+  });
+
+  // I-264 (Lookout, 1 december): na de instap sprong de lange duurloop van 35 naar 70 minuten in week 3, en kracht
+  // bleef 75 minuten in de rustige weken. Invariant: zonder log groeit de lange duurloop na de instap hoogstens één stap
+  // van 10 procent per week (op 5 minuten, minstens 5 erbij, docs/beslissingen/2026-11-15-beginner-tien-procent.md),
+  // en kracht volgt in de rustige weken de minuten van de beginnersladder (docs/beslissingen/2026-12-02-rustige-instap-opbouw.md).
+  async function minutesByWeek(kind: (templateId: string, type: string) => boolean): Promise<Map<string, number>> {
+    const templates = await SessionTemplatesRepo.getAll();
+    const program = (await ProgramsRepo.getAll())[0];
+    await primePlanningRegisters();
+    const out = new Map<string, number>();
+    for (const s of await PlannedSessionsRepo.getAll()) {
+      const t = templates.find((x) => x.id === s.templateId);
+      if (!t || s.status === 'skipped' || !kind(t.id, t.type) || s.scheduledDate < START) continue;
+      const week = mondayOfWeek(s.scheduledDate);
+      out.set(week, Math.max(out.get(week) ?? 0, plannedMinutesOf(s, t, program)));
+    }
+    return new Map([...out].sort(([a], [b]) => a.localeCompare(b)));
+  }
+
+  for (const [race, goalDate] of [['half', '2027-04-25'], ['full', '2027-06-27']] as const) {
+    it(`I-264 ${race}: na de instap groeit de lange duurloop per week, geen sprong naar het plan`, async () => {
+      await firstPlan({ ...defaultAnswers('race'), race, goalDate, daysPerWeek: 4, beginner: true });
+      const weeks = [...(await minutesByWeek((id) => id === 'tpl_long_run'))].filter(([w]) => w < addDays(START, 7 * 10));
+      expect(weeks.length).toBeGreaterThan(5);
+      // Elke week één stap vanaf 35; een lichtere week van het plan zet de ladder niet terug.
+      let cap = 35;
+      for (const [week, minutes] of weeks.filter(([w]) => w >= addDays(START, 14))) {
+        cap = Math.max(Math.round((cap * 1.1) / 5) * 5, cap + 5);
+        expect(minutes, week).toBeLessThanOrEqual(cap);
+      }
+      expect(weeks.find(([w]) => w === addDays(START, 14))?.[1]).toBe(40);
+    });
+  }
+
+  it('I-264: kracht in de rustige weken hoogstens de minuten van de beginnersladder', async () => {
+    await firstPlan({ ...defaultAnswers('race'), race: 'half', goalDate: '2027-04-25', daysPerWeek: 4, beginner: true });
+    const weeks = await minutesByWeek((_id, type) => type === 'strength');
+    expect(weeks.get(START)).toBeLessThanOrEqual(BEGINNER_LADDER[0].strengthMinutes.value);
+    expect(weeks.get(addDays(START, 7))).toBeLessThanOrEqual(BEGINNER_LADDER[1].strengthMinutes.value);
+  });
+
+  it('I-264: met Nee blijft kracht het gewone plan', async () => {
+    await firstPlan({ ...defaultAnswers('race'), race: 'half', goalDate: '2027-04-25', daysPerWeek: 4, beginner: false });
+    expect((await minutesByWeek((_id, type) => type === 'strength')).get(START)).toBeGreaterThan(BEGINNER_LADDER[1].strengthMinutes.value);
   });
 
   it('het voorstel zegt het', () => {
