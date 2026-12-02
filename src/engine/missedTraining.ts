@@ -43,6 +43,10 @@ const MISSED_DAYS: readonly MissedDays[] = [1, 2, 3];
 // wat ouder is, verdwijnt overal vanzelf (de kaart, het koppelvoorstel), ook op een racedag
 // (docs/beslissingen/2026-11-14-vakantie-en-ziek-niet-gemist.md).
 export const MISSED_MAX_AGE_DAYS = 7;
+// De vraag Niet gedaan? zelf staat hoogstens zoveel dagen (vanaf de dag dat hij komt), en niet meer zodra dezelfde
+// training weer aan de beurt is (docs/beslissingen/2026-12-02-niet-gedaan-kort.md). Daarna blijft de training gemist
+// zonder kaart; een koppelvoorstel voor een log van je horloge houdt het venster van een week.
+export const MISSED_ASK_DAYS = 2;
 // Een log zo ver van de geplande dag (ervoor of erna) kan bij die training horen.
 const LINK_WINDOW_DAYS = 2;
 
@@ -278,7 +282,10 @@ export function planMissed(input: MissedInput): MissedPlan {
   const due = open.filter((m) => !links.has(m.session.id) && !beforePauseIds.has(m.session.id) && !taperIds.has(m.session.id) && age(m.session) >= settings.days && !memory.auto.includes(m.session.id) && !m.session.leave);
   const autoSkip = settings.choice === 'auto' ? due.filter(freeToSkip) : [];
   const autoIds = new Set(autoSkip.map((m) => m.session.id));
-  const asks = settings.choice === 'off' ? [] : due.filter((m) => !autoIds.has(m.session.id) && !memory.notNow.includes(m.session.id));
+  // De vraag is kort (I-251): hoogstens MISSED_ASK_DAYS dagen, en niet meer als dezelfde training weer aan de beurt was.
+  const nextCame = (m: MissedSession) => input.plannedSessions.some((s) => s.id !== m.session.id && s.status !== 'skipped' && s.templateId === m.session.templateId && s.scheduledDate > m.session.scheduledDate && s.scheduledDate <= today);
+  const askable = (m: MissedSession) => age(m.session) < settings.days + MISSED_ASK_DAYS && !nextCame(m);
+  const asks = settings.choice === 'off' ? [] : due.filter((m) => !autoIds.has(m.session.id) && !memory.notNow.includes(m.session.id) && askable(m));
 
   // Eén kaart tegelijk, de oudste training eerst. Na Niet nu vandaag niets meer.
   let item: MissedItem | undefined;

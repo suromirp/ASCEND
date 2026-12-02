@@ -20,13 +20,18 @@ export function checkInFor(date: string, checkIns: MorningCheckIn[] | undefined)
 
 // The spot that hurt most recently in the last 14 days, with its last score:
 // asked again in the morning (does it settle by the next morning?).
-export function recentPainSpot(today: string, logs: SessionLog[]): { area: string; lastScore: number; date: string } | undefined {
+// Met `checkIns`: een plek die je op een eerdere ochtend na dat log al beantwoordde (`spot` met dezelfde plek)
+// wordt niet nog eens gevraagd (I-251); nieuwe pijn bij een later log brengt de vraag terug. Vandaag zelf blijft
+// hij staan, zodat Wijzigen werkt.
+export function recentPainSpot(today: string, logs: SessionLog[], checkIns?: MorningCheckIn[]): { area: string; lastScore: number; date: string } | undefined {
   const since = addDays(today, -PAIN_WINDOW_DAYS);
   const recent = logs
     .filter((l) => l.completedDate >= since && l.completedDate <= today && painReports(l).length > 0)
     .sort((a, b) => b.completedDate.localeCompare(a.completedDate))[0];
   if (!recent) return undefined;
   const top = [...painReports(recent)].sort((a, b) => b.score - a.score)[0];
+  const answered = (checkIns ?? []).some((c) => c.date > recent.completedDate && c.date < today && c.spot?.area.toLowerCase() === top.area.toLowerCase());
+  if (answered) return undefined;
   return { area: top.area, lastScore: top.score, date: recent.completedDate };
 }
 

@@ -102,8 +102,9 @@ export function tooLightAdvice(inputs: AdviceInputs, templateById: Map<string, S
 // Trigger: an open pain (soreness and stiffness never block) on a leg area noted in the last 14 days. Rule:
 // ASCEND adds nothing heavy for the legs; the user picks the short variant
 // or skips. Effect: a hint naming this week's leg-heavy sessions.
-export function injuryAdvice(inputs: AdviceInputs, templateById: Map<string, SessionTemplate>): Advice[] {
-  const leg = inputs.injuries.find((i) => !i.resolvedDate && !isSoreness(i) && daysBetween(i.date, inputs.asOf) <= 14 && LEG_BODY_PARTS.some((p) => i.bodyPart.toLowerCase().includes(p)));
+// `skip`: klachten die al een beantwoord of openstaand voorstel van PAIN-SPOT hebben (I-263, I-243): geen tweede stem.
+export function injuryAdvice(inputs: AdviceInputs, templateById: Map<string, SessionTemplate>, skip: ReadonlySet<string> = new Set()): Advice[] {
+  const leg = inputs.injuries.find((i) => !skip.has(i.id) && !i.resolvedDate && !isSoreness(i) && daysBetween(i.date, inputs.asOf) <= 14 && LEG_BODY_PARTS.some((p) => i.bodyPart.toLowerCase().includes(p)));
   if (!leg) return [];
   const upcoming = inputs.plannedSessions
     .filter((s) => s.status !== 'skipped' && s.scheduledDate >= inputs.asOf && daysBetween(inputs.asOf, s.scheduledDate) <= 6)

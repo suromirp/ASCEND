@@ -11,7 +11,10 @@
 import { isShortTraining } from './shortTraining';
 import type { WeeklyHealthCheck } from '../models/checkIn';
 import { significantPain } from './pain';
+import { complaintPart, sameSpot } from './painComplaint';
+import { isSoreness } from './injuryKind';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
+import type { InjuryNote } from '../models/injury';
 import type { Program } from '../models/program';
 import type { PlanChangeProposal } from '../models/planChange';
 import { addDays, mondayOfWeek, resolveProgramWeek } from '../utils/dates';
@@ -61,6 +64,9 @@ export interface WeekReview {
   keyName?: string; // de naam van die sleuteltraining
   heavier: number; // trainings that felt harder than planned
   pain: string[]; // "knie 2 keer", from what you ticked after a training
+  // Alle pijn hierboven staat al als klacht op Lichaam (I-251): dan zegt de terugblik dat, en vraagt hij niet om melden.
+  // Ontbreekt of false: er is pijn die Lichaam nog niet kent, of de klachten waren niet bekend.
+  painKnown?: boolean;
   lighter: number;
   avgRpe?: number;
   // Minuten rustig en hard (engine/weekEffort.ts), in plaats van een gemiddelde zwaarte.
@@ -136,6 +142,8 @@ interface ReviewInputs {
   // Wat de sleuteltraining is (engine/keySession.ts#keyFocusOf), dezelfde als op Ascend en bij het inhalen.
   // Zonder: de lange duurloop of de bergtocht.
   keyFocus?: KeyFocus;
+  // De klachten op Lichaam: pijn uit een log die daar al staat, vraagt de terugblik niet nog eens te melden (I-251).
+  injuries?: InjuryNote[];
 }
 
 // The key sessions are those of engine/keySession.ts, for the goal on top of Ascend or the direction.
@@ -253,6 +261,9 @@ export function buildWeekReview(inputs: ReviewInputs): WeekReview | null {
   const painCount = new Map<string, number>();
   for (const l of weekLogs) for (const { area: a } of significantPain(l)) painCount.set(a, (painCount.get(a) ?? 0) + 1);
   const pain = [...painCount.entries()].sort((a, b) => b[1] - a[1]).map(([a, n]) => `${a.toLowerCase()}${n > 1 ? ` ${n} keer` : ''}`);
+  const painKnown = inputs.injuries
+    ? painCount.size > 0 && [...painCount.keys()].every((a) => inputs.injuries!.some((n) => !isSoreness(n) && n.date <= weekEnd && (!n.resolvedDate || n.resolvedDate > weekEnd) && sameSpot(n, complaintPart(a), undefined)))
+    : undefined;
   const avgRpe = rpes.length > 0 ? Math.round((rpes.reduce((a, b) => a + b, 0) / rpes.length) * 10) / 10 : undefined;
 
   // Next week: phase, what it asks, the key session.
@@ -323,7 +334,9 @@ export function buildWeekReview(inputs: ReviewInputs): WeekReview | null {
     advice.push(`${byId.get(repeated)?.name} viel twee weken op rij weg. Past een andere dag beter? Verplaats hem in Week, dan houdt je planning er rekening mee.`);
   }
   if ([...painCount.values()].some((n) => n >= 2) && advice.length < 3) {
-    advice.push('Dezelfde plek deed deze week meer dan eens pijn. Meld het bij Lichaam, dan houdt je planning er rekening mee, en bouw volgende week niet verder op.');
+    advice.push(painKnown
+      ? 'Dezelfde plek deed deze week meer dan eens pijn. Het staat bij Lichaam, daar houdt je planning er rekening mee. Bouw volgende week niet verder op.'
+      : 'Dezelfde plek deed deze week meer dan eens pijn. Meld het bij Lichaam, dan houdt je planning er rekening mee, en bouw volgende week niet verder op.');
   }
   // The weekly question (OSTRC-style): what the answer means for next week.
   if (weeklyCheck && weeklyCheck.trouble !== 'geen') {
@@ -373,6 +386,7 @@ export function buildWeekReview(inputs: ReviewInputs): WeekReview | null {
     keyName: weekKey ? byId.get(weekKey.templateId)?.name : undefined,
     heavier,
     pain,
+    ...(painKnown === undefined ? {} : { painKnown }),
     lighter,
     avgRpe,
     effort,

@@ -128,7 +128,7 @@ function TodayContent() {
   const isMorning = new Date().getHours() < 12;
   const morningCardVisible = useMorningCardVisible();
   // Of de rijen van Je dag er staan, met dezelfde regels als de rijen zelf.
-  const checkInRow = useCheckInRow({ painOnly: morningCheckInMode(settings.overviews, today, sessionLogs) === 'pain_only', hideTodo: morningCardVisible });
+  const checkInRow = useCheckInRow({ painOnly: morningCheckInMode(settings.overviews, today, sessionLogs, settings.morningCheckIns) === 'pain_only', hideTodo: morningCardVisible });
   const weightRow = useWeightRow();
   const journeyRow = useJourneyRow();
   // Hoe ging het? na een training die je horloge afvinkte: een rij bovenaan Je dag (engine/afterRun.ts).
@@ -357,7 +357,7 @@ function TodayContent() {
   );
 
   // De rijen van Je dag, elk met of hij af is; de volgorde en de grens van vier doet engine/yourDay.ts.
-  const checkInMode = morningCheckInMode(settings.overviews, today, sessionLogs);
+  const checkInMode = morningCheckInMode(settings.overviews, today, sessionLogs, settings.morningCheckIns);
   const yourDayItems: YourDayEntry[] = [];
   if (watchQuestion) {
     const t = watchQuestion.template;
