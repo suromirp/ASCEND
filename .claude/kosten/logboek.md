@@ -777,3 +777,6 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-02 | Warden ronde 2 (ROOD, daarna hersteld) | Warden | opus | 136k | 8 min | STRENGTH_PRIORITY, besluit herschreven |
 | 2026-12-02 | Lookout ronde 2 (STUK, daarna hersteld) | Lookout | sonnet | 167k | 21 min | sessionCap voorstel en instelling |
 | 2026-12-02 | Sherpa Planning herstel Lookout | Sherpa | opus | 131k, 64 tools | 24 min | voorstel toont grens; instelling als voorstel |
+| 2026-12-02 | Sherpa I-270 stap 2, I-272 (videolinks opwarmen) | Sherpa | sonnet | 124k, 48 tools | 29 min | 21 links via oEmbed gecontroleerd |
+| 2026-12-02 | Sherpa I-273, I-274, I-260 (klein) | Sherpa | sonnet | 194k, 101 tools | 31 min | teller naar I-281 |
+| 2026-12-02 | Sherpa I-263, I-251 (pijnvragen) | Sherpa | sonnet | 207k, 66 tools | 47 min | besluit niet-gedaan kort |

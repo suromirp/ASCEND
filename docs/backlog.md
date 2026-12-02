@@ -7,7 +7,9 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-280. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-282. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+- [I-282] (2 december, Sherpa ronde 3, Mag) Opwarmvideo's die maar half passen: Fiets (sportschoolketen, geen kliniek), Armen zwaaien en marcheren (alleen armzwaaien), Knie naar de muur (de test), Squat met pauze (zonder pauze). Beter vervangen als er een betere bron is.
+- [I-281] (2 december, rest van I-260) Teller "1 van 4 trainingen" telt de duurloop mee: niet gevonden welke teller de testpersoon bedoelde (Kracht in adviceLoad telt al alleen kracht; Weekterugblik telt bewust alle sporten). Eerst het scherm vinden, dan pas veranderen.
 - [I-280] (2 december, Sherpa ronde 2 dec, advies: niet doen) Instellingen op 360 px: bij een korte titel valt het midden van de rij binnen het i-knopje (44x44, x 140 tot 184). Oplossen betekent de i in alle instellingsrijen verplaatsen. Zonder antwoord blijft het zo.
 - [I-279] (2 december, Lookout ronde 2 dec, Mag) Lang drukken op de afhaakring in Rondje is op touch niet te demonstreren (ring niet focusbaar). Nagaan of de uitleg ook zonder lang drukken bereikbaar is.
 - [I-278] (2 december, Warden ronde 2 dec, Mag) Het krachtdeel van I-247 (inhoud passend maken binnen de tijd, niet alleen begrenzen) hoort bij I-240.

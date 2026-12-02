@@ -99,7 +99,7 @@ export function MorningCard() {
   const scrollToAdvice = useScrollToAdvice();
   const { stats, heading, line } = morningCardView(reading, { sleepExpected: sleepOn, linked });
   const suggested = prefill.legs;
-  const spot = recentPainSpot(today, sessionLogs);
+  const spot = recentPainSpot(today, sessionLogs, settings.morningCheckIns);
   const answered = checkInFor(today, settings.morningCheckIns);
   const fold = () => {
     foldFrom.current = gevolgRef.current?.getBoundingClientRect().height ?? 0;
