@@ -50,10 +50,12 @@ describe('oefening erbij in Forge', () => {
     expect(questionAfterSave(true, false, ...args)?.fits.map((e) => e.id)).toEqual(['face-pull']);
   });
 
-  it('de knop: pictogram en één woord, tikdoel 44 px, zonder hoofdletters', () => {
+  it('de knop: volle rij met rand, tikdoel minstens 44 px, zonder hoofdletters', () => {
     const html = renderToStaticMarkup(createElement(AddExtraButton, { onClick: () => undefined }));
-    expect(html).toContain('min-h-[44px]');
-    expect(html).toContain('Oefening');
+    expect(html).toContain('min-h-[48px]');
+    expect(html).toContain('Oefening erbij');
     expect(html).not.toContain('uppercase');
+    expect(html).toContain('w-full');
+    expect(html).toContain('border');
   });
 });

@@ -267,7 +267,7 @@ export function RirSheet({ words, target, current, assumed, onPick, onClose }: {
 
 // Kleiner maken (de terugknop) en Afronden staan in de kop van de training, niet nog eens hier
 // (docs/beslissingen/2026-11-26-forge-herinrichting-rest.md).
-export function WorkoutMenuSheet({ name, readOnly, preview, paused, hasGuide, layoutPaged, onTogglePause, onLayout, onGuide, onSettings, onDiscard, onClose }: {
+export function WorkoutMenuSheet({ name, readOnly, preview, paused, hasGuide, layoutPaged, onTogglePause, onLayout, onGuide, onAddExtra, onSettings, onDiscard, onClose }: {
   name: string;
   readOnly: boolean;
   preview: boolean;
@@ -277,6 +277,8 @@ export function WorkoutMenuSheet({ name, readOnly, preview, paused, hasGuide, la
   onTogglePause: () => void;
   onLayout: (paged: boolean) => void;
   onGuide: () => void;
+  // Oefening erbij; afwezig als het niet kan.
+  onAddExtra?: () => void;
   // Het blad Instellen met de Forge-keuzes voor tijdens het trainen (I-34, components/forge/ForgeSettingsSheet.tsx).
   onSettings: () => void;
   onDiscard: () => void;
@@ -291,6 +293,7 @@ export function WorkoutMenuSheet({ name, readOnly, preview, paused, hasGuide, la
               <MenuRow icon="pauze" title={paused ? 'Verder' : 'Pauzeren'} sub={paused ? 'De klok loopt weer.' : 'De klok staat stil tot je verder gaat.'} onClick={() => { onTogglePause(); close(); }} />
             </>
           )}
+          {onAddExtra && <MenuRow icon="plus" title="Oefening erbij" sub="Alleen vandaag. Je plan blijft zoals het is." onClick={() => { close(); onAddExtra(); }} />}
           <MenuRow
             title="Een oefening per scherm"
             sub="Opzij vegen van oefening naar oefening. Uit zet ze onder elkaar."

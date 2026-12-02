@@ -854,7 +854,7 @@ function ForgeWorkoutInner({
                 <div key={ex.slot} className="forge-page" data-forge-page={i} style={{ paddingBottom: bottomPad }}>
                   {i === 0 && intro}
                   {exerciseBlock(ex, i)}
-                  {i === workout.length - 1 && extraButton}
+                  {extraButton}
                 </div>
               ))}
             </div>
@@ -921,6 +921,7 @@ function ForgeWorkoutInner({
         dismissBreak={dismissBreak}
         answerBreak={answerBreak}
         later={later}
+        onAddExtra={!readOnly && workout.length > 0 && canAddExtra(sessionExtras) ? () => setAddingExtra(true) : undefined}
         dropDraft={dropDraft}
         onClose={onClose}
       />

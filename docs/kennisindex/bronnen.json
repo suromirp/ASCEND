@@ -1493,6 +1493,13 @@
     "docs/beslissingen/2026-10-28-plaatjes-bij-oefeningen-kaartje.md"
    ]
   },
+  "docs/beslissingen/2026-12-02-plaatjes-bij-opwarmen.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Elke opwarmbeweging krijgt een kaartje van 44 bij 44 px: de tekening van een gekoppelde bibliotheekoefening, anders een spierkaart van eigen spieren. Een test eist dat elke beweging er een heeft.",
+   "stand": "geldt"
+  },
   "docs/beslissingen/2026-10-28-slepen-in-week.md": {
    "onderwerpen": [
     "week"

@@ -6,6 +6,7 @@ import { Icon } from '../icons';
 import { TextButton } from '../TextButton';
 import { Ring } from '../ui';
 import type { WarmupTimerState } from './useWarmupTimer';
+import { WarmupMoveArt } from './WarmupMoveArt';
 
 // Eén stap van de warming-up: links het vinkje onder de duim, in het midden de oefening, rechts de timer en
 // Ruilen. Een lopende timer maakt de rij hoger (een tweede regel), geen uitklap. Een gedane stap dimt en blijft staan.
@@ -68,7 +69,8 @@ export function WarmupStep({
             {done && <Icon key="on" name="vinkje" size={16} className="mx-check-draw" />}
           </span>
         </button>
-        <div className="min-w-0 flex-1 py-1">
+        <WarmupMoveArt move={move} />
+        <div className="min-w-0 flex-1 py-1 pl-1">
           <p className="text-sm leading-snug" style={{ color: ink }}>{move.name}</p>
           <p className="text-xs tabular-nums" style={{ color: active ? 'var(--color-action)' : 'var(--color-ink-dim)' }}>{move.amount}</p>
         </div>
