@@ -7,6 +7,7 @@ import { TextButton } from '../TextButton';
 import { Ring } from '../ui';
 import type { WarmupTimerState } from './useWarmupTimer';
 import { WarmupMoveArt } from './WarmupMoveArt';
+import { WarmupVideoLink } from './WarmupVideoLink';
 
 // Eén stap van de warming-up: links het vinkje onder de duim, in het midden de oefening, rechts de timer en
 // Ruilen. Een lopende timer maakt de rij hoger (een tweede regel), geen uitklap. Een gedane stap dimt en blijft staan.
@@ -74,6 +75,7 @@ export function WarmupStep({
           <p className="text-sm leading-snug" style={{ color: ink }}>{move.name}</p>
           <p className="text-xs tabular-nums" style={{ color: active ? 'var(--color-action)' : 'var(--color-ink-dim)' }}>{move.amount}</p>
         </div>
+        <WarmupVideoLink name={move.name} url={move.videoUrl} />
         {timerMode !== 'uit' && !timer && (
           <button type="button" onClick={onTimer} aria-label={`Timer starten, ${move.seconds} seconden`} className="flex h-11 w-11 shrink-0 items-center justify-center" style={{ color: 'var(--color-ink-dim)' }}>
             <Icon name="timer" size={20} />
