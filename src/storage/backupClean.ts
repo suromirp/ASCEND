@@ -16,7 +16,7 @@ import { cleanMorningNotice } from '../engine/morningNotice';
 import { cleanWeekNoticeTime } from '../engine/deviceNotices';
 import { cleanEveningTime } from '../engine/eveningBefore';
 import { BREAKIN_KM_OPTIONS } from '../engine/bootBreakIn';
-import { cleanNavigationSettings, migrateCardsAboveMission, migrateDirection, migrateWaveSettings, migrateStartChoices, migrateCalmStart, migrateSportHandling, migrateSportCounting, migrateKindAmount, migrateCustomSports, migrateExternalOneRm, migrateInfluences, migrateLeavePeriods, migrateLegEaseDays, migrateTestJudgments, migrateZoneAnswers, migrateStrapWorn, migrateShortTestSeries, migrateFirstSheet, migrateWeeklyHealthCheck, migrateNightJudgments, migrateSweatEntries, migrateSweatPre, migrateSportRestOffers, migrateSportRestKeep, migrateWeightEntries, readWeekShape, migrateDataSettings, migrateAutoBackupSettings, migrateHolidaySettings, migrateLegAnswers, migrateLegFactorLog, migrateLongerForDrive } from './migrations';
+import { cleanNavigationSettings, migrateCardsAboveMission, migrateDirection, migrateWaveSettings, migrateStartChoices, migrateCalmStart, migrateSessionCap, migrateSportHandling, migrateSportCounting, migrateKindAmount, migrateCustomSports, migrateExternalOneRm, migrateInfluences, migrateLeavePeriods, migrateLegEaseDays, migrateTestJudgments, migrateZoneAnswers, migrateStrapWorn, migrateShortTestSeries, migrateFirstSheet, migrateWeeklyHealthCheck, migrateNightJudgments, migrateSweatEntries, migrateSweatPre, migrateSportRestOffers, migrateSportRestKeep, migrateWeightEntries, readWeekShape, migrateDataSettings, migrateAutoBackupSettings, migrateHolidaySettings, migrateLegAnswers, migrateLegFactorLog, migrateLongerForDrive } from './migrations';
 import { normalizeJourneyState } from '../engine/journey';
 import { normalizePackList } from '../engine/packList';
 import { validCatchUp } from '../engine/catchUp';
@@ -650,6 +650,13 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
     const clean = migrateCalmStart(s.calmStart);
     delete s.calmStart;
     if (clean.value) s.calmStart = clean.value;
+    skipped.n += clean.skipped;
+  }
+  // De tijd per training (I-247): only a known number of minutes stays.
+  if ('sessionCap' in s) {
+    const clean = migrateSessionCap(s.sessionCap);
+    delete s.sessionCap;
+    if (clean.value) s.sessionCap = clean.value;
     skipped.n += clean.skipped;
   }
   // Zonder doel: the choices around waves; known values stay.

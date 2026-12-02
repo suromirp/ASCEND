@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { withSportNames } from '../engine/sportTemplate';
 import { useAppData } from '../state/AppDataContext';
 import { previewProposal, sheetAnswer, type PreviewEntry, type PreviewMove, type ProposalPreviewData } from '../engine/proposalPreview';
-import { resolveVariantDuration } from '../engine/substitutions';
+import { resolveVariantDuration, withDurationScope, type DurationScope } from '../engine/substitutions';
 import type { Advice } from '../engine/adviceEngine';
 import type { PlanChangeProposal } from '../models/planChange';
 import type { PlannedSession, SessionType } from '../models/training';
@@ -85,9 +85,12 @@ export interface ProposalSheetProps {
   // De lijst en de dagen uit een eigen bron (Week opnieuw plannen: engine/replanWeek.ts#replanPreview),
   // in plaats van uit de items van het voorstel.
   preview?: ProposalPreviewData;
+  // De duurregisters van het voorstel (storage/horizonPlan.ts#HorizonPlan.registers): de minuten zoals Week ze na
+  // Akkoord toont, ook met een nieuwe Tijd per training.
+  scope?: DurationScope;
 }
 
-export function ProposalSheet({ advice, onClose, onRespond, previewPass, leave, notes, notesTitle = 'Blijft staan', eyebrow = 'Voorstel', emptyText, listUntil, extraLines, extraTitle = 'Andere lengte, de komende twee weken', summary, alternative, answerless, preview }: ProposalSheetProps) {
+export function ProposalSheet({ advice, onClose, onRespond, previewPass, leave, notes, notesTitle = 'Blijft staan', eyebrow = 'Voorstel', emptyText, listUntil, extraLines, extraTitle = 'Andere lengte, de komende twee weken', summary, alternative, answerless, preview, scope }: ProposalSheetProps) {
   const { plannedSessions, templates: ctxTemplates, program, respondToAdvice, planPreviewPass: contextPass } = useAppData();
   // A fixed appointment of a sport that does not count yet is new in this proposal: show it by its name.
   const templates = useMemo(() => withSportNames(ctxTemplates), [ctxTemplates]);
@@ -99,7 +102,7 @@ export function ProposalSheet({ advice, onClose, onRespond, previewPass, leave, 
   // With more than one option: the chosen one drives the week shown and Akkoord.
   const [choice, setChoice] = useState(0);
   const chosen = advice.options?.[choice]?.proposal ?? advice.proposal;
-  const data = useMemo(() => preview ?? (chosen ? previewProposal(chosen.changes, plannedSessions, templates, planPreviewPass, leave) : { moves: [], weeks: [] }), [preview, chosen, plannedSessions, templates, planPreviewPass, leave]);
+  const data = useMemo(() => preview ?? (chosen ? withDurationScope(scope, () => previewProposal(chosen.changes, plannedSessions, templates, planPreviewPass, leave)) : { moves: [], weeks: [] }), [preview, chosen, plannedSessions, templates, planPreviewPass, leave, scope]);
   // Nooit Akkoord naast een lege lijst, nooit "er verandert niets" naast Akkoord als het voorstel iets doet.
   const answer = sheetAnswer({ answerless, items: chosen?.changes ?? [], data, extraLines: extraLines?.length ?? 0 });
   const byId = useMemo(() => new Map(templates.map((t) => [t.id, t])), [templates]);
@@ -128,7 +131,7 @@ export function ProposalSheet({ advice, onClose, onRespond, previewPass, leave, 
     if (e.type === 'recovery') return undefined;
     if (e.plannedMinutes) return e.plannedMinutes;
     const t = byId.get(e.templateId);
-    return t ? resolveVariantDuration(t, 'full', date, program) : undefined;
+    return t ? withDurationScope(scope, () => resolveVariantDuration(t, 'full', date, program)) : undefined;
   };
 
   // Per option: how fresh the legs are on the test or race day it gives.

@@ -29,6 +29,7 @@ import { resolveWeekAfterChoice } from '../../../engine/weekKept';
 import { resolveLeaveBackfill } from '../../../engine/leave';
 import { resolveHolidayCountry, resolveHolidayOffers } from '../../../engine/publicHolidays';
 import { HolidayStatus } from './HolidayStatus';
+import { parseSessionCap } from '../../../engine/sessionCap';
 
 const WEEKDAYS_NL = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag'];
 
@@ -111,6 +112,7 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
       {sheet === 'bundel-dagen' && (
         <BundleSheet eyebrow="Planning" title="Dagen en tijd" line="Hoeveel tijd je hebt en wanneer je rust." onClose={close}>
           <SummaryRow id="trainingstijd" title="Trainingstijd per dag" facts={facts} onClick={() => setInner('trainingstijd')} />
+          <SummaryRow id="tijd-per-training" title="Tijd per training" facts={facts} onClick={() => setInner('tijd-per-training')} />
           <SummaryRow id="rustdag" title="Rustdag" facts={facts} onClick={() => setInner('rustdag')} />
           <SummaryRow id="rustdag-doen" title="Op je rustdag" facts={facts} onClick={() => setInner('rustdag-doen')} />
           <SummaryRow id="rustdag-schuift" title="Rustdag schuift mee" facts={facts} onChange={(on) => void updateSettings({ restDayFollows: on })} />
@@ -151,6 +153,15 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
       )}
       {inner === 'niet-doorgegaan-dagen' && (
         <ChoiceFromDef def={CHOICES.nietDoorgegaanDagen} value={missed.days} onPick={(v) => void updateSettings({ missedTrainingDays: v })} onClose={closeInner} />
+      )}
+      {/* De tijd per training verandert de lengte van je trainingen: een voorstel met Akkoord (I-247). */}
+      {inner === 'tijd-per-training' && (
+        <ChoiceFromDef
+          def={CHOICES.tijdPerTraining}
+          value={parseSessionCap(settings.sessionCap) ?? 0}
+          onPick={(v) => { if (v !== (parseSessionCap(settings.sessionCap) ?? 0)) void plan.changeSetting(`Tijd per training: ${choiceShort('tijdPerTraining', v)}`, { sessionCap: parseSessionCap(v) }, v ? `Elke training hoogstens ${v} minuten.` : 'Geen vaste grens per training.', { askLengths: true }); }}
+          onClose={closeInner}
+        />
       )}
       {inner === 'trainingstijd' && (
         <BudgetSheet dailyTimeBudget={goalEngineConfig.availability.dailyTimeBudget} onSave={plan.saveBudget} onClose={closeInner} />

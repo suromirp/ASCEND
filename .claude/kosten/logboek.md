@@ -771,3 +771,9 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-02 | Sherpa I-231, I-262, I-255 (bediening) | Sherpa | sonnet | 161k, 68 tools | 28 min | vijf kleine punten |
 | 2026-12-02 | Warden ronde 2 dec (GROEN) | Warden | sonnet | 90k, 8 tools | 4 min | drie Mag-punten |
 | 2026-12-02 | Lookout ronde 2 dec (OK) | Lookout | sonnet | 139k, 43 tools | 10 min | twee kanttekeningen naar I-274 |
+| 2026-12-02 | Sherpa Planning I-256, I-247 (start is bovengrens) | Sherpa | opus | groot, twee contexten | ongeveer 2 uur | vier keer kracht, tijd per training; inhoud naar I-240 |
+| 2026-12-02 | Sherpa I-258 en I-265 (schouder in Forge) | Sherpa | sonnet | 197k | ongeveer 35 min | hint met Ruilen; voorstel naar I-277 |
+| 2026-12-02 | Sherpa I-266 (rondje binnen de band) | Sherpa | sonnet | 144k | ongeveer 30 min | besluit lus binnen de band, afhaakring |
+| 2026-12-02 | Warden ronde 2 (ROOD, daarna hersteld) | Warden | opus | 136k | 8 min | STRENGTH_PRIORITY, besluit herschreven |
+| 2026-12-02 | Lookout ronde 2 (STUK, daarna hersteld) | Lookout | sonnet | 167k | 21 min | sessionCap voorstel en instelling |
+| 2026-12-02 | Sherpa Planning herstel Lookout | Sherpa | opus | 131k, 64 tools | 24 min | voorstel toont grens; instelling als voorstel |

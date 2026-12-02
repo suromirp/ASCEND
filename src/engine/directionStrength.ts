@@ -24,12 +24,17 @@ import { WEEKDAY_NAMES } from './firstPlan';
 import { shapeSpacingConflicts } from './weekShape';
 
 // Welke krachttraining het langst blijft staan, en welke het eerst erbij komt.
-const STRENGTH_PRIORITY: readonly string[] = ['tpl_upper_a', 'tpl_lower_a', 'tpl_upper_b'];
+// Benen B achteraan: een week met vier keer kracht uit de start (I-256) verliest bij minder kracht eerst Benen B.
+const STRENGTH_PRIORITY: readonly string[] = ['tpl_upper_a', 'tpl_lower_a', 'tpl_upper_b', 'tpl_lower_b'];
+// Een richting zet hoogstens zoveel keer kracht; vier keer in een bestaande week hoort bij I-240.
+const DIRECTION_MAX_STRENGTH = 3;
 const HERSTEL = 'tpl_herstel';
 
 // Het aantal keer kracht dat bij je richting en je weekbudget hoort, hoogstens het aantal krachtsjablonen.
+// Hoogstens de sjablonen die het herschikken hieronder kent (drie): Benen B als vierde in een bestaande week hoort bij
+// I-240. De start zet vier keer kracht wel (engine/weekShape.ts, I-256).
 export function strengthTargetFor(id: DirectionId, budget: { strength?: number }): number {
-  return Math.max(1, Math.min(WEEK_SHAPE_STRENGTH.length, budget.strength ?? DIRECTIONS[id].strength.value));
+  return Math.max(1, Math.min(DIRECTION_MAX_STRENGTH, budget.strength ?? DIRECTIONS[id].strength.value));
 }
 
 export interface StrengthReshape {

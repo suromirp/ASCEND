@@ -72,6 +72,8 @@ export interface BlockActions {
   step: (slot: string, exerciseId: string) => void;
   // Het blad bij het bolletje van eigen gewicht (BodyLoad.tsx).
   bodyLoad: (slot: string) => void;
+  // Het blad Ruilen, vanuit de hint bij een klacht (engine/painForge.ts).
+  swapSheet: (slot: string) => void;
   // De band voor de open sets (null is geen band), en "Ging het netjes?" (undefined is onbekend).
   band: (slot: string, band: SetBand | null) => void;
   clean: (slot: string, rowId: string, clean: boolean | undefined) => void;

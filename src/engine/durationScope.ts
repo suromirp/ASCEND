@@ -17,6 +17,7 @@ import { learnedStrengthDurations } from './durationLearning';
 import { parseKindAmounts } from './kindAmount';
 import { resolveStartBuild } from './beginnerStart';
 import { parseCalmStart } from './calmStart';
+import { parseSessionCap } from './sessionCap';
 
 export interface DurationSettings {
   ambition?: Ambition;
@@ -31,6 +32,8 @@ export interface DurationSettings {
   beginnerLadder?: unknown;
   // De rustige instap met een doel (engine/calmStart.ts): de startmaandag uit je antwoord in de start.
   calmStart?: unknown;
+  // De tijd per training (engine/sessionCap.ts, I-247): een bovengrens in minuten.
+  sessionCap?: unknown;
 }
 
 export function durationScopeFor(settings: DurationSettings, logs: SessionLog[], templates: SessionTemplate[], program: Program | null | undefined, today: string): Required<Omit<DurationScope, 'hardSameDay' | 'longRunThenLegs' | 'testRest' | 'legFactor'>> {
@@ -41,5 +44,6 @@ export function durationScopeFor(settings: DurationSettings, logs: SessionLog[],
     kindAmounts: parseKindAmounts(settings.kindAmount).value ?? {},
     startBuild: resolveStartBuild(settings),
     calmStart: parseCalmStart(settings.calmStart) ?? null,
+    sessionCap: parseSessionCap(settings.sessionCap) ?? 0,
   };
 }

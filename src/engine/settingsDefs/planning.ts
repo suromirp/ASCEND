@@ -183,6 +183,22 @@ export const PLANNING_CHOICES = {
       { value: 'plain', label: 'Gewone melding', note: 'Zoals altijd, met Bekijk voorstel als hoofdknop', short: 'Gewone melding' },
     ],
   }),
+  // De tijd per training (engine/sessionCap.ts, I-247): een bovengrens uit de start, hier te veranderen met een voorstel.
+  tijdPerTraining: def({
+    group: 'Planning',
+    title: 'Tijd per training',
+    line: 'Hoogstens zo lang per training. Een wedstrijd of test blijft zoals hij is.',
+    advice: 0 as 0 | 30 | 45 | 60 | 75 | 90,
+    help: 'tijd-per-training',
+    options: [
+      { value: 0, label: 'Geen vaste grens', note: 'Het advies. De training is zo lang als je doel vraagt', short: 'Geen grens' },
+      { value: 30, label: 'Hoogstens 30 minuten', short: '30 min' },
+      { value: 45, label: 'Hoogstens 45 minuten', short: '45 min' },
+      { value: 60, label: 'Hoogstens 60 minuten', short: '60 min' },
+      { value: 75, label: 'Hoogstens 75 minuten', short: '75 min' },
+      { value: 90, label: 'Hoogstens 90 minuten', short: '90 min' },
+    ],
+  }),
   sportDuur: def({
     group: 'Planning',
     title: 'Duur aanpassen na een sport',
@@ -267,6 +283,16 @@ export const PLANNING: SettingDef[] = [
     note: 'Hoeveel tijd je normaal hebt per dag.',
     keywords: ['tijd', 'minuten', 'budget', 'dagbudget', 'uur', 'beschikbaar', 'dagen en tijd'],
     help: true,
+  },
+  {
+    id: 'tijd-per-training',
+    page: 'planning',
+    place: { in: 'bundel-dagen' },
+    title: 'Tijd per training',
+    note: 'Hoogstens zo lang per training. Past je doel er niet in, dan zegt het voorstel dat.',
+    keywords: ['tijd', 'minuten', 'duur', 'lengte', 'korter', 'grens', 'hoogstens', 'per training', 'dagen en tijd'],
+    help: true,
+    choice: { key: 'tijdPerTraining', def: PLANNING_CHOICES.tijdPerTraining },
   },
   {
     id: 'rustdag',

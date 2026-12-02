@@ -5571,6 +5571,16 @@
    "kern": "Ontwerpvoorstel van 1 december 2026: bij Rondje gaat de vorm voor de lengte, met zes bouwstappen en testgevallen; voorgesteld in `docs/beslissingen/2026-12-01-echte-lus.md`.",
    "stand": "achtergrond"
   },
+  "docs/beslissingen/2026-12-02-lus-binnen-de-band.md": {
+   "onderwerpen": [
+    "koppelingen-en-data"
+   ],
+   "kern": "Aangenomen 2 december (I-266): bij Rondje gaat een echte lus binnen de lengteband voor een schonere lus erbuiten; heen en terug is geen echte lus; één band; het afhaakpunt heeft dezelfde ring in de Briefing.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-01-echte-lus.md"
+   ]
+  },
   "docs/beslissingen/2026-12-01-echte-lus.md": {
    "onderwerpen": [
     "koppelingen-en-data"
@@ -5598,6 +5608,13 @@
     "koppelingen-en-data"
    ],
    "kern": "Plan voor vers weer in de Android-app en op de widget met @capacitor/background-runner (native niveau 10), niet gebouwd zonder toestel-test; met de zes stappen die de eigenaar op het toestel test.",
+   "stand": "achtergrond"
+  },
+  "docs/onderhoud/2026-12-02-i256-i247-plan.md": {
+   "onderwerpen": [
+    "planning"
+   ],
+   "kern": "Oorzaak en plan van I-256 (4 keer kracht wordt 3, Benen B ontbreekt) en I-247 (gekozen dagen en tijd per training als bovengrens): naspelen, oorzaak, plan, tests en wat naar I-240 gaat.",
    "stand": "achtergrond"
   }
  }

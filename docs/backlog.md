@@ -7,7 +7,13 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-274. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-280. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+- [I-280] (2 december, Sherpa ronde 2 dec, advies: niet doen) Instellingen op 360 px: bij een korte titel valt het midden van de rij binnen het i-knopje (44x44, x 140 tot 184). Oplossen betekent de i in alle instellingsrijen verplaatsen. Zonder antwoord blijft het zo.
+- [I-279] (2 december, Lookout ronde 2 dec, Mag) Lang drukken op de afhaakring in Rondje is op touch niet te demonstreren (ring niet focusbaar). Nagaan of de uitleg ook zonder lang drukken bereikbaar is.
+- [I-278] (2 december, Warden ronde 2 dec, Mag) Het krachtdeel van I-247 (inhoud passend maken binnen de tijd, niet alleen begrenzen) hoort bij I-240.
+- [I-277] (2 december, Warden ronde 2 dec, Mag) I-265 vervolg: bij een schouderklacht Matig of erger staat nu een hint met Ruilen in Forge; een voorstel voor een lichtere krachtvariant is niet gebouwd.
+- [I-276] (2 december, Warden ronde 2 dec, Mag) Rondje: een "echte lus" met tot 25 procent dubbel gelopen stuk wint van een schone lus die 11 procent te lang is. Overwegen de grens voor dubbel strenger te maken.
+- [I-275] (2 december, Lookout ronde 2 dec, Mag) Forge: een klacht Ernstig ziet er in de hint hetzelfde uit als Matig (`ExerciseBlock.tsx`). Ernstig hoort duidelijker te zijn.
 - [I-274] (2 december, Lookout ronde 2 dec) Ochtendkaart na Ja bij moe: Wat stijf, Spierpijn en Flinke spierpijn staan al in beeld voor "Voelen je benen fris?" beantwoord is; twee vragen tegelijk. Advies: de keuzes pas na Nee tonen (`MorningCard.tsx`). Ook: de snelle vraag Hoeveel over? breekt op 360 px over twee regels (0 tot 3, dan 4 en 5+).
 - [I-273] (2 december, Warden ronde 2 dec) `goalList.ts#seasonStrip`: de afstand tussen twee doelen ging van afronden naar naar boven afronden (`weeksUntil`), dus 24 dagen toont 4 weken in plaats van 3. Een afstand is geen "nog N weken": terugzetten naar afronden of bewust benoemen.
 - [I-272] (2 december, Lookout ronde 2 dec) Blad Opwarmen: 18 van de 21 bewegingen tonen een spierkaart, geen tekening (er is geen bibliotheekoefening voor). Hoort bij I-270 stap 2 (videolink) en eventueel eigen tekeningen.

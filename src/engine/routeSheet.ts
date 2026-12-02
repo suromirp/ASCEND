@@ -9,7 +9,7 @@ import type { RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../mode
 import { loopRepeatedPieces, loopRepeatedShare } from './routeGeometry';
 import type { TerrainFailure, TerrainServerFailure } from '../models/nearbyTerrain';
 import { formatNumberNL } from '../utils/number';
-import { BIG_ROAD_LEAD, BIG_ROAD_NOTE_M, LONGER_WALK_LEAD, LOOP_FAR, lengthOff, loopRepeatOf, withinLoopBand, ascentOverLead, ascentOverLine, bigRoadLine, deadEndLine, longerWalkLine, loopMinutes, proposalFacts, proposalTitle, shortLine, tooShort, walkTooLong } from './routePlanner';
+import { BIG_ROAD_LEAD, BIG_ROAD_NOTE_M, LONGER_WALK_LEAD, LOOP_FAR, LOOP_HALF, lengthOff, loopRepeatOf, withinLoopBand, ascentOverLead, ascentOverLine, bigRoadLine, deadEndLine, longerWalkLine, loopMinutes, proposalFacts, proposalTitle, shortLine, tooShort, walkTooLong } from './routePlanner';
 import { routeActionLine, type RouteFileLine, type RouteSendOutcome, type SendLine } from './routeSend';
 
 // Zoveel regels in amber hoogstens in één rij van een lus.
@@ -230,7 +230,6 @@ export function loopFallback(p: RouteProposal, target: RouteTarget, simpleOk: bo
   return loopIsClean(p, target) ? undefined : {};
 }
 // Het aandeel dubbel telt de tweede keer: een lijn die voor de helft heen en terug is, heeft een kwart dubbel.
-const LOOP_HALF = 0.25;
 export const noLoopLine = (target: Pick<RouteTarget, 'distanceKm'>): string => `Hier ligt geen rondje van ${formatNumberNL(target.distanceKm, Number.isInteger(target.distanceKm) ? 0 : 1)} km.`;
 
 // Een andere lus kiezen: in Vol een overgang van 150 ms, in Rustig en Uit meteen op de eindstand.

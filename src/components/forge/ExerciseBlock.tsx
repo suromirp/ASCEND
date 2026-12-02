@@ -76,6 +76,7 @@ export const ExerciseBlock = memo(function ExerciseBlock({
   standLine,
   ladderLines,
   ladderHint,
+  painHint,
   calibrationLine,
   canStep = false,
   bandOn = false,
@@ -129,6 +130,8 @@ export const ExerciseBlock = memo(function ExerciseBlock({
   // een lichtere of zwaardere stap kan (dezelfde regel als Ruilen), en of de keuze van de band er staat.
   ladderLines?: LadderLines;
   ladderHint?: string;
+  // Een open klacht op een plek die deze oefening belast (engine/painForge.ts): één regel, met Ruilen.
+  painHint?: { text: string; serious: boolean };
   // IJkset Automatisch erbij (engine/calibration.ts#CALIBRATION_AUTO_LINE): één regel boven de sets.
   calibrationLine?: string;
   canStep?: boolean;
@@ -243,6 +246,12 @@ export const ExerciseBlock = memo(function ExerciseBlock({
               {ladderHint && (
                 <p className="mt-1.5 border-l-2 pl-2 text-xs leading-snug" style={{ borderColor: 'var(--color-sage)', color: 'var(--color-ink-dim)' }}>{ladderHint}</p>
               )}
+            </div>
+          )}
+          {painHint && (
+            <div className="mt-1.5 flex items-center gap-2 border-l-2 pl-2" style={{ borderColor: 'var(--color-warning)' }} data-testid="forge-klachthint">
+              <p className="min-w-0 flex-1 text-xs leading-snug" style={{ color: 'var(--color-ink)' }}>{painHint.text}</p>
+              <TextButton tone="dim" onClick={() => act.swapSheet(ex.slot)} size="xs" className="shrink-0" aria-label={`Ruilen, ${ex.name}`}>Ruilen</TextButton>
             </div>
           )}
           {calibrationLine && (

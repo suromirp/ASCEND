@@ -39,7 +39,7 @@ export function usePlanSettingChange(): {
   // `alwaysAsk`: always the proposal first (a fixed appointment), whatever Wijzigingen says.
   // `declined`: what Liever niet means here, when it is more than this one setting (a reset of several).
   // `startItems`: rows that change with it in the same Akkoord (krachttraining back on, in a reset).
-  changeSetting: (title: string, patch: Partial<AppSettings>, why: string, opts?: { alwaysAsk?: boolean; onStored?: () => void; notes?: string[]; notesTitle?: string; declined?: string; startItems?: PlanChangeItem[] }) => Promise<void>;
+  changeSetting: (title: string, patch: Partial<AppSettings>, why: string, opts?: { alwaysAsk?: boolean; askLengths?: boolean; onStored?: () => void; notes?: string[]; notesTitle?: string; declined?: string; startItems?: PlanChangeItem[] }) => Promise<void>;
   // Krachttraining aan of uit (engine/strengthTraining.ts): altijd eerst een voorstel, uit met de waarschuwing.
   toggleStrength: (on: boolean) => Promise<void>;
   // The rows krachttraining on or off changes: the strength trainings that go, or the ones that come back.
@@ -106,7 +106,7 @@ export function usePlanSettingChange(): {
     }).proposal;
   }
 
-  function changeSetting(title: string, patch: Partial<AppSettings>, why: string, opts: { alwaysAsk?: boolean; onStored?: () => void; notes?: string[]; notesTitle?: string; declined?: string; startItems?: PlanChangeItem[] } = {}) {
+  function changeSetting(title: string, patch: Partial<AppSettings>, why: string, opts: { alwaysAsk?: boolean; askLengths?: boolean; onStored?: () => void; notes?: string[]; notesTitle?: string; declined?: string; startItems?: PlanChangeItem[] } = {}) {
     setNote(null);
     return horizon.propose(
       () => planHorizonChange({
@@ -114,7 +114,7 @@ export function usePlanSettingChange(): {
         ...(opts.startItems?.length ? { startItems: opts.startItems } : {}),
         explanation: 'Deze instelling bepaalt hoe je weken eruitzien. Eerst een voorstel, pas na Akkoord verandert er iets. Wat je al deed en wat je zelf vastzette blijft staan.',
       }),
-      { eyebrow: 'Planning aanpassen', ask: opts.alwaysAsk ? 'always' : 'setting', declined: opts.declined ?? 'Je instelling en je planning blijven zoals ze waren.', ...(opts.alwaysAsk ? { alwaysAsk: true } : {}), ...(opts.onStored ? { onStored: opts.onStored } : {}), ...(opts.notesTitle ? { notesTitle: opts.notesTitle } : {}) },
+      { eyebrow: 'Planning aanpassen', ask: opts.alwaysAsk ? 'always' : opts.askLengths ? 'lengths' : 'setting', declined: opts.declined ?? 'Je instelling en je planning blijven zoals ze waren.', ...(opts.alwaysAsk ? { alwaysAsk: true } : {}), ...(opts.onStored ? { onStored: opts.onStored } : {}), ...(opts.notesTitle ? { notesTitle: opts.notesTitle } : {}) },
     );
   }
 

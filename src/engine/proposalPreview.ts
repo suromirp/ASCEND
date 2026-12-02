@@ -9,6 +9,7 @@ import type { PlanChangeItem } from '../models/planChange';
 import type { LeavePeriod } from '../models/leave';
 import type { PlannedSession, SessionTemplate, SessionType } from '../models/training';
 import { applyPlanChangeItems } from './proposalEngine';
+import { cappedMinutes } from './sessionCap';
 import { mondayOfWeek, weekDates } from '../utils/dates';
 import { leaveLabelOn, type LeaveLabel } from './leave';
 import { REST_DAY_COPY } from '../data/restDayCopy';
@@ -117,7 +118,8 @@ export function previewBetween(sessions: PlannedSession[], after: PlannedSession
   // weekopbouw. Bij een weekopbouw hangt de lengte van de week af en zegt het voorstel liever niets dan iets dat niet klopt.
   const newMinutes = (s: PlannedSession): number | undefined => {
     const t = byId.get(s.templateId);
-    return s.plannedMinutes ?? (t && !t.weeklyProgression?.length ? t.durationVariants.full : undefined);
+    // Met Tijd per training (engine/sessionCap.ts) nooit langer dan de grens, zoals Week.
+    return s.plannedMinutes ?? (t && !t.weeklyProgression?.length ? cappedMinutes(t.durationVariants.full, t) : undefined);
   };
   const before = new Map(sessions.map((s) => [s.id, s]));
   const afterIds = new Set(after.map((s) => s.id));

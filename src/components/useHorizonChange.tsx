@@ -2,6 +2,7 @@ import { NO_PLAN_CHANGE } from '../engine/horizonChange';
 import { useState, type ReactNode } from 'react';
 import { useAppData } from '../state/AppDataContext';
 import { ProposalSheet } from './ProposalSheet';
+import { horizonAsk } from './horizonAsk';
 import { withAcceptedConflicts, withResolvedConflicts, type HorizonApplyStatus, type HorizonPlan } from '../storage/horizonPlan';
 import { askBeforeApplying, needsConfirmation } from '../engine/changeImpact';
 import { addDays, mondayOfWeek, todayISO } from '../utils/dates';
@@ -34,7 +35,9 @@ const BOTH_NOTE = 'Je houdt allebei de doelen op hun datum. Je hoort hier niets 
 
 export interface HorizonProposeOptions {
   eyebrow: string;
-  ask: 'always' | 'setting';
+  // 'lengths': een andere lengte telt als verandering, dus altijd eerst het voorstel; verandert er niets, dan direct
+  // bewaard met de melding dat het plan bleef (Tijd per training, I-247).
+  ask: 'always' | 'setting' | 'lengths';
   // What Liever niet means here, in one sentence.
   declined?: string;
   // Called once the change is stored (also when nothing in the plan changed).
@@ -101,15 +104,14 @@ export function useHorizonChange(): {
         return;
       }
       const items = plan.proposal.changes;
-      if (items.length === 0 && plan.lengths.length === 0 && !options.alwaysAsk) {
-        await apply(plan, options);
-        return;
-      }
-      let ask = true;
-      if (options.ask === 'setting') {
+      const ask = horizonAsk({
+        items: items.length,
+        lengths: plan.lengths.length,
+        ask: options.ask,
+        alwaysAsk: options.alwaysAsk,
         // Only another length (Ambitie): a change in the weeks ahead, like a notice.
-        ask = items.length > 0 ? askBeforeApplying(items, plannedSessions, todayISO(), settings.changeApplyMode) : needsConfirmation('notice', settings.changeApplyMode ?? 'auto_small');
-      }
+        settingAsks: () => (items.length > 0 ? askBeforeApplying(items, plannedSessions, todayISO(), settings.changeApplyMode) : needsConfirmation('notice', settings.changeApplyMode ?? 'auto_small')),
+      });
       if (!ask) {
         await apply(plan, options);
         return;
@@ -142,6 +144,7 @@ export function useHorizonChange(): {
       notes={pending.plan.notes}
       notesTitle={pending.options.notesTitle}
       extraLines={pending.plan.lengths}
+      scope={pending.plan.registers}
       extraTitle={pending.options.extraTitle}
       // Zegt de kop al dat er niets verandert, dan geen tweede zin die hetzelfde zegt.
       emptyText={pending.plan.proposal.consequences === NO_PLAN_CHANGE ? undefined : 'Je planning verandert hier niet door.'}
