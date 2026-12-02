@@ -508,14 +508,14 @@ function rowLabel(ex: WorkoutExercise, rowId: string): string {
   return String(work.findIndex((r) => r.id === rowId) + 1);
 }
 
-// "Hoeveel over?" na het afvinken: 0, 1, 2 of 3+ in één tik, in de rij en zonder blad. Kies je niets, dan
+// "Hoeveel over?" na het afvinken: 0 tot 5+ in één tik (zelfde keuzes als het blad Hoeveel had je nog over), in de rij en zonder blad. Kies je niets, dan
 // blijft het doel staan als aangenomen RIR (docs/beslissingen/2026-11-03-forge-na-de-eerste-vergelijking.md); dat
 // doel staat gedempt voorgekozen (docs/beslissingen/2026-11-11-forge-kern-zichtbaar.md).
 function QuickRir({ label, aim, onPick }: { label: string; aim?: number; onPick: (n: number) => void }) {
-  const aimAt = aim === undefined ? undefined : Math.min(aim, 3);
+  const aimAt = aim === undefined ? undefined : Math.min(aim, 5);
   return (
     <div className="animate-fade-in flex flex-col gap-1 pb-1 pl-1" role="group" aria-label={`Hoeveel had je over bij set ${label}?`}>
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <span className="mr-1 text-xs" style={{ color: 'var(--color-ink-dim)' }}>Hoeveel over?</span>
         {QUICK_RIR.map((n) => (
           <button

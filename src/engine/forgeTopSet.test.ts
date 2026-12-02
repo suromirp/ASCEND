@@ -235,7 +235,7 @@ describe('Hoeveel over? na het afvinken', () => {
     // Zelf gekozen: geen vraag meer.
     const chosen = { ...done, rows: done.rows.map((r) => (r.id === ids[0] ? { ...r, rir: 1, rirAssumed: false } : r)) };
     expect(asksReserve(chosen, ids[0], false, 'vaker')).toBe(false);
-    expect(QUICK_RIR.map(quickRirLabel)).toEqual(['0', '1', '2', '3+']);
+    expect(QUICK_RIR.map(quickRirLabel)).toEqual(['0', '1', '2', '3', '4', '5+']);
   });
 
   it('een gekozen RIR na de topset stelt de terugsets bij: 1 over bij 10 tot falen is beter dan gevraagd', () => {

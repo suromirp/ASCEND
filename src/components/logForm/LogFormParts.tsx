@@ -20,7 +20,7 @@ import { GARMIN_SUGGESTED_TYPES, GARMIN_TYPE_LABEL, COMPATIBILITY_LABEL } from '
 import { useContext, useState } from 'react';
 import type { LogForm } from './useLogForm';
 import type { EnabledSports } from '../../engine/sports';
-import { asksPain, placeLabel, SheetMode, SHORT_TEXT, VARIANT_LABEL, visiblePlaces } from './formRules';
+import { asksPain, placeLabel, restBetweenHard, SheetMode, SHORT_TEXT, VARIANT_LABEL, visiblePlaces } from './formRules';
 
 const FEEL_LABEL: Record<'better' | 'normal' | 'worse', string> = { better: 'Beter', normal: 'Normaal', worse: 'Slechter' };
 const LEGS_OPTIONS: [LegsAtStart, string][] = [['fris', 'Fris'], ['normaal', 'Normaal'], ['zwaar', 'Zwaar']];
@@ -156,7 +156,7 @@ export function RpeChoice({ value: rpe, onChange, planRpe, peak, steps = [], not
       </div>
       {peak && (
         <p className="mt-1.5 text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
-          Het plan: {INTENSITY[peak].label.toLowerCase()} ({effortWords(INTENSITY[peak].rpe, words)}){peak >= 3 && steps.some((st) => st.intensity <= 2) ? ' in de zware stukken, rustig ertussen' : ''}.
+          Het plan: {INTENSITY[peak].label.toLowerCase()} ({effortWords(INTENSITY[peak].rpe, words)}){peak >= 3 && restBetweenHard(steps) ? ' in de zware stukken, rustig ertussen' : ''}.
         </p>
       )}
       {note && <p className="mt-1.5 text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{note}</p>}
