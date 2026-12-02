@@ -98,10 +98,14 @@ export interface NotComparable {
   code: ReasonCode;
   // How many earlier trainings fell out on this, or were found (tooFew).
   count?: number;
+  // For legsTired: what kept the legs from being rested (docs/beslissingen/2026-12-02-vergelijken-na-lange-duurloop.md).
+  cause?: LegCause;
   // Warmer (plus) or colder (minus) than the earlier ones, in degrees.
   diffC?: number;
   metric?: Unavailable;
 }
+
+export type LegCause = 'legDay' | 'descent' | 'index' | 'pain';
 
 export type ConditionVerdict = 'same' | 'explains-worse' | 'explains-better' | 'too-different' | 'windy' | 'rainy' | 'unknown';
 
@@ -153,21 +157,39 @@ export function isEasyPlanned(log: SessionLog, ctx: Pick<ComparisonContext, 'tem
 
 const packKg = (log: SessionLog) => log.outdoorData?.backpackWeightKg ?? 0;
 
-// Heavy legs in the two days before: a leg-heavy session, a long run, or a day
-// with a lot of descent. Without rested legs you measure the legs, not the
-// heart (Bontemps 2020: after downhill running the oxygen cost at the same
-// speed is 4 to 7 percent higher for up to three days).
-function hardLegsBefore(log: SessionLog, ctx: Pick<ComparisonContext, 'logs' | 'templates'>): boolean {
+// Heavy legs in the two days before: a leg-heavy session or a day with a lot of descent. Without
+// rested legs you measure the legs, not the heart (Bontemps 2020: after downhill running the oxygen
+// cost at the same speed is 4 to 7 percent higher for up to three days). A long flat run is not on
+// the list: the study is about downhill running only, and the leg index and pain gate below still
+// catch what a long run did to the legs (I-267).
+function hardLegsCause(log: SessionLog, ctx: Pick<ComparisonContext, 'logs' | 'templates'>): LegCause | undefined {
   const from = addDays(log.completedDate, -2);
-  return ctx.logs.some((other) => {
-    if (other.id === log.id || other.completedDate < from || other.completedDate > log.completedDate) return false;
-    if (other.completedDate === log.completedDate && other.completedAt >= log.completedAt) return false;
+  let cause: LegCause | undefined;
+  for (const other of ctx.logs) {
+    if (other.id === log.id || other.completedDate < from || other.completedDate > log.completedDate) continue;
+    if (other.completedDate === log.completedDate && other.completedAt >= log.completedAt) continue;
     const template = ctx.templates.find((t) => t.id === other.templateId);
-    if (template && isLegHeavyTemplate(template)) return true;
+    if (template && isLegHeavyTemplate(template)) return 'legDay';
     const data = other.cardioData ?? other.outdoorData;
-    if ((data?.elevationLossM ?? 0) >= 300) return true;
-    return logSport(other) === 'running' && other.durationMinutes > 60;
-  });
+    if ((data?.elevationLossM ?? 0) >= 300) cause = 'descent';
+  }
+  return cause;
+}
+
+// What keeps the legs of this day from being rested, or undefined when they are.
+function unrestedCause(log: SessionLog, ctx: Pick<ComparisonContext, 'logs' | 'templates' | 'legs'>, events: FatigueEvent[]): LegCause | undefined {
+  const hard = hardLegsCause(log, ctx);
+  if (hard) return hard;
+  const r = legFatigueOn(log.completedDate, ctx.legs, events);
+  if (r.index > FATIGUE_THRESHOLDS.test.fresh) return 'index';
+  return r.painRecent ? 'pain' : undefined;
+}
+
+// The cause most of the dropped trainings had, for the sentence.
+function causeOf(causes: LegCause[]): { cause?: LegCause } {
+  if (causes.length === 0) return {};
+  const count = (c: LegCause) => causes.filter((x) => x === c).length;
+  return { cause: [...new Set(causes)].sort((a, b) => count(b) - count(a))[0]! };
 }
 
 // --- the gate -------------------------------------------------------------------------------------------------
@@ -253,20 +275,18 @@ export function comparableLogs(subject: SessionLog, topic: InsightTopic, ctx: Co
 
   // Rested legs, for the subject and every earlier one.
   const events = ctx.events ?? fatigueEvents(ctx.legs);
-  const rested = (log: SessionLog) => {
-    if (hardLegsBefore(log, ctx)) return false;
-    const r = legFatigueOn(log.completedDate, ctx.legs, events);
-    return r.index <= FATIGUE_THRESHOLDS.test.fresh && !r.painRecent;
-  };
-  if (!rested(subject)) return { ...none({ code: 'legsTired' }), referenceHr };
+  const cause = (log: SessionLog) => unrestedCause(log, ctx, events);
+  const subjectCause = cause(subject);
+  if (subjectCause) return { ...none({ code: 'legsTired', cause: subjectCause }), referenceHr };
 
   const subjectClasses = topic === 'climb' || topic === 'descent' ? climbClassesOf(subject, topic) : undefined;
   const subjectPace = topic === 'form' ? paceOf(subject) : undefined;
   const from = addDays(subject.completedDate, -WINDOW_DAYS);
-  const dropped = new Map<ReasonCode, { n: number; diffs: number[]; metric?: Unavailable }>();
-  const drop = (code: ReasonCode, diff?: number, metric?: Unavailable) => {
-    const cur = dropped.get(code) ?? { n: 0, diffs: [] as number[], metric };
+  const dropped = new Map<ReasonCode, { n: number; diffs: number[]; causes: LegCause[]; metric?: Unavailable }>();
+  const drop = (code: ReasonCode, diff?: number, metric?: Unavailable, why?: LegCause) => {
+    const cur = dropped.get(code) ?? { n: 0, diffs: [] as number[], causes: [] as LegCause[], metric };
     cur.n += 1;
+    if (why) cur.causes.push(why);
     if (diff !== undefined) cur.diffs.push(diff);
     dropped.set(code, cur);
   };
@@ -316,8 +336,9 @@ export function comparableLogs(subject: SessionLog, topic: InsightTopic, ctx: Co
       drop('temperature', ownFeels - theirFeels);
       continue;
     }
-    if (!rested(log)) {
-      drop('legsTired');
+    const unrested = cause(log);
+    if (unrested) {
+      drop('legsTired', undefined, undefined, unrested);
       continue;
     }
     kept.push({ log, conditions: log.detail.conditions });
@@ -332,6 +353,7 @@ export function comparableLogs(subject: SessionLog, topic: InsightTopic, ctx: Co
       reasons.push({
         code,
         count: v.n,
+        ...causeOf(v.causes),
         ...(v.diffs.length > 0 ? { diffC: Math.round(median(v.diffs)) } : {}),
         ...(v.metric ? { metric: v.metric } : {}),
       });
@@ -391,17 +413,14 @@ export function similarRuns(subject: SessionLog, ctx: ComparisonContext): Compar
   const own0 = conditionVerdict(subject.detail?.conditions, []);
   if (!indoor && (own0 === 'windy' || own0 === 'rainy')) return { ...none({ code: own0 }), verdict: own0 };
   const events = ctx.events ?? fatigueEvents(ctx.legs);
-  const rested = (log: SessionLog) => {
-    if (hardLegsBefore(log, ctx)) return false;
-    const r = legFatigueOn(log.completedDate, ctx.legs, events);
-    return r.index <= FATIGUE_THRESHOLDS.test.fresh && !r.painRecent;
-  };
+  const cause = (log: SessionLog) => unrestedCause(log, ctx, events);
   const from = addDays(subject.completedDate, -WINDOW_DAYS * 2);
   const ownFeels = feelsLike(subject.detail?.conditions);
-  const dropped = new Map<ReasonCode, { n: number; diffs: number[] }>();
-  const drop = (code: ReasonCode, diff?: number) => {
-    const cur = dropped.get(code) ?? { n: 0, diffs: [] as number[] };
+  const dropped = new Map<ReasonCode, { n: number; diffs: number[]; causes: LegCause[] }>();
+  const drop = (code: ReasonCode, diff?: number, _metric?: Unavailable, why?: LegCause) => {
+    const cur = dropped.get(code) ?? { n: 0, diffs: [] as number[], causes: [] as LegCause[] };
     cur.n += 1;
+    if (why) cur.causes.push(why);
     if (diff !== undefined) cur.diffs.push(diff);
     dropped.set(code, cur);
   };
@@ -439,8 +458,9 @@ export function similarRuns(subject: SessionLog, ctx: ComparisonContext): Compar
       drop('temperature', ownFeels - theirFeels);
       continue;
     }
-    if (!rested(log)) {
-      drop('legsTired');
+    const unrested = cause(log);
+    if (unrested) {
+      drop('legsTired', undefined, undefined, unrested);
       continue;
     }
     kept.push({ log, conditions: log.detail?.conditions });
@@ -450,7 +470,7 @@ export function similarRuns(subject: SessionLog, ctx: ComparisonContext): Compar
   const reasons: NotComparable[] = [];
   if (!enough) {
     for (const [code, v] of [...dropped.entries()].sort((a, b) => b[1].n - a[1].n)) {
-      reasons.push({ code, count: v.n, ...(v.diffs.length > 0 ? { diffC: Math.round(median(v.diffs)) } : {}) });
+      reasons.push({ code, count: v.n, ...causeOf(v.causes), ...(v.diffs.length > 0 ? { diffC: Math.round(median(v.diffs)) } : {}) });
     }
     reasons.push({ code: 'tooFew', count: chosen.length });
   }

@@ -5521,6 +5521,14 @@
    "kern": "Voorgesteld, nog niet aangenomen: Forge vult het bestaande krachtblok met oefeningen per patroonslot volgens vaste regels, één wisselvoorstel aan het eind van de looptijd (pijn en materiaal direct), afgeleide dagslots met een id uit de inhoud, het ingelezen programma loopt uit, en wie niets kiest houdt het vaste schema.",
    "stand": "achtergrond"
   },
+  "docs/beslissingen/2026-12-02-vergelijken-na-lange-duurloop.md": {
+   "onderwerpen": [
+    "lopen-en-tests",
+    "lichaam-en-herstel"
+   ],
+   "kern": "Een lange vlakke duurloop (de oude regel: meer dan 60 minuten) zet de loopvergelijking niet meer uit; zware beendag, 300 meter bergaf of meer, beenindex en pijn blijven poorten, en de zin noemt de echte oorzaak (I-267).",
+   "stand": "geldt"
+  },
   "docs/beslissingen/2026-12-01-spiergewichten-gedrag-gelijk.md": {
    "onderwerpen": [
     "forge",

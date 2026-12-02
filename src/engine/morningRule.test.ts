@@ -44,6 +44,28 @@ describe('de ochtendregel twee van drie', () => {
     expect(bitShort.signals.find((s) => s.key === 'sleep')).toMatchObject({ off: false, verdict: 'korter' });
   });
 
+  it('een nacht onder 6 uur heet altijd kort, met kleur uit dezelfde beslissing (I-269)', () => {
+    // Een eigen gemiddelde van 5 uur: 5:55 is langer dan normaal, maar onder de 6 uur.
+    const shortSleeper = month({ restingHeartRate: 50, hrv: 60, sleepMinutes: 355 }).map((m) => (m.date === today ? m : { ...m, sleepMinutes: 300 }));
+    const above = morningRule(today, shortSleeper)!.signals.find((s) => s.key === 'sleep')!;
+    expect(above).toMatchObject({ verdict: 'korter', off: true, text: 'slaap 5 uur 55, korter dan 6 uur' });
+    expect(ruleWord(morningRule(today, shortSleeper), 'sleep')).toEqual({ word: 'korter', off: true });
+    // Onder het gemiddelde van 7:30 blijft het kort.
+    const below = morningRule(today, month({ restingHeartRate: 50, hrv: 60, sleepMinutes: 355 }))!.signals.find((s) => s.key === 'sleep')!;
+    expect(below).toMatchObject({ verdict: 'korter', off: true });
+    // Een gewone nacht boven het gemiddelde is niet afwijkend.
+    const normalAbove = month({ restingHeartRate: 50, hrv: 60, sleepMinutes: 450 }).map((m) => (m.date === today ? m : { ...m, sleepMinutes: 360 }));
+    const long = morningRule(today, normalAbove)!.signals.find((s) => s.key === 'sleep')!;
+    expect(long).toMatchObject({ verdict: 'langer', off: false });
+    // Woord en kleur vallen nooit uit elkaar: onder 6 uur is nooit "langer" of "normaal".
+    for (const sleepMinutes of [200, 300, 355, 359]) {
+      for (const base of [300, 360, 450, 540]) {
+        const list = month({ restingHeartRate: 50, hrv: 60, sleepMinutes }).map((m) => (m.date === today ? m : { ...m, sleepMinutes: base }));
+        expect(morningRule(today, list)!.signals.find((s) => s.key === 'sleep')).toMatchObject({ verdict: 'korter', off: true });
+      }
+    }
+  });
+
   it('een nacht die je niet goed gemeten noemde telt niet voor slaap en HRV', () => {
     const r = morningRule(today, month({ restingHeartRate: 56, hrv: 45, sleepMinutes: 200 }), { ignoredNights: new Set([today]) });
     expect(r).toBeUndefined();
