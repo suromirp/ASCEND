@@ -106,6 +106,9 @@ interface TrainingGoalBase {
   // Oud veld, alleen nog gelezen voor terugwaartse compatibiliteit. Nieuw is `priority`;
   // storage/migrations.ts#deriveGoalKind zet het ene om in het andere.
   planRole?: 'main' | 'secondary' | 'track';
+  // Het doel van de snelkeuze Halve of Hele marathon (engine/mainGoal.ts#isMarathonGoal). Zo houdt het
+  // zijn plek ook als de naam de afstand volgt (Halve marathon). Alleen true; optioneel.
+  marathonSlot?: true;
   kind?: GoalKindId;
   details?: GoalDetails;
   priority?: GoalPriority;

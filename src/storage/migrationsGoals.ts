@@ -148,6 +148,14 @@ export function migrateTrainingGoal(goal: TrainingGoal, ctx: GoalKindContext): T
   }
 
   const next: TrainingGoal = { ...goal };
+  // Het marathondoel van de snelkeuze: een halve heet Halve marathon, en de plek zit voortaan op een
+  // veld, niet op de naam. Alleen true blijft staan.
+  const slot: unknown = goal.marathonSlot;
+  if (slot === true || goal.name === 'Marathon') next.marathonSlot = true; else delete next.marathonSlot;
+  if (goal.name === 'Marathon') {
+    const km = amountOf(reqs, 'distance', 'km');
+    if (km !== undefined && Math.abs(km - 21.1) < 0.5) next.name = 'Halve marathon';
+  }
   if (kind) next.kind = kind; else if (!unknownKind) delete next.kind;
   const extras = unknownDetailFields(goal.details);
   if (details || extras) next.details = { ...(details ?? {}), ...(extras ?? {}) }; else delete next.details;

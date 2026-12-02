@@ -72,6 +72,8 @@ describe('buildMarathonGoal', () => {
   it('builds a paused goal with no targetDate', () => {
     const goal = buildMarathonGoal('half', undefined, undefined);
     expect(goal?.status).toBe('paused');
+    expect(goal?.name).toBe('Halve marathon');
+    expect(goal?.marathonSlot).toBe(true);
     expect(goal?.requirements).toEqual([
       { id: expect.any(String), kind: 'distance', scope: 'SINGLE_EVENT', target: { amount: 21.1, unit: 'km' }, discipline: 'running' },
     ]);
