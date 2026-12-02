@@ -6,7 +6,7 @@ Lees dit en CLAUDE.md, verder niets bij de start. `eigenaar.md` en `docs/backlog
 
 Opdracht eigenaar 2 dec: werk de hele open backlog af (Inbox en Bouwrij), bouwmoment na bouwmoment, tot alles af is of alleen punten over zijn die de eigenaar zelf moet doen. Nooit stilstaan op een vraag: zonder antwoord geldt het advies, vastleggen en door.
 
-Stand 2 dec (main 6a0d37c): geen bouwers actief. Live: I-237, I-233 stap 1, I-240 stap 1, I-242/243/244.
+Stand 2 dec (main 1a76513b): ronde 1 loopt met drie Sherpa's op sonnet: claude/i271-i270-forge (I-271, I-270 stap 1), claude/i267-i269-ochtend (I-267 met besluit, I-268, I-269), claude/i231-i262-bediening (I-231, I-262, I-255). Daarna één Warden (sonnet, engine geraakt) en één Lookout over alles, squash. Live: I-237, I-233 stap 1, I-240 stap 1, I-242/243/244.
 
 Volgorde: (1) I-271 knop "+ Oefening" duidelijker en in beide weergaven van ForgeWorkout. (2) I-268/I-269 ochtendkaart: "Klopt: ..." onduidelijk; slaapoordeel 'langer' bij <6 u maar boven gemiddelde klopt niet. (3) I-267 advies: de 60-minutenregel in hardLegsBefore (runComparison.ts) schrappen, Bontemps 2020 gaat alleen over bergaf. (4) I-270 stap 1 tekeningen voor de 18 opwarmoefeningen (strengthWarmup.ts), YouTube-links via Scout als stap 2. (5) Rest Inbox I-245 t/m I-266, I-238, I-236, I-231. (6) I-240 vervolg, I-233 stap 2 (native taak en widget in de volgende APK-ronde).
 
