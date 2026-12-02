@@ -17,6 +17,16 @@ describe('strengthTargetFor', () => {
 });
 
 describe('reshapeStrength', () => {
+  it('I-256: een week met vier keer kracht naar drie laat Benen B vervallen, niet Bovenlichaam B', () => {
+    const r = reshapeStrength({ templates, weekShape: { days: { tpl_upper_a: 2, tpl_lower_a: 3, tpl_upper_b: 5, tpl_lower_b: 6, tpl_herstel: 1 } }, target: 3 })!;
+    expect(r.from).toBe(4);
+    expect(r.to).toBe(3);
+    expect(r.removed).toEqual(['tpl_lower_b']);
+    expect(r.added).toEqual([]);
+    expect(strengthIn(r.shape.days).sort()).toEqual(['tpl_lower_a', 'tpl_upper_a', 'tpl_upper_b']);
+    expect(strengthTargetFor('stronger', { strength: 4 })).toBe(3);
+  });
+
   it('laat een week met het goede aantal kracht ongemoeid', () => {
     expect(reshapeStrength({ templates, weekShape: { days: { tpl_upper_a: 2, tpl_lower_a: 4, tpl_easy_run: 3, tpl_long_run: 6 } }, target: 2 })).toBeUndefined();
   });
