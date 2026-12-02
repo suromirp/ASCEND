@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAppData } from '../state/AppDataContext';
 import type { EnergyFeeling, LegFeeling, MorningCheckIn } from '../models/checkIn';
 import { checkInFor, recentPainSpot } from '../engine/wellbeing';
-import { LEGS, SOURCE_TEXT, isCompactAsk, morningCardView, morningConsequence, sleepFetchView } from '../engine/morningCard';
+import { LEGS, SOURCE_TEXT, isCompactAsk, legsConfirmQuestion, morningCardView, morningConsequence, sleepFetchView } from '../engine/morningCard';
 import { quietJudgeable } from '../engine/shortNight';
 import { resolveLegEase } from '../engine/legEaseSettings';
 import { NO_SLEEP_TEXT } from '../engine/wellnessCheck';
@@ -82,6 +82,8 @@ export function MorningCard() {
   const rule = signalOn(settings, 'morningRule') ? watchRule : undefined;
   // Je antwoord op "Ben je moe?" van de ochtendregel: de energie van deze ochtend.
   const [tired, setTired] = useState<EnergyFeeling | undefined>(undefined);
+  // Nee op "Voelen je benen fris?": dan kies je zelf uit de woorden eronder.
+  const [legsDenied, setLegsDenied] = useState(false);
   const [sheet, setSheet] = useState<{ legs?: LegFeeling } | null>(null);
   const [state, dispatch] = useReducer(cardReducer, { answered: false, folded: false });
   const [saving, setSaving] = useState(false);
@@ -363,7 +365,14 @@ export function MorningCard() {
               ))}
             </div>
           )}
-          {suggested && suggestedText && (
+          {suggested && suggestedText && tired === 'moe' && !legsDenied && (
+            <div className="flex items-center gap-2">
+              <p className="min-w-0 flex-1 text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{legsConfirmQuestion(suggested.value)}</p>
+              <MorningChoice disabled={saving} onClick={() => void answer(suggested.value)}>Ja</MorningChoice>
+              <MorningChoice disabled={saving} onClick={() => setLegsDenied(true)}>Nee</MorningChoice>
+            </div>
+          )}
+          {suggested && suggestedText && tired !== 'moe' && (
             <div>
               <SecondaryButton className="flex w-full min-h-[48px] items-center justify-center gap-2" disabled={saving} onClick={() => void answer(suggested.value)}>
                 <Icon name="vinkje" size={18} />

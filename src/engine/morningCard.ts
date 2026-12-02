@@ -109,6 +109,14 @@ export function legsAnswerText(c: Pick<MorningCheckIn, 'legs' | 'soreWhere'>): s
   return base;
 }
 
+// Na "Ja" op "Ben je moe?" (de energie) staat er geen grote "Klopt: ..."-knop meer, want moe en benen zijn
+// twee vragen. De benen worden dan een eigen korte vraag met Ja en Nee (I-268).
+export function legsConfirmQuestion(value: LegFeeling): string {
+  if (value === 'fris') return 'Voelen je benen fris?';
+  if (value === 'stijf') return 'Voelen je benen wat stijf?';
+  return 'Heb je spierpijn in je benen?';
+}
+
 export const ENERGY: [EnergyFeeling, string][] = [['fit', 'Fit'], ['gewoon', 'Gewoon'], ['moe', 'Moe'], ['op', 'Op']];
 export const SLEEP: [SleepFeeling, string][] = [['goed', 'Goed'], ['gewoon', 'Gewoon'], ['matig', 'Matig'], ['slecht', 'Slecht of kort']];
 
