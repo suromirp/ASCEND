@@ -3,6 +3,7 @@ import { buildWeekReview, reviewWeekFor } from './weekReview';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { PlannedSession, SessionLog } from '../models/training';
 import type { Program } from '../models/program';
+import type { InjuryNote } from '../models/injury';
 
 const { templates } = buildDefaultProgramData();
 const program: Program = { id: 'p', name: 'P', startDate: '2026-09-28', phases: [{ id: 'phase_1', name: 'BASISFASE', order: 1, weekCount: 4 }, { id: 'phase_2', name: 'OPBOUW', order: 2, weekCount: 4 }] };
@@ -40,6 +41,25 @@ describe('buildWeekReview', () => {
     const review = buildWeekReview({ weekStart: W, plannedSessions: planned, logs: [log('la', 'tpl_lower_a', '2026-10-05')], templates, program, planChangeLog: [], asOf: '2026-10-07' })!;
     expect(review.missed).toEqual([]);
     expect(review.planned).toBe(2);
+  });
+
+  it('I-251: pijn die al als klacht bij Lichaam staat, heet bekend en vraagt niet om melden', () => {
+    const logs = [
+      log('ua', 'tpl_upper_a', '2026-10-06', { painReports: [{ area: 'Knie', score: 4 }] }),
+      log('la', 'tpl_lower_a', '2026-10-07', { painReports: [{ area: 'Knie', score: 4 }] }),
+    ];
+    const run = (injuries?: InjuryNote[]) => buildWeekReview({ weekStart: W, plannedSessions: week, logs, templates, program, planChangeLog: [], asOf: '2026-10-12', injuries })!;
+    expect(run().painKnown).toBeFalsy();
+    expect(run([]).painKnown).toBe(false);
+    const note: InjuryNote = { id: 'n1', date: '2026-10-06', bodyPart: 'Knie', severity: 'matig', kind: 'pijn', fromLogId: 'ua' };
+    const known = run([note]);
+    expect(known.painKnown).toBe(true);
+    const text = known.advice.join(' ');
+    expect(text).toContain('Het staat bij Lichaam');
+    expect(text).not.toContain('Meld het bij Lichaam');
+    expect(run([{ ...note, resolvedDate: '2026-10-08' }]).painKnown).toBe(false);
+    expect(run([{ ...note, resolvedDate: '2026-10-20' }]).painKnown).toBe(true);
+    expect(run([{ ...note, bodyPart: 'Enkel' }]).painKnown).toBe(false);
   });
 
   it('says so when everything was done, and flags trainings that felt much harder than planned', () => {

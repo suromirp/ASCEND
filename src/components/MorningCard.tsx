@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAppData } from '../state/AppDataContext';
 import type { EnergyFeeling, LegFeeling, MorningCheckIn } from '../models/checkIn';
 import { checkInFor, recentPainSpot } from '../engine/wellbeing';
-import { LEGS, SOURCE_TEXT, isCompactAsk, legsConfirmQuestion, morningCardView, morningConsequence, sleepFetchView } from '../engine/morningCard';
+import { LEGS, SOURCE_TEXT, isCompactAsk, legsChoicesShown, legsConfirmQuestion, morningCardView, morningConsequence, sleepFetchView } from '../engine/morningCard';
 import { quietJudgeable } from '../engine/shortNight';
 import { resolveLegEase } from '../engine/legEaseSettings';
 import { NO_SLEEP_TEXT } from '../engine/wellnessCheck';
@@ -99,7 +99,7 @@ export function MorningCard() {
   const scrollToAdvice = useScrollToAdvice();
   const { stats, heading, line } = morningCardView(reading, { sleepExpected: sleepOn, linked });
   const suggested = prefill.legs;
-  const spot = recentPainSpot(today, sessionLogs);
+  const spot = recentPainSpot(today, sessionLogs, settings.morningCheckIns);
   const answered = checkInFor(today, settings.morningCheckIns);
   const fold = () => {
     foldFrom.current = gevolgRef.current?.getBoundingClientRect().height ?? 0;
@@ -303,6 +303,8 @@ export function MorningCard() {
   // Zonder enig getal (de Garmin heeft nog niet gesynchroniseerd) blijft de compacte rij staan; alleen
   // een horloge dat wel iets gaf maar geen slaap, krijgt de volle vraag.
   const compact = !!suggested && !!suggestedText && isCompactAsk({ hasSuggestion: true, shortNight: !!reading?.night || askingQuiet, missingSleep: missingSleep && !!reading, opened });
+  // Na Ja bij moe staat alleen de vraag over de benen; de andere keuzes komen pas na Nee (I-274, engine/morningCard.ts#legsChoicesShown).
+  const legsPending = !legsChoicesShown({ hasSuggestion: !!suggested && !!suggestedText, tired, legsDenied });
   const anyOff = stats.some((st) => st.from === 'horloge' && ruleWord(rule, st.key)?.off);
   if (compact) {
     return (
@@ -382,6 +384,7 @@ export function MorningCard() {
               {spot && <p className="mt-1 text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>Eerst nog één vraag over je {spot.area.toLowerCase()}.</p>}
             </div>
           )}
+          {!legsPending && (
           <div>
             <div className="flex flex-wrap gap-2">
               {LEGS.filter(([k]) => k !== suggested?.value).map(([k, text]) => (
@@ -391,6 +394,7 @@ export function MorningCard() {
             {!suggested && spot && <p className="mt-1.5 text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>Eerst nog één vraag over je {spot.area.toLowerCase()}.</p>}
             {saveError && <p className="mt-2 text-xs leading-snug" role="alert" style={{ color: 'var(--color-warning)' }}>{SAVE_FAILED}</p>}
           </div>
+          )}
         </div>
         <TextButton tone="dim" size="xs" className="-my-2 self-start" onClick={() => setSheet({})}>
           Energie, slaap of pijn invullen

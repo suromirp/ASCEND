@@ -8,7 +8,6 @@
 export const LADDERS_FOR_FAMILY: Readonly<Record<string, readonly string[]>> = {
   flat_press: ['push-up', 'dip'],
   incline_press: ['push-up', 'dip'],
-  close_press: ['push-up', 'dip'],
   overhead_press: ['handstand-push-up'],
   vertical_pull: ['pull-up'],
   triceps_pushdown: ['dip'],

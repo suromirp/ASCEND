@@ -4,6 +4,14 @@ import { warmupArt } from './warmupArt';
 
 const moves = WARMUPS.flatMap((w) => w.blocks.flatMap((b) => b.slots.flatMap((s) => s.moves)));
 
+describe('videolinks bij het blad Opwarmen', () => {
+  it('elke videoUrl is een geldige youtube.com/watch- of youtu.be-link', () => {
+    const withVideo = moves.filter((m) => m.videoUrl);
+    expect(withVideo.length).toBeGreaterThan(0);
+    for (const m of withVideo) expect(m.videoUrl, m.id).toMatch(/^https:\/\/(www\.youtube\.com\/watch\?v=|youtu\.be\/)[A-Za-z0-9_-]{11}$/);
+  });
+});
+
 describe('plaatjes bij het blad Opwarmen', () => {
   it('elke opwarmbeweging heeft een tekening of een spierkaart', () => {
     expect(moves.length).toBeGreaterThanOrEqual(18);

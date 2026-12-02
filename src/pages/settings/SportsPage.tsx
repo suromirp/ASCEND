@@ -27,7 +27,7 @@ import { settingsPageRoute } from '../../data/settingsLayout';
 import { KIND_AMOUNT_ROUTE } from './sportsRoute';
 import '../../components/settings/settings.css';
 
-const DAY_LETTER = ['M', 'D', 'W', 'D', 'V', 'Z', 'Z'];
+const DAY_LETTER = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
 
 function DotStrip({ dots }: { dots: WeekDot[] }) {
   return (

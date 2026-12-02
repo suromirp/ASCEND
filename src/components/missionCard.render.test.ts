@@ -15,6 +15,7 @@ import todaySrc from '../pages/Today.tsx?raw';
 // uit het demoprogramma; het horloge dat afvinkt wordt nagespeeld met de uitkomst van missionButton.
 const app = vi.hoisted(() => ({ watchTicks: false, paces: false }));
 vi.mock('./Portal', () => ({ Portal: ({ children }: { children: ReactNode }) => children }));
+vi.mock('./forge/useForgeSession', () => ({ useSessionPill: () => undefined }));
 vi.mock('./motion', () => ({ useMotionMode: () => 'full' }));
 vi.mock('../engine/briefing', async (orig) => {
   const real = await orig<typeof import('../engine/briefing')>();

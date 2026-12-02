@@ -38,7 +38,7 @@ De Week-tab en wat eraan hangt: waarschuwingen, slepen, ruilen, verplaatsen van 
 
 ## Testen
 - Tijdens het werk: `npx vitest run src/engine/weekTelling src/engine/week src/engine/dayPlan src/components/vandaag/eenPlanDag src/components/dagbeeld src/engine/leaveWeek src/engine/catchUp src/engine/replanWeek src/storage/week src/storage/catchUp`
-- Tekstkaart (`npm run kaart:vergelijk`) als een scherm verandert, met elk verschil verklaard.
+- Tekstkaart (`npm run kaart:vergelijk`) als een scherm verandert, met elk verschil verklaard. De weekstrip op Vandaag (`WeekStrip.tsx`) en de puntenrij in Sporten gebruiken ma di wo do vr za zo, niet de beginletter: M D W D V Z Z was dubbel.
 
 ## Lees verder
 - `docs/architectuur/week.md`, `docs/beslissingen/2026-10-29-gemiste-training-inhalen.md`, `docs/beslissingen/2026-11-05-inhalen-heet-verplaatsen.md`, `docs/beslissingen/2026-10-28-slepen-in-week.md`, `docs/beslissingen/2026-10-28-waarschuwingen-in-week.md`

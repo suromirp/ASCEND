@@ -114,6 +114,12 @@ describe('waar je op let', () => {
     expect(lines[1].value).toMatch(/^Enkel 2 keer\./);
   });
 
+  it('I-251: pijn die al bij Lichaam staat zegt dat, en vraagt niet om het te melden', () => {
+    const lines = attentionLines({ ...base, pain: ['knie'], painKnown: true });
+    expect(lines[0].value).toBe('Knie. Het staat bij Lichaam, daar houdt je planning er rekening mee.');
+    expect(attentionLines({ ...base, pain: ['knie'] })[0].value).toContain('Meld het bij Lichaam');
+  });
+
   it('niets om op te letten: geen regel en geen vervangende zin', () => {
     expect(attentionLines({ ...base, missed: [], pain: [], heavier: 0, lighter: 0, advice: ['Iets'] })).toEqual([]);
   });

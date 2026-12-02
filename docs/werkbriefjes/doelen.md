@@ -38,7 +38,7 @@ De Ascend-tab als doelen en hoe ver je bent: volgorde, labels, conflicten, klaar
 ## Testen
 - Tijdens het werk: `npx vitest run src/engine/goal src/engine/gr5Readiness src/engine/raceReadiness src/engine/racePaces src/engine/yourWeek src/engine/ladderAddProposal src/components/ascend`
 - Nooit laten bewegen: `src/storage/planGolden.test.ts`; wat `src/engine/gr5Readiness.test.ts` vastlegt wijzig je alleen met reden.
-- Tekstkaart (`npm run kaart:vergelijk`) als de tab of een kaart verandert.
+- Tekstkaart (`npm run kaart:vergelijk`) als de tab of een kaart verandert. `seasonStrip`: de weken tussen twee doelen zijn afgerond (24 dagen is 3), niet `weeksUntil`; dat is alleen "nog N weken" vanaf vandaag (I-273).
 
 ## Lees verder
 - `docs/architectuur/doelen.md`, `docs/beslissingen/2026-10-26-ascend-tab-als-doelen.md`, `docs/beslissingen/2026-10-22-gr5-voortgang-een-percentage.md`, `docs/beslissingen/2026-10-28-klaar-voor-je-doel-snelheid.md`, `docs/beslissingen/2026-10-31-richting-en-weekbudget.md`

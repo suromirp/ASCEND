@@ -23,6 +23,11 @@ describe('weekHighlights', () => {
     expect(h[1].text).toContain('Benen A');
   });
 
+  it('I-251: pijn die al bij Lichaam staat vraagt niet om het te melden', () => {
+    const h = weekHighlights({ ...base, pain: ['knie'], painKnown: true });
+    expect(h[0].text).toBe('Pijn deze week: knie. Het staat bij Lichaam, daar houdt je planning er rekening mee.');
+  });
+
   it('noemt een sleuteltraining die bleef liggen met naam', () => {
     const h = weekHighlights({ ...base, missed: ['Lange duurloop'], keyMissedName: 'Lange duurloop' });
     expect(h[0].text).toContain('De lange duurloop is de belangrijkste');

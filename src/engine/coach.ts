@@ -10,6 +10,9 @@ import { buildSessionBrief } from './sessionBrief';
 import { isShortTraining, SHORT_TRAINING_TEXT } from './shortTraining';
 import { isStopPain, painReports, significantPain } from './pain';
 import type { Program } from '../models/program';
+import type { InjuryNote } from '../models/injury';
+import { complaintPart, sameSpot } from './painComplaint';
+import { isOpenOn, isSoreness } from './injuryKind';
 import type { SessionLog, SessionTemplate } from '../models/training';
 import { buildWorkoutPlan } from './workoutPlan';
 import { progressionTarget } from './programLayout';
@@ -129,7 +132,8 @@ const PAIN_WINDOW_DAYS = 14;
 // melden.md): up to 2 is fine if it is gone by the morning, 3 to 5 holds
 // back building on that spot, above 5, worse while going on or on a bone
 // means a stop.
-function painReaction(log: SessionLog, history: SessionLog[]): string | undefined {
+// `injuries`: de klachten op Lichaam, met wat dit log er zelf aan toevoegt; zonder kennen we ze niet en blijft de uitnodiging om te melden staan.
+function painReaction(log: SessionLog, history: SessionLog[], injuries?: readonly InjuryNote[]): string | undefined {
   const reports = painReports(log);
   if (reports.length === 0) return undefined;
   const stop = reports.filter(isStopPain);
@@ -148,13 +152,16 @@ function painReaction(log: SessionLog, history: SessionLog[]): string | undefine
   const where = joinNL(areas.map((a) => a.toLowerCase()));
   if (again.length > 0) {
     const which = joinNL(again.map((a) => a.toLowerCase()));
-    return `${which.charAt(0).toUpperCase()}${which.slice(1)} deed de afgelopen twee weken vaker pijn. Meld het bij Lichaam, dan houdt je planning er rekening mee. Wordt het erger, laat een fysiotherapeut ernaar kijken.`;
+    const known = !!injuries && again.every((a) => injuries.some((n) => isOpenOn(n, log.completedDate) && !isSoreness(n) && sameSpot(n, complaintPart(a), undefined)));
+    const where2 = known ? 'Het staat bij Lichaam, daar houdt je planning er rekening mee.' : 'Meld het bij Lichaam, dan houdt je planning er rekening mee.';
+    return `${which.charAt(0).toUpperCase()}${which.slice(1)} deed de afgelopen twee weken vaker pijn. ${where2} Wordt het erger, laat een fysiotherapeut ernaar kijken.`;
   }
   return `Pijn aan je ${where}. Trainen mag, zolang het morgenochtend niet erger is; de komende 2 weken blijft de opbouw op die plek gelijk. Scherpe pijn of pijn die erger wordt is een reden om te stoppen.`;
 }
 
 // One reaction after ticking a training off, based on what you filled in. `fit`: je hartslagzones en rustige
 // tempo, zodat een harde loop bij een rustige training niet "zoals gepland" heet (engine/activityFit.ts).
+export const UNDER_RANGE_TEXT = 'Opgeslagen. Een of meer sets bleven onder het bereik. Dat staat in het verloop van je training.';
 export const EXTRA_TRAINING_TEXT = 'Opgeslagen als extra training.';
 export const HARD_PLANNED_TEXT = 'Dit telt zwaarder dan gepland. Houd je volgende training rustig.';
 export const HARD_LOOSE_TEXT = 'Dit was geen rustige loop. Houd je volgende training rustig.';
@@ -176,8 +183,8 @@ function sportReaction(log: SessionLog, template: SessionTemplate | undefined, o
   return `Opgeslagen. ${label} telt mee voor je benen en je week.`;
 }
 
-export function coachReaction(log: SessionLog, template: SessionTemplate | undefined, program: Program | null | undefined, history: SessionLog[] = [], fit: Pick<FitContext, 'hr' | 'easyPace'> & { sessionMinutes?: number; sportOff?: boolean } = {}): string {
-  const pain = painReaction(log, history);
+export function coachReaction(log: SessionLog, template: SessionTemplate | undefined, program: Program | null | undefined, history: SessionLog[] = [], fit: Pick<FitContext, 'hr' | 'easyPace'> & { sessionMinutes?: number; sportOff?: boolean; injuries?: readonly InjuryNote[] } = {}): string {
+  const pain = painReaction(log, history, fit.injuries);
   if (pain) return pain;
   const sport = sportReaction(log, template, fit.sportOff);
   if (sport) return sport;
@@ -200,5 +207,7 @@ export function coachReaction(log: SessionLog, template: SessionTemplate | undef
   if (log.rpe !== undefined && top !== undefined && top > EASY_RPE_TOP && log.rpe <= top - 3) {
     return 'Lichter dan gepland. Dat kan een teken zijn dat je sterker wordt. Bouw het rustig verder op.';
   }
+  // Een oefening die onder het bereik bleef is niet "zoals gepland" (I-260); het verloop van de training heeft de sets.
+  if (log.forgeLog?.some((e) => e.kind === 'onder')) return UNDER_RANGE_TEXT;
   return 'Gedaan zoals gepland. Zo bouw je op.';
 }

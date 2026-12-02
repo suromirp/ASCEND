@@ -56,7 +56,7 @@ export function MorningCheckInSheet({ painOnly = false, initialLegs, initialEner
   const { settings, updateSettings, sessionLogs, plannedSessions, templates, program, goalEngineConfig, answeredAdviceIds, injuryNotes } = useAppData();
   const today = todayISO();
   const existing = settings.morningCheckIns?.find((c) => c.date === today);
-  const spot = recentPainSpot(today, sessionLogs);
+  const spot = recentPainSpot(today, sessionLogs, settings.morningCheckIns);
   const [draft, setDraft] = useState<MorningCheckIn>(() => existing ? { ...existing, sleep: existing.sleepSuggested ? undefined : existing.sleep } : { date: today, legs: initialLegs, energy: initialEnergy, spot: spot ? { area: spot.area, score: spot.lastScore } : undefined });
   const { prefill, afterEffort, reading } = useMorningPrefill(today);
   const wellness = painOnly ? undefined : reading;

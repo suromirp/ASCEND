@@ -24,7 +24,7 @@ import { raceDatesOf } from './raceWindow';
 import { TEST_RUN_ID, testRunAdvice } from './adviceTestRun';
 import { missedAdvice, skippedKeyAdvice, restSwapAdvice, restPullAdvice, extraSessionAdvice } from './adviceWeek';
 import { tooHardAdvice, tooLightAdvice, injuryAdvice, strengthAdvice, spacingAdvice } from './adviceLoad';
-import { painNoteIdOf, painSpotAdvice } from './painProposal';
+import { painNoteIdOf, painProposalId, painSpotAdvice } from './painProposal';
 import { restWeekSkipAdvice, repeatWeekAdvice, reentryAdvice, tentPackAdvice, targetTimeAdvice } from './adviceBlock';
 import { morningAdvice } from './adviceMorning';
 import { descentAdvice } from './descentClock';
@@ -524,8 +524,12 @@ export function computeAdvice(inputs: AdviceInputs): Advice[] {
   const tooLight = tooLightAdvice(inputs, templateById);
   // Pijn stuurt bij (I-243): een voorstel per open klacht. De hint INJURY-LEGS voor dezelfde klacht wijkt dan.
   const painSpot = fresh(painSpotAdvice(inputs)).filter((a) => !a.proposal?.changes.some((c) => c.plannedSessionId && usedIds.has(c.plannedSessionId)));
-  const painNotes = new Set(painSpot.map((a) => painNoteIdOf(a.id)));
-  const injury = injuryAdvice(inputs, templateById).filter((a) => !painNotes.has(a.id.slice('injury:'.length)));
+  // Ook een beantwoord voorstel telt (I-263): wat je over een klacht al beantwoordde, vraagt INJURY-LEGS niet opnieuw.
+  const painNotes = new Set<string>();
+  for (const a of painSpot) { const id = painNoteIdOf(a.id); if (id) painNotes.add(id); }
+  // Alleen het antwoord op de ernst van nu: wordt de klacht ernstiger, dan is dat een nieuwe vraag.
+  for (const n of inputs.injuries) if (inputs.respondedIds.has(painProposalId(n))) painNotes.add(n.id);
+  const injury = injuryAdvice(inputs, templateById, painNotes);
   const strength = strengthAdvice(inputs, templateById);
   const spacing = spacingAdvice(inputs, templateById);
   const extraSession = extraSessionAdvice(inputs, templateById);

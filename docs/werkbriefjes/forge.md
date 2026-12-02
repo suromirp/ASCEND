@@ -4,7 +4,7 @@ De krachttraining: de sessie met klok en concept, het voorschrift per oefening, 
 
 ## Bestanden
 - `src/components/forge/ForgeWorkout.tsx#ForgeWorkout` het scherm en de bewaking van de ene sessie; `src/engine/sessionExtras.ts` Oefening erbij in een lopende training (I-237): `extraChoices` het zoekblad (familie, dan zelfde hoofdspier), `planExtra` als laatste oefening gepland, plek `erbij:<id>` met rol Extra, alleen in het concept (`WorkoutDraft.extra`, `forgeDraft.ts#sessionExtrasOf`); na Afronden `moreQuestion` (Vaker in deze training?, Ja via `withAddedExercise`, vol zegt het eerlijk); bladen in `src/components/forge/ExtraSheets.tsx`; besluit `docs/beslissingen/2026-12-01-oefening-erbij-in-sessie.md`. De tijdsgrens rekent er bewust niet mee.
-- `src/engine/forgeWorkout.ts#planWorkout` het voorschrift per oefening, rijen, `estimatedRest` voor de rust
+- Blad Opwarmen: `src/data/strengthWarmup.ts` heeft per beweging `videoUrl` (via oEmbed gecontroleerde YouTube-link naar een kliniek of sportorganisatie, bron in de kop); `src/components/warmup/WarmupVideoLink.tsx` toont hem in `WarmupStep.tsx`, opent buiten de app; scantest in `src/engine/warmupArt.test.ts`. Verder: `src/engine/forgeWorkout.ts#planWorkout` het voorschrift per oefening, rijen, `estimatedRest` voor de rust
 - `src/engine/forgeSession.ts#activeSeconds` klok als som (nu min start min pauzes), pauzeren en hervatten
 - `src/utils/forgeSessionStore.ts#readSession` wijzer en concept in localStorage, de sessie overleeft sluiten
 - `src/engine/forgeAdjust.ts#suggestLighter` "Lichter" of "Liever niet", `OPEN_ROOM` voor open doelen
@@ -37,7 +37,7 @@ De krachttraining: de sessie met klok en concept, het voorschrift per oefening, 
 
 ## Testen
 - Tijdens het werk: `npx vitest run src/engine/forge src/engine/warmupLater src/engine/skillLadder src/engine/skillStepProposal src/engine/trainingStyle src/storage/setSkill src/engine/strengthModel src/engine/spotter src/engine/prescriptionCheck src/engine/toestelStanden src/storage/machineStands src/components/forge`
-- Altijd mee: `src/components/sheetDrag.scan.test.ts`. Nooit laten bewegen: `src/storage/planGolden.test.ts`. Tekstkaart (`npm run kaart:vergelijk`) als een Forge-scherm of de rij op Je stand verandert.
+- Altijd mee: `src/components/sheetDrag.scan.test.ts`. Nooit laten bewegen: `src/storage/planGolden.test.ts`. Tekstkaart (`npm run kaart:vergelijk`) als een Forge-scherm of de rij op Je stand verandert. Ruilen (`swapGroups`): Close grip staat als nuance `close` in familie `flat_press`; de korte lijst (8) toont schuin bankdrukken in Zelfde spier, anders. Afronden met een set `onder` in `forgeLog` zegt niet "Gedaan zoals gepland" (`coach.ts#UNDER_RANGE_TEXT`). Vandaag toont geen Training starten naast de pil (`missionCardView.startShown`).
 
 ## Lees verder
 - `docs/architectuur/forge.md`

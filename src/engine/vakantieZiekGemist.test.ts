@@ -115,8 +115,10 @@ describe('L: bij een vakantie geen vraag meer over wat ervoor lag; de regel Verv
   const leave = [vacation('2026-11-30', '2026-12-06')];
 
   it('zonder vakantie de vraag Niet gedaan?, met vakantie geen vraag en geen regel: wat ervoor lag blijft gemist', () => {
-    expect(planMissed(missedInput({ plannedSessions: [legs, hike] })).item).toMatchObject({ kind: 'ask', session: { id: legs.id } });
-    const plan = planMissed(missedInput({ plannedSessions: [legs, hike], leavePeriods: leave }));
+    // De vraag staat hoogstens 2 dagen (I-251): Benen A van vrijdag 27 november is op maandag 30 nog net binnen.
+    const friday = ps('tpl_lower_a', '2026-11-27');
+    expect(planMissed(missedInput({ plannedSessions: [friday, hike] })).item).toMatchObject({ kind: 'ask', session: { id: friday.id } });
+    const plan = planMissed(missedInput({ plannedSessions: [friday, hike], leavePeriods: leave }));
     expect(plan.item).toBeUndefined();
     expect(plan.lapsed).toBeUndefined();
   });
@@ -182,10 +184,10 @@ describe('E: de week voor een race en de racedag', () => {
     expect(planMissed(missedInput({ plannedSessions: [tempo, race], today: '2027-01-10' })).item).toBeUndefined();
   });
 
-  it('Nog open ouder dan zeven dagen verdwijnt vanzelf', () => {
+  it('Nog open verdwijnt na twee dagen vragen vanzelf (I-251)', () => {
     const old = ps('tpl_long_run', '2026-12-27');
-    expect(planMissed(missedInput({ plannedSessions: [old], today: '2027-01-03' })).item).toBeDefined();
-    expect(planMissed(missedInput({ plannedSessions: [old], today: '2027-01-04' })).item).toBeUndefined();
+    expect(planMissed(missedInput({ plannedSessions: [old], today: '2026-12-30' })).item).toBeDefined();
+    expect(planMissed(missedInput({ plannedSessions: [old], today: '2026-12-31' })).item).toBeUndefined();
   });
 
   it('één woord: het inhaaladvies heet gemist, niet blijven liggen', () => {
