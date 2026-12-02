@@ -37,7 +37,7 @@ De krachttraining: de sessie met klok en concept, het voorschrift per oefening, 
 
 ## Testen
 - Tijdens het werk: `npx vitest run src/engine/forge src/engine/warmupLater src/engine/skillLadder src/engine/skillStepProposal src/engine/trainingStyle src/storage/setSkill src/engine/strengthModel src/engine/spotter src/engine/prescriptionCheck src/engine/toestelStanden src/storage/machineStands src/components/forge`
-- Altijd mee: `src/components/sheetDrag.scan.test.ts`. Nooit laten bewegen: `src/storage/planGolden.test.ts`. Tekstkaart (`npm run kaart:vergelijk`) als een Forge-scherm of de rij op Je stand verandert.
+- Altijd mee: `src/components/sheetDrag.scan.test.ts`. Nooit laten bewegen: `src/storage/planGolden.test.ts`. Tekstkaart (`npm run kaart:vergelijk`) als een Forge-scherm of de rij op Je stand verandert. Ruilen (`swapGroups`): Close grip staat als nuance `close` in familie `flat_press`; de korte lijst (8) toont schuin bankdrukken in Zelfde spier, anders. Afronden met een set `onder` in `forgeLog` zegt niet "Gedaan zoals gepland" (`coach.ts#UNDER_RANGE_TEXT`). Vandaag toont geen Training starten naast de pil (`missionCardView.startShown`).
 
 ## Lees verder
 - `docs/architectuur/forge.md`

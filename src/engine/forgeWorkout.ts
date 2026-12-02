@@ -1147,6 +1147,7 @@ const EQUIPMENT_TEXT: Record<Resistance, string> = {
 export const NUANCE_TEXT: Record<string, { on: string; off: string }> = {
   pause: { on: 'met een pauze', off: 'zonder pauze' },
   wide: { on: 'met een brede greep', off: 'zonder brede greep' },
+  close: { on: 'met een smalle greep', off: 'zonder smalle greep' },
   low: { on: 'op een lage helling', off: 'zonder lage helling' },
   front: { on: 'met de last voor', off: 'met de last op je rug' },
   light: { on: 'met een lichtere last', off: 'met een zwaardere last' },

@@ -12,7 +12,7 @@ import { weekdayShortNL } from '../utils/dates';
 
 const dayNL = (iso: string | undefined) => !iso ? '' : `${weekdayShortNL(iso).toLowerCase()} ${formatDateNL(iso)}`;
 import { useAppData } from '../state/AppDataContext';
-import type { StrengthProgramStrategy, StrengthProgramSource } from '../models/strengthProgram';
+import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import { computeStrengthPlacementPlan, computeStrengthPlacementPlanForCommittedRange } from '../engine/strengthScheduling';
 import { MUSCLE_GROUP_OPTIONS } from '../data/bodyAreas';
 import { addDays, formatDateNL, mondayOfWeek, todayISO } from '../utils/dates';
@@ -24,12 +24,6 @@ import { ISSUE_NOT_ALL_PLACED } from '../engine/proposalIssues';
 import { isGymStrengthTemplate } from '../engine/templateRoles';
 
 const inputStyle = { background: 'var(--color-charcoal)', borderColor: 'var(--color-card-border)', color: 'var(--color-ink)' };
-
-const SOURCE_LABEL: Record<StrengthProgramSource, string> = {
-  macrofactor_workouts: 'MacroFactor Workouts',
-  manual: 'Handmatig bijgehouden',
-  future_provider: 'Andere externe app',
-};
 
 // A menu of presets, never a closed type (StrengthProgramStrategy.splitType
 // stays a plain string, deliberately — models/strengthProgram.ts) — "Anders"
@@ -274,20 +268,6 @@ function SessionsStep({
 
   return (
     <div className="mt-4 flex flex-col gap-4">
-      <div>
-        <label className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Bron</label>
-        <select
-          value={local.source}
-          onChange={(e) => setLocal((s) => ({ ...s, source: e.target.value as StrengthProgramSource }))}
-          className="mt-1 w-full rounded-lg border bg-transparent px-2 py-1.5 text-sm"
-          style={inputStyle}
-        >
-          {(Object.keys(SOURCE_LABEL) as StrengthProgramSource[]).map((src) => (
-            <option key={src} value={src} style={{ background: 'var(--color-charcoal)' }}>{SOURCE_LABEL[src]}</option>
-          ))}
-        </select>
-      </div>
-
       <div className="flex gap-3">
         <div className="flex-1">
           <label className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Sessies per week</label>

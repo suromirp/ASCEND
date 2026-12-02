@@ -16,6 +16,14 @@ const viewFor = (id: string, { watchTicks = false, quickComplete = false } = {})
   return missionCardView({ briefingReach, briefingButton: !quickComplete && watchTicks && briefingReach, quickComplete, inAppStrength: template.type === 'strength' });
 };
 
+describe('missionCardView: een training die al loopt', () => {
+  it('toont Training starten alleen zonder lopende training', () => {
+    const base = { briefingReach: false, briefingButton: false, quickComplete: false, inAppStrength: true };
+    expect(missionCardView(base).startShown).toBe(true);
+    expect(missionCardView({ ...base, trainingRunning: true }).startShown).toBe(false);
+  });
+});
+
 describe('missionCardView: wat de kaart toont', () => {
   it('een loop: alles van vooraf in de Briefing; weer en horloge alleen als waarschuwing', () => {
     const v = viewFor('tpl_easy_run');

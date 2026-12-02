@@ -89,7 +89,7 @@ export function WeekStrip({
     <Wrap>
       <ol className={`grid grid-cols-7 ${tap ? 'gap-0' : 'gap-1'}`} aria-label="Je week">
         {plan.days.map(({ date, strip: training, stripRest: rest }) => {
-          const letter = weekdayLongNL(date).charAt(0).toUpperCase();
+          const letter = weekdayLongNL(date).slice(0, 2);
           const isToday = date === today;
           const shown = training.slice(0, MAX_PER_DAY);
           const state = (done: boolean) => (done ? 'gedaan' : date < today ? 'niet gedaan' : 'gepland');

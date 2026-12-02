@@ -20,6 +20,8 @@ export interface MissionCardInput {
   quickComplete: boolean;
   // Kracht in ASCEND: Training starten.
   inAppStrength: boolean;
+  // Er loopt al een training (de pil staat boven de tabbalk): dan staat er geen tweede Training starten.
+  trainingRunning?: boolean;
 }
 
 export interface MissionCardView {
@@ -37,6 +39,8 @@ export interface MissionCardView {
   // staan ze; heuvels in de buurt ook in Waarom deze training).
   beforehand: boolean;
   button: MissionCardButton;
+  // De knop Training starten zelf; weg zolang er een training loopt, de pil is dan de ingang (I-260).
+  startShown: boolean;
 }
 
 export function missionCardView(input: MissionCardInput): MissionCardView {
@@ -52,6 +56,7 @@ export function missionCardView(input: MissionCardInput): MissionCardView {
     watch: briefing ? 'failed' : 'full',
     beforehand: !briefing,
     button,
+    startShown: !input.trainingRunning,
   };
 }
 

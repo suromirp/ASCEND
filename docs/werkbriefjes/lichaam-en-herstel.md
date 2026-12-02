@@ -39,7 +39,7 @@ Het lichaamsfiguur, hoe voelt je lijf, een zware beendag op vermoeide benen, een
 ## Testen
 - Tijdens het werk: `npx vitest run src/engine/bodyMap src/engine/bodyCheck src/engine/legDayEase src/engine/legSoreness src/engine/legIndex src/engine/shortNight src/engine/nightJudgmentRule src/engine/illnessSigns src/engine/influence src/engine/painComplaint src/engine/painProposal`
 - Nooit laten bewegen: `src/storage/planGolden.test.ts`.
-- Tekstkaart (`npm run kaart:vergelijk`) als Lichaam of een kaart op Vandaag verandert.
+- Tekstkaart (`npm run kaart:vergelijk`) als Lichaam of een kaart op Vandaag verandert. Ochtendkaart: na Ja bij moe staan Wat stijf, Spierpijn en Flinke spierpijn pas na Nee op de beenvraag (`legsChoicesShown`, I-274).
 
 ## Lees verder
 - `docs/architectuur/lichaam-en-herstel.md`, `docs/beslissingen/2026-10-27-spierpijn-en-zware-beendag.md`, `docs/beslissingen/2026-10-26-hoe-voelt-je-lijf.md`, `docs/beslissingen/2026-10-25-wat-speelde-er.md`, `docs/beslissingen/2026-11-02-rpe-bij-een-testloop.md`, `docs/beslissingen/2026-11-20-niet-goed-gemeten-rest.md`, `docs/beslissingen/2026-11-26-beenindex-leert.md`

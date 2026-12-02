@@ -22,6 +22,7 @@ import { MoveSuggestions } from './MoveSuggestions';
 import type { MoveSuggestion } from '../engine/moveSuggestions';
 import { PrimaryButton, SecondaryButton, Eyebrow, ZoneBar } from './ui';
 import { TextButton } from './TextButton';
+import { useSessionPill } from './forge/useForgeSession';
 import { missionCardView, missionChipsShown } from '../engine/missionCard';
 import { sessionKindLabel } from '../engine/sports';
 import { StrengthDoneElsewhere, type StrengthDoneExtra } from './StrengthDoneElsewhere';
@@ -139,7 +140,9 @@ export function TodayMissionCard({
   // Kracht die je in de app zelf bijhoudt begint met "Training starten";
   // al het andere is een "Gedaan" dat meteen naar het invulscherm gaat.
   const inAppStrength = template.type === 'strength';
-  const view = missionCardView({ briefingReach, briefingButton, quickComplete, inAppStrength });
+  // Loopt er al een training, dan is de pil de ingang en staat hier geen tweede Training starten.
+  const runningSession = useSessionPill();
+  const view = missionCardView({ briefingReach, briefingButton, quickComplete, inAppStrength, trainingRunning: !!runningSession });
   const [showBriefing, setShowBriefing] = useState(false);
   // De route die al bij deze training hoort: alleen als de Briefing hem kan tonen (buiten, met een Briefing).
   const sessionRoutes = useSessionRoutes();
@@ -302,7 +305,7 @@ export function TodayMissionCard({
       {view.button === 'elsewhere' ? (
         <StrengthDoneElsewhere fullDuration={fullDuration} legs={isLegHeavyTemplate(template)} onDone={(feel, minutes, extra) => onStart('full', feel, minutes, extra)} />
       ) : view.button === 'start' ? (
-        <PrimaryButton onClick={() => onStart('full')}>Training starten</PrimaryButton>
+        view.startShown ? <PrimaryButton onClick={() => onStart('full')}>Training starten</PrimaryButton> : null
       ) : view.button === 'briefing' ? (
         <div>
           <PrimaryButton onClick={() => setShowBriefing(true)}>{BRIEFING_TEXT.title}</PrimaryButton>

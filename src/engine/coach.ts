@@ -155,6 +155,7 @@ function painReaction(log: SessionLog, history: SessionLog[]): string | undefine
 
 // One reaction after ticking a training off, based on what you filled in. `fit`: je hartslagzones en rustige
 // tempo, zodat een harde loop bij een rustige training niet "zoals gepland" heet (engine/activityFit.ts).
+export const UNDER_RANGE_TEXT = 'Opgeslagen. Een of meer sets bleven onder het bereik. Dat staat in het verloop van je training.';
 export const EXTRA_TRAINING_TEXT = 'Opgeslagen als extra training.';
 export const HARD_PLANNED_TEXT = 'Dit telt zwaarder dan gepland. Houd je volgende training rustig.';
 export const HARD_LOOSE_TEXT = 'Dit was geen rustige loop. Houd je volgende training rustig.';
@@ -200,5 +201,7 @@ export function coachReaction(log: SessionLog, template: SessionTemplate | undef
   if (log.rpe !== undefined && top !== undefined && top > EASY_RPE_TOP && log.rpe <= top - 3) {
     return 'Lichter dan gepland. Dat kan een teken zijn dat je sterker wordt. Bouw het rustig verder op.';
   }
+  // Een oefening die onder het bereik bleef is niet "zoals gepland" (I-260); het verloop van de training heeft de sets.
+  if (log.forgeLog?.some((e) => e.kind === 'onder')) return UNDER_RANGE_TEXT;
   return 'Gedaan zoals gepland. Zo bouw je op.';
 }
