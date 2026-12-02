@@ -5647,6 +5647,13 @@
    ],
    "kern": "Oorzaak en plan van I-256 (4 keer kracht wordt 3, Benen B ontbreekt) en I-247 (gekozen dagen en tijd per training als bovengrens): naspelen, oorzaak, plan, tests en wat naar I-240 gaat.",
    "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-03-forge-slim-keuzes.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Forge slim: alles instelbaar voor iedereen (doel, slim of vast, rustweek, plek, profielvragen). Autonomie gestaffeld: deze week alleen voorstel; volgende week alleen kleine zekere wijzigingen met melding en terugdraaiknop; daarna mag de app veel zelf, met melding; grote dingen blijven voorstel. Hoofdoefeningen uit onderzoek; focusblok 6 tot 8 weken; één tik na de training.",
+   "stand": "geldt"
   }
  }
 }
