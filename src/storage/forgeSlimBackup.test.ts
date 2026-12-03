@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { SettingsRepo, wipeAllData } from './database';
 import { buildBackupEnvelope } from './backupExport';
 import { normalizeBackupToCurrentModel } from './backupNormalize';
+import { buildImportPreview } from './backupPreview';
+import { applyImportPlan, createImportPlan, createPreImportSnapshot } from './backupApply';
+import { defaultActionsForMode, defaultPlanPolicyForMode } from './backupMerge';
 import { migrateForgeSlim } from './migrationsSettings';
 import { cleanSettings } from './backupClean';
 import { BUDGET_CHANGE_LIMITS, normalizeStrengthSettings, resolveStrengthSettings, strengthModelKey, withBudgetChange, type StrengthSettings } from '../engine/strengthSettings';
@@ -139,5 +142,38 @@ describe('export en import', () => {
     const fixed = normalizeBackupToCurrentModel(bad).settings?.strengthModel;
     expect(fixed?.forgeMode).toBeUndefined();
     expect(fixed?.budgetChanges).toHaveLength(1);
+  });
+
+  // Lookout r9: een oude back-up zonder strengthModel. Volledig herstellen is de stand van de back-up, dus Vast en
+  // Uiterlijk; samenvoegen laat de huidige Slim staan.
+  const restore = async (mode: 'full_restore' | 'merge') => {
+    await SettingsRepo.set({ strengthModel: { ...OLD } });
+    const old = JSON.parse(JSON.stringify(await buildBackupEnvelope()));
+    delete old.payload.settings.strengthModel;
+    await SettingsRepo.set({ strengthModel: { ...OLD, forgeMode: 'slim', strengthAim: 'lopen_bergen', budgetChanges: [{ date: '2026-12-02', muscle: 'calves', from: 8, to: 6, reason: 'Loopweek' }] } });
+    const backup = normalizeBackupToCurrentModel(old);
+    const selections = defaultActionsForMode(mode);
+    const policy = defaultPlanPolicyForMode(mode);
+    const preview = await buildImportPreview(backup, selections, policy);
+    const snapshot = await createPreImportSnapshot();
+    await applyImportPlan(backup, createImportPlan(backup, mode, selections, policy, preview.diffByCategory.flatMap((d) => d.conflicts), snapshot.id));
+    return { model: (await SettingsRepo.get()).strengthModel, preview };
+  };
+
+  it('volledig herstellen van een back-up zonder Forge slim zet Vast en Uiterlijk terug', async () => {
+    const { model, preview } = await restore('full_restore');
+    expect(model?.forgeMode).toBeUndefined();
+    expect(model?.strengthAim).toBeUndefined();
+    expect(resolveStrengthSettings(model).forgeMode).toBe('vast');
+    expect(resolveStrengthSettings(model).strengthAim).toBe('uiterlijk');
+    // De rest van het huidige model (de historie) blijft, en de preview laat de wijziging zien.
+    expect(model?.budgetChanges).toHaveLength(1);
+    expect(JSON.stringify(preview)).toContain('strengthModel');
+  });
+
+  it('samenvoegen laat de huidige Slim en het doel staan', async () => {
+    const { model } = await restore('merge');
+    expect(model?.forgeMode).toBe('slim');
+    expect(model?.strengthAim).toBe('lopen_bergen');
   });
 });
