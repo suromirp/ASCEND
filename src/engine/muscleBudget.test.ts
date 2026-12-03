@@ -490,6 +490,21 @@ describe('fillByBudget (14.3)', () => {
       for (const m of TARGET_MUSCLES) if (one[m] >= 1) expect(after[m]).toBeGreaterThanOrEqual(reference[m]);
     }
     for (const core of a.filter((x) => x.priority === 'core')) expect(r.slots.find((x) => x.id === core.id)!.sets).toBeGreaterThanOrEqual(2);
+    // Een ruil laat nooit stil een oefening verdwijnen: elke oefening houdt minstens 1 set.
+    for (const s of a) expect(r.slots.find((x) => x.id === s.id)?.sets ?? 0).toBeGreaterThanOrEqual(1);
+  });
+
+  it('een bijwerkoefening van 1 set gaat niet weg voor een ruil, ook niet bij een groot overschot', () => {
+    const slots: ExercisePrescription[] = [
+      { id: 'k', exerciseName: 'Barbell Bench Press', sets: 2, reps: '5-8', priority: 'core' },
+      { id: 'b', exerciseName: 'Underhand Grip Cable Lat Pulldown', sets: 1, reps: '8-10', priority: 'accessory' },
+    ];
+    const big = { ...rest, lats: 40, upper_back: 40, chest: 40 };
+    const r = fillByBudget({ slots, maxSets: setsOf(slots), targets: stepTargets(plus(big, sessionValue(slots)), reference), reference, weekSoFar: big });
+    expect(slotValue(slots[1]).lats).toBe(1);
+    expect(r.removed).toEqual([]);
+    expect(r.slots.find((x) => x.id === 'b')!.sets).toBe(1);
+    expect(r.short.length).toBeGreaterThan(0);
   });
 
   it('zonder overschot en zonder tijd blijft het tekort eerlijk staan', () => {

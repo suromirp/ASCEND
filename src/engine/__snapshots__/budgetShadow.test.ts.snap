@@ -13,7 +13,7 @@ exports[`de nagemaakte scheve week: boven, boven, onder, geen armen, geen tijdgr
   "  oud: mf-barbell-back-squat 4, mf-barbell-romanian-deadlift 3, mf-pin-loaded-leg-press 3, mf-nagemaakte-machine-zonder-naam 2",
   "  nieuw: mf-barbell-back-squat 4, mf-barbell-romanian-deadlift 3, mf-pin-loaded-leg-press 3, mf-nagemaakte-machine-zonder-naam 2",
   "aanvullen tpl_upper_a: budget:bodyweight-calf-raise +2 calves (ruil), budget:lateral-raise +2 side_delts (ruil), budget:bodyweight-calf-raise +1 calves (ruil), budget:lateral-raise +1 side_delts (ruil), budget:overhead-triceps-extension +2 triceps (ruil); tekort calves, side_delts",
-  "aanvullen tpl_upper_b: budget:bodyweight-calf-raise +2 calves (ruil), budget:lateral-raise +2 side_delts (ruil), budget:glute-ham-raise +2 hamstrings (ruil); tekort hamstrings",
+  "aanvullen tpl_upper_b: budget:bodyweight-calf-raise +2 calves (ruil), budget:lateral-raise +2 side_delts (ruil), budget:glute-ham-raise +2 hamstrings (ruil), budget:glute-ham-raise +1 hamstrings (ruil)",
   "aanvullen tpl_lower_a: niets; tekort chest, rear_delts, biceps",
 ]
 `;
@@ -65,8 +65,8 @@ exports[`golden A tot en met E in de schaduw > A: de eerste volle week, met de e
     "  oud: ex14 4, ex15 3, ex16 4, ex17 3",
     "  nieuw: ex14 2, ex15 2, ex16 4, ex17 2, ex18 2",
     "aanvullen tpl_upper_a: budget:bodyweight-calf-raise +2 calves (ruil), budget:face-pull +2 rear_delts (ruil), ex5 +1 side_delts (ruil), budget:single-arm-cable-lateral-raise +2 side_delts (ruil), budget:bodyweight-calf-raise +1 calves (ruil); tekort rear_delts",
-    "aanvullen tpl_lower_a: niets; tekort hamstrings, biceps, triceps",
-    "aanvullen tpl_upper_b: budget:glute-ham-raise +2 hamstrings (ruil); tekort hamstrings, biceps, triceps",
+    "aanvullen tpl_lower_a: niets; tekort hamstrings, rear_delts, biceps",
+    "aanvullen tpl_upper_b: niets; tekort hamstrings, rear_delts, biceps",
   ],
 }
 `;
@@ -154,8 +154,8 @@ exports[`golden A tot en met E in de schaduw > D: de eerste volle week, met de e
     "  oud: ex14 4, ex15 3, ex16 4, ex17 3",
     "  nieuw: ex14 2, ex15 2, ex16 4, ex17 2, ex18 2",
     "aanvullen tpl_upper_a: budget:bodyweight-calf-raise +2 calves (ruil), budget:face-pull +2 rear_delts (ruil), ex5 +1 side_delts (ruil), budget:single-arm-cable-lateral-raise +2 side_delts (ruil), budget:bodyweight-calf-raise +1 calves (ruil); tekort rear_delts",
-    "aanvullen tpl_lower_a: niets; tekort hamstrings, biceps, triceps",
-    "aanvullen tpl_upper_b: budget:glute-ham-raise +2 hamstrings (ruil); tekort hamstrings, biceps, triceps",
+    "aanvullen tpl_lower_a: niets; tekort hamstrings, rear_delts, biceps",
+    "aanvullen tpl_upper_b: niets; tekort hamstrings, rear_delts, biceps",
   ],
 }
 `;
@@ -189,8 +189,8 @@ exports[`golden A tot en met E in de schaduw > E: de eerste volle week, met de e
     "  oud: ex14 4, ex15 3, ex16 4, ex17 3",
     "  nieuw: ex14 2, ex15 2, ex16 4, ex17 2, ex18 2",
     "aanvullen tpl_upper_a: budget:bodyweight-calf-raise +2 calves (ruil), budget:face-pull +2 rear_delts (ruil), ex5 +1 side_delts (ruil), budget:single-arm-cable-lateral-raise +2 side_delts (ruil), budget:bodyweight-calf-raise +1 calves (ruil); tekort rear_delts",
-    "aanvullen tpl_lower_a: niets; tekort hamstrings, biceps, triceps",
-    "aanvullen tpl_upper_b: budget:glute-ham-raise +2 hamstrings (ruil); tekort hamstrings, biceps, triceps",
+    "aanvullen tpl_lower_a: niets; tekort hamstrings, rear_delts, biceps",
+    "aanvullen tpl_upper_b: niets; tekort hamstrings, rear_delts, biceps",
   ],
 }
 `;
@@ -223,7 +223,7 @@ exports[`nagemaakte testpersonen > calisthenics: drie keer dezelfde training met
   "  nieuw: c1 2, c2 2, c3 3, c4 3, c6 2",
   "aanvullen tpl_nagemaakt_cali: budget:glute-ham-raise +2 hamstrings (ruil), budget:glute-ham-raise +1 hamstrings (ruil), budget:bodyweight-calf-raise +2 calves (ruil), budget:lateral-raise +2 side_delts (ruil); tekort hamstrings",
   "aanvullen tpl_nagemaakt_cali: budget:glute-ham-raise +2 hamstrings (ruil), budget:face-pull +2 rear_delts (ruil), c3 +1 quadriceps (ruil); tekort rear_delts",
-  "aanvullen tpl_nagemaakt_cali: budget:face-pull +2 rear_delts (ruil); tekort biceps",
+  "aanvullen tpl_nagemaakt_cali: budget:face-pull +2 rear_delts (ruil), budget:barbell-curl +2 biceps (ruil)",
 ]
 `;
 
@@ -243,7 +243,7 @@ exports[`nagemaakte testpersonen > gevorderd: vier dagen uit een geïmporteerd p
   "  oud: mf-conventional-deadlift 4, mf-bulgarian-split-squat 4, mf-leg-extension 2, mf-seated-hamstring-curl 2, mf-barbell-hip-thrust 2",
   "  nieuw: mf-conventional-deadlift 3, mf-bulgarian-split-squat 4, mf-leg-extension 2, mf-seated-hamstring-curl 3, mf-standing-calf-raise 3",
   "aanvullen tpl_upper_a: mf-standing-dumbbell-lateral-raise +1 side_delts (ruil), budget:bodyweight-calf-raise +2 calves (ruil), budget:single-arm-cable-lateral-raise +2 side_delts (ruil), budget:bodyweight-calf-raise +1 calves (ruil); tekort rear_delts",
-  "aanvullen tpl_lower_a: budget:face-pull +2 rear_delts (ruil), budget:barbell-curl +2 biceps (ruil)",
+  "aanvullen tpl_lower_a: budget:face-pull +2 rear_delts (ruil)",
   "aanvullen tpl_upper_b: niets",
   "aanvullen tpl_lower_b: niets",
 ]

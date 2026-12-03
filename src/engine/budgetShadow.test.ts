@@ -6,10 +6,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import { MUSCLE_GROUPS } from '../models/exercise';
-import type { SessionLog, SessionTemplate, SetTarget } from '../models/training';
+import type { PlannedSession, SessionLog, SessionTemplate, SetTarget } from '../models/training';
 import type { TrainingGoal } from '../models/goals';
 import { addDays } from '../utils/dates';
-import { doneThisWeek, shadowLine, shadowSession, shadowWeek, slotsLine, weekSlots, type ShadowDay, type WeekShadow } from './budgetShadow';
+import { doneThisWeek, plannedThisWeek, shadowLine, shadowSession, shadowWeek, slotsLine, weekSlots, weekSoFarFor, type ShadowDay, type WeekShadow } from './budgetShadow';
 import { forgeSlotsFor } from './forgeSlots';
 import { capForTemplate, prescribedSets, resolveTimeCap, setsOf } from './forgeTimeCap';
 import { referenceTargets, sessionValue, slotValue, weekValue } from './muscleBudget';
@@ -235,13 +235,42 @@ describe('shadowSession', () => {
     expect(shadowLine(s)).toContain('geen verschil per spier');
   });
 
-  it('doneThisWeek telt alleen krachtlogs van deze week van voor de dag', () => {
+  it('doneThisWeek telt de krachtlogs van deze week tot en met de dag', () => {
     const log = (id: string, date: string, name: string): SessionLog => ({
       id, templateId: 'tpl_upper_a', type: 'strength', completedDate: date, completedAt: `${date}T18:00:00Z`, variant: 'full', durationMinutes: 50, source: 'manual',
       strengthData: [{ exerciseName: name, sets: [{ reps: 8, weightKg: 40, rir: 2 }, { reps: 8, weightKg: 40, rir: 2 }] }],
     }) as SessionLog;
-    const logs = [log('a', '2026-11-29', 'Barbell Bench Press'), log('b', '2026-11-30', 'Barbell Bench Press'), log('c', '2026-12-02', 'Barbell Bench Press'), log('d', '2026-12-03', 'Barbell Bench Press')];
-    expect(doneThisWeek(logs, '2026-12-03').chest).toBe(4);
+    const logs = [log('a', '2026-11-29', 'Barbell Bench Press'), log('b', '2026-11-30', 'Barbell Bench Press'), log('c', '2026-12-02', 'Barbell Bench Press'), log('d', '2026-12-03', 'Barbell Bench Press'), log('e', '2026-12-04', 'Barbell Bench Press')];
+    expect(doneThisWeek(logs, '2026-12-03').chest).toBe(6);
+    // De log van deze sessie zelf telt niet mee.
+    const own = logs.map((l) => (l.id === 'd' ? { ...l, plannedSessionId: 'ps-vandaag' } : l));
+    expect(doneThisWeek(own, '2026-12-03', 'ps-vandaag').chest).toBe(4);
+  });
+
+  it('weekSoFarFor: gedaan plus gepland, zodat maandag niet op nul staat (A4, I1)', () => {
+    const plan = (id: string, templateId: string, scheduledDate: string, status: PlannedSession['status'] = 'planned') => ({ id, templateId, scheduledDate, status });
+    const planned = [
+      plan('ps-ma', 'tpl_upper_a', '2026-11-30'), // deze sessie
+      plan('ps-wo', 'tpl_lower_a', '2026-12-02'),
+      plan('ps-vr', 'tpl_upper_b', '2026-12-04', 'moved'),
+      plan('ps-za', 'tpl_lower_b', '2026-12-05', 'skipped'),
+      plan('ps-zo', 'tpl_easy_run', '2026-12-06'),
+      plan('ps-volgende', 'tpl_lower_b', '2026-12-07'),
+    ];
+    const all = [...templates, { id: 'tpl_easy_run', type: 'cardio' as const, exercises: [] }];
+    const args = { planned, templates: all, model: undefined, date: '2026-11-30', today: '2026-11-30', logs: [] as SessionLog[], plannedSessionId: 'ps-ma' };
+    const expected = weekValue([forgeSlotsFor(tpl('tpl_lower_a'), undefined, '2026-12-02'), forgeSlotsFor(tpl('tpl_upper_b'), undefined, '2026-12-04')]);
+    expect(plannedThisWeek(args)).toEqual(expected);
+    expect(weekSoFarFor(args)).toEqual(expected);
+    expect(weekSoFarFor(args).chest).toBeGreaterThan(0);
+    // Een rij met een log telt alleen als gedaan; een gemiste rij van voor vandaag telt niet.
+    const logs = [{ id: 'l', templateId: 'tpl_lower_a', type: 'strength', plannedSessionId: 'ps-wo', completedDate: '2026-11-30', completedAt: '2026-11-30T07:00:00Z', variant: 'full', durationMinutes: 50, source: 'manual', strengthData: [{ exerciseName: 'Barbell Back Squat', sets: [{ reps: 5, weightKg: 80, rir: 2 }] }] } as SessionLog];
+    expect(plannedThisWeek({ ...args, logs })).toEqual(weekValue([forgeSlotsFor(tpl('tpl_upper_b'), undefined, '2026-12-04')]));
+    expect(weekSoFarFor({ ...args, logs }).quadriceps).toBeGreaterThan(plannedThisWeek({ ...args, logs }).quadriceps);
+    expect(plannedThisWeek({ ...args, date: '2026-12-04', today: '2026-12-03', plannedSessionId: 'ps-vr' })).toEqual(weekValue([]));
+    // Met een programma komt de rij uit forgeSlotsFor, niet uit het sjabloon.
+    const program: StoredStrengthProgram = { name: 'Nagemaakt', startMonday: '2026-11-30', cycleCount: 1, importedOn: '2026-11-30', days: [{ templateId: 'tpl_lower_a', name: 'Onder', cycles: [[pe('Standing Calf Raise', 4)]] }] };
+    expect(plannedThisWeek({ ...args, model: { program } }).calves).toBeGreaterThanOrEqual(4);
   });
 });
 

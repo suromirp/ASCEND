@@ -215,7 +215,7 @@ function ForgeWorkoutInner({
   // (engine/forgeShown.ts, I-291). Alleen de inhoud van deze sessie; de planning blijft zoals hij is.
   const mountainGoal = useMemo(() => strength.mountainMuscles && hasMountainGoal(trainingGoals, goalMilestones), [strength.mountainMuscles, trainingGoals, goalMilestones]);
   const shown = useMemo(() => forgeShown({ template, date, variant: initialVariant, program, settings, logs: sessionLogs, mountainGoal, stepSwaps: sessionSwaps, added: sessionAdded }), [template, date, initialVariant, program, settings, sessionLogs, mountainGoal, sessionSwaps, sessionAdded]);
-  useBudgetShadowLog({ templateId: template.id, date, shown, logs: sessionLogs, mountainGoal: !!mountainGoal });
+  useBudgetShadowLog({ templateId: template.id, date, today, plannedSessionId, shown, logs: sessionLogs, plannedSessions, templates, strengthModel: settings.strengthModel, mountainGoal: !!mountainGoal });
   const allSlots = shown.all;
   const capped = shown.capped;
   const capStrength = settings.forgeCapStrength;

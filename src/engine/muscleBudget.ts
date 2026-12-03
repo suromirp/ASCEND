@@ -409,8 +409,9 @@ export function fillByBudget(args: {
       let best: { i: number; score: number } | undefined;
       for (let i = 0; i < list.length; i++) {
         if (keepOff.has(i) || gained.has(i) || one[i][m] > 0) continue;
+        // De kern houdt 2 sets, een andere oefening minstens 1: een ruil laat nooit stil een oefening verdwijnen.
         const floor = list[i].priority === 'core' ? Math.min(KEEP_CORE_SETS, original[i] ?? 0) : 0;
-        if (counts[i] <= floor) continue;
+        if (counts[i] <= Math.max(floor, 1)) continue;
         const touched = MUSCLE_GROUPS.filter((x) => one[i][x] > 0 && reference[x] > 0);
         const drivers = touched.filter((x) => one[i][x] >= 1 - EPS);
         if (drivers.length === 0) continue;

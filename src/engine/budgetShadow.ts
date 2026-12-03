@@ -9,7 +9,7 @@
 // Puur en deterministisch, en nergens zichtbaar: alleen de tests en één ontwikkelregel in de console
 // (components/forge/useBudgetShadowLog.ts, achter utils/debugFlag.ts). Forge zelf blijft op capSlots.
 
-import type { SessionLog, SessionTemplate, ExercisePrescription } from '../models/training';
+import type { ExercisePrescription, PlannedSession, SessionLog, SessionTemplate } from '../models/training';
 import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
 import { addDays, mondayOfWeek } from '../utils/dates';
 import { forgeSlotsFor } from './forgeSlots';
@@ -183,11 +183,42 @@ export function shadowWeek(args: { days: readonly ShadowDay[]; model: Model; tar
   return { planned, sessions, fill };
 }
 
-// De rest van de week voor de ontwikkelregel in Forge: wat je deze week al deed (logs van voor `date`), zonder planning.
-export function doneThisWeek(logs: readonly SessionLog[], date: string): Budget {
+// De rest van de week voor de ontwikkelregel in Forge (A4, I1: vulgraad is gedaan plus gepland). Gedaan: de krachtlogs
+// van deze week tot en met `date`, zonder de log van deze sessie zelf.
+export function doneThisWeek(logs: readonly SessionLog[], date: string, plannedSessionId?: string): Budget {
   const monday = mondayOfWeek(date);
-  const week = muscleVolumeByWeek(logs.filter((l) => l.completedDate >= monday && l.completedDate < date && l.completedDate <= addDays(monday, 6))).find((w) => w.weekStart === monday);
+  const mine = (l: SessionLog) => plannedSessionId !== undefined && l.plannedSessionId === plannedSessionId;
+  const week = muscleVolumeByWeek(logs.filter((l) => l.completedDate >= monday && l.completedDate <= date && !mine(l))).find((w) => w.weekStart === monday);
   return Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, week?.sets[m] ?? 0])) as Budget;
+}
+
+// Gepland: de open krachtrijen van deze week, behalve deze sessie, elk via forgeSlotsFor op zijn eigen dag (A4). Open is
+// gepland of verplaatst, nog zonder log en niet voor vandaag (een gemiste rij telt niet meer mee).
+export function plannedThisWeek(args: {
+  planned: readonly Pick<PlannedSession, 'id' | 'templateId' | 'scheduledDate' | 'status'>[];
+  templates: readonly Pick<SessionTemplate, 'id' | 'type' | 'exercises'>[];
+  model: Model;
+  date: string;
+  today: string;
+  logs: readonly SessionLog[];
+  plannedSessionId?: string;
+}): Budget {
+  const monday = mondayOfWeek(args.date);
+  const sunday = addDays(monday, 6);
+  const logged = new Set(args.logs.map((l) => l.plannedSessionId).filter((x): x is string => !!x));
+  const byId = new Map(args.templates.map((t) => [t.id, t]));
+  const open = args.planned.filter((s) => {
+    const t = byId.get(s.templateId);
+    return t?.type === 'strength' && (s.status === 'planned' || s.status === 'moved') && s.id !== args.plannedSessionId && !logged.has(s.id) && s.scheduledDate >= monday && s.scheduledDate <= sunday && s.scheduledDate >= args.today;
+  });
+  return weekValue(open.map((s) => forgeSlotsFor(byId.get(s.templateId)!, args.model, s.scheduledDate)));
+}
+
+// Gedaan plus gepland: de `weekSoFar` voor deze sessie.
+export function weekSoFarFor(args: Parameters<typeof plannedThisWeek>[0]): Budget {
+  const done = doneThisWeek(args.logs, args.date, args.plannedSessionId);
+  const planned = plannedThisWeek(args);
+  return Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, done[m] + planned[m]])) as Budget;
 }
 
 const num = (n: number) => (Math.round(n * 100) / 100).toString();

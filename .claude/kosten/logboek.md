@@ -803,3 +803,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-03 | Warden ronde 6 I-249 (ROOD, coördinator herstelde) | Warden | opus | 126k, 20 tools | 13 min | oude test, bandvolgorde |
 | 2026-12-03 | Lookout ronde 6 (groen) | Lookout | sonnet | 94k, 11 tools | 2 min | testkaart op 3 breedtes |
 | 2026-12-03 | Sherpa Forge slim stap 2 (schaduwmodus) | Sherpa | opus | 420k, 75 tools | 70 min | fillByBudget, budgetShadow; I-299 |
+| 2026-12-03 | Sherpa Forge slim stap 2 herstel Warden ronde 7 | Sherpa | opus | 120k, 20 tools | 20 min | gedaan plus gepland, bodem 1 set |
