@@ -400,7 +400,7 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
     lead: 'Heb je een grens bij Hoogstens per krachttraining, dan maakt Forge een te lange training korter. Hier kies je hoe.',
     points: [
       { head: 'Vast', text: 'het advies: eerst gaan sets extra en bijwerk weg, de kern blijft. Zoals altijd.' },
-      { head: 'Slim', text: 'eerst gaan sets weg van spieren die deze week al genoeg kregen. Elke oefening houdt minstens twee sets, een spier zakt niet onder zijn minimum als het past, en geen spier krijgt meer dan tien sets in één training.' },
+      { head: 'Slim', text: 'eerst gaan sets weg van spieren die deze week al genoeg kregen. Elke oefening houdt minstens twee sets, een spier zakt niet onder zijn minimum als het past, en geen spier krijgt meer dan tien sets in één training. De korte versie houdt evenveel sets als zonder extra, en kiest ook op vulgraad welke.' },
       { head: 'Alleen vandaag', text: 'Forge kort alleen in binnen je eigen grens. Je planning en je logboek blijven zoals ze zijn.' },
     ],
   },
