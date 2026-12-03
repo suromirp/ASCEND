@@ -3,7 +3,6 @@ import { useAppData } from '../../state/AppDataContext';
 import type { DirectionId } from '../../data/directions';
 import { parseDirection, parseDirectionStart } from '../../engine/direction';
 import type { AppSettings } from '../../storage/database';
-import type { PlanChangeItem } from '../../models/planChange';
 import { directionChangeLines, directionChangeTitle } from '../../engine/directionChange';
 import { beginnerStartLine, beginnerWeekOneLine, buildConsentPatch, isBeginnerStart, resolveBeginnerBuild, resolveStartBuild, WALK_JOG_LINE } from '../../engine/beginnerStart';
 import { resolveWaveSettings } from '../../engine/waves';
@@ -29,9 +28,6 @@ export function useDirectionChange(): {
   proposeBudget: (weekBudget: AppSettings['weekBudget']) => Promise<void>;
   // Een keuze na een golf (engine/waveReviewCard.ts): wat de planning verandert is een voorstel.
   reviewChoice: (card: WaveReviewCard, choice: WaveReviewChoice) => Promise<void>;
-  // Een richting als deel van een ander voorstel (Doel afsluiten, Fit blijven): dezelfde instellingen, hetzelfde
-  // krachtblok en dezelfde regels als `choose`, vanaf `start`.
-  directionFor: (id: DirectionId, start: string) => { settings: Partial<AppSettings>; block: { strengthBlock?: { sessionsPerWeek: number; keepFirst: string[] }; startItems?: PlanChangeItem[] }; lines: string[] };
   note: string | null;
   clearNote: () => void;
   sheet: ReactNode;
@@ -95,11 +91,6 @@ export function useDirectionChange(): {
     );
   }
 
-  function directionFor(id: DirectionId, start: string) {
-    const kracht = strengthChange(id, settings.weekBudget);
-    return { settings: { direction: id, directionStart: start, ...buildConsentPatch(settings), ...kracht.settings }, block: kracht.block, lines: kracht.lines };
-  }
-
   async function proposeBudget(weekBudget: AppSettings['weekBudget']) {
     const id = parseDirection(settings.direction);
     if (!id || !program) {
@@ -143,5 +134,5 @@ export function useDirectionChange(): {
     );
   }
 
-  return { choose, proposeBudget, reviewChoice, directionFor, note: horizon.note, clearNote: horizon.clearNote, sheet: horizon.sheet, busy: horizon.busy };
+  return { choose, proposeBudget, reviewChoice, note: horizon.note, clearNote: horizon.clearNote, sheet: horizon.sheet, busy: horizon.busy };
 }

@@ -11,7 +11,7 @@ import { goalTiming } from './goalRoute';
 // --- lezen ----------------------------------------------------------------------------------------
 
 export const OUTCOMES: readonly GoalClosingOutcome[] = ['done', 'cut_short', 'not_started'];
-const NEXTS: readonly GoalClosingNext[] = ['goal', 'direction', 'stop', 'onward'];
+const NEXTS: readonly GoalClosingNext[] = ['goal', 'later', 'direction', 'stop', 'onward'];
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 // De afsluiting van een doel, of niets. De opslag houdt de ruwe waarde (storage/migrations.ts, schema 7); hier
@@ -83,4 +83,16 @@ export function recoversAfterClosing(goal: Pick<TrainingGoal, 'status' | 'closin
   if (goal.status !== 'completed') return false;
   const closing = readGoalClosing(goal.closing);
   return !!closing && closing.outcome !== 'not_started';
+}
+
+// Het herstel na elk afgesloten doel, zoals het op de afsluiting staat (ook na een tocht, 14 of 21 dagen). Voor de
+// adviezen: in die dagen geen inhaal- of testloopadvies (adviceShared.ts#recoveryWeekGuard). Alleen advies, de
+// planner leest het in fase 2.
+export function closingRecoveries(goals: readonly Pick<TrainingGoal, 'closing'>[]): { from: string; until: string }[] {
+  const out: { from: string; until: string }[] = [];
+  for (const g of goals) {
+    const r = readGoalClosing(g.closing)?.recovery;
+    if (r) out.push({ from: r.from, until: r.until });
+  }
+  return out;
 }

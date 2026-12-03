@@ -229,6 +229,8 @@ UI:
 
 Tests fase 1: `src/engine/goalClosing.test.ts` (wachten op afsluiten voor race, tocht na de laatste dag, niet voor Vaardigheid of richtingsoort; uitslag uit log en zonder log; formule van 4.4 voor elke soort en variant in `GOAL_KINDS`; keuzes met en zonder volgend doel), `noGoalWaves.test.ts` (zwijgt bij open afsluiting, spreekt daarna), `goalList.test.ts`, `raceDay.test.ts` (geen dubbele rij), een scan in `src/components/ascend` dat het blad geen eigen tekst of regel bevat. Tekstkaart: een stand met een race gisteren, en de invariant die het besluit van 15 november al aankondigde.
 
+Aanvulling bij de bouw (Pathfinder, 3 december): fase 1 gaat live als uitslag plus hersteladvies. Het herstel staat in het blad, op Ascend en in Eerdere doelen als advies ("Advies: rustig tot en met ..."), want de planner leest het nog niet. Wel zwijgen zolang het loopt het inhaal- en testloopadvies (`recoveryWeekGuard`), de aansporing in Je week en NO-GOAL-WAVES. Naar fase 2 schuiven Fit blijven en Niets plannen onder Daarna, met hun golven: een Akkoord daarop zou nu een plan maken of beëindigen dat het herstel niet kent, en de kop en de week vóór de startmaandag kunnen veranderen zonder dat het blad dat laat zien. Daarna is in fase 1 Nieuw doel of Niet nu (`next: 'later'`, vooraf gekozen); `goal_closed` laat geen golven zien. In fase 2 komen de keuzes terug zodra de planner het herstel kent en het blad toont wat er verandert, met een startmaandag die nooit in het verleden ligt (`directionStartAfter`).
+
 ### Fase 2: herstel in de planner
 
 - `src/engine/raceBlock.ts#afterGoalWindows`: leest ook doelen met `closing.recovery`, ook het hoofddoel en ook status `completed`. Zonder `closing` blijft het venster precies wat het was.

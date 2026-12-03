@@ -2,8 +2,8 @@
 // docs/ontwerp/Doel afsluiten 2026-12-03.md), naar het voorbeeld van useDirectionChange.tsx.
 //
 // Akkoord op het blad is het Akkoord op het voorstel: planGoalChange(id, { close }) rekent het uit en past het meteen
-// toe, met de melding en ongedaan maken (`direct`). Fit blijven neemt het bestaande richtingvoorstel mee
-// (useDirectionChange#directionFor), vanaf de maandag na het herstel. Nieuw doel opent na Akkoord het blad Nieuw doel.
+// toe, met de melding en ongedaan maken (`direct`). Fase 1: Daarna is Nieuw doel of Niet nu; Nieuw doel opent na
+// Akkoord het blad Nieuw doel. Fit blijven en Niets plannen komen in fase 2 (ontwerp 8).
 // Liever niet bewaart het antwoord bij de adviezen (closingAdvice): de rij op Vandaag komt niet terug.
 // Uitslag wijzigen en Tijd uit je log overnemen bewaren alleen de uitslag (setGoalResult), zonder voorstel.
 
@@ -12,12 +12,11 @@ import { useAppData } from '../../state/AppDataContext';
 import type { TrainingGoal } from '../../models/goals';
 import { goalDetailsOf } from '../../engine/goalLabels';
 import {
-  GOAL_CLOSING_TEXT, buildClosing, closingAdvice, closingAdviceId, closingFormStart, closingLogOffer, closingNextOf, closingNotes, closingResult,
-  closingRow, closingView, closingVisibleOnToday, directionStartAfter, openClosing,
+  GOAL_CLOSING_TEXT, buildClosing, closingAdvice, closingAdviceId, closingFormStart, closingLogOffer, closingNextOf, closingResult,
+  closingRow, closingView, closingVisibleOnToday, openClosing,
 } from '../../engine/goalClosing';
 import { todayISO } from '../../utils/dates';
 import { useHorizonChange } from '../useHorizonChange';
-import { useDirectionChange } from './useDirectionChange';
 import { GoalClosingSheet, type ClosingForm } from './GoalClosingSheet';
 
 export function useGoalClosing({ onNewGoal, onMoveDate }: {
@@ -33,9 +32,8 @@ export function useGoalClosing({ onNewGoal, onMoveDate }: {
   sheet: ReactNode;
   busy: boolean;
 } {
-  const { trainingGoals, sessionLogs, plannedSessions, templates, settings, planGoalChange, setGoalResult, respondToAdvice } = useAppData();
+  const { trainingGoals, sessionLogs, plannedSessions, templates, planGoalChange, setGoalResult, respondToAdvice } = useAppData();
   const horizon = useHorizonChange();
-  const direction = useDirectionChange();
   const [state, setState] = useState<{ goalId: string; mode: 'close' | 'result' } | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const today = todayISO();
@@ -54,7 +52,7 @@ export function useGoalClosing({ onNewGoal, onMoveDate }: {
   if (state && goal) {
     const initial: ClosingForm = closingFormStart(goal, result, state.mode);
     const viewFor = (form: ClosingForm) => closingView({
-      goal, goals: trainingGoals, result: form.fromLog ? result : {}, outcome: form.outcome, daysDone: form.daysDone, next: form.next, today, settings,
+      goal, goals: trainingGoals, result: form.fromLog ? result : {}, outcome: form.outcome, daysDone: form.daysDone, next: form.next, today,
     });
     const close = () => setState(null);
     const accept = (form: ClosingForm) => {
@@ -71,10 +69,8 @@ export function useGoalClosing({ onNewGoal, onMoveDate }: {
         goal: g, outcome: form.outcome, minutes: form.minutes, logId: form.fromLog ? result.log?.id : undefined, daysDone: form.daysDone,
         next, today, now: new Date().toISOString(),
       });
-      const fit = next === 'direction' ? direction.directionFor('maintain', directionStartAfter(closing.recovery, today)) : undefined;
-      const notes = closingNotes(view, next, fit?.lines ?? []);
       void horizon.propose(
-        () => planGoalChange(g.id, { close: { closing, ...(fit ? { settings: fit.settings, block: fit.block } : {}), notes } }),
+        () => planGoalChange(g.id, { close: { closing, notes: view.proposalLines } }),
         {
           eyebrow: GOAL_CLOSING_TEXT.sheetEyebrow, ask: 'always', direct: true, declined: GOAL_CLOSING_TEXT.declined,
           onStored: () => { if (next === 'goal') onNewGoal(); },

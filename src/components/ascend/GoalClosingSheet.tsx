@@ -7,7 +7,7 @@
 
 import { useState } from 'react';
 import type { GoalClosingOutcome } from '../../models/goals';
-import { GOAL_CLOSING_TEXT as T, type ClosingSheetView } from '../../engine/goalClosing';
+import { GOAL_CLOSING_TEXT as T, type ClosingPick, type ClosingSheetView } from '../../engine/goalClosing';
 import { Sheet } from '../settings/Sheet';
 import { Eyebrow, InfoButton, PrimaryButton, Segmented, Stepper } from '../ui';
 import { TextButton } from '../TextButton';
@@ -20,7 +20,7 @@ export interface ClosingForm {
   // De tijd uit het log is niet gewijzigd.
   fromLog: boolean;
   daysDone?: number;
-  next?: 'goal' | 'direction' | 'stop';
+  next?: ClosingPick;
 }
 
 const ink = { color: 'var(--color-ink)' };
@@ -56,7 +56,7 @@ export function GoalClosingSheet({
             {showLog ? (
               <>
                 {view.fromLog!.lines.map((line) => <p key={line} className="text-sm leading-relaxed tabular-nums" style={ink}>{line}</p>)}
-                <TextButton className="self-start" onClick={() => { setEditTime(true); set({ fromLog: false }); }}>{T.changeTime}</TextButton>
+                <TextButton tone="dim" className="self-start" onClick={() => { setEditTime(true); set({ fromLog: false }); }}>{T.changeTime}</TextButton>
               </>
             ) : (
               <>
@@ -116,7 +116,6 @@ export function GoalClosingSheet({
                   onChange={(next) => set({ next })}
                 />
               )}
-              {view.next.kind === 'choose' && <p className="text-xs" style={dim}>{T.adviceLine}</p>}
               {info === 'next' && <p className="text-xs leading-relaxed" style={dim}>{T.infoNext}</p>}
             </section>
           )}

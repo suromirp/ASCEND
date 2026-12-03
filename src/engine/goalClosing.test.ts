@@ -82,10 +82,12 @@ describe('readGoalClosing', () => {
       .toEqual({ outcome: 'done', next: 'direction', closedAt: '2026-11-30' });
     expect(readGoalClosing({ outcome: 'cut_short', next: 'goal', closedAt: '2026-11-30', daysDone: 3, recovery: { from: '2026-11-26', noHardUntil: '2026-11-28', until: '2026-12-02' } }))
       .toEqual({ outcome: 'cut_short', next: 'goal', closedAt: '2026-11-30', daysDone: 3, recovery: { from: '2026-11-26', noHardUntil: '2026-11-28', until: '2026-12-02' } });
+    // Niet nu (fase 1).
+    expect(readGoalClosing({ outcome: 'done', next: 'later', closedAt: 'x' })).toEqual({ outcome: 'done', next: 'later', closedAt: 'x' });
   });
 
   it('niets bij een kapotte waarde', () => {
-    for (const raw of [undefined, null, 'done', 3, [], {}, { outcome: 'done' }, { outcome: 'done', next: 'later', closedAt: 'x' }, { outcome: 'done', next: 'stop', closedAt: '' }]) {
+    for (const raw of [undefined, null, 'done', 3, [], {}, { outcome: 'done' }, { outcome: 'done', next: 'soon', closedAt: 'x' }, { outcome: 'done', next: 'stop', closedAt: '' }]) {
       expect(readGoalClosing(raw)).toBeUndefined();
     }
   });
@@ -168,18 +170,19 @@ describe('uitslag', () => {
 describe('daarna (4.5)', () => {
   it('ligt er nog een doel voor je, dan verder ernaartoe en niets te kiezen', () => {
     const next = race({ id: 'n', name: 'Halve', targetDate: '2027-03-21' });
-    expect(closingChoices([race(), next], race(), '2026-11-30', {})).toEqual({ kind: 'onward', goalName: 'Halve', weeks: 16 });
+    expect(closingChoices([race(), next], race(), '2026-11-30')).toEqual({ kind: 'onward', goalName: 'Halve', weeks: 16 });
   });
 
-  it('zonder volgend doel drie keuzes, Fit blijven vooraf gekozen, Niets plannen als de instelling zo staat', () => {
-    expect(closingChoices([race()], race(), '2026-11-30', {})).toEqual({ kind: 'choose', options: ['goal', 'direction', 'stop'], preset: 'direction', advice: 'direction' });
-    expect(closingChoices([race()], race(), '2026-11-30', { afterMainGoal: 'maintenance' })).toMatchObject({ preset: 'direction' });
-    expect(closingChoices([race()], race(), '2026-11-30', { afterMainGoal: 'stop' })).toMatchObject({ preset: 'stop' });
+  it('zonder volgend doel (fase 1) twee keuzes, Niet nu vooraf gekozen', () => {
+    expect(closingChoices([race()], race(), '2026-11-30')).toEqual({ kind: 'choose', options: ['goal', 'later'], preset: 'later', advice: 'later' });
   });
 
-  it('Fit blijven begint op de maandag na het herstel', () => {
+  it('een richting begint op de maandag na het herstel, nooit op een maandag die al voorbij is', () => {
     expect(directionStartAfter({ from: '2026-11-30', noHardUntil: '2026-12-03', until: '2026-12-06' }, '2026-11-30')).toBe('2026-12-07');
-    expect(directionStartAfter(undefined, '2026-12-03')).toBe('2026-11-30');
+    expect(directionStartAfter(undefined, '2026-12-03')).toBe('2026-12-07');
+    expect(directionStartAfter(undefined, '2026-11-30')).toBe('2026-11-30');
+    // Lookout ronde 10: Niet gegaan op een tocht van eind oktober, afgesloten op 31 oktober.
+    expect(directionStartAfter({ from: '2026-10-20', noHardUntil: '2026-10-22', until: '2026-10-25' }, '2026-10-31')).toBe('2026-11-02');
   });
 });
 
@@ -203,6 +206,8 @@ describe('de afsluiting', () => {
     expect(closingResultLine(trek(6, { closing: { outcome: 'cut_short', daysDone: 4, next: 'stop', closedAt: 'x' } }))).toBe('Ingekort, 4 van 6 dagen');
     expect(closingResultLine(trek(6, { closing: { outcome: 'not_started', next: 'stop', closedAt: 'x' } }))).toBe('Niet gegaan');
     expect(closingResultLine(race())).toBeUndefined();
+    // Een tijd op de minuut (uit het log) is minuten, nooit 49:00.
+    expect(closingResultLine(race({ closing: { outcome: 'done', minutes: 49, next: 'later', closedAt: 'x' } }))).toBe('Gelopen, 49 minuten');
   });
 });
 
@@ -228,16 +233,17 @@ describe('de rij op Vandaag (5.1)', () => {
 });
 
 describe('het blad (5.3)', () => {
-  const base = { goals: [race()], today: '2026-11-30', settings: {} };
+  const base = { goals: [race()], today: '2026-11-30' };
 
-  it('race met log: de tijd, de doeltijd, herstel en Fit blijven in het voorstel', () => {
+  it('race met log: de tijd, de doeltijd, het herstel als advies en het voorstel', () => {
     const g = race({ target: 50 });
     const v = closingView({ ...base, goal: g, goals: [g], result: closingResult(g, [log()], planned, []), outcome: 'done' });
     expect(v.fromLog?.lines).toEqual(['Je liep 10,0 km in 49 minuten, ongeveer 4:54 per km.', 'Je doeltijd was 50:00.']);
     expect(v.outcomes.map((o) => o.label)).toEqual(['Gelopen', 'Uitgestapt', 'Niet gestart']);
-    expect(v.recovery?.line).toMatch(/^7 dagen herstel, tot en met zondag 6 december\.$/);
+    expect(v.recovery?.line).toBe('Advies: 7 dagen rustig, tot en met zondag 6 december. Je week verandert hier nog niet door.');
+    expect(v.line).toBe('Zondag 29 november');
     expect(v.recovery?.pain).toBeUndefined();
-    expect(v.proposalLines).toEqual(['Vanaf maandag 7 december: Fit blijven, in golven.', GOAL_CLOSING_TEXT.proposalResult, GOAL_CLOSING_TEXT.proposalKept]);
+    expect(v.proposalLines).toEqual([GOAL_CLOSING_TEXT.proposalResult, GOAL_CLOSING_TEXT.proposalKept]);
   });
 
   it('een tocht: andere woorden, dagen gelopen, en de pijnregel vanaf 7 dagen', () => {
@@ -245,11 +251,12 @@ describe('het blad (5.3)', () => {
     const v = closingView({ ...base, goal: g, goals: [g], result: {}, outcome: 'done', today: '2026-12-02' });
     expect(v.outcomes.map((o) => o.label)).toEqual(['Gelopen', 'Ingekort', 'Niet gegaan']);
     expect(v.tripDays).toBe(12);
+    expect(v.line).toBe('Vrijdag 20 november tot en met dinsdag 1 december');
     expect(v.recovery?.pain).toBe(GOAL_CLOSING_TEXT.pain);
   });
 
-  it('niet gestart: geen herstel nodig; Niets plannen: geen regel over Fit blijven', () => {
-    const v = closingView({ ...base, goal: race(), result: {}, outcome: 'not_started', next: 'stop' });
+  it('niet gestart: geen herstel nodig', () => {
+    const v = closingView({ ...base, goal: race(), result: {}, outcome: 'not_started', next: 'later' });
     expect(v.recovery?.line).toBe('Geen herstel nodig.');
     expect(v.proposalLines).toEqual([GOAL_CLOSING_TEXT.proposalResult, GOAL_CLOSING_TEXT.proposalKept]);
   });
@@ -266,10 +273,10 @@ describe('het blad (5.3)', () => {
 });
 
 describe('golven zonder doel zwijgen (ontwerp 3, één stem)', () => {
-  it('zolang een doel op afsluiten wacht in zijn herstelperiode, en tijdens een lopend herstel', () => {
+  it('zolang een doel op afsluiten wacht (zonder einde), en tijdens een lopend herstel', () => {
     expect(closingSilencesWaves([race()], new Set(), '2026-12-01')).toBe(true);
-    expect(closingSilencesWaves([race()], new Set(), '2026-12-10')).toBe(false);
-    const closed = race({ closing: buildClosing({ goal: race(), outcome: 'done', next: 'direction', today: '2026-11-30', now: 'x' }) });
+    expect(closingSilencesWaves([race()], new Set(), '2027-01-10')).toBe(true);
+    const closed = race({ closing: buildClosing({ goal: race(), outcome: 'done', next: 'later', today: '2026-11-30', now: 'x' }) });
     expect(closingSilencesWaves([closed], new Set(), '2026-12-05')).toBe(true);
     expect(closingSilencesWaves([closed], new Set(), '2026-12-07')).toBe(false);
   });

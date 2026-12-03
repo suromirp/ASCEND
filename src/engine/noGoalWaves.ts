@@ -30,8 +30,9 @@ export function wavesHeld(settings: { noGoalWaves?: unknown }, program: Pick<Pro
 
 // De voorstellen die het plan zonder doel al vooraf laten zien: een doel dat komt, verandert of
 // verdwijnt, een richting kiezen en een keuze na een golf. Hun Akkoord is ook het Akkoord op de
-// golven. storage/horizonPlan.ts haalt het er weer af als het plan daarna toch niet in golven loopt.
-const SHOWS_WAVES: ReadonlySet<EngineEvent> = new Set<EngineEvent>(['goal_created', 'goal_changed', 'goal_removed', 'goal_paused', 'goal_closed', 'direction_changed', 'wave_review']);
+// golven. storage/horizonPlan.ts haalt het er weer af als het plan daarna toch niet in golven loopt. Een doel
+// afsluiten (goal_closed) hoort er in fase 1 niet bij: dat blad kiest geen golven (Pathfinder ronde 10).
+const SHOWS_WAVES: ReadonlySet<EngineEvent> = new Set<EngineEvent>(['goal_created', 'goal_changed', 'goal_removed', 'goal_paused', 'direction_changed', 'wave_review']);
 
 export function withWavesConsent<T extends { trigger: EngineEvent; goals?: unknown; settings?: Partial<AppSettings> }>(input: T): T {
   if (!SHOWS_WAVES.has(input.trigger) && input.goals === undefined) return input;
