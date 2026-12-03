@@ -4,6 +4,10 @@ Lees dit alleen als je het nodig hebt; de start staat in `overdracht.md`. Vaste 
 
 ## Start zuinig (eigenaar, 23 november)
 
+- NOOIT ARCHIVEREN (eigenaar 3 dec): de hoofdchat ASCEND, het id in `.claude/coordinator/hoofdchat.txt`. Geen archive_session op dat id, ook niet bij een wissel of opruimronde; een haak blokkeert het. De hoofdchat wisselt zelf met de skill hoofdchat-wissel.
+- Rol van de chat ASCEND (eigenaar 3 dec): hij bouwt niet; hij let op de regels, de kosten en de keuze van het model, en meldt wat hij ziet aan de eigenaar en de coördinator. Opdrachten komen alleen van de eigenaar.
+- Wissel van coördinator (eigenaar 3 dec, herhaald): bij ~200k context, met de skill coordinator-wissel; niet doorgaan op autocompact.
+- Model per taak: kleine fixes, teksten, nagespeelde meldingen en schermen op sonnet; opus voor planner, opslag, migraties, historie en de rekenkern van Forge slim; Fable alleen voor ontwerp en UX-denkwerk (eigenaar 3 dec). Herstel na een rode Warden door een sonnet-bouwer, niet in de coördinatorchat.
 - Bij de start lees je CLAUDE.md en het blok Start van `overdracht.md`. `eigenaar.md` en `docs/backlog.md` lees je niet: zoek met grep op een I-nummer of een kop.
 - Elke helperopdracht eindigt met: "Antwoord hoogstens tien regels; details in een bestand op je tak." Helperverslagen vullen het geheugen het snelst.
 - Wissel bij ongeveer 200k context of na drie bundels, wat eerst komt.
@@ -34,7 +38,7 @@ Lees dit alleen als je het nodig hebt; de start staat in `overdracht.md`. Vaste 
 
 ## Werkwijze, geleerd
 
-- De vastgezette chat "ASCEND" (session_01LnDpSjkesdr3Yd8mZZV9XL) stuurt opdrachten van de eigenaar door als geplande taak; daar start ook de wissel (create_trigger, naam "Wissel coördinator").
+- De hoofdchat ASCEND (id in `hoofdchat.txt`, rol in `scheidsrechter.md`) start elke nieuwe coördinator, zodat de keten kort blijft; een coördinator start zijn opvolger niet zelf.
 - Warden schrijft nooit bestanden: herstel naar de bouwer of zelf. Bij een squash botsen gegenereerde kennisindexbestanden: neem die van main en draai `npm run kennisindex`. claude/nacht loopt in code achter op main; bouwers takken af van origin/main; docs voor main maak je op een tak van origin/main.
 
 - Twee branches die elk een instelling toevoegen botsen in `src/engine/__snapshots__/instellingen-foto.json`: kies een kant en maak hem opnieuw met `npx vitest run -u src/engine/settingsFoto.test.ts`.
