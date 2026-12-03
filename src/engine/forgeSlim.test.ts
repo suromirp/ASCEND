@@ -1,0 +1,228 @@
+import { describe, expect, it } from 'vitest';
+import { buildDefaultProgramData } from '../data/defaultProgram';
+import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
+import type { ExercisePrescription, SessionLog, SessionTemplate, SetTarget } from '../models/training';
+import { forgeShown } from './forgeShown';
+import { slimBudgetFor, slimTargets, SESSION_CAP } from './forgeSlim';
+import { capLineFor, capRemovedFor, capSlots, prescribedSets, setsOf } from './forgeTimeCap';
+import { BUDGET_ADVICE, TARGET_MUSCLES, referenceTargets, sessionValue, trimByBudget, type Budget } from './muscleBudget';
+import type { ProgramExercise, StoredStrengthProgram } from './strengthProgramStore';
+import type { StrengthSettings } from './strengthSettings';
+import { exercisesForVariant } from './substitutions';
+
+// Forge slim stap 3 (docs/visie forge slim §11 en §14): inkorten op vulgraad binnen je eigen grens, alleen bij Slim.
+// Nagemaakte data: het standaardprogramma en een nagemaakt geïmporteerd programma.
+
+const { templates } = buildDefaultProgramData();
+const tpl = (id: string): SessionTemplate => templates.find((t) => t.id === id)!;
+const upperA = tpl('tpl_upper_a');
+const lowerA = tpl('tpl_lower_a');
+const DATE = '2026-12-02';
+const zero = (): Budget => Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, 0])) as Budget;
+const SLIM: StrengthSettings = { forgeMode: 'slim' };
+const base = { date: DATE, program: null, logs: [] as SessionLog[] };
+
+const coreKeepsTwo = (from: readonly ExercisePrescription[], to: readonly ExercisePrescription[]) => {
+  for (const s of from.filter((x) => x.priority === 'core')) {
+    const after = to.find((x) => x.id === s.id);
+    expect(after, `kern ${s.id} blijft`).toBeDefined();
+    expect(prescribedSets(after!)).toBeGreaterThanOrEqual(Math.min(2, prescribedSets(s)));
+  }
+};
+
+describe('Vast verandert niets', () => {
+  for (const t of [upperA, lowerA]) {
+    for (const cap of [0, 45, 60] as const) {
+      it(`${t.id}, grens ${cap}: zonder keuze, met Vast en met een doel precies gelijk`, () => {
+        const before = forgeShown({ ...base, template: t, settings: { forgeCapStrength: cap, forgeCapLegs: cap } });
+        for (const strengthModel of [{ forgeMode: 'vast' as const }, { forgeMode: 'vast' as const, strengthAim: 'lopen_bergen' as const, forgePlan: {}, budgetChanges: [] }]) {
+          const after = forgeShown({ ...base, template: t, settings: { forgeCapStrength: cap, forgeCapLegs: cap, strengthModel } });
+          expect(after).toEqual(before);
+          expect(after.capped.byBudget).toBeUndefined();
+        }
+      });
+    }
+  }
+
+  it('exercisesForVariant zonder budget: de korte versie laat extra weg, zoals altijd', () => {
+    expect(exercisesForVariant(upperA, 'short')).toEqual(upperA.exercises!.filter((e) => e.priority !== 'optional'));
+    expect(slimBudgetFor({ model: undefined, logs: [], date: DATE })).toBeUndefined();
+    expect(slimBudgetFor({ model: { forgeMode: 'vast' }, logs: [], date: DATE })).toBeUndefined();
+  });
+});
+
+describe('Slim binnen de grens', () => {
+  for (const t of [upperA, lowerA]) {
+    it(`${t.id}, grens 45: kort in op vulgraad, de kern houdt twee sets, de hoofdoefening blijft`, () => {
+      const vast = forgeShown({ ...base, template: t, settings: { forgeCapStrength: 45, forgeCapLegs: 45 } });
+      const slim = forgeShown({ ...base, template: t, settings: { forgeCapStrength: 45, forgeCapLegs: 45, strengthModel: SLIM } });
+      expect(slim.capped.byBudget).toBe(true);
+      // Dezelfde grens in werksets als Vast: nooit meer sets dan in de minuten passen (de kern kan erboven blijven).
+      const maxSets = Math.floor(45 / slim.capped.perSet + 1e-9);
+      expect(setsOf(slim.capped.slots)).toBeLessThanOrEqual(Math.max(maxSets, setsOf(vast.capped.slots)));
+      coreKeepsTwo(t.exercises!, slim.capped.slots);
+      // De hoofdoefening (de eerste kern) blijft.
+      expect(slim.capped.slots[0].id).toBe(t.exercises!.find((e) => e.priority === 'core')!.id);
+    });
+
+    it(`${t.id}: er komt nooit een set bij en geen spier gaat boven ${SESSION_CAP} sets in deze training`, () => {
+      const slim = forgeShown({ ...base, template: t, settings: { forgeCapStrength: 45, forgeCapLegs: 45, strengthModel: SLIM } });
+      const before = sessionValue(t.exercises!);
+      const after = sessionValue(slim.capped.slots);
+      for (const m of MUSCLE_GROUPS) {
+        expect(after[m]).toBeLessThanOrEqual(before[m] + 1e-9);
+        expect(after[m]).toBeLessThanOrEqual(Math.max(SESSION_CAP, before[m]) + 1e-9);
+      }
+      for (const s of slim.capped.slots) {
+        const was = t.exercises!.find((e) => e.id === s.id)!;
+        expect(prescribedSets(s)).toBeLessThanOrEqual(prescribedSets(was));
+      }
+    });
+  }
+
+  it('het minimum per spier blijft als het past (I5, I6): met de rand breekt niets, en past het zo, dan is dat het advies', () => {
+    const targets = referenceTargets();
+    let fits = 0;
+    for (const t of [upperA, lowerA]) {
+      for (const cap of [45, 60, 75]) {
+        const args = { slots: t.exercises!, fullMinutes: t.durationVariants.full, cap };
+        const advice = capSlots({ ...args, budget: { targets, weekSoFar: zero() } });
+        const maxSets = Math.floor(cap / advice.perSet + 1e-9);
+        const strict = trimByBudget({ slots: t.exercises!, maxSets, targets, weekSoFar: zero(), whenStuck: 'minimum' });
+        expect(strict.broken).toEqual([]);
+        const tijd = trimByBudget({ slots: t.exercises!, maxSets, targets, weekSoFar: zero() });
+        expect(advice.slots).toEqual(tijd.slots);
+        if (strict.over === 0) {
+          expect(tijd.broken, `${t.id} ${cap}`).toEqual([]);
+          expect(advice.slots).toEqual(strict.slots);
+          fits++;
+        }
+      }
+    }
+    expect(fits).toBeGreaterThan(0);
+  });
+
+  it('met de rand houdt Slim de zijkant van de schouder (alleen zijwaarts heffen, hoofdspier) op zijn minimum', () => {
+    const targets = referenceTargets();
+    let checked = 0;
+    for (const cap of [45, 60]) {
+      const args = { slots: upperA.exercises!, fullMinutes: upperA.durationVariants.full, cap };
+      const slim = capSlots({ ...args, budget: { targets, weekSoFar: zero(), whenStuck: 'minimum' } });
+      expect(sessionValue(slim.slots).side_delts).toBeGreaterThanOrEqual(BUDGET_ADVICE.minimum - 1e-9);
+      checked++;
+    }
+    expect(checked).toBe(2);
+  });
+
+  it('een spier die deze week al vol zit levert eerst in', () => {
+    // De borst kreeg deze week al 12 sets; de triceps nog niets. Slim haalt eerder borst weg dan triceps.
+    const weekSoFar = { ...zero(), chest: 12, front_delts: 8 };
+    const r = capSlots({ slots: upperA.exercises!, fullMinutes: upperA.durationVariants.full, cap: 45, budget: { targets: referenceTargets(), weekSoFar } });
+    const empty = capSlots({ slots: upperA.exercises!, fullMinutes: upperA.durationVariants.full, cap: 45, budget: { targets: referenceTargets(), weekSoFar: zero() } });
+    expect(sessionValue(r.slots).chest).toBeLessThan(sessionValue(empty.slots).chest + 1e-9);
+    expect(sessionValue(r.slots).triceps).toBeGreaterThanOrEqual(sessionValue(empty.slots).triceps - 1e-9);
+  });
+
+  it('zonder grens of als het past doet Slim niets', () => {
+    const slim = forgeShown({ ...base, template: upperA, settings: { strengthModel: SLIM } });
+    expect(slim.capped.slots).toEqual(slim.all);
+    expect(slim.capped.setsRemoved).toBe(0);
+    expect(slim.capped.byBudget).toBeUndefined();
+  });
+
+  it('deterministisch en de planning blijft: dezelfde invoer geeft hetzelfde, niets van de invoer verandert', () => {
+    const settings = { forgeCapStrength: 45 as const, strengthModel: { ...SLIM, strengthAim: 'kracht' as const } };
+    const frozen = JSON.stringify({ upperA, settings });
+    const a = forgeShown({ ...base, template: upperA, settings });
+    const b = forgeShown({ ...base, template: upperA, settings });
+    expect(a).toEqual(b);
+    expect(JSON.stringify({ upperA, settings })).toBe(frozen);
+  });
+
+  it('de regel en de telling bij de oefening tellen bij Slim ook de kern', () => {
+    // Een week waarin de rug al vol zit: dan levert ook de kern (roeien) sets in.
+    const weekSoFar = { ...zero(), lats: 20, upper_back: 20, biceps: 20, rear_delts: 20 };
+    const r = capSlots({ slots: upperA.exercises!, fullMinutes: upperA.durationVariants.full, cap: 30, budget: { targets: referenceTargets(), weekSoFar } });
+    const row = r.from.find((s) => s.id === 'ex2')!;
+    const rowAfter = r.slots.find((s) => s.id === 'ex2')!;
+    expect(prescribedSets(rowAfter)).toBeLessThan(prescribedSets(row));
+    const workout = r.slots.map((s) => ({ slot: s.id, rows: Array.from({ length: prescribedSets(s) }, () => ({ kind: 'work' })) }));
+    expect(capRemovedFor(r, workout.find((w) => w.slot === 'ex2')!)).toBe(prescribedSets(row) - prescribedSets(rowAfter));
+    const line = capLineFor(r, workout)!;
+    expect(line).toMatch(/^Ingekort tot ongeveer \d+ minuten/);
+    expect(line).not.toContain('bijwerk');
+  });
+});
+
+describe('de korte versie bij Slim', () => {
+  it('evenveel werksets als zonder extra, gekozen op vulgraad; de kern houdt twee sets', () => {
+    const budget = { targets: referenceTargets(), weekSoFar: zero() };
+    const vast = exercisesForVariant(upperA, 'short');
+    const slim = exercisesForVariant(upperA, 'short', budget);
+    expect(setsOf(slim)).toBe(setsOf(vast));
+    coreKeepsTwo(upperA.exercises!, slim);
+    // Volledig en minimum blijven zoals ze zijn.
+    expect(exercisesForVariant(upperA, 'full', budget)).toBe(upperA.exercises);
+    expect(exercisesForVariant(upperA, 'minimum', budget)).toEqual(exercisesForVariant(upperA, 'minimum'));
+  });
+
+  it('via forgeShown met de korte versie', () => {
+    const slim = forgeShown({ ...base, template: upperA, variant: 'short', settings: { strengthModel: SLIM } });
+    expect(setsOf(slim.capped.slots)).toBe(setsOf(exercisesForVariant(upperA, 'short')));
+  });
+});
+
+describe('het programmapad (forgeSlotsFor, A4)', () => {
+  const sets = (n: number): SetTarget[] => Array.from({ length: n }, () => ({ repsLow: 8, repsHigh: 10, rir: 2 }));
+  const pe = (name: string, n: number): ProgramExercise => ({ name, sets: sets(n) });
+  const program: StoredStrengthProgram = {
+    name: 'Nagemaakt',
+    startMonday: '2026-11-30',
+    cycleCount: 1,
+    importedOn: '2026-11-30',
+    days: [{ templateId: 'tpl_upper_a', name: 'Boven', cycles: [[pe('Barbell Bench Press', 4), pe('Bent-Over Underhand Grip Barbell Row', 4), pe('Underhand Grip Cable Lat Pulldown', 4), pe('Seated Cable Row', 4), pe('Cable Face Pull', 3), pe('Dumbbell Preacher Curl', 3)]] }],
+  };
+
+  it('een geïmporteerd programma wordt bij Slim ook op vulgraad ingekort, bij Vast niet', () => {
+    const vast = forgeShown({ ...base, template: upperA, settings: { forgeCapStrength: 45, strengthModel: { program } } });
+    const slim = forgeShown({ ...base, template: upperA, settings: { forgeCapStrength: 45, strengthModel: { program, forgeMode: 'slim' } } });
+    expect(slim.all.map((s) => s.id)).toEqual(vast.all.map((s) => s.id));
+    expect(slim.all[0].id).toMatch(/^mf-/);
+    expect(vast.capped.byBudget).toBeUndefined();
+    expect(slim.capped.byBudget).toBe(true);
+    coreKeepsTwo(slim.all, slim.capped.slots);
+    // Rug staat dubbel in dit programma: Slim haalt daar meer weg dan bij de borst.
+    const before = sessionValue(slim.all);
+    const after = sessionValue(slim.capped.slots);
+    expect(before.upper_back - after.upper_back).toBeGreaterThanOrEqual(before.chest - after.chest);
+  });
+
+  it('de rest van de week via de planning telt mee (gedaan plus gepland, zonder deze sessie)', () => {
+    const planned = [
+      { id: 'p1', templateId: 'tpl_upper_a', scheduledDate: DATE, status: 'planned' as const },
+      { id: 'p2', templateId: 'tpl_upper_b', scheduledDate: '2026-12-04', status: 'planned' as const },
+    ];
+    const b = slimBudgetFor({ model: SLIM, logs: [], date: DATE, week: { plannedSessionId: 'p1', planned, templates, today: DATE } })!;
+    expect(b.weekSoFar.lats).toBeGreaterThan(0);
+    const alone = slimBudgetFor({ model: SLIM, logs: [], date: DATE })!;
+    expect(alone.weekSoFar.lats).toBe(0);
+  });
+});
+
+describe('het richtdoel per doel', () => {
+  const target = (aim: Parameters<typeof slimTargets>[0], m: MuscleGroup) => slimTargets(aim)[m];
+  it('uiterlijk is het advies: elke doelspier op groei', () => {
+    expect(slimTargets('uiterlijk')).toEqual(referenceTargets());
+    expect(slimBudgetFor({ model: SLIM, logs: [], date: DATE })!.targets).toEqual(referenceTargets());
+  });
+  it('kracht: elke doelspier op kracht', () => {
+    for (const m of TARGET_MUSCLES) expect(target('kracht', m)).toBe(BUDGET_ADVICE.kracht);
+  });
+  it('lopen en bergen volgens het onderzoek: benen en kuit 8, bovenlichaam 4, scheen 2, de rest geen doel', () => {
+    for (const m of ['quadriceps', 'hamstrings', 'glutes', 'calves'] as const) expect(target('lopen_bergen', m)).toBe(8);
+    for (const m of ['chest', 'lats', 'upper_back', 'side_delts', 'rear_delts', 'biceps', 'triceps'] as const) expect(target('lopen_bergen', m)).toBe(4);
+    expect(target('lopen_bergen', 'tibialis')).toBe(2);
+    expect(target('lopen_bergen', 'lower_back')).toBe(0);
+    expect(target('uiterlijk', 'tibialis')).toBe(0);
+  });
+});

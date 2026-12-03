@@ -94,10 +94,11 @@ export const PLANNING_UITLEG: Record<string, SettingsHelp> = {
   },
   twijfeltest: {
     title: 'Twijfeltest eerst vragen',
-    lead: 'Is een testloop duidelijk trager dan je vorige of niet sneller dan je gewone lopen, dan komt eerst de vraag of hij meetelt voor je tempo\'s.',
+    lead: 'Is een testloop duidelijk trager dan je vorige, niet sneller of onwaarschijnlijk veel sneller dan je gewone lopen, dan komt eerst de vraag of hij meetelt voor je tempo\'s.',
     points: [
       { head: 'Waarom', text: 'fietsen vooraf, wind of vermoeide benen maken een test trager. Zonder antwoord blijven je tempo\'s die van je vorige test.' },
       { head: 'Gewone lopen', text: 'een volle test is altijd sneller dan je rustige lopen. Is hij dat niet, dan was het geen volle poging of klopt de tijd of afstand niet. Vergeleken met het middelste van je laatste drie lopen van minstens 3 km.' },
+      { head: 'Te snel', text: 'een tijd die veel te snel is voor je gewone lopen (een verkeerde afstand, of een fietstocht) wacht ook op je antwoord. Daarvoor tellen alleen je echte doorlopen mee, geen wandel-dribbel, interval, heuvel of trail, en je hebt er minstens drie nodig.' },
       { head: 'Telt mee of niet', text: 'bij Telt mee eerst een voorstel, pas na Akkoord verandert er iets. Telt niet mee laat de test in je logboek, maar hij telt niet voor je tempo\'s en je voorspelling.' },
       { head: 'Uit', text: 'de laatste test telt altijd.' },
     ],

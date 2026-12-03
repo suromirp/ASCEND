@@ -28,6 +28,14 @@ Vergelijkt met 4 en 8 weken
 IJkset
 [knop: Uitleg: IJkset]
 Vragen
+[knop: Inkorten, Vast]
+Inkorten
+[knop: Uitleg: Inkorten]
+Vast
+[knop: Waar train je kracht voor, Uiterlijk]
+Waar train je kracht voor
+[knop: Uitleg: Waar train je kracht voor]
+Uiterlijk
 In de sportschool
 [knop: Rusttimer, Geluid en trillen]
 Rusttimer

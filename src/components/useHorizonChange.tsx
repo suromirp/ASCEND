@@ -145,6 +145,7 @@ export function useHorizonChange(): {
       notesTitle={pending.options.notesTitle}
       extraLines={pending.plan.lengths}
       scope={pending.plan.registers}
+      programAfter={pending.plan.input.program}
       extraTitle={pending.options.extraTitle}
       // Zegt de kop al dat er niets verandert, dan geen tweede zin die hetzelfde zegt.
       emptyText={pending.plan.proposal.consequences === NO_PLAN_CHANGE ? undefined : 'Je planning verandert hier niet door.'}

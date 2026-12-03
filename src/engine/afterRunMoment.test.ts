@@ -44,6 +44,16 @@ describe('afterRunMoment: wat het moment na een training zegt (I-34)', () => {
     expect(m.meaning?.rows.length).toBeGreaterThan(0);
   });
 
+  it('toont Telt mee voor van een test pas na het antwoord op Klopt dit? (I-300)', () => {
+    const first = test('t1', '2027-01-03', 5, 25);
+    const slow = test('t2', '2027-01-10', 5, 32);
+    const waiting = afterRunMoment({ log: slow, logs: [first, slow], judgment, advice: [], strengthExternal: false });
+    expect(waiting.testLogId).toBe('t2');
+    expect(waiting.counted).toBeUndefined();
+    const counting = afterRunMoment({ log: first, logs: [first, slow], judgment, advice: [], strengthExternal: false });
+    expect(counting.counted).toBeTruthy();
+  });
+
   it('laat Telt mee voor weg bij kracht als kracht buiten ASCEND meetelt', () => {
     const s = log({ id: 's', type: 'strength', strengthData: { exercises: [{ exerciseId: 'squat', sets: [{ reps: 5, weightKg: 80 }] }] } } as unknown as Partial<SessionLog>);
     const inside = afterRunMoment({ log: s, logs: [s], judgment, advice: [], strengthExternal: false });

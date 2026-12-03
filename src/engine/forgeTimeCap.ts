@@ -26,6 +26,10 @@ import { resolveStartBuild } from './beginnerStart';
 import { capsTemplate, currentSessionCap } from './sessionCap';
 import { calmStrengthCap } from './calmStart';
 import { todayISO } from '../utils/dates';
+import { trimByBudget, type Budget, type WhenStuck } from './muscleBudget';
+import { prescribedSets, setsOf, withoutLastSet } from './prescribedSets';
+// Staan nu in prescribedSets.ts (geen kring meer met muscleBudget.ts); hier opnieuw uitgevoerd voor bestaande imports.
+export { prescribedSets, setsOf, withoutLastSet };
 
 // 0 is "Tonen, niet inkorten" (het advies, ook voor een oude back-up met Uit of zonder veld).
 export const TIME_CAP_OPTIONS = [0, 45, 60, 75, 90] as const;
@@ -66,11 +70,6 @@ export function capForTemplate(
   return caps.length > 0 ? Math.min(...caps) : 0;
 }
 
-// De werksets van een voorschrift. Een voorschrift kent alleen werksets: de opwarmsets maakt Forge er
-// zelf bij, en wat er gelogd wordt telt via isWorkSet.
-export const prescribedSets = (slot: Pick<ExercisePrescription, 'sets' | 'setTargets'>): number =>
-  Math.max(0, slot.setTargets && slot.setTargets.length > 0 ? slot.setTargets.length : slot.sets);
-
 // De referentie voor de regel onder de klok, in minuten: een gekozen grens, anders 60 of op een beendag 75.
 // Een training die geen krachttraining is heeft er geen (0).
 export function referenceMinutes(template: SessionTemplate, setting: { strength: TimeCap; legs: TimeCap }, date: string = todayISO()): number {
@@ -104,16 +103,6 @@ export function overTimeLine(args: {
   return `Je zit op ${Math.floor(activeSec / 60)} minuten. Wat nog komt is ${what}. Stoppen kan.`;
 }
 
-export const setsOf = (list: readonly ExercisePrescription[]) => list.reduce((n, s) => n + prescribedSets(s), 0);
-
-export function withoutLastSet(slot: ExercisePrescription): ExercisePrescription {
-  if (slot.setTargets && slot.setTargets.length > 0) {
-    const setTargets = slot.setTargets.slice(0, -1);
-    return { ...slot, setTargets, sets: setTargets.length };
-  }
-  return { ...slot, sets: Math.max(0, slot.sets - 1) };
-}
-
 export interface TimeCapResult {
   slots: ExercisePrescription[];
   // De grens; 0 = geen.
@@ -129,7 +118,20 @@ export interface TimeCapResult {
   // De voorschriften voor het inkorten en de minuten per werkset, voor capLineFor.
   from: ExercisePrescription[];
   perSet: number;
+  // Forge slim (engine/forgeSlim.ts): ingekort op vulgraad per spier, niet op etiket. Dan kan ook de kern sets
+  // inleveren (tot twee), en tellen capLineFor en capRemovedFor die mee.
+  byBudget?: true;
 }
+
+// Wat Forge slim meegeeft: het richtdoel per spier en de rest van de week zonder deze sessie (muscleBudget.ts).
+export interface CapBudget {
+  targets: Budget;
+  weekSoFar: Budget;
+  whenStuck?: WhenStuck;
+  // Bergoefeningen: bij gelijke vulgraad gaan andere sets eerst (muscleBudget.ts#trimByBudget, I3).
+  keep?: (slot: ExercisePrescription) => boolean;
+}
+const EPS = 1e-9;
 
 // Kort de voorschriften in tot ze onder de grens passen.
 // De duur per werkset is `minutesPerSet` (geleerd uit je logs, durationLearning.ts#learnedMinutesPerSet),
@@ -139,7 +141,12 @@ export interface TimeCapResult {
 // bijwerk. Pas als alles op twee staat valt een hele oefening weg, eerst een extra, van achteren af.
 // `keep` beschermt oefeningen (servesMountainMuscle bij een bergdoel): die leveren pas sets in als alle andere
 // extra's en bijwerk op twee staan, gaan dan eerst naar één set en vallen als allerlaatste weg.
-export function capSlots(args: { slots: ExercisePrescription[]; fullSlots?: ExercisePrescription[]; fullMinutes: number; minutesPerSet?: number; cap: number; keep?: (slot: ExercisePrescription) => boolean }): TimeCapResult {
+//
+// Met `budget` (Forge slim, A3): dezelfde grens in werksets (zoveel als in de minuten passen), ingekort met
+// muscleBudget.ts#trimByBudget. De kern houdt minstens twee sets, een hoofdspier blijft op zijn minimum zolang
+// het past, en er komt nooit een set bij. `keep` is dan alleen de gelijkspelbreker: bij gelijke vulgraad gaat eerst
+// een set van een oefening zonder keep.
+export function capSlots(args: { slots: ExercisePrescription[]; fullSlots?: ExercisePrescription[]; fullMinutes: number; minutesPerSet?: number; cap: number; keep?: (slot: ExercisePrescription) => boolean; budget?: CapBudget }): TimeCapResult {
   const { slots, fullMinutes, cap } = args;
   const fullSets = setsOf(args.fullSlots ?? slots);
   const perSet = args.minutesPerSet !== undefined && args.minutesPerSet > 0 ? args.minutesPerSet : fullSets > 0 && fullMinutes > 0 ? fullMinutes / fullSets : 0;
@@ -147,6 +154,7 @@ export function capSlots(args: { slots: ExercisePrescription[]; fullSlots?: Exer
   const fromMinutes = minutesOf(slots);
   const none: TimeCapResult = { slots, cap, fromMinutes, minutes: fromMinutes, setsRemoved: 0, dropped: [], coreOver: false, from: slots, perSet };
   if (!(cap > 0) || perSet === 0 || fromMinutes <= cap) return none;
+  if (args.budget) return capByBudget(slots, cap, perSet, fromMinutes, args.keep && !args.budget.keep ? { ...args.budget, keep: args.keep } : args.budget);
 
   // null = weggevallen; de volgorde van de training blijft.
   const list: (ExercisePrescription | null)[] = [...slots];
@@ -186,6 +194,17 @@ export function capSlots(args: { slots: ExercisePrescription[]; fullSlots?: Exer
   const removedFromKept = slots.filter((s) => keptIds.has(s.id)).reduce((n, s) => n + prescribedSets(s), 0) - setsOf(kept);
   const minutes = minutesOf(kept);
   return { slots: kept, cap, fromMinutes, minutes, setsRemoved: removedFromKept, dropped, coreOver: minutes > cap, from: slots, perSet };
+}
+
+// Forge slim: inkorten op vulgraad binnen de grens. Een oefening die op nul sets komt valt weg.
+function capByBudget(slots: ExercisePrescription[], cap: number, perSet: number, fromMinutes: number, budget: CapBudget): TimeCapResult {
+  const maxSets = Math.floor(cap / perSet + EPS);
+  const trim = trimByBudget({ slots, maxSets, targets: budget.targets, weekSoFar: budget.weekSoFar, whenStuck: budget.whenStuck, ...(budget.keep ? { keep: budget.keep } : {}) });
+  const keptIds = new Set(trim.slots.map((s) => s.id));
+  const dropped = slots.filter((s) => !keptIds.has(s.id)).map((s) => cleanExerciseName(s.exerciseName));
+  const setsRemoved = slots.filter((s) => keptIds.has(s.id)).reduce((n, s) => n + prescribedSets(s), 0) - setsOf(trim.slots);
+  const minutes = perSet * setsOf(trim.slots);
+  return { slots: trim.slots, cap, fromMinutes, minutes, setsRemoved, dropped, coreOver: minutes > cap + EPS, from: slots, perSet, byBudget: true };
 }
 
 // De beginnersstart op heel licht (engine/beginnerPlan.ts#startLadderSets): hoogstens `maxSets` werksets. Eerst vallen
@@ -234,13 +253,18 @@ const roundTo5 = (m: number) => Math.max(5, Math.round(m / 5) * 5);
 
 // De ene rustige regel in Forge, alleen als er iets wegviel.
 // "Ingekort tot ongeveer 60 minuten: 2 sets bijwerk vallen weg."
+// Slim: "Ingekort tot ongeveer 45 minuten: Curl valt weg, en 4 sets verdeeld over de rest."
 export function timeCapLine(r: TimeCapResult): string | undefined {
   if (r.setsRemoved === 0 && r.dropped.length === 0) return undefined;
   const parts: string[] = [];
   if (r.dropped.length > 0) parts.push(`${joinNL(r.dropped)} ${r.dropped.length === 1 ? 'valt' : 'vallen'} weg${r.setsRemoved > 0 ? ',' : ''}`);
   if (r.setsRemoved > 0) {
-    const sets = `${r.setsRemoved} ${r.setsRemoved === 1 ? 'set' : 'sets'} bijwerk`;
-    parts.push(r.dropped.length > 0 ? `net als ${sets}` : `${sets} ${r.setsRemoved === 1 ? 'valt' : 'vallen'} weg`);
+    // Bij Slim kan ook de kern sets inleveren: dan geen etiket. De sets komen dan van meerdere oefeningen, en de
+    // regel zegt dat het om de rest samen gaat, zodat hij niet botst met "2 sets weg" bij één oefening (Lookout r9).
+    const sets = `${r.setsRemoved} ${r.setsRemoved === 1 ? 'set' : 'sets'}${r.byBudget ? '' : ' bijwerk'}`;
+    const verb = `${r.setsRemoved === 1 ? 'valt' : 'vallen'} weg`;
+    if (r.byBudget) parts.push(r.dropped.length > 0 ? `en ${sets} ${r.setsRemoved === 1 ? 'van een andere oefening' : 'verdeeld over de rest'}` : `${sets} ${verb}${r.setsRemoved === 1 ? '' : ', verdeeld over de oefeningen'}`);
+    else parts.push(r.dropped.length > 0 ? `net als ${sets}` : `${sets} ${verb}`);
   }
   const head = `Ingekort tot ongeveer ${roundTo5(r.minutes)} minuten: ${parts.join(' ')}.`;
   return r.coreOver ? `${head} De kernsets blijven staan, ook al kom je dan boven de ${r.cap}.` : head;
@@ -260,14 +284,16 @@ export function capLineFor(r: TimeCapResult, workout: readonly { slot: string; r
   const dropped: string[] = [];
   for (const slot of r.from) {
     const ex = bySlot.get(slot.id);
+    // Bij Slim (byBudget) telt ook de kern mee: die kan sets inleveren, tot twee.
+    const counts = slot.priority !== 'core' || !!r.byBudget;
     if (!ex) {
-      if (slot.priority !== 'core') dropped.push(cleanExerciseName(slot.exerciseName));
+      if (counts) dropped.push(cleanExerciseName(slot.exerciseName));
       continue;
     }
     const work = ex.rows.filter((row) => row.kind === 'work').length;
     sets += work;
     if (slot.priority === 'core') coreSets += work;
-    if (slot.priority !== 'core') setsRemoved += Math.max(0, prescribedSets(slot) - work);
+    if (counts) setsRemoved += Math.max(0, prescribedSets(slot) - work);
   }
   // Alleen als de kern zelf al boven de grens komt; een oefening die je zelf liet staan is geen kern.
   return timeCapLine({ ...r, setsRemoved, dropped, minutes: r.perSet * sets, coreOver: r.perSet * coreSets > r.cap });
@@ -276,14 +302,15 @@ export function capLineFor(r: TimeCapResult, workout: readonly { slot: string; r
 // Hoeveel sets van deze oefening de tijdsgrens wegnam en die nog weg zijn: het verschil tussen het voorschrift
 // en wat het inkorten overliet, min wat jij er sindsdien bij zette (werksets nu in de sessie, plus de sets die
 // jij zelf weghaalde en kunt terugzetten). Zo zegt de oefening zelf wat er wegviel, en Set toevoegen telt mee.
-// De kern wordt nooit ingekort, dus daar is het altijd 0.
+// Bij Vast wordt de kern nooit ingekort, dus daar is het altijd 0.
 // `effSlots` zijn de voorschriften na Lichter (legDayEase.ts#easeSlots): een set die Lichter wegnam telt niet als
 // "weg door je tijdsgrens", dus het nu-aantal wordt tegen de voorschriften van het scherm gehouden.
-export function capRemovedFor(r: Pick<TimeCapResult, 'from' | 'slots'>, ex: { slot: string; rows: readonly { kind: string }[]; dropped?: readonly unknown[] }, effSlots?: readonly ExercisePrescription[]): number {
+export function capRemovedFor(r: Pick<TimeCapResult, 'from' | 'slots' | 'byBudget'>, ex: { slot: string; rows: readonly { kind: string }[]; dropped?: readonly unknown[] }, effSlots?: readonly ExercisePrescription[]): number {
   const before = r.from.find((s) => s.id === ex.slot);
   const after = r.slots.find((s) => s.id === ex.slot);
   const shown = effSlots?.find((s) => s.id === ex.slot) ?? after;
-  if (!before || !after || before.priority === 'core') return 0;
+  // Bij Slim kan de kern sets inleveren (tot twee), dan telt hij hier mee.
+  if (!before || !after || (before.priority === 'core' && !r.byBudget)) return 0;
   const removed = prescribedSets(before) - prescribedSets(after);
   const now = ex.rows.filter((row) => row.kind === 'work').length + (ex.dropped?.length ?? 0);
   return Math.max(0, removed - Math.max(0, now - prescribedSets(shown ?? after)));

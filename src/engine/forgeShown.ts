@@ -1,6 +1,6 @@
 // ASCEND: de oefeningen die Forge echt toont bij het openen (I-291). Eén berekening voor Forge en de Vandaag-kaart:
 // de voorschriften van de training (forgeSlotsFor), de beginnersladder, en de tijdsgrens (capForTemplate met de
-// sessiedatum, daarna capSlots). Puur: geen React, geen opslag.
+// sessiedatum, daarna capSlots). Bij Forge slim kort capSlots in op vulgraad per spier (engine/forgeSlim.ts). Puur: geen React, geen opslag.
 
 import type { Program } from '../models/program';
 import type { AppSettings } from '../storage/database';
@@ -9,6 +9,7 @@ import { learnedMinutesPerSet } from './durationLearning';
 import { forgeSlotsFor } from './forgeSlots';
 import { capForTemplate, capSlots, resolveTimeCap, servesMountainMuscle, startLadderSlots, type TimeCapResult } from './forgeTimeCap';
 import { exercisesForVariant } from './substitutions';
+import { slimBudgetFor, type SlimWeek } from './forgeSlim';
 
 type Model = NonNullable<AppSettings['strengthModel']>;
 
@@ -25,6 +26,9 @@ export interface ForgeShownArgs {
   // als undefined, dan geldt alleen dat: een stap die je midden in de sessie aanneemt, verandert de sessie niet.
   stepSwaps?: Model['stepSwaps'];
   added?: Model['addedExercises'];
+  // Forge slim: de rest van de week (gedaan plus gepland, zonder deze sessie). Forge en de Vandaag-kaart geven
+  // hetzelfde mee, zodat ze hetzelfde tellen. Bij Vast doet het niets.
+  week?: SlimWeek;
 }
 
 export interface ForgeShown {
@@ -39,14 +43,19 @@ export function forgeShown(a: ForgeShownArgs): ForgeShown {
   // Terugval zonder genoeg logs: de verwachte duur van het sjabloon (of je eigen schatting).
   const fullMinutes = estimate && estimate > 0 ? estimate : template.durationVariants.full;
   const capSetting = resolveTimeCap({ forgeCapStrength: settings.forgeCapStrength, forgeCapLegs: settings.forgeCapLegs });
+  // Forge slim (A3): kort in op vulgraad per spier, alleen binnen deze sessie. Vast (het advies): undefined.
+  // Bij een bergdoel zijn bergoefeningen de gelijkspelbreker, ook in de korte versie.
+  const slim = slimBudgetFor({ model: settings.strengthModel, logs: a.logs, date, week: a.week });
+  const budget = slim && a.mountainGoal ? { ...slim, keep: servesMountainMuscle } : slim;
   const capped = capSlots({
-    slots: startLadderSlots(exercisesForVariant({ ...template, exercises: all }, a.variant ?? 'full'), all, { program, date, settings: { beginnerBuild: settings.beginnerBuild, beginnerLadder: settings.beginnerLadder } }),
+    slots: startLadderSlots(exercisesForVariant({ ...template, exercises: all }, a.variant ?? 'full', budget), all, { program, date, settings: { beginnerBuild: settings.beginnerBuild, beginnerLadder: settings.beginnerLadder } }),
     fullSlots: all,
     fullMinutes,
     minutesPerSet: learnedMinutesPerSet(template, a.logs),
     // De datum van de sessie, niet vandaag: Week en Forge lezen dezelfde rustige-instapgrens.
     cap: capForTemplate(template, capSetting, undefined, date),
     ...(a.mountainGoal ? { keep: servesMountainMuscle } : {}),
+    ...(budget ? { budget } : {}),
   });
   return { all, capped };
 }

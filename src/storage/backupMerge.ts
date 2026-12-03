@@ -165,6 +165,14 @@ export function resolveListCategory<T extends Keyed>(
 // device has and the backup doesn't. Union, the device's own record wins.
 export function mergeSettingsHistory(current: AppSettings, incoming: Partial<AppSettings>): Partial<AppSettings> {
   const merged: Partial<AppSettings> = { ...incoming };
+  // Volledig herstellen is de stand van de back-up (Lookout r9). Een oude back-up zonder Forge slim (geen
+  // strengthModel) laat via { ...now, ...incoming } anders de huidige Slim en het huidige doel staan; die vallen
+  // terug op het advies (Vast, Uiterlijk). Heeft de back-up wel een strengthModel, dan geldt dat al als geheel.
+  // Samenvoegen (keep_current) komt hier niet: dan blijft het huidige staan.
+  if (!incoming.strengthModel && current.strengthModel && (current.strengthModel.forgeMode !== undefined || current.strengthModel.strengthAim !== undefined)) {
+    const { forgeMode: _mode, strengthAim: _aim, ...rest } = current.strengthModel;
+    merged.strengthModel = rest;
+  }
   if (incoming.weightEntries || current.weightEntries) {
     // Per day and place: a weighing from Health Connect has its own place next to your own or
     // MacroFactor's (engine/bodyWeight.ts#sameWeightPlace).

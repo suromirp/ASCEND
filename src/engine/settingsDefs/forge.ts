@@ -110,6 +110,31 @@ export const FORGE_CHOICES = {
       { value: 'uit', label: 'Uit', note: 'Geen ijkset', short: 'Uit' },
     ],
   }),
+  // Forge slim of vast (docs/beslissingen/2026-12-03-forge-slim-keuzes.md, punt 4).
+  forgeModus: def({
+    group: 'Forge',
+    title: 'Inkorten',
+    line: 'Hoe Forge een training korter maakt als je tijd op is.',
+    advice: 'vast' as 'vast' | 'slim',
+    help: 'forge-slim',
+    options: [
+      { value: 'vast', label: 'Vast', note: 'Het advies. Eerst gaan sets bijwerk en extra weg, de kern blijft', short: 'Vast' },
+      { value: 'slim', label: 'Slim', note: 'Eerst gaan sets weg van spieren die deze week al genoeg kregen', short: 'Slim' },
+    ],
+  }),
+  // Het doel van krachttraining (hetzelfde besluit, punt 1).
+  krachtDoel: def({
+    group: 'Forge',
+    title: 'Waar train je kracht voor',
+    line: 'Bepaalt bij Slim hoeveel sets elke spier per week nodig heeft.',
+    advice: 'uiterlijk' as 'uiterlijk' | 'kracht' | 'lopen_bergen',
+    help: 'forge-doel',
+    options: [
+      { value: 'uiterlijk', label: 'Spiermassa en uiterlijk', note: 'Het advies. Genoeg sets voor groei bij elke spier', short: 'Uiterlijk' },
+      { value: 'kracht', label: 'Kracht', note: 'Iets minder sets, zwaarder werk', short: 'Kracht' },
+      { value: 'lopen_bergen', label: 'Lopen en bergen', note: 'Benen en kuiten op kracht, bovenlichaam op onderhoud', short: 'Lopen en bergen' },
+    ],
+  }),
   schatting: def({
     group: 'Forge',
     title: 'Sets die meetellen',
@@ -1019,6 +1044,26 @@ export const FORGE: SettingDef[] = [
     help: true,
     helpKey: 'forgeIJkset',
     choice: { key: 'ijkset', def: FORGE_CHOICES.ijkset },
+  },
+  {
+    id: 'forge-slim',
+    page: 'forge',
+    place: { row: true },
+    title: 'Inkorten',
+    note: 'Hoe Forge een training korter maakt als je tijd op is: vast op kern, bijwerk en extra, of slim op wat elke spier deze week al kreeg.',
+    keywords: ['forge', 'slim', 'vast', 'inkorten', 'korter', 'tijd', 'spieren', 'sets per spier', 'spierbudget', 'week', 'bijwerk', 'kern', 'extra', 'tijdsgrens'],
+    help: true,
+    choice: { key: 'forgeModus', def: FORGE_CHOICES.forgeModus },
+  },
+  {
+    id: 'forge-doel',
+    page: 'forge',
+    place: { row: true },
+    title: 'Waar train je kracht voor',
+    note: 'Spiermassa en uiterlijk, kracht, of lopen en bergen. Bij Slim bepaalt dit hoeveel sets elke spier per week nodig heeft.',
+    keywords: ['forge', 'doel', 'krachtdoel', 'spiermassa', 'uiterlijk', 'kracht', 'lopen', 'bergen', 'sets per spier', 'groei', 'onderhoud', 'slim'],
+    help: true,
+    choice: { key: 'krachtDoel', def: FORGE_CHOICES.krachtDoel },
   },
   {
     id: 'forge-soort',

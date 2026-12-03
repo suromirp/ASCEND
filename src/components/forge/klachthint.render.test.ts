@@ -25,6 +25,14 @@ describe('hint bij een klacht in Forge', () => {
     expect(out).toContain('Pijn aan je schouder rechts');
     expect(out).toContain('>Ruilen<');
   });
+  it('laat Ernstig er duidelijker uitzien dan Matig (I-275)', () => {
+    const matig = html({ painHint: { text: 'Pijn aan je schouder rechts. Ga lichter, stop bij pijn, of ruil.', serious: false } });
+    const ernstig = html({ painHint: { text: 'Pijn aan je schouder rechts, meer dan 5. Sla dit liever over of ruil.', serious: true } });
+    expect(matig).not.toContain('data-ernstig');
+    expect(ernstig).toContain('data-ernstig="ja"');
+    expect(ernstig).toContain('font-semibold');
+    expect(ernstig).toContain('border-l-4');
+  });
   it('zonder klacht geen hint', () => {
     expect(html({})).not.toContain('forge-klachthint');
   });
