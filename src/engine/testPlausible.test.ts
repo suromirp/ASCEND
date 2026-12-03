@@ -42,6 +42,17 @@ describe('a test that is not faster than your own runs (I-249)', () => {
     expect(counted.tests).toEqual([{ date: '2026-12-17', km: 5, minutes: 26, logId: 't', basis: 'whole', wholeKm: 5, wholeMinutes: 26 }]);
   });
 
+  it('a test from before the check (4 December 2026) that already counted keeps counting', () => {
+    const logs = [run('r1', '2026-10-01', 5, 30), run('r2', '2026-10-03', 5, 30), run('r3', '2026-10-06', 5, 30), testRun('t', '2026-10-10', 5, 31)];
+    expect(countedTests(logs, {}).tests.map((t) => t.logId)).toEqual(['t']);
+    expect(countedTests(logs, {}).pending).toBeUndefined();
+  });
+
+  it('with fewer than three runs one odd run does not hold a normal test', () => {
+    const logs = [run('gps', '2026-12-05', 5, 15), testRun('t', '2026-12-17', 5, 26)];
+    expect(countedTests(logs, {}).pending).toBeUndefined();
+  });
+
   it('a first test without runs before it is not held', () => {
     expect(countedTests([testRun('t', '2026-12-17', 5, 40)], {}).tests).toHaveLength(1);
   });
@@ -53,10 +64,10 @@ describe('a test that is not faster than your own runs (I-249)', () => {
 });
 
 describe('Rustige loop never slower than a brisk walk (I-249)', () => {
-  it('VDOT 19,4 gave 10:35 to 11:55; now the band stops at 10:00', () => {
+  it('VDOT 19,4 gave 10:35 to 11:55; now 9:45 to 10:15, half a minute behind the Tempoloop', () => {
     const p = racePaces([{ date: '2026-12-10', km: 4.6, minutes: 40 }])!;
     expect(p.vdot).toBe(19.4);
-    expect([formatPace(p.easy.fast), formatPace(p.easy.slow)]).toEqual(['9:30', '10:00']);
+    expect([formatPace(p.easy.fast), formatPace(p.easy.slow)]).toEqual(['9:45', '10:15']);
     expect(p.threshold.slow).toBeLessThan(p.easy.fast);
   });
 
@@ -64,5 +75,17 @@ describe('Rustige loop never slower than a brisk walk (I-249)', () => {
     const p = racePaces([{ date: '2026-12-10', km: 5, minutes: 26 }])!;
     expect(p.easy.slow).toBeLessThan(600);
     expect(p.easy.fast).toBeLessThan(570);
+  });
+});
+
+describe('pace bands keep their order for slow tests (I-249, Warden ronde 6)', () => {
+  it('for 5 km tests of 30 to 70 minutes the Rustige loop is slower than Tempoloop and Intervallen, and under the walk line when it can be', () => {
+    for (let min = 30; min <= 70; min += 2.5) {
+      const p = racePaces([{ date: '2026-12-10', km: 5, minutes: min }])!;
+      expect(p.threshold.slow).toBeLessThan(p.easy.fast);
+      expect(p.interval.slow).toBeLessThan(p.easy.fast);
+      expect(p.easy.fast).toBeLessThan(p.easy.slow);
+      if (p.threshold.slow + 60 <= 595) expect(p.easy.slow).toBeLessThanOrEqual(595);
+    }
   });
 });

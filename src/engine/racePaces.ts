@@ -87,7 +87,10 @@ const INTERVAL_SPREAD = 0.02;
 // A Rustige loop is never slower than a brisk walk: from 10:00 per km the app reads a run as a walk
 // (engine/activityFit.ts, WALK_PACE_SEC_KM). The fast end stays half a minute under it, so the band on
 // the watch never shrinks to one pace. Only a VDOT under about 23 reaches it (I-249); a choice, no source.
-const EASY_SLOWEST_SEC_KM = 600;
+// 595, just under the walk line of 600, so a run at the slow end is not read as a walk. When the Tempoloop or
+// Intervallen come near it (a 5 km test slower than about 40 minutes), the band stays a minute behind the slowest
+// of those, so the Rustige loop is always the slowest pace; then it can pass the walk line (Warden ronde 6).
+const EASY_SLOWEST_SEC_KM = 595;
 const EASY_CAP_WIDTH_SEC = 30;
 
 export interface RacePaces {
@@ -113,10 +116,11 @@ export function racePaces(tests: TestResult[], raceKm = 10): RacePaces | undefin
   const [easyFast, easySlow] = [paceAtShare(vdot, EASY_SHARE[1]), paceAtShare(vdot, EASY_SHARE[0])];
   const [thrFast, thrSlow] = [paceAtShare(vdot, THRESHOLD_SHARE[1]), paceAtShare(vdot, THRESHOLD_SHARE[0])];
   const minutes = raceKm <= RIEGEL_MAX_KM ? riegel(latest.minutes, latest.km, raceKm) : undefined;
+  const easyCap = Math.max(EASY_SLOWEST_SEC_KM, Math.max(thrSlow, fiveK * (1 + INTERVAL_SPREAD)) + 2 * EASY_CAP_WIDTH_SEC);
   return {
     test: latest,
     vdot: Math.round(vdot * 10) / 10,
-    easy: { fast: Math.min(easyFast, EASY_SLOWEST_SEC_KM - EASY_CAP_WIDTH_SEC), slow: Math.min(easySlow, EASY_SLOWEST_SEC_KM) },
+    easy: { fast: Math.min(easyFast, easyCap - EASY_CAP_WIDTH_SEC), slow: Math.min(easySlow, easyCap) },
     threshold: { fast: thrFast, slow: thrSlow },
     interval: { fast: fiveK * (1 - INTERVAL_SPREAD), slow: fiveK * (1 + INTERVAL_SPREAD) },
     race: minutes === undefined ? undefined : { km: raceKm, minutes, low: predictionRange(minutes)[0], high: predictionRange(minutes)[1] },

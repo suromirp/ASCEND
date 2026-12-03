@@ -112,6 +112,9 @@ export function isSlowerTest(t: TestResult, previous: TestResult | undefined): b
 const RUNS_BACK_DAYS = 90;
 const RUNS_COUNTED = 3;
 const RUN_MIN_KM = 3;
+// The check applies only to tests from this date on. A test that already counted before I-249 keeps counting,
+// so an update never moves someone's paces or watch workouts without an Akkoord (Warden ronde 6).
+const RUNS_DOUBT_FROM = '2026-12-04';
 
 // Seconds per km of each run that may serve as a yardstick, newest first.
 function yardstickRuns(logs: SessionLog[]): { date: string; pace: number }[] {
@@ -131,7 +134,8 @@ function yardstickRuns(logs: SessionLog[]): { date: string; pace: number }[] {
 export function isSlowerThanRuns(t: TestResult, runs: { date: string; pace: number }[]): boolean {
   const since = addDays(t.date, -RUNS_BACK_DAYS);
   const paces = runs.filter((r) => r.date < t.date && r.date >= since).slice(0, RUNS_COUNTED).map((r) => r.pace);
-  if (paces.length === 0) return false;
+  // With fewer than three runs one odd run (a GPS slip) would decide alone.
+  if (paces.length < RUNS_COUNTED) return false;
   return testPacePerKm(t) * 60 >= middlePace(paces);
 }
 
@@ -174,7 +178,7 @@ export function countedTests(logs: SessionLog[], options: TestJudgmentOptions = 
       waiting.push(t);
       continue;
     }
-    if (ask && v !== 'counts' && isSlowerThanRuns(t, runs)) {
+    if (ask && v !== 'counts' && t.date >= RUNS_DOUBT_FROM && isSlowerThanRuns(t, runs)) {
       const held: TestResult = { ...t, doubt: 'runs' };
       pending = held;
       waiting.push(held);
