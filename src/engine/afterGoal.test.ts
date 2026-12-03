@@ -258,6 +258,24 @@ describe('AFTER-GOAL na een afsluiting: kracht eruit, nooit naar een rustdag, he
   });
 });
 
+// Lookout ronde 9 (I-308, besluit): zware beenkracht valt het hele herstel na een afsluiting weg, ook na het rustige stuk
+// en ook kort, en wordt niet verkort met het label (zwaar). Herstel van 25 oktober: rust 26 en 27, rustig alleen 28.
+describe('AFTER-GOAL na een afsluiting: geen zware beendag in het hele herstel (I-308)', () => {
+  const closing = [{ date: '2026-10-25', days: 7, restDays: 2, calmDays: 1, noun: 'wedstrijd' as const }];
+  const legs = set(sessions, `${MONDAY}-2`, { scheduledDate: '2026-10-29', plannedMinutes: shortOf('tpl_lower_a') });
+
+  it('ook kort en na het rustige stuk is het een melding, zonder afsluiting niet', () => {
+    expect(validateWeeks(input(legs, { afterGoals: closing, restDay: 1 })).some((f) => f.rule === 'AFTER-GOAL' && f.subjectId === `${MONDAY}-2`)).toBe(true);
+    expect(validateWeeks(input(legs, { afterGoals: [{ date: '2026-10-25', days: 7 }], restDay: 1 })).some((f) => f.rule === 'AFTER-GOAL' && f.subjectId === `${MONDAY}-2`)).toBe(false);
+  });
+
+  it('hij valt weg, niet verkort en niet verschoven', () => {
+    const r = repairWeeks(input(legs, { afterGoals: closing, dailyTimeBudget, restDay: 1 }));
+    expect(r.repairs.find((x) => x.sessionId === `${MONDAY}-2`)).toMatchObject({ removed: true, reason: 'je herstelt nog van je wedstrijd' });
+    expect(r.sessions.some((s) => s.id === `${MONDAY}-2`)).toBe(false);
+  });
+});
+
 describe('afterGoalWindows: het herstel loopt in de planner tot en met de zondag', () => {
   it('until op vrijdag: de dagen tot de maandag van Fit blijven horen bij het stuk Terug', () => {
     const goal = {

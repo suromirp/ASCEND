@@ -177,7 +177,7 @@ const heavyOf = (t: TemplateFacts | undefined) => !!t && isHeavySession(t as Ses
 const gymOf = (t: TemplateFacts | undefined) => !!t && isGymStrengthTemplate(t);
 const strengthOf = (t: TemplateFacts | undefined) => !!t && isStrengthTemplate(t);
 // Wat in de rust van het herstel mag: een hersteltraining en wandelen (geen bergtocht of rugzak, niets zwaars).
-const restAllows = (t: TemplateFacts | undefined) => !!t && (t.type === 'recovery' || (t.type === 'hiking' && !heavyOf(t) && !hasRole(t, 'ruck')));
+export const recoveryRestAllows = (t: TemplateFacts | undefined) => !!t && (t.type === 'recovery' || (t.type === 'hiking' && !heavyOf(t) && !hasRole(t, 'ruck')));
 // Hard in het herstel: een harde loop of zware beenkracht, zoals isHeavySession dat leest.
 const hardInRecovery = (t: TemplateFacts | undefined) => !!t && t.type !== 'recovery' && heavyOf(t);
 
@@ -214,7 +214,7 @@ function rule(cause: DayCause, q: DayQuestion, fact: DayFact, today: string): Da
       // valt weg. Rustig en terug: niets hards; de weekcontrole maakt het licht (engine/weekValidator.ts, AFTER-GOAL).
       if (step === 'add' || step === 'add_set' || step === 'catch_up') return 'refuse';
       if (step === 'count' || step === 'propose' || step === 'do') return undefined;
-      if (fact.part === 'rest' ? restAllows(t) : !hardInRecovery(t)) return undefined;
+      if (fact.part === 'rest' ? recoveryRestAllows(t) : !hardInRecovery(t)) return undefined;
       if (step === 'place') return fact.part === 'rest' ? 'drop' : 'replace';
       return step === 'move' && you ? 'warn' : 'refuse';
     case 'ill_light':

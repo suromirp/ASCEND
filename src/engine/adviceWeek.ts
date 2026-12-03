@@ -166,8 +166,9 @@ export function missedAdvice(inputs: AdviceInputs, templateById: Map<string, Ses
 // already uses this rest day for a catch-up.
 export function restSwapAdvice(inputs: AdviceInputs, templateById: Map<string, SessionTemplate>, usedIds: Set<string>): Advice[] {
   if (!mayPropose(inputs.asOf, inputs.illnessEpisodes)) return [];
-  // Weg (vakantie, tocht): geen ruil. Zonder sportschool loop je door, dus de ruil kan (Warden, 15 november).
-  if (raceWeekGuard(inputs) || isPauseDay(inputs.asOf, inputs.leave)) return [];
+  // Weg (vakantie, tocht): geen ruil. Zonder sportschool loop je door, dus de ruil kan (Warden, 15 november). In het
+  // herstel na een race of een afsluiting ook niet: daar is de rust het plan (Lookout ronde 9).
+  if (raceWeekGuard(inputs) || recoveryWeekGuard(inputs) || isPauseDay(inputs.asOf, inputs.leave)) return [];
   const today = inputs.asOf;
   const yesterday = addDays(today, -1);
   const tomorrow = addDays(today, 1);

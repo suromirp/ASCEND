@@ -270,12 +270,21 @@ describe('het blad (5.3)', () => {
 
   it('de regels van het voorstel (5.5) uit wat er gepland staat, hoogstens vier, Wat je deed blijft staan als laatste', () => {
     const tpl = (id: string, type: SessionTemplate['type'], full: number, short?: number) => ({ id, name: id, type, durationVariants: { full, ...(short ? { short } : {}) } }) as SessionTemplate;
-    const templates = [tpl('tpl_tempo', 'cardio', 45, 30), tpl('tpl_long', 'cardio', 70, 45), tpl('tpl_herstel', 'recovery', 20), tpl('tpl_wandel', 'hiking', 60, 40)];
+    const legs = { lowerBodyLoad: 'heavy', impact: 'moderate', eccentricLoad: 'moderate', intensity: 'low', upperBodyLoad: 'none', cardioLoad: 'heavy' } as const;
+    const templates = [
+      tpl('tpl_tempo', 'cardio', 45, 30), tpl('tpl_long', 'cardio', 70, 45), tpl('tpl_herstel', 'recovery', 20), tpl('tpl_wandel', 'hiking', 60, 40),
+      // Een lange duurloop die als wandeling telt maar zwaar is voor de benen: valt in de rust weg, zoals in de planner.
+      { ...tpl('tpl_lang', 'hiking', 90, 60), baseStressProfile: legs },
+      // Zware beenkracht: valt het hele herstel weg, ook kort (I-308).
+      { ...tpl('tpl_benen', 'strength', 45, 30), baseStressProfile: { ...legs, cardioLoad: 'low' } },
+    ] as SessionTemplate[];
     const p = (id: string, templateId: string, date: string, over: Partial<PlannedSession> = {}) => ({ id, templateId, scheduledDate: date, weekStartDate: '2026-11-30', status: 'planned', order: 0, ...over }) as PlannedSession;
     const plannedNow = [
       p('a', 'tpl_tempo', '2026-12-01'), // morgen: valt weg
       p('b', 'tpl_herstel', '2026-12-01'), // een hersteltraining mag
       p('c', 'tpl_wandel', '2026-11-30'), // wandelen mag
+      p('j', 'tpl_lang', '2026-12-01'), // morgen: zwaar voor de benen, valt weg
+      p('k', 'tpl_benen', '2026-12-03', { plannedMinutes: 30 }), // zware beenkracht: valt weg, ook kort
       p('d', 'tpl_tempo', '2026-12-03'), // rustig en korter
       p('e', 'tpl_long', '2026-12-06'), // korter
       p('f', 'tpl_long', '2026-12-05', { plannedMinutes: 45 }), // al kort
@@ -284,14 +293,14 @@ describe('het blad (5.3)', () => {
     ];
     const v = closingView({ ...base, goal: race(), result: {}, outcome: 'done', next: 'direction', planned: plannedNow, templates });
     expect(v.proposalLines).toEqual([
-      'Morgen staat er niets.',
+      '3 trainingen vervallen. Morgen staat er niets.',
       '2 trainingen worden rustig en korter.',
       'Vanaf maandag 7 december: Fit blijven, in golven.',
       GOAL_CLOSING_TEXT.proposalKept,
     ]);
     // Afgesloten op de racedag zelf: morgen en overmorgen.
     const early = closingView({ ...base, goal: race(), result: {}, outcome: 'done', next: 'goal', today: RACE, planned: [...plannedNow, p('i', 'tpl_long', '2026-11-30')], templates });
-    expect(early.proposalLines[0]).toBe('Morgen en overmorgen staat er niets.');
+    expect(early.proposalLines[0]).toBe('4 trainingen vervallen. Morgen en overmorgen staat er niets.');
     expect(early.proposalLines.at(-1)).toBe(GOAL_CLOSING_TEXT.proposalKept);
     // Niets plannen.
     const stop = closingView({ ...base, goal: race(), result: {}, outcome: 'done', next: 'stop' });

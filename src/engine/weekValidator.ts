@@ -181,14 +181,15 @@ function leaveContext(input: CheckInput, byId: Map<string, SessionTemplate>) {
 }
 
 // The goal whose recovery a date falls in (the latest one before it), and which day after it this is.
-// `rest` and `calm`: the rest days and the calm part after a closing (Doel afsluiten 4.4); in the calm part no leg
-// strength at all, also not in its short version (I-308).
-function afterGoal(input: CheckInput, date: string): { day: number; date: string; rest: boolean; calm: boolean; noun: string } | undefined {
-  let best: { day: number; date: string; rest: boolean; calm: boolean; noun: string } | undefined;
+// `rest` and `calm`: the rest days and the calm part after a closing (Doel afsluiten 4.4). `closing`: the window comes
+// from a closing; then no heavy leg strength in the whole recovery, also not in its short version (I-308).
+type AfterGoalDay = { day: number; date: string; rest: boolean; calm: boolean; closing: boolean; noun: string };
+function afterGoal(input: CheckInput, date: string): AfterGoalDay | undefined {
+  let best: AfterGoalDay | undefined;
   for (const g of input.afterGoals ?? []) {
     const d = daysBetween(g.date, date);
     if (d >= 1 && d <= g.days && (best === undefined || d < best.day)) {
-      best = { day: d, date: g.date, rest: g.restDays !== undefined && d <= g.restDays, calm: g.calmDays !== undefined && d <= g.calmDays, noun: g.noun ?? 'wedstrijd' };
+      best = { day: d, date: g.date, rest: g.restDays !== undefined && d <= g.restDays, calm: g.calmDays !== undefined && d <= g.calmDays, closing: g.restDays !== undefined, noun: g.noun ?? 'wedstrijd' };
     }
   }
   return best;
@@ -366,7 +367,7 @@ export function validateWeeks(rawInput: CheckInput, onlyWeeks?: Set<string>): Fi
       findings.push({ rule: 'AFTER-GOAL', date: s.scheduledDate, sessionIds: [s.id], subjectId: s.id, level: level(s), afterRest: true, message: `${name} ${recovery.day} ${recovery.day === 1 ? 'dag' : 'dagen'} na je ${recovery.noun}, dan rust je (${day(s.scheduledDate)}).` });
     } else if (recovery && !leave.inTrek(s) && t.type !== 'recovery' && !(recovery.day === 1 && testBefore) && (isHardRun(t) || isLegHeavyTemplate(t))) {
       const lighter = !!s.plannedMinutes && !!t.durationVariants.short && s.plannedMinutes <= t.durationVariants.short;
-      const easyLegs = lighter && (hasRole(t, 'long') || (t.type === 'strength' && recovery.day >= 3 && !recovery.calm));
+      const easyLegs = lighter && (hasRole(t, 'long') || (t.type === 'strength' && recovery.day >= 3 && !recovery.calm && !recovery.closing));
       if (!easyLegs) {
         findings.push({ rule: 'AFTER-GOAL', date: s.scheduledDate, sessionIds: [s.id], subjectId: s.id, level: level(s), message: `${name} ${recovery.day} ${recovery.day === 1 ? 'dag' : 'dagen'} na je ${recovery.noun}, je herstelt nog (${day(s.scheduledDate)}).` });
       }
@@ -711,6 +712,14 @@ export function repairWeeks(input: CheckInput): RepairResult {
       continue;
     }
     if (next.rule === 'AFTER-GOAL') {
+      // Heavy leg strength in the recovery after a closing: also short it is too heavy, so it goes, as on the rest days
+      // (I-308, Lookout ronde 9). The Akkoord on the closing is the Akkoord on this.
+      const window = afterGoal(input, subject.scheduledDate);
+      if (window?.closing && t.type === 'strength' && isLegHeavyTemplate(t)) {
+        sessions = sessions.filter((s) => s.id !== subject.id);
+        repairs.push({ sessionId: subject.id, rule: next.rule, from: subject.scheduledDate, to: subject.scheduledDate, removed: true, reason: `je herstelt nog van je ${window.noun}` });
+        continue;
+      }
       // Another day of that week outside the recovery; else lighter: the short version of a long
       // training or a leg day (on another day when it must), or a hard run as an easy one.
       // Never let go: what cannot be made light stays reported.
@@ -725,14 +734,6 @@ export function repairWeeks(input: CheckInput): RepairResult {
           continue;
         }
         if (relocate(subject, next.rule, [], short)) continue;
-      }
-      // Beenkracht in het rustige deel na een afsluiting: ook kort is te zwaar, dus hij gaat eruit (I-308). Het Akkoord
-      // op de afsluiting is het Akkoord hierop.
-      const window = afterGoal(input, subject.scheduledDate);
-      if (window?.calm && t.type === 'strength' && isLegHeavyTemplate(t)) {
-        sessions = sessions.filter((s) => s.id !== subject.id);
-        repairs.push({ sessionId: subject.id, rule: next.rule, from: subject.scheduledDate, to: subject.scheduledDate, removed: true, reason: `je herstelt nog van je ${window.noun}` });
-        continue;
       }
       if (isHardRun(t) && t.id !== EASY_ID && byId.has(EASY_ID)) {
         // Marked, so the hard training comes back when the goal moves or goes (restoreAfterGoal below).

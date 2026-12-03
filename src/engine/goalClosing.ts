@@ -23,6 +23,8 @@ import { goalDetailsOf, goalKindOf } from './goalLabels';
 import { goalTiming, weeksUntil } from './goalRoute';
 import { OUTCOMES, awaitsClosing, eventDays, goalEndDay, isTrekClosing, readGoalClosing } from './goalClosingState';
 import { raceLogFor, raceTimeOf, type RaceTime } from './raceDay';
+import { recoveryRestAllows } from './dayRules';
+import { isLegHeavyTemplate } from './scheduler';
 import { formatRaceTime } from './racePrediction';
 import type { Advice } from './adviceEngine';
 import { recoveryTotalDays } from './raceWindow';
@@ -221,6 +223,7 @@ export const GOAL_CLOSING_TEXT = {
   infoNext: 'Fit blijven plant je weken in golven: een paar weken opbouwen, dan een lichtere. Een nieuw doel kan altijd later.',
   // 5.5 de regels van het voorstel: alleen wat van toepassing is, hoogstens vier, Wat je deed blijft staan als laatste.
   proposalRest: (days: string) => `${days} staat er niets.`,
+  proposalDropped: (n: number) => `${n} ${n === 1 ? 'training vervalt' : 'trainingen vervallen'}.`,
   proposalCalm: (n: number) => `${n} ${n === 1 ? 'training wordt' : 'trainingen worden'} rustig en korter.`,
   proposalDirection: (monday: string) => `Vanaf maandag ${dayMonth(monday)}: Fit blijven, in golven.`,
   proposalStop: 'Na je herstel staat er niets tot je kiest.',
@@ -415,11 +418,15 @@ function closingProposalLines(input: { stored: GoalClosing['recovery']; pick?: C
     const byId = new Map(input.templates.map((x) => [x.id, x]));
     const open = input.planned.filter((s) => s.status === 'planned' && s.scheduledDate >= today && s.scheduledDate <= stored.until && !s.lock && byId.has(s.templateId));
     const restEnd = addDays(stored.from, 1);
-    const rest = open.filter((s) => s.scheduledDate <= restEnd && byId.get(s.templateId)!.type !== 'recovery' && byId.get(s.templateId)!.type !== 'hiking');
+    // Zoals de planner: op dag 1 en 2 blijft alleen wat dayRules#recoveryRestAllows toelaat, en zware beenkracht valt
+    // het hele herstel weg (I-308). Zo geeft het voorstel dezelfde telling als de kaart na Akkoord (Lookout ronde 9).
+    const rest = open.filter((s) => s.scheduledDate <= restEnd && !recoveryRestAllows(byId.get(s.templateId)));
+    const legs = open.filter((s) => s.scheduledDate > restEnd && byId.get(s.templateId)!.type === 'strength' && isLegHeavyTemplate(byId.get(s.templateId)!));
     const restDays = [...new Set(rest.map((s) => s.scheduledDate))].sort();
-    if (restDays.length > 0) lines.push(t.proposalRest(capital(restDays.map((d) => relativeDay(d, today)).join(' en '))));
+    const dropped = rest.length + legs.length;
+    if (dropped > 0) lines.push([t.proposalDropped(dropped), ...(restDays.length > 0 ? [t.proposalRest(capital(restDays.map((d) => relativeDay(d, today)).join(' en ')))] : [])].join(' '));
     const calm = open.filter((s) => {
-      if (s.scheduledDate <= restEnd) return false;
+      if (s.scheduledDate <= restEnd || legs.includes(s)) return false;
       const tpl = byId.get(s.templateId)!;
       const short = tpl.durationVariants.short;
       return tpl.type !== 'recovery' && !!short && (s.plannedMinutes ?? tpl.durationVariants.full) > short;
