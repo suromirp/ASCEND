@@ -83,7 +83,7 @@ een besluit op steunt; vervangen en verouderd staan onderaan elk onderwerp en le
 - [beslissingen/_sjabloon.md](../beslissingen/_sjabloon.md): Het sjabloon voor een nieuw besluit: besluit, reden, alternatieven, bron, vervangt en terugdraaien.
 - [onderhoud/2026-11-16-onderhoudsronde.md](../onderhoud/2026-11-16-onderhoudsronde.md): Onderhoudsronde 16 november 2026: grootte, dubbele en dode code, top tien om op te ruimen, ochtenden en IJkset.
 - [werkbriefjes/README.md](../werkbriefjes/README.md): Wat een werkbriefje is, de vaste vorm en hoe het wordt bijgehouden.
-- Alles over dit onderwerp: [werkwijze.md](werkwijze.md) (8 besluiten die gelden, 3 deels ingehaald, 16 keer onderzoek, ontwerp of verslag, 2 vervangen of verouderd).
+- Alles over dit onderwerp: [werkwijze.md](werkwijze.md) (9 besluiten die gelden, 3 deels ingehaald, 16 keer onderzoek, ontwerp of verslag, 2 vervangen of verouderd).
 
 ## Algemeen
 

@@ -5718,6 +5718,13 @@
    ],
    "kern": "Blad Krachtblok op Ascend gaat weg. Op het scherm alleen het woord Krachtblok; één blad (dagen, doel, focus, slim of vast) vanuit Forge, Instellingen en een rij Kracht op Ascend. Blokeinde: één voorstel Nieuw blok met Akkoord; Liever niet laat het blok vier weken doorlopen, dan opnieuw.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-03-hoofdchat-en-scheidsrechter.md": {
+   "onderwerpen": [
+    "werkwijze"
+   ],
+   "kern": "Twee vaste chats: de coördinator doet het bouwwerk en de eigenaar praat direct met hem over inhoud; de hoofdchat bouwt niet, let op regels, kosten en model, start elke coördinator en wisselt zelf bij ~200k of na een week. Id in hoofdchat.txt, haak blokkeert archiveren, controle 3x per dag op Sonnet.",
+   "stand": "geldt"
   }
  }
 }
