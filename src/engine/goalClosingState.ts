@@ -74,3 +74,13 @@ export function awaitsClosing(goal: TrainingGoal, today: string): boolean {
   if (readGoalClosing(goal.closing)) return false;
   return goalTiming(goal, today).state === 'past';
 }
+
+// Telt het herstel na dit doel nog mee in de planning (raceBlock.ts#afterGoalWindows)? Een actief doel altijd, een
+// afgesloten doel alleen met een geldige afsluiting waarbij je echt startte (Gelopen of Ingekort). Niet gestart
+// heeft geen herstel. Fase 1: de dagen blijven goalRecoveryDays, nog niet de langere periode uit fase 2.
+export function recoversAfterClosing(goal: Pick<TrainingGoal, 'status' | 'closing'>): boolean {
+  if (goal.status === 'active') return true;
+  if (goal.status !== 'completed') return false;
+  const closing = readGoalClosing(goal.closing);
+  return !!closing && closing.outcome !== 'not_started';
+}

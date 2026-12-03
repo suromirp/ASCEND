@@ -275,6 +275,8 @@ export function closingRow(goal: TrainingGoal, result: ClosingResult, today: str
 // Liever niet (4.2, 4.7).
 export function closingVisibleOnToday(goal: TrainingGoal, today: string, declined = false): boolean {
   if (declined || !awaitsClosing(goal, today)) return false;
+  // Bewust 'done': de uitslag is nog niet gekozen, dus de rij blijft zo lang als het herstel na een gelopen doel
+  // zou duren. Niet gestart zou de rij te vroeg laten verdwijnen.
   const plan = recoveryPlanFor(goal, 'done');
   return !!plan && today <= plan.until;
 }
@@ -301,6 +303,7 @@ export function closingAdvice(goal: TrainingGoal): Advice {
 export function closingSilencesWaves(goals: readonly TrainingGoal[], ladder: ReadonlySet<string>, today: string): boolean {
   const open = openClosing(goals, ladder, today);
   if (open) {
+    // Bewust 'done': de uitslag is nog niet gekozen; zwijg zo lang als het herstel na een gelopen doel zou duren.
     const plan = recoveryPlanFor(open, 'done');
     if (plan && today <= plan.until) return true;
   }
