@@ -1,0 +1,250 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`de nagemaakte scheve week: boven, boven, onder, geen armen, geen tijdgrens (14.1, 14.6) > met een proefgrens van 12 sets: het nieuwe haalt bij de rug weg (overschot), het oude op etiket 1`] = `
+[
+  "week: quadriceps 7, hamstrings 4.75, glutes 10, hip_adductors 3.5, lower_back 3.5, core 2.25, chest 6, lats 24, upper_back 21.5, front_delts 3, rear_delts 12, biceps 12, triceps 3, forearms 6.75, traps 1.5",
+  "Schaduw tpl_upper_a 2026-11-30: grens 12 sets, van 17 naar oud 11, nieuw 12; lats 21 > 20 van 10 (overschot); upper_back 18 > 19 van 10 (tekort); rear_delts 8 > 10 van 10 (tekort); biceps 10.5 > 10 van 10 (overschot)",
+  "  oud: mf-barbell-bench-press 3, mf-bent-over-underhand-grip-barbell-row 4, mf-underhand-grip-cable-lat-pulldown 2, mf-seated-cable-row 2",
+  "  nieuw: mf-barbell-bench-press 3, mf-bent-over-underhand-grip-barbell-row 4, mf-seated-cable-row 3, mf-cable-face-pull 2",
+  "Schaduw tpl_upper_b 2026-12-02: grens 12 sets, van 16 naar oud 12, nieuw 12; chest 5 > 6 van 10 (tekort); lats 21 > 20 van 10 (overschot); rear_delts 10.5 > 11 van 10 (tekort); biceps 10.5 > 10 van 10 (overschot); triceps 2.5 > 3 van 10 (onder_minimum)",
+  "  oud: mf-chin-up 4, mf-chest-supported-dumbbell-row 4, mf-single-arm-dumbbell-row 2, mf-45-incline-dumbbell-press 2",
+  "  nieuw: mf-chin-up 2, mf-chest-supported-dumbbell-row 4, mf-single-arm-dumbbell-row 3, mf-45-incline-dumbbell-press 3",
+  "Schaduw tpl_lower_a 2026-12-04: grens 12 sets, van 12 naar oud 12, nieuw 12; geen verschil per spier",
+  "  oud: mf-barbell-back-squat 4, mf-barbell-romanian-deadlift 3, mf-pin-loaded-leg-press 3, mf-nagemaakte-machine-zonder-naam 2",
+  "  nieuw: mf-barbell-back-squat 4, mf-barbell-romanian-deadlift 3, mf-pin-loaded-leg-press 3, mf-nagemaakte-machine-zonder-naam 2",
+  "aanvullen tpl_upper_a: budget:bodyweight-calf-raise +2 calves (ruil), budget:lateral-raise +2 side_delts (ruil), budget:bodyweight-calf-raise +1 calves (ruil), budget:lateral-raise +1 side_delts (ruil), budget:overhead-triceps-extension +2 triceps (ruil); tekort calves, side_delts",
+  "aanvullen tpl_upper_b: budget:bodyweight-calf-raise +2 calves (ruil), budget:lateral-raise +2 side_delts (ruil), budget:glute-ham-raise +2 hamstrings (ruil); tekort hamstrings",
+  "aanvullen tpl_lower_a: niets; tekort chest, rear_delts, biceps",
+]
+`;
+
+exports[`de nagemaakte scheve week: boven, boven, onder, geen armen, geen tijdgrens (14.1, 14.6) > zonder tijdgrens: oud en nieuw doen niets, aanvullen ziet de tekorten 1`] = `
+[
+  "week: quadriceps 7, hamstrings 4.75, glutes 10, hip_adductors 3.5, lower_back 3.5, core 2.25, chest 6, lats 24, upper_back 21.5, front_delts 3, rear_delts 12, biceps 12, triceps 3, forearms 6.75, traps 1.5",
+  "Schaduw tpl_upper_a 2026-11-30: grens geen, van 17 naar oud 17, nieuw 17; geen verschil per spier",
+  "  oud: mf-barbell-bench-press 3, mf-bent-over-underhand-grip-barbell-row 4, mf-underhand-grip-cable-lat-pulldown 4, mf-seated-cable-row 3, mf-cable-face-pull 3",
+  "  nieuw: mf-barbell-bench-press 3, mf-bent-over-underhand-grip-barbell-row 4, mf-underhand-grip-cable-lat-pulldown 4, mf-seated-cable-row 3, mf-cable-face-pull 3",
+  "Schaduw tpl_upper_b 2026-12-02: grens geen, van 16 naar oud 16, nieuw 16; geen verschil per spier",
+  "  oud: mf-chin-up 4, mf-chest-supported-dumbbell-row 4, mf-single-arm-dumbbell-row 3, mf-45-incline-dumbbell-press 3, mf-single-arm-dumbbell-row-2 2",
+  "  nieuw: mf-chin-up 4, mf-chest-supported-dumbbell-row 4, mf-single-arm-dumbbell-row 3, mf-45-incline-dumbbell-press 3, mf-single-arm-dumbbell-row-2 2",
+  "Schaduw tpl_lower_a 2026-12-04: grens geen, van 12 naar oud 12, nieuw 12; geen verschil per spier",
+  "  oud: mf-barbell-back-squat 4, mf-barbell-romanian-deadlift 3, mf-pin-loaded-leg-press 3, mf-nagemaakte-machine-zonder-naam 2",
+  "  nieuw: mf-barbell-back-squat 4, mf-barbell-romanian-deadlift 3, mf-pin-loaded-leg-press 3, mf-nagemaakte-machine-zonder-naam 2",
+  "aanvullen tpl_upper_a: budget:bodyweight-calf-raise +2 calves (onder_minimum), budget:lateral-raise +2 side_delts (onder_minimum), budget:bodyweight-calf-raise +1 calves (onder_minimum), budget:lateral-raise +1 side_delts (onder_minimum), budget:overhead-triceps-extension +2 triceps (onder_minimum); tekort calves, side_delts",
+  "aanvullen tpl_upper_b: budget:bodyweight-calf-raise +2 calves (onder_minimum), budget:lateral-raise +2 side_delts (onder_minimum), budget:glute-ham-raise +2 hamstrings (tekort), budget:glute-ham-raise +1 hamstrings (tekort)",
+  "aanvullen tpl_lower_a: budget:cable-fly +2 chest (tekort), budget:leg-extension +2 quadriceps (tekort)",
+]
+`;
+
+exports[`golden A tot en met E in de schaduw > A: de eerste volle week, met de eigen grens en met een proefgrens van 12 sets 1`] = `
+{
+  "own": [
+    "week: quadriceps 10, hamstrings 7.75, glutes 11.5, calves 4.5, hip_abductors 2.25, hip_adductors 3.5, lower_back 3.5, core 4.75, chest 11, lats 14, upper_back 11, front_delts 8.5, side_delts 7.5, rear_delts 6.25, biceps 13, triceps 13, forearms 7.25, traps 3",
+    "Schaduw tpl_upper_a 2026-11-03: grens geen, van 23 naar oud 23, nieuw 23; geen verschil per spier",
+    "  oud: ex1 4, ex2 4, ex3 3, ex4 3, ex5 3, ex6 3, ex7 3",
+    "  nieuw: ex1 4, ex2 4, ex3 3, ex4 3, ex5 3, ex6 3, ex7 3",
+    "Schaduw tpl_lower_a 2026-11-04: grens geen, van 22 naar oud 22, nieuw 22; geen verschil per spier",
+    "  oud: ex8 4, ex9 3, ex10 3, ex11 3, ex13b 3, ex12 3, ex13 3",
+    "  nieuw: ex8 4, ex9 3, ex10 3, ex11 3, ex13b 3, ex12 3, ex13 3",
+    "Schaduw tpl_upper_b 2026-11-06: grens geen, van 23 naar oud 23, nieuw 23; geen verschil per spier",
+    "  oud: ex14 4, ex15 3, ex16 4, ex17 3, ex18 3, ex19 3, ex20 3",
+    "  nieuw: ex14 4, ex15 3, ex16 4, ex17 3, ex18 3, ex19 3, ex20 3",
+    "aanvullen tpl_upper_a: budget:bodyweight-calf-raise +2 calves (tekort), budget:face-pull +2 rear_delts (tekort), ex5 +1 side_delts (tekort), budget:single-arm-cable-lateral-raise +2 side_delts (tekort), budget:bodyweight-calf-raise +1 calves (tekort)",
+    "aanvullen tpl_lower_a: ex10 +1 hamstrings (tekort); tekort hamstrings",
+    "aanvullen tpl_upper_b: budget:glute-ham-raise +2 hamstrings (tekort)",
+  ],
+  "trial": [
+    "week: quadriceps 10, hamstrings 7.75, glutes 11.5, calves 4.5, hip_abductors 2.25, hip_adductors 3.5, lower_back 3.5, core 4.75, chest 11, lats 14, upper_back 11, front_delts 8.5, side_delts 7.5, rear_delts 6.25, biceps 13, triceps 13, forearms 7.25, traps 3",
+    "Schaduw tpl_upper_a 2026-11-03: grens 12 sets, van 23 naar oud 11, nieuw 12; chest 11 > 9 van 10 (volst); lats 11 > 12 van 10 (tekort); upper_back 9.5 > 10 van 10 (tekort); side_delts 4.5 > 7 van 10 (tekort); rear_delts 4.75 > 5.75 van 10 (tekort); biceps 8.5 > 9 van 10 (tekort); triceps 10 > 8.5 van 10 (overschot)",
+    "  oud: ex1 4, ex2 4, ex3 3",
+    "  nieuw: ex1 2, ex2 4, ex3 2, ex4 1, ex5 3",
+    "Schaduw tpl_lower_a 2026-11-04: grens 12 sets, van 22 naar oud 11, nieuw 12; quadriceps 6 > 5 van 10 (volst); hamstrings 6.5 > 4.5 van 10 (volst); glutes 9 > 5.5 van 10 (volst); calves 0.5 > 4.25 van 10 (onder_minimum)",
+    "  oud: ex8 4, ex9 3, ex10 2, ex11 2",
+    "  nieuw: ex8 2, ex9 2, ex10 2, ex13b 3, ex12 3",
+    "Schaduw tpl_upper_b 2026-11-06: grens 12 sets, van 23 naar oud 14, nieuw 12; chest 11 > 8 van 10 (volst); lats 14 > 13 van 10 (overschot); upper_back 11 > 10.5 van 10 (overschot); side_delts 4.5 > 6.5 van 10 (tekort); rear_delts 5.5 > 6 van 10 (tekort); biceps 10 > 9.5 van 10 (volst); triceps 10 > 8.5 van 10 (overschot)",
+    "  oud: ex14 4, ex15 3, ex16 4, ex17 3",
+    "  nieuw: ex14 2, ex15 2, ex16 4, ex17 2, ex18 2",
+    "aanvullen tpl_upper_a: budget:bodyweight-calf-raise +2 calves (ruil), budget:face-pull +2 rear_delts (ruil), ex5 +1 side_delts (ruil), budget:single-arm-cable-lateral-raise +2 side_delts (ruil), budget:bodyweight-calf-raise +1 calves (ruil); tekort rear_delts",
+    "aanvullen tpl_lower_a: niets; tekort hamstrings, biceps, triceps",
+    "aanvullen tpl_upper_b: budget:glute-ham-raise +2 hamstrings (ruil); tekort hamstrings, biceps, triceps",
+  ],
+}
+`;
+
+exports[`golden A tot en met E in de schaduw > B: de eerste volle week, met de eigen grens en met een proefgrens van 12 sets 1`] = `
+{
+  "own": [
+    "week: quadriceps 10, hamstrings 7.75, glutes 11.5, calves 4.5, hip_abductors 2.25, hip_adductors 3.5, lower_back 3.5, core 4.75, chest 4, lats 7, upper_back 5.5, front_delts 5, side_delts 4.5, rear_delts 3.5, biceps 6.5, triceps 6.5, forearms 4, traps 2.25",
+    "Schaduw tpl_upper_a 2026-11-03: grens geen, van 23 naar oud 23, nieuw 23; geen verschil per spier",
+    "  oud: ex1 4, ex2 4, ex3 3, ex4 3, ex5 3, ex6 3, ex7 3",
+    "  nieuw: ex1 4, ex2 4, ex3 3, ex4 3, ex5 3, ex6 3, ex7 3",
+    "Schaduw tpl_lower_a 2026-11-04: grens geen, van 22 naar oud 22, nieuw 22; geen verschil per spier",
+    "  oud: ex8 4, ex9 3, ex10 3, ex11 3, ex13b 3, ex12 3, ex13 3",
+    "  nieuw: ex8 4, ex9 3, ex10 3, ex11 3, ex13b 3, ex12 3, ex13 3",
+    "aanvullen tpl_upper_a: budget:face-pull +2 rear_delts (onder_minimum), budget:bodyweight-calf-raise +2 calves (tekort), ex5 +1 side_delts (tekort), budget:single-arm-cable-lateral-raise +2 side_delts (tekort), budget:bodyweight-calf-raise +1 calves (tekort)",
+    "aanvullen tpl_lower_a: budget:cable-fly +2 chest (tekort), budget:barbell-curl +2 biceps (tekort), budget:overhead-triceps-extension +2 triceps (tekort), budget:barbell-curl +1 biceps (tekort), budget:overhead-triceps-extension +1 triceps (tekort)",
+  ],
+  "trial": [
+    "week: quadriceps 10, hamstrings 7.75, glutes 11.5, calves 4.5, hip_abductors 2.25, hip_adductors 3.5, lower_back 3.5, core 4.75, chest 4, lats 7, upper_back 5.5, front_delts 5, side_delts 4.5, rear_delts 3.5, biceps 6.5, triceps 6.5, forearms 4, traps 2.25",
+    "Schaduw tpl_upper_a 2026-11-03: grens 12 sets, van 23 naar oud 11, nieuw 12; chest 4 > 3 van 10 (rand_gebroken); side_delts 1.5 > 3 van 10 (rand_gebroken); rear_delts 2 > 2.5 van 10 (onder_minimum); biceps 2 > 3 van 10 (onder_minimum); triceps 3.5 > 2.5 van 10 (rand_gebroken); rand gebroken: chest, side_delts, triceps",
+    "  oud: ex1 4, ex2 4, ex3 3",
+    "  nieuw: ex1 3, ex2 4, ex3 2, ex5 2, ex7 1",
+    "Schaduw tpl_lower_a 2026-11-04: grens 12 sets, van 22 naar oud 11, nieuw 12; quadriceps 6 > 5 van 10 (volst); hamstrings 6.5 > 4.5 van 10 (volst); glutes 9 > 5.5 van 10 (volst); calves 0.5 > 4.25 van 10 (onder_minimum)",
+    "  oud: ex8 4, ex9 3, ex10 2, ex11 2",
+    "  nieuw: ex8 2, ex9 2, ex10 2, ex13b 3, ex12 3",
+    "aanvullen tpl_upper_a: niets; tekort calves, side_delts, rear_delts",
+    "aanvullen tpl_lower_a: niets; tekort calves, side_delts, rear_delts",
+  ],
+}
+`;
+
+exports[`golden A tot en met E in de schaduw > C: de eerste volle week, met de eigen grens en met een proefgrens van 12 sets 1`] = `
+{
+  "own": [
+    "week: quadriceps 10, hamstrings 7.75, glutes 11.5, calves 4.5, hip_abductors 2.25, hip_adductors 3.5, lower_back 3.5, core 4.75, chest 4, lats 7, upper_back 5.5, front_delts 5, side_delts 4.5, rear_delts 3.5, biceps 6.5, triceps 6.5, forearms 4, traps 2.25",
+    "Schaduw tpl_upper_a 2026-11-03: grens geen, van 23 naar oud 23, nieuw 23; geen verschil per spier",
+    "  oud: ex1 4, ex2 4, ex3 3, ex4 3, ex5 3, ex6 3, ex7 3",
+    "  nieuw: ex1 4, ex2 4, ex3 3, ex4 3, ex5 3, ex6 3, ex7 3",
+    "Schaduw tpl_lower_a 2026-11-04: grens geen, van 22 naar oud 22, nieuw 22; geen verschil per spier",
+    "  oud: ex8 4, ex9 3, ex10 3, ex11 3, ex13b 3, ex12 3, ex13 3",
+    "  nieuw: ex8 4, ex9 3, ex10 3, ex11 3, ex13b 3, ex12 3, ex13 3",
+    "aanvullen tpl_upper_a: budget:face-pull +2 rear_delts (onder_minimum), budget:bodyweight-calf-raise +2 calves (tekort), ex5 +1 side_delts (tekort), budget:single-arm-cable-lateral-raise +2 side_delts (tekort), budget:bodyweight-calf-raise +1 calves (tekort)",
+    "aanvullen tpl_lower_a: budget:cable-fly +2 chest (tekort), budget:barbell-curl +2 biceps (tekort), budget:overhead-triceps-extension +2 triceps (tekort), budget:barbell-curl +1 biceps (tekort), budget:overhead-triceps-extension +1 triceps (tekort)",
+  ],
+  "trial": [
+    "week: quadriceps 10, hamstrings 7.75, glutes 11.5, calves 4.5, hip_abductors 2.25, hip_adductors 3.5, lower_back 3.5, core 4.75, chest 4, lats 7, upper_back 5.5, front_delts 5, side_delts 4.5, rear_delts 3.5, biceps 6.5, triceps 6.5, forearms 4, traps 2.25",
+    "Schaduw tpl_upper_a 2026-11-03: grens 12 sets, van 23 naar oud 11, nieuw 12; chest 4 > 3 van 10 (rand_gebroken); side_delts 1.5 > 3 van 10 (rand_gebroken); rear_delts 2 > 2.5 van 10 (onder_minimum); biceps 2 > 3 van 10 (onder_minimum); triceps 3.5 > 2.5 van 10 (rand_gebroken); rand gebroken: chest, side_delts, triceps",
+    "  oud: ex1 4, ex2 4, ex3 3",
+    "  nieuw: ex1 3, ex2 4, ex3 2, ex5 2, ex7 1",
+    "Schaduw tpl_lower_a 2026-11-04: grens 12 sets, van 22 naar oud 11, nieuw 12; quadriceps 6 > 5 van 10 (volst); hamstrings 6.5 > 4.5 van 10 (volst); glutes 9 > 5.5 van 10 (volst); calves 0.5 > 4.25 van 10 (onder_minimum)",
+    "  oud: ex8 4, ex9 3, ex10 2, ex11 2",
+    "  nieuw: ex8 2, ex9 2, ex10 2, ex13b 3, ex12 3",
+    "aanvullen tpl_upper_a: niets; tekort calves, side_delts, rear_delts",
+    "aanvullen tpl_lower_a: niets; tekort calves, side_delts, rear_delts",
+  ],
+}
+`;
+
+exports[`golden A tot en met E in de schaduw > D: de eerste volle week, met de eigen grens en met een proefgrens van 12 sets 1`] = `
+{
+  "own": [
+    "week: quadriceps 10, hamstrings 7.75, glutes 11.5, calves 4.5, hip_abductors 2.25, hip_adductors 3.5, lower_back 3.5, core 4.75, chest 11, lats 14, upper_back 11, front_delts 8.5, side_delts 7.5, rear_delts 6.25, biceps 13, triceps 13, forearms 7.25, traps 3",
+    "Schaduw tpl_upper_a 2026-11-03: grens geen, van 23 naar oud 23, nieuw 23; geen verschil per spier",
+    "  oud: ex1 4, ex2 4, ex3 3, ex4 3, ex5 3, ex6 3, ex7 3",
+    "  nieuw: ex1 4, ex2 4, ex3 3, ex4 3, ex5 3, ex6 3, ex7 3",
+    "Schaduw tpl_lower_a 2026-11-04: grens geen, van 22 naar oud 22, nieuw 22; geen verschil per spier",
+    "  oud: ex8 4, ex9 3, ex10 3, ex11 3, ex13b 3, ex12 3, ex13 3",
+    "  nieuw: ex8 4, ex9 3, ex10 3, ex11 3, ex13b 3, ex12 3, ex13 3",
+    "Schaduw tpl_upper_b 2026-11-06: grens geen, van 23 naar oud 23, nieuw 23; geen verschil per spier",
+    "  oud: ex14 4, ex15 3, ex16 4, ex17 3, ex18 3, ex19 3, ex20 3",
+    "  nieuw: ex14 4, ex15 3, ex16 4, ex17 3, ex18 3, ex19 3, ex20 3",
+    "aanvullen tpl_upper_a: budget:bodyweight-calf-raise +2 calves (tekort), budget:face-pull +2 rear_delts (tekort), ex5 +1 side_delts (tekort), budget:single-arm-cable-lateral-raise +2 side_delts (tekort), budget:bodyweight-calf-raise +1 calves (tekort)",
+    "aanvullen tpl_lower_a: ex10 +1 hamstrings (tekort); tekort hamstrings",
+    "aanvullen tpl_upper_b: budget:glute-ham-raise +2 hamstrings (tekort)",
+  ],
+  "trial": [
+    "week: quadriceps 10, hamstrings 7.75, glutes 11.5, calves 4.5, hip_abductors 2.25, hip_adductors 3.5, lower_back 3.5, core 4.75, chest 11, lats 14, upper_back 11, front_delts 8.5, side_delts 7.5, rear_delts 6.25, biceps 13, triceps 13, forearms 7.25, traps 3",
+    "Schaduw tpl_upper_a 2026-11-03: grens 12 sets, van 23 naar oud 11, nieuw 12; chest 11 > 9 van 10 (volst); lats 11 > 12 van 10 (tekort); upper_back 9.5 > 10 van 10 (tekort); side_delts 4.5 > 7 van 10 (tekort); rear_delts 4.75 > 5.75 van 10 (tekort); biceps 8.5 > 9 van 10 (tekort); triceps 10 > 8.5 van 10 (overschot)",
+    "  oud: ex1 4, ex2 4, ex3 3",
+    "  nieuw: ex1 2, ex2 4, ex3 2, ex4 1, ex5 3",
+    "Schaduw tpl_lower_a 2026-11-04: grens 12 sets, van 22 naar oud 11, nieuw 12; quadriceps 6 > 5 van 10 (volst); hamstrings 6.5 > 4.5 van 10 (volst); glutes 9 > 5.5 van 10 (volst); calves 0.5 > 4.25 van 10 (onder_minimum)",
+    "  oud: ex8 4, ex9 3, ex10 2, ex11 2",
+    "  nieuw: ex8 2, ex9 2, ex10 2, ex13b 3, ex12 3",
+    "Schaduw tpl_upper_b 2026-11-06: grens 12 sets, van 23 naar oud 14, nieuw 12; chest 11 > 8 van 10 (volst); lats 14 > 13 van 10 (overschot); upper_back 11 > 10.5 van 10 (overschot); side_delts 4.5 > 6.5 van 10 (tekort); rear_delts 5.5 > 6 van 10 (tekort); biceps 10 > 9.5 van 10 (volst); triceps 10 > 8.5 van 10 (overschot)",
+    "  oud: ex14 4, ex15 3, ex16 4, ex17 3",
+    "  nieuw: ex14 2, ex15 2, ex16 4, ex17 2, ex18 2",
+    "aanvullen tpl_upper_a: budget:bodyweight-calf-raise +2 calves (ruil), budget:face-pull +2 rear_delts (ruil), ex5 +1 side_delts (ruil), budget:single-arm-cable-lateral-raise +2 side_delts (ruil), budget:bodyweight-calf-raise +1 calves (ruil); tekort rear_delts",
+    "aanvullen tpl_lower_a: niets; tekort hamstrings, biceps, triceps",
+    "aanvullen tpl_upper_b: budget:glute-ham-raise +2 hamstrings (ruil); tekort hamstrings, biceps, triceps",
+  ],
+}
+`;
+
+exports[`golden A tot en met E in de schaduw > E: de eerste volle week, met de eigen grens en met een proefgrens van 12 sets 1`] = `
+{
+  "own": [
+    "week: quadriceps 10, hamstrings 7.75, glutes 11.5, calves 4.5, hip_abductors 2.25, hip_adductors 3.5, lower_back 3.5, core 4.75, chest 11, lats 14, upper_back 11, front_delts 8.5, side_delts 7.5, rear_delts 6.25, biceps 13, triceps 13, forearms 7.25, traps 3",
+    "Schaduw tpl_upper_a 2026-11-03: grens geen, van 23 naar oud 23, nieuw 23; geen verschil per spier",
+    "  oud: ex1 4, ex2 4, ex3 3, ex4 3, ex5 3, ex6 3, ex7 3",
+    "  nieuw: ex1 4, ex2 4, ex3 3, ex4 3, ex5 3, ex6 3, ex7 3",
+    "Schaduw tpl_lower_a 2026-11-04: grens geen, van 22 naar oud 22, nieuw 22; geen verschil per spier",
+    "  oud: ex8 4, ex9 3, ex10 3, ex11 3, ex13b 3, ex12 3, ex13 3",
+    "  nieuw: ex8 4, ex9 3, ex10 3, ex11 3, ex13b 3, ex12 3, ex13 3",
+    "Schaduw tpl_upper_b 2026-11-06: grens geen, van 23 naar oud 23, nieuw 23; geen verschil per spier",
+    "  oud: ex14 4, ex15 3, ex16 4, ex17 3, ex18 3, ex19 3, ex20 3",
+    "  nieuw: ex14 4, ex15 3, ex16 4, ex17 3, ex18 3, ex19 3, ex20 3",
+    "aanvullen tpl_upper_a: budget:bodyweight-calf-raise +2 calves (tekort), budget:face-pull +2 rear_delts (tekort), ex5 +1 side_delts (tekort), budget:single-arm-cable-lateral-raise +2 side_delts (tekort), budget:bodyweight-calf-raise +1 calves (tekort)",
+    "aanvullen tpl_lower_a: ex10 +1 hamstrings (tekort); tekort hamstrings",
+    "aanvullen tpl_upper_b: budget:glute-ham-raise +2 hamstrings (tekort)",
+  ],
+  "trial": [
+    "week: quadriceps 10, hamstrings 7.75, glutes 11.5, calves 4.5, hip_abductors 2.25, hip_adductors 3.5, lower_back 3.5, core 4.75, chest 11, lats 14, upper_back 11, front_delts 8.5, side_delts 7.5, rear_delts 6.25, biceps 13, triceps 13, forearms 7.25, traps 3",
+    "Schaduw tpl_upper_a 2026-11-03: grens 12 sets, van 23 naar oud 11, nieuw 12; chest 11 > 9 van 10 (volst); lats 11 > 12 van 10 (tekort); upper_back 9.5 > 10 van 10 (tekort); side_delts 4.5 > 7 van 10 (tekort); rear_delts 4.75 > 5.75 van 10 (tekort); biceps 8.5 > 9 van 10 (tekort); triceps 10 > 8.5 van 10 (overschot)",
+    "  oud: ex1 4, ex2 4, ex3 3",
+    "  nieuw: ex1 2, ex2 4, ex3 2, ex4 1, ex5 3",
+    "Schaduw tpl_lower_a 2026-11-04: grens 12 sets, van 22 naar oud 11, nieuw 12; quadriceps 6 > 5 van 10 (volst); hamstrings 6.5 > 4.5 van 10 (volst); glutes 9 > 5.5 van 10 (volst); calves 0.5 > 4.25 van 10 (onder_minimum)",
+    "  oud: ex8 4, ex9 3, ex10 2, ex11 2",
+    "  nieuw: ex8 2, ex9 2, ex10 2, ex13b 3, ex12 3",
+    "Schaduw tpl_upper_b 2026-11-06: grens 12 sets, van 23 naar oud 14, nieuw 12; chest 11 > 8 van 10 (volst); lats 14 > 13 van 10 (overschot); upper_back 11 > 10.5 van 10 (overschot); side_delts 4.5 > 6.5 van 10 (tekort); rear_delts 5.5 > 6 van 10 (tekort); biceps 10 > 9.5 van 10 (volst); triceps 10 > 8.5 van 10 (overschot)",
+    "  oud: ex14 4, ex15 3, ex16 4, ex17 3",
+    "  nieuw: ex14 2, ex15 2, ex16 4, ex17 2, ex18 2",
+    "aanvullen tpl_upper_a: budget:bodyweight-calf-raise +2 calves (ruil), budget:face-pull +2 rear_delts (ruil), ex5 +1 side_delts (ruil), budget:single-arm-cable-lateral-raise +2 side_delts (ruil), budget:bodyweight-calf-raise +1 calves (ruil); tekort rear_delts",
+    "aanvullen tpl_lower_a: niets; tekort hamstrings, biceps, triceps",
+    "aanvullen tpl_upper_b: budget:glute-ham-raise +2 hamstrings (ruil); tekort hamstrings, biceps, triceps",
+  ],
+}
+`;
+
+exports[`nagemaakte testpersonen > beginner: twee dagen uit het standaardsjabloon, zonder programma, grens 45 minuten 1`] = `
+[
+  "week: quadriceps 10, hamstrings 7.75, glutes 11.5, calves 4.5, hip_abductors 2.25, hip_adductors 3.5, lower_back 3.5, core 4.75, chest 4, lats 7, upper_back 5.5, front_delts 5, side_delts 4.5, rear_delts 3.5, biceps 6.5, triceps 6.5, forearms 4, traps 2.25",
+  "Schaduw tpl_upper_a 2026-11-30: grens 13 sets, van 23 naar oud 13, nieuw 13; lats 6 > 4 van 10 (volst); upper_back 5 > 4 van 10 (volst); side_delts 1.5 > 3 van 10 (rand_gebroken); triceps 3.5 > 3 van 10 (rand_gebroken); rand gebroken: side_delts, triceps",
+  "  oud: ex1 4, ex2 4, ex3 3, ex4 2",
+  "  nieuw: ex1 4, ex2 4, ex3 2, ex5 2, ex7 1",
+  "Schaduw tpl_lower_a 2026-12-03: grens 13 sets, van 22 naar oud 13, nieuw 13; quadriceps 8 > 5 van 10 (volst); hamstrings 6.5 > 5.5 van 10 (volst); glutes 10 > 5.5 van 10 (volst); calves 1 > 4.5 van 10 (onder_minimum)",
+  "  oud: ex8 4, ex9 3, ex10 2, ex11 2, ex13b 2",
+  "  nieuw: ex8 2, ex9 2, ex10 3, ex13b 3, ex12 3",
+  "aanvullen tpl_upper_a: niets; tekort calves, side_delts, rear_delts",
+  "aanvullen tpl_lower_a: niets; tekort calves, side_delts, rear_delts",
+]
+`;
+
+exports[`nagemaakte testpersonen > calisthenics: drie keer dezelfde training met eigen gewicht, proefgrens 12 sets 1`] = `
+[
+  "week: quadriceps 9, glutes 9, calves 2.25, hip_abductors 4.5, hip_adductors 4.5, core 14.25, chest 22.5, lats 21, upper_back 15, front_delts 16.5, side_delts 3, rear_delts 7.5, biceps 10.5, triceps 19.5, forearms 5.25, traps 1.5",
+  "Schaduw tpl_nagemaakt_cali 2026-11-30: grens 12 sets, van 21 naar oud 12, nieuw 12; quadriceps 8 > 9 van 10 (tekort); glutes 8 > 9 van 10 (tekort); calves 2 > 2.25 van 10 (onder_minimum); chest 19 > 17.5 van 10 (overschot); lats 20 > 19 van 10 (overschot); side_delts 2 > 3 van 10 (onder_minimum); biceps 10 > 9.5 van 10 (volst); triceps 17 > 16 van 10 (overschot)",
+  "  oud: c1 4, c2 4, c3 2, c4 2",
+  "  nieuw: c1 2, c2 2, c3 3, c4 3, c6 2",
+  "Schaduw tpl_nagemaakt_cali 2026-12-02: grens 12 sets, van 21 naar oud 12, nieuw 12; quadriceps 8 > 9 van 10 (tekort); glutes 8 > 9 van 10 (tekort); calves 2 > 2.25 van 10 (onder_minimum); chest 19 > 17.5 van 10 (overschot); lats 20 > 19 van 10 (overschot); side_delts 2 > 3 van 10 (onder_minimum); biceps 10 > 9.5 van 10 (volst); triceps 17 > 16 van 10 (overschot)",
+  "  oud: c1 4, c2 4, c3 2, c4 2",
+  "  nieuw: c1 2, c2 2, c3 3, c4 3, c6 2",
+  "Schaduw tpl_nagemaakt_cali 2026-12-04: grens 12 sets, van 21 naar oud 12, nieuw 12; quadriceps 8 > 9 van 10 (tekort); glutes 8 > 9 van 10 (tekort); calves 2 > 2.25 van 10 (onder_minimum); chest 19 > 17.5 van 10 (overschot); lats 20 > 19 van 10 (overschot); side_delts 2 > 3 van 10 (onder_minimum); biceps 10 > 9.5 van 10 (volst); triceps 17 > 16 van 10 (overschot)",
+  "  oud: c1 4, c2 4, c3 2, c4 2",
+  "  nieuw: c1 2, c2 2, c3 3, c4 3, c6 2",
+  "aanvullen tpl_nagemaakt_cali: budget:glute-ham-raise +2 hamstrings (ruil), budget:glute-ham-raise +1 hamstrings (ruil), budget:bodyweight-calf-raise +2 calves (ruil), budget:lateral-raise +2 side_delts (ruil); tekort hamstrings",
+  "aanvullen tpl_nagemaakt_cali: budget:glute-ham-raise +2 hamstrings (ruil), budget:face-pull +2 rear_delts (ruil), c3 +1 quadriceps (ruil); tekort rear_delts",
+  "aanvullen tpl_nagemaakt_cali: budget:face-pull +2 rear_delts (ruil); tekort biceps",
+]
+`;
+
+exports[`nagemaakte testpersonen > gevorderd: vier dagen uit een geïmporteerd programma, grens 60 minuten 1`] = `
+[
+  "week: quadriceps 16.75, hamstrings 15.5, glutes 22, calves 7.5, hip_abductors 1, hip_adductors 6.5, lower_back 6, core 6, chest 11, lats 15, upper_back 12, front_delts 8.5, side_delts 4.5, rear_delts 8, biceps 13, triceps 11.5, forearms 8.5, traps 4.25",
+  "Schaduw tpl_upper_a 2026-11-30: grens 17 sets, van 23 naar oud 16, nieuw 17; chest 11 > 10 van 10 (overschot); lats 14 > 15 van 10 (tekort); upper_back 11.5 > 12 van 10 (tekort); side_delts 3 > 4.5 van 10 (onder_minimum); rear_delts 7.5 > 8 van 10 (tekort); biceps 11.5 > 10 van 10 (overschot); triceps 8 > 9 van 10 (tekort)",
+  "  oud: mf-barbell-bench-press 4, mf-bent-over-underhand-grip-barbell-row 4, mf-barbell-overhead-press 2, mf-underhand-grip-cable-lat-pulldown 2, mf-standing-dumbbell-lateral-raise 2, mf-barbell-curl 2",
+  "  nieuw: mf-barbell-bench-press 3, mf-bent-over-underhand-grip-barbell-row 4, mf-barbell-overhead-press 3, mf-underhand-grip-cable-lat-pulldown 3, mf-standing-dumbbell-lateral-raise 3, mf-cable-v-bar-triceps-pushdown 1",
+  "Schaduw tpl_lower_a 2026-12-01: grens 15 sets, van 20 naar oud 14, nieuw 15; quadriceps 15.75 > 14.75 van 10 (overschot); hamstrings 14.25 > 15 van 10 (tekort); glutes 21 > 20 van 10 (overschot); calves 6.25 > 7.5 van 10 (tekort)",
+  "  oud: mf-barbell-back-squat 4, mf-barbell-romanian-deadlift 4, mf-pin-loaded-leg-press 2, mf-lying-leg-curl 2, mf-standing-calf-raise 2",
+  "  nieuw: mf-barbell-back-squat 4, mf-barbell-romanian-deadlift 4, mf-pin-loaded-leg-press 1, mf-lying-leg-curl 3, mf-standing-calf-raise 3",
+  "Schaduw tpl_upper_b 2026-12-03: grens 17 sets, van 23 naar oud 16, nieuw 17; lats 14 > 13 van 10 (overschot); upper_back 10.5 > 11 van 10 (tekort); rear_delts 6.5 > 8 van 10 (tekort); biceps 11.5 > 10 van 10 (overschot); triceps 8.5 > 10.5 van 10 (tekort)",
+  "  oud: mf-45-incline-dumbbell-press 4, mf-chin-up 4, mf-seated-cable-row 2, mf-horizontal-cable-fly 2, mf-cable-face-pull 2, mf-hammer-curl 2",
+  "  nieuw: mf-45-incline-dumbbell-press 4, mf-chin-up 2, mf-seated-cable-row 3, mf-horizontal-cable-fly 2, mf-cable-face-pull 3, mf-hammer-curl 1, mf-overhead-triceps-extension 2",
+  "Schaduw tpl_lower_b 2026-12-04: grens 15 sets, van 20 naar oud 14, nieuw 15; quadriceps 15.5 > 14.5 van 10 (overschot); glutes 21 > 18 van 10 (overschot); calves 4.25 > 7.5 van 10 (tekort); lats 15 > 14.75 van 10 (overschot)",
+  "  oud: mf-conventional-deadlift 4, mf-bulgarian-split-squat 4, mf-leg-extension 2, mf-seated-hamstring-curl 2, mf-barbell-hip-thrust 2",
+  "  nieuw: mf-conventional-deadlift 3, mf-bulgarian-split-squat 4, mf-leg-extension 2, mf-seated-hamstring-curl 3, mf-standing-calf-raise 3",
+  "aanvullen tpl_upper_a: mf-standing-dumbbell-lateral-raise +1 side_delts (ruil), budget:bodyweight-calf-raise +2 calves (ruil), budget:single-arm-cable-lateral-raise +2 side_delts (ruil), budget:bodyweight-calf-raise +1 calves (ruil); tekort rear_delts",
+  "aanvullen tpl_lower_a: budget:face-pull +2 rear_delts (ruil), budget:barbell-curl +2 biceps (ruil)",
+  "aanvullen tpl_upper_b: niets",
+  "aanvullen tpl_lower_b: niets",
+]
+`;

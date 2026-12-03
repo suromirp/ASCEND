@@ -11,6 +11,7 @@ import {
   TARGET_MUSCLES,
   budgetLine,
   currentLevel,
+  fillByBudget,
   focusTargets,
   legsForRunLoad,
   referenceTargets,
@@ -119,8 +120,17 @@ describe('trimByBudget', () => {
       expect(r.over).toBe(0);
       expect(r.broken).toEqual([]);
       coreKeeps2(r.slots);
+      // I-299: elke doelspier die een oefening van de sessie als hoofdspier raakt en op 4 of meer stond, blijft op 4 of
+      // meer; stond hij eronder, dan houdt elke oefening met hem als hoofdspier al zijn sets.
+      const before = plus(rest, sessionValue(upperA));
       const after = plus(rest, sessionValue(r.slots));
-      for (const m of TARGET_MUSCLES) if (after[m] < 4) expect(['calves'].includes(m) || upperA.every((s) => slotValue(s)[m] === 0)).toBe(true);
+      const drives = (s: ExercisePrescription, m: MuscleGroup) => slotValue({ ...s, sets: 1, setTargets: undefined })[m] >= 1;
+      const driven = TARGET_MUSCLES.filter((m) => upperA.some((s) => drives(s, m)));
+      expect(driven).toEqual(['chest', 'lats', 'upper_back', 'side_delts', 'biceps', 'triceps']);
+      for (const m of driven) {
+        if (before[m] >= 4) expect(after[m]).toBeGreaterThanOrEqual(4);
+        else for (const s of upperA.filter((x) => drives(x, m))) expect(r.slots.find((x) => x.id === s.id)?.sets).toBe(s.sets);
+      }
       expect(r.steps).toHaveLength(11);
       expect(r.removed.reduce((n, x) => n + x.sets, 0)).toBe(11);
     }
@@ -173,6 +183,13 @@ describe('trimByBudget', () => {
       expect(r.steps.map((s) => s.reason)).toEqual(['volst', 'rand_gebroken', 'rand_gebroken']);
       expect(r.broken).toEqual(['calves']);
       expect(r.over).toBe(0);
+    });
+
+    it('een spier die al onder zijn minimum zat staat niet in broken, de reden blijft rand_gebroken (I-299)', () => {
+      const r = trimByBudget({ slots, maxSets: 2, targets, weekSoFar: all(0) });
+      expect(r.slots.map((s) => [s.id, s.sets])).toEqual([['sq', 2]]);
+      expect(r.steps.map((s) => s.reason)).toEqual(['rand_gebroken', 'rand_gebroken', 'rand_gebroken']);
+      expect(r.broken).toEqual([]);
     });
 
     it('trede 3: de kern gaat nooit onder 2 sets, ook niet bij Tijd gaat voor', () => {
@@ -237,6 +254,9 @@ describe('trimByBudget', () => {
       const got = [12, 17, 19].map((maxSets) => reversed.trimByBudget({ slots: upperA, maxSets, targets, weekSoFar: rest }));
       expect(got).toEqual(expected);
       expect(reversed.weekValue([upperA, upperB, legsA])).toEqual(weekValue([upperA, upperB, legsA]));
+      // fillByBudget kiest een nieuwe oefening op id, niet op de plek in de lijst.
+      const fillArgs = { slots: withoutOptional(upperA), maxSets: Infinity, targets: { ...referenceTargets(), calves: 4 }, weekSoFar: rest };
+      expect(reversed.fillByBudget(fillArgs)).toEqual(fillByBudget(fillArgs));
     });
   });
 });
@@ -307,6 +327,17 @@ describe('stepTargets', () => {
     expect(t.biceps).toBe(10);
     // 20 procent is groter dan 2 sets bij een richtdoel van 20.
     expect(stepTargets({ ...all(0), chest: 15 }, { ...ref, chest: 20 }).chest).toBe(18);
+  });
+
+  it('de stap is nooit kleiner dan 2 sets door afronding (I-299)', () => {
+    expect(stepTargets({ ...all(0), chest: 5.4 }, ref).chest).toBe(8);
+    expect(stepTargets({ ...all(0), chest: 4.5 }, ref).chest).toBe(7);
+    for (let tenth = 40; tenth <= 100; tenth++) {
+      const now = tenth / 10;
+      const t = stepTargets({ ...all(0), chest: now }, ref).chest;
+      expect(Number.isInteger(t)).toBe(true);
+      expect(t === 10 || t - now >= 2 - 1e-9).toBe(true);
+    }
   });
 
   it('onder het minimum in één keer naar 4, een nooit getrainde doelspier ook', () => {
@@ -388,6 +419,13 @@ describe('tuneTarget', () => {
     expect(tuneTarget({ target: 20, progress: 'stil', recovery: 'goed', timeLeft: true })).toEqual({ next: 20, reason: 'houden' });
   });
 
+  it('erbij is minstens 1 set, ook bij een klein doel, en blijft binnen 20 (I-299)', () => {
+    expect(tuneTarget({ target: 2, progress: 'stil', recovery: 'goed', timeLeft: true })).toEqual({ next: 3, reason: 'erbij' });
+    expect(tuneTarget({ target: 1, progress: 'stil', recovery: 'goed', timeLeft: true })).toEqual({ next: 2, reason: 'erbij' });
+    expect(tuneTarget({ target: 19, progress: 'stil', recovery: 'goed', timeLeft: true })).toEqual({ next: 20, reason: 'erbij' });
+    for (let t = 1; t < 20; t++) expect(tuneTarget({ target: t, progress: 'stil', recovery: 'goed', timeLeft: true }).next).toBeGreaterThanOrEqual(t + 1);
+  });
+
   it('herstel slecht: min 20 procent, nooit onder 4, ook bij vooruitgang', () => {
     expect(tuneTarget({ target: 10, progress: 'vooruit', recovery: 'slecht', timeLeft: true })).toEqual({ next: 8, reason: 'eraf' });
     expect(tuneTarget({ target: 5, progress: 'stil', recovery: 'slecht', timeLeft: false })).toEqual({ next: 4, reason: 'eraf' });
@@ -411,5 +449,87 @@ describe('budgetLine', () => {
     expect(budgetLine(done, targets, 'side_delts').belowMin).toBe(true);
     // Een meelifter zonder doel krijgt nooit het merkje.
     expect(budgetLine(done, targets, 'traps', planned)).toEqual({ done: 0, planned: 0, target: 0, belowMin: false });
+  });
+});
+
+describe('fillByBudget (14.3)', () => {
+  // De week zonder armen en zonder extra's: kuit 1,5, zijkant schouder 7,5, achterkant 6,25, armen 7. Werkdoel uit D4.
+  const a = withoutOptional(upperA);
+  const rest = weekValue([withoutOptional(upperB), withoutOptional(legsA)]);
+  const reference = referenceTargets();
+  const work = stepTargets(plus(rest, sessionValue(a)), reference);
+
+  it('zonder grens: onder het minimum eerst, dan de laagste vulgraad, hoogstens 3 spieren, nooit op de kern', () => {
+    const r = fillByBudget({ slots: a, maxSets: Infinity, targets: work, reference, weekSoFar: rest });
+    expect(r.steps).toEqual([
+      { id: 'budget:bodyweight-calf-raise', muscle: 'calves', reason: 'onder_minimum', sets: 2, isNew: true },
+      { id: 'budget:bodyweight-calf-raise', muscle: 'calves', reason: 'onder_minimum', sets: 1, isNew: false },
+      { id: 'budget:face-pull', muscle: 'rear_delts', reason: 'tekort', sets: 2, isNew: true },
+      { id: 'ex5', muscle: 'side_delts', reason: 'tekort', sets: 1, isNew: false },
+      { id: 'budget:single-arm-cable-lateral-raise', muscle: 'side_delts', reason: 'tekort', sets: 2, isNew: true },
+    ]);
+    expect(new Set(r.steps.map((x) => x.muscle)).size).toBeLessThanOrEqual(3);
+    for (const core of a.filter((x) => x.priority === 'core')) expect(r.slots.find((x) => x.id === core.id)!.sets).toBe(core.sets);
+    expect(r.removed).toEqual([]);
+    expect(r.short).toEqual([]);
+    const after = plus(rest, sessionValue(r.slots));
+    for (const m of ['calves', 'side_delts', 'rear_delts'] as const) expect(after[m]).toBeGreaterThanOrEqual(work[m]);
+    // Hoogstens 1 set erbij per bestaande oefening.
+    expect(r.added.find((x) => x.id === 'ex5')).toEqual({ id: 'ex5', sets: 1 });
+  });
+
+  it('geen tijd over: het overschot betaalt (ruil), alleen als de hoofdspier op zijn richtdoel blijft', () => {
+    const r = fillByBudget({ slots: a, maxSets: setsOf(a), targets: work, reference, weekSoFar: rest });
+    expect(setsOf(r.slots)).toBe(setsOf(a));
+    expect(r.steps.every((x) => x.reason === 'ruil')).toBe(true);
+    expect(r.removed.length).toBeGreaterThan(0);
+    const after = plus(rest, sessionValue(r.slots));
+    for (const x of r.removed) {
+      const slot = a.find((s) => s.id === x.id)!;
+      const one = slotValue({ ...slot, sets: 1, setTargets: undefined });
+      for (const m of TARGET_MUSCLES) if (one[m] >= 1) expect(after[m]).toBeGreaterThanOrEqual(reference[m]);
+    }
+    for (const core of a.filter((x) => x.priority === 'core')) expect(r.slots.find((x) => x.id === core.id)!.sets).toBeGreaterThanOrEqual(2);
+  });
+
+  it('zonder overschot en zonder tijd blijft het tekort eerlijk staan', () => {
+    const r = fillByBudget({ slots: a, maxSets: setsOf(a), targets: work, reference: all(30), weekSoFar: rest });
+    expect(r.steps).toEqual([]);
+    expect(r.slots).toBe(a);
+    expect(r.short).toEqual(['calves', 'side_delts', 'rear_delts']);
+  });
+
+  it('het materiaal beslist de nieuwe oefening, en het plafond van 10 per sessie geldt', () => {
+    const bodyweight = fillByBudget({ slots: a, maxSets: Infinity, targets: work, reference, weekSoFar: rest, allowed: (e) => e.resistance === 'bodyweight' });
+    expect(bodyweight.steps.filter((x) => x.isNew).map((x) => x.id)).toEqual(['budget:bodyweight-calf-raise']);
+    // Een sessie die de zijkant van de schouder al 9,5 geeft: geen set lateral raise meer erbij.
+    const full: ExercisePrescription[] = [{ id: 'lr', exerciseName: 'Standing Dumbbell Lateral Raise', sets: 4, reps: '12', priority: 'accessory' }, { id: 'ohp', exerciseName: 'Barbell Overhead Press', sets: 5, reps: '6', priority: 'core' }, { id: 'lr2', exerciseName: 'Single Arm Cable Lateral Raise (With Cable In Front Of Body)', sets: 3, reps: '12', priority: 'accessory' }];
+    expect(sessionValue(full).side_delts).toBe(9.5);
+    const capped = fillByBudget({ slots: full, maxSets: Infinity, targets: { ...all(0), side_delts: 14 }, weekSoFar: all(0) });
+    expect(capped.steps).toEqual([]);
+    expect(capped.short).toEqual(['side_delts']);
+  });
+
+  it('een set erbij herhaalt bij setTargets de laatste set; hoogstens 5 sets', () => {
+    const slots: ExercisePrescription[] = [
+      { id: 'c', exerciseName: 'Dumbbell Curl', sets: 2, reps: '10', priority: 'accessory', setTargets: [{ repsLow: 10, repsHigh: 12, rir: 2 }, { repsLow: 10, repsHigh: 12, rir: 1 }] },
+      { id: 'c5', exerciseName: 'Hammer Curl', sets: 5, reps: '10', priority: 'accessory' },
+    ];
+    const r = fillByBudget({ slots, maxSets: Infinity, targets: { ...all(0), biceps: 9 }, weekSoFar: all(0), allowed: () => false });
+    expect(r.slots[0].setTargets!.map((t) => t.rir)).toEqual([2, 1, 1]);
+    expect(r.slots[1].sets).toBe(5);
+    expect(r.short).toEqual(['biceps']);
+  });
+
+  it('dezelfde invoer geeft dezelfde uitvoer en de invoer blijft heel', () => {
+    const copy = structuredClone(a);
+    const x = fillByBudget({ slots: a, maxSets: 17, targets: work, reference, weekSoFar: rest });
+    expect(fillByBudget({ slots: a, maxSets: 17, targets: work, reference, weekSoFar: rest })).toEqual(x);
+    expect(a).toEqual(copy);
+  });
+
+  it('alles op doel: er verandert niets', () => {
+    const r = fillByBudget({ slots: upperA, maxSets: Infinity, targets: all(0), weekSoFar: rest });
+    expect(r).toEqual({ slots: upperA, added: [], removed: [], steps: [], short: [] });
   });
 });
