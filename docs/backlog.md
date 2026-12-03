@@ -7,7 +7,9 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-299. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-301. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+- [I-300] (3 december, Lookout ronde 6, Mag) In het detailblad van een test die op "Klopt dit?" wacht staat nog "Telt mee voor Algemene conditie". Dat spreekt "Tot je antwoordt telt hij niet" tegen; dit bericht pas tonen na het antwoord.
+- [I-301] (3 december, Warden ronde 6) Bij een 5 km-test trager dan ongeveer 40 minuten loopt de Rustige loop voorbij 10:00 per km, waar de app een loop als wandeling leest (activityFit.ts). Nagaan of de wandelgrens voor zo iemand moet meeschuiven.
 - [I-296] (3 december, Sherpa I-245) De start vraagt geen huidig loopvolume of vaste loopdagen. Een gevorderde loper begint daardoor op een te laag weekvolume. Advies: twee profielvragen bij de start (km per week nu, loopdagen), standaard leeg.
 - [I-297] (3 december, Sherpa I-245) Bij 4 dagen met kracht krijgt een loper maar 2 loopdagen, en een 4e loopdag verschijnt maar in de helft van de weken. Nagaan of de verdeling bij 4 dagen beter kan; altijd als voorstel.
 - [I-298] (3 december, Sherpa I-249) De toets "test niet sneller dan je gewone lopen" kijkt alleen naar de trage kant. Een onwaarschijnlijk snelle test (verkeerde afstand, fiets) telt nog stil mee. Zelfde vraag "Klopt dit?" aan de snelle kant overwegen.

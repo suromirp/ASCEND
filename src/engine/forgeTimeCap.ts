@@ -104,9 +104,9 @@ export function overTimeLine(args: {
   return `Je zit op ${Math.floor(activeSec / 60)} minuten. Wat nog komt is ${what}. Stoppen kan.`;
 }
 
-const setsOf = (list: readonly ExercisePrescription[]) => list.reduce((n, s) => n + prescribedSets(s), 0);
+export const setsOf = (list: readonly ExercisePrescription[]) => list.reduce((n, s) => n + prescribedSets(s), 0);
 
-function withoutLastSet(slot: ExercisePrescription): ExercisePrescription {
+export function withoutLastSet(slot: ExercisePrescription): ExercisePrescription {
   if (slot.setTargets && slot.setTargets.length > 0) {
     const setTargets = slot.setTargets.slice(0, -1);
     return { ...slot, setTargets, sets: setTargets.length };

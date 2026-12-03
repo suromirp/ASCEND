@@ -14,6 +14,10 @@ import type { BestEffort, SessionLog } from '../models/training';
 import type { TestJudgment } from '../models/testJudgment';
 import { isStaleEffort, isUsableBestEffort, testTotals } from './bestEffort';
 import { TEST_TEMPLATE_ID } from './raceBlock';
+import { logSport } from './sports';
+import { idIsTestOrRace } from './templateRoles';
+import { middlePace } from './recentRunPace';
+import { addDays } from '../utils/dates';
 
 const RIEGEL_EXPONENT = 1.06;
 // Beyond this, Riegel underestimates the time (the marathon).
@@ -50,6 +54,8 @@ export interface TestResult {
   // Stops inside the fastest stretch, when it was read with stops left out (basis 'effort').
   stops?: number;
   stoppedSec?: number;
+  // Set on a test that waits because it was not faster than your own runs (countedTests).
+  doubt?: 'runs';
 }
 
 // The totals of a test log live in bestEffort.ts (the leg index reads them too, without the scheduler).
@@ -101,10 +107,42 @@ export function isSlowerTest(t: TestResult, previous: TestResult | undefined): b
   return now / before - 1 > TEST_NOISE;
 }
 
+// The runs a test is held against: the last three of at least 3 km in the 90 days before it, no test or
+// race, as you logged them (the same window as engine/recentRunPace.ts).
+const RUNS_BACK_DAYS = 90;
+const RUNS_COUNTED = 3;
+const RUN_MIN_KM = 3;
+// The check applies only to tests from this date on. A test that already counted before I-249 keeps counting,
+// so an update never moves someone's paces or watch workouts without an Akkoord (Warden ronde 6).
+const RUNS_DOUBT_FROM = '2026-12-04';
+
+// Seconds per km of each run that may serve as a yardstick, newest first.
+function yardstickRuns(logs: SessionLog[]): { date: string; pace: number }[] {
+  return logs
+    .filter((l) => logSport(l) === 'running' && !idIsTestOrRace(l.templateId))
+    .flatMap((l) => {
+      const { km, minutes } = testTotals(l);
+      return km >= RUN_MIN_KM && minutes > 0 ? [{ date: l.completedDate, pace: (minutes * 60) / km }] : [];
+    })
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+// A test that is not faster than the middle of your own recent runs (I-249). A full 5 km effort sits near
+// 95% of what VDOT stands for and an easy run at 59 to 74% (Daniels; racePaces.ts), so a real test is always
+// clearly faster than your normal runs. Not faster means: no full effort, or the time or distance is off
+// (45 minutes typed for 5 km). Without runs before it, nothing to compare.
+export function isSlowerThanRuns(t: TestResult, runs: { date: string; pace: number }[]): boolean {
+  const since = addDays(t.date, -RUNS_BACK_DAYS);
+  const paces = runs.filter((r) => r.date < t.date && r.date >= since).slice(0, RUNS_COUNTED).map((r) => r.pace);
+  // With fewer than three runs one odd run (a GPS slip) would decide alone.
+  if (paces.length < RUNS_COUNTED) return false;
+  return testPacePerKm(t) * 60 >= middlePace(paces);
+}
+
 export interface TestJudgmentOptions {
   judgments?: TestJudgment[];
   // "Twijfeltest eerst vragen" (AppSettings.askDoubtTest, default on): a test that came out
-  // slower than the one before it waits for your answer. Off: the latest test counts, as it
+  // slower than the one before it, or not faster than your own runs, waits for your answer. Off: the latest test counts, as it
   // did before. A test you marked "Telt niet mee" is left out in both cases.
   ask?: boolean;
 }
@@ -128,6 +166,7 @@ export function countedTests(logs: SessionLog[], options: TestJudgmentOptions = 
   const ignored: TestResult[] = [];
   const waiting: TestResult[] = [];
   let pending: TestResult | undefined;
+  const runs = ask ? yardstickRuns(logs) : [];
   for (const t of testResults(logs)) {
     const v = t.logId ? verdict.get(t.logId) : undefined;
     if (v === 'ignore') {
@@ -137,6 +176,12 @@ export function countedTests(logs: SessionLog[], options: TestJudgmentOptions = 
     if (ask && v !== 'counts' && isSlowerTest(t, tests.at(-1))) {
       pending = t;
       waiting.push(t);
+      continue;
+    }
+    if (ask && v !== 'counts' && t.date >= RUNS_DOUBT_FROM && isSlowerThanRuns(t, runs)) {
+      const held: TestResult = { ...t, doubt: 'runs' };
+      pending = held;
+      waiting.push(held);
       continue;
     }
     pending = undefined;

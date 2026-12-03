@@ -793,3 +793,12 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-02 | Sherpa I-286, I-287, I-289 (doel) | Sherpa | sonnet | 145k, 42 tools | 29 min | tijden per afstand, namen |
 | 2026-12-02 | Warden ronde 5 (ROOD, coördinator herstelde) | Warden | opus | 190k, 49 tools | 12 min | stap tijdens sessie; I-294 |
 | 2026-12-02 | Lookout ronde 5 (NIET OK, coördinator herstelde) | Lookout | sonnet | 180k, 71 tools | 16 min | naam bij doel verplaatsen |
+| 2026-12-03 | Cartographer Forge slim (ontwerp) | Cartographer | opus | 97k, 68 tools | 9 min | ontwerp spierbudget |
+| 2026-12-03 | Fable denkwerk Forge slim (paragraaf 14) | Cartographer | fable | 128k, 17 tools | 5 min | inkorten op vulgraad |
+| 2026-12-03 | Scout hoofdoefeningen en andere sport | Scout | sonnet | 206k, 48 tools | 14 min | keuzeregel, S1 tot S6 |
+| 2026-12-03 | Sherpa I-245 (gevorderde loper) | Sherpa | opus | 152k, 42 tools | 5 min | geen fout; I-296, I-297 |
+| 2026-12-03 | Sherpa Forge slim stap 1 (rekenkern) | Sherpa | opus | 269k, 55 tools | 25 min | muscleBudget.ts |
+| 2026-12-03 | Sherpa I-249 (testtempo) | Sherpa | opus | 169k, 47 tools | 24 min | vraag bij trage test |
+| 2026-12-03 | Warden ronde 6 stap 1 (ROOD, coördinator herstelde) | Warden | opus | 133k, 23 tools | 5 min | venster vier weken; I-299 |
+| 2026-12-03 | Warden ronde 6 I-249 (ROOD, coördinator herstelde) | Warden | opus | 126k, 20 tools | 13 min | oude test, bandvolgorde |
+| 2026-12-03 | Lookout ronde 6 (groen) | Lookout | sonnet | 94k, 11 tools | 2 min | testkaart op 3 breedtes |

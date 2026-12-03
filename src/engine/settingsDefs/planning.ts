@@ -465,7 +465,7 @@ export const PLANNING: SettingDef[] = [
     page: 'planning',
     place: { in: 'bundel-testloop' },
     title: 'Twijfeltest eerst vragen',
-    note: 'Is een testloop duidelijk trager dan je vorige, dan krijg je eerst de vraag of hij meetelt voor je tempo\'s.',
+    note: 'Is een testloop duidelijk trager dan je vorige of niet sneller dan je gewone lopen, dan krijg je eerst de vraag of hij meetelt voor je tempo\'s.',
     keywords: ['test', 'testloop', 'tempo', 'trager', 'wind', 'telt mee', 'telt niet mee', 'slechte dag', 'voorspelling', 'vdot'],
     help: true,
   },
