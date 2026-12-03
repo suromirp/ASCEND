@@ -313,6 +313,7 @@ const NOT_RESET = new Set<string>([
   'beginnerLadder',
   // Worden met Akkoord gezet en sturen een lopend plan: stil terug op het advies zou een lichte start of een
   // gekozen krachtstand ongemerkt veranderen.
+  'beginnerStart',
   'beginnerBuild',
   'strengthTraining',
 ]);
