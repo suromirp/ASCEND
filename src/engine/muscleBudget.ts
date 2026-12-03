@@ -8,7 +8,7 @@
 
 import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
 import type { ExercisePrescription, ExercisePriority } from '../models/training';
-import { mondayOfWeek } from '../utils/dates';
+import { addDays, mondayOfWeek } from '../utils/dates';
 import { prescribedSets, setsOf, withoutLastSet } from './forgeTimeCap';
 import { weightOf, type WeekVolume } from './muscleVolume';
 import { exerciseKey } from './strengthHistory';
@@ -80,12 +80,13 @@ const median = (xs: readonly number[]): number => {
 // D2, huidig: per spier de mediaan van de laatste vier volle weken voor `today`, zonder begrenzing; 0 mag. Alleen
 // vertrekpunt en rem, nooit het doel (D3).
 // Uitleg waar het ontwerp open is: een volle week ligt voor de week van `today`. De vier weken zijn de laatste vier met
-// krachtlogs (muscleVolumeByWeek kent geen lege weken), dus een vakantieweek trekt de mediaan niet omlaag. Met minder
-// dan vier weken de mediaan van wat er is; zonder één week 0.
+// krachtlogs (muscleVolumeByWeek kent geen lege weken), dus een vakantieweek trekt de mediaan niet omlaag. Alleen weken
+// binnen de laatste vier kalenderweken tellen: wie na een lange pauze terugkomt, begint bij 0. Met minder dan vier
+// weken de mediaan van wat er is; zonder één week 0.
 export function currentLevel(weeks: readonly WeekVolume[], today: string): Budget {
   const thisWeek = mondayOfWeek(today);
   const last = weeks
-    .filter((w) => w.weekStart < thisWeek)
+    .filter((w) => w.weekStart < thisWeek && w.weekStart >= addDays(thisWeek, -7 * CURRENT_WEEKS))
     .sort((a, b) => a.weekStart.localeCompare(b.weekStart))
     .slice(-CURRENT_WEEKS);
   if (last.length === 0) return emptyBudget();
@@ -114,6 +115,7 @@ export function stepTargets(current: Budget, reference: Budget): Budget {
     if (!(ref > 0)) return 0;
     const now = Math.max(0, current[m] ?? 0);
     if (now >= ref) return ref;
+    if (now < minimumOf(ref)) return minimumOf(ref);
     const step = Math.round(now + Math.max(STEP_SETS, now * BUDGET_ADVICE.stepFactor));
     return Math.min(ref, Math.max(step, minimumOf(ref)));
   });
@@ -220,7 +222,8 @@ export interface TrimResult {
 //   Met 'minimum' stopt het na trede 1.
 // Dezelfde vorm als forgeTimeCap.ts#capWorkSets, zodat hij in de schaduw naast capSlots kan draaien.
 export function trimByBudget(args: { slots: ExercisePrescription[]; maxSets: number; targets: Budget; weekSoFar: Budget; whenStuck?: WhenStuck }): TrimResult {
-  const { slots, maxSets, targets } = args;
+  const { slots, targets } = args;
+  const maxSets = Number.isFinite(args.maxSets) ? Math.max(0, args.maxSets) : Infinity;
   const whenStuck = args.whenStuck ?? 'tijd';
   if (setsOf(slots) <= maxSets) return { slots, removed: [], steps: [], broken: [], over: 0 };
   const list = [...slots];

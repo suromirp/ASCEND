@@ -272,6 +272,12 @@ describe('currentLevel', () => {
     const base = [week('2026-11-02', { chest: 8 }), week('2026-11-09', { chest: 8 }), week('2026-11-16', { chest: 8 }), week('2026-11-23', { chest: 8 })];
     expect(currentLevel([...base, week('2026-11-30', { chest: 40 }), week('2026-12-07', { chest: 40 })], today).chest).toBe(8);
   });
+
+  it('weken van voor de laatste vier kalenderweken tellen niet: na een lange pauze begin je bij 0', () => {
+    const old = [week('2025-01-06', { chest: 14 }), week('2025-01-13', { chest: 14 }), week('2025-01-20', { chest: 14 }), week('2025-01-27', { chest: 14 })];
+    expect(currentLevel(old, today).chest).toBe(0);
+    expect(currentLevel([...old, week('2026-11-02', { chest: 6 })], today).chest).toBe(6);
+  });
 });
 
 describe('referenceTargets', () => {
@@ -307,6 +313,8 @@ describe('stepTargets', () => {
     const t = stepTargets({ ...all(0), calves: 1.5 }, ref);
     expect(t.calves).toBe(4);
     expect(t.side_delts).toBe(4);
+    expect(stepTargets({ ...all(0), chest: 3 }, ref).chest).toBe(4);
+    expect(stepTargets({ ...all(0), chest: 3.9 }, ref).chest).toBe(4);
   });
 
   it('boven het richtdoel is het werkdoel het richtdoel; een meelifter blijft 0', () => {
