@@ -9,7 +9,6 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 ## Inbox
 Hoogste code: I-310. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
 - [I-310] (3 december, Warden I-309) `saveModel` in KrachtblokSheet.tsx (segmenten Doel en Slim of vast) heeft geen tijdsgrens en geen zichtbare uitkomst; toevoegen. Daarna stap 4 en 5 van het Krachtblok (blokeinde als voorstel; opruimen; kracht uit: lopend blok beëindigen).
-- [I-309] (3 december, eigenaar, screenshot) Blad Krachtblok op Ascend (StrengthProgramCard.tsx): zes gelijke mint knoppen (één accent per scherm); "Gepland tot 21 november" staat er neutraal terwijl die datum voorbij is; "Schema is afgelopen" blijft staan terwijl de evaluatie al zegt dat je dat aangaf; "Schema aanpassen" en "Voorkeuren aanpassen" openen dezelfde wizard; "Prioriteit: Rug, Core" naast de focus van Forge slim is een tweede begrip voor hetzelfde. Meenemen in Forge slim stap 4 en 5 (focusblok, blokeinde als voorstel via budgetTuning), ontwerp eerst (Fable), dan één duidelijke keuze aan het blokeinde. Eigenaar 3 dec: het hele blad mag weg en vervangen worden; dat is het doel van Forge slim. Inventaris van alles over kracht in de app: `docs/ontwerp/Kracht in de app inventaris 2026-12-03.md` (Pathfinder, tak claude/kracht-inventaris).
 - [I-302] (3 december, Lookout en Pathfinder ronde 7, Mag, voor fase 2 Week per spier) Amberstip op elke gat-rij valt te veel op (kleiner of alleen op de groepskop); balk toont gedaan tegen doel terwijl gepland al gevuld is (overwegen "0 + 3 / 10"); geen gat-voorstel in een week die al vol is; rij "Kracht per spier" heet in het blad "Week per spier"; 11 rijen is 3 schermen op 360 px.
 - [I-301] (3 december, Warden ronde 6) Bij een 5 km-test trager dan ongeveer 40 minuten loopt de Rustige loop voorbij 10:00 per km, waar de app een loop als wandeling leest (activityFit.ts). Nagaan of de wandelgrens voor zo iemand moet meeschuiven.
 - [I-296] (3 december, Sherpa I-245) De start vraagt geen huidig loopvolume of vaste loopdagen. Een gevorderde loper begint daardoor op een te laag weekvolume. Advies: twee profielvragen bij de start (km per week nu, loopdagen), standaard leeg.
@@ -68,6 +67,7 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-309] Blad Krachtblok op Ascend (03 december, 3fdb67a)
 - [I-308] Tijdens het herstel-advies adviseert Vandaag nog een gemiste krachttraining in te halen en staat… (03 december, 337e252)
 - [I-307] Doel afsluiten fase 2 (03 december, 337e252)
 - [I-306] Na Akkoord op Doel afsluiten met Niet nu vanaf Ascend zegt de melding "Je 10 km afsluiten, 8… (03 december, 337e252)
