@@ -84,7 +84,7 @@ describe('de indeling in acht groepen', () => {
   });
 
   it('wat achter Geavanceerd staat is een rij van dezelfde pagina', () => {
-    expect(PAGE_ROWS.forge.advanced).toEqual(['trainingsduur', 'forge-tijdsgrens', 'bundel-rekenmodel', 'bundel-invullen', 'forge-bergspieren']);
+    expect(PAGE_ROWS.forge.advanced).toEqual(['trainingsduur', 'forge-tijdsgrens', 'forge-niet-past', 'bundel-rekenmodel', 'bundel-invullen', 'forge-bergspieren']);
     expect(pageOfRow('bundel-rekenmodel')).toBe('forge');
     expect(pageOfRow('forge-bergspieren')).toBe('forge');
   });

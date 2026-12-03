@@ -815,3 +815,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-03 | Pathfinder ronde 7 (2 Moet, hersteld) | Pathfinder | fable | 123k, 17 tools | 3 min | tekst onder oordeel |
 | 2026-12-03 | Sherpa doel afsluiten (stap 0 en fase 1) | Sherpa | opus | onbekend, veel tools | lang, met contextwissel | blad, rij Vandaag, Eerder, schema 7 |
 | 2026-12-03 | Sherpa Forge slim stap 3 | Sherpa | opus | ca. 400k, 110 tools | 95 min | slim achter schakelaar |
+| 2026-12-03 | Sherpa Forge slim stap 4 (rekenkern, I-304) | Sherpa | opus | onbekend, ca. 200 tools | lang, met contextwissel | K1, maxima, focusAdvice, weekFromRules |

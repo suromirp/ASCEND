@@ -806,6 +806,16 @@ export const FORGE: SettingDef[] = [
     choice: { key: 'grensBeen', def: FORGE_CHOICES.grensBeen },
   },
   {
+    id: 'forge-niet-past',
+    page: 'forge',
+    place: { row: true, advanced: true },
+    title: 'Als het niet past',
+    note: 'Bij Slim: gaat je tijd voor, of houdt elke spier zijn minimum aan sets per week, ook als de training dan langer duurt.',
+    keywords: ['forge', 'slim', 'past niet', 'minimum', 'tijd', 'tijdsgrens', 'langer', 'sets per spier', 'spierbudget', 'inkorten'],
+    help: true,
+    choice: { key: 'alsHetNietPast', def: FORGE_CHOICES.alsHetNietPast },
+  },
+  {
     id: 'bundel-rekenmodel',
     page: 'forge',
     place: { row: true, advanced: true },
@@ -1076,16 +1086,6 @@ export const FORGE: SettingDef[] = [
     keywords: ['forge', 'doel', 'krachtdoel', 'spiermassa', 'uiterlijk', 'kracht', 'lopen', 'bergen', 'sets per spier', 'groei', 'onderhoud', 'slim'],
     help: true,
     choice: { key: 'krachtDoel', def: FORGE_CHOICES.krachtDoel },
-  },
-  {
-    id: 'forge-niet-past',
-    page: 'forge',
-    place: { row: true },
-    title: 'Als het niet past',
-    note: 'Bij Slim: gaat je tijd voor, of houdt elke spier zijn minimum aan sets per week, ook als de training dan langer duurt.',
-    keywords: ['forge', 'slim', 'past niet', 'minimum', 'tijd', 'tijdsgrens', 'langer', 'sets per spier', 'spierbudget', 'inkorten'],
-    help: true,
-    choice: { key: 'alsHetNietPast', def: FORGE_CHOICES.alsHetNietPast },
   },
   {
     id: 'forge-soort',

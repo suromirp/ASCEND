@@ -43,6 +43,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
     rowShown('bundel-invullen', facts) && 'Bij het invullen',
     rowShown('trainingsduur', facts) && 'Trainingsduur',
     rowShown('forge-tijdsgrens', facts) && 'Hoogstens per krachttraining',
+    rowShown('forge-niet-past', facts) && 'Als het niet past',
     rowShown('forge-bergspieren', facts) && 'Spieren voor de berg',
   ].filter(Boolean).join(', ');
 
@@ -61,7 +62,6 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
           <SummaryRow id="forge-ijkset" title="IJkset" facts={facts} onClick={() => setSheet('forge-ijkset')} />
           <SummaryRow id="forge-slim" title="Inkorten" facts={facts} onClick={() => setSheet('forge-slim')} />
           <SummaryRow id="forge-doel" title="Waar train je kracht voor" facts={facts} onClick={() => setSheet('forge-doel')} />
-          <SummaryRow id="forge-niet-past" title="Als het niet past" facts={facts} onClick={() => setSheet('forge-niet-past')} />
         </SettingsSection>
       ) : (
         <SettingsSection title="Voorstellen">
@@ -84,6 +84,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
           <>
             <SummaryRow id="trainingsduur" title="Trainingsduur" facts={facts} onClick={() => setSheet('trainingsduur')} />
             <SummaryRow id="forge-tijdsgrens" title="Hoogstens per krachttraining" facts={facts} onClick={() => setSheet('forge-tijdsgrens')} />
+            <SummaryRow id="forge-niet-past" title="Als het niet past" facts={facts} onClick={() => setSheet('forge-niet-past')} />
             <SummaryRow id="bundel-rekenmodel" title="Rekenmodel" facts={facts} onClick={() => setSheet('bundel-rekenmodel')} />
             <SummaryRow id="bundel-invullen" title="Bij het invullen" facts={facts} onClick={() => setSheet('bundel-invullen')} />
             <SummaryRow id="forge-bergspieren" title="Spieren voor de berg" facts={facts} onClick={() => setSheet('forge-bergspieren')} />

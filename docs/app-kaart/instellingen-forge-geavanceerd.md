@@ -14,6 +14,10 @@ auto
 Hoogstens per krachttraining
 [knop: Uitleg: Hoogstens per krachttraining]
 Niet inkorten
+[knop: Als het niet past, Tijd gaat voor]
+Als het niet past
+[knop: Uitleg: Als het niet past]
+Tijd gaat voor
 [knop: Rekenmodel, Advies]
 Rekenmodel
 [knop: Uitleg: Rekenmodel]
