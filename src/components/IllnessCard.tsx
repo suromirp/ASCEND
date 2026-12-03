@@ -129,7 +129,7 @@ export function IllnessStatusCard({ quiet = false }: { quiet?: boolean }) {
         <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>
           {heavyBack
             ? `Zware trainingen mogen weer. Houd ze tot en met ${day(ramp.until)} korter en lichter dan normaal.`
-            : `Rustig opbouwen na ziekte. Trainingen zijn korter en rustiger, ongeveer de helft tot driekwart van normaal. Zware trainingen mogen weer vanaf ${day(ramp.heavyFrom)}.`}
+            : `Rustig opbouwen na ziekte. Trainingen zijn korter en rustiger, ongeveer driekwart van normaal. Zware trainingen mogen weer vanaf ${day(ramp.heavyFrom)}.`}
         </p>
         <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Gemiste trainingen hoef je niet in te halen.</p>
       </Card>

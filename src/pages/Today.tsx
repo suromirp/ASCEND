@@ -175,7 +175,7 @@ function TodayContent() {
   // (engine/dayRules.ts, stap doen: met koorts of buikgriep niets, verkouden niets zwaars). Zonder `?? todaySessions[0]`:
   // een gedane of overgeslagen training komt nooit terug als missie.
   const plan = useMemo(() => weekPlan({ weekStart, sessions: plannedSessions, logs: sessionLogs, templateById, today, illness: settings.illnessEpisodes }), [weekStart, plannedSessions, sessionLogs, templateById, today, settings.illnessEpisodes]);
-  const { sessions: todaySessions, order: dayOrderAdvice, primary, rest: restToday } = plan.day(today);
+  const { sessions: todaySessions, order: dayOrderAdvice, primary, rest: restToday, illHeld } = plan.day(today);
   const illness = activeIllness(settings.illnessEpisodes);
   // A rest day is no training to start or tick off (production feedback:
   // "een herstelmoment ga je niet los loggen"). It gets its own quiet card
@@ -358,6 +358,7 @@ function TodayContent() {
     withoutAskedTraining(todaySessions.filter((s) => !(restToday && s.id === restToday.id)), askedPlannedId),
     primary?.id,
     (s) => deriveSessionStatus(s, sessionLogs).status,
+    illHeld,
   );
   const stretchRow = isMorning ? (
     <DailyStretchCard label="Ochtend" title="Rekken" stretches={MORNING_ROUTINE} completed={stretchCompletion.morning === today} onToggleComplete={() => toggleStretchRoutine('morning')} />
