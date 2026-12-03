@@ -261,13 +261,13 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
       // Rondje: de ruimte in de lengte en het dubbel lopen (besluit 2026-12-01-echte-lus.md), voor lopen en wandelen.
       return { ...base, ...(settings.routeLoopBand !== undefined ? { loopBand: settings.routeLoopBand } : {}), ...(settings.routeLoopRepeat !== undefined ? { loopRepeat: settings.routeLoopRepeat } : {}) };
     },
-    [walk, template, date, program, sessionLogs, settings, modalityKey],
+    [walk, template, date, program, sessionLogs, settings, allTemplates, modalityKey],
   );
   // De eerste lus volgt de training: Heen en weer bij herhalingen op een helling, anders de instelling Soort lus.
   const first = firstLoopStyle(trainingTarget, settings.routeStyle);
 
   const paceSecKm = useMemo(
-    () => (walk || !template || walkKind(template) ? undefined : runPaceSecKm(sessionLogs, template.id, date, pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces?.easy)),
+    () => (walk || !template || walkKind(template) ? undefined : runPaceSecKm(sessionLogs, template.id, date, pacesFromLogs(sessionLogs, judgmentOptions(settings, allTemplates)).paces?.easy)),
     [walk, template, date, sessionLogs, settings, allTemplates],
   );
 

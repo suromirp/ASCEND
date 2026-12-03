@@ -295,15 +295,20 @@ export function mergeSettingsHistory(current: AppSettings, incoming: Partial<App
   return merged;
 }
 
-// Volledig herstellen is de stand van de back-up (I-305). Een instelling die in de back-up ontbreekt (een oude
+// Volledig herstellen is de stand van de back-up (I-305). Een voorkeur die in de back-up ontbreekt (een oude
 // back-up kent het veld nog niet) krijgt het advies, niet de huidige waarde van dit toestel: afwezig is het advies,
-// en de twee verplichte velden staan in DEFAULT_SETTINGS. Wat wel van het toestel blijft: de historielijsten
-// (mergeSettingsHistory voegt ze samen) en wat bij het toestel hoort (de laatste herinnering voor een back-up).
+// en de twee verplichte velden staan in DEFAULT_SETTINGS. Wat blijft is geen voorkeur: de historielijsten
+// (mergeSettingsHistory voegt ze samen) en wat jij of het toestel zelf bijhield (antwoorden, uitgestelde meldingen,
+// je plek, je reis en paklijst). Een nieuw veld van dat soort komt in KEEP_WHEN_MISSING, een voorkeur niet.
 // "Laatste back-up" en zijn lijst bepaalt backupApply zelf. Samenvoegen (keep_current) komt hier niet.
-const DEVICE_KEYS = ['lastExportReminderDismissedAt'] as const;
+const KEEP_WHEN_MISSING: (keyof AppSettings)[] = [
+  'lastExportReminderDismissedAt', 'freshStartDismissedAt', 'waveReviewDone', 'weightReminderSnoozedAt',
+  'morningCheckIns', 'zoneAnswers', 'strapWorn', 'weeklyHealthChecks', 'knowledge', 'shelterAsked',
+  'journey', 'packList', 'shortTestSeries', 'homeLocation', 'watchModel', 'watchFieldVersions',
+];
 export function settingsAfterFullRestore(current: AppSettings, backup: Partial<AppSettings>): AppSettings {
   const next: AppSettings = { ...DEFAULT_SETTINGS, ...mergeSettingsHistory(current, backup) };
-  for (const key of DEVICE_KEYS) {
+  for (const key of KEEP_WHEN_MISSING) {
     if (!(key in backup) && current[key] !== undefined) Object.assign(next, { [key]: current[key] });
   }
   return next;
