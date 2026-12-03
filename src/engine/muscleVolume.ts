@@ -82,32 +82,63 @@ export interface WeekVolume {
   unknownSets: number;
 }
 
+// Wat één log telt: per spier, per oefening en wat niet telde. `counted` is onwaar als er geen harde set in zat (zo'n
+// log maakt geen week aan). De telling van muscleVolumeByWeek, uitgelicht zodat Forge week per spier (engine/
+// muscleWeek.ts) per dag kan rekenen met dezelfde regels: de som over de logs is gelijk aan het weekvolume.
+export interface LogVolume {
+  counted: boolean;
+  sets: MuscleVolume;
+  unknownSets: number;
+  // De namen van de onbekende oefeningen met harde sets.
+  unknownNames: string[];
+  // Per oefening van de log: de waarde per spier, de waarde van één set en hoeveel werksets niet zwaar genoeg waren.
+  parts: { name: string; value: MuscleVolume; perSet: MuscleVolume; soft: number }[];
+}
+
+export function muscleVolumeOfLog(log: SessionLog): LogVolume {
+  const out: LogVolume = { counted: false, sets: emptyMuscleVolume(), unknownSets: 0, unknownNames: [], parts: [] };
+  const data = effectiveStrengthData(log);
+  if (!data || data.length === 0) return out;
+  for (const entry of data) {
+    const hardSets = entry.sets.filter(countsAsHardSet);
+    const soft = entry.sets.filter((s) => isWorkSet(s) && !countsAsHardSet(s)).length;
+    if (hardSets.length === 0) continue;
+    out.counted = true;
+    const exercise = exerciseOfEntry(entry);
+    if (!exercise) {
+      out.unknownSets += hardSets.length;
+      out.unknownNames.push(entry.exerciseName);
+      continue;
+    }
+    // Evenwicht (op één been staan, reiken) is geen harde set voor een spier; het telt apart voor de rij Enkel en
+    // evenwicht (engine/mountainMuscles.ts#balanceSetsByWeek).
+    if (exercise.pattern === 'balance') continue;
+    const hard = hardSets.filter((set) => holdCounts(exercise, set)).length;
+    if (hard === 0) continue;
+    const value = emptyMuscleVolume();
+    const perSet = emptyMuscleVolume();
+    for (const m of MUSCLE_GROUPS) {
+      const w = weightOf(exercise, m);
+      if (w > 0) {
+        out.sets[m] += hard * w;
+        value[m] = hard * w;
+        perSet[m] = w;
+      }
+    }
+    out.parts.push({ name: entry.exerciseName, value, perSet, soft });
+  }
+  return out;
+}
+
 export function muscleVolumeByWeek(logs: SessionLog[]): WeekVolume[] {
   const weeks = new Map<string, WeekVolume>();
   for (const log of logs) {
-    const data = effectiveStrengthData(log);
-    if (!data || data.length === 0) continue;
+    const one = muscleVolumeOfLog(log);
+    if (!one.counted) continue;
     const weekStart = mondayOfWeek(log.completedDate);
-    let week = weeks.get(weekStart);
-    for (const entry of data) {
-      const hardSets = entry.sets.filter(countsAsHardSet);
-      if (hardSets.length === 0) continue;
-      week ??= weeks.set(weekStart, { weekStart, sets: emptyMuscleVolume(), unknownSets: 0 }).get(weekStart)!;
-      const exercise = exerciseOfEntry(entry);
-      if (!exercise) {
-        week.unknownSets += hardSets.length;
-        continue;
-      }
-      // Evenwicht (op één been staan, reiken) is geen harde set voor een spier; het telt apart voor de rij Enkel en
-      // evenwicht (engine/mountainMuscles.ts#balanceSetsByWeek).
-      if (exercise.pattern === 'balance') continue;
-      const hard = hardSets.filter((set) => holdCounts(exercise, set)).length;
-      if (hard === 0) continue;
-      for (const m of MUSCLE_GROUPS) {
-        const w = weightOf(exercise, m);
-        if (w > 0) week.sets[m] += hard * w;
-      }
-    }
+    const week = weeks.get(weekStart) ?? weeks.set(weekStart, { weekStart, sets: emptyMuscleVolume(), unknownSets: 0 }).get(weekStart)!;
+    week.unknownSets += one.unknownSets;
+    for (const m of MUSCLE_GROUPS) week.sets[m] += one.sets[m];
   }
   return [...weeks.values()].sort((a, b) => a.weekStart.localeCompare(b.weekStart));
 }

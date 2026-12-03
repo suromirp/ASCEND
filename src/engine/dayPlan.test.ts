@@ -10,6 +10,7 @@ import { hiddenFromDay, weekPlan } from './dayPlan';
 import { dayOrder, orderDay } from './dayOrder';
 import { doneOnOtherDay } from './weekRow';
 import { isDraftOpen } from './sessionStatus';
+import { trainingRowsForYourDay } from './yourDay';
 
 const { templates } = buildDefaultProgramData();
 const templateById = new Map(templates.map((t) => [t.id, t]));
@@ -184,4 +185,36 @@ describe('invariant 3: een dag, een antwoord', () => {
       }
     });
   }
+});
+
+// I-250: op dag vier van een ziekte staat de training van vandaag nog als open rij (het voorstel haalde alleen de eerste
+// twee dagen weg). De kaart zegt "Vandaag geen training"; Je dag noemde hem toch als Training.
+describe('ziek na de eerste twee dagen (I-250)', () => {
+  const START = addDays(WEDNESDAY, -3);
+  it('koorts: de training van vandaag is tegengehouden en staat niet in Je dag; morgen rekent zonder (I-151)', () => {
+    const tempo = row('tempo', 'tpl_tempo_run', WEDNESDAY);
+    const later = row('later', 'tpl_tempo_run', addDays(WEDNESDAY, 1));
+    const fever = { id: 'z', kind: 'below_neck', startDate: START } as IllnessEpisode;
+    const plan = weekPlan({ weekStart: MONDAY, sessions: [tempo, later], logs: [], templateById, today: WEDNESDAY, illness: [fever] });
+    const today = plan.day(WEDNESDAY);
+    expect(today.primary).toBeUndefined();
+    expect(today.illHeld.map((s) => s.id)).toEqual(['tempo']);
+    expect(trainingRowsForYourDay(today.sessions, today.primary?.id, () => 'planned', today.illHeld)).toEqual([]);
+    expect(plan.day(addDays(WEDNESDAY, 1)).illHeld).toEqual([]);
+  });
+
+  it('neus of keel: het zware is tegengehouden, de rustige loop blijft de missie', () => {
+    const easy = row('easy', 'tpl_easy_run', WEDNESDAY, { order: 0 });
+    const intervals = row('hard', 'tpl_tempo_run', WEDNESDAY, { order: 1 });
+    const cold = { id: 'k', kind: 'above_neck', startDate: START } as IllnessEpisode;
+    const today = weekPlan({ weekStart: MONDAY, sessions: [easy, intervals], logs: [], templateById, today: WEDNESDAY, illness: [cold] }).day(WEDNESDAY);
+    expect(today.primary?.id).toBe('easy');
+    expect(today.illHeld.map((s) => s.id)).toEqual(['hard']);
+    expect(trainingRowsForYourDay(today.sessions, today.primary?.id, () => 'planned', today.illHeld)).toEqual([]);
+  });
+
+  it('gezond: niets tegengehouden', () => {
+    const tempo = row('tempo', 'tpl_tempo_run', WEDNESDAY);
+    expect(weekPlan({ weekStart: MONDAY, sessions: [tempo], logs: [], templateById, today: WEDNESDAY }).day(WEDNESDAY).illHeld).toEqual([]);
+  });
 });

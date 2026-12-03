@@ -802,3 +802,14 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-03 | Warden ronde 6 stap 1 (ROOD, coördinator herstelde) | Warden | opus | 133k, 23 tools | 5 min | venster vier weken; I-299 |
 | 2026-12-03 | Warden ronde 6 I-249 (ROOD, coördinator herstelde) | Warden | opus | 126k, 20 tools | 13 min | oude test, bandvolgorde |
 | 2026-12-03 | Lookout ronde 6 (groen) | Lookout | sonnet | 94k, 11 tools | 2 min | testkaart op 3 breedtes |
+| 2026-12-03 | Sherpa Forge slim stap 2 (schaduwmodus) | Sherpa | opus | 420k, 75 tools | 70 min | fillByBudget, budgetShadow; I-299 |
+| 2026-12-03 | Sherpa Forge slim stap 2 herstel Warden ronde 7 | Sherpa | opus | 120k, 20 tools | 20 min | gedaan plus gepland, bodem 1 set |
+| 2026-12-03 | Sherpa Forge slim stap 2 (schaduwmodus, I-299) | Sherpa | opus | 540k, 95 tools | 90 min | budgetShadow, fillByBudget |
+| 2026-12-03 | Cartographer Week per spier | Cartographer | fable | 162k, 15 tools | 7 min | blad, lint, balken |
+| 2026-12-03 | Sherpa I-250 (ziek) | Sherpa | opus | 172k, 45 tools | 20 min | illHeld op Je dag |
+| 2026-12-03 | Sherpa I-253 deel (tekst voor de race) | Sherpa | opus | 163k, 57 tools | 24 min | afsluiting naar ontwerp |
+| 2026-12-03 | Cartographer doel afsluiten | Cartographer | fable | 157k, 16 tools | 6 min | blad Doel afsluiten |
+| 2026-12-03 | Sherpa Week per spier fase 1 | Sherpa | sonnet | 223k, 92 tools | 82 min | alleen lezen |
+| 2026-12-03 | Warden ronde 7 (stap 2 ROOD, hersteld) | Warden | opus | 330k, 42 tools | 21 min | gedaan plus gepland |
+| 2026-12-03 | Lookout ronde 7 (groen) | Lookout | sonnet | 119k, 32 tools | 8 min | 360 tot 412 px |
+| 2026-12-03 | Pathfinder ronde 7 (2 Moet, hersteld) | Pathfinder | fable | 123k, 17 tools | 3 min | tekst onder oordeel |

@@ -106,8 +106,12 @@ export function standTomorrow<T>(tomorrow: T, trainingMission: boolean): T | und
   return trainingMission ? tomorrow : undefined;
 }
 
-export function trainingRowsForYourDay<T extends { id: string }>(sessions: T[], primaryId: string | undefined, statusOf: (s: T) => string): T[] {
+// Een training die de ziekteregel vandaag tegenhoudt (`PlanDay.illHeld`) staat er niet als Training: de kaart zegt dan al
+// "Vandaag geen training" (I-250).
+export function trainingRowsForYourDay<T extends { id: string }>(sessions: T[], primaryId: string | undefined, statusOf: (s: T) => string, illHeld: readonly { id: string }[] = []): T[] {
+  const held = new Set(illHeld.map((s) => s.id));
   return sessions.filter((s) => {
+    if (held.has(s.id)) return false;
     if (s.id !== primaryId) return true;
     const status = statusOf(s);
     return status === 'completed' || status === 'skipped';
