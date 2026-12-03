@@ -73,7 +73,7 @@ describe('het oordeel', () => {
   it('drie dagen duwen, trekken, benen: Een gat met kuiten; na een kuitheffing Scheef of In balans', () => {
     const view = run(threeDays(), '2026-12-07');
     expect(view.verdict.word).toBe('Een gat');
-    expect(view.verdict.line).toBe('Onder 4 sets: kuiten.');
+    expect(view.verdict.line).toBe('Eindigt onder 4 sets: kuiten.');
     expect(view.verdict.warn).toBe(true);
     expect(rowOf(view, 'calves').belowMin).toBe(true);
     const fixed = threeDays();
@@ -87,9 +87,9 @@ describe('het oordeel', () => {
     const rest = { ...PULL, ...LEGS, ...PUSH };
     const two = run([day('2026-12-07', [train('s1', 'Alles', false, { ...rest, side_delts: 2, calves: 1 })])], '2026-12-07');
     expect(two.verdict.word).toBe('Gaten');
-    expect(two.verdict.line).toMatch(/^Onder 4 sets: .+ en .+\.$/);
-    const many = run([day('2026-12-07', [train('s1', 'Duwen', false, { chest: 6 })])], '2026-12-07');
-    expect(many.verdict.line).toBe(`Onder 4 sets: ${many.groups.flatMap((g) => g.rows).filter((r) => r.belowMin).length} spieren.`);
+    expect(two.verdict.line).toMatch(/^Eindigt onder 4 sets: .+ en .+\.$/);
+    const many = run([day('2026-12-07', [train('s1', 'Duwen', false, { chest: 6, lats: 1, biceps: 1, quadriceps: 1 })])], '2026-12-07');
+    expect(many.verdict.line).toBe(`Eindigt onder 4 sets: ${many.groups.flatMap((g) => g.rows).filter((r) => r.belowMin).length} spieren.`);
   });
 
   it('Scheef: geen gat, de volste op 1,3 keer en de leegste op 0,7 of minder; In balans: de rest', () => {
@@ -240,8 +240,41 @@ describe('schaal en gekozen training', () => {
   it('de regel noemt hoogstens twee spieren, of dicht het gat', () => {
     const week = [day('2026-12-07', [train('s1', 'Bovenlichaam B', false, { lats: 6, biceps: 4, chest: 1, upper_back: 3 })])];
     expect(run(week, '2026-12-07').next?.line).toMatch(/^Dicht het gat bij |^Vooral lats en /);
-    const closing = [day('2026-12-07', [train('s1', 'Duwen', true, { chest: 6, side_delts: 4, triceps: 5, rear_delts: 4, lats: 6, upper_back: 6, biceps: 5, quadriceps: 8, hamstrings: 5, glutes: 6 })]), day('2026-12-09', [train('s2', 'Kuit', false, { calves: 4 })])];
+    const closing = [day('2026-12-07', [train('s1', 'Duwen', true, { chest: 6, side_delts: 4, triceps: 5, rear_delts: 4, lats: 6, upper_back: 6, biceps: 5, quadriceps: 8, hamstrings: 5, glutes: 6, calves: 2 })]), day('2026-12-09', [train('s2', 'Kuit', false, { calves: 2 })])];
     expect(run(closing, '2026-12-08').next?.line).toBe('Dicht het gat bij kuiten.');
+  });
+
+  it('een spier die alleen door deze training boven 4 komt, dicht geen gat: dan "Vooral"', () => {
+    const base = { chest: 6, triceps: 5, lats: 6, upper_back: 6, biceps: 5, quadriceps: 8, hamstrings: 5, glutes: 6, rear_delts: 4 };
+    // Delts zij staat op 0 en blijft onder 4; kuiten komen alleen uit deze training.
+    const week = [day('2026-12-07', [train('s1', 'Basis', true, base)]), day('2026-12-09', [train('s2', 'Kuit', false, { calves: 4 })])];
+    expect(run(week, '2026-12-08').next?.line).toBe('Vooral kuiten.');
+  });
+
+  it('een groep zonder gedane of geplande oefening zegt "Niet in je programma." en geeft geen gat', () => {
+    const noArms = { chest: 6, side_delts: 4, rear_delts: 4, lats: 6, upper_back: 6, quadriceps: 8, hamstrings: 5, glutes: 6, calves: 4 };
+    const view = run([day('2026-12-07', [train('s1', 'Zonder armen', true, noArms)])], '2026-12-08');
+    const arms = view.groups.find((g) => g.key === 'armen')!;
+    expect(arms.note).toBe(W.NOT_IN_PROGRAM_LINE);
+    expect(arms.rows.every((r) => !r.belowMin)).toBe(true);
+    expect(view.verdict.firstMuscle === 'biceps' || view.verdict.firstMuscle === 'triceps').toBe(false);
+    expect(run(threeDays(true), '2026-12-12').groups.find((g) => g.key === 'armen')!.note).toBeUndefined();
+  });
+
+  it('een gemiste training heeft een eigen regel en geen mint', () => {
+    const week = [day('2026-12-07', [train('s1', 'Duwen', true, PUSH)]), day('2026-12-08', [train('s0', 'Gemist', false, { glutes: 6 })]), day('2026-12-10', [train('s2', 'Trekken', false, PULL)])];
+    const view = run(week, '2026-12-09', { selectedId: 's0' });
+    expect(view.next).toMatchObject({ id: 's0', line: 'Gemist. Telt niet mee.', missed: true });
+    expect(rowOf(view, 'glutes').segments.some((x) => x.selected)).toBe(false);
+    expect(run(week, '2026-12-09').next?.missed).toBeUndefined();
+  });
+
+  it('een naam van een oefening staat er zoals hij is, en een onbekende oefening wordt genoemd', () => {
+    const week = [day('2026-12-07', [{ id: 's1', name: 'Trekken', done: true, value: budget({ lats: 4 }), parts: [{ name: 'EZ-bar curl', value: budget({ lats: 4 }), perSet: budget({ lats: 1 }) }] }])];
+    expect(rowOf(run(week, '2026-12-12'), 'lats').days[0].line).toBe('Ma: EZ-bar curl 4.');
+    expect(W.unknownLine(10, 'Zumba')).toBe('10 sets van Zumba tellen niet mee: onbekende oefening.');
+    expect(W.unknownLine(1, 'Zumba')).toBe('1 set van Zumba telt niet mee: onbekende oefening.');
+    expect(run(week, '2026-12-12', { unknownSets: 2, unknownName: 'Zumba' }).unknownName).toBe('Zumba');
   });
 });
 
@@ -297,8 +330,8 @@ describe('de zinnen', () => {
       expect(t.toLowerCase()).not.toContain('minimum');
       expect(t.toLowerCase()).not.toContain('genoeg');
     }
-    expect(W.gapLine(['calves', 'side_delts'])).toBe('Onder 4 sets: kuiten en delts zij.');
-    expect(W.gapLine(['calves', 'side_delts', 'chest'])).toBe('Onder 4 sets: 3 spieren.');
+    expect(W.gapLine(['calves', 'side_delts'])).toBe('Eindigt onder 4 sets: kuiten en delts zij.');
+    expect(W.gapLine(['calves', 'side_delts', 'chest'])).toBe('Eindigt onder 4 sets: 3 spieren.');
     expect(W.unknownLine(4)).toBe('4 sets van een onbekende oefening tellen niet mee.');
     expect(W.softSetsLine(3)).toBe('3 sets telden niet: meer dan 3 over.');
   });
@@ -306,7 +339,7 @@ describe('de zinnen', () => {
   it('de open rij: per dag een regel met helper en de getallen', () => {
     const week = [day('2026-12-07', [{ id: 's1', name: 'Trekken', done: true, value: budget({ lats: 6 }), parts: [{ name: 'Roeien', value: budget({ lats: 4 }), perSet: budget({ lats: 1 }) }, { name: 'Pulldown', value: budget({ lats: 2 }), perSet: budget({ lats: 0.5 }), soft: 2 }] }])];
     const lats = rowOf(run(week, '2026-12-12'), 'lats');
-    expect(lats.days[0].line).toBe('Ma: roeien 4, pulldown 2 (helper).');
+    expect(lats.days[0].line).toBe('Ma: Oefening 4, Oefening 2 (helper).'.replace(/Oefening 4/, 'Roeien 4').replace(/Oefening 2/, 'Pulldown 2'));
     expect(lats.totalsLine).toBe('Gedaan 6, gepland 0, doel 10.');
     expect(lats.softLine).toBe('2 sets telden niet: meer dan 3 over.');
     expect(lats.ariaLabel).toBe('Lats: 6 gedaan, 0 gepland, doel 10. Toon per dag.');

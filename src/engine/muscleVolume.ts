@@ -89,12 +89,14 @@ export interface LogVolume {
   counted: boolean;
   sets: MuscleVolume;
   unknownSets: number;
+  // De namen van de onbekende oefeningen met harde sets.
+  unknownNames: string[];
   // Per oefening van de log: de waarde per spier, de waarde van één set en hoeveel werksets niet zwaar genoeg waren.
   parts: { name: string; value: MuscleVolume; perSet: MuscleVolume; soft: number }[];
 }
 
 export function muscleVolumeOfLog(log: SessionLog): LogVolume {
-  const out: LogVolume = { counted: false, sets: emptyMuscleVolume(), unknownSets: 0, parts: [] };
+  const out: LogVolume = { counted: false, sets: emptyMuscleVolume(), unknownSets: 0, unknownNames: [], parts: [] };
   const data = effectiveStrengthData(log);
   if (!data || data.length === 0) return out;
   for (const entry of data) {
@@ -105,6 +107,7 @@ export function muscleVolumeOfLog(log: SessionLog): LogVolume {
     const exercise = exerciseOfEntry(entry);
     if (!exercise) {
       out.unknownSets += hardSets.length;
+      out.unknownNames.push(entry.exerciseName);
       continue;
     }
     // Evenwicht (op één been staan, reiken) is geen harde set voor een spier; het telt apart voor de rij Enkel en

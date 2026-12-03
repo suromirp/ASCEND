@@ -12,6 +12,7 @@ import { useMuscleWeek } from './useMuscleWeek';
 
 export const WEEK_ENTRY_TITLE = 'Kracht per spier';
 export const NO_WEEK_CARD_LINE = 'Nog geen krachtweek.';
+export const MISSED_WEEK_CARD_LINE = 'Geen krachttraining deze week.';
 
 // Een groep als één miniatuurbalk: de sets en het doel van haar spieren opgeteld.
 function groupBars(view: MuscleWeekView) {
@@ -43,14 +44,15 @@ export function MuscleWeekEntry({ place }: { place: 'week' | 'forge' }) {
   }
 
   const empty = view.groups.length === 0;
+  const emptyLine = view.strip.some((c) => c.strengthIds.length > 0) ? MISSED_WEEK_CARD_LINE : NO_WEEK_CARD_LINE;
   const { bars, scale } = groupBars(view);
   return (
     <>
       <Card className="p-0">
-        <button type="button" onClick={() => setOpen(true)} data-sheet-from="" aria-label={`Week per spier: ${empty ? NO_WEEK_CARD_LINE : `${view.verdict.word}. ${view.verdict.line}`}`} className="block min-h-[44px] w-full p-4 text-left">
+        <button type="button" onClick={() => setOpen(true)} data-sheet-from="" aria-label={`Week per spier: ${empty ? emptyLine : `${view.verdict.word}. ${view.verdict.line}`}`} className="block min-h-[44px] w-full p-4 text-left">
           <Eyebrow>Week per spier</Eyebrow>
           {empty ? (
-            <p className="mt-1 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{NO_WEEK_CARD_LINE}</p>
+            <p className="mt-1 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{emptyLine}</p>
           ) : (
             <>
               <div className="mt-1 flex items-center gap-2">
