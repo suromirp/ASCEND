@@ -23,7 +23,7 @@ import type { CalibrationMode } from './strengthSettings';
 import type { IllnessEpisode } from '../models/illness';
 import type { LeavePeriod } from '../models/leave';
 import { leaveDays } from './leave';
-import { dayRules, type EasedRange } from './dayRules';
+import { dayRules, recoveryState, type EasedRange, type RecoveryRange } from './dayRules';
 import { raceDatesOf } from './raceWindow';
 
 export const CALIBRATION_DAYS = 28;
@@ -34,7 +34,8 @@ const LEAD_DAYS = 3;
 // Zoveel trainingen met de oefening gingen eraan vooraf (`WorkoutExercise.trainings`).
 const MIN_TRAININGS = 3;
 
-// quiet: een rustige week (rustige instap, de lichte week van een golf); off: krachttraining staat uit.
+// quiet: een rustige week (rustige instap, de lichte week van een golf) of het herstel na een doel; off: krachttraining
+// staat uit.
 export type CalibrationBlock = 'ill' | 'away' | 'nogym' | 'quiet' | 'off' | 'eased' | 'pending' | 'recent' | 'trip' | 'test';
 
 // De stand van de instelling IJkset (strengthModel.calibrationMode): Vragen is het advies.
@@ -57,6 +58,8 @@ export interface CalibrationInput {
   quietWeeks?: readonly EasedRange[];
   // Krachttraining staat uit.
   strengthOff?: boolean;
+  // Het herstel na een afgesloten doel (goalClosingState.ts#closingRecoveries): geen ijkset tot en met de laatste dag.
+  recovery?: readonly RecoveryRange[];
   // Een andere training loopt nog als concept met een ijkset erin: de vier weken tellen pas bij Afronden, dus anders
   // komen er twee binnen vier weken.
   pending?: boolean;
@@ -64,7 +67,7 @@ export interface CalibrationInput {
 
 // Wat de ene regel (engine/dayRules.ts, stap een set erbij) zegt, in de woorden van de ijkset.
 const BLOCK_OF: Partial<Record<string, CalibrationBlock>> = {
-  ill: 'ill', ill_light: 'ill', ramp: 'ill', off: 'away', trek: 'away', nogym: 'nogym', race: 'test', taper: 'test', eased: 'quiet', strength_off: 'off',
+  ill: 'ill', ill_light: 'ill', ramp: 'ill', off: 'away', trek: 'away', nogym: 'nogym', race: 'test', taper: 'test', recovery: 'quiet', eased: 'quiet', strength_off: 'off',
 };
 
 // Waarom het nu niet kan (undefined: het kan).
@@ -73,7 +76,8 @@ export function calibrationBlock(i: CalibrationInput): CalibrationBlock | undefi
   // vakantie of tocht, zonder sportschool, de week voor een race (het venster van adviceShared.ts#raceWeekGuard, I-67
   // gat 4), een rustige week en kracht uit.
   const v = dayRules({
-    today: i.date, illness: i.illness, leave: i.leave, races: raceDatesOf(i.planned, i.templates), eased: i.quietWeeks, strengthOff: i.strengthOff,
+    today: i.date, illness: i.illness, leave: i.leave, races: raceDatesOf(i.planned, i.templates), strengthOff: i.strengthOff,
+    ...recoveryState(i.recovery, i.quietWeeks),
   }).may({ date: i.date, step: 'add_set', template: { id: 'calibration', type: 'strength' } });
   if (!v.ok && BLOCK_OF[v.cause]) return BLOCK_OF[v.cause];
   const days = leaveDays(i.leave);

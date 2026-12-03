@@ -718,3 +718,94 @@ sessies=112
 2027-02-13 tpl_hill_intervals planned - - eff=37 kg=-
 2027-02-14 tpl_long_run planned - - eff=56 kg=-"
 `;
+
+exports[`golden: de planning van vaste situaties > F: als C, de dag na de 10 km afgesloten met Fit blijven 1`] = `
+"programma start=2026-10-26 packTargetKg=-
+1 phase_golf GOLVEN weken=21
+2 phase_golf_start RUSTIG BEGINNEN weken=4
+3 phase_golf GOLVEN weken=8
+sessies=66
+2027-03-13 tpl_race planned - 60 eff=60 kg=-
+2027-03-15 tpl_herstel planned - - eff=45 kg=-
+2027-03-16 tpl_upper_a planned - 45 eff=75 kg=-
+2027-03-18 tpl_easy_run planned - 20 eff=55 kg=-
+2027-03-18 tpl_lower_a planned - 45 eff=75 kg=-
+2027-03-21 tpl_long_run planned - - eff=95 kg=-
+2027-03-22 tpl_herstel planned - - eff=45 kg=-
+2027-03-23 tpl_upper_a planned - - eff=75 kg=-
+2027-03-24 tpl_lower_a planned - - eff=75 kg=-
+2027-03-25 tpl_easy_run planned - - eff=35 kg=-
+2027-03-28 tpl_long_run planned - - eff=60 kg=-
+2027-03-29 tpl_herstel planned - - eff=45 kg=-
+2027-03-30 tpl_upper_a planned - - eff=75 kg=-
+2027-03-31 tpl_lower_a planned - - eff=75 kg=-
+2027-04-01 tpl_easy_run planned - - eff=35 kg=-
+2027-04-04 tpl_long_run planned - - eff=60 kg=-
+2027-04-05 tpl_herstel planned - - eff=45 kg=-
+2027-04-06 tpl_upper_a planned - - eff=75 kg=-
+2027-04-07 tpl_lower_a planned - - eff=75 kg=-
+2027-04-08 tpl_easy_run planned - - eff=35 kg=-
+2027-04-11 tpl_long_run planned - - eff=60 kg=-
+2027-04-12 tpl_herstel planned - - eff=45 kg=-
+2027-04-13 tpl_upper_a planned - - eff=75 kg=-
+2027-04-14 tpl_lower_a planned - - eff=75 kg=-
+2027-04-15 tpl_easy_run planned - - eff=35 kg=-
+2027-04-18 tpl_long_run planned - - eff=60 kg=-
+2027-04-19 tpl_herstel planned - - eff=45 kg=-
+2027-04-20 tpl_upper_a planned - - eff=75 kg=-
+2027-04-21 tpl_lower_a planned - - eff=75 kg=-
+2027-04-22 tpl_easy_run planned - - eff=40 kg=-
+2027-04-25 tpl_long_run planned - - eff=65 kg=-
+2027-04-26 tpl_herstel planned - - eff=45 kg=-
+2027-04-27 tpl_upper_a planned - - eff=75 kg=-
+2027-04-28 tpl_lower_a planned - - eff=75 kg=-
+2027-04-29 tpl_easy_run planned - - eff=45 kg=-
+2027-05-02 tpl_long_run planned - - eff=70 kg=-
+2027-05-03 tpl_herstel planned - - eff=45 kg=-
+2027-05-04 tpl_upper_a planned - - eff=75 kg=-
+2027-05-05 tpl_lower_a planned - - eff=75 kg=-
+2027-05-06 tpl_easy_run planned - - eff=50 kg=-
+2027-05-09 tpl_long_run planned - - eff=75 kg=-
+2027-05-10 tpl_herstel planned - - eff=45 kg=-
+2027-05-11 tpl_upper_a planned - - eff=75 kg=-
+2027-05-12 tpl_lower_a planned - - eff=75 kg=-
+2027-05-13 tpl_easy_run planned - - eff=37 kg=-
+2027-05-16 tpl_long_run planned - - eff=63 kg=-
+2027-05-17 tpl_herstel planned - - eff=45 kg=-
+2027-05-18 tpl_upper_a planned - - eff=75 kg=-
+2027-05-19 tpl_lower_a planned - - eff=75 kg=-
+2027-05-20 tpl_easy_run planned - - eff=55 kg=-
+2027-05-23 tpl_long_run planned - - eff=95 kg=-
+2027-05-24 tpl_herstel planned - - eff=45 kg=-
+2027-05-25 tpl_upper_a planned - - eff=75 kg=-
+2027-05-26 tpl_lower_a planned - - eff=75 kg=-
+2027-05-27 tpl_easy_run planned - - eff=55 kg=-
+2027-05-30 tpl_long_run planned - - eff=95 kg=-
+2027-05-31 tpl_herstel planned - - eff=45 kg=-
+2027-06-01 tpl_upper_a planned - - eff=75 kg=-
+2027-06-02 tpl_lower_a planned - - eff=75 kg=-
+2027-06-03 tpl_easy_run planned - - eff=55 kg=-
+2027-06-06 tpl_long_run planned - - eff=95 kg=-
+2027-06-07 tpl_herstel planned - - eff=45 kg=-
+2027-06-08 tpl_upper_a planned - - eff=75 kg=-
+2027-06-09 tpl_lower_a planned - - eff=75 kg=-
+2027-06-10 tpl_easy_run planned - - eff=37 kg=-
+2027-06-13 tpl_long_run planned - - eff=63 kg=-"
+`;
+
+exports[`golden: de planning van vaste situaties > G: als A, de dag na de tocht afgesloten met Niets plannen 1`] = `
+"programma start=2026-10-26 packTargetKg=-
+1 phase_1 BASISFASE weken=4
+2 phase_2 OPBOUW weken=4
+3 phase_3 BERGCAPACITEIT weken=4
+4 phase_4 EXPEDITIEKLAAR weken=4
+5 phase_onderhoud ONDERHOUD weken=36
+sessies=7
+2027-07-26 tpl_herstel planned - - eff=45 kg=-
+2027-07-28 tpl_upper_b planned - 45 eff=75 kg=-
+2027-07-29 tpl_easy_run planned - 20 eff=35 kg=-
+2027-07-30 tpl_lower_a planned - 45 eff=75 kg=-
+2027-07-30 tpl_upper_a planned - 45 eff=75 kg=-
+2027-07-31 tpl_easy_run planned - 20 eff=35 kg=-
+2027-08-01 tpl_long_run planned - 45 eff=59 kg=-"
+`;

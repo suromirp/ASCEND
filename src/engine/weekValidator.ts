@@ -21,7 +21,8 @@ import { conflictsOnTestDay, findHeavyConflicts, freshnessAt, isHardRun, isHeavy
 import { patternSlotOf } from './programLayout';
 import { FATIGUE_THRESHOLDS } from './legFatigue';
 import { leaveDays, lightDays } from './leave';
-import { DAY_CAUSE_TEXT, dayRules } from './dayRules';
+import { DAY_CAUSE_TEXT, dayRules, recoveryState } from './dayRules';
+import type { AfterGoalWindow } from './raceBlock';
 import type { IllnessEpisode } from '../models/illness';
 import { crowdsOwnNext } from './leaveSpacing';
 import { templateSport } from './sports';
@@ -83,6 +84,8 @@ export interface Finding {
   // ILL only: which part of the illness holds the day (engine/dayRules.ts): ill (koorts, buikgriep), ill_light
   // (neus of keel, alleen zwaar) or ramp (opbouw na ziekte, alleen zwaar).
   illness?: 'ill' | 'ill_light' | 'ramp';
+  // AFTER-GOAL only: the day is one of the rest days after a closing (only a recovery training or a walk).
+  afterRest?: true;
   // TEST-FRESH only: the leg index on the test day and the line it is held to.
   legIndex?: number;
   limit?: number;
@@ -101,7 +104,9 @@ export interface CheckInput {
   // The recovery after a goal that is in the plan (a race): `days` days after `date` without a hard
   // training and without heavy leg strength. The days come from the kind of the goal and its
   // distance, never from its label (data/goalKinds.ts#recoveryDaysFor).
-  afterGoals?: { date: string; days: number }[];
+  // After a closing (Doel afsluiten) also `restDays`: day 1 to that day only a recovery training or a walk
+  // (engine/dayRules.ts, cause recovery), and the noun of the goal for the message (engine/raceBlock.ts#AfterGoalWindow).
+  afterGoals?: AfterGoalWindow[];
   program?: Program | null;
   dailyTimeBudget?: Partial<Record<Weekday, DailyTimeBudget>>;
   sameDayPairingPreference?: TrainingStrategyProfile['sameDayPairingPreference'];
@@ -176,14 +181,23 @@ function leaveContext(input: CheckInput, byId: Map<string, SessionTemplate>) {
 }
 
 // The goal whose recovery a date falls in (the latest one before it), and which day after it this is.
-function afterGoal(input: CheckInput, date: string): { day: number; date: string } | undefined {
-  let best: number | undefined;
-  let bestDate = '';
+// `rest` and `calm`: the rest days and the calm part after a closing (Doel afsluiten 4.4); in the calm part no leg
+// strength at all, also not in its short version (I-308).
+function afterGoal(input: CheckInput, date: string): { day: number; date: string; rest: boolean; calm: boolean; noun: string } | undefined {
+  let best: { day: number; date: string; rest: boolean; calm: boolean; noun: string } | undefined;
   for (const g of input.afterGoals ?? []) {
     const d = daysBetween(g.date, date);
-    if (d >= 1 && d <= g.days && (best === undefined || d < best)) { best = d; bestDate = g.date; }
+    if (d >= 1 && d <= g.days && (best === undefined || d < best.day)) {
+      best = { day: d, date: g.date, rest: g.restDays !== undefined && d <= g.restDays, calm: g.calmDays !== undefined && d <= g.calmDays, noun: g.noun ?? 'wedstrijd' };
+    }
   }
-  return best === undefined ? undefined : { day: best, date: bestDate };
+  return best;
+}
+
+// The rest days after a closing, read through the one rule (engine/dayRules.ts, cause recovery, step place).
+function restRules(input: CheckInput) {
+  const ranges = (input.afterGoals ?? []).filter((g) => g.restDays !== undefined).map((g) => ({ from: addDays(g.date, 1), noHardUntil: addDays(g.date, g.restDays!), until: addDays(g.date, g.days) }));
+  return ranges.length ? dayRules({ today: input.today, ...recoveryState(ranges) }) : undefined;
 }
 
 const day = (iso: string) => `${weekdayShortNL(iso).toLowerCase()} ${Number(iso.slice(8, 10))}-${Number(iso.slice(5, 7))}`;
@@ -209,6 +223,12 @@ function withFixedDays(input: CheckInput): CheckInput {
 // so a plan without a sport of your own gets exactly the check it had.
 export function hardDayLimit(trainingDays: number): number {
   return trainingDays <= 4 ? 2 : 3;
+}
+
+// Of `a` voor `b` het onderwerp is als twee zware trainingen op dezelfde dag botsen: kracht eerst, dan de soort, dan het id.
+function sameDayFirst(a: PlannedSession, b: PlannedSession, byId: Map<string, SessionTemplate>): boolean {
+  const rank = (x: PlannedSession) => (byId.get(x.templateId)?.type === 'strength' ? 0 : 1);
+  return (rank(a) - rank(b) || a.templateId.localeCompare(b.templateId) || (a.id < b.id ? -1 : 1)) < 0;
 }
 
 export function validateWeeks(rawInput: CheckInput, onlyWeeks?: Set<string>): Finding[] {
@@ -244,6 +264,7 @@ export function validateWeeks(rawInput: CheckInput, onlyWeeks?: Set<string>): Fi
   const minutes = (s: PlannedSession) => { const t = tpl(s); return s.plannedMinutes ?? (t ? input.minutesOf?.(s, t) ?? t.durationVariants.full : 0); };
   // Alleen voor Week (`reportYours`): de ene regel, één keer gemaakt.
   const rules = input.reportYours ? dayRules({ today: input.today, leave: input.leave, illness: input.illness }) : undefined;
+  const rest = restRules(input);
   const daySays = (s: PlannedSession, t: SessionTemplate) => {
     const v = rules?.may({ date: s.scheduledDate, step: 'place', template: t, session: s });
     return v && !v.ok ? v : undefined;
@@ -339,11 +360,15 @@ export function validateWeeks(rawInput: CheckInput, onlyWeeks?: Set<string>): Fi
     // and not what the goal's own taper made short: the long training in its short version is
     // easy legs, and from the third day a short leg day is too.
     const recovery = afterGoal(input, s.scheduledDate);
-    if (recovery && !leave.inTrek(s) && t.type !== 'recovery' && !(recovery.day === 1 && testBefore) && (isHardRun(t) || isLegHeavyTemplate(t))) {
+    // The rest days after a closing: only a recovery training or a walk (dayRules says drop for anything else).
+    const restSays = recovery?.rest && !leave.inTrek(s) ? rest?.may({ date: s.scheduledDate, step: 'place', template: t }) : undefined;
+    if (recovery && restSays && !restSays.ok && restSays.cause === 'recovery' && restSays.outcome === 'drop') {
+      findings.push({ rule: 'AFTER-GOAL', date: s.scheduledDate, sessionIds: [s.id], subjectId: s.id, level: level(s), afterRest: true, message: `${name} ${recovery.day} ${recovery.day === 1 ? 'dag' : 'dagen'} na je ${recovery.noun}, dan rust je (${day(s.scheduledDate)}).` });
+    } else if (recovery && !leave.inTrek(s) && t.type !== 'recovery' && !(recovery.day === 1 && testBefore) && (isHardRun(t) || isLegHeavyTemplate(t))) {
       const lighter = !!s.plannedMinutes && !!t.durationVariants.short && s.plannedMinutes <= t.durationVariants.short;
-      const easyLegs = lighter && (hasRole(t, 'long') || (t.type === 'strength' && recovery.day >= 3));
+      const easyLegs = lighter && (hasRole(t, 'long') || (t.type === 'strength' && recovery.day >= 3 && !recovery.calm));
       if (!easyLegs) {
-        findings.push({ rule: 'AFTER-GOAL', date: s.scheduledDate, sessionIds: [s.id], subjectId: s.id, level: level(s), message: `${name} ${recovery.day} ${recovery.day === 1 ? 'dag' : 'dagen'} na je wedstrijd, je herstelt nog (${day(s.scheduledDate)}).` });
+        findings.push({ rule: 'AFTER-GOAL', date: s.scheduledDate, sessionIds: [s.id], subjectId: s.id, level: level(s), message: `${name} ${recovery.day} ${recovery.day === 1 ? 'dag' : 'dagen'} na je ${recovery.noun}, je herstelt nog (${day(s.scheduledDate)}).` });
       }
     }
 
@@ -392,7 +417,9 @@ export function validateWeeks(rawInput: CheckInput, onlyWeeks?: Set<string>): Fi
     // the subject unless only the earlier one may be moved.
     for (const c of findHeavyConflicts(s.id, t, s.scheduledDate, around(s.scheduledDate, 4), byId, recentLogs)) {
       if (idIsTestOrRace(c.templateId, byId)) continue; // TEST-FRESH and AFTER-TEST cover the test
-      if (c.scheduledDate > s.scheduledDate || (c.scheduledDate === s.scheduledDate && c.id < s.id)) continue;
+      // Twee op dezelfde dag: de kracht verschuift voor de loop, daarna op soort en pas dan op id, zodat het onderwerp
+      // niet van een willekeurig id afhangt (anders was Akkoord op een afsluiting soms stale).
+      if (c.scheduledDate > s.scheduledDate || (c.scheduledDate === s.scheduledDate && sameDayFirst(c, s, byId))) continue;
       if (leave.inTrek(s) && leave.inTrek(c)) continue; // the days of one trek follow each other on purpose
       // Soft rest after a tocht: the short version of a heavy leg day may stand 48 hours after a walking day of the tocht.
       if (input.trekRest !== 'strict' && leave.inTrek(c) && c.scheduledDate < s.scheduledDate && daysBetween(c.scheduledDate, s.scheduledDate) >= 2 && t.type === 'strength' && isLegHeavyTemplate(t) && !!t.durationVariants.short && s.plannedMinutes === t.durationVariants.short) continue;
@@ -666,6 +693,13 @@ export function repairWeeks(input: CheckInput): RepairResult {
       repairs.push({ sessionId: subject.id, rule: next.rule, from: subject.scheduledDate, to: subject.scheduledDate, removed: true });
       continue;
     }
+    if (next.rule === 'AFTER-GOAL' && next.afterRest) {
+      // A rest day after a closing: to another day of that week outside the rest; else it goes.
+      if (relocate(subject, next.rule)) continue;
+      sessions = sessions.filter((s) => s.id !== subject.id);
+      repairs.push({ sessionId: subject.id, rule: next.rule, from: subject.scheduledDate, to: subject.scheduledDate, removed: true, reason: `je rust na je ${afterGoal(input, subject.scheduledDate)?.noun ?? 'doel'}` });
+      continue;
+    }
     if (next.rule === 'AFTER-GOAL') {
       // Another day of that week outside the recovery; else lighter: the short version of a long
       // training or a leg day (on another day when it must), or a hard run as an easy one.
@@ -682,13 +716,21 @@ export function repairWeeks(input: CheckInput): RepairResult {
         }
         if (relocate(subject, next.rule, [], short)) continue;
       }
+      // Beenkracht in het rustige deel na een afsluiting: ook kort is te zwaar, dus hij gaat eruit (I-308). Het Akkoord
+      // op de afsluiting is het Akkoord hierop.
+      const window = afterGoal(input, subject.scheduledDate);
+      if (window?.calm && t.type === 'strength' && isLegHeavyTemplate(t)) {
+        sessions = sessions.filter((s) => s.id !== subject.id);
+        repairs.push({ sessionId: subject.id, rule: next.rule, from: subject.scheduledDate, to: subject.scheduledDate, removed: true, reason: `je herstelt nog van je ${window.noun}` });
+        continue;
+      }
       if (isHardRun(t) && t.id !== EASY_ID && byId.has(EASY_ID)) {
         // Marked, so the hard training comes back when the goal moves or goes (restoreAfterGoal below).
         const mark = { templateId: subject.templateId, date: afterGoal(input, subject.scheduledDate)?.date ?? '' };
         const easy = sessions.map((x) => (x.id === subject.id ? { ...x, templateId: EASY_ID, ...(mark.date ? { afterGoal: mark } : {}) } : x));
         if (judge([subject.scheduledDate])(easy)) {
           sessions = easy;
-          repairs.push({ sessionId: subject.id, rule: next.rule, from: subject.scheduledDate, to: subject.scheduledDate, reason: 'je herstelt nog van je wedstrijd, daarom een rustige loop in plaats van een harde training' });
+          repairs.push({ sessionId: subject.id, rule: next.rule, from: subject.scheduledDate, to: subject.scheduledDate, reason: `je herstelt nog van je ${afterGoal(input, subject.scheduledDate)?.noun ?? 'wedstrijd'}, daarom een rustige loop in plaats van een harde training` });
         }
       }
       continue;
@@ -774,7 +816,7 @@ export const REPAIR_REASON: Record<RepairRule, string> = {
   'HARD-DAYS': 'niet te veel harde dagen in een week',
   'TEST-DAY': 'niets zwaars op de dag van een test of wedstrijd',
   'AFTER-TEST': 'de dag na een test of wedstrijd niets zwaars',
-  'AFTER-GOAL': 'je herstelt nog van je wedstrijd: niets hards en geen zware beenkracht',
+  'AFTER-GOAL': 'je herstelt nog van je doel: niets hards en geen zware beenkracht',
   'LEG-SPACING': 'genoeg ruimte tussen zware dagen voor dezelfde spieren',
   'TEST-FRESH': 'frisse benen voor de test',
   'TEST-REST': 'genoeg rust voor de test',

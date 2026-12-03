@@ -124,6 +124,8 @@ interface HorizonRestore {
   newGoalIds: string[];
   // The program as it was, when the change wrote another one.
   program?: Program;
+  // The program as the change left it: undo puts `program` back only while it is still this one (I-306b).
+  programAfter?: Program;
   // The active strength block as it was, when the change moved it along with a new week.
   strategies?: StrengthProgramStrategy[];
 }
@@ -531,9 +533,10 @@ export async function applyHorizonPlanNow(plan: HorizonPlan, deps: HorizonDeps =
   // Ongedaan maken ook terug, niet alleen bij een voorstel dat een programma meegeeft (Lookout ronde 10).
   const programNow = (await ProgramsRepo.getAll())[0];
   const programWas = snap.programs[0];
-  const restore = !snap.restore.program && programWas && programNow && JSON.stringify(programNow) !== JSON.stringify(programWas)
+  const base = !snap.restore.program && programWas && programNow && JSON.stringify(programNow) !== JSON.stringify(programWas)
     ? { ...snap.restore, program: programWas }
     : snap.restore;
+  const restore = base.program && programNow ? { ...base, programAfter: programNow } : base;
   return { status: before.length + addedIds.length > 0 ? 'applied' : 'unchanged', before, addedIds, restore };
 }
 

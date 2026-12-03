@@ -60,3 +60,24 @@ describe('"Na je hoofddoel" wijzigen: een voorstel als het doel al voorbij is', 
     expect(afterMainGoalChange([gr5], ladder, '2027-09-15', planned, logs, 'stop', 'stop').proposal).toBe(false);
   });
 });
+
+// I-307 (Doel afsluiten fase 2): een afgesloten hoofddoel is geen einddag meer. Na Niets plannen of Nieuw doel eindigt
+// het plan de dag na het herstel (`closing.recovery.until`); Fit blijven (een richting na de afsluiting) heft dat op.
+describe('planEndDay na een afsluiting', () => {
+  const closed = (next: 'stop' | 'goal' | 'direction' | 'later'): TrainingGoal => ({
+    ...gr5, status: 'completed',
+    closing: { outcome: 'done', closedAt: '2027-08-02T08:00:00.000Z', next, recovery: { from: '2027-08-02', noHardUntil: '2027-08-04', until: '2027-08-08' } },
+  });
+  it('Niets plannen en Nieuw doel: het plan eindigt de dag na het herstel', () => {
+    expect(planEndDay([closed('stop')], ladder, '2027-08-03')).toBe('2027-08-09');
+    expect(planEndDay([closed('goal')], ladder, '2027-08-03')).toBe('2027-08-09');
+  });
+  it('Fit blijven: geen einde, de richting plant verder', () => {
+    expect(planEndDay([closed('direction')], ladder, '2027-08-03')).toBeUndefined();
+    expect(planEndDay([closed('stop')], ladder, '2027-08-03', 'stop', { directionStart: '2027-08-09' })).toBeUndefined();
+  });
+  it('een nieuw actief doel neemt het over', () => {
+    const next: TrainingGoal = { ...gr5, id: 'n', status: 'active', targetDate: '2027-10-10' };
+    expect(planEndDay([closed('stop'), next], [{ ...ladder[0], goalId: 'n' }], '2027-08-03')).toBe('2027-10-10');
+  });
+});

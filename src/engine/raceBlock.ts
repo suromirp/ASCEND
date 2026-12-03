@@ -59,7 +59,8 @@ import { templateSport } from './sports';
 import { idHasRole } from './templateRoles';
 import { effectivePriority, isPlanned, goalDetailsOf, goalKindOf, goalRecoveryDays, goalTaperDays, goalPlanRole, isRaceGoal, type GoalPlanRole } from './goalLabels';
 import type { GoalPriority } from '../models/goals';
-import { recoversAfterClosing } from './goalClosingState';
+import { closingRecoveryOf, isTrekClosing, recoversAfterClosing } from './goalClosingState';
+import { RECOVERY_REST_DAYS } from './raceWindow';
 import { calmLongRunCap, calmTemplateFor, calmWeekOf, currentCalmStart } from './calmStart';
 
 // Waar het label van een doel en de oude rol gelezen worden staat in goalLabels.ts.
@@ -146,14 +147,36 @@ export function raceBlocks(goals: TrainingGoal[], mainGoalId: string | undefined
     });
 }
 
+// The recovery after a goal, for the week check (rule AFTER-GOAL) and the short versions below. `days` days after
+// `date` without a hard training and without heavy leg strength. After a closing (Doel afsluiten, fase 2) it runs to
+// the end of the recovery (`until`), with `restDays` of rest first and the noun of the goal for the message.
+export interface AfterGoalWindow {
+  date: string;
+  days: number;
+  // Rust: dag 1 tot en met deze dag alleen een hersteltraining of wandelen (engine/dayRules.ts, oorzaak recovery).
+  restDays?: number;
+  // Rustig: tot en met deze dag ook geen korte beenkracht (4.4 stuk 2); daarna het stuk Terug, waar die wel mag.
+  calmDays?: number;
+  // Wedstrijd, tocht of doel, voor de melding.
+  noun?: 'wedstrijd' | 'tocht' | 'doel';
+}
+
 // The recovery after a race (rule AFTER-GOAL in engine/weekValidator.ts), kept apart from the blocks:
 // a block stops existing the day after its race, but the recovery runs on for the days of its kind.
 // Only goals that really were in the plan count (a Top, a Voortop, or a Verkenning you chose yourself),
-// until the last recovery day has passed. A goal you closed (Doel afsluiten) keeps its window when you really
-// started (goalClosingState.ts#recoversAfterClosing); otherwise closing it would drop the recovery on the replan.
-export function afterGoalWindows(goals: TrainingGoal[], mainGoalId: string | undefined, anchor: string | undefined, today: string): { date: string; days: number }[] {
-  const out: { date: string; days: number }[] = [];
+// until the last recovery day has passed. A goal you closed (Doel afsluiten) with a recovery on its closing
+// (goalClosingState.ts#closingRecoveryOf) gets the whole period, also the main goal and also a tocht: rest, calm and
+// back until `until`. Without a closing the window stays exactly what it was.
+export function afterGoalWindows(goals: TrainingGoal[], mainGoalId: string | undefined, anchor: string | undefined, today: string): AfterGoalWindow[] {
+  const out: AfterGoalWindow[] = [];
   for (const g of goals) {
+    const closed = closingRecoveryOf(g);
+    if (closed) {
+      if (closed.until < today) continue;
+      const date = addDays(closed.from, -1);
+      out.push({ date, days: daysBetween(date, closed.until), restDays: RECOVERY_REST_DAYS, calmDays: daysBetween(date, closed.noHardUntil), noun: isTrekClosing(g) ? 'tocht' : isRaceGoal(g) ? 'wedstrijd' : 'doel' });
+      continue;
+    }
     if (!recoversAfterClosing(g) || !g.targetDate || !isRaceGoal(g) || g.id === mainGoalId || goalPlanRole(g, mainGoalId) === 'main') continue;
     if (anchor && g.targetDate >= anchor) continue;
     if (!isPlanned(g, mainGoalId)) continue;
@@ -161,6 +184,17 @@ export function afterGoalWindows(goals: TrainingGoal[], mainGoalId: string | und
     if (days > 0 && g.targetDate >= addDays(today, -days)) out.push({ date: g.targetDate, days });
   }
   return out;
+}
+
+// The short versions after a closing (Doel afsluiten 4.4, rustig en terug): from the day after the rest to the end of
+// the recovery every training of the system in its short version, the same way as the taper before a race below
+// (`taperStart`). The rest days themselves are the week check's (rule AFTER-GOAL, dayRules cause recovery).
+function recoveryShort(s: PlannedSession, current: PlannedSession, windows: readonly AfterGoalWindow[]): boolean {
+  return windows.some((w) => {
+    if (w.restDays === undefined) return false;
+    const d = daysBetween(w.date, s.scheduledDate);
+    return d > w.restDays && d <= w.days;
+  }) && current.status === 'planned';
 }
 
 // What a week looks like for the quality rule: how many runs it has (all of
@@ -260,6 +294,8 @@ export function applyRaceBlocks(
   // Every planned session, also the logged, past and skipped ones: the runs
   // of a week are counted over all of them. Without it, over `open`.
   all?: PlannedSession[],
+  // The recovery after goals (afterGoalWindows): after a closing the short versions until its end.
+  after?: readonly AfterGoalWindow[],
 ): RaceBlockChanges {
   const byId = new Map(templates.map((t) => [t.id, t]));
   if (!byId.has(TEMPO_TEMPLATE_ID) || !byId.has(RACE_TEMPLATE_ID) || !byId.has(TEST_TEMPLATE_ID)) return { update: [], add: [], remove: [] };
@@ -355,6 +391,18 @@ export function applyRaceBlocks(
       if (s.scheduledDate === addDays(b.raceDate, 1) && idHasRole(current.templateId, 'long', byId) && short && current.plannedMinutes !== short) {
         update.set(s.id, { ...current, plannedMinutes: short });
       }
+    }
+  }
+  const closings = (after ?? []).filter((w) => w.restDays !== undefined);
+  if (closings.length > 0) {
+    const removed = new Set(remove.map((r) => r.id));
+    for (const s of open) {
+      if (!free(s) || removed.has(s.id) || s.templateId === RACE_TEMPLATE_ID) continue;
+      const current = update.get(s.id) ?? s;
+      const t = byId.get(current.templateId);
+      const short = t?.durationVariants.short;
+      if (!t || t.type === 'recovery' || !short || !recoveryShort(s, current, closings)) continue;
+      if (current.plannedMinutes === undefined || current.plannedMinutes > short) update.set(s.id, { ...current, plannedMinutes: short });
     }
   }
   const gone = new Set(remove.map((r) => r.id));

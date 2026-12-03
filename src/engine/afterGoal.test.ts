@@ -193,3 +193,41 @@ describe('de weekcontrole zet een zware beendag niet op een dag die een andere z
     expect(gap(r.sessions)).toBeGreaterThanOrEqual(gap(layout()));
   });
 });
+
+// Doel afsluiten fase 2: het herstel uit de afsluiting (engine/raceBlock.ts afterGoalWindows) met rustdagen, een rustig
+// stuk en het woord van het doel. Een tocht die zaterdag 24 oktober eindigt: rust op 25 en 26 oktober, rustig tot en met
+// 28 oktober, herstel tot en met 1 november.
+describe('AFTER-GOAL: het herstel na een afgesloten doel', () => {
+  const closing = [{ date: '2026-10-25', days: 7, restDays: 2, calmDays: 3, noun: 'tocht' as const }];
+  const go = (list: PlannedSession[]) => repairWeeks(input(list, { afterGoals: closing, dailyTimeBudget }));
+  const rest = (list: PlannedSession[]) => validateWeeks(input(list, { afterGoals: closing })).filter((f) => f.rule === 'AFTER-GOAL' && f.afterRest);
+
+  it('op een rustdag staat alleen een hersteltraining of wandelen, met het woord tocht', () => {
+    const list = rest(sessions);
+    expect(list.map((f) => f.subjectId)).toEqual([`${MONDAY}-0`, `${MONDAY}-1`]);
+    expect(list[0].message).toBe('Rustige duurloop 1 dag na je tocht, dan rust je (ma 26-10).');
+    const walk = set(sessions, `${MONDAY}-0`, { templateId: 'tpl_herstel' });
+    expect(rest(walk).map((f) => f.subjectId)).toEqual([`${MONDAY}-1`]);
+  });
+
+  it('wat op een rustdag staat schuift uit het herstel van die dagen, of valt weg', () => {
+    const r = go(sessions);
+    expect(rest(r.sessions)).toEqual([]);
+    for (const id of [`${MONDAY}-0`, `${MONDAY}-1`]) {
+      const fix = r.repairs.find((x) => x.rule === 'AFTER-GOAL' && x.sessionId === id)!;
+      expect(fix.removed ? fix.reason : fix.to > '2026-10-27').toBeTruthy();
+      if (fix.removed) expect(fix.reason).toBe('je rust na je tocht');
+    }
+  });
+
+  it('zware beenkracht in het rustige stuk valt weg (I-308), met het woord tocht', () => {
+    const r = go(sessions);
+    expect(r.repairs.find((x) => x.sessionId === `${MONDAY}-2`)).toMatchObject({ removed: true, reason: 'je herstelt nog van je tocht' });
+    expect(r.sessions.some((s) => s.id === `${MONDAY}-2` && s.scheduledDate <= '2026-10-28')).toBe(false);
+  });
+
+  it('een wedstrijd zonder afsluiting houdt het oude herstel, zonder rustdagen', () => {
+    expect(found(withRace).some((f) => f.afterRest)).toBe(false);
+    expect(found(withRace).every((f) => f.message.includes('na je wedstrijd') || !f.message.includes('na je'))).toBe(true);
+  });
+});
