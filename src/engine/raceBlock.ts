@@ -172,9 +172,13 @@ export function afterGoalWindows(goals: TrainingGoal[], mainGoalId: string | und
   for (const g of goals) {
     const closed = closingRecoveryOf(g);
     if (closed) {
-      if (closed.until < today) continue;
       const date = addDays(closed.from, -1);
-      out.push({ date, days: daysBetween(date, closed.until), restDays: RECOVERY_REST_DAYS, calmDays: daysBetween(date, closed.noHardUntil), noun: isTrekClosing(g) ? 'tocht' : isRaceGoal(g) ? 'wedstrijd' : 'doel' });
+      // Tot en met de zondag van die week: een richting of nieuw doel begint de maandag erna (directionStartAfter),
+      // dus de dagen tussen until en die maandag horen bij het stuk Terug (Warden, fase 2), anders staat daar een
+      // gewone lange loop zonder kap.
+      const end = addDays(mondayOfWeek(closed.until), 6);
+      if (end < today) continue;
+      out.push({ date, days: daysBetween(date, end), restDays: RECOVERY_REST_DAYS, calmDays: daysBetween(date, closed.noHardUntil), noun: isTrekClosing(g) ? 'tocht' : isRaceGoal(g) ? 'wedstrijd' : 'doel' });
       continue;
     }
     if (!recoversAfterClosing(g) || !g.targetDate || !isRaceGoal(g) || g.id === mainGoalId || goalPlanRole(g, mainGoalId) === 'main') continue;

@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { repairWeeks, validateWeeks, type CheckInput } from './weekValidator';
+import { REPAIR_REASON, repairWeeks, validateWeeks, type CheckInput } from './weekValidator';
+import { afterGoalWindows } from './raceBlock';
+import type { TrainingGoal } from '../models/goals';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { PlannedSession } from '../models/training';
 import { addDays, daysBetween, mondayOfWeek } from '../utils/dates';
@@ -229,5 +231,42 @@ describe('AFTER-GOAL: het herstel na een afgesloten doel', () => {
   it('een wedstrijd zonder afsluiting houdt het oude herstel, zonder rustdagen', () => {
     expect(found(withRace).some((f) => f.afterRest)).toBe(false);
     expect(found(withRace).every((f) => f.message.includes('na je wedstrijd') || !f.message.includes('na je'))).toBe(true);
+  });
+});
+
+// Warden fase 2 (Mag): kracht op een rustdag valt weg in plaats van te schuiven, niets schuift naar een rustdag, en de
+// reden zonder eigen tekst zegt het woord van het doel (ook in een voorstel voor vrije dagen, leaveProposal.ts).
+describe('AFTER-GOAL na een afsluiting: kracht eruit, nooit naar een rustdag, het juiste woord', () => {
+  const closing = [{ date: '2026-10-25', days: 7, restDays: 2, calmDays: 3, noun: 'tocht' as const }];
+  const go = (list: PlannedSession[], goals: CheckInput['afterGoals'] = closing) => repairWeeks(input(list, { afterGoals: goals, dailyTimeBudget }));
+  const restDays = ['2026-10-26', '2026-10-27'];
+
+  it('kracht op een rustdag valt weg, een loop schuift', () => {
+    const r = go(sessions);
+    expect(r.repairs.find((x) => x.sessionId === `${MONDAY}-1`)).toMatchObject({ removed: true, reason: 'je rust na je tocht' });
+    expect(r.repairs.find((x) => x.sessionId === `${MONDAY}-0`)?.removed).toBeUndefined();
+  });
+
+  it('geen training van het systeem komt op een rustdag terecht', () => {
+    const r = go(sessions);
+    expect(r.sessions.filter((s) => restDays.includes(s.scheduledDate) && s.templateId !== 'tpl_herstel')).toEqual([]);
+  });
+
+  it('een reparatie zonder eigen reden zegt tocht; een gewone wedstrijd houdt wedstrijd', () => {
+    for (const x of go(sessions).repairs.filter((x) => x.rule === 'AFTER-GOAL')) expect(x.reason ?? '', x.sessionId).not.toContain('wedstrijd');
+    expect(REPAIR_REASON['AFTER-GOAL']).toContain('je wedstrijd');
+  });
+});
+
+describe('afterGoalWindows: het herstel loopt in de planner tot en met de zondag', () => {
+  it('until op vrijdag: de dagen tot de maandag van Fit blijven horen bij het stuk Terug', () => {
+    const goal = {
+      id: 'g', name: '10 km', createdAt: '', updatedAt: '', status: 'completed', targetDate: '2027-03-13',
+      requirements: [{ id: 'd', kind: 'distance', scope: 'SINGLE_SESSION', target: { amount: 10, unit: 'km' } }],
+      closing: { outcome: 'done', closedAt: '2027-03-14T08:00:00.000Z', next: 'direction', recovery: { from: '2027-03-14', noHardUntil: '2027-03-16', until: '2027-03-19' } },
+    } as unknown as TrainingGoal;
+    const [w] = afterGoalWindows([goal], undefined, undefined, '2027-03-14');
+    expect(addDays(w.date, w.days)).toBe('2027-03-21');
+    expect(afterGoalWindows([goal], undefined, undefined, '2027-03-22')).toEqual([]);
   });
 });

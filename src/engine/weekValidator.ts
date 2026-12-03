@@ -538,6 +538,12 @@ export const findingKey = key;
 export function repairWeeks(input: CheckInput): RepairResult {
   const { byId, logged, until } = context(input);
   const level = (s: PlannedSession) => lockLevel(s, logged, input.today);
+  // AFTER-GOAL zonder eigen reden: na een afsluiting het woord van dat doel (tocht, doel), anders blijft het wedstrijd.
+  const withNoun = (list: Repair[]): Repair[] => list.map((r) => {
+    if (r.rule !== 'AFTER-GOAL' || r.reason) return r;
+    const noun = afterGoal(input, r.from)?.noun;
+    return noun && noun !== 'wedstrijd' ? { ...r, reason: REPAIR_REASON['AFTER-GOAL'].replace('je wedstrijd', `je ${noun}`) } : r;
+  });
   // What the check may change: the system's own sessions, except a leg day
   // the race block swapped for a test or tempo run (raceBlock marker). That
   // swap is the race block's to keep or undo; moving it here would make the
@@ -595,7 +601,9 @@ export function repairWeeks(input: CheckInput): RepairResult {
       .filter((d) => d !== subject.scheduledDate && d >= input.today && d <= until && (!input.goalDay || d < input.goalDay) && !(input.raceDays ?? []).includes(d) && isoWeekday(d) !== input.restDay && !isBlockedDay(d) && (!leaveActive || hasRoom(d, subject)))
       .sort((a, b) => Math.abs(daysBetween(subject.scheduledDate, a)) - Math.abs(daysBetween(subject.scheduledDate, b)) || a.localeCompare(b))
       // Moving for a holiday or a tocht: not right before or after its own next time; then it goes.
-      .filter((d) => !((rule === 'LEAVE-OFF' || rule === 'LEAVE-LIGHT') && input.leaveCrowding !== 'shift' && crowdsOwnNext(subject, d, sessions, byId)));
+      .filter((d) => !((rule === 'LEAVE-OFF' || rule === 'LEAVE-LIGHT') && input.leaveCrowding !== 'shift' && crowdsOwnNext(subject, d, sessions, byId)))
+      // Nooit naar een rustdag na een afsluiting (alleen een hersteltraining of wandelen; daar valt het anders weg).
+      .filter((d) => t.type === 'recovery' || !(input.afterGoals ?? []).some((g) => g.restDays !== undefined && daysBetween(g.date, d) >= 1 && daysBetween(g.date, d) <= g.restDays));
     // Its own place in the week first (a test goes where the easy run is).
     const slotDay = input.slotDays?.get(patternSlotOf(subject.templateId));
     if (slotDay) candidates.sort((a, b) => Number(isoWeekday(b) === slotDay) - Number(isoWeekday(a) === slotDay));
@@ -654,7 +662,7 @@ export function repairWeeks(input: CheckInput): RepairResult {
       .filter((f) => f.rule !== 'NO-GYM' && f.rule !== 'ILL')
       .filter((f) => (((f.level === 3 || (f.level === 1 && yours.has(f.subjectId))) && movable(byIdNow.get(f.subjectId)!)) || ((f.level === 1 || f.level === 2) && f.rule === 'TEST-FRESH' && !findings.some((o) => o !== f && o.subjectId === f.subjectId))) && !tried.has(key(f)))
       .sort((a, b) => RULE_ORDER.indexOf(a.rule) - RULE_ORDER.indexOf(b.rule) || a.date.localeCompare(b.date))[0];
-    if (!next) return { sessions, repairs, remaining: findings };
+    if (!next) return { sessions, repairs: withNoun(repairs), remaining: findings };
     tried.add(key(next));
     const subject = sessions.find((s) => s.id === next.subjectId)!;
     const t = byId.get(subject.templateId);
@@ -694,8 +702,10 @@ export function repairWeeks(input: CheckInput): RepairResult {
       continue;
     }
     if (next.rule === 'AFTER-GOAL' && next.afterRest) {
-      // A rest day after a closing: to another day of that week outside the rest; else it goes.
-      if (relocate(subject, next.rule)) continue;
+      // A rest day after a closing: to another day of that week outside the rest; else it goes. Strength goes at once:
+      // the recovery week keeps its other strength, and moved it can end up on a day that already has strength
+      // (Warden, fase 2: liever eruit).
+      if (t.type !== 'strength' && relocate(subject, next.rule)) continue;
       sessions = sessions.filter((s) => s.id !== subject.id);
       repairs.push({ sessionId: subject.id, rule: next.rule, from: subject.scheduledDate, to: subject.scheduledDate, removed: true, reason: `je rust na je ${afterGoal(input, subject.scheduledDate)?.noun ?? 'doel'}` });
       continue;
@@ -797,7 +807,7 @@ export function repairWeeks(input: CheckInput): RepairResult {
       repairs.push({ sessionId: subject.id, rule: next.rule, from: subject.scheduledDate, to: subject.scheduledDate, removed: true, reason: legAndTrekReason(subject.scheduledDate > trekPartner.scheduledDate) });
     }
   }
-  return { sessions, repairs, remaining: validateWeeks({ ...input, sessions }) };
+  return { sessions, repairs: withNoun(repairs), remaining: validateWeeks({ ...input, sessions }) };
 }
 
 // --- what changed, in words ----------------------------------------------------------
@@ -816,7 +826,7 @@ export const REPAIR_REASON: Record<RepairRule, string> = {
   'HARD-DAYS': 'niet te veel harde dagen in een week',
   'TEST-DAY': 'niets zwaars op de dag van een test of wedstrijd',
   'AFTER-TEST': 'de dag na een test of wedstrijd niets zwaars',
-  'AFTER-GOAL': 'je herstelt nog van je doel: niets hards en geen zware beenkracht',
+  'AFTER-GOAL': 'je herstelt nog van je wedstrijd: niets hards en geen zware beenkracht',
   'LEG-SPACING': 'genoeg ruimte tussen zware dagen voor dezelfde spieren',
   'TEST-FRESH': 'frisse benen voor de test',
   'TEST-REST': 'genoeg rust voor de test',

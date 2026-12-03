@@ -730,7 +730,7 @@ sessies=66
 2027-03-16 tpl_upper_a planned - 45 eff=75 kg=-
 2027-03-18 tpl_easy_run planned - 20 eff=55 kg=-
 2027-03-18 tpl_lower_a planned - 45 eff=75 kg=-
-2027-03-21 tpl_long_run planned - - eff=95 kg=-
+2027-03-21 tpl_long_run planned - 45 eff=95 kg=-
 2027-03-22 tpl_herstel planned - - eff=45 kg=-
 2027-03-23 tpl_upper_a planned - - eff=75 kg=-
 2027-03-24 tpl_lower_a planned - - eff=75 kg=-
@@ -800,12 +800,11 @@ exports[`golden: de planning van vaste situaties > G: als A, de dag na de tocht 
 3 phase_3 BERGCAPACITEIT weken=4
 4 phase_4 EXPEDITIEKLAAR weken=4
 5 phase_onderhoud ONDERHOUD weken=36
-sessies=7
+sessies=6
 2027-07-26 tpl_herstel planned - - eff=45 kg=-
 2027-07-28 tpl_upper_b planned - 45 eff=75 kg=-
 2027-07-29 tpl_easy_run planned - 20 eff=35 kg=-
-2027-07-30 tpl_lower_a planned - 45 eff=75 kg=-
-2027-07-30 tpl_upper_a planned - 45 eff=75 kg=-
+2027-07-29 tpl_lower_a planned - 45 eff=75 kg=-
 2027-07-31 tpl_easy_run planned - 20 eff=35 kg=-
 2027-08-01 tpl_long_run planned - 45 eff=59 kg=-"
 `;

@@ -7,6 +7,10 @@ Status: aangenomen
 
 Na Akkoord op het afsluiten van een doel plant de planner het herstel uit `closing.recovery`: dag 1 en 2 rust (alleen een hersteltraining of wandelen), rustig tot en met `noHardUntil` (niets hards, geen zware beenkracht), en terug tot en met `until` (korte versies, niets erbij, geen inhaal, geen testloop). Daarna kies je weer: Nieuw doel, Fit blijven (vanaf de maandag na het herstel, met de golven in hetzelfde Akkoord) of Niets plannen (het plan eindigt op `until`).
 
+Eenmalig en klein: een afsluiting met Niet nu (`later`) uit fase 1 (live sinds 3 december, dus hoogstens 14 dagen herstel) krijgt bij deze update zonder voorstel het herstel via de gewone planningsronde. De einddag blijft zoals hij was. Dat is aanvaard (Warden, Mag): het gaat om weinig dagen, en het herstel stond al als advies in het blad.
+
+Het herstel in de planner loopt tot en met de zondag van de week van `until`: een richting of nieuw doel begint de maandag erna, dus de dagen daartussen horen bij het stuk Terug (korte versies, niets zwaars). Kracht die op een rustdag staat valt weg in plaats van te schuiven, en niets schuift naar een rustdag.
+
 ## Reden
 
 Fase 1 gaf het herstel alleen als advies, terwijl de planner gewoon doorplande. Met het herstel als oorzaak `recovery` in `dayRules` (na de afbouw) zegt één regel wat er op een hersteldag mag; de weekcontrole (AFTER-GOAL) en het raceblok lezen hetzelfde venster. Fit blijven en Niets plannen kunnen terug, omdat het blad nu laat zien wat er verandert.
