@@ -24,6 +24,7 @@ import { GoalMenuSheet } from '../components/ascend/GoalMenuSheet';
 import { EarlierGoalsSheet, type EarlierClosing } from '../components/ascend/EarlierGoalsSheet';
 import { useGoalClosing } from '../components/ascend/useGoalClosing';
 import { closingLogOffer, closingRecoveryLine, closingResultLine } from '../engine/goalClosing';
+import { closingRecoveries } from '../engine/goalClosingState';
 import { useGoalViews } from '../components/ascend/useGoalViews';
 import { listedGoals, marathonSettingsFor, moveGoal, moveOutcome, seasonStrip, stepAvailability, type MoveResult } from '../engine/goalList';
 import { needsFirstPlan } from '../engine/freshStart';
@@ -223,11 +224,12 @@ export function AscendPage() {
     () => (emptyList && !emptyInstall
       ? yourWeek({
           settings, goals: listed.map((l) => l.goal), milestones: ladder, logs: sessionLogs, templates, plannedSessions, today,
+          recoveries: closingRecoveries(trainingGoals),
           plannedRest: plannedRestFor({ plannedSessions, templates, logs: sessionLogs, program, settings, today }),
           startBudgets: startBudgetsFor({ plannedSessions, templates, program, settings, today }),
         })
       : undefined),
-    [emptyList, emptyInstall, settings, listed, ladder, sessionLogs, templates, plannedSessions, today, program],
+    [emptyList, emptyInstall, settings, listed, trainingGoals, ladder, sessionLogs, templates, plannedSessions, today, program],
   );
   const plain = emptyList && !week;
   // De terugblik na een golf, alleen zonder doel en de eerste tien dagen van een nieuwe golf.

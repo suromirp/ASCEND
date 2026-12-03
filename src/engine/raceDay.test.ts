@@ -68,6 +68,11 @@ describe('wanneer het blad er is', () => {
     expect(raceDayMoment([goal()], '2027-03-21')).toBeUndefined();
   });
 
+  it('al afgesloten met het blad: de dag erna geen terugblik, de uitslag staat op Ascend', () => {
+    const closed = { ...goal({ status: 'completed' }), closing: { outcome: 'done', minutes: 49, next: 'later', closedAt: '2027-03-20T12:00:00.000Z' } } as TrainingGoal;
+    expect(raceDayMoment([closed], '2027-03-21')).toBeUndefined();
+  });
+
   it('een doel dat geen 10 km is: niets', () => {
     expect(raceDayMoment([goal({ km: 5 })], RACE)).toBeUndefined();
     expect(raceDayMoment([goal({ km: 21.1 })], RACE)).toBeUndefined();

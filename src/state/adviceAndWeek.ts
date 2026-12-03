@@ -36,6 +36,7 @@ import { planEndDay } from '../engine/programLayout';
 import { planDirection } from '../engine/direction';
 import { mountainStillPlanned, noGoalWavesAdvice } from '../engine/noGoalWaves';
 import { closingSilencesWaves } from '../engine/goalClosing';
+import { closingRecoveries } from '../engine/goalClosingState';
 import { beginnerLadderAdvice } from '../engine/beginnerLadderOffer';
 import { rankFocusGaps } from '../engine/extraRun';
 import { raceBlocks, afterGoalWindows } from '../engine/raceBlock';
@@ -205,6 +206,7 @@ export function useAdviceAndWeek(deps: {
         extraSession: extraSessionContext,
         tentPack: tentPackProposal(trainingGoals, new Set(goalMilestones.map((m) => m.goalId))),
         raceGoals: extraSessionContext.races,
+        closingRecoveries: closingRecoveries(trainingGoals),
         // Dezelfde sleuteltraining als de regel op Ascend (engine/keySession.ts).
         keyFocus: keyFocusOf(trainingGoals, goalMilestones, todayISO(), { direction: settings.direction }),
         weather: weather.forecast && showWeatherSwap(settings.overviews) ? { forecast: weather.forecast, now: new Date(), leave: settings.leavePeriods } : undefined,

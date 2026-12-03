@@ -161,6 +161,8 @@ export interface AdviceInputs {
   // The races that are a tussendoel (engine/raceBlock.ts), with their target
   // time: the goal time is held against the test (rule TARGET-TIME).
   raceGoals?: RaceBlock[];
+  // Het herstel na een afgesloten doel (engine/goalClosingState.ts#closingRecoveries): niets inhalen, geen testloop.
+  closingRecoveries?: readonly { from: string; until: string }[];
   // The forecast for your place and the moment it is read at (engine/weather.ts,
   // rule WEATHER-SWAP). Absent without a place or before the first fetch.
   weather?: { forecast: WeatherForecast; now: Date; leave?: LeavePeriod[] };
@@ -232,9 +234,11 @@ export function raceWeekGuard(inputs: Pick<AdviceInputs, 'asOf' | 'plannedSessio
 }
 
 // De herstelweek na een race (de dag na tot en met zeven dagen na): niets inhalen, ook geen training uit de afbouw
-// (backlog R, engine/raceWindow.ts#afterRaceGuard). Naast raceWeekGuard, die alleen vooruit kijkt.
-export function recoveryWeekGuard(inputs: Pick<AdviceInputs, 'asOf' | 'plannedSessions' | 'templates'>): boolean {
-  return afterRaceGuard(inputs.asOf, raceDatesOf(inputs.plannedSessions, inputs.templates));
+// (backlog R, engine/raceWindow.ts#afterRaceGuard). Naast raceWeekGuard, die alleen vooruit kijkt. Ook zolang het
+// herstel van een afgesloten doel loopt, met de dagen van de afsluiting (ook 14 of 21).
+export function recoveryWeekGuard(inputs: Pick<AdviceInputs, 'asOf' | 'plannedSessions' | 'templates' | 'closingRecoveries'>): boolean {
+  return afterRaceGuard(inputs.asOf, raceDatesOf(inputs.plannedSessions, inputs.templates))
+    || (inputs.closingRecoveries ?? []).some((r) => inputs.asOf >= r.from && inputs.asOf <= r.until);
 }
 
 // A day you are away for this training (engine/leave.ts#isAwayFor): a holiday or a tocht, or away without a gym for

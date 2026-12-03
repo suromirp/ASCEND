@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import { needsFirstPlan } from '../../engine/freshStart';
 import { listedGoals } from '../../engine/goalList';
+import { closingRecoveries } from '../../engine/goalClosingState';
 import { plannedRestFor, startBudgetsFor, yourWeek, type YourWeek } from '../../engine/yourWeek';
 import { todayISO } from '../../utils/dates';
 
@@ -14,7 +15,7 @@ export function useStandYourWeek(): YourWeek | undefined {
     const ladder = new Set(goalMilestones.map((m) => m.goalId));
     if (listedGoals(trainingGoals, ladder, today).length > 0) return undefined;
     return yourWeek({
-      settings, goals: [], milestones: ladder, logs: sessionLogs, templates, plannedSessions, today,
+      settings, goals: [], milestones: ladder, logs: sessionLogs, templates, plannedSessions, today, recoveries: closingRecoveries(trainingGoals),
       plannedRest: plannedRestFor({ plannedSessions, templates, logs: sessionLogs, program, settings, today }),
       startBudgets: startBudgetsFor({ plannedSessions, templates, program, settings, today }),
     });

@@ -61,7 +61,7 @@ export const GoalCard = forwardRef<HTMLDivElement, {
   // Voorbij en nog niet afgesloten: alleen de stand en de knop (ontwerp Doel afsluiten 4.2), geen meters en geen
   // sleuteltraining meer.
   const awaiting = timing.state === 'past' && !!onClosing;
-  const percent = readiness?.percent;
+  const percent = awaiting ? undefined : readiness?.percent;
   const change = readiness ? changeLabel(readiness.change) : undefined;
   const sentence = readiness?.sentence ?? (kind
     ? 'Nog niets te meten. Dat komt met trainingen die meetellen.'
@@ -87,7 +87,8 @@ export const GoalCard = forwardRef<HTMLDivElement, {
         }}
       >
         <div className="flex items-start gap-3">
-          <button type="button" onClick={onDetails} data-sheet-from className="shrink-0 text-left" aria-label={`${goal.name || 'Doel'}, alles over dit doel`}>
+          {/* Voorbij: geen ring, het percentage zegt niets meer (Pathfinder ronde 10). */}
+          {!awaiting && <button type="button" onClick={onDetails} data-sheet-from className="shrink-0 text-left" aria-label={`${goal.name || 'Doel'}, alles over dit doel`}>
             <Ring value={percent === undefined ? 0 : percent / 100} label={percent === undefined ? 'Nog niet te meten' : `Klaar voor je doel: ${percent}%`} size={72} stroke={7}>
               {percent === undefined ? (
                 <span className="font-sans text-base tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>-</span>
@@ -97,7 +98,7 @@ export const GoalCard = forwardRef<HTMLDivElement, {
                 </span>
               )}
             </Ring>
-          </button>
+          </button>}
           <div className="min-w-0 flex-1">
             <button type="button" onClick={onDetails} data-sheet-from className="block w-full min-h-[44px] text-left">
               {/* Het pijltje staat in de regel achter het laatste woord, zodat een lange naam het niet overlapt (360 px). */}
@@ -179,9 +180,9 @@ export const GoalCard = forwardRef<HTMLDivElement, {
       }}
     >
       <button type="button" onClick={onDetails} data-sheet-from className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 py-2 text-left" aria-label={`${goal.name || 'Doel'}, ${when.text}${percent === undefined ? '' : `, klaar voor je doel ${percent}%`}`}>
-        <Ring value={percent === undefined ? 0 : percent / 100} label={percent === undefined ? 'Nog niet te meten' : `Klaar voor je doel: ${percent}%`} size={40} stroke={4}>
+        {!awaiting && <Ring value={percent === undefined ? 0 : percent / 100} label={percent === undefined ? 'Nog niet te meten' : `Klaar voor je doel: ${percent}%`} size={40} stroke={4}>
           <span className="font-sans text-xs font-semibold leading-none tabular-nums" style={{ color: percent === undefined ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>{percent === undefined ? '-' : percent}</span>
-        </Ring>
+        </Ring>}
         <span className="min-w-0 flex-1">
           <span className="block truncate text-base leading-snug" style={{ color: 'var(--color-ink)' }}>{goal.name || 'Naamloos doel'}</span>
           <span className="block truncate text-sm tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
