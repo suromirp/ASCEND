@@ -91,7 +91,7 @@ export function useHorizonActions(deps: {
       settingsBefore: result.restore.settings,
       goalsBefore: result.restore.goals,
       goalsAdded: result.restore.newGoalIds,
-      ...(result.restore.program ? { programBefore: result.restore.program } : {}),
+      ...(result.restore.program ? { programBefore: result.restore.program, ...(result.restore.programAfter ? { programAfter: result.restore.programAfter } : {}) } : {}),
       ...(result.restore.strategies ? { strategiesBefore: result.restore.strategies } : {}),
       createdAt: now,
     });

@@ -42,7 +42,8 @@ import { activeStrengthStrategy } from '../engine/strengthProgram';
 import { applyPlanChangeItems } from '../engine/proposalEngine';
 import { askBeforeApplying } from '../engine/changeImpact';
 import { planEndDay } from '../engine/programLayout';
-import { dayRules } from '../engine/dayRules';
+import { dayRules, recoveryState } from '../engine/dayRules';
+import { closingRecoveries } from '../engine/goalClosingState';
 import { isTemplatePlannable, fixedFrequencySports, templateSport, type Sport } from '../engine/sports';
 import { strengthTrainingOn } from '../engine/strengthTraining';
 import { planKnows } from '../engine/dayRules';
@@ -128,12 +129,13 @@ export async function runWeeklyPrescriptionStep(asOf: string = todayISO()): Prom
   // Never a session on or after the main goal's own day (the plan ends the
   // day before; production: "Lange duurloop toegevoegd op zo 1 augustus
   // 2027", the GR5 start), nor next to a tussendoel's race on its day.
-  const anchorDay = planEndDay(goals, await GoalMilestonesRepo.getAll(), asOf, appSettings.afterMainGoal);
+  const anchorDay = planEndDay(goals, await GoalMilestonesRepo.getAll(), asOf, appSettings.afterMainGoal, appSettings);
   const raceDays = new Set(planned.filter((s) => s.templateId === 'tpl_race').map((s) => s.scheduledDate));
   // Ook niet op een dag waar de ene regel niets bij laat komen (engine/dayRules.ts, stap erbij): vakantie of tocht, een
   // periode zonder sportschool (eigenaar, 16 november: daar komt niets bij) en ziek of de opbouw na ziekte (I-67 gat 8
   // en 9). Een weghaling die bij zo'n toevoeging hoort, valt mee weg (engine/weeklyPrescriptionDiff.ts#changesOnAllowedDays).
-  const addRules = dayRules({ today: asOf, leave: appSettings.leavePeriods, illness: appSettings.illnessEpisodes });
+  // Ook niet in het herstel na een afgesloten doel (oorzaak recovery): daar komt niets bij, geen zware beenkracht (I-308).
+  const addRules = dayRules({ today: asOf, leave: appSettings.leavePeriods, illness: appSettings.illnessEpisodes, ...recoveryState(closingRecoveries(goals)) });
   // Een dag die al voorbij is (de regel zegt daar 'history') houdt het antwoord van voor I-67: alleen vakantie, tocht of
   // zonder sportschool houdt hem tegen, ziek niet.
   const addBlocked = (date: string) => {

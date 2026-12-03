@@ -66,8 +66,8 @@ export function useHorizonChange(): {
   const { applyHorizonPlan, planHorizonChange, plannedSessions, settings, leavePeriods, recentChange } = useAppData();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  // Ongedaan gemaakt (de melding met Ongedaan maken is weg): dan klopt "Opgeslagen" niet meer en gaat het mee weg
-  // (Lookout ronde 10).
+  // De melding met Ongedaan maken is weg, ongedaan gemaakt of weggetikt (dismissRecentChange): dan gaat "Opgeslagen"
+  // mee weg. Na ongedaan maken klopt het niet meer, na wegtikken is het gezegd (Lookout ronde 10, I-306).
   const hadChange = useRef(false);
   useEffect(() => {
     if (recentChange) hadChange.current = true;

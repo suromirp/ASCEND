@@ -108,7 +108,7 @@ export function planLeaveChange(input: LeavePlanInput): LeavePlan {
     if (label?.kind === 'light') return `${label.title}: ${dayText(date)} blijft licht.`;
     // A repair of the week check on a day of no period: say what the check found, not that the period did it.
     const found = session ? result.repairs.filter((r) => r.sessionId === session.id && r.rule !== 'LEAVE-PLACE' && r.rule !== 'LEAVE-AROUND').pop() : undefined;
-    if (found && !label) return `${nameOf(session!.templateId)} op ${dayText(date)}: ${REPAIR_REASON[found.rule]}.`;
+    if (found && !label) return `${nameOf(session!.templateId)} op ${dayText(date)}: ${found.reason ?? REPAIR_REASON[found.rule]}.`;
     return session ? `${nameOf(session.templateId)} past niet meer op ${dayText(date)} door je periode.` : 'Past bij je periode.';
   };
 

@@ -116,9 +116,8 @@ describe('doel of planningsinstelling als voorstel met Akkoord', () => {
       for (const run of runs) {
         for (const legs of legsList) {
           if (legs.scheduledDate === run.scheduledDate) continue;
-          // Het id is vastgezet: op een volle dag beslist het id welke van de twee
-          // verschuift (zie weekValidator.test.ts), en een willekeurig id liet het
-          // voorbeeld soms de loop verschuiven in plaats van de benen.
+          // Op een volle dag verschuift de kracht voor de loop (weekValidator.ts#sameDayFirst),
+          // nooit op een willekeurig id; het vaste id is van vroeger en kan blijven.
           const moved = { ...legs, id: 'planned_0-benen', scheduledDate: run.scheduledDate };
           await PlannedSessionsRepo.delete(legs.id);
           await PlannedSessionsRepo.put(moved);
