@@ -1,7 +1,7 @@
 // Maakt de nagemaakte standen voor de tekstkaart (docs/app-kaart/README.md) en laat elk één planningsronde
 // draaien op de vaste klok van de kaart, zodat een start daarna niets meer bijwerkt.
 //   node scripts/app-kaart/maak-standen.mjs            maakt alle standen opnieuw
-//   node scripts/app-kaart/maak-standen.mjs horloge    maakt alleen die stand (kracht, horloge, vakantie, zonder-doel, zonder-kracht, zonder-kracht-geen-blok, ziek, ziek-eerder, vaardigheid, algemeen, twee-toestellen, voorstel, aangepast, volle-week, voorstel-wacht, rustweek, heuvel, herstel, concept, zonder-sportschool, belangrijk-advies)
+//   node scripts/app-kaart/maak-standen.mjs horloge    maakt alleen die stand (kracht, horloge, vakantie, zonder-doel, zonder-kracht, zonder-kracht-geen-blok, ziek, ziek-eerder, vaardigheid, algemeen, twee-toestellen, voorstel, aangepast, volle-week, voorstel-wacht, rustweek, heuvel, herstel, concept, zonder-sportschool, belangrijk-advies, afsluiten)
 // Alles is nagemaakt: de basis is state-kracht.json, de rest zijn kleine wijzigingen met verzonnen getallen.
 //
 // Waarom "settle": bij de eerste start na het laden van een stand vindt de planningsronde nog iets te
@@ -321,6 +321,14 @@ const NA = {
   },
 };
 
+// Doel afsluiten (docs/ontwerp/Doel afsluiten 2026-12-03.md): de 10 km van de basis was gisteren, vrijdag 30 oktober,
+// en staat nog open. Een nagemaakt racelog van 49 minuten op 10,1 km, zodat het blad een tijd uit je log voorstelt.
+function metAfsluiten(state) {
+  for (const r of winkel(state, 'trainingGoals').records) if (r.value) r.value.targetDate = '2026-10-30';
+  verwijderPlanning(state, (d) => d === '2026-10-30');
+  winkel(state, 'sessionLogs').records.push({ value: { id: 'fake_kaart_race', templateId: 'tpl_race', type: 'cardio', completedDate: '2026-10-30', completedAt: '2026-10-30T10:52:00Z', variant: 'full', durationMinutes: 49, rpe: 8, source: 'manual', cardioData: { durationMinutes: 49, distanceKm: 10.1, source: 'manual' } } });
+}
+
 export const STANDEN = {
   kracht: () => {},
   horloge: metHorloge,
@@ -344,6 +352,7 @@ export const STANDEN = {
   concept: metConcept,
   'zonder-sportschool': zonderSportschool,
   'belangrijk-advies': belangrijkAdvies,
+  afsluiten: metAfsluiten,
 };
 
 // --- één planningsronde op de vaste klok -------------------------------------------------------------

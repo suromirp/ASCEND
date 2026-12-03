@@ -97,6 +97,8 @@ export interface PlanChangeItem {
 
 export type EngineEvent =
   | 'goal_created' | 'goal_changed' | 'goal_removed' | 'goal_paused'
+  // Een doel afgesloten met zijn uitslag, herstel en wat daarna komt (engine/goalClosing.ts).
+  | 'goal_closed'
   | 'strategy_changed' | 'goal_priority_changed'
   | 'session_completed' | 'session_skipped' | 'session_moved' | 'no_time_today'
   | 'injury_added' | 'injury_resolved'

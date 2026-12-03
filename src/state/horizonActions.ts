@@ -4,6 +4,7 @@
 import { useCallback } from 'react';
 import type { PlannedSession } from '../models/training';
 import type { TrainingGoal, GoalPriority } from '../models/goals';
+import { GOAL_CLOSING_TEXT, closingName } from '../engine/goalClosing';
 import type { GoalEngineConfig } from '../models/goalEngineConfig';
 import {
   SessionTemplatesRepo,
@@ -27,7 +28,7 @@ import { computeInputStateHash, applyGoalActivationPlan } from '../engine/goalAc
 import type { GoalActivationPlan, RecentPlanChange } from '../models/planChange';
 import { formatDateNL } from '../utils/dates';
 import { isMarathonGoal } from '../engine/mainGoal';
-import type { GoalActivationResult, MarathonGoalPatch } from './appDataTypes';
+import type { GoalActivationResult, GoalCloseChange, MarathonGoalPatch } from './appDataTypes';
 import { bootSettled } from './boot';
 import { bumpPlanRevision, horizonKey, horizonQueue, lastHorizonKey, primePlanningRegisters, setLastHorizonKey } from './planningSync';
 import type { Dispatch, SetStateAction } from 'react';
@@ -154,10 +155,28 @@ export function useHorizonActions(deps: {
     return outcome.plan;
   }, []);
 
-  const planGoalChange = useCallback(async (goalId: string, change: { targetDate?: string | null; archive?: boolean }): Promise<HorizonPlan | null> => {
+  const planGoalChange = useCallback(async (goalId: string, change: { targetDate?: string | null; archive?: boolean; close?: GoalCloseChange }): Promise<HorizonPlan | null> => {
     const goal = (await TrainingGoalsRepo.getAll()).find((g) => g.id === goalId);
     if (!goal) return null;
     const now = new Date().toISOString();
+    if (change.close) {
+      // Doel afsluiten (engine/goalClosing.ts): het doel krijgt status completed en de afsluiting, in één Akkoord
+      // met wat er daarna komt. De Marathon-kaart leest zijn eigen instellingen: die gaan mee, zoals bij archiveren.
+      const { closing, settings, block, notes } = change.close;
+      const closed: TrainingGoal = { ...goal, status: 'completed', closing, updatedAt: now };
+      const marathon = isMarathonGoal(goal) ? { marathonRaceType: undefined, marathonTargetDate: undefined, marathonTargetTimeMinutes: undefined } : {};
+      const settingsPatch = { ...(settings ?? {}), ...marathon };
+      return planHorizonChangeImpl({
+        title: `${closingName(goal)} afsluiten`,
+        why: GOAL_CLOSING_TEXT.proposalWhy,
+        explanation: GOAL_CLOSING_TEXT.proposalExplanation,
+        trigger: 'goal_closed',
+        goals: [closed],
+        ...(Object.keys(settingsPatch).length > 0 ? { settings: settingsPatch } : {}),
+        ...(block ?? {}),
+        ...(notes && notes.length > 0 ? { notes } : {}),
+      });
+    }
     const explanation = 'Je doel bepaalt de fasen van je planning en de dag waarop het eindigt. Een andere datum of een gearchiveerd doel verandert je planning nooit ongemerkt. Eerst een voorstel, pas na Akkoord verandert er iets. Wat je al deed en zelf vastzette, blijft staan.';
     if (change.archive) {
       const archived: TrainingGoal = { ...goal, status: 'archived', targetDate: undefined, updatedAt: now };

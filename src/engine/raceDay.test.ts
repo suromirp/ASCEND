@@ -59,10 +59,13 @@ describe('wanneer het blad er is', () => {
     expect(raceDayMoment([goal()], '2027-03-12')).toBeUndefined();
   });
 
-  it('de dag erna een terugblik, twee dagen erna niets', () => {
-    expect(raceDayMoment([goal()], '2027-03-21')?.phase).toBe('after');
+  it('de dag erna een terugblik als het doel al afgesloten is, twee dagen erna niets', () => {
     expect(raceDayMoment([goal({ status: 'completed' })], '2027-03-21')?.phase).toBe('after');
     expect(raceDayMoment([goal()], '2027-03-22')).toBeUndefined();
+  });
+
+  it('wacht het doel op afsluiten, dan staat de rij Afsluiten op die plek: nooit twee rijen (Doel afsluiten 3.1)', () => {
+    expect(raceDayMoment([goal()], '2027-03-21')).toBeUndefined();
   });
 
   it('een doel dat geen 10 km is: niets', () => {
@@ -149,7 +152,7 @@ const runDetail = (over: Partial<{ wholeKm: number; wholeMinutes: number; moving
 
 describe('de terugblik', () => {
   it('een log zoals de import hem maakt (hele minuten): geen mm:ss, tempo met ongeveer', () => {
-    const m = raceDayMoment([goal({ target: 50 })], '2027-03-21')!;
+    const m = raceDayMoment([goal({ target: 50, status: 'completed' })], '2027-03-21')!;
     const v = raceDayView({ moment: m, raceLog: raceLogFor([log()], planned, m.raceDate) });
     expect(v.row).toEqual({ eyebrow: 'Terugblik', title: 'Stadsloop 10 km', line: 'Gisteren, 49 minuten' });
     expect(v.sheet.sections).toEqual([{ label: 'Je race', lines: ['Je liep 10,1 km in 49 minuten, ongeveer 4:55 per km.', 'Je doeltijd was 50:00, 5:00 per km.', 'Zwaarte: 9 van 10.'] }]);
@@ -157,7 +160,7 @@ describe('de terugblik', () => {
   });
 
   it('met run in detail: de kloktijd op de seconde (bewegen plus stilstaan)', () => {
-    const m = raceDayMoment([goal({ target: 50 })], '2027-03-21')!;
+    const m = raceDayMoment([goal({ target: 50, status: 'completed' })], '2027-03-21')!;
     const v = raceDayView({ moment: m, raceLog: log({ runDetail: runDetail() }) });
     expect(v.row.line).toBe('Gisteren, 49:12');
     expect(v.sheet.sections[0].lines[0]).toBe('Je liep 10,1 km in 49:12, 4:54 per km.');
@@ -172,7 +175,7 @@ describe('de terugblik', () => {
   });
 
   it('zonder log: zegt dat het log nog komt', () => {
-    const m = raceDayMoment([goal({ target: 50 })], '2027-03-21')!;
+    const m = raceDayMoment([goal({ target: 50, status: 'completed' })], '2027-03-21')!;
     expect(raceLogFor([], planned, m.raceDate)).toBeUndefined();
     const v = raceDayView({ moment: m });
     expect(v.row.line).toBe('Gisteren, nog zonder log');
@@ -183,7 +186,7 @@ describe('de terugblik', () => {
     const loose = log({ id: 'l_los', plannedSessionId: undefined, templateId: 'adhoc_run', sport: 'running' });
     expect(raceLogFor([loose], planned, RACE)).toBeUndefined();
     expect(looseRunOn([loose], RACE)?.id).toBe('l_los');
-    const v = raceDayView({ moment: raceDayMoment([goal()], '2027-03-21')!, looseRun: loose });
+    const v = raceDayView({ moment: raceDayMoment([goal({ status: 'completed' })], '2027-03-21')!, looseRun: loose });
     expect(v.row.line).toBe('Gisteren, nog niet gekoppeld');
     expect(v.sheet.sections[0].lines).toEqual([RACE_DAY_TEXT.looseRun]);
   });

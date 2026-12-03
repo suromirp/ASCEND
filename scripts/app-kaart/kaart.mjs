@@ -246,6 +246,11 @@ const SCHERMEN = {
   'stand-vakantie': { titel: 'Stand met een vakantie', pad: '#/stand', stand: 'vakantie' },
   'stand-ziek': { titel: 'Stand, ziek gemeld', pad: '#/stand', stand: 'ziek' },
   'vandaag-ziek': { titel: 'Vandaag, ziek gemeld', pad: '#/', stand: 'ziek' },
+  // Doel afsluiten (stand afsluiten, de 10 km was gisteren en staat nog open): de rij op Vandaag, het doel op Ascend
+  // met Afsluiten, en het blad met de tijd uit je log (docs/ontwerp/Doel afsluiten 2026-12-03.md).
+  'vandaag-afsluiten': { titel: 'Vandaag, de wedstrijd van gisteren staat nog open', pad: '#/', stand: 'afsluiten' },
+  'ascend-afsluiten': { titel: 'Ascend, de wedstrijd van gisteren staat nog open', pad: '#/ascend', stand: 'afsluiten' },
+  'afsluiten-blad': { titel: 'Blad Doel afsluiten (vanaf Vandaag)', pad: '#/', stand: 'afsluiten', actie: (p) => tik(p, 'button[aria-label^="Voorbij: "]') },
   'week-ziek': { titel: 'Week, ziek gemeld', pad: '#/week', stand: 'ziek' },
   'vandaag-ziek-eerder': { titel: 'Vandaag, ziek sinds twee dagen', pad: '#/', stand: 'ziek-eerder' },
   'week-ziek-eerder': { titel: 'Week, ziek sinds twee dagen', pad: '#/week', stand: 'ziek-eerder' },

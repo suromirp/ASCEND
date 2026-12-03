@@ -110,6 +110,7 @@ import { planShorter, resolveShorterToday, shorterAdvice } from '../engine/short
 import type { Advice } from '../engine/adviceEngine';
 import { ProposalSheet } from '../components/ProposalSheet';
 import { RaceDayLine } from '../components/RaceDay';
+import { GoalClosingLine } from '../components/GoalClosingLine';
 import { logsNotInLastBackup } from '../engine/backupSince';
 import { skipWord } from '../engine/skipReason';
 import { useSkipReason } from '../components/useSkipReason';
@@ -600,6 +601,8 @@ function TodayContent() {
       {/* Racedag: in de laatste week voor een 10 km en de dag erna één rij naar het blad, direct onder de missie
           (engine/raceDay.ts, docs/beslissingen/2026-11-14-racedag-10km.md). */}
       <RaceDayLine />
+      {/* Een doel dat voorbij is en op afsluiten wacht (engine/goalClosing.ts): op dezelfde plek, nooit naast de terugblik. */}
+      <GoalClosingLine />
       {/* Een voorstel om de test te verschuiven na wat je zelf vastlegde (alleen als het geldt). */}
       <InfluenceMoveCard />
       {/* Op de beendag na een zware sport: het voorstel uit Week blijft tot je kiest (I-23 punt 10). */}

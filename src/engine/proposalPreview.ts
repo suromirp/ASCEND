@@ -13,6 +13,7 @@ import { plannedMinutesOf } from './substitutions';
 import type { Program } from '../models/program';
 import { mondayOfWeek, weekDates } from '../utils/dates';
 import { leaveLabelOn, type LeaveLabel } from './leave';
+import { raceDatesOf } from './raceWindow';
 import { REST_DAY_COPY } from '../data/restDayCopy';
 
 // 'anders': the same day, another training (a long run that becomes a mountain hike).
@@ -110,6 +111,7 @@ export function previewProposal(items: PlanChangeItem[], sessions: PlannedSessio
 // die er ook in horen (een voorstel met een eigen lijst, zoals Week opnieuw plannen).
 export function previewBetween(sessions: PlannedSession[], after: PlannedSession[], templates: SessionTemplate[], leave?: LeavePeriod[], alsoWeeks: string[] = [], program?: Program | null): ProposalPreviewData {
   const byId = new Map(templates.map((t) => [t.id, t]));
+  const races = raceDatesOf(after, byId);
   // Een recovery-rij heet zoals Week hem noemt: Rustdag (components/WeekPlanner.tsx, de dagkaart hieronder ook).
   const info = (s: PlannedSession) => {
     const type = byId.get(s.templateId)?.type ?? ('cardio' as SessionType);
@@ -202,7 +204,7 @@ export function previewBetween(sessions: PlannedSession[], after: PlannedSession
           if (m && m.from === date) entries.push({ ...info(s), change: 'weg', otherDate: m.to });
         }
         for (const s of gone) if (s.scheduledDate === date) entries.push({ ...info(s), change: 'vervalt' });
-        return { date, entries, changed: entries.some((e) => e.change), ...(leave?.length ? { leave: leaveLabelOn(date, leave) } : {}) };
+        return { date, entries, changed: entries.some((e) => e.change), ...(leave?.length ? { leave: leaveLabelOn(date, leave, { races }) } : {}) };
       }),
     })),
   };

@@ -61,6 +61,14 @@ describe('de afbouw voor een tocht', () => {
     const training = trekToPeriod(draft({ importance: 'training' }), 'trek-b');
     expect([...lightDays([training]).keys()].sort()).toEqual(['2026-11-13', '2026-11-16']);
   });
+  // Ontwerp Doel afsluiten, stap 0: een race op zaterdag en een tocht vanaf zondag; de racedag heet geen "Dag voor je tocht".
+  it('een racedag krijgt nooit de titel van een lichte dag', () => {
+    const goal = trekToPeriod(draft(), 'trek-a');
+    expect(leaveLabelOn('2026-11-13', [goal], { races: ['2026-11-13'] })).toBeUndefined();
+    expect(leaveLabelOn('2026-11-12', [goal], { races: ['2026-11-13'] })?.title).toBe('Twee dagen voor je tocht');
+    // Een tochtdag zelf blijft een tochtdag.
+    expect(leaveLabelOn('2026-11-14', [goal], { races: ['2026-11-14'] })?.kind).toBe('trek');
+  });
 });
 
 describe('een tocht als periode', () => {

@@ -270,7 +270,10 @@ export interface LeaveLabel {
   note?: string;
 }
 
-export function leaveLabelOn(date: string, periods: LeavePeriod[] | undefined): LeaveLabel | undefined {
+// `races`: de racedagen (engine/raceWindow.ts#raceDatesOf). Een racedag is nooit een lichte dag bij een tocht: hij
+// zegt geen "Dag voor je tocht" (ontwerp Doel afsluiten, stap 0). Alleen het label; welke dag licht blijft, beslist
+// de planner met `lightDays` en verandert hier niet.
+export function leaveLabelOn(date: string, periods: LeavePeriod[] | undefined, opts: { races?: readonly string[] } = {}): LeaveLabel | undefined {
   const days = leaveDays(periods);
   const day = days.get(date);
   if (day) {
@@ -281,7 +284,7 @@ export function leaveLabelOn(date: string, periods: LeavePeriod[] | undefined): 
     return { kind: 'free', title: 'Vrije dag', line: 'Extra tijd', note };
   }
   const light = lightDays(periods, days).get(date);
-  if (light) {
+  if (light && !opts.races?.includes(date)) {
     return { kind: 'light', title: lightDayTitle(light.side, light.distance), line: 'Houd het licht', note: light.period.note?.trim() || light.period.trek?.name || undefined };
   }
   return undefined;

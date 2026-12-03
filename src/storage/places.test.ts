@@ -336,9 +336,9 @@ describe('opschonen bij het inlezen', () => {
 });
 
 describe('export en import', () => {
-  it('de versies bewegen niet door plekken: schema 2 en back-up 6 (6 sinds I-63)', () => {
+  it('de versies bewegen niet door plekken: schema 2 en back-up 7 (7 sinds het afsluiten van een doel)', () => {
     expect(CURRENT_SCHEMA_VERSION).toBe(2);
-    expect(CURRENT_BACKUP_SCHEMA_VERSION).toBe(6);
+    expect(CURRENT_BACKUP_SCHEMA_VERSION).toBe(7);
   });
 
   it('plekken en routes gaan mee in de back-up en komen terug op een leeg toestel', async () => {

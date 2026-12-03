@@ -3,10 +3,11 @@ import { useAppData } from '../../state/AppDataContext';
 import type { DirectionId } from '../../data/directions';
 import { parseDirection, parseDirectionStart } from '../../engine/direction';
 import type { AppSettings } from '../../storage/database';
+import type { PlanChangeItem } from '../../models/planChange';
 import { directionChangeLines, directionChangeTitle } from '../../engine/directionChange';
 import { beginnerStartLine, beginnerWeekOneLine, buildConsentPatch, isBeginnerStart, resolveBeginnerBuild, resolveStartBuild, WALK_JOG_LINE } from '../../engine/beginnerStart';
 import { resolveWaveSettings } from '../../engine/waves';
-import { noGoalWavesLines, wavesHeld } from '../../engine/noGoalWaves';
+import { mountainStillPlanned, noGoalWavesLines, wavesHeld } from '../../engine/noGoalWaves';
 import { waveReviewPatch, type WaveReviewCard, type WaveReviewChoice } from '../../engine/waveReviewCard';
 import { mondayOfWeek, todayISO } from '../../utils/dates';
 import { reshapeStrength, strengthNotes, strengthPlanItems, strengthTargetFor } from '../../engine/directionStrength';
@@ -28,6 +29,9 @@ export function useDirectionChange(): {
   proposeBudget: (weekBudget: AppSettings['weekBudget']) => Promise<void>;
   // Een keuze na een golf (engine/waveReviewCard.ts): wat de planning verandert is een voorstel.
   reviewChoice: (card: WaveReviewCard, choice: WaveReviewChoice) => Promise<void>;
+  // Een richting als deel van een ander voorstel (Doel afsluiten, Fit blijven): dezelfde instellingen, hetzelfde
+  // krachtblok en dezelfde regels als `choose`, vanaf `start`.
+  directionFor: (id: DirectionId, start: string) => { settings: Partial<AppSettings>; block: { strengthBlock?: { sessionsPerWeek: number; keepFirst: string[] }; startItems?: PlanChangeItem[] }; lines: string[] };
   note: string | null;
   clearNote: () => void;
   sheet: ReactNode;
@@ -81,7 +85,7 @@ export function useDirectionChange(): {
         notes: [
           ...directionChangeLines(id, settings),
           ...kracht.lines,
-          ...(wavesHeld(settings, program) ? noGoalWavesLines() : []),
+          ...(wavesHeld(settings, program) ? noGoalWavesLines({ mountain: mountainStillPlanned(plannedSessions, templates, todayISO()) }) : []),
           ...(id !== 'easy' && isBeginnerStart(settings.beginnerStart, sessionLogs, start) ? [beginnerStartLine(start, todayISO(), resolveWaveSettings(settings.waves).length) ?? ''].filter(Boolean) : []),
           ...(isBeginnerStart(settings.beginnerStart, sessionLogs, start) && resolveBeginnerBuild(patch.beginnerBuild ?? settings.beginnerBuild) === 'licht' ? [WALK_JOG_LINE] : []),
           ...(isBeginnerStart(settings.beginnerStart, sessionLogs, start) && resolveStartBuild({ ...settings, ...patch }) === 'ladder' ? [beginnerWeekOneLine(Object.keys(((kracht.settings as Partial<AppSettings>).weekShape ?? settings.weekShape)?.days ?? {})) ?? ''].filter(Boolean) : []),
@@ -89,6 +93,11 @@ export function useDirectionChange(): {
       }),
       { eyebrow: 'Je richting', ask: 'always', alwaysAsk: true, notesTitle: 'Je richting', declined: KEEP },
     );
+  }
+
+  function directionFor(id: DirectionId, start: string) {
+    const kracht = strengthChange(id, settings.weekBudget);
+    return { settings: { direction: id, directionStart: start, ...buildConsentPatch(settings), ...kracht.settings }, block: kracht.block, lines: kracht.lines };
   }
 
   async function proposeBudget(weekBudget: AppSettings['weekBudget']) {
@@ -106,7 +115,7 @@ export function useDirectionChange(): {
         trigger: 'direction_changed',
         settings: { weekBudget, ...kracht.settings },
         ...kracht.block,
-        notes: [...directionChangeLines(id, { weekBudget, strengthTraining: settings.strengthTraining }).slice(1, 2), ...kracht.lines, ...(wavesHeld(settings, program) ? noGoalWavesLines() : [])],
+        notes: [...directionChangeLines(id, { weekBudget, strengthTraining: settings.strengthTraining }).slice(1, 2), ...kracht.lines, ...(wavesHeld(settings, program) ? noGoalWavesLines({ mountain: mountainStillPlanned(plannedSessions, templates, todayISO()) }) : [])],
       }),
       { eyebrow: 'Je richting', ask: 'always', alwaysAsk: true, notesTitle: 'Je week', declined: 'Je weekbudget en je planning blijven zoals ze waren.' },
     );
@@ -134,5 +143,5 @@ export function useDirectionChange(): {
     );
   }
 
-  return { choose, proposeBudget, reviewChoice, note: horizon.note, clearNote: horizon.clearNote, sheet: horizon.sheet, busy: horizon.busy };
+  return { choose, proposeBudget, reviewChoice, directionFor, note: horizon.note, clearNote: horizon.clearNote, sheet: horizon.sheet, busy: horizon.busy };
 }

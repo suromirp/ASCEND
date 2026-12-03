@@ -31,6 +31,7 @@ describe('een race rond 00:00 Europe/Amsterdam', () => {
   it('om 00:00 de dag erna begint de terugblik', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2027-03-20T23:00:00.000Z'));
-    expect(raceDayMoment([goal], todayISO())).toMatchObject({ phase: 'after', days: -1 });
+    // Een afgesloten doel; een open doel krijgt op die plek de rij Afsluiten (engine/goalClosing.ts).
+    expect(raceDayMoment([{ ...goal, status: 'completed' }], todayISO())).toMatchObject({ phase: 'after', days: -1 });
   });
 });

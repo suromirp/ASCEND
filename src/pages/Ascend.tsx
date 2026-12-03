@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAppData } from '../state/AppDataContext';
 import type { GoalDetails, GoalPriority, TrainingGoal } from '../models/goals';
 import { Icon } from '../components/icons';
@@ -21,7 +21,9 @@ import { GoalFormSheet } from '../components/ascend/GoalFormSheet';
 import { YourWeekCard, YourWeekSheet, DirectionSheet } from '../components/ascend/YourWeek';
 import { useDirectionChange } from '../components/ascend/useDirectionChange';
 import { GoalMenuSheet } from '../components/ascend/GoalMenuSheet';
-import { EarlierGoalsSheet } from '../components/ascend/EarlierGoalsSheet';
+import { EarlierGoalsSheet, type EarlierClosing } from '../components/ascend/EarlierGoalsSheet';
+import { useGoalClosing } from '../components/ascend/useGoalClosing';
+import { closingLogOffer, closingRecoveryLine, closingResultLine } from '../engine/goalClosing';
 import { useGoalViews } from '../components/ascend/useGoalViews';
 import { listedGoals, marathonSettingsFor, moveGoal, moveOutcome, seasonStrip, stepAvailability, type MoveResult } from '../engine/goalList';
 import { needsFirstPlan } from '../engine/freshStart';
@@ -88,8 +90,8 @@ export function AscendPage() {
   const direction = useDirectionChange();
   const today = todayISO();
   const ladder = useMemo(() => new Set(goalMilestones.map((m) => m.goalId)), [goalMilestones]);
-  const listed = useMemo(() => listedGoals(trainingGoals, ladder, today), [trainingGoals, ladder, today]);
-  const earlier = useMemo(() => listedGoals(trainingGoals, ladder, today, { earlier: true }).map((l) => l.goal), [trainingGoals, ladder, today]);
+  const listed = useMemo(() => listedGoals(trainingGoals, ladder, today, { withOpenClosing: true }), [trainingGoals, ladder, today]);
+  const earlier = useMemo(() => listedGoals(trainingGoals, ladder, today, { earlier: true, withOpenClosing: true }).map((l) => l.goal), [trainingGoals, ladder, today]);
   const { views, next } = useGoalViews(listed);
   const strip = useMemo(() => seasonStrip(listed, today), [listed, today]);
 
@@ -105,6 +107,26 @@ export function AscendPage() {
   const [archiving, setArchiving] = useState<TrainingGoal | null>(null);
   const [orderNote, setOrderNote] = useState<{ before: { id: string; order: number | undefined }[] } | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  // Doel afsluiten (engine/goalClosing.ts): de knop op de kaart, Uitslag wijzigen en Tijd uit je log overnemen.
+  const closing = useGoalClosing({ onNewGoal: () => setAdding({}), onMoveDate: (g) => later(() => setEditing(g)) });
+  // Van Vandaag: na Akkoord met Nieuw doel, of "Verzet? Wijzig de datum." (components/GoalClosingLine.tsx).
+  const location = useLocation();
+  const asked = location.state as { newGoal?: boolean; editGoalId?: string } | null;
+  useEffect(() => {
+    if (!asked?.newGoal && !asked?.editGoalId) return;
+    if (asked.newGoal) setAdding({});
+    const g = asked.editGoalId ? trainingGoals.find((x) => x.id === asked.editGoalId) : undefined;
+    if (g) setEditing(g);
+    navigate('.', { replace: true, state: null });
+    // Alleen bij een nieuwe vraag van Vandaag.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked]);
+  const closings = useMemo(() => new Map<string, EarlierClosing>(earlier.flatMap((g) => {
+    const result = closingResultLine(g);
+    return result ? [[g.id, { result, recovery: closingRecoveryLine(g, today), fromLog: !!closingLogOffer(g, sessionLogs, plannedSessions, templates) }] as const] : [];
+  })), [earlier, today, sessionLogs, plannedSessions, templates]);
+  // In het herstel na afsluiten één regel met de einddatum, geen ring en geen percentage (ontwerp 4.6).
+  const recoveryLine = useMemo(() => trainingGoals.map((g) => closingRecoveryLine(g, today)).find(Boolean), [trainingGoals, today]);
   // Vaardigheden (docs/beslissingen/2026-11-09-calisthenics-vaardigheidsdoel.md): geen TrainingGoal, plannen niets.
   const skillsOn = settings.showSkillGoals !== false;
   const skills = useSkillGoals(sessionLogs, today, skillsOn);
@@ -137,8 +159,8 @@ export function AscendPage() {
   };
   // Alleen de balk of de regel: na een voorstel dat is doorgevoerd laat de balk onderin zien wat er
   // veranderde, dus dan blijft de regel erboven weg.
-  const horizonNote = [horizon.note, direction.note].find((n) => n && n !== APPLIED_NOTE) ?? null;
-  const clearNotes = () => { horizon.clearNote(); direction.clearNote(); setOrderNote(null); setFlash(null); };
+  const horizonNote = [horizon.note, direction.note, closing.note].find((n) => n && n !== APPLIED_NOTE) ?? null;
+  const clearNotes = () => { horizon.clearNote(); direction.clearNote(); closing.clearNote(); setOrderNote(null); setFlash(null); };
   const shownNote = horizonNote ?? flash ?? (orderNote ? 'Volgorde opgeslagen.' : null);
   useEffect(() => {
     if (!shownNote) return;
@@ -232,6 +254,8 @@ export function AscendPage() {
         )}
       </SkyBand>
 
+      {recoveryLine && <p className="text-sm tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{recoveryLine}</p>}
+
       {review && (
         <WaveReviewCard
           review={review}
@@ -260,6 +284,7 @@ export function AscendPage() {
           onLabel={(id) => { clearNotes(); setLabelId(id); }}
           onMove={handleMove}
           onBlocked={() => setFlash(MAIN_STAYS_NOTE)}
+          onClosing={(id) => { clearNotes(); closing.open(id); }}
         />
       )}
 
@@ -329,6 +354,7 @@ export function AscendPage() {
         />
       )}
       {direction.sheet}
+      {closing.sheet}
 
       {detail && (
         <GoalSheet
@@ -471,9 +497,12 @@ export function AscendPage() {
       {earlierOpen && (
         <EarlierGoalsSheet
           goals={earlier}
-          note={flash}
+          note={flash ?? closing.note}
           onUnarchive={(id) => { clearNotes(); void unarchiveGoal(id).then(() => setFlash(RESTORED_NOTE)); }}
           onArchive={(g) => { setEarlierOpen(false); later(() => setArchiving(g)); }}
+          closings={closings}
+          onChangeResult={(id) => { setEarlierOpen(false); later(() => closing.open(id, 'result')); }}
+          onTakeFromLog={(id) => { void closing.takeFromLog(id); }}
           onClose={() => setEarlierOpen(false)}
         />
       )}

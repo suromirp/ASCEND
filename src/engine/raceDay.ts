@@ -19,6 +19,7 @@ import { daysBetween, formatDateNL, weekdayLongNL } from '../utils/dates';
 import { GOAL_KINDS } from '../data/goalKinds';
 import { clothingAdvice } from './clothing';
 import { goalDetailsOf, goalKindOf } from './goalLabels';
+import { awaitsClosing } from './goalClosingState';
 import { formatPace } from './racePaces';
 import { formatRaceTime } from './racePrediction';
 import { isStaleRunDetail } from './runDetail';
@@ -67,6 +68,8 @@ export function raceDayMoment(goals: readonly TrainingGoal[], today: string): Ra
     const phase: RaceDayPhase | undefined = days === 0 ? 'today' : days > 0 && days <= RACE_DAY_DAYS_BEFORE ? 'before' : days === -1 ? 'after' : undefined;
     if (!phase) continue;
     if (phase === 'before' && goal.status !== 'active') continue;
+    // De dag erna staat de rij Afsluiten op deze plek (Doel afsluiten 3.1): nooit twee rijen.
+    if (phase === 'after' && awaitsClosing(goal, today)) continue;
     moments.push({ goal, raceDate: goal.targetDate, phase, days });
   }
   const rank = (m: RaceDayMoment) => (m.days >= 0 ? m.days : 100);

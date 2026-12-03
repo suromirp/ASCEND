@@ -2,7 +2,8 @@
 // verandering in de agenda.
 
 import { useCallback } from 'react';
-import type { TrainingGoal, GoalMilestone } from '../models/goals';
+import type { TrainingGoal, GoalMilestone, GoalClosingOutcome } from '../models/goals';
+import { readGoalClosing, withResult } from '../engine/goalClosing';
 import type { CelebrationEvent } from '../components/CompletionMoment';
 import { haptics } from '../utils/haptics';
 import { playMilestoneChime } from '../utils/sound';
@@ -87,6 +88,19 @@ export function useGoalActions(deps: {
       if ('packWeightKg' in patch) requirements = withPackWeight({ ...goal, requirements }, patch.packWeightKg, now).requirements;
       // The date stays: another date is a proposal (planGoalChange).
       await TrainingGoalsRepo.put({ ...goal, requirements, updatedAt: now });
+      await refresh();
+    },
+    [trainingGoals, refresh],
+  );
+
+  // Uitslag wijzigen of de tijd uit je log overnemen (Doel afsluiten, Eerdere doelen): alleen de uitslag. Het herstel
+  // en de keuze van Daarna blijven, de planning verandert niet, dus direct bewaard zonder voorstel.
+  const setGoalResult = useCallback(
+    async (goalId: string, result: { outcome: GoalClosingOutcome; minutes?: number; logId?: string; daysDone?: number }) => {
+      const goal = trainingGoals.find((g) => g.id === goalId);
+      const closing = goal ? readGoalClosing(goal.closing) : undefined;
+      if (!goal || !closing) return;
+      await TrainingGoalsRepo.put({ ...goal, closing: withResult(closing, result), updatedAt: new Date().toISOString() });
       await refresh();
     },
     [trainingGoals, refresh],
@@ -179,5 +193,5 @@ export function useGoalActions(deps: {
     });
   }, [refresh, setRecentChange, setSettings]);
 
-  return { clearMilestoneManually, updateGoal, archiveGoal, unarchiveGoal, strengthExternal, updateSettings, showStatusOnlyChange, undoReentry };
+  return { clearMilestoneManually, updateGoal, setGoalResult, archiveGoal, unarchiveGoal, strengthExternal, updateSettings, showStatusOnlyChange, undoReentry };
 }

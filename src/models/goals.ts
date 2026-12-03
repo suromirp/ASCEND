@@ -95,6 +95,23 @@ export interface GoalDetails {
   strengthDays?: number;
 }
 
+// De afsluiting van een doel (engine/goalClosing.ts, ontwerp docs/ontwerp/Doel afsluiten 2026-12-03.md). Alleen na
+// jouw Akkoord, nooit vanzelf. De uitslag is een veld op het doel: het log blijft zoals het is, `logId` wijst
+// alleen naar het log waar de tijd uit kwam. `minutes` zoals `targetMinutes`, met seconden als breuk.
+// `next`: wat er na het doel komt; 'onward' als er nog een doel voor je lag. `recovery`: de herstelperiode
+// (alle drie dagen inclusief), afwezig bij Niet gestart of als het herstel al voorbij was.
+export type GoalClosingOutcome = 'done' | 'cut_short' | 'not_started';
+export type GoalClosingNext = 'goal' | 'direction' | 'stop' | 'onward';
+export interface GoalClosing {
+  outcome: GoalClosingOutcome;
+  minutes?: number;
+  logId?: string;
+  daysDone?: number;
+  closedAt: string;
+  next: GoalClosingNext;
+  recovery?: { from: string; noHardUntil: string; until: string };
+}
+
 interface TrainingGoalBase {
   id: string;
   name: string;
@@ -131,6 +148,8 @@ interface TrainingGoalBase {
   // volgorde beslist alleen wie wijkt bij een botsing tussen doelen met hetzelfde label.
   // Optioneel; zonder staat het doel op de plek van opslag.
   order?: number;
+  // De afsluiting (GoalClosing hierboven). Optioneel; alleen op een doel dat je afsloot.
+  closing?: GoalClosing;
   createdAt: string;
   updatedAt: string;
 }
