@@ -233,8 +233,8 @@ export function migrateLongerForDrive(raw: { routeLongerForDrive?: unknown; rout
 // Optioneel en additief (docs/beslissingen/2026-12-03-forge-slim-keuzes.md). Geen hogere schemaVersion: een
 // back-up van voor Forge slim heeft deze velden niet en blijft precies zoals hij is; dan geldt vast en het
 // advies voor het doel. Staat er wel iets, dan blijft alleen een geldige waarde over. budgetChanges is
-// append-only: goede rijen blijven in hun volgorde, een kapotte rij valt weg en telt. De back-up-import
-// zelf loopt via normalizeStrengthSettings (backupClean.ts); dit is dezelfde regel per veld, met telling.
+// append-only: goede rijen blijven in hun volgorde, een kapotte rij valt weg en telt. backupClean.ts roept dit
+// aan voor normalizeStrengthSettings, zodat de back-up-import per veld telt (zoals migrateLongerForDrive).
 type ForgeSlimFields = { forgeMode?: ForgeMode; strengthAim?: StrengthAim; forgePlan?: Record<string, ForgePlanEntry>; budgetChanges?: BudgetChange[] };
 export function migrateForgeSlim(raw: unknown): { value: ForgeSlimFields; skipped: number } {
   const value: ForgeSlimFields = {};

@@ -3,6 +3,7 @@ import { SettingsRepo, wipeAllData } from './database';
 import { buildBackupEnvelope } from './backupExport';
 import { normalizeBackupToCurrentModel } from './backupNormalize';
 import { migrateForgeSlim } from './migrationsSettings';
+import { cleanSettings } from './backupClean';
 import { BUDGET_CHANGE_LIMITS, normalizeStrengthSettings, resolveStrengthSettings, strengthModelKey, withBudgetChange, type StrengthSettings } from '../engine/strengthSettings';
 
 // Forge slim (docs/beslissingen/2026-12-03-forge-slim-keuzes.md): slim of vast, het doel, het plan per
@@ -55,6 +56,23 @@ describe('migrateForgeSlim', () => {
     expect(value.forgePlan).toEqual({ a: { focus: { muscles: ['glutes'], from: '2026-12-01' } }, b: {}, c: {} });
     expect(value.budgetChanges).toEqual([{ date: '2026-11-20', muscle: 'calves', from: 4, to: 6, reason: 'ok' }]);
     expect(skipped).toBe(2 + 1 + 3);
+  });
+});
+
+describe('back-up-import (backupClean) telt Forge slim per veld', () => {
+  it('twee kapotte budgetrijen en een onbekend doel tellen als drie; de goede rij en de rest blijven', () => {
+    const skipped = { n: 0 };
+    const out = cleanSettings({ strengthModel: { ...OLD, forgeMode: 'slim', strengthAim: 'zwemmen', budgetChanges: [{ date: '2026-11-20', muscle: 'calves', from: 4, to: 6, reason: 'ok' }, { date: 'x' }, 7] } }, skipped);
+    expect(skipped.n).toBe(3);
+    expect(out?.strengthModel?.forgeMode).toBe('slim');
+    expect(out?.strengthModel?.strengthAim).toBeUndefined();
+    expect(out?.strengthModel?.budgetChanges).toEqual([{ date: '2026-11-20', muscle: 'calves', from: 4, to: 6, reason: 'ok' }]);
+  });
+
+  it('een schone back-up telt niets', () => {
+    const skipped = { n: 0 };
+    cleanSettings({ strengthModel: { ...OLD, forgeMode: 'vast', strengthAim: 'kracht', forgePlan: {}, budgetChanges: [] } }, skipped);
+    expect(skipped.n).toBe(0);
   });
 });
 
