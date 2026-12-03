@@ -15,6 +15,7 @@ Wacht op eigenaar (niet zelf doen): I-182 (telefoon en kabel). APK-installatie t
 Hoofdchat (eigenaar 3 dec): de chat ASCEND, id in `hoofdchat.txt`, wordt nooit gearchiveerd en start de nieuwe coördinator (rol: `scheidsrechter.md`).
 
 Werkwijze: beslisvolgorde skill `werkverdeling`; helpers nooit hoger model dan hun rol (sonnet), behalve planner/opslag/migraties/historie (opus). Roltypes niet geregistreerd: start Lookout/Warden als `claude` met het rolbestand. Logboekregel met tokens en duur. Wissel bij ~200k context: start je opvolger zelf met create_session.
+Eigenaar via hoofdchat 3 dec 07:58: (1) deze coördinator maakt ronde 9 af, squasht, en wisselt dan met skill `coordinator-wissel`; geen ronde 10 in de oude chat. (2) Model per taak: kleine fixes, teksten en nagespeelde meldingen op sonnet; opus voor planner, opslag, migraties, historie en de rekenkern van Forge slim; Fable alleen ontwerp en UX-denkwerk. (3) Herstel na een rode Warden door een sonnet-bouwer, niet zelf door de coördinator.
 
 Squash: worktree in scratchpad met node_modules-link; merge origin/main, `git checkout origin/main -- .claude`, `npm run kennisindex`; tsc, lint, volle vitest, build, kaart:vergelijk (apart, timeout 1 u); commit-tree HEAD^{tree} -p origin/main; push $C:refs/heads/main; hoofdmap pull --ff-only en backlog:bij. Let op: backlog:bij verplaatst ook stap-items (I-233, I-240): controleer en zet terug.
 
