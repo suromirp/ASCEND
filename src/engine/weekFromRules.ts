@@ -1,0 +1,372 @@
+// ASCEND: een krachtweek uit regels (docs/ontwerp/Forge slim ontwerp 2026-12-02.md, paragraaf 6 en 7). Je kiest
+// dagen (2 tot 5), tijd (30, 45, 60, 75) en een focus (of geen); dit rekent een week uit: per dag de soort, de
+// patronen en de oefeningen, en per spier gedaan tegen doel ("7/10"). Geen handgemaakte catalogus.
+//
+// Alleen een pure functie: nog nergens aangesloten, slaat niets op en verandert geen planning (paragraaf 7:
+// bladeren slaat niets op; pas Akkoord op een voorstel maakt een strategie). Deterministisch: geen klok, geen toeval,
+// bij gelijke stand de lexicografisch kleinste keuze.
+//
+// De regels, in volgorde (paragraaf 7):
+// 1. De indeling per aantal dagen en R (paragraaf 6), R = het aantal beenzware loop- of tochtdagen.
+// 2. Plaatsen in de week. Hard (K2): een zware beendag nooit op de dag voor een beenzware loop of tocht (ook zondag
+//    voor maandag) en nooit op dezelfde dag. Zacht: een zware beendag binnen 48 uur na een loop of 72 uur na een
+//    tocht, krachtdagen achter elkaar, kracht op een loopdag. Lukt hard niet, dan wordt een zware beendag licht.
+// 3. Vullen tot het doel per spier (B1, F2, K1), set voor set: de spier met de laagste vulgraad eerst. Alleen
+//    patronen van de dagsoort, de tijd per dag (B5: samengesteld 3 minuten per set, isolatie 2, warming-up 8), nooit
+//    meer dan 10 sets per spier per sessie (B2) en hoogstens 5 sets per oefening. Twee dagen per week voor een spier
+//    met een doel boven 12, bij kracht of in focus.
+
+import { EXERCISES } from '../data/exercises';
+import { MUSCLE_GROUPS, type Exercise, type MovementPattern, type MuscleGroup } from '../models/exercise';
+import type { ExercisePrescription } from '../models/training';
+import { FOCUS_GROUPS, type FocusGroupId } from './focusAdvice';
+import { slimMaxima, slimTargets } from './forgeSlim';
+import { setsText, spokenMuscle } from './forgeReasons';
+import { BUDGET_ADVICE, TARGET_MUSCLES, focusTargets, legsForRunLoad, type Budget } from './muscleBudget';
+import { weightOf } from './muscleVolume';
+import type { StrengthAim } from './strengthSettings';
+
+export type DayKind = 'heel_zwaar' | 'heel_licht' | 'heel_zonder_benen' | 'boven' | 'onder' | 'onder_licht' | 'zonder_benen';
+// Een loop of tocht in de week. Alleen 'rustig' is niet beenzwaar.
+export type RunKind = 'lang' | 'interval' | 'heuvel' | 'afdalen' | 'tocht' | 'rustig';
+export interface RunDay {
+  // 0 is maandag, 6 is zondag.
+  weekday: number;
+  kind: RunKind;
+}
+
+export interface WeekRulesInput {
+  days: number;
+  minutes: number;
+  aim: StrengthAim;
+  focus?: FocusGroupId;
+  runs?: readonly RunDay[];
+  // Vaste krachtdagen (0 is maandag); anders kiest de regel ze.
+  weekdays?: readonly number[];
+  // Welke oefeningen kunnen (materiaal); standaard alles uit de voorkeurslijst.
+  allowed?: (exercise: Exercise) => boolean;
+}
+
+export interface RulesDay {
+  weekday: number;
+  kind: DayKind;
+  label: string;
+  patterns: MovementPattern[];
+  slots: ExercisePrescription[];
+  minutes: number;
+}
+
+export interface MuscleRuleLine {
+  muscle: MuscleGroup;
+  done: number;
+  target: number;
+  minimum: number;
+  // "7/10"
+  text: string;
+}
+
+export interface WeekFromRules {
+  days: RulesDay[];
+  r: number;
+  targets: Budget;
+  week: Budget;
+  lines: MuscleRuleLine[];
+  // Doelspieren die hun doel niet halen.
+  short: MuscleGroup[];
+  notes: string[];
+  evidence: string;
+}
+
+export const WEEK_RULES_EVIDENCE = 'Bij gelijk volume werken alle indelingen even goed.';
+export const WEEKDAY_NAMES = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'] as const;
+
+const DAY_LABEL: Record<DayKind, string> = {
+  heel_zwaar: 'Heel lichaam, zware benen',
+  heel_licht: 'Heel lichaam, lichte benen',
+  heel_zonder_benen: 'Heel lichaam zonder zware benen',
+  boven: 'Bovenlichaam',
+  onder: 'Onderlichaam',
+  onder_licht: 'Onderlichaam licht',
+  zonder_benen: 'Zonder benen',
+};
+
+const UPPER: readonly MovementPattern[] = ['push_horizontal', 'push_vertical', 'pull_horizontal', 'pull_vertical', 'isolation_shoulder', 'isolation_arm', 'isolation_upper'];
+const HEAVY_LEGS: readonly MovementPattern[] = ['squat', 'hinge', 'lunge_step'];
+const LIGHT_LEGS: readonly MovementPattern[] = ['isolation_leg', 'hip'];
+// Kuit en scheen passen op elke dag (V4: een kort blok kuit bij een boventraining).
+const LOWER_LEG: readonly MovementPattern[] = ['calf', 'shin'];
+
+const PATTERNS: Record<DayKind, readonly MovementPattern[]> = {
+  heel_zwaar: [...HEAVY_LEGS, ...UPPER, ...LIGHT_LEGS, ...LOWER_LEG],
+  heel_licht: [...UPPER, ...LIGHT_LEGS, ...LOWER_LEG],
+  heel_zonder_benen: [...UPPER, ...LOWER_LEG],
+  boven: [...UPPER, ...LOWER_LEG],
+  onder: [...HEAVY_LEGS, ...LIGHT_LEGS, ...LOWER_LEG],
+  onder_licht: [...LIGHT_LEGS, ...LOWER_LEG],
+  zonder_benen: [...UPPER, ...LOWER_LEG],
+};
+const isHeavyLegDay = (k: DayKind): boolean => k === 'heel_zwaar' || k === 'onder';
+const LIGHTER: Partial<Record<DayKind, DayKind>> = { heel_zwaar: 'heel_licht', onder: 'onder_licht' };
+
+// De voorkeur per spier (docs/onderzoek/Forge hoofdoefeningen en andere sport 2026-12-03.md): toestel en kabel eerst,
+// samengesteld voor isolatie. Alleen oefeningen die de spier als hoofdspier raken tellen voor die spier.
+const PREFERENCE: Partial<Record<MuscleGroup, readonly string[]>> = {
+  quadriceps: ['leg-press', 'hack-squat', 'bulgarian-split-squat', 'leg-extension'],
+  hamstrings: ['romanian-deadlift', 'seated-leg-curl'],
+  glutes: ['hip-thrust', 'leg-press', 'bulgarian-split-squat'],
+  calves: ['standing-calf-raise'],
+  tibialis: ['tibialis-raise'],
+  chest: ['machine-chest-press', 'dumbbell-bench-press'],
+  lats: ['lat-pulldown', 'seated-cable-row'],
+  upper_back: ['chest-supported-row', 'machine-row'],
+  side_delts: ['lateral-raise'],
+  rear_delts: ['rear-delt-fly', 'face-pull'],
+  biceps: ['dumbbell-preacher-curl'],
+  triceps: ['overhead-triceps-extension', 'triceps-pushdown'],
+};
+export const RULE_EXERCISE_IDS: readonly string[] = [...new Set(Object.values(PREFERENCE).flat())];
+const BY_ID = new Map(EXERCISES.map((e) => [e.id, e]));
+
+const COMPOUND: ReadonlySet<MovementPattern> = new Set(['squat', 'hinge', 'lunge_step', 'push_horizontal', 'push_vertical', 'pull_horizontal', 'pull_vertical']);
+// B5: minuten per werkset en de warming-up.
+const MIN_PER_SET = { compound: 3, isolation: 2, warmup: 8 } as const;
+const minutesPerSet = (e: Exercise): number => (COMPOUND.has(e.pattern) ? MIN_PER_SET.compound : MIN_PER_SET.isolation);
+const NEW_SETS = 2;
+const MAX_SETS = 5;
+const SESSION_CAP = BUDGET_ADVICE.sessionCap;
+const EPS = 1e-9;
+// Spieren met twee dagen per week (paragraaf 7, regel 2): doel boven 12, bij kracht of in focus.
+const TWICE_ABOVE = 12;
+
+const leggy = (k: RunKind) => k !== 'rustig';
+const emptyBudget = (): Budget => Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, 0])) as Budget;
+
+// 1. De indeling (paragraaf 6). Meer dan 5 dagen: 5 (de regel stopt bij "5 of meer").
+export function dayKindsFor(days: number, r: number, aim: StrengthAim): DayKind[] {
+  const n = Math.min(5, Math.max(2, Math.round(days)));
+  if (n === 2) return r >= 3 ? ['heel_zwaar', 'heel_zonder_benen'] : ['heel_zwaar', 'heel_licht'];
+  if (n === 3) return r <= 1 && aim !== 'lopen_bergen' ? ['heel_zwaar', 'heel_zwaar', 'heel_zwaar'] : ['boven', 'onder', 'boven'];
+  const fourth: DayKind = r >= 1 ? 'onder_licht' : 'onder';
+  if (n === 4) return ['boven', 'onder', 'boven', fourth];
+  return ['boven', 'onder', 'boven', fourth, 'zonder_benen'];
+}
+
+// R: verschillende weekdagen met een beenzware loop of tocht.
+export const legHeavyRunDays = (runs: readonly RunDay[]): number => new Set(runs.filter((x) => leggy(x.kind)).map((x) => x.weekday)).size;
+
+function combinations(n: number, k: number, from = 0): number[][] {
+  if (k === 0) return [[]];
+  const out: number[][] = [];
+  for (let i = from; i <= n - k; i++) for (const rest of combinations(n, k - 1, i + 1)) out.push([i, ...rest]);
+  return out;
+}
+
+function permutations<T>(items: readonly T[]): T[][] {
+  if (items.length <= 1) return [[...items]];
+  const out: T[][] = [];
+  const seen = new Set<T>();
+  items.forEach((x, i) => {
+    if (seen.has(x)) return;
+    seen.add(x);
+    for (const rest of permutations([...items.slice(0, i), ...items.slice(i + 1)])) out.push([x, ...rest]);
+  });
+  return out;
+}
+
+// 2. Hard: geen zware beendag op of de dag voor een beenzware loop of tocht (cyclisch: zondag is de dag voor maandag).
+export function breaksHardRule(weekday: number, kind: DayKind, runs: readonly RunDay[]): boolean {
+  if (!isHeavyLegDay(kind)) return false;
+  return runs.some((x) => leggy(x.kind) && (x.weekday === weekday || x.weekday === (weekday + 1) % 7));
+}
+
+function penalty(weekdays: readonly number[], kinds: readonly DayKind[], runs: readonly RunDay[]): number {
+  let p = 0;
+  const set = new Set(weekdays);
+  weekdays.forEach((d, i) => {
+    const k = kinds[i];
+    for (const x of runs) {
+      if (x.weekday === d) p += 1;
+      if (!leggy(x.kind)) continue;
+      const after = (d - x.weekday + 7) % 7;
+      const recovery = x.kind === 'tocht' || x.kind === 'afdalen' ? 2 : 1;
+      if (isHeavyLegDay(k) && after >= 1 && after <= recovery) p += 2;
+      if (!isHeavyLegDay(k) && (k === 'onder_licht' || k === 'heel_licht') && (d + 1) % 7 === x.weekday) p += 1;
+    }
+    const next = (d + 1) % 7;
+    if (set.has(next)) {
+      p += 1;
+      const j = weekdays.indexOf(next);
+      if (isHeavyLegDay(k) && isHeavyLegDay(kinds[j])) p += 2;
+    }
+  });
+  return p;
+}
+
+const lexLess = (a: readonly (string | number)[], b: readonly (string | number)[]): boolean => {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] < b[i];
+  return a.length < b.length;
+};
+
+// 2. Plaatsen: alle combinaties van weekdagen (of de vaste) en alle volgordes van de dagsoorten; de laagste straf
+// wint, gelijk de vroegste weekdagen en dan de volgorde van paragraaf 6. Undefined als geen plaatsing de harde regel haalt.
+export function placeDays(kinds: readonly DayKind[], runs: readonly RunDay[], fixed?: readonly number[]): { weekdays: number[]; kinds: DayKind[] } | undefined {
+  const pools = fixed && fixed.length === kinds.length ? [[...new Set(fixed)].sort((a, b) => a - b)] : combinations(7, kinds.length);
+  const orders = permutations(kinds);
+  // Gelijke volgorde: de volgorde van paragraaf 6 (dag A eerst), niet het alfabet.
+  const rankOf = (order: readonly DayKind[]) => order.map((k) => kinds.indexOf(k));
+  let best: { weekdays: number[]; kinds: DayKind[]; p: number } | undefined;
+  for (const weekdays of pools) {
+    if (weekdays.length !== kinds.length) continue;
+    for (const order of orders) {
+      if (weekdays.some((d, i) => breaksHardRule(d, order[i], runs))) continue;
+      const p = penalty(weekdays, order, runs);
+      if (!best || p < best.p || (p === best.p && (lexLess(weekdays, best.weekdays) || (weekdays.join() === best.weekdays.join() && lexLess(rankOf(order), rankOf(best.kinds)))))) best = { weekdays, kinds: order, p };
+    }
+  }
+  return best ? { weekdays: best.weekdays, kinds: best.kinds } : undefined;
+}
+
+interface DayFill {
+  kind: DayKind;
+  slots: { exercise: Exercise; sets: number }[];
+}
+const dayMinutes = (d: DayFill): number => (d.slots.length === 0 ? 0 : MIN_PER_SET.warmup + d.slots.reduce((n, s) => n + s.sets * minutesPerSet(s.exercise), 0));
+const dayValue = (d: DayFill): Budget => {
+  const v = emptyBudget();
+  for (const s of d.slots) for (const m of MUSCLE_GROUPS) v[m] += s.sets * weightOf(s.exercise, m);
+  return v;
+};
+const fitsCap = (d: DayFill, e: Exercise, sets: number): boolean => {
+  const v = dayValue(d);
+  return MUSCLE_GROUPS.every((m) => v[m] + sets * weightOf(e, m) <= SESSION_CAP + EPS);
+};
+const fitsTime = (d: DayFill, e: Exercise, sets: number, minutes: number): boolean =>
+  (d.slots.length === 0 ? MIN_PER_SET.warmup : dayMinutes(d)) + sets * minutesPerSet(e) <= minutes + EPS;
+
+// 3. Vullen. Set voor set de doelspier met de laagste vulgraad (gelijk: MUSCLE_GROUPS). Per spier de dagen in deze
+// volgorde: heeft hij nog niet genoeg dagen, eerst een dag waar hij nog niet als hoofdspier zit, anders eerst een dag
+// waar hij al zit; dan de dag met de meeste tijd over; dan de vroegste. Op die dag eerst een set erbij op een
+// oefening die hem als hoofdspier raakt, anders een nieuwe oefening van 2 sets uit de voorkeur. Lukt het nergens,
+// dan blijft de spier tekort.
+function fillWeek(kinds: readonly DayKind[], targets: Budget, minutes: number, twice: ReadonlySet<MuscleGroup>, allowed: (e: Exercise) => boolean): DayFill[] {
+  const days: DayFill[] = kinds.map((kind) => ({ kind, slots: [] }));
+  const week = emptyBudget();
+  const blocked = new Set<MuscleGroup>();
+  const muscles = MUSCLE_GROUPS.filter((m) => targets[m] > 0);
+  const pool = (m: MuscleGroup): Exercise[] =>
+    (PREFERENCE[m] ?? []).map((id) => BY_ID.get(id)).filter((e): e is Exercise => !!e && weightOf(e, m) >= 1 - EPS && allowed(e));
+  const add = (d: DayFill, e: Exercise, sets: number) => {
+    const slot = d.slots.find((s) => s.exercise.id === e.id);
+    if (slot) slot.sets += sets;
+    else d.slots.push({ exercise: e, sets });
+    for (const x of MUSCLE_GROUPS) week[x] += sets * weightOf(e, x);
+  };
+  for (let guard = 0; guard < 500; guard++) {
+    const m = muscles
+      .filter((x) => !blocked.has(x) && week[x] < targets[x] - EPS)
+      .sort((a, b) => week[a] / targets[a] - week[b] / targets[b] || MUSCLE_GROUPS.indexOf(a) - MUSCLE_GROUPS.indexOf(b))[0];
+    if (m === undefined) break;
+    const candidates = pool(m);
+    const hasM = (d: DayFill) => d.slots.some((s) => weightOf(s.exercise, m) >= 1 - EPS);
+    const need = twice.has(m) ? 2 : 1;
+    const spread = days.filter(hasM).length < need;
+    const order = days
+      .map((d, i) => ({ d, i }))
+      .filter(({ d }) => candidates.some((e) => PATTERNS[d.kind].includes(e.pattern)))
+      .sort((a, b) => Number(hasM(a.d) === spread) - Number(hasM(b.d) === spread) || dayMinutes(a.d) - dayMinutes(b.d) || a.i - b.i);
+    let done = false;
+    for (const { d } of order) {
+      const own = d.slots.find((s) => weightOf(s.exercise, m) >= 1 - EPS && s.sets < MAX_SETS && fitsCap(d, s.exercise, 1) && fitsTime(d, s.exercise, 1, minutes));
+      if (own) {
+        add(d, own.exercise, 1);
+        done = true;
+        break;
+      }
+      const fresh = candidates.find((e) => PATTERNS[d.kind].includes(e.pattern) && !d.slots.some((s) => s.exercise.id === e.id) && fitsCap(d, e, NEW_SETS) && fitsTime(d, e, NEW_SETS, minutes));
+      if (fresh) {
+        add(d, fresh, NEW_SETS);
+        done = true;
+        break;
+      }
+    }
+    if (!done) blocked.add(m);
+  }
+  return days;
+}
+
+const weekOf = (days: readonly DayFill[]): Budget => days.reduce((acc, d) => {
+  const v = dayValue(d);
+  for (const m of MUSCLE_GROUPS) acc[m] += v[m];
+  return acc;
+}, emptyBudget());
+
+// Volgorde in de sessie (F4): focusoefeningen vooraan, dan samengesteld, dan isolatie, gelijk op de voorkeur. De
+// eerste samengestelde oefening is de kern; de rest bijwerk.
+function toSlots(d: DayFill, focus: ReadonlySet<MuscleGroup>, weekday: number): ExercisePrescription[] {
+  const isFocus = (e: Exercise) => [...focus].some((m) => weightOf(e, m) >= 1 - EPS);
+  const rank = (e: Exercise) => RULE_EXERCISE_IDS.indexOf(e.id);
+  const sorted = [...d.slots].sort((a, b) => Number(isFocus(b.exercise)) - Number(isFocus(a.exercise)) || Number(COMPOUND.has(b.exercise.pattern)) - Number(COMPOUND.has(a.exercise.pattern)) || rank(a.exercise) - rank(b.exercise));
+  let coreGiven = false;
+  return sorted.map((s) => {
+    const core = !coreGiven && COMPOUND.has(s.exercise.pattern);
+    if (core) coreGiven = true;
+    const reps = s.exercise.pattern === 'calf' || s.exercise.pattern === 'shin' ? '12-15' : COMPOUND.has(s.exercise.pattern) ? '6-10' : '10-12';
+    return { id: `regels:${weekday}:${s.exercise.id}`, exerciseName: s.exercise.name, sets: s.sets, reps, priority: core ? 'core' : 'accessory' };
+  });
+}
+
+// De hele week uit regels.
+export function weekFromRules(input: WeekRulesInput): WeekFromRules {
+  const runs = [...(input.runs ?? [])].filter((x) => Number.isInteger(x.weekday) && x.weekday >= 0 && x.weekday <= 6);
+  const r = legHeavyRunDays(runs);
+  const minutes = Math.max(MIN_PER_SET.warmup, input.minutes);
+  const allowed = input.allowed ?? (() => true);
+  const notes: string[] = [];
+  if (input.days > 5) notes.push('Meer dan 5 krachtdagen: deze week rekent met 5.');
+
+  let kinds = dayKindsFor(input.days, r, input.aim);
+  let placed = placeDays(kinds, runs, input.weekdays);
+  // Geen plek voor een zware beendag: van achteren af wordt er één licht, tot het past.
+  while (!placed) {
+    const i = kinds.map((k, j) => (LIGHTER[k] ? j : -1)).filter((j) => j >= 0).at(-1);
+    if (i === undefined) break;
+    kinds = kinds.map((k, j) => (j === i ? LIGHTER[k]! : k));
+    placed = placeDays(kinds, runs, input.weekdays);
+    if (placed) notes.push('Geen plek voor een zware beendag naast het lopen: die dag wordt licht.');
+  }
+  const final = placed ?? { weekdays: (input.weekdays ?? [0, 2, 4, 1, 3]).slice(0, kinds.length), kinds };
+
+  // Het doel: je doel van krachttraining met K1, dan focus (F2, F3) tegen wat er werkelijk past, begrensd op de
+  // maxima, en K1 nog eens zodat focus de benen in een zware loopweek niet ophoogt.
+  const focusMuscles = input.focus ? [...FOCUS_GROUPS[input.focus]] : [];
+  const base = slimTargets(input.aim, { legHeavyDays: r });
+  const max = slimMaxima(input.aim);
+  const twiceFor = (t: Budget) => new Set(TARGET_MUSCLES.filter((m) => t[m] > TWICE_ABOVE || input.aim === 'kracht' || focusMuscles.includes(m)));
+  const fits = (t: Budget) => {
+    const w = weekOf(fillWeek(final.kinds, t, minutes, twiceFor(t), allowed));
+    return MUSCLE_GROUPS.every((m) => t[m] <= 0 || w[m] >= t[m] - EPS);
+  };
+  // De focusspieren begrensd op hun maximum (een meelifter zonder maximum houdt wat focus gaf), en K1 erna.
+  const capFocus = (t: Budget): Budget => {
+    const c = { ...t };
+    for (const m of focusMuscles) if (max[m] > 0) c[m] = Math.min(c[m], max[m]);
+    return legsForRunLoad(c, r);
+  };
+  const targets = focusMuscles.length > 0 ? capFocus(focusTargets(base, focusMuscles, (t) => fits(capFocus(t)))) : base;
+  if (r >= 3) notes.push('Drie of meer zware loopdagen: je benen staan deze week op onderhoud.');
+
+  const filled = fillWeek(final.kinds, targets, minutes, twiceFor(targets), allowed);
+  const week = weekOf(filled);
+  const focusSet = new Set(focusMuscles);
+  const days: RulesDay[] = filled
+    .map((d, i) => ({ d, weekday: final.weekdays[i] }))
+    .sort((a, b) => a.weekday - b.weekday)
+    .map(({ d, weekday }) => ({ weekday, kind: d.kind, label: DAY_LABEL[d.kind], patterns: [...PATTERNS[d.kind]], slots: toSlots(d, focusSet, weekday), minutes: dayMinutes(d) }));
+  const lines: MuscleRuleLine[] = TARGET_MUSCLES.concat(MUSCLE_GROUPS.filter((m) => !TARGET_MUSCLES.includes(m) && targets[m] > 0)).map((m) => {
+    const done = Math.round(week[m] * 100) / 100;
+    return { muscle: m, done, target: targets[m], minimum: targets[m] > 0 ? Math.min(BUDGET_ADVICE.minimum, targets[m]) : 0, text: `${setsText(done)}/${setsText(targets[m])}` };
+  });
+  const short = MUSCLE_GROUPS.filter((m) => targets[m] > 0 && week[m] < targets[m] - EPS);
+  for (const m of short.slice(0, 3)) notes.push(`Je ${spokenMuscle(m)} komt op ${setsText(week[m])} van ${setsText(targets[m])}: meer past niet in deze week.`);
+  return { days, r, targets, week, lines, short, notes, evidence: WEEK_RULES_EVIDENCE };
+}

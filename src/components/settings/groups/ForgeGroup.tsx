@@ -43,6 +43,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
     rowShown('bundel-invullen', facts) && 'Bij het invullen',
     rowShown('trainingsduur', facts) && 'Trainingsduur',
     rowShown('forge-tijdsgrens', facts) && 'Hoogstens per krachttraining',
+    rowShown('forge-niet-past', facts) && 'Als het niet past',
     rowShown('forge-bergspieren', facts) && 'Spieren voor de berg',
   ].filter(Boolean).join(', ');
 
@@ -83,6 +84,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
           <>
             <SummaryRow id="trainingsduur" title="Trainingsduur" facts={facts} onClick={() => setSheet('trainingsduur')} />
             <SummaryRow id="forge-tijdsgrens" title="Hoogstens per krachttraining" facts={facts} onClick={() => setSheet('forge-tijdsgrens')} />
+            <SummaryRow id="forge-niet-past" title="Als het niet past" facts={facts} onClick={() => setSheet('forge-niet-past')} />
             <SummaryRow id="bundel-rekenmodel" title="Rekenmodel" facts={facts} onClick={() => setSheet('bundel-rekenmodel')} />
             <SummaryRow id="bundel-invullen" title="Bij het invullen" facts={facts} onClick={() => setSheet('bundel-invullen')} />
             <SummaryRow id="forge-bergspieren" title="Spieren voor de berg" facts={facts} onClick={() => setSheet('forge-bergspieren')} />
@@ -183,6 +185,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       {sheet === 'forge-ijkset' && <ChoiceFromDef def={CHOICES.ijkset} value={s.calibrationMode} onPick={(v) => save({ calibrationMode: v, calibration: v !== 'uit' })} onClose={close} />}
       {sheet === 'forge-slim' && <ChoiceFromDef def={CHOICES.forgeModus} value={s.forgeMode} onPick={(v) => save({ forgeMode: v })} onClose={close} />}
       {sheet === 'forge-doel' && <ChoiceFromDef def={CHOICES.krachtDoel} value={s.strengthAim} onPick={(v) => save({ strengthAim: v })} onClose={close} />}
+      {sheet === 'forge-niet-past' && <ChoiceFromDef def={CHOICES.alsHetNietPast} value={s.forgeWhenStuck} onPick={(v) => save({ forgeWhenStuck: v })} onClose={close} />}
       {sheet === 'forge-opwarmbereik' && <ChoiceFromDef def={CHOICES.opwarmbereik} value={s.warmupScope} onPick={(v) => save({ warmupScope: v })} onClose={close} />}
 
       {/* Keuzes in een blad: een onderblad bovenop. */}

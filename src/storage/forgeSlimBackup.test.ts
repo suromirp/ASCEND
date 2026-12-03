@@ -41,6 +41,19 @@ describe('migrateForgeSlim', () => {
     expect(value.budgetChanges!.map((c) => c.date)).toEqual(['2026-11-20', '2026-11-10']);
   });
 
+  it('Als het niet past: een oude back-up krijgt het advies, een goede waarde blijft, rommel valt weg en telt', () => {
+    expect(resolveStrengthSettings(OLD).forgeWhenStuck).toBe('tijd');
+    expect(migrateForgeSlim({ forgeWhenStuck: 'minimum' })).toEqual({ value: { forgeWhenStuck: 'minimum' }, skipped: 0 });
+    expect(migrateForgeSlim({ forgeWhenStuck: 'altijd' })).toEqual({ value: {}, skipped: 1 });
+    // Raakt geen schatting: niet in de sleutel van het krachtmodel.
+    expect(strengthModelKey({ ...OLD, forgeWhenStuck: 'minimum' })).toBe(strengthModelKey(OLD));
+    const skippedN = { n: 0 };
+    const cleaned = cleanSettings({ strengthModel: { ...OLD, forgeWhenStuck: 'nooit' } }, skippedN);
+    expect(skippedN.n).toBe(1);
+    expect(cleaned?.strengthModel?.forgeWhenStuck).toBeUndefined();
+    expect(cleanSettings({ strengthModel: { ...OLD, forgeWhenStuck: 'minimum' } }, { n: 0 })?.strengthModel?.forgeWhenStuck).toBe('minimum');
+  });
+
   it('leeg forgePlan is geldig en blijft leeg', () => {
     expect(migrateForgeSlim({ forgePlan: {} })).toEqual({ value: { forgePlan: {} }, skipped: 0 });
     expect(normalizeStrengthSettings({ forgePlan: {} })).toEqual({ forgePlan: {} });

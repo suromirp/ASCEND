@@ -63,4 +63,4 @@ Je sportschool
 2 stangen, 7 schijven
 Mijn sportschool
 [knop: Geavanceerd]
-Rekenmodel, Bij het invullen, Trainingsduur, Hoogstens per krachttraining, Spieren voor de berg
+Rekenmodel, Bij het invullen, Trainingsduur, Hoogstens per krachttraining, Als het niet past, Spieren voor de berg

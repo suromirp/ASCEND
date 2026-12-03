@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
 import type { ExercisePrescription, SessionLog, SessionTemplate, SetTarget } from '../models/training';
+import { focusBlock } from './focusAdvice';
 import { forgeShown } from './forgeShown';
-import { slimBudgetFor, slimTargets, SESSION_CAP } from './forgeSlim';
+import { focusOn, slimBudgetFor, slimMaxima, slimTargets, SESSION_CAP } from './forgeSlim';
 import { capLineFor, capRemovedFor, capSlots, prescribedSets, setsOf } from './forgeTimeCap';
 import { BUDGET_ADVICE, TARGET_MUSCLES, referenceTargets, sessionValue, trimByBudget, type Budget } from './muscleBudget';
 import type { ProgramExercise, StoredStrengthProgram } from './strengthProgramStore';
@@ -218,11 +219,112 @@ describe('het richtdoel per doel', () => {
   it('kracht: elke doelspier op kracht', () => {
     for (const m of TARGET_MUSCLES) expect(target('kracht', m)).toBe(BUDGET_ADVICE.kracht);
   });
-  it('lopen en bergen volgens het onderzoek: benen en kuit 8, bovenlichaam 4, scheen 2, de rest geen doel', () => {
+  it('lopen en bergen volgens het onderzoek: benen en kuit 8, bovenlichaam 4 met bovenrug voorop op 6, scheen 2, de rest geen doel', () => {
     for (const m of ['quadriceps', 'hamstrings', 'glutes', 'calves'] as const) expect(target('lopen_bergen', m)).toBe(8);
-    for (const m of ['chest', 'lats', 'upper_back', 'side_delts', 'rear_delts', 'biceps', 'triceps'] as const) expect(target('lopen_bergen', m)).toBe(4);
+    for (const m of ['chest', 'lats', 'side_delts', 'rear_delts', 'biceps', 'triceps'] as const) expect(target('lopen_bergen', m)).toBe(4);
+    // I-304: bovenrug met voorrang, de bovenkant van onderhoud.
+    expect(target('lopen_bergen', 'upper_back')).toBe(6);
     expect(target('lopen_bergen', 'tibialis')).toBe(2);
     expect(target('lopen_bergen', 'lower_back')).toBe(0);
     expect(target('uiterlijk', 'tibialis')).toBe(0);
+  });
+});
+
+describe('de maxima uit het onderzoek', () => {
+  it('lopen en bergen: benen en kuit 10, bovenlichaam 6, scheen 4; uiterlijk groei tot 20; meelifters 0', () => {
+    const run = slimMaxima('lopen_bergen');
+    for (const m of ['quadriceps', 'hamstrings', 'glutes', 'calves'] as const) expect(run[m]).toBe(10);
+    for (const m of ['chest', 'lats', 'upper_back', 'side_delts', 'rear_delts', 'biceps', 'triceps'] as const) expect(run[m]).toBe(6);
+    expect(run.tibialis).toBe(4);
+    expect(run.lower_back).toBe(0);
+    for (const m of TARGET_MUSCLES) expect(slimMaxima('uiterlijk')[m]).toBe(20);
+    expect(slimMaxima('uiterlijk').tibialis).toBe(0);
+  });
+  it('een doel komt nooit boven zijn maximum, ook niet met focus', () => {
+    for (const aim of ['uiterlijk', 'kracht', 'lopen_bergen'] as const) {
+      const t = slimTargets(aim, { focus: [...TARGET_MUSCLES, 'tibialis'] });
+      const max = slimMaxima(aim);
+      for (const m of TARGET_MUSCLES) expect(t[m], `${aim} ${m}`).toBeLessThanOrEqual(max[m]);
+    }
+  });
+});
+
+describe('focus uit forgePlan (F1)', () => {
+  const model = (from: string): StrengthSettings => ({ forgeMode: 'slim', forgePlan: { s1: { focus: { muscles: ['glutes', 'side_delts'], from } } } });
+  it('focus geldt pas vanaf de dag van kiezen, en alleen voor de actieve strategie', () => {
+    expect(focusOn(model('2026-12-01'), 's1', DATE)).toEqual(['glutes', 'side_delts']);
+    expect(focusOn(model('2026-12-05'), 's1', DATE)).toBeUndefined();
+    expect(focusOn(model('2026-12-01'), 's2', DATE)).toBeUndefined();
+    expect(focusOn(model('2026-12-01'), undefined, DATE)).toBeUndefined();
+  });
+  it('een klaar blok houdt de focus tot een Akkoord op een nieuwe (focusOn heeft geen einde)', () => {
+    // from 2026-12-01 en 8 weken: het blok is klaar vanaf 2027-01-26.
+    expect(focusBlock({ focus: { muscles: ['glutes'], from: '2026-12-01' }, date: '2027-02-15' }).state).toBe('klaar');
+    expect(focusOn(model('2026-12-01'), 's1', '2027-02-15')).toEqual(['glutes', 'side_delts']);
+    expect(focusOn(model('2026-12-01'), 's1', '2027-06-01')).toEqual(['glutes', 'side_delts']);
+    // Een lege focus is geen focus.
+    expect(focusOn({ forgeMode: 'slim', forgePlan: { s1: { focus: { muscles: [], from: '2026-12-01' } } } }, 's1', DATE)).toBeUndefined();
+  });
+  it('een meegegeven slim-budget (vastgelegd bij de start) wordt niet opnieuw gelezen', () => {
+    const settings = { forgeCapStrength: 45 as const, strengthModel: SLIM };
+    const live = forgeShown({ ...base, template: upperA, settings });
+    const frozen = forgeShown({ ...base, template: upperA, settings, slim: undefined });
+    const vast = forgeShown({ ...base, template: upperA, settings: { forgeCapStrength: 45 } });
+    expect(frozen.capped.slots).toEqual(vast.capped.slots);
+    expect(live.capped.byBudget).toBeDefined();
+    const start = slimBudgetFor({ model: SLIM, logs: [], date: DATE })!;
+    const zelfde = forgeShown({ ...base, template: upperA, settings, slim: start });
+    expect(zelfde.capped.slots).toEqual(live.capped.slots);
+  });
+  it('uiterlijk: focusspieren keer 1,5 (15), de rest houdt groei', () => {
+    const t = slimBudgetFor({ model: model('2026-12-01'), logs: [], date: DATE, week: { strategyId: 's1' } })!.targets;
+    expect(t.glutes).toBe(15);
+    expect(t.side_delts).toBe(15);
+    expect(t.chest).toBe(BUDGET_ADVICE.groei);
+  });
+  it('lopen en bergen: focus op schouders gaat van 4 naar 6 (het maximum), niet naar 6 boven 6', () => {
+    const t = slimTargets('lopen_bergen', { focus: ['side_delts', 'glutes'] });
+    expect(t.side_delts).toBe(6);
+    expect(t.glutes).toBe(10);
+  });
+  it('zonder strategie-id verandert er niets', () => {
+    expect(slimBudgetFor({ model: model('2026-12-01'), logs: [], date: DATE })!.targets).toEqual(referenceTargets());
+  });
+});
+
+describe('K1: benen naar 6 bij drie of meer beenzware duurdagen', () => {
+  const RUN: StrengthSettings = { forgeMode: 'slim', strengthAim: 'lopen_bergen' };
+  // Week van maandag 2026-11-30; de krachttraining is woensdag 2 december.
+  const week = (ids: string[]) => ids.map((templateId, i) => ({ id: `r${i}`, templateId, scheduledDate: `2026-12-0${3 + i}`, status: 'planned' as const }));
+  const legsOf = (t: Budget) => [t.quadriceps, t.hamstrings, t.glutes, t.calves];
+  it('drie beenzware duurdagen: quadriceps, hamstrings en bil naar 6, de kuit blijft 8', () => {
+    const planned = week(['tpl_hill_intervals', 'tpl_hills_descent', 'tpl_mountain_hike']);
+    const b = slimBudgetFor({ model: RUN, logs: [], date: DATE, week: { planned, templates, today: DATE } })!;
+    expect(legsOf(b.targets)).toEqual([6, 6, 6, 8]);
+  });
+  it('twee beenzware dagen en een rustige loop: niets verandert', () => {
+    const planned = week(['tpl_hill_intervals', 'tpl_hills_descent', 'tpl_easy_run']);
+    const b = slimBudgetFor({ model: RUN, logs: [], date: DATE, week: { planned, templates, today: DATE } })!;
+    expect(legsOf(b.targets)).toEqual([8, 8, 8, 8]);
+  });
+  it('twee op één dag telt als één dag', () => {
+    const planned = week(['tpl_hill_intervals', 'tpl_hills_descent', 'tpl_mountain_hike']).map((s, i) => (i === 2 ? { ...s, scheduledDate: '2026-12-03' } : s));
+    const b = slimBudgetFor({ model: RUN, logs: [], date: DATE, week: { planned, templates, today: DATE } })!;
+    expect(b.targets.quadriceps).toBe(8);
+  });
+  it('geldt bij elk doel: uiterlijk zakt de benen van 10 naar 6', () => {
+    const planned = week(['tpl_hill_intervals', 'tpl_hills_descent', 'tpl_mountain_hike']);
+    const b = slimBudgetFor({ model: SLIM, logs: [], date: DATE, week: { planned, templates, today: DATE } })!;
+    expect(legsOf(b.targets)).toEqual([6, 6, 6, 10]);
+  });
+  it('focus op bil wint niet van K1', () => {
+    expect(slimTargets('uiterlijk', { focus: ['glutes'], legHeavyDays: 3 }).glutes).toBe(6);
+  });
+});
+
+describe('Als het niet past', () => {
+  it('het advies is tijd; minimum gaat mee naar het inkorten', () => {
+    expect(slimBudgetFor({ model: SLIM, logs: [], date: DATE })!.whenStuck).toBe('tijd');
+    expect(slimBudgetFor({ model: { forgeMode: 'slim', forgeWhenStuck: 'minimum' }, logs: [], date: DATE })!.whenStuck).toBe('minimum');
   });
 });

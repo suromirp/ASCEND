@@ -734,6 +734,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: choiceShort('forgeModus', forge.forgeMode) };
     case 'forge-doel':
       return { value: choiceShort('krachtDoel', forge.strengthAim) };
+    case 'forge-niet-past':
+      return { value: choiceShort('alsHetNietPast', forge.forgeWhenStuck) };
     case 'forge-kent-je':
       return { checked: forge.knowsYou };
     case 'forge-soort': {

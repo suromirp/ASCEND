@@ -63,6 +63,9 @@ describe('de oefeningen die Forge toont', () => {
   it('Forge en de kaart gebruiken dezelfde functie, geen tweede berekening', () => {
     expect(forgeWorkoutSource).toContain('forgeShown(');
     expect(forgeWorkoutSource).not.toContain('capSlots(');
+    // Het slim-budget (K1, weekstand, datum) wordt eenmalig bij de start gelezen, niet per render.
+    expect(forgeWorkoutSource).toContain('const [slim] = useState(() => slimBudgetFor(');
+    expect(forgeWorkoutSource).toContain('const [today] = useState(() => todayISO())');
     expect(todaySource).toContain('forgeShownCount(');
     expect(todaySource).not.toContain('capSlots(');
   });
