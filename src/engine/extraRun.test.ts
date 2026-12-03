@@ -87,6 +87,21 @@ describe('the extra training in Opbouw: when', () => {
     expect(dates('2026-11-02', { races: [{ blockStart: '2026-09-12', raceDate: '2026-11-07' }] })).toBe('2026-11-10');
     expect(dates('2026-11-02', { anchor: '2026-11-03' })).toBeUndefined();
   });
+
+  // I-253 (testrapport terugkeer): op maandag van de raceweek kijkt het voorstel naar de week erna en zei het
+  // "Je wedstrijd is net achter de rug", vijf dagen voor de race. Pas na de race is hij achter de rug.
+  it('before the race the week after it is proposed in the future tense, after the race as done', () => {
+    const races = [{ blockStart: '2026-09-12', raceDate: '2026-11-07' }];
+    const before = proposeExtraSession(inputs('2026-11-02', { races }))!;
+    expect(before.date).toBe('2026-11-10');
+    expect(before.choice.templateId).toBe('tpl_recovery_run');
+    expect(before.choice.reason).toContain('Je wedstrijd is dan net achter de rug.');
+    expect(before.choice.reason).not.toContain('Je wedstrijd is net achter de rug.');
+    // Op de racedag zelf is hij er nog niet geweest.
+    expect(proposeExtraSession(inputs('2026-11-07', { races }))!.choice.reason).toContain('is dan net achter de rug');
+    const after = proposeExtraSession(inputs('2026-11-09', { races }))!;
+    expect(after.choice.reason).toMatch(/^Je wedstrijd is net achter de rug\./);
+  });
 });
 
 describe('the extra training: which one contributes most', () => {

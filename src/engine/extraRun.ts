@@ -206,8 +206,10 @@ export interface ExtraChoice {
 // has hills and a mountain hike, so the extra is low-impact hiking work.
 // `mountain` false (een loopdoel, engine/mountainMuscles.ts#plansHikes): nooit een rugzakwandeling, dan een extra
 // rustige loop (I-244). Leeg: zoals voorheen.
-export function chooseExtraSession(ctx: { phaseId: string; wave: number; inRaceBlock: boolean; afterRace: boolean; gaps: FocusGap[]; mountain?: boolean }): ExtraChoice {
-  if (ctx.afterRace) return { templateId: 'tpl_recovery_run', reason: 'Je wedstrijd is net achter de rug. Een heel rustige loop houdt het ritme erin. Sneller herstellen doe je er niet van, rust mag ook.' };
+// `raceAhead`: de wedstrijd van de week ervoor is er vandaag nog niet geweest (het voorstel kijkt vanuit de raceweek
+// naar de week erna). Dan nooit "net achter de rug" alsof hij al gelopen is (I-253).
+export function chooseExtraSession(ctx: { phaseId: string; wave: number; inRaceBlock: boolean; afterRace: boolean; raceAhead?: boolean; gaps: FocusGap[]; mountain?: boolean }): ExtraChoice {
+  if (ctx.afterRace) return { templateId: 'tpl_recovery_run', reason: `${ctx.raceAhead ? 'Je wedstrijd is dan net achter de rug.' : 'Je wedstrijd is net achter de rug.'} Een heel rustige loop houdt het ritme erin. Sneller herstellen doe je er niet van, rust mag ook.` };
   if (ctx.inRaceBlock && ctx.phaseId === PHASE_OPBOUW) {
     return { templateId: 'tpl_strides_run', reason: 'Je wedstrijd komt eraan en de tempoloop staat er al. De extra loop blijft daarom rustig, met een paar versnellingen.' };
   }
@@ -277,11 +279,13 @@ export function proposeExtraSession(inputs: ExtraAdviceInputs): ExtraProposal | 
     if (week.some((s) => idHasRole(s.templateId, 'extra', byId) && !s.blockQuiet)) continue;
     const verdict = extraRunEarned(inputs, weekStart);
     if (!verdict.earned) continue;
+    const raceBefore = races.filter((r) => mondayOfWeek(r.raceDate) === addDays(weekStart, -7));
     const choice = chooseExtraSession({
       phaseId: position.phase.id,
       wave,
       inRaceBlock: races.some((r) => weekStart >= mondayOfWeek(r.blockStart) && weekStart < mondayOfWeek(r.raceDate)),
-      afterRace: races.some((r) => mondayOfWeek(r.raceDate) === addDays(weekStart, -7)),
+      afterRace: raceBefore.length > 0,
+      raceAhead: raceBefore.some((r) => r.raceDate >= today),
       gaps,
       mountain: inputs.mountain,
     });
