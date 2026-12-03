@@ -3,6 +3,7 @@
 
 import type { AppSettings } from './database';
 import { DEFAULT_SETTINGS } from './databaseSettings';
+import { ADVICE_SPECS } from '../engine/settingsDiff';
 import { mergeIntentions } from '../engine/weeklyQuestion';
 import { MAX_JUDGMENTS } from '../engine/shortNight';
 import { MAX_LEG_EASE_DAYS } from '../models/legEase';
@@ -295,21 +296,33 @@ export function mergeSettingsHistory(current: AppSettings, incoming: Partial<App
   return merged;
 }
 
-// Volledig herstellen is de stand van de back-up (I-305). Een voorkeur die in de back-up ontbreekt (een oude
-// back-up kent het veld nog niet) krijgt het advies, niet de huidige waarde van dit toestel: afwezig is het advies,
-// en de twee verplichte velden staan in DEFAULT_SETTINGS. Wat blijft is geen voorkeur: de historielijsten
-// (mergeSettingsHistory voegt ze samen) en wat jij of het toestel zelf bijhield (antwoorden, uitgestelde meldingen,
-// je plek, je reis en paklijst). Een nieuw veld van dat soort komt in KEEP_WHEN_MISSING, een voorkeur niet.
+// Instellingen = Vervangen (volledig herstellen, maar ook Aangepast met die keuze), I-305. Een VOORKEUR die in de
+// back-up ontbreekt (een oude back-up kent het veld nog niet) krijgt het advies, niet de huidige waarde van dit
+// toestel. Alleen echte voorkeuren: de velden die de Instelbaar-registry verklaart (engine/settingsDiff.ts#ADVICE_SPECS,
+// elke rij met een verklaring in engine/settingsDefs/ en een eigen terugzetknop; de lijst komt daaruit, niet met de
+// hand). Al het andere blijft staan zoals het was: wat jij invoerde of het toestel leerde (heartRate, clothingAdjust,
+// strengthModel met zijn profielen, sessionDurationEstimates), antwoorden op voorstellen (noGoalWaves, waveReviewDone,
+// calmStart, startChoices, beginnerLadder), en de historielijsten (mergeSettingsHistory voegt ze samen).
+// Een nieuw veld is dus standaard data en blijft; het wordt pas een voorkeur met een verklaring en een terugzetknop.
 // "Laatste back-up" en zijn lijst bepaalt backupApply zelf. Samenvoegen (keep_current) komt hier niet.
-const KEEP_WHEN_MISSING: (keyof AppSettings)[] = [
-  'lastExportReminderDismissedAt', 'freshStartDismissedAt', 'waveReviewDone', 'weightReminderSnoozedAt',
-  'morningCheckIns', 'zoneAnswers', 'strapWorn', 'weeklyHealthChecks', 'knowledge', 'shelterAsked',
-  'journey', 'packList', 'shortTestSeries', 'homeLocation', 'watchModel', 'watchFieldVersions',
-];
+const NOT_RESET = new Set<string>([
+  // Heeft veel rijen, maar is één geheel met de profielen, de stangen en schijven: alleen Slim en doel gaan terug
+  // (mergeSettingsHistory), nooit het hele model.
+  'strengthModel',
+  // Hoort bij de keuze Beginnersopbouw maar is de stand van de ladder zelf.
+  'beginnerLadder',
+]);
+let resetKeys: string[] | undefined;
+export function resetWhenMissingKeys(): string[] {
+  resetKeys ??= [...new Set(ADVICE_SPECS.flatMap((spec) => Object.keys(spec.reset({} as AppSettings))))].filter((k) => !NOT_RESET.has(k));
+  return resetKeys;
+}
+
 export function settingsAfterFullRestore(current: AppSettings, backup: Partial<AppSettings>): AppSettings {
-  const next: AppSettings = { ...DEFAULT_SETTINGS, ...mergeSettingsHistory(current, backup) };
-  for (const key of KEEP_WHEN_MISSING) {
-    if (!(key in backup) && current[key] !== undefined) Object.assign(next, { [key]: current[key] });
+  const next: AppSettings = { ...current };
+  for (const key of resetWhenMissingKeys()) {
+    if (!(key in backup)) delete (next as unknown as Record<string, unknown>)[key];
   }
-  return next;
+  // Een voorkeur die verplicht is in AppSettings krijgt zijn standaard terug.
+  return { ...DEFAULT_SETTINGS, ...next, ...mergeSettingsHistory(current, backup) };
 }

@@ -132,9 +132,9 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions): Pr
   // A log that was cut has the profile of what is kept (or none): never of the whole.
   if (!log || log.trim) return 'skipped';
   const settings = await SettingsRepo.get();
-  const templates = await SessionTemplatesRepo.getAll();
   const needs = needsOf(log, { keepStreams: settings.keepStreams !== false, streamsFresh: await streamsAreFresh(log), retry: !failedThisSession.has(log.id), today: options.today ?? todayISO() });
   if (!anyNeed(needs)) return 'skipped';
+  const templates = await SessionTemplatesRepo.getAll();
   const connection = await getConnection();
   if (!connection) return 'skipped';
 
