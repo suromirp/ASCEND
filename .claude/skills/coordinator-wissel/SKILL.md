@@ -7,6 +7,8 @@ description: De coördinator van ASCEND draagt elke dag (of als zijn chat te lan
 
 Waarom (eigenaar, 9 november): een lange coördinator-chat leest bij elke melding zijn hele geschiedenis opnieuw en wordt duur. Een verse chat per dag houdt dat laag. Alles wat de coördinator moet weten staat in de repo, niet in zijn geheugen.
 
+Nooit archiveren: de hoofdchat ASCEND (session_01LnDpSjkesdr3Yd8mZZV9XL). Ook niet bij de wissel.
+
 ## Stappen voor de vertrekkende coördinator
 
 1. Werk het blok **Start** van `.claude/coordinator/overdracht.md` bij, hoogstens 3 KB, één regel per punt: stand, lopende bouwers (titel, sessie-id of agent, branch), volgende stap, open vragen in één regel, de nevers. Oude standen haal je weg (git-geschiedenis houdt ze). Vaste afspraken, geleerde werkwijze en lessen staan in `.claude/coordinator/werkwijze.md`; daar alleen bijschrijven wat blijvend is. Commit en push naar de werkbranch en main (squash).

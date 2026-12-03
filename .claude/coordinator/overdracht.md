@@ -8,9 +8,11 @@ Opdracht eigenaar 2 dec: werk de hele open backlog af (Inbox en Bouwrij), bouwmo
 
 Stand 3 dec (main na b4005bd8): ronde 1 t/m 8b live (ronde 8b: Doel afsluiten stap 0 en fase 1, back-up schema 7; open voor fase 2: planner, Fit blijven, Niets plannen, I-306 t/m I-308). Ronde 8: Forge slim stap 3 met Vast/Slim en doel van krachttraining; I-293, I-294, I-300, I-275, I-298. Ronde 7: Forge slim stap 2 schaduwmodus, Week per spier fase 1, I-250, I-299, deel I-253.
 
-Volgorde: (1) Doel afsluiten fase 2 (planner, eigen bouwmoment met Warden; I-306, I-307, I-308, asBeforeClosing weg). (2) Forge slim stap 4 (wat als, focus) plus I-304. (3) Week per spier fase 2 met Scout-invoer (`docs/onderzoek/Forge doel lopen en bergen 2026-12-03.md`; I-302). (4) I-296, I-297, I-303, I-305 en overig Inbox.
+Volgorde: (1) Doel afsluiten fase 2 (planner, eigen bouwmoment met Warden; I-306, I-307, I-308, asBeforeClosing weg). (2) Forge slim stap 4 (wat als, focus) plus I-304. (3) Week per spier fase 2 met Scout-invoer (`docs/onderzoek/Forge doel lopen en bergen 2026-12-03.md`; I-302). (4) I-296, I-297, I-303, I-305 en overig Inbox. Ronde 9 gestart 3 dec ~07:20: bouwers op claude/doel-afsluiten-fase2 (opus, met I-306 t/m I-308), claude/forge-slim-stap4 (opus, alleen rekenkern plus I-304), claude/kleine-fixes-r9 (sonnet, I-303, I-305).
 
 Wacht op eigenaar (niet zelf doen): I-182 (telefoon en kabel). APK-installatie testen.
+
+Hoofdchat (eigenaar 3 dec): de chat ASCEND, session_01LnDpSjkesdr3Yd8mZZV9XL, is de hoofdchat en wordt nooit gearchiveerd; de regel van 29 nov dat hij gearchiveerd werd, vervalt.
 
 Werkwijze: beslisvolgorde skill `werkverdeling`; helpers nooit hoger model dan hun rol (sonnet), behalve planner/opslag/migraties/historie (opus). Roltypes niet geregistreerd: start Lookout/Warden als `claude` met het rolbestand. Logboekregel met tokens en duur. Wissel bij ~200k context: start je opvolger zelf met create_session (de chat "ASCEND" is gearchiveerd).
 
