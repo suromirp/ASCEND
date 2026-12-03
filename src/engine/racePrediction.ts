@@ -55,7 +55,8 @@ export interface TestResult {
   stops?: number;
   stoppedSec?: number;
   // Set on a test that waits because it was not faster than your own runs (countedTests).
-  doubt?: 'runs';
+  // 'runs': not faster than your own runs; 'fast': unlikely fast for them (wrong distance, a bike ride).
+  doubt?: 'runs' | 'fast';
 }
 
 // The totals of a test log live in bestEffort.ts (the leg index reads them too, without the scheduler).
@@ -139,6 +140,18 @@ export function isSlowerThanRuns(t: TestResult, runs: { date: string; pace: numb
   return testPacePerKm(t) * 60 >= middlePace(paces);
 }
 
+// The other side of the same question (I-298): a test unlikely fast for your own runs. A 5 km effort sits near 95%
+// of what VDOT stands for and an easy run at 59% at the slowest (Daniels; racePaces.ts), so the fastest a real
+// test can be against an easy run is 0.95 / 0.59 = 1.61 times as fast, a pace of 0.62 times. 0.6 is just past that:
+// only a test that no real effort explains (a wrong distance, a bike ride) waits for "Klopt dit?".
+export const FAST_TEST_PACE_RATIO = 0.6;
+export function isFasterThanRuns(t: TestResult, runs: { date: string; pace: number }[]): boolean {
+  const since = addDays(t.date, -RUNS_BACK_DAYS);
+  const paces = runs.filter((r) => r.date < t.date && r.date >= since).slice(0, RUNS_COUNTED).map((r) => r.pace);
+  if (paces.length < RUNS_COUNTED) return false;
+  return testPacePerKm(t) * 60 < middlePace(paces) * FAST_TEST_PACE_RATIO;
+}
+
 export interface TestJudgmentOptions {
   judgments?: TestJudgment[];
   // "Twijfeltest eerst vragen" (AppSettings.askDoubtTest, default on): a test that came out
@@ -178,8 +191,9 @@ export function countedTests(logs: SessionLog[], options: TestJudgmentOptions = 
       waiting.push(t);
       continue;
     }
-    if (ask && v !== 'counts' && t.date >= RUNS_DOUBT_FROM && isSlowerThanRuns(t, runs)) {
-      const held: TestResult = { ...t, doubt: 'runs' };
+    const doubt = ask && v !== 'counts' && t.date >= RUNS_DOUBT_FROM ? (isSlowerThanRuns(t, runs) ? 'runs' : isFasterThanRuns(t, runs) ? 'fast' : undefined) : undefined;
+    if (doubt) {
+      const held: TestResult = { ...t, doubt };
       pending = held;
       waiting.push(held);
       continue;
