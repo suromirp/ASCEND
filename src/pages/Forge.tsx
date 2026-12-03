@@ -25,6 +25,7 @@ import { Card, InfoButton, PageHeader, PrimaryButton, SecondaryButton, Segmented
 import { SettingsPageLink } from '../components/settings/SettingsLink';
 import { jumpRoute } from '../components/settings/jump';
 import { ExerciseRow } from '../components/forge/ExerciseRow';
+import { MuscleWeekEntry } from '../components/forge/MuscleWeekEntry';
 import { ForgeKnowsYou } from '../components/forge/ForgeKnowsYou';
 import { ExerciseHistorySheet } from '../components/forge/ExerciseHistorySheet';
 import { ForgeFilters } from '../components/forge/ForgeFilters';
@@ -106,6 +107,8 @@ export function ForgePage() {
         line="Je krachttraining: vooruitgang per oefening en het voorstel voor de volgende keer."
         fallback="/stand"
       />
+
+      <MuscleWeekEntry place="forge" />
 
       {!model && (
         <Card className="flex flex-col gap-3">

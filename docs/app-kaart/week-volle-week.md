@@ -46,6 +46,7 @@ Hoogte: minuten maal zwaarte.
 
 --- kaart 5 ---
 [label: Meer over deze week]
+[knop: Kracht per spierOnder 4 sets: 5 spieren.]
 [knop: Je week tot nu0 van 6 gedaan · 0:56 uur]
 [knop: Eerste Kerstdag · vr 25 decAls vrije dag zetten?]
 [knop: Vrije dagen en vakantiesNiets gepland]
