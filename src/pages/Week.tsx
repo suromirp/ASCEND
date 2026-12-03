@@ -49,6 +49,7 @@ import { Card, Eyebrow, Num } from '../components/ui';
 import { AdHocLogFlow } from '../components/AdHocLogSheet';
 import { LogDetailSheet } from '../components/LogDetailSheet';
 import { WeekLoadRow } from '../components/WeekLoadCards';
+import { MuscleWeekEntry } from '../components/forge/MuscleWeekEntry';
 import type { ScheduleProposal } from '../engine/scheduler';
 import { catchUpEligibility, caughtUpMap, caughtUpNoteFor } from '../engine/catchUp';
 import { dragHandlesShown } from '../components/weekDragShown';
@@ -395,6 +396,7 @@ export function WeekPage() {
           {/* De lijst onder de dagen: één rijvorm, geen mint, elke rij opent iets. */}
           <SheetRows label="Meer over deze week">
             <WeekLoadRow weekStart={weekStart} />
+            {current && <MuscleWeekEntry place="week" />}
             {hasWeekTally(review) && trainings > 0 && (
               <SheetRow {...weekSoFarRow({ current, ...shiftedProgress(progress, review), doneMinutes, ...elsewhereNotes(review), only: onlyElsewhereText(review) })} onClick={() => setReviewOpen(true)} sheetFrom />
             )}

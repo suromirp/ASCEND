@@ -1171,6 +1171,17 @@ html[data-motion='off'] .stand-chart-label {
   transition: none;
 }
 
+/* De stukken van een balk in Forge week per spier (components/forge/MuscleBar.tsx): als de gekozen training wisselt
+   schuiven ze 200 ms ease-out naar hun nieuwe breedte, geen lus; in Rustig en Uit staan ze meteen goed. */
+.mw-seg {
+  transition: width 0.2s ease-out;
+}
+
+html[data-motion='calm'] .mw-seg,
+html[data-motion='off'] .mw-seg {
+  transition: none;
+}
+
 html[data-motion='off'] *,
 html[data-motion='off'] *::before,
 html[data-motion='off'] *::after {
