@@ -31,10 +31,12 @@ export function wavesHeld(settings: { noGoalWaves?: unknown }, program: Pick<Pro
 // De voorstellen die het plan zonder doel al vooraf laten zien: een doel dat komt, verandert of
 // verdwijnt, een richting kiezen en een keuze na een golf. Hun Akkoord is ook het Akkoord op de
 // golven. storage/horizonPlan.ts haalt het er weer af als het plan daarna toch niet in golven loopt. Een doel
-// afsluiten (goal_closed) hoort er in fase 1 niet bij: dat blad kiest geen golven (Pathfinder ronde 10).
+// afsluiten (goal_closed) hoort er in fase 1 nooit bij, ook niet omdat het een doel meegeeft: dat blad kiest geen
+// golven en Niet nu verandert de week en de kop niet (Pathfinder en Lookout ronde 10).
 const SHOWS_WAVES: ReadonlySet<EngineEvent> = new Set<EngineEvent>(['goal_created', 'goal_changed', 'goal_removed', 'goal_paused', 'direction_changed', 'wave_review']);
 
 export function withWavesConsent<T extends { trigger: EngineEvent; goals?: unknown; settings?: Partial<AppSettings> }>(input: T): T {
+  if (input.trigger === 'goal_closed') return input;
   if (!SHOWS_WAVES.has(input.trigger) && input.goals === undefined) return input;
   return { ...input, settings: { ...(input.settings ?? {}), ...wavesConsentPatch } };
 }
@@ -73,14 +75,18 @@ export function noGoalWavesLines(plan: { mountain: boolean }): string[] {
 // hebt, dus wat engine/direction.ts#planDirection als `held` teruggeeft. Wacht er een doel op afsluiten, of loopt
 // het herstel na een afgesloten doel, dan zwijgt het (`quiet`, engine/goalClosing.ts#closingSilencesWaves): dan is
 // er één rij en één vraag.
-export function noGoalWavesAdvice(plan: { held?: boolean }, ctx: { mountain: boolean; quiet?: boolean }): Advice[] {
+// `openGoal`: de naam van een doel dat voorbij is en nog niet afgesloten (engine/goalClosing.ts#closingName). Dan
+// zegt het kort dat, niet "Je hebt nu geen doel" (ontwerp Doel afsluiten 4.7).
+export function noGoalWavesAdvice(plan: { held?: boolean }, ctx: { mountain: boolean; quiet?: boolean; openGoal?: string }): Advice[] {
   if (!plan.held || ctx.quiet) return [];
   return [{
     id: NO_GOAL_WAVES_ID,
     trigger: 'plan_update',
     ruleId: 'NO-GOAL-WAVES',
     title: NO_GOAL_WAVES_TITLE,
-    brief: 'Je hebt nu geen doel. Je plan blijft zoals het is tot je kiest.',
+    brief: ctx.openGoal
+      ? `${ctx.openGoal} is voorbij en nog niet afgesloten. Je plan blijft zoals het is tot je kiest.`
+      : 'Je hebt nu geen doel. Je plan blijft zoals het is tot je kiest.',
     effect: ctx.mountain
       ? 'Je plan bouwt nog op naar een tocht. Voorstel: weken in golven, zonder bergtocht en rugzak.'
       : 'Je plan loopt nog zoals voor je doel. Voorstel: weken in golven, een paar opbouwen en dan een lichtere.',

@@ -35,7 +35,7 @@ import { oneAnswerPerDay } from '../engine/oneAnswerPerDay';
 import { planEndDay } from '../engine/programLayout';
 import { planDirection } from '../engine/direction';
 import { mountainStillPlanned, noGoalWavesAdvice } from '../engine/noGoalWaves';
-import { closingSilencesWaves } from '../engine/goalClosing';
+import { closingSilencesWaves, openGoalName } from '../engine/goalClosing';
 import { closingRecoveries } from '../engine/goalClosingState';
 import { beginnerLadderAdvice } from '../engine/beginnerLadderOffer';
 import { rankFocusGaps } from '../engine/extraRun';
@@ -131,6 +131,7 @@ export function useAdviceAndWeek(deps: {
       // (engine/goalClosing.ts#closingSilencesWaves).
       mountain: mountainStillPlanned(plannedSessions, templateById, todayISO()),
       quiet: closingSilencesWaves(trainingGoals, new Set(goalMilestones.map((m) => m.goalId)), todayISO()),
+      openGoal: openGoalName(trainingGoals, new Set(goalMilestones.map((m) => m.goalId)), todayISO()),
     }),
     [settings.direction, settings.directionStart, settings.noGoalWaves, settings.afterMainGoal, trainingGoals, goalMilestones, program, plannedSessions, templateById],
   );

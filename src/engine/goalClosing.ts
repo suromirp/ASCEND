@@ -300,14 +300,22 @@ export function closingAdvice(goal: TrainingGoal): Advice {
   };
 }
 
-// Zwijgt NO-GOAL-WAVES? Zolang een doel op afsluiten wacht (zonder einde: dan zou het "Je hebt nu geen doel" zeggen
-// terwijl Ascend Afsluiten toont), en tijdens een lopend herstel na een afgesloten doel (ontwerp 3, één stem).
+// Zwijgt NO-GOAL-WAVES? Zolang een doel op afsluiten wacht en zijn herstelperiode loopt, en tijdens een lopend
+// herstel na een afgesloten doel (ontwerp 3, één stem). Daarna spreekt het weer, ook na Liever niet, met de eigen
+// tekst voor een open doel en nooit "Je hebt nu geen doel" (4.7; noGoalWaves.ts#noGoalWavesAdvice met openGoal).
 export function closingSilencesWaves(goals: readonly TrainingGoal[], ladder: ReadonlySet<string>, today: string): boolean {
-  if (openClosing(goals, ladder, today)) return true;
+  const open = openClosing(goals, ladder, today);
+  if (open && closingVisibleOnToday(open, today)) return true;
   return goals.some((g) => {
     const c = readGoalClosing(g.closing);
     return !!c?.recovery && today >= c.recovery.from && today <= c.recovery.until;
   });
+}
+
+// De naam van een doel dat voorbij is en nog niet afgesloten, voor NO-GOAL-WAVES na de herstelperiode.
+export function openGoalName(goals: readonly TrainingGoal[], ladder: ReadonlySet<string>, today: string): string | undefined {
+  const open = openClosing(goals, ladder, today);
+  return open ? closingName(open) : undefined;
 }
 
 // --- het blad ---------------------------------------------------------------------------------------

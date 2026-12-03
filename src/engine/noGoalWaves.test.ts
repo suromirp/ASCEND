@@ -61,6 +61,11 @@ describe('withWavesConsent', () => {
     const bare: ConsentInput = { trigger: 'session_moved' };
     expect(withWavesConsent(bare)).toBe(bare);
   });
+
+  it('een doel afsluiten neemt nooit het Akkoord mee, ook al geeft het een doel mee (Doel afsluiten fase 1)', () => {
+    const close: ConsentInput = { trigger: 'goal_closed', goals: [] };
+    expect(withWavesConsent(close)).toBe(close);
+  });
 });
 
 describe('noGoalWavesAdvice', () => {
@@ -103,6 +108,12 @@ describe('noGoalWavesAdvice', () => {
 
   it('zwijgt zolang een doel op afsluiten wacht of het herstel loopt', () => {
     expect(noGoalWavesAdvice({ held: true }, { mountain: true, quiet: true })).toEqual([]);
+  });
+
+  it('na de herstelperiode van een open doel: de eigen tekst, niet "Je hebt nu geen doel" (ontwerp 4.7)', () => {
+    const [a] = noGoalWavesAdvice({ held: true }, { mountain: false, openGoal: 'Je 10 km' });
+    expect(a.brief).toBe('Je 10 km is voorbij en nog niet afgesloten. Je plan blijft zoals het is tot je kiest.');
+    expect(noGoalWavesAdvice({ held: true }, { mountain: false })[0].brief).toBe('Je hebt nu geen doel. Je plan blijft zoals het is tot je kiest.');
   });
 });
 

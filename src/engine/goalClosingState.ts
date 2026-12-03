@@ -85,6 +85,12 @@ export function recoversAfterClosing(goal: Pick<TrainingGoal, 'status' | 'closin
   return !!closing && closing.outcome !== 'not_started';
 }
 
+// Fase 1: de planner ziet een afgesloten doel zoals het voor het afsluiten was (actief), zodat Akkoord de week en
+// de kop niet verandert. Fase 2 haalt dit weg: dan is een afgesloten hoofddoel geen einddag meer (ontwerp 8).
+export function asBeforeClosing<G extends Pick<TrainingGoal, 'status' | 'closing'>>(goal: G): G {
+  return goal.status === 'completed' && readGoalClosing(goal.closing) ? { ...goal, status: 'active' } : goal;
+}
+
 // Het herstel na elk afgesloten doel, zoals het op de afsluiting staat (ook na een tocht, 14 of 21 dagen). Voor de
 // adviezen: in die dagen geen inhaal- of testloopadvies (adviceShared.ts#recoveryWeekGuard). Alleen advies, de
 // planner leest het in fase 2.

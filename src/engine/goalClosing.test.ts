@@ -6,7 +6,7 @@ import type { PlannedSession, SessionLog } from '../models/training';
 import { GOAL_KINDS } from '../data/goalKinds';
 import {
   GOAL_CLOSING_TEXT, awaitsClosing, buildClosing, closingAdviceId, closingChoices, closingLogOffer, closingName, closingResult, closingResultLine,
-  closingRow, closingSilencesWaves, closingView, closingVisibleOnToday, directionStartAfter, goalEndDay, isClosable, openClosing, readGoalClosing,
+  closingRow, closingSilencesWaves, closingView, openGoalName, closingVisibleOnToday, directionStartAfter, goalEndDay, isClosable, openClosing, readGoalClosing,
   recoveryPlanFor, recoveryToStore, recoveryTotalDays, withResult,
 } from './goalClosing';
 
@@ -273,9 +273,13 @@ describe('het blad (5.3)', () => {
 });
 
 describe('golven zonder doel zwijgen (ontwerp 3, één stem)', () => {
-  it('zolang een doel op afsluiten wacht (zonder einde), en tijdens een lopend herstel', () => {
+  it('zolang een doel op afsluiten wacht in zijn herstelperiode (ook na Liever niet), en tijdens een lopend herstel', () => {
     expect(closingSilencesWaves([race()], new Set(), '2026-12-01')).toBe(true);
-    expect(closingSilencesWaves([race()], new Set(), '2027-01-10')).toBe(true);
+    expect(closingSilencesWaves([race()], new Set(), '2026-12-06')).toBe(true);
+    // Na de herstelperiode spreekt het weer, met de naam van het open doel en niet "Je hebt nu geen doel" (4.7).
+    expect(closingSilencesWaves([race()], new Set(), '2026-12-07')).toBe(false);
+    expect(openGoalName([race()], new Set(), '2026-12-07')).toBe('Stadsloop');
+    expect(openGoalName([race({ name: '' })], new Set(), '2026-12-07')).toBe('Je 10 km');
     const closed = race({ closing: buildClosing({ goal: race(), outcome: 'done', next: 'later', today: '2026-11-30', now: 'x' }) });
     expect(closingSilencesWaves([closed], new Set(), '2026-12-05')).toBe(true);
     expect(closingSilencesWaves([closed], new Set(), '2026-12-07')).toBe(false);
