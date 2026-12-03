@@ -15,7 +15,7 @@ import type { TestJudgment } from '../models/testJudgment';
 import { isStaleEffort, isUsableBestEffort, testTotals } from './bestEffort';
 import { TEST_TEMPLATE_ID } from './raceBlock';
 import { logSport } from './sports';
-import { idHasRole, idIsTestOrRace } from './templateRoles';
+import { idHasRole, idIsTestOrRace, type RoleCarrier } from './templateRoles';
 import { middlePace } from './recentRunPace';
 import { addDays } from '../utils/dates';
 
@@ -124,16 +124,17 @@ const NOT_STEADY_ROLES = ['start_only', 'hard_run', 'blocks', 'hills', 'hard_loa
 // A run with this much climbing per km is a trail or hill run, not a flat run (a flat run stays under 10 m/km).
 const TRAIL_CLIMB_M_PER_KM = 20;
 
-function isSteadyRun(l: SessionLog): boolean {
-  if (NOT_STEADY_ROLES.some((r) => idHasRole(l.templateId, r))) return false;
+function isSteadyRun(l: SessionLog, templates?: Iterable<RoleCarrier>): boolean {
+  // Own templates (a loop-wandel, interval or hill template you made) carry their roles in `templates` (I-303).
+  if (NOT_STEADY_ROLES.some((r) => idHasRole(l.templateId, r, templates))) return false;
   const gain = (l.cardioData ?? l.outdoorData)?.elevationGainM ?? 0;
   const { km } = testTotals(l);
   return !(km > 0 && gain / km >= TRAIL_CLIMB_M_PER_KM);
 }
 
-function yardstickRuns(logs: SessionLog[], steady = false): { date: string; pace: number }[] {
+function yardstickRuns(logs: SessionLog[], steady = false, templates?: Iterable<RoleCarrier>): { date: string; pace: number }[] {
   return logs
-    .filter((l) => logSport(l) === 'running' && !idIsTestOrRace(l.templateId) && (!steady || isSteadyRun(l)))
+    .filter((l) => logSport(l) === 'running' && !idIsTestOrRace(l.templateId) && (!steady || isSteadyRun(l, templates)))
     .flatMap((l) => {
       const { km, minutes } = testTotals(l);
       return km >= RUN_MIN_KM && minutes > 0 ? [{ date: l.completedDate, pace: (minutes * 60) / km }] : [];
@@ -172,6 +173,8 @@ export interface TestJudgmentOptions {
   // slower than the one before it, or not faster than your own runs, waits for your answer. Off: the latest test counts, as it
   // did before. A test you marked "Telt niet mee" is left out in both cases.
   ask?: boolean;
+  // Your own templates, so a loop-wandel, interval or hill template of your own drops out of the yardstick too (I-303).
+  templates?: Iterable<RoleCarrier>;
 }
 
 export interface CountedTests {
@@ -194,7 +197,7 @@ export function countedTests(logs: SessionLog[], options: TestJudgmentOptions = 
   const waiting: TestResult[] = [];
   let pending: TestResult | undefined;
   const runs = ask ? yardstickRuns(logs) : [];
-  const steadyRuns = ask ? yardstickRuns(logs, true) : [];
+  const steadyRuns = ask ? yardstickRuns(logs, true, options.templates) : [];
   for (const t of testResults(logs)) {
     const v = t.logId ? verdict.get(t.logId) : undefined;
     if (v === 'ignore') {

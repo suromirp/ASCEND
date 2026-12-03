@@ -20,7 +20,7 @@ import { PLACES_KEY, SAVED_ROUTES_KEY, readPlaceStore } from './places';
 import { routesOfPlaces } from './migrationsPlaces';
 import type { Place, SavedRoute } from '../models/place';
 import { CURRENT_BACKUP_SCHEMA_VERSION, ALL_CATEGORIES, type NormalizedBackupData, type BackupDataCategory, type CategoryAction, type PlanPolicy, type ImportDiffEntry, type ImportPreview } from './backupTypes';
-import { type ResolvedListCategory, type Keyed, resolveListCategory, mergeSettingsHistory, shallowEqual } from './backupMerge';
+import { type ResolvedListCategory, type Keyed, resolveListCategory, settingsAfterFullRestore, shallowEqual } from './backupMerge';
 
 // --- preview ------------------------------------------------------------------
 
@@ -193,9 +193,10 @@ export function computeDiff(
     meta[SKILL_GOALS_KEY] = mergeSkillStores(current.skillGoals ?? { goals: [], progress: [] }, backup.skillGoals, goalsAction === 'replace');
   }
   if (settingsAction === 'replace') {
-    const incoming = mergeSettingsHistory(current.settings, backup.settings);
-    resolvedSettings = { ...current.settings, ...incoming };
-    for (const key of Object.keys(incoming) as (keyof AppSettings)[]) {
+    resolvedSettings = settingsAfterFullRestore(current.settings, backup.settings);
+    const incoming = resolvedSettings;
+    // Ook een veld dat de back-up niet kent telt: het gaat terug naar het advies (I-305).
+    for (const key of new Set([...Object.keys(current.settings), ...Object.keys(incoming)]) as Set<keyof AppSettings>) {
       // Laatste back-up en de lijst zijn geen keuze van de gebruiker: de import bepaalt ze zelf, op het
       // moment van schrijven (backupApply.ts, settingsWrite). Ze tellen hier dus niet mee.
       if (key === 'lastExportedAt' || key === 'lastBackupLogs') continue;

@@ -50,6 +50,7 @@ export interface AdviceSpec {
   plan?: boolean;
   differs: (s: AppSettings) => boolean;
   value: (s: AppSettings) => string;
+  // Mag niet afhangen van `s`: de back-up (storage/backupMerge.ts#resetWhenMissingKeys) roept reset met {} aan om te zien welke sleutels hij raakt.
   reset: (s: AppSettings) => Partial<AppSettings>;
 }
 

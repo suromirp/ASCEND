@@ -34,7 +34,7 @@ beforeEach(async () => {
 });
 
 describe('feestdagen in de back-up', () => {
-  it('een oude back-up zonder de instellingen importeert: het advies, en een ontbrekend veld raakt het toestel niet', async () => {
+  it('een oude back-up zonder de instellingen importeert: het advies, en een ontbrekende voorkeur gaat bij volledig herstellen terug op het advies (I-305)', async () => {
     const old = await envelope();
     delete old.payload.settings.publicHolidayOffers;
     delete old.payload.settings.publicHolidayCountry;
@@ -42,10 +42,12 @@ describe('feestdagen in de back-up', () => {
     const s = await SettingsRepo.get();
     expect(resolveHolidayOffers(s.publicHolidayOffers)).toBe(true);
     expect(resolveHolidayCountry(s.publicHolidayCountry)).toBe('NL');
-    // Een ontbrekend veld betekent niet aanraken (werkbriefje koppelingen-en-data).
+    // Volledig herstellen is de stand van de back-up: een ontbrekende voorkeur wordt het advies (I-305).
     await SettingsRepo.set({ publicHolidayOffers: false, publicHolidayCountry: 'BE' });
     await restore({ ...old, createdAt: new Date(Date.now() + 120_000).toISOString() });
-    expect(await SettingsRepo.get()).toMatchObject({ publicHolidayOffers: false, publicHolidayCountry: 'BE' });
+    const after = await SettingsRepo.get();
+    expect(after.publicHolidayOffers).toBeUndefined();
+    expect(after.publicHolidayCountry).toBeUndefined();
   });
 
   it('de keuzes gaan mee en komen terug', async () => {

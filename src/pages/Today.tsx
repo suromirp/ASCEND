@@ -279,7 +279,7 @@ function TodayContent() {
   // The order card has its own say; the old tip only for what it doesn't cover.
   const concurrentTrainingTip = dayOrderAdvice ? null : suggestSameDayOrder(todaySessions, templateById);
   // The mission's three key numbers; the pace comes from the latest test run.
-  const paces = useMemo(() => pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces, [sessionLogs, settings]);
+  const paces = useMemo(() => pacesFromLogs(sessionLogs, judgmentOptions(settings, templates)).paces, [sessionLogs, settings, templates]);
   const recentPaceOfRuns = primaryTemplate ? recentRunPace(sessionLogs, primaryTemplate.id, today) : undefined;
   // Het aantal oefeningen op de kaart is wat Forge toont na de tijdsgrens (engine/forgeShown.ts, I-291).
   const exerciseCount = useMemo(() => {

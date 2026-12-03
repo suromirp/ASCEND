@@ -2,6 +2,8 @@
 // worden samengevoegd.
 
 import type { AppSettings } from './database';
+import { DEFAULT_SETTINGS } from './databaseSettings';
+import { ADVICE_SPECS } from '../engine/settingsDiff';
 import { mergeIntentions } from '../engine/weeklyQuestion';
 import { MAX_JUDGMENTS } from '../engine/shortNight';
 import { MAX_LEG_EASE_DAYS } from '../models/legEase';
@@ -292,4 +294,40 @@ export function mergeSettingsHistory(current: AppSettings, incoming: Partial<App
     merged.weeklyIntentions = mergeIntentions(incoming.weeklyIntentions, current.weeklyIntentions);
   }
   return merged;
+}
+
+// Instellingen = Vervangen (volledig herstellen, maar ook Aangepast met die keuze), I-305. Een VOORKEUR die in de
+// back-up ontbreekt (een oude back-up kent het veld nog niet) krijgt het advies, niet de huidige waarde van dit
+// toestel. Alleen echte voorkeuren: de velden die de Instelbaar-registry verklaart (engine/settingsDiff.ts#ADVICE_SPECS,
+// elke rij met een verklaring in engine/settingsDefs/ en een eigen terugzetknop; de lijst komt daaruit, niet met de
+// hand). Al het andere blijft staan zoals het was: wat jij invoerde of het toestel leerde (heartRate, clothingAdjust,
+// strengthModel met zijn profielen, sessionDurationEstimates), antwoorden op voorstellen (noGoalWaves, waveReviewDone,
+// calmStart, startChoices, beginnerLadder), en de historielijsten (mergeSettingsHistory voegt ze samen).
+// Een nieuw veld is dus standaard data en blijft; het wordt pas een voorkeur met een verklaring en een terugzetknop.
+// "Laatste back-up" en zijn lijst bepaalt backupApply zelf. Samenvoegen (keep_current) komt hier niet.
+const NOT_RESET = new Set<string>([
+  // Heeft veel rijen, maar is één geheel met de profielen, de stangen en schijven: alleen Slim en doel gaan terug
+  // (mergeSettingsHistory), nooit het hele model.
+  'strengthModel',
+  // Hoort bij de keuze Beginnersopbouw maar is de stand van de ladder zelf.
+  'beginnerLadder',
+  // Worden met Akkoord gezet en sturen een lopend plan: stil terug op het advies zou een lichte start of een
+  // gekozen krachtstand ongemerkt veranderen.
+  'beginnerStart',
+  'beginnerBuild',
+  'strengthTraining',
+]);
+let resetKeys: string[] | undefined;
+export function resetWhenMissingKeys(): string[] {
+  resetKeys ??= [...new Set(ADVICE_SPECS.flatMap((spec) => Object.keys(spec.reset({} as AppSettings))))].filter((k) => !NOT_RESET.has(k));
+  return resetKeys;
+}
+
+export function settingsAfterFullRestore(current: AppSettings, backup: Partial<AppSettings>): AppSettings {
+  const next: AppSettings = { ...current };
+  for (const key of resetWhenMissingKeys()) {
+    if (!(key in backup)) delete (next as unknown as Record<string, unknown>)[key];
+  }
+  // Een voorkeur die verplicht is in AppSettings krijgt zijn standaard terug.
+  return { ...DEFAULT_SETTINGS, ...next, ...mergeSettingsHistory(current, backup) };
 }

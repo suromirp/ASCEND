@@ -109,7 +109,7 @@ export function WatchActivityCard({ quiet = false }: { quiet?: boolean } = {}) {
 
   // Toetsen aan duur en intensiteit (engine/activityFit.ts): hartslagzones, je rustige tempo en de keuze Soort
   // van een loop toetsen.
-  const easyPace = useMemo(() => pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces?.easy, [sessionLogs, settings]);
+  const easyPace = useMemo(() => pacesFromLogs(sessionLogs, judgmentOptions(settings, templates)).paces?.easy, [sessionLogs, settings, templates]);
   const fit = useMemo<ImportFit>(() => ({ hr: settings.heartRate, easyPace, kindCheck: resolveWatchKindCheck(settings.watchKindCheck), program }), [settings.heartRate, settings.watchKindCheck, easyPace, program]);
 
   const activities = useMemo(() => (state ? offeredActivities(state.activities, fromHealth, sessionLogs, state.history) : []), [state, fromHealth, sessionLogs]);

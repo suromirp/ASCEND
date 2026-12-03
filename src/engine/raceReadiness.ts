@@ -14,6 +14,7 @@
 // Puur: geen React, geen opslag. Besluiten: docs/beslissingen/2026-10-28-klaar-voor-je-doel-snelheid.md en
 // 2026-10-28-klaar-voor-je-doel-logisch.md (snelheid als gat in weken in plaats van een tijdsverhouding).
 
+import type { RoleCarrier } from './templateRoles';
 import type { TrainingGoal } from '../models/goals';
 import type { SessionLog } from '../models/training';
 import type { TestJudgment } from '../models/testJudgment';
@@ -75,6 +76,7 @@ export interface RaceReadinessOptions {
   naming: { the: string; your: string };
   judgments?: TestJudgment[];
   ask?: boolean;
+  templates?: Iterable<RoleCarrier>;
   weighting?: ReadinessWeighting;
   // "Groei bij het rekenen": gemiddeld (advies) of voorzichtig. Meter, regel en voorstel lezen dezelfde groei.
   growth?: GrowthChoice;
@@ -100,9 +102,9 @@ interface Speed {
 // nog: dan geen tijd (zoals TARGET-TIME).
 export type ExpectedRaceTime = { status: 'none' | 'waiting' } | { status: 'ok'; paces: RacePaces; minutes: number };
 
-export function expectedRaceTime(logs: SessionLog[], date: string, km: number, options: { judgments?: TestJudgment[]; ask?: boolean } = {}): ExpectedRaceTime {
+export function expectedRaceTime(logs: SessionLog[], date: string, km: number, options: { judgments?: TestJudgment[]; ask?: boolean; templates?: Iterable<RoleCarrier> } = {}): ExpectedRaceTime {
   const seen = logs.filter((l) => l.completedDate <= date);
-  const counted = countedTests(seen, { judgments: options.judgments, ask: options.ask });
+  const counted = countedTests(seen, { judgments: options.judgments, ask: options.ask, templates: options.templates });
   const latest = counted.tests.at(-1);
   if (!latest || awaitsEffort(seen, latest.logId)) {
     const waiting = !!latest || counted.pending !== undefined || counted.waiting.length > 0;

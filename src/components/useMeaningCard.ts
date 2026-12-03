@@ -27,8 +27,8 @@ export function useMeaningCard({ place, logIds, meaningLogId, milestoneTitle }: 
   );
   const meaningLog = meaningLogId ? sessionLogs.find((l) => l.id === meaningLogId) : undefined;
   const moment = useMemo(
-    () => afterRunMoment({ log: meaningLog, logs: sessionLogs, judgment: judgmentOptions(settings), advice, strengthExternal }),
-    [meaningLog, sessionLogs, settings, advice, strengthExternal],
+    () => afterRunMoment({ log: meaningLog, logs: sessionLogs, judgment: judgmentOptions(settings, templates), advice, strengthExternal }),
+    [meaningLog, sessionLogs, settings, templates, advice, strengthExternal],
   );
   // Het loopinzicht hoort bij één training, ook als die niet door Hoe ging het? kwam.
   const single = logIds.length === 1 ? logIds[0] : undefined;

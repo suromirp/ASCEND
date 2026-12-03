@@ -5686,6 +5686,17 @@
    "kern": "Oorzaak en plan van I-256 (4 keer kracht wordt 3, Benen B ontbreekt) en I-247 (gekozen dagen en tijd per training als bovengrens): naspelen, oorzaak, plan, tests en wat naar I-240 gaat.",
    "stand": "achtergrond"
   },
+  "docs/beslissingen/2026-12-03-backup-ontbrekende-voorkeuren.md": {
+   "onderwerpen": [
+    "koppelingen-en-data",
+    "historie-en-logs"
+   ],
+   "kern": "Bij Instellingen = Vervangen gaat een voorkeur die de back-up niet kent terug op het advies; de lijst komt uit de Instelbaar-registry (ADVICE_SPECS). Gegevens, antwoorden, het krachtmodel met profielen en de historielijsten blijven staan.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-20-backup-terugzetten.md"
+   ]
+  },
   "docs/beslissingen/2026-12-03-forge-slim-keuzes.md": {
    "onderwerpen": [
     "forge"
