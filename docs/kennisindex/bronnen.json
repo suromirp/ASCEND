@@ -4260,6 +4260,14 @@
    "kern": "Ontwerp Forge slim: het spierbudget als enige munt (weekdoel per spier in fractionele harde sets), inkorten op tekort in plaats van op etiket, leren per persoon per blok, focus als draaiknop, voorbeeldweken uit regels en uitrol via rekenkern en schaduwmodus; vijf keuzes voor de eigenaar.",
    "stand": "achtergrond"
   },
+  "docs/ontwerp/Forge week per spier 2026-12-03.md": {
+   "onderwerpen": [
+    "forge",
+    "bediening-en-beweging"
+   ],
+   "kern": "Ontwerp van het blad Week per spier: een weeklint als kiezer, één oordeelwoord met een feitregel, en balken per spier waarin mint toont wat de gekozen training toevoegt; ingang op Week en Forge, focus en stand kiezen, andere sport als beendag en nooit als sets, autonomie per afstand in de tijd, wat als, lege standen en een bouwplan in drie fasen.",
+   "stand": "achtergrond"
+  },
   "docs/ontwerp/datavelden-horloge.md": {
    "onderwerpen": [
     "koppelingen-en-data"
