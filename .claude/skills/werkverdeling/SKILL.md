@@ -214,7 +214,7 @@ Elke maandag (samen met de weekbriefing) kijkt de coördinator naar het logboek 
 
 ## Afgeronde bouwers archiveren (eigenaar 9 november)
 
-Komt de melding "Bouwer klaar" binnen en staat het werk op main, dan archiveert de coördinator die sessie meteen met `archive_session` (claude-code-remote). Een bouwer die vastliep of nog een vraag heeft blijft open tot dat is opgelost. Nooit archiveren: de vaste sessie van het bouwmoment en het onderhoud, en de sessie van de coördinator zelf.
+Komt de melding "Bouwer klaar" binnen en staat het werk op main, dan archiveert de coördinator die sessie meteen met `archive_session` (claude-code-remote). Een bouwer die vastliep of nog een vraag heeft blijft open tot dat is opgelost. Nooit archiveren: de vaste sessie van het bouwmoment en het onderhoud, de sessie van de coördinator zelf en de hoofdchat ASCEND (session_01LnDpSjkesdr3Yd8mZZV9XL).
 
 ## Bouwers en main
 
