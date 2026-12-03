@@ -48,6 +48,9 @@ export interface PlanDay {
   // op zijn geplande dag; die dag is dan een vrije dag.
   allDone: boolean;
   anyDone: boolean;
+  // Alleen vandaag: open trainingen die de ziekteregel tegenhoudt (koorts of buikgriep alles, verkouden het zware).
+  // Ze blijven in Week en de balk staan, maar Je dag noemt ze niet als Training onder "Vandaag geen training" (I-250).
+  illHeld: PlannedSession[];
 }
 
 export interface WeekPlan {
@@ -103,6 +106,7 @@ export function weekPlan(input: DayPlanInput): WeekPlan {
     };
     const primary = sessions.find((s) => !isRest(s) && !logged.has(s.id) && s.status !== 'skipped' && allowed(s));
     const rest = primary ? undefined : sessions.find((s) => isRest(s) && s.status !== 'skipped' && !logged.has(s.id));
+    const illHeld = sessions.filter((s) => !isRest(s) && !logged.has(s.id) && s.status !== 'skipped' && !allowed(s));
 
     // De balk: eerst de rijen van deze dag die hier ook gedaan zijn of nog open staan, in de volgorde van de dag; dan
     // wat elders gepland stond en hier gedaan is.
@@ -118,7 +122,7 @@ export function weekPlan(input: DayPlanInput): WeekPlan {
     const stripRest = strip.length === 0 && candidates.some((s) => isRest(s) && s.status !== 'skipped');
     const allDone = candidates.some((s) => !isRest(s)) && !primary;
     const anyDone = candidates.some((s) => logged.has(s.id));
-    return { date, sessions, order, primary, rest, strip, stripRest, allDone, anyDone };
+    return { date, sessions, order, primary, rest, strip, stripRest, allDone, anyDone, illHeld };
   };
 
   const days = weekDates(weekStart).map(buildDay);
