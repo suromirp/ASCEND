@@ -17,3 +17,7 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 
 - Regels op papier verdwenen bij elke samenvatting en elke nieuwe coördinator; haken en een controle van buitenaf niet.
 - Sessies die een sessie starten zakken een stap in een keten met grens 8. Daarom start de hoofdchat de coördinator, en start de eigenaar de hoofdchat.
+
+## Open
+
+- Pauze (eigenaar, 3 dec 11:33): na I-309 stopt alles om ruimte in de weeklimiet te houden. De coördinator start daarna niets meer tot de eigenaar zegt verder te gaan. Uitgezet: Onderhoud ASCEND, ASCEND weekbriefing (en de verlopen prijschecks Garmin en PS5). Bij hervatten weer aanzetten.
