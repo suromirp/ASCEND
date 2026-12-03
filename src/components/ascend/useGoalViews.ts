@@ -26,9 +26,9 @@ export function useGoalViews(listed: ListedGoal[]): { views: GoalView[]; next: N
       listed.map((item): GoalView => {
         const g = item.goal;
         const timing = goalTiming(g, today);
-        return { item, timing, readiness: goalReadinessFor(g, sessionLogs, today, { testJudgments, askDoubtTest, readinessWeighting, goalGrowth, limitMargin }, { isMain: item.isMain }) };
+        return { item, timing, readiness: goalReadinessFor(g, sessionLogs, today, { testJudgments, askDoubtTest, readinessWeighting, goalGrowth, limitMargin }, { isMain: item.isMain, templates }) };
       }),
-    [listed, sessionLogs, today, testJudgments, askDoubtTest, readinessWeighting, goalGrowth, limitMargin],
+    [listed, sessionLogs, today, testJudgments, askDoubtTest, readinessWeighting, goalGrowth, limitMargin, templates],
   );
   // Dezelfde sleuteltraining als het inhalen (engine/keySession.ts): het hoofddoel, of de richting.
   const { leavePeriods } = settings;

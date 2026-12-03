@@ -16,15 +16,15 @@ import { SecondaryButton } from './ui';
 import { TextButton } from './TextButton';
 
 export function TestVerdictCard({ logId }: { logId: string }) {
-  const { sessionLogs, settings, updateSettings, refresh } = useAppData();
+  const { sessionLogs, settings, updateSettings, refresh, templates } = useAppData();
   const [asked, setAsked] = useState<{ verdict: TestVerdict; rows: PaceChangeRow[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [offerDismissed, setOfferDismissed] = useState(false);
   const log = sessionLogs.find((l) => l.id === logId);
   const offer = useMemo(() => (log ? effortOffer(log) : undefined), [log]);
   // The best stretch of this run, when counting it would change your paces: shown first, as numbers.
-  const offerRows = useMemo(() => (offer ? previewEffort(sessionLogs, settings, logId) : []), [offer, sessionLogs, settings, logId]);
-  const state = useMemo(() => testState(sessionLogs, judgmentOptions(settings), logId), [sessionLogs, settings, logId]);
+  const offerRows = useMemo(() => (offer ? previewEffort(sessionLogs, settings, logId, templates) : []), [offer, sessionLogs, settings, templates, logId]);
+  const state = useMemo(() => testState(sessionLogs, judgmentOptions(settings, templates), logId), [sessionLogs, settings, templates, logId]);
   if (!state) return null;
   const fastDoubt = state.result.doubt === 'fast';
   const runsDoubt = state.result.doubt === 'runs' || fastDoubt;
@@ -51,7 +51,7 @@ export function TestVerdictCard({ logId }: { logId: string }) {
 
   // Giving a verdict: when it changes paces, show them first.
   function choose(verdict: TestVerdict) {
-    const rows = previewVerdict(sessionLogs, settings, logId, verdict, todayISO());
+    const rows = previewVerdict(sessionLogs, settings, logId, verdict, todayISO(), templates);
     if (rows.length === 0) void save(verdict);
     else setAsked({ verdict, rows });
   }

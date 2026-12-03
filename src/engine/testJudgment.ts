@@ -207,16 +207,16 @@ export function withEffortAccepted(logs: SessionLog[], logId: string): SessionLo
 }
 
 // Which paces change when this best stretch starts to count: the same rows as for a verdict.
-export function previewEffort(logs: SessionLog[], settings: TestJudgmentSettings | undefined, logId: string): PaceChangeRow[] {
-  const options = judgmentOptions(settings);
+export function previewEffort(logs: SessionLog[], settings: TestJudgmentSettings | undefined, logId: string, templates?: Iterable<RoleCarrier>): PaceChangeRow[] {
+  const options = judgmentOptions(settings, templates);
   return paceChangeRows(pacesFromLogs(logs, options).paces, pacesFromLogs(withEffortAccepted(logs, logId), options).paces);
 }
 
 // A best effort that has just been read: may it count at once? Yes for a test that has just come
 // in, and for any test when counting it changes none of the paces. Otherwise it waits for Akkoord.
 // `logs` holds the log with the new best effort in it, not yet accepted.
-export function mayAcceptAtOnce(logs: SessionLog[], settings: TestJudgmentSettings | undefined, logId: string, fresh: boolean): boolean {
-  return fresh || previewEffort(logs, settings, logId).length === 0;
+export function mayAcceptAtOnce(logs: SessionLog[], settings: TestJudgmentSettings | undefined, logId: string, fresh: boolean, templates?: Iterable<RoleCarrier>): boolean {
+  return fresh || previewEffort(logs, settings, logId, templates).length === 0;
 }
 
 // --- the paces, with the verdicts applied -----------------------------------------
@@ -251,8 +251,8 @@ export function paceChangeRows(before: RacePaces | undefined, after: RacePaces |
 }
 
 // What a verdict would do to the paces of today, without giving it.
-export function previewVerdict(logs: SessionLog[], settings: TestJudgmentSettings | undefined, logId: string, verdict: TestVerdict, today: string): PaceChangeRow[] {
-  const options = judgmentOptions(settings);
+export function previewVerdict(logs: SessionLog[], settings: TestJudgmentSettings | undefined, logId: string, verdict: TestVerdict, today: string, templates?: Iterable<RoleCarrier>): PaceChangeRow[] {
+  const options = judgmentOptions(settings, templates);
   const before = pacesFromLogs(logs, options).paces;
   const after = pacesFromLogs(logs, { ...options, judgments: upsertTestJudgment(options.judgments, { logId, verdict, date: today }) }).paces;
   return paceChangeRows(before, after);
@@ -264,8 +264,8 @@ export const PENDING_TEST_LINE = "Je laatste test wacht op je antwoord: telt hij
 
 // The test that waits for an answer, for the line on Vandaag. Nothing when no test waits (also when
 // "Twijfeltest eerst vragen" is off, since then nothing is held back).
-export function pendingTestLine(logs: SessionLog[], settings: TestJudgmentSettings | undefined): { logId: string; text: string } | undefined {
-  const pending = countedTests(logs, judgmentOptions(settings)).pending;
+export function pendingTestLine(logs: SessionLog[], settings: TestJudgmentSettings | undefined, templates?: Iterable<RoleCarrier>): { logId: string; text: string } | undefined {
+  const pending = countedTests(logs, judgmentOptions(settings, templates)).pending;
   return pending?.logId ? { logId: pending.logId, text: PENDING_TEST_LINE } : undefined;
 }
 
@@ -282,15 +282,15 @@ export function awaitsEffort(logs: SessionLog[], logId: string | undefined): boo
 // The quiet line on Vandaag for a best 5 km that was read but waits for Akkoord, because counting it
 // changes a pace. The newest such test, never one you left out, and never next to the line of a doubt
 // test: that one goes first. Nothing when counting it would change no pace (then it counts by itself).
-export function effortOfferLine(logs: SessionLog[], settings: TestJudgmentSettings | undefined): { logId: string; text: string } | undefined {
-  if (pendingTestLine(logs, settings)) return undefined;
-  const options = judgmentOptions(settings);
+export function effortOfferLine(logs: SessionLog[], settings: TestJudgmentSettings | undefined, templates?: Iterable<RoleCarrier>): { logId: string; text: string } | undefined {
+  if (pendingTestLine(logs, settings, templates)) return undefined;
+  const options = judgmentOptions(settings, templates);
   const ignored = new Set(countedTests(logs, options).ignored.map((t) => t.logId));
   const offered = logs
     .filter((l) => !ignored.has(l.id) && effortOffer(l) !== undefined)
     .sort((a, b) => b.completedDate.localeCompare(a.completedDate));
   for (const log of offered) {
-    if (previewEffort(logs, settings, log.id).length > 0) return { logId: log.id, text: EFFORT_OFFER_LINE };
+    if (previewEffort(logs, settings, log.id, templates).length > 0) return { logId: log.id, text: EFFORT_OFFER_LINE };
   }
   return undefined;
 }

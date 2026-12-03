@@ -165,7 +165,7 @@ function Body({ log, templates, settings, refresh, onClose }: { log: SessionLog;
   const indoor = isIndoorLog(log);
   const coverage = log.detail?.quality.heartRateCoveragePct;
   const isTest = kind === 'test';
-  const tstate = useMemo(() => (isTest ? testState(sessionLogs, judgmentOptions(settings), log.id) : undefined), [isTest, sessionLogs, settings, log.id]);
+  const tstate = useMemo(() => (isTest ? testState(sessionLogs, judgmentOptions(settings, templates), log.id) : undefined), [isTest, sessionLogs, settings, templates, log.id]);
   const askTop = tstate?.standing === 'pending' || tstate?.standing === 'held';
 
   const verdict = useMemo(() => (rules ? runVerdict(rules, kind) : undefined), [rules, kind]);

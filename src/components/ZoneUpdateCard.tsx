@@ -20,11 +20,11 @@ const SAVE_LIMIT_MS = 10_000;
 const STREAMS_UNREAD = 'De reeksen van je tests waren niet op tijd gelezen, dus er is nog geen voorstel voor je drempel.';
 
 export function ZoneUpdateCard({ logId }: { logId: string }) {
-  const { sessionLogs, settings, updateSettings } = useAppData();
+  const { sessionLogs, settings, updateSettings, templates } = useAppData();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const today = todayISO();
-  const ids = useMemo(() => thresholdLogIds(sessionLogs, judgmentOptions(settings), today).join(','), [sessionLogs, settings, today]);
+  const ids = useMemo(() => thresholdLogIds(sessionLogs, judgmentOptions(settings, templates), today).join(','), [sessionLogs, settings, templates, today]);
   // De reeksen van je tests (alleen gelezen). Tot ze er zijn rekent niets; niet op tijd gelezen geeft geen
   // voorstel maar één regel met Opnieuw proberen, nooit een stille terugval op de kilometers.
   const [streams, setStreams] = useState<{ ids: string; map: Map<string, StreamSet>; complete: boolean } | undefined>(undefined);
@@ -42,9 +42,9 @@ export function ZoneUpdateCard({ logId }: { logId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids, attempt]);
   const args = useMemo(() => ({
-    logId, logs: sessionLogs, options: judgmentOptions(settings), heartRate: settings.heartRate, enabled: settings.zonesAfterTest !== false, answers: settings.zoneAnswers,
+    logId, logs: sessionLogs, options: judgmentOptions(settings, templates), heartRate: settings.heartRate, enabled: settings.zonesAfterTest !== false, answers: settings.zoneAnswers,
     today, streams: streams?.map, factor: resolveLthrFactor(settings.lthrFactor), noStrap: resolveNoStrapTest(settings.noStrapTest), strapWorn: settings.strapWorn,
-  }), [logId, sessionLogs, settings, today, streams]);
+  }), [logId, sessionLogs, settings, templates, today, streams]);
   const ready = streams?.ids === ids && streams.complete;
   // Alleen bij de laatste test die meetelt: daar zou het voorstel staan.
   const isLatest = ids.split(',').at(-1) === logId;

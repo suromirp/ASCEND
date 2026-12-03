@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { countedTests, FAST_TEST_PACE_RATIO } from './racePrediction';
 import { formatPace, racePaces } from './racePaces';
-import { pacesFromLogs, testState } from './testJudgment';
+import { pacesFromLogs, testState, pendingTestLine, judgmentOptions } from './testJudgment';
 import type { SessionLog } from '../models/training';
 
 const log = (id: string, templateId: string, date: string, km: number, minutes: number): SessionLog => ({
@@ -144,5 +144,10 @@ describe('own templates drop out of the steady yardstick too (I-303)', () => {
     const counted = countedTests(logs, { templates: own });
     expect(counted.pending).toBeUndefined();
     expect(counted.tests.map((t) => t.logId)).toEqual(['t']);
+  });
+  it('the settings route knows the templates too: judgmentOptions and the quiet line on Vandaag', () => {
+    expect(pendingTestLine(logs, undefined)?.logId).toBe('t');
+    expect(pendingTestLine(logs, undefined, own)).toBeUndefined();
+    expect(countedTests(logs, judgmentOptions(undefined, own)).tests.map((t) => t.logId)).toEqual(['t']);
   });
 });

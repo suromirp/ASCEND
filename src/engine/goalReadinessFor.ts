@@ -34,6 +34,7 @@ import type { SkillGoal, SkillStepProgress } from '../models/skillGoals';
 import { skillLadderById, type SkillLadder, type SkillTest } from '../data/skillLadders';
 import { formatDayMonthNL } from '../utils/dates';
 import { formatNumberNL } from '../utils/number';
+import type { RoleCarrier } from './templateRoles';
 import { ladderState, type LadderProposal } from './skillLadder';
 import { clearedSkillSteps, generalBaseline, isGeneralGoal, skillStepMilestones, skillStepName } from './skillGoal';
 
@@ -56,6 +57,8 @@ export interface ReadinessForOptions {
   // Het hoofddoel (het doel met de mijlpalen). Is het een tocht met hutten of tent, of een doel zonder
   // soort, dan rekent het zoals Je stand; een ander soort hoofddoel krijgt de rekening van zijn eigen soort.
   isMain?: boolean;
+  // Je eigen sjablonen, zodat de toets Klopt dit? ze kent (I-303).
+  templates?: Iterable<RoleCarrier>;
 }
 
 // De mijlpalenrekening (GR5) is er alleen voor een tocht met hutten of tent en voor een doel zonder soort.
@@ -75,7 +78,7 @@ export function goalReadinessFor(goal: TrainingGoal, logs: SessionLog[], today: 
   const growth = resolveGrowthChoice(settings.goalGrowth);
   const weighting = resolveReadinessWeighting(settings.readinessWeighting);
   if (input.kind === 'run_race') {
-    const race = computeRaceReadiness(goal, logs, today, { naming, judgments: settings.testJudgments, ask: settings.askDoubtTest !== false, weighting, growth });
+    const race = computeRaceReadiness(goal, logs, today, { naming, judgments: settings.testJudgments, ask: settings.askDoubtTest !== false, weighting, growth, templates: options.templates });
     if (race) return race;
   }
   if (input.kind === 'stronger') {

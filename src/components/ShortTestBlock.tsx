@@ -17,15 +17,15 @@ import { Card, Eyebrow, SecondaryButton } from './ui';
 const SAVE_LIMIT_MS = 10_000;
 
 export function ShortTestBlock({ session, minutes, place }: { session: PlannedSession | undefined; minutes: number | undefined; place: string | undefined }) {
-  const { settings, sessionLogs, plannedSessions, updateSettings } = useAppData();
+  const { settings, sessionLogs, plannedSessions, updateSettings, templates } = useAppData();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const today = todayISO();
   const view = useMemo(() => shortTestBriefing({
     session, minutes, sessions: plannedSessions, on: shortTestOn(settings.shortTest), series: settings.shortTestSeries,
-    paces: pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces, place,
+    paces: pacesFromLogs(sessionLogs, judgmentOptions(settings, templates)).paces, place,
     ...shortTestDone(today, sessionLogs),
-  }), [session, minutes, plannedSessions, settings, sessionLogs, today, place]);
+  }), [session, minutes, plannedSessions, settings, sessionLogs, templates, today, place]);
   if (!view) return null;
   const dim = { color: 'var(--color-ink-dim)' };
   const ink = { color: 'var(--color-ink)' };
