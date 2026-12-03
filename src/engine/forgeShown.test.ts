@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import forgeWorkoutSource from '../components/forge/ForgeWorkout.tsx?raw';
 import todaySource from '../pages/Today.tsx?raw';
+import guideSheetSource from '../components/TrainingGuideSheet.tsx?raw';
 import type { ExercisePrescription, SessionTemplate } from '../models/training';
 import { setCalmStart } from './calmStart';
 import { forgeShown, forgeShownCount } from './forgeShown';
@@ -64,6 +65,13 @@ describe('de oefeningen die Forge toont', () => {
     expect(forgeWorkoutSource).not.toContain('capSlots(');
     expect(todaySource).toContain('forgeShownCount(');
     expect(todaySource).not.toContain('capSlots(');
+  });
+
+  it('Zo train je telt bij Slim met dezelfde week als Vandaag en Forge (Warden ronde 8)', () => {
+    expect(guideSheetSource).toContain('forgeShownCount(');
+    expect(guideSheetSource).not.toContain('capSlots(');
+    expect(guideSheetSource).toMatch(/forgeShownCount\(\{[^}]*mountainGoal, week \}\)/);
+    expect(guideSheetSource).toContain('planned: plannedSessions, templates, today: todayISO()');
   });
 
   it('een begonnen Forge houdt zijn eigen toevoegingen, ook als die leeg zijn (Warden ronde 5)', () => {

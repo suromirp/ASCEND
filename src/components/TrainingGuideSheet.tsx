@@ -24,6 +24,7 @@ import { GuideList } from './GuideRow';
 import { forgeShownCount } from '../engine/forgeShown';
 import { hasMountainGoal } from '../engine/mountainMuscles';
 import { resolveStrengthSettings } from '../engine/strengthSettings';
+import { todayISO } from '../utils/dates';
 import { guideMenu, type GuideRowId, type GuideRowSpec } from '../engine/guideMenu';
 
 const LOAD_WORD = ['geen', 'licht', 'gemiddeld', 'zwaar'];
@@ -35,6 +36,7 @@ export function TrainingGuideSheet({
   onClose,
   template,
   dateIso,
+  plannedSessionId,
 }: {
   title: string;
   guide: TrainingDayGuide;
@@ -42,16 +44,21 @@ export function TrainingGuideSheet({
   onClose: () => void;
   template?: SessionTemplate;
   dateIso?: string;
+  // De geplande sessie, als de aanroeper die kent; anders de geplande sessie van deze training op deze dag.
+  plannedSessionId?: string;
 }) {
-  const { program, templates, settings, sessionLogs, trainingGoals, goalMilestones } = useAppData();
+  const { program, templates, settings, sessionLogs, trainingGoals, goalMilestones, plannedSessions } = useAppData();
   const { closing, requestClose, sheetRef } = useSheetClose(onClose);
   const plan = template ? buildWorkoutPlan(template, dateIso, program) : undefined;
   // Het aantal oefeningen is wat Forge toont na de tijdsgrens, zoals kaart en Forge (engine/forgeShown.ts, I-293).
   const exerciseCount = useMemo(() => {
     if (!template || template.type !== 'strength' || !dateIso) return undefined;
     const mountainGoal = resolveStrengthSettings(settings.strengthModel).mountainMuscles && hasMountainGoal(trainingGoals, goalMilestones);
-    return forgeShownCount({ template, date: dateIso, program, settings, logs: sessionLogs, mountainGoal });
-  }, [template, dateIso, program, settings, sessionLogs, trainingGoals, goalMilestones]);
+    // Dezelfde week als Vandaag en Forge, zodat Slim hier hetzelfde telt (gedaan plus gepland).
+    const sessionId = plannedSessionId ?? plannedSessions.find((s) => s.templateId === template.id && s.scheduledDate === dateIso)?.id;
+    const week = { ...(sessionId ? { plannedSessionId: sessionId } : {}), planned: plannedSessions, templates, today: todayISO() };
+    return forgeShownCount({ template, date: dateIso, program, settings, logs: sessionLogs, mountainGoal, week });
+  }, [template, dateIso, plannedSessionId, program, settings, sessionLogs, trainingGoals, goalMilestones, plannedSessions, templates]);
   const brief = template ? buildSessionBrief(template, dateIso, program, { templates, ...(exerciseCount !== undefined ? { exerciseCount } : {}) }) : undefined;
   // "Te zwaar?" are the guide's own when-to-ease-off sections; the rest is
   // background.
