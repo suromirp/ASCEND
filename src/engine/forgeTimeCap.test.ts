@@ -75,6 +75,14 @@ describe('inkorten tot de grens', () => {
     expect(timeCapLine(r)).toBe('Ingekort tot ongeveer 75 minuten: 2 sets bijwerk vallen weg.');
   });
 
+  it('bij Slim zegt de regel dat de sets over de rest verdeeld zijn (Lookout r9)', () => {
+    const base = { cap: 45, fromMinutes: 60, minutes: 45, coreOver: false, from: [], slots: [], perSet: 2.5, byBudget: true as const };
+    expect(timeCapLine({ ...base, setsRemoved: 4, dropped: ['Curl'] })).toBe('Ingekort tot ongeveer 45 minuten: Curl valt weg, en 4 sets verdeeld over de rest.');
+    expect(timeCapLine({ ...base, setsRemoved: 1, dropped: ['Curl'] })).toBe('Ingekort tot ongeveer 45 minuten: Curl valt weg, en 1 set van een andere oefening.');
+    expect(timeCapLine({ ...base, setsRemoved: 4, dropped: [] })).toBe('Ingekort tot ongeveer 45 minuten: 4 sets vallen weg, verdeeld over de oefeningen.');
+    expect(timeCapLine({ ...base, setsRemoved: 0, dropped: ['Curl', 'Plank'] })).toBe('Ingekort tot ongeveer 45 minuten: Curl en Plank vallen weg.');
+  });
+
   it('is de training al korter, dan verandert er niets', () => {
     const r = capSlots({ slots: upper, fullMinutes: 55, cap: 60 });
     expect(r.slots).toBe(upper);

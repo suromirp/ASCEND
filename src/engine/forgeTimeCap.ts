@@ -265,14 +265,18 @@ const roundTo5 = (m: number) => Math.max(5, Math.round(m / 5) * 5);
 
 // De ene rustige regel in Forge, alleen als er iets wegviel.
 // "Ingekort tot ongeveer 60 minuten: 2 sets bijwerk vallen weg."
+// Slim: "Ingekort tot ongeveer 45 minuten: Curl valt weg, en 4 sets verdeeld over de rest."
 export function timeCapLine(r: TimeCapResult): string | undefined {
   if (r.setsRemoved === 0 && r.dropped.length === 0) return undefined;
   const parts: string[] = [];
   if (r.dropped.length > 0) parts.push(`${joinNL(r.dropped)} ${r.dropped.length === 1 ? 'valt' : 'vallen'} weg${r.setsRemoved > 0 ? ',' : ''}`);
   if (r.setsRemoved > 0) {
-    // Bij Slim kan ook de kern sets inleveren: dan geen etiket.
+    // Bij Slim kan ook de kern sets inleveren: dan geen etiket. De sets komen dan van meerdere oefeningen, en de
+    // regel zegt dat het om de rest samen gaat, zodat hij niet botst met "2 sets weg" bij één oefening (Lookout r9).
     const sets = `${r.setsRemoved} ${r.setsRemoved === 1 ? 'set' : 'sets'}${r.byBudget ? '' : ' bijwerk'}`;
-    parts.push(r.dropped.length > 0 ? `net als ${sets}` : `${sets} ${r.setsRemoved === 1 ? 'valt' : 'vallen'} weg`);
+    const verb = `${r.setsRemoved === 1 ? 'valt' : 'vallen'} weg`;
+    if (r.byBudget) parts.push(r.dropped.length > 0 ? `en ${sets} ${r.setsRemoved === 1 ? 'van een andere oefening' : 'verdeeld over de rest'}` : `${sets} ${verb}${r.setsRemoved === 1 ? '' : ', verdeeld over de oefeningen'}`);
+    else parts.push(r.dropped.length > 0 ? `net als ${sets}` : `${sets} ${verb}`);
   }
   const head = `Ingekort tot ongeveer ${roundTo5(r.minutes)} minuten: ${parts.join(' ')}.`;
   return r.coreOver ? `${head} De kernsets blijven staan, ook al kom je dan boven de ${r.cap}.` : head;
