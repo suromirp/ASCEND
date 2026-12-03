@@ -12,6 +12,8 @@ Volgorde: (1) Doel afsluiten fase 2 (planner, eigen bouwmoment met Warden; I-306
 
 Wacht op eigenaar (niet zelf doen): I-182 (telefoon en kabel). APK-installatie testen.
 
+Hoofdchat (eigenaar 3 dec): de chat ASCEND, session_01LnDpSjkesdr3Yd8mZZV9XL, is de hoofdchat en wordt nooit gearchiveerd; de regel van 29 nov dat hij gearchiveerd werd, vervalt.
+
 Werkwijze: beslisvolgorde skill `werkverdeling`; helpers nooit hoger model dan hun rol (sonnet), behalve planner/opslag/migraties/historie (opus). Roltypes niet geregistreerd: start Lookout/Warden als `claude` met het rolbestand. Logboekregel met tokens en duur. Wissel bij ~200k context: start je opvolger zelf met create_session (de chat "ASCEND" is gearchiveerd).
 
 Squash: worktree in scratchpad met node_modules-link; merge origin/main, `git checkout origin/main -- .claude`, `npm run kennisindex`; tsc, lint, volle vitest, build, kaart:vergelijk (apart, timeout 1 u); commit-tree HEAD^{tree} -p origin/main; push $C:refs/heads/main; hoofdmap pull --ff-only en backlog:bij. Let op: backlog:bij verplaatst ook stap-items (I-233, I-240): controleer en zet terug.
