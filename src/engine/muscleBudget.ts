@@ -220,14 +220,18 @@ export interface TrimResult {
 // - I3 gelijke stand (binnen 1e-9): de hoofdspier (gewicht 1) die het volst blijft, dan het etiket (extra, bijwerk,
 //   kern), dan de oefening met de meeste sets over, dan de achterste in de sessie. Twee sets staan nooit op dezelfde
 //   plek, dus het id uit I3 is nooit nodig (I-299).
+//   Met `keep` (bergspieren bij een bergdoel, forgeTimeCap.ts#servesMountainMuscle) komt daar vooraan bij gelijke
+//   vulgraad bij: eerst een set van een oefening zonder keep, zodat bergoefeningen niet als eerste wegvallen
+//   (Warden ronde 8). De vulgraad zelf blijft voorgaan.
 // - I5: de kern houdt altijd minstens 2 sets (of wat hij had). Een set gaat niet weg als een doelspier die hij met
 //   gewicht 1 raakt daardoor onder zijn minimum komt of er al onder zit; helpers en meelifters blokkeren niet.
 // - I6: trede 1 met beide randen; met `whenStuck` 'tijd' (het advies) daarna trede 2 zonder de minimumrand, en wat
 //   daardoor onder het minimum komt staat in `broken`; trede 3: past het dan nog niet, dan blijft het erboven (`over`).
 //   Met 'minimum' stopt het na trede 1.
 // Dezelfde vorm als forgeTimeCap.ts#capWorkSets, zodat hij in de schaduw naast capSlots kan draaien.
-export function trimByBudget(args: { slots: ExercisePrescription[]; maxSets: number; targets: Budget; weekSoFar: Budget; whenStuck?: WhenStuck }): TrimResult {
+export function trimByBudget(args: { slots: ExercisePrescription[]; maxSets: number; targets: Budget; weekSoFar: Budget; whenStuck?: WhenStuck; keep?: (slot: ExercisePrescription) => boolean }): TrimResult {
   const { slots, targets } = args;
+  const guarded = slots.map((s) => !!args.keep?.(s));
   const maxSets = Number.isFinite(args.maxSets) ? Math.max(0, args.maxSets) : Infinity;
   const whenStuck = args.whenStuck ?? 'tijd';
   if (setsOf(slots) <= maxSets) return { slots, removed: [], steps: [], broken: [], over: 0 };
@@ -247,6 +251,7 @@ export function trimByBudget(args: { slots: ExercisePrescription[]; maxSets: num
   const below = (value: Budget, m: MuscleGroup) => value[m] < minimumOf(targets[m]) - EPS;
   const better = (a: Choice, b: Choice): boolean => {
     if (!same(a.score, b.score)) return a.score > b.score;
+    if (guarded[a.i] !== guarded[b.i]) return !guarded[a.i];
     if (!same(a.driverFill, b.driverFill)) return a.driverFill > b.driverFill;
     const pa = PRIORITY_ORDER[slots[a.i].priority];
     const pb = PRIORITY_ORDER[slots[b.i].priority];

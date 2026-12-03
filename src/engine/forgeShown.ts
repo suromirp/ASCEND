@@ -44,7 +44,9 @@ export function forgeShown(a: ForgeShownArgs): ForgeShown {
   const fullMinutes = estimate && estimate > 0 ? estimate : template.durationVariants.full;
   const capSetting = resolveTimeCap({ forgeCapStrength: settings.forgeCapStrength, forgeCapLegs: settings.forgeCapLegs });
   // Forge slim (A3): kort in op vulgraad per spier, alleen binnen deze sessie. Vast (het advies): undefined.
-  const budget = slimBudgetFor({ model: settings.strengthModel, logs: a.logs, date, week: a.week });
+  // Bij een bergdoel zijn bergoefeningen de gelijkspelbreker, ook in de korte versie.
+  const slim = slimBudgetFor({ model: settings.strengthModel, logs: a.logs, date, week: a.week });
+  const budget = slim && a.mountainGoal ? { ...slim, keep: servesMountainMuscle } : slim;
   const capped = capSlots({
     slots: startLadderSlots(exercisesForVariant({ ...template, exercises: all }, a.variant ?? 'full', budget), all, { program, date, settings: { beginnerBuild: settings.beginnerBuild, beginnerLadder: settings.beginnerLadder } }),
     fullSlots: all,

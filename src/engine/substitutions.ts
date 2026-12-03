@@ -25,7 +25,7 @@ export function exercisesForVariant(template: SessionTemplate, variant: SessionV
   if (variant === 'full' || variant === 'custom') return template.exercises;
   if (variant === 'short' && budget) {
     const maxSets = setsOf(template.exercises.filter((e) => e.priority !== 'optional'));
-    return trimByBudget({ slots: template.exercises, maxSets, targets: budget.targets, weekSoFar: budget.weekSoFar, whenStuck: budget.whenStuck }).slots;
+    return trimByBudget({ slots: template.exercises, maxSets, targets: budget.targets, weekSoFar: budget.weekSoFar, whenStuck: budget.whenStuck, ...(budget.keep ? { keep: budget.keep } : {}) }).slots;
   }
   if (variant === 'short') return template.exercises.filter((e) => e.priority !== 'optional');
   return template.exercises.filter((e) => e.priority === 'core');

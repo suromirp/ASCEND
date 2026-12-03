@@ -140,6 +140,8 @@ export interface CapBudget {
   targets: Budget;
   weekSoFar: Budget;
   whenStuck?: WhenStuck;
+  // Bergoefeningen: bij gelijke vulgraad gaan andere sets eerst (muscleBudget.ts#trimByBudget, I3).
+  keep?: (slot: ExercisePrescription) => boolean;
 }
 const EPS = 1e-9;
 
@@ -154,7 +156,8 @@ const EPS = 1e-9;
 //
 // Met `budget` (Forge slim, A3): dezelfde grens in werksets (zoveel als in de minuten passen), ingekort met
 // muscleBudget.ts#trimByBudget. De kern houdt minstens twee sets, een hoofdspier blijft op zijn minimum zolang
-// het past, en er komt nooit een set bij. `keep` doet dan niets: het richtdoel van je doel beschermt de spieren.
+// het past, en er komt nooit een set bij. `keep` is dan alleen de gelijkspelbreker: bij gelijke vulgraad gaat eerst
+// een set van een oefening zonder keep.
 export function capSlots(args: { slots: ExercisePrescription[]; fullSlots?: ExercisePrescription[]; fullMinutes: number; minutesPerSet?: number; cap: number; keep?: (slot: ExercisePrescription) => boolean; budget?: CapBudget }): TimeCapResult {
   const { slots, fullMinutes, cap } = args;
   const fullSets = setsOf(args.fullSlots ?? slots);
@@ -163,7 +166,7 @@ export function capSlots(args: { slots: ExercisePrescription[]; fullSlots?: Exer
   const fromMinutes = minutesOf(slots);
   const none: TimeCapResult = { slots, cap, fromMinutes, minutes: fromMinutes, setsRemoved: 0, dropped: [], coreOver: false, from: slots, perSet };
   if (!(cap > 0) || perSet === 0 || fromMinutes <= cap) return none;
-  if (args.budget) return capByBudget(slots, cap, perSet, fromMinutes, args.budget);
+  if (args.budget) return capByBudget(slots, cap, perSet, fromMinutes, args.keep && !args.budget.keep ? { ...args.budget, keep: args.keep } : args.budget);
 
   // null = weggevallen; de volgorde van de training blijft.
   const list: (ExercisePrescription | null)[] = [...slots];
@@ -208,7 +211,7 @@ export function capSlots(args: { slots: ExercisePrescription[]; fullSlots?: Exer
 // Forge slim: inkorten op vulgraad binnen de grens. Een oefening die op nul sets komt valt weg.
 function capByBudget(slots: ExercisePrescription[], cap: number, perSet: number, fromMinutes: number, budget: CapBudget): TimeCapResult {
   const maxSets = Math.floor(cap / perSet + EPS);
-  const trim = trimByBudget({ slots, maxSets, targets: budget.targets, weekSoFar: budget.weekSoFar, whenStuck: budget.whenStuck });
+  const trim = trimByBudget({ slots, maxSets, targets: budget.targets, weekSoFar: budget.weekSoFar, whenStuck: budget.whenStuck, ...(budget.keep ? { keep: budget.keep } : {}) });
   const keptIds = new Set(trim.slots.map((s) => s.id));
   const dropped = slots.filter((s) => !keptIds.has(s.id)).map((s) => cleanExerciseName(s.exerciseName));
   const setsRemoved = slots.filter((s) => keptIds.has(s.id)).reduce((n, s) => n + prescribedSets(s), 0) - setsOf(trim.slots);
