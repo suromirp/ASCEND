@@ -10,6 +10,7 @@
 import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
 import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
 import { doneThisWeek, weekSoFarFor } from './budgetShadow';
+import { focusBlock } from './focusAdvice';
 import { legHeavyEnduranceDays } from './legLoad';
 import { BUDGET_ADVICE, TARGET_MUSCLES, focusTargets, legsForRunLoad, referenceTargets, type Budget, type MuscleStand } from './muscleBudget';
 import type { CapBudget } from './forgeTimeCap';
@@ -86,11 +87,14 @@ export function slimTargets(aim: StrengthAim, opts: SlimTargetOptions = {}): Bud
 }
 
 // De focus die op `date` geldt: die van de actieve strategie, en pas vanaf de dag van kiezen.
+// Een focus heeft geen einde in de engine: is het blok klaar (focusAdvice.ts#focusBlock, 'klaar'), dan blijft de focus
+// gelden tot je met Akkoord een nieuwe kiest (F5 stelt die voor, Forge plant nooit zelf). Alleen 'geen' (geen focus,
+// lege lijst of nog niet begonnen) levert undefined.
 export function focusOn(model: StrengthSettings | undefined, strategyId: string | undefined, date: string): MuscleGroup[] | undefined {
   if (!strategyId) return undefined;
   const focus = model?.forgePlan?.[strategyId]?.focus;
-  if (!focus || focus.from > date) return undefined;
-  return [...focus.muscles];
+  if (focusBlock({ focus, date }).state === 'geen') return undefined;
+  return focus ? [...focus.muscles] : undefined;
 }
 
 // De rest van de week voor deze sessie. Met de planning erbij (A4, I1: gedaan plus gepland), anders alleen gedaan.

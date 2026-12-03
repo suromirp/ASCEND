@@ -316,3 +316,9 @@ Vult A5 in. Tekstschets, geen code.
 - Nieuw voor stap 2 of 3: `fillByBudget` (14.3), puur, zelfde vorm als `trimByBudget`.
 - De schaduwmodus (stap 2) vergelijkt `capSlots` met `trimByBudget` tegen het richtdoel, bouwt de week via `forgeSlotsFor` (A4) en legt per verschil de redencode vast. Een nagemaakte scheve week van drie dagen hoort bij de vergelijking.
 - Open voor de eigenaar: de indeling van D1 en het advies "Tijd gaat voor" in I6. Zonder antwoord geldt het advies.
+
+## Aanvulling 2026-12-03 (herstelronde stap 4)
+
+- Een focus heeft geen einde in de engine. Is het blok klaar (`focusBlock(...).state === 'klaar'`), dan blijft de focus gelden tot je met Akkoord een nieuwe kiest (F5 stelt die voor); Forge plant nooit zelf. `focusOn` is hierop getest.
+- K1, de weekstand en de datum worden bij het openen van de training eenmalig gelezen en blijven staan tot de training klaar is: een horlogeloop of middernacht verandert de oefeningen of aantallen niet onder je handen.
+- De ontwikkelregel van de schaduwmodus rekent met dezelfde doelen als Slim echt toont (K1 en focus erin).

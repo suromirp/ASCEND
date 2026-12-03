@@ -4,6 +4,7 @@
 // Niets op het scherm; Forge blijft op capSlots. Eén regel per sessie, en een fout hier raakt Forge nooit.
 
 import { useEffect, useRef } from 'react';
+import type { SlimBudget } from '../../engine/forgeSlim';
 import { shadowLine, shadowSession, weekSoFarFor } from '../../engine/budgetShadow';
 import type { forgeSlotsFor } from '../../engine/forgeSlots';
 import type { ForgeShown } from '../../engine/forgeShown';
@@ -22,8 +23,10 @@ export function useBudgetShadowLog(args: {
   templates: SessionTemplate[];
   strengthModel: Parameters<typeof forgeSlotsFor>[1];
   mountainGoal: boolean;
+  // Het vastgelegde budget van Slim (doelen met K1 en focus, weekstand); zonder (Vast) het richtdoel.
+  slim?: SlimBudget;
 }): void {
-  const { templateId, date, today, plannedSessionId, shown, logs, plannedSessions, templates, strengthModel, mountainGoal } = args;
+  const { templateId, date, today, plannedSessionId, shown, logs, plannedSessions, templates, strengthModel, mountainGoal, slim } = args;
   const done = useRef<string | null>(null);
   useEffect(() => {
     // Met plannedSessions.length in de sleutel komt er nog een regel als de week later laadt (Warden ronde 7).
@@ -41,12 +44,13 @@ export function useBudgetShadowLog(args: {
         fullMinutes: 0,
         minutesPerSet: capped.perSet,
         cap: capped.cap,
+        ...(slim ? { targets: slim.targets, whenStuck: slim.whenStuck } : {}),
         ...(mountainGoal ? { keep: servesMountainMuscle } : {}),
-        weekSoFar: weekSoFarFor({ planned: plannedSessions, templates, model: strengthModel, date, today, logs, plannedSessionId }),
+        weekSoFar: slim?.weekSoFar ?? weekSoFarFor({ planned: plannedSessions, templates, model: strengthModel, date, today, logs, plannedSessionId }),
       });
       console.info(shadowLine(s));
     } catch {
       // Alleen een ontwikkelregel: stil overslaan.
     }
-  }, [templateId, date, today, plannedSessionId, shown, logs, plannedSessions, templates, strengthModel, mountainGoal]);
+  }, [templateId, date, today, plannedSessionId, shown, logs, plannedSessions, templates, strengthModel, mountainGoal, slim]);
 }

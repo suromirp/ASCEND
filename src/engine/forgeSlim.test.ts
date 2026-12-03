@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
 import type { ExercisePrescription, SessionLog, SessionTemplate, SetTarget } from '../models/training';
+import { focusBlock } from './focusAdvice';
 import { forgeShown } from './forgeShown';
 import { focusOn, slimBudgetFor, slimMaxima, slimTargets, SESSION_CAP } from './forgeSlim';
 import { capLineFor, capRemovedFor, capSlots, prescribedSets, setsOf } from './forgeTimeCap';
@@ -255,6 +256,25 @@ describe('focus uit forgePlan (F1)', () => {
     expect(focusOn(model('2026-12-05'), 's1', DATE)).toBeUndefined();
     expect(focusOn(model('2026-12-01'), 's2', DATE)).toBeUndefined();
     expect(focusOn(model('2026-12-01'), undefined, DATE)).toBeUndefined();
+  });
+  it('een klaar blok houdt de focus tot een Akkoord op een nieuwe (focusOn heeft geen einde)', () => {
+    // from 2026-12-01 en 8 weken: het blok is klaar vanaf 2027-01-26.
+    expect(focusBlock({ focus: { muscles: ['glutes'], from: '2026-12-01' }, date: '2027-02-15' }).state).toBe('klaar');
+    expect(focusOn(model('2026-12-01'), 's1', '2027-02-15')).toEqual(['glutes', 'side_delts']);
+    expect(focusOn(model('2026-12-01'), 's1', '2027-06-01')).toEqual(['glutes', 'side_delts']);
+    // Een lege focus is geen focus.
+    expect(focusOn({ forgeMode: 'slim', forgePlan: { s1: { focus: { muscles: [], from: '2026-12-01' } } } }, 's1', DATE)).toBeUndefined();
+  });
+  it('een meegegeven slim-budget (vastgelegd bij de start) wordt niet opnieuw gelezen', () => {
+    const settings = { forgeCapStrength: 45 as const, strengthModel: SLIM };
+    const live = forgeShown({ ...base, template: upperA, settings });
+    const frozen = forgeShown({ ...base, template: upperA, settings, slim: undefined });
+    const vast = forgeShown({ ...base, template: upperA, settings: { forgeCapStrength: 45 } });
+    expect(frozen.capped.slots).toEqual(vast.capped.slots);
+    expect(live.capped.byBudget).toBeDefined();
+    const start = slimBudgetFor({ model: SLIM, logs: [], date: DATE })!;
+    const zelfde = forgeShown({ ...base, template: upperA, settings, slim: start });
+    expect(zelfde.capped.slots).toEqual(live.capped.slots);
   });
   it('uiterlijk: focusspieren keer 1,5 (15), de rest houdt groei', () => {
     const t = slimBudgetFor({ model: model('2026-12-01'), logs: [], date: DATE, week: { strategyId: 's1' } })!.targets;
