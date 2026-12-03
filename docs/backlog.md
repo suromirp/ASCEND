@@ -9,9 +9,6 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 ## Inbox
 Hoogste code: I-309. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
 - [I-309] (3 december, eigenaar, screenshot) Blad Krachtblok op Ascend (StrengthProgramCard.tsx): zes gelijke mint knoppen (één accent per scherm); "Gepland tot 21 november" staat er neutraal terwijl die datum voorbij is; "Schema is afgelopen" blijft staan terwijl de evaluatie al zegt dat je dat aangaf; "Schema aanpassen" en "Voorkeuren aanpassen" openen dezelfde wizard; "Prioriteit: Rug, Core" naast de focus van Forge slim is een tweede begrip voor hetzelfde. Meenemen in Forge slim stap 4 en 5 (focusblok, blokeinde als voorstel via budgetTuning), ontwerp eerst (Fable), dan één duidelijke keuze aan het blokeinde. Eigenaar 3 dec: het hele blad mag weg en vervangen worden; dat is het doel van Forge slim. Inventaris van alles over kracht in de app: `docs/ontwerp/Kracht in de app inventaris 2026-12-03.md` (Pathfinder, tak claude/kracht-inventaris).
-- [I-306] (3 december, Lookout ronde 8b) Na Akkoord op Doel afsluiten met Niet nu vanaf Ascend zegt de melding "Je 10 km afsluiten, 8 trainingen worden een andere training ..." terwijl de week gelijk blijft; via Vandaag staat de juiste regel. De telling van het voorstel noemt wijzigingen die er niet zijn. Ook Ongedaan maken: zet het programma alleen terug als het nog gelijk is aan de stand na Akkoord (programAfter, anders PLAN_UNDO_STALE), Warden Mag; en de opmerking in useHorizonChange klopt niet (melding gaat ook weg bij wegtikken).
-- [I-307] (3 december, Warden ronde 8b) Doel afsluiten fase 2: `asBeforeClosing` in planEndDay weghalen zodra de planner herstel en einddag na een afsluiting kent, met test en een TODO bij de functie; anders blijft een afgesloten hoofddoel voor altijd de einddag.
-- [I-308] (3 december, Lookout ronde 8b) Tijdens het herstel-advies ("7 dagen rustig") adviseert Vandaag nog een gemiste krachttraining in te halen en staat Benen A (zwaar) in de week. Klopt met "Je week verandert hier nog niet door", maar strijdig in gevoel; meenemen in de plannerfase van Doel afsluiten.
 - [I-302] (3 december, Lookout en Pathfinder ronde 7, Mag, voor fase 2 Week per spier) Amberstip op elke gat-rij valt te veel op (kleiner of alleen op de groepskop); balk toont gedaan tegen doel terwijl gepland al gevuld is (overwegen "0 + 3 / 10"); geen gat-voorstel in een week die al vol is; rij "Kracht per spier" heet in het blad "Week per spier"; 11 rijen is 3 schermen op 360 px.
 - [I-301] (3 december, Warden ronde 6) Bij een 5 km-test trager dan ongeveer 40 minuten loopt de Rustige loop voorbij 10:00 per km, waar de app een loop als wandeling leest (activityFit.ts). Nagaan of de wandelgrens voor zo iemand moet meeschuiven.
 - [I-296] (3 december, Sherpa I-245) De start vraagt geen huidig loopvolume of vaste loopdagen. Een gevorderde loper begint daardoor op een te laag weekvolume. Advies: twee profielvragen bij de start (km per week nu, loopdagen), standaard leeg.
@@ -70,6 +67,9 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-308] Tijdens het herstel-advies adviseert Vandaag nog een gemiste krachttraining in te halen en staat… (03 december, 337e252)
+- [I-307] Doel afsluiten fase 2 (03 december, 337e252)
+- [I-306] Na Akkoord op Doel afsluiten met Niet nu vanaf Ascend zegt de melding "Je 10 km afsluiten, 8… (03 december, 337e252)
 - [I-304] Nog niet in slimTargets (03 december, 430dfcc)
 - [I-305] Volledig herstellen van een oude back-up laat elke instelling die in die back-up ontbreekt op de… (03 december, 456b10c)
 - [I-303] De snelle Klopt dit?-toets herkent eigen sjablonen niet (03 december, 456b10c)

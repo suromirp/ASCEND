@@ -1,5 +1,5 @@
 // ASCEND: een doel afsluiten als je race of tocht voorbij is (ontwerp docs/ontwerp/Doel afsluiten 2026-12-03.md,
-// fase 1: afsluiten en uitslag, nog geen plannerwijziging).
+// fase 1 afsluiten en uitslag, fase 2 het herstel in de planner en de keuzes van Daarna).
 //
 // Een doel wacht op afsluiten als het actief is, zijn dag (bij een tocht de laatste tochtdag) voorbij is en het nog
 // geen afsluiting heeft. Dat is afgeleid, er is geen vlag. De app sluit nooit zelf af: afsluiten is jouw handeling,
@@ -8,7 +8,8 @@
 //
 // Het herstel (4.4 van het ontwerp): rust op dag 1 en 2, rustig tot en met de dagen van de soort
 // (data/goalKinds.ts#recoveryDaysFor), daarna terug. De hele periode is 7 dagen als de soort 4 dagen of minder
-// heeft, anders de dagen van de soort plus 7, naar boven afgerond op hele weken. Die formule staat alleen hier.
+// heeft, anders de dagen van de soort plus 7, naar boven afgerond op hele weken (engine/raceWindow.ts#recoveryTotalDays).
+// Sinds fase 2 leest de planner het herstel (raceBlock.ts#afterGoalWindows, dayRules.ts, de oorzaak recovery).
 //
 // Alle teksten van de rij, het blad en Eerdere doelen staan in GOAL_CLOSING_TEXT; de componenten tonen alleen.
 //
@@ -22,8 +23,11 @@ import { goalDetailsOf, goalKindOf } from './goalLabels';
 import { goalTiming, weeksUntil } from './goalRoute';
 import { OUTCOMES, awaitsClosing, eventDays, goalEndDay, isTrekClosing, readGoalClosing } from './goalClosingState';
 import { raceLogFor, raceTimeOf, type RaceTime } from './raceDay';
+import { recoveryRestAllows } from './dayRules';
+import { isLegHeavyTemplate } from './scheduler';
 import { formatRaceTime } from './racePrediction';
 import type { Advice } from './adviceEngine';
+import { recoveryTotalDays } from './raceWindow';
 
 export { readGoalClosing, isClosable, isTrekClosing, goalEndDay, awaitsClosing, eventDays as eventDaysOf } from './goalClosingState';
 
@@ -50,10 +54,8 @@ export interface RecoveryPlan {
   source: string;
 }
 
-// De hele periode in dagen (4.4).
-export function recoveryTotalDays(kindDays: number): number {
-  return kindDays <= 4 ? 7 : Math.ceil((kindDays + 7) / 7) * 7;
-}
+// De hele periode in dagen (4.4): engine/raceWindow.ts, bij de herstelweek na een race.
+export { recoveryTotalDays };
 
 // Het herstel na dit doel, of niets bij Niet gestart. Bij een ingekorte tocht rekent het met de gelopen dagen;
 // uitgestapt is vol herstel van de soort (de app weet niet hoe ver je kwam).
@@ -121,19 +123,22 @@ export type ClosingChoices =
   | { kind: 'onward'; goalName: string; weeks: number }
   | { kind: 'choose'; options: readonly ClosingPick[]; preset: ClosingPick; advice: ClosingPick };
 
-// Fase 1: Nieuw doel of Niet nu. Fit blijven en Niets plannen komen terug in fase 2, als de planner het herstel
-// leest (ontwerp 8, aanvulling): nu zou Fit blijven de herstelweek langer maken en Niets plannen niets doen.
-export type ClosingPick = 'goal' | 'later';
+// Fase 2 (4.5): Nieuw doel, Fit blijven (de richting Fit blijven in golven vanaf de maandag na het herstel) of Niets
+// plannen (het plan eindigt op de laatste dag van het herstel, programLayout.ts#closingEndDay). Niet nu van fase 1
+// ('later') kan nog in een opgeslagen afsluiting staan en wordt niet meer gekozen.
+export type ClosingPick = 'goal' | 'direction' | 'stop';
 
-// Welke keuzes Daarna toont (4.5). Ligt er nog een doel voor je, dan één regel en niets te kiezen. Anders Nieuw doel
-// of Niet nu (het advies): zonder doel loopt je plan door zoals het is, en de vraag Plannen zonder doel komt na het
-// herstel vanzelf.
-export function closingChoices(goals: readonly TrainingGoal[], goal: TrainingGoal, today: string): ClosingChoices {
+// Wat Daarna vooraf kiest: Fit blijven (het advies), behalve als je bij Instellingen "Na je hoofddoel" zelf op Stoppen
+// zette (4.5 en open vraag 2: de instelling bepaalt alleen nog wat vooraf gekozen is).
+export type ClosingSettings = { afterMainGoal?: 'stop' | 'maintain' };
+
+// Welke keuzes Daarna toont (4.5). Ligt er nog een doel voor je, dan één regel en niets te kiezen.
+export function closingChoices(goals: readonly TrainingGoal[], goal: TrainingGoal, today: string, settings?: ClosingSettings): ClosingChoices {
   const ahead = goals
     .filter((g) => g.id !== goal.id && g.status === 'active' && goalTiming(g, today).state === 'ahead')
     .sort((a, b) => (a.targetDate ?? '').localeCompare(b.targetDate ?? ''))[0];
   if (ahead?.targetDate) return { kind: 'onward', goalName: ahead.name || 'je volgende doel', weeks: weeksUntil(today, ahead.targetDate) };
-  return { kind: 'choose', options: ['goal', 'later'], preset: 'later', advice: 'later' };
+  return { kind: 'choose', options: ['goal', 'direction', 'stop'], preset: settings?.afterMainGoal === 'stop' ? 'stop' : 'direction', advice: 'direction' };
 }
 
 // De maandag waarop een richting na het afsluiten begint (fase 2): de eerste maandag na het herstel, zonder herstel
@@ -187,7 +192,7 @@ export const GOAL_CLOSING_TEXT = {
   // 5.2 Ascend
   cardState: 'Voorbij, nog niet afgesloten',
   cardButton: 'Afsluiten',
-  recoveryUntil: (until: string) => `Advies: rustig tot en met ${closingDayText(until)}.`,
+  recoveryUntil: (until: string) => `Herstel tot en met ${closingDayText(until)}.`,
   // 5.3 het blad
   sheetEyebrow: 'Afsluiten',
   resultLabel: 'Uitslag',
@@ -202,9 +207,9 @@ export const GOAL_CLOSING_TEXT = {
   timeHint: 'Mag leeg blijven.',
   daysField: 'Dagen gelopen',
   moved: 'Verzet? Wijzig de datum.',
-  recoveryLine: (days: number, until: string) => `Advies: ${days} dagen rustig, tot en met ${closingDayText(until)}. Je week verandert hier nog niet door.`,
+  recoveryLine: (days: number, until: string) => `${days} dagen herstel, tot en met ${closingDayText(until)}.`,
   noRecovery: 'Geen herstel nodig.',
-  nextOptions: { goal: 'Nieuw doel', later: 'Niet nu' } as Record<ClosingPick, string>,
+  nextOptions: { goal: 'Nieuw doel', direction: 'Fit blijven', stop: 'Niets plannen' } as Record<ClosingPick, string>,
   adviceWord: 'Advies',
   dayLess: 'Een dag minder',
   dayMore: 'Een dag meer',
@@ -212,11 +217,16 @@ export const GOAL_CLOSING_TEXT = {
   accept: 'Akkoord',
   decline: 'Liever niet',
   // 5.4 achter de i
-  infoRecoveryRace: 'Twee dagen rust, daarna rustig en korter, niets hards. Je planning past dit nog niet zelf aan: verplaats of verkort wat te zwaar is.',
-  infoRecoveryTrek: 'Twee dagen alleen rustig bewegen, kracht vanaf dag 4, niets hards. Je planning past dit nog niet zelf aan: verplaats of verkort wat te zwaar is.',
+  infoRecoveryRace: 'Twee dagen rust, daarna rustig en korter. Niets hards tot het herstel voorbij is. De dagen komen uit coachpraktijk per afstand, het zijn geen gemeten waarden.',
+  infoRecoveryTrek: 'Twee dagen alleen rustig bewegen, kracht vanaf dag 4. Het herstel is ongeveer de helft van je tochtdagen. Dit is een vuistregel: herstel na een meerdaagse tocht is niet onderzocht.',
   pain: 'Pijn die na een week niet minder wordt is geen spierpijn meer. Laat ernaar kijken.',
-  infoNext: 'Zonder nieuw doel loopt je plan door zoals het is. Een nieuw doel kan altijd later.',
-  // 5.5 de regels van het voorstel (fase 1: alleen wat de planning nu al doet)
+  infoNext: 'Fit blijven plant je weken in golven: een paar weken opbouwen, dan een lichtere. Een nieuw doel kan altijd later.',
+  // 5.5 de regels van het voorstel: alleen wat van toepassing is, hoogstens vier, Wat je deed blijft staan als laatste.
+  proposalRest: (days: string) => `${days} staat er niets.`,
+  proposalDropped: (n: number) => `${n} ${n === 1 ? 'training vervalt' : 'trainingen vervallen'}.`,
+  proposalCalm: (n: number) => `${n} ${n === 1 ? 'training wordt' : 'trainingen worden'} rustig en korter.`,
+  proposalDirection: (monday: string) => `Vanaf maandag ${dayMonth(monday)}: Fit blijven, in golven.`,
+  proposalStop: 'Na je herstel staat er niets tot je kiest.',
   proposalResult: 'Je uitslag komt bij je doel te staan.',
   proposalKept: 'Wat je deed blijft staan.',
   proposalExplanation: 'Je sluit je doel af met je uitslag. Eerst een voorstel, pas na Akkoord verandert er iets.',
@@ -345,6 +355,10 @@ export function closingView(input: {
   daysDone?: number;
   next?: ClosingPick;
   today: string;
+  // Voor de regels van het voorstel: wat er nu gepland staat (5.5), en wat Daarna vooraf kiest.
+  planned?: readonly PlannedSession[];
+  templates?: readonly SessionTemplate[];
+  settings?: ClosingSettings;
 }): ClosingSheetView {
   const { goal, result, outcome, today } = input;
   const t = GOAL_CLOSING_TEXT;
@@ -370,8 +384,9 @@ export function closingView(input: {
       ...(closingNeedsPainLine(goal, outcome, input.daysDone) ? { pain: t.pain } : {}),
     };
   }
-  const next = closingChoices(input.goals, goal, today);
-  const proposalLines = [t.proposalResult, t.proposalKept];
+  const next = closingChoices(input.goals, goal, today, input.settings);
+  const pick = next.kind === 'choose' ? input.next ?? next.preset : undefined;
+  const proposalLines = closingProposalLines({ stored, pick, today, planned: input.planned ?? [], templates: input.templates ?? [] });
   const days = eventDays(goal);
   // Een tocht van meer dagen: het bereik in de kop, van start tot eind (Lookout ronde 10).
   const end = goalEndDay(goal);
@@ -389,6 +404,45 @@ export function closingView(input: {
     next,
     proposalLines,
   };
+}
+
+// De regels van het voorstel (5.5), hoogstens vier, uit wat er gepland staat: de rust (wat de planner op dag 1 en 2
+// weghaalt, engine/dayRules.ts oorzaak recovery), de trainingen die in het herstel kort worden of rustig
+// (raceBlock.ts#applyRaceBlocks en de regel AFTER-GOAL), wat er na het herstel komt, de uitslag, en als laatste dat wat
+// je deed blijft staan. Een regel staat er alleen als hij iets zegt over een echte training.
+function closingProposalLines(input: { stored: GoalClosing['recovery']; pick?: ClosingPick; today: string; planned: readonly PlannedSession[]; templates: readonly SessionTemplate[] }): string[] {
+  const t = GOAL_CLOSING_TEXT;
+  const { stored, pick, today } = input;
+  const lines: string[] = [];
+  if (stored) {
+    const byId = new Map(input.templates.map((x) => [x.id, x]));
+    const open = input.planned.filter((s) => s.status === 'planned' && s.scheduledDate >= today && s.scheduledDate <= stored.until && !s.lock && byId.has(s.templateId));
+    const restEnd = addDays(stored.from, 1);
+    // Zoals de planner: op dag 1 en 2 blijft alleen wat dayRules#recoveryRestAllows toelaat, en zware beenkracht valt
+    // het hele herstel weg (I-308). Zo geeft het voorstel dezelfde telling als de kaart na Akkoord (Lookout ronde 9).
+    const rest = open.filter((s) => s.scheduledDate <= restEnd && !recoveryRestAllows(byId.get(s.templateId)));
+    const legs = open.filter((s) => s.scheduledDate > restEnd && byId.get(s.templateId)!.type === 'strength' && isLegHeavyTemplate(byId.get(s.templateId)!));
+    const restDays = [...new Set(rest.map((s) => s.scheduledDate))].sort();
+    const dropped = rest.length + legs.length;
+    if (dropped > 0) lines.push([t.proposalDropped(dropped), ...(restDays.length > 0 ? [t.proposalRest(capital(restDays.map((d) => relativeDay(d, today)).join(' en ')))] : [])].join(' '));
+    const calm = open.filter((s) => {
+      if (s.scheduledDate <= restEnd || legs.includes(s)) return false;
+      const tpl = byId.get(s.templateId)!;
+      const short = tpl.durationVariants.short;
+      return tpl.type !== 'recovery' && !!short && (s.plannedMinutes ?? tpl.durationVariants.full) > short;
+    });
+    if (calm.length > 0) lines.push(t.proposalCalm(calm.length));
+  }
+  if (pick === 'direction') lines.push(t.proposalDirection(directionStartAfter(stored, today)));
+  if (pick === 'stop') lines.push(t.proposalStop);
+  lines.push(t.proposalResult);
+  return [...lines.slice(0, 3), t.proposalKept];
+}
+
+// "vandaag", "morgen", "overmorgen", anders "dinsdag 8 december".
+function relativeDay(date: string, today: string): string {
+  const d = daysBetween(today, date);
+  return d === 0 ? 'vandaag' : d === 1 ? 'morgen' : d === 2 ? 'overmorgen' : closingDayText(date);
 }
 
 // Waar het blad mee begint. Afsluiten: Gelopen, met de tijd uit het log als die er is; bij een meerdaagse tocht staat
@@ -427,7 +481,7 @@ export function closingResultLine(goal: TrainingGoal): string | undefined {
   return label;
 }
 
-// "Advies: rustig tot en met zondag 13 december." zolang het herstel loopt.
+// "Herstel tot en met zondag 13 december." zolang het herstel loopt (5.2).
 export function closingRecoveryLine(goal: TrainingGoal, today: string): string | undefined {
   const c = readGoalClosing(goal.closing);
   if (!c?.recovery || today > c.recovery.until) return undefined;

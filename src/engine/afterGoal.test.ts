@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { repairWeeks, validateWeeks, type CheckInput } from './weekValidator';
+import { REPAIR_REASON, repairWeeks, validateWeeks, type CheckInput } from './weekValidator';
+import { afterGoalWindows } from './raceBlock';
+import type { TrainingGoal } from '../models/goals';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { PlannedSession } from '../models/training';
 import { addDays, daysBetween, mondayOfWeek } from '../utils/dates';
@@ -191,5 +193,98 @@ describe('de weekcontrole zet een zware beendag niet op een dag die een andere z
     const r = go(layout());
     const gap = (list: PlannedSession[]) => Math.abs(daysBetween(list.find((s) => s.id === 'z-low')!.scheduledDate, list.find((s) => s.id === 'hills')!.scheduledDate));
     expect(gap(r.sessions)).toBeGreaterThanOrEqual(gap(layout()));
+  });
+});
+
+// Doel afsluiten fase 2: het herstel uit de afsluiting (engine/raceBlock.ts afterGoalWindows) met rustdagen, een rustig
+// stuk en het woord van het doel. Een tocht die zaterdag 24 oktober eindigt: rust op 25 en 26 oktober, rustig tot en met
+// 28 oktober, herstel tot en met 1 november.
+describe('AFTER-GOAL: het herstel na een afgesloten doel', () => {
+  const closing = [{ date: '2026-10-25', days: 7, restDays: 2, calmDays: 3, noun: 'tocht' as const }];
+  const go = (list: PlannedSession[]) => repairWeeks(input(list, { afterGoals: closing, dailyTimeBudget }));
+  const rest = (list: PlannedSession[]) => validateWeeks(input(list, { afterGoals: closing })).filter((f) => f.rule === 'AFTER-GOAL' && f.afterRest);
+
+  it('op een rustdag staat alleen een hersteltraining of wandelen, met het woord tocht', () => {
+    const list = rest(sessions);
+    expect(list.map((f) => f.subjectId)).toEqual([`${MONDAY}-0`, `${MONDAY}-1`]);
+    expect(list[0].message).toBe('Rustige duurloop 1 dag na je tocht, dan rust je (ma 26-10).');
+    const walk = set(sessions, `${MONDAY}-0`, { templateId: 'tpl_herstel' });
+    expect(rest(walk).map((f) => f.subjectId)).toEqual([`${MONDAY}-1`]);
+  });
+
+  it('wat op een rustdag staat schuift uit het herstel van die dagen, of valt weg', () => {
+    const r = go(sessions);
+    expect(rest(r.sessions)).toEqual([]);
+    for (const id of [`${MONDAY}-0`, `${MONDAY}-1`]) {
+      const fix = r.repairs.find((x) => x.rule === 'AFTER-GOAL' && x.sessionId === id)!;
+      expect(fix.removed ? fix.reason : fix.to > '2026-10-27').toBeTruthy();
+      if (fix.removed) expect(fix.reason).toBe('je rust na je tocht');
+    }
+  });
+
+  it('zware beenkracht in het rustige stuk valt weg (I-308), met het woord tocht', () => {
+    const r = go(sessions);
+    expect(r.repairs.find((x) => x.sessionId === `${MONDAY}-2`)).toMatchObject({ removed: true, reason: 'je herstelt nog van je tocht' });
+    expect(r.sessions.some((s) => s.id === `${MONDAY}-2` && s.scheduledDate <= '2026-10-28')).toBe(false);
+  });
+
+  it('een wedstrijd zonder afsluiting houdt het oude herstel, zonder rustdagen', () => {
+    expect(found(withRace).some((f) => f.afterRest)).toBe(false);
+    expect(found(withRace).every((f) => f.message.includes('na je wedstrijd') || !f.message.includes('na je'))).toBe(true);
+  });
+});
+
+// Warden fase 2 (Mag): kracht op een rustdag valt weg in plaats van te schuiven, niets schuift naar een rustdag, en de
+// reden zonder eigen tekst zegt het woord van het doel (ook in een voorstel voor vrije dagen, leaveProposal.ts).
+describe('AFTER-GOAL na een afsluiting: kracht eruit, nooit naar een rustdag, het juiste woord', () => {
+  const closing = [{ date: '2026-10-25', days: 7, restDays: 2, calmDays: 3, noun: 'tocht' as const }];
+  const go = (list: PlannedSession[], goals: CheckInput['afterGoals'] = closing) => repairWeeks(input(list, { afterGoals: goals, dailyTimeBudget }));
+  const restDays = ['2026-10-26', '2026-10-27'];
+
+  it('kracht op een rustdag valt weg, een loop schuift', () => {
+    const r = go(sessions);
+    expect(r.repairs.find((x) => x.sessionId === `${MONDAY}-1`)).toMatchObject({ removed: true, reason: 'je rust na je tocht' });
+    expect(r.repairs.find((x) => x.sessionId === `${MONDAY}-0`)?.removed).toBeUndefined();
+  });
+
+  it('geen training van het systeem komt op een rustdag terecht', () => {
+    const r = go(sessions);
+    expect(r.sessions.filter((s) => restDays.includes(s.scheduledDate) && s.templateId !== 'tpl_herstel')).toEqual([]);
+  });
+
+  it('een reparatie zonder eigen reden zegt tocht; een gewone wedstrijd houdt wedstrijd', () => {
+    for (const x of go(sessions).repairs.filter((x) => x.rule === 'AFTER-GOAL')) expect(x.reason ?? '', x.sessionId).not.toContain('wedstrijd');
+    expect(REPAIR_REASON['AFTER-GOAL']).toContain('je wedstrijd');
+  });
+});
+
+// Lookout ronde 9 (I-308, besluit): zware beenkracht valt het hele herstel na een afsluiting weg, ook na het rustige stuk
+// en ook kort, en wordt niet verkort met het label (zwaar). Herstel van 25 oktober: rust 26 en 27, rustig alleen 28.
+describe('AFTER-GOAL na een afsluiting: geen zware beendag in het hele herstel (I-308)', () => {
+  const closing = [{ date: '2026-10-25', days: 7, restDays: 2, calmDays: 1, noun: 'wedstrijd' as const }];
+  const legs = set(sessions, `${MONDAY}-2`, { scheduledDate: '2026-10-29', plannedMinutes: shortOf('tpl_lower_a') });
+
+  it('ook kort en na het rustige stuk is het een melding, zonder afsluiting niet', () => {
+    expect(validateWeeks(input(legs, { afterGoals: closing, restDay: 1 })).some((f) => f.rule === 'AFTER-GOAL' && f.subjectId === `${MONDAY}-2`)).toBe(true);
+    expect(validateWeeks(input(legs, { afterGoals: [{ date: '2026-10-25', days: 7 }], restDay: 1 })).some((f) => f.rule === 'AFTER-GOAL' && f.subjectId === `${MONDAY}-2`)).toBe(false);
+  });
+
+  it('hij valt weg, niet verkort en niet verschoven', () => {
+    const r = repairWeeks(input(legs, { afterGoals: closing, dailyTimeBudget, restDay: 1 }));
+    expect(r.repairs.find((x) => x.sessionId === `${MONDAY}-2`)).toMatchObject({ removed: true, reason: 'je herstelt nog van je wedstrijd' });
+    expect(r.sessions.some((s) => s.id === `${MONDAY}-2`)).toBe(false);
+  });
+});
+
+describe('afterGoalWindows: het herstel loopt in de planner tot en met de zondag', () => {
+  it('until op vrijdag: de dagen tot de maandag van Fit blijven horen bij het stuk Terug', () => {
+    const goal = {
+      id: 'g', name: '10 km', createdAt: '', updatedAt: '', status: 'completed', targetDate: '2027-03-13',
+      requirements: [{ id: 'd', kind: 'distance', scope: 'SINGLE_SESSION', target: { amount: 10, unit: 'km' } }],
+      closing: { outcome: 'done', closedAt: '2027-03-14T08:00:00.000Z', next: 'direction', recovery: { from: '2027-03-14', noHardUntil: '2027-03-16', until: '2027-03-19' } },
+    } as unknown as TrainingGoal;
+    const [w] = afterGoalWindows([goal], undefined, undefined, '2027-03-14');
+    expect(addDays(w.date, w.days)).toBe('2027-03-21');
+    expect(afterGoalWindows([goal], undefined, undefined, '2027-03-22')).toEqual([]);
   });
 });

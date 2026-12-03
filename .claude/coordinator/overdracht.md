@@ -1,21 +1,21 @@
 # Overdracht coördinator ASCEND
 
-## Start (bijgewerkt 2 december, wissel op verzoek van de eigenaar)
+## Start (bijgewerkt 3 december, wissel na ronde 9)
 
 Lees dit en CLAUDE.md, verder niets bij de start. `eigenaar.md` en `docs/backlog.md` alleen grep op I-nummer. Vaste regels: `werkwijze.md`. Oude standen: git-geschiedenis van dit bestand.
 
 Opdracht eigenaar 2 dec: werk de hele open backlog af (Inbox en Bouwrij), bouwmoment na bouwmoment, tot alles af is of alleen punten over zijn die de eigenaar zelf moet doen. Nooit stilstaan op een vraag: zonder antwoord geldt het advies, vastleggen en door.
 
-Stand 3 dec (main na 430dfccf): ronde 1 t/m 9b live (9b: Forge slim stap 4, I-304; 9a: I-303, I-305) (ronde 8b: Doel afsluiten stap 0 en fase 1, back-up schema 7; open voor fase 2: planner, Fit blijven, Niets plannen, I-306 t/m I-308). Ronde 8: Forge slim stap 3 met Vast/Slim en doel van krachttraining; I-293, I-294, I-300, I-275, I-298. Ronde 7: Forge slim stap 2 schaduwmodus, Week per spier fase 1, I-250, I-299, deel I-253.
+Stand 3 dec (main na 337e252b): ronde 1 t/m 9 live. 9c: Doel afsluiten fase 2 (herstel in de planner, Fit blijven, Niets plannen; I-306, I-307, I-308). 9b: Forge slim stap 4 (beenbelasting, maxima, "Als het niet past"; I-304). 9a: I-303, I-305. Geen lopende bouwers, geen open worktrees in de scratchpad. Takken claude/doel-afsluiten-fase2, claude/forge-slim-stap4 en claude/kleine-fixes-r9 staan volledig op main (squash), niets meer open; mogen weg. Open vragen: geen.
 
-Volgorde: (1) Doel afsluiten fase 2 (planner, eigen bouwmoment met Warden; I-306, I-307, I-308, asBeforeClosing weg). (3) Week per spier fase 2 met Scout-invoer (`docs/onderzoek/Forge doel lopen en bergen 2026-12-03.md`; I-302). (4) I-296, I-297 en overig Inbox. Ronde 9 gestart 3 dec ~07:20: bouwers op claude/doel-afsluiten-fase2 (opus, met I-306 t/m I-308), claude/forge-slim-stap4 (opus, alleen rekenkern plus I-304), claude/kleine-fixes-r9 (sonnet, I-303, I-305). Daarna: blad Krachtblok vervangen volgens `docs/beslissingen/2026-12-03-krachtblok-een-plek.md` en de bouwvolgorde in `docs/ontwerp/Kracht in de app inventaris 2026-12-03.md` (I-309; woord Krachtblok, niet Je krachtweek); visie `Forge zonder vast schema.md` deel 4A in bronnen.json op deels zetten.
+Volgorde (ronde 10): (1) blad Krachtblok vervangen (I-309) volgens `docs/beslissingen/2026-12-03-krachtblok-een-plek.md` en de bouwvolgorde in `docs/ontwerp/Kracht in de app inventaris 2026-12-03.md` (woord Krachtblok; Liever niet = 4 weken door, dan weer vragen; Ascend-rij blijft als ingang). (2) Doel afsluiten fase 3 (I-253 rest). (3) Week per spier fase 2 met Scout-invoer (`docs/onderzoek/Forge doel lopen en bergen 2026-12-03.md`; I-302). (4) I-296, I-297 en overig Inbox. Klein: visie `Forge zonder vast schema.md` deel 4A in bronnen.json op deels; weekFromRules.ts is nog niet aangesloten (onderhoudslijst). Mag uit ronde 9, niet gebouwd: voorstel Doel afsluiten toont max. 3 regels (uitslagregel valt dan weg); Niets plannen toont daarna nog fase-kop en krachtblok-advies; uitlegtekst "Als het niet past" stroef (dubbele dubbele punt).
 
 Wacht op eigenaar (niet zelf doen): I-182 (telefoon en kabel). APK-installatie testen.
 
 Hoofdchat (eigenaar 3 dec): de chat ASCEND, id in `hoofdchat.txt`, wordt nooit gearchiveerd en start de nieuwe coördinator (rol: `scheidsrechter.md`).
 
-Werkwijze: beslisvolgorde skill `werkverdeling`; helpers nooit hoger model dan hun rol (sonnet), behalve planner/opslag/migraties/historie (opus). Roltypes niet geregistreerd: start Lookout/Warden als `claude` met het rolbestand. Logboekregel met tokens en duur. Wissel bij ~200k context: start je opvolger zelf met create_session.
-Eigenaar via hoofdchat 3 dec 07:58: (1) deze coördinator maakt ronde 9 af, squasht, en wisselt dan met skill `coordinator-wissel`; geen ronde 10 in de oude chat. (2) Model per taak: kleine fixes, teksten en nagespeelde meldingen op sonnet; opus voor planner, opslag, migraties, historie en de rekenkern van Forge slim; Fable alleen ontwerp en UX-denkwerk. (3) Herstel na een rode Warden door een sonnet-bouwer, niet zelf door de coördinator.
+Werkwijze: beslisvolgorde skill `werkverdeling`; helpers nooit hoger model dan hun rol. Roltypes niet geregistreerd: start Lookout/Warden als `claude` met het rolbestand. Logboekregel met tokens en duur. Wissel bij ~200k context met skill `coordinator-wissel`: de hoofdchat start je opvolger, niet jijzelf.
+Eigenaar 3 dec: model per taak: kleine fixes, teksten en nagespeelde meldingen op sonnet; opus voor planner, opslag, migraties, historie en de rekenkern van Forge slim; Fable alleen ontwerp en UX-denkwerk. Herstel na een rode Warden door een sonnet-bouwer, niet zelf. Les ronde 9: een containerherstart doodt bouwers; hun commits staan dan nog lokaal in de worktree, push die eerst.
 
 Squash: worktree in scratchpad met node_modules-link; merge origin/main, `git checkout origin/main -- .claude`, `npm run kennisindex`; tsc, lint, volle vitest, build, kaart:vergelijk (apart, timeout 1 u); commit-tree HEAD^{tree} -p origin/main; push $C:refs/heads/main; hoofdmap pull --ff-only en backlog:bij. Let op: backlog:bij verplaatst ook stap-items (I-233, I-240): controleer en zet terug.
 

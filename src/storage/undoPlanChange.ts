@@ -53,7 +53,11 @@ export async function undoPlanChangeNow(change: RecentPlanChange): Promise<UndoO
   const loggedIds = new Set(logs.filter((l) => !linked.has(l.id)).map((l) => l.plannedSessionId).filter((id): id is string => !!id));
   const current = new Map(rows.filter((r): r is PlannedSession => !!r).map((r) => [r.id, r]));
   const blocked = undoBlockReason({ before: change.before, addedIds: change.addedIds, written: change.written, current, loggedIds });
-  if (blocked) {
+  // Het programma gaat alleen terug als het nog precies is wat de wijziging schreef (I-306b): veranderde het intussen,
+  // dan verandert er niets.
+  const programNow = change.programBefore && change.programAfter ? await tx.objectStore('programs').get(change.programAfter.id) : undefined;
+  const programStale = !!change.programBefore && !!change.programAfter && JSON.stringify(programNow) !== JSON.stringify(change.programAfter);
+  if (blocked || programStale) {
     tx.abort();
     await tx.done.catch(() => undefined);
     throw new Error(blocked === 'plan' ? PLAN_UNDO_PLANNED : PLAN_UNDO_STALE);
@@ -78,7 +82,7 @@ export async function undoPlanChangeNow(change: RecentPlanChange): Promise<UndoO
     // A goal changed with its planning (another date, archived, a new goal): back as it was.
     for (const goal of change.goalsBefore ?? []) await tx.objectStore('trainingGoals').put(goal);
     for (const id of change.goalsAdded ?? []) await tx.objectStore('trainingGoals').delete(id);
-    // A rest week or a repeated week changed: the program goes back as it was.
+    // The program the change wrote (a rest week, a repeated week, waves after Akkoord) goes back as it was.
     if (change.programBefore) await tx.objectStore('programs').put(change.programBefore);
     for (const st of change.strategiesBefore ?? []) await tx.objectStore('strengthProgramStrategies').put(st);
     if (change.adviceId) {

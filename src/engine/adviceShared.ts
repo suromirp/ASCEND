@@ -25,7 +25,8 @@ import type { LeavePeriod } from '../models/leave';
 import { isAwayFor, isPauseDay } from './leave';
 import type { ReentryCatchUp, ReentryChoice, ReentryFirstDay, ReentryWeek } from './reentry';
 import { idHasRole } from './templateRoles';
-import { RACE_GUARD_DAYS, afterRaceGuard, raceDatesOf } from './raceWindow';
+import { RACE_GUARD_DAYS, afterRaceGuard, inClosingRecovery, raceDatesOf } from './raceWindow';
+import type { RecoveryRange } from './dayRules';
 import type { DescentClockContext } from './descentClock';
 import type { CalibrationContext } from './ijktocht';
 
@@ -162,7 +163,7 @@ export interface AdviceInputs {
   // time: the goal time is held against the test (rule TARGET-TIME).
   raceGoals?: RaceBlock[];
   // Het herstel na een afgesloten doel (engine/goalClosingState.ts#closingRecoveries): niets inhalen, geen testloop.
-  closingRecoveries?: readonly { from: string; until: string }[];
+  closingRecoveries?: readonly RecoveryRange[];
   // The forecast for your place and the moment it is read at (engine/weather.ts,
   // rule WEATHER-SWAP). Absent without a place or before the first fetch.
   weather?: { forecast: WeatherForecast; now: Date; leave?: LeavePeriod[] };
@@ -238,7 +239,7 @@ export function raceWeekGuard(inputs: Pick<AdviceInputs, 'asOf' | 'plannedSessio
 // herstel van een afgesloten doel loopt, met de dagen van de afsluiting (ook 14 of 21).
 export function recoveryWeekGuard(inputs: Pick<AdviceInputs, 'asOf' | 'plannedSessions' | 'templates' | 'closingRecoveries'>): boolean {
   return afterRaceGuard(inputs.asOf, raceDatesOf(inputs.plannedSessions, inputs.templates))
-    || (inputs.closingRecoveries ?? []).some((r) => inputs.asOf >= r.from && inputs.asOf <= r.until);
+    || inClosingRecovery(inputs.asOf, inputs.closingRecoveries);
 }
 
 // A day you are away for this training (engine/leave.ts#isAwayFor): a holiday or a tocht, or away without a gym for

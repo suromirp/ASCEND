@@ -7,7 +7,7 @@ import type { TrainingGoal, GoalMilestone } from '../models/goals';
 import type { PlanChangeItem, PlanChangeProposal } from '../models/planChange';
 import { repairAuditItems } from '../engine/repairAudit';
 import { addDays, formatDateNL, mondayOfWeek, resolveProgramWeek, todayISO, weekdayShortNL } from '../utils/dates';
-import { activeSwaps, directionSwaps, layoutPhases, patternForWeek, PHASE_GOLF, planEndDay, programEndDate, templateForPhase, type PatternSwap, type PhaseLengthOverrides } from '../engine/programLayout';
+import { activeSwaps, directionSwaps, layoutPhases, patternForWeek, PHASE_GOLF, planEndDay, planLayoutDay, programEndDate, templateForPhase, type PatternSwap, type PhaseLengthOverrides } from '../engine/programLayout';
 import { planDirection } from '../engine/direction';
 import { withCountingSports } from '../engine/sportTemplate';
 import { parseKindAmounts } from '../engine/kindAmount';
@@ -36,7 +36,10 @@ import { TrainingGoalsRepo, GoalMilestonesRepo, SessionLogsRepo, GoalMilestonePr
 interface PatternContext {
   pattern: SessionTemplate[];
   swaps: PatternSwap[];
+  // The end of the plan: nothing planned on or after it (engine/programLayout.ts#planEndDay).
   anchor: string | undefined;
+  // The day the phases are counted back to (programLayout.ts#planLayoutDay). The end after a closing is no goal.
+  layoutAnchor: string | undefined;
   overrides: PhaseLengthOverrides | undefined;
   // The main goal's rucksack target, for Program.packTargetKg.
   packTarget: number | undefined;
@@ -86,9 +89,10 @@ export async function patternContext(
   const enabledSports = { ...DEFAULT_ENABLED_SPORTS, ...settings.enabledSports };
   const pattern = arrangeWeekForRestDay(selectPattern ? selectPattern(templates) : weeklyPatternTemplates(templates, { ...settings, enabledSports }), templates, settings.restDay, parseWeekShape(settings.weekShape)?.allowed);
   // The plan ends on the main goal's day, also during and after it.
-  const anchor = planEndDay(goals, milestones, todayISO(), settings.afterMainGoal);
+  const anchor = planEndDay(goals, milestones, todayISO(), settings.afterMainGoal, settings);
+  const layoutAnchor = planLayoutDay(goals, milestones, todayISO(), settings.afterMainGoal);
   // Zonder doel neutrale golven: geen bergtocht, geen wandeldag, geen rugzak (docs/visie/Zonder doel.md, 3.2).
-  const plan = planDirection(settings, goals, new Set(milestones.map((m) => m.goalId)), todayISO(), anchor, current);
+  const plan = planDirection(settings, goals, new Set(milestones.map((m) => m.goalId)), todayISO(), layoutAnchor, current);
   const byId = new Map(templates.map((t) => [t.id, t]));
   const logs = plan.direction ? (given?.logs ?? await SessionLogsRepo.getAll()) : [];
   // De beginnersstart (engine/beginnerStart.ts): vier weken zonder harde training vanaf de start van je richting.
@@ -112,6 +116,7 @@ export async function patternContext(
       ? freeSwaps
       : activeSwaps(templates, { longSundaySession: settings.longSundaySession, hikeGoal: plansHikes(goals, milestones) }, (t) => isTemplatePlannable(t, enabledSports) && (!selectPattern || selectPattern([{ ...t, defaultDayOfWeek: 7 }]).length > 0)),
     anchor,
+    layoutAnchor,
     free: plan.free,
     waveStart: plan.waveStart,
     beginnerWeeks: beginner ? BEGINNER_WEEKS : 0,
@@ -312,7 +317,7 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
   const goals = [...storedGoals.map((g) => replaced.get(g.id) ?? g), ...[...replaced.values()].filter((g) => !storedGoals.some((s) => s.id === g.id))];
   const today = todayISO();
   const ctx = await patternContext(templates, undefined, { settings, goals, milestones, ...(given ? { logs } : {}) }, program);
-  const next: Program = withPackTarget({ ...program, phases: layoutPhases(program.startDate, ctx.anchor, today, ctx.overrides, { free: ctx.free, waveStart: ctx.waveStart, beginnerWeeks: ctx.beginnerWeeks, wave: ctx.wave }) }, ctx.packTarget, ctx.runBuild, ctx.direction);
+  const next: Program = withPackTarget({ ...program, phases: layoutPhases(program.startDate, ctx.layoutAnchor, today, ctx.overrides, { free: ctx.free, waveStart: ctx.waveStart, beginnerWeeks: ctx.beginnerWeeks, wave: ctx.wave }) }, ctx.packTarget, ctx.runBuild, ctx.direction);
   const phasesChanged = JSON.stringify(program.phases) !== JSON.stringify(next.phases);
   // The pack target of the goal travels with the phases (the ladder of the
   // hikes reads it from the program).

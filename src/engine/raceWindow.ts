@@ -19,8 +19,25 @@ import type { PlannedSession, SessionTemplate } from '../models/training';
 import { idHasRole } from './templateRoles';
 import { daysBetween, localDateOf } from '../utils/dates';
 
-// De afbouw voor een race en de herstelweek erna, in dagen.
+// De afbouw voor een race en de herstelweek erna, in dagen. Ook de kortste herstelperiode na een afgesloten doel
+// (engine/goalClosing.ts#recoveryPlanFor): één getal op één plek.
 export const RACE_GUARD_DAYS = 7;
+
+// Rust na een afgesloten doel: dag 1 en 2 (ontwerp Doel afsluiten 4.4). Gelezen door engine/dayRules.ts (oorzaak
+// recovery) en de weekcontrole (AFTER-GOAL).
+export const RECOVERY_REST_DAYS = 2;
+
+// De hele herstelperiode na een afgesloten doel (ontwerp Doel afsluiten 4.4): zijn de dagen van de soort 4 of minder,
+// dan de herstelweek; anders de dagen van de soort plus de herstelweek, naar boven afgerond op hele weken.
+export function recoveryTotalDays(kindDays: number): number {
+  return kindDays <= 4 ? RACE_GUARD_DAYS : Math.ceil((kindDays + RACE_GUARD_DAYS) / 7) * 7;
+}
+
+// Vandaag in het herstel na een afgesloten doel, tot en met de laatste dag (`until`): geen inhaal- en geen
+// testloopadvies (engine/adviceShared.ts#recoveryWeekGuard).
+export function inClosingRecovery(asOf: string, recoveries: readonly { from: string; until: string }[] | undefined): boolean {
+  return (recoveries ?? []).some((r) => asOf >= r.from && asOf <= r.until);
+}
 
 // De dagen van alle races in de planning, oplopend, elk één keer.
 export function raceDatesOf(

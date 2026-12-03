@@ -74,7 +74,7 @@ export function useAdviceAndWeek(deps: {
   // What the extra training of the week is chosen from (engine/extraRun.ts).
   const extraSessionContext = useMemo(() => {
     const today = todayISO();
-    const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal);
+    const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal, { directionStart: settings.directionStart });
     const ladder = new Set(goalMilestones.map((m) => m.goalId));
     const mainGoalId = mainGoal(trainingGoals, ladder)?.id;
     return {
@@ -87,7 +87,7 @@ export function useAdviceAndWeek(deps: {
       leave: settings.leavePeriods,
       mountain: plansHikes(trainingGoals, ladder),
     };
-  }, [trainingGoals, goalMilestones, goalOverviews, settings.ambition, settings.restDay, settings.leavePeriods, settings.afterMainGoal, planChangeLog]);
+  }, [trainingGoals, goalMilestones, goalOverviews, settings.ambition, settings.restDay, settings.leavePeriods, settings.afterMainGoal, settings.directionStart, planChangeLog]);
 
   const weather = useWeatherForecast(settings.homeLocation, !loading && needsWeather(settings.overviews));
   useFollowLocation(settings, updateSettings, !loading);
@@ -125,7 +125,7 @@ export function useAdviceAndWeek(deps: {
     () => noGoalWavesAdvice(planDirection(
       { direction: settings.direction, directionStart: settings.directionStart, noGoalWaves: settings.noGoalWaves },
       trainingGoals, new Set(goalMilestones.map((m) => m.goalId)), todayISO(),
-      planEndDay(trainingGoals, goalMilestones, todayISO(), settings.afterMainGoal), program,
+      planEndDay(trainingGoals, goalMilestones, todayISO(), settings.afterMainGoal, { directionStart: settings.directionStart }), program,
     ), {
       // De tekst volgt wat er echt in het plan staat; zwijgt zolang een doel op afsluiten wacht of het herstel loopt
       // (engine/goalClosing.ts#closingSilencesWaves).
@@ -223,7 +223,7 @@ export function useAdviceAndWeek(deps: {
   const weekNoticeCache = useRef<{ key: unknown[]; quick: Map<string, WeekNotice>; full: Map<string, WeekNotice> } | null>(null);
   const weekCheckInput = useCallback(() => {
     const today = todayISO();
-    const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal);
+    const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal, { directionStart: settings.directionStart });
     const ladder = new Set(goalMilestones.map((m) => m.goalId));
     const mainGoalId = mainGoal(trainingGoals, ladder)?.id;
     const restDay = settings.restDay ?? 1;
