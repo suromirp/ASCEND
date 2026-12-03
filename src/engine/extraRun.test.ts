@@ -99,6 +99,10 @@ describe('the extra training in Opbouw: when', () => {
     expect(before.choice.reason).not.toContain('Je wedstrijd is net achter de rug.');
     // Op de racedag zelf is hij er nog niet geweest.
     expect(proposeExtraSession(inputs('2026-11-07', { races }))!.choice.reason).toContain('is dan net achter de rug');
+    // Op racedag na het loggen van de race: hij is gelopen.
+    const raceLog = { id: 'l-race', templateId: 'tpl_race', type: templates.find((t) => t.id === 'tpl_race')!.type, completedDate: '2026-11-07', completedAt: '2026-11-07T10:00:00Z', variant: 'full', durationMinutes: 50, source: 'manual' } as SessionLog;
+    const logged = proposeExtraSession(inputs('2026-11-07', { races, logs: [...logsFor(planned, '2026-11-07'), raceLog] }))!;
+    expect(logged.choice.reason).toMatch(/^Je wedstrijd is net achter de rug\./);
     const after = proposeExtraSession(inputs('2026-11-09', { races }))!;
     expect(after.choice.reason).toMatch(/^Je wedstrijd is net achter de rug\./);
   });

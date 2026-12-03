@@ -285,7 +285,8 @@ export function proposeExtraSession(inputs: ExtraAdviceInputs): ExtraProposal | 
       wave,
       inRaceBlock: races.some((r) => weekStart >= mondayOfWeek(r.blockStart) && weekStart < mondayOfWeek(r.raceDate)),
       afterRace: raceBefore.length > 0,
-      raceAhead: raceBefore.some((r) => r.raceDate >= today),
+      // Op racedag zelf: nog niet gelopen tot er een racelog van die dag is (Warden).
+      raceAhead: raceBefore.some((r) => r.raceDate > today || (r.raceDate === today && !inputs.logs.some((l) => l.completedDate === today && idHasRole(l.templateId, 'race', byId)))),
       gaps,
       mountain: inputs.mountain,
     });
