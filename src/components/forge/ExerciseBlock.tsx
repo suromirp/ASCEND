@@ -254,8 +254,14 @@ export const ExerciseBlock = memo(function ExerciseBlock({
             </div>
           )}
           {painHint && (
-            <div className="mt-1.5 flex items-center gap-2 border-l-2 pl-2" style={{ borderColor: 'var(--color-warning)' }} data-testid="forge-klachthint">
-              <p className="min-w-0 flex-1 text-xs leading-snug" style={{ color: 'var(--color-ink)' }}>{painHint.text}</p>
+            // Ernstig is duidelijker dan Matig, in dezelfde amber (I-275): een dikkere streep, een tint en vette tekst.
+            <div
+              className={`mt-1.5 flex items-center gap-2 pl-2 ${painHint.serious ? 'rounded-sm border-l-4 py-1' : 'border-l-2'}`}
+              style={{ borderColor: 'var(--color-warning)', ...(painHint.serious ? { background: 'color-mix(in srgb, var(--color-warning) 14%, transparent)' } : {}) }}
+              data-testid="forge-klachthint"
+              data-ernstig={painHint.serious ? 'ja' : undefined}
+            >
+              <p className={`min-w-0 flex-1 text-xs leading-snug ${painHint.serious ? 'font-semibold' : ''}`} style={{ color: 'var(--color-ink)' }}>{painHint.text}</p>
               <TextButton tone="dim" onClick={() => act.swapSheet(ex.slot)} size="xs" className="shrink-0" aria-label={`Ruilen, ${ex.name}`}>Ruilen</TextButton>
             </div>
           )}
