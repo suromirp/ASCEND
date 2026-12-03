@@ -26,7 +26,8 @@ export function useBudgetShadowLog(args: {
   const { templateId, date, today, plannedSessionId, shown, logs, plannedSessions, templates, strengthModel, mountainGoal } = args;
   const done = useRef<string | null>(null);
   useEffect(() => {
-    const key = `${templateId}|${date}`;
+    // Met plannedSessions.length in de sleutel komt er nog een regel als de week later laadt (Warden ronde 7).
+    const key = `${templateId}|${date}|${plannedSessions.length}`;
     if (done.current === key) return;
     try {
       if (!debugOn()) return;
