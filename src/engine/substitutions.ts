@@ -13,12 +13,20 @@ import { applyStartLadder, lastRung, startLadderMinutes, walkJogMinutes } from '
 import type { StartBuild } from './beginnerStart';
 import { calmLongRunAfter, calmStrengthCap, currentCalmStart, setCalmStart } from './calmStart';
 import { cappedMinutes, currentSessionCap, setSessionCap } from './sessionCap';
+import { setsOf, type CapBudget } from './forgeTimeCap';
+import { trimByBudget } from './muscleBudget';
 
 // "Short" keeps core + accessory work, drops optional. "Minimum" keeps only
 // core work — the smallest version of the session that still counts.
-export function exercisesForVariant(template: SessionTemplate, variant: SessionVariant): ExercisePrescription[] {
+// Forge slim (`budget`, engine/forgeSlim.ts): de korte versie houdt evenveel werksets als zonder extra, maar welke
+// sets weggaan kiest muscleBudget.ts#trimByBudget op wat elke spier deze week al kreeg. Alleen deze sessie (A3).
+export function exercisesForVariant(template: SessionTemplate, variant: SessionVariant, budget?: CapBudget): ExercisePrescription[] {
   if (!template.exercises) return [];
   if (variant === 'full' || variant === 'custom') return template.exercises;
+  if (variant === 'short' && budget) {
+    const maxSets = setsOf(template.exercises.filter((e) => e.priority !== 'optional'));
+    return trimByBudget({ slots: template.exercises, maxSets, targets: budget.targets, weekSoFar: budget.weekSoFar, whenStuck: budget.whenStuck }).slots;
+  }
   if (variant === 'short') return template.exercises.filter((e) => e.priority !== 'optional');
   return template.exercises.filter((e) => e.priority === 'core');
 }
