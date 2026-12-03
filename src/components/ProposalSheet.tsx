@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import type { Program } from '../models/program';
 import { withSportNames } from '../engine/sportTemplate';
 import { useAppData } from '../state/AppDataContext';
 import { previewProposal, sheetAnswer, type PreviewEntry, type PreviewMove, type ProposalPreviewData } from '../engine/proposalPreview';
@@ -88,12 +89,16 @@ export interface ProposalSheetProps {
   // De duurregisters van het voorstel (storage/horizonPlan.ts#HorizonPlan.registers): de minuten zoals Week ze na
   // Akkoord toont, ook met een nieuwe Tijd per training.
   scope?: DurationScope;
+  // Het programma zoals het na Akkoord is (een rustweek doortrainen, een week herhalen): de minuten rekenen ermee,
+  // zoals Week erna (I-294). Zonder dit geldt het programma van nu.
+  programAfter?: Program;
 }
 
-export function ProposalSheet({ advice, onClose, onRespond, previewPass, leave, notes, notesTitle = 'Blijft staan', eyebrow = 'Voorstel', emptyText, listUntil, extraLines, extraTitle = 'Andere lengte, de komende twee weken', summary, alternative, answerless, preview, scope }: ProposalSheetProps) {
-  const { plannedSessions, templates: ctxTemplates, program, respondToAdvice, planPreviewPass: contextPass } = useAppData();
+export function ProposalSheet({ advice, onClose, onRespond, previewPass, leave, notes, notesTitle = 'Blijft staan', eyebrow = 'Voorstel', emptyText, listUntil, extraLines, extraTitle = 'Andere lengte, de komende twee weken', summary, alternative, answerless, preview, scope, programAfter }: ProposalSheetProps) {
+  const { plannedSessions, templates: ctxTemplates, program: programNow, respondToAdvice, planPreviewPass: contextPass } = useAppData();
   // A fixed appointment of a sport that does not count yet is new in this proposal: show it by its name.
   const templates = useMemo(() => withSportNames(ctxTemplates), [ctxTemplates]);
+  const program = programAfter ?? programNow;
   const planPreviewPass = previewPass ?? contextPass;
   const [busy, setBusy] = useState(false);
   // While Akkoord runs, the back button and a tap beside the sheet wait for it

@@ -26,7 +26,8 @@ export function TestVerdictCard({ logId }: { logId: string }) {
   const offerRows = useMemo(() => (offer ? previewEffort(sessionLogs, settings, logId) : []), [offer, sessionLogs, settings, logId]);
   const state = useMemo(() => testState(sessionLogs, judgmentOptions(settings), logId), [sessionLogs, settings, logId]);
   if (!state) return null;
-  const runsDoubt = state.result.doubt === 'runs';
+  const fastDoubt = state.result.doubt === 'fast';
+  const runsDoubt = state.result.doubt === 'runs' || fastDoubt;
 
   async function save(verdict: TestVerdict) {
     setBusy(true);
@@ -90,7 +91,12 @@ export function TestVerdictCard({ logId }: { logId: string }) {
       )}
       {state.standing === 'pending' && (
         <div className="mt-3">
-          {runsDoubt ? (
+          {fastDoubt ? (
+            <>
+              <p className="text-sm font-semibold" style={ink}>Deze test was onwaarschijnlijk snel voor je gewone lopen. Klopt dit?</p>
+              <p className="mt-1 text-xs leading-relaxed" style={dim}>Check de afstand en de tijd. Een fietstocht kan ook zo snel lijken. Tot je antwoordt telt hij niet voor je tempo's.</p>
+            </>
+          ) : runsDoubt ? (
             <>
               <p className="text-sm font-semibold" style={ink}>Deze test was niet sneller dan je gewone lopen. Klopt dit?</p>
               <p className="mt-1 text-xs leading-relaxed" style={dim}>Tot je antwoordt telt hij niet voor je tempo's.</p>
@@ -112,7 +118,7 @@ export function TestVerdictCard({ logId }: { logId: string }) {
       )}
       {state.standing === 'held' && (
         <div className="mt-3">
-          <p className="text-sm font-semibold" style={ink}>Deze test was {runsDoubt ? 'niet sneller dan je gewone lopen' : 'trager dan je vorige'} en is niet meegeteld. Telt hij toch mee?</p>
+          <p className="text-sm font-semibold" style={ink}>Deze test was {fastDoubt ? 'onwaarschijnlijk snel voor je gewone lopen' : runsDoubt ? 'niet sneller dan je gewone lopen' : 'trager dan je vorige'} en is niet meegeteld. Telt hij toch mee?</p>
           <p className="mt-1 text-xs leading-relaxed" style={dim}>Een nieuwere test bepaalt nu je tempo's.</p>
           <div className="mt-3 flex gap-3">
             <SecondaryButton disabled={busy} onClick={() => choose('counts')}>Laten meetellen</SecondaryButton>
