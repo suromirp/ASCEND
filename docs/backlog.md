@@ -12,9 +12,7 @@ Hoogste code: I-309. Een nieuw punt krijgt het volgende nummer (zet het getal hi
 - [I-306] (3 december, Lookout ronde 8b) Na Akkoord op Doel afsluiten met Niet nu vanaf Ascend zegt de melding "Je 10 km afsluiten, 8 trainingen worden een andere training ..." terwijl de week gelijk blijft; via Vandaag staat de juiste regel. De telling van het voorstel noemt wijzigingen die er niet zijn. Ook Ongedaan maken: zet het programma alleen terug als het nog gelijk is aan de stand na Akkoord (programAfter, anders PLAN_UNDO_STALE), Warden Mag; en de opmerking in useHorizonChange klopt niet (melding gaat ook weg bij wegtikken).
 - [I-307] (3 december, Warden ronde 8b) Doel afsluiten fase 2: `asBeforeClosing` in planEndDay weghalen zodra de planner herstel en einddag na een afsluiting kent, met test en een TODO bij de functie; anders blijft een afgesloten hoofddoel voor altijd de einddag.
 - [I-308] (3 december, Lookout ronde 8b) Tijdens het herstel-advies ("7 dagen rustig") adviseert Vandaag nog een gemiste krachttraining in te halen en staat Benen A (zwaar) in de week. Klopt met "Je week verandert hier nog niet door", maar strijdig in gevoel; meenemen in de plannerfase van Doel afsluiten.
-- [I-305] (3 december, Sherpa ronde 8) Volledig herstellen van een oude back-up laat elke instelling die in die back-up ontbreekt op de huidige waarde staan (`{...now, ...incoming}`); alleen forgeMode en strengthAim worden nu teruggezet. Nagaan of een ontbrekend veld bij volledig herstellen het advies moet worden.
 - [I-304] (3 december, Sherpa ronde 8, rest Forge slim stap 3) Nog niet in slimTargets: K1 (benen naar 6 bij drie of meer beenzware duurdagen; de engine telt die dagen nog niet, legLoadOf zit in useMuscleWeek), bovenrug met voorrang naar 6, de maxima uit het onderzoek. Ook: focus wordt nog nergens gelezen, redenteksten 14.4 en de instelling Als het niet past ontbreken.
-- [I-303] (3 december, Warden ronde 8, rest I-298) De snelle Klopt dit?-toets herkent eigen sjablonen niet (idHasRole zonder templates in racePrediction/countedTests): drie eigen loop-wandelloops op 9:00/km of trager kunnen een echte 5 km onder 27:00 nog laten vasthouden. Sjablonen meegeven.
 - [I-302] (3 december, Lookout en Pathfinder ronde 7, Mag, voor fase 2 Week per spier) Amberstip op elke gat-rij valt te veel op (kleiner of alleen op de groepskop); balk toont gedaan tegen doel terwijl gepland al gevuld is (overwegen "0 + 3 / 10"); geen gat-voorstel in een week die al vol is; rij "Kracht per spier" heet in het blad "Week per spier"; 11 rijen is 3 schermen op 360 px.
 - [I-301] (3 december, Warden ronde 6) Bij een 5 km-test trager dan ongeveer 40 minuten loopt de Rustige loop voorbij 10:00 per km, waar de app een loop als wandeling leest (activityFit.ts). Nagaan of de wandelgrens voor zo iemand moet meeschuiven.
 - [I-296] (3 december, Sherpa I-245) De start vraagt geen huidig loopvolume of vaste loopdagen. Een gevorderde loper begint daardoor op een te laag weekvolume. Advies: twee profielvragen bij de start (km per week nu, loopdagen), standaard leeg.
@@ -73,6 +71,8 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-305] Volledig herstellen van een oude back-up laat elke instelling die in die back-up ontbreekt op de… (03 december, 456b10c)
+- [I-303] De snelle Klopt dit?-toets herkent eigen sjablonen niet (03 december, 456b10c)
 - [I-298] De toets "test niet sneller dan je gewone lopen" kijkt alleen naar de trage kant (03 december, 44c4dec)
 - [I-275] Forge (03 december, 44c4dec)
 - [I-300] In het detailblad van een test die op "Klopt dit?" wacht staat nog "Telt mee voor Algemene conditie" (03 december, 44c4dec)
