@@ -1,8 +1,8 @@
-// Doel afsluiten (engine/goalClosing.ts, ontwerp docs/ontwerp/Doel afsluiten 2026-12-03.md, fase 1 en 2). Testdata is
+// Doel afsluiten (engine/goalClosing.ts, ontwerp docs/ontwerp/Doel afsluiten 2026-12-03.md, fase 1). Testdata is
 // nagemaakt.
 import { describe, expect, it } from 'vitest';
 import type { GoalKindId, TrainingGoal } from '../models/goals';
-import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
+import type { PlannedSession, SessionLog } from '../models/training';
 import { GOAL_KINDS } from '../data/goalKinds';
 import {
   GOAL_CLOSING_TEXT, awaitsClosing, buildClosing, closingAdviceId, closingChoices, closingLogOffer, closingName, closingResult, closingResultLine,
@@ -173,14 +173,8 @@ describe('daarna (4.5)', () => {
     expect(closingChoices([race(), next], race(), '2026-11-30')).toEqual({ kind: 'onward', goalName: 'Halve', weeks: 16 });
   });
 
-  it('zonder volgend doel drie keuzes, Fit blijven het advies en vooraf gekozen', () => {
-    expect(closingChoices([race()], race(), '2026-11-30')).toEqual({ kind: 'choose', options: ['goal', 'direction', 'stop'], preset: 'direction', advice: 'direction' });
-    expect(closingChoices([race()], race(), '2026-11-30', { afterMainGoal: 'maintain' })).toMatchObject({ preset: 'direction' });
-    expect(GOAL_CLOSING_TEXT.nextOptions).toEqual({ goal: 'Nieuw doel', direction: 'Fit blijven', stop: 'Niets plannen' });
-  });
-
-  it('"Na je hoofddoel" zelf op Stoppen: Niets plannen vooraf gekozen, het advies blijft Fit blijven', () => {
-    expect(closingChoices([race()], race(), '2026-11-30', { afterMainGoal: 'stop' })).toMatchObject({ preset: 'stop', advice: 'direction' });
+  it('zonder volgend doel (fase 1) twee keuzes, Niet nu vooraf gekozen', () => {
+    expect(closingChoices([race()], race(), '2026-11-30')).toEqual({ kind: 'choose', options: ['goal', 'later'], preset: 'later', advice: 'later' });
   });
 
   it('een richting begint op de maandag na het herstel, nooit op een maandag die al voorbij is', () => {
@@ -246,11 +240,10 @@ describe('het blad (5.3)', () => {
     const v = closingView({ ...base, goal: g, goals: [g], result: closingResult(g, [log()], planned, []), outcome: 'done' });
     expect(v.fromLog?.lines).toEqual(['Je liep 10,0 km in 49 minuten, ongeveer 4:54 per km.', 'Je doeltijd was 50:00.']);
     expect(v.outcomes.map((o) => o.label)).toEqual(['Gelopen', 'Uitgestapt', 'Niet gestart']);
-    expect(v.recovery?.line).toBe('7 dagen herstel, tot en met zondag 6 december.');
+    expect(v.recovery?.line).toBe('Advies: 7 dagen rustig, tot en met zondag 6 december. Je week verandert hier nog niet door.');
     expect(v.line).toBe('Zondag 29 november');
     expect(v.recovery?.pain).toBeUndefined();
-    // Zonder iets gepland: alleen wat na het herstel komt (Fit blijven vooraf gekozen), de uitslag en wat blijft.
-    expect(v.proposalLines).toEqual(['Vanaf maandag 7 december: Fit blijven, in golven.', GOAL_CLOSING_TEXT.proposalResult, GOAL_CLOSING_TEXT.proposalKept]);
+    expect(v.proposalLines).toEqual([GOAL_CLOSING_TEXT.proposalResult, GOAL_CLOSING_TEXT.proposalKept]);
   });
 
   it('een tocht: andere woorden, dagen gelopen, en de pijnregel vanaf 7 dagen', () => {
@@ -263,48 +256,9 @@ describe('het blad (5.3)', () => {
   });
 
   it('niet gestart: geen herstel nodig', () => {
-    const v = closingView({ ...base, goal: race(), result: {}, outcome: 'not_started', next: 'stop' });
+    const v = closingView({ ...base, goal: race(), result: {}, outcome: 'not_started', next: 'later' });
     expect(v.recovery?.line).toBe('Geen herstel nodig.');
-    expect(v.proposalLines).toEqual([GOAL_CLOSING_TEXT.proposalStop, GOAL_CLOSING_TEXT.proposalResult, GOAL_CLOSING_TEXT.proposalKept]);
-  });
-
-  it('de regels van het voorstel (5.5) uit wat er gepland staat, hoogstens vier, Wat je deed blijft staan als laatste', () => {
-    const tpl = (id: string, type: SessionTemplate['type'], full: number, short?: number) => ({ id, name: id, type, durationVariants: { full, ...(short ? { short } : {}) } }) as SessionTemplate;
-    const legs = { lowerBodyLoad: 'heavy', impact: 'moderate', eccentricLoad: 'moderate', intensity: 'low', upperBodyLoad: 'none', cardioLoad: 'heavy' } as const;
-    const templates = [
-      tpl('tpl_tempo', 'cardio', 45, 30), tpl('tpl_long', 'cardio', 70, 45), tpl('tpl_herstel', 'recovery', 20), tpl('tpl_wandel', 'hiking', 60, 40),
-      // Een lange duurloop die als wandeling telt maar zwaar is voor de benen: valt in de rust weg, zoals in de planner.
-      { ...tpl('tpl_lang', 'hiking', 90, 60), baseStressProfile: legs },
-      // Zware beenkracht: valt het hele herstel weg, ook kort (I-308).
-      { ...tpl('tpl_benen', 'strength', 45, 30), baseStressProfile: { ...legs, cardioLoad: 'low' } },
-    ] as SessionTemplate[];
-    const p = (id: string, templateId: string, date: string, over: Partial<PlannedSession> = {}) => ({ id, templateId, scheduledDate: date, weekStartDate: '2026-11-30', status: 'planned', order: 0, ...over }) as PlannedSession;
-    const plannedNow = [
-      p('a', 'tpl_tempo', '2026-12-01'), // morgen: valt weg
-      p('b', 'tpl_herstel', '2026-12-01'), // een hersteltraining mag
-      p('c', 'tpl_wandel', '2026-11-30'), // wandelen mag
-      p('j', 'tpl_lang', '2026-12-01'), // morgen: zwaar voor de benen, valt weg
-      p('k', 'tpl_benen', '2026-12-03', { plannedMinutes: 30 }), // zware beenkracht: valt weg, ook kort
-      p('d', 'tpl_tempo', '2026-12-03'), // rustig en korter
-      p('e', 'tpl_long', '2026-12-06'), // korter
-      p('f', 'tpl_long', '2026-12-05', { plannedMinutes: 45 }), // al kort
-      p('g', 'tpl_tempo', '2026-12-04', { lock: { by: 'user', at: 'x' } } as Partial<PlannedSession>), // van jou: blijft
-      p('h', 'tpl_tempo', '2026-12-08'), // na het herstel
-    ];
-    const v = closingView({ ...base, goal: race(), result: {}, outcome: 'done', next: 'direction', planned: plannedNow, templates });
-    expect(v.proposalLines).toEqual([
-      '3 trainingen vervallen. Morgen staat er niets.',
-      '2 trainingen worden rustig en korter.',
-      'Vanaf maandag 7 december: Fit blijven, in golven.',
-      GOAL_CLOSING_TEXT.proposalKept,
-    ]);
-    // Afgesloten op de racedag zelf: morgen en overmorgen.
-    const early = closingView({ ...base, goal: race(), result: {}, outcome: 'done', next: 'goal', today: RACE, planned: [...plannedNow, p('i', 'tpl_long', '2026-11-30')], templates });
-    expect(early.proposalLines[0]).toBe('4 trainingen vervallen. Morgen en overmorgen staat er niets.');
-    expect(early.proposalLines.at(-1)).toBe(GOAL_CLOSING_TEXT.proposalKept);
-    // Niets plannen.
-    const stop = closingView({ ...base, goal: race(), result: {}, outcome: 'done', next: 'stop' });
-    expect(stop.proposalLines).toEqual([GOAL_CLOSING_TEXT.proposalStop, GOAL_CLOSING_TEXT.proposalResult, GOAL_CLOSING_TEXT.proposalKept]);
+    expect(v.proposalLines).toEqual([GOAL_CLOSING_TEXT.proposalResult, GOAL_CLOSING_TEXT.proposalKept]);
   });
 
   it('herstel al voorbij: het deel valt weg', () => {

@@ -3,7 +3,7 @@
 import { FATIGUE_THRESHOLDS } from './legFatigue';
 import type { PlannedSession, SessionTemplate } from '../models/training';
 import type { PlanChangeItem, PlanChangeProposal } from '../models/planChange';
-import { dayRules, mayPropose, recoveryState } from './dayRules';
+import { dayRules, mayPropose } from './dayRules';
 import { findHeavyConflicts, freshnessAt, respectsHeavySpacing, dayHasRoomFor, isHeavyBeforeTest, isLegHeavyTemplate, testRestHours, withTestRestHours } from './scheduler';
 import { addDays, daysBetween, mondayOfWeek, formatWeekdayDateNL } from '../utils/dates';
 import { type AdviceInputs, type Advice, isDone, inProgram, leavesNextHardFresh, proposal, MAX_OPTIONS, recoveryWeekGuard } from './adviceShared';
@@ -63,10 +63,8 @@ export function testRunAdvice(inputs: AdviceInputs, templateById: Map<string, Se
   if (!test) return [];
   const today = inputs.asOf;
   const races = raceDatesOf(inputs.plannedSessions, templateById);
-  // De dagkeuze via de ene regel (engine/dayRules.ts, I-74): ziek, de afbouw van een race die er al was, en het
-  // herstel na een afgesloten doel (oorzaak recovery: geen testloop tot en met de laatste dag, Doel afsluiten fase 2).
-  const rules = dayRules({ today, illness: inputs.illnessEpisodes, races, ...recoveryState(inputs.closingRecoveries) });
-  const recovering = (d: string) => rules.holds(d, 'recovery');
+  // De dagkeuze via de ene regel (engine/dayRules.ts, I-74): ziek en de afbouw van een race die er al was.
+  const rules = dayRules({ today, illness: inputs.illnessEpisodes, races });
   const loggedIds = new Set(inputs.logs.map((l) => l.plannedSessionId));
   const open = (s: PlannedSession) => s.status !== 'skipped' && !loggedIds.has(s.id);
   // Not in the two weeks before a race: that is the taper.
@@ -109,9 +107,9 @@ export function testRunAdvice(inputs: AdviceInputs, templateById: Map<string, Se
   // date, nearest first, never a rest day itself.
   const days = around
     ? Array.from({ length: 9 }, (_, i) => addDays(lost.scheduledDate, [1, -1, 2, -2, 3, -3, 4, -4, 5][i]))
-      .filter((d) => d > today && !restDates.has(d) && !rules.ill(d) && (forced !== undefined || !recovering(d)))
+      .filter((d) => d > today && !restDates.has(d) && !rules.ill(d))
     : Array.from({ length: TEST_ROOM_DAYS }, (_, i) => addDays(today, i + 1))
-      .filter((d) => !recovering(d) && (!again || (!again.blocked(d) && !rules.ill(d))));
+      .filter((d) => !again || (!again.blocked(d) && !rules.ill(d)));
   const ruleId = forced ? 'TEST-INFLUENCE' : again ? 'TEST-RETRY' : 'TEST-MAKE-ROOM';
   const by = ['engine/adviceEngine.ts', again ? 'TEST-RETRY' : 'TEST-MAKE-ROOM'];
   const why = forced?.why ?? again?.why ?? 'De testloop van 5 km is het meetpunt voor je wedstrijdtempo: daaruit volgen je tempo en je voorspelde tijd. Daarom hoort hij erin, ook als er een andere training voor moet wijken. Eerst een voorstel, pas na Akkoord verandert er iets.';

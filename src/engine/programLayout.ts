@@ -15,13 +15,13 @@
 import { PHASE_TAPER, WAVE_LENGTH, isLightWeekOf, phaseWaveLength, type Phase, type Program, type ProgramDirection, type ProgramDirectionId, type ResolvedProgramPosition } from '../models/program';
 import type { PlannedSession, SessionLog, SessionTemplate, WeeklyProgressionStep } from '../models/training';
 import type { TrainingGoal, GoalMilestone } from '../models/goals';
-import { addDays, daysBetween, localDateOf, mondayOfWeek, resolveProgramWeek } from '../utils/dates';
+import { addDays, daysBetween, mondayOfWeek, resolveProgramWeek } from '../utils/dates';
 import { HIKE_DAY_ONE_LADDER, MOUNTAIN_HIKE_LADDER } from '../data/hikeLadder';
 import { packLadder, type LadderWeek } from './packLadder';
 import { TENT_PACK_KG } from './gr5Profile';
 import { goalTiming } from './goalRoute';
 import { mainGoal } from './mainGoal';
-import { goalEndDay, readGoalClosing } from './goalClosingState';
+import { asBeforeClosing } from './goalClosingState';
 
 export const PHASE_BASIS = 'phase_1';
 export const PHASE_OPBOUW = 'phase_2';
@@ -96,51 +96,15 @@ export function programAnchorDate(goals: TrainingGoal[], milestones: GoalMilesto
 // you mark as reached or set aside lets the planning run on without a goal.
 // With the setting "Na je hoofddoel" on maintain (AppSettings.afterMainGoal),
 // maintenance weeks follow once the trip itself is over; never during it.
-//
-// Doel afsluiten fase 2 (I-307, ontwerp Doel afsluiten 8): a main goal you closed is no end day any more. After a
-// closing the choice of Daarna decides (closingEndDay): Niets plannen and Nieuw doel end the plan after the recovery,
-// Fit blijven runs on in waves. Only an old closing with Niet nu (fase 1) keeps the goal day, as it was.
-// `chosen`: the settings of your direction; a direction chosen after the closing lets the plan run on.
-export function planEndDay(goals: TrainingGoal[], milestones: GoalMilestone[], today: string, after: 'stop' | 'maintain' = 'stop', chosen?: { directionStart?: unknown }): string | undefined {
-  return planLayoutDay(goals, milestones, today, after) ?? closingEndDay(goals, chosen);
-}
-
-// The day the phases are counted back to (layoutPhases): the main goal's day as above. The end of the plan after a
-// closing (closingEndDay) is not a goal: no taper and no phases toward it.
-export function planLayoutDay(goals: TrainingGoal[], milestones: GoalMilestone[], today: string, after: 'stop' | 'maintain' = 'stop'): string | undefined {
+export function planEndDay(goals: TrainingGoal[], milestones: GoalMilestone[], today: string, after: 'stop' | 'maintain' = 'stop'): string | undefined {
   const ahead = programAnchorDate(goals, milestones, today);
   if (ahead) return ahead;
   const withLadder = new Set(milestones.map((m) => m.goalId));
-  const main = mainGoal(goals, withLadder);
-  if (main?.status === 'active') {
-    if (after === 'maintain' && goalTiming(main, today).state === 'past') return undefined;
-    return main.targetDate;
-  }
-  // Fase 1 stored Niet nu (`later`): the plan stays as it was before the closing, the goal day its end.
-  const closed = goals.find((g) => g.status === 'completed' && withLadder.has(g.id) && readGoalClosing(g.closing)?.next === 'later');
-  if (!closed || !goals.every((g) => g.status !== 'active' || !withLadder.has(g.id))) return undefined;
-  return after === 'maintain' ? undefined : closed.targetDate;
-}
-
-// The end of the plan after a closing (ontwerp Doel afsluiten 4.5): with Niets plannen (`stop`) or Nieuw doel
-// (`goal`) nothing is planned after the recovery, the day after `until`. Without recovery (Niet gestart, or closed
-// after it was over) the day after the closing. Only while no other goal is active or paused, and not once you chose a
-// direction after the closing (its start on or after the closing day). Fit blijven (`direction`), a next goal
-// (`onward`) and Niet nu (`later`): no end here.
-export function closingEndDay(goals: readonly TrainingGoal[], chosen?: { directionStart?: unknown }): string | undefined {
-  if (goals.some((g) => g.status === 'active' || g.status === 'paused')) return undefined;
-  const latest = goals
-    .map((g) => ({ g, c: g.status === 'completed' ? readGoalClosing(g.closing) : undefined }))
-    .filter((x): x is { g: TrainingGoal; c: NonNullable<ReturnType<typeof readGoalClosing>> } => !!x.c)
-    .sort((a, b) => b.c.closedAt.localeCompare(a.c.closedAt))[0];
-  if (!latest || (latest.c.next !== 'stop' && latest.c.next !== 'goal')) return undefined;
-  const closedDay = localDateOf(latest.c.closedAt);
-  const start = typeof chosen?.directionStart === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(chosen.directionStart) ? chosen.directionStart : undefined;
-  if (start && start >= closedDay) return undefined;
-  if (latest.c.recovery) return addDays(latest.c.recovery.until, 1);
-  const end = goalEndDay(latest.g);
-  const after = addDays(closedDay, 1);
-  return end && addDays(end, 1) > after ? addDays(end, 1) : after;
+  // Een doel dat je afsloot blijft in fase 1 de einddag, zoals ervoor (goalClosingState.ts#asBeforeClosing).
+  const main = mainGoal(goals.map(asBeforeClosing), withLadder);
+  if (main?.status !== 'active') return undefined;
+  if (after === 'maintain' && goalTiming(main, today).state === 'past') return undefined;
+  return main.targetDate;
 }
 
 // Switching "Na je hoofddoel" (Instellingen, Programma). Before and during the

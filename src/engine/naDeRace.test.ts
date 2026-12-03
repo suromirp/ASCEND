@@ -21,12 +21,6 @@ import weekPage from '../pages/Week.tsx?raw';
 import weekPlanner from '../components/WeekPlanner.tsx?raw';
 import standData from '../components/stand/useStandData.ts?raw';
 import season from '../components/SeasonOverview.tsx?raw';
-import type { TrainingGoal } from '../models/goals';
-import { planPass } from './planPass';
-import { afterGoalWindows } from './raceBlock';
-import { buildClosing } from './goalClosing';
-import { closingRecoveries } from './goalClosingState';
-import { isHardRun, isLegHeavyTemplate } from './scheduler';
 
 const { templates, program: base } = buildDefaultProgramData();
 const program: Program = { ...base, startDate: '2027-01-04' };
@@ -103,7 +97,7 @@ describe('R: geen inhaaladvies na de race', () => {
   });
 
   it('het herstel van een afgesloten doel (ook 14 dagen na een tocht) houdt het inhaaladvies ook na dag 7 stil', () => {
-    const closingRecoveries = [{ from: '2027-03-15', noHardUntil: '2027-03-21', until: '2027-03-28' }];
+    const closingRecoveries = [{ from: '2027-03-15', until: '2027-03-28' }];
     expect(catchUp('2027-03-22', { closingRecoveries })).toEqual([]);
     expect(catchUp('2027-03-15', { plannedSessions: withoutRace, closingRecoveries })).toEqual([]);
   });
@@ -337,106 +331,5 @@ describe('Warden ronde 2: TEST-RETRY na een race', () => {
   it('een herkansing uit de afbouw van een race die er nu is, vervalt', () => {
     const r = row('race', 'tpl_race', '2026-10-05');
     expect(again([...base, r], [done(r)])).toBeUndefined();
-  });
-});
-
-// Doel afsluiten fase 2 (ontwerp Doel afsluiten 4.4 en 8): het herstel na een afgesloten doel in de planner. Een
-// nagemaakte week na de race van zondag 14 maart: maandag rustige loop, dinsdag Bovenlichaam A, woensdag Onderlichaam A,
-// donderdag Herstel, vrijdag Bovenlichaam B, zaterdag Heuvelintervallen, zondag lange duurloop; vier weken lang.
-describe('na een afgesloten doel: het herstel in de planner', () => {
-  const PATTERN = ['tpl_easy_run', 'tpl_upper_a', 'tpl_lower_a', 'tpl_herstel', 'tpl_upper_b', 'tpl_hill_intervals', 'tpl_long_run'];
-  const TODAY = '2027-03-15';
-  const byId = new Map(templates.map((t) => [t.id, t]));
-  const weeks = (count: number): PlannedSession[] => Array.from({ length: count * 7 }, (_, i) => {
-    const date = addDays(TODAY, i);
-    return { id: `w-${date}`, templateId: PATTERN[i % 7], scheduledDate: date, weekStartDate: mondayOfWeek(date), status: 'planned', order: 0 };
-  });
-  const goal = (kind: string, details: Record<string, unknown>, over: Partial<TrainingGoal> = {}): TrainingGoal => ({
-    id: 'g_doel', name: 'Doel', status: 'active', targetDate: RACE, kind, details, createdAt: '2026-06-01', updatedAt: '2026-06-01',
-    requirements: typeof details.days === 'number'
-      ? [{ kind: 'eventDays', target: { amount: details.days, unit: 'days' } }]
-      : [{ kind: 'distance', discipline: 'running', target: { amount: details.distanceKm, unit: 'km' } }],
-    ...over,
-  } as unknown as TrainingGoal);
-  const close = (g: TrainingGoal): TrainingGoal => ({ ...g, status: 'completed', closing: buildClosing({ goal: g, outcome: 'done', next: 'stop', today: TODAY, now: `${TODAY}T08:00:00.000Z` }) });
-  const run = (g: TrainingGoal, mainGoalId?: string, list = weeks(4)) => {
-    let id = 0;
-    const afterGoals = afterGoalWindows([g], mainGoalId, undefined, TODAY);
-    const out = planPass(list, { today: TODAY, logs: [], templates, program, blocks: [], afterGoals, restDay: 4, newId: () => `new-${++id}` });
-    return { afterGoals, sessions: out.sessions.filter((s) => s.status === 'planned') };
-  };
-  const on = (list: PlannedSession[], from: string, until: string) => list.filter((s) => s.scheduledDate >= from && s.scheduledDate <= until);
-  const hard = (s: PlannedSession) => { const t = byId.get(s.templateId)!; return isHardRun(t); };
-  const legDay = (s: PlannedSession) => { const t = byId.get(s.templateId)!; return t.type === 'strength' && isLegHeavyTemplate(t); };
-
-  it('5 km: dag 1 en 2 alleen herstel, geen Heuvelintervallen tot en met dag 7, korte versies in het stuk Terug, daarna weer gewoon', () => {
-    const g = close(goal('run_race', { distanceKm: 5, variant: '5k' }));
-    expect(g.closing?.recovery).toEqual({ from: '2027-03-15', noHardUntil: '2027-03-17', until: '2027-03-21' });
-    const { afterGoals, sessions } = run(g);
-    expect(afterGoals).toEqual([{ date: RACE, days: 7, restDays: 2, calmDays: 3, noun: 'wedstrijd' }]);
-    expect(on(sessions, '2027-03-15', '2027-03-16').map((s) => byId.get(s.templateId)!.type).filter((t) => t !== 'recovery')).toEqual([]);
-    expect(on(sessions, '2027-03-15', '2027-03-21').filter(hard)).toEqual([]);
-    expect(on(sessions, '2027-03-15', '2027-03-21').some((s) => s.templateId === 'tpl_hill_intervals')).toBe(false);
-    // Rustig (tot en met dag 3): geen beenkracht, ook niet kort (I-308).
-    expect(on(sessions, '2027-03-15', '2027-03-17').filter(legDay)).toEqual([]);
-    // Terug: wat een korte versie heeft, in die korte versie.
-    for (const s of on(sessions, '2027-03-17', '2027-03-21')) {
-      const short = byId.get(s.templateId)!.durationVariants.short;
-      if (short && byId.get(s.templateId)!.type !== 'recovery') expect(s.plannedMinutes, `${s.templateId} ${s.scheduledDate}`).toBeLessThanOrEqual(short);
-    }
-    // Na het herstel weer de Heuvelintervallen van zaterdag, in de volle versie.
-    const hills = sessions.find((s) => s.scheduledDate === '2027-03-27' && s.templateId === 'tpl_hill_intervals');
-    expect(hills?.plannedMinutes).toBeUndefined();
-  });
-
-  it('5 km: een testloop pas na het herstel', () => {
-    const recovery = closingRecoveries([close(goal('run_race', { distanceKm: 5, variant: '5k' }))]);
-    const test = ps('tpl_test_run', '2027-03-18', { status: 'skipped' });
-    const list = [...withoutRace.filter((s) => s.scheduledDate < RACE), race, test];
-    const advice = (asOf: string) => computeAdvice(adviceInputs({ plannedSessions: list, logs: [done(race)], asOf, closingRecoveries: recovery })).filter((a) => a.ruleId === 'TEST-MAKE-ROOM');
-    expect(advice('2027-03-18')).toEqual([]);
-    expect(advice('2027-03-21')).toEqual([]);
-    const after = advice('2027-03-22');
-    expect(after.length).toBeGreaterThan(0);
-    const dates = after.flatMap((a) => (a.proposal?.changes ?? []).filter((c) => c.plannedSessionId === test.id).map((c) => c.toDate!));
-    expect(dates.length).toBeGreaterThan(0);
-    for (const d of dates) expect(d > '2027-03-21').toBe(true);
-  });
-
-  it('halve marathon: 14 dagen, niets hards tot en met zondag 28 maart', () => {
-    const g = close(goal('run_race', { distanceKm: 21.1, variant: 'half' }));
-    expect(g.closing?.recovery?.until).toBe('2027-03-28');
-    const { sessions } = run(g);
-    expect(on(sessions, '2027-03-15', '2027-03-28').filter(hard)).toEqual([]);
-    expect(on(sessions, '2027-03-15', '2027-03-20').filter(legDay)).toEqual([]);
-    expect(sessions.some((s) => s.scheduledDate === '2027-04-03' && s.templateId === 'tpl_hill_intervals')).toBe(true);
-  });
-
-  it('marathon: 21 dagen, niets hards tot en met zondag 4 april', () => {
-    const g = close(goal('run_race', { distanceKm: 42.2, variant: 'marathon' }));
-    expect(g.closing?.recovery?.until).toBe('2027-04-04');
-    const { afterGoals, sessions } = run(g, undefined, weeks(5));
-    expect(afterGoals[0]).toMatchObject({ days: 21, calmDays: 10 });
-    expect(on(sessions, '2027-03-15', '2027-04-04').filter(hard)).toEqual([]);
-    expect(on(sessions, '2027-03-15', '2027-03-24').filter(legDay)).toEqual([]);
-    expect(sessions.some((s) => s.scheduledDate === '2027-04-10' && s.templateId === 'tpl_hill_intervals')).toBe(true);
-  });
-
-  it('een tocht van 6 dagen: 7 dagen, de melding zegt tocht', () => {
-    const g = close(goal('trek_hut', { days: 6 }, { targetDate: '2027-03-09' }));
-    expect(g.closing?.recovery).toEqual({ from: '2027-03-15', noHardUntil: '2027-03-17', until: '2027-03-21' });
-    const { afterGoals, sessions } = run(g);
-    expect(afterGoals).toEqual([{ date: RACE, days: 7, restDays: 2, calmDays: 3, noun: 'tocht' }]);
-    expect(on(sessions, '2027-03-15', '2027-03-21').filter(hard)).toEqual([]);
-    expect(on(sessions, '2027-03-15', '2027-03-16').map((s) => byId.get(s.templateId)!.type).filter((t) => t !== 'recovery')).toEqual([]);
-  });
-
-  it('het hoofddoel dat een wedstrijd is: na afsluiten het hele herstel, zonder afsluiting blijft het zoals het was', () => {
-    const open = goal('run_race', { distanceKm: 10, variant: '10k' });
-    expect(afterGoalWindows([open], open.id, undefined, TODAY)).toEqual([]);
-    const g = close(open);
-    const { afterGoals, sessions } = run(g, g.id);
-    expect(afterGoals).toEqual([{ date: RACE, days: 7, restDays: 2, calmDays: expect.any(Number), noun: 'wedstrijd' }]);
-    expect(on(sessions, '2027-03-15', '2027-03-21').filter(hard)).toEqual([]);
   });
 });

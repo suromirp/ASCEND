@@ -71,7 +71,7 @@ export function useMoveActions(deps: {
       return withTestRestores(proposal, sessionId, {
         sessions: plannedSessions, proposals: planChangeLog ?? [], logs: sessionLogs, templates, today,
         check: {
-          logs: sessionLogs, templates, today, restDay, goalDay: planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal, { directionStart: settings.directionStart }), program,
+          logs: sessionLogs, templates, today, restDay, goalDay: planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal), program,
           dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget, sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
           slotDays: patternDays(templates, settings, restDay), leave: settings.leavePeriods, trekRest: settings.trekLegRest, leaveCrowding: settings.leaveCrowding,
         },
@@ -84,8 +84,8 @@ export function useMoveActions(deps: {
   // de datumkiezer in Week en op Vandaag. Een weg die een veld weglaat, laat die dag stil open (Warden, 16 november).
   const moveContext = useCallback((): MoveContext => {
     const today = todayISO();
-    return { leave: settings.leavePeriods, restDay: settings.restDay ?? 1, goalDay: planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal, { directionStart: settings.directionStart }), illness: settings.illnessEpisodes };
-  }, [settings.leavePeriods, settings.restDay, settings.afterMainGoal, settings.directionStart, settings.illnessEpisodes, trainingGoals, goalMilestones]);
+    return { leave: settings.leavePeriods, restDay: settings.restDay ?? 1, goalDay: planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal), illness: settings.illnessEpisodes };
+  }, [settings.leavePeriods, settings.restDay, settings.afterMainGoal, settings.illnessEpisodes, trainingGoals, goalMilestones]);
 
   const suggestMoves = useCallback(
     (sessionId: string): MoveSuggestion[] => {

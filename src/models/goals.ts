@@ -101,8 +101,7 @@ export interface GoalDetails {
 // `next`: wat er na het doel komt; 'onward' als er nog een doel voor je lag. `recovery`: de herstelperiode
 // (alle drie dagen inclusief), afwezig bij Niet gestart of als het herstel al voorbij was.
 export type GoalClosingOutcome = 'done' | 'cut_short' | 'not_started';
-// 'later' is Niet nu van fase 1 (niet meer gekozen, het plan liep door zoals het was); 'direction' is Fit blijven en
-// 'stop' Niets plannen (fase 2, engine/goalClosing.ts#closingChoices).
+// 'later' is Niet nu (fase 1); 'direction' en 'stop' zijn voor fase 2 en worden nu niet gekozen.
 export type GoalClosingNext = 'goal' | 'later' | 'direction' | 'stop' | 'onward';
 export interface GoalClosing {
   outcome: GoalClosingOutcome;

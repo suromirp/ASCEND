@@ -26,7 +26,6 @@ import { addDays, mondayOfWeek } from '../utils/dates';
 import { formatNumberNL } from '../utils/number';
 import { addedPrescription } from './addedExercises';
 import { goalKindOf } from './goalLabels';
-import { readGoalClosing } from './goalClosingState';
 import { mainGoal, type Ladder } from './mainGoal';
 import { muscleVolumeByWeek, servesMuscle } from './muscleVolume';
 import { loadMusclesOf } from '../data/loadMuscles';
@@ -89,17 +88,7 @@ export function plansHikes(goals: readonly TrainingGoal[], milestones: Ladder): 
     return kind === undefined || MOUNTAIN_KINDS.has(kind);
   }
   const live = goals.filter((g) => g.status === 'active' || g.status === 'paused');
-  if (live.length === 0) {
-    // Een doel dat je afsloot (Doel afsluiten) telt als het doel dat het was, tot er een ander doel of een richting is:
-    // afsluiten maakte anders van elke lange duurloop een bergtocht, ook bij Niet nu (I-306). Het laatst afgesloten
-    // doel beslist.
-    const closed = goals
-      .filter((g) => g.status === 'completed' && !!readGoalClosing(g.closing))
-      .sort((a, b) => readGoalClosing(b.closing)!.closedAt.localeCompare(readGoalClosing(a.closing)!.closedAt))[0];
-    if (!closed) return true;
-    const kind = goalKindOf(closed);
-    return !kind || MOUNTAIN_KINDS.has(kind);
-  }
+  if (live.length === 0) return true;
   // Een doel zonder soort is de oude tocht, net als bij het hoofddoel hierboven.
   return live.some((g) => { const kind = goalKindOf(g); return !kind || MOUNTAIN_KINDS.has(kind); });
 }

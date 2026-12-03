@@ -77,7 +77,7 @@ export function awaitsClosing(goal: TrainingGoal, today: string): boolean {
 
 // Telt het herstel na dit doel nog mee in de planning (raceBlock.ts#afterGoalWindows)? Een actief doel altijd, een
 // afgesloten doel alleen met een geldige afsluiting waarbij je echt startte (Gelopen of Ingekort). Niet gestart
-// heeft geen herstel.
+// heeft geen herstel. Fase 1: de dagen blijven goalRecoveryDays, nog niet de langere periode uit fase 2.
 export function recoversAfterClosing(goal: Pick<TrainingGoal, 'status' | 'closing'>): boolean {
   if (goal.status === 'active') return true;
   if (goal.status !== 'completed') return false;
@@ -85,22 +85,20 @@ export function recoversAfterClosing(goal: Pick<TrainingGoal, 'status' | 'closin
   return !!closing && closing.outcome !== 'not_started';
 }
 
-// Het herstel zoals het op een afgesloten doel staat (fase 2: de planner leest het), of niets. Alleen met status
-// completed en een echte start: een teruggezet doel (actief) of Niet gestart heeft geen herstel meer.
-export function closingRecoveryOf(goal: Pick<TrainingGoal, 'status' | 'closing'>): NonNullable<GoalClosing['recovery']> | undefined {
-  if (goal.status !== 'completed') return undefined;
-  const closing = readGoalClosing(goal.closing);
-  return closing && closing.outcome !== 'not_started' ? closing.recovery : undefined;
+// Fase 1: de planner ziet een afgesloten doel zoals het voor het afsluiten was (actief), zodat Akkoord de week en
+// de kop niet verandert. Fase 2 haalt dit weg: dan is een afgesloten hoofddoel geen einddag meer (ontwerp 8).
+export function asBeforeClosing<G extends Pick<TrainingGoal, 'status' | 'closing'>>(goal: G): G {
+  return goal.status === 'completed' && readGoalClosing(goal.closing) ? { ...goal, status: 'active' } : goal;
 }
 
 // Het herstel na elk afgesloten doel, zoals het op de afsluiting staat (ook na een tocht, 14 of 21 dagen). Voor de
-// adviezen (geen inhaal- of testloopadvies, adviceShared.ts#recoveryWeekGuard) en de ene regel (dayRules.ts, de
-// oorzaak recovery).
-export function closingRecoveries(goals: readonly Pick<TrainingGoal, 'status' | 'closing'>[]): NonNullable<GoalClosing['recovery']>[] {
-  const out: NonNullable<GoalClosing['recovery']>[] = [];
+// adviezen: in die dagen geen inhaal- of testloopadvies (adviceShared.ts#recoveryWeekGuard). Alleen advies, de
+// planner leest het in fase 2.
+export function closingRecoveries(goals: readonly Pick<TrainingGoal, 'closing'>[]): { from: string; until: string }[] {
+  const out: { from: string; until: string }[] = [];
   for (const g of goals) {
-    const r = closingRecoveryOf(g);
-    if (r) out.push(r);
+    const r = readGoalClosing(g.closing)?.recovery;
+    if (r) out.push({ from: r.from, until: r.until });
   }
   return out;
 }

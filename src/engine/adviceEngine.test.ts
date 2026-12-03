@@ -271,11 +271,6 @@ describe('REST-SWAP', () => {
     const logs = [log('l', 'hike', '2026-10-10', { plannedSessionId: 'hk' })];
     expect(computeAdvice(inputs({ templates: withRest, plannedSessions: legs, logs, asOf: '2026-10-12' })).find((a) => a.ruleId === 'REST-SWAP')).toBeUndefined();
   });
-
-  it('not in the recovery after a closing: there the rest is the plan (Lookout ronde 9)', () => {
-    const closingRecoveries = [{ from: '2026-10-11', noHardUntil: '2026-10-14', until: '2026-10-16' }];
-    expect(computeAdvice(inputs({ templates: withRest, plannedSessions: planned, asOf: '2026-10-12', closingRecoveries })).some((a) => a.ruleId === 'REST-SWAP')).toBe(false);
-  });
 });
 
 describe('SKIPPED-KEY-TO-REST', () => {

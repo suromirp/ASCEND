@@ -8,7 +8,7 @@ import type { IllnessEpisode } from '../models/illness';
 import type { LeavePeriod } from '../models/leave';
 import type { PlannedSession, SessionTemplate } from '../models/training';
 import { addDays, isoWeekday, mondayOfWeek } from '../utils/dates';
-import { CAUSE_ORDER, DAY_CAUSE_TEXT, dayRules, mayOn, planKnows, recoveryState, YOURS_LINE, type DayQuestion, type DayState, type DayStep } from './dayRules';
+import { CAUSE_ORDER, DAY_CAUSE_TEXT, dayRules, mayOn, planKnows, YOURS_LINE, type DayQuestion, type DayState, type DayStep } from './dayRules';
 import { activeIllness, isHeavySession, isIllnessDay, recoveryRamp } from './illness';
 import { isAwayFor, isLeaveBlockedDay, isPauseDay, leaveDays, lightDays } from './leave';
 import type { MoveContext } from './moveSuggestions';
@@ -389,62 +389,5 @@ describe('holds, ill, taperDone, noGymPeriod en planKnows: gelijk aan de oude to
     }
     expect(planKnows(BODY, true)).toBe(false);
     expect(planKnows(EASY, true)).toBe(true);
-  });
-});
-
-// Doel afsluiten fase 2 (ontwerp 4.4): het herstel na een afgesloten doel als oorzaak recovery, na de afbouw. Rust op
-// dag 1 en 2 (alleen een hersteltraining of wandelen), rustig tot en met noHardUntil (niets zwaars), daarna terug: het
-// stuk Terug gaat ook als rustige periode mee (recoveryState), dus er komt niets bij en geen ijkset.
-describe('het herstel na een afgesloten doel', () => {
-  const FROM = addDays(TODAY, 1);
-  const recovery = [{ from: FROM, noHardUntil: addDays(FROM, 3), until: addDays(FROM, 6) }];
-  const state: DayState = { today: TODAY, ...recoveryState(recovery) };
-  const r = dayRules(state);
-  const HERSTEL = T('tpl_herstel');
-  const LOWER = T('tpl_lower_a');
-  const WALK = templates.find((t) => t.type === 'hiking' && !isHeavySession(t) && !(t.roles ?? []).includes('ruck'));
-
-  it('staat na de afbouw in de voorrang, met de woorden Herstel en valt in je herstel', () => {
-    expect(CAUSE_ORDER.indexOf('recovery')).toBe(CAUSE_ORDER.indexOf('taper') + 1);
-    expect(DAY_CAUSE_TEXT.recovery.chip).toBe('Herstel');
-    expect(DAY_CAUSE_TEXT.recovery.kept).toBe('valt in je herstel');
-    expect(DAY_CAUSE_TEXT.recovery.line('Dinsdag')).toBe('Dinsdag valt in je herstel.');
-  });
-
-  it('dag 1 en 2: alleen een hersteltraining of wandelen, de rest valt weg; jij mag na een vraag', () => {
-    for (const d of [FROM, addDays(FROM, 1)]) {
-      expect(r.facts(d).find((f) => f.cause === 'recovery')).toMatchObject({ part: 'rest', until: recovery[0].until });
-      expect(r.may({ date: d, step: 'place', template: EASY })).toMatchObject({ ok: false, cause: 'recovery', outcome: 'drop' });
-      expect(r.may({ date: d, step: 'place', template: UPPER })).toMatchObject({ ok: false, outcome: 'drop' });
-      expect(r.ok({ date: d, step: 'place', template: HERSTEL })).toBe(true);
-      if (WALK) expect(r.ok({ date: d, step: 'place', template: WALK })).toBe(true);
-      expect(r.may({ date: d, step: 'move', template: EASY })).toMatchObject({ ok: false, outcome: 'refuse' });
-      expect(r.may({ date: d, step: 'move', actor: 'you', template: EASY })).toMatchObject({ ok: false, outcome: 'warn' });
-    }
-  });
-
-  it('rustig en terug: niets zwaars (een harde loop of zware beenkracht wordt iets anders), een rustige loop mag', () => {
-    for (const d of [addDays(FROM, 2), addDays(FROM, 3), addDays(FROM, 6)]) {
-      expect(r.ok({ date: d, step: 'place', template: EASY })).toBe(true);
-      expect(r.may({ date: d, step: 'place', template: HILLS })).toMatchObject({ ok: false, cause: 'recovery', outcome: 'replace' });
-      expect(r.may({ date: d, step: 'place', template: LOWER })).toMatchObject({ ok: false, outcome: 'replace' });
-    }
-    expect(r.facts(addDays(FROM, 3)).find((f) => f.cause === 'recovery')?.part).toBe('calm');
-    expect(r.facts(addDays(FROM, 4)).find((f) => f.cause === 'recovery')?.part).toBe('back');
-  });
-
-  it('het hele herstel: niets erbij, niet inhalen en geen ijkset; tellen, voorstellen en doen blijven', () => {
-    for (const d of [FROM, addDays(FROM, 3), addDays(FROM, 6)]) {
-      for (const step of ['add', 'catch_up', 'add_set'] as const) expect(r.ok({ date: d, step, template: EASY })).toBe(false);
-      for (const step of ['count', 'propose', 'do'] as const) expect(r.ok({ date: d, step, template: EASY })).toBe(true);
-    }
-    // Het stuk Terug is ook een rustige periode.
-    expect(r.facts(addDays(FROM, 5)).map((f) => f.cause)).toEqual(['recovery', 'eased']);
-  });
-
-  it('erbuiten niets', () => {
-    expect(r.facts(TODAY).some((f) => f.cause === 'recovery')).toBe(false);
-    expect(r.facts(addDays(FROM, 7))).toEqual([]);
-    expect(r.ok({ date: addDays(FROM, 7), step: 'add', template: HILLS })).toBe(true);
   });
 });

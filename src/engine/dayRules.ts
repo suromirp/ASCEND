@@ -2,8 +2,7 @@
 // docs/beslissingen/2026-11-16-een-regel-uitzonderingen.md).
 //
 // Mag deze training of deze stap op deze dag, en zo niet, wat dan? Eén plek die ziek, de opbouw na ziekte, vakantie,
-// tocht, de lichte dagen rond een tocht, zonder sportschool, de afbouw voor een race, het herstel na een afgesloten doel,
-// de dag van je doel, je rustdag,
+// tocht, de lichte dagen rond een tocht, zonder sportschool, de afbouw voor een race, de dag van je doel, je rustdag,
 // een vaste afspraak, kracht uit en de rustige weken kent. Elke stap die vroeger zelf toetste, leest hier.
 //
 // Twee lagen. De feiten: wat geldt er op een dag (`dayRules(stand).facts(datum)`), op volgorde van voorrang. Het
@@ -23,9 +22,9 @@ import type { PlannedSession, SessionTemplate } from '../models/training';
 import { addDays, daysBetween, isoWeekday } from '../utils/dates';
 import { activeIllness, isHeavySession, recoveryRamp } from './illness';
 import { leaveDays, lightDays, type LeaveDay } from './leave';
-import { RACE_GUARD_DAYS, RECOVERY_REST_DAYS } from './raceWindow';
+import { RACE_GUARD_DAYS } from './raceWindow';
 import { isStrengthTemplate } from './strengthTraining';
-import { hasRole, isGymStrengthTemplate } from './templateRoles';
+import { isGymStrengthTemplate } from './templateRoles';
 
 // --- de stand -------------------------------------------------------------------------------------------------------
 
@@ -35,18 +34,6 @@ export interface EasedRange {
   from: string;
   until: string;
 }
-
-// Het herstel na een afgesloten doel (GoalClosing.recovery, ontwerp Doel afsluiten 4.4): rust tot en met `restUntil`
-// (dag 1 en 2), rustig tot en met `noHardUntil`, daarna terug tot en met `until`. Het stuk Terug gaat ook als rustige
-// periode mee in `eased` (recoveryState hieronder): er komt niets bij en geen set tot bijna falen.
-export interface RecoveryRange {
-  from: string;
-  noHardUntil: string;
-  until: string;
-}
-
-// Rust: dag 1 en 2 van het herstel (engine/raceWindow.ts).
-export { RECOVERY_REST_DAYS };
 
 export interface DayState {
   today: string;
@@ -59,9 +46,6 @@ export interface DayState {
   // Weekdag 1 tot 7 van je rustdag.
   restDay?: number;
   eased?: readonly EasedRange[];
-  // Het herstel na een afgesloten doel (oorzaak recovery). Zet het met recoveryState, dan gaat het stuk Terug mee in
-  // `eased`.
-  recovery?: readonly RecoveryRange[];
   // Krachttraining uit (engine/strengthTraining.ts#strengthTrainingOn).
   strengthOff?: boolean;
 }
@@ -79,7 +63,6 @@ export const CAUSE_ORDER = [
   'trek', // een dag van je tocht
   'race', // de racedag zelf
   'taper', // de zeven dagen voor een race
-  'recovery', // het herstel na een afgesloten doel: rust, rustig en terug
   'ill_light', // ziek met neus of keel: alleen wat zwaar is
   'ramp', // opbouw na ziekte
   'light', // licht rond een tocht: alleen wat zwaar is
@@ -104,8 +87,6 @@ export interface DayFact {
   until?: string;
   // Afbouw: de dag van de race.
   raceDate?: string;
-  // Herstel: welk stuk. rest: dag 1 en 2, calm: rustig (niets hards), back: terug (korte versies, niets hards).
-  part?: 'rest' | 'calm' | 'back';
 }
 
 // --- de vraag en het oordeel ----------------------------------------------------------------------------------------
@@ -156,7 +137,6 @@ export const DAY_CAUSE_TEXT: Record<DayCause, { chip: string; kept: string; line
   trek: { chip: 'Tochtdag', kept: 'is een tochtdag', line: (day) => `${day} is een tochtdag.` },
   race: { chip: 'Je wedstrijd', kept: 'is de dag van je wedstrijd', line: (day) => `${day} is de dag van je wedstrijd.` },
   taper: { chip: 'Afbouw voor je race', kept: 'valt in de afbouw voor je race', line: (day) => `${day} valt in de afbouw voor je race.` },
-  recovery: { chip: 'Herstel', kept: 'valt in je herstel', line: (day) => `${day} valt in je herstel.` },
   ill_light: { chip: 'Je bent verkouden', kept: 'valt in je verkoudheid, niets zwaars', line: (day) => `${day} valt in je verkoudheid. Niets zwaars.`, ask: 'Je bent verkouden, dus niets zwaars.' },
   ramp: { chip: 'Opbouw na ziekte', kept: 'valt in je opbouw na ziekte, nog niets zwaars', line: (day) => `${day} valt in je opbouw na ziekte. Nog niets zwaars.`, ask: 'Je bouwt op na ziekte, dus nog niets zwaars.' },
   light: { chip: 'Lichte dag bij je tocht', kept: 'blijft licht door je tocht', line: (day) => `${day} blijft licht door je tocht, daar past geen zware training.` },
@@ -176,10 +156,6 @@ export const YOURS_LINE = 'Je zette hem zelf hier.';
 const heavyOf = (t: TemplateFacts | undefined) => !!t && isHeavySession(t as SessionTemplate);
 const gymOf = (t: TemplateFacts | undefined) => !!t && isGymStrengthTemplate(t);
 const strengthOf = (t: TemplateFacts | undefined) => !!t && isStrengthTemplate(t);
-// Wat in de rust van het herstel mag: een hersteltraining en wandelen (geen bergtocht of rugzak, niets zwaars).
-export const recoveryRestAllows = (t: TemplateFacts | undefined) => !!t && (t.type === 'recovery' || (t.type === 'hiking' && !heavyOf(t) && !hasRole(t, 'ruck')));
-// Hard in het herstel: een harde loop of zware beenkracht, zoals isHeavySession dat leest.
-const hardInRecovery = (t: TemplateFacts | undefined) => !!t && t.type !== 'recovery' && heavyOf(t);
 
 // Wat een oorzaak zegt over een stap, of niets. `fact` voor de afbouw (telt pas als de race er was).
 function rule(cause: DayCause, q: DayQuestion, fact: DayFact, today: string): DayOutcome | undefined {
@@ -208,15 +184,6 @@ function rule(cause: DayCause, q: DayQuestion, fact: DayFact, today: string): Da
       if (step === 'count') return fact.raceDate && fact.raceDate <= today ? 'drop' : undefined;
       // Geen set tot bijna falen in de week voor een race: het ene venster van engine/adviceShared.ts#raceWeekGuard.
       return step === 'add_set' ? 'refuse' : undefined;
-    case 'recovery':
-      // Het herstel na een afgesloten doel (ontwerp Doel afsluiten 4.4). Er komt niets bij, niets wordt ingehaald en
-      // geen set tot bijna falen, de hele periode. Rust (dag 1 en 2): alles behalve een hersteltraining en wandelen
-      // valt weg. Rustig en terug: niets hards; de weekcontrole maakt het licht (engine/weekValidator.ts, AFTER-GOAL).
-      if (step === 'add' || step === 'add_set' || step === 'catch_up') return 'refuse';
-      if (step === 'count' || step === 'propose' || step === 'do') return undefined;
-      if (fact.part === 'rest' ? recoveryRestAllows(t) : !hardInRecovery(t)) return undefined;
-      if (step === 'place') return fact.part === 'rest' ? 'drop' : 'replace';
-      return step === 'move' && you ? 'warn' : 'refuse';
     case 'ill_light':
       // Neus of keel: rustig bewegen mag, niets zwaars. Wat er toch stond telt niet als gemist; voorstellen en een
       // ijkset wachten tot je beter bent.
@@ -323,8 +290,6 @@ export function dayRules(state: DayState): DayRules {
       const race = races.find((r) => date < r && daysBetween(date, r) <= RACE_GUARD_DAYS);
       if (race) out.push({ cause: 'taper', raceDate: race });
     }
-    const rec = state.recovery?.find((r) => date >= r.from && date <= r.until);
-    if (rec) out.push({ cause: 'recovery', until: rec.until, part: date <= addDays(rec.from, RECOVERY_REST_DAYS - 1) ? 'rest' : date <= rec.noHardUntil ? 'calm' : 'back' });
     if (ramp && lastEnd && date >= lastEnd && date <= ramp.until) out.push({ cause: 'ramp', heavyFrom: ramp.heavyFrom, until: ramp.until });
     const lightDay = light.get(date);
     if (lightDay) out.push({ cause: 'light', period: lightDay.period });
@@ -375,14 +340,6 @@ export function dayRules(state: DayState): DayRules {
 export function planKnows(template: TemplateFacts, strengthOff: boolean): boolean {
   if (!strengthOff) return true;
   return rule('strength_off', { date: '', step: 'place', template }, { cause: 'strength_off' }, '') === undefined;
-}
-
-// Het herstel na afgesloten doelen als stand: de oorzaak recovery, en het stuk Terug als rustige periode in `eased`
-// (er komt niets bij en geen set tot bijna falen). Naast wat er al in `eased` stond.
-export function recoveryState(recovery: readonly RecoveryRange[] | undefined, eased?: readonly EasedRange[]): Pick<DayState, 'recovery' | 'eased'> {
-  if (!recovery?.length) return eased ? { eased } : {};
-  const back = recovery.map((r) => ({ from: addDays(r.noHardUntil, 1), until: r.until })).filter((r) => r.from <= r.until);
-  return { recovery, eased: [...(eased ?? []), ...back] };
 }
 
 // Voor één vraag zonder de stand te bewaren.

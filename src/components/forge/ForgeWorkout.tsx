@@ -58,7 +58,6 @@ import { isLegHeavyTemplate } from '../../engine/scheduler';
 import { resolveStrengthSettings } from '../../engine/strengthSettings';
 import type { Program } from '../../models/program';
 import { quietWeeks } from '../../engine/quietWeeks';
-import { closingRecoveries } from '../../engine/goalClosingState';
 import { strengthTrainingOn } from '../../engine/strengthTraining';
 import type { SessionTemplate, SessionVariant } from '../../models/training';
 import { useAppData } from '../../state/AppDataContext';
@@ -266,9 +265,7 @@ function ForgeWorkoutInner({
   // De rustige weken en kracht uit: de ene regel (engine/dayRules.ts) houdt de ijkset ook daar tegen (I-67).
   const quiet = useMemo(() => quietWeeks({ program, reentryWeeks: settings.reentryWeeks, around: date }), [program, settings.reentryWeeks, date]);
   const strengthOff = !strengthTrainingOn(settings);
-  // Het herstel na een afgesloten doel: geen ijkset tot en met de laatste dag (Doel afsluiten fase 2).
-  const recovery = useMemo(() => closingRecoveries(trainingGoals), [trainingGoals]);
-  const calBlockFor = useCallback((eased: boolean) => calibrationBlock({ date, lastAt: strength.calibratedAt, planned: plannedSessions, templates, illness: illnessEpisodes, leave: leavePeriods, eased, pending: pendingCal, quietWeeks: quiet, strengthOff, recovery }), [date, strength.calibratedAt, plannedSessions, templates, illnessEpisodes, leavePeriods, pendingCal, quiet, strengthOff, recovery]);
+  const calBlockFor = useCallback((eased: boolean) => calibrationBlock({ date, lastAt: strength.calibratedAt, planned: plannedSessions, templates, illness: illnessEpisodes, leave: leavePeriods, eased, pending: pendingCal, quietWeeks: quiet, strengthOff }), [date, strength.calibratedAt, plannedSessions, templates, illnessEpisodes, leavePeriods, pendingCal, quiet, strengthOff]);
   const calBlocked = useMemo(() => !!calBlockFor(easeOn), [calBlockFor, easeOn]);
   // IJkset Automatisch erbij: de set staat bij het openen al bij de hoofdoefening, zonder dat de sessie begint. Na
   // Lichter aan of uit en bij een heropend concept dat opnieuw gepland werd geldt dezelfde regel (syncAutoCalibration);

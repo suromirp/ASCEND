@@ -45,7 +45,6 @@ export function GoalClosingSheet({
   const [problem, setProblem] = useState<string | undefined>();
   const [info, setInfo] = useState<'recovery' | 'next' | null>(null);
   const view = viewFor(form);
-  const advice = view.next.kind === 'choose' ? view.next.advice : undefined;
   const set = (patch: Partial<ClosingForm>) => setForm((f) => ({ ...f, ...patch }));
   const showLog = !!view.fromLog && form.fromLog && !editTime;
 
@@ -113,12 +112,7 @@ export function GoalClosingSheet({
                   label={T.nextLabel}
                   tall
                   value={form.next ?? view.next.preset}
-                  options={view.next.options.map((id) => ({
-                    value: id,
-                    // Het advies (Fit blijven) draagt het woord Advies, gedempt in de knop zelf (5.3).
-                    label: id === advice ? <span className="flex flex-col leading-tight">{T.nextOptions[id]}<span className="text-xs" style={dim}>{T.adviceWord}</span></span> : T.nextOptions[id],
-                    aria: id === advice ? `${T.nextOptions[id]}, ${T.adviceWord}` : undefined,
-                  }))}
+                  options={view.next.options.map((id) => ({ value: id, label: T.nextOptions[id] }))}
                   onChange={(next) => set({ next })}
                 />
               )}

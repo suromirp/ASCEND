@@ -126,7 +126,7 @@ export function useBodyAndLeave(deps: {
   // the sync runs it after Akkoord (engine/planPass.ts): for the preview.
   const planPreviewPass = useCallback((sessions: PlannedSession[], leave?: LeavePeriod[], restDayOverride?: number): PlannedSession[] => {
     const today = todayISO();
-    const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal, settings);
+    const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal);
     const ladder = new Set(goalMilestones.map((m) => m.goalId));
     const mainGoalId = mainGoal(trainingGoals, ladder)?.id;
     const restDay = restDayOverride ?? settings.restDay ?? 1;
@@ -151,7 +151,7 @@ export function useBodyAndLeave(deps: {
   const leavePeriods = useMemo(() => sortPeriods(settings.leavePeriods ?? []), [settings.leavePeriods]);
   const planLeave = useCallback((mode: 'add' | 'remove', period: LeavePeriod, replaces?: LeavePeriod): LeavePlan => {
     const today = todayISO();
-    const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal, settings);
+    const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal);
     const ladder = new Set(goalMilestones.map((m) => m.goalId));
     const mainGoalId = mainGoal(trainingGoals, ladder)?.id;
     const restDay = settings.restDay ?? 1;
@@ -224,7 +224,7 @@ export function useBodyAndLeave(deps: {
   // with the same planning run as the sync. Nothing is stored until Akkoord.
   const planRestDay = useCallback((restDay: number): RestDayPlan => {
     const today = todayISO();
-    const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal, settings);
+    const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal);
     const ladder = new Set(goalMilestones.map((m) => m.goalId));
     const mainGoalId = mainGoal(trainingGoals, ladder)?.id;
     let n = 0;
