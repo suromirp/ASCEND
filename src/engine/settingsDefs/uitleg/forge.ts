@@ -410,7 +410,7 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
     points: [
       { head: 'Spiermassa en uiterlijk', text: 'het advies: genoeg sets voor groei bij elke spier.' },
       { head: 'Kracht', text: 'iets minder sets per spier, het zware werk telt het meest.' },
-      { head: 'Lopen en bergen', text: 'benen en kuiten op groei, de rest op onderhoud, zodat er tijd en fris been overblijft voor lopen.' },
+      { head: 'Lopen en bergen', text: 'benen en kuiten op kracht, bovenlichaam op onderhoud, zodat er tijd en fris been overblijft voor lopen.' },
     ],
   },
   'forge-soort': {

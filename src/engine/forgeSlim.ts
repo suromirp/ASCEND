@@ -18,17 +18,27 @@ import { resolveStrengthSettings, type StrengthAim, type StrengthSettings } from
 // de minimumrand, en pas als de grens anders niet haalbaar is mag een hoofdspier eronder.
 export type SlimBudget = CapBudget;
 
-const LEGS: readonly MuscleGroup[] = ['quadriceps', 'hamstrings', 'glutes', 'calves'];
+// Lopen en bergen, vaste getallen uit docs/onderzoek/Forge doel lopen en bergen 2026-12-03.md (doelen per spier):
+// quadriceps, hamstrings, bil en kuit op kracht (8, kuit zakt niet mee), de zeven bovenlichaamspieren op onderhoud
+// (4), tibialis 2. Overige spieren (onderrug, core, heupabductoren) geen eigen doel. De maxima uit het onderzoek
+// (10 voor benen en kuit, 6 voor het bovenlichaam, 4 voor de scheen) zijn geen doel en staan hier niet in.
+const RUN_HILLS: Partial<Record<MuscleGroup, number>> = {
+  quadriceps: BUDGET_ADVICE.kracht, hamstrings: BUDGET_ADVICE.kracht, glutes: BUDGET_ADVICE.kracht, calves: BUDGET_ADVICE.kracht,
+  chest: BUDGET_ADVICE.onderhoud, lats: BUDGET_ADVICE.onderhoud, upper_back: BUDGET_ADVICE.onderhoud, side_delts: BUDGET_ADVICE.onderhoud,
+  rear_delts: BUDGET_ADVICE.onderhoud, biceps: BUDGET_ADVICE.onderhoud, triceps: BUDGET_ADVICE.onderhoud,
+  tibialis: 2,
+};
 
 // Het richtdoel per spier bij je doel (D2 met de standen uit het besluit):
 // - uiterlijk (het advies): elke doelspier op groei;
 // - kracht: elke doelspier op kracht;
-// - lopen en bergen: benen en kuit op groei, de rest op onderhoud, en de scheen op onderhoud als doelspier (K3).
+// - lopen en bergen: RUN_HILLS hierboven (het onderzoek van 2026-12-03). K1 (benen naar 6 bij drie of meer
+//   beenzware duurdagen, muscleBudget.ts#legsForRunLoad) zit er nog niet in: de engine telt die dagen nog niet.
 export function slimTargets(aim: StrengthAim): Budget {
   if (aim === 'uiterlijk') return referenceTargets();
+  if (aim === 'lopen_bergen') return referenceTargets(RUN_HILLS);
   const stands: Partial<Record<MuscleGroup, MuscleStand>> = {};
-  for (const m of TARGET_MUSCLES) stands[m] = aim === 'kracht' ? 'kracht' : LEGS.includes(m) ? 'groei' : 'onderhoud';
-  if (aim === 'lopen_bergen') stands.tibialis = 'onderhoud';
+  for (const m of TARGET_MUSCLES) stands[m] = 'kracht';
   return referenceTargets(stands);
 }
 

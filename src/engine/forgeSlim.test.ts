@@ -218,11 +218,11 @@ describe('het richtdoel per doel', () => {
   it('kracht: elke doelspier op kracht', () => {
     for (const m of TARGET_MUSCLES) expect(target('kracht', m)).toBe(BUDGET_ADVICE.kracht);
   });
-  it('lopen en bergen: benen en kuit op groei, de rest op onderhoud, de scheen erbij', () => {
-    expect(target('lopen_bergen', 'quadriceps')).toBe(BUDGET_ADVICE.groei);
-    expect(target('lopen_bergen', 'calves')).toBe(BUDGET_ADVICE.groei);
-    expect(target('lopen_bergen', 'chest')).toBe(BUDGET_ADVICE.onderhoud);
-    expect(target('lopen_bergen', 'tibialis')).toBe(BUDGET_ADVICE.onderhoud);
+  it('lopen en bergen volgens het onderzoek: benen en kuit 8, bovenlichaam 4, scheen 2, de rest geen doel', () => {
+    for (const m of ['quadriceps', 'hamstrings', 'glutes', 'calves'] as const) expect(target('lopen_bergen', m)).toBe(8);
+    for (const m of ['chest', 'lats', 'upper_back', 'side_delts', 'rear_delts', 'biceps', 'triceps'] as const) expect(target('lopen_bergen', m)).toBe(4);
+    expect(target('lopen_bergen', 'tibialis')).toBe(2);
+    expect(target('lopen_bergen', 'lower_back')).toBe(0);
     expect(target('uiterlijk', 'tibialis')).toBe(0);
   });
 });

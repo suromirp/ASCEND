@@ -132,7 +132,7 @@ export const FORGE_CHOICES = {
     options: [
       { value: 'uiterlijk', label: 'Spiermassa en uiterlijk', note: 'Het advies. Genoeg sets voor groei bij elke spier', short: 'Uiterlijk' },
       { value: 'kracht', label: 'Kracht', note: 'Iets minder sets, zwaarder werk', short: 'Kracht' },
-      { value: 'lopen_bergen', label: 'Lopen en bergen', note: 'Benen en kuiten op groei, de rest op onderhoud', short: 'Lopen en bergen' },
+      { value: 'lopen_bergen', label: 'Lopen en bergen', note: 'Benen en kuiten op kracht, bovenlichaam op onderhoud', short: 'Lopen en bergen' },
     ],
   }),
   schatting: def({
