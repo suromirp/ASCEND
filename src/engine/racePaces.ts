@@ -84,6 +84,11 @@ const THRESHOLD_SHARE: [number, number] = [0.84, 0.88];
 // Interval blocks of 3 to 5 minutes are run at about 5 km pace; two percent
 // either way is what a heart rate that lags the first minute allows.
 const INTERVAL_SPREAD = 0.02;
+// A Rustige loop is never slower than a brisk walk: from 10:00 per km the app reads a run as a walk
+// (engine/activityFit.ts, WALK_PACE_SEC_KM). The fast end stays half a minute under it, so the band on
+// the watch never shrinks to one pace. Only a VDOT under about 23 reaches it (I-249); a choice, no source.
+const EASY_SLOWEST_SEC_KM = 600;
+const EASY_CAP_WIDTH_SEC = 30;
 
 export interface RacePaces {
   test: TestResult;
@@ -111,7 +116,7 @@ export function racePaces(tests: TestResult[], raceKm = 10): RacePaces | undefin
   return {
     test: latest,
     vdot: Math.round(vdot * 10) / 10,
-    easy: { fast: easyFast, slow: easySlow },
+    easy: { fast: Math.min(easyFast, EASY_SLOWEST_SEC_KM - EASY_CAP_WIDTH_SEC), slow: Math.min(easySlow, EASY_SLOWEST_SEC_KM) },
     threshold: { fast: thrFast, slow: thrSlow },
     interval: { fast: fiveK * (1 - INTERVAL_SPREAD), slow: fiveK * (1 + INTERVAL_SPREAD) },
     race: minutes === undefined ? undefined : { km: raceKm, minutes, low: predictionRange(minutes)[0], high: predictionRange(minutes)[1] },

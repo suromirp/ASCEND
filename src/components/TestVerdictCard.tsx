@@ -26,6 +26,7 @@ export function TestVerdictCard({ logId }: { logId: string }) {
   const offerRows = useMemo(() => (offer ? previewEffort(sessionLogs, settings, logId) : []), [offer, sessionLogs, settings, logId]);
   const state = useMemo(() => testState(sessionLogs, judgmentOptions(settings), logId), [sessionLogs, settings, logId]);
   if (!state) return null;
+  const runsDoubt = state.result.doubt === 'runs';
 
   async function save(verdict: TestVerdict) {
     setBusy(true);
@@ -89,10 +90,19 @@ export function TestVerdictCard({ logId }: { logId: string }) {
       )}
       {state.standing === 'pending' && (
         <div className="mt-3">
-          <p className="text-sm font-semibold" style={ink}>Deze test was trager dan je vorige. Telt hij mee voor je tempo's?</p>
-          <p className="mt-1 text-xs leading-relaxed" style={dim}>
-            Fietsen vooraf, wind of vermoeide benen maken een test trager. Dat zegt weinig over je vorm. Tot je antwoordt blijven je tempo's die van je vorige test.
-          </p>
+          {runsDoubt ? (
+            <>
+              <p className="text-sm font-semibold" style={ink}>Deze test was niet sneller dan je gewone lopen. Klopt dit?</p>
+              <p className="mt-1 text-xs leading-relaxed" style={dim}>Tot je antwoordt telt hij niet voor je tempo's.</p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-semibold" style={ink}>Deze test was trager dan je vorige. Telt hij mee voor je tempo's?</p>
+              <p className="mt-1 text-xs leading-relaxed" style={dim}>
+                Fietsen vooraf, wind of vermoeide benen maken een test trager. Dat zegt weinig over je vorm. Tot je antwoordt blijven je tempo's die van je vorige test.
+              </p>
+            </>
+          )}
           {state.newerWaits && <p className="mt-1 text-xs leading-relaxed" style={dim}>Een nieuwere test wacht ook op je antwoord.</p>}
           <div className="mt-3 flex gap-3">
             <SecondaryButton disabled={busy} onClick={() => choose('counts')}>Telt mee</SecondaryButton>
@@ -102,7 +112,7 @@ export function TestVerdictCard({ logId }: { logId: string }) {
       )}
       {state.standing === 'held' && (
         <div className="mt-3">
-          <p className="text-sm font-semibold" style={ink}>Deze test was trager dan je vorige en is niet meegeteld. Telt hij toch mee?</p>
+          <p className="text-sm font-semibold" style={ink}>Deze test was {runsDoubt ? 'niet sneller dan je gewone lopen' : 'trager dan je vorige'} en is niet meegeteld. Telt hij toch mee?</p>
           <p className="mt-1 text-xs leading-relaxed" style={dim}>Een nieuwere test bepaalt nu je tempo's.</p>
           <div className="mt-3 flex gap-3">
             <SecondaryButton disabled={busy} onClick={() => choose('counts')}>Laten meetellen</SecondaryButton>
