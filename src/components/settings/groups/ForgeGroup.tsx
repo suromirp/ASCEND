@@ -61,6 +61,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
           <SummaryRow id="forge-ijkset" title="IJkset" facts={facts} onClick={() => setSheet('forge-ijkset')} />
           <SummaryRow id="forge-slim" title="Inkorten" facts={facts} onClick={() => setSheet('forge-slim')} />
           <SummaryRow id="forge-doel" title="Waar train je kracht voor" facts={facts} onClick={() => setSheet('forge-doel')} />
+          <SummaryRow id="forge-niet-past" title="Als het niet past" facts={facts} onClick={() => setSheet('forge-niet-past')} />
         </SettingsSection>
       ) : (
         <SettingsSection title="Voorstellen">
@@ -183,6 +184,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       {sheet === 'forge-ijkset' && <ChoiceFromDef def={CHOICES.ijkset} value={s.calibrationMode} onPick={(v) => save({ calibrationMode: v, calibration: v !== 'uit' })} onClose={close} />}
       {sheet === 'forge-slim' && <ChoiceFromDef def={CHOICES.forgeModus} value={s.forgeMode} onPick={(v) => save({ forgeMode: v })} onClose={close} />}
       {sheet === 'forge-doel' && <ChoiceFromDef def={CHOICES.krachtDoel} value={s.strengthAim} onPick={(v) => save({ strengthAim: v })} onClose={close} />}
+      {sheet === 'forge-niet-past' && <ChoiceFromDef def={CHOICES.alsHetNietPast} value={s.forgeWhenStuck} onPick={(v) => save({ forgeWhenStuck: v })} onClose={close} />}
       {sheet === 'forge-opwarmbereik' && <ChoiceFromDef def={CHOICES.opwarmbereik} value={s.warmupScope} onPick={(v) => save({ warmupScope: v })} onClose={close} />}
 
       {/* Keuzes in een blad: een onderblad bovenop. */}

@@ -413,6 +413,15 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Lopen en bergen', text: 'benen en kuiten op kracht, bovenlichaam op onderhoud, zodat er tijd en fris been overblijft voor lopen.' },
     ],
   },
+  'forge-niet-past': {
+    title: 'Als het niet past',
+    lead: 'Soms passen je grens bij Hoogstens per krachttraining en het minimum per spier niet samen. Hier kies je wat voorgaat.',
+    points: [
+      { head: 'Tijd gaat voor', text: 'het advies: je grens blijft. Past het anders niet, dan mag een spier deze week onder zijn minimum en zie je welke.' },
+      { head: 'Minimum gaat voor', text: 'elke spier houdt zijn minimum aan sets per week. De training mag dan langer duren dan je grens.' },
+      { head: 'Alleen bij Slim', text: 'bij Vast kort Forge in op kern, bijwerk en extra, en speelt dit niet.' },
+    ],
+  },
   'forge-soort': {
     title: 'Calisthenics per training',
     lead: 'Per krachttraining kies je kracht met gewicht, calisthenics met je eigen gewicht, of samen.',

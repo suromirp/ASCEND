@@ -15,7 +15,7 @@ import type { ShortTestSeries } from '../models/shortTest';
 import { readFirstSheet, type FirstSheetMap } from '../engine/adviceFirst';
 import { HOLIDAY_COUNTRIES, type HolidayCountry } from '../engine/publicHolidays';
 import { parseLongerDeclines } from '../engine/longerForDrive';
-import { cleanBudgetChanges, cleanForgePlan, normalizeStrengthSettings, type BudgetChange, type ForgeMode, type ForgePlanEntry, type StrengthAim } from '../engine/strengthSettings';
+import { cleanBudgetChanges, cleanForgePlan, normalizeStrengthSettings, type BudgetChange, type ForgeMode, type ForgePlanEntry, type ForgeWhenStuck, type StrengthAim } from '../engine/strengthSettings';
 
 // --- terugknop en hervatten (optionele instellingen) ---------------------------
 // `settings.tabBack` en `settings.resumeMinutes` (engine/navigationSettings.ts)
@@ -235,13 +235,13 @@ export function migrateLongerForDrive(raw: { routeLongerForDrive?: unknown; rout
 // advies voor het doel. Staat er wel iets, dan blijft alleen een geldige waarde over. budgetChanges is
 // append-only: goede rijen blijven in hun volgorde, een kapotte rij valt weg en telt. backupClean.ts roept dit
 // aan voor normalizeStrengthSettings, zodat de back-up-import per veld telt (zoals migrateLongerForDrive).
-type ForgeSlimFields = { forgeMode?: ForgeMode; strengthAim?: StrengthAim; forgePlan?: Record<string, ForgePlanEntry>; budgetChanges?: BudgetChange[] };
+type ForgeSlimFields = { forgeMode?: ForgeMode; strengthAim?: StrengthAim; forgeWhenStuck?: ForgeWhenStuck; forgePlan?: Record<string, ForgePlanEntry>; budgetChanges?: BudgetChange[] };
 export function migrateForgeSlim(raw: unknown): { value: ForgeSlimFields; skipped: number } {
   const value: ForgeSlimFields = {};
   let skipped = 0;
   if (!isRecord(raw)) return { value, skipped };
-  const clean = normalizeStrengthSettings({ forgeMode: raw.forgeMode, strengthAim: raw.strengthAim }) ?? {};
-  for (const key of ['forgeMode', 'strengthAim'] as const) {
+  const clean = normalizeStrengthSettings({ forgeMode: raw.forgeMode, strengthAim: raw.strengthAim, forgeWhenStuck: raw.forgeWhenStuck }) ?? {};
+  for (const key of ['forgeMode', 'strengthAim', 'forgeWhenStuck'] as const) {
     if (raw[key] === undefined) continue;
     if (clean[key] !== undefined) (value as Record<string, unknown>)[key] = clean[key];
     else skipped++;

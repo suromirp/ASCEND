@@ -167,10 +167,10 @@ export function mergeSettingsHistory(current: AppSettings, incoming: Partial<App
   const merged: Partial<AppSettings> = { ...incoming };
   // Volledig herstellen is de stand van de back-up (Lookout r9). Een oude back-up zonder Forge slim (geen
   // strengthModel) laat via { ...now, ...incoming } anders de huidige Slim en het huidige doel staan; die vallen
-  // terug op het advies (Vast, Uiterlijk). Heeft de back-up wel een strengthModel, dan geldt dat al als geheel.
+  // terug op het advies (Vast, Uiterlijk, Tijd gaat voor). Heeft de back-up wel een strengthModel, dan geldt dat al als geheel.
   // Samenvoegen (keep_current) komt hier niet: dan blijft het huidige staan.
-  if (!incoming.strengthModel && current.strengthModel && (current.strengthModel.forgeMode !== undefined || current.strengthModel.strengthAim !== undefined)) {
-    const { forgeMode: _mode, strengthAim: _aim, ...rest } = current.strengthModel;
+  if (!incoming.strengthModel && current.strengthModel && (current.strengthModel.forgeMode !== undefined || current.strengthModel.strengthAim !== undefined || current.strengthModel.forgeWhenStuck !== undefined)) {
+    const { forgeMode: _mode, strengthAim: _aim, forgeWhenStuck: _stuck, ...rest } = current.strengthModel;
     merged.strengthModel = rest;
   }
   if (incoming.weightEntries || current.weightEntries) {

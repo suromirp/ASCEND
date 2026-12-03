@@ -4,8 +4,8 @@
 // sessionValue (nooit rechtstreeks uit template.exercises), andere sport uit geplande en gelogde sessies.
 
 import { useMemo } from 'react';
-import { anySportDefinition, type CountedSportId } from '../../data/sports';
 import { forgeSlotsFor } from '../../engine/forgeSlots';
+import { otherOfLog, otherOfTemplate } from '../../engine/legLoad';
 import { prescribedSets } from '../../engine/forgeTimeCap';
 import { MUSCLE_GROUPS } from '../../models/exercise';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
@@ -13,51 +13,12 @@ import { monthPerMuscle, weekPerMuscle, type MuscleWeekView, type WeekDayIn } fr
 import { referenceTargets, sessionValue, slotValue, type Budget } from '../../engine/muscleBudget';
 import { muscleVolumeByWeek, muscleVolumeOfLog } from '../../engine/muscleVolume';
 import { restWeekState } from '../../engine/restWeek';
-import { intensityOfLog } from '../../engine/sportDays';
-import { sportOfLog } from '../../engine/sportOfLog';
-import { legRestHours, stressProfileOf } from '../../engine/sportStress';
-import { resolveEffectiveStressProfile } from '../../engine/stressProfile';
-import { templateSport } from '../../engine/sports';
 import { useAppData } from '../../state/AppDataContext';
-import { hasRole } from '../../engine/templateRoles';
 import { addDays, mondayOfWeek, todayISO } from '../../utils/dates';
-import type { SessionStressProfile } from '../../models/prescription';
 
 export type MuscleWeekChoice = 'week' | 'next' | 'month';
 
-const PICTO: Partial<Record<CountedSportId | 'cycling', string>> = { swimming: 'zwemmen', padel: 'padel', football: 'voetbal', cycling: 'fietsen' };
-
-// 1 beenzwaar (48 of 72 uur rust), 0,5 matig, 0 licht of bovenlichaam (ontwerp 12, hook).
-export function legLoadOf(profile: SessionStressProfile, hike: boolean): 0 | 0.5 | 1 {
-  if (legRestHours(profile, { hike }) > 0) return 1;
-  return profile.lowerBodyLoad === 'moderate' ? 0.5 : 0;
-}
-
 const emptyBudget = (): Budget => Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, 0])) as Budget;
-
-type OtherIn = WeekDayIn['other'][number];
-
-// Een training die geen kracht is en meetelt als beweging: hardlopen, wandelen, een tocht, een sport die meetelt.
-function otherOfTemplate(template: SessionTemplate, done: boolean): OtherIn | undefined {
-  const walk = hasRole(template, 'plain_walk');
-  if (template.type === 'strength' || (template.type === 'recovery' && !walk)) return undefined;
-  const sport = templateSport(template);
-  const kind: OtherIn['kind'] = walk ? 'wandeling' : template.type === 'hiking' || template.type === 'adventure' ? 'tocht' : sport === 'running' ? 'loop' : 'sport';
-  const picto = template.countedSport ? PICTO[template.countedSport] : sport === 'cycling' ? PICTO.cycling : undefined;
-  const profile = resolveEffectiveStressProfile(template);
-  return { kind, label: template.name, done, legLoad: legLoadOf(profile, sport === 'hiking' && profile.eccentricLoad !== 'none'), ...(picto ? { picto } : {}) };
-}
-
-function otherOfLog(log: SessionLog, templateById: ReadonlyMap<string, SessionTemplate>): OtherIn | undefined {
-  if (log.type === 'strength') return undefined;
-  const counted = sportOfLog(log).countedSport;
-  if (counted) {
-    const def = anySportDefinition(counted);
-    return { kind: 'sport', label: def.label, done: true, legLoad: legLoadOf(stressProfileOf(def, intensityOfLog(log, counted)), false), ...(PICTO[counted] ? { picto: PICTO[counted] } : {}) };
-  }
-  const template = templateById.get(log.templateId);
-  return template ? otherOfTemplate(template, true) : undefined;
-}
 
 // De dagen van één week als invoer voor weekPerMuscle.
 export function weekDaysFor(args: {

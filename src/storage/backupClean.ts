@@ -689,12 +689,12 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
   }
   // Forge (Kracht meerekenen): only valid values stay; rubbish is dropped.
   if ('strengthModel' in s) {
-    // Forge slim (forgeMode, strengthAim, forgePlan, budgetChanges): per veld en per kapotte rij geteld, zoals
+    // Forge slim (forgeMode, strengthAim, forgeWhenStuck, forgePlan, budgetChanges): per veld en per kapotte rij geteld, zoals
     // migrateLongerForDrive. Daarna zijn die velden al schoon en telt normalize alleen de rest.
     if (isRecord(s.strengthModel)) {
       const model: Record<string, unknown> = { ...s.strengthModel };
       const slim = migrateForgeSlim(model);
-      for (const key of ['forgeMode', 'strengthAim', 'forgePlan', 'budgetChanges'] as const) {
+      for (const key of ['forgeMode', 'strengthAim', 'forgeWhenStuck', 'forgePlan', 'budgetChanges'] as const) {
         if (slim.value[key] === undefined) delete model[key];
         else model[key] = slim.value[key];
       }
