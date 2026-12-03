@@ -17,7 +17,7 @@ import { MANY_STOPS_SENTENCE, EFFORT_VERSION, manyStops, stopsSentence, effortTr
 import { countedTests, formatRaceTime, TEST_DISTANCE_KM, testTotals, type CountedTests, type TestJudgmentOptions, type TestResult } from './racePrediction';
 import { TEST_TEMPLATE_ID } from './raceBlock';
 import { daysBetween } from '../utils/dates';
-import { idHasRole } from './templateRoles';
+import { idHasRole, type RoleCarrier } from './templateRoles';
 
 export const MAX_TEST_JUDGMENTS = 60;
 
@@ -27,8 +27,8 @@ export interface TestJudgmentSettings {
 }
 
 // The options the paces, the prediction and the watch read, from the settings.
-export function judgmentOptions(settings: TestJudgmentSettings | undefined): TestJudgmentOptions {
-  return { judgments: settings?.testJudgments, ask: settings?.askDoubtTest !== false };
+export function judgmentOptions(settings: TestJudgmentSettings | undefined, templates?: Iterable<RoleCarrier>): TestJudgmentOptions {
+  return { judgments: settings?.testJudgments, ask: settings?.askDoubtTest !== false, ...(templates ? { templates } : {}) };
 }
 
 // Keeps the list to its limit, oldest first, and lets a "Telt niet mee" fall off last: that is a

@@ -140,7 +140,7 @@ async function loadDesired(
   // Wat er al gebeurde leest dezelfde functie als de Briefing en de stand (shortTestDone).
   const shortTest = watchShortTest(settings, sessions, shortTestDone(today, logs));
   const build = { namePrefix: settings.watchNamePrefix, hr, places, placeWorkout: settings.watchPlaceWorkout, walkHr: walkHrFromSettings(settings), ...(shortTest ? { shortTest } : {}) };
-  const desired = selectWatchWorkouts({ sessions, logs, templates, program: programs[0], paces: pacesFromLogs(logs, judgmentOptions(settings)).paces, today, options: build });
+  const desired = selectWatchWorkouts({ sessions, logs, templates, program: programs[0], paces: pacesFromLogs(logs, judgmentOptions(settings, templates)).paces, today, options: build });
   const logged = new Set(logs.map((l) => l.plannedSessionId).filter((id): id is string => !!id));
   return { desired, logged, removeDone: settings.watchRemoveDone !== false };
 }

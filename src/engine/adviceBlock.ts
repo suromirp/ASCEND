@@ -115,7 +115,7 @@ export function carryTargetTimeAnswers<R extends { at?: string }>(responses: Rec
 
 export function targetTimeAdvice(inputs: AdviceInputs): Advice[] {
   if (inputs.proposeTargetTime === false) return [];
-  const tests = countedTests(inputs.logs, { judgments: inputs.testJudgments, ask: inputs.askDoubtTest }).tests;
+  const tests = countedTests(inputs.logs, { judgments: inputs.testJudgments, ask: inputs.askDoubtTest, templates: inputs.templates }).tests;
   if (tests.length === 0) return [];
   const out: Advice[] = [];
   for (const race of inputs.raceGoals ?? []) {

@@ -194,7 +194,7 @@ export interface RouteSearchModel {
 export type RouteSearchFor = { template: SessionTemplate; walk?: undefined } | { template?: undefined; walk: RouteTarget };
 
 export function useRouteSearch({ template, walk, date, closing = false, enabled = true, sessionId, modalityKey }: RouteSearchFor & { date: string; closing?: boolean; enabled?: boolean; sessionId?: string; modalityKey?: string }): RouteSearchModel {
-  const { settings, program, sessionLogs, updateSettings, weather } = useAppData();
+  const { settings, program, sessionLogs, updateSettings, weather, templates: allTemplates } = useAppData();
   const place = settings.homeLocation;
   const lat = place?.lat;
   const lon = place?.lon;
@@ -256,7 +256,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   // Eén keer per training, logs of instellingen: het klimtempo en de testtempo's lopen alle logs door.
   const trainingTarget = useMemo(
     () => {
-      const base = walk ?? routeTarget({ template, date, program, logs: sessionLogs, testPace: pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces?.easy, bodyKg: loadBodyKg(settings), ...(modalityKey ? { modalityKey } : {}), runOver: settings.routeRunOver });
+      const base = walk ?? routeTarget({ template, date, program, logs: sessionLogs, testPace: pacesFromLogs(sessionLogs, judgmentOptions(settings, allTemplates)).paces?.easy, bodyKg: loadBodyKg(settings), ...(modalityKey ? { modalityKey } : {}), runOver: settings.routeRunOver });
       // Een looptraining krijgt zijn grens van routeTarget; Wandeling plannen (walk) is een wandeling en houdt de zijne.
       // Rondje: de ruimte in de lengte en het dubbel lopen (besluit 2026-12-01-echte-lus.md), voor lopen en wandelen.
       return { ...base, ...(settings.routeLoopBand !== undefined ? { loopBand: settings.routeLoopBand } : {}), ...(settings.routeLoopRepeat !== undefined ? { loopRepeat: settings.routeLoopRepeat } : {}) };
@@ -268,7 +268,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
 
   const paceSecKm = useMemo(
     () => (walk || !template || walkKind(template) ? undefined : runPaceSecKm(sessionLogs, template.id, date, pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces?.easy)),
-    [walk, template, date, sessionLogs, settings],
+    [walk, template, date, sessionLogs, settings, allTemplates],
   );
 
   useEffect(() => {

@@ -21,7 +21,7 @@ export function useRaceDay(goalId?: string): RaceDayView | undefined {
     forecast: weather.forecast,
     weatherPlace: !!weather.place,
     expectedMinutes: (km) => {
-      const time = expectedRaceTime(sessionLogs, today, km, { judgments: settings.testJudgments, ask: settings.askDoubtTest !== false });
+      const time = expectedRaceTime(sessionLogs, today, km, { judgments: settings.testJudgments, ask: settings.askDoubtTest !== false, templates });
       return time.status === 'ok' ? time.minutes : undefined;
     },
   }), [settings, goalId, trainingGoals, sessionLogs, plannedSessions, templates, weather.forecast, weather.place, today]);

@@ -38,12 +38,12 @@ export function useBriefingView(sources: BriefingSources): BriefingView | undefi
 // De bronnen los van het rekenen: de Briefing zelf rekent een tweede keer met het weer van de gekozen
 // plek (engine/placeWeather.ts), want die plek is pas bekend na de regie van de route.
 export function useBriefingInput({ template, session, date, program, storedPlace }: BriefingSources): BriefingInput {
-  const { settings, sessionLogs, weather, leavePeriods } = useAppData();
+  const { settings, sessionLogs, weather, leavePeriods, templates } = useAppData();
   const [now] = useState(() => new Date());
   const { watchLink, watchSource } = useWatchLink();
   const { statusOf, ready } = useWatchStatuses();
   const guide = useTrainingGuide(template.id);
-  const paces = pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces;
+  const paces = pacesFromLogs(sessionLogs, judgmentOptions(settings, templates)).paces;
   return {
     template,
     session,

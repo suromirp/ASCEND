@@ -12,7 +12,7 @@ export function usePaceCurve() {
   const today = todayISO();
   return useMemo(() => {
     if (!on) return undefined;
-    const { paces } = pacesFromLogs(sessionLogs, judgmentOptions(settings));
+    const { paces } = pacesFromLogs(sessionLogs, judgmentOptions(settings, templates));
     return paceCurve(sessionLogs, paces?.test, today, templates);
   }, [on, sessionLogs, settings, today, templates]);
 }

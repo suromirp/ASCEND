@@ -59,7 +59,7 @@ function testRetryAdvice(inputs: AdviceInputs, templateById: Map<string, Session
   const test = templateById.get(TEST_RUN_ID);
   if (!test) return [];
   const today = inputs.asOf;
-  const counted = countedTests(inputs.logs, { judgments: inputs.testJudgments, ask: inputs.askDoubtTest });
+  const counted = countedTests(inputs.logs, { judgments: inputs.testJudgments, ask: inputs.askDoubtTest, templates: inputs.templates });
   const last = [...counted.tests, ...counted.waiting, ...counted.ignored].sort((a, b) => a.date.localeCompare(b.date)).at(-1);
   if (!last || counted.ignored.includes(last) || daysBetween(last.date, today) > RETRY_WINDOW_DAYS || daysBetween(last.date, today) < 0) return [];
   const stops = last.basis === 'effort' && manyStops(last);
