@@ -99,6 +99,8 @@ function testRetryAdvice(inputs: AdviceInputs, templateById: Map<string, Session
 
   const was = stops
     ? `Je testloop van ${formatWeekdayDateNL(last.date)} had ${(last.stoppedSec ?? 0) > 60 ? `${stoppedTime(last.stoppedSec ?? 0)} stilstand` : `${last.stops} keer stilstand`}, dus hij is iets te gunstig.`
+    : last.doubt === 'fast'
+    ? `Je testloop van ${formatWeekdayDateNL(last.date)} was onwaarschijnlijk snel voor je gewone lopen en wacht nog op je antwoord, dus hij telt nog niet mee.`
     : `Je testloop van ${formatWeekdayDateNL(last.date)} was duidelijk trager dan je vorige en wacht nog op je antwoord, dus hij telt nog niet mee.`;
   const longDay = weekdayLongNL(last.date);
   const dayName = `${longDay.charAt(0).toUpperCase()}${longDay.slice(1)}`;
@@ -106,7 +108,7 @@ function testRetryAdvice(inputs: AdviceInputs, templateById: Map<string, Session
   const dayLabel = `${shortDay.charAt(0).toUpperCase()}${shortDay.slice(1)}`;
   const brief = stops
     ? `${dayLabel}: ${(last.stoppedSec ?? 0) > 60 ? stoppedTime(last.stoppedSec ?? 0) : `${last.stops} keer`} stilgestaan`
-    : `${dayName} trager dan je vorige, wacht op je antwoord`;
+    : `${dayName} ${last.doubt === 'fast' ? 'onwaarschijnlijk snel' : 'trager dan je vorige'}, wacht op je antwoord`;
   const tip = stops ? 'Kies een route zonder stoplichten en zet auto-pauze uit.' : 'Zorg dat je die dag uitgerust aan de start staat.';
   const why = 'De testloop is het meetpunt voor je tempo\'s en je voorspelde tijd. Een test met veel stilstaan of een dag die niet klopte geeft een tempo dat niet helemaal van jou is. Eén nieuwe poging op de plek van je eerstvolgende harde loop kost geen extra belasting: je traint niet meer, alleen anders. De keuze valt op de dag die het minst verandert. Staat er een zware beendag of de lange duurloop in de weg, dan schuift die mee naar een dag waar hij past, in hetzelfde voorstel. Wat jij zelf vastzette, schuift of vervalt alleen met jouw Akkoord, met de naam erbij. Eerst een voorstel, pas na Akkoord verandert er iets.';
   const nameOf = (x: PlannedSession) => templateById.get(x.templateId)?.name ?? 'Training';
@@ -179,6 +181,8 @@ function retryAgainAdvice(inputs: AdviceInputs, templateById: Map<string, Sessio
   const shortDay = formatShortDayNL(row.scheduledDate);
   const was = stops
     ? `Je testloop van ${formatWeekdayDateNL(last.date)} had ${(last.stoppedSec ?? 0) > 60 ? `${stoppedTime(last.stoppedSec ?? 0)} stilstand` : `${last.stops} keer stilstand`}, dus hij is iets te gunstig.`
+    : last.doubt === 'fast'
+    ? `Je testloop van ${formatWeekdayDateNL(last.date)} was onwaarschijnlijk snel voor je gewone lopen en wacht nog op je antwoord, dus hij telt nog niet mee.`
     : `Je testloop van ${formatWeekdayDateNL(last.date)} was duidelijk trager dan je vorige en wacht nog op je antwoord, dus hij telt nog niet mee.`;
   const lead = `${was} De herkansing van ${when} ging niet door.`;
   const tip = stops ? 'Kies een route zonder stoplichten en zet auto-pauze uit.' : 'Zorg dat je die dag uitgerust aan de start staat.';
