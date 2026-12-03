@@ -182,7 +182,7 @@ function GeneralLogger({
   const guide = useTrainingGuide(template.id);
   const trainingDate = scheduledDate ?? today;
   // Je tempo (tempo en intervallen): uit je laatste testloop, onder de stappen, tenzij de kerngetallen het al noemen.
-  const paceRaw = paceLine(template.id, pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces);
+  const paceRaw = paceLine(template.id, pacesFromLogs(sessionLogs, judgmentOptions(settings, templates)).paces);
   const myPace = paceRaw && !brief.facts.some((f) => /per km|\/km/.test(`${f.value} ${f.label}`)) ? paceRaw : undefined;
   // Waar kun je dit doen? (de pagina Trainingsplekken): dezelfde voorwaarde als het oude Info-blad.
   // Buiten of niet: dezelfde regel als de Briefing. Zonder gekozen plek geldt buiten.

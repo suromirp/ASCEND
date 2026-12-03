@@ -16,7 +16,7 @@
 // docs/beslissingen/2026-10-27-run-in-detail-gegevens.md). One log at a time: background
 // jobs run after each other.
 
-import { ActivityStreamsRepo, getDB, SessionLogsRepo, SettingsRepo } from './database';
+import { ActivityStreamsRepo, getDB, SessionLogsRepo, SessionTemplatesRepo, SettingsRepo } from './database';
 import type { ActivityDetail } from '../models/activityDetail';
 import type { BestEffort, SessionLog } from '../models/training';
 import type { RunDetail } from '../models/runDetail';
@@ -134,6 +134,7 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions): Pr
   const settings = await SettingsRepo.get();
   const needs = needsOf(log, { keepStreams: settings.keepStreams !== false, streamsFresh: await streamsAreFresh(log), retry: !failedThisSession.has(log.id), today: options.today ?? todayISO() });
   if (!anyNeed(needs)) return 'skipped';
+  const templates = await SessionTemplatesRepo.getAll();
   const connection = await getConnection();
   if (!connection) return 'skipped';
 
@@ -179,7 +180,7 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions): Pr
           // that changes no pace, otherwise it waits for Akkoord in the log sheet.
           const cand: BestEffort = { ...bestEffort, prevMinutes: cur.minutes };
           const logs = (await SessionLogsRepo.getAll()).map((l) => (l.id === log.id ? { ...l, bestEffortReread: cand } : l));
-          if (mayAcceptAtOnce(logs, settings, log.id, false)) {
+          if (mayAcceptAtOnce(logs, settings, log.id, false, templates)) {
             bestEffort = { ...bestEffort, accepted: true };
             supersede = true;
           } else {
@@ -192,7 +193,7 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions): Pr
           // A new test counts at once (not when it has stops and runs faster than the whole run, and
           // changes a pace); an older one only when no pace changes, else it waits for Akkoord.
           const fresh = effortFreshAllowed(bestEffort, options.fresh === true, logKm, logMinutes);
-          if (mayAcceptAtOnce(logs, settings, log.id, fresh)) bestEffort = { ...bestEffort, accepted: true };
+          if (mayAcceptAtOnce(logs, settings, log.id, fresh, templates)) bestEffort = { ...bestEffort, accepted: true };
         }
       } else {
         tried = effortTried(logKm, logMinutes);

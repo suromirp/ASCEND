@@ -13,7 +13,7 @@ import { BackupMessageError } from './backupMessage';
 import { clearForgeSessions } from '../utils/forgeSessionStore';
 import { buildBackupEnvelope } from './backupExport';
 import { normalizeBackupToCurrentModel } from './backupNormalize';
-import { defaultActionsForMode, mergeSettingsHistory, type ResolvedListCategory } from './backupMerge';
+import { defaultActionsForMode, settingsAfterFullRestore, type ResolvedListCategory } from './backupMerge';
 import { DEFAULT_SETTINGS, type AppSettings } from './databaseSettings';
 import { SKILL_GOALS_KEY } from './skillGoals';
 import { SAVED_ROUTES_KEY } from './places';
@@ -152,7 +152,7 @@ export async function applyImportPlan(backup: NormalizedBackupData, plan: Import
   const settingsWrite = resolved.settings && effective.app_settings === 'replace' && backup.settings
     ? (stored: unknown): AppSettings => {
       const now: AppSettings = { ...DEFAULT_SETTINGS, ...(stored as Partial<AppSettings> | undefined) };
-      const next: AppSettings = { ...now, ...mergeSettingsHistory(now, backup.settings) };
+      const next: AppSettings = settingsAfterFullRestore(now, backup.settings);
       // "Laatste back-up" and its list belong to the device and travel as a pair: the time inside the
       // file is that of the back-up before it, so it is never copied over. Read here, at the moment of
       // writing (docs/beslissingen/2026-11-20-backup-terugzetten.md). A pre-import copy carries its own

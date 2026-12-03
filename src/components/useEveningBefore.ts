@@ -77,10 +77,10 @@ function useEveningPlaceWeather(now: Date, enabled: boolean): EveningInput['plac
 // De bronnen voor een moment: nu voor de kaart, het moment van de melding voor de melding.
 // `placeOn`: alleen dan wordt de onthouden plek gelezen en zijn weer opgehaald (de kaart of melding staat aan).
 export function useEveningInput(now: Date, placeOn = true): EveningInput {
-  const { plannedSessions, sessionLogs, templateById, program, leavePeriods, settings, weather } = useAppData();
+  const { plannedSessions, sessionLogs, templates, templateById, program, leavePeriods, settings, weather } = useAppData();
   const { statusOf, ready } = useWatchStatuses();
   const trainingPlaces = useTrainingPlaces();
-  const easyPace = useMemo(() => pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces?.easy, [sessionLogs, settings]);
+  const easyPace = useMemo(() => pacesFromLogs(sessionLogs, judgmentOptions(settings, templates)).paces?.easy, [sessionLogs, settings, templates]);
   const placeWeather = useEveningPlaceWeather(now, placeOn && resolveEveningBefore(settings).on);
   return {
     placeWeather,

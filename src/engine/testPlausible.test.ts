@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { countedTests, FAST_TEST_PACE_RATIO } from './racePrediction';
 import { formatPace, racePaces } from './racePaces';
-import { pacesFromLogs, testState } from './testJudgment';
+import { pacesFromLogs, testState, pendingTestLine, judgmentOptions } from './testJudgment';
 import type { SessionLog } from '../models/training';
 
 const log = (id: string, templateId: string, date: string, km: number, minutes: number): SessionLog => ({
@@ -130,5 +130,24 @@ describe('the fast side only holds a test against steady runs (I-298, Warden)', 
   it('a bike ride logged as the test (5 km in 9:00) is still held', () => {
     const logs = [run('r1', '2026-12-04', 5, 30), run('r2', '2026-12-08', 6, 37), run('r3', '2026-12-13', 8, 48), testRun('t', '2026-12-17', 5, 9)];
     expect(countedTests(logs, {}).pending?.doubt).toBe('fast');
+  });
+});
+
+describe('own templates drop out of the steady yardstick too (I-303)', () => {
+  // Three own walk-jog templates (nagemaakt) at 9:00/km; a real 5 km in 26:00 is faster than 0,6 of that.
+  const own = [{ id: 'tpl_eigen_a', roles: ['start_only'] as const }, { id: 'tpl_eigen_b', roles: ['start_only'] as const }, { id: 'tpl_eigen_c', roles: ['start_only'] as const }];
+  const logs = [kind('tpl_eigen_a', 'o1', '2026-12-04', 4, 36), kind('tpl_eigen_b', 'o2', '2026-12-08', 4, 36), kind('tpl_eigen_c', 'o3', '2026-12-13', 5, 45), testRun('t', '2026-12-17', 5, 26)];
+  it('without the templates the unknown ids look like steady runs and hold the test', () => {
+    expect(countedTests(logs, {}).pending?.doubt).toBe('fast');
+  });
+  it('with the templates the three own walk-jog runs no longer hold a real 5 km under 27:00', () => {
+    const counted = countedTests(logs, { templates: own });
+    expect(counted.pending).toBeUndefined();
+    expect(counted.tests.map((t) => t.logId)).toEqual(['t']);
+  });
+  it('the settings route knows the templates too: judgmentOptions and the quiet line on Vandaag', () => {
+    expect(pendingTestLine(logs, undefined)?.logId).toBe('t');
+    expect(pendingTestLine(logs, undefined, own)).toBeUndefined();
+    expect(countedTests(logs, judgmentOptions(undefined, own)).tests.map((t) => t.logId)).toEqual(['t']);
   });
 });

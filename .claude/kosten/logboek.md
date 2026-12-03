@@ -816,3 +816,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-03 | Sherpa doel afsluiten (stap 0 en fase 1) | Sherpa | opus | onbekend, veel tools | lang, met contextwissel | blad, rij Vandaag, Eerder, schema 7 |
 | 2026-12-03 | Sherpa Forge slim stap 3 | Sherpa | opus | ca. 400k, 110 tools | 95 min | slim achter schakelaar |
 | 2026-12-03 | Sherpa doel afsluiten fase 2 (herstel in de planner) | Sherpa | opus | onbekend, veel tools | lang, met contextwissel | I-306 t/m I-308, golden F en G, weekcontrole niet meer op willekeurig id |
+| 2026-12-03 | Sherpa kleine fixes r9 (I-303, I-305) | Sherpa | sonnet | onbekend, ca. 45 tools | ca. 20 min | sjablonen in Klopt dit?, volledig herstellen naar advies |

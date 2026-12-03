@@ -33,7 +33,7 @@ async function readSnapshot(): Promise<Snapshot | null> {
 }
 
 export function useWatchStatuses(): { statusOf: (session: PlannedSession, template: SessionTemplate) => WatchStatus; ready: boolean; reload: () => Promise<void> } {
-  const { sessionLogs, plannedSessions, program, settings } = useAppData();
+  const { sessionLogs, plannedSessions, program, settings, templates } = useAppData();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   // De keuze Waar train je? per training: dezelfde die het versturen leest, anders klopt de stand niet.
   const places = useTrainingPlaces();
@@ -58,7 +58,7 @@ export function useWatchStatuses(): { statusOf: (session: PlannedSession, templa
     };
   }, []);
 
-  const paces = useMemo(() => pacesFromLogs(sessionLogs, judgmentOptions(settings)).paces, [sessionLogs, settings]);
+  const paces = useMemo(() => pacesFromLogs(sessionLogs, judgmentOptions(settings, templates)).paces, [sessionLogs, settings, templates]);
   const logged = useMemo(() => new Set(sessionLogs.map((l) => l.plannedSessionId).filter((id): id is string => !!id)), [sessionLogs]);
   // De korte test: dezelfde regel als het versturen (storage/watchWorkouts.ts), anders klopt de stand niet.
   const today = todayISO();
