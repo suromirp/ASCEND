@@ -7,16 +7,15 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-302. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-305. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+- [I-305] (3 december, Sherpa ronde 8) Volledig herstellen van een oude back-up laat elke instelling die in die back-up ontbreekt op de huidige waarde staan (`{...now, ...incoming}`); alleen forgeMode en strengthAim worden nu teruggezet. Nagaan of een ontbrekend veld bij volledig herstellen het advies moet worden.
+- [I-304] (3 december, Sherpa ronde 8, rest Forge slim stap 3) Nog niet in slimTargets: K1 (benen naar 6 bij drie of meer beenzware duurdagen; de engine telt die dagen nog niet, legLoadOf zit in useMuscleWeek), bovenrug met voorrang naar 6, de maxima uit het onderzoek. Ook: focus wordt nog nergens gelezen, redenteksten 14.4 en de instelling Als het niet past ontbreken.
+- [I-303] (3 december, Warden ronde 8, rest I-298) De snelle Klopt dit?-toets herkent eigen sjablonen niet (idHasRole zonder templates in racePrediction/countedTests): drie eigen loop-wandelloops op 9:00/km of trager kunnen een echte 5 km onder 27:00 nog laten vasthouden. Sjablonen meegeven.
 - [I-302] (3 december, Lookout en Pathfinder ronde 7, Mag, voor fase 2 Week per spier) Amberstip op elke gat-rij valt te veel op (kleiner of alleen op de groepskop); balk toont gedaan tegen doel terwijl gepland al gevuld is (overwegen "0 + 3 / 10"); geen gat-voorstel in een week die al vol is; rij "Kracht per spier" heet in het blad "Week per spier"; 11 rijen is 3 schermen op 360 px.
-- [I-300] (3 december, Lookout ronde 6, Mag) In het detailblad van een test die op "Klopt dit?" wacht staat nog "Telt mee voor Algemene conditie". Dat spreekt "Tot je antwoordt telt hij niet" tegen; dit bericht pas tonen na het antwoord.
 - [I-301] (3 december, Warden ronde 6) Bij een 5 km-test trager dan ongeveer 40 minuten loopt de Rustige loop voorbij 10:00 per km, waar de app een loop als wandeling leest (activityFit.ts). Nagaan of de wandelgrens voor zo iemand moet meeschuiven.
 - [I-296] (3 december, Sherpa I-245) De start vraagt geen huidig loopvolume of vaste loopdagen. Een gevorderde loper begint daardoor op een te laag weekvolume. Advies: twee profielvragen bij de start (km per week nu, loopdagen), standaard leeg.
 - [I-297] (3 december, Sherpa I-245) Bij 4 dagen met kracht krijgt een loper maar 2 loopdagen, en een 4e loopdag verschijnt maar in de helft van de weken. Nagaan of de verdeling bij 4 dagen beter kan; altijd als voorstel.
-- [I-298] (3 december, Sherpa I-249) De toets "test niet sneller dan je gewone lopen" kijkt alleen naar de trage kant. Een onwaarschijnlijk snelle test (verkeerde afstand, fiets) telt nog stil mee. Zelfde vraag "Klopt dit?" aan de snelle kant overwegen.
 - [I-295] (2 december, eigenaar) Soorten krachtschema's kiezen en bladeren. Eigenaar: verschillende soorten workouts kunnen selecteren, advies op het aantal dagen dat je kiest ("je kan beter dit doen"), en door schema's heen kunnen bladeren. Nu is de split-keuze in StrengthProgramWizard alleen een label (`utils/splitLabel.ts`): de oefeningen blijven de vier vaste sessies uit `data/defaultProgram.ts`. Advies: bouwen bovenop I-240 (Forge stelt sessies samen uit regels; een split is dan een set regels), niet als losse catalogus vaste schema's. Advies per dagen: 2 hele lichaam, 3 hele lichaam, 4 boven/onder, 5-6 duwen/trekken/benen of boven/onder plus; altijd als voorstel met Akkoord. Samen met I-238 en I-240 vervolg in ronde 6 (Forge slim), opus.
-- [I-293] (2 december, Warden ronde 5, rest van I-291) Het blad Zo train je (TrainingGuideSheet, via SessionHeader) toont nog `template.exercises.length` ("7 oefeningen") waar kaart en Forge er 3 tonen; geef het `forgeShownCount` mee. Ook: de kaart rekent met de volle variant zonder concept.
-- [I-294] (2 december, Warden ronde 5, rest van I-290) ProposalSheet rekent met het programma van voor Akkoord; geef `pending.plan.input.program` mee, zodat een verschoven rij bij een nieuw programma dezelfde minuten toont als Week erna.
 - [I-285] (2 december, Sherpa ronde 4, rest van I-254) Oefeningnamen in Forge en Ruilen zijn grotendeels Engels (161 oefeningen in data/exercises.ts, Nederlandse aliassen bestaan). Vertalen als eigen opdracht; zoeken op oude naam moet blijven werken.
 - [I-284] (2 december, Sherpa ronde 4, rest van I-246, keuze eigenaar) "10 km zonder wandelen" en "800 hoogtemeter" als doel: elk doel is nu een gebeurtenis met datum; een prestatiedoel zonder datum vraagt een nieuwe doelsoort, voortgang en planner. Advies: nu niet bouwen; wie het wil kiest een wedstrijd of trailrun met een eigen datum. Zonder antwoord geldt het advies.
 - [I-283] (2 december, Lookout ronde 3, Mag) Lichaam-kaart "Hoe voelt je lijf? Je meldde pijn aan je knie" blijft staan na antwoord op de ochtendvraag en het pijnvoorstel. Overwegen hem na een antwoord die dag zachter of weg te laten.
@@ -27,7 +26,6 @@ Hoogste code: I-302. Een nieuw punt krijgt het volgende nummer (zet het getal hi
 - [I-278] (2 december, Warden ronde 2 dec, Mag) Het krachtdeel van I-247 (inhoud passend maken binnen de tijd, niet alleen begrenzen) hoort bij I-240.
 - [I-277] (2 december, Warden ronde 2 dec, Mag) I-265 vervolg: bij een schouderklacht Matig of erger staat nu een hint met Ruilen in Forge; een voorstel voor een lichtere krachtvariant is niet gebouwd.
 - [I-276] (2 december, Warden ronde 2 dec, Mag) Rondje: een "echte lus" met tot 25 procent dubbel gelopen stuk wint van een schone lus die 11 procent te lang is. Overwegen de grens voor dubbel strenger te maken.
-- [I-275] (2 december, Lookout ronde 2 dec, Mag) Forge: een klacht Ernstig ziet er in de hint hetzelfde uit als Matig (`ExerciseBlock.tsx`). Ernstig hoort duidelijker te zijn.
 - [I-259] (1 december, testpersoon gevorderde lifter, tak claude/test-forge-gevorderd) Geen bewuste rustweek: een week niet trainen heet gemist ("0 van de 5 trainingen", inhalen), er is geen knop Rustweek nemen en na de pauze start Forge gewoon op het oude gewicht. Verwant I-240 (blok met looptijd).
 - [I-257] (1 december, testpersoon gevorderde lifter, tak claude/test-forge-gevorderd) Golven bereiken Forge niet: in Week 4 van 4 van de golf dezelfde sets en gewichten, twaalf weken vlak volume. Twee tellingen naast elkaar (Week 1 van 4 van je golf en week 1 van 16). Bloklengte invullen verandert het voorstel niet. Progressie vraagt de top van de range in alle sets; in twaalf weken niet boven 77,5 kg bij een doel van 100 kg (twijfel: deels door het script). Meenemen in I-240.
 - [I-253] (1 december, testpersonen, bundel van vijf rapporten op de testtakken) Na de race geen afsluiting van het doel: direct golven naast een Bergtocht van 130 minuten; vijf dagen voor de race "Herstelloop, je wedstrijd is net achter de rug"; racedag met label "Dag voor je tocht". Verwant I-29.
@@ -71,6 +69,11 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-298] De toets "test niet sneller dan je gewone lopen" kijkt alleen naar de trage kant (03 december, 44c4dec)
+- [I-275] Forge (03 december, 44c4dec)
+- [I-300] In het detailblad van een test die op "Klopt dit?" wacht staat nog "Telt mee voor Algemene conditie" (03 december, 44c4dec)
+- [I-294] ProposalSheet rekent met het programma van voor Akkoord; geef pending.plan.input.program mee, zodat… (03 december, 44c4dec)
+- [I-293] Het blad Zo train je toont nog template.exercises.length waar kaart en Forge er 3 tonen; geef het… (03 december, 44c4dec)
 - [I-299] Rest uit de review van muscleBudget.ts (03 december, f27ac77)
 - [I-250] Ziek: koorts of neus-of-keel haalt alleen vandaag en morgen weg, latere dagen staan nog als… (03 december, f27ac77)
 - [I-249] Testtempo's zonder controle (03 december, efa992d)

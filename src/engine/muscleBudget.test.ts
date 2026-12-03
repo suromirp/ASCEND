@@ -99,6 +99,17 @@ describe('slotValue, sessionValue en weekValue', () => {
 });
 
 describe('trimByBudget', () => {
+  it('keep is de gelijkspelbreker: bij gelijke vulgraad gaat eerst een set zonder keep (Warden ronde 8)', () => {
+    const squat = legsA.find((x) => x.priority === 'core')!;
+    const first = { ...squat, sets: 3, setTargets: undefined };
+    const second = { ...squat, sets: 3, setTargets: undefined };
+    const args = { slots: [first, second], maxSets: 5, targets: referenceTargets(), weekSoFar: all(0) };
+    // Zonder keep gaat bij gelijke stand de achterste (I3).
+    expect(trimByBudget(args).slots.map((x) => x.sets)).toEqual([3, 2]);
+    expect(trimByBudget({ ...args, keep: (x) => x === second }).slots.map((x) => x.sets)).toEqual([2, 3]);
+    expect(trimByBudget({ ...args, keep: (x) => x === first }).slots.map((x) => x.sets)).toEqual([3, 2]);
+  });
+
   // De eigenaar zonder directe armen: de rest van de week is Bovenlichaam B zonder extra's plus Benen A, de doelen zijn
   // de richtdoelen (doelspieren 10, meelifters 0). Met curl en pushdown halen de armen 10, zonder 7.
   const rest = weekValue([withoutOptional(upperB), legsA]);

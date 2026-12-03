@@ -73,6 +73,19 @@ describe('TEST-RETRY: a new attempt after a test with a lot of standing still', 
     expect(retry({ logs: [earlier, slow], testJudgments: [{ logId: 'log-test', verdict: 'counts', date: '2026-10-28' }] })).toBeUndefined();
   });
 
+  it('names the right reason and tip for a test that was unlikely fast or not faster than your runs (I-298)', () => {
+    const run = (id: string, date: string, minutes: number) => ({ ...testLog(), id, templateId: 'tpl_easy_run', completedDate: date, completedAt: `${date}T10:00:00Z`, bestEffort: undefined, durationMinutes: minutes, cardioData: { durationMinutes: minutes, distanceKm: 5, source: 'manual' as const } }) as SessionLog;
+    const runs = [run('r1', '2026-12-04', 30), run('r2', '2026-12-08', 31), run('r3', '2026-12-13', 32)];
+    const test = (minutes: number) => ({ ...testLog(undefined, '2026-12-17'), bestEffort: undefined, durationMinutes: minutes, cardioData: { durationMinutes: minutes, distanceKm: 5, source: 'manual' as const } }) as SessionLog;
+    const at = { asOf: '2026-12-18', plannedSessions: [planned('hills', 'tpl_hill_intervals', '2026-12-24', '2026-12-21')] };
+    const fast = retry({ ...at, logs: [...runs, test(9)] })!;
+    expect(fast.effect).toContain('onwaarschijnlijk snel');
+    expect(JSON.stringify(fast)).toContain('Controleer de afstand en de tijd in je log.');
+    const slow = retry({ ...at, logs: [...runs, test(40)] })!;
+    expect(slow.effect).toContain('niet sneller dan je gewone lopen');
+    expect(JSON.stringify(slow)).not.toContain('Controleer de afstand');
+  });
+
   it('stays quiet when the last test is older than 21 days', () => {
     expect(retry({ asOf: '2026-11-18' })).toBeUndefined();
   });

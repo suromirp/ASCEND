@@ -395,6 +395,24 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Wanneer niet', text: 'als je ziek bent of opbouwt, op een dag zonder sportschool, op vakantie of een tocht, in een week met een tocht, test of wedstrijd, in een rustige week, met krachttraining uit en als Forge de training lichter maakt.' },
     ],
   },
+  'forge-slim': {
+    title: 'Inkorten',
+    lead: 'Heb je een grens bij Hoogstens per krachttraining, dan maakt Forge een te lange training korter. Hier kies je hoe.',
+    points: [
+      { head: 'Vast', text: 'het advies: eerst gaan sets extra en bijwerk weg, de kern blijft. Zoals altijd.' },
+      { head: 'Slim', text: 'eerst gaan sets weg van spieren die deze week al genoeg kregen. Elke oefening houdt minstens twee sets, een spier zakt niet onder zijn minimum als het past, en geen spier krijgt meer dan tien sets in één training. De korte versie houdt evenveel sets als zonder extra, en kiest ook op vulgraad welke.' },
+      { head: 'Alleen vandaag', text: 'Forge kort alleen in binnen je eigen grens. Je planning en je logboek blijven zoals ze zijn.' },
+    ],
+  },
+  'forge-doel': {
+    title: 'Waar train je kracht voor',
+    lead: 'Bij Slim rekent Forge met een aantal sets per spier per week. Je doel bepaalt hoeveel.',
+    points: [
+      { head: 'Spiermassa en uiterlijk', text: 'het advies: genoeg sets voor groei bij elke spier.' },
+      { head: 'Kracht', text: 'iets minder sets per spier, het zware werk telt het meest.' },
+      { head: 'Lopen en bergen', text: 'benen en kuiten op kracht, bovenlichaam op onderhoud, zodat er tijd en fris been overblijft voor lopen.' },
+    ],
+  },
   'forge-soort': {
     title: 'Calisthenics per training',
     lead: 'Per krachttraining kies je kracht met gewicht, calisthenics met je eigen gewicht, of samen.',

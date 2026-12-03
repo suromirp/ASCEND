@@ -38,10 +38,13 @@ export function afterRunMoment({ log, logs, judgment, advice, strengthExternal }
   const isTest = log.templateId === TEST_TEMPLATE_ID;
   const paces = isTest ? pacesFromLogs(logs, judgment).paces : undefined;
   const meaning = paces && paces.test.logId === log.id ? testMeaning(paces) : undefined;
-  const testLogId = isTest && testState(logs, judgment, log.id) ? log.id : undefined;
+  const state = isTest ? testState(logs, judgment, log.id) : undefined;
+  const testLogId = state ? log.id : undefined;
+  // Een test die op Klopt dit? wacht telt nog niet: Telt mee voor komt pas na het antwoord (I-300).
+  const awaiting = state?.standing === 'pending' || state?.standing === 'held';
   const seen = new Set<string>();
   const evidence = extractEvidenceFromLogs([log]).filter((e) => (seen.has(keyId(e.key)) ? false : (seen.add(keyId(e.key)), true)));
-  const countedLines = log.type === 'strength' && strengthExternal ? [] : evidence.map((e) => `${capabilityKeyLabel(e.key)}: ${formatCapabilityValue(e.measured)}`);
+  const countedLines = awaiting || (log.type === 'strength' && strengthExternal) ? [] : evidence.map((e) => `${capabilityKeyLabel(e.key)}: ${formatCapabilityValue(e.measured)}`);
   return {
     testLogId,
     meaning,

@@ -730,6 +730,10 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: forge.stepProposal };
     case 'forge-ijkset':
       return { value: choiceShort('ijkset', forge.calibrationMode), dim: forge.calibrationMode === 'uit' };
+    case 'forge-slim':
+      return { value: choiceShort('forgeModus', forge.forgeMode) };
+    case 'forge-doel':
+      return { value: choiceShort('krachtDoel', forge.strengthAim) };
     case 'forge-kent-je':
       return { checked: forge.knowsYou };
     case 'forge-soort': {
