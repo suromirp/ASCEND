@@ -16,6 +16,7 @@ const TRIGGER_LABEL: Record<EngineEvent, string> = {
   goal_changed: 'Doel aangepast',
   goal_removed: 'Doel verwijderd',
   goal_paused: 'Doel gepauzeerd',
+  goal_closed: 'Doel afgesloten',
   strategy_changed: 'Instelling gewijzigd',
   goal_priority_changed: 'Doelprioriteit',
   session_completed: 'Training gelogd',

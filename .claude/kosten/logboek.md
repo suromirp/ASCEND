@@ -813,4 +813,5 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-03 | Warden ronde 7 (stap 2 ROOD, hersteld) | Warden | opus | 330k, 42 tools | 21 min | gedaan plus gepland |
 | 2026-12-03 | Lookout ronde 7 (groen) | Lookout | sonnet | 119k, 32 tools | 8 min | 360 tot 412 px |
 | 2026-12-03 | Pathfinder ronde 7 (2 Moet, hersteld) | Pathfinder | fable | 123k, 17 tools | 3 min | tekst onder oordeel |
+| 2026-12-03 | Sherpa doel afsluiten (stap 0 en fase 1) | Sherpa | opus | onbekend, veel tools | lang, met contextwissel | blad, rij Vandaag, Eerder, schema 7 |
 | 2026-12-03 | Sherpa Forge slim stap 3 | Sherpa | opus | ca. 400k, 110 tools | 95 min | slim achter schakelaar |

@@ -43,7 +43,9 @@ import type { AppSettings } from './database';
 // 6 (I-63): the same payload (version 5), written smaller: texts that repeat in proposals as a reference to
 // `proposalTexts` (storage/migrationsCompact.ts) and one record per line (storage/backupFile.ts). An older app
 // says "werk de app bij" instead of reading a reference as a text.
-export const CURRENT_BACKUP_SCHEMA_VERSION = 6;
+// 7 (Doel afsluiten, 2026-12-03): een doel kan een afsluiting dragen (TrainingGoal.closing, engine/goalClosing.ts).
+// Dezelfde payload (version 5); een ouder bestand heeft het veld niet en leest zoals eerst (storage/migrations.ts).
+export const CURRENT_BACKUP_SCHEMA_VERSION = 7;
 
 interface AscendBackupPayloadV1 {
   version: 1;

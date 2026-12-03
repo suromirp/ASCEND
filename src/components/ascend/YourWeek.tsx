@@ -33,7 +33,7 @@ export function YourWeekCard({ week, onOpen }: { week: YourWeek; onOpen: () => v
           <p className="text-base font-semibold tabular-nums" style={{ color: 'var(--color-ink)' }}>{week.minutesLine}</p>
           {week.strengthLine && <p className="text-sm tabular-nums" style={{ color: 'var(--color-ink)' }}>{week.strengthLine}</p>}
           {week.waveLine && <p className="mt-1 text-sm" style={{ color: 'var(--color-ink-dim)' }}>{week.waveLine}</p>}
-          <p className="mt-1 text-sm" style={{ color: 'var(--color-ink-dim)' }}>{week.remainingLine}</p>
+          {week.remainingLine && <p className="mt-1 text-sm" style={{ color: 'var(--color-ink-dim)' }}>{week.remainingLine}</p>}
         </div>
       </button>
     </Card>
@@ -58,7 +58,7 @@ export function YourWeekSheet({ week, onClose }: { week: YourWeek; onClose: () =
           <div className="min-w-0">
             <p className="text-base font-semibold tabular-nums" style={{ color: 'var(--color-ink)' }}>{week.minutesLine}</p>
             {week.strengthLine && <p className="text-sm tabular-nums" style={{ color: 'var(--color-ink)' }}>{week.strengthLine}</p>}
-            <p className="mt-1 text-sm" style={{ color: 'var(--color-ink-dim)' }}>{week.remainingLine}</p>
+            {week.remainingLine && <p className="mt-1 text-sm" style={{ color: 'var(--color-ink-dim)' }}>{week.remainingLine}</p>}
           </div>
         </div>
 

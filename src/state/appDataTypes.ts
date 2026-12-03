@@ -4,7 +4,7 @@ import type { SportRestOffer } from '../engine/sportRestOffer';
 import type { Program } from '../models/program';
 import type { WeekReplanPlan } from '../storage/weekReplan';
 import type { PlannedSession, SessionLog, SessionTemplate, SessionVariant } from '../models/training';
-import type { TrainingGoal, GoalMilestone, GoalMilestoneProgress, GoalPriority } from '../models/goals';
+import type { TrainingGoal, GoalMilestone, GoalMilestoneProgress, GoalPriority, GoalClosing, GoalClosingOutcome } from '../models/goals';
 import type { InjuryNote } from '../models/injury';
 import type { CapabilityEvidence } from '../models/capability';
 import type { StrengthProgramStrategy, StrengthProgramRecommendation } from '../models/strengthProgram';
@@ -40,6 +40,15 @@ import type { WeekNotice } from '../engine/weekFixProposal';
 import type { StoredResponse } from '../engine/learning';
 import type { BackupOutcome } from '../engine/manualBackup';
 
+
+// Doel afsluiten als voorstel (state/horizonActions.ts#planGoalChange): de afsluiting, en wat Daarna meebrengt
+// (Fit blijven: de richting met zijn instellingen, het krachtblok en de regels van het voorstel).
+export interface GoalCloseChange {
+  closing: GoalClosing;
+  settings?: Partial<AppSettings>;
+  block?: Pick<HorizonChangeInput, 'strengthBlock' | 'startItems'>;
+  notes?: string[];
+}
 export type AdviceResponse = StoredResponse;
 
 export type MarathonGoalPatch = Partial<Pick<AppSettings, 'marathonRaceType' | 'marathonTargetDate' | 'marathonTargetTimeMinutes'>>;
@@ -183,7 +192,11 @@ export interface AppData {
   // Een andere doeldatum of het doel archiveren: eerst het voorstel met wat er
   // in je planning verandert (storage/horizonPlan.ts); opgeslagen pas met
   // applyHorizonPlan, na Akkoord. `targetDate: null` zet het doel op pauze.
-  planGoalChange: (goalId: string, change: { targetDate?: string | null; archive?: boolean }) => Promise<HorizonPlan | null>;
+  // `close`: het doel afsluiten (engine/goalClosing.ts), met wat er daarna komt in hetzelfde voorstel.
+  planGoalChange: (goalId: string, change: { targetDate?: string | null; archive?: boolean; close?: GoalCloseChange }) => Promise<HorizonPlan | null>;
+  // Uitslag wijzigen of de tijd uit je log overnemen bij een afgesloten doel: alleen de uitslag, de planning
+  // verandert niet, dus geen voorstel (engine/goalClosing.ts#withResult).
+  setGoalResult: (goalId: string, result: { outcome: GoalClosingOutcome; minutes?: number; logId?: string; daysDone?: number }) => Promise<void>;
   // Elke verandering van een doel of planningsinstelling die de planningsronde
   // anders laat lopen: het voorstel, en het toepassen na Akkoord (met ongedaan
   // maken). 'stale': de planning veranderde intussen, er is niets gebeurd.

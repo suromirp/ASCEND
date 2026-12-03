@@ -48,6 +48,13 @@ export { migrateSessionRoutes, readSessionRoute, readSessionRouteList } from './
 // migrateLegAnswers and migrateLegFactorLog drop a damaged row (counted as skipped) and never throw.
 export { migrateLegAnswers, migrateLegFactorLog, MAX_LEG_ANSWERS, MAX_LEG_FACTOR_LOG } from './migrationsLegIndex';
 
+// Schema 7 (Doel afsluiten, 2026-12-03, docs/ontwerp/Doel afsluiten 2026-12-03.md): TrainingGoal.closing, de uitslag,
+// het herstel en wat na het doel komt. Een optioneel veld: de stap valideert om te tonen, nooit om op te schonen
+// (docs/werkbriefjes/doelen.md). migrateTrainingGoal laat de ruwe waarde staan; elke lezer gaat door
+// engine/goalClosing.ts#readGoalClosing, dat een kapotte afsluiting als geen afsluiting leest. Een bestand van
+// schema 6 of ouder heeft het veld niet en importeert zoals eerst; een ouder ASCEND zegt bij een bestand van
+// schema 7 "werk de app bij" in plaats van het doel zonder uitslag te tonen.
+
 export { CURRENT_SCHEMA_VERSION, migrateV1toV2, migrateExport } from './migrationsSchema';
 export { packProposalTexts, unpackProposalTexts } from './migrationsCompact';
 export type { PackedProposals } from './migrationsCompact';

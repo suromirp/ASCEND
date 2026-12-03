@@ -20,7 +20,7 @@ interface Drag {
 }
 
 export function GoalList({
-  views, next, onDetails, onLabel, onMove, onBlocked,
+  views, next, onDetails, onLabel, onMove, onBlocked, onClosing,
 }: {
   views: GoalView[];
   next?: NextKeySession;
@@ -29,6 +29,8 @@ export function GoalList({
   onMove: (id: string, result: MoveResult) => void;
   // Een verplaatsing die niet kon (het hoofddoel onder een doel dat geen Top is): de pagina zegt waarom.
   onBlocked: (id: string) => void;
+  // Afsluiten bij een doel dat voorbij is (engine/goalClosing.ts).
+  onClosing?: (id: string) => void;
 }) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [announce, setAnnounce] = useState('');
@@ -126,6 +128,7 @@ export function GoalList({
         handle={{ active: isDrag, onPointerDown: (e) => startPointer(id, e), onKeyDown: (e) => keyDown(id, index, e) }}
         onDetails={() => onDetails(id)}
         onLabel={() => onLabel(id)}
+        onClosing={onClosing ? () => onClosing(id) : undefined}
       />
     );
   };

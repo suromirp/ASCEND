@@ -59,6 +59,7 @@ import { templateSport } from './sports';
 import { idHasRole } from './templateRoles';
 import { effectivePriority, isPlanned, goalDetailsOf, goalKindOf, goalRecoveryDays, goalTaperDays, goalPlanRole, isRaceGoal, type GoalPlanRole } from './goalLabels';
 import type { GoalPriority } from '../models/goals';
+import { recoversAfterClosing } from './goalClosingState';
 import { calmLongRunCap, calmTemplateFor, calmWeekOf, currentCalmStart } from './calmStart';
 
 // Waar het label van een doel en de oude rol gelezen worden staat in goalLabels.ts.
@@ -148,11 +149,12 @@ export function raceBlocks(goals: TrainingGoal[], mainGoalId: string | undefined
 // The recovery after a race (rule AFTER-GOAL in engine/weekValidator.ts), kept apart from the blocks:
 // a block stops existing the day after its race, but the recovery runs on for the days of its kind.
 // Only goals that really were in the plan count (a Top, a Voortop, or a Verkenning you chose yourself),
-// until the last recovery day has passed.
+// until the last recovery day has passed. A goal you closed (Doel afsluiten) keeps its window when you really
+// started (goalClosingState.ts#recoversAfterClosing); otherwise closing it would drop the recovery on the replan.
 export function afterGoalWindows(goals: TrainingGoal[], mainGoalId: string | undefined, anchor: string | undefined, today: string): { date: string; days: number }[] {
   const out: { date: string; days: number }[] = [];
   for (const g of goals) {
-    if (g.status !== 'active' || !g.targetDate || !isRaceGoal(g) || g.id === mainGoalId || goalPlanRole(g, mainGoalId) === 'main') continue;
+    if (!recoversAfterClosing(g) || !g.targetDate || !isRaceGoal(g) || g.id === mainGoalId || goalPlanRole(g, mainGoalId) === 'main') continue;
     if (anchor && g.targetDate >= anchor) continue;
     if (!isPlanned(g, mainGoalId)) continue;
     const days = goalRecoveryDays(g);

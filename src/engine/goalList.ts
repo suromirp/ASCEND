@@ -17,6 +17,7 @@ import { conflictsForGoals } from './goalConflicts';
 import { isMarathonGoal, mainGoal } from './mainGoal';
 import { RACE_KM } from './goalDraft';
 import { goalTiming } from './goalRoute';
+import { awaitsClosing } from './goalClosingState';
 import { capitalize } from '../utils/capitalize';
 
 export interface ListedGoal {
@@ -27,20 +28,23 @@ export interface ListedGoal {
 }
 
 // Een doel staat onder "Eerder" als het gearchiveerd of afgerond is, of als zijn dag voorbij is.
-function isEarlier(goal: TrainingGoal, today: string): boolean {
+// Met `withOpenClosing` blijft een doel dat op afsluiten wacht in de lijst (Doel afsluiten 4.1);
+// alleen de Ascend-tab vraagt dat, de planner leest de oude indeling.
+function isEarlier(goal: TrainingGoal, today: string, withOpenClosing = false): boolean {
   if (goal.status === 'archived' || goal.status === 'completed') return true;
+  if (withOpenClosing && awaitsClosing(goal, today)) return false;
   return goalTiming(goal, today).state === 'past';
 }
 
 // De doelen voor de lijst, in de volgorde van de tab: eerst op label, daarbinnen op de gekozen
 // volgorde (`TrainingGoal.order`), zonder volgorde op de plek van opslag. `earlier: true` geeft
 // juist de doelen van "Eerdere doelen".
-export function listedGoals(goals: readonly TrainingGoal[], ladderGoalIds: ReadonlySet<string>, today: string, opts: { earlier?: boolean } = {}): ListedGoal[] {
+export function listedGoals(goals: readonly TrainingGoal[], ladderGoalIds: ReadonlySet<string>, today: string, opts: { earlier?: boolean; withOpenClosing?: boolean } = {}): ListedGoal[] {
   const mainId = mainGoal(goals, ladderGoalIds, 'live')?.id;
   const rows = sortedForList(
     goals
       .map((goal, index) => ({ goal, index }))
-      .filter(({ goal }) => (opts.earlier ? isEarlier(goal, today) : !isEarlier(goal, today))),
+      .filter(({ goal }) => (opts.earlier ? isEarlier(goal, today, opts.withOpenClosing) : !isEarlier(goal, today, opts.withOpenClosing))),
     mainId,
   );
   return rows.map(({ goal }) => ({ goal, priority: effectivePriority(goal, mainId), isMain: goal.id === mainId }));

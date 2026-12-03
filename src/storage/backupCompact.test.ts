@@ -324,8 +324,8 @@ describe('back-up kleiner zonder dataverlies (I-63)', () => {
     expect(proposals).toEqual([{ explanation: 'Kort', issue: 'Een tekst die maar één keer voorkomt in de lijst.' }, { explanation: 'Kort' }]);
   });
 
-  it('een nieuwere app (schema 7) zegt werk de app bij', () => {
-    expect(() => normalizeBackupToCurrentModel({ backupSchemaVersion: 7, createdAt: at(0, 9), payload: { version: 5 } })).toThrow('nieuwere versie');
+  it('een nieuwere app (schema 8) zegt werk de app bij', () => {
+    expect(() => normalizeBackupToCurrentModel({ backupSchemaVersion: 8, createdAt: at(0, 9), payload: { version: 5 } })).toThrow('nieuwere versie');
   });
 
   it('een fout halverwege de import van een v6-bestand laat het toestel zoals het was', async () => {

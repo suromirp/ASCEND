@@ -96,6 +96,12 @@ describe('R: geen inhaaladvies na de race', () => {
     expect(day8[0].proposal?.changes.map((c) => c.plannedSessionId)).toEqual([recLong.id]);
   });
 
+  it('het herstel van een afgesloten doel (ook 14 dagen na een tocht) houdt het inhaaladvies ook na dag 7 stil', () => {
+    const closingRecoveries = [{ from: '2027-03-15', until: '2027-03-28' }];
+    expect(catchUp('2027-03-22', { closingRecoveries })).toEqual([]);
+    expect(catchUp('2027-03-15', { plannedSessions: withoutRace, closingRecoveries })).toEqual([]);
+  });
+
   it('een venster dat later begon (Liever niet op koppelen) haalt een training uit de afbouw toch niet terug', () => {
     const declinedOn = { [`watch|${easy.id}`]: '2027-03-21' };
     const day8 = catchUp('2027-03-22', { missedLink: { on: true, declined: [`watch|${easy.id}`], declinedOn } });

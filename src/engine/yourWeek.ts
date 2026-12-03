@@ -27,6 +27,9 @@ export interface YourWeekInputs {
   settings: { direction?: unknown; directionStart?: unknown; weekBudget?: unknown; heartRate?: HeartRateSettings; strengthTraining?: unknown };
   // De doelen zoals de Ascend-tab ze toont.
   goals: readonly Pick<TrainingGoal, 'id' | 'status' | 'kind' | 'targetDate'>[];
+  // Het herstel na een afgesloten doel (engine/goalClosingState.ts#closingRecoveries, uit alle doelen): dan geen
+  // aansporing.
+  recoveries?: readonly { from: string; until: string }[];
   milestones: Ladder;
   logs: readonly SessionLog[];
   templates: readonly Pick<SessionTemplate, 'id' | 'type' | 'baseStressProfile'>[];
@@ -66,7 +69,8 @@ export interface YourWeek {
   // Hoe kracht telt, onder Wat telt mee; leeg met krachttraining uit.
   strengthExplain?: string;
   waveLine?: string;
-  remainingLine: string;
+  // Leeg tijdens het herstel na een afgesloten doel: dan geen aansporing (Pathfinder ronde 10).
+  remainingLine?: string;
   explain: string;
   belowLine?: string;
   adviceLine?: string;
@@ -184,6 +188,7 @@ export function yourWeek(input: YourWeekInputs): YourWeek | undefined {
   // Een voorstel doet de app daarvoor niet: een extra wandeling is jouw keuze.
   const reach = input.plannedRest !== undefined ? progress.minutes + input.plannedRest : undefined;
   const short = reach !== undefined && reach < progress.target ? progress.target - reach : 0;
+  const recovering = (input.recoveries ?? []).some((r) => input.today >= r.from && input.today <= r.until);
   const remainingLine = progress.minutes >= progress.target
     ? 'Je minuten voor deze week zijn gehaald.'
     : short > 0
@@ -191,6 +196,7 @@ export function yourWeek(input: YourWeekInputs): YourWeek | undefined {
       : progress.minutes === 0
         ? 'Deze week nog niets. Elke training telt.'
         : `Nog ${progress.remaining} ${progress.remaining === 1 ? 'minuut' : 'minuten'} te gaan.`;
+  const remainingShown = recovering && progress.minutes < progress.target ? undefined : remainingLine;
 
   const explain = choice.doubleHard
     ? `Matige minuten tellen 1, pittige tellen 2. ${GUIDELINE_MINUTES} is de beweegrichtlijn.`
@@ -210,7 +216,7 @@ export function yourWeek(input: YourWeekInputs): YourWeek | undefined {
     strengthLine: strengthOn ? `Kracht: ${progress.strengthDone} van ${times(progress.strengthTarget)}` : undefined,
     strengthExplain: strengthOn ? 'Kracht telt apart, als keer. Een volledige krachttraining is een keer.' : undefined,
     waveLine,
-    remainingLine,
+    ...(remainingShown ? { remainingLine: remainingShown } : {}),
     explain,
     belowLine: belowGuideline(base, strengthOn) ? belowGuidelineLine(strengthOn, 'Dat') : undefined,
     adviceLine: active.chosen ? undefined : 'Dit is het advies van Fit blijven. Kies een richting als je het anders wilt.',

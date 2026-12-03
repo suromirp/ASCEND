@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { runBootMigrations } from './bootMigrations';
-import { wipeAllData, seedIfEmpty, syncProgramHorizon, PlannedSessionsRepo, ProgramsRepo, SettingsRepo, TrainingGoalsRepo } from './database';
+import { wipeAllData, seedIfEmpty, syncProgramHorizon, PlannedSessionsRepo, ProgramsRepo, SessionTemplatesRepo, SettingsRepo, TrainingGoalsRepo } from './database';
 import { applyHorizonPlanNow, computeHorizonPlan, type HorizonChangeInput } from './horizonPlan';
-import { NO_GOAL_WAVES_TITLE, noGoalWavesAdvice, noGoalWavesLines, wavesConsentPatch } from '../engine/noGoalWaves';
+import { NO_GOAL_WAVES_TITLE, mountainStillPlanned, noGoalWavesAdvice, noGoalWavesLines, wavesConsentPatch } from '../engine/noGoalWaves';
 import { planDirection } from '../engine/direction';
 import type { TrainingGoal } from '../models/goals';
 
@@ -14,7 +14,7 @@ const HIKES = /tpl_mountain_hike|tpl_hike_day_one|tpl_ruck_walk/;
 
 const proposal: HorizonChangeInput = {
   title: NO_GOAL_WAVES_TITLE, why: 'Test.', explanation: 'Test.', trigger: 'direction_changed',
-  settings: wavesConsentPatch, notes: noGoalWavesLines(),
+  settings: wavesConsentPatch, notes: noGoalWavesLines({ mountain: true }),
 };
 
 async function open() {
@@ -27,8 +27,8 @@ async function snapshot() {
 }
 
 async function offered() {
-  const [settings, goals, program] = await Promise.all([SettingsRepo.get(), TrainingGoalsRepo.getAll(), ProgramsRepo.getAll()]);
-  return noGoalWavesAdvice(planDirection(settings, goals, new Set(), TODAY, undefined, program[0]));
+  const [settings, goals, program, planned, templates] = await Promise.all([SettingsRepo.get(), TrainingGoalsRepo.getAll(), ProgramsRepo.getAll(), PlannedSessionsRepo.getAll(), SessionTemplatesRepo.getAll()]);
+  return noGoalWavesAdvice(planDirection(settings, goals, new Set(), TODAY, undefined, program[0]), { mountain: mountainStillPlanned(planned, templates, TODAY) });
 }
 
 describe('bestaande gebruiker zonder doel: golven pas na Akkoord', () => {
@@ -55,6 +55,8 @@ describe('bestaande gebruiker zonder doel: golven pas na Akkoord', () => {
     expect(await snapshot()).toBe(before);
     expect((await open()).some((s) => HIKES.test(s.templateId))).toBe(true);
     expect((await offered()).map((a) => a.title)).toEqual([NO_GOAL_WAVES_TITLE]);
+    // Het plan met bergtochten zegt dat het nog naar een tocht opbouwt (ontwerp Doel afsluiten, 5.6).
+    expect((await offered())[0].effect).toBe('Je plan bouwt nog op naar een tocht. Voorstel: weken in golven, zonder bergtocht en rugzak.');
   });
 
   it('het voorstel verandert niets tot Akkoord, en zegt wat er verandert', async () => {

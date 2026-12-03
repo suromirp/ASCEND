@@ -455,7 +455,7 @@ export function WeekPlanner({
         const isToday = date === today;
         // Een dag in een periode krijgt geen eigen kaart: hij staat als gewone rij in het paneel van de periode. Alleen de lichte dagen bij een tocht houden hun label per dag.
         const inPeriod = periodWeek.inBand.has(date);
-        const leaveLabel = inPeriod ? undefined : leaveLabelOn(date, leave);
+        const leaveLabel = inPeriod ? undefined : leaveLabelOn(date, leave, { races });
         const rows = daySessions.flatMap((s) => {
           // De oude rij van een gemiste training die je naar later sleepte: weg uit de week, zoals bij
           // gewoon verplaatsen. Hij blijft als overgeslagen bewaard, de historie verandert niet.

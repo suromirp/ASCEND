@@ -21,6 +21,7 @@ import { packLadder, type LadderWeek } from './packLadder';
 import { TENT_PACK_KG } from './gr5Profile';
 import { goalTiming } from './goalRoute';
 import { mainGoal } from './mainGoal';
+import { asBeforeClosing } from './goalClosingState';
 
 export const PHASE_BASIS = 'phase_1';
 export const PHASE_OPBOUW = 'phase_2';
@@ -99,7 +100,8 @@ export function planEndDay(goals: TrainingGoal[], milestones: GoalMilestone[], t
   const ahead = programAnchorDate(goals, milestones, today);
   if (ahead) return ahead;
   const withLadder = new Set(milestones.map((m) => m.goalId));
-  const main = mainGoal(goals, withLadder);
+  // Een doel dat je afsloot blijft in fase 1 de einddag, zoals ervoor (goalClosingState.ts#asBeforeClosing).
+  const main = mainGoal(goals.map(asBeforeClosing), withLadder);
   if (main?.status !== 'active') return undefined;
   if (after === 'maintain' && goalTiming(main, today).state === 'past') return undefined;
   return main.targetDate;

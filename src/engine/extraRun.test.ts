@@ -106,6 +106,18 @@ describe('the extra training in Opbouw: when', () => {
     const after = proposeExtraSession(inputs('2026-11-09', { races }))!;
     expect(after.choice.reason).toMatch(/^Je wedstrijd is net achter de rug\./);
   });
+
+  // Ontwerp Doel afsluiten, stap 0: een race op zondag maakt een extra loop op de dinsdag ervoor nooit een herstelloop.
+  it('a race on Sunday: no recovery run on the Tuesday before it', () => {
+    // Race zondag 15 november; de extra loop van de week ervoor valt op dinsdag 3 november.
+    const next = proposeExtraSession(inputs('2026-11-02', { races: [{ blockStart: '2026-09-12', raceDate: '2026-11-15' }] }));
+    expect(next?.date).toBe('2026-11-03');
+    expect(next!.choice.templateId).not.toBe('tpl_recovery_run');
+    expect(next!.choice.reason).not.toContain('achter de rug');
+    // Race zondag 8 november: de dinsdag ervoor ligt in de raceweek, daar staat geen extra loop.
+    const same = proposeExtraSession(inputs('2026-11-02', { races: [{ blockStart: '2026-09-12', raceDate: '2026-11-08' }] }));
+    expect(same?.date).toBe('2026-11-10');
+  });
 });
 
 describe('the extra training: which one contributes most', () => {

@@ -64,10 +64,10 @@ describe('je eigen beenindex in de back-up', () => {
     expect(standardIndex(legIndexShownFactor(k))).toBe(legFatigueOn('2026-10-11', { logs: [lowerA('2026-10-10')], plannedSessions: [], templates, today: '2026-10-10' }).index);
   });
 
-  it('een v6-back-up van voor deze ronde importeert zoals eerst en laat het toestel met rust', async () => {
+  it('een back-up zonder beenindex importeert zoals eerst en laat het toestel met rust', async () => {
     await SettingsRepo.set({ morningCheckIns: checks });
     const envelope = await buildBackupEnvelope();
-    expect(envelope.backupSchemaVersion).toBe(6);
+    expect(envelope.backupSchemaVersion).toBe(7);
     expect(envelope.payload.settings.legAnswers).toBeUndefined();
     await SettingsRepo.set({ legAnswers: answers, legFactorLog: log });
     const backup = await importEnvelope(envelope);

@@ -56,6 +56,13 @@ describe('yourWeek', () => {
     expect(w.adviceLine).toBeUndefined();
   });
 
+  it('geen aansporing tijdens het herstel na een afgesloten doel, wel als je minuten gehaald zijn', () => {
+    const recoveries = [{ from: '2026-10-25', until: '2026-10-31' }];
+    expect(yourWeek(base({ recoveries, settings: { direction: 'easy' } }))!.remainingLine).toBeUndefined();
+    expect(yourWeek(base({ recoveries, settings: { direction: 'easy' }, today: '2026-11-01' }))!.remainingLine).toBe('Deze week nog niets. Elke training telt.');
+    expect(yourWeek(base({ recoveries, settings: { direction: 'easy' }, logs: [log('a', '2026-10-27', { durationMinutes: 95 })] }))!.remainingLine).toBe('Je minuten voor deze week zijn gehaald.');
+  });
+
   it('zegt dat je minuten gehaald zijn', () => {
     const w = yourWeek(base({ settings: { direction: 'easy' }, logs: [log('a', '2026-10-27', { durationMinutes: 95 })] }))!;
     expect(w.remainingLine).toBe('Je minuten voor deze week zijn gehaald.');

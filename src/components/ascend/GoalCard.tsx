@@ -12,6 +12,8 @@ import type { GoalView } from './useGoalViews';
 import { JourneyRows } from './JourneyRows';
 import { isTrekGoal, whenText } from './goalText';
 import type { RaceFacts } from '../../engine/raceReadiness';
+import { GOAL_CLOSING_TEXT } from '../../engine/goalClosing';
+import { TextButton } from '../TextButton';
 
 // Wat een hardloopwedstrijd met een doeltijd bovenaan zegt: eerst het droge feit (verwacht nu, doel,
 // de afstand ertussen), dan de haalbaarheid als droog feit. Zonder test één regel. De basis ("Uit je
@@ -48,13 +50,18 @@ export const GoalCard = forwardRef<HTMLDivElement, {
   handle: HandleProps;
   onDetails: () => void;
   onLabel: () => void;
-}>(function GoalCard({ view, first, next, dragging, dragStyle, handle, onDetails, onLabel }, ref) {
+  // Het doel is voorbij en wacht op afsluiten (engine/goalClosing.ts): de knop Afsluiten.
+  onClosing?: () => void;
+}>(function GoalCard({ view, first, next, dragging, dragStyle, handle, onDetails, onLabel, onClosing }, ref) {
   const navigate = useNavigate();
   const { item, readiness, timing } = view;
   const goal = item.goal;
   const kind = effectiveGoalKind(goal, item.isMain);
   const when = whenText(view);
-  const percent = readiness?.percent;
+  // Voorbij en nog niet afgesloten: alleen de stand en de knop (ontwerp Doel afsluiten 4.2), geen meters en geen
+  // sleuteltraining meer.
+  const awaiting = timing.state === 'past' && !!onClosing;
+  const percent = awaiting ? undefined : readiness?.percent;
   const change = readiness ? changeLabel(readiness.change) : undefined;
   const sentence = readiness?.sentence ?? (kind
     ? 'Nog niets te meten. Dat komt met trainingen die meetellen.'
@@ -80,7 +87,8 @@ export const GoalCard = forwardRef<HTMLDivElement, {
         }}
       >
         <div className="flex items-start gap-3">
-          <button type="button" onClick={onDetails} data-sheet-from className="shrink-0 text-left" aria-label={`${goal.name || 'Doel'}, alles over dit doel`}>
+          {/* Voorbij: geen ring, het percentage zegt niets meer (Pathfinder ronde 10). */}
+          {!awaiting && <button type="button" onClick={onDetails} data-sheet-from className="shrink-0 text-left" aria-label={`${goal.name || 'Doel'}, alles over dit doel`}>
             <Ring value={percent === undefined ? 0 : percent / 100} label={percent === undefined ? 'Nog niet te meten' : `Klaar voor je doel: ${percent}%`} size={72} stroke={7}>
               {percent === undefined ? (
                 <span className="font-sans text-base tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>-</span>
@@ -90,7 +98,7 @@ export const GoalCard = forwardRef<HTMLDivElement, {
                 </span>
               )}
             </Ring>
-          </button>
+          </button>}
           <div className="min-w-0 flex-1">
             <button type="button" onClick={onDetails} data-sheet-from className="block w-full min-h-[44px] text-left">
               {/* Het pijltje staat in de regel achter het laatste woord, zodat een lange naam het niet overlapt (360 px). */}
@@ -110,9 +118,13 @@ export const GoalCard = forwardRef<HTMLDivElement, {
           <DragHandle name={goal.name} handle={handle} className="-mr-2 -mt-1" />
         </div>
 
-        {!kind && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>Kies een soort, dan telt dit doel mee.</p>}
+        {awaiting && (
+          <TextButton icon="verder" onClick={onClosing} className="self-start">{GOAL_CLOSING_TEXT.cardButton}</TextButton>
+        )}
 
-        <div className="flex flex-col gap-3">
+        {!awaiting && !kind && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>Kies een soort, dan telt dit doel mee.</p>}
+
+        {!awaiting && <div className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-3">
             <Eyebrow as="span">Klaar voor je doel</Eyebrow>
             {change && <span className="text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{change}</span>}
@@ -134,16 +146,16 @@ export const GoalCard = forwardRef<HTMLDivElement, {
           {readiness?.race?.cardLine && <p className="text-sm tabular-nums" style={{ color: 'var(--color-ink)' }}>{readiness.race.cardLine}</p>}
           {readiness?.race?.statusLine && readiness.race.status !== 'no-target' && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>{readiness.race.statusLine}</p>}
           {emptyLine && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{emptyLine}</p>}
-        </div>
+        </div>}
 
-        {kind && isTrekGoal(kind) && <JourneyRows compact onNavigate={navigate} />}
+        {!awaiting && kind && isTrekGoal(kind) && <JourneyRows compact onNavigate={navigate} />}
 
         {timing.state === 'underway' && (
           <p className="text-xs leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>Tijdens het doel staat er geen training. Het doel is je training.</p>
         )}
 
         {/* De sleuteltraining is de laatste rij en loopt door tot de rand van de kaart. */}
-        {next && <KeySessionRow next={next} onOpen={onDetails} />}
+        {next && !awaiting && <KeySessionRow next={next} onOpen={onDetails} />}
       </div>
     );
   }
@@ -168,9 +180,9 @@ export const GoalCard = forwardRef<HTMLDivElement, {
       }}
     >
       <button type="button" onClick={onDetails} data-sheet-from className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 py-2 text-left" aria-label={`${goal.name || 'Doel'}, ${when.text}${percent === undefined ? '' : `, klaar voor je doel ${percent}%`}`}>
-        <Ring value={percent === undefined ? 0 : percent / 100} label={percent === undefined ? 'Nog niet te meten' : `Klaar voor je doel: ${percent}%`} size={40} stroke={4}>
+        {!awaiting && <Ring value={percent === undefined ? 0 : percent / 100} label={percent === undefined ? 'Nog niet te meten' : `Klaar voor je doel: ${percent}%`} size={40} stroke={4}>
           <span className="font-sans text-xs font-semibold leading-none tabular-nums" style={{ color: percent === undefined ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>{percent === undefined ? '-' : percent}</span>
-        </Ring>
+        </Ring>}
         <span className="min-w-0 flex-1">
           <span className="block truncate text-base leading-snug" style={{ color: 'var(--color-ink)' }}>{goal.name || 'Naamloos doel'}</span>
           <span className="block truncate text-sm tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
@@ -179,6 +191,7 @@ export const GoalCard = forwardRef<HTMLDivElement, {
           </span>
         </span>
       </button>
+      {awaiting && <TextButton onClick={onClosing} className="shrink-0 px-1">{GOAL_CLOSING_TEXT.cardButton}</TextButton>}
       <DragHandle name={goal.name} handle={handle} />
     </div>
   );

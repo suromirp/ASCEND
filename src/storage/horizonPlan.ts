@@ -527,6 +527,13 @@ export async function applyHorizonPlanNow(plan: HorizonPlan, deps: HorizonDeps =
   }
 
   const { before, addedIds } = await changedSince(stored);
-  return { status: before.length + addedIds.length > 0 ? 'applied' : 'unchanged', before, addedIds, restore: snap.restore };
+  // Veranderde de planningsronde het programma zelf (de fasen, bijvoorbeeld golven na een Akkoord), dan gaat het met
+  // Ongedaan maken ook terug, niet alleen bij een voorstel dat een programma meegeeft (Lookout ronde 10).
+  const programNow = (await ProgramsRepo.getAll())[0];
+  const programWas = snap.programs[0];
+  const restore = !snap.restore.program && programWas && programNow && JSON.stringify(programNow) !== JSON.stringify(programWas)
+    ? { ...snap.restore, program: programWas }
+    : snap.restore;
+  return { status: before.length + addedIds.length > 0 ? 'applied' : 'unchanged', before, addedIds, restore };
 }
 

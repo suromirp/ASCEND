@@ -243,11 +243,11 @@ describe('the profile in a backup', () => {
     await wipeAllData();
   });
 
-  it('travels with the log; the profile did not raise the backup schema (6 since I-63)', async () => {
+  it('travels with the log; the profile did not raise the backup schema (7 since the goal closing)', async () => {
     await SessionLogsRepo.put(logFor(ACTIVITY, { detail }));
     const envelope = await buildBackupEnvelope();
-    expect(CURRENT_BACKUP_SCHEMA_VERSION).toBe(6);
-    expect(envelope.backupSchemaVersion).toBe(6);
+    expect(CURRENT_BACKUP_SCHEMA_VERSION).toBe(7);
+    expect(envelope.backupSchemaVersion).toBe(7);
     const file = parseBackupText(JSON.stringify(envelope));
     await wipeAllData();
     await importEnvelope(file);

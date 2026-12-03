@@ -34,6 +34,14 @@ describe('de lijst met doelen', () => {
     expect(listedGoals(goals, new Set(), TODAY, { earlier: true }).map((g) => g.goal.id).sort()).toEqual(['b', 'c', 'd']);
   });
 
+  it('met withOpenClosing blijft een voorbij doel dat op afsluiten wacht in de lijst; zonder blijft de oude indeling', () => {
+    const goals = [run10('open', '2026-10-18'), run10('closed', '2026-10-11', { closing: { outcome: 'done', next: 'stop', closedAt: '2026-10-12' } }), mk('fit', '2026-10-01', { kind: 'fit' })];
+    expect(listedGoals(goals, new Set(), TODAY, { withOpenClosing: true }).map((g) => g.goal.id)).toEqual(['open']);
+    expect(listedGoals(goals, new Set(), TODAY, { earlier: true, withOpenClosing: true }).map((g) => g.goal.id).sort()).toEqual(['closed', 'fit']);
+    expect(listedGoals(goals, new Set(), TODAY)).toEqual([]);
+    expect(listedGoals(goals, new Set(), TODAY, { earlier: true })).toHaveLength(3);
+  });
+
   it('een doel zonder datum (fit blijven) blijft in de lijst', () => {
     expect(listedGoals([mk('f', undefined, { kind: 'fit', priority: 'verkenning' })], new Set(), TODAY)).toHaveLength(1);
   });

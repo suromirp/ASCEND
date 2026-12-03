@@ -34,7 +34,9 @@ import { declinedRules, learnFromDeclines, type StoredResponse } from '../engine
 import { oneAnswerPerDay } from '../engine/oneAnswerPerDay';
 import { planEndDay } from '../engine/programLayout';
 import { planDirection } from '../engine/direction';
-import { noGoalWavesAdvice } from '../engine/noGoalWaves';
+import { mountainStillPlanned, noGoalWavesAdvice } from '../engine/noGoalWaves';
+import { closingSilencesWaves, openGoalName } from '../engine/goalClosing';
+import { closingRecoveries } from '../engine/goalClosingState';
 import { beginnerLadderAdvice } from '../engine/beginnerLadderOffer';
 import { rankFocusGaps } from '../engine/extraRun';
 import { raceBlocks, afterGoalWindows } from '../engine/raceBlock';
@@ -124,8 +126,14 @@ export function useAdviceAndWeek(deps: {
       { direction: settings.direction, directionStart: settings.directionStart, noGoalWaves: settings.noGoalWaves },
       trainingGoals, new Set(goalMilestones.map((m) => m.goalId)), todayISO(),
       planEndDay(trainingGoals, goalMilestones, todayISO(), settings.afterMainGoal), program,
-    )),
-    [settings.direction, settings.directionStart, settings.noGoalWaves, settings.afterMainGoal, trainingGoals, goalMilestones, program],
+    ), {
+      // De tekst volgt wat er echt in het plan staat; zwijgt zolang een doel op afsluiten wacht of het herstel loopt
+      // (engine/goalClosing.ts#closingSilencesWaves).
+      mountain: mountainStillPlanned(plannedSessions, templateById, todayISO()),
+      quiet: closingSilencesWaves(trainingGoals, new Set(goalMilestones.map((m) => m.goalId)), todayISO()),
+      openGoal: openGoalName(trainingGoals, new Set(goalMilestones.map((m) => m.goalId)), todayISO()),
+    }),
+    [settings.direction, settings.directionStart, settings.noGoalWaves, settings.afterMainGoal, trainingGoals, goalMilestones, program, plannedSessions, templateById],
   );
   // Een lopende beginnersstart: de ladder van heel licht pas na Akkoord (engine/beginnerLadderOffer.ts).
   const ladderOffer = useMemo(
@@ -199,6 +207,7 @@ export function useAdviceAndWeek(deps: {
         extraSession: extraSessionContext,
         tentPack: tentPackProposal(trainingGoals, new Set(goalMilestones.map((m) => m.goalId))),
         raceGoals: extraSessionContext.races,
+        closingRecoveries: closingRecoveries(trainingGoals),
         // Dezelfde sleuteltraining als de regel op Ascend (engine/keySession.ts).
         keyFocus: keyFocusOf(trainingGoals, goalMilestones, todayISO(), { direction: settings.direction }),
         weather: weather.forecast && showWeatherSwap(settings.overviews) ? { forecast: weather.forecast, now: new Date(), leave: settings.leavePeriods } : undefined,

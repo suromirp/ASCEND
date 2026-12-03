@@ -1,5 +1,5 @@
 import { NO_PLAN_CHANGE } from '../engine/horizonChange';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAppData } from '../state/AppDataContext';
 import { ProposalSheet } from './ProposalSheet';
 import { horizonAsk } from './horizonAsk';
@@ -63,9 +63,19 @@ export function useHorizonChange(): {
   propose: (make: () => Promise<HorizonPlan | null>, options: HorizonProposeOptions) => Promise<void>;
   sheet: ReactNode;
 } {
-  const { applyHorizonPlan, planHorizonChange, plannedSessions, settings, leavePeriods } = useAppData();
+  const { applyHorizonPlan, planHorizonChange, plannedSessions, settings, leavePeriods, recentChange } = useAppData();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  // Ongedaan gemaakt (de melding met Ongedaan maken is weg): dan klopt "Opgeslagen" niet meer en gaat het mee weg
+  // (Lookout ronde 10).
+  const hadChange = useRef(false);
+  useEffect(() => {
+    if (recentChange) hadChange.current = true;
+    else if (hadChange.current) {
+      hadChange.current = false;
+      setNote(null);
+    }
+  }, [recentChange]);
   // `both`: het voorstel als je twee botsende doelen toch allebei houdt (de stille knop "Toch allebei").
   const [pending, setPending] = useState<{ plan: HorizonPlan; options: HorizonProposeOptions; both?: HorizonPlan } | null>(null);
 

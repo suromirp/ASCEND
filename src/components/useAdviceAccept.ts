@@ -1,7 +1,7 @@
 import { useAppData } from '../state/AppDataContext';
 import type { Advice } from '../engine/adviceEngine';
 import { REENTRY_TITLE, REENTRY_WHY, reentryCatchUpItems, reentryFirstDayItems, reentryNote } from '../engine/reentry';
-import { NO_GOAL_WAVES_TITLE, noGoalWavesLines, wavesConsentPatch } from '../engine/noGoalWaves';
+import { NO_GOAL_WAVES_TITLE, mountainStillPlanned, noGoalWavesLines, wavesConsentPatch } from '../engine/noGoalWaves';
 import { BEGINNER_LADDER_EXPLANATION, BEGINNER_LADDER_TITLE, beginnerLadderLinesOn, ladderConsentPatch } from '../engine/beginnerLadderOffer';
 import { useHorizonChange } from './useHorizonChange';
 import { todayISO } from '../utils/dates';
@@ -11,7 +11,8 @@ import { todayISO } from '../utils/dates';
 // opent het voorstel) en het blad bij het openen (FirstAdviceHost: Bekijk opent het voorstel, Akkoord past het met
 // `direct` meteen toe). Pas als het plan bewaard is, wordt het antwoord op het advies vastgelegd.
 export function useAdviceAccept(advice: Advice) {
-  const { respondToAdvice, planWeekLoadChange, planHorizonChange, settings, program } = useAppData();
+  const { respondToAdvice, planWeekLoadChange, planHorizonChange, settings, program, plannedSessions, templateById } = useAppData();
+  const mountain = () => ({ mountain: mountainStillPlanned(plannedSessions, templateById, todayISO()) });
   const horizon = useHorizonChange();
   const weekLoad = advice.restWeekSkip ? { kind: 'rest' as const, week: advice.restWeekSkip } : advice.repeatWeek ? { kind: 'repeat' as const, week: advice.repeatWeek } : undefined;
   const ownProposal = !!weekLoad || !!advice.noGoalWaves || !!advice.reentry || !!advice.beginnerLadder;
@@ -94,7 +95,7 @@ export function useAdviceAccept(advice: Advice) {
           explanation: 'Zonder doel worden je weken neutrale golven, zonder bergtocht en zonder rugzak. Eerst een voorstel, pas na Akkoord verandert er iets. Wat je al deed en wat je zelf vastzette blijft staan.',
           trigger: 'direction_changed',
           settings: wavesConsentPatch,
-          notes: noGoalWavesLines(),
+          notes: noGoalWavesLines(mountain()),
         }),
         {
           eyebrow: 'Zonder doel',
@@ -116,7 +117,7 @@ export function useAdviceAccept(advice: Advice) {
   const changeLines: string[] = advice.reentry
     ? [reentryNote(advice.reentry, advice.reentryForgeDays, advice.reentryFirstDay, advice.reentryCatchUp)]
     : advice.beginnerLadder ? beginnerLadderLinesOn(settings, program, todayISO())
-    : advice.noGoalWaves ? noGoalWavesLines()
+    : advice.noGoalWaves ? noGoalWavesLines(mountain())
     : [];
 
   return { horizon, ownProposal, accept, changeLines };
