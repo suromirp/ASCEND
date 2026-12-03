@@ -233,3 +233,86 @@ Besluit: `docs/beslissingen/2026-12-03-forge-slim-keuzes.md`. Dat besluit gaat v
 **A7. Hoofdoefeningen en andere sport** komen uit `docs/onderzoek/Forge hoofdoefeningen en andere sport 2026-12-03.md` (in de maak). Tot dan gelden paragraaf 4 en 5.
 
 Gevolg voor het bouwplan: stap 3 bouwer B (week per spier) gaat voor bouwer A; stap 3 bouwer C slaat ook `mode: 'slim' | 'vast'` en het doel op; stap 5 krijgt de regels van A3 en het blokeinde van A6.
+
+## 14. Aanvulling stap 2: regels en eerste scherm
+
+Na de bouw van de rekenkern (stap 1, `src/engine/muscleBudget.ts`). De bouwer vond vier problemen: B4 letterlijk laat isolatiesets altijd eerst gaan; met doelen gelijk aan de eigen mediaan heeft niemand overschot; de rand van 4 blokkeert ook op lichte helpers; de beenklasse bestaat nog niet. Deze paragraaf gaat voor waar hij afwijkt van B4, L1 en A5. Voorbeelden zijn nagemaakt.
+
+### 14.1 Wat is het doel
+
+- **D1. Twee soorten spieren.** Doelspieren (11) hebben een eigen weekdoel: quadriceps, hamstrings, bil, kuit, borst, lats, bovenrug, delts zij, delts achter, biceps, triceps. Meelifters (8) hebben er geen: tibialis, heupabductoren, adductoren, onderrug, core, delts voor, onderarmen, monnikskap. Een meelifter wordt gemeten en getoond, maar telt niet in de kosten, niet in de rand en wordt nooit amber. Hij wordt doelspier zodra een regel of de gebruiker hem een doel geeft (K3: tibialis 2 bij een berg- of loopdoel) [Gok voor de indeling; delts voor krijgt genoeg van drukken, Waarschijnlijk].
+- **D2. Drie getallen per doelspier, elk met één taak.**
+  - Richtdoel: het advies bij de stand van de spier (B1: groei 10, onderhoud 4, K1 en K3 erbovenop), of het getal dat de gebruiker zelf instelt. Hangt niet af van wat je nu doet.
+  - Huidig: de mediaan van de laatste vier volle weken, zonder begrenzing, 0 mag.
+  - Werkdoel van dit blok: de stap van huidig naar richtdoel (D4).
+- **D3. De eigen mediaan is nooit het doel.** Hij is alleen het vertrekpunt en de rem. Dit vervangt L1 als doel: een schema dat de rug veel geeft en de kuit niets, zou anders "rug hoog, kuit 0" als doel krijgen en zichzelf bevestigen. Een spier die je nooit trainde krijgt dus gewoon het richtdoel van zijn stand, niet 0. Alleen de gebruiker zet een spier op 0 ("train ik niet"); dan verdwijnt hij uit kosten, rand en amber [Zeker voor de redenering, Gok voor de getallen].
+- **D4. Werkdoel.** Huidig onder richtdoel: omhoog met 2 sets of 20 procent per blok, wat groter is, afgerond op hele sets, nooit voorbij het richtdoel; een spier onder het minimum gaat in één keer naar 4 (Scarpelli: 1,2 keer; Barsuhn: grote sprongen helpen niet) [Waarschijnlijk richting, Gok stap]. Huidig boven richtdoel: het werkdoel is het richtdoel; wat erboven zit heet overschot. Overschot is geen fout en wordt niet uit zichzelf weggehaald, het is wel de eerste bron bij inkorten en ruilen.
+- **D5. Welk getal waar.** Inkorten en het scherm rekenen tegen het richtdoel. Aanvullen vult tot het werkdoel. L2 en L3 (bijsturen, jouw getal) verschuiven later het richtdoel per persoon, binnen 6 tot 20; dat blijft zoals het stond.
+- Voorbeeld: drie dagen die in de praktijk duwen, trekken en benen zijn. Rug ruim boven 10, borst rond de helft, zijkant schouder en kuit bijna niets. Met D3 ziet het systeem overschot bij de rug en tekort bij vier spieren; met de oude L1 zag het niets.
+
+### 14.2 Inkorten: de kostenregel
+
+- **I1. Vulgraad.** Per doelspier: wat de week geeft (gedaan plus gepland) gedeeld door het richtdoel. 1,4 is ruim boven doel, 0,5 is de helft.
+- **I2. De regel.** Er gaat telkens één set af. Voor elke set die weg mag: reken de week zonder die set uit en neem de laagste vulgraad onder de doelspieren die de set raakt (hoofdspier en helpers, elk met zijn eigen gewicht). De set met de hoogste uitkomst gaat. In woorden: haal weg bij wat het volst blijft. Een set die geen doelspier raakt (onbekende oefening, alleen meelifters) gaat eerst.
+- **I3. Gelijke stand** (binnen 1e-9), in deze volgorde: de set waarvan de hoofdspier (gewicht 1) het volst blijft; dan het etiket (extra, bijwerk, kern); dan de oefening met de meeste sets over; dan de achterste in de sessie; dan het id. De beenklasse vervalt als tiebreak tot AL-6 bestaat; de regel heeft hem niet nodig.
+- **I4. Waarom dit de bedoeling haalt.** Er wordt niet opgeteld over spieren, dus een samengestelde set is niet duurder dan een isolatieset alleen omdat hij meer spieren raakt (probleem 1). Er is geen drempel "boven doel", dus de regel werkt ook als niemand overschot heeft: dan gaat de set bij de spier die er naar verhouding het minst van merkt, niet de set met het etiket extra (probleem 2). Armen gaan alleen eerst als ze werkelijk het volst zijn [Waarschijnlijk; met de hand nagerekend op Bovenlichaam A, nog niet in code].
+- **I5. Harde randen.**
+  - De hoofdoefening houdt minstens 2 sets (of wat hij had). Altijd.
+  - Minimum: een set gaat niet weg als een doelspier die hij als hoofdspier raakt (gewicht 1) daardoor onder 4 komt of er al onder zit. Helpers van 0,5 en 0,25 blokkeren niet; zij tellen alleen in I2, waar een lage vulgraad de set vanzelf duur maakt. Meelifters blokkeren nooit. Dit lost probleem 3 op: monnikskap en onderrug houden roeien en drukken niet meer vast [Waarschijnlijk].
+- **I6. Als de grens niet haalbaar is**, drie treden, deterministisch:
+  - Trede 1: I2 met beide randen.
+  - Trede 2: nog te lang, dan valt de minimumrand weg en geldt alleen I2. Zo breekt de regel de rand waar het het minst kwaad doet. Elke spier die daardoor onder 4 komt wordt gemeld en gaat als tekort naar 14.3, als voorstel voor een andere dag.
+  - Trede 3: de hoofdoefening gaat nooit onder 2 sets. Past het dan nog niet, dan blijft de training langer en zegt Forge dat met een getal.
+  - Instelling "Als het niet past": Tijd gaat voor (advies, trede 2 aan) of Minimum gaat voor (stopt na trede 1, zoals stap 1 nu doet). Reden voor het advies: de tijdsgrens is een keuze van de gebruiker, het minimum een advies van de app, en de tijd per set is zelf een schatting [Gok; keuze voor de eigenaar].
+- Inkorten gebeurt alleen op een grens die de gebruiker zelf zette of op Korter vandaag. Het is dus geen zelfstandige wijziging in de lopende week (A3).
+
+### 14.3 Aanvullen
+
+- **V1. Welke spier eerst.** De doelspier met de laagste vulgraad tegen zijn werkdoel; spieren onder het minimum gaan voor alles. Gelijk: de volgorde van `MUSCLE_GROUPS`. Per blok hoogstens 3 spieren tegelijk, zodat de week herkenbaar blijft [Gok].
+- **V2. Hoeveel.** Tot het werkdoel (D4), niet in één keer naar het richtdoel.
+- **V3. Welke oefening**, in deze volgorde:
+  - Eén set erbij op een oefening die al in het programma staat, de spier als hoofdspier raakt en geen hoofdoefening is. Hoogstens 1 set per oefening per stap, hoogstens 5 sets per oefening.
+  - Anders een nieuwe isolatieoefening voor die spier, 2 sets, passend bij het materiaal; vaste keuze: de eerste op id die past. Isolatie omdat hij andere spieren niet over hun doel duwt en 2 minuten per set kost in plaats van 3 (B5) [Waarschijnlijk]. Welke oefening per spier het beste is, volgt uit A7.
+  - Nooit een set erbij op een hoofdoefening, en nooit een hoofdoefening vervangen; dat blijft een eigen voorstel (A3).
+- **V4. Waar in de week.** Alleen dagen waar het past: tijd over (B5), de spier na toevoegen hoogstens 10 in die sessie (B2), en voor beenspieren de afstand tot lopen (K2). Daarbinnen: eerst een dag waar de spier nog niet als hoofdspier zit (spreiding, en het plafond komt niet in beeld), dan de dag met de meeste tijd over, dan de vroegste. In de sessie achteraan, behalve bij focus (F4). Zo komt een kort blok kuit bij een boventraining terecht (besluit, punt 4).
+- **V5. Geen tijd over: ruilen.** Dan betaalt het overschot. Met I2 gaat één set weg bij de volste spier, alleen als die spier op of boven zijn richtdoel blijft en de hoofdoefening 2 sets houdt. Is er geen overschot, dan stopt het aanvullen en staat het tekort eerlijk op het scherm. Zo wordt scheefheid rechtgezet zonder de hoofdoefeningen te slopen.
+- **V6. Wie beslist** (A2, A3). Vast: alles samen als één voorstel, vanaf het scherm of aan het blokeinde (A6). Slim: lopende week alleen een voorstel; volgende week mag een set erbij op een bestaande hulpoefening zelf, als die een tekort onder het minimum dicht; een nieuwe oefening of een ruil is volgende week een voorstel en verder weg zelf, met melding en terugdraaiknop. Alles komt in `budgetChanges`.
+
+### 14.4 Wat de gebruiker leest
+
+Eén zin per wijziging. Vorm: wat verandert met het getal, dubbele punt, de spier met gedaan tegen doel. Geen uitleg van de regel zelf. De engine geeft een redencode mee (`overschot`, `volst`, `tekort`, `onder_minimum`, `ruil`, `rand_gebroken`, `grens_niet_haalbaar`); de tekst komt uit één plek (`forgeReasons.ts`).
+
+- Set eraf, overschot: "Roeien van 4 naar 3 sets: je rug zit deze week boven doel."
+- Set eraf, geen overschot: "Curl van 3 naar 2 sets: je biceps houdt het meeste over."
+- Set erbij: "Lateral raise van 2 naar 3 sets: je schouder zit op 2 van 10."
+- Nieuwe oefening: "Kuitheffing erbij op dinsdag, 2 sets: je kuit krijgt nu niets."
+- Ruil: "Eén set roeien wordt lateral raise: rug boven doel, schouder op 2 van 10."
+- Rand gebroken: "Ingekort tot 30 minuten: je kuit komt deze week op 3 van 4."
+- Grens niet haalbaar: "Korter dan 12 sets kan niet: elke hoofdoefening houdt 2 sets."
+- Bij meer dan 3 wijzigingen in één training: de 3 grootste als zin, de rest achter "Nog 2 wijzigingen".
+
+### 14.5 Het scherm "week per spier"
+
+Vult A5 in. Tekstschets, geen code.
+
+- **Bovenaan:** de titel, de keuze Week of 4 weken (B3), en één zin met het scheefste feit: "Rug krijgt het meest, kuit niets." Is alles in orde: "Elke spier op of boven 4 sets." Daaronder klein: "Sets per week. Een helper telt half."
+- **Groepen:** alleen de 11 doelspieren, in vier vaste groepen met een kopje: Rug (lats, bovenrug, delts achter), Borst en schouders (borst, delts zij), Armen (biceps, triceps), Benen (quadriceps, hamstrings, bil, kuit). Vaste volgorde, niet gesorteerd op tekort: wie het scherm elke week ziet, vindt een spier op dezelfde plek; de zin bovenaan wijst de uitschieter aan. De 8 meelifters zitten onderaan achter één dichte rij "Overig, 8 spieren" [Waarschijnlijk].
+- **Een rij:** naam links, getal rechts ("8,5 / 10", halve sets met een komma), daartussen één balk. Alle balken delen dezelfde schaal (0 tot het hoogste getal op het scherm, minstens 14), zodat scheefheid zichtbaar is zonder te lezen. Gedaan is de volle vulling, nog gepland deze week een gedimde vulling erachter, het doel een dun streepje op de balk. Zonder de geplande vulling lijkt op maandag alles tekort.
+- **Kleur:** de balken zijn neutraal. Mint is alleen de ene knop onderaan. Boven doel krijgt geen kleur; de balk loopt gewoon voorbij het streepje. IJsblauw alleen voor de status van een lopende wijziging ("Ingepland voor volgende week").
+- **Amber:** alleen een stip voor de naam als gedaan plus gepland onder 4 blijft bij een doelspier met een doel boven 0. Niet voor "onder doel maar boven 4", niet voor meelifters, niet zolang een geplande training het nog dicht. Amber betekent hier één ding: deze week eindigt onder het minimum.
+- **Tik op een rij** (rij 44 px hoog): klapt open met per dag welke oefening hoeveel gaf ("Di: roeien 4, pulldown 3"). Geen apart blad.
+- **Onderaan:** is er een voorstel, één regel met het aantal en de mint knop "Voorstel bekijken". In slim met een wijziging die al gedaan is: de zin uit 14.4 met "Terugdraaien". Anders niets.
+- **Leeg:** zonder logs toont het scherm het plan tegen het doel, met "Nog geen training deze week."
+- Maten: getallen en kopjes minstens 12 px, dark-only, tokens uit `src/index.css`.
+
+### 14.6 Gevolg voor stap 1 en stap 2
+
+- Stap 1 aanpassen in `src/engine/muscleBudget.ts`, voor de schaduwmodus begint:
+  - Nieuw `TARGET_MUSCLES` (D1) en `minimumOf` geeft 0 voor een meelifter zonder doel.
+  - `startTargets` splitsen: `currentLevel(weeks, today)` (mediaan zonder begrenzing, 0 mag), `referenceTargets(stands)` (D2) en `stepTargets(current, reference)` (D4). Een nooit getrainde doelspier krijgt geen 0 meer.
+  - `trimByBudget`: kosten volgens I2 en I3, rand volgens I5, treden volgens I6 met een argument `whenStuck: 'tijd' | 'minimum'`; de uitkomst krijgt per weggehaalde set een `reason` en `muscle`, plus `broken: MuscleGroup[]` en `over: number` (sets boven de grens).
+  - `budgetLine` krijgt `planned` erbij; `belowMin` rekent op gedaan plus gepland.
+  - Tests: de test met 12 werksets haalt nu 12; nieuw: doelen gelijk aan de eigen mediaan laten de armen niet als eerste gaan; een scheve week (één spier ruim boven doel, één op 0) haalt eerst bij het overschot weg; trede 2 en 3.
+- Nieuw voor stap 2 of 3: `fillByBudget` (14.3), puur, zelfde vorm als `trimByBudget`.
+- De schaduwmodus (stap 2) vergelijkt `capSlots` met `trimByBudget` tegen het richtdoel, bouwt de week via `forgeSlotsFor` (A4) en legt per verschil de redencode vast. Een nagemaakte scheve week van drie dagen hoort bij de vergelijking.
+- Open voor de eigenaar: de indeling van D1 en het advies "Tijd gaat voor" in I6. Zonder antwoord geldt het advies.
