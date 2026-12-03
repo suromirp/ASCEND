@@ -5,6 +5,7 @@ Lees dit alleen als je het nodig hebt; de start staat in `overdracht.md`. Vaste 
 ## Start zuinig (eigenaar, 23 november)
 
 - NOOIT ARCHIVEREN (eigenaar 3 dec): de hoofdchat ASCEND, het id in `.claude/coordinator/hoofdchat.txt`. Geen archive_session op dat id, ook niet bij een wissel of opruimronde; een haak blokkeert het. De hoofdchat wisselt zelf met de skill hoofdchat-wissel.
+- Wie met wie (eigenaar 3 dec, besluit `2026-12-03-hoofdchat-en-scheidsrechter.md`): de eigenaar praat direct met "Coördinator ASCEND" over wat er gebouwd wordt, met de hoofdchat "ASCEND" over hoe het loopt (regels, kosten, model, wissels). Er is altijd één coördinator open; de hoofdchat start hem op Sonnet en archiveert de vorige.
 - Rol van de chat ASCEND (eigenaar 3 dec): hij bouwt niet; hij let op de regels, de kosten en de keuze van het model, en meldt wat hij ziet aan de eigenaar en de coördinator. Opdrachten komen alleen van de eigenaar.
 - Wissel van coördinator (eigenaar 3 dec, herhaald): bij ~200k context, met de skill coordinator-wissel; niet doorgaan op autocompact.
 - Model per taak: kleine fixes, teksten, nagespeelde meldingen en schermen op sonnet; opus voor planner, opslag, migraties, historie en de rekenkern van Forge slim; Fable alleen voor ontwerp en UX-denkwerk (eigenaar 3 dec). Herstel na een rode Warden door een sonnet-bouwer, niet in de coördinatorchat.
