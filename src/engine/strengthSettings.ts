@@ -17,6 +17,7 @@ import { normalizeAddedExercises, type AddedExercises } from './addedExercises';
 import { normalizeStepSwaps, type StepSwaps } from './stepSwaps';
 import { DEFAULT_REST_SOUND, DEFAULT_REST_VOLUME, readRestSound, readRestVolume, type RestSound, type RestVolume } from './restSounds';
 import { WARMUP_GEAR, type WarmupGear } from '../data/strengthWarmup';
+import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
 
 type ProgressionFirst = 'weight_first' | 'reps_first';
 export type WorkSetsMode = 'descending' | 'equal';
@@ -58,6 +59,23 @@ export type QuickRirMode = 'twijfel' | 'vaker' | 'uit';
 // IJkset (docs/beslissingen/2026-11-15-ijkset-automatisch.md).
 export type CalibrationMode = 'vragen' | 'automatisch' | 'uit';
 export type WarmupTimer = 'zelf' | 'vanzelf' | 'uit';
+// Forge slim of vast (docs/beslissingen/2026-12-03-forge-slim-keuzes.md, punt 4): vast kort in op etiket
+// zoals altijd (het advies), slim kort in op wat elke spier deze week al kreeg (engine/muscleBudget.ts).
+export type ForgeMode = 'slim' | 'vast';
+// Waar krachttraining voor is (hetzelfde besluit, punt 1): het bepaalt het richtdoel per spier in slim.
+export type StrengthAim = 'uiterlijk' | 'kracht' | 'lopen_bergen';
+// Het plan van één strategie (docs/visie forge zonder vast schema): nu alleen de focus, met de dag van kiezen.
+export interface ForgePlanEntry {
+  focus?: { muscles: MuscleGroup[]; from: string };
+}
+// Eén wijziging van een spierbudget. Append-only: een rij wordt nooit herschreven of weggehaald.
+export interface BudgetChange {
+  date: string;
+  muscle: MuscleGroup;
+  from: number;
+  to: number;
+  reason: string;
+}
 
 export interface DumbbellRack {
   // The lightest dumbbell, the step up to `upToKg`, the step above that and the heaviest.
@@ -349,6 +367,13 @@ export interface StrengthSettings {
   addedExercises?: AddedExercises;
   // Ladderstappen die je na zo'n voorstel met Akkoord in een training zette (engine/stepSwaps.ts).
   stepSwaps?: StepSwaps;
+  // Forge slim (docs/ontwerp forge slim, stap 3). Alles optioneel; een oude back-up heeft het niet en blijft vast.
+  forgeMode?: ForgeMode;
+  strengthAim?: StrengthAim;
+  // Per strategie-id. Leeg is geldig.
+  forgePlan?: Record<string, ForgePlanEntry>;
+  // Append-only historie van budgetwijzigingen (CLAUDE.md: historie is append-only).
+  budgetChanges?: BudgetChange[];
 }
 
 export interface ResolvedStrengthSettings {
@@ -410,6 +435,8 @@ export interface ResolvedStrengthSettings {
   rirPrefill: RirPrefill;
   mountainMuscles: boolean;
   mountainBalance: boolean;
+  forgeMode: ForgeMode;
+  strengthAim: StrengthAim;
 }
 
 // The day the quiet measuring began. A choice of the owner, kept here and not in a component.
@@ -564,6 +591,67 @@ const WARMUP_TIMERS: WarmupTimer[] = ['zelf', 'vanzelf', 'uit'];
 const DUMBBELL_LOGS: DumbbellLog[] = ['auto', 'each', 'total'];
 const FATIGUE_MODES: FatigueMode[] = ['learned', 'fixed'];
 const STACK_WEIGHTS: StackWeights[] = ['learned', 'used_only', 'profile'];
+const FORGE_MODES: ForgeMode[] = ['slim', 'vast'];
+const STRENGTH_AIMS: StrengthAim[] = ['uiterlijk', 'kracht', 'lopen_bergen'];
+export const FORGE_MODE_ADVICE: ForgeMode = 'vast';
+export const STRENGTH_AIM_ADVICE: StrengthAim = 'uiterlijk';
+export const FORGE_PLAN_LIMITS = { maxEntries: 20, maxIdLength: 60, maxMuscles: MUSCLE_GROUPS.length };
+export const BUDGET_CHANGE_LIMITS = { maxRows: 2000, maxReason: 200, maxSets: 40 };
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+// Een echte kalenderdag, niet 2026-02-31.
+function isRealDay(v: unknown): v is string {
+  if (typeof v !== 'string' || !DAY_RE.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+}
+const isMuscle = (v: unknown): v is MuscleGroup => typeof v === 'string' && (MUSCLE_GROUPS as readonly string[]).includes(v);
+
+function cleanFocus(raw: unknown): ForgePlanEntry['focus'] | undefined {
+  if (!isRecord(raw) || !Array.isArray(raw.muscles) || !isRealDay(raw.from)) return undefined;
+  const muscles = [...new Set(raw.muscles.filter(isMuscle))].slice(0, FORGE_PLAN_LIMITS.maxMuscles);
+  return muscles.length > 0 ? { muscles, from: raw.from } : undefined;
+}
+
+// Wat een back-up van forgePlan bewaart. Een leeg record blijft (leeg is geldig); een kapotte focus valt weg,
+// de strategie zelf blijft staan.
+export function cleanForgePlan(raw: unknown): Record<string, ForgePlanEntry> | undefined {
+  if (!isRecord(raw)) return undefined;
+  const out: Record<string, ForgePlanEntry> = {};
+  let n = 0;
+  for (const [id, value] of Object.entries(raw)) {
+    if (id.length === 0 || id.length > FORGE_PLAN_LIMITS.maxIdLength || n >= FORGE_PLAN_LIMITS.maxEntries) continue;
+    if (!isRecord(value)) continue;
+    const entry: ForgePlanEntry = {};
+    const focus = cleanFocus(value.focus);
+    if (focus) entry.focus = focus;
+    out[id] = entry;
+    n++;
+  }
+  return out;
+}
+
+function cleanBudgetChange(raw: unknown): BudgetChange | undefined {
+  if (!isRecord(raw) || !isRealDay(raw.date) || !isMuscle(raw.muscle)) return undefined;
+  const sets = (v: unknown) => isNum(v) && v >= 0 && v <= BUDGET_CHANGE_LIMITS.maxSets;
+  if (!sets(raw.from) || !sets(raw.to)) return undefined;
+  if (typeof raw.reason !== 'string' || raw.reason.trim() === '') return undefined;
+  return { date: raw.date, muscle: raw.muscle, from: raw.from as number, to: raw.to as number, reason: raw.reason.trim().slice(0, BUDGET_CHANGE_LIMITS.maxReason) };
+}
+
+// Wat een back-up van budgetChanges bewaart: de goede rijen in hun eigen volgorde. Niets wordt herschreven
+// of gesorteerd; een kapotte rij valt weg.
+export function cleanBudgetChanges(raw: unknown): BudgetChange[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  return raw.map(cleanBudgetChange).filter((c): c is BudgetChange => !!c).slice(-BUDGET_CHANGE_LIMITS.maxRows);
+}
+
+// Een budgetwijziging erbij, achteraan. Bestaande rijen blijven zoals ze zijn. Een ongeldige rij verandert niets.
+export function withBudgetChange(raw: StrengthSettings | undefined, change: BudgetChange): StrengthSettings {
+  const clean = cleanBudgetChange(change);
+  if (!clean) return { ...raw };
+  return { ...raw, budgetChanges: [...(raw?.budgetChanges ?? []), clean] };
+}
 // '4_8' to [4, 8].
 export const compareMoments = (c: CompareWeeks): [number, number] => {
   const [a, b] = c.split('_').map(Number);
@@ -690,6 +778,14 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   if (notes) out.exerciseNotes = notes;
   const program = normalizeStrengthProgram(raw.program);
   if (program) out.program = program;
+  const forgeMode = FORGE_MODES.find((v) => v === raw.forgeMode);
+  if (forgeMode) out.forgeMode = forgeMode;
+  const strengthAim = STRENGTH_AIMS.find((v) => v === raw.strengthAim);
+  if (strengthAim) out.strengthAim = strengthAim;
+  const forgePlan = cleanForgePlan(raw.forgePlan);
+  if (forgePlan) out.forgePlan = forgePlan;
+  const budgetChanges = cleanBudgetChanges(raw.budgetChanges);
+  if (budgetChanges) out.budgetChanges = budgetChanges;
   return out;
 }
 
@@ -753,6 +849,8 @@ export function resolveStrengthSettings(raw: StrengthSettings | undefined | null
     rirPrefill: s.rirPrefill ?? 'hint',
     mountainMuscles: s.mountainMuscles ?? true,
     mountainBalance: s.mountainBalance ?? true,
+    forgeMode: s.forgeMode ?? FORGE_MODE_ADVICE,
+    strengthAim: s.strengthAim ?? STRENGTH_AIM_ADVICE,
   };
 }
 
@@ -831,6 +929,12 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
   delete copy.warmupMuted;
   // De warming-up (timer, gereedschap, keuzes) raakt geen gewicht en geen telling.
   delete copy.warmupTimer;
+  // Slim of vast, het doel, het plan en de budgethistorie raken het aantal sets van een training, nooit een
+  // schatting of gewicht per oefening.
+  delete copy.forgeMode;
+  delete copy.strengthAim;
+  delete copy.forgePlan;
+  delete copy.budgetChanges;
   if (copy.profiles) copy.profiles = copy.profiles.map(withoutWarmup);
   return JSON.stringify(copy);
 }

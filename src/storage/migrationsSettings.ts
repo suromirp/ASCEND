@@ -15,6 +15,7 @@ import type { ShortTestSeries } from '../models/shortTest';
 import { readFirstSheet, type FirstSheetMap } from '../engine/adviceFirst';
 import { HOLIDAY_COUNTRIES, type HolidayCountry } from '../engine/publicHolidays';
 import { parseLongerDeclines } from '../engine/longerForDrive';
+import { cleanBudgetChanges, cleanForgePlan, normalizeStrengthSettings, type BudgetChange, type ForgeMode, type ForgePlanEntry, type StrengthAim } from '../engine/strengthSettings';
 
 // --- terugknop en hervatten (optionele instellingen) ---------------------------
 // `settings.tabBack` en `settings.resumeMinutes` (engine/navigationSettings.ts)
@@ -226,4 +227,40 @@ export function migrateLongerForDrive(raw: { routeLongerForDrive?: unknown; rout
   const declines = parseLongerDeclines(raw.routeLongerDeclined);
   if (declines.list) value.routeLongerDeclined = declines.list;
   return { value, skipped: skipped + declines.skipped };
+}
+
+// --- Forge slim (strengthModel.forgeMode, strengthAim, forgePlan, budgetChanges) ---
+// Optioneel en additief (docs/beslissingen/2026-12-03-forge-slim-keuzes.md). Geen hogere schemaVersion: een
+// back-up van voor Forge slim heeft deze velden niet en blijft precies zoals hij is; dan geldt vast en het
+// advies voor het doel. Staat er wel iets, dan blijft alleen een geldige waarde over. budgetChanges is
+// append-only: goede rijen blijven in hun volgorde, een kapotte rij valt weg en telt. De back-up-import
+// zelf loopt via normalizeStrengthSettings (backupClean.ts); dit is dezelfde regel per veld, met telling.
+type ForgeSlimFields = { forgeMode?: ForgeMode; strengthAim?: StrengthAim; forgePlan?: Record<string, ForgePlanEntry>; budgetChanges?: BudgetChange[] };
+export function migrateForgeSlim(raw: unknown): { value: ForgeSlimFields; skipped: number } {
+  const value: ForgeSlimFields = {};
+  let skipped = 0;
+  if (!isRecord(raw)) return { value, skipped };
+  const clean = normalizeStrengthSettings({ forgeMode: raw.forgeMode, strengthAim: raw.strengthAim }) ?? {};
+  for (const key of ['forgeMode', 'strengthAim'] as const) {
+    if (raw[key] === undefined) continue;
+    if (clean[key] !== undefined) (value as Record<string, unknown>)[key] = clean[key];
+    else skipped++;
+  }
+  if (raw.forgePlan !== undefined) {
+    const plan = cleanForgePlan(raw.forgePlan);
+    if (!plan) skipped++;
+    else {
+      value.forgePlan = plan;
+      if (JSON.stringify(plan) !== JSON.stringify(raw.forgePlan)) skipped++;
+    }
+  }
+  if (raw.budgetChanges !== undefined) {
+    const rows = cleanBudgetChanges(raw.budgetChanges);
+    if (!rows) skipped++;
+    else {
+      value.budgetChanges = rows;
+      skipped += (raw.budgetChanges as unknown[]).length - rows.length;
+    }
+  }
+  return { value, skipped };
 }
