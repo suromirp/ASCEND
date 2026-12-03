@@ -9,7 +9,6 @@ Ascend
 ## Waar je naartoe werkt
 
 --- kaart 1 ---
-[knop: 4646%] (aria: Hardloopwedstrijd, alles over dit doel)
 [knop: Hardloopwedstrijd30 okt · Voorbij, nog niet afgesloten]
 [knop: Voortop] (aria: Label Voortop, wijzigen)
 [knop: Verplaats Hardloopwedstrijd. Spatie pakt op, pijltjes verplaatsen, spatie laat los.]

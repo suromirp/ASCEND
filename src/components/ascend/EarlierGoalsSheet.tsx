@@ -47,8 +47,8 @@ export function EarlierGoalsSheet({
                       {closed?.recovery && <span className="block text-sm tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{closed.recovery}</span>}
                       {closed && (
                         <span className="flex flex-wrap gap-x-4">
-                          {onChangeResult && <TextButton size="xs" onClick={() => onChangeResult(g.id)}>{GOAL_CLOSING_TEXT.changeResult}</TextButton>}
-                          {closed.fromLog && onTakeFromLog && <TextButton size="xs" onClick={() => onTakeFromLog(g.id)}>{GOAL_CLOSING_TEXT.takeFromLog}</TextButton>}
+                          {onChangeResult && <TextButton tone="dim" size="xs" onClick={() => onChangeResult(g.id)}>{GOAL_CLOSING_TEXT.changeResult}</TextButton>}
+                          {closed.fromLog && onTakeFromLog && <TextButton tone="dim" size="xs" onClick={() => onTakeFromLog(g.id)}>{GOAL_CLOSING_TEXT.takeFromLog}</TextButton>}
                         </span>
                       )}
                     </span>

@@ -12,15 +12,12 @@ Je doeltijd was 45:00.
 [knop: Verzet? Wijzig de datum.]
 Herstel
 [knop: Meer over herstel]
-7 dagen herstel, tot en met vrijdag 6 november.
+Advies: 7 dagen rustig, tot en met vrijdag 6 november. Je week verandert hier nog niet door.
 Daarna
 [knop: Meer over daarna]
 [label: Daarna]
 [knop: Nieuw doel]
-[knop: Fit blijven]
-[knop: Niets plannen]
-Advies: Fit blijven.
-Vanaf maandag 9 november: Fit blijven, in golven.
+[knop: Niet nu]
 Je uitslag komt bij je doel te staan.
 Wat je deed blijft staan.
 [knop: Akkoord]
