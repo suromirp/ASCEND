@@ -108,7 +108,8 @@ export function ForgePage() {
         fallback="/stand"
       />
 
-      <MuscleWeekEntry place="forge" />
+      {/* Alleen met Kracht meerekenen aan (het rekenmodel staat er). */}
+      {model && <MuscleWeekEntry place="forge" />}
 
       {!model && (
         <Card className="flex flex-col gap-3">

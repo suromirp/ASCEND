@@ -67,7 +67,7 @@ export function weekDaysFor(args: {
   logs: readonly SessionLog[];
   templateById: ReadonlyMap<string, SessionTemplate>;
   strengthModel: Parameters<typeof forgeSlotsFor>[1];
-}): { days: WeekDayIn[]; unknownSets: number } {
+}): { days: WeekDayIn[]; unknownSets: number; unknownName?: string } {
   const { weekStart, today, templateById } = args;
   const days = new Map<string, WeekDayIn>();
   const day = (date: string): WeekDayIn => {
@@ -78,11 +78,14 @@ export function weekDaysFor(args: {
   const weekLogs = args.logs.filter((l) => mondayOfWeek(l.completedDate) === weekStart);
   const loggedPlanned = new Set(args.logs.flatMap((l) => (l.plannedSessionId ? [l.plannedSessionId] : [])));
   let unknownSets = 0;
+  let unknownName: string | undefined;
 
   for (const log of weekLogs) {
-    if (log.type === 'strength') {
-      const one = muscleVolumeOfLog(log);
+    // Ook een log met krachtgegevens telt als kracht, zoals in de maandweergave.
+    const one = muscleVolumeOfLog(log);
+    if (log.type === 'strength' || one.counted) {
       unknownSets += one.unknownSets;
+      unknownName ??= one.unknownNames[0];
       if (!one.counted) continue;
       day(log.completedDate).strength.push({
         id: log.plannedSessionId ?? log.id,
@@ -124,7 +127,7 @@ export function weekDaysFor(args: {
       if (other) day(s.scheduledDate).other.push(other);
     }
   }
-  return { days: [...days.values()], unknownSets };
+  return { days: [...days.values()], unknownSets, ...(unknownName ? { unknownName } : {}) };
 }
 
 // `view`: deze week, de volgende of vier weken. `selectedId`: de gekozen training (anders de eerstvolgende).
@@ -139,7 +142,7 @@ export function useMuscleWeek(view: MuscleWeekChoice, selectedId?: string): Musc
       const thisWeek = mondayOfWeek(today);
       const trainingsByWeek: Record<string, number> = {};
       for (const log of sessionLogs) {
-        if (log.type !== 'strength' || !muscleVolumeOfLog(log).counted) continue;
+        if (!muscleVolumeOfLog(log).counted) continue;
         const w = mondayOfWeek(log.completedDate);
         trainingsByWeek[w] = (trainingsByWeek[w] ?? 0) + 1;
       }
@@ -147,8 +150,8 @@ export function useMuscleWeek(view: MuscleWeekChoice, selectedId?: string): Musc
       return monthPerMuscle({ today, weeks, targets, lightWeeks, trainingsByWeek });
     }
     const weekStart = view === 'next' ? addDays(mondayOfWeek(today), 7) : mondayOfWeek(today);
-    const { days, unknownSets } = weekDaysFor({ weekStart, today, planned: plannedSessions, logs: sessionLogs, templateById, strengthModel: model });
+    const { days, unknownSets, unknownName } = weekDaysFor({ weekStart, today, planned: plannedSessions, logs: sessionLogs, templateById, strengthModel: model });
     const fresh = !sessionLogs.some((l) => l.type === 'strength' && muscleVolumeOfLog(l).counted);
-    return weekPerMuscle({ today, weekStart, days, targets, ...(selectedId ? { selectedId } : {}), unknownSets, fresh });
+    return weekPerMuscle({ today, weekStart, days, targets, ...(selectedId ? { selectedId } : {}), unknownSets, ...(unknownName ? { unknownName } : {}), fresh });
   }, [view, selectedId, today, plannedSessions, sessionLogs, templateById, model, program]);
 }

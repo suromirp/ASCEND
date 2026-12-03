@@ -9,7 +9,7 @@ import { Icon } from '../icons';
 import { TextButton } from '../TextButton';
 import { usePageState } from '../usePageState';
 import type { MuscleGroup } from '../../models/exercise';
-import { unknownLine, type MuscleWeekRow, type MuscleWeekView } from '../../engine/muscleWeek';
+import { NOT_IN_PROGRAM_LINE, unknownLine, type MuscleWeekRow, type MuscleWeekView } from '../../engine/muscleWeek';
 import { ForgeSheet } from './parts';
 import { MuscleBar } from './MuscleBar';
 import { MuscleWeekStrip } from './MuscleWeekStrip';
@@ -96,7 +96,8 @@ export function MuscleWeekSheet({ onClose, initialView = 'week', initialSelected
   const planned = choice === 'next';
   const otherLine = otherDate ? view.strip.find((c) => c.date === otherDate)?.other?.line : undefined;
   const hasRows = view.groups.length > 0;
-  const stripSelected = view.next?.id;
+  // Een gemiste training is niet "de volgende": geen mint.
+  const stripSelected = view.next && !view.next.missed ? view.next.id : undefined;
 
   const pick = (next: MuscleWeekChoice) => {
     setChoice(next);
@@ -178,7 +179,7 @@ export function MuscleWeekSheet({ onClose, initialView = 'week', initialSelected
                 <section key={g.key} aria-label={g.title}>
                   <div className="flex items-baseline justify-between gap-2">
                     <Eyebrow>{g.title}</Eyebrow>
-                    {g.note && <span className="text-xs" style={{ color: 'var(--color-sage)' }}>{g.note}</span>}
+                    {g.note && <span className="text-xs" style={{ color: g.note === NOT_IN_PROGRAM_LINE ? 'var(--color-ink-dim)' : 'var(--color-sage)' }}>{g.note}</span>}
                   </div>
                   <div className="flex flex-col">
                     {g.rows.map((r) => <RowView key={r.muscle} row={r} open={openMuscle === r.muscle} planned={planned} scale={view.scale} onToggle={() => toggle(r.muscle)} />)}
@@ -202,7 +203,7 @@ export function MuscleWeekSheet({ onClose, initialView = 'week', initialSelected
 
               <div className="flex flex-col gap-2 pt-1">
                 <Legend />
-                {view.unknownSets > 0 && <p className="text-xs leading-snug" style={DIM}>{unknownLine(view.unknownSets)}</p>}
+                {view.unknownSets > 0 && <p className="text-xs leading-snug" style={DIM}>{unknownLine(view.unknownSets, view.unknownName)}</p>}
               </div>
             </div>
           )}

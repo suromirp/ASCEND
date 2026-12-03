@@ -56,7 +56,7 @@ export type VerdictWord = 'Een gat' | 'Gaten' | 'Scheef' | 'In balans' | 'Nog le
 
 export interface MuscleWeekView {
   verdict: { word: VerdictWord; line: string; warn: boolean; firstMuscle?: MuscleGroup };
-  next?: { id: string; dayLabel: string; name: string; line: string };
+  next?: { id: string; dayLabel: string; name: string; line: string; missed?: boolean };
   // Er is geen krachttraining meer om te kiezen: de zin die op de plek van de volgende training staat.
   noNext?: string;
   strip: {
@@ -77,6 +77,8 @@ export interface MuscleWeekView {
   scale: number;
   legDays: number;
   unknownSets: number;
+  // De naam van de eerste onbekende oefening, als de week er een had.
+  unknownName?: string;
   // Een regel onder het oordeel, alleen in de maandkeuze met minder dan vier weken: "Over 2 weken, nog geen 4."
   monthNote?: string;
 }
@@ -97,8 +99,8 @@ const lowerFirst = (s: string): string => (s.length > 1 && s[1] === s[1].toUpper
 const listOf = (names: string[]): string => (names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} en ${names[names.length - 1]}`);
 
 // 3.3: de feitregel bij een gat. Bij drie of meer: het aantal.
-export const gapLine = (muscles: readonly MuscleGroup[], below: number = BUDGET_ADVICE.minimum): string =>
-  muscles.length >= 3 ? `Onder ${formatSets(below)} sets: ${muscles.length} spieren.` : `Onder ${formatSets(below)} sets: ${listOf(muscles.map(lowerLabel))}.`;
+export const gapLine = (muscles: readonly MuscleGroup[], below: number = BUDGET_ADVICE.minimum, sayEnds = true): string =>
+  sayEnds ? (muscles.length >= 3 ? `Eindigt onder ${formatSets(below)} sets: ${muscles.length} spieren.` : `Eindigt onder ${formatSets(below)} sets: ${listOf(muscles.map(lowerLabel))}.`) : muscles.length >= 3 ? `Onder ${formatSets(below)} sets: ${muscles.length} spieren.` : `Onder ${formatSets(below)} sets: ${listOf(muscles.map(lowerLabel))}.`;
 
 export const skewLine = (most: { muscle: MuscleGroup; value: number; target: number }, least: { muscle: MuscleGroup; value: number; target: number }): string =>
   `Meeste: ${lowerLabel(most.muscle)} ${formatSets(most.value)} van ${formatSets(most.target)}. Minste: ${lowerLabel(least.muscle)} ${formatSets(least.value)} van ${formatSets(least.target)}.`;
@@ -117,6 +119,8 @@ export const NO_MONTH_LINE = 'Nog geen krachttrainingen in de laatste 4 weken.';
 export const closeGapLine = (muscle: MuscleGroup): string => `Dicht het gat bij ${lowerLabel(muscle)}.`;
 export const mostlyLine = (muscles: readonly MuscleGroup[]): string => (muscles.length === 0 ? 'Geen set voor je doelspieren.' : `Vooral ${listOf(muscles.map(lowerLabel))}.`);
 export const gaveLine = (muscles: readonly MuscleGroup[]): string => (muscles.length === 0 ? 'Gaf geen set voor je doelspieren.' : `Gaf vooral ${listOf(muscles.map(lowerLabel))}.`);
+export const MISSED_LINE = 'Gemist. Telt niet mee.';
+export const NOT_IN_PROGRAM_LINE = 'Niet in je programma.';
 export const NO_NEXT_LINE = 'Geen krachttraining meer deze week.';
 
 // 6: andere sport. Beenzwaar telt als beendag, niet als sets.
@@ -135,12 +139,13 @@ export const legNote = (legDays: number): string | undefined => {
 };
 
 // 9: randen.
-export const unknownLine = (sets: number): string => (sets === 1 ? '1 set van een onbekende oefening telt niet mee.' : `${sets} sets van een onbekende oefening tellen niet mee.`);
+export const unknownLine = (sets: number, name?: string): string =>
+  name ? `${sets} ${sets === 1 ? 'set' : 'sets'} van ${name} ${sets === 1 ? 'telt' : 'tellen'} niet mee: onbekende oefening.` : sets === 1 ? '1 set van een onbekende oefening telt niet mee.' : `${sets} sets van een onbekende oefening tellen niet mee.`;
 export const softSetsLine = (sets: number): string => `${sets} ${sets === 1 ? 'set telde' : 'sets telden'} niet: meer dan 3 over.`;
 export const monthShortLine = (weeks: number): string => `Over ${weeks} ${weeks === 1 ? 'week' : 'weken'}, nog geen ${MONTH_WEEKS}.`;
 
 const dayPartsLine = (date: string, parts: readonly { name: string; sets: number; helper: boolean }[]): string =>
-  `${dayLetters(date)}: ${parts.map((p) => `${lowerFirst(p.name)} ${formatSets(p.sets)}${p.helper ? ' (helper)' : ''}`).join(', ')}.`;
+  `${dayLetters(date)}: ${parts.map((p) => `${p.name} ${formatSets(p.sets)}${p.helper ? ' (helper)' : ''}`).join(', ')}.`;
 
 // ---- Rekenen ----------------------------------------------------------------------------------------------------
 
@@ -279,10 +284,10 @@ function assemble(rows: Map<MuscleGroup, MuscleWeekRow>, targets: Budget, notes:
 const targetRowsOf = (groups: ReturnType<typeof assemble>['groups']): MuscleWeekRow[] => groups.flatMap((g) => g.rows).filter((r) => !r.off);
 
 // Het oordeel (3.3) uit de rijen. `below` is het minimum waaronder een gat begint (4 per week).
-function judge(rows: readonly MuscleWeekRow[], below: number): { word: VerdictWord; line: string; warn: boolean; firstMuscle?: MuscleGroup } {
+function judge(rows: readonly MuscleWeekRow[], below: number, sayEnds = true): { word: VerdictWord; line: string; warn: boolean; firstMuscle?: MuscleGroup } {
   const gaps = rows.filter((r) => r.belowMin);
   if (gaps.length > 0) {
-    return { word: gaps.length === 1 ? 'Een gat' : 'Gaten', line: gapLine(gaps.map((r) => r.muscle), below), warn: true, firstMuscle: gaps[0].muscle };
+    return { word: gaps.length === 1 ? 'Een gat' : 'Gaten', line: gapLine(gaps.map((r) => r.muscle), below, sayEnds), warn: true, firstMuscle: gaps[0].muscle };
   }
   const ends = rows.map((r) => ({ muscle: r.muscle, value: r.done + r.planned, target: r.target, ratio: (r.done + r.planned) / r.target }));
   if (ends.length > 0) {
@@ -296,7 +301,7 @@ function judge(rows: readonly MuscleWeekRow[], below: number): { word: VerdictWo
 const noTargets = (rows: readonly MuscleWeekRow[]): boolean => rows.length === 0;
 
 // `fresh`: er is nog nooit een krachtlog geweest.
-export function weekPerMuscle(args: { today: string; weekStart: string; days: readonly WeekDayIn[]; targets: Budget; selectedId?: string; unknownSets?: number; fresh?: boolean }): MuscleWeekView {
+export function weekPerMuscle(args: { today: string; weekStart: string; days: readonly WeekDayIn[]; targets: Budget; selectedId?: string; unknownSets?: number; unknownName?: string; fresh?: boolean }): MuscleWeekView {
   const { today, weekStart } = args;
   const trainings = placeTrainings(args.days, today);
   const next = weekStart > mondayOfWeek(today);
@@ -312,6 +317,14 @@ export function weekPerMuscle(args: { today: string; weekStart: string; days: re
   for (const m of MUSCLE_GROUPS) rows.set(m, buildRow({ muscle: m, trainings, selectedId: chosen?.id, targets, numbersPlanned: next }));
   const note = legNote(legDays);
   const { groups, others: rest } = assemble(rows, targets, note ? { benen: note } : {});
+  // Een groep die geen enkele gedane of geplande oefening raakt, is geen gat maar niet in je programma: geen amberstip.
+  if (trainings.some((t) => t.done || countsPlanned(t))) {
+    for (const g of groups) {
+      if (g.rows.some((r) => r.done > 0 || r.planned > 0)) continue;
+      for (const r of g.rows) r.belowMin = false;
+      if (!g.note) g.note = NOT_IN_PROGRAM_LINE;
+    }
+  }
   const targetRows = targetRowsOf(groups);
   const doneAny = trainings.some((t) => t.done);
   const planAny = upcoming.length > 0;
@@ -339,12 +352,17 @@ export function weekPerMuscle(args: { today: string; weekStart: string; days: re
     const value = chosen.value;
     const main = targetRows.filter((r) => value[r.muscle] > 0).sort((a, b) => value[b.muscle] - value[a.muscle]).slice(0, 2).map((r) => r.muscle);
     let line: string;
-    if (chosen.done) line = gaveLine(main);
+    if (chosen.missed) line = MISSED_LINE;
+    else if (chosen.done) line = gaveLine(main);
     else {
-      const closes = targetRows.find((r) => value[r.muscle] > 0 && r.done + r.planned - value[r.muscle] < Math.min(BUDGET_ADVICE.minimum, r.target) - 1e-9 && !r.belowMin);
+      // Alleen een gat dat deze training dicht: de spier had al sets zonder haar, stond onder het minimum en komt er door erboven.
+      const closes = targetRows.find((r) => {
+        const without = r.done + r.planned - value[r.muscle];
+        return value[r.muscle] > 0 && without > 1e-9 && without < Math.min(BUDGET_ADVICE.minimum, r.target) - 1e-9 && !r.belowMin;
+      });
       line = closes ? closeGapLine(closes.muscle) : mostlyLine(main);
     }
-    nextTraining = { id: chosen.id, dayLabel: dayLetters(chosen.date), name: chosen.name, line };
+    nextTraining = { id: chosen.id, dayLabel: dayLetters(chosen.date), name: chosen.name, line, ...(chosen.missed ? { missed: true } : {}) };
   } else if (!next && trainings.length > 0 && !empty) noNext = NO_NEXT_LINE;
 
   const strip = weekDates(weekStart).map((date) => {
@@ -380,6 +398,7 @@ export function weekPerMuscle(args: { today: string; weekStart: string; days: re
     scale,
     legDays,
     unknownSets: args.unknownSets ?? 0,
+    ...(args.unknownName ? { unknownName: args.unknownName } : {}),
   };
 }
 
@@ -422,7 +441,7 @@ export function monthPerMuscle(args: { today: string; weeks: readonly WeekVolume
     ? { word: 'Nog leeg', line: NO_MONTH_LINE, warn: false }
     : noTargets(targetRows)
       ? { word: 'Nog leeg', line: NO_TARGETS_LINE, warn: false }
-      : judge(targetRows, below);
+      : judge(targetRows, below, false);
   const all = [...groups.flatMap((g) => g.rows), ...others];
   return {
     verdict,
