@@ -631,26 +631,32 @@ export function cleanForgePlan(raw: unknown): Record<string, ForgePlanEntry> | u
   return out;
 }
 
-function cleanBudgetChange(raw: unknown): BudgetChange | undefined {
+// Een kapotte rij: geen echte datum, geen spier, sets geen getal van 0 of meer, of geen reden. Verder blijft een
+// opgeslagen rij precies zoals hij was (Warden ronde 8): geen afkappen, de reden wordt niet herschreven.
+function intactBudgetChange(raw: unknown): BudgetChange | undefined {
   if (!isRecord(raw) || !isRealDay(raw.date) || !isMuscle(raw.muscle)) return undefined;
-  const sets = (v: unknown) => isNum(v) && v >= 0 && v <= BUDGET_CHANGE_LIMITS.maxSets;
+  const sets = (v: unknown) => isNum(v) && v >= 0;
   if (!sets(raw.from) || !sets(raw.to)) return undefined;
   if (typeof raw.reason !== 'string' || raw.reason.trim() === '') return undefined;
-  return { date: raw.date, muscle: raw.muscle, from: raw.from as number, to: raw.to as number, reason: raw.reason.trim().slice(0, BUDGET_CHANGE_LIMITS.maxReason) };
+  return { date: raw.date, muscle: raw.muscle, from: raw.from as number, to: raw.to as number, reason: raw.reason };
 }
 
-// Wat een back-up van budgetChanges bewaart: de goede rijen in hun eigen volgorde. Niets wordt herschreven
-// of gesorteerd; een kapotte rij valt weg.
+// Wat een back-up van budgetChanges bewaart: alle rijen die niet kapot zijn, in hun eigen volgorde. Niets wordt
+// herschreven, gesorteerd of afgekapt.
 export function cleanBudgetChanges(raw: unknown): BudgetChange[] | undefined {
   if (!Array.isArray(raw)) return undefined;
-  return raw.map(cleanBudgetChange).filter((c): c is BudgetChange => !!c).slice(-BUDGET_CHANGE_LIMITS.maxRows);
+  return raw.map(intactBudgetChange).filter((c): c is BudgetChange => !!c);
 }
 
-// Een budgetwijziging erbij, achteraan. Bestaande rijen blijven zoals ze zijn. Een ongeldige rij verandert niets.
+// Een budgetwijziging erbij, achteraan. Alleen hier gelden de grenzen, en alleen voor de nieuwe rij: sets hoogstens
+// maxSets, de reden ingekort tot maxReason. Bestaande rijen blijven zoals ze zijn; is de lijst vol (maxRows), dan
+// valt de oudste weg. Een ongeldige rij verandert niets.
 export function withBudgetChange(raw: StrengthSettings | undefined, change: BudgetChange): StrengthSettings {
-  const clean = cleanBudgetChange(change);
-  if (!clean) return { ...raw };
-  return { ...raw, budgetChanges: [...(raw?.budgetChanges ?? []), clean] };
+  const row = intactBudgetChange(change);
+  if (!row || row.from > BUDGET_CHANGE_LIMITS.maxSets || row.to > BUDGET_CHANGE_LIMITS.maxSets) return { ...raw };
+  const clean = { ...row, reason: row.reason.trim().slice(0, BUDGET_CHANGE_LIMITS.maxReason) };
+  const rows = [...(raw?.budgetChanges ?? []), clean];
+  return { ...raw, budgetChanges: rows.slice(Math.max(0, rows.length - BUDGET_CHANGE_LIMITS.maxRows)) };
 }
 // '4_8' to [4, 8].
 export const compareMoments = (c: CompareWeeks): [number, number] => {

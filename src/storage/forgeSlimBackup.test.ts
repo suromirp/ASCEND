@@ -3,7 +3,7 @@ import { SettingsRepo, wipeAllData } from './database';
 import { buildBackupEnvelope } from './backupExport';
 import { normalizeBackupToCurrentModel } from './backupNormalize';
 import { migrateForgeSlim } from './migrationsSettings';
-import { normalizeStrengthSettings, resolveStrengthSettings, strengthModelKey, withBudgetChange, type StrengthSettings } from '../engine/strengthSettings';
+import { BUDGET_CHANGE_LIMITS, normalizeStrengthSettings, resolveStrengthSettings, strengthModelKey, withBudgetChange, type StrengthSettings } from '../engine/strengthSettings';
 
 // Forge slim (docs/beslissingen/2026-12-03-forge-slim-keuzes.md): slim of vast, het doel, het plan per
 // strategie en de append-only budgethistorie. Alles optioneel; geen hogere schemaVersion. Nagemaakte data.
@@ -65,6 +65,22 @@ describe('budgetChanges is append-only', () => {
     expect(second.budgetChanges).toEqual([...first.budgetChanges!, { date: '2026-11-10', muscle: 'glutes', from: 10, to: 8, reason: 'Minder tijd' }]);
     expect(first.budgetChanges).toHaveLength(1);
     expect(OLD.budgetChanges).toBeUndefined();
+  });
+
+  it('normalize kapt niet af en herschrijft geen reden; alleen kapotte rijen vallen weg (Warden ronde 8)', () => {
+    const long = ` ${'x'.repeat(BUDGET_CHANGE_LIMITS.maxReason + 50)} `;
+    const rows = Array.from({ length: BUDGET_CHANGE_LIMITS.maxRows + 5 }, (_, i) => ({ date: '2026-11-20', muscle: 'calves', from: i % 50, to: 4, reason: i === 0 ? long : 'ok' }));
+    const out = normalizeStrengthSettings({ budgetChanges: [...rows, { date: '2026-11-20', muscle: 'calves', from: -1, to: 4, reason: 'kapot' }] });
+    expect(out?.budgetChanges).toEqual(rows);
+  });
+
+  it('de grenzen gelden alleen voor de nieuwe rij in withBudgetChange', () => {
+    const full: StrengthSettings = { budgetChanges: Array.from({ length: BUDGET_CHANGE_LIMITS.maxRows }, (_, i) => ({ date: '2026-11-20', muscle: 'calves', from: i, to: 4, reason: ' oud ' })) };
+    const next = withBudgetChange(full, { date: '2026-11-21', muscle: 'glutes', from: 8, to: 6, reason: ` ${'y'.repeat(BUDGET_CHANGE_LIMITS.maxReason + 10)} ` });
+    expect(next.budgetChanges).toHaveLength(BUDGET_CHANGE_LIMITS.maxRows);
+    expect(next.budgetChanges![0]).toEqual(full.budgetChanges![1]);
+    expect(next.budgetChanges!.at(-1)!.reason).toBe('y'.repeat(BUDGET_CHANGE_LIMITS.maxReason));
+    expect(withBudgetChange(undefined, { date: '2026-11-21', muscle: 'glutes', from: 8, to: BUDGET_CHANGE_LIMITS.maxSets + 1, reason: 'x' })).toEqual({});
   });
 
   it('een ongeldige rij verandert niets', () => {
