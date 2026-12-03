@@ -29,7 +29,7 @@ describe('settingsAfterFullRestore', () => {
   it('de lijst komt uit de Instelbaar-registry: elke voorkeur die daar een terugzetknop heeft staat erin, data niet', () => {
     const keys = resetWhenMissingKeys();
     for (const k of ['askDoubtTest', 'routeBackBeforeDark', 'publicHolidayOffers', 'introSoundEnabled', 'runInsight', 'overviews']) expect(keys).toContain(k);
-    for (const k of ['strengthModel', 'heartRate', 'clothingAdjust', 'beginnerLadder', 'noGoalWaves', 'waveReviewDone', 'calmStart', 'startChoices', 'sessionDurationEstimates', 'journey', 'packList', 'homeLocation']) expect(keys).not.toContain(k);
+    for (const k of ['strengthModel', 'heartRate', 'clothingAdjust', 'beginnerLadder', 'beginnerBuild', 'strengthTraining', 'noGoalWaves', 'waveReviewDone', 'calmStart', 'startChoices', 'sessionDurationEstimates', 'journey', 'packList', 'homeLocation']) expect(keys).not.toContain(k);
   });
 
   it('data en antwoorden blijven staan als de back-up ze niet kent; het strengthModel houdt zijn profielen', () => {

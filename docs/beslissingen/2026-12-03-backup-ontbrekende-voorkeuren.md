@@ -5,7 +5,7 @@ Status: aangenomen
 
 ## Besluit
 
-Bij Instellingen = Vervangen (volledig herstellen, ook bij Aangepast) krijgt een voorkeur die in de back-up ontbreekt het advies, niet de waarde van dit toestel. Een voorkeur is een veld dat de Instelbaar-registry verklaart (`engine/settingsDiff.ts#ADVICE_SPECS`, met een verklaring in `engine/settingsDefs/` en een eigen terugzetknop). Al het andere blijft staan: ingevoerde of geleerde gegevens (hartslag, kledingcorrectie, het krachtmodel met profielen), antwoorden op voorstellen en de historielijsten.
+Bij Instellingen = Vervangen (volledig herstellen, ook bij Aangepast) krijgt een voorkeur die in de back-up ontbreekt het advies, niet de waarde van dit toestel. Een voorkeur is een veld dat de Instelbaar-registry verklaart (`engine/settingsDiff.ts#ADVICE_SPECS`, met een verklaring in `engine/settingsDefs/` en een eigen terugzetknop). Uitzondering: `beginnerBuild` en `strengthTraining` blijven ook staan, want ze worden met Akkoord gezet en sturen een lopend plan; stil terugzetten zou een lichte start of krachtstand ongemerkt veranderen. Al het andere blijft staan: ingevoerde of geleerde gegevens (hartslag, kledingcorrectie, het krachtmodel met profielen), antwoorden op voorstellen en de historielijsten.
 
 ## Reden
 

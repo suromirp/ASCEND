@@ -311,6 +311,10 @@ const NOT_RESET = new Set<string>([
   'strengthModel',
   // Hoort bij de keuze Beginnersopbouw maar is de stand van de ladder zelf.
   'beginnerLadder',
+  // Worden met Akkoord gezet en sturen een lopend plan: stil terug op het advies zou een lichte start of een
+  // gekozen krachtstand ongemerkt veranderen.
+  'beginnerBuild',
+  'strengthTraining',
 ]);
 let resetKeys: string[] | undefined;
 export function resetWhenMissingKeys(): string[] {
