@@ -318,7 +318,8 @@ export interface FillResult {
   // Per oefening hoeveel sets eraf gingen voor een ruil (V5).
   removed: { id: string; sets: number }[];
   // Per stap, in volgorde: de oefening, de spier waarvoor, de reden, hoeveel sets en of het een nieuwe oefening is.
-  steps: { id: string; muscle: MuscleGroup; reason: FillReason; sets: number; isNew: boolean }[];
+  // Bij een ruil (V5) ook de oefeningen die een set inleverden, één id per set (voor de zin, forgeReasons.ts).
+  steps: { id: string; muscle: MuscleGroup; reason: FillReason; sets: number; isNew: boolean; paidBy?: string[] }[];
   // De gekozen spieren (V1, hoogstens 3) die na het aanvullen nog onder hun werkdoel staan, in de volgorde van
   // MUSCLE_GROUPS: het eerlijke tekort voor het scherm.
   short: MuscleGroup[];
@@ -459,7 +460,7 @@ export function fillByBudget(args: {
         gained.add(existing.i);
         week = mapBudget((x) => week[x] + one[existing.i][x]);
         session = mapBudget((x) => session[x] + one[existing.i][x]);
-        steps.push({ id: list[existing.i].id, muscle: m, reason: freed.length > 0 ? 'ruil' : reason, sets: 1, isNew: false });
+        steps.push({ id: list[existing.i].id, muscle: m, reason: freed.length > 0 ? 'ruil' : reason, sets: 1, isNew: false, ...(freed.length > 0 ? { paidBy: freed.map((i) => list[i].id) } : {}) });
         continue;
       }
     }
@@ -479,7 +480,7 @@ export function fillByBudget(args: {
           present.add(fresh.id);
           week = mapBudget((x) => week[x] + value[x] * FILL_NEW_SETS);
           session = mapBudget((x) => session[x] + value[x] * FILL_NEW_SETS);
-          steps.push({ id: slot.id, muscle: m, reason: freed.length > 0 ? 'ruil' : reason, sets: FILL_NEW_SETS, isNew: true });
+          steps.push({ id: slot.id, muscle: m, reason: freed.length > 0 ? 'ruil' : reason, sets: FILL_NEW_SETS, isNew: true, ...(freed.length > 0 ? { paidBy: freed.map((i) => list[i].id) } : {}) });
           continue;
         }
       }
