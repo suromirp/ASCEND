@@ -10,7 +10,7 @@ import { EXERCISES } from '../data/exercises';
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup } from '../models/exercise';
 import type { ExercisePrescription, ExercisePriority } from '../models/training';
 import { addDays, mondayOfWeek } from '../utils/dates';
-import { prescribedSets, setsOf, withoutLastSet } from './forgeTimeCap';
+import { prescribedSets, setsOf, withoutLastSet } from './prescribedSets';
 import { weightOf, type WeekVolume } from './muscleVolume';
 import { exerciseKey } from './strengthHistory';
 

@@ -27,6 +27,9 @@ import { capsTemplate, currentSessionCap } from './sessionCap';
 import { calmStrengthCap } from './calmStart';
 import { todayISO } from '../utils/dates';
 import { trimByBudget, type Budget, type WhenStuck } from './muscleBudget';
+import { prescribedSets, setsOf, withoutLastSet } from './prescribedSets';
+// Staan nu in prescribedSets.ts (geen kring meer met muscleBudget.ts); hier opnieuw uitgevoerd voor bestaande imports.
+export { prescribedSets, setsOf, withoutLastSet };
 
 // 0 is "Tonen, niet inkorten" (het advies, ook voor een oude back-up met Uit of zonder veld).
 export const TIME_CAP_OPTIONS = [0, 45, 60, 75, 90] as const;
@@ -67,11 +70,6 @@ export function capForTemplate(
   return caps.length > 0 ? Math.min(...caps) : 0;
 }
 
-// De werksets van een voorschrift. Een voorschrift kent alleen werksets: de opwarmsets maakt Forge er
-// zelf bij, en wat er gelogd wordt telt via isWorkSet.
-export const prescribedSets = (slot: Pick<ExercisePrescription, 'sets' | 'setTargets'>): number =>
-  Math.max(0, slot.setTargets && slot.setTargets.length > 0 ? slot.setTargets.length : slot.sets);
-
 // De referentie voor de regel onder de klok, in minuten: een gekozen grens, anders 60 of op een beendag 75.
 // Een training die geen krachttraining is heeft er geen (0).
 export function referenceMinutes(template: SessionTemplate, setting: { strength: TimeCap; legs: TimeCap }, date: string = todayISO()): number {
@@ -103,16 +101,6 @@ export function overTimeLine(args: {
   if (open.size === 0) return undefined;
   const what = open.size === 2 ? 'bijwerk en extra' : open.has('accessory') ? 'bijwerk' : 'extra';
   return `Je zit op ${Math.floor(activeSec / 60)} minuten. Wat nog komt is ${what}. Stoppen kan.`;
-}
-
-export const setsOf = (list: readonly ExercisePrescription[]) => list.reduce((n, s) => n + prescribedSets(s), 0);
-
-export function withoutLastSet(slot: ExercisePrescription): ExercisePrescription {
-  if (slot.setTargets && slot.setTargets.length > 0) {
-    const setTargets = slot.setTargets.slice(0, -1);
-    return { ...slot, setTargets, sets: setTargets.length };
-  }
-  return { ...slot, sets: Math.max(0, slot.sets - 1) };
 }
 
 export interface TimeCapResult {
