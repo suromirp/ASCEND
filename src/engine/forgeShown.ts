@@ -9,7 +9,7 @@ import { learnedMinutesPerSet } from './durationLearning';
 import { forgeSlotsFor } from './forgeSlots';
 import { capForTemplate, capSlots, resolveTimeCap, servesMountainMuscle, startLadderSlots, type TimeCapResult } from './forgeTimeCap';
 import { exercisesForVariant } from './substitutions';
-import { slimBudgetFor, type SlimWeek } from './forgeSlim';
+import { slimBudgetFor, type SlimBudget, type SlimWeek } from './forgeSlim';
 
 type Model = NonNullable<AppSettings['strengthModel']>;
 
@@ -29,6 +29,9 @@ export interface ForgeShownArgs {
   // Forge slim: de rest van de week (gedaan plus gepland, zonder deze sessie). Forge en de Vandaag-kaart geven
   // hetzelfde mee, zodat ze hetzelfde tellen. Bij Vast doet het niets.
   week?: SlimWeek;
+  // Een budget dat de aanroeper al vastlegde (Forge bij de start van de training, zodat K1, de weekstand en de datum
+  // tijdens de training niet meebewegen). Staat de sleutel er, ook als undefined (Vast), dan geldt alleen dat.
+  slim?: SlimBudget;
 }
 
 export interface ForgeShown {
@@ -45,7 +48,7 @@ export function forgeShown(a: ForgeShownArgs): ForgeShown {
   const capSetting = resolveTimeCap({ forgeCapStrength: settings.forgeCapStrength, forgeCapLegs: settings.forgeCapLegs });
   // Forge slim (A3): kort in op vulgraad per spier, alleen binnen deze sessie. Vast (het advies): undefined.
   // Bij een bergdoel zijn bergoefeningen de gelijkspelbreker, ook in de korte versie.
-  const slim = slimBudgetFor({ model: settings.strengthModel, logs: a.logs, date, week: a.week });
+  const slim = 'slim' in a ? a.slim : slimBudgetFor({ model: settings.strengthModel, logs: a.logs, date, week: a.week });
   const budget = slim && a.mountainGoal ? { ...slim, keep: servesMountainMuscle } : slim;
   const capped = capSlots({
     slots: startLadderSlots(exercisesForVariant({ ...template, exercises: all }, a.variant ?? 'full', budget), all, { program, date, settings: { beginnerBuild: settings.beginnerBuild, beginnerLadder: settings.beginnerLadder } }),

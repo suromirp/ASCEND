@@ -64,6 +64,8 @@ export type WarmupTimer = 'zelf' | 'vanzelf' | 'uit';
 export type ForgeMode = 'slim' | 'vast';
 // Waar krachttraining voor is (hetzelfde besluit, punt 1): het bepaalt het richtdoel per spier in slim.
 export type StrengthAim = 'uiterlijk' | 'kracht' | 'lopen_bergen';
+// Als het niet past: tijd gaat voor (het advies) of het minimum per spier gaat voor.
+export type ForgeWhenStuck = 'tijd' | 'minimum';
 // Het plan van één strategie (docs/visie forge zonder vast schema): nu alleen de focus, met de dag van kiezen.
 export interface ForgePlanEntry {
   focus?: { muscles: MuscleGroup[]; from: string };
@@ -370,6 +372,9 @@ export interface StrengthSettings {
   // Forge slim (docs/ontwerp forge slim, stap 3). Alles optioneel; een oude back-up heeft het niet en blijft vast.
   forgeMode?: ForgeMode;
   strengthAim?: StrengthAim;
+  // Als het niet past (A1, I6): 'tijd' (het advies) laat een spier onder zijn minimum zakken als de grens anders
+  // niet haalbaar is; 'minimum' houdt elk minimum, ook als de training dan langer duurt.
+  forgeWhenStuck?: ForgeWhenStuck;
   // Per strategie-id. Leeg is geldig.
   forgePlan?: Record<string, ForgePlanEntry>;
   // Append-only historie van budgetwijzigingen (CLAUDE.md: historie is append-only).
@@ -437,6 +442,7 @@ export interface ResolvedStrengthSettings {
   mountainBalance: boolean;
   forgeMode: ForgeMode;
   strengthAim: StrengthAim;
+  forgeWhenStuck: ForgeWhenStuck;
 }
 
 // The day the quiet measuring began. A choice of the owner, kept here and not in a component.
@@ -593,6 +599,8 @@ const FATIGUE_MODES: FatigueMode[] = ['learned', 'fixed'];
 const STACK_WEIGHTS: StackWeights[] = ['learned', 'used_only', 'profile'];
 const FORGE_MODES: ForgeMode[] = ['slim', 'vast'];
 const STRENGTH_AIMS: StrengthAim[] = ['uiterlijk', 'kracht', 'lopen_bergen'];
+const FORGE_WHEN_STUCK: ForgeWhenStuck[] = ['tijd', 'minimum'];
+export const FORGE_WHEN_STUCK_ADVICE: ForgeWhenStuck = 'tijd';
 export const FORGE_MODE_ADVICE: ForgeMode = 'vast';
 export const STRENGTH_AIM_ADVICE: StrengthAim = 'uiterlijk';
 export const FORGE_PLAN_LIMITS = { maxEntries: 20, maxIdLength: 60, maxMuscles: MUSCLE_GROUPS.length };
@@ -788,6 +796,8 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   if (forgeMode) out.forgeMode = forgeMode;
   const strengthAim = STRENGTH_AIMS.find((v) => v === raw.strengthAim);
   if (strengthAim) out.strengthAim = strengthAim;
+  const forgeWhenStuck = FORGE_WHEN_STUCK.find((v) => v === raw.forgeWhenStuck);
+  if (forgeWhenStuck) out.forgeWhenStuck = forgeWhenStuck;
   const forgePlan = cleanForgePlan(raw.forgePlan);
   if (forgePlan) out.forgePlan = forgePlan;
   const budgetChanges = cleanBudgetChanges(raw.budgetChanges);
@@ -857,6 +867,7 @@ export function resolveStrengthSettings(raw: StrengthSettings | undefined | null
     mountainBalance: s.mountainBalance ?? true,
     forgeMode: s.forgeMode ?? FORGE_MODE_ADVICE,
     strengthAim: s.strengthAim ?? STRENGTH_AIM_ADVICE,
+    forgeWhenStuck: s.forgeWhenStuck ?? FORGE_WHEN_STUCK_ADVICE,
   };
 }
 
@@ -939,6 +950,7 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
   // schatting of gewicht per oefening.
   delete copy.forgeMode;
   delete copy.strengthAim;
+  delete copy.forgeWhenStuck;
   delete copy.forgePlan;
   delete copy.budgetChanges;
   if (copy.profiles) copy.profiles = copy.profiles.map(withoutWarmup);

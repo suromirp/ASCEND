@@ -13,6 +13,7 @@ import { legFactorsOf } from '../../engine/legIndexLearning';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { exerciseById } from '../../data/exercises';
 import { useDrawingsFor } from '../useExerciseArtPrefetch';
+import { slimBudgetFor } from '../../engine/forgeSlim';
 import { useBudgetShadowLog } from './useBudgetShadowLog';
 import { restoreDropped, swipeDeleteOn } from '../../engine/forgeRows';
 import { canSwap, sessionPrescription, withoutAddedSlot, workoutWithoutAdded } from '../../engine/addedExercises';
@@ -20,6 +21,7 @@ import { firstStrengthLine } from '../../engine/beginnerPlan';
 import { startAdvice } from '../../engine/forgeStartAdvice';
 import { capLineFor, capRemovedFor, capRemovedLine, referenceMinutes, resolveTimeCap, roleLabel } from '../../engine/forgeTimeCap';
 import { forgeShown } from '../../engine/forgeShown';
+import { activeStrengthStrategy } from '../../engine/strengthProgram';
 import { canAddExtra, canPickExtra, extraSlotId, extraSlotsFor, planExtra, planWithExtras, sessionSlotsWith, stepTarget, takenIds } from '../../engine/sessionExtras';
 import { withoutStepSwap } from '../../engine/stepSwaps';
 import { hasMountainGoal } from '../../engine/mountainMuscles';
@@ -163,9 +165,12 @@ function ForgeWorkoutInner({
   preview = false,
   onClose,
 }: ForgeWorkoutProps) {
-  const { settings, updateSettings, strengthExternal, templates, plannedSessions, sessionLogs, injuryNotes, trainingGoals, goalMilestones } = useAppData();
+  const { settings, updateSettings, strengthExternal, templates, plannedSessions, sessionLogs, injuryNotes, trainingGoals, goalMilestones, strengthProgramStrategies } = useAppData();
+  // De actieve krachtstrategie: Slim leest daar de focus uit (forgePlan, engine/forgeSlim.ts#focusOn).
+  const strategyId = activeStrengthStrategy(strengthProgramStrategies)?.id;
   const navigate = useNavigate();
-  const today = todayISO();
+  // Datum van de start: de training houdt dezelfde dag, ook over middernacht.
+  const [today] = useState(() => todayISO());
   const date = scheduledDate ?? today;
   // Met MacroFactor als bron en bij alleen kijken is dit het voorschrift zonder invulvelden.
   const readOnly = strengthExternal || preview;
@@ -215,8 +220,11 @@ function ForgeWorkoutInner({
   // Hoogstens per krachttraining en de beginnersladder: dezelfde berekening als de Vandaag-kaart
   // (engine/forgeShown.ts, I-291). Alleen de inhoud van deze sessie; de planning blijft zoals hij is.
   const mountainGoal = useMemo(() => strength.mountainMuscles && hasMountainGoal(trainingGoals, goalMilestones), [strength.mountainMuscles, trainingGoals, goalMilestones]);
-  const shown = useMemo(() => forgeShown({ template, date, variant: initialVariant, program, settings, logs: sessionLogs, mountainGoal, week: { plannedSessionId, planned: plannedSessions, templates, today }, stepSwaps: sessionSwaps, added: sessionAdded }), [template, date, initialVariant, program, settings, sessionLogs, mountainGoal, sessionSwaps, sessionAdded, plannedSessionId, plannedSessions, templates, today]);
-  useBudgetShadowLog({ templateId: template.id, date, today, plannedSessionId, shown, logs: sessionLogs, plannedSessions, templates, strengthModel: settings.strengthModel, mountainGoal: !!mountainGoal });
+  // Forge slim: K1, de weekstand en de focus worden eenmalig bij de start gelezen en blijven staan tot de training klaar
+  // is. Een horlogeloop die binnenkomt of middernacht mag de oefeningen of de aantallen niet onder je handen veranderen.
+  const [slim] = useState(() => slimBudgetFor({ model: settings.strengthModel, logs: sessionLogs, date, week: { plannedSessionId, planned: plannedSessions, templates, today, strategyId } }));
+  const shown = useMemo(() => forgeShown({ template, date, variant: initialVariant, program, settings, logs: sessionLogs, mountainGoal, week: { plannedSessionId, planned: plannedSessions, templates, today, strategyId }, slim, stepSwaps: sessionSwaps, added: sessionAdded }), [template, date, initialVariant, program, settings, sessionLogs, mountainGoal, sessionSwaps, sessionAdded, plannedSessionId, plannedSessions, templates, today, strategyId, slim]);
+  useBudgetShadowLog({ templateId: template.id, date, today, plannedSessionId, shown, logs: sessionLogs, plannedSessions, templates, strengthModel: settings.strengthModel, mountainGoal: !!mountainGoal, slim });
   const allSlots = shown.all;
   const capped = shown.capped;
   const capStrength = settings.forgeCapStrength;

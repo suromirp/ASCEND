@@ -135,6 +135,18 @@ export const FORGE_CHOICES = {
       { value: 'lopen_bergen', label: 'Lopen en bergen', note: 'Benen en kuiten op kracht, bovenlichaam op onderhoud', short: 'Lopen en bergen' },
     ],
   }),
+  // Als het niet past (ontwerp forge slim, A1 en I6): wat wint als je grens en de minima per spier botsen.
+  alsHetNietPast: def({
+    group: 'Forge',
+    title: 'Als het niet past',
+    line: 'Wat voorgaat bij Slim als je tijd en het minimum per spier niet samen passen.',
+    advice: 'tijd' as 'tijd' | 'minimum',
+    help: 'forge-niet-past',
+    options: [
+      { value: 'tijd', label: 'Tijd gaat voor', note: 'Het advies. Past het anders niet, dan mag een spier deze week onder zijn minimum', short: 'Tijd gaat voor' },
+      { value: 'minimum', label: 'Minimum gaat voor', note: 'Elke spier houdt zijn minimum, ook als de training dan langer duurt', short: 'Minimum gaat voor' },
+    ],
+  }),
   schatting: def({
     group: 'Forge',
     title: 'Sets die meetellen',
@@ -792,6 +804,16 @@ export const FORGE: SettingDef[] = [
     note: 'Hoogstens zoveel minuten voor een zware beendag. Het advies is tonen, niet inkorten.',
     keywords: ['tijdsgrens', 'hoogstens', 'beendag', 'benen', 'onderlichaam', 'minuten', 'duur', 'inkorten', 'forge'],
     choice: { key: 'grensBeen', def: FORGE_CHOICES.grensBeen },
+  },
+  {
+    id: 'forge-niet-past',
+    page: 'forge',
+    place: { row: true, advanced: true },
+    title: 'Als het niet past',
+    note: 'Bij Slim: gaat je tijd voor, of houdt elke spier zijn minimum aan sets per week, ook als de training dan langer duurt.',
+    keywords: ['forge', 'slim', 'past niet', 'minimum', 'tijd', 'tijdsgrens', 'langer', 'sets per spier', 'spierbudget', 'inkorten'],
+    help: true,
+    choice: { key: 'alsHetNietPast', def: FORGE_CHOICES.alsHetNietPast },
   },
   {
     id: 'bundel-rekenmodel',

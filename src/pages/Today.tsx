@@ -88,6 +88,7 @@ import { recentRunPace } from '../engine/recentRunPace';
 import { standTomorrow, tomorrowEntryOf, tomorrowText, trainingRowState, trainingRowsForYourDay } from '../engine/yourDay';
 import { buildSessionBrief } from '../engine/sessionBrief';
 import { forgeShownCount } from '../engine/forgeShown';
+import { activeStrengthStrategy } from '../engine/strengthProgram';
 import { resolveStrengthSettings } from '../engine/strengthSettings';
 import { hasMountainGoal } from '../engine/mountainMuscles';
 import { judgmentOptions, pacesFromLogs } from '../engine/testJudgment';
@@ -121,7 +122,7 @@ const BACKUP_TIMEOUT_TEXT = 'Back-up maken duurde te lang. Kijk of het bestand e
 const BACKUP_FAILED_TEXT = 'Back-up maken lukte niet. Probeer het nog eens.';
 
 function TodayContent() {
-  const { advice, suggestMoves, program, plannedSessions, sessionLogs, settings, strengthExternal, stretchCompletion, templateById, moveSession, applyProposal, proposeSkip, proposeBackOnPlan, logSession, reportStorageError, withdrawStorageNotice, refresh, undoLog, toggleStretchRoutine, exportData, updateSettings, forecastSummary, dismissForecastSummary, templates, leavePeriods, trainingGoals, goalMilestones, showFailure, moveContext } = useAppData();
+  const { advice, suggestMoves, program, plannedSessions, sessionLogs, settings, strengthExternal, stretchCompletion, templateById, moveSession, applyProposal, proposeSkip, proposeBackOnPlan, logSession, reportStorageError, withdrawStorageNotice, refresh, undoLog, toggleStretchRoutine, exportData, updateSettings, forecastSummary, dismissForecastSummary, templates, leavePeriods, trainingGoals, goalMilestones, showFailure, moveContext, strengthProgramStrategies } = useAppData();
   // Het woord van een overgeslagen training volgt het blad (engine/skipReason.ts): een ziekmelding heet Vervallen.
   const skipReasonOf = useSkipReason();
   // Afvinken met één tik: grens in tijd en de melding bovenin (state/logSave.ts#tickOff).
@@ -286,8 +287,8 @@ function TodayContent() {
     if (!primary || !primaryTemplate || primaryTemplate.type !== 'strength') return undefined;
     const mountainGoal = resolveStrengthSettings(settings.strengthModel).mountainMuscles && hasMountainGoal(trainingGoals, goalMilestones);
     // Dezelfde week als Forge (Forge slim): gedaan plus gepland, zonder deze sessie.
-    return forgeShownCount({ template: primaryTemplate, date: primary.scheduledDate, program, settings, logs: sessionLogs, mountainGoal, week: { plannedSessionId: primary.id, planned: plannedSessions, templates, today } });
-  }, [primary, primaryTemplate, program, settings, sessionLogs, trainingGoals, goalMilestones, plannedSessions, templates, today]);
+    return forgeShownCount({ template: primaryTemplate, date: primary.scheduledDate, program, settings, logs: sessionLogs, mountainGoal, week: { plannedSessionId: primary.id, planned: plannedSessions, templates, today, strategyId: activeStrengthStrategy(strengthProgramStrategies)?.id } });
+  }, [primary, primaryTemplate, program, settings, sessionLogs, trainingGoals, goalMilestones, plannedSessions, templates, today, strengthProgramStrategies]);
   const mission = primary && primaryTemplate
     ? missionFacts(primaryTemplate.id, buildSessionBrief(primaryTemplate, primary.scheduledDate, program, { templates, ...(exerciseCount !== undefined ? { exerciseCount } : {}) }), paces, plannedRowMinutes(primary, primaryTemplate, program), recentPaceOfRuns?.range, recentPaceOfRuns?.runs)
     : undefined;
