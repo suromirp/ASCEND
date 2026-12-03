@@ -819,3 +819,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-03 | Sherpa Forge slim stap 4 (rekenkern, I-304) | Sherpa | opus | onbekend, ca. 200 tools | lang, met contextwissel | K1, maxima, focusAdvice, weekFromRules |
 | 2026-12-03 | Sherpa kleine fixes r9 (I-303, I-305) | Sherpa | sonnet | onbekend, ca. 45 tools | ca. 20 min | sjablonen in Klopt dit?, volledig herstellen naar advies |
 | 2026-12-03 | Sherpa doel afsluiten fase 2, Lookout ronde 9 (I-308, telling voorstel) | Sherpa | opus | onbekend, ca. 60 tools | ca. 60 min, met contextwissel | geen zware beendag in het herstel, voorstel telt als de planner, geen rustdag-ruil in het herstel |
+| 2026-12-03 | Sherpa blad Krachtblok stap 1 t/m 3 (I-309) | Sherpa | sonnet | onbekend, ca. 150 tools | lang, met contextwissel | strengthBlockView, blad Krachtblok, rij Kracht met feitregel |

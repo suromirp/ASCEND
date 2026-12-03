@@ -221,11 +221,12 @@ export const INVARIANTEN = [
   },
   {
     // Laten zien boven uitleggen (docs/beslissingen/2026-11-29-ascend-en-logboek-minimaal.md): de woorden op Ascend
+    // (zonder doel 45 naar 50 met I-309: de rij Kracht zegt nu zijn feitregel, 4 woorden).
     // blijven onder het doel per stand. Telt de zichtbare tekst: zonder de kop van het bestand, de kaartgrenzen, de
     // labels van meters, de aria-teksten en de naam van een knop zonder tekst (de greep, het tandwiel).
-    naam: 'Woorden op Ascend onder het doel (wedstrijddoel 70, zonder doel 45, Algemeen sterk 110)',
+    naam: 'Woorden op Ascend onder het doel (wedstrijddoel 70, zonder doel 50, Algemeen sterk 110)',
     controleer: (k) => {
-      const doel = { ascend: 70, 'ascend-zonder-doel': 45, 'ascend-algemeen': 110 };
+      const doel = { ascend: 70, 'ascend-zonder-doel': 50, 'ascend-algemeen': 110 };
       const uit = [];
       for (const [s, max] of Object.entries(doel)) {
         const t = k(s);
@@ -563,12 +564,12 @@ export const INVARIANTEN = [
         ['instellingen-blad-bundel-zonder-doel-zonder-kracht', zonderKop(k('instellingen-blad-bundel-zonder-doel-zonder-kracht'))],
         ['instellingen-blad-weekbudget-zonder-kracht', zonderKop(k('instellingen-blad-weekbudget-zonder-kracht'))],
       ];
-      // De rij Krachtblok op Ascend: met een lopend blok zegt hij dat kracht uit staat, zonder blok staat hij er niet.
-      const blok = k('ascend-zonder-kracht').split('\n').filter((r) => /^\[knop: Krachtblok/.test(r));
-      if (blok.length !== 1 || !/Kracht staat uit in je planning/.test(blok[0])) uit.push(`ascend-zonder-kracht: de rij Krachtblok zegt niet dat kracht uit staat (${blok.join(' | ') || 'geen rij'})`);
+      // De rij Kracht op Ascend: met een lopend blok zegt hij dat kracht uit staat, zonder blok staat hij er niet.
+      const blok = k('ascend-zonder-kracht').split('\n').filter((r) => /^\[knop: Kracht(?![a-z])/.test(r));
+      if (blok.length !== 1 || !/Kracht staat uit in je planning/.test(blok[0])) uit.push(`ascend-zonder-kracht: de rij Kracht zegt niet dat kracht uit staat (${blok.join(' | ') || 'geen rij'})`);
       const geenBlok = k('ascend-zonder-kracht-geen-blok');
       if (!geenBlok.trim()) uit.push('ascend-zonder-kracht-geen-blok: leeg (stand zonder-kracht-geen-blok ontbreekt of het scherm is weg)');
-      else if (/^\[knop: Krachtblok/m.test(geenBlok)) uit.push('ascend-zonder-kracht-geen-blok: de rij Krachtblok staat er zonder blok');
+      else if (/^\[knop: Kracht(?![a-z])/m.test(geenBlok)) uit.push('ascend-zonder-kracht-geen-blok: de rij Kracht staat er zonder blok');
       for (const [s, t] of delen) {
         // Nooit stil leeg: zonder het scherm of zonder de kaart toetst deze invariant niets.
         if (!t.trim()) { uit.push(`${s}: leeg of zonder Je week of de rij Zonder doel (stand zonder-kracht ontbreekt of het scherm is weg)`); continue; }
@@ -577,6 +578,28 @@ export const INVARIANTEN = [
           uit.push(`${s}: "${m[0].trim()}"`);
         }
       }
+      return uit;
+    },
+  },
+  {
+    // Het Krachtblok (I-309, besluit 2026-12-03-krachtblok-een-plek.md): de feitregel op de rij Kracht van Ascend is
+    // dezelfde als die bovenaan het blad Krachtblok (engine/strengthBlock.ts#strengthBlockView), en dezelfde als op de rij
+    // Krachtblok in Instellingen, Forge. Eerst zei de rij op Ascend alleen "Hoe kracht in je week past", los van het blad.
+    naam: 'De feitregel van het Krachtblok is gelijk op Ascend, in het blad en in Instellingen',
+    controleer: (k) => {
+      const uit = [];
+      const rijVan = (scherm, titel) => (k(scherm).split('\n').map((r) => r.match(new RegExp(`^\\[knop: ${titel}(.+)\\]$`))).find(Boolean) ?? [])[1];
+      const ascend = rijVan('ascend', 'Kracht(?![a-z])');
+      const blad = k('ascend-krachtblok').split('\n').map((r) => r.trim());
+      // Nooit stil leeg: zonder de rij of het blad toetst deze invariant niets.
+      if (!ascend) return ['ascend: de rij Kracht met een feitregel ontbreekt'];
+      if (!blad.some((r) => r.startsWith('Krachtblok') || r.includes('Krachtblok'))) return ['ascend-krachtblok: het blad ontbreekt of heet niet Krachtblok'];
+      if (!blad.includes(ascend)) uit.push(`ascend-krachtblok: de feitregel "${ascend}" van de rij op Ascend staat niet bovenaan het blad`);
+      // In Instellingen staat de feitregel als eigen regel onder de titel, niet in de naam van de knop.
+      const fr = k('instellingen-forge').split('\n').map((r) => r.trim());
+      const forge = fr[fr.indexOf('Krachtblok') + 1] || undefined;
+      if (!forge) uit.push('instellingen-forge: de rij Krachtblok met een feitregel ontbreekt');
+      else if (forge !== ascend) uit.push(`instellingen-forge: de rij Krachtblok zegt "${forge}", Ascend "${ascend}"`);
       return uit;
     },
   },

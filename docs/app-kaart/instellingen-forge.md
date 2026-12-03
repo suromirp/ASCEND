@@ -8,6 +8,9 @@ Adres: `#/more/forge`. Klok: 31 oktober 2026, 08:00. Breedte: 390 px.
 [knop: Kracht meerekenen]
 Kracht meerekenen
 [knop: Uitleg: Kracht meerekenen]
+[knop: Krachtblok]
+Krachtblok
+2 keer per week, week 1
 Voorstellen
 [knop: Eerst ophogen, Gewicht]
 Eerst ophogen
@@ -28,9 +31,9 @@ Vergelijkt met 4 en 8 weken
 IJkset
 [knop: Uitleg: IJkset]
 Vragen
-[knop: Inkorten, Vast]
-Inkorten
-[knop: Uitleg: Inkorten]
+[knop: Slim of vast, Vast]
+Slim of vast
+[knop: Uitleg: Slim of vast]
 Vast
 [knop: Waar train je kracht voor, Uiterlijk]
 Waar train je kracht voor

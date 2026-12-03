@@ -396,7 +396,7 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
     ],
   },
   'forge-slim': {
-    title: 'Inkorten',
+    title: 'Slim of vast',
     lead: 'Heb je een grens bij Hoogstens per krachttraining, dan maakt Forge een te lange training korter. Hier kies je hoe.',
     points: [
       { head: 'Vast', text: 'het advies: eerst gaan sets extra en bijwerk weg, de kern blijft. Zoals altijd.' },

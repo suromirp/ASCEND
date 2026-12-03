@@ -8,8 +8,11 @@ const blok = (status: StrengthProgramStrategy['status']): StrengthProgramStrateg
 
 describe('strengthBlockRowLine', () => {
   it('met kracht aan staat de rij er altijd', () => {
-    expect(strengthBlockRowLine({}, [], false)).toBe('Hoe kracht in je week past');
-    expect(strengthBlockRowLine({ strengthTraining: true }, [blok('active')], true)).toBe('Hoe kracht in je week past');
+    expect(strengthBlockRowLine({}, [], false)).toBe('Nog geen krachtblok');
+    expect(strengthBlockRowLine({ strengthTraining: true }, [blok('active')], true)).toBe('Nog geen krachtblok');
+  });
+  it('met kracht aan en een blok zegt de rij de feitregel van het blok', () => {
+    expect(strengthBlockRowLine({}, [blok('active')], false, '3 keer per week, week 3 van 8')).toBe('3 keer per week, week 3 van 8');
   });
   it('met kracht uit, zonder blok en zonder extern schema staat de rij er niet', () => {
     expect(strengthBlockRowLine({ strengthTraining: false }, [], false)).toBeUndefined();

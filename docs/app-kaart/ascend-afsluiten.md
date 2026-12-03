@@ -16,7 +16,7 @@ Ascend
 
 --- kaart 2 ---
 [knop: Tochten]
-[knop: Krachtblok]
+[knop: Kracht2 keer per week, week 1]
 [knop: Wandeling plannen]
 
 --- kaart 3 ---

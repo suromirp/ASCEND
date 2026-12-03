@@ -8,7 +8,7 @@ import { resolveForgeLogView } from '../../../engine/forgeLog';
 import { resolveBreakAsk, resolveLeftAfter } from '../../../engine/forgeSession';
 import { resolveTimeCap } from '../../../engine/forgeTimeCap';
 import { resolveStrengthSettings, withProfile, type StrengthSettings } from '../../../engine/strengthSettings';
-import { SettingsEmpty, SettingsSection } from '../SettingsList';
+import { SettingsEmpty, SettingsRow, SettingsSection } from '../SettingsList';
 import { AddOnSheet, GymProfileSheet, MachineListSheet } from './ToestelSheets';
 import { BarsSheet, DurationSheet, PlatesSheet, RackSheet, StackSheet } from './ForgeSheets';
 import { BundleSheet } from './BundleSheet';
@@ -17,6 +17,9 @@ import { WarmupGearSheet } from './WarmupGearSheet';
 import { ChoiceFromDef } from './ChoiceFromDef';
 import { RestSoundSheet } from './RestSoundSheet';
 import { SummaryRow } from './SummaryRow';
+import { KrachtblokSheet } from '../../forge/KrachtblokSheet';
+import { useStrengthBlock } from '../../forge/useStrengthBlock';
+import { NO_BLOCK_LINE } from '../../../engine/strengthTraining';
 import { anyShown, rowShown } from './rowShown';
 import type { GroupProps } from './types';
 
@@ -36,6 +39,9 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
   const save = (patch: Partial<StrengthSettings>) => void updateSettings({ strengthModel: { ...settings.strengthModel, ...patch } });
   // Een keuze in een blad opent haar onderblad bovenop dat blad.
   const [inner, setInner] = useState<string | null>(null);
+  // Het blad Krachtblok: dezelfde plek als op Ascend en Forge (components/forge/KrachtblokSheet.tsx).
+  const [blokOpen, setBlokOpen] = useState(false);
+  const block = useStrengthBlock();
   const close = () => setSheet(null);
   const closeInner = () => setInner(null);
   const advancedTitles = [
@@ -51,7 +57,9 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
     <>
       <SettingsSection>
         <SummaryRow id="forge" title="Kracht meerekenen" facts={facts} onChange={(on) => save({ enabled: on })} />
+        <SettingsRow id="forge-krachtblok" title="Krachtblok" sub={block.factLine ?? NO_BLOCK_LINE} onClick={() => setBlokOpen(true)} />
       </SettingsSection>
+      {blokOpen && <KrachtblokSheet onClose={() => setBlokOpen(false)} />}
 
       {s.enabled ? (
         <SettingsSection title="Voorstellen">
@@ -60,7 +68,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
           <SummaryRow id="forge-opwarmbereik" title="Opwarmen per" facts={facts} onClick={() => setSheet('forge-opwarmbereik')} />
           <SummaryRow id="bundel-weergave" title="Weergave op Forge" facts={facts} onClick={() => setSheet('bundel-weergave')} />
           <SummaryRow id="forge-ijkset" title="IJkset" facts={facts} onClick={() => setSheet('forge-ijkset')} />
-          <SummaryRow id="forge-slim" title="Inkorten" facts={facts} onClick={() => setSheet('forge-slim')} />
+          <SummaryRow id="forge-slim" title="Slim of vast" facts={facts} onClick={() => setSheet('forge-slim')} />
           <SummaryRow id="forge-doel" title="Waar train je kracht voor" facts={facts} onClick={() => setSheet('forge-doel')} />
         </SettingsSection>
       ) : (
