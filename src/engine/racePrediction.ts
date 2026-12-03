@@ -15,7 +15,7 @@ import type { TestJudgment } from '../models/testJudgment';
 import { isStaleEffort, isUsableBestEffort, testTotals } from './bestEffort';
 import { TEST_TEMPLATE_ID } from './raceBlock';
 import { logSport } from './sports';
-import { idIsTestOrRace } from './templateRoles';
+import { idHasRole, idIsTestOrRace } from './templateRoles';
 import { middlePace } from './recentRunPace';
 import { addDays } from '../utils/dates';
 
@@ -117,10 +117,23 @@ const RUN_MIN_KM = 3;
 // so an update never moves someone's paces or watch workouts without an Akkoord (Warden ronde 6).
 const RUNS_DOUBT_FROM = '2026-12-04';
 
-// Seconds per km of each run that may serve as a yardstick, newest first.
-function yardstickRuns(logs: SessionLog[]): { date: string; pace: number }[] {
+// Seconds per km of each run that may serve as a yardstick, newest first. `steady` (the fast side) keeps only runs
+// at a steady pace: a walk-jog, an interval or hill session and a trail run say nothing about your running pace
+// over the whole log (I-298, Warden).
+const NOT_STEADY_ROLES = ['start_only', 'hard_run', 'blocks', 'hills', 'hard_load'] as const;
+// A run with this much climbing per km is a trail or hill run, not a flat run (a flat run stays under 10 m/km).
+const TRAIL_CLIMB_M_PER_KM = 20;
+
+function isSteadyRun(l: SessionLog): boolean {
+  if (NOT_STEADY_ROLES.some((r) => idHasRole(l.templateId, r))) return false;
+  const gain = (l.cardioData ?? l.outdoorData)?.elevationGainM ?? 0;
+  const { km } = testTotals(l);
+  return !(km > 0 && gain / km >= TRAIL_CLIMB_M_PER_KM);
+}
+
+function yardstickRuns(logs: SessionLog[], steady = false): { date: string; pace: number }[] {
   return logs
-    .filter((l) => logSport(l) === 'running' && !idIsTestOrRace(l.templateId))
+    .filter((l) => logSport(l) === 'running' && !idIsTestOrRace(l.templateId) && (!steady || isSteadyRun(l)))
     .flatMap((l) => {
       const { km, minutes } = testTotals(l);
       return km >= RUN_MIN_KM && minutes > 0 ? [{ date: l.completedDate, pace: (minutes * 60) / km }] : [];
@@ -142,14 +155,15 @@ export function isSlowerThanRuns(t: TestResult, runs: { date: string; pace: numb
 
 // The other side of the same question (I-298): a test unlikely fast for your own runs. A 5 km effort sits near 95%
 // of what VDOT stands for and an easy run at 59% at the slowest (Daniels; racePaces.ts), so the fastest a real
-// test can be against an easy run is 0.95 / 0.59 = 1.61 times as fast, a pace of 0.62 times. 0.6 is just past that:
-// only a test that no real effort explains (a wrong distance, a bike ride) waits for "Klopt dit?".
+// test can be against an easy run is 0.95 / 0.59 = 1.61 times as fast, a pace of 0.62 times. Held against the
+// fastest of your last steady runs it is stricter still, so 0.6 is just past that: only a test that no real effort
+// explains (a wrong distance, a bike ride) waits for "Klopt dit?". Fewer than three steady runs: no check.
 export const FAST_TEST_PACE_RATIO = 0.6;
-export function isFasterThanRuns(t: TestResult, runs: { date: string; pace: number }[]): boolean {
+export function isFasterThanRuns(t: TestResult, steadyRuns: { date: string; pace: number }[]): boolean {
   const since = addDays(t.date, -RUNS_BACK_DAYS);
-  const paces = runs.filter((r) => r.date < t.date && r.date >= since).slice(0, RUNS_COUNTED).map((r) => r.pace);
+  const paces = steadyRuns.filter((r) => r.date < t.date && r.date >= since).slice(0, RUNS_COUNTED).map((r) => r.pace);
   if (paces.length < RUNS_COUNTED) return false;
-  return testPacePerKm(t) * 60 < middlePace(paces) * FAST_TEST_PACE_RATIO;
+  return testPacePerKm(t) * 60 < Math.min(...paces) * FAST_TEST_PACE_RATIO;
 }
 
 export interface TestJudgmentOptions {
@@ -180,6 +194,7 @@ export function countedTests(logs: SessionLog[], options: TestJudgmentOptions = 
   const waiting: TestResult[] = [];
   let pending: TestResult | undefined;
   const runs = ask ? yardstickRuns(logs) : [];
+  const steadyRuns = ask ? yardstickRuns(logs, true) : [];
   for (const t of testResults(logs)) {
     const v = t.logId ? verdict.get(t.logId) : undefined;
     if (v === 'ignore') {
@@ -191,7 +206,7 @@ export function countedTests(logs: SessionLog[], options: TestJudgmentOptions = 
       waiting.push(t);
       continue;
     }
-    const doubt = ask && v !== 'counts' && t.date >= RUNS_DOUBT_FROM ? (isSlowerThanRuns(t, runs) ? 'runs' : isFasterThanRuns(t, runs) ? 'fast' : undefined) : undefined;
+    const doubt = ask && v !== 'counts' && t.date >= RUNS_DOUBT_FROM ? (isSlowerThanRuns(t, runs) ? 'runs' : isFasterThanRuns(t, steadyRuns) ? 'fast' : undefined) : undefined;
     if (doubt) {
       const held: TestResult = { ...t, doubt };
       pending = held;

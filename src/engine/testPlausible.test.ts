@@ -11,6 +11,7 @@ const log = (id: string, templateId: string, date: string, km: number, minutes: 
   cardioData: { durationMinutes: minutes, distanceKm: km, source: 'manual' },
 });
 const run = (id: string, date: string, km: number, minutes: number) => log(id, 'tpl_easy_run', date, km, minutes);
+const kind = (templateId: string, id: string, date: string, km: number, minutes: number, gain?: number): SessionLog => ({ ...log(id, templateId, date, km, minutes), ...(gain ? { cardioData: { durationMinutes: minutes, distanceKm: km, elevationGainM: gain, source: 'manual' } } : {}) }) as SessionLog;
 const testRun = (id: string, date: string, km: number, minutes: number) => log(id, 'tpl_test_run', date, km, minutes);
 
 describe('a test that is not faster than your own runs (I-249)', () => {
@@ -108,5 +109,26 @@ describe('a test unlikely fast for your own runs (I-298)', () => {
     expect(countedTests([run('a', '2026-11-01', 5, 35), run('b', '2026-11-05', 6, 42), run('c', '2026-11-10', 8, 56), testRun('o', '2026-12-03', 5, 14)], {}).tests).toHaveLength(1);
     expect(countedTests([...runs, fast], { judgments: [{ logId: 't', verdict: 'counts', date: '2026-12-17' }] }).tests).toHaveLength(1);
     expect(countedTests([...runs, fast], { ask: false }).tests).toHaveLength(1);
+  });
+});
+
+describe('the fast side only holds a test against steady runs (I-298, Warden)', () => {
+  it('three walk-jog runs at 10:00/km never hold a test of 27:00 or 29:30', () => {
+    const wj = [kind('tpl_walk_jog', 'w1', '2026-12-04', 4, 40), kind('tpl_walk_jog', 'w2', '2026-12-08', 4, 40), kind('tpl_walk_jog_long', 'w3', '2026-12-13', 5, 50)];
+    expect(countedTests([...wj, testRun('t', '2026-12-17', 5, 27)], {}).tests.map((t) => t.logId)).toEqual(['t']);
+    expect(countedTests([...wj, testRun('t', '2026-12-17', 5, 29.5)], {}).tests.map((t) => t.logId)).toEqual(['t']);
+  });
+  it('two trail or hill runs at 8:00 plus a flat 5 km in 23:30 count at once', () => {
+    const logs = [kind('tpl_easy_run', 'a', '2026-12-04', 8, 64, 400), kind('tpl_hill_intervals', 'b', '2026-12-08', 6, 48), kind('tpl_easy_run', 'c', '2026-12-13', 6, 48), testRun('t', '2026-12-17', 5, 23.5)];
+    expect(countedTests(logs, {}).tests.map((t) => t.logId)).toEqual(['t']);
+  });
+  it('is held against the fastest of the steady runs, not the middle', () => {
+    const logs = [run('r1', '2026-12-04', 5, 25), run('r2', '2026-12-08', 6, 45), run('r3', '2026-12-13', 8, 64), testRun('t', '2026-12-17', 5, 16.25)];
+    // 0,65 of the fastest run (5:00) but 0,43 of the middle one (7:30): only the middle would hold it.
+    expect(countedTests(logs, {}).tests.map((t) => t.logId)).toEqual(['t']);
+  });
+  it('a bike ride logged as the test (5 km in 9:00) is still held', () => {
+    const logs = [run('r1', '2026-12-04', 5, 30), run('r2', '2026-12-08', 6, 37), run('r3', '2026-12-13', 8, 48), testRun('t', '2026-12-17', 5, 9)];
+    expect(countedTests(logs, {}).pending?.doubt).toBe('fast');
   });
 });
