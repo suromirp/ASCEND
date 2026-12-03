@@ -2,6 +2,7 @@
 // worden samengevoegd.
 
 import type { AppSettings } from './database';
+import { DEFAULT_SETTINGS } from './databaseSettings';
 import { mergeIntentions } from '../engine/weeklyQuestion';
 import { MAX_JUDGMENTS } from '../engine/shortNight';
 import { MAX_LEG_EASE_DAYS } from '../models/legEase';
@@ -292,4 +293,18 @@ export function mergeSettingsHistory(current: AppSettings, incoming: Partial<App
     merged.weeklyIntentions = mergeIntentions(incoming.weeklyIntentions, current.weeklyIntentions);
   }
   return merged;
+}
+
+// Volledig herstellen is de stand van de back-up (I-305). Een instelling die in de back-up ontbreekt (een oude
+// back-up kent het veld nog niet) krijgt het advies, niet de huidige waarde van dit toestel: afwezig is het advies,
+// en de twee verplichte velden staan in DEFAULT_SETTINGS. Wat wel van het toestel blijft: de historielijsten
+// (mergeSettingsHistory voegt ze samen) en wat bij het toestel hoort (de laatste herinnering voor een back-up).
+// "Laatste back-up" en zijn lijst bepaalt backupApply zelf. Samenvoegen (keep_current) komt hier niet.
+const DEVICE_KEYS = ['lastExportReminderDismissedAt'] as const;
+export function settingsAfterFullRestore(current: AppSettings, backup: Partial<AppSettings>): AppSettings {
+  const next: AppSettings = { ...DEFAULT_SETTINGS, ...mergeSettingsHistory(current, backup) };
+  for (const key of DEVICE_KEYS) {
+    if (!(key in backup) && current[key] !== undefined) Object.assign(next, { [key]: current[key] });
+  }
+  return next;
 }
