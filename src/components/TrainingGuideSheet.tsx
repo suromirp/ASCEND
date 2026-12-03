@@ -3,7 +3,7 @@
 // je het best, Deze fase en Achtergrond en bronnen. Wat je doet (stappen, tempo, weer, kleding, plekken)
 // staat op het trainingsscherm en in de Briefing; het horloge in Je horloge (docs/beslissingen/2026-11-14-info-blad-a.md).
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForgeWords } from './useForgeWords';
 import { effortWords } from '../engine/forgeWords';
 import type { TrainingDayGuide } from '../data/trainingGuide';
@@ -21,6 +21,9 @@ import { getModalities } from '../data/modalities';
 import { Icon } from './icons';
 import { Sheet } from './settings/Sheet';
 import { GuideList } from './GuideRow';
+import { forgeShownCount } from '../engine/forgeShown';
+import { hasMountainGoal } from '../engine/mountainMuscles';
+import { resolveStrengthSettings } from '../engine/strengthSettings';
 import { guideMenu, type GuideRowId, type GuideRowSpec } from '../engine/guideMenu';
 
 const LOAD_WORD = ['geen', 'licht', 'gemiddeld', 'zwaar'];
@@ -40,10 +43,16 @@ export function TrainingGuideSheet({
   template?: SessionTemplate;
   dateIso?: string;
 }) {
-  const { program, templates } = useAppData();
+  const { program, templates, settings, sessionLogs, trainingGoals, goalMilestones } = useAppData();
   const { closing, requestClose, sheetRef } = useSheetClose(onClose);
   const plan = template ? buildWorkoutPlan(template, dateIso, program) : undefined;
-  const brief = template ? buildSessionBrief(template, dateIso, program, { templates }) : undefined;
+  // Het aantal oefeningen is wat Forge toont na de tijdsgrens, zoals kaart en Forge (engine/forgeShown.ts, I-293).
+  const exerciseCount = useMemo(() => {
+    if (!template || template.type !== 'strength' || !dateIso) return undefined;
+    const mountainGoal = resolveStrengthSettings(settings.strengthModel).mountainMuscles && hasMountainGoal(trainingGoals, goalMilestones);
+    return forgeShownCount({ template, date: dateIso, program, settings, logs: sessionLogs, mountainGoal });
+  }, [template, dateIso, program, settings, sessionLogs, trainingGoals, goalMilestones]);
+  const brief = template ? buildSessionBrief(template, dateIso, program, { templates, ...(exerciseCount !== undefined ? { exerciseCount } : {}) }) : undefined;
   // "Te zwaar?" are the guide's own when-to-ease-off sections; the rest is
   // background.
   const easeOff = guide.sections.filter((sec) => /ZWAAR|TE HARD|TE VEEL/i.test(sec.heading));
