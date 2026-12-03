@@ -1,7 +1,7 @@
 // ASCEND: het spierbudget, de rekenkern van Forge slim (docs/ontwerp/Forge slim ontwerp 2026-12-02.md, paragraaf 2
-// tot 5, bouwstap 1). Per spier een weekdoel in fractionele harde sets, in dezelfde munt als het weekvolume
-// (engine/muscleVolume.ts#weightOf: drijver 1, helper 0,5, lichte helper 0,25). Samenstellen, inkorten, focus en
-// lopen rekenen later allemaal in deze munt.
+// tot 5, bouwstap 1, bijgewerkt naar paragraaf 14). Per spier een weekdoel in fractionele harde sets, in dezelfde munt
+// als het weekvolume (engine/muscleVolume.ts#weightOf: drijver 1, helper 0,5, lichte helper 0,25). Samenstellen,
+// inkorten, focus en lopen rekenen later allemaal in deze munt.
 //
 // Puur en deterministisch: geen React, geen opslag, geen klok, en nog nergens aangesloten. Leest alleen bestaande
 // data (de oefeningenlijst en het weekvolume uit de logs).
@@ -10,38 +10,43 @@ import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
 import type { ExercisePrescription, ExercisePriority } from '../models/training';
 import { mondayOfWeek } from '../utils/dates';
 import { prescribedSets, setsOf, withoutLastSet } from './forgeTimeCap';
-import { topMuscles, weightOf, type WeekVolume } from './muscleVolume';
+import { weightOf, type WeekVolume } from './muscleVolume';
 import { exerciseKey } from './strengthHistory';
 
 export type MuscleStand = 'groei' | 'kracht' | 'onderhoud';
 
-// B1, B2, F2 en L2. Elk getal is een advies; later een instelling.
-export const BUDGET_ADVICE = { groei: 10, groeiMin: 6, groeiMax: 20, onderhoud: 4, minimum: 4, sessionCap: 10, focusFactor: 1.5, stepFactor: 0.2 } as const;
+// B1, B2, F2, L2 en D4. Elk getal is een advies; later een instelling. Kracht: B1 noemt 4 tot 8 directe sets zonder
+// één getal; het richtdoel is de bovenkant, 8.
+export const BUDGET_ADVICE = { groei: 10, groeiMin: 6, groeiMax: 20, kracht: 8, onderhoud: 4, minimum: 4, sessionCap: 10, focusFactor: 1.5, stepFactor: 0.2 } as const;
+
+// D1: de 11 doelspieren met een eigen weekdoel. De andere 8 zijn meelifters (tibialis, heupabductoren, adductoren,
+// onderrug, core, delts voor, onderarmen, monnikskap): gemeten en getoond, maar zonder doel tellen ze niet in kosten,
+// rand of amber. Een meelifter wordt doelspier zodra hij een doel boven 0 krijgt (K3: tibialis 2).
+export const TARGET_MUSCLES: readonly MuscleGroup[] = ['quadriceps', 'hamstrings', 'glutes', 'calves', 'chest', 'lats', 'upper_back', 'side_delts', 'rear_delts', 'biceps', 'triceps'];
 
 export type Budget = Record<MuscleGroup, number>;
 
-// L1: het startpunt per spier wordt begrensd op 6 tot 14.
-const START_LOW = 6;
-const START_HIGH = 14;
-const START_WEEKS = 4;
+// D2: huidig is de mediaan van zoveel weken. D4: de stap per blok is minstens zoveel sets.
+const CURRENT_WEEKS = 4;
+const STEP_SETS = 2;
 // F3: de rest zakt naar onderhoud, 4 tot 6; eerst naar de bovenkant, pas als het dan nog niet past naar 4.
 const KEEP_HIGH = 6;
 // K1: vanaf zoveel beenzware duurdagen per week gaan de benen naar onderhoud, hoogstens 6.
 const RUN_LOAD_DAYS = 3;
 // F1: de benen zijn quadriceps, hamstrings en bil.
 const LEGS: readonly MuscleGroup[] = ['quadriceps', 'hamstrings', 'glutes'];
-// B4: de hoofdoefening (de kern) houdt minstens zoveel sets.
+// I5: de hoofdoefening (de kern) houdt minstens zoveel sets.
 const KEEP_CORE_SETS = 2;
-// Gelijke kosten bij inkorten: de breuken zijn niet exact.
+// Gelijke stand bij inkorten: de breuken zijn niet exact.
 const EPS = 1e-9;
 
 const emptyBudget = (): Budget => Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, 0])) as Budget;
 const mapBudget = (f: (m: MuscleGroup) => number): Budget => Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, f(m)])) as Budget;
 const addBudgets = (a: Budget, b: Budget): Budget => mapBudget((m) => a[m] + b[m]);
 
-// Het minimum van een spier: 4 voor een spier die je traint (B1), nooit boven zijn eigen doel; een doel van 0 (een
-// spier die je nooit traint) heeft minimum 0.
-const minimumOf = (target: number): number => Math.min(BUDGET_ADVICE.minimum, Math.max(0, target));
+// Het minimum van een spier: 4 voor een spier met een doel (B1), nooit boven dat doel. Zonder doel (een meelifter, of
+// een doelspier die de gebruiker op 0 zette) is het 0.
+const minimumOf = (target: number): number => (target > 0 ? Math.min(BUDGET_ADVICE.minimum, target) : 0);
 
 // De waarde van één werkset van deze oefening per spier. Onbekend geeft nullen. Evenwicht (patroon `balance`) telt
 // net als in muscleVolume.ts#muscleVolumeByWeek nooit als harde set voor een spier.
@@ -72,24 +77,45 @@ const median = (xs: readonly number[]): number => {
   return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 };
 
-// L1. Per spier de mediaan van de laatste vier volle weken voor `today`, begrensd op 6 tot 14; zonder vier weken het
-// midden, 10. Een spier die in die weken nooit een harde set kreeg krijgt 0 (minimum dan ook 0).
-//
-// Uitleg waar het ontwerp open is:
-// - "Volle week" is een week die voor de week van `today` ligt; de lopende week en later tellen niet.
-// - De vier weken zijn de laatste vier met krachtlogs (muscleVolumeByWeek kent geen lege weken). Een week zonder
-//   kracht (vakantie, ziek) trekt de mediaan dus niet omlaag.
-// - Zonder één week met logs heeft niemand bewijs dat een spier niet getraind wordt: dan krijgt elke spier 10 (L6,
-//   de beginner op vaste 10). Met logs is een spier die er nergens in zit "nooit getraind" en krijgt hij 0.
-export function startTargets(weeks: readonly WeekVolume[], today: string): Budget {
+// D2, huidig: per spier de mediaan van de laatste vier volle weken voor `today`, zonder begrenzing; 0 mag. Alleen
+// vertrekpunt en rem, nooit het doel (D3).
+// Uitleg waar het ontwerp open is: een volle week ligt voor de week van `today`. De vier weken zijn de laatste vier met
+// krachtlogs (muscleVolumeByWeek kent geen lege weken), dus een vakantieweek trekt de mediaan niet omlaag. Met minder
+// dan vier weken de mediaan van wat er is; zonder één week 0.
+export function currentLevel(weeks: readonly WeekVolume[], today: string): Budget {
   const thisWeek = mondayOfWeek(today);
-  const full = weeks.filter((w) => w.weekStart < thisWeek).sort((a, b) => a.weekStart.localeCompare(b.weekStart));
-  if (full.length === 0) return mapBudget(() => BUDGET_ADVICE.groei);
-  const last = full.slice(-START_WEEKS);
+  const last = weeks
+    .filter((w) => w.weekStart < thisWeek)
+    .sort((a, b) => a.weekStart.localeCompare(b.weekStart))
+    .slice(-CURRENT_WEEKS);
+  if (last.length === 0) return emptyBudget();
+  return mapBudget((m) => median(last.map((w) => w.sets[m] ?? 0)));
+}
+
+// D2, richtdoel: het advies bij de stand van elke doelspier (groei 10, kracht 8, onderhoud 4), of een eigen getal.
+// Zonder stand krijgt een doelspier groei en een meelifter 0 (geen doel). Een eigen 0 op een doelspier betekent "train
+// ik niet"; een getal op een meelifter maakt hem doelspier. Hangt niet af van wat je nu doet.
+export function referenceTargets(stands: Partial<Record<MuscleGroup, MuscleStand | number>> = {}): Budget {
   return mapBudget((m) => {
-    if (full.every((w) => !(w.sets[m] > 0))) return 0;
-    if (last.length < START_WEEKS) return BUDGET_ADVICE.groei;
-    return Math.min(START_HIGH, Math.max(START_LOW, median(last.map((w) => w.sets[m] ?? 0))));
+    const own = stands[m];
+    if (typeof own === 'number') return Math.max(0, own);
+    if (own !== undefined) return BUDGET_ADVICE[own];
+    return TARGET_MUSCLES.includes(m) ? BUDGET_ADVICE.groei : 0;
+  });
+}
+
+// D4, werkdoel van dit blok: van huidig naar het richtdoel met 2 sets of 20 procent, wat groter is, afgerond op hele
+// sets en nooit voorbij het richtdoel. Onder het minimum in één keer naar 4 (of het richtdoel als dat lager is). Boven
+// het richtdoel is het werkdoel het richtdoel; de rest heet overschot. Een nooit getrainde doelspier krijgt zo een stap
+// omhoog, nooit 0.
+export function stepTargets(current: Budget, reference: Budget): Budget {
+  return mapBudget((m) => {
+    const ref = reference[m];
+    if (!(ref > 0)) return 0;
+    const now = Math.max(0, current[m] ?? 0);
+    if (now >= ref) return ref;
+    const step = Math.round(now + Math.max(STEP_SETS, now * BUDGET_ADVICE.stepFactor));
+    return Math.min(ref, Math.max(step, minimumOf(ref)));
   });
 }
 
@@ -106,9 +132,9 @@ const zoneOf = (m: MuscleGroup): number => {
 // afstand in de volgorde van MUSCLE_GROUPS; eerst allemaal naar 6, pas daarna naar 4, nooit eronder. De focus zelf
 // zakt nooit (L2: bij te weinig tijd gaat de rest naar onderhoud, niet de focus). Zonder focus verandert niets.
 //
-// Uitleg waar het ontwerp open is: een focusspier met een eigen getal van 0 (nooit getraind) begint bij het
-// groeidoel 10, anders zou focus op die spier niets doen. "Minstens 2 sessies per week" en "nooit boven 10 per
-// sessie" (F2) gaan over de verdeling over de dagen en horen bij het samenstellen van de week, niet bij dit doel.
+// Uitleg waar het ontwerp open is: een focusspier met een getal van 0 begint bij het groeidoel 10, anders zou focus op
+// die spier niets doen. "Minstens 2 sessies per week" en "nooit boven 10 per sessie" (F2) gaan over de verdeling over
+// de dagen en horen bij het samenstellen van de week, niet bij dit doel.
 export function focusTargets(base: Budget, focus: readonly MuscleGroup[] | undefined, fits: (t: Budget) => boolean): Budget {
   const targets: Budget = { ...base };
   const chosen = [...new Set(focus ?? [])].filter((m) => MUSCLE_GROUPS.includes(m));
@@ -160,75 +186,110 @@ export function tuneTarget(args: { target: number; progress: 'vooruit' | 'stil' 
 
 const PRIORITY_ORDER: Record<ExercisePriority, number> = { optional: 0, accessory: 1, core: 2 };
 
-// B4. Inkorten op tekort, niet op etiket: zolang de sessie meer dan `maxSets` werksets heeft gaat er telkens één set
-// af waar het minst gemist wordt. `weekSoFar` is de waarde van de rest van de week zonder deze sessie (gedaan en nog
-// gepland); `targets` het weekdoel per spier.
+// Waarom een set wegging (14.4); de tekst komt later uit één plek (forgeReasons.ts). `overschot`: de genoemde spier
+// blijft op of boven zijn doel, of de set raakt geen doelspier. `volst`: hij zakt eronder, maar houdt naar verhouding
+// het meeste over. `rand_gebroken`: trede 2, een doelspier komt als hoofdspier onder zijn minimum.
+export type TrimReason = 'overschot' | 'volst' | 'rand_gebroken';
+export type WhenStuck = 'tijd' | 'minimum';
+
+export interface TrimResult {
+  slots: ExercisePrescription[];
+  // Per oefening hoeveel sets eraf gingen, in de volgorde van de sessie (de vorm van capWorkSets).
+  removed: { id: string; sets: number }[];
+  // Per weggehaalde set, in de volgorde van weghalen: de oefening, de reden en de spier die de zin noemt (geen spier
+  // als de set geen doelspier raakt).
+  steps: { id: string; reason: TrimReason; muscle?: MuscleGroup }[];
+  // Doelspieren die door trede 2 onder hun minimum kwamen, in de volgorde van MUSCLE_GROUPS.
+  broken: MuscleGroup[];
+  // Werksets boven `maxSets` die er na alle treden nog staan (trede 3: de kern houdt 2 sets).
+  over: number;
+}
+
+// Paragraaf 14.2, inkorten op vulgraad. Zolang de sessie meer dan `maxSets` werksets heeft gaat er telkens één set af.
+// `weekSoFar` is de rest van de week zonder deze sessie (gedaan en gepland), `targets` het richtdoel per spier (D5).
 //
-// - Kosten van een set: per spier het deel van het weekdoel dat erdoor gaat ontbreken, opgeteld. Een spier die na de
-//   set nog op of boven zijn doel zit, mist niets. Zo leest het ontwerp "waar het minst gemist wordt": de formule
-//   `waarde / doel` als een spier onder zijn doel komt, 0 zolang hij erboven blijft.
-// - Harde rand: geen spier zakt in de week onder zijn minimum (4, of zijn doel als dat lager is), en de kern houdt
-//   minstens 2 sets (of wat hij had). Andere oefeningen mogen helemaal wegvallen.
-// - Gelijke kosten: eerst een set waarvan de drijvende spieren (muscleVolume.ts#topMuscles) daarna nog op of boven
-//   hun doel zitten ("wat al boven zijn weekdoel zit"), dan het etiket (extra, bijwerk, kern), dan het id. Zo gaat bij
-//   gelijke kosten een set bankdrukken (borst boven doel) voor een set pushdown (triceps onder doel). Een onbekende
-//   oefening kost het budget niets, maar gaat pas na zo'n set. De beenklasse uit het ontwerp staat er nog niet in: die bestaat nog niet in
-//   data/exerciseTraits.ts (AL-6). De volgorde van de oefeningenlijst speelt nergens mee.
-// - Kan er niets meer af zonder de rand te raken, dan stopt het inkorten, ook boven `maxSets`.
+// - I1 vulgraad: weekwaarde gedeeld door het richtdoel, alleen voor doelspieren (doel boven 0).
+// - I2: per set die weg mag de laagste vulgraad na weghalen onder de doelspieren die hij raakt (elk met zijn eigen
+//   gewicht); de hoogste gaat. Een set die geen doelspier raakt gaat eerst.
+// - I3 gelijke stand (binnen 1e-9): de hoofdspier (gewicht 1) die het volst blijft, dan het etiket (extra, bijwerk,
+//   kern), dan de oefening met de meeste sets over, dan de achterste in de sessie, dan het id.
+// - I5: de kern houdt altijd minstens 2 sets (of wat hij had). Een set gaat niet weg als een doelspier die hij met
+//   gewicht 1 raakt daardoor onder zijn minimum komt of er al onder zit; helpers en meelifters blokkeren niet.
+// - I6: trede 1 met beide randen; met `whenStuck` 'tijd' (het advies) daarna trede 2 zonder de minimumrand, en wat
+//   daardoor onder het minimum komt staat in `broken`; trede 3: past het dan nog niet, dan blijft het erboven (`over`).
+//   Met 'minimum' stopt het na trede 1.
 // Dezelfde vorm als forgeTimeCap.ts#capWorkSets, zodat hij in de schaduw naast capSlots kan draaien.
-export function trimByBudget(args: { slots: ExercisePrescription[]; maxSets: number; targets: Budget; weekSoFar: Budget }): { slots: ExercisePrescription[]; removed: { id: string; sets: number }[] } {
+export function trimByBudget(args: { slots: ExercisePrescription[]; maxSets: number; targets: Budget; weekSoFar: Budget; whenStuck?: WhenStuck }): TrimResult {
   const { slots, maxSets, targets } = args;
-  if (setsOf(slots) <= maxSets) return { slots, removed: [] };
+  const whenStuck = args.whenStuck ?? 'tijd';
+  if (setsOf(slots) <= maxSets) return { slots, removed: [], steps: [], broken: [], over: 0 };
   const list = [...slots];
   const one = slots.map(perSetValue);
-  const drivers = slots.map((s) => {
-    const exercise = exerciseKey(s.id, s.exerciseName).exercise;
-    return exercise && exercise.pattern !== 'balance' ? topMuscles(exercise) : [];
-  });
   const floor = slots.map((s) => (s.priority === 'core' ? Math.min(KEEP_CORE_SETS, prescribedSets(s)) : 0));
+  const touched = one.map((v) => MUSCLE_GROUPS.filter((m) => v[m] > 0 && targets[m] > 0));
+  const drivers = one.map((v, i) => touched[i].filter((m) => v[m] >= 1 - EPS));
   let week = addBudgets(args.weekSoFar, sessionValue(list));
+  const steps: TrimResult['steps'] = [];
+  const broken = new Set<MuscleGroup>();
 
-  const shortOf = (value: Budget, m: MuscleGroup) => Math.max(0, targets[m] - value[m]);
-  type Choice = { i: number; cost: number; stillOver: boolean };
+  type Choice = { i: number; after: Budget; score: number; driverFill: number };
+  const fill = (value: Budget, m: MuscleGroup) => value[m] / targets[m];
+  const lowest = (value: Budget, muscles: readonly MuscleGroup[]) => (muscles.length === 0 ? Infinity : Math.min(...muscles.map((m) => fill(value, m))));
+  const same = (a: number, b: number) => a === b || Math.abs(a - b) <= EPS;
+  const below = (value: Budget, m: MuscleGroup) => value[m] < minimumOf(targets[m]) - EPS;
   const better = (a: Choice, b: Choice): boolean => {
-    if (Math.abs(a.cost - b.cost) > EPS) return a.cost < b.cost;
-    if (a.stillOver !== b.stillOver) return a.stillOver;
+    if (!same(a.score, b.score)) return a.score > b.score;
+    if (!same(a.driverFill, b.driverFill)) return a.driverFill > b.driverFill;
     const pa = PRIORITY_ORDER[slots[a.i].priority];
     const pb = PRIORITY_ORDER[slots[b.i].priority];
     if (pa !== pb) return pa < pb;
-    if (slots[a.i].id !== slots[b.i].id) return slots[a.i].id < slots[b.i].id;
-    return a.i < b.i;
+    const sa = prescribedSets(list[a.i]);
+    const sb = prescribedSets(list[b.i]);
+    if (sa !== sb) return sa > sb;
+    if (a.i !== b.i) return a.i > b.i;
+    return slots[a.i].id < slots[b.i].id;
   };
 
-  while (setsOf(list) > maxSets) {
+  const step = (withMinimum: boolean): boolean => {
     let best: Choice | undefined;
     for (let i = 0; i < list.length; i++) {
       if (prescribedSets(list[i]) <= floor[i]) continue;
       const after = mapBudget((m) => week[m] - one[i][m]);
-      const touched = MUSCLE_GROUPS.filter((m) => one[i][m] > 0);
-      if (touched.some((m) => after[m] < minimumOf(targets[m]) - EPS)) continue;
-      const cost = touched.reduce((n, m) => (targets[m] > 0 ? n + (shortOf(after, m) - shortOf(week, m)) / targets[m] : n), 0);
-      const stillOver = drivers[i].length > 0 && drivers[i].every((m) => after[m] >= targets[m] - EPS);
-      const choice = { i, cost, stillOver };
+      if (withMinimum && drivers[i].some((m) => below(after, m))) continue;
+      const choice = { i, after, score: lowest(after, touched[i]), driverFill: lowest(after, drivers[i]) };
       if (!best || better(choice, best)) best = choice;
     }
-    if (!best) break;
-    const at = best.i;
-    list[at] = withoutLastSet(list[at]);
-    const prev = week;
-    week = mapBudget((m) => prev[m] - one[at][m]);
-  }
+    if (!best) return false;
+    const { i, after } = best;
+    // Trede 2: een hoofdspier die door deze set onder zijn minimum komt (stond hij er al onder, dan is hij al gemeld).
+    const fell = withMinimum ? [] : drivers[i].filter((m) => below(after, m) && !below(week, m));
+    const stillUnder = withMinimum ? [] : drivers[i].filter((m) => below(after, m));
+    // De spier die de zin noemt: een hoofdspier als die er is, anders een geraakte doelspier; telkens de krapste.
+    const named = fell[0] ?? stillUnder[0] ?? [...(drivers[i].length > 0 ? drivers[i] : touched[i])].sort((a, b) => fill(after, a) - fill(after, b))[0];
+    const reason: TrimReason = stillUnder.length > 0 ? 'rand_gebroken' : named === undefined || fill(after, named) >= 1 - EPS ? 'overschot' : 'volst';
+    for (const m of stillUnder) broken.add(m);
+    steps.push(named === undefined ? { id: slots[i].id, reason } : { id: slots[i].id, reason, muscle: named });
+    list[i] = withoutLastSet(list[i]);
+    week = after;
+    return true;
+  };
+
+  while (setsOf(list) > maxSets && step(true));
+  if (whenStuck === 'tijd') while (setsOf(list) > maxSets && step(false));
 
   const removed = slots.flatMap((s, i) => {
     const sets = prescribedSets(s) - prescribedSets(list[i]);
     return sets > 0 ? [{ id: s.id, sets }] : [];
   });
-  return { slots: list.filter((s) => prescribedSets(s) > 0), removed };
+  const kept = list.filter((s) => prescribedSets(s) > 0);
+  return { slots: kept, removed, steps, broken: MUSCLE_GROUPS.filter((m) => broken.has(m)), over: Math.max(0, setsOf(kept) - maxSets) };
 }
 
-// Voor de balkjes later: "7/10" per spier, met het merkje als het onder het minimum zit.
-export function budgetLine(value: Budget, targets: Budget, muscle: MuscleGroup): { done: number; target: number; belowMin: boolean } {
+// Voor de balkjes later (14.5): gedaan en nog gepland tegen het doel. Het merkje (amber) alleen bij een doelspier
+// waarvan gedaan plus gepland onder het minimum blijft; een meelifter of een spier op 0 krijgt het nooit.
+export function budgetLine(value: Budget, targets: Budget, muscle: MuscleGroup, planned?: Budget): { done: number; planned: number; target: number; belowMin: boolean } {
   const done = value[muscle] ?? 0;
+  const later = planned?.[muscle] ?? 0;
   const target = targets[muscle] ?? 0;
-  return { done, target, belowMin: done < minimumOf(target) - EPS };
+  return { done, planned: later, target, belowMin: target > 0 && done + later < minimumOf(target) - EPS };
 }
