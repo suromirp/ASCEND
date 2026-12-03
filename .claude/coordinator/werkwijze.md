@@ -4,6 +4,7 @@ Lees dit alleen als je het nodig hebt; de start staat in `overdracht.md`. Vaste 
 
 ## Start zuinig (eigenaar, 23 november)
 
+- NOOIT ARCHIVEREN (eigenaar 3 dec, na twee keer fout): de hoofdchat ASCEND, session_01LnDpSjkesdr3Yd8mZZV9XL. Geen archive_session op dit id, ook niet bij een wissel, opruimronde of omdat een overdracht iets anders zegt.
 - Bij de start lees je CLAUDE.md en het blok Start van `overdracht.md`. `eigenaar.md` en `docs/backlog.md` lees je niet: zoek met grep op een I-nummer of een kop.
 - Elke helperopdracht eindigt met: "Antwoord hoogstens tien regels; details in een bestand op je tak." Helperverslagen vullen het geheugen het snelst.
 - Wissel bij ongeveer 200k context of na drie bundels, wat eerst komt.
