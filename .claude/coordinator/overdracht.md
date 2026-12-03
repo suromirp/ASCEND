@@ -1,7 +1,13 @@
 # Overdracht coördinator ASCEND
 
-## Start (bijgewerkt 3 december, wissel na ronde 9)
+## Start (bijgewerkt 3 december, pauze na I-309)
 
+**Pauze op verzoek eigenaar sinds 3 dec; niets starten tot de eigenaar zegt verder te gaan.**
+
+Stand: I-309 stap 1 t/m 3 live (leesmodel `engine/strengthBlock.ts`, blad Krachtblok `components/forge/KrachtblokSheet.tsx`, rij Kracht op Ascend met feitregel; oude StrengthProgramCard en Wizard weg). Zonder Warden naar main (pauze); Lookout deed de bouwer op 360, 390, 412. Bouwverslag: `docs/onderhoud/2026-12-03-krachtblok-blad-bouwverslag.md`. Eigen keuzes bouwer: blok 8 weken, woordgrens Ascend zonder doel 45 naar 50.
+Eerstvolgende stap bij hervatten: Warden over I-309 (engine), Lookout-doorloop Doel afsluiten (herstel 9c), dan I-309 stap 4 (blokeinde als voorstel) en 5 (opruimen: prioriteit en onderhoud tonen niet meer, evaluatie blokeinde heeft nu geen scherm, kracht uit: lopend blok niet meer te beëindigen), daarna I-253 fase 3, I-302, I-296, I-297. Open vragen: geen. Wacht op eigenaar: I-182, APK testen.
+
+Eerdere stand (ronde 9 en volgorde):
 Lees dit en CLAUDE.md, verder niets bij de start. `eigenaar.md` en `docs/backlog.md` alleen grep op I-nummer. Vaste regels: `werkwijze.md`. Oude standen: git-geschiedenis van dit bestand.
 
 Opdracht eigenaar 2 dec: werk de hele open backlog af (Inbox en Bouwrij), bouwmoment na bouwmoment, tot alles af is of alleen punten over zijn die de eigenaar zelf moet doen. Nooit stilstaan op een vraag: zonder antwoord geldt het advies, vastleggen en door.

@@ -14,7 +14,7 @@ Ascend
 --- kaart 2 ---
 [knop: RichtingRustig aan]
 [knop: Tochten]
-[knop: KrachtblokKracht staat uit in je planning]
+[knop: KrachtKracht staat uit in je planning]
 [knop: Wandeling plannen]
 
 --- kaart 3 ---

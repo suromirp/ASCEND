@@ -650,7 +650,7 @@ describe('computeStrengthPlacementPlanForCommittedRange', () => {
   });
 });
 
-// Test A — components/StrengthProgramWizard.tsx#PlanPreview calls
+// Test A — components/forge/KrachtblokSheet.tsx (de dagen) calls
 // computeStrengthPlacementPlan with only 6 args (program/
 // sameDayPairingPreference default to undefined); AppDataContext.tsx#
 // activateStrengthProgram calls it with the full 8-arg shape. Both must

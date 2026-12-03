@@ -113,7 +113,7 @@ export const FORGE_CHOICES = {
   // Forge slim of vast (docs/beslissingen/2026-12-03-forge-slim-keuzes.md, punt 4).
   forgeModus: def({
     group: 'Forge',
-    title: 'Inkorten',
+    title: 'Slim of vast',
     line: 'Hoe Forge een training korter maakt als je tijd op is.',
     advice: 'vast' as 'vast' | 'slim',
     help: 'forge-slim',
@@ -1071,7 +1071,7 @@ export const FORGE: SettingDef[] = [
     id: 'forge-slim',
     page: 'forge',
     place: { row: true },
-    title: 'Inkorten',
+    title: 'Slim of vast',
     note: 'Hoe Forge een training korter maakt als je tijd op is: vast op kern, bijwerk en extra, of slim op wat elke spier deze week al kreeg.',
     keywords: ['forge', 'slim', 'vast', 'inkorten', 'korter', 'tijd', 'spieren', 'sets per spier', 'spierbudget', 'week', 'bijwerk', 'kern', 'extra', 'tijdsgrens'],
     help: true,

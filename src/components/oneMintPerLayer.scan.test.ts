@@ -12,7 +12,6 @@ const SOURCES = {
 };
 
 const REASONS: Record<string, string> = {
-  'components/StrengthProgramWizard.tsx': 'per stap één knop',
   'components/ImportWizard.tsx': 'per stap één knop',
   'components/SessionActionSheet.tsx': 'per stand van het blad één knop',
   'components/ExerciseLogger.tsx': 'per stand (voorbeeld, rustdag, loggen, klaar) één knop',
@@ -38,7 +37,7 @@ describe('hoogstens één gevulde mint knop per laag (regel 5)', () => {
 
   it('vindt de bestanden', () => {
     expect(files.some(([p]) => p === 'pages/Forge.tsx')).toBe(true);
-    expect(files.some(([p]) => p === 'components/StrengthProgramWizard.tsx')).toBe(true);
+    expect(files.some(([p]) => p === 'components/forge/KrachtblokSheet.tsx')).toBe(true);
   });
 
   it('elk bestand met een tweede PrimaryButton heeft een reden', () => {

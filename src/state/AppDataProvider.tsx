@@ -270,7 +270,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   // Reactive mirror of the same computeActiveGoalOverviews call every
   // strength-review function already makes from fresh repo reads — exposed
-  // here too so UI-time consumers (e.g. StrengthProgramWizard's committed-
+  // here too so UI-time consumers (e.g. KrachtblokSheet's committed-
   // range opt-in) can read current Goal Focus without duplicating the
   // wiring or waiting for a refresh() round-trip.
   const goalOverviews = useMemo(

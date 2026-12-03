@@ -20,4 +20,4 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 
 ## Open
 
-- Pauze (eigenaar, 3 dec 11:33): na I-309 stopt alles om ruimte in de weeklimiet te houden. De coördinator start daarna niets meer tot de eigenaar zegt verder te gaan. Uitgezet: Onderhoud ASCEND, ASCEND weekbriefing (en de verlopen prijschecks Garmin en PS5). Bij hervatten weer aanzetten.
+- Pauze (eigenaar, 3 dec 11:33): na I-309 stopt alles om ruimte in de weeklimiet te houden. De coördinator start daarna niets meer tot de eigenaar zegt verder te gaan. Uitgezet: Onderhoud ASCEND, Scheidsrechter ASCEND, ASCEND weekbriefing (en de verlopen prijschecks Garmin en PS5). Bij hervatten weer aanzetten.

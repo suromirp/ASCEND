@@ -8,8 +8,9 @@ import { SkyBand } from '../components/SkyBand';
 import { TextButton } from '../components/TextButton';
 import { ImpactSheet } from '../components/ImpactSheet';
 import { TrekGoalsCard } from '../components/TrekGoals';
-import { strengthBlockRowLine, strengthTrainingOn } from '../engine/strengthTraining';
-import { StrengthProgramCard } from '../components/StrengthProgramCard';
+import { strengthBlockRowLine } from '../engine/strengthTraining';
+import { KrachtblokSheet } from '../components/forge/KrachtblokSheet';
+import { useStrengthBlock } from '../components/forge/useStrengthBlock';
 import { Sheet } from '../components/settings/Sheet';
 import { WalkPlanSheet } from '../components/WalkPlanSheet';
 import { APPLIED_NOTE, useHorizonChange } from '../components/useHorizonChange';
@@ -84,8 +85,10 @@ function AscentTabPlusButton({ onClick }: { onClick: () => void }) {
 
 export function AscendPage() {
   const { trainingGoals, goalMilestones, unarchiveGoal, planGoalChange, planGoalPriority, planHorizonChange, setGoalOrder, program, plannedSessions, settings, sessionLogs, templates, strengthProgramStrategies, strengthExternal } = useAppData();
-  // De rij Krachtblok volgt kracht aan of uit (engine/strengthTraining.ts#strengthBlockRowLine).
-  const strengthLine = strengthBlockRowLine(settings, strengthProgramStrategies, strengthExternal);
+  // De rij Kracht zegt de feitregel van het Krachtblok (engine/strengthBlock.ts), en met kracht uit dat dat uit staat
+  // (engine/strengthTraining.ts#strengthBlockRowLine).
+  const block = useStrengthBlock();
+  const strengthLine = strengthBlockRowLine(settings, strengthProgramStrategies, strengthExternal, block.factLine);
   const navigate = useNavigate();
   const horizon = useHorizonChange();
   const direction = useDirectionChange();
@@ -312,9 +315,9 @@ export function AscendPage() {
 
       <Card className="flex flex-col p-0! overflow-hidden">
         {/* Elke rij één woord; de uitleg staat bovenaan het blad dat hij opent. Zonder doel is Richting de eerste rij.
-            Krachtblok houdt alleen het feit dat kracht uit staat. Wandeling plannen: een route zonder training, onderaan en
+            Kracht zegt het feit van je Krachtblok. Wandeling plannen: een route zonder training, onderaan en
             zonder mint (besluit 2026-11-15-wandeling-plannen.md). */}
-        {([...(week ? [['direction', 'Richting', week.chosen ? week.label : 'Nog niet gekozen'] as const] : []), ['treks', 'Tochten', undefined] as const, ...(strengthLine ? [['strength', 'Krachtblok', strengthTrainingOn(settings) ? undefined : strengthLine] as const] : []), ...(settings.routeProposal !== false ? [['walk', 'Wandeling plannen', undefined] as const] : [])]).map(([id, title, line]) => (
+        {([...(week ? [['direction', 'Richting', week.chosen ? week.label : 'Nog niet gekozen'] as const] : []), ['treks', 'Tochten', undefined] as const, ...(strengthLine ? [['strength', 'Kracht', strengthLine] as const] : []), ...(settings.routeProposal !== false ? [['walk', 'Wandeling plannen', undefined] as const] : [])]).map(([id, title, line]) => (
           <button key={id} type="button" onClick={() => (id === 'walk' ? setWalkOpen(true) : id === 'direction' ? setWeekSheet('direction') : setExtra(id))} data-sheet-from className="flex min-h-[56px] items-center justify-between gap-3 border-b px-4 py-2 text-left last:border-b-0" style={{ borderColor: 'var(--color-card-border)' }}>
             {id === 'direction' ? (
               <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
@@ -324,7 +327,7 @@ export function AscendPage() {
             ) : (
               <span className="min-w-0">
                 <span className="block text-base" style={{ color: 'var(--color-ink)' }}>{title}</span>
-                {line && <span className="block text-sm" style={{ color: 'var(--color-ink-dim)' }}>{line}</span>}
+                {line && <span className="block text-sm" style={{ color: id === 'strength' && block.overSince ? 'var(--color-warning)' : 'var(--color-ink-dim)' }}>{line}</span>}
               </span>
             )}
             <span style={{ color: 'var(--color-ink-dim)' }}><Icon name="verder" size={18} /></span>
@@ -534,11 +537,12 @@ export function AscendPage() {
         />
       )}
 
-      {extra && (
-        <Sheet eyebrow="Ascend" title={extra === 'treks' ? 'Tochten' : 'Krachtblok'} line={extra === 'treks' ? 'Een tocht erbij? Er komen vrije dagen omheen.' : 'Hoe kracht in je week past.'} onClose={() => setExtra(null)}>
-          {extra === 'treks' ? <TrekGoalsCard /> : <StrengthProgramCard />}
+      {extra === 'treks' && (
+        <Sheet eyebrow="Ascend" title="Tochten" line="Een tocht erbij? Er komen vrije dagen omheen." onClose={() => setExtra(null)}>
+          <TrekGoalsCard />
         </Sheet>
       )}
+      {extra === 'strength' && <KrachtblokSheet onClose={() => setExtra(null)} />}
 
       {walkOpen && <WalkPlanSheet onClose={() => setWalkOpen(false)} />}
 

@@ -26,6 +26,7 @@ import { SettingsPageLink } from '../components/settings/SettingsLink';
 import { jumpRoute } from '../components/settings/jump';
 import { ExerciseRow } from '../components/forge/ExerciseRow';
 import { MuscleWeekEntry } from '../components/forge/MuscleWeekEntry';
+import { KrachtblokEntry } from '../components/forge/KrachtblokEntry';
 import { ForgeKnowsYou } from '../components/forge/ForgeKnowsYou';
 import { ExerciseHistorySheet } from '../components/forge/ExerciseHistorySheet';
 import { ForgeFilters } from '../components/forge/ForgeFilters';
@@ -110,6 +111,7 @@ export function ForgePage() {
 
       {/* Alleen met Kracht meerekenen aan (het rekenmodel staat er). */}
       {model && <MuscleWeekEntry place="forge" />}
+      {model && <KrachtblokEntry />}
 
       {!model && (
         <Card className="flex flex-col gap-3">

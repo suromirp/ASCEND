@@ -24,6 +24,8 @@ const PART_OF: Record<string, string> = {
   // Een tweede schakelaar voor macrofactor-gewicht (Koppelingen), in het blad Lichaamsgewicht met een eigen titel
   // ("Uit MacroFactor"); daarom een eigen anker. Het zoekveld springt naar de rij op Koppelingen.
   'gewicht-macrofactor': 'lichaamsgewicht',
+  // De rij Krachtblok op Forge (I-309) is een ingang naar het blad, geen eigen keuze: Doel en Slim of vast hebben hun verklaring.
+  'forge-krachtblok': 'forge',
 };
 
 // `=>` mag in de tag staan (onClick={() => ...} vóór id=), zodat geen rij buiten de scan valt.
