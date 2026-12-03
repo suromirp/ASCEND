@@ -19,9 +19,9 @@ Daarna
 [knop: Nieuw doel]
 [knop: Fit blijvenAdvies] (aria: Fit blijven, Advies)
 [knop: Niets plannen]
-3 trainingen worden rustig en korter.
+2 trainingen vervallen. Morgen staat er niets.
+2 trainingen worden rustig en korter.
 Vanaf maandag 9 november: Fit blijven, in golven.
-Je uitslag komt bij je doel te staan.
 Wat je deed blijft staan.
 [knop: Akkoord]
 [knop: Liever niet]
