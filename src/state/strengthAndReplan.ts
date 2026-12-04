@@ -127,7 +127,7 @@ export function useStrengthAndReplan(deps: {
   // since there's no intervening step (unlike goal activation's baseline
   // questions) between preview and confirm.
   const activateStrengthProgram = useCallback(
-    async (strategy: StrengthProgramStrategy) => {
+    async (strategy: StrengthProgramStrategy): Promise<boolean> => {
       const [strategies, planned, tpls, engineConfig, goals, logs, manualEvidence, programs] = await Promise.all([
         StrengthProgramStrategiesRepo.getAll(),
         PlannedSessionsRepo.getAll(),
@@ -148,7 +148,7 @@ export function useStrengthAndReplan(deps: {
         // Same atomicity guarantee as runForecastReplan: never an
         // unintended partial apply.
         console.error('Strength placement: refusing to apply, unsupported plan change items present', unsupported);
-        return;
+        return false;
       }
 
       // Only one strategy is ever 'active'/'ending' at a time — starting a
@@ -171,6 +171,7 @@ export function useStrengthAndReplan(deps: {
 
       await PlanChangeProposalsRepo.put({ ...proposal, resolvedAt: new Date().toISOString(), resolution: 'accepted' });
       await refresh();
+      return true;
     },
     [refresh],
   );

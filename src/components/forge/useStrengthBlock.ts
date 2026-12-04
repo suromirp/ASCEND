@@ -9,7 +9,7 @@ export function useStrengthBlock(): StrengthBlockView {
   const { strengthProgramStrategies, templates, settings } = useAppData();
   const today = todayISO();
   return useMemo(
-    () => strengthBlockView({ strategies: strengthProgramStrategies, templates, strengthModel: settings.strengthModel, today }),
-    [strengthProgramStrategies, templates, settings.strengthModel, today],
+    () => strengthBlockView({ strategies: strengthProgramStrategies, templates, strengthModel: settings.strengthModel, caps: settings, today }),
+    [strengthProgramStrategies, templates, settings, today],
   );
 }

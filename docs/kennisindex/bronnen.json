@@ -5739,6 +5739,16 @@
    ],
    "kern": "Twee vaste chats: de coördinator doet het bouwwerk en de eigenaar praat direct met hem over inhoud; de hoofdchat bouwt niet, let op regels, kosten en model, start elke coördinator en wisselt zelf bij ~200k of na een week. Id in hoofdchat.txt, haak blokkeert archiveren, controle 3x per dag op Sonnet.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-04-krachtblok-feitregel.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "De feitregel van het Krachtblok zegt '3 keer per week, blok tot 29 januari 2027' in plaats van 'week n van m', zodat de app één weekteller heeft (die van de opbouw). Voorbij blijft 'blok voorbij sinds', een open blok noemt geen einde. Vervangt alleen het voorbeeld in 2026-12-03-krachtblok-een-plek.md.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-03-krachtblok-een-plek.md"
+   ]
   }
  }
 }

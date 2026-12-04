@@ -1,6 +1,6 @@
 // ASCEND: het leesmodel van het Krachtblok (docs/beslissingen/2026-12-03-krachtblok-een-plek.md, stap 1 van de
 // inventaris). Eén beeld uit de actieve strategie, de focus in forgePlan, slim of vast en het doel: dagen, trainingen,
-// doel, focus, week n van m en sinds wanneer het blok voorbij is. De rij op Ascend en het blad Krachtblok lezen
+// doel, focus, het einde van het blok en sinds wanneer het blok voorbij is. De rij op Ascend en het blad Krachtblok lezen
 // dezelfde feitregel hieruit, zodat ze nooit uit elkaar lopen.
 // Puur: geen React, geen opslag. Leest alleen; niets hier plant of schrijft. Een oude back-up zonder forgePlan,
 // forgeMode of strengthAim geeft de adviezen (vast, uiterlijk, geen focus).
@@ -9,6 +9,7 @@ import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import type { SessionTemplate } from '../models/training';
 import { addDays, daysBetween } from '../utils/dates';
 import { FOCUS_LABEL, focusBlock, groupOfFocus, type FocusGroupId } from './focusAdvice';
+import { capForTemplate, resolveTimeCap } from './forgeTimeCap';
 import { activeStrengthStrategy } from './strengthProgram';
 import { FORGE_MODE_ADVICE, STRENGTH_AIM_ADVICE, normalizeStrengthSettings, type ForgeMode, type StrengthAim } from './strengthSettings';
 
@@ -46,9 +47,20 @@ export interface StrengthBlockView {
   endDate?: string;
   // Sinds wanneer het blok voorbij is. Op de einddag zelf loopt het blok nog.
   overSince?: string;
-  // "3 keer per week, focus rug, week 3 van 8"; zonder blok ontbreekt hij.
+  // "3 keer per week, focus rug, blok tot 29 januari 2027"; zonder blok ontbreekt hij.
   factLine?: string;
+  // Is er voor minstens één krachttraining van het blok een tijdsgrens? Zonder grens doet Slim of vast niets.
+  capActive: boolean;
+  // Wat Slim of vast nu doet, één regel onder de keuze (de teksten staan hieronder, niet in het blad).
+  modeLine: string;
 }
+
+// De regel onder Slim of vast: eerlijk over of de schakelaar iets doet.
+export const MODE_NO_CAP_LINE = 'Je hebt geen tijdsgrens. Forge kort nu niets in.';
+export const MODE_VAST_LINE = 'Eerst gaan sets van bijwerk en extra weg. De kern blijft.';
+export const MODE_SLIM_LINE = 'Eerst gaan sets weg bij spieren die deze week al genoeg kregen.';
+// Bij Vast staan Doel en Focus niet in het blad: ze tellen alleen bij Slim.
+export const AIM_FOCUS_VAST_LINE = 'Doel en focus tellen alleen bij Slim.';
 
 function blockWeeks(strategy: StrengthProgramStrategy): number | undefined {
   const planned = strategy.plannedBlockWeeks;
@@ -62,7 +74,10 @@ function blockWeeks(strategy: StrengthProgramStrategy): number | undefined {
 
 export function strengthBlockView(args: {
   strategies: readonly StrengthProgramStrategy[];
-  templates: readonly Pick<SessionTemplate, 'id' | 'name'>[];
+  // Met `type` (en de rest van het sjabloon) rekent het ook uit of er een tijdsgrens is.
+  templates: readonly (Pick<SessionTemplate, 'id' | 'name'> & Partial<SessionTemplate>)[];
+  // De ruwe tijdsgrenzen uit de instellingen (`settings.forgeCapStrength`, `forgeCapLegs`).
+  caps?: { forgeCapStrength?: unknown; forgeCapLegs?: unknown };
   // De ruwe instelling (`settings.strengthModel`), ook uit een oude back-up.
   strengthModel: unknown;
   today: string;
@@ -71,7 +86,13 @@ export function strengthBlockView(args: {
   const aim = stored.strengthAim ?? STRENGTH_AIM_ADVICE;
   const mode = stored.forgeMode ?? FORGE_MODE_ADVICE;
   const strategy = activeStrengthStrategy([...args.strategies]);
-  if (!strategy) return { hasBlock: false, perWeek: 0, trainings: [], aim, mode };
+  const capSetting = resolveTimeCap(args.caps);
+  const capActiveFor = (ids: readonly string[] | undefined) => args.templates.some((t) => (!ids || ids.includes(t.id)) && t.type === 'strength' && capForTemplate(t as SessionTemplate, capSetting, undefined, args.today) > 0);
+  const modeLineFor = (capActive: boolean) => (!capActive ? MODE_NO_CAP_LINE : mode === 'slim' ? MODE_SLIM_LINE : MODE_VAST_LINE);
+  if (!strategy) {
+    const capActive = capActiveFor(undefined);
+    return { hasBlock: false, perWeek: 0, trainings: [], aim, mode, capActive, modeLine: modeLineFor(capActive) };
+  }
 
   const names = new Map(args.templates.map((t) => [t.id, t.name]));
   const trainings = (strategy.sessionTemplateIds ?? []).flatMap((id) => (names.has(id) ? [{ id, name: names.get(id) as string }] : []));
@@ -95,7 +116,8 @@ export function strengthBlockView(args: {
   if (perWeek > 0) parts.push(`${perWeek} keer per week`);
   if (focus) parts.push(`focus ${focus.label}`);
   if (overSince) parts.push(`blok voorbij sinds ${dayMonth(overSince, args.today)}`);
-  else if (week) parts.push(weeks ? `week ${week} van ${weeks}` : `week ${week}`);
+  else if (endDate) parts.push(`blok tot ${dayMonth(endDate, args.today)}`);
+  const capActive = capActiveFor(trainings.map((t) => t.id));
 
   return {
     hasBlock: true,
@@ -110,40 +132,84 @@ export function strengthBlockView(args: {
     ...(endDate ? { endDate } : {}),
     ...(overSince ? { overSince } : {}),
     ...(parts.length > 0 ? { factLine: parts.join(', ') } : {}),
+    capActive,
+    modeLine: modeLineFor(capActive),
   };
 }
 
 // Een nieuw blok loopt 8 weken (het advies, gelijk aan de focus en het blokeinde van Forge slim).
 export const BLOCK_WEEKS = 8;
-// Wie nog geen blok had, krijgt boven en onder: de indeling volgt uit de dagen en de trainingen en wordt niet meer
-// gevraagd.
+// Wie nog geen blok had, krijgt boven en onder: de indeling volgt uit de trainingen en wordt niet meer gevraagd.
 const DEFAULT_SPLIT = 'upper_lower';
 
-// Het blok na het kiezen van dagen en trainingen. Een lopend blok houdt zijn id, begin en einde (de week blijft
-// tellen); zonder blok of met een voorbij blok begint een nieuw blok vandaag. Bepaalt alleen de vorm: pas Akkoord
-// laat `activateStrengthProgram` het opslaan.
+// Het blok na het kiezen van trainingen. Het aantal per week is het aantal trainingen: nooit een los getal. Een lopend
+// blok houdt zijn id, begin en einde (de eerste dag blijft); zonder blok of met een voorbij blok begint een nieuw blok
+// vandaag. Bepaalt alleen de vorm: pas Akkoord laat `activateStrengthProgram` het opslaan.
 export function blockWithDays(args: {
   current: StrengthProgramStrategy | undefined;
   over: boolean;
-  perWeek: number;
   templateIds: readonly string[];
   today: string;
   id: string;
   now: string;
 }): StrengthProgramStrategy {
-  const { current, over, perWeek, templateIds, today, id, now } = args;
-  if (current && !over) return { ...current, sessionsPerWeek: perWeek, sessionTemplateIds: [...templateIds], updatedAt: now };
+  const { current, over, templateIds, today, id, now } = args;
+  if (current && !over) return { ...current, sessionsPerWeek: templateIds.length, sessionTemplateIds: [...templateIds], updatedAt: now };
   return {
     id,
     source: 'manual',
     startDate: today,
     plannedBlockWeeks: BLOCK_WEEKS,
     plannedEndDate: addDays(today, BLOCK_WEEKS * 7),
-    sessionsPerWeek: perWeek,
+    sessionsPerWeek: templateIds.length,
     splitType: current?.splitType || DEFAULT_SPLIT,
     sessionTemplateIds: [...templateIds],
     status: 'active',
     createdAt: now,
     updatedAt: now,
   };
+}
+
+// De trainingen die de planner nu echt gebruikt: de eerste `sessionsPerWeek` van de opgeslagen lijst (zoals
+// strengthScheduling.ts ze neemt), zonder wat er niet meer is. Zonder blok niets. Een voorbij blok geeft dezelfde keuze:
+// je ziet wat je had, en Akkoord start dan een nieuw blok.
+export function initialPicks(current: StrengthProgramStrategy | undefined, existingIds: readonly string[]): string[] {
+  if (!current) return [];
+  const n = Number.isFinite(current.sessionsPerWeek) && current.sessionsPerWeek > 0 ? Math.round(current.sessionsPerWeek) : 0;
+  return (current.sessionTemplateIds ?? []).slice(0, n).filter((id) => existingIds.includes(id));
+}
+
+export interface DaysChange {
+  // Er valt iets op te slaan: een andere keuze (als verzameling, volgorde telt niet) of een nieuw blok.
+  changed: boolean;
+  // Een nieuw blok (geen blok of een voorbij blok): nieuw id, begin vandaag.
+  newBlock: boolean;
+  // Het blok dat Akkoord opslaat; zonder wijziging het blok zoals het is.
+  block: StrengthProgramStrategy | undefined;
+  added: string[];
+  removed: string[];
+}
+
+// Wat de keuze van trainingen verandert. `existingIds` zijn de krachttrainingen in de volgorde van de lijst. Een lopend
+// blok houdt de opgeslagen volgorde, nieuwe trainingen komen achteraan in de volgorde van de lijst.
+export function daysChange(args: {
+  current: StrengthProgramStrategy | undefined;
+  over: boolean;
+  pickedIds: readonly string[];
+  existingIds: readonly string[];
+  today: string;
+  id: string;
+  now: string;
+}): DaysChange {
+  const { current, over, pickedIds, existingIds, today, id, now } = args;
+  const newBlock = !current || over;
+  const initial = initialPicks(current, existingIds);
+  const picked = new Set(pickedIds.filter((x) => existingIds.includes(x)));
+  const added = existingIds.filter((x) => picked.has(x) && !initial.includes(x));
+  const removed = initial.filter((x) => !picked.has(x));
+  const changed = newBlock ? picked.size > 0 : added.length > 0 || removed.length > 0;
+  if (!changed) return { changed: false, newBlock, block: current, added, removed };
+  const stored = (current?.sessionTemplateIds ?? []).filter((x) => picked.has(x));
+  const templateIds = [...stored, ...existingIds.filter((x) => picked.has(x) && !stored.includes(x))];
+  return { changed, newBlock, block: blockWithDays({ current, over, templateIds, today, id, now }), added, removed };
 }
