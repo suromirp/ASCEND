@@ -5606,6 +5606,13 @@
    "kern": "I-240 stap 1 verandert alleen het groeigewicht; vermoeidheid tussen oefeningen, warming-up en de bergspier-keuze lezen de bevroren oude hoofd- en hulpspieren (src/data/loadMuscles.ts, AL-3). De tijdsgrens bij een bergdoel beschermt nu een helper met 0,5: zeven oefeningen meer (aangenomen door de coördinator, terug te draaien).",
    "stand": "geldt"
   },
+  "docs/onderhoud/2026-12-04-krachtblok-fix-ontwerp.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Diagnose en bouwopdracht voor het blad Krachtblok na de melding van de eigenaar (4 december): voorbij blok wordt stil een nieuw blok, doffe Akkoord, teller die de vinkjes tegenspreekt, Doel en Focus zonder gevolg bij Vast; fix met eisen E1 tot E11 en randgevallen.",
+   "stand": "achtergrond"
+  },
   "docs/onderhoud/2026-12-03-krachtblok-blad-bouwverslag.md": {
    "onderwerpen": [
     "forge"
