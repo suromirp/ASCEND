@@ -5606,6 +5606,13 @@
    "kern": "I-240 stap 1 verandert alleen het groeigewicht; vermoeidheid tussen oefeningen, warming-up en de bergspier-keuze lezen de bevroren oude hoofd- en hulpspieren (src/data/loadMuscles.ts, AL-3). De tijdsgrens bij een bergdoel beschermt nu een helper met 0,5: zeven oefeningen meer (aangenomen door de coördinator, terug te draaien).",
    "stand": "geldt"
   },
+  "docs/ontwerp/Krachtblok wizard ontwerp en bouwplan 2026-12-05.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Ontwerp en bouwplan (fase 0 tot 4) voor een Krachtblok-wizard op een eigen pagina: doel in gymtaal, dagen en trainingen als één keuze, drie focusniveaus per spiergroep, doel ook bij Vast; tien vragen voor de eigenaar met advies. Nog niet besloten of gebouwd.",
+   "stand": "achtergrond"
+  },
   "docs/onderhoud/2026-12-04-krachtblok-fix-ontwerp.md": {
    "onderwerpen": [
     "forge"
