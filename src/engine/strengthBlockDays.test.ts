@@ -55,6 +55,15 @@ describe('daysChange en initialPicks', () => {
     expect(r.block).toMatchObject({ sessionsPerWeek: 2, sessionTemplateIds: ['t_a', 't_c'] });
   });
 
+  it('alles uit is geen wijziging, voor een lopend en een voorbij blok: geen Akkoord, geen leeg blok', () => {
+    const lopend = daysChange({ ...base, current: strategy(), over: false, pickedIds: [] });
+    expect(lopend.changed).toBe(false);
+    expect(lopend.block).toMatchObject({ sessionsPerWeek: 3, sessionTemplateIds: EXISTING });
+    const voorbij = daysChange({ ...base, current: strategy({ plannedEndDate: '2026-11-10' }), over: true, pickedIds: [] });
+    expect(voorbij.changed).toBe(false);
+    expect(voorbij.newBlock).toBe(true);
+  });
+
   it('15. een training uit en weer aan zetten is geen wijziging', () => {
     const r = daysChange({ ...base, current: strategy(), over: false, pickedIds: ['t_a', 't_b', 't_c'].filter((x) => x !== 't_b').concat('t_b') });
     expect(r.changed).toBe(false);

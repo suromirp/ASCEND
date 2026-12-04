@@ -207,7 +207,8 @@ export function daysChange(args: {
   const picked = new Set(pickedIds.filter((x) => existingIds.includes(x)));
   const added = existingIds.filter((x) => picked.has(x) && !initial.includes(x));
   const removed = initial.filter((x) => !picked.has(x));
-  const changed = newBlock ? picked.size > 0 : added.length > 0 || removed.length > 0;
+  // Alles uit is nooit een wijziging: een blok zonder trainingen bestaat niet, dus geen Akkoord en geen gevolg.
+  const changed = picked.size > 0 && (newBlock || added.length > 0 || removed.length > 0);
   if (!changed) return { changed: false, newBlock, block: current, added, removed };
   const stored = (current?.sessionTemplateIds ?? []).filter((x) => picked.has(x));
   const templateIds = [...stored, ...existingIds.filter((x) => picked.has(x) && !stored.includes(x))];
