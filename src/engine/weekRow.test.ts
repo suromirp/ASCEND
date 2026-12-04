@@ -62,3 +62,10 @@ describe('gedaan op een andere dag', () => {
     expect(doneOnOtherDay(session, undefined)).toBeUndefined();
   });
 });
+
+describe('een gemiste training met een vervallen inhaalrij (I-311)', () => {
+  it('"overgeslagen" blijft voorop, "inhalen vervallen" komt erbij', () => {
+    expect(rowExtra({ skipped: true, catchDropped: true })).toEqual({ text: 'overgeslagen', warn: false, also: 'inhalen vervallen' });
+    expect(rowExtra({ skipped: true })).toEqual({ text: 'overgeslagen', warn: false });
+  });
+});

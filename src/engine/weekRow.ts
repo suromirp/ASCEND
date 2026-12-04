@@ -53,6 +53,8 @@ export interface RowFacts {
   skipped?: boolean;
   // Een inhaal: "verplaatst van wo 28" op de nieuwe rij (engine/catchUp.ts).
   catchNote?: string;
+  // De inhaalrij van deze gemiste training is zelf vervallen (engine/catchUp.ts#droppedCatchUps): de regel zegt het.
+  catchDropped?: boolean;
   // Een regel in Aangepast door ASCEND (engine/changeLog.ts#weekAdjustments).
   adjusted?: boolean;
   // Verplaatst, met de dag waar hij vandaan kwam als die bekend is.
@@ -94,7 +96,7 @@ export function rowExtra(f: RowFacts): RowExtra | undefined {
   if (f.lapsed) return { text: 'vervallen', warn: false };
   if (f.before) return { text: 'voor de start', warn: false };
   if (f.open) return { text: 'loopt nog', warn: false };
-  if (f.skipped) return { text: 'overgeslagen', warn: false };
+  if (f.skipped) return f.catchDropped ? { text: 'overgeslagen', warn: false, also: 'inhalen vervallen' } : { text: 'overgeslagen', warn: false };
   if (!f.done && f.catchNote) return { text: f.catchNote, warn: false, ...dayTail(f.catchNote) };
   if (!f.done && f.moved) return f.movedFrom ? { text: `verplaatst van ${dayShort(f.movedFrom)}`, warn: false, tail: dayShort(f.movedFrom) } : { text: 'verplaatst', warn: false };
   if (doneOn) return { text: `gedaan ${doneOn}`, warn: false, tail: doneOn };

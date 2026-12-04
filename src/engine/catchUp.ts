@@ -91,6 +91,20 @@ export function caughtUpMap(sessions: readonly PlannedSession[]): Map<string, Pl
   return map;
 }
 
+// Een inhaalrij die zelf is overgeslagen of vervallen (Benen A voor donderdag, daarna "vervalt"): de oude rij is dan
+// weer de gemiste training en de nieuwe rij hoort er niet als tweede dode rij naast te staan. `hidden` zijn de nieuwe
+// rijen die de week niet meer toont, `olds` de oude rijen die dat in hun regel zeggen. Alleen weergave: beide rijen
+// blijven bewaard (historie append-only). Ontbreekt de oude rij, dan blijft de nieuwe staan.
+export function droppedCatchUps(sessions: readonly PlannedSession[]): { hidden: Set<string>; olds: Set<string> } {
+  const ids = new Set(sessions.map((s) => s.id));
+  const hidden = new Set<string>();
+  const olds = new Set<string>();
+  for (const s of sessions) {
+    if (s.status === 'skipped' && validCatchUp(s.catchUp) && ids.has(s.catchUp.fromId)) { hidden.add(s.id); olds.add(s.catchUp.fromId); }
+  }
+  return { hidden, olds };
+}
+
 const dayShort = (iso: string) => `${weekdayShortNL(iso).toLowerCase()} ${Number(iso.slice(8, 10))}`;
 
 // Op de nieuwe rij: "verplaatst van wo 28".

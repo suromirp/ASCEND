@@ -38,7 +38,7 @@ import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } 
 import { Portal } from './Portal';
 import { dragEligibility } from '../engine/weekDrag';
 import { doneOnOtherDay, rowExtra, weekRowMinutes } from '../engine/weekRow';
-import { catchUpEligibility, catchUpNoteFor, caughtUpMap, caughtUpNoteFor } from '../engine/catchUp';
+import { catchUpEligibility, catchUpNoteFor, caughtUpMap, caughtUpNoteFor, droppedCatchUps } from '../engine/catchUp';
 import { WeekDragGhost } from './WeekDragGhost';
 import { WeekDragNote } from './WeekDragNote';
 import { useFlipList } from './useFlipList';
@@ -78,7 +78,7 @@ function Sep({ bare = false }: { bare?: boolean }) {
 }
 
 function SessionRow({
-  session, template, date, logs, program, templates, onTap, adjusted, isToday, watch, sign, concern, pairNote, handle, placeholder, ghost, catchNote, leave, races, routeLine, restLine,
+  session, template, date, logs, program, templates, onTap, adjusted, isToday, watch, sign, concern, pairNote, handle, placeholder, ghost, catchNote, catchDropped, leave, races, routeLine, restLine,
 }: {
   // De route die je bij deze training koos (engine/sessionRoute.ts#sessionRouteLine): een stille derde regel.
   routeLine?: string;
@@ -110,6 +110,8 @@ function SessionRow({
   ghost?: boolean;
   // Een gemiste training die je naar later sleepte: "verplaatst van wo 28" op de nieuwe rij.
   catchNote?: string;
+  // De inhaalrij van deze gemiste training is vervallen: "inhalen vervallen" in de regel (I-311).
+  catchDropped?: boolean;
   // De tweede regel van een rustdag (engine/restRow.ts#restRowText): "bewust herstel", of de training die je die dag deed (I-150).
   restLine?: string;
 }) {
@@ -135,7 +137,7 @@ function SessionRow({
   // Een rustdag houdt "bewust herstel", of zegt de training die je die dag deed (I-150); alleen een punt uit Let op en
   // "aangepast" komen erbij.
   const extra = isRest ? rowExtra({ concern, adjusted }) : rowExtra({
-    concern, missed: status === 'missed', lapsed: shown === 'away', before: status === 'before', open: status === 'open', skipped: shown === 'skipped', catchNote, adjusted, moved: wasMoved, movedFrom: session.movedFromDate, fixed: !!session.fixed, legs, pairNote, done: status === 'completed',
+    concern, missed: status === 'missed', lapsed: shown === 'away', before: status === 'before', open: status === 'open', skipped: shown === 'skipped', catchNote, catchDropped, adjusted, moved: wasMoved, movedFrom: session.movedFromDate, fixed: !!session.fixed, legs, pairNote, done: status === 'completed',
     doneOn: status === 'completed' ? doneOnOtherDay(session, log) : undefined,
   });
   const note = extra && [extra.text, extra.also].filter(Boolean).join(', ');
@@ -160,7 +162,7 @@ function SessionRow({
           </span>
         </span>
         {/* Met een routeregel eronder mag "verplaatst van do 26" naar een tweede regel in plaats van af te kappen (I-163). */}
-        <span ref={subRef} className={`mt-0.5 flex items-center gap-x-1 text-xs leading-4 tabular-nums ${extra?.warn || (extra?.tail && (routeLine || ghost)) ? 'flex-wrap' : 'flex-nowrap whitespace-nowrap'}`} style={{ color: 'var(--color-ink-dim)' }}>
+        <span ref={subRef} className={`mt-0.5 flex items-center gap-x-1 text-xs leading-4 tabular-nums ${extra?.warn || isRest || (extra?.tail && (routeLine || ghost)) ? 'flex-wrap' : 'flex-nowrap whitespace-nowrap'}`} style={{ color: 'var(--color-ink-dim)' }}>
           {/* Vandaag is status: het woord in ijs, met het streepje en de gloed van de rij. Geen pil naast de naam,
               zodat de naam niet onder de pil hoeft te breken en de rij 52 px blijft. */}
           {showToday ? <span className="font-semibold" style={{ color: 'var(--color-status)' }}>Vandaag</span> : <span>{dayLabel(date)}</span>}
@@ -381,6 +383,7 @@ export function WeekPlanner({
   const { statusOf } = useWatchStatuses();
   const { settings, plannedSessions, openDraftId } = useAppData();
   const caughtUp = useMemo(() => caughtUpMap(plannedSessions), [plannedSessions]);
+  const dropped = useMemo(() => droppedCatchUps(plannedSessions), [plannedSessions]);
   const sessionRoutes = useSessionRoutes();
   const races = useMemo(() => raceDatesOf(plannedSessions, templateById), [plannedSessions, templateById]);
   const showWatch = settings.showWatchStatusOnWeek !== false;
@@ -432,6 +435,7 @@ export function WeekPlanner({
         pairNote={pairNotes?.get(s.id)}
         handle={eligibility?.ok ? weekDrag!.handleFor(s, eligibility.askAlways) : catchable ? weekDrag!.handleFor(s, false) : undefined}
         catchNote={catchNote}
+        catchDropped={dropped.olds.has(s.id)}
         restLine={template.type === 'recovery' ? restRowText(plan.day(date), logs, templateById) : undefined}
         routeLine={routeLineOf(s, template, sessionRoutes, plannedSessions)}
         leave={leave}
@@ -460,6 +464,8 @@ export function WeekPlanner({
           // De oude rij van een gemiste training die je naar later sleepte: weg uit de week, zoals bij
           // gewoon verplaatsen. Hij blijft als overgeslagen bewaard, de historie verandert niet.
           if (s.status === 'skipped' && caughtUp.has(s.id)) return [];
+          // De vervallen inhaalrij zelf (I-311): één gemiste training is één rij.
+          if (dropped.hidden.has(s.id)) return [];
           const template = templateById.get(s.templateId);
           return template ? [{ s, template }] : [];
         });
