@@ -4,7 +4,7 @@ import moveActions from '../state/moveActions.ts?raw';
 import type { PlannedSession } from '../models/training';
 import { proposeMove } from './scheduler';
 import { decideMove, dayVerdicts, type DragContext } from './weekDrag';
-import { catchUpEligibility, catchUpNoteFor, catchUpPause, caughtUpNoteFor, catchUpRows, qualifiesForCatchUp, caughtUpMap, validCatchUp } from './catchUp';
+import { catchUpEligibility, catchUpNoteFor, catchUpPause, caughtUpNoteFor, catchUpRows, qualifiesForCatchUp, caughtUpMap, droppedCatchUps, validCatchUp } from './catchUp';
 
 const { templates } = buildDefaultProgramData();
 const byId = new Map(templates.map((t) => [t.id, t]));
@@ -149,5 +149,22 @@ describe('catchUpPause', () => {
     const race = s('r', 'tpl_race', '2026-09-24');
     expect(catchUpPause({ ...base, sessions: [missed, race] }).races).toEqual(['2026-09-24']);
     expect(catchUpPause(base).races).toEqual([]);
+  });
+});
+
+describe('droppedCatchUps (I-311)', () => {
+  const old = s('old', 'tpl_easy_run', MON, { status: 'skipped' });
+  const added = (status: PlannedSession['status']) => s('new', 'tpl_easy_run', TODAY, { status, catchUp: { fromId: 'old', fromDate: MON } });
+  it('een vervallen inhaalrij verdwijnt en zegt dat bij de oude rij', () => {
+    const r = droppedCatchUps([old, added('skipped')]);
+    expect([...r.hidden]).toEqual(['new']);
+    expect([...r.olds]).toEqual(['old']);
+  });
+  it('een lopende inhaalrij blijft staan', () => {
+    const r = droppedCatchUps([old, added('planned')]);
+    expect(r.hidden.size + r.olds.size).toBe(0);
+  });
+  it('zonder oude rij in de lijst blijft de nieuwe staan', () => {
+    expect(droppedCatchUps([added('skipped')]).hidden.size).toBe(0);
   });
 });
