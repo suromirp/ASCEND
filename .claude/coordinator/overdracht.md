@@ -1,6 +1,12 @@
 # Overdracht coördinator ASCEND
 
-## Start (bijgewerkt 3 december, pauze na I-309)
+## Start (bijgewerkt 4 december, avond)
+
+Pauze van 3 dec geldt nog, behalve voor wat de eigenaar direct vroeg: Week 6 (I-311/I-312, live) en het blad Krachtblok ("niet logisch, fix het met Fable"). Fable-diagnose klaar: `docs/onderhoud/2026-12-04-krachtblok-fix-ontwerp.md` (D1 voorbij blok wordt stil nieuw blok = "week 1 van 8", D2 doffe Akkoord, D3 motorzin, D4 teller vs vinkjes, D5 voorstel niet leesbaar, D6 stroeve uitleg, D7 Doel/Focus/Slim zonder gevolg bij Vast). Bouw: Sherpa sonnet, tak `claude/krachtblok-fix`, `Klaar: I-310`; daarna Warden + Lookout 360/390/412, controles, squash, backlog:bij.
+Besluiten op Fable's vragen (zonder antwoord eigenaar geldt het advies): (1) feitregel "3 keer per week, blok tot 29 januari" i.p.v. "week n van m" (E1, als eigen besluit vastleggen); (2) het gisteren opnieuw begonnen blok blijft staan; (3) Doel en Focus alleen onder Slim, regel bij Vast; (4) Doel uitbreiden: niet nu.
+Backlog-bijvangst: Ongedaan maken na Akkoord van het krachtblok (setRecentChange), regel Eigen gewicht hoort bij krachtblok (planner, Warden), musclePriorities van oud blok naar stap 5. Lookout Doel afsluiten (9c) nog open. Remote tak `claude/vervallen-inhaalrij` verwijderen mislukte tweemaal (staat op main). Main was 14be75bc. Kostenlogboek: regels voor bouwer en Warden I-309 en Fable-diagnose (152k tokens, 344 s) nog te noteren. Les: draai `npx vitest run src/werkbriefjes.scan.test.ts` na docs-wijzigingen (forge.md max 45 regels).
+
+## Eerdere start (3 december, pauze na I-309)
 
 **Pauze op verzoek eigenaar sinds 3 dec; niets starten tot de eigenaar zegt verder te gaan.**
 

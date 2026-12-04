@@ -383,7 +383,7 @@ export interface AppData {
   // strategy (retiring any previous active/ending one to 'completed'),
   // recomputes and applies the forecast-range placement fresh against
   // live data, and records the append-only audit proposal.
-  activateStrengthProgram: (strategy: StrengthProgramStrategy) => Promise<void>;
+  activateStrengthProgram: (strategy: StrengthProgramStrategy) => Promise<boolean>;
   // The explicit "apply it sooner" opt-in (Strength Program Strategy
   // Addendum §3's confirmation-horizon rule stays the default — this is
   // only ever called from a dedicated, separately-confirmed step in the

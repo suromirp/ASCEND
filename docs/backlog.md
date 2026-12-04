@@ -7,7 +7,11 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-312. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-316. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+- [I-313] (4 december, Krachtblok-fix) Uitlegtekst `forge-slim` in `settingsDefs/uitleg/forge.ts` bij Vast: "het advies: eerst gaan sets van bijwerk en extra weg, de kern blijft." (alleen "van" erbij, staart "Zoals altijd." weg). Raakt `instellingen-foto.json`: bewust één regel snapshot bijwerken.
+- [I-314] (4 december, Fable) Ongedaan maken na Akkoord in het Krachtblok: kaart "Weekplanning bijgewerkt" via `setRecentChange`, zoals bij andere voorstellen.
+- [I-315] (4 december, Fable, planner, Warden) Eigen gewicht telt nu als krachtblok-familie (`strengthScheduling.ts:86`), dus het voorstel kan zo'n training in een periode zonder sportschool weghalen. Regel nagaan.
+- [I-316] (4 december, Lookout Krachtblok-fix) Na "Ook deze en volgende week" staat "zijn aangepast" met direct een amber regel dat het in 1 week niet past; leest tegenstrijdig. Tekst scherper. Ook: `musclePriorities` van het afgesloten blok aanbieden als focusvoorstel (stap 5 van I-309 leest het laatste afgesloten blok).
 - [I-310] (3 december, Warden I-309) `saveModel` in KrachtblokSheet.tsx (segmenten Doel en Slim of vast) heeft geen tijdsgrens en geen zichtbare uitkomst; toevoegen. Daarna stap 4 en 5 van het Krachtblok (blokeinde als voorstel; opruimen; kracht uit: lopend blok beëindigen).
 - [I-302] (3 december, Lookout en Pathfinder ronde 7, Mag, voor fase 2 Week per spier) Amberstip op elke gat-rij valt te veel op (kleiner of alleen op de groepskop); balk toont gedaan tegen doel terwijl gepland al gevuld is (overwegen "0 + 3 / 10"); geen gat-voorstel in een week die al vol is; rij "Kracht per spier" heet in het blad "Week per spier"; 11 rijen is 3 schermen op 360 px.
 - [I-301] (3 december, Warden ronde 6) Bij een 5 km-test trager dan ongeveer 40 minuten loopt de Rustige loop voorbij 10:00 per km, waar de app een loop als wandeling leest (activityFit.ts). Nagaan of de wandelgrens voor zo iemand moet meeschuiven.

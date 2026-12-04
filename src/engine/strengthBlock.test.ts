@@ -43,12 +43,12 @@ describe('strengthBlockView', () => {
     expect(view([strategy({ status: 'completed' }), strategy({ id: 's2', status: 'archived' })], '2026-11-20').hasBlock).toBe(false);
   });
 
-  it('zegt dagen en week n van m', () => {
+  it('zegt het aantal en het einde van het blok', () => {
     const v = view([strategy()], '2026-11-20');
     expect(v.perWeek).toBe(3);
     expect(v.week).toBe(3);
     expect(v.weeks).toBe(8);
-    expect(v.factLine).toBe('3 keer per week, week 3 van 8');
+    expect(v.factLine).toBe('3 keer per week, blok tot 28 december');
     expect(v.trainings.map((t) => t.name)).toEqual(['Bovenlichaam A', 'Benen A', 'Bovenlichaam B']);
   });
 
@@ -56,9 +56,9 @@ describe('strengthBlockView', () => {
     const model = { forgePlan: { s1: { focus: { muscles: ['lats', 'upper_back', 'rear_delts'], from: '2026-11-09' } } } };
     const v = view([strategy()], '2026-11-20', model);
     expect(v.focus?.group).toBe('rug');
-    expect(v.factLine).toBe('3 keer per week, focus rug, week 3 van 8');
+    expect(v.factLine).toBe('3 keer per week, focus rug, blok tot 28 december');
     // Na de focus (8 weken vanaf 9 november) staat hij er niet meer in.
-    expect(view([strategy({ plannedBlockWeeks: 20, plannedEndDate: '2027-03-22' })], '2027-01-15', model).factLine).toBe('3 keer per week, week 11 van 20');
+    expect(view([strategy({ plannedBlockWeeks: 20, plannedEndDate: '2027-03-22' })], '2027-01-15', model).factLine).toBe('3 keer per week, blok tot 22 maart');
   });
 
   it('een focus van een ander blok telt niet', () => {
@@ -68,13 +68,13 @@ describe('strengthBlockView', () => {
 
   it('een eigen keuze van spieren heet eigen spieren', () => {
     const model = { forgePlan: { s1: { focus: { muscles: ['chest', 'calves'], from: '2026-11-09' } } } };
-    expect(view([strategy()], '2026-11-20', model).factLine).toBe('3 keer per week, focus eigen spieren, week 3 van 8');
+    expect(view([strategy()], '2026-11-20', model).factLine).toBe('3 keer per week, focus eigen spieren, blok tot 28 december');
   });
 
   it('de laatste dag loopt het blok nog, daarna is het voorbij', () => {
     const op = view([strategy()], '2026-12-28');
     expect(op.overSince).toBeUndefined();
-    expect(op.factLine).toBe('3 keer per week, week 8 van 8');
+    expect(op.factLine).toBe('3 keer per week, blok tot 28 december');
     const na = view([strategy()], '2026-12-29');
     expect(na.overSince).toBe('2026-12-28');
     expect(na.week).toBeUndefined();
@@ -85,11 +85,11 @@ describe('strengthBlockView', () => {
     expect(view([strategy()], '2027-01-05').factLine).toBe('3 keer per week, blok voorbij sinds 28 december 2026');
   });
 
-  it('een open blok zegt alleen de week', () => {
+  it('een open blok noemt geen einde', () => {
     const v = view([strategy({ plannedBlockWeeks: undefined, plannedEndDate: undefined })], '2026-11-20');
     expect(v.weeks).toBeUndefined();
     expect(v.overSince).toBeUndefined();
-    expect(v.factLine).toBe('3 keer per week, week 3');
+    expect(v.factLine).toBe('3 keer per week');
   });
 
   it('leidt de lengte af uit de einddatum van een oud blok', () => {
@@ -107,7 +107,7 @@ describe('strengthBlockView', () => {
     expect(v.trainings).toEqual([]);
     expect(v.perWeek).toBe(0);
     expect(v.mode).toBe('vast');
-    expect(v.factLine).toBe('week 3 van 8');
+    expect(v.factLine).toBe('blok tot 28 december');
   });
 
   it('laat een training weg die niet meer bestaat', () => {
@@ -122,14 +122,14 @@ describe('strengthBlockView', () => {
 });
 
 describe('blockWithDays', () => {
-  const base = { perWeek: 4, templateIds: ['t_a', 't_b'], today: '2026-11-20', id: 'nieuw', now: '2026-11-20T08:00:00.000Z' };
+  const base = { templateIds: ['t_a', 't_b'], today: '2026-11-20', id: 'nieuw', now: '2026-11-20T08:00:00.000Z' };
 
   it('een lopend blok houdt id, begin en einde', () => {
     const b = blockWithDays({ ...base, current: strategy(), over: false });
     expect(b.id).toBe('s1');
     expect(b.startDate).toBe('2026-11-02');
     expect(b.plannedEndDate).toBe('2026-12-28');
-    expect(b.sessionsPerWeek).toBe(4);
+    expect(b.sessionsPerWeek).toBe(2);
     expect(b.sessionTemplateIds).toEqual(['t_a', 't_b']);
   });
 
