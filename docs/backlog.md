@@ -8,8 +8,6 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 
 ## Inbox
 Hoogste code: I-312. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
-- [I-311] (4 december, eigenaar, screenshot Week 6) Een vervallen inhaalrij staat als tweede dode rij naast de gemiste training: Benen A (zwaar) staat twee keer onder elkaar (wo 2 overgeslagen, do 3 aangepast). Voorstel: vouw de vervallen inhaalrij in de oorspronkelijke rij ("overgeslagen, inhalen vervallen"); historie blijft (status skipped), alleen de weergave. Klein, sonnet, geen Warden.
-- [I-312] (4 december, eigenaar, screenshot Week 6) De Rustdag-rij kapt "bewust herstel · aangepast" af ("bewust h… · aange…") door de knop Herstel; geef de rij een tweede regel zoals rijen met een routeregel (WeekPlanner.tsx, I-163).
 - [I-310] (3 december, Warden I-309) `saveModel` in KrachtblokSheet.tsx (segmenten Doel en Slim of vast) heeft geen tijdsgrens en geen zichtbare uitkomst; toevoegen. Daarna stap 4 en 5 van het Krachtblok (blokeinde als voorstel; opruimen; kracht uit: lopend blok beëindigen).
 - [I-302] (3 december, Lookout en Pathfinder ronde 7, Mag, voor fase 2 Week per spier) Amberstip op elke gat-rij valt te veel op (kleiner of alleen op de groepskop); balk toont gedaan tegen doel terwijl gepland al gevuld is (overwegen "0 + 3 / 10"); geen gat-voorstel in een week die al vol is; rij "Kracht per spier" heet in het blad "Week per spier"; 11 rijen is 3 schermen op 360 px.
 - [I-301] (3 december, Warden ronde 6) Bij een 5 km-test trager dan ongeveer 40 minuten loopt de Rustige loop voorbij 10:00 per km, waar de app een loop als wandeling leest (activityFit.ts). Nagaan of de wandelgrens voor zo iemand moet meeschuiven.
@@ -69,6 +67,8 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-312] De Rustdag-rij kapt "bewust herstel · aangepast" af door de knop Herstel; geef de rij een tweede… (04 december, 2f55ddc)
+- [I-311] Een vervallen inhaalrij staat als tweede dode rij naast de gemiste training (04 december, 2f55ddc)
 - [I-309] Blad Krachtblok op Ascend (03 december, 3fdb67a)
 - [I-308] Tijdens het herstel-advies adviseert Vandaag nog een gemiste krachttraining in te halen en staat… (03 december, 337e252)
 - [I-307] Doel afsluiten fase 2 (03 december, 337e252)
