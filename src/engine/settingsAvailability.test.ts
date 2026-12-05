@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PHASE3_SETTINGS_SHOWN } from './settingsDefs/parts';
 import { CONDITIONAL_ROWS, adjustedRows, adviceTarget, rowAvailability, settingAvailabilityOnPage } from './settingsAvailability';
 import { rowSummary, type SettingsFacts } from './settingsSummary';
 import { DEFAULT_WATCH_USE } from './watchUse';
@@ -60,7 +61,9 @@ describe('rowAvailability', () => {
   });
 
   it('staat alles aan en is alles gekoppeld, dan is er niets aan de hand', () => {
-    for (const id of CONDITIONAL_ROWS) expect(rowAvailability(id, facts({ noGoal: true })), id).toEqual({ available: true });
+    // De vijf rijen van fase 3 zijn verborgen zolang PHASE3_SETTINGS_SHOWN uit staat.
+    const later = PHASE3_SETTINGS_SHOWN ? [] : ['forge-plekken', 'forge-sets-per-training', 'forge-benen-sparen', 'forge-minder-nadruk', 'forge-herhalingen-doel'];
+    for (const id of CONDITIONAL_ROWS.filter((r) => !later.includes(r))) expect(rowAvailability(id, facts({ noGoal: true })), id).toEqual({ available: true });
   });
 
   it('Beenindex terug naar de standaard staat er alleen met een eigen factor', () => {

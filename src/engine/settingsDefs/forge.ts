@@ -936,7 +936,7 @@ export const FORGE: SettingDef[] = [
     keywords: ['forge', 'nadruk', 'focus', 'plekken', 'meer', 'spiergroepen', 'krachtblok', 'rekenmodel'],
     help: true,
     choice: { key: 'plekkenNadruk', def: FORGE_CHOICES.plekkenNadruk },
-    showWhen: [B.forge],
+    showWhen: [B.forge, B.phase3],
   },
   {
     id: 'forge-sets-per-training',
@@ -947,7 +947,7 @@ export const FORGE: SettingDef[] = [
     keywords: ['forge', 'sets', 'per training', 'ruimte', 'tijd', 'nadruk', 'krachtblok', 'rekenmodel'],
     help: true,
     choice: { key: 'setsPerTraining', def: FORGE_CHOICES.setsPerTraining },
-    showWhen: [B.forge],
+    showWhen: [B.forge, B.phase3],
   },
   {
     id: 'forge-benen-sparen',
@@ -957,7 +957,7 @@ export const FORGE: SettingDef[] = [
     note: 'Bij twee of meer zware loopdagen in de week kunnen benen en bil niet op Meer.',
     keywords: ['forge', 'benen', 'bil', 'lopen', 'loopdagen', 'sparen', 'nadruk', 'meer', 'krachtblok', 'rekenmodel'],
     help: true,
-    showWhen: [B.forge],
+    showWhen: [B.forge, B.phase3],
   },
   {
     id: 'forge-minder-nadruk',
@@ -967,7 +967,7 @@ export const FORGE: SettingDef[] = [
     note: 'Bij drie of meer zware loopdagen in de week een plek minder voor Meer.',
     keywords: ['forge', 'nadruk', 'plekken', 'lopen', 'loopdagen', 'minder', 'meer', 'krachtblok', 'rekenmodel'],
     help: true,
-    showWhen: [B.forge],
+    showWhen: [B.forge, B.phase3],
   },
   {
     id: 'forge-herhalingen-doel',
@@ -977,7 +977,7 @@ export const FORGE: SettingDef[] = [
     note: 'Bij trainingen die de app samenstelt passen de herhalingen bij je doel. Uit: de vaste herhalingen van nu.',
     keywords: ['forge', 'herhalingen', 'reps', 'doel', 'bereik', 'zwaarder', 'krachtblok', 'rekenmodel'],
     help: true,
-    showWhen: [B.forge],
+    showWhen: [B.forge, B.phase3],
   },
   {
     id: 'forge-bereik',

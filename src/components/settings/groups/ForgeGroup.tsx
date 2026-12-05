@@ -137,11 +137,11 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
           <SummaryRow id="forge-bereik" title="Bereik verbreden" facts={facts} onChange={(on) => save({ widenRange: on })} />
           <SummaryRow id="forge-schatting" title="Sets die meetellen" facts={facts} onClick={() => setInner('forge-schatting')} />
           <SummaryRow id="forge-leren" title="Gewichten van toestellen" facts={facts} onClick={() => setInner('forge-leren')} />
-          <SummaryRow id="forge-plekken" title="Plekken voor nadruk" facts={facts} onClick={() => setInner('forge-plekken')} />
-          <SummaryRow id="forge-sets-per-training" title="Sets per training" facts={facts} onClick={() => setInner('forge-sets-per-training')} />
-          <SummaryRow id="forge-benen-sparen" title="Benen sparen bij veel lopen" facts={facts} onChange={(on) => save({ spareLegs: on })} />
-          <SummaryRow id="forge-minder-nadruk" title="Minder nadruk bij veel lopen" facts={facts} onChange={(on) => save({ fewerPlacesWhenRunning: on })} />
-          <SummaryRow id="forge-herhalingen-doel" title="Herhalingen volgen je doel" facts={facts} onChange={(on) => save({ repsFollowAim: on })} />
+          {rowShown('forge-plekken', facts) && <SummaryRow id="forge-plekken" title="Plekken voor nadruk" facts={facts} onClick={() => setInner('forge-plekken')} />}
+          {rowShown('forge-sets-per-training', facts) && <SummaryRow id="forge-sets-per-training" title="Sets per training" facts={facts} onClick={() => setInner('forge-sets-per-training')} />}
+          {rowShown('forge-benen-sparen', facts) && <SummaryRow id="forge-benen-sparen" title="Benen sparen bij veel lopen" facts={facts} onChange={(on) => save({ spareLegs: on })} />}
+          {rowShown('forge-minder-nadruk', facts) && <SummaryRow id="forge-minder-nadruk" title="Minder nadruk bij veel lopen" facts={facts} onChange={(on) => save({ fewerPlacesWhenRunning: on })} />}
+          {rowShown('forge-herhalingen-doel', facts) && <SummaryRow id="forge-herhalingen-doel" title="Herhalingen volgen je doel" facts={facts} onChange={(on) => save({ repsFollowAim: on })} />}
         </BundleSheet>
       )}
       {sheet === 'bundel-invullen' && (
