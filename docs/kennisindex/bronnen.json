@@ -5778,6 +5778,16 @@
     "docs/beslissingen/2026-12-05-krachtblok-fase-2-invulling.md"
    ]
   },
+  "docs/beslissingen/2026-12-05-krachtblok-fase-3-invulling.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Fase 3, de pagina /forge/krachtblok/:stap: vijfde opzet upper_heavy alleen opgeslagen, Akkoord slaat de opgeloste opzet op, Automatisch leest focusDayKinds, stap 4 zegt eerlijk wat niet past, de vijf Rekenmodel-instellingen zijn terug, concept per blok-id in sessionStorage.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-05-krachtblok-wizard.md"
+   ]
+  },
   "docs/beslissingen/2026-12-05-krachtblok-fase-2-aanvulling.md": {
    "onderwerpen": [
     "forge"

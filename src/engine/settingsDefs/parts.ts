@@ -18,10 +18,10 @@ const strength = (s: AppSettings) => resolveStrengthSettings(s.strengthModel);
 
 // De vijf Rekenmodel-instellingen van het Krachtblok (plekken, sets per training, benen sparen, minder nadruk,
 // herhalingen) doen pas iets in fase 3. Zet dit op true en ze zijn terug; definities en waarden blijven bestaan.
-export const PHASE3_SETTINGS_SHOWN = false;
+export const PHASE3_SETTINGS_SHOWN = true;
 
 export const B = {
-  phase3: { ok: () => PHASE3_SETTINGS_SHOWN, reason: 'Komt in een volgende versie van het Krachtblok', parent: 'forge' },
+  phase3: { ok: () => PHASE3_SETTINGS_SHOWN, reason: 'Zichtbaar zodra het Krachtblok ze gebruikt', parent: 'forge' },
   forge: { ok: (s) => strength(s).enabled, reason: 'Zichtbaar zodra Kracht meerekenen aan staat', parent: 'forge' },
   oneRm: { ok: (s) => strength(s).showOneRm, reason: 'Zichtbaar zodra Geschatte 1RM tonen aan staat', parent: 'forge-1rm' },
   ladderRow: { ok: (s) => strength(s).ladderRow, reason: 'Zichtbaar zodra Stappen bij calisthenics aan staat', parent: 'forge-stappen' },
