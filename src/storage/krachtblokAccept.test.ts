@@ -10,7 +10,7 @@ import { normalizeBackupToCurrentModel } from './backupNormalize';
 import { buildImportPreview } from './backupPreview';
 import { runBootMigrations } from './bootMigrations';
 import { ensureDefaultTemplates, MetaRepo, seedIfEmpty, SessionTemplatesRepo, SettingsRepo, StrengthProgramStrategiesRepo, syncTemplateAndScheduleDefinitions, wipeAllData } from './database';
-import { ACCEPT_FAILED, ACCEPT_FAILED_HALF, acceptKrachtblok, type KrachtblokAcceptDeps } from './krachtblokAccept';
+import { ACCEPT_FAILED, ACCEPT_FAILED_HALF, acceptKrachtblok, deleteGeneratedTemplate, type KrachtblokAcceptDeps } from './krachtblokAccept';
 
 // Krachtblok-wizard fase 2: Akkoord alles of niets (R12), de gemaakte trainingen overleven een herstart (R16) en een
 // oude back-up geeft hetzelfde blok (6.3). Nagemaakte gegevens.
@@ -30,7 +30,7 @@ function concept(existingIds: readonly string[] = []) {
 // Een opslag in het geheugen die bij de n-de schrijfactie faalt (een schrijfactie: training, instellingen of het blok).
 function memoryStore(failAt?: number) {
   const templates = new Map<string, SessionTemplate>([['tpl_upper_a', { id: 'tpl_upper_a', name: 'Bovenlichaam A', type: 'strength', durationVariants: { full: 60 } }]]);
-  const state: { model: StrengthSettings | undefined; strategies: StrengthProgramStrategy[] } = { model: OLD_MODEL, strategies: [] };
+  const state: { model: StrengthSettings | undefined; strategies: StrengthProgramStrategy[]; sessions: string[] } = { model: OLD_MODEL, strategies: [], sessions: [] };
   let writes = 0;
   const write = () => {
     writes++;
@@ -44,6 +44,7 @@ function memoryStore(failAt?: number) {
     deleteTemplate: async (id) => {
       templates.delete(id);
     },
+    readStrengthModel: async () => state.model,
     writeStrengthModel: async (m) => {
       write();
       state.model = m;
@@ -67,8 +68,8 @@ describe('R12: Akkoord mislukt halverwege, er staat geen half blok', () => {
     expect(store.state.strategies).toEqual([c.strategy]);
   });
 
-  // Drie trainingen, dan de instellingen, dan het blok: schrijfactie 1 tot en met 5.
-  for (const failAt of [1, 2, 3, 4, 5]) {
+  // Drie trainingen, dan de instellingen: schrijfactie 1 tot en met 4. Daar wijst nog niets naar de trainingen.
+  for (const failAt of [1, 2, 3, 4]) {
     it(`de opslag faalt bij schrijfactie ${failAt}: alles terug zoals het was`, async () => {
       const store = memoryStore(failAt);
       const result = await acceptKrachtblok(concept(), store.deps);
@@ -96,6 +97,64 @@ describe('R12: Akkoord mislukt halverwege, er staat geen half blok', () => {
     expect(await acceptKrachtblok(concept(), store.deps)).toEqual({ saved: false, undone: false, note: ACCEPT_FAILED_HALF });
   });
 
+  // Warden fase 2: gooit het blok, dan kan het al geschreven zijn. Niets verwijderen, eerlijk half.
+  it('het blok schrijft eerst en gooit dan: niets verwijderd, een half resultaat', async () => {
+    const store = memoryStore();
+    const c = concept();
+    store.deps.activate = async (s) => {
+      store.state.strategies.push(s);
+      throw new Error('planning vol');
+    };
+    expect(await acceptKrachtblok(c, store.deps)).toEqual({ saved: false, undone: false, note: ACCEPT_FAILED_HALF });
+    expect([...store.templates.keys()]).toEqual(['tpl_upper_a', ...c.templates.map((t) => t.id)]);
+    expect(store.state.model).toEqual(c.strengthModel);
+    expect(store.state.strategies).toEqual([c.strategy]);
+  });
+
+  it('refresh gooit nadat blok en planning geschreven zijn: niets verwijderd, een half resultaat', async () => {
+    const store = memoryStore();
+    const c = concept();
+    const refresh = async () => {
+      throw new Error('verversen mislukt');
+    };
+    store.deps.activate = async (s) => {
+      store.state.strategies.push(s);
+      store.state.sessions.push(`ps_${c.templates[0].id}`);
+      await refresh();
+      return true;
+    };
+    expect(await acceptKrachtblok(c, store.deps)).toEqual({ saved: false, undone: false, note: ACCEPT_FAILED_HALF });
+    expect(store.state.sessions).toEqual([`ps_${c.templates[0].id}`]);
+    expect([...store.templates.keys()]).toEqual(['tpl_upper_a', ...c.templates.map((t) => t.id)]);
+    expect(store.state.model).toEqual(c.strengthModel);
+  });
+
+  it('een tussentijdse wijziging van de instellingen blijft staan bij terugzetten', async () => {
+    const store = memoryStore();
+    store.deps.activate = async () => {
+      store.state.model = { ...store.state.model, strengthAim: 'fitheid', forgeMode: 'vast' };
+      return false;
+    };
+    const c = concept();
+    expect((await acceptKrachtblok(c, store.deps)).saved).toBe(false);
+    // Het doel veranderde ondertussen en blijft; forgePlan van dit Akkoord gaat terug (OLD_MODEL had er geen).
+    expect(store.state.model).toEqual({ strengthAim: 'fitheid', forgeMode: 'vast' });
+  });
+
+  it('een training die niet gemaakt is schrijft en verwijdert het nooit', async () => {
+    const store = memoryStore();
+    const c = concept();
+    const deleted: string[] = [];
+    store.deps.deleteTemplate = async (id) => {
+      deleted.push(id);
+    };
+    const own = { ...c.templates[0], id: 'tpl_upper_a', name: 'Iets anders' };
+    expect(await acceptKrachtblok({ ...c, templates: [own, ...c.templates.slice(1)] }, store.deps)).toEqual({ saved: false, undone: true, note: ACCEPT_FAILED });
+    expect(store.templates.get('tpl_upper_a')!.name).toBe('Bovenlichaam A');
+    expect(deleted).toEqual([]);
+    await expect(deleteGeneratedTemplate('tpl_upper_a')).rejects.toThrow();
+  });
+
   it('met de echte opslag: een fout bij de tweede training laat geen training en geen andere instellingen achter', async () => {
     await wipeAllData();
     await SettingsRepo.set({ strengthModel: OLD_MODEL });
@@ -106,7 +165,8 @@ describe('R12: Akkoord mislukt halverwege, er staat geen half blok', () => {
         if (++n === 2) throw new Error('opslag vol');
         await SessionTemplatesRepo.put(t);
       },
-      deleteTemplate: (id) => SessionTemplatesRepo.delete(id),
+      deleteTemplate: deleteGeneratedTemplate,
+      readStrengthModel: async () => (await SettingsRepo.get()).strengthModel,
       writeStrengthModel: (m) => SettingsRepo.set({ strengthModel: m }),
       activate: async (s) => {
         await StrengthProgramStrategiesRepo.put(s);
@@ -117,6 +177,86 @@ describe('R12: Akkoord mislukt halverwege, er staat geen half blok', () => {
     expect((await SessionTemplatesRepo.getAll()).map((t) => t.id)).toEqual(before);
     expect((await SettingsRepo.get()).strengthModel).toEqual(OLD_MODEL);
     expect(await StrengthProgramStrategiesRepo.getAll()).toEqual([]);
+  });
+});
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+}
+
+describe('E3.7: Akkoord heeft een tijdsgrens', () => {
+  it('een training die hangt: na de grens niets meer, en komt hij later toch, dan gaat hij weg', async () => {
+    const store = memoryStore();
+    const c = concept();
+    const hang = deferred();
+    const put = store.deps.putTemplate;
+    let n = 0;
+    store.deps.putTemplate = async (t) => {
+      if (++n === 2) {
+        await hang.promise;
+      }
+      return put(t);
+    };
+    let activated = false;
+    store.deps.activate = async () => {
+      activated = true;
+      return true;
+    };
+    expect(await acceptKrachtblok(c, store.deps, { timeoutMs: 20 })).toEqual({ saved: false, undone: true, note: ACCEPT_FAILED });
+    expect([...store.templates.keys()]).toEqual(['tpl_upper_a']);
+    hang.resolve();
+    await vi.waitFor(() => expect(store.templates.has(c.templates[1].id)).toBe(false));
+    await new Promise((r) => setTimeout(r, 10));
+    expect([...store.templates.keys()]).toEqual(['tpl_upper_a']);
+    expect(activated).toBe(false);
+    expect(store.state.model).toEqual(OLD_MODEL);
+  });
+
+  it('de instellingen hangen: komen ze later toch, dan gaan ze terug', async () => {
+    const store = memoryStore();
+    const hang = deferred();
+    const write = store.deps.writeStrengthModel;
+    let first = true;
+    store.deps.writeStrengthModel = async (m) => {
+      if (first) {
+        first = false;
+        await hang.promise;
+      }
+      return write(m);
+    };
+    expect((await acceptKrachtblok(concept(), store.deps, { timeoutMs: 20 })).saved).toBe(false);
+    expect([...store.templates.keys()]).toEqual(['tpl_upper_a']);
+    hang.resolve();
+    await vi.waitFor(() => expect(store.state.model).toEqual(OLD_MODEL));
+    expect(store.state.strategies).toEqual([]);
+  });
+
+  it('het blok hangt: een half resultaat, niets verwijderd', async () => {
+    const store = memoryStore();
+    const c = concept();
+    store.deps.activate = () => new Promise<boolean>(() => {});
+    expect(await acceptKrachtblok(c, store.deps, { timeoutMs: 20 })).toEqual({ saved: false, undone: false, note: ACCEPT_FAILED_HALF });
+    expect([...store.templates.keys()]).toEqual(['tpl_upper_a', ...c.templates.map((t) => t.id)]);
+  });
+});
+
+// Een training verwijderen mag alleen bij het terugzetten van een mislukt Akkoord: de enige aanroep van
+// SessionTemplatesRepo.delete staat in deleteGeneratedTemplate, die alleen een tpl_kb_-id aanneemt.
+const SOURCES = import.meta.glob<string>('../**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true });
+
+describe('scan: een training verwijderen', () => {
+  it('SessionTemplatesRepo.delete wordt buiten tests alleen in deleteGeneratedTemplate aangeroepen', () => {
+    const calls = Object.entries(SOURCES)
+      .filter(([p]) => !/\.test\.tsx?$/.test(p))
+      .flatMap(([p, text]) => [...text.matchAll(/SessionTemplatesRepo\.delete\(/g)].map(() => p));
+    expect(calls).toEqual(['./krachtblokAccept.ts']);
+    const src = SOURCES['./krachtblokAccept.ts'];
+    const fn = src.slice(src.indexOf('export async function deleteGeneratedTemplate'));
+    expect(fn.slice(0, fn.indexOf('\n}'))).toMatch(/if \(!isGeneratedTemplateId\(id\)\) throw[\s\S]*SessionTemplatesRepo\.delete\(id\)/);
   });
 });
 
