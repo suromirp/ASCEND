@@ -38,12 +38,15 @@ export function OverviewStep({ w }: { w: Wizard }) {
     return ids.map((id) => all.find((t) => t.id === id)).filter((t): t is SessionTemplate => Boolean(t));
   }, [draft, proposal, templates]);
 
+  // Verandert er niets (Akkoord uit), dan is dit het blok van nu, met zijn eigen feitregel. Anders kreeg een blok zonder
+  // einddatum hier "blok tot" van het voorstel, terwijl er niets wordt opgeslagen (de kaart-invariant van E3.8 vond het).
   const fact = useMemo(() => {
+    if (!w.changed) return w.view.factLine;
     if (!proposal) return undefined;
     return strengthBlockView({
       strategies: [proposal.strategy], templates: [...templates, ...proposal.templates], strengthModel: proposal.strengthModel, caps: settings, today: w.today,
     }).factLine;
-  }, [proposal, templates, settings, w.today]);
+  }, [w.changed, w.view.factLine, proposal, templates, settings, w.today]);
 
   if (!draft || !proposal || !w.preview || !w.concept) return null;
 

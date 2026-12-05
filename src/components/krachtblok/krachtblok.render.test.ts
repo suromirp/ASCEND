@@ -114,6 +114,23 @@ describe('E3.6 Akkoord is uit zonder wijziging', () => {
   });
 });
 
+describe('E3.8 de feitregel op stap 5', () => {
+  it('zonder wijziging is het de feitregel van het blok van nu, niet die van het voorstel (een blok zonder einddatum)', () => {
+    const w = fakeWizard(DRAFT, { running: true });
+    const out = html(createElement(OverviewStep, { w: { ...w, view: { ...w.view, factLine: '3 keer per week' } } as Wizard }));
+    expect(out).toContain('3 keer per week.');
+    expect(out).not.toContain('blok tot');
+  });
+
+  it('met een wijziging is het de feitregel van het voorstel', () => {
+    const w = fakeWizard(DRAFT, { running: true });
+    const base = w.concept as WizardConcept;
+    const changed = fakeWizard(DRAFT, { running: true, concept: { ...base, blockChoice: 'new' } });
+    const out = html(createElement(OverviewStep, { w: { ...changed, view: { ...changed.view, factLine: '3 keer per week' } } as Wizard }));
+    expect(out).toContain('blok tot');
+  });
+});
+
 describe('E3.11 stap 4 en stap 5 zeggen per groep hetzelfde', () => {
   const cases: KrachtblokDraft[] = [
     DRAFT,
