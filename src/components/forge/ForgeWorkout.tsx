@@ -13,7 +13,7 @@ import { legFactorsOf } from '../../engine/legIndexLearning';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { exerciseById } from '../../data/exercises';
 import { useDrawingsFor } from '../useExerciseArtPrefetch';
-import { slimBudgetFor } from '../../engine/forgeSlim';
+import { blockShape, slimBudgetFor } from '../../engine/forgeSlim';
 import { useBudgetShadowLog } from './useBudgetShadowLog';
 import { restoreDropped, swipeDeleteOn } from '../../engine/forgeRows';
 import { canSwap, sessionPrescription, withoutAddedSlot, workoutWithoutAdded } from '../../engine/addedExercises';
@@ -167,7 +167,10 @@ function ForgeWorkoutInner({
 }: ForgeWorkoutProps) {
   const { settings, updateSettings, strengthExternal, templates, plannedSessions, sessionLogs, injuryNotes, trainingGoals, goalMilestones, strengthProgramStrategies } = useAppData();
   // De actieve krachtstrategie: Slim leest daar de focus uit (forgePlan, engine/forgeSlim.ts#focusOn).
-  const strategyId = activeStrengthStrategy(strengthProgramStrategies)?.id;
+  const strategy = activeStrengthStrategy(strengthProgramStrategies);
+  const strategyId = strategy?.id;
+  // Aantal trainingen en minuten van het blok, voor een focus met niveaus (engine/focusPlan.ts).
+  const block = useMemo(() => blockShape(strategy, templates), [strategy, templates]);
   const navigate = useNavigate();
   // Datum van de start: de training houdt dezelfde dag, ook over middernacht.
   const [today] = useState(() => todayISO());
@@ -222,8 +225,8 @@ function ForgeWorkoutInner({
   const mountainGoal = useMemo(() => strength.mountainMuscles && hasMountainGoal(trainingGoals, goalMilestones), [strength.mountainMuscles, trainingGoals, goalMilestones]);
   // Forge slim: K1, de weekstand en de focus worden eenmalig bij de start gelezen en blijven staan tot de training klaar
   // is. Een horlogeloop die binnenkomt of middernacht mag de oefeningen of de aantallen niet onder je handen veranderen.
-  const [slim] = useState(() => slimBudgetFor({ model: settings.strengthModel, logs: sessionLogs, date, week: { plannedSessionId, planned: plannedSessions, templates, today, strategyId } }));
-  const shown = useMemo(() => forgeShown({ template, date, variant: initialVariant, program, settings, logs: sessionLogs, mountainGoal, week: { plannedSessionId, planned: plannedSessions, templates, today, strategyId }, slim, stepSwaps: sessionSwaps, added: sessionAdded }), [template, date, initialVariant, program, settings, sessionLogs, mountainGoal, sessionSwaps, sessionAdded, plannedSessionId, plannedSessions, templates, today, strategyId, slim]);
+  const [slim] = useState(() => slimBudgetFor({ model: settings.strengthModel, logs: sessionLogs, date, week: { plannedSessionId, planned: plannedSessions, templates, today, strategyId, ...(block ? { block } : {}) } }));
+  const shown = useMemo(() => forgeShown({ template, date, variant: initialVariant, program, settings, logs: sessionLogs, mountainGoal, week: { plannedSessionId, planned: plannedSessions, templates, today, strategyId, ...(block ? { block } : {}) }, slim, stepSwaps: sessionSwaps, added: sessionAdded }), [template, date, initialVariant, program, settings, sessionLogs, mountainGoal, sessionSwaps, sessionAdded, plannedSessionId, plannedSessions, templates, today, strategyId, block, slim]);
   useBudgetShadowLog({ templateId: template.id, date, today, plannedSessionId, shown, logs: sessionLogs, plannedSessions, templates, strengthModel: settings.strengthModel, mountainGoal: !!mountainGoal, slim });
   const allSlots = shown.all;
   const capped = shown.capped;

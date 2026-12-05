@@ -1,93 +1,32 @@
 // ASCEND: Forge slim, stap 3 en 4 (docs/visie forge slim, §11 en §14; docs/beslissingen/2026-12-03-forge-slim-keuzes.md).
 // Wat het inkorten op vulgraad (muscleBudget.ts#trimByBudget) nodig heeft: het richtdoel per spier uit je doel, en
 // wat elke spier deze week al kreeg of nog krijgt. Alleen bij Slim; bij Vast geeft `slimBudgetFor` niets en blijft
-// alles zoals het was.
+// alles zoals het was. Het doel per spier zelf (`aimTargets`) geldt ook bij Vast (Krachtblok-wizard 5.1): Week per
+// spier toont het altijd.
 //
 // A3: slim kort alleen in binnen de grens die je zelf koos (Hoogstens per krachttraining of de korte versie), voor
 // deze sessie. Het verandert nooit de planning over dagen heen; dat komt later en dan alleen via een voorstel.
 // Puur: geen React, geen opslag.
 
 import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
-import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
+import type { MuscleGroup } from '../models/exercise';
+import type { StrengthProgramStrategy } from '../models/strengthProgram';
+import { slimTargets } from './aimBudget';
 import { doneThisWeek, weekSoFarFor } from './budgetShadow';
 import { focusBlock } from './focusAdvice';
+import { focusPlan, ownTargets } from './focusPlan';
 import { legHeavyEnduranceDays } from './legLoad';
-import { BUDGET_ADVICE, TARGET_MUSCLES, focusTargets, legsForRunLoad, referenceTargets, type Budget, type MuscleStand } from './muscleBudget';
+import { BUDGET_ADVICE, type Budget } from './muscleBudget';
 import type { CapBudget } from './forgeTimeCap';
-import { resolveStrengthSettings, type StrengthAim, type StrengthSettings } from './strengthSettings';
+import { resolveStrengthSettings, type StrengthSettings } from './strengthSettings';
 
 // Wat slim meekrijgt aan capSlots of exercisesForVariant. Zonder `whenStuck` geldt het advies 'tijd' (I6): eerst
 // de minimumrand, en pas als de grens anders niet haalbaar is mag een hoofdspier eronder.
 export type SlimBudget = CapBudget;
 
-// Sterk voor de berg (code-naam lopen_bergen), de waarden uit het besluit van 2026-12-05 (docs/ontwerp/Krachtblok
-// wizard ontwerp en bouwplan 2026-12-05.md, 5.1), per groep: benen 8, bil 4, kuit 6, romp 2, rug, borst en schouders
-// 6, armen 4. Per spier: quadriceps, hamstrings en bil 8 (de bil zit ook in de benen); kuit 6; borst, brede rug,
-// bovenrug en schouders opzij 6; schouders achter, biceps en triceps 4 (zij krijgen de helft van de sets van roeien en
-// drukken erbij); scheen 2; romp 2 (een meelifter wordt doelspier zodra hij een doel boven 0 heeft). Onderrug en
-// heupspieren geen eigen doel. De bovenrug blijft 6 (I-304: houding onder de rugzak).
-const RUN_HILLS: Partial<Record<MuscleGroup, number>> = {
-  quadriceps: BUDGET_ADVICE.kracht, hamstrings: BUDGET_ADVICE.kracht, glutes: BUDGET_ADVICE.kracht, calves: 6,
-  chest: 6, lats: 6, upper_back: 6, side_delts: 6,
-  rear_delts: BUDGET_ADVICE.onderhoud, biceps: BUDGET_ADVICE.onderhoud, triceps: BUDGET_ADVICE.onderhoud,
-  tibialis: 2, core: 2,
-};
-
-// De bovengrens per spier bij je doel. Sterk voor de berg (5.1): brede rug en bovenrug 15 (de rug draagt de rugzak;
-// alleen een blok met niveaus haalt dat, via focusPlan.ts), schouders opzij en achter 9 (meer is voor schouders bij
-// elk doel 9), borst, biceps en triceps 6, benen en kuit 10, romp 4, scheen 4. Spiermassa: groei tot 20
-// (BUDGET_ADVICE.groeiMax). Maximale kracht en Algemene fitheid: 10 (uitleg waar het ontwerp open is: zelfde
-// bovengrens als de benen bij de berg). Een meelifter zonder doel: 0. Focus mag een doel verhogen, nooit boven deze grens.
-const RUN_HILLS_MAX: Partial<Record<MuscleGroup, number>> = {
-  quadriceps: 10, hamstrings: 10, glutes: 10, calves: 10,
-  lats: 15, upper_back: 15, side_delts: 9, rear_delts: 9, chest: 6, biceps: 6, triceps: 6,
-  tibialis: 4, core: 4,
-};
-export function slimMaxima(aim: StrengthAim): Budget {
-  const out = Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, 0])) as Budget;
-  for (const m of MUSCLE_GROUPS) {
-    if (aim === 'lopen_bergen') out[m] = RUN_HILLS_MAX[m] ?? 0;
-    else if (TARGET_MUSCLES.includes(m)) out[m] = aim === 'uiterlijk' ? BUDGET_ADVICE.groeiMax : 10;
-  }
-  return out;
-}
-
-export interface SlimTargetOptions {
-  // K1: zoveel beenzware duurdagen deze week (legLoad.ts#legHeavyEnduranceDays).
-  legHeavyDays?: number;
-  // F1: de focusspieren van de actieve strategie (forgePlan[strategyId].focus), als die al ingaat.
-  focus?: readonly MuscleGroup[];
-}
-
-// Het richtdoel per spier bij je doel (D2 met de standen uit het besluit):
-// - uiterlijk, Spiermassa (het advies): elke doelspier op groei;
-// - kracht, Maximale kracht: elke doelspier op kracht;
-// - fitheid, Algemene fitheid: elke doelspier 6 (BUDGET_ADVICE.groeiMin), hoogstens 10;
-// - lopen_bergen, Sterk voor de berg: RUN_HILLS hierboven.
-// Daarna, in deze volgorde:
-// - focus (F1, muscleBudget.ts#focusTargets): de gekozen spieren keer 1,5, begrensd op slimMaxima;
-// - K1 (muscleBudget.ts#legsForRunLoad): bij drie of meer beenzware duurdagen gaan quadriceps, hamstrings en bil
-//   naar hoogstens 6, ook als ze in focus staan (herstel voor de benen gaat voor).
-export function slimTargets(aim: StrengthAim, opts: SlimTargetOptions = {}): Budget {
-  let base: Budget;
-  if (aim === 'uiterlijk') base = referenceTargets();
-  else if (aim === 'lopen_bergen') base = referenceTargets(RUN_HILLS);
-  else if (aim === 'fitheid') base = referenceTargets(Object.fromEntries(TARGET_MUSCLES.map((m) => [m, BUDGET_ADVICE.groeiMin])));
-  else {
-    const stands: Partial<Record<MuscleGroup, MuscleStand>> = {};
-    for (const m of TARGET_MUSCLES) stands[m] = 'kracht';
-    base = referenceTargets(stands);
-  }
-  if (opts.focus && opts.focus.length > 0) {
-    const max = slimMaxima(aim);
-    // Uitleg waar het ontwerp open is: hier geen weektijd om tegen te toetsen (fits altijd waar); de tijdsgrens per
-    // training kort daarna in op vulgraad, en weekFromRules.ts toetst wel tegen de week.
-    const focused = focusTargets(base, opts.focus, () => true);
-    for (const m of opts.focus) focused[m] = Math.max(base[m], Math.min(focused[m], max[m] > 0 ? max[m] : focused[m]));
-    base = focused;
-  }
-  return legsForRunLoad(base, opts.legHeavyDays ?? 0);
-}
+// Het richtdoel en de maxima per doel staan in aimBudget.ts (ook focusPlan.ts leest ze); hier doorgegeven zodat wie
+// ze uit forgeSlim haalt niets merkt.
+export { slimMaxima, slimTargets, type SlimTargetOptions } from './aimBudget';
 
 // De focus die op `date` geldt: die van de actieve strategie, en pas vanaf de dag van kiezen.
 // Een focus heeft geen einde in de engine: is het blok klaar (focusAdvice.ts#focusBlock, 'klaar'), dan blijft de focus
@@ -108,6 +47,61 @@ export interface SlimWeek {
   today?: string;
   // De actieve krachtstrategie (strengthProgram.ts#activeStrengthStrategy), voor de focus uit forgePlan.
   strategyId?: string;
+  // Aantal trainingen en minuten van dat blok (blockShape), voor een focus met niveaus (focusPlan.ts).
+  block?: BlockShape;
+}
+
+// De vorm van een blok voor focusPlan: zoveel trainingen per week van zoveel minuten, en de fase van je doel.
+export interface BlockShape {
+  days: number;
+  minutes: number;
+  phaseId?: string;
+}
+// Zonder bekende vorm (uitleg waar het ontwerp open is): drie trainingen van een uur, het midden van de wizard.
+export const BLOCK_SHAPE_FALLBACK: BlockShape = { days: 3, minutes: 60 };
+
+// Uit de strategie: het aantal trainingen, en de gemiddelde volle duur van de trainingen die de planner gebruikt.
+export function blockShape(strategy: Pick<StrengthProgramStrategy, 'sessionsPerWeek' | 'sessionTemplateIds'> | undefined, templates: readonly Pick<SessionTemplate, 'id' | 'durationVariants'>[]): BlockShape | undefined {
+  if (!strategy || !Number.isFinite(strategy.sessionsPerWeek) || strategy.sessionsPerWeek <= 0) return undefined;
+  const days = Math.round(strategy.sessionsPerWeek);
+  const byId = new Map(templates.map((t) => [t.id, t]));
+  const minutes = strategy.sessionTemplateIds.slice(0, days).map((id) => byId.get(id)?.durationVariants.full).filter((m): m is number => typeof m === 'number' && m > 0);
+  return { days, minutes: minutes.length > 0 ? Math.round(minutes.reduce((a, b) => a + b, 0) / minutes.length) : BLOCK_SHAPE_FALLBACK.minutes };
+}
+
+// Wat SlimWeek van de actieve strategie meekrijgt: de id (focus) en de vorm van het blok.
+export function slimStrategy(strategy: (Pick<StrengthProgramStrategy, 'id' | 'sessionsPerWeek' | 'sessionTemplateIds'>) | undefined, templates: readonly Pick<SessionTemplate, 'id' | 'durationVariants'>[]): Pick<SlimWeek, 'strategyId' | 'block'> {
+  if (!strategy) return {};
+  const block = blockShape(strategy, templates);
+  return { strategyId: strategy.id, ...(block ? { block } : {}) };
+}
+
+// Het doel per spier uit je krachtdoel, bij Slim en bij Vast (E1.5). Een blok met niveaus (focus.levels, vanaf de dag
+// van kiezen) rekent via focusPlan.ts, met je eigen doelen uit budgetChanges erover (E1.14). Een blok met alleen de
+// oude focus.muscles rekent zoals voorheen via focusTargets (E1.15); `oldFocus: false` laat die weg, zoals Week per
+// spier altijd deed.
+export function aimTargets(args: { model: StrengthSettings | undefined; date: string; strategyId?: string; block?: BlockShape; legHeavyDays?: number; oldFocus?: boolean }): Budget {
+  const s = resolveStrengthSettings(args.model);
+  const legHeavyDays = args.legHeavyDays ?? 0;
+  const focus = args.strategyId ? args.model?.forgePlan?.[args.strategyId]?.focus : undefined;
+  if (focus?.levels && args.date >= focus.from) {
+    const block = args.block ?? BLOCK_SHAPE_FALLBACK;
+    return focusPlan({
+      aim: s.strengthAim,
+      days: block.days,
+      minutes: block.minutes,
+      levels: focus.levels,
+      legHeavyDays,
+      ...(block.phaseId ? { phaseId: block.phaseId } : {}),
+      places: s.focusPlaces,
+      setsPerSession: s.setsPerSession,
+      spareLegs: s.spareLegs,
+      fewerPlacesWhenRunning: s.fewerPlacesWhenRunning,
+      own: ownTargets(args.model?.budgetChanges, focus.from),
+    }).targets;
+  }
+  const old = args.oldFocus === false ? undefined : focusOn(args.model, args.strategyId, args.date);
+  return slimTargets(s.strengthAim, { legHeavyDays, ...(old ? { focus: old } : {}) });
 }
 
 // Slim aan: het richtdoel en de weekstand. Vast (het advies): undefined, en dan verandert er niets.
@@ -122,7 +116,7 @@ export function slimBudgetFor(args: { model: StrengthSettings | undefined; logs:
   const legHeavyDays = w?.planned && w.templates && w.today
     ? legHeavyEnduranceDays({ date: args.date, today: w.today, planned: w.planned, logs: args.logs, templates: w.templates })
     : 0;
-  const targets = slimTargets(s.strengthAim, { legHeavyDays, focus: focusOn(args.model, w?.strategyId, args.date) });
+  const targets = aimTargets({ model: args.model, date: args.date, legHeavyDays, ...(w?.strategyId ? { strategyId: w.strategyId } : {}), ...(w?.block ? { block: w.block } : {}) });
   return { targets, weekSoFar, whenStuck: s.forgeWhenStuck };
 }
 

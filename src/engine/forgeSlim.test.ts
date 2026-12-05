@@ -4,7 +4,8 @@ import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
 import type { ExercisePrescription, SessionLog, SessionTemplate, SetTarget } from '../models/training';
 import { focusBlock } from './focusAdvice';
 import { forgeShown } from './forgeShown';
-import { focusOn, slimBudgetFor, slimMaxima, slimTargets, SESSION_CAP } from './forgeSlim';
+import { focusPlan } from './focusPlan';
+import { aimTargets, blockShape, focusOn, slimBudgetFor, slimMaxima, slimTargets, SESSION_CAP } from './forgeSlim';
 import { capLineFor, capRemovedFor, capSlots, prescribedSets, setsOf } from './forgeTimeCap';
 import { BUDGET_ADVICE, TARGET_MUSCLES, referenceTargets, sessionValue, trimByBudget, type Budget } from './muscleBudget';
 import type { ProgramExercise, StoredStrengthProgram } from './strengthProgramStore';
@@ -350,5 +351,46 @@ describe('Als het niet past', () => {
   it('het advies is tijd; minimum gaat mee naar het inkorten', () => {
     expect(slimBudgetFor({ model: SLIM, logs: [], date: DATE })!.whenStuck).toBe('tijd');
     expect(slimBudgetFor({ model: { forgeMode: 'slim', forgeWhenStuck: 'minimum' }, logs: [], date: DATE })!.whenStuck).toBe('minimum');
+  });
+});
+
+describe('Krachtblok-wizard: het doel per spier bij Slim en Vast (aimTargets)', () => {
+  const levelsModel = (mode: 'slim' | 'vast'): StrengthSettings => ({
+    forgeMode: mode,
+    strengthAim: 'lopen_bergen',
+    forgePlan: { s1: { focus: { muscles: ['lats', 'upper_back', 'rear_delts'], from: '2026-12-01', levels: { rug: 'meer' } } } },
+  });
+  const block = { days: 4, minutes: 60 };
+  it('E1.5: dezelfde doelen bij Vast en Slim', () => {
+    for (const aim of ['uiterlijk', 'kracht', 'lopen_bergen', 'fitheid'] as const) {
+      expect(aimTargets({ model: { forgeMode: 'vast', strengthAim: aim }, date: DATE }), aim).toEqual(aimTargets({ model: { forgeMode: 'slim', strengthAim: aim }, date: DATE }));
+      expect(aimTargets({ model: { forgeMode: 'vast', strengthAim: aim }, date: DATE }), aim).toEqual(slimTargets(aim));
+    }
+    expect(aimTargets({ model: levelsModel('vast'), date: DATE, strategyId: 's1', block })).toEqual(aimTargets({ model: levelsModel('slim'), date: DATE, strategyId: 's1', block }));
+  });
+  it('E1.15: een blok met niveaus leest focusPlan, ook in slimBudgetFor', () => {
+    const t = aimTargets({ model: levelsModel('slim'), date: DATE, strategyId: 's1', block });
+    expect(t).toEqual(focusPlan({ aim: 'lopen_bergen', ...block, levels: { rug: 'meer' } }).targets);
+    expect(t.lats).toBe(15);
+    expect(slimBudgetFor({ model: levelsModel('slim'), logs: [], date: DATE, week: { strategyId: 's1', block } })!.targets).toEqual(t);
+    // Voor de dag van kiezen geldt het niveau nog niet.
+    expect(aimTargets({ model: levelsModel('slim'), date: '2026-11-30', strategyId: 's1', block })).toEqual(slimTargets('lopen_bergen'));
+  });
+  it('E1.15: een blok zonder niveaus geeft dezelfde getallen als voor de wijziging (focusTargets)', () => {
+    const old: StrengthSettings = { forgeMode: 'slim', forgePlan: { s1: { focus: { muscles: ['glutes', 'side_delts'], from: '2026-12-01' } } } };
+    expect(aimTargets({ model: old, date: DATE, strategyId: 's1' })).toEqual(slimTargets('uiterlijk', { focus: ['glutes', 'side_delts'] }));
+    expect(aimTargets({ model: old, date: DATE, strategyId: 's1' }).glutes).toBe(15);
+    // Week per spier liet de oude focus altijd weg, en blijft dat doen.
+    expect(aimTargets({ model: old, date: DATE, strategyId: 's1', oldFocus: false })).toEqual(referenceTargets());
+  });
+  it('E1.14: een eigen doel uit budgetChanges gaat voor het niveau', () => {
+    const model: StrengthSettings = { ...levelsModel('slim'), budgetChanges: [{ date: '2026-12-02', muscle: 'chest', from: 6, to: 5, reason: 'zelf ingesteld' }] };
+    expect(aimTargets({ model, date: DATE, strategyId: 's1', block }).chest).toBe(5);
+  });
+  it('de vorm van het blok: aantal trainingen en de gemiddelde volle duur', () => {
+    const t = [{ id: 'a', durationVariants: { full: 60 } }, { id: 'b', durationVariants: { full: 75 } }, { id: 'c', durationVariants: { full: 45 } }];
+    expect(blockShape({ sessionsPerWeek: 2, sessionTemplateIds: ['a', 'b', 'c'] }, t)).toEqual({ days: 2, minutes: 68 });
+    expect(blockShape({ sessionsPerWeek: 2, sessionTemplateIds: ['x'] }, t)).toEqual({ days: 2, minutes: 60 });
+    expect(blockShape(undefined, t)).toBeUndefined();
   });
 });

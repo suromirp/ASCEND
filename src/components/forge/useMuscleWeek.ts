@@ -10,7 +10,9 @@ import { prescribedSets } from '../../engine/forgeTimeCap';
 import { MUSCLE_GROUPS } from '../../models/exercise';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import { monthPerMuscle, weekPerMuscle, type MuscleWeekView, type WeekDayIn } from '../../engine/muscleWeek';
-import { referenceTargets, sessionValue, slotValue, type Budget } from '../../engine/muscleBudget';
+import { sessionValue, slotValue, type Budget } from '../../engine/muscleBudget';
+import { aimTargets, slimStrategy } from '../../engine/forgeSlim';
+import { activeStrengthStrategy } from '../../engine/strengthProgram';
 import { muscleVolumeByWeek, muscleVolumeOfLog } from '../../engine/muscleVolume';
 import { restWeekState } from '../../engine/restWeek';
 import { useAppData } from '../../state/AppDataContext';
@@ -93,11 +95,13 @@ export function weekDaysFor(args: {
 
 // `view`: deze week, de volgende of vier weken. `selectedId`: de gekozen training (anders de eerstvolgende).
 export function useMuscleWeek(view: MuscleWeekChoice, selectedId?: string): MuscleWeekView {
-  const { plannedSessions, sessionLogs, templateById, settings, program } = useAppData();
+  const { plannedSessions, sessionLogs, templateById, templates, settings, program, strengthProgramStrategies } = useAppData();
   const today = todayISO();
   const model = settings.strengthModel;
   return useMemo(() => {
-    const targets = referenceTargets();
+    // Het doel per spier uit je krachtdoel, ook bij Vast (Krachtblok-wizard E1.5); een blok met niveaus via
+    // focusPlan. De oude focus van één groep telde hier nooit mee en blijft weg (E1.15).
+    const targets = aimTargets({ model, date: today, oldFocus: false, ...slimStrategy(activeStrengthStrategy(strengthProgramStrategies), templates) });
     if (view === 'month') {
       const weeks = muscleVolumeByWeek(sessionLogs);
       const thisWeek = mondayOfWeek(today);
@@ -114,5 +118,5 @@ export function useMuscleWeek(view: MuscleWeekChoice, selectedId?: string): Musc
     const { days, unknownSets, unknownName } = weekDaysFor({ weekStart, today, planned: plannedSessions, logs: sessionLogs, templateById, strengthModel: model });
     const fresh = !sessionLogs.some((l) => l.type === 'strength' && muscleVolumeOfLog(l).counted);
     return weekPerMuscle({ today, weekStart, days, targets, ...(selectedId ? { selectedId } : {}), unknownSets, ...(unknownName ? { unknownName } : {}), fresh });
-  }, [view, selectedId, today, plannedSessions, sessionLogs, templateById, model, program]);
+  }, [view, selectedId, today, plannedSessions, sessionLogs, templateById, templates, model, program, strengthProgramStrategies]);
 }
