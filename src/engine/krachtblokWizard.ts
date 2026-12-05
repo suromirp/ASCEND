@@ -14,7 +14,7 @@ import { focusDayKinds, focusPlaces, focusPlan, type FocusPlan, type FocusPlanIn
 import { blockMinutes } from './forgeSlim';
 import { otherOfTemplate } from './legLoad';
 import {
-  DRAFT_MINUTES, DRAFT_WEEKS, draftPreview, draftWeekInput, keepAvailable, type DraftContext, type DraftLayout, type KrachtblokDraft,
+  DRAFT_MINUTES, DRAFT_WEEKS, draftPreview, draftWeekInput, keepAvailable, resolveLayout, type DraftContext, type DraftLayout, type KrachtblokDraft,
 } from './krachtblokDraft';
 import {
   FOCUS_LEVEL_GROUPS, FOCUS_LEVELS, cleanFocusLevels, resolveStrengthSettings,
@@ -61,6 +61,9 @@ export interface WizardConcept {
   blockChoice?: 'adjust' | 'new';
   // Regels die de pagina zichtbaar zegt omdat een keuze vanzelf veranderde ("Bij 4 keer past Heel lichaam niet.").
   notes: string[];
+  // Alleen in de startstand: de pagina stelde iets aan het blok van nu bij (het aantal valt buiten 2 tot 5, of de opzet
+  // van het blok kiest Automatisch niet meer). Dan verandert Akkoord iets, ook zonder keuze (R18).
+  adjusted?: true;
 }
 
 export const MIN_DAYS = 2;
@@ -75,43 +78,56 @@ const nearest = <T extends number>(options: readonly T[], value: number, fallbac
 
 // De startstand. Zonder blok: het advies. Met een lopend blok: wat het blok nu is, zodat Akkoord uit blijft tot er iets
 // verandert. De niveaus komen uit het blok; een oud blok met alleen een focus op één groep staat als voorstel op Meer
-// (R24a), en er verandert niets tot Akkoord.
+// (R24a), en er verandert niets tot Akkoord. Een opgeslagen opzet die Automatisch nu ook kiest, staat als Automatisch:
+// Akkoord slaat de opgeloste opzet op, dus zo opent het blok zoals het gemaakt werd (Warden fase 3).
 export function initialConcept(args: {
   strategy: StrengthProgramStrategy | undefined;
   over: boolean;
   aim: StrengthAim;
   templates: readonly Pick<SessionTemplate, 'id' | 'durationVariants'>[];
   model: StrengthSettings | undefined;
+  ctx?: DraftContext;
 }): WizardConcept {
   const { strategy, over, aim, templates, model } = args;
+  const ctx = args.ctx ?? {};
   const running = strategy && !over ? strategy : undefined;
   const notes: string[] = [];
   const existingIds = templates.map((t) => t.id);
   const have = running ? Math.round(running.sessionsPerWeek) : 0;
-  let days = running && have > 0 ? clampDays(have) : ADVICE_DAYS;
+  const days = running && have > 0 ? clampDays(have) : ADVICE_DAYS;
   if (running && have > 0 && have < MIN_DAYS) notes.push(`Je traint nu ${have} keer. Twee is het minimum voor een blok dat werkt.`);
-  if (running && have > MAX_DAYS) days = MAX_DAYS;
+  if (running && have > MAX_DAYS) notes.push(`Je traint nu ${have} keer. Vijf is het meeste voor een blok.`);
+
+  const minutes = nearest(DRAFT_MINUTES, blockMinutes(running) ?? averageMinutes(running, templates) ?? ADVICE_MINUTES, ADVICE_MINUTES);
+  const weeks = running && (DRAFT_WEEKS as readonly number[]).includes(running.plannedBlockWeeks ?? 0) ? (running.plannedBlockWeeks as number) : ADVICE_WEEKS;
+
+  const kept = running ? model?.forgePlan?.[running.id]?.focus : undefined;
+  let levels: FocusLevels = cleanFocusLevels(kept?.levels) ?? {};
+  if (running && kept && !kept.levels) {
+    const old = groupOfFocus(kept.muscles);
+    if (old) levels = { [old]: 'meer' };
+  }
 
   let layout: DraftLayout = 'auto';
   if (running) {
     const own = (running.sessionTemplateIds ?? []).filter((id) => existingIds.includes(id));
     if (running.generated) {
       const stored = asBlockLayout(running.splitType);
-      layout = stored && layoutsFor(days).includes(stored) ? stored : stored === 'upper_heavy' && days === 4 ? 'upper_heavy' : 'auto';
+      const auto = automaticLayout({ aim, days, layout: 'auto', minutes, weeks, levels }, ctx);
+      if (!stored || stored === 'auto' || stored === auto) layout = 'auto';
+      else if (layoutsFor(days).includes(stored)) layout = stored;
+      else if (stored === 'upper_heavy' && days === 4) {
+        // Automatisch kiest de dag zonder benen nu niet meer (andere niveaus of loopdagen): boven en onder, zichtbaar.
+        layout = 'upper_lower';
+        notes.push(UPPER_HEAVY_GONE_LINE);
+      }
     } else if (own.length > 0 && keepAvailable(running, existingIds, days).ok) layout = 'keep';
   }
-
-  const minutes = nearest(DRAFT_MINUTES, blockMinutes(running) ?? averageMinutes(running, templates) ?? ADVICE_MINUTES, ADVICE_MINUTES);
-  const weeks = running && (DRAFT_WEEKS as readonly number[]).includes(running.plannedBlockWeeks ?? 0) ? (running.plannedBlockWeeks as number) : ADVICE_WEEKS;
-
-  const stored = running ? model?.forgePlan?.[running.id]?.focus : undefined;
-  let levels: FocusLevels = cleanFocusLevels(stored?.levels) ?? {};
-  if (running && stored && !stored.levels) {
-    const old = groupOfFocus(stored.muscles);
-    if (old) levels = { [old]: 'meer' };
-  }
-  return { draft: { aim, days, layout, minutes, weeks, levels }, notes };
+  const adjusted = (running && have > 0 && have !== days) || notes.includes(UPPER_HEAVY_GONE_LINE);
+  return { draft: { aim, days, layout, minutes, weeks, levels }, notes, ...(adjusted ? { adjusted: true as const } : {}) };
 }
+
+export const UPPER_HEAVY_GONE_LINE = 'Bij 4 keer staat nu Boven en onder klaar. De dag zonder benen van je blok kiest Automatisch nu niet.';
 
 function averageMinutes(strategy: StrengthProgramStrategy | undefined, templates: readonly Pick<SessionTemplate, 'id' | 'durationVariants'>[]): number | undefined {
   if (!strategy) return undefined;
@@ -129,9 +145,31 @@ const isLayoutNote = (n: string): boolean => n.startsWith('Bij ') || n.startsWit
 export const layoutNotes = (notes: readonly string[]): string[] => notes.filter(isLayoutNote);
 export const levelNotes = (notes: readonly string[]): string[] => notes.filter((n) => !isLayoutNote(n));
 
-export const sameDraft = (a: KrachtblokDraft, b: KrachtblokDraft): boolean =>
-  a.aim === b.aim && a.days === b.days && a.layout === b.layout && a.minutes === b.minutes && a.weeks === b.weeks
-  && JSON.stringify(sortedLevels(a.levels)) === JSON.stringify(sortedLevels(b.levels));
+// Automatisch telt als de opzet die het nu oplost (`resolveLayout`): een blok bewaart nooit Automatisch, dus een concept
+// met Automatisch is gelijk aan een blok met de opzet die Automatisch kiest (Warden fase 3).
+const layoutKey = (d: KrachtblokDraft, ctx: DraftContext): DraftLayout => (d.layout === 'auto' ? resolveLayout(d, ctx) ?? 'auto' : d.layout);
+
+export const sameDraft = (a: KrachtblokDraft, b: KrachtblokDraft, ctx: DraftContext = {}): boolean =>
+  a.aim === b.aim && a.days === b.days && a.minutes === b.minutes && a.weeks === b.weeks
+  && JSON.stringify(sortedLevels(a.levels)) === JSON.stringify(sortedLevels(b.levels))
+  && (a.layout === b.layout || layoutKey(a, ctx) === layoutKey(b, ctx));
+
+// Verandert het concept iets aan het blok van nu? Ook als de startstand iets bijstelde: een blok van 1 of 6 keer opent
+// op 2 of 5, en Akkoord slaat dat aantal op (R18).
+export function conceptDiffers(args: { concept: WizardConcept; initial: WizardConcept; ctx?: DraftContext }): boolean {
+  const { concept, initial, ctx } = args;
+  return !sameDraft(concept.draft, initial.draft, ctx) || concept.blockChoice !== undefined || initial.adjusted === true;
+}
+
+// Het concept in het geheugen, met het blok waar het bij hoort (`conceptBase`).
+export interface HeldConcept { concept: WizardConcept; base: string }
+
+// Wat er met het concept in sessionStorage gebeurt. Alleen een concept van het blok van nu wordt bewaard: na Akkoord is
+// er een ander blok (of hetzelfde blok met een andere opzet), en een concept van daarvoor hoort daar niet bij.
+export function conceptStore(held: HeldConcept | undefined, base: string, differs: boolean): 'save' | 'clear' | 'none' {
+  if (!held || held.base !== base) return 'none';
+  return differs ? 'save' : 'clear';
+}
 
 // Het concept uit sessionStorage. Alleen een bekende vorm telt; al het andere is "geen concept".
 export function parseConcept(raw: string | null | undefined): WizardConcept | undefined {

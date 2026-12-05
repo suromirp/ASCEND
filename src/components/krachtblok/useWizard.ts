@@ -13,7 +13,7 @@ import {
   draftPreview, draftStrategy, draftStrengthModel, draftTemplates, resolveLayout, type KrachtblokDraft,
 } from '../../engine/krachtblokDraft';
 import {
-  initialConcept, layoutRows, runDaysOfWeek, sameDraft, settleLayout, settleLevels, wizardContext, type WizardConcept,
+  conceptDiffers, conceptStore, initialConcept, layoutRows, runDaysOfWeek, settleLayout, settleLevels, wizardContext, type HeldConcept, type WizardConcept,
 } from '../../engine/krachtblokWizard';
 import { ACCEPT_FAILED, acceptKrachtblok, krachtblokStorageDeps } from '../../storage/krachtblokAccept';
 import { clearConcept, conceptBase, loadConcept, saveConcept } from '../../utils/krachtblokConcept';
@@ -37,19 +37,6 @@ export function useWizard() {
   const base = conceptBase(strategy?.id);
   const ready = !loading && !bootError;
 
-  const aim = resolveStrengthSettings(model).strengthAim;
-  const initial = useMemo(() => initialConcept({ strategy, over, aim, templates, model }), [strategy, over, aim, templates, model]);
-
-  // Het concept begint pas als de gegevens er zijn (daarvoor een laadstand, nooit een leeg scherm): een bewaard concept
-  // van dit blok, anders de stand van het blok van nu. Pas een keuze maakt er een eigen concept van.
-  const [edited, setEdited] = useState<WizardConcept | undefined>(undefined);
-  const [reset, setReset] = useState(0);
-  const stored = useMemo(() => {
-    void reset; // na Weggooien opnieuw lezen
-    return ready ? loadConcept(base) : undefined;
-  }, [ready, base, reset]);
-  const concept: WizardConcept | undefined = ready ? edited ?? stored ?? initial : undefined;
-
   const ctx = useMemo(
     () => ({
       ...wizardContext({ model, runs: runDaysOfWeek({ planned: plannedSessions, templates, today }), program, today }),
@@ -59,17 +46,33 @@ export function useWizard() {
   );
   const names = useMemo(() => new Map(templates.map((t) => [t.id, t.name])), [templates]);
 
+  const aim = resolveStrengthSettings(model).strengthAim;
+  const initial = useMemo(() => initialConcept({ strategy, over, aim, templates, model, ctx }), [strategy, over, aim, templates, model, ctx]);
+
+  // Het concept begint pas als de gegevens er zijn (daarvoor een laadstand, nooit een leeg scherm): een bewaard concept
+  // van dit blok, anders de stand van het blok van nu. Pas een keuze maakt er een eigen concept van. Het concept in het
+  // geheugen onthoudt bij welk blok het hoort; na Akkoord is dat een ander blok en telt het niet meer.
+  const [held, setHeld] = useState<HeldConcept | undefined>(undefined);
+  const edited = held && held.base === base ? held.concept : undefined;
+  const [reset, setReset] = useState(0);
+  const stored = useMemo(() => {
+    void reset; // na Weggooien opnieuw lezen
+    return ready ? loadConcept(base) : undefined;
+  }, [ready, base, reset]);
+  const concept: WizardConcept | undefined = ready ? edited ?? stored ?? initial : undefined;
+
   // Alleen wat afwijkt van het blok van nu wordt bewaard; een concept dat niets verandert hoeft niet te blijven.
-  const differs = concept ? !sameDraft(concept.draft, initial.draft) || concept.blockChoice !== undefined : false;
+  // Automatisch is gelijk aan de opzet die het oplost (sameDraft met ctx).
+  const differs = concept ? conceptDiffers({ concept, initial, ctx }) : false;
   useEffect(() => {
-    if (!edited) return;
-    if (differs) saveConcept(edited, base);
-    else clearConcept();
-  }, [edited, differs, base]);
+    const action = conceptStore(held, base, differs);
+    if (action === 'save' && held) saveConcept(held.concept, base);
+    else if (action === 'clear') clearConcept();
+  }, [held, differs, base]);
 
   const set = useCallback((next: KrachtblokDraft, blockChoice?: 'adjust' | 'new') => {
-    setEdited((prev) => {
-      const c = prev ?? stored ?? initial;
+    setHeld((prev) => {
+      const c = (prev && prev.base === base ? prev.concept : undefined) ?? stored ?? initial;
       const rows = layoutRows({ draft: next, ctx, current: strategy, over, names });
       const l = settleLayout(next, rows.filter((r) => !r.disabled).map((r) => r.value));
       let draft: KrachtblokDraft = { ...next, layout: l.layout };
@@ -77,15 +80,18 @@ export function useWizard() {
       draft = { ...draft, levels: s.levels };
       const notes = [...(l.note ? [l.note] : []), ...s.notes];
       const choice = blockChoice ?? c.blockChoice;
-      return { draft, notes, ...(choice ? { blockChoice: choice } : {}) };
+      return { base, concept: { draft, notes, ...(choice ? { blockChoice: choice } : {}) } };
     });
-  }, [ctx, strategy, over, names, stored, initial]);
+  }, [ctx, strategy, over, names, stored, initial, base]);
 
-  const setBlockChoice = useCallback((choice: 'adjust' | 'new') => setEdited((prev) => ({ ...(prev ?? stored ?? initial), blockChoice: choice })), [stored, initial]);
+  const setBlockChoice = useCallback(
+    (choice: 'adjust' | 'new') => setHeld((prev) => ({ base, concept: { ...((prev && prev.base === base ? prev.concept : undefined) ?? stored ?? initial), blockChoice: choice } })),
+    [stored, initial, base],
+  );
 
   const discard = useCallback(() => {
     clearConcept();
-    setEdited(undefined);
+    setHeld(undefined);
     setReset((n) => n + 1);
   }, []);
 
@@ -136,7 +142,10 @@ export function useWizard() {
         krachtblokStorageDeps({ updateSettings, activate: activateStrengthProgram }),
       );
       if (!result.saved) return { saved: false, note: result.note };
+      // Weg uit sessionStorage én uit het geheugen: de pagina blijft gemonteerd, en anders bewaart het effect hierboven
+      // het concept opnieuw, bij het nieuwe blok ("Je was bezig" in het blad).
       clearConcept();
+      if (alive.current) setHeld(undefined);
       return { saved: true, newBlock: asNew, weeksChanged: effect?.weeksChanged ?? 0, blockId: proposal.strategy.id };
     } catch {
       return { saved: false, note: ACCEPT_FAILED };

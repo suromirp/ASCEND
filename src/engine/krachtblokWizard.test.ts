@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import type { SessionTemplate } from '../models/training';
-import type { KrachtblokDraft } from './krachtblokDraft';
+import { draftPreview, draftStrategy, draftStrengthModel, draftTemplates, resolveLayout, type DraftContext, type KrachtblokDraft } from './krachtblokDraft';
 import { PHASE_BERG } from './programLayout';
 import {
-  FIRST_STEP, FIVE_DAYS_LINE, TEN_SETS_LINE, THREE_MORE_LINE, WIZARD_STEPS, canContinue, fiveDaysAdvice, initialConcept, isWizardStep, layoutRows, levelOptions,
+  FIRST_STEP, FIVE_DAYS_LINE, TEN_SETS_LINE, THREE_MORE_LINE, UPPER_HEAVY_GONE_LINE, WIZARD_STEPS, canContinue, conceptDiffers, conceptStore, fiveDaysAdvice, initialConcept, isWizardStep, layoutRows, levelOptions,
   moreDaysDraft, nadrukPlan, parseConcept, placesView, runDaysOfWeek, runLoadLine, sameDraft, settleLayout, settleLevels, stepAfter, stepBefore, stepEyebrow, stepNumber, stepPath,
-  wizardContext,
+  wizardContext, type HeldConcept,
 } from './krachtblokWizard';
 
 // Krachtblok-wizard fase 3: wat de pagina weet zonder iets te tekenen. Nagemaakte invoer.
@@ -66,9 +66,28 @@ describe('de startstand', () => {
     expect(c.draft).toMatchObject({ days: 3, layout: 'keep', minutes: 75, weeks: 8 });
   });
 
-  it('een blok van de wizard houdt zijn opgeloste opzet', () => {
-    const made: StrengthProgramStrategy = { ...CURRENT, generated: true, splitType: 'upper_heavy', sessionsPerWeek: 4, sessionTemplateIds: ['t1', 't2', 't3', 't4'] };
-    expect(initialConcept({ ...base, strategy: made }).draft).toMatchObject({ days: 4, layout: 'upper_heavy' });
+  const made: StrengthProgramStrategy = { ...CURRENT, generated: true, splitType: 'upper_heavy', sessionsPerWeek: 4, minutesPerSession: 60, sessionTemplateIds: ['t1', 't2', 't3', 't4'] };
+  const heavyModel = { forgePlan: { strength_oud: { focus: { muscles: [], from: '2026-11-23', levels: { rug: 'meer', borst: 'meer' } as never } } } };
+
+  it('een opgeslagen zware bovenweek die Automatisch nu ook kiest, opent als Automatisch, zonder regel (Warden 2)', () => {
+    const c = initialConcept({ ...base, strategy: made, model: heavyModel });
+    expect(c.draft).toMatchObject({ days: 4, layout: 'auto' });
+    expect(c.notes).toEqual([]);
+    expect(c.adjusted).toBeUndefined();
+  });
+
+  it('kiest Automatisch hem niet meer, dan staat Boven en onder klaar met een ware regel, en Akkoord verandert iets (Warden 2)', () => {
+    const c = initialConcept({ ...base, strategy: made });
+    expect(c.draft).toMatchObject({ days: 4, layout: 'upper_lower' });
+    expect(c.notes).toEqual([UPPER_HEAVY_GONE_LINE]);
+    expect(c.notes.join(' ')).not.toContain('Automatisch gekozen');
+    expect(conceptDiffers({ concept: c, initial: c })).toBe(true);
+  });
+
+  it('een vaste opzet die Automatisch niet kiest blijft staan', () => {
+    const three: StrengthProgramStrategy = { ...CURRENT, generated: true, splitType: 'upper_lower_upper' };
+    expect(initialConcept({ ...base, strategy: three }).draft.layout).toBe('upper_lower_upper');
+    expect(initialConcept({ ...base, strategy: { ...three, splitType: 'full_body' } }).draft.layout).toBe('auto');
   });
 
   it('een voorbij blok geeft het advies als start', () => {
@@ -80,6 +99,17 @@ describe('de startstand', () => {
     const c = initialConcept({ ...base, strategy: { ...CURRENT, sessionsPerWeek: 1, sessionTemplateIds: ['t1'] } });
     expect(c.draft.days).toBe(2);
     expect(c.notes).toEqual(['Je traint nu 1 keer. Twee is het minimum voor een blok dat werkt.']);
+    // Zonder keuze verandert Akkoord het aantal: de pagina zegt dus niet "er verandert niets" (Warden 3).
+    expect(conceptDiffers({ concept: c, initial: c })).toBe(true);
+  });
+
+  it('een blok met zes trainingen opent op 5 met de regel, en telt als wijziging (R18, Warden 3)', () => {
+    const six = initialConcept({ ...base, strategy: { ...CURRENT, sessionsPerWeek: 6 } });
+    expect(six.draft.days).toBe(5);
+    expect(six.notes).toEqual(['Je traint nu 6 keer. Vijf is het meeste voor een blok.']);
+    expect(conceptDiffers({ concept: six, initial: six })).toBe(true);
+    const normal = initialConcept({ ...base, strategy: CURRENT });
+    expect(conceptDiffers({ concept: normal, initial: normal })).toBe(false);
   });
 
   it('een oud blok met alleen een focus op één groep toont die groep op Meer als voorstel (R24a)', () => {
@@ -96,6 +126,66 @@ describe('de startstand', () => {
   it('sameDraft telt niveaus op inhoud, niet op volgorde of op lege waarden', () => {
     expect(sameDraft(draft({ levels: { rug: 'meer', borst: 'meer' } }), draft({ levels: { borst: 'meer', rug: 'meer' } }))).toBe(true);
     expect(sameDraft(draft({}), draft({ minutes: 75 }))).toBe(false);
+  });
+
+  it('sameDraft: Automatisch is gelijk aan de opzet die hij oplost, en niet aan een andere (Warden 1)', () => {
+    expect(sameDraft(draft({ days: 3 }), draft({ days: 3, layout: 'full_body' }))).toBe(true);
+    expect(sameDraft(draft({ days: 3 }), draft({ days: 3, layout: 'upper_lower_upper' }))).toBe(false);
+    expect(sameDraft(draft({ days: 4 }), draft({ days: 4, layout: 'upper_lower' }))).toBe(true);
+    const heavy = { rug: 'meer', borst: 'meer' } as const;
+    expect(sameDraft(draft({ days: 4, levels: heavy }), draft({ days: 4, levels: heavy, layout: 'upper_heavy' }))).toBe(true);
+    expect(sameDraft(draft({ days: 4, levels: heavy }), draft({ days: 4, levels: heavy, layout: 'upper_lower' }))).toBe(false);
+  });
+});
+
+describe('na Akkoord (Warden 1)', () => {
+  const TODAY = '2026-12-09';
+  const NOW = '2026-12-09T10:00:00.000Z';
+  // Wat useWizard bij Akkoord opslaat: de trainingen, het blok met de opgeloste opzet en de instellingen.
+  function accepted(d: KrachtblokDraft, ctx: DraftContext, current?: StrengthProgramStrategy) {
+    const preview = draftPreview(d, ctx);
+    const made = draftTemplates({ draft: d, week: preview.week, blockId: 'strength_nieuw', existingIds: [] });
+    const layout = resolveLayout(d, ctx);
+    const block = draftStrategy({ draft: d, current, over: true, templateIds: made.map((t) => t.id), today: TODAY, id: 'strength_nieuw', now: NOW, ...(layout ? { layout } : {}) });
+    return { made, block, model: draftStrengthModel(undefined, d, block.id, TODAY) };
+  }
+  const RUNS = [{ weekday: 2, kind: 'lang' as const }, { weekday: 5, kind: 'tocht' as const }];
+  const cases: [string, KrachtblokDraft, DraftContext][] = [
+    ...[2, 3, 4, 5].map((days) => [`${days} keer, Automatisch`, draft({ days }), {}] as [string, KrachtblokDraft, DraftContext]),
+    ...[2, 3, 4, 5].map((days) => [`${days} keer, Automatisch, zware loopweek`, draft({ days, minutes: 75 }), { runs: RUNS }] as [string, KrachtblokDraft, DraftContext]),
+    ['4 keer, Automatisch, zwaar bovenlichaam', draft({ days: 4, levels: { rug: 'meer', borst: 'meer' } }), {}],
+    ['3 keer, Boven, onder, boven', draft({ days: 3, layout: 'upper_lower_upper', aim: 'kracht', weeks: 6 }), {}],
+  ];
+
+  for (const [name, d, ctx] of cases) {
+    it(`de startstand van het opgeslagen blok is het concept waarmee het gemaakt werd: ${name}`, () => {
+      const { made, block, model } = accepted(d, ctx);
+      expect(block.splitType).not.toBe('auto');
+      const after = initialConcept({ strategy: block, over: false, aim: d.aim, templates: made, model, ctx });
+      expect(sameDraft(after.draft, d, ctx)).toBe(true);
+      expect(conceptDiffers({ concept: { draft: d, notes: [] }, initial: after, ctx })).toBe(false);
+      expect(after.adjusted).toBeUndefined();
+    });
+  }
+
+  it('ook bij Nieuw blok starten naast een lopend blok', () => {
+    for (const days of [2, 3, 4, 5]) {
+      const d = draft({ days });
+      const { made, block, model } = accepted(d, {}, CURRENT);
+      expect(block.id).toBe('strength_nieuw');
+      const after = initialConcept({ strategy: block, over: false, aim: d.aim, templates: made, model });
+      expect(conceptDiffers({ concept: { draft: d, notes: [] }, initial: after })).toBe(false);
+    }
+  });
+
+  it('een concept van een ander blok wordt nooit bewaard; na Akkoord is er niets meer te bewaren', () => {
+    const held: HeldConcept = { base: '', concept: { draft: DRAFT, notes: [] } };
+    expect(conceptStore(held, '', true)).toBe('save');
+    expect(conceptStore(held, '', false)).toBe('clear');
+    // Het blok van na Akkoord heeft een ander id: het oude concept hoort er niet bij.
+    expect(conceptStore(held, 'strength_nieuw', true)).toBe('none');
+    // Na Akkoord is het geheugen leeg (setHeld(undefined)).
+    expect(conceptStore(undefined, 'strength_nieuw', true)).toBe('none');
   });
 });
 
