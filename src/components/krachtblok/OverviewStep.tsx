@@ -61,7 +61,7 @@ export function OverviewStep({ w }: { w: Wizard }) {
   return (
     <StepFrame
       step="overzicht"
-      footer={<AskButtons onNo={() => navigate('/forge')} onYes={() => void accept()} busy={w.busy} yesOff={!w.changed} />}
+      footer={<AskButtons onNo={() => navigate('/forge')} onYes={() => void accept()} busy={w.busy} yesOff={!w.canAccept} />}
     >
       <div className="flex flex-col gap-1">
         {fact && <p className="font-display text-xl leading-snug" style={{ color: 'var(--color-ink)' }}>{`${fact.charAt(0).toUpperCase()}${fact.slice(1)}.`}</p>}

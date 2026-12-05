@@ -13,9 +13,9 @@ import {
   draftPreview, draftStrategy, draftStrengthModel, draftTemplates, resolveLayout, type KrachtblokDraft,
 } from '../../engine/krachtblokDraft';
 import {
-  acceptOn, conceptDiffers, conceptStore, initialConcept, layoutRows, runDaysOfWeek, settleLayout, settleLevels, wizardContext, type HeldConcept, type WizardConcept,
+  acceptOn, conceptDiffers, conceptStore, initialConcept, layoutRows, runDaysOfWeek, settleLayout, settleLevels, startNotes, wizardContext, type HeldConcept, type WizardConcept,
 } from '../../engine/krachtblokWizard';
-import { ACCEPT_FAILED, acceptKrachtblok, krachtblokStorageDeps } from '../../storage/krachtblokAccept';
+import { ACCEPT_FAILED, ACCEPT_FAILED_HALF, acceptKrachtblok, krachtblokStorageDeps } from '../../storage/krachtblokAccept';
 import { clearConcept, conceptBase, loadConcept, saveConcept } from '../../utils/krachtblokConcept';
 import { makeId } from '../../utils/id';
 import { todayISO } from '../../utils/dates';
@@ -78,7 +78,8 @@ export function useWizard() {
       let draft: KrachtblokDraft = { ...next, layout: l.layout };
       const s = settleLevels(draft, ctx);
       draft = { ...draft, levels: s.levels };
-      const notes = [...(l.note ? [l.note] : []), ...s.notes];
+      // De startregel ("Je traint nu 6 keer") blijft zolang aantal en opzet niet echt gekozen zijn.
+      const notes = [...new Set([...startNotes(initial, draft), ...(l.note ? [l.note] : []), ...s.notes])];
       const choice = blockChoice ?? c.blockChoice;
       return { base, concept: { draft, notes, ...(choice ? { blockChoice: choice } : {}) } };
     });
@@ -95,7 +96,8 @@ export function useWizard() {
     setReset((n) => n + 1);
   }, []);
 
-  const [newId] = useState(() => makeId('strength'));
+  // Het id van een nieuw blok. Na elk Akkoord een nieuw: anders overschrijft een tweede Nieuw blok het blok van net.
+  const [newId, setNewId] = useState(() => makeId('strength'));
   const asNew = !running || concept?.blockChoice === 'new';
   const draft = concept?.draft;
   const preview = useMemo(() => (draft ? draftPreview(draft, ctx) : undefined), [draft, ctx]);
@@ -114,7 +116,10 @@ export function useWizard() {
   }, [draft, preview, asNew, newId, strategy, templates, ctx, today, model]);
 
   // Verandert er iets ten opzichte van het blok van nu? Zonder blok of met een voorbij blok is het altijd een nieuw blok.
+  // Lukte terugzetten na een mislukt Akkoord niet helemaal, dan blijft Akkoord uit tot de pagina opnieuw open gaat.
+  const [halfFailed, setHalfFailed] = useState(false);
   const changed = acceptOn({ concept, initial, ctx, running });
+  const canAccept = changed && !halfFailed;
 
   // Wat het voor je planning betekent: het voorstel is hetzelfde besluit dat Akkoord uitvoert (activateStrengthProgram).
   const effect = useMemo(() => {
@@ -134,18 +139,26 @@ export function useWizard() {
   useEffect(() => () => { alive.current = false; }, []);
 
   async function accept(): Promise<AcceptOutcome> {
-    if (!proposal || !changed || busy) return { saved: false, note: ACCEPT_FAILED };
+    if (!proposal || !canAccept || busy) return { saved: false, note: ACCEPT_FAILED };
     setBusy(true);
     try {
       const result = await acceptKrachtblok(
         { templates: proposal.templates, strategy: proposal.strategy, strengthModel: proposal.strengthModel, previousModel: model },
         krachtblokStorageDeps({ updateSettings, activate: activateStrengthProgram }),
       );
-      if (!result.saved) return { saved: false, note: result.note };
-      // Weg uit sessionStorage én uit het geheugen: de pagina blijft gemonteerd, en anders bewaart het effect hierboven
-      // het concept opnieuw, bij het nieuwe blok ("Je was bezig" in het blad).
+      if (!result.saved) {
+        if (result.note === ACCEPT_FAILED_HALF && alive.current) setHalfFailed(true);
+        return { saved: false, note: result.note };
+      }
+      // Alles wat aan het oude blok hing gaat weg: sessionStorage, het geheugen, de gelezen kopie (`stored`) en het id.
+      // De pagina blijft gemonteerd; anders bewaart het effect hierboven het concept opnieuw ("Je was bezig" in het
+      // blad), toont de terugknop naar stap 5 het oude concept, of overschrijft een tweede Nieuw blok dit blok.
       clearConcept();
-      if (alive.current) setHeld(undefined);
+      if (alive.current) {
+        setHeld(undefined);
+        setReset((n) => n + 1);
+        setNewId(makeId('strength'));
+      }
       return { saved: true, newBlock: asNew, weeksChanged: effect?.weeksChanged ?? 0, blockId: proposal.strategy.id };
     } catch {
       return { saved: false, note: ACCEPT_FAILED };
@@ -155,7 +168,7 @@ export function useWizard() {
   }
 
   return {
-    ready, bootError, loading, concept, draft, set, setBlockChoice, discard, ctx, names, view, strategy, over, running, asNew, changed, preview, proposal, effect,
+    ready, bootError, loading, concept, draft, set, setBlockChoice, discard, ctx, names, view, strategy, over, running, asNew, changed, preview, proposal, effect, canAccept,
     busy, accept, today, refresh: app.refresh,
   };
 }

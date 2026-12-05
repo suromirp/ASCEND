@@ -5,7 +5,7 @@ import { draftPreview, draftStrategy, draftStrengthModel, draftTemplates, resolv
 import { PHASE_BERG } from './programLayout';
 import {
   FIRST_STEP, FIVE_DAYS_LINE, TEN_SETS_LINE, THREE_MORE_LINE, UPPER_HEAVY_GONE_LINE, WIZARD_STEPS, canContinue, conceptDiffers, conceptStore, fiveDaysAdvice, initialConcept, isWizardStep, layoutRows, levelOptions,
-  moreDaysDraft, nadrukPlan, parseConcept, placesView, runDaysOfWeek, runLoadLine, sameDraft, settleLayout, settleLevels, stepAfter, stepBefore, stepEyebrow, stepNumber, stepPath,
+  moreDaysDraft, nadrukPlan, parseConcept, placesView, runDaysOfWeek, runLoadLine, sameDraft, settleLayout, settleLevels, startNotes, stepAfter, stepBefore, stepEyebrow, stepNumber, stepPath,
   wizardContext, type HeldConcept,
 } from './krachtblokWizard';
 
@@ -110,6 +110,19 @@ describe('de startstand', () => {
     expect(conceptDiffers({ concept: six, initial: six })).toBe(true);
     const normal = initialConcept({ ...base, strategy: CURRENT });
     expect(conceptDiffers({ concept: normal, initial: normal })).toBe(false);
+  });
+
+  it('de startregel blijft staan zolang aantal en opzet niet echt gekozen zijn (Warden hercontrole)', () => {
+    const six = initialConcept({ ...base, strategy: { ...CURRENT, sessionsPerWeek: 6 } });
+    expect(startNotes(six, { ...six.draft, minutes: 45 })).toEqual(six.notes);
+    expect(startNotes(six, { ...six.draft, levels: { rug: 'meer' } })).toEqual(six.notes);
+    expect(startNotes(six, { ...six.draft, days: 4 })).toEqual([]);
+    const gone = initialConcept({ ...base, strategy: made });
+    expect(startNotes(gone, { ...gone.draft, minutes: 75 })).toEqual([UPPER_HEAVY_GONE_LINE]);
+    expect(startNotes(gone, { ...gone.draft, layout: 'auto' })).toEqual([]);
+    // Een blok zonder bijstelling heeft geen startregel om te houden.
+    const normal = initialConcept({ ...base, strategy: CURRENT });
+    expect(startNotes(normal, { ...normal.draft, minutes: 45 })).toEqual([]);
   });
 
   it('een oud blok met alleen een focus op één groep toont die groep op Meer als voorstel (R24a)', () => {

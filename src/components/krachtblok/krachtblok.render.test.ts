@@ -45,9 +45,10 @@ function fakeWizard(draft: KrachtblokDraft, opts: { running?: boolean; concept?:
   const initial = running ? initialConcept({ strategy: block, over: false, aim: draft.aim, templates: made, model, ctx }) : { draft, notes: [] };
   const concept = opts.concept ?? initial;
   app.value = { templates: running ? made : [], settings: { strengthModel: running ? model : {} } };
+  const changed = acceptOn({ concept, initial, ctx, running });
   return {
     ready: true, concept, draft: concept.draft, ctx, names: new Map(), strategy: running ? block : undefined, over: false, running,
-    asNew: !running, changed: acceptOn({ concept, initial, ctx, running }), preview: draftPreview(concept.draft, ctx),
+    asNew: !running, changed, canAccept: changed, preview: draftPreview(concept.draft, ctx),
     proposal: { templates: made, strategy: block, strengthModel: model }, effect: undefined, busy: false, today: TODAY,
     view: strengthBlockView({ strategies: running ? [block] : [], templates: made, strengthModel: model, today: TODAY }),
     set: () => undefined, setBlockChoice: () => undefined, discard: () => undefined, accept: async () => ({ saved: false, note: '' }),

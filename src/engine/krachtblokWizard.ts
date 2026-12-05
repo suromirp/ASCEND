@@ -130,7 +130,16 @@ export function initialConcept(args: {
   return { draft: { aim, days, layout, minutes, weeks, levels }, notes, ...(adjusted ? { adjusted: true as const } : {}) };
 }
 
-export const UPPER_HEAVY_GONE_LINE = 'Bij 4 keer staat nu Boven en onder klaar. De dag zonder benen van je blok kiest Automatisch nu niet.';
+// De regels van de startstand die bij het aantal of de opzet horen ("Je traint nu 6 keer", de zware bovenweek die weg
+// is), voor een volgende keuze: ze blijven zolang aantal en opzet nog die van de startstand zijn, want zolang verandert
+// Akkoord dat nog (Warden hercontrole fase 3).
+export function startNotes(initial: WizardConcept, next: KrachtblokDraft): string[] {
+  if (!initial.adjusted) return [];
+  if (next.days !== initial.draft.days || next.layout !== initial.draft.layout) return [];
+  return layoutNotes(initial.notes);
+}
+
+export const UPPER_HEAVY_GONE_LINE ='Bij 4 keer staat nu Boven en onder klaar. De dag zonder benen van je blok kiest Automatisch nu niet.';
 
 function averageMinutes(strategy: StrengthProgramStrategy | undefined, templates: readonly Pick<SessionTemplate, 'id' | 'durationVariants'>[]): number | undefined {
   if (!strategy) return undefined;
