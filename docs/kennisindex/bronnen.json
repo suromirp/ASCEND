@@ -5610,7 +5610,7 @@
    "onderwerpen": [
     "forge"
    ],
-   "kern": "Ontwerp en bouwplan, versie 4 (fase 0 tot 8), voor een Krachtblok-wizard op een eigen pagina: doel in gymtaal, dagen en trainingen als één keuze, nadruk met plekken, een niveau dat meegroeit (één niveau of per onderdeel; man of vrouw via de instelling Figuur), Rustig terug beginnen na een pauze, lichte week aan het blokeinde (stap 4 van I-309); open vragen met advies. Nog niet besloten of gebouwd.",
+   "kern": "Ontwerp en bouwplan, versie 4 (fase 0 tot 8), voor een Krachtblok-wizard op een eigen pagina: doel in gymtaal, dagen en trainingen als één keuze, nadruk met plekken, een niveau dat meegroeit (één niveau of per onderdeel; man of vrouw via de instelling Figuur), Rustig terug beginnen na een pauze, lichte week aan het blokeinde (stap 4 van I-309); open vragen met advies. Besloten in 2026-12-05-krachtblok-wizard.md; wordt fase voor fase gebouwd.",
    "stand": "achtergrond"
   },
   "docs/onderhoud/2026-12-04-krachtblok-fix-ontwerp.md": {
@@ -5755,6 +5755,17 @@
    "stand": "geldt",
    "vultAan": [
     "docs/beslissingen/2026-12-03-krachtblok-een-plek.md"
+   ]
+  },
+  "docs/beslissingen/2026-12-05-krachtblok-wizard.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Besluit voor de Krachtblok-wizard: vier doelen, nieuwe bergwaarden met romp, nadruk met plekken, alleen aantal trainingen, meegroeiend niveau (ook per onderdeel), Rustig terug beginnen na 28 dagen pauze, lichte week aan het blokeinde, loopdagen standaard nee.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-03-krachtblok-een-plek.md",
+    "docs/beslissingen/2026-12-04-krachtblok-feitregel.md"
    ]
   }
  }
