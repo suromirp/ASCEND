@@ -155,9 +155,17 @@ function buildPlan(
       : unplaceableCount > 0
         ? unplaceableNote.trim()
         : 'Die weken kloppen al met je krachtblok.',
-    explanation: `Volgt je krachtblok: ${strengthBlockLabel(strategy.sessionsPerWeek, strategy.splitType)}. De oefeningen per training komen uit MacroFactor Workouts.`,
+    explanation: `Volgt je krachtblok: ${strengthBlockLabel(strategy.sessionsPerWeek, strategy.splitType)}. ${exercisesSource(strategy)}`,
     createdAt: new Date().toISOString(),
   };
+}
+
+// Waar de oefeningen per training vandaan komen: uit de regel bij een blok van de wizard (`generated`), anders zoals
+// altijd uit MacroFactor Workouts.
+export const EXERCISES_FROM_RULE = 'De oefeningen per training komen uit je doel en je nadruk.';
+export const EXERCISES_FROM_MACROFACTOR = 'De oefeningen per training komen uit MacroFactor Workouts.';
+export function exercisesSource(strategy: Pick<StrengthProgramStrategy, 'generated'>): string {
+  return strategy.generated ? EXERCISES_FROM_RULE : EXERCISES_FROM_MACROFACTOR;
 }
 
 // Computes the forecast-range reconciliation for ONE active strategy

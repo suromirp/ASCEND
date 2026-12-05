@@ -11,7 +11,7 @@ import { MUSCLE_GROUPS } from '../../models/exercise';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import { monthPerMuscle, weekPerMuscle, type MuscleWeekView, type WeekDayIn } from '../../engine/muscleWeek';
 import { sessionValue, slotValue, type Budget } from '../../engine/muscleBudget';
-import { aimTargets, slimStrategy } from '../../engine/forgeSlim';
+import { slimStrategy, weekAimTargets } from '../../engine/forgeSlim';
 import { activeStrengthStrategy } from '../../engine/strengthProgram';
 import { muscleVolumeByWeek, muscleVolumeOfLog } from '../../engine/muscleVolume';
 import { restWeekState } from '../../engine/restWeek';
@@ -100,8 +100,10 @@ export function useMuscleWeek(view: MuscleWeekChoice, selectedId?: string): Musc
   const model = settings.strengthModel;
   return useMemo(() => {
     // Het doel per spier uit je krachtdoel, ook bij Vast (Krachtblok-wizard E1.5); een blok met niveaus via
-    // focusPlan. De oude focus van één groep telde hier nooit mee en blijft weg (E1.15).
-    const targets = aimTargets({ model, date: today, oldFocus: false, ...slimStrategy(activeStrengthStrategy(strengthProgramStrategies), templates) });
+    // focusPlan. De oude focus van één groep telde hier nooit mee en blijft weg (E1.15). Dezelfde bron als Forge slim
+    // (weekAimTargets): de vorm van het blok met de fase van je doel, en de beenzware dagen uit de planning.
+    const week = { planned: plannedSessions, templates, today, ...slimStrategy(activeStrengthStrategy(strengthProgramStrategies), templates, { program, date: today }) };
+    const targets = weekAimTargets({ model, logs: sessionLogs, date: today, week, oldFocus: false });
     if (view === 'month') {
       const weeks = muscleVolumeByWeek(sessionLogs);
       const thisWeek = mondayOfWeek(today);

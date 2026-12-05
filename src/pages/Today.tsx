@@ -288,7 +288,7 @@ function TodayContent() {
     if (!primary || !primaryTemplate || primaryTemplate.type !== 'strength') return undefined;
     const mountainGoal = resolveStrengthSettings(settings.strengthModel).mountainMuscles && hasMountainGoal(trainingGoals, goalMilestones);
     // Dezelfde week als Forge (Forge slim): gedaan plus gepland, zonder deze sessie.
-    return forgeShownCount({ template: primaryTemplate, date: primary.scheduledDate, program, settings, logs: sessionLogs, mountainGoal, week: { plannedSessionId: primary.id, planned: plannedSessions, templates, today, ...slimStrategy(activeStrengthStrategy(strengthProgramStrategies), templates) } });
+    return forgeShownCount({ template: primaryTemplate, date: primary.scheduledDate, program, settings, logs: sessionLogs, mountainGoal, week: { plannedSessionId: primary.id, planned: plannedSessions, templates, today, ...slimStrategy(activeStrengthStrategy(strengthProgramStrategies), templates, { program, date: primary.scheduledDate }) } });
   }, [primary, primaryTemplate, program, settings, sessionLogs, trainingGoals, goalMilestones, plannedSessions, templates, today, strengthProgramStrategies]);
   const mission = primary && primaryTemplate
     ? missionFacts(primaryTemplate.id, buildSessionBrief(primaryTemplate, primary.scheduledDate, program, { templates, ...(exerciseCount !== undefined ? { exerciseCount } : {}) }), paces, plannedRowMinutes(primary, primaryTemplate, program), recentPaceOfRuns?.range, recentPaceOfRuns?.runs)

@@ -5768,6 +5768,26 @@
     "docs/beslissingen/2026-12-04-krachtblok-feitregel.md"
    ]
   },
+  "docs/beslissingen/2026-12-05-krachtblok-fase-2-aanvulling.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Aanvulling op fase 2 na de review: bij Maximale kracht krijgt de kern eerst minstens 3 sets (een spier hoogstens 2 sets boven zijn doel, alleen met niveaus); een gemaakte training krijgt short (75 procent, op 5) en minimum 20; houden schrijft geen minutesPerSession.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-05-krachtblok-fase-2-invulling.md"
+   ]
+  },
+  "docs/beslissingen/2026-12-05-krachtblok-fase-2-invulling.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Waar fase 2 van de Krachtblok-wizard (trainingen uit de regel) van het ontwerp afwijkt: fitheid hoogstens 3 sets en bij 3 keer heel lichaam, geen voorkeur voor eenbenig, kern bij Maximale kracht hoogstens 5 sets, scheen 12 tot 15, minutesPerSession 20 tot 180; bevinding E2.2: voorbeeld 2 haalt 3.7 niet bij boven en onder.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-05-krachtblok-fase-1-invulling.md"
+   ]
+  },
   "docs/beslissingen/2026-12-05-krachtblok-fase-1-invulling.md": {
    "onderwerpen": [
     "forge"

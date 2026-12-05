@@ -9,6 +9,8 @@
 // Puur: geen React, geen opslag.
 
 import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
+import type { Program } from '../models/program';
+import { resolveProgramWeek } from '../utils/dates';
 import type { MuscleGroup } from '../models/exercise';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import { slimTargets } from './aimBudget';
@@ -60,20 +62,64 @@ export interface BlockShape {
 // Zonder bekende vorm (uitleg waar het ontwerp open is): drie trainingen van een uur, het midden van de wizard.
 export const BLOCK_SHAPE_FALLBACK: BlockShape = { days: 3, minutes: 60 };
 
-// Uit de strategie: het aantal trainingen, en de gemiddelde volle duur van de trainingen die de planner gebruikt.
-export function blockShape(strategy: Pick<StrengthProgramStrategy, 'sessionsPerWeek' | 'sessionTemplateIds'> | undefined, templates: readonly Pick<SessionTemplate, 'id' | 'durationVariants'>[]): BlockShape | undefined {
+// De minuten per training die het blok zelf draagt (Krachtblok-wizard 6.3). Alleen een redelijk getal telt; een kapotte
+// waarde uit een back-up wordt genegeerd, en dan geldt de duur van de trainingen.
+const BLOCK_MINUTES = { min: 20, max: 180 } as const;
+export function blockMinutes(strategy: Pick<StrengthProgramStrategy, 'minutesPerSession'> | undefined): number | undefined {
+  const m = strategy?.minutesPerSession;
+  return typeof m === 'number' && Number.isFinite(m) && m >= BLOCK_MINUTES.min && m <= BLOCK_MINUTES.max ? Math.round(m) : undefined;
+}
+
+// Waar en wanneer: het programma (de fase van je doel) op de dag waarvoor je rekent.
+export interface BlockAt {
+  program?: Program | null;
+  date?: string;
+}
+
+type ShapeStrategy = Pick<StrengthProgramStrategy, 'sessionsPerWeek' | 'sessionTemplateIds' | 'minutesPerSession'>;
+
+// Uit de strategie: het aantal trainingen; de minuten die het blok draagt (minutesPerSession), anders de gemiddelde
+// volle duur van de trainingen die de planner gebruikt; en met `at` de fase van je doel op die dag (focusPlan weigert
+// Meer voor benen en bil in bergcapaciteit, expeditieklaar en de afbouw).
+export function blockShape(strategy: ShapeStrategy | undefined, templates: readonly Pick<SessionTemplate, 'id' | 'durationVariants'>[], at: BlockAt = {}): BlockShape | undefined {
   if (!strategy || !Number.isFinite(strategy.sessionsPerWeek) || strategy.sessionsPerWeek <= 0) return undefined;
   const days = Math.round(strategy.sessionsPerWeek);
   const byId = new Map(templates.map((t) => [t.id, t]));
+  const own = blockMinutes(strategy);
   const minutes = strategy.sessionTemplateIds.slice(0, days).map((id) => byId.get(id)?.durationVariants.full).filter((m): m is number => typeof m === 'number' && m > 0);
-  return { days, minutes: minutes.length > 0 ? Math.round(minutes.reduce((a, b) => a + b, 0) / minutes.length) : BLOCK_SHAPE_FALLBACK.minutes };
+  const average = minutes.length > 0 ? Math.round(minutes.reduce((a, b) => a + b, 0) / minutes.length) : BLOCK_SHAPE_FALLBACK.minutes;
+  const phaseId = at.program && at.date ? resolveProgramWeek(at.program, at.date)?.phase.id : undefined;
+  return { days, minutes: own ?? average, ...(phaseId ? { phaseId } : {}) };
 }
 
-// Wat SlimWeek van de actieve strategie meekrijgt: de id (focus) en de vorm van het blok.
-export function slimStrategy(strategy: (Pick<StrengthProgramStrategy, 'id' | 'sessionsPerWeek' | 'sessionTemplateIds'>) | undefined, templates: readonly Pick<SessionTemplate, 'id' | 'durationVariants'>[]): Pick<SlimWeek, 'strategyId' | 'block'> {
+// Wat SlimWeek van de actieve strategie meekrijgt: de id (focus) en de vorm van het blok, met de fase op de dag. De
+// ene ingang voor Forge, Vandaag, de uitleg en Week per spier; `at` is verplicht zodat niemand de fase vergeet.
+export function slimStrategy(strategy: (Pick<StrengthProgramStrategy, 'id'> & ShapeStrategy) | undefined, templates: readonly Pick<SessionTemplate, 'id' | 'durationVariants'>[], at: BlockAt): Pick<SlimWeek, 'strategyId' | 'block'> {
   if (!strategy) return {};
-  const block = blockShape(strategy, templates);
+  const block = blockShape(strategy, templates, at);
   return { strategyId: strategy.id, ...(block ? { block } : {}) };
+}
+
+// K1: de beenzware duurdagen in de week van `date`, alleen met de planning erbij (anders weet de engine niet wat er nog
+// komt, en dan 0).
+function weekLegHeavyDays(week: SlimWeek | undefined, date: string, logs: readonly SessionLog[]): number {
+  return week?.planned && week.templates && week.today
+    ? legHeavyEnduranceDays({ date, today: week.today, planned: week.planned, logs, templates: week.templates })
+    : 0;
+}
+
+// Het doel per spier voor een week: de ene bron voor Forge slim en Week per spier. Leest de strategie, de vorm van het
+// blok (met fase) en de beenzware dagen uit dezelfde SlimWeek, zodat beide altijd hetzelfde getal geven.
+export function weekAimTargets(args: { model: StrengthSettings | undefined; logs: readonly SessionLog[]; date: string; week?: SlimWeek; oldFocus?: boolean }): Budget {
+  const w = args.week;
+  return aimTargets({
+    model: args.model,
+    date: args.date,
+    legHeavyDays: weekLegHeavyDays(w, args.date, args.logs),
+    ...(w?.strategyId ? { strategyId: w.strategyId } : {}),
+    ...(w?.block ? { block: w.block } : {}),
+    ...(args.oldFocus === false ? { oldFocus: false } : {}),
+  });
 }
 
 // Het doel per spier uit je krachtdoel, bij Slim en bij Vast (E1.5). Een blok met niveaus (focus.levels, vanaf de dag
@@ -112,11 +158,7 @@ export function slimBudgetFor(args: { model: StrengthSettings | undefined; logs:
   const weekSoFar = w?.planned && w.templates && w.today
     ? weekSoFarFor({ planned: w.planned, templates: w.templates, model: args.model ?? {}, date: args.date, today: w.today, logs: args.logs, plannedSessionId: w.plannedSessionId })
     : doneThisWeek(args.logs, args.date, w?.plannedSessionId);
-  // K1: de beenzware duurdagen deze week, alleen met de planning erbij (anders weet de engine niet wat er nog komt).
-  const legHeavyDays = w?.planned && w.templates && w.today
-    ? legHeavyEnduranceDays({ date: args.date, today: w.today, planned: w.planned, logs: args.logs, templates: w.templates })
-    : 0;
-  const targets = aimTargets({ model: args.model, date: args.date, legHeavyDays, ...(w?.strategyId ? { strategyId: w.strategyId } : {}), ...(w?.block ? { block: w.block } : {}) });
+  const targets = weekAimTargets({ model: args.model, logs: args.logs, date: args.date, ...(w ? { week: w } : {}) });
   return { targets, weekSoFar, whenStuck: s.forgeWhenStuck };
 }
 

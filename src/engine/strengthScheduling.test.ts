@@ -1,6 +1,7 @@
 import type { PlanChangeItem } from '../models/planChange';
 import { describe, it, expect } from 'vitest';
-import { computeStrengthPlacementPlan, computeStrengthPlacementPlanForCommittedRange } from './strengthScheduling';
+import { computeStrengthPlacementPlan, computeStrengthPlacementPlanForCommittedRange, EXERCISES_FROM_MACROFACTOR, EXERCISES_FROM_RULE } from './strengthScheduling';
+import { splitLabel } from '../utils/splitLabel';
 import type { PlannedSession, SessionTemplate, SessionLog } from '../models/training';
 import type { TrainingAvailability } from '../models/goalEngineConfig';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
@@ -786,5 +787,25 @@ describe('computeStrengthPlacementPlan — 4x/week upper/lower stays placeable a
     expect(lowerADate).toBeDefined();
     const daysApart = Math.abs(new Date(lowerADate!).getTime() - new Date(lowerBDate!).getTime()) / 86400000;
     expect(daysApart).toBeGreaterThan(1);
+  });
+});
+
+describe('de uitleg van het voorstel: opzet en waar de oefeningen vandaan komen', () => {
+  it('een blok van de wizard zegt Automatisch of Boven, onder, boven en noemt MacroFactor niet', () => {
+    const sessions = [session('leftover', 'tpl_lower_b', FORECAST_MONDAY, FORECAST_MONDAY)];
+    const auto = computeStrengthPlacementPlan(strategy({ splitType: 'auto', generated: true }), sessions, templates, availability(), ASOF, []);
+    expect(auto.explanation).toBe(`Volgt je krachtblok: 3× per week · automatisch. ${EXERCISES_FROM_RULE}`);
+    const ulu = computeStrengthPlacementPlan(strategy({ splitType: 'upper_lower_upper', generated: true }), sessions, templates, availability(), ASOF, []);
+    expect(ulu.explanation).toContain('3× per week · boven, onder, boven.');
+    expect(ulu.explanation).not.toContain('MacroFactor');
+  });
+
+  it('een blok zonder generated houdt de oude zin', () => {
+    const sessions = [session('leftover', 'tpl_lower_b', FORECAST_MONDAY, FORECAST_MONDAY)];
+    const old = computeStrengthPlacementPlan(strategy(), sessions, templates, availability(), ASOF, []);
+    expect(old.explanation).toBe(`Volgt je krachtblok: 3× per week · boven / onder. ${EXERCISES_FROM_MACROFACTOR}`);
+    expect(splitLabel('auto')).toBe('Automatisch');
+    expect(splitLabel('upper_lower_upper')).toBe('Boven, onder, boven');
+    expect(splitLabel('Mijn eigen')).toBe('Mijn eigen');
   });
 });

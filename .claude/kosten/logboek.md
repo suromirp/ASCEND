@@ -826,3 +826,6 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-04 | Warden en Lookout Krachtblok-fix | Warden, Lookout | sonnet | 56k en 55k | | lege keuze met Akkoord gevonden en hersteld |
 | 2026-12-05 | Scout 1 tot 4 Krachtblok-wizard | Scout | sonnet | 185k, 90k, 189k, 178k | | privé verslagen in scratchpad |
 | 2026-12-05 | Fable ontwerp Krachtblok-wizard v1 tot v4 | Cartographer | fable | 90k, 136k, 205k, 199k | | op verzoek eigenaar, op main ba726401 |
+| 2026-12-05 | Sherpa Krachtblok-wizard fase 0 en 1 | Sherpa | opus | onbekend | | besluit, vier doelen, romp, focusPlan; op main cefb3424 |
+| 2026-12-05 | Sherpa Krachtblok-wizard fase 2 | Sherpa | opus | onbekend | | weekFromRules, aimPrescription, krachtblokDraft, Akkoord alles of niets |
+| 2026-12-05 | Sherpa Krachtblok fase 2, Warden-punten A tot G | Sherpa | opus | onbekend, ca. 90 tools | | half resultaat bij fout in het blok, tijdsgrens, kern 3 sets, korte versie |

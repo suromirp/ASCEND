@@ -13,7 +13,7 @@ import { legFactorsOf } from '../../engine/legIndexLearning';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { exerciseById } from '../../data/exercises';
 import { useDrawingsFor } from '../useExerciseArtPrefetch';
-import { blockShape, slimBudgetFor } from '../../engine/forgeSlim';
+import { slimBudgetFor, slimStrategy } from '../../engine/forgeSlim';
 import { useBudgetShadowLog } from './useBudgetShadowLog';
 import { restoreDropped, swipeDeleteOn } from '../../engine/forgeRows';
 import { canSwap, sessionPrescription, withoutAddedSlot, workoutWithoutAdded } from '../../engine/addedExercises';
@@ -168,13 +168,13 @@ function ForgeWorkoutInner({
   const { settings, updateSettings, strengthExternal, templates, plannedSessions, sessionLogs, injuryNotes, trainingGoals, goalMilestones, strengthProgramStrategies } = useAppData();
   // De actieve krachtstrategie: Slim leest daar de focus uit (forgePlan, engine/forgeSlim.ts#focusOn).
   const strategy = activeStrengthStrategy(strengthProgramStrategies);
-  const strategyId = strategy?.id;
-  // Aantal trainingen en minuten van het blok, voor een focus met niveaus (engine/focusPlan.ts).
-  const block = useMemo(() => blockShape(strategy, templates), [strategy, templates]);
   const navigate = useNavigate();
   // Datum van de start: de training houdt dezelfde dag, ook over middernacht.
   const [today] = useState(() => todayISO());
   const date = scheduledDate ?? today;
+  // Aantal trainingen, minuten en de fase van je doel, voor een focus met niveaus (engine/focusPlan.ts); dezelfde
+  // ingang als Week per spier (engine/forgeSlim.ts#slimStrategy).
+  const { strategyId, block } = useMemo(() => slimStrategy(strategy, templates, { program, date }), [strategy, templates, program, date]);
   // Met MacroFactor als bron en bij alleen kijken is dit het voorschrift zonder invulvelden.
   const readOnly = strengthExternal || preview;
   const strength = useMemo(() => resolveStrengthSettings(settings.strengthModel), [settings.strengthModel]);

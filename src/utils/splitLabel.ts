@@ -4,6 +4,9 @@ export const SPLIT_PRESET_LABEL: Record<string, string> = {
   upper_lower: 'Boven / onder',
   full_body: 'Hele lichaam',
   push_pull_legs: 'Duwen / trekken / benen',
+  // De opzetten van de Krachtblok-wizard (engine/weekFromRules.ts#layoutsFor).
+  auto: 'Automatisch',
+  upper_lower_upper: 'Boven, onder, boven',
 };
 
 export function splitLabel(split: string): string {

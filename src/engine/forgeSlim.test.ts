@@ -5,7 +5,9 @@ import type { ExercisePrescription, SessionLog, SessionTemplate, SetTarget } fro
 import { focusBlock } from './focusAdvice';
 import { forgeShown } from './forgeShown';
 import { focusPlan } from './focusPlan';
-import { aimTargets, blockShape, focusOn, slimBudgetFor, slimMaxima, slimTargets, SESSION_CAP } from './forgeSlim';
+import { aimTargets, blockShape, focusOn, slimBudgetFor, slimMaxima, slimStrategy, slimTargets, weekAimTargets, SESSION_CAP } from './forgeSlim';
+import type { Program } from '../models/program';
+import { PHASE_BASIS, PHASE_BERG } from './programLayout';
 import { capLineFor, capRemovedFor, capSlots, prescribedSets, setsOf } from './forgeTimeCap';
 import { BUDGET_ADVICE, TARGET_MUSCLES, referenceTargets, sessionValue, trimByBudget, type Budget } from './muscleBudget';
 import type { ProgramExercise, StoredStrengthProgram } from './strengthProgramStore';
@@ -411,5 +413,63 @@ describe('Krachtblok-wizard E1.1: nieuwe labels, dezelfde opgeslagen waarden', (
       ['lopen_bergen', 'Sterk voor de berg'],
       ['fitheid', 'Algemene fitheid'],
     ]);
+  });
+});
+
+const nodeFs = (await import('node:' + 'fs')) as { readFileSync: (url: URL, encoding: string) => string };
+
+describe('Krachtblok-wizard fase 2: één bron voor de week-invoer van aimTargets', () => {
+  const t = [{ id: 'a', durationVariants: { full: 60 } }, { id: 'b', durationVariants: { full: 75 } }];
+  // Nagemaakt programma: eerst vier weken basis, dan vier weken bergcapaciteit.
+  const program = {
+    id: 'p', name: 'Test', startDate: '2026-11-02',
+    phases: [{ id: PHASE_BASIS, name: 'BASIS', order: 1, weekCount: 4 }, { id: PHASE_BERG, name: 'BERG', order: 2, weekCount: 4 }],
+  } as Program;
+  it('blockShape laat de gekozen minuten van het blok voorgaan op de duur van de trainingen', () => {
+    expect(blockShape({ sessionsPerWeek: 2, sessionTemplateIds: ['a', 'b'], minutesPerSession: 45 }, t)).toEqual({ days: 2, minutes: 45 });
+    // Zonder of met een kapotte waarde: de gemiddelde volle duur, zoals voorheen.
+    expect(blockShape({ sessionsPerWeek: 2, sessionTemplateIds: ['a', 'b'] }, t)).toEqual({ days: 2, minutes: 68 });
+    for (const bad of [0, -60, Number.NaN, 500, '60' as unknown as number]) {
+      expect(blockShape({ sessionsPerWeek: 2, sessionTemplateIds: ['a', 'b'], minutesPerSession: bad }, t)).toEqual({ days: 2, minutes: 68 });
+    }
+  });
+  it('blockShape vult de fase van je doel op de dag', () => {
+    const s = { sessionsPerWeek: 3, sessionTemplateIds: ['a'] };
+    expect(blockShape(s, t, { program, date: '2026-11-04' })?.phaseId).toBe(PHASE_BASIS);
+    expect(blockShape(s, t, { program, date: '2026-12-02' })?.phaseId).toBe(PHASE_BERG);
+    expect(blockShape(s, t, { program, date: '2027-06-01' })?.phaseId).toBeUndefined();
+    expect(blockShape(s, t, { program: null, date: '2026-12-02' })?.phaseId).toBeUndefined();
+  });
+  it('slimStrategy geeft de fase mee, dus benen op Meer valt in bergcapaciteit af', () => {
+    const strategy = { id: 's1', sessionsPerWeek: 3, sessionTemplateIds: ['a', 'b'], minutesPerSession: 75 };
+    const shape = slimStrategy(strategy, t, { program, date: DATE });
+    expect(shape).toEqual({ strategyId: 's1', block: { days: 3, minutes: 75, phaseId: PHASE_BERG } });
+    const model: StrengthSettings = { forgeMode: 'slim', forgePlan: { s1: { focus: { muscles: ['quadriceps', 'hamstrings', 'glutes'], from: '2026-12-01', levels: { benen: 'meer' } } } } };
+    expect(aimTargets({ model, date: DATE, ...shape }).quadriceps).toBe(10);
+    expect(aimTargets({ model, date: DATE, strategyId: 's1', block: { days: 3, minutes: 75 } }).quadriceps).toBe(15);
+  });
+  it('weekAimTargets is het doel van slimBudgetFor, met de beenzware dagen uit de planning', () => {
+    const model: StrengthSettings = { forgeMode: 'slim', strengthAim: 'lopen_bergen', forgePlan: { s1: { focus: { muscles: ['lats', 'upper_back', 'rear_delts'], from: '2026-12-01', levels: { rug: 'meer' } } } } };
+    const planned = ['tpl_hill_intervals', 'tpl_hills_descent', 'tpl_mountain_hike'].map((templateId, i) => ({ id: `r${i}`, templateId, scheduledDate: `2026-12-0${3 + i}`, status: 'planned' as const }));
+    const week = { planned, templates, today: DATE, strategyId: 's1', block: { days: 4, minutes: 60 } };
+    const targets = weekAimTargets({ model, logs: [], date: DATE, week });
+    expect(targets).toEqual(slimBudgetFor({ model, logs: [], date: DATE, week })!.targets);
+    // Drie beenzware dagen: de beenregel zet de benen op 6, ook bij Vast (Week per spier).
+    expect(targets.quadriceps).toBe(6);
+    expect(weekAimTargets({ model: { ...model, forgeMode: 'vast' }, logs: [], date: DATE, week })).toEqual(targets);
+  });
+  it('Week per spier, Forge, Vandaag en de uitleg lezen dezelfde bron (scan)', () => {
+    const read = (f: string) => nodeFs.readFileSync(new URL(f, import.meta.url), 'utf8');
+    const hook = read('../components/forge/useMuscleWeek.ts');
+    expect(hook).toContain('weekAimTargets(');
+    expect(hook).toContain('slimStrategy(');
+    expect(hook).not.toMatch(/[^k]aimTargets\(/);
+    for (const file of ['../components/forge/ForgeWorkout.tsx', '../components/TrainingGuideSheet.tsx', '../pages/Today.tsx', '../components/forge/useMuscleWeek.ts']) {
+      const text = read(file);
+      expect(text, file).not.toMatch(/\bblockShape\(/);
+      const calls = text.match(/slimStrategy\([^;]*/g) ?? [];
+      expect(calls.length, file).toBeGreaterThan(0);
+      for (const call of calls) expect(call, file).toMatch(/program/);
+    }
   });
 });
