@@ -4,7 +4,7 @@ import type { StrengthSettings } from './strengthSettings';
 import { isLegHeavyTemplate } from './scheduler';
 import { isGymStrengthTemplate } from './templateRoles';
 import {
-  draftLayouts, draftPreview, draftStrategy, draftStrengthModel, draftTemplates, draftWeekInput, isGeneratedTemplateId, keepAvailable, nextRevision, type KrachtblokDraft,
+  GENERATED_MINIMUM_MINUTES, shortMinutesOf, draftLayouts, draftPreview, draftStrategy, draftStrengthModel, draftTemplates, draftWeekInput, isGeneratedTemplateId, keepAvailable, nextRevision, type KrachtblokDraft,
 } from './krachtblokDraft';
 import { weekFromRules } from './weekFromRules';
 
@@ -84,7 +84,7 @@ describe('naar trainingen', () => {
             expect(t.type).toBe('strength');
             expect(isGymStrengthTemplate(t)).toBe(true);
             expect(t.baseStressProfile).toBeDefined();
-            expect(t.durationVariants.full).toBe(minutes);
+            expect(t.durationVariants).toEqual({ full: minutes, short: shortMinutesOf(minutes), minimum: GENERATED_MINIMUM_MINUTES });
             expect(preview.week.days[i].minutes, `${aim} ${days}x${minutes}`).toBeLessThanOrEqual(minutes);
             expect(t.exercises!.length).toBeGreaterThan(0);
             expect(new Set(t.exercises!.map((e) => e.id)).size).toBe(t.exercises!.length);
@@ -106,6 +106,27 @@ describe('naar trainingen', () => {
     const three = build({ ...DRAFT, layout: 'full_body' }).templates;
     expect(three.map((t) => t.name)).toEqual(['Heel lichaam A', 'Heel lichaam B', 'Heel lichaam C']);
     expect(three.every((t) => t.baseStressProfile!.lowerBodyLoad === 'heavy')).toBe(true);
+  });
+
+  it('de korte versie: 75 procent afgerond op 5, minimum 20', () => {
+    expect([45, 60, 75].map(shortMinutesOf)).toEqual([35, 45, 55]);
+    expect(GENERATED_MINIMUM_MINUTES).toBe(20);
+  });
+
+  // weekValidator.ts (TEST-FRESH, AFTER-GOAL, LEG-SPACING naast een tocht) en raceBlock.ts korten alleen een beendag in
+  // die `durationVariants.short` heeft; zonder sloegen ze een gemaakte training stil over.
+  it('een gemaakte zware beendag kan door de planner en het wedstrijdblok worden ingekort', () => {
+    for (const draft of [{ ...DRAFT, days: 4, levels: {} }, { ...DRAFT, layout: 'full_body' as const }, { ...DRAFT, days: 2, minutes: 45 }]) {
+      const legs = build(draft).templates.filter((t) => isLegHeavyTemplate(t));
+      expect(legs.length).toBeGreaterThan(0);
+      for (const t of legs) {
+        const short = t.durationVariants.short;
+        const canShort = t.type === 'strength' && isLegHeavyTemplate(t) && !!short;
+        expect(canShort).toBe(true);
+        expect(short!).toBeLessThan(t.durationVariants.full);
+        expect(short!).toBeGreaterThanOrEqual(t.durationVariants.minimum!);
+      }
+    }
   });
 
   it('een lichte beendag naast het lopen is matig voor de benen', () => {
@@ -139,6 +160,13 @@ describe('E2.6: je huidige trainingen houden', () => {
     expect(s.generated).toBeUndefined();
     expect(s.id).toBe(CURRENT.id);
     expect(s.sessionsPerWeek).toBe(3);
+    // Houden schrijft geen minuten: het blok had er geen, dus blijft het zonder.
+    expect('minutesPerSession' in s).toBe(false);
+    const fresh = draftStrategy({ draft, current: CURRENT, over: true, templateIds: [], today: TODAY, id: 'strength_nieuw', now: NOW });
+    expect('minutesPerSession' in fresh).toBe(false);
+    // Had het blok wel minuten, dan blijven die, ook als je in de wizard andere koos.
+    const withMinutes = draftStrategy({ draft: { ...draft, minutes: 45 }, current: { ...CURRENT, minutesPerSession: 75 }, over: false, templateIds: [], today: TODAY, id: 'x', now: NOW });
+    expect(withMinutes.minutesPerSession).toBe(75);
   });
 
   it('ook bij een voorbij blok: een nieuw blok met dezelfde lijst', () => {
