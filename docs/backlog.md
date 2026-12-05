@@ -7,7 +7,8 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-319. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-320. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+- [I-320] (5 december, Pathfinder Krachtblok fase 3, Niet nu) De rij Krachtblok op Forge (`KrachtblokEntry.tsx`) rechtstreeks naar de Krachtblok-pagina als er iets te kiezen valt (geen blok of een voorbij blok), in plaats van eerst het blad. Eerst vastleggen wanneer er "iets te kiezen valt" en waar Slim of vast en Week per spier dan staan. Verder gaan onder de rij en dezelfde doelwoorden op blad en stap 1 zijn al gedaan.
 - [I-318] (5 december, Warden Krachtblok fase 2, punt 9, Niet nu) Begrenzing bij een korter blok: een lopend blok korter maken rekent het einde vanaf het oude begin (`krachtblokDraft.ts#draftStrategy`), dus het einde kan voor of vlak na vandaag vallen. Nagaan welke grens geldt en wat het blad dan zegt.
 - [I-319] (5 december, Warden Krachtblok fase 2, Niet nu) De voorkeur voor oefeningen op één been bij Sterk voor de berg is niet gebouwd (besluit fase 2): hij zou de week van fase 1 zonder niveaus veranderen (E2.1). Alleen met niveaus bouwen, met een eigen test.
 - [I-317] (5 december, coördinator) Het label "Core" in `bodyAreas.ts` hernoemen naar "romp" voor de hele app; de Krachtblok-wizard zegt al romp. Niet als bijwerking van een andere taak.

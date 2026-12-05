@@ -241,6 +241,10 @@ const SCHERMEN = {
   'ascend-zonder-kracht-geen-blok': { titel: 'Ascend zonder doel, kracht uit, zonder krachtblok', pad: '#/ascend', stand: 'zonder-kracht-geen-blok' },
   // Het blad Krachtblok vanaf de rij Kracht op Ascend (I-309): de feitregel is die van de rij.
   'ascend-krachtblok': { titel: 'Blad Krachtblok (Ascend)', pad: '#/ascend', actie: (p) => tik(p, 'button:has(span:text-is("Kracht"))') },
+  // De Krachtblok-pagina (fase 3, E3.8): stap 1, stap 5 en Klaar zeggen dezelfde feitregel als de rij op Ascend.
+  'krachtblok-doel': { titel: 'Krachtblok, stap 1: het doel', pad: '#/forge/krachtblok/doel' },
+  'krachtblok-overzicht': { titel: 'Krachtblok, stap 5: het overzicht', pad: '#/forge/krachtblok/overzicht' },
+  'krachtblok-klaar': { titel: 'Krachtblok, Klaar', pad: '#/forge/krachtblok/klaar' },
   'stand-zonder-kracht': { titel: 'Stand zonder doel, Rustig aan, kracht uit', pad: '#/stand', stand: 'zonder-kracht' },
   'instellingen-doel-zonder-kracht': { titel: 'Instellingen: Doel en tochten, kracht uit', pad: '#/more/doel', stand: 'zonder-kracht' },
   'instellingen-blad-bundel-zonder-doel-zonder-kracht': { titel: 'Instellingen: blad bundel-zonder-doel (Doel en tochten, stand zonder-kracht)', pad: '#/more/doel', stand: 'zonder-kracht', actie: (p) => rij(p, 'bundel-zonder-doel') },

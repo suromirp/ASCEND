@@ -20,4 +20,10 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 
 ## Open
 
-- Pauze (eigenaar, 3 dec 11:33): na I-309 stopt alles om ruimte in de weeklimiet te houden. De coördinator start daarna niets meer tot de eigenaar zegt verder te gaan. Uitgezet: Onderhoud ASCEND, Scheidsrechter ASCEND, ASCEND weekbriefing (en de verlopen prijschecks Garmin en PS5). Bij hervatten weer aanzetten.
+- Wissel hoofdchat (5 dec 22:00): de oude hoofdchat session_01LnDpSjzkCQAqVBBVwBK3Rb stond op 250k.
+- Maak de controle opnieuw aan in de nieuwe hoofdchat: create_trigger met persistent_session_id = je eigen id, cron `CRON_TZ=Europe/Amsterdam 47 11,16,21 * * *`, de opdracht gelijk aan trig_01EXqYstoACH1VgpQDejjNsL (get_trigger), en zet die oude daarna uit.
+- Coördinator session_01LnDpSnGkveQsBU3jUTjFxU (Sonnet) is samengevat en maakt fase 3 van de Krachtblok-wizard af (Warden, Lookout, Pathfinder, squash). Daarna meldt hij de wissel: de hoofdchat start de opvolger met de skill coordinator-wissel.
+- Budget vrijgegeven ("alles op maken"); de weeklimiet staat op waarschuwing.
+- Onderhoud ASCEND en de weekbriefing blijven uit tot de eigenaar erom vraagt.
+- Open vraag aan de eigenaar: loopdagen (zonder antwoord geldt het advies: nee als standaard, wel als instelling).
+- Een verse sessie heeft geen repo en geen remote-tools: controles altijd in een bestaande sessie.

@@ -26,7 +26,7 @@ Langste dagmeeste winst
 
 --- kaart 2 ---
 [knop: Tochten]
-[knop: Kracht2 keer per week, week 1]
+[knop: Kracht2 keer per week]
 [knop: Wandeling plannen]
 
 --- kaart 3 ---
