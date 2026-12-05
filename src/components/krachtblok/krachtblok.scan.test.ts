@@ -3,8 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import { WIZARD_STEPS, stepPath } from '../../engine/krachtblokWizard';
 
-const RAW = import.meta.glob<string>(['./*.tsx', './useWizard.ts'], { query: '?raw', import: 'default', eager: true });
-const SRC: Record<string, string> = Object.fromEntries(Object.entries(RAW).map(([k, v]) => [k.replace('./', ''), v]));
+// De pagina zelf hoort erbij (Warden fase 3, punt 6): ook haar teksten (laden, kracht uit) worden gelezen.
+const RAW = import.meta.glob<string>(['./*.tsx', './useWizard.ts', '../../pages/KrachtblokPage.tsx'], { query: '?raw', import: 'default', eager: true });
+const SRC: Record<string, string> = Object.fromEntries(Object.entries(RAW).map(([k, v]) => [k.replace(/^(\.\.\/)*\.?\/?/, ''), v]));
 const files = Object.keys(SRC).filter((f) => !f.includes('.test.'));
 const text = (f: string): string => SRC[f] ?? '';
 
@@ -34,5 +35,10 @@ describe('Krachtblok-pagina, wachters', () => {
       expect(text(f), f).not.toMatch(/updateSettings\(|activateStrengthProgram\(|\.put\(/);
     }
     expect(text('useWizard.ts')).toMatch(/acceptKrachtblok\(/);
+  });
+
+  it('de pagina zelf zit in de wachters', () => {
+    expect(files).toContain('pages/KrachtblokPage.tsx');
+    expect(text('pages/KrachtblokPage.tsx')).toContain('Kracht staat uit in je planning.');
   });
 });
