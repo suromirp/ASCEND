@@ -289,7 +289,7 @@ export function focusPlan(input: FocusPlanInput): FocusPlan {
     refused,
     lowered,
     holding,
-    ...(holding ? { holdingText: `Bij ${days} korte trainingen houd je vast wat je hebt. Groeien vraagt meer tijd.` } : {}),
+    ...(holding ? { holdingText: 'In deze week houd je vast wat je hebt. Groeien vraagt meer tijd.' } : {}),
     fits,
     targets: targetsFromGroups(aim, values, input),
   };

@@ -103,7 +103,7 @@ describe('E1.9: als het niet past', () => {
     expect(p.holding).toBe(true);
     expect(p.total).toBeLessThanOrEqual(24);
     expect(p.groups).toEqual({ rug: 4, borst: 4, schouders: 4, armen: 2, benen: 4, bil: 2, kuit: 3 });
-    expect(p.holdingText).toBe('Bij 2 korte trainingen houd je vast wat je hebt. Groeien vraagt meer tijd.');
+    expect(p.holdingText).toBe('In deze week houd je vast wat je hebt. Groeien vraagt meer tijd.');
   });
   it('wat je zelf op Onderhouden zet zakt nooit verder', () => {
     const p = plan({ days: 2, minutes: 45, levels: { schouders: 'onderhouden' } });

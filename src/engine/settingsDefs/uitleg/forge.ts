@@ -418,8 +418,8 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
     title: 'Plekken voor nadruk',
     lead: 'In je krachtblok zet je spiergroepen op Onderhouden, Normaal of Meer. Meer kost ruimte, dus het aantal plekken is beperkt.',
     points: [
-      { head: 'Automatisch', text: 'het advies: uit je aantal trainingen en je tijd, hoogstens drie, en altijd een minder dan je aantal trainingen.' },
-      { head: 'Een vast getal', text: 'zoveel groepen mogen op Meer. Past het niet in je week, dan zakt eerst de rest.' },
+      { head: 'Automatisch', text: 'het advies: uit je aantal trainingen en je tijd, hoogstens drie, en hoogstens een minder dan je aantal trainingen.' },
+      { head: 'Een vast getal', text: 'zoveel groepen mogen op Meer, zonder bovengrens. Past het niet in je week, dan zakt eerst de rest. Minder nadruk bij veel lopen geldt dan niet.' },
       { head: 'Benen en bil', text: 'samen op Meer tellen als een plek.' },
     ],
   },
