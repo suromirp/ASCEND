@@ -165,15 +165,18 @@ export function resolveListCategory<T extends Keyed>(
 // Lists that live inside AppSettings but are history, not preferences:
 // restoring settings must never drop a weigh-in or an illness episode the
 // device has and the backup doesn't. Union, the device's own record wins.
+const SLIM_PREFS = ['forgeMode', 'strengthAim', 'forgeWhenStuck', 'focusPlaces', 'setsPerSession', 'spareLegs', 'fewerPlacesWhenRunning', 'repsFollowAim'] as const;
 export function mergeSettingsHistory(current: AppSettings, incoming: Partial<AppSettings>): Partial<AppSettings> {
   const merged: Partial<AppSettings> = { ...incoming };
   // Volledig herstellen is de stand van de back-up (Lookout r9). Een oude back-up zonder Forge slim (geen
   // strengthModel) laat via { ...now, ...incoming } anders de huidige Slim en het huidige doel staan; die vallen
   // terug op het advies (Vast, Uiterlijk, Tijd gaat voor). Heeft de back-up wel een strengthModel, dan geldt dat al als geheel.
   // Samenvoegen (keep_current) komt hier niet: dan blijft het huidige staan.
-  if (!incoming.strengthModel && current.strengthModel && (current.strengthModel.forgeMode !== undefined || current.strengthModel.strengthAim !== undefined || current.strengthModel.forgeWhenStuck !== undefined)) {
-    const { forgeMode: _mode, strengthAim: _aim, forgeWhenStuck: _stuck, ...rest } = current.strengthModel;
-    merged.strengthModel = rest;
+  // De voorkeuren van de Krachtblok-wizard (plekken, sets per training en de drie schakelaars) gaan net zo terug naar het advies.
+  if (!incoming.strengthModel && current.strengthModel && SLIM_PREFS.some((k) => current.strengthModel?.[k] !== undefined)) {
+    const rest: Record<string, unknown> = { ...current.strengthModel };
+    for (const k of SLIM_PREFS) delete rest[k];
+    merged.strengthModel = rest as typeof current.strengthModel;
   }
   if (incoming.weightEntries || current.weightEntries) {
     // Per day and place: a weighing from Health Connect has its own place next to your own or

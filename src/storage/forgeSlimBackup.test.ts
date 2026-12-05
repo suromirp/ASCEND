@@ -75,6 +75,83 @@ describe('migrateForgeSlim', () => {
   });
 });
 
+describe('Krachtblok-wizard fase 1: niveaus en voorkeuren in de back-up', () => {
+  const LEVELS_MODEL = {
+    ...OLD,
+    forgeMode: 'slim',
+    strengthAim: 'fitheid',
+    focusPlaces: 2,
+    setsPerSession: 14,
+    spareLegs: false,
+    fewerPlacesWhenRunning: true,
+    repsFollowAim: false,
+    forgePlan: { s1: { focus: { muscles: ['lats', 'upper_back', 'rear_delts', 'calves'], from: '2026-12-07', levels: { rug: 'meer', kuit: 'meer', borst: 'onderhouden' } } } },
+    budgetChanges: [
+      { date: '2026-12-08', muscle: 'calves', from: 8, to: 6, reason: 'Loopweek' },
+      { date: '2026-12-07', muscle: 'lats', from: 10, to: 12, reason: 'Eigen doel' },
+    ],
+  };
+
+  it('R8: een back-up met niveaus, gelezen en weer geschreven, is gelijk en telt niets', () => {
+    const { value, skipped } = migrateForgeSlim(LEVELS_MODEL);
+    expect(skipped).toBe(0);
+    const { enabled: _e, progression: _p, quickRirMode: _q, restAuto: _r, ...slim } = LEVELS_MODEL;
+    expect(value).toEqual(slim);
+    const counted = { n: 0 };
+    expect(cleanSettings({ strengthModel: LEVELS_MODEL }, counted)?.strengthModel).toEqual(LEVELS_MODEL);
+    expect(counted.n).toBe(0);
+  });
+
+  it('R8: een kapot niveau, een vierde Meer en een kapotte voorkeur vallen weg en tellen', () => {
+    const raw = {
+      ...LEVELS_MODEL,
+      setsPerSession: 15,
+      spareLegs: 'ja',
+      forgePlan: { s1: { focus: { muscles: ['lats'], from: '2026-12-07', levels: { rug: 'meer', armen: 'meer', kuit: 'meer', borst: 'meer', bil: 'heel veel', nek: 'meer' } } } },
+    };
+    const counted = { n: 0 };
+    const out = cleanSettings({ strengthModel: raw }, counted)?.strengthModel;
+    // Twee kapotte voorkeuren en een verbeterd plan.
+    expect(counted.n).toBe(3);
+    expect(out?.setsPerSession).toBeUndefined();
+    expect(out?.spareLegs).toBeUndefined();
+    expect(out?.focusPlaces).toBe(2);
+    // De eerste drie keer Meer blijven in hun volgorde; een onbekend niveau en een onbekende groep vallen weg.
+    expect(out?.forgePlan?.s1?.focus?.levels).toEqual({ rug: 'meer', armen: 'meer', kuit: 'meer' });
+  });
+
+  it('R7: een oude focus van precies één groep blijft zoals hij was, zonder niveaus', () => {
+    const raw = { ...OLD, forgeMode: 'slim', forgePlan: { s1: { focus: { muscles: ['lats', 'upper_back', 'rear_delts'], from: '2026-11-09' } } } };
+    const counted = { n: 0 };
+    const out = cleanSettings({ strengthModel: raw }, counted)?.strengthModel;
+    expect(counted.n).toBe(0);
+    expect(out).toEqual(raw);
+    expect(out?.forgePlan?.s1?.focus?.levels).toBeUndefined();
+  });
+
+  it('R9: budgetChanges blijft in volgorde en ongewijzigd naast niveaus', () => {
+    const out = cleanSettings({ strengthModel: LEVELS_MODEL }, { n: 0 })?.strengthModel;
+    expect(out?.budgetChanges).toEqual(LEVELS_MODEL.budgetChanges);
+    expect(out?.budgetChanges?.map((c) => c.date)).toEqual(['2026-12-08', '2026-12-07']);
+  });
+
+  it('volledig herstellen van een back-up zonder strengthModel zet ook de voorkeuren terug op het advies', async () => {
+    await wipeAllData();
+    await SettingsRepo.set({ strengthModel: { ...OLD } });
+    const old = JSON.parse(JSON.stringify(await buildBackupEnvelope()));
+    delete old.payload.settings.strengthModel;
+    await SettingsRepo.set({ strengthModel: { ...OLD, focusPlaces: 3, setsPerSession: 20, spareLegs: false, fewerPlacesWhenRunning: true, repsFollowAim: false } });
+    const backup = normalizeBackupToCurrentModel(old);
+    const selections = defaultActionsForMode('full_restore');
+    const policy = defaultPlanPolicyForMode('full_restore');
+    const preview = await buildImportPreview(backup, selections, policy);
+    const snapshot = await createPreImportSnapshot();
+    await applyImportPlan(backup, createImportPlan(backup, 'full_restore', selections, policy, preview.diffByCategory.flatMap((d) => d.conflicts), snapshot.id));
+    const r = resolveStrengthSettings((await SettingsRepo.get()).strengthModel);
+    expect([r.focusPlaces, r.setsPerSession, r.spareLegs, r.fewerPlacesWhenRunning, r.repsFollowAim]).toEqual(['auto', 16, true, false, true]);
+  });
+});
+
 describe('back-up-import (backupClean) telt Forge slim per veld', () => {
   it('twee kapotte budgetrijen en een onbekend doel tellen als drie; de goede rij en de rest blijven', () => {
     const skipped = { n: 0 };

@@ -659,7 +659,8 @@ export function cleanFocusLevels(raw: unknown): FocusLevels | undefined {
   if (!isRecord(raw)) return undefined;
   const out: FocusLevels = {};
   let more = 0;
-  for (const g of FOCUS_LEVEL_GROUPS) {
+  // In de volgorde van de back-up, zodat heen en terug gelijk blijft (R8); focusPlan.ts rekent toch in groepsvolgorde.
+  for (const g of Object.keys(raw).filter((k): k is FocusLevelGroup => (FOCUS_LEVEL_GROUPS as readonly string[]).includes(k))) {
     const v = raw[g];
     if (!isLevel(v)) continue;
     if (v === 'meer' && ++more > MAX_FOCUS_MORE) continue;

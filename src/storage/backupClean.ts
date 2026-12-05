@@ -23,7 +23,7 @@ import { validCatchUp } from '../engine/catchUp';
 import { BREAK_ASK_OPTIONS, LEFT_AFTER_OPTIONS } from '../engine/forgeSession';
 import { TIME_CAP_OPTIONS } from '../engine/forgeTimeCap';
 import { isRecord } from '../utils/guards';
-import { migrateForgeSlim } from './migrationsSettings';
+import { FORGE_SLIM_FIELDS, migrateForgeSlim } from './migrationsSettings';
 import { cleanWatchFieldStore } from '../engine/watchFields';
 import { WATCH_MODELS } from '../data/watchModels';
 
@@ -689,12 +689,12 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
   }
   // Forge (Kracht meerekenen): only valid values stay; rubbish is dropped.
   if ('strengthModel' in s) {
-    // Forge slim (forgeMode, strengthAim, forgeWhenStuck, forgePlan, budgetChanges): per veld en per kapotte rij geteld, zoals
+    // Forge slim (forgeMode, strengthAim, forgeWhenStuck, forgePlan, budgetChanges, en de vijf voorkeuren van de Krachtblok-wizard): per veld en per kapotte rij geteld, zoals
     // migrateLongerForDrive. Daarna zijn die velden al schoon en telt normalize alleen de rest.
     if (isRecord(s.strengthModel)) {
       const model: Record<string, unknown> = { ...s.strengthModel };
       const slim = migrateForgeSlim(model);
-      for (const key of ['forgeMode', 'strengthAim', 'forgeWhenStuck', 'forgePlan', 'budgetChanges'] as const) {
+      for (const key of FORGE_SLIM_FIELDS) {
         if (slim.value[key] === undefined) delete model[key];
         else model[key] = slim.value[key];
       }
