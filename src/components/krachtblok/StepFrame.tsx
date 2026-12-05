@@ -1,7 +1,7 @@
 // ASCEND: het kader van elke stap van de Krachtblok-pagina: de lage lucht met de vraag, de voortgangsbalk, de keuzes en
 // onderaan vast Verder (het ene mint accent van het scherm). Terug is de terugknop in de kop en die van het toestel.
 // Een stap schuift 200 ms in (index.css, .mx-step-in); in Rustig en Uit staat hij er meteen.
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { PageHeader, PrimaryButton } from '../ui';
 import { STEP_TITLE, WIZARD_STEP_COUNT, stepBefore, stepEyebrow, stepNumber, stepPath, stepProgressLabel, type WizardStep } from '../../engine/krachtblokWizard';
 
@@ -26,6 +26,14 @@ export function StepSkeleton() {
   );
 }
 
+// Eén mint per scherm (Lookout fase 3): alleen Verder of Akkoord. De kleur van de pagina (eyebrow, voortgang, de
+// rondjes van stap 4) en van voortgang (de balken van stap 5) is hier rustig, binnen deze stap en nergens anders.
+const QUIET: CSSProperties = { ['--color-page' as string]: 'var(--color-ink-dim)', ['--color-progress' as string]: 'var(--color-ink-dim)' };
+
+// De balk plakt aan de onderkant van de ruimte boven de tabbalk; tussen balk en tabbalk (en de pil) scrolde de
+// inhoud zichtbaar door. Een vlak in de achtergrondkleur onder de balk dekt die strook af.
+const BAR_BELOW = '0 4.5rem 0 4.5rem var(--color-bg)';
+
 export function StepFrame({ step, children, onNext, nextOff, footer }: {
   step: WizardStep;
   children: ReactNode;
@@ -36,12 +44,13 @@ export function StepFrame({ step, children, onNext, nextOff, footer }: {
 }) {
   const before = stepBefore(step);
   return (
-    <div className="mx-step-in flex flex-col gap-4 px-4 pb-6 pt-6">
+    <div className="mx-step-in flex flex-col gap-4 px-4 pb-6 pt-6" style={QUIET}>
       <PageHeader eyebrow={step === 'klaar' ? undefined : stepEyebrow(step)} title={STEP_TITLE[step]} fallback={before ? stepPath(before) : '/forge'} />
       {step !== 'klaar' && <StepProgress step={step} />}
-      <div className="flex flex-col gap-4">{children}</div>
+      {/* Wat de focus krijgt (Tab, schermlezer) schuift boven de vaste balk, niet eronder (Lookout fase 3). */}
+      <div className="flex flex-col gap-4 [&_*]:scroll-mb-28">{children}</div>
       {(footer || onNext) && (
-        <div className="sticky bottom-0 z-10 -mx-4 border-t px-4 pb-3 pt-3" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-card-border)' }}>
+        <div className="sticky bottom-0 z-10 -mx-4 border-t px-4 pb-3 pt-3" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-card-border)', boxShadow: BAR_BELOW }}>
           {footer ?? <PrimaryButton onClick={onNext} disabled={nextOff}>Verder</PrimaryButton>}
         </div>
       )}

@@ -4,7 +4,7 @@
 // sessionStorage); er wordt niets opgeslagen tot Akkoord op stap 5. Deze pagina kiest alleen de stap; elke stap staat in
 // components/krachtblok/ en de motor in engine/krachtblokWizard.ts.
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { isWizardStep, FIRST_STEP, stepPath, stepEyebrow, STEP_TITLE, type WizardStep } from '../engine/krachtblokWizard';
+import { isWizardStep, FIRST_STEP, stepPath, type WizardStep } from '../engine/krachtblokWizard';
 import { strengthTrainingOn } from '../engine/strengthTraining';
 import { useAppData } from '../state/AppDataContext';
 import { PageHeader, SecondaryButton } from '../components/ui';
@@ -14,20 +14,19 @@ import { DaysStep } from '../components/krachtblok/DaysStep';
 import { DoneStep } from '../components/krachtblok/DoneStep';
 import { FocusStep } from '../components/krachtblok/FocusStep';
 import { OverviewStep } from '../components/krachtblok/OverviewStep';
-import { StepProgress, StepSkeleton } from '../components/krachtblok/StepFrame';
+import { StepFrame, StepSkeleton } from '../components/krachtblok/StepFrame';
 import { TimeStep } from '../components/krachtblok/TimeStep';
 import { useWizard, type Wizard } from '../components/krachtblok/useWizard';
 import '../components/settings/settings.css';
 
 const DIM = { color: 'var(--color-ink-dim)' };
 
-// Zolang de gegevens laden staat de kop er al, met de voortgang en drie grijze rijen. Verder is dan uit.
+// Zolang de gegevens laden staat de kop er al, met de voortgang en drie grijze rijen. Verder is dan uit. Hetzelfde kader
+// als de stappen, dus ook dezelfde rustige kleuren.
 function Loading({ step }: { step: WizardStep }) {
   return (
-    <div className="flex flex-col gap-4 px-4 pb-6 pt-6" aria-busy="true">
-      <PageHeader eyebrow={step === 'klaar' ? undefined : stepEyebrow(step)} title={STEP_TITLE[step]} fallback="/forge" />
-      {step !== 'klaar' && <StepProgress step={step} />}
-      <StepSkeleton />
+    <div aria-busy="true">
+      <StepFrame step={step}><StepSkeleton /></StepFrame>
     </div>
   );
 }

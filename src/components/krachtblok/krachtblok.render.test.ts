@@ -25,6 +25,7 @@ beforeAll(() => {
 });
 afterAll(() => vi.useRealTimers());
 
+const { AimStep } = await import('./AimStep');
 const { FocusStep } = await import('./FocusStep');
 const { OverviewStep } = await import('./OverviewStep');
 const STEP_SRC = import.meta.glob<string>(['./AimStep.tsx', './DaysStep.tsx', './TimeStep.tsx', './FocusStep.tsx', './OverviewStep.tsx'], { query: '?raw', import: 'default', eager: true });
@@ -137,4 +138,20 @@ describe('E3.11 stap 4 en stap 5 zeggen per groep hetzelfde', () => {
       }
     });
   }
+});
+
+describe('Lookout fase 3', () => {
+  it('stap 1: de rij van het advies zegt "Het advies" één keer, als label', () => {
+    const out = html(createElement(AimStep, { w: fakeWizard(DRAFT) }));
+    expect(out.match(/Het advies/g)).toHaveLength(1);
+    expect(out).toContain('Meer sets per spier, 6 tot 15 herhalingen');
+  });
+
+  it('één mint per stap: eyebrow, voortgang en balken zijn rustig, en de vaste balk dekt de strook eronder af', () => {
+    expect(frameSrc).toContain("['--color-page' as string]: 'var(--color-ink-dim)'");
+    expect(frameSrc).toContain("['--color-progress' as string]: 'var(--color-ink-dim)'");
+    expect(frameSrc).toContain('[&_*]:scroll-mb-28');
+    const out = html(createElement(OverviewStep, { w: fakeWizard(DRAFT) }));
+    expect(out.match(/--color-action-fill/g)).toHaveLength(1);
+  });
 });

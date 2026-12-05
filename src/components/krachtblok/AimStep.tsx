@@ -23,7 +23,8 @@ export function AimStep({ w }: { w: Wizard }) {
           <ChoiceRow
             key={o.value}
             title={o.short ?? o.label}
-            sub={o.note}
+            // De rij van het advies zegt het al in het label ernaast; de zin begint dan niet nog eens met "Het advies".
+            sub={o.value === advice ? o.note?.replace(/^Het advies\.\s*/, '') : o.note}
             selected={o.value === draft.aim}
             advice={o.value === advice}
             onClick={() => w.set({ ...draft, aim: o.value as StrengthAim })}
