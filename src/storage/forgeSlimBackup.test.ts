@@ -116,8 +116,11 @@ describe('Krachtblok-wizard fase 1: niveaus en voorkeuren in de back-up', () => 
     expect(out?.setsPerSession).toBeUndefined();
     expect(out?.spareLegs).toBeUndefined();
     expect(out?.focusPlaces).toBe(2);
-    // De eerste drie keer Meer blijven in hun volgorde; een onbekend niveau en een onbekende groep vallen weg.
-    expect(out?.forgePlan?.s1?.focus?.levels).toEqual({ rug: 'meer', armen: 'meer', kuit: 'meer' });
+    // Van de vier keer Meer blijven de eerste drie in FOCUS_ORDER (rug, borst, armen), met de sleutelvolgorde van de
+    // back-up; kuit valt weg. Een onbekend niveau en een onbekende groep vallen ook weg.
+    const levels = out?.forgePlan?.s1?.focus?.levels;
+    expect(levels).toEqual({ rug: 'meer', armen: 'meer', borst: 'meer' });
+    expect(Object.keys(levels ?? {})).toEqual(['rug', 'armen', 'borst']);
   });
 
   it('R7: een oude focus van precies één groep blijft zoals hij was, zonder niveaus', () => {

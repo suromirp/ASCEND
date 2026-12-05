@@ -657,13 +657,14 @@ const isLevel = (v: unknown): v is FocusLevel => typeof v === 'string' && (FOCUS
 // drie in de vaste volgorde (de rest valt weg). Leeg of geen record: undefined.
 export function cleanFocusLevels(raw: unknown): FocusLevels | undefined {
   if (!isRecord(raw)) return undefined;
+  // Meer: de eerste drie in de vaste volgorde (FOCUS_ORDER, dus rug voor borst), ook als de back-up ze anders zet.
+  const keep = new Set(FOCUS_LEVEL_GROUPS.filter((g) => raw[g] === 'meer').slice(0, MAX_FOCUS_MORE));
   const out: FocusLevels = {};
-  let more = 0;
-  // In de volgorde van de back-up, zodat heen en terug gelijk blijft (R8); focusPlan.ts rekent toch in groepsvolgorde.
+  // De sleutels in de volgorde van de back-up, zodat heen en terug gelijk blijft (R8); focusPlan.ts rekent toch in groepsvolgorde.
   for (const g of Object.keys(raw).filter((k): k is FocusLevelGroup => (FOCUS_LEVEL_GROUPS as readonly string[]).includes(k))) {
     const v = raw[g];
     if (!isLevel(v)) continue;
-    if (v === 'meer' && ++more > MAX_FOCUS_MORE) continue;
+    if (v === 'meer' && !keep.has(g)) continue;
     out[g] = v;
   }
   return Object.keys(out).length > 0 ? out : undefined;
