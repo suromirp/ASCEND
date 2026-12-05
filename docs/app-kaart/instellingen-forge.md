@@ -10,7 +10,7 @@ Kracht meerekenen
 [knop: Uitleg: Kracht meerekenen]
 [knop: Krachtblok]
 Krachtblok
-2 keer per week, week 1
+2 keer per week
 Voorstellen
 [knop: Eerst ophogen, Gewicht]
 Eerst ophogen
@@ -35,10 +35,10 @@ Vragen
 Slim of vast
 [knop: Uitleg: Slim of vast]
 Vast
-[knop: Waar train je kracht voor, Uiterlijk]
+[knop: Waar train je kracht voor, Spiermassa]
 Waar train je kracht voor
 [knop: Uitleg: Waar train je kracht voor]
-Uiterlijk
+Spiermassa
 In de sportschool
 [knop: Rusttimer, Geluid en trillen]
 Rusttimer
