@@ -238,7 +238,7 @@ export function migrateLongerForDrive(raw: { routeLongerForDrive?: unknown; rout
 // Krachtblok-wizard (fase 1): ook de vijf voorkeuren voor nadruk en herhalingen, en de niveaus in forgePlan[id].focus.levels.
 // Een oude back-up zonder die velden blijft gelijk; een kapotte waarde of een kapot niveau valt weg en telt.
 type ForgeSlimFields = Pick<StrengthSettings, (typeof FORGE_SLIM_KEYS)[number]> & { forgePlan?: Record<string, ForgePlanEntry>; budgetChanges?: BudgetChange[] };
-const FORGE_SLIM_KEYS = ['forgeMode', 'strengthAim', 'forgeWhenStuck', 'focusPlaces', 'setsPerSession', 'spareLegs', 'fewerPlacesWhenRunning', 'repsFollowAim'] as const;
+export const FORGE_SLIM_KEYS = ['forgeMode', 'strengthAim', 'forgeWhenStuck', 'focusPlaces', 'setsPerSession', 'spareLegs', 'fewerPlacesWhenRunning', 'repsFollowAim'] as const;
 // Alle velden die migrateForgeSlim schoonmaakt, voor backupClean.ts.
 export const FORGE_SLIM_FIELDS = [...FORGE_SLIM_KEYS, 'forgePlan', 'budgetChanges'] as const;
 export function migrateForgeSlim(raw: unknown): { value: ForgeSlimFields; skipped: number } {

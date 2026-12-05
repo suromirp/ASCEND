@@ -18,6 +18,7 @@ import { mergeJourneyState } from '../engine/journey';
 import { isHealthConnectWeight } from '../engine/bodyWeight';
 import type { WeightEntry } from '../models/metrics';
 import type { BackupDataCategory, CategoryAction, ImportMode, PlanPolicy, ImportConflict } from './backupTypes';
+import { FORGE_SLIM_KEYS } from './migrationsSettings';
 
 // --- category action support & defaults --------------------------------------
 
@@ -165,7 +166,6 @@ export function resolveListCategory<T extends Keyed>(
 // Lists that live inside AppSettings but are history, not preferences:
 // restoring settings must never drop a weigh-in or an illness episode the
 // device has and the backup doesn't. Union, the device's own record wins.
-const SLIM_PREFS = ['forgeMode', 'strengthAim', 'forgeWhenStuck', 'focusPlaces', 'setsPerSession', 'spareLegs', 'fewerPlacesWhenRunning', 'repsFollowAim'] as const;
 export function mergeSettingsHistory(current: AppSettings, incoming: Partial<AppSettings>): Partial<AppSettings> {
   const merged: Partial<AppSettings> = { ...incoming };
   // Volledig herstellen is de stand van de back-up (Lookout r9). Een oude back-up zonder Forge slim (geen
@@ -173,9 +173,9 @@ export function mergeSettingsHistory(current: AppSettings, incoming: Partial<App
   // terug op het advies (Vast, Uiterlijk, Tijd gaat voor). Heeft de back-up wel een strengthModel, dan geldt dat al als geheel.
   // Samenvoegen (keep_current) komt hier niet: dan blijft het huidige staan.
   // De voorkeuren van de Krachtblok-wizard (plekken, sets per training en de drie schakelaars) gaan net zo terug naar het advies.
-  if (!incoming.strengthModel && current.strengthModel && SLIM_PREFS.some((k) => current.strengthModel?.[k] !== undefined)) {
+  if (!incoming.strengthModel && current.strengthModel && FORGE_SLIM_KEYS.some((k) => current.strengthModel?.[k] !== undefined)) {
     const rest: Record<string, unknown> = { ...current.strengthModel };
-    for (const k of SLIM_PREFS) delete rest[k];
+    for (const k of FORGE_SLIM_KEYS) delete rest[k];
     merged.strengthModel = rest as typeof current.strengthModel;
   }
   if (incoming.weightEntries || current.weightEntries) {
