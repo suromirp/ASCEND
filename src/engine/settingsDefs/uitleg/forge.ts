@@ -450,7 +450,7 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
   },
   'forge-herhalingen-doel': {
     title: 'Herhalingen volgen je doel',
-    lead: 'Bij trainingen die de app samenstelt passen de herhalingen bij je doel.',
+    lead: 'Vanaf je volgende Krachtblok passen de herhalingen bij je doel, bij trainingen die de app samenstelt.',
     points: [
       { head: 'Aan', text: 'het advies: maximale kracht krijgt minder herhalingen op de grote oefeningen, spiermassa 6 tot 15.' },
       { head: 'Uit', text: 'de vaste herhalingen van nu.' },
