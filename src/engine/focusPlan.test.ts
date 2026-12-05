@@ -184,9 +184,15 @@ describe('van groep naar spier', () => {
     for (const m of ['side_delts', 'rear_delts', 'biceps', 'triceps', 'glutes'] as const) expect(low.targets[m], m).toBeGreaterThanOrEqual(4);
     const floor = plan({ days: 2, minutes: 75, levels: { rug: 'meer' } });
     for (const m of ['side_delts', 'rear_delts', 'biceps', 'triceps', 'glutes'] as const) expect(floor.targets[m], m).toBeGreaterThanOrEqual(4);
-    // Gemeld: de kuit op zijn bodem van 3 krijgt van geen grote oefening iets erbij en blijft 3. Hoger maken breekt
-    // het eerste voorbeeld uit 3.7 (47 van 48); de coördinator beslist.
+  });
+  it('R5 geldt niet voor de kuit: op de bodem blijft hij 3 en voorbeeld 1 uit 3.7 blijft 47 van 48', () => {
+    // De kuit krijgt van geen grote oefening iets erbij; hoger maken zou voorbeeld 1 op 48 van 48 zetten.
+    const floor = plan({ days: 2, minutes: 75, levels: { rug: 'meer' } });
+    expect(floor.groups.kuit).toBe(3);
     expect(floor.targets.calves).toBe(3);
+    const first = plan({ days: 3, minutes: 60, levels: { borst: 'meer' } });
+    expect(first.groups.kuit).toBe(3);
+    expect(first.total).toBe(47);
   });
   it('E1.16: Sterk voor de berg, rug op Meer 15 voor brede rug en bovenrug, schouders op Meer 9', () => {
     const p = plan({ aim: 'lopen_bergen', days: 4, minutes: 75, levels: { rug: 'meer', schouders: 'meer' } });

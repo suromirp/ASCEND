@@ -67,6 +67,9 @@ const LEVEL_SETS: Record<StrengthAim, Partial<Record<PlanGroup, LevelSets>>> = {
 };
 
 // De bodem als Normaal zakt (3.4, stap 1): grote groepen 6, schouders 4, armen, bil en kuit 3; de romp 2.
+// R5 (minstens 4 met de halve sets erbij) geldt niet voor de kuit: die krijgt van geen grote oefening iets erbij en
+// blijft op zijn bodem van 3. Hoger maken breekt voorbeeld 1 uit 3.7 (47 van 48 wordt 48 van 48). Besluit
+// 2026-12-05-krachtblok-fase-1-invulling.md; terug te draaien door FLOOR.kuit op 4 te zetten.
 const FLOOR: Record<PlanGroup, number> = { rug: 6, borst: 6, benen: 6, schouders: 4, armen: 3, bil: 3, kuit: 3, romp: 2 };
 // Stap 2: Meer zakt tot 12 bij de grote groepen, de kleine naar verhouding (12 van 15).
 const MORE_FLOOR_RATIO = 12 / 15;
