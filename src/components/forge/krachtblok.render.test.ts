@@ -97,7 +97,8 @@ describe('het hoofdblad', () => {
   it('17. Slim: de rij Doel en de rij Focus', () => {
     const out = main(world([strategy()], { forgeMode: 'slim', strengthAim: 'kracht' }));
     expect(out).toContain('>Doel<');
-    expect(out).toContain('>Kracht<');
+    // Krachtblok-wizard E1.1: het label van 'kracht' is nu Maximale kracht.
+    expect(out).toContain('>Maximale kracht<');
     expect(out).toContain('>Focus<');
     expect(out).not.toContain('Focus telt alleen bij Slim.');
   });

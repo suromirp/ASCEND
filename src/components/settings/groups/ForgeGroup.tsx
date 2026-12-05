@@ -137,6 +137,11 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
           <SummaryRow id="forge-bereik" title="Bereik verbreden" facts={facts} onChange={(on) => save({ widenRange: on })} />
           <SummaryRow id="forge-schatting" title="Sets die meetellen" facts={facts} onClick={() => setInner('forge-schatting')} />
           <SummaryRow id="forge-leren" title="Gewichten van toestellen" facts={facts} onClick={() => setInner('forge-leren')} />
+          <SummaryRow id="forge-plekken" title="Plekken voor nadruk" facts={facts} onClick={() => setInner('forge-plekken')} />
+          <SummaryRow id="forge-sets-per-training" title="Sets per training" facts={facts} onClick={() => setInner('forge-sets-per-training')} />
+          <SummaryRow id="forge-benen-sparen" title="Benen sparen bij veel lopen" facts={facts} onChange={(on) => save({ spareLegs: on })} />
+          <SummaryRow id="forge-minder-nadruk" title="Minder nadruk bij veel lopen" facts={facts} onChange={(on) => save({ fewerPlacesWhenRunning: on })} />
+          <SummaryRow id="forge-herhalingen-doel" title="Herhalingen volgen je doel" facts={facts} onChange={(on) => save({ repsFollowAim: on })} />
         </BundleSheet>
       )}
       {sheet === 'bundel-invullen' && (
@@ -219,7 +224,9 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       )}
       {inner === 'forge-volume' && <ChoiceFromDef def={CHOICES.rustvolume} value={s.restVolume} onPick={(v) => save({ restVolume: v })} onClose={closeInner} />}
       {inner === 'forge-signaal' && <ChoiceFromDef def={CHOICES.restsignaal} value={s.restAlert} onPick={(v) => save({ restAlert: v })} onClose={closeInner} />}
-      {inner === 'forge-leren' && <ChoiceFromDef def={CHOICES.forgeLeren} value={s.stackWeights} onPick={(v) => save({ stackWeights: v })} onClose={closeInner} />}
+      {inner === 'forge-plekken' && <ChoiceFromDef def={CHOICES.plekkenNadruk} value={s.focusPlaces} onPick={(v) => save({ focusPlaces: v })} onClose={closeInner} />}
+      {inner === 'forge-sets-per-training' && <ChoiceFromDef def={CHOICES.setsPerTraining} value={s.setsPerSession as 12 | 14 | 16 | 18 | 20} onPick={(v) => save({ setsPerSession: v })} onClose={closeInner} />}
+      {inner === 'forge-leren' &&<ChoiceFromDef def={CHOICES.forgeLeren} value={s.stackWeights} onPick={(v) => save({ stackWeights: v })} onClose={closeInner} />}
       {inner === 'opwarm-gereedschap' && <WarmupGearSheet onClose={closeInner} />}
       {inner === 'opwarm-timer' && <ChoiceFromDef def={CHOICES.opwarmTimer} value={s.warmupTimer} onPick={(v) => save({ warmupTimer: v })} onClose={closeInner} />}
       {inner === 'forge-dumbbells' && <ChoiceFromDef def={CHOICES.dumbbellLog} value={s.dumbbellLog} onPick={(v) => save({ dumbbellLog: v })} onClose={closeInner} />}

@@ -9,7 +9,8 @@ import { aimTargets, blockShape, focusOn, slimBudgetFor, slimMaxima, slimTargets
 import { capLineFor, capRemovedFor, capSlots, prescribedSets, setsOf } from './forgeTimeCap';
 import { BUDGET_ADVICE, TARGET_MUSCLES, referenceTargets, sessionValue, trimByBudget, type Budget } from './muscleBudget';
 import type { ProgramExercise, StoredStrengthProgram } from './strengthProgramStore';
-import type { StrengthSettings } from './strengthSettings';
+import { normalizeStrengthSettings, type StrengthSettings } from './strengthSettings';
+import { FORGE_CHOICES } from './settingsDefs/forge';
 import { exercisesForVariant } from './substitutions';
 
 // Forge slim stap 3 (docs/visie forge slim §11 en §14): inkorten op vulgraad binnen je eigen grens, alleen bij Slim.
@@ -392,5 +393,23 @@ describe('Krachtblok-wizard: het doel per spier bij Slim en Vast (aimTargets)', 
     expect(blockShape({ sessionsPerWeek: 2, sessionTemplateIds: ['a', 'b', 'c'] }, t)).toEqual({ days: 2, minutes: 68 });
     expect(blockShape({ sessionsPerWeek: 2, sessionTemplateIds: ['x'] }, t)).toEqual({ days: 2, minutes: 60 });
     expect(blockShape(undefined, t)).toBeUndefined();
+  });
+});
+
+describe('Krachtblok-wizard E1.1: nieuwe labels, dezelfde opgeslagen waarden', () => {
+  it('een back-up met uiterlijk heet Spiermassa en houdt dezelfde doelen per spier', () => {
+    const model = normalizeStrengthSettings({ forgeMode: 'slim', strengthAim: 'uiterlijk' });
+    expect(model?.strengthAim).toBe('uiterlijk');
+    expect(FORGE_CHOICES.krachtDoel.options.find((o) => o.value === model?.strengthAim)?.label).toBe('Spiermassa');
+    expect(aimTargets({ model, date: '2026-12-09' })).toEqual(referenceTargets());
+  });
+
+  it('de vier labels horen bij de vier opgeslagen waarden', () => {
+    expect(FORGE_CHOICES.krachtDoel.options.map((o) => [o.value, o.label])).toEqual([
+      ['uiterlijk', 'Spiermassa'],
+      ['kracht', 'Maximale kracht'],
+      ['lopen_bergen', 'Sterk voor de berg'],
+      ['fitheid', 'Algemene fitheid'],
+    ]);
   });
 });
