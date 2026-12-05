@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PHASE_BERG } from './programLayout';
 import { FOCUS_ORDER } from './focusAdvice';
-import { focusPlaces, focusPlan, focusVerdict, ownTargets, type FocusPlanInput } from './focusPlan';
+import { focusDayKinds, focusPlaces, focusPlan, focusVerdict, ownTargets, regionCapacity, UPPER_HEAVY_FOUR, type FocusPlanInput } from './focusPlan';
 import { slimTargets } from './forgeSlim';
 import { FOCUS_LEVEL_GROUPS, type BudgetChange } from './strengthSettings';
 
@@ -48,6 +48,74 @@ describe('E1.6: de vier voorbeelden uit 3.7', () => {
     expect(p.total).toBe(51);
     // Benen op Meer staat uit.
     expect(plan({ aim: 'lopen_bergen', days: 4, minutes: 60, legHeavyDays: 2, levels: { rug: 'meer', benen: 'meer' } }).refused.map((r) => [r.group, r.reason])).toEqual([['benen', 'lopen']]);
+  });
+});
+
+// Fase 2b (docs/beslissingen/2026-12-05-krachtblok-fase-2b-capaciteit.md): de ruimte per streek uit de dagsoorten.
+describe('E1.6 met dagsoorten: de vier voorbeelden met de opzet die de week kiest', () => {
+  const withKinds = (input: Partial<FocusPlanInput> & Pick<FocusPlanInput, 'days' | 'minutes'>) => {
+    const full: FocusPlanInput = { aim: 'uiterlijk', levels: {}, ...input };
+    return focusPlan({ ...full, dayKinds: focusDayKinds(full) });
+  };
+
+  it('voorbeeld 1, 3 en 4 zijn gelijk aan 3.7, met en zonder dagsoorten', () => {
+    const cases: (Partial<FocusPlanInput> & Pick<FocusPlanInput, 'days' | 'minutes'>)[] = [
+      { days: 3, minutes: 60, levels: { borst: 'meer' } },
+      { days: 5, minutes: 60, levels: { borst: 'meer', rug: 'meer', benen: 'meer' } },
+      { aim: 'lopen_bergen', days: 4, minutes: 60, legHeavyDays: 2, levels: { rug: 'meer' } },
+    ];
+    for (const input of cases) {
+      const a = withKinds(input);
+      const b = plan(input);
+      expect(a.groups, JSON.stringify(input)).toEqual(b.groups);
+      expect(a.refused).toEqual(b.refused);
+    }
+    expect(focusDayKinds({ aim: 'lopen_bergen', days: 4, minutes: 60, legHeavyDays: 2, levels: { rug: 'meer' } })).toEqual(['boven', 'onder', 'boven', 'onder_licht']);
+  });
+
+  it('voorbeeld 2: Automatisch kiest boven, onder, boven, zonder benen, en dan gelden de waarden van 3.7', () => {
+    const input: FocusPlanInput = { aim: 'uiterlijk', days: 4, minutes: 60, levels: { rug: 'meer', borst: 'meer', armen: 'meer' } };
+    expect(focusDayKinds(input)).toEqual([...UPPER_HEAVY_FOUR]);
+    const p = withKinds(input);
+    expect(p.groups).toEqual({ rug: 15, borst: 15, schouders: 6, armen: 6, benen: 10, bil: 4, kuit: 4 });
+    expect(p.regions).toEqual({ upper: 48, lower: 16 });
+    expect(p.refused).toEqual([]);
+    expect(p.lowered).toEqual([]);
+  });
+
+  it('voorbeeld 2 met boven en onder gekozen: rug en borst zakken naar 12, armen op Meer valt af met de reden', () => {
+    const p = plan({ days: 4, minutes: 60, levels: { rug: 'meer', borst: 'meer', armen: 'meer' }, dayKinds: ['boven', 'onder', 'boven', 'onder'] });
+    expect(p.regions).toEqual({ upper: 32, lower: 32 });
+    expect(p.groups).toEqual({ rug: 12, borst: 12, schouders: 4, armen: 3, benen: 10, bil: 4, kuit: 4 });
+    expect(p.levels.armen).toBe('normaal');
+    expect(p.used).toBe(2);
+    expect(p.refused).toEqual([{ group: 'armen', reason: 'past_niet', text: 'Geen plek meer: armen op Meer past niet in 2 trainingen voor je bovenlichaam.' }]);
+    expect(p.fits).toBe(true);
+    expect(focusDayKinds({ aim: 'uiterlijk', days: 4, minutes: 60, levels: { rug: 'meer', borst: 'meer', armen: 'meer' }, layout: 'upper_lower' })).toEqual(['boven', 'onder', 'boven', 'onder']);
+  });
+
+  it('alleen het bovenlichaam zakt; benen, bil en kuit blijven staan', () => {
+    const p = plan({ days: 4, minutes: 60, levels: { rug: 'meer', borst: 'meer' }, dayKinds: ['boven', 'onder', 'boven', 'onder'] });
+    expect(p.groups).toMatchObject({ benen: 10, bil: 4, kuit: 4 });
+    expect(p.lowered.every((g) => ['rug', 'borst', 'schouders', 'armen'].includes(g))).toBe(true);
+  });
+
+  it('Automatisch wisselt niet als benen en bil niet op één dag passen, en nooit zonder niveaus', () => {
+    expect(focusDayKinds({ aim: 'uiterlijk', days: 4, minutes: 60, levels: { rug: 'meer', borst: 'meer', benen: 'meer' } })).toEqual(['boven', 'onder', 'boven', 'onder']);
+    expect(focusDayKinds({ aim: 'uiterlijk', days: 4, minutes: 60, levels: {} })).toEqual(['boven', 'onder', 'boven', 'onder']);
+    expect(focusDayKinds({ aim: 'uiterlijk', days: 3, minutes: 60, levels: { rug: 'meer' } })).toEqual(['heel_zwaar', 'heel_zwaar', 'heel_zwaar']);
+  });
+
+  it('heel lichaam: de streken hebben de ruimte van de week, dus niets verandert', () => {
+    const input = { days: 3, minutes: 45, levels: { rug: 'meer' as const } };
+    const a = plan({ ...input, dayKinds: ['heel_zwaar', 'heel_zwaar', 'heel_zwaar'] });
+    expect(a.regions).toEqual({ upper: 36, lower: 36 });
+    expect(a.groups).toEqual(plan(input).groups);
+  });
+
+  it('regionCapacity telt de dagen per streek keer de sets per training', () => {
+    expect(regionCapacity(['boven', 'onder', 'boven', 'onder_licht', 'zonder_benen'], 75)).toEqual({ upper: 60, lower: 40 });
+    expect(regionCapacity(['heel_zwaar', 'heel_zonder_benen'], 60)).toEqual({ upper: 32, lower: 16 });
   });
 });
 

@@ -11,6 +11,7 @@
 // schrijft niets: een keuze voor de planning gaat altijd via een voorstel met Akkoord.
 
 import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
+import { layoutKinds, regionDays, type BlockLayout, type DayKind } from './blockLayout';
 import { FOCUS_LABEL, focusAllowed } from './focusAdvice';
 import { slimMaxima, slimTargets } from './aimBudget';
 import { BUDGET_ADVICE, legsForRunLoad, type Budget } from './muscleBudget';
@@ -101,6 +102,9 @@ export interface FocusPlanInput {
   fewerPlacesWhenRunning?: boolean;
   // Eigen doelen per spier uit Week per spier (ownTargets); die gaan voor het niveau (E1.14).
   own?: Partial<Record<MuscleGroup, number>>;
+  // De dagsoorten van de opzet (blockLayout.ts#layoutKinds). Met: het bovenlichaam past alleen op de dagen die het
+  // bovenlichaam trainen en benen en bil alleen op de dagen met benen (fase 2b). Zonder: alleen de ruimte van de week.
+  dayKinds?: readonly DayKind[];
 }
 
 export interface FocusPlan {
@@ -111,6 +115,8 @@ export interface FocusPlan {
   places: number;
   used: number;
   capacity: number;
+  // Met dagsoorten: de ruimte voor het bovenlichaam (rug, borst, schouders, armen) en voor benen en bil.
+  regions?: { upper: number; lower: number };
   total: number;
   refused: { group: PlanGroup; reason: FocusRefusal; text: string }[];
   // Groepen onder de waarde van hun niveau, in de vaste volgorde.
@@ -126,6 +132,20 @@ export interface FocusPlan {
 const groupsOf = (aim: StrengthAim): PlanGroup[] => FOCUS_LEVEL_GROUPS.filter((g) => LEVEL_SETS[aim][g] !== undefined);
 const labelOf = (g: PlanGroup): string => (g === 'romp' ? 'Romp' : FOCUS_LABEL[g]);
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
+
+// Fase 2b (docs/beslissingen/2026-12-05-krachtblok-fase-2b-capaciteit.md): de streken met hun eigen ruimte. Kuit en
+// romp passen op elke dag en tellen alleen in de ruimte van de week.
+const UPPER_GROUPS: ReadonlySet<PlanGroup> = new Set(['rug', 'borst', 'schouders', 'armen']);
+const LOWER_GROUPS: ReadonlySet<PlanGroup> = new Set(['benen', 'bil']);
+type Region = 'upper' | 'lower';
+const REGION_WORDS: Record<Region, string> = { upper: 'je bovenlichaam', lower: 'je benen' };
+
+// De ruimte per streek: het aantal dagen dat de streek traint keer de sets die in een training passen.
+export function regionCapacity(kinds: readonly DayKind[], minutes: number, setsPerSession = SETS_PER_SESSION_ADVICE): { upper: number; lower: number } {
+  const per = focusCapacity(1, minutes, setsPerSession);
+  const d = regionDays(kinds);
+  return { upper: d.upper * per, lower: d.lower * per };
+}
 
 export function focusCapacity(days: number, minutes: number, setsPerSession = SETS_PER_SESSION_ADVICE): number {
   const n = Math.max(0, Math.round(days));
@@ -184,16 +204,20 @@ export function focusPlan(input: FocusPlanInput): FocusPlan {
   const aim = input.aim;
   const groups = groupsOf(aim);
   const capacity = focusCapacity(input.days, input.minutes, input.setsPerSession);
+  const regions = input.dayKinds ? regionCapacity(input.dayKinds, input.minutes, input.setsPerSession) : undefined;
   const places = focusPlaces(input);
   const legLoad = (input.legHeavyDays ?? 0) >= RUN_LOAD_DAYS;
   const days = Math.max(0, Math.round(input.days));
   const where = `${days} ${days === 1 ? 'training' : 'trainingen'} van ${Math.round(input.minutes)} minuten`;
   const refused: FocusPlan['refused'] = [];
-  const refuse = (group: PlanGroup, reason: FocusRefusal) => {
+  const refuse = (group: PlanGroup, reason: FocusRefusal, region?: Region) => {
+    const regionDaysOf = region && input.dayKinds ? regionDays(input.dayKinds)[region] : 0;
     const text = {
       te_veel: 'Hoogstens drie groepen op Meer.',
       geen_plek: `Geen plek meer: ${plural(places, 'plek', 'plekken')} bij ${where}.`,
-      past_niet: `Geen plek meer: ${lower(labelOf(group))} op Meer past niet in ${where}.`,
+      past_niet: region
+        ? `Geen plek meer: ${lower(labelOf(group))} op Meer past niet in ${plural(regionDaysOf, 'training', 'trainingen')} voor ${REGION_WORDS[region]}.`
+        : `Geen plek meer: ${lower(labelOf(group))} op Meer past niet in ${where}.`,
       fase: `${labelOf(group)} op Meer past niet in deze fase van je doel.`,
       lopen: `${labelOf(group)} op Meer niet bij twee of meer zware loopdagen in de week.`,
       geen_onderhouden: `${labelOf(group)} heeft geen Onderhouden.`,
@@ -247,11 +271,23 @@ export function focusPlan(input: FocusPlanInput): FocusPlan {
   let fits = false;
   for (;;) {
     values = Object.fromEntries(groups.map((g) => [g, startValue(g)]));
-    const total = () => groups.reduce((n, g) => n + (values[g] ?? 0), 0);
+    const sumOf = (who: (g: PlanGroup) => boolean) => groups.reduce((n, g) => n + (who(g) ? values[g] ?? 0 : 0), 0);
+    // Welke ruimte te vol is: de week, het bovenlichaam of benen en bil (fase 2b). Een groep in een te volle ruimte
+    // staat onder druk en zakt; de andere groepen blijven staan.
+    const overWeek = () => sumOf(() => true) > capacity;
+    const overRegion = (r: Region) => regions !== undefined && sumOf((g) => (r === 'upper' ? UPPER_GROUPS : LOWER_GROUPS).has(g)) > regions[r];
+    const over = () => overWeek() || overRegion('upper') || overRegion('lower');
+    const pressed = (): ((g: PlanGroup) => boolean) => {
+      const week = overWeek();
+      const upper = overRegion('upper');
+      const lowerBody = overRegion('lower');
+      return (g) => week || (upper && UPPER_GROUPS.has(g)) || (lowerBody && LOWER_GROUPS.has(g));
+    };
     const round = (who: (g: PlanGroup) => boolean, floor: (g: PlanGroup) => number): boolean => {
+      const press = pressed();
       let moved = false;
       for (const g of groups) {
-        if (!who(g) || values[g]! <= floor(g)) continue;
+        if (!who(g) || !press(g) || values[g]! <= floor(g)) continue;
         values[g] = values[g]! - 1;
         moved = true;
       }
@@ -262,21 +298,24 @@ export function focusPlan(input: FocusPlanInput): FocusPlan {
     const normalFloor = (g: PlanGroup) => Math.min(FLOOR[g], startValue(g));
     const moreFloor = (g: PlanGroup) => Math.max(LEVEL_SETS[aim][g]!.normaal, Math.round(LEVEL_SETS[aim][g]!.meer! * MORE_FLOOR_RATIO));
     const keepFloor = (g: PlanGroup) => Math.min(LEVEL_SETS[aim][g]!.onderhouden ?? FLOOR[g], startValue(g));
-    while (total() > capacity && round(normal, normalFloor));
-    while (total() > capacity && more.length > 0 && round(isMore, moreFloor));
-    if (total() > capacity && more.length > 0) {
-      // 3. Ook met Meer op 12 past het niet: de laatste op Meer valt af, met de reden.
-      const g = more.pop()!;
-      refuse(g, 'past_niet');
-      levels[g] = 'normaal';
+    while (over() && round(normal, normalFloor));
+    while (over() && more.length > 0 && round(isMore, moreFloor));
+    const press = pressed();
+    const last = [...more].reverse().find((g) => press(g));
+    if (over() && last !== undefined) {
+      // 3. Ook met Meer op 12 past het niet: de laatste op Meer in de te volle ruimte valt af, met de reden.
+      more.splice(more.indexOf(last), 1);
+      const region: Region | undefined = overWeek() ? undefined : UPPER_GROUPS.has(last) ? 'upper' : 'lower';
+      refuse(last, 'past_niet', region);
+      levels[last] = 'normaal';
       continue;
     }
-    if (total() > capacity) {
+    if (over()) {
       // 4. Zonder Meer past het nog niet: verder naar Onderhouden.
       holding = true;
-      while (total() > capacity && round(normal, keepFloor));
+      while (over() && round(normal, keepFloor));
     }
-    fits = total() <= capacity;
+    fits = !over();
     break;
   }
 
@@ -288,6 +327,7 @@ export function focusPlan(input: FocusPlanInput): FocusPlan {
     places,
     used: placesUsed(more),
     capacity,
+    ...(regions ? { regions } : {}),
     total,
     refused,
     lowered,
@@ -296,6 +336,22 @@ export function focusPlan(input: FocusPlanInput): FocusPlan {
     fits,
     targets: targetsFromGroups(aim, values, input),
   };
+}
+
+// De dagsoorten waarmee focusPlan rekent (fase 2b): die van de opzet (blockLayout.ts#layoutKinds). Bij Automatisch en
+// 4 trainingen met niveaus: past het bovenlichaam niet op twee bovendagen (een groep zakt of een Meer valt af) en met
+// boven, onder, boven, zonder benen wel helemaal, dan kiest dit die opzet. Zonder niveaus nooit (E2.1).
+export const UPPER_HEAVY_FOUR: readonly DayKind[] = ['boven', 'onder', 'boven', 'zonder_benen'];
+export function focusDayKinds(input: Omit<FocusPlanInput, 'dayKinds'> & { layout?: BlockLayout }, r = input.legHeavyDays ?? 0): DayKind[] {
+  const kinds = layoutKinds(input.layout, input.days, r, input.aim);
+  const auto = input.layout === undefined || input.layout === 'auto';
+  if (!auto || Math.round(input.days) !== 4 || Object.keys(input.levels).length === 0) return kinds;
+  // `layout` gaat mee in de invoer; focusPlan kijkt er niet naar.
+  const rest: FocusPlanInput = input;
+  const upperShort = (p: FocusPlan) => p.lowered.some((g) => UPPER_GROUPS.has(g)) || p.refused.some((x) => x.reason === 'past_niet' && UPPER_GROUPS.has(x.group));
+  if (!upperShort(focusPlan({ ...rest, dayKinds: kinds }))) return kinds;
+  const alt = focusPlan({ ...rest, dayKinds: UPPER_HEAVY_FOUR });
+  return alt.fits && alt.lowered.length === 0 && !alt.refused.some((x) => x.reason === 'past_niet') ? [...UPPER_HEAVY_FOUR] : kinds;
 }
 
 // Van directe sets per groep naar een doel per spier:

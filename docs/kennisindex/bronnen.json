@@ -5768,6 +5768,16 @@
     "docs/beslissingen/2026-12-04-krachtblok-feitregel.md"
    ]
   },
+  "docs/beslissingen/2026-12-05-krachtblok-fase-2b-capaciteit.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "focusPlan rekent de ruimte ook per streek uit de dagsoorten van de opzet (bovenlichaam op boven-, heel- en zonder-benen-dagen, benen en bil op onder- en heeldagen); Automatisch kiest bij 4 keer met zwaar bovenlichaam boven, onder, boven, zonder benen; voorbeeld 2 uit 3.7 haalt zo zijn sets, met boven en onder zakt Meer naar 12 en valt armen af.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-05-krachtblok-fase-2-invulling.md"
+   ]
+  },
   "docs/beslissingen/2026-12-05-krachtblok-fase-2-aanvulling.md": {
    "onderwerpen": [
     "forge"

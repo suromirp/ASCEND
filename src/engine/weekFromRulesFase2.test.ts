@@ -64,26 +64,39 @@ describe('E2.2: de geplande sets tegen de vier voorbeelden van 3.7', () => {
     expect(weekFromRules(EXAMPLES['voorbeeld 4']).plan!.groups).toEqual({ rug: 15, borst: 6, schouders: 6, armen: 4, benen: 8, bil: 4, kuit: 6, romp: 2 });
   });
 
-  it('voorbeeld 4 blijft per spier binnen 2', () => {
+  it('voorbeeld 2 en 4 blijven per spier binnen 2', () => {
+    expect(beyondTwo(EXAMPLES['voorbeeld 2'])).toEqual([]);
     expect(beyondTwo(EXAMPLES['voorbeeld 4'])).toEqual([]);
   });
 
-  // Bevinding (gemeld, zie docs/beslissingen/2026-12-05-krachtblok-fase-2-invulling.md): de regel is niet verbogen.
-  // Voorbeeld 1 en 3: de bil krijgt meer dan zijn doel, omdat beenpers en Bulgaarse split squat de bil als hoofdspier
-  // raken; dat is werk dat de benen toch doen, geen tekort. Voorbeeld 2: bij boven en onder in 4 keer 60 minuten
-  // past het bovenlichaam alleen op de twee bovendagen, terwijl de onderdagen tijd overhouden. De capaciteit van
-  // focusPlan (dagen keer sets per training) ziet dat niet; de week zegt het eerlijk met "meer past niet" (R15).
+  // Bevinding fase 2 (docs/beslissingen/2026-12-05-krachtblok-fase-2-invulling.md), opgelost in fase 2b
+  // (2026-12-05-krachtblok-fase-2b-capaciteit.md): focusPlan rekent de ruimte per streek uit de dagsoorten, en
+  // Automatisch kiest bij voorbeeld 2 boven, onder, boven, zonder benen. Voorbeeld 1 en 3: de bil krijgt meer dan zijn
+  // doel, omdat beenpers en Bulgaarse split squat de bil als hoofdspier raken; dat is werk dat de benen toch doen.
   it('de afwijkingen boven 2 zijn precies deze (verandert er een, dan opnieuw beoordelen)', () => {
     expect(beyondTwo(EXAMPLES['voorbeeld 1'])).toEqual(['glutes +2.5']);
     expect(beyondTwo(EXAMPLES['voorbeeld 3'])).toEqual(['glutes +5']);
-    expect(beyondTwo(EXAMPLES['voorbeeld 2'])).toEqual(['lats -5', 'upper_back -5', 'chest -5', 'biceps -3.5', 'triceps -3.5', 'glutes +2.5']);
-    const two = weekFromRules(EXAMPLES['voorbeeld 2']);
-    expect(two.short).toEqual(expect.arrayContaining(['chest', 'lats', 'upper_back']));
-    expect(two.notes.some((n) => n.includes('meer past niet'))).toBe(true);
+    expect(beyondTwo(EXAMPLES['voorbeeld 2'])).toEqual([]);
   });
 
-  it('nooit een tekort van meer dan 2 in voorbeeld 1, 3 en 4', () => {
-    for (const k of ['voorbeeld 1', 'voorbeeld 3', 'voorbeeld 4']) expect(beyondTwo(EXAMPLES[k]).filter((x) => x.includes('-')), k).toEqual([]);
+  it('voorbeeld 2: boven, onder, boven, zonder benen; rug, borst en armen halen hun doel', () => {
+    const two = weekFromRules(EXAMPLES['voorbeeld 2']);
+    expect(two.days.map((d) => d.kind).sort()).toEqual(['boven', 'boven', 'onder', 'zonder_benen']);
+    for (const m of ['lats', 'upper_back', 'chest', 'biceps', 'triceps', 'side_delts'] as const) expect(two.short, m).not.toContain(m);
+    expect(two.notes.filter((n) => n.includes('meer past niet'))).toEqual(['Je hamstrings komt op 9,3 van 10: meer past niet in deze week.']);
+    for (const d of two.days) expect(d.minutes).toBeLessThanOrEqual(60);
+  });
+
+  it('voorbeeld 2 met boven en onder gekozen: armen op Meer valt af in het plan, niet pas in de week', () => {
+    const two = weekFromRules({ ...EXAMPLES['voorbeeld 2'], layout: 'upper_lower' });
+    expect(two.days.map((d) => d.kind).sort()).toEqual(['boven', 'boven', 'onder', 'onder']);
+    expect(two.plan!.groups).toEqual({ rug: 12, borst: 12, schouders: 4, armen: 3, benen: 10, bil: 4, kuit: 4 });
+    expect(two.plan!.refused.map((r) => [r.group, r.reason])).toEqual([['armen', 'past_niet']]);
+    expect(beyondTwo({ ...EXAMPLES['voorbeeld 2'], layout: 'upper_lower' }).filter((x) => x.includes('-'))).toEqual([]);
+  });
+
+  it('nooit een tekort van meer dan 2 in de vier voorbeelden', () => {
+    for (const k of ['voorbeeld 1', 'voorbeeld 2', 'voorbeeld 3', 'voorbeeld 4']) expect(beyondTwo(EXAMPLES[k]).filter((x) => x.includes('-')), k).toEqual([]);
   });
 
   it('niveaus maken de focus overbodig: met levels telt `focus` niet mee', () => {

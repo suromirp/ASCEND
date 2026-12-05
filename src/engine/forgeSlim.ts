@@ -16,7 +16,8 @@ import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import { slimTargets } from './aimBudget';
 import { doneThisWeek, weekSoFarFor } from './budgetShadow';
 import { focusBlock } from './focusAdvice';
-import { focusPlan, ownTargets } from './focusPlan';
+import { asBlockLayout, type BlockLayout } from './blockLayout';
+import { focusDayKinds, focusPlan, ownTargets, type FocusPlanInput } from './focusPlan';
 import { legHeavyEnduranceDays } from './legLoad';
 import { BUDGET_ADVICE, type Budget } from './muscleBudget';
 import type { CapBudget } from './forgeTimeCap';
@@ -58,6 +59,9 @@ export interface BlockShape {
   days: number;
   minutes: number;
   phaseId?: string;
+  // De opzet uit `splitType` (fase 2b): focusPlan rekent de ruimte per streek uit de dagsoorten. Alleen een bekende
+  // opzet; anders rekent het blok als Automatisch.
+  layout?: BlockLayout;
 }
 // Zonder bekende vorm (uitleg waar het ontwerp open is): drie trainingen van een uur, het midden van de wizard.
 export const BLOCK_SHAPE_FALLBACK: BlockShape = { days: 3, minutes: 60 };
@@ -76,7 +80,7 @@ export interface BlockAt {
   date?: string;
 }
 
-type ShapeStrategy = Pick<StrengthProgramStrategy, 'sessionsPerWeek' | 'sessionTemplateIds' | 'minutesPerSession'>;
+type ShapeStrategy = Pick<StrengthProgramStrategy, 'sessionsPerWeek' | 'sessionTemplateIds' | 'minutesPerSession'> & Partial<Pick<StrengthProgramStrategy, 'splitType'>>;
 
 // Uit de strategie: het aantal trainingen; de minuten die het blok draagt (minutesPerSession), anders de gemiddelde
 // volle duur van de trainingen die de planner gebruikt; en met `at` de fase van je doel op die dag (focusPlan weigert
@@ -89,7 +93,8 @@ export function blockShape(strategy: ShapeStrategy | undefined, templates: reado
   const minutes = strategy.sessionTemplateIds.slice(0, days).map((id) => byId.get(id)?.durationVariants.full).filter((m): m is number => typeof m === 'number' && m > 0);
   const average = minutes.length > 0 ? Math.round(minutes.reduce((a, b) => a + b, 0) / minutes.length) : BLOCK_SHAPE_FALLBACK.minutes;
   const phaseId = at.program && at.date ? resolveProgramWeek(at.program, at.date)?.phase.id : undefined;
-  return { days, minutes: own ?? average, ...(phaseId ? { phaseId } : {}) };
+  const layout = asBlockLayout(strategy.splitType);
+  return { days, minutes: own ?? average, ...(phaseId ? { phaseId } : {}), ...(layout ? { layout } : {}) };
 }
 
 // Wat SlimWeek van de actieve strategie meekrijgt: de id (focus) en de vorm van het blok, met de fase op de dag. De
@@ -132,7 +137,7 @@ export function aimTargets(args: { model: StrengthSettings | undefined; date: st
   const focus = args.strategyId ? args.model?.forgePlan?.[args.strategyId]?.focus : undefined;
   if (focus?.levels && args.date >= focus.from) {
     const block = args.block ?? BLOCK_SHAPE_FALLBACK;
-    return focusPlan({
+    const input: FocusPlanInput = {
       aim: s.strengthAim,
       days: block.days,
       minutes: block.minutes,
@@ -144,7 +149,9 @@ export function aimTargets(args: { model: StrengthSettings | undefined; date: st
       spareLegs: s.spareLegs,
       fewerPlacesWhenRunning: s.fewerPlacesWhenRunning,
       own: ownTargets(args.model?.budgetChanges, focus.from),
-    }).targets;
+    };
+    // De dagsoorten zoals weekFromRules ze kiest (fase 2b), met de beenzware dagen als R.
+    return focusPlan({ ...input, dayKinds: focusDayKinds({ ...input, ...(block.layout ? { layout: block.layout } : {}) }) }).targets;
   }
   const old = args.oldFocus === false ? undefined : focusOn(args.model, args.strategyId, args.date);
   return slimTargets(s.strengthAim, { legHeavyDays, ...(old ? { focus: old } : {}) });
