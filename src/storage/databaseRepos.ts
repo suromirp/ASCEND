@@ -64,6 +64,9 @@ export const ProgramsRepo = {
 export const SessionTemplatesRepo = {
   getAll: () => getAll('sessionTemplates') as Promise<SessionTemplate[]>,
   put: (t: SessionTemplate) => put('sessionTemplates', t),
+  // Alleen voor het terugdraaien van een Akkoord dat halverwege mislukte (storage/krachtblokAccept.ts): een training
+  // die net gemaakt is en waar nog niets naar wijst.
+  delete: (id: string) => del('sessionTemplates', id),
 };
 
 // A week is derived, never stored on its own (CLAUDE.md): a session always
