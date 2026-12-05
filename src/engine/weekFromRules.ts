@@ -24,7 +24,7 @@ import { FOCUS_GROUPS, type FocusGroupId } from './focusAdvice';
 import { layoutKinds, type BlockLayout, type DayKind } from './blockLayout';
 import { focusDayKinds, focusPlan, type FocusPlan, type FocusPlanInput } from './focusPlan';
 import { slimMaxima, slimTargets } from './forgeSlim';
-import { setsText, spokenMuscle } from './forgeReasons';
+import { setsText, spokenMuscle, verb } from './forgeReasons';
 import { BUDGET_ADVICE, TARGET_MUSCLES, focusTargets, legsForRunLoad, type Budget } from './muscleBudget';
 import { weightOf } from './muscleVolume';
 import type { FocusLevelGroup, FocusLevels, FocusPlaces, StrengthAim } from './strengthSettings';
@@ -401,6 +401,18 @@ function toSlots(d: DayFill, focus: ReadonlySet<MuscleGroup>, weekday: number, a
   });
 }
 
+// Met niveaus kiest focusPlan.ts#focusDayKinds de dagsoorten (fase 2b); zonder blijft het de opzet (E2.1).
+function kindsFor(input: WeekRulesInput, r: number): DayKind[] {
+  return input.levels ? focusDayKinds({ ...planInput(input, r), ...(input.layout ? { layout: input.layout } : {}) }, r) : layoutKinds(input.layout, input.days, r, input.aim);
+}
+
+// De dagsoorten die de week kiest voor ze op weekdagen komen (en voor een zware beendag licht wordt): de opzet die
+// Akkoord opslaat (krachtblokDraft.ts#resolveLayout), zodat Automatisch niet opnieuw rekent.
+export function resolvedKinds(input: WeekRulesInput): DayKind[] {
+  const runs = [...(input.runs ?? [])].filter((x) => Number.isInteger(x.weekday) && x.weekday >= 0 && x.weekday <= 6);
+  return kindsFor(input, legHeavyRunDays(runs));
+}
+
 // De hele week uit regels.
 export function weekFromRules(input: WeekRulesInput): WeekFromRules {
   const runs = [...(input.runs ?? [])].filter((x) => Number.isInteger(x.weekday) && x.weekday >= 0 && x.weekday <= 6);
@@ -410,8 +422,7 @@ export function weekFromRules(input: WeekRulesInput): WeekFromRules {
   const notes: string[] = [];
   if (input.days > 5) notes.push('Meer dan 5 krachtdagen: deze week rekent met 5.');
 
-  // Met niveaus kiest focusPlan.ts#focusDayKinds de dagsoorten (fase 2b); zonder blijft het de opzet (E2.1).
-  let kinds = input.levels ? focusDayKinds({ ...planInput(input, r), ...(input.layout ? { layout: input.layout } : {}) }, r) : layoutKinds(input.layout, input.days, r, input.aim);
+  let kinds = kindsFor(input, r);
   let placed = placeDays(kinds, runs, input.weekdays);
   // Geen plek voor een zware beendag: van achteren af wordt er één licht, tot het past.
   while (!placed) {
@@ -458,7 +469,7 @@ export function weekFromRules(input: WeekRulesInput): WeekFromRules {
     return { muscle: m, done, target: targets[m], minimum: targets[m] > 0 ? Math.min(BUDGET_ADVICE.minimum, targets[m]) : 0, text: `${setsText(done)}/${setsText(targets[m])}` };
   });
   const short = MUSCLE_GROUPS.filter((m) => targets[m] > 0 && week[m] < targets[m] - EPS);
-  for (const m of short.slice(0, 3)) notes.push(`Je ${spokenMuscle(m)} komt op ${setsText(week[m])} van ${setsText(targets[m])}: meer past niet in deze week.`);
+  for (const m of short.slice(0, 3)) notes.push(`Je ${spokenMuscle(m)} ${verb(m, 'komt', 'komen')} op ${setsText(week[m])} van ${setsText(targets[m])}: meer past niet in deze week.`);
   return { days, r, targets, week, lines, short, notes, evidence: WEEK_RULES_EVIDENCE, ...(plan ? { plan } : {}) };
 }
 

@@ -32,3 +32,20 @@ Tot 20
 Gewichten van toestellen
 [knop: Uitleg: Gewichten van toestellen]
 Geleerd
+[knop: Plekken voor nadruk, Automatisch]
+Plekken voor nadruk
+[knop: Uitleg: Plekken voor nadruk]
+Automatisch
+[knop: Sets per training, 16]
+Sets per training
+[knop: Uitleg: Sets per training]
+16
+[knop: Benen sparen bij veel lopen]
+Benen sparen bij veel lopen
+[knop: Uitleg: Benen sparen bij veel lopen]
+[knop: Minder nadruk bij veel lopen]
+Minder nadruk bij veel lopen
+[knop: Uitleg: Minder nadruk bij veel lopen]
+[knop: Herhalingen volgen je doel]
+Herhalingen volgen je doel
+[knop: Uitleg: Herhalingen volgen je doel]

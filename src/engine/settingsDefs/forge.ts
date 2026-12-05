@@ -974,7 +974,7 @@ export const FORGE: SettingDef[] = [
     page: 'forge',
     place: { in: 'bundel-rekenmodel' },
     title: 'Herhalingen volgen je doel',
-    note: 'Bij trainingen die de app samenstelt passen de herhalingen bij je doel. Uit: de vaste herhalingen van nu.',
+    note: 'Vanaf je volgende Krachtblok passen de herhalingen bij je doel, bij trainingen die de app samenstelt. Uit: de vaste herhalingen van nu.',
     keywords: ['forge', 'herhalingen', 'reps', 'doel', 'bereik', 'zwaarder', 'krachtblok', 'rekenmodel'],
     help: true,
     showWhen: [B.forge, B.phase3],

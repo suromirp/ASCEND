@@ -7,8 +7,12 @@ import type { StrengthAim } from './strengthSettings';
 export type DayKind = 'heel_zwaar' | 'heel_licht' | 'heel_zonder_benen' | 'boven' | 'onder' | 'onder_licht' | 'zonder_benen';
 
 // De opzet van de week (Krachtblok-wizard 2.3 en 6.3, ook de waarde van `splitType`). Automatisch is dayKindsFor.
-export type BlockLayout = 'auto' | 'full_body' | 'upper_lower' | 'upper_lower_upper';
-const LAYOUTS: readonly BlockLayout[] = ['auto', 'full_body', 'upper_lower', 'upper_lower_upper'];
+// `upper_heavy` (boven, onder, boven, zonder benen) is geen keuze op de pagina maar de opzet die Automatisch bij 4
+// trainingen met zwaar bovenlichaam oplost (focusPlan.ts#focusDayKinds): Akkoord slaat die op, zodat het blok niet
+// bij elke berekening opnieuw kiest (besluit 2026-12-05-krachtblok-fase-3-invulling.md).
+export type BlockLayout = 'auto' | 'full_body' | 'upper_lower' | 'upper_lower_upper' | 'upper_heavy';
+const LAYOUTS: readonly BlockLayout[] = ['auto', 'full_body', 'upper_lower', 'upper_lower_upper', 'upper_heavy'];
+export const UPPER_HEAVY_FOUR: readonly DayKind[] = ['boven', 'onder', 'boven', 'zonder_benen'];
 
 // `splitType` uit de opslag is een vrije tekst; alleen een bekende opzet telt, de rest rekent als Automatisch.
 export const asBlockLayout = (value: unknown): BlockLayout | undefined => (LAYOUTS as readonly unknown[]).includes(value) ? (value as BlockLayout) : undefined;
@@ -39,7 +43,18 @@ export function layoutKinds(layout: BlockLayout | undefined, days: number, r: nu
   const n = Math.min(5, Math.max(2, Math.round(days)));
   if (n === 3 && layout === 'full_body') return ['heel_zwaar', 'heel_zwaar', 'heel_zwaar'];
   if (n === 3 && layout === 'upper_lower_upper') return ['boven', 'onder', 'boven'];
+  if (n === 4 && layout === 'upper_heavy') return [...UPPER_HEAVY_FOUR];
   return dayKindsFor(days, r, aim);
+}
+
+// De opzet die bij dagsoorten hoort, om op te slaan: een vaste opzet in plaats van Automatisch. De dagsoorten komen
+// uit layoutKinds of focusDayKinds (voor het licht maken van een zware beendag).
+export function layoutOfKinds(kinds: readonly DayKind[]): BlockLayout {
+  const n = Math.min(5, Math.max(2, kinds.length));
+  if (n === 2) return 'full_body';
+  if (n === 3) return kinds.every((k) => k === 'heel_zwaar') ? 'full_body' : 'upper_lower_upper';
+  if (n === 4 && kinds[3] === 'zonder_benen') return 'upper_heavy';
+  return 'upper_lower';
 }
 
 // Op welke dagsoorten een streek past (fase 2b, docs/beslissingen/2026-12-05-krachtblok-fase-2b-capaciteit.md):

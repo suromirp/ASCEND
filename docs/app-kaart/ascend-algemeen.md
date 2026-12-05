@@ -39,7 +39,7 @@ Eén ladder een stap hoger dan op 20 okt.
 
 --- kaart 3 ---
 [knop: Tochten]
-[knop: Kracht2 keer per week, week 1]
+[knop: Kracht2 keer per week]
 [knop: Wandeling plannen]
 
 --- kaart 4 ---
