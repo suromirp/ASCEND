@@ -21,14 +21,16 @@ import { MUSCLE_GROUPS, type Exercise, type MovementPattern, type MuscleGroup } 
 import type { ExercisePrescription } from '../models/training';
 import { aimPrescription, AIM_MAX_SETS, fixedReps, type RepsKind } from './aimPrescription';
 import { FOCUS_GROUPS, type FocusGroupId } from './focusAdvice';
-import { focusPlan, type FocusPlan } from './focusPlan';
+import { layoutKinds, type BlockLayout, type DayKind } from './blockLayout';
+import { focusDayKinds, focusPlan, type FocusPlan, type FocusPlanInput } from './focusPlan';
 import { slimMaxima, slimTargets } from './forgeSlim';
 import { setsText, spokenMuscle } from './forgeReasons';
 import { BUDGET_ADVICE, TARGET_MUSCLES, focusTargets, legsForRunLoad, type Budget } from './muscleBudget';
 import { weightOf } from './muscleVolume';
 import type { FocusLevelGroup, FocusLevels, FocusPlaces, StrengthAim } from './strengthSettings';
 
-export type DayKind = 'heel_zwaar' | 'heel_licht' | 'heel_zonder_benen' | 'boven' | 'onder' | 'onder_licht' | 'zonder_benen';
+// De dagsoorten en de opzet staan in blockLayout.ts (focusPlan.ts en forgeSlim.ts lezen ze ook); hier doorgegeven.
+export { dayKindsFor, layoutKinds, layoutsFor, type BlockLayout, type DayKind } from './blockLayout';
 // Een loop of tocht in de week. Alleen 'rustig' is niet beenzwaar.
 export type RunKind = 'lang' | 'interval' | 'heuvel' | 'afdalen' | 'tocht' | 'rustig';
 export interface RunDay {
@@ -62,9 +64,6 @@ export interface WeekRulesInput {
   // "Herhalingen volgen je doel" (aimPrescription.ts); zonder: de drie teksten van nu.
   repsFollowAim?: boolean;
 }
-
-// De opzet van de week (Krachtblok-wizard 2.3 en 6.3, ook de waarde van `splitType`). Automatisch is dayKindsFor.
-export type BlockLayout = 'auto' | 'full_body' | 'upper_lower' | 'upper_lower_upper';
 
 export interface RulesDay {
   weekday: number;
@@ -172,34 +171,6 @@ const TWICE_ABOVE = 12;
 
 const leggy = (k: RunKind) => k !== 'rustig';
 const emptyBudget = (): Budget => Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, 0])) as Budget;
-
-// 1. De indeling (paragraaf 6). Meer dan 5 dagen: 5 (de regel stopt bij "5 of meer").
-export function dayKindsFor(days: number, r: number, aim: StrengthAim): DayKind[] {
-  const n = Math.min(5, Math.max(2, Math.round(days)));
-  if (n === 2) return r >= 3 ? ['heel_zwaar', 'heel_zonder_benen'] : ['heel_zwaar', 'heel_licht'];
-  // Algemene fitheid: bij 3 dagen altijd heel lichaam (Krachtblok-wizard 5.3).
-  if (n === 3) return (r <= 1 && aim !== 'lopen_bergen') || aim === 'fitheid' ? ['heel_zwaar', 'heel_zwaar', 'heel_zwaar'] : ['boven', 'onder', 'boven'];
-  const fourth: DayKind = r >= 1 ? 'onder_licht' : 'onder';
-  if (n === 4) return ['boven', 'onder', 'boven', fourth];
-  return ['boven', 'onder', 'boven', fourth, 'zonder_benen'];
-}
-
-// De opzetten die bij een aantal trainingen passen (2.3): Automatisch, en bij 2 heel lichaam, bij 3 heel lichaam of
-// boven, onder, boven, bij 4 en 5 boven en onder. Precies de uitkomsten van dayKindsFor.
-export function layoutsFor(days: number): BlockLayout[] {
-  const n = Math.min(5, Math.max(2, Math.round(days)));
-  if (n === 2) return ['auto', 'full_body'];
-  if (n === 3) return ['auto', 'full_body', 'upper_lower_upper'];
-  return ['auto', 'upper_lower'];
-}
-
-// De dagsoorten bij een opzet. Een opzet die niet bij het aantal past rekent als Automatisch.
-export function layoutKinds(layout: BlockLayout | undefined, days: number, r: number, aim: StrengthAim): DayKind[] {
-  const n = Math.min(5, Math.max(2, Math.round(days)));
-  if (n === 3 && layout === 'full_body') return ['heel_zwaar', 'heel_zwaar', 'heel_zwaar'];
-  if (n === 3 && layout === 'upper_lower_upper') return ['boven', 'onder', 'boven'];
-  return dayKindsFor(days, r, aim);
-}
 
 // R: verschillende weekdagen met een beenzware loop of tocht.
 export const legHeavyRunDays = (runs: readonly RunDay[]): number => new Set(runs.filter((x) => leggy(x.kind)).map((x) => x.weekday)).size;
@@ -439,7 +410,8 @@ export function weekFromRules(input: WeekRulesInput): WeekFromRules {
   const notes: string[] = [];
   if (input.days > 5) notes.push('Meer dan 5 krachtdagen: deze week rekent met 5.');
 
-  let kinds = layoutKinds(input.layout, input.days, r, input.aim);
+  // Met niveaus kiest focusPlan.ts#focusDayKinds de dagsoorten (fase 2b); zonder blijft het de opzet (E2.1).
+  let kinds = input.levels ? focusDayKinds({ ...planInput(input, r), ...(input.layout ? { layout: input.layout } : {}) }, r) : layoutKinds(input.layout, input.days, r, input.aim);
   let placed = placeDays(kinds, runs, input.weekdays);
   // Geen plek voor een zware beendag: van achteren af wordt er één licht, tot het past.
   while (!placed) {
@@ -454,7 +426,7 @@ export function weekFromRules(input: WeekRulesInput): WeekFromRules {
   // Het doel: je doel van krachttraining met K1, dan focus (F2, F3) tegen wat er werkelijk past, begrensd op de
   // maxima, en K1 nog eens zodat focus de benen in een zware loopweek niet ophoogt. Met niveaus (fase 2) komt het doel
   // per spier uit focusPlan, dezelfde functie als Week per spier en Forge slim, en zijn de groepen op Meer de focus.
-  const plan = input.levels ? planOf(input, r) : undefined;
+  const plan = input.levels ? planOf(input, r, final.kinds) : undefined;
   const focusMuscles = plan ? moreMuscles(plan) : input.focus ? [...FOCUS_GROUPS[input.focus]] : [];
   const base = slimTargets(input.aim, { legHeavyDays: r });
   const max = slimMaxima(input.aim);
@@ -493,8 +465,13 @@ export function weekFromRules(input: WeekRulesInput): WeekFromRules {
 // De spieren van een groep uit de nadruk; de romp is de spier core.
 export const groupMuscles = (g: FocusLevelGroup): readonly MuscleGroup[] => (g === 'romp' ? ['core'] : FOCUS_GROUPS[g]);
 
-function planOf(input: WeekRulesInput, r: number): FocusPlan {
-  return focusPlan({
+// De dagsoorten gaan mee (fase 2b): het bovenlichaam past alleen op de dagen die het bovenlichaam trainen.
+function planOf(input: WeekRulesInput, r: number, kinds: readonly DayKind[]): FocusPlan {
+  return focusPlan({ ...planInput(input, r), dayKinds: kinds });
+}
+
+function planInput(input: WeekRulesInput, r: number): FocusPlanInput {
+  return {
     aim: input.aim,
     days: input.days,
     minutes: input.minutes,
@@ -506,7 +483,7 @@ function planOf(input: WeekRulesInput, r: number): FocusPlan {
     ...(input.spareLegs !== undefined ? { spareLegs: input.spareLegs } : {}),
     ...(input.fewerPlacesWhenRunning !== undefined ? { fewerPlacesWhenRunning: input.fewerPlacesWhenRunning } : {}),
     ...(input.own ? { own: input.own } : {}),
-  });
+  };
 }
 
 // De spieren van de groepen die echt op Meer staan (een geweigerde keuze staat op Normaal).

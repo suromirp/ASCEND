@@ -14,6 +14,7 @@ import type { ProgramExercise, StoredStrengthProgram } from './strengthProgramSt
 import { normalizeStrengthSettings, type StrengthSettings } from './strengthSettings';
 import { FORGE_CHOICES } from './settingsDefs/forge';
 import { exercisesForVariant } from './substitutions';
+import { weekFromRules } from './weekFromRules';
 
 // Forge slim stap 3 (docs/visie forge slim §11 en §14): inkorten op vulgraad binnen je eigen grens, alleen bij Slim.
 // Nagemaakte data: het standaardprogramma en een nagemaakt geïmporteerd programma.
@@ -457,6 +458,21 @@ describe('Krachtblok-wizard fase 2: één bron voor de week-invoer van aimTarget
     // Drie beenzware dagen: de beenregel zet de benen op 6, ook bij Vast (Week per spier).
     expect(targets.quadriceps).toBe(6);
     expect(weekAimTargets({ model: { ...model, forgeMode: 'vast' }, logs: [], date: DATE, week })).toEqual(targets);
+  });
+  // Fase 2b (docs/beslissingen/2026-12-05-krachtblok-fase-2b-capaciteit.md): de opzet uit splitType gaat mee.
+  it('blockShape geeft een bekende opzet uit splitType mee, een onbekende niet', () => {
+    expect(blockShape({ sessionsPerWeek: 4, sessionTemplateIds: ['a'], minutesPerSession: 60, splitType: 'upper_lower' }, t)).toEqual({ days: 4, minutes: 60, layout: 'upper_lower' });
+    expect(blockShape({ sessionsPerWeek: 4, sessionTemplateIds: ['a'], minutesPerSession: 60, splitType: 'ppl' }, t)).toEqual({ days: 4, minutes: 60 });
+  });
+  it('voorbeeld 2 uit 3.7: Forge en Week per spier krijgen hetzelfde doel als de week uit de regel', () => {
+    const levels = { rug: 'meer', borst: 'meer', armen: 'meer' } as const;
+    const model: StrengthSettings = { forgeMode: 'slim', strengthAim: 'uiterlijk', forgePlan: { s1: { focus: { muscles: ['lats'], from: '2026-12-01', levels } } } };
+    for (const layout of ['auto', 'upper_lower'] as const) {
+      const fromRules = weekFromRules({ days: 4, minutes: 60, aim: 'uiterlijk', levels, layout }).targets;
+      expect(aimTargets({ model, date: DATE, strategyId: 's1', block: { days: 4, minutes: 60, layout } }), layout).toEqual(fromRules);
+    }
+    expect(aimTargets({ model, date: DATE, strategyId: 's1', block: { days: 4, minutes: 60 } }).chest).toBe(15);
+    expect(aimTargets({ model, date: DATE, strategyId: 's1', block: { days: 4, minutes: 60, layout: 'upper_lower' } }).chest).toBe(12);
   });
   it('Week per spier, Forge, Vandaag en de uitleg lezen dezelfde bron (scan)', () => {
     const read = (f: string) => nodeFs.readFileSync(new URL(f, import.meta.url), 'utf8');
