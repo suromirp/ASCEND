@@ -66,6 +66,9 @@ export interface WizardConcept {
   adjusted?: true;
 }
 
+// Op het blad en onder de rij op Forge, zolang er een concept van dit blok is.
+export const BUSY_LINE = 'Je was bezig met je Krachtblok.';
+
 export const MIN_DAYS = 2;
 export const MAX_DAYS = 5;
 export const ADVICE_DAYS = 3;
