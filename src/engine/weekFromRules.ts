@@ -362,10 +362,63 @@ export function repsKindOf(e: Exercise): RepsKind {
 // Volgorde in de sessie (F4): focusoefeningen vooraan, dan samengesteld, dan isolatie, gelijk op de voorkeur. De
 // eerste samengestelde oefening is de kern; de rest bijwerk. De herhalingen: met "Herhalingen volgen je doel" uit je
 // doel (5.2, bij Maximale kracht de kern 3 tot 6), anders de drie teksten van nu.
-function toSlots(d: DayFill, focus: ReadonlySet<MuscleGroup>, weekday: number, aim: StrengthAim, followAim: boolean): ExercisePrescription[] {
+function sessionOrder(d: DayFill, focus: ReadonlySet<MuscleGroup>): DayFill['slots'] {
   const isFocus = (e: Exercise) => [...focus].some((m) => weightOf(e, m) >= 1 - EPS);
   const rank = (e: Exercise) => RULE_EXERCISE_IDS.indexOf(e.id);
-  const sorted = [...d.slots].sort((a, b) => Number(isFocus(b.exercise)) - Number(isFocus(a.exercise)) || Number(COMPOUND.has(b.exercise.pattern)) - Number(COMPOUND.has(a.exercise.pattern)) || rank(a.exercise) - rank(b.exercise));
+  return [...d.slots].sort((a, b) => Number(isFocus(b.exercise)) - Number(isFocus(a.exercise)) || Number(COMPOUND.has(b.exercise.pattern)) - Number(COMPOUND.has(a.exercise.pattern)) || rank(a.exercise) - rank(b.exercise));
+}
+
+// Maximale kracht (5.2, docs/beslissingen/2026-12-05-krachtblok-fase-2-aanvulling.md): de kern van elke dag krijgt
+// eerst minstens 3 sets, ook als een spier daarmee 1 of 2 sets boven zijn doel komt (hoogstens CORE_OVER_ROOM erbij
+// per spier over de week). Past het niet in de tijd, dan levert het bijwerk achteraan een set in (nooit onder 2 sets)
+// of valt de laatste kleine oefening weg; laat de grens per training het niet toe, dan blijft de kern zoals hij was.
+// Nooit boven het hoogste aantal per oefening. Alleen met niveaus (de wizard): de week van fase 1 blijft dezelfde (E2.1).
+export const CORE_MIN_SETS_KRACHT = 3;
+const CORE_OVER_ROOM = 2;
+function coreFirst(days: DayFill[], focus: ReadonlySet<MuscleGroup>, minutes: number, maxSets: number): void {
+  const added = emptyBudget();
+  const want = Math.min(CORE_MIN_SETS_KRACHT, maxSets);
+  for (const d of days) {
+    const order = sessionOrder(d, focus);
+    const core = order.find((s) => COMPOUND.has(s.exercise.pattern));
+    if (!core) continue;
+    const e = core.exercise;
+    while (core.sets < want) {
+      if (!fitsCap(d, e, 1) || MUSCLE_GROUPS.some((m) => added[m] + weightOf(e, m) > CORE_OVER_ROOM + EPS)) break;
+      if (!fitsTime(d, e, 1, minutes) && !freeTime(d, order, core, minutes)) break;
+      core.sets += 1;
+      for (const m of MUSCLE_GROUPS) added[m] += weightOf(e, m);
+    }
+  }
+}
+
+// Tijd voor één set van de kern: het bijwerk achteraan met meer dan 2 sets levert er een in; is dat er niet, dan
+// valt de laatste kleine oefening weg. Lukt het niet, dan blijft de dag zoals hij was.
+function freeTime(d: DayFill, order: DayFill['slots'], core: DayFill['slots'][number], minutes: number): boolean {
+  const before = [...d.slots];
+  const sets = d.slots.map((s) => s.sets);
+  const rest = [...order].reverse().filter((s) => s !== core);
+  while (!fitsTime(d, core.exercise, 1, minutes)) {
+    const giver = rest.find((s) => d.slots.includes(s) && s.sets > NEW_SETS);
+    if (giver) {
+      giver.sets -= 1;
+      continue;
+    }
+    const small = rest.find((s) => d.slots.includes(s) && !COMPOUND.has(s.exercise.pattern));
+    if (!small) {
+      d.slots.splice(0, d.slots.length, ...before);
+      d.slots.forEach((s, i) => {
+        s.sets = sets[i];
+      });
+      return false;
+    }
+    d.slots.splice(d.slots.indexOf(small), 1);
+  }
+  return true;
+}
+
+function toSlots(d: DayFill, focus: ReadonlySet<MuscleGroup>, weekday: number, aim: StrengthAim, followAim: boolean): ExercisePrescription[] {
+  const sorted = sessionOrder(d, focus);
   let coreGiven = false;
   return sorted.map((s) => {
     const core = !coreGiven && COMPOUND.has(s.exercise.pattern);
@@ -421,8 +474,9 @@ export function weekFromRules(input: WeekRulesInput): WeekFromRules {
   if (r >= 3) notes.push('Drie of meer zware loopdagen: je benen staan deze week op onderhoud.');
 
   const filled = fillWeek(final.kinds, targets, minutes, twiceFor(targets), allowed, maxSets);
-  const week = weekOf(filled);
   const focusSet = new Set(focusMuscles);
+  if (input.aim === 'kracht' && input.levels) coreFirst(filled, focusSet, minutes, maxSets);
+  const week = weekOf(filled);
   const days: RulesDay[] = filled
     .map((d, i) => ({ d, weekday: final.weekdays[i] }))
     .sort((a, b) => a.weekday - b.weekday)

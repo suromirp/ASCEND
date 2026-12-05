@@ -4,7 +4,7 @@ import type { MuscleGroup } from '../models/exercise';
 import { parseReps } from './forgeWorkout';
 import { FOCUS_ORDER } from './focusAdvice';
 import type { FocusLevelGroup } from './strengthSettings';
-import { dayKindsFor, layoutKinds, layoutsFor, repsKindOf, weekFromRules, type WeekRulesInput } from './weekFromRules';
+import { CORE_MIN_SETS_KRACHT, dayKindsFor, layoutKinds, layoutsFor, repsKindOf, weekFromRules, type WeekRulesInput } from './weekFromRules';
 
 // Krachtblok-wizard fase 2 (docs/ontwerp/Krachtblok wizard ontwerp en bouwplan 2026-12-05.md): de week uit de regel met
 // niveaus per groep, een vaste opzet en "Herhalingen volgen je doel". Nagemaakte invoer.
@@ -101,6 +101,34 @@ describe('E2.3: herhalingen uit je doel in slot.reps', () => {
       expect(core.reps).toBe('3-6');
       for (const s of d.slots.filter((x) => x !== core && repsKindOf(BY_NAME.get(x.exerciseName)!) === 'groot')) expect(s.reps).toBe('5-8');
     }
+  });
+
+  // Aanvulling fase 2 (docs/beslissingen/2026-12-05-krachtblok-fase-2-aanvulling.md): de kern eerst minstens 3 sets.
+  it('Maximale kracht met niveaus: de kern van elke dag heeft minstens 3 sets, ook bij 45 minuten', () => {
+    for (const levels of [{}, { rug: 'meer' as const }, { benen: 'meer' as const, borst: 'meer' as const }]) {
+      for (const days of [2, 3, 4, 5]) {
+        for (const minutes of [45, 60, 75]) {
+          const w = weekFromRules({ days, minutes, aim: 'kracht', repsFollowAim: true, levels });
+          for (const d of w.days) {
+            expect(d.slots.find((s) => s.priority === 'core')!.sets, `${JSON.stringify(levels)} ${days}x${minutes}`).toBeGreaterThanOrEqual(CORE_MIN_SETS_KRACHT);
+            expect(d.minutes).toBeLessThanOrEqual(minutes);
+            for (const s of d.slots) expect(s.sets).toBeLessThanOrEqual(5);
+          }
+        }
+      }
+    }
+  });
+
+  it('de kern eerst: bij 2 keer 45 valt de laatste kleine oefening weg voor de derde set van de kern', () => {
+    const w = weekFromRules({ days: 2, minutes: 45, aim: 'kracht', repsFollowAim: true, levels: {} });
+    const heavy = w.days.find((d) => d.kind === 'heel_zwaar')!;
+    expect(heavy.slots[0]).toMatchObject({ priority: 'core', sets: 3 });
+    expect(heavy.slots.map((s) => s.exerciseName)).not.toContain(nameOf('overhead-triceps-extension'));
+  });
+
+  it('zonder niveaus (de week van fase 1) verandert de kern niet', () => {
+    const w = weekFromRules({ days: 2, minutes: 45, aim: 'kracht', repsFollowAim: true });
+    expect(w.days.some((d) => d.slots.find((s) => s.priority === 'core')!.sets < CORE_MIN_SETS_KRACHT)).toBe(true);
   });
 
   it('Spiermassa: grote oefeningen 6 tot 10, kleine 10 tot 15, kuit 12 tot 15', () => {
