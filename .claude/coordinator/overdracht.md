@@ -10,6 +10,8 @@ Pauze van 3 dec geldt nog, behalve voor wat de eigenaar direct vroeg. Krachtblok
 Open: I-310 (saveModel tijdsgrens, stap 4 en 5), I-313 (uitleg forge-slim, snapshot), I-314 (Ongedaan maken), I-315 (Eigen gewicht), I-316 (tekst na toepassen, musclePriorities). Lookout Doel afsluiten (9c) nog open. Niet nagespeeld met echte back-up (blok 26 sep tot 21 nov). Remote tak `claude/vervallen-inhaalrij` en `claude/krachtblok-fix` mogen weg. Hoofdmap loopt achter op de tak (reset geweigerd door classifier; vraag aan eigenaar): `git pull --ff-only` na tak wissel.
 Kostenlogboek bijgewerkt t/m 5 dec. Les: draai `npx vitest run src/werkbriefjes.scan.test.ts` na docs-wijzigingen. Weeklimiet op waarschuwing: geen Fable of Opus zonder vraag aan de eigenaar. Loopdagen-vraag staat nog open (advies geldt).
 
+Hoofdchat 5 dec 21:50: Core wordt overal Romp (eigenaar, één woord in de app). Budget vrijgegeven. Coördinator session_01LnDpSnGkveQsBU3jUTjFxU op 208k: maakt fase 3 van de Krachtblok-wizard af en meldt de wissel; de hoofdchat start de opvolger. Hoofdchat zelf op 250k: wissel met skill hoofdchat-wissel. Wekelijkse limiet staat op waarschuwing.
+
 ## Eerdere start (3 december, pauze na I-309)
 
 **Pauze op verzoek eigenaar sinds 3 dec; niets starten tot de eigenaar zegt verder te gaan.**
