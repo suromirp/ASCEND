@@ -819,3 +819,10 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-03 | Sherpa Forge slim stap 4 (rekenkern, I-304) | Sherpa | opus | onbekend, ca. 200 tools | lang, met contextwissel | K1, maxima, focusAdvice, weekFromRules |
 | 2026-12-03 | Sherpa kleine fixes r9 (I-303, I-305) | Sherpa | sonnet | onbekend, ca. 45 tools | ca. 20 min | sjablonen in Klopt dit?, volledig herstellen naar advies |
 | 2026-12-03 | Sherpa doel afsluiten fase 2, Lookout ronde 9 (I-308, telling voorstel) | Sherpa | opus | onbekend, ca. 60 tools | ca. 60 min, met contextwissel | geen zware beendag in het herstel, voorstel telt als de planner, geen rustdag-ruil in het herstel |
+| 2026-12-04 | Bouwer I-309 | Sherpa | opus | 50k | 4591 s | stap 1 tot 3 |
+| 2026-12-04 | Warden I-309 | Warden | opus | 38k | 938 s | review |
+| 2026-12-04 | Fable diagnose Krachtblok | Cartographer | fable | 152k | 344 s | op verzoek eigenaar |
+| 2026-12-04 | Sherpa Krachtblok-fix | Sherpa | opus | 175k | ca. 2900 s met herstel | live op main 713d94c0 |
+| 2026-12-04 | Warden en Lookout Krachtblok-fix | Warden, Lookout | sonnet | 56k en 55k | | lege keuze met Akkoord gevonden en hersteld |
+| 2026-12-05 | Scout 1 tot 4 Krachtblok-wizard | Scout | sonnet | 185k, 90k, 189k, 178k | | privé verslagen in scratchpad |
+| 2026-12-05 | Fable ontwerp Krachtblok-wizard v1 tot v4 | Cartographer | fable | 90k, 136k, 205k, 199k | | op verzoek eigenaar, op main ba726401 |

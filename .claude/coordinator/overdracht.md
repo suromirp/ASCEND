@@ -6,7 +6,7 @@ Eigenaar 5 dec (direct, na screenshot van de OUDE versie, waarschijnlijk PWA-cac
 
 Pauze van 3 dec geldt nog, behalve voor wat de eigenaar direct vroeg. Krachtblok-fix is live (main 713d94c0, deploy groen): Akkoord alleen bij echte wijziging, nieuw blok zichtbaar, aantal is het aantal vinkjes, Doel en Focus onder Slim, feitregel "blok tot <datum>" (besluit `2026-12-04-krachtblok-feitregel.md`). Warden vond lege keuze met Akkoord; hersteld. Ontwerp/diagnose: `docs/onderhoud/2026-12-04-krachtblok-fix-ontwerp.md`.
 Open: I-310 (saveModel tijdsgrens, stap 4 en 5), I-313 (uitleg forge-slim, snapshot), I-314 (Ongedaan maken), I-315 (Eigen gewicht), I-316 (tekst na toepassen, musclePriorities). Lookout Doel afsluiten (9c) nog open. Niet nagespeeld met echte back-up (blok 26 sep tot 21 nov). Remote tak `claude/vervallen-inhaalrij` en `claude/krachtblok-fix` mogen weg. Hoofdmap loopt achter op de tak (reset geweigerd door classifier; vraag aan eigenaar): `git pull --ff-only` na tak wissel.
-Kostenlogboek: bouwer I-309 (50k, 4591 s), Warden I-309 (38k, 938 s), Fable-diagnose (152k, 344 s), Sherpa Krachtblok-fix (175k), Warden (56k), Lookout (55k) nog te noteren. Les: draai `npx vitest run src/werkbriefjes.scan.test.ts` na docs-wijzigingen.
+Kostenlogboek bijgewerkt t/m 5 dec. Les: draai `npx vitest run src/werkbriefjes.scan.test.ts` na docs-wijzigingen. Weeklimiet op waarschuwing: geen Fable of Opus zonder vraag aan de eigenaar. Loopdagen-vraag staat nog open (advies geldt).
 
 ## Eerdere start (3 december, pauze na I-309)
 
