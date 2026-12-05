@@ -161,8 +161,13 @@ export const sameDraft = (a: KrachtblokDraft, b: KrachtblokDraft, ctx: DraftCont
 // op 2 of 5, en Akkoord slaat dat aantal op (R18).
 export function conceptDiffers(args: { concept: WizardConcept; initial: WizardConcept; ctx?: DraftContext }): boolean {
   const { concept, initial, ctx } = args;
-  return !sameDraft(concept.draft, initial.draft, ctx) || concept.blockChoice !== undefined || initial.adjusted === true;
+  return !sameDraft(concept.draft, initial.draft, ctx) || concept.blockChoice === 'new' || initial.adjusted === true;
 }
+
+// Staat Akkoord aan (E3.6)? Zonder lopend blok is het altijd een nieuw blok; met een lopend blok alleen als het concept
+// iets verandert. "Dit blok aanpassen" kiezen zonder iets aan te passen verandert niets.
+export const acceptOn = (args: { concept: WizardConcept | undefined; initial: WizardConcept; ctx?: DraftContext; running: boolean }): boolean =>
+  Boolean(args.concept) && (!args.running || conceptDiffers({ concept: args.concept as WizardConcept, initial: args.initial, ...(args.ctx ? { ctx: args.ctx } : {}) }));
 
 // Het concept in het geheugen, met het blok waar het bij hoort (`conceptBase`).
 export interface HeldConcept { concept: WizardConcept; base: string }

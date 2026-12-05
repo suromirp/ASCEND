@@ -604,6 +604,25 @@ export const INVARIANTEN = [
     },
   },
   {
+    // De Krachtblok-pagina (fase 3, E3.8): stap 1 zegt "Nu: <feitregel>.", stap 5 en Klaar zeggen de feitregel van het
+    // blok zelf. Zonder wijziging is dat de feitregel van de rij Kracht op Ascend, letterlijk (engine/strengthBlock.ts).
+    naam: 'De feitregel van het Krachtblok is gelijk op stap 1, stap 5 en Klaar',
+    controleer: (k) => {
+      const uit = [];
+      const ascend = (k('ascend').split('\n').map((r) => r.match(/^\[knop: Kracht(?![a-z])(.+)\]$/)).find(Boolean) ?? [])[1];
+      if (!ascend) return ['ascend: de rij Kracht met een feitregel ontbreekt'];
+      const groot = `${ascend.charAt(0).toUpperCase()}${ascend.slice(1)}.`;
+      const verwacht = { 'krachtblok-doel': `Nu: ${ascend}.`, 'krachtblok-overzicht': groot, 'krachtblok-klaar': ascend };
+      for (const [scherm, regel] of Object.entries(verwacht)) {
+        const regels = k(scherm).split('\n').map((r) => r.trim());
+        // Nooit stil leeg: zonder het scherm toetst deze invariant niets.
+        if (regels.filter(Boolean).length < 3) uit.push(`${scherm}: het scherm ontbreekt in de kaart`);
+        else if (!regels.includes(regel)) uit.push(`${scherm}: de regel "${regel}" ontbreekt`);
+      }
+      return uit;
+    },
+  },
+  {
     // De weekterugblik sluit de som (I-40, Pathfinder 15 november): naast Gemist noemt hij Overgeslagen (telt mee in
     // "van n") en Vervallen (telt niet mee), met dezelfde trainingen als de rijen in Week die dat woord zeggen. Eerst
     // noemde hij alleen gemist, terwijl de telling overgeslagen meetelde.

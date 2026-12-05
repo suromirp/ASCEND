@@ -13,7 +13,7 @@ import {
   draftPreview, draftStrategy, draftStrengthModel, draftTemplates, resolveLayout, type KrachtblokDraft,
 } from '../../engine/krachtblokDraft';
 import {
-  conceptDiffers, conceptStore, initialConcept, layoutRows, runDaysOfWeek, settleLayout, settleLevels, wizardContext, type HeldConcept, type WizardConcept,
+  acceptOn, conceptDiffers, conceptStore, initialConcept, layoutRows, runDaysOfWeek, settleLayout, settleLevels, wizardContext, type HeldConcept, type WizardConcept,
 } from '../../engine/krachtblokWizard';
 import { ACCEPT_FAILED, acceptKrachtblok, krachtblokStorageDeps } from '../../storage/krachtblokAccept';
 import { clearConcept, conceptBase, loadConcept, saveConcept } from '../../utils/krachtblokConcept';
@@ -114,7 +114,7 @@ export function useWizard() {
   }, [draft, preview, asNew, newId, strategy, templates, ctx, today, model]);
 
   // Verandert er iets ten opzichte van het blok van nu? Zonder blok of met een voorbij blok is het altijd een nieuw blok.
-  const changed = Boolean(concept) && (!running || concept?.blockChoice === 'new' || differs);
+  const changed = acceptOn({ concept, initial, ctx, running });
 
   // Wat het voor je planning betekent: het voorstel is hetzelfde besluit dat Akkoord uitvoert (activateStrengthProgram).
   const effect = useMemo(() => {
