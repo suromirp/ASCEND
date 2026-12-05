@@ -10,7 +10,7 @@ import { normalizeBackupToCurrentModel } from './backupNormalize';
 import { buildImportPreview } from './backupPreview';
 import { runBootMigrations } from './bootMigrations';
 import { ensureDefaultTemplates, MetaRepo, seedIfEmpty, SessionTemplatesRepo, SettingsRepo, StrengthProgramStrategiesRepo, syncTemplateAndScheduleDefinitions, wipeAllData } from './database';
-import { ACCEPT_FAILED, ACCEPT_FAILED_HALF, acceptKrachtblok, deleteGeneratedTemplate, type KrachtblokAcceptDeps } from './krachtblokAccept';
+import { ACCEPT_FAILED, ACCEPT_FAILED_HALF, acceptKrachtblok, deleteGeneratedTemplate, krachtblokStorageDeps, type KrachtblokAcceptDeps } from './krachtblokAccept';
 
 // Krachtblok-wizard fase 2: Akkoord alles of niets (R12), de gemaakte trainingen overleven een herstart (R16) en een
 // oude back-up geeft hetzelfde blok (6.3). Nagemaakte gegevens.
@@ -257,6 +257,27 @@ describe('scan: een training verwijderen', () => {
     const src = SOURCES['./krachtblokAccept.ts'];
     const fn = src.slice(src.indexOf('export async function deleteGeneratedTemplate'));
     expect(fn.slice(0, fn.indexOf('\n}'))).toMatch(/if \(!isGeneratedTemplateId\(id\)\) throw[\s\S]*SessionTemplatesRepo\.delete\(id\)/);
+  });
+});
+
+describe('F: je doel gaat via updateSettings', () => {
+  it('krachtblokStorageDeps schrijft het doel via updateSettings en leest het uit de opslag', async () => {
+    await wipeAllData();
+    await SettingsRepo.set({ strengthModel: OLD_MODEL });
+    const patches: unknown[] = [];
+    const deps = krachtblokStorageDeps({
+      updateSettings: async (patch) => {
+        patches.push(patch);
+        return SettingsRepo.set(patch);
+      },
+      activate: async () => false,
+    });
+    const c = concept();
+    expect(await acceptKrachtblok(c, deps)).toEqual({ saved: false, undone: true, note: ACCEPT_FAILED });
+    // Heen en terug, allebei via updateSettings; terug naar hoe het was.
+    expect(patches).toEqual([{ strengthModel: c.strengthModel }, { strengthModel: OLD_MODEL }]);
+    expect((await SettingsRepo.get()).strengthModel).toEqual(OLD_MODEL);
+    for (const t of c.templates) expect((await SessionTemplatesRepo.getAll()).some((x) => x.id === t.id)).toBe(false);
   });
 });
 
