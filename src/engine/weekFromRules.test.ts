@@ -85,11 +85,13 @@ describe('harde regels, over alle combinaties', () => {
     }
   });
 
-  it('elke oefening in de voorkeur bestaat en telt als volle set voor een spier', () => {
+  it('elke oefening in de voorkeur bestaat en telt als volle set voor een spier (de romp: pallof press en plank half, RO-1)', () => {
+    const half = new Set(['pallof-press', 'plank']);
     for (const id of RULE_EXERCISE_IDS) {
       const e = EXERCISES.find((x) => x.id === id);
       expect(e, id).toBeDefined();
-      expect(MUSCLE_GROUPS.some((m) => weightOf(e!, m) >= 1)).toBe(true);
+      if (half.has(id)) expect(weightOf(e!, 'core'), id).toBe(0.5);
+      else expect(MUSCLE_GROUPS.some((m) => weightOf(e!, m) >= 1), id).toBe(true);
     }
   });
 });
