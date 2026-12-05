@@ -1,6 +1,8 @@
 # Overdracht coördinator ASCEND
 
-## Start (bijgewerkt 4 december, avond)
+## Start (bijgewerkt 5 december, middag)
+
+Fase 0 klaar op `claude/krachtblok-wizard` (besluit `2026-12-05-krachtblok-wizard.md`, regel in bronnen.json, kennisindex en werkbriefjes-scan groen). Fase 1 (motor, Opus, poort Warden en Lookout) wacht op bevestiging van de hoofdchat dat 'ga door, maak alles op' van de eigenaar komt.
 
 Eigenaar 5 dec (direct, na screenshot van de OUDE versie, waarschijnlijk PWA-cache): Krachtblok-wizard. Fable-ontwerp versie 4 staat in `docs/ontwerp/Krachtblok wizard ontwerp en bouwplan 2026-12-05.md` (fases 0 besluit, 1 motor, 2 trainingen uit de regel, 3 pagina `/forge/krachtblok/:stap`, 4 niveau en mijlpalen, 4b schermen per onderdeel, 5 lichte week blokeinde = stap 4 van I-309, 6 herstart, 7 opruimen, 8 signalen later). Scout-verslagen (vier, privé, scratchpad, nooit in repo). Besluiten eigenaar: vier doelen, alleen aantal trainingen, app stelt trainingen samen, herhalingen volgen doel (instelling), bloklengte 4/6/8, bergwaarden nieuw met romp, lopen apart voorstel, toestellen buiten mijlpalen, geslacht alleen man of vrouw via bestaande instelling Figuur, niveau per spiergroep gewenst (twee onderdelen Bovenlichaam, Benen en bil; één niveau standaard), geen lager niveau maar "Rustig terug beginnen" na 28 dagen pauze, lichte week eerst alleen blokeinde. Beantwoord 5 dec: niveau meegroeien op eigen vooruitgang = ja; niveau per onderdeel met schermen direct na fase 4 = ja (standaard één niveau). Loopdagen (plek minder bij drie of meer loopdagen): eigenaar zei "Ik snap dit niet", uitleg gegeven, advies geldt zonder antwoord (nee als standaard, wel als instelling). Bouwen pas na "ga door" van de eigenaar (pauze); fase 0 is een besluit door de coördinator.
 

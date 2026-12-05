@@ -95,21 +95,27 @@ const HEAVY_LEGS: readonly MovementPattern[] = ['squat', 'hinge', 'lunge_step'];
 const LIGHT_LEGS: readonly MovementPattern[] = ['isolation_leg', 'hip'];
 // Kuit en scheen passen op elke dag (V4: een kort blok kuit bij een boventraining).
 const LOWER_LEG: readonly MovementPattern[] = ['calf', 'shin'];
+// De romp (Krachtblok-wizard 5.1) past ook op elke dag, als laatste: na de grote oefeningen. Alleen Sterk voor de berg
+// geeft de romp een doel; bij de andere doelen wordt er niets geplaatst en blijft de week gelijk.
+const ROMP: readonly MovementPattern[] = ['core'];
 
 const PATTERNS: Record<DayKind, readonly MovementPattern[]> = {
-  heel_zwaar: [...HEAVY_LEGS, ...UPPER, ...LIGHT_LEGS, ...LOWER_LEG],
-  heel_licht: [...UPPER, ...LIGHT_LEGS, ...LOWER_LEG],
-  heel_zonder_benen: [...UPPER, ...LOWER_LEG],
-  boven: [...UPPER, ...LOWER_LEG],
-  onder: [...HEAVY_LEGS, ...LIGHT_LEGS, ...LOWER_LEG],
-  onder_licht: [...LIGHT_LEGS, ...LOWER_LEG],
-  zonder_benen: [...UPPER, ...LOWER_LEG],
+  heel_zwaar: [...HEAVY_LEGS, ...UPPER, ...LIGHT_LEGS, ...LOWER_LEG, ...ROMP],
+  heel_licht: [...UPPER, ...LIGHT_LEGS, ...LOWER_LEG, ...ROMP],
+  heel_zonder_benen: [...UPPER, ...LOWER_LEG, ...ROMP],
+  boven: [...UPPER, ...LOWER_LEG, ...ROMP],
+  onder: [...HEAVY_LEGS, ...LIGHT_LEGS, ...LOWER_LEG, ...ROMP],
+  onder_licht: [...LIGHT_LEGS, ...LOWER_LEG, ...ROMP],
+  zonder_benen: [...UPPER, ...LOWER_LEG, ...ROMP],
 };
 const isHeavyLegDay = (k: DayKind): boolean => k === 'heel_zwaar' || k === 'onder';
 const LIGHTER: Partial<Record<DayKind, DayKind>> = { heel_zwaar: 'heel_licht', onder: 'onder_licht' };
 
 // De voorkeur per spier (docs/onderzoek/Forge hoofdoefeningen en andere sport 2026-12-03.md): toestel en kabel eerst,
 // samengesteld voor isolatie. Alleen oefeningen die de spier als hoofdspier raken tellen voor die spier.
+// De romp (5.1): pallof press (tegen draaien in, wat een rugzak vraagt), kabelcrunch, hangend been heffen, en als
+// laatste de plank voor een sportschool zonder kabel. Pallof press en plank tellen half (exerciseTraits.ts, RO-1),
+// dus de romp vraagt daar twee keer zoveel sets voor dezelfde 2.
 const PREFERENCE: Partial<Record<MuscleGroup, readonly string[]>> = {
   quadriceps: ['leg-press', 'hack-squat', 'bulgarian-split-squat', 'leg-extension'],
   hamstrings: ['romanian-deadlift', 'seated-leg-curl'],
@@ -123,6 +129,7 @@ const PREFERENCE: Partial<Record<MuscleGroup, readonly string[]>> = {
   rear_delts: ['rear-delt-fly', 'face-pull'],
   biceps: ['dumbbell-preacher-curl'],
   triceps: ['overhead-triceps-extension', 'triceps-pushdown'],
+  core: ['pallof-press', 'cable-crunch', 'hanging-leg-raise', 'plank'],
 };
 export const RULE_EXERCISE_IDS: readonly string[] = [...new Set(Object.values(PREFERENCE).flat())];
 const BY_ID = new Map(EXERCISES.map((e) => [e.id, e]));
@@ -135,6 +142,11 @@ const NEW_SETS = 2;
 const MAX_SETS = 5;
 const SESSION_CAP = BUDGET_ADVICE.sessionCap;
 const EPS = 1e-9;
+// Een oefening drijft een spier als die spier hoofdspier is en de set voor hem telt. Voor de oefeningen van voor de
+// romp is dat precies weightOf 1; pallof press en plank tellen half (RO-1) en drijven de romp toch.
+// De plank staat in de oefenlijst niet als houding (geen measure 'hold'), maar wordt op tijd gedaan.
+const TIMED: ReadonlySet<string> = new Set(['plank']);
+const drives = (e: Exercise, m: MuscleGroup): boolean => e.primary.includes(m) && weightOf(e, m) > EPS;
 // Spieren met twee dagen per week (paragraaf 7, regel 2): doel boven 12, bij kracht of in focus.
 const TWICE_ABOVE = 12;
 
@@ -254,7 +266,7 @@ function fillWeek(kinds: readonly DayKind[], targets: Budget, minutes: number, t
   const blocked = new Set<MuscleGroup>();
   const muscles = MUSCLE_GROUPS.filter((m) => targets[m] > 0);
   const pool = (m: MuscleGroup): Exercise[] =>
-    (PREFERENCE[m] ?? []).map((id) => BY_ID.get(id)).filter((e): e is Exercise => !!e && weightOf(e, m) >= 1 - EPS && allowed(e));
+    (PREFERENCE[m] ?? []).map((id) => BY_ID.get(id)).filter((e): e is Exercise => !!e && drives(e, m) && allowed(e));
   const add = (d: DayFill, e: Exercise, sets: number) => {
     const slot = d.slots.find((s) => s.exercise.id === e.id);
     if (slot) slot.sets += sets;
@@ -267,7 +279,7 @@ function fillWeek(kinds: readonly DayKind[], targets: Budget, minutes: number, t
       .sort((a, b) => week[a] / targets[a] - week[b] / targets[b] || MUSCLE_GROUPS.indexOf(a) - MUSCLE_GROUPS.indexOf(b))[0];
     if (m === undefined) break;
     const candidates = pool(m);
-    const hasM = (d: DayFill) => d.slots.some((s) => weightOf(s.exercise, m) >= 1 - EPS);
+    const hasM = (d: DayFill) => d.slots.some((s) => drives(s.exercise, m));
     const need = twice.has(m) ? 2 : 1;
     const spread = days.filter(hasM).length < need;
     const order = days
@@ -276,7 +288,7 @@ function fillWeek(kinds: readonly DayKind[], targets: Budget, minutes: number, t
       .sort((a, b) => Number(hasM(a.d) === spread) - Number(hasM(b.d) === spread) || dayMinutes(a.d) - dayMinutes(b.d) || a.i - b.i);
     let done = false;
     for (const { d } of order) {
-      const own = d.slots.find((s) => weightOf(s.exercise, m) >= 1 - EPS && s.sets < MAX_SETS && fitsCap(d, s.exercise, 1) && fitsTime(d, s.exercise, 1, minutes));
+      const own = d.slots.find((s) => drives(s.exercise, m) && s.sets < MAX_SETS && fitsCap(d, s.exercise, 1) && fitsTime(d, s.exercise, 1, minutes));
       if (own) {
         add(d, own.exercise, 1);
         done = true;
@@ -310,7 +322,8 @@ function toSlots(d: DayFill, focus: ReadonlySet<MuscleGroup>, weekday: number): 
   return sorted.map((s) => {
     const core = !coreGiven && COMPOUND.has(s.exercise.pattern);
     if (core) coreGiven = true;
-    const reps = s.exercise.pattern === 'calf' || s.exercise.pattern === 'shin' ? '12-15' : COMPOUND.has(s.exercise.pattern) ? '6-10' : '10-12';
+    // Een houding loopt op tijd: "45s" (5.2); de rest zoals altijd.
+    const reps = s.exercise.measure === 'hold' || TIMED.has(s.exercise.id) ? '45s' : s.exercise.pattern === 'calf' || s.exercise.pattern === 'shin' ? '12-15' : COMPOUND.has(s.exercise.pattern) ? '6-10' : '10-12';
     return { id: `regels:${weekday}:${s.exercise.id}`, exerciseName: s.exercise.name, sets: s.sets, reps, priority: core ? 'core' : 'accessory' };
   });
 }

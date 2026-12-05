@@ -26,6 +26,9 @@ const world = (withPlan: boolean) => ({
   settings: {},
   program: undefined,
   templateById: new Map(templates.map((t) => [t.id, t])),
+  // Het doel per spier leest de actieve strategie (Krachtblok-wizard E1.5); hier geen.
+  templates,
+  strengthProgramStrategies: [],
   plannedSessions: withPlan ? [planned('ps1', 'tpl_upper_a', '2026-12-07'), planned('ps2', 'tpl_lower_a', '2026-12-09'), planned('ps3', 'tpl_upper_b', '2026-12-11')] : [],
   sessionLogs: withPlan ? [logOf('l1', 'ps1', '2026-12-07')] : [],
 });

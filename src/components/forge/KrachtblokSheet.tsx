@@ -101,19 +101,18 @@ export function KrachtblokSheet({ onClose }: { onClose: () => void }) {
                   <Segmented<ForgeMode> tall label="Slim of vast" value={view.mode} options={modeOptions} onChange={(v) => saveModel({ forgeMode: v })} />
                   <p className="text-sm leading-snug" style={DIM}>{view.modeLine}</p>
                 </div>
-                {(slim || focusRow) && (
-                  <SheetRows>
-                    {slim && <SheetRow title="Doel" sub={aimLabel(view.aim)} onClick={() => setStep('aim')} />}
-                    {focusRow && (
-                      <SheetRow
-                        title="Focus"
-                        sub={view.focus ? `${view.focus.label.charAt(0).toUpperCase()}${view.focus.label.slice(1)}, week ${view.focus.week} van ${view.focus.weeks}` : 'Geen'}
-                        onClick={() => setStep('focus')}
-                      />
-                    )}
-                  </SheetRows>
-                )}
-                {!slim && <p className="text-sm leading-snug" style={DIM}>{AIM_FOCUS_VAST_LINE}</p>}
+                {/* Het doel geldt bij Slim en Vast (Krachtblok-wizard 5.1). */}
+                <SheetRows>
+                  <SheetRow title="Doel" sub={aimLabel(view.aim)} onClick={() => setStep('aim')} />
+                  {focusRow && (
+                    <SheetRow
+                      title="Focus"
+                      sub={view.focus ? `${view.focus.label.charAt(0).toUpperCase()}${view.focus.label.slice(1)}, week ${view.focus.week} van ${view.focus.weeks}` : 'Geen'}
+                      onClick={() => setStep('focus')}
+                    />
+                  )}
+                </SheetRows>
+                {!slim && focusRow && <p className="text-sm leading-snug" style={DIM}>{AIM_FOCUS_VAST_LINE}</p>}
                 <div className="flex"><TextButton tone="ink" onClick={() => setWeekOpen(true)}>Week per spier</TextButton></div>
               </>
             )}
@@ -123,7 +122,7 @@ export function KrachtblokSheet({ onClose }: { onClose: () => void }) {
             {step === 'aim' && (
               <>
                 <Eyebrow>Doel</Eyebrow>
-                <p className="text-sm leading-snug" style={DIM}>Bepaalt bij Slim hoeveel sets elke spier per week krijgt.</p>
+                <p className="text-sm leading-snug" style={DIM}>Bepaalt hoeveel sets elke spier per week krijgt.</p>
                 <SheetRows label="Doel">
                   {CHOICES.krachtDoel.options.map((o) => (
                     <SheetRow

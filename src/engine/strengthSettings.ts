@@ -62,14 +62,34 @@ export type WarmupTimer = 'zelf' | 'vanzelf' | 'uit';
 // Forge slim of vast (docs/beslissingen/2026-12-03-forge-slim-keuzes.md, punt 4): vast kort in op etiket
 // zoals altijd (het advies), slim kort in op wat elke spier deze week al kreeg (engine/muscleBudget.ts).
 export type ForgeMode = 'slim' | 'vast';
-// Waar krachttraining voor is (hetzelfde besluit, punt 1): het bepaalt het richtdoel per spier in slim.
-export type StrengthAim = 'uiterlijk' | 'kracht' | 'lopen_bergen';
+// Waar krachttraining voor is (hetzelfde besluit, punt 1; docs/beslissingen/2026-12-05-krachtblok-wizard.md): het
+// bepaalt het richtdoel per spier, bij Slim en bij Vast.
+export type StrengthAim = 'uiterlijk' | 'kracht' | 'lopen_bergen' | 'fitheid';
 // Als het niet past: tijd gaat voor (het advies) of het minimum per spier gaat voor.
 export type ForgeWhenStuck = 'tijd' | 'minimum';
 // Het plan van één strategie (docs/visie forge zonder vast schema): nu alleen de focus, met de dag van kiezen.
+// `levels` (Krachtblok-wizard, ontwerp 6.2): per groep onderhouden, normaal of meer; een groep die ontbreekt is
+// normaal. `muscles` blijft en is dan de vereniging van de spieren van de groepen op meer. Een blok zonder `levels`
+// rekent zoals voorheen (muscleBudget.ts#focusTargets); een blok met `levels` via focusPlan.ts.
 export interface ForgePlanEntry {
-  focus?: { muscles: MuscleGroup[]; from: string };
+  focus?: { muscles: MuscleGroup[]; from: string; levels?: FocusLevels };
 }
+export type FocusLevel = 'onderhouden' | 'normaal' | 'meer';
+// De groepen van de nadruk: FOCUS_ORDER uit focusAdvice.ts plus de romp (alleen bij Sterk voor de berg een doel).
+// Hier en niet in focusAdvice.ts, omdat dit bestand onder de motor ligt; een test bewaakt dat ze gelijk lopen.
+export const FOCUS_LEVEL_GROUPS = ['rug', 'borst', 'schouders', 'armen', 'benen', 'bil', 'kuit', 'romp'] as const;
+export type FocusLevelGroup = (typeof FOCUS_LEVEL_GROUPS)[number];
+export type FocusLevels = Partial<Record<FocusLevelGroup, FocusLevel>>;
+export const FOCUS_LEVELS: readonly FocusLevel[] = ['onderhouden', 'normaal', 'meer'];
+// Nooit meer dan drie groepen op meer (ontwerp 3.3).
+export const MAX_FOCUS_MORE = 3;
+// Plekken voor nadruk: automatisch (het advies) of een vast aantal.
+export type FocusPlaces = 'auto' | 1 | 2 | 3;
+export const FOCUS_PLACES: readonly FocusPlaces[] = ['auto', 1, 2, 3];
+export const FOCUS_PLACES_ADVICE: FocusPlaces = 'auto';
+// Sets per training van 60 minuten (ontwerp 3.4); 45 en 75 minuten rekenen naar verhouding (12 en 20 bij 16).
+export const SETS_PER_SESSION: readonly number[] = [12, 14, 16, 18, 20];
+export const SETS_PER_SESSION_ADVICE = 16;
 // Eén wijziging van een spierbudget. Append-only: een rij wordt nooit herschreven of weggehaald.
 export interface BudgetChange {
   date: string;
@@ -379,6 +399,15 @@ export interface StrengthSettings {
   forgePlan?: Record<string, ForgePlanEntry>;
   // Append-only historie van budgetwijzigingen (CLAUDE.md: historie is append-only).
   budgetChanges?: BudgetChange[];
+  // Krachtblok-wizard (ontwerp 3.3 tot 3.5 en 5.2). Alles optioneel; zonder geldt het advies.
+  focusPlaces?: FocusPlaces;
+  setsPerSession?: number;
+  // Benen en bil niet op meer bij twee of meer beenzware loopdagen (advies aan).
+  spareLegs?: boolean;
+  // Een plek minder bij drie of meer beenzware loopdagen (advies uit).
+  fewerPlacesWhenRunning?: boolean;
+  // Herhalingen volgen je doel bij trainingen die de app samenstelt (advies aan; werkt vanaf fase 2).
+  repsFollowAim?: boolean;
 }
 
 export interface ResolvedStrengthSettings {
@@ -443,6 +472,11 @@ export interface ResolvedStrengthSettings {
   forgeMode: ForgeMode;
   strengthAim: StrengthAim;
   forgeWhenStuck: ForgeWhenStuck;
+  focusPlaces: FocusPlaces;
+  setsPerSession: number;
+  spareLegs: boolean;
+  fewerPlacesWhenRunning: boolean;
+  repsFollowAim: boolean;
 }
 
 // The day the quiet measuring began. A choice of the owner, kept here and not in a component.
@@ -598,7 +632,9 @@ const DUMBBELL_LOGS: DumbbellLog[] = ['auto', 'each', 'total'];
 const FATIGUE_MODES: FatigueMode[] = ['learned', 'fixed'];
 const STACK_WEIGHTS: StackWeights[] = ['learned', 'used_only', 'profile'];
 const FORGE_MODES: ForgeMode[] = ['slim', 'vast'];
-const STRENGTH_AIMS: StrengthAim[] = ['uiterlijk', 'kracht', 'lopen_bergen'];
+// De code-namen wijken af van de labels (Spiermassa, Maximale kracht, Sterk voor de berg, Algemene fitheid): hernoemen
+// zou elke oude back-up stil op het advies zetten, want een onbekende waarde valt weg.
+const STRENGTH_AIMS: StrengthAim[] = ['uiterlijk', 'kracht', 'lopen_bergen', 'fitheid'];
 const FORGE_WHEN_STUCK: ForgeWhenStuck[] = ['tijd', 'minimum'];
 export const FORGE_WHEN_STUCK_ADVICE: ForgeWhenStuck = 'tijd';
 export const FORGE_MODE_ADVICE: ForgeMode = 'vast';
@@ -615,9 +651,31 @@ function isRealDay(v: unknown): v is string {
 }
 const isMuscle = (v: unknown): v is MuscleGroup => typeof v === 'string' && (MUSCLE_GROUPS as readonly string[]).includes(v);
 
+const isLevel = (v: unknown): v is FocusLevel => typeof v === 'string' && (FOCUS_LEVELS as readonly string[]).includes(v);
+
+// Niveaus per groep: een onbekende groep of een onbekend niveau valt weg; meer dan drie keer meer wordt de eerste
+// drie in de vaste volgorde (de rest valt weg). Leeg of geen record: undefined.
+export function cleanFocusLevels(raw: unknown): FocusLevels | undefined {
+  if (!isRecord(raw)) return undefined;
+  // Meer: de eerste drie in de vaste volgorde (FOCUS_ORDER, dus rug voor borst), ook als de back-up ze anders zet.
+  const keep = new Set(FOCUS_LEVEL_GROUPS.filter((g) => raw[g] === 'meer').slice(0, MAX_FOCUS_MORE));
+  const out: FocusLevels = {};
+  // De sleutels in de volgorde van de back-up, zodat heen en terug gelijk blijft (R8); focusPlan.ts rekent toch in groepsvolgorde.
+  for (const g of Object.keys(raw).filter((k): k is FocusLevelGroup => (FOCUS_LEVEL_GROUPS as readonly string[]).includes(k))) {
+    const v = raw[g];
+    if (!isLevel(v)) continue;
+    if (v === 'meer' && !keep.has(g)) continue;
+    out[g] = v;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 function cleanFocus(raw: unknown): ForgePlanEntry['focus'] | undefined {
   if (!isRecord(raw) || !Array.isArray(raw.muscles) || !isRealDay(raw.from)) return undefined;
   const muscles = [...new Set(raw.muscles.filter(isMuscle))].slice(0, FORGE_PLAN_LIMITS.maxMuscles);
+  const levels = raw.levels === undefined ? undefined : cleanFocusLevels(raw.levels);
+  // Met niveaus mag `muscles` leeg zijn (niets op meer); zonder is een lege focus geen focus.
+  if (levels) return { muscles, from: raw.from, levels };
   return muscles.length > 0 ? { muscles, from: raw.from } : undefined;
 }
 
@@ -802,6 +860,13 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   if (forgePlan) out.forgePlan = forgePlan;
   const budgetChanges = cleanBudgetChanges(raw.budgetChanges);
   if (budgetChanges) out.budgetChanges = budgetChanges;
+  const focusPlaces = FOCUS_PLACES.find((v) => v === raw.focusPlaces);
+  if (focusPlaces !== undefined) out.focusPlaces = focusPlaces;
+  const setsPerSession = SETS_PER_SESSION.find((v) => v === raw.setsPerSession);
+  if (setsPerSession !== undefined) out.setsPerSession = setsPerSession;
+  if (typeof raw.spareLegs === 'boolean') out.spareLegs = raw.spareLegs;
+  if (typeof raw.fewerPlacesWhenRunning === 'boolean') out.fewerPlacesWhenRunning = raw.fewerPlacesWhenRunning;
+  if (typeof raw.repsFollowAim === 'boolean') out.repsFollowAim = raw.repsFollowAim;
   return out;
 }
 
@@ -868,6 +933,11 @@ export function resolveStrengthSettings(raw: StrengthSettings | undefined | null
     forgeMode: s.forgeMode ?? FORGE_MODE_ADVICE,
     strengthAim: s.strengthAim ?? STRENGTH_AIM_ADVICE,
     forgeWhenStuck: s.forgeWhenStuck ?? FORGE_WHEN_STUCK_ADVICE,
+    focusPlaces: s.focusPlaces ?? FOCUS_PLACES_ADVICE,
+    setsPerSession: s.setsPerSession ?? SETS_PER_SESSION_ADVICE,
+    spareLegs: s.spareLegs ?? true,
+    fewerPlacesWhenRunning: s.fewerPlacesWhenRunning ?? false,
+    repsFollowAim: s.repsFollowAim ?? true,
   };
 }
 
@@ -953,6 +1023,12 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
   delete copy.forgeWhenStuck;
   delete copy.forgePlan;
   delete copy.budgetChanges;
+  // De keuzes van de nadruk en de herhalingen raken het doel per spier of de tekst van een slot, geen schatting.
+  delete copy.focusPlaces;
+  delete copy.setsPerSession;
+  delete copy.spareLegs;
+  delete copy.fewerPlacesWhenRunning;
+  delete copy.repsFollowAim;
   if (copy.profiles) copy.profiles = copy.profiles.map(withoutWarmup);
   return JSON.stringify(copy);
 }

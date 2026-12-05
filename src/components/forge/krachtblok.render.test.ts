@@ -85,27 +85,31 @@ describe('het hoofdblad', () => {
     expect(lopend).not.toContain('week 6 van 8');
   });
 
-  it('17. Vast: geen rij Doel en een regel dat het alleen bij Slim telt', () => {
+  it('17. Vast: de rij Doel staat er (het doel geldt ook bij Vast, Krachtblok-wizard 5.1), zonder focus geen regel', () => {
+    // Was: geen rij Doel en de regel "Doel en focus tellen alleen bij Slim."
     const out = main(world([strategy()]));
     expect(out).toContain('Als je training te lang is');
-    expect(out).not.toContain('>Doel<');
-    expect(out).toContain('Doel en focus tellen alleen bij Slim.');
+    expect(out).toContain('>Doel<');
+    expect(out).not.toContain('Focus telt alleen bij Slim.');
     expect(out).not.toContain('>Focus<');
   });
 
   it('17. Slim: de rij Doel en de rij Focus', () => {
     const out = main(world([strategy()], { forgeMode: 'slim', strengthAim: 'kracht' }));
     expect(out).toContain('>Doel<');
-    expect(out).toContain('>Kracht<');
+    // Krachtblok-wizard E1.1: het label van 'kracht' is nu Maximale kracht.
+    expect(out).toContain('>Maximale kracht<');
     expect(out).toContain('>Focus<');
-    expect(out).not.toContain('Doel en focus tellen alleen bij Slim.');
+    expect(out).not.toContain('Focus telt alleen bij Slim.');
   });
 
   it('17. Vast met een opgeslagen focus: de rij Focus staat er wel', () => {
     const model = { forgePlan: { s1: { focus: { muscles: ['lats', 'upper_back', 'rear_delts'], from: '2026-12-01' } } } };
     const out = main(world([strategy()], model));
     expect(out).toContain('>Focus<');
-    expect(out).not.toContain('>Doel<');
+    // Was: geen rij Doel. Nu staat Doel er altijd, en de regel zegt dat de focus alleen bij Slim telt.
+    expect(out).toContain('>Doel<');
+    expect(out).toContain('Focus telt alleen bij Slim.');
   });
 
   it('zonder tijdsgrens zegt de regel onder Slim of vast het eerlijk', () => {

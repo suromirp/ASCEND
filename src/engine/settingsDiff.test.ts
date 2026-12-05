@@ -55,6 +55,7 @@ const everything: AppSettings = {
     showOneRm: false, oneRmView: 'work_weight', showMacroFactorOneRm: false, compareWeeks: '2_4', listSort: 'name', words: 'jargon', showExtras: false,
     showTrendLines: false, stackWeights: 'used_only', lighterAfterBreak: false, dumbbellLog: 'total', warmupTimer: 'uit', fatigue: 'fixed', showComparison: true,
     adjustLive: false, reckon: false, learnStands: false, assumedCounts: false, crossFatigue: false, noSpotter: false, mountainMuscles: false, mountainBalance: false, rirPrefill: 'target',
+    focusPlaces: 2, setsPerSession: 14, spareLegs: false, fewerPlacesWhenRunning: true, repsFollowAim: false,
   },
   showBodyFat: false,
   exerciseArt: 'uit',

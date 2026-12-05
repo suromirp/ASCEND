@@ -406,11 +406,55 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
   },
   'forge-doel': {
     title: 'Waar train je kracht voor',
-    lead: 'Bij Slim rekent Forge met een aantal sets per spier per week. Je doel bepaalt hoeveel.',
+    lead: 'Forge rekent met een aantal sets per spier per week, bij Slim en bij Vast. Je doel bepaalt hoeveel.',
     points: [
-      { head: 'Spiermassa en uiterlijk', text: 'het advies: genoeg sets voor groei bij elke spier.' },
-      { head: 'Kracht', text: 'iets minder sets per spier, het zware werk telt het meest.' },
-      { head: 'Lopen en bergen', text: 'benen en kuiten op kracht, bovenlichaam op onderhoud, zodat er tijd en fris been overblijft voor lopen.' },
+      { head: 'Spiermassa', text: 'het advies: meer sets per spier, 6 tot 15 herhalingen.' },
+      { head: 'Maximale kracht', text: 'zwaarder en minder herhalingen op de grote oefeningen, elke spier twee keer per week.' },
+      { head: 'Sterk voor de berg', text: 'benen, kuiten en romp voorop, de rest op peil, zodat er tijd en fris been overblijft voor lopen.' },
+      { head: 'Algemene fitheid', text: 'alles een beetje, korte trainingen voor het hele lichaam.' },
+    ],
+  },
+  'forge-plekken': {
+    title: 'Plekken voor nadruk',
+    lead: 'In je krachtblok zet je spiergroepen op Onderhouden, Normaal of Meer. Meer kost ruimte, dus het aantal plekken is beperkt.',
+    points: [
+      { head: 'Automatisch', text: 'het advies: uit je aantal trainingen en je tijd, hoogstens drie, en hoogstens een minder dan je aantal trainingen.' },
+      { head: 'Een vast getal', text: 'zoveel groepen mogen op Meer, zonder bovengrens. Past het niet in je week, dan zakt eerst de rest. Minder nadruk bij veel lopen geldt dan niet.' },
+      { head: 'Benen en bil', text: 'samen op Meer tellen als een plek.' },
+    ],
+  },
+  'forge-sets-per-training': {
+    title: 'Sets per training',
+    lead: 'Zoveel harde sets passen in een training van een uur. Daarmee rekent Forge hoeveel nadruk je week aankan.',
+    points: [
+      { head: '16', text: 'het advies: wat met gewone pauzes in een uur past.' },
+      { head: 'Andere duur', text: '45 en 75 minuten tellen naar verhouding.' },
+      { head: 'Niet opvullen', text: 'blijft er ruimte over, dan vult Forge die niet op.' },
+    ],
+  },
+  'forge-benen-sparen': {
+    title: 'Benen sparen bij veel lopen',
+    lead: 'Bij twee of meer zware loopdagen in de week kunnen benen en bil niet op Meer.',
+    points: [
+      { head: 'Waarom', text: 'zware benen in de sportschool en zware loopdagen vechten om hetzelfde herstel.' },
+      { head: 'Uit', text: 'benen en bil mogen ook dan op Meer. Bij drie of meer zware loopdagen blijven ze wel begrensd.' },
+    ],
+  },
+  'forge-minder-nadruk': {
+    title: 'Minder nadruk bij veel lopen',
+    lead: 'Aan: bij drie of meer zware loopdagen in de week een plek minder voor Meer.',
+    points: [
+      { head: 'Uit', text: 'het advies: lopen telt niet mee voor het aantal plekken.' },
+      { head: 'Aan', text: 'voor wie veel loopt en de krachttraining wat lichter wil houden.' },
+    ],
+  },
+  'forge-herhalingen-doel': {
+    title: 'Herhalingen volgen je doel',
+    lead: 'Bij trainingen die de app samenstelt passen de herhalingen bij je doel.',
+    points: [
+      { head: 'Aan', text: 'het advies: maximale kracht krijgt minder herhalingen op de grote oefeningen, spiermassa 6 tot 15.' },
+      { head: 'Uit', text: 'de vaste herhalingen van nu.' },
+      { head: 'Je eigen trainingen', text: 'een training die je zelf maakte verandert niet.' },
     ],
   },
   'forge-niet-past': {

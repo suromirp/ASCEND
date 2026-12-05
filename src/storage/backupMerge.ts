@@ -18,6 +18,7 @@ import { mergeJourneyState } from '../engine/journey';
 import { isHealthConnectWeight } from '../engine/bodyWeight';
 import type { WeightEntry } from '../models/metrics';
 import type { BackupDataCategory, CategoryAction, ImportMode, PlanPolicy, ImportConflict } from './backupTypes';
+import { FORGE_SLIM_KEYS } from './migrationsSettings';
 
 // --- category action support & defaults --------------------------------------
 
@@ -171,9 +172,11 @@ export function mergeSettingsHistory(current: AppSettings, incoming: Partial<App
   // strengthModel) laat via { ...now, ...incoming } anders de huidige Slim en het huidige doel staan; die vallen
   // terug op het advies (Vast, Uiterlijk, Tijd gaat voor). Heeft de back-up wel een strengthModel, dan geldt dat al als geheel.
   // Samenvoegen (keep_current) komt hier niet: dan blijft het huidige staan.
-  if (!incoming.strengthModel && current.strengthModel && (current.strengthModel.forgeMode !== undefined || current.strengthModel.strengthAim !== undefined || current.strengthModel.forgeWhenStuck !== undefined)) {
-    const { forgeMode: _mode, strengthAim: _aim, forgeWhenStuck: _stuck, ...rest } = current.strengthModel;
-    merged.strengthModel = rest;
+  // De voorkeuren van de Krachtblok-wizard (plekken, sets per training en de drie schakelaars) gaan net zo terug naar het advies.
+  if (!incoming.strengthModel && current.strengthModel && FORGE_SLIM_KEYS.some((k) => current.strengthModel?.[k] !== undefined)) {
+    const rest: Record<string, unknown> = { ...current.strengthModel };
+    for (const k of FORGE_SLIM_KEYS) delete rest[k];
+    merged.strengthModel = rest as typeof current.strengthModel;
   }
   if (incoming.weightEntries || current.weightEntries) {
     // Per day and place: a weighing from Health Connect has its own place next to your own or

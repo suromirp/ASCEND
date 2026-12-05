@@ -61,6 +61,20 @@ describe('strengthBlockView', () => {
     expect(view([strategy({ plannedBlockWeeks: 20, plannedEndDate: '2027-03-22' })], '2027-01-15', model).factLine).toBe('3 keer per week, blok tot 22 maart');
   });
 
+  it('E1.12: met niveaus noemt de feitregel de groepen op Meer', () => {
+    const at = (levels: Record<string, string>, muscles: string[]) => view([strategy()], '2026-11-20', { forgePlan: { s1: { focus: { muscles, from: '2026-11-09', levels } } } });
+    const twee = at({ armen: 'meer', rug: 'meer', borst: 'onderhouden' }, ['lats', 'upper_back', 'rear_delts', 'biceps', 'triceps']);
+    expect(twee.factLine).toBe('3 keer per week, focus rug en armen, blok tot 28 december');
+    expect(twee.focus?.group).toBeUndefined();
+    const drie = at({ kuit: 'meer', armen: 'meer', rug: 'meer' }, ['lats', 'upper_back', 'rear_delts', 'biceps', 'triceps', 'calves']);
+    expect(drie.factLine).toBe('3 keer per week, focus rug, armen en kuit, blok tot 28 december');
+    const een = at({ borst: 'meer' }, ['chest']);
+    expect(een.factLine).toBe('3 keer per week, focus borst, blok tot 28 december');
+    expect(een.focus?.group).toBe('borst');
+    // Niets op Meer: geen focus in de regel.
+    expect(at({ borst: 'onderhouden' }, []).factLine).toBe('3 keer per week, blok tot 28 december');
+  });
+
   it('een focus van een ander blok telt niet', () => {
     const model = { forgePlan: { ander: { focus: { muscles: ['chest'], from: '2026-11-09' } } } };
     expect(view([strategy()], '2026-11-20', model).focus).toBeUndefined();

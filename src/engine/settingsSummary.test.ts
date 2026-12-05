@@ -297,6 +297,13 @@ describe('rowSummary: forge', () => {
     expect(rowSummary('forge-leren', withForge({ enabled: false })).hidden).toBe(true);
     expect(rowSummary('forge-pauze', facts())).toEqual({ checked: true, hidden: false });
     expect(rowSummary('forge-pauze', withForge({ lighterAfterBreak: false })).checked).toBe(false);
+    // Krachtblok-wizard E1.13: nadruk en herhalingen, met het advies als standaard.
+    expect(rowSummary('forge-plekken', facts()).value).toBe('Automatisch');
+    expect(rowSummary('forge-plekken', withForge({ focusPlaces: 2 })).value).toBe('2');
+    expect(rowSummary('forge-sets-per-training', facts()).value).toBe('16');
+    expect(rowSummary('forge-benen-sparen', facts()).checked).toBe(true);
+    expect(rowSummary('forge-minder-nadruk', facts()).checked).toBe(false);
+    expect(rowSummary('forge-herhalingen-doel', withForge({ repsFollowAim: false })).checked).toBe(false);
     expect(rowSummary('forge-vermoeidheid', facts())).toEqual({ value: 'Leren', hidden: false });
     expect(rowSummary('forge-vermoeidheid', withForge({ fatigue: 'fixed' }))).toEqual({ value: 'Vast 3%', hidden: false });
     expect(rowSummary('forge-vermoeidheid', withForge({ enabled: false })).hidden).toBe(true);

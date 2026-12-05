@@ -15,7 +15,7 @@ import type { ShortTestSeries } from '../models/shortTest';
 import { readFirstSheet, type FirstSheetMap } from '../engine/adviceFirst';
 import { HOLIDAY_COUNTRIES, type HolidayCountry } from '../engine/publicHolidays';
 import { parseLongerDeclines } from '../engine/longerForDrive';
-import { cleanBudgetChanges, cleanForgePlan, normalizeStrengthSettings, type BudgetChange, type ForgeMode, type ForgePlanEntry, type ForgeWhenStuck, type StrengthAim } from '../engine/strengthSettings';
+import { cleanBudgetChanges, cleanForgePlan, normalizeStrengthSettings, type BudgetChange, type ForgePlanEntry, type StrengthSettings } from '../engine/strengthSettings';
 
 // --- terugknop en hervatten (optionele instellingen) ---------------------------
 // `settings.tabBack` en `settings.resumeMinutes` (engine/navigationSettings.ts)
@@ -235,13 +235,18 @@ export function migrateLongerForDrive(raw: { routeLongerForDrive?: unknown; rout
 // advies voor het doel. Staat er wel iets, dan blijft alleen een geldige waarde over. budgetChanges is
 // append-only: goede rijen blijven in hun volgorde, een kapotte rij valt weg en telt. backupClean.ts roept dit
 // aan voor normalizeStrengthSettings, zodat de back-up-import per veld telt (zoals migrateLongerForDrive).
-type ForgeSlimFields = { forgeMode?: ForgeMode; strengthAim?: StrengthAim; forgeWhenStuck?: ForgeWhenStuck; forgePlan?: Record<string, ForgePlanEntry>; budgetChanges?: BudgetChange[] };
+// Krachtblok-wizard (fase 1): ook de vijf voorkeuren voor nadruk en herhalingen, en de niveaus in forgePlan[id].focus.levels.
+// Een oude back-up zonder die velden blijft gelijk; een kapotte waarde of een kapot niveau valt weg en telt.
+type ForgeSlimFields = Pick<StrengthSettings, (typeof FORGE_SLIM_KEYS)[number]> & { forgePlan?: Record<string, ForgePlanEntry>; budgetChanges?: BudgetChange[] };
+export const FORGE_SLIM_KEYS = ['forgeMode', 'strengthAim', 'forgeWhenStuck', 'focusPlaces', 'setsPerSession', 'spareLegs', 'fewerPlacesWhenRunning', 'repsFollowAim'] as const;
+// Alle velden die migrateForgeSlim schoonmaakt, voor backupClean.ts.
+export const FORGE_SLIM_FIELDS = [...FORGE_SLIM_KEYS, 'forgePlan', 'budgetChanges'] as const;
 export function migrateForgeSlim(raw: unknown): { value: ForgeSlimFields; skipped: number } {
   const value: ForgeSlimFields = {};
   let skipped = 0;
   if (!isRecord(raw)) return { value, skipped };
-  const clean = normalizeStrengthSettings({ forgeMode: raw.forgeMode, strengthAim: raw.strengthAim, forgeWhenStuck: raw.forgeWhenStuck }) ?? {};
-  for (const key of ['forgeMode', 'strengthAim', 'forgeWhenStuck'] as const) {
+  const clean = normalizeStrengthSettings(Object.fromEntries(FORGE_SLIM_KEYS.map((k) => [k, raw[k]]))) ?? {};
+  for (const key of FORGE_SLIM_KEYS) {
     if (raw[key] === undefined) continue;
     if (clean[key] !== undefined) (value as Record<string, unknown>)[key] = clean[key];
     else skipped++;
