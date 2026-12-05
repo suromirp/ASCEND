@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
 import type { StrengthProgramStrategy } from '../../models/strengthProgram';
 import sheetSrc from './KrachtblokSheet.tsx?raw';
@@ -43,7 +44,7 @@ afterAll(() => vi.useRealTimers());
 const { KrachtblokSheet, TrainingsStep } = await import('./KrachtblokSheet');
 const { strengthBlockView } = await import('../../engine/strengthBlock');
 const html = (node: ReactNode) => renderToStaticMarkup(node as never);
-const main = (w: ReturnType<typeof world>) => { app.value = w; return html(createElement(KrachtblokSheet, { onClose: () => undefined })); };
+const main = (w: ReturnType<typeof world>) => { app.value = w; return html(createElement(MemoryRouter, null, createElement(KrachtblokSheet, { onClose: () => undefined }))); };
 const step = (w: ReturnType<typeof world>) => {
   app.value = w;
   const view = strengthBlockView({ strategies: w.strengthProgramStrategies, templates, strengthModel: w.settings.strengthModel, today: '2026-12-09' });

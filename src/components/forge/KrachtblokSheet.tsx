@@ -5,6 +5,7 @@
 // Akkoord staat er alleen als er iets verandert, met eerst het gevolg in gewone woorden (engine/strengthBlockChange.ts),
 // nooit stil. Dit blad rekent niets zelf.
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAppData } from '../../state/AppDataContext';
 import { CHOICES } from '../../data/settingsChoices';
 import { AIM_FOCUS_VAST_LINE, BLOCK_WEEKS, daysChange, initialPicks, type StrengthBlockView } from '../../engine/strengthBlock';
@@ -18,12 +19,15 @@ import type { ForgeMode, ForgePlanEntry, StrengthAim } from '../../engine/streng
 import { isGymStrengthTemplate } from '../../engine/templateRoles';
 import { NO_BLOCK_LINE, strengthTrainingOn } from '../../engine/strengthTraining';
 import { addDays, formatDateNL, mondayOfWeek, todayISO } from '../../utils/dates';
+import { clearConcept, conceptBase, hasConcept } from '../../utils/krachtblokConcept';
+import { FIRST_STEP, stepPath } from '../../engine/krachtblokWizard';
 import { makeId } from '../../utils/id';
 import { withTimeout } from '../../utils/withTimeout';
-import { Eyebrow, PrimaryButton, Segmented } from '../ui';
+import { Eyebrow, Segmented } from '../ui';
 import { Icon } from '../icons';
 import { SheetRow, SheetRows } from '../SheetRows';
 import { TextButton } from '../TextButton';
+import { AskButtons } from '../krachtblok/AskButtons';
 import { ForgeSheet } from './parts';
 import { MuscleWeekSheet } from './MuscleWeekSheet';
 import { SAVE_TIMEOUT_MS, saveBlock, saveFailed } from './krachtblokSave';
@@ -40,16 +44,6 @@ const NO_FOCUS = 'geen';
 type Picked = FocusGroupId | typeof NO_FOCUS;
 type Step = 'main' | 'trainings' | 'aim' | 'focus' | 'focus-ask' | 'applied';
 type Saved = { id: string; kind: 'new' | 'changed'; endDate?: string };
-
-// Liever niet links, Akkoord rechts (de enige gevulde knop van het blad).
-function AskButtons({ onNo, onYes, busy }: { onNo: () => void; onYes: () => void; busy?: boolean }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <TextButton tone="dim" onClick={onNo} disabled={busy}>Liever niet</TextButton>
-      <PrimaryButton fullWidth={false} onClick={onYes} disabled={busy}>{busy ? 'Bezig…' : 'Akkoord'}</PrimaryButton>
-    </div>
-  );
-}
 
 function Lines({ lines, max }: { lines: string[]; max: number }) {
   if (lines.length === 0) return null;
@@ -69,6 +63,11 @@ export function KrachtblokSheet({ onClose }: { onClose: () => void }) {
   const [weekOpen, setWeekOpen] = useState(false);
   const [picked, setPicked] = useState<Picked>(NO_FOCUS);
   const [saved, setSaved] = useState<Saved | undefined>(undefined);
+  const navigate = useNavigate();
+  // Je was bezig met een nieuw blok: het concept van de pagina Krachtblok staat nog (utils/krachtblokConcept.ts).
+  const [, setTick] = useState(0);
+  const busyBlock = hasConcept(conceptBase(view.strategyId));
+  const wizard = () => navigate(stepPath(FIRST_STEP));
   const on = strengthTrainingOn(settings);
   const saveModel = (patch: Record<string, unknown>) => void updateSettings({ strengthModel: { ...settings.strengthModel, ...patch } });
   const back = () => setStep('main');
@@ -90,12 +89,27 @@ export function KrachtblokSheet({ onClose }: { onClose: () => void }) {
                 {on && (
                   <SheetRows>
                     <SheetRow
+                      title={view.hasBlock ? 'Krachtblok aanpassen' : 'Krachtblok maken'}
+                      sub="Doel, trainingen, tijd en nadruk"
+                      onClick={wizard}
+                    />
+                    <SheetRow
                       title={newBlock ? 'Nieuw blok' : 'Trainingen'}
                       sub={newBlock ? `Kies je trainingen, ${BLOCK_WEEKS} weken` : used.map((t) => t.name).join(', ') || 'Geen trainingen'}
                       onClick={() => setStep('trainings')}
                     />
                   </SheetRows>
                 )}
+                {on && busyBlock && (
+                  <div className="flex flex-col gap-1">
+                    <p className="text-sm leading-snug" style={INK}>Je was bezig met een nieuw blok.</p>
+                    <div className="flex items-center gap-3">
+                      <TextButton tone="ink" onClick={wizard}>Verder gaan</TextButton>
+                      <TextButton tone="dim" onClick={() => { clearConcept(); setTick((n) => n + 1); }}>Weggooien</TextButton>
+                    </div>
+                  </div>
+                )}
+                {on && <p className="text-sm leading-snug" style={DIM}>Nadruk op een spiergroep kies je bij Krachtblok aanpassen, samen met je trainingen en je tijd.</p>}
                 <div className="flex flex-col gap-2">
                   <Eyebrow>Als je training te lang is</Eyebrow>
                   <Segmented<ForgeMode> tall label="Slim of vast" value={view.mode} options={modeOptions} onChange={(v) => saveModel({ forgeMode: v })} />

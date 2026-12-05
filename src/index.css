@@ -949,6 +949,17 @@ html[data-motion='calm'] .mx-unfold-arrow {
   animation: ascend-fade-in 0.24s ease-out both;
 }
 
+/* De Krachtblok-pagina (components/krachtblok/): een stap schuift in 200 ms in, een plek voor nadruk vult in 150 ms.
+   Geen lus. Rustig: meteen de eindstand. Uit en beperkte beweging van het systeem: meteen de eindstand (de regels
+   voor alles daarbij). */
+.mx-step-in {
+  animation: ascend-rise-in 0.2s ease-out both;
+}
+
+.mx-place {
+  transition: background-color 0.15s ease-out;
+}
+
 /* De pil van een lopende training (components/forge/SessionPill.tsx): schuift in, de stip erin ademt zacht
    zolang de klok loopt. Rustig: wel inschuiven, geen adem. Uit en beperkte beweging: meteen de eindstand. */
 .mx-pill-in {
@@ -1146,8 +1157,13 @@ html[data-motion='calm'] .mx-pic-2,
 html[data-motion='calm'] .mx-pic-3,
 html[data-motion='calm'] .mx-attention,
 html[data-motion='calm'] .mx-chart-in,
-html[data-motion='calm'] .mx-row-in {
+html[data-motion='calm'] .mx-row-in,
+html[data-motion='calm'] .mx-step-in {
   animation: none;
+}
+
+html[data-motion='calm'] .mx-place {
+  transition: none;
 }
 
 html[data-motion='calm'] .mx-notice-in {

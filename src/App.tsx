@@ -57,6 +57,7 @@ const SourcesPage = lazy(() => import('./pages/Sources').then((m) => ({ default:
 const WeatherPage = lazy(() => import('./pages/Weather').then((m) => ({ default: m.WeatherPage })));
 const ForgeSessionHost = lazy(() => import('./components/forge/ForgeSessionHost'));
 const ForgePage = lazy(() => import('./pages/Forge').then((m) => ({ default: m.ForgePage })));
+const KrachtblokPage = lazy(() => import('./pages/KrachtblokPage').then((m) => ({ default: m.KrachtblokPage })));
 const TrainingSpotsPage = lazy(() => import('./pages/TrainingSpots').then((m) => ({ default: m.TrainingSpotsPage })));
 const StandingPage = lazy(() => import('./pages/Standing').then((m) => ({ default: m.StandingPage })));
 const StandScreenPage = lazy(() => import('./pages/StandScreen').then((m) => ({ default: m.StandScreenPage })));
@@ -372,6 +373,9 @@ function AppShell() {
             <Route path="/plekken" element={<TrainingSpotsPage />} />
             <Route path="/weer" element={<WeatherPage />} />
             <Route path="/forge" element={<ForgePage />} />
+            {/* Krachtblok samenstellen: een adres per stap (doel, trainingen, tijd, nadruk, overzicht, klaar). */}
+            <Route path="/forge/krachtblok" element={<Navigate to="/forge/krachtblok/doel" replace />} />
+            <Route path="/forge/krachtblok/:stap" element={<KrachtblokPage />} />
             <Route path="/kracht" element={<Navigate to="/forge" replace />} />
             <Route path="/blessures" element={<Navigate to="/lichaam" replace />} />
             {/* De tochtschermen horen bij een doel dat een tocht is (engine/journeyAccess.ts). */}

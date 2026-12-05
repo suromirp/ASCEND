@@ -1,0 +1,122 @@
+// ASCEND: stap 5, het overzicht en Akkoord. Het voorstel, de week eronder en wat het voor je planning betekent;
+// Liever niet en Akkoord staan vast onderin. Er is tot Akkoord niets geschreven (E3.5). Akkoord is uit zolang er niets
+// verandert (E3.6) en heeft een tijdsgrens met een zichtbare uitkomst (E3.7, storage/krachtblokAccept.ts).
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { CHOICES } from '../../data/settingsChoices';
+import { NO_CHANGE_LINE } from '../../engine/strengthBlockChange';
+import { strengthBlockView } from '../../engine/strengthBlock';
+import { groupLabel, stepAfter, stepPath } from '../../engine/krachtblokWizard';
+import type { SessionTemplate } from '../../models/training';
+import { useAppData } from '../../state/AppDataContext';
+import { Eyebrow, Meter, Num, Segmented } from '../ui';
+import { SheetRow, SheetRows } from '../SheetRows';
+import { AskButtons } from './AskButtons';
+import { StepFrame } from './StepFrame';
+import { TrainingSheet } from './TrainingSheet';
+import type { Wizard } from './useWizard';
+
+const DIM = { color: 'var(--color-ink-dim)' };
+const WARN = { color: 'var(--color-warning)' };
+const NOTHING_LINE = 'Dit is je blok van nu. Er verandert niets.';
+const SETS_EXPLAIN = 'Sets van grote oefeningen tellen half mee voor de spieren die helpen. Vanaf 10 sets per week groeit een spier beter; onder 4 houd je hem niet vast.';
+const aimWord = (aim: string) => (CHOICES.krachtDoel.options.find((o) => o.value === aim)?.short ?? '').toLowerCase();
+
+export function OverviewStep({ w }: { w: Wizard }) {
+  const navigate = useNavigate();
+  const { templates, settings } = useAppData();
+  const [open, setOpen] = useState<SessionTemplate | undefined>(undefined);
+  const [note, setNote] = useState<string | null>(null);
+  const draft = w.draft;
+  const proposal = w.proposal;
+
+  // De trainingen van het voorstel; bij "houden" die van het blok van nu.
+  const week = useMemo(() => {
+    if (!draft || !proposal) return [];
+    const ids = proposal.strategy.sessionTemplateIds.slice(0, proposal.strategy.sessionsPerWeek);
+    const all = [...templates, ...proposal.templates];
+    return ids.map((id) => all.find((t) => t.id === id)).filter((t): t is SessionTemplate => Boolean(t));
+  }, [draft, proposal, templates]);
+
+  const fact = useMemo(() => {
+    if (!proposal) return undefined;
+    return strengthBlockView({
+      strategies: [proposal.strategy], templates: [...templates, ...proposal.templates], strengthModel: proposal.strengthModel, caps: settings, today: w.today,
+    }).factLine;
+  }, [proposal, templates, settings, w.today]);
+
+  if (!draft || !proposal || !w.preview || !w.concept) return null;
+
+  async function accept() {
+    setNote(null);
+    const outcome = await w.accept();
+    if (outcome.saved) navigate(stepPath(stepAfter('overzicht') ?? 'klaar'), { state: { newBlock: outcome.newBlock, weeksChanged: outcome.weeksChanged } });
+    else setNote(outcome.note);
+  }
+
+  const effect = w.effect;
+  return (
+    <StepFrame
+      step="overzicht"
+      footer={<AskButtons onNo={() => navigate('/forge')} onYes={() => void accept()} busy={w.busy} yesOff={!w.changed} />}
+    >
+      <div className="flex flex-col gap-1">
+        {fact && <p className="font-display text-xl leading-snug" style={{ color: 'var(--color-ink)' }}>{`${fact.charAt(0).toUpperCase()}${fact.slice(1)}.`}</p>}
+        <p className="text-sm leading-snug" style={DIM}>{`Doel: ${aimWord(draft.aim)}.`}</p>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Eyebrow>Je week</Eyebrow>
+        <SheetRows label="Je week">
+          {week.map((t) => (
+            <SheetRow key={t.id} title={`${t.name}, ${t.durationVariants.full} min`} sub={(t.exercises ?? []).slice(0, 3).map((e) => e.exerciseName).join(', ')} onClick={() => setOpen(t)} sheetFrom />
+          ))}
+        </SheetRows>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <Eyebrow>Sets per week</Eyebrow>
+        {w.preview.lines.map((l) => (
+          <div key={l.group} className="flex flex-col gap-1">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-base" style={{ color: 'var(--color-ink)' }}>{groupLabel(l.group)}</span>
+              <Num><span className="text-sm" style={DIM}>{`${Math.round(l.sets * 10) / 10} van ${l.asked}`.replace(/\./g, ',')}</span></Num>
+            </div>
+            <Meter value={l.asked > 0 ? l.sets / l.asked : 0} label={`${l.group}, ${l.text}`} tone={l.warn ? 'warning' : 'progress'} />
+            <p className="text-sm leading-snug" style={l.warn ? WARN : DIM}>{l.text}</p>
+          </div>
+        ))}
+        <p className="text-sm leading-snug" style={DIM}>{SETS_EXPLAIN}</p>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Eyebrow>Wat verandert in je planning</Eyebrow>
+        {!w.changed && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{NOTHING_LINE}</p>}
+        {w.changed && effect && (
+          <div className="flex flex-col gap-1 text-sm leading-snug">
+            {effect.headline && <p style={{ color: 'var(--color-ink)' }}>{effect.headline}</p>}
+            <p style={DIM}>{effect.where === NO_CHANGE_LINE ? NO_CHANGE_LINE : effect.where}</p>
+            {effect.firstWeek.map((l, i) => <p key={i} style={DIM}>{l}</p>)}
+            {effect.warning && <p style={WARN}>{effect.warning}</p>}
+          </div>
+        )}
+      </div>
+
+      {w.running && (
+        <div className="quiet-form flex flex-col gap-2">
+          <Segmented<'adjust' | 'new'>
+            tall
+            label="Wat doe je met je blok van nu"
+            value={w.concept.blockChoice ?? 'adjust'}
+            options={[{ value: 'adjust', label: 'Dit blok aanpassen' }, { value: 'new', label: 'Nieuw blok starten' }]}
+            onChange={(choice) => w.setBlockChoice(choice)}
+          />
+          <p className="text-sm leading-snug" style={DIM}>Aanpassen houdt de einddatum. Een nieuw blok begint vandaag en het oude gaat naar je geschiedenis.</p>
+        </div>
+      )}
+
+      {note && <p className="text-sm leading-snug" role="status" style={WARN}>{note}</p>}
+      {open && <TrainingSheet template={open} onClose={() => setOpen(undefined)} />}
+    </StepFrame>
+  );
+}

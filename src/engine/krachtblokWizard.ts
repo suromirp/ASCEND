@@ -120,9 +120,18 @@ function averageMinutes(strategy: StrengthProgramStrategy | undefined, templates
   return values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : undefined;
 }
 
+const sortedLevels = (levels: FocusLevels): [string, FocusLevel][] =>
+  Object.entries(cleanFocusLevels(levels) ?? {}).filter((e): e is [string, FocusLevel] => e[1] !== 'normaal').sort(([x], [y]) => x.localeCompare(y));
+
+// Gelijk als de keuzes gelijk zijn; Normaal is hetzelfde als niets kiezen.
+// De regels van het concept per stap: wat bij het aantal hoort staat op stap 2, wat bij de niveaus hoort op stap 4.
+const isLayoutNote = (n: string): boolean => n.startsWith('Bij ') || n.startsWith('Je traint nu');
+export const layoutNotes = (notes: readonly string[]): string[] => notes.filter(isLayoutNote);
+export const levelNotes = (notes: readonly string[]): string[] => notes.filter((n) => !isLayoutNote(n));
+
 export const sameDraft = (a: KrachtblokDraft, b: KrachtblokDraft): boolean =>
   a.aim === b.aim && a.days === b.days && a.layout === b.layout && a.minutes === b.minutes && a.weeks === b.weeks
-  && JSON.stringify(cleanFocusLevels(a.levels) ?? {}) === JSON.stringify(cleanFocusLevels(b.levels) ?? {});
+  && JSON.stringify(sortedLevels(a.levels)) === JSON.stringify(sortedLevels(b.levels));
 
 // Het concept uit sessionStorage. Alleen een bekende vorm telt; al het andere is "geen concept".
 export function parseConcept(raw: string | null | undefined): WizardConcept | undefined {
