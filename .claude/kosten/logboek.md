@@ -829,3 +829,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-05 | Sherpa Krachtblok-wizard fase 0 en 1 | Sherpa | opus | onbekend | | besluit, vier doelen, romp, focusPlan; op main cefb3424 |
 | 2026-12-05 | Sherpa Krachtblok-wizard fase 2 | Sherpa | opus | onbekend | | weekFromRules, aimPrescription, krachtblokDraft, Akkoord alles of niets |
 | 2026-12-05 | Sherpa Krachtblok fase 2, Warden-punten A tot G | Sherpa | opus | onbekend, ca. 90 tools | | half resultaat bij fout in het blok, tijdsgrens, kern 3 sets, korte versie |
+| 2026-12-05 | Sherpa Krachtblok-wizard fase 3 (pagina), verwerking Warden, Lookout en Pathfinder, hooktest | Sherpa | opus | onbekend, ca. 160 tools | | main 85fb4ee1; Warden hercontrole akkoord |
