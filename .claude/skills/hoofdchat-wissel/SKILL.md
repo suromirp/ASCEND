@@ -18,5 +18,5 @@ Wanneer: bij ~200k context (get_session zonder argument, context_usage), na een 
 
 1. Zet je eigen id (get_session zonder argument) in `.claude/coordinator/hoofdchat.txt` en squash naar main.
 2. Noem de chat "ASCEND" (set_session_title) en zet tag ascend:root.
-3. Kijk met list_triggers of de controle "Scheidsrechter ASCEND" (verse sessie, Sonnet, 3x per dag) bestaat en aanstaat; zo niet, vraag de eigenaar of je hem mag aanmaken.
+3. De controle draait in de hoofdchat zelf (een verse sessie heeft geen repo en geen remote-tools). Maak hem opnieuw aan met create_trigger, persistent_session_id = je eigen id, dezelfde opdracht en cron als de huidige (get_trigger, id onder `## Open` of in list_triggers), en zet de oude uit met update_trigger enabled=false.
 4. Lees `## Open` in scheidsrechter.md, haal het weg als het is opgepakt, en meld de eigenaar kort dat je er bent. Hij zet je vast in zijn zijbalk.
