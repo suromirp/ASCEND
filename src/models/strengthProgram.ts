@@ -32,7 +32,8 @@ export interface StrengthProgramStrategy {
   // 'push_pull_legs', or custom text) rather than a closed union — mirrors
   // GoalRequirement.discipline/ActivityModality elsewhere: the set of
   // splits is content, not domain structure (§1: "preferred split e.g.
-  // Upper/Lower, Full Body, Push/Pull/Legs, custom").
+  // Upper/Lower, Full Body, Push/Pull/Legs, custom"). De Krachtblok-wizard
+  // schrijft auto, full_body, upper_lower of upper_lower_upper.
   splitType: string;
   // References existing SessionTemplate rows (type: 'strength') that make
   // up this block's session types, in the order they should be cycled
@@ -43,6 +44,12 @@ export interface StrengthProgramStrategy {
   musclePriorities?: string[];
   muscleMaintenance?: string[];
   notes?: string;
+  // Krachtblok-wizard 6.3, beide optioneel (een oude back-up heeft ze niet en blijft hetzelfde blok):
+  // de minuten per training die je koos (45, 60 of 75; engine/forgeSlim.ts#blockShape laat ze voorgaan),
+  // en of de trainingen uit de regel komen (engine/krachtblokDraft.ts). Een onbekende waarde wordt bij het
+  // lezen genegeerd.
+  minutesPerSession?: number;
+  generated?: boolean;
   status: StrengthProgramStatus;
   createdAt: string;
   updatedAt: string;
