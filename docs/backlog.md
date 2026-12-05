@@ -7,7 +7,8 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 `docs/beslissingen/`.
 
 ## Inbox
-Hoogste code: I-316. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+Hoogste code: I-317. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
+- [I-317] (5 december, coördinator) Het label "Core" in `bodyAreas.ts` hernoemen naar "romp" voor de hele app; de Krachtblok-wizard zegt al romp. Niet als bijwerking van een andere taak.
 - [I-313] (4 december, Krachtblok-fix) Uitlegtekst `forge-slim` in `settingsDefs/uitleg/forge.ts` bij Vast: "het advies: eerst gaan sets van bijwerk en extra weg, de kern blijft." (alleen "van" erbij, staart "Zoals altijd." weg). Raakt `instellingen-foto.json`: bewust één regel snapshot bijwerken.
 - [I-314] (4 december, Fable) Ongedaan maken na Akkoord in het Krachtblok: kaart "Weekplanning bijgewerkt" via `setRecentChange`, zoals bij andere voorstellen.
 - [I-315] (4 december, Fable, planner, Warden) Eigen gewicht telt nu als krachtblok-familie (`strengthScheduling.ts:86`), dus het voorstel kan zo'n training in een periode zonder sportschool weghalen. Regel nagaan.
