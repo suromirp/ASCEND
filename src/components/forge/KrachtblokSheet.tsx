@@ -122,7 +122,7 @@ export function KrachtblokSheet({ onClose }: { onClose: () => void }) {
             {step === 'aim' && (
               <>
                 <Eyebrow>Doel</Eyebrow>
-                <p className="text-sm leading-snug" style={DIM}>Bepaalt bij Slim hoeveel sets elke spier per week krijgt.</p>
+                <p className="text-sm leading-snug" style={DIM}>Bepaalt hoeveel sets elke spier per week krijgt.</p>
                 <SheetRows label="Doel">
                   {CHOICES.krachtDoel.options.map((o) => (
                     <SheetRow
