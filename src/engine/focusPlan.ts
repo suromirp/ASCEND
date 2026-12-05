@@ -11,7 +11,7 @@
 // schrijft niets: een keuze voor de planning gaat altijd via een voorstel met Akkoord.
 
 import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
-import { layoutKinds, regionDays, type BlockLayout, type DayKind } from './blockLayout';
+import { UPPER_HEAVY_FOUR, layoutKinds, regionDays, type BlockLayout, type DayKind } from './blockLayout';
 import { FOCUS_LABEL, focusAllowed } from './focusAdvice';
 import { slimMaxima, slimTargets } from './aimBudget';
 import { BUDGET_ADVICE, legsForRunLoad, type Budget } from './muscleBudget';
@@ -341,7 +341,7 @@ export function focusPlan(input: FocusPlanInput): FocusPlan {
 // De dagsoorten waarmee focusPlan rekent (fase 2b): die van de opzet (blockLayout.ts#layoutKinds). Bij Automatisch en
 // 4 trainingen met niveaus: past het bovenlichaam niet op twee bovendagen (een groep zakt of een Meer valt af) en met
 // boven, onder, boven, zonder benen wel helemaal, dan kiest dit die opzet. Zonder niveaus nooit (E2.1).
-export const UPPER_HEAVY_FOUR: readonly DayKind[] = ['boven', 'onder', 'boven', 'zonder_benen'];
+export { UPPER_HEAVY_FOUR };
 export function focusDayKinds(input: Omit<FocusPlanInput, 'dayKinds'> & { layout?: BlockLayout }, r = input.legHeavyDays ?? 0): DayKind[] {
   const kinds = layoutKinds(input.layout, input.days, r, input.aim);
   const auto = input.layout === undefined || input.layout === 'auto';

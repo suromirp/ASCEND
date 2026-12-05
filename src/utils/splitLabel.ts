@@ -7,6 +7,7 @@ export const SPLIT_PRESET_LABEL: Record<string, string> = {
   // De opzetten van de Krachtblok-wizard (engine/weekFromRules.ts#layoutsFor).
   auto: 'Automatisch',
   upper_lower_upper: 'Boven, onder, boven',
+  upper_heavy: 'Boven, onder, boven, zonder benen',
 };
 
 export function splitLabel(split: string): string {

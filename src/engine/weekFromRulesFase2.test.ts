@@ -83,7 +83,7 @@ describe('E2.2: de geplande sets tegen de vier voorbeelden van 3.7', () => {
     const two = weekFromRules(EXAMPLES['voorbeeld 2']);
     expect(two.days.map((d) => d.kind).sort()).toEqual(['boven', 'boven', 'onder', 'zonder_benen']);
     for (const m of ['lats', 'upper_back', 'chest', 'biceps', 'triceps', 'side_delts'] as const) expect(two.short, m).not.toContain(m);
-    expect(two.notes.filter((n) => n.includes('meer past niet'))).toEqual(['Je hamstrings komt op 9,3 van 10: meer past niet in deze week.']);
+    expect(two.notes.filter((n) => n.includes('meer past niet'))).toEqual(['Je hamstrings komen op 9,3 van 10: meer past niet in deze week.']);
     for (const d of two.days) expect(d.minutes).toBeLessThanOrEqual(60);
   });
 

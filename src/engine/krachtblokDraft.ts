@@ -17,7 +17,8 @@ import { focusVerdict, type FocusVerdictId } from './focusPlan';
 import { setsText } from './forgeReasons';
 import type { FocusLevelGroup, FocusLevels, FocusPlaces, ForgePlanEntry, StrengthAim, StrengthSettings } from './strengthSettings';
 import { FOCUS_LEVEL_GROUPS, cleanFocusLevels } from './strengthSettings';
-import { groupMuscles, layoutsFor, weekFromRules, type BlockLayout, type DayKind, type RunDay, type WeekFromRules, type WeekRulesInput } from './weekFromRules';
+import { layoutOfKinds } from './blockLayout';
+import { groupMuscles, layoutsFor, resolvedKinds, weekFromRules, type BlockLayout, type DayKind, type RunDay, type WeekFromRules, type WeekRulesInput } from './weekFromRules';
 
 // "Je huidige trainingen houden" (2.3): geen nieuwe trainingen, het blok houdt zijn lijst.
 export type DraftLayout = BlockLayout | 'keep';
@@ -70,6 +71,15 @@ export function draftWeekInput(draft: KrachtblokDraft, ctx: DraftContext = {}): 
     ...(ctx.fewerPlacesWhenRunning !== undefined ? { fewerPlacesWhenRunning: ctx.fewerPlacesWhenRunning } : {}),
     ...(ctx.own ? { own: ctx.own } : {}),
   };
+}
+
+// De opzet die Akkoord opslaat (Warden fase 3): Automatisch is nooit de waarde in het blok. Automatisch bij 4
+// trainingen met zwaar bovenlichaam kiest boven, onder, boven, zonder benen (focusPlan.ts#focusDayKinds), en dat hangt
+// af van de niveaus en de beenzware loopdagen van dat moment; zonder de opgeloste opzet rekent `aimTargets` later
+// opnieuw en kan het blok een andere week krijgen dan de trainingen die er al staan. Bij "houden" geen opzet.
+export function resolveLayout(draft: KrachtblokDraft, ctx: DraftContext = {}): BlockLayout | undefined {
+  if (draft.layout === 'keep') return undefined;
+  return layoutOfKinds(resolvedKinds(draftWeekInput(draft, ctx)));
 }
 
 // De eigen spieren van een groep voor het getal op het scherm. De achterkant van de schouder hoort bij rug en
@@ -225,6 +235,8 @@ export function draftStrategy(args: {
   today: string;
   id: string;
   now: string;
+  // De opgeloste opzet (`resolveLayout`); zonder: wat het concept had.
+  layout?: BlockLayout;
 }): StrengthProgramStrategy {
   const { draft, current, over, templateIds, today, id, now } = args;
   const keep = draft.layout === 'keep';
@@ -232,7 +244,7 @@ export function draftStrategy(args: {
   const shape = {
     sessionsPerWeek: keep ? Math.round(draft.days) : ids.length,
     sessionTemplateIds: ids,
-    splitType: keep ? current?.splitType || 'auto' : draft.layout,
+    splitType: keep ? current?.splitType || 'auto' : args.layout ?? draft.layout,
     // Bij houden blijven de minuten van het blok (of geen): de trainingen veranderen niet, dus ook hun tijd niet.
     ...(keep ? (current?.minutesPerSession !== undefined ? { minutesPerSession: current.minutesPerSession } : {}) : { minutesPerSession: draft.minutes }),
     ...(keep ? (current?.generated !== undefined ? { generated: current.generated } : {}) : { generated: true }),

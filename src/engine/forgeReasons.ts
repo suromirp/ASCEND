@@ -49,7 +49,7 @@ const SPOKEN: Record<MuscleGroup, { name: string; many?: true }> = {
 };
 
 export const spokenMuscle = (m: MuscleGroup): string => SPOKEN[m].name;
-const verb = (m: MuscleGroup, one: string, many: string): string => (SPOKEN[m].many ? many : one);
+export const verb = (m: MuscleGroup, one: string, many: string): string => (SPOKEN[m].many ? many : one);
 
 // Een getal zoals in de app: hele sets zonder komma, anders één decimaal met een komma (2,5).
 export function setsText(n: number): string {
