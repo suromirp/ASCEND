@@ -5767,6 +5767,16 @@
     "docs/beslissingen/2026-12-03-krachtblok-een-plek.md",
     "docs/beslissingen/2026-12-04-krachtblok-feitregel.md"
    ]
+  },
+  "docs/beslissingen/2026-12-05-krachtblok-fase-1-invulling.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Waar fase 1 van de Krachtblok-wizard van het ontwerp afwijkt: kuit bodem 3 buiten R5, schouders Onderhouden 4, romp met halve sets, kleine groepen bij kracht en fitheid met de waarden van Spiermassa, vast aantal plekken zonder grens, vijf Rekenmodel-instellingen verborgen tot fase 3; open punten voor fase 3.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-05-krachtblok-wizard.md"
+   ]
   }
  }
 }
