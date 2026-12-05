@@ -488,7 +488,7 @@ export const TRAINING_GUIDES: Record<string, TrainingDayGuide> = {
       },
       {
         heading: 'Later',
-        body: 'Kan mountain-specifieker worden: single-leg kracht, step-ups, gecontroleerde step-downs, kuit-/soleuswerk, hamstrings, core/bracing, hoeft nu nog niet los in ASCEND geprogrammeerd te worden zolang MacroFactor het krachtprogramma beheert.',
+        body: 'Kan mountain-specifieker worden: single-leg kracht, step-ups, gecontroleerde step-downs, kuit-/soleuswerk, hamstrings, romp/bracing, hoeft nu nog niet los in ASCEND geprogrammeerd te worden zolang MacroFactor het krachtprogramma beheert.',
       },
     ],
     gear: ['MacroFactor Workouts', 'normale gymuitrusting', 'water', 'geschikt schoeisel'],

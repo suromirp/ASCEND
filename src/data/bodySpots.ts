@@ -66,7 +66,7 @@ const FRONT: BodySpot[] = [
     cx: 100, cy: 94, rx: 22, ry: 10, injuryParts: ['Borst'], stretchAreaIds: ['schouders'], extraStretches: ['Deurpost borststretch'], care: 'borst',
   },
   {
-    id: 'buik', view: 'front', name: 'Buik en romp', muscle: 'Core: buik en zijkant', where: 'Voorkant, buik en zijkant van de romp',
+    id: 'buik', view: 'front', name: 'Buik en romp', muscle: 'Romp: buik en zijkant', where: 'Voorkant, buik en zijkant van de romp',
     cx: 100, cy: 150, rx: 13, ry: 30, injuryParts: ['Buik'], stretchAreaIds: ['onderrug'], extraStretches: ['Staande zijwaartse rek (side-bend)'], care: 'buik',
   },
   ...pair('pols', 'front', 'pols en onderarm', 47, {
