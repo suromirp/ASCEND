@@ -20,4 +20,6 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 
 ## Open
 
-- Pauze (eigenaar, 3 dec 11:33): na I-309 stopt alles om ruimte in de weeklimiet te houden. De coördinator start daarna niets meer tot de eigenaar zegt verder te gaan. Uitgezet: Onderhoud ASCEND, Scheidsrechter ASCEND, ASCEND weekbriefing (en de verlopen prijschecks Garmin en PS5). Bij hervatten weer aanzetten.
+- Hervat (eigenaar, 5 dec): budget mag op ("alles op maken"). Onderhoud ASCEND en de weekbriefing blijven uit tot de eigenaar erom vraagt, ook na de reset.
+- De controle draait in de hoofdchat: trig_01EXqYstoACH1VgpQDejjNsL (11:47, 16:47, 21:47 Amsterdam), met persistent_session_id van de hoofdchat. De oude trig_01McYds65QNcmjNfoC7Ct17e staat uit: een verse sessie heeft geen repo en geen remote-tools. Bij een wissel van de hoofdchat maakt de nieuwe hoofdchat de trigger opnieuw aan met zijn eigen id en zet de oude uit (update_trigger kan het id niet wijzigen).
+- 5 dec: I-309 ging zonder Warden naar main, tegen de voorwaarde in; Warden achteraf, herstel live (713d94c0).
