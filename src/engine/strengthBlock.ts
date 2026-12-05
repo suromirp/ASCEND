@@ -8,7 +8,7 @@
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import type { SessionTemplate } from '../models/training';
 import { addDays, daysBetween } from '../utils/dates';
-import { FOCUS_LABEL, focusBlock, groupOfFocus, type FocusGroupId } from './focusAdvice';
+import { FOCUS_LABEL, FOCUS_ORDER, focusBlock, groupOfFocus, type FocusGroupId } from './focusAdvice';
 import { capForTemplate, resolveTimeCap } from './forgeTimeCap';
 import { activeStrengthStrategy } from './strengthProgram';
 import { FORGE_MODE_ADVICE, STRENGTH_AIM_ADVICE, normalizeStrengthSettings, type ForgeMode, type StrengthAim } from './strengthSettings';
@@ -23,7 +23,8 @@ function dayMonth(iso: string, today: string): string {
 
 export interface StrengthBlockFocus {
   group?: FocusGroupId;
-  // Het woord op het scherm: "rug", of "eigen spieren" bij een keuze die geen groep is.
+  // Het woord op het scherm: "rug", "rug en armen" (niveaus, de groepen op Meer), of "eigen spieren" bij een keuze
+  // die geen groep is.
   label: string;
   week: number;
   weeks: number;
@@ -59,8 +60,14 @@ export interface StrengthBlockView {
 export const MODE_NO_CAP_LINE = 'Je hebt geen tijdsgrens. Forge kort nu niets in.';
 export const MODE_VAST_LINE = 'Eerst gaan sets van bijwerk en extra weg. De kern blijft.';
 export const MODE_SLIM_LINE = 'Eerst gaan sets weg bij spieren die deze week al genoeg kregen.';
-// Bij Vast staan Doel en Focus niet in het blad: ze tellen alleen bij Slim.
-export const AIM_FOCUS_VAST_LINE = 'Doel en focus tellen alleen bij Slim.';
+// Het doel geldt bij Slim en Vast (Krachtblok-wizard 5.1); de focus kort alleen bij Slim in.
+export const AIM_FOCUS_VAST_LINE = 'Focus telt alleen bij Slim.';
+
+// "rug", "rug en armen", "rug, armen en kuit".
+function listOf(words: readonly string[]): string {
+  if (words.length <= 1) return words[0] ?? '';
+  return `${words.slice(0, -1).join(', ')} en ${words[words.length - 1]}`;
+}
 
 function blockWeeks(strategy: StrengthProgramStrategy): number | undefined {
   const planned = strategy.plannedBlockWeeks;
@@ -108,8 +115,11 @@ export function strengthBlockView(args: {
   const block = focusBlock({ focus: storedFocus ? { muscles: storedFocus.muscles, from: storedFocus.from } : undefined, date: args.today });
   let focus: StrengthBlockFocus | undefined;
   if ((block.state === 'loopt' || block.state === 'bijna_klaar') && storedFocus && block.endsOn) {
-    const group = groupOfFocus(storedFocus.muscles);
-    focus = { ...(group ? { group } : {}), label: group ? FOCUS_LABEL[group].toLowerCase() : 'eigen spieren', week: block.week, weeks: block.weeks, endsOn: block.endsOn };
+    // Met niveaus (E1.12): de groepen op Meer, in de vaste volgorde. Zonder: de oude focus van één groep, onveranderd.
+    const more = storedFocus.levels ? FOCUS_ORDER.filter((g) => storedFocus.levels?.[g] === 'meer') : [];
+    const group = more.length === 1 ? more[0] : more.length === 0 ? groupOfFocus(storedFocus.muscles) : undefined;
+    const label = more.length > 0 ? listOf(more.map((g) => FOCUS_LABEL[g].toLowerCase())) : group ? FOCUS_LABEL[group].toLowerCase() : 'eigen spieren';
+    focus = { ...(group ? { group } : {}), label, week: block.week, weeks: block.weeks, endsOn: block.endsOn };
   }
 
   const parts: string[] = [];
