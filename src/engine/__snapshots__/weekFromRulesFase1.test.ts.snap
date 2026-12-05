@@ -1,0 +1,1273 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`E2.1: de oude invoer geeft de week van fase 1 > drie doelen, elk aantal, elke duur, met en zonder oude focus 1`] = `
+{
+  "kracht 2x45 drie geen focus": "2 heel_zonder_benen 44: Pin-Loaded Machine Chest Press 3x6-10 kern, Chest-Supported Dumbbell Row 3x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 2x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12
+6 heel_zwaar 44: Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 2x6-10, Pin-Loaded Machine Chest Press 2x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort quadriceps, hamstrings, glutes, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.
+Je bovenbeen komt op 2 van 6: meer past niet in deze week.
+Je hamstrings komt op 2,5 van 6: meer past niet in deze week.
+Je bil komt op 4 van 6: meer past niet in deze week.",
+  "kracht 2x45 geen geen focus": "0 heel_zwaar 44: Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 2x6-10, Pin-Loaded Machine Chest Press 2x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Overhead Triceps Extension 2x10-12
+2 heel_licht 44: Pin-Loaded Machine Chest Press 2x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 2x10-12, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort quadriceps, hamstrings, glutes, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 4 van 8: meer past niet in deze week.
+Je hamstrings komt op 4,5 van 8: meer past niet in deze week.
+Je bil komt op 4 van 8: meer past niet in deze week.",
+  "kracht 2x45 twee geen focus": "3 heel_zwaar 44: Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 2x6-10, Pin-Loaded Machine Chest Press 2x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Overhead Triceps Extension 2x10-12
+6 heel_licht 44: Pin-Loaded Machine Chest Press 2x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 2x10-12, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort quadriceps, hamstrings, glutes, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 4 van 8: meer past niet in deze week.
+Je hamstrings komt op 4,5 van 8: meer past niet in deze week.
+Je bil komt op 4 van 8: meer past niet in deze week.",
+  "kracht 2x60 drie geen focus": "2 heel_zonder_benen 60: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 4x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+6 heel_zwaar 60: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 3x6-10, Pin-Loaded Machine Chest Press 2x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort quadriceps, hamstrings, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.
+Je bovenbeen komt op 5 van 6: meer past niet in deze week.
+Je hamstrings komt op 4,3 van 6: meer past niet in deze week.
+Je kuit komt op 6 van 8: meer past niet in deze week.",
+  "kracht 2x60 geen armen": "0 heel_zwaar 60: Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 4x10-12, Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 2x6-10, Pin-Loaded Machine Chest Press 2x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 3x10-12
+2 heel_licht 60: Dumbbell Preacher Curl 5x10-12, Overhead Triceps Extension 4x10-12, Pin-Loaded Machine Chest Press 2x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 2x10-12, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12
+doel quadriceps 4, hamstrings 4, glutes 4, calves 4, chest 4, lats 4, upper_back 6, side_delts 6, rear_delts 6, biceps 10, triceps 10
+tekort ",
+  "kracht 2x60 geen benen": "0 heel_zwaar 58: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 3x6-10, Pin-Loaded Machine Chest Press 2x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12
+2 heel_licht 54: Leg Extension 5x10-12, Seated Hamstring Curl 5x10-12, Pin-Loaded Machine Chest Press 2x6-10 kern, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 4, chest 4, lats 4, upper_back 4, side_delts 4, rear_delts 4, biceps 4, triceps 4
+tekort hamstrings, glutes
+Je hamstrings komt op 9,3 van 10: meer past niet in deze week.
+Je bil komt op 8 van 10: meer past niet in deze week.",
+  "kracht 2x60 geen bil": "0 heel_zwaar 59: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10, Pin-Loaded Machine Chest Press 2x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Overhead Triceps Extension 2x10-12
+2 heel_licht 36: Pin-Loaded Machine Chest Press 2x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12
+doel quadriceps 4, hamstrings 4, glutes 10, calves 4, chest 4, lats 4, upper_back 4, side_delts 4, rear_delts 4, biceps 4, triceps 4
+tekort glutes
+Je bil komt op 9 van 10: meer past niet in deze week.",
+  "kracht 2x60 geen borst": "0 heel_zwaar 57: Pin-Loaded Machine Chest Press 5x6-10 kern, Pin-Loaded Leg Press 2x6-10, Barbell Romanian Deadlift 2x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12
+2 heel_licht 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 2x10-12, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 4, hamstrings 4, glutes 4, calves 4, chest 10, lats 4, upper_back 4, side_delts 6, rear_delts 6, biceps 6, triceps 6
+tekort ",
+  "kracht 2x60 geen geen focus": "0 heel_zwaar 59: Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 2x6-10, Pin-Loaded Machine Chest Press 2x6-10, Underhand Grip Cable Lat Pulldown 3x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Overhead Triceps Extension 2x10-12
+2 heel_licht 60: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort quadriceps, hamstrings, glutes, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 6 van 8: meer past niet in deze week.
+Je hamstrings komt op 6 van 8: meer past niet in deze week.
+Je bil komt op 6 van 8: meer past niet in deze week.",
+  "kracht 2x60 geen kuit": "0 heel_zwaar 60: Standing Calf Raise 5x12-15, Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 2x6-10, Pin-Loaded Machine Chest Press 2x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 heel_licht 58: Standing Calf Raise 5x12-15, Pin-Loaded Machine Chest Press 2x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Leg Extension 3x10-12, Seated Hamstring Curl 3x10-12, Standing Dumbbell Lateral Raise 2x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 10, chest 4, lats 4, upper_back 4, side_delts 4, rear_delts 4, biceps 6, triceps 6
+tekort ",
+  "kracht 2x60 geen rug": "0 heel_zwaar 60: Underhand Grip Cable Lat Pulldown 3x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Reverse Fly 2x10-12, Pin-Loaded Leg Press 3x6-10, Barbell Romanian Deadlift 2x6-10, Pin-Loaded Machine Chest Press 2x6-10, Standing Calf Raise 2x12-15, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 heel_licht 59: Underhand Grip Cable Lat Pulldown 3x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Reverse Fly 4x10-12, Pin-Loaded Machine Chest Press 2x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 2x10-12, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 3x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 4, hamstrings 4, glutes 4, calves 4, chest 4, lats 10, upper_back 10, side_delts 4, rear_delts 10, biceps 6, triceps 6
+tekort ",
+  "kracht 2x60 geen schouders": "0 heel_zwaar 59: Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 2x6-10, Pin-Loaded Machine Chest Press 2x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Standing Calf Raise 2x12-15, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 heel_licht 60: Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 5x10-12, Pin-Loaded Machine Chest Press 2x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 2x10-12, Standing Calf Raise 2x12-15, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 4, hamstrings 4, glutes 4, calves 4, chest 4, lats 4, upper_back 6, side_delts 10, rear_delts 10, biceps 6, triceps 6
+tekort ",
+  "kracht 2x60 twee geen focus": "3 heel_zwaar 59: Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 2x6-10, Pin-Loaded Machine Chest Press 2x6-10, Underhand Grip Cable Lat Pulldown 3x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Overhead Triceps Extension 2x10-12
+6 heel_licht 60: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort quadriceps, hamstrings, glutes, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 6 van 8: meer past niet in deze week.
+Je hamstrings komt op 6 van 8: meer past niet in deze week.
+Je bil komt op 6 van 8: meer past niet in deze week.",
+  "kracht 2x75 drie geen focus": "2 heel_zonder_benen 74: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+6 heel_zwaar 74: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10, Pin-Loaded Machine Chest Press 2x6-10, Underhand Grip Cable Lat Pulldown 3x6-10, Leg Extension 2x10-12, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort hamstrings, calves, side_delts
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.
+Je hamstrings komt op 5,3 van 6: meer past niet in deze week.
+Je kuit komt op 7 van 8: meer past niet in deze week.
+Je schouder komt op 7 van 8: meer past niet in deze week.",
+  "kracht 2x75 geen geen focus": "0 heel_zwaar 75: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 3x6-10, Pin-Loaded Machine Chest Press 2x6-10, Underhand Grip Cable Lat Pulldown 3x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 heel_licht 74: Pin-Loaded Machine Chest Press 5x6-10 kern, Chest-Supported Dumbbell Row 3x6-10, Leg Extension 3x10-12, Seated Hamstring Curl 4x10-12, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort chest, side_delts, triceps
+Je borst komt op 7 van 8: meer past niet in deze week.
+Je schouder komt op 7 van 8: meer past niet in deze week.
+Je triceps komt op 7,5 van 8: meer past niet in deze week.",
+  "kracht 2x75 twee geen focus": "3 heel_zwaar 75: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 3x6-10, Pin-Loaded Machine Chest Press 2x6-10, Underhand Grip Cable Lat Pulldown 3x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+6 heel_licht 74: Pin-Loaded Machine Chest Press 5x6-10 kern, Chest-Supported Dumbbell Row 3x6-10, Leg Extension 3x10-12, Seated Hamstring Curl 4x10-12, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort chest, side_delts, triceps
+Je borst komt op 7 van 8: meer past niet in deze week.
+Je schouder komt op 7 van 8: meer past niet in deze week.
+Je triceps komt op 7,5 van 8: meer past niet in deze week.",
+  "kracht 3x45 drie geen focus": "2 boven 45: Pin-Loaded Machine Chest Press 2x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 3x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 3x10-12, Overhead Triceps Extension 2x10-12
+4 boven 44: Pin-Loaded Machine Chest Press 4x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+6 onder 45: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10, Standing Calf Raise 5x12-15
+doel quadriceps 6, hamstrings 6, glutes 6, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort quadriceps, hamstrings, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.
+Je bovenbeen komt op 5 van 6: meer past niet in deze week.
+Je hamstrings komt op 5,3 van 6: meer past niet in deze week.
+Je borst komt op 6 van 8: meer past niet in deze week.",
+  "kracht 3x45 geen geen focus": "0 heel_zwaar 44: Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 3x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 heel_zwaar 44: Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 3x6-10, Standing Calf Raise 5x12-15, Reverse Fly 2x10-12, Overhead Triceps Extension 2x10-12
+4 heel_zwaar 45: Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 2x6-10, Pin-Loaded Machine Chest Press 3x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort quadriceps, hamstrings, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 6 van 8: meer past niet in deze week.
+Je hamstrings komt op 5,5 van 8: meer past niet in deze week.
+Je kuit komt op 7 van 8: meer past niet in deze week.",
+  "kracht 3x45 twee geen focus": "0 boven 44: Pin-Loaded Machine Chest Press 2x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 4x12-15, Standing Dumbbell Lateral Raise 3x10-12, Overhead Triceps Extension 2x10-12
+2 boven 45: Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 3x10-12, Overhead Triceps Extension 2x10-12
+3 onder 45: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Seated Hamstring Curl 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort quadriceps, hamstrings, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 7 van 8: meer past niet in deze week.
+Je hamstrings komt op 7,3 van 8: meer past niet in deze week.
+Je kuit komt op 6,5 van 8: meer past niet in deze week.",
+  "kracht 3x60 drie geen focus": "2 boven 55: Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 boven 53: Pin-Loaded Machine Chest Press 5x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+6 onder 55: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Seated Hamstring Curl 2x10-12, Standing Calf Raise 5x12-15
+doel quadriceps 6, hamstrings 6, glutes 6, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "kracht 3x60 geen armen": "0 heel_zwaar 59: Dumbbell Preacher Curl 2x10-12, Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 2x6-10, Pin-Loaded Machine Chest Press 3x6-10, Standing Calf Raise 4x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12
+2 heel_zwaar 58: Overhead Triceps Extension 4x10-12, Pin-Loaded Leg Press 4x6-10 kern, Underhand Grip Cable Lat Pulldown 4x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 4x12-15, Reverse Fly 2x10-12
+4 heel_zwaar 59: Dumbbell Preacher Curl 4x10-12, Overhead Triceps Extension 2x10-12, Barbell Romanian Deadlift 4x6-10 kern, Pin-Loaded Machine Chest Press 5x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 10, triceps 10
+tekort ",
+  "kracht 3x60 geen benen": "0 heel_zwaar 60: Pin-Loaded Leg Press 5x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 4x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 heel_zwaar 60: Barbell Romanian Deadlift 4x6-10 kern, Pin-Loaded Machine Chest Press 3x6-10, Underhand Grip Cable Lat Pulldown 3x6-10, Standing Calf Raise 5x12-15, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 heel_zwaar 60: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10, Pin-Loaded Machine Chest Press 5x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 3x60 geen bil": "0 heel_zwaar 58: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 3x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 heel_zwaar 54: Pin-Loaded Machine Chest Press 4x6-10 kern, Underhand Grip Cable Lat Pulldown 4x6-10, Standing Calf Raise 5x12-15, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 heel_zwaar 56: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 3x6-10, Pin-Loaded Machine Chest Press 4x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12
+doel quadriceps 8, hamstrings 8, glutes 10, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 3x60 geen borst": "0 heel_zwaar 57: Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 3x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 4x10-12, Dumbbell Preacher Curl 2x10-12
+2 heel_zwaar 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Underhand Grip Cable Lat Pulldown 4x6-10, Standing Calf Raise 3x12-15, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 heel_zwaar 58: Pin-Loaded Machine Chest Press 3x6-10 kern, Pin-Loaded Leg Press 4x6-10, Barbell Romanian Deadlift 3x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 10, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 3x60 geen geen focus": "0 heel_zwaar 58: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 3x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 heel_zwaar 54: Pin-Loaded Machine Chest Press 4x6-10 kern, Underhand Grip Cable Lat Pulldown 4x6-10, Standing Calf Raise 5x12-15, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 heel_zwaar 56: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 3x6-10, Pin-Loaded Machine Chest Press 4x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 3x60 geen kuit": "0 heel_zwaar 56: Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 2x6-10, Pin-Loaded Machine Chest Press 3x6-10, Chest-Supported Dumbbell Row 3x6-10, Standing Dumbbell Lateral Raise 4x10-12, Dumbbell Preacher Curl 2x10-12
+2 heel_zwaar 57: Standing Calf Raise 5x12-15, Pin-Loaded Leg Press 4x6-10 kern, Underhand Grip Cable Lat Pulldown 3x6-10, Chest-Supported Dumbbell Row 2x6-10, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 heel_zwaar 59: Standing Calf Raise 5x12-15, Barbell Romanian Deadlift 4x6-10 kern, Pin-Loaded Machine Chest Press 5x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 10, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 3x60 geen rug": "0 heel_zwaar 58: Chest-Supported Dumbbell Row 4x6-10 kern, Pin-Loaded Leg Press 2x6-10, Barbell Romanian Deadlift 2x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 4x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 heel_zwaar 57: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Reverse Fly 3x10-12, Pin-Loaded Machine Chest Press 5x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 3x10-12, Overhead Triceps Extension 2x10-12
+4 heel_zwaar 58: Chest-Supported Dumbbell Row 2x6-10 kern, Reverse Fly 2x10-12, Pin-Loaded Leg Press 4x6-10, Barbell Romanian Deadlift 5x6-10, Pin-Loaded Machine Chest Press 3x6-10, Dumbbell Preacher Curl 2x10-12
+doel quadriceps 6, hamstrings 8, glutes 8, calves 8, chest 8, lats 10, upper_back 10, side_delts 8, rear_delts 10, biceps 8, triceps 8
+tekort ",
+  "kracht 3x60 geen schouders": "0 heel_zwaar 58: Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 2x6-10, Chest-Supported Dumbbell Row 3x6-10, Standing Calf Raise 3x12-15, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 heel_zwaar 56: Standing Dumbbell Lateral Raise 5x10-12, Pin-Loaded Machine Chest Press 5x6-10 kern, Underhand Grip Cable Lat Pulldown 3x6-10, Standing Calf Raise 5x12-15, Dumbbell Preacher Curl 2x10-12
+4 heel_zwaar 57: Reverse Fly 3x10-12, Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 5x6-10, Pin-Loaded Machine Chest Press 3x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Overhead Triceps Extension 2x10-12
+doel quadriceps 6, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 10, rear_delts 10, biceps 8, triceps 8
+tekort ",
+  "kracht 3x60 twee geen focus": "0 boven 59: Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 4x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 boven 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 4x12-15, Standing Dumbbell Lateral Raise 2x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+3 onder 51: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 3x75 drie geen focus": "2 boven 55: Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 boven 53: Pin-Loaded Machine Chest Press 5x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+6 onder 55: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Seated Hamstring Curl 2x10-12, Standing Calf Raise 5x12-15
+doel quadriceps 6, hamstrings 6, glutes 6, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "kracht 3x75 geen geen focus": "0 heel_zwaar 58: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 3x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 heel_zwaar 54: Pin-Loaded Machine Chest Press 4x6-10 kern, Underhand Grip Cable Lat Pulldown 4x6-10, Standing Calf Raise 5x12-15, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 heel_zwaar 56: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 3x6-10, Pin-Loaded Machine Chest Press 4x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 3x75 twee geen focus": "0 boven 59: Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 4x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 boven 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 4x12-15, Standing Dumbbell Lateral Raise 2x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+3 onder 51: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 4x45 drie geen focus": "0 boven 45: Pin-Loaded Machine Chest Press 2x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 3x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 4x10-12, Overhead Triceps Extension 2x10-12
+2 boven 44: Pin-Loaded Machine Chest Press 4x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 onder_licht 30: Leg Extension 3x10-12, Seated Hamstring Curl 3x10-12, Standing Calf Raise 5x12-15
+6 onder 30: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 3x6-10, Standing Calf Raise 2x12-15
+doel quadriceps 6, hamstrings 6, glutes 6, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.
+Je borst komt op 6 van 8: meer past niet in deze week.
+Je brede rugspier komt op 7 van 8: meer past niet in deze week.
+Je rug komt op 6 van 8: meer past niet in deze week.",
+  "kracht 4x45 geen geen focus": "0 boven 45: Pin-Loaded Machine Chest Press 2x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 3x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 4x10-12, Overhead Triceps Extension 2x10-12
+1 boven 44: Pin-Loaded Machine Chest Press 4x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+3 onder 33: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 2x6-10, Standing Calf Raise 5x12-15
+5 onder 39: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10, Standing Calf Raise 2x12-15
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je borst komt op 6 van 8: meer past niet in deze week.
+Je brede rugspier komt op 7 van 8: meer past niet in deze week.
+Je rug komt op 6 van 8: meer past niet in deze week.",
+  "kracht 4x45 twee geen focus": "0 boven 45: Pin-Loaded Machine Chest Press 2x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 3x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 4x10-12, Overhead Triceps Extension 2x10-12
+2 onder_licht 32: Leg Extension 3x10-12, Seated Hamstring Curl 4x10-12, Standing Calf Raise 5x12-15
+3 onder 32: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 3x6-10
+4 boven 44: Pin-Loaded Machine Chest Press 4x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je borst komt op 6 van 8: meer past niet in deze week.
+Je brede rugspier komt op 7 van 8: meer past niet in deze week.
+Je rug komt op 6 van 8: meer past niet in deze week.",
+  "kracht 4x60 drie geen focus": "0 boven 55: Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 boven 53: Pin-Loaded Machine Chest Press 5x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 onder_licht 28: Leg Extension 3x10-12, Seated Hamstring Curl 2x10-12, Standing Calf Raise 5x12-15
+6 onder 29: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 6, hamstrings 6, glutes 6, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "kracht 4x60 geen armen": "0 boven 59: Dumbbell Preacher Curl 4x10-12, Overhead Triceps Extension 3x10-12, Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12
+1 boven 57: Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 3x10-12, Pin-Loaded Machine Chest Press 5x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12
+3 onder 33: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 2x6-10, Standing Calf Raise 5x12-15
+5 onder 35: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 10, triceps 10
+tekort ",
+  "kracht 4x60 geen benen": "0 boven 55: Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+1 boven 53: Pin-Loaded Machine Chest Press 5x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+3 onder 39: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 4x6-10, Standing Calf Raise 5x12-15
+5 onder 41: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 10, hamstrings 10, glutes 10, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 4x60 geen bil": "0 boven 55: Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+1 boven 53: Pin-Loaded Machine Chest Press 5x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+3 onder 33: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 2x6-10, Standing Calf Raise 5x12-15
+5 onder 35: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 8, hamstrings 8, glutes 10, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 4x60 geen borst": "0 boven 58: Pin-Loaded Machine Chest Press 4x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+1 boven 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+3 onder 33: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 2x6-10, Standing Calf Raise 5x12-15
+5 onder 35: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 10, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 4x60 geen geen focus": "0 boven 55: Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+1 boven 53: Pin-Loaded Machine Chest Press 5x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+3 onder 33: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 2x6-10, Standing Calf Raise 5x12-15
+5 onder 35: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 4x60 geen kuit": "0 boven 59: Standing Calf Raise 5x12-15, Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+1 boven 53: Pin-Loaded Machine Chest Press 5x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+3 onder 36: Standing Calf Raise 5x12-15, Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 4x6-10
+5 onder 38: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 3x6-10
+doel quadriceps 8, hamstrings 8, glutes 8, calves 10, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 4x60 geen rug": "0 boven 60: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 3x6-10, Reverse Fly 2x10-12, Pin-Loaded Machine Chest Press 3x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+1 boven 57: Underhand Grip Cable Lat Pulldown 3x6-10 kern, Chest-Supported Dumbbell Row 3x6-10, Reverse Fly 2x10-12, Pin-Loaded Machine Chest Press 5x6-10, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+3 onder 33: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 2x6-10, Standing Calf Raise 5x12-15
+5 onder 35: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 10, upper_back 10, side_delts 8, rear_delts 10, biceps 8, triceps 8
+tekort ",
+  "kracht 4x60 geen schouders": "0 boven 59: Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Pin-Loaded Machine Chest Press 4x6-10 kern, Underhand Grip Cable Lat Pulldown 3x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 2x12-15, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+1 boven 56: Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12, Pin-Loaded Machine Chest Press 4x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+3 onder 28: Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 2x6-10, Standing Calf Raise 4x12-15
+5 onder 29: Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 3x6-10
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, chest 8, lats 8, upper_back 8, side_delts 10, rear_delts 10, biceps 8, triceps 8
+tekort ",
+  "kracht 4x60 twee geen focus": "0 boven 53: Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 onder_licht 32: Leg Extension 3x10-12, Seated Hamstring Curl 4x10-12, Standing Calf Raise 5x12-15
+3 onder 32: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 3x6-10
+4 boven 53: Pin-Loaded Machine Chest Press 5x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 4x75 drie geen focus": "0 boven 55: Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 boven 53: Pin-Loaded Machine Chest Press 5x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 onder_licht 28: Leg Extension 3x10-12, Seated Hamstring Curl 2x10-12, Standing Calf Raise 5x12-15
+6 onder 29: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 6, hamstrings 6, glutes 6, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "kracht 4x75 geen geen focus": "0 boven 55: Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+1 boven 53: Pin-Loaded Machine Chest Press 5x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+3 onder 33: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 2x6-10, Standing Calf Raise 5x12-15
+5 onder 35: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 4x75 twee geen focus": "0 boven 53: Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 onder_licht 32: Leg Extension 3x10-12, Seated Hamstring Curl 4x10-12, Standing Calf Raise 5x12-15
+3 onder 32: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 3x6-10
+4 boven 53: Pin-Loaded Machine Chest Press 5x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 5x45 drie geen focus": "0 boven 40: Pin-Loaded Machine Chest Press 4x6-10 kern, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12
+1 onder_licht 28: Leg Extension 3x10-12, Seated Hamstring Curl 2x10-12, Standing Calf Raise 5x12-15
+2 boven 38: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 zonder_benen 38: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+6 onder 29: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 6, hamstrings 6, glutes 6, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "kracht 5x45 geen geen focus": "0 boven 40: Pin-Loaded Machine Chest Press 4x6-10 kern, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12
+1 boven 38: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 onder 33: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 2x6-10, Standing Calf Raise 5x12-15
+3 zonder_benen 38: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+5 onder 35: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 5x45 twee geen focus": "0 boven 38: Pin-Loaded Machine Chest Press 4x6-10 kern, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12
+2 boven 38: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+3 onder 32: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 3x6-10
+4 zonder_benen 38: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+6 onder_licht 32: Leg Extension 3x10-12, Seated Hamstring Curl 4x10-12, Standing Calf Raise 5x12-15
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 5x60 drie geen focus": "0 boven 40: Pin-Loaded Machine Chest Press 4x6-10 kern, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12
+1 onder_licht 28: Leg Extension 3x10-12, Seated Hamstring Curl 2x10-12, Standing Calf Raise 5x12-15
+2 boven 38: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 zonder_benen 38: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+6 onder 29: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 6, hamstrings 6, glutes 6, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "kracht 5x60 geen armen": "0 boven 41: Chest-Supported Dumbbell Row 5x6-10 kern, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12
+1 boven 43: Dumbbell Preacher Curl 3x10-12, Overhead Triceps Extension 2x10-12, Pin-Loaded Machine Chest Press 5x6-10 kern, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12
+2 onder 33: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 2x6-10, Standing Calf Raise 5x12-15
+3 zonder_benen 40: Dumbbell Preacher Curl 3x10-12, Overhead Triceps Extension 4x10-12, Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 3x6-10
+5 onder 35: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 10, triceps 10
+tekort ",
+  "kracht 5x60 geen benen": "0 boven 39: Pin-Loaded Machine Chest Press 3x6-10 kern, Standing Calf Raise 4x12-15, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12
+1 boven 40: Pin-Loaded Machine Chest Press 5x6-10 kern, Chest-Supported Dumbbell Row 3x6-10, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 onder 40: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 5x6-10, Standing Calf Raise 4x12-15
+3 zonder_benen 39: Underhand Grip Cable Lat Pulldown 3x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Overhead Triceps Extension 2x10-12
+5 onder 38: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 3x6-10
+doel quadriceps 10, hamstrings 10, glutes 10, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 5x60 geen bil": "0 boven 40: Pin-Loaded Machine Chest Press 4x6-10 kern, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12
+1 boven 38: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 onder 33: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 2x6-10, Standing Calf Raise 5x12-15
+3 zonder_benen 38: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+5 onder 35: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 8, hamstrings 8, glutes 10, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 5x60 geen borst": "0 boven 41: Pin-Loaded Machine Chest Press 5x6-10 kern, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12
+1 boven 41: Pin-Loaded Machine Chest Press 5x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 onder 33: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 2x6-10, Standing Calf Raise 5x12-15
+3 zonder_benen 40: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 3x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+5 onder 35: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 10, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 5x60 geen geen focus": "0 boven 40: Pin-Loaded Machine Chest Press 4x6-10 kern, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12
+1 boven 38: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 onder 33: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 2x6-10, Standing Calf Raise 5x12-15
+3 zonder_benen 38: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+5 onder 35: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 5x60 geen kuit": "0 boven 41: Standing Calf Raise 5x12-15, Pin-Loaded Machine Chest Press 3x6-10 kern, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12
+1 boven 40: Pin-Loaded Machine Chest Press 5x6-10 kern, Chest-Supported Dumbbell Row 3x6-10, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 onder 36: Standing Calf Raise 5x12-15, Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 4x6-10
+3 zonder_benen 39: Underhand Grip Cable Lat Pulldown 3x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Overhead Triceps Extension 2x10-12
+5 onder 38: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 3x6-10
+doel quadriceps 8, hamstrings 8, glutes 8, calves 10, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 5x60 geen rug": "0 boven 44: Chest-Supported Dumbbell Row 2x6-10 kern, Reverse Fly 2x10-12, Standing Calf Raise 4x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+1 boven 43: Chest-Supported Dumbbell Row 5x6-10 kern, Pin-Loaded Machine Chest Press 4x6-10, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+2 onder 34: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 3x6-10, Standing Calf Raise 4x12-15
+3 zonder_benen 43: Underhand Grip Cable Lat Pulldown 5x6-10 kern, Reverse Fly 2x10-12, Pin-Loaded Machine Chest Press 4x6-10, Overhead Triceps Extension 2x10-12
+5 onder 32: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 3x6-10
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 10, upper_back 10, side_delts 8, rear_delts 10, biceps 8, triceps 8
+tekort ",
+  "kracht 5x60 geen schouders": "0 boven 41: Standing Dumbbell Lateral Raise 5x10-12, Chest-Supported Dumbbell Row 3x6-10 kern, Standing Calf Raise 3x12-15, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+1 boven 42: Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 3x6-10, Overhead Triceps Extension 2x10-12
+2 onder 33: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 2x6-10, Standing Calf Raise 5x12-15
+3 zonder_benen 39: Reverse Fly 3x10-12, Pin-Loaded Machine Chest Press 5x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Dumbbell Preacher Curl 2x10-12
+5 onder 35: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 10, rear_delts 10, biceps 8, triceps 8
+tekort ",
+  "kracht 5x60 twee geen focus": "0 boven 38: Pin-Loaded Machine Chest Press 4x6-10 kern, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12
+2 boven 38: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+3 onder 32: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 3x6-10
+4 zonder_benen 38: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+6 onder_licht 32: Leg Extension 3x10-12, Seated Hamstring Curl 4x10-12, Standing Calf Raise 5x12-15
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 5x75 drie geen focus": "0 boven 40: Pin-Loaded Machine Chest Press 4x6-10 kern, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12
+1 onder_licht 28: Leg Extension 3x10-12, Seated Hamstring Curl 2x10-12, Standing Calf Raise 5x12-15
+2 boven 38: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 zonder_benen 38: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+6 onder 29: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 6, hamstrings 6, glutes 6, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "kracht 5x75 geen geen focus": "0 boven 40: Pin-Loaded Machine Chest Press 4x6-10 kern, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12
+1 boven 38: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 onder 33: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 2x6-10, Standing Calf Raise 5x12-15
+3 zonder_benen 38: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+5 onder 35: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "kracht 5x75 twee geen focus": "0 boven 38: Pin-Loaded Machine Chest Press 4x6-10 kern, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12
+2 boven 38: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+3 onder 32: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 3x6-10
+4 zonder_benen 38: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+6 onder_licht 32: Leg Extension 3x10-12, Seated Hamstring Curl 4x10-12, Standing Calf Raise 5x12-15
+doel quadriceps 8, hamstrings 8, glutes 8, calves 8, chest 8, lats 8, upper_back 8, side_delts 8, rear_delts 8, biceps 8, triceps 8
+tekort ",
+  "lopen_bergen 2x45 drie geen focus": "2 heel_zonder_benen 44: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 4x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 3x10-12
+6 heel_zwaar 45: Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 3x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Overhead Triceps Extension 2x10-12, Pallof Press 3x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort quadriceps, hamstrings, calves, core, chest, lats, upper_back, side_delts, rear_delts, biceps
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.
+Je bovenbeen komt op 4 van 6: meer past niet in deze week.
+Je hamstrings komt op 4 van 6: meer past niet in deze week.
+Je kuit komt op 4 van 6: meer past niet in deze week.",
+  "lopen_bergen 2x45 geen geen focus": "0 heel_zwaar 44: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 3x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Pallof Press 3x10-12
+2 heel_licht 45: Pin-Loaded Machine Chest Press 3x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 4x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 3x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort quadriceps, hamstrings, calves, core, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 5 van 8: meer past niet in deze week.
+Je hamstrings komt op 4,3 van 8: meer past niet in deze week.
+Je kuit komt op 4 van 6: meer past niet in deze week.",
+  "lopen_bergen 2x45 twee geen focus": "3 heel_zwaar 44: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 3x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Pallof Press 3x10-12
+6 heel_licht 45: Pin-Loaded Machine Chest Press 3x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 4x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 3x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort quadriceps, hamstrings, calves, core, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 5 van 8: meer past niet in deze week.
+Je hamstrings komt op 4,3 van 8: meer past niet in deze week.
+Je kuit komt op 4 van 6: meer past niet in deze week.",
+  "lopen_bergen 2x60 drie geen focus": "2 heel_zonder_benen 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 5x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12
+6 heel_zwaar 60: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 5x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12, Pallof Press 4x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort quadriceps, calves, chest, upper_back, side_delts, rear_delts
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.
+Je bovenbeen komt op 5 van 6: meer past niet in deze week.
+Je kuit komt op 5 van 6: meer past niet in deze week.
+Je borst komt op 5 van 6: meer past niet in deze week.",
+  "lopen_bergen 2x60 geen armen": "0 heel_zwaar 59: Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12, Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 3x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Standing Dumbbell Lateral Raise 2x10-12, Reverse Fly 2x10-12, Pallof Press 4x10-12
+2 heel_licht 56: Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12, Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 4x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12
+doel quadriceps 4, hamstrings 4, glutes 4, calves 4, tibialis 2, core 2, chest 4, lats 4, upper_back 4, side_delts 6, rear_delts 4, biceps 6, triceps 6
+tekort ",
+  "lopen_bergen 2x60 geen benen": "0 heel_zwaar 59: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 2x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Dumbbell Preacher Curl 2x10-12, Pallof Press 4x10-12
+2 heel_licht 60: Leg Extension 2x10-12, Seated Hamstring Curl 5x10-12, Pin-Loaded Machine Chest Press 4x6-10 kern, Standing Calf Raise 3x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 4, tibialis 2, core 2, chest 4, lats 4, upper_back 4, side_delts 4, rear_delts 4, biceps 4, triceps 4
+tekort quadriceps, hamstrings, glutes
+Je bovenbeen komt op 9 van 10: meer past niet in deze week.
+Je hamstrings komt op 8,3 van 10: meer past niet in deze week.
+Je bil komt op 8 van 10: meer past niet in deze week.",
+  "lopen_bergen 2x60 geen bil": "0 heel_zwaar 60: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 5x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Reverse Fly 2x10-12, Overhead Triceps Extension 2x10-12, Pallof Press 4x10-12
+2 heel_licht 50: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 4x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 4x10-12, Dumbbell Preacher Curl 2x10-12
+doel quadriceps 4, hamstrings 4, glutes 10, calves 4, tibialis 2, core 2, chest 4, lats 4, upper_back 4, side_delts 4, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 2x60 geen borst": "0 heel_zwaar 60: Pin-Loaded Machine Chest Press 3x6-10 kern, Pin-Loaded Leg Press 4x6-10, Barbell Romanian Deadlift 3x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Standing Dumbbell Lateral Raise 2x10-12, Overhead Triceps Extension 2x10-12, Pallof Press 4x10-12
+2 heel_licht 58: Pin-Loaded Machine Chest Press 3x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 4x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12
+doel quadriceps 4, hamstrings 4, glutes 4, calves 4, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 2x60 geen geen focus": "0 heel_zwaar 59: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Dumbbell Preacher Curl 2x10-12, Pallof Press 4x10-12
+2 heel_licht 60: Pin-Loaded Machine Chest Press 5x6-10 kern, Chest-Supported Dumbbell Row 3x6-10, Seated Hamstring Curl 2x10-12, Standing Calf Raise 4x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 4x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort quadriceps, hamstrings, calves, chest, lats, upper_back, side_delts, rear_delts
+Je bovenbeen komt op 7 van 8: meer past niet in deze week.
+Je hamstrings komt op 7,3 van 8: meer past niet in deze week.
+Je kuit komt op 4,5 van 6: meer past niet in deze week.",
+  "lopen_bergen 2x60 geen kuit": "0 heel_zwaar 55: Standing Calf Raise 4x12-15, Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 3x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Dumbbell Preacher Curl 2x10-12, Pallof Press 4x10-12
+2 heel_licht 56: Standing Calf Raise 5x12-15, Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 4, hamstrings 4, glutes 6, calves 9, tibialis 2, core 2, chest 4, lats 4, upper_back 4, side_delts 4, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 2x60 geen rug": "0 heel_zwaar 57: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Pin-Loaded Leg Press 4x6-10, Standing Dumbbell Lateral Raise 2x10-12, Overhead Triceps Extension 2x10-12, Pallof Press 4x10-12
+2 heel_licht 57: Chest-Supported Dumbbell Row 3x6-10 kern, Pin-Loaded Machine Chest Press 4x6-10, Seated Hamstring Curl 3x10-12, Standing Calf Raise 4x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12
+doel quadriceps 4, hamstrings 4, glutes 4, calves 4, tibialis 2, core 2, chest 4, lats 9, upper_back 9, side_delts 6, rear_delts 6, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 2x60 geen schouders": "0 heel_zwaar 59: Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 3x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Dumbbell Preacher Curl 2x10-12, Pallof Press 4x10-12
+2 heel_licht 58: Standing Dumbbell Lateral Raise 5x10-12, Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 4x12-15, Tibialis Raise 2x12-15, Overhead Triceps Extension 2x10-12
+doel quadriceps 4, hamstrings 4, glutes 4, calves 4, tibialis 2, core 2, chest 4, lats 4, upper_back 6, side_delts 9, rear_delts 6, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 2x60 twee geen focus": "3 heel_zwaar 59: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Dumbbell Preacher Curl 2x10-12, Pallof Press 4x10-12
+6 heel_licht 60: Pin-Loaded Machine Chest Press 5x6-10 kern, Chest-Supported Dumbbell Row 3x6-10, Seated Hamstring Curl 2x10-12, Standing Calf Raise 4x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 4x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort quadriceps, hamstrings, calves, chest, lats, upper_back, side_delts, rear_delts
+Je bovenbeen komt op 7 van 8: meer past niet in deze week.
+Je hamstrings komt op 7,3 van 8: meer past niet in deze week.
+Je kuit komt op 4,5 van 6: meer past niet in deze week.",
+  "lopen_bergen 2x75 drie geen focus": "2 heel_zonder_benen 68: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12
+6 heel_zwaar 75: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Seated Hamstring Curl 2x10-12, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12, Pallof Press 4x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "lopen_bergen 2x75 geen geen focus": "0 heel_zwaar 73: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12, Pallof Press 4x10-12
+2 heel_licht 72: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort calves
+Je kuit komt op 5,8 van 6: meer past niet in deze week.",
+  "lopen_bergen 2x75 twee geen focus": "3 heel_zwaar 73: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12, Pallof Press 4x10-12
+6 heel_licht 72: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort calves
+Je kuit komt op 5,8 van 6: meer past niet in deze week.",
+  "lopen_bergen 3x45 drie geen focus": "2 boven 44: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 5x12-15, Pallof Press 4x10-12
+4 boven 45: Pin-Loaded Machine Chest Press 5x6-10 kern, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+6 onder 45: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Standing Calf Raise 2x12-15
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort hamstrings, chest, upper_back, side_delts, rear_delts
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.
+Je hamstrings komt op 5,3 van 6: meer past niet in deze week.
+Je borst komt op 5 van 6: meer past niet in deze week.
+Je rug komt op 5 van 6: meer past niet in deze week.",
+  "lopen_bergen 3x45 geen geen focus": "0 boven 44: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 5x12-15, Pallof Press 4x10-12
+2 boven 45: Pin-Loaded Machine Chest Press 5x6-10 kern, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 onder 45: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Seated Hamstring Curl 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort quadriceps, hamstrings, calves, chest, upper_back, side_delts, rear_delts
+Je bovenbeen komt op 7 van 8: meer past niet in deze week.
+Je hamstrings komt op 7,3 van 8: meer past niet in deze week.
+Je kuit komt op 5,5 van 6: meer past niet in deze week.",
+  "lopen_bergen 3x45 twee geen focus": "0 boven 44: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 5x12-15, Pallof Press 4x10-12
+2 boven 45: Pin-Loaded Machine Chest Press 5x6-10 kern, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+3 onder 45: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Seated Hamstring Curl 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort quadriceps, hamstrings, calves, chest, upper_back, side_delts, rear_delts
+Je bovenbeen komt op 7 van 8: meer past niet in deze week.
+Je hamstrings komt op 7,3 van 8: meer past niet in deze week.
+Je kuit komt op 5,5 van 6: meer past niet in deze week.",
+  "lopen_bergen 3x60 drie geen focus": "2 boven 51: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Pallof Press 4x10-12
+4 boven 51: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+6 onder 49: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Seated Hamstring Curl 2x10-12, Standing Calf Raise 2x12-15
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "lopen_bergen 3x60 geen armen": "0 boven 59: Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12, Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Pallof Press 4x10-12
+2 boven 55: Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12, Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 2x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12
+4 onder 51: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 6, triceps 6
+tekort ",
+  "lopen_bergen 3x60 geen benen": "0 boven 38: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 3x12-15, Reverse Fly 2x10-12, Pallof Press 4x10-12
+2 boven 40: Pin-Loaded Machine Chest Press 4x6-10 kern, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 4x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 onder 55: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Leg Extension 3x10-12, Seated Hamstring Curl 4x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 4, tibialis 2, core 2, chest 4, lats 4, upper_back 4, side_delts 4, rear_delts 4, biceps 4, triceps 4
+tekort hamstrings
+Je hamstrings komt op 9,3 van 10: meer past niet in deze week.",
+  "lopen_bergen 3x60 geen bil": "0 boven 51: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Pallof Press 4x10-12
+2 boven 55: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 2x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 onder 51: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10, Hack Squat 2x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12
+doel quadriceps 8, hamstrings 8, glutes 10, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 3x60 geen borst": "0 boven 57: Pin-Loaded Machine Chest Press 2x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Pallof Press 4x10-12
+2 boven 46: Pin-Loaded Machine Chest Press 4x6-10 kern, Standing Calf Raise 2x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 onder 51: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 3x60 geen geen focus": "0 boven 51: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Pallof Press 4x10-12
+2 boven 55: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 2x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 onder 51: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 3x60 geen kuit": "0 boven 51: Standing Calf Raise 5x12-15, Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Dumbbell Lateral Raise 2x10-12, Pallof Press 4x10-12
+2 boven 51: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 onder 59: Standing Calf Raise 4x12-15, Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 9, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 3x60 geen rug": "0 boven 57: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Overhand Grip Pin-Loaded Machine Row 2x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Pallof Press 4x10-12
+2 boven 53: Chest-Supported Dumbbell Row 2x6-10 kern, Pin-Loaded Machine Chest Press 5x6-10, Dumbbell Bench Press 2x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Overhead Triceps Extension 2x10-12
+4 onder 55: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12, Standing Calf Raise 2x12-15
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 9, upper_back 9, side_delts 6, rear_delts 6, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 3x60 geen schouders": "0 boven 59: Standing Dumbbell Lateral Raise 4x10-12, Underhand Grip Cable Lat Pulldown 3x6-10 kern, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 5x12-15, Dumbbell Preacher Curl 2x10-12, Pallof Press 4x10-12
+2 boven 55: Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 2x12-15, Tibialis Raise 2x12-15, Overhead Triceps Extension 2x10-12
+4 onder 51: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 9, rear_delts 6, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 3x60 twee geen focus": "0 boven 51: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Pallof Press 4x10-12
+2 boven 55: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 2x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+3 onder 51: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 3x75 drie geen focus": "2 boven 51: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Pallof Press 4x10-12
+4 boven 51: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+6 onder 49: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Seated Hamstring Curl 2x10-12, Standing Calf Raise 2x12-15
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "lopen_bergen 3x75 geen geen focus": "0 boven 51: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Pallof Press 4x10-12
+2 boven 55: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 2x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 onder 51: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 3x75 twee geen focus": "0 boven 51: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Pallof Press 4x10-12
+2 boven 55: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 2x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+3 onder 51: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 4x45 drie geen focus": "0 boven 44: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 5x12-15, Pallof Press 4x10-12
+2 boven 45: Pin-Loaded Machine Chest Press 5x6-10 kern, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 onder_licht 22: Leg Extension 5x10-12, Standing Calf Raise 2x12-15
+6 onder 33: Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 2x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort chest, upper_back, side_delts, rear_delts
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.
+Je borst komt op 5 van 6: meer past niet in deze week.
+Je rug komt op 5 van 6: meer past niet in deze week.
+Je schouder komt op 5 van 6: meer past niet in deze week.",
+  "lopen_bergen 4x45 geen geen focus": "0 boven 45: Pin-Loaded Machine Chest Press 5x6-10 kern, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 4x10-12, Overhead Triceps Extension 2x10-12
+1 boven 44: Pin-Loaded Machine Chest Press 2x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 4x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+3 onder 36: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10, Standing Calf Raise 2x12-15
+5 onder 35: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12, Pallof Press 4x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort upper_back
+Je rug komt op 5 van 6: meer past niet in deze week.",
+  "lopen_bergen 4x45 twee geen focus": "0 boven 44: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 5x12-15, Pallof Press 4x10-12
+2 onder_licht 22: Leg Extension 5x10-12, Standing Calf Raise 2x12-15
+3 onder 38: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 3x10-12
+4 boven 45: Pin-Loaded Machine Chest Press 5x6-10 kern, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort chest, upper_back, side_delts, rear_delts
+Je borst komt op 5 van 6: meer past niet in deze week.
+Je rug komt op 5 van 6: meer past niet in deze week.
+Je schouder komt op 5 van 6: meer past niet in deze week.",
+  "lopen_bergen 4x60 drie geen focus": "0 boven 51: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Pallof Press 4x10-12
+2 boven 51: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 onder_licht 22: Leg Extension 5x10-12, Standing Calf Raise 2x12-15
+6 onder 33: Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 2x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "lopen_bergen 4x60 geen armen": "0 boven 57: Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12, Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12
+1 boven 45: Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12, Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12
+3 onder 36: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10, Standing Calf Raise 2x12-15
+5 onder 35: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12, Pallof Press 4x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 6, triceps 6
+tekort ",
+  "lopen_bergen 4x60 geen benen": "0 boven 53: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Overhead Triceps Extension 2x10-12
+1 boven 45: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 2x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+3 onder 41: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10
+5 onder 40: Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 4x6-10, Pallof Press 4x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 4x60 geen bil": "0 boven 53: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Overhead Triceps Extension 2x10-12
+1 boven 41: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+3 onder 36: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10, Standing Calf Raise 2x12-15
+5 onder 35: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12, Pallof Press 4x10-12
+doel quadriceps 8, hamstrings 8, glutes 10, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 4x60 geen borst": "0 boven 41: Pin-Loaded Machine Chest Press 3x6-10 kern, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Overhead Triceps Extension 2x10-12
+1 boven 50: Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 5x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+3 onder 36: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10, Standing Calf Raise 2x12-15
+5 onder 35: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12, Pallof Press 4x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 4x60 geen geen focus": "0 boven 53: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Overhead Triceps Extension 2x10-12
+1 boven 41: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+3 onder 36: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10, Standing Calf Raise 2x12-15
+5 onder 35: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12, Pallof Press 4x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 4x60 geen kuit": "0 boven 51: Standing Calf Raise 4x12-15, Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Dumbbell Lateral Raise 5x10-12, Overhead Triceps Extension 2x10-12
+1 boven 41: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+3 onder 42: Standing Calf Raise 5x12-15, Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10
+5 onder 35: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12, Pallof Press 4x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 9, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 4x60 geen rug": "0 boven 59: Chest-Supported Dumbbell Row 2x6-10 kern, Pin-Loaded Machine Chest Press 5x6-10, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Overhead Triceps Extension 2x10-12
+1 boven 43: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Overhand Grip Pin-Loaded Machine Row 2x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12
+3 onder 36: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10, Standing Calf Raise 2x12-15
+5 onder 35: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12, Pallof Press 4x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 9, upper_back 9, side_delts 6, rear_delts 6, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 4x60 geen schouders": "0 boven 51: Standing Dumbbell Lateral Raise 4x10-12, Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Overhead Triceps Extension 2x10-12
+1 boven 51: Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Underhand Grip Cable Lat Pulldown 3x6-10 kern, Chest-Supported Dumbbell Row 4x6-10, Tibialis Raise 2x12-15, Dumbbell Preacher Curl 2x10-12
+3 onder 36: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10, Standing Calf Raise 2x12-15
+5 onder 35: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12, Pallof Press 4x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 9, rear_delts 6, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 4x60 twee geen focus": "0 boven 51: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Pallof Press 4x10-12
+2 onder_licht 22: Leg Extension 5x10-12, Standing Calf Raise 2x12-15
+3 onder 38: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 3x10-12
+4 boven 51: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 4x75 drie geen focus": "0 boven 51: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Pallof Press 4x10-12
+2 boven 51: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+4 onder_licht 22: Leg Extension 5x10-12, Standing Calf Raise 2x12-15
+6 onder 33: Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 2x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "lopen_bergen 4x75 geen geen focus": "0 boven 53: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Overhead Triceps Extension 2x10-12
+1 boven 41: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+3 onder 36: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10, Standing Calf Raise 2x12-15
+5 onder 35: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12, Pallof Press 4x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 4x75 twee geen focus": "0 boven 51: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Pallof Press 4x10-12
+2 onder_licht 22: Leg Extension 5x10-12, Standing Calf Raise 2x12-15
+3 onder 38: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 3x10-12
+4 boven 51: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 5x45 drie geen focus": "0 boven 43: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Overhead Triceps Extension 2x10-12
+1 onder_licht 22: Leg Extension 5x10-12, Standing Calf Raise 2x12-15
+2 boven 26: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+4 zonder_benen 41: Chest-Supported Dumbbell Row 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Pallof Press 4x10-12
+6 onder 33: Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 2x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "lopen_bergen 5x45 geen geen focus": "0 boven 43: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Overhead Triceps Extension 2x10-12
+1 boven 30: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Standing Calf Raise 2x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+2 onder 32: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10
+3 zonder_benen 41: Chest-Supported Dumbbell Row 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Pallof Press 4x10-12
+5 onder 27: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 5x45 twee geen focus": "0 boven 43: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Overhead Triceps Extension 2x10-12
+2 boven 26: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+3 onder 45: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 2x6-10, Barbell Hip Thrust 2x6-10, Leg Extension 2x10-12
+4 zonder_benen 39: Chest-Supported Dumbbell Row 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Pallof Press 3x10-12
+6 onder_licht 18: Seated Hamstring Curl 5x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 5x60 drie geen focus": "0 boven 43: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Overhead Triceps Extension 2x10-12
+1 onder_licht 22: Leg Extension 5x10-12, Standing Calf Raise 2x12-15
+2 boven 26: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+4 zonder_benen 41: Chest-Supported Dumbbell Row 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Pallof Press 4x10-12
+6 onder 33: Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 2x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "lopen_bergen 5x60 geen armen": "0 boven 43: Overhead Triceps Extension 2x10-12, Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15
+1 boven 30: Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12, Underhand Grip Cable Lat Pulldown 2x6-10 kern, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12
+2 onder 32: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10
+3 zonder_benen 45: Dumbbell Preacher Curl 2x10-12, Chest-Supported Dumbbell Row 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Pallof Press 4x10-12
+5 onder 31: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12, Standing Calf Raise 2x12-15
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 6, triceps 6
+tekort ",
+  "lopen_bergen 5x60 geen benen": "0 boven 43: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Overhead Triceps Extension 2x10-12
+1 boven 30: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Standing Calf Raise 2x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+2 onder 35: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10
+3 zonder_benen 41: Chest-Supported Dumbbell Row 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Pallof Press 4x10-12
+5 onder 35: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10
+doel quadriceps 10, hamstrings 10, glutes 10, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 5x60 geen bil": "0 boven 43: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Overhead Triceps Extension 2x10-12
+1 boven 30: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Standing Calf Raise 2x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+2 onder 32: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10
+3 zonder_benen 41: Chest-Supported Dumbbell Row 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Pallof Press 4x10-12
+5 onder 27: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 10, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 5x60 geen borst": "0 boven 35: Pin-Loaded Machine Chest Press 3x6-10 kern, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Overhead Triceps Extension 2x10-12
+1 boven 31: Pin-Loaded Machine Chest Press 3x6-10 kern, Underhand Grip Cable Lat Pulldown 2x6-10, Tibialis Raise 2x12-15, Dumbbell Preacher Curl 2x10-12
+2 onder 32: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10
+3 zonder_benen 41: Chest-Supported Dumbbell Row 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Pallof Press 4x10-12
+5 onder 31: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12, Standing Calf Raise 2x12-15
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 5x60 geen geen focus": "0 boven 43: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Overhead Triceps Extension 2x10-12
+1 boven 30: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Standing Calf Raise 2x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+2 onder 32: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10
+3 zonder_benen 41: Chest-Supported Dumbbell Row 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Pallof Press 4x10-12
+5 onder 27: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 5x60 geen kuit": "0 boven 43: Standing Calf Raise 5x12-15, Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Overhead Triceps Extension 2x10-12
+1 boven 26: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+2 onder 40: Standing Calf Raise 4x12-15, Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10
+3 zonder_benen 41: Chest-Supported Dumbbell Row 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Pallof Press 4x10-12
+5 onder 27: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 9, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 5x60 geen rug": "0 boven 43: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Overhead Triceps Extension 2x10-12
+1 boven 37: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12
+2 onder 32: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10
+3 zonder_benen 35: Chest-Supported Dumbbell Row 3x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Pallof Press 4x10-12
+5 onder 31: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12, Standing Calf Raise 2x12-15
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 9, upper_back 9, side_delts 6, rear_delts 6, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 5x60 geen schouders": "0 boven 47: Standing Dumbbell Lateral Raise 4x10-12, Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15
+1 boven 33: Reverse Fly 2x10-12, Underhand Grip Cable Lat Pulldown 3x6-10 kern, Tibialis Raise 2x12-15, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+2 onder 32: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10
+3 zonder_benen 38: Standing Dumbbell Lateral Raise 5x10-12, Chest-Supported Dumbbell Row 4x6-10 kern, Pallof Press 4x10-12
+5 onder 31: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12, Standing Calf Raise 2x12-15
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 9, rear_delts 6, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 5x60 twee geen focus": "0 boven 43: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Overhead Triceps Extension 2x10-12
+2 boven 26: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+3 onder 45: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 2x6-10, Barbell Hip Thrust 2x6-10, Leg Extension 2x10-12
+4 zonder_benen 39: Chest-Supported Dumbbell Row 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Pallof Press 3x10-12
+6 onder_licht 18: Seated Hamstring Curl 5x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 5x75 drie geen focus": "0 boven 43: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Overhead Triceps Extension 2x10-12
+1 onder_licht 22: Leg Extension 5x10-12, Standing Calf Raise 2x12-15
+2 boven 26: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+4 zonder_benen 41: Chest-Supported Dumbbell Row 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Pallof Press 4x10-12
+6 onder 33: Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 2x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "lopen_bergen 5x75 geen geen focus": "0 boven 43: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Overhead Triceps Extension 2x10-12
+1 boven 30: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Standing Calf Raise 2x12-15, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+2 onder 32: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10
+3 zonder_benen 41: Chest-Supported Dumbbell Row 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Pallof Press 4x10-12
+5 onder 27: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 2x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "lopen_bergen 5x75 twee geen focus": "0 boven 43: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 5x12-15, Overhead Triceps Extension 2x10-12
+2 boven 26: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Tibialis Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 2x10-12
+3 onder 45: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 2x6-10, Barbell Hip Thrust 2x6-10, Leg Extension 2x10-12
+4 zonder_benen 39: Chest-Supported Dumbbell Row 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Pallof Press 3x10-12
+6 onder_licht 18: Seated Hamstring Curl 5x10-12
+doel quadriceps 8, hamstrings 8, glutes 8, calves 6, tibialis 2, core 2, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 4, biceps 4, triceps 4
+tekort ",
+  "uiterlijk 2x45 drie geen focus": "2 heel_zonder_benen 44: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 4x10-12
+6 heel_zwaar 44: Pin-Loaded Leg Press 3x6-10 kern, Barbell Romanian Deadlift 2x6-10, Underhand Grip Cable Lat Pulldown 3x6-10, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort quadriceps, hamstrings, glutes, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.
+Je bovenbeen komt op 3 van 6: meer past niet in deze week.
+Je hamstrings komt op 2,8 van 6: meer past niet in deze week.
+Je bil komt op 5 van 6: meer past niet in deze week.",
+  "uiterlijk 2x45 geen geen focus": "0 heel_zwaar 45: Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 3x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Dumbbell Preacher Curl 3x10-12, Overhead Triceps Extension 2x10-12
+2 heel_licht 44: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 4x12-15, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort quadriceps, hamstrings, glutes, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 4 van 10: meer past niet in deze week.
+Je hamstrings komt op 4 van 10: meer past niet in deze week.
+Je bil komt op 7 van 10: meer past niet in deze week.",
+  "uiterlijk 2x45 twee geen focus": "3 heel_zwaar 45: Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 3x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Dumbbell Preacher Curl 3x10-12, Overhead Triceps Extension 2x10-12
+6 heel_licht 44: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 4x12-15, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort quadriceps, hamstrings, glutes, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 4 van 10: meer past niet in deze week.
+Je hamstrings komt op 4 van 10: meer past niet in deze week.
+Je bil komt op 7 van 10: meer past niet in deze week.",
+  "uiterlijk 2x60 drie geen focus": "2 heel_zonder_benen 58: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Chest-Supported Dumbbell Row 3x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12
+6 heel_zwaar 60: Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 3x6-10, Underhand Grip Cable Lat Pulldown 3x6-10, Standing Calf Raise 2x12-15, Reverse Fly 3x10-12, Dumbbell Preacher Curl 3x10-12, Overhead Triceps Extension 3x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort quadriceps, hamstrings, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.
+Je bovenbeen komt op 4 van 6: meer past niet in deze week.
+Je hamstrings komt op 4 van 6: meer past niet in deze week.
+Je kuit komt op 7 van 10: meer past niet in deze week.",
+  "uiterlijk 2x60 geen armen": "0 heel_zwaar 59: Dumbbell Preacher Curl 5x10-12, Overhead Triceps Extension 5x10-12, Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 3x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Reverse Fly 2x10-12
+2 heel_licht 59: Dumbbell Preacher Curl 5x10-12, Overhead Triceps Extension 5x10-12, Cable V-Bar Triceps Pushdown 2x10-12, Pin-Loaded Machine Chest Press 3x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 3x10-12
+doel quadriceps 4, hamstrings 4, glutes 4, calves 4, chest 4, lats 4, upper_back 4, side_delts 4, rear_delts 4, biceps 15, triceps 15
+tekort calves, chest, side_delts, biceps, triceps
+Je kuit komt op 3 van 4: meer past niet in deze week.
+Je borst komt op 3 van 4: meer past niet in deze week.
+Je schouder komt op 3,5 van 4: meer past niet in deze week.",
+  "uiterlijk 2x60 geen benen": "0 heel_zwaar 57: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Chest-Supported Dumbbell Row 2x6-10, Dumbbell Preacher Curl 2x10-12
+2 heel_licht 60: Leg Extension 5x10-12, Seated Hamstring Curl 5x10-12, Pin-Loaded Machine Chest Press 4x6-10 kern, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 15, hamstrings 15, glutes 15, calves 4, chest 4, lats 4, upper_back 4, side_delts 4, rear_delts 4, biceps 4, triceps 4
+tekort quadriceps, hamstrings, glutes, side_delts
+Je bovenbeen komt op 12 van 15: meer past niet in deze week.
+Je hamstrings komt op 10,3 van 15: meer past niet in deze week.
+Je bil komt op 10 van 15: meer past niet in deze week.",
+  "uiterlijk 2x60 geen bil": "0 heel_zwaar 48: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 5x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Overhead Triceps Extension 2x10-12
+2 heel_licht 50: Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 4x12-15, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12
+doel quadriceps 4, hamstrings 4, glutes 15, calves 4, chest 4, lats 4, upper_back 4, side_delts 4, rear_delts 4, biceps 4, triceps 4
+tekort glutes
+Je bil komt op 10 van 15: meer past niet in deze week.",
+  "uiterlijk 2x60 geen borst": "0 heel_zwaar 58: Pin-Loaded Machine Chest Press 5x6-10 kern, Pin-Loaded Leg Press 4x6-10, Barbell Romanian Deadlift 3x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12
+2 heel_licht 60: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 5x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 4x12-15, Standing Dumbbell Lateral Raise 4x10-12
+doel quadriceps 4, hamstrings 4, glutes 4, calves 4, chest 15, lats 4, upper_back 4, side_delts 4, rear_delts 4, biceps 4, triceps 6
+tekort ",
+  "uiterlijk 2x60 geen geen focus": "0 heel_zwaar 60: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Underhand Grip Cable Lat Pulldown 3x6-10, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 3x10-12
+2 heel_licht 60: Pin-Loaded Machine Chest Press 5x6-10 kern, Chest-Supported Dumbbell Row 3x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort quadriceps, hamstrings, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 7 van 10: meer past niet in deze week.
+Je hamstrings komt op 5,3 van 10: meer past niet in deze week.
+Je kuit komt op 5 van 10: meer past niet in deze week.",
+  "uiterlijk 2x60 geen kuit": "0 heel_zwaar 49: Standing Calf Raise 5x12-15, Pin-Loaded Leg Press 4x6-10 kern, Barbell Romanian Deadlift 3x6-10, Underhand Grip Cable Lat Pulldown 2x6-10, Dumbbell Preacher Curl 2x10-12
+2 heel_licht 52: Standing Calf Raise 5x12-15, Pin-Loaded Machine Chest Press 4x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 4x10-12, Reverse Fly 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 4, hamstrings 4, glutes 4, calves 15, chest 4, lats 4, upper_back 4, side_delts 4, rear_delts 4, biceps 4, triceps 4
+tekort calves
+Je kuit komt op 10 van 15: meer past niet in deze week.",
+  "uiterlijk 2x60 geen rug": "0 heel_zwaar 58: Underhand Grip Cable Lat Pulldown 5x6-10 kern, Chest-Supported Dumbbell Row 3x6-10, Reverse Fly 5x10-12, Cable Face Pull 2x10-12, Pin-Loaded Leg Press 4x6-10
+2 heel_licht 59: Underhand Grip Cable Lat Pulldown 3x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Reverse Fly 2x10-12, Pin-Loaded Machine Chest Press 4x6-10, Seated Hamstring Curl 3x10-12, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 4, hamstrings 4, glutes 4, calves 4, chest 4, lats 15, upper_back 15, side_delts 4, rear_delts 15, biceps 4, triceps 4
+tekort calves, lats, upper_back, side_delts, rear_delts
+Je kuit komt op 3,8 van 4: meer past niet in deze week.
+Je brede rugspier komt op 13 van 15: meer past niet in deze week.
+Je rug komt op 13,5 van 15: meer past niet in deze week.",
+  "uiterlijk 2x60 geen schouders": "0 heel_zwaar 60: Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 5x10-12, Cable Face Pull 2x10-12, Pin-Loaded Leg Press 4x6-10 kern, Underhand Grip Cable Lat Pulldown 4x6-10, Dumbbell Preacher Curl 2x10-12
+2 heel_licht 58: Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 5x10-12, Pin-Loaded Machine Chest Press 4x6-10 kern, Seated Hamstring Curl 3x10-12, Standing Calf Raise 4x12-15, Overhead Triceps Extension 2x10-12
+doel quadriceps 4, hamstrings 4, glutes 4, calves 4, chest 4, lats 4, upper_back 4, side_delts 15, rear_delts 15, biceps 4, triceps 4
+tekort side_delts
+Je schouder komt op 12,5 van 15: meer past niet in deze week.",
+  "uiterlijk 2x60 twee geen focus": "3 heel_zwaar 60: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Underhand Grip Cable Lat Pulldown 3x6-10, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 3x10-12
+6 heel_licht 60: Pin-Loaded Machine Chest Press 5x6-10 kern, Chest-Supported Dumbbell Row 3x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort quadriceps, hamstrings, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 7 van 10: meer past niet in deze week.
+Je hamstrings komt op 5,3 van 10: meer past niet in deze week.
+Je kuit komt op 5 van 10: meer past niet in deze week.",
+  "uiterlijk 2x75 drie geen focus": "2 heel_zonder_benen 74: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 4x6-10, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 2x10-12
+6 heel_zwaar 75: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 3x6-10, Underhand Grip Cable Lat Pulldown 3x6-10, Standing Calf Raise 3x12-15, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 3x10-12, Dumbbell Preacher Curl 4x10-12, Overhead Triceps Extension 4x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort quadriceps, hamstrings, calves, chest, lats, upper_back, side_delts, rear_delts, triceps
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.
+Je bovenbeen komt op 5 van 6: meer past niet in deze week.
+Je hamstrings komt op 4,3 van 6: meer past niet in deze week.
+Je kuit komt op 8 van 10: meer past niet in deze week.",
+  "uiterlijk 2x75 geen geen focus": "0 heel_zwaar 74: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Underhand Grip Cable Lat Pulldown 3x6-10, Seated Hamstring Curl 2x10-12, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 3x10-12, Overhead Triceps Extension 3x10-12
+2 heel_licht 75: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 3x6-10, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort quadriceps, hamstrings, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 7 van 10: meer past niet in deze week.
+Je hamstrings komt op 7,3 van 10: meer past niet in deze week.
+Je kuit komt op 7,5 van 10: meer past niet in deze week.",
+  "uiterlijk 2x75 twee geen focus": "3 heel_zwaar 74: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Underhand Grip Cable Lat Pulldown 3x6-10, Seated Hamstring Curl 2x10-12, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 3x10-12, Overhead Triceps Extension 3x10-12
+6 heel_licht 75: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 3x6-10, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Overhead Triceps Extension 2x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort quadriceps, hamstrings, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 7 van 10: meer past niet in deze week.
+Je hamstrings komt op 7,3 van 10: meer past niet in deze week.
+Je kuit komt op 7,5 van 10: meer past niet in deze week.",
+  "uiterlijk 3x45 drie geen focus": "2 boven 45: Underhand Grip Cable Lat Pulldown 3x6-10 kern, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 5x12-15, Dumbbell Preacher Curl 3x10-12
+4 boven 45: Pin-Loaded Machine Chest Press 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Overhead Triceps Extension 4x10-12
+6 onder 45: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 4x6-10, Standing Calf Raise 5x12-15
+doel quadriceps 6, hamstrings 6, glutes 6, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort quadriceps, hamstrings, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.
+Je bovenbeen komt op 5 van 6: meer past niet in deze week.
+Je hamstrings komt op 5,3 van 6: meer past niet in deze week.
+Je borst komt op 5 van 10: meer past niet in deze week.",
+  "uiterlijk 3x45 geen geen focus": "0 heel_zwaar 45: Pin-Loaded Leg Press 5x6-10 kern, Chest-Supported Dumbbell Row 4x6-10, Standing Dumbbell Lateral Raise 5x10-12
+2 heel_zwaar 45: Pin-Loaded Leg Press 2x6-10 kern, Underhand Grip Cable Lat Pulldown 3x6-10, Standing Calf Raise 5x12-15, Reverse Fly 2x10-12, Overhead Triceps Extension 4x10-12
+4 heel_zwaar 45: Barbell Romanian Deadlift 4x6-10 kern, Pin-Loaded Machine Chest Press 5x6-10, Standing Calf Raise 2x12-15, Dumbbell Preacher Curl 3x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort quadriceps, hamstrings, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 7 van 10: meer past niet in deze week.
+Je hamstrings komt op 5,8 van 10: meer past niet in deze week.
+Je kuit komt op 7 van 10: meer past niet in deze week.",
+  "uiterlijk 3x45 twee geen focus": "0 boven 45: Underhand Grip Cable Lat Pulldown 3x6-10 kern, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 5x12-15, Dumbbell Preacher Curl 3x10-12
+2 boven 45: Pin-Loaded Machine Chest Press 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Overhead Triceps Extension 4x10-12
+3 onder 45: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Standing Calf Raise 2x12-15
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort quadriceps, hamstrings, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 7 van 10: meer past niet in deze week.
+Je hamstrings komt op 5,3 van 10: meer past niet in deze week.
+Je kuit komt op 7 van 10: meer past niet in deze week.",
+  "uiterlijk 3x60 drie geen focus": "2 boven 59: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 3x10-12, Dumbbell Preacher Curl 4x10-12
+4 boven 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 4x6-10, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12, Overhead Triceps Extension 4x10-12
+6 onder 55: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Seated Hamstring Curl 2x10-12, Standing Calf Raise 5x12-15
+doel quadriceps 6, hamstrings 6, glutes 6, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.
+Je borst komt op 9 van 10: meer past niet in deze week.
+Je brede rugspier komt op 9 van 10: meer past niet in deze week.
+Je rug komt op 8,5 van 10: meer past niet in deze week.",
+  "uiterlijk 3x60 geen armen": "0 heel_zwaar 54: Dumbbell Preacher Curl 5x10-12, Overhead Triceps Extension 5x10-12, Cable V-Bar Triceps Pushdown 2x10-12, Pin-Loaded Leg Press 4x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12
+2 heel_zwaar 60: Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 5x10-12, Barbell Romanian Deadlift 5x6-10 kern, Underhand Grip Cable Lat Pulldown 3x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12
+4 heel_zwaar 59: Dumbbell Preacher Curl 5x10-12, Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 2x12-15, Reverse Fly 2x10-12
+doel quadriceps 4, hamstrings 6, glutes 6, calves 6, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 6, biceps 15, triceps 15
+tekort ",
+  "uiterlijk 3x60 geen benen": "0 heel_zwaar 60: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 3x6-10, Seated Hamstring Curl 2x10-12, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12, Overhead Triceps Extension 4x10-12
+2 heel_zwaar 60: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 2x6-10, Underhand Grip Cable Lat Pulldown 3x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 5x12-15
+4 heel_zwaar 57: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 5x10-12, Pin-Loaded Machine Chest Press 4x6-10, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 4x10-12
+doel quadriceps 15, hamstrings 15, glutes 15, calves 6, chest 4, lats 4, upper_back 4, side_delts 6, rear_delts 6, biceps 6, triceps 6
+tekort ",
+  "uiterlijk 3x60 geen bil": "0 heel_zwaar 59: Pin-Loaded Leg Press 5x6-10 kern, Barbell Hip Thrust 2x6-10, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12
+2 heel_zwaar 49: Barbell Romanian Deadlift 2x6-10 kern, Underhand Grip Cable Lat Pulldown 3x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 3x10-12, Overhead Triceps Extension 3x10-12
+4 heel_zwaar 60: Barbell Romanian Deadlift 5x6-10 kern, Barbell Hip Thrust 2x6-10, Pin-Loaded Machine Chest Press 5x6-10, Dumbbell Bench Press 2x6-10, Seated Hamstring Curl 2x10-12, Standing Calf Raise 3x12-15
+doel quadriceps 6, hamstrings 10, glutes 15, calves 10, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 6, biceps 6, triceps 6
+tekort ",
+  "uiterlijk 3x60 geen borst": "0 heel_zwaar 55: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 3x10-12, Overhead Triceps Extension 3x10-12
+2 heel_zwaar 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 3x6-10, Underhand Grip Cable Lat Pulldown 3x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Reverse Fly 2x10-12
+4 heel_zwaar 56: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Barbell Romanian Deadlift 5x6-10, Chest-Supported Dumbbell Row 4x6-10
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, chest 15, lats 6, upper_back 6, side_delts 6, rear_delts 6, biceps 6, triceps 10
+tekort ",
+  "uiterlijk 3x60 geen geen focus": "0 heel_zwaar 60: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 4x6-10, Chest-Supported Dumbbell Row 5x6-10, Standing Dumbbell Lateral Raise 5x10-12
+2 heel_zwaar 60: Pin-Loaded Machine Chest Press 2x6-10 kern, Underhand Grip Cable Lat Pulldown 4x6-10, Seated Hamstring Curl 2x10-12, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 3x10-12, Overhead Triceps Extension 4x10-12
+4 heel_zwaar 60: Barbell Romanian Deadlift 5x6-10 kern, Pin-Loaded Machine Chest Press 5x6-10, Dumbbell Bench Press 2x6-10, Seated Hamstring Curl 2x10-12, Standing Calf Raise 2x12-15, Dumbbell Preacher Curl 4x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort quadriceps, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 9 van 10: meer past niet in deze week.
+Je kuit komt op 8 van 10: meer past niet in deze week.
+Je borst komt op 9 van 10: meer past niet in deze week.",
+  "uiterlijk 3x60 geen kuit": "0 heel_zwaar 49: Standing Calf Raise 5x12-15, Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Standing Dumbbell Lateral Raise 5x10-12
+2 heel_zwaar 47: Standing Calf Raise 5x12-15, Underhand Grip Cable Lat Pulldown 3x6-10 kern, Chest-Supported Dumbbell Row 4x6-10, Standing Dumbbell Lateral Raise 2x10-12, Reverse Fly 2x10-12
+4 heel_zwaar 59: Standing Calf Raise 5x12-15, Barbell Romanian Deadlift 5x6-10 kern, Pin-Loaded Machine Chest Press 4x6-10, Dumbbell Preacher Curl 3x10-12, Overhead Triceps Extension 4x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 15, chest 4, lats 6, upper_back 6, side_delts 6, rear_delts 6, biceps 6, triceps 6
+tekort ",
+  "uiterlijk 3x60 geen rug": "0 heel_zwaar 59: Reverse Fly 3x10-12, Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Seated Hamstring Curl 2x10-12, Standing Dumbbell Lateral Raise 4x10-12
+2 heel_zwaar 56: Underhand Grip Cable Lat Pulldown 5x6-10 kern, Seated Cable Row 3x6-10, Reverse Fly 5x10-12, Cable Face Pull 2x10-12, Standing Calf Raise 5x12-15
+4 heel_zwaar 60: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Pin-Loaded Machine Chest Press 5x6-10, Dumbbell Bench Press 2x6-10, Standing Calf Raise 2x12-15, Overhead Triceps Extension 3x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, chest 6, lats 15, upper_back 15, side_delts 6, rear_delts 15, biceps 6, triceps 6
+tekort ",
+  "uiterlijk 3x60 geen schouders": "0 heel_zwaar 59: Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Seated Hamstring Curl 2x10-12
+2 heel_zwaar 59: Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Underhand Grip Cable Lat Pulldown 5x6-10 kern, Seated Cable Row 2x6-10, Standing Calf Raise 5x12-15, Overhead Triceps Extension 3x10-12
+4 heel_zwaar 59: Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 5x10-12, Cable Face Pull 2x10-12, Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Standing Calf Raise 2x12-15, Dumbbell Preacher Curl 3x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, chest 6, lats 6, upper_back 6, side_delts 15, rear_delts 15, biceps 6, triceps 6
+tekort ",
+  "uiterlijk 3x60 twee geen focus": "0 boven 59: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 3x10-12, Dumbbell Preacher Curl 4x10-12
+2 boven 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 4x6-10, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12, Overhead Triceps Extension 4x10-12
+3 onder 59: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 4x10-12, Standing Calf Raise 3x12-15
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort quadriceps, hamstrings, calves, chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je bovenbeen komt op 9 van 10: meer past niet in deze week.
+Je hamstrings komt op 9,3 van 10: meer past niet in deze week.
+Je kuit komt op 9 van 10: meer past niet in deze week.",
+  "uiterlijk 3x75 drie geen focus": "2 boven 65: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 5x10-12
+4 boven 70: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 5x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12, Overhead Triceps Extension 5x10-12
+6 onder 55: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Seated Hamstring Curl 2x10-12, Standing Calf Raise 5x12-15
+doel quadriceps 6, hamstrings 6, glutes 6, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "uiterlijk 3x75 geen geen focus": "0 heel_zwaar 73: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 5x6-10, Chest-Supported Dumbbell Row 5x6-10, Overhand Grip Pin-Loaded Machine Row 2x6-10, Standing Calf Raise 2x12-15, Standing Dumbbell Lateral Raise 5x10-12
+2 heel_zwaar 66: Barbell Romanian Deadlift 2x6-10 kern, Underhand Grip Cable Lat Pulldown 4x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 5x10-12
+4 heel_zwaar 75: Barbell Romanian Deadlift 5x6-10 kern, Pin-Loaded Machine Chest Press 5x6-10, Dumbbell Bench Press 5x6-10, Seated Hamstring Curl 3x10-12, Standing Calf Raise 4x12-15, Dumbbell Preacher Curl 4x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort ",
+  "uiterlijk 3x75 twee geen focus": "0 boven 65: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 5x10-12
+2 boven 70: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 5x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12, Overhead Triceps Extension 5x10-12
+3 onder 63: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Leg Extension 3x10-12, Seated Hamstring Curl 4x10-12, Standing Calf Raise 4x12-15
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort hamstrings
+Je hamstrings komt op 9,3 van 10: meer past niet in deze week.",
+  "uiterlijk 4x45 drie geen focus": "0 boven 45: Underhand Grip Cable Lat Pulldown 3x6-10 kern, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 5x12-15, Dumbbell Preacher Curl 3x10-12
+2 boven 45: Pin-Loaded Machine Chest Press 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Overhead Triceps Extension 4x10-12
+4 onder_licht 28: Leg Extension 5x10-12, Standing Calf Raise 5x12-15
+6 onder 33: Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 2x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.
+Je borst komt op 5 van 10: meer past niet in deze week.
+Je brede rugspier komt op 7 van 10: meer past niet in deze week.
+Je rug komt op 6,5 van 10: meer past niet in deze week.",
+  "uiterlijk 4x45 geen geen focus": "0 boven 45: Underhand Grip Cable Lat Pulldown 3x6-10 kern, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 5x12-15, Dumbbell Preacher Curl 3x10-12
+1 boven 45: Pin-Loaded Machine Chest Press 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Overhead Triceps Extension 4x10-12
+3 onder 38: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 5x6-10
+5 onder 39: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 4x10-12, Standing Calf Raise 4x12-15
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je borst komt op 5 van 10: meer past niet in deze week.
+Je brede rugspier komt op 7 van 10: meer past niet in deze week.
+Je rug komt op 6,5 van 10: meer past niet in deze week.",
+  "uiterlijk 4x45 twee geen focus": "0 boven 45: Underhand Grip Cable Lat Pulldown 3x6-10 kern, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 5x12-15, Dumbbell Preacher Curl 3x10-12
+2 onder_licht 30: Leg Extension 5x10-12, Seated Hamstring Curl 2x10-12, Standing Calf Raise 4x12-15
+3 onder 44: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 3x10-12
+4 boven 45: Pin-Loaded Machine Chest Press 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Overhead Triceps Extension 4x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je borst komt op 5 van 10: meer past niet in deze week.
+Je brede rugspier komt op 7 van 10: meer past niet in deze week.
+Je rug komt op 6,5 van 10: meer past niet in deze week.",
+  "uiterlijk 4x60 drie geen focus": "0 boven 59: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 3x10-12, Dumbbell Preacher Curl 4x10-12
+2 boven 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 4x6-10, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12, Overhead Triceps Extension 4x10-12
+4 onder_licht 28: Leg Extension 5x10-12, Standing Calf Raise 5x12-15
+6 onder 33: Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 2x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.
+Je borst komt op 9 van 10: meer past niet in deze week.
+Je brede rugspier komt op 9 van 10: meer past niet in deze week.
+Je rug komt op 8,5 van 10: meer past niet in deze week.",
+  "uiterlijk 4x60 geen armen": "0 boven 56: Dumbbell Preacher Curl 5x10-12, Overhead Triceps Extension 5x10-12, Cable V-Bar Triceps Pushdown 2x10-12, Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Standing Calf Raise 4x12-15, Reverse Fly 2x10-12
+1 boven 52: Dumbbell Preacher Curl 5x10-12, Overhead Triceps Extension 5x10-12, Cable V-Bar Triceps Pushdown 2x10-12, Pin-Loaded Machine Chest Press 4x6-10 kern, Standing Dumbbell Lateral Raise 4x10-12
+3 onder 20: Pin-Loaded Leg Press 4x6-10 kern
+5 onder 17: Barbell Romanian Deadlift 3x6-10 kern
+doel quadriceps 4, hamstrings 4, glutes 4, calves 4, chest 4, lats 4, upper_back 4, side_delts 4, rear_delts 4, biceps 15, triceps 15
+tekort biceps
+Je biceps komt op 12 van 15: meer past niet in deze week.",
+  "uiterlijk 4x60 geen benen": "0 boven 59: Pin-Loaded Machine Chest Press 2x6-10 kern, Underhand Grip Cable Lat Pulldown 3x6-10, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 5x10-12
+1 boven 55: Pin-Loaded Machine Chest Press 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 5x10-12, Cable V-Bar Triceps Pushdown 2x10-12
+3 onder 54: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 5x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 2x10-12, Standing Calf Raise 4x12-15
+5 onder 51: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12
+doel quadriceps 15, hamstrings 15, glutes 15, calves 10, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 6, biceps 10, triceps 10
+tekort ",
+  "uiterlijk 4x60 geen bil": "0 boven 59: Pin-Loaded Machine Chest Press 2x6-10 kern, Underhand Grip Cable Lat Pulldown 3x6-10, Chest-Supported Dumbbell Row 4x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 5x10-12
+1 boven 55: Pin-Loaded Machine Chest Press 5x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Dumbbell Preacher Curl 2x10-12, Overhead Triceps Extension 5x10-12, Cable V-Bar Triceps Pushdown 2x10-12
+3 onder 41: Pin-Loaded Leg Press 5x6-10 kern, Barbell Hip Thrust 2x6-10, Hack Squat 4x6-10
+5 onder 45: Barbell Romanian Deadlift 5x6-10 kern, Barbell Hip Thrust 2x6-10, Seated Hamstring Curl 3x10-12, Standing Calf Raise 5x12-15
+doel quadriceps 10, hamstrings 10, glutes 15, calves 10, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 6, biceps 10, triceps 10
+tekort ",
+  "uiterlijk 4x60 geen borst": "0 boven 58: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Underhand Grip Cable Lat Pulldown 3x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 3x10-12
+1 boven 58: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 3x6-10, Chest-Supported Dumbbell Row 4x6-10, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12
+3 onder 29: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10
+5 onder 27: Barbell Romanian Deadlift 5x6-10 kern, Standing Calf Raise 2x12-15
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, chest 15, lats 6, upper_back 6, side_delts 6, rear_delts 6, biceps 6, triceps 6
+tekort ",
+  "uiterlijk 4x60 geen geen focus": "0 boven 59: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 3x10-12, Dumbbell Preacher Curl 4x10-12
+1 boven 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 4x6-10, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12, Overhead Triceps Extension 4x10-12
+3 onder 38: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 5x6-10
+5 onder 39: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 4x10-12, Standing Calf Raise 4x12-15
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je borst komt op 9 van 10: meer past niet in deze week.
+Je brede rugspier komt op 9 van 10: meer past niet in deze week.
+Je rug komt op 8,5 van 10: meer past niet in deze week.",
+  "uiterlijk 4x60 geen kuit": "0 boven 51: Standing Calf Raise 5x12-15, Underhand Grip Cable Lat Pulldown 3x6-10 kern, Standing Dumbbell Lateral Raise 2x10-12, Dumbbell Preacher Curl 3x10-12, Overhead Triceps Extension 5x10-12, Cable V-Bar Triceps Pushdown 2x10-12
+1 boven 55: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Chest-Supported Dumbbell Row 4x6-10, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12
+3 onder 48: Standing Calf Raise 5x12-15, Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 5x6-10
+5 onder 39: Standing Calf Raise 4x12-15, Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 4x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 15, chest 6, lats 6, upper_back 6, side_delts 6, rear_delts 6, biceps 6, triceps 10
+tekort ",
+  "uiterlijk 4x60 geen rug": "0 boven 56: Underhand Grip Cable Lat Pulldown 5x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Reverse Fly 5x10-12, Standing Calf Raise 4x12-15
+1 boven 59: Underhand Grip Cable Lat Pulldown 3x6-10 kern, Chest-Supported Dumbbell Row 2x6-10, Reverse Fly 4x10-12, Pin-Loaded Machine Chest Press 4x6-10, Standing Dumbbell Lateral Raise 4x10-12, Overhead Triceps Extension 4x10-12
+3 onder 20: Pin-Loaded Leg Press 4x6-10 kern
+5 onder 17: Barbell Romanian Deadlift 3x6-10 kern
+doel quadriceps 4, hamstrings 4, glutes 4, calves 4, chest 4, lats 15, upper_back 15, side_delts 6, rear_delts 15, biceps 6, triceps 6
+tekort ",
+  "uiterlijk 4x60 geen schouders": "0 boven 50: Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 4x10-12, Underhand Grip Cable Lat Pulldown 4x6-10 kern, Standing Calf Raise 4x12-15, Overhead Triceps Extension 2x10-12
+1 boven 50: Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 5x10-12, Cable Face Pull 3x10-12, Pin-Loaded Machine Chest Press 4x6-10 kern, Dumbbell Preacher Curl 2x10-12
+3 onder 20: Pin-Loaded Leg Press 4x6-10 kern
+5 onder 17: Barbell Romanian Deadlift 3x6-10 kern
+doel quadriceps 4, hamstrings 4, glutes 4, calves 4, chest 4, lats 4, upper_back 4, side_delts 15, rear_delts 15, biceps 4, triceps 4
+tekort side_delts
+Je schouder komt op 12,3 van 15: meer past niet in deze week.",
+  "uiterlijk 4x60 twee geen focus": "0 boven 59: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 3x10-12, Dumbbell Preacher Curl 4x10-12
+2 onder_licht 30: Leg Extension 5x10-12, Seated Hamstring Curl 2x10-12, Standing Calf Raise 4x12-15
+3 onder 44: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 3x10-12
+4 boven 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 4x6-10, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12, Overhead Triceps Extension 4x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort chest, lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je borst komt op 9 van 10: meer past niet in deze week.
+Je brede rugspier komt op 9 van 10: meer past niet in deze week.
+Je rug komt op 8,5 van 10: meer past niet in deze week.",
+  "uiterlijk 4x75 drie geen focus": "0 boven 65: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 5x10-12
+2 boven 70: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 5x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12, Overhead Triceps Extension 5x10-12
+4 onder_licht 28: Leg Extension 5x10-12, Standing Calf Raise 5x12-15
+6 onder 33: Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 2x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "uiterlijk 4x75 geen geen focus": "0 boven 65: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 5x10-12
+1 boven 70: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 5x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12, Overhead Triceps Extension 5x10-12
+3 onder 38: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 5x6-10
+5 onder 39: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 4x10-12, Standing Calf Raise 4x12-15
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort ",
+  "uiterlijk 4x75 twee geen focus": "0 boven 65: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 5x10-12
+2 onder_licht 30: Leg Extension 5x10-12, Seated Hamstring Curl 2x10-12, Standing Calf Raise 4x12-15
+3 onder 44: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 3x10-12
+4 boven 70: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 5x6-10, Chest-Supported Dumbbell Row 2x6-10, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12, Overhead Triceps Extension 5x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort ",
+  "uiterlijk 5x45 drie geen focus": "0 boven 45: Pin-Loaded Machine Chest Press 3x6-10 kern, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 4x10-12
+1 onder_licht 28: Leg Extension 5x10-12, Standing Calf Raise 5x12-15
+2 boven 44: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Chest-Supported Dumbbell Row 5x6-10
+4 zonder_benen 44: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Standing Dumbbell Lateral Raise 3x10-12, Dumbbell Preacher Curl 5x10-12, Overhead Triceps Extension 4x10-12
+6 onder 33: Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 2x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort lats, upper_back, side_delts, rear_delts, biceps, triceps
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.
+Je brede rugspier komt op 9 van 10: meer past niet in deze week.
+Je rug komt op 9 van 10: meer past niet in deze week.
+Je schouder komt op 9 van 10: meer past niet in deze week.",
+  "uiterlijk 5x45 geen geen focus": "0 boven 45: Pin-Loaded Machine Chest Press 3x6-10 kern, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 4x10-12
+1 boven 44: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Chest-Supported Dumbbell Row 5x6-10
+2 onder 38: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 5x6-10
+3 zonder_benen 44: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Standing Dumbbell Lateral Raise 3x10-12, Dumbbell Preacher Curl 5x10-12, Overhead Triceps Extension 4x10-12
+5 onder 39: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 4x10-12, Standing Calf Raise 4x12-15
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort lats, upper_back, side_delts, rear_delts, biceps, triceps
+Je brede rugspier komt op 9 van 10: meer past niet in deze week.
+Je rug komt op 9 van 10: meer past niet in deze week.
+Je schouder komt op 9 van 10: meer past niet in deze week.",
+  "uiterlijk 5x45 twee geen focus": "0 boven 44: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 5x10-12
+2 boven 44: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Chest-Supported Dumbbell Row 5x6-10
+3 onder 45: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 2x6-10, Barbell Hip Thrust 2x6-10, Leg Extension 2x10-12
+4 zonder_benen 45: Pin-Loaded Machine Chest Press 2x6-10 kern, Underhand Grip Cable Lat Pulldown 3x6-10, Standing Dumbbell Lateral Raise 3x10-12, Reverse Fly 3x10-12, Overhead Triceps Extension 5x10-12
+6 onder_licht 30: Leg Extension 2x10-12, Seated Hamstring Curl 5x10-12, Standing Calf Raise 4x12-15
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort hamstrings, chest, upper_back, side_delts, rear_delts, triceps
+Je hamstrings komt op 8,8 van 10: meer past niet in deze week.
+Je borst komt op 9 van 10: meer past niet in deze week.
+Je rug komt op 9 van 10: meer past niet in deze week.",
+  "uiterlijk 5x60 drie geen focus": "0 boven 34: Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12
+1 onder_licht 28: Leg Extension 5x10-12, Standing Calf Raise 5x12-15
+2 boven 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 5x6-10, Chest-Supported Dumbbell Row 5x6-10, Overhand Grip Pin-Loaded Machine Row 2x6-10
+4 zonder_benen 50: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 5x10-12, Overhead Triceps Extension 5x10-12
+6 onder 33: Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 2x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "uiterlijk 5x60 geen armen": "0 boven 55: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Overhand Grip Pin-Loaded Machine Row 2x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12
+1 boven 54: Dumbbell Preacher Curl 4x10-12, Overhead Triceps Extension 4x10-12, Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 5x6-10
+2 onder 38: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 5x6-10
+3 zonder_benen 57: Dumbbell Preacher Curl 5x10-12, Overhead Triceps Extension 5x10-12, Cable V-Bar Triceps Pushdown 2x10-12, Underhand Grip Cable Lat Pulldown 3x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12
+5 onder 39: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 4x10-12, Standing Calf Raise 4x12-15
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 15, triceps 15
+tekort ",
+  "uiterlijk 5x60 geen benen": "0 boven 34: Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12
+1 boven 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 5x6-10, Chest-Supported Dumbbell Row 5x6-10, Overhand Grip Pin-Loaded Machine Row 2x6-10
+2 onder 49: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 4x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 2x10-12
+3 zonder_benen 58: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Standing Calf Raise 4x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 5x10-12, Overhead Triceps Extension 5x10-12
+5 onder 48: Pin-Loaded Leg Press 5x6-10 kern, Barbell Romanian Deadlift 5x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 3x10-12
+doel quadriceps 15, hamstrings 15, glutes 15, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort ",
+  "uiterlijk 5x60 geen bil": "0 boven 34: Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12
+1 boven 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 5x6-10, Chest-Supported Dumbbell Row 5x6-10, Overhand Grip Pin-Loaded Machine Row 2x6-10
+2 onder 41: Pin-Loaded Leg Press 5x6-10 kern, Barbell Hip Thrust 2x6-10, Hack Squat 4x6-10
+3 zonder_benen 50: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 5x10-12, Overhead Triceps Extension 5x10-12
+5 onder 45: Barbell Romanian Deadlift 5x6-10 kern, Barbell Hip Thrust 2x6-10, Seated Hamstring Curl 3x10-12, Standing Calf Raise 5x12-15
+doel quadriceps 10, hamstrings 10, glutes 15, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort ",
+  "uiterlijk 5x60 geen borst": "0 boven 52: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 3x6-10, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12
+1 boven 56: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 2x6-10, Chest-Supported Dumbbell Row 5x6-10, Overhand Grip Pin-Loaded Machine Row 2x6-10, Reverse Fly 3x10-12
+2 onder 38: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 5x6-10
+3 zonder_benen 46: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 5x10-12, Overhead Triceps Extension 3x10-12
+5 onder 39: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 4x10-12, Standing Calf Raise 4x12-15
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 15, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort ",
+  "uiterlijk 5x60 geen geen focus": "0 boven 34: Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12
+1 boven 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 5x6-10, Chest-Supported Dumbbell Row 5x6-10, Overhand Grip Pin-Loaded Machine Row 2x6-10
+2 onder 38: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 5x6-10
+3 zonder_benen 50: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 5x10-12, Overhead Triceps Extension 5x10-12
+5 onder 39: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 4x10-12, Standing Calf Raise 4x12-15
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort ",
+  "uiterlijk 5x60 geen kuit": "0 boven 38: Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 5x10-12
+1 boven 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 5x6-10, Chest-Supported Dumbbell Row 5x6-10, Overhand Grip Pin-Loaded Machine Row 2x6-10
+2 onder 48: Standing Calf Raise 5x12-15, Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 5x6-10
+3 zonder_benen 46: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12, Overhead Triceps Extension 5x10-12
+5 onder 39: Standing Calf Raise 4x12-15, Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 4x10-12
+doel quadriceps 10, hamstrings 10, glutes 10, calves 15, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort ",
+  "uiterlijk 5x60 geen rug": "0 boven 53: Underhand Grip Cable Lat Pulldown 2x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Reverse Fly 2x10-12, Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12
+1 boven 50: Chest-Supported Dumbbell Row 4x6-10 kern, Pin-Loaded Machine Chest Press 5x6-10, Dumbbell Bench Press 5x6-10
+2 onder 29: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10
+3 zonder_benen 54: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Reverse Fly 5x10-12, Standing Dumbbell Lateral Raise 4x10-12, Dumbbell Preacher Curl 3x10-12, Overhead Triceps Extension 5x10-12
+5 onder 27: Barbell Romanian Deadlift 5x6-10 kern, Standing Calf Raise 2x12-15
+doel quadriceps 6, hamstrings 6, glutes 6, calves 6, chest 10, lats 15, upper_back 15, side_delts 10, rear_delts 15, biceps 10, triceps 10
+tekort ",
+  "uiterlijk 5x60 geen schouders": "0 boven 52: Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 5x10-12, Cable Face Pull 2x10-12, Standing Calf Raise 5x12-15, Overhead Triceps Extension 5x10-12
+1 boven 52: Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 2x10-12, Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 5x6-10
+2 onder 38: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 5x6-10
+3 zonder_benen 56: Standing Dumbbell Lateral Raise 4x10-12, Underhand Grip Cable Lat Pulldown 5x6-10 kern, Chest-Supported Dumbbell Row 5x6-10, Dumbbell Preacher Curl 5x10-12
+5 onder 39: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 4x10-12, Standing Calf Raise 4x12-15
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 15, rear_delts 15, biceps 10, triceps 10
+tekort ",
+  "uiterlijk 5x60 twee geen focus": "0 boven 38: Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 5x10-12
+2 boven 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 5x6-10, Chest-Supported Dumbbell Row 5x6-10, Overhand Grip Pin-Loaded Machine Row 2x6-10
+3 onder 49: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 2x6-10, Barbell Hip Thrust 2x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 2x10-12
+4 zonder_benen 46: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12, Overhead Triceps Extension 5x10-12
+6 onder_licht 30: Leg Extension 2x10-12, Seated Hamstring Curl 5x10-12, Standing Calf Raise 4x12-15
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort ",
+  "uiterlijk 5x75 drie geen focus": "0 boven 34: Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12
+1 onder_licht 28: Leg Extension 5x10-12, Standing Calf Raise 5x12-15
+2 boven 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 5x6-10, Chest-Supported Dumbbell Row 5x6-10, Overhand Grip Pin-Loaded Machine Row 2x6-10
+4 zonder_benen 50: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 5x10-12, Overhead Triceps Extension 5x10-12
+6 onder 33: Pin-Loaded Leg Press 2x6-10 kern, Barbell Romanian Deadlift 5x6-10, Seated Hamstring Curl 2x10-12
+doel quadriceps 6, hamstrings 6, glutes 6, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort 
+Drie of meer zware loopdagen: je benen staan deze week op onderhoud.",
+  "uiterlijk 5x75 geen geen focus": "0 boven 34: Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12
+1 boven 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 5x6-10, Chest-Supported Dumbbell Row 5x6-10, Overhand Grip Pin-Loaded Machine Row 2x6-10
+2 onder 38: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 5x6-10
+3 zonder_benen 50: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 5x10-12, Overhead Triceps Extension 5x10-12
+5 onder 39: Barbell Romanian Deadlift 5x6-10 kern, Seated Hamstring Curl 4x10-12, Standing Calf Raise 4x12-15
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort ",
+  "uiterlijk 5x75 twee geen focus": "0 boven 38: Standing Calf Raise 5x12-15, Standing Dumbbell Lateral Raise 5x10-12, Dumbbell Preacher Curl 5x10-12
+2 boven 59: Pin-Loaded Machine Chest Press 5x6-10 kern, Dumbbell Bench Press 5x6-10, Chest-Supported Dumbbell Row 5x6-10, Overhand Grip Pin-Loaded Machine Row 2x6-10
+3 onder 49: Pin-Loaded Leg Press 5x6-10 kern, Hack Squat 2x6-10, Barbell Romanian Deadlift 2x6-10, Barbell Hip Thrust 2x6-10, Leg Extension 2x10-12, Seated Hamstring Curl 2x10-12
+4 zonder_benen 46: Underhand Grip Cable Lat Pulldown 4x6-10 kern, Standing Dumbbell Lateral Raise 5x10-12, Reverse Fly 3x10-12, Overhead Triceps Extension 5x10-12
+6 onder_licht 30: Leg Extension 2x10-12, Seated Hamstring Curl 5x10-12, Standing Calf Raise 4x12-15
+doel quadriceps 10, hamstrings 10, glutes 10, calves 10, chest 10, lats 10, upper_back 10, side_delts 10, rear_delts 10, biceps 10, triceps 10
+tekort ",
+}
+`;
