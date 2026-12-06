@@ -19,6 +19,7 @@ import { isHealthConnectWeight } from '../engine/bodyWeight';
 import type { WeightEntry } from '../models/metrics';
 import type { BackupDataCategory, CategoryAction, ImportMode, PlanPolicy, ImportConflict } from './backupTypes';
 import { FORGE_SLIM_KEYS } from './migrationsSettings';
+import { mergeLevelAsked, mergeLevelHistory } from '../engine/strengthLevel';
 
 // --- category action support & defaults --------------------------------------
 
@@ -177,6 +178,14 @@ export function mergeSettingsHistory(current: AppSettings, incoming: Partial<App
     const rest: Record<string, unknown> = { ...current.strengthModel };
     for (const k of FORGE_SLIM_KEYS) delete rest[k];
     merged.strengthModel = rest as typeof current.strengthModel;
+  }
+  // Je niveau (Krachtblok-wizard fase 4) is historie: de regels en de dagen van Liever niet van het toestel blijven,
+  // wat alleen de back-up had komt erbij. levelMode is een voorkeur en volgt de back-up.
+  if (incoming.strengthModel && (current.strengthModel?.levelHistory || current.strengthModel?.levelAsked)) {
+    const model = { ...incoming.strengthModel };
+    if (current.strengthModel.levelHistory || model.levelHistory) model.levelHistory = mergeLevelHistory(model.levelHistory, current.strengthModel.levelHistory);
+    if (current.strengthModel.levelAsked || model.levelAsked) model.levelAsked = mergeLevelAsked(model.levelAsked, current.strengthModel.levelAsked);
+    merged.strengthModel = model;
   }
   if (incoming.weightEntries || current.weightEntries) {
     // Per day and place: a weighing from Health Connect has its own place next to your own or

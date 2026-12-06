@@ -18,6 +18,8 @@ import { normalizeStepSwaps, type StepSwaps } from './stepSwaps';
 import { DEFAULT_REST_SOUND, DEFAULT_REST_VOLUME, readRestSound, readRestVolume, type RestSound, type RestVolume } from './restSounds';
 import { WARMUP_GEAR, type WarmupGear } from '../data/strengthWarmup';
 import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
+import type { StrengthLevel } from '../data/goalGrowth';
+import type { StrengthPart } from '../data/strengthMilestones';
 
 type ProgressionFirst = 'weight_first' | 'reps_first';
 export type WorkSetsMode = 'descending' | 'equal';
@@ -408,6 +410,31 @@ export interface StrengthSettings {
   fewerPlacesWhenRunning?: boolean;
   // Herhalingen volgen je doel bij trainingen die de app samenstelt (advies aan; werkt vanaf fase 2).
   repsFollowAim?: boolean;
+  // Krachtblok-wizard fase 4 (ontwerp 4.2 en 6.4): je niveau met gewichten. Een lijst die alleen groeit; het
+  // niveau van nu is de laatste regel zonder `part` (engine/strengthLevel.ts). Nooit een vlag, nooit herschreven.
+  levelHistory?: LevelEntry[];
+  // Per mijlpaal (de id van de rij in storage/strengthMilestones.ts) de dag van Liever niet op het voorstel.
+  levelAsked?: Record<string, string>;
+  // Eén niveau of een niveau per onderdeel. Ontbreekt het of staat er iets onbekends, dan geldt één niveau.
+  levelMode?: LevelMode;
+}
+
+// Waar een regel in levelHistory vandaan komt: de vraag bij de start, een voorstel met Akkoord, of je eigen keuze.
+export const LEVEL_SOURCES = ['profiel', 'voorstel', 'zelf'] as const;
+export type LevelSource = (typeof LEVEL_SOURCES)[number];
+export const STRENGTH_LEVELS: readonly StrengthLevel[] = ['beginner', 'gevorderd', 'ervaren'];
+export const LEVEL_MODES = ['een', 'onderdeel'] as const;
+export type LevelMode = (typeof LEVEL_MODES)[number];
+
+export interface LevelEntry {
+  level: StrengthLevel;
+  // JJJJ-MM-DD: vanaf welke dag.
+  from: string;
+  source: LevelSource;
+  // Waarom, in één korte zin of een verwijzing naar de mijlpaal (`lift:squat:2|man`). Mag leeg zijn.
+  reason?: string;
+  // Alleen in de stand Per onderdeel: `boven` of `benen`. Een regel met `part` telt in de stand Eén niveau niet.
+  part?: StrengthPart;
 }
 
 export interface ResolvedStrengthSettings {
@@ -707,6 +734,48 @@ function intactBudgetChange(raw: unknown): BudgetChange | undefined {
   return { date: raw.date, muscle: raw.muscle, from: raw.from as number, to: raw.to as number, reason: raw.reason };
 }
 
+// Een kapotte regel van levelHistory: geen bekend niveau, geen echte dag, geen bekende bron, of een `part` dat
+// deze versie niet kent (E4.18). Verder blijft de regel zoals hij was.
+const LEVEL_REASON_MAX = 200;
+function intactLevelEntry(raw: unknown): LevelEntry | undefined {
+  if (!isRecord(raw) || !isRealDay(raw.from)) return undefined;
+  const level = STRENGTH_LEVELS.find((v) => v === raw.level);
+  const source = LEVEL_SOURCES.find((v) => v === raw.source);
+  if (!level || !source) return undefined;
+  if (raw.part !== undefined && raw.part !== 'boven' && raw.part !== 'benen') return undefined;
+  if (raw.reason !== undefined && (typeof raw.reason !== 'string' || raw.reason.length > LEVEL_REASON_MAX)) return undefined;
+  return { level, from: raw.from, source, ...(typeof raw.reason === 'string' ? { reason: raw.reason } : {}), ...(raw.part ? { part: raw.part as StrengthPart } : {}) };
+}
+
+// Wat een back-up van levelHistory bewaart: alle regels die niet kapot zijn, in hun eigen volgorde.
+export function cleanLevelHistory(raw: unknown): LevelEntry[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  return raw.map(intactLevelEntry).filter((e): e is LevelEntry => !!e);
+}
+
+// levelAsked: alleen een tekst als sleutel met een echte dag als waarde.
+export function cleanLevelAsked(raw: unknown): Record<string, string> | undefined {
+  if (!isRecord(raw)) return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw)) if (k.length > 0 && k.length <= 200 && isRealDay(v)) out[k] = v;
+  return out;
+}
+
+// Een regel erbij, achteraan. Een ongeldige regel verandert niets. Bestaande regels blijven zoals ze zijn.
+export function withLevelEntry(raw: StrengthSettings | undefined, entry: LevelEntry): StrengthSettings {
+  const row = intactLevelEntry(entry);
+  if (!row) return { ...raw };
+  return { ...raw, levelHistory: [...(raw?.levelHistory ?? []), row] };
+}
+
+// Liever niet op een voorstel: de dag erbij per mijlpaal die het voorstel droeg. Het niveau verandert niet.
+export function withLevelAsked(raw: StrengthSettings | undefined, rowIds: readonly string[], date: string): StrengthSettings {
+  if (!isRealDay(date) || rowIds.length === 0) return { ...raw };
+  const asked = { ...(raw?.levelAsked ?? {}) };
+  for (const id of rowIds) if (id) asked[id] = date;
+  return { ...raw, levelAsked: asked };
+}
+
 // Wat een back-up van budgetChanges bewaart: alle rijen die niet kapot zijn, in hun eigen volgorde. Niets wordt
 // herschreven, gesorteerd of afgekapt.
 export function cleanBudgetChanges(raw: unknown): BudgetChange[] | undefined {
@@ -867,6 +936,12 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   if (typeof raw.spareLegs === 'boolean') out.spareLegs = raw.spareLegs;
   if (typeof raw.fewerPlacesWhenRunning === 'boolean') out.fewerPlacesWhenRunning = raw.fewerPlacesWhenRunning;
   if (typeof raw.repsFollowAim === 'boolean') out.repsFollowAim = raw.repsFollowAim;
+  const levelHistory = cleanLevelHistory(raw.levelHistory);
+  if (levelHistory) out.levelHistory = levelHistory;
+  const levelAsked = cleanLevelAsked(raw.levelAsked);
+  if (levelAsked) out.levelAsked = levelAsked;
+  const levelMode = LEVEL_MODES.find((v) => v === raw.levelMode);
+  if (levelMode) out.levelMode = levelMode;
   return out;
 }
 
@@ -1029,6 +1104,10 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
   delete copy.spareLegs;
   delete copy.fewerPlacesWhenRunning;
   delete copy.repsFollowAim;
+  // Je niveau en de stand ervan raken het aantal sets van een volgend blok, nooit een gewicht (E4.14).
+  delete copy.levelHistory;
+  delete copy.levelAsked;
+  delete copy.levelMode;
   if (copy.profiles) copy.profiles = copy.profiles.map(withoutWarmup);
   return JSON.stringify(copy);
 }

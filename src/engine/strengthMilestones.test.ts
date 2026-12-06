@@ -20,7 +20,7 @@ let n = 0;
 function log(date: string, entries: { id: string; name?: string; sets: SetLog[] }[], more: Partial<SessionLog> = {}): SessionLog {
   n += 1;
   return {
-    id: `log-${n}`, templateId: 'kracht-a', type: 'strength', completedDate: date, completedAt: `${date}T18:00:00.000Z`, variant: 'normal', durationMinutes: 60, source: 'manual',
+    id: `log-${n}`, templateId: 'kracht-a', type: 'strength', completedDate: date, completedAt: `${date}T18:00:00.000Z`, variant: 'full', durationMinutes: 60, source: 'manual',
     strengthData: entries.map((e) => ({ exerciseId: e.id, exerciseName: e.name ?? e.id, sets: e.sets })), ...more,
   } as SessionLog;
 }
