@@ -2,7 +2,8 @@
 // 2026-12-05.md, 3.2 tot 3.7; besluit docs/beslissingen/2026-12-05-krachtblok-wizard.md). Elke groep staat op
 // Onderhouden, Normaal of Meer; er zijn nul tot drie plekken voor Meer. Dit rekent uit hoeveel directe sets per week
 // elke groep krijgt, wat er zakt als het niet past, wat geweigerd wordt en waarom, en het doel per spier dat Forge slim
-// en Week per spier lezen. Tot fase 4 rekent dit met niveau Gevorderd.
+// en Week per spier lezen. Zonder niveau per groep rekent dit met niveau Gevorderd (en Ervaren is hier gelijk);
+// Beginner geeft de grote groepen Normaal 8 en Meer 12 (fase 4, E4.15 en E4.20).
 //
 // Alleen voor een blok met `focus.levels`. Een blok met alleen de oude `focus.muscles` rekent zoals voorheen
 // (muscleBudget.ts#focusTargets) en verandert niet.
@@ -11,6 +12,7 @@
 // schrijft niets: een keuze voor de planning gaat altijd via een voorstel met Akkoord.
 
 import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
+import type { StrengthLevel } from '../data/goalGrowth';
 import { UPPER_HEAVY_FOUR, layoutKinds, regionDays, type BlockLayout, type DayKind } from './blockLayout';
 import { FOCUS_LABEL, focusAllowed } from './focusAdvice';
 import { slimMaxima, slimTargets } from './aimBudget';
@@ -105,6 +107,8 @@ export interface FocusPlanInput {
   // De dagsoorten van de opzet (blockLayout.ts#layoutKinds). Met: het bovenlichaam past alleen op de dagen die het
   // bovenlichaam trainen en benen en bil alleen op de dagen met benen (fase 2b). Zonder: alleen de ruimte van de week.
   dayKinds?: readonly DayKind[];
+  // Je niveau met gewichten per groep (fase 4). Zonder, of zonder waarde voor een groep: Gevorderd.
+  groupLevels?: Partial<Record<PlanGroup, StrengthLevel>>;
 }
 
 export interface FocusPlan {
@@ -127,6 +131,29 @@ export interface FocusPlan {
   fits: boolean;
   // Het doel per spier, met de halve sets van grote oefeningen erbij voor de armen.
   targets: Budget;
+}
+
+// Je niveau met gewichten (fase 4, ontwerp 4.6): Beginner geeft de grote groepen (rug, borst, benen) hoogstens
+// Normaal 8 en Meer 12, bij elk doel. Gevorderd en Ervaren rekenen met de waarden hierboven. De kleine groepen en de
+// romp volgen geen niveau.
+export const BEGINNER_SETS = { normaal: 8, meer: 12 } as const;
+const BIG_GROUPS: ReadonlySet<PlanGroup> = new Set(['rug', 'borst', 'benen']);
+function setsOf(input: Pick<FocusPlanInput, 'aim' | 'groupLevels'>, g: PlanGroup): LevelSets {
+  const sets = LEVEL_SETS[input.aim][g]!;
+  if (input.groupLevels?.[g] !== 'beginner' || !BIG_GROUPS.has(g)) return sets;
+  return { ...sets, normaal: Math.min(sets.normaal, BEGINNER_SETS.normaal), ...(sets.meer !== undefined ? { meer: Math.min(sets.meer, BEGINNER_SETS.meer) } : {}) };
+}
+
+// Het niveau per groep uit één niveau of een niveau per onderdeel (4.8): rug, borst, schouders en armen volgen
+// Bovenlichaam, benen, bil en kuit volgen Benen en bil; de romp volgt geen onderdeel.
+export function groupLevelsFor(levels: { boven: StrengthLevel; benen: StrengthLevel }): Partial<Record<PlanGroup, StrengthLevel>> {
+  return { rug: levels.boven, borst: levels.boven, schouders: levels.boven, armen: levels.boven, benen: levels.benen, bil: levels.benen, kuit: levels.benen };
+}
+
+// Normaal voor een grote groep bij dit doel en niveau, voor de zin in het voorstel ("Normaal wordt 10 sets per week
+// in plaats van 8").
+export function normalBigSets(aim: StrengthAim, level: StrengthLevel, group: 'rug' | 'borst' | 'benen' = 'rug'): number {
+  return setsOf({ aim, groupLevels: { [group]: level } }, group).normaal;
 }
 
 const groupsOf = (aim: StrengthAim): PlanGroup[] => FOCUS_LEVEL_GROUPS.filter((g) => LEVEL_SETS[aim][g] !== undefined);
@@ -171,7 +198,7 @@ export function focusPlaces(input: FocusPlanInput): number {
   let base = 0;
   const extra: number[] = [];
   for (const g of groupsOf(aim)) {
-    const sets = LEVEL_SETS[aim][g]!;
+    const sets = setsOf(input, g);
     const own = input.levels[g] === 'onderhouden' && sets.onderhouden !== undefined;
     const floor = own ? sets.onderhouden! : Math.min(FLOOR[g], sets.normaal);
     base += floor;
@@ -231,7 +258,7 @@ export function focusPlan(input: FocusPlanInput): FocusPlan {
   const more: PlanGroup[] = [];
   for (const g of groups) {
     const want = input.levels[g] ?? 'normaal';
-    const sets = LEVEL_SETS[aim][g]!;
+    const sets = setsOf(input, g);
     if (want === 'onderhouden' && sets.onderhouden === undefined) {
       refuse(g, 'geen_onderhouden');
       levels[g] = 'normaal';
@@ -260,7 +287,7 @@ export function focusPlan(input: FocusPlanInput): FocusPlan {
   }
 
   const startValue = (g: PlanGroup): number => {
-    const sets = LEVEL_SETS[aim][g]!;
+    const sets = setsOf(input, g);
     const v = sets[levels[g] ?? 'normaal'] ?? sets.normaal;
     return legLoad && (g === 'benen' || g === 'bil') ? Math.min(v, LEGS_UNDER_LOAD) : v;
   };
@@ -296,8 +323,8 @@ export function focusPlan(input: FocusPlanInput): FocusPlan {
     const normal = (g: PlanGroup) => levels[g] === 'normaal';
     const isMore = (g: PlanGroup) => levels[g] === 'meer';
     const normalFloor = (g: PlanGroup) => Math.min(FLOOR[g], startValue(g));
-    const moreFloor = (g: PlanGroup) => Math.max(LEVEL_SETS[aim][g]!.normaal, Math.round(LEVEL_SETS[aim][g]!.meer! * MORE_FLOOR_RATIO));
-    const keepFloor = (g: PlanGroup) => Math.min(LEVEL_SETS[aim][g]!.onderhouden ?? FLOOR[g], startValue(g));
+    const moreFloor = (g: PlanGroup) => Math.max(setsOf(input, g).normaal, Math.round(setsOf(input, g).meer! * MORE_FLOOR_RATIO));
+    const keepFloor = (g: PlanGroup) => Math.min(setsOf(input, g).onderhouden ?? FLOOR[g], startValue(g));
     while (over() && round(normal, normalFloor));
     while (over() && more.length > 0 && round(isMore, moreFloor));
     const press = pressed();
