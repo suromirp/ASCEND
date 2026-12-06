@@ -1,5 +1,9 @@
 # Overdracht coördinator ASCEND
 
+## Start (6 december)
+
+Coördinator session_01LnDpSiCutdHNvbPhSqFVPy: fase 4 (niveau) gestart op tak `claude/krachtblok-fase4`. Stap 1: motor en opslag (opus ontwikkelaar in eigen worktree, E4.1 t/m E4.21 zonder schermen). Stap 2: schermen (sonnet, StartWizard-stap, blad Je niveau, Mijlpalen, voorstel), dan Warden en Lookout, dan squash. `backlog:bij` niet blind draaien (I-309).
+
 ## Start (bijgewerkt 5 december, avond)
 
 Krachtblok-wizard fase 0, 1, 2, 2b en 3 LIVE op main (85fb4ee1, fase 3 gesquasht). Fase 3 = pagina `/forge/krachtblok/:stap`, concept per blok, blad Krachtblok verwijst door naar de wizard. Warden hercontrole akkoord; twee punten in `useWizard` (oude `stored` na Akkoord, vast `newId`) vóór de squash opgelost, met hooktest (nieuwe dev-afhankelijkheden `@testing-library/react` en `happy-dom`, alleen dat testbestand draait in happy-dom). Controles groen: tsc, lint, 14317 tests, build, kennisindex, kaart (geen verschil, geen schendingen). Commit bevat per ongeluk `Klaar: I-309`: draai `npm run backlog:bij` NIET blind, I-309 stap 4 (lichte week blokeinde) is fase 5. Niet gecontroleerd: echt toestel, lege IndexedDB, schermlezers, hooktest met echte opslag. Open backlog: I-318, I-319, I-320 (Forge-rij rechtstreeks naar wizard); Samenhang: 'Verder gaan' onder Forge-rij, doelwoorden blad en stap 1 gelijk. Kleine punten: startregels na eerste keuze (opgelost), `upper_heavy` kan in een andere loopweek als 'niet meer gekozen' openen (zichtbaar voorstel, overwegen vast te zetten), 'Slim of vast'-tekst bij geen tijdsgrens. Besluiten: `2026-12-05-krachtblok-fase-3-invulling.md`. Volgende: fase 4 (niveau, Opus), 4b schermen per onderdeel, 5 lichte week, 6 herstart 'Rustig terug beginnen', 7 opruimen. 'Core wordt overal Romp' is live (I-317, code-id `core` blijft). Nooit stilstaan op een vraag: zonder antwoord geldt het advies. Opvolger start de hoofdchat. Weeklimiet op waarschuwing.
