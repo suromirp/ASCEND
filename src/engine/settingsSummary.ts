@@ -40,6 +40,7 @@ import { matchTodayProfile, TODAY_PROFILE_SHORT } from './settingsProfiles';
 import { SHOW_WHEN, isRowShown, type RowContext, type SettingsPageId } from '../data/settingsLayout';
 import { ADVICE_SPECS, countDifferences, fromStart } from './settingsDiff';
 import { strengthTrainingOn } from './strengthTraining';
+import { levelEntry, levelLabel } from './strengthLevel';
 import { isStrengthTemplateId } from './weekShape';
 import { shelterShort, SHELTER_ADVICE, type TrekShelter } from './trekShelter';
 import { resolveOverviews } from './overviewSettings';
@@ -47,7 +48,7 @@ import { resolveMorningNotice, type NoticeSupport } from './morningNotice';
 import { noticesBundleSummary, noticesNeed, permissionRows, permissionsSummary, resolveDeviceNotices, type DevicePermissions } from './deviceNotices';
 import { resolveEveningBefore } from './eveningBefore';
 import { isMyLocation } from './weatherLocation';
-import { resolveStrengthSettings } from './strengthSettings';
+import { cleanLevelHistory, resolveStrengthSettings } from './strengthSettings';
 import { allProfiles, exerciseAddOnCount, formatAddOns, machineListCount } from './machineWeights';
 import { DEFAULT_ENABLED_SPORTS, SPORT_LABEL, SPORT_LIST, parseWeekShape, type Sport } from './sports';
 import { readClothingAdjust } from './clothingFeedback';
@@ -449,7 +450,7 @@ const rowTitleOf = (id: string): string | undefined => DEFS[id] && (DEFS[id].row
 const countOn = (flags: boolean[]) => flags.filter(Boolean).length;
 // De instellingen van een bundel die Advies of "n aangepast" tellen; elke id staat in dat blad
 // (settingsSummary.test.ts). Niet elke instelling van het blad telt mee.
-export const BUNDLE_MODEL = ['forge-rekent-mee', 'forge-sets', 'forge-vermoeidheid', 'forge-tussen-oefeningen', 'forge-pauze', 'forge-bereik', 'forge-schatting', 'forge-leren', 'forge-plekken', 'forge-sets-per-training', 'forge-benen-sparen', 'forge-minder-nadruk', 'forge-herhalingen-doel'];
+export const BUNDLE_MODEL = ['forge-rekent-mee', 'forge-sets', 'forge-vermoeidheid', 'forge-tussen-oefeningen', 'forge-pauze', 'forge-bereik', 'forge-schatting', 'forge-leren', 'forge-plekken', 'forge-sets-per-training', 'forge-benen-sparen', 'forge-minder-nadruk', 'forge-herhalingen-doel', 'forge-niveau'];
 export const BUNDLE_FILL = ['forge-onderbreking', 'forge-concept', 'forge-rir-vooraf', 'forge-stappen', 'forge-netjes', 'forge-band', 'forge-stapvoorstel', 'forge-doorvoeren', 'forge-schijven', 'forge-opwarmset-later'];
 const adviceOrCount = (ids: string[], s: AppSettings): RowSummary => {
   const n = countDifferences(ids, s);
@@ -716,6 +717,11 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: forge.fewerPlacesWhenRunning };
     case 'forge-herhalingen-doel':
       return { checked: forge.repsFollowAim };
+    case 'forge-niveau': {
+      // Zonder regel neemt de app het aan uit je trainingen (engine/strengthLevel.ts#assumedLevel); dat staat op het blad.
+      const entry = levelEntry(cleanLevelHistory(s.strengthModel?.levelHistory));
+      return { value: entry ? levelLabel(entry.level) : 'Uit je trainingen' };
+    }
     case 'forge-rekent-mee':
       return { checked: forge.reckon };
     case 'forge-afvinken-doel':

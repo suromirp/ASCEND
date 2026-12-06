@@ -979,6 +979,17 @@ export const FORGE: SettingDef[] = [
     help: true,
     showWhen: [B.forge, B.phase3],
   },
+  // Krachtblok-wizard fase 4 (4.3 en 4.5): je niveau. De rij opent het blad Je niveau; tot dat er is verborgen.
+  {
+    id: 'forge-niveau',
+    page: 'forge',
+    place: { in: 'bundel-rekenmodel' },
+    title: 'Krachttraining ervaring',
+    note: 'Bepaalt je eerste sets per week en groeit mee met je mijlpalen, alleen als je Akkoord geeft.',
+    keywords: ['forge', 'niveau', 'ervaring', 'beginner', 'gevorderd', 'ervaren', 'mijlpalen', 'krachtblok', 'rekenmodel'],
+    help: true,
+    showWhen: [B.forge, B.phase4],
+  },
   {
     id: 'forge-bereik',
     page: 'forge',

@@ -27,6 +27,9 @@ import { formatNumberNL } from '../utils/number';
 export const LEVEL_RANK: Record<StrengthLevel, number> = { beginner: 0, gevorderd: 1, ervaren: 2 };
 const LEVEL_WORD: Record<StrengthLevel, string> = { beginner: 'beginner', gevorderd: 'gevorderd', ervaren: 'ervaren' };
 
+// De naam in een rij of op een blad, met een hoofdletter: Beginner, Gevorderd, Ervaren.
+export const levelLabel = (level: StrengthLevel): string => LEVEL_WORD[level].charAt(0).toUpperCase() + LEVEL_WORD[level].slice(1);
+
 // Naar Gevorderd: zoveel krachttrainingen, verspreid over minstens zoveel dagen (12 weken).
 export const ADVANCED_TRAININGS = 36;
 export const ADVANCED_SPAN_DAYS = 84;
@@ -356,7 +359,7 @@ export function proposalText(proposal: LevelProposal, logs: readonly SessionLog[
 // Waar het niveau van nu op rust, voor het blad Je niveau (4.5): "Gevorderd. Sinds 3 december." of "Gevorderd.
 // Dat neemt de app aan uit 84 krachttrainingen in het afgelopen jaar."
 export function levelReasonLine(now: LevelNow, dateLabel: (iso: string) => string): string {
-  const word = LEVEL_WORD[now.level].charAt(0).toUpperCase() + LEVEL_WORD[now.level].slice(1);
+  const word = levelLabel(now.level);
   if (now.entry) {
     const p = now.entry.reason ? parseMilestoneId(now.entry.reason.split('|')[0]) : undefined;
     const on = p?.kind === 'lift' && p.lift ? `, na je mijlpaal op ${p.lift.inSentence}` : '';

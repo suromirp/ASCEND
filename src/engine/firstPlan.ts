@@ -356,7 +356,7 @@ export function buildFirstPlan(answers: StartAnswers, templates: SessionTemplate
   const lines = firstPlanLines(text, shapeRows);
   // Je antwoord op de ervaringsvraag, alleen als kracht gekozen is; Niet nu schrijft niets.
   const level = answers.strength ? STRENGTH_EXPERIENCE_CHOICES.find((c) => c.level === answers.strengthExperience)?.level : undefined;
-  const levelEntry: LevelEntry | undefined = level ? { level, from: today, source: 'profiel', reason: 'Je antwoord bij de start.' } : undefined;
+  const levelEntry: LevelEntry | undefined = level ? { level, from: today, source: 'profiel' } : undefined;
 
   return {
     title: 'Zo ziet je eerste week eruit',

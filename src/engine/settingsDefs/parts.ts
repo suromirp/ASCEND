@@ -20,8 +20,13 @@ const strength = (s: AppSettings) => resolveStrengthSettings(s.strengthModel);
 // herhalingen) doen pas iets in fase 3. Zet dit op true en ze zijn terug; definities en waarden blijven bestaan.
 export const PHASE3_SETTINGS_SHOWN = true;
 
+// De rij Krachttraining ervaring (Krachtblok-wizard fase 4, 4.3) opent het blad Je niveau, en dat komt pas met de
+// schermen. Tot dan bestaat de verklaring met haar waarde, maar staat de rij nergens. Zet dit op true met het blad.
+export const PHASE4_SETTINGS_SHOWN = false;
+
 export const B = {
   phase3: { ok: () => PHASE3_SETTINGS_SHOWN, reason: 'Zichtbaar zodra het Krachtblok ze gebruikt', parent: 'forge' },
+  phase4: { ok: () => PHASE4_SETTINGS_SHOWN, reason: 'Zichtbaar zodra het blad Je niveau er is', parent: 'forge' },
   forge: { ok: (s) => strength(s).enabled, reason: 'Zichtbaar zodra Kracht meerekenen aan staat', parent: 'forge' },
   oneRm: { ok: (s) => strength(s).showOneRm, reason: 'Zichtbaar zodra Geschatte 1RM tonen aan staat', parent: 'forge-1rm' },
   ladderRow: { ok: (s) => strength(s).ladderRow, reason: 'Zichtbaar zodra Stappen bij calisthenics aan staat', parent: 'forge-stappen' },

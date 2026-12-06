@@ -48,7 +48,7 @@ describe('buildFirstPlan: het niveau en het figuur', () => {
   it('een antwoord schrijft één regel met bron profiel (E4.1)', () => {
     for (const level of STRENGTH_LEVELS) {
       const plan = buildFirstPlan(fit({ strengthExperience: level }), templates, TODAY, NOW);
-      expect(plan.levelEntry).toEqual({ level, from: TODAY, source: 'profiel', reason: 'Je antwoord bij de start.' });
+      expect(plan.levelEntry).toEqual({ level, from: TODAY, source: 'profiel' });
     }
   });
 
