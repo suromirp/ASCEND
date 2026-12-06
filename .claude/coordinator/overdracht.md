@@ -2,7 +2,7 @@
 
 ## Start (6 december)
 
-Coördinator session_01LnDpSiCutdHNvbPhSqFVPy: fase 4 (niveau) gestart op tak `claude/krachtblok-fase4`. Stap 1: motor en opslag (opus ontwikkelaar in eigen worktree, E4.1 t/m E4.21 zonder schermen). Stap 2: schermen (sonnet, StartWizard-stap, blad Je niveau, Mijlpalen, voorstel), dan Warden en Lookout, dan squash. `backlog:bij` niet blind draaien (I-309).
+Coördinator session_01LnDpSiCutdHNvbPhSqFVPy: fase 4 (niveau) gestart op tak `claude/krachtblok-fase4`. Stap 1 KLAAR en gepusht (b4fe498f, controles groen, geen Warden/Lookout nog): motor en opslag. Warden over de motor en de schermen-bouwer (sonnet) lopen sinds 6 dec parallel. Stap 2: schermen (sonnet, StartWizard-stap, blad Je niveau, Mijlpalen, voorstel), dan Warden en Lookout, dan squash. `backlog:bij` niet blind draaien (I-309).
 
 ## Start (bijgewerkt 5 december, avond)
 
