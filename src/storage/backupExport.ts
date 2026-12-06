@@ -7,6 +7,7 @@ import { MISSED_MEMORY_KEY, resolveMissedMemory } from '../engine/missedTraining
 import { ProgramsRepo, SessionTemplatesRepo, PlannedSessionsRepo, SessionLogsRepo, TrainingGoalsRepo, GoalMilestonesRepo, GoalMilestoneProgressRepo, CapabilityEvidenceRepo, InjuryNotesRepo, SettingsRepo, MetaRepo, PlanChangeProposalsRepo, ActivityStreamsRepo, RecoveryMetricsRepo, StrengthProgramStrategiesRepo, StrengthProgramRecommendationsRepo } from './database';
 import { serializeStreams } from '../engine/streamPack';
 import { loadSkillGoals } from './skillGoals';
+import { loadStrengthMilestones } from './strengthMilestones';
 import { readPlaceStore } from './places';
 import { SESSION_ROUTES_KEY } from './sessionRoutes';
 import { readSessionRouteList } from './migrationsSessionRoutes';
@@ -54,6 +55,7 @@ export async function buildBackupEnvelope(options: BuildEnvelopeOptions = {}): P
   ]);
   const missedMemory = await MetaRepo.get<unknown>(MISSED_MEMORY_KEY);
   const skillGoals = await loadSkillGoals();
+  const strengthMilestones = await loadStrengthMilestones();
   const placeStore = await readPlaceStore();
   // De route per geplande training (storage/sessionRoutes.ts): alleen die van een training die er nog is. Kon de
   // lijst niet gelezen worden, dan staat het veld er niet (nooit "geen routes").
@@ -91,6 +93,8 @@ export async function buildBackupEnvelope(options: BuildEnvelopeOptions = {}): P
     ...(missedMemory !== undefined ? { missedTraining: resolveMissedMemory(missedMemory) } : {}),
     // Het doel Vaardigheid, only when there is something (storage/skillGoals.ts).
     ...(skillGoals.goals.length > 0 || skillGoals.progress.length > 0 ? { skillGoals } : {}),
+    // De gehaalde krachtmijlpalen, only when there are any (storage/strengthMilestones.ts).
+    ...(strengthMilestones.rows.length > 0 ? { strengthMilestones } : {}),
     // Plekken en bewaarde routes, only when there are any (storage/places.ts): an empty list is left out,
     // so a file never says "no places" and an import of it keeps what the device has.
     ...(placeStore.places.length > 0 || (options.wholeState && placeStore.ok) ? { places: placeStore.places } : {}),

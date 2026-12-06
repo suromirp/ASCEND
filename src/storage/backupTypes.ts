@@ -1,5 +1,6 @@
 import type { MissedMemory } from '../engine/missedTraining';
 import type { SkillGoalStore } from '../models/skillGoals';
+import type { StrengthMilestoneStore } from '../models/strengthMilestone';
 import type { Place, SavedRoute } from '../models/place';
 import type { SessionRoute } from '../models/sessionRoute';
 // ASCEND — Backup / Import / Restore domain types
@@ -125,6 +126,9 @@ export interface AscendBackupPayloadV5 extends Omit<AscendBackupPayloadV4, 'vers
   // Het doel Vaardigheid: de doelen en de gehaalde stappen (models/skillGoals.ts). Optional and additive, so the
   // version stays 5: a file without it imports as before and the device keeps its own.
   skillGoals?: SkillGoalStore;
+  // De gehaalde krachtmijlpalen (models/strengthMilestone.ts, Krachtblok-wizard fase 4). Optional and additive, so
+  // the version stays 5: a file without it imports as before and the device keeps its own.
+  strengthMilestones?: StrengthMilestoneStore;
   // Plekken en bewaarde routes (models/place.ts). Optional and additive, so the version stays 5: a file
   // without them imports as before and the device keeps its own. Only written when there is something.
   places?: Place[];
@@ -197,6 +201,9 @@ export interface NormalizedBackupData {
   // Het doel Vaardigheid, read through storage/migrations.ts#migrateSkillGoals; undefined means "not in this
   // backup". Travels with the category objectives_and_milestones.
   skillGoals?: SkillGoalStore;
+  // De gehaalde krachtmijlpalen, read through storage/migrationsStrengthMilestones.ts; undefined means "not in this
+  // backup". Travels with training_history and only ever merges (append-only).
+  strengthMilestones?: StrengthMilestoneStore;
   // Plekken en bewaarde routes, read through storage/migrationsPlaces.ts; undefined means "not in this
   // backup" (the device keeps its own). Travel with the category app_settings and replace the list.
   places?: Place[];
