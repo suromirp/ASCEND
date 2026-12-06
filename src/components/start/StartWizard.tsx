@@ -74,6 +74,8 @@ export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAns
     which: 'Op welke dagen kun je?',
     time: 'Hoeveel tijd heb je per training?',
     strength: stronger ? 'Hoeveel keer kracht?' : 'Wil je ook krachttraining?',
+    strengthExperience: 'Hoeveel ervaring heb je met krachttraining?',
+    figure: 'Ben je een man of een vrouw?',
   };
   const line: Record<StartStep, string> = {
     goal: 'Kies wat het best past. Je kunt het later nog veranderen.',
@@ -86,6 +88,8 @@ export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAns
     which: 'Tik de dagen aan waarop je kunt. Staan ze allemaal aan, dan worden de beste vanzelf gekozen.',
     time: 'Een bovengrens. Past je doel er niet in, dan zeg ik dat eerlijk.',
     strength: stronger ? 'Kracht staat voorop. Tussen zware beendagen houd ik 48 uur rust.' : 'Bovenlichaam en benen, ingepland tussen je andere trainingen.',
+    strengthExperience: 'Zo kies ik je eerste sets en je mijlpalen. Je kunt het later veranderen.',
+    figure: 'Voor je figuur en voor de gewichten van je mijlpalen. Blijft op je toestel.',
   };
 
   const dateProblem = startDateProblem(answers, today);
