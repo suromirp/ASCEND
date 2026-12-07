@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PHASE3_SETTINGS_SHOWN } from './settingsDefs/parts';
+import { PHASE3_SETTINGS_SHOWN, PHASE4_SETTINGS_SHOWN } from './settingsDefs/parts';
 import { CONDITIONAL_ROWS, adjustedRows, adviceTarget, rowAvailability, settingAvailabilityOnPage } from './settingsAvailability';
 import { rowSummary, type SettingsFacts } from './settingsSummary';
 import { DEFAULT_WATCH_USE } from './watchUse';
@@ -62,7 +62,11 @@ describe('rowAvailability', () => {
 
   it('staat alles aan en is alles gekoppeld, dan is er niets aan de hand', () => {
     // De vijf rijen van fase 3 zijn verborgen zolang PHASE3_SETTINGS_SHOWN uit staat.
-    const later = PHASE3_SETTINGS_SHOWN ? [] : ['forge-plekken', 'forge-sets-per-training', 'forge-benen-sparen', 'forge-minder-nadruk', 'forge-herhalingen-doel'];
+    // De rij van fase 4 (Krachttraining ervaring) ook, zolang PHASE4_SETTINGS_SHOWN uit staat.
+    const later = [
+      ...(PHASE3_SETTINGS_SHOWN ? [] : ['forge-plekken', 'forge-sets-per-training', 'forge-benen-sparen', 'forge-minder-nadruk', 'forge-herhalingen-doel']),
+      ...(PHASE4_SETTINGS_SHOWN ? [] : ['forge-niveau']),
+    ];
     for (const id of CONDITIONAL_ROWS.filter((r) => !later.includes(r))) expect(rowAvailability(id, facts({ noGoal: true })), id).toEqual({ available: true });
   });
 

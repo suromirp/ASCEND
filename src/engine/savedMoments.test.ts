@@ -44,3 +44,12 @@ describe('isRestLog: een gewone wandeling is geen herstel', () => {
     expect(announcementFor([moment('a', { recovery: rest })])?.kind).toBe('recovery');
   });
 });
+
+describe('mijlpaalregels na een training (fase 4)', () => {
+  it('staan er alleen bij één training, en niet als ze leeg zijn', () => {
+    const lines = ['Mijlpaal: Squat 100 kg voor 5'];
+    expect(announcementFor([moment('a', { milestoneLines: lines })])?.milestoneLines).toEqual(lines);
+    expect(announcementFor([moment('a', { milestoneLines: lines }), moment('b')])?.milestoneLines).toBeUndefined();
+    expect(announcementFor([moment('a', { milestoneLines: [] })])?.milestoneLines).toBeUndefined();
+  });
+});

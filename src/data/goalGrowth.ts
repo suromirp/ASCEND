@@ -53,8 +53,10 @@ export const growthPer = (rate: GrowthRate, choice: GrowthChoice = 'average'): n
 
 // Kracht: groei van het geschatte maximum per week, per niveau op een oefening. De richting is sterk
 // (beginners winnen veel sneller dan ervaren krachtsporters), de getallen zijn zwak en afgeleid uit
-// Ralston 2018, Latella 2020 en Rhea 2003. Het niveau komt uit de lengte van je eigen krachtgeschiedenis
-// op die oefening (engine/strengthReadiness.ts), nooit uit een vraag.
+// Ralston 2018, Latella 2020 en Rhea 2003. Voor de groei op een oefening komt het niveau uit de lengte van je
+// eigen krachtgeschiedenis op die oefening (engine/strengthReadiness.ts#strengthLevelFor). Je niveau met gewichten
+// voor het Krachtblok (Krachtblok-wizard fase 4) is iets anders: dat komt uit de vraag bij de start, een voorstel
+// of je eigen keuze (engine/strengthLevel.ts) en raakt deze groei niet.
 export type StrengthLevel = 'beginner' | 'gevorderd' | 'ervaren';
 export const STRENGTH_GROWTH: Record<StrengthLevel, GrowthRate> = {
   beginner: { weekly: 0.01, low: 0.005, high: 0.02, evidence: 'zwak', source: 'Ralston e.a. 2018 (ongetrainden winnen in de eerste maanden 1 tot 3% per week)' },

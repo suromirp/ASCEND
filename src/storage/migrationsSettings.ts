@@ -15,7 +15,7 @@ import type { ShortTestSeries } from '../models/shortTest';
 import { readFirstSheet, type FirstSheetMap } from '../engine/adviceFirst';
 import { HOLIDAY_COUNTRIES, type HolidayCountry } from '../engine/publicHolidays';
 import { parseLongerDeclines } from '../engine/longerForDrive';
-import { cleanBudgetChanges, cleanForgePlan, normalizeStrengthSettings, type BudgetChange, type ForgePlanEntry, type StrengthSettings } from '../engine/strengthSettings';
+import { cleanBudgetChanges, cleanForgePlan, cleanLevelAsked, cleanLevelHistory, LEVEL_MODES, normalizeStrengthSettings, type BudgetChange, type ForgePlanEntry, type LevelEntry, type LevelMode, type StrengthSettings } from '../engine/strengthSettings';
 
 // --- terugknop en hervatten (optionele instellingen) ---------------------------
 // `settings.tabBack` en `settings.resumeMinutes` (engine/navigationSettings.ts)
@@ -237,10 +237,16 @@ export function migrateLongerForDrive(raw: { routeLongerForDrive?: unknown; rout
 // aan voor normalizeStrengthSettings, zodat de back-up-import per veld telt (zoals migrateLongerForDrive).
 // Krachtblok-wizard (fase 1): ook de vijf voorkeuren voor nadruk en herhalingen, en de niveaus in forgePlan[id].focus.levels.
 // Een oude back-up zonder die velden blijft gelijk; een kapotte waarde of een kapot niveau valt weg en telt.
-type ForgeSlimFields = Pick<StrengthSettings, (typeof FORGE_SLIM_KEYS)[number]> & { forgePlan?: Record<string, ForgePlanEntry>; budgetChanges?: BudgetChange[] };
+//
+// Krachtblok-wizard fase 4 (ontwerp 6.4): ook je niveau. `levelHistory` is append-only zoals budgetChanges: goede
+// regels blijven in hun volgorde, een kapotte regel of een onbekend `part` valt weg en telt (E4.18). `levelAsked`
+// houdt alleen een echte dag per mijlpaal; een kapotte telt. `levelMode` onbekend valt weg en telt; dan geldt één
+// niveau (E4.21). Deze drie staan bewust niet in FORGE_SLIM_KEYS: die gaan bij volledig herstellen zonder
+// strengthModel terug naar het advies, en historie gaat nooit terug (backupMerge.ts#mergeSettingsHistory).
+type ForgeSlimFields = Pick<StrengthSettings, (typeof FORGE_SLIM_KEYS)[number]> & { forgePlan?: Record<string, ForgePlanEntry>; budgetChanges?: BudgetChange[]; levelHistory?: LevelEntry[]; levelAsked?: Record<string, string>; levelMode?: LevelMode };
 export const FORGE_SLIM_KEYS = ['forgeMode', 'strengthAim', 'forgeWhenStuck', 'focusPlaces', 'setsPerSession', 'spareLegs', 'fewerPlacesWhenRunning', 'repsFollowAim'] as const;
 // Alle velden die migrateForgeSlim schoonmaakt, voor backupClean.ts.
-export const FORGE_SLIM_FIELDS = [...FORGE_SLIM_KEYS, 'forgePlan', 'budgetChanges'] as const;
+export const FORGE_SLIM_FIELDS = [...FORGE_SLIM_KEYS, 'forgePlan', 'budgetChanges', 'levelHistory', 'levelAsked', 'levelMode'] as const;
 export function migrateForgeSlim(raw: unknown): { value: ForgeSlimFields; skipped: number } {
   const value: ForgeSlimFields = {};
   let skipped = 0;
@@ -266,6 +272,27 @@ export function migrateForgeSlim(raw: unknown): { value: ForgeSlimFields; skippe
       value.budgetChanges = rows;
       skipped += (raw.budgetChanges as unknown[]).length - rows.length;
     }
+  }
+  if (raw.levelHistory !== undefined) {
+    const rows = cleanLevelHistory(raw.levelHistory);
+    if (!rows) skipped++;
+    else {
+      value.levelHistory = rows;
+      skipped += (raw.levelHistory as unknown[]).length - rows.length;
+    }
+  }
+  if (raw.levelAsked !== undefined) {
+    const asked = cleanLevelAsked(raw.levelAsked);
+    if (!asked) skipped++;
+    else {
+      value.levelAsked = asked;
+      skipped += Object.keys(raw.levelAsked as object).length - Object.keys(asked).length;
+    }
+  }
+  if (raw.levelMode !== undefined) {
+    const mode = LEVEL_MODES.find((v) => v === raw.levelMode);
+    if (mode) value.levelMode = mode;
+    else skipped++;
   }
   return { value, skipped };
 }

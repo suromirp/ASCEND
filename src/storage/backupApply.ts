@@ -16,6 +16,8 @@ import { normalizeBackupToCurrentModel } from './backupNormalize';
 import { defaultActionsForMode, settingsAfterFullRestore, type ResolvedListCategory } from './backupMerge';
 import { DEFAULT_SETTINGS, type AppSettings } from './databaseSettings';
 import { SKILL_GOALS_KEY } from './skillGoals';
+import { STRENGTH_MILESTONES_KEY } from './strengthMilestones';
+import { mergeStrengthMilestoneStores, readStrengthMilestoneStore } from './migrationsStrengthMilestones';
 import { SAVED_ROUTES_KEY } from './places';
 import { SESSION_ROUTES_KEY, forgetSessionRoutesCache } from './sessionRoutes';
 import { readSessionRouteList } from './migrationsSessionRoutes';
@@ -172,6 +174,11 @@ export async function applyImportPlan(backup: NormalizedBackupData, plan: Import
     const incoming = backup.skillGoals;
     const replace = goalsAction === 'replace';
     metaWrites[SKILL_GOALS_KEY] = (stored: unknown) => mergeSkillStores(readSkillGoalStore(stored), incoming, replace);
+  }
+  // De krachtmijlpalen: samengevoegd met wat er op het moment van schrijven staat, het toestel wint.
+  if (STRENGTH_MILESTONES_KEY in metaWrites && backup.strengthMilestones) {
+    const incoming = backup.strengthMilestones;
+    metaWrites[STRENGTH_MILESTONES_KEY] = (stored: unknown) => mergeStrengthMilestoneStores(readStrengthMilestoneStore(stored), incoming);
   }
   if (SAVED_ROUTES_KEY in metaWrites && backup.places && !backup.savedRoutes) {
     const places = backup.places;

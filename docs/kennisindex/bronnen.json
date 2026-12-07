@@ -5778,6 +5778,16 @@
     "docs/beslissingen/2026-12-05-krachtblok-fase-2-invulling.md"
    ]
   },
+  "docs/beslissingen/2026-12-06-krachtblok-fase-4-invulling.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Fase 4 motor en opslag zonder schermen: welke oefeningen een tilmijlpaal tellen (roeien alleen met de stang), een krachttraining is een log met een werkset met herhalingen, eigen vooruitgang een kwart boven de start na drie trainingen, een voorstel alleen uit een rij die meetelt voor het bereikte niveau (dezelfde dag telt), mijlpalen onder een eigen sleutel in een transactie en altijd samengevoegd bij herstellen, het niveau als apart veld uit buildFirstPlan, focusPlan nog niet aangesloten en de instelling Krachttraining ervaring verborgen.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-05-krachtblok-wizard.md"
+   ]
+  },
   "docs/beslissingen/2026-12-05-krachtblok-fase-3-invulling.md": {
    "onderwerpen": [
     "forge"

@@ -12,6 +12,7 @@ import type { PlanChangeProposal } from '../models/planChange';
 import type { StrengthProgramStrategy, StrengthProgramRecommendation } from '../models/strengthProgram';
 import { migrateGr5ObjectiveData, buildMarathonGoal } from '../engine/goalMigration';
 import { migrateLogCountedSport, migratePlannedFixed, migratePlannedAmount, migrateLogCustomSport, migrateLogRpeAssumed, migrateExport, migrateLogDetail, migrateInjuryNote, migrateLogGymProfile, migrateLogFileDuration, migrateLogLinkedLater, migrateLogExerciseCorrections, migrateLogForgeLog, migrateLogBestEffort, migrateLogRunDetail, migrateLogZone2Pieces, migrateLogHrTime, migrateLogHeightCheck, migrateActivityStreams, migrateLogManualMeasured, migrateLogSets, migrateLogSetTimes, migrateLogSetAsked, migrateLogSetSkill, migrateLogSetRow, migrateLogSourceSync, migrateLogTrim, migrateTrainingGoals, migratePlanChangeProposal, migrateMornings, migrateSkillGoals, migratePlaces, migrateSavedRoutes, routesOfPlaces, migrateSessionRoutes, unpackProposalTexts, type AscendExport } from './migrations';
+import { migrateStrengthMilestones } from './migrationsStrengthMilestones';
 import { sanitizeRoutePlan, sanitizeSoloPlan } from '../engine/routePlan';
 import { CURRENT_BACKUP_SCHEMA_VERSION, type NormalizedBackupData } from './backupTypes';
 import { BackupMessageError } from './backupMessage';
@@ -153,6 +154,14 @@ function buildNormalized({ createdAt, fileCreatedAt, sourceBackupSchemaVersion, 
     const skill = migrateSkillGoals(raw.skillGoals);
     if (skill.store) normalized.skillGoals = skill.store;
     skipped.n += skill.skipped;
+  }
+
+  // De gehaalde krachtmijlpalen (storage/migrationsStrengthMilestones.ts): a file from before them has none; a
+  // damaged row is dropped and counted.
+  {
+    const milestones = migrateStrengthMilestones(raw.strengthMilestones);
+    if (milestones.store) normalized.strengthMilestones = milestones.store;
+    skipped.n += milestones.skipped;
   }
 
   // Plekken en bewaarde routes (storage/migrationsPlaces.ts): a file from before them has none and the device

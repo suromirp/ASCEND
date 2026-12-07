@@ -34,6 +34,9 @@ import { CALM_START_LINE } from './calmStart';
 import { parseSessionCap, SESSION_CAP_OPTIONS, type SessionCap } from './sessionCap';
 import { beginnerStartLine, beginnerWeekOneLine, isBeginnerStart, LADDER_CONSENT, WALK_JOG_LINE } from './beginnerStart';
 import { kindForShelter, SHELTER_ADVICE, type TrekShelter } from './trekShelter';
+import type { StrengthLevel } from '../data/goalGrowth';
+import type { Figure, ResolvedFigure } from './figureSettings';
+import type { LevelEntry } from './strengthSettings';
 
 export type StartRace = '5k' | '10k' | 'half' | 'full';
 
@@ -68,15 +71,31 @@ function directionOfStart(goal: StartGoalKind): DirectionId | undefined {
   return goal === 'fit' ? 'maintain' : (goal as DirectionId);
 }
 
-export type StartStep = 'goal' | 'target' | 'shelter' | 'race' | 'date' | 'days' | 'which' | 'time' | 'strength' | 'beginner';
+export type StartStep = 'goal' | 'target' | 'shelter' | 'race' | 'date' | 'days' | 'which' | 'time' | 'strength' | 'strengthExperience' | 'figure' | 'beginner';
+
+// Wat de krachtvragen van de start nodig hebben (Krachtblok-wizard fase 4, ontwerp 4.3 en 4.4). Zonder komen ze
+// niet: zo verandert de start niet tot de schermen er zijn (fase 4b).
+export interface StartStrengthSteps {
+  // Kracht is gekozen bij de stap `strength`.
+  strength?: boolean;
+  // Het figuur is niet bekend (engine/figureSettings.ts#resolveFigure gaf de bron terugval).
+  figureFallback?: boolean;
+}
+
+// De stappen direct na `strength`: de ervaringsvraag als kracht gekozen is, en daarna man of vrouw als het figuur nog
+// niet bekend is.
+function strengthFollowUp(opts: StartStrengthSteps | undefined): StartStep[] {
+  if (!opts?.strength) return [];
+  return ['strengthExperience', ...(opts.figureFallback ? (['figure'] as StartStep[]) : [])];
+}
 
 // De vragen die bij dit doel horen, in volgorde: tocht of wedstrijd, de afstand alleen voor een
 // wedstrijd, de datum alleen met een doel. De beginnersvraag, behalve als je geschiedenis het al zegt
 // (`hasHistory`): bij een richting de beginnersstart, bij een doel de rustige instap (engine/calmStart.ts, I-242).
-export function startSteps(goal: StartGoalKind, hasGoal = false, hasHistory = false): StartStep[] {
+export function startSteps(goal: StartGoalKind, hasGoal = false, hasHistory = false, strengthSteps?: StartStrengthSteps): StartStep[] {
   // A goal that is already there (set by hand before the first plan) stays as
   // it is: only the week is asked.
-  if (hasGoal) return ['days', 'which', 'time', 'strength'];
+  if (hasGoal) return ['days', 'which', 'time', 'strength', ...strengthFollowUp(strengthSteps)];
   const direction = isDirectionKind(goal);
   return [
     'goal',
@@ -86,7 +105,7 @@ export function startSteps(goal: StartGoalKind, hasGoal = false, hasHistory = fa
     ...(goal === 'trek' ? (['shelter'] as StartStep[]) : []),
     ...(direction ? [] : (['date'] as StartStep[])),
     // Hoeveel tijd per training (engine/sessionCap.ts, I-247): een bovengrens, net als de dagen.
-    'days', 'which', 'time', 'strength',
+    'days', 'which', 'time', 'strength', ...strengthFollowUp(strengthSteps),
     ...(!hasHistory ? (['beginner'] as StartStep[]) : []),
   ];
 }
@@ -124,7 +143,19 @@ export interface StartAnswers {
   beginner?: boolean;
   // Hoeveel tijd per training (engine/sessionCap.ts, I-247): 30 tot 90 minuten; leeg of 0 is geen vaste grens, het advies.
   sessionCap?: number;
+  // Hoeveel ervaring met krachttraining (fase 4, 4.3): Nog weinig, Een tijd of Jaren. Leeg is Niet nu: dan geen regel.
+  // Los van `beginner`: geen van de twee vult de ander in (R37b).
+  strengthExperience?: StrengthLevel;
+  // Man of vrouw, alleen gevraagd als het figuur niet bekend is (4.4). Vult de bestaande instelling `figure`.
+  figure?: Figure;
 }
+
+// De drie rijen van de ervaringsvraag (4.3), in volgorde.
+export const STRENGTH_EXPERIENCE_CHOICES: { level: StrengthLevel; label: string; note: string }[] = [
+  { level: 'beginner', label: 'Nog weinig', note: 'Minder dan een halfjaar regelmatig.' },
+  { level: 'gevorderd', label: 'Een tijd', note: 'Een halfjaar tot twee jaar.' },
+  { level: 'ervaren', label: 'Jaren', note: 'Langer dan twee jaar, zonder lange pauzes.' },
+];
 
 // De keuzes bij Hoeveel tijd heb je per training? 0 is Geen vaste grens, het advies.
 export const SESSION_CAP_CHOICES: { minutes: number; label: string; note?: string }[] = [
@@ -169,7 +200,13 @@ export interface FirstPlanSetup {
     calmStart: string | undefined;
     // De tijd per training (engine/sessionCap.ts, I-247). Altijd mee: een nieuwe start zonder grens haalt een oude weg.
     sessionCap: SessionCap | undefined;
+    // Man of vrouw uit de start (fase 4), alleen als je het beantwoordde.
+    figure?: Figure;
   };
+  // De regel voor je niveau met gewichten (fase 4, E4.1): alleen met kracht en een antwoord op de ervaringsvraag.
+  // De aanroeper zet hem achteraan in strengthModel.levelHistory (engine/strengthSettings.ts#withLevelEntry), bij
+  // Akkoord op het eerste voorstel.
+  levelEntry?: LevelEntry;
   allowedDays: Weekday[];
   strategy: StrengthProgramStrategy | null;
   // Gewone zinnen: wat je koos en wat anders uitpakte dan gevraagd. Hier uit de vorm van de week; het voorstel
@@ -234,7 +271,7 @@ export function kindOfExistingGoals(goals: TrainingGoal[], milestones: GoalMiles
 // `known`: je logs en je bewaarde keuze Beginnersstart, zodat het voorstel de beginnersstart noemt zoals de planning
 // hem kiest (dezelfde toets als storage/databaseHorizon.ts#patternContext). De wizard vraagt het niet als er al logs
 // zijn; zonder antwoord blijft je bewaarde keuze staan (Warden, 15 november).
-export function buildFirstPlan(answers: StartAnswers, templates: SessionTemplate[], today: string, nowIso: string = new Date().toISOString(), existing?: { kind: StartGoalKind }, known: { logs?: readonly SessionLog[]; beginnerStart?: unknown } = {}): FirstPlanSetup {
+export function buildFirstPlan(answers: StartAnswers, templates: SessionTemplate[], today: string, nowIso: string = new Date().toISOString(), existing?: { kind: StartGoalKind }, known: { logs?: readonly SessionLog[]; beginnerStart?: unknown; figureSource?: ResolvedFigure['source'] } = {}): FirstPlanSetup {
   if (existing) answers = { ...answers, goal: existing.kind };
   const direction = existing ? undefined : directionOfStart(answers.goal);
   // Een beginner begint met hoogstens vier dagen.
@@ -317,6 +354,9 @@ export function buildFirstPlan(answers: StartAnswers, templates: SessionTemplate
     ...(restRow ? [{ weekday: restRow, name: byId.get('tpl_herstel')?.name ?? 'tpl_herstel', strength: false, rest: true }] : []),
   ];
   const lines = firstPlanLines(text, shapeRows);
+  // Je antwoord op de ervaringsvraag, alleen als kracht gekozen is; Niet nu schrijft niets.
+  const level = answers.strength ? STRENGTH_EXPERIENCE_CHOICES.find((c) => c.level === answers.strengthExperience)?.level : undefined;
+  const levelEntry: LevelEntry | undefined = level ? { level, from: today, source: 'profiel' } : undefined;
 
   return {
     title: 'Zo ziet je eerste week eruit',
@@ -331,7 +371,10 @@ export function buildFirstPlan(answers: StartAnswers, templates: SessionTemplate
       startChoices: beginnerAnswer ? { beginnerStart: beginnerAnswer } : {},
       calmStart: calm ? startDate : undefined,
       sessionCap,
+      // Man of vrouw alleen als het figuur nog niet bekend was (de terugval); een eigen keuze of een koppeling blijft.
+      ...(answers.strength && answers.figure && (known.figureSource ?? 'fallback') === 'fallback' ? { figure: answers.figure } : {}),
     },
+    ...(levelEntry ? { levelEntry } : {}),
     allowedDays: answers.allowedDays.filter((d) => d >= 1 && d <= 7).map((d) => WEEKDAY_KEYS[d - 1]),
     strategy,
     lines,

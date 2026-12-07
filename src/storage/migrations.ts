@@ -28,6 +28,12 @@
 // without them keeps the places of the device; migratePlaces and migrateSavedRoutes drop a damaged place or
 // route (counted as skipped) and never throw. The old Vast punt (`routeStartPoint`, device only) becomes the
 // place Thuis once at boot (storage/places.ts#migrateStartPointToHome), not here: it was never in a file.
+//
+// Krachtmijlpalen (Krachtblok-wizard fase 4, 2026-12-06) live in the optional `strengthMilestones`, like
+// `skillGoals`: optional and additive, so the version stays. migrationsStrengthMilestones.ts drops a damaged row
+// (counted), keeps unknown fields and figures, and an import always merges (the device wins, rows only added).
+// StrengthMilestoneRow.recordedAt and LevelEntry.at (2026-12-07, a choice and a milestone on the same day) need no
+// step either: optional ISO moments; a row or entry without one reads by its day as before, a broken one is ignored.
 
 // Schema 6 of the envelope (I-63, 2026-11-16): the file is smaller, the data the same. Texts that repeat in
 // proposals stand once in `proposalTexts` and the proposals point to them; every record is on one line. The
@@ -77,3 +83,5 @@ export { migrateSkillGoals, readSkillGoalStore } from './migrationsSkill';
 export type { SkillGoalsRead } from './migrationsSkill';
 export { migratePlaces, migrateSavedRoutes, routesOfPlaces, readPlaceList, readSavedRouteList } from './migrationsPlaces';
 export type { PlacesRead, SavedRoutesRead } from './migrationsPlaces';
+export { migrateStrengthMilestones, readStrengthMilestoneStore, mergeStrengthMilestoneStores } from './migrationsStrengthMilestones';
+export type { StrengthMilestonesRead } from './migrationsStrengthMilestones';

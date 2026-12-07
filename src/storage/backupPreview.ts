@@ -14,6 +14,9 @@ import type { PlanChangeProposal } from '../models/planChange';
 import type { StrengthProgramStrategy, StrengthProgramRecommendation } from '../models/strengthProgram';
 import { ROUTE_PLAN_KEY, SOLO_PLAN_KEY } from './routePlan';
 import { SKILL_GOALS_KEY, loadSkillGoals } from './skillGoals';
+import { STRENGTH_MILESTONES_KEY, loadStrengthMilestones } from './strengthMilestones';
+import { mergeStrengthMilestoneStores } from './migrationsStrengthMilestones';
+import type { StrengthMilestoneStore } from '../models/strengthMilestone';
 import { mergeSkillStores } from '../engine/skillGoal';
 import type { SkillGoalStore } from '../models/skillGoals';
 import { PLACES_KEY, SAVED_ROUTES_KEY, readPlaceStore } from './places';
@@ -44,6 +47,8 @@ interface CurrentData {
   planChangeProposals: PlanChangeProposal[];
   // Het doel Vaardigheid; optional so a caller without it reads as "nothing on the device".
   skillGoals?: SkillGoalStore;
+  // De gehaalde krachtmijlpalen; optional so a caller without it reads as "nothing on the device".
+  strengthMilestones?: StrengthMilestoneStore;
   // Plekken en bewaarde routes; undefined when they could not be read (never the same as "no places").
   places?: Place[];
   savedRoutes?: SavedRoute[];
@@ -66,8 +71,9 @@ export async function loadCurrentData(): Promise<CurrentData> {
     PlanChangeProposalsRepo.getAll(),
   ]);
   const skillGoals = await loadSkillGoals();
+  const strengthMilestones = await loadStrengthMilestones();
   const placeStore = await readPlaceStore();
-  return { ...(placeStore.ok ? { places: placeStore.places, savedRoutes: placeStore.routes } : {}), program: programs[0] ?? null, templates, plannedSessions, sessionLogs, trainingGoals, goalMilestones, goalMilestoneProgress, capabilityEvidence, injuryNotes, settings, strengthProgramStrategies, strengthProgramRecommendations, planChangeProposals, skillGoals };
+  return { ...(placeStore.ok ? { places: placeStore.places, savedRoutes: placeStore.routes } : {}), program: programs[0] ?? null, templates, plannedSessions, sessionLogs, trainingGoals, goalMilestones, goalMilestoneProgress, capabilityEvidence, injuryNotes, settings, strengthProgramStrategies, strengthProgramRecommendations, planChangeProposals, skillGoals, strengthMilestones };
 }
 
 interface DiffResult {
@@ -191,6 +197,11 @@ export function computeDiff(
   // progress); with Vervangen a goal of the file wins over the one on the device with the same id.
   if (backup.skillGoals && (goalsAction === 'merge' || goalsAction === 'replace')) {
     meta[SKILL_GOALS_KEY] = mergeSkillStores(current.skillGoals ?? { goals: [], progress: [] }, backup.skillGoals, goalsAction === 'replace');
+  }
+  // De gehaalde krachtmijlpalen gaan mee met de trainingshistorie en worden alleen samengevoegd: wat het toestel
+  // heeft blijft, ook bij Vervangen (append-only).
+  if (backup.strengthMilestones && (historyAction === 'merge' || historyAction === 'replace')) {
+    meta[STRENGTH_MILESTONES_KEY] = mergeStrengthMilestoneStores(current.strengthMilestones ?? { rows: [] }, backup.strengthMilestones);
   }
   if (settingsAction === 'replace') {
     resolvedSettings = settingsAfterFullRestore(current.settings, backup.settings);

@@ -304,6 +304,10 @@ describe('rowSummary: forge', () => {
     expect(rowSummary('forge-benen-sparen', facts()).checked).toBe(true);
     expect(rowSummary('forge-minder-nadruk', facts()).checked).toBe(false);
     expect(rowSummary('forge-herhalingen-doel', withForge({ repsFollowAim: false })).checked).toBe(false);
+    // Fase 4: je niveau is de laatste regel zonder onderdeel; zonder regel neemt de app het aan uit je trainingen.
+    expect(rowSummary('forge-niveau', facts()).value).toBe('Uit je trainingen');
+    expect(rowSummary('forge-niveau', withForge({ levelHistory: [{ level: 'beginner', from: '2026-01-01', source: 'profiel' }, { level: 'ervaren', from: '2026-03-01', source: 'zelf', part: 'benen' }] })).value).toBe('Beginner');
+    expect(rowSummary('forge-niveau', withForge({ levelHistory: [{ level: 'beginner', from: '2026-01-01', source: 'profiel' }, { level: 'gevorderd', from: '2026-05-01', source: 'voorstel' }] })).value).toBe('Gevorderd');
     expect(rowSummary('forge-vermoeidheid', facts())).toEqual({ value: 'Leren', hidden: false });
     expect(rowSummary('forge-vermoeidheid', withForge({ fatigue: 'fixed' }))).toEqual({ value: 'Vast 3%', hidden: false });
     expect(rowSummary('forge-vermoeidheid', withForge({ enabled: false })).hidden).toBe(true);

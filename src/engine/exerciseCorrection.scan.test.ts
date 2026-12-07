@@ -16,6 +16,7 @@ const RAW: Record<string, string> = {
   'src/engine/macrofactorSame.ts': 'matcht op de naam tegen het MacroFactor-bestand',
   'src/engine/watchAlign.ts': 'restoreManual zet de bewaarde sets terug zoals ze waren',
   'src/state/logSession.ts': 'schrijft een nieuw log',
+  'src/storage/strengthMilestonesRun.ts': 'kijkt alleen of het log krachtdata heeft; de mijlpalen lezen zelf uit alle logs',
   'src/storage/macrofactorRun.ts': 'beschrijft een aanvulling uit het MacroFactor-bestand',
   'src/storage/migrationsLogs.ts': 'importschoonmaak van de opgeslagen vorm',
   'src/storage/exerciseCorrection.ts': 'toetst de vingerafdruk op wat er echt staat',

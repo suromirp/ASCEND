@@ -168,6 +168,10 @@ describe('goals that are already there', () => {
     expect(startSteps('trek', true)).toEqual(['days', 'which', 'time', 'strength']);
     expect(startSteps('fit')).toEqual(['goal', 'days', 'which', 'time', 'strength', 'beginner']);
     expect(startSteps('fit', false, true)).toEqual(['goal', 'days', 'which', 'time', 'strength']);
+    // Kracht gekozen: de ervaringsvraag, en man of vrouw alleen als het figuur nog onbekend is.
+    expect(startSteps('fit', false, true, { strength: true, figureFallback: false })).toEqual(['goal', 'days', 'which', 'time', 'strength', 'strengthExperience']);
+    expect(startSteps('fit', false, true, { strength: true, figureFallback: true })).toEqual(['goal', 'days', 'which', 'time', 'strength', 'strengthExperience', 'figure']);
+    expect(startSteps('fit', false, true, { strength: false, figureFallback: true })).toEqual(['goal', 'days', 'which', 'time', 'strength']);
     expect(startSteps('trek')).toEqual(['goal', 'target', 'shelter', 'date', 'days', 'which', 'time', 'strength', 'beginner']);
     expect(startSteps('race')).toEqual(['goal', 'target', 'race', 'date', 'days', 'which', 'time', 'strength', 'beginner']);
     const plan = buildFirstPlan(defaultAnswers('trek'), templates, TODAY, NOW, { kind: 'trek' });

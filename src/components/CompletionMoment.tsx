@@ -29,6 +29,8 @@ export interface CelebrationEvent {
   quote?: Quote;
   // The coach's one-line reaction to what you filled in (engine/coach.ts).
   coachNote?: string;
+  // De krachtmijlpalen die dit log haalde, hoogstens twee (engine/milestonesSheet.ts#afterTrainingLines).
+  milestoneLines?: string[];
   // The logs this moment is about: one for a training, several for "Alles
   // opslaan" (one summary instead of one screen each). Empty for a milestone
   // you marked yourself.
@@ -145,6 +147,14 @@ function CompletionScreen({ event, onDismiss }: { event: CelebrationEvent; onDis
               >
                 {event.coachNote}
               </p>
+            )}
+
+            {event.milestoneLines && event.milestoneLines.length > 0 && (
+              <div className="completion-rise mt-3 grid gap-1" style={delay(500)}>
+                {event.milestoneLines.map((line) => (
+                  <p key={line} className="text-[14.5px] leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{line}</p>
+                ))}
+              </div>
             )}
 
             {card.rows.length > 0 && <MeaningCardView card={card} adviceItems={adviceItems} animated className="mt-5" />}

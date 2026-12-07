@@ -4,8 +4,13 @@ import { useHorizonChange } from '../useHorizonChange';
 import { ChoiceList, Sheet, SheetButtons } from '../settings/Sheet';
 import { TextButton } from '../TextButton';
 import { SHELTER_ADVICE, SHELTER_OPTIONS, type TrekShelter } from '../../engine/trekShelter';
-import { buildFirstPlan, defaultAnswers, isDirectionKind, kindOfExistingGoals, GOAL_OPTIONS, RACE_OPTIONS, SESSION_CAP_CHOICES, STRONGER_ADVICE, STRONGER_SESSIONS, TARGET_OPTIONS, startDateProblem, startSteps, stepCounter, tapTooSoon, WEEKDAY_NAMES, WEEKDAY_SHORT, type StartAnswers, type StartRace, type StartStep } from '../../engine/firstPlan';
+import { buildFirstPlan, defaultAnswers, isDirectionKind, kindOfExistingGoals, GOAL_OPTIONS, RACE_OPTIONS, SESSION_CAP_CHOICES, STRENGTH_EXPERIENCE_CHOICES, STRONGER_ADVICE, STRONGER_SESSIONS, TARGET_OPTIONS, startDateProblem, startSteps, stepCounter, tapTooSoon, WEEKDAY_NAMES, WEEKDAY_SHORT, type StartAnswers, type StartRace, type StartStep } from '../../engine/firstPlan';
 import { adviceDays, maxDaysWithoutStrength, MAX_DAYS, MIN_DAYS, type StartGoalKind } from '../../engine/weekShape';
+import { startStrengthSteps } from '../../engine/levelSheet';
+import { startSettingsPatch } from '../../engine/startPlanSettings';
+import { resolveFigure, type Figure } from '../../engine/figureSettings';
+import { writeStartLevel } from '../../storage/strengthLevelWrite';
+import type { StrengthLevel } from '../../data/goalGrowth';
 import { addDays, todayISO } from '../../utils/dates';
 import { haptics } from '../../utils/haptics';
 
@@ -20,12 +25,14 @@ const EXPLANATION = 'Je doel of richting, je dagen en je keuze voor krachttraini
 const DAY_LABELS = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag', 'Zondag'];
 
 export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAnswers; onAnswers: (next: StartAnswers) => void; onClose: () => void }) {
-  const { templates, planHorizonChange, trainingGoals, goalMilestones, sessionLogs, settings: stored } = useAppData();
+  const { templates, planHorizonChange, trainingGoals, goalMilestones, sessionLogs, settings: stored, updateSettings } = useAppData();
   const hasGoal = trainingGoals.some((g) => g.status !== 'archived');
   const existing = useMemo(() => (hasGoal ? { kind: kindOfExistingGoals(trainingGoals, goalMilestones) } : undefined), [hasGoal, trainingGoals, goalMilestones]);
   const horizon = useHorizonChange();
   // De beginnersvraag alleen als er nog geen geschiedenis is die het beantwoordt.
-  const steps = useMemo(() => startSteps(answers.goal, hasGoal, sessionLogs.length > 0), [answers.goal, hasGoal, sessionLogs.length]);
+  // Na de krachtvraag de ervaringsvraag, en man of vrouw alleen als het figuur nog niet bekend is (fase 4, 4.3 en 4.4).
+  const strengthSteps = useMemo(() => startStrengthSteps(answers.strength, stored), [answers.strength, stored]);
+  const steps = useMemo(() => startSteps(answers.goal, hasGoal, sessionLogs.length > 0, strengthSteps), [answers.goal, hasGoal, sessionLogs.length, strengthSteps]);
   const [step, setStep] = useState<StartStep>(steps[0]);
   const index = steps.indexOf(step);
   const today = todayISO();
@@ -43,8 +50,8 @@ export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAns
   const advice = adviceDays(existing?.kind ?? answers.goal);
 
   async function makePlan(close: () => void, withAnswers: StartAnswers = answers) {
-    const setup = buildFirstPlan(withAnswers, templates, today, undefined, existing, { logs: sessionLogs, beginnerStart: stored.beginnerStart });
-    const { marathonRaceType, marathonTargetDate, ...settings } = setup.settings;
+    const setup = buildFirstPlan(withAnswers, templates, today, undefined, existing, { logs: sessionLogs, beginnerStart: stored.beginnerStart, figureSource: resolveFigure(stored).source });
+    const level = setup.levelEntry;
     await horizon.propose(
       () => planHorizonChange({
         title: setup.title,
@@ -54,11 +61,17 @@ export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAns
         notes: setup.lines,
         program: setup.program,
         goals: setup.goals,
-        settings: { ...settings, ...(marathonRaceType ? { marathonRaceType, marathonTargetDate } : {}) },
+        settings: startSettingsPatch(setup),
         firstPlan: { milestones: setup.milestones, strategy: setup.strategy, allowedDays: setup.allowedDays, restDay: setup.settings.restDay, text: setup.text },
       }),
-      { eyebrow: 'Je eerste week', notesTitle: 'Wat je koos', ask: 'always', alwaysAsk: true, declined: 'Er is niets ingepland.', onStored: close, onDeclined: close },
+      { eyebrow: 'Je eerste week', notesTitle: 'Wat je koos', ask: 'always', alwaysAsk: true, declined: 'Er is niets ingepland.', onStored: () => { if (level) saveStartLevel(level); close(); }, onDeclined: close },
     );
+  }
+
+  // Je niveau na Akkoord apart, vers gelezen en alleen erbij (Warden fase 4, punt C). Het voorstel staat dan al; lukt
+  // dit niet, dan neemt de app het niveau aan uit je trainingen en kun je het kiezen in het blad Je niveau.
+  function saveStartLevel(entry: NonNullable<ReturnType<typeof buildFirstPlan>['levelEntry']>) {
+    void writeStartLevel(entry).then(() => updateSettings({})).catch((err: unknown) => console.warn('Je niveau van de start kon niet worden bewaard:', err));
   }
 
   const last = index === steps.length - 1;
@@ -74,6 +87,8 @@ export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAns
     which: 'Op welke dagen kun je?',
     time: 'Hoeveel tijd heb je per training?',
     strength: stronger ? 'Hoeveel keer kracht?' : 'Wil je ook krachttraining?',
+    strengthExperience: 'Hoeveel ervaring heb je met krachttraining?',
+    figure: 'Ben je een man of een vrouw?',
   };
   const line: Record<StartStep, string> = {
     goal: 'Kies wat het best past. Je kunt het later nog veranderen.',
@@ -86,6 +101,8 @@ export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAns
     which: 'Tik de dagen aan waarop je kunt. Staan ze allemaal aan, dan worden de beste vanzelf gekozen.',
     time: 'Een bovengrens. Past je doel er niet in, dan zeg ik dat eerlijk.',
     strength: stronger ? 'Kracht staat voorop. Tussen zware beendagen houd ik 48 uur rust.' : 'Bovenlichaam en benen, ingepland tussen je andere trainingen.',
+    strengthExperience: 'Zo kies ik je eerste sets en je mijlpalen. Je kunt het later veranderen.',
+    figure: 'Voor je figuur en voor de gewichten van je mijlpalen. Blijft op je toestel.',
   };
 
   const dateProblem = startDateProblem(answers, today);
@@ -298,6 +315,56 @@ export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAns
                     <button type="button" className="st-btn gold" onClick={() => go(1)}>Volgende</button>
                   )}
                 </SheetButtons>
+              </>
+            )}
+
+            {step === 'strengthExperience' && (
+              <>
+                <ChoiceList<StrengthLevel>
+                  label={title.strengthExperience}
+                  options={STRENGTH_EXPERIENCE_CHOICES.map((c) => ({ value: c.level, label: c.label, note: c.note }))}
+                  value={answers.strengthExperience}
+                  onPick={(strengthExperience) => set({ strengthExperience })}
+                />
+                {last && horizon.note && <p className="st-hint warn" role="status" style={{ marginLeft: 0, marginRight: 0 }}>{horizon.note}</p>}
+                <SheetButtons>
+                  <button type="button" className="st-btn" disabled={horizon.busy} onClick={() => go(-1)}>Terug</button>
+                  {last ? (
+                    <button type="button" className="st-btn gold" disabled={horizon.busy} onClick={() => { if (!tooSoon()) void makePlan(close); }}>
+                      {horizon.busy ? 'Even rekenen…' : 'Bekijk je plan'}
+                    </button>
+                  ) : (
+                    <button type="button" className="st-btn gold" onClick={() => go(1)}>Volgende</button>
+                  )}
+                </SheetButtons>
+                <div className="mt-1 flex justify-center">
+                  <TextButton tone="dim" disabled={horizon.busy} onClick={() => { const next = { ...answers, strengthExperience: undefined }; onAnswers(next); if (last) void makePlan(close, next); else go(1); }}>Niet nu</TextButton>
+                </div>
+              </>
+            )}
+
+            {step === 'figure' && (
+              <>
+                <ChoiceList<Figure>
+                  label={title.figure}
+                  options={[{ value: 'man', label: 'Man' }, { value: 'vrouw', label: 'Vrouw' }]}
+                  value={answers.figure}
+                  onPick={(figure) => set({ figure })}
+                />
+                {last && horizon.note && <p className="st-hint warn" role="status" style={{ marginLeft: 0, marginRight: 0 }}>{horizon.note}</p>}
+                <SheetButtons>
+                  <button type="button" className="st-btn" disabled={horizon.busy} onClick={() => go(-1)}>Terug</button>
+                  {last ? (
+                    <button type="button" className="st-btn gold" disabled={horizon.busy} onClick={() => { if (!tooSoon()) void makePlan(close); }}>
+                      {horizon.busy ? 'Even rekenen…' : 'Bekijk je plan'}
+                    </button>
+                  ) : (
+                    <button type="button" className="st-btn gold" onClick={() => go(1)}>Volgende</button>
+                  )}
+                </SheetButtons>
+                <div className="mt-1 flex justify-center">
+                  <TextButton tone="dim" disabled={horizon.busy} onClick={() => { const next = { ...answers, figure: undefined }; onAnswers(next); if (last) void makePlan(close, next); else go(1); }}>Niet nu</TextButton>
+                </div>
               </>
             )}
 

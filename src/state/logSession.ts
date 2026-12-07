@@ -7,6 +7,7 @@ import { complaintsFromLog } from '../engine/painComplaint';
 import { PlannedSessionsRepo, ProgramsRepo, SessionTemplatesRepo, SessionLogsRepo, SettingsRepo, MetaRepo, InjuryNotesRepo, type AppSettings } from '../storage/database';
 import { isRestLog, type SavedMoment } from '../engine/savedMoments';
 import { recordClearedMilestones } from '../storage/milestoneClearing';
+import { MILESTONES_AFTER_MS, milestoneLinesWithin, recordMilestonesAfter } from '../storage/strengthMilestonesRun';
 import { LogStoredFollowUpFailed } from '../storage/storageError';
 import { todayISO } from '../utils/dates';
 import { makeId } from '../utils/id';
@@ -32,6 +33,8 @@ export interface LogSessionDeps {
   reportStorageError: (err: unknown) => void;
   refresh: () => Promise<void>;
   announceSaved: (batch: SavedMoment[]) => void;
+  // Hoe lang Gedaan op de krachtmijlpalen wacht; alleen de tests geven een kortere tijd.
+  milestonesWithinMs?: number;
 }
 
 // Een losse training die nog onderweg is: een tweede tik met precies dezelfde invulling wacht op de eerste
@@ -148,34 +151,42 @@ async function writeLog(input: LogSessionInput, opts: LogSessionOpts | undefined
     // kijken en schrijven gaan in één transactie (I-54). Stond er al een log, dan nee zonder iets te schrijven.
     if (!(await SessionLogsRepo.add(log))) return false;
     // Vanaf hier staat het log er: wat nu nog faalt maakt de uitkomst geen nee meer.
-    const followUpFailed = (err: unknown) => reportStorageError(new LogStoredFollowUpFailed(err));
+    // Hooguit één melding per log, ook als een fout pas na de tijdsgrens van de mijlpalen komt (Warden fase 4).
+    let failed = false;
+    const followUpFailed = (err: unknown) => {
+      if (failed) return;
+      failed = true;
+      reportStorageError(new LogStoredFollowUpFailed(err));
+    };
 
     // If this log satisfies the current front-of-ladder milestone on any
     // goal, record the historical moment it was cleared. Progress and logs
     // are read fresh from storage: a copy from the closure would let a log
     // ticked off right after another clear the same milestone twice.
     let clearedTitle: string | undefined;
-    let failed = false;
     try {
       clearedTitle = await recordClearedMilestones(log);
     } catch (err) {
-      failed = true;
       followUpFailed(err);
     }
     // Pijn op een plek wordt een open klacht op Lichaam (I-243); het log blijft zoals het is.
     try {
       await recordPainComplaints(log);
     } catch (err) {
-      if (!failed) followUpFailed(err);
-      failed = true;
+      followUpFailed(err);
     }
+
+    // Krachtmijlpalen (fase 4): wat dit log haalde komt bij de afronding; de lijst zelf wordt alleen aangevuld.
+    // Met een eigen tijdsgrens: daarna verder zonder regels, het schrijven loopt op de achtergrond af. Een fout of
+    // traagheid breekt of vertraagt het afronden nooit.
+    const milestoneLines = await milestoneLinesWithin(recordMilestonesAfter(log), deps.milestonesWithinMs ?? MILESTONES_AFTER_MS, followUpFailed);
 
     try {
       await refresh();
     } catch (err) {
       // Het scherm kon niet opnieuw lezen: geen moment na Gedaan over een log dat je nog niet ziet.
       // Hooguit één melding per log.
-      if (!failed) followUpFailed(err);
+      followUpFailed(err);
       return true;
     }
     try {
@@ -214,12 +225,12 @@ async function writeLog(input: LogSessionInput, opts: LogSessionOpts | undefined
         coachNote = `${coachNote} ${progress}`;
         await MetaRepo.set('aerobicProgressCelebrated', { date: log.completedDate, changeSec: near });
       }
-      const moment: SavedMoment = { logId: log.id, recovery: isRestLog(log, allTemplates), clearedTitle, coachNote, auto: input.quiet };
+      const moment: SavedMoment = { logId: log.id, recovery: isRestLog(log, allTemplates), clearedTitle, coachNote, ...(milestoneLines.length > 0 ? { milestoneLines } : {}), auto: input.quiet };
       if (opts?.batch) opts.batch.push(moment);
       else announceSaved([moment]);
     } catch (err) {
       // Een melding is genoeg: een fout bij de mijlpalen is al gemeld.
-      if (!failed) followUpFailed(err);
+      followUpFailed(err);
     }
     return true;
   } catch (err) {
