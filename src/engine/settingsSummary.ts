@@ -69,6 +69,7 @@ import { resolveCalibrationHike } from './ijktocht';
 import { resolveSky } from './skySettings';
 import { resolveLongRunGrowth } from './runGrowth';
 import { resolveIntensityCounting } from './intensitySettings';
+import { resolveEasyJudge } from './easyRunVerdict';
 import { resolveHrGapSec } from './hrTime';
 import { resolveFigure, type Figure } from './figureSettings';
 import { formSwitchesLine, resolveRunInsight } from './runInsightSettings';
@@ -1191,6 +1192,12 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: choiceShort('hartslagGat', resolveHrGapSec(s)) };
     case 'intensiteit':
       return { value: choiceShort('intensiteit', resolveIntensityCounting(s)) };
+    case 'oordeel-marge':
+      return { value: choiceShort('oordeelMarge', resolveEasyJudge(s).marginBpm) };
+    case 'oordeel-zwaarte':
+      return { checked: resolveEasyJudge(s).weighFeel, ...(resolveEasyJudge(s).marginBpm === 0 ? { dim: true } : {}) };
+    case 'oordeel-drift':
+      return { checked: resolveEasyJudge(s).weighDrift, ...(resolveEasyJudge(s).marginBpm === 0 ? { dim: true } : {}) };
     case 'lucht':
       return { value: choiceShort('lucht', resolveSky(s).sky), ...(resolveSky(s).sky === 'auto' ? { sub: `Donker vanaf ${lower(choiceShort('luchtVanaf', resolveSky(s).nightFrom))}` } : {}) };
     case 'lucht-vanaf':

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { EASY_TARGET, intensityVerdict, type IntensityMix } from '../../engine/standing';
 import { Card, Eyebrow, InfoButton } from '../ui';
 import { StandInfoSheet, UnderLine } from './StandParts';
-import { intensityInfo } from './standChartData';
+import { easyRunNotes, intensityInfo } from './standChartData';
 import { formatWeekdayDayMonthNL } from '../../utils/dates';
 
 // Je stand → intensity: how your endurance trainings of the last four weeks
@@ -24,6 +24,7 @@ export function IntensityMixCard({ mix }: { mix: IntensityMix }) {
   const amounts = perTraining ? mix.sessions : mix.minutes;
   const whole = perTraining ? mix.total : mix.totalMinutes;
   const pct = (n: number) => (whole ? Math.round((n / whole) * 100) : 0);
+  const notes = easyRunNotes(mix, formatWeekdayDayMonthNL);
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
@@ -50,13 +51,18 @@ export function IntensityMixCard({ mix }: { mix: IntensityMix }) {
         {intensityVerdict(amounts, whole)}
       </p>
 
-      {mix.easyTooHard.length > 0 && (
+      {notes.tooHard && (
         <UnderLine>
-          <p>{mix.easyTooHard.length === 1 ? 'Eén rustige training was te hard:' : `${mix.easyTooHard.length} rustige trainingen waren te hard:`}</p>
-          <p style={{ color: 'var(--color-ink-dim)' }}>
-            {mix.easyTooHard.slice(0, 4).map((x) => `${x.name} ${formatWeekdayDayMonthNL(x.date)} (${x.why === 'hartslag' ? 'hartslag boven zone 2' : 'zwaarte 7 of meer'})`).join(' · ')}
-          </p>
+          <p>{notes.tooHard.head}</p>
+          <p style={{ color: 'var(--color-ink-dim)' }}>{notes.tooHard.list}</p>
           <p className="mt-1" style={{ color: 'var(--color-ink-dim)' }}>Rustig is praten in hele zinnen. Langzamer mag, ook bergop.</p>
+        </UnderLine>
+      )}
+      {notes.nearLimit && (
+        <UnderLine>
+          <p>{notes.nearLimit.head}</p>
+          <p style={{ color: 'var(--color-ink-dim)' }}>{notes.nearLimit.list}</p>
+          <p className="mt-1" style={{ color: 'var(--color-ink-dim)' }}>Net boven zone 2, binnen de marge. Dat telt niet als te hard.</p>
         </UnderLine>
       )}
       {info && <StandInfoSheet eyebrow="Belasting" title="Intensiteit" lines={intensityInfo(mix)} onClose={() => setInfo(false)} />}

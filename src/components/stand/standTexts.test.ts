@@ -59,7 +59,7 @@ describe('Je stand, de teksten van de onderdelen', () => {
   it('Intensiteit: elke regel van de legenda heeft een bolletje in de tint van zijn deel van de balk', () => {
     const mix: IntensityMix = {
       sessions: { easy: 6, middle: 2, hard: 1 }, minutes: { easy: 300, middle: 60, hard: 40 }, totalMinutes: 400,
-      measuredSessions: 9, plannedSessions: 0, unit: 'minutes', easyShare: 0.75, easyTooHard: [], total: 9,
+      measuredSessions: 9, plannedSessions: 0, unit: 'minutes', easyShare: 0.75, easyTooHard: [], easyNearLimit: [], total: 9,
     };
     const raw = renderToStaticMarkup(createElement(IntensityMixCard, { mix }));
     expect(raw.match(/rounded-full align-middle/g)).toHaveLength(3);

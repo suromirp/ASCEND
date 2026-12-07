@@ -177,6 +177,16 @@ describe('intensity mix by heart rate', () => {
     expect(mix.easyTooHard).toEqual([{ date: '2026-10-13', name: tpl('tpl_easy_run').name, why: 'hartslag' }]);
   });
 
+  it('net boven zone 2 en licht gevoeld is rond je grens, niet te hard; zonder marge te hard (I-328)', () => {
+    const near = log('tpl_easy_run', '2026-10-13', 40, { rpe: 3, detail: profile([158, 161, 161, 161]) });
+    const mix = intensityMix([near], templates, TODAY, HR);
+    expect(mix.easyTooHard).toEqual([]);
+    expect(mix.easyNearLimit).toEqual([{ date: '2026-10-13', name: tpl('tpl_easy_run').name, marginBpm: 5 }]);
+    const old = intensityMix([near], templates, TODAY, HR, 28, 'heartrate', { marginBpm: 0, weighFeel: true, weighDrift: true });
+    expect(old.easyTooHard).toEqual([{ date: '2026-10-13', name: tpl('tpl_easy_run').name, why: 'hartslag' }]);
+    expect(old.easyNearLimit).toEqual([]);
+  });
+
   it('"naar het plan" gives the old behaviour: one count per training', () => {
     // The code as it was before the minutes came (per training, by what it was meant to be).
     const HARD = new Set(['tpl_hill_intervals', 'tpl_intervals', 'tpl_test_run', 'tpl_race']);

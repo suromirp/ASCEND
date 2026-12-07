@@ -25,6 +25,7 @@ import { locationEnabled } from './locationSetting';
 import { AUTO_BACKUP_ADVICE, AUTO_BACKUP_KEEP_ADVICE, resolveAutoBackup, resolveAutoBackupKeep } from './autoBackup';
 import { resolveFigureSetting } from './figureSettings';
 import { resolveIntensityCounting } from './intensitySettings';
+import { EASY_JUDGE_ADVICE, resolveEasyJudge } from './easyRunVerdict';
 import { resolveHrGapSec } from './hrTime';
 import { resolveMotion } from './motionSettings';
 import { resolveQuoteLanguage } from './quoteSettings';
@@ -326,6 +327,14 @@ const RULES: AdviceRule[] = [
     value: (s) => choiceShort('intensiteit', resolveIntensityCounting(s)),
     reset: () => ({ intensityCounting: undefined }),
   },
+  {
+    id: 'oordeel-marge',
+    differs: (s) => resolveEasyJudge(s).marginBpm !== EASY_JUDGE_ADVICE.marginBpm,
+    value: (s) => choiceShort('oordeelMarge', resolveEasyJudge(s).marginBpm),
+    reset: () => ({ easyJudgeMargin: undefined }),
+  },
+  flag('oordeel-zwaarte', 'easyJudgeFeel'),
+  flag('oordeel-drift', 'easyJudgeDrift'),
 
   // Vandaag en meldingen
   overviewFlag('ochtendcheck', 'morningCheckIn'),
