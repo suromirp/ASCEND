@@ -98,6 +98,21 @@ describe('logSession: het log staat er, ook als een stap erna faalt', () => {
     expect((errors[0] as Error).name).toBe('LogStoredFollowUpFailed');
   });
 
+  it('refresh faalt en de krachtmijlpalen falen pas na de grens: één melding (Warden fase 4)', async () => {
+    let fail!: (e: unknown) => void;
+    const late = new Promise((_, rej) => { fail = rej; });
+    const real = MetaRepo.get.bind(MetaRepo);
+    vi.spyOn(MetaRepo, 'get').mockImplementation(((key: string) => (key === 'strengthMilestones' ? late : real(key))) as typeof MetaRepo.get);
+    const { deps, errors } = makeDeps({ milestonesWithinMs: 50, refresh: () => Promise.reject(new Error('lezen kapot')) });
+    const strength = loose({ templateId: 'kracht-a', type: 'strength', strengthData: [{ exerciseId: 'back-squat', exerciseName: 'Back squat', sets: [{ reps: 5, weightKg: 60 }] }] });
+    expect(await runLogSession(strength, undefined, deps)).toBe(true);
+    expect(errors).toHaveLength(1);
+    fail(new Error('kapot'));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(errors).toHaveLength(1);
+    expect((errors[0] as Error).name).toBe('LogStoredFollowUpFailed');
+  });
+
   it('het schrijven zelf faalt: nee, niets bewaard, de gewone melding', async () => {
     vi.spyOn(SessionLogsRepo, 'add').mockRejectedValue(new Error('vol'));
     const { deps, errors } = makeDeps();

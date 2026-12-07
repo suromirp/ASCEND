@@ -151,42 +151,42 @@ async function writeLog(input: LogSessionInput, opts: LogSessionOpts | undefined
     // kijken en schrijven gaan in één transactie (I-54). Stond er al een log, dan nee zonder iets te schrijven.
     if (!(await SessionLogsRepo.add(log))) return false;
     // Vanaf hier staat het log er: wat nu nog faalt maakt de uitkomst geen nee meer.
-    const followUpFailed = (err: unknown) => reportStorageError(new LogStoredFollowUpFailed(err));
+    // Hooguit één melding per log, ook als een fout pas na de tijdsgrens van de mijlpalen komt (Warden fase 4).
+    let failed = false;
+    const followUpFailed = (err: unknown) => {
+      if (failed) return;
+      failed = true;
+      reportStorageError(new LogStoredFollowUpFailed(err));
+    };
 
     // If this log satisfies the current front-of-ladder milestone on any
     // goal, record the historical moment it was cleared. Progress and logs
     // are read fresh from storage: a copy from the closure would let a log
     // ticked off right after another clear the same milestone twice.
     let clearedTitle: string | undefined;
-    let failed = false;
     try {
       clearedTitle = await recordClearedMilestones(log);
     } catch (err) {
-      failed = true;
       followUpFailed(err);
     }
     // Pijn op een plek wordt een open klacht op Lichaam (I-243); het log blijft zoals het is.
     try {
       await recordPainComplaints(log);
     } catch (err) {
-      if (!failed) followUpFailed(err);
-      failed = true;
+      followUpFailed(err);
     }
 
     // Krachtmijlpalen (fase 4): wat dit log haalde komt bij de afronding; de lijst zelf wordt alleen aangevuld.
     // Met een eigen tijdsgrens: daarna verder zonder regels, het schrijven loopt op de achtergrond af. Een fout of
     // traagheid breekt of vertraagt het afronden nooit.
-    const milestoneLines = await milestoneLinesWithin(recordMilestonesAfter(log), deps.milestonesWithinMs ?? MILESTONES_AFTER_MS, (err) => {
-      if (!failed) followUpFailed(err);
-      failed = true;
-    });
+    const milestoneLines = await milestoneLinesWithin(recordMilestonesAfter(log), deps.milestonesWithinMs ?? MILESTONES_AFTER_MS, followUpFailed);
 
     try {
       await refresh();
     } catch (err) {
       // Het scherm kon niet opnieuw lezen: geen moment na Gedaan over een log dat je nog niet ziet.
       // Hooguit één melding per log.
-      if (!failed) followUpFailed(err);
+      followUpFailed(err);
       return true;
     }
     try {
@@ -230,7 +230,7 @@ async function writeLog(input: LogSessionInput, opts: LogSessionOpts | undefined
       else announceSaved([moment]);
     } catch (err) {
       // Een melding is genoeg: een fout bij de mijlpalen is al gemeld.
-      if (!failed) followUpFailed(err);
+      followUpFailed(err);
     }
     return true;
   } catch (err) {
