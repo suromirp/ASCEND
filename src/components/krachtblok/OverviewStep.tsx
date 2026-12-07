@@ -4,11 +4,13 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CHOICES } from '../../data/settingsChoices';
+import { levelPartsSummaryLine, partRowsIfOn } from '../../engine/levelParts';
 import { NO_CHANGE_LINE } from '../../engine/strengthBlockChange';
 import { strengthBlockView } from '../../engine/strengthBlock';
 import { groupLabel, stepAfter, stepPath } from '../../engine/krachtblokWizard';
 import type { SessionTemplate } from '../../models/training';
 import { useAppData } from '../../state/AppDataContext';
+import { todayISO } from '../../utils/dates';
 import { Eyebrow, Meter, Num, Segmented } from '../ui';
 import { SheetRow, SheetRows } from '../SheetRows';
 import { AskButtons } from './AskButtons';
@@ -24,11 +26,13 @@ const aimWord = (aim: string) => (CHOICES.krachtDoel.options.find((o) => o.value
 
 export function OverviewStep({ w }: { w: Wizard }) {
   const navigate = useNavigate();
-  const { templates, settings } = useAppData();
+  const { templates, settings, sessionLogs } = useAppData();
   const [open, setOpen] = useState<SessionTemplate | undefined>(undefined);
   const [note, setNote] = useState<string | null>(null);
   const draft = w.draft;
   const proposal = w.proposal;
+  // Alleen in de stand Per onderdeel: het niveau achter het doel (fase 4b). In Eén niveau staat er niets.
+  const parts = partRowsIfOn({ settings: settings.strengthModel, logs: sessionLogs, today: todayISO() });
 
   // De trainingen van het voorstel; bij "houden" die van het blok van nu.
   const week = useMemo(() => {
@@ -65,7 +69,7 @@ export function OverviewStep({ w }: { w: Wizard }) {
     >
       <div className="flex flex-col gap-1">
         {fact && <p className="font-display text-xl leading-snug" style={{ color: 'var(--color-ink)' }}>{`${fact.charAt(0).toUpperCase()}${fact.slice(1)}.`}</p>}
-        <p className="text-sm leading-snug" style={DIM}>{`Doel: ${aimWord(draft.aim)}.`}</p>
+        <p className="text-sm leading-snug" style={DIM}>{parts ? `Doel: ${aimWord(draft.aim)}. ${levelPartsSummaryLine(parts)}` : `Doel: ${aimWord(draft.aim)}.`}</p>
       </div>
 
       <div className="flex flex-col gap-2">

@@ -457,6 +457,17 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Je eigen trainingen', text: 'een training die je zelf maakte verandert niet.' },
     ],
   },
+  'forge-niveau-stand': {
+    title: 'Niveau bijhouden',
+    lead: 'Je niveau is er één voor al je krachttraining, tenzij je benen en je bovenlichaam ver uit elkaar liggen.',
+    points: [
+      { head: 'Eén niveau', text: 'het advies. Eén regel voor alles, zoals je het bij de start koos.' },
+      { head: 'Per onderdeel', text: 'Bovenlichaam (rug, borst, schouders, armen) en Benen en bil houden elk hun eigen niveau bij, uit hun eigen trainingen en mijlpalen.' },
+      { head: 'Romp', text: 'heeft geen eigen niveau. Daar verandert het niets.' },
+      { head: 'Terug', text: 'zet je het terug op Eén niveau, dan geldt weer het niveau van daarvoor. Wat je per onderdeel koos blijft bewaard en doet dan niets.' },
+      { head: 'Niet', text: 'een andere stand geldt vanaf je volgende blok en verandert je lopende blok niet.' },
+    ],
+  },
   'forge-niveau': {
     title: 'Krachttraining ervaring',
     lead: 'Je niveau bepaalt met hoeveel sets per week je begint. Het verandert weinig en je kunt altijd terug.',

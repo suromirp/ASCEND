@@ -40,7 +40,8 @@ import { matchTodayProfile, TODAY_PROFILE_SHORT } from './settingsProfiles';
 import { SHOW_WHEN, isRowShown, type RowContext, type SettingsPageId } from '../data/settingsLayout';
 import { ADVICE_SPECS, countDifferences, fromStart } from './settingsDiff';
 import { strengthTrainingOn } from './strengthTraining';
-import { levelEntry, levelLabel } from './strengthLevel';
+import { levelModeLabel } from './levelParts';
+import { levelEntry, levelLabel, resolveLevelMode } from './strengthLevel';
 import { isStrengthTemplateId } from './weekShape';
 import { shelterShort, SHELTER_ADVICE, type TrekShelter } from './trekShelter';
 import { resolveOverviews } from './overviewSettings';
@@ -450,7 +451,7 @@ const rowTitleOf = (id: string): string | undefined => DEFS[id] && (DEFS[id].row
 const countOn = (flags: boolean[]) => flags.filter(Boolean).length;
 // De instellingen van een bundel die Advies of "n aangepast" tellen; elke id staat in dat blad
 // (settingsSummary.test.ts). Niet elke instelling van het blad telt mee.
-export const BUNDLE_MODEL = ['forge-rekent-mee', 'forge-sets', 'forge-vermoeidheid', 'forge-tussen-oefeningen', 'forge-pauze', 'forge-bereik', 'forge-schatting', 'forge-leren', 'forge-plekken', 'forge-sets-per-training', 'forge-benen-sparen', 'forge-minder-nadruk', 'forge-herhalingen-doel', 'forge-niveau'];
+export const BUNDLE_MODEL = ['forge-rekent-mee', 'forge-sets', 'forge-vermoeidheid', 'forge-tussen-oefeningen', 'forge-pauze', 'forge-bereik', 'forge-schatting', 'forge-leren', 'forge-plekken', 'forge-sets-per-training', 'forge-benen-sparen', 'forge-minder-nadruk', 'forge-herhalingen-doel', 'forge-niveau', 'forge-niveau-stand'];
 export const BUNDLE_FILL = ['forge-onderbreking', 'forge-concept', 'forge-rir-vooraf', 'forge-stappen', 'forge-netjes', 'forge-band', 'forge-stapvoorstel', 'forge-doorvoeren', 'forge-schijven', 'forge-opwarmset-later'];
 const adviceOrCount = (ids: string[], s: AppSettings): RowSummary => {
   const n = countDifferences(ids, s);
@@ -717,6 +718,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: forge.fewerPlacesWhenRunning };
     case 'forge-herhalingen-doel':
       return { checked: forge.repsFollowAim };
+    case 'forge-niveau-stand':
+      return { value: levelModeLabel(resolveLevelMode(s.strengthModel?.levelMode)) };
     case 'forge-niveau': {
       // Zonder regel neemt de app het aan uit je trainingen (engine/strengthLevel.ts#assumedLevel); dat staat op het blad.
       const entry = levelEntry(cleanLevelHistory(s.strengthModel?.levelHistory));

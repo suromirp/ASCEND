@@ -9,9 +9,10 @@ import type { SessionLog } from '../models/training';
 import { STRENGTH_EXPERIENCE_CHOICES, type StartStrengthSteps } from './firstPlan';
 import { resolveFigure, type Figure } from './figureSettings';
 import type { StrengthMilestoneRow } from '../models/strengthMilestone';
-import { levelLabel, levelNow, levelProposal, levelReasonLine, proposalText, type LevelProposal, type ProposalText } from './strengthLevel';
+import { partRowsIfOn, type PartRow } from './levelParts';
+import { levelLabel, levelNow, levelProposal, resolveLevelMode, levelReasonLine, proposalText, type LevelProposal, type ProposalText } from './strengthLevel';
 import { milestoneDate } from './strengthMilestones';
-import { cleanLevelHistory, STRENGTH_AIM_ADVICE, withLevelEntry, type LevelEntry, type StrengthSettings } from './strengthSettings';
+import { cleanLevelHistory, STRENGTH_AIM_ADVICE, withLevelEntry, type LevelEntry, type LevelMode, type StrengthSettings } from './strengthSettings';
 
 export const LEVEL_TITLE = 'Je niveau';
 export const LEVEL_LINE = 'Het niveau verandert weinig en je kunt altijd terug.';
@@ -32,6 +33,10 @@ export interface LevelSheetRow {
 
 export interface LevelSheetView {
   level: StrengthLevel;
+  // De stand: één niveau of per onderdeel (fase 4b). Zonder of onbekend: één niveau.
+  mode: LevelMode;
+  // Alleen in de stand Per onderdeel: de twee rijen. In Eén niveau ontbreekt dit veld (E4b.1).
+  parts?: PartRow[];
   // Waar het niveau van nu op rust: een regel (de start, een voorstel, je eigen keuze) of wat de app aanneemt.
   reason: string;
   rows: LevelSheetRow[];
@@ -39,11 +44,14 @@ export interface LevelSheetView {
   when: string;
 }
 
-export function levelSheetView(args: { settings: Pick<StrengthSettings, 'levelHistory'> | undefined; logs: readonly SessionLog[]; today: string }): LevelSheetView {
+export function levelSheetView(args: { settings: Pick<StrengthSettings, 'levelHistory' | 'levelMode'> | undefined; logs: readonly SessionLog[]; today: string }): LevelSheetView {
   const { settings, logs, today } = args;
   const now = levelNow({ levelHistory: cleanLevelHistory(settings?.levelHistory) }, logs, today);
+  const parts = partRowsIfOn({ settings, logs, today });
   return {
     level: now.level,
+    mode: resolveLevelMode(settings?.levelMode),
+    ...(parts ? { parts } : {}),
     reason: levelReasonLine(now, (iso) => milestoneDate(iso, today)),
     rows: STRENGTH_EXPERIENCE_CHOICES.map((c) => ({ level: c.level, label: levelLabel(c.level), note: c.note, selected: c.level === now.level })),
     line: LEVEL_LINE,

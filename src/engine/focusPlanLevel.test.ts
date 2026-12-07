@@ -61,3 +61,37 @@ describe('E4.20: het niveau per groep', () => {
     expect(a.groups.romp).toBe(b.groups.romp);
   });
 });
+
+describe('E4b.9: de vaste regels gaan voor, bij elke combinatie van niveaus', () => {
+  const LEVELS: StrengthLevel[] = ['beginner', 'gevorderd', 'ervaren'];
+  const combos = LEVELS.flatMap((boven) => LEVELS.map((benen) => groupLevelsFor({ boven, benen })));
+
+  it('benen op Ervaren en twee beenzware loopdagen: benen op Meer blijft uit', () => {
+    for (const boven of LEVELS) {
+      const p = plan({ days: 4, minutes: 75, levels: { benen: 'meer' }, legHeavyDays: 2, spareLegs: true, groupLevels: groupLevelsFor({ boven, benen: 'ervaren' }) });
+      expect(p.levels.benen).toBe('normaal');
+      expect(p.refused.some((r) => r.group === 'benen' && r.reason === 'lopen')).toBe(true);
+    }
+  });
+
+  it('benen op Beginner en drie beenzware loopdagen: benen hoogstens 6, zoals altijd', () => {
+    for (const boven of LEVELS) {
+      const p = plan({ days: 4, minutes: 75, levels: { benen: 'meer' }, legHeavyDays: 3, groupLevels: groupLevelsFor({ boven, benen: 'beginner' }) });
+      expect(p.groups.benen ?? 0).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('het aantal plekken is bij geen enkele combinatie hoger dan drie of dan het aantal trainingen min een', () => {
+    for (const aim of ['uiterlijk', 'kracht', 'lopen_bergen', 'fitheid'] as StrengthAim[]) {
+      for (const days of [2, 3, 4, 5]) {
+        for (const minutes of [30, 45, 60, 90]) {
+          for (const groupLevels of combos) {
+            const places = focusPlaces({ aim, days, minutes, levels: {}, groupLevels });
+            expect(places).toBeLessThanOrEqual(3);
+            expect(places).toBeLessThanOrEqual(days - 1);
+          }
+        }
+      }
+    }
+  });
+});
