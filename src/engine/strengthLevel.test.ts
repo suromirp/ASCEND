@@ -210,6 +210,27 @@ describe('het voorstel (E4.11, R30, R31, R33, R36, R37)', () => {
     expect(levelProposal(input(asked, { today: addDays('2026-12-01', 56) }))).toBeUndefined();
   });
 
+  it('een keuze en een mijlpaal op dezelfde dag: het tijdstip beslist, niet de datum (R31, Warden fase 4 punt E)', () => {
+    const at = '2026-12-01T10:00:00.000Z';
+    const self: StrengthSettings = { levelHistory: [{ ...entry('beginner', '2026-12-01', 'zelf'), at }] };
+    const before = [rows[0], { ...rows[1], recordedAt: '2026-12-01T09:00:00.000Z' }];
+    const after = [rows[0], { ...rows[1], recordedAt: '2026-12-01T18:00:00.000Z' }];
+    // Eerder die dag gehaald, daarna zelf Beginner gekozen: geen voorstel.
+    expect(levelProposal(input(self, { rows: before }))).toBeUndefined();
+    // Na je keuze gehaald: wel.
+    expect(levelProposal(input(self, { rows: after }))?.newest.id).toBe('lift:bankdrukken:1|man');
+    // Een oude rij of een oude regel zonder tijdstip: de dag zelf telt, zoals eerst.
+    expect(levelProposal(input(self))?.newest.id).toBe('lift:bankdrukken:1|man');
+    expect(levelProposal(input({ levelHistory: [entry('beginner', '2026-12-01', 'zelf')] }, { rows: before }))?.newest.id).toBe('lift:bankdrukken:1|man');
+    // Een kapot tijdstip telt als geen tijdstip.
+    expect(levelProposal(input({ levelHistory: [{ ...entry('beginner', '2026-12-01', 'zelf'), at: 'gisteren' }] }, { rows: before }))?.newest.id).toBe('lift:bankdrukken:1|man');
+  });
+
+  it('het tijdstip van een regel blijft bewaard bij het lezen; een kapot tijdstip valt weg', () => {
+    const at = '2026-12-01T10:00:00.000Z';
+    expect(normalizeStrengthSettings({ levelHistory: [{ ...entry('beginner', '2026-12-01'), at }, { ...entry('gevorderd', '2026-12-02'), at: 5 }] })?.levelHistory).toEqual([{ ...entry('beginner', '2026-12-01'), at }, entry('gevorderd', '2026-12-02')]);
+  });
+
   it('na een import met veel oude mijlpalen: hoogstens één voorstel (R36)', () => {
     const old = [row('lift:squat:1|man', '2025-01-01'), row('lift:bankdrukken:1|man', '2025-02-01'), row('lift:roeien:1|man', '2025-03-01'), row('volhouden:50', '2025-04-01')];
     const p = levelProposal(input(beginner, { rows: old }));

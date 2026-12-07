@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { StrengthMilestoneRow } from '../models/strengthMilestone';
 import type { FirstPlanSetup } from './firstPlan';
 import {
-  LEVEL_LINE, LEVEL_SAVE_FAILED, LEVEL_TITLE, LEVEL_WHEN, PROPOSAL_ROW_TITLE, PROPOSAL_SAVE_FAILED,
+  LEVEL_LINE, LEVEL_SAVE_FAILED, LEVEL_SAVE_SLOW, LEVEL_TITLE, LEVEL_WHEN, PROPOSAL_ROW_TITLE, PROPOSAL_SAVE_FAILED,
   levelProposalView, levelSheetView, levelStepLine, proposalMilestoneLine, startStrengthSteps, withStartLevel,
 } from './levelSheet';
 import { startSettingsPatch } from './startPlanSettings';
@@ -31,7 +31,7 @@ describe('blad Je niveau', () => {
 
   it('alle zinnen houden zich aan de stem: geen level, rang, punten, je max of gedachtestreepjes', () => {
     const v = levelSheetView({ settings: undefined, logs: [], today: TODAY });
-    const texts = [LEVEL_TITLE, LEVEL_LINE, LEVEL_WHEN, LEVEL_SAVE_FAILED, PROPOSAL_ROW_TITLE, PROPOSAL_SAVE_FAILED, v.reason, levelStepLine('ervaren'), ...v.rows.flatMap((r) => [r.label, r.note])];
+    const texts = [LEVEL_TITLE, LEVEL_LINE, LEVEL_WHEN, LEVEL_SAVE_FAILED, LEVEL_SAVE_SLOW, PROPOSAL_ROW_TITLE, PROPOSAL_SAVE_FAILED, v.reason, levelStepLine('ervaren'), ...v.rows.flatMap((r) => [r.label, r.note])];
     for (const t of texts) {
       expect(t, t).not.toMatch(/\b(level|rang|punten)\b|je max/i);
       expect(t, t).not.toMatch(/[–—]/);
@@ -54,19 +54,19 @@ describe('de start', () => {
     expect(withStartLevel({ levelHistory: old } as never, undefined)).toBeUndefined();
   });
 
-  it('startSettingsPatch schrijft het niveau alleen met een antwoord', () => {
+  it('startSettingsPatch geeft nooit het krachtmodel mee, ook niet met een antwoord (Warden fase 4, punt C)', () => {
     const base = { settings: { figure: 'vrouw' } } as unknown as FirstPlanSetup;
-    expect(startSettingsPatch(base, undefined)).not.toHaveProperty('strengthModel');
-    expect(startSettingsPatch(base, undefined)).toMatchObject({ figure: 'vrouw' });
+    expect(startSettingsPatch(base)).not.toHaveProperty('strengthModel');
+    expect(startSettingsPatch(base)).toMatchObject({ figure: 'vrouw' });
     const asked = { ...base, levelEntry: entry('ervaren', TODAY) } as FirstPlanSetup;
-    expect(startSettingsPatch(asked, undefined).strengthModel?.levelHistory).toEqual([entry('ervaren', TODAY)]);
+    expect(startSettingsPatch(asked)).not.toHaveProperty('strengthModel');
   });
 
   it('de marathonvelden gaan alleen mee met een afstand', () => {
     const base = { settings: { marathonRaceType: undefined, marathonTargetDate: '2027-04-01' } } as unknown as FirstPlanSetup;
-    expect(startSettingsPatch(base, undefined)).not.toHaveProperty('marathonTargetDate');
+    expect(startSettingsPatch(base)).not.toHaveProperty('marathonTargetDate');
     const withRace = { settings: { marathonRaceType: 'marathon', marathonTargetDate: '2027-04-01' } } as unknown as FirstPlanSetup;
-    expect(startSettingsPatch(withRace, undefined)).toMatchObject({ marathonRaceType: 'marathon', marathonTargetDate: '2027-04-01' });
+    expect(startSettingsPatch(withRace)).toMatchObject({ marathonRaceType: 'marathon', marathonTargetDate: '2027-04-01' });
   });
 });
 

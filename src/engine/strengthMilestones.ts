@@ -82,14 +82,28 @@ function entriesOf(log: Log): Entry[] {
 // Je lichaamsgewicht op een dag: de laatste weging op of voor die dag, anders de eerste erna. Undefined zonder
 // enige weging. Niet begrensd; liftNeedKg rekent met hoogstens 113.
 export function bodyKgOn(date: string, weights: readonly WeightEntry[]): number | undefined {
-  let before: WeightEntry | undefined;
-  let after: WeightEntry | undefined;
-  for (const w of weights) {
-    if (!w || typeof w.kg !== 'number' || !(w.kg > 0) || typeof w.date !== 'string') continue;
-    if (w.date <= date) { if (!before || w.date >= before.date) before = w; }
-    else if (!after || w.date < after.date) after = w;
-  }
-  return (before ?? after)?.kg;
+  return weightLookup(weights)(date);
+}
+
+// Dezelfde regel als bodyKgOn, maar één keer sorteren en dan binair zoeken (Warden fase 4: de oude lus liep voor elke
+// training, oefening en trede alle wegingen langs). Bij dezelfde dag geldt de laatste in de lijst; de sortering is
+// stabiel, dus dat blijft zo.
+export function weightLookup(weights: readonly WeightEntry[]): (date: string) => number | undefined {
+  const sorted = weights
+    .filter((w) => !!w && typeof w.kg === 'number' && w.kg > 0 && typeof w.date === 'string')
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return (date) => {
+    if (sorted.length === 0) return undefined;
+    // De eerste index met een dag na `date`.
+    let lo = 0;
+    let hi = sorted.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (sorted[mid].date <= date) lo = mid + 1;
+      else hi = mid;
+    }
+    return (lo > 0 ? sorted[lo - 1] : sorted[0]).kg;
+  };
 }
 
 // Het gewicht waarmee een trede rekent: hoogstens 113 kg (E4.7).
@@ -119,14 +133,13 @@ export const liftNeedKg = (lift: LiftMilestone, figure: Figure, step: number, bo
 interface Hit { log: Log; weightKg?: number; reps: number; bodyKg?: number }
 
 // De beste set van een training voor een trede, of undefined.
-function liftHit(log: Log, lift: LiftMilestone, figure: Figure, step: number, weights: readonly WeightEntry[]): Hit | undefined {
-  const sets = entriesOf(log).filter((e) => lift.exerciseIds.includes(e.key)).flatMap((e) => e.sets.filter(repSet));
+function liftHit(log: Log, entries: readonly Entry[], lift: LiftMilestone, figure: Figure, step: number, body: number | undefined): Hit | undefined {
+  const sets = entries.filter((e) => lift.exerciseIds.includes(e.key)).flatMap((e) => e.sets.filter(repSet));
   if (lift.measure === 'reps') {
     const need = lift.steps[figure][step - 1];
     const best = sets.filter((s) => s.reps >= need).sort((a, b) => b.reps - a.reps)[0];
     return best ? { log, reps: best.reps, ...(best.weightKg ? { weightKg: best.weightKg } : {}) } : undefined;
   }
-  const body = bodyKgOn(log.completedDate, weights);
   if (body === undefined) return undefined;
   const need = liftNeedKg(lift, figure, step, body);
   const best = sets
@@ -166,10 +179,15 @@ export interface ExerciseProgress {
 // Alle oefeningen met gewicht (ook toestellen, niet eigen gewicht of hulp) en per training je zwaarste werkset
 // voor minstens 5 herhalingen.
 export function exerciseProgress(logs: readonly Log[], today: string): ExerciseProgress[] {
+  return progressOf(strengthTrainings(logs, today), entriesOf);
+}
+
+// Hetzelfde voor trainingen die al gekozen zijn, met de oefeningen per log uit een cache van de aanroeper.
+function progressOf(trainings: readonly Log[], entries: (log: Log) => Entry[]): ExerciseProgress[] {
   const map = new Map<string, ExerciseProgress>();
-  for (const log of strengthTrainings(logs, today)) {
+  for (const log of trainings) {
     const best = new Map<string, { kg: number; reps: number; entry: Entry }>();
-    for (const e of entriesOf(log)) {
+    for (const e of entries(log)) {
       if (e.resistance === 'bodyweight' || e.resistance === 'assisted_bodyweight') continue;
       for (const s of e.sets) {
         if (!repSet(s) || s.reps < MILESTONE_REPS || typeof s.weightKg !== 'number' || !(s.weightKg > 0)) continue;
@@ -215,11 +233,20 @@ export function reachedMilestones(input: MilestoneInput): StrengthMilestoneRow[]
   const { logs, weights, figure, today } = input;
   const trainings = strengthTrainings(logs, today);
   const rows: StrengthMilestoneRow[] = [];
+  // Per training één keer de oefeningen en het lichaamsgewicht, niet voor elke trede opnieuw.
+  const entryCache = new Map<Log, Entry[]>();
+  const entries = (log: Log): Entry[] => {
+    let e = entryCache.get(log);
+    if (!e) { e = entriesOf(log); entryCache.set(log, e); }
+    return e;
+  };
 
   if (figure) {
+    const bodyOn = weightLookup(weights);
+    const bodies = trainings.map((log) => bodyOn(log.completedDate));
     for (const lift of LIFT_MILESTONES) {
       for (const step of [1, 2, 3]) {
-        const hits = trainings.map((log) => liftHit(log, lift, figure, step, weights)).filter((h): h is Hit => !!h);
+        const hits = trainings.map((log, i) => liftHit(log, entries(log), lift, figure, step, bodies[i])).filter((h): h is Hit => !!h);
         const second = secondHit(hits);
         if (!second) continue;
         const milestoneId = liftMilestoneId(lift.id, step);
@@ -240,7 +267,7 @@ export function reachedMilestones(input: MilestoneInput): StrengthMilestoneRow[]
   const block = firstFinishedBlock(input.blocks ?? [], trainings, today);
   if (block) rows.push({ id: 'volhouden:blok', milestoneId: 'volhouden:blok', clearedDate: block.completedDate, sourceSessionLogId: block.id });
 
-  for (const p of exerciseProgress(trainings, today)) {
+  for (const p of progressOf(trainings, entries)) {
     if (p.startKg === undefined || p.goalKg === undefined) continue;
     const goal = p.goalKg;
     const hits: Hit[] = p.sessions.slice(PROGRESS_START_SESSIONS).filter((s) => s.kg + EPS >= goal).map((s) => ({ log: s.log, weightKg: s.kg, reps: s.reps }));

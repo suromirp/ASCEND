@@ -32,6 +32,9 @@ export interface StrengthMilestoneRow {
   exerciseKey?: string;
   exerciseName?: string;
   startKg?: number;
+  // Wanneer de rij in de lijst kwam (ISO-tijdstip). Optioneel: oudere rijen hebben het niet. Alleen gebruikt om een
+  // mijlpaal en een keuze op dezelfde dag op volgorde te zetten (engine/strengthLevel.ts#levelProposal, R31).
+  recordedAt?: string;
   // Velden van een nieuwere versie blijven bij het terugschrijven staan.
   [extra: string]: unknown;
 }

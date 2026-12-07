@@ -8,7 +8,7 @@
 
 import { MetaRepo } from './database';
 import { readStrengthMilestoneStore } from './migrationsStrengthMilestones';
-import { newMilestoneRows, type MilestoneInput } from '../engine/strengthMilestones';
+import { reachedMilestones, type MilestoneInput } from '../engine/strengthMilestones';
 import type { StrengthMilestoneRow, StrengthMilestoneStore } from '../models/strengthMilestone';
 
 export const STRENGTH_MILESTONES_KEY = 'strengthMilestones';
@@ -42,19 +42,29 @@ export interface RecordedMilestones {
 }
 
 // Wat de logs nu halen en nog niet in de lijst staat, als rij erbij. Schrijft alleen als er iets bij komt.
-export async function recordStrengthMilestones(input: MilestoneInput, meta: StrengthMilestonesMeta = metaRepo): Promise<RecordedMilestones> {
+// De rijen worden één keer berekend, buiten de transactie (reachedMilestones is deterministisch: dezelfde invoer geeft
+// dezelfde ids). Binnen de transactie wordt alleen gefilterd op ids die er dan al staan, ook na een import tussendoor.
+// Een nieuwe rij krijgt `recordedAt`: wanneer hij in de lijst kwam (R31, een keuze op dezelfde dag).
+export async function recordStrengthMilestones(input: MilestoneInput, meta: StrengthMilestonesMeta = metaRepo, now: () => string = () => new Date().toISOString()): Promise<RecordedMilestones> {
+  const reached = reachedMilestones(input);
   return serial(async () => {
-    // Eerst buiten de transactie kijken of er iets bij komt; zo schrijft een gewone afronding zonder mijlpaal niets.
+    // Eerst kijken of er iets bij komt; zo schrijft een gewone afronding zonder mijlpaal niets.
     const before = await loadStrengthMilestones(meta);
-    if (newMilestoneRows(before.rows, input).length === 0) return { store: before, added: [] };
+    if (notIn(before.rows, reached).length === 0) return { store: before, added: [] };
     let result: RecordedMilestones = { store: before, added: [] };
     await meta.update(STRENGTH_MILESTONES_KEY, (stored) => {
       // Wat er nu echt staat, ook als een import er net rijen bij zette; alleen erbij.
       const store = readStrengthMilestoneStore(stored);
-      const added = newMilestoneRows(store.rows, input);
+      const at = now();
+      const added = notIn(store.rows, reached).map((r) => ({ ...r, recordedAt: at }));
       result = { store: { rows: [...store.rows, ...added] }, added };
       return added.length > 0 ? result.store : stored;
     });
     return result;
   });
+}
+
+function notIn(stored: readonly StrengthMilestoneRow[], reached: readonly StrengthMilestoneRow[]): StrengthMilestoneRow[] {
+  const have = new Set(stored.map((r) => r.id));
+  return reached.filter((r) => !have.has(r.id));
 }

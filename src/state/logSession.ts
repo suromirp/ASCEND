@@ -7,7 +7,7 @@ import { complaintsFromLog } from '../engine/painComplaint';
 import { PlannedSessionsRepo, ProgramsRepo, SessionTemplatesRepo, SessionLogsRepo, SettingsRepo, MetaRepo, InjuryNotesRepo, type AppSettings } from '../storage/database';
 import { isRestLog, type SavedMoment } from '../engine/savedMoments';
 import { recordClearedMilestones } from '../storage/milestoneClearing';
-import { recordMilestonesAfter } from '../storage/strengthMilestonesRun';
+import { MILESTONES_AFTER_MS, milestoneLinesWithin, recordMilestonesAfter } from '../storage/strengthMilestonesRun';
 import { LogStoredFollowUpFailed } from '../storage/storageError';
 import { todayISO } from '../utils/dates';
 import { makeId } from '../utils/id';
@@ -33,6 +33,8 @@ export interface LogSessionDeps {
   reportStorageError: (err: unknown) => void;
   refresh: () => Promise<void>;
   announceSaved: (batch: SavedMoment[]) => void;
+  // Hoe lang Gedaan op de krachtmijlpalen wacht; alleen de tests geven een kortere tijd.
+  milestonesWithinMs?: number;
 }
 
 // Een losse training die nog onderweg is: een tweede tik met precies dezelfde invulling wacht op de eerste
@@ -172,13 +174,12 @@ async function writeLog(input: LogSessionInput, opts: LogSessionOpts | undefined
     }
 
     // Krachtmijlpalen (fase 4): wat dit log haalde komt bij de afronding; de lijst zelf wordt alleen aangevuld.
-    let milestoneLines: string[] = [];
-    try {
-      milestoneLines = await recordMilestonesAfter(log);
-    } catch (err) {
+    // Met een eigen tijdsgrens: daarna verder zonder regels, het schrijven loopt op de achtergrond af. Een fout of
+    // traagheid breekt of vertraagt het afronden nooit.
+    const milestoneLines = await milestoneLinesWithin(recordMilestonesAfter(log), deps.milestonesWithinMs ?? MILESTONES_AFTER_MS, (err) => {
       if (!failed) followUpFailed(err);
       failed = true;
-    }
+    });
 
     try {
       await refresh();

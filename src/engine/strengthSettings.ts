@@ -435,7 +435,13 @@ export interface LevelEntry {
   reason?: string;
   // Alleen in de stand Per onderdeel: `boven` of `benen`. Een regel met `part` telt in de stand Eén niveau niet.
   part?: StrengthPart;
+  // Wanneer de regel geschreven werd (ISO-tijdstip, storage/strengthLevelWrite.ts). Optioneel: oudere regels hebben
+  // het niet. Zet een mijlpaal en een keuze op dezelfde dag op volgorde (R31).
+  at?: string;
 }
+
+// Een ISO-tijdstip zoals de app het schrijft (new Date().toISOString()), anders undefined.
+export const isoMoment = (v: unknown): string | undefined => (typeof v === 'string' && v.length <= 40 && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v) && Number.isFinite(Date.parse(v)) ? v : undefined);
 
 export interface ResolvedStrengthSettings {
   enabled: boolean;
@@ -744,7 +750,8 @@ function intactLevelEntry(raw: unknown): LevelEntry | undefined {
   if (!level || !source) return undefined;
   if (raw.part !== undefined && raw.part !== 'boven' && raw.part !== 'benen') return undefined;
   if (raw.reason !== undefined && (typeof raw.reason !== 'string' || raw.reason.length > LEVEL_REASON_MAX)) return undefined;
-  return { level, from: raw.from, source, ...(typeof raw.reason === 'string' ? { reason: raw.reason } : {}), ...(raw.part ? { part: raw.part as StrengthPart } : {}) };
+  const at = isoMoment(raw.at);
+  return { level, from: raw.from, source, ...(typeof raw.reason === 'string' ? { reason: raw.reason } : {}), ...(raw.part ? { part: raw.part as StrengthPart } : {}), ...(at ? { at } : {}) };
 }
 
 // Wat een back-up van levelHistory bewaart: alle regels die niet kapot zijn, in hun eigen volgorde.

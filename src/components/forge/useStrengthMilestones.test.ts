@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { StrengthMilestoneRow } from '../../models/strengthMilestone';
 import { DEFAULT_SETTINGS } from '../../storage/databaseSettings';
-import { useStrengthMilestones } from './useStrengthMilestones';
+import { forgetSharedMilestoneRows, useStrengthMilestones } from './useStrengthMilestones';
 
 const row: StrengthMilestoneRow = { id: 'volhouden:10', milestoneId: 'volhouden:10', clearedDate: '2026-12-03', sourceSessionLogId: 'l1' };
 const store = vi.hoisted(() => ({ record: 'ok' as 'ok' | 'fail', load: 'ok' as 'ok' | 'fail', recordCalls: 0 }));
@@ -28,12 +28,20 @@ vi.mock('../../state/AppDataContext', () => ({ useAppData: () => APP.value }));
 
 describe('useStrengthMilestones', () => {
   beforeEach(() => {
-    APP.value = { sessionLogs: [], settings: DEFAULT_SETTINGS, strengthProgramStrategies: [], loading: false }; store.record = 'ok'; store.load = 'ok'; store.recordCalls = 0; });
+    APP.value = { sessionLogs: [], settings: DEFAULT_SETTINGS, strengthProgramStrategies: [], loading: false }; store.record = 'ok'; store.load = 'ok'; store.recordCalls = 0; forgetSharedMilestoneRows(); });
 
   it('geeft de rijen na het bijwerken', async () => {
     const { result } = renderHook(() => useStrengthMilestones());
     expect(result.current.state.phase).toBe('loading');
     await waitFor(() => expect(result.current.state).toEqual({ phase: 'ready', rows: [row] }));
+  });
+
+  it('twee schermen met dezelfde gegevens rekenen één keer (de rij Mijlpalen en het voorstel op Forge)', async () => {
+    const one = renderHook(() => useStrengthMilestones());
+    const two = renderHook(() => useStrengthMilestones());
+    await waitFor(() => expect(one.result.current.state.phase).toBe('ready'));
+    await waitFor(() => expect(two.result.current.state.phase).toBe('ready'));
+    expect(store.recordCalls).toBe(1);
   });
 
   it('valt terug op lezen als bijwerken mislukt', async () => {

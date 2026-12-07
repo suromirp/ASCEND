@@ -19,7 +19,7 @@ import type { StrengthMilestoneRow } from '../models/strengthMilestone';
 import type { SessionLog } from '../models/training';
 import type { Figure } from './figureSettings';
 import { doneLine, exerciseProgress, parseMilestoneId, partOfRow, strengthTrainings } from './strengthMilestones';
-import { withLevelAsked, withLevelEntry, type LevelEntry, type LevelMode, type StrengthAim, type StrengthSettings } from './strengthSettings';
+import { isoMoment, withLevelAsked, withLevelEntry, type LevelEntry, type LevelMode, type StrengthAim, type StrengthSettings } from './strengthSettings';
 import { addDays, daysBetween } from '../utils/dates';
 import { formatNumberNL } from '../utils/number';
 
@@ -236,10 +236,20 @@ export function levelProposal(input: ProposalInput): LevelProposal | undefined {
     if (LEVEL_RANK[reach.level] <= LEVEL_RANK[now.level]) continue;
     // De laatste keer dat je zelf iets zei over dit niveau: een regel (van de start, een voorstel of je eigen keuze)
     // of Liever niet. Daarna moet er een mijlpaal bij gekomen zijn.
-    const lastEntry = maxDate(history.filter((e) => e.part === undefined || e.part === part).map((e) => e.from));
+    const mine = history.filter((e) => e.part === undefined || e.part === part);
+    const lastEntry = maxDate(mine.map((e) => e.from));
     const cutoff = maxDate([lastEntry, lastAsked]);
+    // Op de dag van je laatste regel beslist het tijdstip als beide er een hebben (Warden fase 4, punt E): een
+    // mijlpaal die eerder die dag in de lijst kwam, was er al toen je koos. Zonder tijdstip telt de dag zelf, zoals eerst.
+    const entryAt = lastEntry === cutoff ? maxDate(mine.filter((e) => e.from === lastEntry).map((e) => isoMoment(e.at))) : undefined;
+    const afterCutoff = (r: StrengthMilestoneRow): boolean => {
+      if (!cutoff || r.clearedDate > cutoff) return true;
+      if (r.clearedDate < cutoff) return false;
+      const rowAt = isoMoment(r.recordedAt);
+      return !entryAt || !rowAt || Date.parse(rowAt) > Date.parse(entryAt);
+    };
     const fresh = rows
-      .filter((r) => rowCountsFor(r, reach.level, figure, part) && !used.has(r.id) && (!cutoff || r.clearedDate >= cutoff))
+      .filter((r) => rowCountsFor(r, reach.level, figure, part) && !used.has(r.id) && afterCutoff(r))
       .sort(byDate);
     if (fresh.length === 0) continue;
     const latest = fresh[fresh.length - 1];

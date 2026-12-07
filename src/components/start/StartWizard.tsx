@@ -8,7 +8,8 @@ import { buildFirstPlan, defaultAnswers, isDirectionKind, kindOfExistingGoals, G
 import { adviceDays, maxDaysWithoutStrength, MAX_DAYS, MIN_DAYS, type StartGoalKind } from '../../engine/weekShape';
 import { startStrengthSteps } from '../../engine/levelSheet';
 import { startSettingsPatch } from '../../engine/startPlanSettings';
-import type { Figure } from '../../engine/figureSettings';
+import { resolveFigure, type Figure } from '../../engine/figureSettings';
+import { writeStartLevel } from '../../storage/strengthLevelWrite';
 import type { StrengthLevel } from '../../data/goalGrowth';
 import { addDays, todayISO } from '../../utils/dates';
 import { haptics } from '../../utils/haptics';
@@ -24,7 +25,7 @@ const EXPLANATION = 'Je doel of richting, je dagen en je keuze voor krachttraini
 const DAY_LABELS = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag', 'Zondag'];
 
 export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAnswers; onAnswers: (next: StartAnswers) => void; onClose: () => void }) {
-  const { templates, planHorizonChange, trainingGoals, goalMilestones, sessionLogs, settings: stored } = useAppData();
+  const { templates, planHorizonChange, trainingGoals, goalMilestones, sessionLogs, settings: stored, updateSettings } = useAppData();
   const hasGoal = trainingGoals.some((g) => g.status !== 'archived');
   const existing = useMemo(() => (hasGoal ? { kind: kindOfExistingGoals(trainingGoals, goalMilestones) } : undefined), [hasGoal, trainingGoals, goalMilestones]);
   const horizon = useHorizonChange();
@@ -49,7 +50,8 @@ export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAns
   const advice = adviceDays(existing?.kind ?? answers.goal);
 
   async function makePlan(close: () => void, withAnswers: StartAnswers = answers) {
-    const setup = buildFirstPlan(withAnswers, templates, today, undefined, existing, { logs: sessionLogs, beginnerStart: stored.beginnerStart });
+    const setup = buildFirstPlan(withAnswers, templates, today, undefined, existing, { logs: sessionLogs, beginnerStart: stored.beginnerStart, figureSource: resolveFigure(stored).source });
+    const level = setup.levelEntry;
     await horizon.propose(
       () => planHorizonChange({
         title: setup.title,
@@ -59,11 +61,17 @@ export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAns
         notes: setup.lines,
         program: setup.program,
         goals: setup.goals,
-        settings: startSettingsPatch(setup, stored.strengthModel),
+        settings: startSettingsPatch(setup),
         firstPlan: { milestones: setup.milestones, strategy: setup.strategy, allowedDays: setup.allowedDays, restDay: setup.settings.restDay, text: setup.text },
       }),
-      { eyebrow: 'Je eerste week', notesTitle: 'Wat je koos', ask: 'always', alwaysAsk: true, declined: 'Er is niets ingepland.', onStored: close, onDeclined: close },
+      { eyebrow: 'Je eerste week', notesTitle: 'Wat je koos', ask: 'always', alwaysAsk: true, declined: 'Er is niets ingepland.', onStored: () => { if (level) saveStartLevel(level); close(); }, onDeclined: close },
     );
+  }
+
+  // Je niveau na Akkoord apart, vers gelezen en alleen erbij (Warden fase 4, punt C). Het voorstel staat dan al; lukt
+  // dit niet, dan neemt de app het niveau aan uit je trainingen en kun je het kiezen in het blad Je niveau.
+  function saveStartLevel(entry: NonNullable<ReturnType<typeof buildFirstPlan>['levelEntry']>) {
+    void writeStartLevel(entry).then(() => updateSettings({})).catch((err: unknown) => console.warn('Je niveau van de start kon niet worden bewaard:', err));
   }
 
   const last = index === steps.length - 1;

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { GoalMilestonesRepo, PlannedSessionsRepo, SessionLogsRepo, SettingsRepo, wipeAllData } from '../storage/database';
+import { GoalMilestonesRepo, MetaRepo, PlannedSessionsRepo, SessionLogsRepo, SettingsRepo, wipeAllData } from '../storage/database';
 import { runLogSession, settleLogOutcome, LogNotSaved, type LogSessionDeps } from './logSession';
 import type { LogSessionInput } from './appDataTypes';
 import type { SavedMoment } from '../engine/savedMoments';
@@ -61,6 +61,41 @@ describe('logSession: het log staat er, ook als een stap erna faalt', () => {
     expect(errors).toHaveLength(1);
     expect((errors[0] as Error).name).toBe('LogStoredFollowUpFailed');
     expect(announced).toHaveLength(1);
+  });
+
+  it('de krachtmijlpalen hangen: Gedaan komt op tijd terug, zonder mijlpaalregels en zonder melding (Warden fase 4)', async () => {
+    const real = MetaRepo.get.bind(MetaRepo);
+    let release!: (v: unknown) => void;
+    const hang = new Promise((r) => { release = r; });
+    vi.spyOn(MetaRepo, 'get').mockImplementation(((key: string) => (key === 'strengthMilestones' ? hang : real(key))) as typeof MetaRepo.get);
+    const { deps, errors, announced } = makeDeps({ milestonesWithinMs: 50 });
+    const strength = loose({ templateId: 'kracht-a', type: 'strength', strengthData: [{ exerciseId: 'back-squat', exerciseName: 'Back squat', sets: [{ reps: 5, weightKg: 60 }] }] });
+    const t0 = performance.now();
+    expect(await runLogSession(strength, undefined, deps)).toBe(true);
+    expect(performance.now() - t0).toBeLessThan(1500);
+    expect(await SessionLogsRepo.getAll()).toHaveLength(1);
+    expect(announced).toHaveLength(1);
+    expect(announced[0][0].milestoneLines ?? []).toEqual([]);
+    expect(errors).toEqual([]);
+    // Het schrijven loopt daarna op de achtergrond af, zonder fout.
+    release(undefined);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(errors).toEqual([]);
+  });
+
+  it('de krachtmijlpalen falen pas na de grens: de fout komt apart, het log en het moment staan', async () => {
+    let fail!: (e: unknown) => void;
+    const late = new Promise((_, rej) => { fail = rej; });
+    const real = MetaRepo.get.bind(MetaRepo);
+    vi.spyOn(MetaRepo, 'get').mockImplementation(((key: string) => (key === 'strengthMilestones' ? late : real(key))) as typeof MetaRepo.get);
+    const { deps, errors, announced } = makeDeps({ milestonesWithinMs: 50 });
+    const strength = loose({ templateId: 'kracht-a', type: 'strength', strengthData: [{ exerciseId: 'back-squat', exerciseName: 'Back squat', sets: [{ reps: 5, weightKg: 60 }] }] });
+    expect(await runLogSession(strength, undefined, deps)).toBe(true);
+    expect(announced).toHaveLength(1);
+    fail(new Error('kapot'));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(errors).toHaveLength(1);
+    expect((errors[0] as Error).name).toBe('LogStoredFollowUpFailed');
   });
 
   it('het schrijven zelf faalt: nee, niets bewaard, de gewone melding', async () => {

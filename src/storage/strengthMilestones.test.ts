@@ -80,6 +80,17 @@ describe('recordStrengthMilestones: alleen toevoegen', () => {
     expect(meta.writes).toBe(1);
   });
 
+  it('een nieuwe rij krijgt recordedAt; een rij die er al stond houdt zijn eigen (R31)', async () => {
+    const meta = memoryMeta();
+    const logs = [squat('l1', '2026-11-01', 80), squat('l2', '2026-11-08', 80)];
+    const first = await recordStrengthMilestones(input(logs), meta, () => '2026-11-08T18:00:00.000Z');
+    expect(first.added.every((r) => r.recordedAt === '2026-11-08T18:00:00.000Z')).toBe(true);
+    const more = [...logs, squat('l3', '2026-11-20', 100), squat('l4', '2026-11-27', 100)];
+    const second = await recordStrengthMilestones(input(more), meta, () => '2026-11-27T18:00:00.000Z');
+    expect(second.store.rows.find((r) => r.id === 'lift:squat:1|man')?.recordedAt).toBe('2026-11-08T18:00:00.000Z');
+    expect(second.added.every((r) => r.recordedAt === '2026-11-27T18:00:00.000Z')).toBe(true);
+  });
+
   it('gehaald blijft gehaald: zonder logs of met ander gewicht blijft de lijst (E4.9)', async () => {
     const meta = memoryMeta();
     const logs = [squat('l1', '2026-11-01', 80), squat('l2', '2026-11-08', 80)];

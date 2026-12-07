@@ -3,24 +3,23 @@
 // niets aan het niveau en zet alleen de dag van het antwoord vast, zodat het niet terugkomt op dezelfde mijlpalen.
 // Het plant niets: een hoger niveau geldt vanaf je volgende blok.
 import { useMemo, useState } from 'react';
-import { levelProposalView, LEVEL_SAVE_MS, proposalMilestoneLine, PROPOSAL_ROW_TITLE, PROPOSAL_SAVE_FAILED } from '../../engine/levelSheet';
+import { levelProposalView, LEVEL_SAVE_SLOW, proposalMilestoneLine, PROPOSAL_ROW_TITLE, PROPOSAL_SAVE_FAILED } from '../../engine/levelSheet';
 import { resolveFigure } from '../../engine/figureSettings';
 import { acceptLevelProposal, declineLevelProposal } from '../../engine/strengthLevel';
 import { milestoneFigure } from '../../engine/strengthMilestones';
 import { useAppData } from '../../state/AppDataContext';
 import { formatDateNL, todayISO } from '../../utils/dates';
-import { withTimeout } from '../../utils/withTimeout';
 import { AskButtons } from '../krachtblok/AskButtons';
 import { SheetRow, SheetRows } from '../SheetRows';
 import { Sheet } from '../settings/Sheet';
+import { useLevelWrite } from './useLevelWrite';
 import { useStrengthMilestones } from './useStrengthMilestones';
 
 export function LevelProposalEntry() {
-  const { settings, sessionLogs, updateSettings } = useAppData();
+  const { settings, sessionLogs } = useAppData();
   const { state } = useStrengthMilestones();
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const { busy, problem, write } = useLevelWrite();
   const today = todayISO();
   const rows = state.phase === 'ready' ? state.rows : undefined;
   const view = useMemo(
@@ -30,19 +29,11 @@ export function LevelProposalEntry() {
   if (!view) return null;
   const { proposal, text } = view;
 
-  async function answer(yes: boolean, close: () => void) {
+  // Vers gelezen en alleen erbij (storage/strengthLevelWrite.ts): Akkoord een regel, Liever niet een dag in levelAsked.
+  function answer(yes: boolean, close: () => void) {
     if (busy) return;
-    setBusy(true);
-    setFailed(false);
-    try {
-      const next = yes ? acceptLevelProposal(settings.strengthModel, proposal, todayISO()) : declineLevelProposal(settings.strengthModel, proposal, todayISO());
-      await withTimeout(updateSettings({ strengthModel: next }), LEVEL_SAVE_MS);
-      close();
-    } catch {
-      setFailed(true);
-    } finally {
-      setBusy(false);
-    }
+    const day = todayISO();
+    void write((model) => (yes ? acceptLevelProposal(model, proposal, day) : declineLevelProposal(model, proposal, day)), close);
   }
 
   return (
@@ -61,8 +52,9 @@ export function LevelProposalEntry() {
               </ul>
               <p className="st-hint">{text.when}</p>
               {busy && <p className="st-hint" role="status">Even opslaan…</p>}
-              {failed && <p className="st-hint warn" role="alert">{PROPOSAL_SAVE_FAILED}</p>}
-              <AskButtons onNo={() => void answer(false, close)} onYes={() => void answer(true, close)} busy={busy} />
+              {problem === 'failed' && <p className="st-hint warn" role="alert">{PROPOSAL_SAVE_FAILED}</p>}
+              {problem === 'slow' && <p className="st-hint" role="status">{LEVEL_SAVE_SLOW}</p>}
+              <AskButtons onNo={() => answer(false, close)} onYes={() => answer(true, close)} busy={busy} />
             </>
           )}
         </Sheet>
