@@ -5792,6 +5792,13 @@
     "docs/beslissingen/2026-12-05-krachtblok-fase-2-invulling.md"
    ]
   },
+  "docs/beslissingen/2026-12-07-oordeel-met-marge.md": {
+   "onderwerpen": [
+    "lopen-en-tests"
+   ],
+   "kern": "Op Je stand heeft het oordeel bij een rustige loop drie uitkomsten: rustig, Rond je grens (meer dan 55 procent boven zone 2, binnen de marge, telt nooit als te hard) en te hard; marge 3 slagen, 2 erbij voor zwaarte 4 of minder en 2 voor een vlakke hartslag in een loop van een uur (drift onder 3 procent, ook dalend; vanaf 5 procent telt het gevoel niet), Geen marge is het oude oordeel; alleen tekst, hardEffort op de kaart van je horloge houdt bewust zijn 5 slagen.",
+   "stand": "geldt"
+  },
   "docs/beslissingen/2026-12-07-krachtblok-fase-5-correctie.md": {
    "onderwerpen": [
     "forge"

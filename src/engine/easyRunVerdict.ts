@@ -5,7 +5,8 @@
 //
 // - Te hard: meer dan 55 procent van de loop boven de grens plus de marge, of zwaarte 7 of meer.
 // - Rond je grens: meer dan 55 procent boven de grens zelf, niet boven de marge. Een feit, geen oordeel; het telt
-//   niet als te hard.
+//   op Je stand nooit als te hard. Harder dan rustig op de kaart van je horloge (activityFit.ts#hardEffort) houdt bewust zijn eigen
+//   grens van 5 slagen op de gemiddelde hartslag.
 // - Rustig: anders.
 //
 // De marge is 3 slagen (advies; ongeveer de marge van een verse drempelmeting). Je gevoel en je hartslag wegen mee:
@@ -75,6 +76,7 @@ function driftKind(log: SessionLog): EasyMargin['drift'] {
   const fromKms = log.runDetail ? driftFromKms(log.runDetail, { easyOrLong: true }) : undefined;
   const drift = fromKms && !isUnavailable(fromKms) ? fromKms : driftOf(log.detail);
   if (isUnavailable(drift)) return undefined;
+  // Ook een dalende hartslag (negatieve drift) telt als vlak: de loop was niet zwaarder dan hij leek.
   if (drift.percent < DRIFT_FLAT_PCT) return 'flat';
   return drift.percent >= DRIFT_RISING_PCT ? 'rising' : undefined;
 }

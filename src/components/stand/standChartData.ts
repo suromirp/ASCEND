@@ -71,7 +71,7 @@ export function intensityInfo(mix: IntensityMix): string[] {
 }
 
 // Rond je grens (engine/easyRunVerdict.ts), achter de i alleen als er zo'n training is.
-export const NEAR_LIMIT_INFO = 'Rond je grens: meer dan de helft boven zone 2, maar binnen de marge. Voelde de loop licht of bleef je hartslag vlak, dan is de marge ruimer. Het telt niet als te hard.';
+export const NEAR_LIMIT_INFO = 'Rond je grens: meer dan de helft boven zone 2, maar binnen de marge. Voelde de loop licht of bleef je hartslag vlak, dan is de marge ruimer. Op Je stand telt het nooit als te hard.';
 
 // De regels onder de balk: welke rustige trainingen te hard waren, en welke rond je grens liepen. Rond je grens is
 // een feit zonder oordeel.

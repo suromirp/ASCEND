@@ -260,12 +260,13 @@ export const LICHAAM_UITLEG: Record<string, SettingsHelp> = {
   },
   'oordeel-marge': {
     title: 'Marge bij te hard',
-    lead: 'Een rustige loop met meer dan de helft boven zone 2 was te hard. Je drempel is een schatting, dus net erboven zegt weinig.',
+    lead: 'Op Je stand is een rustige loop met meer dan de helft boven zone 2 te hard. Je drempel is een schatting, dus net erboven zegt weinig.',
     points: [
-      { head: '3 slagen', text: 'standaard. Meer dan de helft boven zone 2 plus 3 slagen is te hard. Alleen boven zone 2 is rond je grens: een feit, geen oordeel, en het telt niet als te hard.' },
+      { head: '3 slagen', text: 'standaard. Meer dan de helft boven zone 2 plus 3 slagen is te hard. Alleen boven zone 2 is rond je grens: een feit, geen oordeel, en op Je stand telt het nooit als te hard.' },
       { head: '5 slagen', text: 'ruimer, voor een drempel die al lang niet gemeten is.' },
       { head: 'Geen marge', text: 'elke rustige loop met meer dan de helft boven zone 2 is te hard, zoals eerst. Zwaarte en drift wegen dan niet mee.' },
       { head: 'Je planning', text: 'verandert hier niet door. Je horloge stuurt op zone 2 zoals altijd.' },
+      { head: 'Van je horloge', text: 'Harder dan rustig en Harder dan gepland houden hun eigen grens: 5 slagen boven zone 2 op je gemiddelde hartslag.' },
     ],
   },
   'oordeel-zwaarte': {
@@ -281,7 +282,7 @@ export const LICHAAM_UITLEG: Record<string, SettingsHelp> = {
     title: 'Drift weegt mee',
     lead: 'In een rustige lange loop blijft je hartslag bij hetzelfde tempo vrijwel gelijk. Loopt hij op, dan was het zwaarder dan het leek.',
     points: [
-      { head: 'Aan', text: 'standaard. Bij een loop van een uur of langer: drift onder 3 procent maakt de marge 2 slagen ruimer, vanaf 5 procent telt je gevoel niet mee.' },
+      { head: 'Aan', text: 'standaard. Bij een loop van een uur of langer: drift onder 3 procent, ook een dalende hartslag, maakt de marge 2 slagen ruimer, vanaf 5 procent telt je gevoel niet mee.' },
       { head: 'Uit', text: 'de drift doet niets met het oordeel.' },
     ],
   },

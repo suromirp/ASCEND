@@ -62,7 +62,7 @@ export function IntensityMixCard({ mix }: { mix: IntensityMix }) {
         <UnderLine>
           <p>{notes.nearLimit.head}</p>
           <p style={{ color: 'var(--color-ink-dim)' }}>{notes.nearLimit.list}</p>
-          <p className="mt-1" style={{ color: 'var(--color-ink-dim)' }}>Net boven zone 2, binnen de marge. Dat telt niet als te hard.</p>
+          <p className="mt-1" style={{ color: 'var(--color-ink-dim)' }}>Net boven zone 2, binnen de marge. Hier telt dat nooit als te hard.</p>
         </UnderLine>
       )}
       {info && <StandInfoSheet eyebrow="Belasting" title="Intensiteit" lines={intensityInfo(mix)} onClose={() => setInfo(false)} />}

@@ -70,7 +70,7 @@ export const LICHAAM_CHOICES = {
   oordeelMarge: def({
     group: 'Lichaam',
     title: 'Marge bij te hard',
-    line: 'Net boven zone 2 heet rond je grens, niet te hard.',
+    line: 'Net boven zone 2 heet op Je stand rond je grens, niet te hard.',
     advice: 3 as 0 | 3 | 5,
     help: 'oordeel-marge',
     options: [
@@ -453,7 +453,7 @@ export const LICHAAM: SettingDef[] = [
     page: 'lichaam',
     place: { in: 'hartslag' },
     title: 'Marge bij te hard',
-    note: 'Hoeveel slagen boven zone 2 een rustige loop rond je grens heet in plaats van te hard.',
+    note: 'Hoeveel slagen boven zone 2 een rustige loop op Je stand rond je grens heet in plaats van te hard.',
     keywords: ['te hard', 'rond je grens', 'marge', 'zone 2', 'rustig', 'rustige loop', 'hartslag', 'grens', 'je stand', 'intensiteit'],
     help: true,
     choice: { key: 'oordeelMarge', def: LICHAAM_CHOICES.oordeelMarge },

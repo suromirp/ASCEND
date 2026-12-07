@@ -81,6 +81,10 @@ describe('de marge', () => {
     expect(easyRunMargin(log({ rpe: 5 }), ADVICE).bpm).toBe(3);
     expect(easyRunMargin(log({ rpe: 3, subjectiveFeel: 'worse' }), ADVICE).bpm).toBe(3);
   });
+  it('een dalende hartslag telt als vlak', () => {
+    // Negatieve drift: de hartslag zakt in de tweede helft. Dat is niet zwaarder dan het leek, dus vlak.
+    expect(easyRunMargin(log({ rpe: 3, runDetail: kms(10, 166, 156) }), ADVICE)).toMatchObject({ bpm: 7, feel: true, drift: 'flat' });
+  });
   it('een korte loop heeft geen drift', () => {
     const m = easyRunMargin(log({ rpe: 3, runDetail: kms(5, 158, 158) }), ADVICE);
     expect(m.bpm).toBe(5);
