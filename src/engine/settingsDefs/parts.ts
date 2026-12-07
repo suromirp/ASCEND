@@ -22,7 +22,7 @@ export const PHASE3_SETTINGS_SHOWN = true;
 
 // De rij Krachttraining ervaring (Krachtblok-wizard fase 4, 4.3) opent het blad Je niveau, en dat komt pas met de
 // schermen. Tot dan bestaat de verklaring met haar waarde, maar staat de rij nergens. Zet dit op true met het blad.
-export const PHASE4_SETTINGS_SHOWN = false;
+export const PHASE4_SETTINGS_SHOWN = true;
 
 export const B = {
   phase3: { ok: () => PHASE3_SETTINGS_SHOWN, reason: 'Zichtbaar zodra het Krachtblok ze gebruikt', parent: 'forge' },

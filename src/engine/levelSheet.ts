@@ -7,10 +7,11 @@
 import type { StrengthLevel } from '../data/goalGrowth';
 import type { SessionLog } from '../models/training';
 import { STRENGTH_EXPERIENCE_CHOICES, type StartStrengthSteps } from './firstPlan';
-import { resolveFigure } from './figureSettings';
-import { levelLabel, levelNow, levelReasonLine } from './strengthLevel';
+import { resolveFigure, type Figure } from './figureSettings';
+import type { StrengthMilestoneRow } from '../models/strengthMilestone';
+import { levelLabel, levelNow, levelProposal, levelReasonLine, proposalText, type LevelProposal, type ProposalText } from './strengthLevel';
 import { milestoneDate } from './strengthMilestones';
-import { cleanLevelHistory, withLevelEntry, type LevelEntry, type StrengthSettings } from './strengthSettings';
+import { cleanLevelHistory, STRENGTH_AIM_ADVICE, withLevelEntry, type LevelEntry, type StrengthSettings } from './strengthSettings';
 
 export const LEVEL_TITLE = 'Je niveau';
 export const LEVEL_LINE = 'Het niveau verandert weinig en je kunt altijd terug.';
@@ -59,4 +60,33 @@ export function startStrengthSteps(strength: boolean | undefined, settings: { fi
 // een bestaande aangeraakt. Zonder antwoord (Niet nu) niets.
 export function withStartLevel(model: StrengthSettings | undefined, entry: LevelEntry | undefined): StrengthSettings | undefined {
   return entry ? withLevelEntry(model, entry) : undefined;
+}
+
+// --- het voorstel "Je bent sterker geworden" (E4.11) ---------------------------------------------------------------
+
+export const PROPOSAL_ROW_TITLE = 'Je bent sterker geworden';
+export const PROPOSAL_SAVE_FAILED = 'Dat lukte niet. Er is niets veranderd.';
+
+export interface LevelProposalView {
+  proposal: LevelProposal;
+  text: ProposalText;
+}
+
+// Het voorstel van nu met zijn zinnen, of undefined. Schrijft en plant niets; Akkoord en Liever niet doen dat in het blad.
+export function levelProposalView(args: {
+  settings: StrengthSettings | undefined;
+  logs: readonly SessionLog[];
+  rows: readonly StrengthMilestoneRow[];
+  figure: Figure | undefined;
+  today: string;
+}): LevelProposalView | undefined {
+  const { settings, logs, rows, figure, today } = args;
+  const proposal = levelProposal({ settings, logs, rows, figure, today });
+  if (!proposal) return undefined;
+  return { proposal, text: proposalText(proposal, logs, settings?.strengthAim ?? STRENGTH_AIM_ADVICE, today) };
+}
+
+// "Gehaald: Squat 100 kg voor 5, 3 december." Een zin die al op een punt eindigt krijgt de dag erachter.
+export function proposalMilestoneLine(text: Pick<ProposalText, 'milestone' | 'milestoneDate'>, dateLabel: (iso: string) => string): string {
+  return `${text.milestone.replace(/\.$/, '')}, ${dateLabel(text.milestoneDate)}.`;
 }

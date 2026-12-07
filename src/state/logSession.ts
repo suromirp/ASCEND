@@ -7,6 +7,7 @@ import { complaintsFromLog } from '../engine/painComplaint';
 import { PlannedSessionsRepo, ProgramsRepo, SessionTemplatesRepo, SessionLogsRepo, SettingsRepo, MetaRepo, InjuryNotesRepo, type AppSettings } from '../storage/database';
 import { isRestLog, type SavedMoment } from '../engine/savedMoments';
 import { recordClearedMilestones } from '../storage/milestoneClearing';
+import { recordMilestonesAfter } from '../storage/strengthMilestonesRun';
 import { LogStoredFollowUpFailed } from '../storage/storageError';
 import { todayISO } from '../utils/dates';
 import { makeId } from '../utils/id';
@@ -170,6 +171,15 @@ async function writeLog(input: LogSessionInput, opts: LogSessionOpts | undefined
       failed = true;
     }
 
+    // Krachtmijlpalen (fase 4): wat dit log haalde komt bij de afronding; de lijst zelf wordt alleen aangevuld.
+    let milestoneLines: string[] = [];
+    try {
+      milestoneLines = await recordMilestonesAfter(log);
+    } catch (err) {
+      if (!failed) followUpFailed(err);
+      failed = true;
+    }
+
     try {
       await refresh();
     } catch (err) {
@@ -214,7 +224,7 @@ async function writeLog(input: LogSessionInput, opts: LogSessionOpts | undefined
         coachNote = `${coachNote} ${progress}`;
         await MetaRepo.set('aerobicProgressCelebrated', { date: log.completedDate, changeSec: near });
       }
-      const moment: SavedMoment = { logId: log.id, recovery: isRestLog(log, allTemplates), clearedTitle, coachNote, auto: input.quiet };
+      const moment: SavedMoment = { logId: log.id, recovery: isRestLog(log, allTemplates), clearedTitle, coachNote, ...(milestoneLines.length > 0 ? { milestoneLines } : {}), auto: input.quiet };
       if (opts?.batch) opts.batch.push(moment);
       else announceSaved([moment]);
     } catch (err) {

@@ -3,7 +3,13 @@
 import { CHOICES } from '../../data/settingsChoices';
 import { AIM_BOTH_LINE, stepAfter, stepPath } from '../../engine/krachtblokWizard';
 import type { StrengthAim } from '../../engine/strengthSettings';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { levelSheetView, levelStepLine } from '../../engine/levelSheet';
+import { todayISO } from '../../utils/dates';
+import { useAppData } from '../../state/AppDataContext';
+import { LevelSheet } from '../forge/LevelSheet';
+import { TextButton } from '../TextButton';
 import { ChoiceRow, ChoiceRows } from './ChoiceRow';
 import { StepFrame } from './StepFrame';
 import type { Wizard } from './useWizard';
@@ -12,6 +18,8 @@ const DIM = { color: 'var(--color-ink-dim)' };
 
 export function AimStep({ w }: { w: Wizard }) {
   const navigate = useNavigate();
+  const { settings, sessionLogs } = useAppData();
+  const [levelOpen, setLevelOpen] = useState(false);
   const draft = w.draft;
   if (!draft) return null;
   const advice = CHOICES.krachtDoel.advice;
@@ -32,6 +40,11 @@ export function AimStep({ w }: { w: Wizard }) {
         ))}
       </ChoiceRows>
       <p className="text-sm leading-snug" style={DIM}>{AIM_BOTH_LINE}</p>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm leading-snug" style={DIM}>{levelStepLine(levelSheetView({ settings: settings.strengthModel, logs: sessionLogs, today: todayISO() }).level)}</p>
+        <TextButton tone="ink" onClick={() => setLevelOpen(true)}>Aanpassen</TextButton>
+      </div>
+      {levelOpen && <LevelSheet onClose={() => setLevelOpen(false)} />}
     </StepFrame>
   );
 }

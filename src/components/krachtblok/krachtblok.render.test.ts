@@ -44,7 +44,7 @@ function fakeWizard(draft: KrachtblokDraft, opts: { running?: boolean; concept?:
   const running = opts.running ?? false;
   const initial = running ? initialConcept({ strategy: block, over: false, aim: draft.aim, templates: made, model, ctx }) : { draft, notes: [] };
   const concept = opts.concept ?? initial;
-  app.value = { templates: running ? made : [], settings: { strengthModel: running ? model : {} } };
+  app.value = { sessionLogs: [], templates: running ? made : [], settings: { strengthModel: running ? model : {} } };
   const changed = acceptOn({ concept, initial, ctx, running });
   return {
     ready: true, concept, draft: concept.draft, ctx, names: new Map(), strategy: running ? block : undefined, over: false, running,

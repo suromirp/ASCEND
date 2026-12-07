@@ -67,6 +67,7 @@ export function useLogActions(deps: {
       title: announcement.title,
       quote: withQuote ? (announcement.kind === 'milestone' ? pickVictoryQuote() : pickCompletionQuote()) : undefined,
       coachNote: announcement.coachNote,
+      milestoneLines: announcement.milestoneLines,
       logIds: announcement.logIds,
       meaningLogId: announcement.meaningLogId,
     });
