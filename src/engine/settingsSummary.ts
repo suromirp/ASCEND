@@ -453,7 +453,7 @@ const rowTitleOf = (id: string): string | undefined => DEFS[id] && (DEFS[id].row
 const countOn = (flags: boolean[]) => flags.filter(Boolean).length;
 // De instellingen van een bundel die Advies of "n aangepast" tellen; elke id staat in dat blad
 // (settingsSummary.test.ts). Niet elke instelling van het blad telt mee.
-export const BUNDLE_MODEL = ['forge-rekent-mee', 'forge-sets', 'forge-vermoeidheid', 'forge-tussen-oefeningen', 'forge-pauze', 'forge-bereik', 'forge-schatting', 'forge-leren', 'forge-plekken', 'forge-sets-per-training', 'forge-benen-sparen', 'forge-minder-nadruk', 'forge-herhalingen-doel', 'forge-lichte-week', 'forge-lichte-week-max', 'forge-lichte-week-sets', 'forge-niveau', 'forge-niveau-stand'];
+export const BUNDLE_MODEL = ['forge-rekent-mee', 'forge-sets', 'forge-vermoeidheid', 'forge-tussen-oefeningen', 'forge-pauze', 'forge-bereik', 'forge-schatting', 'forge-leren', 'forge-plekken', 'forge-sets-per-training', 'forge-benen-sparen', 'forge-minder-nadruk', 'forge-herhalingen-doel', 'forge-lichte-week', 'forge-lichte-week-max', 'forge-lichte-week-sets', 'forge-rustig-terug', 'forge-rustig-terug-dagen', 'forge-niveau', 'forge-niveau-stand'];
 export const BUNDLE_FILL = ['forge-onderbreking', 'forge-concept', 'forge-rir-vooraf', 'forge-stappen', 'forge-netjes', 'forge-band', 'forge-stapvoorstel', 'forge-doorvoeren', 'forge-schijven', 'forge-opwarmset-later'];
 const adviceOrCount = (ids: string[], s: AppSettings): RowSummary => {
   const n = countDifferences(ids, s);
@@ -722,6 +722,10 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: choiceShort('lichteWeekMax', forge.lightWeekMax) };
     case 'forge-lichte-week-sets':
       return { value: choiceShort('lichteWeekSets', forge.lightWeekSets) };
+    case 'forge-rustig-terug':
+      return { checked: forge.restartAfterBreak };
+    case 'forge-rustig-terug-dagen':
+      return { value: choiceShort('rustigTerugDagen', forge.restartDays) };
     case 'forge-minder-nadruk':
       return { checked: forge.fewerPlacesWhenRunning };
     case 'forge-herhalingen-doel':

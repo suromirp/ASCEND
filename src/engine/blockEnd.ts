@@ -1,7 +1,9 @@
 // ASCEND: het voorstel aan het blokeinde, stap 4 van I-309 en fase 5 van de Krachtblok-wizard (ontwerp 7.3). Eén
 // voorstel "Nieuw blok" met dezelfde trainingen; de lichte week is een schakelaar binnen hetzelfde Akkoord, en een
 // voorstel voor een hoger niveau gaat ook mee. Liever niet laat het blok vier weken doorlopen.
-// Daarnaast het losse voorstel voor een lichte week als het maximum bereikt is en het blok nog loopt (7.2).
+// Daarnaast het losse voorstel voor een lichte week als het maximum bereikt is en het blok nog loopt (7.2), en Rustig
+// terug beginnen na een pauze (fase 6, hoofdstuk 8). Liep het blok af tijdens de pauze, dan staat de herstart als
+// schakelaar "Begin rustig terug" in het blad aan het blokeinde: één blad, één Akkoord (R45).
 //
 // Dit vervangt `budgetTuning.ts` uit de inventaris: dat bestand bestond nooit, en het voorstel gaat over het blok,
 // niet over het budget.
@@ -12,7 +14,7 @@
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import type { StrengthMilestoneRow } from '../models/strengthMilestone';
 import type { Program } from '../models/program';
-import type { SessionLog, SessionTemplate } from '../models/training';
+import type { ExercisePrescription, PlannedSession, SessionLog, SessionTemplate } from '../models/training';
 import { addDays, daysBetween } from '../utils/dates';
 import { FOCUS_LABEL, FOCUS_ORDER, focusWeeks, groupOfFocus } from './focusAdvice';
 import {
@@ -20,6 +22,7 @@ import {
   type LightLevels,
 } from './lightWeek';
 import { restWeekState } from './restWeek';
+import { RESTART_TOGGLE, restartAccepted, restartDue, restartView, type RestartDue, type RestartView } from './restartAfterBreak';
 import { dayMonth, strengthBlockView } from './strengthBlock';
 import { doneLine } from './strengthMilestones';
 import { activeStrengthStrategy } from './strengthProgram';
@@ -46,7 +49,7 @@ export const BLOCK_END_RUN_REST = 'Je loopt die week al rustig.';
 export const BLOCK_END_ROW_TITLE = 'Je blok is klaar';
 export const LIGHT_DUE_ROW_TITLE = 'Tijd voor een lichte week';
 
-export type BlockEndKind = 'blokeinde' | 'licht';
+export type BlockEndKind = 'blokeinde' | 'licht' | 'herstart';
 
 export interface BlockEndView {
   kind: BlockEndKind;
@@ -72,6 +75,11 @@ export interface BlockEndView {
   lightWeekStart: string;
   // R40: valt de lichte week samen met een rustweek van je loopprogramma.
   runRestLine?: string;
+  // De naam van de schakelaar aan het blokeinde: "Begin met een lichte week", of na een pauze "Begin rustig terug".
+  lightToggle: string;
+  // Rustig terug beginnen (fase 6): de pauze en de zinnen. Bij `herstart` het hele blad, aan het blokeinde de schakelaar.
+  restart?: RestartDue;
+  restartText?: RestartView;
 }
 
 // "rug", "rug en armen".
@@ -116,6 +124,11 @@ export interface BlockEndInput {
   conceptOpen: boolean;
   // R40: het loopprogramma, als dat er is.
   program?: Program;
+  // Fase 6: de geplande sessies (voor de eerstvolgende krachttraining) en de oefeningen die Forge die dag geeft, voor
+  // het voorbeeld (E6.7). Zonder `planned` komt er geen herstart.
+  planned?: readonly PlannedSession[];
+  slotsFor?: (templateId: string, date: string) => readonly ExercisePrescription[];
+  age?: number;
 }
 
 function runRest(program: Program | undefined, weekStart: string, logs: readonly SessionLog[], today: string): string | undefined {
@@ -138,6 +151,9 @@ export function blockEndView(input: BlockEndInput): BlockEndView | undefined {
   const view = strengthBlockView({ strategies, templates, strengthModel: model, today });
   const lightWeekStart = lightWeekStartFrom(today);
   const lightLine = lightMeaningLine(settings.lightWeekSets);
+  const pause = input.planned ? restartDue({ model, logs, planned: input.planned, templates, strategies, today, ...(input.age !== undefined ? { age: input.age } : {}) }) : undefined;
+  const text = pause ? restartView(pause, { today, slots: input.slotsFor?.(pause.next.templateId, pause.next.scheduledDate) ?? [] }) : undefined;
+  const restartPart = pause && text ? { restart: pause, restartText: text } : {};
 
   if (view.overSince) {
     const kept = keptTemplateIds(strategy, templates);
@@ -152,7 +168,8 @@ export function blockEndView(input: BlockEndInput): BlockEndView | undefined {
       .filter((m) => m.clearedDate >= strategy.startDate && (!view.endDate || m.clearedDate <= view.endDate))
       .sort((a, b) => a.clearedDate.localeCompare(b.clearedDate));
     const last = inBlock.at(-1);
-    const offered = lightOffered(strategy.plannedBlockWeeks ?? view.weeks, settings.lightWeek);
+    // Na een pauze wordt de schakelaar de herstart, ook bij een blok van 4 weken: die volgt de pauze, niet het blok.
+    const offered = !!pause || lightOffered(strategy.plannedBlockWeeks ?? view.weeks, settings.lightWeek);
     return {
       kind: 'blokeinde',
       blockId: strategy.id,
@@ -164,10 +181,29 @@ export function blockEndView(input: BlockEndInput): BlockEndView | undefined {
       weeks,
       ...(words ? { focusLine: `Je nadruk lag ${focusSpan} weken op ${words}.` } : {}),
       lightOffered: offered,
-      lightDefault: offered && lightDefaultOn(levels, settings.lightWeek),
-      lightLine,
-      lightWeekStart,
-      ...(offered ? withRunRest(runRest(program, lightWeekStart, logs, today)) : {}),
+      lightDefault: !!pause || (offered && lightDefaultOn(levels, settings.lightWeek)),
+      lightLine: text ? text.planLine : lightLine,
+      lightWeekStart: pause ? pause.weekStart : lightWeekStart,
+      lightToggle: pause ? RESTART_TOGGLE : BLOCK_END_LIGHT_TOGGLE,
+      ...(offered && !pause ? withRunRest(runRest(program, lightWeekStart, logs, today)) : {}),
+      ...restartPart,
+    };
+  }
+
+  // Rustig terug beginnen gaat voor het losse voorstel voor een lichte week: de herstart telt als lichte week (E6.9).
+  if (pause && text) {
+    return {
+      kind: 'herstart',
+      blockId: pause.blockId,
+      eyebrow: text.eyebrow,
+      title: text.title,
+      factLine: text.fact,
+      lightOffered: false,
+      lightDefault: false,
+      lightLine: text.planLine,
+      lightWeekStart: pause.weekStart,
+      lightToggle: RESTART_TOGGLE,
+      ...restartPart,
     };
   }
 
@@ -185,6 +221,7 @@ export function blockEndView(input: BlockEndInput): BlockEndView | undefined {
     lightDefault: true,
     lightLine: lightMeaningLine(settings.lightWeekSets, `De week van ${dayMonth(lightWeekStart, today)}`),
     lightWeekStart,
+    lightToggle: BLOCK_END_LIGHT_TOGGLE,
     ...withRunRest(runRest(program, lightWeekStart, logs, today)),
   };
 }
@@ -224,6 +261,7 @@ export function blockEndNext(args: {
 
 // De instellingen na Akkoord: de nadruk van het oude blok gaat mee naar het nieuwe (vanaf vandaag, zodat hij even lang
 // telt; E5.10), met de lichte week als de schakelaar aan staat. Het oude blok en alles erin blijft staan.
+// Met `restart` (na een pauze, R45) is de schakelaar de herstart: dan komen de weken van Rustig terug in het nieuwe blok.
 export function blockEndModel(args: {
   model: StrengthSettings | undefined;
   oldId: string;
@@ -231,14 +269,16 @@ export function blockEndModel(args: {
   light: boolean;
   today: string;
   now: string;
+  restart?: Pick<RestartDue, 'weekStart' | 'weeks'>;
 }): StrengthSettings {
-  const { model, oldId, newId, light, today, now } = args;
+  const { model, oldId, newId, light, today, now, restart } = args;
   const clean = normalizeStrengthSettings(model) ?? {};
   const base: StrengthSettings = { ...(model ?? {}) };
   const focus = clean.forgePlan?.[oldId]?.focus;
   let next: StrengthSettings = focus
     ? { ...base, forgePlan: { ...(base.forgePlan ?? {}), [newId]: { ...(base.forgePlan?.[newId] ?? {}), focus: { ...focus, muscles: [...focus.muscles], from: today } } } }
     : base;
+  if (light && restart) return restartAccepted(next, restart, now, newId);
   if (light) {
     const row = lightRow({ weekStart: lightWeekStartFrom(today), setsFactor: resolveStrengthSettings(clean).lightWeekSets, from: 'blokeinde', at: now });
     if (row) next = withLightWeek(next, newId, row);

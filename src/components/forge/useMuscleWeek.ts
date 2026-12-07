@@ -125,6 +125,6 @@ export function useMuscleWeek(view: MuscleWeekChoice, selectedId?: string): Musc
     const { days, unknownSets, unknownName } = weekDaysFor({ weekStart, today, planned: plannedSessions, logs: sessionLogs, templateById, strengthModel: model });
     const fresh = !sessionLogs.some((l) => l.type === 'strength' && muscleVolumeOfLog(l).counted);
     const light = lightPlanOn(model, weekStart);
-    return weekPerMuscle({ today, weekStart, days, targets, ...(selectedId ? { selectedId } : {}), unknownSets, ...(unknownName ? { unknownName } : {}), fresh, ...(light ? { lightFactor: light.setsFactor } : {}) });
+    return weekPerMuscle({ today, weekStart, days, targets, ...(selectedId ? { selectedId } : {}), unknownSets, ...(unknownName ? { unknownName } : {}), fresh, ...(light ? { lightFactor: light.setsFactor, ...(light.restart ? { lightRestart: true } : {}) } : {}) });
   }, [view, selectedId, today, plannedSessions, sessionLogs, templateById, templates, model, program, strengthProgramStrategies]);
 }

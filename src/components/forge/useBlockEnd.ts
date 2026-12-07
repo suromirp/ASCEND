@@ -4,6 +4,7 @@
 //   dezelfde instellingen.
 // - Liever niet aan het blokeinde: het blok vier weken langer (storage/blockEndWrite.ts); de planning blijft gelijk.
 // - Het losse voorstel voor een lichte week: één rij erbij, of de dag van Liever niet.
+// - Rustig terug beginnen (fase 6): de weken erbij, of de dag van je laatste krachtlog bij Liever niet.
 import { useMemo, useRef, useEffect, useState } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import {
@@ -12,6 +13,8 @@ import {
 import { resolveFigure } from '../../engine/figureSettings';
 import { levelProposalView } from '../../engine/levelSheet';
 import { lightLevels } from '../../engine/lightWeek';
+import { forgeSlotsFor } from '../../engine/forgeSlots';
+import { restartAccepted, restartDeclined } from '../../engine/restartAfterBreak';
 import { blockEffect } from '../../engine/strengthBlockChange';
 import { milestoneFigure } from '../../engine/strengthMilestones';
 import { activeStrengthStrategy } from '../../engine/strengthProgram';
@@ -53,11 +56,16 @@ export function useBlockEnd() {
 
   const view = useMemo(() => {
     if (!on || !rows) return undefined;
+    // Het voorbeeld van Rustig terug: de oefeningen die Forge die dag geeft (E6.7).
+    const slotsFor = (templateId: string, date: string) => {
+      const t = templates.find((x) => x.id === templateId);
+      return t ? forgeSlotsFor(t, model, date) : [];
+    };
     return blockEndView({
       strategies: strengthProgramStrategies, templates, model: settings.strengthModel, logs: sessionLogs, levels: lightLevels(model, sessionLogs, today),
-      milestones: rows, today, conceptOpen, ...(program ? { program } : {}),
+      milestones: rows, today, conceptOpen, ...(program ? { program } : {}), planned: plannedSessions, slotsFor,
     });
-  }, [on, rows, strengthProgramStrategies, templates, settings.strengthModel, model, sessionLogs, today, conceptOpen, program]);
+  }, [on, rows, strengthProgramStrategies, templates, settings.strengthModel, model, sessionLogs, today, conceptOpen, program, plannedSessions]);
 
   // Een hoger niveau gaat aan het blokeinde mee met hetzelfde Akkoord (7.3 punt 5).
   const level = useMemo(
@@ -134,8 +142,14 @@ export function useBlockEnd() {
         await writeLightChange((m) => lightAccepted(m, view.blockId, day, now));
         return takeOver(false);
       }
+      if (view.kind === 'herstart') {
+        const restart = view.restart;
+        if (!restart) return { done: false, note: BLOCK_END_SAVE_FAILED };
+        await writeLightChange((m) => restartAccepted(m, restart, now));
+        return takeOver(false);
+      }
       if (!next) return { done: false, note: BLOCK_END_SAVE_FAILED };
-      const change = blockEndAcceptChange({ oldId: strategy.id, newId: next.id, light: light && view.lightOffered, today: day, now, ...(level ? { level: level.proposal } : {}) });
+      const change = blockEndAcceptChange({ oldId: strategy.id, newId: next.id, light: light && view.lightOffered, today: day, now, ...(level ? { level: level.proposal } : {}), ...(view.restart ? { restart: view.restart } : {}) });
       const result = await acceptKrachtblok({ templates: [], strategy: next, change }, krachtblokStorageDeps({ updateSettings, activate: activateStrengthProgram }));
       if (!result.saved) return { done: false, note: acceptNote(result.note) };
       if (alive.current) setNewId(makeId('strength'));
@@ -153,7 +167,13 @@ export function useBlockEnd() {
         await writeLightChange((m) => lightDeclined(m, view.blockId, day));
         return takeOver(false);
       }
-      await writeBlockEndDecline({ blockId: strategy.id, today: day, shownEnd: strategy.plannedEndDate, change: blockEndDeclineChange({ blockId: strategy.id, today: day, ...(level ? { level: level.proposal } : {}) }) });
+      if (view.kind === 'herstart') {
+        const restart = view.restart;
+        if (!restart) return { done: false, note: BLOCK_END_SAVE_FAILED };
+        await writeLightChange((m) => restartDeclined(m, restart));
+        return takeOver(false);
+      }
+      await writeBlockEndDecline({ blockId: strategy.id, today: day, shownEnd: strategy.plannedEndDate, change: blockEndDeclineChange({ blockId: strategy.id, today: day, ...(level ? { level: level.proposal } : {}), ...(view.restart ? { restart: view.restart } : {}) }) });
       return takeOver(true);
     });
   }

@@ -362,6 +362,10 @@ describe('Week per spier in een lichte week', () => {
     expect(rowOf(light, 'chest').target).toBeCloseTo(rowOf(normal, 'chest').target / 2);
     expect(light.lightNote).toBe('Lichte week. De doelen zijn deze week lager.');
     expect(normal.lightNote).toBeUndefined();
+    // Fase 6: in een week van Rustig terug een eigen regel, met dezelfde lagere doelen.
+    const restart = run(lightWeek, '2026-12-13', { lightFactor: 0.5, lightRestart: true });
+    expect(restart.lightNote).toBe('Rustig terug. De doelen zijn deze week lager.');
+    expect(rowOf(restart, 'chest').target).toBeCloseTo(rowOf(light, 'chest').target);
     const gaps = (v: ReturnType<typeof weekPerMuscle>) => v.groups.flatMap((g) => g.rows).filter((r) => r.belowMin).length;
     expect(gaps(light)).toBeLessThan(gaps(normal));
   });

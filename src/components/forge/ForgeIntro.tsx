@@ -3,13 +3,15 @@
 // "Ingekort tot", wat alleen kijken inhoudt en het paneel of de regel voor vermoeide benen.
 
 import type { ReactNode } from 'react';
+import { RESTART_STOP } from '../../engine/restartAfterBreak';
 import { previewDayLine } from '../../engine/sessionActions';
 import type { Program } from '../../models/program';
 import { MountainMuscleNotice } from '../MountainMuscleNotice';
 import { CalibrationNotice } from './CalibrationNotice';
+import { TextButton } from '../TextButton';
 import { StepProposalNotice } from './StepProposalNotice';
 
-export function ForgeIntro({ templateId, date, program, preview, readOnly, mountainNotice, stepNotice, calibration, capLine, startLine, lightLine, legLine, legPanel }: {
+export function ForgeIntro({ templateId, date, program, preview, readOnly, mountainNotice, stepNotice, calibration, capLine, startLine, lightLine, restartStop, legLine, legPanel }: {
   templateId: string;
   date: string;
   program?: Program | null;
@@ -23,6 +25,8 @@ export function ForgeIntro({ templateId, date, program, preview, readOnly, mount
   startLine?: string;
   // Een lichte week: in ijsblauw bovenaan (engine/lightWeek.ts#LIGHT_WORKOUT_LINE).
   lightLine?: string;
+  // Rustig terug beginnen (fase 6): stoppen, zolang er niets is afgevinkt (useRestartStop.ts).
+  restartStop?: { busy: boolean; note?: string | undefined; stop: () => Promise<void> };
   legLine: string | undefined;
   legPanel: ReactNode;
 }) {
@@ -33,6 +37,12 @@ export function ForgeIntro({ templateId, date, program, preview, readOnly, mount
       {stepNotice && <StepProposalNotice templateId={templateId} date={date} />}
       {calibration && <CalibrationNotice {...calibration} />}
       {lightLine && <p className="text-xs leading-snug" style={{ color: 'var(--color-status)' }} data-testid="forge-lichte-week">{lightLine}</p>}
+      {lightLine && restartStop && (
+        <div className="flex">
+          <TextButton tone="ink" onClick={() => void restartStop.stop()} disabled={restartStop.busy}>{restartStop.busy ? 'Bezig…' : RESTART_STOP}</TextButton>
+        </div>
+      )}
+      {restartStop?.note && <p className="text-xs leading-snug" style={{ color: 'var(--color-warning)' }} role="alert">{restartStop.note}</p>}
       {capLine && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }} data-testid="forge-ingekort">{capLine}</p>}
       {startLine && !readOnly && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }} data-testid="forge-eerste-gewicht">{startLine}</p>}
       {preview && <p className="text-xs tabular-nums leading-snug" style={{ color: 'var(--color-ink)' }}>{previewDayLine(date, program)}</p>}

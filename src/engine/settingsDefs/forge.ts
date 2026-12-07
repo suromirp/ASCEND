@@ -203,6 +203,20 @@ export const FORGE_CHOICES = {
       { value: 0.67, label: 'Twee derde', note: 'Iets lichter', short: 'Twee derde' },
     ],
   }),
+  // Krachtblok-wizard fase 6 (hoofdstuk 8): Rustig terug beginnen, na zoveel dagen zonder kracht.
+  rustigTerugDagen: def({
+    group: 'Forge',
+    title: 'Na hoeveel dagen',
+    line: 'Na zoveel dagen zonder krachttraining stelt de app minder sets voor.',
+    advice: 28 as 14 | 21 | 28 | 42,
+    help: 'forge-rustig-terug-dagen',
+    options: [
+      { value: 14, label: '2 weken', note: 'Vroeg, voor wie snel stijf wordt', short: '2 weken' },
+      { value: 21, label: '3 weken', note: 'Iets eerder', short: '3 weken' },
+      { value: 28, label: '4 weken', note: 'Het advies', short: '4 weken' },
+      { value: 42, label: '6 weken', note: 'Alleen na een lange pauze', short: '6 weken' },
+    ],
+  }),
   // Als het niet past (ontwerp forge slim, A1 en I6): wat wint als je grens en de minima per spier botsen.
   alsHetNietPast: def({
     group: 'Forge',
@@ -1017,6 +1031,28 @@ export const FORGE: SettingDef[] = [
     keywords: ['forge', 'lichte week', 'weken', 'maximum', 'ertussen', 'herstel', 'krachtblok', 'rekenmodel'],
     help: true,
     choice: { key: 'lichteWeekMax', def: FORGE_CHOICES.lichteWeekMax },
+    showWhen: [B.forge, B.phase3],
+  },
+  // Krachtblok-wizard fase 6 (hoofdstuk 8): minder sets na een pauze. Los van "Na een pauze lichter beginnen" (gewicht).
+  {
+    id: 'forge-rustig-terug',
+    page: 'forge',
+    place: { in: 'bundel-rekenmodel' },
+    title: 'Minder sets na een pauze',
+    note: 'Na vier weken zonder kracht stelt de app twee weken met minder sets voor. Je beslist zelf.',
+    keywords: ['forge', 'pauze', 'rustig terug', 'herstarten', 'vakantie', 'ziek', 'minder sets', 'krachtblok', 'rekenmodel'],
+    help: true,
+    showWhen: [B.forge, B.phase3],
+  },
+  {
+    id: 'forge-rustig-terug-dagen',
+    page: 'forge',
+    place: { in: 'bundel-rekenmodel' },
+    title: 'Na hoeveel dagen',
+    note: 'Na zoveel dagen zonder krachttraining stelt de app minder sets voor.',
+    keywords: ['forge', 'pauze', 'rustig terug', 'dagen', 'weken', 'drempel', 'krachtblok', 'rekenmodel'],
+    help: true,
+    choice: { key: 'rustigTerugDagen', def: FORGE_CHOICES.rustigTerugDagen },
     showWhen: [B.forge, B.phase3],
   },
   {

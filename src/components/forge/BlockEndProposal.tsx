@@ -2,9 +2,11 @@
 // voorstel voor een lichte week als het maximum bereikt is (7.2). Een rij op Forge opent het blad; het blad bestaat
 // alleen als er een voorstel is, dus er is geen lege stand. Eén Akkoord, één mint: de schakelaar voor de lichte week en
 // een hoger niveau gaan met hetzelfde Akkoord mee. Dit blad rekent niets zelf (engine/blockEnd.ts, useBlockEnd.ts).
+// Fase 6: Rustig terug beginnen na een pauze staat op dezelfde plek, als eigen blad of als schakelaar aan het blokeinde.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BLOCK_END_DECLINE_LINE, BLOCK_END_LIGHT_TOGGLE, BLOCK_END_ROW_TITLE, LIGHT_DUE_ROW_TITLE, type BlockEndView } from '../../engine/blockEnd';
+import { BLOCK_END_DECLINE_LINE, BLOCK_END_ROW_TITLE, LIGHT_DUE_ROW_TITLE, type BlockEndView } from '../../engine/blockEnd';
+import { RESTART_DECLINE_LINE, RESTART_ROW_TITLE } from '../../engine/restartAfterBreak';
 import { FIRST_STEP, stepPath, type WizardStep } from '../../engine/krachtblokWizard';
 import { NO_CHANGE_LINE } from '../../engine/strengthBlockChange';
 import { AskButtons } from '../krachtblok/AskButtons';
@@ -29,7 +31,7 @@ export function BlockEndEntry({ blockEnd }: { blockEnd: BlockEnd }) {
     <>
       <SheetRows>
         <SheetRow
-          title={view.kind === 'blokeinde' ? BLOCK_END_ROW_TITLE : LIGHT_DUE_ROW_TITLE}
+          title={view.kind === 'blokeinde' ? BLOCK_END_ROW_TITLE : view.kind === 'herstart' ? RESTART_ROW_TITLE : LIGHT_DUE_ROW_TITLE}
           sub={view.kind === 'blokeinde' ? view.nextLine : view.factLine}
           onClick={() => setOpen(true)}
           sheetFrom
@@ -47,6 +49,8 @@ export function BlockEndProposal({ view, blockEnd, onClose }: { view: BlockEndVi
   const { level, effect, busy } = blockEnd;
   const go = (step: WizardStep) => navigate(stepPath(step));
   const end = view.kind === 'blokeinde';
+  const restart = view.kind === 'herstart';
+  const rt = view.restartText;
 
   async function answer(yes: boolean, close: () => void) {
     if (busy) return;
@@ -76,15 +80,26 @@ export function BlockEndProposal({ view, blockEnd, onClose }: { view: BlockEndVi
           )}
           {view.lightOffered && end && (
             <div className="flex flex-col gap-1">
+              {rt && <p className="text-sm leading-snug" style={INK}>{rt.fact}</p>}
               <div className="flex min-h-11 items-center justify-between gap-3">
-                <span className="text-sm leading-snug" style={INK}>{BLOCK_END_LIGHT_TOGGLE}</span>
-                <Toggle checked={light} onChange={setLight} label={BLOCK_END_LIGHT_TOGGLE} />
+                <span className="text-sm leading-snug" style={INK}>{view.lightToggle}</span>
+                <Toggle checked={light} onChange={setLight} label={view.lightToggle} />
               </div>
               {light && <p className="text-sm leading-snug" style={DIM}>{view.lightLine}</p>}
+              {light && rt?.example && <p className="text-sm leading-snug" style={DIM}>{rt.example}</p>}
+              {light && rt && <p className="text-sm leading-snug" style={DIM}>{rt.weightLine}</p>}
               {light && view.runRestLine && <p className="text-sm leading-snug" style={DIM}>{view.runRestLine}</p>}
             </div>
           )}
-          {!end && (
+          {restart && rt && (
+            <div className="flex flex-col gap-1">
+              <p className="text-sm leading-snug" style={INK}>{rt.planLine}</p>
+              {rt.example && <p className="text-sm leading-snug" style={DIM}>{rt.example}</p>}
+              <p className="text-sm leading-snug" style={DIM}>{rt.weightLine}</p>
+              {rt.lines.map((l) => <p key={l} className="text-sm leading-snug" style={DIM}>{l}</p>)}
+            </div>
+          )}
+          {!end && !restart && (
             <div className="flex flex-col gap-1">
               <p className="text-sm leading-snug" style={INK}>{view.lightLine}</p>
               {view.runRestLine && <p className="text-sm leading-snug" style={DIM}>{view.runRestLine}</p>}
@@ -101,6 +116,7 @@ export function BlockEndProposal({ view, blockEnd, onClose }: { view: BlockEndVi
           {note && <p className="text-sm leading-snug" style={WARN} role="alert">{note}</p>}
           <AskButtons onNo={() => void answer(false, close)} onYes={() => void answer(true, close)} busy={busy} />
           {end && <p className="text-sm leading-snug" style={DIM}>{BLOCK_END_DECLINE_LINE}</p>}
+          {restart && <p className="text-sm leading-snug" style={DIM}>{RESTART_DECLINE_LINE}</p>}
           {end && <div className="flex"><TextButton tone="ink" onClick={() => go(FIRST_STEP)}>Zelf samenstellen</TextButton></div>}
         </div>
       )}

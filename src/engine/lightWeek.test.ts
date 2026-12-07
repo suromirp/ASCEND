@@ -113,6 +113,26 @@ describe('Forge in een lichte week', () => {
   it('E5.9: zonder markering precies dezelfde training als voor fase 5', () => {
     for (const t of three) expect(fingerprint(planWorkout(t.exercises ?? [], ctx()))).toEqual(BEFORE_LIGHT[t.id]);
   });
+
+  // Fase 6, E6.5: rustig terug geeft dezelfde sets als zonder markering, alleen minder werksets, zonder reserve erbij.
+  // Elke werkset is een set die Forge ook zonder markering geeft: prescribe verandert niet. (Met minder sets ervoor kan
+  // de eerste set van een latere oefening de lichtere aanpassing voor vermoeidheid missen, zoals in de lichte week.)
+  it('E6.5: rustig terug laat het voorschrift van elke set staan, alleen minder sets', () => {
+    for (const t of three) {
+      const normal = fingerprint(planWorkout(t.exercises ?? [], ctx()));
+      const restart = fingerprint(planWorkout(t.exercises ?? [], ctx({ light: { setsFactor: 0.5, rirExtra: 0, restart: true } })));
+      expect(restart.map(([id]) => id)).toEqual(normal.map(([id]) => id));
+      restart.forEach(([, rows], i) => {
+        const all = normal[i][1].split(' ');
+        const work = all.filter((r) => !r.startsWith('o'));
+        const got = rows.split(' ');
+        const gotWork = got.filter((r) => !r.startsWith('o'));
+        expect(got.filter((r) => r.startsWith('o'))).toEqual(all.filter((r) => r.startsWith('o')));
+        expect(gotWork).toHaveLength(Math.max(1, Math.ceil(work.length / 2)));
+        for (const r of gotWork) expect(work).toContain(r);
+      });
+    }
+  });
 });
 
 describe('de markering', () => {

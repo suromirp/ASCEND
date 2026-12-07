@@ -35,8 +35,8 @@ export const LIGHT_MUSCLE_LINE = 'Lichte week. De doelen zijn deze week lager.';
 // De belofte, zonder iets over groei (7.1).
 export const LIGHT_PROMISE = 'Een week met minder sets om te herstellen.';
 
-const SHARE_WORD: Record<string, string> = { '0.33': 'een derde', '0.5': 'de helft', '0.67': 'twee derde' };
-// "de helft", "een derde" of "twee derde"; een andere factor als percentage.
+const SHARE_WORD: Record<string, string> = { '0.33': 'een derde', '0.5': 'de helft', '0.67': 'twee derde', '0.75': 'driekwart' };
+// "de helft", "een derde", "twee derde" of "driekwart"; een andere factor als percentage.
 export const shareWord = (factor: number): string => SHARE_WORD[String(factor)] ?? `${Math.round(factor * 100)} procent`;
 
 // "Week 1: de helft van je sets, zelfde gewicht. Houd bij elke set 2 herhalingen meer over." `lead` is "Week 1" of
@@ -55,7 +55,14 @@ export function lightSets(sets: number, factor: number): number {
 export interface LightPlan {
   setsFactor: number;
   rirExtra: number;
+  // Rustig terug beginnen na een pauze (fase 6): alleen minder sets, geen reserve erbij (rirExtra 0).
+  restart?: true;
 }
+
+// Rustig terug beginnen (fase 6) bovenaan de training en in Week per spier, in ijsblauw. Het woord is "rustig terug",
+// geen lichte week: het gewicht blijft van Forge (besluit 2026-12-07-krachtblok-fase-6-sets-en-geen-gewicht.md).
+export const restartWorkoutLine = (factor: number): string => `Rustig terug: ${shareWord(factor)} van je sets.`;
+export const RESTART_MUSCLE_LINE = 'Rustig terug. De doelen zijn deze week lager.';
 
 // De rijen van één oefening in een lichte week: de opwarmsets blijven, van de werksets de eerste `lightSets`. Elke
 // werkset houdt zijn gewicht en vraagt twee herhalingen meer over: het doel en de ingevulde herhalingen zakken met
@@ -67,6 +74,8 @@ export function lightRows(rows: readonly WorkoutRow[], light: LightPlan): Workou
   return rows.flatMap((r) => {
     if (r.kind !== 'work') return [r];
     if (!keep.has(r.id)) return [];
+    // Zonder reserve erbij (rustig terug): de set blijft precies zoals Forge hem gaf.
+    if (extra <= 0) return [r];
     const t = r.target;
     if (t.rir === undefined && !t.failure) return [r];
     const low = Math.max(1, t.repsLow - extra);
@@ -130,7 +139,8 @@ export function lightQuietWeek(date: string): EasedRange {
 // Wat Forge in een lichte week doet, of undefined.
 export function lightPlanOn(model: unknown, date: string): LightPlan | undefined {
   const row = lightWeekOn(model, date);
-  return row ? { setsFactor: row.setsFactor, rirExtra: LIGHT_RIR_EXTRA } : undefined;
+  if (!row) return undefined;
+  return row.from === 'pauze' ? { setsFactor: row.setsFactor, rirExtra: 0, restart: true } : { setsFactor: row.setsFactor, rirExtra: LIGHT_RIR_EXTRA };
 }
 
 // De maandag van de lichte week die een blok vandaag begint: deze week als het nog maandag tot en met woensdag is,
