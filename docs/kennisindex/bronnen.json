@@ -3860,6 +3860,13 @@
    "kern": "Hoe je de drempelhartslag zonder lab bepaalt (de factor 0,98, drie tests samen, alleen met borstband), hoe groot de fout van de pols is, of RR-intervallen en DFA alpha 1 iets toevoegen, en hoe een korte vaste test vorm en vermoeidheid volgt, met een voorstel in vijf stappen.",
    "stand": "achtergrond"
   },
+  "docs/onderzoek/Drempel uit een labtest.md": {
+   "onderwerpen": [
+    "lopen-en-tests"
+   ],
+   "kern": "Wat een lactaattest echt meet (een curve; de methode scheelt 10 tot 15 slagen), wat je het lab vraagt, een toets van de gebouwde drempel uit je tests, welke uitkomsten een paar slagen fout overleven, en een voorstel: een labwaarde als anker, LT1 voor de bovenkant van zone 2 en betere uitleg in de app.",
+   "stand": "achtergrond"
+  },
   "docs/onderzoek/Echte heuvels of thuis.md": {
    "onderwerpen": [
     "planning",
