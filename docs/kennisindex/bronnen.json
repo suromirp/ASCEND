@@ -5778,6 +5778,16 @@
     "docs/beslissingen/2026-12-05-krachtblok-fase-2-invulling.md"
    ]
   },
+  "docs/beslissingen/2026-12-07-krachtblok-fase-4b-invulling.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Fase 4b, niveau per onderdeel in de schermen: de schakelaar schrijft alleen levelMode, het tweede blad schrijft één regel met part en bron zelf, stap 1 en 5 noemen beide niveaus, stap 4 alleen het feit en geen getal per onderdeel zolang het niveau niet aan de planning hangt, Mijlpalen groepeert per onderdeel en Eén niveau is overal gelijk aan voorheen.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-06-krachtblok-fase-4-invulling.md"
+   ]
+  },
   "docs/beslissingen/2026-12-06-krachtblok-fase-4-invulling.md": {
    "onderwerpen": [
     "forge"
