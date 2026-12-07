@@ -7,11 +7,14 @@ import {
 } from './blockEnd';
 import { lightPlanOn, lightWeekOn, type LightLevels } from './lightWeek';
 import { strengthBlockView } from './strengthBlock';
+import { computeStrengthPlacementPlan } from './strengthScheduling';
+import { blockEffect } from './strengthBlockChange';
+import { DEFAULT_GOAL_ENGINE_CONFIG } from '../models/goalEngineConfig';
 import { normalizeStrengthSettings, type StrengthSettings } from './strengthSettings';
 
 const AT = '2026-12-07T09:00:00.000Z';
 const one = (level: 'beginner' | 'gevorderd' | 'ervaren'): LightLevels => ({ mode: 'een', boven: level, benen: level });
-const { templates, program } = buildDefaultProgramData();
+const { templates, program, plannedSessions } = buildDefaultProgramData();
 
 const block = (over: Partial<StrengthProgramStrategy> = {}): StrengthProgramStrategy => ({
   id: 'strength_old',
@@ -196,4 +199,22 @@ describe('het losse voorstel (het maximum)', () => {
   it('niet bij Beginner', () => {
     expect(blockEndView(input({ strategies: [running], today: '2026-10-05', levels: one('beginner') }))).toBeUndefined();
   });
+});
+
+// Lookout fase 5: het blad toonde "Erbij" in maart 2027 voor een blok dat eind oktober begon. Met een planning die bij
+// het oude blok past (dezelfde drie trainingen per week) verandert er niets: dan staat er geen Erbij. Een regel Erbij of
+// Weg komt alleen als de planning al van het oude blok afweek; de plaatsing kijkt naar alle weken vanaf over twee
+// weken, ook na het einde van het nieuwe blok (zoals bij elk Akkoord op een krachtblok).
+describe('wat het nieuwe blok met een passende planning doet', () => {
+  const old = block({ startDate: '2026-12-07', plannedEndDate: '2027-02-01', sessionsPerWeek: 3, sessionTemplateIds: ['tpl_upper_a', 'tpl_lower_a', 'tpl_upper_b'] });
+  for (const today of ['2026-10-31', '2027-02-01', '2027-02-04']) {
+    it(`op ${today} verandert er niets`, () => {
+      const next = blockEndNext({ old, templates, id: 'strength_new', today, now: AT });
+      const plan = computeStrengthPlacementPlan(next, plannedSessions, templates, DEFAULT_GOAL_ENGINE_CONFIG.availability, today, [], program, DEFAULT_GOAL_ENGINE_CONFIG.strategy.sameDayPairingPreference);
+      const effect = blockEffect({ changes: plan.changes, sessions: plannedSessions, templates, pickedIds: next.sessionTemplateIds.slice(0, next.sessionsPerWeek), addedIds: [], removedIds: [], asOf: today });
+      expect(plan.changes).toEqual([]);
+      expect(effect.firstWeek).toEqual([]);
+      expect(effect.weeksNotFitting).toBe(0);
+    });
+  }
 });

@@ -242,6 +242,37 @@ describe('E3.7: Akkoord heeft een tijdsgrens', () => {
     expect(await acceptKrachtblok(c, store.deps, { timeoutMs: 20 })).toEqual({ saved: false, undone: false, note: ACCEPT_FAILED_HALF });
     expect([...store.templates.keys()]).toEqual(['tpl_upper_a', ...c.templates.map((t) => t.id)]);
   });
+
+  // Lookout fase 5: het lezen van de instellingen staat ook onder de grens.
+  it('de lees hangt: na de grens een uitkomst, niets geschreven, trainingen weg', async () => {
+    const store = memoryStore();
+    store.deps.readStrengthModel = () => new Promise(() => {});
+    const c = concept();
+    expect(await acceptKrachtblok(c, store.deps, { timeoutMs: 20 })).toEqual({ saved: false, undone: true, note: ACCEPT_FAILED });
+    expect([...store.templates.keys()]).toEqual(['tpl_upper_a']);
+    expect(store.state.model).toEqual(OLD_MODEL);
+    expect(store.state.strategies).toEqual([]);
+  });
+
+  // Warden fase 5: forgePlan draagt historie; een blok dat dit Akkoord niet raakt blijft zoals het in de opslag staat.
+  it('forgePlan: een lichte week die intussen in de opslag kwam blijft staan', async () => {
+    const store = memoryStore();
+    const light = { weekStart: '2026-12-07', setsFactor: 0.5, from: 'blokeinde' as const, at: NOW };
+    store.state.model = { ...OLD_MODEL, forgePlan: { strength_other: { lightWeeks: [light] } } };
+    const c = concept();
+    expect((await acceptKrachtblok(c, store.deps)).saved).toBe(true);
+    expect(store.state.model?.forgePlan?.strength_other?.lightWeeks).toEqual([light]);
+    expect(store.state.model?.forgePlan?.strength_test).toEqual(c.strengthModel.forgePlan?.strength_test);
+  });
+
+  it('met een change-functie: draait op wat vers in de opslag staat', async () => {
+    const store = memoryStore();
+    store.state.model = { ...OLD_MODEL, forgeMode: 'vast' };
+    const c = concept();
+    const result = await acceptKrachtblok({ templates: [], strategy: c.strategy, change: (fresh) => ({ ...(fresh ?? {}), strengthAim: 'kracht' }) }, store.deps);
+    expect(result.saved).toBe(true);
+    expect(store.state.model).toEqual({ strengthAim: 'kracht', forgeMode: 'vast' });
+  });
 });
 
 // Een training verwijderen mag alleen bij het terugzetten van een mislukt Akkoord: de enige aanroep van

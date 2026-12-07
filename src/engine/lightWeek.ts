@@ -12,6 +12,7 @@ import type { SessionLog } from '../models/training';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import type { StrengthLevel } from '../data/goalGrowth';
 import type { WorkoutRow } from './forgeWorkout';
+import type { EasedRange } from './dayRules';
 import { addDays, daysBetween, isoWeekday, mondayOfWeek } from '../utils/dates';
 import { levelsByPart, resolveLevelMode } from './strengthLevel';
 import {
@@ -111,6 +112,15 @@ export function lightWeekOn(model: unknown, date: string): (LightWeekRow & { blo
     }
   }
   return best;
+}
+
+// De lichte week als rustige week (dayRules.ts#EasedRange), voor de ijkset: daarin komt geen set tot bijna falen bij
+// (calibration.ts, 'quiet'). Leeg zonder lichte week op `date`.
+export function lightQuietWeeks(model: unknown, date: string): EasedRange[] {
+  const row = lightWeekOn(model, date);
+  if (!row) return [];
+  const from = mondayOfWeek(row.weekStart);
+  return [{ from, until: addDays(from, 6) }];
 }
 
 // Wat Forge in een lichte week doet, of undefined.

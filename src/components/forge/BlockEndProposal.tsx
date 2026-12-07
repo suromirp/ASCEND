@@ -4,7 +4,7 @@
 // een hoger niveau gaan met hetzelfde Akkoord mee. Dit blad rekent niets zelf (engine/blockEnd.ts, useBlockEnd.ts).
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BLOCK_END_LIGHT_TOGGLE, BLOCK_END_ROW_TITLE, LIGHT_DUE_ROW_TITLE, type BlockEndView } from '../../engine/blockEnd';
+import { BLOCK_END_DECLINE_LINE, BLOCK_END_LIGHT_TOGGLE, BLOCK_END_ROW_TITLE, LIGHT_DUE_ROW_TITLE, type BlockEndView } from '../../engine/blockEnd';
 import { FIRST_STEP, stepPath, type WizardStep } from '../../engine/krachtblokWizard';
 import { NO_CHANGE_LINE } from '../../engine/strengthBlockChange';
 import { AskButtons } from '../krachtblok/AskButtons';
@@ -100,6 +100,7 @@ export function BlockEndProposal({ view, blockEnd, onClose }: { view: BlockEndVi
           )}
           {note && <p className="text-sm leading-snug" style={WARN} role="alert">{note}</p>}
           <AskButtons onNo={() => void answer(false, close)} onYes={() => void answer(true, close)} busy={busy} />
+          {end && <p className="text-sm leading-snug" style={DIM}>{BLOCK_END_DECLINE_LINE}</p>}
           {end && <div className="flex"><TextButton tone="ink" onClick={() => go(FIRST_STEP)}>Zelf samenstellen</TextButton></div>}
         </div>
       )}

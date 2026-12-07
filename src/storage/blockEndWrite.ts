@@ -1,16 +1,22 @@
-// ASCEND: wat het blad aan het blokeinde schrijft buiten Akkoord om (Krachtblok-wizard fase 5). Akkoord op het nieuwe
-// blok gaat via storage/krachtblokAccept.ts (alles of niets); hier staan Liever niet en de lichte week op een lopend
-// blok. Elk met een tijdsgrens; de aanroeper toont de uitkomst.
+// ASCEND: wat het blad aan het blokeinde schrijft (Krachtblok-wizard fase 5). Elk met een tijdsgrens; de aanroeper
+// toont de uitkomst en neemt de teruggegeven instellingen over.
 //
-// - Het krachtmodel gaat in één settings-transactie: vers lezen, de functie uit engine/blockEnd.ts toepassen, en alleen
-//   `forgePlan` terugschrijven. Een ander veld dat net veranderde blijft staan.
-// - Liever niet aan het blokeinde schrijft eerst de dag in `lightAsked` en dan het blok met vier weken erbij. Mislukt
-//   het blok, dan blijft alleen die dag staan: die verandert niets aan je planning of je training.
+// forgePlan draagt historie (lightWeeks met undoneAt): het gaat nooit als heel veld uit het geheugen terug. Alles hier
+// draait op wat vers in de opslag staat, in één settings-transactie.
+// - Akkoord: `blockEndAcceptChange` is de functie die acceptKrachtblok op de vers gelezen instellingen draait. De
+//   nadruk en de lichte week gaan in het blok van het nieuwe id (samengevoegd met wat er al stond); een hoger niveau
+//   gaat door `levelOnly` (alleen erbij, met tijdstip, R31).
+// - Liever niet aan het blokeinde: eerst het blok (vers gelezen, alleen einde, lengte en updatedAt), dan in één
+//   transactie de dag in `lightAsked` en, als er een niveauvoorstel was, de dag in `levelAsked`.
+// - Het losse voorstel voor een lichte week: één rij erbij, of de dag van Liever niet.
 
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
+import { blockEndDeclined, blockEndModel, lightDeclined } from '../engine/blockEnd';
+import { acceptLevelProposal, declineLevelProposal, type LevelProposal } from '../engine/strengthLevel';
 import type { StrengthSettings } from '../engine/strengthSettings';
 import { withTimeout } from '../utils/withTimeout';
 import { DEFAULT_SETTINGS, MetaRepo, StrengthProgramStrategiesRepo, type AppSettings } from './database';
+import { levelOnly } from './strengthLevelWrite';
 
 export const BLOCK_END_WRITE_MS = 15000;
 
@@ -19,7 +25,15 @@ export type SettingsUpdate = (change: (stored: AppSettings | undefined) => AppSe
 
 const settingsUpdate: SettingsUpdate = (change) => MetaRepo.update<AppSettings>('settings', change);
 
-// Alleen `forgePlan` uit de uitkomst gaat terug; de rest van het opgeslagen model blijft zoals het stond.
+// Het blok staat er, maar de dag van Liever niet niet: de uitkomst zegt dat het half is.
+export class HalfWrittenError extends Error {
+  constructor() {
+    super('half geschreven');
+    this.name = 'HalfWrittenError';
+  }
+}
+
+// Alleen `forgePlan` en wat `levelOnly` toelaat gaat terug; de rest van het opgeslagen model blijft zoals het stond.
 export function forgePlanOnly(fresh: StrengthSettings | undefined, next: StrengthSettings): StrengthSettings | undefined {
   if (JSON.stringify(fresh?.forgePlan) === JSON.stringify(next.forgePlan)) return fresh;
   const out: StrengthSettings = { ...(fresh ?? {}) };
@@ -28,31 +42,63 @@ export function forgePlanOnly(fresh: StrengthSettings | undefined, next: Strengt
   return out;
 }
 
-export function writeForgePlanChange(change: ModelChange, update: SettingsUpdate = settingsUpdate): Promise<AppSettings> {
+export function writeForgePlanChange(change: ModelChange, update: SettingsUpdate = settingsUpdate, at: string = new Date().toISOString()): Promise<AppSettings> {
   return update((stored) => {
     const base: AppSettings = { ...DEFAULT_SETTINGS, ...stored };
-    const model = forgePlanOnly(base.strengthModel, change(base.strengthModel));
+    const next = change(base.strengthModel);
+    const plan = forgePlanOnly(base.strengthModel, next);
+    const model = levelOnly(plan, next, at);
     return model === base.strengthModel ? base : { ...base, strengthModel: model };
   });
 }
 
-export interface BlockEndWriteDeps {
-  updateSettings?: SettingsUpdate;
-  putStrategy?: (s: StrengthProgramStrategy) => Promise<unknown>;
-  timeoutMs?: number;
+// Akkoord aan het blokeinde, als functie op de vers gelezen instellingen (voor acceptKrachtblok).
+export function blockEndAcceptChange(args: { oldId: string; newId: string; light: boolean; today: string; now: string; level?: LevelProposal }): ModelChange {
+  const { oldId, newId, light, today, now, level } = args;
+  return (fresh) => {
+    const after = blockEndModel({ model: fresh, oldId, newId, light, today, now });
+    if (!level) return after;
+    return levelOnly(after, acceptLevelProposal(after, level, today), now) ?? after;
+  };
 }
 
-// Liever niet aan het blokeinde: de dag (zodat het losse voorstel wegblijft) en het blok vier weken langer.
-export async function writeBlockEndDecline(strategy: StrengthProgramStrategy, change: ModelChange, deps: BlockEndWriteDeps = {}): Promise<void> {
+// Liever niet aan het blokeinde: de dag in lightAsked en, met een niveauvoorstel, ook dat voorstel afgewezen.
+export function blockEndDeclineChange(args: { blockId: string; today: string; level?: LevelProposal }): ModelChange {
+  return (fresh) => {
+    const after = lightDeclined(fresh, args.blockId, args.today);
+    return args.level ? declineLevelProposal(after, args.level, args.today) : after;
+  };
+}
+
+export interface BlockEndWriteDeps {
+  updateSettings?: SettingsUpdate;
+  readStrategies?: () => Promise<StrengthProgramStrategy[]>;
+  putStrategy?: (s: StrengthProgramStrategy) => Promise<unknown>;
+  timeoutMs?: number;
+  now?: () => string;
+}
+
+// Liever niet aan het blokeinde. Eerst het blok: lukt dat niet, dan is er niets veranderd. Daarna de dagen in de
+// instellingen; lukt dat niet, dan gooit het HalfWrittenError (het blok loopt dan wel door).
+export async function writeBlockEndDecline(args: { blockId: string; today: string; change: ModelChange }, deps: BlockEndWriteDeps = {}): Promise<AppSettings> {
+  const read = deps.readStrategies ?? (() => StrengthProgramStrategiesRepo.getAll());
   const put = deps.putStrategy ?? ((s: StrengthProgramStrategy) => StrengthProgramStrategiesRepo.put(s));
+  const now = (deps.now ?? (() => new Date().toISOString()))();
   const work = (async () => {
-    await writeForgePlanChange(change, deps.updateSettings ?? settingsUpdate);
-    await put(strategy);
+    const fresh = (await read()).find((s) => s.id === args.blockId);
+    if (!fresh) throw new Error('blok niet gevonden');
+    const later = blockEndDeclined(fresh, args.today, now);
+    await put({ ...fresh, plannedEndDate: later.plannedEndDate, plannedBlockWeeks: later.plannedBlockWeeks, updatedAt: later.updatedAt });
+    try {
+      return await writeForgePlanChange(args.change, deps.updateSettings ?? settingsUpdate, now);
+    } catch {
+      throw new HalfWrittenError();
+    }
   })();
-  await withTimeout(work, deps.timeoutMs ?? BLOCK_END_WRITE_MS);
+  return withTimeout(work, deps.timeoutMs ?? BLOCK_END_WRITE_MS);
 }
 
 // Akkoord of Liever niet op de losse lichte week.
-export async function writeLightChange(change: ModelChange, deps: BlockEndWriteDeps = {}): Promise<void> {
-  await withTimeout(writeForgePlanChange(change, deps.updateSettings ?? settingsUpdate), deps.timeoutMs ?? BLOCK_END_WRITE_MS);
+export function writeLightChange(change: ModelChange, deps: BlockEndWriteDeps = {}): Promise<AppSettings> {
+  return withTimeout(writeForgePlanChange(change, deps.updateSettings ?? settingsUpdate), deps.timeoutMs ?? BLOCK_END_WRITE_MS);
 }

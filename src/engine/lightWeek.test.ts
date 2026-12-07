@@ -5,10 +5,11 @@ import { demoStrengthLogs, demoWeights } from './fixtures/strengthLogs';
 import { planWorkout, type PlanContext } from './forgeWorkout';
 import {
   LIGHT_RIR_EXTRA, LIGHT_WORD, lastLightEnd, lightDefaultOn, lightOffered, lightPlanOn, lightRow, lightRows, lightSets, lightSlot,
-  lightWeekDue, lightWeekOn, lightWeekStartFrom, withLightAsked, withLightUndone, withLightWeek, type LightLevels,
+  lightQuietWeeks, lightWeekDue, lightWeekOn, lightWeekStartFrom, withLightAsked, withLightUndone, withLightWeek, type LightLevels,
 } from './lightWeek';
 import { cleanForgePlan, normalizeStrengthSettings, resolveStrengthSettings, type StrengthSettings } from './strengthSettings';
 import { migrateForgeSlim } from '../storage/migrationsSettings';
+import { calibrationBlock } from './calibration';
 
 const AT = '2026-12-07T09:00:00.000Z';
 const one = (level: 'beginner' | 'gevorderd' | 'ervaren'): LightLevels => ({ mode: 'een', boven: level, benen: level });
@@ -76,10 +77,41 @@ describe('Forge in een lichte week', () => {
     }
   });
 
-  it('E5.9: zonder markering precies dezelfde training', () => {
-    for (const t of three) {
-      expect(planWorkout(t.exercises ?? [], ctx({ light: undefined }))).toEqual(planWorkout(t.exercises ?? [], ctx()));
-    }
+  // Vaste verwachting, nagerekend op main van voor fase 5 (7 december): per oefening de rijen als o (opwarmset),
+  // gewicht, x herhalingen en @ de rir van het doel.
+  const BEFORE_LIGHT: Record<string, [string, string][]> = {
+    tpl_upper_a: [
+      ['bench-press', 'o22.5x10@ o35x8@ o50x4@ 70x6@2 65x7@2 65x7@2 65x7@2'],
+      ['barbell-row', 'ox5@ x9@2 x9@2 x9@2 x9@2'],
+      ['overhead-press', 'ox5@ x9@2 x9@2 x9@2'],
+      ['lat-pulldown', 'ox5@ x11@2 x11@2 x11@2'],
+      ['lateral-raise', 'x14@2 x14@2 x14@2'],
+      ['triceps-pushdown', 'x14@2 x14@2 x14@2'],
+      ['dumbbell-preacher-curl', 'x14@2 x14@2 x14@2'],
+    ],
+    tpl_lower_a: [
+      ['back-squat', 'o27.5x10@ o40x8@ o57.5x4@ 80x5@2 77.5x7@2 75x7@2 75x7@2'],
+      ['romanian-deadlift', 'o50x5@ 77.5x8@2 75x9@2 72.5x9@2'],
+      ['seated-leg-curl', 'x11@2 x11@2 x11@2'],
+      ['bulgarian-split-squat', 'x9@2 x9@2 x9@2'],
+      ['step-down', 'x9@2 x9@2 x9@2'],
+      ['leg-press-calf-raise', 'x14@2 x14@2 x14@2'],
+      ['plank', 'x@ x@ x@'],
+    ],
+    tpl_upper_b: [
+      ['machine-chest-press', 'ox8@ ox3@ x7@2 x7@2 x7@2 x7@2'],
+      ['incline-dumbbell-press', 'ox4@ x9@2 x9@2 x9@2'],
+      ['chest-supported-row', 'ox5@ x9@2 x9@2 x9@2 x9@2'],
+      ['assisted-pull-up', '-30x8@2 -35x9@2 -35x9@2'],
+      ['lateral-raise', 'x14@2 x14@2 x14@2'],
+      ['incline-hammer-curl', 'x14@2 x14@2 x14@2'],
+      ['overhead-triceps-extension', 'x14@2 x14@2 x14@2'],
+    ],
+  };
+  const fingerprint = (rows: ReturnType<typeof planWorkout>) => rows.map((e) => [e.exerciseId, e.rows.map((r) => `${r.kind === 'work' ? '' : 'o'}${r.weightKg ?? ''}x${r.reps ?? ''}@${r.target.rir ?? ''}`).join(' ')]);
+
+  it('E5.9: zonder markering precies dezelfde training als voor fase 5', () => {
+    for (const t of three) expect(fingerprint(planWorkout(t.exercises ?? [], ctx()))).toEqual(BEFORE_LIGHT[t.id]);
   });
 });
 
@@ -92,6 +124,16 @@ describe('de markering', () => {
     expect(lightWeekOn(model, '2026-12-14')).toBeUndefined();
     expect(lightPlanOn(model, '2026-12-10')).toEqual({ setsFactor: 0.5, rirExtra: 2 });
     expect(lightPlanOn(undefined, '2026-12-10')).toBeUndefined();
+  });
+
+  // Warden fase 5, punt 4: Automatisch voegt in een lichte week geen ijkset tot bijna falen toe.
+  it('telt voor de ijkset als rustige week, alleen die week en niet teruggedraaid', () => {
+    expect(lightQuietWeeks(model, '2026-12-10')).toEqual([{ from: '2026-12-07', until: '2026-12-13' }]);
+    expect(lightQuietWeeks(model, '2026-12-14')).toEqual([]);
+    const cal = (date: string, m: StrengthSettings) => calibrationBlock({ date, planned: [], templates: [], quietWeeks: lightQuietWeeks(m, date) });
+    expect(cal('2026-12-10', model)).toBe('quiet');
+    expect(cal('2026-12-15', model)).toBeUndefined();
+    expect(cal('2026-12-10', withLightUndone(model, 'blok1', '2026-12-07', AT))).toBeUndefined();
   });
 
   it('R39: terugdraaien zet undoneAt op dezelfde rij, verder verandert niets', () => {

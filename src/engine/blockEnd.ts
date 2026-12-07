@@ -30,12 +30,15 @@ const NEXT_WEEKS = [4, 6, 8];
 const NEXT_WEEKS_ADVICE = 8;
 // Liever niet: zoveel dagen loopt het blok door.
 export const BLOCK_END_DECLINE_DAYS = 28;
+// Wat Liever niet aan het blokeinde doet, onder de knoppen (Pathfinder fase 5, punt 2).
+export const BLOCK_END_DECLINE_LINE = `Liever niet: je blok loopt ${BLOCK_END_DECLINE_DAYS / 7} weken door.`;
 
 export const BLOCK_END_EYEBROW = 'Krachtblok';
 export const BLOCK_END_TITLE = 'Je blok is klaar';
 export const LIGHT_DUE_TITLE = 'Tijd voor een lichte week';
 export const BLOCK_END_SAVE_FAILED = 'Opslaan lukte niet. Er is niets veranderd.';
 export const BLOCK_END_SAVE_SLOW = 'Nog niet bevestigd. Kijk zo of het staat.';
+export const BLOCK_END_SCREEN_BEHIND = 'Opgeslagen. Het scherm loopt nog achter: open Forge opnieuw.';
 export const BLOCK_END_SAVE_HALF = 'Opslaan lukte maar half. Open het Krachtblok opnieuw.';
 export const BLOCK_END_LIGHT_TOGGLE = 'Begin met een lichte week';
 export const BLOCK_END_RUN_REST = 'Je loopt die week al rustig.';

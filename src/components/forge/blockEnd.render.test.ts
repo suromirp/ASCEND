@@ -32,7 +32,7 @@ const render = (over: Partial<BlockEndInput> = {}, busy = false) => {
 describe('het blad Je blok is klaar', () => {
   it('van boven naar beneden: titel, nieuw blok, nadruk, schakelaar, effect, knoppen', () => {
     const html = render();
-    const order = ['Krachtblok', 'Je blok is klaar', 'Nieuw blok: zelfde trainingen, 8 weken, tot 1 februari 2027.', 'Je nadruk lag 8 weken op rug en armen.', 'Nadruk wisselen', 'Begin met een lichte week', 'Week 1: de helft van je sets', 'Je planning klopt hier al mee.', 'Liever niet', 'Akkoord', 'Zelf samenstellen'];
+    const order = ['Krachtblok', 'Je blok is klaar', 'Nieuw blok: zelfde trainingen, 8 weken, tot 1 februari 2027.', 'Je nadruk lag 8 weken op rug en armen.', 'Nadruk wisselen', 'Begin met een lichte week', 'Week 1: de helft van je sets', 'Je planning klopt hier al mee.', 'Liever niet', 'Akkoord', 'Liever niet: je blok loopt 4 weken door.', 'Zelf samenstellen'];
     let at = -1;
     for (const text of order) {
       const i = html.indexOf(text, at + 1);
@@ -65,5 +65,6 @@ describe('het blad Je blok is klaar', () => {
     expect(html).toContain('De week van 28 september');
     expect(html).not.toContain('role="switch"');
     expect(html).not.toContain('Zelf samenstellen');
+    expect(html).not.toContain('je blok loopt');
   });
 });

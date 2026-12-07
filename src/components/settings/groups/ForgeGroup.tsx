@@ -9,7 +9,7 @@ import { resolveForgeLayout } from '../../../engine/forgeLayout';
 import { resolveForgeLogView } from '../../../engine/forgeLog';
 import { resolveBreakAsk, resolveLeftAfter } from '../../../engine/forgeSession';
 import { resolveTimeCap } from '../../../engine/forgeTimeCap';
-import { resolveStrengthSettings, withProfile, type StrengthSettings } from '../../../engine/strengthSettings';
+import { resolveStrengthSettings, withProfile } from '../../../engine/strengthSettings';
 import { SettingsEmpty, SettingsRow, SettingsSection } from '../SettingsList';
 import { AddOnSheet, GymProfileSheet, MachineListSheet } from './ToestelSheets';
 import { BarsSheet, DurationSheet, PlatesSheet, RackSheet, StackSheet } from './ForgeSheets';
@@ -23,6 +23,7 @@ import { KrachtblokSheet } from '../../forge/KrachtblokSheet';
 import { useStrengthBlock } from '../../forge/useStrengthBlock';
 import { NO_BLOCK_LINE } from '../../../engine/strengthTraining';
 import { anyShown, rowShown } from './rowShown';
+import { writeStrengthPatch, type StrengthPatch } from '../../../storage/strengthPatchWrite';
 import type { GroupProps } from './types';
 
 // De rijen van Geavanceerd, uit de verklaringen (engine/settingsDefs/forge.ts).
@@ -38,7 +39,9 @@ const rirTitle = (words: 'plain' | 'jargon'): string => (words === 'jargon' ? 'R
 export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
   const { settings, updateSettings } = useAppData();
   const s = resolveStrengthSettings(settings.strengthModel);
-  const save = (patch: Partial<StrengthSettings>) => void updateSettings({ strengthModel: { ...settings.strengthModel, ...patch } });
+  // Alleen het eigen veld op wat vers in de opslag staat; forgePlan en de niveauregels blijven (Warden fase 5, punt 3).
+  // Daarna neemt het scherm de opslag over met de lege patch.
+  const save = (patch: StrengthPatch) => void writeStrengthPatch(patch).then(() => updateSettings({}));
   // Een keuze in een blad opent haar onderblad bovenop dat blad.
   const [inner, setInner] = useState<string | null>(null);
   // Het blad Krachtblok: dezelfde plek als op Ascend en Forge (components/forge/KrachtblokSheet.tsx).
@@ -184,7 +187,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       {sheet === 'bundel-sportschool' && (
         <BundleSheet eyebrow="Forge" title="Je sportschool" line="Wat er in je sportschool ligt. Forge stelt alleen gewichten voor die kunnen." onClose={close}>
           <SummaryRow id="gym-profiel" title="Sportschool" facts={facts} onClick={() => setInner('gym-profiel')} />
-          <SummaryRow id="spotterrek" title="Veiligheidsarmen" facts={facts} onChange={(on) => void updateSettings({ strengthModel: withProfile(settings.strengthModel, { spotterRack: on ? true : undefined }) })} />
+          <SummaryRow id="spotterrek" title="Veiligheidsarmen" facts={facts} onChange={(on) => save((m) => withProfile(m, { spotterRack: on ? true : undefined }))} />
           <SummaryRow id="opwarm-gereedschap" title="Warming-up" facts={facts} onClick={() => setInner('opwarm-gereedschap')} />
           <SummaryRow id="opwarm-timer" title="Timer bij de warming-up" facts={facts} onClick={() => setInner('opwarm-timer')} />
           <SummaryRow id="stangen" title="Stangen" facts={facts} onClick={() => setInner('stangen')} />

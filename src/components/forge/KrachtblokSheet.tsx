@@ -17,6 +17,7 @@ import { SheetRow, SheetRows } from '../SheetRows';
 import { TextButton } from '../TextButton';
 import { ForgeSheet } from './parts';
 import { TimeoutError, withTimeout } from '../../utils/withTimeout';
+import { writeStrengthPatch, type StrengthPatch } from '../../storage/strengthPatchWrite';
 import { MuscleWeekSheet } from './MuscleWeekSheet';
 import { useStrengthBlock } from './useStrengthBlock';
 
@@ -45,9 +46,9 @@ export function KrachtblokSheet({ onClose }: { onClose: () => void }) {
   // I-310: Slim of vast opslaan met een tijdsgrens en een zichtbare uitkomst. Na de grens kan het nog lukken: dan zegt
   // het blad dat het nog niet bevestigd is, niet dat er niets veranderde.
   const [saveNote, setSaveNote] = useState<string | undefined>(undefined);
-  const saveModel = (patch: Record<string, unknown>) => {
+  const saveModel = (patch: StrengthPatch) => {
     setSaveNote(undefined);
-    withTimeout(updateSettings({ strengthModel: { ...settings.strengthModel, ...patch } }), MODE_SAVE_MS).catch((err) => {
+    withTimeout(writeStrengthPatch(patch).then(() => updateSettings({})), MODE_SAVE_MS).catch((err) => {
       setSaveNote(err instanceof TimeoutError ? MODE_SAVE_SLOW : MODE_SAVE_FAILED);
     });
   };
