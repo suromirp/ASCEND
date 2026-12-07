@@ -465,7 +465,7 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Per onderdeel', text: 'Bovenlichaam (rug, borst, schouders, armen) en Benen en bil, ook kuiten, houden elk hun eigen niveau bij, uit hun eigen trainingen en mijlpalen.' },
       { head: 'Romp', text: 'heeft geen eigen niveau. Daar verandert het niets.' },
       { head: 'Terug', text: 'zet je het terug op Eén niveau, dan geldt weer het niveau van daarvoor. Wat je per onderdeel koos blijft bewaard en doet dan niets.' },
-      { head: 'Niet', text: 'een andere stand verandert je lopende blok en je planning niet.' },
+      { head: 'Wanneer', text: 'een andere stand verandert je lopende blok en je planning niet.' },
     ],
   },
   'forge-niveau': {

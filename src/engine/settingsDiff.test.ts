@@ -250,6 +250,16 @@ describe('adviceDifferences', () => {
 });
 
 describe('resetPatch', () => {
+  it('forge-niveau-stand zet alleen levelMode terug en laat de reeksen staan', () => {
+    const levelHistory = [{ level: 'gevorderd' as const, from: '2026-12-03', source: 'voorstel' as const, part: 'boven' as const }];
+    const levelAsked = { boven: '2026-12-03' };
+    const s = { ...everything, strengthModel: { ...everything.strengthModel, levelMode: 'onderdeel' as const, levelHistory, levelAsked } } as AppSettings;
+    const { now } = resetPatch(s, ['forge-niveau-stand']);
+    expect(now.strengthModel?.levelHistory).toEqual(levelHistory);
+    expect(now.strengthModel?.levelAsked).toEqual(levelAsked);
+    expect(now.strengthModel?.levelMode).toBeUndefined();
+  });
+
   it('zet alles terug op het advies, in twee delen: wat meteen kan en wat de planning raakt', () => {
     const all = adviceDifferences(everything).map((d) => d.id);
     const { now, plan, planTitles } = resetPatch(everything, all);
