@@ -114,6 +114,9 @@ export function planOldRuns(input: {
   fit?: ImportFit;
   from: string;
   to: string;
+  // Of de app details van deze loop zou vragen: storage/activityDetail.ts#wantsDetail, dezelfde regel als bij het
+  // ophalen zelf.
+  wantsDetail: (activity: ExternalActivity) => boolean;
 }): OldRunsPlan {
   const logs = [...input.logs];
   const dismissed = new Set(input.dismissed ?? []);
@@ -137,16 +140,17 @@ export function planOldRuns(input: {
     if (!proposal?.template || proposal.activity.kind !== 'run') continue;
     add.push({ activity: proposal.activity, template: proposal.template });
   }
-  return { from: input.from, to: input.to, add, already, missingDetails: missingDetails(runs, logs) };
+  return { from: input.from, to: input.to, add, already, missingDetails: missingDetails(runs, logs, input.wantsDetail) };
 }
 
 // De lopen waarvan een log met hetzelfde bron-id bestaat, zonder details en zonder eerdere poging die niets gaf
-// (`runDetailTried`). Een ingekort log niet: dat heeft het profiel van wat bleef (storage/activityDetail.ts).
-export function missingDetails(activities: readonly ExternalActivity[], logs: readonly SessionLog[]): ExternalActivity[] {
+// (`runDetailTried`). Een ingekort log niet: dat heeft het profiel van wat bleef (storage/activityDetail.ts). Alleen
+// met een reeks die de app vraagt (`wantsDetail`): een loop met alleen onbruikbare reeksen komt nooit terug.
+export function missingDetails(activities: readonly ExternalActivity[], logs: readonly SessionLog[], wantsDetail: (activity: ExternalActivity) => boolean): ExternalActivity[] {
   const byId = new Map(logs.filter((l) => l.externalId).map((l) => [l.externalId!, l]));
   return activities.filter((a) => {
     const log = byId.get(a.externalId);
-    return !!log && !log.detail && !log.runDetailTried && !log.trim && a.kind === 'run' && (a.streamsAvailable?.length ?? 0) > 0;
+    return !!log && !log.detail && !log.runDetailTried && !log.trim && a.kind === 'run' && wantsDetail(a);
   });
 }
 
@@ -240,6 +244,6 @@ export function oldRunsLastLine(note: { at: string; added: number } | undefined)
 // Na Ongedaan maken.
 export function oldRunsUndoLine(removed: number, kept: number): string {
   const gone = removed === 0 ? 'Er is niets weggehaald.' : `${runs(removed)} weer uit je logboek gehaald.`;
-  const stay = kept > 0 ? ` ${kept} ${kept === 1 ? 'blijft' : 'blijven'} staan, want je koppelde of veranderde ${kept === 1 ? 'hem' : 'ze'}.` : '';
+  const stay = kept > 0 ? ` ${kept} ${kept === 1 ? 'blijft' : 'blijven'} staan, want ${kept === 1 ? 'hij is' : 'ze zijn'} intussen gekoppeld of veranderd.` : '';
   return `${gone}${stay}`;
 }

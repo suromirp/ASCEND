@@ -44,8 +44,10 @@ function log(extra: Partial<SessionLog> = {}): SessionLog {
 }
 
 const range = { from: '2025-12-07', to: '2026-11-29' };
+// Zoals storage/activityDetail.ts#wantsDetail: alleen een loop met een hartslagreeks.
+const wants = (a: ExternalActivity) => a.kind === 'run' && (a.streamsAvailable ?? []).includes('heartRate');
 const plan = (activities: ExternalActivity[], logs: SessionLog[] = [], extra: { dismissed?: string[] } = {}) =>
-  planOldRuns({ activities, logs, templates, ...range, ...extra, fit: { kindCheck: true } });
+  planOldRuns({ activities, logs, templates, ...range, ...extra, fit: { kindCheck: true }, wantsDetail: wants });
 
 describe('de periode', () => {
   it('kent alleen 3, 6, 12 en 24 maanden; anders het advies van een jaar', () => {
@@ -179,17 +181,19 @@ describe('details die nog ontbreken', () => {
 
   it('noemt een loop met log maar zonder details', () => {
     const l = log({ externalId: 'test:i100', source: 'garmin' });
-    expect(missingDetails([withStreams()], [l]).map((a) => a.externalId)).toEqual(['test:i100']);
+    expect(missingDetails([withStreams()], [l], wants).map((a) => a.externalId)).toEqual(['test:i100']);
     expect(plan([withStreams()], [l]).missingDetails).toHaveLength(1);
   });
 
   it('laat weg wat al details heeft, eerder niets gaf, ingekort is, geen reeks heeft of geen log', () => {
     const base = { externalId: 'test:i100', source: 'garmin' as const };
-    expect(missingDetails([withStreams()], [log({ ...base, detail: {} as SessionLog['detail'] })])).toEqual([]);
-    expect(missingDetails([withStreams()], [log({ ...base, runDetailTried: '2026-06-11T08:00:00.000Z' })])).toEqual([]);
-    expect(missingDetails([withStreams()], [log({ ...base, trim: {} as SessionLog['trim'] })])).toEqual([]);
-    expect(missingDetails([run()], [log(base)])).toEqual([]);
-    expect(missingDetails([withStreams()], [])).toEqual([]);
+    expect(missingDetails([withStreams()], [log({ ...base, detail: {} as SessionLog['detail'] })], wants)).toEqual([]);
+    expect(missingDetails([withStreams()], [log({ ...base, runDetailTried: '2026-06-11T08:00:00.000Z' })], wants)).toEqual([]);
+    expect(missingDetails([withStreams()], [log({ ...base, trim: {} as SessionLog['trim'] })], wants)).toEqual([]);
+    expect(missingDetails([run()], [log(base)], wants)).toEqual([]);
+    expect(missingDetails([withStreams()], [], wants)).toEqual([]);
+    // Alleen reeksen die de app niet vraagt: niet elke Zoeken opnieuw aangeboden.
+    expect(missingDetails([run({ streamsAvailable: ['cadence'] })], [log(base)], wants)).toEqual([]);
   });
 });
 
@@ -213,8 +217,8 @@ describe('ongedaan maken', () => {
 
   it('zegt wat weg is en wat bleef', () => {
     expect(oldRunsUndoLine(3, 0)).toBe('3 lopen weer uit je logboek gehaald.');
-    expect(oldRunsUndoLine(2, 1)).toBe('2 lopen weer uit je logboek gehaald. 1 blijft staan, want je koppelde of veranderde hem.');
-    expect(oldRunsUndoLine(0, 2)).toBe('Er is niets weggehaald. 2 blijven staan, want je koppelde of veranderde ze.');
+    expect(oldRunsUndoLine(2, 1)).toBe('2 lopen weer uit je logboek gehaald. 1 blijft staan, want hij is intussen gekoppeld of veranderd.');
+    expect(oldRunsUndoLine(0, 2)).toBe('Er is niets weggehaald. 2 blijven staan, want ze zijn intussen gekoppeld of veranderd.');
   });
 });
 

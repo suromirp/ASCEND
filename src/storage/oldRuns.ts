@@ -16,7 +16,7 @@
 
 import { getDB, SessionLogsRepo, SessionTemplatesRepo, SettingsRepo } from './database';
 import { getConnection, getWatchState, recordOldRuns, type OldRunsNote } from './externalActivities';
-import { attachActivityDetail, type AttachOptions } from './activityDetail';
+import { attachActivityDetail, wantsDetail, type AttachOptions } from './activityDetail';
 import { createIntervalsIcuAdapter, IntervalsError, intervalsErrorMessage, INTERVALS_TOTAL_MS, type FetchOptions } from '../integrations/intervalsIcu';
 import { pairWithManualLogs, type ExternalActivity, type ImportFit } from '../engine/activityImport';
 import { detailsWanted, filterActivityDetails } from '../engine/watchUse';
@@ -61,7 +61,7 @@ export async function lookForOldRuns(options: LookOptions = {}): Promise<OldRuns
       easyPace: pacesFromLogs(logs, judgmentOptions(settings, templates)).paces?.easy,
       kindCheck: resolveWatchKindCheck(settings.watchKindCheck),
     };
-    return { status: 'ok', plan: planOldRuns({ activities, logs, templates, dismissed: state.dismissed, fit, from, to }) };
+    return { status: 'ok', plan: planOldRuns({ activities, logs, templates, dismissed: state.dismissed, fit, from, to, wantsDetail }) };
   } catch (err) {
     return { status: 'error', message: intervalsErrorMessage(err) };
   }

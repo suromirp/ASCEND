@@ -20,7 +20,7 @@ import { ActivityStreamsRepo, getDB, SessionLogsRepo, SessionTemplatesRepo, Sett
 import type { ActivityDetail } from '../models/activityDetail';
 import type { BestEffort, SessionLog } from '../models/training';
 import type { RunDetail } from '../models/runDetail';
-import type { StoredLap } from '../models/activityStreams';
+import type { ActivityStreams, StoredLap } from '../models/activityStreams';
 import { bestEffortFromStream, resolveTestStops, EFFORT_VERSION, effortTried, isStaleEffort, isUsableBestEffort } from '../engine/bestEffort';
 import { TEST_DISTANCE_KM, testTotals } from '../engine/racePrediction';
 import { effortFreshAllowed, mayAcceptAtOnce, wantsBestEffort } from '../engine/testJudgment';
@@ -260,8 +260,7 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions): Pr
         unknownKinds: activity.otherStreams,
       });
       if (packed) {
-        await ActivityStreamsRepo.put(packed);
-        streamsKept = true;
+        streamsKept = await putStreamsIfLogStays(packed);
       } else {
         // Series that cannot be packed: remembered for these totals, not tried at every opening.
         runTried = runDetailFingerprint(logKm, logMinutes);
@@ -288,6 +287,20 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions): Pr
     options.onError?.(err);
     return 'failed';
   }
+}
+
+// De reeks bewaren, alleen als het log er nog staat: in de tijd dat de reeks onderweg was kan Ongedaan maken
+// (storage/oldRuns.ts#undoOldRuns) of een verwijderen het log hebben weggehaald, en dan blijft er geen losse reeks.
+// Kijken en schrijven in één transactie.
+async function putStreamsIfLogStays(packed: ActivityStreams): Promise<boolean> {
+  const db = await getDB();
+  const tx = db.transaction(['sessionLogs', 'activityStreams'], 'readwrite');
+  const done = tx.done;
+  done.catch(() => undefined);
+  const there = (await tx.objectStore('sessionLogs').getKey(packed.logId)) !== undefined;
+  if (there) await tx.objectStore('activityStreams').put(packed);
+  await done;
+  return there;
 }
 
 // Het ijkpaar van één loop, of undefined. Alleen met spoor, een getal van het horloge, de instelling niet op Uit,
