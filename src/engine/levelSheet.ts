@@ -16,7 +16,7 @@ import { cleanLevelHistory, STRENGTH_AIM_ADVICE, withLevelEntry, type LevelEntry
 
 export const LEVEL_TITLE = 'Je niveau';
 export const LEVEL_LINE = 'Het niveau verandert weinig en je kunt altijd terug.';
-export const LEVEL_WHEN = 'Een andere keuze geldt vanaf je volgende blok.';
+export const LEVEL_WHEN = 'Je niveau stuurt je planning nog niet.';
 export const LEVEL_SAVE_FAILED = 'Dat lukte niet. Je niveau is niet veranderd.';
 // Na de tijdsgrens is nog niet bekend of het lukte: het schrijven kan later nog klaar zijn. Dan geen bewering dat er
 // niets veranderde; komt de uitkomst alsnog, dan verdwijnt de zin of komt LEVEL_SAVE_FAILED.

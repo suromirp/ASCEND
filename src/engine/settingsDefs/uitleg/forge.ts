@@ -459,21 +459,20 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
   },
   'forge-niveau-stand': {
     title: 'Niveau bijhouden',
-    lead: 'Je niveau is er één voor al je krachttraining, tenzij je benen en je bovenlichaam ver uit elkaar liggen.',
+    lead: 'Je niveau wordt bijgehouden uit je trainingen en mijlpalen. Het stuurt je planning nog niet.',
     points: [
       { head: 'Eén niveau', text: 'het advies. Eén regel voor alles, zoals je het bij de start koos.' },
-      { head: 'Per onderdeel', text: 'Bovenlichaam (rug, borst, schouders, armen) en Benen en bil houden elk hun eigen niveau bij, uit hun eigen trainingen en mijlpalen.' },
+      { head: 'Per onderdeel', text: 'Bovenlichaam (rug, borst, schouders, armen) en Benen en bil, ook kuiten, houden elk hun eigen niveau bij, uit hun eigen trainingen en mijlpalen.' },
       { head: 'Romp', text: 'heeft geen eigen niveau. Daar verandert het niets.' },
       { head: 'Terug', text: 'zet je het terug op Eén niveau, dan geldt weer het niveau van daarvoor. Wat je per onderdeel koos blijft bewaard en doet dan niets.' },
-      { head: 'Niet', text: 'een andere stand geldt vanaf je volgende blok en verandert je lopende blok niet.' },
+      { head: 'Niet', text: 'een andere stand verandert je lopende blok en je planning niet.' },
     ],
   },
   'forge-niveau': {
     title: 'Krachttraining ervaring',
-    lead: 'Je niveau bepaalt met hoeveel sets per week je begint. Het verandert weinig en je kunt altijd terug.',
+    lead: 'Je niveau wordt bijgehouden uit je trainingen en mijlpalen. Het stuurt je planning nog niet.',
     points: [
-      { head: 'Beginner', text: 'op rug, borst en benen hoogstens 8 sets per week op Normaal en 12 op Meer.' },
-      { head: 'Gevorderd en Ervaren', text: 'de sets die bij je doel horen, zonder die grens.' },
+      { head: 'Beginner, Gevorderd en Ervaren', text: 'je eigen inschatting, die je altijd kunt aanpassen.' },
       { head: 'Meegroeien', text: 'haal je een mijlpaal, dan stelt de app een hoger niveau voor. Zonder je Akkoord verandert er niets.' },
       { head: 'Niet', text: 'je doel, je aantal trainingen en je gewichten blijven zoals ze zijn.' },
     ],

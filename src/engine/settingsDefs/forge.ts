@@ -997,7 +997,7 @@ export const FORGE: SettingDef[] = [
     page: 'forge',
     place: { in: 'bundel-rekenmodel' },
     title: 'Krachttraining ervaring',
-    note: 'Bepaalt je eerste sets per week en groeit mee met je mijlpalen, alleen als je Akkoord geeft.',
+    note: 'Wordt bijgehouden uit je trainingen en mijlpalen. Het stuurt je planning nog niet.',
     keywords: ['forge', 'niveau', 'ervaring', 'beginner', 'gevorderd', 'ervaren', 'mijlpalen', 'krachtblok', 'rekenmodel'],
     help: true,
     showWhen: [B.phase4, B.forge],

@@ -119,7 +119,7 @@ export interface PartSheetView {
   when: string;
 }
 
-export const PART_SHEET_WHEN = 'Een andere keuze geldt vanaf je volgende blok.';
+export const PART_SHEET_WHEN = 'Je niveau stuurt je planning nog niet.';
 
 export function partSheetView(args: {
   part: StrengthPart;

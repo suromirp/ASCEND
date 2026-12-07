@@ -119,7 +119,7 @@ describe('E4b.5 en E4b.8 Per onderdeel', () => {
     expect(out).toContain('Nog geen trainingen. De app neemt gevorderd aan.');
     expect(out).toMatch(/aria-checked="true"[^>]*>.{0,80}Beginner/s);
     expect(out).toContain('Annuleren');
-    expect(out).toContain('Een andere keuze geldt vanaf je volgende blok.');
+    expect(out).toContain('Je niveau stuurt je planning nog niet.');
   });
 
   it('het blad Mijlpalen groepeert per onderdeel', () => {
