@@ -73,7 +73,8 @@ Hoofdchat, nieuw:
 1. Zet je eigen id in `hoofdchat.txt` en op main.
 2. Zet titel en tag van de chat.
 3. Maak de controle opnieuw aan op je eigen id en zet de oude uit.
-4. Lees Open, ruim op wat gedaan is, en meld je kort bij de eigenaar.
+4. Archiveer de vorige hoofdchat, zonder het te vragen. Hij kan zichzelf niet archiveren: de haak beschermt hem tot jouw id in `hoofdchat.txt` staat.
+5. Lees Open, ruim op wat gedaan is, en meld je kort bij de eigenaar.
 
 ## De controle (drie keer per dag, in de hoofdchat)
 
