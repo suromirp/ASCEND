@@ -21,7 +21,7 @@ import { fatigueEvents, legFatigueOn, sessionImpulse, PLANNED_RPE, PLANNED_STREN
 import { resolveEffectiveStressProfile } from './stressProfile';
 import { logSport, templateSport } from './sports';
 import { findModalityByKey } from '../data/modalities';
-import { zoneBpm, type HeartRateSettings } from './heartRateZones';
+import type { HeartRateSettings } from './heartRateZones';
 import { minutesByZone } from './intensityMinutes';
 import type { IntensityCounting } from './intensitySettings';
 import { estimatedHikingMinutes, typicalDayValue } from './goalRoute';
@@ -29,6 +29,7 @@ import { hasRole } from './templateRoles';
 import { looseStandIns } from './looseLog';
 import { EASY_PART_RPE, testEffortSplit, type EffortSplit } from './testEffortSplit';
 import { formatNumberNL } from '../utils/number';
+import { EASY_JUDGE_ADVICE, easyRunVerdict, type EasyJudge } from './easyRunVerdict';
 
 // --- weekly load (session-RPE) ---------------------------------------------------
 export type LoadSport = 'lopen' | 'kracht' | 'wandelen' | 'overig';
@@ -256,6 +257,9 @@ export interface IntensityMix {
   unit: 'minutes' | 'sessions';
   easyShare: number; // of minutes (or of trainings with unit 'sessions'), 0 to 1
   easyTooHard: { date: string; name: string; why: 'hartslag' | 'zwaarte' }[];
+  // Rustige trainingen boven de grens van zone 2 maar binnen de marge (engine/easyRunVerdict.ts): een feit, geen
+  // oordeel, en ze tellen niet als te hard.
+  easyNearLimit: { date: string; name: string; marginBpm: number }[];
   // Number of trainings counted.
   total: number;
 }
@@ -277,9 +281,6 @@ export function intensityVerdict(amounts: { easy: number; middle: number; hard: 
   return 'Meer hard dan rustig. Dat gaat een tijd goed, maar je basis groeit vooral van rustige kilometers.';
 }
 
-// An easy run counts as too hard when clearly more than half of it was above zone 2.
-const TOO_HARD_SHARE = 0.55;
-
 // Hoe zwaar een training volgens het plan is: de ene indeling voor Intensiteit op Stand en voor minuten rustig
 // en hard in de weekterugblik (engine/weekEffort.ts). Een rol "hard_effort" telt als hard; een training die we
 // niet kennen als rustig.
@@ -289,11 +290,11 @@ export function plannedEffortKind(t: SessionTemplate | undefined): PlannedEffort
   return goal === 'high' || (t && hasRole(t, 'hard_effort')) ? 'hard' : goal === 'moderate' ? 'middle' : 'easy';
 }
 
-export function intensityMix(logs: SessionLog[], templates: SessionTemplate[], today: string, hr?: HeartRateSettings, days = 28, counting: IntensityCounting = 'heartrate'): IntensityMix {
+// Een rustige training is te hard of rond je grens volgens engine/easyRunVerdict.ts, met de marge uit `judge`.
+export function intensityMix(logs: SessionLog[], templates: SessionTemplate[], today: string, hr?: HeartRateSettings, days = 28, counting: IntensityCounting = 'heartrate', judge: EasyJudge = EASY_JUDGE_ADVICE): IntensityMix {
   const byId = new Map(templates.map((t) => [t.id, t]));
   const since = addDays(today, -days);
-  const mix: IntensityMix = { sessions: { easy: 0, middle: 0, hard: 0 }, minutes: { easy: 0, middle: 0, hard: 0 }, totalMinutes: 0, measuredSessions: 0, plannedSessions: 0, unit: counting === 'plan' ? 'sessions' : 'minutes', easyShare: 0, easyTooHard: [], total: 0 };
-  const easyTop = zoneBpm(2, hr)?.[1];
+  const mix: IntensityMix = { sessions: { easy: 0, middle: 0, hard: 0 }, minutes: { easy: 0, middle: 0, hard: 0 }, totalMinutes: 0, measuredSessions: 0, plannedSessions: 0, unit: counting === 'plan' ? 'sessions' : 'minutes', easyShare: 0, easyTooHard: [], easyNearLimit: [], total: 0 };
   for (const l of logs) {
     if (l.completedDate < since || l.completedDate > today) continue;
     if (l.type === 'strength' || l.type === 'recovery') continue;
@@ -313,13 +314,9 @@ export function intensityMix(logs: SessionLog[], templates: SessionTemplate[], t
       mix.minutes[kind] += l.durationMinutes;
     }
     if (kind === 'easy') {
-      const avg = l.cardioData?.avgHeartRate;
-      if (measured) {
-        const above = (measured.middle + measured.hard) / Math.max(1, l.durationMinutes);
-        if (above > TOO_HARD_SHARE) mix.easyTooHard.push({ date: l.completedDate, name, why: 'hartslag' });
-        else if ((l.rpe ?? 0) >= 7) mix.easyTooHard.push({ date: l.completedDate, name, why: 'zwaarte' });
-      } else if (easyTop && avg && avg > easyTop) mix.easyTooHard.push({ date: l.completedDate, name, why: 'hartslag' });
-      else if ((l.rpe ?? 0) >= 7) mix.easyTooHard.push({ date: l.completedDate, name, why: 'zwaarte' });
+      const verdict = easyRunVerdict(l, { hr, judge, byProfile: !!measured });
+      if (verdict.kind === 'te-hard') mix.easyTooHard.push({ date: l.completedDate, name, why: verdict.why });
+      else if (verdict.kind === 'rond') mix.easyNearLimit.push({ date: l.completedDate, name, marginBpm: verdict.marginBpm });
     }
   }
   mix.minutes = { easy: Math.round(mix.minutes.easy), middle: Math.round(mix.minutes.middle), hard: Math.round(mix.minutes.hard) };

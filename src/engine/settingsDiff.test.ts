@@ -70,6 +70,9 @@ const everything: AppSettings = {
   influenceTestMove: false,
   influenceNames: false,
   intensityCounting: 'plan',
+  easyJudgeMargin: 5,
+  easyJudgeFeel: false,
+  easyJudgeDrift: false,
   hrTimeMaxGapSec: 30,
   overviews: {
     morningCheckIn: false, morningCard: false, legsAfterEffort: false, morningCardFrom: '7', weekReview: false, weekReviewDay: 'sunday', weeklyQuestion: true,
@@ -191,6 +194,7 @@ const everything: AppSettings = {
   streamsInBackup: false,
   locationOn: true,
   proposalTidyMonths: 12,
+  oldRunsMonths: 24,
   autoBackup: 'daily',
   autoBackupKeep: 16,
 };

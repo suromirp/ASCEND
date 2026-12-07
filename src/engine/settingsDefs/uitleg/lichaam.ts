@@ -258,6 +258,34 @@ export const LICHAAM_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Naar het plan', text: 'elke training telt als wat ze bedoeld was, ook als je harder liep.' },
     ],
   },
+  'oordeel-marge': {
+    title: 'Marge bij te hard',
+    lead: 'Op Je stand is een rustige loop met meer dan de helft boven zone 2 te hard. Je drempel is een schatting, dus net erboven zegt weinig.',
+    points: [
+      { head: '3 slagen', text: 'standaard. Meer dan de helft boven zone 2 plus 3 slagen is te hard. Alleen boven zone 2 is rond je grens: een feit, geen oordeel, en op Je stand telt het nooit als te hard.' },
+      { head: '5 slagen', text: 'ruimer, voor een drempel die al lang niet gemeten is.' },
+      { head: 'Geen marge', text: 'elke rustige loop met meer dan de helft boven zone 2 is te hard, zoals eerst. Zwaarte en drift wegen dan niet mee.' },
+      { head: 'Je planning', text: 'verandert hier niet door. Je horloge stuurt op zone 2 zoals altijd.' },
+      { head: 'Van je horloge', text: 'Harder dan rustig en Harder dan gepland houden hun eigen grens: 5 slagen boven zone 2 op je gemiddelde hartslag.' },
+    ],
+  },
+  'oordeel-zwaarte': {
+    title: 'Zwaarte weegt mee',
+    lead: 'Hoe zwaar een loop voelde, zegt ook iets over hoe hard hij was.',
+    points: [
+      { head: 'Aan', text: 'standaard. Zwaarte 4 of minder, en niet slechter dan normaal, maakt de marge 2 slagen ruimer. Liep je hartslag op, dan telt je gevoel niet mee.' },
+      { head: 'Uit', text: 'alleen je hartslag telt.' },
+      { head: 'Altijd', text: 'zwaarte 7 of meer is te hard, ook binnen de marge.' },
+    ],
+  },
+  'oordeel-drift': {
+    title: 'Drift weegt mee',
+    lead: 'In een rustige lange loop blijft je hartslag bij hetzelfde tempo vrijwel gelijk. Loopt hij op, dan was het zwaarder dan het leek.',
+    points: [
+      { head: 'Aan', text: 'standaard. Bij een loop van een uur of langer: drift onder 3 procent, ook een dalende hartslag, maakt de marge 2 slagen ruimer, vanaf 5 procent telt je gevoel niet mee.' },
+      { head: 'Uit', text: 'de drift doet niets met het oordeel.' },
+    ],
+  },
   'hartslag-gat': {
     title: 'Gat in je hartslag',
     lead: 'Je uitslag per zone in de Briefing telt per meetpunt de tijd tot het volgende punt.',

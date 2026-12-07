@@ -66,7 +66,35 @@ export function intensityInfo(mix: IntensityMix): string[] {
       : `Je loop- en wandelminuten van de laatste vier weken${mix.measuredSessions > 0 ? ', naar je hartslag' : ''}.`,
     ...(perTraining ? [] : [sourceLine(mix)]),
     `De streep op de balk staat op ${Math.round(EASY_TARGET * 100)}% rustig: zoveel doen goede duursporters ongeveer.`,
+    ...(mix.easyNearLimit.length > 0 ? [NEAR_LIMIT_INFO] : []),
   ];
+}
+
+// Rond je grens (engine/easyRunVerdict.ts), achter de i alleen als er zo'n training is.
+export const NEAR_LIMIT_INFO = 'Rond je grens: meer dan de helft boven zone 2, maar binnen de marge. De marge is standaard 3 slagen, plus 2 voor een licht gevoel en 2 voor een vlakke hartslag. Op Je stand telt het nooit als te hard.';
+
+// De regels onder de balk: welke rustige trainingen te hard waren, en welke rond je grens liepen. Rond je grens is
+// een feit zonder oordeel.
+export function easyRunNotes(mix: Pick<IntensityMix, 'easyTooHard' | 'easyNearLimit'>, dateText: (iso: string) => string): {
+  tooHard?: { head: string; list: string };
+  nearLimit?: { head: string; list: string };
+} {
+  const hard = mix.easyTooHard;
+  const near = mix.easyNearLimit;
+  return {
+    ...(hard.length > 0 ? {
+      tooHard: {
+        head: hard.length === 1 ? 'Eén rustige training was te hard:' : `${hard.length} rustige trainingen waren te hard:`,
+        list: hard.slice(0, 4).map((x) => `${x.name} ${dateText(x.date)} (${x.why === 'hartslag' ? 'hartslag ver boven zone 2' : 'zwaarte 7 of meer'})`).join(' · '),
+      },
+    } : {}),
+    ...(near.length > 0 ? {
+      nearLimit: {
+        head: near.length === 1 ? 'Eén rustige training liep rond je grens:' : `${near.length} rustige trainingen liepen rond je grens:`,
+        list: near.slice(0, 4).map((x) => `${x.name} ${dateText(x.date)} (marge ${x.marginBpm} slagen)`).join(' · '),
+      },
+    } : {}),
+  };
 }
 
 

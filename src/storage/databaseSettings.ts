@@ -631,6 +631,9 @@ export interface AppSettings {
   // "Oude voorstellen opruimen" (engine/proposalTidy.ts): decided proposals older than this many
   // months are summarised. 3 (advice, absent = 3), 6, 12 or 0 (off). Optional and additive.
   proposalTidyMonths?: 0 | 3 | 6 | 12;
+  // "Oudere lopen ophalen" (engine/oldRunsImport.ts, I-327): how many months back the one-time fetch of old runs
+  // looks. 12 (advice, absent = 12), 3, 6 or 24. Optional and additive.
+  oldRunsMonths?: 3 | 6 | 12 | 24;
   // Your own verdict per test run: "Telt mee" or "Telt niet mee" (models/testJudgment.ts,
   // engine/testJudgment.ts). The log is never changed. Optional and additive, so the backup
   // schema number does not move; read defensively on import
@@ -782,6 +785,12 @@ export interface AppSettings {
   // hartslag ('heartrate', de standaard) of naar het plan ('plan'). Optional and additive;
   // read defensively, so no migration step is needed.
   intensityCounting?: 'heartrate' | 'plan';
+  // Het oordeel bij een rustige loop (engine/easyRunVerdict.ts, I-328): de marge rond de bovenkant van zone 2 in
+  // slagen (absent = 3, het advies; 0 is het oude oordeel), en of je zwaarte en je drift meewegen (absent = aan).
+  // Optional and additive; read defensively, so no migration step is needed.
+  easyJudgeMargin?: 0 | 3 | 5;
+  easyJudgeFeel?: boolean;
+  easyJudgeDrift?: boolean;
   // "Gat in je hartslag" (engine/hrTime.ts#resolveHrGapSec): hoe lang één meetpunt hoogstens telt in de tijd
   // per zone. Absent = 10 s (het advies). Optional and additive; read defensively, so no migration step is needed.
   hrTimeMaxGapSec?: 5 | 10 | 30;
