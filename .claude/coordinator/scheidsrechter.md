@@ -20,7 +20,7 @@ Besluit `docs/beslissingen/2026-12-07-hoofdchat-pakt-geen-werk.md`. De vorige ho
 2. Kosten: cost_usd van de coördinator en de hoofdchat; nieuwe regels in `.claude/kosten/logboek.md`. Klopt het model per taak met `werkwijze.md`? Sonnet voor kleine fixes, teksten, naspelen en schermen; opus voor planner, opslag, migraties, historie en de rekenkern van Forge slim; Fable alleen voor ontwerp en UX-denkwerk. De coördinator zelf op Sonnet (besluit 2026-11-23-zuinig-proef).
 3. Staat de haak niet-archiveren nog in `.claude/settings.json`, en klopt het id in `hoofdchat.txt` met een sessie die niet gearchiveerd is?
 4. Is de hoofdchat boven ~200k context of een week oud: meld de eigenaar dat de hoofdchat moet wisselen (skill hoofdchat-wissel).
-5. Kosten van de hoofdchat zelf: cost_usd (get_session zonder argument) gedeeld door het aantal dagen sinds created_at. Boven $5 per dag: één pushmelding aan de eigenaar met het bedrag en wat de hoofdchat deed. Die grens is een eerste schatting (7 dec); stel hem na een week bij met de echte bedragen.
+5. Kosten van de hoofdchat zelf: cost_usd (get_session zonder argument) gedeeld door het aantal dagen sinds created_at, minstens 1 (anders slaat een chat van een paar uur vals alarm). Boven $5 per dag: één pushmelding aan de eigenaar met het bedrag en wat de hoofdchat deed. Die grens is een eerste schatting (7 dec); stel hem na een week bij met de echte bedragen.
 
 Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaar, kort, en zo nodig het bericht aan de coördinator. Raak geen code aan.
 
