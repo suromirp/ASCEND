@@ -12,24 +12,24 @@
 // - hetzelfde bron-id (`externalId`, of het id waaruit een log ooit zijn cijfers kreeg: `sourceSync`);
 // - hetzelfde moment uit een andere bron (engine/sourcePrecedence.ts#isSameMoment, Health Connect);
 // - een loop op dezelfde dag met ongeveer dezelfde afstand, of zonder afstand ongeveer even lang, ook met de
-//   hand ingevuld; een log met een bron-id en een begin dat meer dan een uur ernaast ligt is een andere loop.
+//   hand ingevuld; een log uit dezelfde bron met een begin dat meer dan een uur ernaast ligt is een andere loop.
 //   Daarnaast de gewone koppeling met handlogs (engine/activityImport.ts#pairWithManualLogs).
 // Bij twijfel komt er niets bij: een gemiste oude loop kun je zelf invullen, een dubbele telt overal twee keer.
 //
-// Een nieuw log hangt aan geen geplande training (koppelen achteraf kan met Akkoord, engine/missedTraining.ts) en
-// raakt geen bestaand log.
+// Een nieuw log hangt aan geen geplande training en raakt geen bestaand log. Koppelen achteraf
+// (engine/missedTraining.ts) kijkt maar 7 dagen terug: een oude loop blijft los.
 
 import type { SessionLog, SessionTemplate } from '../models/training';
 import { activityDate, activityToDraft, durationIsClose, pairWithManualLogs, proposeImport, type ExternalActivity, type ImportFit, type SessionLogDraft } from './activityImport';
-import { isSameMoment, momentOfActivity, momentOfLog } from './sourcePrecedence';
+import { isSameMoment, momentOfActivity, momentOfLog, sourcePrefix } from './sourcePrecedence';
 import { logSport } from './sports';
 import { monthsBefore } from './proposalTidy';
 import { addDays, formatDateNL } from '../utils/dates';
 
 // --- de instelling Hoe ver terug -------------------------------------------------------------
 
-// Een jaar is het advies: je drempel uit je tests telt 12 maanden (engine/thresholdEstimate.ts), en ouder zegt
-// weinig meer over je benen van nu (docs/onderzoek/Drempel volgen door de tijd.md).
+// Een jaar is het advies: genoeg lopen voor je trends, en ouder zegt weinig meer over je benen van nu
+// (docs/onderzoek/Drempel volgen door de tijd.md).
 export const OLD_RUNS_MONTHS_OPTIONS = [3, 6, 12, 24] as const;
 export type OldRunsMonths = (typeof OLD_RUNS_MONTHS_OPTIONS)[number];
 export const DEFAULT_OLD_RUNS_MONTHS: OldRunsMonths = 12;
@@ -51,7 +51,7 @@ export function oldRunsRange(today: string, months: number): { from: string; to:
 // Ongeveer dezelfde afstand: 200 meter of 3 procent, wat groter is.
 export const SAME_DISTANCE_KM = 0.2;
 export const SAME_DISTANCE_RATIO = 0.03;
-// Een log met een bron-id weet wanneer hij begon; meer dan een uur ernaast is een andere loop op dezelfde dag.
+// Een log uit dezelfde bron weet wanneer hij begon; meer dan een uur ernaast is een andere loop op dezelfde dag.
 export const OTHER_RUN_MINUTES = 60;
 
 const logKm = (log: SessionLog): number | undefined => {
@@ -69,9 +69,11 @@ export function isSameRun(activity: ExternalActivity, log: SessionLog): boolean 
   const logMoment = momentOfLog(log);
   if (logMoment && isSameMoment(momentOfActivity(activity), logMoment)) return true;
   if (log.completedDate !== activityDate(activity) || logSport(log) !== 'running') return false;
-  // Het begin van een log met een bron-id is betrouwbaar; dat van een handlog niet (completedAt is daar vaak het
-  // moment van invullen).
-  if (logMoment) {
+  // Het uur telt alleen bij een log uit dezelfde bron. `start` is de lokale tijd van het horloge zonder tijdzone
+  // (start_date_local); een log uit een andere bron (Health Connect) heeft een echt tijdstip, en met een andere
+  // tijdzone op het toestel ligt dat uren ernaast. Dat vergelijk je op dag en afstand. Een handlog heeft geen
+  // betrouwbaar begin (completedAt is daar vaak het moment van invullen).
+  if (logMoment && log.externalId && sourcePrefix(log.externalId) === sourcePrefix(activity.externalId)) {
     const start = new Date(activity.start).getTime();
     if (Number.isFinite(start) && Math.abs(start - logMoment.startMs) > OTHER_RUN_MINUTES * 60_000) return false;
   }
@@ -95,6 +97,8 @@ export interface OldRunsPlan {
   add: OldRunToAdd[];
   // Lopen in de periode die al in je logboek stonden (of waar je eerder Niet opslaan op zei).
   already: number;
+  // Lopen met een log uit deze bron maar nog zonder details (eerder gestopt of mislukt): die kun je alsnog ophalen.
+  missingDetails: ExternalActivity[];
 }
 
 // Alleen hardlopen: een loop die het horloge als loop gaf, zonder eigen sport. Een loop in wandeltempo die de
@@ -133,7 +137,34 @@ export function planOldRuns(input: {
     if (!proposal?.template || proposal.activity.kind !== 'run') continue;
     add.push({ activity: proposal.activity, template: proposal.template });
   }
-  return { from: input.from, to: input.to, add, already };
+  return { from: input.from, to: input.to, add, already, missingDetails: missingDetails(runs, logs) };
+}
+
+// De lopen waarvan een log met hetzelfde bron-id bestaat, zonder details en zonder eerdere poging die niets gaf
+// (`runDetailTried`). Een ingekort log niet: dat heeft het profiel van wat bleef (storage/activityDetail.ts).
+export function missingDetails(activities: readonly ExternalActivity[], logs: readonly SessionLog[]): ExternalActivity[] {
+  const byId = new Map(logs.filter((l) => l.externalId).map((l) => [l.externalId!, l]));
+  return activities.filter((a) => {
+    const log = byId.get(a.externalId);
+    return !!log && !log.detail && !log.runDetailTried && !log.trim && a.kind === 'run' && (a.streamsAvailable?.length ?? 0) > 0;
+  });
+}
+
+// --- ongedaan maken -----------------------------------------------------------------------------
+
+// Wat jij aan een log kunt veranderen. Een toegevoegd log met dezelfde afdruk als bij het toevoegen is niet
+// bewerkt; de details die de app er later bij zet (detail, runDetail, zone2Pieces, hrTime) tellen niet mee.
+export function oldRunEditPrint(log: SessionLog): string {
+  return JSON.stringify([
+    log.templateId, log.type, log.sport, log.completedDate, log.completedAt, log.variant, log.durationMinutes, log.rpe ?? null,
+    log.notes ?? null, log.subjectiveFeel ?? null, log.painAreas ?? null, log.painReports ?? null, log.cardioData ?? null,
+    log.outdoorData ?? null, log.manualMeasured ?? null, log.trim ?? null, log.exerciseCorrections ?? null,
+  ]);
+}
+
+// Mag dit log weg bij Ongedaan maken? Alleen als het nog los staat en niet bewerkt is.
+export function mayUndoOldRun(log: SessionLog, print: string | undefined): boolean {
+  return !log.plannedSessionId && !log.linkedLater && print !== undefined && oldRunEditPrint(log) === print;
 }
 
 // Het log van een oude loop, zonder geplande training.
@@ -145,19 +176,22 @@ export function oldRunDraft(item: OldRunToAdd): SessionLogDraft {
 
 const runs = (n: number) => `${n} ${n === 1 ? 'loop' : 'lopen'}`;
 
-// Na Zoeken: wat er is, voor je Akkoord.
-export function oldRunsPreviewLine(plan: OldRunsPlan): string {
+// Na Zoeken: wat er is, voor je Akkoord. Bij een jaar of langer ook dat de reeksen ruimte kosten.
+export function oldRunsPreviewLine(plan: OldRunsPlan, months?: number): string {
   const period = `tussen ${formatDateNL(plan.from)} en ${formatDateNL(plan.to)}`;
+  const missing = plan.missingDetails.length > 0 ? ` Van ${runs(plan.missingDetails.length)} ontbreken nog de details.` : '';
   if (plan.add.length === 0) {
     return plan.already > 0
-      ? `Geen nieuwe lopen ${period}. De ${runs(plan.already)} die er waren, staan al in je logboek.`
+      ? `Geen nieuwe lopen ${period}. De ${runs(plan.already)} die er waren, staan al in je logboek.${missing}`
       : `Geen lopen gevonden ${period}.`;
   }
   const first = plan.add[0].activity;
   const last = plan.add[plan.add.length - 1].activity;
   const span = plan.add.length === 1 ? `op ${formatDateNL(activityDate(first))}` : `van ${formatDateNL(activityDate(first))} tot ${formatDateNL(activityDate(last))}`;
   const known = plan.already > 0 ? ` ${plan.already} ${plan.already === 1 ? 'stond' : 'stonden'} er al in en ${plan.already === 1 ? 'blijft' : 'blijven'} zoals ${plan.already === 1 ? 'hij is' : 'ze zijn'}.` : '';
-  return `${runs(plan.add.length)} die nog niet in je logboek ${plan.add.length === 1 ? 'staat' : 'staan'}, ${span}.${known}`;
+  const back = ' Een loop die je eerder uit je logboek haalde, komt ook terug.';
+  const space = months !== undefined && months >= 12 ? ' De reeksen van zoveel lopen kosten ruimte op je toestel; je ziet het bij Ruimte van reeksen.' : '';
+  return `${runs(plan.add.length)} die nog niet in je logboek ${plan.add.length === 1 ? 'staat' : 'staan'}, ${span}.${known}${missing}${back}${space}`;
 }
 
 // Na Toevoegen.
@@ -170,31 +204,42 @@ export function oldRunsAddedLine(added: number, skipped: number): string {
 export interface OldRunDetailTally {
   done: number;
   total: number;
-  // Met reeks binnen, en daarvan met de borstband gezien.
+  // Met reeks binnen, en daarvan met de borstband gezien. Pas aan het eind geteld.
   withSeries: number;
   withStrap: number;
   failed: number;
   // Details van lopen staat uit (engine/watchUse.ts#detailsWanted): er werd niets opgehaald.
   off?: boolean;
+  // Gestopt voor het eind: de bron vroeg te wachten, of het blad ging dicht.
+  stopped?: 'rate' | 'closed';
 }
 
-// Tijdens en na het ophalen van de details: hoeveel, en hoeveel met de borstband. Alleen een loop met de band
-// gezien kan meetellen voor je drempel (engine/thresholdEstimate.ts#strapDuring).
+// Tijdens en na het ophalen van de details: hoeveel, en bij hoeveel de app de borstband zag.
 export function oldRunDetailLine(t: OldRunDetailTally, finished: boolean): string {
   if (t.off) return 'Details van lopen staat uit. De lopen staan erin met hun cijfers, maar zonder details ziet de app je borstband niet.';
   if (!finished) return `Details ophalen: ${t.done} van ${t.total}.`;
+  const left = t.total - t.done;
+  const rest = left > 0
+    ? ` ${runs(left)} ${left === 1 ? 'kwam' : 'kwamen'} niet aan de beurt${t.stopped === 'rate' ? ', want intervals.icu vroeg even te wachten' : ''}. Zoek over een paar minuten opnieuw, dan haalt de app ze alsnog op.`
+    : '';
+  const failed = t.failed > 0 ? ` Bij ${t.failed} lukte het niet; zoek later opnieuw, dan probeert de app het nog eens.` : '';
   if (t.withSeries === 0) {
-    return t.failed > 0
-      ? 'De details lukten niet. Open een loop later, dan probeert de app het opnieuw.'
-      : 'intervals.icu had van deze lopen geen reeks per moment.';
+    const none = t.done === 0 ? 'Er zijn nog geen details opgehaald.' : t.failed > 0 && t.failed === t.done ? 'De details lukten niet.' : 'intervals.icu had van deze lopen geen reeks per moment.';
+    return `${none}${t.failed > 0 && t.failed === t.done ? '' : failed}${rest}`;
   }
-  const strap = t.withStrap === 0 ? 'Bij geen ervan zag de app je borstband.' : `Bij ${t.withStrap} zag de app je borstband; alleen die kunnen meetellen voor je drempel.`;
-  const failed = t.failed > 0 ? ` Bij ${t.failed} lukte het niet; open de loop later, dan probeert de app het opnieuw.` : '';
-  return `Details van ${runs(t.withSeries)} binnen. ${strap}${failed}`;
+  const strap = t.withStrap === 0 ? 'Bij geen ervan zag de app je borstband.' : `Bij ${t.withStrap} zag de app je borstband.`;
+  return `Details van ${runs(t.withSeries)} binnen. ${strap}${failed}${rest}`;
 }
 
 // Wat de vorige keer gebeurde, onder in het blad.
 export function oldRunsLastLine(note: { at: string; added: number } | undefined): string | undefined {
   if (!note) return undefined;
   return `Op ${formatDateNL(note.at.slice(0, 10))} ${note.added === 1 ? 'kwam er 1 loop' : `kwamen er ${note.added} lopen`} bij.`;
+}
+
+// Na Ongedaan maken.
+export function oldRunsUndoLine(removed: number, kept: number): string {
+  const gone = removed === 0 ? 'Er is niets weggehaald.' : `${runs(removed)} weer uit je logboek gehaald.`;
+  const stay = kept > 0 ? ` ${kept} ${kept === 1 ? 'blijft' : 'blijven'} staan, want je koppelde of veranderde ${kept === 1 ? 'hem' : 'ze'}.` : '';
+  return `${gone}${stay}`;
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ensureDefaultTemplates, SessionLogsRepo, SettingsRepo, wipeAllData } from './database';
 import { dismissActivity, getWatchState, saveConnection, setWatchUse } from './externalActivities';
-import { addOldRuns, fetchOldRunDetails, lookForOldRuns } from './oldRuns';
+import { addOldRuns, fetchOldRunDetails, lookForOldRuns, undoOldRuns } from './oldRuns';
 import { migrateOldRunsMonths } from './migrations';
 import type { SessionLog } from '../models/training';
 
@@ -96,6 +96,57 @@ describe('oudere lopen ophalen', () => {
     const tally = await fetchOldRunDetails(added, { onStep: (t) => steps.push(t.done) });
     expect(steps).toEqual([1]);
     expect(tally).toMatchObject({ done: 1, total: 1, withSeries: 0, withStrap: 0 });
+  });
+
+  it('kijkt bij Toevoegen opnieuw naar Niet opslaan en naar een handlog van intussen', async () => {
+    const look = await lookForOldRuns({ today: TODAY, fetchImpl: fetchWith([icu('i1', '2026-06-10T07:00:00'), icu('i2', '2026-07-01T07:00:00')]) });
+    if (look.status !== 'ok') throw new Error('geen voorbeeld');
+    expect(look.plan.add).toHaveLength(2);
+    // Tussen het voorbeeld en Toevoegen: een handlog voor de eerste loop en Niet opslaan op de tweede.
+    await SessionLogsRepo.put(handLog);
+    await dismissActivity('intervals.icu:i2');
+    const result = await addOldRuns(look.plan);
+    expect(result).toEqual({ added: [], skipped: 2 });
+    expect(await SessionLogsRepo.getAll()).toEqual([handLog]);
+    expect((await getWatchState()).oldRuns).toBeUndefined();
+  });
+
+  it('bewaart de toegevoegde logs, en Ongedaan maken haalt alleen de losse en onbewerkte weg', async () => {
+    const look = await lookForOldRuns({ today: TODAY, fetchImpl: fetchWith([icu('i1', '2026-06-10T07:00:00'), icu('i2', '2026-07-01T07:00:00'), icu('i3', '2026-08-01T07:00:00')]) });
+    if (look.status !== 'ok') throw new Error('geen voorbeeld');
+    await addOldRuns(look.plan);
+    const note = (await getWatchState()).oldRuns!;
+    expect(note.logs).toHaveLength(3);
+    const logs = await SessionLogsRepo.getAll();
+    expect(note.logs.map((l) => l.id).sort()).toEqual(logs.map((l) => l.id).sort());
+
+    // Een loop gekoppeld, een loop van een gevoel voorzien, een loop met details erbij (telt niet als bewerkt).
+    const byExt = (id: string) => logs.find((l) => l.externalId === `intervals.icu:${id}`)!;
+    await SessionLogsRepo.put({ ...byExt('i1'), plannedSessionId: 'ps_nagemaakt' });
+    await SessionLogsRepo.put({ ...byExt('i2'), rpe: 5 });
+    await SessionLogsRepo.put({ ...byExt('i3'), detail: {} as SessionLog['detail'] });
+
+    expect(await undoOldRuns()).toEqual({ removed: 1, kept: 2 });
+    const left = await SessionLogsRepo.getAll();
+    expect(left.map((l) => l.externalId).sort()).toEqual(['intervals.icu:i1', 'intervals.icu:i2']);
+    const after = (await getWatchState()).oldRuns!;
+    expect(after.added).toBe(2);
+    expect(after.logs).toEqual([]);
+    // Nog een keer: er is niets meer om weg te halen.
+    expect(await undoOldRuns()).toEqual({ removed: 0, kept: 0 });
+  });
+
+  it('stopt de details bij de eerste wacht even van de bron', async () => {
+    const body = [icu('i1', '2026-06-10T07:00:00', { stream_types: ['heartrate', 'time'] }), icu('i2', '2026-07-01T07:00:00', { stream_types: ['heartrate', 'time'] })];
+    const look = await lookForOldRuns({ today: TODAY, fetchImpl: fetchWith(body) });
+    if (look.status !== 'ok') throw new Error('geen voorbeeld');
+    const { added } = await addOldRuns(look.plan);
+    expect(added).toHaveLength(2);
+    const fetchImpl = vi.fn(async (url: RequestInfo | URL) =>
+      String(url).includes('/streams') ? new Response('te veel', { status: 429 }) : new Response('[]', { status: 200 }));
+    const tally = await fetchOldRunDetails(added, { fetchImpl, skipWeather: true });
+    expect(tally).toMatchObject({ done: 0, total: 2, stopped: 'rate' });
+    expect(fetchImpl.mock.calls.filter((c) => String(c[0]).includes('/streams'))).toHaveLength(1);
   });
 });
 

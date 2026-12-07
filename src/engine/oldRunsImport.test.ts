@@ -5,12 +5,16 @@ import type { ExternalActivity } from './activityImport';
 import {
   DEFAULT_OLD_RUNS_MONTHS,
   isSameRun,
+  mayUndoOldRun,
+  missingDetails,
   oldRunDetailLine,
   oldRunDraft,
+  oldRunEditPrint,
   oldRunsAddedLine,
   oldRunsLastLine,
   oldRunsPreviewLine,
   oldRunsRange,
+  oldRunsUndoLine,
   planOldRuns,
   resolveOldRunsMonths,
 } from './oldRunsImport';
@@ -144,6 +148,14 @@ describe('wat er al staat', () => {
     expect(plan([run()], [l]).add).toHaveLength(1);
   });
 
+  it('vergelijkt een log uit een andere bron op dag en afstand, niet op het uur', () => {
+    // start_date_local heeft geen tijdzone: een log uit een andere bron kan uren verschoven lijken.
+    const end = new Date(new Date('2026-06-10T13:00:00').getTime() + 40 * 60_000).toISOString();
+    const l = log({ externalId: 'hc:abc', source: 'garmin', completedAt: end, cardioData: { distanceKm: 6.5 } as SessionLog['cardioData'] });
+    expect(isSameRun(run(), l)).toBe(true);
+    expect(plan([run()], [l]).add).toEqual([]);
+  });
+
   it('negeert een log van een andere dag of een andere sport', () => {
     expect(isSameRun(run(), log({ completedDate: '2026-06-11' }))).toBe(false);
     expect(isSameRun(run(), log({ templateId: 'tpl_upper_a', type: 'strength' }))).toBe(false);
@@ -159,6 +171,50 @@ describe('wat er al staat', () => {
     const p = plan([run(), run({ externalId: 'test:i101', start: '2026-06-10T07:00:30' })]);
     expect(p.add).toHaveLength(1);
     expect(p.already).toBe(1);
+  });
+});
+
+describe('details die nog ontbreken', () => {
+  const withStreams = (extra: Partial<ExternalActivity> = {}) => run({ streamsAvailable: ['heartRate'], ...extra });
+
+  it('noemt een loop met log maar zonder details', () => {
+    const l = log({ externalId: 'test:i100', source: 'garmin' });
+    expect(missingDetails([withStreams()], [l]).map((a) => a.externalId)).toEqual(['test:i100']);
+    expect(plan([withStreams()], [l]).missingDetails).toHaveLength(1);
+  });
+
+  it('laat weg wat al details heeft, eerder niets gaf, ingekort is, geen reeks heeft of geen log', () => {
+    const base = { externalId: 'test:i100', source: 'garmin' as const };
+    expect(missingDetails([withStreams()], [log({ ...base, detail: {} as SessionLog['detail'] })])).toEqual([]);
+    expect(missingDetails([withStreams()], [log({ ...base, runDetailTried: '2026-06-11T08:00:00.000Z' })])).toEqual([]);
+    expect(missingDetails([withStreams()], [log({ ...base, trim: {} as SessionLog['trim'] })])).toEqual([]);
+    expect(missingDetails([run()], [log(base)])).toEqual([]);
+    expect(missingDetails([withStreams()], [])).toEqual([]);
+  });
+});
+
+describe('ongedaan maken', () => {
+  const added = log({ id: 'log_old', externalId: 'test:i100', source: 'garmin' });
+
+  it('mag een los, onbewerkt log weghalen, ook als er later details bij kwamen', () => {
+    const print = oldRunEditPrint(added);
+    expect(mayUndoOldRun(added, print)).toBe(true);
+    expect(mayUndoOldRun({ ...added, detail: {} as SessionLog['detail'] }, print)).toBe(true);
+  });
+
+  it('laat een gekoppeld of bewerkt log staan', () => {
+    const print = oldRunEditPrint(added);
+    expect(mayUndoOldRun({ ...added, plannedSessionId: 'ps_1' }, print)).toBe(false);
+    expect(mayUndoOldRun({ ...added, linkedLater: {} as SessionLog['linkedLater'] }, print)).toBe(false);
+    expect(mayUndoOldRun({ ...added, rpe: 6 }, print)).toBe(false);
+    expect(mayUndoOldRun({ ...added, notes: 'zwaar' }, print)).toBe(false);
+    expect(mayUndoOldRun(added, undefined)).toBe(false);
+  });
+
+  it('zegt wat weg is en wat bleef', () => {
+    expect(oldRunsUndoLine(3, 0)).toBe('3 lopen weer uit je logboek gehaald.');
+    expect(oldRunsUndoLine(2, 1)).toBe('2 lopen weer uit je logboek gehaald. 1 blijft staan, want je koppelde of veranderde hem.');
+    expect(oldRunsUndoLine(0, 2)).toBe('Er is niets weggehaald. 2 blijven staan, want je koppelde of veranderde ze.');
   });
 });
 
@@ -189,11 +245,27 @@ describe('de zinnen', () => {
       oldRunDetailLine({ done: 3, total: 3, withSeries: 0, withStrap: 0, failed: 0 }, true),
       oldRunDetailLine({ done: 0, total: 3, withSeries: 0, withStrap: 0, failed: 0, off: true }, true),
       oldRunsLastLine({ at: '2026-12-01T10:00:00.000Z', added: 4 })!,
+      oldRunDetailLine({ done: 2, total: 5, withSeries: 2, withStrap: 2, failed: 0, stopped: 'rate' }, true),
+      oldRunDetailLine({ done: 0, total: 2, withSeries: 0, withStrap: 0, failed: 0, stopped: 'closed' }, true),
     ];
     for (const l of lines) expect(l).not.toMatch(dashes);
     expect(oldRunsLastLine(undefined)).toBeUndefined();
     expect(lines[8]).toContain('kwamen er 4 lopen bij');
     expect(lines[1]).toBe('3 lopen toegevoegd aan je logboek. 1 stond er inmiddels al in.');
-    expect(lines[3]).toContain('Bij 2 zag de app je borstband');
+    expect(lines[3]).toBe('Details van 3 lopen binnen. Bij 2 zag de app je borstband.');
+    expect(lines[9]).toContain('3 lopen kwamen niet aan de beurt, want intervals.icu vroeg even te wachten');
+    expect(lines[10]).toMatch(/^Er zijn nog geen details opgehaald\. 2 lopen kwamen niet aan de beurt\. Zoek/);
+    // De drempel rekent alleen met tests: de zinnen noemen hem niet.
+    for (const l of lines) expect(l).not.toMatch(/drempel/i);
+  });
+
+  it('noemen in het voorbeeld wat ontbreekt, wat terugkomt en de ruimte bij een jaar of langer', () => {
+    const missing = plan([run({ streamsAvailable: ['heartRate'] })], [log({ externalId: 'test:i100', source: 'garmin' })]);
+    expect(oldRunsPreviewLine(missing)).toContain('Van 1 loop ontbreken nog de details.');
+    const fresh = plan([run()]);
+    expect(oldRunsPreviewLine(fresh, 6)).toContain('Een loop die je eerder uit je logboek haalde, komt ook terug.');
+    expect(oldRunsPreviewLine(fresh, 6)).not.toContain('ruimte');
+    expect(oldRunsPreviewLine(fresh, 12)).toContain('Ruimte van reeksen');
+    expect(oldRunsPreviewLine(fresh, 24)).not.toMatch(dashes);
   });
 });

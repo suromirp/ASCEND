@@ -84,14 +84,19 @@ export interface OldRunsNote {
   at: string;
   from: string;
   added: number;
+  // De logs die deze keer bijkwamen, met de afdruk van wat je eraan kunt veranderen (engine/oldRunsImport.ts
+  // #oldRunEditPrint): alleen die kan Ongedaan maken weghalen, en alleen zolang ze los en onbewerkt zijn.
+  logs: { id: string; print: string }[];
 }
 
 const readOldRunsNote = (raw: unknown): OldRunsNote | undefined => {
   if (!raw || typeof raw !== 'object') return undefined;
   const r = raw as Record<string, unknown>;
-  return typeof r.at === 'string' && typeof r.from === 'string' && typeof r.added === 'number' && Number.isFinite(r.added)
-    ? { at: r.at, from: r.from, added: r.added }
-    : undefined;
+  if (typeof r.at !== 'string' || typeof r.from !== 'string' || typeof r.added !== 'number' || !Number.isFinite(r.added)) return undefined;
+  const logs = Array.isArray(r.logs)
+    ? r.logs.filter((l): l is { id: string; print: string } => !!l && typeof l === 'object' && typeof (l as { id?: unknown }).id === 'string' && typeof (l as { print?: unknown }).print === 'string')
+    : [];
+  return { at: r.at, from: r.from, added: r.added, logs };
 };
 
 // --- the connection ---------------------------------------------------------------

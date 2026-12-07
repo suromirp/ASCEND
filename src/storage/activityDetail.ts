@@ -65,6 +65,8 @@ export interface AttachOptions extends FetchOptions {
   manual?: boolean;
   // De hoogte uit de tegels voor het ijkpaar (een test geeft er een eigen); standaard de gedeelde bron.
   heights?: HeightFn;
+  // Hoort welke fout een poging liet mislukken (Oudere lopen ophalen stopt bij de eerste 'wacht even' van de bron).
+  onError?: (err: unknown) => void;
 }
 
 // A series that could not be fetched this session (no connection, no stream): not asked again
@@ -281,8 +283,9 @@ async function attachNow(activity: ExternalActivity, options: AttachOptions): Pr
     // adds the derived fields, never writes back an older copy of the rest.
     const added = await attachDerivedToStoredLog(log.id, { detail, bestEffort, reread, supersede, tried, runDetail, runTried, heightCheck });
     return added || streamsKept || piecesAdded || hrAdded ? 'attached' : 'skipped';
-  } catch {
+  } catch (err) {
     failedThisSession.add(log.id);
+    options.onError?.(err);
     return 'failed';
   }
 }

@@ -5877,7 +5877,7 @@
     "koppelingen-en-data",
     "lopen-en-tests"
    ],
-   "kern": "Oudere lopen ophalen (I-327): eenmalig en op jouw verzoek lopen van voor de laatste week uit de bron in je logboek, met voorbeeld en Toevoegen; periode 3, 6, 12 of 24 maanden (advies een jaar), alleen hardlopen, geen geplande training of mijlpalen, niets dubbel (bron-id, moment, dag met afstand of duur, handlogs, Niet opslaan), daarna de details per loop zodat de borstbanddetectie bepaalt wat voor de drempel telt.",
+   "kern": "Oudere lopen ophalen (I-327): eenmalig en op jouw verzoek lopen van voor de laatste week uit de bron in je logboek, met voorbeeld en Toevoegen; periode 3, 6, 12 of 24 maanden (advies een jaar), alleen hardlopen, geen geplande training of mijlpalen, niets dubbel (bron-id, moment, dag met afstand of duur, handlogs, Niet opslaan), daarna de details per loop (hervatbaar, stopt bij een wacht-even van de bron) met hoeveel lopen de borstband lieten zien; Ongedaan maken voor de laatste keer zolang los en onbewerkt; koppelen achteraf kijkt maar 7 dagen terug.",
    "stand": "geldt"
   }
  }

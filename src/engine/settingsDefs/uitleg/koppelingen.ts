@@ -28,8 +28,9 @@ export const KOPPELINGEN_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Alleen hardlopen', text: 'geen wandelingen, fietstochten of andere sporten. Een loop in wandeltempo valt weg.' },
       { head: 'Eerst kijken', text: 'je ziet hoeveel lopen er bij kunnen. Pas met Toevoegen komen ze in je logboek.' },
       { head: 'Niets dubbel', text: 'een loop die er al staat, ook als je hem met de hand invulde, blijft zoals hij is.' },
-      { head: 'Je drempel', text: 'per loop komen de details mee. Alleen een loop waarbij de app je borstband zag, kan meetellen.' },
-      { head: 'Geen planning', text: 'een oude loop hangt aan geen geplande training en verandert je planning niet.' },
+      { head: 'Details', text: 'per loop komen de details mee, en je ziet bij hoeveel lopen de app je borstband zag. Stopt het halverwege, dan haalt Zoeken de rest later op.' },
+      { head: 'Geen planning', text: 'een oude loop hangt aan geen geplande training en verandert je planning niet. Koppelen achteraf kan alleen in de laatste 7 dagen.' },
+      { head: 'Ongedaan maken', text: 'haalt de lopen van de laatste keer weer weg, behalve een loop die je koppelde of veranderde. Een loop die je eerder weghaalde, komt bij een volgende keer terug.' },
     ],
   },
   'vanzelf-afvinken': {
