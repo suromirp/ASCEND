@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { InjuryNote } from '../models/injury';
 import type { PlannedSession, SessionLog } from '../models/training';
@@ -9,7 +9,11 @@ import type { AdviceInputs } from './adviceShared';
 
 // I-243, nagemaakt profiel: za 2 jan heuvelintervallen met pijn, zo 3 jan lange duurloop, di 5 jan rustige duurloop,
 // wo 6 jan bovenlichaam A.
+// Het standaardprogramma begint op de dag van nu; zonder vaste dag schuiven de minuten met de kalender mee (6 december 2026).
+vi.useFakeTimers({ toFake: ['Date'] });
+vi.setSystemTime(new Date('2026-12-06T12:00:00'));
 const { templates, program } = buildDefaultProgramData();
+vi.useRealTimers();
 const ps = (id: string, templateId: string, d: string, week = '2026-12-28'): PlannedSession => ({ id, templateId, scheduledDate: d, weekStartDate: week, status: 'planned', order: 0 });
 const planned = [ps('hs', 'tpl_hill_intervals', '2027-01-02'), ps('lr', 'tpl_long_run', '2027-01-03'), ps('er', 'tpl_easy_run', '2027-01-05', '2027-01-04'), ps('ua', 'tpl_upper_a', '2027-01-06', '2027-01-04'), ps('hs2', 'tpl_hill_intervals', '2027-01-07', '2027-01-04')];
 const runLog = (painReports: SessionLog['painReports']): SessionLog => ({ id: 'l1', plannedSessionId: 'hs', templateId: 'tpl_hill_intervals', type: 'cardio', completedDate: '2027-01-02', completedAt: '2027-01-02T10:00:00Z', variant: 'full', durationMinutes: 38, rpe: 9, source: 'manual', painReports });

@@ -4,8 +4,12 @@ import { useHorizonChange } from '../useHorizonChange';
 import { ChoiceList, Sheet, SheetButtons } from '../settings/Sheet';
 import { TextButton } from '../TextButton';
 import { SHELTER_ADVICE, SHELTER_OPTIONS, type TrekShelter } from '../../engine/trekShelter';
-import { buildFirstPlan, defaultAnswers, isDirectionKind, kindOfExistingGoals, GOAL_OPTIONS, RACE_OPTIONS, SESSION_CAP_CHOICES, STRONGER_ADVICE, STRONGER_SESSIONS, TARGET_OPTIONS, startDateProblem, startSteps, stepCounter, tapTooSoon, WEEKDAY_NAMES, WEEKDAY_SHORT, type StartAnswers, type StartRace, type StartStep } from '../../engine/firstPlan';
+import { buildFirstPlan, defaultAnswers, isDirectionKind, kindOfExistingGoals, GOAL_OPTIONS, RACE_OPTIONS, SESSION_CAP_CHOICES, STRENGTH_EXPERIENCE_CHOICES, STRONGER_ADVICE, STRONGER_SESSIONS, TARGET_OPTIONS, startDateProblem, startSteps, stepCounter, tapTooSoon, WEEKDAY_NAMES, WEEKDAY_SHORT, type StartAnswers, type StartRace, type StartStep } from '../../engine/firstPlan';
 import { adviceDays, maxDaysWithoutStrength, MAX_DAYS, MIN_DAYS, type StartGoalKind } from '../../engine/weekShape';
+import { startStrengthSteps } from '../../engine/levelSheet';
+import { startSettingsPatch } from '../../engine/startPlanSettings';
+import type { Figure } from '../../engine/figureSettings';
+import type { StrengthLevel } from '../../data/goalGrowth';
 import { addDays, todayISO } from '../../utils/dates';
 import { haptics } from '../../utils/haptics';
 
@@ -25,7 +29,9 @@ export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAns
   const existing = useMemo(() => (hasGoal ? { kind: kindOfExistingGoals(trainingGoals, goalMilestones) } : undefined), [hasGoal, trainingGoals, goalMilestones]);
   const horizon = useHorizonChange();
   // De beginnersvraag alleen als er nog geen geschiedenis is die het beantwoordt.
-  const steps = useMemo(() => startSteps(answers.goal, hasGoal, sessionLogs.length > 0), [answers.goal, hasGoal, sessionLogs.length]);
+  // Na de krachtvraag de ervaringsvraag, en man of vrouw alleen als het figuur nog niet bekend is (fase 4, 4.3 en 4.4).
+  const strengthSteps = useMemo(() => startStrengthSteps(answers.strength, stored), [answers.strength, stored]);
+  const steps = useMemo(() => startSteps(answers.goal, hasGoal, sessionLogs.length > 0, strengthSteps), [answers.goal, hasGoal, sessionLogs.length, strengthSteps]);
   const [step, setStep] = useState<StartStep>(steps[0]);
   const index = steps.indexOf(step);
   const today = todayISO();
@@ -44,7 +50,6 @@ export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAns
 
   async function makePlan(close: () => void, withAnswers: StartAnswers = answers) {
     const setup = buildFirstPlan(withAnswers, templates, today, undefined, existing, { logs: sessionLogs, beginnerStart: stored.beginnerStart });
-    const { marathonRaceType, marathonTargetDate, ...settings } = setup.settings;
     await horizon.propose(
       () => planHorizonChange({
         title: setup.title,
@@ -54,7 +59,7 @@ export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAns
         notes: setup.lines,
         program: setup.program,
         goals: setup.goals,
-        settings: { ...settings, ...(marathonRaceType ? { marathonRaceType, marathonTargetDate } : {}) },
+        settings: startSettingsPatch(setup, stored.strengthModel),
         firstPlan: { milestones: setup.milestones, strategy: setup.strategy, allowedDays: setup.allowedDays, restDay: setup.settings.restDay, text: setup.text },
       }),
       { eyebrow: 'Je eerste week', notesTitle: 'Wat je koos', ask: 'always', alwaysAsk: true, declined: 'Er is niets ingepland.', onStored: close, onDeclined: close },
@@ -302,6 +307,56 @@ export function StartWizard({ answers, onAnswers, onClose }: { answers: StartAns
                     <button type="button" className="st-btn gold" onClick={() => go(1)}>Volgende</button>
                   )}
                 </SheetButtons>
+              </>
+            )}
+
+            {step === 'strengthExperience' && (
+              <>
+                <ChoiceList<StrengthLevel>
+                  label={title.strengthExperience}
+                  options={STRENGTH_EXPERIENCE_CHOICES.map((c) => ({ value: c.level, label: c.label, note: c.note }))}
+                  value={answers.strengthExperience}
+                  onPick={(strengthExperience) => set({ strengthExperience })}
+                />
+                {last && horizon.note && <p className="st-hint warn" role="status" style={{ marginLeft: 0, marginRight: 0 }}>{horizon.note}</p>}
+                <SheetButtons>
+                  <button type="button" className="st-btn" disabled={horizon.busy} onClick={() => go(-1)}>Terug</button>
+                  {last ? (
+                    <button type="button" className="st-btn gold" disabled={horizon.busy} onClick={() => { if (!tooSoon()) void makePlan(close); }}>
+                      {horizon.busy ? 'Even rekenen…' : 'Bekijk je plan'}
+                    </button>
+                  ) : (
+                    <button type="button" className="st-btn gold" onClick={() => go(1)}>Volgende</button>
+                  )}
+                </SheetButtons>
+                <div className="mt-1 flex justify-center">
+                  <TextButton tone="dim" disabled={horizon.busy} onClick={() => { const next = { ...answers, strengthExperience: undefined }; onAnswers(next); if (last) void makePlan(close, next); else go(1); }}>Niet nu</TextButton>
+                </div>
+              </>
+            )}
+
+            {step === 'figure' && (
+              <>
+                <ChoiceList<Figure>
+                  label={title.figure}
+                  options={[{ value: 'man', label: 'Man' }, { value: 'vrouw', label: 'Vrouw' }]}
+                  value={answers.figure}
+                  onPick={(figure) => set({ figure })}
+                />
+                {last && horizon.note && <p className="st-hint warn" role="status" style={{ marginLeft: 0, marginRight: 0 }}>{horizon.note}</p>}
+                <SheetButtons>
+                  <button type="button" className="st-btn" disabled={horizon.busy} onClick={() => go(-1)}>Terug</button>
+                  {last ? (
+                    <button type="button" className="st-btn gold" disabled={horizon.busy} onClick={() => { if (!tooSoon()) void makePlan(close); }}>
+                      {horizon.busy ? 'Even rekenen…' : 'Bekijk je plan'}
+                    </button>
+                  ) : (
+                    <button type="button" className="st-btn gold" onClick={() => go(1)}>Volgende</button>
+                  )}
+                </SheetButtons>
+                <div className="mt-1 flex justify-center">
+                  <TextButton tone="dim" disabled={horizon.busy} onClick={() => { const next = { ...answers, figure: undefined }; onAnswers(next); if (last) void makePlan(close, next); else go(1); }}>Niet nu</TextButton>
+                </div>
               </>
             )}
 
