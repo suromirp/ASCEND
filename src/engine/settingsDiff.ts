@@ -38,6 +38,7 @@ import { ADVICE_WAVE_LENGTH, resolveWaveSettings } from './waves';
 import { resolveCalmRun, resolveWatchHrMode } from './watchHeartRate';
 import { DEFAULT_STREAMS_BACKUP, resolveStreamsBackup } from './streamsBackup';
 import { DEFAULT_PROPOSAL_TIDY_MONTHS, resolveProposalTidyMonths } from './proposalTidy';
+import { DEFAULT_OLD_RUNS_MONTHS, resolveOldRunsMonths } from './oldRunsImport';
 import { strengthTrainingOn } from './strengthTraining';
 import { BEGINNER_BUILD_ADVICE, resolveBeginnerBuild, startBuildPatch } from './beginnerStart';
 
@@ -573,6 +574,12 @@ const RULES: AdviceRule[] = [
     differs: (s) => resolveProposalTidyMonths(s.proposalTidyMonths) !== DEFAULT_PROPOSAL_TIDY_MONTHS,
     value: (s) => choiceShort('voorstellenOpruimen', resolveProposalTidyMonths(s.proposalTidyMonths)),
     reset: () => ({ proposalTidyMonths: undefined }),
+  },
+  {
+    id: 'oude-lopen-periode',
+    differs: (s) => resolveOldRunsMonths(s.oldRunsMonths) !== DEFAULT_OLD_RUNS_MONTHS,
+    value: (s) => choiceShort('oudeLopenPeriode', resolveOldRunsMonths(s.oldRunsMonths)),
+    reset: () => ({ oldRunsMonths: undefined }),
   },
 ];
 

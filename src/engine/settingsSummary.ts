@@ -86,6 +86,7 @@ import { resolveStreamsBackup } from './streamsBackup';
 import { backupWhereText, resolveAutoBackup, type AutoBackupFailureReason, type BackupWhere } from './autoBackup';
 import { SIGNAL_KEYS, signalsOnCount } from './signalSettings';
 import { resolveProposalTidyMonths } from './proposalTidy';
+import { resolveOldRunsMonths } from './oldRunsImport';
 import { storageUseText, type StorageEstimate } from './storageUse';
 import { swipeDeleteOn } from './forgeRows';
 import { resolveForgeLayout } from './forgeLayout';
@@ -1271,6 +1272,10 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: s.stravaText !== false };
     case 'strava-tekst-inhoud':
       return { value: choiceShort('stravaInhoud', resolveStravaTextParts(s.stravaTextParts)) };
+    // Oudere lopen ophalen: de rij toont hoe ver terug, het blad doet het ophalen (I-327).
+    case 'oude-lopen':
+    case 'oude-lopen-periode':
+      return { value: choiceShort('oudeLopenPeriode', resolveOldRunsMonths(s.oldRunsMonths)) };
     case 'health-connect':
       return healthConnectRow(f);
     case 'health-connect-gewicht':

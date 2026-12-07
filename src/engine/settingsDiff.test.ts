@@ -191,6 +191,7 @@ const everything: AppSettings = {
   streamsInBackup: false,
   locationOn: true,
   proposalTidyMonths: 12,
+  oldRunsMonths: 24,
   autoBackup: 'daily',
   autoBackupKeep: 16,
 };

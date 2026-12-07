@@ -4,6 +4,7 @@
 import { ABOVE_MISSION_CHOICES, type AboveMission } from '../engine/todayCards';
 import { isStreamsBackup, type StreamsBackup } from '../engine/streamsBackup';
 import { PROPOSAL_TIDY_OPTIONS, type ProposalTidyMonths } from '../engine/proposalTidy';
+import { OLD_RUNS_MONTHS_OPTIONS, type OldRunsMonths } from '../engine/oldRunsImport';
 import { AUTO_BACKUP_CHOICES, AUTO_BACKUP_KEEP_CHOICES, type AutoBackupFrequency, type AutoBackupKeep } from '../engine/autoBackup';
 import { RESUME_MINUTE_CHOICES, TAB_BACK_MODES, type TabBackMode } from '../engine/navigationSettings';
 import { isRecord } from '../utils/guards';
@@ -71,6 +72,15 @@ export function migrateDataSettings(raw: { streamsBackup?: unknown; streamsInBac
     else skipped++;
   }
   return { value, skipped };
+}
+
+// --- oudere lopen ophalen (2026-12-07, I-327) -------------------------------------------
+// `settings.oldRunsMonths` (engine/oldRunsImport.ts) is nieuw, optioneel en additief: een back-up van ervoor
+// heeft het niet en krijgt het advies (een jaar). Staat er iets, dan blijft alleen 3, 6, 12 of 24; de rest wordt
+// weggelaten en geteld.
+export function migrateOldRunsMonths(raw: unknown): { value?: OldRunsMonths; skipped: number } {
+  if (raw === undefined) return { skipped: 0 };
+  return (OLD_RUNS_MONTHS_OPTIONS as readonly unknown[]).includes(raw) ? { value: raw as OldRunsMonths, skipped: 0 } : { skipped: 1 };
 }
 
 // --- automatische back-up (2026-11-02) ------------------------------------------------
