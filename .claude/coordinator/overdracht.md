@@ -2,7 +2,7 @@
 
 ## Start (6 december)
 
-Coördinator session_01LnDpSiCutdHNvbPhSqFVPy: fase 4 (niveau) gestart op tak `claude/krachtblok-fase4`. Stap 1 KLAAR en gepusht (b4fe498f, controles groen, geen Warden/Lookout nog): motor en opslag. Warden over de motor en de schermen-bouwer (sonnet) lopen sinds 6 dec parallel. Stap 2: schermen (sonnet, StartWizard-stap, blad Je niveau, Mijlpalen, voorstel), dan Warden en Lookout, dan squash. `backlog:bij` niet blind draaien (I-309).
+Coördinator session_01LnDpSiCutdHNvbPhSqFVPy (hervat 7 dec): fase 4 op tak `claude/krachtblok-fase4`. Motor (b4fe498f), schermen (3162c407) en motorherstel na Warden (858bc096, Warden nog niet opnieuw) staan gepusht. Open: Warden hercontrole, Lookout 360/390/412, squash. Besluit: het voorstel belooft geen setgetal tot het niveau aan focusPlan hangt. `backlog:bij` niet blind draaien (I-309).
 
 ## Start (bijgewerkt 5 december, avond)
 
