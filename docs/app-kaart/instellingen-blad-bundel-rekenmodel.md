@@ -40,6 +40,10 @@ Automatisch
 Sets per training
 [knop: Uitleg: Sets per training]
 16
+[knop: Krachttraining ervaring, Uit je trainingen]
+Krachttraining ervaring
+[knop: Uitleg: Krachttraining ervaring]
+Uit je trainingen
 [knop: Benen sparen bij veel lopen]
 Benen sparen bij veel lopen
 [knop: Uitleg: Benen sparen bij veel lopen]

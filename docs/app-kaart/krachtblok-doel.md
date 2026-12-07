@@ -9,6 +9,8 @@ Krachtblok, stap 1 van 5
 ## Waar train je voor?
 [label: Voortgang]
 Nu: 2 keer per week.
+Je niveau: Gevorderd.
+[knop: Aanpassen]
 
 --- kaart 1 ---
 [label: Waar train je voor]
