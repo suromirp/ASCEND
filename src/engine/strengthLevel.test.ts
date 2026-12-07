@@ -52,6 +52,10 @@ describe('het niveau van nu (E4.3, E4.18, E4.21)', () => {
     expect(JSON.stringify(start.levelHistory)).toBe(before);
     // Dezelfde keuze nog eens schrijft niets.
     expect(chooseLevel(chosen, 'gevorderd', '2026-03-01', 'zelf').levelHistory).toEqual(chosen.levelHistory);
+    // Precies dezelfde regel twee keer achter elkaar (de start twee keer op een dag) schrijft één keer.
+    const twice = withLevelEntry(withLevelEntry({}, entry('beginner', TODAY, 'profiel')), entry('beginner', TODAY, 'profiel'));
+    expect(twice.levelHistory).toHaveLength(1);
+    expect(withLevelEntry(twice, entry('beginner', addDays(TODAY, 1), 'profiel')).levelHistory).toHaveLength(2);
     // Een ongeldige regel verandert niets.
     expect(withLevelEntry(chosen, { level: 'meester' as 'ervaren', from: '2026-03-01', source: 'zelf' }).levelHistory).toEqual(chosen.levelHistory);
   });
@@ -107,6 +111,7 @@ describe('wanneer omhoog (E4.10, E4.19, R32)', () => {
   it('twee tilmijlpalen op dezelfde oefening zijn er één; een andere kolom telt niet', () => {
     expect(reach(series(36, 3, TODAY), [row('lift:squat:1|man', '2026-10-01'), row('lift:squat:2|man', '2026-11-01')]).level).toBe('beginner');
     expect(reach(series(36, 3, TODAY), two, undefined, 'vrouw').level).toBe('beginner');
+    expect(reach(series(36, 3, TODAY), two.map((r) => ({ ...r, figure: 'x' }))).level).toBe('beginner');
     expect(reachedLevel({ logs: series(36, 3, TODAY), rows: two, figure: undefined, today: TODAY }).level).toBe('beginner');
   });
 
@@ -126,6 +131,13 @@ describe('wanneer omhoog (E4.10, E4.19, R32)', () => {
     // Met 300 trainingen (volhouden:300) over meer dan twee jaar.
     const many = series(300, 3, TODAY);
     expect(reach(many, [row('volhouden:300', TODAY)]).level).toBe('ervaren');
+    // 300 trainingen geteld telt ook zonder de rij, in beide standen; de rij telt ook per onderdeel.
+    expect(reach(many, []).level).toBe('ervaren');
+    expect(reach(series(300, 3, TODAY, 'back-squat'), [], 'benen').level).toBe('ervaren');
+    const upper = [...series(100, 3, TODAY, 'bench-press'), log(addDays(TODAY, -731), [{ id: 'bench-press', sets: [{ reps: 10, weightKg: 50 }] }])];
+    expect(reach(upper, [row('volhouden:300', '2026-02-01')], 'boven').level).toBe('ervaren');
+    expect(reach(upper, [], 'boven').level).toBe('beginner');
+    expect(reach(series(299, 3, TODAY), []).level).toBe('beginner');
   });
 
   it('per onderdeel: alleen trainingen en mijlpalen van dat onderdeel; de deadlift hoort bij benen', () => {
@@ -175,6 +187,27 @@ describe('het voorstel (E4.11, R30, R31, R33, R36, R37)', () => {
     const self: StrengthSettings = { levelHistory: [entry('gevorderd', '2026-06-01', 'voorstel'), entry('beginner', TODAY, 'zelf')] };
     expect(levelProposal(input(self))).toBeUndefined();
     expect(levelProposal(input(self, { today: addDays(TODAY, 10), rows: [...rows, row('lift:deadlift:1|man', addDays(TODAY, 10))] }))?.steps[0].to).toBe('gevorderd');
+  });
+
+  it('zelf Beginner na je tilmijlpalen: een volhoudmijlpaal daarna is geen aanleiding (R31, E4.12)', () => {
+    // Tilmijlpalen in juni en juli, op 1 augustus zet je het zelf op Beginner, op 20 november haal je 50 trainingen.
+    const self: StrengthSettings = { levelHistory: [entry('beginner', '2026-08-01', 'zelf')] };
+    const summer = [row('lift:squat:1|man', '2026-06-10', { weightKg: 80, reps: 5, bodyKg: 80 }), row('lift:bankdrukken:1|man', '2026-07-10', { weightKg: 60, reps: 5, bodyKg: 80 }), row('volhouden:50', '2026-11-20')];
+    expect(levelProposal(input(self, { rows: summer }))).toBeUndefined();
+    // Een eerste blok of eigen vooruitgang naar Ervaren is ook geen aanleiding; een tilmijlpaal wel, en de tekst
+    // noemt dan zijn gewicht en herhalingen.
+    expect(levelProposal(input(self, { rows: [...summer, row('volhouden:blok', '2026-11-25')] }))).toBeUndefined();
+    const lift = row('lift:roeien:1|man', '2026-11-30', { weightKg: 50, reps: 6, bodyKg: 80 });
+    const p = levelProposal(input(self, { rows: [...summer, lift] }));
+    expect(p?.newest.id).toBe('lift:roeien:1|man');
+    expect(proposalText(p!, logs, 'uiterlijk', TODAY).fact).toBe('Je roeit nu 50 kg voor 6.');
+  });
+
+  it('een mijlpaal op de dag van je keuze telt, behalve als hij al in een voorstel stond', () => {
+    const self: StrengthSettings = { levelHistory: [entry('beginner', '2026-12-01', 'zelf')] };
+    expect(levelProposal(input(self))?.newest.id).toBe('lift:bankdrukken:1|man');
+    const asked: StrengthSettings = { ...self, levelAsked: { 'lift:bankdrukken:1|man': '2026-12-01' } };
+    expect(levelProposal(input(asked, { today: addDays('2026-12-01', 56) }))).toBeUndefined();
   });
 
   it('na een import met veel oude mijlpalen: hoogstens één voorstel (R36)', () => {

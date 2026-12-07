@@ -4,8 +4,8 @@
 // (dan houdt het toestel zijn eigen lijst, en worden de mijlpalen bij de eerste keer openen uit de logs gevonden).
 // Daarom geen hogere schemaversie, net als `skillGoals`. Een kapotte rij valt weg en telt, nooit de hele back-up en
 // nooit een fout: geen id, geen mijlpaal, geen echte dag of geen training, of een getal dat geen getal is. Een tweede
-// rij met dezelfde id ook (een mijlpaal is één keer gehaald per figuur). Een mijlpaal die deze versie niet kent
-// blijft staan: een rij wordt nooit weggegooid omdat de lijst veranderde (append-only).
+// rij met dezelfde id ook (een mijlpaal is één keer gehaald per figuur). Een mijlpaal, een veld of een figuur die
+// deze versie niet kent blijft staan: een rij wordt nooit weggegooid omdat de lijst veranderde (append-only).
 
 import type { StrengthMilestoneRow, StrengthMilestoneStore } from '../models/strengthMilestone';
 import { isRecord } from '../utils/guards';
@@ -20,18 +20,12 @@ function readRow(raw: unknown): StrengthMilestoneRow | undefined {
   if (!isText(id) || !isText(milestoneId) || !isText(sourceSessionLogId)) return undefined;
   if (typeof clearedDate !== 'string' || !ISO_DATE.test(clearedDate)) return undefined;
   if (!optNum(weightKg, 1000) || !optNum(reps, 1000) || !optNum(bodyKg, 500) || !optNum(startKg, 1000)) return undefined;
-  if (figure !== undefined && figure !== 'man' && figure !== 'vrouw') return undefined;
+  if (figure !== undefined && !isText(figure, 40)) return undefined;
   if ((exerciseKey !== undefined && !isText(exerciseKey)) || (exerciseName !== undefined && !isText(exerciseName))) return undefined;
-  return {
-    id, milestoneId, clearedDate, sourceSessionLogId,
-    ...(weightKg !== undefined ? { weightKg: weightKg as number } : {}),
-    ...(reps !== undefined ? { reps: reps as number } : {}),
-    ...(bodyKg !== undefined ? { bodyKg: bodyKg as number } : {}),
-    ...(figure !== undefined ? { figure } : {}),
-    ...(exerciseKey !== undefined ? { exerciseKey: exerciseKey as string } : {}),
-    ...(exerciseName !== undefined ? { exerciseName: exerciseName as string } : {}),
-    ...(startKg !== undefined ? { startKg: startKg as number } : {}),
-  };
+  // De hele rij blijft, ook velden die deze versie niet kent en een figuur dat geen man of vrouw is: die telt dan
+  // alleen nergens mee (models/strengthMilestone.ts#isFigure). Zo gooit een oudere versie bij het terugschrijven
+  // niets weg van een nieuwere.
+  return { ...raw, id, milestoneId, clearedDate, sourceSessionLogId } as StrengthMilestoneRow;
 }
 
 export interface StrengthMilestonesRead {

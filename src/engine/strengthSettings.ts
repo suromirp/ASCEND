@@ -765,6 +765,10 @@ export function cleanLevelAsked(raw: unknown): Record<string, string> | undefine
 export function withLevelEntry(raw: StrengthSettings | undefined, entry: LevelEntry): StrengthSettings {
   const row = intactLevelEntry(entry);
   if (!row) return { ...raw };
+  // Dezelfde regel twee keer achter elkaar (de start twee keer op een dag, een dubbele tik) schrijft één keer: de
+  // laatste regel van hetzelfde onderdeel is dan al precies deze.
+  const last = [...(raw?.levelHistory ?? [])].reverse().find((e) => (e.part ?? undefined) === (row.part ?? undefined));
+  if (last && last.level === row.level && last.from === row.from && last.source === row.source && (last.reason ?? '') === (row.reason ?? '')) return { ...raw };
   return { ...raw, levelHistory: [...(raw?.levelHistory ?? []), row] };
 }
 

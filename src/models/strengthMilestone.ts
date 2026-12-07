@@ -24,14 +24,19 @@ export interface StrengthMilestoneRow {
   reps?: number;
   // Het lichaamsgewicht waarmee gerekend is (hoogstens 113), alleen bij een trede in kilo's.
   bodyKg?: number;
-  // De kolom van de trede (man of vrouw), alleen bij een tilmijlpaal.
-  figure?: Figure;
+  // De kolom van de trede (man of vrouw), alleen bij een tilmijlpaal. Een andere waarde (van een nieuwere versie)
+  // blijft staan maar telt nergens mee (isFigure).
+  figure?: Figure | (string & {});
   // Bij eigen vooruitgang: de oefening (id uit de lijst of `naam:<naam>`), de naam zoals hij in de app heet en
   // het gewicht van je start (de middelste van je eerste drie trainingen).
   exerciseKey?: string;
   exerciseName?: string;
   startKg?: number;
+  // Velden van een nieuwere versie blijven bij het terugschrijven staan.
+  [extra: string]: unknown;
 }
+
+export const isFigure = (v: unknown): v is Figure => v === 'man' || v === 'vrouw';
 
 // Wat er in de opslag staat en in een back-up.
 export interface StrengthMilestoneStore {

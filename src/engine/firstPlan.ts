@@ -35,7 +35,7 @@ import { parseSessionCap, SESSION_CAP_OPTIONS, type SessionCap } from './session
 import { beginnerStartLine, beginnerWeekOneLine, isBeginnerStart, LADDER_CONSENT, WALK_JOG_LINE } from './beginnerStart';
 import { kindForShelter, SHELTER_ADVICE, type TrekShelter } from './trekShelter';
 import type { StrengthLevel } from '../data/goalGrowth';
-import type { Figure } from './figureSettings';
+import type { Figure, ResolvedFigure } from './figureSettings';
 import type { LevelEntry } from './strengthSettings';
 
 export type StartRace = '5k' | '10k' | 'half' | 'full';
@@ -271,7 +271,7 @@ export function kindOfExistingGoals(goals: TrainingGoal[], milestones: GoalMiles
 // `known`: je logs en je bewaarde keuze Beginnersstart, zodat het voorstel de beginnersstart noemt zoals de planning
 // hem kiest (dezelfde toets als storage/databaseHorizon.ts#patternContext). De wizard vraagt het niet als er al logs
 // zijn; zonder antwoord blijft je bewaarde keuze staan (Warden, 15 november).
-export function buildFirstPlan(answers: StartAnswers, templates: SessionTemplate[], today: string, nowIso: string = new Date().toISOString(), existing?: { kind: StartGoalKind }, known: { logs?: readonly SessionLog[]; beginnerStart?: unknown } = {}): FirstPlanSetup {
+export function buildFirstPlan(answers: StartAnswers, templates: SessionTemplate[], today: string, nowIso: string = new Date().toISOString(), existing?: { kind: StartGoalKind }, known: { logs?: readonly SessionLog[]; beginnerStart?: unknown; figureSource?: ResolvedFigure['source'] } = {}): FirstPlanSetup {
   if (existing) answers = { ...answers, goal: existing.kind };
   const direction = existing ? undefined : directionOfStart(answers.goal);
   // Een beginner begint met hoogstens vier dagen.
@@ -371,7 +371,8 @@ export function buildFirstPlan(answers: StartAnswers, templates: SessionTemplate
       startChoices: beginnerAnswer ? { beginnerStart: beginnerAnswer } : {},
       calmStart: calm ? startDate : undefined,
       sessionCap,
-      ...(answers.strength && answers.figure ? { figure: answers.figure } : {}),
+      // Man of vrouw alleen als het figuur nog niet bekend was (de terugval); een eigen keuze of een koppeling blijft.
+      ...(answers.strength && answers.figure && (known.figureSource ?? 'fallback') === 'fallback' ? { figure: answers.figure } : {}),
     },
     ...(levelEntry ? { levelEntry } : {}),
     allowedDays: answers.allowedDays.filter((d) => d >= 1 && d <= 7).map((d) => WEEKDAY_KEYS[d - 1]),

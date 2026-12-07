@@ -65,6 +65,10 @@ describe('buildFirstPlan: het niveau en het figuur', () => {
     expect(vrouw.levelEntry).toBeUndefined();
     expect('figure' in base.settings).toBe(false);
     expect('figure' in buildFirstPlan(fit({ strength: false, figure: 'vrouw' }), templates, TODAY, NOW).settings).toBe(false);
+    // Alleen bij de terugval: een eigen keuze of een koppeling wordt nooit overschreven.
+    expect('figure' in buildFirstPlan(fit({ figure: 'vrouw' }), templates, TODAY, NOW, undefined, { figureSource: 'chosen' }).settings).toBe(false);
+    expect('figure' in buildFirstPlan(fit({ figure: 'vrouw' }), templates, TODAY, NOW, undefined, { figureSource: 'linked' }).settings).toBe(false);
+    expect(buildFirstPlan(fit({ figure: 'vrouw' }), templates, TODAY, NOW, undefined, { figureSource: 'fallback' }).settings.figure).toBe('vrouw');
   });
 
   it('de krachtvraag verandert de planning niet, bij elk antwoord (E4.2)', () => {

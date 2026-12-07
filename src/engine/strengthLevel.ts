@@ -154,10 +154,11 @@ export function reachedLevel(input: LevelInput): LevelReach {
   if (historyDays > EXPERIENCED_DAYS && yearCount >= EXPERIENCED_YEAR_TRAININGS) {
     const lifts = liftsFrom(rows, figure, 2);
     if (lifts.length >= 2) return { level: 'ervaren', rows: lifts.slice(0, 2) };
-    const total = part ? undefined : rows.find((r) => r.milestoneId === `volhouden:${EXPERIENCED_TOTAL}`);
+    // De volhoudmijlpaal van 300 (hoort bij geen onderdeel, dus uit alle rijen) of 300 trainingen geteld, in beide
+    // standen; met een onderdeel telt dan de trainingen op dat onderdeel.
+    const total = input.rows.find((r) => r.milestoneId === `volhouden:${EXPERIENCED_TOTAL}`);
     if (total) return { level: 'ervaren', rows: [total] };
-    // Met een onderdeel: 300 trainingen op dat onderdeel (volhouden hoort bij geen onderdeel).
-    if (part && count >= EXPERIENCED_TOTAL) return { level: 'ervaren', rows: [] };
+    if (count >= EXPERIENCED_TOTAL) return { level: 'ervaren', rows: [] };
   }
 
   if (count >= ADVANCED_TRAININGS && daysBetween(trainings[0].completedDate, trainings[count - 1].completedDate) >= ADVANCED_SPAN_DAYS) {
@@ -167,6 +168,18 @@ export function reachedLevel(input: LevelInput): LevelReach {
     if (progress.length >= 2) return { level: 'gevorderd', rows: progress.slice(0, 2) };
   }
   return { level: 'beginner', rows: [] };
+}
+
+// Telt deze rij mee voor dit niveau? Tilmijlpalen in de kolom van nu vanaf de juiste trede (1 voor Gevorderd, 2 voor
+// Ervaren), eigen vooruitgang alleen voor Gevorderd, volhouden alleen de 300 voor Ervaren. Een andere mijlpaal (50
+// trainingen, het eerste blok) is fijn maar geen reden voor een hoger niveau (Warden fase 4, R31).
+export function rowCountsFor(row: StrengthMilestoneRow, level: StrengthLevel, figure: Figure | undefined, part?: StrengthPart): boolean {
+  const p = parseMilestoneId(row.milestoneId);
+  const inPart = !part || partOfRow(row) === part;
+  if (p?.kind === 'lift') return inPart && !!figure && row.figure === figure && (p.step ?? 0) >= (level === 'ervaren' ? 2 : 1) && level !== 'beginner';
+  if (p?.kind === 'vooruitgang') return inPart && level === 'gevorderd';
+  if (p?.kind === 'volhouden') return level === 'ervaren' && p.count === EXPERIENCED_TOTAL;
+  return false;
 }
 
 // --- het voorstel (E4.11, R30, R31, R33, R36, R37) ---------------------------------------------------------------
@@ -198,8 +211,11 @@ const maxDate = (dates: readonly (string | undefined)[]): string | undefined => 
 // Het voorstel voor een hoger niveau, of undefined. Komt alleen als:
 // - de voorwaarde gehaald is en het niveau van nu lager staat (E4.11);
 // - er geen voorstel was of Liever niet gezegd werd in de laatste acht weken, over beide onderdelen (R30);
-// - er een mijlpaal is gehaald na je laatste keuze, je laatste Liever niet en de regel van de start (R31, R37): een
-//   voorstel komt nooit terug op mijlpalen die er al waren.
+// - er een mijlpaal die meetelt voor het bereikte niveau (rowCountsFor) gehaald is na je laatste keuze, je laatste
+//   Liever niet en de regel van de start (R31, R37): een voorstel komt nooit terug op mijlpalen die er al waren. Op
+//   de dag zelf telt een mijlpaal ook, behalve als hij al in een eerder voorstel stond (levelAsked of de reden van
+//   een regel). Een log dat later binnenkomt met een datum van voor je keuze telt wel mee voor het niveau, maar is
+//   zelf geen aanleiding: het voorstel komt bij de eerstvolgende nieuwe mijlpaal.
 // Na een import of de eerste keer openen staan er misschien veel oude mijlpalen: dan is dit hoogstens één voorstel
 // (R36). Plant niets en schrijft niets.
 export function levelProposal(input: ProposalInput): LevelProposal | undefined {
@@ -209,6 +225,8 @@ export function levelProposal(input: ProposalInput): LevelProposal | undefined {
   const pause = maxDate([...asked, ...history.filter((e) => e.source === 'voorstel').map((e) => e.from)]);
   if (pause && daysBetween(pause, today) < PROPOSAL_PAUSE_DAYS) return undefined;
   const lastAsked = maxDate(asked);
+  // Mijlpalen die al in een voorstel stonden: nooit opnieuw de aanleiding.
+  const used = new Set([...Object.keys(settings?.levelAsked ?? {}), ...history.map((e) => e.reason).filter((r): r is string => !!r)]);
 
   const parts: (StrengthPart | undefined)[] = resolveLevelMode(settings?.levelMode) === 'onderdeel' ? [...STRENGTH_PARTS] : [undefined];
   const steps: LevelStep[] = [];
@@ -221,7 +239,9 @@ export function levelProposal(input: ProposalInput): LevelProposal | undefined {
     // of Liever niet. Daarna moet er een mijlpaal bij gekomen zijn.
     const lastEntry = maxDate(history.filter((e) => e.part === undefined || e.part === part).map((e) => e.from));
     const cutoff = maxDate([lastEntry, lastAsked]);
-    const fresh = rows.filter((r) => (part ? partOfRow(r) === part : true) && (!cutoff || r.clearedDate > cutoff)).sort(byDate);
+    const fresh = rows
+      .filter((r) => rowCountsFor(r, reach.level, figure, part) && !used.has(r.id) && (!cutoff || r.clearedDate >= cutoff))
+      .sort(byDate);
     if (fresh.length === 0) continue;
     const latest = fresh[fresh.length - 1];
     if (!newest || byDate(latest, newest) > 0) newest = latest;

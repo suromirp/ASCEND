@@ -9,6 +9,8 @@
 // Alleen stang en halters tellen voor een trede: een toestel telt per sportschool anders (katrol, wrijving, eigen
 // gewicht van het toestel). Dat is de enige reden; vrije gewichten zijn niet beter. Er wordt nooit omgerekend van
 // het ene naar het andere. Toestellen tellen wel voor eigen vooruitgang en voor volhouden.
+// Roeien telt alleen met de stang: de treden gaan over het gewicht van de stang, en een halter per hand is een ander
+// getal (Warden fase 4). Roeien met een halter telt wel voor eigen vooruitgang.
 //
 // Ook het onderdeel per oefening staat hier (4.8): Bovenlichaam of Benen en bil, via de hoofdspier. De romp heeft
 // geen eigen niveau en geen onderdeel. Puur: geen opslag, geen klok.
@@ -45,7 +47,7 @@ export const LIFT_MILESTONES: readonly LiftMilestone[] = [
   { id: 'bankdrukken', label: 'Bankdrukken', inSentence: 'de bankdruk', part: 'boven', exerciseIds: ['bench-press'], measure: 'ratio', steps: { man: [0.75, 0.9, 1.1], vrouw: [0.4, 0.5, 0.65] } },
   { id: 'deadlift', label: 'Deadlift', inSentence: 'de deadlift', part: 'benen', exerciseIds: ['deadlift', 'sumo-deadlift'], measure: 'ratio', steps: { man: [1.25, 1.5, 1.75], vrouw: [0.85, 1.1, 1.3] } },
   { id: 'drukken', label: 'Drukken boven het hoofd', inSentence: 'het drukken boven je hoofd', part: 'boven', exerciseIds: ['overhead-press'], measure: 'ratio', steps: { man: [0.45, 0.55, 0.7], vrouw: [0.3, 0.35, 0.45] } },
-  { id: 'roeien', label: 'Roeien', inSentence: 'het roeien', part: 'boven', exerciseIds: ['barbell-row', 'dumbbell-row'], measure: 'ratio', steps: { man: [0.6, 0.75, 0.9], vrouw: [0.4, 0.5, 0.6] } },
+  { id: 'roeien', label: 'Roeien', inSentence: 'het roeien', part: 'boven', exerciseIds: ['barbell-row'], measure: 'ratio', steps: { man: [0.6, 0.75, 0.9], vrouw: [0.4, 0.5, 0.6] } },
   { id: 'optrekken', label: 'Optrekken', inSentence: 'optrekken', part: 'boven', exerciseIds: ['pull-up', 'chin-up', 'weighted-pull-up'], measure: 'reps', steps: { man: [3, 7, 12], vrouw: [1, 3, 6] } },
 ];
 

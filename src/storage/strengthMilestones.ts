@@ -1,7 +1,7 @@
 // Opslag van de gehaalde krachtmijlpalen (Krachtblok-wizard fase 4, ontwerp 6.4), naar het voorbeeld van
-// storage/skillGoals.ts: één sleutel in de meta-opslag. Elke schrijfactie leest wat er nu staat en schrijft de hele
-// lijst in één put; de schrijfacties lopen achter elkaar (een keten op moduleniveau), zodat een tweede schrijfactie
-// nooit een oudere stand terugschrijft over een nieuwere heen.
+// storage/skillGoals.ts: één sleutel in de meta-opslag. Elke schrijfactie leest, voegt toe en schrijft in één
+// readwrite-transactie (MetaRepo.update), zodat een import die tegelijk schrijft geen rijen kwijtraakt; daarbovenop
+// lopen de schrijfacties van deze module achter elkaar (een keten op moduleniveau).
 //
 // Append-only: een rij wordt alleen toegevoegd, nooit herschreven of weggehaald (E4.9). Niets hier raakt de
 // planning, een log of het niveau.
@@ -16,10 +16,11 @@ export const STRENGTH_MILESTONES_KEY = 'strengthMilestones';
 // Wat de opslag nodig heeft; de tests geven er een eigen in om een fout halverwege na te spelen.
 export interface StrengthMilestonesMeta {
   get: (key: string) => Promise<unknown>;
-  set: (key: string, value: unknown) => Promise<unknown>;
+  // Lezen en schrijven in één transactie; `change` is synchroon (databaseRepos.ts#MetaRepo.update).
+  update: (key: string, change: (stored: unknown) => unknown) => Promise<unknown>;
 }
 
-const metaRepo: StrengthMilestonesMeta = { get: (key) => MetaRepo.get<unknown>(key), set: (key, value) => MetaRepo.set(key, value) };
+const metaRepo: StrengthMilestonesMeta = { get: (key) => MetaRepo.get<unknown>(key), update: (key, change) => MetaRepo.update<unknown>(key, change) };
 
 // De keten: elke schrijfactie wacht tot de vorige klaar is, ook als die mislukte.
 let queue: Promise<unknown> = Promise.resolve();
@@ -43,11 +44,17 @@ export interface RecordedMilestones {
 // Wat de logs nu halen en nog niet in de lijst staat, als rij erbij. Schrijft alleen als er iets bij komt.
 export async function recordStrengthMilestones(input: MilestoneInput, meta: StrengthMilestonesMeta = metaRepo): Promise<RecordedMilestones> {
   return serial(async () => {
-    const store = await loadStrengthMilestones(meta);
-    const added = newMilestoneRows(store.rows, input);
-    if (added.length === 0) return { store, added };
-    const next: StrengthMilestoneStore = { rows: [...store.rows, ...added] };
-    await meta.set(STRENGTH_MILESTONES_KEY, next);
-    return { store: next, added };
+    // Eerst buiten de transactie kijken of er iets bij komt; zo schrijft een gewone afronding zonder mijlpaal niets.
+    const before = await loadStrengthMilestones(meta);
+    if (newMilestoneRows(before.rows, input).length === 0) return { store: before, added: [] };
+    let result: RecordedMilestones = { store: before, added: [] };
+    await meta.update(STRENGTH_MILESTONES_KEY, (stored) => {
+      // Wat er nu echt staat, ook als een import er net rijen bij zette; alleen erbij.
+      const store = readStrengthMilestoneStore(stored);
+      const added = newMilestoneRows(store.rows, input);
+      result = { store: { rows: [...store.rows, ...added] }, added };
+      return added.length > 0 ? result.store : stored;
+    });
+    return result;
   });
 }

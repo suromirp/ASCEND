@@ -988,7 +988,7 @@ export const FORGE: SettingDef[] = [
     note: 'Bepaalt je eerste sets per week en groeit mee met je mijlpalen, alleen als je Akkoord geeft.',
     keywords: ['forge', 'niveau', 'ervaring', 'beginner', 'gevorderd', 'ervaren', 'mijlpalen', 'krachtblok', 'rekenmodel'],
     help: true,
-    showWhen: [B.forge, B.phase4],
+    showWhen: [B.phase4, B.forge],
   },
   {
     id: 'forge-bereik',

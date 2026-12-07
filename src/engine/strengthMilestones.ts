@@ -19,7 +19,7 @@
 import { BODY_KG_MAX, BODY_KG_MIN, ENDURANCE_COUNTS, LIFT_MILESTONES, MILESTONE_DAYS_APART, MILESTONE_REPS, PROGRESS_FACTOR, PROGRESS_START_SESSIONS, partOfExerciseId, type LiftMilestone, type StrengthPart } from '../data/strengthMilestones';
 import type { SessionLog, SetLog } from '../models/training';
 import type { WeightEntry } from '../models/metrics';
-import type { StrengthMilestoneRow } from '../models/strengthMilestone';
+import { isFigure, type StrengthMilestoneRow } from '../models/strengthMilestone';
 import type { Figure, ResolvedFigure } from './figureSettings';
 import { effectiveStrengthData } from './exerciseCorrection';
 import { exerciseKey } from './strengthHistory';
@@ -34,7 +34,13 @@ const EPS = 1e-9;
 
 type Log = Pick<SessionLog, 'id' | 'completedDate' | 'completedAt' | 'strengthData' | 'exerciseCorrections'>;
 
-const hasWorkSet = (log: Log): boolean => (effectiveStrengthData(log) ?? []).some((e) => Array.isArray(e?.sets) && e.sets.some((s) => s && isWorkSet(s)));
+// Een set die telt voor gewicht voor 5: een werkset met echte herhalingen, zonder band en zonder houden.
+const repSet = (s: SetLog): boolean => typeof s.reps === 'number' && Number.isFinite(s.reps) && s.seconds === undefined && s.band === undefined;
+
+// Een set die een training laat meetellen: een werkset met minstens één echte herhaling, zonder band en zonder houden
+// (Warden fase 4). Een lege werkset of alleen een hold maakt van een log geen krachttraining.
+const countedSet = (s: SetLog | undefined): boolean => !!s && isWorkSet(s) && repSet(s) && s.reps > 0;
+const hasCountedSet = (log: Log): boolean => (effectiveStrengthData(log) ?? []).some((e) => Array.isArray(e?.sets) && e.sets.some(countedSet));
 
 const byTime = (a: Log, b: Log): number => a.completedDate.localeCompare(b.completedDate) || (a.completedAt ?? '').localeCompare(b.completedAt ?? '') || a.id.localeCompare(b.id);
 
@@ -45,7 +51,7 @@ export function strengthTrainings<T extends Log>(logs: readonly T[], today: stri
   const out: T[] = [];
   for (const log of logs) {
     if (!log || typeof log.completedDate !== 'string' || log.completedDate > today || seen.has(log.id)) continue;
-    if (part ? !entriesOf(log).some((e) => e.part === part && e.sets.some(isWorkSet)) : !hasWorkSet(log)) continue;
+    if (part ? !entriesOf(log).some((e) => e.part === part && e.sets.some(countedSet)) : !hasCountedSet(log)) continue;
     seen.add(log.id);
     out.push(log);
   }
@@ -70,8 +76,6 @@ function entriesOf(log: Log): Entry[] {
   return out;
 }
 
-// Een set die telt voor gewicht voor 5: een werkset met echte herhalingen, zonder band en zonder houden.
-const repSet = (s: SetLog): boolean => typeof s.reps === 'number' && Number.isFinite(s.reps) && s.seconds === undefined && s.band === undefined;
 
 // --- lichaamsgewicht --------------------------------------------------------------------------------------------
 
@@ -297,7 +301,7 @@ export function parseMilestoneId(id: string): ParsedMilestone | undefined {
 }
 
 // Het onderdeel van een rij: de tilmijlpaal van zijn oefening, eigen vooruitgang van de oefening. Volhouden hoort
-// bij geen onderdeel (telt alleen in de stand Eén niveau).
+// bij geen onderdeel.
 export function partOfRow(row: Pick<StrengthMilestoneRow, 'milestoneId'>): StrengthPart | undefined {
   const p = parseMilestoneId(row.milestoneId);
   if (p?.kind === 'lift') return p.lift?.part;
@@ -317,15 +321,20 @@ export function milestoneDate(iso: string, today: string): string {
 
 const kg = (n: number): string => `${formatNumberNL(n, 2)} kg`;
 const ratio = (n: number): string => formatNumberNL(n, 2);
+const ORDINAL = ['eerste', 'tweede', 'derde'];
+// "Keer je gewicht" klopt alleen als de trede met je echte gewicht rekende: boven 113 kg rekent hij met 113 (E4.7),
+// en dan noemt de zin de trede (Warden fase 4). De rij bewaart het begrensde gewicht, dus 113 telt als begrensd.
+const ratioHolds = (row: StrengthMilestoneRow): boolean => row.bodyKg !== undefined && row.bodyKg < BODY_KG_MAX;
 
 // De rij in de lijst gehaald: "Squat: 100 kg voor 5, dat is 1,25 keer je gewicht. 3 december."
 export function clearedLine(row: StrengthMilestoneRow, today: string): string {
   const date = milestoneDate(row.clearedDate, today);
   const p = parseMilestoneId(row.milestoneId);
-  if (p?.kind === 'lift' && p.lift && p.step && row.figure) {
+  if (p?.kind === 'lift' && p.lift && p.step && isFigure(row.figure)) {
     const step = p.lift.steps[row.figure][p.step - 1];
     if (p.lift.measure === 'reps') return `${p.lift.label}: ${row.reps ?? step} keer${row.weightKg ? ` met ${kg(row.weightKg)} extra` : ''}. ${date}.`;
-    return `${p.lift.label}: ${kg(row.weightKg ?? 0)} voor ${row.reps ?? MILESTONE_REPS}, dat is ${ratio(step)} keer je gewicht. ${date}.`;
+    const what = ratioHolds(row) ? `dat is ${ratio(step)} keer je gewicht` : `de ${ORDINAL[p.step - 1]} trede`;
+    return `${p.lift.label}: ${kg(row.weightKg ?? 0)} voor ${row.reps ?? MILESTONE_REPS}, ${what}. ${date}.`;
   }
   if (p?.kind === 'volhouden') return `${p.count} krachttrainingen. ${date}.`;
   if (p?.kind === 'blok') return `Je eerste Krachtblok afgemaakt. ${date}.`;
@@ -336,10 +345,10 @@ export function clearedLine(row: StrengthMilestoneRow, today: string): string {
 // De ene regel op de afronding van de training die hem haalde: "Mijlpaal: 1,25 keer je gewicht op de squat."
 export function doneLine(row: StrengthMilestoneRow): string {
   const p = parseMilestoneId(row.milestoneId);
-  if (p?.kind === 'lift' && p.lift && p.step && row.figure) {
+  if (p?.kind === 'lift' && p.lift && p.step && isFigure(row.figure)) {
     const step = p.lift.steps[row.figure][p.step - 1];
     if (p.lift.measure === 'reps') return `Mijlpaal: ${step} keer ${p.lift.inSentence}.`;
-    return `Mijlpaal: ${ratio(step)} keer je gewicht op ${p.lift.inSentence}.`;
+    return ratioHolds(row) ? `Mijlpaal: ${ratio(step)} keer je gewicht op ${p.lift.inSentence}.` : `Mijlpaal: de ${ORDINAL[p.step - 1]} trede op ${p.lift.inSentence}.`;
   }
   if (p?.kind === 'volhouden') return `Mijlpaal: ${p.count} krachttrainingen.`;
   if (p?.kind === 'blok') return 'Mijlpaal: je eerste Krachtblok afgemaakt.';
@@ -347,12 +356,12 @@ export function doneLine(row: StrengthMilestoneRow): string {
   return 'Mijlpaal gehaald.';
 }
 
-// De eerstvolgende stap op eigen vooruitgang: "Nog 5 kg voor 5 herhalingen, op Leg Press van je laatste training."
+// De eerstvolgende stap op eigen vooruitgang: "Nog 5 kg voor 5 herhalingen op Leg Press."
 // (de naam zoals je laatste log hem noemt)
 // Undefined als de start nog niet bekend is of het gewicht al gehaald is.
 export function nextProgressLine(p: ExerciseProgress): string | undefined {
   if (p.goalKg === undefined || p.lastKg + EPS >= p.goalKg) return undefined;
-  return `Nog ${kg(p.goalKg - p.lastKg)} voor ${MILESTONE_REPS} herhalingen, op ${p.name} van je laatste training.`;
+  return `Nog ${kg(p.goalKg - p.lastKg)} voor ${MILESTONE_REPS} herhalingen op ${p.name}.`;
 }
 
 // De eerstvolgende trede op een tilmijlpaal: "Nog 7,5 kg voor 5 herhalingen". Rekent met je gewicht van nu (R26),

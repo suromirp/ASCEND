@@ -152,9 +152,10 @@ describe('een tilmijlpaal (E4.6)', () => {
     expect(ids(rows)).toEqual(expect.arrayContaining(['lift:optrekken:1|man', 'lift:optrekken:2|man', 'lift:optrekken:3|man']));
   });
 
-  it('roeien met een halter telt voor de rij Roeien', () => {
-    const row = (date: string) => log(date, [{ id: 'dumbbell-row', sets: [set(5, 48)] }]);
-    expect(ids(reachedMilestones(input([row(D0), row(addDays(D0, 7))])))).toContain('lift:roeien:1|man');
+  it('roeien telt alleen met de stang; met een halter niet voor de trede', () => {
+    const row = (id: string, date: string) => log(date, [{ id, sets: [set(5, 48)] }]);
+    expect(ids(reachedMilestones(input([row('barbell-row', D0), row('barbell-row', addDays(D0, 7))])))).toContain('lift:roeien:1|man');
+    expect(ids(reachedMilestones(input([row('dumbbell-row', D0), row('dumbbell-row', addDays(D0, 7))])))).not.toContain('lift:roeien:1|man');
   });
 });
 
@@ -221,7 +222,7 @@ describe('eigen vooruitgang (E4.8, R32, R37a)', () => {
     const logs = [press(D0, 80), press(addDays(D0, 3), 80), press(addDays(D0, 6), 80), press(addDays(D0, 13), 95)];
     const p = exerciseProgress(logs, TODAY)[0];
     expect(p.goalKg).toBe(100);
-    expect(nextProgressLine(p)).toBe('Nog 5 kg voor 5 herhalingen, op Leg Press van je laatste training.');
+    expect(nextProgressLine(p)).toBe('Nog 5 kg voor 5 herhalingen op Leg Press.');
   });
 });
 
@@ -239,6 +240,15 @@ describe('volhouden', () => {
     const warm = log(D0, [{ id: 'leg-press', sets: [set(10, 20, { kind: 'warmup' })] }]);
     const future = log(addDays(TODAY, 1), [{ id: 'leg-press', sets: [set(10, 20)] }]);
     expect(strengthTrainings([warm, future], TODAY)).toEqual([]);
+  });
+
+  it('een training telt alleen met minstens één set met echte herhalingen', () => {
+    const zero = log(D0, [{ id: 'leg-press', sets: [set(0, 40)] }]);
+    const hold = log(D0, [{ id: 'plank', sets: [set(1, undefined, { seconds: 60 })] }]);
+    const banded = log(D0, [{ id: 'pull-up', sets: [set(5, undefined, { band: 'licht' })] }]);
+    const one = log(D0, [{ id: 'leg-press', sets: [set(0, 40), set(1, 40)] }]);
+    expect(strengthTrainings([zero, hold, banded, one], TODAY).map((l) => l.id)).toEqual([one.id]);
+    expect(strengthTrainings([zero, one], TODAY, 'benen').map((l) => l.id)).toEqual([one.id]);
   });
 
   it('je eerste Krachtblok afgemaakt: het eerste voorbije blok met een training erin', () => {
@@ -296,6 +306,13 @@ describe('de teksten (E4.12)', () => {
     expect(clearedLine(row, TODAY)).toBe('Squat: 100 kg voor 5, dat is 1,25 keer je gewicht. 3 december.');
     expect(clearedLine(row, '2027-01-02')).toBe('Squat: 100 kg voor 5, dat is 1,25 keer je gewicht. 3 december 2026.');
     expect(doneLine(row)).toBe('Mijlpaal: 1,25 keer je gewicht op de squat.');
+    // Boven 113 kg rekent de trede met 113: dan klopt "keer je gewicht" niet en noemt de zin de trede.
+    const heavy = { ...row, weightKg: 145, bodyKg: 113 };
+    expect(clearedLine(heavy, TODAY)).toBe('Squat: 145 kg voor 5, de tweede trede. 3 december.');
+    expect(doneLine(heavy)).toBe('Mijlpaal: de tweede trede op de squat.');
+    expect(doneLine({ ...row, bodyKg: undefined })).toBe('Mijlpaal: de tweede trede op de squat.');
+    // Een figuur van een nieuwere versie: geen fout, geen trede.
+    expect(doneLine({ ...row, figure: 'x' })).toBe('Mijlpaal gehaald.');
     expect(clearedLine({ id: 'volhouden:50', milestoneId: 'volhouden:50', clearedDate: '2026-12-03', sourceSessionLogId: 'x' }, TODAY)).toBe('50 krachttrainingen. 3 december.');
     expect(doneLine({ id: 'volhouden:blok', milestoneId: 'volhouden:blok', clearedDate: '2026-12-03', sourceSessionLogId: 'x' })).toBe('Mijlpaal: je eerste Krachtblok afgemaakt.');
   });

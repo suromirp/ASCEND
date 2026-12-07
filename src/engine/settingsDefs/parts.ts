@@ -26,7 +26,7 @@ export const PHASE4_SETTINGS_SHOWN = true;
 
 export const B = {
   phase3: { ok: () => PHASE3_SETTINGS_SHOWN, reason: 'Zichtbaar zodra het Krachtblok ze gebruikt', parent: 'forge' },
-  phase4: { ok: () => PHASE4_SETTINGS_SHOWN, reason: 'Zichtbaar zodra het blad Je niveau er is', parent: 'forge' },
+  phase4: { ok: () => PHASE4_SETTINGS_SHOWN, reason: 'Komt met een volgende versie van Forge', parent: 'forge' },
   forge: { ok: (s) => strength(s).enabled, reason: 'Zichtbaar zodra Kracht meerekenen aan staat', parent: 'forge' },
   oneRm: { ok: (s) => strength(s).showOneRm, reason: 'Zichtbaar zodra Geschatte 1RM tonen aan staat', parent: 'forge-1rm' },
   ladderRow: { ok: (s) => strength(s).ladderRow, reason: 'Zichtbaar zodra Stappen bij calisthenics aan staat', parent: 'forge-stappen' },

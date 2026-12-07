@@ -461,8 +461,8 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
     title: 'Krachttraining ervaring',
     lead: 'Je niveau bepaalt met hoeveel sets per week je begint. Het verandert weinig en je kunt altijd terug.',
     points: [
-      { head: 'Beginner', text: 'Normaal 8 sets per week op rug, borst en benen, Meer 12.' },
-      { head: 'Gevorderd en Ervaren', text: 'Normaal 10, Meer 15.' },
+      { head: 'Beginner', text: 'op rug, borst en benen hoogstens 8 sets per week op Normaal en 12 op Meer.' },
+      { head: 'Gevorderd en Ervaren', text: 'de sets die bij je doel horen, zonder die grens.' },
       { head: 'Meegroeien', text: 'haal je een mijlpaal, dan stelt de app een hoger niveau voor. Zonder je Akkoord verandert er niets.' },
       { head: 'Niet', text: 'je doel, je aantal trainingen en je gewichten blijven zoals ze zijn.' },
     ],

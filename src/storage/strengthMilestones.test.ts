@@ -24,7 +24,11 @@ const row = (id: string, over: Partial<StrengthMilestoneRow> = {}): StrengthMile
 
 function memoryMeta(): StrengthMilestonesMeta & { data: Map<string, unknown>; writes: number } {
   const data = new Map<string, unknown>();
-  const meta = { data, writes: 0, get: async (k: string) => data.get(k), set: async (k: string, v: unknown) => { meta.writes++; data.set(k, JSON.parse(JSON.stringify(v))); } };
+  const meta = {
+    data, writes: 0,
+    get: async (k: string) => data.get(k),
+    update: async (k: string, change: (stored: unknown) => unknown) => { meta.writes++; const next = change(data.get(k)); data.set(k, JSON.parse(JSON.stringify(next))); return next; },
+  };
   return meta;
 }
 
@@ -45,10 +49,16 @@ describe('migrateStrengthMilestones: defensief lezen', () => {
   });
 
   it('een kapotte rij en een dubbele id vallen weg en tellen; een onbekende mijlpaal blijft', () => {
-    const read = migrateStrengthMilestones({ rows: [row('lift:squat:1|man', { figure: 'man', weightKg: 80, reps: 5, bodyKg: 80 }), row('lift:squat:1|man'), { id: 'x' }, row('nieuw:soort'), row('a', { clearedDate: 'gisteren' }), row('b', { figure: 'anders' as 'man' }), row('c', { weightKg: -1 }), 'rommel'] });
+    const read = migrateStrengthMilestones({ rows: [row('lift:squat:1|man', { figure: 'man', weightKg: 80, reps: 5, bodyKg: 80 }), row('lift:squat:1|man'), { id: 'x' }, row('nieuw:soort'), row('a', { clearedDate: 'gisteren' }), row('b', { figure: 3 as unknown as 'man' }), row('c', { weightKg: -1 }), 'rommel'] });
     expect(read.store?.rows.map((r) => r.id)).toEqual(['lift:squat:1|man', 'nieuw:soort']);
     expect(read.skipped).toBe(6);
     expect(migrateStrengthMilestones('rommel')).toEqual({ store: undefined, skipped: 1 });
+  });
+
+  it('een onbekend veld en een onbekend figuur blijven staan bij terugschrijven', () => {
+    const read = migrateStrengthMilestones({ rows: [{ ...row('lift:squat:1|x'), figure: 'x', nieuw: { a: 1 } }] });
+    expect(read.skipped).toBe(0);
+    expect(read.store?.rows[0]).toEqual({ ...row('lift:squat:1|x'), figure: 'x', nieuw: { a: 1 } });
   });
 
   it('samenvoegen: het toestel wint, alleen erbij', () => {
@@ -90,9 +100,31 @@ describe('recordStrengthMilestones: alleen toevoegen', () => {
   it('een fout bij het schrijven laat de oude lijst staan', async () => {
     const meta = memoryMeta();
     meta.data.set(STRENGTH_MILESTONES_KEY, { rows: [row('oud')] });
-    const broken = { ...meta, set: async () => { throw new Error('vol'); } };
+    const broken = { ...meta, update: async () => { throw new Error('vol'); } };
     await expect(recordStrengthMilestones(input([squat('l1', '2026-11-01', 80), squat('l2', '2026-11-08', 80)]), broken)).rejects.toThrow('vol');
     expect((await loadStrengthMilestones(meta)).rows.map((r) => r.id)).toEqual(['oud']);
+  });
+});
+
+describe('recordStrengthMilestones: tegelijk met een import', () => {
+  it('een rij die een import tussen lezen en schrijven zette, blijft staan', async () => {
+    const meta = memoryMeta();
+    // De import schrijft net voor de transactie van de afronding: die leest in de transactie opnieuw.
+    const racing = { ...meta, update: async (k: string, change: (stored: unknown) => unknown) => { meta.data.set(k, { rows: [row('uit-import')] }); return meta.update(k, change); } };
+    const { store } = await recordStrengthMilestones(input([squat('l1', '2026-11-01', 80), squat('l2', '2026-11-08', 80)]), racing);
+    expect(store.rows.map((r) => r.id)).toContain('uit-import');
+    expect((await loadStrengthMilestones(meta)).rows.map((r) => r.id)).toEqual(expect.arrayContaining(['uit-import', 'lift:squat:1|man']));
+  });
+
+  it('met echte IndexedDB: lezen en schrijven in één transactie', async () => {
+    await wipeAllData();
+    await MetaRepo.set(STRENGTH_MILESTONES_KEY, { rows: [row('a')] });
+    const [, rec] = await Promise.all([
+      MetaRepo.update(STRENGTH_MILESTONES_KEY, (stored) => mergeStrengthMilestoneStores(readStrengthMilestoneStore(stored), { rows: [row('b')] })),
+      recordStrengthMilestones(input([squat('l1', '2026-11-01', 80), squat('l2', '2026-11-08', 80)])),
+    ]);
+    expect(rec.added.length).toBeGreaterThan(0);
+    expect((await loadStrengthMilestones()).rows.map((r) => r.id)).toEqual(expect.arrayContaining(['a', 'b', 'lift:squat:1|man']));
   });
 });
 
