@@ -22,7 +22,7 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 
 - Hoofdchat sinds 7 dec: session_01LnDpSk5H44Q1vmfjuuEugc. De controle is trig_0157R9sstteUYQD9PScJcEqF; de oude (trig_01EXqYstoACH1VgpQDejjNsL) staat uit.
 - De vorige hoofdchat session_01LnDpSjzkCQAqVBBVwBK3Rb mag gearchiveerd worden.
-- Coördinator session_01LnDpSiCutdHNvbPhSqFVPy (sinds 6 dec); Sonnet, 138k context op 7 dec; fase 4 van de Krachtblok-wizard loopt (Warden keurde de motor af, herstel bij de bouwer).
+- Coördinator session_01LnDpSiqkSMKjVSyV6hKBW4 (Sonnet, sinds 7 dec 16:41), na fase 4b; volgende: fase 5 tot 7. De vorige (session_01LnDpSiCutdHNvbPhSqFVPy) meldde onverzonden werk; pas archiveren als de nieuwe heeft overgenomen.
 - Budget vrijgegeven ("alles op maken"); de weeklimiet staat op waarschuwing.
 - Onderhoud ASCEND en de weekbriefing blijven uit tot de eigenaar erom vraagt.
 - Open vraag aan de eigenaar: loopdagen (zonder antwoord geldt het advies: nee als standaard, wel als instelling).
