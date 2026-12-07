@@ -18,7 +18,6 @@ import { PART_LABEL, STRENGTH_PARTS, type LiftMilestone, type StrengthPart } fro
 import type { StrengthMilestoneRow } from '../models/strengthMilestone';
 import type { SessionLog } from '../models/training';
 import type { Figure } from './figureSettings';
-import { normalBigSets } from './focusPlan';
 import { doneLine, exerciseProgress, parseMilestoneId, partOfRow, strengthTrainings } from './strengthMilestones';
 import { withLevelAsked, withLevelEntry, type LevelEntry, type LevelMode, type StrengthAim, type StrengthSettings } from './strengthSettings';
 import { addDays, daysBetween } from '../utils/dates';
@@ -349,20 +348,14 @@ function factOf(row: StrengthMilestoneRow, logs: readonly SessionLog[], today: s
 
 const TITLE: Record<StrengthPart, string> = { benen: 'Je benen zijn sterker geworden', boven: 'Je bovenlichaam is sterker geworden' };
 
-// De regels van het blad "Je bent sterker geworden". `aim` is het doel van je Krachtblok, voor de sets per week.
-export function proposalText(proposal: LevelProposal, logs: readonly SessionLog[], aim: StrengthAim, today: string): ProposalText {
+// De regels van het blad "Je bent sterker geworden". Alleen het feit en het niveau, geen setgetal: zolang geen aanroeper
+// het niveau aan focusPlan geeft, verandert je planning er niet door, en dan belooft het blad dat ook niet
+// (coordinatorbesluit 7 december, besluit 2026-12-06-krachtblok-fase-4-invulling.md). `_aim` blijft voor het moment
+// dat het niveau aan de planning hangt; dan komen de sets per week terug (normalBigSets).
+export function proposalText(proposal: LevelProposal, logs: readonly SessionLog[], _aim: StrengthAim, today: string): ProposalText {
   const { steps, newest } = proposal;
   const onePart = steps.length === 1 ? steps[0].part : undefined;
-  const changes: string[] = [];
-  for (const step of steps) {
-    const who = step.part ? PART_LABEL[step.part] : 'Je niveau';
-    const setsFrom = normalBigSets(aim, step.from);
-    const setsTo = normalBigSets(aim, step.to);
-    changes.push(`${who} wordt ${LEVEL_WORD[step.to]}.`);
-    if (setsTo !== setsFrom) changes.push(`Normaal wordt ${step.part ? 'daar ' : ''}${setsTo} sets per week in plaats van ${setsFrom}.`);
-  }
-  if (steps.some((s) => s.from === 'beginner')) changes.push('Aan het eind van een blok stelt de app een lichte week voor.');
-  if (changes.length === steps.length) changes.push('Je sets per week blijven gelijk.');
+  const changes = steps.map((step) => `${step.part ? PART_LABEL[step.part] : 'Je niveau'} wordt ${levelLabel(step.to)}.`);
   const fact = factOf(newest, logs, today);
   return {
     eyebrow: 'Kracht',
@@ -370,7 +363,7 @@ export function proposalText(proposal: LevelProposal, logs: readonly SessionLog[
     ...(fact ? { fact } : {}),
     milestone: doneLine(newest).replace(/^Mijlpaal: /, 'Gehaald: ').replace(/^Mijlpaal gehaald\.$/, 'Gehaald.'),
     milestoneDate: newest.clearedDate,
-    question: 'Wil je dat je Krachtblok daarop doorgaat?',
+    question: 'Wil je je niveau daarop aanpassen?',
     changes,
     when: 'Vanaf je volgende blok.',
   };

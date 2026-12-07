@@ -227,7 +227,7 @@ describe('het voorstel (E4.11, R30, R31, R33, R36, R37)', () => {
     expect(yes.levelHistory?.map((e) => e.part)).toEqual(['boven', 'benen']);
   });
 
-  it('de tekst noemt een echte set en wat er verandert', () => {
+  it('de tekst noemt een echte set en het niveau, geen setgetal zolang het niveau niet aan de planning hangt', () => {
     const squatLogs = [log('2026-09-02', [{ id: 'back-squat', sets: [{ reps: 5, weightKg: 80 }] }]), ...series(40, 3, TODAY)];
     const p = { steps: [{ from: 'beginner' as const, to: 'gevorderd' as const, rows: [] }], newest: row('lift:squat:2|man', '2026-12-03', { weightKg: 100, reps: 5, bodyKg: 80 }) };
     const t = proposalText(p, squatLogs, 'uiterlijk', TODAY);
@@ -237,17 +237,18 @@ describe('het voorstel (E4.11, R30, R31, R33, R36, R37)', () => {
       fact: 'Je squat nu 100 kg voor 5. In september was dat 80 kg.',
       milestone: 'Gehaald: 1,25 keer je gewicht op de squat.',
       milestoneDate: '2026-12-03',
-      question: 'Wil je dat je Krachtblok daarop doorgaat?',
-      changes: ['Je niveau wordt gevorderd.', 'Normaal wordt 10 sets per week in plaats van 8.', 'Aan het eind van een blok stelt de app een lichte week voor.'],
+      question: 'Wil je je niveau daarop aanpassen?',
+      changes: ['Je niveau wordt Gevorderd.'],
       when: 'Vanaf je volgende blok.',
     });
     const legs = proposalText({ ...p, steps: [{ ...p.steps[0], part: 'benen' }] }, squatLogs, 'uiterlijk', TODAY);
     expect(legs.title).toBe('Je benen zijn sterker geworden');
-    expect(legs.changes.slice(0, 2)).toEqual(['Benen en bil wordt gevorderd.', 'Normaal wordt daar 10 sets per week in plaats van 8.']);
+    expect(legs.changes).toEqual(['Benen en bil wordt Gevorderd.']);
     const up = proposalText({ ...p, steps: [{ from: 'gevorderd', to: 'ervaren', rows: [] }] }, squatLogs, 'uiterlijk', TODAY);
-    expect(up.changes).toEqual(['Je niveau wordt ervaren.', 'Je sets per week blijven gelijk.']);
+    expect(up.changes).toEqual(['Je niveau wordt Ervaren.']);
     for (const line of [t, legs, up].flatMap((x) => [x.title, x.fact ?? '', x.milestone, x.question, ...x.changes, x.when])) {
       expect(line).not.toMatch(/je max|maximum|\b1RM\b|level|rang|punten|elite|[–—]/i);
+      expect(line).not.toMatch(/sets per week|lichte week/);
     }
   });
 
