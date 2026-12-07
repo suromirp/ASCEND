@@ -835,3 +835,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-07 | Scout Drempel uit een labtest (I-326), gestart door de hoofdchat | Scout | opus | 214k, 77 tools | | docs/onderzoek/Drempel uit een labtest.md |
 | 2026-12-07 | Sherpa naspelen drempel met echte back-up, gestart door de hoofdchat | Sherpa | sonnet | 150k, 39 tools | | verslag in scratchpad (privé); één geldige test, korte test te streng afgewezen |
 | 2026-12-07 | Scout Drempel volgen door de tijd, gestart door de hoofdchat | Scout | opus | 244k, 73 tools | | docs/onderzoek/Drempel volgen door de tijd.md; I-327, I-328 |
+| 2026-12-07 | Sherpa Krachtblok-wizard fase 4b (niveau per onderdeel, schermen), Lookout en Pathfinder | Sherpa | sonnet | onbekend | | main 886a3ab0; gebouwd door vorige coördinator |
