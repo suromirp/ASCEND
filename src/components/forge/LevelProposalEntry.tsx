@@ -45,7 +45,7 @@ export function LevelProposalEntry() {
         <Sheet eyebrow={text.eyebrow} title={text.title} line={text.fact} onClose={() => setOpen(false)}>
           {(close) => (
             <>
-              <p className="st-hint">{proposalMilestoneLine(text, formatDateNL)}</p>
+              <p className="st-hint st-hint-note">{proposalMilestoneLine(text, formatDateNL)}</p>
               <p className="st-hint">{text.question}</p>
               <ul className="st-hint list-disc pl-5">
                 {text.changes.map((c) => <li key={c}>{c}</li>)}
@@ -54,7 +54,7 @@ export function LevelProposalEntry() {
               {busy && <p className="st-hint" role="status">Even opslaan…</p>}
               {problem === 'failed' && <p className="st-hint warn" role="alert">{PROPOSAL_SAVE_FAILED}</p>}
               {problem === 'slow' && <p className="st-hint" role="status">{LEVEL_SAVE_SLOW}</p>}
-              <AskButtons onNo={() => answer(false, close)} onYes={() => answer(true, close)} busy={busy} />
+              <div className="mt-4"><AskButtons onNo={() => answer(false, close)} onYes={() => answer(true, close)} busy={busy} /></div>
             </>
           )}
         </Sheet>

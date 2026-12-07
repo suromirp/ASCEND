@@ -26,6 +26,10 @@ export function AimStep({ w }: { w: Wizard }) {
   return (
     <StepFrame step="doel" onNext={() => navigate(stepPath(stepAfter('doel') ?? 'trainingen'))}>
       {w.view.factLine && !w.view.overSince && <p className="text-sm leading-snug" style={DIM}>{`Nu: ${w.view.factLine}.`}</p>}
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm leading-snug" style={DIM}>{levelStepLine(levelSheetView({ settings: settings.strengthModel, logs: sessionLogs, today: todayISO() }).level)}</p>
+        <TextButton tone="ink" onClick={() => setLevelOpen(true)}>Aanpassen</TextButton>
+      </div>
       <ChoiceRows label="Waar train je voor">
         {CHOICES.krachtDoel.options.map((o) => (
           <ChoiceRow
@@ -40,10 +44,6 @@ export function AimStep({ w }: { w: Wizard }) {
         ))}
       </ChoiceRows>
       <p className="text-sm leading-snug" style={DIM}>{AIM_BOTH_LINE}</p>
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm leading-snug" style={DIM}>{levelStepLine(levelSheetView({ settings: settings.strengthModel, logs: sessionLogs, today: todayISO() }).level)}</p>
-        <TextButton tone="ink" onClick={() => setLevelOpen(true)}>Aanpassen</TextButton>
-      </div>
       {levelOpen && <LevelSheet onClose={() => setLevelOpen(false)} />}
     </StepFrame>
   );
