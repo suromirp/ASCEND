@@ -73,9 +73,36 @@ export type ForgeWhenStuck = 'tijd' | 'minimum';
 // `levels` (Krachtblok-wizard, ontwerp 6.2): per groep onderhouden, normaal of meer; een groep die ontbreekt is
 // normaal. `muscles` blijft en is dan de vereniging van de spieren van de groepen op meer. Een blok zonder `levels`
 // rekent zoals voorheen (muscleBudget.ts#focusTargets); een blok met `levels` via focusPlan.ts.
+// Krachtblok-wizard fase 5 (ontwerp 6.5): `lightWeeks` markeert weken waarin Forge minder sets geeft (de lichte week,
+// later ook de herstart na een pauze). Alleen erbij; terugdraaien is `undoneAt` op dezelfde rij, nooit weghalen.
+// `lightAsked`: de dag van Liever niet op het voorstel voor een lichte week, zodat het niet meteen terugkomt.
 export interface ForgePlanEntry {
   focus?: { muscles: MuscleGroup[]; from: string; levels?: FocusLevels };
+  lightWeeks?: LightWeekRow[];
+  lightAsked?: string;
 }
+// Waar een lichte week vandaan komt: het voorstel aan het blokeinde (of los na het maximum), na een pauze (fase 6) of
+// later een signaal (fase 8).
+export const LIGHT_WEEK_SOURCES = ['blokeinde', 'pauze', 'signaal'] as const;
+export type LightWeekSource = (typeof LIGHT_WEEK_SOURCES)[number];
+export interface LightWeekRow {
+  // De maandag van de week.
+  weekStart: string;
+  // Het deel van de sets dat blijft (0,5 is de helft), groter dan 0 en hoogstens 1.
+  setsFactor: number;
+  // Alleen bij de herstart na een pauze (fase 6): het deel van het gewicht.
+  weightFactor?: number;
+  from: LightWeekSource;
+  // Wanneer de rij geschreven werd (ISO-tijdstip).
+  at: string;
+  // Teruggedraaid: wanneer. De rij blijft staan.
+  undoneAt?: string;
+}
+// Hoeveel lichter (advies de helft) en hoogstens zoveel weken tussen twee lichte weken (advies 8).
+export const LIGHT_WEEK_SETS: readonly number[] = [0.33, 0.5, 0.67];
+export const LIGHT_WEEK_SETS_ADVICE = 0.5;
+export const LIGHT_WEEK_MAX: readonly number[] = [6, 8, 10, 12];
+export const LIGHT_WEEK_MAX_ADVICE = 8;
 export type FocusLevel = 'onderhouden' | 'normaal' | 'meer';
 // De groepen van de nadruk: FOCUS_ORDER uit focusAdvice.ts plus de romp (alleen bij Sterk voor de berg een doel).
 // Hier en niet in focusAdvice.ts, omdat dit bestand onder de motor ligt; een test bewaakt dat ze gelijk lopen.
@@ -417,6 +444,11 @@ export interface StrengthSettings {
   levelAsked?: Record<string, string>;
   // Eén niveau of een niveau per onderdeel. Ontbreekt het of staat er iets onbekends, dan geldt één niveau.
   levelMode?: LevelMode;
+  // Krachtblok-wizard fase 5 (ontwerp 7.2): de lichte week aan het blokeinde aan of uit (advies aan), hoogstens zoveel
+  // weken ertussen (advies 8) en hoeveel sets blijven (advies de helft).
+  lightWeek?: boolean;
+  lightWeekMax?: number;
+  lightWeekSets?: number;
 }
 
 // Waar een regel in levelHistory vandaan komt: de vraag bij de start, een voorstel met Akkoord, of je eigen keuze.
@@ -510,6 +542,9 @@ export interface ResolvedStrengthSettings {
   spareLegs: boolean;
   fewerPlacesWhenRunning: boolean;
   repsFollowAim: boolean;
+  lightWeek: boolean;
+  lightWeekMax: number;
+  lightWeekSets: number;
 }
 
 // The day the quiet measuring began. A choice of the owner, kept here and not in a component.
@@ -703,6 +738,44 @@ export function cleanFocusLevels(raw: unknown): FocusLevels | undefined {
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
+export const LIGHT_WEEK_LIMITS = { maxRows: 200 };
+const isFactor = (v: unknown): v is number => isNum(v) && v > 0 && v <= 1;
+// Een kapotte rij: geen echte maandag, geen factor tussen 0 en 1, een onbekende bron of geen tijdstip. Verder blijft de
+// rij zoals hij was.
+export function intactLightWeek(raw: unknown): LightWeekRow | undefined {
+  if (!isRecord(raw) || !isRealDay(raw.weekStart) || !isFactor(raw.setsFactor)) return undefined;
+  const from = LIGHT_WEEK_SOURCES.find((v) => v === raw.from);
+  const at = isoMoment(raw.at);
+  if (!from || !at) return undefined;
+  if (raw.weightFactor !== undefined && !isFactor(raw.weightFactor)) return undefined;
+  if (raw.undoneAt !== undefined && !isoMoment(raw.undoneAt)) return undefined;
+  return {
+    weekStart: raw.weekStart,
+    setsFactor: raw.setsFactor,
+    ...(raw.weightFactor !== undefined ? { weightFactor: raw.weightFactor as number } : {}),
+    from,
+    at,
+    ...(raw.undoneAt !== undefined ? { undoneAt: raw.undoneAt as string } : {}),
+  };
+}
+
+// Wat een back-up van lightWeeks bewaart: alle rijen die niet kapot zijn, in hun eigen volgorde.
+export function cleanLightWeeks(raw: unknown): LightWeekRow[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  return raw.map(intactLightWeek).filter((r): r is LightWeekRow => !!r);
+}
+
+// Hoeveel rijen van lightWeeks in een ruw forgePlan kapot zijn (ze vallen weg en tellen, R41).
+export function brokenLightWeeks(raw: unknown): number {
+  if (!isRecord(raw)) return 0;
+  let n = 0;
+  for (const value of Object.values(raw)) {
+    if (!isRecord(value) || !Array.isArray(value.lightWeeks)) continue;
+    n += value.lightWeeks.length - (cleanLightWeeks(value.lightWeeks)?.length ?? 0);
+  }
+  return n;
+}
+
 function cleanFocus(raw: unknown): ForgePlanEntry['focus'] | undefined {
   if (!isRecord(raw) || !Array.isArray(raw.muscles) || !isRealDay(raw.from)) return undefined;
   const muscles = [...new Set(raw.muscles.filter(isMuscle))].slice(0, FORGE_PLAN_LIMITS.maxMuscles);
@@ -724,6 +797,9 @@ export function cleanForgePlan(raw: unknown): Record<string, ForgePlanEntry> | u
     const entry: ForgePlanEntry = {};
     const focus = cleanFocus(value.focus);
     if (focus) entry.focus = focus;
+    const light = cleanLightWeeks(value.lightWeeks);
+    if (light) entry.lightWeeks = light;
+    if (isRealDay(value.lightAsked)) entry.lightAsked = value.lightAsked;
     out[id] = entry;
     n++;
   }
@@ -947,6 +1023,11 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   if (typeof raw.spareLegs === 'boolean') out.spareLegs = raw.spareLegs;
   if (typeof raw.fewerPlacesWhenRunning === 'boolean') out.fewerPlacesWhenRunning = raw.fewerPlacesWhenRunning;
   if (typeof raw.repsFollowAim === 'boolean') out.repsFollowAim = raw.repsFollowAim;
+  if (typeof raw.lightWeek === 'boolean') out.lightWeek = raw.lightWeek;
+  const lightWeekMax = LIGHT_WEEK_MAX.find((v) => v === raw.lightWeekMax);
+  if (lightWeekMax !== undefined) out.lightWeekMax = lightWeekMax;
+  const lightWeekSets = LIGHT_WEEK_SETS.find((v) => v === raw.lightWeekSets);
+  if (lightWeekSets !== undefined) out.lightWeekSets = lightWeekSets;
   const levelHistory = cleanLevelHistory(raw.levelHistory);
   if (levelHistory) out.levelHistory = levelHistory;
   const levelAsked = cleanLevelAsked(raw.levelAsked);
@@ -1024,6 +1105,9 @@ export function resolveStrengthSettings(raw: StrengthSettings | undefined | null
     spareLegs: s.spareLegs ?? true,
     fewerPlacesWhenRunning: s.fewerPlacesWhenRunning ?? false,
     repsFollowAim: s.repsFollowAim ?? true,
+    lightWeek: s.lightWeek ?? true,
+    lightWeekMax: s.lightWeekMax ?? LIGHT_WEEK_MAX_ADVICE,
+    lightWeekSets: s.lightWeekSets ?? LIGHT_WEEK_SETS_ADVICE,
   };
 }
 
@@ -1119,6 +1203,10 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
   delete copy.levelHistory;
   delete copy.levelAsked;
   delete copy.levelMode;
+  // De lichte week (fase 5) raakt het aantal sets van een week, nooit een gewicht of een schatting.
+  delete copy.lightWeek;
+  delete copy.lightWeekMax;
+  delete copy.lightWeekSets;
   if (copy.profiles) copy.profiles = copy.profiles.map(withoutWarmup);
   return JSON.stringify(copy);
 }

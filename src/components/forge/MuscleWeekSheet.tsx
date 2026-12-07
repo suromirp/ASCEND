@@ -147,6 +147,7 @@ export function MuscleWeekSheet({ onClose, initialView = 'week', initialSelected
               <p className="py-2 text-sm leading-snug" style={DIM}>{view.verdict.line}</p>
             )}
             {view.monthNote && <p className="text-sm leading-snug" style={DIM}>{view.monthNote}</p>}
+            {view.lightNote && <p className="text-sm leading-snug" style={{ color: 'var(--color-status)' }} data-testid="spierweek-lichte-week">{view.lightNote}</p>}
           </div>
 
           {!hasRows && !month && view.verdict.word === 'Nog leeg' && (

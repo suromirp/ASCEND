@@ -177,6 +177,32 @@ export const FORGE_CHOICES = {
       { value: 20, label: '20', note: 'Veel in een uur', short: '20' },
     ],
   }),
+  // Krachtblok-wizard fase 5 (7.2): de lichte week.
+  lichteWeekMax: def({
+    group: 'Forge',
+    title: 'Hoogstens zoveel weken ertussen',
+    line: 'Na zoveel weken zonder lichte week stelt de app er een voor.',
+    advice: 8 as 6 | 8 | 10 | 12,
+    help: 'forge-lichte-week-max',
+    options: [
+      { value: 6, label: '6 weken', note: 'Vaker licht, voor wie veel loopt of slecht slaapt', short: '6' },
+      { value: 8, label: '8 weken', note: 'Het advies. Gelijk aan een blok', short: '8' },
+      { value: 10, label: '10 weken', note: 'Minder vaak', short: '10' },
+      { value: 12, label: '12 weken', note: 'Zelden', short: '12' },
+    ],
+  }),
+  lichteWeekSets: def({
+    group: 'Forge',
+    title: 'Hoeveel lichter',
+    line: 'Welk deel van je sets je in een lichte week doet.',
+    advice: 0.5 as 0.33 | 0.5 | 0.67,
+    help: 'forge-lichte-week-sets',
+    options: [
+      { value: 0.33, label: 'Een derde', note: 'Heel licht', short: 'Een derde' },
+      { value: 0.5, label: 'De helft', note: 'Het advies', short: 'De helft' },
+      { value: 0.67, label: 'Twee derde', note: 'Iets lichter', short: 'Twee derde' },
+    ],
+  }),
   // Als het niet past (ontwerp forge slim, A1 en I6): wat wint als je grens en de minima per spier botsen.
   alsHetNietPast: def({
     group: 'Forge',
@@ -969,6 +995,39 @@ export const FORGE: SettingDef[] = [
     note: 'Bij twee of meer zware loopdagen in de week kunnen benen en bil niet op Meer.',
     keywords: ['forge', 'benen', 'bil', 'lopen', 'loopdagen', 'sparen', 'nadruk', 'meer', 'krachtblok', 'rekenmodel'],
     help: true,
+    showWhen: [B.forge, B.phase3],
+  },
+  // Krachtblok-wizard fase 5 (7.2): de lichte week aan het blokeinde, met een maximum ertussen.
+  {
+    id: 'forge-lichte-week',
+    page: 'forge',
+    place: { in: 'bundel-rekenmodel' },
+    title: 'Lichte week',
+    note: 'Aan het eind van een blok stelt de app voor met een lichte week te beginnen: minder sets, zelfde gewicht.',
+    keywords: ['forge', 'lichte week', 'licht', 'herstel', 'blokeinde', 'minder sets', 'krachtblok', 'rekenmodel'],
+    help: true,
+    showWhen: [B.forge, B.phase3],
+  },
+  {
+    id: 'forge-lichte-week-max',
+    page: 'forge',
+    place: { in: 'bundel-rekenmodel' },
+    title: 'Hoogstens zoveel weken ertussen',
+    note: 'Na zoveel weken zonder lichte week stelt de app er een voor, ook midden in een blok.',
+    keywords: ['forge', 'lichte week', 'weken', 'maximum', 'ertussen', 'herstel', 'krachtblok', 'rekenmodel'],
+    help: true,
+    choice: { key: 'lichteWeekMax', def: FORGE_CHOICES.lichteWeekMax },
+    showWhen: [B.forge, B.phase3],
+  },
+  {
+    id: 'forge-lichte-week-sets',
+    page: 'forge',
+    place: { in: 'bundel-rekenmodel' },
+    title: 'Hoeveel lichter',
+    note: 'Welk deel van je sets je in een lichte week doet. Het gewicht blijft gelijk.',
+    keywords: ['forge', 'lichte week', 'sets', 'lichter', 'helft', 'herstel', 'krachtblok', 'rekenmodel'],
+    help: true,
+    choice: { key: 'lichteWeekSets', def: FORGE_CHOICES.lichteWeekSets },
     showWhen: [B.forge, B.phase3],
   },
   {

@@ -41,15 +41,21 @@ export interface KrachtblokAcceptInput {
   // De gemaakte trainingen (engine/krachtblokDraft.ts#draftTemplates); leeg bij "houden".
   templates: readonly SessionTemplate[];
   strategy: StrengthProgramStrategy;
-  // De instellingen na Akkoord (draftStrengthModel) en zoals ze waren toen het concept gerekend werd.
-  strengthModel: StrengthSettings;
-  previousModel: StrengthSettings | undefined;
+  // De instellingen na Akkoord (draftStrengthModel) en zoals ze waren toen het concept gerekend werd. Alleen de
+  // velden die daartussen verschillen gaan naar de opslag; in `forgePlan` alleen de blokken die verschillen.
+  strengthModel?: StrengthSettings;
+  previousModel?: StrengthSettings | undefined;
+  // Of: een functie die op de vers gelezen instellingen draait (het blokeinde, fase 5). Gaat voor `strengthModel`.
+  change?: (fresh: StrengthSettings | undefined) => StrengthSettings;
 }
 
 export type KrachtblokAcceptResult = { saved: true } | { saved: false; undone: boolean; note: string };
 
 export const ACCEPT_FAILED = 'Je blok is niet opgeslagen. Er is niets veranderd.';
 export const ACCEPT_FAILED_HALF = 'Je blok is niet opgeslagen, en terugzetten lukte niet helemaal. Open het Krachtblok opnieuw.';
+// Een stap ging over de grens en loopt nog; het terugzetten volgt als hij klaar komt. Dan kan het blad niet zeggen
+// dat er niets veranderde (Lookout fase 5).
+export const ACCEPT_FAILED_PENDING = 'Je blok is niet opgeslagen. Controleer straks of je blok klopt.';
 export const ACCEPT_TIMEOUT_MS = 15000;
 
 type Model = Record<string, unknown>;
@@ -70,6 +76,48 @@ function withFields(base: StrengthSettings | undefined, from: StrengthSettings |
     else next[k] = src[k];
   }
   return next as StrengthSettings;
+}
+
+type Plan = Record<string, unknown>;
+// Historie in een blok: komt altijd uit wat vers in de opslag staat, nooit uit het concept (Warden fase 5).
+const PLAN_HISTORY = new Set(['lightWeeks', 'lightAsked']);
+
+// forgePlan draagt historie (lightWeeks met undoneAt, lightAsked; fase 5): nooit als heel veld en nooit als heel blok
+// uit het geheugen terug. Per blok gaan alleen de velden die dit Akkoord veranderde (zoals `focus`) over wat er vers
+// staat; de historie van dat blok en elk ander blok blijven zoals ze in de opslag staan.
+export function mergeForgePlan(fresh: unknown, before: unknown, after: unknown): Plan | undefined {
+  const f = { ...((fresh ?? {}) as Plan) };
+  const b = (before ?? {}) as Plan;
+  const a = (after ?? {}) as Plan;
+  for (const id of new Set([...Object.keys(b), ...Object.keys(a)])) {
+    if (same(b[id], a[id])) continue;
+    const was = (b[id] ?? {}) as Plan;
+    const now = (a[id] ?? {}) as Plan;
+    const entry: Plan = { ...((f[id] ?? {}) as Plan) };
+    for (const k of new Set([...Object.keys(was), ...Object.keys(now)])) {
+      if (PLAN_HISTORY.has(k) || same(was[k], now[k])) continue;
+      if (now[k] === undefined) delete entry[k];
+      else entry[k] = now[k];
+    }
+    if (Object.keys(entry).length > 0) f[id] = entry;
+    else delete f[id];
+  }
+  return Object.keys(f).length > 0 ? f : undefined;
+}
+
+// De oude vorm (strengthModel en previousModel) als functie op de vers gelezen instellingen.
+function legacyChange(input: KrachtblokAcceptInput): (fresh: StrengthSettings | undefined) => StrengthSettings {
+  const after = input.strengthModel ?? {};
+  const keys = changedKeys(input.previousModel, after);
+  return (fresh) => {
+    const next = withFields(fresh, after, keys.filter((k) => k !== 'forgePlan')) as Model;
+    if (keys.includes('forgePlan')) {
+      const plan = mergeForgePlan(fresh?.forgePlan, input.previousModel?.forgePlan, after.forgePlan);
+      if (plan === undefined) delete next.forgePlan;
+      else next.forgePlan = plan;
+    }
+    return next as StrengthSettings;
+  };
 }
 
 // Een stap tegen de grens: 'late' als de tijd eerder om is; de stap zelf loopt dan nog.
@@ -98,7 +146,11 @@ export async function acceptKrachtblok(
   // Alleen gemaakte trainingen: een andere id schrijft en verwijdert dit nooit.
   if (input.templates.some((t) => !isGeneratedTemplateId(t.id))) return { saved: false, undone: true, note: ACCEPT_FAILED };
   const deadline = Date.now() + (options.timeoutMs ?? ACCEPT_TIMEOUT_MS);
-  const keys = changedKeys(input.previousModel, input.strengthModel);
+  const change = input.change ?? legacyChange(input);
+  // Wat er vers stond en wat dit Akkoord schreef; terugzetten gaat naar `fresh`, alleen voor wat nog `target` is.
+  let fresh: StrengthSettings | undefined;
+  let target: StrengthSettings = {};
+  let keys: string[] = [];
   const written: string[] = [];
   let settingsTouched = false;
   // Trainingen en instellingen staan er, op tijd: pas dan het blok.
@@ -109,9 +161,9 @@ export async function acceptKrachtblok(
   const restoreSettings = async (): Promise<void> => {
     const now = await deps.readStrengthModel();
     // Alleen wat nog is zoals dit Akkoord het schreef; een tussentijdse wijziging blijft staan.
-    const ours = keys.filter((k) => same((now as Model | undefined)?.[k], (input.strengthModel as Model)[k]));
+    const ours = keys.filter((k) => same((now as Model | undefined)?.[k], (target as Model)[k]));
     if (ours.length === 0) return;
-    await deps.writeStrengthModel(withFields(now, input.previousModel, ours));
+    await deps.writeStrengthModel(withFields(now, fresh, ours));
   };
 
   try {
@@ -124,13 +176,20 @@ export async function acceptKrachtblok(
       }
       written.push(t.id);
     }
+    // Lezen en schrijven staan allebei onder dezelfde grens (Lookout fase 5): een lees die hangt, laat Akkoord niet
+    // eindeloos op Bezig staan. Na een te late lees is er niets geschreven.
     if (!late) {
-      const now = await deps.readStrengthModel();
-      settingsTouched = true;
-      const pending = deps.writeStrengthModel(withFields(now, input.strengthModel, keys));
-      const step = await against(pending, deadline);
-      if (step.late) late = { kind: 'settings', pending };
-      else ready = true;
+      const read = await against(deps.readStrengthModel(), deadline);
+      if (!read.late) {
+        fresh = read.value;
+        target = change(fresh);
+        keys = changedKeys(fresh, target);
+        settingsTouched = true;
+        const pending = deps.writeStrengthModel(withFields(fresh, target, keys));
+        const step = await against(pending, deadline);
+        if (step.late) late = { kind: 'settings', pending };
+        else ready = true;
+      }
     }
   } catch {
     // Valt door naar terugzetten: er wijst nog niets naar de trainingen.
@@ -171,6 +230,7 @@ export async function acceptKrachtblok(
   } else if (late?.kind === 'settings') {
     late.pending.then(restoreSettings, restoreSettings).catch(() => undefined);
   }
+  if (late) return { saved: false, undone: false, note: undone ? ACCEPT_FAILED_PENDING : ACCEPT_FAILED_HALF };
   return { saved: false, undone, note: undone ? ACCEPT_FAILED : ACCEPT_FAILED_HALF };
 }
 

@@ -16,12 +16,18 @@ import { Eyebrow, Segmented } from '../ui';
 import { SheetRow, SheetRows } from '../SheetRows';
 import { TextButton } from '../TextButton';
 import { ForgeSheet } from './parts';
+import { TimeoutError, withTimeout } from '../../utils/withTimeout';
+import { writeStrengthPatch, type StrengthPatch } from '../../storage/strengthPatchWrite';
 import { MuscleWeekSheet } from './MuscleWeekSheet';
 import { useStrengthBlock } from './useStrengthBlock';
 
 const DIM = { color: 'var(--color-ink-dim)' };
 const INK = { color: 'var(--color-ink)' };
 const WARN = { color: 'var(--color-warning)' };
+
+const MODE_SAVE_MS = 8000;
+const MODE_SAVE_FAILED = 'Opslaan lukte niet. Er is niets veranderd.';
+const MODE_SAVE_SLOW = 'Nog niet bevestigd. Kijk zo of het staat.';
 
 const modeOptions = CHOICES.forgeModus.options.map((o) => ({ value: o.value as ForgeMode, label: o.short ?? o.label }));
 // Dezelfde woorden als stap 1 van de Krachtblok-pagina (AimStep.tsx).
@@ -37,7 +43,15 @@ export function KrachtblokSheet({ onClose }: { onClose: () => void }) {
   const busyBlock = hasConcept(conceptBase(view.strategyId));
   const go = (step: WizardStep) => navigate(stepPath(step));
   const on = strengthTrainingOn(settings);
-  const saveModel = (patch: Record<string, unknown>) => void updateSettings({ strengthModel: { ...settings.strengthModel, ...patch } });
+  // I-310: Slim of vast opslaan met een tijdsgrens en een zichtbare uitkomst. Na de grens kan het nog lukken: dan zegt
+  // het blad dat het nog niet bevestigd is, niet dat er niets veranderde.
+  const [saveNote, setSaveNote] = useState<string | undefined>(undefined);
+  const saveModel = (patch: StrengthPatch) => {
+    setSaveNote(undefined);
+    withTimeout(writeStrengthPatch(patch).then(() => updateSettings({})), MODE_SAVE_MS).catch((err) => {
+      setSaveNote(err instanceof TimeoutError ? MODE_SAVE_SLOW : MODE_SAVE_FAILED);
+    });
+  };
   const slim = view.mode === 'slim';
   const newBlock = !view.hasBlock || Boolean(view.overSince);
   const used = view.perWeek > 0 ? view.trainings.slice(0, view.perWeek) : view.trainings;
@@ -79,6 +93,7 @@ export function KrachtblokSheet({ onClose }: { onClose: () => void }) {
               <Eyebrow>Als je training te lang is</Eyebrow>
               <Segmented<ForgeMode> tall label="Slim of vast" value={view.mode} options={modeOptions} onChange={(v) => saveModel({ forgeMode: v })} />
               <p className="text-sm leading-snug" style={DIM}>{view.modeLine}</p>
+              {saveNote && <p className="text-sm leading-snug" style={WARN} role="alert">{saveNote}</p>}
             </div>
             {/* Het doel geldt bij Slim en Vast (Krachtblok-wizard 5.1). Doel en nadruk kies je op de Krachtblok-pagina. */}
             {on && (

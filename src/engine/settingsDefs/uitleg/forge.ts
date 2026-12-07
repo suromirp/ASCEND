@@ -440,6 +440,31 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Uit', text: 'benen en bil mogen ook dan op Meer. Bij drie of meer zware loopdagen blijven ze wel begrensd.' },
     ],
   },
+  'forge-lichte-week': {
+    title: 'Lichte week',
+    lead: 'Een week met minder sets om te herstellen. Aan het eind van een blok van 6 of 8 weken stelt de app voor zo te beginnen.',
+    points: [
+      { head: 'Hoe', text: 'zelfde gewicht, minder sets, en bij elke set 2 herhalingen meer over.' },
+      { head: 'Beginner', text: 'dan staat de keuze in het voorstel standaard uit.' },
+      { head: 'Uit', text: 'de app stelt nooit een lichte week voor.' },
+    ],
+  },
+  'forge-lichte-week-max': {
+    title: 'Hoogstens zoveel weken ertussen',
+    lead: 'Loopt je blok langer door en had je zo lang geen lichte week, dan stelt de app er een voor.',
+    points: [
+      { head: '8 weken', text: 'het advies, gelijk aan een blok.' },
+      { head: 'Liever niet', text: 'dan vraagt de app het vier weken niet opnieuw.' },
+    ],
+  },
+  'forge-lichte-week-sets': {
+    title: 'Hoeveel lichter',
+    lead: 'Welk deel van je sets je in een lichte week doet, per oefening naar boven afgerond en minstens 1.',
+    points: [
+      { head: 'De helft', text: 'het advies.' },
+      { head: 'Gewicht', text: 'blijft gelijk; je houdt 2 herhalingen meer over.' },
+    ],
+  },
   'forge-minder-nadruk': {
     title: 'Minder nadruk bij veel lopen',
     lead: 'Aan: bij drie of meer zware loopdagen in de week een plek minder voor Meer.',

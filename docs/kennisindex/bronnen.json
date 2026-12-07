@@ -5785,6 +5785,26 @@
     "docs/beslissingen/2026-12-05-krachtblok-fase-2-invulling.md"
    ]
   },
+  "docs/beslissingen/2026-12-07-krachtblok-fase-5-correctie.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Correctie op fase 5: writeStrengthPatch geldt voor Slim of vast, de Forge-schakelaars in Instellingen, ForgeSettingsSheet en ForgeReadSheet, de rest staat onder I-324 b; mergeForgePlan neemt lightWeeks en lightAsked altijd uit de opslag; Liever niet verlengt niet twee keer; bij een hangende opslag zegt het blad niet dat er niets veranderde.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-07-krachtblok-fase-5-invulling.md"
+   ]
+  },
+  "docs/beslissingen/2026-12-07-krachtblok-fase-5-invulling.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Fase 5, de lichte week aan het blokeinde: het voorstel in blockEnd.ts, het nieuwe blok met dezelfde trainingen, de lichte week vanaf donderdag de volgende maandag, minstens 1 set per oefening (afwijking van 7.4), Liever niet laat het blok 4 weken doorlopen en zet lightAsked en levelAsked, forgePlan alleen vers gelezen schrijven, de lichte week telt als rustige week voor de ijkset, lopen en bergtocht uit 7.5 niet gebouwd.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-07-krachtblok-fase-4b-invulling.md"
+   ]
+  },
   "docs/beslissingen/2026-12-07-krachtblok-fase-4b-invulling.md": {
    "onderwerpen": [
     "forge"

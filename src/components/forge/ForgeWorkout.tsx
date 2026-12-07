@@ -113,9 +113,17 @@ import { restNameAfter, useForgePager, useLater } from './useForgePager';
 import { restBeforeNewExercise } from '../../engine/forgeInput';
 import { RestBar } from './ForgeTimers';
 import { ForgeIntro } from './ForgeIntro';
+import { LIGHT_WORKOUT_LINE, lightPlanOn, lightQuietWeek } from '../../engine/lightWeek';
+
 import { ForgeHeader } from './ForgeHeader';
 import { LegEasePanel } from './LegEasePanel';
 import { warmSourceNow } from '../../engine/warmupLater';
+
+// Een lichte week (Krachtblok-wizard fase 5): alleen dan komt `light` in het plan; zonder markering hetzelfde plan.
+const lightCtx = (model: unknown, date: string): { light?: NonNullable<ReturnType<typeof lightPlanOn>> } => {
+  const light = lightPlanOn(model, date);
+  return light ? { light } : {};
+};
 
 // Een reden die ouder is dan dit hoort niet meer bij de volgende verandering van de rijen.
 const CAUSE_MAX_AGE_MS = 2000;
@@ -241,7 +249,7 @@ function ForgeWorkoutInner({
   const slots = capped.slots;
 
   // De planning van de rijen, één keer: de geschiedenis per oefening uit de logs.
-  const [baseCtx] = useState<PlanContext>(() => ({ logs: sessionLogs, templates, program, bodyKg, settings: strength, date, modelOn: strength.enabled, sore: { injuries: injuryNotes, checkIns: settings.morningCheckIns ?? [] }, reentryWeeks: settings.reentryWeeks, legFactor: legFactorsOf(settings).safe }));
+  const [baseCtx] = useState<PlanContext>(() => ({ logs: sessionLogs, templates, program, bodyKg, settings: strength, date, modelOn: strength.enabled, sore: { injuries: injuryNotes, checkIns: settings.morningCheckIns ?? [] }, reentryWeeks: settings.reentryWeeks, legFactor: legFactorsOf(settings).safe, ...lightCtx(settings.strengthModel, date) }));
   // Lichter bij vermoeide benen (engine/legDayEase.ts): heb je het voor deze training gekozen, dan zijn de
   // voorschriften van de beenoefeningen lichter. De training zelf verandert nooit; dit is alleen dit scherm.
   const legEase = useLegEase(preview ? null : (plannedSessionId ?? null));
@@ -267,7 +275,12 @@ function ForgeWorkoutInner({
   const illnessEpisodes = settings.illnessEpisodes;
   const leavePeriods = settings.leavePeriods;
   // De rustige weken en kracht uit: de ene regel (engine/dayRules.ts) houdt de ijkset ook daar tegen (I-67).
-  const quiet = useMemo(() => quietWeeks({ program, reentryWeeks: settings.reentryWeeks, around: date }), [program, settings.reentryWeeks, date]);
+  // Een lichte week telt als rustige week: Automatisch voegt er geen ijkset tot bijna falen aan toe (Warden fase 5,
+  // punt 4). Dezelfde markering als de training (`baseCtx.light`, vast bij het openen).
+  const quiet = useMemo(
+    () => [...quietWeeks({ program, reentryWeeks: settings.reentryWeeks, around: date }), ...(baseCtx.light ? [lightQuietWeek(date)] : [])],
+    [program, settings.reentryWeeks, date, baseCtx.light],
+  );
   const strengthOff = !strengthTrainingOn(settings);
   // Het herstel na een afgesloten doel: geen ijkset tot en met de laatste dag (Doel afsluiten fase 2).
   const recovery = useMemo(() => closingRecoveries(trainingGoals), [trainingGoals]);
@@ -771,7 +784,7 @@ function ForgeWorkoutInner({
         }, AFTER_SCREEN_MS);
       },
     } : undefined;
-  const intro = <ForgeIntro templateId={template.id} date={date} program={program} preview={preview} readOnly={readOnly} mountainNotice={mountainNotice} stepNotice={stepNotice} calibration={calibration} capLine={capLine} startLine={startLine} legLine={legLine} legPanel={legPanel} />;
+  const intro = <ForgeIntro templateId={template.id} date={date} program={program} preview={preview} readOnly={readOnly} mountainNotice={mountainNotice} stepNotice={stepNotice} calibration={calibration} capLine={capLine} startLine={startLine} lightLine={!readOnly && baseCtx.light ? LIGHT_WORKOUT_LINE : undefined} legLine={legLine} legPanel={legPanel} />;
   // Het startadvies staat één keer per soort (stang of vrij gewicht), bij de eerste oefening die het nodig heeft: minder tekst.
   const adviceSlots = new Set<string>();
   const adviceSeen = new Set<string>();

@@ -16,7 +16,7 @@ import { FORGE_MODE_ADVICE, STRENGTH_AIM_ADVICE, normalizeStrengthSettings, type
 const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 
 // "21 november", met het jaar alleen als dat een ander jaar is dan dat van `today`.
-function dayMonth(iso: string, today: string): string {
+export function dayMonth(iso: string, today: string): string {
   const [y, m, d] = iso.split('-').map(Number);
   return `${d} ${MONTHS[m - 1]}${String(y) === today.slice(0, 4) ? '' : ` ${y}`}`;
 }
