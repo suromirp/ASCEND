@@ -12,6 +12,7 @@
 // frequentie, hartslagwaarden, de sportschool, de plaats van het weer) en wat buiten
 // AppSettings staat (de schakelaars van het horloge, tweemaal Garmin en MacroFactor).
 
+import { resolveLevelMode } from './strengthLevel';
 import { resolveLegLearning } from './legIndexLearning';
 import { resolveMapGround } from './routeMap';
 import { isDefaultOrder, resolveCardOrder } from './cardOrder';
@@ -243,6 +244,13 @@ const RULES: AdviceRule[] = [
   strengthFlag('forge-opwarmset-later', 'warmupMuted'),
   strengthChoice('forge-vermoeidheid', 'fatigue', 'vermoeidheid'),
   strengthFlag('forge-pauze', 'lighterAfterBreak'),
+  // Je niveau per onderdeel (fase 4b): alleen de stand terugzetten; de regels in de lijst blijven (historie, nooit terug).
+  {
+    id: 'forge-niveau-stand',
+    differs: (s) => resolveLevelMode(s.strengthModel?.levelMode) !== 'een',
+    value: (s) => choiceShort('niveauStand', resolveLevelMode(s.strengthModel?.levelMode)),
+    reset: (s) => ({ strengthModel: omit<StrengthSettings>(s.strengthModel, 'levelMode') ?? {} }),
+  },
   strengthChoice('forge-plekken', 'focusPlaces', 'plekkenNadruk'),
   strengthChoice('forge-sets-per-training', 'setsPerSession', 'setsPerTraining'),
   strengthFlag('forge-benen-sparen', 'spareLegs'),

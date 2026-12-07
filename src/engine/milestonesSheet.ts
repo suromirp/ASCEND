@@ -3,7 +3,7 @@
 // engine/strengthMilestones.ts; dit zet ze op volgorde en kiest wat er staat. Nooit een geschat maximum, nooit een
 // rangwoord, nooit "level" of "punten", en nergens dat vrije gewichten beter zijn.
 
-import { LIFT_MILESTONES, MILESTONE_REPS } from '../data/strengthMilestones';
+import { LIFT_MILESTONES, MILESTONE_REPS, PART_LABEL, STRENGTH_PARTS, partOfExerciseId, type StrengthPart } from '../data/strengthMilestones';
 import type { SessionLog } from '../models/training';
 import type { WeightEntry } from '../models/metrics';
 import type { StrengthMilestoneRow } from '../models/strengthMilestone';
@@ -12,8 +12,9 @@ import { weightsInUse } from './bodyWeight';
 import { resolveFigure, type Figure } from './figureSettings';
 import {
   bodyKgOn, bodyWeightNote, clearedLine, doneLine, exerciseProgress, FIGURE_NOTE, milestoneDate, milestoneFigure, milestonesOfLog,
-  nextLiftLine, nextProgressLine, parseMilestoneId, type MilestoneInput,
+  nextLiftLine, nextProgressLine, parseMilestoneId, partOfRow, type MilestoneInput,
 } from './strengthMilestones';
+import { resolveLevelMode } from './strengthLevel';
 import { formatNumberNL } from '../utils/number';
 
 // De zinnen van het blad, op één plek zodat een test ze kan scannen.
@@ -46,6 +47,40 @@ export function latestMilestoneLine(rows: readonly StrengthMilestoneRow[], today
   return `Mijlpaal, ${date}`;
 }
 
+// De regels bij Hierna, met het onderdeel waar ze bij horen (een tilmijlpaal of een oefening van dat onderdeel; een
+// oefening zonder onderdeel heeft er geen). Volgorde: eerst de tilmijlpalen, dan eigen vooruitgang.
+export interface UpcomingLine { part?: StrengthPart; text: string }
+
+export function upcomingLines(args: { rows: readonly StrengthMilestoneRow[]; logs: readonly SessionLog[]; weights: readonly WeightEntry[]; figure: Figure | undefined; today: string }): UpcomingLine[] {
+  const { rows, logs, weights, figure, today } = args;
+  const progress = exerciseProgress(logs, today);
+  const body = bodyKgOn(today, weights);
+  const upcoming: UpcomingLine[] = [];
+  for (const lift of LIFT_MILESTONES) {
+    const best = progress.filter((p) => lift.exerciseIds.includes(p.key)).flatMap((p) => p.sessions.map((s) => s.kg)).sort((a, b) => b - a)[0];
+    const line = nextLiftLine(lift, figure, body, rows, best);
+    if (line) upcoming.push({ part: lift.part, text: line });
+  }
+  const done = new Set(rows.map((r) => r.milestoneId));
+  for (const p of progress) {
+    if (done.has(`vooruitgang:${p.key}`)) continue;
+    const line = nextProgressLine(p);
+    const part = partOfExerciseId(p.key);
+    if (line) upcoming.push({ ...(part ? { part } : {}), text: line });
+  }
+  return upcoming;
+}
+
+// Een groep van het blad in de stand Per onderdeel: een kop per onderdeel, de rest onder Algemeen (volhouden, het
+// eerste blok, oefeningen zonder onderdeel). De romp heeft geen groep en geen niveau (E4b.10).
+export interface MilestoneGroup {
+  part?: StrengthPart;
+  heading: string;
+  cleared: { id: string; text: string }[];
+  upcoming: string[];
+}
+export const MILESTONES_GENERAL = 'Algemeen';
+
 export interface MilestonesView {
   // Staat er nog niets: de lege tekst met "Hierna" eronder.
   empty: boolean;
@@ -55,6 +90,8 @@ export interface MilestonesView {
   bodyNote?: string;
   cleared: { id: string; text: string }[];
   upcoming: string[];
+  // Alleen in de stand Per onderdeel (E4b.1: in Eén niveau staat er niets van onderdelen).
+  groups?: MilestoneGroup[];
   // Altijd mee: waarom alleen stang en halters voor de treden tellen.
   toolNote: string;
 }
@@ -66,31 +103,35 @@ export interface MilestonesViewInput {
   // Uit milestoneFigure(resolveFigure(...)): undefined bij de terugval.
   figure: Figure | undefined;
   today: string;
+  // De stand van je niveau; zonder of onbekend geldt één niveau.
+  levelMode?: unknown;
 }
 
 export function milestonesView(input: MilestonesViewInput): MilestonesView {
   const { rows, logs, weights, figure, today } = input;
-  const progress = exerciseProgress(logs, today);
-  const body = bodyKgOn(today, weights);
-  const upcoming: string[] = [];
-  for (const lift of LIFT_MILESTONES) {
-    const best = progress.filter((p) => lift.exerciseIds.includes(p.key)).flatMap((p) => p.sessions.map((s) => s.kg)).sort((a, b) => b - a)[0];
-    const line = nextLiftLine(lift, figure, body, rows, best);
-    if (line) upcoming.push(line);
+  const all = upcomingLines({ rows, logs, weights, figure, today }).slice(0, UPCOMING_MAX);
+  const sorted = [...rows].sort(byNewest);
+  const cleared = sorted.map((r) => ({ id: r.id, text: clearedLine(r, today) }));
+  const note = bodyWeightNote(bodyKgOn(today, weights));
+  let groups: MilestoneGroup[] | undefined;
+  if (resolveLevelMode(input.levelMode) === 'onderdeel') {
+    const order: (StrengthPart | undefined)[] = [...STRENGTH_PARTS, undefined];
+    groups = order
+      .map((part) => ({
+        ...(part ? { part } : {}),
+        heading: part ? PART_LABEL[part] : MILESTONES_GENERAL,
+        cleared: sorted.filter((r) => partOfRow(r) === part).map((r) => ({ id: r.id, text: clearedLine(r, today) })),
+        upcoming: all.filter((u) => u.part === part).map((u) => u.text),
+      }))
+      .filter((g) => g.cleared.length > 0 || g.upcoming.length > 0);
   }
-  const done = new Set(rows.map((r) => r.milestoneId));
-  for (const p of progress) {
-    if (done.has(`vooruitgang:${p.key}`)) continue;
-    const line = nextProgressLine(p);
-    if (line) upcoming.push(line);
-  }
-  const note = bodyWeightNote(body);
   return {
     empty: rows.length === 0,
     ...(figure ? {} : { figureAsk: FIGURE_NOTE }),
     ...(note ? { bodyNote: note } : {}),
-    cleared: [...rows].sort(byNewest).map((r) => ({ id: r.id, text: clearedLine(r, today) })),
-    upcoming: upcoming.slice(0, UPCOMING_MAX),
+    cleared,
+    upcoming: all.map((u) => u.text),
+    ...(groups ? { groups } : {}),
     toolNote: MILESTONES_TOOL_NOTE,
   };
 }

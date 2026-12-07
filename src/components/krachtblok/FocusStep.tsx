@@ -2,6 +2,9 @@
 // Meer. De rekenregel zegt wat past: een keuze die niet past staat uit, met de reden erbij (engine/krachtblokWizard.ts).
 // Verder is hier nooit uit: het scherm laat geen keuze toe die niet past. Geen punten, geen budget in sets.
 import { useNavigate } from 'react-router-dom';
+import { levelPartsFactLine, partRowsIfOn } from '../../engine/levelParts';
+import { useAppData } from '../../state/AppDataContext';
+import { todayISO } from '../../utils/dates';
 import {
   NADRUK_EXACT, NADRUK_EXPLAIN, NADRUK_HONEST, groupLabel, levelNotes, levelOptions, moreDaysDraft, placesView, stepAfter, stepPath,
 } from '../../engine/krachtblokWizard';
@@ -31,11 +34,14 @@ function PlaceDots({ places, used }: { places: number; used: number }) {
 
 export function FocusStep({ w }: { w: Wizard }) {
   const navigate = useNavigate();
+  const { settings, sessionLogs } = useAppData();
   const draft = w.draft;
   if (!draft || !w.preview || !w.concept) return null;
   const view = placesView(draft, w.ctx);
   const notes = levelNotes(w.concept.notes);
   const lines = w.preview.lines;
+  // Alleen in de stand Per onderdeel, en alleen het feit: het niveau hangt nog niet aan de sets hieronder (I-322).
+  const parts = partRowsIfOn({ settings: settings.strengthModel, logs: sessionLogs, today: todayISO() });
   return (
     <StepFrame step="nadruk" onNext={() => navigate(stepPath(stepAfter('nadruk') ?? 'overzicht'))}>
       <div className="sticky top-0 z-10 -mx-4 flex flex-col gap-1 border-b px-4 py-2" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-card-border)' }}>
@@ -48,6 +54,7 @@ export function FocusStep({ w }: { w: Wizard }) {
         <p className="text-sm leading-snug" style={DIM}>{view.line}</p>
       </div>
 
+      {parts && <p className="text-sm leading-snug" style={DIM}>{levelPartsFactLine(parts)}</p>}
       {notes.map((n) => <p key={n} className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{n}</p>)}
       {draft.aim === 'lopen_bergen' && <p className="text-sm leading-snug" style={{ color: 'var(--color-status)' }}>{MOUNTAIN_LINE}</p>}
 

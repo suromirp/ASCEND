@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import wizardRaw from '../components/start/StartWizard.tsx?raw';
 import levelSheetRaw from '../components/forge/LevelSheet.tsx?raw';
 import proposalRaw from '../components/forge/LevelProposalEntry.tsx?raw';
+import partSheetRaw from '../components/forge/PartLevelSheet.tsx?raw';
+import modeSheetRaw from '../components/forge/LevelModeSheet.tsx?raw';
 
 const code = (raw: string) => raw.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
 
@@ -21,7 +23,7 @@ describe('je niveau schrijven', () => {
   });
 
   it('het blad Je niveau en het voorstel schrijven via useLevelWrite, nooit updateSettings met een krachtmodel', () => {
-    for (const raw of [levelSheetRaw, proposalRaw]) {
+    for (const raw of [levelSheetRaw, proposalRaw, partSheetRaw, modeSheetRaw]) {
       const src = code(raw);
       expect(src).toContain('useLevelWrite()');
       expect(src).not.toMatch(/updateSettings\(\{\s*strengthModel/);

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { acceptLevelProposal, chooseLevel, declineLevelProposal } from '../engine/strengthLevel';
 import type { StrengthSettings } from '../engine/strengthSettings';
 import { MetaRepo, SettingsRepo, wipeAllData, type AppSettings } from './database';
+import { withLevelMode } from '../engine/levelParts';
 import { levelOnly, writeLevelChange, type SettingsUpdate } from './strengthLevelWrite';
 
 const DAY = '2026-12-07';
@@ -21,6 +22,15 @@ describe('levelOnly', () => {
     const fresh = { levelHistory: [entry('beginner', '2026-08-01'), entry('gevorderd', '2026-09-01')], forgeMode: 'slim' } as StrengthSettings;
     expect(levelOnly(fresh, { levelHistory: [entry('ervaren', DAY)] })).toBe(fresh);
     expect(levelOnly(fresh, { ...fresh, forgeMode: 'vast' } as StrengthSettings)).toBe(fresh);
+  });
+
+  it('de stand levelMode gaat mee, maar geen regel; een onbekende waarde of een ontbrekende doet niets', () => {
+    const fresh = { levelHistory: [entry('gevorderd', '2026-08-01', 'profiel')], forgeMode: 'slim' } as StrengthSettings;
+    const on = levelOnly(fresh, { ...fresh, levelMode: 'onderdeel' });
+    expect(on).toMatchObject({ levelMode: 'onderdeel', forgeMode: 'slim', levelHistory: fresh.levelHistory });
+    expect(levelOnly(fresh, { ...fresh, levelMode: 'raar' as 'een' })).toBe(fresh);
+    expect(levelOnly(on, { levelHistory: [] })).toBe(on);
+    expect(levelOnly(on, { ...on, levelMode: 'onderdeel' })).toBe(on);
   });
 
   it('een oudere dag in levelAsked zet een nieuwere niet terug', () => {
@@ -59,6 +69,28 @@ describe('writeLevelChange', () => {
     const after = await writeLevelChange((m) => declineLevelProposal(m, proposal, DAY));
     expect(after.strengthModel?.levelAsked).toEqual({ 'lift:squat:2|man': DAY });
     expect(after.strengthModel?.levelHistory).toHaveLength(1);
+  });
+
+  it('een keuze op het tweede blad: precies één regel met dat part en bron zelf, niets gewijzigd, de reeks zonder part blijft (E4b.3)', async () => {
+    const before = [entry('gevorderd', '2026-08-01', 'profiel'), { ...entry('beginner', '2026-09-01'), part: 'boven' as const }];
+    await SettingsRepo.set({ strengthModel: { levelMode: 'onderdeel', levelHistory: before } as StrengthSettings });
+    const after = await writeLevelChange((m) => chooseLevel(m, 'ervaren', DAY, 'zelf', 'benen'), undefined, () => `${DAY}T09:00:00.000Z`);
+    const list = after.strengthModel?.levelHistory ?? [];
+    expect(list.slice(0, 2)).toEqual(before);
+    expect(list).toHaveLength(3);
+    expect(list[2]).toMatchObject({ level: 'ervaren', from: DAY, source: 'zelf', part: 'benen' });
+    expect(after.strengthModel?.levelMode).toBe('onderdeel');
+  });
+
+  it('de stand wisselen schrijft alleen levelMode, vers gelezen; terug laat alle regels staan (E4b.2, E4b.7)', async () => {
+    const history = [entry('gevorderd', '2026-08-01', 'profiel'), { ...entry('beginner', '2026-09-01'), part: 'benen' as const }];
+    await SettingsRepo.set({ strengthModel: { levelHistory: history, forgeMode: 'slim' } as StrengthSettings });
+    const on = await writeLevelChange((m) => withLevelMode(m, 'onderdeel'));
+    expect(on.strengthModel).toMatchObject({ levelMode: 'onderdeel', forgeMode: 'slim' });
+    expect(on.strengthModel?.levelHistory).toEqual(history);
+    const off = await writeLevelChange((m) => withLevelMode(m, 'een'));
+    expect(off.strengthModel?.levelMode).toBe('een');
+    expect(off.strengthModel?.levelHistory).toEqual(history);
   });
 
   it('gebruikt één transactie (de update van MetaRepo)', async () => {

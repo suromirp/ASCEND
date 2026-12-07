@@ -5,6 +5,7 @@ import { AIM_BOTH_LINE, stepAfter, stepPath } from '../../engine/krachtblokWizar
 import type { StrengthAim } from '../../engine/strengthSettings';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { levelPartsStepLine, partRowsIfOn } from '../../engine/levelParts';
 import { levelSheetView, levelStepLine } from '../../engine/levelSheet';
 import { todayISO } from '../../utils/dates';
 import { useAppData } from '../../state/AppDataContext';
@@ -22,12 +23,14 @@ export function AimStep({ w }: { w: Wizard }) {
   const [levelOpen, setLevelOpen] = useState(false);
   const draft = w.draft;
   if (!draft) return null;
+  // Per onderdeel: de twee niveaus in één regel met de vraag; anders de regel van fase 4, ongewijzigd (E4b.1).
+  const parts = partRowsIfOn({ settings: settings.strengthModel, logs: sessionLogs, today: todayISO() });
   const advice = CHOICES.krachtDoel.advice;
   return (
     <StepFrame step="doel" onNext={() => navigate(stepPath(stepAfter('doel') ?? 'trainingen'))}>
       {w.view.factLine && !w.view.overSince && <p className="text-sm leading-snug" style={DIM}>{`Nu: ${w.view.factLine}.`}</p>}
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm leading-snug" style={DIM}>{levelStepLine(levelSheetView({ settings: settings.strengthModel, logs: sessionLogs, today: todayISO() }).level)}</p>
+        <p className="text-sm leading-snug" style={DIM}>{parts ? levelPartsStepLine(parts) : levelStepLine(levelSheetView({ settings: settings.strengthModel, logs: sessionLogs, today: todayISO() }).level)}</p>
         <TextButton tone="ink" onClick={() => setLevelOpen(true)}>Aanpassen</TextButton>
       </div>
       <ChoiceRows label="Waar train je voor">

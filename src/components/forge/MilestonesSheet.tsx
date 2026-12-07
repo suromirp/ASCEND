@@ -9,7 +9,7 @@ import { todayISO } from '../../utils/dates';
 import { Icon } from '../icons';
 import { SheetRow, SheetRows } from '../SheetRows';
 import { Sheet } from '../settings/Sheet';
-import { SecondaryButton } from '../ui';
+import { Eyebrow, SecondaryButton } from '../ui';
 import { FigureSheet } from './FigureSheet';
 import type { MilestonesState } from './useStrengthMilestones';
 
@@ -36,7 +36,7 @@ export function MilestonesSheet({ state, onRetry, onClose }: { state: Milestones
   const view = useMemo(() => {
     if (state.phase !== 'ready') return undefined;
     const input = milestoneInputFrom({ logs: sessionLogs, settings, strategies: strengthProgramStrategies, today });
-    return milestonesView({ rows: state.rows, logs: sessionLogs, weights: input.weights, figure: input.figure, today });
+    return milestonesView({ rows: state.rows, logs: sessionLogs, weights: input.weights, figure: input.figure, today, levelMode: settings.strengthModel?.levelMode });
   }, [state, sessionLogs, settings, strengthProgramStrategies, today]);
 
   return (
@@ -61,7 +61,7 @@ export function MilestonesSheet({ state, onRetry, onClose }: { state: Milestones
                 {view.bodyNote && <p className="text-sm leading-snug" style={DIM}>{view.bodyNote}</p>}
                 {view.empty ? (
                   <p className="text-base leading-snug" style={INK}>{MILESTONES_EMPTY}</p>
-                ) : (
+                ) : view.groups ? null : (
                   <div>
                     <Heading>Gehaald</Heading>
                     <ul className="mt-2 flex flex-col gap-2">
@@ -74,7 +74,27 @@ export function MilestonesSheet({ state, onRetry, onClose }: { state: Milestones
                     </ul>
                   </div>
                 )}
-                {view.upcoming.length > 0 && (
+                {view.groups && view.groups.map((g) => (
+                  <div key={g.heading} className="flex flex-col gap-2">
+                    <Eyebrow>{g.heading}</Eyebrow>
+                    {g.cleared.length > 0 && (
+                      <ul className="flex flex-col gap-2">
+                        {g.cleared.map((c) => (
+                          <li key={c.id} className="flex items-start gap-3">
+                            <span className="mt-0.5 shrink-0" style={{ color: 'var(--color-status)' }}><Icon name="vinkje" size={18} /></span>
+                            <span className="text-sm leading-snug" style={INK}>{c.text}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {g.upcoming.length > 0 && (
+                      <ul className="flex flex-col gap-2">
+                        {g.upcoming.map((u) => <li key={u} className="text-sm leading-snug" style={DIM}>{u}</li>)}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+                {!view.groups && view.upcoming.length > 0 && (
                   <div>
                     <Heading>Hierna</Heading>
                     <ul className="mt-2 flex flex-col gap-2">

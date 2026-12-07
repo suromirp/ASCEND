@@ -15,7 +15,7 @@ export type SettingsUpdate = (change: (stored: AppSettings | undefined) => AppSe
 
 const settingsUpdate: SettingsUpdate = (change) => MetaRepo.update<AppSettings>('settings', change);
 
-// Alleen wat er bij kwam: regels achter de regels die er al stonden en dagen in levelAsked. Een functie die een
+// Alleen wat er bij kwam: regels achter de regels die er al stonden, dagen in levelAsked en de stand `levelMode`. Een functie die een
 // regel weghaalt of herschrijft heeft geen effect op wat er stond (append-only).
 // Een nieuwe regel krijgt het tijdstip `at` (R31: een mijlpaal en een keuze op dezelfde dag op volgorde).
 export function levelOnly(fresh: StrengthSettings | undefined, next: StrengthSettings | undefined, at?: string): StrengthSettings | undefined {
@@ -29,9 +29,14 @@ export function levelOnly(fresh: StrengthSettings | undefined, next: StrengthSet
   for (const [id, date] of Object.entries(next?.levelAsked ?? {})) {
     if (asked[id] !== date && (!asked[id] || date > asked[id])) { asked[id] = date; askedChanged = true; }
   }
-  if (added.length === 0 && !askedChanged) return fresh;
+  // De stand (Eén niveau of Per onderdeel, fase 4b) is een voorkeur en geen regel: alleen een geldige waarde die
+  // verschilt van wat er staat gaat terug, en zonder waarde in `next` blijft de opgeslagen staan.
+  const mode = next?.levelMode === 'een' || next?.levelMode === 'onderdeel' ? next.levelMode : undefined;
+  const modeChanged = mode !== undefined && mode !== fresh?.levelMode;
+  if (added.length === 0 && !askedChanged && !modeChanged) return fresh;
   return {
     ...(fresh ?? {}),
+    ...(modeChanged ? { levelMode: mode } : {}),
     ...(added.length > 0 ? { levelHistory: [...had, ...added] } : {}),
     ...(askedChanged ? { levelAsked: asked } : {}),
   } as StrengthSettings;

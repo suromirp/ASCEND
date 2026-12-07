@@ -137,6 +137,18 @@ export const FORGE_CHOICES = {
       { value: 'fitheid', label: 'Algemene fitheid', note: 'Alles een beetje, korte trainingen voor het hele lichaam', short: 'Algemene fitheid' },
     ],
   }),
+  // Je niveau met gewichten (Krachtblok-wizard fase 4b, 4.8): één niveau of een niveau per onderdeel. Het advies is één niveau.
+  niveauStand: def({
+    group: 'Forge',
+    title: 'Niveau bijhouden',
+    line: 'Eén niveau voor al je krachttraining, of apart voor bovenlichaam en benen en bil.',
+    advice: 'een' as 'een' | 'onderdeel',
+    help: 'forge-niveau-stand',
+    options: [
+      { value: 'een', label: 'Eén niveau', note: 'Het advies. Je niveau geldt voor al je krachttraining', short: 'Eén niveau' },
+      { value: 'onderdeel', label: 'Per onderdeel', note: 'Bovenlichaam en benen en bil elk met een eigen niveau. De romp heeft er geen', short: 'Per onderdeel' },
+    ],
+  }),
   // Nadruk in het Krachtblok (Krachtblok-wizard 3.3 en 3.4).
   plekkenNadruk: def({
     group: 'Forge',
@@ -985,9 +997,20 @@ export const FORGE: SettingDef[] = [
     page: 'forge',
     place: { in: 'bundel-rekenmodel' },
     title: 'Krachttraining ervaring',
-    note: 'Bepaalt je eerste sets per week en groeit mee met je mijlpalen, alleen als je Akkoord geeft.',
+    note: 'Wordt bijgehouden uit je trainingen en mijlpalen. Het stuurt je planning nog niet.',
     keywords: ['forge', 'niveau', 'ervaring', 'beginner', 'gevorderd', 'ervaren', 'mijlpalen', 'krachtblok', 'rekenmodel'],
     help: true,
+    showWhen: [B.phase4, B.forge],
+  },
+  {
+    id: 'forge-niveau-stand',
+    page: 'forge',
+    place: { in: 'bundel-rekenmodel' },
+    title: 'Niveau bijhouden',
+    note: 'Eén niveau voor al je krachttraining, of apart voor bovenlichaam en benen en bil.',
+    keywords: ['forge', 'niveau', 'onderdeel', 'bovenlichaam', 'benen', 'bil', 'ervaring', 'beginner', 'gevorderd', 'krachtblok', 'rekenmodel'],
+    help: true,
+    choice: { key: 'niveauStand', def: FORGE_CHOICES.niveauStand },
     showWhen: [B.phase4, B.forge],
   },
   {
