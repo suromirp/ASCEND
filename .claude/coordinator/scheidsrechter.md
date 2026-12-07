@@ -20,11 +20,11 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 
 ## Open
 
-- Hoofdchat sinds 7 dec: session_01LnDpSk5H44Q1vmfjuuEugc. De controle is trig_0157R9sstteUYQD9PScJcEqF; de oude (trig_01EXqYstoACH1VgpQDejjNsL) staat uit.
-- De vorige hoofdchat session_01LnDpSjzkCQAqVBBVwBK3Rb mag gearchiveerd worden.
-- Coördinator session_01LnDpSiqkSMKjVSyV6hKBW4 (Sonnet): fase 5 op main (6799ff7), op 180k en gevraagd te wisselen; start zijn opvolger bij zijn melding. Kostenlogboek: fase 4b heeft nog geen regel.
-- Drempel en zones: I-326, I-327 (oude lopen importeren), I-328 (oordeel te hard) in de Inbox, onderzoek op main. Advies, akkoord eigenaar: I-327 en I-328 eerst, I-326 na de labtest.
-- Budget vrijgegeven ("alles op maken"); de weeklimiet staat op waarschuwing.
-- Onderhoud ASCEND en de weekbriefing blijven uit tot de eigenaar erom vraagt.
-- Open vraag aan de eigenaar: loopdagen (zonder antwoord geldt het advies: nee als standaard, wel als instelling).
+- Hoofdchat sinds 7 dec: session_01LnDpSk5H44Q1vmfjuuEugc, vol en in wissel. De nieuwe hoofdchat zet zijn id in hoofdchat.txt, maakt de controle opnieuw aan op zijn eigen id en zet trig_0157R9sstteUYQD9PScJcEqF uit. Daarna mogen deze hoofdchat en de vorige (session_01LnDpSjzkCQAqVBBVwBK3Rb) gearchiveerd worden.
+- Coördinator sinds 7 dec 19:56: session_01LnDpSjx3UnXeVMDy3bf9hh (Sonnet). Controleer het model. De vorige (session_01LnDpSiqkSMKjVSyV6hKBW4) wordt gearchiveerd zodra de nieuwe loopt.
+- Volgorde (akkoord eigenaar): I-327 (oude Garmin-lopen importeren, eigenaar loopt bijna altijd met borstband) en I-328 (oordeel te hard met marge), dan fase 6 en 7 van het krachtblok, I-326 na de labtest. Het naspeelverslag met echte getallen komt nooit in de repo.
+- Open vraag eigenaar (van de coördinator): lichte week als status op Vandaag en in Week. Zonder antwoord: ja, één ijsblauwe regel, na fase 7.
+- Open vraag loopdagen: zonder antwoord nee als standaard, wel als instelling.
+- Budget vrijgegeven. Onderhoud en weekbriefing blijven uit tot de eigenaar erom vraagt.
 - Een verse sessie heeft geen repo en geen remote-tools: controles altijd in een bestaande sessie.
+- Les 7 dec: de hoofdchat deed zelf onderzoek omdat de coördinator vol zat en liep daardoor ook vol. Liever eerder wisselen. Les: controleer na een merge op conflicttekens voor je pusht.
