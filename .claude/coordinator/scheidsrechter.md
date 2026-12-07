@@ -22,7 +22,8 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 
 - Hoofdchat sinds 7 dec: session_01LnDpSk5H44Q1vmfjuuEugc. De controle is trig_0157R9sstteUYQD9PScJcEqF; de oude (trig_01EXqYstoACH1VgpQDejjNsL) staat uit.
 - De vorige hoofdchat session_01LnDpSjzkCQAqVBBVwBK3Rb mag gearchiveerd worden.
-- Coördinator session_01LnDpSiqkSMKjVSyV6hKBW4 (Sonnet, sinds 7 dec 16:41) bouwt fase 5; de vorige is gearchiveerd. Hij stond na één minuut al op 114k: volg zijn context.
+- Coördinator session_01LnDpSiqkSMKjVSyV6hKBW4 (Sonnet): fase 5 op main (6799ff7), op 180k en gevraagd te wisselen; start zijn opvolger bij zijn melding. Kostenlogboek: fase 4b heeft nog geen regel.
+- Drempel en zones: I-326, I-327 (oude lopen importeren), I-328 (oordeel te hard) in de Inbox, onderzoek op main. Advies, akkoord eigenaar: I-327 en I-328 eerst, I-326 na de labtest.
 - Budget vrijgegeven ("alles op maken"); de weeklimiet staat op waarschuwing.
 - Onderhoud ASCEND en de weekbriefing blijven uit tot de eigenaar erom vraagt.
 - Open vraag aan de eigenaar: loopdagen (zonder antwoord geldt het advies: nee als standaard, wel als instelling).
