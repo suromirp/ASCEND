@@ -3867,6 +3867,13 @@
    "kern": "Wat een lactaattest echt meet (een curve; de methode scheelt 10 tot 15 slagen), wat je het lab vraagt, een toets van de gebouwde drempel uit je tests, welke uitkomsten een paar slagen fout overleven, en een voorstel: een labwaarde als anker, LT1 voor de bovenkant van zone 2 en betere uitleg in de app.",
    "stand": "achtergrond"
   },
+  "docs/onderzoek/Drempel volgen door de tijd.md": {
+   "onderwerpen": [
+    "lopen-en-tests"
+   ],
+   "kern": "Hoe andere apps de drempel volgen (geen toont een marge), wat gewone lopen wel en niet zeggen (ondergrenzen, kritieke snelheid), hoe snel drempelhartslag en drempeltempo verschuiven, en een voorstel: een drempel met een marge die groeit sinds de laatste meting, een nieuwe test als voorstel, een oordeel Rond je grens en een verloop van je drempel.",
+   "stand": "achtergrond"
+  },
   "docs/onderzoek/Echte heuvels of thuis.md": {
    "onderwerpen": [
     "planning",
