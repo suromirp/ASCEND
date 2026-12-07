@@ -4,12 +4,23 @@ Rol op verzoek van de eigenaar (3 december, besluit `docs/beslissingen/2026-12-0
 
 Het id van de hoofdchat staat in `hoofdchat.txt`. Een haak blokkeert archive_session op dat id.
 
+## Wat de hoofdchat niet doet (eigenaar, 7 december)
+
+Besluit `docs/beslissingen/2026-12-07-hoofdchat-pakt-geen-werk.md`. De vorige hoofdchat deed zelf onderzoek en kwam daardoor in één dag op $20,96. In dezelfde tijd kostte de coördinator die het werk deed $4,44.
+
+- Geen onderzoek, geen code, geen naspelen, geen helpers en geen bouwmoment. Ook niet als de coördinator vol zit of traag is.
+- Zit de coördinator vol: laat hem wisselen (bericht met de reden, skill `coordinator-wissel`) en start de opvolger. Neem zijn werk niet over.
+- Vraagt de eigenaar hier om werk: zet het als `[I-n]` in de Inbox van `docs/backlog.md` of geef hem één zin om aan de coördinator te geven. Doe het niet zelf.
+- Wel: de controle, sessies, triggers en haken lezen en bijstellen, en de eigen bestanden bijwerken (`scheidsrechter.md`, `hoofdchat.txt`, de skills `hoofdchat-wissel` en `coordinator-wissel`, de haken in `.claude/hooks/`, een besluit hierover). Is iets groter dan dat, dan gaat het naar de coördinator.
+- Twijfel je of iets werk is: het is werk.
+
 ## De controle (3x per dag, verse sessie op Sonnet)
 
 1. Welke coördinator draait (list_sessions mine, titel "Coördinator ASCEND")? Staan er twee open, meld het de eigenaar. Draait hij op Opus in plaats van Sonnet, meld het. Boven ~200k context, of samengevat en een ronde klaar: hij moet wisselen. Stuur hem een create_trigger-bericht (persistent_session_id, run_once_at 1 à 2 min vooruit) met de reden.
 2. Kosten: cost_usd van de coördinator en de hoofdchat; nieuwe regels in `.claude/kosten/logboek.md`. Klopt het model per taak met `werkwijze.md`? Sonnet voor kleine fixes, teksten, naspelen en schermen; opus voor planner, opslag, migraties, historie en de rekenkern van Forge slim; Fable alleen voor ontwerp en UX-denkwerk. De coördinator zelf op Sonnet (besluit 2026-11-23-zuinig-proef).
 3. Staat de haak niet-archiveren nog in `.claude/settings.json`, en klopt het id in `hoofdchat.txt` met een sessie die niet gearchiveerd is?
 4. Is de hoofdchat boven ~200k context of een week oud: meld de eigenaar dat de hoofdchat moet wisselen (skill hoofdchat-wissel).
+5. Kosten van de hoofdchat zelf: cost_usd (get_session zonder argument) gedeeld door het aantal dagen sinds created_at. Boven $5 per dag: één pushmelding aan de eigenaar met het bedrag en wat de hoofdchat deed. Die grens is een eerste schatting (7 dec); stel hem na een week bij met de echte bedragen.
 
 Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaar, kort, en zo nodig het bericht aan de coördinator. Raak geen code aan.
 
@@ -17,6 +28,11 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 
 - Regels op papier verdwenen bij elke samenvatting en elke nieuwe coördinator; haken en een controle van buitenaf niet.
 - Sessies die een sessie starten zakken een stap in een keten met grens 8. Daarom start de hoofdchat de coördinator, en start de eigenaar de hoofdchat.
+
+## Lessen
+
+- 7 dec: de hoofdchat deed zelf onderzoek omdat de coördinator vol zat en liep daardoor ook vol ($20,96 die dag). Laat de coördinator eerder wisselen in plaats van het werk over te nemen.
+- 7 dec: controleer na een merge op conflicttekens voor je pusht.
 
 ## Open
 
@@ -27,4 +43,3 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 - Open vraag loopdagen: zonder antwoord nee als standaard, wel als instelling.
 - Budget vrijgegeven. Onderhoud en weekbriefing blijven uit tot de eigenaar erom vraagt.
 - Een verse sessie heeft geen repo en geen remote-tools: controles altijd in een bestaande sessie.
-- Les 7 dec: de hoofdchat deed zelf onderzoek omdat de coördinator vol zat en liep daardoor ook vol. Liever eerder wisselen. Les: controleer na een merge op conflicttekens voor je pusht.

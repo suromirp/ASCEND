@@ -5822,6 +5822,16 @@
     "docs/beslissingen/2026-12-06-krachtblok-fase-4-invulling.md"
    ]
   },
+  "docs/beslissingen/2026-12-07-hoofdchat-pakt-geen-werk.md": {
+   "onderwerpen": [
+    "werkwijze"
+   ],
+   "kern": "De hoofdchat doet geen onderzoek, code, naspelen of helpers, ook niet als de coördinator vol zit: die wisselt dan. Werk van de eigenaar gaat naar de Inbox of de coördinator. De controle meldt kosten van de hoofdchat boven $5 per dag.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-03-hoofdchat-en-scheidsrechter.md"
+   ]
+  },
   "docs/beslissingen/2026-12-06-krachtblok-fase-4-invulling.md": {
    "onderwerpen": [
     "forge"
