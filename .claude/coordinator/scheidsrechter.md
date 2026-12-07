@@ -20,8 +20,8 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 
 ## Open
 
-- Hoofdchat sinds 7 dec: session_01LnDpSk5H44Q1vmfjuuEugc, vol en in wissel. De nieuwe hoofdchat zet zijn id in hoofdchat.txt, maakt de controle opnieuw aan op zijn eigen id en zet trig_0157R9sstteUYQD9PScJcEqF uit. Daarna mogen deze hoofdchat en de vorige (session_01LnDpSjzkCQAqVBBVwBK3Rb) gearchiveerd worden.
-- Coördinator sinds 7 dec 19:56: session_01LnDpSjx3UnXeVMDy3bf9hh (Sonnet). Controleer het model. De vorige (session_01LnDpSiqkSMKjVSyV6hKBW4) wordt gearchiveerd zodra de nieuwe loopt.
+- Hoofdchat sinds 7 dec 19:59: session_01LnDpSnm5GBWSxXnNLR8T7m (Opus), controle trig_01G6UMnsZ9FnEff5DueCJjN5. Vorige (session_01LnDpSk5H44Q1vmfjuuEugc) gearchiveerd, oude controle uit.
+- Coördinator sinds 7 dec 19:56: session_01LnDpSjx3UnXeVMDy3bf9hh, Sonnet bevestigd (106k bij de wissel). De vorige is gearchiveerd.
 - Volgorde (akkoord eigenaar): I-327 (oude Garmin-lopen importeren, eigenaar loopt bijna altijd met borstband) en I-328 (oordeel te hard met marge), dan fase 6 en 7 van het krachtblok, I-326 na de labtest. Het naspeelverslag met echte getallen komt nooit in de repo.
 - Open vraag eigenaar (van de coördinator): lichte week als status op Vandaag en in Week. Zonder antwoord: ja, één ijsblauwe regel, na fase 7.
 - Open vraag loopdagen: zonder antwoord nee als standaard, wel als instelling.
