@@ -5,6 +5,7 @@ import { useLegFatigueInputs } from '../LegFatigueCard';
 import type { HikeDay } from '../../engine/climbPace';
 import { indexChecks } from '../../engine/learning';
 import { resolveIntensityCounting } from '../../engine/intensitySettings';
+import { resolveEasyJudge } from '../../engine/easyRunVerdict';
 import { freshnessCurve, intensityMix, legCalendar, loadVersusBefore, weeklyDescent, weeklyLoad } from '../../engine/standing';
 import { recentAdherence } from '../../engine/onCourse';
 import { buildRhythm, loadVerdict } from '../../engine/standRhythm';
@@ -41,7 +42,9 @@ export function useStandData() {
     [sessionLogs, plannedSessions, templates, today, inputs.minutesOf, program],
   );
   const counting = resolveIntensityCounting(settings);
-  const mix = useMemo(() => intensityMix(sessionLogs, templates, today, settings.heartRate, 28, counting), [sessionLogs, templates, today, settings.heartRate, counting]);
+  const { easyJudgeMargin, easyJudgeFeel, easyJudgeDrift } = settings;
+  const judge = useMemo(() => resolveEasyJudge({ easyJudgeMargin, easyJudgeFeel, easyJudgeDrift }), [easyJudgeMargin, easyJudgeFeel, easyJudgeDrift]);
+  const mix = useMemo(() => intensityMix(sessionLogs, templates, today, settings.heartRate, 28, counting, judge), [sessionLogs, templates, today, settings.heartRate, counting, judge]);
   const descent = useMemo(() => weeklyDescent(sessionLogs, today), [sessionLogs, today]);
   // De vaste ijktocht (engine/ijktocht.ts): de laatste tegen de vorige. Zonder ijktocht in je logs: geen rij.
   const calibration = useMemo(() => calibrationView(sessionLogs, settings.morningCheckIns, today), [sessionLogs, settings.morningCheckIns, today]);

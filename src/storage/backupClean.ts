@@ -16,7 +16,7 @@ import { cleanMorningNotice } from '../engine/morningNotice';
 import { cleanWeekNoticeTime } from '../engine/deviceNotices';
 import { cleanEveningTime } from '../engine/eveningBefore';
 import { BREAKIN_KM_OPTIONS } from '../engine/bootBreakIn';
-import { cleanNavigationSettings, migrateCardsAboveMission, migrateDirection, migrateWaveSettings, migrateStartChoices, migrateCalmStart, migrateSessionCap, migrateSportHandling, migrateSportCounting, migrateKindAmount, migrateCustomSports, migrateExternalOneRm, migrateInfluences, migrateLeavePeriods, migrateLegEaseDays, migrateTestJudgments, migrateZoneAnswers, migrateStrapWorn, migrateShortTestSeries, migrateFirstSheet, migrateWeeklyHealthCheck, migrateNightJudgments, migrateSweatEntries, migrateSweatPre, migrateSportRestOffers, migrateSportRestKeep, migrateWeightEntries, readWeekShape, migrateDataSettings, migrateAutoBackupSettings, migrateHolidaySettings, migrateLegAnswers, migrateLegFactorLog, migrateLongerForDrive } from './migrations';
+import { cleanNavigationSettings, migrateCardsAboveMission, migrateDirection, migrateWaveSettings, migrateStartChoices, migrateCalmStart, migrateSessionCap, migrateSportHandling, migrateSportCounting, migrateKindAmount, migrateCustomSports, migrateExternalOneRm, migrateInfluences, migrateLeavePeriods, migrateLegEaseDays, migrateTestJudgments, migrateZoneAnswers, migrateStrapWorn, migrateShortTestSeries, migrateFirstSheet, migrateWeeklyHealthCheck, migrateNightJudgments, migrateSweatEntries, migrateSweatPre, migrateSportRestOffers, migrateSportRestKeep, migrateWeightEntries, readWeekShape, migrateDataSettings, migrateAutoBackupSettings, migrateHolidaySettings, migrateLegAnswers, migrateLegFactorLog, migrateLongerForDrive, migrateOldRunsMonths } from './migrations';
 import { normalizeJourneyState } from '../engine/journey';
 import { normalizePackList } from '../engine/packList';
 import { validCatchUp } from '../engine/catchUp';
@@ -300,7 +300,7 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
   // Snelknoppen tonen bestaat niet meer (docs/beslissingen/2026-11-02-forge-herinrichting.md): een oude
   // waarde wordt stil genegeerd, het is geen fout in het bestand.
   delete s.forgeQuickButtons;
-  for (const key of ['showWatchStatus', 'showWatchStatusOnWeek', 'watchRemoveDone', 'watchPlaceWorkout', 'watchWalkBpm', 'stravaText', 'watchFieldsShown', 'routeProposal', 'routeAvoidBigRoads', 'routeWind', 'routeBackBeforeDark', 'rememberStartPlace', 'routeAtPlace', 'adventureRelief', 'askShortNight', 'askSweat', 'askDoubtTest', 'newTestOnStops', 'restDayBack', 'fullWeekAsk', 'missedLink', 'weekFixProposal', 'dragWeek', 'longRunThenLegs', 'forgeSwipeDelete', 'haptics', 'locationOn', 'proposeTargetTime', 'keepStreams', 'streamsInBackup', 'morningInBackup', 'watchSilence', 'watchKindCheck', 'illnessSigns', 'illnessSignsOneMorning', 'heatPace', 'weekdayPattern', 'airQuality', 'morningRule', 'restNotice', 'weekNotice', 'eveningBefore', 'eveningNotice', 'autoUpdate', 'morningProposal', 'mountainWeather', 'weatherWarnings', 'avalancheBulletin', 'heatAcclimation', 'paceCurve', 'weightCard', 'stageOwnPace', 'climbPace', 'zonesAfterTest', 'testReadyLine', 'shortTest', 'shortTestWatch', 'tempoStablePieces', 'fuelOnTheGo', 'raceDay', 'reentryCatchUp', 'restDayFollows', 'firstAdviceSheet'] as const) {
+  for (const key of ['showWatchStatus', 'showWatchStatusOnWeek', 'watchRemoveDone', 'watchPlaceWorkout', 'watchWalkBpm', 'stravaText', 'watchFieldsShown', 'routeProposal', 'routeAvoidBigRoads', 'routeWind', 'routeBackBeforeDark', 'rememberStartPlace', 'routeAtPlace', 'adventureRelief', 'askShortNight', 'askSweat', 'askDoubtTest', 'newTestOnStops', 'restDayBack', 'fullWeekAsk', 'missedLink', 'weekFixProposal', 'dragWeek', 'longRunThenLegs', 'forgeSwipeDelete', 'haptics', 'locationOn', 'proposeTargetTime', 'keepStreams', 'streamsInBackup', 'morningInBackup', 'watchSilence', 'watchKindCheck', 'illnessSigns', 'illnessSignsOneMorning', 'heatPace', 'weekdayPattern', 'airQuality', 'morningRule', 'restNotice', 'weekNotice', 'eveningBefore', 'eveningNotice', 'autoUpdate', 'morningProposal', 'mountainWeather', 'weatherWarnings', 'avalancheBulletin', 'heatAcclimation', 'paceCurve', 'weightCard', 'stageOwnPace', 'climbPace', 'zonesAfterTest', 'testReadyLine', 'shortTest', 'shortTestWatch', 'tempoStablePieces', 'easyJudgeFeel', 'easyJudgeDrift', 'fuelOnTheGo', 'raceDay', 'reentryCatchUp', 'restDayFollows', 'firstAdviceSheet'] as const) {
     if (key in s && typeof s[key] !== 'boolean') {
       delete s[key];
       skipped.n++;
@@ -314,6 +314,12 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
     delete s.proposalTidyMonths;
     Object.assign(s, data.value);
     skipped.n += data.skipped;
+  }
+  // Oudere lopen ophalen: hoe ver terug (storage/migrations.ts#migrateOldRunsMonths).
+  if ('oldRunsMonths' in s) {
+    const old = migrateOldRunsMonths(s.oldRunsMonths);
+    if (old.value === undefined) delete s.oldRunsMonths;
+    skipped.n += old.skipped;
   }
   // Automatische back-up: hoe vaak en hoeveel bestanden blijven (storage/migrations.ts#migrateAutoBackupSettings).
   {
@@ -414,6 +420,11 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
   }
   if ('intensityCounting' in s && s.intensityCounting !== 'heartrate' && s.intensityCounting !== 'plan') {
     delete s.intensityCounting;
+    skipped.n++;
+  }
+  // Marge bij te hard (engine/easyRunVerdict.ts): 0, 3 of 5 slagen.
+  if ('easyJudgeMargin' in s && s.easyJudgeMargin !== 0 && s.easyJudgeMargin !== 3 && s.easyJudgeMargin !== 5) {
+    delete s.easyJudgeMargin;
     skipped.n++;
   }
   // Tekst voor Strava: alleen de titel, of titel en regel; iets anders is niet van ASCEND.

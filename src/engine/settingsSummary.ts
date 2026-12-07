@@ -69,6 +69,7 @@ import { resolveCalibrationHike } from './ijktocht';
 import { resolveSky } from './skySettings';
 import { resolveLongRunGrowth } from './runGrowth';
 import { resolveIntensityCounting } from './intensitySettings';
+import { resolveEasyJudge } from './easyRunVerdict';
 import { resolveHrGapSec } from './hrTime';
 import { resolveFigure, type Figure } from './figureSettings';
 import { formSwitchesLine, resolveRunInsight } from './runInsightSettings';
@@ -86,6 +87,7 @@ import { resolveStreamsBackup } from './streamsBackup';
 import { backupWhereText, resolveAutoBackup, type AutoBackupFailureReason, type BackupWhere } from './autoBackup';
 import { SIGNAL_KEYS, signalsOnCount } from './signalSettings';
 import { resolveProposalTidyMonths } from './proposalTidy';
+import { resolveOldRunsMonths } from './oldRunsImport';
 import { storageUseText, type StorageEstimate } from './storageUse';
 import { swipeDeleteOn } from './forgeRows';
 import { resolveForgeLayout } from './forgeLayout';
@@ -1191,6 +1193,12 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: choiceShort('hartslagGat', resolveHrGapSec(s)) };
     case 'intensiteit':
       return { value: choiceShort('intensiteit', resolveIntensityCounting(s)) };
+    case 'oordeel-marge':
+      return { value: choiceShort('oordeelMarge', resolveEasyJudge(s).marginBpm) };
+    case 'oordeel-zwaarte':
+      return { checked: resolveEasyJudge(s).weighFeel, ...(resolveEasyJudge(s).marginBpm === 0 ? { dim: true } : {}) };
+    case 'oordeel-drift':
+      return { checked: resolveEasyJudge(s).weighDrift, ...(resolveEasyJudge(s).marginBpm === 0 ? { dim: true } : {}) };
     case 'lucht':
       return { value: choiceShort('lucht', resolveSky(s).sky), ...(resolveSky(s).sky === 'auto' ? { sub: `Donker vanaf ${lower(choiceShort('luchtVanaf', resolveSky(s).nightFrom))}` } : {}) };
     case 'lucht-vanaf':
@@ -1271,6 +1279,10 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: s.stravaText !== false };
     case 'strava-tekst-inhoud':
       return { value: choiceShort('stravaInhoud', resolveStravaTextParts(s.stravaTextParts)) };
+    // Oudere lopen ophalen: de rij toont hoe ver terug, het blad doet het ophalen (I-327).
+    case 'oude-lopen':
+    case 'oude-lopen-periode':
+      return { value: choiceShort('oudeLopenPeriode', resolveOldRunsMonths(s.oldRunsMonths)) };
     case 'health-connect':
       return healthConnectRow(f);
     case 'health-connect-gewicht':

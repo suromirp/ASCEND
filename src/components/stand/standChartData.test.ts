@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { effortHintShown, FRESHNESS_INFO, freshnessPoints, intensityInfo, LOAD_INFO, loadPoints } from './standChartData';
+import { easyRunNotes, effortHintShown, FRESHNESS_INFO, freshnessPoints, intensityInfo, LOAD_INFO, loadPoints, NEAR_LIMIT_INFO } from './standChartData';
 import { FATIGUE_BAND, FATIGUE_THRESHOLDS } from '../../engine/legFatigue';
 import { LOAD_JUMP, type FreshnessPoint, type IntensityMix, type WeekLoad } from '../../engine/standing';
 
@@ -68,7 +68,7 @@ describe('Belasting per week in de nieuwe stijl', () => {
 describe('Intensiteit achter de i', () => {
   const mix: IntensityMix = {
     sessions: { easy: 6, middle: 2, hard: 1 }, minutes: { easy: 300, middle: 60, hard: 40 }, totalMinutes: 400,
-    measuredSessions: 9, plannedSessions: 0, unit: 'minutes', easyShare: 0.75, easyTooHard: [], total: 9,
+    measuredSessions: 9, plannedSessions: 0, unit: 'minutes', easyShare: 0.75, easyTooHard: [], easyNearLimit: [], total: 9,
   };
   it('zegt wat er geteld is, waarvandaan en waar de streep staat', () => {
     expect(intensityInfo(mix)).toEqual([
@@ -77,6 +77,26 @@ describe('Intensiteit achter de i', () => {
       'De streep op de balk staat op 80% rustig: zoveel doen goede duursporters ongeveer.',
     ]);
     expect(intensityInfo({ ...mix, unit: 'sessions' })[0]).toBe('Je loop- en wandeltrainingen van de laatste vier weken, per training geteld.');
+  });
+  it('rond je grens staat achter de i alleen als er zo een training is', () => {
+    const near = { ...mix, easyNearLimit: [{ date: '2026-10-12', name: 'Lange duurloop', marginBpm: 7 }] };
+    expect(intensityInfo(near).at(-1)).toBe(NEAR_LIMIT_INFO);
+    expect(intensityInfo(mix)).not.toContain(NEAR_LIMIT_INFO);
+  });
+});
+
+describe('Intensiteit onder de balk', () => {
+  const day = (iso: string) => `dag ${iso.slice(8)}`;
+  it('te hard en rond je grens, elk met hun eigen regel', () => {
+    const notes = easyRunNotes({
+      easyTooHard: [{ date: '2026-10-13', name: 'Rustige duurloop', why: 'zwaarte' }],
+      easyNearLimit: [{ date: '2026-10-12', name: 'Lange duurloop', marginBpm: 7 }, { date: '2026-10-14', name: 'Rustige duurloop', marginBpm: 3 }],
+    }, day);
+    expect(notes.tooHard).toEqual({ head: 'Eén rustige training was te hard:', list: 'Rustige duurloop dag 13 (zwaarte 7 of meer)' });
+    expect(notes.nearLimit).toEqual({ head: '2 rustige trainingen liepen rond je grens:', list: 'Lange duurloop dag 12 (marge 7 slagen) · Rustige duurloop dag 14 (marge 3 slagen)' });
+  });
+  it('niets te zeggen, geen regels', () => {
+    expect(easyRunNotes({ easyTooHard: [], easyNearLimit: [] }, day)).toEqual({});
   });
 });
 

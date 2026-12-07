@@ -51,6 +51,20 @@ export const KOPPELINGEN_CHOICES = {
       { value: 'none', label: 'Geen', note: 'De naam zoals die is', short: 'Geen' },
     ],
   }),
+  // Hoe ver Oudere lopen ophalen terugkijkt (engine/oldRunsImport.ts, I-327).
+  oudeLopenPeriode: def({
+    group: 'Koppelingen',
+    title: 'Hoe ver terug',
+    line: 'Een jaar geeft je trends genoeg lopen; ouder zegt weinig over nu.',
+    advice: 12 as 3 | 6 | 12 | 24,
+    help: 'oude-lopen',
+    options: [
+      { value: 3, label: '3 maanden', short: '3 maanden' },
+      { value: 6, label: '6 maanden', short: '6 maanden' },
+      { value: 12, label: 'Een jaar', note: 'Genoeg om te vergelijken, zonder te veel ruimte', short: 'Een jaar' },
+      { value: 24, label: 'Twee jaar', note: 'Meer om te vergelijken, maar het duurt langer en kost meer ruimte', short: 'Twee jaar' },
+    ],
+  }),
 } as const;
 
 export const KOPPELINGEN: SettingDef[] = [
@@ -179,6 +193,28 @@ export const KOPPELINGEN: SettingDef[] = [
     route: '/koppelen/garmin',
     help: true,
     helpKey: 'correctiesOvernemen',
+    showWhen: [B.garmin, B.activities],
+  },
+  {
+    // Eenmalig, als jij erom vraagt (engine/oldRunsImport.ts, storage/oldRuns.ts, I-327).
+    id: 'oude-lopen',
+    page: 'koppelingen',
+    place: { row: true },
+    title: 'Oudere lopen ophalen',
+    note: 'Lopen van je horloge van voor de laatste week alsnog in je logboek zetten, met hun details.',
+    keywords: ['oude', 'oudere', 'lopen', 'importeren', 'ophalen', 'historie', 'geschiedenis', 'garmin', 'intervals', 'borstband', 'logboek', 'hardlopen'],
+    sheet: { eyebrow: 'Koppelingen', title: 'Oudere lopen ophalen', line: 'Eén keer, als jij erom vraagt. Wat er al staat, blijft zoals het is.' },
+    help: true,
+    showWhen: [B.garmin, B.activities],
+  },
+  {
+    id: 'oude-lopen-periode',
+    page: 'koppelingen',
+    place: { in: 'oude-lopen' },
+    title: 'Hoe ver terug',
+    note: 'Hoeveel maanden Oudere lopen ophalen terugkijkt. Een jaar is het advies.',
+    keywords: ['oude', 'lopen', 'periode', 'maanden', 'jaar', 'terug', 'ophalen'],
+    choice: { key: 'oudeLopenPeriode', def: KOPPELINGEN_CHOICES.oudeLopenPeriode },
     showWhen: [B.garmin, B.activities],
   },
   {

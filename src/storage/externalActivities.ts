@@ -75,7 +75,29 @@ export interface WatchActivityState {
   // activity when it is corrected there (engine/sourceCorrection.ts). On unless the
   // user switched it off.
   takeCorrections: boolean;
+  // "Oudere lopen ophalen" (storage/oldRuns.ts, I-327): when it last added runs, from which day and how many.
+  // Only a note for the sheet; the runs themselves are SessionLogs. Read defensively, may be absent.
+  oldRuns?: OldRunsNote;
 }
+
+export interface OldRunsNote {
+  at: string;
+  from: string;
+  added: number;
+  // De logs die deze keer bijkwamen, met de afdruk van wat je eraan kunt veranderen (engine/oldRunsImport.ts
+  // #oldRunEditPrint): alleen die kan Ongedaan maken weghalen, en alleen zolang ze los en onbewerkt zijn.
+  logs: { id: string; print: string }[];
+}
+
+const readOldRunsNote = (raw: unknown): OldRunsNote | undefined => {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.at !== 'string' || typeof r.from !== 'string' || typeof r.added !== 'number' || !Number.isFinite(r.added)) return undefined;
+  const logs = Array.isArray(r.logs)
+    ? r.logs.filter((l): l is { id: string; print: string } => !!l && typeof l === 'object' && typeof (l as { id?: unknown }).id === 'string' && typeof (l as { print?: unknown }).print === 'string')
+    : [];
+  return { at: r.at, from: r.from, added: r.added, logs };
+};
 
 // --- the connection ---------------------------------------------------------------
 
@@ -133,6 +155,7 @@ export async function getWatchState(): Promise<WatchActivityState> {
     alignResolved: stored?.alignResolved === true,
     alignDeclined: Array.isArray(stored?.alignDeclined) ? stored.alignDeclined : [],
     takeCorrections: stored?.takeCorrections !== false,
+    oldRuns: readOldRunsNote(stored?.oldRuns),
   };
 }
 
@@ -146,6 +169,12 @@ export async function dismissActivity(externalId: string): Promise<void> {
   const state = await getWatchState();
   if (state.dismissed.includes(externalId)) return;
   await putWatchState({ ...state, dismissed: [...state.dismissed, externalId] });
+}
+
+// Oudere lopen ophalen: wat er de laatste keer bij kwam (storage/oldRuns.ts).
+export async function recordOldRuns(note: OldRunsNote): Promise<void> {
+  const state = await getWatchState();
+  await putWatchState({ ...state, oldRuns: note });
 }
 
 // The switch on the link screen.

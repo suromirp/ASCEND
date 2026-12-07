@@ -4,12 +4,23 @@ Rol op verzoek van de eigenaar (3 december, besluit `docs/beslissingen/2026-12-0
 
 Het id van de hoofdchat staat in `hoofdchat.txt`. Een haak blokkeert archive_session op dat id.
 
+## Wat de hoofdchat niet doet (eigenaar, 7 december)
+
+Besluit `docs/beslissingen/2026-12-07-hoofdchat-pakt-geen-werk.md`. De vorige hoofdchat deed zelf onderzoek en kwam daardoor in één dag op $20,96. In dezelfde tijd kostte de coördinator die het werk deed $4,44.
+
+- Geen onderzoek, geen code, geen naspelen, geen helpers en geen bouwmoment. Ook niet als de coördinator vol zit of traag is.
+- Zit de coördinator vol: laat hem wisselen (bericht met de reden, skill `coordinator-wissel`) en start de opvolger. Neem zijn werk niet over.
+- Vraagt de eigenaar hier om werk: zet het als `[I-n]` in de Inbox van `docs/backlog.md` of geef hem één zin om aan de coördinator te geven. Doe het niet zelf.
+- Wel: de controle, sessies, triggers en haken lezen en bijstellen, en de eigen bestanden bijwerken (`scheidsrechter.md`, `hoofdchat.txt`, de skills `hoofdchat-wissel` en `coordinator-wissel`, de haken in `.claude/hooks/`, een besluit hierover). Is iets groter dan dat, dan gaat het naar de coördinator.
+- Twijfel je of iets werk is: het is werk.
+
 ## De controle (3x per dag, verse sessie op Sonnet)
 
 1. Welke coördinator draait (list_sessions mine, titel "Coördinator ASCEND")? Staan er twee open, meld het de eigenaar. Draait hij op Opus in plaats van Sonnet, meld het. Boven ~200k context, of samengevat en een ronde klaar: hij moet wisselen. Stuur hem een create_trigger-bericht (persistent_session_id, run_once_at 1 à 2 min vooruit) met de reden.
 2. Kosten: cost_usd van de coördinator en de hoofdchat; nieuwe regels in `.claude/kosten/logboek.md`. Klopt het model per taak met `werkwijze.md`? Sonnet voor kleine fixes, teksten, naspelen en schermen; opus voor planner, opslag, migraties, historie en de rekenkern van Forge slim; Fable alleen voor ontwerp en UX-denkwerk. De coördinator zelf op Sonnet (besluit 2026-11-23-zuinig-proef).
 3. Staat de haak niet-archiveren nog in `.claude/settings.json`, en klopt het id in `hoofdchat.txt` met een sessie die niet gearchiveerd is?
 4. Is de hoofdchat boven ~200k context of een week oud: meld de eigenaar dat de hoofdchat moet wisselen (skill hoofdchat-wissel).
+5. Kosten van de hoofdchat zelf: cost_usd (get_session zonder argument) gedeeld door het aantal dagen sinds created_at, minstens 1 (anders slaat een chat van een paar uur vals alarm). Boven $5 per dag: één pushmelding aan de eigenaar met het bedrag en wat de hoofdchat deed. Die grens is een eerste schatting (7 dec); stel hem na een week bij met de echte bedragen.
 
 Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaar, kort, en zo nodig het bericht aan de coördinator. Raak geen code aan.
 
@@ -18,13 +29,17 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 - Regels op papier verdwenen bij elke samenvatting en elke nieuwe coördinator; haken en een controle van buitenaf niet.
 - Sessies die een sessie starten zakken een stap in een keten met grens 8. Daarom start de hoofdchat de coördinator, en start de eigenaar de hoofdchat.
 
+## Lessen
+
+- 7 dec: de hoofdchat deed zelf onderzoek omdat de coördinator vol zat en liep daardoor ook vol ($20,96 die dag). Laat de coördinator eerder wisselen in plaats van het werk over te nemen.
+- 7 dec: controleer na een merge op conflicttekens voor je pusht.
+
 ## Open
 
-- Hoofdchat sinds 7 dec: session_01LnDpSk5H44Q1vmfjuuEugc. De controle is trig_0157R9sstteUYQD9PScJcEqF; de oude (trig_01EXqYstoACH1VgpQDejjNsL) staat uit.
-- De vorige hoofdchat session_01LnDpSjzkCQAqVBBVwBK3Rb mag gearchiveerd worden.
-- Coördinator session_01LnDpSiqkSMKjVSyV6hKBW4 (Sonnet): fase 5 op main (6799ff7), op 180k en gevraagd te wisselen; start zijn opvolger bij zijn melding. Kostenlogboek: fase 4b heeft nog geen regel.
-- Drempel en zones: I-326, I-327 (oude lopen importeren), I-328 (oordeel te hard) in de Inbox, onderzoek op main. Advies, akkoord eigenaar: I-327 en I-328 eerst, I-326 na de labtest.
-- Budget vrijgegeven ("alles op maken"); de weeklimiet staat op waarschuwing.
-- Onderhoud ASCEND en de weekbriefing blijven uit tot de eigenaar erom vraagt.
-- Open vraag aan de eigenaar: loopdagen (zonder antwoord geldt het advies: nee als standaard, wel als instelling).
+- Hoofdchat sinds 7 dec 19:59: session_01LnDpSnm5GBWSxXnNLR8T7m (Opus), controle trig_01G6UMnsZ9FnEff5DueCJjN5. Vorige (session_01LnDpSk5H44Q1vmfjuuEugc) gearchiveerd, oude controle uit.
+- Coördinator sinds 7 dec 19:56: session_01LnDpSjx3UnXeVMDy3bf9hh, Sonnet bevestigd (106k bij de wissel). De vorige is gearchiveerd.
+- Volgorde (akkoord eigenaar): I-327 (oude Garmin-lopen importeren, eigenaar loopt bijna altijd met borstband) en I-328 (oordeel te hard met marge), dan fase 6 en 7 van het krachtblok, I-326 na de labtest. Het naspeelverslag met echte getallen komt nooit in de repo.
+- Open vraag eigenaar (van de coördinator): lichte week als status op Vandaag en in Week. Zonder antwoord: ja, één ijsblauwe regel, na fase 7.
+- Open vraag loopdagen: zonder antwoord nee als standaard, wel als instelling.
+- Budget vrijgegeven. Onderhoud en weekbriefing blijven uit tot de eigenaar erom vraagt.
 - Een verse sessie heeft geen repo en geen remote-tools: controles altijd in een bestaande sessie.

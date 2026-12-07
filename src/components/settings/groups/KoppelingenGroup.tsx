@@ -5,6 +5,7 @@ import { CHOICES } from '../../../data/settingsChoices';
 import { DEFAULT_WATCH_NAME_PREFIX } from '../../../engine/watchWorkout';
 import { resolveStravaTextParts } from '../../../engine/activityText';
 import { resolveWatchModel } from '../../../engine/watchFields';
+import { resolveOldRunsMonths } from '../../../engine/oldRunsImport';
 import type { WatchUseKey } from '../../../engine/watchUse';
 import { getConnection, setAutoTick, setGarminLeads, setTakeCorrections, setWatchUse, syncWatchActivities } from '../../../storage/externalActivities';
 import { setWatchWorkoutsEnabled, syncWatchWorkouts } from '../../../storage/watchWorkouts';
@@ -14,6 +15,7 @@ import { TextButton } from '../../TextButton';
 import { SettingsSection } from '../SettingsList';
 import { BundleSheet } from './BundleSheet';
 import { ChoiceFromDef } from './ChoiceFromDef';
+import { OldRunsPanel } from './OldRunsPanel';
 import { SummaryRow } from './SummaryRow';
 import type { GroupProps } from './types';
 import { useTestReadiness } from '../../useTestReadiness';
@@ -127,6 +129,7 @@ export function KoppelingenGroup({ facts, reload, sheet, setSheet }: GroupProps)
         <SummaryRow id="vanzelf-afvinken" title="Vanzelf afvinken" facts={facts} onChange={(on) => void setAutoTick(on).finally(reload)} />
         <SummaryRow id="garmin-leidend" title="Garmin is leidend" facts={facts} onChange={(on) => void setGarminLeads(on).finally(reload)} />
         <SummaryRow id="correcties-overnemen" title="Correcties uit intervals.icu overnemen" facts={facts} onChange={(on) => void setTakeCorrections(on).finally(reload)} />
+        <SummaryRow id="oude-lopen" title="Oudere lopen ophalen" facts={facts} onClick={() => setSheet('oude-lopen')} />
         <SummaryRow id="horloge-stil" title="Melden als je horloge stilvalt" facts={facts} onChange={(on) => void updateSettings({ watchSilence: on })} />
         <SummaryRow id="bundel-horloge-sturen" title="Trainingen naar je horloge" facts={facts} onClick={() => setSheet('bundel-horloge-sturen')} />
       </SettingsSection>
@@ -196,6 +199,16 @@ export function KoppelingenGroup({ facts, reload, sheet, setSheet }: GroupProps)
           <SummaryRow id="strava-tekst" title="Tekst voor Strava" facts={facts} onChange={(on) => void updateSettings({ stravaText: on })} />
           <SummaryRow id="strava-tekst-inhoud" title="Wat erin staat" facts={facts} onClick={() => setInner('strava-tekst-inhoud')} />
         </BundleSheet>
+      )}
+
+      {sheet === 'oude-lopen' && (
+        <BundleSheet eyebrow="Koppelingen" title="Oudere lopen ophalen" line="Eén keer, als jij erom vraagt. Wat er al staat, blijft zoals het is." onClose={() => setSheet(null)} footer={<OldRunsPanel />}>
+          <SummaryRow id="oude-lopen-periode" title="Hoe ver terug" facts={facts} onClick={() => setInner('oude-lopen-periode')} />
+        </BundleSheet>
+      )}
+
+      {inner === 'oude-lopen-periode' && (
+        <ChoiceFromDef def={CHOICES.oudeLopenPeriode} value={resolveOldRunsMonths(settings.oldRunsMonths)} onPick={(v) => void updateSettings({ oldRunsMonths: v })} onClose={() => setInner(null)} />
       )}
 
       {sheet === 'datavelden-model' && (
