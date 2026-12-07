@@ -6,9 +6,10 @@
 
 import { useState } from 'react';
 import { useAppData } from '../../state/AppDataContext';
+import { writeStrengthPatch, type StrengthPatch } from '../../storage/strengthPatchWrite';
 import { CHOICES } from '../../data/settingsChoices';
 import { resolveExerciseArt } from '../../engine/exerciseArtSettings';
-import { resolveStrengthSettings, type StrengthSettings } from '../../engine/strengthSettings';
+import { resolveStrengthSettings } from '../../engine/strengthSettings';
 import { useSettingsFacts } from '../settings/useSettingsFacts';
 import { BundleSheet } from '../settings/groups/BundleSheet';
 import { ChoiceFromDef } from '../settings/groups/ChoiceFromDef';
@@ -20,7 +21,11 @@ export function ForgeSettingsSheet({ onClose }: { onClose: () => void }) {
   const { settings, updateSettings } = useAppData();
   const { facts } = useSettingsFacts();
   const s = resolveStrengthSettings(settings.strengthModel);
-  const save = (patch: Partial<StrengthSettings>) => void updateSettings({ strengthModel: { ...settings.strengthModel, ...patch } });
+  // Alleen het eigen veld op wat vers in de opslag staat (storage/strengthPatchWrite.ts); daarna neemt het scherm de
+  // opslag over, ook als het schrijven mislukte, zodat de schakelaar de opgeslagen stand toont.
+  const save = (patch: StrengthPatch) => {
+    writeStrengthPatch(patch).then(() => updateSettings({}), () => updateSettings({})).catch(() => undefined);
+  };
   const [inner, setInner] = useState<Inner>(null);
   const closeInner = () => setInner(null);
   return (

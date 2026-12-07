@@ -117,10 +117,14 @@ export function lightWeekOn(model: unknown, date: string): (LightWeekRow & { blo
 // De lichte week als rustige week (dayRules.ts#EasedRange), voor de ijkset: daarin komt geen set tot bijna falen bij
 // (calibration.ts, 'quiet'). Leeg zonder lichte week op `date`.
 export function lightQuietWeeks(model: unknown, date: string): EasedRange[] {
-  const row = lightWeekOn(model, date);
-  if (!row) return [];
-  const from = mondayOfWeek(row.weekStart);
-  return [{ from, until: addDays(from, 6) }];
+  return lightWeekOn(model, date) ? [lightQuietWeek(date)] : [];
+}
+
+// De week van `date` als rustige week. Forge gebruikt hem met de markering die vastligt bij het openen van de
+// training (`PlanContext.light`), zodat de ijkset en de rijen dezelfde stand volgen.
+export function lightQuietWeek(date: string): EasedRange {
+  const from = mondayOfWeek(date);
+  return { from, until: addDays(from, 6) };
 }
 
 // Wat Forge in een lichte week doet, of undefined.

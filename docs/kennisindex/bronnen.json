@@ -5778,6 +5778,16 @@
     "docs/beslissingen/2026-12-05-krachtblok-fase-2-invulling.md"
    ]
   },
+  "docs/beslissingen/2026-12-07-krachtblok-fase-5-correctie.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Correctie op fase 5: writeStrengthPatch geldt voor Slim of vast, de Forge-schakelaars in Instellingen, ForgeSettingsSheet en ForgeReadSheet, de rest staat onder I-324 b; mergeForgePlan neemt lightWeeks en lightAsked altijd uit de opslag; Liever niet verlengt niet twee keer; bij een hangende opslag zegt het blad niet dat er niets veranderde.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-07-krachtblok-fase-5-invulling.md"
+   ]
+  },
   "docs/beslissingen/2026-12-07-krachtblok-fase-5-invulling.md": {
    "onderwerpen": [
     "forge"

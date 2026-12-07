@@ -10,7 +10,7 @@ import { normalizeBackupToCurrentModel } from './backupNormalize';
 import { buildImportPreview } from './backupPreview';
 import { runBootMigrations } from './bootMigrations';
 import { ensureDefaultTemplates, MetaRepo, seedIfEmpty, SessionTemplatesRepo, SettingsRepo, StrengthProgramStrategiesRepo, syncTemplateAndScheduleDefinitions, wipeAllData } from './database';
-import { ACCEPT_FAILED, ACCEPT_FAILED_HALF, acceptKrachtblok, deleteGeneratedTemplate, krachtblokStorageDeps, type KrachtblokAcceptDeps } from './krachtblokAccept';
+import { ACCEPT_FAILED, ACCEPT_FAILED_HALF, ACCEPT_FAILED_PENDING, acceptKrachtblok, deleteGeneratedTemplate, krachtblokStorageDeps, type KrachtblokAcceptDeps } from './krachtblokAccept';
 
 // Krachtblok-wizard fase 2: Akkoord alles of niets (R12), de gemaakte trainingen overleven een herstart (R16) en een
 // oude back-up geeft hetzelfde blok (6.3). Nagemaakte gegevens.
@@ -206,7 +206,7 @@ describe('E3.7: Akkoord heeft een tijdsgrens', () => {
       activated = true;
       return true;
     };
-    expect(await acceptKrachtblok(c, store.deps, { timeoutMs: 20 })).toEqual({ saved: false, undone: true, note: ACCEPT_FAILED });
+    expect(await acceptKrachtblok(c, store.deps, { timeoutMs: 20 })).toEqual({ saved: false, undone: false, note: ACCEPT_FAILED_PENDING });
     expect([...store.templates.keys()]).toEqual(['tpl_upper_a']);
     hang.resolve();
     await vi.waitFor(() => expect(store.templates.has(c.templates[1].id)).toBe(false));
@@ -228,7 +228,8 @@ describe('E3.7: Akkoord heeft een tijdsgrens', () => {
       }
       return write(m);
     };
-    expect((await acceptKrachtblok(concept(), store.deps, { timeoutMs: 20 })).saved).toBe(false);
+    // Lookout fase 5: het terugzetten loopt nog, dus niet 'Er is niets veranderd'.
+    expect(await acceptKrachtblok(concept(), store.deps, { timeoutMs: 20 })).toEqual({ saved: false, undone: false, note: ACCEPT_FAILED_PENDING });
     expect([...store.templates.keys()]).toEqual(['tpl_upper_a']);
     hang.resolve();
     await vi.waitFor(() => expect(store.state.model).toEqual(OLD_MODEL));
@@ -263,6 +264,30 @@ describe('E3.7: Akkoord heeft een tijdsgrens', () => {
     expect((await acceptKrachtblok(c, store.deps)).saved).toBe(true);
     expect(store.state.model?.forgePlan?.strength_other?.lightWeeks).toEqual([light]);
     expect(store.state.model?.forgePlan?.strength_test).toEqual(c.strengthModel.forgePlan?.strength_test);
+  });
+
+  // Warden fase 5 (tweede ronde): de wizard zet nadruk op het lopende blok terwijl de opslag intussen een lichte week
+  // voor datzelfde blok kreeg. Alleen `focus` gaat over wat er vers staat; lightWeeks en lightAsked blijven.
+  it('forgePlan: nadruk op het lopende blok laat een intussen geschreven lichte week van dat blok staan', async () => {
+    const store = memoryStore();
+    const light = { weekStart: '2026-12-07', setsFactor: 0.5, from: 'blokeinde' as const, at: NOW, undoneAt: '2026-12-08T10:00:00.000Z' };
+    const before: StrengthSettings = { ...OLD_MODEL, forgePlan: { strength_run: { focus: { muscles: ['lats'], from: '2026-11-01' } } } };
+    store.state.model = { ...OLD_MODEL, forgePlan: { strength_run: { focus: { muscles: ['lats'], from: '2026-11-01' }, lightWeeks: [light], lightAsked: '2026-12-06' } } };
+    // Het concept zag de lichte week niet: de nadruk verandert, zonder lightWeeks en lightAsked.
+    const after: StrengthSettings = { ...OLD_MODEL, forgePlan: { strength_run: { focus: { muscles: ['chest'], from: TODAY } } } };
+    const c = concept();
+    expect((await acceptKrachtblok({ templates: [], strategy: c.strategy, strengthModel: after, previousModel: before }, store.deps)).saved).toBe(true);
+    expect(store.state.model?.forgePlan?.strength_run).toEqual({ focus: { muscles: ['chest'], from: TODAY }, lightWeeks: [light], lightAsked: '2026-12-06' });
+  });
+
+  it('forgePlan: een blok dat het concept weghaalt houdt zijn historie', async () => {
+    const store = memoryStore();
+    const light = { weekStart: '2026-12-07', setsFactor: 0.5, from: 'blokeinde' as const, at: NOW };
+    const before: StrengthSettings = { ...OLD_MODEL, forgePlan: { strength_run: { focus: { muscles: ['lats'], from: '2026-11-01' } } } };
+    store.state.model = { ...OLD_MODEL, forgePlan: { strength_run: { focus: { muscles: ['lats'], from: '2026-11-01' }, lightWeeks: [light] } } };
+    const c = concept();
+    expect((await acceptKrachtblok({ templates: [], strategy: c.strategy, strengthModel: OLD_MODEL, previousModel: before }, store.deps)).saved).toBe(true);
+    expect(store.state.model?.forgePlan?.strength_run).toEqual({ lightWeeks: [light] });
   });
 
   it('met een change-functie: draait op wat vers in de opslag staat', async () => {

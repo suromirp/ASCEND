@@ -53,6 +53,9 @@ export type KrachtblokAcceptResult = { saved: true } | { saved: false; undone: b
 
 export const ACCEPT_FAILED = 'Je blok is niet opgeslagen. Er is niets veranderd.';
 export const ACCEPT_FAILED_HALF = 'Je blok is niet opgeslagen, en terugzetten lukte niet helemaal. Open het Krachtblok opnieuw.';
+// Een stap ging over de grens en loopt nog; het terugzetten volgt als hij klaar komt. Dan kan het blad niet zeggen
+// dat er niets veranderde (Lookout fase 5).
+export const ACCEPT_FAILED_PENDING = 'Je blok is niet opgeslagen. Controleer straks of je blok klopt.';
 export const ACCEPT_TIMEOUT_MS = 15000;
 
 type Model = Record<string, unknown>;
@@ -76,16 +79,28 @@ function withFields(base: StrengthSettings | undefined, from: StrengthSettings |
 }
 
 type Plan = Record<string, unknown>;
-// forgePlan draagt historie (lightWeeks met undoneAt, fase 5): nooit als heel veld uit het geheugen terug. Alleen de
-// blokken die dit Akkoord veranderde gaan over wat er vers staat; elk ander blok blijft zoals het in de opslag staat.
+// Historie in een blok: komt altijd uit wat vers in de opslag staat, nooit uit het concept (Warden fase 5).
+const PLAN_HISTORY = new Set(['lightWeeks', 'lightAsked']);
+
+// forgePlan draagt historie (lightWeeks met undoneAt, lightAsked; fase 5): nooit als heel veld en nooit als heel blok
+// uit het geheugen terug. Per blok gaan alleen de velden die dit Akkoord veranderde (zoals `focus`) over wat er vers
+// staat; de historie van dat blok en elk ander blok blijven zoals ze in de opslag staan.
 export function mergeForgePlan(fresh: unknown, before: unknown, after: unknown): Plan | undefined {
   const f = { ...((fresh ?? {}) as Plan) };
   const b = (before ?? {}) as Plan;
   const a = (after ?? {}) as Plan;
   for (const id of new Set([...Object.keys(b), ...Object.keys(a)])) {
     if (same(b[id], a[id])) continue;
-    if (a[id] === undefined) delete f[id];
-    else f[id] = a[id];
+    const was = (b[id] ?? {}) as Plan;
+    const now = (a[id] ?? {}) as Plan;
+    const entry: Plan = { ...((f[id] ?? {}) as Plan) };
+    for (const k of new Set([...Object.keys(was), ...Object.keys(now)])) {
+      if (PLAN_HISTORY.has(k) || same(was[k], now[k])) continue;
+      if (now[k] === undefined) delete entry[k];
+      else entry[k] = now[k];
+    }
+    if (Object.keys(entry).length > 0) f[id] = entry;
+    else delete f[id];
   }
   return Object.keys(f).length > 0 ? f : undefined;
 }
@@ -215,6 +230,7 @@ export async function acceptKrachtblok(
   } else if (late?.kind === 'settings') {
     late.pending.then(restoreSettings, restoreSettings).catch(() => undefined);
   }
+  if (late) return { saved: false, undone: false, note: undone ? ACCEPT_FAILED_PENDING : ACCEPT_FAILED_HALF };
   return { saved: false, undone, note: undone ? ACCEPT_FAILED : ACCEPT_FAILED_HALF };
 }
 

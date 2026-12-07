@@ -1,8 +1,9 @@
 import { FORGE_READ_LINES, FORGE_READ_TITLE } from '../../data/forgeReadLines';
 import { CHOICES } from '../../data/settingsChoices';
 import { forgeLabels, type ForgeWords } from '../../engine/forgeWords';
-import { resolveStrengthSettings, type StrengthSettings } from '../../engine/strengthSettings';
+import { resolveStrengthSettings } from '../../engine/strengthSettings';
 import { useAppData } from '../../state/AppDataContext';
+import { writeStrengthPatch, type StrengthPatch } from '../../storage/strengthPatchWrite';
 import { Segmented, Toggle } from '../ui';
 import { ForgeSheet } from './parts';
 
@@ -17,7 +18,11 @@ export function ForgeReadSheet({ words, onClose }: { words: ForgeWords; onClose:
   const head = (h: string) => (h === 'Plan' ? labels.plan : h === 'Over' ? labels.over : h);
   const { settings, updateSettings } = useAppData();
   const s = resolveStrengthSettings(settings.strengthModel);
-  const save = (patch: Partial<StrengthSettings>) => void updateSettings({ strengthModel: { ...settings.strengthModel, ...patch } });
+  // Alleen het eigen veld op wat vers in de opslag staat (storage/strengthPatchWrite.ts); daarna neemt het scherm de
+  // opslag over, ook als het schrijven mislukte, zodat de schakelaar de opgeslagen stand toont.
+  const save = (patch: StrengthPatch) => {
+    writeStrengthPatch(patch).then(() => updateSettings({}), () => updateSettings({})).catch(() => undefined);
+  };
   const quick = CHOICES.rirSnel;
   return (
     <ForgeSheet title={FORGE_READ_TITLE} onClose={onClose}>

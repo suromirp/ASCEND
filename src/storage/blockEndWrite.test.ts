@@ -112,22 +112,40 @@ describe('Liever niet aan het blokeinde', () => {
 
   it('het blok vers gelezen, alleen einde, lengte en tijdstip; daarna de dag en het niveauvoorstel afgewezen', async () => {
     const { m, put, deps } = setup();
-    const out = await writeBlockEndDecline({ blockId: 'strength_old', today: '2026-12-01', change: blockEndDeclineChange({ blockId: 'strength_old', today: '2026-12-01', level: proposal }) }, deps);
+    const out = await writeBlockEndDecline({ blockId: 'strength_old', today: '2026-12-01', shownEnd: '2026-11-30', change: blockEndDeclineChange({ blockId: 'strength_old', today: '2026-12-01', level: proposal }) }, deps);
     expect(put).toEqual([{ ...strategy, notes: 'intussen veranderd', plannedEndDate: '2026-12-28', plannedBlockWeeks: 12, updatedAt: AT }]);
     expect(out.strengthModel?.forgePlan?.strength_old?.lightAsked).toBe('2026-12-01');
     expect(m.get().strengthModel?.levelAsked?.['lift:squat:2|man']).toBe('2026-12-01');
     expect(m.get().strengthModel?.levelHistory).toBeUndefined();
   });
 
+  // Warden fase 5 (tweede ronde): na 'Nog niet bevestigd' kwam de eerste tik toch aan; een tweede tik verlengt niet nog eens.
+  it('twee keer achter elkaar: het blok loopt één keer 4 weken door', async () => {
+    const m = memory({});
+    let stored: StrengthProgramStrategy = { ...strategy };
+    const deps = {
+      updateSettings: m.update,
+      readStrategies: async () => [stored],
+      putStrategy: async (s: StrengthProgramStrategy) => { stored = s; },
+      now: () => AT,
+    };
+    const tap = () => writeBlockEndDecline({ blockId: 'strength_old', today: '2026-12-01', shownEnd: '2026-11-30', change: blockEndDeclineChange({ blockId: 'strength_old', today: '2026-12-01' }) }, deps);
+    await tap();
+    await tap();
+    expect(stored.plannedEndDate).toBe('2026-12-28');
+    expect(stored.plannedBlockWeeks).toBe(12);
+    expect(m.get().strengthModel?.forgePlan?.strength_old?.lightAsked).toBe('2026-12-01');
+  });
+
   it('faalt het blok, dan is er niets geschreven', async () => {
     const { m, deps } = setup('blok');
-    await expect(writeBlockEndDecline({ blockId: 'strength_old', today: '2026-12-01', change: blockEndDeclineChange({ blockId: 'strength_old', today: '2026-12-01' }) }, deps)).rejects.toThrow('vol');
+    await expect(writeBlockEndDecline({ blockId: 'strength_old', today: '2026-12-01', shownEnd: '2026-11-30', change: blockEndDeclineChange({ blockId: 'strength_old', today: '2026-12-01' }) }, deps)).rejects.toThrow('vol');
     expect(m.get().strengthModel).toBeUndefined();
   });
 
   it('faalt de dag na het blok, dan zegt de fout dat het half is', async () => {
     const { put, deps } = setup('instellingen');
-    await expect(writeBlockEndDecline({ blockId: 'strength_old', today: '2026-12-01', change: blockEndDeclineChange({ blockId: 'strength_old', today: '2026-12-01' }) }, deps)).rejects.toBeInstanceOf(HalfWrittenError);
+    await expect(writeBlockEndDecline({ blockId: 'strength_old', today: '2026-12-01', shownEnd: '2026-11-30', change: blockEndDeclineChange({ blockId: 'strength_old', today: '2026-12-01' }) }, deps)).rejects.toBeInstanceOf(HalfWrittenError);
     expect(put).toHaveLength(1);
   });
 });

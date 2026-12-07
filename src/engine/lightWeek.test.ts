@@ -5,7 +5,7 @@ import { demoStrengthLogs, demoWeights } from './fixtures/strengthLogs';
 import { planWorkout, type PlanContext } from './forgeWorkout';
 import {
   LIGHT_RIR_EXTRA, LIGHT_WORD, lastLightEnd, lightDefaultOn, lightOffered, lightPlanOn, lightRow, lightRows, lightSets, lightSlot,
-  lightQuietWeeks, lightWeekDue, lightWeekOn, lightWeekStartFrom, withLightAsked, withLightUndone, withLightWeek, type LightLevels,
+  lightQuietWeek, lightQuietWeeks, lightWeekDue, lightWeekOn, lightWeekStartFrom, withLightAsked, withLightUndone, withLightWeek, type LightLevels,
 } from './lightWeek';
 import { cleanForgePlan, normalizeStrengthSettings, resolveStrengthSettings, type StrengthSettings } from './strengthSettings';
 import { migrateForgeSlim } from '../storage/migrationsSettings';
@@ -130,6 +130,7 @@ describe('de markering', () => {
   it('telt voor de ijkset als rustige week, alleen die week en niet teruggedraaid', () => {
     expect(lightQuietWeeks(model, '2026-12-10')).toEqual([{ from: '2026-12-07', until: '2026-12-13' }]);
     expect(lightQuietWeeks(model, '2026-12-14')).toEqual([]);
+    expect(lightQuietWeek('2026-12-13')).toEqual({ from: '2026-12-07', until: '2026-12-13' });
     const cal = (date: string, m: StrengthSettings) => calibrationBlock({ date, planned: [], templates: [], quietWeeks: lightQuietWeeks(m, date) });
     expect(cal('2026-12-10', model)).toBe('quiet');
     expect(cal('2026-12-15', model)).toBeUndefined();

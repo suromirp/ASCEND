@@ -7,7 +7,7 @@
 import { useMemo, useRef, useEffect, useState } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import {
-  BLOCK_END_SAVE_FAILED, BLOCK_END_SAVE_HALF, BLOCK_END_SAVE_SLOW, BLOCK_END_SCREEN_BEHIND, blockEndNext, blockEndView, lightAccepted, lightDeclined,
+  BLOCK_END_SAVE_CHECK, BLOCK_END_SAVE_FAILED, BLOCK_END_SAVE_HALF, BLOCK_END_SAVE_SLOW, BLOCK_END_SCREEN_BEHIND, blockEndNext, blockEndView, lightAccepted, lightDeclined,
 } from '../../engine/blockEnd';
 import { resolveFigure } from '../../engine/figureSettings';
 import { levelProposalView } from '../../engine/levelSheet';
@@ -18,7 +18,7 @@ import { activeStrengthStrategy } from '../../engine/strengthProgram';
 import { computeStrengthPlacementPlan } from '../../engine/strengthScheduling';
 import { strengthTrainingOn } from '../../engine/strengthTraining';
 import { normalizeStrengthSettings } from '../../engine/strengthSettings';
-import { ACCEPT_FAILED_HALF, acceptKrachtblok, krachtblokStorageDeps } from '../../storage/krachtblokAccept';
+import { ACCEPT_FAILED_HALF, ACCEPT_FAILED_PENDING, acceptKrachtblok, krachtblokStorageDeps } from '../../storage/krachtblokAccept';
 import { blockEndAcceptChange, blockEndDeclineChange, HalfWrittenError, writeBlockEndDecline, writeLightChange } from '../../storage/blockEndWrite';
 import { conceptBase, hasConcept } from '../../utils/krachtblokConcept';
 import { makeId } from '../../utils/id';
@@ -29,6 +29,13 @@ import { useStrengthMilestones } from './useStrengthMilestones';
 const REFRESH_MS = 8000;
 // Boven de 15 s van de opslag plus het overnemen.
 const BLOCK_END_GUARD_MS = 25000;
+
+// Wat acceptKrachtblok zegt, in de woorden van dit blad. Loopt het terugzetten nog, dan nooit "Er is niets veranderd".
+export function acceptNote(note: string): string {
+  if (note === ACCEPT_FAILED_HALF) return BLOCK_END_SAVE_HALF;
+  if (note === ACCEPT_FAILED_PENDING) return BLOCK_END_SAVE_CHECK;
+  return BLOCK_END_SAVE_FAILED;
+}
 
 export type BlockEndOutcome = { done: true } | { done: false; note: string };
 
@@ -95,12 +102,18 @@ export function useBlockEnd() {
     }
   }
 
-  // Een vangnet boven de grenzen van de opslag: het blad staat nooit eindeloos op Bezig.
+  // Een vangnet boven de grenzen van de opslag: het blad staat nooit eindeloos op Bezig. Na het vangnet kan het werk
+  // nog lopen; zolang dat zo is start een tweede tik niets naast het eerste (`running` gaat pas vrij als het werk echt
+  // klaar is) en zegt het blad dat het nog niet bevestigd is.
+  const running = useRef(false);
   async function run(work: () => Promise<BlockEndOutcome>): Promise<BlockEndOutcome> {
-    if (busy) return { done: false, note: BLOCK_END_SAVE_FAILED };
+    if (running.current) return { done: false, note: BLOCK_END_SAVE_SLOW };
+    running.current = true;
     setBusy(true);
+    const job = work();
+    job.then(() => { running.current = false; }, () => { running.current = false; });
     try {
-      return await withTimeout(work(), BLOCK_END_GUARD_MS);
+      return await withTimeout(job, BLOCK_END_GUARD_MS);
     } catch (err) {
       // Na de grens kan het schrijven nog klaar komen: dan niet zeggen dat er niets veranderde.
       if (err instanceof HalfWrittenError) return { done: false, note: BLOCK_END_SAVE_HALF };
@@ -124,7 +137,7 @@ export function useBlockEnd() {
       if (!next) return { done: false, note: BLOCK_END_SAVE_FAILED };
       const change = blockEndAcceptChange({ oldId: strategy.id, newId: next.id, light: light && view.lightOffered, today: day, now, ...(level ? { level: level.proposal } : {}) });
       const result = await acceptKrachtblok({ templates: [], strategy: next, change }, krachtblokStorageDeps({ updateSettings, activate: activateStrengthProgram }));
-      if (!result.saved) return { done: false, note: result.note === ACCEPT_FAILED_HALF ? BLOCK_END_SAVE_HALF : BLOCK_END_SAVE_FAILED };
+      if (!result.saved) return { done: false, note: acceptNote(result.note) };
       if (alive.current) setNewId(makeId('strength'));
       return { done: true };
     });
@@ -140,7 +153,7 @@ export function useBlockEnd() {
         await writeLightChange((m) => lightDeclined(m, view.blockId, day));
         return takeOver(false);
       }
-      await writeBlockEndDecline({ blockId: strategy.id, today: day, change: blockEndDeclineChange({ blockId: strategy.id, today: day, ...(level ? { level: level.proposal } : {}) }) });
+      await writeBlockEndDecline({ blockId: strategy.id, today: day, shownEnd: strategy.plannedEndDate, change: blockEndDeclineChange({ blockId: strategy.id, today: day, ...(level ? { level: level.proposal } : {}) }) });
       return takeOver(true);
     });
   }

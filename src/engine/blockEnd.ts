@@ -39,6 +39,7 @@ export const LIGHT_DUE_TITLE = 'Tijd voor een lichte week';
 export const BLOCK_END_SAVE_FAILED = 'Opslaan lukte niet. Er is niets veranderd.';
 export const BLOCK_END_SAVE_SLOW = 'Nog niet bevestigd. Kijk zo of het staat.';
 export const BLOCK_END_SCREEN_BEHIND = 'Opgeslagen. Het scherm loopt nog achter: open Forge opnieuw.';
+export const BLOCK_END_SAVE_CHECK = 'Opslaan lukte niet. Controleer straks of je blok klopt.';
 export const BLOCK_END_SAVE_HALF = 'Opslaan lukte maar half. Open het Krachtblok opnieuw.';
 export const BLOCK_END_LIGHT_TOGGLE = 'Begin met een lichte week';
 export const BLOCK_END_RUN_REST = 'Je loopt die week al rustig.';

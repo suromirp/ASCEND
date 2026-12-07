@@ -80,7 +80,9 @@ export interface BlockEndWriteDeps {
 
 // Liever niet aan het blokeinde. Eerst het blok: lukt dat niet, dan is er niets veranderd. Daarna de dagen in de
 // instellingen; lukt dat niet, dan gooit het HalfWrittenError (het blok loopt dan wel door).
-export async function writeBlockEndDecline(args: { blockId: string; today: string; change: ModelChange }, deps: BlockEndWriteDeps = {}): Promise<AppSettings> {
+// `shownEnd` is het einde dat het blad toonde. Staat het einde in de opslag daar al voorbij (een eerdere tik kwam na
+// 'Nog niet bevestigd' toch aan), dan schrijft dit het blok niet nog eens: een tweede tik verlengt niet opnieuw.
+export async function writeBlockEndDecline(args: { blockId: string; today: string; shownEnd: string | undefined; change: ModelChange }, deps: BlockEndWriteDeps = {}): Promise<AppSettings> {
   const read = deps.readStrategies ?? (() => StrengthProgramStrategiesRepo.getAll());
   const put = deps.putStrategy ?? ((s: StrengthProgramStrategy) => StrengthProgramStrategiesRepo.put(s));
   const now = (deps.now ?? (() => new Date().toISOString()))();
@@ -88,7 +90,8 @@ export async function writeBlockEndDecline(args: { blockId: string; today: strin
     const fresh = (await read()).find((s) => s.id === args.blockId);
     if (!fresh) throw new Error('blok niet gevonden');
     const later = blockEndDeclined(fresh, args.today, now);
-    await put({ ...fresh, plannedEndDate: later.plannedEndDate, plannedBlockWeeks: later.plannedBlockWeeks, updatedAt: later.updatedAt });
+    const already = (fresh.plannedEndDate ?? '') > (args.shownEnd ?? '');
+    if (!already) await put({ ...fresh, plannedEndDate: later.plannedEndDate, plannedBlockWeeks: later.plannedBlockWeeks, updatedAt: later.updatedAt });
     try {
       return await writeForgePlanChange(args.change, deps.updateSettings ?? settingsUpdate, now);
     } catch {

@@ -40,8 +40,12 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
   const { settings, updateSettings } = useAppData();
   const s = resolveStrengthSettings(settings.strengthModel);
   // Alleen het eigen veld op wat vers in de opslag staat; forgePlan en de niveauregels blijven (Warden fase 5, punt 3).
-  // Daarna neemt het scherm de opslag over met de lege patch.
-  const save = (patch: StrengthPatch) => void writeStrengthPatch(patch).then(() => updateSettings({}));
+  // Daarna neemt het scherm de opslag over met de lege patch. Lukt het schrijven niet, dan leest het scherm toch wat er
+  // staat: de schakelaar springt zichtbaar terug naar de opgeslagen stand in plaats van een stand te tonen die niet
+  // bewaard is.
+  const save = (patch: StrengthPatch) => {
+    writeStrengthPatch(patch).then(() => updateSettings({}), () => updateSettings({})).catch(() => undefined);
+  };
   // Een keuze in een blad opent haar onderblad bovenop dat blad.
   const [inner, setInner] = useState<string | null>(null);
   // Het blad Krachtblok: dezelfde plek als op Ascend en Forge (components/forge/KrachtblokSheet.tsx).
