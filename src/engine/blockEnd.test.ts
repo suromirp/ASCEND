@@ -248,8 +248,30 @@ describe('Rustig terug beginnen (fase 6)', () => {
     const after = blockEndModel({ model: undefined, oldId: 'strength_old', newId: 'strength_new', light: true, today: '2026-12-07', now: AT, restart: v.restart! });
     expect(after.forgePlan?.strength_new?.lightWeeks?.map((r) => [r.weekStart, r.setsFactor, r.from])).toEqual([['2026-12-07', 0.5, 'pauze'], ['2026-12-14', 0.75, 'pauze']]);
     expect(lightPlanOn(after, '2026-12-15')).toEqual({ setsFactor: 0.75, rirExtra: 0, restart: true });
-    // Met de schakelaar uit geen rijen.
-    expect(blockEndModel({ model: undefined, oldId: 'strength_old', newId: 'strength_new', light: false, today: '2026-12-07', now: AT, restart: v.restart! }).forgePlan).toBeUndefined();
+    // Met de schakelaar uit geen rijen, wel een antwoord op de pauze (Warden fase 6, punt 1).
+    const off = blockEndModel({ model: undefined, oldId: 'strength_old', newId: 'strength_new', light: false, today: '2026-12-07', now: AT, restart: v.restart! });
+    expect(off.forgePlan?.strength_new).toBeUndefined();
+    expect(off.forgePlan?.strength_old).toEqual({ restartAsked: '2026-10-26' });
+  });
+
+  it('Warden punt 1: na Akkoord met de schakelaar uit komt het nieuwe blok niet met Rustig terug', () => {
+    const four = block({ plannedBlockWeeks: 4, plannedEndDate: '2026-11-30' });
+    const v = blockEndView(input({ strategies: [four], logs: [pauseLog], planned: next }))!;
+    const off = blockEndModel({ model: undefined, oldId: 'strength_old', newId: 'strength_new', light: false, today: '2026-12-07', now: AT, restart: v.restart! });
+    const fresh = blockEndNext({ old: four, templates, id: 'strength_new', today: '2026-12-07', now: AT })!;
+    const after = blockEndView(input({ strategies: [{ ...four, status: 'completed' }, fresh], model: off, logs: [pauseLog], planned: next }));
+    expect(after?.kind).not.toBe('herstart');
+    expect(after?.restart).toBeUndefined();
+  });
+
+  it('Warden punt 7: aan het blokeinde geen lichte week zolang er een herstartweek loopt', () => {
+    const model: StrengthSettings = { forgePlan: { strength_old: { lightWeeks: [{ weekStart: '2026-12-07', setsFactor: 0.5, from: 'pauze', at: '2026-12-01T09:00:00.000Z' }] } } };
+    const v = blockEndView(input({ model }))!;
+    expect(v.kind).toBe('blokeinde');
+    expect(v.lightOffered).toBe(false);
+    // Gestopt telt niet meer.
+    const stopped: StrengthSettings = { forgePlan: { strength_old: { lightWeeks: [{ weekStart: '2026-12-07', setsFactor: 0.5, from: 'pauze', at: '2026-12-01T09:00:00.000Z', undoneAt: '2026-12-02T09:00:00.000Z' }] } } };
+    expect(blockEndView(input({ model: stopped }))!.lightOffered).toBe(true);
   });
 
   it('zonder pauze blijft de schakelaar de lichte week', () => {

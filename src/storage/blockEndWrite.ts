@@ -57,7 +57,7 @@ export function writeForgePlanChange(change: ModelChange, update: SettingsUpdate
 
 // Akkoord aan het blokeinde, als functie op de vers gelezen instellingen (voor acceptKrachtblok).
 // Met `restart` is de schakelaar Begin rustig terug (R45).
-export function blockEndAcceptChange(args: { oldId: string; newId: string; light: boolean; today: string; now: string; level?: LevelProposal; restart?: Pick<RestartDue, 'weekStart' | 'weeks'> }): ModelChange {
+export function blockEndAcceptChange(args: { oldId: string; newId: string; light: boolean; today: string; now: string; level?: LevelProposal; restart?: Pick<RestartDue, 'weekStart' | 'weeks' | 'blockId' | 'lastDate'> }): ModelChange {
   const { oldId, newId, light, today, now, level, restart } = args;
   return (fresh) => {
     const after = blockEndModel({ model: fresh, oldId, newId, light, today, now, ...(restart ? { restart } : {}) });

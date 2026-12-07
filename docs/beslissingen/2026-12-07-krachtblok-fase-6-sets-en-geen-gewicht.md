@@ -17,6 +17,9 @@ De invulling:
 - De eerste week is de week van de eerstvolgende geplande krachttraining binnen zes dagen; zonder zo'n training en zonder actief blok geen voorstel.
 - Stoppen met rustig terug zet `undoneAt` op de weken van deze week en later. In de training kan dat alleen zolang er niets is afgevinkt.
 - De weken tellen als lichte week voor het maximum van fase 5 (E6.9).
+- Zolang er een herstartweek loopt (deze week of later, niet gestopt) biedt het blad aan het blokeinde geen lichte week aan; twee lichte weken achter elkaar is te veel.
+- Akkoord aan het blokeinde met de schakelaar Begin rustig terug uit is ook een antwoord: dan staat `restartAsked` net als bij Liever niet.
+- Akkoord schrijft voor een week geen tweede rij als er al een actieve rij uit een pauze staat. Stoppen rekent vanaf de latere van vandaag en de dag van de training.
 
 ## Reden
 

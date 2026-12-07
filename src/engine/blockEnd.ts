@@ -22,7 +22,7 @@ import {
   type LightLevels,
 } from './lightWeek';
 import { restWeekState } from './restWeek';
-import { RESTART_TOGGLE, restartAccepted, restartDue, restartView, type RestartDue, type RestartView } from './restartAfterBreak';
+import { RESTART_TOGGLE, restartAccepted, restartDeclined, restartDue, restartView, restartWeekActive, type RestartDue, type RestartView } from './restartAfterBreak';
 import { dayMonth, strengthBlockView } from './strengthBlock';
 import { doneLine } from './strengthMilestones';
 import { activeStrengthStrategy } from './strengthProgram';
@@ -169,7 +169,8 @@ export function blockEndView(input: BlockEndInput): BlockEndView | undefined {
       .sort((a, b) => a.clearedDate.localeCompare(b.clearedDate));
     const last = inBlock.at(-1);
     // Na een pauze wordt de schakelaar de herstart, ook bij een blok van 4 weken: die volgt de pauze, niet het blok.
-    const offered = !!pause || lightOffered(strategy.plannedBlockWeeks ?? view.weeks, settings.lightWeek);
+    // Loopt er nog een herstartweek, dan geen lichte week erbovenop (Warden fase 6, punt 7).
+    const offered = !!pause || (!restartWeekActive(model, today) && lightOffered(strategy.plannedBlockWeeks ?? view.weeks, settings.lightWeek));
     return {
       kind: 'blokeinde',
       blockId: strategy.id,
@@ -262,6 +263,7 @@ export function blockEndNext(args: {
 // De instellingen na Akkoord: de nadruk van het oude blok gaat mee naar het nieuwe (vanaf vandaag, zodat hij even lang
 // telt; E5.10), met de lichte week als de schakelaar aan staat. Het oude blok en alles erin blijft staan.
 // Met `restart` (na een pauze, R45) is de schakelaar de herstart: dan komen de weken van Rustig terug in het nieuwe blok.
+// Staat de schakelaar uit, dan is dat ook een antwoord op de pauze: `restartAsked` in het oude blok, net als Liever niet.
 export function blockEndModel(args: {
   model: StrengthSettings | undefined;
   oldId: string;
@@ -269,7 +271,7 @@ export function blockEndModel(args: {
   light: boolean;
   today: string;
   now: string;
-  restart?: Pick<RestartDue, 'weekStart' | 'weeks'>;
+  restart?: Pick<RestartDue, 'weekStart' | 'weeks' | 'blockId' | 'lastDate'>;
 }): StrengthSettings {
   const { model, oldId, newId, light, today, now, restart } = args;
   const clean = normalizeStrengthSettings(model) ?? {};
@@ -279,6 +281,7 @@ export function blockEndModel(args: {
     ? { ...base, forgePlan: { ...(base.forgePlan ?? {}), [newId]: { ...(base.forgePlan?.[newId] ?? {}), focus: { ...focus, muscles: [...focus.muscles], from: today } } } }
     : base;
   if (light && restart) return restartAccepted(next, restart, now, newId);
+  if (restart) return restartDeclined(next, restart);
   if (light) {
     const row = lightRow({ weekStart: lightWeekStartFrom(today), setsFactor: resolveStrengthSettings(clean).lightWeekSets, from: 'blokeinde', at: now });
     if (row) next = withLightWeek(next, newId, row);

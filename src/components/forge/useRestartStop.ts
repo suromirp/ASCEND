@@ -2,31 +2,40 @@
 // terug vanaf deze week op ongedaan (engine/restartAfterBreak.ts#restartStopped) en laat de training opnieuw rekenen
 // met al je sets. Alles draait op wat vers in de opslag staat (storage/blockEndWrite.ts#writeLightChange); de knop
 // heeft een tijdsgrens en zegt altijd hoe het afliep.
+//
+// Het opslaan duurt even. Vink je intussen een set af, dan mag het opnieuw rekenen die set niet wissen: `started` en
+// `onStopped` worden daarom pas na het opslaan gelezen, uit een ref met de stand van de laatste tekening (Warden fase 6).
 import { useEffect, useRef, useState } from 'react';
 import { BLOCK_END_SAVE_FAILED, BLOCK_END_SAVE_SLOW, BLOCK_END_SCREEN_BEHIND } from '../../engine/blockEnd';
 import { restartStopped } from '../../engine/restartAfterBreak';
 import { writeLightChange } from '../../storage/blockEndWrite';
 import { useAppData } from '../../state/AppDataContext';
+import { todayISO } from '../../utils/dates';
 import { TimeoutError, withTimeout } from '../../utils/withTimeout';
 
 const REFRESH_MS = 8000;
 
-export function useRestartStop(date: string, onStopped: () => void) {
+// `onStopped(replan)`: `replan` is false als er intussen iets is afgevinkt; dan blijft de training zoals hij is.
+export function useRestartStop(date: string, started: boolean, onStopped: (replan: boolean) => void) {
   const { updateSettings } = useAppData();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | undefined>(undefined);
   const alive = useRef(true);
+  const latest = useRef({ started, onStopped });
+  useEffect(() => {
+    latest.current = { started, onStopped };
+  });
   useEffect(() => {
     alive.current = true;
     return () => { alive.current = false; };
   }, []);
 
   async function stop() {
-    if (busy) return;
+    if (busy || latest.current.started) return;
     setBusy(true);
     setNote(undefined);
     try {
-      await writeLightChange((m) => restartStopped(m, date, new Date().toISOString()));
+      await writeLightChange((m) => restartStopped(m, todayISO(), new Date().toISOString(), date));
     } catch (err) {
       if (alive.current) {
         setNote(err instanceof TimeoutError ? BLOCK_END_SAVE_SLOW : BLOCK_END_SAVE_FAILED);
@@ -35,7 +44,7 @@ export function useRestartStop(date: string, onStopped: () => void) {
       return;
     }
     // Opgeslagen: de training rekent meteen opnieuw, ook als het scherm de opslag nog niet overnam.
-    if (alive.current) onStopped();
+    if (alive.current) latest.current.onStopped(!latest.current.started);
     try {
       await withTimeout<unknown>(updateSettings({}), REFRESH_MS);
     } catch {

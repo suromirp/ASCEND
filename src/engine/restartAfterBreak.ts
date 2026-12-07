@@ -41,6 +41,8 @@ export const RESTART_STOP = 'Stoppen met rustig terug';
 export const RESTART_KEEP_LINE = 'Je niveau en je mijlpalen blijven zoals ze zijn.';
 export const RESTART_LONG_LINE = 'Na zo\'n lange pauze is dit een voorzichtig begin. Kies gerust lichter, de app rekent mee met wat je doet.';
 export const RESTART_DECLINE_LINE = 'Liever niet: je traint meteen met al je sets.';
+// Zonder getal: de drempel is instelbaar (Warden fase 6, punt 5).
+export const RESTART_WHY_LINE = 'Na een pauze zakt je kracht een beetje. Het komt snel terug.';
 
 export interface RestartPlan {
   days: number;
@@ -164,12 +166,6 @@ function agoWords(days: number): string {
   return `${Math.floor(days / 7)} weken`;
 }
 
-const WEEK_WORDS: Record<number, string> = { 2: 'twee', 3: 'drie', 4: 'vier', 6: 'zes' };
-const thresholdWords = (days: number): string => {
-  const w = days / 7;
-  return Number.isInteger(w) && WEEK_WORDS[w] ? `${WEEK_WORDS[w]} weken` : `${days} dagen`;
-};
-
 // "Deze week: de helft van je sets. Volgende week: driekwart. Daarna je gewone blok."
 export function restartPlanLine(weeks: readonly number[], weekStart: string, today: string): string {
   const thisWeek = weekStart === mondayOfWeek(today);
@@ -213,7 +209,7 @@ export function restartView(due: RestartDue, args: { today: string; slots: reado
     ...(example ? { example } : {}),
     weightLine: due.forgeLighter ? 'Je gewicht begint 5% lichter, zoals altijd na een pauze van meer dan vier weken.' : 'Je gewicht blijft zoals Forge het uitrekent.',
     lines: [
-      `Na ${thresholdWords(due.threshold)} zonder kracht zakt je kracht een beetje. Het komt snel terug.`,
+      RESTART_WHY_LINE,
       ...(due.veryLong ? [RESTART_LONG_LINE] : []),
       RESTART_KEEP_LINE,
     ],
@@ -222,14 +218,28 @@ export function restartView(due: RestartDue, args: { today: string; slots: reado
 
 // --- schrijven (puur: de nieuwe instellingen; opslaan doet storage/blockEndWrite.ts) -------------------------------
 
+// Een rij uit een pauze die nog geldt (niet gestopt), in welk blok ook.
+const activeRestartRows = (model: unknown) =>
+  entriesOf(model).flatMap(([, e]) => (e.lightWeeks ?? []).filter((r) => r.from === 'pauze' && !r.undoneAt));
+
+// Staat er een herstartweek in deze week of later? Dan biedt het blokeinde geen lichte week aan (Warden fase 6, punt 7).
+export function restartWeekActive(model: unknown, today: string): boolean {
+  const monday = mondayOfWeek(today);
+  return activeRestartRows(model).some((r) => mondayOfWeek(r.weekStart) >= monday);
+}
+
 // Akkoord (E6.3): per week een rij met `from: 'pauze'` in `blockId`, achteraan. Geen gewicht.
-// `blockId` gaat voor: aan het blokeinde komen de rijen in het nieuwe blok.
+// `blockId` gaat voor: aan het blokeinde komen de rijen in het nieuwe blok. Staat er voor een week al een actieve rij
+// uit een pauze (twee tikken, of twee tabbladen), dan komt er geen tweede bij.
 export function restartAccepted(model: StrengthSettings | undefined, due: Pick<RestartDue, 'weekStart' | 'weeks'> & { blockId?: string }, now: string, blockId?: string): StrengthSettings {
   const id = blockId ?? due.blockId;
   let next: StrengthSettings = { ...(model ?? {}) };
   if (!id) return next;
+  const taken = new Set(activeRestartRows(model).map((r) => mondayOfWeek(r.weekStart)));
   due.weeks.forEach((f, i) => {
-    const row = lightRow({ weekStart: addDays(mondayOfWeek(due.weekStart), 7 * i), setsFactor: f, from: 'pauze', at: now });
+    const monday = addDays(mondayOfWeek(due.weekStart), 7 * i);
+    if (taken.has(monday)) return;
+    const row = lightRow({ weekStart: monday, setsFactor: f, from: 'pauze', at: now });
     if (row) next = withLightWeek(next, id, row);
   });
   return next;
@@ -243,12 +253,14 @@ export function restartDeclined(model: StrengthSettings | undefined, due: Pick<R
 }
 
 // Stoppen met rustig terug (R47): `undoneAt` op elke rij uit een pauze van deze week en later. Een week die voorbij is
-// en een lichte week van het blokeinde blijven staan.
-export function restartStopped(model: StrengthSettings | undefined, today: string, at: string): StrengthSettings {
+// en een lichte week van het blokeinde blijven staan. `trainingDate`: de dag van de training waar je op Stoppen tikte;
+// gerekend wordt vanaf de latere van die dag en vandaag, zodat een voorbije week nooit `undoneAt` krijgt.
+export function restartStopped(model: StrengthSettings | undefined, today: string, at: string, trainingDate?: string): StrengthSettings {
   const when = isoMoment(at);
   const plan = model?.forgePlan;
   if (!when || !plan) return { ...(model ?? {}) };
-  const monday = mondayOfWeek(today);
+  const from = trainingDate && trainingDate > today ? trainingDate : today;
+  const monday = mondayOfWeek(from);
   const hit = (r: { from: string; undoneAt?: string; weekStart: string }) => r.from === 'pauze' && !r.undoneAt && mondayOfWeek(r.weekStart) >= monday;
   const out: Record<string, ForgePlanEntry> = {};
   for (const [id, entry] of Object.entries(plan)) {

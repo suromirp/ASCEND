@@ -103,7 +103,7 @@ describe('het voorstel (8.3)', () => {
     expect(v.fact).toBe('Je laatste krachttraining was 6 weken geleden.');
     expect(v.planLine).toBe('Deze week: de helft van je sets. Volgende week: driekwart. Daarna je gewone blok.');
     expect(v.lines).toContain(RESTART_KEEP_LINE);
-    expect(v.lines).toContain('Na vier weken zonder kracht zakt je kracht een beetje. Het komt snel terug.');
+    expect(v.lines).toContain('Na een pauze zakt je kracht een beetje. Het komt snel terug.');
     for (const l of [v.fact, v.planLine, ...v.lines]) expect(l).not.toMatch(/[–—;]/);
   });
 
@@ -175,6 +175,9 @@ describe('Akkoord, Liever niet en stoppen', () => {
     expect(rows.every((r) => r.undoneAt === '2026-12-10T08:00:00.000Z')).toBe(true);
     expect(lightWeekOn(stopped, '2026-12-10')).toBeUndefined();
     // In week twee blijft week één staan als historie.
+    // Warden punt 6: een oude training in week één stopt alleen vanaf vandaag.
+    const fromOld = restartStopped(on, '2026-12-15', '2026-12-15T08:00:00.000Z', '2026-12-10').forgePlan?.blok1?.lightWeeks ?? [];
+    expect(fromOld.map((r) => !!r.undoneAt)).toEqual([false, true]);
     const inWeekTwo = restartStopped(on, '2026-12-15', '2026-12-15T08:00:00.000Z').forgePlan?.blok1?.lightWeeks ?? [];
     expect(inWeekTwo[0].undoneAt).toBeUndefined();
     expect(inWeekTwo[1].undoneAt).toBeDefined();
@@ -211,5 +214,16 @@ describe('de geschatte kracht (E6.6)', () => {
     expect(start).toBeGreaterThan(0);
     expect(smoothedAfter([...before, ...restart])).toBeGreaterThanOrEqual(smoothedAfter([...before, ...full]) - 1e-9);
     expect(smoothedAfter([...before, ...restart])).toBeGreaterThanOrEqual(start - 1e-9);
+  });
+});
+
+describe('Warden fase 6, punt 8', () => {
+  it('twee keer Akkoord schrijft per week één rij; na Stoppen mag het opnieuw', () => {
+    const view = { blockId: 'blok1', weekStart: '2026-12-07', weeks: [0.5, 0.75] };
+    const once = restartAccepted({}, view, AT);
+    const twice = restartAccepted(once, view, AT);
+    expect(twice.forgePlan?.blok1?.lightWeeks).toHaveLength(2);
+    const stopped = restartStopped(once, '2026-12-07', AT);
+    expect(restartAccepted(stopped, view, AT).forgePlan?.blok1?.lightWeeks).toHaveLength(4);
   });
 });

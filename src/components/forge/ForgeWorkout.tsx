@@ -429,11 +429,13 @@ function ForgeWorkoutInner({
     setFolded({});
   }
   // Rustig terug beginnen (fase 6): stoppen kan zolang er niets is afgevinkt; daarna rekent de training met al je sets.
-  const restartStop = useRestartStop(date, () => {
+  // Het hook roept dit pas na het opslaan aan, met de stand van de laatste tekening: was er intussen iets afgevinkt,
+  // dan is `replan` false en blijft elke afgevinkte set staan.
+  const restartStop = useRestartStop(date, started, (canReplan) => {
     const { light: _gone, ...rest } = baseCtx;
     void _gone;
     setBaseCtx(rest);
-    if (!started) replan(easeOn, rest);
+    if (canReplan) replan(easeOn, rest);
   });
   const restartLight = !readOnly && baseCtx.light?.restart ? baseCtx.light : undefined;
   const easeState = readOnly ? undefined : legEase.state;

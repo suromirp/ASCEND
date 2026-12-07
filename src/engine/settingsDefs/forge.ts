@@ -1039,7 +1039,7 @@ export const FORGE: SettingDef[] = [
     page: 'forge',
     place: { in: 'bundel-rekenmodel' },
     title: 'Minder sets na een pauze',
-    note: 'Na vier weken zonder kracht stelt de app twee weken met minder sets voor. Je beslist zelf.',
+    note: 'Na een pauze in kracht stelt de app twee weken met minder sets voor. Je beslist zelf.',
     keywords: ['forge', 'pauze', 'rustig terug', 'herstarten', 'vakantie', 'ziek', 'minder sets', 'krachtblok', 'rekenmodel'],
     help: true,
     showWhen: [B.forge, B.phase3],
