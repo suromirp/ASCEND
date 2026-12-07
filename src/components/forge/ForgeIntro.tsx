@@ -9,7 +9,7 @@ import { MountainMuscleNotice } from '../MountainMuscleNotice';
 import { CalibrationNotice } from './CalibrationNotice';
 import { StepProposalNotice } from './StepProposalNotice';
 
-export function ForgeIntro({ templateId, date, program, preview, readOnly, mountainNotice, stepNotice, calibration, capLine, startLine, legLine, legPanel }: {
+export function ForgeIntro({ templateId, date, program, preview, readOnly, mountainNotice, stepNotice, calibration, capLine, startLine, lightLine, legLine, legPanel }: {
   templateId: string;
   date: string;
   program?: Program | null;
@@ -21,15 +21,18 @@ export function ForgeIntro({ templateId, date, program, preview, readOnly, mount
   capLine: string | undefined;
   // Boven de eerste krachttraining van de start: kies een gewicht dat licht voelt (engine/beginnerPlan.ts#firstStrengthLine).
   startLine?: string;
+  // Een lichte week: in ijsblauw bovenaan (engine/lightWeek.ts#LIGHT_WORKOUT_LINE).
+  lightLine?: string;
   legLine: string | undefined;
   legPanel: ReactNode;
 }) {
-  if (!(legLine || readOnly || capLine || startLine || mountainNotice || stepNotice || calibration)) return null;
+  if (!(lightLine || legLine || readOnly || capLine || startLine || mountainNotice || stepNotice || calibration)) return null;
   return (
     <div className="flex flex-col gap-1 px-4 pt-3">
       {mountainNotice && <MountainMuscleNotice onlyFor={templateId} className="mb-2" />}
       {stepNotice && <StepProposalNotice templateId={templateId} date={date} />}
       {calibration && <CalibrationNotice {...calibration} />}
+      {lightLine && <p className="text-xs leading-snug" style={{ color: 'var(--color-status)' }} data-testid="forge-lichte-week">{lightLine}</p>}
       {capLine && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }} data-testid="forge-ingekort">{capLine}</p>}
       {startLine && !readOnly && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }} data-testid="forge-eerste-gewicht">{startLine}</p>}
       {preview && <p className="text-xs tabular-nums leading-snug" style={{ color: 'var(--color-ink)' }}>{previewDayLine(date, program)}</p>}

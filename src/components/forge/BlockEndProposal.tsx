@@ -1,0 +1,121 @@
+// ASCEND: het voorstel aan het blokeinde, "Je blok is klaar" (Krachtblok-wizard fase 5, ontwerp 7.3), en het losse
+// voorstel voor een lichte week als het maximum bereikt is (7.2). Een rij op Forge opent het blad; het blad bestaat
+// alleen als er een voorstel is, dus er is geen lege stand. Eén Akkoord, één mint: de schakelaar voor de lichte week en
+// een hoger niveau gaan met hetzelfde Akkoord mee. Dit blad rekent niets zelf (engine/blockEnd.ts, useBlockEnd.ts).
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { BLOCK_END_LIGHT_TOGGLE, BLOCK_END_ROW_TITLE, LIGHT_DUE_ROW_TITLE, type BlockEndView } from '../../engine/blockEnd';
+import { FIRST_STEP, stepPath, type WizardStep } from '../../engine/krachtblokWizard';
+import { NO_CHANGE_LINE } from '../../engine/strengthBlockChange';
+import { AskButtons } from '../krachtblok/AskButtons';
+import { SheetRow, SheetRows } from '../SheetRows';
+import { Sheet } from '../settings/Sheet';
+import { TextButton } from '../TextButton';
+import { Toggle } from '../ui';
+import { KrachtblokEntry } from './KrachtblokEntry';
+import { LevelProposalEntry } from './LevelProposalEntry';
+import { useBlockEnd, type BlockEnd } from './useBlockEnd';
+
+const DIM = { color: 'var(--color-ink-dim)' };
+const INK = { color: 'var(--color-ink)' };
+const WARN = { color: 'var(--color-warning)' };
+
+// De rij op Forge. Zonder voorstel niets.
+export function BlockEndEntry({ blockEnd }: { blockEnd: BlockEnd }) {
+  const [open, setOpen] = useState(false);
+  const { view } = blockEnd;
+  if (!view) return null;
+  return (
+    <>
+      <SheetRows>
+        <SheetRow
+          title={view.kind === 'blokeinde' ? BLOCK_END_ROW_TITLE : LIGHT_DUE_ROW_TITLE}
+          sub={view.kind === 'blokeinde' ? view.nextLine : view.factLine}
+          onClick={() => setOpen(true)}
+          sheetFrom
+        />
+      </SheetRows>
+      {open && <BlockEndProposal view={view} blockEnd={blockEnd} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+export function BlockEndProposal({ view, blockEnd, onClose }: { view: BlockEndView; blockEnd: BlockEnd; onClose: () => void }) {
+  const navigate = useNavigate();
+  const [light, setLight] = useState(view.lightDefault);
+  const [note, setNote] = useState<string | undefined>(undefined);
+  const { level, effect, busy } = blockEnd;
+  const go = (step: WizardStep) => navigate(stepPath(step));
+  const end = view.kind === 'blokeinde';
+
+  async function answer(yes: boolean, close: () => void) {
+    if (busy) return;
+    setNote(undefined);
+    const out = yes ? await blockEnd.accept(light) : await blockEnd.decline();
+    if (out.done) close();
+    else setNote(out.note);
+  }
+
+  return (
+    <Sheet eyebrow={view.eyebrow} title={view.title} {...(view.factLine ? { line: view.factLine } : {})} onClose={onClose}>
+      {(close) => (
+        <div className="flex flex-col gap-4">
+          {view.milestoneLine && <p className="text-sm leading-snug" style={INK}>{view.milestoneLine}</p>}
+          {view.nextLine && <p className="font-display text-xl leading-snug" style={INK}>{view.nextLine}</p>}
+          {view.focusLine && (
+            <div className="flex flex-col gap-1">
+              <p className="text-sm leading-snug" style={INK}>{view.focusLine}</p>
+              <div className="flex"><TextButton tone="ink" onClick={() => go('nadruk')}>Nadruk wisselen</TextButton></div>
+            </div>
+          )}
+          {end && level && (
+            <div className="flex flex-col gap-1">
+              <p className="text-sm leading-snug" style={INK}>{level.text.title}.</p>
+              {level.text.changes.map((c) => <p key={c} className="text-sm leading-snug" style={DIM}>{c}</p>)}
+            </div>
+          )}
+          {view.lightOffered && end && (
+            <div className="flex flex-col gap-1">
+              <div className="flex min-h-11 items-center justify-between gap-3">
+                <span className="text-sm leading-snug" style={INK}>{BLOCK_END_LIGHT_TOGGLE}</span>
+                <Toggle checked={light} onChange={setLight} label={BLOCK_END_LIGHT_TOGGLE} />
+              </div>
+              {light && <p className="text-sm leading-snug" style={DIM}>{view.lightLine}</p>}
+              {light && view.runRestLine && <p className="text-sm leading-snug" style={DIM}>{view.runRestLine}</p>}
+            </div>
+          )}
+          {!end && (
+            <div className="flex flex-col gap-1">
+              <p className="text-sm leading-snug" style={INK}>{view.lightLine}</p>
+              {view.runRestLine && <p className="text-sm leading-snug" style={DIM}>{view.runRestLine}</p>}
+            </div>
+          )}
+          {end && effect && (
+            <div className="flex flex-col gap-1">
+              {effect.headline && <p className="text-sm leading-snug" style={INK}>{effect.headline}</p>}
+              <p className="text-sm leading-snug" style={DIM}>{effect.where === NO_CHANGE_LINE ? NO_CHANGE_LINE : effect.where}</p>
+              {effect.firstWeek.map((l, i) => <p key={i} className="text-sm leading-snug" style={DIM}>{l}</p>)}
+              {effect.warning && <p className="text-sm leading-snug" style={WARN}>{effect.warning}</p>}
+            </div>
+          )}
+          {note && <p className="text-sm leading-snug" style={WARN} role="alert">{note}</p>}
+          <AskButtons onNo={() => void answer(false, close)} onYes={() => void answer(true, close)} busy={busy} />
+          {end && <div className="flex"><TextButton tone="ink" onClick={() => go(FIRST_STEP)}>Zelf samenstellen</TextButton></div>}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+// De rijen van het blok op Forge: eerst het voorstel aan het blokeinde (als dat er is), dan het Krachtblok, dan het
+// losse voorstel voor een hoger niveau. Staat het blokeinde open, dan gaat het niveau daar mee en blijft de losse rij weg.
+export function ForgeBlockRows() {
+  const blockEnd = useBlockEnd();
+  return (
+    <>
+      <BlockEndEntry blockEnd={blockEnd} />
+      <KrachtblokEntry />
+      {blockEnd.view?.kind !== 'blokeinde' && <LevelProposalEntry />}
+    </>
+  );
+}

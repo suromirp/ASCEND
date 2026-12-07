@@ -1,0 +1,144 @@
+// ASCEND: de stand van het voorstel aan het blokeinde (Krachtblok-wizard fase 5). Haalt uit de app wat
+// engine/blockEnd.ts nodig heeft en voert de antwoorden uit, elk met een tijdsgrens en een zichtbare uitkomst:
+// - Akkoord aan het blokeinde: acceptKrachtblok (alles of niets), met de nadruk, de lichte week en een hoger niveau in
+//   dezelfde instellingen.
+// - Liever niet aan het blokeinde: het blok vier weken langer (storage/blockEndWrite.ts); de planning blijft gelijk.
+// - Het losse voorstel voor een lichte week: één rij erbij, of de dag van Liever niet.
+import { useMemo, useRef, useEffect, useState } from 'react';
+import { useAppData } from '../../state/AppDataContext';
+import {
+  BLOCK_END_SAVE_FAILED, BLOCK_END_SAVE_HALF, BLOCK_END_SAVE_SLOW, blockEndDeclined, blockEndModel, blockEndNext, blockEndView, lightAccepted, lightDeclined,
+} from '../../engine/blockEnd';
+import { resolveFigure } from '../../engine/figureSettings';
+import { levelProposalView } from '../../engine/levelSheet';
+import { lightLevels } from '../../engine/lightWeek';
+import { blockEffect } from '../../engine/strengthBlockChange';
+import { acceptLevelProposal } from '../../engine/strengthLevel';
+import { milestoneFigure } from '../../engine/strengthMilestones';
+import { activeStrengthStrategy } from '../../engine/strengthProgram';
+import { computeStrengthPlacementPlan } from '../../engine/strengthScheduling';
+import { strengthTrainingOn } from '../../engine/strengthTraining';
+import { normalizeStrengthSettings } from '../../engine/strengthSettings';
+import { ACCEPT_FAILED_HALF, acceptKrachtblok, krachtblokStorageDeps } from '../../storage/krachtblokAccept';
+import { writeBlockEndDecline, writeLightChange } from '../../storage/blockEndWrite';
+import { conceptBase, hasConcept } from '../../utils/krachtblokConcept';
+import { makeId } from '../../utils/id';
+import { todayISO } from '../../utils/dates';
+import { TimeoutError, withTimeout } from '../../utils/withTimeout';
+import { useStrengthMilestones } from './useStrengthMilestones';
+
+const REFRESH_MS = 8000;
+
+export type BlockEndOutcome = { done: true } | { done: false; note: string };
+
+export function useBlockEnd() {
+  const app = useAppData();
+  const { settings, templates, plannedSessions, goalEngineConfig, goalOverviews, program, strengthProgramStrategies, sessionLogs, activateStrengthProgram, updateSettings, refresh } = app;
+  const today = todayISO();
+  const model = normalizeStrengthSettings(settings.strengthModel);
+  const strategy = activeStrengthStrategy(strengthProgramStrategies);
+  const { state } = useStrengthMilestones();
+  const rows = state.phase === 'ready' ? state.rows : undefined;
+  const on = strengthTrainingOn(settings);
+  // R42: zolang de wizard een concept voor dit blok heeft, wacht het voorstel. Gelezen bij elke tekening.
+  const conceptOpen = hasConcept(conceptBase(strategy?.id));
+
+  const view = useMemo(() => {
+    if (!on || !rows) return undefined;
+    return blockEndView({
+      strategies: strengthProgramStrategies, templates, model: settings.strengthModel, logs: sessionLogs, levels: lightLevels(model, sessionLogs, today),
+      milestones: rows, today, conceptOpen, ...(program ? { program } : {}),
+    });
+  }, [on, rows, strengthProgramStrategies, templates, settings.strengthModel, model, sessionLogs, today, conceptOpen, program]);
+
+  // Een hoger niveau gaat aan het blokeinde mee met hetzelfde Akkoord (7.3 punt 5).
+  const level = useMemo(
+    () => (view?.kind === 'blokeinde' && rows ? levelProposalView({ settings: model, logs: sessionLogs, rows, figure: milestoneFigure(resolveFigure(settings)), today }) : undefined),
+    [view, rows, model, sessionLogs, settings, today],
+  );
+
+  const [newId, setNewId] = useState(() => makeId('strength'));
+  const next = useMemo(
+    () => (view?.kind === 'blokeinde' && strategy ? blockEndNext({ old: strategy, templates, id: newId, today, now: new Date().toISOString() }) : undefined),
+    [view, strategy, templates, newId, today],
+  );
+
+  // Wat het voor je planning betekent: hetzelfde besluit dat Akkoord uitvoert (activateStrengthProgram).
+  const effect = useMemo(() => {
+    if (!next || !strategy) return undefined;
+    const plan = computeStrengthPlacementPlan(next, plannedSessions, templates, goalEngineConfig.availability, today, goalOverviews, program, goalEngineConfig.strategy.sameDayPairingPreference);
+    const before = (strategy.sessionTemplateIds ?? []).slice(0, Math.max(0, Math.round(strategy.sessionsPerWeek)));
+    const picked = next.sessionTemplateIds.slice(0, next.sessionsPerWeek);
+    return blockEffect({
+      changes: plan.changes, sessions: plannedSessions, templates, pickedIds: picked,
+      addedIds: picked.filter((x) => !before.includes(x)), removedIds: before.filter((x) => !picked.includes(x)), asOf: today,
+    });
+  }, [next, strategy, plannedSessions, templates, goalEngineConfig.availability, goalEngineConfig.strategy.sameDayPairingPreference, today, goalOverviews, program]);
+
+  const [busy, setBusy] = useState(false);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
+
+  // Het scherm neemt de opslag over. Het schrijven is dan al gelukt: een trage of mislukte verversing verandert de
+  // uitkomst niet.
+  const settle = () => withTimeout(refresh(), REFRESH_MS).catch(() => undefined);
+
+  async function run(work: () => Promise<BlockEndOutcome>): Promise<BlockEndOutcome> {
+    if (busy) return { done: false, note: BLOCK_END_SAVE_FAILED };
+    setBusy(true);
+    try {
+      return await work();
+    } catch (err) {
+      // Na de grens kan het schrijven nog klaar komen: dan niet zeggen dat er niets veranderde.
+      return { done: false, note: err instanceof TimeoutError ? BLOCK_END_SAVE_SLOW : BLOCK_END_SAVE_FAILED };
+    } finally {
+      if (alive.current) setBusy(false);
+    }
+  }
+
+  // Akkoord. `light`: de schakelaar (aan het blokeinde); bij het losse voorstel altijd een lichte week.
+  function accept(light: boolean): Promise<BlockEndOutcome> {
+    return run(async () => {
+      if (!view || !strategy) return { done: false, note: BLOCK_END_SAVE_FAILED };
+      const day = todayISO();
+      const now = new Date().toISOString();
+      if (view.kind === 'licht') {
+        await writeLightChange((m) => lightAccepted(m, view.blockId, day, now));
+        await settle();
+        return { done: true };
+      }
+      if (!next) return { done: false, note: BLOCK_END_SAVE_FAILED };
+      let after = blockEndModel({ model, oldId: strategy.id, newId: next.id, light: light && view.lightOffered, today: day, now });
+      if (level) after = acceptLevelProposal(after, level.proposal, day);
+      const result = await acceptKrachtblok(
+        { templates: [], strategy: next, strengthModel: after, previousModel: model },
+        krachtblokStorageDeps({ updateSettings, activate: activateStrengthProgram }),
+      );
+      if (!result.saved) return { done: false, note: result.note === ACCEPT_FAILED_HALF ? BLOCK_END_SAVE_HALF : BLOCK_END_SAVE_FAILED };
+      if (alive.current) setNewId(makeId('strength'));
+      return { done: true };
+    });
+  }
+
+  // Liever niet: aan het blokeinde vier weken doorlopen, bij het losse voorstel vier weken niet meer vragen.
+  function decline(): Promise<BlockEndOutcome> {
+    return run(async () => {
+      if (!view || !strategy) return { done: false, note: BLOCK_END_SAVE_FAILED };
+      const day = todayISO();
+      if (view.kind === 'licht') {
+        await writeLightChange((m) => lightDeclined(m, view.blockId, day));
+      } else {
+        await writeBlockEndDecline(blockEndDeclined(strategy, day, new Date().toISOString()), (m) => lightDeclined(m, strategy.id, day));
+      }
+      await settle();
+      return { done: true };
+    });
+  }
+
+  return { view, level, next, effect, busy, accept, decline };
+}
+
+export type BlockEnd = ReturnType<typeof useBlockEnd>;

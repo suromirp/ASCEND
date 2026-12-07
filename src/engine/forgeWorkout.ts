@@ -40,6 +40,7 @@ import { isWorkSet } from './workSets';
 import { ladderRows, MAX_ROW_SECONDS, withLastBand } from './forgeLadder';
 import { adjustFirstSet, CROSS_PER_SET, crossFatigue, expectedHard, hardSetsLogged, crossHistory, crossLine, crossPoints, hardPlanned, learnCross, normalBefore, setsBefore, type CrossFatigue, type CrossHistory, type EarlierWork } from './forgeCrossFatigue';
 import { reentryForgeLighter } from './reentry';
+import { lightRows, type LightPlan } from './lightWeek';
 import { effectiveStrengthData } from './exerciseCorrection';
 import { servesMuscle, topMuscles } from './muscleVolume';
 import { loadMusclesOf } from '../data/loadMuscles';
@@ -256,6 +257,9 @@ export interface PlanContext {
   reentryWeeks?: unknown;
   // Je eigen beenindex voor "Je benen zijn nog moe" (engine/strengthHistory.ts#legsTiredAt), nooit onder 1.
   legFactor?: number;
+  // Een lichte week (engine/lightWeek.ts#lightPlanOn, Krachtblok-wizard fase 5): per oefening het deel van de
+  // werksets, zelfde gewicht, twee herhalingen meer over. Zonder: precies de training van voor fase 5 (E5.9).
+  light?: LightPlan;
 }
 
 export interface PlanState {
@@ -357,7 +361,7 @@ export function planExercise(planned: ExercisePrescription, ctx: PlanContext, st
       exerciseId,
       name,
       known: true,
-      rows: made.rows,
+      rows: ctx.light ? lightRows(made.rows, ctx.light) : made.rows,
       ...(last ? { previous: last.sets } : {}),
       trainings: history?.sessions.filter((s) => s.date < ctx.date).length ?? 0,
       restSec: restFor(exerciseId, exercise, made.hold ? undefined : made.rows[0]?.target.repsHigh, ctx.settings.restSeconds),
@@ -369,7 +373,8 @@ export function planExercise(planned: ExercisePrescription, ctx: PlanContext, st
   }
 
   if (base.timedSec !== undefined) {
-    const rows: WorkoutRow[] = Array.from({ length: setCount }, (_, i) => ({ id: `${slot.id}:s${i}`, kind: 'work', target: base, done: false }));
+    const timedRows: WorkoutRow[] = Array.from({ length: setCount }, (_, i) => ({ id: `${slot.id}:s${i}`, kind: 'work', target: base, done: false }));
+    const rows = ctx.light ? lightRows(timedRows, ctx.light) : timedRows;
     return { slot: slot.id, exerciseId, name, known: !!exercise, rows, restSec: restFor(exerciseId, exercise, undefined, ctx.settings.restSeconds), timed: true, ...(swapTo ? { swappedFrom: cleanExerciseName(slot.exerciseName) } : {}) };
   }
 
@@ -521,6 +526,9 @@ export function planExercise(planned: ExercisePrescription, ctx: PlanContext, st
       }
     }
   }
+  // Lichte week (fase 5): na het voorschrift en de vermoeidheid, voor alles wat telt wat er gedaan wordt. Het gewicht
+  // blijft; minder werksets en twee herhalingen meer over (engine/lightWeek.ts#lightRows).
+  if (ctx.light) rows = lightRows(rows, ctx.light);
   // Band bij optrekken en dip: de band van je vorige keer staat klaar op de werksets.
   if (bandOn && exercise?.assist === 'band') rows = withLastBand(rows, last?.sets);
   // Opwarmset later (engine/warmupLater.ts): een aanloopset op een patroon dat al warm is blijft staan, gedempt en
@@ -557,11 +565,15 @@ export function planExercise(planned: ExercisePrescription, ctx: PlanContext, st
           if (w !== undefined && w > eased.weightKg) backSets[k] = { ...backSets[k], weightKg: eased.weightKg };
         }
       }
+      // In een lichte week zet Terugzetten de lichte sets terug: dezelfde rijen, twee herhalingen minder.
+      const lightBack = ctx.light;
+      const keptIds = new Set(rows.filter((r) => r.kind === 'work').map((r) => r.id));
+      const backRows = lightBack ? backSets.filter((b) => keptIds.has(b.rowId)).map((b) => ({ ...b, reps: Math.max(1, b.reps - lightBack.rirExtra) })) : backSets;
       const backReason = backProgram?.differs ? `Je programma vraagt nu ${programLine(targets!)}.` : back.reason;
       raise = {
         line: raisedText(raisedBy, exercise?.resistance === 'assisted_bodyweight'),
         reason: backNote ? (backReason ? `${backNote} ${backReason}` : backNote) : backReason,
-        back: backSets.map(({ target: _t, ...b }) => {
+        back: backRows.map(({ target: _t, ...b }) => {
           void _t;
           return b;
         }),

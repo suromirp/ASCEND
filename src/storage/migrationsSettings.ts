@@ -15,7 +15,7 @@ import type { ShortTestSeries } from '../models/shortTest';
 import { readFirstSheet, type FirstSheetMap } from '../engine/adviceFirst';
 import { HOLIDAY_COUNTRIES, type HolidayCountry } from '../engine/publicHolidays';
 import { parseLongerDeclines } from '../engine/longerForDrive';
-import { cleanBudgetChanges, cleanForgePlan, cleanLevelAsked, cleanLevelHistory, LEVEL_MODES, normalizeStrengthSettings, type BudgetChange, type ForgePlanEntry, type LevelEntry, type LevelMode, type StrengthSettings } from '../engine/strengthSettings';
+import { brokenLightWeeks, cleanBudgetChanges, cleanForgePlan, cleanLevelAsked, cleanLevelHistory, LEVEL_MODES, normalizeStrengthSettings, type BudgetChange, type ForgePlanEntry, type LevelEntry, type LevelMode, type StrengthSettings } from '../engine/strengthSettings';
 
 // --- terugknop en hervatten (optionele instellingen) ---------------------------
 // `settings.tabBack` en `settings.resumeMinutes` (engine/navigationSettings.ts)
@@ -244,7 +244,10 @@ export function migrateLongerForDrive(raw: { routeLongerForDrive?: unknown; rout
 // niveau (E4.21). Deze drie staan bewust niet in FORGE_SLIM_KEYS: die gaan bij volledig herstellen zonder
 // strengthModel terug naar het advies, en historie gaat nooit terug (backupMerge.ts#mergeSettingsHistory).
 type ForgeSlimFields = Pick<StrengthSettings, (typeof FORGE_SLIM_KEYS)[number]> & { forgePlan?: Record<string, ForgePlanEntry>; budgetChanges?: BudgetChange[]; levelHistory?: LevelEntry[]; levelAsked?: Record<string, string>; levelMode?: LevelMode };
-export const FORGE_SLIM_KEYS = ['forgeMode', 'strengthAim', 'forgeWhenStuck', 'focusPlaces', 'setsPerSession', 'spareLegs', 'fewerPlacesWhenRunning', 'repsFollowAim'] as const;
+// Krachtblok-wizard fase 5 (ontwerp 6.5 en 7.2): ook de drie keuzes van de lichte week, en in forgePlan per blok de
+// rijen `lightWeeks` en de dag `lightAsked`. Een oude back-up zonder die velden blijft gelijk (gedrag van nu); een
+// kapotte rij van lightWeeks valt weg en telt per rij (R41).
+export const FORGE_SLIM_KEYS = ['forgeMode', 'strengthAim', 'forgeWhenStuck', 'focusPlaces', 'setsPerSession', 'spareLegs', 'fewerPlacesWhenRunning', 'repsFollowAim', 'lightWeek', 'lightWeekMax', 'lightWeekSets'] as const;
 // Alle velden die migrateForgeSlim schoonmaakt, voor backupClean.ts.
 export const FORGE_SLIM_FIELDS = [...FORGE_SLIM_KEYS, 'forgePlan', 'budgetChanges', 'levelHistory', 'levelAsked', 'levelMode'] as const;
 export function migrateForgeSlim(raw: unknown): { value: ForgeSlimFields; skipped: number } {
@@ -262,7 +265,7 @@ export function migrateForgeSlim(raw: unknown): { value: ForgeSlimFields; skippe
     if (!plan) skipped++;
     else {
       value.forgePlan = plan;
-      if (JSON.stringify(plan) !== JSON.stringify(raw.forgePlan)) skipped++;
+      if (JSON.stringify(plan) !== JSON.stringify(raw.forgePlan)) skipped += Math.max(1, brokenLightWeeks(raw.forgePlan));
     }
   }
   if (raw.budgetChanges !== undefined) {

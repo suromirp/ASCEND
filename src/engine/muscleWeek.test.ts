@@ -345,3 +345,29 @@ describe('de zinnen', () => {
     expect(lats.ariaLabel).toBe('Lats: 6 gedaan, 0 gepland, doel 10. Toon per dag.');
   });
 });
+
+// E5.5 (Krachtblok-wizard fase 5): in een lichte week de helft van de doelen en de regel, zodat de week niet als tekort
+// kleurt; zonder lichte week niets anders.
+describe('Week per spier in een lichte week', () => {
+  const half = (p: Record<string, number>) => Object.fromEntries(Object.entries(p).map(([m, v]) => [m, Math.ceil(v / 2)]));
+  const lightWeek: WeekDayIn[] = [
+    day('2026-12-07', [train('s1', 'Duwen', true, half(PUSH))]),
+    day('2026-12-09', [train('s2', 'Trekken', true, half(PULL))]),
+    day('2026-12-11', [train('s3', 'Benen', true, half(LEGS))]),
+  ];
+
+  it('de doelen gaan met de factor omlaag en de regel staat er', () => {
+    const normal = run(lightWeek, '2026-12-13');
+    const light = run(lightWeek, '2026-12-13', { lightFactor: 0.5 });
+    expect(rowOf(light, 'chest').target).toBeCloseTo(rowOf(normal, 'chest').target / 2);
+    expect(light.lightNote).toBe('Lichte week. De doelen zijn deze week lager.');
+    expect(normal.lightNote).toBeUndefined();
+    const gaps = (v: ReturnType<typeof weekPerMuscle>) => v.groups.flatMap((g) => g.rows).filter((r) => r.belowMin).length;
+    expect(gaps(light)).toBeLessThan(gaps(normal));
+  });
+
+  it('zonder factor of met een ongeldige factor hetzelfde als altijd', () => {
+    expect(run(threeDays(), '2026-12-09', { lightFactor: 1 })).toEqual(run(threeDays(), '2026-12-09'));
+    expect(run(threeDays(), '2026-12-09', { lightFactor: undefined })).toEqual(run(threeDays(), '2026-12-09'));
+  });
+});

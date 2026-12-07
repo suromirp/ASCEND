@@ -4,6 +4,7 @@
 // (budgetLine, legsForRunLoad); dit bestand rekent zelf niets uit wat daar al staat en leest alleen.
 // Alle zinnen van het blad staan hier als functies, zodat de tests ze letterlijk kunnen vergelijken.
 
+import { LIGHT_MUSCLE_LINE } from './lightWeek';
 import { MUSCLE_GROUPS, MUSCLE_LABEL, type MuscleGroup } from '../models/exercise';
 import { addDays, isoWeekday, mondayOfWeek, weekDates } from '../utils/dates';
 import { BUDGET_ADVICE, TARGET_MUSCLES, budgetLine, legsForRunLoad, type Budget } from './muscleBudget';
@@ -81,6 +82,9 @@ export interface MuscleWeekView {
   unknownName?: string;
   // Een regel onder het oordeel, alleen in de maandkeuze met minder dan vier weken: "Over 2 weken, nog geen 4."
   monthNote?: string;
+  // Een lichte week (Krachtblok-wizard fase 5): de doelen zijn lager en deze regel zegt het, zodat de week niet als
+  // tekort kleurt.
+  lightNote?: string;
 }
 
 // ---- Zinnen -----------------------------------------------------------------------------------------------------
@@ -301,7 +305,8 @@ function judge(rows: readonly MuscleWeekRow[], below: number, sayEnds = true): {
 const noTargets = (rows: readonly MuscleWeekRow[]): boolean => rows.length === 0;
 
 // `fresh`: er is nog nooit een krachtlog geweest.
-export function weekPerMuscle(args: { today: string; weekStart: string; days: readonly WeekDayIn[]; targets: Budget; selectedId?: string; unknownSets?: number; unknownName?: string; fresh?: boolean }): MuscleWeekView {
+// `lightFactor`: de week is een lichte week; de doelen gaan met dezelfde factor omlaag als de sets in Forge.
+export function weekPerMuscle(args: { today: string; weekStart: string; days: readonly WeekDayIn[]; targets: Budget; selectedId?: string; unknownSets?: number; unknownName?: string; fresh?: boolean; lightFactor?: number }): MuscleWeekView {
   const { today, weekStart } = args;
   const trainings = placeTrainings(args.days, today);
   const next = weekStart > mondayOfWeek(today);
@@ -311,10 +316,19 @@ export function weekPerMuscle(args: { today: string; weekStart: string; days: re
   // Beendagen buiten kracht: de som van legLoad; de regel K1 rekent met het afgeronde aantal.
   const others = args.days.flatMap((d) => d.other.map((o) => ({ ...o, date: d.date })));
   const legDays = others.reduce((n, o) => n + o.legLoad, 0);
-  const targets = legsForRunLoad(args.targets, Math.floor(legDays + 1e-9));
+  const light = args.lightFactor !== undefined && args.lightFactor > 0 && args.lightFactor < 1 ? args.lightFactor : undefined;
+  const baseTargets = light ? (Object.fromEntries(Object.entries(args.targets).map(([m, v]) => [m, v * light])) as Budget) : args.targets;
+  const targets = legsForRunLoad(baseTargets, Math.floor(legDays + 1e-9));
 
   const rows = new Map<MuscleGroup, MuscleWeekRow>();
   for (const m of MUSCLE_GROUPS) rows.set(m, buildRow({ muscle: m, trainings, selectedId: chosen?.id, targets, numbersPlanned: next }));
+  // In een lichte week gaat ook het minimum met de factor omlaag: de helft van de sets is dan geen gat.
+  if (light) {
+    for (const r of rows.values()) {
+      if (!r.belowMin) continue;
+      r.belowMin = r.done + r.planned < Math.min(BUDGET_ADVICE.minimum, r.target / light) * light - 1e-9;
+    }
+  }
   const note = legNote(legDays);
   const { groups, others: rest } = assemble(rows, targets, note ? { benen: note } : {});
   // Een groep die geen enkele gedane of geplande oefening raakt, is geen gat maar niet in je programma: geen amberstip.
@@ -399,6 +413,7 @@ export function weekPerMuscle(args: { today: string; weekStart: string; days: re
     legDays,
     unknownSets: args.unknownSets ?? 0,
     ...(args.unknownName ? { unknownName: args.unknownName } : {}),
+    ...(light ? { lightNote: LIGHT_MUSCLE_LINE } : {}),
   };
 }
 

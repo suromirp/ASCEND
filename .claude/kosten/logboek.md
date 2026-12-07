@@ -831,3 +831,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-05 | Sherpa Krachtblok fase 2, Warden-punten A tot G | Sherpa | opus | onbekend, ca. 90 tools | | half resultaat bij fout in het blok, tijdsgrens, kern 3 sets, korte versie |
 | 2026-12-05 | Sherpa Krachtblok-wizard fase 3 (pagina), verwerking Warden, Lookout en Pathfinder, hooktest | Sherpa | opus | onbekend, ca. 160 tools | | main 85fb4ee1; Warden hercontrole akkoord |
 | 2026-12-07 | Sherpa Krachtblok-wizard fase 4 (motor, schermen), drie Warden-rondes, twee Lookout-rondes | Sherpa | opus (motor), sonnet (schermen) | onbekend, ca. 450 tools | | main d3e33b55; Gedaan wacht hooguit 1,5 s op mijlpalen; niveau nog niet aan planning (I-322) |
+| 2026-12-07 | Sherpa Krachtblok-wizard fase 5 (lichte week, blokeinde, I-310) | Sherpa | opus | onbekend, ca. 150 tools | | tak claude/krachtblok-fase5; lopen lichter en bergtocht niet gebouwd (alleen R40) |

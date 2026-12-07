@@ -144,6 +144,9 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
           {rowShown('forge-niveau', facts) && <SummaryRow id="forge-niveau" title="Krachttraining ervaring" facts={facts} onClick={() => setInner('forge-niveau')} />}
           {rowShown('forge-niveau-stand', facts) && <SummaryRow id="forge-niveau-stand" title="Niveau bijhouden" facts={facts} onClick={() => setInner('forge-niveau-stand')} />}
           {rowShown('forge-benen-sparen', facts) && <SummaryRow id="forge-benen-sparen" title="Benen sparen bij veel lopen" facts={facts} onChange={(on) => save({ spareLegs: on })} />}
+          {rowShown('forge-lichte-week', facts) && <SummaryRow id="forge-lichte-week" title="Lichte week" facts={facts} onChange={(on) => save({ lightWeek: on })} />}
+          {rowShown('forge-lichte-week-max', facts) && <SummaryRow id="forge-lichte-week-max" title="Hoogstens zoveel weken ertussen" facts={facts} onClick={() => setInner('forge-lichte-week-max')} />}
+          {rowShown('forge-lichte-week-sets', facts) && <SummaryRow id="forge-lichte-week-sets" title="Hoeveel lichter" facts={facts} onClick={() => setInner('forge-lichte-week-sets')} />}
           {rowShown('forge-minder-nadruk', facts) && <SummaryRow id="forge-minder-nadruk" title="Minder nadruk bij veel lopen" facts={facts} onChange={(on) => save({ fewerPlacesWhenRunning: on })} />}
           {rowShown('forge-herhalingen-doel', facts) && <SummaryRow id="forge-herhalingen-doel" title="Herhalingen volgen je doel" facts={facts} onChange={(on) => save({ repsFollowAim: on })} />}
         </BundleSheet>
@@ -230,6 +233,8 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       {inner === 'forge-signaal' && <ChoiceFromDef def={CHOICES.restsignaal} value={s.restAlert} onPick={(v) => save({ restAlert: v })} onClose={closeInner} />}
       {inner === 'forge-plekken' && <ChoiceFromDef def={CHOICES.plekkenNadruk} value={s.focusPlaces} onPick={(v) => save({ focusPlaces: v })} onClose={closeInner} />}
       {inner === 'forge-sets-per-training' && <ChoiceFromDef def={CHOICES.setsPerTraining} value={s.setsPerSession} onPick={(v) => save({ setsPerSession: v })} onClose={closeInner} />}
+      {inner === 'forge-lichte-week-max' && <ChoiceFromDef def={CHOICES.lichteWeekMax} value={s.lightWeekMax} onPick={(v) => save({ lightWeekMax: v })} onClose={closeInner} />}
+      {inner === 'forge-lichte-week-sets' && <ChoiceFromDef def={CHOICES.lichteWeekSets} value={s.lightWeekSets} onPick={(v) => save({ lightWeekSets: v })} onClose={closeInner} />}
       {inner === 'forge-niveau' && <LevelSheet onClose={closeInner} />}
       {inner === 'forge-niveau-stand' && <LevelModeSheet onClose={closeInner} />}
       {inner === 'forge-leren' && <ChoiceFromDef def={CHOICES.forgeLeren} value={s.stackWeights} onPick={(v) => save({ stackWeights: v })} onClose={closeInner} />}

@@ -15,6 +15,7 @@ import { slimStrategy, weekAimTargets } from '../../engine/forgeSlim';
 import { activeStrengthStrategy } from '../../engine/strengthProgram';
 import { muscleVolumeByWeek, muscleVolumeOfLog } from '../../engine/muscleVolume';
 import { restWeekState } from '../../engine/restWeek';
+import { lightPlanOn, lightSlot } from '../../engine/lightWeek';
 import { useAppData } from '../../state/AppDataContext';
 import { addDays, mondayOfWeek, todayISO } from '../../utils/dates';
 
@@ -70,7 +71,10 @@ export function weekDaysFor(args: {
     const template = templateById.get(s.templateId);
     if (!template) continue;
     if (template.type === 'strength') {
-      const slots = forgeSlotsFor(template, args.strengthModel, s.scheduledDate);
+      // In een lichte week dezelfde sets als Forge geeft (engine/lightWeek.ts#lightSlot).
+      const light = lightPlanOn(args.strengthModel, s.scheduledDate);
+      const base = forgeSlotsFor(template, args.strengthModel, s.scheduledDate);
+      const slots = light ? base.map((slot) => lightSlot(slot, light.setsFactor)) : base;
       day(s.scheduledDate).strength.push({
         id: s.id,
         name: template.name,
@@ -113,12 +117,14 @@ export function useMuscleWeek(view: MuscleWeekChoice, selectedId?: string): Musc
         const w = mondayOfWeek(log.completedDate);
         trainingsByWeek[w] = (trainingsByWeek[w] ?? 0) + 1;
       }
-      const lightWeeks = program ? weeks.filter((w) => w.weekStart < thisWeek && restWeekState(program, w.weekStart, sessionLogs, today).isRestWeek).map((w) => w.weekStart) : [];
+      // Een rustweek van het loopprogramma of een lichte week voor kracht telt voor de helft van het doel.
+      const lightWeeks = weeks.filter((w) => w.weekStart < thisWeek && ((program && restWeekState(program, w.weekStart, sessionLogs, today).isRestWeek) || lightPlanOn(model, w.weekStart))).map((w) => w.weekStart);
       return monthPerMuscle({ today, weeks, targets, lightWeeks, trainingsByWeek });
     }
     const weekStart = view === 'next' ? addDays(mondayOfWeek(today), 7) : mondayOfWeek(today);
     const { days, unknownSets, unknownName } = weekDaysFor({ weekStart, today, planned: plannedSessions, logs: sessionLogs, templateById, strengthModel: model });
     const fresh = !sessionLogs.some((l) => l.type === 'strength' && muscleVolumeOfLog(l).counted);
-    return weekPerMuscle({ today, weekStart, days, targets, ...(selectedId ? { selectedId } : {}), unknownSets, ...(unknownName ? { unknownName } : {}), fresh });
+    const light = lightPlanOn(model, weekStart);
+    return weekPerMuscle({ today, weekStart, days, targets, ...(selectedId ? { selectedId } : {}), unknownSets, ...(unknownName ? { unknownName } : {}), fresh, ...(light ? { lightFactor: light.setsFactor } : {}) });
   }, [view, selectedId, today, plannedSessions, sessionLogs, templateById, templates, model, program, strengthProgramStrategies]);
 }
