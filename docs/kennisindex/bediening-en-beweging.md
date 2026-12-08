@@ -7,6 +7,7 @@ Gemaakt met `npm run kennisindex`. Het overzicht staat in [README.md](README.md)
 - Werkbriefje: [werkbriefjes/bediening-en-beweging.md](../werkbriefjes/bediening-en-beweging.md)
 - [architectuur/bediening-en-beweging.md](../architectuur/bediening-en-beweging.md): Het lange verhaal bij bediening: terugknop, scrollen, hervatten en de ontwerpregels voor logo, tabbalk, lucht, instellingen en overgangen.
 - [architectuur/ontwerp-en-tokens.md](../architectuur/ontwerp-en-tokens.md): Het volledige ontwerp: Zee en berg, knoppen en tikdoelen, stem, beweging en alle tokens, woordelijk verhuisd uit CLAUDE.md.
+- [ontwerp/Forge verloop visueel 2026-12-08.md](../ontwerp/Forge%20verloop%20visueel%202026-12-08.md): Ontwerp van het blad Verloop van de training met tekens in plaats van zinnen: vlag, potlood, chevron met bronnummer, pijl, amber rondje met min, plus, kruis, schild en leeg rondje, met een legenda achter een infoknop; de zinnen blijven voor de schermlezer (I-341).
 - [visie/stemgids-concept.md](../visie/stemgids-concept.md): De stemgids: de regels voor alle teksten van de app, goedgekeurd op 9 november 2026 en vastgelegd in `docs/beslissingen/2026-11-09-stem-van-ascend.md`.
 
 ## Besluiten die gelden

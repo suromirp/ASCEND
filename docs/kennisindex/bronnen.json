@@ -2642,6 +2642,13 @@
    "kern": "Het blad Verloop van de training toont per oefening een regel per set: het eindresultaat (gewicht, herhalingen, RIR) en alle redenen in een zin.",
    "stand": "geldt"
   },
+  "docs/beslissingen/2026-12-08-forge-verloop-tekens.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Het blad Verloop van de training toont tekens in plaats van zinnen onder een set (vlag, potlood, chevron met bronnummer, pijl, amber rondje met min, plus, kruis, schild, leeg rondje) met een legenda achter een infoknop; de zin blijft voor de schermlezer.",
+   "stand": "geldt"
+  },
   "docs/beslissingen/2026-11-11-gr5-uit-osm.md": {
    "onderwerpen": [
     "doelen",
@@ -4289,6 +4296,14 @@
    ],
    "kern": "Inventaris van elke plek in de app waar kracht voorkomt (Ascend, Vandaag, Week, Forge, Instellingen, meldingen), de dubbelingen (zeven woorden voor het krachtblok, Prioriteit naast focus, vier klokken voor het blokeinde), een oordeel per plek en het voorstel om het blad Krachtblok te vervangen door het blad Je krachtweek met één voorstel Nieuw blok aan het blokeinde; bouwvolgorde in zes stappen (I-309).",
    "stand": "achtergrond"
+  },
+  "docs/ontwerp/Forge verloop visueel 2026-12-08.md": {
+   "onderwerpen": [
+    "forge",
+    "bediening-en-beweging"
+   ],
+   "kern": "Ontwerp van het blad Verloop van de training met tekens in plaats van zinnen: vlag, potlood, chevron met bronnummer, pijl, amber rondje met min, plus, kruis, schild en leeg rondje, met een legenda achter een infoknop; de zinnen blijven voor de schermlezer (I-341).",
+   "stand": "geldt"
   },
   "docs/ontwerp/Forge week per spier 2026-12-03.md": {
    "onderwerpen": [

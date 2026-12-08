@@ -20,6 +20,7 @@ export function Sheet({
   onClose,
   action,
   onLeave,
+  above = false,
   children,
 }: {
   eyebrow: string;
@@ -30,13 +31,15 @@ export function Sheet({
   action?: ReactNode;
   // Het blad begint te sluiten (utils/useSheetClose.ts): vanaf dan leest niemand een zin erop nog.
   onLeave?: () => void;
+  // Een blad boven een ander blad (boven z-[60]), zoals de legenda van het verloop.
+  above?: boolean;
   children: ReactNode | ((close: () => void) => ReactNode);
 }) {
   const { closing, requestClose, sheetRef } = useSheetClose(onClose, 200, undefined, onLeave);
   return (
     <Portal>
       <div
-        className={`st-sheet-root fixed inset-0 z-50 flex items-end justify-center bg-black/60 ${closing ? 'animate-backdrop-out' : 'animate-backdrop-in'}`}
+        className={`st-sheet-root fixed inset-0 ${above ? 'z-[70]' : 'z-50'} flex items-end justify-center bg-black/60 ${closing ? 'animate-backdrop-out' : 'animate-backdrop-in'}`}
         onClick={requestClose}
       >
         <div
