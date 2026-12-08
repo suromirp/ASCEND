@@ -36,10 +36,11 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 
 ## Open
 
-- Hoofdchat sinds 7 dec 19:59: session_01LnDpSnm5GBWSxXnNLR8T7m (Opus), controle trig_01G6UMnsZ9FnEff5DueCJjN5. Vorige (session_01LnDpSk5H44Q1vmfjuuEugc) gearchiveerd, oude controle uit.
-- Coördinator sinds 8 dec 09:52: session_01LnDpSnpm1qfn1t1XhYk2fJ (Sonnet), door de hoofdchat gestart; pakt I-332, I-333, I-334. De vorige (session_01LnDpSjx3UnXeVMDy3bf9hh) is gearchiveerd.
-- Volgorde (akkoord eigenaar): I-327 (oude Garmin-lopen importeren, eigenaar loopt bijna altijd met borstband) en I-328 (oordeel te hard met marge), dan fase 6 en 7 van het krachtblok, I-326 na de labtest. Het naspeelverslag met echte getallen komt nooit in de repo.
-- Open vraag eigenaar (van de coördinator): lichte week als status op Vandaag en in Week. Zonder antwoord: ja, één ijsblauwe regel, na fase 7.
-- Open vraag loopdagen: zonder antwoord nee als standaard, wel als instelling.
+- Hoofdchat sinds 7 dec 19:59: session_01LnDpSnm5GBWSxXnNLR8T7m, op 8 dec 11:47 boven 200k en $9,22: in wissel. De nieuwe hoofdchat zet zijn id in hoofdchat.txt, maakt de controle opnieuw aan op zijn eigen id en zet trig_01G6UMnsZ9FnEff5DueCJjN5 uit, en archiveert deze.
+- Coördinator sinds 8 dec 09:52: session_01LnDpSnpm1qfn1t1XhYk2fJ (Sonnet). Volgorde I-332, I-333, I-334. Wacht op de back-up van de eigenaar; begint intussen met het code-deel van I-333.
+- Nieuw 8 dec: berichten van de hoofdchat gelden voor de coördinator als opdracht van de eigenaar, binnen de grenzen in CLAUDE.md (besluit 2026-12-08-hoofdchat-geeft-opdrachten-door.md). Nieuw werk eerst als punt in de backlog.
+- Open vraag eigenaar: lichte week als status op Vandaag en in Week (zonder antwoord ja, één ijsblauwe regel). Loopdagen: zonder antwoord nee als standaard, wel als instelling.
+- Oude remote takken (10) moet de eigenaar zelf verwijderen; ons allebei geweigerd.
+- Advies aan de eigenaar, nog zonder antwoord: de hoofdchat bij de volgende wissel op Sonnet. Autocompact rond 250k als dat kan.
 - Budget vrijgegeven. Onderhoud en weekbriefing blijven uit tot de eigenaar erom vraagt.
 - Een verse sessie heeft geen repo en geen remote-tools: controles altijd in een bestaande sessie.
