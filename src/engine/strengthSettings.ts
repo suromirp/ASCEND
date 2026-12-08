@@ -76,10 +76,13 @@ export type ForgeWhenStuck = 'tijd' | 'minimum';
 // Krachtblok-wizard fase 5 (ontwerp 6.5): `lightWeeks` markeert weken waarin Forge minder sets geeft (de lichte week,
 // later ook de herstart na een pauze). Alleen erbij; terugdraaien is `undoneAt` op dezelfde rij, nooit weghalen.
 // `lightAsked`: de dag van Liever niet op het voorstel voor een lichte week, zodat het niet meteen terugkomt.
+// Fase 6: `restartAsked` is de dag van je laatste krachtlog voor de pauze waarop je Liever niet zei op Rustig terug
+// beginnen. Zo komt het voorstel voor dezelfde pauze niet terug, en na een nieuwe training wel weer (R46).
 export interface ForgePlanEntry {
   focus?: { muscles: MuscleGroup[]; from: string; levels?: FocusLevels };
   lightWeeks?: LightWeekRow[];
   lightAsked?: string;
+  restartAsked?: string;
 }
 // Waar een lichte week vandaan komt: het voorstel aan het blokeinde (of los na het maximum), na een pauze (fase 6) of
 // later een signaal (fase 8).
@@ -90,7 +93,8 @@ export interface LightWeekRow {
   weekStart: string;
   // Het deel van de sets dat blijft (0,5 is de helft), groter dan 0 en hoogstens 1.
   setsFactor: number;
-  // Alleen bij de herstart na een pauze (fase 6): het deel van het gewicht.
+  // Bedoeld voor de herstart na een pauze; fase 6 schrijft het niet (besluit 2026-12-07-krachtblok-fase-6-sets-en-geen-
+  // gewicht.md): het gewicht na een pauze komt uit Na een pauze lichter beginnen. Een rij met dit veld blijft geldig.
   weightFactor?: number;
   from: LightWeekSource;
   // Wanneer de rij geschreven werd (ISO-tijdstip).
@@ -103,6 +107,9 @@ export const LIGHT_WEEK_SETS: readonly number[] = [0.33, 0.5, 0.67];
 export const LIGHT_WEEK_SETS_ADVICE = 0.5;
 export const LIGHT_WEEK_MAX: readonly number[] = [6, 8, 10, 12];
 export const LIGHT_WEEK_MAX_ADVICE = 8;
+// Fase 6: minder sets na een pauze, na zoveel dagen zonder krachtlog (advies 28).
+export const RESTART_DAYS: readonly number[] = [14, 21, 28, 42];
+export const RESTART_DAYS_ADVICE = 28;
 export type FocusLevel = 'onderhouden' | 'normaal' | 'meer';
 // De groepen van de nadruk: FOCUS_ORDER uit focusAdvice.ts plus de romp (alleen bij Sterk voor de berg een doel).
 // Hier en niet in focusAdvice.ts, omdat dit bestand onder de motor ligt; een test bewaakt dat ze gelijk lopen.
@@ -449,6 +456,10 @@ export interface StrengthSettings {
   lightWeek?: boolean;
   lightWeekMax?: number;
   lightWeekSets?: number;
+  // Fase 6 (ontwerp 8.4, besluit 2026-12-07-krachtblok-fase-6-sets-en-geen-gewicht.md): na een pauze een voorstel voor
+  // minder sets (advies aan), na zoveel dagen zonder krachtlog (advies 28).
+  restartAfterBreak?: boolean;
+  restartDays?: number;
 }
 
 // Waar een regel in levelHistory vandaan komt: de vraag bij de start, een voorstel met Akkoord, of je eigen keuze.
@@ -545,6 +556,8 @@ export interface ResolvedStrengthSettings {
   lightWeek: boolean;
   lightWeekMax: number;
   lightWeekSets: number;
+  restartAfterBreak: boolean;
+  restartDays: number;
 }
 
 // The day the quiet measuring began. A choice of the owner, kept here and not in a component.
@@ -800,6 +813,7 @@ export function cleanForgePlan(raw: unknown): Record<string, ForgePlanEntry> | u
     const light = cleanLightWeeks(value.lightWeeks);
     if (light) entry.lightWeeks = light;
     if (isRealDay(value.lightAsked)) entry.lightAsked = value.lightAsked;
+    if (isRealDay(value.restartAsked)) entry.restartAsked = value.restartAsked;
     out[id] = entry;
     n++;
   }
@@ -1028,6 +1042,9 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   if (lightWeekMax !== undefined) out.lightWeekMax = lightWeekMax;
   const lightWeekSets = LIGHT_WEEK_SETS.find((v) => v === raw.lightWeekSets);
   if (lightWeekSets !== undefined) out.lightWeekSets = lightWeekSets;
+  if (typeof raw.restartAfterBreak === 'boolean') out.restartAfterBreak = raw.restartAfterBreak;
+  const restartDays = RESTART_DAYS.find((v) => v === raw.restartDays);
+  if (restartDays !== undefined) out.restartDays = restartDays;
   const levelHistory = cleanLevelHistory(raw.levelHistory);
   if (levelHistory) out.levelHistory = levelHistory;
   const levelAsked = cleanLevelAsked(raw.levelAsked);
@@ -1108,6 +1125,8 @@ export function resolveStrengthSettings(raw: StrengthSettings | undefined | null
     lightWeek: s.lightWeek ?? true,
     lightWeekMax: s.lightWeekMax ?? LIGHT_WEEK_MAX_ADVICE,
     lightWeekSets: s.lightWeekSets ?? LIGHT_WEEK_SETS_ADVICE,
+    restartAfterBreak: s.restartAfterBreak ?? true,
+    restartDays: s.restartDays ?? RESTART_DAYS_ADVICE,
   };
 }
 
@@ -1207,6 +1226,9 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
   delete copy.lightWeek;
   delete copy.lightWeekMax;
   delete copy.lightWeekSets;
+  // Minder sets na een pauze (fase 6) raakt het aantal sets van een week, nooit een gewicht of een schatting.
+  delete copy.restartAfterBreak;
+  delete copy.restartDays;
   if (copy.profiles) copy.profiles = copy.profiles.map(withoutWarmup);
   return JSON.stringify(copy);
 }

@@ -44,9 +44,31 @@ Sets per training
 Krachttraining ervaring
 [knop: Uitleg: Krachttraining ervaring]
 Uit je trainingen
+[knop: Niveau bijhouden, Eén niveau]
+Niveau bijhouden
+[knop: Uitleg: Niveau bijhouden]
+Eén niveau
 [knop: Benen sparen bij veel lopen]
 Benen sparen bij veel lopen
 [knop: Uitleg: Benen sparen bij veel lopen]
+[knop: Lichte week]
+Lichte week
+[knop: Uitleg: Lichte week]
+[knop: Hoogstens zoveel weken ertussen, 8]
+Hoogstens zoveel weken ertussen
+[knop: Uitleg: Hoogstens zoveel weken ertussen]
+8
+[knop: Hoeveel lichter, De helft]
+Hoeveel lichter
+[knop: Uitleg: Hoeveel lichter]
+De helft
+[knop: Minder sets na een pauze]
+Minder sets na een pauze
+[knop: Uitleg: Minder sets na een pauze]
+[knop: Na hoeveel dagen, 4 weken]
+Na hoeveel dagen
+[knop: Uitleg: Na hoeveel dagen]
+4 weken
 [knop: Minder nadruk bij veel lopen]
 Minder nadruk bij veel lopen
 [knop: Uitleg: Minder nadruk bij veel lopen]

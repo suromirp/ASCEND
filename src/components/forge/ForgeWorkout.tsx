@@ -113,7 +113,8 @@ import { restNameAfter, useForgePager, useLater } from './useForgePager';
 import { restBeforeNewExercise } from '../../engine/forgeInput';
 import { RestBar } from './ForgeTimers';
 import { ForgeIntro } from './ForgeIntro';
-import { LIGHT_WORKOUT_LINE, lightPlanOn, lightQuietWeek } from '../../engine/lightWeek';
+import { LIGHT_WORKOUT_LINE, lightPlanOn, lightQuietWeek, restartWorkoutLine } from '../../engine/lightWeek';
+import { useRestartStop } from './useRestartStop';
 
 import { ForgeHeader } from './ForgeHeader';
 import { LegEasePanel } from './LegEasePanel';
@@ -249,7 +250,8 @@ function ForgeWorkoutInner({
   const slots = capped.slots;
 
   // De planning van de rijen, één keer: de geschiedenis per oefening uit de logs.
-  const [baseCtx] = useState<PlanContext>(() => ({ logs: sessionLogs, templates, program, bodyKg, settings: strength, date, modelOn: strength.enabled, sore: { injuries: injuryNotes, checkIns: settings.morningCheckIns ?? [] }, reentryWeeks: settings.reentryWeeks, legFactor: legFactorsOf(settings).safe, ...lightCtx(settings.strengthModel, date) }));
+  // Alleen "Stoppen met rustig terug" verandert hem nog: dan valt `light` weg en rekent de training opnieuw (fase 6).
+  const [baseCtx, setBaseCtx] = useState<PlanContext>(() => ({ logs: sessionLogs, templates, program, bodyKg, settings: strength, date, modelOn: strength.enabled, sore: { injuries: injuryNotes, checkIns: settings.morningCheckIns ?? [] }, reentryWeeks: settings.reentryWeeks, legFactor: legFactorsOf(settings).safe, ...lightCtx(settings.strengthModel, date) }));
   // Lichter bij vermoeide benen (engine/legDayEase.ts): heb je het voor deze training gekozen, dan zijn de
   // voorschriften van de beenoefeningen lichter. De training zelf verandert nooit; dit is alleen dit scherm.
   const legEase = useLegEase(preview ? null : (plannedSessionId ?? null));
@@ -407,10 +409,10 @@ function ForgeWorkoutInner({
   // Zodra je iets afvinkte, blijft de training zoals hij is: afgevinkte rijen blijven altijd staan.
   const started = workout.some((e) => e.rows.some((r) => r.done));
 
-  // Opnieuw rekenen met of zonder Lichter. Alleen zolang er niets is afgevinkt.
-  function replan(on: boolean) {
+  // Opnieuw rekenen met of zonder Lichter. Alleen zolang er niets is afgevinkt. `base`: na Stoppen met rustig terug.
+  function replan(on: boolean, base: PlanContext = baseCtx) {
     const because = easeBecause(legEase.state?.signals.reasons ?? easeReasons);
-    const plan = planWithExtras(slots, sessionExtras, { ...baseCtx, ...(on ? { ease: { how: easeHow, because } } : {}) });
+    const plan = planWithExtras(slots, sessionExtras, { ...base, ...(on ? { ease: { how: easeHow, because } } : {}) });
     // De ijkset volgt de nieuwe stand: een lichtere training krijgt er geen (calibrationBlock 'eased'), Terugzetten zet
     // hem terug, behalve als je hem zelf weghaalde (dat blijft in het verloop staan).
     const removed = forgeLog.filter((e) => e.kind === 'weggehaald' && isCalibrationRow({ id: e.rowId }));
@@ -426,6 +428,16 @@ function ForgeWorkoutInner({
     setActiveRef(activeRow(next));
     setFolded({});
   }
+  // Rustig terug beginnen (fase 6): stoppen kan zolang er niets is afgevinkt; daarna rekent de training met al je sets.
+  // Het hook roept dit pas na het opslaan aan, met de stand van de laatste tekening: was er intussen iets afgevinkt,
+  // dan is `replan` false en blijft elke afgevinkte set staan.
+  const restartStop = useRestartStop(date, started, (canReplan) => {
+    const { light: _gone, ...rest } = baseCtx;
+    void _gone;
+    setBaseCtx(rest);
+    if (canReplan) replan(easeOn, rest);
+  });
+  const restartLight = !readOnly && baseCtx.light?.restart ? baseCtx.light : undefined;
   const easeState = readOnly ? undefined : legEase.state;
   const legPanel = easeState && (easeState.offer.state === 'offer' || easeState.offer.state === 'eased') ? (
     <LegEasePanel easeState={easeState} legEase={legEase} guard={guard} easeOn={easeOn} started={started} legLine={legLine} slots={slots} easeHow={easeHow} modelEnabled={strength.enabled} replan={replan} />
@@ -784,7 +796,7 @@ function ForgeWorkoutInner({
         }, AFTER_SCREEN_MS);
       },
     } : undefined;
-  const intro = <ForgeIntro templateId={template.id} date={date} program={program} preview={preview} readOnly={readOnly} mountainNotice={mountainNotice} stepNotice={stepNotice} calibration={calibration} capLine={capLine} startLine={startLine} lightLine={!readOnly && baseCtx.light ? LIGHT_WORKOUT_LINE : undefined} legLine={legLine} legPanel={legPanel} />;
+  const intro = <ForgeIntro templateId={template.id} date={date} program={program} preview={preview} readOnly={readOnly} mountainNotice={mountainNotice} stepNotice={stepNotice} calibration={calibration} capLine={capLine} startLine={startLine} lightLine={restartLight ? restartWorkoutLine(restartLight.setsFactor) : !readOnly && baseCtx.light ? LIGHT_WORKOUT_LINE : undefined} restartStop={restartLight && !started && !preview ? restartStop : undefined} legLine={legLine} legPanel={legPanel} />;
   // Het startadvies staat één keer per soort (stang of vrij gewicht), bij de eerste oefening die het nodig heeft: minder tekst.
   const adviceSlots = new Set<string>();
   const adviceSeen = new Set<string>();

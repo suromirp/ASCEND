@@ -11,6 +11,7 @@ import { bodyFatLines, bodyFatTrend } from '../../../engine/bodyFat';
 import { weightShown } from '../../../engine/weightTrend';
 import { zoneBpm } from '../../../engine/heartRateZones';
 import { resolveHrGapSec } from '../../../engine/hrTime';
+import { resolveEasyJudge } from '../../../engine/easyRunVerdict';
 import { heartRateProblem, type HeartRateField } from '../../../engine/inputLimits';
 import { formatDayMonthNL } from '../../../utils/dates';
 import { resolveFigureSetting } from '../../../engine/figureSettings';
@@ -256,6 +257,8 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
   const hr = settings.heartRate ?? {};
   const [problem, setProblem] = useState<string | null>(null);
   const [gapPick, setGapPick] = useState(false);
+  const [marginPick, setMarginPick] = useState(false);
+  const judge = resolveEasyJudge(settings);
   // A typo like 1700 is not saved: the zones would be nonsense (engine/inputLimits.ts).
   const set = (field: HeartRateField, value: number | undefined) => {
     const why = heartRateProblem(field, value, hr);
@@ -305,8 +308,16 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
       <SettingsList>
         <SettingsRow id="hartslag-gat" title="Gat in je hartslag" value={choiceShort('hartslagGat', resolveHrGapSec(settings))} info={rowHelpKey('hartslag-gat')} onClick={() => setGapPick(true)} />
       </SettingsList>
+      {/* Te hard of rond je grens bij een rustige loop (engine/easyRunVerdict.ts, I-328). */}
+      <p className="st-lab" style={{ marginTop: 24 }}>Te hard of rond je grens</p>
+      <SettingsList>
+        <SettingsRow id="oordeel-marge" title="Marge bij te hard" value={choiceShort('oordeelMarge', judge.marginBpm)} info={rowHelpKey('oordeel-marge')} onClick={() => setMarginPick(true)} />
+        <SettingsRow id="oordeel-zwaarte" kind="toggle" title="Zwaarte weegt mee" checked={judge.weighFeel} info={rowHelpKey('oordeel-zwaarte')} onChange={(on) => void updateSettings({ easyJudgeFeel: on })} />
+        <SettingsRow id="oordeel-drift" kind="toggle" title="Drift weegt mee" checked={judge.weighDrift} info={rowHelpKey('oordeel-drift')} onChange={(on) => void updateSettings({ easyJudgeDrift: on })} />
+      </SettingsList>
     </Sheet>
     {gapPick && <ChoiceFromDef def={CHOICES.hartslagGat} value={resolveHrGapSec(settings)} onPick={(v) => void updateSettings({ hrTimeMaxGapSec: v })} onClose={() => setGapPick(false)} />}
+    {marginPick && <ChoiceFromDef def={CHOICES.oordeelMarge} value={judge.marginBpm} onPick={(v) => void updateSettings({ easyJudgeMargin: v })} onClose={() => setMarginPick(false)} />}
     </>
   );
 }

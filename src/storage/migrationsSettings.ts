@@ -4,6 +4,7 @@
 import { ABOVE_MISSION_CHOICES, type AboveMission } from '../engine/todayCards';
 import { isStreamsBackup, type StreamsBackup } from '../engine/streamsBackup';
 import { PROPOSAL_TIDY_OPTIONS, type ProposalTidyMonths } from '../engine/proposalTidy';
+import { OLD_RUNS_MONTHS_OPTIONS, type OldRunsMonths } from '../engine/oldRunsImport';
 import { AUTO_BACKUP_CHOICES, AUTO_BACKUP_KEEP_CHOICES, type AutoBackupFrequency, type AutoBackupKeep } from '../engine/autoBackup';
 import { RESUME_MINUTE_CHOICES, TAB_BACK_MODES, type TabBackMode } from '../engine/navigationSettings';
 import { isRecord } from '../utils/guards';
@@ -71,6 +72,15 @@ export function migrateDataSettings(raw: { streamsBackup?: unknown; streamsInBac
     else skipped++;
   }
   return { value, skipped };
+}
+
+// --- oudere lopen ophalen (2026-12-07, I-327) -------------------------------------------
+// `settings.oldRunsMonths` (engine/oldRunsImport.ts) is nieuw, optioneel en additief: een back-up van ervoor
+// heeft het niet en krijgt het advies (een jaar). Staat er iets, dan blijft alleen 3, 6, 12 of 24; de rest wordt
+// weggelaten en geteld.
+export function migrateOldRunsMonths(raw: unknown): { value?: OldRunsMonths; skipped: number } {
+  if (raw === undefined) return { skipped: 0 };
+  return (OLD_RUNS_MONTHS_OPTIONS as readonly unknown[]).includes(raw) ? { value: raw as OldRunsMonths, skipped: 0 } : { skipped: 1 };
 }
 
 // --- automatische back-up (2026-11-02) ------------------------------------------------
@@ -247,7 +257,9 @@ type ForgeSlimFields = Pick<StrengthSettings, (typeof FORGE_SLIM_KEYS)[number]> 
 // Krachtblok-wizard fase 5 (ontwerp 6.5 en 7.2): ook de drie keuzes van de lichte week, en in forgePlan per blok de
 // rijen `lightWeeks` en de dag `lightAsked`. Een oude back-up zonder die velden blijft gelijk (gedrag van nu); een
 // kapotte rij van lightWeeks valt weg en telt per rij (R41).
-export const FORGE_SLIM_KEYS = ['forgeMode', 'strengthAim', 'forgeWhenStuck', 'focusPlaces', 'setsPerSession', 'spareLegs', 'fewerPlacesWhenRunning', 'repsFollowAim', 'lightWeek', 'lightWeekMax', 'lightWeekSets'] as const;
+// Fase 6: ook de twee keuzes van Minder sets na een pauze, en in forgePlan per blok de dag `restartAsked`. Optioneel,
+// dus geen stap in migrations.ts: een oude back-up zonder die velden geeft het advies.
+export const FORGE_SLIM_KEYS = ['forgeMode', 'strengthAim', 'forgeWhenStuck', 'focusPlaces', 'setsPerSession', 'spareLegs', 'fewerPlacesWhenRunning', 'repsFollowAim', 'lightWeek', 'lightWeekMax', 'lightWeekSets', 'restartAfterBreak', 'restartDays'] as const;
 // Alle velden die migrateForgeSlim schoonmaakt, voor backupClean.ts.
 export const FORGE_SLIM_FIELDS = [...FORGE_SLIM_KEYS, 'forgePlan', 'budgetChanges', 'levelHistory', 'levelAsked', 'levelMode'] as const;
 export function migrateForgeSlim(raw: unknown): { value: ForgeSlimFields; skipped: number } {

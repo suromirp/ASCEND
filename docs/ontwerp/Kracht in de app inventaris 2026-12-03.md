@@ -118,3 +118,9 @@ Elke stap klein, eigen bestanden, de vaste controles en `npm run kaart:vergelijk
 - De naam: Je krachtweek met blok als tijdwoord (advies), of Krachtblok houden als enige woord.
 - Liever niet bij Nieuw blok: vier weken doorlopen en dan opnieuw vragen (advies), of doorlopen zonder einde.
 - De rij op Ascend houden als ingang (advies) of ook daar weg, met alleen Week en Forge als ingang.
+
+## Stand na Krachtblok-wizard fase 7 (8 december 2026)
+
+- **Blad Krachtblok**: de feitregel, Doel en de nadruk in woorden als feit, één rij Krachtblok aanpassen (Nieuw blok bij een voorbij blok), Slim of vast, Week per spier. De rijen Doel, Trainingen en Focus zijn weg. Na het afsluiten van een bergdoel bij Sterk voor de berg staat er één regel (`engine/blockGoalClosed.ts`).
+- **Uitleg**: `forge-slim` zegt bij Vast "eerst gaan sets van bijwerk en extra weg, de kern blijft" (I-313).
+- **Bewust blijven staan**: `focusTargets` in `muscleBudget.ts` voor een blok zonder niveaus per groep, en de velden `musclePriorities` en `muscleMaintenance` in het model.

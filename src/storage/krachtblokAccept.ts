@@ -80,7 +80,7 @@ function withFields(base: StrengthSettings | undefined, from: StrengthSettings |
 
 type Plan = Record<string, unknown>;
 // Historie in een blok: komt altijd uit wat vers in de opslag staat, nooit uit het concept (Warden fase 5).
-const PLAN_HISTORY = new Set(['lightWeeks', 'lightAsked']);
+const PLAN_HISTORY = new Set(['lightWeeks', 'lightAsked', 'restartAsked']);
 
 // forgePlan draagt historie (lightWeeks met undoneAt, lightAsked; fase 5): nooit als heel veld en nooit als heel blok
 // uit het geheugen terug. Per blok gaan alleen de velden die dit Akkoord veranderde (zoals `focus`) over wat er vers

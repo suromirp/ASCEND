@@ -72,6 +72,10 @@ export { cleanNavigationSettings, migrateCardsAboveMission, migrateDataSettings,
 // Langer maken voor de rit (I-185): `routeLongerForDrive` en `routeLongerDeclined` in de instellingen, optioneel en additief,
 // dus het schemanummer blijft; een oudere back-up importeert zoals eerst.
 export { migrateLongerForDrive } from './migrationsSettings';
+// Oudere lopen ophalen (2026-12-07, I-327, docs/beslissingen/2026-12-07-oudere-lopen-ophalen.md): `oldRunsMonths` in de
+// instellingen, optioneel en additief, dus het schemanummer blijft; een oudere back-up krijgt het advies (een jaar).
+// De lopen zelf worden gewone SessionLogs met een externalId: hun vorm verandert niet.
+export { migrateOldRunsMonths } from './migrationsSettings';
 export { migrateSportHandling, migrateSportCounting, migrateLogCountedSport, migratePlannedFixed, migrateKindAmount, migratePlannedAmount, migrateCustomSports, migrateLogCustomSport, migrateLogRpeAssumed } from './migrationsSports';
 // Een voorstel na een zware sport (I-23 punt 10): `sportRestOffers` en `sportRestKeep` in de instellingen, optioneel en
 // additief, dus het schemanummer blijft; een oudere back-up importeert zoals eerst.

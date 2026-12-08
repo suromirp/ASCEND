@@ -69,6 +69,7 @@ import { resolveCalibrationHike } from './ijktocht';
 import { resolveSky } from './skySettings';
 import { resolveLongRunGrowth } from './runGrowth';
 import { resolveIntensityCounting } from './intensitySettings';
+import { resolveEasyJudge } from './easyRunVerdict';
 import { resolveHrGapSec } from './hrTime';
 import { resolveFigure, type Figure } from './figureSettings';
 import { formSwitchesLine, resolveRunInsight } from './runInsightSettings';
@@ -86,6 +87,7 @@ import { resolveStreamsBackup } from './streamsBackup';
 import { backupWhereText, resolveAutoBackup, type AutoBackupFailureReason, type BackupWhere } from './autoBackup';
 import { SIGNAL_KEYS, signalsOnCount } from './signalSettings';
 import { resolveProposalTidyMonths } from './proposalTidy';
+import { resolveOldRunsMonths } from './oldRunsImport';
 import { storageUseText, type StorageEstimate } from './storageUse';
 import { swipeDeleteOn } from './forgeRows';
 import { resolveForgeLayout } from './forgeLayout';
@@ -451,7 +453,7 @@ const rowTitleOf = (id: string): string | undefined => DEFS[id] && (DEFS[id].row
 const countOn = (flags: boolean[]) => flags.filter(Boolean).length;
 // De instellingen van een bundel die Advies of "n aangepast" tellen; elke id staat in dat blad
 // (settingsSummary.test.ts). Niet elke instelling van het blad telt mee.
-export const BUNDLE_MODEL = ['forge-rekent-mee', 'forge-sets', 'forge-vermoeidheid', 'forge-tussen-oefeningen', 'forge-pauze', 'forge-bereik', 'forge-schatting', 'forge-leren', 'forge-plekken', 'forge-sets-per-training', 'forge-benen-sparen', 'forge-minder-nadruk', 'forge-herhalingen-doel', 'forge-lichte-week', 'forge-lichte-week-max', 'forge-lichte-week-sets', 'forge-niveau', 'forge-niveau-stand'];
+export const BUNDLE_MODEL = ['forge-rekent-mee', 'forge-sets', 'forge-vermoeidheid', 'forge-tussen-oefeningen', 'forge-pauze', 'forge-bereik', 'forge-schatting', 'forge-leren', 'forge-plekken', 'forge-sets-per-training', 'forge-benen-sparen', 'forge-minder-nadruk', 'forge-herhalingen-doel', 'forge-lichte-week', 'forge-lichte-week-max', 'forge-lichte-week-sets', 'forge-rustig-terug', 'forge-rustig-terug-dagen', 'forge-niveau', 'forge-niveau-stand'];
 export const BUNDLE_FILL = ['forge-onderbreking', 'forge-concept', 'forge-rir-vooraf', 'forge-stappen', 'forge-netjes', 'forge-band', 'forge-stapvoorstel', 'forge-doorvoeren', 'forge-schijven', 'forge-opwarmset-later'];
 const adviceOrCount = (ids: string[], s: AppSettings): RowSummary => {
   const n = countDifferences(ids, s);
@@ -720,6 +722,10 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: choiceShort('lichteWeekMax', forge.lightWeekMax) };
     case 'forge-lichte-week-sets':
       return { value: choiceShort('lichteWeekSets', forge.lightWeekSets) };
+    case 'forge-rustig-terug':
+      return { checked: forge.restartAfterBreak };
+    case 'forge-rustig-terug-dagen':
+      return { value: choiceShort('rustigTerugDagen', forge.restartDays) };
     case 'forge-minder-nadruk':
       return { checked: forge.fewerPlacesWhenRunning };
     case 'forge-herhalingen-doel':
@@ -1191,6 +1197,12 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: choiceShort('hartslagGat', resolveHrGapSec(s)) };
     case 'intensiteit':
       return { value: choiceShort('intensiteit', resolveIntensityCounting(s)) };
+    case 'oordeel-marge':
+      return { value: choiceShort('oordeelMarge', resolveEasyJudge(s).marginBpm) };
+    case 'oordeel-zwaarte':
+      return { checked: resolveEasyJudge(s).weighFeel, ...(resolveEasyJudge(s).marginBpm === 0 ? { dim: true } : {}) };
+    case 'oordeel-drift':
+      return { checked: resolveEasyJudge(s).weighDrift, ...(resolveEasyJudge(s).marginBpm === 0 ? { dim: true } : {}) };
     case 'lucht':
       return { value: choiceShort('lucht', resolveSky(s).sky), ...(resolveSky(s).sky === 'auto' ? { sub: `Donker vanaf ${lower(choiceShort('luchtVanaf', resolveSky(s).nightFrom))}` } : {}) };
     case 'lucht-vanaf':
@@ -1271,6 +1283,10 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: s.stravaText !== false };
     case 'strava-tekst-inhoud':
       return { value: choiceShort('stravaInhoud', resolveStravaTextParts(s.stravaTextParts)) };
+    // Oudere lopen ophalen: de rij toont hoe ver terug, het blad doet het ophalen (I-327).
+    case 'oude-lopen':
+    case 'oude-lopen-periode':
+      return { value: choiceShort('oudeLopenPeriode', resolveOldRunsMonths(s.oldRunsMonths)) };
     case 'health-connect':
       return healthConnectRow(f);
     case 'health-connect-gewicht':

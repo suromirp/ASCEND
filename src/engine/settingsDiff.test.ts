@@ -55,7 +55,7 @@ const everything: AppSettings = {
     showOneRm: false, oneRmView: 'work_weight', showMacroFactorOneRm: false, compareWeeks: '2_4', listSort: 'name', words: 'jargon', showExtras: false,
     showTrendLines: false, stackWeights: 'used_only', lighterAfterBreak: false, dumbbellLog: 'total', warmupTimer: 'uit', fatigue: 'fixed', showComparison: true,
     adjustLive: false, reckon: false, learnStands: false, assumedCounts: false, crossFatigue: false, noSpotter: false, mountainMuscles: false, mountainBalance: false, rirPrefill: 'target',
-    focusPlaces: 2, setsPerSession: 14, spareLegs: false, fewerPlacesWhenRunning: true, repsFollowAim: false, levelMode: 'onderdeel', lightWeek: false, lightWeekMax: 12, lightWeekSets: 0.33,
+    focusPlaces: 2, setsPerSession: 14, spareLegs: false, fewerPlacesWhenRunning: true, repsFollowAim: false, levelMode: 'onderdeel', lightWeek: false, lightWeekMax: 12, lightWeekSets: 0.33, restartAfterBreak: false, restartDays: 14,
   },
   showBodyFat: false,
   exerciseArt: 'uit',
@@ -70,6 +70,9 @@ const everything: AppSettings = {
   influenceTestMove: false,
   influenceNames: false,
   intensityCounting: 'plan',
+  easyJudgeMargin: 5,
+  easyJudgeFeel: false,
+  easyJudgeDrift: false,
   hrTimeMaxGapSec: 30,
   overviews: {
     morningCheckIn: false, morningCard: false, legsAfterEffort: false, morningCardFrom: '7', weekReview: false, weekReviewDay: 'sunday', weeklyQuestion: true,
@@ -191,6 +194,7 @@ const everything: AppSettings = {
   streamsInBackup: false,
   locationOn: true,
   proposalTidyMonths: 12,
+  oldRunsMonths: 24,
   autoBackup: 'daily',
   autoBackupKeep: 16,
 };

@@ -5792,6 +5792,13 @@
     "docs/beslissingen/2026-12-05-krachtblok-fase-2-invulling.md"
    ]
   },
+  "docs/beslissingen/2026-12-07-oordeel-met-marge.md": {
+   "onderwerpen": [
+    "lopen-en-tests"
+   ],
+   "kern": "Op Je stand heeft het oordeel bij een rustige loop drie uitkomsten: rustig, Rond je grens (meer dan 55 procent boven zone 2, binnen de marge, telt nooit als te hard) en te hard; marge 3 slagen, 2 erbij voor zwaarte 4 of minder en 2 voor een vlakke hartslag in een loop van een uur (drift onder 3 procent, ook dalend; vanaf 5 procent telt het gevoel niet), Geen marge is het oude oordeel; alleen tekst, hardEffort op de kaart van je horloge houdt bewust zijn 5 slagen.",
+   "stand": "geldt"
+  },
   "docs/beslissingen/2026-12-07-krachtblok-fase-5-correctie.md": {
    "onderwerpen": [
     "forge"
@@ -5810,6 +5817,26 @@
    "stand": "geldt",
    "vultAan": [
     "docs/beslissingen/2026-12-07-krachtblok-fase-4b-invulling.md"
+   ]
+  },
+  "docs/beslissingen/2026-12-07-krachtblok-fase-6-sets-en-geen-gewicht.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Rustig terug beginnen na een pauze in kracht geeft alleen minder sets (de helft, dan driekwart), geen gewicht: dat blijft van Na een pauze lichter beginnen; naast de rustiger instap als eigen onderwerp, op de plek van fase 5 en bovenaan de training; vult het punt twee voorstellen voor één pauze van 23 november aan, het gewichtsdeel van 8.1 vervalt.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-23-terugkeer-na-pauze.md"
+   ]
+  },
+  "docs/beslissingen/2026-12-08-krachtblok-fase-7-opruimen.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Fase 7: het blad Krachtblok houdt één rij naar de Krachtblok-pagina en toont doel en nadruk als feit, met na het afsluiten van een bergdoel bij Sterk voor de berg één regel; focusTargets blijft staan voor een blok zonder niveaus, omdat niet te bewijzen is dat zo'n blok niet meer loopt.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-03-krachtblok-een-plek.md"
    ]
   },
   "docs/beslissingen/2026-12-07-krachtblok-fase-4b-invulling.md": {
@@ -5881,6 +5908,14 @@
    "vultAan": [
     "docs/beslissingen/2026-12-05-krachtblok-wizard.md"
    ]
+  },
+  "docs/beslissingen/2026-12-07-oudere-lopen-ophalen.md": {
+   "onderwerpen": [
+    "koppelingen-en-data",
+    "lopen-en-tests"
+   ],
+   "kern": "Oudere lopen ophalen (I-327): eenmalig en op jouw verzoek lopen van voor de laatste week uit de bron in je logboek, met voorbeeld en Toevoegen; periode 3, 6, 12 of 24 maanden (advies een jaar), alleen hardlopen, geen geplande training of mijlpalen, niets dubbel (bron-id, moment, dag met afstand of duur, handlogs, Niet opslaan), daarna de details per loop (hervatbaar, stopt bij een wacht-even van de bron) met hoeveel lopen de borstband lieten zien; Ongedaan maken voor de laatste keer zolang los en onbewerkt; koppelen achteraf kijkt maar 7 dagen terug.",
+   "stand": "geldt"
   }
  }
 }

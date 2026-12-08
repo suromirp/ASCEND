@@ -399,7 +399,7 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
     title: 'Slim of vast',
     lead: 'Heb je een grens bij Hoogstens per krachttraining, dan maakt Forge een te lange training korter. Hier kies je hoe.',
     points: [
-      { head: 'Vast', text: 'het advies: eerst gaan sets extra en bijwerk weg, de kern blijft. Zoals altijd.' },
+      { head: 'Vast', text: 'het advies: eerst gaan sets van bijwerk en extra weg, de kern blijft.' },
       { head: 'Slim', text: 'eerst gaan sets weg van spieren die deze week al genoeg kregen. Elke oefening houdt minstens twee sets, een spier zakt niet onder zijn minimum als het past, en geen spier krijgt meer dan tien sets in één training. De korte versie houdt evenveel sets als zonder extra, en kiest ook op vulgraad welke.' },
       { head: 'Alleen vandaag', text: 'Forge kort alleen in binnen je eigen grens. Je planning en je logboek blijven zoals ze zijn.' },
     ],
@@ -463,6 +463,23 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
     points: [
       { head: 'De helft', text: 'het advies.' },
       { head: 'Gewicht', text: 'blijft gelijk; je houdt 2 herhalingen meer over.' },
+    ],
+  },
+  'forge-rustig-terug': {
+    title: 'Minder sets na een pauze',
+    lead: 'Trainde je een tijd geen kracht, dan stelt de app voor rustig terug te beginnen: een week de helft van je sets, een week driekwart, daarna je gewone blok.',
+    points: [
+      { head: 'Gewicht', text: 'dat regelt Na een pauze lichter beginnen. Dit gaat alleen over het aantal sets.' },
+      { head: 'Niveau', text: 'je niveau en je mijlpalen blijven zoals ze zijn.' },
+      { head: 'Uit', text: 'de app stelt na een pauze geen minder sets voor.' },
+    ],
+  },
+  'forge-rustig-terug-dagen': {
+    title: 'Na hoeveel dagen',
+    lead: 'Na zoveel dagen zonder krachttraining stelt de app minder sets voor. Het advies is 4 weken.',
+    points: [
+      { head: '4 weken', text: 'het advies: tot dan verlies je weinig kracht.' },
+      { head: 'Liever niet', text: 'dan vraagt de app het pas na een volgende pauze opnieuw.' },
     ],
   },
   'forge-minder-nadruk': {

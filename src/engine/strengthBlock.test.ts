@@ -75,6 +75,17 @@ describe('strengthBlockView', () => {
     expect(at({ borst: 'onderhouden' }, []).factLine).toBe('3 keer per week, blok tot 28 december');
   });
 
+  it('fase 7: de nadruk in woorden, Meer en Onderhouden, zonder Normaal', () => {
+    const at = (levels: Record<string, string>) => view([strategy()], '2026-11-20', { forgePlan: { s1: { focus: { muscles: ['lats'], from: '2026-11-09', levels } } } });
+    expect(at({ armen: 'meer', rug: 'meer', borst: 'onderhouden', romp: 'normaal' }).emphasisLine).toBe('Meer: rug en armen. Onderhouden: borst.');
+    expect(at({ rug: 'meer' }).emphasisLine).toBe('Meer: rug.');
+    expect(at({ romp: 'onderhouden', kuit: 'onderhouden' }).emphasisLine).toBe('Onderhouden: kuit en romp.');
+    expect(at({ rug: 'normaal' }).emphasisLine).toBeUndefined();
+    // Zonder niveaus (een oud blok) of zonder lopende focus geen regel.
+    expect(view([strategy()], '2026-11-20', { forgePlan: { s1: { focus: { muscles: ['chest'], from: '2026-11-09' } } } }).emphasisLine).toBeUndefined();
+    expect(view([strategy()], '2026-11-20', {}).emphasisLine).toBeUndefined();
+  });
+
   it('een focus van een ander blok telt niet', () => {
     const model = { forgePlan: { ander: { focus: { muscles: ['chest'], from: '2026-11-09' } } } };
     expect(view([strategy()], '2026-11-20', model).focus).toBeUndefined();

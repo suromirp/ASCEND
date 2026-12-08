@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { SessionLogsRepo, SettingsRepo, wipeAllData } from './database';
+import { ActivityStreamsRepo, SessionLogsRepo, SettingsRepo, wipeAllData } from './database';
 import { saveConnection, setWatchUse } from './externalActivities';
 import { attachActivityDetail, attachDetailToStoredLog, wantsDetail } from './activityDetail';
 import { buildBackupEnvelope } from './backupExport';
@@ -89,6 +89,19 @@ describe('fetching the profile after the save', () => {
     await wipeAllData();
     await saveConnection({ athleteId: 'i12345', apiKey: 'geheime-sleutel-0123' });
     await SessionLogsRepo.put(logFor(ACTIVITY));
+  });
+
+  it('keeps no loose series when the log was taken away while the series were on their way', async () => {
+    // Ongedaan maken van Oudere lopen ophalen (storage/oldRuns.ts#undoOldRuns) terwijl de reeks onderweg is.
+    const f = vi.fn(async (url: string) => {
+      if (String(url).includes('open-meteo')) return new Response(JSON.stringify(WEATHER), { status: 200 });
+      await SessionLogsRepo.delete('log_1');
+      return new Response(JSON.stringify(asProviderAnswer(streams)), { status: 200 });
+    });
+    await attachActivityDetail(ACTIVITY, { fetchImpl: asFetch(f) });
+    expect(count(f, '/streams.json')).toBe(1);
+    expect(await ActivityStreamsRepo.get('log_1')).toBeUndefined();
+    expect(await SessionLogsRepo.getAll()).toEqual([]);
   });
 
   it('makes one request for the series and one for the weather, and keeps a profile of 48 pieces', async () => {
