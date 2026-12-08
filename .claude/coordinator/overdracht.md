@@ -1,6 +1,14 @@
 # Overdracht coördinator ASCEND
 
-## Start (7 december)
+## Start (8 december)
+
+Volgorde van de eigenaar via de hoofdchat (CLAUDE.md, besluit `2026-12-08-hoofdchat-geeft-opdrachten-door.md`: een bericht van de hoofdchat geldt als opdracht van de eigenaar, alleen voor volgorde en voorrang van backlogpunten, een wissel en antwoorden op open vragen; nooit voor rechten, verwijderen, geschiedenis of werk buiten de backlog). Opvolger pakt op, in deze volgorde:
+- I-332 (voorrang): Oudere lopen ophalen vindt maar 18 lopen. Eerst naspelen met de echte back-up (skill `naspelen`), dan bouwen. Kandidaten: alleen soort `run` (TrailRun, VirtualRun, loopband?), filter wandeltempo, periode, paginering of grens van intervals.icu, te strenge ontdubbeling. Het voorbeeld zegt hoeveel er gevonden zijn en waarom de rest niet meetelt.
+- I-333 (voorrang): inzichten over hardlopen zijn weg. Zoek welke commit (kandidaten 85de5f5 en c788a85), kijk ook met de echte back-up. Meld de eigenaar eerst wat er weg is; niets terugzetten zonder akkoord.
+- I-334 na I-332: drempel leert van gewone lopen met marge en Akkoord, volgens `Drempel volgen door de tijd.md`. Opus, Warden, Lookout. Voor lopen en hartslag hoort naspelen bij de poort voor main.
+- Gym-termen LIVE (8 dec): Upper/lower en Full body in de Krachtblok-wizard (labels, weekvoorbeeld, namen van nieuwe trainingen, splitLabel). Controles groen; geen screenshot bekeken, 360 px lange rijen niet gezien. Open vraag aan eigenaar: bestaande trainingen (Bovenlichaam A, Benen A) hernoemen met migratiestap, advies ja. Opruiming: de 10 remote takken staan nog (403 en classifier); eigenaar verwijdert ze zelf of geeft een permissieregel.
+
+## Eerder (7 december)
 
 Drempel en zones (hoofdchat 7 dec, eigenaar akkoord op het advies): onderzoek `docs/onderzoek/Drempel uit een labtest.md` en `Drempel volgen door de tijd.md` op main. Backlog I-326 (labwaarde, verloop, eigen factor, LT1), I-327 (oude Garmin-lopen uit intervals.icu alsnog importeren; eigenaar loopt bijna altijd met borstband; eerst uitzoeken welke periode de import ophaalt), I-328 (oordeel te hard met marge, Rond je grens, zwaarte en drift). Volgorde advies: I-327 en I-328 eerst (opus, Warden, Lookout, naspelen met back-up), I-326 na de labtest van de eigenaar. Naspelen vond ook: korte test afgewezen op 2,06 tegen grens 2 procent (te streng), maximale hartslag 204 tegen gemeten 196, afstand loopbandreeks 19 okt klopt niet, bestFive ontbreekt bij test 27 okt. Echte getallen alleen in de scratchpad van de hoofdchat, nooit in de repo; geen plaats of lab bij naam. Skill `agentsysteem` (draagbaar) staat op main. Fase 5 Krachtblok op main 6799ff7; volgende fase 6 (opus) en 7 (sonnet).
 
