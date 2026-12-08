@@ -273,6 +273,8 @@ const RULES: AdviceRule[] = [
   strengthChoice('forge-dumbbells', 'dumbbellLog', 'dumbbellLog'),
   strengthChoice('opwarm-timer', 'warmupTimer', 'opwarmTimer'),
   strengthFlag('forge-rust', 'restAuto'),
+  strengthChoice('forge-rusttijd', 'restLength', 'rusttijd'),
+  strengthChoice('forge-rust-wissel', 'restSwitch', 'rustWissel'),
   strengthChoice('forge-signaal', 'restAlert', 'restsignaal'),
   strengthChoice('forge-geluid', 'restSound', 'rustgeluid'),
   strengthChoice('forge-volume', 'restVolume', 'rustvolume'),

@@ -33,7 +33,7 @@ import { assumedRaise, DEFAULT_RIR, dumbbellTotalFor, expectedReps, fatigueFacto
 import { COMPOUND_PATTERNS, isCompound, newWarmState, noteWorked, warmupKind, type WarmKind, type WarmState } from './warmup';
 import { allTicked, leftAlone, warmAlready, warmNow, workoutLeftAlone } from './warmupLater';
 import { programLine } from './programLine';
-import type { GymProfile, ResolvedStrengthSettings } from './strengthSettings';
+import type { GymProfile, ResolvedStrengthSettings, RestLength, RestSwitch } from './strengthSettings';
 import { barFor, candidatesFor, loadFromExternal, profileFor } from './strengthWeights';
 import { spotterApplies, spotterSlot } from './spotter';
 import { isWorkSet } from './workSets';
@@ -209,8 +209,26 @@ const REST_COMPOUND_LOW_REPS = 150;
 const REST_ISOLATION = 90;
 const REST_SMALL = 60;
 
-export function estimatedRest(exercise: Exercise | undefined, repsHigh?: number): number {
+// Zware kuitsets (8 herhalingen of minder) krijgen 1:30 in plaats van 1:00: ze zijn voor lopen en bergen bewust
+// zwaar (docs/onderzoek/Rusttijd tussen sets en oefeningen.md, R1).
+const REST_HEAVY_CALF = 90;
+// Korter en Langer: ongeveer een kwart minder of meer, op kwartieren van een minuut afgerond. Nooit onder 1:00
+// en niet onder 2:00 bij een samengestelde oefening met de stang (R5).
+const REST_SCALE: Record<RestLength, number> = { shorter: 0.75, advice: 1, longer: 1.25 };
+const REST_MIN = 60;
+const REST_MIN_BARBELL = 120;
+
+function scaleRest(seconds: number, length: RestLength, heavyBarbell: boolean): number {
+  if (length === 'advice') return seconds;
+  const scaled = Math.round((seconds * REST_SCALE[length]) / 15) * 15;
+  return length === 'shorter' ? Math.max(scaled, heavyBarbell ? Math.min(seconds, REST_MIN_BARBELL) : Math.min(seconds, REST_MIN)) : scaled;
+}
+
+const isHeavyBarbell = (exercise: Exercise | undefined): boolean => !!exercise && exercise.resistance === 'barbell' && COMPOUND.has(exercise.pattern);
+
+function adviceRest(exercise: Exercise | undefined, repsHigh?: number): number {
   if (!exercise) return repsHigh !== undefined && repsHigh <= 8 ? REST_COMPOUND : REST_ISOLATION;
+  if (exercise.pattern === 'calf' && repsHigh !== undefined && repsHigh <= 8) return REST_HEAVY_CALF;
   if (SMALL.has(exercise.pattern)) return REST_SMALL;
   if (!COMPOUND.has(exercise.pattern)) return REST_ISOLATION;
   // Drie minuten alleen voor zwaar werk met de stang (8 herhalingen of minder); bij 10 of meer is
@@ -219,14 +237,59 @@ export function estimatedRest(exercise: Exercise | undefined, repsHigh?: number)
   return repsHigh !== undefined && repsHigh <= 6 ? REST_COMPOUND_LOW_REPS : REST_COMPOUND;
 }
 
+export function estimatedRest(exercise: Exercise | undefined, repsHigh?: number, length: RestLength = 'advice'): number {
+  return scaleRest(adviceRest(exercise, repsHigh), length, isHeavyBarbell(exercise));
+}
+
 // After the last warm-up set the rest is short, not the full rest of a working
 // set: 60 seconds after a single ramp or feel set, 90 after a build-up (the
 // research: 60 to 90 seconds after the set at 80%).
 export const REST_AFTER_WARMUP = 90;
 export const REST_AFTER_RAMP = 60;
 
-export function restFor(exerciseId: string, exercise: Exercise | undefined, repsHigh: number | undefined, own: Record<string, number>): number {
-  return own[exerciseId] ?? estimatedRest(exercise, repsHigh);
+export function restFor(exerciseId: string, exercise: Exercise | undefined, repsHigh: number | undefined, own: Record<string, number>, length: RestLength = 'advice'): number {
+  return own[exerciseId] ?? estimatedRest(exercise, repsHigh, length);
+}
+
+// Wat de rust is na de laatste werkset van een oefening, als er nog een andere oefening open staat. De
+// rust voor de volgende set van dezelfde oefening blijft `ex.restSec`. Je eigen tijd per oefening gaat voor
+// (R6): die van de volgende oefening, anders die van de oefening die je net afrondde. 'Geen timer' geeft
+// undefined. Bij 'Volgens de volgende oefening': die oefening vraagt dezelfde hoofdspier, dan haar werkrust (hoogstens
+// de rust na opwarmen als er opwarmsets komen, want die zijn zelf de overgang); een andere hoofdspier, dan een
+// korte wisselrust van 1:30 na een zware samengestelde oefening en 1:00 na de rest, nooit meer dan haar werkrust.
+export interface RestRule {
+  length: RestLength;
+  switchTo: RestSwitch;
+  own: Record<string, number>;
+}
+
+export const restRuleOf = (s: Pick<ResolvedStrengthSettings, 'restLength' | 'restSwitch' | 'restSeconds'>): RestRule => ({ length: s.restLength, switchTo: s.restSwitch, own: s.restSeconds });
+
+const REST_SWITCH_HEAVY = 90;
+const REST_SWITCH_LIGHT = 60;
+
+export function restAfterLast(workout: WorkoutExercise[], ex: WorkoutExercise, rule: RestRule): number | undefined {
+  const mine = workout.find((e) => e.slot === ex.slot) ?? ex;
+  const work = mine.rows.filter((r) => r.kind === 'work');
+  if (work.length === 0 || work.some((r) => !r.done)) return ex.restSec;
+  const at = workout.findIndex((e) => e.slot === mine.slot);
+  const open = (e: WorkoutExercise) => e.rows.some((r) => !leftAlone(r, warmNow(workout, e)));
+  const next = [...workout.slice(at + 1), ...workout.slice(0, Math.max(at, 0))].find(open);
+  if (!next || next.slot === mine.slot) return ex.restSec;
+  if (rule.switchTo === 'none') return undefined;
+  if (rule.switchTo === 'previous') return ex.restSec;
+  const own = rule.own[next.exerciseId] ?? rule.own[mine.exerciseId];
+  if (own !== undefined) return own;
+  const before = exerciseById(mine.exerciseId);
+  const after = exerciseById(next.exerciseId);
+  const same = !before || !after || after.primary.some((m) => before.primary.includes(m));
+  if (same) {
+    const warmups = next.rows.some((r) => r.kind === 'warmup' && !leftAlone(r, warmNow(workout, next)));
+    return warmups ? Math.min(next.restSec, REST_AFTER_WARMUP) : next.restSec;
+  }
+  const heavy = isHeavyBarbell(before) || mine.restSec >= REST_COMPOUND;
+  const switchRest = scaleRest(heavy ? REST_SWITCH_HEAVY : REST_SWITCH_LIGHT, rule.length, false);
+  return Math.min(switchRest, next.restSec);
 }
 
 // "2:30", "1:00", "45 s".
@@ -364,7 +427,7 @@ export function planExercise(planned: ExercisePrescription, ctx: PlanContext, st
       rows: ctx.light ? lightRows(made.rows, ctx.light) : made.rows,
       ...(last ? { previous: last.sets } : {}),
       trainings: history?.sessions.filter((s) => s.date < ctx.date).length ?? 0,
-      restSec: restFor(exerciseId, exercise, made.hold ? undefined : made.rows[0]?.target.repsHigh, ctx.settings.restSeconds),
+      restSec: restFor(exerciseId, exercise, made.hold ? undefined : made.rows[0]?.target.repsHigh, ctx.settings.restSeconds, ctx.settings.restLength),
       timed: false,
       ...(made.hold ? { hold: true } : {}),
       ...(swapTo ? { swappedFrom: cleanExerciseName(slot.exerciseName) } : {}),
@@ -375,7 +438,7 @@ export function planExercise(planned: ExercisePrescription, ctx: PlanContext, st
   if (base.timedSec !== undefined) {
     const timedRows: WorkoutRow[] = Array.from({ length: setCount }, (_, i) => ({ id: `${slot.id}:s${i}`, kind: 'work', target: base, done: false }));
     const rows = ctx.light ? lightRows(timedRows, ctx.light) : timedRows;
-    return { slot: slot.id, exerciseId, name, known: !!exercise, rows, restSec: restFor(exerciseId, exercise, undefined, ctx.settings.restSeconds), timed: true, ...(swapTo ? { swappedFrom: cleanExerciseName(slot.exerciseName) } : {}) };
+    return { slot: slot.id, exerciseId, name, known: !!exercise, rows, restSec: restFor(exerciseId, exercise, undefined, ctx.settings.restSeconds, ctx.settings.restLength), timed: true, ...(swapTo ? { swappedFrom: cleanExerciseName(slot.exerciseName) } : {}) };
   }
 
   // What warm-up this exercise needs, from what the exercises before it warmed.
@@ -598,7 +661,7 @@ export function planExercise(planned: ExercisePrescription, ctx: PlanContext, st
     ...(rx?.notice ? { notice: rx.notice } : {}),
     ...(last ? { previous: last.sets } : {}),
     trainings: history?.sessions.filter((s) => s.date < ctx.date).length ?? 0,
-    restSec: ctx.settings.restSeconds[exerciseId] ?? programRest ?? restFor(exerciseId, exercise, repsHigh, ctx.settings.restSeconds),
+    restSec: ctx.settings.restSeconds[exerciseId] ?? programRest ?? restFor(exerciseId, exercise, repsHigh, ctx.settings.restSeconds, ctx.settings.restLength),
     timed: false,
     ...(dumbbellTotal ? { dumbbellTotal } : {}),
     // Met vermoeidheid tussen oefeningen rekent "Forge rekent mee" in de training met de bijgestelde kracht
@@ -779,7 +842,13 @@ function workMoments(workout: WorkoutExercise[]): number[] {
 
 // The box above the column: every set of the exercise ticked at once, or all
 // unticked again when every set already was. Rest follows as after one set.
-export function tickAllRows(workout: WorkoutExercise[], slot: string, now: number = Date.now()): TickResult {
+// De rust na een werkset: zonder regel (een oude aanroep) de rust van de oefening, anders met de keuze voor een nieuwe oefening.
+function restResult(next: WorkoutExercise[], ex: WorkoutExercise, rule: RestRule | undefined): TickResult {
+  const restSec = rule ? restAfterLast(next, ex, rule) : ex.restSec;
+  return restSec ? { workout: next, restSec } : { workout: next };
+}
+
+export function tickAllRows(workout: WorkoutExercise[], slot: string, now: number = Date.now(), rule?: RestRule): TickResult {
   const ex = workout.find((e) => e.slot === slot);
   if (!ex || ex.rows.length === 0) return { workout };
   // Een gedempte opwarmset (engine/warmupLater.ts) vinkt alles afvinken niet mee af: laten liggen mag.
@@ -800,10 +869,10 @@ export function tickAllRows(workout: WorkoutExercise[], slot: string, now: numbe
   );
   if (untick) return { workout: next };
   const allDone = workoutLeftAlone(next);
-  return allDone ? { workout: next } : { workout: next, restSec: ex.restSec };
+  return allDone ? { workout: next } : restResult(next, ex, rule);
 }
 
-export function tickRow(workout: WorkoutExercise[], slot: string, rowId: string, now: number = Date.now()): TickResult {
+export function tickRow(workout: WorkoutExercise[], slot: string, rowId: string, now: number = Date.now(), rule?: RestRule): TickResult {
   const ex = workout.find((e) => e.slot === slot);
   const row = ex?.rows.find((r) => r.id === rowId);
   if (!ex || !row) return { workout };
@@ -817,7 +886,7 @@ export function tickRow(workout: WorkoutExercise[], slot: string, rowId: string,
   const allDone = workoutLeftAlone(next);
   const rest = (row.kind === 'work' || lastWarmup) && !allDone;
   if (!rest) return { workout: next };
-  if (row.kind === 'work') return { workout: next, restSec: ex.restSec };
+  if (row.kind === 'work') return restResult(next, ex, rule);
   const single = ex.rows.filter((r) => r.kind === 'warmup').length === 1;
   return { workout: next, restSec: Math.min(ex.restSec, single ? REST_AFTER_RAMP : REST_AFTER_WARMUP) };
 }

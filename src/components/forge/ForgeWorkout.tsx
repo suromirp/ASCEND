@@ -46,6 +46,7 @@ import {
   planExercise,
   planStateBefore,
   progress,
+  restRuleOf,
   tickAllRows,
   tickRow,
   updateRow,
@@ -452,7 +453,7 @@ function ForgeWorkoutInner({
     haptics.tap();
     primeAudio();
     baseRef.current = null;
-    const raw = tickRow(workout, slot, rowId);
+    const raw = tickRow(workout, slot, rowId, Date.now(), restRuleOf(strength));
     // Forge rekent mee: ging de set anders dan gevraagd, dan stelt Forge de volgende open werkset bij.
     // Een houding heeft geen gewicht en geen reserve: Forge rekent daar niet mee.
     const reckoned = raw.workout.map((e) => (e.slot === slot && !e.hold ? reckonAfterTick(e, rowId, reckonCtx) : e));
@@ -544,7 +545,7 @@ function ForgeWorkoutInner({
     clearHints(slot);
     setQuickRir(null);
     setCleanAsk(null);
-    const result = tickAllRows(workout, slot);
+    const result = tickAllRows(workout, slot, Date.now(), restRuleOf(strength));
     setWorkout(result.workout);
     {
       const before = workout.find((e) => e.slot === slot);

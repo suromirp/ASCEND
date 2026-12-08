@@ -654,6 +654,10 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: choiceShort('schatting', forge.estimateUpTo) };
     case 'forge-rust':
       return { checked: forge.restAuto };
+    case 'forge-rusttijd':
+      return { value: choiceShort('rusttijd', forge.restLength) };
+    case 'forge-rust-wissel':
+      return { value: choiceShort('rustWissel', forge.restSwitch) };
     case 'forge-signaal':
       return { value: choiceShort('restsignaal', forge.restAlert) };
     case 'forge-geluid':
