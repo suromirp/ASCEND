@@ -9,6 +9,7 @@ Opdracht eigenaar via hoofdchat (CLAUDE.md, besluit `2026-12-08-hoofdchat-geeft-
 - I-334 na I-332: drempel leert van gewone lopen met marge en Akkoord (`Drempel volgen door de tijd.md`). Opus, Warden, Lookout. Voor lopen en hartslag hoort naspelen bij de poort voor main.
 Hoofdchat 8 dec 21:16, eigenaar: "Ja" op squash van claude/oude-lopen-redenen naar main; eenmalig, na de poorten, geen rechtenregel. Daarna wisselen (199k).
 Hoofdchat 8 dec 23:34, eigenaar: "Ga verder met de backlog"; nieuw I-336 (vinkje bevestigt RPE) en I-335 (onderzoek rusttijd). Volgorde I-336, I-335.
+Eigenaar 8 dec: I-335 rusttijd wordt instelbaar, onderzoek geeft de standaard ("gelijk instellen").
 Open vragen eigenaar (zonder antwoord geldt het advies): bestaande trainingen hernoemen naar Upper/Lower met migratiestap (advies ja); oude lopen niet voor mijlpalen of koppelen (nee); hardEffort-marge (niet nu); I-330 niveau na mijlpaal (nee); I-331 focusTargets weghalen.
 Opruiming: 10 remote takken (claude/krachtblok-fase4, -fase4b, -fase5, -fase6, -fase7, claude/overdracht-fase5, -fase6, -fase7, claude/oordeel-met-marge, claude/oude-lopen-import) staan nog: delete gaf 403 en de classifier weigert. Eigenaar verwijdert zelf of geeft een permissieregel. Ook claude/gym-termen kan weg.
 Niet gecontroleerd: gymtermen niet in beeld bekeken (lange rijen op 360 px), echt toestel, twee tabbladen met echte IndexedDB, schermlezers, naspelen R37a.
