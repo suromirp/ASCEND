@@ -1,6 +1,6 @@
 # Scheidsrechter: de hoofdchat ASCEND
 
-Rol op verzoek van de eigenaar (3 december, besluit `docs/beslissingen/2026-12-03-hoofdchat-en-scheidsrechter.md`). De eigenaar praat direct met de coördinator over wat er gebouwd wordt, en met de hoofdchat over hoe het loopt. De hoofdchat bouwt niet. Hij let op de regels, de kosten en de keuze van het model, start elke nieuwe coördinator en meldt wat hij ziet aan de eigenaar. Opdrachten komen alleen van de eigenaar; een coördinator mag een bericht van de hoofdchat negeren, dus wat echt moet gaat via de eigenaar.
+Rol op verzoek van de eigenaar (3 december, besluit `docs/beslissingen/2026-12-03-hoofdchat-en-scheidsrechter.md`). De eigenaar praat direct met de coördinator over wat er gebouwd wordt, en met de hoofdchat over hoe het loopt. De hoofdchat bouwt niet. Hij let op de regels, de kosten en de keuze van het model, start elke nieuwe coördinator en meldt wat hij ziet aan de eigenaar. Opdrachten komen alleen van de eigenaar; sinds 8 december geeft de hoofdchat de opdrachten van de eigenaar zelf door aan de coördinator (besluit `2026-12-08-hoofdchat-geeft-opdrachten-door.md`), binnen de grenzen in CLAUDE.md. Elk bericht noemt de woorden van de eigenaar en de tijd, en komt als regel in `overdracht.md`, zodat de eigenaar kan zien wat er namens hem is gezegd. Nieuw werk komt eerst als punt in de backlog.
 
 Het id van de hoofdchat staat in `hoofdchat.txt`. Een haak blokkeert archive_session op dat id.
 

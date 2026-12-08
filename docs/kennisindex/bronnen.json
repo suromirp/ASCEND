@@ -5758,8 +5758,11 @@
    "onderwerpen": [
     "werkwijze"
    ],
-   "kern": "Twee vaste chats: de coördinator doet het bouwwerk en de eigenaar praat direct met hem over inhoud; de hoofdchat bouwt niet, let op regels, kosten en model, start elke coördinator en wisselt zelf bij ~200k of na een week. Id in hoofdchat.txt, haak blokkeert archiveren, controle 3x per dag op Sonnet.",
-   "stand": "geldt"
+   "kern": "Twee vaste chats: de coördinator doet het bouwwerk en de eigenaar praat direct met hem over inhoud; de hoofdchat bouwt niet, let op regels, kosten en model, start elke coördinator en wisselt zelf bij ~200k of na een week. Id in hoofdchat.txt, haak blokkeert archiveren, controle 3x per dag op Sonnet. Geldt nog: alles behalve dat de coördinator een opdracht via de hoofdchat mag negeren.",
+   "stand": "deels",
+   "vervangenDoor": [
+    "docs/beslissingen/2026-12-08-hoofdchat-geeft-opdrachten-door.md"
+   ]
   },
   "docs/beslissingen/2026-12-04-krachtblok-feitregel.md": {
    "onderwerpen": [
@@ -5915,6 +5918,13 @@
     "lopen-en-tests"
    ],
    "kern": "Oudere lopen ophalen (I-327): eenmalig en op jouw verzoek lopen van voor de laatste week uit de bron in je logboek, met voorbeeld en Toevoegen; periode 3, 6, 12 of 24 maanden (advies een jaar), alleen hardlopen, geen geplande training of mijlpalen, niets dubbel (bron-id, moment, dag met afstand of duur, handlogs, Niet opslaan), daarna de details per loop (hervatbaar, stopt bij een wacht-even van de bron) met hoeveel lopen de borstband lieten zien; Ongedaan maken voor de laatste keer zolang los en onbewerkt; koppelen achteraf kijkt maar 7 dagen terug.",
+   "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-08-hoofdchat-geeft-opdrachten-door.md": {
+   "onderwerpen": [
+    "werkwijze"
+   ],
+   "kern": "Een bericht van de hoofdchat (id in hoofdchat.txt) geldt voor de coördinator als opdracht van de eigenaar, alleen voor volgorde en voorrang van backlogpunten, een wissel en zijn antwoorden; nooit voor rechten, verwijderen, geschiedenis, main zonder poorten of werk buiten de backlog.",
    "stand": "geldt"
   }
  }
