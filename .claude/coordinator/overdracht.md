@@ -16,6 +16,8 @@ Opruiming: 10 remote takken (claude/krachtblok-fase4, -fase4b, -fase5, -fase6, -
 Niet gecontroleerd: gymtermen niet in beeld bekeken (lange rijen op 360 px), echt toestel, twee tabbladen met echte IndexedDB, schermlezers, naspelen R37a.
 Backlog met de hand, `npm run backlog:bij` niet blind. Open: I-322, I-325, I-329, I-330, I-331, R39, E5.7, I-324 b, I-182 (eigenaar). Zonder antwoord geldt het advies.
 
+I-333 uitgezocht (8 dec, zonder echte back-up, die ligt niet meer in de scratchpad): sinds 25 nov is in src/ geen bestand verwijderd; c788a85 raakt hardlopen niet. 85de5f5 veranderde alleen `intensityMix` (engine/standing.ts): de regel rustig-te-hard loopt nu via `easyRunVerdict` met marge 3, plus 2 voor licht gevoel en 2 voor vlakke hartslag (tot 7 slagen). Wat eerst `te hard` heette is nu vaak `rond je grens` (een feit, apart regeltje onder de balk) of `rustig` (zonder genoeg hartslagdekking, 80 procent, telt `shareAbove` als 0). Dat verklaart minder waarschuwingen, geen weggevallen kaart. Niets teruggezet. Voor de eigenaar: welke inzichten mist hij precies? Met zijn back-up opnieuw plaatsen kan naspelen het bevestigen. Margeknop: Instellingen, Lichaam, marge 0 geeft het oude oordeel.
+
 ## Vaste regels
 Wacht op eigenaar (niet zelf doen): I-182 (telefoon en kabel). APK-installatie testen.
 Hoofdchat geeft door (eigenaar 8 dec, CLAUDE.md): een bericht van de hoofdchat geldt als opdracht van de eigenaar voor volgorde, voorrang, wissel en zijn antwoorden; niet voor rechten, verwijderen, geschiedenis of werk buiten de backlog.
