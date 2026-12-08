@@ -9,9 +9,12 @@
 // - Liever niet aan het blokeinde: eerst het blok (vers gelezen, alleen einde, lengte en updatedAt), dan in één
 //   transactie de dag in `lightAsked` en, als er een niveauvoorstel was, de dag in `levelAsked`.
 // - Het losse voorstel voor een lichte week: één rij erbij, of de dag van Liever niet.
+// - Rustig terug beginnen (fase 6): de weken als rijen met `from: 'pauze'`, of de dag van je laatste krachtlog in
+//   `restartAsked`; Stoppen zet `undoneAt` op de resterende weken. Allemaal via `writeLightChange`.
 
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import { blockEndDeclined, blockEndModel, lightDeclined } from '../engine/blockEnd';
+import { restartDeclined, type RestartDue } from '../engine/restartAfterBreak';
 import { acceptLevelProposal, declineLevelProposal, type LevelProposal } from '../engine/strengthLevel';
 import type { StrengthSettings } from '../engine/strengthSettings';
 import { withTimeout } from '../utils/withTimeout';
@@ -53,19 +56,22 @@ export function writeForgePlanChange(change: ModelChange, update: SettingsUpdate
 }
 
 // Akkoord aan het blokeinde, als functie op de vers gelezen instellingen (voor acceptKrachtblok).
-export function blockEndAcceptChange(args: { oldId: string; newId: string; light: boolean; today: string; now: string; level?: LevelProposal }): ModelChange {
-  const { oldId, newId, light, today, now, level } = args;
+// Met `restart` is de schakelaar Begin rustig terug (R45).
+export function blockEndAcceptChange(args: { oldId: string; newId: string; light: boolean; today: string; now: string; level?: LevelProposal; restart?: Pick<RestartDue, 'weekStart' | 'weeks' | 'blockId' | 'lastDate'> }): ModelChange {
+  const { oldId, newId, light, today, now, level, restart } = args;
   return (fresh) => {
-    const after = blockEndModel({ model: fresh, oldId, newId, light, today, now });
+    const after = blockEndModel({ model: fresh, oldId, newId, light, today, now, ...(restart ? { restart } : {}) });
     if (!level) return after;
     return levelOnly(after, acceptLevelProposal(after, level, today), now) ?? after;
   };
 }
 
-// Liever niet aan het blokeinde: de dag in lightAsked en, met een niveauvoorstel, ook dat voorstel afgewezen.
-export function blockEndDeclineChange(args: { blockId: string; today: string; level?: LevelProposal }): ModelChange {
+// Liever niet aan het blokeinde: de dag in lightAsked en, met een niveauvoorstel, ook dat voorstel afgewezen. Stond
+// Rustig terug in het blad, dan ook die pauze (`restartAsked`), zodat hij niet meteen als los blad terugkomt.
+export function blockEndDeclineChange(args: { blockId: string; today: string; level?: LevelProposal; restart?: Pick<RestartDue, 'blockId' | 'lastDate'> }): ModelChange {
   return (fresh) => {
-    const after = lightDeclined(fresh, args.blockId, args.today);
+    const light = lightDeclined(fresh, args.blockId, args.today);
+    const after = args.restart ? restartDeclined(light, args.restart) : light;
     return args.level ? declineLevelProposal(after, args.level, args.today) : after;
   };
 }

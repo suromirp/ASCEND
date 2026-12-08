@@ -257,7 +257,9 @@ type ForgeSlimFields = Pick<StrengthSettings, (typeof FORGE_SLIM_KEYS)[number]> 
 // Krachtblok-wizard fase 5 (ontwerp 6.5 en 7.2): ook de drie keuzes van de lichte week, en in forgePlan per blok de
 // rijen `lightWeeks` en de dag `lightAsked`. Een oude back-up zonder die velden blijft gelijk (gedrag van nu); een
 // kapotte rij van lightWeeks valt weg en telt per rij (R41).
-export const FORGE_SLIM_KEYS = ['forgeMode', 'strengthAim', 'forgeWhenStuck', 'focusPlaces', 'setsPerSession', 'spareLegs', 'fewerPlacesWhenRunning', 'repsFollowAim', 'lightWeek', 'lightWeekMax', 'lightWeekSets'] as const;
+// Fase 6: ook de twee keuzes van Minder sets na een pauze, en in forgePlan per blok de dag `restartAsked`. Optioneel,
+// dus geen stap in migrations.ts: een oude back-up zonder die velden geeft het advies.
+export const FORGE_SLIM_KEYS = ['forgeMode', 'strengthAim', 'forgeWhenStuck', 'focusPlaces', 'setsPerSession', 'spareLegs', 'fewerPlacesWhenRunning', 'repsFollowAim', 'lightWeek', 'lightWeekMax', 'lightWeekSets', 'restartAfterBreak', 'restartDays'] as const;
 // Alle velden die migrateForgeSlim schoonmaakt, voor backupClean.ts.
 export const FORGE_SLIM_FIELDS = [...FORGE_SLIM_KEYS, 'forgePlan', 'budgetChanges', 'levelHistory', 'levelAsked', 'levelMode'] as const;
 export function migrateForgeSlim(raw: unknown): { value: ForgeSlimFields; skipped: number } {

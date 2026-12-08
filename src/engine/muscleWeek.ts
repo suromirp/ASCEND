@@ -4,7 +4,7 @@
 // (budgetLine, legsForRunLoad); dit bestand rekent zelf niets uit wat daar al staat en leest alleen.
 // Alle zinnen van het blad staan hier als functies, zodat de tests ze letterlijk kunnen vergelijken.
 
-import { LIGHT_MUSCLE_LINE } from './lightWeek';
+import { LIGHT_MUSCLE_LINE, RESTART_MUSCLE_LINE } from './lightWeek';
 import { MUSCLE_GROUPS, MUSCLE_LABEL, type MuscleGroup } from '../models/exercise';
 import { addDays, isoWeekday, mondayOfWeek, weekDates } from '../utils/dates';
 import { BUDGET_ADVICE, TARGET_MUSCLES, budgetLine, legsForRunLoad, type Budget } from './muscleBudget';
@@ -306,7 +306,8 @@ const noTargets = (rows: readonly MuscleWeekRow[]): boolean => rows.length === 0
 
 // `fresh`: er is nog nooit een krachtlog geweest.
 // `lightFactor`: de week is een lichte week; de doelen gaan met dezelfde factor omlaag als de sets in Forge.
-export function weekPerMuscle(args: { today: string; weekStart: string; days: readonly WeekDayIn[]; targets: Budget; selectedId?: string; unknownSets?: number; unknownName?: string; fresh?: boolean; lightFactor?: number }): MuscleWeekView {
+// `lightRestart`: die week is Rustig terug beginnen (fase 6), met een eigen regel.
+export function weekPerMuscle(args: { today: string; weekStart: string; days: readonly WeekDayIn[]; targets: Budget; selectedId?: string; unknownSets?: number; unknownName?: string; fresh?: boolean; lightFactor?: number; lightRestart?: boolean }): MuscleWeekView {
   const { today, weekStart } = args;
   const trainings = placeTrainings(args.days, today);
   const next = weekStart > mondayOfWeek(today);
@@ -413,7 +414,7 @@ export function weekPerMuscle(args: { today: string; weekStart: string; days: re
     legDays,
     unknownSets: args.unknownSets ?? 0,
     ...(args.unknownName ? { unknownName: args.unknownName } : {}),
-    ...(light ? { lightNote: LIGHT_MUSCLE_LINE } : {}),
+    ...(light ? { lightNote: args.lightRestart ? RESTART_MUSCLE_LINE : LIGHT_MUSCLE_LINE } : {}),
   };
 }
 

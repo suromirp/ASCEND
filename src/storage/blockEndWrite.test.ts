@@ -149,3 +149,21 @@ describe('Liever niet aan het blokeinde', () => {
     expect(put).toHaveLength(1);
   });
 });
+
+// Fase 6: Rustig terug in het blad aan het blokeinde (R45).
+describe('Rustig terug aan het blokeinde', () => {
+  const restart = { blockId: 'strength_old', lastDate: '2026-10-26', weekStart: '2026-12-07', weeks: [0.5, 0.75] };
+
+  it('Akkoord met de schakelaar aan: de weken uit de pauze in het nieuwe blok, bij wat er vers staat', () => {
+    const fresh: StrengthSettings = { forgeMode: 'slim', forgePlan: { other: { lightAsked: '2026-11-01' } } };
+    const after = blockEndAcceptChange({ oldId: 'strength_old', newId: 'strength_new', light: true, today: '2026-12-07', now: AT, restart })(fresh);
+    expect(after.forgeMode).toBe('slim');
+    expect(after.forgePlan?.other).toEqual({ lightAsked: '2026-11-01' });
+    expect(after.forgePlan?.strength_new?.lightWeeks?.map((r) => [r.weekStart, r.setsFactor, r.from])).toEqual([['2026-12-07', 0.5, 'pauze'], ['2026-12-14', 0.75, 'pauze']]);
+  });
+
+  it('Liever niet: de dag van het blokeinde en de pauze beantwoord', () => {
+    const after = blockEndDeclineChange({ blockId: 'strength_old', today: '2026-12-07', restart })(undefined);
+    expect(after.forgePlan?.strength_old).toEqual({ lightAsked: '2026-12-07', restartAsked: '2026-10-26' });
+  });
+});

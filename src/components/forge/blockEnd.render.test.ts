@@ -67,4 +67,34 @@ describe('het blad Je blok is klaar', () => {
     expect(html).not.toContain('Zelf samenstellen');
     expect(html).not.toContain('je blok loopt');
   });
+
+  // Fase 6, nagemaakte pauze van zes weken en een krachttraining morgen.
+  const pause = {
+    logs: [{ id: 'l-oud', templateId: 'tpl_upper_a', type: 'strength', completedDate: '2026-10-26', completedAt: '2026-10-26T10:00:00.000Z', variant: 'full', durationMinutes: 60 }] as unknown as BlockEndInput['logs'],
+    planned: [{ id: 'p-next', templateId: 'tpl_upper_a', scheduledDate: '2026-12-08', status: 'planned' }] as unknown as NonNullable<BlockEndInput['planned']>,
+    slotsFor: () => [{ id: 's1', exerciseName: 'Squat', sets: 4, reps: '5-8' }] as unknown as ReturnType<NonNullable<BlockEndInput['slotsFor']>>,
+  };
+
+  it('Rustig terug beginnen: de pauze, het plan, het voorbeeld, het gewicht, en Liever niet', () => {
+    const running = { ...block, plannedBlockWeeks: 17, plannedEndDate: '2027-01-31' };
+    const html = render({ strategies: [running], ...pause });
+    const order = ['Kracht', 'Rustig terug beginnen', 'Je laatste krachttraining was 6 weken geleden.', 'Deze week: de helft van je sets.', 'Squat: 2 sets in plaats van 4.', 'Je gewicht begint 5% lichter', 'Je niveau en je mijlpalen blijven zoals ze zijn.', 'Liever niet', 'Akkoord', 'Liever niet: je traint meteen met al je sets.'];
+    let at = -1;
+    for (const text of order) {
+      const i = html.indexOf(text, at + 1);
+      expect(i, text).toBeGreaterThan(at);
+      at = i;
+    }
+    expect(html).not.toContain('role="switch"');
+    expect(html).not.toContain('Zelf samenstellen');
+  });
+
+  it('R45: aan het blokeinde na een pauze heet de schakelaar Begin rustig terug', () => {
+    const html = render(pause);
+    expect(html).toContain('Je blok is klaar');
+    expect(html).toContain('Begin rustig terug');
+    expect(html).not.toContain('Begin met een lichte week');
+    expect(html).toContain('Je laatste krachttraining was 6 weken geleden.');
+    expect(html).toContain('Squat: 2 sets in plaats van 4.');
+  });
 });
