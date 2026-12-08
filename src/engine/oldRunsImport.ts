@@ -243,17 +243,17 @@ const runs = (n: number) => `${n} ${n === 1 ? 'loop' : 'lopen'}`;
 // op zei, staat al in de zin over wat er was (`already`) en komt hier niet nog eens.
 export function oldRunsReasonsLine(reasons: OldRunsReasons): string {
   const parts: [number, string][] = [
-    [reasons.notRun, 'geen hardloop'],
+    [reasons.notRun, 'van een andere sport'],
     [reasons.outOfPeriod, 'buiten de periode'],
-    [reasons.hike, 'in wandeltempo'],
+    [reasons.hike, 'als wandeling herkend'],
     [reasons.noTemplate, 'zonder passende training'],
     [reasons.noStart, 'zonder starttijd bij de bron'],
-    [reasons.unusable, 'zonder id of duur, of verwijderd'],
+    [reasons.unusable, 'onbruikbaar bij de bron'],
     [reasons.sourceDuplicate, 'dubbel bij de bron'],
   ];
   const shown = parts.filter(([n]) => n > 0).map(([n, why]) => `${n} ${why}`);
-  if (shown.length === 0) return reasons.gave !== undefined && reasons.gave > 0 ? ` intervals.icu gaf ${reasons.gave} ${reasons.gave === 1 ? 'activiteit' : 'activiteiten'}.` : '';
-  const gave = reasons.gave !== undefined ? `intervals.icu gaf ${reasons.gave} ${reasons.gave === 1 ? 'activiteit' : 'activiteiten'}. ` : '';
+  if (shown.length === 0) return reasons.gave !== undefined && reasons.gave > 0 ? ` De bron gaf ${reasons.gave} ${reasons.gave === 1 ? 'activiteit' : 'activiteiten'}.` : '';
+  const gave = reasons.gave !== undefined ? `De bron gaf ${reasons.gave} ${reasons.gave === 1 ? 'activiteit' : 'activiteiten'}. ` : '';
   return ` ${gave}Niet meegeteld: ${shown.join(', ')}.`;
 }
 

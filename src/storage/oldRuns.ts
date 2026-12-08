@@ -52,7 +52,11 @@ export async function lookForOldRuns(options: LookOptions = {}): Promise<OldRuns
     const today = options.today ?? todayISO();
     const { from, to } = oldRunsRange(today, resolveOldRunsMonths(options.months ?? settings.oldRunsMonths));
     const adapter = createIntervalsIcuAdapter(connection, { fetchImpl: options.fetchImpl });
-    const counted = await adapter.fetchExternalActivitiesCounted!({ from, to: addDays(to, 1) });
+    const range = { from, to: addDays(to, 1) };
+    // Zonder telling van de adapter blijft de zin met redenen zonder het getal van de bron.
+    const counted = adapter.fetchExternalActivitiesCounted
+      ? await adapter.fetchExternalActivitiesCounted(range)
+      : { activities: await adapter.fetchExternalActivities!(range), dropped: undefined };
     const activities = filterActivityDetails(counted.activities, state.use);
     const [logs, templates] = await Promise.all([SessionLogsRepo.getAll(), SessionTemplatesRepo.getAll()]);
     // Dezelfde toets als de kaart Van je horloge (components/WatchActivityCard.tsx): wandeltempo valt weg, een

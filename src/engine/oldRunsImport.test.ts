@@ -306,8 +306,8 @@ describe('waarom lopen niet meetellen (I-332)', () => {
 
   it('zegt in de zin hoeveel de bron gaf en waarom de rest niet meetelt, alleen met een getal', () => {
     const line = oldRunsPreviewLine(p);
-    expect(line).toContain('intervals.icu gaf 10 activiteiten. Niet meegeteld:');
-    expect(line).toContain('2 geen hardloop');
+    expect(line).toContain('De bron gaf 10 activiteiten. Niet meegeteld:');
+    expect(line).toContain('2 van een andere sport');
     expect(line).toContain('1 buiten de periode');
     expect(line).toContain('2 zonder starttijd bij de bron');
     expect(line).not.toContain('dubbel bij de bron');
@@ -317,5 +317,14 @@ describe('waarom lopen niet meetellen (I-332)', () => {
   it('zegt niets extra als alles meetelde en de bron niet telde', () => {
     expect(oldRunsPreviewLine(plan([run()]))).not.toContain('Niet meegeteld');
     expect(oldRunsReasonsLine({ ...plan([]).reasons, gave: undefined })).toBe('');
+  });
+
+  it('telt een dubbele binnen de periode en een loop zonder template', () => {
+    const twice = plan([run({ externalId: 'test:a' }), run({ externalId: 'test:a' })]);
+    expect(twice.reasons.sourceDuplicate).toBe(1);
+    expect(twice.add).toHaveLength(1);
+    const none = planOldRuns({ activities: [run()], logs: [], templates: [], ...range, fit: { kindCheck: true }, wantsDetail: wants });
+    expect(none.reasons.noTemplate).toBe(1);
+    expect(none.add).toHaveLength(0);
   });
 });
