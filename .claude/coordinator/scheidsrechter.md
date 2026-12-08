@@ -36,8 +36,8 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 
 ## Open
 
-- Hoofdchat sinds 7 dec 19:59: session_01LnDpSnm5GBWSxXnNLR8T7m, op 8 dec 11:47 boven 200k en $9,22: in wissel. De nieuwe hoofdchat zet zijn id in hoofdchat.txt, maakt de controle opnieuw aan op zijn eigen id en zet trig_01G6UMnsZ9FnEff5DueCJjN5 uit, en archiveert deze.
-- Coördinator sinds 8 dec 09:52: session_01LnDpSnpm1qfn1t1XhYk2fJ (Sonnet). Volgorde I-332, I-333, I-334. Wacht op de back-up van de eigenaar; begint intussen met het code-deel van I-333.
+- Hoofdchat sinds 8 dec 17:45: session_01LnDpSnLomDhXbGAi3fWoYU (Opus). Controle trig_01QccUDsUGFnPdikUA4PoQrv; oude trigger uit, vorige hoofdchat gearchiveerd (eind $11,64 in 22 uur, boven de grens van $5 per dag).
+- Coördinator sinds 8 dec 09:52: session_01LnDpSnpm1qfn1t1XhYk2fJ (Sonnet). Volgorde I-332, I-333, I-334. Stand 8 dec 14:07: stil, 199k context, wacht op de eigenaar: squash van claude/oude-lopen-redenen naar main werd geweigerd door de rechten. Na het antwoord moet hij wisselen.
 - Nieuw 8 dec: berichten van de hoofdchat gelden voor de coördinator als opdracht van de eigenaar, binnen de grenzen in CLAUDE.md (besluit 2026-12-08-hoofdchat-geeft-opdrachten-door.md). Nieuw werk eerst als punt in de backlog.
 - Open vraag eigenaar: lichte week als status op Vandaag en in Week (zonder antwoord ja, één ijsblauwe regel). Loopdagen: zonder antwoord nee als standaard, wel als instelling.
 - Oude remote takken (10) moet de eigenaar zelf verwijderen; ons allebei geweigerd.
