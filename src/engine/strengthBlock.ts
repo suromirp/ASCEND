@@ -11,7 +11,7 @@ import { addDays, daysBetween } from '../utils/dates';
 import { FOCUS_LABEL, FOCUS_ORDER, focusBlock, groupOfFocus, type FocusGroupId } from './focusAdvice';
 import { capForTemplate, resolveTimeCap } from './forgeTimeCap';
 import { activeStrengthStrategy } from './strengthProgram';
-import { FORGE_MODE_ADVICE, STRENGTH_AIM_ADVICE, normalizeStrengthSettings, type ForgeMode, type StrengthAim } from './strengthSettings';
+import { FOCUS_LEVEL_GROUPS, FORGE_MODE_ADVICE, STRENGTH_AIM_ADVICE, normalizeStrengthSettings, type FocusLevelGroup, type ForgeMode, type StrengthAim } from './strengthSettings';
 
 const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 
@@ -41,6 +41,9 @@ export interface StrengthBlockView {
   aim: StrengthAim;
   mode: ForgeMode;
   focus?: StrengthBlockFocus;
+  // De nadruk in woorden, "Meer: rug en armen. Onderhouden: borst." Alleen met niveaus en zolang de nadruk loopt;
+  // Normaal staat er niet bij. Het blad toont hem, het kiezen gaat via de Krachtblok-pagina.
+  emphasisLine?: string;
   // De week van het blok (1 is de eerste) en de lengte; `weeks` ontbreekt bij een open blok.
   week?: number;
   weeks?: number;
@@ -60,8 +63,9 @@ export interface StrengthBlockView {
 export const MODE_NO_CAP_LINE = 'Je hebt geen tijdsgrens. Forge kort nu niets in.';
 export const MODE_VAST_LINE = 'Eerst gaan sets van bijwerk en extra weg. De kern blijft.';
 export const MODE_SLIM_LINE = 'Eerst gaan sets weg bij spieren die deze week al genoeg kregen.';
-// Het doel geldt bij Slim en Vast (Krachtblok-wizard 5.1); de focus kort alleen bij Slim in.
-export const AIM_FOCUS_VAST_LINE = 'Focus telt alleen bij Slim.';
+
+// De woorden van de groepen op het scherm (de romp heet hier romp, zoals in de wizard).
+const EMPHASIS_WORD: Record<FocusLevelGroup, string> = { rug: 'rug', borst: 'borst', schouders: 'schouders', armen: 'armen', benen: 'benen', bil: 'bil', kuit: 'kuit', romp: 'romp' };
 
 // "rug", "rug en armen", "rug, armen en kuit".
 function listOf(words: readonly string[]): string {
@@ -114,12 +118,21 @@ export function strengthBlockView(args: {
   const storedFocus = stored.forgePlan?.[strategy.id]?.focus;
   const block = focusBlock({ focus: storedFocus ? { muscles: storedFocus.muscles, from: storedFocus.from } : undefined, date: args.today });
   let focus: StrengthBlockFocus | undefined;
+  let emphasisLine: string | undefined;
   if ((block.state === 'loopt' || block.state === 'bijna_klaar') && storedFocus && block.endsOn) {
     // Met niveaus (E1.12): de groepen op Meer, in de vaste volgorde. Zonder: de oude focus van één groep, onveranderd.
     const more = storedFocus.levels ? FOCUS_ORDER.filter((g) => storedFocus.levels?.[g] === 'meer') : [];
     const group = more.length === 1 ? more[0] : more.length === 0 ? groupOfFocus(storedFocus.muscles) : undefined;
     const label = more.length > 0 ? listOf(more.map((g) => FOCUS_LABEL[g].toLowerCase())) : group ? FOCUS_LABEL[group].toLowerCase() : 'eigen spieren';
     focus = { ...(group ? { group } : {}), label, week: block.week, weeks: block.weeks, endsOn: block.endsOn };
+  }
+  if ((block.state === 'loopt' || block.state === 'bijna_klaar') && storedFocus?.levels) {
+    const levels = storedFocus.levels;
+    const named = (level: string) => FOCUS_LEVEL_GROUPS.filter((g) => levels[g] === level).map((g) => EMPHASIS_WORD[g]);
+    const more = named('meer');
+    const keep = named('onderhouden');
+    const text = [more.length > 0 ? `Meer: ${listOf(more)}.` : '', keep.length > 0 ? `Onderhouden: ${listOf(keep)}.` : ''].filter(Boolean).join(' ');
+    emphasisLine = text || undefined;
   }
 
   const parts: string[] = [];
@@ -137,6 +150,7 @@ export function strengthBlockView(args: {
     aim,
     mode,
     ...(focus ? { focus } : {}),
+    ...(emphasisLine ? { emphasisLine } : {}),
     ...(week ? { week } : {}),
     ...(weeks ? { weeks } : {}),
     ...(endDate ? { endDate } : {}),

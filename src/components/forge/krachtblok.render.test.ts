@@ -48,39 +48,37 @@ const html = (node: ReactNode) => renderToStaticMarkup(node as never);
 const main = (w: ReturnType<typeof world>) => { app.value = w; return html(createElement(MemoryRouter, null, createElement(KrachtblokSheet, { onClose: () => undefined }))); };
 
 describe('het hoofdblad', () => {
-  it('16. een voorbij blok heet Nieuw blok en een lopend blok Trainingen', () => {
+  it('16. een voorbij blok heet Nieuw blok en een lopend blok Krachtblok aanpassen', () => {
     expect(main(world([strategy(OVER)]))).toContain('Nieuw blok');
     const lopend = main(world([strategy()]));
-    expect(lopend).toContain('Trainingen');
+    expect(lopend).toContain('Krachtblok aanpassen');
+    expect(lopend).not.toContain('Nieuw blok');
     expect(lopend).toContain('3 keer per week, blok tot 28 december');
     expect(lopend).not.toContain('week 6 van 8');
   });
 
-  it('17. Vast: de rij Doel staat er (het doel geldt ook bij Vast, Krachtblok-wizard 5.1), zonder focus geen regel', () => {
-    // Was: geen rij Doel en de regel "Doel en focus tellen alleen bij Slim."
-    const out = main(world([strategy()]));
-    expect(out).toContain('Als je training te lang is');
-    expect(out).toContain('>Doel<');
-    expect(out).not.toContain('Focus telt alleen bij Slim.');
-    expect(out).not.toContain('>Focus<');
-  });
-
-  it('17. Slim: de rij Doel en de rij Focus', () => {
+  it('17. fase 7: Doel en nadruk staan als feit, zonder rijen die naar een stap gaan', () => {
     const out = main(world([strategy()], { forgeMode: 'slim', strengthAim: 'kracht' }));
-    expect(out).toContain('>Doel<');
-    // Krachtblok-wizard E1.1: het label van 'kracht' is nu Maximale kracht.
-    expect(out).toContain('>Maximale kracht<');
-    expect(out).toContain('>Focus<');
+    expect(out).toContain('Doel: Maximale kracht');
+    expect(out).not.toContain('>Doel<');
+    expect(out).not.toContain('>Focus<');
+    expect(out).not.toContain('>Trainingen<');
     expect(out).not.toContain('Focus telt alleen bij Slim.');
+    expect(out).not.toContain('Nadruk op een spiergroep kies je');
   });
 
-  it('17. Vast met een opgeslagen focus: de rij Focus staat er wel', () => {
-    const model = { forgePlan: { s1: { focus: { muscles: ['lats', 'upper_back', 'rear_delts'], from: '2026-12-01' } } } };
+  it('17. met niveaus staat de nadruk in woorden, ook bij Vast', () => {
+    const model = { forgePlan: { s1: { focus: { muscles: ['lats', 'upper_back', 'rear_delts', 'biceps', 'triceps'], from: '2026-12-01', levels: { rug: 'meer', armen: 'meer', borst: 'onderhouden' } } } } };
     const out = main(world([strategy()], model));
-    expect(out).toContain('>Focus<');
-    // Was: geen rij Doel. Nu staat Doel er altijd, en de regel zegt dat de focus alleen bij Slim telt.
-    expect(out).toContain('>Doel<');
-    expect(out).toContain('Focus telt alleen bij Slim.');
+    expect(out).toContain('Meer: rug en armen. Onderhouden: borst.');
+    expect(out).toContain('focus rug en armen');
+  });
+
+  it('een bergdoel dat je net afsloot, bij Sterk voor de berg: de regel, en niets anders verandert', () => {
+    const goal = { id: 'g1', name: 'Huttentocht', status: 'completed', kind: 'trek_hut', targetDate: '2026-11-20', requirements: [], closing: { outcome: 'done', next: 'stop', closedAt: '2026-12-01T08:00:00.000Z' } };
+    const w = { ...world([strategy()], { strengthAim: 'lopen_bergen' }) as ReturnType<typeof world> & { trainingGoals?: unknown[] }, trainingGoals: [goal] };
+    expect(main(w as never)).toContain('Je bergdoel is afgesloten. Past je Krachtblok nog?');
+    expect(main({ ...w, trainingGoals: [] } as never)).not.toContain('Je bergdoel is afgesloten');
   });
 
   it('zonder tijdsgrens zegt de regel onder Slim of vast het eerlijk', () => {
@@ -105,10 +103,9 @@ describe('opslaan', () => {
 });
 
 describe('het blad slaat niets stil op naast de Krachtblok-pagina (Warden 4, Pathfinder 3)', () => {
-  it('Doel, Trainingen, Nieuw blok en Focus gaan naar hun stap; alleen Slim of vast is een instelling hier', () => {
-    expect(sheetSrc).toContain("go('doel')");
-    expect(sheetSrc).toContain("go('trainingen')");
-    expect(sheetSrc).toContain("go('nadruk')");
+  it('alleen de rij Krachtblok aanpassen gaat naar de pagina; alleen Slim of vast is een instelling hier', () => {
+    expect(sheetSrc).toContain('go(FIRST_STEP)');
+    expect(sheetSrc).not.toMatch(/go\('(doel|trainingen|nadruk)'\)/);
     // Geen eigen opslag van doel, focus of trainingen: geen strengthAim, geen forgePlan, geen activate.
     expect(sheetSrc).not.toMatch(/strengthAim:|forgePlan|activateStrengthProgram|saveBlock/);
     expect(sheetSrc.match(/saveModel\(\{/g)).toEqual(['saveModel({']);
