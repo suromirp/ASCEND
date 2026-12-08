@@ -36,6 +36,7 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 
 ## Open
 
+- Eigenaar 8 dec 23:40: keuzes in de app niet meer vragen, advies kiezen en instelbaar maken. Vraag hem alleen nog wat niet onder die regel valt (rechten, main, kosten, doelen).
 - Hoofdchat sinds 8 dec 17:45: session_01LnDpSnLomDhXbGAi3fWoYU (Opus). Controle trig_01QccUDsUGFnPdikUA4PoQrv; oude trigger uit, vorige hoofdchat gearchiveerd (eind $11,64 in 22 uur, boven de grens van $5 per dag).
 - Coördinator sinds 8 dec 21:37: session_01LnDpSnE2DT12FryS3mii2z (Sonnet, start op tak claude/overdracht-naspelen-wacht). Vorige gearchiveerd ($4,85). I-332 klaar en groen maar de squash naar main is twee keer geweigerd door de rechtencontrole, ook na akkoord van de eigenaar: hij pusht zelf of keurt het goed in de coördinatorchat. De hoofdchat omzeilt dat niet.
 - Nieuw 8 dec: berichten van de hoofdchat gelden voor de coördinator als opdracht van de eigenaar, binnen de grenzen in CLAUDE.md (besluit 2026-12-08-hoofdchat-geeft-opdrachten-door.md). Nieuw werk eerst als punt in de backlog.
