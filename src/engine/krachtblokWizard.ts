@@ -139,7 +139,7 @@ export function startNotes(initial: WizardConcept, next: KrachtblokDraft): strin
   return layoutNotes(initial.notes);
 }
 
-export const UPPER_HEAVY_GONE_LINE ='Bij 4 keer staat nu Boven en onder klaar. De dag zonder benen van je blok kiest Automatisch nu niet.';
+export const UPPER_HEAVY_GONE_LINE ='Bij 4 keer staat nu Upper/lower klaar. De dag zonder benen van je blok kiest Automatisch nu niet.';
 
 function averageMinutes(strategy: StrengthProgramStrategy | undefined, templates: readonly Pick<SessionTemplate, 'id' | 'durationVariants'>[]): number | undefined {
   if (!strategy) return undefined;
@@ -270,18 +270,18 @@ export const runLoadLine = (runs: readonly RunDay[], days: number): string | und
 
 const LAYOUT_TITLE: Record<BlockLayout, (days: number) => string> = {
   auto: () => 'Automatisch',
-  full_body: (n) => `Heel lichaam, ${n} keer`,
-  upper_lower: (n) => (n >= 5 ? 'Boven en onder, 2 keer, plus een dag zonder benen' : 'Boven en onder, 2 keer'),
-  upper_lower_upper: () => 'Boven, onder, boven',
-  upper_heavy: () => 'Boven, onder, boven, zonder benen',
+  full_body: (n) => `Full body, ${n} keer`,
+  upper_lower: (n) => (n >= 5 ? 'Upper/lower, 2 keer, plus een dag zonder benen' : 'Upper/lower, 2 keer'),
+  upper_lower_upper: () => 'Upper, lower, upper',
+  upper_heavy: () => 'Upper, lower, upper, zonder benen',
 };
 // De uitkomst in gewone woorden, voor de zin "Nu: ..." onder Automatisch.
 const LAYOUT_NOW: Record<BlockLayout, (days: number) => string> = {
   auto: () => '',
-  full_body: (n) => `heel lichaam, ${n} keer`,
-  upper_lower: (n) => (n >= 5 ? 'boven en onder, plus een dag zonder benen' : 'boven en onder, 2 keer'),
-  upper_lower_upper: () => 'boven, onder, boven',
-  upper_heavy: () => 'boven, onder, boven, zonder benen',
+  full_body: (n) => `full body, ${n} keer`,
+  upper_lower: (n) => (n >= 5 ? 'upper/lower, plus een dag zonder benen' : 'upper/lower, 2 keer'),
+  upper_lower_upper: () => 'upper, lower, upper',
+  upper_heavy: () => 'upper, lower, upper, zonder benen',
 };
 
 export interface LayoutRow {
