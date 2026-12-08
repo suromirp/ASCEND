@@ -839,3 +839,4 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-07 | Sherpa Krachtblok-wizard fase 6 (Rustig terug beginnen) | Sherpa | opus | onbekend, ca. 120 tools | | tak claude/krachtblok-fase6; alleen minder sets, geen gewicht; 8.4 niveau na mijlpaal niet gebouwd |
 | 2026-12-07 | Sherpa I-327 oudere lopen ophalen (met herstelronde), Warden, Lookout | Sherpa | opus | ca. 350k, ca. 300 tools | | main 85de5f59; naspelen met echte back-up niet gedaan |
 | 2026-12-07 | Sherpa I-328 oordeel met marge (met herstelrondes), Warden, Lookout | Sherpa | opus | ca. 370k, ca. 130 tools | | main 85de5f59; hardEffort bewust ongewijzigd |
+| 2026-12-08 | Sherpa Krachtblok-wizard fase 7 (opruimen en uitleg) | Sherpa | sonnet | onbekend | | tak claude/krachtblok-fase7; focusTargets bewust niet weggehaald; I-316 tweede helft niet gebouwd |

@@ -5829,6 +5829,16 @@
     "docs/beslissingen/2026-11-23-terugkeer-na-pauze.md"
    ]
   },
+  "docs/beslissingen/2026-12-08-krachtblok-fase-7-opruimen.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Fase 7: het blad Krachtblok houdt één rij naar de Krachtblok-pagina en toont doel en nadruk als feit, met na het afsluiten van een bergdoel bij Sterk voor de berg één regel; focusTargets blijft staan voor een blok zonder niveaus, omdat niet te bewijzen is dat zo'n blok niet meer loopt.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-03-krachtblok-een-plek.md"
+   ]
+  },
   "docs/beslissingen/2026-12-07-krachtblok-fase-4b-invulling.md": {
    "onderwerpen": [
     "forge"
