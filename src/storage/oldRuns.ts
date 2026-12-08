@@ -52,7 +52,8 @@ export async function lookForOldRuns(options: LookOptions = {}): Promise<OldRuns
     const today = options.today ?? todayISO();
     const { from, to } = oldRunsRange(today, resolveOldRunsMonths(options.months ?? settings.oldRunsMonths));
     const adapter = createIntervalsIcuAdapter(connection, { fetchImpl: options.fetchImpl });
-    const activities = filterActivityDetails(await adapter.fetchExternalActivities!({ from, to: addDays(to, 1) }), state.use);
+    const counted = await adapter.fetchExternalActivitiesCounted!({ from, to: addDays(to, 1) });
+    const activities = filterActivityDetails(counted.activities, state.use);
     const [logs, templates] = await Promise.all([SessionLogsRepo.getAll(), SessionTemplatesRepo.getAll()]);
     // Dezelfde toets als de kaart Van je horloge (components/WatchActivityCard.tsx): wandeltempo valt weg, een
     // harde losse loop wordt een tempoloop.
@@ -61,7 +62,7 @@ export async function lookForOldRuns(options: LookOptions = {}): Promise<OldRuns
       easyPace: pacesFromLogs(logs, judgmentOptions(settings, templates)).paces?.easy,
       kindCheck: resolveWatchKindCheck(settings.watchKindCheck),
     };
-    return { status: 'ok', plan: planOldRuns({ activities, logs, templates, dismissed: state.dismissed, fit, from, to, wantsDetail }) };
+    return { status: 'ok', plan: planOldRuns({ activities, logs, templates, dismissed: state.dismissed, fit, from, to, wantsDetail, sourceDropped: counted.dropped }) };
   } catch (err) {
     return { status: 'error', message: intervalsErrorMessage(err) };
   }
