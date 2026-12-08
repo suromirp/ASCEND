@@ -101,12 +101,12 @@ export const WEEK_RULES_EVIDENCE = 'Bij gelijk volume werken alle indelingen eve
 export const WEEKDAY_NAMES = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'] as const;
 
 const DAY_LABEL: Record<DayKind, string> = {
-  heel_zwaar: 'Heel lichaam, zware benen',
-  heel_licht: 'Heel lichaam, lichte benen',
-  heel_zonder_benen: 'Heel lichaam zonder zware benen',
-  boven: 'Bovenlichaam',
-  onder: 'Onderlichaam',
-  onder_licht: 'Onderlichaam licht',
+  heel_zwaar: 'Full body, zware benen',
+  heel_licht: 'Full body, lichte benen',
+  heel_zonder_benen: 'Full body zonder zware benen',
+  boven: 'Upper',
+  onder: 'Lower',
+  onder_licht: 'Lower licht',
   zonder_benen: 'Zonder benen',
 };
 
