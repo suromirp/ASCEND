@@ -46,7 +46,8 @@ Sinds: 23 november.
 
 ## Stuk of vast
 
-Niets.
+- Oudere lopen ophalen vindt maar 18 lopen, u heeft er veel meer (I-332, 8 december).
+- De inzichten over hardlopen zijn weg, de app voelt karig (I-333, 8 december).
 
 ## Loopt
 
