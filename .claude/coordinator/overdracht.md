@@ -1,27 +1,20 @@
 # Overdracht coördinator ASCEND
 
-## Start (9 december)
+## Start (10 december)
 
-- 9 dec, prio van de eigenaar (hief de stop op voor dit punt): nieuw Krachtblok veranderde deze en volgende week niet. Oorzaak: een nieuw blok geldt bewust pas vanaf over twee weken; de knop "Ook deze en volgende week" stond alleen op de laatste wizardstap en was daarna weg. Naspelen met zijn back-up (scratchpad `backup/b.json`, chmod 600, nooit in repo): toepassen werkt en blijft staan na drie openingen. Fix live op main e0e8cba7: `CommittedRangeOffer` in het blad Krachtblok (zelfde lijst, Akkoord, tijdsgrens). Gecontroleerd: tsc, lint, vitest 14707, build, Lookout 360 en 412. Niet gecontroleerd: `kaart:vergelijk`, echt toestel. Aangepaste back-up met toegepaste planning is aan de eigenaar gegeven. Warden vond planSettled en bumpPlanRevision ontbrak in applyStrengthPlacementToCommittedRange: hersteld, main de48bd2b (I-349 compleet). Het dubbele blok van de wizard (18:19 en 18:22) is I-350 in de Inbox (op main), nu niet bouwen. Les: Warden en Lookout eerst, ook bij een prio van de eigenaar. Eigenaar: stop na deze fix, geen nieuwe bouwers, geen wissel.
-- 9 dec, later: knop heet nu "Nu al laten ingaan", lijst toont 8 regels plus "En nog N" (main 9f9080e5). I-351 (vervangen trainingen in Week verbergen onder "Vervangen (N)", eigenaar zei "mogen gwn weg", advies verbergen want historie is append-only) en I-352 (Nederlandse bloknamen met migratie) staan in de Inbox (main 07edc9c0); geen instelling "meteen".
-- 9 dec: eigenaar meldde Zone 2 en Praten kan bij een krachttraining (Lower A, 75 min) op Vandaag. Oorzaak: sessionBrief koos feiten op `SESSION_STYLE[template.id]` en `tpl_kb_strength_*` staat daar niet in. Fix main d8860fc2: de soort bepaalt de feiten als de template niet in de tabel staat, test erbij. Nog niet door Warden of Lookout bekeken.
-- 9 dec, opdracht eigenaar: "Dit soort bugs zijn niet wenselijk, onderzoek en zet testers in losse chats". Vier testers gestart (tag ascend-tester): wizard (session_01LnDpSkHBfzRK7zN6F6tMxK), schermen na een nieuw blok (session_01LnDpSjsLxEGqogSC7ndSAm), planning bij blokwissel (session_01LnDpSiNgFnSUkLDD6vSfaJ), taal en telefoon (session_01LnDpSkDeb9YuwV6kUdU7rf). Rapporten op takken claude/test-* in docs/onderzoek, melding terug naar de coördinator. Daarna: bevindingen in de backlog, niet blind bouwen.
-- 10 dec, hoofdchat (eigenaar: "Laat hem al deze bugs fixen en ook de testers"): stop is opgeheven voor precies deze lijst, in deze volgorde: (1) Zone 2 bij kracht (d8860fc2 staat op main; nog Warden en Lookout achteraf-akkoord, daarna als gedaan noteren), (2) I-350 dubbel Krachtblok, (3) I-351 vervangen trainingen weg (advies verbergen onder "Vervangen (N)", historie append-only; eigenaar zei "mogen gwn weg"), (4) I-352 bloknamen Nederlands met migratie. Poorten naar risico: Warden en Lookout bij planning of engine, Lookout bij UI; eerst akkoord, dan main, `git diff --stat origin/main` alleen eigen bestanden. Geen nieuw werk buiten deze vier. Eigenaar: ook een testpersoon (skill testpersoon, profiel kracht en lopen) die wizard tot het eind, blad Krachtblok met deze en volgende week, een training afvinken met RPE, rusttijd en een paar weken vooruitspoelen doorloopt; wat stuk is mag meteen gefixt met dezelfde poorten. De vier tester-chats (zie hierboven) rapporteren rond 02:40 Amsterdamse tijd; wekker trig_01TGv9znScoEXPdujCLXR48w staat. Vorige coördinator zat op ~199k en vroeg wissel aan.
-- Niet gesquasht: I-344 en I-338 (controles open, conflict op "Hoogste code"), I-343 (kaart:vergelijk, Warden, Lookout), I-342 na I-343.
-- Auto mode weigerde eerder mijn gecombineerde tsc/lint/build in de worktree `wt344`: de controles van I-344 en I-338 zijn niet gedraaid, tak `claude/i-344-helper-of-chat` is niet gesquasht.
-
-Stand: main 2e80a70a. Live: I-335 rusttijd instelbaar, I-336 vinkje bevestigt het doel, I-340 strip volgt wissel, I-341 Verloop met tekens, I-332 (`Voor`, sluiten na telling eigenaar). Geen lopende bouwers of helpers.
-Volgorde (hoofdchat geldt voor volgorde en voorrang): I-342, I-343, I-344, I-338; I-334 pas na afsluiten I-332. Geen nieuw werk buiten de backlog.
-- I-342 (eigenaar akkoord): keuzehulp op de doelstap van de wizard en een accent los van het doel (bv. Meer voor borst bij Sterk voor de berg). Ontwerper eerst, dan bouwer; engine plus UI: Warden en Lookout.
-- I-343 (eigenaar akkoord): meer minuten per training in de wizard (nu 45, 60, 75). Aanname: stap Tijd; advies 30 tot 120 in stappen van 15, stepper als zeven keuzes niet passen op 360 px.
-- I-344 (hoofdchat): per taak kiezen tussen helper of losse chat. I-338: backlog opruimen, eigenaar "Ja"; `backlog:bij` niet blind.
-- I-333 blijft open tot de eigenaar zegt welk hardloop-inzicht ontbreekt (of de back-up opnieuw plaatst). Zonder antwoord gebeurt er niets.
-Regels: keuzes in de app op advies en instelbaar, niet vragen (besluit I-337; niet voor rechten, main, verwijderen, doelen, historie). Eigenaar 9 dec: stop na de lopende punten.
-Squash: `git fetch`, merge origin/main, `git diff --stat origin/main` toont alleen eigen bestanden (les van 9 dec: commit-tree op een verouderde tak zette I-332, I-336, I-340 even terug). Gate-script `scratchpad/gates.sh <worktree> <prefix>`; tijdtests falen onder belasting: apart herhalen; na een containerherstart het kaartproces opnieuw starten.
-Vragen eigenaar (zonder antwoord geldt het advies): minuten-opmerking betrof de wizard (I-343); Meer bij Sterk voor de berg blijft uit voor borst en bil tot I-342.
-Opruiming: 10 remote takken (claude/krachtblok-fase4, -fase4b, -fase5 t/m -fase7, claude/overdracht-fase5 t/m -fase7, claude/oordeel-met-marge, claude/oude-lopen-import, claude/gym-termen): delete gaf 403, eigenaar verwijdert of geeft een permissieregel.
-Niet gecontroleerd: echt toestel, schermlezer, naspelen met echte back-up, Rustig en Uit voor de eigen instelling bij I-335.
-Nooit: rechten of instellingen aanpassen, hoofdchat archiveren, f7e63c3 op main, nieuw werk zonder backlogpunt.
+Stand: main d8860fc2 en later. Geen lopende bouwers. Vier testers in losse chats (tag ascend-tester, rapport op claude/test-wizard, -schermen, -planning, -taal, melding rond 02:40 Amsterdamse tijd; wekker trig_01TGv9znScoEXPdujCLXR48w): wizard session_01LnDpSkHBfzRK7zN6F6tMxK, schermen session_01LnDpSjsLxEGqogSC7ndSAm, planning session_01LnDpSiNgFnSUkLDD6vSfaJ, taal session_01LnDpSkDeb9YuwV6kUdU7rf.
+Lijst van de hoofdchat (eigenaar: "Laat hem al deze bugs fixen en ook de testers"), in volgorde, geen nieuw werk erbuiten:
+1. Zone 2 bij kracht: fix d8860fc2 staat op main (sessionBrief kiest feiten op soort als template niet in SESSION_STYLE staat); Warden en Lookout nog niet gedaan.
+2. I-350 dubbel Krachtblok van de wizard (18:19 en 18:22, eerste blok meteen completed). Warden en Lookout.
+3. I-351 vervangen trainingen in Week weg: advies verbergen onder "Vervangen (N)", niet verwijderen (historie append-only); eigenaar zei "mogen gwn weg". Warden en Lookout.
+4. I-352 bloknamen Nederlands (FAMILY in engine/krachtblokDraft.ts, wizardteksten krachtblokWizard.ts, migratiestap). Warden en Lookout.
+Daarna: testpersoon (skill testpersoon, kracht en lopen: wizard tot het eind, deze en volgende week, afvinken met RPE, rusttijd, weken vooruit); bevindingen als punten in de Inbox, stuk mag meteen gefixt met dezelfde poorten.
+Poorten: eerst akkoord, dan main; `git fetch`, merge origin/main, `git diff --stat origin/main` alleen eigen bestanden; tsc, lint, vitest, build, kaart:vergelijk apart (hing >15 min).
+Niet gesquasht: I-344 en I-338 (tak claude/i-344-helper-of-chat, controles niet gedraaid, conflict "Hoogste code"), I-343 (tak claude/i-343-minuten, Warden en Lookout open), I-342 pas na I-343.
+Open vraag aan eigenaar: I-351 verbergen (advies) of echt weg. I-333 wacht op de eigenaar. 10 remote takken laten verwijderen (403).
+Niet gecontroleerd: echt toestel, kaart:vergelijk bij de laatste fixes.
+Les: Warden en Lookout eerst, ook bij een prio van de eigenaar.
+Nooit: rechten aanpassen, hoofdchat archiveren, f7e63c3 op main, nieuw werk zonder backlogpunt.
 
 ## Vaste regels
 Wacht op eigenaar (niet zelf doen): I-182 (telefoon en kabel). APK-installatie testen.
