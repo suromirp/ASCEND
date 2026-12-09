@@ -1,15 +1,14 @@
 // ASCEND: stap 3, hoeveel tijd een training duurt en hoe lang het blok loopt. De regel rekent met die minuten; houd je je
 // eigen trainingen, dan houden die hun lengte.
 import { useNavigate } from 'react-router-dom';
-import { DRAFT_MINUTES, DRAFT_WEEKS } from '../../engine/krachtblokDraft';
+import { DRAFT_MINUTE_STEP, DRAFT_WEEKS, MAX_DRAFT_MINUTES, MIN_DRAFT_MINUTES } from '../../engine/krachtblokDraft';
 import { stepAfter, stepPath } from '../../engine/krachtblokWizard';
 import { addDays, formatDateNL, weekdayLongNL } from '../../utils/dates';
-import { Segmented } from '../ui';
+import { Segmented, Stepper } from '../ui';
 import { StepFrame } from './StepFrame';
 import type { Wizard } from './useWizard';
 
 const DIM = { color: 'var(--color-ink-dim)' };
-const MINUTES = DRAFT_MINUTES.map((m) => ({ value: m as number, label: String(m) }));
 const WEEKS = DRAFT_WEEKS.map((n) => ({ value: n as number, label: String(n) }));
 
 // "5 tot 7 oefeningen" uit de week die de regel nu maakt.
@@ -31,7 +30,16 @@ export function TimeStep({ w }: { w: Wizard }) {
   return (
     <StepFrame step="tijd" onNext={() => navigate(stepPath(stepAfter('tijd') ?? 'nadruk'))}>
       <div className="flex flex-col gap-2">
-        <Segmented<number> tall label="Minuten per training" value={draft.minutes} options={MINUTES.map((o) => ({ ...o, disabled: keep }))} onChange={(minutes) => w.set({ ...draft, minutes })} />
+        <Stepper
+          label="Minuten per training"
+          display={<span className="font-sans tabular-nums">{draft.minutes} min</span>}
+          decLabel="Minder minuten"
+          incLabel="Meer minuten"
+          decDisabled={keep || draft.minutes <= MIN_DRAFT_MINUTES}
+          incDisabled={keep || draft.minutes >= MAX_DRAFT_MINUTES}
+          onDec={() => w.set({ ...draft, minutes: Math.max(MIN_DRAFT_MINUTES, draft.minutes - DRAFT_MINUTE_STEP) })}
+          onInc={() => w.set({ ...draft, minutes: Math.min(MAX_DRAFT_MINUTES, draft.minutes + DRAFT_MINUTE_STEP) })}
+        />
         <p className="text-sm leading-snug" style={DIM}>
           {keep ? 'Je eigen trainingen houden hun lengte.' : `Met warming-up. ${exercisesText(w.preview.week.days.map((d) => d.slots.length), draft.minutes)}`}
         </p>

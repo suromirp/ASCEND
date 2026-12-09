@@ -4,7 +4,7 @@ import type { StrengthSettings } from './strengthSettings';
 import { isLegHeavyTemplate } from './scheduler';
 import { isGymStrengthTemplate } from './templateRoles';
 import {
-  GENERATED_MINIMUM_MINUTES, shortMinutesOf, draftLayouts, draftPreview, draftStrategy, draftStrengthModel, draftTemplates, draftWeekInput, isGeneratedTemplateId, keepAvailable, nextRevision, type KrachtblokDraft,
+  DRAFT_MINUTES, GENERATED_MINIMUM_MINUTES, shortMinutesOf, draftLayouts, draftPreview, draftStrategy, draftStrengthModel, draftTemplates, draftWeekInput, isGeneratedTemplateId, keepAvailable, nextRevision, type KrachtblokDraft,
 } from './krachtblokDraft';
 import { weekFromRules } from './weekFromRules';
 
@@ -54,6 +54,25 @@ describe('naar voorbeeld', () => {
   });
 });
 
+describe('minuten van 30 tot 120', () => {
+  it('de opties zijn stappen van 15 van 30 tot 120', () => {
+    expect([...DRAFT_MINUTES]).toEqual([30, 45, 60, 75, 90, 105, 120]);
+  });
+
+  it('meer minuten geven niet minder sets, en elke dag past in de tijd', () => {
+    for (const days of [2, 3, 4, 5]) {
+      let before = 0;
+      for (const minutes of DRAFT_MINUTES) {
+        const { week } = draftPreview({ aim: 'uiterlijk', days, layout: 'auto', minutes, weeks: 8, levels: {} });
+        const total = week.days.reduce((n, d) => n + d.slots.reduce((m, x) => m + x.sets, 0), 0);
+        expect(total, `${days}x${minutes}`).toBeGreaterThanOrEqual(before);
+        before = total;
+        week.days.forEach((d) => expect(d.minutes).toBeLessThanOrEqual(minutes));
+      }
+    }
+  });
+});
+
 describe('naar trainingen', () => {
   it('E2.4: twee keer rekenen geeft dezelfde trainingen en dezelfde ids', () => {
     const a = build(DRAFT);
@@ -76,7 +95,7 @@ describe('naar trainingen', () => {
   it('E2.5: elke training is kracht, heeft een belasting en past in de minuten', () => {
     for (const aim of ['uiterlijk', 'kracht', 'lopen_bergen', 'fitheid'] as const) {
       for (const days of [2, 3, 4, 5]) {
-        for (const minutes of [45, 60, 75]) {
+        for (const minutes of DRAFT_MINUTES) {
           const draft: KrachtblokDraft = { aim, days, layout: 'auto', minutes, weeks: 8, levels: {} };
           const { preview, templates } = build(draft);
           expect(templates).toHaveLength(days);
@@ -110,6 +129,8 @@ describe('naar trainingen', () => {
 
   it('de korte versie: 75 procent afgerond op 5, minimum 20', () => {
     expect([45, 60, 75].map(shortMinutesOf)).toEqual([35, 45, 55]);
+    expect([30, 90, 105, 120].map(shortMinutesOf)).toEqual([25, 70, 80, 90]);
+    expect(DRAFT_MINUTES.every((m) => shortMinutesOf(m) > GENERATED_MINIMUM_MINUTES)).toBe(true);
     expect(GENERATED_MINIMUM_MINUTES).toBe(20);
   });
 

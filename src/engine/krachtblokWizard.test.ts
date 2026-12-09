@@ -66,6 +66,14 @@ describe('de startstand', () => {
     expect(c.draft).toMatchObject({ days: 3, layout: 'keep', minutes: 75, weeks: 8 });
   });
 
+  it('een blok van 120 of 30 minuten houdt die minuten; een rare waarde gaat naar de dichtstbijzijnde stap', () => {
+    const minutesOf = (m: number) => initialConcept({ ...base, strategy: { ...CURRENT, minutesPerSession: m } }).draft.minutes;
+    expect(minutesOf(120)).toBe(120);
+    expect(minutesOf(30)).toBe(30);
+    expect(minutesOf(100)).toBe(105);
+    expect(minutesOf(25)).toBe(30);
+  });
+
   const made: StrengthProgramStrategy = { ...CURRENT, generated: true, splitType: 'upper_heavy', sessionsPerWeek: 4, minutesPerSession: 60, sessionTemplateIds: ['t1', 't2', 't3', 't4'] };
   const heavyModel = { forgePlan: { strength_oud: { focus: { muscles: [], from: '2026-11-23', levels: { rug: 'meer', borst: 'meer' } as never } } } };
 
