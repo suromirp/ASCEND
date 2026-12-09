@@ -44,7 +44,7 @@ export function CommittedRangeOffer() {
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm leading-snug" style={INK}>Deze en volgende week hebben nog je oude trainingen. Je nieuwe blok geldt vanaf over twee weken.</p>
+      {!nothing && <p className="text-sm leading-snug" style={INK}>Deze en volgende week hebben nog je oude trainingen. Je nieuwe blok geldt vanaf over twee weken.</p>}
       {(phase === 'ask' || phase === 'busy') && committed && (
         <div className="flex flex-col gap-1 text-sm leading-snug" style={DIM}>
           <p>Dit past je aan voor deze en volgende week. Wat je al deed blijft staan.</p>
