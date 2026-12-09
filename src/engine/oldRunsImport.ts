@@ -99,6 +99,31 @@ export interface OldRunsPlan {
   already: number;
   // Lopen met een log uit deze bron maar nog zonder details (eerder gestopt of mislukt): die kun je alsnog ophalen.
   missingDetails: ExternalActivity[];
+  // Waarom lopen niet meetellen, zodat het voorbeeld kan zeggen waar de rest bleef (I-332).
+  reasons: OldRunsReasons;
+}
+
+// Per reden hoeveel activiteiten van de bron niet meetellen. Wat de bron gaf = `gave` (als de bron het telde),
+// en dat is: wat bij de adapter wegviel (noStart, unusable, sourceDuplicate) + notRun + outOfPeriod + duplicate
+// + wat de loop werd (add, already) + hike + noTemplate.
+export interface OldRunsReasons {
+  // Door de bron gegeven, als de adapter het telt.
+  gave?: number;
+  // Zonder starttijd bij de bron (een stub), zonder id of duur, of verwijderd; en dezelfde twee keer.
+  noStart: number;
+  unusable: number;
+  sourceDuplicate: number;
+  // Geen hardlopen (een andere soort) en buiten de periode.
+  notRun: number;
+  outOfPeriod: number;
+  // Een loop in wandeltempo, die door de toets een wandeling werd.
+  hike: number;
+  // Geen template voor deze loop.
+  noTemplate: number;
+  // Al in je logboek, Niet opslaan, of dubbel bij de bron: samen `already`.
+  logged: number;
+  dismissed: number;
+  twice: number;
 }
 
 // Alleen hardlopen: een loop die het horloge als loop gaf, zonder eigen sport. Een loop in wandeltempo die de
@@ -117,13 +142,36 @@ export function planOldRuns(input: {
   // Of de app details van deze loop zou vragen: storage/activityDetail.ts#wantsDetail, dezelfde regel als bij het
   // ophalen zelf.
   wantsDetail: (activity: ExternalActivity) => boolean;
+  // Wat de bron zelf weggooide en hoeveel hij gaf (adapter.fetchExternalActivitiesCounted), voor de zin met redenen.
+  sourceDropped?: { gave: number; noStart: number; unusable: number; duplicate: number };
 }): OldRunsPlan {
   const logs = [...input.logs];
   const dismissed = new Set(input.dismissed ?? []);
   const seen = new Set<string>();
+  const reasons: OldRunsReasons = {
+    gave: input.sourceDropped?.gave,
+    noStart: input.sourceDropped?.noStart ?? 0,
+    unusable: input.sourceDropped?.unusable ?? 0,
+    sourceDuplicate: input.sourceDropped?.duplicate ?? 0,
+    notRun: 0, outOfPeriod: 0, hike: 0, noTemplate: 0, logged: 0, dismissed: 0, twice: 0,
+  };
   const runs = input.activities
-    .filter((a) => isRun(a) && activityDate(a) >= input.from && activityDate(a) <= input.to)
-    .filter((a) => (seen.has(a.externalId) ? false : (seen.add(a.externalId), true)))
+    .filter((a) => {
+      if (!isRun(a)) {
+        reasons.notRun++;
+        return false;
+      }
+      if (activityDate(a) < input.from || activityDate(a) > input.to) {
+        reasons.outOfPeriod++;
+        return false;
+      }
+      return true;
+    })
+    .filter((a) => {
+      if (!seen.has(a.externalId)) return (seen.add(a.externalId), true);
+      reasons.sourceDuplicate++;
+      return false;
+    })
     .sort((a, b) => a.start.localeCompare(b.start) || a.externalId.localeCompare(b.externalId));
   const paired = new Set(pairWithManualLogs(runs, logs).map((p) => p.activity.externalId));
   const add: OldRunToAdd[] = [];
@@ -131,16 +179,27 @@ export function planOldRuns(input: {
   for (const activity of runs) {
     // Dezelfde loop twee keer bij de bron (twee keer geüpload) komt er één keer bij.
     const twice = add.some((x) => isSameMoment(momentOfActivity(x.activity), momentOfActivity(activity)));
-    if (twice || dismissed.has(activity.externalId) || paired.has(activity.externalId) || logs.some((l) => isSameRun(activity, l))) {
+    const isDismissed = dismissed.has(activity.externalId);
+    if (twice || isDismissed || paired.has(activity.externalId) || logs.some((l) => isSameRun(activity, l))) {
       already++;
+      if (twice) reasons.twice++;
+      else if (isDismissed) reasons.dismissed++;
+      else reasons.logged++;
       continue;
     }
     // Geen geplande training: de template zoals bij een losse activiteit (een harde losse loop een tempoloop).
     const proposal = proposeImport(activity, [], input.templates, logs, paired, undefined, input.fit);
-    if (!proposal?.template || proposal.activity.kind !== 'run') continue;
+    if (!proposal?.template) {
+      reasons.noTemplate++;
+      continue;
+    }
+    if (proposal.activity.kind !== 'run') {
+      reasons.hike++;
+      continue;
+    }
     add.push({ activity: proposal.activity, template: proposal.template });
   }
-  return { from: input.from, to: input.to, add, already, missingDetails: missingDetails(runs, logs, input.wantsDetail) };
+  return { from: input.from, to: input.to, add, already, reasons, missingDetails: missingDetails(runs, logs, input.wantsDetail) };
 }
 
 // De lopen waarvan een log met hetzelfde bron-id bestaat, zonder details en zonder eerdere poging die niets gaf
@@ -180,14 +239,33 @@ export function oldRunDraft(item: OldRunToAdd): SessionLogDraft {
 
 const runs = (n: number) => `${n} ${n === 1 ? 'loop' : 'lopen'}`;
 
+// Waarom de rest niet meetelt: alleen redenen met een getal. Wat al in je logboek staat, of waar je Niet opslaan
+// op zei, staat al in de zin over wat er was (`already`) en komt hier niet nog eens.
+export function oldRunsReasonsLine(reasons: OldRunsReasons): string {
+  const parts: [number, string][] = [
+    [reasons.notRun, 'van een andere sport'],
+    [reasons.outOfPeriod, 'buiten de periode'],
+    [reasons.hike, 'als wandeling herkend'],
+    [reasons.noTemplate, 'zonder passende training'],
+    [reasons.noStart, 'zonder starttijd bij de bron'],
+    [reasons.unusable, 'onbruikbaar bij de bron'],
+    [reasons.sourceDuplicate, 'dubbel bij de bron'],
+  ];
+  const shown = parts.filter(([n]) => n > 0).map(([n, why]) => `${n} ${why}`);
+  if (shown.length === 0) return reasons.gave !== undefined && reasons.gave > 0 ? ` De bron gaf ${reasons.gave} ${reasons.gave === 1 ? 'activiteit' : 'activiteiten'}.` : '';
+  const gave = reasons.gave !== undefined ? `De bron gaf ${reasons.gave} ${reasons.gave === 1 ? 'activiteit' : 'activiteiten'}. ` : '';
+  return ` ${gave}Niet meegeteld: ${shown.join(', ')}.`;
+}
+
 // Na Zoeken: wat er is, voor je Akkoord. Bij een jaar of langer ook dat de reeksen ruimte kosten.
 export function oldRunsPreviewLine(plan: OldRunsPlan, months?: number): string {
   const period = `tussen ${formatDateNL(plan.from)} en ${formatDateNL(plan.to)}`;
+  const why = oldRunsReasonsLine(plan.reasons);
   const missing = plan.missingDetails.length > 0 ? ` Van ${runs(plan.missingDetails.length)} ontbreken nog de details.` : '';
   if (plan.add.length === 0) {
     return plan.already > 0
-      ? `Geen nieuwe lopen ${period}. De ${runs(plan.already)} die er waren, staan al in je logboek.${missing}`
-      : `Geen lopen gevonden ${period}.`;
+      ? `Geen nieuwe lopen ${period}. De ${runs(plan.already)} die er waren, staan al in je logboek.${missing}${why}`
+      : `Geen lopen gevonden ${period}.${why}`;
   }
   const first = plan.add[0].activity;
   const last = plan.add[plan.add.length - 1].activity;
@@ -195,7 +273,7 @@ export function oldRunsPreviewLine(plan: OldRunsPlan, months?: number): string {
   const known = plan.already > 0 ? ` ${plan.already} ${plan.already === 1 ? 'stond' : 'stonden'} er al in en ${plan.already === 1 ? 'blijft' : 'blijven'} zoals ${plan.already === 1 ? 'hij is' : 'ze zijn'}.` : '';
   const back = ' Een loop die je eerder uit je logboek haalde, komt ook terug.';
   const space = months !== undefined && months >= 12 ? ' De reeksen van zoveel lopen kosten ruimte op je toestel; je ziet het bij Ruimte van reeksen.' : '';
-  return `${runs(plan.add.length)} die nog niet in je logboek ${plan.add.length === 1 ? 'staat' : 'staan'}, ${span}.${known}${missing}${back}${space}`;
+  return `${runs(plan.add.length)} die nog niet in je logboek ${plan.add.length === 1 ? 'staat' : 'staan'}, ${span}.${known}${missing}${why}${back}${space}`;
 }
 
 // Na Toevoegen.

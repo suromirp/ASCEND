@@ -23,7 +23,7 @@
 // The mapping from intervals.icu fields to the general ExternalActivity
 // (engine/activityImport.ts) is the only place that knows those field names.
 
-import type { DataSourceAdapter, DateRange } from './types';
+import type { DataSourceAdapter, DateRange, SourceDropped } from './types';
 import type { ExternalActivity, ExternalActivityKind } from '../engine/activityImport';
 import { countedSportOfExternalType, sportOfExternalType, type SportId } from '../data/sports';
 import { WATCH_EXTERNAL_PREFIX, type TrackedWorkout, type WatchWorkout } from '../engine/watchWorkout';
@@ -311,17 +311,33 @@ export function mapIntervalsActivity(raw: IntervalsActivity): ExternalActivity |
   };
 }
 
-function mapIntervalsActivities(raw: unknown): ExternalActivity[] {
+// Why an item does not become an activity: the same checks as mapIntervalsActivity, in the same order.
+function dropReason(raw: IntervalsActivity): 'noStart' | 'unusable' | undefined {
+  if (!raw || raw.deleted) return 'unusable';
+  if (raw.id === undefined || raw.id === null || raw.id === '') return 'unusable';
+  if (typeof raw.start_date_local !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw.start_date_local)) return 'noStart';
+  return mapIntervalsActivity(raw) ? undefined : 'unusable';
+}
+
+function mapIntervalsActivitiesCounted(raw: unknown): { activities: ExternalActivity[]; dropped: SourceDropped } {
   if (!Array.isArray(raw)) throw new IntervalsError('response', MESSAGES.response);
   const seen = new Set<string>();
   const out: ExternalActivity[] = [];
+  const dropped: SourceDropped = { noStart: 0, unusable: 0, duplicate: 0, gave: raw.length };
   for (const item of raw) {
     const mapped = mapIntervalsActivity(item as IntervalsActivity);
-    if (!mapped || seen.has(mapped.externalId)) continue;
+    if (!mapped) {
+      dropped[dropReason(item as IntervalsActivity) ?? 'unusable']++;
+      continue;
+    }
+    if (seen.has(mapped.externalId)) {
+      dropped.duplicate++;
+      continue;
+    }
     seen.add(mapped.externalId);
     out.push(mapped);
   }
-  return out;
+  return { activities: out, dropped };
 }
 
 // --- the series of one activity -------------------------------------------------------
@@ -614,19 +630,27 @@ async function getJson(connection: IntervalsConnection, urlFor: (athleteId: stri
   });
 }
 
+export async function fetchIntervalsActivitiesCounted(
+  connection: IntervalsConnection,
+  range: DateRange,
+  options: FetchOptions = {},
+): Promise<{ activities: ExternalActivity[]; dropped: SourceDropped }> {
+  try {
+    return mapIntervalsActivitiesCounted(await getJson(connection, (id) => activitiesUrl(id, range), options));
+  } catch (err) {
+    // An answer the app does not understand (a refused field list, a reply that is no list):
+    // once more the way it always asked, with every field. Other errors stay what they are.
+    if (!(err instanceof IntervalsError) || err.kind !== 'response') throw err;
+    return mapIntervalsActivitiesCounted(await getJson(connection, (id) => activitiesUrl(id, range, { fields: false }), options));
+  }
+}
+
 export async function fetchIntervalsActivities(
   connection: IntervalsConnection,
   range: DateRange,
   options: FetchOptions = {},
 ): Promise<ExternalActivity[]> {
-  try {
-    return mapIntervalsActivities(await getJson(connection, (id) => activitiesUrl(id, range), options));
-  } catch (err) {
-    // An answer the app does not understand (a refused field list, a reply that is no list):
-    // once more the way it always asked, with every field. Other errors stay what they are.
-    if (!(err instanceof IntervalsError) || err.kind !== 'response') throw err;
-    return mapIntervalsActivities(await getJson(connection, (id) => activitiesUrl(id, range, { fields: false }), options));
-  }
+  return (await fetchIntervalsActivitiesCounted(connection, range, options)).activities;
 }
 
 export async function fetchIntervalsWellness(
@@ -772,6 +796,10 @@ export function createIntervalsIcuAdapter(connection: IntervalsConnection | null
     fetchExternalActivities: async (range) => {
       if (!connection) return [];
       return fetchIntervalsActivities(connection, range, options);
+    },
+    fetchExternalActivitiesCounted: async (range) => {
+      if (!connection) return { activities: [], dropped: { noStart: 0, unusable: 0, duplicate: 0, gave: 0 } };
+      return fetchIntervalsActivitiesCounted(connection, range, options);
     },
     // Sleep, resting heart rate and HRV: the same RecoveryMetric shape any
     // other source would fill.
