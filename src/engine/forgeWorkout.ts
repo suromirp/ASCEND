@@ -274,6 +274,7 @@ export function restAfterLast(workout: WorkoutExercise[], ex: WorkoutExercise, r
   if (work.length === 0 || work.some((r) => !r.done)) return ex.restSec;
   const at = workout.findIndex((e) => e.slot === mine.slot);
   const open = (e: WorkoutExercise) => e.rows.some((r) => !leftAlone(r, warmNow(workout, e)));
+  // Ook een eerder overgeslagen oefening die nog open staat telt als volgende (na de rest van de lijst).
   const next = [...workout.slice(at + 1), ...workout.slice(0, Math.max(at, 0))].find(open);
   if (!next || next.slot === mine.slot) return ex.restSec;
   if (rule.switchTo === 'none') return undefined;
@@ -287,7 +288,8 @@ export function restAfterLast(workout: WorkoutExercise[], ex: WorkoutExercise, r
     const warmups = next.rows.some((r) => r.kind === 'warmup' && !leftAlone(r, warmNow(workout, next)));
     return warmups ? Math.min(next.restSec, REST_AFTER_WARMUP) : next.restSec;
   }
-  const heavy = isHeavyBarbell(before) || mine.restSec >= REST_COMPOUND;
+  // Zwaar komt uit het advies zonder schaal en zonder je eigen tijd, zodat Korter of Langer de wisselrust niet verschuift.
+  const heavy = adviceRest(before) >= REST_COMPOUND;
   const switchRest = scaleRest(heavy ? REST_SWITCH_HEAVY : REST_SWITCH_LIGHT, rule.length, false);
   return Math.min(switchRest, next.restSec);
 }

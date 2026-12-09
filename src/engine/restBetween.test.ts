@@ -100,6 +100,23 @@ describe('rust bij een nieuwe oefening', () => {
     const next = ex('b', 'barbell-row', [row('b1')], 180);
     expect(restAfterLast([lightFirst, next], lightFirst, rule({ length: 'shorter' }))).toBe(60);
   });
+  it('Korter, Advies en Langer geven dezelfde wisselrustklasse (zwaar of licht)', () => {
+    const iso = ex('a', 'lateral-raise', [row('a1', { done: true })], 90);
+    const comp = ex('a', 'leg-press', [row('a1', { done: true })], 120);
+    const next = ex('b', 'barbell-row', [row('b1')], 300);
+    const at = (e: WorkoutExercise, length: RestRule['length'], rs: number) => restAfterLast([{ ...e, restSec: rs }, next], { ...e, restSec: rs }, rule({ length }));
+    // Isolatie blijft licht (1:00), samengesteld blijft zwaar (1:30), ook als restSec al geschaald is.
+    expect(at(iso, 'advice', 90)).toBe(60);
+    expect(at(iso, 'longer', 120)).toBe(75);
+    expect(at(comp, 'advice', 120)).toBe(90);
+    expect(at(comp, 'shorter', 90)).toBe(75);
+  });
+  it('een eerder overgeslagen, nog open oefening telt als volgende', () => {
+    const skipped = ex('a', 'lateral-raise', [row('a1')], 90);
+    const done = ex('b', 'back-squat', [row('b1', { done: true })], 180);
+    expect(restAfterLast([skipped, done], done, rule())).toBe(90);
+    expect(restAfterLast([skipped, done], done, rule({ switchTo: 'none' }))).toBeUndefined();
+  });
   it('de laatste oefening van de training geeft geen rust van dit soort', () => {
     expect(restAfterLast([squat(true)], squat(true), rule({ switchTo: 'none' }))).toBe(180);
   });
