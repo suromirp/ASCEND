@@ -14,7 +14,7 @@ import { useCommittedRange } from './useCommittedRange';
 const DIM = { color: 'var(--color-ink-dim)' };
 const INK = { color: 'var(--color-ink)' };
 const WARN = { color: 'var(--color-warning)' };
-const MAX_LINES = 6;
+const MAX_LINES = 8;
 
 type Phase = 'idle' | 'ask' | 'busy' | 'applied';
 
@@ -39,22 +39,23 @@ export function CommittedRangeOffer() {
     }
   }
 
-  if (phase === 'applied') return <p className="text-sm leading-snug" style={INK} role="status">Deze en volgende week volgen nu je blok.</p>;
+  if (phase === 'applied') return <p className="text-sm leading-snug" style={INK} role="status">Je nieuwe blok geldt nu vanaf deze week.</p>;
   if (!strategy || (nothing && !note)) return null;
 
   return (
     <div className="flex flex-col gap-2">
-      {!nothing && <p className="text-sm leading-snug" style={INK}>Deze en volgende week hebben nog je oude trainingen. Je nieuwe blok geldt vanaf over twee weken.</p>}
+      {!nothing && <p className="text-sm leading-snug" style={INK}>Deze en volgende week staan nog je oude trainingen. Je nieuwe blok begint over twee weken.</p>}
       {(phase === 'ask' || phase === 'busy') && committed && (
         <div className="flex flex-col gap-1 text-sm leading-snug" style={DIM}>
-          <p>Dit past je aan voor deze en volgende week. Wat je al deed blijft staan.</p>
+          <p>Eerst een voorstel, pas na Akkoord verandert er iets. Wat je al deed blijft staan.</p>
           {changeLines(committed.changes, plannedSessions, templates).slice(0, MAX_LINES).map((l, i) => <p key={i}>{l}</p>)}
+          {committed.changes.length > MAX_LINES && <p>{`En nog ${committed.changes.length - MAX_LINES}.`}</p>}
         </div>
       )}
       {note && <p className="text-sm leading-snug" style={WARN} role="status">{note}</p>}
       {phase === 'ask' || phase === 'busy'
         ? <AskButtons onNo={() => setPhase('idle')} onYes={() => void apply()} busy={phase === 'busy'} />
-        : !nothing && <div className="flex"><SecondaryButton onClick={() => setPhase('ask')}>Ook deze en volgende week</SecondaryButton></div>}
+        : !nothing && <div className="flex"><SecondaryButton onClick={() => setPhase('ask')}>Nu al laten ingaan</SecondaryButton></div>}
     </div>
   );
 }

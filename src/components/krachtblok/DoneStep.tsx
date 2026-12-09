@@ -15,7 +15,7 @@ import { useCommittedRange } from './useCommittedRange';
 import type { Wizard } from './useWizard';
 
 const DIM = { color: 'var(--color-ink-dim)' };
-const MAX_LINES = 6;
+const MAX_LINES = 8;
 
 type Phase = 'idle' | 'ask' | 'busy' | 'applied' | 'none';
 
@@ -50,10 +50,11 @@ export function DoneStep({ w }: { w: Wizard }) {
   if (phase === 'ask' || phase === 'busy') {
     return (
       <StepFrame step="klaar">
-        <p className="text-sm leading-snug" style={DIM}>Dit past je aan voor deze en volgende week. Wat je al deed blijft staan.</p>
+        <p className="text-sm leading-snug" style={DIM}>Eerst een voorstel, pas na Akkoord verandert er iets. Wat je al deed blijft staan.</p>
         {committed && (
           <div className="flex flex-col gap-1 text-sm leading-snug" style={DIM}>
             {changeLines(committed.changes, plannedSessions, templates).slice(0, MAX_LINES).map((l, i) => <p key={i}>{l}</p>)}
+            {committed.changes.length > MAX_LINES && <p>{`En nog ${committed.changes.length - MAX_LINES}.`}</p>}
           </div>
         )}
         {note && <p className="text-sm" role="status" style={{ color: 'var(--color-warning)' }}>{note}</p>}
@@ -69,7 +70,7 @@ export function DoneStep({ w }: { w: Wizard }) {
         {phase === 'applied' ? (blocked ? 'Wat kon is aangepast. Dit past nog niet:' : 'Deze en volgende week zijn aangepast.') : phase === 'none' ? (blocked ? 'Dit past nog niet:' : 'Deze en volgende week hoeven niet meer te veranderen.') : what}
       </p>
       {blocked && committed && <p className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{committed.consequences}</p>}
-      {phase === 'idle' && !nothing && <div className="flex"><SecondaryButton onClick={() => setPhase('ask')}>Ook deze en volgende week</SecondaryButton></div>}
+      {phase === 'idle' && !nothing && <div className="flex"><SecondaryButton onClick={() => setPhase('ask')}>Nu al laten ingaan</SecondaryButton></div>}
       <div className="flex flex-col items-start gap-2">
         <PrimaryButton onClick={() => navigate('/forge')}>Naar Forge</PrimaryButton>
         <TextButton tone="ink" onClick={() => navigate('/week')}>Bekijk je week</TextButton>
