@@ -28,6 +28,10 @@ type WarmupMode = 'smart' | 'scheme' | 'off';
 export type WarmupScope = 'group' | 'exercise';
 // What happens when the rest timer of the workout screen runs out.
 export type RestAlert = 'sound_vibrate' | 'vibrate' | 'sound' | 'off';
+// Hoe lang de rust tussen sets is ten opzichte van het advies (engine/forgeWorkout.ts#estimatedRest), en wat er
+// klinkt na de laatste set van een oefening (#restAfterLast). Je eigen tijd per oefening gaat altijd voor.
+export type RestLength = 'shorter' | 'advice' | 'longer';
+export type RestSwitch = 'next' | 'previous' | 'none';
 // The sound at the end of the rest and its volume: engine/restSounds.ts.
 export type { RestSound, RestVolume } from './restSounds';
 // What the cards on Forge show per exercise: the estimated 1RM (with the
@@ -304,6 +308,10 @@ export interface StrengthSettings {
   // starts by itself after a working set and after the last warm-up set.
   restAuto?: boolean;
   restAlert?: RestAlert;
+  // Korter, Advies (standaard) of Langer dan de schatting per oefening; de rust bij een nieuwe oefening volgt de
+  // volgende oefening (standaard), de vorige of geen timer. Een andere of ontbrekende waarde leest als het advies.
+  restLength?: RestLength;
+  restSwitch?: RestSwitch;
   // An old value (chime, bell, beep, boxing, whistle, gong) reads as the nearest new one (`readRestSound`).
   restSound?: RestSound;
   restVolume?: RestVolume;
@@ -500,6 +508,8 @@ export interface ResolvedStrengthSettings {
   profiles: GymProfile[];
   restAuto: boolean;
   restAlert: RestAlert;
+  restLength: RestLength;
+  restSwitch: RestSwitch;
   restSound: RestSound;
   restVolume: RestVolume;
   restPreTick: boolean;
@@ -900,6 +910,8 @@ export const compareMoments = (c: CompareWeeks): [number, number] => {
   return [a, b];
 };
 const REST_ALERTS: RestAlert[] = ['sound_vibrate', 'vibrate', 'sound', 'off'];
+const REST_LENGTHS: RestLength[] = ['shorter', 'advice', 'longer'];
+const REST_SWITCHES: RestSwitch[] = ['next', 'previous', 'none'];
 export const REST_LIMITS = { min: 15, max: 600 };
 export const EXERCISE_NOTE_MAX = 200;
 const MAX_PER_EXERCISE_ENTRIES = 300;
@@ -1008,6 +1020,10 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   if (typeof raw.checkFrom === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.checkFrom)) out.checkFrom = raw.checkFrom;
   const alert = REST_ALERTS.find((a) => a === raw.restAlert);
   if (alert) out.restAlert = alert;
+  const restLength = REST_LENGTHS.find((v) => v === raw.restLength);
+  if (restLength) out.restLength = restLength;
+  const restSwitch = REST_SWITCHES.find((v) => v === raw.restSwitch);
+  if (restSwitch) out.restSwitch = restSwitch;
   const sound = readRestSound(raw.restSound);
   if (sound) out.restSound = sound;
   const volume = readRestVolume(raw.restVolume);
@@ -1070,6 +1086,8 @@ export function resolveStrengthSettings(raw: StrengthSettings | undefined | null
     profiles: s.profiles ?? [profile],
     restAuto: s.restAuto ?? true,
     restAlert: s.restAlert ?? 'sound_vibrate',
+    restLength: s.restLength ?? 'advice',
+    restSwitch: s.restSwitch ?? 'next',
     restSound: s.restSound ?? DEFAULT_REST_SOUND,
     restVolume: s.restVolume ?? DEFAULT_REST_VOLUME,
     restPreTick: s.restPreTick ?? false,
@@ -1205,6 +1223,9 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
   delete copy.warmupMuted;
   // De warming-up (timer, gereedschap, keuzes) raakt geen gewicht en geen telling.
   delete copy.warmupTimer;
+  // De rusttijd raakt alleen de timer in een training, nooit een gewicht of een schatting.
+  delete copy.restLength;
+  delete copy.restSwitch;
   // Slim of vast, het doel, het plan en de budgethistorie raken het aantal sets van een training, nooit een
   // schatting of gewicht per oefening.
   delete copy.forgeMode;

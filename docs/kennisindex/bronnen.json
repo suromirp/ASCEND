@@ -4087,6 +4087,13 @@
    "kern": "Wat er per kilometer en per ronde uit de reeksen te halen is, met het advies de volledige reeksen op het toestel te bewaren.",
    "stand": "achtergrond"
   },
+  "docs/onderzoek/Rusttijd tussen sets en oefeningen.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Wat onderzoek zegt over rust tussen sets en tussen oefeningen per doel en per soort oefening, met een voorstel: de huidige rust per oefening houden, bij een wissel de volgende oefening laten bepalen, en een keuze Korter, Advies of Langer.",
+   "stand": "achtergrond"
+  },
   "docs/onderzoek/Spierbelasting en beenvermoeidheid.md": {
    "onderwerpen": [
     "lichaam-en-herstel"

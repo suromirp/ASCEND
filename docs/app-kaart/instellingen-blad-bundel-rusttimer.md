@@ -8,6 +8,12 @@ Forge
 Na elke werkset en na je laatste opwarmset.
 [knop: Rusttimer vanzelf]
 Rusttimer vanzelf
+[knop: Rusttijd, Advies]
+Rusttijd
+Advies
+[knop: Rust bij een nieuwe oefening, Volgende oefening]
+Rust bij een nieuwe oefening
+Volgende oefening
 [knop: Signaal als de rust om is, Geluid en trillen]
 Signaal als de rust om is
 Geluid en trillen

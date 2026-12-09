@@ -115,6 +115,8 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       {sheet === 'bundel-rusttimer' && (
         <BundleSheet eyebrow="Forge" title="Rusttimer" line="Na elke werkset en na je laatste opwarmset." onClose={close}>
           <SummaryRow id="forge-rust" title="Rusttimer vanzelf" facts={facts} onChange={(on) => save({ restAuto: on })} />
+          <SummaryRow id="forge-rusttijd" title="Rusttijd" facts={facts} onClick={() => setInner('forge-rusttijd')} />
+          <SummaryRow id="forge-rust-wissel" title="Rust bij een nieuwe oefening" facts={facts} onClick={() => setInner('forge-rust-wissel')} />
           <SummaryRow id="forge-signaal" title="Signaal als de rust om is" facts={facts} onClick={() => setInner('forge-signaal')} />
           <SummaryRow id="forge-geluid" title="Geluid na de rust" facts={facts} onClick={() => setInner('forge-geluid')} />
           <SummaryRow id="forge-volume" title="Volume van de rustbel" facts={facts} onClick={() => setInner('forge-volume')} />
@@ -239,6 +241,8 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
         <RestSoundSheet value={s.restSound} volume={s.restVolume} alert={s.restAlert} onPick={(v) => save({ restSound: v })} onClose={closeInner} />
       )}
       {inner === 'forge-volume' && <ChoiceFromDef def={CHOICES.rustvolume} value={s.restVolume} onPick={(v) => save({ restVolume: v })} onClose={closeInner} />}
+      {inner === 'forge-rusttijd' && <ChoiceFromDef def={CHOICES.rusttijd} value={s.restLength} onPick={(v) => save({ restLength: v })} onClose={closeInner} />}
+      {inner === 'forge-rust-wissel' && <ChoiceFromDef def={CHOICES.rustWissel} value={s.restSwitch} onPick={(v) => save({ restSwitch: v })} onClose={closeInner} />}
       {inner === 'forge-signaal' && <ChoiceFromDef def={CHOICES.restsignaal} value={s.restAlert} onPick={(v) => save({ restAlert: v })} onClose={closeInner} />}
       {inner === 'forge-plekken' && <ChoiceFromDef def={CHOICES.plekkenNadruk} value={s.focusPlaces} onPick={(v) => save({ focusPlaces: v })} onClose={closeInner} />}
       {inner === 'forge-sets-per-training' && <ChoiceFromDef def={CHOICES.setsPerTraining} value={s.setsPerSession} onPick={(v) => save({ setsPerSession: v })} onClose={closeInner} />}
