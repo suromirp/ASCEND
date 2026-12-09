@@ -4304,6 +4304,14 @@
    "kern": "Inventaris van elke plek in de app waar kracht voorkomt (Ascend, Vandaag, Week, Forge, Instellingen, meldingen), de dubbelingen (zeven woorden voor het krachtblok, Prioriteit naast focus, vier klokken voor het blokeinde), een oordeel per plek en het voorstel om het blad Krachtblok te vervangen door het blad Je krachtweek met één voorstel Nieuw blok aan het blokeinde; bouwvolgorde in zes stappen (I-309).",
    "stand": "achtergrond"
   },
+  "docs/ontwerp/Krachtblok keuzehulp doel en accent 2026-12-09.md": {
+   "onderwerpen": [
+    "forge",
+    "doelen"
+   ],
+   "kern": "Ontwerp voor I-342: op stap 1 van de Krachtblok-wizard per doel een regel Past bij jou als met sets per groep en een vergelijkblad, en een accent los van het doel als uitzondering op LEVEL_SETS (borst en bil bij Sterk voor de berg), met engine-keten, Akkoord, tests en vier vragen.",
+   "stand": "achtergrond"
+  },
   "docs/ontwerp/Forge verloop visueel 2026-12-08.md": {
    "onderwerpen": [
     "forge",

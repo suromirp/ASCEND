@@ -11,7 +11,7 @@ Een nieuw document in `docs/` krijgt een regel in `bronnen.json`, en haalt het e
 oudere besluit de stand deels of vervangen. Daarna `npm run kennisindex`; de test
 `scripts/kennisindex/kennisindex.test.mjs` faalt anders.
 
-Stand van de 744 documenten: 436 gelden, 96 deels ingehaald, 3 vervangen, 3 verouderd, 206 achtergrond.
+Stand van de 745 documenten: 436 gelden, 96 deels ingehaald, 3 vervangen, 3 verouderd, 207 achtergrond.
 Niet in de index: `docs/app-kaart/` (de tekstkaart, `npm run kaart`), deze map en afbeeldingen.
 
 Zo lees je het: geldt is de regel van nu; deels ingehaald geldt alleen nog voor wat achter "Geldt nog" staat, de
@@ -24,7 +24,7 @@ een besluit op steunt; vervangen en verouderd staan onderaan elk onderwerp en le
 - [architectuur/forge.md](../architectuur/forge.md): Het lange verhaal bij Forge: Je stand en volgorde, sessie, verloop, spotter, plaatjes, het blad Oefening en spieren voor de berg.
 - [ontwerp/Forge verloop visueel 2026-12-08.md](../ontwerp/Forge%20verloop%20visueel%202026-12-08.md): Ontwerp van het blad Verloop van de training met tekens in plaats van zinnen: vlag, potlood, chevron met bronnummer, pijl, amber rondje met min, plus, kruis, schild en leeg rondje, met een legenda achter een infoknop; de zinnen blijven voor de schermlezer (I-341).
 - [visie/Los van MacroFactor.md](../visie/Los%20van%20MacroFactor.md): Het doel van de eigenaar van 9 november 2026: Forge maakt MacroFactor Workouts overbodig, de voedingsapp blijft.
-- Alles over dit onderwerp: [forge.md](forge.md) (96 besluiten die gelden, 18 deels ingehaald, 55 keer onderzoek, ontwerp of verslag, 0 vervangen of verouderd).
+- Alles over dit onderwerp: [forge.md](forge.md) (96 besluiten die gelden, 18 deels ingehaald, 56 keer onderzoek, ontwerp of verslag, 0 vervangen of verouderd).
 
 ## Koppelingen en data
 
@@ -43,7 +43,7 @@ een besluit op steunt; vervangen en verouderd staan onderaan elk onderwerp en le
 
 - Werkbriefje: [werkbriefjes/doelen.md](../werkbriefjes/doelen.md)
 - [architectuur/doelen.md](../architectuur/doelen.md): Het lange verhaal bij doelen: de Ascend-tab, klaar voor je doel, de GR5-voortgang en een race met doeltijd.
-- Alles over dit onderwerp: [doelen.md](doelen.md) (29 besluiten die gelden, 8 deels ingehaald, 19 keer onderzoek, ontwerp of verslag, 0 vervangen of verouderd).
+- Alles over dit onderwerp: [doelen.md](doelen.md) (29 besluiten die gelden, 8 deels ingehaald, 20 keer onderzoek, ontwerp of verslag, 0 vervangen of verouderd).
 
 ## Planning
 
