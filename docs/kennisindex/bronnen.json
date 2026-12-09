@@ -5854,6 +5854,13 @@
     "docs/beslissingen/2026-11-23-terugkeer-na-pauze.md"
    ]
   },
+  "docs/beslissingen/2026-12-08-keuzes-instelbaar-in-plaats-van-vragen.md": {
+   "onderwerpen": [
+    "werkwijze"
+   ],
+   "kern": "Keuzes in de app leggen we niet meer aan de eigenaar voor: kies het advies en maak het instelbaar met het advies als standaard; open keuzevragen met advies sluiten op het advies. Niet voor rechten, push naar main, verwijderen, doelen of historie; voorstellen met Akkoord blijven.",
+   "stand": "geldt"
+  },
   "docs/beslissingen/2026-12-08-krachtblok-fase-7-opruimen.md": {
    "onderwerpen": [
     "forge"

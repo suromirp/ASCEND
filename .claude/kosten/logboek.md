@@ -840,3 +840,8 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-07 | Sherpa I-327 oudere lopen ophalen (met herstelronde), Warden, Lookout | Sherpa | opus | ca. 350k, ca. 300 tools | | main 85de5f59; naspelen met echte back-up niet gedaan |
 | 2026-12-07 | Sherpa I-328 oordeel met marge (met herstelrondes), Warden, Lookout | Sherpa | opus | ca. 370k, ca. 130 tools | | main 85de5f59; hardEffort bewust ongewijzigd |
 | 2026-12-08 | Sherpa Krachtblok-wizard fase 7 (opruimen en uitleg) | Sherpa | sonnet | onbekend | | tak claude/krachtblok-fase7; focusTargets bewust niet weggehaald; I-316 tweede helft niet gebouwd |
+| 2026-12-09 | Sherpa I-336 vinkje bevestigt het doel, Lookout | Sherpa, Lookout | sonnet | onbekend | | main d778e159 |
+| 2026-12-09 | Sherpa I-340 oefeningenstrip volgt wissel, Lookout | Sherpa, Lookout | sonnet | onbekend | | main 893cc398 |
+| 2026-12-09 | Sherpa I-335 rusttijd instelbaar (twee rondes), Warden twee keer, Lookout | Sherpa, Warden, Lookout | sonnet | bouwer ca. 142k en 63 tools, Lookout ca. 62k, Warden ca. 80k | | main aa9cc0ac; onderzoek rusttijd door sportwetenschapper; klok-test mee hersteld |
+| 2026-12-09 | Sherpa I-341 Verloop visueel (met testronde), Warden twee keer, Lookout | Sherpa, Warden, Lookout | sonnet | bouwer ca. 97k, Lookout ca. 54k, Warden ca. 36k | | main 6d6d60ef; ontwerp door ontwerper |
+| 2026-12-09 | Coördinator-chat (samenvatting, gates, vier squashes) | Coördinator | sonnet | ca. $18 sinds 8 dec 21:37 volgens hoofdchat | | veel tijd in gates van 15 min per kaartrun en een herstart van de container |
