@@ -6,7 +6,7 @@ Stand: main d8860fc2 en later. Geen lopende bouwers. Vier testers in losse chats
 Lijst van de hoofdchat (eigenaar: "Laat hem al deze bugs fixen en ook de testers"), in volgorde, geen nieuw werk erbuiten:
 1. Zone 2 bij kracht: fix d8860fc2 staat op main (sessionBrief kiest feiten op soort als template niet in SESSION_STYLE staat); Warden en Lookout nog niet gedaan.
 2. I-350 dubbel Krachtblok van de wizard (18:19 en 18:22, eerste blok meteen completed). Warden en Lookout.
-3. I-351 vervangen trainingen in Week: eigenaar BESLIST (10 dec): "Mogen weg want ga dat niet meer doen" = echt weg. Alleen trainingen die het plan zelf verving (skipped door blokwissel) zonder SessionLog die ernaar wijst; wat de eigenaar zelf oversloeg of deed blijft. Als migratie of opruimstap, terug te zetten via export, Warden en Lookout. Warden en Lookout.
+3. I-351 vervangen trainingen in Week: eigenaar BESLIST (10 dec): "Mogen weg want ga dat niet meer doen" = echt weg. Alleen wat het plan zelf verving (skipped door blokwissel) zonder SessionLog die ernaar wijst; wat de eigenaar zelf oversloeg of deed blijft. Opruimstap, terug te zetten via export. Warden en Lookout.
 4. I-352 bloknamen Nederlands (FAMILY in engine/krachtblokDraft.ts, wizardteksten krachtblokWizard.ts, migratiestap). Warden en Lookout.
 Daarna: testpersoon (skill testpersoon, kracht en lopen: wizard tot het eind, deze en volgende week, afvinken met RPE, rusttijd, weken vooruit); bevindingen als punten in de Inbox, stuk mag meteen gefixt met dezelfde poorten.
 Poorten: eerst akkoord, dan main; `git fetch`, merge origin/main, `git diff --stat origin/main` alleen eigen bestanden; tsc, lint, vitest, build, kaart:vergelijk apart (hing >15 min).
