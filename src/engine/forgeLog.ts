@@ -265,6 +265,74 @@ export function resolveForgeLogView(raw: { forgeLogView?: unknown } | undefined 
   return raw?.forgeLogView === 'alle' ? 'alle' : DEFAULT_FORGE_LOG_VIEW;
 }
 
+// Een teken bij een set (I-341). `via` is bij doorgevoerd het nummer van de bronset.
+export type SetMarkKind = 'eigen' | 'doorgevoerd' | 'forge' | 'let-op' | 'spotter' | 'toegevoegd' | 'weggehaald';
+export interface SetMark {
+  kind: SetMarkKind;
+  via?: string;
+}
+
+const MARK_OF: Record<ForgeEventKind, SetMarkKind> = {
+  eigen: 'eigen',
+  doorgevoerd: 'doorgevoerd',
+  meegerekend: 'forge',
+  bijgestuurd: 'forge',
+  onder: 'let-op',
+  'past-niet': 'let-op',
+  spotter: 'spotter',
+  toegevoegd: 'toegevoegd',
+  weggehaald: 'weggehaald',
+};
+const MARK_ORDER: SetMarkKind[] = ['eigen', 'doorgevoerd', 'forge', 'let-op', 'spotter', 'toegevoegd', 'weggehaald'];
+
+// De tekens van een set uit dezelfde gebeurtenissen als de reden: ontdubbeld, in vaste volgorde. Een set die
+// weggehaald werd en terugkwam krijgt alleen toegevoegd.
+export function marksFor(events: ForgeEvent[], readded: boolean): SetMark[] {
+  const found = new Map<SetMarkKind, SetMark>();
+  for (const e of events) {
+    const kind = MARK_OF[e.kind];
+    if (!kind || (readded && kind === 'weggehaald')) continue;
+    const had = found.get(kind);
+    if (!had) found.set(kind, kind === 'doorgevoerd' && e.via ? { kind, via: e.via } : { kind });
+    else if (kind === 'doorgevoerd' && !had.via && e.via) had.via = e.via;
+  }
+  if (readded && !found.has('toegevoegd')) found.set('toegevoegd', { kind: 'toegevoegd' });
+  return MARK_ORDER.flatMap((k) => (found.has(k) ? [found.get(k)!] : []));
+}
+
+// Wat er op een regel staat, in de volgorde van links naar rechts (I-341). `zwaarste` en `niet-gedaan` komen
+// niet uit het verloop maar uit de regel zelf; `rir` is alleen voor de legenda.
+export type LineMarkId = 'zwaarste' | 'let-op' | 'forge' | 'eigen' | 'doorgevoerd' | 'toegevoegd' | 'weggehaald' | 'spotter' | 'niet-gedaan';
+export interface LineMark {
+  id: LineMarkId;
+  via?: string;
+}
+export type LegendId = LineMarkId | 'rir';
+export const LEGEND_ORDER: LegendId[] = ['zwaarste', 'let-op', 'forge', 'eigen', 'doorgevoerd', 'toegevoegd', 'weggehaald', 'spotter', 'niet-gedaan', 'rir'];
+
+export function lineMarks(l: Pick<SetLine, 'marks' | 'heaviest' | 'removed' | 'done'>): LineMark[] {
+  const out: LineMark[] = [];
+  if (l.heaviest) out.push({ id: 'zwaarste' });
+  for (const id of ['let-op', 'forge', 'eigen', 'doorgevoerd', 'toegevoegd', 'weggehaald', 'spotter'] as const) {
+    const m = l.marks.find((x) => x.kind === id);
+    if (m) out.push(m.via ? { id, via: m.via } : { id });
+  }
+  if (!l.removed && l.done === false) out.push({ id: 'niet-gedaan' });
+  return out;
+}
+
+// De tekens die in dit verloop voorkomen, voor de legenda; het RIR-bolletje als er een staat.
+export function legendIds(groups: ExerciseLines[]): LegendId[] {
+  const seen = new Set<LegendId>();
+  for (const g of groups) {
+    for (const l of g.lines) {
+      for (const m of lineMarks(l)) seen.add(m.id);
+      if (!l.removed && l.rir !== undefined) seen.add('rir');
+    }
+  }
+  return LEGEND_ORDER.filter((id) => seen.has(id));
+}
+
 export interface SetLine {
   key: string;
   // "1", "2" voor een werkset, "W1" voor een opwarmset.
@@ -289,8 +357,10 @@ export interface SetLine {
   open?: boolean;
   // De zwaarste werkset van de oefening.
   heaviest?: boolean;
-  // Alle redenen in een zin, of leeg.
+  // Alle redenen in een zin, of leeg. Voor de schermlezer, de tests en het besluit; op het scherm staan `marks`.
   reason: string;
+  // De tekens op de regel (I-341).
+  marks: SetMark[];
 }
 
 export interface ExerciseLines {
@@ -422,7 +492,7 @@ export function linesPerSet(events: ForgeEvent[], opts: { workout?: WorkoutExerc
             ...(ex.hold && isNumber(r.seconds) ? { seconds: r.seconds } : {}),
             ...(r.kind === 'work' && isNumber(r.rir) && !ex.hold ? { rir: r.rir } : {}),
             ...(r.kind === 'work' && r.rirAssumed && isNumber(r.rir) ? { rirAssumed: true } : {}),
-            done: r.done, changed: false, reason: '',
+            done: r.done, changed: false, reason: '', marks: [],
           },
           events: [],
         };
@@ -446,7 +516,7 @@ export function linesPerSet(events: ForgeEvent[], opts: { workout?: WorkoutExerc
             ...(isNumber(s.seconds) ? { seconds: s.seconds } : isNumber(s.reps) ? { reps: s.reps } : {}),
             ...(!warmup && isNumber(s.rir) ? { rir: s.rir } : {}),
             ...(!warmup && s.rirAssumed === true && isNumber(s.rir) ? { rirAssumed: true } : {}),
-            done: true, changed: false, reason: '',
+            done: true, changed: false, reason: '', marks: [],
           },
           events: [],
         };
@@ -484,7 +554,7 @@ export function linesPerSet(events: ForgeEvent[], opts: { workout?: WorkoutExerc
     const key = removed ? `${ev.exerciseId}:weg:${ev.rowId}` : `${ev.exerciseId}:los:${set}`;
     let d = loose.get(key);
     if (!d) {
-      d = { line: { key, set, warmup: set.startsWith('W'), changed: false, reason: '', ...(removed ? { removed: true } : {}) }, events: [], loose: true };
+      d = { line: { key, set, warmup: set.startsWith('W'), changed: false, reason: '', marks: [], ...(removed ? { removed: true } : {}) }, events: [], loose: true };
       loose.set(key, d);
       groupOf(ev.exerciseId, ev.exercise).tail.push(d);
     }
@@ -544,6 +614,7 @@ export function linesPerSet(events: ForgeEvent[], opts: { workout?: WorkoutExerc
       const parts = evs.filter((e) => !(d.readded && (e.kind === 'weggehaald' || e.kind === 'toegevoegd'))).map(reasonPart);
       if (d.readded) parts.unshift('weggehaald en weer toegevoegd');
       d.line.reason = joinReasons(parts);
+      d.line.marks = marksFor(evs, !!d.readded);
       const unsolved = opts.workout ? evs.find((e) => e.kind === 'past-niet' && isOpen(e, opts.workout!)) : undefined;
       if (unsolved) d.line.open = true;
     }

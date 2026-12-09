@@ -259,6 +259,13 @@ const PATHS = {
       <path d="M12.5 9.5l4 5M16.5 9.5l-4 5" />
     </>
   ),
+  // Een potlood: iets zelf aangepast (het verloop van een training).
+  potlood: (
+    <>
+      <path d="M4.5 19.5l.9-4L16 4.9a1.8 1.8 0 0 1 2.6 0l.5.5a1.8 1.8 0 0 1 0 2.6L8.5 18.6z" />
+      <path d="M14.2 6.7l3.1 3.1" />
+    </>
+  ),
   pijlrechts: <path d="M4.5 12h15M13.5 6.5l5.5 5.5-5.5 5.5" />,
   schijf: (
     <>

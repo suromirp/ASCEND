@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deriveChanges, forgeLogEmptyText, joinReasons, linesPerSet, resolveForgeLogView, setCountEvent, spotterEvents, underRangeEvent, type ForgeEvent } from './forgeLog';
+import { deriveChanges, forgeLogEmptyText, joinReasons, legendIds, lineMarks, linesPerSet, marksFor, resolveForgeLogView, setCountEvent, spotterEvents, underRangeEvent, type ExerciseLines, type ForgeEvent, type SetLine, type SetMark, type SetMarkKind } from './forgeLog';
 import type { WorkoutExercise, WorkoutRow } from './forgeWorkout';
 import type { ExerciseSetLog } from '../models/training';
 
@@ -241,5 +241,75 @@ describe('linesPerSet', () => {
     expect(resolveForgeLogView(undefined)).toBe('wijzigingen');
     expect(resolveForgeLogView({ forgeLogView: 'alle' })).toBe('alle');
     expect(resolveForgeLogView({ forgeLogView: 3 })).toBe('wijzigingen');
+  });
+});
+
+describe('marks (I-341)', () => {
+  const m = (kind: SetMarkKind, via?: string): SetMark => (via ? { kind, via } : { kind });
+
+  it('marksFor: vaste volgorde en ontdubbeld', () => {
+    const events = [
+      ev({ kind: 'onder', rowId: 'a', set: '1', at: 1 }),
+      ev({ kind: 'eigen', rowId: 'a', set: '1', at: 2 }),
+      ev({ kind: 'eigen', rowId: 'a', set: '1', at: 3 }),
+      ev({ kind: 'bijgestuurd', rowId: 'a', set: '1', at: 4 }),
+      ev({ kind: 'meegerekend', rowId: 'a', set: '1', at: 5 }),
+      ev({ kind: 'spotter', rowId: 'a', set: '1', at: 6 }),
+      ev({ kind: 'past-niet', rowId: 'a', set: '1', at: 7 }),
+    ];
+    expect(marksFor(events, false).map((x) => x.kind)).toEqual(['eigen', 'forge', 'let-op', 'spotter']);
+    expect(marksFor([], false)).toEqual([]);
+  });
+
+  it('marksFor: doorgevoerd houdt via, ook als een latere gebeurtenis hem aanvult', () => {
+    expect(marksFor([ev({ kind: 'doorgevoerd', rowId: 'a', set: '2', via: '1' })], false)).toEqual([m('doorgevoerd', '1')]);
+    expect(marksFor([ev({ kind: 'doorgevoerd', rowId: 'a', set: '2', at: 1 }), ev({ kind: 'doorgevoerd', rowId: 'a', set: '2', via: '1', at: 2 })], false)).toEqual([m('doorgevoerd', '1')]);
+    expect(marksFor([ev({ kind: 'doorgevoerd', rowId: 'a', set: '2' })], false)).toEqual([m('doorgevoerd')]);
+  });
+
+  it('marksFor: weggehaald zonder terugkeer blijft weggehaald; teruggekomen krijgt alleen toegevoegd', () => {
+    const gone = ev({ kind: 'weggehaald', rowId: 'a', set: '3', at: 1 });
+    const added = ev({ kind: 'toegevoegd', rowId: 'b', set: '3', at: 2 });
+    expect(marksFor([gone], false)).toEqual([m('weggehaald')]);
+    expect(marksFor([gone, added], true)).toEqual([m('toegevoegd')]);
+    expect(marksFor([gone], true)).toEqual([m('toegevoegd')]);
+  });
+
+  it('linesPerSet: weggehaald en teruggekomen heeft alleen toegevoegd, reason blijft gevuld', () => {
+    const removed = row('s3');
+    const back = row('s3b');
+    const ex = exercise([row('s1'), row('s2'), back]);
+    const events = [setCountEvent('weggehaald', ex, removed, '3', T0, 'e1'), setCountEvent('toegevoegd', ex, back, '3', T0 + 5000, 'e2')];
+    const [g] = linesPerSet(events, { workout: [ex], view: 'wijzigingen' });
+    expect(g.lines[0].marks).toEqual([m('toegevoegd')]);
+    expect(g.lines[0].reason).not.toBe('');
+  });
+
+  it('lineMarks: zwaarste en niet-gedaan komen uit de regel, in volgorde', () => {
+    const base = { marks: [m('eigen'), m('let-op')] };
+    expect(lineMarks({ ...base, heaviest: true, done: true }).map((x) => x.id)).toEqual(['zwaarste', 'let-op', 'eigen']);
+    expect(lineMarks({ ...base, done: false }).map((x) => x.id)).toEqual(['let-op', 'eigen', 'niet-gedaan']);
+    expect(lineMarks({ marks: [m('doorgevoerd', '2')], done: true })).toEqual([{ id: 'doorgevoerd', via: '2' }]);
+  });
+
+  it('lineMarks: een weggehaalde set is nooit niet-gedaan', () => {
+    expect(lineMarks({ marks: [m('weggehaald')], removed: true, done: false }).map((x) => x.id)).toEqual(['weggehaald']);
+  });
+
+  it('legendIds: alleen tekens die voorkomen, rir alleen bij een zichtbare RIR', () => {
+    const line = (extra: Partial<SetLine>): SetLine => ({ key: 'k', set: '1', warmup: false, changed: false, reason: '', marks: [], ...extra });
+    const g = (lines: SetLine[]): ExerciseLines => ({ key: 'x', exerciseId: 'x', exercise: 'X', lines });
+    expect(legendIds([g([line({})])])).toEqual([]);
+    expect(legendIds([g([line({ marks: [m('eigen')], rir: 2 }), line({ heaviest: true, done: false })])])).toEqual(['zwaarste', 'eigen', 'niet-gedaan', 'rir']);
+    expect(legendIds([g([line({ marks: [m('weggehaald')], removed: true, rir: 1 })])])).toEqual(['weggehaald']);
+  });
+
+  it('een open past-niet houdt het let-op-teken en de open vlag', () => {
+    const ex = exercise([row('s1', { done: false }), row('s2')]);
+    const [g] = linesPerSet([ev({ kind: 'past-niet', rowId: 's1', set: '1', fact: 'Geen gewicht van dit toestel past.' })], { workout: [ex], view: 'alle' });
+    const l = g.lines.find((x) => x.set === '1')!;
+    expect(l.open).toBe(true);
+    expect(lineMarks(l).map((x) => x.id)).toContain('let-op');
+    expect(l.reason).not.toBe('');
   });
 });
