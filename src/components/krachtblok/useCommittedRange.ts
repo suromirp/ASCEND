@@ -1,0 +1,19 @@
+// ASCEND: wat een Krachtblok nog zou veranderen in deze en volgende week (de bevestigde weken). Eén hook voor de laatste
+// stap van de wizard en het blad Krachtblok, zodat beide hetzelfde voorstel tonen (engine/strengthScheduling.ts rekent).
+import { useMemo } from 'react';
+import { ISSUE_NOT_ALL_PLACED } from '../../engine/proposalIssues';
+import { computeStrengthPlacementPlanForCommittedRange } from '../../engine/strengthScheduling';
+import type { StrengthProgramStrategy } from '../../models/strengthProgram';
+import { useAppData } from '../../state/AppDataContext';
+import { todayISO } from '../../utils/dates';
+
+export function useCommittedRange(strategy: StrengthProgramStrategy | undefined) {
+  const { templates, plannedSessions, sessionLogs, goalEngineConfig, goalOverviews, program } = useAppData();
+  const committed = useMemo(
+    () => (strategy ? computeStrengthPlacementPlanForCommittedRange(strategy, plannedSessions, templates, goalEngineConfig.availability, sessionLogs, todayISO(), goalOverviews, program, goalEngineConfig.strategy.sameDayPairingPreference) : undefined),
+    [strategy, plannedSessions, templates, goalEngineConfig.availability, goalEngineConfig.strategy.sameDayPairingPreference, sessionLogs, goalOverviews, program],
+  );
+  const nothing = !committed || committed.changes.length === 0;
+  const blocked = nothing && committed?.issue === ISSUE_NOT_ALL_PLACED;
+  return { committed, nothing, blocked, plannedSessions, templates };
+}

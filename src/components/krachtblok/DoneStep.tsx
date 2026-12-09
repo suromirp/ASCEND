@@ -1,19 +1,17 @@
 // ASCEND: Klaar, je Krachtblok staat. De feitregel, wat er gebeurde en, als deze en volgende week anders zijn dan het
 // nieuwe blok, een voorstel met Akkoord om ook die aan te passen (bevestigde weken veranderen nooit stil).
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ISSUE_NOT_ALL_PLACED } from '../../engine/proposalIssues';
 import { changeLines } from '../../engine/strengthBlockChange';
 import { NO_BLOCK_LINE } from '../../engine/strengthTraining';
-import { computeStrengthPlacementPlanForCommittedRange } from '../../engine/strengthScheduling';
 import { useAppData } from '../../state/AppDataContext';
 import { withTimeout } from '../../utils/withTimeout';
-import { todayISO } from '../../utils/dates';
 import { PrimaryButton, SecondaryButton } from '../ui';
 import { TextButton } from '../TextButton';
 import { SAVE_TIMEOUT_MS, saveFailed } from '../forge/krachtblokSave';
 import { AskButtons } from './AskButtons';
 import { StepFrame } from './StepFrame';
+import { useCommittedRange } from './useCommittedRange';
 import type { Wizard } from './useWizard';
 
 const DIM = { color: 'var(--color-ink-dim)' };
@@ -24,16 +22,11 @@ type Phase = 'idle' | 'ask' | 'busy' | 'applied' | 'none';
 export function DoneStep({ w }: { w: Wizard }) {
   const navigate = useNavigate();
   const state = (useLocation().state ?? {}) as { newBlock?: boolean; weeksChanged?: number };
-  const { templates, plannedSessions, sessionLogs, goalEngineConfig, goalOverviews, program, applyStrengthPlacementToCommittedRange } = useAppData();
+  const { applyStrengthPlacementToCommittedRange } = useAppData();
   const strategy = w.strategy;
   const [phase, setPhase] = useState<Phase>('idle');
   const [note, setNote] = useState<string | null>(null);
-  const committed = useMemo(
-    () => (strategy ? computeStrengthPlacementPlanForCommittedRange(strategy, plannedSessions, templates, goalEngineConfig.availability, sessionLogs, todayISO(), goalOverviews, program, goalEngineConfig.strategy.sameDayPairingPreference) : undefined),
-    [strategy, plannedSessions, templates, goalEngineConfig.availability, goalEngineConfig.strategy.sameDayPairingPreference, sessionLogs, goalOverviews, program],
-  );
-  const nothing = !committed || committed.changes.length === 0;
-  const blocked = nothing && committed?.issue === ISSUE_NOT_ALL_PLACED;
+  const { committed, nothing, blocked, plannedSessions, templates } = useCommittedRange(strategy);
 
   async function apply() {
     if (!strategy) return;
