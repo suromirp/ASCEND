@@ -12,6 +12,15 @@ const { templates } = buildDefaultProgramData();
 const tpl = (id: string) => templates.find((t) => t.id === id)!;
 
 describe('buildSessionBrief', () => {
+  it('een eigen krachttraining van een Krachtblok toont oefeningen en nooit Zone 2 of Praten kan', () => {
+    const base = buildDefaultProgramData().templates.find((x) => x.type === 'strength')!;
+    const eigen = { ...base, id: 'tpl_kb_strength_abc_1_1', name: 'Lower A' };
+    const brief = buildSessionBrief(eigen, undefined, null, {});
+    const waarden = brief.facts.map((f) => f.value).join(' ');
+    expect(waarden).not.toMatch(/zone|praten/i);
+    expect(brief.facts.some((f) => f.label === 'oefeningen')).toBe(true);
+  });
+
   it('zegt bij een gewone wandeling Wandelen één keer en geeft de feiten Eigen tempo, geen doel', () => {
     const brief = buildSessionBrief(tpl('tpl_walk'), addDays(START, 2), program);
     expect(brief.headline).toBe('WANDELEN');

@@ -89,7 +89,9 @@ export function buildSessionBrief(
   const step = dateIso ? progressionTarget(template, program, dateIso)?.step : undefined;
   const total = { value: durationLabel(minutes), label: 'totaal' };
   const baseFacts: BriefFact[] = (() => {
-    switch (style?.facts) {
+    // Een eigen krachttraining van een Krachtblok (tpl_kb_strength_...) staat niet in SESSION_STYLE: de soort bepaalt dan
+    // de feiten, nooit de zone van een duurtraining.
+    switch (style?.facts ?? (template.type === 'strength' ? 'strength' : template.type === 'recovery' ? 'recovery' : undefined)) {
       case 'intervals': {
         const work = plan?.items.find((it) => 'repeat' in it);
         const hard = work && 'repeat' in work ? work.steps.find((s) => s.intensity === 4) : undefined;
