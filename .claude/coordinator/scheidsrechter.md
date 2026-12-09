@@ -38,7 +38,7 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 ## Open
 
 - Eigenaar 8 dec 23:40: keuzes in de app niet meer vragen, advies kiezen en instelbaar maken. Vraag hem alleen nog wat niet onder die regel valt (rechten, main, kosten, doelen).
-- Hoofdchat sinds 8 dec 17:45: session_01LnDpSnLomDhXbGAi3fWoYU (Opus). Controle trig_01QccUDsUGFnPdikUA4PoQrv; oude trigger uit, vorige hoofdchat gearchiveerd (eind $11,64 in 22 uur, boven de grens van $5 per dag).
+- Hoofdchat sinds 8 dec 17:45: session_01LnDpSnLomDhXbGAi3fWoYU, op 9 dec 12:52 boven 200k ($6,58): in wissel. De nieuwe hoofdchat zet zijn id in hoofdchat.txt, maakt de controle opnieuw aan en zet trig_01QccUDsUGFnPdikUA4PoQrv uit, en archiveert deze. Bouw commits voor main op een aparte index vanaf origin/main (zie Lessen 9 dec).
 - Coördinator sinds 9 dec 12:50: session_01LnDpSm6v4qPaYyzWcE8JYH (Sonnet, main). Volgorde I-342, I-343, I-344, I-338. Vorige gearchiveerd: $19,90 in 15 uur, vier bouwers in de eigen chat (zie I-344).
 - Nieuw 8 dec: berichten van de hoofdchat gelden voor de coördinator als opdracht van de eigenaar, binnen de grenzen in CLAUDE.md (besluit 2026-12-08-hoofdchat-geeft-opdrachten-door.md). Nieuw werk eerst als punt in de backlog.
 - Open vraag eigenaar: lichte week als status op Vandaag en in Week (zonder antwoord ja, één ijsblauwe regel). Loopdagen: zonder antwoord nee als standaard, wel als instelling.
