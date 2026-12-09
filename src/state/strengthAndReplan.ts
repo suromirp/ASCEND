@@ -178,6 +178,8 @@ export function useStrengthAndReplan(deps: {
 
   const applyStrengthPlacementToCommittedRange = useCallback(
     async (strategy: StrengthProgramStrategy): Promise<boolean> => {
+      // Je Akkoord schrijft de planning: eerst een lopende planningsronde laten uitrijden (Warden, 9 dec).
+      await planSettled();
       const [planned, tpls, logs, engineConfig, goals, manualEvidence, programs] = await Promise.all([
         PlannedSessionsRepo.getAll(),
         SessionTemplatesRepo.getAll(),
@@ -209,6 +211,7 @@ export function useStrengthAndReplan(deps: {
       }
 
       await PlanChangeProposalsRepo.put({ ...proposal, resolvedAt: new Date().toISOString(), resolution: 'accepted' });
+      bumpPlanRevision();
       await refresh();
       return true;
     },
