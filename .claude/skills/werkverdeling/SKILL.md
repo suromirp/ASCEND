@@ -12,7 +12,7 @@ die erft het model van de coördinator.
 ## Beslisvolgorde (besluit 2026-11-30-werkverdeling-per-taak.md, lees dit eerst)
 
 1. Is het stuk of vraagt de eigenaar het nu? Nee: naar de Inbox en het bouwmoment. Ja: benoem dat je tussendoor bouwt.
-2. Raakt het planner, opslag, migraties of historie? Ja: Sherpa op opus, plan eerst langs Warden op opus; losse chat alleen bij opslag of migraties.
+2. Raakt het planner, opslag, migraties of historie? Ja: Sherpa op opus, plan eerst langs Warden op opus; losse chat bij opslag of migraties, lang werk of meerdere bouwers tegelijk.
 3. Is het een tekst, label, één regel of kleine bug? Ja: de coördinator zelf, met de controles en één screenshot.
 4. Anders: één Sherpa op sonnet in de chat, in een eigen worktree; Lookout op sonnet; Warden op sonnet als de engine geraakt wordt; Pathfinder vooraf alleen bij een nieuw scherm of nieuwe flow.
 5. Geef `model` nooit hoger mee dan de rol in `.claude/agents/` zegt, tenzij stap 2 geldt.
@@ -30,7 +30,7 @@ Besluit `docs/beslissingen/2026-11-21-zuinige-stand.md`. De eigenaar ging te sne
 - Ritme: bouwen alleen op het bouwmoment (maandag, woensdag, vrijdag). Tussendoor alleen wat nu stuk is.
 - Herstel voorkomen: een korte opdracht met harde criteria en de bestanden erbij. Alleen Moet-punten herstellen; Mag-punten gaan naar de backlog, niet in dezelfde ronde. Na een herstel kijkt de coördinator zelf naar de diff, geen nieuwe keuring.
 - De bouwer draait zelf tsc, lint, vitest, build en kaart:vergelijk; geen aparte tester voor die controles.
-- Losse chats (`create_session`) alleen voor opslag of migraties; de rest als helper.
+- Losse chats (`create_session`): opslag of migraties, lang werk, eigen poorten of meerdere bouwers tegelijk (besluit 2026-12-09); korte klussen als helper.
 - Coördinator: wissel rond 200k context of na drie bundels; blok Start van de overdracht hoogstens 3 KB; eigenaar.md en backlog niet lezen bij de start, alleen grep op I-nummer; elke helperopdracht eindigt met "Antwoord hoogstens tien regels; details in een bestand op je tak."; geen wachtlussen of wakeups zonder reden (een helper meldt zich vanzelf).
 - Kostenlogboek: per feature het totaal (bouwer plus poorten); na een week vergelijken met 18 tot 20 november.
 
@@ -208,8 +208,9 @@ Elke maandag (samen met de weekbriefing) kijkt de coördinator naar het logboek 
 
 ## Losse chat of helper (eigenaar 20 november)
 
-- Een losse chat (`create_session`) alleen voor een bouwer aan opslag of migraties (zuinige stand). Hij meldt zich met `create_trigger` bij de coördinator van dat moment (zie hieronder).
-- Een helper in de chat van de coördinator (Agent, `isolation: worktree`) voor kleine klussen.
+- Geen vaste grens op het aantal bouwers (besluit `2026-12-09-helper-of-losse-chat.md`). Een losse chat (`create_session`) voor lang werk (enkele uren), werk met eigen poorten (kaart:vergelijk, volle vitest) of twee of meer bouwers tegelijk; altijd voor opslag of migraties. Hij meldt zich met `send_message` of `create_trigger` bij de coördinator van dat moment (zie hieronder).
+- Een helper in de chat van de coördinator (Agent, `isolation: worktree`) voor korte klussen: één scherm of één regel engine, Warden en Lookout.
+- Wie op een achtergrondproces wacht, zet een wekker (`send_later`, hooguit een uur), zodat een herstart van de machine hem niet laat hangen.
 - Het model volgt wat het werk raakt, zoals in de tabel. De coördinator start zijn opvolger nooit zelf (skill `coordinator-wissel`), zodat de keten van sessies niet volloopt.
 
 ## Afgeronde bouwers archiveren (eigenaar 9 november)

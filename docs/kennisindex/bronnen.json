@@ -948,8 +948,21 @@
    "onderwerpen": [
     "werkwijze"
    ],
-   "kern": "Zuinige stand: bouwer en Warden op Sonnet, Opus alleen voor planner, opslag, migraties en historie, Fable alleen op verzoek; poorten naar risico, één Warden en één Lookout per bouwmoment, bouwen alleen op het bouwmoment.",
-   "stand": "geldt"
+   "kern": "Zuinige stand: bouwer en Warden op Sonnet, Opus alleen voor planner, opslag, migraties en historie, Fable alleen op verzoek; poorten naar risico, één Warden en één Lookout per bouwmoment, bouwen alleen op het bouwmoment. Geldt nog: alles behalve de regel dat losse chats alleen voor opslag of migraties zijn.",
+   "stand": "deels",
+   "vervangenDoor": [
+    "docs/beslissingen/2026-12-09-helper-of-losse-chat.md"
+   ]
+  },
+  "docs/beslissingen/2026-12-09-helper-of-losse-chat.md": {
+   "onderwerpen": [
+    "werkwijze"
+   ],
+   "kern": "Geen grens op het aantal bouwers; per taak helper (kort werk) of losse chat (lang werk, eigen poorten, meerdere bouwers tegelijk); wie op een achtergrondproces wacht zet een wekker met send_later.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-11-21-zuinige-stand.md"
+   ]
   },
   "docs/beslissingen/2026-11-20-lange-chat-en-kosten.md": {
    "onderwerpen": [
