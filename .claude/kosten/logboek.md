@@ -845,3 +845,6 @@ Les F3 en F4a: zet in de opdracht dat een nieuwe variant in een bestaande famili
 | 2026-12-09 | Sherpa I-335 rusttijd instelbaar (twee rondes), Warden twee keer, Lookout | Sherpa, Warden, Lookout | sonnet | bouwer ca. 142k en 63 tools, Lookout ca. 62k, Warden ca. 80k | | main aa9cc0ac; onderzoek rusttijd door sportwetenschapper; klok-test mee hersteld |
 | 2026-12-09 | Sherpa I-341 Verloop visueel (met testronde), Warden twee keer, Lookout | Sherpa, Warden, Lookout | sonnet | bouwer ca. 97k, Lookout ca. 54k, Warden ca. 36k | | main 6d6d60ef; ontwerp door ontwerper |
 | 2026-12-09 | Coördinator-chat (samenvatting, gates, vier squashes) | Coördinator | sonnet | ca. $18 sinds 8 dec 21:37 volgens hoofdchat | | veel tijd in gates van 15 min per kaartrun en een herstart van de container |
+| 2026-12-09 | Ontwerp I-342 keuzehulp doel en accent | ontwerper | sonnet | 75k, 33 tools | 3 min | geen eigen Bash, coördinator committe het ontwerp |
+| 2026-12-09 | Sherpa I-343 minuten per training (loopt, op verzoek van de eigenaar laten afmaken) | Sherpa | sonnet | onbekend | | controles, Warden, Lookout en squash bewust uitgesteld |
+| 2026-12-09 | Coördinator: I-344 besluit helper of losse chat, I-338 backlog opgeruimd | Coördinator | sonnet | schatting 150k | schatting 25 min | tak claude/i-344-helper-of-chat; controles nog niet gedraaid |
