@@ -33,6 +33,7 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 
 - 7 dec: de hoofdchat deed zelf onderzoek omdat de coördinator vol zat en liep daardoor ook vol ($20,96 die dag). Laat de coördinator eerder wisselen in plaats van het werk over te nemen.
 - 7 dec: controleer na een merge op conflicttekens voor je pusht.
+- 9 dec: de hoofdchat zette met `git commit-tree HEAD^{tree} -p origin/main` vanaf een verouderde eigen tak drie features van main terug (4d170b2a, binnen twee minuten hersteld in 67ee7fea). Bouw een commit voor main altijd op de boom van origin/main (aparte index: `GIT_INDEX_FILE=... git read-tree origin/main`, dan alleen de eigen bestanden erin), en push pas als `git diff --stat origin/main <commit>` alleen je eigen bestanden toont. Nooit `&&` van diff naar push zonder te kijken.
 
 ## Open
 
