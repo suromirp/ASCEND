@@ -2,6 +2,9 @@
 
 ## Start (9 december)
 
+- 9 dec, prio van de eigenaar (hief de stop op voor dit punt): nieuw Krachtblok veranderde deze en volgende week niet. Oorzaak: een nieuw blok geldt bewust pas vanaf over twee weken; de knop "Ook deze en volgende week" stond alleen op de laatste wizardstap en was daarna weg. Naspelen met zijn back-up (scratchpad `backup/b.json`, chmod 600, nooit in repo): toepassen werkt en blijft staan na drie openingen. Fix live op main e0e8cba7: `CommittedRangeOffer` in het blad Krachtblok (zelfde lijst, Akkoord, tijdsgrens). Gecontroleerd: tsc, lint, vitest 14707, build, Lookout 360 en 412. Niet gecontroleerd: `kaart:vergelijk`, echt toestel. Aangepaste back-up met toegepaste planning is aan de eigenaar gegeven. Open: de wizard kan het blok twee keer maken (18:19 en 18:22); nog geen backlogpunt.
+- Auto mode weigerde eerder mijn gecombineerde tsc/lint/build in de worktree `wt344`: de controles van I-344 en I-338 zijn niet gedraaid, tak `claude/i-344-helper-of-chat` is niet gesquasht.
+
 Stand: main 2e80a70a. Live: I-335 rusttijd instelbaar, I-336 vinkje bevestigt het doel, I-340 strip volgt wissel, I-341 Verloop met tekens, I-332 (`Voor`, sluiten na telling eigenaar). Geen lopende bouwers of helpers.
 Volgorde (hoofdchat geldt voor volgorde en voorrang): I-342, I-343, I-344, I-338; I-334 pas na afsluiten I-332. Geen nieuw werk buiten de backlog.
 - I-342 (eigenaar akkoord): keuzehulp op de doelstap van de wizard en een accent los van het doel (bv. Meer voor borst bij Sterk voor de berg). Ontwerper eerst, dan bouwer; engine plus UI: Warden en Lookout.
