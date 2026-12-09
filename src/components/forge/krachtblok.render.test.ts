@@ -48,6 +48,14 @@ const html = (node: ReactNode) => renderToStaticMarkup(node as never);
 const main = (w: ReturnType<typeof world>) => { app.value = w; return html(createElement(MemoryRouter, null, createElement(KrachtblokSheet, { onClose: () => undefined }))); };
 
 describe('het hoofdblad', () => {
+  it('I-349. deze en volgende week: het blad biedt het aan zolang ze niet kloppen met het blok, en niet bij een voorbij blok', () => {
+    const lopend = main(world([strategy()]));
+    expect(lopend).toContain('Deze en volgende week hebben nog je oude trainingen');
+    expect(lopend).toContain('Ook deze en volgende week');
+    expect(main(world([strategy(OVER)]))).not.toContain('Ook deze en volgende week');
+    expect(main(world([]))).not.toContain('Ook deze en volgende week');
+  });
+
   it('16. een voorbij blok heet Nieuw blok en een lopend blok Krachtblok aanpassen', () => {
     expect(main(world([strategy(OVER)]))).toContain('Nieuw blok');
     const lopend = main(world([strategy()]));

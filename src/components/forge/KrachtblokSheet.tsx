@@ -3,7 +3,7 @@
 // Instellingen en de rij Kracht op Ascend en zegt overal dezelfde feitregel (engine/strengthBlock.ts). Slim of vast geldt
 // meteen, het is een instelling. Doel, trainingen en nadruk veranderen je blok: die kies je alleen op de Krachtblok-pagina
 // (één rij hier), met een voorstel en Akkoord, nooit stil vanuit dit blad. Het blad toont het doel en de nadruk als feit
-// (Krachtblok-wizard, fase 7). Dit blad rekent niets zelf.
+// (Krachtblok-wizard, fase 7). Dit blad rekent niets zelf; deze en volgende week aanpassen bij een nieuw blok kan hier ook (CommittedRangeOffer).
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppData } from '../../state/AppDataContext';
@@ -17,6 +17,7 @@ import { clearConcept, conceptBase, hasConcept } from '../../utils/krachtblokCon
 import { BUSY_LINE, FIRST_STEP, stepPath, type WizardStep } from '../../engine/krachtblokWizard';
 import { Eyebrow, Segmented } from '../ui';
 import { SheetRow, SheetRows } from '../SheetRows';
+import { CommittedRangeOffer } from '../krachtblok/CommittedRangeOffer';
 import { TextButton } from '../TextButton';
 import { ForgeSheet } from './parts';
 import { TimeoutError, withTimeout } from '../../utils/withTimeout';
@@ -81,6 +82,7 @@ export function KrachtblokSheet({ onClose }: { onClose: () => void }) {
                 />
               </SheetRows>
             )}
+            {on && view.hasBlock && !view.overSince && <CommittedRangeOffer />}
             {on && busyBlock && (
               <div className="flex flex-col gap-1">
                 <p className="text-sm leading-snug" style={INK}>{BUSY_LINE}</p>
