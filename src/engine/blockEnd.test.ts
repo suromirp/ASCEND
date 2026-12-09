@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import type { StrengthMilestoneRow } from '../models/strengthMilestone';
@@ -14,6 +14,8 @@ import { normalizeStrengthSettings, type StrengthSettings } from './strengthSett
 
 const AT = '2026-12-07T09:00:00.000Z';
 const one = (level: 'beginner' | 'gevorderd' | 'ervaren'): LightLevels => ({ mode: 'een', boven: level, benen: level });
+// Het standaardprogramma schuift met de kalender mee: zet de klok vast, anders valt de test op een andere dag om.
+vi.useFakeTimers({ toFake: ['Date'], now: new Date(AT) });
 const { templates, program, plannedSessions } = buildDefaultProgramData();
 
 const block = (over: Partial<StrengthProgramStrategy> = {}): StrengthProgramStrategy => ({

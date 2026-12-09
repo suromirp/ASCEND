@@ -48,6 +48,7 @@ function Line({ l }: { l: SetLine }) {
           </span>
         )}
       </div>
+      {/* pl-11 is de breedte van het nummer (w-8) plus de tussenruimte (gap-3). */}
       {l.open && <p className="mt-1 pl-11 text-xs leading-snug" style={{ color: 'var(--color-warning)' }} aria-hidden="true">Past niet op dit toestel</p>}
     </li>
   );
