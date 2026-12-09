@@ -8,7 +8,6 @@ import {
   createIntervalsIcuAdapter,
   feelOf,
   fetchIntervalsActivities,
-  fetchIntervalsActivitiesCounted,
   intervalsErrorMessage,
   kindOf,
   mapIntervalsActivity,
@@ -290,29 +289,5 @@ describe('adapter', () => {
     expect(adapter.isConnected()).toBe(true);
     expect(adapter.id).toBe('intervals.icu');
     expect((await adapter.fetchExternalActivities!({ from: '2026-10-14', to: '2026-10-22' })).length).toBe(4);
-  });
-});
-
-describe('wat de bron gaf en wat wegviel (I-332)', () => {
-  it('telt per reden wat niet meekwam, en de som klopt', async () => {
-    const body = [
-      ...RESPONSE,
-      { id: 'i1001', start_date_local: '2026-10-18T08:12:03', type: 'Run', moving_time: 3320 },
-      { id: 'i2000', start_date_local: '2026-10-14T08:00:00', type: 'Run', deleted: true, moving_time: 1000 },
-      { id: 'i2001', start_date_local: '2026-10-13T08:00:00', type: 'Run' },
-    ];
-    const { activities, dropped } = await fetchIntervalsActivitiesCounted(CONNECTION, { from: '2026-10-14', to: '2026-10-22' }, { fetchImpl: okFetch(body) as unknown as typeof fetch });
-    expect(dropped).toEqual({ gave: 9, noStart: 1, unusable: 3, duplicate: 1 });
-    expect(activities.length + dropped.noStart + dropped.unusable + dropped.duplicate).toBe(dropped.gave);
-  });
-
-  it('geeft dezelfde activiteiten als fetchIntervalsActivities, ook via de adapter', async () => {
-    const range = { from: '2026-10-14', to: '2026-10-22' };
-    const plain = await fetchIntervalsActivities(CONNECTION, range, { fetchImpl: okFetch(RESPONSE) as unknown as typeof fetch });
-    const adapter = createIntervalsIcuAdapter(CONNECTION, { fetchImpl: okFetch(RESPONSE) as unknown as typeof fetch });
-    const counted = await adapter.fetchExternalActivitiesCounted!(range);
-    expect(counted.activities).toEqual(plain);
-    expect(counted.dropped.gave).toBe(RESPONSE.length);
-    expect(await createIntervalsIcuAdapter(null).fetchExternalActivitiesCounted!(range)).toEqual({ activities: [], dropped: { noStart: 0, unusable: 0, duplicate: 0, gave: 0 } });
   });
 });

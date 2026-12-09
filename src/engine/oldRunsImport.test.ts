@@ -13,7 +13,6 @@ import {
   oldRunsAddedLine,
   oldRunsLastLine,
   oldRunsPreviewLine,
-  oldRunsReasonsLine,
   oldRunsRange,
   oldRunsUndoLine,
   planOldRuns,
@@ -272,59 +271,5 @@ describe('de zinnen', () => {
     expect(oldRunsPreviewLine(fresh, 6)).not.toContain('ruimte');
     expect(oldRunsPreviewLine(fresh, 12)).toContain('Ruimte van reeksen');
     expect(oldRunsPreviewLine(fresh, 24)).not.toMatch(dashes);
-  });
-});
-
-describe('waarom lopen niet meetellen (I-332)', () => {
-  const walk = run({ externalId: 'test:walk', start: '2026-06-11T07:00:00', durationSec: 60 * 60, distanceM: 3000, avgHeartRate: 95 });
-  const mixed = [
-    run({ externalId: 'test:ok', start: '2026-06-09T07:00:00' }),
-    run({ externalId: 'test:ride', kind: 'ride' }),
-    run({ externalId: 'test:swim', kind: 'other', countedSport: 'swimming' as never }),
-    run({ externalId: 'test:old', start: '2025-01-01T07:00:00' }),
-    run({ externalId: 'test:logged', start: '2026-06-12T07:00:00' }),
-    run({ externalId: 'test:no', start: '2026-06-13T07:00:00' }),
-    walk,
-  ];
-  const p = planOldRuns({
-    activities: mixed, logs: [log({ completedDate: '2026-06-12', externalId: 'test:logged' })], templates, ...range, dismissed: ['test:no'],
-    fit: { kindCheck: true, easyPace: { fast: 5 * 60, slow: 6 * 60 } }, wantsDetail: wants,
-    sourceDropped: { gave: mixed.length + 3, noStart: 2, unusable: 1, duplicate: 0 },
-  });
-
-  it('telt elke reden, en de som is wat de bron gaf', () => {
-    const r = p.reasons;
-    expect(r).toMatchObject({ gave: 10, noStart: 2, unusable: 1, notRun: 2, outOfPeriod: 1, logged: 1, dismissed: 1 });
-    const kept = p.add.length + p.already + r.hike + r.noTemplate;
-    expect(r.noStart + r.unusable + r.sourceDuplicate + r.notRun + r.outOfPeriod + kept).toBe(r.gave);
-  });
-
-  it('verandert niet wat er bij komt of al stond', () => {
-    expect(p.add.map((x) => x.activity.externalId).filter((id) => id !== 'test:walk')).toEqual(['test:ok']);
-    expect(p.already).toBe(2);
-  });
-
-  it('zegt in de zin hoeveel de bron gaf en waarom de rest niet meetelt, alleen met een getal', () => {
-    const line = oldRunsPreviewLine(p);
-    expect(line).toContain('De bron gaf 10 activiteiten. Niet meegeteld:');
-    expect(line).toContain('2 van een andere sport');
-    expect(line).toContain('1 buiten de periode');
-    expect(line).toContain('2 zonder starttijd bij de bron');
-    expect(line).not.toContain('dubbel bij de bron');
-    expect(line).not.toMatch(/[\u2013\u2014]/);
-  });
-
-  it('zegt niets extra als alles meetelde en de bron niet telde', () => {
-    expect(oldRunsPreviewLine(plan([run()]))).not.toContain('Niet meegeteld');
-    expect(oldRunsReasonsLine({ ...plan([]).reasons, gave: undefined })).toBe('');
-  });
-
-  it('telt een dubbele binnen de periode en een loop zonder template', () => {
-    const twice = plan([run({ externalId: 'test:a' }), run({ externalId: 'test:a' })]);
-    expect(twice.reasons.sourceDuplicate).toBe(1);
-    expect(twice.add).toHaveLength(1);
-    const none = planOldRuns({ activities: [run()], logs: [], templates: [], ...range, fit: { kindCheck: true }, wantsDetail: wants });
-    expect(none.reasons.noTemplate).toBe(1);
-    expect(none.add).toHaveLength(0);
   });
 });

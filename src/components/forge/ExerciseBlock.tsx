@@ -427,11 +427,9 @@ export const ExerciseBlock = memo(function ExerciseBlock({
                           // Tot falen staat als F in het rondje zolang de waarde 0 is (engine/forgeWorkout.ts#overFace).
                           face={overFace(row, (readOnly ? row.target.rir : row.rir ?? row.target.rir)!)}
                           // Een RIR die je niet zelf invulde staat gedimd: het is een hint, geen meting. Met "RIR vooraf invullen: Met het doel" staat het doel er als gewone waarde.
-                          hint={!readOnly && (row.rir === undefined || (!!row.rirAssumed && !rirAsValue && !tickConfirmed(row, quickRirRow)))}
+                          hint={!readOnly && (row.rir === undefined || (!!row.rirAssumed && !rirAsValue))}
                           label={
-                            !readOnly && tickConfirmed(row, quickRirRow) && !(row.target.failure && row.target.rir === 0)
-                              ? `${row.rir} over, het doel, bevestigd met het vinkje, set ${label}, tik om te wijzigen`
-                              : row.target.failure && (readOnly ? row.target.rir : row.rir ?? row.target.rir) === 0
+                            row.target.failure && (readOnly ? row.target.rir : row.rir ?? row.target.rir) === 0
                               ? `Tot falen, set ${label}${readOnly ? '' : !(row.rir === undefined || (row.rirAssumed && !rirAsValue)) ? ', tik om te wijzigen' : `, tik om je eigen ${labels.over === 'RIR' ? 'RIR' : 'waarde'} in te vullen`}`
                               : !readOnly && (row.rir === undefined || (row.rirAssumed && !rirAsValue))
                               ? `${labels.plan} ${row.rir ?? row.target.rir} over, set ${label}, tik om je eigen ${labels.over === 'RIR' ? 'RIR' : 'waarde'} in te vullen`
@@ -525,13 +523,6 @@ function PlanCell({ row, exercise }: { row: WorkoutRow; exercise?: Exercise }) {
       </span>
     </span>
   );
-}
-
-// Het vinkje bevestigt het doel: een afgevinkte werkset waarvan Forge niets vraagt houdt het doel als RIR (rirAssumed,
-// forgeWorkout.ts#fillTicked; de opslag verandert niet) en het balletje staat dan als gewone waarde, niet gedimd.
-// Zolang "Hoeveel over?" nog open staat blijft het gedimd: dan is het nog niet bevestigd.
-function tickConfirmed(row: WorkoutRow, askedRow?: string): boolean {
-  return row.kind === 'work' && row.done && row.rir !== undefined && !!row.rirAssumed && row.id !== askedRow;
 }
 
 // Het nummer van een werkset zoals de tabel het toont.

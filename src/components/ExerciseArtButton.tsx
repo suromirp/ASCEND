@@ -21,11 +21,6 @@ import { MuscleThumb } from './MuscleFigure';
 // spierkaartje. Null als er geen kaartje hoort (onbekende oefening of de instelling op Uit). Ook voor
 // de strook bovenaan een training met een oefening per scherm.
 export function ExerciseArtThumb({ exerciseId, size = 42 }: { exerciseId: string; size?: number }) {
-  // De tekening zit in state per oefening: een andere oefening op dezelfde plek (wissel, Oefening erbij) begint opnieuw.
-  return <ExerciseArtThumbFor key={exerciseId} exerciseId={exerciseId} size={size} />;
-}
-
-function ExerciseArtThumbFor({ exerciseId, size }: { exerciseId: string; size: number }) {
   const { settings } = useAppData();
   const exercise = exerciseById(exerciseId);
   const slug = exerciseArt(exerciseId)?.slug;

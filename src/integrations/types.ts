@@ -18,18 +18,6 @@ export interface DateRange {
   to: string; // ISO date
 }
 
-// What the source gave minus what became an ExternalActivity, per reason. gave = activities.length + the sum.
-export interface SourceDropped {
-  // Items the source sent as an empty stub: no start time (e.g. an activity that came from another service).
-  noStart: number;
-  // Items without id or duration, or marked deleted.
-  unusable: number;
-  // The same id twice.
-  duplicate: number;
-  // How many items the source gave in total.
-  gave: number;
-}
-
 export interface DataSourceAdapter {
   id: string;
   label: string;
@@ -46,9 +34,6 @@ export interface DataSourceAdapter {
   // planned session it belongs to, and the user decides on the Today card.
   // This is the route intervals.icu uses (integrations/intervalsIcu.ts).
   fetchExternalActivities?: (range: DateRange) => Promise<ExternalActivity[]>;
-  // The same call, with a count of what the source gave but never became an ExternalActivity (so a
-  // preview can say why the numbers differ). Optional: an adapter without it just has no count.
-  fetchExternalActivitiesCounted?: (range: DateRange) => Promise<{ activities: ExternalActivity[]; dropped: SourceDropped }>;
   // The series of one activity (heart rate, speed, altitude, the running
   // dynamics...) in ASCEND's units, one request. engine/activityDetail.ts turns
   // them into the compact profile that is kept; the series themselves are not.
