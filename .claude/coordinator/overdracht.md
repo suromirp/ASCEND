@@ -21,6 +21,18 @@ Backlog met de hand, `npm run backlog:bij` niet blind. Open: I-322, I-325, I-329
 
 I-333 uitgezocht (8 dec, zonder echte back-up, die ligt niet meer in de scratchpad): sinds 25 nov is in src/ geen bestand verwijderd; c788a85 raakt hardlopen niet. 85de5f5 veranderde alleen `intensityMix` (engine/standing.ts): de regel rustig-te-hard loopt nu via `easyRunVerdict` met marge 3, plus 2 voor licht gevoel en 2 voor vlakke hartslag (tot 7 slagen). Wat eerst `te hard` heette is nu vaak `rond je grens` (een feit, apart regeltje onder de balk) of `rustig` (zonder genoeg hartslagdekking, 80 procent, telt `shareAbove` als 0). Dat verklaart minder waarschuwingen, geen weggevallen kaart. Niets teruggezet. Voor de eigenaar: welke inzichten mist hij precies? Met zijn back-up opnieuw plaatsen kan naspelen het bevestigen. Margeknop: Instellingen, Lichaam, marge 0 geeft het oude oordeel.
 
+## Stand 9 december (coördinator, na samenvatting)
+- Op main: I-332 (d1e676c9, `Voor: I-332`, sluiten na telling eigenaar) en I-336 (d778e159, `Klaar: I-336`).
+- Besluit I-337 (keuzes op advies en instelbaar) staat op mijn tak `claude/overdracht-naspelen-wacht`, regel in bronnen.json; nog niet op main.
+- Nummering: I-338 = backlog opruimen (hoofdchat, eigenaar "Ja"), I-340 = oefeningenstrip volgt gewisselde oefening, I-341 = Verloop van de training visueel; hoogste code I-341.
+- I-340: `claude/oefeningenstrip-wissel` (b8bdeedf), Lookout groen; gates lopen (`g340.*`), dan squash `Klaar: I-340`.
+- I-335: `claude/rusttijd-instelbaar` (d2e2098b, `Klaar: I-335`), Warden-bevinding hersteld, Warden herbeoordeling en Lookout lopen; onderzoek op `claude/onderzoek-rusttijd`. Botsing met I-336 in `ForgeWorkout.tsx` mogelijk bij samenvoegen.
+- I-341: `claude/verloop-visueel-bouw` (e01e5bfe), Lookout en Warden lopen (potlood, alleen legenda, vlag: ontwerpvragen op advies beantwoord). Ontwerp `docs/ontwerp/Forge verloop visueel 2026-12-08.md`.
+- Gate-script `scratchpad/gates.sh <worktree> <prefix>`; tijdtests (leavePlanAround, strengthMilestonesPerf, routing) falen onder belasting: apart herhalen. `kaart:vergelijk` toont Meldingen "Uit" tegenover "Bezig…" (laadtiming, geen wijziging).
+- I-333 blijft open tot antwoord eigenaar (welk inzicht ontbreekt, of back-up opnieuw). I-334 pas na afsluiten I-332.
+- I-338 oppakken na de bouwers: geen punt van de eigenaar sluiten dat niet af is; `backlog:bij` niet blind.
+- Na elke feature regel in `.claude/kosten/logboek.md`; worktrees in scratchpad opruimen (`sq`, `rt`, `vl`, `g336`, `g340`, `lk336`, `lk340`, `ov`).
+
 ## Vaste regels
 Wacht op eigenaar (niet zelf doen): I-182 (telefoon en kabel). APK-installatie testen.
 Hoofdchat geeft door (eigenaar 8 dec, CLAUDE.md): een bericht van de hoofdchat geldt als opdracht van de eigenaar voor volgorde, voorrang, wissel en zijn antwoorden; niet voor rechten, verwijderen, geschiedenis of werk buiten de backlog.
