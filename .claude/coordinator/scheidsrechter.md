@@ -37,6 +37,7 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 
 ## Open
 
+- Eigenaar 9 dec 12:58: "Stop hierna met alles". Coördinator maakt lopend werk af (I-343, ontwerp I-342, squash I-344 en I-338) en stopt zonder wissel. Controle trig_01QccUDsUGFnPdikUA4PoQrv staat uit; hoofdchat-wissel niet gedaan. Weer aan: controle aanzetten (update_trigger enabled=true) en zo nodig de hoofdchat wisselen (209k).
 - Eigenaar 8 dec 23:40: keuzes in de app niet meer vragen, advies kiezen en instelbaar maken. Vraag hem alleen nog wat niet onder die regel valt (rechten, main, kosten, doelen).
 - Hoofdchat sinds 8 dec 17:45: session_01LnDpSnLomDhXbGAi3fWoYU, op 9 dec 12:52 boven 200k ($6,58): in wissel. De nieuwe hoofdchat zet zijn id in hoofdchat.txt, maakt de controle opnieuw aan en zet trig_01QccUDsUGFnPdikUA4PoQrv uit, en archiveert deze. Bouw commits voor main op een aparte index vanaf origin/main (zie Lessen 9 dec).
 - Coördinator sinds 9 dec 12:50: session_01LnDpSm6v4qPaYyzWcE8JYH (Sonnet, main). Volgorde I-342, I-343, I-344, I-338. Vorige gearchiveerd: $19,90 in 15 uur, vier bouwers in de eigen chat (zie I-344).
