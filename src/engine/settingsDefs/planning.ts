@@ -737,6 +737,15 @@ export const PLANNING: SettingDef[] = [
     helpKey: 'langeLoopBenen',
   },
   {
+    id: 'weekendblok',
+    page: 'planning',
+    place: { row: true, advanced: true },
+    title: 'Weekendblok',
+    note: 'Aan: heuvels op zaterdag en de lange duurloop op zondag bewust achter elkaar. Uit: ook daar 48 uur, via een voorstel.',
+    keywords: ['weekendblok', 'heuvels', 'heuvelintervallen', 'lange duurloop', 'zaterdag', 'zondag', 'achter elkaar', 'zware beendag', '48 uur', 'vermoeide benen', 'weekend'],
+    help: true,
+  },
+  {
     id: 'bundel-slepen',
     page: 'planning',
     place: { row: true, advanced: true },

@@ -5987,6 +5987,14 @@
    ],
    "kern": "Aanvulling (I-374): een inhaal die het plan aan beide kanten verving gaat in zijn geheel weg, bronrij en inhaalrij samen. Alleen als beide overgeslagen zijn zonder log of open concept, voor beide het laatste aangenomen voorstel een remove is volgens isRemovedByPlan, en beide jouw slot van hetzelfde moment van de inhaal dragen, na het voorstel op de bronrij en voor het voorstel op de inhaalrij, en geen andere rij naar dezelfde bron wijst. Alleen bij een voorstel zonder slot (krachtblok); de melding komt alleen bij de eerste opruiming, verder alleen de kopie in replacedRowsArchive. Ongedaan maken van de opruiming, je eigen overslaan, een inhaal die geen voorstel weghaalde, wasYours, Herstel, test en wedstrijd blijven staan; tellingen veranderen niet.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-10-weekendblok-instelbaar.md": {
+   "onderwerpen": [
+    "planning",
+    "week"
+   ],
+   "kern": "Het weekendblok (heuvels zaterdag, lange duurloop zondag) blijft de standaard maar is instelbaar (Weekendblok, Planning, Geavanceerd); uit geldt ook daar 48 uur, alleen via een voorstel. Belasting per dag noemt het slechtste paar zware beendagen, het weekendblok als te kort.",
+   "stand": "geldt"
   }
  }
 }

@@ -13,9 +13,9 @@
 // Een beendag is een dag met een training die zwaar is voor de benen
 // (`isLegHeavyTemplate`: beenkracht, heuvelintervallen, lange duurloop,
 // bergtocht). De ruimte ertussen komt uit dezelfde regel als de planner
-// (`legSpacingDays`: 48 uur, na een tocht met veel dalen 72 uur) en de bewuste
-// uitzondering (`isIntentionalBackToBack`: heuvelintervallen op zaterdag en de
-// lange duurloop op zondag).
+// (`legSpacingDays`: 48 uur, na een tocht met veel dalen 72 uur). Het weekendblok
+// (`isIntentionalBackToBack`: heuvelintervallen op zaterdag en de lange duurloop op
+// zondag) plant de planner bewust, maar de zin noemt het eerlijk als te kort (I-375).
 //
 // Puur: geen React, geen IndexedDB.
 
@@ -23,7 +23,7 @@ import type { PlannedSession, SessionLog, SessionTemplate } from '../models/trai
 import { addDays, daysBetween, mondayOfWeek, weekDates, weekdayLongNL } from '../utils/dates';
 import { logDay, plannedByIdOf } from './logDay';
 import { countsAsTraining } from './weekLogs';
-import { isIntentionalBackToBack, isLegHeavyTemplate, legSpacingDays } from './scheduler';
+import { isIntentionalBackToBack, isLegHeavyTemplate, isWeekendBlockPair, legSpacingDays } from './scheduler';
 import { weeklyLoad, type LoadInputs } from './standing';
 import { capitalize } from '../utils/capitalize';
 
@@ -163,19 +163,20 @@ export function ridgeSentence(days: DayLoad[], today: string): string {
     return `${verb} ${d === 0 ? 'geen hele dag' : d === 1 ? 'één dag' : `${words(d)} dagen`}`;
   };
 
-  // Eerst wat te kort is, dan het krapste paar dat nog net genoeg heeft.
-  const close = pairs.filter((p) => !p.intended && p.gap <= p.need).sort((a, b) => a.gap - b.gap)[0];
-  if (close) {
-    const hours = (close.need + 1) * 24;
-    return `${heaviest} Let op: tussen ${names(close)} ${between(close)}, liefst ${hours} uur.`;
+  // Het slechtste paar eerst (I-375): wat te kort is, ook het weekendblok dat bewust achter elkaar staat,
+  // en pas daarna het krapste paar dat nog genoeg heeft. Alleen de dagen van één tocht liggen echt bewust aaneen.
+  const short = pairs.filter((p) => !p.trek && p.gap <= p.need)
+    .sort((a, b) => (a.gap - a.need) - (b.gap - b.need) || a.gap - b.gap || Number(a.intended) - Number(b.intended))[0];
+  if (short) {
+    const hours = (short.need + 1) * 24;
+    const line = `${heaviest} Let op: tussen ${names(short)} ${between(short)}, liefst ${hours} uur.`;
+    return short.intended && isWeekendBlockPair(short.first.legTemplate!, short.second.legTemplate!) ? `${line} Dat ${past ? 'was' : 'is'} het weekendblok, instelbaar bij Planning.` : line;
   }
-  const regular = pairs.filter((p) => !p.intended).sort((a, b) => (a.gap - a.need) - (b.gap - b.need))[0];
+  const regular = pairs.filter((p) => !p.trek).sort((a, b) => (a.gap - a.need) - (b.gap - b.need))[0];
   if (regular) {
     const margin = regular.gap - regular.need - 1;
     const verdict = margin >= 1 ? 'ruim genoeg' : 'net genoeg';
     return `${heaviest} Tussen ${names(regular)} ${between(regular)}, ${verdict}.`;
   }
-  const intended = pairs[0];
-  if (pairs.every((p) => p.trek)) return `${heaviest} De tochtdagen liggen bewust achter elkaar.`;
-  return `${heaviest} ${names(intended)} liggen bewust achter elkaar, op vermoeide benen.`;
+  return `${heaviest} De tochtdagen liggen bewust achter elkaar.`;
 }

@@ -17,6 +17,7 @@
 import type { PlannedSession, SessionTemplate, SessionLog } from '../models/training';
 import type { PlanChangeAlternative, PlanChangeItem } from '../models/planChange';
 import { resolveEffectiveStressProfile } from './stressProfile';
+import { isWeekendBlockOn, isWeekendBlockPair, prefersEachOther } from './weekendBlock';
 
 export type LoadOverlapAxis = 'lowerBodyLoad' | 'cardioLoad' | 'upperBodyLoad' | 'eccentricLoad' | 'impact';
 
@@ -97,11 +98,9 @@ function daysBetweenDates(a: string, b: string): number {
 // doet) — een lokale kopie i.p.v. een import om een scheduler.ts <->
 // candidatePlacement.ts cirkelvormige afhankelijkheid te vermijden
 // (scheduler.ts roept straks searchWeeklyPlacement hieruit aan).
+// Met het weekendblok uit (I-375) geldt de uitzondering niet meer voor heuvels en de lange duurloop.
 function hasPreferOverride(templateA: SessionTemplate, templateB: SessionTemplate): boolean {
-  return (
-    !!templateA.pairingOverride?.some((o) => o.withTemplateId === templateB.id && o.verdict === 'prefer') ||
-    !!templateB.pairingOverride?.some((o) => o.withTemplateId === templateA.id && o.verdict === 'prefer')
-  );
+  return prefersEachOther(templateA, templateB) && (isWeekendBlockOn() || !isWeekendBlockPair(templateA, templateB));
 }
 
 function matchingHintAxes(

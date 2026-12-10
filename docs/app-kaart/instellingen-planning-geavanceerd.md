@@ -13,6 +13,10 @@ Vragen na 2 dagen
 Beenkracht de dag na de lange duurloop
 [knop: Uitleg: Beenkracht de dag na de lange duurloop]
 48 uur ertussen
+[knop: Weekendblok]
+Weekendblok
+[knop: Uitleg: Weekendblok]
+Heuvels en lange duurloop achter elkaar
 [knop: Trainingen slepen in Week, Aan, ruilen]
 Trainingen slepen in Week
 [knop: Uitleg: Trainingen slepen in Week]

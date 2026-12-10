@@ -188,6 +188,7 @@ const RULES: AdviceRule[] = [
     reset: () => ({ strengthTraining: undefined }),
   },
   plain('lange-loop-benen', 'longRunThenLegs', false as boolean, (v) => onOff(v === true), { plan: true }),
+  plain('weekendblok', 'weekendBlock', true as boolean, (v) => onOff(v !== false), { plan: true }),
   // Of een voorstel na een zware sport blijft tot je kiest: verandert je planning niet, dus meteen terug.
   choice('sport-voorstel', 'sportRestKeep', 'sportVoorstel'),
 

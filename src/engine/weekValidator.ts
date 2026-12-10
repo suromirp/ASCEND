@@ -17,7 +17,7 @@ import type { LeavePeriod } from '../models/leave';
 import type { DailyTimeBudget, TrainingStrategyProfile, Weekday } from '../models/goalEngineConfig';
 import { addDays, daysBetween, isoWeekday, mondayOfWeek, weekdayOf, weekdayShortNL } from '../utils/dates';
 import { isSportLogSession, sportDayTemplate, sportLogDays } from './sportDays';
-import { conflictsOnTestDay, findHeavyConflicts, freshnessAt, isHardRun, isHeavyBeforeTest, isIntentionalBackToBack, isLegHeavyTemplate, isTestOnly, sharedHeavyAxes, testRestHours, tooCloseBeforeTest } from './scheduler';
+import { conflictsOnTestDay, findHeavyConflicts, freshnessAt, isHardRun, isHeavyBeforeTest, isIntentionalBackToBack, isLegHeavyTemplate, isTestOnly, isWeekendBlockOn, isWeekendBlockPair, sharedHeavyAxes, testRestHours, tooCloseBeforeTest } from './scheduler';
 import { patternSlotOf } from './programLayout';
 import { FATIGUE_THRESHOLDS } from './legFatigue';
 import { leaveDays, lightDays } from './leave';
@@ -784,6 +784,13 @@ export function repairWeeks(input: CheckInput): RepairResult {
         if (isLegHeavyTemplate(ct) && short && s.plannedMinutes !== short && relocate(s, 'TEST-FRESH', [subject.scheduledDate], short)) break;
       }
       continue;
+    }
+    // Weekendblok uit (I-375): heuvels en de lange duurloop krijgen 48 uur. De lange duurloop houdt zijn dag; eerst
+    // zoeken de heuvels een andere dag. Alleen met de instelling uit, dus de standaard (en golden A en C) blijft gelijk.
+    if (next.rule === 'LEG-SPACING' && !isWeekendBlockOn()) {
+      const partner = next.sessionIds.map((id) => sessions.find((o) => o.id === id)).find((o) => !!o && o.id !== subject.id);
+      const pt = partner && byId.get(partner.templateId);
+      if (partner && pt && movable(partner) && isWeekendBlockPair(t, pt) && hasRole(t, 'long') && relocate(partner, next.rule)) continue;
     }
     if (relocate(subject, next.rule)) continue;
     // The days of a trek stay. A leg day of the system next to one first looks

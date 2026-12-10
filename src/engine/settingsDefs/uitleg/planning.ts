@@ -296,6 +296,15 @@ export const PLANNING_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Altijd', text: 'kracht de dag vóór de lange duurloop blijft 48 uur. Je planning verandert zoals je bij Wijzigingen koos: eerst een voorstel, of meteen met een melding en ongedaan maken.' },
     ],
   },
+  weekendblok: {
+    title: 'Weekendblok',
+    lead: 'Het programma zet heuvels op zaterdag en de lange duurloop op zondag achter elkaar: de lange loop op vermoeide benen is het doel. Dat zijn wel twee zware beendagen zonder 48 uur ertussen.',
+    points: [
+      { head: 'Aan', text: 'het advies van het programma. Het weekendblok blijft staan; Belasting per dag noemt het als te kort.' },
+      { head: 'Uit', text: 'ook tussen heuvels en de lange duurloop 48 uur, zoals tussen elke twee zware beendagen. De heuvels gaan naar een andere dag.' },
+      { head: 'Altijd', text: 'je planning verandert zoals je bij Wijzigingen koos: eerst een voorstel, of meteen met een melding en ongedaan maken. Wat jij vastzette en je logs blijven staan.' },
+    ],
+  },
   'bundel-slepen': {
     title: 'Trainingen slepen in Week',
     lead: 'Sleep een training met het greepje naar een andere dag. Het gaat zoals Verplaatsen in het actieblad. Uit haalt de grepen weg.',
