@@ -37,6 +37,7 @@ import {
 import { computeStrengthPlacementPlan, computeStrengthPlacementPlanForCommittedRange } from '../engine/strengthScheduling';
 import { todayISO, daysBetween, localDateOf } from '../utils/dates';
 import { injuryChangedSince } from '../engine/injuryKind';
+import { serialActivation, writeStrengthBlock } from '../storage/strengthBlockWrite';
 import { bumpPlanRevision, planSettled, simpleHash } from './planningSync';
 import type { Dispatch, SetStateAction } from 'react';
 
@@ -127,9 +128,8 @@ export function useStrengthAndReplan(deps: {
   // since there's no intervening step (unlike goal activation's baseline
   // questions) between preview and confirm.
   const activateStrengthProgram = useCallback(
-    async (strategy: StrengthProgramStrategy): Promise<boolean> => {
-      const [strategies, planned, tpls, engineConfig, goals, logs, manualEvidence, programs] = await Promise.all([
-        StrengthProgramStrategiesRepo.getAll(),
+    (strategy: StrengthProgramStrategy): Promise<boolean> => serialActivation(async () => {
+      const [planned, tpls, engineConfig, goals, logs, manualEvidence, programs] = await Promise.all([
         PlannedSessionsRepo.getAll(),
         SessionTemplatesRepo.getAll(),
         GoalEngineConfigRepo.get(),
@@ -151,15 +151,9 @@ export function useStrengthAndReplan(deps: {
         return false;
       }
 
-      // Only one strategy is ever 'active'/'ending' at a time — starting a
-      // new block retires the previous one to 'completed' rather than
-      // deleting it (§2: "keep historical blocks... instead of only
-      // storing one global current setting").
-      const previousActive = activeStrengthStrategy(strategies);
-      if (previousActive && previousActive.id !== strategy.id) {
-        await StrengthProgramStrategiesRepo.put({ ...previousActive, status: 'completed', updatedAt: new Date().toISOString() });
-      }
-      await StrengthProgramStrategiesRepo.put(strategy);
+      // Only one strategy is ever 'active'/'ending' at a time; a new block retires the previous one to 'completed'
+      // rather than deleting it. A second save right after the first updates that block (I-350).
+      await writeStrengthBlock(strategy);
 
       const touchedIds = new Set(proposal.changes.map((c) => c.plannedSessionId).filter((id): id is string => Boolean(id)));
       const originalIds = new Set(planned.map((s) => s.id));
@@ -172,7 +166,7 @@ export function useStrengthAndReplan(deps: {
       await PlanChangeProposalsRepo.put({ ...proposal, resolvedAt: new Date().toISOString(), resolution: 'accepted' });
       await refresh();
       return true;
-    },
+    }),
     [refresh],
   );
 

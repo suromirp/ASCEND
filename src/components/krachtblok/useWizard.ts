@@ -136,10 +136,13 @@ export function useWizard() {
 
   const [busy, setBusy] = useState(false);
   const alive = useRef(true);
+  const accepting = useRef(false);
   useEffect(() => () => { alive.current = false; }, []);
 
   async function accept(): Promise<AcceptOutcome> {
-    if (!proposal || !canAccept || busy) return { saved: false, note: ACCEPT_FAILED };
+    // Een ref, niet alleen `busy`: twee tikken voor de volgende render zagen beide nog "niet bezig" (I-350).
+    if (!proposal || !canAccept || busy || accepting.current) return { saved: false, note: ACCEPT_FAILED };
+    accepting.current = true;
     setBusy(true);
     try {
       const result = await acceptKrachtblok(
@@ -163,6 +166,7 @@ export function useWizard() {
     } catch {
       return { saved: false, note: ACCEPT_FAILED };
     } finally {
+      accepting.current = false;
       if (alive.current) setBusy(false);
     }
   }

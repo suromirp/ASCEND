@@ -22,6 +22,29 @@ export function activeStrengthStrategy(strategies: StrengthProgramStrategy[]): S
   return strategies.find((s) => s.status === 'active' || s.status === 'ending');
 }
 
+// I-350: een tweede opslag kort na de eerste hoort bij hetzelfde blok (een dubbele tik, een tweede aanroep voor het
+// eerste blok in de state stond). Binnen dit venster werkt het nieuwe voorstel het lopende blok bij; nooit een tweede
+// blok met het eerste als 'completed'.
+export const SAME_BLOCK_WINDOW_MS = 10 * 60 * 1000;
+
+export interface StrengthBlockWrite {
+  // Het eerdere blok dat afgesloten wordt (alleen bij een echt nieuw blok).
+  retire?: StrengthProgramStrategy;
+  // Het blok dat geschreven wordt.
+  put: StrengthProgramStrategy;
+}
+
+export function strengthBlockWrite(strategies: StrengthProgramStrategy[], strategy: StrengthProgramStrategy, nowMs: number, nowIso: string): StrengthBlockWrite {
+  const previous = activeStrengthStrategy(strategies);
+  if (!previous || previous.id === strategy.id) return { put: strategy };
+  const age = nowMs - Date.parse(previous.createdAt);
+  if (Number.isFinite(age) && age >= 0 && age < SAME_BLOCK_WINDOW_MS) {
+    // Bijwerken onder het id dat al in de opslag staat; het begin van het blok blijft zoals het was.
+    return { put: { ...strategy, id: previous.id, createdAt: previous.createdAt, updatedAt: nowIso } };
+  }
+  return { retire: { ...previous, status: 'completed', updatedAt: nowIso }, put: strategy };
+}
+
 // Sets and reps are always logged in ASCEND since I-213 (MacroFactor Workouts
 // is gone from the UI). A stored 'macrofactor_workouts' source on a block or the
 // old settings switch stay in storage but are read as the ASCEND default.
