@@ -2,13 +2,13 @@
 
 ## Start (10 december)
 
-Stand: main d8860fc2 en later. Geen lopende bouwers. Vier testers in losse chats (tag ascend-tester, rapport op claude/test-wizard, -schermen, -planning, -taal, melding rond 02:40 Amsterdamse tijd; wekker trig_01TGv9znScoEXPdujCLXR48w): wizard session_01LnDpSkHBfzRK7zN6F6tMxK, schermen session_01LnDpSjsLxEGqogSC7ndSAm, planning session_01LnDpSiNgFnSUkLDD6vSfaJ, taal session_01LnDpSkDeb9YuwV6kUdU7rf.
-Lijst van de hoofdchat (eigenaar: "Laat hem al deze bugs fixen en ook de testers"), in volgorde, geen nieuw werk erbuiten:
-1. Zone 2 bij kracht: fix d8860fc2 staat op main (sessionBrief kiest feiten op soort als template niet in SESSION_STYLE staat); Warden en Lookout nog niet gedaan.
-2. I-350 dubbel Krachtblok van de wizard (18:19 en 18:22, eerste blok meteen completed). Warden en Lookout.
-3. I-351 vervangen trainingen in Week: eigenaar BESLIST (10 dec): "Mogen weg want ga dat niet meer doen" = echt weg. Alleen wat het plan zelf verving (skipped door blokwissel) zonder SessionLog die ernaar wijst; wat de eigenaar zelf oversloeg of deed blijft. Opruimstap, terug te zetten via export. Warden en Lookout.
-4. I-352 bloknamen Nederlands (FAMILY in engine/krachtblokDraft.ts, wizardteksten krachtblokWizard.ts, migratiestap). Warden en Lookout.
-Daarna: testpersoon (skill testpersoon, kracht en lopen: wizard tot het eind, deze en volgende week, afvinken met RPE, rusttijd, weken vooruit); bevindingen als punten in de Inbox, stuk mag meteen gefixt met dezelfde poorten.
+Stand 10 dec: main 80b0a94b (I-353 en I-354 live, Warden en Lookout akkoord). Zone 2-fix d8860fc2 door Warden en Lookout akkoord. Geen lopende bouwers. Vier testers in losse chats (tag ascend-tester, rapport op claude/test-wizard, -schermen, -planning, -taal); planning is binnen (I-353 tot I-358, I-359 tot I-361 uit review). Wekker trig_01LyaU4pzSctn4TLLxvWf4kJ om 02:40 Amsterdamse tijd: wizard session_01LnDpSkHBfzRK7zN6F6tMxK, schermen session_01LnDpSjsLxEGqogSC7ndSAm, taal session_01LnDpSkDeb9YuwV6kUdU7rf lezen, bevindingen in de Inbox, klare testers archiveren (planning session_01LnDpSiNgFnSUkLDD6vSfaJ is klaar).
+Besluit wacht: I-360 (ruil mag lange duurloop niet weghalen) coördinator beslist met advies ja, tenzij eigenaar anders zegt.
+Volgorde (eigenaar via hoofdchat), geen nieuw werk erbuiten:
+1. I-350 dubbel Krachtblok van de wizard (eerst naspelen). Warden en Lookout.
+2. I-351 vervangen trainingen: eigenaar BESLIST "Mogen weg want ga dat niet meer doen" = echt weg, alleen wat het plan zelf verving (skipped door blokwissel) zonder SessionLog die ernaar wijst; wat de eigenaar zelf oversloeg of deed blijft. Opruimstap, terug te zetten via export. Warden en Lookout.
+3. I-352 bloknamen Nederlands (FAMILY in engine/krachtblokDraft.ts, krachtblokWizard.ts, migratiestap). Warden en Lookout.
+Daarna testpersoon (skill testpersoon); stuk mag meteen gefixt met dezelfde poorten.
 Poorten: eerst akkoord, dan main; `git fetch`, merge origin/main, `git diff --stat origin/main` alleen eigen bestanden; tsc, lint, vitest, build, kaart:vergelijk apart (hing >15 min).
 Niet gesquasht: I-344 en I-338 (tak claude/i-344-helper-of-chat, controles niet gedraaid, conflict "Hoogste code"), I-343 (tak claude/i-343-minuten, Warden en Lookout open), I-342 pas na I-343.
 I-333 wacht op de eigenaar. 10 remote takken laten verwijderen (403).

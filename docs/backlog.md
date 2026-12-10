@@ -8,8 +8,6 @@ en waarom staat in `docs/onderhoud/2026-11-11-backlog-opnieuw.md`. De geschieden
 
 ## Inbox
 Hoogste code: I-361. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live.
-- [I-353] (10 december, tester planning, hoog) Na Akkoord op Nu al laten ingaan verplaatst de planningsronde (`syncProgramHorizon`, reparatiestap) stil een duurloop naar de dag van een gelogde Lower A en zet Lower B en Upper B op één dag. Een Akkoord laat een toestand achter die de ronde daarna zelf "herstelt" zonder voorstel. Nooit stil, geen 48-uursregel schenden. Planner: opus-bouwer, Warden en Lookout, eerst akkoord; golden A en C bewegen niet. Rapport: `docs/onderzoek/Test planning bij blokwissel 2026-12-10.md` op claude/test-planning.
-- [I-354] (10 december, tester planning, hoog) De ruil-terugval (`pickSwapCandidate` en terugval in `engine/weekReconciliation.ts`, regels 58 tot 112 en 541 tot 590) verwijdert Tempo, een TEST of de duurloop van vandaag voor een krachtsessie en test alleen `dayHasRoomFor`, niet de 48-uursregel. Een TEST of duurloop van vandaag nooit weghalen. Zelfde poorten als I-353.
 - [I-355] (10 december, tester planning, midden) Afstand tussen zware dagen wordt alleen binnen één week gecontroleerd (`hardValidDates`, `weekReconciliation.ts` 213 tot 230 en 362 tot 413): Lower B op maandag volgt direct op de lange duurloop van zondag.
 - [I-356] (10 december, tester planning, midden) Vervangen trainingen blijven grijs in de dag: 'remove' zet status skipped (`proposalEngine.ts` 277 tot 289), `discard: true` wordt hier niet gezet. Valt samen met I-351; daar het besluit van de eigenaar volgen.
 - [I-357] (10 december, tester planning, midden) Een zelf overgeslagen training komt terug na een nieuw blok (`familySessions` laat skipped weg, `weekReconciliation.ts` 295 tot 305), zonder dat het voorstel zegt dat de skip ongedaan wordt. Minstens in de voorstelregel vermelden.
@@ -101,6 +99,8 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-354] De ruil-terugval verwijdert Tempo, een TEST of de duurloop van vandaag voor een krachtsessie en… (10 december, 80b0a94)
+- [I-353] Na Akkoord op Nu al laten ingaan verplaatst de planningsronde stil een duurloop naar de dag van een… (10 december, 80b0a94)
 - [I-335] Rusttijd tussen sets en tussen oefeningen (09 december, aa9cc0a)
 - [I-336] Vinkje bij een oefening in een krachtsessie (09 december, d778e15)
 - [I-340] Oefeningenstrip volgt de gewisselde oefening (09 december, 893cc39)
