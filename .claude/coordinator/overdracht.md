@@ -3,6 +3,7 @@
 ## Start (10 december)
 
 Stand 10 dec: main 5fd09460 (I-350, I-351, I-352 en I-356 live, Warden en Lookout akkoord; I-353 en I-354 daarvoor). Geen lopende bouwers of testers. Inbox tot I-372. Niet gecontroleerd: echt toestel, naspelen met de back-up van de eigenaar (aantal in de melding "n vervangen trainingen weggehaald" onbekend).
+Eigenaar 10 dec: bloknamen van het Krachtblok blijven Upper, Lower en Full body (gymtermen, afgesproken 8 dec, c342c11f); I-352 was een fout en wordt teruggedraaid door I-373 (tak claude/gymtermen-terug, opus-bouwer, dan Warden, Lookout, squash). Standaardsjablonen Bovenlichaam/Benen blijven Nederlands. Les: een afspraak van de eigenaar hoort als besluit in docs/beslissingen, niet alleen in de overdracht; toets een backlogpunt aan de commitgeschiedenis.
 Volgende: I-362 (Full body C komt nooit in planning; planner, opus-bouwer, Warden, Lookout, eerst akkoord, golden A en C niet bewegen), dan testpersoon-ronde (skill testpersoon), I-360 met besluit (coordinator, advies ja beschermen), I-371 (terugslepen verliest eigen slot) en overige Inbox bij een bouwmoment. Coordinatortak claude/coordinator-10dec-b (2e2b9471) bevat overdracht, logboek en backlog:bij; die moet met de volgende squash mee.
 Besluit wacht: I-360 (ruil mag lange duurloop niet weghalen) coördinator beslist met advies ja, tenzij eigenaar anders zegt.
 Volgorde (eigenaar via hoofdchat), geen nieuw werk erbuiten:
