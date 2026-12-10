@@ -12,7 +12,7 @@ import { computeStrengthPlacementPlan } from './strengthScheduling';
 import { applyPlanChangeItems } from './proposalEngine';
 import { findHeavyConflicts } from './scheduler';
 import { buildDefaultProgramData } from '../data/defaultProgram';
-import { placeDays } from './weekFromRules';
+import { placeDays, weekFromRules } from './weekFromRules';
 import type { PlannedSession } from '../models/training';
 import type { TrainingAvailability } from '../models/goalEngineConfig';
 
@@ -76,8 +76,18 @@ describe('Full body C komt in de planning (I-362)', () => {
     const { preview } = block(true);
     expect(preview.week.days.filter((d) => d.kind === 'heel_zwaar')).toHaveLength(2);
     expect(preview.week.days.filter((d) => d.kind === 'heel_licht')).toHaveLength(1);
-    expect(preview.week.notes).toContain('Geen plek voor een zware beendag naast het lopen: die dag wordt licht.');
+    expect(preview.week.notes).toContain('Geen plek voor nog een zware beendag in deze week: die dag wordt licht.');
     expect(preview.week.days.some((d) => [0, 3, 6].includes(d.weekday))).toBe(false);
+  });
+
+  // Warden: met hooguit twee vrije dagen kiest de wizard nooit stil een dag die de planner weigert.
+  it('hooguit twee vrije dagen: het voorbeeld zegt eerlijk dat een krachtdag niet in de planning komt', () => {
+    const w = weekFromRules({ days: 3, minutes: 60, aim: 'uiterlijk', layout: 'full_body', busyDays: [0, 1, 2, 3, 6] });
+    const onBusy = w.days.filter((d) => [0, 1, 2, 3, 6].includes(d.weekday)).length;
+    expect(onBusy).toBeGreaterThan(0);
+    expect(w.notes.some((n) => n.startsWith('Te weinig vrije dagen naast je andere trainingen:'))).toBe(true);
+    // Met genoeg vrije dagen geen notitie.
+    expect(weekFromRules({ days: 3, minutes: 60, aim: 'uiterlijk', layout: 'full_body', busyDays: [0, 6] }).notes.some((n) => n.startsWith('Te weinig'))).toBe(false);
   });
 
   it('nooit twee zware beendagen op dagen achter elkaar', () => {

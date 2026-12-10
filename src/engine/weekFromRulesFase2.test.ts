@@ -227,7 +227,7 @@ describe('randgevallen', () => {
   it('R13: heel lichaam bij 3 dagen naast drie zware loopdagen: een dag wordt licht en het voorbeeld zegt het', () => {
     const w = weekFromRules({ days: 3, minutes: 60, aim: 'uiterlijk', layout: 'full_body', runs: [{ weekday: 0, kind: 'interval' }, { weekday: 2, kind: 'heuvel' }, { weekday: 4, kind: 'tocht' }] });
     expect(w.days.some((d) => d.kind === 'heel_licht')).toBe(true);
-    expect(w.notes).toContain('Geen plek voor een zware beendag naast het lopen: die dag wordt licht.');
+    expect(w.notes).toContain('Geen plek voor nog een zware beendag in deze week: die dag wordt licht.');
     for (const d of w.days) expect(d.slots.length).toBeGreaterThan(0);
   });
 
