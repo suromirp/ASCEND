@@ -30,6 +30,14 @@ describe('Krachtblok-namen: opgeslagen trainingen gaan mee', () => {
     expect(await renameKrachtblokTemplates()).toBe(0);
   });
 
+  it('vindt ook verweesde trainingen van een eerder blok (ander blok-id, andere versie)', async () => {
+    await SessionTemplatesRepo.put(tpl('tpl_kb_A_1_1', 'Lower A'));
+    await SessionTemplatesRepo.put(tpl('tpl_kb_B_2_1', 'Upper B'));
+    expect(await renameKrachtblokTemplates()).toBe(2);
+    const names = (await SessionTemplatesRepo.getAll()).map((t) => t.name).sort();
+    expect(names).toEqual(['Benen A', 'Bovenlichaam B']);
+  });
+
   it('is een opstartstap, dus ook een geïmporteerde oude back-up gaat mee', () => {
     expect(BOOT_MIGRATIONS.some((m) => m.id === 'renameKrachtblokTemplates')).toBe(true);
     expect(missingBootSteps()).toEqual([]);
