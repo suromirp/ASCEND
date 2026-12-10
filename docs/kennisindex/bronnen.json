@@ -5971,6 +5971,14 @@
    ],
    "kern": "Een geplande training die het plan zelf verving (voorstel met Akkoord, nieuw krachtblok, weekplanning) en die nooit gedaan is, haalt de planningsronde uit de opslag (replacedByPlanRows), met dezelfde definitie van door het plan weggehaald als leftOutOfCount, zodat tellingen niet veranderen. Wat je zelf oversloeg of deed blijft, een rij met log verdwijnt nooit; een rustrij die REST-BACK leest, een open Forge-concept, een latere add of herstel, ziek, pijn, een periode, Minder en test of wedstrijd blijven ook. Herstel: Ongedaan maken in de eenmalige melding, en een kopie in meta (replacedRowsArchive) die meegaat in de back-up; een oude back-up wordt na import opnieuw opgeruimd.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-10-vervangen-trainingen-weg-aanvulling.md": {
+   "onderwerpen": [
+    "week",
+    "historie-en-logs"
+   ],
+   "kern": "Aanvulling (I-374): een inhaal die het plan aan beide kanten verving gaat in zijn geheel weg, bronrij en inhaalrij samen. Alleen als beide overgeslagen zijn zonder log of open concept, voor beide het laatste aangenomen voorstel een remove is volgens isRemovedByPlan, en beide jouw slot van hetzelfde moment van de inhaal dragen, na het voorstel op de bronrij en voor het voorstel op de inhaalrij. Ongedaan maken van de opruiming, je eigen overslaan, een inhaal die geen voorstel weghaalde, wasYours, Herstel, test en wedstrijd blijven staan; tellingen veranderen niet.",
+   "stand": "geldt"
   }
  }
 }

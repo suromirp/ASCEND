@@ -3,7 +3,7 @@
 De regel dat historie nooit herschreven wordt, de zes uitzonderingen op verzoek van de eigenaar en het append-only patroon voor afgeleide toevoegingen.
 
 ## Bestanden
-- `src/engine/sessionStatus.ts#deriveSessionStatus` "gedaan" komt uit de aanwezigheid van een `SessionLog`, nooit uit een vlag; `src/engine/replacedRows.ts#replacedByPlanRows` welke overgeslagen rij het plan zelf verving en nooit gedaan is: die haalt de planningsronde weg (I-351, besluit `2026-12-10-vervangen-trainingen-weg.md`), een rij met log of van jou nooit
+- `src/engine/sessionStatus.ts#deriveSessionStatus` "gedaan" komt uit de aanwezigheid van een `SessionLog`, nooit uit een vlag; `src/engine/replacedRows.ts#replacedByPlanRows` welke overgeslagen rij het plan zelf verving en nooit gedaan is: die haalt de planningsronde weg (I-351, besluit `2026-12-10-vervangen-trainingen-weg.md`), een rij met log of van jou nooit, behalve de keten van een inhaal die het plan aan beide kanten verving (I-374, `2026-12-10-vervangen-trainingen-weg-aanvulling.md`)
 - `src/storage/databaseRepos.ts#SessionLogsRepo` waar logs staan; alles wat schrijft komt hier langs
 - `src/engine/watchAlign.ts#restoreManual` handgemaakt log over horlogecijfers (`manualMeasured`), ook voor MacroFactor-kracht
 - `src/engine/trimLog.ts#undoTrim` horlogelog bij begin en einde ingekort (`trim`) en weer terug

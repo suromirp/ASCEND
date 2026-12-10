@@ -1,5 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { replacedByPlanRows } from './replacedRows';
+import { catchUpRows } from './catchUp';
+import { computeCurrentStreak } from './streak';
+import { buildWeekReview } from './weekReview';
 import { applyPlanChangeItems } from './proposalEngine';
 import { leftOutOfCount } from './weekLogs';
 import { weekProgress } from './weekProfile';
@@ -143,8 +146,7 @@ describe('replacedByPlanRows', () => {
     expect(restDaysToBringBack({ plannedSessions: [herstel], logs, templates, today: '2026-12-05', restDay: 1 }).map((s) => s.id)).toEqual(['herstel']);
   });
 
-  it('weghalen verandert de telling niet: elke rij die gaat telde al niet mee', () => {
-    const week = [
+  it('weghalen verandert de telling niet: elke rij die gaat telde al niet mee', () => {    const week = [
       row('gedaan1', '2026-11-23', { status: 'planned', weekStartDate: '2026-11-23' }),
       row('gedaan2', '2026-11-24', { status: 'planned', weekStartDate: '2026-11-23' }),
       row('gedaan3', '2026-11-25', { status: 'planned', weekStartDate: '2026-11-23' }),
@@ -163,5 +165,125 @@ describe('replacedByPlanRows', () => {
     expect([...gone]).toEqual(['blok']);
     expect(count(week)).toEqual({ done: 3, total: 5 });
     expect(count(week.filter((s) => !gone.has(s.id)))).toEqual({ done: 3, total: 5 });
+  });
+});
+
+// I-374: een inhaal die het plan daarna verving. De bronrij werd door een nieuw krachtblok weggehaald, kreeg daarna
+// jouw slot van de inhaal, en de inhaalrij ging weg met het volgende krachtblok. Beide stonden nog grijs in Week.
+// Nagespeeld met nagemaakte ids en tijden.
+describe('replacedByPlanRows: de keten van een inhaal (I-374)', () => {
+  const P1_AT = '2026-12-09T18:30:00.000Z';
+  const INHAAL_AT = '2026-12-09T23:09:41.000Z';
+  const P2_AT = '2026-12-09T23:12:44.000Z';
+  const lower = (id: string, date: string, extra: Partial<PlannedSession> = {}) => row(id, date, { templateId: 'tpl_lower_a', weekStartDate: '2026-12-07', ...extra });
+  const p1 = proposal('p-blok-1', [remove('bron', { fromDate: '2026-12-09' })], { createdAt: P1_AT, resolvedAt: P1_AT });
+  const p2 = proposal('p-blok-2', [remove('inhaal', { fromDate: '2026-12-10' })], { createdAt: P2_AT, resolvedAt: P2_AT });
+  const userLock = { by: 'user' as const, at: INHAAL_AT };
+
+  // De inhaal schrijft beide rijen met één slot van jou (state/moveActions.ts#applyProposal via
+  // storage/catchUpApply.ts#writeCatchUp); het krachtblok past toe zonder slot (state/strengthAndReplan.ts), dus de
+  // inhaalrij houdt dat slot.
+  function chain(): PlannedSession[] {
+    const { skipped, added } = catchUpRows(lower('bron', '2026-12-09', { status: 'planned' }), '2026-12-10', userLock, 'inhaal');
+    const after = applyPlanChangeItems(p2.changes, [skipped, added]).sessions;
+    expect(after.find((s) => s.id === 'inhaal')).toMatchObject({ status: 'skipped', lock: userLock, catchUp: { fromId: 'bron', fromDate: '2026-12-09' } });
+    expect(after.find((s) => s.id === 'bron')).toMatchObject({ status: 'skipped', lock: userLock });
+    return after;
+  }
+
+  it('bronrij en inhaalrij gaan samen weg als het plan beide verving', () => {
+    expect(replaced(chain(), [p1, p2]).sort()).toEqual(['bron', 'inhaal']);
+  });
+
+  it('na Ongedaan maken van de opruiming blijven ze staan (jouw slot is dan nieuwer dan het voorstel)', () => {
+    const undoLock = { by: 'user' as const, at: '2026-12-10T06:07:02.000Z' };
+    const back = chain().map((s) => ({ ...s, lock: undoLock }));
+    expect(replaced(back, [p1, p2])).toEqual([]);
+  });
+
+  it('een inhaal die geen voorstel weghaalde blijft, ook als je de inhaalrij zelf oversloeg', () => {
+    const own = chain().map((s) => (s.id === 'inhaal' ? { ...s, lock: { by: 'user' as const, at: '2026-12-10T08:00:00.000Z' } } : s));
+    expect(replaced(own, [p1])).toEqual([]);
+    expect(replaced(own, [p1, p2])).toEqual([]);
+  });
+
+  it('een gemiste training die je inhaalde blijft staan als geen voorstel de bronrij weghaalde', () => {
+    expect(replaced(chain(), [p2])).toEqual([]);
+  });
+
+  it('jouw slot van voor het voorstel op de bronrij: je sloeg hem zelf over, de keten blijft', () => {
+    const early = { by: 'user' as const, at: '2026-12-09T17:00:00.000Z' };
+    expect(replaced(chain().map((s) => ({ ...s, lock: early })), [p1, p2])).toEqual([]);
+  });
+
+  it('een latere terugzetting of verplaatsing, of een ongedaan gemaakt of discard-voorstel, laat de keten staan', () => {
+    const later = '2026-12-09T20:00:00.000Z';
+    const move = proposal('p-terug', [{ plannedSessionId: 'bron', action: 'move', fromDate: '2026-12-08', toDate: '2026-12-09', generatedBy: ['test'] }], { trigger: 'goal_changed', createdAt: later, resolvedAt: later });
+    expect(replaced(chain(), [p1, move, p2])).toEqual([]);
+    const add = proposal('p-erbij', [{ plannedSessionId: 'inhaal', action: 'add', restore: true, newSessionDraft: { templateId: 'tpl_lower_a', scheduledDate: '2026-12-10', weekStartDate: '2026-12-07' }, generatedBy: ['test'] }], { trigger: 'goal_changed', createdAt: '2026-12-09T23:30:00.000Z', resolvedAt: '2026-12-09T23:30:00.000Z' });
+    expect(replaced(chain(), [p1, p2, add])).toEqual([]);
+    const undo = { ...proposal('undo', []), revertsProposalId: 'p-blok-2' };
+    expect(replaced(chain(), [p1, p2, undo])).toEqual([]);
+    const discard = proposal('p-blok-2', [remove('inhaal', { discard: true })], { createdAt: P2_AT, resolvedAt: P2_AT });
+    expect(replaced(chain(), [p1, discard])).toEqual([]);
+  });
+
+  it('een log of een open concept op een van beide houdt de keten', () => {
+    expect(replaced(chain(), [p1, p2], [log('inhaal', '2026-12-10', 'tpl_lower_a')])).toEqual([]);
+    expect(replaced(chain(), [p1, p2], [log('bron', '2026-12-09', 'tpl_lower_a')])).toEqual([]);
+    expect(replaced(chain(), [p1, p2], [], 'bron')).toEqual([]);
+    expect(replaced(chain(), [p1, p2], [], 'inhaal')).toEqual([]);
+  });
+
+  it('een voorstel met Akkoord dat jouw inhaalrij liet vervallen (wasYours) laat de keten staan', () => {
+    const lock = { by: 'proposal' as const, proposalId: 'p-blok-2', at: P2_AT };
+    const { skipped, added } = catchUpRows(lower('bron', '2026-12-09', { status: 'planned' }), '2026-12-10', userLock, 'inhaal');
+    const after = applyPlanChangeItems(p2.changes, [skipped, added], undefined, lock).sessions;
+    expect(after.find((s) => s.id === 'inhaal')?.lock).toEqual({ ...lock, wasYours: true });
+    expect(replaced(after, [p1, p2])).toEqual([]);
+  });
+
+  it('Herstel, een test en een wedstrijd blijven staan, ook als keten', () => {
+    for (const templateId of ['tpl_herstel', 'tpl_test_run', 'tpl_race']) {
+      const sessions = chain().map((s) => ({ ...s, templateId }));
+      expect(replaced(sessions, [p1, p2])).toEqual([]);
+    }
+  });
+
+  it('weghalen van de keten verandert "x van n", de reeks en de terugblik niet', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-14T10:00:00.000Z'));
+    try {
+      const week = [
+        lower('gedaan1', '2026-12-07', { status: 'planned', templateId: 'tpl_upper_a' }),
+        lower('gedaan2', '2026-12-08', { status: 'planned', templateId: 'tpl_upper_b' }),
+        lower('gemist', '2026-12-11', { status: 'planned', templateId: 'tpl_upper_a' }),
+        ...chain(),
+      ];
+      const proposals = [p1, p2];
+      const logs = [log('gedaan1', '2026-12-07'), log('gedaan2', '2026-12-08', 'tpl_upper_b')];
+      const loggedIds = new Set(logs.map((l) => l.plannedSessionId));
+      const byId = new Map(templates.map((t) => [t.id, t]));
+      const gone = new Set(replacedByPlanRows(week, proposals, logs, templates));
+      expect([...gone].sort()).toEqual(['bron', 'inhaal']);
+      const left = (list: PlannedSession[]) => leftOutOfCount(list, proposals, undefined, '2026-12-14', undefined, { loggedIds });
+      // Beide rijen telden al niet mee.
+      expect(left(week)('bron')).toBe(true);
+      expect(left(week)('inhaal')).toBe(true);
+      const kept = week.filter((s) => !gone.has(s.id));
+      const count = (list: PlannedSession[]) => weekProgress(list, logs, byId, left(list));
+      expect(count(kept)).toEqual(count(week));
+      expect(count(week)).toEqual({ done: 2, total: 3 });
+      const streak = (list: PlannedSession[]) => computeCurrentStreak(list, logs, { templateById: byId, leftOut: left(list) });
+      expect(streak(kept)).toEqual(streak(week));
+      const review = (list: PlannedSession[]) => {
+        const r = buildWeekReview({ weekStart: '2026-12-07', plannedSessions: list, logs, templates, program: null, planChangeLog: proposals, asOf: '2026-12-14' })!;
+        return { done: r.done, planned: r.planned, missed: r.missed };
+      };
+      expect(review(kept)).toEqual(review(week));
+      expect(review(week)).toMatchObject({ done: 2, planned: 3 });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
