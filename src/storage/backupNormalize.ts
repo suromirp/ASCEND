@@ -1,6 +1,7 @@
 // Back-up inlezen: een bestand van elke versie omzetten naar het huidige model.
 
 import { resolveMissedMemory } from '../engine/missedTraining';
+import { readReplacedArchive } from '../engine/replacedRows';
 import type { Program } from '../models/program';
 import type { SessionTemplate, PlannedSession, SessionLog } from '../models/training';
 import type { Objective, MilestoneProgress } from '../models/objectives';
@@ -141,6 +142,12 @@ function buildNormalized({ createdAt, fileCreatedAt, sourceBackupSchemaVersion, 
   // before has none and the device keeps its own.
   if (isRecord(raw.missedTraining)) normalized.missedTraining = resolveMissedMemory(raw.missedTraining);
   else if (raw.missedTraining != null) skipped.n++;
+  // De kopie van de vervangen trainingen (engine/replacedRows.ts): een kapotte batch valt weg.
+  {
+    const archive = readReplacedArchive(raw.replacedRowsArchive);
+    if (archive && archive.length > 0) normalized.replacedRowsArchive = archive;
+    else if (raw.replacedRowsArchive != null && !archive) skipped.n++;
+  }
   // The mornings of the watch (storage/migrations.ts#migrateMornings): a file from before them has none.
   {
     const mornings = migrateMornings(raw.mornings);

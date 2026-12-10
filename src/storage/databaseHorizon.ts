@@ -22,7 +22,9 @@ import { patternDays, planPass } from '../engine/planPass';
 import { resolveVariantDuration, withDurationScope, type DurationScope } from '../engine/substitutions';
 import { raceBlocks, afterGoalWindows, revivePrescriptionRemovedTests } from '../engine/raceBlock';
 import { strayTrekRows } from '../engine/leaveStrays';
-import { replacedByPlanRows } from '../engine/replacedRows';
+import { REPLACED_ROWS_ARCHIVE_KEY, readReplacedArchive, replacedByPlanRows, replacedNoticeLine, withArchived } from '../engine/replacedRows';
+import { openDraftId } from '../engine/sessionStatus';
+import { readSession } from '../utils/forgeSessionStore';
 import { relayoutForRestDay } from '../engine/restDayProposal';
 import { TENT_PACK_KG, packMilestoneUpdate, packWeightOf, programPackGoal, programPackTarget } from '../engine/gr5Profile';
 import { makeId } from '../utils/id';
@@ -344,9 +346,20 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
   }
   // Trainingen die het plan zelf verving (een voorstel met Akkoord, een nieuw krachtblok) en die nooit gedaan zijn:
   // echt weg, besluit van de eigenaar (I-351, engine/replacedRows.ts). Wat je zelf oversloeg of deed blijft.
-  const replacedRows = new Set(replacedByPlanRows(sessions, proposals, logs, templates));
+  // Een kopie gaat naar meta (en zo de back-up in); de eerste opruiming zegt het in de melding, met Ongedaan maken.
+  let openDraft: string | undefined;
+  try { openDraft = openDraftId(readSession(), logs); } catch { openDraft = undefined; }
+  const replacedRows = new Set(replacedByPlanRows(sessions, proposals, logs, templates, { openDraft }));
+  const replacedCopies = new Map<string, PlannedSession>();
+  let replacedLine: string | undefined;
   if (replacedRows.size > 0) {
-    if (!dryRun) for (const id of replacedRows) await PlannedSessionsRepo.delete(id);
+    for (const s of sessions) if (replacedRows.has(s.id)) replacedCopies.set(s.id, s);
+    if (!dryRun) {
+      const archive = readReplacedArchive(await MetaRepo.get<unknown>(REPLACED_ROWS_ARCHIVE_KEY));
+      await MetaRepo.set(REPLACED_ROWS_ARCHIVE_KEY, withArchived(archive, [...replacedCopies.values()], new Date().toISOString()));
+      if (archive === undefined) replacedLine = replacedNoticeLine(replacedRows.size);
+      for (const id of replacedRows) await PlannedSessionsRepo.delete(id);
+    }
     for (const id of replacedRows) touched.set(id, null);
     sessions.splice(0, sessions.length, ...sessions.filter((s) => !replacedRows.has(s.id)));
   }
@@ -468,6 +481,11 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
   // A skipped row of the system that goes is not news on its own, but undo of
   // the notice puts it back with the rest.
   for (const s of toRemove) if (removedNow.has(s.id) && s.status === 'skipped' && stored.has(s.id)) ownIds.push(s.id);
+  // De eerste opruiming van vervangen trainingen: één regel, en Ongedaan maken zet ze terug als van jou.
+  if (replacedLine) {
+    ownLines.push(replacedLine);
+    ownIds.push(...replacedCopies.keys());
+  }
   const repairedIds = [...new Set([...ownIds, ...shown.map((r) => r.sessionId)])].filter((id) => !addedIds.includes(id));
   const beforeCheck = new Map(pass.beforeCheck.map((s) => [s.id, s]));
   const lines = [...ownLines, ...shown.map((r) => describeRepair(r, nameOf(r.sessionId)))];
@@ -480,8 +498,8 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
   }));
   const repairs = lines.length === 0 ? undefined : {
     lines,
-    before: repairedIds.map((id) => beforeCheck.get(id) ?? stored.get(id)).filter((s): s is PlannedSession => !!s),
-    stored: repairedIds.map((id) => stored.get(id) ?? beforeCheck.get(id)).filter((s): s is PlannedSession => !!s),
+    before: repairedIds.map((id) => beforeCheck.get(id) ?? stored.get(id) ?? replacedCopies.get(id)).filter((s): s is PlannedSession => !!s),
+    stored: repairedIds.map((id) => stored.get(id) ?? beforeCheck.get(id) ?? replacedCopies.get(id)).filter((s): s is PlannedSession => !!s),
     ...(addedIds.length > 0 ? { addedIds } : {}),
     ...(items.length > 0 ? { items } : {}),
   };

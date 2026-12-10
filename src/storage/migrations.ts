@@ -76,6 +76,9 @@ export { migrateLongerForDrive } from './migrationsSettings';
 // instellingen, optioneel en additief, dus het schemanummer blijft; een oudere back-up krijgt het advies (een jaar).
 // De lopen zelf worden gewone SessionLogs met een externalId: hun vorm verandert niet.
 export { migrateOldRunsMonths } from './migrationsSettings';
+// Vervangen trainingen weg (2026-12-10, I-351, docs/beslissingen/2026-12-10-vervangen-trainingen-weg.md): het
+// back-upveld `replacedRowsArchive` (kopie in meta) en `PlanLock.wasYours` zijn optioneel en additief, dus het
+// schemanummer blijft. Een oudere back-up importeert zoals eerst; de planningsronde ruimt de rijen daarna opnieuw op.
 export { migrateSportHandling, migrateSportCounting, migrateLogCountedSport, migratePlannedFixed, migrateKindAmount, migratePlannedAmount, migrateCustomSports, migrateLogCustomSport, migrateLogRpeAssumed } from './migrationsSports';
 // Een voorstel na een zware sport (I-23 punt 10): `sportRestOffers` en `sportRestKeep` in de instellingen, optioneel en
 // additief, dus het schemanummer blijft; een oudere back-up importeert zoals eerst.

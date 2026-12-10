@@ -4,6 +4,7 @@ import { localDateOf, todayISO } from '../utils/dates';
 import { logIdsForBackup, resolveStreamsBackup, type StreamsBackup } from '../engine/streamsBackup';
 import { morningsForBackup, resolveMorningBackup } from '../engine/morningBackup';
 import { MISSED_MEMORY_KEY, resolveMissedMemory } from '../engine/missedTraining';
+import { REPLACED_ROWS_ARCHIVE_KEY, readReplacedArchive } from '../engine/replacedRows';
 import { ProgramsRepo, SessionTemplatesRepo, PlannedSessionsRepo, SessionLogsRepo, TrainingGoalsRepo, GoalMilestonesRepo, GoalMilestoneProgressRepo, CapabilityEvidenceRepo, InjuryNotesRepo, SettingsRepo, MetaRepo, PlanChangeProposalsRepo, ActivityStreamsRepo, RecoveryMetricsRepo, StrengthProgramStrategiesRepo, StrengthProgramRecommendationsRepo } from './database';
 import { serializeStreams } from '../engine/streamPack';
 import { loadSkillGoals } from './skillGoals';
@@ -54,6 +55,7 @@ export async function buildBackupEnvelope(options: BuildEnvelopeOptions = {}): P
     SoloPlanRepo.get(),
   ]);
   const missedMemory = await MetaRepo.get<unknown>(MISSED_MEMORY_KEY);
+  const replacedRowsArchive = readReplacedArchive(await MetaRepo.get<unknown>(REPLACED_ROWS_ARCHIVE_KEY));
   const skillGoals = await loadSkillGoals();
   const strengthMilestones = await loadStrengthMilestones();
   const placeStore = await readPlaceStore();
@@ -91,6 +93,8 @@ export async function buildBackupEnvelope(options: BuildEnvelopeOptions = {}): P
     soloPlan: soloPlan.updatedAt ? soloPlan : null,
     // Your answers on "Training die niet doorging", only when there are any (engine/missedTraining.ts).
     ...(missedMemory !== undefined ? { missedTraining: resolveMissedMemory(missedMemory) } : {}),
+    // De kopie van de vervangen trainingen die de planning weghaalde (engine/replacedRows.ts), alleen als die er is.
+    ...(replacedRowsArchive && replacedRowsArchive.length > 0 ? { replacedRowsArchive } : {}),
     // Het doel Vaardigheid, only when there is something (storage/skillGoals.ts).
     ...(skillGoals.goals.length > 0 || skillGoals.progress.length > 0 ? { skillGoals } : {}),
     // De gehaalde krachtmijlpalen, only when there are any (storage/strengthMilestones.ts).

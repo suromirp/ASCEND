@@ -3,6 +3,7 @@
 
 import { anySportDefinition, type AnySportId } from '../data/sports';
 import { MISSED_MEMORY_KEY } from '../engine/missedTraining';
+import { REPLACED_ROWS_ARCHIVE_KEY } from '../engine/replacedRows';
 import { isEmptyStart } from '../engine/freshStart';
 import type { Program } from '../models/program';
 import type { SessionTemplate, PlannedSession, SessionLog } from '../models/training';
@@ -218,6 +219,7 @@ export function computeDiff(
     if (backup.goalEngineConfig) meta.goalEngineConfig = backup.goalEngineConfig;
     if (backup.adviceResponses) meta.adviceResponses = backup.adviceResponses;
     if (backup.missedTraining) meta[MISSED_MEMORY_KEY] = backup.missedTraining;
+    if (backup.replacedRowsArchive) meta[REPLACED_ROWS_ARCHIVE_KEY] = backup.replacedRowsArchive;
     if (backup.routePlan) meta[ROUTE_PLAN_KEY] = backup.routePlan;
     if (backup.soloPlan) meta[SOLO_PLAN_KEY] = backup.soloPlan;
     // Plekken en bewaarde routes: with the fields the import replaces the list, like the rest of a restore;

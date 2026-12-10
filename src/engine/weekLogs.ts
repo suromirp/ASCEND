@@ -55,6 +55,23 @@ export function looseLogsOfWeek(logs: SessionLog[], plannedSessions: Pick<Planne
     .sort((a, b) => a.completedDate.localeCompare(b.completedDate) || a.completedAt.localeCompare(b.completedAt));
 }
 
+// Door het plan weggehaald, de ene definitie (ook voor de opruimstap, engine/replacedRows.ts): per rij de trigger
+// van het laatste aangenomen voorstel dat hem weghaalde ('remove'). Jouw overslaan of missen (`session_skipped`,
+// `session_missed`) is niet door het plan weggehaald: die rij telt mee als niet gedaan.
+// Een trigger als tekst: een voorstel uit een advies kan het woord van dat advies dragen (session_missed).
+export function planRemovalTriggers(planChangeLog: readonly PlanChangeProposal[]): Map<string, string> {
+  const removedBy = new Map<string, string>();
+  for (const p of planChangeLog) {
+    if (p.resolution !== 'accepted') continue;
+    for (const c of p.changes ?? []) if (c.action === 'remove' && c.plannedSessionId) removedBy.set(c.plannedSessionId, p.trigger);
+  }
+  return removedBy;
+}
+
+export function isRemovedByPlan(trigger: string | undefined): boolean {
+  return !!trigger && trigger !== 'session_skipped' && trigger !== 'session_missed';
+}
+
 // Wat niet meetelt als training, voor `countsAsTraining`: een dag waarop je ziek
 // was, en een training die ASCEND zelf uit de planning haalde bij een
 // herindeling (een nieuw krachtblok, de weekplanning). Met `programStart` ook
@@ -79,11 +96,7 @@ export function leftOutOfCount(
   // Met periodes ook de sjablonen (verplicht), zodat zonder sportschool alleen telt wat de sportschool nodig heeft.
   away: { loggedIds: ReadonlySet<string | undefined>; races?: readonly string[]; openDraft?: string } & ({ periods?: undefined; templates?: TemplateLookup } | { periods: LeavePeriod[] | undefined; templates: TemplateLookup }),
 ): (id: string) => boolean {
-  const removedBy = new Map<string, string>();
-  for (const p of planChangeLog) {
-    if (p.resolution !== 'accepted') continue;
-    for (const c of p.changes) if (c.action === 'remove' && c.plannedSessionId) removedBy.set(c.plannedSessionId, p.trigger);
-  }
+  const removedBy = planRemovalTriggers(planChangeLog);
   const byId = new Map(plannedSessions.map((s) => [s.id, s]));
   // De oude rij van een gemiste training die je naar later zette telt niet: de nieuwe rij telt
   // (docs/beslissingen/2026-11-05-inhalen-heet-verplaatsen.md). Zo zegt de ring bovenaan Week hetzelfde
@@ -102,8 +115,7 @@ export function leftOutOfCount(
     if (!away.loggedIds.has(s.id) && isDraftOpen(s, away.openDraft, asOf)) return true;
     if (s.status !== 'skipped') return false;
     if (movedOn.has(id)) return true;
-    const trigger = removedBy.get(id);
-    return !!trigger && trigger !== 'session_skipped' && trigger !== 'session_missed';
+    return isRemovedByPlan(removedBy.get(id));
   };
 }
 

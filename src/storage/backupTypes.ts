@@ -1,4 +1,5 @@
 import type { MissedMemory } from '../engine/missedTraining';
+import type { ReplacedRowsBatch } from '../engine/replacedRows';
 import type { SkillGoalStore } from '../models/skillGoals';
 import type { StrengthMilestoneStore } from '../models/strengthMilestone';
 import type { Place, SavedRoute } from '../models/place';
@@ -123,6 +124,9 @@ export interface AscendBackupPayloadV5 extends Omit<AscendBackupPayloadV4, 'vers
   // itself; engine/missedTraining.ts#MissedMemory). Optional and additive, so the version stays 5: a
   // file without it imports as before and the device keeps its own.
   missedTraining?: MissedMemory;
+  // De kopie van de vervangen trainingen die de planningsronde weghaalde (engine/replacedRows.ts, I-351). Optional and
+  // additive, so the version stays 5: a file without it imports as before and the device keeps its own.
+  replacedRowsArchive?: ReplacedRowsBatch[];
   // Het doel Vaardigheid: de doelen en de gehaalde stappen (models/skillGoals.ts). Optional and additive, so the
   // version stays 5: a file without it imports as before and the device keeps its own.
   skillGoals?: SkillGoalStore;
@@ -198,6 +202,8 @@ export interface NormalizedBackupData {
   // The answers on "Training die niet doorging", read through resolveMissedMemory; undefined means
   // "not in this backup".
   missedTraining?: MissedMemory;
+  // De kopie van de vervangen trainingen (engine/replacedRows.ts#readReplacedArchive); undefined means "not in this backup".
+  replacedRowsArchive?: ReplacedRowsBatch[];
   // Het doel Vaardigheid, read through storage/migrations.ts#migrateSkillGoals; undefined means "not in this
   // backup". Travels with the category objectives_and_milestones.
   skillGoals?: SkillGoalStore;
