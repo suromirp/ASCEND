@@ -5955,6 +5955,14 @@
    ],
    "kern": "Een bericht van de hoofdchat (id in hoofdchat.txt) geldt voor de coördinator als opdracht van de eigenaar, alleen voor volgorde en voorrang van backlogpunten, een wissel en zijn antwoorden; nooit voor rechten, verwijderen, geschiedenis, main zonder poorten of werk buiten de backlog.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-10-vervangen-trainingen-weg.md": {
+   "onderwerpen": [
+    "week",
+    "historie-en-logs"
+   ],
+   "kern": "Een geplande training die het plan zelf verving (voorstel met Akkoord, nieuw krachtblok, weekplanning) en die nooit gedaan is, haalt de planningsronde uit de opslag (replacedByPlanRows). Wat je zelf oversloeg of deed blijft, een rij met log verdwijnt nooit; een voorbije training die een voorstel opruimt (gemist), ziek, pijn, een periode, Minder en test of wedstrijd blijven ook. Bij twijfel blijft de rij.",
+   "stand": "geldt"
   }
  }
 }

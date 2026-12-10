@@ -22,6 +22,7 @@ import { patternDays, planPass } from '../engine/planPass';
 import { resolveVariantDuration, withDurationScope, type DurationScope } from '../engine/substitutions';
 import { raceBlocks, afterGoalWindows, revivePrescriptionRemovedTests } from '../engine/raceBlock';
 import { strayTrekRows } from '../engine/leaveStrays';
+import { replacedByPlanRows } from '../engine/replacedRows';
 import { relayoutForRestDay } from '../engine/restDayProposal';
 import { TENT_PACK_KG, packMilestoneUpdate, packWeightOf, programPackGoal, programPackTarget } from '../engine/gr5Profile';
 import { makeId } from '../utils/id';
@@ -340,6 +341,14 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
     for (const r of revived) touched.set(r.id, withDerivedWeek(r));
     const byId = new Map(revived.map((r) => [r.id, r]));
     sessions.splice(0, sessions.length, ...sessions.map((s) => byId.get(s.id) ?? s));
+  }
+  // Trainingen die het plan zelf verving (een voorstel met Akkoord, een nieuw krachtblok) en die nooit gedaan zijn:
+  // echt weg, besluit van de eigenaar (I-351, engine/replacedRows.ts). Wat je zelf oversloeg of deed blijft.
+  const replacedRows = new Set(replacedByPlanRows(sessions, proposals, logs, templates));
+  if (replacedRows.size > 0) {
+    if (!dryRun) for (const id of replacedRows) await PlannedSessionsRepo.delete(id);
+    for (const id of replacedRows) touched.set(id, null);
+    sessions.splice(0, sessions.length, ...sessions.filter((s) => !replacedRows.has(s.id)));
   }
   const open = (s: PlannedSession) => s.scheduledDate >= today && !logged.has(s.id);
   // Who may touch it (weekValidator.ts#lockLevel): yours never, a test or race
