@@ -426,6 +426,11 @@ export function resolvedKinds(input: WeekRulesInput): DayKind[] {
   return kindsFor(input, legHeavyRunDays(runs));
 }
 
+// De notities over welke dagen het blok krijgt; de wizard toont ze onder de dagen (stap Trainingen).
+export const LIGHTER_DAY_NOTE = 'Geen plek voor nog een zware beendag in deze week: die dag wordt licht.';
+const BUSY_DAY_NOTE_START = 'Te weinig vrije dagen naast je andere trainingen: ';
+export const isDayPlacementNote = (n: string): boolean => n === LIGHTER_DAY_NOTE || n.startsWith(BUSY_DAY_NOTE_START);
+
 // De hele week uit regels.
 export function weekFromRules(input: WeekRulesInput): WeekFromRules {
   const runs = [...(input.runs ?? [])].filter((x) => Number.isInteger(x.weekday) && x.weekday >= 0 && x.weekday <= 6);
@@ -453,11 +458,11 @@ export function weekFromRules(input: WeekRulesInput): WeekFromRules {
     }
     if (placed) break;
   }
-  if (placed && kinds.some((k, i) => k !== asked[i])) notes.push('Geen plek voor nog een zware beendag in deze week: die dag wordt licht.');
+  if (placed && kinds.some((k, i) => k !== asked[i])) notes.push(LIGHTER_DAY_NOTE);
   const final = placed ?? { weekdays: (input.weekdays ?? [0, 2, 4, 1, 3]).slice(0, kinds.length), kinds };
   // Nooit stil een dag die de planner weigert (Warden op I-362): een bezette dag heeft geen tijd voor twee trainingen.
   const onBusy = final.weekdays.filter((d) => busy.includes(d)).length;
-  if (onBusy > 0) notes.push(`Te weinig vrije dagen naast je andere trainingen: ${onBusy === 1 ? 'één krachtdag valt' : `${['twee', 'drie', 'vier', 'vijf'][onBusy - 2] ?? onBusy} krachtdagen vallen`} op een dag die al bezet is en ${onBusy === 1 ? 'komt' : 'komen'} niet in je planning.`);
+  if (onBusy > 0) notes.push(`${BUSY_DAY_NOTE_START}${onBusy === 1 ? 'één krachtdag valt' : `${['twee', 'drie', 'vier', 'vijf'][onBusy - 2] ?? onBusy} krachtdagen vallen`} op een dag die al bezet is en ${onBusy === 1 ? 'komt' : 'komen'} niet in je planning.`);
 
   // Het doel: je doel van krachttraining met K1, dan focus (F2, F3) tegen wat er werkelijk past, begrensd op de
   // maxima, en K1 nog eens zodat focus de benen in een zware loopweek niet ophoogt. Met niveaus (fase 2) komt het doel

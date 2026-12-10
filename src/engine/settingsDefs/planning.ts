@@ -741,7 +741,7 @@ export const PLANNING: SettingDef[] = [
     page: 'planning',
     place: { row: true, advanced: true },
     title: 'Weekendblok',
-    note: 'Aan: heuvels op zaterdag en de lange duurloop op zondag bewust achter elkaar. Uit: ook daar 48 uur, via een voorstel.',
+    note: 'Heuvels op zaterdag en de lange duurloop op zondag bewust achter elkaar; uit krijgen ook zij 48 uur ertussen.',
     keywords: ['weekendblok', 'heuvels', 'heuvelintervallen', 'lange duurloop', 'zaterdag', 'zondag', 'achter elkaar', 'zware beendag', '48 uur', 'vermoeide benen', 'weekend'],
     help: true,
   },
