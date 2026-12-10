@@ -95,6 +95,8 @@ export const BOOT_MIGRATIONS: readonly BootMigration[] = [
   { id: 'tidyOldProposals', essential: false, version: 1 },
   // Eén ochtend per dag: een ochtend zonder bron naast een opgehaalde gaat weg (engine/morningDouble.ts).
   { id: 'tidyDoubleMornings', essential: false, version: 1 },
+  // De gemaakte Krachtblok-trainingen krijgen Nederlandse namen (I-352); alleen naam en omschrijving van het sjabloon.
+  { id: 'renameKrachtblokTemplates', essential: false, version: 1 },
 ];
 
 export const BOOT_STEP_LIMIT_MS = 8_000;

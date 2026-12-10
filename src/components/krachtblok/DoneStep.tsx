@@ -21,7 +21,7 @@ type Phase = 'idle' | 'ask' | 'busy' | 'applied' | 'none';
 
 export function DoneStep({ w }: { w: Wizard }) {
   const navigate = useNavigate();
-  const state = (useLocation().state ?? {}) as { newBlock?: boolean; weeksChanged?: number };
+  const state = (useLocation().state ?? {}) as { newBlock?: boolean; weeksChanged?: number; merged?: boolean };
   const { applyStrengthPlacementToCommittedRange } = useAppData();
   const strategy = w.strategy;
   const [phase, setPhase] = useState<Phase>('idle');
@@ -66,6 +66,7 @@ export function DoneStep({ w }: { w: Wizard }) {
   return (
     <StepFrame step="klaar">
       <p className="font-display text-xl leading-snug" style={{ color: 'var(--color-ink)' }}>{w.view.factLine ?? NO_BLOCK_LINE}</p>
+      {state.merged && <p className="text-sm leading-snug" style={DIM}>Je blok van daarnet is bijgewerkt.</p>}
       <p className="text-sm leading-snug" style={DIM}>
         {phase === 'applied' ? (blocked ? 'Wat kon is aangepast. Dit past nog niet:' : 'Deze en volgende week zijn aangepast.') : phase === 'none' ? (blocked ? 'Dit past nog niet:' : 'Deze en volgende week hoeven niet meer te veranderen.') : what}
       </p>

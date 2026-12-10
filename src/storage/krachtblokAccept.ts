@@ -13,6 +13,10 @@
 // - Gooit het blok een fout (of duurt het te lang), dan kunnen strategie en geplande sessies al geschreven zijn, ook
 //   als pas `refresh` gooide. Dan verwijdert dit niets en zet het niets terug: de uitkomst zegt eerlijk dat het half
 //   is (ACCEPT_FAILED_HALF).
+// Werkt het blok een blok van daarnet bij (I-350, strengthBlockWrite.ts), dan verhuist eerst de nadruk onder het id dat
+// blijft en volgt daarna het blok. Faalt de verhuizing, dan is aan het blok niets geschreven; faalt het blok daarna,
+// dan staat de nadruk al onder het blok dat blijft en meldt dit ACCEPT_FAILED_HALF (er wordt niets verwijderd).
+// Een activatie die over de grens van de wachtrij ging schrijft niets meer (ActivationTicket.check).
 // Verwijderen kan alleen een `tpl_kb_`-training die dit Akkoord zelf schreef. Liever was dit één transactie over
 // alle winkels; zolang dat niet kan, is dit de grens.
 //
@@ -138,6 +142,10 @@ function against<T>(promise: Promise<T>, deadline: number): Promise<Step<T>> {
   });
 }
 
+// Elk Akkoord dat instellingen schrijft krijgt een volgnummer. Terugzetten doet niets als er sindsdien een nieuwer
+// Akkoord schreef (I-350): een losgelaten of late stap zet nooit over de keuze van een later Akkoord heen.
+let settingsEpoch = 0;
+
 export async function acceptKrachtblok(
   input: KrachtblokAcceptInput,
   deps: KrachtblokAcceptDeps,
@@ -158,11 +166,14 @@ export async function acceptKrachtblok(
   // Een stap die over de grens ging en nog loopt: die wordt teruggezet zodra hij alsnog klaar is.
   let late: { kind: 'template'; id: string; pending: Promise<unknown> } | { kind: 'settings'; pending: Promise<unknown> } | undefined;
 
+  let myEpoch = -1;
   const restoreSettings = async (): Promise<void> => {
+    if (settingsEpoch !== myEpoch) return;
     const now = await deps.readStrengthModel();
     // Alleen wat nog is zoals dit Akkoord het schreef; een tussentijdse wijziging blijft staan.
     const ours = keys.filter((k) => same((now as Model | undefined)?.[k], (target as Model)[k]));
     if (ours.length === 0) return;
+    if (settingsEpoch !== myEpoch) return;
     await deps.writeStrengthModel(withFields(now, fresh, ours));
   };
 
@@ -185,6 +196,7 @@ export async function acceptKrachtblok(
         target = change(fresh);
         keys = changedKeys(fresh, target);
         settingsTouched = true;
+        myEpoch = ++settingsEpoch;
         const pending = deps.writeStrengthModel(withFields(fresh, target, keys));
         const step = await against(pending, deadline);
         if (step.late) late = { kind: 'settings', pending };

@@ -284,7 +284,9 @@ export function applyPlanChangeItems(
           next = next.filter((s) => s.id !== item.plannedSessionId);
           break;
         }
-        next = next.map((s) => (s.id === item.plannedSessionId ? withLeave({ ...s, status: 'skipped', ...(item.restore ? {} : locked) }, item) : s));
+        // A row of yours keeps that it was yours (PlanLock.wasYours): the clean-up of replaced rows leaves it
+        // (engine/replacedRows.ts). The reason on its sheet still comes from this proposal.
+        next = next.map((s) => (s.id === item.plannedSessionId ? withLeave({ ...s, status: 'skipped', ...(item.restore || !lock ? {} : { lock: s.lock?.by === 'user' ? { ...lock, wasYours: true as const } : lock }) }, item) : s));
         break;
       }
     }
