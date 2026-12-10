@@ -66,9 +66,9 @@ export function DoneStep({ w }: { w: Wizard }) {
   return (
     <StepFrame step="klaar">
       <p className="font-display text-xl leading-snug" style={{ color: 'var(--color-ink)' }}>{w.view.factLine ?? NO_BLOCK_LINE}</p>
+      {state.merged && <p className="text-sm leading-snug" style={DIM}>Je blok van daarnet is bijgewerkt.</p>}
       <p className="text-sm leading-snug" style={DIM}>
         {phase === 'applied' ? (blocked ? 'Wat kon is aangepast. Dit past nog niet:' : 'Deze en volgende week zijn aangepast.') : phase === 'none' ? (blocked ? 'Dit past nog niet:' : 'Deze en volgende week hoeven niet meer te veranderen.') : what}
-        {state.merged && ` Je blok van daarnet is bijgewerkt.`}
       </p>
       {blocked && committed && <p className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{committed.consequences}</p>}
       {phase === 'idle' && !nothing && <div className="flex"><SecondaryButton onClick={() => setPhase('ask')}>Nu al laten ingaan</SecondaryButton></div>}

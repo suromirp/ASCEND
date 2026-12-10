@@ -4,8 +4,8 @@ import { draftPreview, draftStrategy, draftStrengthModel, draftTemplates, type K
 import { activeStrengthStrategy, strengthBlockWrite } from '../engine/strengthProgram';
 import { acceptKrachtblok, deleteGeneratedTemplate } from './krachtblokAccept';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
-import { SessionTemplatesRepo, SettingsRepo, StrengthProgramStrategiesRepo, wipeAllData } from './database';
-import { ACTIVATION_QUEUE_LIMIT_MS, serialActivation, writeStrengthBlock } from './strengthBlockWrite';
+import { SessionLogsRepo, SessionTemplatesRepo, SettingsRepo, StrengthProgramStrategiesRepo, wipeAllData } from './database';
+import { ActivationReleased, ACTIVATION_QUEUE_LIMIT_MS, serialActivation, writeStrengthBlock } from './strengthBlockWrite';
 
 const NOW = new Date('2026-12-09T18:19:00.000Z');
 const LATER = new Date('2026-12-09T18:22:00.000Z');
@@ -98,6 +98,49 @@ describe('I-350: een tweede opslag binnen korte tijd maakt geen tweede blok', ()
       await vi.advanceTimersByTimeAsync(ACTIVATION_QUEUE_LIMIT_MS + 10);
       await next;
       expect(ran).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('een oud blok dat net is bijgewerkt telt niet als nieuw: bewust Nieuw blok geeft een nieuw blok en het oude wordt completed', async () => {
+    const old = { ...block('strength_old', new Date('2026-10-01T09:00:00.000Z')), updatedAt: NOW.toISOString() };
+    await StrengthProgramStrategiesRepo.put(old);
+    await writeStrengthBlock(block('strength_new', LATER), LATER);
+    const all = await StrengthProgramStrategiesRepo.getAll();
+    expect(all.find((s) => s.id === 'strength_old')?.status).toBe('completed');
+    expect(all.find((s) => s.id === 'strength_new')?.status).toBe('active');
+  });
+
+  it('een blok met al een log op zijn trainingen wordt niet bijgewerkt', async () => {
+    await StrengthProgramStrategiesRepo.put(block('strength_a', NOW));
+    await SessionLogsRepo.put({ id: 'log1', templateId: 'tpl_kb_strength_a_a', type: 'strength', completedDate: '2026-12-09', completedAt: '2026-12-09T18:20:00.000Z', variant: 'full', durationMinutes: 40 } as never);
+    await writeStrengthBlock(block('strength_b', LATER), LATER);
+    const all = await StrengthProgramStrategiesRepo.getAll();
+    expect(all).toHaveLength(2);
+    expect(all.find((s) => s.id === 'strength_a')?.status).toBe('completed');
+  });
+
+  it('een losgelaten activatie schrijft na de grens niets meer', async () => {
+    vi.useFakeTimers();
+    try {
+      let proceed: () => void = () => undefined;
+      const gate = new Promise<void>((r) => { proceed = r; });
+      let wrote = false;
+      const slow = serialActivation(async (ticket) => {
+        await gate;
+        ticket.check();
+        wrote = true;
+      });
+      const caught = slow.catch((e: unknown) => e);
+      let ran = false;
+      const next = serialActivation(async () => { ran = true; });
+      await vi.advanceTimersByTimeAsync(ACTIVATION_QUEUE_LIMIT_MS + 10);
+      await next;
+      expect(ran).toBe(true);
+      proceed();
+      expect(await caught).toBeInstanceOf(ActivationReleased);
+      expect(wrote).toBe(false);
     } finally {
       vi.useRealTimers();
     }

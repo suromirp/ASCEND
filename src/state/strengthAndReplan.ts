@@ -128,7 +128,7 @@ export function useStrengthAndReplan(deps: {
   // since there's no intervening step (unlike goal activation's baseline
   // questions) between preview and confirm.
   const activateStrengthProgram = useCallback(
-    (strategy: StrengthProgramStrategy): Promise<boolean> => serialActivation(async () => {
+    (strategy: StrengthProgramStrategy): Promise<boolean> => serialActivation(async (ticket) => {
       const [planned, tpls, engineConfig, goals, logs, manualEvidence, programs] = await Promise.all([
         PlannedSessionsRepo.getAll(),
         SessionTemplatesRepo.getAll(),
@@ -153,16 +153,19 @@ export function useStrengthAndReplan(deps: {
 
       // Only one strategy is ever 'active'/'ending' at a time; a new block retires the previous one to 'completed'
       // rather than deleting it. A second save right after the first updates that block (I-350).
-      await writeStrengthBlock(strategy);
+      ticket.check();
+      await writeStrengthBlock(strategy, new Date(), ticket);
 
       const touchedIds = new Set(proposal.changes.map((c) => c.plannedSessionId).filter((id): id is string => Boolean(id)));
       const originalIds = new Set(planned.map((s) => s.id));
       for (const session of updatedSessions) {
         if (touchedIds.has(session.id) || !originalIds.has(session.id)) {
+          ticket.check();
           await PlannedSessionsRepo.put(session);
         }
       }
 
+      ticket.check();
       await PlanChangeProposalsRepo.put({ ...proposal, resolvedAt: new Date().toISOString(), resolution: 'accepted' });
       await refresh();
       return true;
@@ -172,7 +175,7 @@ export function useStrengthAndReplan(deps: {
 
   const applyStrengthPlacementToCommittedRange = useCallback(
     // In dezelfde rij als de activatie: twee schrijvers van de planning lopen nooit door elkaar (I-350).
-    (strategy: StrengthProgramStrategy): Promise<boolean> => serialActivation(async () => {
+    (strategy: StrengthProgramStrategy): Promise<boolean> => serialActivation(async (ticket) => {
       // Je Akkoord schrijft de planning: eerst een lopende planningsronde laten uitrijden (Warden, 9 dec).
       await planSettled();
       const [planned, tpls, logs, engineConfig, goals, manualEvidence, programs] = await Promise.all([
@@ -201,10 +204,12 @@ export function useStrengthAndReplan(deps: {
       const originalIds = new Set(planned.map((s) => s.id));
       for (const session of updatedSessions) {
         if (touchedIds.has(session.id) || !originalIds.has(session.id)) {
+          ticket.check();
           await PlannedSessionsRepo.put(session);
         }
       }
 
+      ticket.check();
       await PlanChangeProposalsRepo.put({ ...proposal, resolvedAt: new Date().toISOString(), resolution: 'accepted' });
       bumpPlanRevision();
       await refresh();

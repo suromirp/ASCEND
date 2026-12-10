@@ -13,6 +13,10 @@
 // - Gooit het blok een fout (of duurt het te lang), dan kunnen strategie en geplande sessies al geschreven zijn, ook
 //   als pas `refresh` gooide. Dan verwijdert dit niets en zet het niets terug: de uitkomst zegt eerlijk dat het half
 //   is (ACCEPT_FAILED_HALF).
+// Werkt het blok een blok van daarnet bij (I-350, strengthBlockWrite.ts), dan verhuist eerst de nadruk onder het id dat
+// blijft en volgt daarna het blok. Faalt de verhuizing, dan is aan het blok niets geschreven; faalt het blok daarna,
+// dan staat de nadruk al onder het blok dat blijft en meldt dit ACCEPT_FAILED_HALF (er wordt niets verwijderd).
+// Een activatie die over de grens van de wachtrij ging schrijft niets meer (ActivationTicket.check).
 // Verwijderen kan alleen een `tpl_kb_`-training die dit Akkoord zelf schreef. Liever was dit één transactie over
 // alle winkels; zolang dat niet kan, is dit de grens.
 //
