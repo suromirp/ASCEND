@@ -189,6 +189,32 @@ function deferred() {
 }
 
 describe('E3.7: Akkoord heeft een tijdsgrens', () => {
+  it('I-350: een late stap van Akkoord A zet na het slagen van Akkoord B nooit de keuze van B terug', async () => {
+    const store = memoryStore();
+    const a = concept();
+    const hang = deferred();
+    const write = store.deps.writeStrengthModel;
+    let n = 0;
+    store.deps.writeStrengthModel = async (m) => {
+      await write(m);
+      if (++n === 1) await hang.promise;
+    };
+    expect((await acceptKrachtblok(a, store.deps, { timeoutMs: 20 })).saved).toBe(false);
+
+    const draftB: KrachtblokDraft = { ...DRAFT, levels: { borst: 'meer' } };
+    const templatesB = draftTemplates({ draft: draftB, week: draftPreview(draftB).week, blockId: 'strength_b', existingIds: [] });
+    const strategyB = draftStrategy({ draft: draftB, current: undefined, over: false, templateIds: templatesB.map((t) => t.id), today: TODAY, id: 'strength_b', now: NOW });
+    const before = store.state.model;
+    const modelB = draftStrengthModel(before, draftB, strategyB.id, TODAY);
+    expect((await acceptKrachtblok({ templates: templatesB, strategy: strategyB, strengthModel: modelB, previousModel: before }, store.deps)).saved).toBe(true);
+    const afterB = structuredClone(store.state.model);
+    expect(afterB?.forgePlan?.strength_b?.focus).toBeDefined();
+
+    hang.resolve();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(store.state.model).toEqual(afterB);
+  });
+
   it('een training die hangt: na de grens niets meer, en komt hij later toch, dan gaat hij weg', async () => {
     const store = memoryStore();
     const c = concept();

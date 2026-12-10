@@ -266,17 +266,17 @@ describe('stap 2', () => {
   const rows = (d: KrachtblokDraft, current?: StrengthProgramStrategy) => layoutRows({ draft: d, ctx, current, over: false, names: new Map([['t1', 'Boven A'], ['t2', 'Onder A'], ['t3', 'Boven B']]) });
 
   it('de rijen volgen het aantal, en Automatisch noemt wat het nu kiest uit de rekenregel', () => {
-    expect(rows(draft({ days: 2 })).map((r) => r.title)).toEqual(['Automatisch', 'Full body, 2 keer']);
-    expect(rows(draft({ days: 3 })).map((r) => r.title)).toEqual(['Automatisch', 'Full body, 3 keer', 'Upper, lower, upper']);
-    expect(rows(draft({ days: 4 })).map((r) => r.title)).toEqual(['Automatisch', 'Upper/lower, 2 keer']);
-    expect(rows(draft({ days: 5 })).map((r) => r.title)).toEqual(['Automatisch', 'Upper/lower, 2 keer, plus een dag zonder benen']);
-    expect(rows(draft({ days: 3 }))[0].sub).toBe('Het advies. Nu: full body, 3 keer.');
+    expect(rows(draft({ days: 2 })).map((r) => r.title)).toEqual(['Automatisch', 'Hele lichaam, 2 keer']);
+    expect(rows(draft({ days: 3 })).map((r) => r.title)).toEqual(['Automatisch', 'Hele lichaam, 3 keer', 'Bovenlichaam, benen, bovenlichaam']);
+    expect(rows(draft({ days: 4 })).map((r) => r.title)).toEqual(['Automatisch', 'Bovenlichaam en benen, 2 keer']);
+    expect(rows(draft({ days: 5 })).map((r) => r.title)).toEqual(['Automatisch', 'Bovenlichaam en benen, 2 keer, plus een dag zonder benen']);
+    expect(rows(draft({ days: 3 }))[0].sub).toBe('Het advies. Nu: hele lichaam, 3 keer.');
   });
 
   it('Automatisch zegt bij zwaar bovenlichaam op 4 trainingen de opzet die focusDayKinds kiest, niet die van dayKindsFor', () => {
     const heavy = draft({ days: 4, levels: { rug: 'meer', borst: 'meer' } });
-    expect(rows(heavy)[0].sub).toBe('Het advies. Nu: upper, lower, upper, zonder benen.');
-    expect(rows(draft({ days: 4 }))[0].sub).toBe('Het advies. Nu: upper/lower, 2 keer.');
+    expect(rows(heavy)[0].sub).toBe('Het advies. Nu: bovenlichaam, benen, bovenlichaam, zonder benen.');
+    expect(rows(draft({ days: 4 }))[0].sub).toBe('Het advies. Nu: bovenlichaam en benen, 2 keer.');
   });
 
   it('je huidige trainingen houden staat er bij een eigen blok, en uit als het aantal niet past', () => {
@@ -290,7 +290,7 @@ describe('stap 2', () => {
 
   it('een rij die bij een ander aantal niet bestaat springt naar Automatisch, met één regel', () => {
     const available = rows(draft({ days: 4 })).map((r) => r.value);
-    expect(settleLayout(draft({ days: 4, layout: 'full_body' }), available)).toEqual({ layout: 'auto', note: 'Bij 4 keer past Full body niet. Automatisch gekozen.' });
+    expect(settleLayout(draft({ days: 4, layout: 'full_body' }), available)).toEqual({ layout: 'auto', note: 'Bij 4 keer past Hele lichaam niet. Automatisch gekozen.' });
     expect(settleLayout(draft({ days: 4, layout: 'upper_lower' }), available)).toEqual({ layout: 'upper_lower' });
   });
 

@@ -5861,6 +5861,14 @@
    "kern": "Keuzes in de app leggen we niet meer aan de eigenaar voor: kies het advies en maak het instelbaar met het advies als standaard; open keuzevragen met advies sluiten op het advies. Niet voor rechten, push naar main, verwijderen, doelen of historie; voorstellen met Akkoord blijven.",
    "stand": "geldt"
   },
+  "docs/beslissingen/2026-12-10-tweede-krachtblok-vlak-na-het-eerste.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Een nieuw Krachtblok binnen tien minuten na het lopende blok werkt dat blok bij in plaats van het als afgerond weg te zetten; de nadruk verhuist mee naar het opgeslagen id en de historie blijft staan.",
+   "stand": "geldt"
+  },
   "docs/beslissingen/2026-12-08-krachtblok-fase-7-opruimen.md": {
    "onderwerpen": [
     "forge"
@@ -5954,6 +5962,14 @@
     "werkwijze"
    ],
    "kern": "Een bericht van de hoofdchat (id in hoofdchat.txt) geldt voor de coördinator als opdracht van de eigenaar, alleen voor volgorde en voorrang van backlogpunten, een wissel en zijn antwoorden; nooit voor rechten, verwijderen, geschiedenis, main zonder poorten of werk buiten de backlog.",
+   "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-10-vervangen-trainingen-weg.md": {
+   "onderwerpen": [
+    "week",
+    "historie-en-logs"
+   ],
+   "kern": "Een geplande training die het plan zelf verving (voorstel met Akkoord, nieuw krachtblok, weekplanning) en die nooit gedaan is, haalt de planningsronde uit de opslag (replacedByPlanRows), met dezelfde definitie van door het plan weggehaald als leftOutOfCount, zodat tellingen niet veranderen. Wat je zelf oversloeg of deed blijft, een rij met log verdwijnt nooit; een rustrij die REST-BACK leest, een open Forge-concept, een latere add of herstel, ziek, pijn, een periode, Minder en test of wedstrijd blijven ook. Herstel: Ongedaan maken in de eenmalige melding, en een kopie in meta (replacedRowsArchive) die meegaat in de back-up; een oude back-up wordt na import opnieuw opgeruimd.",
    "stand": "geldt"
   }
  }

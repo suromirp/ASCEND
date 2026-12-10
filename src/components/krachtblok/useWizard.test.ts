@@ -18,7 +18,7 @@ interface FakeApp {
   templates: SessionTemplate[];
   model: StrengthSettings | undefined;
 }
-const app = vi.hoisted(() => ({ state: undefined as unknown as FakeApp, fail: false }));
+const app = vi.hoisted(() => ({ state: undefined as unknown as FakeApp, fail: false, gate: undefined as Promise<void> | undefined, stored: undefined as StrengthProgramStrategy[] | undefined }));
 
 // Akkoord zoals de opslag het doet, zonder IndexedDB: het blok wordt het blok van nu, een ander blok is voorbij.
 function applyAccept(input: KrachtblokAcceptInput): void {
@@ -36,11 +36,18 @@ vi.mock('../../storage/krachtblokAccept', async (original) => {
   return {
     ...real,
     acceptKrachtblok: async (input: KrachtblokAcceptInput) => {
+      if (app.gate) await app.gate;
       if (app.fail) return { saved: false, undone: false, note: real.ACCEPT_FAILED_HALF };
       applyAccept(input);
       return { saved: true };
     },
   };
+});
+
+// Het blok zoals de opslag het na Akkoord heeft (bij samenvoegen een ander id dan het voorstel).
+vi.mock('../../storage/database', async (original) => {
+  const real = await original<typeof import('../../storage/database')>();
+  return { ...real, StrengthProgramStrategiesRepo: { ...real.StrengthProgramStrategiesRepo, getAll: async () => app.stored ?? app.state.strategies } };
 });
 
 vi.mock('../../state/AppDataContext', () => ({
@@ -83,6 +90,8 @@ afterAll(() => vi.useRealTimers());
 beforeEach(() => {
   sessionStorage.clear();
   app.fail = false;
+  app.gate = undefined;
+  app.stored = undefined;
 });
 
 describe('useWizard na Akkoord (terugknop naar stap 5)', () => {
@@ -154,5 +163,44 @@ describe('useWizard na Akkoord (terugknop naar stap 5)', () => {
     expect(result.current.canAccept).toBe(true);
     act(() => result.current.set({ ...(result.current.draft as KrachtblokDraft), days: 4 }));
     expect(result.current.concept?.notes).not.toContain(line);
+  });
+});
+
+describe('I-350: tweede Akkoord en samenvoegen', () => {
+  it('twee keer accept() voor de volgende render: de tweede is stil en er komt een blok', async () => {
+    startWith(DRAFT);
+    const { result } = renderHook(() => useWizard());
+    act(() => result.current.set({ ...(result.current.draft as KrachtblokDraft), minutes: 45 }, 'new'));
+    let release: () => void = () => undefined;
+    app.gate = new Promise<void>((r) => { release = r; });
+    const outcomes: Awaited<ReturnType<typeof result.current.accept>>[] = [];
+    await act(async () => {
+      const first = result.current.accept();
+      const second = result.current.accept();
+      outcomes.push(await second);
+      release();
+      outcomes.push(await first);
+    });
+    expect(outcomes[0]).toEqual({ saved: false, note: '', silent: true });
+    expect(outcomes[1].saved).toBe(true);
+  });
+
+  it('merged gaat naar Klaar als het opgeslagen blok een ander id heeft dan het voorstel', async () => {
+    const block = startWith(DRAFT);
+    const { result } = renderHook(() => useWizard());
+    act(() => result.current.set({ ...(result.current.draft as KrachtblokDraft), minutes: 45 }, 'new'));
+    app.stored = [{ ...block, id: 'strength_eerder' }];
+    let outcome: Awaited<ReturnType<typeof result.current.accept>> | undefined;
+    await act(async () => { outcome = await result.current.accept(); });
+    expect(outcome).toMatchObject({ saved: true, merged: true, newBlock: false, blockId: 'strength_eerder' });
+  });
+
+  it('zonder samenvoegen is merged false', async () => {
+    startWith(DRAFT);
+    const { result } = renderHook(() => useWizard());
+    act(() => result.current.set({ ...(result.current.draft as KrachtblokDraft), minutes: 45 }, 'new'));
+    let outcome: Awaited<ReturnType<typeof result.current.accept>> | undefined;
+    await act(async () => { outcome = await result.current.accept(); });
+    expect(outcome).toMatchObject({ saved: true, merged: false, newBlock: true });
   });
 });

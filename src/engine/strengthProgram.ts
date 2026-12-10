@@ -14,12 +14,46 @@
 // exactly like engine/goalArbiter.ts does for cross-goal conflicts.
 
 import type { StrengthProgramStrategy, StrengthProgramRecommendation, StrengthReviewTrigger } from '../models/strengthProgram';
+import type { SessionLog } from '../models/training';
 import type { GoalOverview } from './goalOverview';
 import { daysBetween } from '../utils/dates';
 import { makeId } from '../utils/id';
 
 export function activeStrengthStrategy(strategies: StrengthProgramStrategy[]): StrengthProgramStrategy | undefined {
   return strategies.find((s) => s.status === 'active' || s.status === 'ending');
+}
+
+// I-350: een tweede opslag kort na de eerste hoort bij hetzelfde blok (een dubbele tik, een tweede aanroep voor het
+// eerste blok in de state stond). Binnen dit venster werkt het nieuwe voorstel het lopende blok bij; nooit een tweede
+// blok met het eerste als 'completed'.
+export const SAME_BLOCK_WINDOW_MS = 10 * 60 * 1000;
+
+export interface StrengthBlockWrite {
+  // Het eerdere blok dat afgesloten wordt (alleen bij een echt nieuw blok).
+  retire?: StrengthProgramStrategy;
+  // Het blok dat geschreven wordt.
+  put: StrengthProgramStrategy;
+}
+
+// Samenvoegen alleen als het vorige blok binnen het venster is AANGEMAAKT en er nog geen log op zijn trainingen staat:
+// een bewerking maakt een oud blok niet nieuw, dus nooit alleen op `updatedAt`.
+export function strengthBlockWrite(
+  strategies: StrengthProgramStrategy[],
+  strategy: StrengthProgramStrategy,
+  nowMs: number,
+  nowIso: string,
+  logs: readonly Pick<SessionLog, 'templateId' | 'completedAt'>[] = [],
+): StrengthBlockWrite {
+  const previous = activeStrengthStrategy(strategies);
+  if (!previous || previous.id === strategy.id) return { put: strategy };
+  const created = Date.parse(previous.createdAt);
+  const age = nowMs - created;
+  const untouched = !logs.some((l) => previous.sessionTemplateIds.includes(l.templateId) && !(Date.parse(l.completedAt) < created));
+  if (Number.isFinite(age) && age >= 0 && age < SAME_BLOCK_WINDOW_MS && untouched) {
+    // Bijwerken onder het id dat al in de opslag staat; het begin van het blok blijft zoals het was.
+    return { put: { ...strategy, id: previous.id, createdAt: previous.createdAt, updatedAt: nowIso } };
+  }
+  return { retire: { ...previous, status: 'completed', updatedAt: nowIso }, put: strategy };
 }
 
 // Sets and reps are always logged in ASCEND since I-213 (MacroFactor Workouts

@@ -57,8 +57,8 @@ export function OverviewStep({ w }: { w: Wizard }) {
   async function accept() {
     setNote(null);
     const outcome = await w.accept();
-    if (outcome.saved) navigate(stepPath(stepAfter('overzicht') ?? 'klaar'), { state: { newBlock: outcome.newBlock, weeksChanged: outcome.weeksChanged } });
-    else setNote(outcome.note);
+    if (outcome.saved) navigate(stepPath(stepAfter('overzicht') ?? 'klaar'), { state: { newBlock: outcome.newBlock, weeksChanged: outcome.weeksChanged, merged: outcome.merged } });
+    else if (!outcome.silent) setNote(outcome.note);
   }
 
   const effect = w.effect;
