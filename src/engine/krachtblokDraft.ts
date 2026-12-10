@@ -131,14 +131,14 @@ export function draftPreview(draft: KrachtblokDraft, ctx: DraftContext = {}): Dr
 
 // --- de trainingen ---------------------------------------------------------
 
-// De naam per familie: "Hele lichaam A", "Bovenlichaam B".
+// De naam per familie: "Full body A", "Upper B".
 const FAMILY: Record<DayKind, string> = {
-  heel_zwaar: 'Hele lichaam',
-  heel_licht: 'Hele lichaam',
-  heel_zonder_benen: 'Hele lichaam',
-  boven: 'Bovenlichaam',
-  onder: 'Benen',
-  onder_licht: 'Benen',
+  heel_zwaar: 'Full body',
+  heel_licht: 'Full body',
+  heel_zonder_benen: 'Full body',
+  boven: 'Upper',
+  onder: 'Lower',
+  onder_licht: 'Lower',
   zonder_benen: 'Zonder benen',
 };
 
