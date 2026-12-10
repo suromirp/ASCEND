@@ -47,6 +47,10 @@ export interface WeekRulesInput {
   runs?: readonly RunDay[];
   // Vaste krachtdagen (0 is maandag); anders kiest de regel ze.
   weekdays?: readonly number[];
+  // Weekdagen (0 is maandag) waar de planner geen krachttraining bij zet: er staat al een training en die dag heeft
+  // geen dagbudget (scheduler.ts#dayHasRoomFor). De regel kiest eerst de andere dagen en maakt liever een zware
+  // beendag licht dan dat hij een week belooft die de planner niet kan plaatsen (I-362).
+  busyDays?: readonly number[];
   // Welke oefeningen kunnen (materiaal); standaard alles uit de voorkeurslijst.
   allowed?: (exercise: Exercise) => boolean;
   // Krachtblok-wizard fase 2 (3.8 en 5.3). Alles optioneel: zonder blijft de week die van fase 1 (E2.1).
@@ -200,6 +204,13 @@ export function breaksHardRule(weekday: number, kind: DayKind, runs: readonly Ru
   return runs.some((x) => leggy(x.kind) && (x.weekday === weekday || x.weekday === (weekday + 1) % 7));
 }
 
+// Ook hard: twee zware beendagen niet op dagen achter elkaar (cyclisch). De planner houdt 48 uur tussen zware dagen
+// voor dezelfde spieren (scheduler.ts#respectsHeavySpacing) en zette zo'n derde Full body nergens (I-362).
+function heavyDaysTouch(weekdays: readonly number[], kinds: readonly DayKind[]): boolean {
+  const heavy = new Set(weekdays.filter((_, i) => isHeavyLegDay(kinds[i])));
+  return [...heavy].some((d) => heavy.has((d + 1) % 7));
+}
+
 function penalty(weekdays: readonly number[], kinds: readonly DayKind[], runs: readonly RunDay[]): number {
   let p = 0;
   const set = new Set(weekdays);
@@ -230,8 +241,10 @@ const lexLess = (a: readonly (string | number)[], b: readonly (string | number)[
 
 // 2. Plaatsen: alle combinaties van weekdagen (of de vaste) en alle volgordes van de dagsoorten; de laagste straf
 // wint, gelijk de vroegste weekdagen en dan de volgorde van paragraaf 6. Undefined als geen plaatsing de harde regel haalt.
-export function placeDays(kinds: readonly DayKind[], runs: readonly RunDay[], fixed?: readonly number[]): { weekdays: number[]; kinds: DayKind[] } | undefined {
-  const pools = fixed && fixed.length === kinds.length ? [[...new Set(fixed)].sort((a, b) => a - b)] : combinations(7, kinds.length);
+export function placeDays(kinds: readonly DayKind[], runs: readonly RunDay[], fixed?: readonly number[], busy: readonly number[] = []): { weekdays: number[]; kinds: DayKind[] } | undefined {
+  const pools = fixed && fixed.length === kinds.length
+    ? [[...new Set(fixed)].sort((a, b) => a - b)]
+    : combinations(7, kinds.length).filter((days) => !days.some((d) => busy.includes(d)));
   const orders = permutations(kinds);
   // Gelijke volgorde: de volgorde van paragraaf 6 (dag A eerst), niet het alfabet.
   const rankOf = (order: readonly DayKind[]) => order.map((k) => kinds.indexOf(k));
@@ -239,7 +252,7 @@ export function placeDays(kinds: readonly DayKind[], runs: readonly RunDay[], fi
   for (const weekdays of pools) {
     if (weekdays.length !== kinds.length) continue;
     for (const order of orders) {
-      if (weekdays.some((d, i) => breaksHardRule(d, order[i], runs))) continue;
+      if (weekdays.some((d, i) => breaksHardRule(d, order[i], runs)) || heavyDaysTouch(weekdays, order)) continue;
       const p = penalty(weekdays, order, runs);
       if (!best || p < best.p || (p === best.p && (lexLess(weekdays, best.weekdays) || (weekdays.join() === best.weekdays.join() && lexLess(rankOf(order), rankOf(best.kinds)))))) best = { weekdays, kinds: order, p };
     }
@@ -413,6 +426,11 @@ export function resolvedKinds(input: WeekRulesInput): DayKind[] {
   return kindsFor(input, legHeavyRunDays(runs));
 }
 
+// De notities over welke dagen het blok krijgt; de wizard toont ze onder de dagen (stap Trainingen).
+export const LIGHTER_DAY_NOTE = 'Geen plek voor nog een zware beendag in deze week: die dag wordt licht.';
+const BUSY_DAY_NOTE_START = 'Te weinig vrije dagen naast je andere trainingen: ';
+export const isDayPlacementNote = (n: string): boolean => n === LIGHTER_DAY_NOTE || n.startsWith(BUSY_DAY_NOTE_START);
+
 // De hele week uit regels.
 export function weekFromRules(input: WeekRulesInput): WeekFromRules {
   const runs = [...(input.runs ?? [])].filter((x) => Number.isInteger(x.weekday) && x.weekday >= 0 && x.weekday <= 6);
@@ -422,17 +440,29 @@ export function weekFromRules(input: WeekRulesInput): WeekFromRules {
   const notes: string[] = [];
   if (input.days > 5) notes.push('Meer dan 5 krachtdagen: deze week rekent met 5.');
 
-  let kinds = kindsFor(input, r);
-  let placed = placeDays(kinds, runs, input.weekdays);
-  // Geen plek voor een zware beendag: van achteren af wordt er één licht, tot het past.
-  while (!placed) {
-    const i = kinds.map((k, j) => (LIGHTER[k] ? j : -1)).filter((j) => j >= 0).at(-1);
-    if (i === undefined) break;
-    kinds = kinds.map((k, j) => (j === i ? LIGHTER[k]! : k));
-    placed = placeDays(kinds, runs, input.weekdays);
-    if (placed) notes.push('Geen plek voor een zware beendag naast het lopen: die dag wordt licht.');
+  const asked = kindsFor(input, r);
+  // Eerst alleen de vrije dagen (busyDays), dan elke dag; per keer van achteren af één zware beendag licht, tot het past.
+  const busy = (input.busyDays ?? []).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+  const freeCount = 7 - new Set(busy).size;
+  const tries = busy.length > 0 && freeCount >= asked.length ? [busy, []] : [[]];
+  let kinds = asked;
+  let placed: ReturnType<typeof placeDays> = undefined;
+  for (const skip of tries) {
+    kinds = asked;
+    placed = placeDays(kinds, runs, input.weekdays, skip);
+    while (!placed) {
+      const i = kinds.map((k, j) => (LIGHTER[k] ? j : -1)).filter((j) => j >= 0).at(-1);
+      if (i === undefined) break;
+      kinds = kinds.map((k, j) => (j === i ? LIGHTER[k]! : k));
+      placed = placeDays(kinds, runs, input.weekdays, skip);
+    }
+    if (placed) break;
   }
+  if (placed && kinds.some((k, i) => k !== asked[i])) notes.push(LIGHTER_DAY_NOTE);
   const final = placed ?? { weekdays: (input.weekdays ?? [0, 2, 4, 1, 3]).slice(0, kinds.length), kinds };
+  // Nooit stil een dag die de planner weigert (Warden op I-362): een bezette dag heeft geen tijd voor twee trainingen.
+  const onBusy = final.weekdays.filter((d) => busy.includes(d)).length;
+  if (onBusy > 0) notes.push(`${BUSY_DAY_NOTE_START}${onBusy === 1 ? 'één krachtdag valt' : `${['twee', 'drie', 'vier', 'vijf'][onBusy - 2] ?? onBusy} krachtdagen vallen`} op een dag die al bezet is en ${onBusy === 1 ? 'komt' : 'komen'} niet in je planning.`);
 
   // Het doel: je doel van krachttraining met K1, dan focus (F2, F3) tegen wat er werkelijk past, begrensd op de
   // maxima, en K1 nog eens zodat focus de benen in een zware loopweek niet ophoogt. Met niveaus (fase 2) komt het doel

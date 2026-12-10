@@ -7,12 +7,14 @@
 import type { Program } from '../models/program';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import type { PlannedSession, SessionTemplate } from '../models/training';
+import type { DailyTimeBudget, TrainingStrategyProfile, Weekday } from '../models/goalEngineConfig';
 import { addDays, isoWeekday, mondayOfWeek, resolveProgramWeek } from '../utils/dates';
 import { asBlockLayout, layoutOfKinds } from './blockLayout';
 import { groupOfFocus } from './focusAdvice';
 import { focusDayKinds, focusPlaces, focusPlan, type FocusPlan, type FocusPlanInput, type FocusRefusal } from './focusPlan';
 import { blockMinutes } from './forgeSlim';
 import { otherOfTemplate } from './legLoad';
+import { isStrengthTemplate } from './strengthTraining';
 import {
   DRAFT_MINUTES, DRAFT_WEEKS, draftPreview, draftWeekInput, keepAvailable, resolveLayout, type DraftContext, type DraftLayout, type KrachtblokDraft,
 } from './krachtblokDraft';
@@ -237,12 +239,40 @@ export function runDaysOfWeek(args: {
   return [...out.values()].sort((a, b) => a.weekday - b.weekday);
 }
 
+// De dagen van deze week (0 is maandag) waar de planner geen krachttraining bij zet: er staat al een andere training
+// en die dag heeft geen dagbudget, of je wilt nooit twee trainingen op een dag. Dezelfde toets als
+// scheduler.ts#dayHasRoomFor, zodat de wizard geen week belooft die de planner niet kan plaatsen (I-362: een derde
+// Full body kwam nooit in de planning).
+const WEEKDAY_KEYS: readonly Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+export function busyDaysOfWeek(args: {
+  planned: readonly Pick<PlannedSession, 'templateId' | 'scheduledDate' | 'status'>[];
+  templates: readonly SessionTemplate[];
+  today: string;
+  dailyTimeBudget?: Partial<Record<Weekday, DailyTimeBudget>>;
+  sameDayPairingPreference?: TrainingStrategyProfile['sameDayPairingPreference'];
+}): number[] {
+  const monday = mondayOfWeek(args.today);
+  const end = addDays(monday, 6);
+  const byId = new Map(args.templates.map((t) => [t.id, t]));
+  const out = new Set<number>();
+  for (const s of args.planned) {
+    if (s.scheduledDate < monday || s.scheduledDate > end || s.status === 'skipped' || s.status === 'optional') continue;
+    const template = byId.get(s.templateId);
+    if (!template || isStrengthTemplate(template)) continue;
+    const weekday = isoWeekday(s.scheduledDate) - 1;
+    if (args.sameDayPairingPreference !== 'never' && args.dailyTimeBudget?.[WEEKDAY_KEYS[weekday]]) continue;
+    out.add(weekday);
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
 // De context van het concept: loopdagen, fase van je doel en de instellingen (zonder: het advies).
-export function wizardContext(args: { model: StrengthSettings | undefined; runs: readonly RunDay[]; program?: Program | null; today: string }): DraftContext {
+export function wizardContext(args: { model: StrengthSettings | undefined; runs: readonly RunDay[]; busyDays?: readonly number[]; program?: Program | null; today: string }): DraftContext {
   const s = resolveStrengthSettings(args.model);
   const phaseId = args.program ? resolveProgramWeek(args.program, args.today)?.phase.id : undefined;
   return {
     runs: args.runs,
+    ...(args.busyDays && args.busyDays.length > 0 ? { busyDays: args.busyDays } : {}),
     ...(phaseId ? { phaseId } : {}),
     focusPlaces: s.focusPlaces,
     setsPerSession: s.setsPerSession,

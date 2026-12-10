@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { dayLoads, ridgeSentence, weekProgress } from './weekProfile';
 import { plannedEffort, weeklyLoad } from './standing';
 import { buildDefaultProgramData } from '../data/defaultProgram';
-import { setLongRunThenLegs } from './scheduler';
+import { setLongRunThenLegs, setWeekendBlock } from './scheduler';
 import type { PlannedSession, SessionLog } from '../models/training';
 import { leftOutOfCount } from './weekLogs';
 
@@ -165,11 +165,43 @@ describe('ridgeSentence', () => {
     }
   });
 
-  it('vindt de bewuste combinatie van heuvelintervallen en lange duurloop geen fout', () => {
+  // I-375: het weekendblok staat bewust achter elkaar, maar het zijn twee zware beendagen zonder 48 uur. De zin zegt dat.
+  it('noemt het weekendblok eerlijk als te kort, met waar je het instelt', () => {
     const d = days([], [planned('tpl_hill_intervals', '2026-10-24', { plannedMinutes: 35 }), planned('tpl_long_run', '2026-10-25', { plannedMinutes: 50 })]);
+    expect(ridgeSentence(d, TODAY)).toBe('Zaterdag is je zwaarste dag. Let op: tussen Heuvelintervallen en Lange duurloop zit geen hele dag, liefst 48 uur. Dat is het weekendblok, instelbaar bij Planning.');
+  });
+
+  it('noemt het slechtste paar, niet het paar dat net goed gaat (I-375, de week van de eigenaar nagemaakt)', () => {
+    const d = days([], [
+      planned('tpl_lower_a', '2026-10-22', { plannedMinutes: 60 }),
+      planned('tpl_hill_intervals', '2026-10-24', { plannedMinutes: 35 }),
+      planned('tpl_long_run', '2026-10-25', { plannedMinutes: 90 }),
+    ]);
     const s = ridgeSentence(d, TODAY);
-    expect(s).toContain('bewust achter elkaar');
-    expect(s).not.toContain('Let op');
+    expect(s).toContain('Let op: tussen Heuvelintervallen en Lange duurloop zit geen hele dag');
+    expect(s).not.toContain('net genoeg');
+    expect(s).not.toContain('Benen A');
+  });
+
+  it('met het weekendblok uit is het een gewone schending, zonder de verwijzing', () => {
+    setWeekendBlock(false);
+    try {
+      const d = days([], [planned('tpl_hill_intervals', '2026-10-24', { plannedMinutes: 35 }), planned('tpl_long_run', '2026-10-25', { plannedMinutes: 50 })]);
+      const s = ridgeSentence(d, TODAY);
+      expect(s).toContain('Let op: tussen Heuvelintervallen en Lange duurloop zit geen hele dag, liefst 48 uur.');
+      expect(s).not.toContain('weekendblok');
+    } finally {
+      setWeekendBlock(true);
+    }
+  });
+
+  it('een echte schending gaat voor het weekendblok', () => {
+    const d = days([], [
+      planned('tpl_lower_a', '2026-10-23', { plannedMinutes: 60 }),
+      planned('tpl_hill_intervals', '2026-10-24', { plannedMinutes: 35 }),
+      planned('tpl_long_run', '2026-10-25', { plannedMinutes: 50 }),
+    ]);
+    expect(ridgeSentence(d, TODAY)).toContain('Let op: tussen Benen A en Heuvelintervallen');
   });
 
   it('noemt een bewuste combinatie met een dag ertussen niet achter elkaar of op vermoeide benen (eigenaar 20 november)', () => {
@@ -194,6 +226,15 @@ describe('ridgeSentence', () => {
     const s = ridgeSentence(d, TODAY);
     expect(s).not.toContain('Let op');
     expect(s).toContain('tochtdagen');
+  });
+
+  // Warden: in Expeditie staan dag 1 en de bergtocht elk weekend bewust aaneen (prefer, geen hardlopen, geen tocht).
+  it('een Expeditie-weekend is geen weekendblok en geen waarschuwing, wel vermoeide benen', () => {
+    const d = days([], [planned('tpl_hike_day_one', '2026-10-24', { plannedMinutes: 180 }), planned('tpl_mountain_hike', '2026-10-25', { plannedMinutes: 180 })]);
+    const s = ridgeSentence(d, TODAY);
+    expect(s).not.toContain('Let op');
+    expect(s).not.toContain('weekendblok');
+    expect(s).toMatch(/liggen bewust achter elkaar, op vermoeide benen\.$/);
   });
 
   it('een enkele beendag en een week zonder beendag', () => {

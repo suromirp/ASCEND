@@ -58,4 +58,4 @@ Rond een vakantie
 Achteraf tot 4 weken terug
 Flink
 [knop: Geavanceerd]
-Training die niet doorging, Beenkracht de dag na de lange duurloop, Trainingen slepen in Week, Volgorde van Je stand, Zones bijwerken na een test
+Training die niet doorging, Beenkracht de dag na de lange duurloop, Weekendblok, Trainingen slepen in Week, Volgorde van Je stand, Zones bijwerken na een test

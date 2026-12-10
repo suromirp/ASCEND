@@ -67,6 +67,8 @@ export interface AppSettings {
   hardSameDay?: boolean;
   // Leg strength the day after the long run, 24 hours instead of 48 (engine/scheduler.ts#setLongRunThenLegs). Unset: off.
   longRunThenLegs?: boolean;
+  // Hills on Saturday and the long run on Sunday back to back on purpose (engine/weekendBlock.ts, I-375). Unset: on.
+  weekendBlock?: boolean;
   // Rest before a test: at least this many hours after the last heavy day for running or legs
   // (engine/scheduler.ts#setTestRestHours). Unset: 72, the advice. Only 48 or 72.
   testRest?: 48 | 72;

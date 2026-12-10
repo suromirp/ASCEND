@@ -4,6 +4,7 @@ import type { DailyTimeBudget, TrainingStrategyProfile, Weekday } from '../model
 import { addDays, daysBetween, mondayOfWeek, todayISO, weekDates, weekdayOf } from '../utils/dates';
 import { resolveEffectiveStressProfile } from './stressProfile';
 import { templateSport } from './sports';
+import { isWeekendBlockOn, isWeekendBlockPair, prefersEachOther } from './weekendBlock';
 import { detectRecentSpike } from './progressionSpikes';
 import { resolveEffectiveFullDuration } from './substitutions';
 import { searchWeeklyPlacement, type PlacementRequest, type WeekPlacementCandidate } from './candidatePlacement';
@@ -74,11 +75,12 @@ export function isLegHeavyTemplate(template: SessionTemplate): boolean {
 // so a future intentional exception never again needs a scheduler.ts edit.
 // Checked on either side (an override is only ever asserted from one
 // template about a specific other one, never assumed symmetric).
+// With the setting Weekendblok off (I-375, engine/weekendBlock.ts) the pairs with a run in them lose the exception.
+export { isWeekendBlockPair, isWeekendBlockOn, setWeekendBlock, withWeekendBlock } from './weekendBlock';
+
 export function isIntentionalBackToBack(templateA: SessionTemplate, templateB: SessionTemplate): boolean {
-  return (
-    !!templateA.pairingOverride?.some((o) => o.withTemplateId === templateB.id && o.verdict === 'prefer') ||
-    !!templateB.pairingOverride?.some((o) => o.withTemplateId === templateA.id && o.verdict === 'prefer')
-  );
+  if (!prefersEachOther(templateA, templateB)) return false;
+  return isWeekendBlockOn() || !isWeekendBlockPair(templateA, templateB);
 }
 
 // ASCEND_HEURISTIC(LOAD-AWARE-SPACING): the reviewed evidence supports

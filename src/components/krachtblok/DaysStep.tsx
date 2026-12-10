@@ -3,6 +3,7 @@
 import { useNavigate } from 'react-router-dom';
 import { layoutNotes, layoutRows, fiveDaysAdvice, runLoadLine, stepAfter, stepPath, MAX_DAYS, MIN_DAYS } from '../../engine/krachtblokWizard';
 import type { DraftLayout } from '../../engine/krachtblokDraft';
+import { isDayPlacementNote } from '../../engine/weekFromRules';
 import { Eyebrow, Segmented } from '../ui';
 import { ChoiceRow, ChoiceRows } from './ChoiceRow';
 import { StepFrame } from './StepFrame';
@@ -20,6 +21,8 @@ export function DaysStep({ w }: { w: Wizard }) {
   const five = fiveDaysAdvice(draft.days, runs);
   const load = runLoadLine(runs, draft.days);
   const notes = layoutNotes(w.concept.notes);
+  // Waarom een dag licht wordt of niet in de planning komt (I-362): onder de dagen, zoals de rest van het voorbeeld.
+  const dayNotes = w.preview.week.notes.filter(isDayPlacementNote);
   const pick = (layout: DraftLayout) => w.set({ ...draft, layout });
   return (
     <StepFrame step="trainingen" onNext={() => navigate(stepPath(stepAfter('trainingen') ?? 'tijd'))}>
@@ -40,6 +43,7 @@ export function DaysStep({ w }: { w: Wizard }) {
       {draft.layout !== 'keep' && (
         <div className="flex flex-col gap-1 text-sm leading-snug" style={DIM}>
           {w.preview.week.days.map((d, i) => <p key={i}>{d.label}</p>)}
+          {dayNotes.map((n) => <p key={n} className="mt-1">{n}</p>)}
         </div>
       )}
       {load && <p className="text-sm leading-snug" style={{ color: 'var(--color-status)' }}>{load}</p>}

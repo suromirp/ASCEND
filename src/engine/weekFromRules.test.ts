@@ -120,7 +120,7 @@ describe('plaatsen', () => {
     expect(fixed.days.find((d) => d.weekday === 5)!.kind).not.toBe('onder');
     const everyDay = weekFromRules({ days: 4, minutes: 60, aim: 'uiterlijk', runs: RUN_WEEKS[5] });
     expect(everyDay.days.some((d) => heavy(d.kind))).toBe(false);
-    expect(everyDay.notes).toContain('Geen plek voor een zware beendag naast het lopen: die dag wordt licht.');
+    expect(everyDay.notes).toContain('Geen plek voor nog een zware beendag in deze week: die dag wordt licht.');
   });
   it('placeDays geeft niets als geen plaatsing de harde regel haalt', () => {
     expect(placeDays(['onder'], RUN_WEEKS[5])).toBeUndefined();

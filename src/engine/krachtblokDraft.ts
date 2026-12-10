@@ -41,6 +41,8 @@ export interface KrachtblokDraft {
 // een instelling geldt het advies.
 export interface DraftContext {
   runs?: readonly RunDay[];
+  // Dagen waar de planner geen krachttraining bij zet (krachtblokWizard.ts#busyDaysOfWeek, I-362).
+  busyDays?: readonly number[];
   phaseId?: string;
   allowed?: (exercise: Exercise) => boolean;
   focusPlaces?: FocusPlaces;
@@ -61,6 +63,7 @@ export function draftWeekInput(draft: KrachtblokDraft, ctx: DraftContext = {}): 
     aim: draft.aim,
     levels: draft.levels,
     runs: ctx.runs ?? [],
+    ...(ctx.busyDays && ctx.busyDays.length > 0 ? { busyDays: ctx.busyDays } : {}),
     layout: draft.layout === 'keep' ? 'auto' : draft.layout,
     repsFollowAim: ctx.repsFollowAim ?? true,
     ...(ctx.allowed ? { allowed: ctx.allowed } : {}),

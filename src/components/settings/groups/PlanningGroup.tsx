@@ -88,11 +88,12 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
 
       <SettingsSection
         title="Hoe je planning werkt"
-        advancedTitles="Training die niet doorging, Beenkracht de dag na de lange duurloop, Trainingen slepen in Week, Volgorde van Je stand, Zones bijwerken na een test"
+        advancedTitles="Training die niet doorging, Beenkracht de dag na de lange duurloop, Weekendblok, Trainingen slepen in Week, Volgorde van Je stand, Zones bijwerken na een test"
         advanced={
           <>
             <SummaryRow id="bundel-niet-doorgegaan" title="Training die niet doorging" facts={facts} onClick={() => setSheet('bundel-niet-doorgegaan')} />
             <SummaryRow id="lange-loop-benen" title="Beenkracht de dag na de lange duurloop" facts={facts} onChange={(on) => void plan.changeSetting('Beenkracht de dag na de lange duurloop', { longRunThenLegs: on }, on ? 'Beenkracht mag de dag na de lange duurloop.' : 'Weer 48 uur tussen de lange duurloop en beenkracht.')} />
+            <SummaryRow id="weekendblok" title="Weekendblok" facts={facts} onChange={(on) => void plan.changeSetting('Weekendblok', { weekendBlock: on }, on ? 'Heuvels en de lange duurloop weer achter elkaar.' : '48 uur tussen de heuvels en de lange duurloop.')} />
             <SummaryRow id="bundel-slepen" title="Trainingen slepen in Week" facts={facts} onClick={() => setSheet('bundel-slepen')} />
             <SummaryRow id="volgorde-stand" title="Volgorde van Je stand" facts={facts} onClick={() => setSheet('volgorde-stand')} />
             <SummaryRow id="zones-na-test" title="Zones bijwerken na een test" facts={facts} onChange={(on) => void updateSettings({ zonesAfterTest: on })} />
