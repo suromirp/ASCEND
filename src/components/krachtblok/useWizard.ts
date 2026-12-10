@@ -14,7 +14,7 @@ import {
   draftPreview, draftStrategy, draftStrengthModel, draftTemplates, resolveLayout, type KrachtblokDraft,
 } from '../../engine/krachtblokDraft';
 import {
-  acceptOn, conceptDiffers, conceptStore, initialConcept, layoutRows, runDaysOfWeek, settleLayout, settleLevels, startNotes, wizardContext, type HeldConcept, type WizardConcept,
+  acceptOn, conceptDiffers, conceptStore, initialConcept, layoutRows, runDaysOfWeek, busyDaysOfWeek, settleLayout, settleLevels, startNotes, wizardContext, type HeldConcept, type WizardConcept,
 } from '../../engine/krachtblokWizard';
 import { ACCEPT_FAILED, ACCEPT_FAILED_HALF, acceptKrachtblok, krachtblokStorageDeps } from '../../storage/krachtblokAccept';
 import { clearConcept, conceptBase, loadConcept, saveConcept } from '../../utils/krachtblokConcept';
@@ -42,10 +42,20 @@ export function useWizard() {
 
   const ctx = useMemo(
     () => ({
-      ...wizardContext({ model, runs: runDaysOfWeek({ planned: plannedSessions, templates, today }), program, today }),
+      ...wizardContext({
+        model,
+        runs: runDaysOfWeek({ planned: plannedSessions, templates, today }),
+        busyDays: busyDaysOfWeek({
+          planned: plannedSessions, templates, today,
+          dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget,
+          sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
+        }),
+        program,
+        today,
+      }),
       own: ownTargets(model?.budgetChanges, today),
     }),
-    [model, plannedSessions, templates, program, today],
+    [model, plannedSessions, templates, program, today, goalEngineConfig],
   );
   const names = useMemo(() => new Map(templates.map((t) => [t.id, t.name])), [templates]);
 
