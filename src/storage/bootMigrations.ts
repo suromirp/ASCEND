@@ -19,7 +19,7 @@ import { releaseSystemMoves } from './systemMovesStep';
 import { tidyOldProposals } from './proposalTidy';
 import { migrateStartPointToHome } from './places';
 import { tidyDoubleMornings } from './wellness';
-import { renameKrachtblokTemplates } from './krachtblokRename';
+import { restoreKrachtblokGymNames } from './krachtblokRename';
 import { straightenBackupTime } from './backupTime';
 import { withTimeout } from '../utils/withTimeout';
 import type { BootRunResult } from './bootLock';
@@ -50,8 +50,8 @@ const STEPS: Record<string, () => Promise<unknown>> = {
   tidyOldProposals: () => tidyOldProposals(),
   // Een dubbele ochtend uit een oude back-up die al in de opslag zit (docs/beslissingen/2026-11-20-ochtend-dubbel.md).
   tidyDoubleMornings,
-  // Bloknamen van een zelfgemaakt Krachtblok in het Nederlands (I-352).
-  renameKrachtblokTemplates,
+  // Bloknamen van een zelfgemaakt Krachtblok weer als gymterm (I-373, draait de opstartstap van I-352 terug).
+  restoreKrachtblokGymNames,
 };
 
 function currentBuild(): string {

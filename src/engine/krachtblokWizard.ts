@@ -59,7 +59,7 @@ export interface WizardConcept {
   draft: KrachtblokDraft;
   // Een lopend blok: aanpassen (houdt de einddatum) of een nieuw blok starten. Zonder keuze beslist daysChange.
   blockChoice?: 'adjust' | 'new';
-  // Regels die de pagina zichtbaar zegt omdat een keuze vanzelf veranderde ("Bij 4 keer past Hele lichaam niet.").
+  // Regels die de pagina zichtbaar zegt omdat een keuze vanzelf veranderde ("Bij 4 keer past Heel lichaam niet.").
   notes: string[];
   // Alleen in de startstand: de pagina stelde iets aan het blok van nu bij (het aantal valt buiten 2 tot 5, of de opzet
   // van het blok kiest Automatisch niet meer). Dan verandert Akkoord iets, ook zonder keuze (R18).
@@ -139,7 +139,7 @@ export function startNotes(initial: WizardConcept, next: KrachtblokDraft): strin
   return layoutNotes(initial.notes);
 }
 
-export const UPPER_HEAVY_GONE_LINE ='Bij 4 keer staat nu Bovenlichaam en benen klaar. De dag zonder benen van je blok kiest Automatisch nu niet.';
+export const UPPER_HEAVY_GONE_LINE ='Bij 4 keer staat nu Upper/lower klaar. De dag zonder benen van je blok kiest Automatisch nu niet.';
 
 function averageMinutes(strategy: StrengthProgramStrategy | undefined, templates: readonly Pick<SessionTemplate, 'id' | 'durationVariants'>[]): number | undefined {
   if (!strategy) return undefined;
@@ -270,18 +270,18 @@ export const runLoadLine = (runs: readonly RunDay[], days: number): string | und
 
 const LAYOUT_TITLE: Record<BlockLayout, (days: number) => string> = {
   auto: () => 'Automatisch',
-  full_body: (n) => `Hele lichaam, ${n} keer`,
-  upper_lower: (n) => (n >= 5 ? 'Bovenlichaam en benen, 2 keer, plus een dag zonder benen' : 'Bovenlichaam en benen, 2 keer'),
-  upper_lower_upper: () => 'Bovenlichaam, benen, bovenlichaam',
-  upper_heavy: () => 'Bovenlichaam, benen, bovenlichaam, zonder benen',
+  full_body: (n) => `Full body, ${n} keer`,
+  upper_lower: (n) => (n >= 5 ? 'Upper/lower, 2 keer, plus een dag zonder benen' : 'Upper/lower, 2 keer'),
+  upper_lower_upper: () => 'Upper, lower, upper',
+  upper_heavy: () => 'Upper, lower, upper, zonder benen',
 };
 // De uitkomst in gewone woorden, voor de zin "Nu: ..." onder Automatisch.
 const LAYOUT_NOW: Record<BlockLayout, (days: number) => string> = {
   auto: () => '',
-  full_body: (n) => `hele lichaam, ${n} keer`,
-  upper_lower: (n) => (n >= 5 ? 'bovenlichaam en benen, plus een dag zonder benen' : 'bovenlichaam en benen, 2 keer'),
-  upper_lower_upper: () => 'bovenlichaam, benen, bovenlichaam',
-  upper_heavy: () => 'bovenlichaam, benen, bovenlichaam, zonder benen',
+  full_body: (n) => `full body, ${n} keer`,
+  upper_lower: (n) => (n >= 5 ? 'upper/lower, plus een dag zonder benen' : 'upper/lower, 2 keer'),
+  upper_lower_upper: () => 'upper, lower, upper',
+  upper_heavy: () => 'upper, lower, upper, zonder benen',
 };
 
 export interface LayoutRow {
