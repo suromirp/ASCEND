@@ -92,29 +92,19 @@ describe('reconcileWeekComposition — generic, non-strength ReconciliationTarge
     expect(addItem?.newSessionDraft?.scheduledDate).toBeDefined();
   });
 
-  // Groep C invariant (test D): a leg-heavy/load-overlap situation may never
-  // by itself make a placement unplaceable — the only thing that may veto a
-  // day is real hard capacity (dayHasRoomFor). Every day here already holds
-  // a leg-heavy filler AND dailyTimeBudget is empty (so dayHasRoomFor falls
-  // back to "one session per day"), which is genuinely a hard-occupancy
-  // situation — but since the fillers have zero goal relevance (no active
-  // goals), the swap fallback can still honestly free a day for the
-  // candidate. This used to fail purely because the swap fallback ALSO used
-  // to hard-veto on leg-heavy adjacency (wouldConflict) — removing that is
-  // exactly this fix.
-  it('places via the swap fallback even when every day already holds a leg-heavy session — the fallback never hard-blocks purely on load overlap (Groep C invariant / test D)', () => {
+  // Test D, sinds I-354 andersom: de ruil toetst de 48 uur tussen zware beendagen net als elke andere dag. Elke dag
+  // heeft hier een zware beenvulling, dus elke ruildag ligt naast een zware dag: geen ruil, en de week zegt eerlijk
+  // dat er geen dag is (testrapport planning bij blokwissel, 10 december).
+  it('swaps nothing in when every swap day sits within 48 hours of a heavy leg day (I-354, test D)', () => {
     const heavyTemplate: SessionTemplate = { id: 'tpl_heavy_a', name: 'Zware Sessie A', type: 'strength', durationVariants: { full: 60 }, baseStressProfile: { lowerBodyLoad: 'heavy', impact: 'moderate', eccentricLoad: 'light', intensity: 'high' } };
     const byId = new Map([...templateById, [heavyTemplate.id, heavyTemplate]]);
     const sessions = ['2026-09-21', '2026-09-22', '2026-09-23', '2026-09-24', '2026-09-25', '2026-09-26', '2026-09-27'].map((d, i) =>
-      session(`filler${i}`, 'tpl_long_run', d, FORECAST_MONDAY), // also leg-heavy — every candidate date is adjacent to some filler
+      session(`filler${i}`, 'tpl_long_run', d, FORECAST_MONDAY),
     );
     const target = cardioFamilyTarget({ isInFamily: (_s, t) => t.id === 'tpl_heavy_a', targetTemplateIds: ['tpl_heavy_a'] });
     const result = reconcileWeekComposition(FORECAST_MONDAY, target, sessions, byId, availability(), new Set(), [], [], null, undefined);
-    const removeItem = result.items.find((i) => i.action === 'remove');
-    const addItem = result.items.find((i) => i.action === 'add');
-    expect(removeItem).toBeDefined(); // a low-relevance filler was swapped out to make room
-    expect(addItem?.newSessionDraft?.templateId).toBe('tpl_heavy_a');
-    expect(result.noFreeDay).toBe(false);
+    expect(result.items).toEqual([]);
+    expect(result.noFreeDay).toBe(true);
   });
 
   // Test E: without ANY swappable candidate at all (every existing session
