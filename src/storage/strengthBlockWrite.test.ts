@@ -145,4 +145,24 @@ describe('I-350: een tweede opslag binnen korte tijd maakt geen tweede blok', ()
       vi.useRealTimers();
     }
   });
+
+  it('een losgelaten ticket schrijft niets in de blokken of de instellingen, ook niet bij samenvoegen', async () => {
+    await StrengthProgramStrategiesRepo.put(block('strength_a', NOW));
+    const model = { forgePlan: { strength_b: { focus: { muscles: [], from: '2026-12-09' } } } } as never;
+    await SettingsRepo.set({ strengthModel: model });
+    const before = JSON.stringify([await StrengthProgramStrategiesRepo.getAll(), (await SettingsRepo.get()).strengthModel]);
+    const released = { released: () => true, check: () => { throw new ActivationReleased(); } };
+    // Samenvoegen (binnen het venster) en een echt nieuw blok: geen van beide schrijft iets.
+    await expect(writeStrengthBlock(block('strength_b', LATER), LATER, released)).rejects.toBeInstanceOf(ActivationReleased);
+    await expect(writeStrengthBlock(block('strength_c', new Date('2027-01-20T09:00:00.000Z')), new Date('2027-01-20T09:00:00.000Z'), released)).rejects.toBeInstanceOf(ActivationReleased);
+    expect(JSON.stringify([await StrengthProgramStrategiesRepo.getAll(), (await SettingsRepo.get()).strengthModel])).toBe(before);
+  });
+
+  it('scan: elke schrijfactie in het activatiepad staat achter een ticket-controle', async () => {
+    const src = import.meta.glob<string>('../state/strengthAndReplan.ts', { query: '?raw', import: 'default', eager: true });
+    const text = Object.values(src)[0];
+    expect(text.match(/ticket\.check\(\)/g)?.length ?? 0).toBeGreaterThanOrEqual(5);
+    const own = import.meta.glob<string>('./strengthBlockWrite.ts', { query: '?raw', import: 'default', eager: true });
+    expect(Object.values(own)[0].match(/ticket\?\.check\(\)/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
+  });
 });
