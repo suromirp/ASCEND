@@ -802,16 +802,16 @@ describe('de uitleg van het voorstel: opzet en waar de oefeningen vandaan komen'
     const auto = computeStrengthPlacementPlan(strategy({ splitType: 'auto', generated: true }), sessions, templates, availability(), ASOF, []);
     expect(auto.explanation).toBe(`Volgt je krachtblok: 3× per week · automatisch. ${EXERCISES_FROM_RULE}`);
     const ulu = computeStrengthPlacementPlan(strategy({ splitType: 'upper_lower_upper', generated: true }), sessions, templates, availability(), ASOF, []);
-    expect(ulu.explanation).toContain('3× per week · upper, lower, upper.');
+    expect(ulu.explanation).toContain('3× per week · bovenlichaam, benen, bovenlichaam.');
     expect(ulu.explanation).not.toContain('MacroFactor');
   });
 
   it('een blok zonder generated houdt de oude zin', () => {
     const sessions = [session('leftover', 'tpl_lower_b', FORECAST_MONDAY, FORECAST_MONDAY)];
     const old = computeStrengthPlacementPlan(strategy(), sessions, templates, availability(), ASOF, []);
-    expect(old.explanation).toBe(`Volgt je krachtblok: 3× per week · upper / lower. ${EXERCISES_FROM_MACROFACTOR}`);
+    expect(old.explanation).toBe(`Volgt je krachtblok: 3× per week · bovenlichaam en benen. ${EXERCISES_FROM_MACROFACTOR}`);
     expect(splitLabel('auto')).toBe('Automatisch');
-    expect(splitLabel('upper_lower_upper')).toBe('Upper, lower, upper');
+    expect(splitLabel('upper_lower_upper')).toBe('Bovenlichaam, benen, bovenlichaam');
     expect(splitLabel('Mijn eigen')).toBe('Mijn eigen');
   });
 });
