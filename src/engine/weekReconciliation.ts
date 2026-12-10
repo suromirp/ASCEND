@@ -23,6 +23,7 @@ import type { PlanChangeAlternative, PlanChangeItem } from '../models/planChange
 import type { GoalOverview } from './goalOverview';
 import { isDateAvailable } from './adaptiveReplanner';
 import { dayHasRoomFor, respectsHeavySpacing } from './scheduler';
+import { hasRole, isTestOrRace } from './templateRoles';
 import { resolveSessionContributions, type GoalDemand } from './sessionContribution';
 import { computeDemand } from './demand';
 import { orderRotation, type DatedPlacement } from './rotationOrder';
@@ -48,13 +49,15 @@ interface SwapCandidate {
 // check each time, since a candidate can itself be leg-heavy and must
 // never be treated as conflicting with its own removal.
 //
-// Groep C invariant: the only thing that may veto a swap day is the same
-// HARD gate everything else in this file uses — dayHasRoomFor (real
-// availability/time-budget). Training-load overlap (lowerBodyLoad and
-// every other axis in candidatePlacement.ts#LOAD_AXIS_CONFIG) is soft
-// everywhere, including here — it was never this function's job to
-// second-guess candidatePlacement.ts's own scoring with a parallel,
-// binary "kan niet"-rule.
+// What may veto a swap day is the same HARD gate the rest of this file uses:
+// dayHasRoomFor (real availability and time budget) and respectsHeavySpacing
+// (the 48 hours between heavy days for the same muscles, logged ones too).
+// Softer load overlap stays candidatePlacement.ts's own scoring. Without the
+// spacing gate the swap put Benen B on Saturday the day before the long run
+// (I-354, testrapport planning bij blokwissel, 10 december).
+//
+// Never a swap candidate: a test or race (only ever moved via its own
+// proposal), and the long run or hike of today itself (I-354).
 function pickSwapCandidate(
   weekSessions: PlannedSession[],
   templateById: Map<string, SessionTemplate>,
@@ -72,12 +75,15 @@ function pickSwapCandidate(
   // Today counts, a day before it does not: a session of a day that has
   // passed is never given up for a new one on that same day.
   asOf?: string,
+  sessionLogs: SessionLog[] = [],
 ): SwapCandidate | null {
   const candidates = weekSessions.filter((s) => {
     if (s.status === 'skipped' || protectedSessionIds.has(s.id) || targetTemplateIds.includes(s.templateId)) return false;
     if (asOf && s.scheduledDate < asOf) return false;
     const template = templateById.get(s.templateId);
-    return !!template && !protectedTypes.has(template.type) && !keepInPlace?.(s, template);
+    if (!template || isTestOrRace(template)) return false;
+    if (asOf && s.scheduledDate === asOf && hasRole(template, 'long')) return false;
+    return !protectedTypes.has(template.type) && !keepInPlace?.(s, template);
   });
   if (candidates.length === 0) return null;
 
@@ -99,6 +105,7 @@ function pickSwapCandidate(
     if (candidate.relevancePct > threshold) break; // ranked ascending — nothing after this qualifies either
     const otherSessions = weekSessions.filter((s) => s.id !== candidate.session.id);
     if (!dayHasRoomFor(candidate.session.scheduledDate, newTemplate, otherSessions, templateById, program, dailyTimeBudget, sameDayPairingPreference)) continue;
+    if (!respectsHeavySpacing(candidate.session.scheduledDate, newTemplate, otherSessions, templateById, sessionLogs)) continue;
 
     const template = templateById.get(candidate.session.templateId);
     const name = template?.name ?? candidate.session.templateId;
@@ -536,8 +543,8 @@ export function reconcileWeekComposition(
     // (or the search couldn't find one, but a feasibility check didn't rule
     // it out either way; either way this template gets no day for free). See
     // if an existing, low-goal-relevance session is worth giving up for this
-    // one instead of giving up outright — still gated purely by the same
-    // hard dayHasRoomFor check (pickSwapCandidate), never by load overlap.
+    // one instead of giving up outright: gated by the same hard checks as
+    // every other day here (room and the 48 hours), never by softer overlap.
     const swapCandidate = pickSwapCandidate(
       weekSessions,
       templateById,
@@ -553,6 +560,7 @@ export function reconcileWeekComposition(
       sameDayPairingPreference,
       target.keepInPlace,
       asOf,
+      sessionLogs,
     );
 
     if (!swapCandidate) {

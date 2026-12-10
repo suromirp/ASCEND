@@ -157,13 +157,10 @@ describe('computeStrengthPlacementPlan', () => {
     expect(daysFromHike).toBeGreaterThan(1);
   });
 
-  // Groep C invariant (test D): a week fully occupied by leg-heavy fillers
-  // used to be treated as unplaceable purely because the swap fallback
-  // ALSO hard-vetoed on leg-heavy adjacency. Now the swap fallback is gated
-  // purely by real hard capacity (dayHasRoomFor) — since these fillers have
-  // zero goal relevance (no active goals passed in), one is honestly given
-  // up to make room, and the placement succeeds.
-  it('places via the swap fallback even when every day is leg-heavy-occupied — leg-heavy adjacency alone never blocks placement (test D)', () => {
+  // Test D, sinds I-354 andersom: de ruil toetst de 48 uur net als elke andere dag. Een week vol lange duurlopen
+  // laat geen dag over waar Benen A ver genoeg van een zware beendag staat, dus er komt geen ruil en het voorstel
+  // zegt eerlijk dat er geen dag is (testrapport planning bij blokwissel, 10 december).
+  it('swaps nothing in when every swap day would sit within 48 hours of a heavy leg day (I-354, test D)', () => {
     const sessions = ['2026-09-21', '2026-09-22', '2026-09-23', '2026-09-24', '2026-09-25', '2026-09-26', '2026-09-27'].map((d, i) =>
       session(`filler${i}`, 'tpl_long_run', d, FORECAST_MONDAY),
     );
@@ -175,10 +172,9 @@ describe('computeStrengthPlacementPlan', () => {
       ASOF,
       [],
     );
-    const removed = proposal.changes.find((c) => c.action === 'remove');
-    const added = proposal.changes.find((c) => c.action === 'add');
-    expect(removed).toBeDefined();
-    expect(added?.newSessionDraft?.templateId).toBe('tpl_lower_a');
+    expect(proposal.changes.find((c) => c.action === 'remove')).toBeUndefined();
+    expect(proposal.changes.find((c) => c.action === 'add')).toBeUndefined();
+    expect(proposal.consequences).toMatch(/geen dag voor nog een krachttraining/);
   });
 
   // Test E / F: hard capacity exhaustion is still a real, honestly-reported
@@ -440,9 +436,19 @@ describe('computeStrengthPlacementPlan — goal-relevance-ranked swap fallback',
     // hard leg-heavy rule accidentally blocked every long-run candidate
     // too — not because the algorithm was protecting Easy Run on purpose.)
     const overviews = [goalOverview({ goalId: 'g1', discipline: 'running', normalizedPct: 100 })];
+    // Twee lange duurlopen met dagen ertussen: een ruil voor Benen A kan dan binnen de 48 uur (I-354).
+    const week = [
+      session('herstel1', 'tpl_herstel_stub', '2026-09-21', FORECAST_MONDAY),
+      session('easy', 'tpl_easy_run', '2026-09-22', FORECAST_MONDAY),
+      session('herstel2', 'tpl_herstel_stub', '2026-09-23', FORECAST_MONDAY),
+      session('h1', 'tpl_long_run', '2026-09-24', FORECAST_MONDAY),
+      session('herstel3', 'tpl_herstel_stub', '2026-09-25', FORECAST_MONDAY),
+      session('herstel4', 'tpl_herstel_stub', '2026-09-26', FORECAST_MONDAY),
+      session('h4', 'tpl_long_run', '2026-09-27', FORECAST_MONDAY),
+    ];
     const proposal = computeStrengthPlacementPlan(
       strategy({ sessionTemplateIds: ['tpl_lower_a'], sessionsPerWeek: 1 }),
-      packedWeekWithFiller(),
+      week,
       templates,
       availability(),
       ASOF,

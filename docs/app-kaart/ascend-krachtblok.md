@@ -10,6 +10,8 @@ Doel: Spiermassa
 
 --- kaart 1 ---
 [knop: Krachtblok aanpassenDoel, trainingen, tijd en nadruk]
+Deze en volgende week staan nog je oude trainingen. Je nieuwe blok begint over twee weken.
+[knop: Nu al laten ingaan]
 Als je training te lang is
 [label: Slim of vast]
 [knop: Vast]

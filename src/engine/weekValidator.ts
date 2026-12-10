@@ -420,7 +420,9 @@ export function validateWeeks(rawInput: CheckInput, onlyWeeks?: Set<string>): Fi
       if (idIsTestOrRace(c.templateId, byId)) continue; // TEST-FRESH and AFTER-TEST cover the test
       // Twee op dezelfde dag: de kracht verschuift voor de loop, daarna op soort en pas dan op id, zodat het onderwerp
       // niet van een willekeurig id afhangt (anders was Akkoord op een afsluiting soms stale).
-      if (c.scheduledDate > s.scheduledDate || (c.scheduledDate === s.scheduledDate && sameDayFirst(c, s, byId))) continue;
+      // Alleen overslaan als het paar vanaf de andere kant gemeld wordt: dat kan alleen als die nog open is. Een gelogde
+      // Benen A op dezelfde dag als een lange duurloop bleef anders onzichtbaar (I-353).
+      if (open(c) && (c.scheduledDate > s.scheduledDate || (c.scheduledDate === s.scheduledDate && sameDayFirst(c, s, byId)))) continue;
       if (leave.inTrek(s) && leave.inTrek(c)) continue; // the days of one trek follow each other on purpose
       // Soft rest after a tocht: the short version of a heavy leg day may stand 48 hours after a walking day of the tocht.
       if (input.trekRest !== 'strict' && leave.inTrek(c) && c.scheduledDate < s.scheduledDate && daysBetween(c.scheduledDate, s.scheduledDate) >= 2 && t.type === 'strength' && isLegHeavyTemplate(t) && !!t.durationVariants.short && s.plannedMinutes === t.durationVariants.short) continue;
@@ -594,6 +596,13 @@ export function repairWeeks(input: CheckInput): RepairResult {
   const hasRoom = (d: string, subject: PlannedSession) =>
     !!input.dailyTimeBudget?.[weekdayOf(d)] ||
     !sessions.some((o) => o.id !== subject.id && o.scheduledDate === d && o.status !== 'skipped' && byId.get(o.templateId)?.type !== 'recovery');
+  const isLegStrength = (templateId: string) => { const x = byId.get(templateId); return !!x && x.type === 'strength' && isLegHeavyTemplate(x); };
+  const loggedLegStrengthOn = (d: string) =>
+    input.logs.some((l) => l.completedDate === d && isLegStrength(l.templateId)) ||
+    sessions.some((o) => o.scheduledDate === d && logged.has(o.id) && isLegStrength(o.templateId));
+  const strengthOn = (d: string, exceptId: string) =>
+    input.logs.some((l) => l.completedDate === d && byId.get(l.templateId)?.type === 'strength') ||
+    sessions.some((o) => o.id !== exceptId && o.scheduledDate === d && o.status !== 'skipped' && byId.get(o.templateId)?.type === 'strength');
   const relocate = (subject: PlannedSession, rule: CheckRule, alsoCheck: string[] = [], plannedMinutes?: number): boolean => {
     const t = byId.get(subject.templateId);
     if (!t) return false;
@@ -604,7 +613,12 @@ export function repairWeeks(input: CheckInput): RepairResult {
       // Moving for a holiday or a tocht: not right before or after its own next time; then it goes.
       .filter((d) => !((rule === 'LEAVE-OFF' || rule === 'LEAVE-LIGHT') && input.leaveCrowding !== 'shift' && crowdsOwnNext(subject, d, sessions, byId)))
       // Nooit naar een rustdag na een afsluiting (alleen een hersteltraining of wandelen; daar valt het anders weg).
-      .filter((d) => t.type === 'recovery' || !(input.afterGoals ?? []).some((g) => g.restDays !== undefined && daysBetween(g.date, d) >= 1 && daysBetween(g.date, d) <= g.restDays));
+      .filter((d) => t.type === 'recovery' || !(input.afterGoals ?? []).some((g) => g.restDays !== undefined && daysBetween(g.date, d) >= 1 && daysBetween(g.date, d) <= g.restDays))
+      // Nooit een training naar een dag waarop al zware beenkracht gelogd is (I-353): wat gedaan is telt mee.
+      .filter((d) => t.type === 'recovery' || !loggedLegStrengthOn(d))
+      // Kracht zonder zware benen schuift nooit bij andere kracht op één dag (I-353, Bovenlichaam B naast Benen B). Een
+      // beendag mag dat wel, kort en met opzet (raceweek, vaste sport): zo houdt hij zijn 48 uur.
+      .filter((d) => t.type !== 'strength' || isLegHeavyTemplate(t) || !strengthOn(d, subject.id));
     // Its own place in the week first (a test goes where the easy run is).
     const slotDay = input.slotDays?.get(patternSlotOf(subject.templateId));
     if (slotDay) candidates.sort((a, b) => Number(isoWeekday(b) === slotDay) - Number(isoWeekday(a) === slotDay));
