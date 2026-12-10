@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import { activeStrengthStrategy } from '../../engine/strengthProgram';
+import { StrengthProgramStrategiesRepo } from '../../storage/database';
 import { strengthBlockView } from '../../engine/strengthBlock';
 import { blockEffect } from '../../engine/strengthBlockChange';
 import { ownTargets } from '../../engine/focusPlan';
@@ -20,7 +21,9 @@ import { clearConcept, conceptBase, loadConcept, saveConcept } from '../../utils
 import { makeId } from '../../utils/id';
 import { todayISO } from '../../utils/dates';
 
-export type AcceptOutcome = { saved: true; newBlock: boolean; weeksChanged: number; blockId: string } | { saved: false; note: string };
+// `silent`: een tweede tik terwijl het eerste Akkoord nog loopt; het scherm zegt er niets over (de knop staat al op Bezig).
+// `merged`: het voorstel werkte het blok van daarnet bij in plaats van een nieuw blok te maken (I-350).
+export type AcceptOutcome = { saved: true; newBlock: boolean; weeksChanged: number; blockId: string; merged: boolean } | { saved: false; note: string; silent?: boolean };
 
 export function useWizard() {
   const app = useAppData();
@@ -141,7 +144,8 @@ export function useWizard() {
 
   async function accept(): Promise<AcceptOutcome> {
     // Een ref, niet alleen `busy`: twee tikken voor de volgende render zagen beide nog "niet bezig" (I-350).
-    if (!proposal || !canAccept || busy || accepting.current) return { saved: false, note: ACCEPT_FAILED };
+    if (busy || accepting.current) return { saved: false, note: '', silent: true };
+    if (!proposal || !canAccept) return { saved: false, note: ACCEPT_FAILED };
     accepting.current = true;
     setBusy(true);
     try {
@@ -162,7 +166,9 @@ export function useWizard() {
         setReset((n) => n + 1);
         setNewId(makeId('strength'));
       }
-      return { saved: true, newBlock: asNew, weeksChanged: effect?.weeksChanged ?? 0, blockId: proposal.strategy.id };
+      const stored = activeStrengthStrategy(await StrengthProgramStrategiesRepo.getAll().catch(() => []));
+      const merged = Boolean(stored) && stored!.id !== proposal.strategy.id;
+      return { saved: true, newBlock: asNew && !merged, weeksChanged: effect?.weeksChanged ?? 0, blockId: stored?.id ?? proposal.strategy.id, merged };
     } catch {
       return { saved: false, note: ACCEPT_FAILED };
     } finally {

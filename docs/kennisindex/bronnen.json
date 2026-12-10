@@ -5861,6 +5861,14 @@
    "kern": "Keuzes in de app leggen we niet meer aan de eigenaar voor: kies het advies en maak het instelbaar met het advies als standaard; open keuzevragen met advies sluiten op het advies. Niet voor rechten, push naar main, verwijderen, doelen of historie; voorstellen met Akkoord blijven.",
    "stand": "geldt"
   },
+  "docs/beslissingen/2026-12-10-tweede-krachtblok-vlak-na-het-eerste.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Een nieuw Krachtblok binnen tien minuten na het lopende blok werkt dat blok bij in plaats van het als afgerond weg te zetten; de nadruk verhuist mee naar het opgeslagen id en de historie blijft staan.",
+   "stand": "geldt"
+  },
   "docs/beslissingen/2026-12-08-krachtblok-fase-7-opruimen.md": {
    "onderwerpen": [
     "forge"

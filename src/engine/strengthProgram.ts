@@ -37,7 +37,8 @@ export interface StrengthBlockWrite {
 export function strengthBlockWrite(strategies: StrengthProgramStrategy[], strategy: StrengthProgramStrategy, nowMs: number, nowIso: string): StrengthBlockWrite {
   const previous = activeStrengthStrategy(strategies);
   if (!previous || previous.id === strategy.id) return { put: strategy };
-  const age = nowMs - Date.parse(previous.createdAt);
+  const last = Math.max(Date.parse(previous.createdAt), Date.parse(previous.updatedAt) || 0);
+  const age = nowMs - last;
   if (Number.isFinite(age) && age >= 0 && age < SAME_BLOCK_WINDOW_MS) {
     // Bijwerken onder het id dat al in de opslag staat; het begin van het blok blijft zoals het was.
     return { put: { ...strategy, id: previous.id, createdAt: previous.createdAt, updatedAt: nowIso } };

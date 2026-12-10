@@ -1,9 +1,11 @@
 // I-350: de Krachtblok-wizard maakte het blok twee keer, het eerste meteen 'completed'. Nagemaakte gegevens.
-import { beforeEach, describe, expect, it } from 'vitest';
-import { strengthBlockWrite } from '../engine/strengthProgram';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { draftPreview, draftStrategy, draftStrengthModel, draftTemplates, type KrachtblokDraft } from '../engine/krachtblokDraft';
+import { activeStrengthStrategy, strengthBlockWrite } from '../engine/strengthProgram';
+import { acceptKrachtblok, deleteGeneratedTemplate } from './krachtblokAccept';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
-import { StrengthProgramStrategiesRepo, wipeAllData } from './database';
-import { serialActivation, writeStrengthBlock } from './strengthBlockWrite';
+import { SessionTemplatesRepo, SettingsRepo, StrengthProgramStrategiesRepo, wipeAllData } from './database';
+import { ACTIVATION_QUEUE_LIMIT_MS, serialActivation, writeStrengthBlock } from './strengthBlockWrite';
 
 const NOW = new Date('2026-12-09T18:19:00.000Z');
 const LATER = new Date('2026-12-09T18:22:00.000Z');
@@ -55,5 +57,49 @@ describe('I-350: een tweede opslag binnen korte tijd maakt geen tweede blok', ()
     const out = strengthBlockWrite([old], block('strength_new', NOW), NOW.getTime(), NOW.toISOString());
     expect(out.retire).toMatchObject({ id: 'strength_old', status: 'completed' });
     expect(out.put.id).toBe('strength_new');
+  });
+
+  it('een geslaagd Akkoord en meteen een tweede als nieuw blok: een blok, en de nadruk van de tweede keuze geldt', async () => {
+    // Het tweede Akkoord loopt als nieuw blok met een nieuw id, zoals bij een state die achterloopt of na Nieuw blok.
+    const accept = async (draft: KrachtblokDraft, id: string, at: Date) => {
+      const week = draftPreview(draft).week;
+      const templates = draftTemplates({ draft, week, blockId: id, existingIds: (await SessionTemplatesRepo.getAll()).map((t) => t.id) });
+      const strategy = draftStrategy({ draft, current: undefined, over: false, templateIds: templates.map((t) => t.id), today: '2026-12-09', id, now: at.toISOString() });
+      const before = (await SettingsRepo.get()).strengthModel;
+      return acceptKrachtblok(
+        { templates, strategy, strengthModel: draftStrengthModel(before, draft, id, '2026-12-09'), previousModel: before },
+        {
+          putTemplate: (t) => SessionTemplatesRepo.put(t),
+          deleteTemplate: deleteGeneratedTemplate,
+          readStrengthModel: async () => (await SettingsRepo.get()).strengthModel,
+          writeStrengthModel: (m) => SettingsRepo.set({ strengthModel: m }),
+          activate: (st) => serialActivation(async () => { await writeStrengthBlock(st, at); return true; }),
+        },
+      );
+    };
+    const base: KrachtblokDraft = { aim: 'kracht', days: 3, layout: 'auto', minutes: 60, weeks: 8, levels: { borst: 'meer' } };
+    expect((await accept(base, 'strength_a', NOW)).saved).toBe(true);
+    expect((await accept({ ...base, levels: { rug: 'meer' } }, 'strength_b', LATER)).saved).toBe(true);
+
+    const all = await StrengthProgramStrategiesRepo.getAll();
+    expect(all).toHaveLength(1);
+    const active = activeStrengthStrategy(all)!;
+    const plan = (await SettingsRepo.get()).strengthModel?.forgePlan ?? {};
+    expect(plan[active.id]?.focus?.levels).toEqual({ rug: 'meer' });
+    expect(Object.keys(plan)).toEqual([active.id]);
+  });
+
+  it('een hangende activatie houdt de volgende niet voor altijd tegen', async () => {
+    vi.useFakeTimers();
+    try {
+      void serialActivation(() => new Promise<void>(() => undefined));
+      let ran = false;
+      const next = serialActivation(async () => { ran = true; });
+      await vi.advanceTimersByTimeAsync(ACTIVATION_QUEUE_LIMIT_MS + 10);
+      await next;
+      expect(ran).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

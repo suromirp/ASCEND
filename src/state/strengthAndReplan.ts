@@ -171,7 +171,8 @@ export function useStrengthAndReplan(deps: {
   );
 
   const applyStrengthPlacementToCommittedRange = useCallback(
-    async (strategy: StrengthProgramStrategy): Promise<boolean> => {
+    // In dezelfde rij als de activatie: twee schrijvers van de planning lopen nooit door elkaar (I-350).
+    (strategy: StrengthProgramStrategy): Promise<boolean> => serialActivation(async () => {
       // Je Akkoord schrijft de planning: eerst een lopende planningsronde laten uitrijden (Warden, 9 dec).
       await planSettled();
       const [planned, tpls, logs, engineConfig, goals, manualEvidence, programs] = await Promise.all([
@@ -208,7 +209,7 @@ export function useStrengthAndReplan(deps: {
       bumpPlanRevision();
       await refresh();
       return true;
-    },
+    }),
     [refresh],
   );
 
