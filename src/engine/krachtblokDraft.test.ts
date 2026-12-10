@@ -101,10 +101,10 @@ describe('naar trainingen', () => {
     // In de volgorde van de week (maandag eerst), zoals het voorbeeld ze toont.
     const { templates: four, preview } = build({ ...DRAFT, days: 4, levels: {} });
     expect(preview.week.days.map((d) => d.kind)).toEqual(['boven', 'boven', 'onder', 'onder']);
-    expect(four.map((t) => t.name)).toEqual(['Bovenlichaam A', 'Bovenlichaam B', 'Benen A', 'Benen B']);
+    expect(four.map((t) => t.name)).toEqual(['Upper A', 'Upper B', 'Lower A', 'Lower B']);
     expect(four.map((t) => isLegHeavyTemplate(t))).toEqual([false, false, true, true]);
     const three = build({ ...DRAFT, layout: 'full_body' }).templates;
-    expect(three.map((t) => t.name)).toEqual(['Hele lichaam A', 'Hele lichaam B', 'Hele lichaam C']);
+    expect(three.map((t) => t.name)).toEqual(['Full body A', 'Full body B', 'Full body C']);
     expect(three.every((t) => t.baseStressProfile!.lowerBodyLoad === 'heavy')).toBe(true);
   });
 

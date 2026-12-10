@@ -38,7 +38,7 @@ describe('de opgeloste opzet', () => {
   });
 
   it('de opzet heeft een naam op het scherm', () => {
-    expect(SPLIT_PRESET_LABEL.upper_heavy).toBe('Bovenlichaam, benen, bovenlichaam, zonder benen');
+    expect(SPLIT_PRESET_LABEL.upper_heavy).toBe('Upper, lower, upper, zonder benen');
   });
 });
 

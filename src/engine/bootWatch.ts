@@ -95,9 +95,15 @@ export const BOOT_MIGRATIONS: readonly BootMigration[] = [
   { id: 'tidyOldProposals', essential: false, version: 1 },
   // Eén ochtend per dag: een ochtend zonder bron naast een opgehaalde gaat weg (engine/morningDouble.ts).
   { id: 'tidyDoubleMornings', essential: false, version: 1 },
-  // De gemaakte Krachtblok-trainingen krijgen Nederlandse namen (I-352); alleen naam en omschrijving van het sjabloon.
-  { id: 'renameKrachtblokTemplates', essential: false, version: 1 },
+  // De gemaakte Krachtblok-trainingen krijgen hun gymtermen terug (I-373, draait I-352 terug); alleen naam en
+  // omschrijving van het sjabloon.
+  { id: 'restoreKrachtblokGymNames', essential: false, version: 1 },
 ];
+
+// Stappen die niet meer lopen maar nog in het geheugen van een toestel kunnen staan. Zo'n sleutel in `done` doet
+// niets: migrationsToRun kijkt alleen naar BOOT_MIGRATIONS. `renameKrachtblokTemplates@1` (I-352) maakte de
+// Krachtblok-namen Nederlands; restoreKrachtblokGymNames zet ze terug, of hij nu gelopen heeft of niet.
+export const RETIRED_BOOT_MIGRATIONS: readonly string[] = ['renameKrachtblokTemplates@1'];
 
 export const BOOT_STEP_LIMIT_MS = 8_000;
 
