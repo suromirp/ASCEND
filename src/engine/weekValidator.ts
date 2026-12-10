@@ -785,12 +785,17 @@ export function repairWeeks(input: CheckInput): RepairResult {
       }
       continue;
     }
-    // Weekendblok uit (I-375): heuvels en de lange duurloop krijgen 48 uur. De lange duurloop houdt zijn dag; eerst
-    // zoeken de heuvels een andere dag. Alleen met de instelling uit, dus de standaard (en golden A en C) blijft gelijk.
-    if (next.rule === 'LEG-SPACING' && !isWeekendBlockOn()) {
+    // Weekendblok uit (I-375): heuvels en de lange duurloop krijgen 48 uur. De lange duurloop houdt zijn dag
+    // (besluit 2026-11-02, punt 2): de heuvels zoeken een andere dag, en lukt dat niet (vastgezet, gelogd, geen
+    // plek) dan blijft de bevinding voor Week staan en verschuift de lange duurloop niet stil.
+    // Alleen met de instelling uit, dus de standaard (en golden A en C) blijft gelijk.
+    if (next.rule === 'LEG-SPACING' && !isWeekendBlockOn() && hasRole(t, 'long')) {
       const partner = next.sessionIds.map((id) => sessions.find((o) => o.id === id)).find((o) => !!o && o.id !== subject.id);
       const pt = partner && byId.get(partner.templateId);
-      if (partner && pt && movable(partner) && isWeekendBlockPair(t, pt) && hasRole(t, 'long') && relocate(partner, next.rule)) continue;
+      if (partner && pt && isWeekendBlockPair(t, pt)) {
+        if (movable(partner)) relocate(partner, next.rule);
+        continue;
+      }
     }
     if (relocate(subject, next.rule)) continue;
     // The days of a trek stay. A leg day of the system next to one first looks

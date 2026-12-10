@@ -228,6 +228,15 @@ describe('ridgeSentence', () => {
     expect(s).toContain('tochtdagen');
   });
 
+  // Warden: in Expeditie staan dag 1 en de bergtocht elk weekend bewust aaneen (prefer, geen hardlopen, geen tocht).
+  it('een Expeditie-weekend is geen weekendblok en geen waarschuwing, wel vermoeide benen', () => {
+    const d = days([], [planned('tpl_hike_day_one', '2026-10-24', { plannedMinutes: 180 }), planned('tpl_mountain_hike', '2026-10-25', { plannedMinutes: 180 })]);
+    const s = ridgeSentence(d, TODAY);
+    expect(s).not.toContain('Let op');
+    expect(s).not.toContain('weekendblok');
+    expect(s).toMatch(/liggen bewust achter elkaar, op vermoeide benen\.$/);
+  });
+
   it('een enkele beendag en een week zonder beendag', () => {
     expect(ridgeSentence(days([], [planned('tpl_long_run', '2026-10-25', { plannedMinutes: 60 })]), TODAY)).toContain('Eén zware beendag');
     expect(ridgeSentence(days([], [planned('tpl_easy_run', '2026-10-24')]), TODAY)).toMatch(/Geen zware beendag\.$/);

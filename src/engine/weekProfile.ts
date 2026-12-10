@@ -164,19 +164,22 @@ export function ridgeSentence(days: DayLoad[], today: string): string {
   };
 
   // Het slechtste paar eerst (I-375): wat te kort is, ook het weekendblok dat bewust achter elkaar staat,
-  // en pas daarna het krapste paar dat nog genoeg heeft. Alleen de dagen van één tocht liggen echt bewust aaneen.
-  const short = pairs.filter((p) => !p.trek && p.gap <= p.need)
+  // en pas daarna het krapste paar dat nog genoeg heeft. De dagen van één tocht en een bewust paar dat niet het
+  // weekendblok is (de twee bergdagen van Expeditie) liggen echt bewust aaneen: daar kan de gebruiker niets aan doen.
+  const fixed = (p: Pair) => p.trek || (p.intended && !isWeekendBlockPair(p.first.legTemplate!, p.second.legTemplate!));
+  const short = pairs.filter((p) => !fixed(p) && p.gap <= p.need)
     .sort((a, b) => (a.gap - a.need) - (b.gap - b.need) || a.gap - b.gap || Number(a.intended) - Number(b.intended))[0];
   if (short) {
     const hours = (short.need + 1) * 24;
     const line = `${heaviest} Let op: tussen ${names(short)} ${between(short)}, liefst ${hours} uur.`;
     return short.intended && isWeekendBlockPair(short.first.legTemplate!, short.second.legTemplate!) ? `${line} Dat ${past ? 'was' : 'is'} het weekendblok, instelbaar bij Planning.` : line;
   }
-  const regular = pairs.filter((p) => !p.trek).sort((a, b) => (a.gap - a.need) - (b.gap - b.need))[0];
+  const regular = pairs.filter((p) => !fixed(p)).sort((a, b) => (a.gap - a.need) - (b.gap - b.need))[0];
   if (regular) {
     const margin = regular.gap - regular.need - 1;
     const verdict = margin >= 1 ? 'ruim genoeg' : 'net genoeg';
     return `${heaviest} Tussen ${names(regular)} ${between(regular)}, ${verdict}.`;
   }
-  return `${heaviest} De tochtdagen liggen bewust achter elkaar.`;
+  if (pairs.every((p) => p.trek)) return `${heaviest} De tochtdagen liggen bewust achter elkaar.`;
+  return `${heaviest} ${names(pairs.find((p) => !p.trek) ?? pairs[0])} liggen bewust achter elkaar, op vermoeide benen.`;
 }
