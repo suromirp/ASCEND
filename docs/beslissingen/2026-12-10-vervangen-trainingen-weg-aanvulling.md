@@ -10,7 +10,10 @@ Aanvulling op `docs/beslissingen/2026-12-10-vervangen-trainingen-weg.md` (I-374)
 - beide rijen zijn overgeslagen, zonder log, zonder open concept in Forge, en geen Herstel, test, wedstrijd, Minder, vaste sport of rij van een periode;
 - voor elk van de twee is het laatste aangenomen voorstel dat de rij noemt een `remove` die de telling al als "door het plan weggehaald" leest (`src/engine/weekLogs.ts#isRemovedByPlan`), niet ongedaan gemaakt, zonder discard of periode, en niet over je eigen situatie;
 - beide rijen dragen jouw slot van dat ene moment van de inhaal (de inhaal schrijft beide met hetzelfde slot);
-- dat moment ligt na het voorstel dat de bronrij weghaalde (de rij was al weg, het slot is geen eigen keuze om over te slaan) en voor het voorstel dat de inhaalrij liet vervallen.
+- dat moment ligt na het voorstel dat de bronrij weghaalde (de rij was al weg, het slot is geen eigen keuze om over te slaan) en voor het voorstel dat de inhaalrij liet vervallen;
+- geen andere rij wijst naar dezelfde bronrij (`catchUp.fromId`), anders wordt die een wees en toont Week hem weer.
+
+De keten gaat alleen weg bij een voorstel dat zonder slot toepast, zoals een nieuw krachtblok. Een voorstel met slot zet `wasYours` op de inhaalrij en laat de keten bewust staan: dan is niet meer te zien of je de inhaalrij daarvoor zelf oversloeg.
 
 ## Reden
 
@@ -32,4 +35,4 @@ Niets. Het besluit van 10 december blijft gelden; dit vult de regel "een inhaalr
 
 ## Terugdraaien
 
-Ongedaan maken in de eerste melding, of de kopie in `replacedRowsArchive` in de back-up. De regel zelf weghalen is het laatste blok in `src/engine/replacedRows.ts#replacedByPlanRows`.
+De melding met Ongedaan maken komt alleen bij de eerste opruiming, als er nog geen kopie in meta was. Bij de eigenaar bestond die kopie al, dus deze rijen gaan zonder melding weg en staan alleen in `replacedRowsArchive` (in meta en in de back-up, leesbare JSON); er is geen knop om ze terug te zetten. De regel zelf weghalen is het laatste blok in `src/engine/replacedRows.ts#replacedByPlanRows`.

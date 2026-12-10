@@ -97,8 +97,13 @@ export function replacedByPlanRows(
   // beide rijen met hetzelfde slot): later dan het voorstel op de bronrij, eerder dan dat op de inhaalrij. Zo blijft
   // wat je zelf oversloeg, en wat Ongedaan maken van de opruiming terugzette (dat slot is nieuwer dan beide).
   const rowById = new Map(sessions.map((s) => [s.id, s]));
+  // Hoeveel rijen naar een bronrij wijzen: wijst er nog een, dan blijft de bronrij, anders wordt die andere een wees
+  // en toont Week hem weer (engine/catchUp.ts#droppedCatchUps).
+  const pointers = new Map<string, number>();
+  for (const c of sessions) if (validCatchUp(c.catchUp)) pointers.set(c.catchUp.fromId, (pointers.get(c.catchUp.fromId) ?? 0) + 1);
   for (const c of sessions) {
     if (!validCatchUp(c.catchUp) || !plainSkipped(c)) continue;
+    if (pointers.get(c.catchUp.fromId) !== 1) continue;
     const s = rowById.get(c.catchUp.fromId);
     if (!s || s.catchUp || !plainSkipped(s)) continue;
     if (c.lock?.by !== 'user' || s.lock?.by !== 'user' || c.lock.at !== s.lock.at) continue;

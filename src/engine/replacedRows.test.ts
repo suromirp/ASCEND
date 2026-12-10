@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { replacedByPlanRows } from './replacedRows';
-import { catchUpRows } from './catchUp';
+import { catchUpRows, droppedCatchUps } from './catchUp';
 import { computeCurrentStreak } from './streak';
 import { buildWeekReview } from './weekReview';
 import { applyPlanChangeItems } from './proposalEngine';
@@ -146,7 +146,8 @@ describe('replacedByPlanRows', () => {
     expect(restDaysToBringBack({ plannedSessions: [herstel], logs, templates, today: '2026-12-05', restDay: 1 }).map((s) => s.id)).toEqual(['herstel']);
   });
 
-  it('weghalen verandert de telling niet: elke rij die gaat telde al niet mee', () => {    const week = [
+  it('weghalen verandert de telling niet: elke rij die gaat telde al niet mee', () => {
+    const week = [
       row('gedaan1', '2026-11-23', { status: 'planned', weekStartDate: '2026-11-23' }),
       row('gedaan2', '2026-11-24', { status: 'planned', weekStartDate: '2026-11-23' }),
       row('gedaan3', '2026-11-25', { status: 'planned', weekStartDate: '2026-11-23' }),
@@ -205,6 +206,24 @@ describe('replacedByPlanRows: de keten van een inhaal (I-374)', () => {
     const own = chain().map((s) => (s.id === 'inhaal' ? { ...s, lock: { by: 'user' as const, at: '2026-12-10T08:00:00.000Z' } } : s));
     expect(replaced(own, [p1])).toEqual([]);
     expect(replaced(own, [p1, p2])).toEqual([]);
+  });
+
+  it('alleen hetzelfde slot van jou op beide rijen: een eigen slot tussendoor of een voorstelslot laat de keten staan', () => {
+    const between = '2026-12-09T23:10:00.000Z';
+    const ownSkip = chain().map((s) => (s.id === 'inhaal' ? { ...s, lock: { by: 'user' as const, at: between } } : s));
+    expect(replaced(ownSkip, [p1, p2])).toEqual([]);
+    const proposalLock = chain().map((s) => ({ ...s, lock: { by: 'proposal' as const, proposalId: 'p-ander', at: INHAAL_AT } }));
+    expect(replaced(proposalLock, [p1, p2])).toEqual([]);
+  });
+
+  it('wijst nog een andere rij naar de bronrij, dan blijft de keten (geen wees die Week weer toont)', () => {
+    // Bron naar c1, c1 zelf overgeslagen, daarna bron naar c2, en het krachtblok haalt c2 weg.
+    const c1 = lower('c1', '2026-12-10', { lock: { by: 'user', at: '2026-12-09T22:00:00.000Z' }, catchUp: { fromId: 'bron', fromDate: '2026-12-09' } });
+    const sessions = [...chain(), c1];
+    expect(replaced(sessions, [p1, p2])).toEqual([]);
+    // Met de bronrij erbij blijft c1 verborgen; zonder zou Week hem weer tonen.
+    expect(droppedCatchUps(sessions).hidden.has('c1')).toBe(true);
+    expect(droppedCatchUps(sessions.filter((s) => s.id !== 'bron')).hidden.has('c1')).toBe(false);
   });
 
   it('een gemiste training die je inhaalde blijft staan als geen voorstel de bronrij weghaalde', () => {
