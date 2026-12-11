@@ -1,6 +1,12 @@
 # Overdracht coördinator ASCEND
 
-## Start (10 december)
+## Start (11 december, 19:45, coordinator Sonnet)
+
+Hoofdchat 11 dec 19:45 (eigenaar): push geeft 403, leg in docs/backlog.md vast zodra push werkt. Hoogste code op main I-381. NIET BOUWEN tot de eigenaar "we gaan dit goed doen" zegt: I-382 gemiste Upper en Lower samenvoegen (alleen kernoefeningen, voorstel met Akkoord, 48 uur blijft, instelbaar; Cartographer, opus, Warden, Lookout), I-383 apparaten per sportschool (Movement gym, Gym80; eigen gewicht/startgewicht, losse platen als een apparaat, startschatting van vorige sportschool, ijkset, verhouding per apparaat; eerst docs/onderzoek en visie), I-384 Forge stelt ook zwaarder voor (forgeAdjust.ts, KR-8, nieuw besluit; geval Chest Press 45 x 6-10, set 1 45 x 18 RIR 3, verwacht 55-57,5), I-385 volume nieuw Krachtblok (start bij echt volume laatste 4 weken, max 10-20% per week, voorstel met Akkoord; Krachtblok 4x opgeslagen, rest I-350), I-386 doelnamen (Uiterlijk wordt Hypertrofie, ook id's met migratiestap, Sonnet plus Warden).
+Nu wel: (1) Scouts in losse chats (Sonnet): kaart Krachtblok-wizard, weekFromRules/planner, aimPrescription, Forge, templates en logs; rapport in chat zolang push faalt. (2) daarna een Cartographer op Fable in losse chat: voorstel herinrichting, getoetst aan I-382 tot I-386; geen code. Pushmelding aan de eigenaar als klaar. Kosten in logboek. Besluit blijft bij de eigenaar.
+Vorige coordinator session_01LnDpSjJXWe8piBaw2JSFVv wordt gearchiveerd; main 3bca16e.
+
+## Eerder (10 december)
 
 Stand 10 dec: main 5fd09460 (I-350, I-351, I-352 en I-356 live, Warden en Lookout akkoord; I-353 en I-354 daarvoor). Geen lopende bouwers of testers. Inbox tot I-372. Niet gecontroleerd: echt toestel, naspelen met de back-up van de eigenaar (aantal in de melding "n vervangen trainingen weggehaald" onbekend).
 Stand 10 dec ~12:50: main f409587e (+ backlog:bij): I-375 (zin Belasting per dag noemt slechtste paar; weekendblok instelbaar, standaard aan, besluit 2026-12-10-weekendblok-instelbaar.md) en I-362 (Full body C in de planning) met herwerking na Warden en Lookout (twee rondes, beide akkoord op ebf935a; tsc, lint, 14791 tests, build, kaart:vergelijk 119 schermen, kennisindex groen). Planning hoog 1 en 2 van de tester waren al op main (I-353, I-354). Inbox I-376 tot I-381 nieuw (tekst Forge-kent-je, kruisje eigen gewicht, Forge-rekenmodel, drie Warden-punten). Open vraag aan eigenaar: weekendblok standaard uit? Advies aan laten (golden A); zonder antwoord blijft het aan. I-360 staat nog open. Niet gecontroleerd: echt toestel, naspelen met back-up. Coördinatortak nu claude/coordinator-10dec-c (vanaf main); de oude -b is opgegaan in de squash. Opdracht van de hoofdchat is hiermee af; niets anders bouwen.
