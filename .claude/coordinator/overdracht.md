@@ -4,6 +4,7 @@
 
 Hoofdchat 11 dec 19:45 (eigenaar): push geeft 403, leg in docs/backlog.md vast zodra push werkt. Hoogste code op main I-381. NIET BOUWEN tot de eigenaar "we gaan dit goed doen" zegt: I-382 gemiste Upper en Lower samenvoegen (alleen kernoefeningen, voorstel met Akkoord, 48 uur blijft, instelbaar; Cartographer, opus, Warden, Lookout), I-383 apparaten per sportschool (Movement gym, Gym80; eigen gewicht/startgewicht, losse platen als een apparaat, startschatting van vorige sportschool, ijkset, verhouding per apparaat; eerst docs/onderzoek en visie), I-384 Forge stelt ook zwaarder voor (forgeAdjust.ts, KR-8, nieuw besluit; geval Chest Press 45 x 6-10, set 1 45 x 18 RIR 3, verwacht 55-57,5), I-385 volume nieuw Krachtblok (start bij echt volume laatste 4 weken, max 10-20% per week, voorstel met Akkoord; Krachtblok 4x opgeslagen, rest I-350), I-386 doelnamen (Uiterlijk wordt Hypertrofie, ook id's met migratiestap, Sonnet plus Warden).
 Nu wel: (1) Scouts in losse chats (Sonnet): kaart Krachtblok-wizard, weekFromRules/planner, aimPrescription, Forge, templates en logs; rapport in chat zolang push faalt. (2) daarna een Cartographer op Fable in losse chat: voorstel herinrichting, getoetst aan I-382 tot I-386; geen code. Pushmelding aan de eigenaar als klaar. Kosten in logboek. Besluit blijft bij de eigenaar.
+Eigenaar 11 dec: Cartographer mag op Fable (antwoord op vraag).
 Vorige coordinator session_01LnDpSjJXWe8piBaw2JSFVv wordt gearchiveerd; main 3bca16e.
 
 ## Eerder (10 december)
