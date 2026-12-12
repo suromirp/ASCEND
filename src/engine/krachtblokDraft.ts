@@ -9,7 +9,6 @@
 
 import { COOLDOWN_LOWER, COOLDOWN_UPPER, DYNAMIC_WARMUP } from '../data/stretches';
 import type { Exercise, MuscleGroup } from '../models/exercise';
-import type { SessionStressProfile } from '../models/prescription';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import type { SessionTemplate, Stretch } from '../models/training';
 import { addDays } from '../utils/dates';
@@ -17,7 +16,7 @@ import { focusVerdict, type FocusVerdictId } from './focusPlan';
 import { setsText } from './forgeReasons';
 import type { FocusLevelGroup, FocusLevels, FocusPlaces, ForgePlanEntry, StrengthAim, StrengthSettings } from './strengthSettings';
 import { FOCUS_LEVEL_GROUPS, cleanFocusLevels } from './strengthSettings';
-import { layoutOfKinds } from './blockLayout';
+import { DAY_KINDS, layoutOfKinds } from './blockLayout';
 import { groupMuscles, layoutsFor, resolvedKinds, weekFromRules, type BlockLayout, type DayKind, type RunDay, type WeekFromRules, type WeekRulesInput } from './weekFromRules';
 
 // "Je huidige trainingen houden" (2.3): geen nieuwe trainingen, het blok houdt zijn lijst.
@@ -134,33 +133,11 @@ export function draftPreview(draft: KrachtblokDraft, ctx: DraftContext = {}): Dr
 
 // --- de trainingen ---------------------------------------------------------
 
-// De naam per familie: "Full body A", "Upper B".
-const FAMILY: Record<DayKind, string> = {
-  heel_zwaar: 'Full body',
-  heel_licht: 'Full body',
-  heel_zonder_benen: 'Full body',
-  boven: 'Upper',
-  onder: 'Lower',
-  onder_licht: 'Lower',
-  zonder_benen: 'Zonder benen',
-};
-
-// De belasting per dagsoort (engine/stressProfile.ts leest hem; de planner houdt zo een zware beendag weg van een
-// zware loop). Een zware beendag is zwaar voor de benen, een lichte dag matig, een dag zonder benen niets.
-const STRESS: Record<DayKind, SessionStressProfile> = {
-  heel_zwaar: { lowerBodyLoad: 'heavy', impact: 'light', eccentricLoad: 'moderate', intensity: 'high', upperBodyLoad: 'moderate', cardioLoad: 'none' },
-  heel_licht: { lowerBodyLoad: 'moderate', impact: 'none', eccentricLoad: 'light', intensity: 'moderate', upperBodyLoad: 'moderate', cardioLoad: 'none' },
-  heel_zonder_benen: { lowerBodyLoad: 'none', impact: 'none', eccentricLoad: 'none', intensity: 'moderate', upperBodyLoad: 'heavy', cardioLoad: 'none' },
-  boven: { lowerBodyLoad: 'none', impact: 'none', eccentricLoad: 'none', intensity: 'moderate', upperBodyLoad: 'heavy', cardioLoad: 'none' },
-  onder: { lowerBodyLoad: 'heavy', impact: 'light', eccentricLoad: 'moderate', intensity: 'high', upperBodyLoad: 'none', cardioLoad: 'none' },
-  onder_licht: { lowerBodyLoad: 'moderate', impact: 'none', eccentricLoad: 'light', intensity: 'moderate', upperBodyLoad: 'none', cardioLoad: 'none' },
-  zonder_benen: { lowerBodyLoad: 'none', impact: 'none', eccentricLoad: 'none', intensity: 'moderate', upperBodyLoad: 'heavy', cardioLoad: 'none' },
-};
-
+// De naam per familie ("Full body A", "Upper B") en de belasting per dagsoort staan in blockLayout.ts#DAY_KINDS.
 const cooldownFor = (k: DayKind): Stretch[] => {
-  if (k === 'onder' || k === 'onder_licht') return COOLDOWN_LOWER;
-  if (k === 'heel_zwaar' || k === 'heel_licht') return [...COOLDOWN_UPPER, ...COOLDOWN_LOWER];
-  return COOLDOWN_UPPER;
+  const d = DAY_KINDS[k];
+  if (d.legs === 'geen') return COOLDOWN_UPPER;
+  return d.upper ? [...COOLDOWN_UPPER, ...COOLDOWN_LOWER] : COOLDOWN_LOWER;
 };
 
 const ID_PREFIX = 'tpl_kb_';
@@ -192,7 +169,7 @@ export function draftTemplates(args: { draft: KrachtblokDraft; week: WeekFromRul
   const rev = nextRevision(blockId, existingIds);
   const seen: Partial<Record<string, number>> = {};
   return week.days.map((d, i) => {
-    const family = FAMILY[d.kind];
+    const family = DAY_KINDS[d.kind].family;
     const n = seen[family] ?? 0;
     seen[family] = n + 1;
     const id = `${ID_PREFIX}${blockId}_${rev}_${i + 1}`;
@@ -206,7 +183,7 @@ export function draftTemplates(args: { draft: KrachtblokDraft; week: WeekFromRul
       exercises: d.slots.map((s) => ({ ...s, id: `kb_${s.id.split(':').at(-1)}` })),
       warmup: DYNAMIC_WARMUP,
       cooldown: cooldownFor(d.kind),
-      baseStressProfile: { ...STRESS[d.kind] },
+      baseStressProfile: { ...DAY_KINDS[d.kind].stress },
     };
   });
 }

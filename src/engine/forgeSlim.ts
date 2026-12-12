@@ -13,11 +13,11 @@ import type { Program } from '../models/program';
 import { resolveProgramWeek } from '../utils/dates';
 import type { MuscleGroup } from '../models/exercise';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
-import { slimTargets } from './aimBudget';
 import { doneThisWeek, weekSoFarFor } from './budgetShadow';
 import { focusBlock } from './focusAdvice';
 import { asBlockLayout, type BlockLayout } from './blockLayout';
-import { focusDayKinds, focusPlan, ownTargets, type FocusPlanInput } from './focusPlan';
+import { focusDayKinds, focusPlanInput, ownTargets } from './focusPlan';
+import { muscleWeekTargets } from './muscleWeekTargets';
 import { legHeavyEnduranceDays } from './legLoad';
 import { BUDGET_ADVICE, type Budget } from './muscleBudget';
 import type { CapBudget } from './forgeTimeCap';
@@ -137,24 +137,25 @@ export function aimTargets(args: { model: StrengthSettings | undefined; date: st
   const focus = args.strategyId ? args.model?.forgePlan?.[args.strategyId]?.focus : undefined;
   if (focus?.levels && args.date >= focus.from) {
     const block = args.block ?? BLOCK_SHAPE_FALLBACK;
-    const input: FocusPlanInput = {
+    const input = focusPlanInput({
       aim: s.strengthAim,
       days: block.days,
       minutes: block.minutes,
       levels: focus.levels,
       legHeavyDays,
-      ...(block.phaseId ? { phaseId: block.phaseId } : {}),
+      phaseId: block.phaseId,
       places: s.focusPlaces,
       setsPerSession: s.setsPerSession,
       spareLegs: s.spareLegs,
       fewerPlacesWhenRunning: s.fewerPlacesWhenRunning,
       own: ownTargets(args.model?.budgetChanges, focus.from),
-    };
+    });
     // De dagsoorten zoals weekFromRules ze kiest (fase 2b), met de beenzware dagen als R.
-    return focusPlan({ ...input, dayKinds: focusDayKinds({ ...input, ...(block.layout ? { layout: block.layout } : {}) }) }).targets;
+    const dayKinds = focusDayKinds({ ...input, ...(block.layout ? { layout: block.layout } : {}) });
+    return muscleWeekTargets({ aim: s.strengthAim, legHeavyDays, plan: { ...input, dayKinds } }).targets;
   }
   const old = args.oldFocus === false ? undefined : focusOn(args.model, args.strategyId, args.date);
-  return slimTargets(s.strengthAim, { legHeavyDays, ...(old ? { focus: old } : {}) });
+  return muscleWeekTargets({ aim: s.strengthAim, legHeavyDays, ...(old ? { focus: old } : {}) }).targets;
 }
 
 // Slim aan: het richtdoel en de weekstand. Vast (het advies): undefined, en dan verandert er niets.
