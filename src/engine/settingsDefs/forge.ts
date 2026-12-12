@@ -217,6 +217,19 @@ export const FORGE_CHOICES = {
       { value: 42, label: '6 weken', note: 'Alleen na een lange pauze', short: '6 weken' },
     ],
   }),
+  // I-385: de opbouw van een nieuw blok, hooguit zoveel per week of 1 set.
+  opbouwStap: def({
+    group: 'Forge',
+    title: 'Hoeveel erbij per week',
+    line: 'Tijdens de opbouw stijgt je volume per week hooguit zoveel, of 1 set.',
+    advice: 0.2 as 0.1 | 0.15 | 0.2,
+    help: 'forge-opbouw-stap',
+    options: [
+      { value: 0.1, label: '10 procent', note: 'Rustig, voor wie vaak stijf of moe is', short: '10 procent' },
+      { value: 0.15, label: '15 procent', note: 'Iets rustiger', short: '15 procent' },
+      { value: 0.2, label: '20 procent', note: 'Het advies', short: '20 procent' },
+    ],
+  }),
   // Als het niet past (ontwerp forge slim, A1 en I6): wat wint als je grens en de minima per spier botsen.
   alsHetNietPast: def({
     group: 'Forge',
@@ -1095,6 +1108,28 @@ export const FORGE: SettingDef[] = [
     keywords: ['forge', 'pauze', 'rustig terug', 'dagen', 'weken', 'drempel', 'krachtblok', 'rekenmodel'],
     help: true,
     choice: { key: 'rustigTerugDagen', def: FORGE_CHOICES.rustigTerugDagen },
+    showWhen: [B.forge, B.phase3],
+  },
+  // I-385: een nieuw blok begint bij je echte volume en bouwt op.
+  {
+    id: 'forge-opbouw',
+    page: 'forge',
+    place: { in: 'bundel-rekenmodel' },
+    title: 'Rustig opbouwen bij een nieuw blok',
+    note: 'Een nieuw blok begint bij wat je echt deed en stijgt per week. Je kiest het bij Akkoord.',
+    keywords: ['forge', 'opbouw', 'opbouwen', 'volume', 'sets', 'nieuw blok', 'krachtblok', 'rekenmodel'],
+    help: true,
+    showWhen: [B.forge, B.phase3],
+  },
+  {
+    id: 'forge-opbouw-stap',
+    page: 'forge',
+    place: { in: 'bundel-rekenmodel' },
+    title: 'Hoeveel erbij per week',
+    note: 'Tijdens de opbouw stijgt je volume per week hooguit zoveel, of 1 set.',
+    keywords: ['forge', 'opbouw', 'procent', 'per week', 'stap', 'volume', 'krachtblok', 'rekenmodel'],
+    help: true,
+    choice: { key: 'opbouwStap', def: FORGE_CHOICES.opbouwStap },
     showWhen: [B.forge, B.phase3],
   },
   {

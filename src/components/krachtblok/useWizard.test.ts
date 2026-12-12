@@ -55,6 +55,7 @@ vi.mock('../../state/AppDataContext', () => ({
     settings: { ...DEFAULT_SETTINGS, strengthModel: app.state.model },
     templates: app.state.templates,
     plannedSessions: [],
+    sessionLogs: [],
     goalEngineConfig: DEFAULT_GOAL_ENGINE_CONFIG,
     goalOverviews: [],
     program: undefined,

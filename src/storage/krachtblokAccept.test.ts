@@ -436,3 +436,14 @@ describe('6.3: de back-up', () => {
     expect('generated' in back[0]).toBe(false);
   });
 });
+
+describe('I-385: de opbouw hoort bij het Akkoord, de getikte weken zijn historie', () => {
+  it('de opbouw gaat mee, rampFull komt altijd uit de opslag', async () => {
+    const { mergeForgePlan } = await import('./krachtblokAccept');
+    const ramp = { from: '2026-12-07', start: { chest: 4 }, full: { chest: 10 }, at: NOW };
+    const fresh = { blok: { rampFull: ['2026-11-30'] } };
+    const before = { blok: { rampFull: [] } };
+    const after = { blok: { ramp, rampFull: [] } };
+    expect(mergeForgePlan(fresh, before, after)).toEqual({ blok: { rampFull: ['2026-11-30'], ramp } });
+  });
+});

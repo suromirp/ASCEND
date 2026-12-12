@@ -5,7 +5,7 @@
 
 import type { ForgePlanEntry, StrengthSettings } from './strengthSettings';
 
-const HISTORY = ['lightWeeks', 'lightAsked', 'restartAsked'] as const;
+const HISTORY = ['lightWeeks', 'lightAsked', 'restartAsked', 'rampFull'] as const;
 
 // Geeft de instellingen met forgePlan[from] onder `to`; undefined als er niets te verhuizen valt.
 export function moveForgePlanEntry(model: StrengthSettings | undefined, from: string, to: string): StrengthSettings | undefined {
@@ -20,6 +20,8 @@ export function moveForgePlanEntry(model: StrengthSettings | undefined, from: st
     entry[k] = moved[k];
   }
   if (!('focus' in moved)) delete entry.focus;
+  // De opbouw (I-385) hoort bij het Akkoord: zonder opbouw in het voorstel begint het blok op het volle volume.
+  if (!('ramp' in moved)) delete entry.ramp;
   const next: Record<string, ForgePlanEntry> = { ...plan, [to]: entry as ForgePlanEntry };
   delete next[from];
   return { ...model, forgePlan: next };

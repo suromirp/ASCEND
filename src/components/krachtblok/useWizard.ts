@@ -20,6 +20,10 @@ import { ACCEPT_FAILED, ACCEPT_FAILED_HALF, acceptKrachtblok, krachtblokStorageD
 import { clearConcept, conceptBase, loadConcept, saveConcept } from '../../utils/krachtblokConcept';
 import { makeId } from '../../utils/id';
 import { todayISO } from '../../utils/dates';
+import { weekValue } from '../../engine/muscleBudget';
+import { muscleVolumeByWeek } from '../../engine/muscleVolume';
+import { rampEntryFor, rampPreview } from '../../engine/strengthRamp';
+import { strengthAttendance } from '../../engine/krachtblokWizard';
 
 // `silent`: een tweede tik terwijl het eerste Akkoord nog loopt; het scherm zegt er niets over (de knop staat al op Bezig).
 // `merged`: het voorstel werkte het blok van daarnet bij in plaats van een nieuw blok te maken (I-350).
@@ -27,7 +31,7 @@ export type AcceptOutcome = { saved: true; newBlock: boolean; weeksChanged: numb
 
 export function useWizard() {
   const app = useAppData();
-  const { settings, templates, plannedSessions, goalEngineConfig, goalOverviews, program, strengthProgramStrategies, activateStrengthProgram, updateSettings, loading, bootError } = app;
+  const { settings, templates, plannedSessions, sessionLogs, goalEngineConfig, goalOverviews, program, strengthProgramStrategies, activateStrengthProgram, updateSettings, loading, bootError } = app;
   const today = todayISO();
   const strategy = activeStrengthStrategy(strengthProgramStrategies);
   const model = settings.strengthModel;
@@ -115,6 +119,22 @@ export function useWizard() {
   const draft = concept?.draft;
   const preview = useMemo(() => (draft ? draftPreview(draft, ctx) : undefined), [draft, ctx]);
 
+  // De opbouw (I-385): het blok begint bij je echte volume. Deel van het Akkoord; met de instelling uit of als je al op
+  // het volle volume zit is er geen. `rampChoice` is de keuze in het overzicht (advies: opbouwen).
+  const settingsNow = resolveStrengthSettings(model);
+  const [rampChoice, setRampChoice] = useState<'opbouw' | 'vol'>('opbouw');
+  const weeks = useMemo(() => muscleVolumeByWeek(sessionLogs), [sessionLogs]);
+  const attendance = useMemo(() => strengthAttendance(sessionLogs, today), [sessionLogs, today]);
+  const ramp = useMemo(() => {
+    if (!draft || !preview || !settingsNow.rampOn) return undefined;
+    const byId = new Map(templates.map((t) => [t.id, t]));
+    const slots = draft.layout === 'keep' && strategy
+      ? strategy.sessionTemplateIds.slice(0, Math.round(strategy.sessionsPerWeek)).map((id) => byId.get(id)?.exercises ?? [])
+      : preview.week.days.map((d) => d.slots);
+    const entry = rampEntryFor({ weeks, today, full: weekValue(slots), at: new Date().toISOString() });
+    return entry ? { entry, ...rampPreview(entry, settingsNow.rampStep), step: settingsNow.rampStep } : undefined;
+  }, [draft, preview, settingsNow.rampOn, settingsNow.rampStep, templates, strategy, weeks, today]);
+
   // Het blok zoals Akkoord het opslaat: de gemaakte trainingen, het blok met de opgeloste opzet en de instellingen.
   const proposal = useMemo(() => {
     if (!draft || !preview) return undefined;
@@ -126,8 +146,8 @@ export function useWizard() {
       ...(layout ? { layout } : {}),
       weekdays: preview.week.days.map((d) => d.weekday),
     });
-    return { templates: made, strategy: block, strengthModel: draftStrengthModel(model, draft, block.id, today) };
-  }, [draft, preview, asNew, newId, strategy, templates, ctx, today, model]);
+    return { templates: made, strategy: block, strengthModel: draftStrengthModel(model, draft, block.id, today, ramp && rampChoice === 'opbouw' ? ramp.entry : null) };
+  }, [draft, preview, asNew, newId, strategy, templates, ctx, today, model, ramp, rampChoice]);
 
   // Verandert er iets ten opzichte van het blok van nu? Zonder blok of met een voorbij blok is het altijd een nieuw blok.
   // Lukte terugzetten na een mislukt Akkoord niet helemaal, dan blijft Akkoord uit tot de pagina opnieuw open gaat.
@@ -190,7 +210,7 @@ export function useWizard() {
 
   return {
     ready, bootError, loading, concept, draft, set, setBlockChoice, discard, ctx, names, view, strategy, over, running, asNew, changed, preview, proposal, effect, canAccept,
-    busy, accept, today, refresh: app.refresh,
+    busy, accept, today, refresh: app.refresh, ramp, rampChoice, setRampChoice, attendance,
   };
 }
 

@@ -6,7 +6,8 @@
 
 import type { Program } from '../models/program';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
-import type { PlannedSession, SessionTemplate } from '../models/training';
+import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
+import { muscleVolumeOfLog } from './muscleVolume';
 import type { DailyTimeBudget, TrainingStrategyProfile, Weekday } from '../models/goalEngineConfig';
 import { addDays, isoWeekday, mondayOfWeek, resolveProgramWeek } from '../utils/dates';
 import { asBlockLayout, layoutOfKinds } from './blockLayout';
@@ -496,3 +497,34 @@ export const NADRUK_EXACT = 'Liever exact per spier? Dat doe je na Akkoord in We
 
 // Een training meer: Automatisch, zodat de opzet bij het nieuwe aantal past (R21).
 export const moreDaysDraft = (draft: KrachtblokDraft): KrachtblokDraft => ({ ...draft, days: Math.min(MAX_DAYS, draft.days + 1), layout: 'auto' });
+
+// --- de echte opkomst (I-385) ---------------------------------------------
+
+// Hoe vaak je de laatste weken echt kracht trainde: per week het aantal trainingen met harde sets, de mediaan over de
+// weken met zo'n training binnen de laatste vier kalenderweken voor deze week (dezelfde weken als muscleBudget.ts#
+// currentLevel). Zonder zo'n week: undefined, en dan geen advies.
+export function strengthAttendance(logs: readonly SessionLog[], today: string): number | undefined {
+  const thisWeek = mondayOfWeek(today);
+  const first = addDays(thisWeek, -28);
+  const perWeek = new Map<string, number>();
+  for (const log of logs) {
+    if (!muscleVolumeOfLog(log).counted) continue;
+    const w = mondayOfWeek(log.completedDate);
+    if (w < first || w >= thisWeek) continue;
+    perWeek.set(w, (perWeek.get(w) ?? 0) + 1);
+  }
+  const counts = [...perWeek.values()].sort((a, b) => a - b);
+  if (counts.length === 0) return undefined;
+  const mid = Math.floor(counts.length / 2);
+  return counts.length % 2 === 1 ? counts[mid] : (counts[mid - 1] + counts[mid]) / 2;
+}
+
+// Het advies bij stap 2, alleen als je minder trainde dan je kiest. Alleen tekst: het aantal blijft wat jij kiest, en
+// je doel blijft je doel.
+export function attendanceAdvice(days: number, attendance: number | undefined): string | undefined {
+  if (attendance === undefined || attendance >= days) return undefined;
+  const n = Math.round(attendance);
+  const did = `Je trainde de laatste weken ${String(attendance).replace('.', ',')} keer per week kracht.`;
+  if (n >= days) return undefined;
+  return n < MIN_DAYS ? `${did} Advies: ${MIN_DAYS} keer, het minste dat een blok kent.` : `${did} Advies: ${n} keer. Meer kan in een volgend blok.`;
+}

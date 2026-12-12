@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
-import type { SessionTemplate } from '../models/training';
+import type { SessionLog, SessionTemplate } from '../models/training';
 import { draftPreview, draftStrategy, draftStrengthModel, draftTemplates, resolveLayout, type DraftContext, type KrachtblokDraft } from './krachtblokDraft';
 import { PHASE_BERG } from './programLayout';
 import {
   FIRST_STEP, FIVE_DAYS_LINE, TEN_SETS_LINE, THREE_MORE_LINE, UPPER_HEAVY_GONE_LINE, WIZARD_STEPS, canContinue, conceptDiffers, conceptStore, fiveDaysAdvice, initialConcept, isWizardStep, layoutRows, levelOptions,
   moreDaysDraft, nadrukPlan, parseConcept, placesView, runDaysOfWeek, runLoadLine, sameDraft, settleLayout, settleLevels, startNotes, stepAfter, stepBefore, stepEyebrow, stepNumber, stepPath,
-  wizardContext, type HeldConcept,
+  wizardContext, type HeldConcept, attendanceAdvice, strengthAttendance,
 } from './krachtblokWizard';
 
 // Krachtblok-wizard fase 3: wat de pagina weet zonder iets te tekenen. Nagemaakte invoer.
@@ -379,5 +379,27 @@ describe('stap 4', () => {
     expect(two.threeLine).toBeUndefined();
     // Bij 3 trainingen is drie niet mogelijk; en bij 5 niet de regel van 4.
     expect(placesView(draft({ days: 5, minutes: 75, levels: { rug: 'meer', borst: 'meer', schouders: 'meer' } }), {}).threeLine).toBeUndefined();
+  });
+});
+
+describe('I-385: het advies op de echte opkomst', () => {
+  const strengthLog = (id: string, date: string): SessionLog => ({
+    id, templateId: 'tpl', type: 'strength', completedDate: date, completedAt: `${date}T18:00:00.000Z`, variant: 'full', durationMinutes: 60, source: 'manual',
+    strengthData: [{ exerciseId: 'mf_barbell_back_squat', exerciseName: 'Barbell Back Squat', sets: [{ reps: 8, weightKg: 60 }, { reps: 8, weightKg: 60 }] }],
+  });
+
+  it('telt per week de krachttrainingen, mediaan over de weken met een training', () => {
+    const logs = [strengthLog('a', '2026-11-17'), strengthLog('b', '2026-11-19'), strengthLog('c', '2026-11-24'), strengthLog('d', '2026-12-01'), strengthLog('e', '2026-12-03')];
+    expect(strengthAttendance(logs, '2026-12-09')).toBe(2);
+    // Deze week telt niet mee, en zonder logs is er geen advies.
+    expect(strengthAttendance([strengthLog('x', '2026-12-08')], '2026-12-09')).toBeUndefined();
+  });
+
+  it('alleen tekst, en alleen als je minder deed dan je kiest', () => {
+    expect(attendanceAdvice(4, 2)).toBe('Je trainde de laatste weken 2 keer per week kracht. Advies: 2 keer. Meer kan in een volgend blok.');
+    expect(attendanceAdvice(3, 1)).toBe('Je trainde de laatste weken 1 keer per week kracht. Advies: 2 keer, het minste dat een blok kent.');
+    expect(attendanceAdvice(3, 3)).toBeUndefined();
+    expect(attendanceAdvice(3, undefined)).toBeUndefined();
+    expect(attendanceAdvice(2, 1.5)).toBeUndefined();
   });
 });

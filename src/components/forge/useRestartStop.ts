@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BLOCK_END_SAVE_FAILED, BLOCK_END_SAVE_SLOW, BLOCK_END_SCREEN_BEHIND } from '../../engine/blockEnd';
 import { restartStopped } from '../../engine/restartAfterBreak';
-import { writeLightChange } from '../../storage/blockEndWrite';
+import { writeLightChange, type ModelChange } from '../../storage/blockEndWrite';
 import { useAppData } from '../../state/AppDataContext';
 import { todayISO } from '../../utils/dates';
 import { TimeoutError, withTimeout } from '../../utils/withTimeout';
@@ -17,13 +17,19 @@ const REFRESH_MS = 8000;
 
 // `onStopped(replan)`: `replan` is false als er intussen iets is afgevinkt; dan blijft de training zoals hij is.
 export function useRestartStop(date: string, started: boolean, onStopped: (replan: boolean) => void) {
+  return useForgeStop(started, (m) => restartStopped(m, todayISO(), new Date().toISOString(), date), onStopped);
+}
+
+// Dezelfde weg voor elke knop die een markering van deze week schrijft en de training opnieuw laat rekenen, zoals
+// "Deze week volle volume" tijdens de opbouw van een blok (I-385).
+export function useForgeStop(started: boolean, change: ModelChange, onStopped: (replan: boolean) => void) {
   const { updateSettings } = useAppData();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | undefined>(undefined);
   const alive = useRef(true);
-  const latest = useRef({ started, onStopped });
+  const latest = useRef({ started, onStopped, change });
   useEffect(() => {
-    latest.current = { started, onStopped };
+    latest.current = { started, onStopped, change };
   });
   useEffect(() => {
     alive.current = true;
@@ -35,7 +41,7 @@ export function useRestartStop(date: string, started: boolean, onStopped: (repla
     setBusy(true);
     setNote(undefined);
     try {
-      await writeLightChange((m) => restartStopped(m, todayISO(), new Date().toISOString(), date));
+      await writeLightChange(latest.current.change);
     } catch (err) {
       if (alive.current) {
         setNote(err instanceof TimeoutError ? BLOCK_END_SAVE_SLOW : BLOCK_END_SAVE_FAILED);

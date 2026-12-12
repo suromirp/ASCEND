@@ -8,6 +8,7 @@ import { levelPartsSummaryLine, partRowsIfOn } from '../../engine/levelParts';
 import { NO_CHANGE_LINE } from '../../engine/strengthBlockChange';
 import { strengthBlockView } from '../../engine/strengthBlock';
 import { groupLabel, stepAfter, stepPath } from '../../engine/krachtblokWizard';
+import { rampOverviewLine } from '../../engine/strengthRamp';
 import type { SessionTemplate } from '../../models/training';
 import { useAppData } from '../../state/AppDataContext';
 import { todayISO } from '../../utils/dates';
@@ -95,6 +96,20 @@ export function OverviewStep({ w }: { w: Wizard }) {
         ))}
         <p className="text-sm leading-snug" style={DIM}>{SETS_EXPLAIN}</p>
       </div>
+
+      {w.ramp && w.changed && (
+        <div className="quiet-form flex flex-col gap-2">
+          <Eyebrow>Opbouw</Eyebrow>
+          <Segmented<'opbouw' | 'vol'>
+            tall
+            label="Opbouw"
+            value={w.rampChoice}
+            options={[{ value: 'opbouw', label: 'Rustig opbouwen' }, { value: 'vol', label: 'Meteen vol' }]}
+            onChange={(choice) => w.setRampChoice(choice)}
+          />
+          <p className="text-sm leading-snug" style={DIM}>{rampOverviewLine({ choice: w.rampChoice, share: w.ramp.share, weeks: w.ramp.weeks, step: w.ramp.step, blockWeeks: draft.weeks })}</p>
+        </div>
+      )}
 
       <div className="flex flex-col gap-2">
         <Eyebrow>Wat verandert in je planning</Eyebrow>

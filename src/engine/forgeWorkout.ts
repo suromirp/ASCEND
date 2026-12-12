@@ -41,6 +41,8 @@ import { ladderRows, MAX_ROW_SECONDS, withLastBand } from './forgeLadder';
 import { adjustFirstSet, CROSS_PER_SET, crossFatigue, expectedHard, hardSetsLogged, crossHistory, crossLine, crossPoints, hardPlanned, learnCross, normalBefore, setsBefore, type CrossFatigue, type CrossHistory, type EarlierWork } from './forgeCrossFatigue';
 import { reentryForgeLighter } from './reentry';
 import { lightRows, type LightPlan } from './lightWeek';
+import { rampSlot } from './strengthRamp';
+import type { Budget } from './muscleBudget';
 import { effectiveStrengthData } from './exerciseCorrection';
 import { servesMuscle, topMuscles } from './muscleVolume';
 import { loadMusclesOf } from '../data/loadMuscles';
@@ -325,6 +327,9 @@ export interface PlanContext {
   // Een lichte week (engine/lightWeek.ts#lightPlanOn, Krachtblok-wizard fase 5): per oefening het deel van de
   // werksets, zelfde gewicht, twee herhalingen meer over. Zonder: precies de training van voor fase 5 (E5.9).
   light?: LightPlan;
+  // De opbouw van een nieuw blok (I-385, engine/strengthRamp.ts#rampOn): per spier het deel van het volle volume deze
+  // week. Elke oefening krijgt het deel van zijn hoofdspier (rampSlot), minstens 1 set. Bij Vast en bij Slim.
+  ramp?: Budget;
 }
 
 export interface PlanState {
@@ -396,7 +401,9 @@ export interface PlanExerciseOptions {
   ladderStep?: boolean;
 }
 
-export function planExercise(planned: ExercisePrescription, ctx: PlanContext, state: PlanState, swapTo?: Exercise, opts: PlanExerciseOptions = {}): WorkoutExercise {
+export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, state: PlanState, swapTo?: Exercise, opts: PlanExerciseOptions = {}): WorkoutExercise {
+  // Opbouw (I-385): minder werksets van het voorschrift zelf, zodat het model voor dat aantal rekent.
+  const planned = ctx.ramp ? rampSlot(asPlanned, ctx.ramp) : asPlanned;
   const found = swapTo ? { key: swapTo.id, exercise: swapTo } : exerciseKey(planned.id, planned.exerciseName);
   const exercise = found.exercise;
   // Zonder spotter: bij een oefening waar falen gevaarlijk is vraagt het voorschrift minstens 1 over

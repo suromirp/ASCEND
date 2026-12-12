@@ -18,6 +18,7 @@ import { focusBlock } from './focusAdvice';
 import { asBlockLayout, type BlockLayout } from './blockLayout';
 import { focusDayKinds, focusPlanInput, ownTargets } from './focusPlan';
 import { muscleWeekTargets } from './muscleWeekTargets';
+import { rampOn } from './strengthRamp';
 import { legHeavyEnduranceDays } from './legLoad';
 import { BUDGET_ADVICE, type Budget } from './muscleBudget';
 import type { CapBudget } from './forgeTimeCap';
@@ -114,10 +115,13 @@ function weekLegHeavyDays(week: SlimWeek | undefined, date: string, logs: readon
 }
 
 // Het doel per spier voor een week: de ene bron voor Forge slim en Week per spier. Leest de strategie, de vorm van het
-// blok (met fase) en de beenzware dagen uit dezelfde SlimWeek, zodat beide altijd hetzelfde getal geven.
+// blok (met fase) en de beenzware dagen uit dezelfde SlimWeek, zodat beide altijd hetzelfde getal geven. Tijdens de
+// opbouw van een nieuw blok (I-385, strengthRamp.ts) is het doel per spier hoogstens de opbouw van die week.
 export function weekAimTargets(args: { model: StrengthSettings | undefined; logs: readonly SessionLog[]; date: string; week?: SlimWeek; oldFocus?: boolean }): Budget {
   const w = args.week;
+  const ramp = rampOn({ model: args.model, strategyId: w?.strategyId, logs: args.logs, date: args.date });
   return aimTargets({
+    ...(ramp ? { ramp } : {}),
     model: args.model,
     date: args.date,
     legHeavyDays: weekLegHeavyDays(w, args.date, args.logs),
@@ -131,7 +135,8 @@ export function weekAimTargets(args: { model: StrengthSettings | undefined; logs
 // van kiezen) rekent via focusPlan.ts, met je eigen doelen uit budgetChanges erover (E1.14). Een blok met alleen de
 // oude focus.muscles rekent zoals voorheen via focusTargets (E1.15); `oldFocus: false` laat die weg, zoals Week per
 // spier altijd deed.
-export function aimTargets(args: { model: StrengthSettings | undefined; date: string; strategyId?: string; block?: BlockShape; legHeavyDays?: number; oldFocus?: boolean }): Budget {
+export function aimTargets(args: { model: StrengthSettings | undefined; date: string; strategyId?: string; block?: BlockShape; legHeavyDays?: number; oldFocus?: boolean; ramp?: { targets: Budget; ratio: Budget } }): Budget {
+  const ramp = args.ramp ? { ramp: args.ramp } : {};
   const s = resolveStrengthSettings(args.model);
   const legHeavyDays = args.legHeavyDays ?? 0;
   const focus = args.strategyId ? args.model?.forgePlan?.[args.strategyId]?.focus : undefined;
@@ -152,10 +157,10 @@ export function aimTargets(args: { model: StrengthSettings | undefined; date: st
     });
     // De dagsoorten zoals weekFromRules ze kiest (fase 2b), met de beenzware dagen als R.
     const dayKinds = focusDayKinds({ ...input, ...(block.layout ? { layout: block.layout } : {}) });
-    return muscleWeekTargets({ aim: s.strengthAim, legHeavyDays, plan: { ...input, dayKinds } }).targets;
+    return muscleWeekTargets({ aim: s.strengthAim, legHeavyDays, plan: { ...input, dayKinds }, ...ramp }).targets;
   }
   const old = args.oldFocus === false ? undefined : focusOn(args.model, args.strategyId, args.date);
-  return muscleWeekTargets({ aim: s.strengthAim, legHeavyDays, ...(old ? { focus: old } : {}) }).targets;
+  return muscleWeekTargets({ aim: s.strengthAim, legHeavyDays, ...(old ? { focus: old } : {}), ...ramp }).targets;
 }
 
 // Slim aan: het richtdoel en de weekstand. Vast (het advies): undefined, en dan verandert er niets.
