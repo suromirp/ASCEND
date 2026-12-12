@@ -1,0 +1,192 @@
+import { describe, expect, it } from 'vitest';
+import { buildDefaultProgramData } from '../data/defaultProgram';
+import type { PlannedSession, SessionLog } from '../models/training';
+import { addDays, mondayOfWeek } from '../utils/dates';
+import { bestTopUp, lossOf, planTopUp, setsBack, topUpForgeAdd, type TopUpContext, type TopUpPlan } from './forgeShortfall';
+import { forgeSlotsFor } from './forgeSlots';
+import { planMerge, type MergeContext } from './mergeSessions';
+import { prescribedSets, setsOf } from './prescribedSets';
+import { topUpSetsOf, validForgeAdd } from './sessionMerge';
+import { resolveStrengthSettings, type StrengthSettings } from './strengthSettings';
+import { topUpAdvice, topUpItems, topUpNoteFor, topUpText } from './topUpProposal';
+import { sessionValue } from './muscleBudget';
+
+// I-387: bijvullen. Week van maandag 9 november, vandaag woensdag 11. Ma Bovenlichaam A gemist, do Benen A, vr
+// Bovenlichaam B.
+const { templates } = buildDefaultProgramData();
+const byId = new Map(templates.map((t) => [t.id, t]));
+const MON = '2026-11-09';
+const d = (n: number) => addDays(MON, n);
+const ps = (id: string, templateId: string, date: string, over: Partial<PlannedSession> = {}): PlannedSession => ({
+  id, templateId, scheduledDate: date, weekStartDate: mondayOfWeek(date), status: 'planned', order: 0, ...over,
+});
+const log = (s: PlannedSession, over: Partial<SessionLog> = {}): SessionLog => ({
+  id: `l-${s.id}`, templateId: s.templateId, plannedSessionId: s.id, type: byId.get(s.templateId)!.type,
+  completedDate: s.scheduledDate, completedAt: `${s.scheduledDate}T08:00:00.000Z`, variant: 'full', durationMinutes: 60, source: 'manual', ...over,
+} as SessionLog);
+
+const missed = ps('ua', 'tpl_upper_a', d(0));
+const legs = ps('la', 'tpl_lower_a', d(3));
+const upperB = ps('ub', 'tpl_upper_b', d(4));
+const ctx = (over: Partial<TopUpContext> = {}, model?: StrengthSettings): TopUpContext => ({
+  sessions: [missed, legs, upperB], templates, logs: [], settings: { strengthModel: model }, program: null, today: d(2), ...over,
+});
+
+describe('terug per spier (besluit, regel 3 en 4)', () => {
+  it('het rekenvoorbeeld: verlies 5, doel 10, week 1: onder de kern 3 helemaal, erboven 2 voor de helft: 4', () => {
+    expect(setsBack({ loss: 5, aim: 10, week: 1, share: 0.5 })).toBe(4);
+    expect(setsBack({ loss: 5, aim: 10, week: 1, share: 0 })).toBe(3);
+    expect(setsBack({ loss: 5, aim: 10, week: 1, share: 1 })).toBe(5);
+  });
+
+  it('alleen wat deze week verloren ging, nooit meer dan tot het doel', () => {
+    expect(setsBack({ loss: 2, aim: 10, week: 0, share: 1 })).toBe(2);
+    expect(setsBack({ loss: 6, aim: 10, week: 9, share: 1 })).toBe(1);
+    // Gedekt door halve sets van andere oefeningen: de week zit al op het doel.
+    expect(setsBack({ loss: 6, aim: 10, week: 10, share: 1 })).toBe(0);
+  });
+
+  it('boven de kern naar beneden afgerond: 1 set erboven voor de helft is niets', () => {
+    expect(setsBack({ loss: 3, aim: 10, week: 6, share: 0.5 })).toBe(1);
+    expect(setsBack({ loss: 1, aim: 10, week: 6, share: 0.5 })).toBe(0);
+  });
+
+  it('een doel onder de kern: de kern is dan het doel', () => {
+    expect(setsBack({ loss: 4, aim: 2, week: 0, share: 0 })).toBe(2);
+  });
+});
+
+describe('het voorstel', () => {
+  const plan = bestTopUp(missed, ctx()) as TopUpPlan;
+
+  it('vult bij in Bovenlichaam B op vrijdag: Benen A ligt de dag voor vrijdag, dus het bovenlichaam heeft daar geen 48 uur', () => {
+    expect(plan).toBeDefined();
+    expect(plan.host.id).toBe('ub');
+    expect(planTopUp(missed, legs, ctx())).toBe('geen_tekort');
+  });
+
+  it('hoogstens 20 procent extra sets, en per spier nooit boven 10 in die training', () => {
+    expect(plan.sets.before).toBe(23);
+    expect(plan.sets.after - plan.sets.before).toBeGreaterThan(0);
+    expect(plan.sets.after - plan.sets.before).toBeLessThanOrEqual(Math.round(23 * 0.2));
+    const slots = forgeSlotsFor(byId.get('tpl_upper_b')!, undefined, upperB.scheduledDate, { row: { forgeAdd: topUpForgeAdd(plan, 'p', 'nu') } });
+    expect(setsOf(slots)).toBe(plan.sets.after);
+    const value = sessionValue(slots);
+    expect(Object.values(value).every((v) => v <= 10 + 1e-9)).toBe(true);
+  });
+
+  it('haalt nergens sets weg en zet nooit een set op de kern', () => {
+    const own = forgeSlotsFor(byId.get('tpl_upper_b')!, undefined, upperB.scheduledDate);
+    const slots = forgeSlotsFor(byId.get('tpl_upper_b')!, undefined, upperB.scheduledDate, { row: { forgeAdd: topUpForgeAdd(plan, 'p', 'nu') } });
+    for (const s of own) {
+      const after = slots.find((x) => x.id === s.id)!;
+      expect(prescribedSets(after)).toBeGreaterThanOrEqual(prescribedSets(s));
+      if (s.priority === 'core') expect(prescribedSets(after)).toBe(prescribedSets(s));
+    }
+  });
+
+  it('alleen spieren die de gemiste training gaf', () => {
+    const loss = lossOf(missed, ctx());
+    expect(plan.muscles.length).toBeGreaterThan(0);
+    expect(plan.muscles.every((m) => loss[m.muscle] > 0)).toBe(true);
+  });
+
+  it('een geldige forgeAdd soort topup, met de gemiste rij als bron', () => {
+    const add = topUpForgeAdd(plan, 'p1', '2026-11-11T10:00:00.000Z');
+    expect(validForgeAdd(add)).toBe(true);
+    expect(add.from).toEqual(['ua']);
+    expect(topUpSetsOf(add)).toBe(plan.sets.after - plan.sets.before);
+  });
+
+  it('48 uur per spier: nog een bovenlichaam op zaterdag houdt de schouders weg van vrijdag', () => {
+    const sat = ps('ua2', 'tpl_upper_a', d(5));
+    const p = bestTopUp(missed, ctx({ sessions: [missed, legs, upperB, sat] }));
+    expect(plan.muscles.some((m) => m.muscle === 'side_delts')).toBe(true);
+    expect(p?.muscles.some((m) => m.muscle === 'side_delts') ?? false).toBe(false);
+  });
+
+  it('een grotere grens geeft meer terug, Niets boven de kern minder', () => {
+    const more = bestTopUp(missed, ctx({}, { topUpExtra: 30, topUpAbove: 'alles' }));
+    const less = bestTopUp(missed, ctx({}, { topUpAbove: 'niets' }));
+    expect(more!.sets.after).toBeGreaterThanOrEqual(plan.sets.after);
+    expect(less?.sets.after ?? 23).toBeLessThanOrEqual(plan.sets.after);
+  });
+});
+
+describe('wanneer niet', () => {
+  it('instelling uit: niets', () => {
+    expect(bestTopUp(missed, ctx({}, { topUpMissed: false }))).toBeUndefined();
+  });
+
+  it('krachtdoel Kracht: geen extra sets', () => {
+    expect(bestTopUp(missed, ctx({}, { strengthAim: 'kracht' }))).toBeUndefined();
+    expect(planTopUp(missed, upperB, ctx({}, { strengthAim: 'kracht' }))).toBe('kracht');
+  });
+
+  it('nooit over de weekgrens: een training van vorige week vult niets in deze week', () => {
+    const last = ps('old', 'tpl_upper_a', d(-3));
+    expect(bestTopUp(last, ctx({ sessions: [last, legs, upperB] }))).toBeUndefined();
+    expect(planTopUp(last, upperB, ctx({ sessions: [last, legs, upperB] }))).toBe('andere_week');
+  });
+
+  it('een ontvanger die al iets kreeg, gedaan is of nu loopt: niet', () => {
+    expect(planTopUp(missed, upperB, ctx({ logs: [log(upperB)] }))).toBe('niet_open');
+    expect(planTopUp(missed, upperB, ctx({ openDraft: 'ub' }))).toBe('niet_open');
+  });
+
+  it('een keer: al bijgevuld geeft niets meer, en samenvoegen weigert dan ook', () => {
+    const plan = bestTopUp(missed, ctx())!;
+    const host = { ...upperB, forgeAdd: topUpForgeAdd(plan, 'p1', 'nu') };
+    expect(bestTopUp(missed, ctx({ sessions: [missed, legs, host] }))).toBeUndefined();
+    const mctx: MergeContext = { sessions: [missed, legs, host], templates, logs: [], model: undefined, timeCap: { strength: 0, legs: 0 }, today: d(2) };
+    expect(planMerge(missed, legs, mctx)).toBe('al_bijgevuld');
+  });
+});
+
+describe('vervalt vanzelf', () => {
+  const plan = bestTopUp(missed, ctx())!;
+  const forgeAdd = topUpForgeAdd(plan, 'p1', 'nu');
+  const t = byId.get('tpl_upper_b')!;
+  it('krijgt de gemiste training alsnog een log, dan de gewone lijst', () => {
+    const own = forgeSlotsFor(t, undefined, upperB.scheduledDate);
+    expect(setsOf(forgeSlotsFor(t, undefined, upperB.scheduledDate, { row: { forgeAdd }, logged: new Set(['ua']) }))).toBe(setsOf(own));
+    expect(setsOf(forgeSlotsFor(t, undefined, upperB.scheduledDate, { row: { forgeAdd }, merged: new Set(['ua']) }))).toBe(setsOf(own));
+    expect(setsOf(forgeSlotsFor(t, undefined, upperB.scheduledDate, { row: { forgeAdd }, logged: new Set() }))).toBe(plan.sets.after);
+  });
+
+  it('de regel in Week alleen zolang het geldt', () => {
+    const host = { ...upperB, forgeAdd };
+    const nameOf = (id: string) => byId.get(id)?.name;
+    expect(topUpNoteFor(host, [missed, host], new Set(), new Set(), nameOf)).toBe(`+${plan.sets.after - plan.sets.before} sets voor bovenlichaam A`);
+    expect(topUpNoteFor(host, [missed, host], new Set(['ua']), new Set(), nameOf)).toBeUndefined();
+  });
+});
+
+describe('tekst en schrijven', () => {
+  const plan = bestTopUp(missed, ctx())!;
+  it('het feit eerst, zonder gedachtestreepjes', () => {
+    const t = topUpText(plan);
+    expect(t.title).toBe('Sets bijvullen');
+    expect(t.line.startsWith('Je bovenlichaam A is gemist. In bovenlichaam B van ')).toBe(true);
+    for (const s of Object.values(t)) expect(s).not.toMatch(/[–—]/);
+  });
+
+  it('één rij, keep, met forgeAdd van dit voorstel; het advies draagt het voorstel', () => {
+    const items = topUpItems(plan, 'p9', 'nu');
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ plannedSessionId: 'ub', action: 'keep' });
+    expect(items[0].forgeAdd?.proposalId).toBe('p9');
+    const a = topUpAdvice(plan);
+    expect(a.proposal?.trigger).toBe('sets_topped_up');
+    expect(a.proposal?.changes[0].forgeAdd?.proposalId).toBe(a.proposal?.id);
+  });
+});
+
+describe('instellingen', () => {
+  it('het advies: aan, 20 procent, de helft; kapotte waarden vallen terug', () => {
+    const s = resolveStrengthSettings(undefined);
+    expect([s.topUpMissed, s.topUpExtra, s.topUpAbove]).toEqual([true, 20, 'helft']);
+    const bad = resolveStrengthSettings({ topUpExtra: 25 as never, topUpAbove: 'veel' as never });
+    expect([bad.topUpExtra, bad.topUpAbove]).toEqual([20, 'helft']);
+  });
+});

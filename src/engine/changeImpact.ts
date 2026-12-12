@@ -17,6 +17,7 @@ import type { PlannedSession, SessionTemplate } from '../models/training';
 import { isDateInForecastRange } from './planningHorizon';
 import { weekdayShortNL, formatDateNL } from '../utils/dates';
 import { capitalize } from '../utils/capitalize';
+import { topUpSetsOf } from './sessionMerge';
 
 export type ChangeImpactLevel = 'hint' | 'notice' | 'decision';
 export type ChangeApplyMode = 'always_ask' | 'auto_small' | 'auto_all';
@@ -100,7 +101,9 @@ export function describeChanges(items: PlanChangeItem[], sessions: PlannedSessio
         // say that it stays, so the notice after Akkoord is never empty.
         // Alleen een andere lengte (Langer en rijd, I-185): zeg hoeveel, anders zegt de melding "0 trainingen aangepast".
         // Samenvoegen (I-382): één korte regel op de gastheer; de gast staat erin. Voor de lengte, die hij ook krijgt.
-        if (item.forgeAdd && session) lines.push(`${name} ${shortDate(session.scheduledDate)}: samen met ${item.forgeAdd.from.map((id) => nameOf(sessionById.get(id)?.templateId)).join(' en ')}`);
+        // Bijvullen (I-387): hoeveel sets erbij, op de ontvangende training.
+        if (item.forgeAdd?.kind === 'topup' && session) lines.push(`${name} ${shortDate(session.scheduledDate)}: ${topUpSetsOf(item.forgeAdd)} sets erbij`);
+        else if (item.forgeAdd && session) lines.push(`${name} ${shortDate(session.scheduledDate)}: samen met ${item.forgeAdd.from.map((id) => nameOf(sessionById.get(id)?.templateId)).join(' en ')}`);
         else if (item.plannedMinutes !== undefined && session) lines.push(`${name} op ${shortDate(session.scheduledDate)}: ${item.fromMinutes !== undefined ? `${item.fromMinutes} → ` : ''}${item.toMinutes ?? item.plannedMinutes} minuten`);
         else if (item.leave === null && session) lines.push(`${name} op ${shortDate(session.scheduledDate)} blijft staan${item.restore ? ', weer op gewone lengte' : ''}`);
         break;

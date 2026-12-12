@@ -378,12 +378,18 @@ const ISOLATION_PATTERNS = new Set<string>(['isolation_arm', 'isolation_shoulder
 // Het voorvoegsel van een plek die aanvullen nieuw maakt. Hoort bij geen ander voorvoegsel (`erbij:`, `mf-`).
 export const FILL_SLOT_PREFIX = 'budget:';
 
-function withExtraSet(slot: ExercisePrescription): ExercisePrescription {
+export function withExtraSet(slot: ExercisePrescription): ExercisePrescription {
   if (slot.setTargets && slot.setTargets.length > 0) {
     const setTargets = [...slot.setTargets, slot.setTargets.at(-1)!];
     return { ...slot, setTargets, sets: setTargets.length };
   }
   return { ...slot, sets: slot.sets + 1 };
+}
+
+// De plek die aanvullen voor een nieuwe isolatieoefening maakt; ook bijvullen (engine/forgeSlots.ts, soort topup)
+// bouwt hem zo op, zodat Forge en het voorstel dezelfde oefening tonen.
+export function fillSlotFor(exercise: Pick<Exercise, 'id' | 'name' | 'pattern'>, sets: number): ExercisePrescription {
+  return { id: `${FILL_SLOT_PREFIX}${exercise.id}`, exerciseName: exercise.name, sets, reps: exercise.pattern === 'calf' || exercise.pattern === 'shin' ? '12-15' : '10-12', priority: 'accessory' };
 }
 
 // V3, de nieuwe oefening voor een spier: isolatie met de spier als enige hoofdspier (gewicht 1), geen ladderstap, geen
@@ -513,7 +519,7 @@ export function fillByBudget(args: {
         const freed = room >= FILL_NEW_SETS ? [] : makeRoom(FILL_NEW_SETS - Math.max(0, room), new Set(), m);
         if (freed) {
           applyRoom(freed);
-          const slot: ExercisePrescription = { id: `${FILL_SLOT_PREFIX}${fresh.id}`, exerciseName: fresh.name, sets: FILL_NEW_SETS, reps: fresh.pattern === 'calf' || fresh.pattern === 'shin' ? '12-15' : '10-12', priority: 'accessory' };
+          const slot = fillSlotFor(fresh, FILL_NEW_SETS);
           list.push(slot);
           one.push(value);
           original.push(0);

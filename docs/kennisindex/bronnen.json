@@ -6194,6 +6194,15 @@
    ],
    "kern": "Script voor de vaste botsingen bij een squash (I-397): npm run squash:botsingen lost bronnen.json (beide kanten), de kennisindexbestanden en instellingen-foto.json op tijdens een lopende merge en meldt de rest.",
    "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-12-bijvullen.md": {
+   "onderwerpen": [
+    "forge",
+    "planning",
+    "week"
+   ],
+   "kern": "Bijvullen (I-387): sets van een gemiste krachttraining als voorstel met Akkoord in één latere krachttraining van dezelfde week; tekort is het kleinste van verlies en weekdoel min week, onder de kern alles, erboven de helft; 48 uur per spier, beenregel, hoogstens 20 procent extra, binnen de tijdsgrens, niet bij krachtdoel Kracht, nooit over de weekgrens; forgeAdd soort topup, rij Bijvullen in het blad van de gemiste training in Week, instelbaar in Planning.",
+   "stand": "geldt"
   }
  }
 }

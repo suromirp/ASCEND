@@ -50,7 +50,7 @@ export interface MergeContext {
   openDraft?: string;
 }
 
-export type MergeRefusal = 'geen_kracht' | 'al_samengevoegd' | 'andere_week' | 'gastheer_niet_open' | 'geen_lifts' | 'te_lang' | 'rust_48' | 'afbouw' | 'uit';
+export type MergeRefusal = 'geen_kracht' | 'al_samengevoegd' | 'al_bijgevuld' | 'andere_week' | 'gastheer_niet_open' | 'geen_lifts' | 'te_lang' | 'rust_48' | 'afbouw' | 'uit';
 
 export interface MergePlan {
   guest: PlannedSession;
@@ -128,6 +128,8 @@ export function planMerge(guest: PlannedSession, host: PlannedSession, ctx: Merg
   // Een gast die al eens samengevoegd werd, gaat niet nog eens in een andere training: anders kunnen twee gastheren
   // dezelfde lifts dragen (Warden M3). Vervalt die samenvoeging, dan leest hij weer als gemist en kan inhalen nog.
   if (guest.mergedInto !== undefined) return 'al_samengevoegd';
+  // Een gast waarvan de sets al bijgevuld zijn (I-387) gaat niet ook nog op in een andere training: dan telt hij dubbel.
+  if (ctx.sessions.some((r) => r.forgeAdd?.kind === 'topup' && r.forgeAdd.from.includes(guest.id))) return 'al_bijgevuld';
   const loggedIds = new Set(ctx.logs.map((l) => l.plannedSessionId));
   const open = isOpenHost(host, guest, ctx, loggedIds);
   if (open) return open;

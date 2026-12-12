@@ -45,6 +45,8 @@ import { useSeasonHeader } from '../components/useSeasonHeader';
 import { SessionActionSheet } from '../components/SessionActionSheet';
 import { MergeProposalSheet } from '../components/MergeProposal';
 import { useMergeOffer } from '../components/useMergeOffer';
+import { useTopUpOffer } from '../components/useTopUpOffer';
+import { topUpAdvice, topUpText } from '../engine/topUpProposal';
 import { mergeAdvice, mergeNoteFor, mergeText } from '../engine/mergeProposal';
 import type { Advice } from '../engine/adviceShared';
 import { useBriefingReturn } from '../utils/briefingReturn';
@@ -95,6 +97,8 @@ export function WeekPage() {
   // Samenvoegen (I-382): het voorstel dat de rij Samenvoegen in het blad opende.
   const [mergeOpen, setMergeOpen] = useState<Advice | null>(null);
   const mergeOfferFor = useMergeOffer();
+  const topUpOfferFor = useTopUpOffer();
+  const [topUpOpen, setTopUpOpen] = useState<Advice | null>(null);
   // Een tik op de greep opent het actieblad direct op de stap Verplaatsen.
   const [openOnMove, setOpenOnMove] = useState(false);
   // Terug vanaf een pagina die je uit de Briefing van een blad opende: het blad opent weer met de Briefing
@@ -169,6 +173,8 @@ export function WeekPage() {
   const selectedCatchUp = !!selected && !!selectedTemplate && !selectedLog && selected.id !== openDraftId
     && catchUpEligibility(selected, selectedTemplate, { logged: false, today: todayISO(), caughtUp: caughtUp.has(selected.id), pause: { leave: settings.leavePeriods, templates: templateById, illness: settings.illnessEpisodes, races, programStart: program?.startDate, merged } }).ok;
   const selectedMerge = selected && selectedCatchUp ? mergeOfferFor(selected, true) : undefined;
+  // Bijvullen (I-387): dezelfde toets; alleen in het blad van de gemiste training.
+  const selectedTopUp = selected && selectedCatchUp ? topUpOfferFor(selected, true) : undefined;
   const progress = weekProgress(sessions, sessionLogs, templateById, leftOutOfCount(plannedSessions, planChangeLog, settings.illnessEpisodes, today, program?.startDate, { periods: settings.leavePeriods, templates: templateById, loggedIds: new Set(sessionLogs.map((l) => l.plannedSessionId)), races, openDraft: openDraftId }));
   const review = weekStart <= today ? buildWeekReview({ weekStart, plannedById, plannedSessions, logs: sessionLogs, templates, program, planChangeLog, asOf: today, illnessEpisodes: settings.illnessEpisodes, leavePeriods: settings.leavePeriods, openDraft: openDraftId, weeklyChecks: settings.weeklyHealthChecks, heartRate: settings.heartRate, intensityCounting: resolveIntensityCounting(settings), keyFocus, injuries: injuryNotes }) : null;
   const heading = weekHeading(position);
@@ -430,6 +436,7 @@ export function WeekPage() {
       {reviewOpen && review && <WeekReviewSheet review={review} onClose={() => setReviewOpen(false)} />}
 
       {mergeOpen && <MergeProposalSheet advice={mergeOpen} onClose={() => setMergeOpen(null)} />}
+      {topUpOpen && <MergeProposalSheet advice={topUpOpen} eyebrow="Bijvullen" failed="Niet bijgevuld." onClose={() => setTopUpOpen(null)} />}
 
       {openLog && (
         <LogDetailSheet log={openLog} templateName={templateById.get(openLog.templateId)?.name ?? openLog.templateId} onClose={() => setOpenLog(null)} />
@@ -443,6 +450,7 @@ export function WeekPage() {
           caughtUpOn={!selectedLog && caughtUp.has(selected.id) ? caughtUpNoteFor(caughtUp.get(selected.id)!) : !selectedLog && merged.has(selected.id) ? `samengevoegd ${mergeNoteFor(selected, plannedSessions, merged, (id) => templateById.get(id)?.name) ?? ''}`.trim() : undefined}
           catchUp={selectedCatchUp}
           mergeRow={selectedMerge ? { sub: mergeText(selectedMerge).short, onPick: () => setMergeOpen(mergeAdvice(selectedMerge)) } : undefined}
+          topUpRow={selectedTopUp ? { sub: topUpText(selectedTopUp).short, onPick: () => setTopUpOpen(topUpAdvice(selectedTopUp)) } : undefined}
           template={templateById.get(selected.templateId)!}
           allowedPair={pairs.get(selected.id)}
           placeReason={selectedPlace}

@@ -94,3 +94,6 @@ export function mergedGuests(
 export function mergedGuestIds(sessions: readonly MergeRow[], loggedIds: ReadonlySet<string | undefined>, today: string, openDraft?: string): ReadonlySet<string> {
   return mergedGuests(sessions, loggedIds, today, openDraft).ids;
 }
+
+// Bijvullen (I-387): hoeveel sets een `forgeAdd` soort topup erbij zet, voor de tekst.
+export const topUpSetsOf = (add: Pick<ForgeAdd, 'add'>): number => add.add.reduce((n, i) => n + ('plus' in i ? i.plus : i.sets), 0);

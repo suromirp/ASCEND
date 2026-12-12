@@ -963,6 +963,12 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: resolveMissedSettings(s).link };
     case 'samenvoegen':
       return { checked: resolveStrengthSettings(s.strengthModel).mergeMissed };
+    case 'bijvullen':
+      return { checked: resolveStrengthSettings(s.strengthModel).topUpMissed };
+    case 'bijvullen-extra':
+      return { value: choiceShort('bijvullenExtra', resolveStrengthSettings(s.strengthModel).topUpExtra) };
+    case 'bijvullen-boven':
+      return { value: choiceShort('bijvullenBoven', resolveStrengthSettings(s.strengthModel).topUpAbove) };
     // Hoe sporten meetellen (engine/sportRole.ts#resolveSportCounting): "Vragen" of wat er anders is.
     case 'bundel-sporten-tellen': {
       const c = resolveSportCounting(s.sportCounting);

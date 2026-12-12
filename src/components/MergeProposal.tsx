@@ -8,12 +8,13 @@ import { useAppData } from '../state/AppDataContext';
 import { ProposalSheet } from './ProposalSheet';
 
 // Het blad toont het feit, de tijdwinst en de prijs (summary) en waarom het kan (notes), niet alleen de titel (Lookout).
-export function MergeProposalSheet({ advice, onClose }: { advice: Advice; onClose: () => void }) {
+// Ook voor bijvullen (I-387): hetzelfde blad met een eigen kop en een eigen melding als het schrijven mislukt.
+export function MergeProposalSheet({ advice, onClose, eyebrow = 'Samenvoegen', failed = 'Niet samengevoegd.' }: { advice: Advice; onClose: () => void; eyebrow?: string; failed?: string }) {
   const { commitPlanChange, showFailure } = useAppData();
   return (
     <ProposalSheet
       advice={advice}
-      eyebrow="Samenvoegen"
+      eyebrow={eyebrow}
       summary={advice.effect}
       notes={[advice.why]}
       notesTitle="Waarom kan dit?"
@@ -21,7 +22,7 @@ export function MergeProposalSheet({ advice, onClose }: { advice: Advice; onClos
       onRespond={async (response) => {
         // Gelukt: de melding met Ongedaan maken. Niet gelukt (de week veranderde intussen): dat zeggen, niets geschreven.
         if (response === 'accepted' && advice.proposal && !(await commitPlanChange(advice.proposal, advice.title))) {
-          showFailure('Niet samengevoegd.', 'Je week is intussen veranderd. Kijk wat er nu staat.');
+          showFailure(failed, 'Je week is intussen veranderd. Kijk wat er nu staat.');
         }
       }}
     />

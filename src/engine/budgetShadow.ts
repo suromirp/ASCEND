@@ -214,7 +214,7 @@ export function plannedThisWeek(args: {
   });
   // Een gastheer met een samenvoeging (I-382) telt met zijn samengevoegde lijst, zodat Forge, Vandaag en Week gelijk tellen.
   const merged = mergedGuestIds(args.planned, logged, args.today);
-  return weekValue(open.map((s) => forgeSlotsFor(byId.get(s.templateId)!, args.model, s.scheduledDate, { row: s, templateOf: (id) => byId.get(id), merged })));
+  return weekValue(open.map((s) => forgeSlotsFor(byId.get(s.templateId)!, args.model, s.scheduledDate, { row: s, templateOf: (id) => byId.get(id), merged, logged })));
 }
 
 // Gedaan plus gepland: de `weekSoFar` voor deze sessie.
