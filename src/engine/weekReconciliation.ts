@@ -161,6 +161,9 @@ export interface ReconciliationTarget {
   // own order within a week: A before B (engine/rotationOrder.ts). Opt-in,
   // strength only.
   keepRotationOrder?: boolean;
+  // De weekdag die een sjabloon liever krijgt (0 is maandag; het Krachtblok uit de wizard, I-393). Alleen een gelijke
+  // stand in de plaatsing beslist hierop (candidatePlacement.ts#PlacementRequest.preferredWeekday).
+  preferredWeekdayOf?: (templateId: string) => number | undefined;
   // Sessions that are never removed for being off-target, even when the
   // target doesn't list them (the weekly prescription leaves the user's own
   // weekly pattern alone; it only adds to it).
@@ -187,6 +190,12 @@ export interface WeekReconciliation {
 // The actual per-week reconciliation. `protectedSessionIds` is how a
 // committed-range caller keeps this from ever proposing to remove a
 // session that's already been logged.
+// Het verzoek met de voorkeursdag van het doel erbij, als die er is.
+function withPreference(target: ReconciliationTarget, request: PlacementRequest): PlacementRequest {
+  const want = target.preferredWeekdayOf?.(request.template.id);
+  return want === undefined ? request : { ...request, preferredWeekday: want };
+}
+
 export function reconcileWeekComposition(
   weekStart: string,
   target: ReconciliationTarget,
@@ -355,7 +364,7 @@ export function reconcileWeekComposition(
     // ---- Candidate "missing-only": today's existing behavior — only the
     // newly-required templates move, every already-on-target family
     // session stays fixed exactly where it is. ----
-    const missingOnlyToPlace: PlacementRequest[] = missingTemplates.map((template) => ({ template, source: 'strength-missing' }));
+    const missingOnlyToPlace: PlacementRequest[] = missingTemplates.map((template) => withPreference(target, { template, source: 'strength-missing' }));
     const missingOnlyKeyToTemplate = new Map(missingOnlyToPlace.map((req, i) => [keyForPlacementRequest(req, i), req.template]));
     const missingOnlyHardValidDates = (template: SessionTemplate, tentativePlacements: { sessionOrDraft: string; date: string }[]) => {
       const tentativeAsSessions: PlannedSession[] = tentativePlacements.map((p, i) => ({
@@ -396,7 +405,7 @@ export function reconcileWeekComposition(
       const existingRequests: PlacementRequest[] = reflowableExisting
         .map((s): PlacementRequest | null => {
           const template = templateById.get(s.templateId);
-          return template ? { template, source: 'strength-missing', sessionId: s.id } : null;
+          return template ? withPreference(target, { template, source: 'strength-missing', sessionId: s.id }) : null;
         })
         .filter((r): r is PlacementRequest => !!r);
       const toPlace: PlacementRequest[] = [...existingRequests, ...missingOnlyToPlace];
@@ -515,7 +524,7 @@ export function reconcileWeekComposition(
   for (const template of templatesForIndividualPass) {
     const templateId = template.id;
 
-    const toPlace: PlacementRequest[] = [{ template, source: 'strength-missing' }];
+    const toPlace: PlacementRequest[] = [withPreference(target, { template, source: 'strength-missing' })];
     const keyToTemplate = new Map(toPlace.map((req, i) => [keyForPlacementRequest(req, i), req.template]));
     const sessionPriorityWeightById = new Map<string, number>();
     const result = searchWeeklyPlacement(toPlace, weekSessions, hardValidDatesProviderFor(keyToTemplate), templateById, sessionLogs, sessionPriorityWeightById);

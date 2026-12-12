@@ -111,6 +111,38 @@ export interface FocusPlanInput {
   groupLevels?: Partial<Record<PlanGroup, StrengthLevel>>;
 }
 
+// De invoer van focusPlan uit losse velden, op één plek (I-393): weekFromRules, de wizard en aimTargets bouwen hem
+// hier. Een veld zonder waarde blijft weg, zodat het advies geldt.
+export interface FocusPlanFields {
+  aim: StrengthAim;
+  days: number;
+  minutes: number;
+  levels: FocusLevels;
+  legHeavyDays: number;
+  phaseId?: string | undefined;
+  places?: FocusPlaces | undefined;
+  setsPerSession?: number | undefined;
+  spareLegs?: boolean | undefined;
+  fewerPlacesWhenRunning?: boolean | undefined;
+  own?: Partial<Record<MuscleGroup, number>> | undefined;
+}
+
+export function focusPlanInput(f: FocusPlanFields): FocusPlanInput {
+  return {
+    aim: f.aim,
+    days: f.days,
+    minutes: f.minutes,
+    levels: f.levels,
+    legHeavyDays: f.legHeavyDays,
+    ...(f.phaseId ? { phaseId: f.phaseId } : {}),
+    ...(f.places !== undefined ? { places: f.places } : {}),
+    ...(f.setsPerSession !== undefined ? { setsPerSession: f.setsPerSession } : {}),
+    ...(f.spareLegs !== undefined ? { spareLegs: f.spareLegs } : {}),
+    ...(f.fewerPlacesWhenRunning !== undefined ? { fewerPlacesWhenRunning: f.fewerPlacesWhenRunning } : {}),
+    ...(f.own ? { own: f.own } : {}),
+  };
+}
+
 export interface FocusPlan {
   // Directe sets per week per groep, alleen de groepen van dit doel.
   groups: Partial<Record<PlanGroup, number>>;

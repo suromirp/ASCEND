@@ -321,6 +321,12 @@ export function externalFromLoad(exercise: Exercise | undefined, loadKg: number,
   return (loadKg - f * bodyKg) / handsFactor(exercise, dumbbellTotal);
 }
 
+// De gewichten van dit toestel in deze sportschool, met de bouw van de context op één plek (I-393): het profiel met de
+// stand voor dumbbells (profileFor) en dezelfde context voor beide. Forge plannen, meerekenen en bijsturen gaan hierdoor.
+export function gymCandidates(exercise: Exercise | undefined, profile: GymProfile, ctx: WeightContext): Candidate[] | undefined {
+  return candidatesFor(exercise, profileFor(profile, ctx.dumbbellTotal), ctx);
+}
+
 // All the weights that can be put on, ascending by load. Undefined when the
 // loads cannot be known.
 export function candidatesFor(exercise: Exercise | undefined, profile: GymProfile, ctx: WeightContext): Candidate[] | undefined {

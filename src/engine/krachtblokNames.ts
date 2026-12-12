@@ -9,7 +9,7 @@ import { isGeneratedTemplateId } from './krachtblokDraft';
 
 const NAME_FAMILY: Readonly<Record<string, string>> = { Bovenlichaam: 'Upper', Benen: 'Lower', 'Hele lichaam': 'Full body' };
 
-// De omschrijvingen die I-352 schreef, terug naar weekFromRules.ts#DAY_LABEL, woord voor woord.
+// De omschrijvingen die I-352 schreef, terug naar blockLayout.ts#DAY_KINDS (label), woord voor woord.
 const I352_FOCUS: Readonly<Record<string, string>> = {
   'Hele lichaam, zware benen': 'Full body, zware benen',
   'Hele lichaam, lichte benen': 'Full body, lichte benen',

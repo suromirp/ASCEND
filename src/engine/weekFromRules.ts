@@ -21,11 +21,11 @@ import { MUSCLE_GROUPS, type Exercise, type MovementPattern, type MuscleGroup } 
 import type { ExercisePrescription } from '../models/training';
 import { aimPrescription, AIM_MAX_SETS, fixedReps, type RepsKind } from './aimPrescription';
 import { FOCUS_GROUPS, type FocusGroupId } from './focusAdvice';
-import { layoutKinds, type BlockLayout, type DayKind } from './blockLayout';
-import { focusDayKinds, focusPlan, type FocusPlan, type FocusPlanInput } from './focusPlan';
-import { slimMaxima, slimTargets } from './forgeSlim';
+import { DAY_KINDS, layoutKinds, type BlockLayout, type DayKind } from './blockLayout';
+import { focusDayKinds, focusPlanInput, type FocusPlan, type FocusPlanInput } from './focusPlan';
 import { setsText, spokenMuscle, verb } from './forgeReasons';
-import { BUDGET_ADVICE, TARGET_MUSCLES, focusTargets, legsForRunLoad, type Budget } from './muscleBudget';
+import { BUDGET_ADVICE, TARGET_MUSCLES, type Budget } from './muscleBudget';
+import { muscleWeekTargets } from './muscleWeekTargets';
 import { weightOf } from './muscleVolume';
 import type { FocusLevelGroup, FocusLevels, FocusPlaces, StrengthAim } from './strengthSettings';
 
@@ -104,16 +104,6 @@ export interface WeekFromRules {
 export const WEEK_RULES_EVIDENCE = 'Bij gelijk volume werken alle indelingen even goed.';
 export const WEEKDAY_NAMES = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'] as const;
 
-const DAY_LABEL: Record<DayKind, string> = {
-  heel_zwaar: 'Full body, zware benen',
-  heel_licht: 'Full body, lichte benen',
-  heel_zonder_benen: 'Full body zonder zware benen',
-  boven: 'Upper',
-  onder: 'Lower',
-  onder_licht: 'Lower licht',
-  zonder_benen: 'Zonder benen',
-};
-
 const UPPER: readonly MovementPattern[] = ['push_horizontal', 'push_vertical', 'pull_horizontal', 'pull_vertical', 'isolation_shoulder', 'isolation_arm', 'isolation_upper'];
 const HEAVY_LEGS: readonly MovementPattern[] = ['squat', 'hinge', 'lunge_step'];
 const LIGHT_LEGS: readonly MovementPattern[] = ['isolation_leg', 'hip'];
@@ -123,17 +113,14 @@ const LOWER_LEG: readonly MovementPattern[] = ['calf', 'shin'];
 // geeft de romp een doel; bij de andere doelen wordt er niets geplaatst en blijft de week gelijk.
 const ROMP: readonly MovementPattern[] = ['core'];
 
-const PATTERNS: Record<DayKind, readonly MovementPattern[]> = {
-  heel_zwaar: [...HEAVY_LEGS, ...UPPER, ...LIGHT_LEGS, ...LOWER_LEG, ...ROMP],
-  heel_licht: [...UPPER, ...LIGHT_LEGS, ...LOWER_LEG, ...ROMP],
-  heel_zonder_benen: [...UPPER, ...LOWER_LEG, ...ROMP],
-  boven: [...UPPER, ...LOWER_LEG, ...ROMP],
-  onder: [...HEAVY_LEGS, ...LIGHT_LEGS, ...LOWER_LEG, ...ROMP],
-  onder_licht: [...LIGHT_LEGS, ...LOWER_LEG, ...ROMP],
-  zonder_benen: [...UPPER, ...LOWER_LEG, ...ROMP],
+// De patronen per dagsoort, uit DAY_KINDS (blockLayout.ts): eerst de zware benen, dan het bovenlichaam, dan de lichte
+// benen, kuit en scheen en als laatste de romp.
+const patternsOf = (k: DayKind): readonly MovementPattern[] => {
+  const d = DAY_KINDS[k];
+  return [...(d.legs === 'zwaar' ? HEAVY_LEGS : []), ...(d.upper ? UPPER : []), ...(d.legs !== 'geen' ? LIGHT_LEGS : []), ...LOWER_LEG, ...ROMP];
 };
-const isHeavyLegDay = (k: DayKind): boolean => k === 'heel_zwaar' || k === 'onder';
-const LIGHTER: Partial<Record<DayKind, DayKind>> = { heel_zwaar: 'heel_licht', onder: 'onder_licht' };
+const PATTERNS = Object.fromEntries(Object.keys(DAY_KINDS).map((k) => [k, patternsOf(k as DayKind)])) as Record<DayKind, readonly MovementPattern[]>;
+const isHeavyLegDay = (k: DayKind): boolean => DAY_KINDS[k].legs === 'zwaar';
 
 // De voorkeur per spier (docs/onderzoek/Forge hoofdoefeningen en andere sport 2026-12-03.md): toestel en kabel eerst,
 // samengesteld voor isolatie. Alleen oefeningen die de spier als hoofdspier raken tellen voor die spier.
@@ -222,7 +209,7 @@ function penalty(weekdays: readonly number[], kinds: readonly DayKind[], runs: r
       const after = (d - x.weekday + 7) % 7;
       const recovery = x.kind === 'tocht' || x.kind === 'afdalen' ? 2 : 1;
       if (isHeavyLegDay(k) && after >= 1 && after <= recovery) p += 2;
-      if (!isHeavyLegDay(k) && (k === 'onder_licht' || k === 'heel_licht') && (d + 1) % 7 === x.weekday) p += 1;
+      if (DAY_KINDS[k].legs === 'licht' && (d + 1) % 7 === x.weekday) p += 1;
     }
     const next = (d + 1) % 7;
     if (set.has(next)) {
@@ -451,9 +438,9 @@ export function weekFromRules(input: WeekRulesInput): WeekFromRules {
     kinds = asked;
     placed = placeDays(kinds, runs, input.weekdays, skip);
     while (!placed) {
-      const i = kinds.map((k, j) => (LIGHTER[k] ? j : -1)).filter((j) => j >= 0).at(-1);
+      const i = kinds.map((k, j) => (DAY_KINDS[k].lighter ? j : -1)).filter((j) => j >= 0).at(-1);
       if (i === undefined) break;
-      kinds = kinds.map((k, j) => (j === i ? LIGHTER[k]! : k));
+      kinds = kinds.map((k, j) => (j === i ? DAY_KINDS[k].lighter! : k));
       placed = placeDays(kinds, runs, input.weekdays, skip);
     }
     if (placed) break;
@@ -467,33 +454,32 @@ export function weekFromRules(input: WeekRulesInput): WeekFromRules {
   // Het doel: je doel van krachttraining met K1, dan focus (F2, F3) tegen wat er werkelijk past, begrensd op de
   // maxima, en K1 nog eens zodat focus de benen in een zware loopweek niet ophoogt. Met niveaus (fase 2) komt het doel
   // per spier uit focusPlan, dezelfde functie als Week per spier en Forge slim, en zijn de groepen op Meer de focus.
-  const plan = input.levels ? planOf(input, r, final.kinds) : undefined;
-  const focusMuscles = plan ? moreMuscles(plan) : input.focus ? [...FOCUS_GROUPS[input.focus]] : [];
-  const base = slimTargets(input.aim, { legHeavyDays: r });
-  const max = slimMaxima(input.aim);
-  const twiceFor = (t: Budget) => new Set(TARGET_MUSCLES.filter((m) => t[m] > TWICE_ABOVE || input.aim === 'kracht' || focusMuscles.includes(m)));
+  const oldFocus: MuscleGroup[] = input.levels ? [] : input.focus ? [...FOCUS_GROUPS[input.focus]] : [];
+  const twiceFor = (t: Budget, focus: readonly MuscleGroup[]) => new Set(TARGET_MUSCLES.filter((m) => t[m] > TWICE_ABOVE || input.aim === 'kracht' || focus.includes(m)));
   const maxSets = AIM_MAX_SETS[input.aim];
   const fits = (t: Budget) => {
-    const w = weekOf(fillWeek(final.kinds, t, minutes, twiceFor(t), allowed, maxSets));
+    const w = weekOf(fillWeek(final.kinds, t, minutes, twiceFor(t, oldFocus), allowed, maxSets));
     return MUSCLE_GROUPS.every((m) => t[m] <= 0 || w[m] >= t[m] - EPS);
   };
-  // De focusspieren begrensd op hun maximum (een meelifter zonder maximum houdt wat focus gaf), en K1 erna.
-  const capFocus = (t: Budget): Budget => {
-    const c = { ...t };
-    for (const m of focusMuscles) if (max[m] > 0) c[m] = Math.min(c[m], max[m]);
-    return legsForRunLoad(c, r);
-  };
-  const targets = plan ? plan.targets : focusMuscles.length > 0 ? capFocus(focusTargets(base, focusMuscles, (t) => fits(capFocus(t)))) : base;
+  // Eén bron voor het weekdoel (muscleWeekTargets.ts), dezelfde als Forge en Week per spier.
+  const { targets, plan } = muscleWeekTargets({
+    aim: input.aim,
+    legHeavyDays: r,
+    ...(input.levels ? { plan: { ...planInput(input, r), dayKinds: final.kinds } } : {}),
+    focus: oldFocus,
+    fits,
+  });
+  const focusMuscles = plan ? moreMuscles(plan) : oldFocus;
   if (r >= 3) notes.push('Drie of meer zware loopdagen: je benen staan deze week op onderhoud.');
 
-  const filled = fillWeek(final.kinds, targets, minutes, twiceFor(targets), allowed, maxSets);
+  const filled = fillWeek(final.kinds, targets, minutes, twiceFor(targets, focusMuscles), allowed, maxSets);
   const focusSet = new Set(focusMuscles);
   if (input.aim === 'kracht' && input.levels) coreFirst(filled, focusSet, minutes, maxSets);
   const week = weekOf(filled);
   const days: RulesDay[] = filled
     .map((d, i) => ({ d, weekday: final.weekdays[i] }))
     .sort((a, b) => a.weekday - b.weekday)
-    .map(({ d, weekday }) => ({ weekday, kind: d.kind, label: DAY_LABEL[d.kind], patterns: [...PATTERNS[d.kind]], slots: toSlots(d, focusSet, weekday, input.aim, input.repsFollowAim === true), minutes: dayMinutes(d) }));
+    .map(({ d, weekday }) => ({ weekday, kind: d.kind, label: DAY_KINDS[d.kind].label, patterns: [...PATTERNS[d.kind]], slots: toSlots(d, focusSet, weekday, input.aim, input.repsFollowAim === true), minutes: dayMinutes(d) }));
   const lines: MuscleRuleLine[] = TARGET_MUSCLES.concat(MUSCLE_GROUPS.filter((m) => !TARGET_MUSCLES.includes(m) && targets[m] > 0)).map((m) => {
     const done = Math.round(week[m] * 100) / 100;
     return { muscle: m, done, target: targets[m], minimum: targets[m] > 0 ? Math.min(BUDGET_ADVICE.minimum, targets[m]) : 0, text: `${setsText(done)}/${setsText(targets[m])}` };
@@ -506,25 +492,21 @@ export function weekFromRules(input: WeekRulesInput): WeekFromRules {
 // De spieren van een groep uit de nadruk; de romp is de spier core.
 export const groupMuscles = (g: FocusLevelGroup): readonly MuscleGroup[] => (g === 'romp' ? ['core'] : FOCUS_GROUPS[g]);
 
-// De dagsoorten gaan mee (fase 2b): het bovenlichaam past alleen op de dagen die het bovenlichaam trainen.
-function planOf(input: WeekRulesInput, r: number, kinds: readonly DayKind[]): FocusPlan {
-  return focusPlan({ ...planInput(input, r), dayKinds: kinds });
-}
-
+// De invoer van focusPlan (focusPlan.ts#focusPlanInput, de ene bouwer); de dagsoorten komen er per aanroep bij.
 function planInput(input: WeekRulesInput, r: number): FocusPlanInput {
-  return {
+  return focusPlanInput({
     aim: input.aim,
     days: input.days,
     minutes: input.minutes,
     levels: input.levels ?? {},
     legHeavyDays: r,
-    ...(input.phaseId ? { phaseId: input.phaseId } : {}),
-    ...(input.places !== undefined ? { places: input.places } : {}),
-    ...(input.setsPerSession !== undefined ? { setsPerSession: input.setsPerSession } : {}),
-    ...(input.spareLegs !== undefined ? { spareLegs: input.spareLegs } : {}),
-    ...(input.fewerPlacesWhenRunning !== undefined ? { fewerPlacesWhenRunning: input.fewerPlacesWhenRunning } : {}),
-    ...(input.own ? { own: input.own } : {}),
-  };
+    phaseId: input.phaseId,
+    places: input.places,
+    setsPerSession: input.setsPerSession,
+    spareLegs: input.spareLegs,
+    fewerPlacesWhenRunning: input.fewerPlacesWhenRunning,
+    own: input.own,
+  });
 }
 
 // De spieren van de groepen die echt op Meer staan (een geweigerde keuze staat op Normaal).

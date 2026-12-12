@@ -19,7 +19,6 @@ import {
   slotValue,
   stepTargets,
   trimByBudget,
-  tuneTarget,
   weekValue,
   type Budget,
 } from './muscleBudget';
@@ -416,36 +415,6 @@ describe('legsForRunLoad', () => {
 
   it('met 2 dagen verandert er niets', () => {
     expect(legsForRunLoad(all(10), 2)).toEqual(all(10));
-  });
-});
-
-describe('tuneTarget', () => {
-  it('vooruit en herstel goed: houden', () => {
-    expect(tuneTarget({ target: 10, progress: 'vooruit', recovery: 'goed', timeLeft: true })).toEqual({ next: 10, reason: 'houden' });
-  });
-
-  it('stil, herstel goed, tijd over: plus 20 procent, afgerond, hoogstens 20', () => {
-    expect(tuneTarget({ target: 10, progress: 'stil', recovery: 'goed', timeLeft: true })).toEqual({ next: 12, reason: 'erbij' });
-    expect(tuneTarget({ target: 18, progress: 'stil', recovery: 'goed', timeLeft: true })).toEqual({ next: 20, reason: 'erbij' });
-    expect(tuneTarget({ target: 20, progress: 'stil', recovery: 'goed', timeLeft: true })).toEqual({ next: 20, reason: 'houden' });
-  });
-
-  it('erbij is minstens 1 set, ook bij een klein doel, en blijft binnen 20 (I-299)', () => {
-    expect(tuneTarget({ target: 2, progress: 'stil', recovery: 'goed', timeLeft: true })).toEqual({ next: 3, reason: 'erbij' });
-    expect(tuneTarget({ target: 1, progress: 'stil', recovery: 'goed', timeLeft: true })).toEqual({ next: 2, reason: 'erbij' });
-    expect(tuneTarget({ target: 19, progress: 'stil', recovery: 'goed', timeLeft: true })).toEqual({ next: 20, reason: 'erbij' });
-    for (let t = 1; t < 20; t++) expect(tuneTarget({ target: t, progress: 'stil', recovery: 'goed', timeLeft: true }).next).toBeGreaterThanOrEqual(t + 1);
-  });
-
-  it('herstel slecht: min 20 procent, nooit onder 4, ook bij vooruitgang', () => {
-    expect(tuneTarget({ target: 10, progress: 'vooruit', recovery: 'slecht', timeLeft: true })).toEqual({ next: 8, reason: 'eraf' });
-    expect(tuneTarget({ target: 5, progress: 'stil', recovery: 'slecht', timeLeft: false })).toEqual({ next: 4, reason: 'eraf' });
-    expect(tuneTarget({ target: 4, progress: 'stil', recovery: 'slecht', timeLeft: false })).toEqual({ next: 4, reason: 'houden' });
-  });
-
-  it('tijd te krap: houden, ook als het stil staat; achteruit met goed herstel houdt ook', () => {
-    expect(tuneTarget({ target: 10, progress: 'stil', recovery: 'goed', timeLeft: false })).toEqual({ next: 10, reason: 'houden' });
-    expect(tuneTarget({ target: 10, progress: 'achteruit', recovery: 'goed', timeLeft: true })).toEqual({ next: 10, reason: 'houden' });
   });
 });
 

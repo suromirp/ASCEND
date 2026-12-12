@@ -3949,6 +3949,14 @@
    "kern": "Kaart van de Krachtblok-wizard, weekFromRules, planner, templates en logs: wie roept wie aan, waar het dubbel of fragiel is, en waar I-382, I-385 en I-386 ingrijpen.",
    "stand": "achtergrond"
   },
+  "docs/onderzoek/i393-uitslag.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Uitslag van I-393: één weekdoel per spier (muscleWeekTargets), één bouwer voor focusPlan, dagsoorten in één tabel, Forge met één stand per rij en één gewichtkeuze, wizard-weekdagen als voorkeur voor de planner; wees-templates bewust overgeslagen.",
+   "stand": "achtergrond"
+  },
   "docs/onderzoek/Kaartbron voor Route voorstellen.md": {
    "onderwerpen": [
     "koppelingen-en-data"
@@ -6041,6 +6049,13 @@
     "week"
    ],
    "kern": "Het weekendblok (heuvels zaterdag, lange duurloop zondag) blijft de standaard maar is instelbaar (Weekendblok, Planning, Geavanceerd); uit geldt ook daar 48 uur, alleen via een voorstel. Belasting per dag noemt het slechtste paar zware beendagen, het weekendblok als te kort.",
+   "stand": "geldt"
+  },
+  "docs/onderzoek/i390-uitslag.md": {
+   "onderwerpen": [
+    "lopen-en-tests"
+   ],
+   "kern": "Een min-stand op de loopband telt als geschatte daling (thuisafdaling, nooit echte afdaling), met een waarschuwing bij dieper dan min 3 procent of lang lopen; geen migratie nodig.",
    "stand": "geldt"
   }
  }
