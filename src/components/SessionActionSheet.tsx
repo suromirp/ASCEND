@@ -97,6 +97,7 @@ export function SessionActionSheet({
   placeReason,
   swapOptions = [],
   onSwap,
+  mergeRow,
 }: {
   session: PlannedSession;
   template: SessionTemplate;
@@ -137,6 +138,9 @@ export function SessionActionSheet({
   // Week: de andere trainingen van deze week waarmee deze van dag kan ruilen (engine/weekSwap.ts).
   swapOptions?: SwapOption[];
   onSwap?: (otherId: string) => void;
+  // Week: een gemiste krachttraining die samen kan met een andere van deze week (I-382, engine/mergeProposal.ts). De rij
+  // Samenvoegen opent het voorstel met Akkoord; er verandert niets door de rij alleen.
+  mergeRow?: { sub: string; onPick: () => void };
 }) {
   const [confirmingUndo, setConfirmingUndo] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
@@ -513,13 +517,14 @@ export function SessionActionSheet({
           )}
         </div>
         )}
-        {(actions.rows.length > 0 || watchRow) && (
+        {(actions.rows.length > 0 || watchRow || mergeRow) && (
           <SheetRows label="Andere keuzes">
             {afterRow < 0 && watchRow}
             {actions.rows.flatMap((a, i) => {
               const row = <SheetRow key={a} title={label[a]} sub={a === 'briefing' && briefingView ? briefingRowLine(briefingView) : undefined} onClick={run(a)} />;
               return i === afterRow && watchRow ? [row, watchRow] : [row];
             })}
+            {mergeRow && <SheetRow key="samenvoegen" title="Samenvoegen" sub={mergeRow.sub} sheetFrom onClick={() => { mergeRow.onPick(); requestClose(); }} />}
           </SheetRows>
         )}
         </>)}

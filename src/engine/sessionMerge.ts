@@ -63,7 +63,9 @@ export function mergeHostOf<T extends MergeRow>(guest: MergeRow, sessions: reado
   return host;
 }
 
-// De gasten waarvan de samenvoeging nu geldt: de gast heeft zelf geen log en staat niet op overgeslagen; de gastheer
+// De gasten waarvan de samenvoeging nu geldt: de gast is voorbij (alleen een gemiste training gaat op in een andere;
+// een gast die je naar vandaag of later zette is weer gewoon open, Warden M3), heeft zelf geen log en staat niet op
+// overgeslagen; de gastheer
 // klopt (mergeHostOf), staat niet op overgeslagen en is gedaan (een log), loopt nog in Forge, of is vandaag of later.
 // Een gastheer die voorbij is zonder log laat de samenvoeging vervallen: de gast leest dan weer als gemist.
 // `pending`: de gasten waarvan de gastheer nog niet gedaan is (voor de tekst in een latere stap).
@@ -78,7 +80,7 @@ export function mergedGuests(
   if (!sessions.some((s) => s.mergedInto !== undefined)) return { ids, pending };
   const byId = new Map(sessions.map((s) => [s.id, s]));
   for (const guest of sessions) {
-    if (guest.mergedInto === undefined || guest.status === 'skipped' || loggedIds.has(guest.id)) continue;
+    if (guest.mergedInto === undefined || guest.status === 'skipped' || loggedIds.has(guest.id) || guest.scheduledDate >= today) continue;
     const host = mergeHostOf(guest, byId);
     if (!host || host.status === 'skipped') continue;
     const done = loggedIds.has(host.id);

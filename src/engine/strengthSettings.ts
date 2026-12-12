@@ -73,6 +73,11 @@ export type ForgeMode = 'slim' | 'vast';
 export type StrengthAim = 'hypertrofie' | 'kracht' | 'lopen_bergen' | 'fitheid';
 // Als het niet past: tijd gaat voor (het advies) of het minimum per spier gaat voor.
 export type ForgeWhenStuck = 'tijd' | 'minimum';
+// Samenvoegen (I-382, engine/mergeSessions.ts): hoogstens zo lang wordt een samengevoegde training. 'grens' is je
+// eigen tijdsgrens (het advies), op geen grens 90.
+export type MergeCap = 'grens' | 75 | 90;
+export const MERGE_CAPS: readonly MergeCap[] = ['grens', 75, 90];
+export const MERGE_CAP_ADVICE: MergeCap = 'grens';
 // Het plan van één strategie (docs/visie forge zonder vast schema): nu alleen de focus, met de dag van kiezen.
 // `levels` (Krachtblok-wizard, ontwerp 6.2): per groep onderhouden, normaal of meer; een groep die ontbreekt is
 // normaal. `muscles` blijft en is dan de vereniging van de spieren van de groepen op meer. Een blok zonder `levels`
@@ -364,6 +369,11 @@ export interface StrengthSettings {
   // "Stap voorstellen" (docs/beslissingen/2026-11-09-calisthenics-stapvoorstel.md): a step up or down on a ladder as a
   // proposal with Akkoord in Forge. Absent = on. Never plans anything by itself.
   stepProposal?: boolean;
+  // "Gemiste training samenvoegen" (I-382, docs/beslissingen/2026-12-12-samenvoegen-basis.md): een gemiste
+  // krachttraining als voorstel met Akkoord samen met een andere van dezelfde week. Absent = on. Plant nooit zelf.
+  mergeMissed?: boolean;
+  // Hoogstens bij samenvoegen. Absent = je tijdsgrens.
+  mergeCap?: MergeCap;
   // "Ijkset" (docs/beslissingen/2026-11-09-ijkset.md): eens per vier weken een kaart in Forge die een set voorstelt bij
   // één hoofdoefening, zo ver als netjes gaat. Absent = on. Pas na Akkoord komt er een set bij.
   calibration?: boolean;
@@ -548,6 +558,8 @@ export interface ResolvedStrengthSettings {
   askClean: boolean;
   askBand: boolean;
   stepProposal: boolean;
+  mergeMissed: boolean;
+  mergeCap: MergeCap;
   calibration: boolean;
   calibrationMode: CalibrationMode;
   warmupTimer: WarmupTimer;
@@ -1030,6 +1042,9 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   if (typeof raw.askClean === 'boolean') out.askClean = raw.askClean;
   if (typeof raw.askBand === 'boolean') out.askBand = raw.askBand;
   if (typeof raw.stepProposal === 'boolean') out.stepProposal = raw.stepProposal;
+  if (typeof raw.mergeMissed === 'boolean') out.mergeMissed = raw.mergeMissed;
+  const mergeCap = MERGE_CAPS.find((v) => v === raw.mergeCap);
+  if (mergeCap !== undefined) out.mergeCap = mergeCap;
   if (typeof raw.calibration === 'boolean') out.calibration = raw.calibration;
   const calibrationMode = CALIBRATION_MODES.find((v) => v === raw.calibrationMode);
   if (calibrationMode) out.calibrationMode = calibrationMode;
@@ -1160,6 +1175,8 @@ export function resolveStrengthSettings(raw: StrengthSettings | undefined | null
     askClean: s.askClean ?? true,
     askBand: s.askBand ?? true,
     stepProposal: s.stepProposal ?? true,
+    mergeMissed: s.mergeMissed ?? true,
+    mergeCap: s.mergeCap ?? MERGE_CAP_ADVICE,
     calibration: (s.calibrationMode ?? (s.calibration === false ? 'uit' : 'vragen')) !== 'uit',
     calibrationMode: s.calibrationMode ?? (s.calibration === false ? 'uit' : 'vragen'),
     warmupTimer: s.warmupTimer ?? 'zelf',
@@ -1282,6 +1299,9 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
   // De stand van de ijkset raakt alleen het scherm; de set zelf komt pas met Afronden in een log.
   delete copy.calibration;
   delete copy.calibrationMode;
+  // Samenvoegen voorstellen en de grens ervan raken alleen een voorstel; pas Akkoord zet iets op een rij.
+  delete copy.mergeMissed;
+  delete copy.mergeCap;
   // Opwarmset later dempen verandert geen gewicht en geen telling, alleen hoe de set eruitziet.
   delete copy.warmupMuted;
   // De warming-up (timer, gereedschap, keuzes) raakt geen gewicht en geen telling.

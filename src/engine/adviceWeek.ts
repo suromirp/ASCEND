@@ -18,6 +18,9 @@ import { type AdviceInputs, type Advice, isDone, inProgram, isKeySession, findCa
 import { TEST_RUN_ID } from './adviceTestRun';
 import { isTaperDay, raceDatesOf } from './raceWindow';
 import { isDraftOpen } from './sessionStatus';
+import { bestMerge } from './mergeSessions';
+import { mergeItems, mergeText, withMergeIds } from './mergeProposal';
+import { isGymStrengthTemplate } from './templateRoles';
 
 // Een naam midden in een zin: "Tempoloop" wordt "tempoloop".
 const lower = (name: string) => `${name.charAt(0).toLowerCase()}${name.slice(1)}`;
@@ -92,11 +95,22 @@ export function missedAdvice(inputs: AdviceInputs, templateById: Map<string, Ses
     templateById, inputs.keyFocus, inputs.program,
   );
   const otherKeys: string[] = [];
+  // Samenvoegen (I-382): hoogstens één per voorstel, alleen voor een gymkrachttraining die anders vervalt, en alleen
+  // met een gastheer in dezelfde week (engine/mergeSessions.ts#bestMerge). Een vervolg op dit advies, geen eigen kaart
+  // (besluit 2026-12-12-samenvoegen-basis.md, Plaats in de app).
+  let merged0 = false;
+  const mergeCost: string[] = [];
+  const mergeFor = (s: PlannedSession, template: SessionTemplate) => {
+    if (merged0 || !inputs.merge?.on || !isGymStrengthTemplate(template)) return undefined;
+    return bestMerge(s, { sessions: inputs.plannedSessions, templates: inputs.templates, logs: inputs.logs, model: inputs.merge.model, durations: inputs.merge.durations, timeCap: inputs.merge.timeCap, today: inputs.asOf, openDraft: inputs.openDraft }, inputs.merge.cap);
+  };
   for (const { s, template } of missed) {
     const key = isKeySession(template, inputs.keyFocus);
     const plannable = key && s.id === chosen?.id;
     const catchUp = plannable ? findCatchUpDate(s, template, inputs, templateById, inputs.asOf, { hardApart: true }) : undefined;
     const restDay = plannable && !catchUp && !usedRest ? findRestDayToUse(s, template, inputs, templateById, { hardApart: true }) : undefined;
+    // Wat niet ingehaald wordt en een gymkrachttraining is: eerst kijken of samenvoegen kan (I-382).
+    const mergePlan = plannable ? undefined : mergeFor(s, template);
     if (restDay) {
       usedRest = true;
       const short = keyCatchUpShort(s, template, restDay.scheduledDate, inputs, templateById);
@@ -107,6 +121,13 @@ export function missedAdvice(inputs: AdviceInputs, templateById: Map<string, Ses
     } else if (catchUp) {
       items.push({ plannedSessionId: s.id, action: 'move', fromDate: s.scheduledDate, toDate: catchUp, reason: `Gemist op ${formatWeekdayDateNL(s.scheduledDate)}, ingehaald op een vrije dag in dezelfde week.`, generatedBy: ['engine/adviceEngine.ts', 'MISSED-CATCH-UP'] });
       caughtUp.push(`${template.name} haal je in op ${formatWeekdayDateNL(catchUp)}`);
+    } else if (mergePlan) {
+      const plan = mergePlan;
+      merged0 = true;
+      const text = mergeText(plan);
+      items.push(...mergeItems(plan, 'voorstel', new Date().toISOString()));
+      caughtUp.push(`${template.name} doe je samen met ${lower(plan.hostTemplate.name)} op ${formatWeekdayDateNL(plan.host.scheduledDate)}: alleen de zware lifts, ${plan.minutes.after} minuten in plaats van ${plan.minutes.before}`);
+      mergeCost.push(text.cost);
     } else {
       const notChosen = key && !!chosen && s.id !== chosen.id;
       items.push({ plannedSessionId: s.id, action: 'remove', reason: notChosen ? 'Gemist; je haalt er hoogstens één in, de belangrijkste.' : key ? 'Gemist en deze week niet in te halen zonder te stapelen.' : 'Gemist; alleen de sleuteltraining van de week wordt ingehaald.', generatedBy: ['engine/adviceEngine.ts', 'MISSED-CATCH-UP'] });
@@ -138,6 +159,7 @@ export function missedAdvice(inputs: AdviceInputs, templateById: Map<string, Ses
   const title = missed.length === 1 ? `${names[0]} van ${formatWeekdayDateNL(missed[0].s.scheduledDate)} gemist` : `Gemist sinds ${formatWeekdayDateNL(missed[0].s.scheduledDate)}: ${list(names)}`;
   const effect = [
     caughtUp.length > 0 ? `${caughtUp.join('; ')}.` : '',
+    ...mergeCost,
     dropped.length > 0 ? `${list(dropped)} ${dropped.length === 1 ? 'vervalt' : 'vervallen'}. De rest van je week blijft zoals gepland.` : '',
     otherKeys.length > 0 && chosen && !dropped.includes(templateById.get(chosen.templateId)!.name) ? `Je haalt er hoogstens één in, de belangrijkste: ${lower(templateById.get(chosen.templateId)!.name)}. Twee inhalen in één week is stapelen.` : '',
   ].filter(Boolean).join(' ');
@@ -157,7 +179,7 @@ export function missedAdvice(inputs: AdviceInputs, templateById: Map<string, Ses
     effect,
     why: `${missed.length === 1 ? 'Deze training is gemist.' : 'Deze trainingen zijn gemist.'} ${rule}`,
     priority: caughtUp.length > 0 ? 3 : 2,
-    proposal: proposal(title, items, effect, rule),
+    proposal: withMergeIds(proposal(title, items, effect, rule)),
   }];
 }
 

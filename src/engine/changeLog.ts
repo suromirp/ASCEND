@@ -41,6 +41,7 @@ const TRIGGER_LABEL: Record<EngineEvent, string> = {
   wave_review: 'Na je golf',
   reentry_planned: 'Rustiger instap',
   place_longer: 'Langer voor de rit',
+  sessions_merged: 'Samengevoegd',
 };
 
 export interface ChangeLogEntry {

@@ -25,7 +25,7 @@ import { resolveEffectiveStressProfile } from './stressProfile';
 import { exerciseKey } from './strengthHistory';
 import { isGymStrengthTemplate } from './templateRoles';
 import { isCompound } from './warmup';
-import { resolveStrengthSettings, type StrengthSettings } from './strengthSettings';
+import { MERGE_CAP_ADVICE, resolveStrengthSettings, type MergeCap, type StrengthSettings } from './strengthSettings';
 
 // Eén keer opwarmen per training (weekFromRules.ts, MIN_PER_SET.warmup): samenvoegen spaart de tweede.
 export const MERGE_WARMUP_MINUTES = 8;
@@ -34,9 +34,7 @@ const MIN_MINUTES_PER_SET = 2;
 // Je tijdsgrens op geen grens: dan geldt voor samenvoegen deze bovengrens (de hoogste keuze van de tijdsgrens).
 export const MERGE_CAP_FALLBACK = 90;
 
-export type MergeCap = 'grens' | 75 | 90;
-export const MERGE_CAP_OPTIONS: readonly MergeCap[] = ['grens', 75, 90];
-export const MERGE_CAP_ADVICE: MergeCap = 'grens';
+export { MERGE_CAP_ADVICE, MERGE_CAPS, type MergeCap } from './strengthSettings';
 
 export interface MergeContext {
   sessions: readonly PlannedSession[];

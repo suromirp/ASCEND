@@ -1,4 +1,5 @@
 import { REST_ROW_QUIET, type WeekPlan } from '../engine/dayPlan';
+import { mergeNoteFor } from '../engine/mergeProposal';
 import { useMergedGuests } from './useMergedGuests';
 import { restRowText } from '../engine/restRow';
 import { useSessionRoutes } from '../state/useSessionRoutes';
@@ -419,7 +420,8 @@ export function WeekPlanner({
     const catchable = eligibility && !eligibility.ok && eligibility.reason === 'history' && !lapsedDay && days.some((d) => d >= today)
       && catchUpEligibility(s, template, { logged: loggedIds.has(s.id), today, caughtUp: caughtUp.has(s.id), pause: { leave, templates, illness: settings.illnessEpisodes, races, programStart: program?.startDate, merged } }).ok;
     const ingehaald = caughtUp.get(s.id);
-    const catchNote = catchUpNoteFor(s) ?? (ingehaald && s.status === 'skipped' ? caughtUpNoteFor(ingehaald) : undefined);
+    // Samenvoegen (I-382): op de gast waar hij in opging, op de gastheer welke lifts hij meeneemt.
+    const catchNote = catchUpNoteFor(s) ?? (ingehaald && s.status === 'skipped' ? caughtUpNoteFor(ingehaald) : undefined) ?? mergeNoteFor(s, plannedSessions, merged, (id) => templateById.get(id)?.name);
     return (
       <SessionRow
         key={s.id}
