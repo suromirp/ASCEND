@@ -36,6 +36,7 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 - 9 dec: de hoofdchat zette met `git commit-tree HEAD^{tree} -p origin/main` vanaf een verouderde eigen tak drie features van main terug (4d170b2a, binnen twee minuten hersteld in 67ee7fea). Bouw een commit voor main altijd op de boom van origin/main (aparte index: `GIT_INDEX_FILE=... git read-tree origin/main`, dan alleen de eigen bestanden erin), en push pas als `git diff --stat origin/main <commit>` alleen je eigen bestanden toont. Nooit `&&` van diff naar push zonder te kijken.
 
 ## Open
+- Eigenaar 12 dec ca. 20:00: werkwijzeverbeteringen van het soort bundelen, wisselmoment en controlefrequentie mag de hoofdchat voortaan zonder toestemming doorvoeren, daarna vastleggen als besluit en melden (besluit `2026-12-12-bundelen-squash-en-eerder-wisselen.md`). Niet voor rechten, verwijderen, geschiedenis, main zonder poorten of werk buiten de backlog.
 
 - Eigenaar 12 dec ~14:00: "we gaan vlammen tot 7 uur". Seintje gegeven voor de WACHT-punten. Volgorde naar de coördinator: I-393, I-384, parallel I-389 en I-390, I-386, dan I-383, I-385 met I-392, I-387. Later I-382, I-388, I-391. Poorten blijven.
 - Controle trig_012Priw22D43PXuRF9pQb9vM draait in hoofdchat session_01LnDpSnXtGPEoUAQtfHPdR1 (sinds 12 dec 14:04). De oude trig_01QccUDsUGFnPdikUA4PoQrv staat uit.

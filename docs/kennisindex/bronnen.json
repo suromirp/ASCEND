@@ -6150,6 +6150,13 @@
    ],
    "kern": "Uitslag van de bouw van I-383: apparaten per sportschool, met de controles, de Lookout-doorloop en wat niet gecontroleerd is.",
    "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-12-bundelen-squash-en-eerder-wisselen.md": {
+   "onderwerpen": [
+    "planning"
+   ],
+   "kern": "Werkwijze 12 december: squashes bundelen (één proefmerge en één kaart:vergelijk per twee of drie groene takken, aparte Sonnet-squashsessie), een script voor de vaste botsingen in gegenereerde bestanden (I-397), de coördinator wisselt zelf bij 200k via de hoofdchat; de hoofdchat mag werkwijzeverbeteringen van dit soort voortaan zonder toestemming doorvoeren, binnen CLAUDE.md.",
+   "stand": "geldt"
   }
  }
 }
