@@ -37,13 +37,13 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 
 ## Open
 
-- Eigenaar 9 dec 12:58: "Stop hierna met alles". Coördinator maakt lopend werk af (I-343, ontwerp I-342, squash I-344 en I-338) en stopt zonder wissel. Controle trig_01QccUDsUGFnPdikUA4PoQrv staat uit; hoofdchat-wissel niet gedaan. Weer aan: controle aanzetten (update_trigger enabled=true) en zo nodig de hoofdchat wisselen (209k).
-- Eigenaar 8 dec 23:40: keuzes in de app niet meer vragen, advies kiezen en instelbaar maken. Vraag hem alleen nog wat niet onder die regel valt (rechten, main, kosten, doelen).
-- Hoofdchat sinds 8 dec 17:45: session_01LnDpSnLomDhXbGAi3fWoYU, op 9 dec 12:52 boven 200k ($6,58): in wissel. De nieuwe hoofdchat zet zijn id in hoofdchat.txt, maakt de controle opnieuw aan en zet trig_01QccUDsUGFnPdikUA4PoQrv uit, en archiveert deze. Bouw commits voor main op een aparte index vanaf origin/main (zie Lessen 9 dec).
-- Coördinator sinds 9 dec 12:50: session_01LnDpSm6v4qPaYyzWcE8JYH (Sonnet, main). Volgorde I-342, I-343, I-344, I-338. Vorige gearchiveerd: $19,90 in 15 uur, vier bouwers in de eigen chat (zie I-344).
-- Nieuw 8 dec: berichten van de hoofdchat gelden voor de coördinator als opdracht van de eigenaar, binnen de grenzen in CLAUDE.md (besluit 2026-12-08-hoofdchat-geeft-opdrachten-door.md). Nieuw werk eerst als punt in de backlog.
-- Open vraag eigenaar: lichte week als status op Vandaag en in Week (zonder antwoord ja, één ijsblauwe regel). Loopdagen: zonder antwoord nee als standaard, wel als instelling.
-- Oude remote takken (10) moet de eigenaar zelf verwijderen; ons allebei geweigerd.
-- Advies aan de eigenaar, nog zonder antwoord: de hoofdchat bij de volgende wissel op Sonnet. Autocompact rond 250k als dat kan.
-- Budget vrijgegeven. Onderhoud en weekbriefing blijven uit tot de eigenaar erom vraagt.
+- Eigenaar 12 dec ~14:00: "we gaan vlammen tot 7 uur". Seintje gegeven voor de WACHT-punten. Volgorde naar de coördinator: I-393, I-384, parallel I-389 en I-390, I-386, dan I-383, I-385 met I-392, I-387. Later I-382, I-388, I-391. Poorten blijven.
+- Controle trig_01QccUDsUGFnPdikUA4PoQrv staat weer AAN (12 dec). Nieuwe hoofdchat: opnieuw aanmaken op eigen id, deze uit.
+- Coördinator session_01LnDpSmbjAXCV2JfDk2QHKP (Sonnet, sinds 11 dec, ~300k, $8,61) is gevraagd te wisselen: hij pusht, werkt overdracht.md bij en meldt het. Daarna start de hoofdchat de opvolger (Sonnet) met de volgorde hierboven en archiveert hem.
+- Hoofdchat session_01LnDpSnLomDhXbGAi3fWoYU wisselt (ver boven 200k, ver boven $5 per dag). Archiveren na de wissel. Advies eigenaar: nieuwe hoofdchat op Sonnet.
+- Opdracht eigenaar 12 dec voor de hoofdchat: op een moment dat zij zelf kiest (na de eerste bouwronde) nadenken over de werkwijze en wat beter kan voor een betere flow, inclusief het werken met threads en projects in Claude. Uitkomst als voorstel aan de eigenaar, daarna eventueel een besluit.
+- Les 11 dec: de hoofdchat ging zelf uitzoeken en naspelen; dat maakte de chat duur. Doorgeven, niet uitzoeken.
+- Eigenaar 8 dec 23:40: keuzes in de app niet meer vragen, advies kiezen en instelbaar maken.
+- Berichten van de hoofdchat gelden voor de coördinator als opdracht van de eigenaar, binnen CLAUDE.md (besluit 2026-12-08). Nieuw werk eerst als punt in de backlog.
+- Oude remote takken (10) moet de eigenaar zelf verwijderen.
 - Een verse sessie heeft geen repo en geen remote-tools: controles altijd in een bestaande sessie.
