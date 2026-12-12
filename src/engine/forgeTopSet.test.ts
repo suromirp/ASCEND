@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { ExercisePrescription, SessionLog, SetLog, SetTarget } from '../models/training';
 import { asksReserve, QUICK_RIR, quickRirLabel, reckonAfterTick, type ReckonContext } from './forgeReckon';
+import { applyHeavier, suggestHeavier } from './forgeHeavier';
 import { planWorkout, tickRow, updateRow, type PlanContext, type WorkoutExercise, type WorkoutRow } from './forgeWorkout';
 import { fatigueFactor, FATIGUE_PER_SET, HARD_SET_EXTRA, isHardPair, learnAfterHard, learnFatigue, TOP_SET_LADDER, topSetWarmups, type SessionInput } from './strengthModel';
 import { resolveStrengthSettings } from './strengthSettings';
@@ -52,6 +53,14 @@ function tickWith(ex: WorkoutExercise, rowId: string, patch: Partial<WorkoutRow>
   return reckonAfterTick(tickRow([withValues], ex.slot, rowId).workout[0], rowId, reckon);
 }
 
+// Zwaarder is sinds I-384 een voorstel, nooit stil (docs/beslissingen/2026-12-12-forge-stelt-zwaarder-voor.md): afvinken
+// en dan een tik op Zwaarder, als Forge het voorstelt. Zonder tik blijven de gewichten staan.
+function tickAndTake(ex: WorkoutExercise, rowId: string, patch: Partial<WorkoutRow>): WorkoutExercise {
+  const after = tickWith(ex, rowId, patch);
+  const h = suggestHeavier(after, rowId, reckon);
+  return h ? applyHeavier(after, h) : after;
+}
+
 describe('de daling na een zware topset', () => {
   it('een topset is 0 of 1 over gevolgd door een set met meer over; gelijke sets zijn geen topset', () => {
     expect(isHardPair({ rir: 1 }, { rir: 2 })).toBe(true);
@@ -80,7 +89,9 @@ describe('de daling na een zware topset', () => {
   it('deadlift: na de topset van 10 tot falen komen de terugsets op 95, 92,5 en 90, wat werkte', () => {
     const [dl] = planWorkout([deadliftSlot], ctx());
     expect(work(dl)[0].weightKg).toBe(102.5);
-    const after = tickWith(dl, work(dl)[0].id, { reps: 10 });
+    // Zonder tik blijven de lichtere terugsets van het voorschrift staan: zwaarder nooit vanzelf.
+    expect(weights(tickWith(dl, work(dl)[0].id, { reps: 10 }))).toEqual(weights(dl));
+    const after = tickAndTake(dl, work(dl)[0].id, { reps: 10 });
     expect(weights(after)).toEqual([102.5, 95, 92.5, 90]);
     expect(work(after).slice(1).every((r) => r.reps === 7)).toBe(true);
   });
@@ -102,7 +113,7 @@ describe('de daling na een zware topset', () => {
     expect(work(dl)[1].weightKg!).toBeGreaterThanOrEqual(92.5);
     // Na een topset die even sterk is als op 3 november (9 tot falen bij 105 kg) volgen de terugsets
     // je kracht van die dag: elk hooguit één stap (2,5 kg) onder wat werkte.
-    const after = tickWith(dl, first.id, { reps: 9 });
+    const after = tickAndTake(dl, first.id, { reps: 9 });
     const w = weights(after) as number[];
     [95, 92.5, 90].forEach((kg, i) => expect(w[i + 1]).toBeGreaterThanOrEqual(kg - 2.5));
     expect(w[1]).toBe(95);
@@ -244,6 +255,9 @@ describe('Hoeveel over? na het afvinken', () => {
     const ticked = tickRow([{ ...dl, rows: dl.rows.map((r) => (r.id === t.id ? { ...r, reps: 10 } : r)) }], dl.slot, t.id).workout[0];
     const chosen = reckonAfterTick(updateRow(ticked, t.id, { rir: 1 }), t.id, reckon);
     expect(work(chosen)[0].rirAssumed).toBe(false);
-    expect(work(chosen)[1].weightKg!).toBeGreaterThanOrEqual(95);
+    // Zwaarder is een voorstel (I-384): met de gekozen RIR stelt Forge de terugsets zwaarder voor, een tik zet ze.
+    const h = suggestHeavier(chosen, t.id, reckon)!;
+    expect(h).toBeDefined();
+    expect(work(applyHeavier(chosen, h))[1].weightKg!).toBeGreaterThanOrEqual(95);
   });
 });

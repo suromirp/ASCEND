@@ -65,6 +65,7 @@ export const ExerciseBlock = memo(function ExerciseBlock({
   profile,
   showPlates,
   lighterText,
+  heavierText,
   noFitText,
   heavyTip,
   rirAsValue,
@@ -107,6 +108,8 @@ export const ExerciseBlock = memo(function ExerciseBlock({
   showPlates: boolean;
   // Het voorstel om de volgende sets lichter te maken, als er een is.
   lighterText?: string;
+  // Het voorstel om de volgende sets zwaarder te maken (I-384), als er een is.
+  heavierText?: string;
   // De vraag of je de gewichten van dit toestel invult, als geen gewicht past.
   noFitText?: string;
   // Na het invullen nog steeds te zwaar: één stille regel, zonder knoppen.
@@ -293,6 +296,16 @@ export const ExerciseBlock = memo(function ExerciseBlock({
               <div className="-mb-1 flex gap-4">
                 <TextButton onClick={() => act.lighter(ex.slot)}>Lichter</TextButton>
                 <TextButton tone="dim" onClick={() => act.keep(ex.slot)}>Liever niet</TextButton>
+              </div>
+            </div>
+          )}
+
+          {heavierText && !readOnly && (
+            <div className="mt-2 flex flex-col gap-0.5 rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-surface)' }} role="group" aria-label="Voorstel voor de volgende sets" data-testid="forge-zwaarder">
+              <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{heavierText}</p>
+              <div className="-mb-1 flex gap-4">
+                <TextButton onClick={() => act.heavier(ex.slot)}>Zwaarder</TextButton>
+                <TextButton tone="dim" onClick={() => act.keepHeavier(ex.slot)}>Liever niet</TextButton>
               </div>
             </div>
           )}

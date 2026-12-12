@@ -55,7 +55,7 @@ const everything: AppSettings = {
     estimateUpTo: 12, restAuto: false, restAlert: 'off', restLength: 'longer', restSwitch: 'none', restSound: 'templebell', restVolume: 'clear', restPreTick: true, restNextExercise: false, keepScreenOn: false, carryMode: 'off', showPlates: true, warmupMuted: false, quickRir: false, quickRirMode: 'uit', ladderRow: false, askClean: false, askBand: false, stepProposal: false, calibration: false, knowsYou: false,
     showOneRm: false, oneRmView: 'work_weight', showMacroFactorOneRm: false, compareWeeks: '2_4', listSort: 'name', words: 'jargon', showExtras: false,
     showTrendLines: false, stackWeights: 'used_only', lighterAfterBreak: false, dumbbellLog: 'total', warmupTimer: 'uit', fatigue: 'fixed', showComparison: true,
-    adjustLive: false, reckon: false, learnStands: false, assumedCounts: false, crossFatigue: false, noSpotter: false, mountainMuscles: false, mountainBalance: false, rirPrefill: 'target',
+    adjustLive: false, adjustHeavier: false, reckon: false, learnStands: false, assumedCounts: false, crossFatigue: false, noSpotter: false, mountainMuscles: false, mountainBalance: false, rirPrefill: 'target',
     focusPlaces: 2, setsPerSession: 14, spareLegs: false, fewerPlacesWhenRunning: true, repsFollowAim: false, levelMode: 'onderdeel', lightWeek: false, lightWeekMax: 12, lightWeekSets: 0.33, restartAfterBreak: false, restartDays: 14,
   },
   showBodyFat: false,

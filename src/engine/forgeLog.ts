@@ -228,11 +228,15 @@ export function clockText(at: number): string {
   return formatClock(at);
 }
 
+// Bijgestuurd naar zwaarder (I-384)? Afgeleid uit de kilo's van en naar, zodat een opgeslagen verloop zijn vorm houdt.
+// Bij een toestel met hulp is minder hulp een groter getal en dus ook zwaarder.
+const wentUp = (ev: ForgeEvent): boolean => ev.from?.kg !== undefined && ev.to?.kg !== undefined && ev.to.kg > ev.from.kg;
+
 // Waardoor, in een zin.
 export function becauseText(ev: ForgeEvent): string {
   switch (ev.kind) {
     case 'bijgestuurd':
-      return 'Forge stuurde bij: je koos Lichter.';
+      return wentUp(ev) ? 'Forge stuurde bij: je koos Zwaarder.' : 'Forge stuurde bij: je koos Lichter.';
     case 'doorgevoerd':
       return `${ev.via ? `Doorgevoerd vanuit set ${ev.via}` : 'Doorgevoerd uit je eigen wijziging'}${ev.fact ? `, ${lowerFirst(ev.fact)}` : '.'}`;
     case 'eigen':
@@ -378,7 +382,7 @@ const noPeriod = (t: string) => t.replace(/\.\s*$/, '');
 function reasonPart(ev: ForgeEvent): string {
   switch (ev.kind) {
     case 'bijgestuurd':
-      return 'bijgestuurd met Lichter';
+      return wentUp(ev) ? 'bijgestuurd met Zwaarder' : 'bijgestuurd met Lichter';
     case 'doorgevoerd': {
       const base = ev.via ? `doorgevoerd vanuit set ${ev.via}` : 'doorgevoerd uit je eigen wijziging';
       return ev.fact ? `${base}, ${lowerFirst(noPeriod(ev.fact))}` : base;

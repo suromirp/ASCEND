@@ -150,6 +150,18 @@ export function estimateSet(set: SetLog, ctx: LoadContext): SetEstimate | undefi
   return { strengthKg: load * (1 + toFailure / EPLEY_DIVISOR), weight: set.rir >= HALF_WEIGHT_FROM_RIR ? 0.5 : 1 };
 }
 
+// Binnen de training, alleen voor de kant van zwaarder (I-384, docs/beslissingen/2026-12-12-forge-stelt-zwaarder-voor.md):
+// een set boven de grens (`maxToFailure`) telt als precies de grens. Dat is een ondergrens van je kracht (je kon meer,
+// niet minder), dus veilig voor een zwaarder voorstel; `capped` zegt dat de tekst "minstens" moet zeggen. Nooit voor het
+// voorschrift van een volgende training: daar blijft `estimateSet` met zijn grens.
+export function estimateSetAtLeast(set: SetLog, ctx: LoadContext): (SetEstimate & { capped: boolean; cap: number }) | undefined {
+  if (set.rir === undefined) return undefined;
+  const cap = ctx.maxToFailure ?? STRICTEST_REPS_TO_FAILURE;
+  const capped = set.reps + set.rir > cap;
+  const est = estimateSet(capped ? { ...set, reps: cap - set.rir } : set, ctx);
+  return est ? { ...est, capped, cap } : undefined;
+}
+
 // Reps you can still do at a load with a given strength, rounded down.
 export function expectedReps(strengthKg: number, loadKg: number, rir: number): number {
   return Math.max(0, Math.floor(EPLEY_DIVISOR * (strengthKg / loadKg - 1) - rir + 1e-9));

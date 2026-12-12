@@ -59,6 +59,9 @@ export interface BlockActions {
   poundKeep: (slot: string) => void;
   add: (slot: string) => void;
   lighter: (slot: string) => void;
+  // "Zwaarder" en "Liever niet" bij het voorstel zwaarder (I-384).
+  heavier: (slot: string) => void;
+  keepHeavier: (slot: string) => void;
   // Terugzetten van de stap omhoog die Forge rekent mee zette.
   unraise: (slot: string) => void;
   keep: (slot: string) => void;
