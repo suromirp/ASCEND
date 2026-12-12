@@ -8,7 +8,7 @@ import { FOCUS_LEVEL_GROUPS, type BudgetChange } from './strengthSettings';
 // Krachtblok-wizard fase 1 (docs/ontwerp/Krachtblok wizard ontwerp en bouwplan 2026-12-05.md, 3.3 tot 3.7). Tot fase 4
 // rekent focusPlan met niveau Gevorderd.
 
-const plan = (input: Partial<FocusPlanInput> & Pick<FocusPlanInput, 'days' | 'minutes'>) => focusPlan({ aim: 'uiterlijk', levels: {}, ...input });
+const plan = (input: Partial<FocusPlanInput> & Pick<FocusPlanInput, 'days' | 'minutes'>) => focusPlan({ aim: 'hypertrofie', levels: {}, ...input });
 const sum = (groups: Partial<Record<string, number>>) => Object.values(groups).reduce<number>((n, v) => n + (v ?? 0), 0);
 
 describe('de groepen', () => {
@@ -54,7 +54,7 @@ describe('E1.6: de vier voorbeelden uit 3.7', () => {
 // Fase 2b (docs/beslissingen/2026-12-05-krachtblok-fase-2b-capaciteit.md): de ruimte per streek uit de dagsoorten.
 describe('E1.6 met dagsoorten: de vier voorbeelden met de opzet die de week kiest', () => {
   const withKinds = (input: Partial<FocusPlanInput> & Pick<FocusPlanInput, 'days' | 'minutes'>) => {
-    const full: FocusPlanInput = { aim: 'uiterlijk', levels: {}, ...input };
+    const full: FocusPlanInput = { aim: 'hypertrofie', levels: {}, ...input };
     return focusPlan({ ...full, dayKinds: focusDayKinds(full) });
   };
 
@@ -74,7 +74,7 @@ describe('E1.6 met dagsoorten: de vier voorbeelden met de opzet die de week kies
   });
 
   it('voorbeeld 2: Automatisch kiest boven, onder, boven, zonder benen, en dan gelden de waarden van 3.7', () => {
-    const input: FocusPlanInput = { aim: 'uiterlijk', days: 4, minutes: 60, levels: { rug: 'meer', borst: 'meer', armen: 'meer' } };
+    const input: FocusPlanInput = { aim: 'hypertrofie', days: 4, minutes: 60, levels: { rug: 'meer', borst: 'meer', armen: 'meer' } };
     expect(focusDayKinds(input)).toEqual([...UPPER_HEAVY_FOUR]);
     const p = withKinds(input);
     expect(p.groups).toEqual({ rug: 15, borst: 15, schouders: 6, armen: 6, benen: 10, bil: 4, kuit: 4 });
@@ -91,7 +91,7 @@ describe('E1.6 met dagsoorten: de vier voorbeelden met de opzet die de week kies
     expect(p.used).toBe(2);
     expect(p.refused).toEqual([{ group: 'armen', reason: 'past_niet', text: 'Geen plek meer: armen op Meer past niet in 2 trainingen voor je bovenlichaam.' }]);
     expect(p.fits).toBe(true);
-    expect(focusDayKinds({ aim: 'uiterlijk', days: 4, minutes: 60, levels: { rug: 'meer', borst: 'meer', armen: 'meer' }, layout: 'upper_lower' })).toEqual(['boven', 'onder', 'boven', 'onder']);
+    expect(focusDayKinds({ aim: 'hypertrofie', days: 4, minutes: 60, levels: { rug: 'meer', borst: 'meer', armen: 'meer' }, layout: 'upper_lower' })).toEqual(['boven', 'onder', 'boven', 'onder']);
   });
 
   it('alleen het bovenlichaam zakt; benen, bil en kuit blijven staan', () => {
@@ -101,9 +101,9 @@ describe('E1.6 met dagsoorten: de vier voorbeelden met de opzet die de week kies
   });
 
   it('Automatisch wisselt niet als benen en bil niet op één dag passen, en nooit zonder niveaus', () => {
-    expect(focusDayKinds({ aim: 'uiterlijk', days: 4, minutes: 60, levels: { rug: 'meer', borst: 'meer', benen: 'meer' } })).toEqual(['boven', 'onder', 'boven', 'onder']);
-    expect(focusDayKinds({ aim: 'uiterlijk', days: 4, minutes: 60, levels: {} })).toEqual(['boven', 'onder', 'boven', 'onder']);
-    expect(focusDayKinds({ aim: 'uiterlijk', days: 3, minutes: 60, levels: { rug: 'meer' } })).toEqual(['heel_zwaar', 'heel_zwaar', 'heel_zwaar']);
+    expect(focusDayKinds({ aim: 'hypertrofie', days: 4, minutes: 60, levels: { rug: 'meer', borst: 'meer', benen: 'meer' } })).toEqual(['boven', 'onder', 'boven', 'onder']);
+    expect(focusDayKinds({ aim: 'hypertrofie', days: 4, minutes: 60, levels: {} })).toEqual(['boven', 'onder', 'boven', 'onder']);
+    expect(focusDayKinds({ aim: 'hypertrofie', days: 3, minutes: 60, levels: { rug: 'meer' } })).toEqual(['heel_zwaar', 'heel_zwaar', 'heel_zwaar']);
   });
 
   it('heel lichaam: de streken hebben de ruimte van de week, dus niets verandert', () => {
@@ -123,17 +123,17 @@ describe('E1.7: plekken, alles op Normaal (3.3)', () => {
   const cases: [number, number, number][] = [[2, 45, 0], [2, 60, 0], [2, 75, 1], [3, 45, 0], [3, 60, 1], [3, 75, 2], [4, 45, 1], [4, 60, 3], [4, 75, 3], [5, 45, 3], [5, 60, 3]];
   for (const [days, minutes, places] of cases) {
     it(`${days} keer ${minutes} minuten: ${places}`, () => {
-      expect(focusPlaces({ aim: 'uiterlijk', days, minutes, levels: {} })).toBe(places);
+      expect(focusPlaces({ aim: 'hypertrofie', days, minutes, levels: {} })).toBe(places);
     });
   }
   it('een grote groep op Onderhouden kan een plek erbij geven', () => {
-    expect(focusPlaces({ aim: 'uiterlijk', days: 3, minutes: 60, levels: {} })).toBe(1);
-    expect(focusPlaces({ aim: 'uiterlijk', days: 3, minutes: 60, levels: { benen: 'onderhouden' } })).toBe(2);
+    expect(focusPlaces({ aim: 'hypertrofie', days: 3, minutes: 60, levels: {} })).toBe(1);
+    expect(focusPlaces({ aim: 'hypertrofie', days: 3, minutes: 60, levels: { benen: 'onderhouden' } })).toBe(2);
   });
   it('instelbaar: een vast aantal, en een plek minder bij veel lopen als je dat aanzet', () => {
-    expect(focusPlaces({ aim: 'uiterlijk', days: 2, minutes: 45, levels: {}, places: 2 })).toBe(2);
-    expect(focusPlaces({ aim: 'uiterlijk', days: 4, minutes: 60, levels: {}, legHeavyDays: 3 })).toBe(3);
-    expect(focusPlaces({ aim: 'uiterlijk', days: 4, minutes: 60, levels: {}, legHeavyDays: 3, fewerPlacesWhenRunning: true })).toBe(2);
+    expect(focusPlaces({ aim: 'hypertrofie', days: 2, minutes: 45, levels: {}, places: 2 })).toBe(2);
+    expect(focusPlaces({ aim: 'hypertrofie', days: 4, minutes: 60, levels: {}, legHeavyDays: 3 })).toBe(3);
+    expect(focusPlaces({ aim: 'hypertrofie', days: 4, minutes: 60, levels: {}, legHeavyDays: 3, fewerPlacesWhenRunning: true })).toBe(2);
   });
   it('sets per training is instelbaar: 45 en 75 minuten rekenen naar verhouding', () => {
     expect(plan({ days: 3, minutes: 45 }).capacity).toBe(36);
@@ -316,7 +316,7 @@ describe('E1.11: het oordeel in woorden', () => {
 
 describe('deterministisch', () => {
   it('zelfde invoer, zelfde uitkomst', () => {
-    const input: FocusPlanInput = { aim: 'uiterlijk', days: 3, minutes: 60, levels: { borst: 'meer' } };
+    const input: FocusPlanInput = { aim: 'hypertrofie', days: 3, minutes: 60, levels: { borst: 'meer' } };
     expect(focusPlan(input)).toEqual(focusPlan(input));
     expect(sum(focusPlan(input).groups)).toBe(focusPlan(input).total);
   });

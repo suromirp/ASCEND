@@ -39,7 +39,7 @@ interface LevelSets {
   meer?: number;
 }
 
-// Spiermassa (3.4): rug, borst en benen 4, 10, 15; schouders 9 op Meer; armen en bil 2, 4, 6; kuit 4 en 6.
+// Hypertrofie (3.4): rug, borst en benen 4, 10, 15; schouders 9 op Meer; armen en bil 2, 4, 6; kuit 4 en 6.
 // Schouders Onderhouden is 4 en niet 3: R5 eist dat de spier met de halve sets erbij op minstens 4 komt, en de
 // schouders opzij krijgen van geen grote oefening iets erbij (uitleg waar het ontwerp open is: de waarde gaat omhoog).
 const SMALL: Record<'schouders' | 'armen' | 'bil' | 'kuit', LevelSets> = {
@@ -51,10 +51,10 @@ const SMALL: Record<'schouders' | 'armen' | 'bil' | 'kuit', LevelSets> = {
 const big = (normaal: number, meer?: number): LevelSets => ({ onderhouden: BUDGET_ADVICE.onderhoud, normaal, ...(meer !== undefined ? { meer } : {}) });
 
 // Per doel. Maximale kracht: Normaal 8, Meer 10 (het plafond). Algemene fitheid: Normaal 6, Meer 9. Bij beide houden
-// de kleine groepen de waarden van Spiermassa (uitleg waar het ontwerp open is). Sterk voor de berg: de waarden uit
+// de kleine groepen de waarden van Hypertrofie (uitleg waar het ontwerp open is). Sterk voor de berg: de waarden uit
 // 5.1 met Meer voor rug 15, schouders 9, benen 10, kuit 8, armen 6, romp 4; borst en bil zonder Meer.
 const LEVEL_SETS: Record<StrengthAim, Partial<Record<PlanGroup, LevelSets>>> = {
-  uiterlijk: { rug: big(10, 15), borst: big(10, 15), benen: big(10, 15), ...SMALL },
+  hypertrofie: { rug: big(10, 15), borst: big(10, 15), benen: big(10, 15), ...SMALL },
   kracht: { rug: big(8, 10), borst: big(8, 10), benen: big(8, 10), ...SMALL },
   fitheid: { rug: big(6, 9), borst: big(6, 9), benen: big(6, 9), ...SMALL },
   lopen_bergen: {

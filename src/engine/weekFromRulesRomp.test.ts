@@ -49,7 +49,7 @@ describe('de romp in de week uit regels (E1.4)', () => {
 
   it('bij de andere doelen is de week gelijk aan die van voor de romp', () => {
     const all: Record<string, ReturnType<typeof compact>> = {};
-    for (const aim of ['uiterlijk', 'kracht'] as const) {
+    for (const aim of ['hypertrofie', 'kracht'] as const) {
       for (const days of [2, 3, 4, 5]) {
         for (const minutes of [45, 60, 75]) {
           for (const runs of Object.keys(RUNS)) all[`${aim} ${days}x${minutes} ${runs}`] = compact({ days, minutes, aim, runs: RUNS[runs] });

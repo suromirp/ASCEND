@@ -35,6 +35,13 @@
 // StrengthMilestoneRow.recordedAt and LevelEntry.at (2026-12-07, a choice and a milestone on the same day) need no
 // step either: optional ISO moments; a row or entry without one reads by its day as before, a broken one is ignored.
 
+// Het krachtdoel `uiterlijk` heet `hypertrofie` (2026-12-12, I-386, label Hypertrofie (spieropbouw)). Geen stap en geen
+// hogere schemaVersion: `strengthModel.strengthAim` is een optionele waarde. Lezen: `strengthSettings.ts#readStrengthAim`
+// maakt van `uiterlijk` hypertrofie (normalizeStrengthSettings en dus de back-upimport, en parseConcept voor het concept
+// van de Krachtblok-wizard); schrijven: alleen `hypertrofie`. Een oude back-up importeert dus als hypertrofie, zonder dat
+// het telt als kapotte waarde. Een oudere app-versie kent de nieuwe waarde niet en valt terug op het advies, dat daar
+// `uiterlijk` was: hetzelfde doel. Logs, planningen en historie blijven ongemoeid; de andere id's blijven.
+
 // Schema 6 of the envelope (I-63, 2026-11-16): the file is smaller, the data the same. Texts that repeat in
 // proposals stand once in `proposalTexts` and the proposals point to them; every record is on one line. The
 // reading step is migrationsCompact.ts#unpackProposalTexts (backupNormalize.ts runs it for schema 6 and up), so a

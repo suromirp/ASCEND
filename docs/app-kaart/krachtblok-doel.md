@@ -14,9 +14,9 @@ Je niveau: Gevorderd.
 
 --- kaart 1 ---
 [label: Waar train je voor]
-[knop: SpiermassaHet adviesMeer sets per spier, 6 tot 15 herhalingen]
+[knop: HypertrofieHet adviesMeer sets per spier, 6 tot 15 herhalingen]
 [knop: Maximale krachtZwaarder en minder herhalingen op de grote oefeningen, elke spier twee keer per week]
 [knop: Sterk voor de bergBenen, kuiten en romp voorop, de rest op peil. Past naast veel lopen]
 [knop: Algemene fitheidAlles een beetje, korte trainingen voor het hele lichaam]
-Wil je allebei? Kies Spiermassa. De zware grote oefeningen zitten er al in.
+Wil je allebei? Kies Hypertrofie. De zware grote oefeningen zitten er al in.
 [knop: Verder]

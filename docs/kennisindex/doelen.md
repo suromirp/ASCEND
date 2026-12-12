@@ -6,6 +6,7 @@ Gemaakt met `npm run kennisindex`. Het overzicht staat in [README.md](README.md)
 
 - Werkbriefje: [werkbriefjes/doelen.md](../werkbriefjes/doelen.md)
 - [architectuur/doelen.md](../architectuur/doelen.md): Het lange verhaal bij doelen: de Ascend-tab, klaar voor je doel, de GR5-voortgang en een race met doeltijd.
+- [onderzoek/i386-uitslag.md](../onderzoek/i386-uitslag.md): Namen van de krachtdoelen (I-386): `uiterlijk` heet `hypertrofie` (label Hypertrofie (spieropbouw)); lezen beide via `readStrengthAim`, schrijven alleen de nieuwe, geen migratiestap.
 
 ## Besluiten die gelden
 

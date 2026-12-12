@@ -8,7 +8,7 @@ import type { StrengthAim } from './strengthSettings';
 
 // I-393: het weekdoel per spier op één plek. Zonder `fits` is het hetzelfde getal als slimTargets met focus, de weg
 // die aimTargets voorheen nam; zo verandert Forge en Week per spier niets.
-const AIMS: StrengthAim[] = ['uiterlijk', 'kracht', 'fitheid', 'lopen_bergen'];
+const AIMS: StrengthAim[] = ['hypertrofie', 'kracht', 'fitheid', 'lopen_bergen'];
 const FOCUSES = [[], ...Object.values(FOCUS_GROUPS).map((g) => [...g]), [...TARGET_MUSCLES, 'tibialis' as const], [...MUSCLE_GROUPS]];
 
 describe('muscleWeekTargets', () => {
@@ -23,8 +23,8 @@ describe('muscleWeekTargets', () => {
   });
 
   it('een fits die nooit past verlaagt eerst de spieren ver van de focus, nooit de focus zelf', () => {
-    const free = muscleWeekTargets({ aim: 'uiterlijk', legHeavyDays: 0, focus: ['chest'] }).targets;
-    const tight = muscleWeekTargets({ aim: 'uiterlijk', legHeavyDays: 0, focus: ['chest'], fits: () => false }).targets;
+    const free = muscleWeekTargets({ aim: 'hypertrofie', legHeavyDays: 0, focus: ['chest'] }).targets;
+    const tight = muscleWeekTargets({ aim: 'hypertrofie', legHeavyDays: 0, focus: ['chest'], fits: () => false }).targets;
     expect(tight.chest).toBe(free.chest);
     expect(tight.quadriceps).toBeLessThan(free.quadriceps);
   });

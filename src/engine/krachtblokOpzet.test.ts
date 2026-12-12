@@ -11,12 +11,12 @@ import { SPLIT_PRESET_LABEL } from '../utils/splitLabel';
 
 const NOW = '2026-12-05T09:00:00.000Z';
 const TODAY = '2026-12-05';
-const HEAVY: KrachtblokDraft = { aim: 'uiterlijk', days: 4, layout: 'auto', minutes: 60, weeks: 8, levels: { rug: 'meer', borst: 'meer' } };
+const HEAVY: KrachtblokDraft = { aim: 'hypertrofie', days: 4, layout: 'auto', minutes: 60, weeks: 8, levels: { rug: 'meer', borst: 'meer' } };
 
 describe('de opgeloste opzet', () => {
   it('Automatisch bij 4 trainingen met zwaar bovenlichaam wordt boven, onder, boven, zonder benen', () => {
     expect(resolveLayout(HEAVY)).toBe('upper_heavy');
-    expect(layoutKinds('upper_heavy', 4, 0, 'uiterlijk')).toEqual(['boven', 'onder', 'boven', 'zonder_benen']);
+    expect(layoutKinds('upper_heavy', 4, 0, 'hypertrofie')).toEqual(['boven', 'onder', 'boven', 'zonder_benen']);
   });
 
   it('zonder zwaar bovenlichaam blijft het boven en onder, en bij 2 en 3 trainingen een vaste opzet', () => {
@@ -33,7 +33,7 @@ describe('de opgeloste opzet', () => {
 
   it('layoutOfKinds en layoutKinds zijn elkaars omgekeerde voor elke opzet', () => {
     for (const [layout, days] of [['full_body', 3], ['upper_lower_upper', 3], ['upper_lower', 4], ['upper_heavy', 4]] as const) {
-      expect(layoutOfKinds(layoutKinds(layout, days, 0, 'uiterlijk'))).toBe(layout);
+      expect(layoutOfKinds(layoutKinds(layout, days, 0, 'hypertrofie'))).toBe(layout);
     }
   });
 

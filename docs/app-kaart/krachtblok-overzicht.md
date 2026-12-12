@@ -9,7 +9,7 @@ Krachtblok, stap 5 van 5
 ## Zo ziet je blok eruit
 [label: Voortgang]
 2 keer per week.
-Doel: spiermassa.
+Doel: hypertrofie.
 Je week
 
 --- kaart 1 ---

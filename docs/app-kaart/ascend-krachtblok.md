@@ -6,7 +6,7 @@ Forge
 ### Krachtblok
 [knop: Sluiten]
 2 keer per week
-Doel: Spiermassa
+Doel: Hypertrofie
 
 --- kaart 1 ---
 [knop: Krachtblok aanpassenDoel, trainingen, tijd en nadruk]

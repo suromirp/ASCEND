@@ -18,7 +18,7 @@ import { ACCEPT_FAILED, ACCEPT_FAILED_HALF, ACCEPT_FAILED_PENDING, acceptKrachtb
 const TODAY = '2026-12-05';
 const NOW = '2026-12-05T09:00:00.000Z';
 const DRAFT: KrachtblokDraft = { aim: 'kracht', days: 3, layout: 'auto', minutes: 60, weeks: 8, levels: { rug: 'meer' } };
-const OLD_MODEL: StrengthSettings = { strengthAim: 'uiterlijk', forgeMode: 'slim' };
+const OLD_MODEL: StrengthSettings = { strengthAim: 'hypertrofie', forgeMode: 'slim' };
 
 function concept(existingIds: readonly string[] = []) {
   const preview = draftPreview(DRAFT);

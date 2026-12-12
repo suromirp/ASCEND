@@ -5,11 +5,11 @@ import { BEGINNER_SETS, focusPlaces, focusPlan, groupLevelsFor, normalBigSets, t
 import type { StrengthAim } from './strengthSettings';
 import type { StrengthLevel } from '../data/goalGrowth';
 
-const plan = (input: Partial<FocusPlanInput> & Pick<FocusPlanInput, 'days' | 'minutes'>) => focusPlan({ aim: 'uiterlijk', levels: {}, ...input });
+const plan = (input: Partial<FocusPlanInput> & Pick<FocusPlanInput, 'days' | 'minutes'>) => focusPlan({ aim: 'hypertrofie', levels: {}, ...input });
 const all = (level: StrengthLevel) => groupLevelsFor({ boven: level, benen: level });
 
 describe('E4.15: Beginner geeft Normaal 8 en Meer 12', () => {
-  it('bij Spiermassa en genoeg ruimte: rug, borst en benen op 8, op Meer 12', () => {
+  it('bij Hypertrofie en genoeg ruimte: rug, borst en benen op 8, op Meer 12', () => {
     const p = plan({ days: 5, minutes: 75, levels: { borst: 'meer' }, groupLevels: all('beginner') });
     expect(p.groups.rug).toBe(BEGINNER_SETS.normaal);
     expect(p.groups.benen).toBe(BEGINNER_SETS.normaal);
@@ -20,12 +20,12 @@ describe('E4.15: Beginner geeft Normaal 8 en Meer 12', () => {
   });
 
   it('bij elk doel hoogstens 8 en 12; wat al lager is blijft', () => {
-    for (const aim of ['uiterlijk', 'kracht', 'lopen_bergen', 'fitheid'] as StrengthAim[]) {
+    for (const aim of ['hypertrofie', 'kracht', 'lopen_bergen', 'fitheid'] as StrengthAim[]) {
       expect(normalBigSets(aim, 'beginner'), aim).toBeLessThanOrEqual(8);
       expect(normalBigSets(aim, 'beginner'), aim).toBe(Math.min(8, normalBigSets(aim, 'gevorderd')));
     }
-    expect(normalBigSets('uiterlijk', 'gevorderd')).toBe(10);
-    expect(normalBigSets('uiterlijk', 'ervaren')).toBe(10);
+    expect(normalBigSets('hypertrofie', 'gevorderd')).toBe(10);
+    expect(normalBigSets('hypertrofie', 'ervaren')).toBe(10);
     expect(normalBigSets('fitheid', 'beginner')).toBe(6);
   });
 });
@@ -42,7 +42,7 @@ describe('E4.20: het niveau per groep', () => {
       const base = plan(c as FocusPlanInput);
       expect(plan({ ...(c as FocusPlanInput), groupLevels: all('gevorderd') })).toEqual(base);
       expect(plan({ ...(c as FocusPlanInput), groupLevels: all('ervaren') })).toEqual(base);
-      const full = { aim: 'uiterlijk', levels: {}, ...c } as FocusPlanInput;
+      const full = { aim: 'hypertrofie', levels: {}, ...c } as FocusPlanInput;
       expect(focusPlaces({ ...full, groupLevels: all('ervaren') })).toBe(focusPlaces(full));
     }
   });
@@ -82,7 +82,7 @@ describe('E4b.9: de vaste regels gaan voor, bij elke combinatie van niveaus', ()
   });
 
   it('het aantal plekken is bij geen enkele combinatie hoger dan drie of dan het aantal trainingen min een', () => {
-    for (const aim of ['uiterlijk', 'kracht', 'lopen_bergen', 'fitheid'] as StrengthAim[]) {
+    for (const aim of ['hypertrofie', 'kracht', 'lopen_bergen', 'fitheid'] as StrengthAim[]) {
       for (const days of [2, 3, 4, 5]) {
         for (const minutes of [30, 45, 60, 90]) {
           for (const groupLevels of combos) {

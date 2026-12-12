@@ -171,7 +171,7 @@ export function mergeSettingsHistory(current: AppSettings, incoming: Partial<App
   const merged: Partial<AppSettings> = { ...incoming };
   // Volledig herstellen is de stand van de back-up (Lookout r9). Een oude back-up zonder Forge slim (geen
   // strengthModel) laat via { ...now, ...incoming } anders de huidige Slim en het huidige doel staan; die vallen
-  // terug op het advies (Vast, Uiterlijk, Tijd gaat voor). Heeft de back-up wel een strengthModel, dan geldt dat al als geheel.
+  // terug op het advies (Vast, Hypertrofie, Tijd gaat voor). Heeft de back-up wel een strengthModel, dan geldt dat al als geheel.
   // Samenvoegen (keep_current) komt hier niet: dan blijft het huidige staan.
   // De voorkeuren van de Krachtblok-wizard (plekken, sets per training en de drie schakelaars) gaan net zo terug naar het advies.
   if (!incoming.strengthModel && current.strengthModel && FORGE_SLIM_KEYS.some((k) => current.strengthModel?.[k] !== undefined)) {

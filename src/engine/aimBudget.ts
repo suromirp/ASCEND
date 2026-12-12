@@ -21,7 +21,7 @@ const RUN_HILLS: Partial<Record<MuscleGroup, number>> = {
 
 // De bovengrens per spier bij je doel. Sterk voor de berg (5.1): brede rug en bovenrug 15 (de rug draagt de rugzak;
 // alleen een blok met niveaus haalt dat, via focusPlan.ts), schouders opzij en achter 9 (meer is voor schouders bij
-// elk doel 9), borst, biceps en triceps 6, benen en kuit 10, romp 4, scheen 4. Spiermassa: groei tot 20
+// elk doel 9), borst, biceps en triceps 6, benen en kuit 10, romp 4, scheen 4. Hypertrofie: groei tot 20
 // (BUDGET_ADVICE.groeiMax). Maximale kracht en Algemene fitheid: 10 (uitleg waar het ontwerp open is: zelfde
 // bovengrens als de benen bij de berg). Een meelifter zonder doel: 0. Focus mag een doel verhogen, nooit boven deze grens.
 const RUN_HILLS_MAX: Partial<Record<MuscleGroup, number>> = {
@@ -33,7 +33,7 @@ export function slimMaxima(aim: StrengthAim): Budget {
   const out = Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, 0])) as Budget;
   for (const m of MUSCLE_GROUPS) {
     if (aim === 'lopen_bergen') out[m] = RUN_HILLS_MAX[m] ?? 0;
-    else if (TARGET_MUSCLES.includes(m)) out[m] = aim === 'uiterlijk' ? BUDGET_ADVICE.groeiMax : 10;
+    else if (TARGET_MUSCLES.includes(m)) out[m] = aim === 'hypertrofie' ? BUDGET_ADVICE.groeiMax : 10;
   }
   return out;
 }
@@ -46,7 +46,7 @@ export interface SlimTargetOptions {
 }
 
 // Het richtdoel per spier bij je doel (D2 met de standen uit het besluit):
-// - uiterlijk, Spiermassa (het advies): elke doelspier op groei;
+// - hypertrofie (het advies): elke doelspier op groei;
 // - kracht, Maximale kracht: elke doelspier op kracht;
 // - fitheid, Algemene fitheid: elke doelspier 6 (BUDGET_ADVICE.groeiMin), hoogstens 10;
 // - lopen_bergen, Sterk voor de berg: RUN_HILLS hierboven.
@@ -56,7 +56,7 @@ export interface SlimTargetOptions {
 //   naar hoogstens 6, ook als ze in focus staan (herstel voor de benen gaat voor).
 export function slimTargets(aim: StrengthAim, opts: SlimTargetOptions = {}): Budget {
   let base: Budget;
-  if (aim === 'uiterlijk') base = referenceTargets();
+  if (aim === 'hypertrofie') base = referenceTargets();
   else if (aim === 'lopen_bergen') base = referenceTargets(RUN_HILLS);
   else if (aim === 'fitheid') base = referenceTargets(Object.fromEntries(TARGET_MUSCLES.map((m) => [m, BUDGET_ADVICE.groeiMin])));
   else {

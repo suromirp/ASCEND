@@ -50,7 +50,7 @@ describe('voorkeursdagen van het Krachtblok', () => {
 describe('draftStrategy bewaart de weekdagen van het voorbeeld', () => {
   it('nieuwe trainingen krijgen de dagen, houden houdt ze, en zonder dagen vervalt een oude voorkeur', async () => {
     const { draftStrategy } = await import('./krachtblokDraft');
-    const draft = { aim: 'uiterlijk' as const, days: 3, layout: 'auto' as const, minutes: 60, weeks: 8, levels: {} };
+    const draft = { aim: 'hypertrofie' as const, days: 3, layout: 'auto' as const, minutes: 60, weeks: 8, levels: {} };
     const base = { over: false, today: '2026-09-21', id: 'nieuw', now: '2026-09-21T08:00:00.000Z' };
     const made = draftStrategy({ ...base, draft, current: undefined, templateIds: ['a', 'b', 'c'], weekdays: [0, 2, 4] });
     expect(made.preferredWeekdays).toEqual([0, 2, 4]);

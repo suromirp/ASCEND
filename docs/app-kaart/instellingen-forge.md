@@ -35,10 +35,10 @@ Vragen
 Slim of vast
 [knop: Uitleg: Slim of vast]
 Vast
-[knop: Waar train je kracht voor, Spiermassa]
+[knop: Waar train je kracht voor, Hypertrofie]
 Waar train je kracht voor
 [knop: Uitleg: Waar train je kracht voor]
-Spiermassa
+Hypertrofie
 In de sportschool
 [knop: Rusttimer, Geluid en trillen]
 Rusttimer

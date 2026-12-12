@@ -26,7 +26,7 @@ const compact = (input: WeekRulesInput) => {
 describe('E2.1: de oude invoer geeft de week van fase 1', () => {
   it('drie doelen, elk aantal, elke duur, met en zonder oude focus', () => {
     const all: Record<string, string> = {};
-    for (const aim of ['uiterlijk', 'kracht', 'lopen_bergen'] as const) {
+    for (const aim of ['hypertrofie', 'kracht', 'lopen_bergen'] as const) {
       for (const days of [2, 3, 4, 5]) {
         for (const minutes of [45, 60, 75]) {
           for (const runs of Object.keys(RUNS)) {

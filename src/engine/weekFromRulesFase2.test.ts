@@ -23,9 +23,9 @@ const OWN: Record<FocusLevelGroup, readonly MuscleGroup[]> = {
 
 // De vier voorbeelden van 3.7.
 const EXAMPLES: Record<string, WeekRulesInput> = {
-  'voorbeeld 1': { days: 3, minutes: 60, aim: 'uiterlijk', levels: { borst: 'meer' } },
-  'voorbeeld 2': { days: 4, minutes: 60, aim: 'uiterlijk', levels: { rug: 'meer', borst: 'meer', armen: 'meer' } },
-  'voorbeeld 3': { days: 5, minutes: 60, aim: 'uiterlijk', levels: { borst: 'meer', rug: 'meer', benen: 'meer' } },
+  'voorbeeld 1': { days: 3, minutes: 60, aim: 'hypertrofie', levels: { borst: 'meer' } },
+  'voorbeeld 2': { days: 4, minutes: 60, aim: 'hypertrofie', levels: { rug: 'meer', borst: 'meer', armen: 'meer' } },
+  'voorbeeld 3': { days: 5, minutes: 60, aim: 'hypertrofie', levels: { borst: 'meer', rug: 'meer', benen: 'meer' } },
   'voorbeeld 4': { days: 4, minutes: 60, aim: 'lopen_bergen', levels: { rug: 'meer' }, runs: [{ weekday: 1, kind: 'interval' }, { weekday: 5, kind: 'tocht' }] },
 };
 
@@ -144,8 +144,8 @@ describe('E2.3: herhalingen uit je doel in slot.reps', () => {
     expect(w.days.some((d) => d.slots.find((s) => s.priority === 'core')!.sets < CORE_MIN_SETS_KRACHT)).toBe(true);
   });
 
-  it('Spiermassa: grote oefeningen 6 tot 10, kleine 10 tot 15, kuit 12 tot 15', () => {
-    const slots = slotsOf({ days: 4, minutes: 60, aim: 'uiterlijk', repsFollowAim: true });
+  it('Hypertrofie: grote oefeningen 6 tot 10, kleine 10 tot 15, kuit 12 tot 15', () => {
+    const slots = slotsOf({ days: 4, minutes: 60, aim: 'hypertrofie', repsFollowAim: true });
     for (const s of slots) {
       const kind = repsKindOf(BY_NAME.get(s.exerciseName)!);
       expect(s.reps, s.exerciseName).toBe({ groot: '6-10', klein: '10-15', kuit: '12-15', scheen: '12-15', romp: '10-15', houding: '45s' }[kind]);
@@ -176,7 +176,7 @@ describe('E2.3: herhalingen uit je doel in slot.reps', () => {
   });
 
   it('elk slot heeft een tekst die Forge kan lezen', () => {
-    for (const aim of ['uiterlijk', 'kracht', 'lopen_bergen', 'fitheid'] as const) {
+    for (const aim of ['hypertrofie', 'kracht', 'lopen_bergen', 'fitheid'] as const) {
       for (const s of slotsOf({ days: 4, minutes: 75, aim, repsFollowAim: true })) expect(parseReps(s.reps), `${aim} ${s.reps}`).toBeDefined();
     }
   });
@@ -207,25 +207,25 @@ describe('de opzet van de week (2.3 en 5.3)', () => {
 
   it('een vaste opzet bij 3 dagen, en een die niet past rekent als Automatisch', () => {
     expect(layoutKinds('full_body', 3, 2, 'lopen_bergen')).toEqual(['heel_zwaar', 'heel_zwaar', 'heel_zwaar']);
-    expect(layoutKinds('upper_lower_upper', 3, 0, 'uiterlijk')).toEqual(['boven', 'onder', 'boven']);
-    expect(layoutKinds('upper_lower_upper', 4, 0, 'uiterlijk')).toEqual(dayKindsFor(4, 0, 'uiterlijk'));
-    expect(layoutKinds('auto', 3, 0, 'uiterlijk')).toEqual(dayKindsFor(3, 0, 'uiterlijk'));
+    expect(layoutKinds('upper_lower_upper', 3, 0, 'hypertrofie')).toEqual(['boven', 'onder', 'boven']);
+    expect(layoutKinds('upper_lower_upper', 4, 0, 'hypertrofie')).toEqual(dayKindsFor(4, 0, 'hypertrofie'));
+    expect(layoutKinds('auto', 3, 0, 'hypertrofie')).toEqual(dayKindsFor(3, 0, 'hypertrofie'));
     expect(layoutKinds(undefined, 5, 1, 'kracht')).toEqual(dayKindsFor(5, 1, 'kracht'));
   });
 
   it('Automatisch is gelijk aan geen opzet (E2.1)', () => {
-    for (const days of [2, 3, 4, 5]) expect(weekFromRules({ days, minutes: 60, aim: 'uiterlijk', layout: 'auto' })).toEqual(weekFromRules({ days, minutes: 60, aim: 'uiterlijk' }));
+    for (const days of [2, 3, 4, 5]) expect(weekFromRules({ days, minutes: 60, aim: 'hypertrofie', layout: 'auto' })).toEqual(weekFromRules({ days, minutes: 60, aim: 'hypertrofie' }));
   });
 
   it('Algemene fitheid kiest bij 3 trainingen altijd heel lichaam, ook met zware loopdagen', () => {
     expect(dayKindsFor(3, 2, 'fitheid')).toEqual(['heel_zwaar', 'heel_zwaar', 'heel_zwaar']);
-    expect(dayKindsFor(3, 2, 'uiterlijk')).toEqual(['boven', 'onder', 'boven']);
+    expect(dayKindsFor(3, 2, 'hypertrofie')).toEqual(['boven', 'onder', 'boven']);
   });
 });
 
 describe('randgevallen', () => {
   it('R13: heel lichaam bij 3 dagen naast drie zware loopdagen: een dag wordt licht en het voorbeeld zegt het', () => {
-    const w = weekFromRules({ days: 3, minutes: 60, aim: 'uiterlijk', layout: 'full_body', runs: [{ weekday: 0, kind: 'interval' }, { weekday: 2, kind: 'heuvel' }, { weekday: 4, kind: 'tocht' }] });
+    const w = weekFromRules({ days: 3, minutes: 60, aim: 'hypertrofie', layout: 'full_body', runs: [{ weekday: 0, kind: 'interval' }, { weekday: 2, kind: 'heuvel' }, { weekday: 4, kind: 'tocht' }] });
     expect(w.days.some((d) => d.kind === 'heel_licht')).toBe(true);
     expect(w.notes).toContain('Geen plek voor nog een zware beendag in deze week: die dag wordt licht.');
     for (const d of w.days) expect(d.slots.length).toBeGreaterThan(0);
@@ -233,7 +233,7 @@ describe('randgevallen', () => {
 
   it('R14: materiaal sluit de voorkeursoefening uit: de volgende uit de lijst, en geen lege training', () => {
     const out = new Set(['leg-press', 'machine-chest-press', 'lat-pulldown']);
-    const w = weekFromRules({ days: 4, minutes: 60, aim: 'uiterlijk', levels: {}, allowed: (e) => !out.has(e.id) });
+    const w = weekFromRules({ days: 4, minutes: 60, aim: 'hypertrofie', levels: {}, allowed: (e) => !out.has(e.id) });
     const names = w.days.flatMap((d) => d.slots.map((s) => s.exerciseName));
     for (const id of out) expect(names).not.toContain(nameOf(id));
     expect(names).toContain(nameOf('dumbbell-bench-press'));
@@ -260,7 +260,7 @@ describe('randgevallen', () => {
   it('elke groep op Meer geeft een geldige week zonder lege training', () => {
     for (const g of FOCUS_ORDER) {
       for (const days of [2, 3, 4, 5]) {
-        const w = weekFromRules({ days, minutes: 60, aim: 'uiterlijk', levels: { [g]: 'meer' }, repsFollowAim: true });
+        const w = weekFromRules({ days, minutes: 60, aim: 'hypertrofie', levels: { [g]: 'meer' }, repsFollowAim: true });
         expect(w.days.length).toBe(days);
         for (const d of w.days) {
           expect(d.slots.length, `${g} ${days}`).toBeGreaterThan(0);

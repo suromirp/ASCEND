@@ -25,12 +25,12 @@ export interface AimPrescription {
 const HOLD = '45s';
 
 // Hoogstens zoveel sets per oefening: 5 zoals de regel altijd deed, Algemene fitheid 3.
-export const AIM_MAX_SETS: Record<StrengthAim, number> = { uiterlijk: 5, kracht: 5, lopen_bergen: 5, fitheid: 3 };
+export const AIM_MAX_SETS: Record<StrengthAim, number> = { hypertrofie: 5, kracht: 5, lopen_bergen: 5, fitheid: 3 };
 
 // De herhalingen per doel en soort. Bij Maximale kracht krijgt de eerste grote oefening van de dag (de kern) 3 tot 6.
 // De scheen staat niet in 5.2: hij houdt 12 tot 15, behalve bij Algemene fitheid ("alles 8 tot 12").
 const REPS: Record<StrengthAim, Record<Exclude<RepsKind, 'houding'>, string>> = {
-  uiterlijk: { groot: '6-10', klein: '10-15', kuit: '12-15', scheen: '12-15', romp: '10-15' },
+  hypertrofie: { groot: '6-10', klein: '10-15', kuit: '12-15', scheen: '12-15', romp: '10-15' },
   kracht: { groot: '5-8', klein: '8-12', kuit: '8-12', scheen: '12-15', romp: '8-12' },
   lopen_bergen: { groot: '8-12', klein: '8-12', kuit: '12-20', scheen: '12-15', romp: '10-15' },
   fitheid: { groot: '8-12', klein: '8-12', kuit: '8-12', scheen: '8-12', romp: '8-12' },

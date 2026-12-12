@@ -19,7 +19,7 @@ import {
   DRAFT_MINUTES, DRAFT_WEEKS, draftPreview, draftWeekInput, keepAvailable, resolveLayout, type DraftContext, type DraftLayout, type KrachtblokDraft,
 } from './krachtblokDraft';
 import {
-  FOCUS_LEVEL_GROUPS, FOCUS_LEVELS, cleanFocusLevels, resolveStrengthSettings,
+  FOCUS_LEVEL_GROUPS, FOCUS_LEVELS, cleanFocusLevels, readStrengthAim, resolveStrengthSettings,
   type FocusLevel, type FocusLevelGroup, type FocusLevels, type StrengthAim, type StrengthSettings,
 } from './strengthSettings';
 import { layoutsFor, legHeavyRunDays, resolvedKinds, type BlockLayout, type RunDay } from './weekFromRules';
@@ -203,8 +203,8 @@ export function parseConcept(raw: string | null | undefined): WizardConcept | un
   const v = value as Record<string, unknown>;
   const d = v.draft as Record<string, unknown> | undefined;
   if (!d || typeof d !== 'object') return undefined;
-  const aim = d.aim;
-  if (aim !== 'uiterlijk' && aim !== 'kracht' && aim !== 'lopen_bergen' && aim !== 'fitheid') return undefined;
+  const aim = readStrengthAim(d.aim);
+  if (!aim) return undefined;
   if (typeof d.days !== 'number' || d.days < MIN_DAYS || d.days > MAX_DAYS || !Number.isInteger(d.days)) return undefined;
   if (!(DRAFT_MINUTES as readonly unknown[]).includes(d.minutes) || !(DRAFT_WEEKS as readonly unknown[]).includes(d.weeks)) return undefined;
   const layout = d.layout === 'keep' ? 'keep' : asBlockLayout(d.layout);
@@ -284,7 +284,7 @@ export function wizardContext(args: { model: StrengthSettings | undefined; runs:
 
 // --- stap 1: het doel ------------------------------------------------------
 
-export const AIM_BOTH_LINE = 'Wil je allebei? Kies Spiermassa. De zware grote oefeningen zitten er al in.';
+export const AIM_BOTH_LINE = 'Wil je allebei? Kies Hypertrofie. De zware grote oefeningen zitten er al in.';
 
 // --- stap 2: trainingen ----------------------------------------------------
 
@@ -475,7 +475,7 @@ export function placesView(draft: KrachtblokDraft, ctx: DraftContext): PlacesVie
     ? `${GROUP_LABEL[keepers[0]]} op Onderhouden maakt ruimte: je hebt nu ${word(places, 'plek', 'plekken')}.`
     : undefined;
   const preview = draftPreview(draft, ctx);
-  const aimLine = draft.aim === 'uiterlijk' && preview.lines.some((l) => l.sets >= 6 && l.sets < 10) ? TEN_SETS_LINE : undefined;
+  const aimLine = draft.aim === 'hypertrofie' && preview.lines.some((l) => l.sets >= 6 && l.sets < 10) ? TEN_SETS_LINE : undefined;
   return {
     places,
     used,

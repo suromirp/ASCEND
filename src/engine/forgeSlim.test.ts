@@ -217,8 +217,8 @@ describe('het programmapad (forgeSlotsFor, A4)', () => {
 
 describe('het richtdoel per doel', () => {
   const target = (aim: Parameters<typeof slimTargets>[0], m: MuscleGroup) => slimTargets(aim)[m];
-  it('uiterlijk is het advies: elke doelspier op groei', () => {
-    expect(slimTargets('uiterlijk')).toEqual(referenceTargets());
+  it('hypertrofie is het advies: elke doelspier op groei', () => {
+    expect(slimTargets('hypertrofie')).toEqual(referenceTargets());
     expect(slimBudgetFor({ model: SLIM, logs: [], date: DATE })!.targets).toEqual(referenceTargets());
   });
   it('kracht: elke doelspier op kracht', () => {
@@ -241,17 +241,17 @@ describe('het richtdoel per doel', () => {
     for (const m of ['rear_delts', 'biceps', 'triceps'] as const) expect(target('lopen_bergen', m)).toBe(4);
     // Nieuw: de romp 2.
     expect(target('lopen_bergen', 'core')).toBe(2);
-    expect(target('uiterlijk', 'core')).toBe(0);
+    expect(target('hypertrofie', 'core')).toBe(0);
     // I-304: bovenrug met voorrang, de bovenkant van onderhoud.
     expect(target('lopen_bergen', 'upper_back')).toBe(6);
     expect(target('lopen_bergen', 'tibialis')).toBe(2);
     expect(target('lopen_bergen', 'lower_back')).toBe(0);
-    expect(target('uiterlijk', 'tibialis')).toBe(0);
+    expect(target('hypertrofie', 'tibialis')).toBe(0);
   });
 });
 
 describe('de maxima uit het onderzoek', () => {
-  it('sterk voor de berg: benen en kuit 10, rug 15, schouders 9, borst en armen 6, romp en scheen 4; uiterlijk groei tot 20; meelifters 0', () => {
+  it('sterk voor de berg: benen en kuit 10, rug 15, schouders 9, borst en armen 6, romp en scheen 4; hypertrofie groei tot 20; meelifters 0', () => {
     const run = slimMaxima('lopen_bergen');
     for (const m of ['quadriceps', 'hamstrings', 'glutes', 'calves'] as const) expect(run[m]).toBe(10);
     // Was: alles 6. Nu brede rug en bovenrug 15, schouders opzij en achter 9; borst, biceps en triceps blijven 6.
@@ -261,11 +261,11 @@ describe('de maxima uit het onderzoek', () => {
     expect(run.core).toBe(4);
     expect(run.tibialis).toBe(4);
     expect(run.lower_back).toBe(0);
-    for (const m of TARGET_MUSCLES) expect(slimMaxima('uiterlijk')[m]).toBe(20);
-    expect(slimMaxima('uiterlijk').tibialis).toBe(0);
+    for (const m of TARGET_MUSCLES) expect(slimMaxima('hypertrofie')[m]).toBe(20);
+    expect(slimMaxima('hypertrofie').tibialis).toBe(0);
   });
   it('een doel komt nooit boven zijn maximum, ook niet met focus', () => {
-    for (const aim of ['uiterlijk', 'kracht', 'lopen_bergen', 'fitheid'] as const) {
+    for (const aim of ['hypertrofie', 'kracht', 'lopen_bergen', 'fitheid'] as const) {
       const t = slimTargets(aim, { focus: [...TARGET_MUSCLES, 'tibialis'] });
       const max = slimMaxima(aim);
       for (const m of TARGET_MUSCLES) expect(t[m], `${aim} ${m}`).toBeLessThanOrEqual(max[m]);
@@ -300,7 +300,7 @@ describe('focus uit forgePlan (F1)', () => {
     const zelfde = forgeShown({ ...base, template: upperA, settings, slim: start });
     expect(zelfde.capped.slots).toEqual(live.capped.slots);
   });
-  it('uiterlijk: focusspieren keer 1,5 (15), de rest houdt groei', () => {
+  it('hypertrofie: focusspieren keer 1,5 (15), de rest houdt groei', () => {
     const t = slimBudgetFor({ model: model('2026-12-01'), logs: [], date: DATE, week: { strategyId: 's1' } })!.targets;
     expect(t.glutes).toBe(15);
     expect(t.side_delts).toBe(15);
@@ -341,13 +341,13 @@ describe('K1: benen naar 6 bij drie of meer beenzware duurdagen', () => {
     const b = slimBudgetFor({ model: RUN, logs: [], date: DATE, week: { planned, templates, today: DATE } })!;
     expect(b.targets.quadriceps).toBe(8);
   });
-  it('geldt bij elk doel: uiterlijk zakt de benen van 10 naar 6', () => {
+  it('geldt bij elk doel: hypertrofie zakt de benen van 10 naar 6', () => {
     const planned = week(['tpl_hill_intervals', 'tpl_hills_descent', 'tpl_mountain_hike']);
     const b = slimBudgetFor({ model: SLIM, logs: [], date: DATE, week: { planned, templates, today: DATE } })!;
     expect(legsOf(b.targets)).toEqual([6, 6, 6, 10]);
   });
   it('focus op bil wint niet van K1', () => {
-    expect(slimTargets('uiterlijk', { focus: ['glutes'], legHeavyDays: 3 }).glutes).toBe(6);
+    expect(slimTargets('hypertrofie', { focus: ['glutes'], legHeavyDays: 3 }).glutes).toBe(6);
   });
 });
 
@@ -366,7 +366,7 @@ describe('Krachtblok-wizard: het doel per spier bij Slim en Vast (aimTargets)', 
   });
   const block = { days: 4, minutes: 60 };
   it('E1.5: dezelfde doelen bij Vast en Slim', () => {
-    for (const aim of ['uiterlijk', 'kracht', 'lopen_bergen', 'fitheid'] as const) {
+    for (const aim of ['hypertrofie', 'kracht', 'lopen_bergen', 'fitheid'] as const) {
       expect(aimTargets({ model: { forgeMode: 'vast', strengthAim: aim }, date: DATE }), aim).toEqual(aimTargets({ model: { forgeMode: 'slim', strengthAim: aim }, date: DATE }));
       expect(aimTargets({ model: { forgeMode: 'vast', strengthAim: aim }, date: DATE }), aim).toEqual(slimTargets(aim));
     }
@@ -382,7 +382,7 @@ describe('Krachtblok-wizard: het doel per spier bij Slim en Vast (aimTargets)', 
   });
   it('E1.15: een blok zonder niveaus geeft dezelfde getallen als voor de wijziging (focusTargets)', () => {
     const old: StrengthSettings = { forgeMode: 'slim', forgePlan: { s1: { focus: { muscles: ['glutes', 'side_delts'], from: '2026-12-01' } } } };
-    expect(aimTargets({ model: old, date: DATE, strategyId: 's1' })).toEqual(slimTargets('uiterlijk', { focus: ['glutes', 'side_delts'] }));
+    expect(aimTargets({ model: old, date: DATE, strategyId: 's1' })).toEqual(slimTargets('hypertrofie', { focus: ['glutes', 'side_delts'] }));
     expect(aimTargets({ model: old, date: DATE, strategyId: 's1' }).glutes).toBe(15);
     // Week per spier liet de oude focus altijd weg, en blijft dat doen.
     expect(aimTargets({ model: old, date: DATE, strategyId: 's1', oldFocus: false })).toEqual(referenceTargets());
@@ -400,16 +400,16 @@ describe('Krachtblok-wizard: het doel per spier bij Slim en Vast (aimTargets)', 
 });
 
 describe('Krachtblok-wizard E1.1: nieuwe labels, dezelfde opgeslagen waarden', () => {
-  it('een back-up met uiterlijk heet Spiermassa en houdt dezelfde doelen per spier', () => {
+  it('een oude back-up met uiterlijk heet nu Hypertrofie (spieropbouw) en houdt dezelfde doelen per spier', () => {
     const model = normalizeStrengthSettings({ forgeMode: 'slim', strengthAim: 'uiterlijk' });
-    expect(model?.strengthAim).toBe('uiterlijk');
-    expect(FORGE_CHOICES.krachtDoel.options.find((o) => o.value === model?.strengthAim)?.label).toBe('Spiermassa');
+    expect(model?.strengthAim).toBe('hypertrofie');
+    expect(FORGE_CHOICES.krachtDoel.options.find((o) => o.value === model?.strengthAim)?.label).toBe('Hypertrofie (spieropbouw)');
     expect(aimTargets({ model, date: '2026-12-09' })).toEqual(referenceTargets());
   });
 
   it('de vier labels horen bij de vier opgeslagen waarden', () => {
     expect(FORGE_CHOICES.krachtDoel.options.map((o) => [o.value, o.label])).toEqual([
-      ['uiterlijk', 'Spiermassa'],
+      ['hypertrofie', 'Hypertrofie (spieropbouw)'],
       ['kracht', 'Maximale kracht'],
       ['lopen_bergen', 'Sterk voor de berg'],
       ['fitheid', 'Algemene fitheid'],
@@ -466,9 +466,9 @@ describe('Krachtblok-wizard fase 2: één bron voor de week-invoer van aimTarget
   });
   it('voorbeeld 2 uit 3.7: Forge en Week per spier krijgen hetzelfde doel als de week uit de regel', () => {
     const levels = { rug: 'meer', borst: 'meer', armen: 'meer' } as const;
-    const model: StrengthSettings = { forgeMode: 'slim', strengthAim: 'uiterlijk', forgePlan: { s1: { focus: { muscles: ['lats'], from: '2026-12-01', levels } } } };
+    const model: StrengthSettings = { forgeMode: 'slim', strengthAim: 'hypertrofie', forgePlan: { s1: { focus: { muscles: ['lats'], from: '2026-12-01', levels } } } };
     for (const layout of ['auto', 'upper_lower'] as const) {
-      const fromRules = weekFromRules({ days: 4, minutes: 60, aim: 'uiterlijk', levels, layout }).targets;
+      const fromRules = weekFromRules({ days: 4, minutes: 60, aim: 'hypertrofie', levels, layout }).targets;
       expect(aimTargets({ model, date: DATE, strategyId: 's1', block: { days: 4, minutes: 60, layout } }), layout).toEqual(fromRules);
     }
     expect(aimTargets({ model, date: DATE, strategyId: 's1', block: { days: 4, minutes: 60 } }).chest).toBe(15);

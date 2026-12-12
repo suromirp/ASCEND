@@ -70,7 +70,7 @@ export type WarmupTimer = 'zelf' | 'vanzelf' | 'uit';
 export type ForgeMode = 'slim' | 'vast';
 // Waar krachttraining voor is (hetzelfde besluit, punt 1; docs/beslissingen/2026-12-05-krachtblok-wizard.md): het
 // bepaalt het richtdoel per spier, bij Slim en bij Vast.
-export type StrengthAim = 'uiterlijk' | 'kracht' | 'lopen_bergen' | 'fitheid';
+export type StrengthAim = 'hypertrofie' | 'kracht' | 'lopen_bergen' | 'fitheid';
 // Als het niet past: tijd gaat voor (het advies) of het minimum per spier gaat voor.
 export type ForgeWhenStuck = 'tijd' | 'minimum';
 // Het plan van één strategie (docs/visie forge zonder vast schema): nu alleen de focus, met de dag van kiezen.
@@ -728,13 +728,19 @@ const DUMBBELL_LOGS: DumbbellLog[] = ['auto', 'each', 'total'];
 const FATIGUE_MODES: FatigueMode[] = ['learned', 'fixed'];
 const STACK_WEIGHTS: StackWeights[] = ['learned', 'used_only', 'profile'];
 const FORGE_MODES: ForgeMode[] = ['slim', 'vast'];
-// De code-namen wijken af van de labels (Spiermassa, Maximale kracht, Sterk voor de berg, Algemene fitheid): hernoemen
-// zou elke oude back-up stil op het advies zetten, want een onbekende waarde valt weg.
-const STRENGTH_AIMS: StrengthAim[] = ['uiterlijk', 'kracht', 'lopen_bergen', 'fitheid'];
+// I-386 (2026-12-12): het doel `uiterlijk` heet `hypertrofie` (label Hypertrofie (spieropbouw)). Alleen de nieuwe waarde
+// wordt geschreven; de oude lees je nog: een back-up en een concept van voor deze stap geven hypertrofie. Een oudere
+// app-versie kent `hypertrofie` niet en valt op het advies terug, en dat was `uiterlijk`: hetzelfde doel. De andere
+// code-namen (kracht, lopen_bergen, fitheid) blijven, want een onbekende waarde valt weg.
+const STRENGTH_AIMS: StrengthAim[] = ['hypertrofie', 'kracht', 'lopen_bergen', 'fitheid'];
+export function readStrengthAim(v: unknown): StrengthAim | undefined {
+  if (v === 'uiterlijk') return 'hypertrofie';
+  return STRENGTH_AIMS.find((a) => a === v);
+}
 const FORGE_WHEN_STUCK: ForgeWhenStuck[] = ['tijd', 'minimum'];
 export const FORGE_WHEN_STUCK_ADVICE: ForgeWhenStuck = 'tijd';
 export const FORGE_MODE_ADVICE: ForgeMode = 'vast';
-export const STRENGTH_AIM_ADVICE: StrengthAim = 'uiterlijk';
+export const STRENGTH_AIM_ADVICE: StrengthAim = 'hypertrofie';
 export const FORGE_PLAN_LIMITS = { maxEntries: 20, maxIdLength: 60, maxMuscles: MUSCLE_GROUPS.length };
 export const BUDGET_CHANGE_LIMITS = { maxRows: 2000, maxReason: 200, maxSets: 40 };
 
@@ -1044,7 +1050,7 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   if (program) out.program = program;
   const forgeMode = FORGE_MODES.find((v) => v === raw.forgeMode);
   if (forgeMode) out.forgeMode = forgeMode;
-  const strengthAim = STRENGTH_AIMS.find((v) => v === raw.strengthAim);
+  const strengthAim = readStrengthAim(raw.strengthAim);
   if (strengthAim) out.strengthAim = strengthAim;
   const forgeWhenStuck = FORGE_WHEN_STUCK.find((v) => v === raw.forgeWhenStuck);
   if (forgeWhenStuck) out.forgeWhenStuck = forgeWhenStuck;
