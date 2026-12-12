@@ -59,7 +59,7 @@ export function TrainingGuideSheet({
     // Dezelfde week als Vandaag en Forge, zodat Slim hier hetzelfde telt (gedaan plus gepland).
     const sessionId = plannedSessionId ?? plannedSessions.find((s) => s.templateId === template.id && s.scheduledDate === dateIso)?.id;
     const week = { ...(sessionId ? { plannedSessionId: sessionId } : {}), planned: plannedSessions, templates, today: todayISO(), ...slimStrategy(activeStrengthStrategy(strengthProgramStrategies), templates, { program, date: dateIso }) };
-    return forgeShownCount({ template, date: dateIso, program, settings, logs: sessionLogs, mountainGoal, week });
+    return forgeShownCount({ template, date: dateIso, program, settings, logs: sessionLogs, row: plannedSessions.find((s) => s.id === sessionId), mountainGoal, week });
   }, [template, dateIso, plannedSessionId, program, settings, sessionLogs, trainingGoals, goalMilestones, plannedSessions, templates, strengthProgramStrategies]);
   const brief = template ? buildSessionBrief(template, dateIso, program, { templates, ...(exerciseCount !== undefined ? { exerciseCount } : {}) }) : undefined;
   // "Te zwaar?" are the guide's own when-to-ease-off sections; the rest is

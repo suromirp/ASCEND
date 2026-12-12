@@ -4,7 +4,7 @@
 
 import type { Program } from '../models/program';
 import type { AppSettings } from '../storage/database';
-import type { SessionLog, SessionTemplate, SessionVariant, ExercisePrescription } from '../models/training';
+import type { PlannedSession, SessionLog, SessionTemplate, SessionVariant, ExercisePrescription } from '../models/training';
 import { learnedMinutesPerSet } from './durationLearning';
 import { forgeSlotsFor } from './forgeSlots';
 import { capForTemplate, capSlots, resolveTimeCap, servesMountainMuscle, startLadderSlots, type TimeCapResult } from './forgeTimeCap';
@@ -32,6 +32,9 @@ export interface ForgeShownArgs {
   // Een budget dat de aanroeper al vastlegde (Forge bij de start van de training, zodat K1, de weekstand en de datum
   // tijdens de training niet meebewegen). Staat de sleutel er, ook als undefined (Vast), dan geldt alleen dat.
   slim?: SlimBudget;
+  // De rij zelf: een samenvoeging met Akkoord (I-382, `forgeAdd`) geeft de samengevoegde lijst. De sjablonen voor de
+  // gast komen uit `week.templates`.
+  row?: Pick<PlannedSession, 'forgeAdd'>;
 }
 
 export interface ForgeShown {
@@ -39,9 +42,15 @@ export interface ForgeShown {
   capped: TimeCapResult;
 }
 
+function rowOf(a: ForgeShownArgs) {
+  if (!a.row?.forgeAdd) return undefined;
+  const templates = a.week?.templates ?? [];
+  return { row: a.row, templateOf: (id: string) => templates.find((t) => t.id === id) };
+}
+
 export function forgeShown(a: ForgeShownArgs): ForgeShown {
   const { template, date, program, settings } = a;
-  const all = forgeSlotsFor(template, { ...settings.strengthModel, ...('stepSwaps' in a ? { stepSwaps: a.stepSwaps } : {}), ...('added' in a ? { addedExercises: a.added } : {}) }, date);
+  const all = forgeSlotsFor(template, { ...settings.strengthModel, ...('stepSwaps' in a ? { stepSwaps: a.stepSwaps } : {}), ...('added' in a ? { addedExercises: a.added } : {}) }, date, rowOf(a));
   const estimate = settings.sessionDurationEstimates?.[template.id];
   // Terugval zonder genoeg logs: de verwachte duur van het sjabloon (of je eigen schatting).
   const fullMinutes = estimate && estimate > 0 ? estimate : template.durationVariants.full;
