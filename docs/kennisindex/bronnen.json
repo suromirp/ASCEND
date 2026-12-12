@@ -6157,6 +6157,13 @@
    ],
    "kern": "Werkwijze 12 december: squashes bundelen (één proefmerge en één kaart:vergelijk per twee of drie groene takken, aparte Sonnet-squashsessie), een script voor de vaste botsingen in gegenereerde bestanden (I-397), de coördinator wisselt zelf bij 200k via de hoofdchat; de hoofdchat mag werkwijzeverbeteringen van dit soort voortaan zonder toestemming doorvoeren, binnen CLAUDE.md.",
    "stand": "geldt"
+  },
+  "docs/onderzoek/i397-uitslag.md": {
+   "onderwerpen": [
+    "werkwijze"
+   ],
+   "kern": "Script voor de vaste botsingen bij een squash (I-397): npm run squash:botsingen lost bronnen.json (beide kanten), de kennisindexbestanden en instellingen-foto.json op tijdens een lopende merge en meldt de rest.",
+   "stand": "achtergrond"
   }
  }
 }
