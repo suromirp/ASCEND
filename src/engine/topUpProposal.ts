@@ -84,8 +84,9 @@ export function topUpNoteFor(
   s: Pick<PlannedSession, 'forgeAdd'>,
   logged: ReadonlySet<string | undefined>,
   merged: ReadonlySet<string>,
+  caughtUp?: Pick<ReadonlySet<string>, 'has'>,
 ): string | undefined {
   const add = s.forgeAdd;
-  if (add?.kind !== 'topup' || add.from.some((id) => logged.has(id) || merged.has(id))) return undefined;
+  if (add?.kind !== 'topup' || add.from.some((id) => logged.has(id) || merged.has(id) || caughtUp?.has(id))) return undefined;
   return `+${setsWord(topUpSetsOf(add))} bijgevuld`;
 }

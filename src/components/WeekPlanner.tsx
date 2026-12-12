@@ -425,7 +425,7 @@ export function WeekPlanner({
     // Samenvoegen (I-382): op de gast waar hij in opging, op de gastheer welke lifts hij meeneemt.
     const catchNote = catchUpNoteFor(s) ?? (ingehaald && s.status === 'skipped' ? caughtUpNoteFor(ingehaald) : undefined) ?? mergeNoteFor(s, plannedSessions, merged, (id) => templateById.get(id)?.name)
       // Bijvullen (I-387): hoeveel sets de ontvangende training erbij kreeg.
-      ?? topUpNoteFor(s, loggedIds, merged);
+      ?? topUpNoteFor(s, loggedIds, merged, caughtUp);
     return (
       <SessionRow
         key={s.id}

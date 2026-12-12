@@ -11,7 +11,8 @@ import { resolveStrengthSettings, type StrengthSettings } from './strengthSettin
 import { topUpAdvice, topUpItems, topUpNoteFor, topUpText } from './topUpProposal';
 import { sessionValue } from './muscleBudget';
 import { catchUpEligibility, catchUpPause, qualifiesForCatchUp } from './catchUp';
-import { toppedUpIds } from './sessionMerge';
+import { caughtUpFromIds, toppedUpIds } from './sessionMerge';
+import { reentryCatchUp } from './reentry';
 
 // I-387: bijvullen. Week van maandag 9 november, vandaag woensdag 11. Ma Bovenlichaam A gemist, do Benen A, vr
 // Bovenlichaam B.
@@ -231,5 +232,42 @@ describe('tijdsgrens en dezelfde dag (Warden Moet 3, Mag)', () => {
     const twin = ps('ua3', 'tpl_upper_a', d(4), { order: 1 });
     const p = planTopUp(missed, upperB, ctx({ sessions: [missed, legs, upperB, twin] }));
     expect(typeof p === 'string' || !p.muscles.some((m) => m.muscle === 'side_delts')).toBe(true);
+  });
+});
+
+describe('Warden herhaling: elke weg terug sluit een bijgevulde training uit', () => {
+  const topup = (from: string) => ({ kind: 'topup' as const, proposalId: 'p1', at: 'x', from: [from], add: [{ exerciseId: 'face-pull', sets: 2 }] });
+
+  it('de instap na een pauze (reentryCatchUp) zet een bijgevulde training niet terug; zonder bijvullen wel', () => {
+    const gone = ps('ub', 'tpl_upper_b', d(1));
+    const host = ps('ua2', 'tpl_upper_a', d(6));
+    const input = (filled: boolean) => ({
+      week: { from: d(4), until: d(10), factor: 0.7 },
+      pauseFrom: d(0),
+      today: d(4),
+      plannedSessions: filled ? [gone, { ...host, forgeAdd: topup('ub') }] : [gone, host],
+      logs: [],
+      templates,
+    });
+    expect(reentryCatchUp(input(false))?.sessionId).toBe('ub');
+    expect(reentryCatchUp(input(true))?.sessionId).not.toBe('ub');
+  });
+
+  it('ingehaald na een vervallen bijvulling en de ontvanger terug: het bijvullen geldt niet meer', () => {
+    const host = { ...upperB, forgeAdd: topup('ua') };
+    const caught = ps('ua-in', 'tpl_upper_a', d(5), { catchUp: { fromId: 'ua', fromDate: d(0) } });
+    const skippedMissed = { ...missed, status: 'skipped' as const };
+    expect(toppedUpIds([skippedMissed, host, caught], new Set(), d(2)).size).toBe(0);
+    const t = byId.get('tpl_upper_b')!;
+    const own = forgeSlotsFor(t, undefined, upperB.scheduledDate);
+    expect(setsOf(forgeSlotsFor(t, undefined, upperB.scheduledDate, { row: host, caughtUp: caughtUpFromIds([caught]) }))).toBe(setsOf(own));
+    expect(topUpNoteFor(host, new Set(), new Set(), caughtUpFromIds([caught]))).toBeUndefined();
+  });
+
+  it('samenvoegen en opnieuw bijvullen alleen dicht zolang het bijvullen geldt', () => {
+    const host = { ...upperB, forgeAdd: topup('ua') };
+    const mctx = (h: PlannedSession, today = d(2)): MergeContext => ({ sessions: [missed, legs, h], templates, logs: [], model: undefined, timeCap: { strength: 0, legs: 0 }, today });
+    expect(planMerge(missed, legs, mctx(host))).toBe('al_bijgevuld');
+    expect(planMerge(missed, legs, mctx({ ...host, status: 'skipped' }))).not.toBe('al_bijgevuld');
   });
 });

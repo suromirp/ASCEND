@@ -68,7 +68,9 @@ export function missedAdvice(inputs: AdviceInputs, templateById: Map<string, Ses
       // Een training die nog loopt (een concept in Forge) is niet gemist (engine/sessionStatus.ts#isDraftOpen).
       && !isDraftOpen(s, inputs.openDraft, inputs.asOf)
       // Een samengevoegde gast haal je niet in: hij ging al mee in een andere training (I-382, engine/sessionMerge.ts).
-      && !merged.has(s.id),
+      && !merged.has(s.id)
+      // Bijgevuld in een latere training (I-387): de sets komen al terug, dus geen ruis "gemist, vervalt".
+      && !toppedUp.has(s.id),
   );
   // One advice for everything missed, not one each (production feedback:
   // a stack of "gemist" cards). Only a key session (engine/keySession.ts:
@@ -93,7 +95,7 @@ export function missedAdvice(inputs: AdviceInputs, templateById: Map<string, Ses
   // At most one catch-up per proposal: the missed key session of the best tier (engine/keySession.ts).
   // Two catch-ups could land on one day, or two hard runs on days next to each other.
   const chosen = weekKeySession(
-    missed.filter((m) => isKeySession(m.template, inputs.keyFocus) && isTemplatePlannable(m.template, inputs.enabledSports) && !toppedUp.has(m.s.id)).map((m) => m.s),
+    missed.filter((m) => isKeySession(m.template, inputs.keyFocus) && isTemplatePlannable(m.template, inputs.enabledSports)).map((m) => m.s),
     templateById, inputs.keyFocus, inputs.program,
   );
   const otherKeys: string[] = [];

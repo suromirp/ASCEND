@@ -25,7 +25,7 @@ import { FILL_SLOT_PREFIX, fillByBudget, sessionValue, TARGET_MUSCLES, VOLUME_PR
 import { muscleVolumeOfLog } from './muscleVolume';
 import { prescribedSets, setsOf } from './prescribedSets';
 import { RACE_GUARD_DAYS, raceDatesOf } from './raceWindow';
-import { mergedGuestIds } from './sessionMerge';
+import { caughtUpFromIds, mergedGuestIds, toppedUpIds } from './sessionMerge';
 import { resolveEffectiveStressProfile } from './stressProfile';
 import { resolveStrengthSettings, TOP_UP_ABOVE_SHARE } from './strengthSettings';
 import { isGymStrengthTemplate } from './templateRoles';
@@ -112,7 +112,7 @@ function dayValue(date: string, skip: ReadonlySet<string>, ctx: TopUpContext): B
     const t = byId.get(s.templateId);
     if (s.scheduledDate !== date || skip.has(s.id) || !t || t.type !== 'strength' || !isOpenRow(s) || logged.has(s.id) || merged.has(s.id)) continue;
     // Met de rij: een samengevoegde of bijgevulde buurdag telt met wat Forge daar toont.
-    const v = sessionValue(forgeSlotsFor(t, ctx.settings.strengthModel, date, { row: s, templateOf: (id) => byId.get(id), merged, logged }));
+    const v = sessionValue(forgeSlotsFor(t, ctx.settings.strengthModel, date, { row: s, templateOf: (id) => byId.get(id), merged, logged, caughtUp: caughtUpFromIds(ctx.sessions) }));
     for (const m of MUSCLE_GROUPS) out[m] += v[m];
   }
   return out;
@@ -137,7 +137,8 @@ export function topUpRefusal(missed: PlannedSession, ctx: TopUpContext): TopUpRe
   const t = templateMap(ctx).get(missed.templateId);
   if (!t || !isGymStrengthTemplate(t)) return 'geen_kracht';
   if (missed.mergedInto !== undefined || mergedGuestIds(ctx.sessions, new Set(ctx.logs.map((l) => l.plannedSessionId)), ctx.today).has(missed.id)) return 'al_samengevoegd';
-  if (ctx.sessions.some((r) => r.forgeAdd?.kind === 'topup' && r.forgeAdd.from.includes(missed.id))) return 'al_bijgevuld';
+  // Alleen zolang het bijvullen geldt: vervalt het (ontvanger overgeslagen of voorbij zonder log), dan mag het opnieuw.
+  if (toppedUpIds(ctx.sessions, new Set(ctx.logs.map((l) => l.plannedSessionId)), ctx.today).has(missed.id)) return 'al_bijgevuld';
   return null;
 }
 

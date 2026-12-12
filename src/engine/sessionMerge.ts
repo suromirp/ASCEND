@@ -101,13 +101,26 @@ export const topUpSetsOf = (add: Pick<ForgeAdd, 'add'>): number => add.add.reduc
 // De gemiste rijen waarvan de sets nu bijgevuld zijn (I-387): een ontvanger met een geldige `forgeAdd` soort topup die
 // niet overgeslagen is en gedaan is of nog komt. Zo'n rij haal je niet ook nog in (catchUp.ts, `pause.toppedUp`): dan
 // telde hij dubbel. Ligt de ontvanger voorbij zonder log, dan vervalt het bijvullen en mag inhalen weer.
-export function toppedUpIds(sessions: readonly MergeRow[], loggedIds: ReadonlySet<string | undefined>, today: string): ReadonlySet<string> {
+export function toppedUpIds(sessions: readonly (MergeRow & Partial<Pick<PlannedSession, 'catchUp'>>)[], loggedIds: ReadonlySet<string | undefined>, today: string): ReadonlySet<string> {
   const out = new Set<string>();
+  const caught = caughtUpFromIds(sessions);
   for (const r of sessions) {
     const add = r.forgeAdd;
     if (add?.kind !== 'topup' || !validForgeAdd(add) || r.status === 'skipped') continue;
     if (!loggedIds.has(r.id) && r.scheduledDate < today) continue;
-    for (const id of add.from) if (!loggedIds.has(id)) out.add(id);
+    for (const id of add.from) if (!loggedIds.has(id) && !caught.has(id)) out.add(id);
+  }
+  return out;
+}
+
+// De gemiste rijen die ingehaald zijn: een inhaalrij (catchUp.fromId) die niet overgeslagen is. Dezelfde regel als
+// engine/catchUp.ts#caughtUpMap, hier zonder die import (catchUp.ts leest sessionMerge.ts). Een bijvulling voor zo'n
+// rij vervalt: de training komt toch (Warden, randgeval na Toch doen).
+export function caughtUpFromIds(sessions: readonly (Pick<PlannedSession, 'status'> & Partial<Pick<PlannedSession, 'catchUp'>>)[]): ReadonlySet<string> {
+  const out = new Set<string>();
+  for (const s of sessions) {
+    const from = s.catchUp?.fromId;
+    if (s.status !== 'skipped' && typeof from === 'string' && from.length > 0 && typeof s.catchUp?.fromDate === 'string') out.add(from);
   }
   return out;
 }

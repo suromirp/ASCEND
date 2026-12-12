@@ -3,7 +3,7 @@
 // dezelfde telling als muscleVolumeForWeek (muscleVolumeOfLog), gepland per training uit forgeSlotsFor en
 // sessionValue (nooit rechtstreeks uit template.exercises), andere sport uit geplande en gelogde sessies.
 
-import { mergedGuestIds } from '../../engine/sessionMerge';
+import { caughtUpFromIds, mergedGuestIds } from '../../engine/sessionMerge';
 import { useMemo } from 'react';
 import { forgeSlotsFor } from '../../engine/forgeSlots';
 import { otherOfLog, otherOfTemplate } from '../../engine/legLoad';
@@ -80,7 +80,7 @@ export function weekDaysFor(args: {
       // In een lichte week dezelfde sets als Forge geeft (engine/lightWeek.ts#lightSlot).
       const light = lightPlanOn(args.strengthModel, s.scheduledDate);
       // Een gastheer met een samenvoeging (I-382) telt met zijn samengevoegde lijst, net als Forge.
-      const base = forgeSlotsFor(template, args.strengthModel, s.scheduledDate, { row: s, templateOf: (id) => templateById.get(id), merged, logged: loggedPlanned });
+      const base = forgeSlotsFor(template, args.strengthModel, s.scheduledDate, { row: s, templateOf: (id) => templateById.get(id), merged, logged: loggedPlanned, caughtUp: caughtUpFromIds(args.planned) });
       const ramp = args.rampOn?.(s.scheduledDate);
       // Tijdens de opbouw dezelfde sets als Forge (engine/strengthRamp.ts#rampSlot).
       const slots = light ? base.map((slot) => lightSlot(slot, light.setsFactor)) : ramp ? base.map((slot) => rampSlot(slot, ramp)) : base;
