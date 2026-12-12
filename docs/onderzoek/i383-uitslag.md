@@ -26,4 +26,18 @@ Datum: 2026-12-12. Tak `claude/i383-apparaten`, gestart op `claude/i384-zwaarder
 
 ## Controles
 
-Zie onderaan, bijgewerkt na de laatste merge.
+Na de merge van `origin/main` (I-384 als squash op main, commit 7c7a202):
+
+- `npx tsc -p tsconfig.app.json --noEmit`: groen.
+- `npm run lint`: groen (één oude waarschuwing in `LegFatigueCard.tsx`, niet van deze tak).
+- `npx vitest run`: groen (de commit-hook draaide de hele ronde op de gemergde stand; eerder 14831 tests, 1015 bestanden).
+- `npm run build`: groen.
+- `npm run kaart:vergelijk` (voor de merge, 1006 s): één verschil, verklaard: het blad Je sportschool heeft de rij "Marge in een andere sportschool, 10 procent". Kaartbestand met de hand bijgewerkt (drie regels, precies de gemelde). Invarianten: geen schendingen. Na de merge niet opnieuw gedraaid (17 minuten); de merge raakte geen schermen van deze tak.
+- `npm run kennisindex:vergelijk`: Geen verschil met docs/kennisindex/.
+- Lookout (eigen doorloop met de kit, nagemaakte stand met twee sportscholen en Forge-logs in de oude): 360, 390 en 412 px groen. Sportschool bovenaan met Wisselen, de regel "Schatting uit Oude sportschool, 10 procent lichter. Set 1 is een meetset..." en "meetset" bij set 1 van de lat pulldown (55 kg in de oude, 45 kg voorgesteld), het blad Sportschool, wisselen naar de oude sportschool rekent opnieuw en de regel verdwijnt. Geen overloop, geen tikdoel onder 44 px, geen tekst onder 12 px, geen consolefouten. Afdrukken alleen in de scratchpad.
+
+## Niet gecontroleerd
+
+- Het blad Eigen gewicht en laden in een echte browser (geen schijvenmachine in de nagemaakte stand).
+- Omrekenen met een verhouding in de app zelf (alleen in de engine-tests).
+- Warden: nog niet gedaan; nodig (engine en opslag).
