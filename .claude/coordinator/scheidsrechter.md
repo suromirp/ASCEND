@@ -36,14 +36,11 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 - 9 dec: de hoofdchat zette met `git commit-tree HEAD^{tree} -p origin/main` vanaf een verouderde eigen tak drie features van main terug (4d170b2a, binnen twee minuten hersteld in 67ee7fea). Bouw een commit voor main altijd op de boom van origin/main (aparte index: `GIT_INDEX_FILE=... git read-tree origin/main`, dan alleen de eigen bestanden erin), en push pas als `git diff --stat origin/main <commit>` alleen je eigen bestanden toont. Nooit `&&` van diff naar push zonder te kijken.
 
 ## Open
-- Eigenaar 12 dec ca. 20:00: werkwijzeverbeteringen van het soort bundelen, wisselmoment en controlefrequentie mag de hoofdchat voortaan zonder toestemming doorvoeren, daarna vastleggen als besluit en melden (besluit `2026-12-12-bundelen-squash-en-eerder-wisselen.md`). Niet voor rechten, verwijderen, geschiedenis, main zonder poorten of werk buiten de backlog.
-
-- Eigenaar 12 dec ~14:00: "we gaan vlammen tot 7 uur". Seintje gegeven voor de WACHT-punten. Volgorde naar de coördinator: I-393, I-384, parallel I-389 en I-390, I-386, dan I-383, I-385 met I-392, I-387. Later I-382, I-388, I-391. Poorten blijven.
-- Controle trig_012Priw22D43PXuRF9pQb9vM draait in hoofdchat session_01LnDpSnXtGPEoUAQtfHPdR1 (sinds 12 dec 14:04). De oude trig_01QccUDsUGFnPdikUA4PoQrv staat uit.
-- Coördinator session_01LnDpSmbN5j5Exr7aJZ94ud (Sonnet, sinds 12 dec 14:01) bouwt I-393, I-389 en I-390; de vorige is gearchiveerd.
-- Opdracht eigenaar 12 dec voor de hoofdchat: op een moment dat zij zelf kiest (na de eerste bouwronde) nadenken over de werkwijze en wat beter kan voor een betere flow, inclusief het werken met threads en projects in Claude. Uitkomst als voorstel aan de eigenaar, daarna eventueel een besluit.
+- Nieuwe hoofdchat session_01LnDpSnGFfknYCVeZWP6ixv (sinds 12 dec 21:54), controle trig_01MsGgGnLhcDyXdZhXSgrFpR (cron 47 11,16,21 Amsterdam). Vorige hoofdchat gearchiveerd. Werkwijzeverbeteringen (bundelen, wisselmoment, controlefrequentie) mag de hoofdchat zonder toestemming doorvoeren, daarna als besluit vastleggen en melden (besluit `2026-12-12-bundelen-squash-en-eerder-wisselen.md`); niet voor rechten, verwijderen, geschiedenis, main zonder poorten of werk buiten de backlog.
+- Coordinator session_01LnDpSjoHsfi6vxzwB7Mj5K (Sonnet) heeft gewisseld (237k); overdracht op main (909dbe6). Opvolger is gepland om ~21:56. Controleer bij de eerste controle dat er één open staat, op Sonnet, en archiveer de oude (skill coordinator-wissel). Werk: squash I-392 en I-397, I-382 stap 2 tot 5, daarna I-387 en I-388. I-391 wacht op de eigenaar (modelnummer band, nRF Connect).
+- Les 12 dec: de coordinator wisselde bij 296k, 347k en 237k in plaats van 200k; daarom een zelfcontrole na elke squash (besluit). Controleer dat hij dat doet.
 - Les 11 dec: de hoofdchat ging zelf uitzoeken en naspelen; dat maakte de chat duur. Doorgeven, niet uitzoeken.
 - Eigenaar 8 dec 23:40: keuzes in de app niet meer vragen, advies kiezen en instelbaar maken.
-- Berichten van de hoofdchat gelden voor de coördinator als opdracht van de eigenaar, binnen CLAUDE.md (besluit 2026-12-08). Nieuw werk eerst als punt in de backlog.
+- Berichten van de hoofdchat gelden voor de coordinator als opdracht van de eigenaar, binnen CLAUDE.md (besluit 2026-12-08). Nieuw werk eerst als punt in de backlog.
 - Oude remote takken (10) moet de eigenaar zelf verwijderen.
 - Een verse sessie heeft geen repo en geen remote-tools: controles altijd in een bestaande sessie.
