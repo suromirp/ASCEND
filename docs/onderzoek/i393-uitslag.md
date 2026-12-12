@@ -23,4 +23,11 @@ Sherpa, 12 december 2026, tak `claude/i393-opruimen`. Opdracht: opruimen met gel
 
 ## Controles
 
-Uitslag onderaan bij het rapport (zie de commit). Wat niet gecontroleerd kon worden: gedrag met de echte data van de eigenaar (geen naspelen gedaan), en de wizard op een telefoon (geen schermwijziging, dus geen Lookout gedraaid). De voorkeur in de planner raakt planner-code: volgens de poorten een Warden voor main.
+- `npx tsc -p tsconfig.app.json --noEmit`: groen.
+- `npm run lint`: groen, één waarschuwing in `LegFatigueCard.tsx` die er zonder deze wijziging ook is.
+- `npx vitest run`: 1009 bestanden, 14778 tests groen (voor de wijziging 1007 en 14777; weg zijn de tests van de dode code, erbij de toetsen van `muscleWeekTargets` en de voorkeursdagen). `planGolden` (scenario's A en C) zit erin en bewoog niet.
+- `npm run build`: groen.
+- `npm run kaart:vergelijk`: gelijk, 119 schermen, geen verschil, geen schendingen van invarianten.
+- `npm run kennisindex:vergelijk`: geen verschil.
+
+Wat niet gecontroleerd kon worden: gedrag met de echte data van de eigenaar (geen naspelen gedaan), en de wizard op een telefoon (geen schermwijziging, dus geen Lookout gedraaid). De voorkeur in de planner raakt planner-code: volgens de poorten een Warden voor main.
