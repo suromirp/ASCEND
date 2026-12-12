@@ -8,7 +8,7 @@
 // De rekening is die van het model zelf: de kracht uit de set die je deed
 // (estimateSet, herhalingen plus RIR), voor elke volgende set minder door
 // vermoeidheid (de daling van de oefening, anders FATIGUE_PER_SET van 3%, tenzij de werksets gelijk staan), en het zwaarste
-// gewicht van je sportschoolprofiel (candidatesFor, met de gewichten die je echt
+// gewicht van je sportschoolprofiel (gymCandidates, met de gewichten die je echt
 // gebruikte) waarbij de verwachte herhalingen de onderkant nog halen. Een gewicht
 // dat ver boven het bereik uitkomt (de stap van het toestel is te grof) wordt nooit
 // voorgesteld: liever geen voorstel dan een set van 21 herhalingen.
@@ -17,10 +17,10 @@ import type { Exercise } from '../models/exercise';
 import { exerciseOf, MAX_ROW_REPS, workAims, type WorkoutExercise, type WorkoutRow } from './forgeWorkout';
 import { hasStack } from './machineWeights';
 import { REPS_ROOM } from './prescriptionCheck';
-import { DEFAULT_RIR, estimateSet, expectedReps, FATIGUE_PER_SET, fatigueFactor, formatWeight } from './strengthModel';
+import { DEFAULT_RIR, estimateSet, expectedReps, FATIGUE_PER_SET, fatigueFactor, formatWeight, heaviestReaching } from './strengthModel';
 import type { GymProfile, StackWeights, WorkSetsMode } from './strengthSettings';
 import { formatNumberNL } from '../utils/number';
-import { candidatesFor, loadFromExternal, profileFor, type Candidate } from './strengthWeights';
+import { gymCandidates, loadFromExternal, type Candidate } from './strengthWeights';
 
 export interface AdjustContext {
   bodyKg?: number;
@@ -57,30 +57,53 @@ export function tooHeavy(row: WorkoutRow): boolean {
   return row.reps + row.rir < t.repsLow + t.rir;
 }
 
-// Het voorstel na het afvinken van `rowId`, of niets.
-export function suggestLighter(ex: WorkoutExercise, rowId: string, ctx: AdjustContext): Adjustment | undefined {
-  if (ex.timed) return undefined;
+// De gewichten voor de open sets van deze oefening na een afgevinkte set (I-393: één bouwer voor Lichter, de
+// meldingen en "Forge rekent mee"). Begint bij het gewicht dat je echt gebruikte, ook als het toestel het nog niet kent.
+export function rowCandidates(ex: WorkoutExercise, ctx: Pick<AdjustContext, 'profile' | 'bodyKg' | 'usedKg' | 'stackWeights'>, lastExternalKg: number, doneKg: number | undefined): Candidate[] | undefined {
+  return gymCandidates(exerciseOf(ex), ctx.profile, { bodyKg: ctx.bodyKg, lastExternalKg, usedKg: [...(ex.usedKg ?? []), ...(ctx.usedKg ?? []), ...(doneKg !== undefined ? [doneKg] : [])], stackWeights: ctx.stackWeights, dumbbellTotal: ex.dumbbellTotal });
+}
+
+// De stand na een te zware afgevinkte set, voor Lichter, de melding dat geen gewicht past en de te grote stap (I-393:
+// één rekening in plaats van drie). De kracht uit die set (estimateSet), de gewichten van het toestel en per open set
+// de kracht na vermoeidheid. Undefined als de set niet te zwaar was of de kracht niet te schatten is.
+interface RowStand {
+  index: number;
+  exercise: Exercise | undefined;
+  candidates: Candidate[];
+  workIds: string[];
+  // De kracht voor open werkset `r`, met de daling per set (niet bij Gelijke sets).
+  strengthAt: (r: WorkoutRow) => number;
+}
+
+function rowStand(ex: WorkoutExercise, rowId: string, ctx: AdjustContext): RowStand | undefined {
   const index = ex.rows.findIndex((r) => r.id === rowId);
   const row = ex.rows[index];
   if (!row || !tooHeavy(row) || row.weightKg === undefined) return undefined;
   const exercise = exerciseOf(ex);
   const est = estimateSet({ reps: row.reps!, weightKg: row.weightKg, rir: row.rir, kind: 'work', ...(row.band ? { band: row.band } : {}) }, { exercise, bodyKg: ctx.bodyKg, maxToFailure: ctx.maxToFailure, dumbbellTotal: ex.dumbbellTotal });
   if (!est) return undefined;
-  // Begin bij het gewicht dat je echt gebruikte, ook als het toestel het nog niet kent.
-  const candidates = candidatesFor(exercise, profileFor(ctx.profile, ex.dumbbellTotal), { bodyKg: ctx.bodyKg, lastExternalKg: row.weightKg, usedKg: [...(ex.usedKg ?? []), ...(ctx.usedKg ?? []), row.weightKg], stackWeights: ctx.stackWeights, dumbbellTotal: ex.dumbbellTotal });
+  const candidates = rowCandidates(ex, ctx, row.weightKg, row.weightKg);
   if (!candidates) return undefined;
   const fatigue = ex.fatiguePerSet ?? ctx.fatiguePerSet ?? FATIGUE_PER_SET;
-  const items: AdjustItem[] = [];
   const workIds = ex.rows.filter((r) => r.kind === 'work').map((r) => r.id);
   const fromWork = workIds.indexOf(rowId);
   const aims = workAims(ex);
-  for (const r of ex.rows.slice(index + 1)) {
+  const strengthAt = (r: WorkoutRow) => (ctx.workSets === 'equal' ? est.strengthKg : est.strengthKg * fatigueFactor(aims, fromWork, workIds.indexOf(r.id), fatigue, ex.fatigueAfterHard));
+  return { index, exercise, candidates, workIds, strengthAt };
+}
+
+// Het voorstel na het afvinken van `rowId`, of niets.
+export function suggestLighter(ex: WorkoutExercise, rowId: string, ctx: AdjustContext): Adjustment | undefined {
+  if (ex.timed) return undefined;
+  const st = rowStand(ex, rowId, ctx);
+  if (!st) return undefined;
+  const items: AdjustItem[] = [];
+  for (const r of ex.rows.slice(st.index + 1)) {
     if (r.kind !== 'work' || r.done || r.edited || r.weightKg === undefined) continue;
-    const strength = ctx.workSets === 'equal' ? est.strengthKg : est.strengthKg * fatigueFactor(aims, fromWork, workIds.indexOf(r.id), fatigue, ex.fatigueAfterHard);
     const rir = r.target.rir ?? DEFAULT_RIR;
-    const now = loadFromExternal(exercise, r.weightKg, ctx.bodyKg, ex.dumbbellTotal);
+    const now = loadFromExternal(st.exercise, r.weightKg, ctx.bodyKg, ex.dumbbellTotal);
     if (now === undefined) continue;
-    const c = lighterPick(strength, candidates, r.target, rir, now);
+    const c = lighterPick(st.strengthAt(r), st.candidates, r.target, rir, now);
     if (c) items.push({ rowId: r.id, weightKg: c.externalKg });
   }
   return items.length > 0 ? { fromRowId: rowId, items } : undefined;
@@ -93,13 +116,7 @@ export function suggestLighter(ex: WorkoutExercise, rowId: string, ctx: AdjustCo
 export const OPEN_ROOM = 5;
 
 export function lighterPick(strength: number, candidates: Candidate[], target: WorkoutRow['target'], rir: number, nowLoad: number): Candidate | undefined {
-  let pick = -1;
-  for (let j = candidates.length - 1; j >= 0; j--) {
-    if (expectedReps(strength, candidates[j].loadKg, rir) >= target.repsLow) {
-      pick = j;
-      break;
-    }
-  }
+  const pick = heaviestReaching(candidates, strength, rir, target.repsLow);
   if (pick < 0) return undefined;
   const c = candidates[pick];
   if (c.loadKg >= nowLoad - 1e-9) return undefined;
@@ -132,28 +149,17 @@ export interface NoFit {
 // ASCEND niet of er lichtere gewichten zijn; de regel vraagt of je ze invult.
 export function suggestOwnWeights(ex: WorkoutExercise, rowId: string, ctx: AdjustContext): NoFit | undefined {
   if (ex.timed) return undefined;
-  const exercise = exerciseOf(ex);
-  if (!hasStack(exercise)) return undefined;
-  const index = ex.rows.findIndex((r) => r.id === rowId);
-  const row = ex.rows[index];
-  if (!row || !tooHeavy(row) || row.weightKg === undefined) return undefined;
-  const est = estimateSet({ reps: row.reps!, weightKg: row.weightKg, rir: row.rir, kind: 'work', ...(row.band ? { band: row.band } : {}) }, { exercise, bodyKg: ctx.bodyKg, maxToFailure: ctx.maxToFailure, dumbbellTotal: ex.dumbbellTotal });
-  if (!est) return undefined;
-  const candidates = candidatesFor(exercise, profileFor(ctx.profile, ex.dumbbellTotal), { bodyKg: ctx.bodyKg, lastExternalKg: row.weightKg, usedKg: [...(ex.usedKg ?? []), ...(ctx.usedKg ?? []), row.weightKg], stackWeights: ctx.stackWeights, dumbbellTotal: ex.dumbbellTotal });
-  if (!candidates) return undefined;
-  const lightest = candidates[0].loadKg;
-  const lightestKg = candidates[0].externalKg;
-  // Dezelfde daling per set als het bijsturen (suggestLighter), zodat beide hetzelfde beslissen.
-  const fatigue = ex.fatiguePerSet ?? ctx.fatiguePerSet ?? FATIGUE_PER_SET;
-  const workIds = ex.rows.filter((r) => r.kind === 'work').map((r) => r.id);
-  const fromWork = workIds.indexOf(rowId);
-  const aims = workAims(ex);
-  for (const r of ex.rows.slice(index + 1)) {
+  if (!hasStack(exerciseOf(ex))) return undefined;
+  // Dezelfde stand en daling per set als het bijsturen (suggestLighter), zodat beide hetzelfde beslissen.
+  const st = rowStand(ex, rowId, ctx);
+  if (!st) return undefined;
+  const lightest = st.candidates[0].loadKg;
+  const lightestKg = st.candidates[0].externalKg;
+  for (const r of ex.rows.slice(st.index + 1)) {
     if (r.kind !== 'work' || r.done || r.edited || r.weightKg === undefined) continue;
-    const strength = ctx.workSets === 'equal' ? est.strengthKg : est.strengthKg * fatigueFactor(aims, fromWork, workIds.indexOf(r.id), fatigue, ex.fatigueAfterHard);
     const rir = r.target.rir ?? DEFAULT_RIR;
-    const reps = expectedReps(strength, lightest, rir);
-    if (reps < r.target.repsLow) return { fromRowId: rowId, repsLow: r.target.repsLow, repsHigh: r.target.repsHigh, lightestKg, expectedReps: Math.max(0, reps), rowId: r.id, setNo: workIds.indexOf(r.id) + 1, weightKg: r.weightKg };
+    const reps = expectedReps(st.strengthAt(r), lightest, rir);
+    if (reps < r.target.repsLow) return { fromRowId: rowId, repsLow: r.target.repsLow, repsHigh: r.target.repsHigh, lightestKg, expectedReps: Math.max(0, reps), rowId: r.id, setNo: st.workIds.indexOf(r.id) + 1, weightKg: r.weightKg };
   }
   return undefined;
 }
@@ -207,36 +213,20 @@ export interface TooBigStep {
 export function suggestTooBigStep(ex: WorkoutExercise, rowId: string, ctx: AdjustContext): TooBigStep | undefined {
   if (ex.timed) return undefined;
   if (suggestLighter(ex, rowId, ctx)) return undefined;
-  const index = ex.rows.findIndex((r) => r.id === rowId);
-  const row = ex.rows[index];
-  if (!row || !tooHeavy(row) || row.weightKg === undefined) return undefined;
-  const exercise = exerciseOf(ex);
-  const est = estimateSet({ reps: row.reps!, weightKg: row.weightKg, rir: row.rir, kind: 'work', ...(row.band ? { band: row.band } : {}) }, { exercise, bodyKg: ctx.bodyKg, maxToFailure: ctx.maxToFailure, dumbbellTotal: ex.dumbbellTotal });
-  if (!est) return undefined;
-  const candidates = candidatesFor(exercise, profileFor(ctx.profile, ex.dumbbellTotal), { bodyKg: ctx.bodyKg, lastExternalKg: row.weightKg, usedKg: [...(ex.usedKg ?? []), ...(ctx.usedKg ?? []), row.weightKg], stackWeights: ctx.stackWeights, dumbbellTotal: ex.dumbbellTotal });
-  if (!candidates) return undefined;
-  const fatigue = ex.fatiguePerSet ?? ctx.fatiguePerSet ?? FATIGUE_PER_SET;
-  const workIds = ex.rows.filter((r) => r.kind === 'work').map((r) => r.id);
-  const fromWork = workIds.indexOf(rowId);
-  const aims = workAims(ex);
-  for (const r of ex.rows.slice(index + 1)) {
+  const st = rowStand(ex, rowId, ctx);
+  if (!st) return undefined;
+  for (const r of ex.rows.slice(st.index + 1)) {
     if (r.kind !== 'work' || r.done || r.edited || r.weightKg === undefined || r.target.failure) continue;
-    const strength = ctx.workSets === 'equal' ? est.strengthKg : est.strengthKg * fatigueFactor(aims, fromWork, workIds.indexOf(r.id), fatigue, ex.fatigueAfterHard);
+    const strength = st.strengthAt(r);
     const rir = r.target.rir ?? DEFAULT_RIR;
-    const now = loadFromExternal(exercise, r.weightKg, ctx.bodyKg, ex.dumbbellTotal);
+    const now = loadFromExternal(st.exercise, r.weightKg, ctx.bodyKg, ex.dumbbellTotal);
     if (now === undefined) continue;
-    let pick = -1;
-    for (let j = candidates.length - 1; j >= 0; j--) {
-      if (expectedReps(strength, candidates[j].loadKg, rir) >= r.target.repsLow) {
-        pick = j;
-        break;
-      }
-    }
+    const pick = heaviestReaching(st.candidates, strength, rir, r.target.repsLow);
     if (pick < 0) continue;
-    const c = candidates[pick];
+    const c = st.candidates[pick];
     if (c.loadKg >= now - 1e-9) continue;
     const reps = expectedReps(strength, c.loadKg, rir);
-    if (reps > r.target.repsHigh + REPS_ROOM) return { fromRowId: rowId, stepKg: c.externalKg, expectedReps: reps, rowId: r.id, setNo: workIds.indexOf(r.id) + 1, weightKg: r.weightKg };
+    if (reps > r.target.repsHigh + REPS_ROOM) return { fromRowId: rowId, stepKg: c.externalKg, expectedReps: reps, rowId: r.id, setNo: st.workIds.indexOf(r.id) + 1, weightKg: r.weightKg };
   }
   return undefined;
 }

@@ -26,7 +26,7 @@ import { kgLabel } from '../utils/kg';
 import { isWorkSet } from './workSets';
 import { cleanStandList, type ResolvedStrengthSettings } from './strengthSettings';
 import { countsForProfile, hasStack, ownWeightsFor } from './machineWeights';
-import { candidatesFor, dumbbellsAsTotal, externalFromLoad, loadFromExternal, nearestIndex, profileFor, stepAt, usedOnlyWeights, usedWeights, type Candidate } from './strengthWeights';
+import { dumbbellsAsTotal, externalFromLoad, gymCandidates, loadFromExternal, nearestIndex, stepAt, usedOnlyWeights, usedWeights, type Candidate } from './strengthWeights';
 import { median } from '../utils/stats';
 import { askedReps, belowPrescription, CONFIRMED_TOP_TRAININGS, confirmedFlags, confirmedRir, type ConfirmContext } from './assumedSets';
 
@@ -696,13 +696,19 @@ function buildWarmups(plan: WarmStep[], exercise: Exercise, candidates: Candidat
   return out;
 }
 
-// The heaviest candidate (up to maxIndex) at which at least `minReps` reps are
-// still expected; the lightest when none is.
-function heaviestWith(candidates: Candidate[], strengthKg: number, rir: number, minReps: number, maxIndex: number): number {
+// Het zwaarste gewicht (tot en met maxIndex) waarmee je de onderkant `minReps` nog haalt, als index; -1 als geen
+// enkel gewicht dat haalt. De ene keuze voor het voorschrift, Lichter, de te grote stap en de terugsets (I-393).
+export function heaviestReaching(candidates: readonly Candidate[], strengthKg: number, rir: number, minReps: number, maxIndex = candidates.length - 1): number {
   for (let i = Math.min(maxIndex, candidates.length - 1); i >= 0; i--) {
     if (expectedReps(strengthKg, candidates[i].loadKg, rir) >= minReps) return i;
   }
-  return 0;
+  return -1;
+}
+
+// The heaviest candidate (up to maxIndex) at which at least `minReps` reps are
+// still expected; the lightest when none is.
+function heaviestWith(candidates: Candidate[], strengthKg: number, rir: number, minReps: number, maxIndex: number): number {
+  return Math.max(0, heaviestReaching(candidates, strengthKg, rir, minReps, maxIndex));
 }
 
 // About a tenth of a kilo: a weight written in pounds (135 lb is 61.23 kg) still
@@ -738,7 +744,7 @@ export function dumbbellTotalFor(input: { exercise?: Exercise; sessions: Session
 }
 
 function candidatesOf(input: PrescribeInput, lastExternalKg: number, total: boolean): Candidate[] | undefined {
-  return candidatesFor(input.exercise, profileFor(input.settings.profile, total), { bodyKg: input.bodyKg, lastExternalKg, usedKg: usedBefore(input), stackWeights: input.settings.stackWeights, dumbbellTotal: total });
+  return gymCandidates(input.exercise, input.settings.profile, { bodyKg: input.bodyKg, lastExternalKg, usedKg: usedBefore(input), stackWeights: input.settings.stackWeights, dumbbellTotal: total });
 }
 
 export function lastWeightMismatch(input: PrescribeInput): boolean {

@@ -34,7 +34,7 @@ import { COMPOUND_PATTERNS, isCompound, newWarmState, noteWorked, warmupKind, ty
 import { allTicked, leftAlone, warmAlready, warmNow, workoutLeftAlone } from './warmupLater';
 import { programLine } from './programLine';
 import type { GymProfile, ResolvedStrengthSettings, RestLength, RestSwitch } from './strengthSettings';
-import { barFor, candidatesFor, loadFromExternal, profileFor } from './strengthWeights';
+import { barFor, gymCandidates, loadFromExternal } from './strengthWeights';
 import { spotterApplies, spotterSlot } from './spotter';
 import { isWorkSet } from './workSets';
 import { ladderRows, MAX_ROW_SECONDS, withLastBand } from './forgeLadder';
@@ -497,7 +497,7 @@ export function planExercise(planned: ExercisePrescription, ctx: PlanContext, st
   if (!rx && ctx.modelOn && exercise) {
     const w0 = workWeights[0];
     if (w0 !== undefined) {
-      const candidates = candidatesFor(exercise, profileFor(ctx.settings.profile, dumbbellTotal), { bodyKg: ctx.bodyKg, lastExternalKg: w0, usedKg: learned, stackWeights: ctx.settings.stackWeights, dumbbellTotal });
+      const candidates = gymCandidates(exercise, ctx.settings.profile, { bodyKg: ctx.bodyKg, lastExternalKg: w0, usedKg: learned, stackWeights: ctx.settings.stackWeights, dumbbellTotal });
       if (candidates) warmups = warmupSets(ctx.settings, exercise, candidates, w0, undefined, warmKind, ctx.bodyKg, dumbbellTotal);
     } else {
       emptyWarmups = warmupShapes(ctx.settings, exercise, warmKind);
@@ -510,7 +510,7 @@ export function planExercise(planned: ExercisePrescription, ctx: PlanContext, st
   // Stappen naar een zware topset zijn nooit overbodig: die worden niet gedempt (engine/warmupLater.ts).
   let topSteps = false;
   if (hardTop && ctx.modelOn && warmKind !== 'none' && workWeights[0] !== undefined) {
-    const candidates = candidatesFor(exercise, profileFor(ctx.settings.profile, dumbbellTotal), { bodyKg: ctx.bodyKg, lastExternalKg: workWeights[0], usedKg: learned, stackWeights: ctx.settings.stackWeights, dumbbellTotal });
+    const candidates = gymCandidates(exercise, ctx.settings.profile, { bodyKg: ctx.bodyKg, lastExternalKg: workWeights[0], usedKg: learned, stackWeights: ctx.settings.stackWeights, dumbbellTotal });
     const cold = warmKind === 'full';
     const made = candidates ? topSetWarmups(ctx.settings, exercise, candidates, workWeights[0], cold ? undefined : doneBefore(state, exercise), ctx.bodyKg, dumbbellTotal) : warmups;
     // Koud: de bestaande opbouw blijft als hij al een volle ladder is. Warm: de stappen naar de sprong.
@@ -565,7 +565,7 @@ export function planExercise(planned: ExercisePrescription, ctx: PlanContext, st
   let crossNote: string | undefined;
   const crossAdjust = (r: Prescription, weightKg: number | undefined, reps: number, target: RowTarget) =>
     cross && weightKg !== undefined
-      ? adjustFirstSet({ weightKg, reps, target }, r.strengthKg, cross.factor, (kg) => loadFromExternal(exercise, kg, ctx.bodyKg, dumbbellTotal), candidatesFor(exercise, profileFor(ctx.settings.profile, dumbbellTotal), { bodyKg: ctx.bodyKg, lastExternalKg: weightKg, usedKg: learned, stackWeights: ctx.settings.stackWeights, dumbbellTotal }))
+      ? adjustFirstSet({ weightKg, reps, target }, r.strengthKg, cross.factor, (kg) => loadFromExternal(exercise, kg, ctx.bodyKg, dumbbellTotal), gymCandidates(exercise, ctx.settings.profile, { bodyKg: ctx.bodyKg, lastExternalKg: weightKg, usedKg: learned, stackWeights: ctx.settings.stackWeights, dumbbellTotal }))
       : undefined;
   if (cross && rx) {
     const fi = rows.findIndex((r) => r.kind === 'work');
@@ -715,7 +715,7 @@ export const workAims = (ex: WorkoutExercise): SetAim[] => ex.rows.filter((r) =>
 // "Forge rekent mee" with a RIR you did not fill in: the top set of last time went 3 or more reps over the
 // top of its range ("7+" has 7 as its top), so it goes at least one step heavier (`ASSUMED_RAISE_REPS`).
 function programWeights(rx: Prescription, targets: SetTarget[], exercise: Exercise | undefined, ctx: PlanContext, lastWeightKg: number | undefined, tired: boolean, warm: WarmKind, usedKg?: number[], dumbbellTotal?: boolean, lastFirst?: SetLog, reckon = ctx.settings.reckon): { weights: number[]; warmups: WarmupSet[]; differs: boolean; raised?: NonNullable<Prescription['raised']> } | undefined {
-  const candidates = candidatesFor(exercise, profileFor(ctx.settings.profile, dumbbellTotal), { bodyKg: ctx.bodyKg, lastExternalKg: lastWeightKg, usedKg, stackWeights: ctx.settings.stackWeights, dumbbellTotal });
+  const candidates = gymCandidates(exercise, ctx.settings.profile, { bodyKg: ctx.bodyKg, lastExternalKg: lastWeightKg, usedKg, stackWeights: ctx.settings.stackWeights, dumbbellTotal });
   if (!candidates) return undefined;
   let differs = false;
   let raised: NonNullable<Prescription['raised']> | undefined;
