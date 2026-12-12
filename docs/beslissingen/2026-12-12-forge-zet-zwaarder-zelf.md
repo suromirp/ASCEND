@@ -16,9 +16,13 @@ Ging een afgevinkte werkset beter dan gevraagd, dan zet Forge de open werksets d
 
 ## Grenzen
 
-- Nooit een set die je zelf aanpaste (`edited`), nooit een afgevinkte set, en nooit de set die al bezig is: het veld dat open staat, en bij een later gekozen RIR (Hoeveel over?) de set die aan de beurt is als de rust al voorbij is.
+- Nooit een set die je zelf aanpaste (`edited`), nooit een afgevinkte set, en nooit de set die al bezig is: het veld dat open staat, en bij een later gekozen RIR (Hoeveel over?) de set die aan de beurt is als de rustklok liep en voorbij is. Zonder rustklok (Rust vanzelf uit) weet Forge niet of je al tilt; dan telt die set niet als bezig.
+- Hoeveel over? na een stap die op een aangenomen RIR rustte: Forge neemt die stap eerst terug en rekent met jouw RIR opnieuw. Met 0 over blijft het gewicht dan staan.
+- Volgorde na het afvinken: eerst terugzetten na een mislukte zwaardere set (dan rekent Forge verder niet), anders meerekenen en daarna zelf zwaarder (`settleAfterTick`). Zo zegt de melding wat er in de rijen staat.
+- In het verloop van de training staat een stap van Forge als meegerekend ("Zwaarder gezet: je vorige set ging beter dan Forge vroeg."), niet als bijgestuurd: je koos niets.
+- Na herladen van de training (de app dicht en weer open) zijn de pijl, de markering en Ongedaan maken weg; de gewichten blijven staan. Een geruilde oefening of een nieuwe planning begint weer met Zelf zetten aan.
 - Alleen gewichten binnen deze training. Het plan, het programma en het voorschrift voor de volgende keer veranderen hierdoor niet; de regel in CLAUDE.md dat alles wat de planning inhoudelijk verandert een voorstel met Akkoord is, blijft. Wat je met het zwaardere gewicht tilt, komt zoals altijd in je log en telt mee.
-- Historie: een `SessionLog` wordt niet herschreven. Wat Forge zette staat in het verloop van de training als bijgestuurd, Ongedaan maken als eigen.
+- Historie: een `SessionLog` wordt niet herschreven. Wat Forge zette staat in het verloop van de training als meegerekend, Ongedaan maken als eigen.
 
 ## Reden
 

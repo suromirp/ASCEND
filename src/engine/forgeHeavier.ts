@@ -133,7 +133,7 @@ export interface RaisedRow {
 export interface Raised {
   rows: RaisedRow[];
   // De set die beter ging: zijn nummer, wat je deed en wat gevraagd was. Voor de reden bij een tik op de markering.
-  because: { set: number; weightKg: number; reps: number; rir?: number; repsLow: number; repsHigh: number; atLeast?: number };
+  because: { rowId: string; set: number; weightKg: number; reps: number; rir?: number; repsLow: number; repsHigh: number; atLeast?: number };
 }
 
 const stateOf = (r: { weightKg?: number; reps?: number; forgeKg?: number; forgeReps?: number }): RowState => ({ weightKg: r.weightKg, reps: r.reps, forgeKg: r.forgeKg, forgeReps: r.forgeReps });
@@ -165,7 +165,7 @@ export function raiseHeavier(ex: WorkoutExercise, rowId: string, ctx: AdjustCont
     exercise,
     raised: {
       rows: [...kept, ...rows],
-      because: { set, weightKg: row.weightKg!, reps: row.reps!, rir: row.rir, repsLow: row.target.repsLow, repsHigh: row.target.repsHigh, ...(h.atLeast !== undefined ? { atLeast: h.atLeast } : {}) },
+      because: { rowId, set, weightKg: row.weightKg!, reps: row.reps!, rir: row.rir, repsLow: row.target.repsLow, repsHigh: row.target.repsHigh, ...(h.atLeast !== undefined ? { atLeast: h.atLeast } : {}) },
     },
   };
 }
@@ -174,6 +174,20 @@ function restore(ex: WorkoutExercise, rows: RaisedRow[], pick: (rr: RaisedRow) =
   const byId = new Map(rows.filter((rr) => untouched(ex, rr)).map((rr) => [rr.rowId, pick(rr)]));
   if (byId.size === 0) return ex;
   return { ...ex, rows: ex.rows.map((r) => (byId.has(r.id) ? { ...r, ...byId.get(r.id)! } : r)) };
+}
+
+// De stap die Forge na `rowId` zette weer weg (de rijen terug naar hoe ze voor die stap stonden), bijvoorbeeld als je
+// daarna bij Hoeveel over? minder over had dan aangenomen. Sets die bezig zijn of die je aanraakte blijven staan.
+// Geeft de oefening en wat er van de markering overblijft; niets als die stap niet van `rowId` kwam.
+export function unraiseStep(ex: WorkoutExercise, raised: Raised, rowId: string, busy: readonly string[] = []): { exercise: WorkoutExercise; raised?: Raised } | undefined {
+  if (raised.because.rowId !== rowId) return undefined;
+  const open = raised.rows.filter((rr) => untouched(ex, rr) && !busy.includes(rr.rowId));
+  if (open.length === 0) return undefined;
+  const exercise = restore(ex, open, (rr) => rr.prev);
+  const rows = raised.rows
+    .map((rr) => (open.includes(rr) ? { ...rr, toKg: rr.prev.weightKg!, prev: rr.first } : rr))
+    .filter((rr) => rr.toKg !== undefined && rr.first.weightKg !== rr.toKg);
+  return { exercise, ...(rows.length > 0 ? { raised: { ...raised, rows } } : {}) };
 }
 
 // Ongedaan maken: elke open set die Forge zwaarder zette en die je niet aanraakte, terug zoals hij eerst stond.

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { applyHeavier, fallBack, heavierStillOpen, heavierText, raiseHeavier, raisedFrom, raisedReason, raisedShown, raisedUndoable, settleAfterTick, suggestHeavier, undoRaised, type Raised } from './forgeHeavier';
+import { applyHeavier, fallBack, heavierStillOpen, heavierText, raiseHeavier, raisedFrom, raisedReason, raisedShown, raisedUndoable, settleAfterTick, suggestHeavier, undoRaised, unraiseStep, type Raised } from './forgeHeavier';
+import workoutSource from '../components/forge/ForgeWorkout.tsx?raw';
 import { formatNumberNL } from '../utils/number';
 import { suggestLighter, type AdjustContext } from './forgeAdjust';
 import { reckonAfterTick } from './forgeReckon';
-import { becauseText } from './forgeLog';
+import { becauseText, deriveChanges } from './forgeLog';
 import { tickRow, type WorkoutExercise, type WorkoutRow } from './forgeWorkout';
 import { estimateSet, estimateSetAtLeast, expectedReps } from './strengthModel';
 import { DEFAULT_PROFILE, resolveStrengthSettings } from './strengthSettings';
@@ -257,5 +258,41 @@ describe('na het afvinken in vaste volgorde (I-398, Lookout)', () => {
     const s = settleAfterTick(ex, 'r0', { ...opts(), self: false });
     expect(s.raisedNow).toBe(false);
     expect(s.exercise).toEqual(reckonAfterTick(ex, 'r0', { ...ctx(), on: true }));
+  });
+});
+
+describe('het verloop bij Zelf zetten zegt niet dat je koos (I-398, Warden)', () => {
+  it('Forge zette het na set 1: "Zwaarder gezet", nooit "je koos Zwaarder"; de afgevinkte set zelf staat er niet in', () => {
+    const ex = tickWith(press(), 'r0', { reps: 18, rir: 3, rirAssumed: false });
+    const up = settleAfterTick(ex, 'r0', { reckon: { ...ctx(), on: true }, adjust: ctx(), self: true });
+    let n = 0;
+    const events = deriveChanges([ex], [up.exercise], { kind: 'meegerekend', via: { slot: 's', rowId: 'r0' } }, 1, () => `e${n++}`);
+    expect(events.map((e) => e.rowId)).toEqual(['r1', 'r2', 'r3', 'r4']);
+    for (const e of events) {
+      expect(becauseText(e)).toBe('Zwaarder gezet: je vorige set ging beter dan Forge vroeg.');
+      expect(becauseText(e)).not.toContain('je koos');
+    }
+  });
+  it('ForgeWorkout zet bij zelf zetten en terugzetten de oorzaak meegerekend, niet bijgestuurd', () => {
+    const tickPart = workoutSource.slice(workoutSource.indexOf('const settled = settleAfterTick'), workoutSource.indexOf('const self = { fell'));
+    expect(tickPart).toContain("kind: 'meegerekend'");
+    expect(tickPart).not.toContain("kind: 'bijgestuurd'");
+    const rirPart = workoutSource.slice(workoutSource.indexOf('function chooseQuickRir'), workoutSource.indexOf('function chooseClean'));
+    expect(rirPart).not.toContain("kind: 'bijgestuurd'");
+  });
+});
+
+describe('Hoeveel over? na een stap op een aangenomen RIR (I-398, Warden)', () => {
+  it('neemt de stap van die set terug, behalve sets die bezig zijn of die je aanraakte', () => {
+    const ex = tickWith(press(), 'r0', { reps: 18 });
+    const up = raiseHeavier(ex, 'r0', ctx(), undefined)!;
+    const typed = { ...up.exercise, rows: up.exercise.rows.map((r) => (r.id === 'r4' ? { ...r, weightKg: 60, edited: true } : r)) };
+    const back = unraiseStep(typed, up.raised, 'r0', ['r1'])!;
+    expect(back.exercise.rows[1].weightKg).toBe(55);
+    expect(back.exercise.rows.slice(2, 4)).toEqual(ex.rows.slice(2, 4));
+    expect(back.exercise.rows[4].weightKg).toBe(60);
+    expect(['r1', 'r2', 'r3', 'r4'].filter((id) => raisedFrom(back.exercise, back.raised, id) !== undefined)).toEqual(['r1']);
+    // Een stap van een andere set raakt dit niet.
+    expect(unraiseStep(typed, up.raised, 'r1')).toBeUndefined();
   });
 });
