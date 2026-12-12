@@ -31,7 +31,7 @@ const kitWeek = (monday: string, days: string[]): PlannedSession[] => [
 const thisWeek = kitWeek('2026-12-07', ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']);
 const laterWeek = kitWeek('2026-12-21', ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27']);
 
-const DRAFT: KrachtblokDraft = { aim: 'uiterlijk', days: 3, layout: 'full_body', minutes: 60, weeks: 8, levels: {} };
+const DRAFT: KrachtblokDraft = { aim: 'hypertrofie', days: 3, layout: 'full_body', minutes: 60, weeks: 8, levels: {} };
 
 function block(withBusy: boolean) {
   const ctx = wizardContext({
@@ -82,12 +82,12 @@ describe('Full body C komt in de planning (I-362)', () => {
 
   // Warden: met hooguit twee vrije dagen kiest de wizard nooit stil een dag die de planner weigert.
   it('hooguit twee vrije dagen: het voorbeeld zegt eerlijk dat een krachtdag niet in de planning komt', () => {
-    const w = weekFromRules({ days: 3, minutes: 60, aim: 'uiterlijk', layout: 'full_body', busyDays: [0, 1, 2, 3, 6] });
+    const w = weekFromRules({ days: 3, minutes: 60, aim: 'hypertrofie', layout: 'full_body', busyDays: [0, 1, 2, 3, 6] });
     const onBusy = w.days.filter((d) => [0, 1, 2, 3, 6].includes(d.weekday)).length;
     expect(onBusy).toBeGreaterThan(0);
     expect(w.notes.some((n) => n.startsWith('Te weinig vrije dagen naast je andere trainingen:'))).toBe(true);
     // Met genoeg vrije dagen geen notitie.
-    expect(weekFromRules({ days: 3, minutes: 60, aim: 'uiterlijk', layout: 'full_body', busyDays: [0, 6] }).notes.some((n) => n.startsWith('Te weinig'))).toBe(false);
+    expect(weekFromRules({ days: 3, minutes: 60, aim: 'hypertrofie', layout: 'full_body', busyDays: [0, 6] }).notes.some((n) => n.startsWith('Te weinig'))).toBe(false);
   });
 
   it('nooit twee zware beendagen op dagen achter elkaar', () => {

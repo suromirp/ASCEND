@@ -33,7 +33,7 @@ const { MilestonesSheet } = await import('../forge/MilestonesSheet');
 
 const TODAY = '2026-12-09';
 const NOW = '2026-12-09T10:00:00.000Z';
-const DRAFT: KrachtblokDraft = { aim: 'uiterlijk', days: 3, layout: 'auto', minutes: 60, weeks: 8, levels: { rug: 'meer' } };
+const DRAFT: KrachtblokDraft = { aim: 'hypertrofie', days: 3, layout: 'auto', minutes: 60, weeks: 8, levels: { rug: 'meer' } };
 const entry = (level: LevelEntry['level'], from: string, source: LevelEntry['source'], part?: LevelEntry['part']): LevelEntry => ({ level, from, source, ...(part ? { part } : {}) });
 
 function setApp(model: StrengthSettings | undefined) {
@@ -96,7 +96,7 @@ describe('E4b.5 en E4b.8 Per onderdeel', () => {
     expect(focus).toContain('Je niveau: bovenlichaam gevorderd, benen en bil beginner.');
     // Stap 4 belooft geen sets door het niveau.
     expect(focus).not.toMatch(/staan op beginner|niveau.{0,40}sets/i);
-    expect(html(createElement(OverviewStep, { w }))).toContain('Doel: spiermassa. Niveau: bovenlichaam gevorderd, benen en bil beginner.');
+    expect(html(createElement(OverviewStep, { w }))).toContain('Doel: hypertrofie. Niveau: bovenlichaam gevorderd, benen en bil beginner.');
   });
 
   it('het blad Je niveau toont de schakelaar, twee rijen met het niveau rechts en de ene regel over de romp', () => {

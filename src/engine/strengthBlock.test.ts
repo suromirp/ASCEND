@@ -34,7 +34,7 @@ describe('strengthBlockView', () => {
     const v = view([], '2026-11-20');
     expect(v.hasBlock).toBe(false);
     expect(v.factLine).toBeUndefined();
-    expect(v.aim).toBe('uiterlijk');
+    expect(v.aim).toBe('hypertrofie');
     expect(v.mode).toBe('vast');
     expect(NO_BLOCK_LINE).toBe('Nog geen krachtblok');
   });

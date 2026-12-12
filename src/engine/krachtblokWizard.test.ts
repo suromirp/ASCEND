@@ -11,7 +11,7 @@ import {
 
 // Krachtblok-wizard fase 3: wat de pagina weet zonder iets te tekenen. Nagemaakte invoer.
 
-const DRAFT: KrachtblokDraft = { aim: 'uiterlijk', days: 3, layout: 'auto', minutes: 60, weeks: 8, levels: {} };
+const DRAFT: KrachtblokDraft = { aim: 'hypertrofie', days: 3, layout: 'auto', minutes: 60, weeks: 8, levels: {} };
 const draft = (patch: Partial<KrachtblokDraft>): KrachtblokDraft => ({ ...DRAFT, ...patch });
 const CURRENT: StrengthProgramStrategy = {
   id: 'strength_oud', source: 'manual', startDate: '2026-11-23', plannedBlockWeeks: 8, plannedEndDate: '2027-01-18',
@@ -53,11 +53,11 @@ describe('de stappen', () => {
 });
 
 describe('de startstand', () => {
-  const base = { aim: 'uiterlijk' as const, over: false, templates: TEMPLATES, model: undefined };
+  const base = { aim: 'hypertrofie' as const, over: false, templates: TEMPLATES, model: undefined };
 
   it('zonder blok: het advies, een nieuw blok', () => {
     const c = initialConcept({ ...base, strategy: undefined });
-    expect(c.draft).toEqual({ aim: 'uiterlijk', days: 3, layout: 'auto', minutes: 60, weeks: 8, levels: {} });
+    expect(c.draft).toEqual({ aim: 'hypertrofie', days: 3, layout: 'auto', minutes: 60, weeks: 8, levels: {} });
     expect(c.notes).toEqual([]);
   });
 
@@ -363,7 +363,7 @@ describe('stap 4', () => {
     expect(settleLevels(draft({ days: 3, minutes: 60, levels: { rug: 'meer' } }), {})).toEqual({ levels: { rug: 'meer' }, notes: [] });
   });
 
-  it('bij Spiermassa en een groep op 6 tot 9 sets staat de regel over 10 sets; bij 10 of meer niet (E3.13)', () => {
+  it('bij Hypertrofie en een groep op 6 tot 9 sets staat de regel over 10 sets; bij 10 of meer niet (E3.13)', () => {
     // 4 keer 60 met rug op Meer: schouders komt op 6 uit (zie voorbeeld), dus de regel staat er.
     const six = placesView(draft({ days: 4, minutes: 60, levels: { rug: 'meer' } }), {});
     expect(six.aimLine).toBe(TEN_SETS_LINE);

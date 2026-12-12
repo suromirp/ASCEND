@@ -7,7 +7,7 @@ function fakeStorage() {
   return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) };
 }
 
-const CONCEPT: WizardConcept = { draft: { aim: 'uiterlijk', days: 4, layout: 'auto', minutes: 60, weeks: 8, levels: { rug: 'meer' } }, notes: [] };
+const CONCEPT: WizardConcept = { draft: { aim: 'hypertrofie', days: 4, layout: 'auto', minutes: 60, weeks: 8, levels: { rug: 'meer' } }, notes: [] };
 
 describe('het concept van de Krachtblok-pagina', () => {
   beforeEach(() => vi.stubGlobal('sessionStorage', fakeStorage()));

@@ -8,7 +8,7 @@ import { RULE_EXERCISE_IDS, WEEK_RULES_EVIDENCE, breaksHardRule, dayKindsFor, le
 
 // Paragraaf 6 en 7 van het Forge slim ontwerp: een week uit regels. Nagemaakte invoer.
 
-const AIMS = ['uiterlijk', 'kracht', 'lopen_bergen'] as const;
+const AIMS = ['hypertrofie', 'kracht', 'lopen_bergen'] as const;
 const heavy = (k: string) => k === 'heel_zwaar' || k === 'onder';
 const leggy = (r: RunDay) => r.kind !== 'rustig';
 
@@ -26,19 +26,19 @@ for (const days of [2, 3, 4, 5]) for (const minutes of [30, 45, 60, 75]) for (co
 
 describe('de indeling per aantal dagen (paragraaf 6)', () => {
   it('2 dagen: A zware benen, B lichte benen; bij R van 3 of meer B zonder zware benen', () => {
-    expect(dayKindsFor(2, 0, 'uiterlijk')).toEqual(['heel_zwaar', 'heel_licht']);
-    expect(dayKindsFor(2, 3, 'uiterlijk')).toEqual(['heel_zwaar', 'heel_zonder_benen']);
+    expect(dayKindsFor(2, 0, 'hypertrofie')).toEqual(['heel_zwaar', 'heel_licht']);
+    expect(dayKindsFor(2, 3, 'hypertrofie')).toEqual(['heel_zwaar', 'heel_zonder_benen']);
   });
   it('3 dagen: boven, onder, boven bij R van 2 of meer; heel lichaam bij weinig lopen en een kracht- of massadoel', () => {
-    expect(dayKindsFor(3, 2, 'uiterlijk')).toEqual(['boven', 'onder', 'boven']);
+    expect(dayKindsFor(3, 2, 'hypertrofie')).toEqual(['boven', 'onder', 'boven']);
     expect(dayKindsFor(3, 1, 'kracht')).toEqual(['heel_zwaar', 'heel_zwaar', 'heel_zwaar']);
     expect(dayKindsFor(3, 0, 'lopen_bergen')).toEqual(['boven', 'onder', 'boven']);
   });
   it('4 dagen: boven en onder twee keer, onder B licht bij R van 1 of meer; 5 of meer: plus een dag zonder benen', () => {
-    expect(dayKindsFor(4, 0, 'uiterlijk')).toEqual(['boven', 'onder', 'boven', 'onder']);
-    expect(dayKindsFor(4, 1, 'uiterlijk')).toEqual(['boven', 'onder', 'boven', 'onder_licht']);
-    expect(dayKindsFor(5, 0, 'uiterlijk')).toEqual(['boven', 'onder', 'boven', 'onder', 'zonder_benen']);
-    expect(dayKindsFor(7, 2, 'uiterlijk')).toEqual(['boven', 'onder', 'boven', 'onder_licht', 'zonder_benen']);
+    expect(dayKindsFor(4, 0, 'hypertrofie')).toEqual(['boven', 'onder', 'boven', 'onder']);
+    expect(dayKindsFor(4, 1, 'hypertrofie')).toEqual(['boven', 'onder', 'boven', 'onder_licht']);
+    expect(dayKindsFor(5, 0, 'hypertrofie')).toEqual(['boven', 'onder', 'boven', 'onder', 'zonder_benen']);
+    expect(dayKindsFor(7, 2, 'hypertrofie')).toEqual(['boven', 'onder', 'boven', 'onder_licht', 'zonder_benen']);
   });
   it('R telt verschillende dagen met een beenzware loop of tocht; een rustige loop telt niet', () => {
     expect(legHeavyRunDays(RUN_WEEKS[2])).toBe(2);
@@ -78,7 +78,7 @@ describe('harde regels, over alle combinaties', () => {
 
   it('ook met focus op elke groep', () => {
     for (const focus of Object.keys(FOCUS_GROUPS) as (keyof typeof FOCUS_GROUPS)[]) {
-      for (const input of [{ days: 2, minutes: 45, aim: 'uiterlijk' as const }, { days: 4, minutes: 60, aim: 'lopen_bergen' as const, runs: RUN_WEEKS[2] }]) {
+      for (const input of [{ days: 2, minutes: 45, aim: 'hypertrofie' as const }, { days: 4, minutes: 60, aim: 'lopen_bergen' as const, runs: RUN_WEEKS[2] }]) {
         const w = weekFromRules({ ...input, focus });
         for (const d of w.days) for (const m of MUSCLE_GROUPS) expect(sessionValue(d.slots)[m]).toBeLessThanOrEqual(10 + 1e-9);
       }
@@ -100,11 +100,11 @@ describe('deterministisch', () => {
   it('dezelfde invoer geeft dezelfde week, ook als de lopen in een andere volgorde staan', () => {
     for (const input of ALL.slice(0, 60)) expect(weekFromRules(input)).toEqual(weekFromRules(input));
     const runs = RUN_WEEKS[3];
-    expect(weekFromRules({ days: 4, minutes: 60, aim: 'uiterlijk', runs: [...runs].reverse() })).toEqual(weekFromRules({ days: 4, minutes: 60, aim: 'uiterlijk', runs }));
+    expect(weekFromRules({ days: 4, minutes: 60, aim: 'hypertrofie', runs: [...runs].reverse() })).toEqual(weekFromRules({ days: 4, minutes: 60, aim: 'hypertrofie', runs }));
   });
   it('zonder lopen: krachtdagen niet achter elkaar, de vroegste dagen bij gelijke stand', () => {
-    expect(weekFromRules({ days: 3, minutes: 60, aim: 'uiterlijk' }).days.map((d) => d.weekday)).toEqual([0, 2, 4]);
-    expect(weekFromRules({ days: 2, minutes: 60, aim: 'uiterlijk' }).days.map((d) => d.kind)).toEqual(['heel_zwaar', 'heel_licht']);
+    expect(weekFromRules({ days: 3, minutes: 60, aim: 'hypertrofie' }).days.map((d) => d.weekday)).toEqual([0, 2, 4]);
+    expect(weekFromRules({ days: 2, minutes: 60, aim: 'hypertrofie' }).days.map((d) => d.kind)).toEqual(['heel_zwaar', 'heel_licht']);
   });
 });
 
@@ -118,7 +118,7 @@ describe('plaatsen', () => {
     const fixed = weekFromRules({ days: 3, minutes: 60, aim: 'lopen_bergen', weekdays: [1, 3, 5], runs: [{ weekday: 6, kind: 'lang' }] });
     expect(fixed.days.map((d) => d.weekday)).toEqual([1, 3, 5]);
     expect(fixed.days.find((d) => d.weekday === 5)!.kind).not.toBe('onder');
-    const everyDay = weekFromRules({ days: 4, minutes: 60, aim: 'uiterlijk', runs: RUN_WEEKS[5] });
+    const everyDay = weekFromRules({ days: 4, minutes: 60, aim: 'hypertrofie', runs: RUN_WEEKS[5] });
     expect(everyDay.days.some((d) => heavy(d.kind))).toBe(false);
     expect(everyDay.notes).toContain('Geen plek voor nog een zware beendag in deze week: die dag wordt licht.');
   });
@@ -155,7 +155,7 @@ describe('vullen', () => {
     }
   });
   it('de eerste samengestelde oefening is de kern; focusoefeningen staan vooraan', () => {
-    const w = weekFromRules({ days: 3, minutes: 60, aim: 'uiterlijk', focus: 'schouders', runs: RUN_WEEKS[2] });
+    const w = weekFromRules({ days: 3, minutes: 60, aim: 'hypertrofie', focus: 'schouders', runs: RUN_WEEKS[2] });
     for (const d of w.days) {
       expect(d.slots.filter((s) => s.priority === 'core').length).toBeLessThanOrEqual(1);
       const shoulder = d.slots.findIndex((s) => s.exerciseName === 'Standing Dumbbell Lateral Raise');
@@ -166,7 +166,7 @@ describe('vullen', () => {
     const w = weekFromRules({ days: 4, minutes: 75, aim: 'lopen_bergen', focus: 'armen' });
     expect(w.targets.biceps).toBe(6);
     expect(w.targets.triceps).toBe(6);
-    const u = weekFromRules({ days: 4, minutes: 75, aim: 'uiterlijk', focus: 'kuit' });
+    const u = weekFromRules({ days: 4, minutes: 75, aim: 'hypertrofie', focus: 'kuit' });
     expect(u.targets.calves).toBe(15);
   });
 });

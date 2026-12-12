@@ -6,6 +6,7 @@ Gemaakt met `npm run kennisindex`. Het overzicht staat in [README.md](README.md)
 
 - Werkbriefje: [werkbriefjes/historie-en-logs.md](../werkbriefjes/historie-en-logs.md)
 - [architectuur/historie-en-logs.md](../architectuur/historie-en-logs.md): De volledige regel dat historie nooit herschreven wordt, met de uitzonderingen op verzoek van de eigenaar en het append-only patroon.
+- [onderzoek/i386-uitslag.md](../onderzoek/i386-uitslag.md): Namen van de krachtdoelen (I-386): `uiterlijk` heet `hypertrofie` (label Hypertrofie (spieropbouw)); lezen beide via `readStrengthAim`, schrijven alleen de nieuwe, geen migratiestap.
 
 ## Besluiten die gelden
 

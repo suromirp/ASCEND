@@ -3715,6 +3715,14 @@
    "kern": "Loopbandkaartje (I-389): bij intervallen op de loopband staan de stappen als kopieerbare lijst in het blad Zo doe je het (`src/engine/treadmillCard.ts`); tempo is een inspanning, geen km/u.",
    "stand": "geldt"
   },
+  "docs/onderzoek/i386-uitslag.md": {
+   "onderwerpen": [
+    "doelen",
+    "historie-en-logs"
+   ],
+   "kern": "Namen van de krachtdoelen (I-386): `uiterlijk` heet `hypertrofie` (label Hypertrofie (spieropbouw)); lezen beide via `readStrengthAim`, schrijven alleen de nieuwe, geen migratiestap.",
+   "stand": "geldt"
+  },
   "docs/onderzoek/ASCEND voor iedereen.md": {
    "onderwerpen": [
     "planning",

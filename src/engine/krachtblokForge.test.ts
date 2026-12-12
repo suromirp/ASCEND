@@ -65,7 +65,7 @@ describe('E2.7: "3-6" geeft een zwaarder gewicht dan "8-12" bij dezelfde geschie
   });
 });
 
-describe('R16a: van Spiermassa naar Maximale kracht midden in een reeks', () => {
+describe('R16a: van Hypertrofie naar Maximale kracht midden in een reeks', () => {
   const eights: SessionInput[] = [
     { date: '2026-09-01', sets: [work(8, 60), work(8, 60), work(8, 60)] },
     { date: '2026-09-04', sets: [work(8, 60), work(8, 60), work(8, 60)] },

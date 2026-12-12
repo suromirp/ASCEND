@@ -16,7 +16,7 @@ function trek(over: Partial<TrainingGoal> = {}): TrainingGoal {
   } as TrainingGoal;
 }
 const race = (over: Partial<TrainingGoal> = {}) => trek({ id: 'g_race', kind: 'run_race', ...over });
-const ask = (aim: 'lopen_bergen' | 'uiterlijk' | 'kracht', goals: TrainingGoal[], today = TODAY) => mountainClosedLine({ aim, goals, today });
+const ask = (aim: 'lopen_bergen' | 'hypertrofie' | 'kracht', goals: TrainingGoal[], today = TODAY) => mountainClosedLine({ aim, goals, today });
 
 describe('mountainClosedLine', () => {
   it('Sterk voor de berg en een bergdoel dat je net afsloot: de regel', () => {
@@ -24,7 +24,7 @@ describe('mountainClosedLine', () => {
   });
 
   it('een ander krachtdoel: geen regel', () => {
-    expect(ask('uiterlijk', [trek()])).toBeUndefined();
+    expect(ask('hypertrofie', [trek()])).toBeUndefined();
     expect(ask('kracht', [trek()])).toBeUndefined();
   });
 

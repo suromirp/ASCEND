@@ -11,7 +11,7 @@ import { weekFromRules } from './weekFromRules';
 // Krachtblok-wizard fase 2 (docs/ontwerp/Krachtblok wizard ontwerp en bouwplan 2026-12-05.md): het concept naar
 // voorbeeld, naar trainingen en naar een blok. Nagemaakte invoer.
 
-const DRAFT: KrachtblokDraft = { aim: 'uiterlijk', days: 3, layout: 'auto', minutes: 60, weeks: 8, levels: { borst: 'meer' } };
+const DRAFT: KrachtblokDraft = { aim: 'hypertrofie', days: 3, layout: 'auto', minutes: 60, weeks: 8, levels: { borst: 'meer' } };
 const NOW = '2026-12-05T09:00:00.000Z';
 const TODAY = '2026-12-05';
 const CURRENT: StrengthProgramStrategy = {
@@ -31,7 +31,7 @@ const build = (draft: KrachtblokDraft, existing: readonly string[] = EXISTING) =
 describe('naar voorbeeld', () => {
   it('de invoer van de regel: niveaus, opzet en de instellingen; zonder instelling het advies (herhalingen uit je doel)', () => {
     const input = draftWeekInput(DRAFT, { phaseId: 'phase_3', setsPerSession: 14 });
-    expect(input).toMatchObject({ days: 3, minutes: 60, aim: 'uiterlijk', levels: { borst: 'meer' }, layout: 'auto', repsFollowAim: true, phaseId: 'phase_3', setsPerSession: 14 });
+    expect(input).toMatchObject({ days: 3, minutes: 60, aim: 'hypertrofie', levels: { borst: 'meer' }, layout: 'auto', repsFollowAim: true, phaseId: 'phase_3', setsPerSession: 14 });
     expect(draftWeekInput(DRAFT, { repsFollowAim: false }).repsFollowAim).toBe(false);
     expect(draftWeekInput({ ...DRAFT, layout: 'keep' }).layout).toBe('auto');
   });
@@ -74,7 +74,7 @@ describe('naar trainingen', () => {
   });
 
   it('E2.5: elke training is kracht, heeft een belasting en past in de minuten', () => {
-    for (const aim of ['uiterlijk', 'kracht', 'lopen_bergen', 'fitheid'] as const) {
+    for (const aim of ['hypertrofie', 'kracht', 'lopen_bergen', 'fitheid'] as const) {
       for (const days of [2, 3, 4, 5]) {
         for (const minutes of [45, 60, 75]) {
           const draft: KrachtblokDraft = { aim, days, layout: 'auto', minutes, weeks: 8, levels: {} };
@@ -204,7 +204,7 @@ describe('naar het blok', () => {
   });
 
   it('de instellingen: je doel en de niveaus in forgePlan van dit blok, met de spieren van Meer', () => {
-    const model = draftStrengthModel({ strengthAim: 'uiterlijk', forgeMode: 'slim', forgePlan: { ander: { focus: { muscles: ['chest'], from: '2026-10-01' } } } }, { ...DRAFT, aim: 'lopen_bergen', levels: { rug: 'meer', romp: 'meer', benen: 'onderhouden' } }, 'blok', TODAY);
+    const model = draftStrengthModel({ strengthAim: 'hypertrofie', forgeMode: 'slim', forgePlan: { ander: { focus: { muscles: ['chest'], from: '2026-10-01' } } } }, { ...DRAFT, aim: 'lopen_bergen', levels: { rug: 'meer', romp: 'meer', benen: 'onderhouden' } }, 'blok', TODAY);
     expect(model.strengthAim).toBe('lopen_bergen');
     expect(model.forgeMode).toBe('slim');
     expect(model.forgePlan!.ander).toEqual({ focus: { muscles: ['chest'], from: '2026-10-01' } });

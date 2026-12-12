@@ -408,7 +408,7 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
     title: 'Waar train je kracht voor',
     lead: 'Forge rekent met een aantal sets per spier per week, bij Slim en bij Vast. Je doel bepaalt hoeveel.',
     points: [
-      { head: 'Spiermassa', text: 'het advies: meer sets per spier, 6 tot 15 herhalingen.' },
+      { head: 'Hypertrofie (spieropbouw)', text: 'het advies: meer sets per spier, 6 tot 15 herhalingen.' },
       { head: 'Maximale kracht', text: 'zwaarder en minder herhalingen op de grote oefeningen, elke spier twee keer per week.' },
       { head: 'Sterk voor de berg', text: 'benen, kuiten en romp voorop, de rest op peil, zodat er tijd en fris been overblijft voor lopen.' },
       { head: 'Algemene fitheid', text: 'alles een beetje, korte trainingen voor het hele lichaam.' },

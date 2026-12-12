@@ -134,7 +134,7 @@ describe('Je was bezig (Warden 1, 10)', () => {
     const data = new Map<string, string>();
     return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) };
   }
-  const CONCEPT = { draft: { aim: 'uiterlijk' as const, days: 4, layout: 'auto' as const, minutes: 60, weeks: 8, levels: {} }, notes: [] };
+  const CONCEPT = { draft: { aim: 'hypertrofie' as const, days: 4, layout: 'auto' as const, minutes: 60, weeks: 8, levels: {} }, notes: [] };
   afterEach(() => vi.unstubAllGlobals());
 
   it('met een concept van dit blok staat de regel er, na Akkoord (concept weg) niet meer', () => {

@@ -3,7 +3,7 @@
 // doel, focus, het einde van het blok en sinds wanneer het blok voorbij is. De rij op Ascend en het blad Krachtblok lezen
 // dezelfde feitregel hieruit, zodat ze nooit uit elkaar lopen.
 // Puur: geen React, geen opslag. Leest alleen; niets hier plant of schrijft. Een oude back-up zonder forgePlan,
-// forgeMode of strengthAim geeft de adviezen (vast, uiterlijk, geen focus).
+// forgeMode of strengthAim geeft de adviezen (vast, hypertrofie, geen focus).
 
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import type { SessionTemplate } from '../models/training';

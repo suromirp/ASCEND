@@ -56,7 +56,7 @@ function fakeWizard(draft: KrachtblokDraft, opts: { running?: boolean; concept?:
 }
 
 const html = (node: ReactNode) => renderToStaticMarkup(createElement(MemoryRouter, null, node) as never);
-const DRAFT: KrachtblokDraft = { aim: 'uiterlijk', days: 3, layout: 'auto', minutes: 60, weeks: 8, levels: { rug: 'meer' } };
+const DRAFT: KrachtblokDraft = { aim: 'hypertrofie', days: 3, layout: 'auto', minutes: 60, weeks: 8, levels: { rug: 'meer' } };
 // De knop Akkoord: uit heeft het attribuut disabled.
 const akkoord = (out: string) => out.match(/<button[^>]*>Akkoord<\/button>/)?.[0] ?? '';
 

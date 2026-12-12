@@ -70,7 +70,7 @@ vi.mock('../../state/AppDataContext', () => ({
 const { useWizard } = await import('./useWizard');
 
 const TODAY = '2026-12-09';
-const DRAFT: KrachtblokDraft = { aim: 'uiterlijk', days: 3, layout: 'auto', minutes: 60, weeks: 8, levels: {} };
+const DRAFT: KrachtblokDraft = { aim: 'hypertrofie', days: 3, layout: 'auto', minutes: 60, weeks: 8, levels: {} };
 
 // Een lopend blok dat de wizard zelf gemaakt heeft.
 function startWith(draft: KrachtblokDraft): StrengthProgramStrategy {

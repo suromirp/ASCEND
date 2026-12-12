@@ -200,7 +200,7 @@ describe('het voorstel (E4.11, R30, R31, R33, R36, R37)', () => {
     const lift = row('lift:roeien:1|man', '2026-11-30', { weightKg: 50, reps: 6, bodyKg: 80 });
     const p = levelProposal(input(self, { rows: [...summer, lift] }));
     expect(p?.newest.id).toBe('lift:roeien:1|man');
-    expect(proposalText(p!, logs, 'uiterlijk', TODAY).fact).toBe('Je roeit nu 50 kg voor 6.');
+    expect(proposalText(p!, logs, 'hypertrofie', TODAY).fact).toBe('Je roeit nu 50 kg voor 6.');
   });
 
   it('een mijlpaal op de dag van je keuze telt, behalve als hij al in een voorstel stond', () => {
@@ -251,7 +251,7 @@ describe('het voorstel (E4.11, R30, R31, R33, R36, R37)', () => {
   it('de tekst noemt een echte set en het niveau, geen setgetal zolang het niveau niet aan de planning hangt', () => {
     const squatLogs = [log('2026-09-02', [{ id: 'back-squat', sets: [{ reps: 5, weightKg: 80 }] }]), ...series(40, 3, TODAY)];
     const p = { steps: [{ from: 'beginner' as const, to: 'gevorderd' as const, rows: [] }], newest: row('lift:squat:2|man', '2026-12-03', { weightKg: 100, reps: 5, bodyKg: 80 }) };
-    const t = proposalText(p, squatLogs, 'uiterlijk', TODAY);
+    const t = proposalText(p, squatLogs, 'hypertrofie', TODAY);
     expect(t).toEqual({
       eyebrow: 'Kracht',
       title: 'Je bent sterker geworden',
@@ -262,10 +262,10 @@ describe('het voorstel (E4.11, R30, R31, R33, R36, R37)', () => {
       changes: ['Je niveau wordt Gevorderd.'],
       when: 'Vanaf je volgende blok.',
     });
-    const legs = proposalText({ ...p, steps: [{ ...p.steps[0], part: 'benen' }] }, squatLogs, 'uiterlijk', TODAY);
+    const legs = proposalText({ ...p, steps: [{ ...p.steps[0], part: 'benen' }] }, squatLogs, 'hypertrofie', TODAY);
     expect(legs.title).toBe('Je benen zijn sterker geworden');
     expect(legs.changes).toEqual(['Benen en bil wordt Gevorderd.']);
-    const up = proposalText({ ...p, steps: [{ from: 'gevorderd', to: 'ervaren', rows: [] }] }, squatLogs, 'uiterlijk', TODAY);
+    const up = proposalText({ ...p, steps: [{ from: 'gevorderd', to: 'ervaren', rows: [] }] }, squatLogs, 'hypertrofie', TODAY);
     expect(up.changes).toEqual(['Je niveau wordt Ervaren.']);
     for (const line of [t, legs, up].flatMap((x) => [x.title, x.fact ?? '', x.milestone, x.question, ...x.changes, x.when])) {
       expect(line).not.toMatch(/je max|maximum|\b1RM\b|level|rang|punten|elite|[–—]/i);

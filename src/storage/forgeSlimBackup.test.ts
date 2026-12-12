@@ -21,7 +21,7 @@ describe('migrateForgeSlim', () => {
     expect(normalizeStrengthSettings(OLD)).toEqual(OLD);
     const r = resolveStrengthSettings(OLD);
     expect(r.forgeMode).toBe('vast');
-    expect(r.strengthAim).toBe('uiterlijk');
+    expect(r.strengthAim).toBe('hypertrofie');
   });
 
   it('goede waarden blijven precies staan', () => {
@@ -238,7 +238,7 @@ describe('export en import', () => {
   });
 
   // Lookout r9: een oude back-up zonder strengthModel. Volledig herstellen is de stand van de back-up, dus Vast en
-  // Uiterlijk; samenvoegen laat de huidige Slim staan.
+  // Hypertrofie; samenvoegen laat de huidige Slim staan.
   const restore = async (mode: 'full_restore' | 'merge') => {
     await SettingsRepo.set({ strengthModel: { ...OLD } });
     const old = JSON.parse(JSON.stringify(await buildBackupEnvelope()));
@@ -253,12 +253,12 @@ describe('export en import', () => {
     return { model: (await SettingsRepo.get()).strengthModel, preview };
   };
 
-  it('volledig herstellen van een back-up zonder Forge slim zet Vast en Uiterlijk terug', async () => {
+  it('volledig herstellen van een back-up zonder Forge slim zet Vast en Hypertrofie terug', async () => {
     const { model, preview } = await restore('full_restore');
     expect(model?.forgeMode).toBeUndefined();
     expect(model?.strengthAim).toBeUndefined();
     expect(resolveStrengthSettings(model).forgeMode).toBe('vast');
-    expect(resolveStrengthSettings(model).strengthAim).toBe('uiterlijk');
+    expect(resolveStrengthSettings(model).strengthAim).toBe('hypertrofie');
     // De rest van het huidige model (de historie) blijft, en de preview laat de wijziging zien.
     expect(model?.budgetChanges).toHaveLength(1);
     expect(JSON.stringify(preview)).toContain('strengthModel');

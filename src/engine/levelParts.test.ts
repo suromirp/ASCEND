@@ -181,7 +181,7 @@ describe('Mijlpalen per onderdeel (E4.16)', () => {
 describe('het voorstel per onderdeel (E4b.6, E4.19)', () => {
   it('heet naar het onderdeel en noemt alleen wat voor dat onderdeel verandert', () => {
     const proposal = { steps: [{ part: 'benen' as const, from: 'beginner' as const, to: 'gevorderd' as const, rows: [] }], newest: row('lift:squat:1|man', '2026-12-05', { weightKg: 80, reps: 5 }) };
-    const t = proposalText(proposal, LOGS, 'uiterlijk', TODAY);
+    const t = proposalText(proposal, LOGS, 'hypertrofie', TODAY);
     expect(t.title).toBe('Je benen zijn sterker geworden');
     expect(t.changes).toEqual(['Benen en bil wordt Gevorderd.']);
     expect(t.when).toBe('Vanaf je volgende blok.');
@@ -198,6 +198,6 @@ describe('het voorstel per onderdeel (E4b.6, E4.19)', () => {
     ];
     const p = levelProposal({ settings, logs, rows, figure: 'man', today: TODAY });
     expect(p?.steps.map((s) => s.part)).toEqual(['boven', 'benen']);
-    expect(proposalText(p!, logs, 'uiterlijk', TODAY).title).toBe('Je bent sterker geworden');
+    expect(proposalText(p!, logs, 'hypertrofie', TODAY).title).toBe('Je bent sterker geworden');
   });
 });
