@@ -229,6 +229,19 @@ export const FORGE_CHOICES = {
       { value: 'minimum', label: 'Minimum gaat voor', note: 'Elke spier houdt zijn minimum, ook als de training dan langer duurt', short: 'Minimum gaat voor' },
     ],
   }),
+  sportschoolMarge: def({
+    group: 'Forge',
+    title: 'Veilige marge in een andere sportschool',
+    line: 'Een toestel zonder trainingen hier begint met je gewicht uit de andere sportschool, zoveel lichter.',
+    advice: 10 as 0 | 5 | 10 | 15 | 20,
+    options: [
+      { value: 0, label: 'Geen marge', note: 'Hetzelfde gewicht', short: 'Geen' },
+      { value: 5, label: '5 procent', note: 'Een tikje lichter', short: '5 procent' },
+      { value: 10, label: '10 procent', note: 'Veilig, de meetset zegt de rest', short: '10 procent' },
+      { value: 15, label: '15 procent', note: 'Voorzichtiger', short: '15 procent' },
+      { value: 20, label: '20 procent', note: 'Het voorzichtigst', short: '20 procent' },
+    ],
+  }),
   schatting: def({
     group: 'Forge',
     title: 'Sets die meetellen',
@@ -791,6 +804,17 @@ export const FORGE: SettingDef[] = [
     note: 'In welke sportschool je nu traint. Gewichten van toestellen horen bij die sportschool, en wat er geleerd is ook.',
     keywords: ['sportschool', 'gym', 'profiel', 'twee sportscholen', 'wisselen', 'forge', 'toestel', 'naam', 'mijn sportschool'],
     help: { from: 'bundel-sportschool' },
+  },
+  {
+    id: 'forge-marge',
+    page: 'forge',
+    place: { in: 'bundel-sportschool' },
+    title: 'Veilige marge in een andere sportschool',
+    rowTitle: 'Marge in een andere sportschool',
+    adviceTitle: 'Marge in een andere sportschool',
+    note: 'Een toestel zonder trainingen in deze sportschool begint met je gewicht uit de andere, zoveel lichter. De eerste set is een meetset.',
+    keywords: ['sportschool', 'gym', 'andere sportschool', 'nieuwe sportschool', 'marge', 'veilig', 'startgewicht', 'schatting', 'meetset', 'toestel', 'forge'],
+    choice: { key: 'sportschoolMarge', def: FORGE_CHOICES.sportschoolMarge },
   },
   {
     id: 'spotterrek',

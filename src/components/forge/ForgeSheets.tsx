@@ -71,6 +71,8 @@ interface ForgeSheetsProps {
   removeAddedExercise: (slot: string) => void;
   // Een oefening erbij weer weghalen, zolang er geen set van is afgevinkt (engine/sessionExtras.ts).
   removeExtra: (slot: string) => void;
+  // Eigen gewicht en laden van een toestel met schijven (I-383): alleen zolang er niets is afgevinkt.
+  machineSetup?: (slot: string) => void;
   // De voorschriften van het plan van deze training: een oefening erbij die daar al in staat, wordt geen toevoeging.
   planSlots: readonly ExercisePrescription[];
   undoStepSwap: (slot: string) => Promise<unknown>;
@@ -142,6 +144,7 @@ export function ForgeSheets(p: ForgeSheetsProps) {
           onArt={() => sh.setArtFor(menuEx.exerciseId)}
           onFill={() => sh.setFillFor(menuEx.slot)}
           onAddOn={() => sh.setAddOnFor(menuEx.slot)}
+          {...(p.machineSetup ? { onMachineSetup: () => p.machineSetup!(menuEx.slot) } : {})}
           onRemoveAdded={() => p.removeAddedExercise(menuEx.slot)}
           onRemoveExtra={() => p.removeExtra(menuEx.slot)}
           onUndoStep={() => p.undoStepSwap(menuEx.slot)}

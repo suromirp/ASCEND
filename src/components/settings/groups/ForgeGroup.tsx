@@ -196,6 +196,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       {sheet === 'bundel-sportschool' && (
         <BundleSheet eyebrow="Forge" title="Je sportschool" line="Wat er in je sportschool ligt. Forge stelt alleen gewichten voor die kunnen." onClose={close}>
           <SummaryRow id="gym-profiel" title="Sportschool" facts={facts} onClick={() => setInner('gym-profiel')} />
+          <SummaryRow id="forge-marge" title="Marge in een andere sportschool" facts={facts} onClick={() => setInner('forge-marge')} />
           <SummaryRow id="spotterrek" title="Veiligheidsarmen" facts={facts} onChange={(on) => save((m) => withProfile(m, { spotterRack: on ? true : undefined }))} />
           <SummaryRow id="opwarm-gereedschap" title="Warming-up" facts={facts} onClick={() => setInner('opwarm-gereedschap')} />
           <SummaryRow id="opwarm-timer" title="Timer bij de warming-up" facts={facts} onClick={() => setInner('opwarm-timer')} />
@@ -237,6 +238,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       {inner === 'forge-rir-vooraf' && <ChoiceFromDef def={s.words === 'jargon' ? CHOICES.rirVooraf : { ...CHOICES.rirVooraf, title: rirTitle('plain'), line: 'Wat er in het veld Over van een werkset staat voor je iets invult.' }} value={s.rirPrefill} onPick={(v) => save({ rirPrefill: v })} onClose={closeInner} />}
       {inner === 'forge-doorvoeren' && <ChoiceFromDef def={CHOICES.doorvoeren} value={s.carryMode} onPick={(v) => save({ carryMode: v })} onClose={closeInner} />}
       {inner === 'forge-vermoeidheid' && <ChoiceFromDef def={CHOICES.vermoeidheid} value={s.fatigue} onPick={(v) => save({ fatigue: v })} onClose={closeInner} />}
+      {inner === 'forge-marge' && <ChoiceFromDef def={CHOICES.sportschoolMarge} value={s.gymMarginPct as 0 | 5 | 10 | 15 | 20} onPick={(v) => save({ gymMarginPct: v })} onClose={closeInner} />}
       {inner === 'forge-schatting' && <ChoiceFromDef def={CHOICES.schatting} value={s.estimateUpTo as 12 | 15 | 20} onPick={(v) => save({ estimateUpTo: v })} onClose={closeInner} />}
       {inner === 'forge-geluid' && (
         <RestSoundSheet value={s.restSound} volume={s.restVolume} alert={s.restAlert} onPick={(v) => save({ restSound: v })} onClose={closeInner} />

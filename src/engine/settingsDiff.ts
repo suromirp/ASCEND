@@ -270,6 +270,7 @@ const RULES: AdviceRule[] = [
   strengthFlag('forge-tussen-oefeningen', 'crossFatigue'),
   strengthFlag('forge-bereik', 'widenRange'),
   strengthChoice('forge-schatting', 'estimateUpTo', 'schatting'),
+  strengthChoice('forge-marge', 'gymMarginPct', 'sportschoolMarge'),
   strengthChoice('forge-leren', 'stackWeights', 'forgeLeren', ['learnStacks']),
   strengthChoice('forge-dumbbells', 'dumbbellLog', 'dumbbellLog'),
   strengthChoice('opwarm-timer', 'warmupTimer', 'opwarmTimer'),
