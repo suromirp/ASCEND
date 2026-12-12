@@ -6080,6 +6080,15 @@
    "kern": "Samenvoegen en bijvullen (I-382, I-387): twee optionele velden op de geplande rij (forgeAdd op de gastheer, mergedInto op de gast), geen log geraakt; alleen binnen dezelfde week; een samengevoegde gast telt als niet gemist en niet als extra training, afgeleid via engine/sessionMerge.ts#mergedGuestIds; afgekapt valt buiten scope. Plaats: vervolg op missedAdvice in de CoachCard (drie dagen), daarna de actie Samenvoegen in Week; bijvullen als regel, niet als kaart; hoogstens één van koppelen, inhalen, samenvoegen en bijvullen per dag.",
    "stand": "geldt"
   },
+  "docs/onderzoek/i382-uitvoering-uitslag.md": {
+   "onderwerpen": [
+    "planning",
+    "week",
+    "forge"
+   ],
+   "kern": "Uitslag van I-382 stap 2 tot 5: de rekenkern mergeSessions, de samengevoegde lijst via forgeSlotsFor, het voorstel met Akkoord op Vandaag en in Week via keep-items, Warden M1, M3 en M4, de instellingen en wat afwijkt van het ontwerp.",
+   "stand": "achtergrond"
+  },
   "docs/onderzoek/i382-stap1-uitslag.md": {
    "onderwerpen": [
     "planning",
