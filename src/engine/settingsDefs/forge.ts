@@ -86,6 +86,18 @@ export const FORGE_CHOICES = {
       { value: 'uit', label: 'Uit', note: 'Afvinken geeft altijd het doel', short: 'Uit' },
     ],
   }),
+  zwaarder: def({
+    group: 'Forge',
+    title: 'Zwaarder voorstellen in de training',
+    line: 'Wat Forge doet als een set beter ging dan gevraagd.',
+    advice: 'zelf' as 'zelf' | 'vragen' | 'uit',
+    help: 'forgeZwaarder',
+    options: [
+      { value: 'zelf', label: 'Zelf zetten', note: 'Het advies. Forge zet de open sets zwaarder, met Ongedaan maken', short: 'Zelf zetten' },
+      { value: 'vragen', label: 'Eerst vragen', note: 'Forge stelt het voor, jij tikt Zwaarder of Liever niet', short: 'Eerst vragen' },
+      { value: 'uit', label: 'Uit', note: 'Het gewicht blijft staan', short: 'Uit' },
+    ],
+  }),
   opwarmTimer: def({
     group: 'Forge',
     title: 'Timer bij de warming-up',
@@ -806,10 +818,11 @@ export const FORGE: SettingDef[] = [
     page: 'forge',
     place: { in: 'bundel-rekenmodel' },
     title: 'Zwaarder voorstellen in de training',
-    note: 'Ging een set beter dan gevraagd, dan stelt Forge een zwaarder gewicht voor de volgende sets voor. Jij beslist.',
-    keywords: ['forge', 'kracht', 'bijsturen', 'zwaarder', 'gewicht', 'te licht', 'beter', 'workout', 'voorstel'],
+    note: 'Ging een set beter dan gevraagd, dan zet Forge de volgende sets zwaarder, met Ongedaan maken. Of eerst vragen, of uit.',
+    keywords: ['forge', 'kracht', 'bijsturen', 'zwaarder', 'gewicht', 'te licht', 'beter', 'workout', 'voorstel', 'zelf zetten', 'eerst vragen', 'ongedaan maken'],
     help: true,
     helpKey: 'forgeZwaarder',
+    choice: { key: 'zwaarder', def: FORGE_CHOICES.zwaarder },
     showWhen: [B.forge],
   },
   {

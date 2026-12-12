@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { applyHeavier, heavierStillOpen, heavierText, suggestHeavier } from './forgeHeavier';
+import { applyHeavier, fallBack, heavierStillOpen, heavierText, raiseHeavier, raisedFrom, raisedReason, raisedShown, raisedUndoable, suggestHeavier, undoRaised } from './forgeHeavier';
 import { suggestLighter, type AdjustContext } from './forgeAdjust';
 import { reckonAfterTick } from './forgeReckon';
 import { becauseText } from './forgeLog';
 import { tickRow, type WorkoutExercise, type WorkoutRow } from './forgeWorkout';
 import { estimateSet, estimateSetAtLeast, expectedReps } from './strengthModel';
-import { DEFAULT_PROFILE } from './strengthSettings';
+import { DEFAULT_PROFILE, resolveStrengthSettings } from './strengthSettings';
 import { exerciseById } from '../data/exercises';
 
 // Nagemaakte getallen: een borstpers op een toestel met stappen van 2,5 kg, 6 tot 10 met 2 over, vijf sets van 45 x 8.
@@ -138,5 +138,97 @@ describe('het verloop zegt welke knop', () => {
     const ev = (from: number, to: number) => ({ id: 'e', at: 0, exerciseId: 'x', exercise: 'X', rowId: 'r1', set: '2', kind: 'bijgestuurd' as const, from: { kg: from }, to: { kg: to } });
     expect(becauseText(ev(45, 55))).toBe('Forge stuurde bij: je koos Zwaarder.');
     expect(becauseText(ev(55, 45))).toBe('Forge stuurde bij: je koos Lichter.');
+  });
+});
+
+describe('Zelf zetten (I-398)', () => {
+  const done = () => tickWith(press(), 'r0', { reps: 18, rir: 3, rirAssumed: false });
+
+  it('past hetzelfde voorstel meteen toe, met het oude gewicht per set en de reden', () => {
+    const ex = done();
+    const up = raiseHeavier(ex, 'r0', ctx(), undefined)!;
+    const asked = suggestHeavier(ex, 'r0', ctx())!;
+    expect(up.exercise).toEqual(applyHeavier(ex, asked));
+    expect(up.exercise.rows.slice(1).map((r) => r.weightKg)).toEqual([55, 55, 52.5, 50]);
+    for (const id of ['r1', 'r2', 'r3', 'r4']) expect(raisedFrom(up.exercise, up.raised, id)).toBe(45);
+    expect(raisedFrom(up.exercise, up.raised, 'r0')).toBeUndefined();
+    expect(raisedShown(up.exercise, up.raised)).toBe(true);
+    expect(raisedReason(up.raised)).toBe('Set 1: 18 met 3 over, gevraagd 6 tot 10. Dat is minstens 20 tot falen.');
+  });
+
+  it('historie: de afgevinkte set blijft zoals hij was', () => {
+    const ex = done();
+    expect(raiseHeavier(ex, 'r0', ctx(), undefined)!.exercise.rows[0]).toBe(ex.rows[0]);
+  });
+
+  it('nooit een set die je zelf aanpaste, en nooit de set die al bezig is', () => {
+    const ex = done();
+    const mine = { ...ex, rows: ex.rows.map((r) => (r.id === 'r2' ? { ...r, weightKg: 47.5, edited: true } : r)) };
+    const up = raiseHeavier(mine, 'r0', ctx(), undefined, ['r1'])!;
+    expect(up.exercise.rows[1]).toBe(mine.rows[1]);
+    expect(up.exercise.rows[2]).toBe(mine.rows[2]);
+    expect(up.raised.rows.map((rr) => rr.rowId)).toEqual(['r3', 'r4']);
+    expect(raiseHeavier(mine, 'r0', ctx(), undefined, ['r1', 'r3', 'r4'])).toBeUndefined();
+  });
+
+  it('niets na een set zoals gevraagd', () => {
+    expect(raiseHeavier(tickWith(press(), 'r0', {}), 'r0', ctx(), undefined)).toBeUndefined();
+  });
+
+  it('Ongedaan maken zet alle open, onaangeraakte sets terug zoals ze eerst stonden', () => {
+    const ex = done();
+    const up = raiseHeavier(ex, 'r0', ctx(), undefined)!;
+    const typed = { ...up.exercise, rows: up.exercise.rows.map((r) => (r.id === 'r4' ? { ...r, weightKg: 60, edited: true } : r)) };
+    const back = undoRaised(typed, up.raised);
+    expect(back.rows.slice(1, 4)).toEqual(ex.rows.slice(1, 4));
+    // Wat je zelf typte blijft van jou.
+    expect(back.rows[4].weightKg).toBe(60);
+    expect(raisedUndoable(back, up.raised)).toBe(false);
+    expect(raisedShown(back, up.raised)).toBe(false);
+  });
+
+  it('een zwaardere set die de onderkant niet haalt: de rest terug naar het vorige gewicht, met een korte melding', () => {
+    const ex = done();
+    const up = raiseHeavier(ex, 'r0', ctx(), undefined)!;
+    const failed = tickWith(up.exercise, 'r1', { reps: 4, rir: 0, rirAssumed: false });
+    const fb = fallBack(failed, up.raised, 'r1', exerciseById('machine-chest-press'))!;
+    expect(fb).toBeDefined();
+    expect(fb.exercise.rows.slice(2).map((r) => r.weightKg)).toEqual([45, 45, 45]);
+    expect(fb.exercise.rows.slice(2)).toEqual(ex.rows.slice(2));
+    // De mislukte set zelf blijft wat je deed.
+    expect(fb.exercise.rows[1]).toBe(failed.rows[1]);
+    expect(fb.text).toBe('Te zwaar. De rest weer op 45 kg.');
+    // Alleen de mislukte set houdt zijn pijl: hij ging echt zwaarder.
+    expect(fb.raised!.rows.map((rr) => rr.rowId)).toEqual(['r1']);
+  });
+
+  it('binnen het bereik is niet mislukt, ook als het minder was dan verwacht', () => {
+    const ex = done();
+    const up = raiseHeavier(ex, 'r0', ctx(), undefined)!;
+    const ok = tickWith(up.exercise, 'r1', { reps: 6, rir: 1, rirAssumed: false });
+    expect(fallBack(ok, up.raised, 'r1', exerciseById('machine-chest-press'))).toBeUndefined();
+  });
+
+  it('twee stappen omhoog: doorgestreept blijft het eerste gewicht, mislukken gaat naar het vorige', () => {
+    const ex = done();
+    const first = raiseHeavier(ex, 'r0', ctx(), undefined)!;
+    const better = tickWith(first.exercise, 'r1', { reps: 14, rir: 2, rirAssumed: false });
+    const second = raiseHeavier(better, 'r1', ctx(), first.raised)!;
+    const r2 = second.exercise.rows[2].weightKg!;
+    expect(r2).toBeGreaterThan(55);
+    expect(raisedFrom(second.exercise, second.raised, 'r2')).toBe(45);
+    const failed = tickWith(second.exercise, 'r2', { reps: 3, rir: 0, rirAssumed: false });
+    const fb = fallBack(failed, second.raised, 'r2', exerciseById('machine-chest-press'))!;
+    expect(fb.exercise.rows[3].weightKg).toBe(first.exercise.rows[3].weightKg);
+    expect(raisedFrom(fb.exercise, fb.raised, 'r3')).toBe(45);
+  });
+});
+
+describe('de instelling (I-398)', () => {
+  it('Zelf zetten is de standaard; een oude uit-schakelaar blijft Uit, Eerst vragen is te kiezen', () => {
+    expect(resolveStrengthSettings({}).heavierMode).toBe('zelf');
+    expect(resolveStrengthSettings({ adjustHeavier: true }).heavierMode).toBe('zelf');
+    expect(resolveStrengthSettings({ adjustHeavier: false })).toMatchObject({ heavierMode: 'uit', adjustHeavier: false });
+    expect(resolveStrengthSettings({ heavierMode: 'vragen' })).toMatchObject({ heavierMode: 'vragen', adjustHeavier: true });
   });
 });

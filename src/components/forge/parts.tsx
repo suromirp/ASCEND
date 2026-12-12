@@ -87,6 +87,7 @@ export function ValueCell({
   active,
   selected,
   onOpen,
+  was,
 }: {
   value: number | undefined;
   decimals: number;
@@ -95,8 +96,12 @@ export function ValueCell({
   active: boolean;
   selected: boolean;
   onOpen: () => void;
+  // Zelf zetten (I-398): het gewicht van voor Forge het zwaarder zette. Klein en doorgestreept boven het getal,
+  // met een korte pijl omhoog ervoor.
+  was?: number;
 }) {
   const text = value === undefined ? '' : formatNumberNL(value, decimals);
+  const wasText = was === undefined ? undefined : formatNumberNL(was, decimals);
   const face = useRef<HTMLSpanElement>(null);
   const last = useRef(value);
   useEffect(() => {
@@ -109,7 +114,7 @@ export function ValueCell({
       type="button"
       onClick={onOpen}
       data-dock-keep=""
-      aria-label={`${label}: ${text === '' ? 'leeg' : text}`}
+      aria-label={`${label}: ${text === '' ? 'leeg' : text}${wasText ? `, door Forge zwaarder gezet, was ${wasText}` : ''}`}
       aria-pressed={active}
       className="flex min-h-[44px] w-full min-w-0 items-center justify-center rounded-lg px-1 font-sans text-sm tabular-nums"
       style={{
@@ -119,9 +124,21 @@ export function ValueCell({
         transition: 'box-shadow 0.18s ease, background-color 0.2s ease',
       }}
     >
-      <span ref={face} className="rounded px-1" style={{ background: active && selected && text !== '' ? 'color-mix(in srgb, var(--color-action) 32%, transparent)' : 'transparent', transition: 'background-color 0.15s ease' }}>
-        {text === '' ? '\u00a0' : text}
-      </span>
+      {wasText !== undefined ? (
+        <span className="flex flex-col items-center leading-none" data-testid="forge-zwaarder-gezet">
+          <span className="text-xs line-through" style={{ color: 'var(--color-ink-dim)' }}>{wasText}</span>
+          <span className="mt-0.5 flex items-center">
+            <span style={{ color: 'var(--color-action)' }} aria-hidden><Icon name="omhoog" size={12} /></span>
+            <span ref={face} className="rounded px-0.5" style={{ background: active && selected && text !== '' ? 'color-mix(in srgb, var(--color-action) 32%, transparent)' : 'transparent', transition: 'background-color 0.15s ease' }}>
+              {text === '' ? '\u00a0' : text}
+            </span>
+          </span>
+        </span>
+      ) : (
+        <span ref={face} className="rounded px-1" style={{ background: active && selected && text !== '' ? 'color-mix(in srgb, var(--color-action) 32%, transparent)' : 'transparent', transition: 'background-color 0.15s ease' }}>
+          {text === '' ? '\u00a0' : text}
+        </span>
+      )}
     </button>
   );
 }

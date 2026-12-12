@@ -6149,13 +6149,23 @@
    "onderwerpen": [
     "forge"
    ],
-   "kern": "Ging een afgevinkte werkset beter dan gevraagd, dan stelt Forge voor alle open sets een zwaarder gewicht voor, met reden, Zwaarder of Liever niet, nooit stil; boven de grens van Sets die meetellen telt de grens (minstens); instelling Zwaarder voorstellen in de training, standaard aan.",
-   "stand": "geldt",
+   "kern": "Ging een afgevinkte werkset beter dan gevraagd, dan stelt Forge voor alle open sets een zwaarder gewicht voor, met reden, Zwaarder of Liever niet, nooit stil; boven de grens van Sets die meetellen telt de grens (minstens); instelling Zwaarder voorstellen in de training, standaard aan. Geldt nog: de rekening en het voorstel bij de stand Eerst vragen; de standaard is nu Zelf zetten.",
+   "stand": "deels",
+   "vervangenDoor": [
+    "docs/beslissingen/2026-12-12-forge-zet-zwaarder-zelf.md"
+   ],
    "vultAan": [
     "docs/beslissingen/2026-10-25-bijsturen-in-forge.md",
     "docs/beslissingen/2026-11-03-forge-rekent-mee.md",
     "docs/beslissingen/2026-11-03-forge-na-de-eerste-vergelijking.md"
    ]
+  },
+  "docs/beslissingen/2026-12-12-forge-zet-zwaarder-zelf.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Ging een afgevinkte werkset beter dan gevraagd, dan zet Forge de open sets die je niet aanpaste zelf zwaarder (niet de set die al bezig is), met pijl, oud gewicht doorgestreept, mint markering met reden bij een tik en Ongedaan maken; mislukt een zwaardere set, dan gaat de rest terug. Vervangt nooit stil alleen voor gewichten binnen een training; instelling Zelf zetten (standaard), Eerst vragen, Uit.",
+   "stand": "geldt"
   },
   "docs/onderzoek/i384-uitslag.md": {
    "onderwerpen": [

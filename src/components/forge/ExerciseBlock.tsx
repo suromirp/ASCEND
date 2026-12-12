@@ -66,6 +66,8 @@ export const ExerciseBlock = memo(function ExerciseBlock({
   showPlates,
   lighterText,
   heavierText,
+  raisedView,
+  fellBackText,
   noFitText,
   heavyTip,
   rirAsValue,
@@ -110,6 +112,11 @@ export const ExerciseBlock = memo(function ExerciseBlock({
   lighterText?: string;
   // Het voorstel om de volgende sets zwaarder te maken (I-384), als er een is.
   heavierText?: string;
+  // Zelf zetten (I-398): wat Forge zelf zwaarder zette. `from` is per set het oude gewicht (doorgestreept), `reason`
+  // de reden als je op de markering tikte, `undo` of Ongedaan maken nog iets kan.
+  raisedView?: { from: Record<string, number>; reason?: string; undo: boolean };
+  // De korte melding nadat een zwaardere set de onderkant niet haalde en de rest terugging.
+  fellBackText?: string;
   // De vraag of je de gewichten van dit toestel invult, als geen gewicht past.
   noFitText?: string;
   // Na het invullen nog steeds te zwaar: één stille regel, zonder knoppen.
@@ -215,6 +222,20 @@ export const ExerciseBlock = memo(function ExerciseBlock({
             <div className="mt-0.5 flex items-center gap-1.5">
               {metaText}
               {hasReason && <InfoButton label="Waarom zo" onClick={() => act.menu(ex.slot)} />}
+              {raisedView && !readOnly && (
+                // De kleine mint markering: Forge zette sets zwaarder. Een tik toont de reden; het tikdoel is 44 px.
+                <button
+                  type="button"
+                  onClick={() => act.heavierWhy(ex.slot)}
+                  aria-expanded={!!raisedView.reason}
+                  aria-label={`Zwaarder gezet door Forge, ${raisedView.reason ? 'reden verbergen' : 'tik voor de reden'}`}
+                  data-testid="forge-zwaarder-markering"
+                  className="relative flex h-5 items-center rounded-full px-1.5 before:absolute before:-inset-x-2 before:-inset-y-3 before:content-['']"
+                  style={{ background: 'var(--color-action-soft)', color: 'var(--color-action)' }}
+                >
+                  <Icon name="omhoog" size={14} />
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -312,6 +333,23 @@ export const ExerciseBlock = memo(function ExerciseBlock({
                 <TextButton tone="dim" onClick={() => act.keepHeavier(ex.slot)}>Liever niet</TextButton>
               </div>
             </div>
+          )}
+
+          {raisedView && !readOnly && (raisedView.reason || raisedView.undo) && (
+            <div className="mt-1 flex items-center gap-2" data-testid="forge-zwaarder-zelf">
+              {raisedView.reason ? (
+                <p role="note" className="min-w-0 flex-1 text-xs leading-snug tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{raisedView.reason}</p>
+              ) : (
+                <span className="flex-1" />
+              )}
+              {raisedView.undo && (
+                <TextButton tone="dim" size="xs" icon="ongedaan" className="shrink-0" onClick={() => act.undoHeavier(ex.slot)} aria-label={`Ongedaan maken, ${ex.name} terug naar het vorige gewicht`}>Ongedaan maken</TextButton>
+              )}
+            </div>
+          )}
+
+          {fellBackText && !readOnly && (
+            <p role="status" className="mt-1.5 border-l-2 pl-2 text-xs leading-snug tabular-nums" style={{ borderColor: 'var(--color-warning)', color: 'var(--color-ink-dim)' }} data-testid="forge-zwaarder-terug">{fellBackText}</p>
           )}
 
           {heavyTip && !readOnly && !noFitText && (
@@ -432,7 +470,7 @@ export const ExerciseBlock = memo(function ExerciseBlock({
                     ) : (
                       <>
                         <span role="cell">
-                          <ValueCell value={assisted && row.weightKg !== undefined ? Math.abs(row.weightKg) : row.weightKg} decimals={2} label={`${assisted ? 'Hulp' : 'Gewicht'}, set ${label}`} done={row.done} active={fieldOn('weightKg')} selected={selected} onOpen={() => act.open(ex.slot, row.id, 'weightKg')} />
+                          <ValueCell value={assisted && row.weightKg !== undefined ? Math.abs(row.weightKg) : row.weightKg} was={raisedView?.from[row.id] === undefined ? undefined : assisted ? Math.abs(raisedView.from[row.id]) : raisedView.from[row.id]} decimals={2} label={`${assisted ? 'Hulp' : 'Gewicht'}, set ${label}`} done={row.done} active={fieldOn('weightKg')} selected={selected} onOpen={() => act.open(ex.slot, row.id, 'weightKg')} />
                         </span>
                         <span role="cell">
                           <ValueCell value={row.reps} decimals={0} label={`Herhalingen, set ${label}`} done={row.done} active={fieldOn('reps')} selected={selected} onOpen={() => act.open(ex.slot, row.id, 'reps')} />

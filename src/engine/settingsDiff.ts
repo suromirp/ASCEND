@@ -286,7 +286,7 @@ const RULES: AdviceRule[] = [
   strengthFlag('forge-oefening-klank', 'restNextExercise'),
   strengthFlag('forge-scherm', 'keepScreenOn'),
   strengthFlag('forge-bijsturen', 'adjustLive'),
-  strengthFlag('forge-zwaarder', 'adjustHeavier'),
+  strengthChoice('forge-zwaarder', 'heavierMode', 'zwaarder', ['adjustHeavier']),
   strengthFlag('forge-spotter', 'noSpotter'),
   strengthFlag('forge-bergspieren-aan', 'mountainMuscles'),
   strengthFlag('forge-enkel', 'mountainBalance'),

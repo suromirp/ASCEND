@@ -79,7 +79,7 @@ import { decisionFor, easeBecause, easeSlots } from '../../engine/legDayEase';
 import { resolveLegEaseHow } from '../../engine/legEaseSettings';
 import { asksReserve, reckonAfterTick, undoRaise } from '../../engine/forgeReckon';
 import { poundStackProposal } from '../../engine/poundStack';
-import { applyHeavier, heavierStillOpen, heavierText, suggestHeavier, type Heavier } from '../../engine/forgeHeavier';
+import { applyHeavier, fallBack, heavierStillOpen, heavierText, raiseHeavier, raisedFrom, raisedReason, raisedShown, raisedUndoable, suggestHeavier, undoRaised, type Heavier, type Raised } from '../../engine/forgeHeavier';
 import { adjustText, applyLighter, fitStillOpen, noFitText as noFitLine, stillOpen, suggestLighter, suggestOwnWeights, tooHeavy, type Adjustment, type NoFit } from '../../engine/forgeAdjust';
 import { ownWeightsFor, withMachineSetup } from '../../engine/machineWeights';
 import { appendEvents, deriveChanges, noFitEvent, spotterEvents, underRangeEvent, unseenCount, type ForgeCause, type ForgeEvent } from '../../engine/forgeLog';
@@ -352,6 +352,13 @@ function ForgeWorkoutInner({
   const [lighter, setLighter] = useState<Record<string, Adjustment>>({});
   // Het voorstel "Zwaarder?" per oefening, na een set die beter ging dan gevraagd (engine/forgeHeavier.ts, I-384).
   const [heavier, setHeavier] = useState<Record<string, Heavier>>({});
+  // Zelf zetten (I-398): wat Forge per oefening zelf zwaarder zette (voor de pijl, het doorgestreepte gewicht en
+  // Ongedaan maken), oefeningen waar het niet meer gebeurt (na Ongedaan maken of een mislukte zwaardere set), de korte
+  // melding na terugzetten, en de oefening waarvan de reden open staat. Alleen in het scherm, zoals het voorstel.
+  const [raised, setRaised] = useState<Record<string, Raised>>({});
+  const [raiseOff, setRaiseOff] = useState<Record<string, true>>({});
+  const [fellBack, setFellBack] = useState<Record<string, string>>({});
+  const [whyOpen, setWhyOpen] = useState<string | null>(null);
   // Geen gewicht van dit toestel past: de regel die vraagt of je de gewichten invult, per oefening.
   const [noFit, setNoFit] = useState<Record<string, NoFit>>({});
   // Een stille tip na het invullen van de gewichten, als er dan nog steeds niets past.
@@ -445,6 +452,8 @@ function ForgeWorkoutInner({
     if (!readOnly) setForgeLog(synced.log);
     setLighter({});
     setHeavier({});
+    setRaised({});
+    setFellBack({});
     setNoFit({});
     setHeavyTip({});
     setActiveRef(activeRow(next));
@@ -501,7 +510,7 @@ function ForgeWorkoutInner({
   const adjustCtx = { bodyKg, profile: strength.profile, workSets: strength.workSets, maxToFailure: strength.estimateUpTo, stackWeights: strength.stackWeights };
   // Zwaarder voorstellen (I-384): na elke afgevinkte set en na een gekozen RIR opnieuw; een andere tik vervangt het oude voorstel.
   function proposeHeavier(ex: WorkoutExercise | undefined, slot: string, rowId: string) {
-    const on = !!ex && !ex.hold && strength.enabled && strength.adjustHeavier && !readOnly && !!ex.rows.find((r) => r.id === rowId)?.done;
+    const on = !!ex && !ex.hold && strength.enabled && strength.heavierMode === 'vragen' && !readOnly && !!ex.rows.find((r) => r.id === rowId)?.done;
     const up = on ? suggestHeavier(ex, rowId, adjustCtx) : undefined;
     setHeavier((l) => {
       if (!up && !(slot in l)) return l;
@@ -509,6 +518,37 @@ function ForgeWorkoutInner({
       void _old;
       return up ? { ...others, [slot]: up } : others;
     });
+  }
+
+  // Zelf zetten aan voor deze oefening: de stand Zelf zetten, Forge aan, niet alleen lezen, en niet uitgezet door
+  // Ongedaan maken of een mislukte zwaardere set in deze training.
+  const selfRaise = (slot: string) => strength.enabled && strength.heavierMode === 'zelf' && !readOnly && !raiseOff[slot];
+  // Sets die al bezig zijn en dus blijven staan: het veld dat open staat, en na de rust de set die aan de beurt is.
+  function busyRows(slot: string, afterRest: boolean): string[] {
+    const out: string[] = [];
+    if (dock?.slot === slot) out.push(dock.rowId);
+    if (afterRest && !(rest && rest.endsAt > clock()) && activeRef?.slot === slot) out.push(activeRef.rowId);
+    return out;
+  }
+  const dropSlot = <T,>(l: Record<string, T>, slot: string) => (slot in l ? Object.fromEntries(Object.entries(l).filter(([k]) => k !== slot)) : l);
+
+  // Na het afvinken met Zelf zetten: eerst kijken of een zwaardere set mislukte (dan de rest terug), anders het
+  // voorstel meteen toepassen. Geeft de oefening zoals hij wordt, en of er iets veranderde.
+  function selfAfterTick(ex: WorkoutExercise, slot: string, rowId: string): { ex: WorkoutExercise; changed: boolean; fell: boolean } {
+    const prior = raised[slot];
+    const fb = prior ? fallBack(ex, prior, rowId, exerciseOf(ex)) : undefined;
+    if (fb) {
+      setRaised((l) => (fb.raised ? { ...l, [slot]: fb.raised } : dropSlot(l, slot)));
+      setRaiseOff((o) => ({ ...o, [slot]: true }));
+      setFellBack((f) => ({ ...f, [slot]: fb.text }));
+      return { ex: fb.exercise, changed: true, fell: true };
+    }
+    if (!selfRaise(slot) || ex.hold) return { ex, changed: false, fell: false };
+    const up = raiseHeavier(ex, rowId, adjustCtx, prior, busyRows(slot, false));
+    if (!up) return { ex, changed: false, fell: false };
+    setRaised((l) => ({ ...l, [slot]: up.raised }));
+    setFellBack((f) => dropSlot(f, slot));
+    return { ex: up.exercise, changed: true, fell: false };
   }
 
   function tick(slot: string, rowId: string) {
@@ -520,8 +560,12 @@ function ForgeWorkoutInner({
     // Forge rekent mee: ging de set anders dan gevraagd, dan stelt Forge de volgende open werkset bij.
     // Een houding heeft geen gewicht en geen reserve: Forge rekent daar niet mee.
     const reckoned = raw.workout.map((e) => (e.slot === slot && !e.hold ? reckonAfterTick(e, rowId, reckonCtx) : e));
-    const result = { ...raw, workout: reckoned };
     if (reckoned.some((e, i) => e !== raw.workout[i])) markCause({ kind: 'meegerekend', via: { slot, rowId } });
+    // Zelf zetten (I-398): alleen na een set die nu afgevinkt is, nooit bij het weghalen van een vinkje.
+    const justDone = !!reckoned.find((e) => e.slot === slot)?.rows.find((r) => r.id === rowId)?.done;
+    const self = justDone && !readOnly ? selfAfterTick(reckoned.find((e) => e.slot === slot)!, slot, rowId) : { ex: undefined, changed: false, fell: false };
+    if (self.changed) markCause({ kind: 'bijgestuurd' });
+    const result = { ...raw, workout: self.changed ? reckoned.map((e) => (e.slot === slot ? self.ex! : e)) : reckoned };
     setWorkout(result.workout);
     // Na het afvinken van de topset of de laatste set: één snelle vraag hoeveel je over had. Een andere tik haalt hem weg.
     const askEx = result.workout.find((e) => e.slot === slot);
@@ -535,7 +579,8 @@ function ForgeWorkoutInner({
     const live = !!ticked && !!tickedEx && !tickedEx.hold && strength.enabled && strength.adjustLive && !readOnly;
     // Stelde Forge de volgende set al zelf bij (Forge rekent mee), dan geen tweede vraag om lichter.
     const reckonedHere = reckoned.find((e) => e.slot === slot) !== raw.workout.find((e) => e.slot === slot);
-    const proposal = live && !reckonedHere ? suggestLighter(tickedEx, rowId, adjustCtx) : undefined;
+    // Zette Forge de rest net terug na een mislukte zwaardere set, dan geen tweede vraag om lichter.
+    const proposal = live && !reckonedHere && !self.fell ? suggestLighter(tickedEx, rowId, adjustCtx) : undefined;
     // Past er geen enkel gewicht, dan vraagt Forge of je de gewichten van het toestel invult.
     const fit = live && !proposal ? suggestOwnWeights(tickedEx, rowId, adjustCtx) : undefined;
     setLighter((l) => {
@@ -597,6 +642,8 @@ function ForgeWorkoutInner({
     const drop = <T,>(l: Record<string, T>) => (slot in l ? Object.fromEntries(Object.entries(l).filter(([k]) => k !== slot)) : l);
     setLighter(drop);
     setHeavier(drop);
+    setRaised(drop);
+    setFellBack(drop);
     setNoFit(drop);
     setHeavyTip(drop);
   }
@@ -666,6 +713,20 @@ function ForgeWorkoutInner({
     setHeavier((l) => Object.fromEntries(Object.entries(l).filter(([k]) => k !== slot)));
   }
 
+  // Ongedaan maken (I-398): alles wat Forge zelf zwaarder zette terug, in open sets die je niet aanraakte. Daarna
+  // zet Forge in deze oefening niets meer zelf zwaarder deze training.
+  function undoHeavier(slot: string) {
+    const r = raised[slot];
+    haptics.tap();
+    if (r) {
+      markCause({ kind: 'eigen' });
+      setExercise(slot, (e) => undoRaised(e, r));
+    }
+    setRaised((l) => dropSlot(l, slot));
+    setRaiseOff((o) => ({ ...o, [slot]: true }));
+    setWhyOpen((w) => (w === slot ? null : w));
+  }
+
   // Terugzetten: de stap omhoog die Forge na de bovenkant van het bereik zette, ongedaan.
   function takeBack(slot: string) {
     haptics.tap();
@@ -682,7 +743,13 @@ function ForgeWorkoutInner({
     const mine = updateRow(ex, rowId, { rir });
     const after = reckonAfterTick(mine, rowId, reckonCtx);
     markCause(after !== mine ? { kind: 'meegerekend', via: { slot, rowId } } : { kind: 'eigen', edited: { slot, rowId } });
-    setExercise(slot, () => after);
+    // Zelf zetten: met de gekozen RIR opnieuw rekenen; is de rust al voorbij, dan blijft de set die aan de beurt is staan.
+    const up = selfRaise(slot) && !after.hold && after.rows.find((r) => r.id === rowId)?.done ? raiseHeavier(after, rowId, adjustCtx, raised[slot], busyRows(slot, true)) : undefined;
+    if (up) {
+      markCause({ kind: 'bijgestuurd' });
+      setRaised((l) => ({ ...l, [slot]: up.raised }));
+    }
+    setExercise(slot, () => up?.exercise ?? after);
     proposeHeavier(after, slot, rowId);
   }
 
@@ -720,9 +787,9 @@ function ForgeWorkoutInner({
     saveStrength(withMachineSetup(settings.strengthModel, ex.exerciseId, { ranges: [p.range] }));
   }
 
-  const latest = useRef({ tick, tickAll, openField, take, setExercise, takeLighter, takeHeavier, takeBack, addSetLogged, removeSetLogged, undoRemove, chooseQuickRir, savePounds, standUndo: stands.undo, stepTo, chooseBand, chooseClean });
+  const latest = useRef({ tick, tickAll, openField, take, setExercise, takeLighter, takeHeavier, undoHeavier, takeBack, addSetLogged, removeSetLogged, undoRemove, chooseQuickRir, savePounds, standUndo: stands.undo, stepTo, chooseBand, chooseClean });
   useEffect(() => {
-    latest.current = { tick, tickAll, openField, take, setExercise, takeLighter, takeHeavier, takeBack, addSetLogged, removeSetLogged, undoRemove, chooseQuickRir, savePounds, standUndo: stands.undo, stepTo, chooseBand, chooseClean };
+    latest.current = { tick, tickAll, openField, take, setExercise, takeLighter, takeHeavier, undoHeavier, takeBack, addSetLogged, removeSetLogged, undoRemove, chooseQuickRir, savePounds, standUndo: stands.undo, stepTo, chooseBand, chooseClean };
   });
   const { setMenuFor, setRowMenu, setRirFor, setFillFor, setSpotterInfo, setSwapFor } = sh;
   const actions = useMemo<BlockActions>(
@@ -748,6 +815,8 @@ function ForgeWorkoutInner({
       lighter: (slot) => latest.current.takeLighter(slot),
       heavier: (slot) => latest.current.takeHeavier(slot),
       keepHeavier: (slot) => setHeavier((l) => Object.fromEntries(Object.entries(l).filter(([k]) => k !== slot))),
+      undoHeavier: (slot) => latest.current.undoHeavier(slot),
+      heavierWhy: (slot) => setWhyOpen((w) => (w === slot ? null : slot)),
       unraise: (slot) => latest.current.takeBack(slot),
       keep: (slot) => setLighter((l) => Object.fromEntries(Object.entries(l).filter(([k]) => k !== slot))),
       fill: (slot) => setFillFor(slot),
@@ -907,6 +976,12 @@ function ForgeWorkoutInner({
               showPlates={strength.showPlates}
               lighterText={lighter[ex.slot] && stillOpen(ex, lighter[ex.slot]) ? adjustText(stillOpen(ex, lighter[ex.slot])!, exerciseOf(ex)) : undefined}
               heavierText={heavier[ex.slot] && heavierStillOpen(ex, heavier[ex.slot]) ? heavierText(heavierStillOpen(ex, heavier[ex.slot])!, exerciseOf(ex)) : undefined}
+              raisedView={!readOnly && raisedShown(ex, raised[ex.slot]) ? {
+                from: Object.fromEntries(ex.rows.map((r) => [r.id, raisedFrom(ex, raised[ex.slot], r.id)]).filter(([, kg]) => kg !== undefined)) as Record<string, number>,
+                reason: whyOpen === ex.slot ? raisedReason(raised[ex.slot]) : undefined,
+                undo: raisedUndoable(ex, raised[ex.slot]),
+              } : undefined}
+              fellBackText={!readOnly && !exerciseComplete(ex) ? fellBack[ex.slot] : undefined}
               noFitText={noFit[ex.slot] && !lighter[ex.slot] && !exerciseComplete(ex) && fitStillOpen(ex, noFit[ex.slot]) ? noFitLine(noFit[ex.slot], !!ownWeightsFor(strength.profile, exerciseOf(ex))) : undefined}
               heavyTip={heavyTip[ex.slot] && !lighter[ex.slot] && !exerciseComplete(ex) && fitStillOpen(ex, heavyTip[ex.slot]) ? heavyTip[ex.slot].text : undefined}
               rirAsValue={strength.rirPrefill === 'target'}

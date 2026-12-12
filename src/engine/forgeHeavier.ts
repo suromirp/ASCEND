@@ -104,3 +104,126 @@ export function heavierStillOpen(ex: WorkoutExercise, h: Heavier): Heavier | und
   });
   return items.length > 0 ? { ...h, items } : undefined;
 }
+
+// --- Zelf zetten (I-398) ------------------------------------------------------------------------
+// Met "Zwaarder voorstellen in de training: Zelf zetten" (de standaard) past Forge hetzelfde voorstel meteen toe,
+// zonder tik. Het rekent precies als hierboven; alleen wie beslist is anders. Het scherm toont het in de rijen (pijl
+// omhoog, het oude gewicht doorgestreept), met één knop Ongedaan maken. Mislukt een zwaardere set (minder dan de
+// onderkant van het bereik), dan gaat de rest terug naar het vorige gewicht. Alleen gewichten binnen een lopende
+// training; het plan verandert hierdoor niet (besluit docs/beslissingen/2026-12-12-forge-zet-zwaarder-zelf.md).
+
+interface RowState {
+  weightKg?: number;
+  reps?: number;
+  forgeKg?: number;
+  forgeReps?: number;
+}
+
+export interface RaisedRow {
+  rowId: string;
+  // Hoe de rij stond voor Forge er de eerste keer aan kwam: dit staat doorgestreept, en Ongedaan maken zet het terug.
+  first: RowState;
+  // Hoe de rij stond voor de laatste stap omhoog: hierheen gaat de rest als een zwaardere set mislukt.
+  prev: RowState;
+  // Het gewicht dat Forge zette. Staat er iets anders, dan is de rij niet meer van deze stap.
+  toKg: number;
+}
+
+// Wat Forge in deze oefening zelf zwaarder zette, en waarom. Leeft alleen in het scherm, zoals het voorstel.
+export interface Raised {
+  rows: RaisedRow[];
+  // De set die beter ging: zijn nummer, wat je deed en wat gevraagd was. Voor de reden bij een tik op de markering.
+  because: { set: number; weightKg: number; reps: number; rir?: number; repsLow: number; repsHigh: number; atLeast?: number };
+}
+
+const stateOf = (r: { weightKg?: number; reps?: number; forgeKg?: number; forgeReps?: number }): RowState => ({ weightKg: r.weightKg, reps: r.reps, forgeKg: r.forgeKg, forgeReps: r.forgeReps });
+
+// Een rij die nog precies staat zoals Forge hem zette: open, niet zelf aangepast, het gewicht van Forge.
+function untouched(ex: WorkoutExercise, rr: RaisedRow) {
+  const r = ex.rows.find((x) => x.id === rr.rowId);
+  return !!r && !r.done && !r.edited && r.weightKg === rr.toKg;
+}
+
+// Na een afgevinkte set die beter ging: het voorstel meteen toepassen. `busy` zijn sets die al bezig zijn (het veld
+// staat open, of de rust is voorbij): die blijven staan. Zonder stap omhoog niets.
+export function raiseHeavier(ex: WorkoutExercise, rowId: string, ctx: AdjustContext, before: Raised | undefined, busy: readonly string[] = []): { exercise: WorkoutExercise; raised: Raised } | undefined {
+  const h = suggestHeavier(ex, rowId, ctx);
+  if (!h) return undefined;
+  const items = h.items.filter((i) => !busy.includes(i.rowId));
+  if (items.length === 0) return undefined;
+  const exercise = applyHeavier(ex, { ...h, items });
+  const kept = (before?.rows ?? []).filter((rr) => !items.some((i) => i.rowId === rr.rowId));
+  const rows: RaisedRow[] = items.map((i) => {
+    const r = ex.rows.find((x) => x.id === i.rowId)!;
+    const old = before?.rows.find((rr) => rr.rowId === i.rowId);
+    const first = old && r.weightKg === old.toKg ? old.first : stateOf(r);
+    return { rowId: i.rowId, first, prev: stateOf(r), toKg: i.weightKg };
+  });
+  const row = ex.rows.find((r) => r.id === rowId)!;
+  const set = ex.rows.filter((r) => r.kind === 'work').findIndex((r) => r.id === rowId) + 1;
+  return {
+    exercise,
+    raised: {
+      rows: [...kept, ...rows],
+      because: { set, weightKg: row.weightKg!, reps: row.reps!, rir: row.rir, repsLow: row.target.repsLow, repsHigh: row.target.repsHigh, ...(h.atLeast !== undefined ? { atLeast: h.atLeast } : {}) },
+    },
+  };
+}
+
+function restore(ex: WorkoutExercise, rows: RaisedRow[], pick: (rr: RaisedRow) => RowState): WorkoutExercise {
+  const byId = new Map(rows.filter((rr) => untouched(ex, rr)).map((rr) => [rr.rowId, pick(rr)]));
+  if (byId.size === 0) return ex;
+  return { ...ex, rows: ex.rows.map((r) => (byId.has(r.id) ? { ...r, ...byId.get(r.id)! } : r)) };
+}
+
+// Ongedaan maken: elke open set die Forge zwaarder zette en die je niet aanraakte, terug zoals hij eerst stond.
+export function undoRaised(ex: WorkoutExercise, raised: Raised): WorkoutExercise {
+  return restore(ex, raised.rows, (rr) => rr.first);
+}
+
+// Een afgevinkte zwaardere set die de onderkant niet haalde: de rest terug naar het vorige gewicht. Geeft de nieuwe
+// oefening, wat er van de markering overblijft en de korte melding; niets als die set niet mislukte.
+export function fallBack(ex: WorkoutExercise, raised: Raised, rowId: string, exercise: Exercise | undefined): { exercise: WorkoutExercise; raised?: Raised; text: string } | undefined {
+  const mine = raised.rows.find((rr) => rr.rowId === rowId);
+  const row = ex.rows.find((r) => r.id === rowId);
+  if (!mine || !row || !row.done || row.band !== undefined || row.weightKg !== mine.toKg || row.reps === undefined || row.reps >= row.target.repsLow) return undefined;
+  const open = raised.rows.filter((rr) => untouched(ex, rr));
+  if (open.length === 0) return undefined;
+  const back = restore(ex, open, (rr) => rr.prev);
+  // Teruggezette sets houden hun markering zolang ze boven het eerste gewicht staan; mislukt er daarna weer een,
+  // dan gaat de rest naar het eerste gewicht.
+  const rest = raised.rows
+    .map((rr) => (open.includes(rr) ? { ...rr, toKg: rr.prev.weightKg!, prev: rr.first } : rr))
+    .filter((rr) => rr.toKg !== undefined && rr.first.weightKg !== rr.toKg);
+  const kgs = [...new Set(open.map((rr) => rr.prev.weightKg))];
+  const plain = (v: number) => (exercise?.resistance === 'assisted_bodyweight' ? formatWeight(exercise, v) : `${formatNumberNL(v, 2)} kg`);
+  const text = kgs.length === 1 && kgs[0] !== undefined ? `Te zwaar. De rest weer op ${plain(kgs[0])}.` : 'Te zwaar. De rest weer op het vorige gewicht.';
+  return { exercise: back, ...(rest.length > 0 ? { raised: { ...raised, rows: rest } } : {}), text };
+}
+
+// Het oude gewicht bij een rij die Forge zwaarder zette, zolang hij zo staat (ook na afvinken); anders niets.
+export function raisedFrom(ex: WorkoutExercise, raised: Raised | undefined, rowId: string): number | undefined {
+  const rr = raised?.rows.find((x) => x.rowId === rowId);
+  const r = ex.rows.find((x) => x.id === rowId);
+  if (!rr || !r || r.edited || r.weightKg !== rr.toKg || rr.first.weightKg === undefined || rr.first.weightKg === rr.toKg) return undefined;
+  return rr.first.weightKg;
+}
+
+// Zijn er nog sets met de markering? Dan blijft het teken bij de oefening staan.
+export function raisedShown(ex: WorkoutExercise, raised: Raised | undefined): boolean {
+  return !!raised && raised.rows.some((rr) => raisedFrom(ex, raised, rr.rowId) !== undefined);
+}
+
+// Kan Ongedaan maken nog iets? Alleen open sets die je niet aanraakte.
+export function raisedUndoable(ex: WorkoutExercise, raised: Raised | undefined): boolean {
+  return !!raised && raised.rows.some((rr) => untouched(ex, rr) && rr.first.weightKg !== rr.toKg);
+}
+
+// De reden, alleen bij een tik op de markering: "Set 1: 18 met 3 over, gevraagd 6 tot 10."
+export function raisedReason(raised: Raised): string {
+  const b = raised.because;
+  const range = b.repsLow === b.repsHigh ? `${b.repsLow}` : `${b.repsLow} tot ${b.repsHigh}`;
+  const over = b.rir !== undefined ? ` met ${b.rir} over` : '';
+  const least = b.atLeast !== undefined ? ` Dat is minstens ${b.atLeast} tot falen.` : '';
+  return `Set ${b.set}: ${b.reps}${over}, gevraagd ${range}.${least}`;
+}
