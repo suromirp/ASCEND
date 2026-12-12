@@ -13,6 +13,7 @@ import { cleanDetails, detailForm } from '../../engine/workoutDetails';
 import { durationTooShort, entryAmount, entryMinutes } from '../../engine/inputLimits';
 import { templateSport } from '../../engine/sports';
 import { getModalities, getModality, modalitySport, type ModalityDefinition } from '../../data/modalities';
+import { inclineMetres } from '../../engine/treadmillIncline';
 
 export type Feel = 'better' | 'normal' | 'worse';
 
@@ -72,12 +73,13 @@ export function logFormShape(template: SessionTemplate, guidanceMode: GuidanceMo
 
 // Incline-treadmill D+ estimate (distance × incline% ÷ 100): a training estimate, not a GPS measurement.
 // elevationGainM only ever holds a manually-typed override; the estimate is used whenever there isn't one.
-export function elevationOf(values: Pick<LogFormValues, 'distanceKm' | 'inclinePercent' | 'elevationGainM'>, fields: LogFormShape['fields']): { estimated: boolean; gainM: number | '' } {
-  const inclineEstimate = fields.inclinePercent && values.distanceKm !== '' && values.inclinePercent !== ''
-    ? Math.round((values.distanceKm * 1000 * values.inclinePercent) / 100)
+export function elevationOf(values: Pick<LogFormValues, 'distanceKm' | 'inclinePercent' | 'elevationGainM'>, fields: LogFormShape['fields']): { estimated: boolean; gainM: number | ''; lossM: number } {
+  const metres = fields.inclinePercent && values.distanceKm !== '' && values.inclinePercent !== ''
+    ? inclineMetres(values.distanceKm, values.inclinePercent)
     : undefined;
-  const estimated = values.elevationGainM === '' && inclineEstimate !== undefined;
-  return { estimated, gainM: estimated ? inclineEstimate : values.elevationGainM };
+  // Een min-stand geeft daling, geen stijging: de stijging blijft dan zoals getypt.
+  const estimated = values.elevationGainM === '' && metres !== undefined && metres.gainM > 0;
+  return { estimated, gainM: estimated ? metres.gainM : values.elevationGainM, lossM: metres?.lossM ?? 0 };
 }
 
 // Opslaan staat uit zolang de duur onder 1 minuut is; een rustdag vraagt geen duur (punt B).
@@ -113,7 +115,9 @@ export function buildManualLog(values: LogFormValues, ctx: LogContext): LogSessi
     durationMinutes: loggedMinutes,
     distanceKm: entryAmount(values.distanceKm),
     elevationGainM: elevation.gainM === '' || elevation.gainM < 0 ? undefined : elevation.gainM,
-    estimatedElevation: elevation.estimated || undefined,
+    // Min-stand op de loopband: geschatte daling (thuisafdaling), gemarkeerd als schatting.
+    ...(elevation.lossM > 0 ? { elevationLossM: elevation.lossM } : {}),
+    estimatedElevation: elevation.estimated || elevation.lossM > 0 || undefined,
     environment,
     modality: guidanceMode === 'ascend_guided' ? modalityKey : undefined,
     guidanceMode: hasModalities ? guidanceMode : undefined,
@@ -154,7 +158,7 @@ export function buildManualLog(values: LogFormValues, ctx: LogContext): LogSessi
         ? {
             ...activityCommon,
             power: values.power === '' ? undefined : values.power,
-            elevationLossM: values.elevationLossM === '' || values.elevationLossM < 0 ? undefined : values.elevationLossM,
+            elevationLossM: values.elevationLossM === '' || values.elevationLossM < 0 ? activityCommon.elevationLossM : values.elevationLossM,
             backpackWeightKg: values.backpackWeightKg === '' ? undefined : values.backpackWeightKg,
             poles: fields.elevationLoss && values.poles ? true : undefined,
             terrain: values.terrain || undefined,
