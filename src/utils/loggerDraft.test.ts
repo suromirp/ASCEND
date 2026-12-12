@@ -66,6 +66,7 @@ describe('het concept van het afvinkblad', () => {
 
   it('draftNumber neemt alleen getallen en leeg over', () => {
     expect(draftNumber(45, 30)).toBe(45);
+    expect(draftNumber(-2.5, '')).toBe(-2.5); // een Omlaag-helling blijft negatief in het concept (I-390)
     expect(draftNumber('', 30)).toBe('');
     expect(draftNumber('abc', 30)).toBe(30);
     expect(draftNumber(undefined, 30)).toBe(30);
