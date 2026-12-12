@@ -59,7 +59,7 @@ export const canContinue = (_step: WizardStep, ready: boolean): boolean => ready
 // sessionStorage (utils/krachtblokConcept.ts).
 export interface WizardConcept {
   draft: KrachtblokDraft;
-  // Een lopend blok: aanpassen (houdt de einddatum) of een nieuw blok starten. Zonder keuze beslist daysChange.
+  // Een lopend blok: aanpassen (houdt de einddatum) of een nieuw blok starten. Zonder keuze: aanpassen (useWizard.ts).
   blockChoice?: 'adjust' | 'new';
   // Regels die de pagina zichtbaar zegt omdat een keuze vanzelf veranderde ("Bij 4 keer past Heel lichaam niet.").
   notes: string[];

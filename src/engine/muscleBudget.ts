@@ -173,22 +173,6 @@ export function legsForRunLoad(targets: Budget, legHeavyEnduranceDays: number): 
   return next;
 }
 
-// L2. Bijsturen per spier aan het eind van een blok:
-// - herstel slecht (of pijn): min 20 procent, afgerond op hele sets, nooit onder 4 (en nooit omhoog);
-// - stil, herstel goed en tijd over: plus 20 procent, afgerond op hele sets maar minstens 1 set (anders groeit een doel
-//   van 2 nooit, I-299), hoogstens 20;
-// - anders houden.
-// Uitleg waar het ontwerp open is: slecht herstel gaat voor alles, ook bij vooruitgang. "Achteruit" met goed herstel
-// noemt L2 niet; houden is het veiligst (meer volume hielp getrainden niet, Barsuhn 2025). De reden zegt wat er echt
-// gebeurde: op een grens (20 erbij, 4 eraf) blijft het getal staan en is de reden "houden".
-export function tuneTarget(args: { target: number; progress: 'vooruit' | 'stil' | 'achteruit'; recovery: 'goed' | 'slecht'; timeLeft: boolean }): { next: number; reason: 'houden' | 'erbij' | 'eraf' } {
-  const { target } = args;
-  let next = target;
-  if (args.recovery === 'slecht') next = Math.min(target, Math.max(BUDGET_ADVICE.minimum, Math.round(target * (1 - BUDGET_ADVICE.stepFactor))));
-  else if (args.progress === 'stil' && args.timeLeft) next = Math.max(target, Math.min(BUDGET_ADVICE.groeiMax, Math.max(target + 1, Math.round(target * (1 + BUDGET_ADVICE.stepFactor)))));
-  return { next, reason: next > target ? 'erbij' : next < target ? 'eraf' : 'houden' };
-}
-
 const PRIORITY_ORDER: Record<ExercisePriority, number> = { optional: 0, accessory: 1, core: 2 };
 
 // Waarom een set wegging (14.4); de tekst komt later uit één plek (forgeReasons.ts). `overschot`: de genoemde spier
