@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { applyHeavier, fallBack, heavierStillOpen, heavierText, raiseHeavier, raisedFrom, raisedReason, raisedShown, raisedUndoable, settleAfterTick, suggestHeavier, undoRaised, unraiseStep, type Raised } from './forgeHeavier';
+import { applyHeavier, fallBack, heavierStillOpen, heavierText, raiseHeavier, raisedFrom, raisedReason, raisedShown, raisedUndoable, settleAfterRir, settleAfterTick, suggestHeavier, undoRaised, unraiseStep, type Raised } from './forgeHeavier';
 import workoutSource from '../components/forge/ForgeWorkout.tsx?raw';
 import { formatNumberNL } from '../utils/number';
 import { suggestLighter, type AdjustContext } from './forgeAdjust';
 import { reckonAfterTick } from './forgeReckon';
 import { becauseText, deriveChanges } from './forgeLog';
-import { tickRow, type WorkoutExercise, type WorkoutRow } from './forgeWorkout';
+import { tickRow, updateRow, type WorkoutExercise, type WorkoutRow } from './forgeWorkout';
 import { estimateSet, estimateSetAtLeast, expectedReps } from './strengthModel';
 import { DEFAULT_PROFILE, resolveStrengthSettings } from './strengthSettings';
 import { exerciseById } from '../data/exercises';
@@ -294,5 +294,55 @@ describe('Hoeveel over? na een stap op een aangenomen RIR (I-398, Warden)', () =
     expect(['r1', 'r2', 'r3', 'r4'].filter((id) => raisedFrom(back.exercise, back.raised, id) !== undefined)).toEqual(['r1']);
     // Een stap van een andere set raakt dit niet.
     expect(unraiseStep(typed, up.raised, 'r1')).toBeUndefined();
+  });
+});
+
+describe('de hele keten zoals ForgeWorkout hem aanroept (I-398, Lookout herhaling)', () => {
+  const o = (raised?: Raised) => ({ reckon: { ...ctx(), on: true }, adjust: ctx(), raised, self: true });
+  // Afvinken (tickRow), dan settleAfterTick; daarna Hoeveel over? (settleAfterRir). Precies zoals tick en chooseQuickRir.
+  function run(start: WorkoutExercise = press()) {
+    let ex = start;
+    let raised: Raised | undefined;
+    const tick = (id: string, patch: Partial<WorkoutRow>) => {
+      const s = settleAfterTick(tickWith(ex, id, patch), id, o(raised));
+      ex = s.exercise;
+      if (s.raisedChanged) raised = s.raised;
+      return s;
+    };
+    const rir = (id: string, n: number) => {
+      const s = settleAfterRir(ex, id, n, o(raised));
+      ex = s.exercise;
+      if (s.raisedChanged) raised = s.raised;
+      return s;
+    };
+    return { tick, rir, get ex() { return ex; }, get raised() { return raised; } };
+  }
+
+  it('Lookout: bank 60 x 12, 3 over; set 2 op 67,5 x 3 en daarna 0 over: melding en rijen zeggen allebei 60', () => {
+    const bt = { weightKg: 60, repsLow: 6, repsHigh: 10, rir: 2 };
+    const brow = (i: number): WorkoutRow => ({ id: `r${i}`, kind: 'work', target: bt, weightKg: 60, reps: 8, forgeReps: 8, forgeKg: 60, done: false });
+    const bench: WorkoutExercise = { slot: 's', exerciseId: 'bench-press', name: 'Bankdrukken', known: true, rows: [0, 1, 2, 3].map(brow), restSec: 180, timed: false, strengthKg: 78, fatiguePerSet: 0.03 };
+    const c = run(bench);
+    c.tick('r0', { reps: 12 });
+    c.rir('r0', 3);
+    expect(c.ex.rows[1].weightKg).toBe(67.5);
+    const fell = c.tick('r1', { reps: 3 });
+    expect(fell.fellText).toBe('Te zwaar. De rest weer op 60 kg.');
+    // Wat Lookout zag: meerekenen na Hoeveel over? zette set 3 nog eens op 55.
+    expect(reckonAfterTick(updateRow(c.ex, 'r1', { rir: 0 }), 'r1', { ...ctx(), on: true }).rows[2].weightKg).toBe(55);
+    const after = c.rir('r1', 0);
+    expect(after.reckoned).toBe(false);
+    expect(c.ex.rows[1].rir).toBe(0);
+    expect(c.ex.rows.slice(2).map((r) => r.weightKg)).toEqual([60, 60]);
+    expect(c.ex.rows.slice(2)).toEqual(bench.rows.slice(2));
+  });
+
+  it('zonder mislukte set rekent Hoeveel over? gewoon mee, en 0 over op set 1 neemt de stap terug', () => {
+    const c = run();
+    c.tick('r0', { reps: 12 });
+    const before = c.ex.rows[2].weightKg;
+    const s = c.rir('r0', 0);
+    expect(s.undone || !c.raised).toBe(true);
+    expect(c.ex.rows[2].weightKg).toBeLessThanOrEqual(before!);
   });
 });

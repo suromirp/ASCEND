@@ -51,7 +51,6 @@ import {
   restRuleOf,
   tickAllRows,
   tickRow,
-  updateRow,
   type PlanContext,
   type PlanExerciseOptions,
   type WorkoutExercise,
@@ -77,9 +76,9 @@ import { Portal } from '../Portal';
 import { useGuardedSave, useLegEase } from '../useLegEase';
 import { decisionFor, easeBecause, easeSlots } from '../../engine/legDayEase';
 import { resolveLegEaseHow } from '../../engine/legEaseSettings';
-import { asksReserve, reckonAfterTick, undoRaise } from '../../engine/forgeReckon';
+import { asksReserve, undoRaise } from '../../engine/forgeReckon';
 import { poundStackProposal } from '../../engine/poundStack';
-import { applyHeavier, heavierStillOpen, heavierText, raiseHeavier, raisedFrom, raisedReason, raisedShown, raisedUndoable, settleAfterTick, suggestHeavier, undoRaised, unraiseStep, type Heavier, type Raised } from '../../engine/forgeHeavier';
+import { applyHeavier, heavierStillOpen, heavierText, raisedFrom, raisedReason, raisedShown, raisedUndoable, settleAfterRir, settleAfterTick, suggestHeavier, undoRaised, type Heavier, type Raised } from '../../engine/forgeHeavier';
 import { adjustText, applyLighter, fitStillOpen, noFitText as noFitLine, stillOpen, suggestLighter, suggestOwnWeights, tooHeavy, type Adjustment, type NoFit } from '../../engine/forgeAdjust';
 import { ownWeightsFor, withMachineSetup } from '../../engine/machineWeights';
 import { appendEvents, deriveChanges, noFitEvent, spotterEvents, underRangeEvent, unseenCount, type ForgeCause, type ForgeEvent } from '../../engine/forgeLog';
@@ -730,19 +729,14 @@ function ForgeWorkoutInner({
     setQuickRir(null);
     if (!ex) return;
     haptics.tap();
-    const busy = busyRows(slot, true);
-    // Zette Forge na deze set al zelf zwaarder (op de aangenomen RIR), dan eerst die stap terug en met jouw RIR opnieuw
-    // rekenen: met 0 over blijft het dan staan. Sets die bezig zijn of die je aanraakte blijven zoals ze zijn.
-    const back = raised[slot] ? unraiseStep(ex, raised[slot], rowId, busy) : undefined;
-    const prior = back ? back.raised : raised[slot];
-    const mine = updateRow(back?.exercise ?? ex, rowId, { rir });
-    const after = reckonAfterTick(mine, rowId, reckonCtx);
-    // Zelf zetten: met de gekozen RIR opnieuw rekenen; is de rust al voorbij, dan blijft de set die aan de beurt is staan.
-    const up = selfRaise(slot) && !after.hold && after.rows.find((r) => r.id === rowId)?.done ? raiseHeavier(after, rowId, adjustCtx, prior, busy) : undefined;
-    markCause(after !== mine || up || back ? { kind: 'meegerekend', via: { slot, rowId } } : { kind: 'eigen', edited: { slot, rowId } });
-    if (up) setRaised((l) => ({ ...l, [slot]: up.raised }));
-    else if (back) setRaised((l) => (back.raised ? { ...l, [slot]: back.raised } : dropSlot(l, slot)));
-    setExercise(slot, () => up?.exercise ?? after);
+    // Vaste volgorde in engine/forgeHeavier.ts#settleAfterRir: na een mislukte zwaardere set rekent Forge niet opnieuw;
+    // anders eerst een stap op de aangenomen RIR terug, dan meerekenen, en met Zelf zetten opnieuw zwaarder. Is de rust
+    // al voorbij, dan blijft de set die aan de beurt is staan.
+    const settled = settleAfterRir(ex, rowId, rir, { reckon: reckonCtx, adjust: adjustCtx, raised: raised[slot], self: selfRaise(slot), busy: busyRows(slot, true) });
+    markCause(settled.reckoned || settled.raisedNow || settled.undone ? { kind: 'meegerekend', via: { slot, rowId } } : { kind: 'eigen', edited: { slot, rowId } });
+    if (settled.raisedChanged) setRaised((l) => (settled.raised ? { ...l, [slot]: settled.raised } : dropSlot(l, slot)));
+    setExercise(slot, () => settled.exercise);
+    const after = settled.exercise;
     proposeHeavier(after, slot, rowId);
   }
 

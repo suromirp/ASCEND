@@ -13,7 +13,7 @@ import type { Exercise } from '../models/exercise';
 import { underBar } from './barCheck';
 import { rowCandidates, type AdjustContext } from './forgeAdjust';
 import { clampReps, directionOf, reckonAfterTick, rirAim, rirForStrength, wentOtherwise, type ReckonContext } from './forgeReckon';
-import { exerciseOf, MAX_ROW_KG, workAims, type WorkoutExercise } from './forgeWorkout';
+import { exerciseOf, MAX_ROW_KG, updateRow, workAims, type WorkoutExercise } from './forgeWorkout';
 import { estimateSetAtLeast, expectedReps, FATIGUE_PER_SET, fatigueFactor, formatWeight, heaviestReaching } from './strengthModel';
 import { loadFromExternal } from './strengthWeights';
 import { formatNumberNL } from '../utils/number';
@@ -264,4 +264,29 @@ export function settleAfterTick(ex: WorkoutExercise, rowId: string, opts: { reck
   const up = done && opts.self && !ex.hold ? raiseHeavier(reckoned, rowId, opts.adjust, opts.raised, opts.busy) : undefined;
   if (up) return { exercise: up.exercise, raised: up.raised, raisedChanged: true, reckoned: reckoned !== ex, raisedNow: true };
   return { exercise: reckoned, raisedChanged: false, reckoned: reckoned !== ex, raisedNow: false };
+}
+
+// Was `rowId` een zwaardere set van Forge die de onderkant niet haalde? Dan zette Forge de rest al terug.
+export function fellOn(ex: WorkoutExercise, raised: Raised | undefined, rowId: string): boolean {
+  const rr = raised?.rows.find((x) => x.rowId === rowId);
+  const row = ex.rows.find((r) => r.id === rowId);
+  return !!rr && !!row && row.done && row.band === undefined && row.weightKg === rr.toKg && row.reps !== undefined && row.reps < row.target.repsLow;
+}
+
+// Je koos bij Hoeveel over? (I-398): dezelfde vaste volgorde als na het afvinken. Was dit een mislukte zwaardere set,
+// dan staat de rest al terug en rekent Forge niet opnieuw mee: anders zou meerekenen de volgende set nog eens lichter
+// zetten en zei de melding iets anders dan de rijen (Lookout). Anders: een stap die Forge op de aangenomen RIR zette
+// eerst terug (`unraiseStep`), dan meerekenen met jouw RIR, en met Zelf zetten opnieuw zwaarder.
+export function settleAfterRir(ex: WorkoutExercise, rowId: string, rir: number, opts: { reckon: ReckonContext; adjust: AdjustContext; raised?: Raised; self: boolean; busy?: readonly string[] }): Settled & { mine: WorkoutExercise; undone: boolean } {
+  if (fellOn(ex, opts.raised, rowId)) {
+    const mine = updateRow(ex, rowId, { rir });
+    return { exercise: mine, mine, raisedChanged: false, reckoned: false, raisedNow: false, undone: false };
+  }
+  const back = opts.raised ? unraiseStep(ex, opts.raised, rowId, opts.busy) : undefined;
+  const prior = back ? back.raised : opts.raised;
+  const mine = updateRow(back?.exercise ?? ex, rowId, { rir });
+  const after = reckonAfterTick(mine, rowId, opts.reckon);
+  const up = opts.self && !after.hold && after.rows.find((r) => r.id === rowId)?.done ? raiseHeavier(after, rowId, opts.adjust, prior, opts.busy) : undefined;
+  if (up) return { exercise: up.exercise, mine, raised: up.raised, raisedChanged: true, reckoned: after !== mine, raisedNow: true, undone: !!back };
+  return { exercise: after, mine, ...(back ? { raised: back.raised, raisedChanged: true } : { raisedChanged: false }), reckoned: after !== mine, raisedNow: false, undone: !!back };
 }
