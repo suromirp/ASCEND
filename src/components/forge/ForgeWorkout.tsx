@@ -9,6 +9,8 @@
 // dezelfde tabel zonder invulvelden: het voorschrift om in de sportschool mee
 // te kijken, en één knop om de training af te vinken.
 
+import { mergeHostLine } from '../../engine/mergeProposal';
+import { useMergedGuests } from '../useMergedGuests';
 import { legFactorsOf } from '../../engine/legIndexLearning';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { exerciseById } from '../../data/exercises';
@@ -189,6 +191,7 @@ function ForgeWorkoutInner({
   onClose,
 }: ForgeWorkoutProps) {
   const { settings, updateSettings, strengthExternal, templates, plannedSessions, sessionLogs, injuryNotes, trainingGoals, goalMilestones, strengthProgramStrategies } = useAppData();
+  const mergedGuests = useMergedGuests();
   // De actieve krachtstrategie: Slim leest daar de focus uit (forgePlan, engine/forgeSlim.ts#focusOn).
   const strategy = activeStrengthStrategy(strengthProgramStrategies);
   const navigate = useNavigate();
@@ -249,7 +252,7 @@ function ForgeWorkoutInner({
   // Forge slim: K1, de weekstand en de focus worden eenmalig bij de start gelezen en blijven staan tot de training klaar
   // is. Een horlogeloop die binnenkomt of middernacht mag de oefeningen of de aantallen niet onder je handen veranderen.
   const [slim] = useState(() => slimBudgetFor({ model: settings.strengthModel, logs: sessionLogs, date, week: { plannedSessionId, planned: plannedSessions, templates, today, strategyId, ...(block ? { block } : {}) } }));
-  const shown = useMemo(() => forgeShown({ template, date, variant: initialVariant, program, settings, logs: sessionLogs, mountainGoal, week: { plannedSessionId, planned: plannedSessions, templates, today, strategyId, ...(block ? { block } : {}) }, slim, stepSwaps: sessionSwaps, added: sessionAdded }), [template, date, initialVariant, program, settings, sessionLogs, mountainGoal, sessionSwaps, sessionAdded, plannedSessionId, plannedSessions, templates, today, strategyId, block, slim]);
+  const shown = useMemo(() => forgeShown({ template, date, variant: initialVariant, program, settings, logs: sessionLogs, mountainGoal, week: { plannedSessionId, planned: plannedSessions, templates, today, strategyId, ...(block ? { block } : {}) }, slim, stepSwaps: sessionSwaps, row: plannedSessions.find((s) => s.id === plannedSessionId), added: sessionAdded }), [template, date, initialVariant, program, settings, sessionLogs, mountainGoal, sessionSwaps, sessionAdded, plannedSessionId, plannedSessions, templates, today, strategyId, block, slim]);
   useBudgetShadowLog({ templateId: template.id, date, today, plannedSessionId, shown, logs: sessionLogs, plannedSessions, templates, strengthModel: settings.strengthModel, mountainGoal: !!mountainGoal, slim });
   const allSlots = shown.all;
   const capped = shown.capped;
@@ -872,7 +875,9 @@ function ForgeWorkoutInner({
         }, AFTER_SCREEN_MS);
       },
     } : undefined;
-  const intro = <ForgeIntro templateId={template.id} date={date} program={program} preview={preview} readOnly={readOnly} mountainNotice={mountainNotice} stepNotice={stepNotice} calibration={calibration} capLine={capLine} startLine={startLine} lightLine={restartLight ? restartWorkoutLine(restartLight.setsFactor) : !readOnly && baseCtx.light ? LIGHT_WORKOUT_LINE : undefined} restartStop={restartLight && !started && !preview ? restartStop : undefined} rampLine={rampLine} rampFull={rampLine && !started && !preview && strategyId ? { ...rampFull, label: RAMP_FULL_BUTTON } : undefined} legLine={legLine} legPanel={legPanel} gymLine={gymLine} />;
+  // Samengevoegd met een gemiste training (I-382): een regel bovenaan, alleen als de samenvoeging nu geldt.
+  const mergeLine = mergeHostLine(plannedSessions.find((s) => s.id === plannedSessionId), plannedSessions, mergedGuests, (id) => templates.find((t) => t.id === id)?.name);
+  const intro = <ForgeIntro templateId={template.id} date={date} program={program} preview={preview} readOnly={readOnly} mountainNotice={mountainNotice} stepNotice={stepNotice} calibration={calibration} capLine={capLine} startLine={startLine} lightLine={restartLight ? restartWorkoutLine(restartLight.setsFactor) : !readOnly && baseCtx.light ? LIGHT_WORKOUT_LINE : undefined} restartStop={restartLight && !started && !preview ? restartStop : undefined} rampLine={rampLine} rampFull={rampLine && !started && !preview && strategyId ? { ...rampFull, label: RAMP_FULL_BUTTON } : undefined} legLine={legLine} legPanel={legPanel} gymLine={gymLine} mergeLine={mergeLine} />;
   // Het startadvies staat één keer per soort (stang of vrij gewicht), bij de eerste oefening die het nodig heeft: minder tekst.
   const adviceSlots = new Set<string>();
   const adviceSeen = new Set<string>();

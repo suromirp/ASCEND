@@ -4,9 +4,10 @@
 
 import type { Program } from '../models/program';
 import type { AppSettings } from '../storage/database';
-import type { SessionLog, SessionTemplate, SessionVariant, ExercisePrescription } from '../models/training';
+import type { PlannedSession, SessionLog, SessionTemplate, SessionVariant, ExercisePrescription } from '../models/training';
 import { learnedMinutesPerSet } from './durationLearning';
 import { forgeSlotsFor } from './forgeSlots';
+import { mergedGuestIds } from './sessionMerge';
 import { capForTemplate, capSlots, resolveTimeCap, servesMountainMuscle, startLadderSlots, type TimeCapResult } from './forgeTimeCap';
 import { exercisesForVariant } from './substitutions';
 import { slimBudgetFor, type SlimBudget, type SlimWeek } from './forgeSlim';
@@ -32,6 +33,9 @@ export interface ForgeShownArgs {
   // Een budget dat de aanroeper al vastlegde (Forge bij de start van de training, zodat K1, de weekstand en de datum
   // tijdens de training niet meebewegen). Staat de sleutel er, ook als undefined (Vast), dan geldt alleen dat.
   slim?: SlimBudget;
+  // De rij zelf: een samenvoeging met Akkoord (I-382, `forgeAdd`) geeft de samengevoegde lijst. De sjablonen voor de
+  // gast komen uit `week.templates`.
+  row?: Pick<PlannedSession, 'forgeAdd'>;
 }
 
 export interface ForgeShown {
@@ -39,12 +43,23 @@ export interface ForgeShown {
   capped: TimeCapResult;
 }
 
+function rowOf(a: ForgeShownArgs) {
+  if (!a.row?.forgeAdd) return undefined;
+  const templates = a.week?.templates ?? [];
+  const merged = mergedGuestIds(a.week?.planned ?? [], new Set(a.logs.map((l) => l.plannedSessionId)), a.week?.today ?? a.date);
+  return { row: a.row, templateOf: (id: string) => templates.find((t) => t.id === id), merged };
+}
+
 export function forgeShown(a: ForgeShownArgs): ForgeShown {
   const { template, date, program, settings } = a;
-  const all = forgeSlotsFor(template, { ...settings.strengthModel, ...('stepSwaps' in a ? { stepSwaps: a.stepSwaps } : {}), ...('added' in a ? { addedExercises: a.added } : {}) }, date);
+  const all = forgeSlotsFor(template, { ...settings.strengthModel, ...('stepSwaps' in a ? { stepSwaps: a.stepSwaps } : {}), ...('added' in a ? { addedExercises: a.added } : {}) }, date, rowOf(a));
   const estimate = settings.sessionDurationEstimates?.[template.id];
+  // Een samengevoegde training (I-382) duurt wat Akkoord zei en is toen al ingekort binnen de grens: geen tweede snede.
+  const add = a.row?.forgeAdd;
+  const applied = add?.kind === 'merge' && add.add.some((i) => 'templateId' in i && i.templateId !== template.id && all.some((s) => s.id === i.slot || s.id === `samen:${i.slot}`));
+  const merged = applied ? add.minutes?.after : undefined;
   // Terugval zonder genoeg logs: de verwachte duur van het sjabloon (of je eigen schatting).
-  const fullMinutes = estimate && estimate > 0 ? estimate : template.durationVariants.full;
+  const fullMinutes = merged ?? (estimate && estimate > 0 ? estimate : template.durationVariants.full);
   const capSetting = resolveTimeCap({ forgeCapStrength: settings.forgeCapStrength, forgeCapLegs: settings.forgeCapLegs });
   // Forge slim (A3): kort in op vulgraad per spier, alleen binnen deze sessie. Vast (het advies): undefined.
   // Bij een bergdoel zijn bergoefeningen de gelijkspelbreker, ook in de korte versie.
@@ -54,9 +69,9 @@ export function forgeShown(a: ForgeShownArgs): ForgeShown {
     slots: startLadderSlots(exercisesForVariant({ ...template, exercises: all }, a.variant ?? 'full', budget), all, { program, date, settings: { beginnerBuild: settings.beginnerBuild, beginnerLadder: settings.beginnerLadder } }),
     fullSlots: all,
     fullMinutes,
-    minutesPerSet: learnedMinutesPerSet(template, a.logs),
+    minutesPerSet: merged !== undefined ? undefined : learnedMinutesPerSet(template, a.logs),
     // De datum van de sessie, niet vandaag: Week en Forge lezen dezelfde rustige-instapgrens.
-    cap: capForTemplate(template, capSetting, undefined, date),
+    cap: merged !== undefined ? 0 : capForTemplate(template, capSetting, undefined, date),
     ...(a.mountainGoal ? { keep: servesMountainMuscle } : {}),
     ...(budget ? { budget } : {}),
   });

@@ -1,5 +1,6 @@
 // Advies, het weer, de widget, de weekmelding, slepen en ruilen, en het voorstel na wat er speelde.
 
+import { mergeInputsOf } from '../engine/mergeProposal';
 import { resolveReentry } from '../engine/reentry';
 import { strengthTrainingOn } from '../engine/strengthTraining';
 import { resolveStrengthSettings } from '../engine/strengthSettings';
@@ -198,6 +199,8 @@ export function useAdviceAndWeek(deps: {
         missedLink: { on: settings.missedLink !== false, declined: missedMemory?.declined ?? [], declinedOn: missedMemory?.declinedOn, places },
         // Een training die nog loopt (een concept in Forge) wordt niet ingehaald (engine/sessionStatus.ts#isDraftOpen).
         openDraft: openDraftId,
+        // Samenvoegen (I-382): een gemiste krachttraining die vervalt, samen met een andere van dezelfde week.
+        merge: mergeInputsOf({ strengthModel: settings.strengthModel, sessionDurationEstimates: settings.sessionDurationEstimates, forgeCapStrength: settings.forgeCapStrength, forgeCapLegs: settings.forgeCapLegs, strengthTraining: settings.strengthTraining }),
         leave: settings.leavePeriods,
         // Rustiger instap na een pauze (engine/reentry.ts).
         reentry: { choice: resolveReentry(settings.reentry), weeks: settings.reentryWeeks, forgeLighter: strengthTrainingOn({ strengthTraining: settings.strengthTraining }) && resolveStrengthSettings(settings.strengthModel).lighterAfterBreak, catchUp: settings.reentryCatchUp !== false },
@@ -213,7 +216,7 @@ export function useAdviceAndWeek(deps: {
         weather: weather.forecast && showWeatherSwap(settings.overviews) ? { forecast: weather.forecast, now: new Date(), leave: settings.leavePeriods } : undefined,
       }),
     ].sort((a, b) => b.priority - a.priority), declinedRules(adviceResponses, todayISO()))),
-    [plannerAdvice, wavesOffer, ladderOffer, sessionLogs, plannedSessions, templates, injuryNotes, program, goalEngineConfig, settings.enabledSports, settings.illnessEpisodes, settings.morningCheckIns, settings.legEase, settings.testJudgments, settings.askDoubtTest, settings.proposeTargetTime, settings.goalGrowth, settings.newTestOnStops, settings.restDay, settings.restDayBack, settings.fullWeekAsk, settings.descentClock, settings.calibrationHike, settings.missedLink, missedMemory, openDraftId, places, adviceResponses, adviceSlotDays, planChangeLog, extraSessionContext, trainingGoals, goalMilestones, weather.forecast, settings.leavePeriods, settings.overviews, settings.direction, settings.reentry, settings.reentryWeeks, settings.reentryCatchUp, settings.strengthTraining, settings.strengthModel],
+    [plannerAdvice, settings.sessionDurationEstimates, settings.forgeCapStrength, settings.forgeCapLegs, wavesOffer, ladderOffer, sessionLogs, plannedSessions, templates, injuryNotes, program, goalEngineConfig, settings.enabledSports, settings.illnessEpisodes, settings.morningCheckIns, settings.legEase, settings.testJudgments, settings.askDoubtTest, settings.proposeTargetTime, settings.goalGrowth, settings.newTestOnStops, settings.restDay, settings.restDayBack, settings.fullWeekAsk, settings.descentClock, settings.calibrationHike, settings.missedLink, missedMemory, openDraftId, places, adviceResponses, adviceSlotDays, planChangeLog, extraSessionContext, trainingGoals, goalMilestones, weather.forecast, settings.leavePeriods, settings.overviews, settings.direction, settings.reentry, settings.reentryWeeks, settings.reentryCatchUp, settings.strengthTraining, settings.strengthModel],
   );
 
   // The week check over the week you look at, with what is yours reported too (rule WEEK-CHECK).

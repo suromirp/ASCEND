@@ -33,7 +33,6 @@ const NEUTRAL: Record<string, string> = {
   'src/engine/eveningBefore.ts': 'alleen de trainingen van morgen',
   'src/engine/weather.ts': 'alleen vandaag en later',
   'src/engine/widgetSummary.ts': 'alleen vandaag en gedaan',
-  'src/pages/Today.tsx': 'alleen de trainingen van vandaag',
   // Geen afleiding: `missed` is een naam.
   'src/engine/todayCards.ts': 'de naam van een kaart',
   'src/engine/weekGlance.ts': 'de naam van een rij in het overzicht',
@@ -59,7 +58,7 @@ describe('wie gemist telt, kiest over samenvoegen (I-382)', () => {
   });
 
   it('de tellingen lezen de samenvoeging echt', () => {
-    const must = ['src/engine/weekLogs.ts', 'src/engine/missedTraining.ts', 'src/engine/catchUp.ts', 'src/engine/fullWeek.ts', 'src/engine/adviceWeek.ts', 'src/engine/adviceLoad.ts', 'src/engine/sessionStatus.ts', 'src/components/forge/useMuscleWeek.ts', 'src/components/WeekPlanner.tsx', 'src/pages/Week.tsx', 'src/state/moveActions.ts'];
+    const must = ['src/engine/weekLogs.ts', 'src/engine/missedTraining.ts', 'src/engine/catchUp.ts', 'src/engine/fullWeek.ts', 'src/engine/adviceWeek.ts', 'src/engine/adviceLoad.ts', 'src/engine/sessionStatus.ts', 'src/components/forge/useMuscleWeek.ts', 'src/components/WeekPlanner.tsx', 'src/pages/Week.tsx', 'src/state/moveActions.ts', 'src/engine/readiness.ts', 'src/engine/reentry.ts'];
     const byPath = new Map(files);
     expect(must.filter((p) => !HANDLES.test(code(byPath.get(p) ?? '')))).toEqual([]);
   });

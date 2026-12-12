@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { writeStrengthPatch } from '../../../storage/strengthPatchWrite';
 import { OrderSheet } from '../../stand/OrderSheet';
 import { useAppData } from '../../../state/AppDataContext';
 import { syncWatchWorkouts } from '../../../storage/watchWorkouts';
@@ -36,7 +37,7 @@ const WEEKDAYS_NL = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag'];
 // Planning: je week, je sporten en hoe ASCEND plant. Alles wat de planning verandert gaat via
 // een voorstel met Akkoord of een melding met ongedaan maken (usePlanSettingChange).
 export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
-  const { settings, updateSettings, goalEngineConfig, refresh, planRestDay, applyRestDay, planPreviewPass } = useAppData();
+  const { settings, updateSettings, goalEngineConfig, refresh, planRestDay, applyRestDay, planPreviewPass, showFailure } = useAppData();
   const [restPlan, setRestPlan] = useState<RestDayPlan | null>(null);
   const [restNote, setRestNote] = useState<string | null>(null);
   const plan = usePlanSettingChange();
@@ -125,6 +126,7 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
           {rowShown('niet-doorgegaan-dagen', facts) && <SummaryRow id="niet-doorgegaan-dagen" title="Na hoeveel dagen" facts={facts} onClick={() => setInner('niet-doorgegaan-dagen')} />}
           <SummaryRow id="log-koppelen" title="Log op een andere dag koppelen" facts={facts} onChange={(on) => void updateSettings({ missedLink: on })} />
           <SummaryRow id="instap-rustdag" title="Gemiste training op je rustdag" facts={facts} onChange={(on) => void updateSettings({ reentryCatchUp: on })} />
+          <SummaryRow id="samenvoegen" title="Gemiste training samenvoegen" facts={facts} onChange={(on) => { writeStrengthPatch({ mergeMissed: on }).then(() => updateSettings({}), () => { showFailure('Niet opgeslagen.', 'Samenvoegen staat nog zoals het stond.'); return updateSettings({}); }).catch(() => undefined); }} />
         </BundleSheet>
       )}
       {sheet === 'bundel-slepen' && (

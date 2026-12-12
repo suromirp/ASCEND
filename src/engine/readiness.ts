@@ -1,3 +1,4 @@
+import { mergedGuestIds } from './sessionMerge';
 import type { PlannedSession, SessionLog } from '../models/training';
 import { addDays, daysBetween, formatDateNL, todayISO } from '../utils/dates';
 
@@ -54,8 +55,11 @@ export function computeReadiness(
   // counts as missed: accepting "laten vallen" tidies the plan, it doesn't
   // rewrite what happened.
   const droppedAfterMiss = extra.droppedAfterMissIds ?? new Set<string>();
+  // Een samengevoegde gast (I-382, engine/sessionMerge.ts) telt niet als gemist en niet als extra training: hij is niet
+  // "due". Het volume zit in het log van de gastheer (Warden M1).
+  const merged = mergedGuestIds(plannedSessions, loggedPlannedIds, asOf);
   const due = plannedSessions.filter(
-    (p) => (p.status !== 'skipped' || droppedAfterMiss.has(p.id)) && !extra.isRest?.(p)
+    (p) => (p.status !== 'skipped' || droppedAfterMiss.has(p.id)) && !extra.isRest?.(p) && !merged.has(p.id)
       && p.scheduledDate >= since && (p.scheduledDate < asOf || (p.scheduledDate === asOf && loggedPlannedIds.has(p.id)))
       && (loggedPlannedIds.has(p.id) || !excludeDate?.(p.scheduledDate)),
   );

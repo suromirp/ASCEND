@@ -12,7 +12,7 @@
 // PRIMARY document's own vocabulary, not a `PlanRevision` gap.
 
 import type { TrainingGoal } from './goals';
-import type { PlannedSession } from './training';
+import type { ForgeAdd, MergedInto, PlannedSession } from './training';
 import type { CapabilityGap, PreparationTarget } from './capability';
 import type { FeasibilityAssessment } from './feasibility';
 import type { PlannedLeaveMark } from './leave';
@@ -93,6 +93,10 @@ export interface PlanChangeItem {
   // own shape: an ordered list ending in the deciding rule/ruleId.
   reason?: string;
   generatedBy?: string[];
+  // Samenvoegen (I-382, engine/mergeProposal.ts), alleen met action 'keep': de rij houdt zijn dag en krijgt dit veld.
+  // `forgeAdd` op de gastheer, `mergedInto` op de gemiste gast. Plan, geen historie; Ongedaan maken zet beide rijen terug.
+  forgeAdd?: ForgeAdd;
+  mergedInto?: MergedInto;
 }
 
 export type EngineEvent =
@@ -143,7 +147,9 @@ export type EngineEvent =
   // taken back (engine/weekLoadChange.ts). Additive: older data never has it.
   | 'week_load_changed'
   // Een training langer gemaakt zodat de rit naar echte heuvels loont (engine/longerForDrive.ts, I-185). Additive.
-  | 'place_longer';
+  | 'place_longer'
+  // Een gemiste krachttraining samengevoegd met een andere van dezelfde week (I-382, engine/mergeProposal.ts).
+  | 'sessions_merged';
 
 export interface PlanChangeAlternative {
   label: string;

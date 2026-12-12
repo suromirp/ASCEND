@@ -21,6 +21,7 @@
 //
 // Puur: geen React, geen IndexedDB.
 
+import { mergedGuestIds } from './sessionMerge';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
 import type { Program } from '../models/program';
 import type { IllnessEpisode } from '../models/illness';
@@ -269,8 +270,10 @@ export function reentryCatchUp(input: {
     .map((s) => (dateOf(s) === s.scheduledDate ? s : { ...s, scheduledDate: dateOf(s) }));
   // Wat voor een vakantie of tocht open stond vervalt (engine/missedTraining.ts#pauseSince): alleen wat erna kwam.
   const awayStarts = awayPeriods(leave).filter((p) => p.kind !== 'no_gym').map((p) => p.startDate);
+  // Een samengevoegde gast (I-382) is niet gemist: die haal je niet in op de rustdag (Warden M1).
+  const merged = mergedGuestIds(input.plannedSessions, logged, today);
   const candidate = input.plannedSessions
-    .filter((s) => s.scheduledDate >= input.pauseFrom && s.scheduledDate < today && openOn(s, logged) && !yours(s))
+    .filter((s) => s.scheduledDate >= input.pauseFrom && s.scheduledDate < today && openOn(s, logged) && !yours(s) && !merged.has(s.id))
     .filter((s) => !awayStarts.some((a) => a > s.scheduledDate && a <= today))
     .filter((s) => {
       const t = byId.get(s.templateId);

@@ -43,6 +43,10 @@ import { patternDays } from '../engine/planPass';
 import { SeasonOverview } from '../components/SeasonOverview';
 import { useSeasonHeader } from '../components/useSeasonHeader';
 import { SessionActionSheet } from '../components/SessionActionSheet';
+import { MergeProposalSheet } from '../components/MergeProposal';
+import { useMergeOffer } from '../components/useMergeOffer';
+import { mergeAdvice, mergeNoteFor, mergeText } from '../engine/mergeProposal';
+import type { Advice } from '../engine/adviceShared';
 import { useBriefingReturn } from '../utils/briefingReturn';
 import { ExerciseLogger } from '../components/ExerciseLogger';
 import { RescheduleDialog } from '../components/RescheduleDialog';
@@ -88,6 +92,9 @@ export function WeekPage() {
   // The back button leaves the year overview first, then the page.
   useBackToClose(monthView, () => { setMonthView(false); scrollMainToTop(); });
   const [selected, setSelected] = useState<PlannedSession | null>(null);
+  // Samenvoegen (I-382): het voorstel dat de rij Samenvoegen in het blad opende.
+  const [mergeOpen, setMergeOpen] = useState<Advice | null>(null);
+  const mergeOfferFor = useMergeOffer();
   // Een tik op de greep opent het actieblad direct op de stap Verplaatsen.
   const [openOnMove, setOpenOnMove] = useState(false);
   // Terug vanaf een pagina die je uit de Briefing van een blad opende: het blad opent weer met de Briefing
@@ -157,6 +164,11 @@ export function WeekPage() {
   }, [weekStart, plannedSessions, sessionLogs, templates, today, program]);
   // De races in de planning: een training uit de afbouw die na de race niet gedaan is, vervalt (engine/raceWindow.ts).
   const races = useMemo(() => raceDatesOf(plannedSessions, templateById), [plannedSessions, templateById]);
+  // Inhalen en samenvoegen in het blad: dezelfde toets (engine/catchUp.ts#catchUpEligibility).
+  const selectedTemplate = selected ? templateById.get(selected.templateId) : undefined;
+  const selectedCatchUp = !!selected && !!selectedTemplate && !selectedLog && selected.id !== openDraftId
+    && catchUpEligibility(selected, selectedTemplate, { logged: false, today: todayISO(), caughtUp: caughtUp.has(selected.id), pause: { leave: settings.leavePeriods, templates: templateById, illness: settings.illnessEpisodes, races, programStart: program?.startDate, merged } }).ok;
+  const selectedMerge = selected && selectedCatchUp ? mergeOfferFor(selected, true) : undefined;
   const progress = weekProgress(sessions, sessionLogs, templateById, leftOutOfCount(plannedSessions, planChangeLog, settings.illnessEpisodes, today, program?.startDate, { periods: settings.leavePeriods, templates: templateById, loggedIds: new Set(sessionLogs.map((l) => l.plannedSessionId)), races, openDraft: openDraftId }));
   const review = weekStart <= today ? buildWeekReview({ weekStart, plannedById, plannedSessions, logs: sessionLogs, templates, program, planChangeLog, asOf: today, illnessEpisodes: settings.illnessEpisodes, leavePeriods: settings.leavePeriods, openDraft: openDraftId, weeklyChecks: settings.weeklyHealthChecks, heartRate: settings.heartRate, intensityCounting: resolveIntensityCounting(settings), keyFocus, injuries: injuryNotes }) : null;
   const heading = weekHeading(position);
@@ -417,6 +429,8 @@ export function WeekPage() {
 
       {reviewOpen && review && <WeekReviewSheet review={review} onClose={() => setReviewOpen(false)} />}
 
+      {mergeOpen && <MergeProposalSheet advice={mergeOpen} onClose={() => setMergeOpen(null)} />}
+
       {openLog && (
         <LogDetailSheet log={openLog} templateName={templateById.get(openLog.templateId)?.name ?? openLog.templateId} onClose={() => setOpenLog(null)} />
       )}
@@ -426,8 +440,9 @@ export function WeekPage() {
           session={selected}
           openBriefing={briefingFor === selected.id}
           startStep={openOnMove ? 'move' : undefined}
-          caughtUpOn={!selectedLog && caughtUp.has(selected.id) ? caughtUpNoteFor(caughtUp.get(selected.id)!) : undefined}
-          catchUp={!selectedLog && selected.id !== openDraftId && catchUpEligibility(selected, templateById.get(selected.templateId)!, { logged: false, today: todayISO(), caughtUp: caughtUp.has(selected.id), pause: { leave: settings.leavePeriods, templates: templateById, illness: settings.illnessEpisodes, races, programStart: program?.startDate, merged } }).ok}
+          caughtUpOn={!selectedLog && caughtUp.has(selected.id) ? caughtUpNoteFor(caughtUp.get(selected.id)!) : !selectedLog && merged.has(selected.id) ? `samengevoegd ${mergeNoteFor(selected, plannedSessions, merged, (id) => templateById.get(id)?.name) ?? ''}`.trim() : undefined}
+          catchUp={selectedCatchUp}
+          mergeRow={selectedMerge ? { sub: mergeText(selectedMerge).short, onPick: () => setMergeOpen(mergeAdvice(selectedMerge)) } : undefined}
           template={templateById.get(selected.templateId)!}
           allowedPair={pairs.get(selected.id)}
           placeReason={selectedPlace}
