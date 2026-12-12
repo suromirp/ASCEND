@@ -141,7 +141,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       {sheet === 'bundel-rekenmodel' && (
         <BundleSheet eyebrow="Forge" title="Rekenmodel" line="Hoe Forge rekent. Het advies is meestal goed." onClose={close}>
           <SummaryRow id="forge-rekent-mee" title="Forge rekent mee" facts={facts} onChange={(on) => save({ reckon: on })} />
-          <SummaryRow id="forge-zwaarder" title="Zwaarder voorstellen in de training" facts={facts} onChange={(on) => save({ adjustHeavier: on })} />
+          <SummaryRow id="forge-zwaarder" title="Zwaarder voorstellen in de training" facts={facts} onClick={() => setInner('forge-zwaarder')} />
           <SummaryRow id="forge-sets" title="Werksets" facts={facts} onClick={() => setInner('forge-sets')} />
           <SummaryRow id="forge-vermoeidheid" title="Vermoeidheid per set" facts={facts} onClick={() => setInner('forge-vermoeidheid')} />
           <SummaryRow id="forge-tussen-oefeningen" title="Vermoeidheid tussen oefeningen" facts={facts} onChange={(on) => save({ crossFatigue: on })} />
@@ -263,6 +263,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       {inner === 'forge-niveau-stand' && <LevelModeSheet onClose={closeInner} />}
       {inner === 'forge-leren' && <ChoiceFromDef def={CHOICES.forgeLeren} value={s.stackWeights} onPick={(v) => save({ stackWeights: v })} onClose={closeInner} />}
       {inner === 'opwarm-gereedschap' && <WarmupGearSheet onClose={closeInner} />}
+      {inner === 'forge-zwaarder' && <ChoiceFromDef def={CHOICES.zwaarder} value={s.heavierMode} onPick={(v) => save({ heavierMode: v, adjustHeavier: v !== 'uit' })} onClose={closeInner} />}
       {inner === 'opwarm-timer' && <ChoiceFromDef def={CHOICES.opwarmTimer} value={s.warmupTimer} onPick={(v) => save({ warmupTimer: v })} onClose={closeInner} />}
       {inner === 'forge-dumbbells' && <ChoiceFromDef def={CHOICES.dumbbellLog} value={s.dumbbellLog} onPick={(v) => save({ dumbbellLog: v })} onClose={closeInner} />}
       {inner === 'forge-soort' && <TrainingStyleSheet onClose={closeInner} />}

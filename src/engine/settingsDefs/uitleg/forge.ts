@@ -126,12 +126,14 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
   },
   'forge-zwaarder': {
     title: 'Zwaarder voorstellen in de training',
-    lead: 'Ging een set beter dan gevraagd, dan stelt Forge voor de volgende sets een zwaarder gewicht voor.',
+    lead: 'Ging een set beter dan gevraagd, dan zet Forge de volgende sets zwaarder. Of het vraagt eerst, of het doet niets.',
     points: [
+      { head: 'Zelf zetten', text: 'het advies. In de rijen staat het nieuwe gewicht met een pijl omhoog en het oude doorgestreept. Ongedaan maken zet alles terug. Tik op de markering bij de oefening voor de reden.' },
+      { head: 'Eerst vragen', text: 'Forge stelt het voor. Zwaarder zet het, Liever niet laat alles staan.' },
       { head: 'Zo rekent het', text: 'uit die set je kracht van vandaag, iets minder per volgende set. Forge kiest het zwaarste gewicht waarmee je de onderkant nog haalt, zoals bij je voorschrift.' },
-      { head: 'Minstens', text: 'een set boven de grens van Sets die meetellen telt als die grens. Je kon dus minstens zoveel; het voorstel zegt dat erbij.' },
-      { head: 'Jij beslist', text: 'Zwaarder zet het gewicht in de open sets die je niet zelf aanpaste. Liever niet laat alles staan. Na elke set rekent Forge opnieuw.' },
-      { head: 'Uit', text: 'dan blijft het gewicht staan. Forge zet een zwaarder gewicht nooit vanzelf.' },
+      { head: 'Minstens', text: 'een set boven de grens van Sets die meetellen telt als die grens. Je kon dus minstens zoveel.' },
+      { head: 'Nooit', text: 'een set die je zelf aanpaste, of een set die al bezig is. Haal je met het zwaardere gewicht de onderkant niet, dan gaat de rest terug naar het vorige gewicht.' },
+      { head: 'Alleen deze training', text: 'je plan verandert hierdoor niet. Wat je tilt telt zoals altijd mee voor de volgende keer.' },
     ],
   },
   'forge-spotter': {

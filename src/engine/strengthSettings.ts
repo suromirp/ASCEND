@@ -65,6 +65,8 @@ export type QuickRirMode = 'twijfel' | 'vaker' | 'uit';
 // IJkset (docs/beslissingen/2026-11-15-ijkset-automatisch.md).
 export type CalibrationMode = 'vragen' | 'automatisch' | 'uit';
 export type WarmupTimer = 'zelf' | 'vanzelf' | 'uit';
+// "Zwaarder voorstellen in de training" (I-398): Zelf zetten (standaard), Eerst vragen (I-384) of Uit.
+export type HeavierMode = 'zelf' | 'vragen' | 'uit';
 // Forge slim of vast (docs/beslissingen/2026-12-03-forge-slim-keuzes.md, punt 4): vast kort in op etiket
 // zoals altijd (het advies), slim kort in op wat elke spier deze week al kreeg (engine/muscleBudget.ts).
 export type ForgeMode = 'slim' | 'vast';
@@ -467,6 +469,10 @@ export interface StrengthSettings {
   // zwaarder gewicht voor de open sets voor. Altijd een voorstel, nooit vanzelf
   // (docs/beslissingen/2026-12-12-forge-stelt-zwaarder-voor.md).
   adjustHeavier?: boolean;
+  // I-398: de stand van Zwaarder voorstellen. Zelf zetten past het voorstel meteen toe (met Ongedaan maken), Eerst
+  // vragen is het voorstel van I-384, Uit niets. Zonder waarde: Uit als `adjustHeavier` false is, anders Zelf zetten
+  // (docs/beslissingen/2026-12-12-forge-zet-zwaarder-zelf.md). `adjustHeavier` volgt mee (aan tenzij Uit).
+  heavierMode?: HeavierMode;
   // "Forge rekent mee" (default on, docs/beslissingen/2026-11-03-forge-rekent-mee.md): een ander gewicht
   // in een open werkset krijgt de herhalingen die je daarbij waarschijnlijk haalt, na een afgevinkte set
   // die anders ging dan gevraagd wordt de volgende open set bijgesteld, en wie de bovenkant van het bereik
@@ -627,6 +633,7 @@ export interface ResolvedStrengthSettings {
   checkFrom: string;
   adjustLive: boolean;
   adjustHeavier: boolean;
+  heavierMode: HeavierMode;
   gymMarginPct: number;
   reckon: boolean;
   learnStands: boolean;
@@ -813,6 +820,7 @@ const RIR_PREFILLS: RirPrefill[] = ['hint', 'target'];
 const QUICK_RIR_MODES: QuickRirMode[] = ['twijfel', 'vaker', 'uit'];
 const CALIBRATION_MODES: CalibrationMode[] = ['vragen', 'automatisch', 'uit'];
 const WARMUP_TIMERS: WarmupTimer[] = ['zelf', 'vanzelf', 'uit'];
+const HEAVIER_MODES: HeavierMode[] = ['zelf', 'vragen', 'uit'];
 const DUMBBELL_LOGS: DumbbellLog[] = ['auto', 'each', 'total'];
 const FATIGUE_MODES: FatigueMode[] = ['learned', 'fixed'];
 const STACK_WEIGHTS: StackWeights[] = ['learned', 'used_only', 'profile'];
@@ -1130,6 +1138,8 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   if (fatigue) out.fatigue = fatigue;
   if (typeof raw.adjustLive === 'boolean') out.adjustLive = raw.adjustLive;
   if (typeof raw.adjustHeavier === 'boolean') out.adjustHeavier = raw.adjustHeavier;
+  const heavierMode = HEAVIER_MODES.find((v) => v === raw.heavierMode);
+  if (heavierMode) out.heavierMode = heavierMode;
   if (typeof raw.gymMarginPct === 'number' && (GYM_MARGINS as readonly number[]).includes(raw.gymMarginPct)) out.gymMarginPct = raw.gymMarginPct;
   if (typeof raw.reckon === 'boolean') out.reckon = raw.reckon;
   if (typeof raw.learnStands === 'boolean') out.learnStands = raw.learnStands;
@@ -1259,7 +1269,8 @@ export function resolveStrengthSettings(raw: StrengthSettings | undefined | null
     showComparison: s.showComparison ?? false,
     checkFrom: s.checkFrom ?? DEFAULT_CHECK_FROM,
     adjustLive: s.adjustLive ?? true,
-    adjustHeavier: s.adjustHeavier ?? true,
+    adjustHeavier: (s.heavierMode ?? (s.adjustHeavier === false ? 'uit' : 'zelf')) !== 'uit',
+    heavierMode: s.heavierMode ?? (s.adjustHeavier === false ? 'uit' : 'zelf'),
     gymMarginPct: s.gymMarginPct ?? GYM_MARGIN_ADVICE,
     reckon: s.reckon ?? true,
     learnStands: s.learnStands ?? true,
@@ -1349,6 +1360,7 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
   delete copy.checkFrom;
   delete copy.adjustLive;
   delete copy.adjustHeavier;
+  delete copy.heavierMode;
   delete copy.noSpotter;
   delete copy.carryMode;
   delete copy.carryWeights;

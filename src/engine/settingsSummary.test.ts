@@ -244,8 +244,11 @@ describe('rowSummary: forge', () => {
     expect(rowSummary('forge-bijsturen', withForge({}))).toEqual({ checked: true, hidden: false });
     expect(rowSummary('forge-bijsturen', withForge({ adjustLive: false })).checked).toBe(false);
     expect(rowSummary('forge-bijsturen', withForge({ enabled: false })).hidden).toBe(true);
-    expect(rowSummary('forge-zwaarder', withForge({})).checked).toBe(true);
-    expect(rowSummary('forge-zwaarder', withForge({ adjustHeavier: false })).checked).toBe(false);
+    // I-398: drie standen, Zelf zetten is de standaard; een oude uit-schakelaar blijft Uit.
+    expect(rowSummary('forge-zwaarder', withForge({})).value).toBe('Zelf zetten');
+    expect(rowSummary('forge-zwaarder', withForge({ adjustHeavier: true })).value).toBe('Zelf zetten');
+    expect(rowSummary('forge-zwaarder', withForge({ heavierMode: 'vragen' })).value).toBe('Eerst vragen');
+    expect(rowSummary('forge-zwaarder', withForge({ adjustHeavier: false }))).toMatchObject({ value: 'Uit', dim: true });
     expect(rowSummary('forge-rir-vooraf', facts()).value).toBe('Als hint');
     expect(rowSummary('forge-rir-vooraf', withForge({ rirPrefill: 'target' })).value).toBe('Met het doel');
     expect(rowSummary('forge-rir-vooraf', withForge({ rirPrefill: 'rommel' })).value).toBe('Als hint');

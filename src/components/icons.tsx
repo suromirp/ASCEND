@@ -224,6 +224,10 @@ const PATHS = {
     </>
   ),
   omlaag: <path d="M6 9.5l6 6 6-6" />,
+  // Een korte pijl omhoog: Forge zette een set zwaarder (I-398).
+  omhoog: <path d="M12 18.5V6.5M7 11.5l5-5 5 5" />,
+  // Een gebogen pijl terug: Ongedaan maken.
+  ongedaan: <path d="M8.5 5.5L4 10l4.5 4.5M4 10h10a5 5 0 0 1 0 10h-3" />,
   // Bij een stapper en een eigen waarde.
   plus: <path d="M12 5.5v13M5.5 12h13" />,
   min: <path d="M5.5 12h13" />,
