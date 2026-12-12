@@ -59,7 +59,7 @@ describe('forgeSlotsFor met de rij', () => {
     const own = forgeSlotsFor(lower, undefined, host.scheduledDate);
     const got = forgeSlotsFor(lower, undefined, host.scheduledDate, { row: { forgeAdd: topup }, templateOf });
     expect(got.find((s) => s.id === 'ex8')!.sets).toBe(own.find((s) => s.id === 'ex8')!.sets + 1);
-    expect(forgeSlotsFor(lower, undefined, host.scheduledDate, { row: { forgeAdd: topup }, templateOf, logged: new Set(['ua']) })).toEqual(own);
+    expect(forgeSlotsFor(lower, undefined, host.scheduledDate, { row: { forgeAdd: topup }, templateOf, topUpLapsed: (id) => id === 'ua' })).toEqual(own);
   });
 
   it('een slot dat niet meer bestaat valt weg; blijft er niets van de gast over, dan de gewone lijst', () => {

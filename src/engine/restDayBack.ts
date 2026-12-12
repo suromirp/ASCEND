@@ -15,6 +15,7 @@
 //
 // Puur: geen React, geen IndexedDB.
 
+import { mergedGuestIds, toppedUpIds } from './sessionMerge';
 import type { Advice } from './adviceEngine';
 import type { PlanChangeItem, PlanChangeProposal } from '../models/planChange';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
@@ -97,12 +98,15 @@ function trainedOn(day: string, input: RestBackInput, byId: Map<string, SessionT
 function catchUpFits(date: string, rest: PlannedSession, input: RestBackInput, byId: Map<string, SessionTemplate>): boolean {
   const logged = new Set(input.logs.map((l) => l.plannedSessionId).filter(Boolean));
   const caughtUp = caughtUpMap(input.plannedSessions);
+  // Samengevoegd (I-382) of bijgevuld (I-387): de training of zijn sets komen al terug, dus niet ook nog inhalen.
+  const merged = mergedGuestIds(input.plannedSessions, logged, input.today);
+  const toppedUp = toppedUpIds(input.plannedSessions, logged, input.today);
   const rules = dayRules({ today: input.today, illness: input.illnessEpisodes, races: raceDatesOf(input.plannedSessions, byId) });
   const around = input.plannedSessions.filter((o) => o.id !== rest.id && o.status !== 'skipped' && (o.scheduledDate >= input.today || logged.has(o.id)));
   return input.plannedSessions.some((m) => {
     const t = byId.get(m.templateId);
     if (!t || !(hasRole(t, 'test') || isKeyFor(t, input.keyFocus))) return false;
-    if (m.scheduledDate >= date || m.scheduledDate < addDays(date, -7) || logged.has(m.id) || caughtUp.has(m.id) || m.leave || m.catchUp) return false;
+    if (m.scheduledDate >= date || m.scheduledDate < addDays(date, -7) || logged.has(m.id) || caughtUp.has(m.id) || merged.has(m.id) || toppedUp.has(m.id) || m.leave || m.catchUp) return false;
     if (rules.ill(m.scheduledDate)) return false;
     // Uit de afbouw van een race die er al was: vervallen, niets in te halen (engine/raceWindow.ts).
     if (rules.taperDone(m.scheduledDate)) return false;

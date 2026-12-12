@@ -82,11 +82,9 @@ export function topUpAdvice(plan: TopUpPlan, now: Date = new Date()): Advice {
 // engine/forgeSlots.ts: de gemiste training kreeg geen log en is niet samengevoegd).
 export function topUpNoteFor(
   s: Pick<PlannedSession, 'forgeAdd'>,
-  logged: ReadonlySet<string | undefined>,
-  merged: ReadonlySet<string>,
-  caughtUp?: Pick<ReadonlySet<string>, 'has'>,
+  lapsed: (fromId: string) => boolean,
 ): string | undefined {
   const add = s.forgeAdd;
-  if (add?.kind !== 'topup' || add.from.some((id) => logged.has(id) || merged.has(id) || caughtUp?.has(id))) return undefined;
+  if (add?.kind !== 'topup' || add.from.some(lapsed)) return undefined;
   return `+${setsWord(topUpSetsOf(add))} bijgevuld`;
 }

@@ -11,7 +11,7 @@ import { resolveStrengthSettings, type StrengthSettings } from './strengthSettin
 import { topUpAdvice, topUpItems, topUpNoteFor, topUpText } from './topUpProposal';
 import { sessionValue } from './muscleBudget';
 import { catchUpEligibility, catchUpPause, qualifiesForCatchUp } from './catchUp';
-import { caughtUpFromIds, toppedUpIds } from './sessionMerge';
+import { caughtUpFromIds, topUpLapsedFor, toppedUpIds } from './sessionMerge';
 import { reentryCatchUp } from './reentry';
 
 // I-387: bijvullen. Week van maandag 9 november, vandaag woensdag 11. Ma Bovenlichaam A gemist, do Benen A, vr
@@ -153,15 +153,15 @@ describe('vervalt vanzelf', () => {
   const t = byId.get('tpl_upper_b')!;
   it('krijgt de gemiste training alsnog een log, dan de gewone lijst', () => {
     const own = forgeSlotsFor(t, undefined, upperB.scheduledDate);
-    expect(setsOf(forgeSlotsFor(t, undefined, upperB.scheduledDate, { row: { forgeAdd }, logged: new Set(['ua']) }))).toBe(setsOf(own));
-    expect(setsOf(forgeSlotsFor(t, undefined, upperB.scheduledDate, { row: { forgeAdd }, merged: new Set(['ua']) }))).toBe(setsOf(own));
-    expect(setsOf(forgeSlotsFor(t, undefined, upperB.scheduledDate, { row: { forgeAdd }, logged: new Set() }))).toBe(plan.sets.after);
+    expect(setsOf(forgeSlotsFor(t, undefined, upperB.scheduledDate, { row: { forgeAdd }, topUpLapsed: (id) => id === 'ua' }))).toBe(setsOf(own));
+    expect(setsOf(forgeSlotsFor(t, undefined, upperB.scheduledDate, { row: { forgeAdd }, topUpLapsed: (id) => id === 'ua' }))).toBe(setsOf(own));
+    expect(setsOf(forgeSlotsFor(t, undefined, upperB.scheduledDate, { row: { forgeAdd }, topUpLapsed: () => false }))).toBe(plan.sets.after);
   });
 
   it('de regel in Week alleen zolang het geldt', () => {
     const host = { ...upperB, forgeAdd };
-    expect(topUpNoteFor(host, new Set(), new Set())).toBe(`+${plan.sets.after - plan.sets.before} sets bijgevuld`);
-    expect(topUpNoteFor(host, new Set(['ua']), new Set())).toBeUndefined();
+    expect(topUpNoteFor(host, () => false)).toBe(`+${plan.sets.after - plan.sets.before} sets bijgevuld`);
+    expect(topUpNoteFor(host, topUpLapsedFor([missed, host], new Set(['ua']), d(2)))).toBeUndefined();
   });
 });
 
@@ -260,8 +260,9 @@ describe('Warden herhaling: elke weg terug sluit een bijgevulde training uit', (
     expect(toppedUpIds([skippedMissed, host, caught], new Set(), d(2)).size).toBe(0);
     const t = byId.get('tpl_upper_b')!;
     const own = forgeSlotsFor(t, undefined, upperB.scheduledDate);
-    expect(setsOf(forgeSlotsFor(t, undefined, upperB.scheduledDate, { row: host, caughtUp: caughtUpFromIds([caught]) }))).toBe(setsOf(own));
-    expect(topUpNoteFor(host, new Set(), new Set(), caughtUpFromIds([caught]))).toBeUndefined();
+    expect(setsOf(forgeSlotsFor(t, undefined, upperB.scheduledDate, { row: host, topUpLapsed: topUpLapsedFor([skippedMissed, host, caught], new Set(), d(2)) }))).toBe(setsOf(own));
+    expect(topUpNoteFor(host, topUpLapsedFor([skippedMissed, host, caught], new Set(), d(2)))).toBeUndefined();
+    expect(caughtUpFromIds([caught]).has('ua')).toBe(true);
   });
 
   it('samenvoegen en opnieuw bijvullen alleen dicht zolang het bijvullen geldt', () => {
@@ -269,5 +270,23 @@ describe('Warden herhaling: elke weg terug sluit een bijgevulde training uit', (
     const mctx = (h: PlannedSession, today = d(2)): MergeContext => ({ sessions: [missed, legs, h], templates, logs: [], model: undefined, timeCap: { strength: 0, legs: 0 }, today });
     expect(planMerge(missed, legs, mctx(host))).toBe('al_bijgevuld');
     expect(planMerge(missed, legs, mctx({ ...host, status: 'skipped' }))).not.toBe('al_bijgevuld');
+  });
+});
+
+describe('Warden laatste: zelf verplaatsen naar vandaag of later laat het bijvullen vervallen', () => {
+  it('bijgevulde gemiste rij verplaatst naar donderdag: niet meer bijgevuld, regel weg, ontvanger met eigen sets', () => {
+    const plan = bestTopUp(missed, ctx())!;
+    const host = { ...upperB, forgeAdd: topUpForgeAdd(plan, 'p1', 'nu') };
+    const moved = { ...missed, scheduledDate: d(3), status: 'moved' as const };
+    const sessions = [moved, legs, host];
+    const lapsed = topUpLapsedFor(sessions, new Set(), d(2));
+    expect(toppedUpIds(sessions, new Set(), d(2)).size).toBe(0);
+    expect(topUpNoteFor(host, lapsed)).toBeUndefined();
+    const t = byId.get('tpl_upper_b')!;
+    expect(setsOf(forgeSlotsFor(t, undefined, upperB.scheduledDate, { row: host, topUpLapsed: lapsed }))).toBe(setsOf(forgeSlotsFor(t, undefined, upperB.scheduledDate)));
+    // Niet verplaatst: het geldt nog.
+    expect(toppedUpIds([missed, legs, host], new Set(), d(2)).has('ua')).toBe(true);
+    // Zelf overgeslagen na Akkoord: het blijft staan (besluit).
+    expect(topUpLapsedFor([{ ...missed, status: 'skipped' }, legs, host], new Set(), d(2))('ua')).toBe(false);
   });
 });

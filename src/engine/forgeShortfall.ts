@@ -25,7 +25,7 @@ import { FILL_SLOT_PREFIX, fillByBudget, sessionValue, TARGET_MUSCLES, VOLUME_PR
 import { muscleVolumeOfLog } from './muscleVolume';
 import { prescribedSets, setsOf } from './prescribedSets';
 import { RACE_GUARD_DAYS, raceDatesOf } from './raceWindow';
-import { caughtUpFromIds, mergedGuestIds, toppedUpIds } from './sessionMerge';
+import { mergedGuestIds, topUpLapsedFor, toppedUpIds } from './sessionMerge';
 import { resolveEffectiveStressProfile } from './stressProfile';
 import { resolveStrengthSettings, TOP_UP_ABOVE_SHARE } from './strengthSettings';
 import { isGymStrengthTemplate } from './templateRoles';
@@ -108,11 +108,12 @@ function dayValue(date: string, skip: ReadonlySet<string>, ctx: TopUpContext): B
   const byId = templateMap(ctx);
   const logged = new Set(ctx.logs.map((l) => l.plannedSessionId));
   const merged = mergedGuestIds(ctx.sessions, logged, ctx.today);
+  const topUpLapsed = topUpLapsedFor(ctx.sessions, logged, ctx.today);
   for (const s of ctx.sessions) {
     const t = byId.get(s.templateId);
     if (s.scheduledDate !== date || skip.has(s.id) || !t || t.type !== 'strength' || !isOpenRow(s) || logged.has(s.id) || merged.has(s.id)) continue;
     // Met de rij: een samengevoegde of bijgevulde buurdag telt met wat Forge daar toont.
-    const v = sessionValue(forgeSlotsFor(t, ctx.settings.strengthModel, date, { row: s, templateOf: (id) => byId.get(id), merged, logged, caughtUp: caughtUpFromIds(ctx.sessions) }));
+    const v = sessionValue(forgeSlotsFor(t, ctx.settings.strengthModel, date, { row: s, templateOf: (id) => byId.get(id), merged, topUpLapsed }));
     for (const m of MUSCLE_GROUPS) out[m] += v[m];
   }
   return out;

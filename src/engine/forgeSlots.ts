@@ -34,10 +34,9 @@ export interface SlotRow {
   // lijst: een gastheer naar een andere week, een overgeslagen gast of een gast met een eigen log geeft de gewone lijst
   // (Warden M3).
   merged?: ReadonlySet<string>;
-  // De rijen met een log (bijvullen, I-387): krijgt de gemiste training alsnog een log, dan vervalt het bijvullen.
-  logged?: ReadonlySet<string | undefined>;
-  // De gemiste rijen die ingehaald zijn (engine/sessionMerge.ts#caughtUpFromIds): dan vervalt het bijvullen ook.
-  caughtUp?: ReadonlySet<string>;
+  // Bijvullen (I-387): of de bijvulling voor een gemiste rij vervallen is (engine/sessionMerge.ts#topUpLapsedFor, de ene
+  // toets: log, samengevoegd, ingehaald of weer open). Zonder: geldt.
+  topUpLapsed?: (fromId: string) => boolean;
 }
 
 export function forgeSlotsFor(
@@ -58,7 +57,7 @@ export function forgeSlotsFor(
 // isolatieoefeningen achteraan. Het vervalt als een gemiste training alsnog een log kreeg of samengevoegd is.
 function withForgeAdd(own: ExercisePrescription[], templateId: string, model: SlotModel, date: string, r: SlotRow): ExercisePrescription[] {
   const add = r.row?.forgeAdd;
-  if (validForgeAdd(add) && add.kind === 'topup') return add.from.some((id) => r.logged?.has(id) || r.merged?.has(id) || r.caughtUp?.has(id)) ? own : withTopUp(own, add.add);
+  if (validForgeAdd(add) && add.kind === 'topup') return add.from.some((id) => r.topUpLapsed?.(id) ?? false) ? own : withTopUp(own, add.add);
   if (!validForgeAdd(add) || add.kind !== 'merge' || !add.from.some((id) => r.merged?.has(id))) return own;
   const guestSlots = new Map<string, ExercisePrescription[]>();
   const slotsOf = (id: string): ExercisePrescription[] => {

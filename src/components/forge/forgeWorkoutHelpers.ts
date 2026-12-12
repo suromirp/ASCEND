@@ -62,6 +62,9 @@ export interface BlockActions {
   // "Zwaarder" en "Liever niet" bij het voorstel zwaarder (I-384).
   heavier: (slot: string) => void;
   keepHeavier: (slot: string) => void;
+  // Zelf zetten (I-398): Ongedaan maken van wat Forge zelf zwaarder zette, en de reden bij de markering.
+  undoHeavier: (slot: string) => void;
+  heavierWhy: (slot: string) => void;
   // Terugzetten van de stap omhoog die Forge rekent mee zette.
   unraise: (slot: string) => void;
   keep: (slot: string) => void;

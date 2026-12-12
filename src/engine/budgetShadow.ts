@@ -13,7 +13,7 @@ import type { ExercisePrescription, PlannedSession, SessionLog, SessionTemplate 
 import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
 import { addDays, mondayOfWeek } from '../utils/dates';
 import { forgeSlotsFor } from './forgeSlots';
-import { caughtUpFromIds, mergedGuestIds } from './sessionMerge';
+import { mergedGuestIds, topUpLapsedFor } from './sessionMerge';
 import { capSlots, prescribedSets, setsOf } from './forgeTimeCap';
 import { BUDGET_ADVICE, fillByBudget, referenceTargets, sessionValue, stepTargets, trimByBudget, weekValue, type Budget, type FillResult, type TrimReason, type WhenStuck } from './muscleBudget';
 import { muscleVolumeByWeek } from './muscleVolume';
@@ -214,7 +214,8 @@ export function plannedThisWeek(args: {
   });
   // Een gastheer met een samenvoeging (I-382) telt met zijn samengevoegde lijst, zodat Forge, Vandaag en Week gelijk tellen.
   const merged = mergedGuestIds(args.planned, logged, args.today);
-  return weekValue(open.map((s) => forgeSlotsFor(byId.get(s.templateId)!, args.model, s.scheduledDate, { row: s, templateOf: (id) => byId.get(id), merged, logged, caughtUp: caughtUpFromIds(args.planned) })));
+  const topUpLapsed = topUpLapsedFor(args.planned, logged, args.today);
+  return weekValue(open.map((s) => forgeSlotsFor(byId.get(s.templateId)!, args.model, s.scheduledDate, { row: s, templateOf: (id) => byId.get(id), merged, topUpLapsed })));
 }
 
 // Gedaan plus gepland: de `weekSoFar` voor deze sessie.

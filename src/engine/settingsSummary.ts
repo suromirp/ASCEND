@@ -681,7 +681,7 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
     case 'forge-bijsturen':
       return { checked: forge.adjustLive };
     case 'forge-zwaarder':
-      return { checked: forge.adjustHeavier };
+      return { value: choiceShort('zwaarder', forge.heavierMode), dim: forge.heavierMode === 'uit' };
     case 'forge-spotter':
       return { checked: forge.noSpotter };
     case 'forge-bergspieren':

@@ -4,7 +4,7 @@
 // lengte op de gekozen dag. Wie mag, welke rij erbij komt en wat de rijen zeggen. Puur: geen React,
 // geen IndexedDB.
 
-import { mergedGuestIds, toppedUpIds } from './sessionMerge';
+import { mergedGuestIds, toppedUpIds, validCatchUp } from './sessionMerge';
 import type { PlanLock, PlannedSession, SessionTemplate } from '../models/training';
 import type { ScheduleChange } from './scheduler';
 import { hasRole } from './templateRoles';
@@ -87,11 +87,7 @@ export function catchUpRows(session: PlannedSession, toDate: string, lock: PlanL
 
 // Een inhaal die gelezen mag worden: twee teksten, de dag een datum. Een met de hand bewerkt
 // bestand kan iets anders bevatten; dat wordt genegeerd (en bij importeren weggelaten).
-export function validCatchUp(v: unknown): v is { fromId: string; fromDate: string } {
-  if (typeof v !== 'object' || v === null) return false;
-  const c = v as Record<string, unknown>;
-  return typeof c.fromId === 'string' && c.fromId.length > 0 && typeof c.fromDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.fromDate);
-}
+export { validCatchUp };
 
 // De rijen die al zijn ingehaald: id van de oude rij, de nieuwe rij. Een nieuwe rij die zelf is
 // overgeslagen telt niet meer.

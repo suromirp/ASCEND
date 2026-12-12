@@ -2,6 +2,7 @@ import { REST_ROW_QUIET, type WeekPlan } from '../engine/dayPlan';
 import { mergeNoteFor } from '../engine/mergeProposal';
 import { topUpNoteFor } from '../engine/topUpProposal';
 import { useMergedGuests, useToppedUp } from './useMergedGuests';
+import { topUpLapsedFor } from '../engine/sessionMerge';
 import { restRowText } from '../engine/restRow';
 import { useSessionRoutes } from '../state/useSessionRoutes';
 import { routeOfSession, sessionRouteLine } from '../engine/sessionRoute';
@@ -388,6 +389,8 @@ export function WeekPlanner({
   const { settings, plannedSessions, openDraftId } = useAppData();
   const merged = useMergedGuests();
   const toppedUp = useToppedUp();
+  // Bijvullen (I-387): de ene vervaltoets (engine/sessionMerge.ts#topUpLapsedFor) voor de regel op de ontvanger.
+  const topUpLapsed = topUpLapsedFor(plannedSessions, loggedIds, today);
   const caughtUp = useMemo(() => caughtUpMap(plannedSessions), [plannedSessions]);
   const dropped = useMemo(() => droppedCatchUps(plannedSessions), [plannedSessions]);
   const sessionRoutes = useSessionRoutes();
@@ -425,7 +428,7 @@ export function WeekPlanner({
     // Samenvoegen (I-382): op de gast waar hij in opging, op de gastheer welke lifts hij meeneemt.
     const catchNote = catchUpNoteFor(s) ?? (ingehaald && s.status === 'skipped' ? caughtUpNoteFor(ingehaald) : undefined) ?? mergeNoteFor(s, plannedSessions, merged, (id) => templateById.get(id)?.name)
       // Bijvullen (I-387): hoeveel sets de ontvangende training erbij kreeg.
-      ?? topUpNoteFor(s, loggedIds, merged, caughtUp);
+      ?? topUpNoteFor(s, topUpLapsed);
     return (
       <SessionRow
         key={s.id}

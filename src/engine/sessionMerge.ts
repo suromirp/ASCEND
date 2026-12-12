@@ -98,29 +98,50 @@ export function mergedGuestIds(sessions: readonly MergeRow[], loggedIds: Readonl
 // Bijvullen (I-387): hoeveel sets een `forgeAdd` soort topup erbij zet, voor de tekst.
 export const topUpSetsOf = (add: Pick<ForgeAdd, 'add'>): number => add.add.reduce((n, i) => n + ('plus' in i ? i.plus : i.sets), 0);
 
-// De gemiste rijen waarvan de sets nu bijgevuld zijn (I-387): een ontvanger met een geldige `forgeAdd` soort topup die
-// niet overgeslagen is en gedaan is of nog komt. Zo'n rij haal je niet ook nog in (catchUp.ts, `pause.toppedUp`): dan
-// telde hij dubbel. Ligt de ontvanger voorbij zonder log, dan vervalt het bijvullen en mag inhalen weer.
-export function toppedUpIds(sessions: readonly (MergeRow & Partial<Pick<PlannedSession, 'catchUp'>>)[], loggedIds: ReadonlySet<string | undefined>, today: string): ReadonlySet<string> {
+// Of een catchUp-verwijzing bruikbaar is: een id en een datum. De ene toets, ook voor engine/catchUp.ts#validCatchUp
+// (die leest hem hier, zonder import-kring).
+export function validCatchUp(v: unknown): v is { fromId: string; fromDate: string } {
+  if (typeof v !== 'object' || v === null) return false;
+  const c = v as Record<string, unknown>;
+  return typeof c.fromId === 'string' && c.fromId.length > 0 && typeof c.fromDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c.fromDate);
+}
+
+// De gemiste rijen die ingehaald zijn: een inhaalrij (catchUp.fromId) die niet overgeslagen is. Dezelfde regel als
+// engine/catchUp.ts#caughtUpMap.
+export function caughtUpFromIds(sessions: readonly (Pick<PlannedSession, 'status'> & Partial<Pick<PlannedSession, 'catchUp'>>)[]): ReadonlySet<string> {
   const out = new Set<string>();
+  for (const s of sessions) if (s.status !== 'skipped' && validCatchUp(s.catchUp)) out.add(s.catchUp.fromId);
+  return out;
+}
+
+type TopUpRow = MergeRow & Partial<Pick<PlannedSession, 'catchUp'>>;
+
+// Bijvullen (I-387): de ene toets of een bijvulling voor een gemiste rij vervallen is. Vervallen als die rij alsnog een
+// log kreeg, samengevoegd is, ingehaald is, of weer open is: je zette hem zelf naar vandaag of later (dezelfde
+// datumtoets als mergedGuests). Zelf overgeslagen na Akkoord vervalt niet (besluit). toppedUpIds, forgeSlots.ts en
+// topUpProposal.ts#topUpNoteFor lezen alleen deze functie.
+export function topUpLapsedFor(sessions: readonly TopUpRow[], loggedIds: ReadonlySet<string | undefined>, today: string): (fromId: string) => boolean {
+  const merged = mergedGuests(sessions, loggedIds, today).ids;
   const caught = caughtUpFromIds(sessions);
+  const byId = new Map(sessions.map((s) => [s.id, s]));
+  return (id) => {
+    if (loggedIds.has(id) || merged.has(id) || caught.has(id)) return true;
+    const row = byId.get(id);
+    return !!row && row.status !== 'skipped' && row.scheduledDate >= today;
+  };
+}
+
+// De gemiste rijen waarvan de sets nu bijgevuld zijn (I-387): een ontvanger met een geldige `forgeAdd` soort topup die
+// niet overgeslagen is en gedaan is of nog komt, en een bijvulling die niet vervallen is (topUpLapsedFor). Zo'n rij haal
+// je niet ook nog in (catchUp.ts, `pause.toppedUp`): dan telde hij dubbel.
+export function toppedUpIds(sessions: readonly TopUpRow[], loggedIds: ReadonlySet<string | undefined>, today: string): ReadonlySet<string> {
+  const out = new Set<string>();
+  const lapsed = topUpLapsedFor(sessions, loggedIds, today);
   for (const r of sessions) {
     const add = r.forgeAdd;
     if (add?.kind !== 'topup' || !validForgeAdd(add) || r.status === 'skipped') continue;
     if (!loggedIds.has(r.id) && r.scheduledDate < today) continue;
-    for (const id of add.from) if (!loggedIds.has(id) && !caught.has(id)) out.add(id);
-  }
-  return out;
-}
-
-// De gemiste rijen die ingehaald zijn: een inhaalrij (catchUp.fromId) die niet overgeslagen is. Dezelfde regel als
-// engine/catchUp.ts#caughtUpMap, hier zonder die import (catchUp.ts leest sessionMerge.ts). Een bijvulling voor zo'n
-// rij vervalt: de training komt toch (Warden, randgeval na Toch doen).
-export function caughtUpFromIds(sessions: readonly (Pick<PlannedSession, 'status'> & Partial<Pick<PlannedSession, 'catchUp'>>)[]): ReadonlySet<string> {
-  const out = new Set<string>();
-  for (const s of sessions) {
-    const from = s.catchUp?.fromId;
-    if (s.status !== 'skipped' && typeof from === 'string' && from.length > 0 && typeof s.catchUp?.fromDate === 'string') out.add(from);
+    for (const id of add.from) if (!lapsed(id)) out.add(id);
   }
   return out;
 }
