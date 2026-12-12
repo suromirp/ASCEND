@@ -126,9 +126,12 @@ export function ValueCell({
     >
       {wasText !== undefined ? (
         <span className="flex flex-col items-center leading-none" data-testid="forge-zwaarder-gezet">
-          <span className="text-xs line-through" style={{ color: 'var(--color-ink-dim)' }}>{wasText}</span>
-          <span className="mt-0.5 flex items-center">
+          {/* De pijl staat bij het oude gewicht, zodat het nieuwe getal de hele breedte houdt (102,5 op 360 px). */}
+          <span className="flex items-center text-xs" style={{ color: 'var(--color-ink-dim)' }}>
             <span style={{ color: 'var(--color-action)' }} aria-hidden><Icon name="omhoog" size={12} /></span>
+            <span className="line-through">{wasText}</span>
+          </span>
+          <span className="mt-0.5 flex items-center">
             <span ref={face} className="rounded px-0.5" style={{ background: active && selected && text !== '' ? 'color-mix(in srgb, var(--color-action) 32%, transparent)' : 'transparent', transition: 'background-color 0.15s ease' }}>
               {text === '' ? '\u00a0' : text}
             </span>

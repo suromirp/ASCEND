@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyHeavier, fallBack, heavierStillOpen, heavierText, raiseHeavier, raisedFrom, raisedReason, raisedShown, raisedUndoable, suggestHeavier, undoRaised } from './forgeHeavier';
+import { applyHeavier, fallBack, heavierStillOpen, heavierText, raiseHeavier, raisedFrom, raisedReason, raisedShown, raisedUndoable, settleAfterTick, suggestHeavier, undoRaised, type Raised } from './forgeHeavier';
+import { formatNumberNL } from '../utils/number';
 import { suggestLighter, type AdjustContext } from './forgeAdjust';
 import { reckonAfterTick } from './forgeReckon';
 import { becauseText } from './forgeLog';
@@ -230,5 +231,31 @@ describe('de instelling (I-398)', () => {
     expect(resolveStrengthSettings({ adjustHeavier: true }).heavierMode).toBe('zelf');
     expect(resolveStrengthSettings({ adjustHeavier: false })).toMatchObject({ heavierMode: 'uit', adjustHeavier: false });
     expect(resolveStrengthSettings({ heavierMode: 'vragen' })).toMatchObject({ heavierMode: 'vragen', adjustHeavier: true });
+  });
+});
+
+describe('na het afvinken in vaste volgorde (I-398, Lookout)', () => {
+  const opts = (raised?: Raised) => ({ reckon: { ...ctx(), on: true }, adjust: ctx(), raised, self: true });
+
+  it('een mislukte zwaardere set: de rest terug, meerekenen raakt de rest niet, en de melding klopt met de rijen', () => {
+    const first = settleAfterTick(tickWith(press(), 'r0', { reps: 18, rir: 3, rirAssumed: false }), 'r0', opts());
+    expect(first.raisedNow).toBe(true);
+    // 55 x 5 met 1 over, onder de 6: meerekenen alleen zou set 3 op 50 zetten, en terugzetten liet hem dan staan
+    // terwijl de melding 45 zei (wat Lookout zag). Met de vaste volgorde gaat alles terug naar 45.
+    const failed = tickWith(first.exercise, 'r1', { reps: 5, rir: 1, rirAssumed: false });
+    expect(reckonAfterTick(failed, 'r1', { ...ctx(), on: true }).rows[2].weightKg).toBe(50);
+    const s = settleAfterTick(failed, 'r1', opts(first.raised));
+    expect(s.reckoned).toBe(false);
+    expect(s.exercise.rows.slice(2).map((r) => r.weightKg)).toEqual([45, 45, 45]);
+    expect(s.exercise.rows.slice(2)).toEqual(press().rows.slice(2));
+    expect(s.fellText).toBe('Te zwaar. De rest weer op 45 kg.');
+    for (const r of s.exercise.rows.slice(2)) expect(s.fellText).toContain(formatNumberNL(r.weightKg!, 2));
+  });
+
+  it('zonder zelf zetten alleen meerekenen, zoals voor I-398', () => {
+    const ex = tickWith(press(), 'r0', { reps: 18, rir: 3, rirAssumed: false });
+    const s = settleAfterTick(ex, 'r0', { ...opts(), self: false });
+    expect(s.raisedNow).toBe(false);
+    expect(s.exercise).toEqual(reckonAfterTick(ex, 'r0', { ...ctx(), on: true }));
   });
 });

@@ -12,7 +12,7 @@
 import type { Exercise } from '../models/exercise';
 import { underBar } from './barCheck';
 import { rowCandidates, type AdjustContext } from './forgeAdjust';
-import { clampReps, directionOf, rirAim, rirForStrength, wentOtherwise } from './forgeReckon';
+import { clampReps, directionOf, reckonAfterTick, rirAim, rirForStrength, wentOtherwise, type ReckonContext } from './forgeReckon';
 import { exerciseOf, MAX_ROW_KG, workAims, type WorkoutExercise } from './forgeWorkout';
 import { estimateSetAtLeast, expectedReps, FATIGUE_PER_SET, fatigueFactor, formatWeight, heaviestReaching } from './strengthModel';
 import { loadFromExternal } from './strengthWeights';
@@ -226,4 +226,28 @@ export function raisedReason(raised: Raised): string {
   const over = b.rir !== undefined ? ` met ${b.rir} over` : '';
   const least = b.atLeast !== undefined ? ` Dat is minstens ${b.atLeast} tot falen.` : '';
   return `Set ${b.set}: ${b.reps}${over}, gevraagd ${range}.${least}`;
+}
+
+// Alles wat Forge na het afvinken van `rowId` met de open sets doet, in vaste volgorde (I-398, Lookout):
+// 1. Was dit een zwaardere set die de onderkant niet haalde: de rest terug naar het vorige gewicht, en verder niets.
+//    Meerekenen komt dan niet aan de rest; anders zou de melding iets anders zeggen dan de rijen.
+// 2. Anders Forge rekent mee (`reckonAfterTick`), en met Zelf zetten daarna zwaarder als de set beter ging.
+export interface Settled {
+  exercise: WorkoutExercise;
+  // Wat er van Zelf zetten is na deze tik (undefined: niets meer), alleen als het veranderde.
+  raised?: Raised;
+  raisedChanged: boolean;
+  reckoned: boolean;
+  raisedNow: boolean;
+  // De melding na terugzetten.
+  fellText?: string;
+}
+export function settleAfterTick(ex: WorkoutExercise, rowId: string, opts: { reckon: ReckonContext; adjust: AdjustContext; raised?: Raised; self: boolean; busy?: readonly string[] }): Settled {
+  const done = !!ex.rows.find((r) => r.id === rowId)?.done;
+  const fb = done && opts.raised ? fallBack(ex, opts.raised, rowId, exerciseOf(ex)) : undefined;
+  if (fb) return { exercise: fb.exercise, raised: fb.raised, raisedChanged: true, reckoned: false, raisedNow: false, fellText: fb.text };
+  const reckoned = ex.hold ? ex : reckonAfterTick(ex, rowId, opts.reckon);
+  const up = done && opts.self && !ex.hold ? raiseHeavier(reckoned, rowId, opts.adjust, opts.raised, opts.busy) : undefined;
+  if (up) return { exercise: up.exercise, raised: up.raised, raisedChanged: true, reckoned: reckoned !== ex, raisedNow: true };
+  return { exercise: reckoned, raisedChanged: false, reckoned: reckoned !== ex, raisedNow: false };
 }

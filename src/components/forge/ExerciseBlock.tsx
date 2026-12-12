@@ -230,7 +230,7 @@ export const ExerciseBlock = memo(function ExerciseBlock({
                   aria-expanded={!!raisedView.reason}
                   aria-label={`Zwaarder gezet door Forge, ${raisedView.reason ? 'reden verbergen' : 'tik voor de reden'}`}
                   data-testid="forge-zwaarder-markering"
-                  className="relative flex h-5 items-center rounded-full px-1.5 before:absolute before:-inset-x-2 before:-inset-y-3 before:content-['']"
+                  className="relative flex h-5 items-center rounded-full px-1.5 before:absolute before:-inset-x-3 before:-inset-y-3 before:content-['']"
                   style={{ background: 'var(--color-action-soft)', color: 'var(--color-action)' }}
                 >
                   <Icon name="omhoog" size={14} />
@@ -336,11 +336,10 @@ export const ExerciseBlock = memo(function ExerciseBlock({
           )}
 
           {raisedView && !readOnly && (raisedView.reason || raisedView.undo) && (
-            <div className="mt-1 flex items-center gap-2" data-testid="forge-zwaarder-zelf">
-              {raisedView.reason ? (
+            // Dicht: alleen Ongedaan maken, links en strak onder de kop (geen lege regel). Open: de reden ervoor.
+            <div className="-mb-1 flex items-center gap-2" data-testid="forge-zwaarder-zelf">
+              {raisedView.reason && (
                 <p role="note" className="min-w-0 flex-1 text-xs leading-snug tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{raisedView.reason}</p>
-              ) : (
-                <span className="flex-1" />
               )}
               {raisedView.undo && (
                 <TextButton tone="dim" size="xs" icon="ongedaan" className="shrink-0" onClick={() => act.undoHeavier(ex.slot)} aria-label={`Ongedaan maken, ${ex.name} terug naar het vorige gewicht`}>Ongedaan maken</TextButton>

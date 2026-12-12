@@ -33,6 +33,8 @@ describe('Zelf zetten in de setrijen (I-398)', () => {
     expect(out).toContain('line-through');
     expect(out).toContain('door Forge zwaarder gezet, was 45');
     expect(out).toContain('forge-zwaarder-markering');
+    // Tikvlak minstens 44 bij 44: het teken is 26 breed, 12 erbij aan elke kant (Lookout).
+    expect(out).toContain('before:-inset-x-3');
     expect(out).toContain('Ongedaan maken');
   });
   it('de reden staat er alleen na een tik op de markering', () => {

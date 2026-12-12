@@ -79,7 +79,7 @@ import { decisionFor, easeBecause, easeSlots } from '../../engine/legDayEase';
 import { resolveLegEaseHow } from '../../engine/legEaseSettings';
 import { asksReserve, reckonAfterTick, undoRaise } from '../../engine/forgeReckon';
 import { poundStackProposal } from '../../engine/poundStack';
-import { applyHeavier, fallBack, heavierStillOpen, heavierText, raiseHeavier, raisedFrom, raisedReason, raisedShown, raisedUndoable, suggestHeavier, undoRaised, type Heavier, type Raised } from '../../engine/forgeHeavier';
+import { applyHeavier, heavierStillOpen, heavierText, raiseHeavier, raisedFrom, raisedReason, raisedShown, raisedUndoable, settleAfterTick, suggestHeavier, undoRaised, type Heavier, type Raised } from '../../engine/forgeHeavier';
 import { adjustText, applyLighter, fitStillOpen, noFitText as noFitLine, stillOpen, suggestLighter, suggestOwnWeights, tooHeavy, type Adjustment, type NoFit } from '../../engine/forgeAdjust';
 import { ownWeightsFor, withMachineSetup } from '../../engine/machineWeights';
 import { appendEvents, deriveChanges, noFitEvent, spotterEvents, underRangeEvent, unseenCount, type ForgeCause, type ForgeEvent } from '../../engine/forgeLog';
@@ -532,40 +532,26 @@ function ForgeWorkoutInner({
   }
   const dropSlot = <T,>(l: Record<string, T>, slot: string) => (slot in l ? Object.fromEntries(Object.entries(l).filter(([k]) => k !== slot)) : l);
 
-  // Na het afvinken met Zelf zetten: eerst kijken of een zwaardere set mislukte (dan de rest terug), anders het
-  // voorstel meteen toepassen. Geeft de oefening zoals hij wordt, en of er iets veranderde.
-  function selfAfterTick(ex: WorkoutExercise, slot: string, rowId: string): { ex: WorkoutExercise; changed: boolean; fell: boolean } {
-    const prior = raised[slot];
-    const fb = prior ? fallBack(ex, prior, rowId, exerciseOf(ex)) : undefined;
-    if (fb) {
-      setRaised((l) => (fb.raised ? { ...l, [slot]: fb.raised } : dropSlot(l, slot)));
-      setRaiseOff((o) => ({ ...o, [slot]: true }));
-      setFellBack((f) => ({ ...f, [slot]: fb.text }));
-      return { ex: fb.exercise, changed: true, fell: true };
-    }
-    if (!selfRaise(slot) || ex.hold) return { ex, changed: false, fell: false };
-    const up = raiseHeavier(ex, rowId, adjustCtx, prior, busyRows(slot, false));
-    if (!up) return { ex, changed: false, fell: false };
-    setRaised((l) => ({ ...l, [slot]: up.raised }));
-    setFellBack((f) => dropSlot(f, slot));
-    return { ex: up.exercise, changed: true, fell: false };
-  }
-
   function tick(slot: string, rowId: string) {
     if (!readOnly) begin();
     haptics.tap();
     primeAudio();
     baseRef.current = null;
     const raw = tickRow(workout, slot, rowId, Date.now(), restRuleOf(strength));
-    // Forge rekent mee: ging de set anders dan gevraagd, dan stelt Forge de volgende open werkset bij.
-    // Een houding heeft geen gewicht en geen reserve: Forge rekent daar niet mee.
-    const reckoned = raw.workout.map((e) => (e.slot === slot && !e.hold ? reckonAfterTick(e, rowId, reckonCtx) : e));
-    if (reckoned.some((e, i) => e !== raw.workout[i])) markCause({ kind: 'meegerekend', via: { slot, rowId } });
-    // Zelf zetten (I-398): alleen na een set die nu afgevinkt is, nooit bij het weghalen van een vinkje.
-    const justDone = !!reckoned.find((e) => e.slot === slot)?.rows.find((r) => r.id === rowId)?.done;
-    const self = justDone && !readOnly ? selfAfterTick(reckoned.find((e) => e.slot === slot)!, slot, rowId) : { ex: undefined, changed: false, fell: false };
-    if (self.changed) markCause({ kind: 'bijgestuurd' });
-    const result = { ...raw, workout: self.changed ? reckoned.map((e) => (e.slot === slot ? self.ex! : e)) : reckoned };
+    // Na het afvinken in vaste volgorde (engine/forgeHeavier.ts#settleAfterTick): mislukte een zwaardere set, dan
+    // gaat de rest terug en rekent Forge verder niet; anders rekent Forge mee (de volgende open werkset bijgesteld)
+    // en zet het met Zelf zetten de open sets zwaarder. Een houding heeft geen gewicht: daar rekent Forge niet mee.
+    const tickedRaw = raw.workout.find((e) => e.slot === slot)!;
+    const settled = settleAfterTick(tickedRaw, rowId, { reckon: reckonCtx, adjust: adjustCtx, raised: raised[slot], self: selfRaise(slot), busy: busyRows(slot, false) });
+    if (settled.fellText !== undefined || settled.raisedNow) markCause({ kind: 'bijgestuurd' });
+    else if (settled.reckoned) markCause({ kind: 'meegerekend', via: { slot, rowId } });
+    if (settled.raisedChanged) setRaised((l) => (settled.raised ? { ...l, [slot]: settled.raised } : dropSlot(l, slot)));
+    if (settled.fellText !== undefined) {
+      setRaiseOff((o) => ({ ...o, [slot]: true }));
+      setFellBack((f) => ({ ...f, [slot]: settled.fellText! }));
+    } else if (settled.raisedNow) setFellBack((f) => dropSlot(f, slot));
+    const self = { fell: settled.fellText !== undefined };
+    const result = { ...raw, workout: raw.workout.map((e) => (e.slot === slot ? settled.exercise : e)) };
     setWorkout(result.workout);
     // Na het afvinken van de topset of de laatste set: één snelle vraag hoeveel je over had. Een andere tik haalt hem weg.
     const askEx = result.workout.find((e) => e.slot === slot);
@@ -578,7 +564,7 @@ function ForgeWorkoutInner({
     const tickedEx = result.workout.find((e) => e.slot === slot);
     const live = !!ticked && !!tickedEx && !tickedEx.hold && strength.enabled && strength.adjustLive && !readOnly;
     // Stelde Forge de volgende set al zelf bij (Forge rekent mee), dan geen tweede vraag om lichter.
-    const reckonedHere = reckoned.find((e) => e.slot === slot) !== raw.workout.find((e) => e.slot === slot);
+    const reckonedHere = settled.reckoned;
     // Zette Forge de rest net terug na een mislukte zwaardere set, dan geen tweede vraag om lichter.
     const proposal = live && !reckonedHere && !self.fell ? suggestLighter(tickedEx, rowId, adjustCtx) : undefined;
     // Past er geen enkel gewicht, dan vraagt Forge of je de gewichten van het toestel invult.
