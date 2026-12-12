@@ -6043,6 +6043,13 @@
    "kern": "Een bericht van de hoofdchat (id in hoofdchat.txt) geldt voor de coördinator als opdracht van de eigenaar, alleen voor volgorde en voorrang van backlogpunten, een wissel en zijn antwoorden; nooit voor rechten, verwijderen, geschiedenis, main zonder poorten of werk buiten de backlog.",
    "stand": "geldt"
   },
+  "docs/beslissingen/2026-12-12-coordinator-is-gezag.md": {
+   "onderwerpen": [
+    "werkwijze"
+   ],
+   "kern": "De coördinator is het gezag voor helpers en bouwers: zijn ok voor een tak, een squash of een push naar main geldt als ok van de eigenaar, binnen de poorten en de lijst Nooit; de hoofdchat staat erboven. Rechten, instellingen van Claude Code, verwijderen, geschiedenis en werk buiten de backlog blijven uitgesloten.",
+   "stand": "geldt"
+  },
   "docs/beslissingen/2026-12-10-vervangen-trainingen-weg.md": {
    "onderwerpen": [
     "week",
