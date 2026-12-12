@@ -1,7 +1,7 @@
 // Regels voor gemiste trainingen en rustdagen: inhalen, ruilen, terugtrekken
 // en een extra training.
 
-import { mergedGuestIds } from './sessionMerge';
+import { mergedGuestIds, toppedUpIds } from './sessionMerge';
 import { keyPhrase, weekKeySession } from './keySession';
 
 import type { PlannedSession, SessionTemplate } from '../models/training';
@@ -49,6 +49,8 @@ export function missedAdvice(inputs: AdviceInputs, templateById: Map<string, Ses
   const races = raceDatesOf(inputs.plannedSessions, templateById);
   const loggedIds = new Set(inputs.logs.map((l) => l.plannedSessionId));
   const merged = mergedGuestIds(inputs.plannedSessions, loggedIds, inputs.asOf, inputs.openDraft);
+  // Bijgevuld in een latere training van de week (I-387): niet ook nog inhalen.
+  const toppedUp = toppedUpIds(inputs.plannedSessions, loggedIds, inputs.asOf);
   // First link, then catch up: a training a loose log may belong to gets the link proposal on Vandaag
   // (engine/missedTraining.ts), not a catch-up of something that was perhaps done.
   const linkable = inputs.missedLink?.on === false ? new Set<string>() : new Set(linkCandidates({ plannedSessions: inputs.plannedSessions, logs: inputs.logs, templates: inputs.templates, today: inputs.asOf, declined: inputs.missedLink?.declined, places: inputs.missedLink?.places }).keys());
@@ -91,7 +93,7 @@ export function missedAdvice(inputs: AdviceInputs, templateById: Map<string, Ses
   // At most one catch-up per proposal: the missed key session of the best tier (engine/keySession.ts).
   // Two catch-ups could land on one day, or two hard runs on days next to each other.
   const chosen = weekKeySession(
-    missed.filter((m) => isKeySession(m.template, inputs.keyFocus) && isTemplatePlannable(m.template, inputs.enabledSports)).map((m) => m.s),
+    missed.filter((m) => isKeySession(m.template, inputs.keyFocus) && isTemplatePlannable(m.template, inputs.enabledSports) && !toppedUp.has(m.s.id)).map((m) => m.s),
     templateById, inputs.keyFocus, inputs.program,
   );
   const otherKeys: string[] = [];

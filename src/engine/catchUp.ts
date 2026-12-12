@@ -4,7 +4,7 @@
 // lengte op de gekozen dag. Wie mag, welke rij erbij komt en wat de rijen zeggen. Puur: geen React,
 // geen IndexedDB.
 
-import { mergedGuestIds } from './sessionMerge';
+import { mergedGuestIds, toppedUpIds } from './sessionMerge';
 import type { PlanLock, PlannedSession, SessionTemplate } from '../models/training';
 import type { ScheduleChange } from './scheduler';
 import { hasRole } from './templateRoles';
@@ -14,7 +14,7 @@ import type { LeavePeriod } from '../models/leave';
 import type { IllnessEpisode } from '../models/illness';
 import { addDays, mondayOfWeek, weekdayShortNL } from '../utils/dates';
 
-type CatchUpRefusal = 'logged' | 'future' | 'old' | 'skipped' | 'rest' | 'race' | 'test' | 'leave' | 'done' | 'fixed' | 'paused' | 'before' | 'merged';
+type CatchUpRefusal = 'logged' | 'future' | 'old' | 'skipped' | 'rest' | 'race' | 'test' | 'leave' | 'done' | 'fixed' | 'paused' | 'before' | 'merged' | 'topup';
 export type CatchUpEligibility = { ok: true } | { ok: false; reason: CatchUpRefusal };
 
 // Een gemiste training: de dag is voorbij, er is geen log, hij is niet overgeslagen en nog niet ingehaald.
@@ -39,6 +39,8 @@ export function catchUpEligibility(session: PlannedSession, template: SessionTem
   // Opgegaan in een andere training van de week (I-382, engine/sessionMerge.ts#mergedGuestIds via `pause.merged`): niet
   // inhalen, dan telde hij dubbel. Vervalt de samenvoeging, dan staat hij niet meer in de set en mag het weer.
   if (args.pause?.merged?.has(session.id)) return { ok: false, reason: 'merged' };
+  // Bijgevuld in een latere training van de week (I-387, `pause.toppedUp`): niet ook nog inhalen, dan telde hij dubbel.
+  if (args.pause?.toppedUp?.has(session.id)) return { ok: false, reason: 'topup' };
   return { ok: true };
 }
 
@@ -55,7 +57,8 @@ export function catchUpPause(args: {
   merge?: { loggedIds: ReadonlySet<string | undefined>; today: string };
 }): PauseContext {
   const merged = args.merge ? mergedGuestIds(args.sessions, args.merge.loggedIds, args.merge.today) : undefined;
-  return { leave: args.leave, templates: args.templates, illness: args.illness, races: raceDatesOf(args.sessions, args.templates), programStart: args.programStart, ...(merged ? { merged } : {}) };
+  const toppedUp = args.merge ? toppedUpIds(args.sessions, args.merge.loggedIds, args.merge.today) : undefined;
+  return { leave: args.leave, templates: args.templates, illness: args.illness, races: raceDatesOf(args.sessions, args.templates), programStart: args.programStart, ...(merged ? { merged } : {}), ...(toppedUp ? { toppedUp } : {}) };
 }
 
 // Hoort deze verandering van een voorstel bij een inhaal: een gemiste rij die naar vandaag of later gaat.

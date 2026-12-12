@@ -1,5 +1,5 @@
 import { resolveIntensityCounting } from '../engine/intensitySettings';
-import { useMergedGuests } from '../components/useMergedGuests';
+import { useMergedGuests, useToppedUp } from '../components/useMergedGuests';
 import { hiddenFromDay, weekPlan } from '../engine/dayPlan';
 import { useKeyFocus } from '../components/useKeyFocus';
 import { useMemo, useState } from 'react';
@@ -80,6 +80,7 @@ const MOVE_FAILED = 'Kijk in je week wat er nu staat.';
 export function WeekPage() {
   const { suggestMoves, program, plannedSessions, templates, sessionLogs, settings, strengthExternal, templateById, sessionsForWeek, moveSession, applyProposal, proposeSkip, proposeBackOnPlan, logSession, reportStorageError, withdrawStorageNotice, refresh, undoLog, planChangeLog, advice, leavePeriods, weekNoticeFor, legsCloseAt, proposeSwap, swapOptionsFor, showFailure, openDraftId, moveContext, injuryNotes } = useAppData();
   const merged = useMergedGuests();
+  const toppedUp = useToppedUp();
   // Afvinken met één tik: grens in tijd en de melding bovenin (state/logSave.ts#tickOff).
   const tickNotice = { report: reportStorageError, withdraw: withdrawStorageNotice, refresh };
   // Feestdagen (engine/publicHolidays.ts): het voorstel staat bij Vrije dagen en vakanties, de naam stil op een lege dag.
@@ -171,7 +172,7 @@ export function WeekPage() {
   // Inhalen en samenvoegen in het blad: dezelfde toets (engine/catchUp.ts#catchUpEligibility).
   const selectedTemplate = selected ? templateById.get(selected.templateId) : undefined;
   const selectedCatchUp = !!selected && !!selectedTemplate && !selectedLog && selected.id !== openDraftId
-    && catchUpEligibility(selected, selectedTemplate, { logged: false, today: todayISO(), caughtUp: caughtUp.has(selected.id), pause: { leave: settings.leavePeriods, templates: templateById, illness: settings.illnessEpisodes, races, programStart: program?.startDate, merged } }).ok;
+    && catchUpEligibility(selected, selectedTemplate, { logged: false, today: todayISO(), caughtUp: caughtUp.has(selected.id), pause: { leave: settings.leavePeriods, templates: templateById, illness: settings.illnessEpisodes, races, programStart: program?.startDate, merged, toppedUp } }).ok;
   const selectedMerge = selected && selectedCatchUp ? mergeOfferFor(selected, true) : undefined;
   // Bijvullen (I-387): dezelfde toets; alleen in het blad van de gemiste training.
   const selectedTopUp = selected && selectedCatchUp ? topUpOfferFor(selected, true) : undefined;

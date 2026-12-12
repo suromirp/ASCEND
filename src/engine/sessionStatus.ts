@@ -69,6 +69,8 @@ interface PauseBase {
   // De gasten waarvan de samenvoeging nu geldt (engine/sessionMerge.ts#mergedGuestIds). Afgeleid, nooit het veld
   // `mergedInto` alleen: zonder deze set telt een gast zoals altijd.
   merged?: ReadonlySet<string>;
+  // De gemiste rijen waarvan de sets bijgevuld zijn (I-387, engine/sessionMerge.ts#toppedUpIds): niet inhalen.
+  toppedUp?: ReadonlySet<string>;
 }
 // Wie de periodes meegeeft, geeft ook de sjablonen mee: zonder sportschool telt alleen wat de sportschool nodig heeft
 // als weg (docs/beslissingen/2026-11-15-week-telling-zonder-sportschool.md). Verplicht, zodat geen scherm stil een

@@ -3,7 +3,7 @@
 
 import { useCallback } from 'react';
 import type { PlannedSession } from '../models/training';
-import { bestTopUp, type TopUpPlan } from '../engine/forgeShortfall';
+import { topUpOfferFor, type TopUpPlan } from '../engine/forgeShortfall';
 import { slimStrategy } from '../engine/forgeSlim';
 import { activeStrengthStrategy } from '../engine/strengthProgram';
 import { strengthTrainingOn } from '../engine/strengthTraining';
@@ -16,9 +16,8 @@ export function useTopUpOffer(): (session: PlannedSession, eligible: boolean) =>
   const { plannedSessions, templates, sessionLogs, settings, openDraftId, program, strengthProgramStrategies } = useAppData();
   return useCallback((session: PlannedSession, eligible: boolean) => {
     const today = todayISO();
-    if (!eligible || session.scheduledDate >= today || !strengthTrainingOn({ strengthTraining: settings.strengthTraining })) return undefined;
     const strategy = activeStrengthStrategy(strengthProgramStrategies);
-    return bestTopUp(session, {
+    return topUpOfferFor(session, eligible, strengthTrainingOn({ strengthTraining: settings.strengthTraining }), {
       sessions: plannedSessions,
       templates,
       logs: sessionLogs,

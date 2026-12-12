@@ -97,3 +97,17 @@ export function mergedGuestIds(sessions: readonly MergeRow[], loggedIds: Readonl
 
 // Bijvullen (I-387): hoeveel sets een `forgeAdd` soort topup erbij zet, voor de tekst.
 export const topUpSetsOf = (add: Pick<ForgeAdd, 'add'>): number => add.add.reduce((n, i) => n + ('plus' in i ? i.plus : i.sets), 0);
+
+// De gemiste rijen waarvan de sets nu bijgevuld zijn (I-387): een ontvanger met een geldige `forgeAdd` soort topup die
+// niet overgeslagen is en gedaan is of nog komt. Zo'n rij haal je niet ook nog in (catchUp.ts, `pause.toppedUp`): dan
+// telde hij dubbel. Ligt de ontvanger voorbij zonder log, dan vervalt het bijvullen en mag inhalen weer.
+export function toppedUpIds(sessions: readonly MergeRow[], loggedIds: ReadonlySet<string | undefined>, today: string): ReadonlySet<string> {
+  const out = new Set<string>();
+  for (const r of sessions) {
+    const add = r.forgeAdd;
+    if (add?.kind !== 'topup' || !validForgeAdd(add) || r.status === 'skipped') continue;
+    if (!loggedIds.has(r.id) && r.scheduledDate < today) continue;
+    for (const id of add.from) if (!loggedIds.has(id)) out.add(id);
+  }
+  return out;
+}

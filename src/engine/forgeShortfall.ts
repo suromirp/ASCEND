@@ -19,6 +19,7 @@ import { leavesNextHardFresh, type AdviceInputs } from './adviceShared';
 import { weekSoFarFor } from './budgetShadow';
 import { forgeShown } from './forgeShown';
 import { forgeSlotsFor } from './forgeSlots';
+import { capForTemplate, resolveTimeCap } from './forgeTimeCap';
 import { weekAimTargets, type SlimWeek } from './forgeSlim';
 import { FILL_SLOT_PREFIX, fillByBudget, sessionValue, TARGET_MUSCLES, VOLUME_PROFILE, type Budget } from './muscleBudget';
 import { muscleVolumeOfLog } from './muscleVolume';
@@ -63,6 +64,9 @@ export interface TopUpPlan {
   muscles: { muscle: MuscleGroup; sets: number }[];
   // Werksets van de ontvangende training voor en na.
   sets: { before: number; after: number };
+  // Je tijdsgrens voor die training in minuten (forgeTimeCap.ts#capForTemplate); 0 is geen grens. Zonder grens geldt
+  // alleen de grens in procent.
+  limit: number;
 }
 
 const templateMap = (ctx: Pick<TopUpContext, 'templates'>) => new Map(ctx.templates.map((t) => [t.id, t]));
@@ -159,6 +163,8 @@ export function planTopUp(missed: PlannedSession, host: PlannedSession, ctx: Top
   const skip = new Set([missed.id, host.id]);
   const before = dayValue(addDays(date, -1), skip, ctx);
   const after = dayValue(addDays(date, 1), skip, ctx);
+  // Een tweede krachttraining op dezelfde dag telt ook: die spier krijgt dan al werk.
+  const same = dayValue(date, skip, ctx);
   const share = TOP_UP_ABOVE_SHARE[s.topUpAbove];
 
   // De beenregel: een harde loop of tocht kort erna (adviceShared.ts#leavesNextHardFresh, met deze rij als beenzware
@@ -172,7 +178,7 @@ export function planTopUp(missed: PlannedSession, host: PlannedSession, ctx: Top
 
   const back = Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, 0])) as Budget;
   for (const m of TARGET_MUSCLES) {
-    if (before[m] >= NEIGHBOUR_SETS - EPS || after[m] >= NEIGHBOUR_SETS - EPS) continue;
+    if (before[m] >= NEIGHBOUR_SETS - EPS || after[m] >= NEIGHBOUR_SETS - EPS || same[m] >= NEIGHBOUR_SETS - EPS) continue;
     if (LEG_MUSCLES.has(m) && !legsOk) continue;
     const n = setsBack({ loss: loss[m] ?? 0, aim: aim[m] ?? 0, week: (weekSoFar[m] ?? 0) + own[m], share });
     if (n >= 1) back[m] = n;
@@ -181,7 +187,8 @@ export function planTopUp(missed: PlannedSession, host: PlannedSession, ctx: Top
   const targets = Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, back[m] > 0 ? (weekSoFar[m] ?? 0) + own[m] + back[m] : 0])) as Budget;
 
   const base = setsOf(slots);
-  const extra = Math.round((base * s.topUpExtra) / 100);
+  // Naar beneden: hoogstens 20 procent is nooit 21,7 (Warden).
+  const extra = Math.floor((base * s.topUpExtra) / 100 + EPS);
   for (let maxSets = base + extra; maxSets > base; maxSets--) {
     const r = fillByBudget({ slots, maxSets, targets, weekSoFar });
     // Bijvullen haalt nooit elders sets weg (ontwerp hoofdstuk 3) en voegt per spier niets toe boven 10 (fillByBudget B2).
@@ -193,7 +200,8 @@ export function planTopUp(missed: PlannedSession, host: PlannedSession, ctx: Top
     const perMuscle = new Map<MuscleGroup, number>();
     for (const step of r.steps) perMuscle.set(step.muscle, (perMuscle.get(step.muscle) ?? 0) + step.sets);
     const muscles = [...perMuscle].map(([muscle, sets]) => ({ muscle, sets })).sort((a, b) => b.sets - a.sets || MUSCLE_GROUPS.indexOf(a.muscle) - MUSCLE_GROUPS.indexOf(b.muscle));
-    return { missed, host, missedTemplate, hostTemplate, items, muscles, sets: { before: base, after: setsOf(r.slots) } };
+    const limit = capForTemplate(hostTemplate, resolveTimeCap({ forgeCapStrength: ctx.settings.forgeCapStrength, forgeCapLegs: ctx.settings.forgeCapLegs }), undefined, date);
+    return { missed, host, missedTemplate, hostTemplate, items, muscles, sets: { before: base, after: setsOf(r.slots) }, limit };
   }
   return 'geen_ruimte';
 }
@@ -231,3 +239,10 @@ export function topUpForgeAdd(plan: TopUpPlan, proposalId: string, at: string): 
   return { kind: 'topup', proposalId, at, from: [plan.missed.id], add: plan.items };
 }
 
+
+// Het aanbod voor een gemiste training in Week (naast mergeOfferFor): alleen als inhalen mag (`eligible`, dezelfde toets
+// als Inhalen: catchUpEligibility), de dag voorbij is en Kracht bijhouden aan staat.
+export function topUpOfferFor(session: PlannedSession, eligible: boolean, strengthOn: boolean, ctx: TopUpContext): TopUpPlan | undefined {
+  if (!eligible || !strengthOn || session.scheduledDate >= ctx.today) return undefined;
+  return bestTopUp(session, ctx);
+}

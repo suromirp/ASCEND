@@ -10,6 +10,8 @@ import { topUpSetsOf, validForgeAdd } from './sessionMerge';
 import { resolveStrengthSettings, type StrengthSettings } from './strengthSettings';
 import { topUpAdvice, topUpItems, topUpNoteFor, topUpText } from './topUpProposal';
 import { sessionValue } from './muscleBudget';
+import { catchUpEligibility, catchUpPause, qualifiesForCatchUp } from './catchUp';
+import { toppedUpIds } from './sessionMerge';
 
 // I-387: bijvullen. Week van maandag 9 november, vandaag woensdag 11. Ma Bovenlichaam A gemist, do Benen A, vr
 // Bovenlichaam B.
@@ -68,7 +70,8 @@ describe('het voorstel', () => {
   it('hoogstens 20 procent extra sets, en per spier nooit boven 10 in die training', () => {
     expect(plan.sets.before).toBe(23);
     expect(plan.sets.after - plan.sets.before).toBeGreaterThan(0);
-    expect(plan.sets.after - plan.sets.before).toBeLessThanOrEqual(Math.round(23 * 0.2));
+    // 20 procent van 23 is 4,6: naar beneden, dus hoogstens 4.
+    expect(plan.sets.after - plan.sets.before).toBeLessThanOrEqual(4);
     const slots = forgeSlotsFor(byId.get('tpl_upper_b')!, undefined, upperB.scheduledDate, { row: { forgeAdd: topUpForgeAdd(plan, 'p', 'nu') } });
     expect(setsOf(slots)).toBe(plan.sets.after);
     const value = sessionValue(slots);
@@ -188,5 +191,46 @@ describe('instellingen', () => {
     expect([s.topUpMissed, s.topUpExtra, s.topUpAbove]).toEqual([true, 20, 'helft']);
     const bad = resolveStrengthSettings({ topUpExtra: 25 as never, topUpAbove: 'veel' as never });
     expect([bad.topUpExtra, bad.topUpAbove]).toEqual([20, 'helft']);
+  });
+});
+
+describe('niet dubbel (Warden Moet 1)', () => {
+  const plan = bestTopUp(missed, ctx())!;
+  const host = { ...upperB, forgeAdd: topUpForgeAdd(plan, 'p1', 'nu') };
+  const sessions = [missed, legs, host];
+  const t = byId.get('tpl_upper_a')!;
+
+  it('bijgevuld: inhalen weigert, in het blad en via een voorstel', () => {
+    const toppedUp = toppedUpIds(sessions, new Set(), d(2));
+    expect([...toppedUp]).toEqual(['ua']);
+    expect(catchUpEligibility(missed, t, { logged: false, today: d(2), caughtUp: false, pause: { toppedUp } })).toEqual({ ok: false, reason: 'topup' });
+    const pause = catchUpPause({ leave: undefined, illness: undefined, sessions, templates: byId, programStart: undefined, merge: { loggedIds: new Set(), today: d(2) } });
+    expect(qualifiesForCatchUp(missed, t, { sessionId: 'ua', fromDate: d(0), toDate: d(5) } as never, { logged: false, today: d(2), caughtUp: false, pause })).toBe(false);
+    // Zonder bijvullen mag het wel: de week telt de gemiste training dus hoogstens één keer.
+    const plain = catchUpPause({ leave: undefined, illness: undefined, sessions: [missed, legs, upperB], templates: byId, programStart: undefined, merge: { loggedIds: new Set(), today: d(2) } });
+    expect(qualifiesForCatchUp(missed, t, { sessionId: 'ua', fromDate: d(0), toDate: d(5) } as never, { logged: false, today: d(2), caughtUp: false, pause: plain })).toBe(true);
+  });
+
+  it('vervalt het bijvullen (ontvanger overgeslagen of voorbij zonder log), dan mag inhalen weer', () => {
+    expect(toppedUpIds([missed, legs, { ...host, status: 'skipped' }], new Set(), d(2)).size).toBe(0);
+    expect(toppedUpIds(sessions, new Set(), d(5)).size).toBe(0);
+    expect(toppedUpIds(sessions, new Set(['ub']), d(5)).has('ua')).toBe(true);
+  });
+});
+
+describe('tijdsgrens en dezelfde dag (Warden Moet 3, Mag)', () => {
+  it('zonder grens geen belofte over de tijdsgrens; met een grens wel', () => {
+    const plan = bestTopUp(missed, ctx())!;
+    expect(plan.limit).toBe(0);
+    expect(topUpText(plan).cost).not.toMatch(/tijdsgrens/);
+    const capped = bestTopUp(missed, ctx({ settings: { forgeCapStrength: 90 } }));
+    expect(capped?.limit).toBe(90);
+    expect(topUpText(capped!).cost).toMatch(/binnen je tijdsgrens/);
+  });
+
+  it('een tweede krachttraining met dezelfde spieren op dezelfde dag: die spieren krijgen niets', () => {
+    const twin = ps('ua3', 'tpl_upper_a', d(4), { order: 1 });
+    const p = planTopUp(missed, upperB, ctx({ sessions: [missed, legs, upperB, twin] }));
+    expect(typeof p === 'string' || !p.muscles.some((m) => m.muscle === 'side_delts')).toBe(true);
   });
 });

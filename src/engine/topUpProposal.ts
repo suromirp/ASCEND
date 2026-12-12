@@ -29,7 +29,8 @@ export function topUpText(plan: TopUpPlan, muscleName: (m: MuscleGroup) => strin
   const added = plan.sets.after - plan.sets.before;
   const what = list(plan.muscles.map((m) => `${setsWord(m.sets)} ${muscleName(m.muscle)}`));
   const line = `Je ${lower(plan.missedTemplate.name)} is gemist. In ${lower(plan.hostTemplate.name)} van ${formatWeekdayDateNL(plan.host.scheduledDate)} kunnen ${what} erbij.`;
-  const cost = `Die training gaat van ${plan.sets.before} naar ${plan.sets.after} sets en blijft binnen je tijdsgrens.`;
+  // Binnen je tijdsgrens alleen als er een grens is; anders alleen het feit (Warden).
+  const cost = `Die training gaat van ${plan.sets.before} naar ${plan.sets.after} sets${plan.limit > 0 ? ' en blijft binnen je tijdsgrens' : ''}.`;
   // Kort genoeg voor de rij in het blad op 360 px.
   return { title: 'Sets bijvullen', line, cost, short: `${setsWord(added)} in ${lower(plan.hostTemplate.name)}, ${dayShort(plan.host.scheduledDate)}` };
 }
