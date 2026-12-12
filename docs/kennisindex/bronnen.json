@@ -6061,6 +6061,34 @@
    "kern": "Een min-stand op de loopband telt als geschatte daling (thuisafdaling, nooit echte afdaling), met een waarschuwing bij dieper dan min 3 procent of lang lopen; geen migratie nodig.",
    "stand": "geldt"
   },
+  "docs/onderzoek/Ontwerp samenvoegen en bijvullen 2026-12-12.md": {
+   "onderwerpen": [
+    "planning",
+    "forge",
+    "week",
+    "historie-en-logs"
+   ],
+   "kern": "Ontwerp voor I-382 en I-387: gemiste Upper en Lower samenvoegen en gemiste sets bijvullen in een latere training van dezelfde week; gedeelde tekortberekening, opslag als twee optionele velden op de geplande rij (niet trim of addedExercises, die dat niet dragen), schermen, instellingen, tests en bouwvolgorde.",
+   "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-12-samenvoegen-basis.md": {
+   "onderwerpen": [
+    "planning",
+    "week",
+    "historie-en-logs"
+   ],
+   "kern": "Samenvoegen en bijvullen (I-382, I-387): twee optionele velden op de geplande rij (forgeAdd op de gastheer, mergedInto op de gast), geen log geraakt; alleen binnen dezelfde week; een samengevoegde gast telt als niet gemist en niet als extra training, afgeleid via engine/sessionMerge.ts#mergedGuestIds; afgekapt valt buiten scope. Plaats: vervolg op missedAdvice in de CoachCard (drie dagen), daarna de actie Samenvoegen in Week; bijvullen als regel, niet als kaart; hoogstens één van koppelen, inhalen, samenvoegen en bijvullen per dag.",
+   "stand": "geldt"
+  },
+  "docs/onderzoek/i382-stap1-uitslag.md": {
+   "onderwerpen": [
+    "planning",
+    "week",
+    "historie-en-logs"
+   ],
+   "kern": "Uitslag van I-382 stap 0 en 1: de velden forgeAdd en mergedInto, de afgeleide stand merged, de uitsluiting uit gemist en inhalen per plek, de scan-test en wat afwijkt van het ontwerp.",
+   "stand": "achtergrond"
+  },
   "docs/beslissingen/2026-12-12-opbouw-krachtblok.md": {
    "onderwerpen": [
     "forge",

@@ -3,6 +3,7 @@
 // dezelfde telling als muscleVolumeForWeek (muscleVolumeOfLog), gepland per training uit forgeSlotsFor en
 // sessionValue (nooit rechtstreeks uit template.exercises), andere sport uit geplande en gelogde sessies.
 
+import { mergedGuestIds } from '../../engine/sessionMerge';
 import { useMemo } from 'react';
 import { forgeSlotsFor } from '../../engine/forgeSlots';
 import { otherOfLog, otherOfTemplate } from '../../engine/legLoad';
@@ -67,8 +68,10 @@ export function weekDaysFor(args: {
     }
   }
 
+  // Een samengevoegde gast (I-382) is niet gemist en geeft zelf geen volume: dat zit in het log van de gastheer.
+  const merged = mergedGuestIds(args.planned, loggedPlanned, today);
   const upcoming = args.planned
-    .filter((s) => mondayOfWeek(s.scheduledDate) === weekStart && s.status !== 'skipped' && s.status !== 'optional' && !loggedPlanned.has(s.id))
+    .filter((s) => mondayOfWeek(s.scheduledDate) === weekStart && s.status !== 'skipped' && s.status !== 'optional' && !loggedPlanned.has(s.id) && !merged.has(s.id))
     .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate) || a.order - b.order);
   for (const s of upcoming) {
     const template = templateById.get(s.templateId);

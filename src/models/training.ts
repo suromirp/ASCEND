@@ -241,6 +241,43 @@ export interface PlannedSession {
   // Dit is een gemiste training die je hebt ingehaald: de rij van toen (nu overgeslagen) en zijn dag.
   // Alleen een verwijzing, de rij van toen blijft staan (engine/catchUp.ts). Optional, additive.
   catchUp?: { fromId: string; fromDate: string };
+  // Samenvoegen en bijvullen (I-382 en I-387, docs/beslissingen/2026-12-12-samenvoegen-basis.md): plan, geen historie.
+  // `forgeAdd` staat op de rij die iets extra krijgt (de gastheer), `mergedInto` op de gemiste rij die erin opging (de
+  // gast). Geen log wordt geschreven of geraakt; of een gast echt opging leidt engine/sessionMerge.ts#mergedGuestIds af
+  // (wederkerig, gastheer niet overgeslagen, gedaan of nog niet voorbij). Optional, additive; een kapotte waarde valt weg
+  // bij import en de rij blijft (storage/backupClean.ts#cleanPlannedMerge).
+  forgeAdd?: ForgeAdd;
+  mergedInto?: MergedInto;
+}
+
+// Wat Forge bij die ene rij anders doet, vastgezet bij Akkoord (ontwerp hoofdstuk 4).
+export type ForgeAddItem =
+  // merge: een slot van de gast
+  | { slot: string; templateId: string; sets: number }
+  // topup: sets erbij op een bestaand slot
+  | { slot: string; plus: number }
+  // topup: een nieuwe isolatieoefening (slot `budget:<id>`)
+  | { exerciseId: string; sets: number };
+
+export interface ForgeAdd {
+  kind: 'merge' | 'topup';
+  // Het voorstel dat Akkoord kreeg (ook het slot op de rij).
+  proposalId: string;
+  // ISO-tijdstip van Akkoord.
+  at: string;
+  // De gemiste rij(en) waar het voor is.
+  from: string[];
+  // Alleen merge: de eigen oefeningen van deze rij die niet samengesteld zijn vallen weg.
+  keepOnly?: 'compound';
+  add: ForgeAddItem[];
+  // Voor de tekst.
+  minutes?: { before: number; after: number };
+}
+
+export interface MergedInto {
+  hostId: string;
+  at: string;
+  proposalId: string;
 }
 
 export interface PlanLock {

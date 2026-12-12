@@ -186,7 +186,7 @@ export function useMoveActions(deps: {
       const caughtUp = caughtUpMap(stored);
       // Dezelfde pauze als Week en het blad (pages/Week.tsx): wat verviel door ziek, een periode of de afbouw haal je
       // niet in, ook niet via een voorstel dat hier langskomt (I-74).
-      const pause = catchUpPause({ leave: settings.leavePeriods, illness: settings.illnessEpisodes, sessions: stored, templates: catchUpTemplates, programStart: program?.startDate });
+      const pause = catchUpPause({ leave: settings.leavePeriods, illness: settings.illnessEpisodes, sessions: stored, templates: catchUpTemplates, programStart: program?.startDate, merge: { loggedIds, today: todayISO() } });
       const addedIds: string[] = [];
       let caughtUpCount = 0;
       for (const change of proposal.changes) {

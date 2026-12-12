@@ -35,6 +35,12 @@
 // StrengthMilestoneRow.recordedAt and LevelEntry.at (2026-12-07, a choice and a milestone on the same day) need no
 // step either: optional ISO moments; a row or entry without one reads by its day as before, a broken one is ignored.
 
+// Samenvoegen en bijvullen (I-382 stap 1, 2026-12-12, docs/beslissingen/2026-12-12-samenvoegen-basis.md):
+// PlannedSession.forgeAdd en PlannedSession.mergedInto need no step. Both are optional and additive, plan and not
+// history (no log changes), like `catchUp` and `fixed`: an older backup has neither and imports as before, so the
+// version stays. A damaged value is dropped on import and the row stays (backupClean.ts#cleanPlannedMerge, in the
+// chain of backupNormalize.ts); whether a merge still holds is always derived (engine/sessionMerge.ts#mergedGuestIds),
+// never read from the field alone, so a half restored pair simply reads as missed again.
 // Het krachtdoel `uiterlijk` heet `hypertrofie` (2026-12-12, I-386, label Hypertrofie (spieropbouw)). Geen stap en geen
 // hogere schemaVersion: `strengthModel.strengthAim` is een optionele waarde. Lezen: `strengthSettings.ts#readStrengthAim`
 // maakt van `uiterlijk` hypertrofie (normalizeStrengthSettings en dus de back-upimport, en parseConcept voor het concept

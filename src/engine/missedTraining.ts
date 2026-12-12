@@ -12,6 +12,7 @@
 // (`SessionLog.linkedLater`), zodat Ongedaan maken precies dat weer weghaalt.
 // Puur: geen React, geen IndexedDB.
 
+import { mergedGuestIds } from './sessionMerge';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
 import type { IllnessEpisode } from '../models/illness';
 import { activeIllness } from './illness';
@@ -237,9 +238,11 @@ export function planMissed(input: MissedInput): MissedPlan {
   const pausedNoRace = pauseRules({ leave: leavePeriods, illness: illnessEpisodes }, today);
 
   // Nog zonder log en niet overgeslagen, met een soort; dat kan bij een log horen. Een training die nog loopt (een
-  // concept in Forge) doet niet mee: daar valt niets te vragen.
+  // concept in Forge) doet niet mee: daar valt niets te vragen. Een samengevoegde gast ook niet (I-382,
+  // engine/sessionMerge.ts): geen Niet gedaan?, geen koppelvoorstel, niets vanzelf overgeslagen.
+  const merged = mergedGuestIds(input.plannedSessions, logged, today, input.openDraftId);
   const unlogged = input.plannedSessions
-    .filter((s) => s.status !== 'skipped' && !logged.has(s.id) && !isDraftOpen(s, input.openDraftId, today) && !isBeforeStart(s, input.programStart))
+    .filter((s) => s.status !== 'skipped' && !logged.has(s.id) && !isDraftOpen(s, input.openDraftId, today) && !isBeforeStart(s, input.programStart) && !merged.has(s.id))
     .map((s) => ({ session: s, template: templateById.get(s.templateId) }))
     .filter((m): m is MissedSession => !!m.template && templateKind(m.template) !== undefined);
 
