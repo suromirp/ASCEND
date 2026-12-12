@@ -2,9 +2,56 @@
 // 2.3, 5.3 en 6.3). Hier en niet in weekFromRules.ts, omdat focusPlan.ts en forgeSlim.ts ze ook lezen en weekFromRules
 // die twee importeert: zo blijft er geen importkring. Puur en deterministisch.
 
+import type { SessionStressProfile } from '../models/prescription';
 import type { StrengthAim } from './strengthSettings';
 
 export type DayKind = 'heel_zwaar' | 'heel_licht' | 'heel_zonder_benen' | 'boven' | 'onder' | 'onder_licht' | 'zonder_benen';
+
+// Alles over een dagsoort in één tabel (I-393): de omschrijving in het voorbeeld en op de training, de familienaam van
+// de training ("Upper A"), of de dag het bovenlichaam traint, hoe zwaar de benen zijn, de belasting voor de planner
+// (stressProfile.ts; een zware beendag blijft zo weg van een zware loop) en de lichtere soort als een zware beendag
+// niet past. De patronen per dag (weekFromRules.ts), de streken (regionDays) en de cooldown (krachtblokDraft.ts)
+// volgen uit `upper` en `legs`.
+// Let op: `label` is woord voor woord wat krachtblokNames.ts terugzet; een andere omschrijving breekt die terugzetter.
+export interface DayKindInfo {
+  label: string;
+  family: string;
+  upper: boolean;
+  legs: 'zwaar' | 'licht' | 'geen';
+  stress: SessionStressProfile;
+  lighter?: DayKind;
+}
+
+export const DAY_KINDS: Readonly<Record<DayKind, DayKindInfo>> = {
+  heel_zwaar: {
+    label: 'Full body, zware benen', family: 'Full body', upper: true, legs: 'zwaar', lighter: 'heel_licht',
+    stress: { lowerBodyLoad: 'heavy', impact: 'light', eccentricLoad: 'moderate', intensity: 'high', upperBodyLoad: 'moderate', cardioLoad: 'none' },
+  },
+  heel_licht: {
+    label: 'Full body, lichte benen', family: 'Full body', upper: true, legs: 'licht',
+    stress: { lowerBodyLoad: 'moderate', impact: 'none', eccentricLoad: 'light', intensity: 'moderate', upperBodyLoad: 'moderate', cardioLoad: 'none' },
+  },
+  heel_zonder_benen: {
+    label: 'Full body zonder zware benen', family: 'Full body', upper: true, legs: 'geen',
+    stress: { lowerBodyLoad: 'none', impact: 'none', eccentricLoad: 'none', intensity: 'moderate', upperBodyLoad: 'heavy', cardioLoad: 'none' },
+  },
+  boven: {
+    label: 'Upper', family: 'Upper', upper: true, legs: 'geen',
+    stress: { lowerBodyLoad: 'none', impact: 'none', eccentricLoad: 'none', intensity: 'moderate', upperBodyLoad: 'heavy', cardioLoad: 'none' },
+  },
+  onder: {
+    label: 'Lower', family: 'Lower', upper: false, legs: 'zwaar', lighter: 'onder_licht',
+    stress: { lowerBodyLoad: 'heavy', impact: 'light', eccentricLoad: 'moderate', intensity: 'high', upperBodyLoad: 'none', cardioLoad: 'none' },
+  },
+  onder_licht: {
+    label: 'Lower licht', family: 'Lower', upper: false, legs: 'licht',
+    stress: { lowerBodyLoad: 'moderate', impact: 'none', eccentricLoad: 'light', intensity: 'moderate', upperBodyLoad: 'none', cardioLoad: 'none' },
+  },
+  zonder_benen: {
+    label: 'Zonder benen', family: 'Zonder benen', upper: true, legs: 'geen',
+    stress: { lowerBodyLoad: 'none', impact: 'none', eccentricLoad: 'none', intensity: 'moderate', upperBodyLoad: 'heavy', cardioLoad: 'none' },
+  },
+};
 
 // De opzet van de week (Krachtblok-wizard 2.3 en 6.3, ook de waarde van `splitType`). Automatisch is dayKindsFor.
 // `upper_heavy` (boven, onder, boven, zonder benen) is geen keuze op de pagina maar de opzet die Automatisch bij 4
@@ -59,9 +106,7 @@ export function layoutOfKinds(kinds: readonly DayKind[]): BlockLayout {
 
 // Op welke dagsoorten een streek past (fase 2b, docs/beslissingen/2026-12-05-krachtblok-fase-2b-capaciteit.md):
 // het bovenlichaam op boven-, heel- en zonder-benen-dagen, het onderlichaam (benen en bil) op onder- en heel-dagen
-// met benen. Dezelfde verdeling als PATTERNS in weekFromRules.ts; kuit en romp passen op elke dag.
-const UPPER_KINDS: ReadonlySet<DayKind> = new Set(['heel_zwaar', 'heel_licht', 'heel_zonder_benen', 'boven', 'zonder_benen']);
-const LOWER_KINDS: ReadonlySet<DayKind> = new Set(['heel_zwaar', 'heel_licht', 'onder', 'onder_licht']);
+// met benen. Uit DAY_KINDS, net als de patronen in weekFromRules.ts; kuit en romp passen op elke dag.
 export function regionDays(kinds: readonly DayKind[]): { upper: number; lower: number } {
-  return { upper: kinds.filter((k) => UPPER_KINDS.has(k)).length, lower: kinds.filter((k) => LOWER_KINDS.has(k)).length };
+  return { upper: kinds.filter((k) => DAY_KINDS[k].upper).length, lower: kinds.filter((k) => DAY_KINDS[k].legs !== 'geen').length };
 }

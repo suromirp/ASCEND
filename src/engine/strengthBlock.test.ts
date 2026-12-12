@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
-import { blockWithDays, strengthBlockView } from './strengthBlock';
+import { strengthBlockView } from './strengthBlock';
 import { NO_BLOCK_LINE } from './strengthTraining';
 
 const TEMPLATES = [
@@ -143,30 +143,5 @@ describe('strengthBlockView', () => {
     const v = view([strategy()], '2026-11-20', { forgeMode: 'slim', strengthAim: 'lopen_bergen' });
     expect(v.mode).toBe('slim');
     expect(v.aim).toBe('lopen_bergen');
-  });
-});
-
-describe('blockWithDays', () => {
-  const base = { templateIds: ['t_a', 't_b'], today: '2026-11-20', id: 'nieuw', now: '2026-11-20T08:00:00.000Z' };
-
-  it('een lopend blok houdt id, begin en einde', () => {
-    const b = blockWithDays({ ...base, current: strategy(), over: false });
-    expect(b.id).toBe('s1');
-    expect(b.startDate).toBe('2026-11-02');
-    expect(b.plannedEndDate).toBe('2026-12-28');
-    expect(b.sessionsPerWeek).toBe(2);
-    expect(b.sessionTemplateIds).toEqual(['t_a', 't_b']);
-  });
-
-  it('zonder blok begint een nieuw blok van 8 weken vandaag', () => {
-    const b = blockWithDays({ ...base, current: undefined, over: false });
-    expect(b).toMatchObject({ id: 'nieuw', startDate: '2026-11-20', plannedBlockWeeks: 8, plannedEndDate: '2027-01-15', status: 'active', splitType: 'upper_lower' });
-  });
-
-  it('een voorbij blok wordt een nieuw blok en houdt de indeling', () => {
-    const b = blockWithDays({ ...base, current: strategy({ splitType: 'full_body' }), over: true });
-    expect(b.id).toBe('nieuw');
-    expect(b.splitType).toBe('full_body');
-    expect(b.startDate).toBe('2026-11-20');
   });
 });

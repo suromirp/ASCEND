@@ -3941,6 +3941,14 @@
    "kern": "Kaart van de Krachtblok-wizard, weekFromRules, planner, templates en logs: wie roept wie aan, waar het dubbel of fragiel is, en waar I-382, I-385 en I-386 ingrijpen.",
    "stand": "achtergrond"
   },
+  "docs/onderzoek/i393-uitslag.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Uitslag van I-393: één weekdoel per spier (muscleWeekTargets), één bouwer voor focusPlan, dagsoorten in één tabel, Forge met één stand per rij en één gewichtkeuze, wizard-weekdagen als voorkeur voor de planner; wees-templates bewust overgeslagen.",
+   "stand": "achtergrond"
+  },
   "docs/onderzoek/Kaartbron voor Route voorstellen.md": {
    "onderwerpen": [
     "koppelingen-en-data"

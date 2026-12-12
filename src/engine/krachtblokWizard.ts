@@ -11,7 +11,7 @@ import type { DailyTimeBudget, TrainingStrategyProfile, Weekday } from '../model
 import { addDays, isoWeekday, mondayOfWeek, resolveProgramWeek } from '../utils/dates';
 import { asBlockLayout, layoutOfKinds } from './blockLayout';
 import { groupOfFocus } from './focusAdvice';
-import { focusDayKinds, focusPlaces, focusPlan, type FocusPlan, type FocusPlanInput, type FocusRefusal } from './focusPlan';
+import { focusDayKinds, focusPlaces, focusPlan, focusPlanInput, type FocusPlan, type FocusPlanInput, type FocusRefusal } from './focusPlan';
 import { blockMinutes } from './forgeSlim';
 import { otherOfTemplate } from './legLoad';
 import { isStrengthTemplate } from './strengthTraining';
@@ -59,7 +59,7 @@ export const canContinue = (_step: WizardStep, ready: boolean): boolean => ready
 // sessionStorage (utils/krachtblokConcept.ts).
 export interface WizardConcept {
   draft: KrachtblokDraft;
-  // Een lopend blok: aanpassen (houdt de einddatum) of een nieuw blok starten. Zonder keuze beslist daysChange.
+  // Een lopend blok: aanpassen (houdt de einddatum) of een nieuw blok starten. Zonder keuze: aanpassen (useWizard.ts).
   blockChoice?: 'adjust' | 'new';
   // Regels die de pagina zichtbaar zegt omdat een keuze vanzelf veranderde ("Bij 4 keer past Heel lichaam niet.").
   notes: string[];
@@ -370,19 +370,19 @@ export const LEVEL_LABEL: Record<FocusLevel, string> = { onderhouden: 'Onderhoud
 export function planInput(draft: KrachtblokDraft, ctx: DraftContext, levels: FocusLevels = draft.levels): FocusPlanInput {
   const input = draftWeekInput({ ...draft, levels }, ctx);
   const r = legHeavyRunDays(ctx.runs ?? []);
-  const base: FocusPlanInput = {
+  const base = focusPlanInput({
     aim: draft.aim,
     days: draft.days,
     minutes: draft.minutes,
     levels,
     legHeavyDays: r,
-    ...(ctx.phaseId ? { phaseId: ctx.phaseId } : {}),
-    ...(ctx.focusPlaces !== undefined ? { places: ctx.focusPlaces } : {}),
-    ...(ctx.setsPerSession !== undefined ? { setsPerSession: ctx.setsPerSession } : {}),
-    ...(ctx.spareLegs !== undefined ? { spareLegs: ctx.spareLegs } : {}),
-    ...(ctx.fewerPlacesWhenRunning !== undefined ? { fewerPlacesWhenRunning: ctx.fewerPlacesWhenRunning } : {}),
-    ...(ctx.own ? { own: ctx.own } : {}),
-  };
+    phaseId: ctx.phaseId,
+    places: ctx.focusPlaces,
+    setsPerSession: ctx.setsPerSession,
+    spareLegs: ctx.spareLegs,
+    fewerPlacesWhenRunning: ctx.fewerPlacesWhenRunning,
+    own: ctx.own,
+  });
   return { ...base, dayKinds: focusDayKinds({ ...base, ...(input.layout ? { layout: input.layout } : {}) }, r) };
 }
 

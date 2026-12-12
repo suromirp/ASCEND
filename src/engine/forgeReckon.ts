@@ -20,10 +20,10 @@
 // Herhalingen die je zelf invulde worden nooit overschreven; een bestaand log wordt nooit aangeraakt.
 
 import { exerciseOf, MAX_ROW_KG, workAims, type RowTarget, type WorkoutExercise, type WorkoutRow } from './forgeWorkout';
-import { lighterPick, OPEN_ROOM, type AdjustContext } from './forgeAdjust';
+import { lighterPick, OPEN_ROOM, rowCandidates, type AdjustContext } from './forgeAdjust';
 import { underBar } from './barCheck';
-import { DEFAULT_RIR, estimateSet, expectedReps, FATIGUE_PER_SET, fatigueFactor, isHardPair } from './strengthModel';
-import { candidatesFor, loadFromExternal, profileFor } from './strengthWeights';
+import { DEFAULT_RIR, estimateSet, expectedReps, FATIGUE_PER_SET, fatigueFactor, heaviestReaching, isHardPair } from './strengthModel';
+import { loadFromExternal } from './strengthWeights';
 import { r2 } from '../utils/round';
 import { DOUBT_FIRST_TRAININGS, DOUBT_OVER_TOP_REPS } from './assumedSets';
 import { isWorkSet } from './workSets';
@@ -139,15 +139,9 @@ function reckonBackOffs(ex: WorkoutExercise, row: WorkoutRow, ctx: ReckonContext
     const rir = rirAim(r.target);
     const low = r.target.repsLow;
     const high = r.target.failure || r.target.open ? Infinity : r.target.repsHigh;
-    const candidates = candidatesFor(exercise, profileFor(ctx.profile, ex.dumbbellTotal), { bodyKg: ctx.bodyKg, lastExternalKg: r.weightKg, usedKg: [...(ex.usedKg ?? []), ...(ctx.usedKg ?? []), ...(row.weightKg !== undefined ? [row.weightKg] : [])], stackWeights: ctx.stackWeights, dumbbellTotal: ex.dumbbellTotal });
+    const candidates = rowCandidates(ex, ctx, r.weightKg, row.weightKg);
     if (!candidates) continue;
-    let pick: (typeof candidates)[number] | undefined;
-    for (let j = candidates.length - 1; j >= 0; j--) {
-      if (expectedReps(strength, candidates[j].loadKg, rir) >= low) {
-        pick = candidates[j];
-        break;
-      }
-    }
+    const pick = candidates[heaviestReaching(candidates, strength, rir, low)];
     if (!pick) continue;
     const load = pick.loadKg;
     // Alleen de kant op van wat je deed: na een betere topset nooit lichter, na een mindere nooit zwaarder.
@@ -228,7 +222,7 @@ export function reckonAfterTick(ex: WorkoutExercise, rowId: string, ctx: ReckonC
   const floor = open ? Math.max(1, low - 1) : low;
   let keepFewer = false;
   if (reps < floor || reps > high) {
-    const candidates = candidatesFor(exercise, profileFor(ctx.profile, ex.dumbbellTotal), { bodyKg: ctx.bodyKg, lastExternalKg: next.weightKg, usedKg: [...(ex.usedKg ?? []), ...(ctx.usedKg ?? []), ...(row.weightKg !== undefined ? [row.weightKg] : [])], stackWeights: ctx.stackWeights, dumbbellTotal: ex.dumbbellTotal });
+    const candidates = rowCandidates(ex, ctx, next.weightKg, row.weightKg);
     if (candidates) {
       if (reps < floor) {
         const c = lighterPick(strength, candidates, { ...next.target, repsLow: floor }, rir, now);

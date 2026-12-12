@@ -18,6 +18,7 @@ import type { PlannedSession, SessionTemplate, SessionLog } from '../models/trai
 import type { PlanChangeAlternative, PlanChangeItem } from '../models/planChange';
 import { resolveEffectiveStressProfile } from './stressProfile';
 import { isWeekendBlockOn, isWeekendBlockPair, prefersEachOther } from './weekendBlock';
+import { isoWeekday } from '../utils/dates';
 
 export type LoadOverlapAxis = 'lowerBodyLoad' | 'cardioLoad' | 'upperBodyLoad' | 'eccentricLoad' | 'impact';
 
@@ -236,6 +237,29 @@ export interface PlacementRequest {
   // uit fixedExistingSessions/nearby-context filteren vóórdat er iets
   // wordt geëvalueerd (correctheidseis: nooit tegelijk oud én nieuw).
   sessionId?: string;
+  // De weekdag die deze sessie liever krijgt (0 is maandag; het Krachtblok uit de wizard, I-393). Alleen bij gelijke
+  // kosten: de kosten, de harde grenzen en de status (compromised) blijven precies zoals zonder voorkeur.
+  preferredWeekday?: number;
+}
+
+// Hoeveel sessies van een plaatsing niet op hun voorkeursdag staan; zonder voorkeuren altijd 0, en dan blijft elke
+// volgorde hieronder precies zoals voorheen (alleen een gelijke stand wordt zo beslist).
+function preferenceMisses(placements: readonly { sessionOrDraft: string; date: string }[], preferredByKey: ReadonlyMap<string, number>): number {
+  if (preferredByKey.size === 0) return 0;
+  let misses = 0;
+  for (const p of placements) {
+    const want = preferredByKey.get(p.sessionOrDraft);
+    if (want !== undefined && isoWeekday(p.date) - 1 !== want) misses++;
+  }
+  return misses;
+}
+
+function preferredKeys(toPlace: readonly PlacementRequest[]): Map<string, number> {
+  const out = new Map<string, number>();
+  toPlace.forEach((r, i) => {
+    if (r.preferredWeekday !== undefined) out.set(keyForPlacementRequest(r, i), r.preferredWeekday);
+  });
+  return out;
 }
 
 export interface WeekPlacementCandidate {
@@ -431,6 +455,7 @@ function runBeamSearch(
   branchFactor: number,
 ): BeamRunResult {
   let beam: PartialCandidate[] = [{ placements: [], placedIndices: new Set() }];
+  const preferred = preferredKeys(toPlace);
   let branchCandidatesPruned = false;
   let beamCandidatesPruned = false;
 
@@ -448,6 +473,8 @@ function runBeamSearch(
 
       const evaluatedSoFar = partialToEvaluatedSessions(fixedExistingSessions, toPlace, partial);
       const dates = hardValidDatesProvider(request.template, partial.placements);
+      const want = request.preferredWeekday;
+      const miss = (date: string) => (want !== undefined && isoWeekday(date) - 1 !== want ? 1 : 0);
       const scored = dates
         .map((date) => {
           const virtual: WeekSession = { id: key, templateId: request.template.id, date };
@@ -455,7 +482,7 @@ function runBeamSearch(
           for (const other of evaluatedSoFar) cost += computePairFindings(virtual, other, templateById, pairingHints).reduce((s, f) => s + f.penalty, 0);
           return { date, cost };
         })
-        .sort((a, b) => a.cost - b.cost);
+        .sort((a, b) => a.cost - b.cost || miss(a.date) - miss(b.date));
 
       if (scored.length > branchFactor) branchCandidatesPruned = true;
       const branched = scored.slice(0, branchFactor);
@@ -477,7 +504,7 @@ function runBeamSearch(
       candidate,
       totalCost: evaluateWeekCandidate(partialToEvaluatedSessions(fixedExistingSessions, toPlace, candidate), templateById, recentLogs, sessionPriorityWeightById, pairingHints).totalCost,
     }));
-    withCost.sort((a, b) => a.totalCost - b.totalCost);
+    withCost.sort((a, b) => a.totalCost - b.totalCost || preferenceMisses(a.candidate.placements, preferred) - preferenceMisses(b.candidate.placements, preferred));
 
     if (withCost.length > beamWidth) beamCandidatesPruned = true;
     beam = withCost.slice(0, beamWidth).map((w) => w.candidate);
@@ -540,6 +567,7 @@ export function searchWeeklyPlacement(
     return { status: 'clean', bestFound: { placements: [], totalCost: 0, worstFinding: null }, alternatives: [], searchWasTruncated: false };
   }
 
+  const preferred = preferredKeys(toPlace);
   const run = (bw: number, bf: number) => runBeamSearch(toPlace, fixedExistingSessions, hardValidDatesProvider, templateById, recentLogs, sessionPriorityWeightById, pairingHints, bw, bf);
 
   let result = run(beamWidth, branchFactor);
@@ -548,7 +576,7 @@ export function searchWeeklyPlacement(
   const buildOutcome = (r: BeamRunResult, truncated: boolean): { candidates: WeekPlacementCandidate[]; truncated: boolean } => {
     const candidates = r.complete
       .map((p) => toWeekPlacementCandidate(p, toPlace, fixedExistingSessions, templateById, recentLogs, sessionPriorityWeightById, pairingHints))
-      .sort((a, b) => a.totalCost - b.totalCost);
+      .sort((a, b) => a.totalCost - b.totalCost || preferenceMisses(a.placements, preferred) - preferenceMisses(b.placements, preferred));
     return { candidates, truncated };
   };
 

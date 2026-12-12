@@ -9,7 +9,6 @@
 
 import { COOLDOWN_LOWER, COOLDOWN_UPPER, DYNAMIC_WARMUP } from '../data/stretches';
 import type { Exercise, MuscleGroup } from '../models/exercise';
-import type { SessionStressProfile } from '../models/prescription';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import type { SessionTemplate, Stretch } from '../models/training';
 import { addDays } from '../utils/dates';
@@ -17,7 +16,7 @@ import { focusVerdict, type FocusVerdictId } from './focusPlan';
 import { setsText } from './forgeReasons';
 import type { FocusLevelGroup, FocusLevels, FocusPlaces, ForgePlanEntry, StrengthAim, StrengthSettings } from './strengthSettings';
 import { FOCUS_LEVEL_GROUPS, cleanFocusLevels } from './strengthSettings';
-import { layoutOfKinds } from './blockLayout';
+import { DAY_KINDS, layoutOfKinds } from './blockLayout';
 import { groupMuscles, layoutsFor, resolvedKinds, weekFromRules, type BlockLayout, type DayKind, type RunDay, type WeekFromRules, type WeekRulesInput } from './weekFromRules';
 
 // "Je huidige trainingen houden" (2.3): geen nieuwe trainingen, het blok houdt zijn lijst.
@@ -134,33 +133,11 @@ export function draftPreview(draft: KrachtblokDraft, ctx: DraftContext = {}): Dr
 
 // --- de trainingen ---------------------------------------------------------
 
-// De naam per familie: "Full body A", "Upper B".
-const FAMILY: Record<DayKind, string> = {
-  heel_zwaar: 'Full body',
-  heel_licht: 'Full body',
-  heel_zonder_benen: 'Full body',
-  boven: 'Upper',
-  onder: 'Lower',
-  onder_licht: 'Lower',
-  zonder_benen: 'Zonder benen',
-};
-
-// De belasting per dagsoort (engine/stressProfile.ts leest hem; de planner houdt zo een zware beendag weg van een
-// zware loop). Een zware beendag is zwaar voor de benen, een lichte dag matig, een dag zonder benen niets.
-const STRESS: Record<DayKind, SessionStressProfile> = {
-  heel_zwaar: { lowerBodyLoad: 'heavy', impact: 'light', eccentricLoad: 'moderate', intensity: 'high', upperBodyLoad: 'moderate', cardioLoad: 'none' },
-  heel_licht: { lowerBodyLoad: 'moderate', impact: 'none', eccentricLoad: 'light', intensity: 'moderate', upperBodyLoad: 'moderate', cardioLoad: 'none' },
-  heel_zonder_benen: { lowerBodyLoad: 'none', impact: 'none', eccentricLoad: 'none', intensity: 'moderate', upperBodyLoad: 'heavy', cardioLoad: 'none' },
-  boven: { lowerBodyLoad: 'none', impact: 'none', eccentricLoad: 'none', intensity: 'moderate', upperBodyLoad: 'heavy', cardioLoad: 'none' },
-  onder: { lowerBodyLoad: 'heavy', impact: 'light', eccentricLoad: 'moderate', intensity: 'high', upperBodyLoad: 'none', cardioLoad: 'none' },
-  onder_licht: { lowerBodyLoad: 'moderate', impact: 'none', eccentricLoad: 'light', intensity: 'moderate', upperBodyLoad: 'none', cardioLoad: 'none' },
-  zonder_benen: { lowerBodyLoad: 'none', impact: 'none', eccentricLoad: 'none', intensity: 'moderate', upperBodyLoad: 'heavy', cardioLoad: 'none' },
-};
-
+// De naam per familie ("Full body A", "Upper B") en de belasting per dagsoort staan in blockLayout.ts#DAY_KINDS.
 const cooldownFor = (k: DayKind): Stretch[] => {
-  if (k === 'onder' || k === 'onder_licht') return COOLDOWN_LOWER;
-  if (k === 'heel_zwaar' || k === 'heel_licht') return [...COOLDOWN_UPPER, ...COOLDOWN_LOWER];
-  return COOLDOWN_UPPER;
+  const d = DAY_KINDS[k];
+  if (d.legs === 'geen') return COOLDOWN_UPPER;
+  return d.upper ? [...COOLDOWN_UPPER, ...COOLDOWN_LOWER] : COOLDOWN_LOWER;
 };
 
 const ID_PREFIX = 'tpl_kb_';
@@ -192,7 +169,7 @@ export function draftTemplates(args: { draft: KrachtblokDraft; week: WeekFromRul
   const rev = nextRevision(blockId, existingIds);
   const seen: Partial<Record<string, number>> = {};
   return week.days.map((d, i) => {
-    const family = FAMILY[d.kind];
+    const family = DAY_KINDS[d.kind].family;
     const n = seen[family] ?? 0;
     seen[family] = n + 1;
     const id = `${ID_PREFIX}${blockId}_${rev}_${i + 1}`;
@@ -206,7 +183,7 @@ export function draftTemplates(args: { draft: KrachtblokDraft; week: WeekFromRul
       exercises: d.slots.map((s) => ({ ...s, id: `kb_${s.id.split(':').at(-1)}` })),
       warmup: DYNAMIC_WARMUP,
       cooldown: cooldownFor(d.kind),
-      baseStressProfile: { ...STRESS[d.kind] },
+      baseStressProfile: { ...DAY_KINDS[d.kind].stress },
     };
   });
 }
@@ -240,6 +217,8 @@ export function draftStrategy(args: {
   now: string;
   // De opgeloste opzet (`resolveLayout`); zonder: wat het concept had.
   layout?: BlockLayout;
+  // De weekdagen van het voorbeeld (0 is maandag), in de volgorde van `templateIds`: een voorkeur voor de planner.
+  weekdays?: readonly number[];
 }): StrengthProgramStrategy {
   const { draft, current, over, templateIds, today, id, now } = args;
   const keep = draft.layout === 'keep';
@@ -251,6 +230,7 @@ export function draftStrategy(args: {
     // Bij houden blijven de minuten van het blok (of geen): de trainingen veranderen niet, dus ook hun tijd niet.
     ...(keep ? (current?.minutesPerSession !== undefined ? { minutesPerSession: current.minutesPerSession } : {}) : { minutesPerSession: draft.minutes }),
     ...(keep ? (current?.generated !== undefined ? { generated: current.generated } : {}) : { generated: true }),
+    ...(keep ? (current?.preferredWeekdays ? { preferredWeekdays: [...current.preferredWeekdays] } : {}) : preferredOf(args.weekdays, ids.length)),
     updatedAt: now,
   };
   if (current && !over) {
@@ -258,6 +238,8 @@ export function draftStrategy(args: {
     const end = sameWeeks ? {} : { plannedBlockWeeks: draft.weeks, plannedEndDate: addDays(current.startDate, draft.weeks * 7) };
     const base: StrengthProgramStrategy = { ...current, ...end, ...shape };
     if (keep && current.generated === undefined) delete base.generated;
+    // Nieuwe trainingen zonder weekdagen: de voorkeur van de oude trainingen geldt niet meer.
+    if (!('preferredWeekdays' in shape)) delete base.preferredWeekdays;
     return base;
   }
   return {
@@ -270,6 +252,13 @@ export function draftStrategy(args: {
     createdAt: now,
     ...shape,
   };
+}
+
+// De weekdagen als voorkeur, alleen als er voor elke training precies één geldige dag is.
+function preferredOf(weekdays: readonly number[] | undefined, count: number): { preferredWeekdays?: number[] } {
+  if (!weekdays || weekdays.length !== count || count === 0) return {};
+  if (!weekdays.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) return {};
+  return { preferredWeekdays: [...weekdays] };
 }
 
 // De instellingen bij Akkoord: je doel en de niveaus in forgePlan van dit blok. `muscles` blijft de spieren van de

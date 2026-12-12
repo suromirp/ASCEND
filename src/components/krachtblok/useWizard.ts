@@ -124,6 +124,7 @@ export function useWizard() {
     const block = draftStrategy({
       draft, current: strategy, over: asNew, templateIds: made.map((t) => t.id), today, id: newId, now: new Date().toISOString(),
       ...(layout ? { layout } : {}),
+      weekdays: preview.week.days.map((d) => d.weekday),
     });
     return { templates: made, strategy: block, strengthModel: draftStrengthModel(model, draft, block.id, today) };
   }, [draft, preview, asNew, newId, strategy, templates, ctx, today, model]);
