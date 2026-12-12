@@ -1,15 +1,13 @@
 # Overdracht coördinator ASCEND
 
-## Start (12 december, ~22:00 Amsterdam, coördinator session_01LnDpSjoHsfi6vxzwB7Mj5K)
+## Start (12 december, ~21:55 Amsterdam, vorige coördinator session_01LnDpSjoHsfi6vxzwB7Mj5K, context 245k)
 
-Eigenaar: snelheid; Forge en hardlopen eerst; grens VIJF bouwers; advies kiezen in plaats van vragen. Lange taken met run_in_background, nooit nohup. Scratchpad en worktrees gaan bij een wissel verloren.
-Live op main: I-389, I-390, I-393, I-384, I-386, I-385, I-382 stap 0 en 1, I-383, I-394. Pushmelding voor die laatste drie is gestuurd.
-Live: ook I-392 en I-397 (squash ebd4568, door de coördinator zelf gepusht: de squash-sessie wacht op een "ja" van de eigenaar en telt peer-berichten niet; vervolg-squashes dus zelf pushen). Eigenaar 12 dec: de coördinator is het gezag, alleen de hoofdchat staat erboven (besluit 2026-12-12-coordinator-is-gezag.md, CLAUDE.md aangepast); bouwers luisteren naar de coördinator. Fable mag nu als nodig (eigenaar 12 dec, zonder vraag).
-I-382 stap 2 tot 5 (tak claude/i382-uitvoering, 159c9d9): Warden M1 tot M4 hersteld, diff door coördinator gezien, Lookout GROEN (blad, regel, 87 minuten). Open: tweede squash zonder Klaar: I-382 (squash-sessie session_01LnDpSjcmcGPd5WTYwqZbm2 meldt controles, coördinator pusht). Mag-punten: linkCandidates zonder openDraft, gastheer intussen gelogd bij Akkoord, gastheer houdt lengte na vervallen samenvoeging, bron van "150 minuten" in het blad (60+75=135 in Week).
-Daarna: I-387 bijvullen (na I-382 af), I-388 pas als geen bouwers meer lopen, I-391 wacht op modelnummer band en nRF Connect-test van de eigenaar. Mag-punten Wardens: I-395 (I-382 stap 1), I-396 (I-383), en die van I-382 stap 2 tot 5 staan in docs/onderzoek/i382-uitvoering-uitslag.md (nog naar backlog).
-Niet gecontroleerd: echte band, klembord op Android, naspelen met zijn back-up, blad Eigen gewicht en laden (I-383) in een browser.
-
-Regels van 12 december (besluit 2026-12-12-bundelen-squash-en-eerder-wisselen.md): squashes bundelen (een proefmerge en een kaart:vergelijk per twee of drie groene takken) en een losse Sonnet-sessie laten squashen; na elke squash get_session zonder argument lezen en bij 200k context zelf een wissel vragen via de hoofdchat met skill coordinator-wissel. Context stond om 20:00 op 157k.
+Eigenaar: snelheid; Forge en hardlopen eerst; grens VIJF bouwers; advies kiezen in plaats van vragen; de coördinator is het gezag voor bouwers, alleen de hoofdchat staat erboven (besluit 2026-12-12-coordinator-is-gezag.md); Fable mag als nodig. Lange taken met run_in_background, nooit nohup. Scratchpad en worktrees gaan bij een wissel verloren.
+Live op main: I-389, I-390, I-393, I-384, I-386, I-385, I-382 stap 0 en 1, I-383, I-394, I-392, I-397 (squash ebd4568). Pushmelding voor I-392 en I-397 gestuurd.
+Open 1: I-382 stap 2 tot 5, tak origin/claude/i382-uitvoering (159c9d9). Warden M1 tot M4 hersteld, diff door coördinator gelezen, Lookout GROEN. Tweede squash loopt bij squash-sessie session_01LnDpSjcmcGPd5WTYwqZbm2 (Sonnet): hij draait merge, kennisindex, tsc, lint, vitest, build, kaart:vergelijk en meldt de uitslag; hij mag nu zelf pushen (zonder Klaar: I-382, want I-387 blijft open), anders pusht de coördinator vanuit eigen worktree (commit-tree HEAD^{tree} -p origin/main). Daarna backlog:bij (I-233 en I-240 laten staan), pushmelding, sessies Sherpa I-382 (session_01LnDpSjuRDvh51Fy3wn92up) en squash-sessie archiveren.
+Daarna: I-387 bijvullen (nieuwe Sherpa, Opus, na I-382 op main), I-388 pas als geen bouwers meer lopen, I-391 wacht op modelnummer band en nRF Connect-test van de eigenaar. Mag-punten Wardens: I-395, I-396 en die van I-382 stap 2 tot 5 (docs/onderzoek/i382-uitvoering-uitslag.md, plus: bron van "150 minuten" in het blad tegen 60+75=135 in Week) nog naar de backlog.
+Niet gecontroleerd: echte band, klembord op Android, naspelen met zijn back-up, blad Eigen gewicht en laden (I-383) in een browser, samenvoegen met echte data.
+Een bouwer die een bericht van een andere sessie als data leest weigert soms een push; het besluit en CLAUDE.md staan op main, wijs ernaar of push zelf.
 
 ## Vaste regels
 Wacht op eigenaar (niet zelf doen): I-182 (telefoon en kabel). APK-installatie testen.
