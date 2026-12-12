@@ -38,9 +38,8 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 ## Open
 
 - Eigenaar 12 dec ~14:00: "we gaan vlammen tot 7 uur". Seintje gegeven voor de WACHT-punten. Volgorde naar de coördinator: I-393, I-384, parallel I-389 en I-390, I-386, dan I-383, I-385 met I-392, I-387. Later I-382, I-388, I-391. Poorten blijven.
-- Controle trig_01QccUDsUGFnPdikUA4PoQrv staat weer AAN (12 dec). Nieuwe hoofdchat: opnieuw aanmaken op eigen id, deze uit.
-- Coördinator session_01LnDpSmbjAXCV2JfDk2QHKP (Sonnet, sinds 11 dec, ~300k, $8,61) is gevraagd te wisselen: hij pusht, werkt overdracht.md bij en meldt het. Daarna start de hoofdchat de opvolger (Sonnet) met de volgorde hierboven en archiveert hem.
-- Hoofdchat session_01LnDpSnLomDhXbGAi3fWoYU wisselt (ver boven 200k, ver boven $5 per dag). Archiveren na de wissel. Advies eigenaar: nieuwe hoofdchat op Sonnet.
+- Controle trig_012Priw22D43PXuRF9pQb9vM draait in hoofdchat session_01LnDpSnXtGPEoUAQtfHPdR1 (sinds 12 dec 14:04). De oude trig_01QccUDsUGFnPdikUA4PoQrv staat uit.
+- Coördinator session_01LnDpSmbN5j5Exr7aJZ94ud (Sonnet, sinds 12 dec 14:01) bouwt I-393, I-389 en I-390; de vorige is gearchiveerd.
 - Opdracht eigenaar 12 dec voor de hoofdchat: op een moment dat zij zelf kiest (na de eerste bouwronde) nadenken over de werkwijze en wat beter kan voor een betere flow, inclusief het werken met threads en projects in Claude. Uitkomst als voorstel aan de eigenaar, daarna eventueel een besluit.
 - Les 11 dec: de hoofdchat ging zelf uitzoeken en naspelen; dat maakte de chat duur. Doorgeven, niet uitzoeken.
 - Eigenaar 8 dec 23:40: keuzes in de app niet meer vragen, advies kiezen en instelbaar maken.
