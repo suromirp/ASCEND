@@ -1,4 +1,5 @@
 import { REST_ROW_QUIET, type WeekPlan } from '../engine/dayPlan';
+import { useMergedGuests } from './useMergedGuests';
 import { restRowText } from '../engine/restRow';
 import { useSessionRoutes } from '../state/useSessionRoutes';
 import { routeOfSession, sessionRouteLine } from '../engine/sessionRoute';
@@ -116,6 +117,7 @@ function SessionRow({
   restLine?: string;
 }) {
   const { settings: { restDayMode, illnessEpisodes }, openDraftId } = useAppData();
+  const merged = useMergedGuests();
   // Breekt de tweede regel af, dan begint de volgende regel niet met een losse "·" (I-164).
   const subRef = useRef<HTMLSpanElement>(null);
   // Eén waarnemer per rij voor een andere breedte; na elke render opnieuw meten, want de tekst kan veranderen (I-165).
@@ -123,7 +125,7 @@ function SessionRow({
   useLayoutEffect(() => hideLooseSeparators(subRef.current));
   const restMode = restDayMode ?? 'rest';
   const isRest = template.type === 'recovery';
-  const { status, wasMoved, log } = deriveSessionStatus(session, logs, isRest, { leave, templates, illness: illnessEpisodes, races, openDraft: openDraftId, programStart: program?.startDate });
+  const { status, wasMoved, log } = deriveSessionStatus(session, logs, isRest, { leave, templates, illness: illnessEpisodes, races, openDraft: openDraftId, programStart: program?.startDate, merged });
   // Teken en woord van de rij volgen het blad (engine/skipReason.ts): een overgeslagen rij die door ziekte verviel heet
   // Vervallen. Alleen weergave; de telling leest `status`.
   const reasonOf = useSkipReason();
@@ -382,6 +384,7 @@ export function WeekPlanner({
   const loggedIds = new Set(logs.map((l) => l.plannedSessionId));
   const { statusOf } = useWatchStatuses();
   const { settings, plannedSessions, openDraftId } = useAppData();
+  const merged = useMergedGuests();
   const caughtUp = useMemo(() => caughtUpMap(plannedSessions), [plannedSessions]);
   const dropped = useMemo(() => droppedCatchUps(plannedSessions), [plannedSessions]);
   const sessionRoutes = useSessionRoutes();
@@ -411,10 +414,10 @@ export function WeekPlanner({
     // (vandaag of later): loslaten haalt hem in (engine/catchUp.ts). Een andere week gaat via het blad.
     // Vervallen (een gemelde vakantie of ziekte, of de afbouw voor een race die er al was) haal je niet in: geen greep.
     // Een training die nog loopt (een concept in Forge) haal je ook niet in: rond hem af of verwijder hem eerst.
-    const pastStatus = deriveSessionStatus(s, logs, false, { leave, templates, illness: settings.illnessEpisodes, races, openDraft: openDraftId, programStart: program?.startDate }).status;
-    const lapsedDay = pastStatus === 'away' || pastStatus === 'open' || pastStatus === 'before';
+    const pastStatus = deriveSessionStatus(s, logs, false, { leave, templates, illness: settings.illnessEpisodes, races, openDraft: openDraftId, programStart: program?.startDate, merged }).status;
+    const lapsedDay = pastStatus === 'away' || pastStatus === 'open' || pastStatus === 'before' || pastStatus === 'merged';
     const catchable = eligibility && !eligibility.ok && eligibility.reason === 'history' && !lapsedDay && days.some((d) => d >= today)
-      && catchUpEligibility(s, template, { logged: loggedIds.has(s.id), today, caughtUp: caughtUp.has(s.id), pause: { leave, templates, illness: settings.illnessEpisodes, races, programStart: program?.startDate } }).ok;
+      && catchUpEligibility(s, template, { logged: loggedIds.has(s.id), today, caughtUp: caughtUp.has(s.id), pause: { leave, templates, illness: settings.illnessEpisodes, races, programStart: program?.startDate, merged } }).ok;
     const ingehaald = caughtUp.get(s.id);
     const catchNote = catchUpNoteFor(s) ?? (ingehaald && s.status === 'skipped' ? caughtUpNoteFor(ingehaald) : undefined);
     return (

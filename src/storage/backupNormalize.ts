@@ -18,7 +18,7 @@ import { sanitizeRoutePlan, sanitizeSoloPlan } from '../engine/routePlan';
 import { CURRENT_BACKUP_SCHEMA_VERSION, type NormalizedBackupData } from './backupTypes';
 import { BackupMessageError } from './backupMessage';
 import { isRecord } from '../utils/guards';
-import { type Counter, cleanList, isTemplate, isPlanned, cleanPlannedCatchUp, isLog, hasId, cleanSettings } from './backupClean';
+import { type Counter, cleanList, isTemplate, isPlanned, cleanPlannedCatchUp, cleanPlannedMerge, isLog, hasId, cleanSettings } from './backupClean';
 
 // A V1 backup's legacy objectives/milestoneProgress are migrated into
 // trainingGoals/goalMilestones/goalMilestoneProgress here — the exact same
@@ -66,7 +66,7 @@ interface RawSource {
 function buildNormalized({ createdAt, fileCreatedAt, sourceBackupSchemaVersion, raw, legacyGoals, hasCapability, hasV4Extras, hasV5Extras }: RawSource): NormalizedBackupData {
   const skipped: Counter = { n: 0 };
   const templates = cleanList<SessionTemplate>(raw.templates, isTemplate, skipped);
-  const plannedSessions = cleanList<PlannedSession>(raw.plannedSessions, isPlanned, skipped)?.map(cleanPlannedCatchUp).map(migratePlannedFixed).map(migratePlannedAmount);
+  const plannedSessions = cleanList<PlannedSession>(raw.plannedSessions, isPlanned, skipped)?.map(cleanPlannedCatchUp).map(cleanPlannedMerge).map(migratePlannedFixed).map(migratePlannedAmount);
   const sessionLogs = cleanList<SessionLog>(raw.sessionLogs, isLog, skipped)?.map(migrateLogManualMeasured).map(migrateLogSets).map(migrateLogSetTimes).map(migrateLogSetAsked).map(migrateLogSetSkill).map(migrateLogSetRow).map(migrateLogDetail).map(migrateLogTrim).map(migrateLogSourceSync).map(migrateLogGymProfile).map(migrateLogFileDuration).map(migrateLogForgeLog).map(migrateLogBestEffort).map(migrateLogRunDetail).map(migrateLogZone2Pieces).map(migrateLogHrTime).map(migrateLogHeightCheck).map(migrateLogRpeAssumed).map(migrateLogCountedSport).map(migrateLogCustomSport).map(migrateLogLinkedLater).map(migrateLogExerciseCorrections);
   const injuryNotes = cleanList<InjuryNote>(raw.injuryNotes, hasId, skipped)?.map(migrateInjuryNote);
   const capabilityEvidence = hasCapability ? cleanList<CapabilityEvidence>(raw.capabilityEvidence, hasId, skipped) : undefined;

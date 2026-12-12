@@ -12,6 +12,7 @@
 //
 // Puur: geen React, geen IndexedDB. Er wordt niets opgeslagen of herschreven.
 
+import { mergedGuestIds } from './sessionMerge';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
 import { addDays } from '../utils/dates';
 import type { IllnessEpisode } from '../models/illness';
@@ -79,7 +80,7 @@ export function isRemovedByPlan(trigger: string | undefined): boolean {
 // planning), zoals de reeks. Wat jij overgeslagen hebt, of liet vallen na het
 // missen, telt wel mee.
 export function leftOutOfCount(
-  plannedSessions: readonly (Pick<PlannedSession, 'id' | 'scheduledDate' | 'status' | 'catchUp'> & Partial<Pick<PlannedSession, 'templateId' | 'leave'>>)[],
+  plannedSessions: readonly (Pick<PlannedSession, 'id' | 'scheduledDate' | 'status' | 'catchUp'> & Partial<Pick<PlannedSession, 'templateId' | 'leave' | 'forgeAdd' | 'mergedInto'>>)[],
   planChangeLog: readonly PlanChangeProposal[],
   illnessEpisodes: IllnessEpisode[] | undefined,
   asOf: string,
@@ -105,10 +106,14 @@ export function leftOutOfCount(
   for (const s of plannedSessions) if (s.catchUp?.fromId && s.status !== 'skipped') movedOn.add(s.catchUp.fromId);
   // Ziek, weg en de afbouw: de ene regel voor de telling (engine/dayRules.ts, stap tellen).
   const rules = pauseRules({ leave: away.periods, illness: illnessEpisodes, races: away.races }, asOf);
+  // Een gemiste training die in een andere training van de week opging (I-382, engine/sessionMerge.ts): niet gemist en
+  // niet als extra training geteld, zodat de ring, de weekterugblik en de reeks niets dubbel tellen en niet breken.
+  const merged = mergedGuestIds(plannedSessions, away.loggedIds, asOf, away.openDraft);
   return (id) => {
     const s = byId.get(id);
     if (!s) return false;
     if (programStart && s.scheduledDate < programStart) return true;
+    if (merged.has(id)) return true;
     if (!away.loggedIds.has(s.id) && isPausedFor({ scheduledDate: s.scheduledDate, templateId: s.templateId ?? '' }, { templates: away.templates }, asOf, rules)) return true;
     // Wat een periode liet vallen (de rest van de lopen bij Licht, een krachttraining zonder dag): telt niet.
     if (s.status === 'skipped' && s.leave?.role === 'dropped') return true;

@@ -1,6 +1,7 @@
 // Regels voor belasting en spreiding: te zwaar, te licht, blessure aan de
 // benen, regelmaat van kracht en dezelfde spieren te dicht op elkaar.
 
+import { mergedGuestIds } from './sessionMerge';
 import type { SessionLog, SessionTemplate } from '../models/training';
 import { isSoreness } from './injuryKind';
 import { isIllnessDay } from './illness';
@@ -132,12 +133,15 @@ export function strengthAdvice(inputs: AdviceInputs, templateById: Map<string, S
   const loggedIds = new Set(inputs.logs.map((l) => l.plannedSessionId));
   // Kracht uit de afbouw van een race die er al was, telt niet als gemist (engine/raceWindow.ts).
   const races = raceDatesOf(inputs.plannedSessions, templateById);
+  const merged = mergedGuestIds(inputs.plannedSessions, loggedIds, inputs.asOf, inputs.openDraft);
   const window = inputs.plannedSessions.filter((s) => {
     const t = templateById.get(s.templateId);
     return t?.type === 'strength' && s.status !== 'skipped' && inProgram(s, inputs.program) && s.scheduledDate < inputs.asOf && daysBetween(s.scheduledDate, inputs.asOf) <= 14
       && !isIllnessDay(s.scheduledDate, inputs.illnessEpisodes, inputs.asOf) && !isTaperDay(s.scheduledDate, races, inputs.asOf)
       // Een krachttraining die nog loopt (een concept in Forge) is niet gemist en niet gedaan.
-      && !isDraftOpen(s, inputs.openDraft, inputs.asOf);
+      && !isDraftOpen(s, inputs.openDraft, inputs.asOf)
+      // Een samengevoegde gast is niet gemist en geen aparte training (I-382, engine/sessionMerge.ts).
+      && !merged.has(s.id);
   });
   const done = window.filter((s) => isDone(s, inputs.logs, loggedIds)).length;
   const missed = window.length - done;

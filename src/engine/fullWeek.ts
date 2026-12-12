@@ -18,6 +18,7 @@
 //
 // Puur: geen React, geen opslag.
 
+import { mergedGuestIds } from './sessionMerge';
 import type { Advice, AdviceOption } from './adviceShared';
 import type { LeavePeriod } from '../models/leave';
 import type { PlanChangeItem, PlanChangeProposal } from '../models/planChange';
@@ -115,6 +116,8 @@ export function weekLoss(input: FullWeekInput): WeekLoss[] {
   const pause = pauseRules({ leave: input.leave, illness: input.illnessEpisodes, races }, today);
   const away = (d: string, t?: SessionTemplate) => !pause.ok({ date: d, step: 'count', template: t });
   const inWeek = (d: string) => d >= monday && d <= sunday;
+  // Een samengevoegde gast is geen verlies: zijn zware lifts gingen mee in een andere training (I-382, engine/sessionMerge.ts).
+  const merged = mergedGuestIds(input.sessions, ctx.logged, today, input.openDraft);
   const usedDay = (d: string, except: string) => input.sessions.some((o) => o.id !== except && o.status !== 'skipped' && o.scheduledDate === d && ctx.trains(o))
     || input.logs.some((l) => l.completedDate === d && l.type !== 'recovery');
   for (const s of input.sessions) {
@@ -122,7 +125,7 @@ export function weekLoss(input: FullWeekInput): WeekLoss[] {
     if (!inWeek(s.scheduledDate) && !(from && inWeek(from))) continue;
     if (isBeforeStart(s, input.programStart)) continue;
     if (!ctx.trains(s) || s.amount?.change === 'left_out' || s.leave?.role === 'dropped' || input.removedByPlanIds?.has(s.id)) continue;
-    if (inWeek(s.scheduledDate) && s.scheduledDate < today && !away(s.scheduledDate, ctx.tpl(s)) && !ctx.done(s) && !isDraftOpen(s, input.openDraft, today)) out.push({ date: s.scheduledDate, name: nameOf(s), how: 'missed' });
+    if (inWeek(s.scheduledDate) && s.scheduledDate < today && !away(s.scheduledDate, ctx.tpl(s)) && !ctx.done(s) && !isDraftOpen(s, input.openDraft, today) && !merged.has(s.id)) out.push({ date: s.scheduledDate, name: nameOf(s), how: 'missed' });
     if (from && s.lock && s.status !== 'skipped' && inWeek(from) && from < today && s.scheduledDate > from && !away(from, ctx.tpl(s)) && !usedDay(from, s.id)) out.push({ date: from, name: nameOf(s), how: 'moved' });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));

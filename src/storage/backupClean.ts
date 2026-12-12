@@ -20,6 +20,7 @@ import { cleanNavigationSettings, migrateCardsAboveMission, migrateDirection, mi
 import { normalizeJourneyState } from '../engine/journey';
 import { normalizePackList } from '../engine/packList';
 import { validCatchUp } from '../engine/catchUp';
+import { validForgeAdd, validMergedInto } from '../engine/sessionMerge';
 import { BREAK_ASK_OPTIONS, LEFT_AFTER_OPTIONS } from '../engine/forgeSession';
 import { TIME_CAP_OPTIONS } from '../engine/forgeTimeCap';
 import { isRecord } from '../utils/guards';
@@ -46,6 +47,20 @@ export function cleanPlannedCatchUp(s: PlannedSession): PlannedSession {
   if (s.catchUp === undefined || validCatchUp(s.catchUp)) return s;
   const { catchUp: _drop, ...rest } = s;
   return rest;
+}
+
+// Samenvoegen en bijvullen (I-382, engine/sessionMerge.ts): een kapotte `forgeAdd` of `mergedInto` (onbekende soort,
+// geen rij waar het voor is, een toevoeging zonder sets, een lege verwijzing) valt weg; de rij blijft. Of de verwijzing
+// wederkerig klopt, toetst de afleiding (engine/sessionMerge.ts#mergeHostOf), niet de import: zo verdwijnt er geen
+// spoor als een back-up alleen een deel van de rijen heeft.
+export function cleanPlannedMerge(s: PlannedSession): PlannedSession {
+  const badAdd = 'forgeAdd' in s && !validForgeAdd(s.forgeAdd);
+  const badInto = 'mergedInto' in s && !validMergedInto(s.mergedInto);
+  if (!badAdd && !badInto) return s;
+  const out: Record<string, unknown> = { ...s };
+  if (badAdd) delete out.forgeAdd;
+  if (badInto) delete out.mergedInto;
+  return out as unknown as PlannedSession;
 }
 
 export interface Counter { n: number }

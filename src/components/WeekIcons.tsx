@@ -26,6 +26,8 @@ const STATUS: Record<DisplayStatus, { color: string; label: string }> = {
   away: { color: 'var(--color-ink-dim)', label: 'Vervallen' },
   open: { color: 'var(--color-status)', label: 'Loopt nog' },
   before: { color: 'var(--color-ink-dim)', label: 'Voor de start' },
+  // Opgegaan in een andere training van de week (I-382): status, dus ijsblauw. Geen fout en geen gemist.
+  merged: { color: 'var(--color-status)', label: 'Samengevoegd' },
 };
 
 export function WeekStatusIcon({ status }: { status: DisplayStatus }) {
@@ -42,6 +44,7 @@ export function WeekStatusIcon({ status }: { status: DisplayStatus }) {
         {status === 'rest' && <path d="M3 9.5c3 0 4.5 5 9 5s6-5 9-5" />}
         {status === 'away' && (<><circle cx="12" cy="12" r="8.5" opacity=".45" /><path d="M8.5 12h7" /></>)}
         {status === 'before' && (<><circle cx="12" cy="12" r="8.5" opacity=".45" strokeDasharray="2 3" /></>)}
+        {status === 'merged' && (<><circle cx="12" cy="12" r="8.5" /><path d="M8 8.5c0 3.5 4 3.5 4 7M16 8.5c0 3.5-4 3.5-4 7" /></>)}
         {status === 'open' && (<><circle cx="12" cy="12" r="8.5" opacity=".45" /><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" /><path d="M12 8v4l2.5 1.5" /></>)}
       </Svg>
       <span className="sr-only">{s.label}</span>

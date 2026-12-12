@@ -16,7 +16,11 @@ import { dayRules, type DayRules } from './dayRules';
 // 'before': een rij van voor de start van het programma (een restje van een eerdere planning). Geen pauze en geen
 // Vervallen: neutraal, nooit gemist, geen Inhalen, geen Niet gedaan. De weekterugblik laat hem weg, Week toont hem rustig
 // als "Voor de start" (I-57).
-export type DisplayStatus = 'completed' | 'today' | 'planned' | 'moved' | 'skipped' | 'missed' | 'rest' | 'away' | 'open' | 'before';
+// 'merged': een gemiste training die met Akkoord in een andere training van dezelfde week opging (I-382,
+// engine/sessionMerge.ts#mergedGuestIds, docs/beslissingen/2026-12-12-samenvoegen-basis.md). Niet gemist en niet als
+// extra training geteld; geen Niet gedaan?, geen Inhalen. Alleen met `merged` in de context: zonder die set leest een
+// gast zoals altijd (gemist als hij voorbij is), nooit op het veld alleen.
+export type DisplayStatus = 'completed' | 'today' | 'planned' | 'moved' | 'skipped' | 'missed' | 'rest' | 'away' | 'open' | 'before' | 'merged';
 
 export interface DisplaySessionState {
   status: DisplayStatus;
@@ -62,6 +66,9 @@ interface PauseBase {
   // De startdatum van het programma: een rij van daarvoor (een restje van een eerdere planning) telt nergens als gemist,
   // net als in de weekterugblik (engine/weekLogs.ts#leftOutOfCount, I-57).
   programStart?: string;
+  // De gasten waarvan de samenvoeging nu geldt (engine/sessionMerge.ts#mergedGuestIds). Afgeleid, nooit het veld
+  // `mergedInto` alleen: zonder deze set telt een gast zoals altijd.
+  merged?: ReadonlySet<string>;
 }
 // Wie de periodes meegeeft, geeft ook de sjablonen mee: zonder sportschool telt alleen wat de sportschool nodig heeft
 // als weg (docs/beslissingen/2026-11-15-week-telling-zonder-sportschool.md). Verplicht, zodat geen scherm stil een
@@ -105,10 +112,11 @@ export function pauseRules(pause: Pick<PauseBase, 'illness' | 'races'> & { leave
 }
 
 // Gemist: voorbij (vandaag telt nog niet, ook niet als de dag bijna om is), zonder log, niet overgeslagen, niet in
-// een pauze en niet lopend in Forge. Dezelfde afleiding als de stand 'missed' hieronder; Week telt er de kaart
-// "Je hebt n training gemist" mee (engine/weekList.ts#missedInWeek).
+// een pauze, niet lopend in Forge en niet samengevoegd (`pause.merged`). Dezelfde afleiding als de stand 'missed'
+// hieronder; Week telt er de kaart "Je hebt n training gemist" mee (engine/weekList.ts#missedInWeek).
 export function isMissedSession(session: PlannedSession, loggedIds: ReadonlySet<string | undefined>, today: string, pause?: PauseContext): boolean {
   if (loggedIds.has(session.id) || session.status === 'skipped' || session.scheduledDate >= today || isBeforeStart(session, pause?.programStart)) return false;
+  if (pause?.merged?.has(session.id)) return false;
   return !isDraftOpen(session, pause?.openDraft, today) && !isPausedFor(session, pause, today);
 }
 
@@ -119,6 +127,7 @@ export function deriveSessionStatus(session: PlannedSession, logs: SessionLog[],
   if (isRest) return { status: 'rest', wasMoved };
   if (session.status === 'skipped') return { status: 'skipped', wasMoved };
   if (isBeforeStart(session, pause?.programStart)) return { status: 'before', wasMoved: false };
+  if (pause?.merged?.has(session.id)) return { status: 'merged', wasMoved };
   if (session.scheduledDate === todayISO()) return { status: 'today', wasMoved };
   if (isDraftOpen(session, pause?.openDraft, todayISO())) return { status: 'open', wasMoved };
   if (session.scheduledDate < todayISO()) {
