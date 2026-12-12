@@ -1,14 +1,12 @@
 # Overdracht coördinator ASCEND
 
-## Start (12 december, ~18:30 Amsterdam, wissel)
+## Start (12 december, ~19:10 Amsterdam, coördinator session_01LnDpSjiaMhhkJ74TzfdibU)
 
-Eigenaar: "we gaan vlammen vandaag, tot 19:00"; Forge en hardlopen eerst; grens nu VIJF bouwers (eigenaar 12 dec); vragen niet aan hem voorleggen maar het advies kiezen en instelbaar maken. Hij vindt het te traag: de squashpoort is de bottleneck (kaart:vergelijk 17 minuten per ronde, elke squash maakt de volgende conflicterend). Alle lange taken met run_in_background, nooit nohup (container herstart). Scratchpad en worktrees gaan bij een wissel verloren.
-Live op main: I-389, I-390, I-393, I-384, I-386, I-385 (laatste squash f0b2308; backlog:bij gedaan maar commit van docs/backlog.md nog te doen, pushmelding I-385 nog te sturen, kostenlogboek I-384, I-386, I-385 nog schrijven).
-Klaar op tak, nog te squashen: I-394 loopbandkaartje vindbaar `claude/i394-loopbandkaartje-vindbaar` (UI, geen Warden; sessie session_01LnDpSj3AHiAj8rrtmkxYiU; docs/app-kaart moet op de tak vernieuwd worden met `npm run kaart` omdat kaart:vergelijk 3 verklaarde verschillen toont: De stappen en Voor de band in briefing-stairmaster).
-Klaar op tak, Warden nodig (opus), dan squash: I-382 stap 0 en 1 `claude/i382-basis` (session_01LnDpSmspnMXSKknptcYPTS; besluit 2026-12-12-samenvoegen-basis.md op de tak); I-383 apparaten `claude/i383-apparaten` (session_01LnDpSiMRcHfMUjy8azFfWW; let op: startgewicht in een nieuwe sportschool kan lager uitvallen voor wie al in twee sportscholen trainde; Warden moet dat toetsen; blad Eigen gewicht en laden niet in browser bekeken). Beide takken moeten origin/main mergen (I-386 en I-385 staan nu op main: conflicten in instellingen-foto.json (regenereer met `npx vitest run src/engine/settingsFoto.test.ts -u`), bronnen.json (houd beide regels), settingsDiff.test.ts (alle velden)).
-Daarna: I-382 stap 2 tot 5 en I-387 (ontwerp op `claude/i382-ontwerp`, Pathfinder-advies in het besluit), I-392 (raakt muscleBudget, nu vrij), I-388 pas als geen bouwers meer lopen, I-391 wacht op modelnummer band en nRF Connect-test van de eigenaar.
-Eigenaar-wensen: HRM-Pro Plus geen backlogpunt; Technogym-band en gym staan niet in de repo; hij wil snel; de bouwers starten parallel zodra twee punten niet in dezelfde bestanden zitten.
-Niet gecontroleerd: echte band, klembord op Android, naspelen met zijn back-up, I-385 bij een lopend blok.
+Eigenaar: snelheid, "vlammen tot 19:00"; Forge en hardlopen eerst; grens VIJF bouwers; advies kiezen in plaats van vragen. Squashpoort is de bottleneck (kaart:vergelijk ongeveer 16 minuten per ronde; elke squash maakt de volgende conflicterend, dus: main erin, README en bronnen.json regenereren met `npm run kennisindex`, snapshot met `npx vitest run src/engine/settingsFoto.test.ts -u`). Lange taken met run_in_background, nooit nohup. Scratchpad en worktrees gaan bij een wissel verloren.
+Live op main: I-389, I-390, I-393, I-384, I-386, I-385, I-382 stap 0 en 1 (9c2bb98), I-383 (d2d0026), I-394 (cbd5a55). Backlog bij, kostenlogboek bijgewerkt. Pushmelding voor I-382 stap 1, I-383, I-394 nog te sturen.
+Lopend: Sherpa I-382 stap 2 tot 5 (opus, tak claude/i382-uitvoering, session_01LnDpSjuRDvh51Fy3wn92up; neemt Warden-punten M1, M3, M4 mee); Sherpa I-392 volumeprofiel (opus, tak claude/i392-volumeprofiel, session_01LnDpSm5YCvPikuerQNohHc). Elke bouwer meldt zich hier; daarna Warden opus (engine), Lookout bij UI, dan squash.
+Daarna: I-387 (bijvullen, deelt tekortberekening met I-382, pas na I-382 stap 2), I-388 pas als geen bouwers meer lopen, I-391 wacht op modelnummer band en nRF Connect-test van de eigenaar. Mag-punten van Wardens staan als I-395 en I-396.
+Niet gecontroleerd: echte band, klembord op Android, naspelen met zijn back-up, blad Eigen gewicht en laden (I-383) in een browser, I-394 build en kaart op de allerlaatste main (wel groen op de vorige).
 
 ## Vaste regels
 Wacht op eigenaar (niet zelf doen): I-182 (telefoon en kabel). APK-installatie testen.
