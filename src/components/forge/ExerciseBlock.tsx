@@ -271,6 +271,10 @@ export const ExerciseBlock = memo(function ExerciseBlock({
           {calibrationLine && (
             <p className="mt-1.5 text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }} data-testid="forge-ijkset-regel">{calibrationLine}</p>
           )}
+          {ex.gymLine && (
+            // Een toestel in een andere sportschool (I-383, engine/gymDevice.ts): waar de schatting vandaan komt en de meetset.
+            <p className="mt-1.5 border-l-2 pl-2 text-xs leading-snug" style={{ borderColor: 'var(--color-status)', color: 'var(--color-ink-dim)' }} data-testid="forge-sportschool-regel">{ex.gymLine}</p>
+          )}
           {note && (
             <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-snug" style={{ color: 'var(--color-ink)' }}>
               <span className="mt-px shrink-0" style={{ color: 'var(--color-action)' }}><Icon name="notitie" size={14} /></span>
@@ -404,6 +408,8 @@ export const ExerciseBlock = memo(function ExerciseBlock({
                     <span role="cell" data-swipe-zone className="min-w-0 font-sans text-xs leading-tight tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
                       {own ? (
                         <span className="flex min-h-[44px] items-center text-sm">{isCalibrationRow(row) ? 'ijkset' : 'eigen set'}</span>
+                      ) : row.measure ? (
+                        <span className="flex min-h-[44px] items-center text-sm" data-testid="forge-meetset">meetset</span>
                       ) : showPrevious ? (
                         <span className="flex min-h-[44px] items-center">{prev ?? ''}</span>
                       ) : (

@@ -337,7 +337,8 @@ export function asksReserve(ex: WorkoutExercise, rowId: string, doubt = false, m
   if (!row || !row.done || row.target.timedSec !== undefined) return false;
   if (row.rir !== undefined && !row.rirAssumed) return false;
   const hard = !!row.target.failure || (row.target.rir ?? DEFAULT_RIR) <= 1;
-  if (hard) return true;
+  // De meetset (I-383): daarop rekent Forge de rest om, dus altijd vragen.
+  if (hard || row.measure) return true;
   // Zonder "Afvinken telt als het doel" telt alleen een eigen RIR op de topset voor de stap zwaarder bij precies de
   // bovenkant (strengthModel.ts#topReached): vraag dan ook bij de eerste werkset die de bovenkant haalt, anders komt
   // die stap stil niet meer.

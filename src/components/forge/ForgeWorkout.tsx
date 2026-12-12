@@ -56,7 +56,8 @@ import {
 } from '../../engine/forgeWorkout';
 import { profileFor } from '../../engine/strengthWeights';
 import { isLegHeavyTemplate } from '../../engine/scheduler';
-import { resolveStrengthSettings } from '../../engine/strengthSettings';
+import { normalizeStrengthSettings, resolveStrengthSettings, type StrengthSettings } from '../../engine/strengthSettings';
+import { withTimeout } from '../../utils/withTimeout';
 import type { Program } from '../../models/program';
 import { quietWeeks } from '../../engine/quietWeeks';
 import { closingRecoveries } from '../../engine/goalClosingState';
@@ -115,6 +116,7 @@ import { restNameAfter, useForgePager, useLater } from './useForgePager';
 import { restBeforeNewExercise } from '../../engine/forgeInput';
 import { RestBar } from './ForgeTimers';
 import { ForgeIntro } from './ForgeIntro';
+import { GymLine, GymSwitchSheet, MachineSetupSheet } from './GymDevice';
 import { LIGHT_WORKOUT_LINE, lightPlanOn, lightQuietWeek, restartWorkoutLine } from '../../engine/lightWeek';
 import { useForgeStop, useRestartStop } from './useRestartStop';
 import { RAMP_FULL_BUTTON, rampOn, rampWorkoutLine, withRampFull } from '../../engine/strengthRamp';
@@ -154,6 +156,9 @@ interface ForgeWorkoutProps {
 
 // Een sessie per keer: loopt er al een andere training, dan vraagt dit eerst wat je wilt
 // (docs/beslissingen/2026-10-29-forge-als-sessie.md). Zonder andere sessie is dit gewoon het scherm.
+// Hoe lang bewaren van een andere sportschool of toestelstand mag duren voor de training het zegt.
+const GYM_SAVE_MS = 8000;
+
 export function ForgeWorkout(props: ForgeWorkoutProps) {
   const { strengthExternal } = useAppData();
   const world = useSessionWorld();
@@ -451,6 +456,26 @@ function ForgeWorkoutInner({
     setBaseCtx(rest);
     if (canReplan) replan(easeOn, rest);
   });
+  // De sportschool in de training (I-383): zichtbaar bij meer dan één, Wisselen en Eigen gewicht en laden zolang er niets
+  // is afgevinkt. Eerst bewaren (met een tijdsgrens), dan rekent de training opnieuw met de nieuwe stand.
+  const [gymOpen, setGymOpen] = useState(false);
+  const [setupFor, setSetupFor] = useState<string | null>(null);
+  const [gymNote, setGymNote] = useState<string | undefined>();
+  const applyStrength = (next: StrengthSettings, fail: string) => {
+    setGymNote(undefined);
+    const canReplan = !started;
+    withTimeout(updateSettings({ strengthModel: next }), GYM_SAVE_MS, 'Opslaan')
+      .then(() => {
+        if (!canReplan) return;
+        const base = { ...baseCtx, settings: resolveStrengthSettings(next) };
+        setBaseCtx(base);
+        replan(easeOn, base);
+      })
+      .catch(() => setGymNote(fail));
+  };
+  const switchGym = (id: string) => applyStrength(normalizeStrengthSettings({ ...settings.strengthModel, activeProfileId: id }) ?? {}, 'Wisselen lukte niet. Probeer het opnieuw.');
+  const gymShown = !strengthExternal && strength.profiles.length > 1;
+  const gymLine = gymShown ? <GymLine name={strength.profile.name} {...(!started && !readOnly ? { onSwitch: () => setGymOpen(true) } : {})} {...(gymNote ? { note: gymNote } : {})} /> : null;
   const restartLight = !readOnly && baseCtx.light?.restart ? baseCtx.light : undefined;
   // Opbouw (I-385): "Deze week volle volume" markeert deze week en rekent opnieuw met al je sets, zolang niets is
   // afgevinkt; dezelfde weg als Stoppen met rustig terug.
@@ -847,7 +872,7 @@ function ForgeWorkoutInner({
         }, AFTER_SCREEN_MS);
       },
     } : undefined;
-  const intro = <ForgeIntro templateId={template.id} date={date} program={program} preview={preview} readOnly={readOnly} mountainNotice={mountainNotice} stepNotice={stepNotice} calibration={calibration} capLine={capLine} startLine={startLine} lightLine={restartLight ? restartWorkoutLine(restartLight.setsFactor) : !readOnly && baseCtx.light ? LIGHT_WORKOUT_LINE : undefined} restartStop={restartLight && !started && !preview ? restartStop : undefined} rampLine={rampLine} rampFull={rampLine && !started && !preview && strategyId ? { ...rampFull, label: RAMP_FULL_BUTTON } : undefined} legLine={legLine} legPanel={legPanel} />;
+  const intro = <ForgeIntro templateId={template.id} date={date} program={program} preview={preview} readOnly={readOnly} mountainNotice={mountainNotice} stepNotice={stepNotice} calibration={calibration} capLine={capLine} startLine={startLine} lightLine={restartLight ? restartWorkoutLine(restartLight.setsFactor) : !readOnly && baseCtx.light ? LIGHT_WORKOUT_LINE : undefined} restartStop={restartLight && !started && !preview ? restartStop : undefined} rampLine={rampLine} rampFull={rampLine && !started && !preview && strategyId ? { ...rampFull, label: RAMP_FULL_BUTTON } : undefined} legLine={legLine} legPanel={legPanel} gymLine={gymLine} />;
   // Het startadvies staat één keer per soort (stang of vrij gewicht), bij de eerste oefening die het nodig heeft: minder tekst.
   const adviceSlots = new Set<string>();
   const adviceSeen = new Set<string>();
@@ -997,6 +1022,7 @@ function ForgeWorkoutInner({
         chooseClean={chooseClean}
         removeAddedExercise={removeAddedExercise}
         removeExtra={removeExtra}
+        {...(!started && !readOnly ? { machineSetup: (slot: string) => setSetupFor(workout.find((e) => e.slot === slot)?.exerciseId ?? null) } : {})}
         planSlots={allSlots}
         undoStepSwap={undoStepSwap}
         saveStrength={saveStrength}
@@ -1018,6 +1044,8 @@ function ForgeWorkoutInner({
         return ex && view ? <BodyLoadSheet name={ex.name} view={view} onAdjust={() => setWeightOpen(true)} onClose={() => setBodyLoadSlot(null)} /> : null;
       })()}
       {weightOpen && <WeightSheet onClose={() => setWeightOpen(false)} />}
+      {gymOpen && <GymSwitchSheet profiles={strength.profiles} activeId={strength.profile.id} onPick={switchGym} onClose={() => setGymOpen(false)} />}
+      {setupFor && <MachineSetupSheet exerciseId={setupFor} onSave={(next) => applyStrength(next, 'Opslaan lukte niet. Probeer het opnieuw.')} onClose={() => setSetupFor(null)} />}
       {addingExtra && <AddExtraSheet inWorkout={takenIds(workout, sessionExtras)} onPick={addExtra} onClose={() => setAddingExtra(false)} />}
     </Portal>
   );

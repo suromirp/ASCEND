@@ -6126,6 +6126,23 @@
    ],
    "kern": "Uitslag van de bouw van I-384: Forge stelt ook zwaarder voor, met de controles, de Lookout-doorloop en wat niet gecontroleerd is.",
    "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-12-apparaten-per-sportschool.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Een apparaat is een oefening in een sportschool; een toestel rekent alleen met de actieve sportschool, zonder trainingen daar een zichtbare startschatting uit de andere min een veilige marge (advies 10 procent) met een meetset, daarna Zwaarder of Lichter; verhouding per toestel uit de logs, nooit opgeslagen; eigen gewicht en laadwijze alleen vooruit; sportschool zichtbaar en te wisselen bovenaan de training.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-10-26-gewichten-per-toestel.md"
+   ]
+  },
+  "docs/onderzoek/i383-uitslag.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Uitslag van de bouw van I-383: apparaten per sportschool, met de controles, de Lookout-doorloop en wat niet gecontroleerd is.",
+   "stand": "achtergrond"
   }
  }
 }

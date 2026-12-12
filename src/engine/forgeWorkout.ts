@@ -17,6 +17,7 @@
 // - which exercises can stand in for another one (same muscles, same gym);
 // - what is stored: only ticked rows, as SetLog with kind, kg, reps and RIR.
 
+import { gymView, gymViewLine } from './gymDevice';
 import { EXERCISES, exerciseById } from '../data/exercises';
 import { FAMILY_ONLY } from '../data/exerciseFamilies';
 import type { Exercise, MovementPattern, MuscleGroup, Resistance } from '../models/exercise';
@@ -115,6 +116,10 @@ export interface WorkoutRow {
   // Een geplande opwarmset op een patroon dat in deze training al warm is (engine/warmupLater.ts): gedempt, met de
   // zin bij de oefening (`WorkoutExercise.warmFrom`). Laten liggen telt niet als gemist. Alleen in het concept.
   warmAlready?: boolean;
+  // De meetset (I-383): de eerste werkset op een toestel zonder trainingen in deze sportschool, of na een nieuwe
+  // laadwijze. Hoeveel over? komt altijd; daarna rekent Forge om (forgeHeavier.ts, forgeAdjust.ts). Niet "ijkset":
+  // dat is de extra set eens per vier weken (engine/calibration.ts). Alleen in het concept, nooit in een log.
+  measure?: true;
 }
 
 export interface WorkoutExercise {
@@ -144,6 +149,9 @@ export interface WorkoutExercise {
   // De oefening ervoor die dit patroon al warm maakte (engine/warmupLater.ts): de opwarmset staat gedempt met
   // de zin "Je benen zijn warm van de ...". Afwezig: gewone opwarmset of geen.
   warmFrom?: string;
+  // Waar het voorschrift van een toestel vandaan komt als dat niet de actieve sportschool alleen is: een startschatting
+  // uit een andere sportschool of omgerekend werk, en de meetset (engine/gymDevice.ts#gymViewLine). Zichtbaar bij de oefening.
+  gymLine?: string;
   // De plek van die oefening in de training. Gedempt en met de zin alleen zolang die plek nog die oefening heeft
   // en er minstens één set van is afgevinkt (engine/warmupLater.ts#warmNow).
   warmFromSlot?: string;
@@ -417,8 +425,13 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
   // A program from MacroFactor gives every set its own range and RIR.
   const targets = slot.setTargets && slot.setTargets.length > 0 ? slot.setTargets.slice(0, 10) : undefined;
   const setCount = targets ? targets.length : Math.max(1, Math.min(10, slot.sets || 1));
-  const history = state.histories.get(found.key);
-  const last = lastSession(history, ctx.date);
+  // Een toestel rekent per sportschool (I-383, engine/gymDevice.ts): het voorschrift leest `history`, Vorige en het
+  // aantal trainingen lezen alleen de eigen sportschool (`ownHistory`). Zonder iets van sportscholen is het hetzelfde.
+  const allHistory = state.histories.get(found.key);
+  const gym = allHistory ? gymView({ exercise, sessions: allHistory.sessions, date: ctx.date, settings: ctx.settings }) : undefined;
+  const history = allHistory && gym ? { ...allHistory, sessions: gym.sessions } : allHistory;
+  const ownHistory = allHistory && gym ? { ...allHistory, sessions: gym.own } : allHistory;
+  const last = lastSession(ownHistory, ctx.date);
   const baseRir = slot.rpe !== undefined ? Math.max(0, Math.min(5, 10 - slot.rpe)) : DEFAULT_RIR;
 
   // Een houding, of een stap van een ladder waar je met Stap lichter of Stap zwaarder naartoe tikte (en Stappen bij
@@ -435,7 +448,7 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
       known: true,
       rows: ctx.light ? lightRows(made.rows, ctx.light) : made.rows,
       ...(last ? { previous: last.sets } : {}),
-      trainings: history?.sessions.filter((s) => s.date < ctx.date).length ?? 0,
+      trainings: ownHistory?.sessions.filter((s) => s.date < ctx.date).length ?? 0,
       restSec: restFor(exerciseId, exercise, made.hold ? undefined : made.rows[0]?.target.repsHigh, ctx.settings.restSeconds, ctx.settings.restLength),
       timed: false,
       ...(made.hold ? { hold: true } : {}),
@@ -473,7 +486,8 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
       ...(lastStrengthDate ? { lastStrengthDate } : {}),
       ...(reentryForgeLighter(ctx.reentryWeeks, ctx.date, lastStrengthDate) ? { reentry: true } : {}),
       bodyKg: ctx.bodyKg,
-      settings: ctx.settings,
+      // Een startschatting uit een andere sportschool zet geen stap omhoog op een training van daar.
+      settings: gym?.start ? { ...ctx.settings, reckon: false } : ctx.settings,
       ...(tired && state.tiredNow ? { tired: state.tiredNow } : {}),
       warm: warmKind,
       ...(plan ? { plan } : {}),
@@ -598,6 +612,13 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
       }
     }
   }
+  // De meetset (I-383): de eerste werkset, na een startschatting of een nieuwe laadwijze. Alleen met een voorschrift:
+  // zonder model is er geen schatting om te noemen of om te rekenen.
+  const gymLine = gym && rx ? gymViewLine(gym) : undefined;
+  if (gym?.measure && rx) {
+    const fi = rows.findIndex((r) => r.kind === 'work');
+    if (fi >= 0) rows[fi] = { ...rows[fi], measure: true };
+  }
   // Lichte week (fase 5): na het voorschrift en de vermoeidheid, voor alles wat telt wat er gedaan wordt. Het gewicht
   // blijft; minder werksets en twee herhalingen meer over (engine/lightWeek.ts#lightRows).
   if (ctx.light) rows = lightRows(rows, ctx.light);
@@ -669,7 +690,8 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
     ...(reason ? { reason } : {}),
     ...(rx?.notice ? { notice: rx.notice } : {}),
     ...(last ? { previous: last.sets } : {}),
-    trainings: history?.sessions.filter((s) => s.date < ctx.date).length ?? 0,
+    trainings: ownHistory?.sessions.filter((s) => s.date < ctx.date).length ?? 0,
+    ...(gymLine ? { gymLine } : {}),
     restSec: ctx.settings.restSeconds[exerciseId] ?? programRest ?? restFor(exerciseId, exercise, repsHigh, ctx.settings.restSeconds, ctx.settings.restLength),
     timed: false,
     ...(dumbbellTotal ? { dumbbellTotal } : {}),
@@ -1122,10 +1144,17 @@ export function usesPlates(exercise: Exercise | undefined): boolean {
 }
 
 // The plates per side for one weight, from scratch.
+// Het gewicht aan één kant: zonder stang, en bij een machine met schijven zonder het eigen gewicht, en per kant als het
+// getal al van één kant is (GymProfile.exerciseMachine, docs/beslissingen/2026-12-12-apparaten-per-sportschool.md).
+function sideKg(totalKg: number, barKg: number, exercise: Exercise | undefined, profile: GymProfile): number {
+  const setup = exercise?.resistance === 'machine_plates' ? profile.exerciseMachine?.[exercise.id]?.at(-1) : undefined;
+  return (totalKg - barKg - (setup?.baseKg ?? 0)) / (setup?.loading === 'per_side' ? 1 : 2);
+}
+
 export function plateLoad(totalKg: number, exercise: Exercise | undefined, profile: GymProfile, barKg?: number): PlateLoad | undefined {
   if (!usesPlates(exercise) || !(totalKg > 0)) return undefined;
   const bar = exercise?.resistance === 'barbell' ? (barKg ?? barFor(profile, totalKg)) : 0;
-  const side = (totalKg - bar) / 2;
+  const side = sideKg(totalKg, bar, exercise, profile);
   if (side < -1e-9) return { barKg: bar, perSide: [], shortKg: 0 };
   // The heaviest weight not above the side that the plates can make.
   const made = closestPlates(side, profile.platesKg);
@@ -1151,7 +1180,7 @@ export function nextLoad(previous: PlateLoad | undefined, totalKg: number, exerc
   const fresh = plateLoad(totalKg, exercise, profile, previous?.barKg);
   if (!fresh) return undefined;
   if (!previous || fresh.shortKg > 0) return { ...fresh, add: fresh.perSide, remove: previous ? previous.perSide : [] };
-  const side = (totalKg - fresh.barKg) / 2;
+  const side = sideKg(totalKg, fresh.barKg, exercise, profile);
   let best: { keep: number; add: number[]; moves: number; count: number } | undefined;
   for (let keep = previous.perSide.length; keep >= 0; keep--) {
     const kept = previous.perSide.slice(0, keep);

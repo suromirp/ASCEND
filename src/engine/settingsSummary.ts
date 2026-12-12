@@ -652,6 +652,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: forge.warmupMuted, sub: forge.warmupScope === 'exercise' ? 'Niets te dempen bij Per oefening' : 'Gedempt, met één zin waarom' };
     case 'forge-bereik':
       return { checked: forge.widenRange, sub: 'Bij toestellen met grote stappen' };
+    case 'forge-marge':
+      return { value: choiceShort('sportschoolMarge', forge.gymMarginPct as 0 | 5 | 10 | 15 | 20) };
     case 'forge-schatting':
       return { value: choiceShort('schatting', forge.estimateUpTo) };
     case 'forge-rust':

@@ -10,6 +10,9 @@ Wat er in je sportschool ligt. Forge stelt alleen gewichten voor die kunnen.
 Sportschool
 [knop: Uitleg: Sportschool]
 Mijn sportschool
+[knop: Marge in een andere sportschool, 10 procent]
+Marge in een andere sportschool
+10 procent
 [knop: Veiligheidsarmen]
 Veiligheidsarmen
 [knop: Uitleg: Veiligheidsarmen]

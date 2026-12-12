@@ -304,6 +304,40 @@ export interface GymProfile {
   warmupGear?: WarmupGear[];
   // Per plek van de warming-up de oefening die je met Ruilen koos (plek-id naar oefening-id).
   warmupPicks?: Record<string, string>;
+  // Eigen gewicht en laadwijze van een toestel met schijven in deze sportschool (oefening-id), alleen vooruit: elke
+  // wijziging is een nieuwe regel met een datum, een log leest de regel van zijn dag (engine/gymDevice.ts,
+  // docs/beslissingen/2026-12-12-apparaten-per-sportschool.md). Afwezig: totaal, zonder eigen gewicht.
+  exerciseMachine?: Record<string, MachineSetup[]>;
+}
+
+// Hoe een toestel met schijven geladen wordt, vanaf `since`. `baseKg`: het eigen gewicht of startgewicht dat in het
+// getal zit (per kant: van één kant). `loading`: het getal is het totaal, of het gewicht van één kant.
+export type MachineLoading = 'total' | 'per_side';
+export interface MachineSetup {
+  since: string;
+  baseKg?: number;
+  loading?: MachineLoading;
+}
+
+// De keuzes van "Veilige marge in een andere sportschool" (I-383), in procent; het advies is 10.
+export const GYM_MARGINS = [0, 5, 10, 15, 20] as const;
+export const GYM_MARGIN_ADVICE = 10;
+
+export const MACHINE_SETUP_LIMITS = { maxBaseKg: 200, maxEntries: 12 };
+
+// Een lijst regels die opgeslagen mag worden: geldige datum, eigen gewicht binnen de grens, oplopend op datum,
+// één regel per dag (de laatste telt), hoogstens de nieuwste twaalf. Undefined als er niets bruikbaars staat.
+export function cleanMachineSetups(raw: unknown): MachineSetup[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const byDay = new Map<string, MachineSetup>();
+  for (const r of raw) {
+    if (!isRecord(r) || typeof r.since !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(r.since)) continue;
+    const baseKg = isNum(r.baseKg) && r.baseKg > 0 && r.baseKg <= MACHINE_SETUP_LIMITS.maxBaseKg ? Math.round(r.baseKg * 100) / 100 : undefined;
+    const loading = r.loading === 'per_side' ? 'per_side' : r.loading === 'total' ? 'total' : undefined;
+    byDay.set(r.since, { since: r.since, ...(baseKg !== undefined ? { baseKg } : {}), ...(loading ? { loading } : {}) });
+  }
+  const list = [...byDay.values()].sort((a, b) => a.since.localeCompare(b.since)).slice(-MACHINE_SETUP_LIMITS.maxEntries);
+  return list.length > 0 ? list : undefined;
 }
 
 export interface StrengthSettings {
@@ -320,6 +354,9 @@ export interface StrengthSettings {
   widenRange?: boolean;
   // Up to how many reps to failure a set counts for the estimate (12, 15 or 20).
   estimateUpTo?: number;
+  // Veilige marge in een andere sportschool (I-383): een toestel zonder trainingen hier krijgt een startschatting
+  // uit de andere sportschool, zoveel procent lichter (engine/gymDevice.ts). 0, 5, 10, 15 of 20; absent: 10.
+  gymMarginPct?: number;
   activeProfileId?: string;
   profiles?: GymProfile[];
   // The workout screen (components/forge/ForgeWorkout.tsx). The rest timer
@@ -573,6 +610,7 @@ export interface ResolvedStrengthSettings {
   checkFrom: string;
   adjustLive: boolean;
   adjustHeavier: boolean;
+  gymMarginPct: number;
   reckon: boolean;
   learnStands: boolean;
   assumedCounts: boolean;
@@ -716,6 +754,15 @@ export function normalizeProfile(raw: unknown): GymProfile | undefined {
       .slice(0, 100);
     if (entries.length > 0) exerciseAddOnKg = Object.fromEntries(entries);
   }
+  let exerciseMachine: Record<string, MachineSetup[]> | undefined;
+  if (isRecord(raw.exerciseMachine)) {
+    const entries = Object.entries(raw.exerciseMachine)
+      .filter(([id]) => id.length > 0 && id.length <= 60)
+      .map(([id, list]): [string, MachineSetup[] | undefined] => [id, cleanMachineSetups(list)])
+      .filter((e): e is [string, MachineSetup[]] => !!e[1])
+      .slice(0, 100);
+    if (entries.length > 0) exerciseMachine = Object.fromEntries(entries);
+  }
   return {
     id: raw.id,
     name: typeof raw.name === 'string' && raw.name.trim() !== '' ? raw.name.trim().slice(0, 40) : DEFAULT_PROFILE.name,
@@ -731,6 +778,7 @@ export function normalizeProfile(raw: unknown): GymProfile | undefined {
     ...(exerciseAddOnKg ? { exerciseAddOnKg } : {}),
     ...(raw.spotterRack === true ? { spotterRack: true } : {}),
     ...cleanWarmupFields(raw),
+    ...(exerciseMachine ? { exerciseMachine } : {}),
   };
 }
 
@@ -1059,6 +1107,7 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   if (fatigue) out.fatigue = fatigue;
   if (typeof raw.adjustLive === 'boolean') out.adjustLive = raw.adjustLive;
   if (typeof raw.adjustHeavier === 'boolean') out.adjustHeavier = raw.adjustHeavier;
+  if (typeof raw.gymMarginPct === 'number' && (GYM_MARGINS as readonly number[]).includes(raw.gymMarginPct)) out.gymMarginPct = raw.gymMarginPct;
   if (typeof raw.reckon === 'boolean') out.reckon = raw.reckon;
   if (typeof raw.learnStands === 'boolean') out.learnStands = raw.learnStands;
   if (typeof raw.assumedCounts === 'boolean') out.assumedCounts = raw.assumedCounts;
@@ -1184,6 +1233,7 @@ export function resolveStrengthSettings(raw: StrengthSettings | undefined | null
     checkFrom: s.checkFrom ?? DEFAULT_CHECK_FROM,
     adjustLive: s.adjustLive ?? true,
     adjustHeavier: s.adjustHeavier ?? true,
+    gymMarginPct: s.gymMarginPct ?? GYM_MARGIN_ADVICE,
     reckon: s.reckon ?? true,
     learnStands: s.learnStands ?? true,
     assumedCounts: s.assumedCounts ?? true,

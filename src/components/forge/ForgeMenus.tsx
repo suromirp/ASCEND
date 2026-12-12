@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { resolveExerciseArt, showsExerciseArt } from '../../engine/exerciseArtSettings';
 import { exerciseOf, swapGroups, type WorkoutExercise } from '../../engine/forgeWorkout';
 import { hasStack } from '../../engine/machineWeights';
+import { hasMachineSetup, machineSetupSub } from '../../engine/gymDevice';
 import { standCount } from '../../engine/toestelStanden';
 import { swapReason, swapWindow } from '../../engine/mountainMuscles';
 import { SPOTTER_EXPLAIN, SPOTTER_HOW, SPOTTER_SIGN } from '../../engine/spotter';
@@ -80,7 +81,7 @@ export function RowMenuSheet({ words, ex, rowId, onTake, onCopy, onRemove, onCle
 // Het blad Oefening (docs/beslissingen/2026-11-02-forge-herinrichting.md): bovenaan Waarom zo, dan vier
 // groepen onder elkaar. Wat eerst als snelknop onder de naam stond (Ruilen, Opwarmset, Notitie) en de kolom
 // Alles staan hier, elk één keer.
-export function ExerciseMenuSheet({ ex, workout, effSlots, readOnly, preview, templateId, settings, strength, onSwapBack, onPickSwap, onNote, onArt, onFill, onAddOn, onRemoveAdded, onRemoveExtra, onUndoStep, onAddSet, onTickAll, onRemoveLast, onRestSeconds, onStartRest, onClose }: {
+export function ExerciseMenuSheet({ ex, workout, effSlots, readOnly, preview, templateId, settings, strength, onSwapBack, onPickSwap, onNote, onArt, onFill, onAddOn, onMachineSetup, onRemoveAdded, onRemoveExtra, onUndoStep, onAddSet, onTickAll, onRemoveLast, onRestSeconds, onStartRest, onClose }: {
   ex: WorkoutExercise;
   // De hele training: of een gedempte opwarmset mag blijven liggen hangt af van wat er al is afgevinkt.
   workout: readonly WorkoutExercise[];
@@ -96,6 +97,8 @@ export function ExerciseMenuSheet({ ex, workout, effSlots, readOnly, preview, te
   onArt: () => void;
   onFill: () => void;
   onAddOn: () => void;
+  // Eigen gewicht en laden van een toestel met schijven (I-383); afwezig zodra er iets is afgevinkt.
+  onMachineSetup?: () => void;
   onRemoveAdded: () => void;
   // Een oefening die je vandaag erbij zette weer weghalen, zolang er geen set van is afgevinkt.
   onRemoveExtra?: () => void;
@@ -188,6 +191,11 @@ export function ExerciseMenuSheet({ ex, workout, effSlots, readOnly, preview, te
               <SheetGroup title="Toestel">
                 <MenuRow icon="plus" title="Standen van dit toestel" sub={standCount(strength.profile, exercise) > 0 ? `${standCount(strength.profile, exercise)} ${standCount(strength.profile, exercise) === 1 ? 'stand' : 'standen'} in ${strength.profile.name}.` : 'Nog geen standen. Tik een gewicht in en Forge onthoudt het.'} onClick={() => { close(); onFill(); }} />
                 <MenuRow icon="plus" title="Tussengewicht van dit toestel" sub={addOnMenuSub(strength.profile, exercise)} onClick={() => { close(); onAddOn(); }} />
+              </SheetGroup>
+            )}
+            {!readOnly && !preview && onMachineSetup && hasMachineSetup(exercise) && (
+              <SheetGroup title="Toestel">
+                <MenuRow icon="plus" title="Eigen gewicht en laden" sub={machineSetupSub(strength.profile, exercise!.id)} onClick={() => { close(); onMachineSetup(); }} />
               </SheetGroup>
             )}
             {/* De tips staan in Uitleg en tekening; alleen zonder dat blad staan ze hier. */}

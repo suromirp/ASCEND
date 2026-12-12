@@ -11,7 +11,7 @@ import { CalibrationNotice } from './CalibrationNotice';
 import { TextButton } from '../TextButton';
 import { StepProposalNotice } from './StepProposalNotice';
 
-export function ForgeIntro({ templateId, date, program, preview, readOnly, mountainNotice, stepNotice, calibration, capLine, startLine, lightLine, restartStop, rampLine, rampFull, legLine, legPanel }: {
+export function ForgeIntro({ templateId, date, program, preview, readOnly, mountainNotice, stepNotice, calibration, capLine, startLine, lightLine, restartStop, rampLine, rampFull, legLine, legPanel, gymLine }: {
   templateId: string;
   date: string;
   program?: Program | null;
@@ -32,10 +32,13 @@ export function ForgeIntro({ templateId, date, program, preview, readOnly, mount
   rampFull?: { busy: boolean; note?: string | undefined; stop: () => Promise<void>; label: string };
   legLine: string | undefined;
   legPanel: ReactNode;
+  // De actieve sportschool met Wisselen (I-383, GymDevice.tsx#GymLine), bovenaan.
+  gymLine?: ReactNode;
 }) {
-  if (!(lightLine || rampLine || legLine || readOnly || capLine || startLine || mountainNotice || stepNotice || calibration)) return null;
+  if (!(gymLine || lightLine || rampLine || legLine || readOnly || capLine || startLine || mountainNotice || stepNotice || calibration)) return null;
   return (
     <div className="flex flex-col gap-1 px-4 pt-3">
+      {gymLine}
       {mountainNotice && <MountainMuscleNotice onlyFor={templateId} className="mb-2" />}
       {stepNotice && <StepProposalNotice templateId={templateId} date={date} />}
       {calibration && <CalibrationNotice {...calibration} />}

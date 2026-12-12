@@ -252,8 +252,14 @@ function blockWeights(exercise: Exercise | undefined, profile: GymProfile, ctx: 
       const bar = barFor(profile, ctx.lastExternalKg);
       return [bar, ...plateSums(profile.platesKg).map((s) => r2(bar + 2 * s))];
     }
-    case 'machine_plates':
-      return plateSums(profile.platesKg).map((s) => r2(2 * s));
+    case 'machine_plates': {
+      // Met een eigen gewicht en laadwijze (I-383, alleen vooruit; de regel van nu): het eigen gewicht plus de
+      // schijven, per kant van één kant (docs/beslissingen/2026-12-12-apparaten-per-sportschool.md).
+      const setup = exercise ? profile.exerciseMachine?.[exercise.id]?.at(-1) : undefined;
+      const base = setup?.baseKg ?? 0;
+      const sides = setup?.loading === 'per_side' ? 1 : 2;
+      return [...(base > 0 ? [base] : []), ...plateSums(profile.platesKg).map((s) => r2(base + sides * s))];
+    }
     case 'dumbbell': {
       return dumbbellWeights(profile.dumbbells);
     }
