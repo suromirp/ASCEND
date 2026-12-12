@@ -72,6 +72,13 @@ Minder sets na een pauze
 Na hoeveel dagen
 [knop: Uitleg: Na hoeveel dagen]
 4 weken
+[knop: Rustig opbouwen bij een nieuw blok]
+Rustig opbouwen bij een nieuw blok
+[knop: Uitleg: Rustig opbouwen bij een nieuw blok]
+[knop: Hoeveel erbij per week, 20 procent]
+Hoeveel erbij per week
+[knop: Uitleg: Hoeveel erbij per week]
+20 procent
 [knop: Minder nadruk bij veel lopen]
 Minder nadruk bij veel lopen
 [knop: Uitleg: Minder nadruk bij veel lopen]

@@ -1,0 +1,169 @@
+// ASCEND: de opbouw van een nieuw Krachtblok (I-385, besluit docs/beslissingen/2026-12-12-opbouw-krachtblok.md).
+// Het blok wordt bij Akkoord vastgelegd met het volle volume; zonder opbouw is week 1 meteen de eindstand. Met opbouw
+// begint week 1 bij je echte volume (de mediaan van de laatste vier weken met logs, muscleBudget.ts#currentLevel) en
+// stijgt het doel per spier per week hooguit het ingestelde percentage of 1 set, gerekend op wat je de week ervoor echt
+// deed. Het minimum van 4 per spier geldt tijdens de opbouw niet. De opbouw hoort bij het Akkoord op het blok
+// (`forgePlan[blok].ramp`); "Deze week volle volume" markeert één week (`rampFull`).
+//
+// Twee lezers, één rekenregel (`rampWeek`):
+// - het doel per spier (muscleWeekTargets.ts, via forgeSlim.ts#weekAimTargets): Forge slim en Week per spier;
+// - Forge bij Vast en Slim: per oefening het deel van de werksets (`rampSlotFactor`), langs dezelfde weg als de lichte
+//   week (lightWeek.ts#lightRows, zonder reserve erbij).
+// Puur: geen React, geen opslag, geen klok.
+
+import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
+import type { ExercisePrescription, SessionLog } from '../models/training';
+import { addDays, mondayOfWeek } from '../utils/dates';
+import { currentLevel, slotValue, type Budget } from './muscleBudget';
+import { muscleVolumeByWeek, type WeekVolume } from './muscleVolume';
+import { lightSlot, lightWeekOn } from './lightWeek';
+import { prescribedSets } from './prescribedSets';
+import { resolveStrengthSettings, type ForgePlanEntry, type RampEntry, type StrengthSettings } from './strengthSettings';
+
+const EPS = 1e-9;
+// Langer dan een jaar rekent de opbouw niet door; dan is hij allang klaar of het blok voorbij.
+const MAX_WEEKS = 52;
+
+const mapBudget = (f: (m: MuscleGroup) => number): Budget => Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, f(m)])) as Budget;
+const round2 = (n: number): number => Math.round(n * 100) / 100;
+const musclesOf = (entry: RampEntry): MuscleGroup[] => MUSCLE_GROUPS.filter((m) => (entry.full[m] ?? 0) > 0);
+
+// Eén week verder: hooguit `step` (0,1 tot 0,2) of 1 set erbij, naar beneden afgerond op hele sets, zodat de stap nooit
+// groter is dan gevraagd (5,4 plus 20 procent is 6, geen 7).
+export function rampGrow(level: number, step: number): number {
+  const now = Math.max(0, level);
+  return Math.floor(now + Math.max(1, now * step) + EPS);
+}
+
+// De opbouw bij Akkoord: vanaf de maandag van vandaag, je echte volume en het volle volume van de trainingen van het blok
+// (`full`, muscleBudget.ts#weekValue). Zit elke spier al op of boven het volle volume, dan is er geen opbouw.
+export function rampEntryFor(args: { weeks: readonly WeekVolume[]; today: string; full: Budget; at: string }): RampEntry | undefined {
+  const level = currentLevel(args.weeks, args.today);
+  const muscles = MUSCLE_GROUPS.filter((m) => args.full[m] > EPS);
+  if (muscles.length === 0 || muscles.every((m) => level[m] >= args.full[m] - EPS)) return undefined;
+  const start: Partial<Record<MuscleGroup, number>> = {};
+  const full: Partial<Record<MuscleGroup, number>> = {};
+  for (const m of muscles) {
+    start[m] = round2(level[m]);
+    full[m] = round2(args.full[m]);
+  }
+  return { from: mondayOfWeek(args.today), start, full, at: args.at };
+}
+
+export interface RampWeek {
+  // Week 1 is de week van `from`.
+  week: number;
+  // Het doel per spier deze week, alleen voor de spieren van het blok; de andere staan op 0 en tellen niet (`ratio` 1).
+  targets: Budget;
+  // Deze week gedeeld door het volle volume, hoogstens 1. Een spier buiten het blok: 1.
+  ratio: Budget;
+}
+
+// Het doel per spier in de week van `date`. Week 1: het echte volume (hoogstens het volle). Elke week daarna: een stap
+// op wat je de week ervoor echt deed, nooit lager dan de week ervoor en nooit boven het volle volume. Een week zonder
+// krachtlog houdt het doel. Klaar (elke spier op het volle volume) of voor het begin: undefined.
+export function rampWeek(args: { entry: RampEntry; weeks: readonly WeekVolume[]; date: string; step: number }): RampWeek | undefined {
+  const { entry, step } = args;
+  const monday = mondayOfWeek(args.date);
+  if (monday < entry.from) return undefined;
+  const muscles = musclesOf(entry);
+  if (muscles.length === 0) return undefined;
+  const byWeek = new Map(args.weeks.map((w) => [w.weekStart, w]));
+  const full = (m: MuscleGroup) => entry.full[m] ?? 0;
+  let target = new Map(muscles.map((m) => [m, Math.min(full(m), Math.max(0, entry.start[m] ?? 0))]));
+  let week = 1;
+  for (let at = entry.from; at < monday; at = addDays(at, 7)) {
+    if (week >= MAX_WEEKS) return undefined;
+    const done = byWeek.get(at);
+    if (done) {
+      const prev = target;
+      target = new Map(muscles.map((m) => [m, Math.min(full(m), Math.max(prev.get(m) ?? 0, rampGrow(done.sets[m] ?? 0, step)))]));
+    }
+    week++;
+  }
+  if (muscles.every((m) => (target.get(m) ?? 0) >= full(m) - EPS)) return undefined;
+  return {
+    week,
+    targets: mapBudget((m) => target.get(m) ?? 0),
+    ratio: mapBudget((m) => (target.has(m) ? Math.min(1, (target.get(m) ?? 0) / full(m)) : 1)),
+  };
+}
+
+// Voor het overzicht van de wizard: welk deel van het volle volume week 1 is, en na hoeveel weken je er bent als je
+// elke week doet wat er staat.
+export function rampPreview(entry: RampEntry, step: number): { share: number; weeks: number } {
+  const muscles = musclesOf(entry);
+  const full = muscles.reduce((n, m) => n + (entry.full[m] ?? 0), 0);
+  let level = new Map(muscles.map((m) => [m, Math.min(entry.full[m] ?? 0, entry.start[m] ?? 0)]));
+  const share = full > 0 ? [...level.values()].reduce((a, b) => a + b, 0) / full : 1;
+  let weeks = 0;
+  while (weeks < MAX_WEEKS && muscles.some((m) => (level.get(m) ?? 0) < (entry.full[m] ?? 0) - EPS)) {
+    level = new Map(muscles.map((m) => [m, Math.min(entry.full[m] ?? 0, rampGrow(level.get(m) ?? 0, step))]));
+    weeks++;
+  }
+  return { share, weeks };
+}
+
+// De opbouw die op `date` geldt voor het blok `strategyId`, of undefined. Niet met de instelling uit, niet in een week
+// waarin je "Deze week volle volume" tikte, en niet in een lichte week of een week van rustig terug: die gaan voor.
+export function rampOn(args: { model: StrengthSettings | undefined; strategyId: string | undefined; logs: readonly SessionLog[]; date: string; weeks?: readonly WeekVolume[] }): RampWeek | undefined {
+  if (!args.strategyId) return undefined;
+  const plan: ForgePlanEntry | undefined = args.model?.forgePlan?.[args.strategyId];
+  if (!plan?.ramp) return undefined;
+  const s = resolveStrengthSettings(args.model);
+  if (!s.rampOn) return undefined;
+  const monday = mondayOfWeek(args.date);
+  if ((plan.rampFull ?? []).includes(monday)) return undefined;
+  if (lightWeekOn(args.model, args.date)) return undefined;
+  return rampWeek({ entry: plan.ramp, weeks: args.weeks ?? muscleVolumeByWeek([...args.logs]), date: args.date, step: s.rampStep });
+}
+
+// Het deel van de werksets van een oefening deze week: het deel van de hoofdspier die het meest nodig heeft (gewicht 1);
+// zonder hoofdspier in het blok dat van een geraakte spier van het blok; anders alles.
+export function rampSlotFactor(slot: ExercisePrescription, ratio: Budget): number {
+  const sets = prescribedSets(slot);
+  if (!(sets > 0)) return 1;
+  const value = slotValue(slot);
+  const touched = MUSCLE_GROUPS.filter((m) => value[m] > EPS && ratio[m] < 1 - EPS);
+  const all = MUSCLE_GROUPS.filter((m) => value[m] > EPS);
+  if (touched.length === 0) return 1;
+  const drivers = all.filter((m) => value[m] / sets >= 1 - EPS);
+  const pick = drivers.length > 0 ? drivers : all;
+  return Math.max(...pick.map((m) => ratio[m]));
+}
+
+// Het voorschrift van een oefening tijdens de opbouw: de eerste sets, minstens 1 (lightWeek.ts#lightSlot).
+export function rampSlot(slot: ExercisePrescription, ratio: Budget): ExercisePrescription {
+  const factor = rampSlotFactor(slot, ratio);
+  return factor >= 1 - EPS ? slot : lightSlot(slot, factor);
+}
+
+// "Deze week volle volume": de maandag erbij, één keer. Historie: alleen erbij, nooit weg.
+export function withRampFull(model: StrengthSettings | undefined, blockId: string, day: string): StrengthSettings {
+  const entry = { ...(model?.forgePlan?.[blockId] ?? {}) };
+  const monday = mondayOfWeek(day);
+  if (!blockId || (entry.rampFull ?? []).includes(monday)) return { ...(model ?? {}) };
+  entry.rampFull = [...(entry.rampFull ?? []), monday];
+  return { ...(model ?? {}), forgePlan: { ...(model?.forgePlan ?? {}), [blockId]: entry } };
+}
+
+// De regel boven de training tijdens de opbouw.
+export const rampWorkoutLine = (week: number): string => `Opbouw, week ${week}. Minder sets dan je volle blok; elke week komt er iets bij.`;
+export const RAMP_FULL_BUTTON = 'Deze week volle volume';
+export const RAMP_MUSCLE_LINE = 'Opbouw. De doelen groeien elke week naar je volle blok.';
+
+// De regel in het overzicht van de wizard (I-385). `share`: week 1 als deel van het volle volume; `weeks`: na zoveel
+// weken het volle volume als je elke week doet wat er staat; `blockWeeks`: de lengte van het blok.
+export function rampOverviewLine(args: { choice: 'opbouw' | 'vol'; share: number; weeks: number; step: number; blockWeeks: number }): string {
+  if (args.choice === 'vol') return 'Week 1 is meteen het volle volume van dit blok.';
+  // Geen kracht die telt alleen bij echt 0; een klein begin is nooit "0 procent".
+  const pct = Math.max(5, Math.round(args.share * 20) * 5);
+  const start = args.share <= 0
+    ? 'De laatste vier weken telden geen sets voor de spieren van dit blok. Week 1 begint met 1 set per oefening.'
+    : `Week 1 begint bij wat je de laatste weken echt deed, ongeveer ${pct} procent van dit blok.`;
+  const step = `Daarna per week hooguit ${Math.round(args.step * 100)} procent of 1 set erbij, op wat je echt deed.`;
+  const end = args.weeks > args.blockWeeks
+    ? `Het volle volume haal je na ongeveer ${args.weeks} weken, na dit blok. Een volgend blok begint waar je dan staat.`
+    : `Na ongeveer ${args.weeks} ${args.weeks === 1 ? 'week' : 'weken'} zit je op het volle volume.`;
+  return `${start} ${step} ${end}`;
+}

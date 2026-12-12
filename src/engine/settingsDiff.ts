@@ -262,6 +262,8 @@ const RULES: AdviceRule[] = [
   strengthChoice('forge-lichte-week-sets', 'lightWeekSets', 'lichteWeekSets'),
   strengthFlag('forge-rustig-terug', 'restartAfterBreak'),
   strengthChoice('forge-rustig-terug-dagen', 'restartDays', 'rustigTerugDagen'),
+  strengthFlag('forge-opbouw', 'rampOn'),
+  strengthChoice('forge-opbouw-stap', 'rampStep', 'opbouwStap'),
   strengthFlag('forge-minder-nadruk', 'fewerPlacesWhenRunning'),
   strengthFlag('forge-herhalingen-doel', 'repsFollowAim'),
   strengthFlag('forge-rekent-mee', 'reckon'),

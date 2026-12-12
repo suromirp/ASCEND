@@ -6061,6 +6061,25 @@
    "kern": "Een min-stand op de loopband telt als geschatte daling (thuisafdaling, nooit echte afdaling), met een waarschuwing bij dieper dan min 3 procent of lang lopen; geen migratie nodig.",
    "stand": "geldt"
   },
+  "docs/beslissingen/2026-12-12-opbouw-krachtblok.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Een nieuw Krachtblok begint bij je echte volume (mediaan laatste vier weken met logs) en stijgt per week hooguit 20 procent of 1 set op wat je echt deed, zonder minimum van 4, bij Vast en Slim; deel van het Akkoord op het blok, Deze week volle volume per week, instelbaar (10 tot 20 procent); de wizard adviseert het aantal dagen op de echte opkomst, alleen als tekst (I-385).",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-07-krachtblok-fase-6-sets-en-geen-gewicht.md"
+   ]
+  },
+  "docs/onderzoek/i385-uitslag.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Uitslag van de bouw van I-385: opbouw van een nieuw Krachtblok, controles, Lookout en wat open blijft.",
+   "stand": "achtergrond"
+  },
   "docs/beslissingen/2026-12-12-forge-stelt-zwaarder-voor.md": {
    "onderwerpen": [
     "forge"

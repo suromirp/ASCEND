@@ -16,6 +16,7 @@ import { activeStrengthStrategy } from '../../engine/strengthProgram';
 import { muscleVolumeByWeek, muscleVolumeOfLog } from '../../engine/muscleVolume';
 import { restWeekState } from '../../engine/restWeek';
 import { lightPlanOn, lightSlot } from '../../engine/lightWeek';
+import { rampOn, rampSlot } from '../../engine/strengthRamp';
 import { useAppData } from '../../state/AppDataContext';
 import { addDays, mondayOfWeek, todayISO } from '../../utils/dates';
 
@@ -31,6 +32,8 @@ export function weekDaysFor(args: {
   logs: readonly SessionLog[];
   templateById: ReadonlyMap<string, SessionTemplate>;
   strengthModel: Parameters<typeof forgeSlotsFor>[1];
+  // De opbouw van een nieuw blok op die dag (I-385, strengthRamp.ts#rampOn): het deel per spier, of niets.
+  rampOn?: (date: string) => Budget | undefined;
 }): { days: WeekDayIn[]; unknownSets: number; unknownName?: string } {
   const { weekStart, today, templateById } = args;
   const days = new Map<string, WeekDayIn>();
@@ -74,7 +77,9 @@ export function weekDaysFor(args: {
       // In een lichte week dezelfde sets als Forge geeft (engine/lightWeek.ts#lightSlot).
       const light = lightPlanOn(args.strengthModel, s.scheduledDate);
       const base = forgeSlotsFor(template, args.strengthModel, s.scheduledDate);
-      const slots = light ? base.map((slot) => lightSlot(slot, light.setsFactor)) : base;
+      const ramp = args.rampOn?.(s.scheduledDate);
+      // Tijdens de opbouw dezelfde sets als Forge (engine/strengthRamp.ts#rampSlot).
+      const slots = light ? base.map((slot) => lightSlot(slot, light.setsFactor)) : ramp ? base.map((slot) => rampSlot(slot, ramp)) : base;
       day(s.scheduledDate).strength.push({
         id: s.id,
         name: template.name,
@@ -107,6 +112,7 @@ export function useMuscleWeek(view: MuscleWeekChoice, selectedId?: string): Musc
     // focusPlan. De oude focus van één groep telde hier nooit mee en blijft weg (E1.15). Dezelfde bron als Forge slim
     // (weekAimTargets): de vorm van het blok met de fase van je doel, en de beenzware dagen uit de planning.
     const week = { planned: plannedSessions, templates, today, ...slimStrategy(activeStrengthStrategy(strengthProgramStrategies), templates, { program, date: today }) };
+    const rampFor = (date: string) => rampOn({ model, strategyId: week.strategyId, logs: sessionLogs, date })?.ratio;
     const targets = weekAimTargets({ model, logs: sessionLogs, date: today, week, oldFocus: false });
     if (view === 'month') {
       const weeks = muscleVolumeByWeek(sessionLogs);
@@ -122,7 +128,7 @@ export function useMuscleWeek(view: MuscleWeekChoice, selectedId?: string): Musc
       return monthPerMuscle({ today, weeks, targets, lightWeeks, trainingsByWeek });
     }
     const weekStart = view === 'next' ? addDays(mondayOfWeek(today), 7) : mondayOfWeek(today);
-    const { days, unknownSets, unknownName } = weekDaysFor({ weekStart, today, planned: plannedSessions, logs: sessionLogs, templateById, strengthModel: model });
+    const { days, unknownSets, unknownName } = weekDaysFor({ weekStart, today, planned: plannedSessions, logs: sessionLogs, templateById, strengthModel: model, rampOn: rampFor });
     const fresh = !sessionLogs.some((l) => l.type === 'strength' && muscleVolumeOfLog(l).counted);
     const light = lightPlanOn(model, weekStart);
     return weekPerMuscle({ today, weekStart, days, targets, ...(selectedId ? { selectedId } : {}), unknownSets, ...(unknownName ? { unknownName } : {}), fresh, ...(light ? { lightFactor: light.setsFactor, ...(light.restart ? { lightRestart: true } : {}) } : {}) });

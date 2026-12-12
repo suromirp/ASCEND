@@ -14,7 +14,7 @@ import type { SessionTemplate, Stretch } from '../models/training';
 import { addDays } from '../utils/dates';
 import { focusVerdict, type FocusVerdictId } from './focusPlan';
 import { setsText } from './forgeReasons';
-import type { FocusLevelGroup, FocusLevels, FocusPlaces, ForgePlanEntry, StrengthAim, StrengthSettings } from './strengthSettings';
+import type { FocusLevelGroup, FocusLevels, FocusPlaces, ForgePlanEntry, RampEntry, StrengthAim, StrengthSettings } from './strengthSettings';
 import { FOCUS_LEVEL_GROUPS, cleanFocusLevels } from './strengthSettings';
 import { DAY_KINDS, layoutOfKinds } from './blockLayout';
 import { groupMuscles, layoutsFor, resolvedKinds, weekFromRules, type BlockLayout, type DayKind, type RunDay, type WeekFromRules, type WeekRulesInput } from './weekFromRules';
@@ -263,7 +263,9 @@ function preferredOf(weekdays: readonly number[] | undefined, count: number): { 
 
 // De instellingen bij Akkoord: je doel en de niveaus in forgePlan van dit blok. `muscles` blijft de spieren van de
 // groepen op Meer, zodat wat `muscles` leest blijft werken (6.2). Zelfde niveaus als nu: de dag van kiezen blijft.
-export function draftStrengthModel(model: StrengthSettings | undefined, draft: KrachtblokDraft, strategyId: string, today: string): StrengthSettings {
+// `ramp` (I-385, strengthRamp.ts): de opbouw die bij dit Akkoord hoort; null haalt een oude opbouw weg (meteen vol),
+// zonder waarde blijft wat er stond.
+export function draftStrengthModel(model: StrengthSettings | undefined, draft: KrachtblokDraft, strategyId: string, today: string, ramp?: RampEntry | null): StrengthSettings {
   const levels = cleanFocusLevels(draft.levels);
   const plan: Record<string, ForgePlanEntry> = { ...(model?.forgePlan ?? {}) };
   const entry: ForgePlanEntry = { ...(plan[strategyId] ?? {}) };
@@ -274,6 +276,8 @@ export function draftStrengthModel(model: StrengthSettings | undefined, draft: K
     const same = before?.levels && JSON.stringify(cleanFocusLevels(before.levels)) === JSON.stringify(levels);
     entry.focus = { muscles, from: same && before ? before.from : today, levels };
   }
+  if (ramp === null) delete entry.ramp;
+  else if (ramp) entry.ramp = ramp;
   plan[strategyId] = entry;
   return { ...(model ?? {}), strengthAim: draft.aim, forgePlan: plan };
 }

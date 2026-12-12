@@ -484,6 +484,25 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Uit', text: 'de app stelt na een pauze geen minder sets voor.' },
     ],
   },
+  'forge-opbouw': {
+    title: 'Rustig opbouwen bij een nieuw blok',
+    lead: 'Een nieuw blok begint bij wat je de laatste vier weken echt deed, per spier. Elke week komt er hooguit een stukje bij, tot het volle volume van je blok.',
+    points: [
+      { head: 'Akkoord', text: 'je kiest het in het overzicht van je blok: Rustig opbouwen of Meteen vol.' },
+      { head: 'Echt gedaan', text: 'de stap rekent op wat je de week ervoor deed, nooit op wat er stond.' },
+      { head: 'Minimum', text: 'tijdens de opbouw geldt het minimum van 4 sets per spier niet.' },
+      { head: 'Deze week vol', text: 'boven de training tik je Deze week volle volume; dat geldt alleen die week.' },
+      { head: 'Uit', text: 'elk blok begint meteen op het volle volume.' },
+    ],
+  },
+  'forge-opbouw-stap': {
+    title: 'Hoeveel erbij per week',
+    lead: 'Tijdens de opbouw stijgt je volume per week hooguit zoveel, of 1 set als dat meer is. Het advies is 20 procent.',
+    points: [
+      { head: '20 procent', text: 'het advies: snel genoeg om binnen een blok vol te zitten, rustig genoeg voor je pezen.' },
+      { head: '10 procent', text: 'voor wie vaak stijf of moe is; de opbouw duurt dan langer.' },
+    ],
+  },
   'forge-rustig-terug-dagen': {
     title: 'Na hoeveel dagen',
     lead: 'Na zoveel dagen zonder krachttraining stelt de app minder sets voor. Het advies is 4 weken.',

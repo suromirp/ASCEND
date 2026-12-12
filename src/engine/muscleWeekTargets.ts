@@ -8,6 +8,8 @@
 //   (muscleBudget.ts#focusTargets), begrensd op het maximum en daarna K1 nog eens, zodat focus de benen in een zware
 //   loopweek niet ophoogt. `fits` toetst of de week dat haalt (weekFromRules vult de week echt); zonder `fits` past
 //   alles, wat gelijk is aan slimTargets met focus (aimBudget.ts, test in muscleWeekTargets.test.ts).
+// Daarna, voor beide wegen, de opbouw van een nieuw blok (I-385, strengthRamp.ts#rampWeek): het doel van een spier van
+// het blok is deze week hoogstens de opbouw, ook onder het minimum van 4.
 
 import type { MuscleGroup } from '../models/exercise';
 import { slimMaxima, slimTargets } from './aimBudget';
@@ -25,6 +27,9 @@ export interface MuscleWeekTargetsInput {
   focus?: readonly MuscleGroup[];
   // Past dit doel in de week? Zonder: altijd.
   fits?: (targets: Budget) => boolean;
+  // De opbouw van deze week (strengthRamp.ts#rampWeek): per spier van het blok een plafond; een spier op 0 of zonder
+  // waarde in de opbouw houdt zijn doel. Alleen `targets` en `ratio` doen ertoe.
+  ramp?: { targets: Budget; ratio: Budget };
 }
 
 export interface MuscleWeekTargets {
@@ -34,6 +39,20 @@ export interface MuscleWeekTargets {
 }
 
 export function muscleWeekTargets(input: MuscleWeekTargetsInput): MuscleWeekTargets {
+  const out = weekTargets(input);
+  return input.ramp ? { ...out, targets: withRamp(out.targets, input.ramp) } : out;
+}
+
+// Het plafond van de opbouw, alleen voor spieren die de opbouw kent (ratio onder 1).
+function withRamp(targets: Budget, ramp: { targets: Budget; ratio: Budget }): Budget {
+  const next = { ...targets };
+  for (const m of Object.keys(next) as MuscleGroup[]) {
+    if (ramp.ratio[m] < 1) next[m] = Math.min(next[m], ramp.targets[m]);
+  }
+  return next;
+}
+
+function weekTargets(input: MuscleWeekTargetsInput): MuscleWeekTargets {
   if (input.plan) {
     const plan = focusPlan(input.plan);
     return { targets: plan.targets, plan };

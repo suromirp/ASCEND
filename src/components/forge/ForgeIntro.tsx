@@ -11,7 +11,7 @@ import { CalibrationNotice } from './CalibrationNotice';
 import { TextButton } from '../TextButton';
 import { StepProposalNotice } from './StepProposalNotice';
 
-export function ForgeIntro({ templateId, date, program, preview, readOnly, mountainNotice, stepNotice, calibration, capLine, startLine, lightLine, restartStop, legLine, legPanel }: {
+export function ForgeIntro({ templateId, date, program, preview, readOnly, mountainNotice, stepNotice, calibration, capLine, startLine, lightLine, restartStop, rampLine, rampFull, legLine, legPanel }: {
   templateId: string;
   date: string;
   program?: Program | null;
@@ -27,10 +27,13 @@ export function ForgeIntro({ templateId, date, program, preview, readOnly, mount
   lightLine?: string;
   // Rustig terug beginnen (fase 6): stoppen, zolang er niets is afgevinkt (useRestartStop.ts).
   restartStop?: { busy: boolean; note?: string | undefined; stop: () => Promise<void> };
+  // De opbouw van een nieuw blok (I-385): de regel en "Deze week volle volume", zolang er niets is afgevinkt.
+  rampLine?: string;
+  rampFull?: { busy: boolean; note?: string | undefined; stop: () => Promise<void>; label: string };
   legLine: string | undefined;
   legPanel: ReactNode;
 }) {
-  if (!(lightLine || legLine || readOnly || capLine || startLine || mountainNotice || stepNotice || calibration)) return null;
+  if (!(lightLine || rampLine || legLine || readOnly || capLine || startLine || mountainNotice || stepNotice || calibration)) return null;
   return (
     <div className="flex flex-col gap-1 px-4 pt-3">
       {mountainNotice && <MountainMuscleNotice onlyFor={templateId} className="mb-2" />}
@@ -43,6 +46,13 @@ export function ForgeIntro({ templateId, date, program, preview, readOnly, mount
         </div>
       )}
       {restartStop?.note && <p className="text-xs leading-snug" style={{ color: 'var(--color-warning)' }} role="alert">{restartStop.note}</p>}
+      {rampLine && <p className="text-xs leading-snug" style={{ color: 'var(--color-status)' }} data-testid="forge-opbouw">{rampLine}</p>}
+      {rampLine && rampFull && (
+        <div className="flex">
+          <TextButton tone="ink" onClick={() => void rampFull.stop()} disabled={rampFull.busy}>{rampFull.busy ? 'Bezig…' : rampFull.label}</TextButton>
+        </div>
+      )}
+      {rampFull?.note && <p className="text-xs leading-snug" style={{ color: 'var(--color-warning)' }} role="alert">{rampFull.note}</p>}
       {capLine && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }} data-testid="forge-ingekort">{capLine}</p>}
       {startLine && !readOnly && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }} data-testid="forge-eerste-gewicht">{startLine}</p>}
       {preview && <p className="text-xs tabular-nums leading-snug" style={{ color: 'var(--color-ink)' }}>{previewDayLine(date, program)}</p>}

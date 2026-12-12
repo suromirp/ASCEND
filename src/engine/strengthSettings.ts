@@ -82,12 +82,30 @@ export type ForgeWhenStuck = 'tijd' | 'minimum';
 // `lightAsked`: de dag van Liever niet op het voorstel voor een lichte week, zodat het niet meteen terugkomt.
 // Fase 6: `restartAsked` is de dag van je laatste krachtlog voor de pauze waarop je Liever niet zei op Rustig terug
 // beginnen. Zo komt het voorstel voor dezelfde pauze niet terug, en na een nieuwe training wel weer (R46).
+// I-385 (besluit 2026-12-12-opbouw-krachtblok.md): `ramp` is de opbouw die bij Akkoord op het blok hoort; het blok
+// begint bij je echte volume en stijgt per week (engine/strengthRamp.ts). `rampFull` zijn de maandagen waarop je
+// "Deze week volle volume" tikte: historie, alleen erbij, nooit uit het concept.
 export interface ForgePlanEntry {
   focus?: { muscles: MuscleGroup[]; from: string; levels?: FocusLevels };
   lightWeeks?: LightWeekRow[];
   lightAsked?: string;
   restartAsked?: string;
+  ramp?: RampEntry;
+  rampFull?: string[];
 }
+// De opbouw van een blok: vanaf de maandag `from`, per spier het echte volume (`start`, de mediaan van de laatste vier
+// weken met logs) en het volle volume van de trainingen van het blok (`full`), allebei in harde sets per week. Een spier
+// die ontbreekt heeft 0 (start) of doet niet mee (full).
+export interface RampEntry {
+  from: string;
+  start: Partial<Record<MuscleGroup, number>>;
+  full: Partial<Record<MuscleGroup, number>>;
+  // Wanneer het Akkoord dit schreef (ISO-tijdstip).
+  at: string;
+}
+// Hoeveel het volume per week hooguit stijgt, of minstens 1 set (advies 20 procent).
+export const RAMP_STEPS: readonly number[] = [0.1, 0.15, 0.2];
+export const RAMP_STEP_ADVICE = 0.2;
 // Waar een lichte week vandaan komt: het voorstel aan het blokeinde (of los na het maximum), na een pauze (fase 6) of
 // later een signaal (fase 8).
 export const LIGHT_WEEK_SOURCES = ['blokeinde', 'pauze', 'signaal'] as const;
@@ -472,6 +490,9 @@ export interface StrengthSettings {
   // minder sets (advies aan), na zoveel dagen zonder krachtlog (advies 28).
   restartAfterBreak?: boolean;
   restartDays?: number;
+  // I-385: een nieuw blok begint bij je echte volume (advies aan) en stijgt hooguit zoveel per week (advies 0,2).
+  rampOn?: boolean;
+  rampStep?: number;
 }
 
 // Waar een regel in levelHistory vandaan komt: de vraag bij de start, een voorstel met Akkoord, of je eigen keuze.
@@ -573,6 +594,8 @@ export interface ResolvedStrengthSettings {
   lightWeekSets: number;
   restartAfterBreak: boolean;
   restartDays: number;
+  rampOn: boolean;
+  rampStep: number;
 }
 
 // The day the quiet measuring began. A choice of the owner, kept here and not in a component.
@@ -835,10 +858,31 @@ export function cleanForgePlan(raw: unknown): Record<string, ForgePlanEntry> | u
     if (light) entry.lightWeeks = light;
     if (isRealDay(value.lightAsked)) entry.lightAsked = value.lightAsked;
     if (isRealDay(value.restartAsked)) entry.restartAsked = value.restartAsked;
+    const ramp = cleanRamp(value.ramp);
+    if (ramp) entry.ramp = ramp;
+    if (Array.isArray(value.rampFull)) entry.rampFull = [...new Set(value.rampFull.filter(isRealDay))].slice(0, LIGHT_WEEK_LIMITS.maxRows);
     out[id] = entry;
     n++;
   }
   return out;
+}
+
+// De sets per spier van een opbouw: alleen bekende spieren met een getal van 0 tot 100.
+function cleanRampSets(raw: unknown): Partial<Record<MuscleGroup, number>> | undefined {
+  if (!isRecord(raw)) return undefined;
+  const out: Partial<Record<MuscleGroup, number>> = {};
+  for (const [m, v] of Object.entries(raw)) if (isMuscle(m) && isNum(v) && v >= 0 && v <= 100) out[m] = v;
+  return out;
+}
+
+// Een opbouw (I-385) is heel of valt weg: een echte maandag, beide lijsten en een tijdstip.
+export function cleanRamp(raw: unknown): RampEntry | undefined {
+  if (!isRecord(raw) || !isRealDay(raw.from)) return undefined;
+  const start = cleanRampSets(raw.start);
+  const full = cleanRampSets(raw.full);
+  const at = isoMoment(raw.at);
+  if (!start || !full || !at || Object.keys(full).length === 0) return undefined;
+  return { from: raw.from, start, full, at };
 }
 
 // Een kapotte rij: geen echte datum, geen spier, sets geen getal van 0 of meer, of geen reden. Verder blijft een
@@ -1073,6 +1117,9 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   if (typeof raw.restartAfterBreak === 'boolean') out.restartAfterBreak = raw.restartAfterBreak;
   const restartDays = RESTART_DAYS.find((v) => v === raw.restartDays);
   if (restartDays !== undefined) out.restartDays = restartDays;
+  if (typeof raw.rampOn === 'boolean') out.rampOn = raw.rampOn;
+  const rampStep = RAMP_STEPS.find((v) => v === raw.rampStep);
+  if (rampStep !== undefined) out.rampStep = rampStep;
   const levelHistory = cleanLevelHistory(raw.levelHistory);
   if (levelHistory) out.levelHistory = levelHistory;
   const levelAsked = cleanLevelAsked(raw.levelAsked);
@@ -1158,6 +1205,8 @@ export function resolveStrengthSettings(raw: StrengthSettings | undefined | null
     lightWeekSets: s.lightWeekSets ?? LIGHT_WEEK_SETS_ADVICE,
     restartAfterBreak: s.restartAfterBreak ?? true,
     restartDays: s.restartDays ?? RESTART_DAYS_ADVICE,
+    rampOn: s.rampOn ?? true,
+    rampStep: s.rampStep ?? RAMP_STEP_ADVICE,
   };
 }
 
@@ -1264,6 +1313,9 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
   // Minder sets na een pauze (fase 6) raakt het aantal sets van een week, nooit een gewicht of een schatting.
   delete copy.restartAfterBreak;
   delete copy.restartDays;
+  // De opbouw van een blok (I-385) raakt het aantal sets van een week, nooit een gewicht of een schatting.
+  delete copy.rampOn;
+  delete copy.rampStep;
   if (copy.profiles) copy.profiles = copy.profiles.map(withoutWarmup);
   return JSON.stringify(copy);
 }
