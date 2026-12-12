@@ -15,7 +15,8 @@
     "kaart:standen": "node scripts/app-kaart/maak-standen.mjs",
     "kennisindex": "node scripts/kennisindex/maak.mjs",
     "kennisindex:vergelijk": "node scripts/kennisindex/maak.mjs --vergelijk",
-    "backlog:bij": "node scripts/backlog/bij.mjs"
+    "backlog:bij": "node scripts/backlog/bij.mjs",
+    "squash:botsingen": "node scripts/squash/botsingen.mjs"
   },
   "dependencies": {
     "@capacitor-community/keep-awake": "^8.0.1",

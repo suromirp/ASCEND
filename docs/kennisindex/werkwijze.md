@@ -51,6 +51,7 @@ Nieuwste eerst. Van deze besluiten geldt alleen nog wat achter "Geldt nog" staat
 - [onderzoek/Lange chat of verse chats.md](../onderzoek/Lange%20chat%20of%20verse%20chats.md): Of een lange coördinator-chat of verse chats beter is: samenvatten, kwaliteit bij volle context, cachekosten, hoe anderen het doen en advies voor de wissel.
 - [onderzoek/Ponytail en Graphify.md](../onderzoek/Ponytail%20en%20Graphify.md): Proef van 13 november 2026 met twee hulpmiddelen voor agents; niets ervan staat in main.
 - [onderzoek/Werkwijze autonome agents.md](../onderzoek/Werkwijze%20autonome%20agents.md): Hoe teams die vooral met AI bouwen zonder mens opleveren, met de lessen voor ASCEND en wat altijd een mens nodig heeft.
+- [onderzoek/i397-uitslag.md](../onderzoek/i397-uitslag.md): Script voor de vaste botsingen bij een squash (I-397): npm run squash:botsingen lost bronnen.json (beide kanten), de kennisindexbestanden en instellingen-foto.json op tijdens een lopende merge en meldt de rest.
 - [visie/Techniek en kwaliteit.md](../visie/Techniek%20en%20kwaliteit.md): Meting van 21 oktober 2026 van techniek en kwaliteit op commit 66641e4.
 - [visie/Werkwijze met Claude.md](../visie/Werkwijze%20met%20Claude.md): Voorstel van oktober 2026 voor de werkwijze met specialisten; de punten over een verplichte PR en merge zijn vervangen door `docs/beslissingen/2026-10-21-werkwijze.md`.
 

@@ -73,6 +73,8 @@ export type ForgeMode = 'slim' | 'vast';
 export type StrengthAim = 'hypertrofie' | 'kracht' | 'lopen_bergen' | 'fitheid';
 // Als het niet past: tijd gaat voor (het advies) of het minimum per spier gaat voor.
 export type ForgeWhenStuck = 'tijd' | 'minimum';
+// I-392: welke set eerst weggaat bij inkorten (muscleBudget.ts#trimByBudget, `order`).
+export type ForgeTrimOrder = 'rendement' | 'vulgraad';
 // Het plan van één strategie (docs/visie forge zonder vast schema): nu alleen de focus, met de dag van kiezen.
 // `levels` (Krachtblok-wizard, ontwerp 6.2): per groep onderhouden, normaal of meer; een groep die ontbreekt is
 // normaal. `muscles` blijft en is dan de vereniging van de spieren van de groepen op meer. Een blok zonder `levels`
@@ -498,6 +500,9 @@ export interface StrengthSettings {
   // Als het niet past (A1, I6): 'tijd' (het advies) laat een spier onder zijn minimum zakken als de grens anders
   // niet haalbaar is; 'minimum' houdt elk minimum, ook als de training dan langer duurt.
   forgeWhenStuck?: ForgeWhenStuck;
+  // Volgorde bij inkorten (I-392): 'rendement' (het advies) haalt eerst een set weg bij de spier die deze week al het
+  // meest krijgt; 'vulgraad' bij de spier die naar verhouding van zijn doel het volst zit. Overschot gaat bij allebei eerst.
+  forgeTrimOrder?: ForgeTrimOrder;
   // Per strategie-id. Leeg is geldig.
   forgePlan?: Record<string, ForgePlanEntry>;
   // Append-only historie van budgetwijzigingen (CLAUDE.md: historie is append-only).
@@ -622,6 +627,7 @@ export interface ResolvedStrengthSettings {
   forgeMode: ForgeMode;
   strengthAim: StrengthAim;
   forgeWhenStuck: ForgeWhenStuck;
+  forgeTrimOrder: ForgeTrimOrder;
   focusPlaces: FocusPlaces;
   setsPerSession: number;
   spareLegs: boolean;
@@ -810,6 +816,8 @@ export function readStrengthAim(v: unknown): StrengthAim | undefined {
 }
 const FORGE_WHEN_STUCK: ForgeWhenStuck[] = ['tijd', 'minimum'];
 export const FORGE_WHEN_STUCK_ADVICE: ForgeWhenStuck = 'tijd';
+const FORGE_TRIM_ORDER: ForgeTrimOrder[] = ['rendement', 'vulgraad'];
+export const FORGE_TRIM_ORDER_ADVICE: ForgeTrimOrder = 'rendement';
 export const FORGE_MODE_ADVICE: ForgeMode = 'vast';
 export const STRENGTH_AIM_ADVICE: StrengthAim = 'hypertrofie';
 export const FORGE_PLAN_LIMITS = { maxEntries: 20, maxIdLength: 60, maxMuscles: MUSCLE_GROUPS.length };
@@ -1147,6 +1155,8 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   if (strengthAim) out.strengthAim = strengthAim;
   const forgeWhenStuck = FORGE_WHEN_STUCK.find((v) => v === raw.forgeWhenStuck);
   if (forgeWhenStuck) out.forgeWhenStuck = forgeWhenStuck;
+  const forgeTrimOrder = FORGE_TRIM_ORDER.find((v) => v === raw.forgeTrimOrder);
+  if (forgeTrimOrder) out.forgeTrimOrder = forgeTrimOrder;
   const forgePlan = cleanForgePlan(raw.forgePlan);
   if (forgePlan) out.forgePlan = forgePlan;
   const budgetChanges = cleanBudgetChanges(raw.budgetChanges);
@@ -1245,6 +1255,7 @@ export function resolveStrengthSettings(raw: StrengthSettings | undefined | null
     forgeMode: s.forgeMode ?? FORGE_MODE_ADVICE,
     strengthAim: s.strengthAim ?? STRENGTH_AIM_ADVICE,
     forgeWhenStuck: s.forgeWhenStuck ?? FORGE_WHEN_STUCK_ADVICE,
+    forgeTrimOrder: s.forgeTrimOrder ?? FORGE_TRIM_ORDER_ADVICE,
     focusPlaces: s.focusPlaces ?? FOCUS_PLACES_ADVICE,
     setsPerSession: s.setsPerSession ?? SETS_PER_SESSION_ADVICE,
     spareLegs: s.spareLegs ?? true,
@@ -1344,6 +1355,7 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
   delete copy.forgeMode;
   delete copy.strengthAim;
   delete copy.forgeWhenStuck;
+  delete copy.forgeTrimOrder;
   delete copy.forgePlan;
   delete copy.budgetChanges;
   // De keuzes van de nadruk en de herhalingen raken het doel per spier of de tekst van een slot, geen schatting.

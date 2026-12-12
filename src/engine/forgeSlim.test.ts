@@ -351,6 +351,21 @@ describe('K1: benen naar 6 bij drie of meer beenzware duurdagen', () => {
   });
 });
 
+describe('Wat eerst weggaat (I-392)', () => {
+  it('het advies is rendement en de keuze komt via slimBudgetFor bij het inkorten aan', () => {
+    expect(slimBudgetFor({ model: SLIM, logs: [], date: DATE })!.order).toBe('rendement');
+    expect(slimBudgetFor({ model: { forgeMode: 'slim', forgeTrimOrder: 'vulgraad' }, logs: [], date: DATE })!.order).toBe('vulgraad');
+    const upperA = buildDefaultProgramData().templates.find((t) => t.id === 'tpl_upper_a')!.exercises!;
+    const triceps = { ...upperA.find((x) => x.id === 'ex6')!, sets: 2, setTargets: undefined };
+    const biceps = { ...upperA.find((x) => x.id === 'ex7')!, sets: 2, setTargets: undefined };
+    const zero = Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, 0])) as Budget;
+    const base = { targets: { ...referenceTargets(), biceps: 20, triceps: 8 }, weekSoFar: { ...zero, biceps: 12, triceps: 5 } };
+    const cut = (order: 'rendement' | 'vulgraad') => capSlots({ slots: [triceps, biceps], fullMinutes: 0, minutesPerSet: 3, cap: 9, budget: { ...base, order } }).slots.map((x) => x.sets);
+    expect(cut('rendement')).toEqual([2, 1]);
+    expect(cut('vulgraad')).toEqual([1, 2]);
+  });
+});
+
 describe('Als het niet past', () => {
   it('het advies is tijd; minimum gaat mee naar het inkorten', () => {
     expect(slimBudgetFor({ model: SLIM, logs: [], date: DATE })!.whenStuck).toBe('tijd');

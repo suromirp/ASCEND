@@ -26,7 +26,7 @@ import { resolveStartBuild } from './beginnerStart';
 import { capsTemplate, currentSessionCap } from './sessionCap';
 import { calmStrengthCap } from './calmStart';
 import { todayISO } from '../utils/dates';
-import { trimByBudget, type Budget, type WhenStuck } from './muscleBudget';
+import { trimByBudget, type Budget, type TrimOrder, type WhenStuck } from './muscleBudget';
 import { prescribedSets, setsOf, withoutLastSet } from './prescribedSets';
 // Staan nu in prescribedSets.ts (geen kring meer met muscleBudget.ts); hier opnieuw uitgevoerd voor bestaande imports.
 export { prescribedSets, setsOf, withoutLastSet };
@@ -128,6 +128,8 @@ export interface CapBudget {
   targets: Budget;
   weekSoFar: Budget;
   whenStuck?: WhenStuck;
+  // Welke set eerst weggaat (I-392). Zonder: vulgraad, de oude regel.
+  order?: TrimOrder;
   // Bergoefeningen: bij gelijke vulgraad gaan andere sets eerst (muscleBudget.ts#trimByBudget, I3).
   keep?: (slot: ExercisePrescription) => boolean;
 }
@@ -199,7 +201,7 @@ export function capSlots(args: { slots: ExercisePrescription[]; fullSlots?: Exer
 // Forge slim: inkorten op vulgraad binnen de grens. Een oefening die op nul sets komt valt weg.
 function capByBudget(slots: ExercisePrescription[], cap: number, perSet: number, fromMinutes: number, budget: CapBudget): TimeCapResult {
   const maxSets = Math.floor(cap / perSet + EPS);
-  const trim = trimByBudget({ slots, maxSets, targets: budget.targets, weekSoFar: budget.weekSoFar, whenStuck: budget.whenStuck, ...(budget.keep ? { keep: budget.keep } : {}) });
+  const trim = trimByBudget({ slots, maxSets, targets: budget.targets, weekSoFar: budget.weekSoFar, whenStuck: budget.whenStuck, ...(budget.order ? { order: budget.order } : {}), ...(budget.keep ? { keep: budget.keep } : {}) });
   const keptIds = new Set(trim.slots.map((s) => s.id));
   const dropped = slots.filter((s) => !keptIds.has(s.id)).map((s) => cleanExerciseName(s.exerciseName));
   const setsRemoved = slots.filter((s) => keptIds.has(s.id)).reduce((n, s) => n + prescribedSets(s), 0) - setsOf(trim.slots);

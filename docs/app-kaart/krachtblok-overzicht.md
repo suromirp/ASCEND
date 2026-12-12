@@ -45,7 +45,7 @@ Kuit
 4 van 3
 [label: kuit, 4 sets per week, vasthouden]
 4 sets per week, vasthouden
-Sets van grote oefeningen tellen half mee voor de spieren die helpen. Vanaf 10 sets per week groeit een spier beter; onder 4 houd je hem niet vast.
+Sets van grote oefeningen tellen half mee voor de spieren die helpen. Rond 10 sets per week haal je het meeste uit je tijd; elke set daarboven levert iets minder op. Onder 4 houd je een spier niet vast.
 Wat verandert in je planning
 Dit is je blok van nu. Er verandert niets.
 [label: Wat doe je met je blok van nu]
