@@ -334,8 +334,9 @@ export function descentOf(l: SessionLog): number {
   const o = l.outdoorData;
   if (o?.elevationLossM !== undefined) return o.elevationLossM;
   const d = o ?? l.cardioData;
-  // Een min-stand op de loopband: de geschatte daling telt als thuisafdaling (I-390). Een geschatte stijging nooit.
-  if (d?.estimatedElevation) return d.elevationLossM ?? 0;
+  // Een min-stand op de loopband: de geschatte daling van een handmatig log telt als thuisafdaling (I-390).
+  // Een geschatte stijging nooit, en een import houdt zijn oude 0 (Warden: afgeleide waarden bewegen niet).
+  if (d?.estimatedElevation) return d.source === 'manual' ? d.elevationLossM ?? 0 : 0;
   if (!d || d.environment === 'treadmill' || findModalityByKey(d.modality)?.environment === 'indoor') return 0;
   return d.elevationGainM ?? 0;
 }

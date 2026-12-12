@@ -245,6 +245,10 @@ describe('descent', () => {
     expect(descentOf(log('tpl_easy_run', TODAY, 30, { cardioData: { durationMinutes: 30, elevationGainM: 100, estimatedElevation: true, environment: 'treadmill', modality: 'run_treadmill', source: 'manual' } }))).toBe(0);
   });
 
+  it('een geïmporteerde loopbandactiviteit met daling blijft 0', () => {
+    expect(descentOf(log('tpl_easy_run', TODAY, 30, { cardioData: { durationMinutes: 30, elevationGainM: 80, elevationLossM: 80, estimatedElevation: true, environment: 'treadmill', source: 'garmin' } }))).toBe(0);
+  });
+
   it('sums per week with the biggest day', () => {
     const logs = [
       log('tpl_hills_descent', '2026-10-19', 60, { outdoorData: { durationMinutes: 60, elevationLossM: 200, source: 'manual' } }),

@@ -10,6 +10,8 @@ Opslagvorm: geen migratie nodig. `elevationLossM` en `estimatedElevation` beston
 
 Keuzes om te kennen:
 - `HOME_CEILING_M` zelf is niet veranderd. "Meetellen als thuisafdaling" is vertaald naar `descentOf`, dat de weekdaling en de dagrijen leest. Een loopbanddaling telt daar nu mee.
+- `descentOf` telt de geschatte daling alleen bij `source === 'manual'`; een import (`activityImport.ts` zet `estimatedElevation` voor een loopband) houdt 0, zodat afgeleide waarden van bestaande logs en back-ups niet bewegen (Warden). Test: geïmporteerde loopband met daling blijft 0.
+- Uitzondering op de regel Instelbaar (bewust, nu geen instelling): de grenzen van de waarschuwing (min 3 procent, 20 minuten) staan als constanten in `treadmillIncline.ts`.
 - Grenzen van de waarschuwing (min 3 procent, 20 minuten) staan als constanten in de engine, niet als instelling.
 
 Tests: `treadmillIncline.test.ts`, `standing.test.ts` (descentOf), `manualLog.test.ts` (min-stand).
