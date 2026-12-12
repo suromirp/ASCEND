@@ -159,9 +159,8 @@ describe('vervalt vanzelf', () => {
 
   it('de regel in Week alleen zolang het geldt', () => {
     const host = { ...upperB, forgeAdd };
-    const nameOf = (id: string) => byId.get(id)?.name;
-    expect(topUpNoteFor(host, [missed, host], new Set(), new Set(), nameOf)).toBe(`+${plan.sets.after - plan.sets.before} sets voor bovenlichaam A`);
-    expect(topUpNoteFor(host, [missed, host], new Set(['ua']), new Set(), nameOf)).toBeUndefined();
+    expect(topUpNoteFor(host, new Set(), new Set())).toBe(`+${plan.sets.after - plan.sets.before} sets bijgevuld`);
+    expect(topUpNoteFor(host, new Set(['ua']), new Set())).toBeUndefined();
   });
 });
 

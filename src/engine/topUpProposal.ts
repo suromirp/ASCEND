@@ -77,17 +77,15 @@ export function topUpAdvice(plan: TopUpPlan, now: Date = new Date()): Advice {
   };
 }
 
-// De regel op de ontvangende rij in Week: "+4 sets voor bovenlichaam a". Alleen zolang het bijvullen geldt (dezelfde
-// toets als engine/forgeSlots.ts: de gemiste training kreeg geen log en is niet samengevoegd).
+// De regel op de ontvangende rij in Week: "+4 sets bijgevuld", kort genoeg voor 360 px naast dag en minuten (Lookout).
+// Welke training het was staat in het voorstel. Alleen zolang het bijvullen geldt (dezelfde toets als
+// engine/forgeSlots.ts: de gemiste training kreeg geen log en is niet samengevoegd).
 export function topUpNoteFor(
   s: Pick<PlannedSession, 'forgeAdd'>,
-  sessions: readonly PlannedSession[],
   logged: ReadonlySet<string | undefined>,
   merged: ReadonlySet<string>,
-  nameOf: (templateId: string) => string | undefined,
 ): string | undefined {
   const add = s.forgeAdd;
   if (add?.kind !== 'topup' || add.from.some((id) => logged.has(id) || merged.has(id))) return undefined;
-  const missed = sessions.find((g) => add.from.includes(g.id));
-  return `+${setsWord(topUpSetsOf(add))} voor ${lower((missed && nameOf(missed.templateId)) ?? 'een gemiste training')}`;
+  return `+${setsWord(topUpSetsOf(add))} bijgevuld`;
 }
