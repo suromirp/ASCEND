@@ -100,7 +100,22 @@ function buildReconciliationTarget(strategy: StrengthProgramStrategy, source: st
     reflowOnChange: true,
     // Bovenlichaam A before Bovenlichaam B within a week (engine/rotationOrder.ts).
     keepRotationOrder: true,
+    // De weekdagen uit de wizard (I-393): bij gelijke kosten de dag die het voorbeeld liet zien.
+    ...preferredWeekdays(strategy),
   };
+}
+
+// De voorkeursdag per training van het blok, alleen als het blok er een geldige lijst voor heeft.
+function preferredWeekdays(strategy: StrengthProgramStrategy): Pick<ReconciliationTarget, 'preferredWeekdayOf'> {
+  const days = strategy.preferredWeekdays;
+  if (!Array.isArray(days) || days.length !== strategy.sessionTemplateIds.length) return {};
+  // Alles of niets: één ongeldige dag en de lijst telt niet (anders zet de volgorde A voor B de rest toch om).
+  if (!days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) return {};
+  const byId = new Map<string, number>();
+  strategy.sessionTemplateIds.forEach((id, i) => {
+    if (!byId.has(id)) byId.set(id, days[i]);
+  });
+  return byId.size > 0 ? { preferredWeekdayOf: (id) => byId.get(id) } : {};
 }
 
 function buildPlan(

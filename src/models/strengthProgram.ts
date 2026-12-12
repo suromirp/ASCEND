@@ -50,6 +50,10 @@ export interface StrengthProgramStrategy {
   // lezen genegeerd.
   minutesPerSession?: number;
   generated?: boolean;
+  // De weekdagen die de wizard voor de trainingen koos (0 is maandag), in de volgorde van sessionTemplateIds (I-393).
+  // Alleen een voorkeur: de planner kiest bij gelijke kosten deze dag (candidatePlacement.ts), nooit tegen een harde
+  // regel of een zwaardere week in. Optioneel en additief: een blok zonder (ook een oude back-up) plant zoals voorheen.
+  preferredWeekdays?: number[];
   status: StrengthProgramStatus;
   createdAt: string;
   updatedAt: string;

@@ -217,6 +217,8 @@ export function draftStrategy(args: {
   now: string;
   // De opgeloste opzet (`resolveLayout`); zonder: wat het concept had.
   layout?: BlockLayout;
+  // De weekdagen van het voorbeeld (0 is maandag), in de volgorde van `templateIds`: een voorkeur voor de planner.
+  weekdays?: readonly number[];
 }): StrengthProgramStrategy {
   const { draft, current, over, templateIds, today, id, now } = args;
   const keep = draft.layout === 'keep';
@@ -228,6 +230,7 @@ export function draftStrategy(args: {
     // Bij houden blijven de minuten van het blok (of geen): de trainingen veranderen niet, dus ook hun tijd niet.
     ...(keep ? (current?.minutesPerSession !== undefined ? { minutesPerSession: current.minutesPerSession } : {}) : { minutesPerSession: draft.minutes }),
     ...(keep ? (current?.generated !== undefined ? { generated: current.generated } : {}) : { generated: true }),
+    ...(keep ? (current?.preferredWeekdays ? { preferredWeekdays: [...current.preferredWeekdays] } : {}) : preferredOf(args.weekdays, ids.length)),
     updatedAt: now,
   };
   if (current && !over) {
@@ -235,6 +238,8 @@ export function draftStrategy(args: {
     const end = sameWeeks ? {} : { plannedBlockWeeks: draft.weeks, plannedEndDate: addDays(current.startDate, draft.weeks * 7) };
     const base: StrengthProgramStrategy = { ...current, ...end, ...shape };
     if (keep && current.generated === undefined) delete base.generated;
+    // Nieuwe trainingen zonder weekdagen: de voorkeur van de oude trainingen geldt niet meer.
+    if (!('preferredWeekdays' in shape)) delete base.preferredWeekdays;
     return base;
   }
   return {
@@ -247,6 +252,13 @@ export function draftStrategy(args: {
     createdAt: now,
     ...shape,
   };
+}
+
+// De weekdagen als voorkeur, alleen als er voor elke training precies één geldige dag is.
+function preferredOf(weekdays: readonly number[] | undefined, count: number): { preferredWeekdays?: number[] } {
+  if (!weekdays || weekdays.length !== count || count === 0) return {};
+  if (!weekdays.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) return {};
+  return { preferredWeekdays: [...weekdays] };
 }
 
 // De instellingen bij Akkoord: je doel en de niveaus in forgePlan van dit blok. `muscles` blijft de spieren van de
