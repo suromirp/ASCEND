@@ -4101,6 +4101,14 @@
    "kern": "Wat onderzoek zegt over rust tussen sets en tussen oefeningen per doel en per soort oefening, met een voorstel: de huidige rust per oefening houden, bij een wissel de volgende oefening laten bepalen, en een keuze Korter, Advies of Langer.",
    "stand": "achtergrond"
   },
+  "docs/onderzoek/Setrendement en volumeprofiel 2026-12-11.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Sets per spier per week voor groei en kracht (kern, extra, nauwelijks), een volumeprofiel, inkorten op rendement per set, opbouwen vanaf laag volume en gemiste sets inhalen binnen de week, met bron en zekerheid per claim.",
+   "stand": "achtergrond"
+  },
   "docs/onderzoek/Spierbelasting en beenvermoeidheid.md": {
    "onderwerpen": [
     "lichaam-en-herstel"
@@ -4114,6 +4122,14 @@
     "lichaam-en-herstel"
    ],
    "kern": "Een opzet voor een spierindex in drie stappen: controle op je training, slimmer vervangen en later meer.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Technogym loopbanden en koppelingen 2026-12-12.md": {
+   "onderwerpen": [
+    "koppelingen-en-data",
+    "lopen-en-tests"
+   ],
+   "kern": "Hoe Technogym-loopbanden werken (min-stand, QR-login, workout klaarzetten, mywellness-API, Bluetooth FTMS) en of een hartslagborstband de data kan samenvoegen, met per route wat ASCEND ermee kan.",
    "stand": "achtergrond"
   },
   "docs/onderzoek/Tempo bij zone 2, stabiele stukken.md": {
