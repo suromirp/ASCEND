@@ -106,7 +106,7 @@ describe('het voorstel', () => {
     const { sessions } = applyPlanChangeItems(mergeProposal(plan).changes, [guest, host], undefined, lock);
     const h = sessions.find((s) => s.id === 'la')!;
     expect(h.plannedMinutes).toBe(plan.minutes.after);
-    const shown = forgeShown({ template: byId.get('tpl_lower_a')!, date: h.scheduledDate, program: null, settings: { forgeCapStrength: 45, forgeCapLegs: 45 }, logs: [], row: h, week: { templates } });
+    const shown = forgeShown({ template: byId.get('tpl_lower_a')!, date: h.scheduledDate, program: null, settings: { forgeCapStrength: 45, forgeCapLegs: 45 }, logs: [], row: h, week: { templates, planned: sessions, today: d(2) } });
     expect(Math.round(shown.capped.minutes)).toBe(plan.minutes.after);
     expect(shown.capped.slots.map((s) => s.id)).toEqual(plan.slots.map((s) => s.id));
   });

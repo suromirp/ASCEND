@@ -98,19 +98,16 @@ export function missedAdvice(inputs: AdviceInputs, templateById: Map<string, Ses
   // Samenvoegen (I-382): hoogstens één per voorstel, alleen voor een gymkrachttraining die anders vervalt, en alleen
   // met een gastheer in dezelfde week (engine/mergeSessions.ts#bestMerge). Een vervolg op dit advies, geen eigen kaart
   // (besluit 2026-12-12-samenvoegen-basis.md, Plaats in de app).
-  let merged0 = false;
+  // Samenvoegen (I-382): hoogstens één per voorstel, alleen voor een gymkrachttraining die anders vervalt. Eerst de
+  // inhaal (en de rustdag die daarvoor wijkt), dan pas samenvoegen, met de planning zoals hij na dit voorstel staat:
+  // anders zou een samenvoeging een inhaal van hetzelfde Akkoord niet zien (Warden M2).
   const mergeCost: string[] = [];
-  const mergeFor = (s: PlannedSession, template: SessionTemplate) => {
-    if (merged0 || !inputs.merge?.on || !isGymStrengthTemplate(template)) return undefined;
-    return bestMerge(s, { sessions: inputs.plannedSessions, templates: inputs.templates, logs: inputs.logs, model: inputs.merge.model, durations: inputs.merge.durations, timeCap: inputs.merge.timeCap, today: inputs.asOf, openDraft: inputs.openDraft }, inputs.merge.cap);
-  };
+  const mergeLater: { s: PlannedSession; template: SessionTemplate; drop: () => void }[] = [];
   for (const { s, template } of missed) {
     const key = isKeySession(template, inputs.keyFocus);
     const plannable = key && s.id === chosen?.id;
     const catchUp = plannable ? findCatchUpDate(s, template, inputs, templateById, inputs.asOf, { hardApart: true }) : undefined;
     const restDay = plannable && !catchUp && !usedRest ? findRestDayToUse(s, template, inputs, templateById, { hardApart: true }) : undefined;
-    // Wat niet ingehaald wordt en een gymkrachttraining is: eerst kijken of samenvoegen kan (I-382).
-    const mergePlan = plannable ? undefined : mergeFor(s, template);
     if (restDay) {
       usedRest = true;
       const short = keyCatchUpShort(s, template, restDay.scheduledDate, inputs, templateById);
@@ -121,18 +118,31 @@ export function missedAdvice(inputs: AdviceInputs, templateById: Map<string, Ses
     } else if (catchUp) {
       items.push({ plannedSessionId: s.id, action: 'move', fromDate: s.scheduledDate, toDate: catchUp, reason: `Gemist op ${formatWeekdayDateNL(s.scheduledDate)}, ingehaald op een vrije dag in dezelfde week.`, generatedBy: ['engine/adviceEngine.ts', 'MISSED-CATCH-UP'] });
       caughtUp.push(`${template.name} haal je in op ${formatWeekdayDateNL(catchUp)}`);
-    } else if (mergePlan) {
-      const plan = mergePlan;
-      merged0 = true;
-      const text = mergeText(plan);
-      items.push(...mergeItems(plan, 'voorstel', new Date().toISOString()));
-      caughtUp.push(`${template.name} doe je samen met ${lower(plan.hostTemplate.name)} op ${formatWeekdayDateNL(plan.host.scheduledDate)}: alleen de zware lifts, ${plan.minutes.after} minuten in plaats van ${plan.minutes.before}`);
-      mergeCost.push(text.cost);
     } else {
       const notChosen = key && !!chosen && s.id !== chosen.id;
-      items.push({ plannedSessionId: s.id, action: 'remove', reason: notChosen ? 'Gemist; je haalt er hoogstens één in, de belangrijkste.' : key ? 'Gemist en deze week niet in te halen zonder te stapelen.' : 'Gemist; alleen de sleuteltraining van de week wordt ingehaald.', generatedBy: ['engine/adviceEngine.ts', 'MISSED-CATCH-UP'] });
-      dropped.push(template.name);
-      if (notChosen) otherKeys.push(template.name);
+      const drop = () => {
+        items.push({ plannedSessionId: s.id, action: 'remove', reason: notChosen ? 'Gemist; je haalt er hoogstens één in, de belangrijkste.' : key ? 'Gemist en deze week niet in te halen zonder te stapelen.' : 'Gemist; alleen de sleuteltraining van de week wordt ingehaald.', generatedBy: ['engine/adviceEngine.ts', 'MISSED-CATCH-UP'] });
+        dropped.push(template.name);
+        if (notChosen) otherKeys.push(template.name);
+      };
+      if (!plannable && inputs.merge?.on && isGymStrengthTemplate(template)) mergeLater.push({ s, template, drop });
+      else drop();
+    }
+  }
+  if (mergeLater.length > 0 && inputs.merge) {
+    // De planning na de inhaal van dit voorstel: verplaatst staat op zijn nieuwe dag, een rustdag die wijkt is weg.
+    const moved = new Map(items.filter((c) => c.action === 'move' && c.plannedSessionId && c.toDate).map((c) => [c.plannedSessionId!, c.toDate!]));
+    const removed = new Set(items.filter((c) => c.action === 'remove' && c.plannedSessionId).map((c) => c.plannedSessionId!));
+    const sessions = inputs.plannedSessions.map((x) => (moved.has(x.id) ? { ...x, scheduledDate: moved.get(x.id)!, status: 'moved' as const } : removed.has(x.id) ? { ...x, status: 'skipped' as const } : x));
+    const ctx = { sessions, templates: inputs.templates, logs: inputs.logs, model: inputs.merge.model, durations: inputs.merge.durations, timeCap: inputs.merge.timeCap, today: inputs.asOf, openDraft: inputs.openDraft };
+    let mergedOne = false;
+    for (const m of mergeLater) {
+      const plan = mergedOne ? undefined : bestMerge(m.s, ctx, inputs.merge.cap);
+      if (!plan) { m.drop(); continue; }
+      mergedOne = true;
+      items.push(...mergeItems(plan, 'voorstel', new Date().toISOString()));
+      caughtUp.push(`${m.template.name} doe je samen met ${lower(plan.hostTemplate.name)} op ${formatWeekdayDateNL(plan.host.scheduledDate)}: alleen de zware lifts, ${plan.minutes.after} minuten in plaats van ${plan.minutes.before}`);
+      mergeCost.push(mergeText(plan).cost);
     }
   }
   // De sleuteltraining is niet in te halen en vandaag staat nog een training open: dan wacht het voorstel tot die

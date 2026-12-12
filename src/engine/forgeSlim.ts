@@ -46,7 +46,7 @@ export function focusOn(model: StrengthSettings | undefined, strategyId: string 
 // De rest van de week voor deze sessie. Met de planning erbij (A4, I1: gedaan plus gepland), anders alleen gedaan.
 export interface SlimWeek {
   plannedSessionId?: string;
-  planned?: readonly (Pick<PlannedSession, 'id' | 'templateId' | 'scheduledDate' | 'status'> & Partial<Pick<PlannedSession, 'forgeAdd'>>)[];
+  planned?: readonly (Pick<PlannedSession, 'id' | 'templateId' | 'scheduledDate' | 'status'> & Partial<Pick<PlannedSession, 'forgeAdd' | 'mergedInto'>>)[];
   templates?: readonly SessionTemplate[];
   today?: string;
   // De actieve krachtstrategie (strengthProgram.ts#activeStrengthStrategy), voor de focus uit forgePlan.

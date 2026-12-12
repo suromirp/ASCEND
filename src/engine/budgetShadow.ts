@@ -13,6 +13,7 @@ import type { ExercisePrescription, PlannedSession, SessionLog, SessionTemplate 
 import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
 import { addDays, mondayOfWeek } from '../utils/dates';
 import { forgeSlotsFor } from './forgeSlots';
+import { mergedGuestIds } from './sessionMerge';
 import { capSlots, prescribedSets, setsOf } from './forgeTimeCap';
 import { BUDGET_ADVICE, fillByBudget, referenceTargets, sessionValue, stepTargets, trimByBudget, weekValue, type Budget, type FillResult, type TrimReason, type WhenStuck } from './muscleBudget';
 import { muscleVolumeByWeek } from './muscleVolume';
@@ -195,7 +196,7 @@ export function doneThisWeek(logs: readonly SessionLog[], date: string, plannedS
 // Gepland: de open krachtrijen van deze week, behalve deze sessie, elk via forgeSlotsFor op zijn eigen dag (A4). Open is
 // gepland of verplaatst, nog zonder log en niet voor vandaag (een gemiste rij telt niet meer mee).
 export function plannedThisWeek(args: {
-  planned: readonly (Pick<PlannedSession, 'id' | 'templateId' | 'scheduledDate' | 'status'> & Partial<Pick<PlannedSession, 'forgeAdd'>>)[];
+  planned: readonly (Pick<PlannedSession, 'id' | 'templateId' | 'scheduledDate' | 'status'> & Partial<Pick<PlannedSession, 'forgeAdd' | 'mergedInto'>>)[];
   templates: readonly Pick<SessionTemplate, 'id' | 'type' | 'exercises'>[];
   model: Model;
   date: string;
@@ -212,7 +213,8 @@ export function plannedThisWeek(args: {
     return t?.type === 'strength' && (s.status === 'planned' || s.status === 'moved') && s.id !== args.plannedSessionId && !logged.has(s.id) && s.scheduledDate >= monday && s.scheduledDate <= sunday && s.scheduledDate >= args.today;
   });
   // Een gastheer met een samenvoeging (I-382) telt met zijn samengevoegde lijst, zodat Forge, Vandaag en Week gelijk tellen.
-  return weekValue(open.map((s) => forgeSlotsFor(byId.get(s.templateId)!, args.model, s.scheduledDate, { row: s, templateOf: (id) => byId.get(id) })));
+  const merged = mergedGuestIds(args.planned, logged, args.today);
+  return weekValue(open.map((s) => forgeSlotsFor(byId.get(s.templateId)!, args.model, s.scheduledDate, { row: s, templateOf: (id) => byId.get(id), merged })));
 }
 
 // Gedaan plus gepland: de `weekSoFar` voor deze sessie.

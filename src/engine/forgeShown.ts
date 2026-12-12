@@ -7,6 +7,7 @@ import type { AppSettings } from '../storage/database';
 import type { PlannedSession, SessionLog, SessionTemplate, SessionVariant, ExercisePrescription } from '../models/training';
 import { learnedMinutesPerSet } from './durationLearning';
 import { forgeSlotsFor } from './forgeSlots';
+import { mergedGuestIds } from './sessionMerge';
 import { capForTemplate, capSlots, resolveTimeCap, servesMountainMuscle, startLadderSlots, type TimeCapResult } from './forgeTimeCap';
 import { exercisesForVariant } from './substitutions';
 import { slimBudgetFor, type SlimBudget, type SlimWeek } from './forgeSlim';
@@ -45,7 +46,8 @@ export interface ForgeShown {
 function rowOf(a: ForgeShownArgs) {
   if (!a.row?.forgeAdd) return undefined;
   const templates = a.week?.templates ?? [];
-  return { row: a.row, templateOf: (id: string) => templates.find((t) => t.id === id) };
+  const merged = mergedGuestIds(a.week?.planned ?? [], new Set(a.logs.map((l) => l.plannedSessionId)), a.week?.today ?? a.date);
+  return { row: a.row, templateOf: (id: string) => templates.find((t) => t.id === id), merged };
 }
 
 export function forgeShown(a: ForgeShownArgs): ForgeShown {

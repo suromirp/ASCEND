@@ -12,7 +12,7 @@
 
 import type { ExercisePrescription, ForgeAdd, PlannedSession, SessionLog, SessionTemplate } from '../models/training';
 import type { MuscleGroup } from '../models/exercise';
-import { addDays, mondayOfWeek } from '../utils/dates';
+import { addDays, daysBetween, mondayOfWeek } from '../utils/dates';
 import { weekSoFarFor } from './budgetShadow';
 import { learnedMinutesPerSet } from './durationLearning';
 import { forgeSlotsFor } from './forgeSlots';
@@ -21,6 +21,8 @@ import { weekAimTargets } from './forgeSlim';
 import { budgetLine, sessionValue, TARGET_MUSCLES, trimByBudget, type Budget } from './muscleBudget';
 import { prescribedSets, setsOf } from './prescribedSets';
 import { respectsHeavySpacing } from './scheduler';
+import { leavesNextHardFresh, type AdviceInputs } from './adviceShared';
+import { RACE_GUARD_DAYS, raceDatesOf } from './raceWindow';
 import { resolveEffectiveStressProfile } from './stressProfile';
 import { exerciseKey } from './strengthHistory';
 import { isGymStrengthTemplate } from './templateRoles';
@@ -48,7 +50,7 @@ export interface MergeContext {
   openDraft?: string;
 }
 
-export type MergeRefusal = 'geen_kracht' | 'andere_week' | 'gastheer_niet_open' | 'geen_lifts' | 'te_lang' | 'rust_48' | 'uit';
+export type MergeRefusal = 'geen_kracht' | 'al_samengevoegd' | 'andere_week' | 'gastheer_niet_open' | 'geen_lifts' | 'te_lang' | 'rust_48' | 'afbouw' | 'uit';
 
 export interface MergePlan {
   guest: PlannedSession;
@@ -123,6 +125,9 @@ export function planMerge(guest: PlannedSession, host: PlannedSession, ctx: Merg
   const guestTemplate = byId.get(guest.templateId);
   const hostTemplate = byId.get(host.templateId);
   if (!guestTemplate || !hostTemplate || !isGymStrengthTemplate(guestTemplate)) return 'geen_kracht';
+  // Een gast die al eens samengevoegd werd, gaat niet nog eens in een andere training: anders kunnen twee gastheren
+  // dezelfde lifts dragen (Warden M3). Vervalt die samenvoeging, dan leest hij weer als gemist en kan inhalen nog.
+  if (guest.mergedInto !== undefined) return 'al_samengevoegd';
   const loggedIds = new Set(ctx.logs.map((l) => l.plannedSessionId));
   const open = isOpenHost(host, guest, ctx, loggedIds);
   if (open) return open;
@@ -161,7 +166,15 @@ export function planMerge(guest: PlannedSession, host: PlannedSession, ctx: Merg
   // De 48 uur: de rij van de gastheer met de zware assen van beide, tegen de rest van de planning en je logs.
   const others = ctx.sessions.filter((s) => s.id !== guest.id) as PlannedSession[];
   const recent = ctx.logs.filter((l) => l.completedDate >= addDays(date, -3) && l.completedDate <= addDays(date, 3)) as SessionLog[];
-  if (!respectsHeavySpacing(date, combinedTemplate(hostTemplate, guestTemplate), others, byId as Map<string, SessionTemplate>, recent, host.id)) return 'rust_48';
+  // Met de samengevoegde rij en met elk sjabloon apart: een losse beendag die de planning daar weigert (een test of race
+  // de dag erna), weigert hij ook samengevoegd (Warden M1).
+  const map = byId as Map<string, SessionTemplate>;
+  if (![combinedTemplate(hostTemplate, guestTemplate), hostTemplate, guestTemplate].every((t) => respectsHeavySpacing(date, t, others, map, recent, host.id))) return 'rust_48';
+  // De beenregel rond een harde loop of tocht kort erna (adviceShared.ts#leavesNextHardFresh), voor elk beensjabloon.
+  const legInputs = { logs: [...ctx.logs] } as Pick<AdviceInputs, 'logs'> as AdviceInputs;
+  if (![hostTemplate, guestTemplate].every((t) => leavesNextHardFresh(legInputs, map, date, { ...host, templateId: t.id }, others))) return 'rust_48';
+  // De afbouw voor een race (de week ervoor, engine/raceWindow.ts) en de racedag: geen zwaardere training dan gepland.
+  if (raceDatesOf(ctx.sessions, map).some((r) => date <= r && daysBetween(date, r) <= RACE_GUARD_DAYS)) return 'afbouw';
 
   const before = Math.round(fullMinutesOf(hostTemplate, ctx.durations) + fullMinutesOf(guestTemplate, ctx.durations));
   const after = Math.round(MERGE_WARMUP_MINUTES + setsOf(slots) * perSet);

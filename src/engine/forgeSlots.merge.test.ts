@@ -25,12 +25,15 @@ const plainHost = ps('la', 'tpl_lower_a', d(3));
 const plan = planMerge(guest, plainHost, { sessions: [guest, plainHost], templates, logs: [], model: undefined, timeCap: { strength: 0, legs: 0 }, today: d(2) }) as MergePlan;
 const forgeAdd = forgeAddFor(plan, 'p1', '2026-11-11T09:00:00.000Z');
 const host: PlannedSession = { ...plainHost, forgeAdd };
+// De gast wijst terug: zo geldt de samenvoeging (engine/sessionMerge.ts#mergedGuests).
+const mergedGuest: PlannedSession = { ...guest, mergedInto: { hostId: 'la', at: forgeAdd.at, proposalId: 'p1' } };
+const merged = new Set(['ua']);
 const lower = byId.get('tpl_lower_a')!;
 const templateOf = (id: string) => byId.get(id);
 
 describe('forgeSlotsFor met de rij', () => {
   it('de samengevoegde lijst: precies de slots van Akkoord, in volgorde, met hun sets', () => {
-    const slots = forgeSlotsFor(lower, undefined, host.scheduledDate, { row: host, templateOf });
+    const slots = forgeSlotsFor(lower, undefined, host.scheduledDate, { row: host, templateOf, merged });
     expect(slots.map((s) => s.id)).toEqual(plan.slots.map((s) => s.id));
     expect(slots.map((s) => s.sets)).toEqual(plan.slots.map((s) => s.sets));
     expect(slots.some((s) => s.exerciseName === 'Barbell Bench Press')).toBe(true);
@@ -43,6 +46,14 @@ describe('forgeSlotsFor met de rij', () => {
     expect(forgeSlotsFor(lower, undefined, host.scheduledDate, { row: host })).toEqual(own);
   });
 
+  it('Warden M3: zonder geldende samenvoeging de gewone lijst (gast overgeslagen, gelogd of gastheer elders)', () => {
+    const own = forgeSlotsFor(lower, undefined, host.scheduledDate);
+    expect(forgeSlotsFor(lower, undefined, host.scheduledDate, { row: host, templateOf, merged: new Set() })).toEqual(own);
+    expect(forgeSlotsFor(lower, undefined, host.scheduledDate, { row: host, templateOf })).toEqual(own);
+    const args = { templates, model: {}, date: d(5), today: d(2), logs: [] };
+    expect(plannedThisWeek({ ...args, planned: [{ ...mergedGuest, status: 'skipped' as const }, host] })).toEqual(plannedThisWeek({ ...args, planned: [guest, plainHost] }));
+  });
+
   it('bijvullen (topup) is nog niet gebouwd: de gewone lijst', () => {
     const topup: ForgeAdd = { kind: 'topup', proposalId: 'p', at: 'x', from: ['ua'], add: [{ slot: 'ex8', plus: 1 }] };
     expect(forgeSlotsFor(lower, undefined, host.scheduledDate, { row: { forgeAdd: topup }, templateOf })).toEqual(forgeSlotsFor(lower, undefined, host.scheduledDate));
@@ -50,15 +61,15 @@ describe('forgeSlotsFor met de rij', () => {
 
   it('een slot dat niet meer bestaat valt weg; blijft er niets van de gast over, dan de gewone lijst', () => {
     const gone: ForgeAdd = { ...forgeAdd, add: [...forgeAdd.add, { slot: 'bestaat-niet', templateId: 'tpl_upper_a', sets: 3 }] };
-    expect(forgeSlotsFor(lower, undefined, host.scheduledDate, { row: { forgeAdd: gone }, templateOf })).toHaveLength(plan.slots.length);
+    expect(forgeSlotsFor(lower, undefined, host.scheduledDate, { row: { forgeAdd: gone }, templateOf, merged })).toHaveLength(plan.slots.length);
     const onlyHost: ForgeAdd = { ...forgeAdd, add: forgeAdd.add.filter((i) => 'templateId' in i && i.templateId === 'tpl_lower_a') };
-    expect(forgeSlotsFor(lower, undefined, host.scheduledDate, { row: { forgeAdd: onlyHost }, templateOf })).toEqual(forgeSlotsFor(lower, undefined, host.scheduledDate));
+    expect(forgeSlotsFor(lower, undefined, host.scheduledDate, { row: { forgeAdd: onlyHost }, templateOf, merged })).toEqual(forgeSlotsFor(lower, undefined, host.scheduledDate));
   });
 
   it('hetzelfde slot-id bij de gast wordt samen:<id>', () => {
     const twin = { ...byId.get('tpl_upper_a')!, id: 'tpl_twin', exercises: [{ ...lower.exercises![0], exerciseName: 'Barbell Bench Press' }] };
     const add: ForgeAdd = { ...forgeAdd, add: [{ slot: 'ex8', templateId: 'tpl_lower_a', sets: 3 }, { slot: 'ex8', templateId: 'tpl_twin', sets: 2 }] };
-    const slots = forgeSlotsFor(lower, undefined, host.scheduledDate, { row: { forgeAdd: add }, templateOf: (id) => (id === 'tpl_twin' ? twin : byId.get(id)) });
+    const slots = forgeSlotsFor(lower, undefined, host.scheduledDate, { row: { forgeAdd: add }, templateOf: (id) => (id === 'tpl_twin' ? twin : byId.get(id)), merged });
     expect(slots.map((s) => s.id)).toEqual(['ex8', 'samen:ex8']);
   });
 });
@@ -66,7 +77,7 @@ describe('forgeSlotsFor met de rij', () => {
 describe('de aanroepers tellen hetzelfde', () => {
   const settings = { forgeCapStrength: 0 as const, forgeCapLegs: 0 as const };
   it('forgeShown (Forge, Vandaag, Zo train je) met de rij', () => {
-    const shown = forgeShown({ template: lower, date: host.scheduledDate, program: null, settings, logs: [], row: host, week: { templates } });
+    const shown = forgeShown({ template: lower, date: host.scheduledDate, program: null, settings, logs: [], row: host, week: { templates, planned: [mergedGuest, host], today: d(2) } });
     expect(shown.all.map((s) => s.id)).toEqual(plan.slots.map((s) => s.id));
     const plain = forgeShown({ template: lower, date: host.scheduledDate, program: null, settings, logs: [], week: { templates } });
     expect(plain.all.map((s) => s.id)).toContain('ex10');
@@ -74,17 +85,17 @@ describe('de aanroepers tellen hetzelfde', () => {
 
   it('plannedThisWeek: de rest van de week voor Slim telt de samengevoegde lijst', () => {
     const args = { templates, model: {}, date: d(5), today: d(2), logs: [] };
-    const merged = plannedThisWeek({ ...args, planned: [guest, host] });
+    const withMerge = plannedThisWeek({ ...args, planned: [mergedGuest, host] });
     const plain = plannedThisWeek({ ...args, planned: [guest, plainHost] });
-    expect(merged).toEqual(sessionValue(plan.slots));
-    expect(merged.chest).toBeGreaterThan(plain.chest);
+    expect(withMerge).toEqual(sessionValue(plan.slots));
+    expect(withMerge.chest).toBeGreaterThan(plain.chest);
   });
 
   it('Week per spier telt de samengevoegde lijst van de gastheer', () => {
     const week = (planned: PlannedSession[]) => weekDaysFor({ weekStart: MON, today: d(2), planned, logs: [], templateById: byId, strengthModel: undefined });
     const value = (planned: PlannedSession[]) => week(planned).days.flatMap((x) => x.strength).find((s) => s.id === 'la')!.value;
-    expect(value([guest, host])).toEqual(sessionValue(plan.slots));
-    expect(value([guest, host]).chest).toBeGreaterThan(value([guest, plainHost]).chest);
+    expect(value([mergedGuest, host])).toEqual(sessionValue(plan.slots));
+    expect(value([mergedGuest, host]).chest).toBeGreaterThan(value([guest, plainHost]).chest);
   });
 
   // Elke aanroeper van forgeSlotsFor geeft de rij mee of staat hier met reden: een nieuwe aanroeper zonder keuze faalt.

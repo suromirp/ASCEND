@@ -28,6 +28,10 @@ type SlotModel = { program?: StoredStrengthProgram; addedExercises?: AddedExerci
 export interface SlotRow {
   row?: Pick<PlannedSession, 'forgeAdd'>;
   templateOf?: (id: string) => Pick<SessionTemplate, 'id' | 'exercises'> | undefined;
+  // De gasten waarvan de samenvoeging nu geldt (engine/sessionMerge.ts#mergedGuestIds). Alleen dan de samengevoegde
+  // lijst: een gastheer naar een andere week, een overgeslagen gast of een gast met een eigen log geeft de gewone lijst
+  // (Warden M3).
+  merged?: ReadonlySet<string>;
 }
 
 export function forgeSlotsFor(
@@ -47,7 +51,7 @@ export function forgeSlotsFor(
 // Bijvullen (soort topup, I-387) is nog niet gebouwd: dan de gewone lijst.
 function withForgeAdd(own: ExercisePrescription[], templateId: string, model: SlotModel, date: string, r: SlotRow): ExercisePrescription[] {
   const add = r.row?.forgeAdd;
-  if (!validForgeAdd(add) || add.kind !== 'merge') return own;
+  if (!validForgeAdd(add) || add.kind !== 'merge' || !add.from.some((id) => r.merged?.has(id))) return own;
   const guestSlots = new Map<string, ExercisePrescription[]>();
   const slotsOf = (id: string): ExercisePrescription[] => {
     if (id === templateId) return own;

@@ -1,5 +1,7 @@
 # I-382 stap 2 tot 5: uitslag
 
+I-382 af: stap 2 tot 5 staan, met het herstel van Lookout en Warden hieronder. Bijvullen (I-387) blijft open.
+
 Sherpa, 12 december 2026, tak `claude/i382-uitvoering`. Stap 2 tot 5 uit hoofdstuk 12 van `Ontwerp samenvoegen en bijvullen 2026-12-12.md`, alleen voor samenvoegen (I-382). Bijvullen (I-387, `forgeShortfall.ts`, soort `topup`) is niet gebouwd. Een commit per stap.
 
 ## Wat er staat
@@ -29,6 +31,22 @@ Stap 4, voorstel en uitvoering
 Stap 5, instelbaar (M4)
 - `strengthModel.mergeMissed` (aan, het advies) en `mergeCap` (`'grens'`, 75, 90), met normalisatie en terugval.
 - Gemiste training samenvoegen staat in Planning, Training die niet doorging (naast Log koppelen): Forge zit op zijn plafond van zes rijen onder Geavanceerd (`settingsLayout.test.ts`). Hoogstens bij samenvoegen staat in het blad Hoogstens per krachttraining. Samenvatting, advies-overzicht en instellingenfoto bijgewerkt.
+
+## Herstel na Lookout en Warden
+
+Lookout
+- Het blad Samenvoegen in Week toont het feit, de tijdwinst, de prijs en waarom het kan (`summary`, `notes`).
+- Een getal overal: de gastheer krijgt bij Akkoord de samengevoegde lengte als `plannedMinutes`, en Forge rekent met de duur uit `forgeAdd` zonder tweede snede op de tijdsgrens (ook Warden M4).
+- Kortere regels: titel "Bovenlichaam A samengevoegd", rij in het blad "Samen met benen A (zwaar), do 12", rij in Week "samen op do 12" en "met bovenlichaam A", melding "Benen A (zwaar) do 12 november: samen met Bovenlichaam A".
+- Forge-intro en de missiekaart op Vandaag: "Samengevoegd met Bovenlichaam A van di 10 november" (`mergeHostLine`), alleen zolang de samenvoeging geldt.
+
+Warden
+- M1: de 48 uur toetst de samengevoegde rij en elk sjabloon apart, plus de beenregel rond een harde loop of tocht (`leavesNextHardFresh`) en de afbouw voor een race (de zeven dagen ervoor). Tests met een race, een test en intervallen de dag erna.
+- M2: `missedAdvice` doet eerst de inhaal, dan samenvoegen met de planning na die inhaal. Test: duurloop ingehaald op woensdag, samenvoegen gaat dan naar zaterdag in plaats van donderdag.
+- M3: de samengevoegde lijst geldt alleen zolang de gast samengevoegd leest (`SlotRow.merged`, in Forge, Slim en Week per spier); een gast met `mergedInto` wordt niet opnieuw samengevoegd.
+- M4: zie Lookout hierboven.
+- Mag, gedaan: een melding als het opslaan van de schakelaar mislukt; de valkuil in het werkbriefje planning.
+- Mag, niet gedaan: `linkCandidates` krijgt het open concept niet mee; bij Akkoord geen aparte controle of de gastheer intussen gelogd is (het slot en de afleiding vangen het; de melding volgt de commit); een sleuteltraining zonder inhaaldag blijft zoals hij was. Een gastheer houdt na een vervallen samenvoeging de samengevoegde lengte als `plannedMinutes` (Ongedaan maken zet hem terug; vervalt hij anders, dan toont Week die lengte nog).
 
 ## Wat afwijkt van het ontwerp
 
