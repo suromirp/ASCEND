@@ -20,6 +20,7 @@ import { GARMIN_SUGGESTED_TYPES, GARMIN_TYPE_LABEL, COMPATIBILITY_LABEL } from '
 import { useContext, useState } from 'react';
 import type { LogForm } from './useLogForm';
 import type { EnabledSports } from '../../engine/sports';
+import { declineWarning } from '../../engine/treadmillIncline';
 import { asksPain, placeLabel, restBetweenHard, SheetMode, SHORT_TEXT, VARIANT_LABEL, visiblePlaces } from './formRules';
 
 const FEEL_LABEL: Record<'better' | 'normal' | 'worse', string> = { better: 'Beter', normal: 'Normaal', worse: 'Slechter' };
@@ -213,6 +214,24 @@ export function FeelChoice({ value: subjectiveFeel, onChange }: { value: 'better
   );
 }
 
+// Helling met een keuze Omhoog of Omlaag: het getal blijft positief, een decimaal toetsenbord heeft geen min.
+// Omlaag is een min-stand op de band: daling in plaats van stijging, met een waarschuwing bij remwerk.
+function InclineField({ form }: { form: LogForm }) {
+  const { values } = form;
+  const current = values.inclinePercent;
+  const [down, setDown] = useState(current !== '' && current < 0);
+  const apply = (magnitude: number | '', isDown: boolean) => form.setInclinePercent(magnitude === '' ? '' : isDown ? -Math.abs(magnitude) : Math.abs(magnitude));
+  const warning = declineWarning(current, values.duration);
+  return (
+    <>
+      <Segmented tall label="Richting van de helling" value={down ? 'down' : 'up'} onChange={(v) => { setDown(v === 'down'); apply(current, v === 'down'); }} options={[{ value: 'up', label: 'Omhoog' }, { value: 'down', label: 'Omlaag' }]} />
+      <Field label="Helling" unit="%" decimals={1} value={current === '' ? '' : Math.abs(current)} onChange={(v) => apply(v, down)} />
+      <p className="-mt-2 text-xs" style={{ color: 'var(--color-ink-dim)' }}>{down ? 'Je daling is een schatting uit afstand en helling.' : 'Je hoogtemeters zijn een schatting uit afstand en helling.'}</p>
+      {warning && <p className="-mt-2 text-xs" style={{ color: 'var(--color-warning)' }}>{warning}</p>}
+    </>
+  );
+}
+
 // Afstand, helling, stijging, daling, stokken, trap, hartslag, cadans, vermogen, rugzak en terrein:
 // alleen wat de gekozen plek vraagt.
 export function ModalityFields({ form }: { form: LogForm }) {
@@ -223,12 +242,7 @@ export function ModalityFields({ form }: { form: LogForm }) {
   return (
     <>
       {fields.distance && <Field label="Afstand" unit="km" decimals={2} value={values.distanceKm} onChange={form.setDistanceKm} />}
-      {fields.inclinePercent && (
-        <>
-          <Field label="Helling" unit="%" decimals={1} value={values.inclinePercent} onChange={form.setInclinePercent} />
-          <p className="-mt-2 text-xs" style={{ color: 'var(--color-ink-dim)' }}>Je hoogtemeters zijn een schatting uit afstand en helling.</p>
-        </>
-      )}
+      {fields.inclinePercent && <InclineField form={form} />}
       {fields.elevation && (
         <>
           <Field label={`Stijging${elevation.estimated ? ' (geschat)' : ''}`} unit="m D+" value={elevation.gainM} onChange={form.setElevationGainM} placeholder={plannedStep?.elevationGainM ? formatNumberNL(plannedStep.elevationGainM, 0) : undefined} />

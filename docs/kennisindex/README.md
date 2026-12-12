@@ -11,7 +11,7 @@ Een nieuw document in `docs/` krijgt een regel in `bronnen.json`, en haalt het e
 oudere besluit de stand deels of vervangen. Daarna `npm run kennisindex`; de test
 `scripts/kennisindex/kennisindex.test.mjs` faalt anders.
 
-Stand van de 756 documenten: 441 gelden, 97 deels ingehaald, 3 vervangen, 3 verouderd, 212 achtergrond.
+Stand van de 758 documenten: 443 gelden, 97 deels ingehaald, 3 vervangen, 3 verouderd, 212 achtergrond.
 Niet in de index: `docs/app-kaart/` (de tekstkaart, `npm run kaart`), deze map en afbeeldingen.
 
 Zo lees je het: geldt is de regel van nu; deels ingehaald geldt alleen nog voor wat achter "Geldt nog" staat, de
@@ -37,6 +37,8 @@ een besluit op steunt; vervangen en verouderd staan onderaan elk onderwerp en le
 
 - Werkbriefje: [werkbriefjes/lopen-en-tests.md](../werkbriefjes/lopen-en-tests.md)
 - [architectuur/lopen-en-tests.md](../architectuur/lopen-en-tests.md): Het lange verhaal bij lopen: hartslag op het horloge, run in detail en de testloop met de tempo's.
+- [onderzoek/i389-uitslag.md](../onderzoek/i389-uitslag.md): Loopbandkaartje (I-389): bij intervallen op de loopband staan de stappen als kopieerbare lijst in het blad Zo doe je het (`src/engine/treadmillCard.ts`); tempo is een inspanning, geen km/u.
+- [onderzoek/i390-uitslag.md](../onderzoek/i390-uitslag.md): Een min-stand op de loopband telt als geschatte daling (thuisafdaling, nooit echte afdaling), met een waarschuwing bij dieper dan min 3 procent of lang lopen; geen migratie nodig.
 - Alles over dit onderwerp: [lopen-en-tests.md](lopen-en-tests.md) (52 besluiten die gelden, 11 deels ingehaald, 23 keer onderzoek, ontwerp of verslag, 0 vervangen of verouderd).
 
 ## Doelen
