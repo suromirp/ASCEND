@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { writeStrengthPatch } from '../../../storage/strengthPatchWrite';
 import { OrderSheet } from '../../stand/OrderSheet';
 import { useAppData } from '../../../state/AppDataContext';
 import { syncWatchWorkouts } from '../../../storage/watchWorkouts';
@@ -125,6 +126,7 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
           {rowShown('niet-doorgegaan-dagen', facts) && <SummaryRow id="niet-doorgegaan-dagen" title="Na hoeveel dagen" facts={facts} onClick={() => setInner('niet-doorgegaan-dagen')} />}
           <SummaryRow id="log-koppelen" title="Log op een andere dag koppelen" facts={facts} onChange={(on) => void updateSettings({ missedLink: on })} />
           <SummaryRow id="instap-rustdag" title="Gemiste training op je rustdag" facts={facts} onChange={(on) => void updateSettings({ reentryCatchUp: on })} />
+          <SummaryRow id="samenvoegen" title="Gemiste training samenvoegen" facts={facts} onChange={(on) => { writeStrengthPatch({ mergeMissed: on }).then(() => updateSettings({}), () => updateSettings({})).catch(() => undefined); }} />
         </BundleSheet>
       )}
       {sheet === 'bundel-slepen' && (

@@ -779,6 +779,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: choiceShort('krachtDoel', forge.strengthAim) };
     case 'forge-niet-past':
       return { value: choiceShort('alsHetNietPast', forge.forgeWhenStuck) };
+    case 'forge-samenvoegen-grens':
+      return { value: choiceShort('samenvoegenGrens', forge.mergeCap) };
     case 'forge-kent-je':
       return { checked: forge.knowsYou };
     case 'forge-soort': {
@@ -955,6 +957,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: choiceShort('nietDoorgegaanDagen', resolveMissedSettings(s).days) };
     case 'log-koppelen':
       return { checked: resolveMissedSettings(s).link };
+    case 'samenvoegen':
+      return { checked: resolveStrengthSettings(s.strengthModel).mergeMissed };
     // Hoe sporten meetellen (engine/sportRole.ts#resolveSportCounting): "Vragen" of wat er anders is.
     case 'bundel-sporten-tellen': {
       const c = resolveSportCounting(s.sportCounting);

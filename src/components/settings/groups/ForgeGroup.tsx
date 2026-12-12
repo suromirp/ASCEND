@@ -187,6 +187,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
         <BundleSheet eyebrow="Forge" title="Hoogstens per krachttraining" line="Het advies: de hele training tonen, met kern, bijwerk en extra. Met een grens gaat eerst bijwerk weg." onClose={close}>
           <SummaryRow id="forge-grens-kracht" title="Gewone krachttraining" facts={facts} onClick={() => setInner('forge-grens-kracht')} />
           <SummaryRow id="forge-grens-been" title="Beendag" facts={facts} onClick={() => setInner('forge-grens-been')} />
+          <SummaryRow id="forge-samenvoegen-grens" title="Hoogstens bij samenvoegen" facts={facts} onClick={() => setInner('forge-samenvoegen-grens')} />
         </BundleSheet>
       )}
       {sheet === 'forge-bergspieren' && (
@@ -220,6 +221,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       {sheet === 'forge-slim' && <ChoiceFromDef def={CHOICES.forgeModus} value={s.forgeMode} onPick={(v) => save({ forgeMode: v })} onClose={close} />}
       {sheet === 'forge-doel' && <ChoiceFromDef def={CHOICES.krachtDoel} value={s.strengthAim} onPick={(v) => save({ strengthAim: v })} onClose={close} />}
       {sheet === 'forge-niet-past' && <ChoiceFromDef def={CHOICES.alsHetNietPast} value={s.forgeWhenStuck} onPick={(v) => save({ forgeWhenStuck: v })} onClose={close} />}
+      {inner === 'forge-samenvoegen-grens' && <ChoiceFromDef def={CHOICES.samenvoegenGrens} value={s.mergeCap} onPick={(v) => save({ mergeCap: v })} onClose={closeInner} />}
       {sheet === 'forge-opwarmbereik' && <ChoiceFromDef def={CHOICES.opwarmbereik} value={s.warmupScope} onPick={(v) => save({ warmupScope: v })} onClose={close} />}
 
       {/* Keuzes in een blad: een onderblad bovenop. */}

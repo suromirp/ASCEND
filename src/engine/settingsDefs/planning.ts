@@ -718,6 +718,14 @@ export const PLANNING: SettingDef[] = [
     keywords: ['koppelen', 'horloge', 'garmin', 'andere dag', 'gemist', 'log', 'hoort bij', 'training die niet doorging'],
   },
   {
+    id: 'samenvoegen',
+    page: 'planning',
+    place: { in: 'bundel-niet-doorgegaan' },
+    title: 'Gemiste training samenvoegen',
+    note: 'Als inhalen niet past, stelt ASCEND voor de zware lifts van een gemiste krachttraining samen te doen met een andere van dezelfde week. Pas na Akkoord verandert er iets.',
+    keywords: ['training die niet doorging', 'samenvoegen', 'gemist', 'gemiste training', 'inhalen', 'kracht', 'bovenlichaam', 'benen', 'zware lifts', 'voorstel', 'akkoord'],
+  },
+  {
     id: 'instap-rustdag',
     page: 'planning',
     place: { in: 'bundel-niet-doorgegaan' },

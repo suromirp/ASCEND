@@ -230,6 +230,18 @@ export const FORGE_CHOICES = {
       { value: 0.2, label: '20 procent', note: 'Het advies', short: '20 procent' },
     ],
   }),
+  // Samenvoegen (I-382, engine/mergeSessions.ts): hoe lang een samengevoegde training hoogstens wordt.
+  samenvoegenGrens: def({
+    group: 'Forge',
+    title: 'Hoogstens bij samenvoegen',
+    line: 'Zo wordt een samengevoegde training nooit langer dan je wilt.',
+    advice: 'grens' as 'grens' | 75 | 90,
+    options: [
+      { value: 'grens', label: 'Je tijdsgrens', note: 'Het advies. Zonder tijdsgrens hoogstens 90 minuten', short: 'Je tijdsgrens' },
+      { value: 75, label: '75 minuten', note: 'Ook als je tijdsgrens hoger staat of uit is', short: '75 minuten' },
+      { value: 90, label: '90 minuten', note: 'Ook als je tijdsgrens lager staat', short: '90 minuten' },
+    ],
+  }),
   // Als het niet past (ontwerp forge slim, A1 en I6): wat wint als je grens en de minima per spier botsen.
   alsHetNietPast: def({
     group: 'Forge',
@@ -943,6 +955,15 @@ export const FORGE: SettingDef[] = [
     note: 'Hoogstens zoveel minuten voor een krachttraining die geen beendag is. Het advies is tonen, niet inkorten.',
     keywords: ['tijdsgrens', 'hoogstens', 'kracht', 'bovenlichaam', 'minuten', 'duur', 'inkorten', 'forge'],
     choice: { key: 'grensKracht', def: FORGE_CHOICES.grensKracht },
+  },
+  {
+    id: 'forge-samenvoegen-grens',
+    page: 'forge',
+    place: { in: 'forge-tijdsgrens' },
+    title: 'Hoogstens bij samenvoegen',
+    note: 'Zo wordt een samengevoegde training nooit langer dan je wilt. Het advies is je eigen tijdsgrens, zonder grens 90 minuten.',
+    keywords: ['forge', 'samenvoegen', 'hoogstens', 'minuten', 'tijdsgrens', 'duur', 'gemiste training', 'zware lifts'],
+    choice: { key: 'samenvoegenGrens', def: FORGE_CHOICES.samenvoegenGrens },
   },
   {
     id: 'forge-grens-been',
