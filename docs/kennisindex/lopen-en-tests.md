@@ -6,6 +6,7 @@ Gemaakt met `npm run kennisindex`. Het overzicht staat in [README.md](README.md)
 
 - Werkbriefje: [werkbriefjes/lopen-en-tests.md](../werkbriefjes/lopen-en-tests.md)
 - [architectuur/lopen-en-tests.md](../architectuur/lopen-en-tests.md): Het lange verhaal bij lopen: hartslag op het horloge, run in detail en de testloop met de tempo's.
+- [onderzoek/i389-uitslag.md](../onderzoek/i389-uitslag.md): Loopbandkaartje (I-389): bij intervallen op de loopband staan de stappen als kopieerbare lijst in het blad Zo doe je het (`src/engine/treadmillCard.ts`); tempo is een inspanning, geen km/u.
 
 ## Besluiten die gelden
 
