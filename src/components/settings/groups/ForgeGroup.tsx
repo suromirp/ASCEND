@@ -141,6 +141,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       {sheet === 'bundel-rekenmodel' && (
         <BundleSheet eyebrow="Forge" title="Rekenmodel" line="Hoe Forge rekent. Het advies is meestal goed." onClose={close}>
           <SummaryRow id="forge-rekent-mee" title="Forge rekent mee" facts={facts} onChange={(on) => save({ reckon: on })} />
+          <SummaryRow id="forge-zwaarder" title="Zwaarder voorstellen in de training" facts={facts} onChange={(on) => save({ adjustHeavier: on })} />
           <SummaryRow id="forge-sets" title="Werksets" facts={facts} onClick={() => setInner('forge-sets')} />
           <SummaryRow id="forge-vermoeidheid" title="Vermoeidheid per set" facts={facts} onClick={() => setInner('forge-vermoeidheid')} />
           <SummaryRow id="forge-tussen-oefeningen" title="Vermoeidheid tussen oefeningen" facts={facts} onChange={(on) => save({ crossFatigue: on })} />

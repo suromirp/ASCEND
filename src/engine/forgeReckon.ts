@@ -8,9 +8,11 @@
 // - Een ander gewicht in een open werkset: het vak Herh. krijgt wat je daarbij waarschijnlijk haalt
 //   (`reckonWeight`), ook in de sets waar het gewicht naartoe doorschoof (carryChange, applyWeight).
 // - Na het afvinken van een werkset die anders ging dan gevraagd: de eerstvolgende open werkset die je
-//   niet zelf aanpaste krijgt de herhalingen (en zo nodig het gewicht) die Forge nu verwacht
+//   niet zelf aanpaste krijgt de herhalingen (en zo nodig een lichter gewicht) die Forge nu verwacht
 //   (`reckonAfterTick`), met de net gehaalde set als schatting van je kracht van vandaag. Het lichtere
 //   gewicht kiest hetzelfde als "Lichter" (forgeAdjust.ts#lighterPick), zodat de twee nooit iets anders zeggen.
+//   Zwaarder nooit stil: dat is het voorstel Zwaarder (forgeHeavier.ts, I-384,
+//   docs/beslissingen/2026-12-12-forge-stelt-zwaarder-voor.md).
 // - Na een zware topset (0 of 1 over of tot falen, gevolgd door terugsets met meer over) die anders ging dan
 //   gevraagd, met een bekende reserve: alle open terugsets die je niet aanraakte volgen samen je kracht van
 //   vandaag, met de extra daling na een topset (`reckonBackOffs`, strengthModel.ts#fatigueFactor).
@@ -39,12 +41,12 @@ const JUMP_ROOM = 2;
 export type ReckonContext = AdjustContext & { on: boolean };
 
 // De gevraagde reserve van een set: het doel, 0 bij een set tot falen, anders het advies.
-const rirAim = (t: RowTarget): number => t.rir ?? (t.failure ? 0 : DEFAULT_RIR);
+export const rirAim = (t: RowTarget): number => t.rir ?? (t.failure ? 0 : DEFAULT_RIR);
 
 // Forge zet nooit meer herhalingen in een open set dan de bovenkant van het bereik (een open of tot-falen-set heeft er geen).
 export const cappedReps = (r: WorkoutRow, n: number): number => (r.target.failure || r.target.open ? n : Math.min(n, r.target.repsHigh));
 
-const clampReps = (n: number) => Math.min(RECKON_MAX_REPS, Math.max(RECKON_MIN_REPS, Math.floor(n)));
+export const clampReps = (n: number) => Math.min(RECKON_MAX_REPS, Math.max(RECKON_MIN_REPS, Math.floor(n)));
 
 // Zijn de herhalingen van deze rij van Forge (nog niet door jou getypt)?
 const repsAreForge = (r: WorkoutRow): boolean => !r.edited || !!r.repsEstimated;
@@ -74,7 +76,7 @@ export function wentOtherwise(r: WorkoutRow): boolean {
 }
 
 // Beter (1) of minder (-1) dan gevraagd: herhalingen plus reserve tegen wat Forge vroeg plus het doel.
-function directionOf(r: WorkoutRow): number {
+export function directionOf(r: WorkoutRow): number {
   const aim = rirAim(r.target);
   const did = (r.reps ?? 0) + (r.rir ?? aim);
   const asked = (r.forgeReps ?? r.reps ?? 0) + aim;
@@ -95,7 +97,7 @@ export function strengthFor(ex: WorkoutExercise, rowId: string, ctx: ReckonConte
     const r = ex.rows.find((x) => x.id === ids[i])!;
     // Een set onder de lege stang (een tikfout als 10 bij de squat) telt niet stil mee als je kracht van vandaag.
     if (!wentOtherwise(r) || r.rir === undefined || underBar(ex, r.id, ctx.profile) !== undefined) continue;
-    const est = estimateSet({ reps: r.reps!, weightKg: r.weightKg, rir: isTopSetRow(ex, r.id) ? readRir(r) : r.rir, kind: 'work', ...(r.band ? { band: r.band } : {}) }, { exercise, bodyKg: ctx.bodyKg, maxToFailure: ctx.maxToFailure, dumbbellTotal: ex.dumbbellTotal });
+    const est = estimateSet({ reps: r.reps!, weightKg: r.weightKg, rir: rirForStrength(ex, r), kind: 'work', ...(r.band ? { band: r.band } : {}) }, { exercise, bodyKg: ctx.bodyKg, maxToFailure: ctx.maxToFailure, dumbbellTotal: ex.dumbbellTotal });
     if (est) base = { kg: est.strengthKg, from: i };
   }
   if (!base && ex.strengthKg !== undefined) base = { kg: ex.strengthKg, from: 0 };
@@ -112,6 +114,12 @@ function isTopSetRow(ex: WorkoutExercise, rowId: string): boolean {
   if (at < 0 || at + 1 >= ids.length) return false;
   const aims = workAims(ex);
   return isHardPair(aims[at], aims[at + 1]);
+}
+
+// De reserve waarmee Forge je kracht uit deze afgevinkte set schat: bij een zware topset voorzichtig (readRir), anders
+// de RIR zoals hij is. Ook het voorstel Zwaarder (forgeHeavier.ts) rekent hiermee, zodat beide hetzelfde lezen.
+export function rirForStrength(ex: WorkoutExercise, r: WorkoutRow): number | undefined {
+  return isTopSetRow(ex, r.id) ? readRir(r) : r.rir;
 }
 
 // Weet Forge hoeveel je over had? Een RIR die je koos, of een set tot falen (dan is het 0).
@@ -141,8 +149,11 @@ function reckonBackOffs(ex: WorkoutExercise, row: WorkoutRow, ctx: ReckonContext
     const high = r.target.failure || r.target.open ? Infinity : r.target.repsHigh;
     const candidates = rowCandidates(ex, ctx, r.weightKg, row.weightKg);
     if (!candidates) continue;
-    const pick = candidates[heaviestReaching(candidates, strength, rir, low)];
-    if (!pick) continue;
+    const found = candidates[heaviestReaching(candidates, strength, rir, low)];
+    if (!found) continue;
+    // Zwaarder nooit stil (I-384): na een betere topset blijft het gewicht en gaan de herhalingen mee; het zwaardere
+    // gewicht is het voorstel Zwaarder (forgeHeavier.ts).
+    const pick = side > 0 && found.loadKg > now + 1e-9 ? { loadKg: now, externalKg: r.weightKg } : found;
     const load = pick.loadKg;
     // Alleen de kant op van wat je deed: na een betere topset nooit lichter, na een mindere nooit zwaarder.
     if ((side > 0 && load < now - 1e-9) || (side < 0 && load > now + 1e-9)) continue;
@@ -193,8 +204,8 @@ export function reckonWeight(before: WorkoutExercise, after: WorkoutExercise, ro
 
 // Na het afvinken van `rowId`: de eerstvolgende open werkset, als je die niet zelf aanpaste, naar wat
 // Forge nu verwacht. Eerst de herhalingen bij het gewicht dat er staat; valt dat buiten het gevraagde
-// bereik, dan het gewicht dat er het dichtst bij binnen valt (lichter zoals "Lichter", zwaarder de
-// kleinste stap die past). Past er geen gewicht, dan blijft het gewicht en zegt het vak wat je verwacht.
+// bereik, dan het lichtere gewicht zoals "Lichter"; boven de bovenkant blijft het gewicht en gaan de herhalingen
+// mee (zwaarder is het voorstel Zwaarder). Past er geen gewicht, dan blijft het gewicht en zegt het vak wat je verwacht.
 export function reckonAfterTick(ex: WorkoutExercise, rowId: string, ctx: ReckonContext): WorkoutExercise {
   if (!ctx.on || ex.timed) return ex;
   const index = ex.rows.findIndex((r) => r.id === rowId);
@@ -232,10 +243,9 @@ export function reckonAfterTick(ex: WorkoutExercise, rowId: string, ctx: ReckonC
         const bigJump = c && open && expectedReps(strength, c.loadKg, rir) > low + JUMP_ROOM && reps >= low - 2 * JUMP_ROOM;
         if (c && !bigJump) weightKg = c.externalKg;
         else if (bigJump) keepFewer = true;
-      } else {
-        const c = candidates.find((x) => x.loadKg > now + 1e-9 && expectedReps(strength, x.loadKg, rir) <= high && expectedReps(strength, x.loadKg, rir) >= low);
-        if (c) weightKg = c.externalKg;
       }
+      // Zwaarder doet Forge nooit stil (I-384): dat is het voorstel Zwaarder (forgeHeavier.ts), voor alle open sets.
+      // Hier blijft het gewicht en gaan alleen de herhalingen mee, tot de bovenkant.
       if (weightKg !== next.weightKg) {
         const l = loadFromExternal(exercise, weightKg, ctx.bodyKg, ex.dumbbellTotal);
         if (l !== undefined && l > 0) {

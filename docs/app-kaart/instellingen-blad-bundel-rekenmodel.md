@@ -9,6 +9,9 @@ Hoe Forge rekent. Het advies is meestal goed.
 [knop: Forge rekent mee]
 Forge rekent mee
 [knop: Uitleg: Forge rekent mee]
+[knop: Zwaarder voorstellen in de training]
+Zwaarder voorstellen in de training
+[knop: Uitleg: Zwaarder voorstellen in de training]
 [knop: Werksets, Dalend]
 Werksets
 Dalend

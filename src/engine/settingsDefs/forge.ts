@@ -752,6 +752,17 @@ export const FORGE: SettingDef[] = [
     showWhen: [B.forge],
   },
   {
+    id: 'forge-zwaarder',
+    page: 'forge',
+    place: { in: 'bundel-rekenmodel' },
+    title: 'Zwaarder voorstellen in de training',
+    note: 'Ging een set beter dan gevraagd, dan stelt Forge een zwaarder gewicht voor de volgende sets voor. Jij beslist.',
+    keywords: ['forge', 'kracht', 'bijsturen', 'zwaarder', 'gewicht', 'te licht', 'beter', 'workout', 'voorstel'],
+    help: true,
+    helpKey: 'forgeZwaarder',
+    showWhen: [B.forge],
+  },
+  {
     id: 'forge-spotter',
     page: 'forge',
     place: { row: true },

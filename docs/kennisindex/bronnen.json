@@ -2082,8 +2082,11 @@
    "onderwerpen": [
     "forge"
    ],
-   "kern": "Forge rekent tijdens en tussen trainingen mee, op drie plekken, met één instelling \"Forge rekent mee\" (standaard aan, onder Rekenmodel in de groep Forge): 1.",
-   "stand": "geldt"
+   "kern": "Forge rekent tijdens en tussen trainingen mee, op drie plekken, met één instelling \"Forge rekent mee\" (standaard aan, onder Rekenmodel in de groep Forge): 1. Geldt nog: alles behalve de stille stap zwaarder van de eerstvolgende set; zwaarder is nu een voorstel.",
+   "stand": "deels",
+   "vervangenDoor": [
+    "docs/beslissingen/2026-12-12-forge-stelt-zwaarder-voor.md"
+   ]
   },
   "docs/beslissingen/2026-11-03-forge-tijdsgrens.md": {
    "onderwerpen": [
@@ -6049,6 +6052,25 @@
    ],
    "kern": "Een min-stand op de loopband telt als geschatte daling (thuisafdaling, nooit echte afdaling), met een waarschuwing bij dieper dan min 3 procent of lang lopen; geen migratie nodig.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-12-forge-stelt-zwaarder-voor.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Ging een afgevinkte werkset beter dan gevraagd, dan stelt Forge voor alle open sets een zwaarder gewicht voor, met reden, Zwaarder of Liever niet, nooit stil; boven de grens van Sets die meetellen telt de grens (minstens); instelling Zwaarder voorstellen in de training, standaard aan.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-10-25-bijsturen-in-forge.md",
+    "docs/beslissingen/2026-11-03-forge-rekent-mee.md",
+    "docs/beslissingen/2026-11-03-forge-na-de-eerste-vergelijking.md"
+   ]
+  },
+  "docs/onderzoek/i384-uitslag.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Uitslag van de bouw van I-384: Forge stelt ook zwaarder voor, met de controles, de Lookout-doorloop en wat niet gecontroleerd is.",
+   "stand": "achtergrond"
   }
  }
 }

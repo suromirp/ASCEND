@@ -124,6 +124,16 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Jij beslist', text: 'Lichter zet het gewicht in de open sets die je niet zelf aanpaste. Liever niet laat alles staan.' },
     ],
   },
+  'forge-zwaarder': {
+    title: 'Zwaarder voorstellen in de training',
+    lead: 'Ging een set beter dan gevraagd, dan stelt Forge voor de volgende sets een zwaarder gewicht voor.',
+    points: [
+      { head: 'Zo rekent het', text: 'uit die set je kracht van vandaag, iets minder per volgende set. Forge kiest het zwaarste gewicht waarmee je de onderkant nog haalt, zoals bij je voorschrift.' },
+      { head: 'Minstens', text: 'een set boven de grens van Sets die meetellen telt als die grens. Je kon dus minstens zoveel; het voorstel zegt dat erbij.' },
+      { head: 'Jij beslist', text: 'Zwaarder zet het gewicht in de open sets die je niet zelf aanpaste. Liever niet laat alles staan. Na elke set rekent Forge opnieuw.' },
+      { head: 'Uit', text: 'dan blijft het gewicht staan. Forge zet een zwaarder gewicht nooit vanzelf.' },
+    ],
+  },
   'forge-spotter': {
     title: 'Zonder spotter',
     lead: 'Een stang op je borst of je schouders kan je klem zetten als je tot het uiterste gaat. Daarom schrijft Forge hier minstens 1 herhaling in reserve voor.',

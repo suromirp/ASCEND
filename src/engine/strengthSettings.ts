@@ -396,6 +396,10 @@ export interface StrengthSettings {
   // Forge stelt tijdens de training een lichter gewicht voor na een set die te
   // zwaar was (default on). Always a proposal, never by itself.
   adjustLive?: boolean;
+  // "Zwaarder voorstellen in de training" (I-384, default on): na een set die beter ging dan gevraagd stelt Forge een
+  // zwaarder gewicht voor de open sets voor. Altijd een voorstel, nooit vanzelf
+  // (docs/beslissingen/2026-12-12-forge-stelt-zwaarder-voor.md).
+  adjustHeavier?: boolean;
   // "Forge rekent mee" (default on, docs/beslissingen/2026-11-03-forge-rekent-mee.md): een ander gewicht
   // in een open werkset krijgt de herhalingen die je daarbij waarschijnlijk haalt, na een afgevinkte set
   // die anders ging dan gevraagd wordt de volgende open set bijgesteld, en wie de bovenkant van het bereik
@@ -547,6 +551,7 @@ export interface ResolvedStrengthSettings {
   showComparison: boolean;
   checkFrom: string;
   adjustLive: boolean;
+  adjustHeavier: boolean;
   reckon: boolean;
   learnStands: boolean;
   assumedCounts: boolean;
@@ -1003,6 +1008,7 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   const fatigue = FATIGUE_MODES.find((v) => v === raw.fatigue);
   if (fatigue) out.fatigue = fatigue;
   if (typeof raw.adjustLive === 'boolean') out.adjustLive = raw.adjustLive;
+  if (typeof raw.adjustHeavier === 'boolean') out.adjustHeavier = raw.adjustHeavier;
   if (typeof raw.reckon === 'boolean') out.reckon = raw.reckon;
   if (typeof raw.learnStands === 'boolean') out.learnStands = raw.learnStands;
   if (typeof raw.assumedCounts === 'boolean') out.assumedCounts = raw.assumedCounts;
@@ -1124,6 +1130,7 @@ export function resolveStrengthSettings(raw: StrengthSettings | undefined | null
     showComparison: s.showComparison ?? false,
     checkFrom: s.checkFrom ?? DEFAULT_CHECK_FROM,
     adjustLive: s.adjustLive ?? true,
+    adjustHeavier: s.adjustHeavier ?? true,
     reckon: s.reckon ?? true,
     learnStands: s.learnStands ?? true,
     assumedCounts: s.assumedCounts ?? true,
@@ -1208,6 +1215,7 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
   delete copy.showComparison;
   delete copy.checkFrom;
   delete copy.adjustLive;
+  delete copy.adjustHeavier;
   delete copy.noSpotter;
   delete copy.carryMode;
   delete copy.carryWeights;

@@ -678,6 +678,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: forge.keepScreenOn };
     case 'forge-bijsturen':
       return { checked: forge.adjustLive };
+    case 'forge-zwaarder':
+      return { checked: forge.adjustHeavier };
     case 'forge-spotter':
       return { checked: forge.noSpotter };
     case 'forge-bergspieren':
