@@ -464,7 +464,7 @@ export interface StrengthSettings {
   // niet haalbaar is; 'minimum' houdt elk minimum, ook als de training dan langer duurt.
   forgeWhenStuck?: ForgeWhenStuck;
   // Volgorde bij inkorten (I-392): 'rendement' (het advies) haalt eerst een set weg bij de spier die deze week al het
-  // meest krijgt; 'vulgraad' bij de spier die naar verhouding van zijn doel het volst zit. Nooit onder het minimum.
+  // meest krijgt; 'vulgraad' bij de spier die naar verhouding van zijn doel het volst zit. Overschot gaat bij allebei eerst.
   forgeTrimOrder?: ForgeTrimOrder;
   // Per strategie-id. Leeg is geldig.
   forgePlan?: Record<string, ForgePlanEntry>;

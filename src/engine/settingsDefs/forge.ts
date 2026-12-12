@@ -1232,7 +1232,7 @@ export const FORGE: SettingDef[] = [
     page: 'forge',
     place: { in: 'bundel-rekenmodel' },
     title: 'Wat eerst weggaat',
-    note: 'Bij Slim: moet een training korter, dan gaat eerst een set weg bij de spier die deze week al het meest krijgt. Nooit onder het minimum.',
+    note: 'Bij Slim: moet een training korter, dan gaat eerst weg wat boven het doel van een spier zit, daarna een set bij de spier die deze week al het meest krijgt.',
     keywords: ['forge', 'slim', 'inkorten', 'korter', 'sets', 'rendement', 'volume', 'kern', 'extra', 'wat valt weg', 'spierbudget', 'rekenmodel'],
     help: true,
     choice: { key: 'volgordeInkorten', def: FORGE_CHOICES.volgordeInkorten },

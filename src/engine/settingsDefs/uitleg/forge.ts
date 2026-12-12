@@ -561,7 +561,7 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
     title: 'Wat eerst weggaat',
     lead: 'Moet een training bij Slim korter, dan kiest Forge per set wat wegvalt. Elke set levert iets minder op dan de vorige.',
     points: [
-      { head: 'Wat het minst oplevert', text: 'het advies: eerst een set bij de spier die deze week al het meest krijgt. De eerste 4 sets per spier en de eerste 2 van een hoofdoefening leveren het meest op en blijven het langst staan.' },
+      { head: 'Wat het minst oplevert', text: 'het advies: eerst wat boven het doel van een spier zit, daarna een set bij de spier die deze week al het meest krijgt. De eerste sets van een spier leveren het meest op.' },
       { head: 'Wie het volst zit', text: 'eerst een set bij de spier die naar verhouding van zijn doel het meest heeft.' },
       { head: 'Nooit stil', text: 'je doel blijft je doel. Dit kiest alleen welke set wegvalt als een training korter moet.' },
     ],

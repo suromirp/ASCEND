@@ -554,7 +554,7 @@ describe('volumeprofiel', () => {
 describe('trimByBudget op rendement (I-392)', () => {
   const triceps = { ...upperA.find((x) => x.id === 'ex6')!, sets: 2, setTargets: undefined };
   const biceps = { ...upperA.find((x) => x.id === 'ex7')!, sets: 2, setTargets: undefined };
-  const targets = { ...referenceTargets(), biceps: 20, triceps: 6 };
+  const targets = { ...referenceTargets(), biceps: 20, triceps: 8 };
   const weekSoFar = { ...all(0), biceps: 12, triceps: 5 };
   const args = { slots: [triceps, biceps], maxSets: 3, targets, weekSoFar };
 
@@ -567,6 +567,12 @@ describe('trimByBudget op rendement (I-392)', () => {
     const r = trimByBudget({ ...args, order: 'rendement' });
     expect(r.slots.map((x) => x.sets)).toEqual([2, 1]);
     expect(r.steps).toEqual([{ id: 'ex7', reason: 'meeste', muscle: 'biceps' }]);
+  });
+
+  it('rendement: overschot gaat eerst, ook als die spier minder sets heeft (Warden I-392)', () => {
+    const r = trimByBudget({ slots: [triceps, biceps], maxSets: 3, targets: { ...targets, triceps: 4 }, weekSoFar: { ...all(0), triceps: 6, biceps: 10 }, order: 'rendement' });
+    expect(r.slots.map((x) => x.sets)).toEqual([1, 2]);
+    expect(r.steps).toEqual([{ id: 'ex6', reason: 'overschot', muscle: 'triceps' }]);
   });
 
   it('rendement: nooit onder de kern zolang het minimum voorgaat', () => {

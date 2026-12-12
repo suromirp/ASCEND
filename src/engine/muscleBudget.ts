@@ -32,7 +32,8 @@ export const VOLUME_PROFILE = {
   groei: { kern: 4, extra: 10, ruim: 20 },
   // Per hoofdoefening per week, niet per spier.
   kracht: { kern: 2, extra: 4, ruim: 4 },
-  onderhoud: { kern: 4, extra: 10, ruim: 20 },
+  // Onderhoud: 3 tot 4 per week houdt vast; wat daarboven komt is voor dit doel niet nodig.
+  onderhoud: { kern: 4, extra: 4, ruim: 4 },
   sessie: 10,
 } as const;
 
@@ -71,6 +72,8 @@ const LEGS: readonly MuscleGroup[] = ['quadriceps', 'hamstrings', 'glutes'];
 // I5: de hoofdoefening (de kern) houdt minstens zoveel sets.
 const KEEP_CORE_SETS = 2;
 // Gelijke stand bij inkorten: de breuken zijn niet exact.
+// Rendement: de voorsprong van overschot, ruim boven elk wortelverlies.
+const OVER_TIER = 1e6;
 const EPS = 1e-9;
 
 const emptyBudget = (): Budget => Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, 0])) as Budget;
@@ -252,6 +255,7 @@ export interface TrimResult {
 //   Met 'minimum' stopt het na trede 1.
 // - I-392, `order` 'rendement': in plaats van I1 en I2 telt per set wat hij oplevert in het wortelmodel
 //   (returnLost, opgeteld over de doelspieren die hij raakt met hun eigen gewicht); de set die het minst oplevert gaat.
+//   Overschot blijft voorgaan: een set waarna elke geraakte doelspier op of boven zijn doel blijft gaat eerst.
 //   Zo valt eerst een set weg bij de spier die deze week al het meest krijgt. De randen (I5, I6) en de gelijke stand
 //   (I3, met de spier die het meest houdt in plaats van de volste) blijven. Zonder `order` geldt 'vulgraad', zodat
 //   een aanroeper zonder instelling niets ziet veranderen; de instelling zelf heeft 'rendement' als advies.
@@ -275,7 +279,9 @@ export function trimByBudget(args: { slots: ExercisePrescription[]; maxSets: num
   type Choice = { i: number; after: Budget; score: number; driverFill: number };
   const fill = (value: Budget, m: MuscleGroup) => value[m] / targets[m];
   const lowest = (value: Budget, muscles: readonly MuscleGroup[]) => (muscles.length === 0 ? Infinity : Math.min(...muscles.map((m) => fill(value, m))));
-  // Rendement: minder verlies is een hogere score. Een set zonder doelspier verliest niets en gaat dus eerst. Bij gelijk
+  // Rendement: overschot gaat altijd eerst (elke geraakte doelspier blijft op of boven zijn doel); een spier onder zijn
+  // doel levert niet in zolang een andere boven zijn doel zit (Warden I-392). Binnen die twee: minder verlies is een
+  // hogere score. Een set zonder doelspier verliest niets en gaat dus eerst. Bij gelijk
   // verlies wint de set waarvan de hoofdspier het meest houdt (absoluut, niet naar verhouding).
   const lost = (value: Budget, muscles: readonly MuscleGroup[]) => muscles.reduce((sum, m) => sum + returnLost(week[m], value[m]), 0);
   const most = (value: Budget, muscles: readonly MuscleGroup[]) => (muscles.length === 0 ? Infinity : Math.max(...muscles.map((m) => value[m])));
@@ -301,7 +307,7 @@ export function trimByBudget(args: { slots: ExercisePrescription[]; maxSets: num
       const after = mapBudget((m) => week[m] - one[i][m]);
       if (withMinimum && drivers[i].some((m) => below(after, m))) continue;
       const choice = byReturn
-        ? { i, after, score: touched[i].length === 0 ? Infinity : -lost(after, touched[i]), driverFill: most(after, drivers[i]) }
+        ? { i, after, score: touched[i].length === 0 ? Infinity : (lowest(after, touched[i]) >= 1 - EPS ? OVER_TIER : 0) - lost(after, touched[i]), driverFill: most(after, drivers[i]) }
         : { i, after, score: lowest(after, touched[i]), driverFill: lowest(after, drivers[i]) };
       if (!best || better(choice, best)) best = choice;
     }
