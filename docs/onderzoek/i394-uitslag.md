@@ -12,4 +12,6 @@
 ## Controles
 - tsc, lint (één bestaande waarschuwing in LegFatigueCard), build en `kennisindex:vergelijk`: groen.
 - Lookout op 360, 390 en 412 px (Chromium, touch, 4x vertraagd), stand `heuvel`, Heuvelintervallen op 1 november: buiten (regel en De stappen zichtbaar) en band op helling gekozen (kaartje en Kopieer onder de grafiek, regel weg): geen overloop, geen tikdoel onder 44 px, geen tekst onder 12 px, geen console-fouten.
+- `npm run kaart:vergelijk`: 116 schermen gelijk op één na, geen schendingen. Verschil verklaard: `briefing-stairmaster`, de knop rond de grafiek heeft nu de tekst De stappen erbij (bedoeld).
+- vitest: 1011 bestanden, 14797 tests groen.
 - Niet gecontroleerd: Kopieer op een echte telefoon (zelfde knop als in I-389).
