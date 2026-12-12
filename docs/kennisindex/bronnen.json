@@ -6049,6 +6049,16 @@
    ],
    "kern": "Een min-stand op de loopband telt als geschatte daling (thuisafdaling, nooit echte afdaling), met een waarschuwing bij dieper dan min 3 procent of lang lopen; geen migratie nodig.",
    "stand": "geldt"
+  },
+  "docs/onderzoek/Ontwerp samenvoegen en bijvullen 2026-12-12.md": {
+   "onderwerpen": [
+    "planning",
+    "forge",
+    "week",
+    "historie-en-logs"
+   ],
+   "kern": "Ontwerp voor I-382 en I-387: gemiste Upper en Lower samenvoegen en gemiste sets bijvullen in een latere training van dezelfde week; gedeelde tekortberekening, opslag als twee optionele velden op de geplande rij (niet trim of addedExercises, die dat niet dragen), schermen, instellingen, tests en bouwvolgorde.",
+   "stand": "achtergrond"
   }
  }
 }
