@@ -18,9 +18,10 @@ minuten totaal
 hard bergop
 RPE 8-9
 op de heuvel
-[knop: Opwarmen5×Uitlopen035 minZ1heel rustigZ2rustigZ4-5hard] (aria: De stappen van deze training)
+[knop: Opwarmen5×Uitlopen035 minZ1heel rustigZ2rustigZ4-5hardDe stappen] (aria: De stappen van deze training)
 Een lus begint bij je plaats. Die heb je nog niet gekozen.
 [knop: Kies je plaats]
+[knop: Op de band? Kies de band voor het kaartje.]
 [knop: Anders kiezen]
 
 --- kaart 2 ---

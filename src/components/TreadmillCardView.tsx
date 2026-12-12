@@ -12,7 +12,7 @@ const COPIED_MS = 3000;
 const FAILED_MS = 6000;
 const COPY_LIMIT_MS = 4000;
 
-export function TreadmillCardView({ card }: { card: TreadmillCard }) {
+export function TreadmillCardView({ card, flat = false }: { card: TreadmillCard; flat?: boolean }) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   useEffect(() => {
@@ -30,7 +30,7 @@ export function TreadmillCardView({ card }: { card: TreadmillCard }) {
   }
 
   return (
-    <section className="mt-4 rounded-xl px-3 py-3" style={{ background: 'var(--color-charcoal)', boxShadow: 'inset 0 0 0 1px var(--color-card-border)' }}>
+    <section className={`${flat ? '' : 'mt-4 '}rounded-xl px-3 py-3`} style={{ background: 'var(--color-charcoal)', boxShadow: 'inset 0 0 0 1px var(--color-card-border)' }}>
       <p className="text-sm font-medium" style={{ color: 'var(--color-ink)' }}>Voor de band</p>
       <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>Tik deze stappen in de profielbouwer van de loopband.</p>
       <ul className="mt-2 flex flex-col gap-1 text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>

@@ -6,6 +6,7 @@
 import type { PlanStep, WorkoutPlan } from './workoutPlan';
 import { formatClock } from './workoutPlan';
 import { INTENSITY } from '../data/workoutStructure';
+import { findModalityByKey } from '../data/modalities';
 
 export interface TreadmillCard {
   title: string;
@@ -50,4 +51,17 @@ export function treadmillCard(plan: WorkoutPlan | undefined, placeKey: string | 
   );
   const title = `${name}, op de loopband`;
   return { title, lines, text: [title, ...lines].join('\n') };
+}
+
+export const TREADMILL_HINT = 'Op de band? Kies de band voor het kaartje.';
+
+// De ene regel die naar Anders kiezen wijst (I-394): alleen bij herhalingen, alleen als de plek buiten of onbepaald
+// is (een band, trap of andere binnenplek heeft zijn eigen weergave), alleen als kiezen kan en je niet al een
+// route aan het kiezen bent.
+export function treadmillHint(plan: WorkoutPlan | undefined, placeKey: string | undefined, canAnother: boolean, choosingRoute: boolean): string | undefined {
+  if (!plan || !canAnother || choosingRoute) return undefined;
+  if (!plan.items.some((it) => 'repeat' in it)) return undefined;
+  const env = findModalityByKey(placeKey)?.environment;
+  if (placeKey && env !== 'outdoor') return undefined;
+  return TREADMILL_HINT;
 }
