@@ -5,7 +5,7 @@ Sherpa, 12 december 2026, tak `claude/i382-basis`. Alleen stap 0 en 1 uit hoofds
 ## Wat er staat
 
 Stap 0
-- Besluit `docs/beslissingen/2026-12-12-samenvoegen-basis.md` met de vier antwoorden (twee velden, zelfde week, niet gemist en niet extra, afgekapt buiten scope), regel in `docs/kennisindex/bronnen.json`, kennisindex opnieuw gemaakt.
+- Besluit `docs/beslissingen/2026-12-12-samenvoegen-basis.md` met de vier antwoorden (twee velden, zelfde week, niet gemist en niet extra, afgekapt buiten scope) en het hoofdstuk Plaats in de app uit de aanvulling van de coördinator (Pathfinder vooraf, nog niet gebouwd), regel in `docs/kennisindex/bronnen.json`, kennisindex opnieuw gemaakt.
 
 Stap 1
 - `src/models/training.ts`: `PlannedSession.forgeAdd` (gastheer) en `mergedInto` (gast), met de typen `ForgeAdd`, `ForgeAddItem`, `MergedInto` zoals in hoofdstuk 4.

@@ -12,6 +12,17 @@ De vier vragen uit het ontwerp `docs/onderzoek/Ontwerp samenvoegen en bijvullen 
 3. Een samengevoegde gast telt als niet gemist en niet als extra training: de reeks breekt niet en niets telt dubbel. Het volume zit in het log van de gastheer.
 4. Afgekapte trainingen vallen nu buiten scope. Bijvullen kijkt alleen naar gemist; afgekapt meetellen (met een feit `shownSets` op nieuwe logs) vraagt later een eigen besluit.
 
+## Plaats in de app (Pathfinder vooraf, voor stap 4)
+
+Nog niet gebouwd; dit legt de plek vast voor de latere stappen.
+
+1. Het samenvoegvoorstel op Vandaag is geen nieuw kaarttype maar een vervolg op `missedAdvice` binnen de bestaande CoachCard (hoogstens twee kaarten boven de missie). Het houdt dezelfde rij vast zoals `holdCatchUp` en `heldCatchUpIds`, en wijkt voor de vraag over het koppelen van een horlogelog.
+2. Het venster op Vandaag is dat van `missedAdvice` (drie dagen), niet een week. Daarna kan samenvoegen alleen nog via de actie in Week, binnen dezelfde week (punt 2 hierboven).
+3. De actie heet Samenvoegen in `SessionActionSheet`, naast Verplaatsen. Op de rij van de gast staat alleen de status Samengevoegd met een notitie, zoals `catchNote`. De rij van de gastheer krijgt een regel dat hij de lifts van de gemiste training meeneemt.
+4. Bijvullen (I-387) is geen kaart op Vandaag maar een regel op de ontvangende training en in Week per spier.
+5. Per dag is hoogstens één van koppelen, inhalen, samenvoegen en bijvullen zichtbaar.
+6. Vandaag en Week gebruiken dezelfde afleiding van de stand (`engine/sessionMerge.ts#mergedGuestIds`).
+
 ## Reden
 
 - `trim` is het inkorten van een horlogelog en `addedExercises` een voorkeur per sjabloon; geen van beide draagt een samenvoeging van één dag. Twee velden op de rij zijn plan, geen historie, en hebben net als `catchUp` en `fixed` geen migratiestap nodig.
