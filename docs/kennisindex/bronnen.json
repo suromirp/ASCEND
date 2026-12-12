@@ -3918,6 +3918,22 @@
    "kern": "Vier uitbreidingen bekeken: kracht op de Garmin, een Galaxy Watch-app, een eigen kleine server en openScale voor gewicht.",
    "stand": "achtergrond"
   },
+  "docs/onderzoek/Kaart Forge en apparaten 2026-12-11.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Kaart van Forge, bijsturen, gewichten, sportschoolprofielen en toestelstanden: wie roept wie aan, waar het dubbel is, waarom Forge bij 45 x 18 niets doet, en waar I-383 en I-384 ingrijpen.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Kaart Krachtblok en planner 2026-12-11.md": {
+   "onderwerpen": [
+    "planning",
+    "doelen",
+    "forge"
+   ],
+   "kern": "Kaart van de Krachtblok-wizard, weekFromRules, planner, templates en logs: wie roept wie aan, waar het dubbel of fragiel is, en waar I-382, I-385 en I-386 ingrijpen.",
+   "stand": "achtergrond"
+  },
   "docs/onderzoek/Kaartbron voor Route voorstellen.md": {
    "onderwerpen": [
     "koppelingen-en-data"
