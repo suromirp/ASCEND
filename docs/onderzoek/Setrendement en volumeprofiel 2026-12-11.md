@@ -34,7 +34,7 @@ Frequentie (zelfde artikel): voor groei te verwaarlozen effect bij gelijk volume
 
 Mijn rekensom, aangenomen dat de winst evenredig is met de wortel van het aantal sets en nul bij nul sets (zo zijn de grafieken gecorrigeerd). Ten opzichte van de groei bij 10 sets per week: 4 sets geeft ongeveer 63 procent daarvan, 6 sets 77 procent, 15 sets 122 procent, 20 sets 141 procent, 30 sets 173 procent. Per set: de zestiende set levert de helft op van de vierde, de zesendertigste een derde. Uit figuur 7 lees ik grofweg 4 tot 5 procent groei af bij 10 sets en ongeveer 7 procent bij 20, in ongeveer 10 weken. [Gok] voor deze afgeleide getallen, ze volgen alleen uit de vorm van het model.
 
-Wat dat voor de eigenaar betekent als rekenvoorbeeld: van ongeveer 18 naar 71 sets per week, evenredig verdeeld over de spieren, is bijna vier keer zoveel sets voor ongeveer twee keer zoveel groei volgens dit model (wortel van 71 gedeeld door 18 is ongeveer 2). Voor kracht is de meerwaarde kleiner, omdat die curve eerder vlak is. [Gok], want de verdeling over spieren en de vermoeidheid zitten niet in het model.
+Rekenvoorbeeld: een sprong van een laag naar een hoog weekvolume, evenredig verdeeld over de spieren, is bijvoorbeeld vier keer zoveel sets voor ongeveer twee keer zoveel groei volgens dit model (de wortel van 4 is 2). Voor kracht is de meerwaarde kleiner, omdat die curve eerder vlak is. [Gok], want de verdeling over spieren en de vermoeidheid zitten niet in het model.
 
 ### Per sessie
 
@@ -91,7 +91,7 @@ Welke sets eerst weg. Voorstel voor een snijregel, deterministisch:
 
 Een gemiste Upper en Lower samenvoegen. Het onderzoek zegt twee dingen. Voor groei maakt frequentie bij gelijk volume niet uit, dus volume inhalen in een samengevoegde sessie is in principe even goed, maar de preprint zegt dat boven ongeveer 11 sets per spier per sessie de meerwaarde onzeker wordt, en de tijd is in de praktijk de echte grens. Voor kracht kost een gemiste sessie meer via frequentie (van 2 naar 1 sessie per week, ruwweg 17 naar 13 procent winst in Pelland) dan via het aantal sets. Voorstel: een samengevoegde sessie is een volledige lichaamstraining met per hoofdlift 1 tot 2 zware sets en per doelspier zijn kern voor die sessie (ongeveer 2 directe sets voor de grote groepen), gekozen met de snijregel hierboven. Wat niet past wordt niet ingehaald; één week onder het doel kost volgens Bickel 2011 niets aan wat je al hebt. Een samengevoegde sessie is altijd een voorstel met Akkoord. [Waarschijnlijk] voor de richting, [Gok] voor de invulling.
 
-Opbouwen vanaf laag volume. Als de eigenaar echt 10 tot 22 sets per week doet over het hele lichaam, zit hij per spier waarschijnlijk rond de kern (2 tot 5 fractionele sets). Dat is een aanname: ik heb de verdeling over spieren niet nagerekend. Daar zit per set het meeste rendement. De sprong naar 71 sets per week is groot en daarvoor is geen onderzoek naar een veilig tempo. Voorstel: begin een blok bij het eigen huidige volume per spier (de app doet dat al met de mediaan van 4 weken) en stap per blok met ongeveer 20 procent of 2 sets per spier omhoog (`stepFactor` 0,2 en `STEP_SETS` 2), tot het doel. Eerst alle doelspieren naar de kern, dan de nadrukspieren naar extra, pas daarna ruim extra. [Gok] voor het tempo; het past bij Scarpelli 2022 (eigen volume als vertrekpunt) maar de factor zelf is niet bewezen.
+Opbouwen vanaf laag volume. Wie in de praktijk maar enkele tientallen sets per week over het hele lichaam doet, zit per spier waarschijnlijk rond de kern (2 tot 5 fractionele sets). Dat is een aanname: ik heb de verdeling over spieren niet nagerekend. Daar zit per set het meeste rendement. De sprong naar het volle blokvolume is dan groot en daarvoor is geen onderzoek naar een veilig tempo. Voorstel: begin een blok bij het eigen huidige volume per spier (de app doet dat al met de mediaan van 4 weken) en stap per blok met ongeveer 20 procent of 2 sets per spier omhoog (`stepFactor` 0,2 en `STEP_SETS` 2), tot het doel. Eerst alle doelspieren naar de kern, dan de nadrukspieren naar extra, pas daarna ruim extra. [Gok] voor het tempo; het past bij Scarpelli 2022 (eigen volume als vertrekpunt) maar de factor zelf is niet bewezen.
 
 ## 5. Gemiste sets later in de week bijtellen
 
@@ -119,7 +119,7 @@ Hoeveel van het tekort terug: het deel onder de kern helemaal, voor zover de voo
 - De tekst "Vanaf 10 sets per week groeit een spier beter" (wizardontwerp 2026-12-05) suggereert een drempel. Die is er niet: groei stijgt geleidelijk, en de grens van 10 uit Schoenfeld 2017 was een trend (p ongeveer 0,07). Voorstel: iets als "Rond 10 sets per week haal je het meeste uit je tijd." Klein punt, alleen tekst.
 - `kracht` 8 per spier is geen krachtgetal. Kracht vlakt per lift af rond 4 tot 5 sets per week. Het getal kan blijven als het werk over meerdere oefeningen loopt, maar de uitleg zou moeten zeggen dat het deel boven de kern groei is.
 - Het volumerapport noemde voor kracht 4 tot 8 directe sets per spier met [Gok] voor de getallen. Pelland geeft nu een harder getal: per lift tot ongeveer 4 meetbaar, daarboven niet consequent.
-- Het geplande volume (71 per week) ligt een factor 3 tot 7 boven wat er echt gebeurt (10 tot 22). Volgens het wortelmodel levert dat ruwweg een verdubbeling van de groei op voor vier keer de sets. Dat is geen fout van de app, het is een keuze die de eigenaar bewust moet kunnen maken.
+- Het geplande Krachtblok-volume kan ver boven wat iemand echt doet liggen. Volgens het wortelmodel levert dat bij een factor vier ruwweg een verdubbeling van de groei op. Dat is geen fout van de app, het is een keuze die de eigenaar bewust moet kunnen maken.
 - `sessionCap` 10, `minimum` 4, `groei` 10, `groeiMax` 20 en `KEEP_CORE_SETS` 2 kloppen met de literatuur zo goed als die nu is.
 
 ## Wat het onderzoek zegt
@@ -138,7 +138,7 @@ Een profiel met kern, extra en nauwelijks is goed te onderbouwen en de huidige g
 - Mijn percentages uit het wortelmodel en de afgelezen waarden uit de figuren zijn rekensommen en oogmaat, geen studie-uitkomsten.
 - Verschil per spier, en wat lopen en bergtochten doen met de curve voor de benen, is niet onderzocht.
 - Het opbouwtempo (20 procent per blok) is niet gevalideerd; Scarpelli 2022 en Barsuhn 2025 heb ik niet in volledige tekst gelezen.
-- Of 10 tot 22 sets per week van de eigenaar per spier echt rond de kern ligt, heb ik niet nagerekend.
+- Of het echte weekvolume per spier rond de kern ligt, heb ik niet nagerekend.
 - Inhalen is nergens direct onderzocht. De voorwaarden (48 uur, 20 procent toeslag, de helft boven de kern, niet over de week) zijn afleidingen en praktijkregels.
 
 Wat de eigenaar zelf moet kunnen kiezen (voorstel voor instellingen, advies tussen haakjes):
