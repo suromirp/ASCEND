@@ -31,6 +31,10 @@ Bij toestellen met grote stappen
 [knop: Sets die meetellen, Tot 20]
 Sets die meetellen
 Tot 20
+[knop: Wat eerst weggaat, Minst oplevert]
+Wat eerst weggaat
+[knop: Uitleg: Wat eerst weggaat]
+Minst oplevert
 [knop: Gewichten van toestellen, Geleerd]
 Gewichten van toestellen
 [knop: Uitleg: Gewichten van toestellen]
