@@ -28,7 +28,7 @@ import { fuelCardLines, fuelForTraining, fuelOn } from '../engine/fuelOnTheGo';
 import { drinkLine } from '../engine/eveningBefore';
 import { resolveEffectiveFullDuration } from '../engine/substitutions';
 import { buildWorkoutPlan } from '../engine/workoutPlan';
-import { treadmillCard } from '../engine/treadmillCard';
+import { treadmillCard, treadmillHint } from '../engine/treadmillCard';
 import { TreadmillCardView } from './TreadmillCardView';
 import { modalitySport } from '../data/modalities';
 import { climbStretch, MIN_ASCENT_TARGET_M, proposalFacts, proposalNotes } from '../engine/routePlanner';
@@ -325,6 +325,7 @@ export function TrainingBriefing({
   // De stappen zoals de gekozen manier ze noemt; het horloge (WatchSheet) houdt het plan zelf.
   const plan = heart.plan ?? workout;
   const treadmill = treadmillCard(workout, view.place, template.name);
+  const bandHint = treadmillHint(workout, view.place, canAnother, changing);
 
   return (
     <Portal>
@@ -356,8 +357,11 @@ export function TrainingBriefing({
               {heart.steps && plan ? (
                 <button type="button" data-sheet-from="" onClick={() => setSheet('steps')} aria-label="De stappen van deze training" className="-m-2 rounded-xl p-2 text-left">
                   <IntervalProfile plan={plan} />
+                  <span className="mt-1 flex min-h-[44px] items-center gap-1 text-sm font-medium" style={{ color: 'var(--color-ink-dim)' }}>De stappen<Icon name="verder" size={16} /></span>
                 </button>
               ) : null}
+              {/* Op de band: het kaartje staat hier, zonder blad (I-394). */}
+              {heart.steps && plan && treadmill && <TreadmillCardView card={treadmill} flat />}
               {heart.result ? (
                 // Spoor 9: na de training is de balk je uitslag, elke zone zo breed als de tijd erin; de tik opent hetzelfde blad Zones.
                 <button type="button" data-sheet-from="" onClick={() => setSheet('zones')} aria-label={`${ZONE_GUIDE_TEXT.open}. ${BRIEFING_TEXT.result} ${heart.result.line}`} className="-m-2 flex items-center gap-2 rounded-xl p-2 text-left">
@@ -408,6 +412,9 @@ export function TrainingBriefing({
               {view.placeLine && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{view.placeLine}</p>}
               {/* De bewaarde route bij de voorgestelde plek: één tik kiest hem voor deze training, zonder zoektocht. */}
               {adviceRoute && !showSaved && <SavedRouteChoice route={adviceRoute} disabled={saveState === 'busy'} onChoose={() => void chooseAdviceRoute()} />}
+              {bandHint && (
+                <TextButton tone="dim" icon="verder" data-sheet-from="" onClick={() => setSheet('another')}>{bandHint}</TextButton>
+              )}
               {/* Eén rij tekstknoppen: Anders kiezen, en Bewaar bij deze training (I-160); bij Andere route kan Annuleren terug naar de bewaarde. */}
               {(canAnother || canKeep || (changing && !!saved)) && (
                 <div className="flex flex-col items-start" data-keep-route="">
@@ -468,7 +475,6 @@ export function TrainingBriefing({
       {sheet === 'steps' && plan && (
         <TodaySheet eyebrow={template.name} title="Zo doe je het" onClose={() => setSheet(undefined)}>
           <StepList plan={plan} />
-          {treadmill && <TreadmillCardView card={treadmill} />}
         </TodaySheet>
       )}
       {sheet === 'zones' && heart.zones && (

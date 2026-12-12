@@ -3715,6 +3715,13 @@
    "kern": "Loopbandkaartje (I-389): bij intervallen op de loopband staan de stappen als kopieerbare lijst in het blad Zo doe je het (`src/engine/treadmillCard.ts`); tempo is een inspanning, geen km/u.",
    "stand": "geldt"
   },
+  "docs/onderzoek/i394-uitslag.md": {
+   "onderwerpen": [
+    "lopen-en-tests"
+   ],
+   "kern": "Loopbandkaartje vindbaar (I-394): bij een band staat het kaartje Voor de band onder de intervalgrafiek in de Briefing, de grafiek heeft de rij De stappen, en buiten staat de regel Op de band? naar Anders kiezen (`treadmillHint`).",
+   "stand": "geldt"
+  },
   "docs/onderzoek/ASCEND voor iedereen.md": {
    "onderwerpen": [
     "planning",

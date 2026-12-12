@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { treadmillCard } from './treadmillCard';
+import { treadmillCard, treadmillHint, TREADMILL_HINT } from './treadmillCard';
 import { buildWorkoutPlan } from './workoutPlan';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import { addDays } from '../utils/dates';
@@ -39,5 +39,24 @@ describe('treadmillCard', () => {
   it('geen gedachtestreepjes in de tekst', () => {
     const t = treadmillCard(plan('tpl_hill_intervals'), 'incline_treadmill_intervals', 'Heuvelintervallen')!.text;
     expect(t).not.toMatch(/[–—]/);
+  });
+});
+
+describe('treadmillHint (I-394)', () => {
+  const hill = () => plan('tpl_hill_intervals');
+  it('buiten of onbepaald, met herhalingen en Anders kiezen: de regel', () => {
+    expect(treadmillHint(hill(), 'run_outdoor', true, false)).toBe(TREADMILL_HINT);
+    expect(treadmillHint(hill(), undefined, true, false)).toBe(TREADMILL_HINT);
+  });
+  it('een band is al gekozen: geen regel', () => {
+    expect(treadmillHint(hill(), 'incline_treadmill_intervals', true, false)).toBeUndefined();
+    expect(treadmillHint(plan('tpl_intervals'), 'run_treadmill', true, false)).toBeUndefined();
+  });
+  it('niet als kiezen niet kan, of je al een route kiest', () => {
+    expect(treadmillHint(hill(), 'run_outdoor', false, false)).toBeUndefined();
+    expect(treadmillHint(hill(), 'run_outdoor', true, true)).toBeUndefined();
+  });
+  it('geen herhalingen of geen plan: geen regel', () => {
+    expect(treadmillHint(undefined, 'run_outdoor', true, false)).toBeUndefined();
   });
 });
