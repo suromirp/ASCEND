@@ -22,7 +22,7 @@ import type { Wizard } from './useWizard';
 const DIM = { color: 'var(--color-ink-dim)' };
 const WARN = { color: 'var(--color-warning)' };
 const NOTHING_LINE = 'Dit is je blok van nu. Er verandert niets.';
-const SETS_EXPLAIN = 'Sets van grote oefeningen tellen half mee voor de spieren die helpen. Vanaf 10 sets per week groeit een spier beter; onder 4 houd je hem niet vast.';
+const SETS_EXPLAIN = 'Sets van grote oefeningen tellen half mee voor de spieren die helpen. Rond 10 sets per week haal je het meeste uit je tijd; elke set daarboven levert iets minder op. Onder 4 houd je een spier niet vast.';
 const aimWord = (aim: string) => (CHOICES.krachtDoel.options.find((o) => o.value === aim)?.short ?? '').toLowerCase();
 
 export function OverviewStep({ w }: { w: Wizard }) {

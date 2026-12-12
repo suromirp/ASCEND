@@ -255,6 +255,18 @@ export const FORGE_CHOICES = {
       { value: 20, label: '20 procent', note: 'Het voorzichtigst', short: '20 procent' },
     ],
   }),
+  // Volgorde bij inkorten (I-392, onderzoek Setrendement en volumeprofiel 2026-12-11): welke set eerst weggaat.
+  volgordeInkorten: def({
+    group: 'Forge',
+    title: 'Wat eerst weggaat',
+    line: 'Welke set Slim eerst weghaalt als een training korter moet.',
+    advice: 'rendement' as 'rendement' | 'vulgraad',
+    help: 'forge-inkorten',
+    options: [
+      { value: 'rendement', label: 'Wat het minst oplevert', note: 'Het advies. Eerst bij de spier die deze week al het meest krijgt', short: 'Minst oplevert' },
+      { value: 'vulgraad', label: 'Wie het volst zit', note: 'Eerst bij de spier die naar verhouding van zijn doel het meest heeft', short: 'Volst zit' },
+    ],
+  }),
   schatting: def({
     group: 'Forge',
     title: 'Sets die meetellen',
@@ -1237,6 +1249,17 @@ export const FORGE: SettingDef[] = [
     note: 'Tot hoeveel herhalingen een set meetelt voor de schatting van je kracht. Standaard 20, het strengst is 12.',
     keywords: ['forge', 'kracht', 'schatting', 'geschatte kracht', 'e1rm', 'maximum', 'herhalingen', 'rekenmodel'],
     choice: { key: 'schatting', def: FORGE_CHOICES.schatting },
+    showWhen: [B.forge],
+  },
+  {
+    id: 'forge-inkorten',
+    page: 'forge',
+    place: { in: 'bundel-rekenmodel' },
+    title: 'Wat eerst weggaat',
+    note: 'Bij Slim: moet een training korter, dan gaat eerst weg wat boven het doel van een spier zit, daarna een set bij de spier die deze week al het meest krijgt.',
+    keywords: ['forge', 'slim', 'inkorten', 'korter', 'sets', 'rendement', 'volume', 'kern', 'extra', 'wat valt weg', 'spierbudget', 'rekenmodel'],
+    help: true,
+    choice: { key: 'volgordeInkorten', def: FORGE_CHOICES.volgordeInkorten },
     showWhen: [B.forge],
   },
   {

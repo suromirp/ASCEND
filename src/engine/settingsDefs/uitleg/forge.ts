@@ -419,7 +419,7 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
     lead: 'Forge rekent met een aantal sets per spier per week, bij Slim en bij Vast. Je doel bepaalt hoeveel.',
     points: [
       { head: 'Hypertrofie (spieropbouw)', text: 'het advies: meer sets per spier, 6 tot 15 herhalingen.' },
-      { head: 'Maximale kracht', text: 'zwaarder en minder herhalingen op de grote oefeningen, elke spier twee keer per week.' },
+      { head: 'Maximale kracht', text: 'zwaarder en minder herhalingen op de grote oefeningen, elke spier twee keer per week. Voor kracht tellen 2 tot 4 zware sets per oefening per week; wat daarboven komt is vooral groei.' },
       { head: 'Sterk voor de berg', text: 'benen, kuiten en romp voorop, de rest op peil, zodat er tijd en fris been overblijft voor lopen.' },
       { head: 'Algemene fitheid', text: 'alles een beetje, korte trainingen voor het hele lichaam.' },
     ],
@@ -555,6 +555,15 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Tijd gaat voor', text: 'het advies: je grens blijft. Past het anders niet, dan mag een spier deze week onder zijn minimum en zie je welke.' },
       { head: 'Minimum gaat voor', text: 'elke spier houdt zijn minimum aan sets per week. De training mag dan langer duren dan je grens.' },
       { head: 'Alleen bij Slim', text: 'bij Vast kort Forge in op kern, bijwerk en extra, en speelt dit niet.' },
+    ],
+  },
+  'forge-inkorten': {
+    title: 'Wat eerst weggaat',
+    lead: 'Moet een training bij Slim korter, dan kiest Forge per set wat wegvalt. Elke set levert iets minder op dan de vorige.',
+    points: [
+      { head: 'Wat het minst oplevert', text: 'het advies: eerst wat boven het doel van een spier zit, daarna een set bij de spier die deze week al het meest krijgt. De eerste sets van een spier leveren het meest op.' },
+      { head: 'Wie het volst zit', text: 'eerst een set bij de spier die naar verhouding van zijn doel het meest heeft.' },
+      { head: 'Nooit stil', text: 'je doel blijft je doel. Dit kiest alleen welke set wegvalt als een training korter moet.' },
     ],
   },
   'forge-soort': {

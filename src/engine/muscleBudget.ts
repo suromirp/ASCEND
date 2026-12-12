@@ -16,9 +16,42 @@ import { exerciseKey } from './strengthHistory';
 
 export type MuscleStand = 'groei' | 'kracht' | 'onderhoud';
 
-// B1, B2, F2, L2 en D4. Elk getal is een advies; later een instelling. Kracht: B1 noemt 4 tot 8 directe sets zonder
-// één getal; het richtdoel is de bovenkant, 8.
+// B1, B2, F2, L2 en D4. Elk getal is een advies; later een instelling. Kracht 8 per spier is geen krachtgetal (I-392):
+// kracht vlakt per hoofdoefening af rond 4 sets per week (VOLUME_PROFILE.kracht). Het getal blijft omdat het werk over
+// twee of drie oefeningen loopt; wat boven de kern van een hoofdoefening ligt, is groei.
 export const BUDGET_ADVICE = { groei: 10, groeiMin: 6, groeiMax: 20, kracht: 8, onderhoud: 4, minimum: 4, sessionCap: 10, focusFactor: 1.5, stepFactor: 0.2 } as const;
+
+// I-392, het volumeprofiel (docs/onderzoek/Setrendement en volumeprofiel 2026-12-11.md, paragraaf 3). Per spier en
+// doel in fractionele harde sets per week: tot en met `kern` het hoogste rendement per set, tot en met `extra` nog
+// efficient, tot en met `ruim` echt maar minder, daarboven nauwelijks. Voor kracht geldt het per hoofdoefening: de
+// kern is 2 (KEEP_CORE_SETS), tot 4 meetbaar, vanaf 5 voegt een set voor kracht gemiddeld niets meer toe; wat boven de
+// kern van een spier met krachtdoel ligt is groei. Per sessie is elke set boven `sessie` voor dezelfde spier nauwelijks.
+// Het profiel verandert geen doel ("het doel blijft het doel"): het helpt alleen kiezen wat wegvalt bij inkorten.
+export type SetZone = 'kern' | 'extra' | 'ruim' | 'nauwelijks';
+export const VOLUME_PROFILE = {
+  groei: { kern: 4, extra: 10, ruim: 20 },
+  // Per hoofdoefening per week, niet per spier.
+  kracht: { kern: 2, extra: 4, ruim: 4 },
+  // Onderhoud: 3 tot 4 per week houdt vast; wat daarboven komt is voor dit doel niet nodig.
+  onderhoud: { kern: 4, extra: 4, ruim: 4 },
+  sessie: 10,
+} as const;
+
+// In welke zone de n-de harde set van een spier (of voor kracht: van een hoofdoefening) deze week valt. n begint bij 1;
+// een breuk telt naar boven (de 4,5de set is de vijfde).
+export function setZone(stand: MuscleStand, n: number): SetZone {
+  const p = VOLUME_PROFILE[stand];
+  const k = Math.ceil(n - 1e-9);
+  if (k <= p.kern) return 'kern';
+  if (k <= p.extra) return 'extra';
+  if (k <= p.ruim) return 'ruim';
+  return 'nauwelijks';
+}
+
+// Het wortelmodel (Pelland e.a. 2026): de opbrengst van w sets is evenredig met de wortel van w, dus de n-de set is
+// ongeveer 1 gedeeld door de wortel van n waard. Dit is wat een spier verliest als zijn weekwaarde van `from` naar
+// `to` zakt. Alleen een volgorde, geen belofte over groei.
+export const returnLost = (from: number, to: number): number => Math.sqrt(Math.max(0, from)) - Math.sqrt(Math.max(0, to));
 
 // D1: de 11 doelspieren met een eigen weekdoel. De andere 8 zijn meelifters (tibialis, heupabductoren, adductoren,
 // onderrug, core, delts voor, onderarmen, monnikskap): gemeten en getoond, maar zonder doel tellen ze niet in kosten,
@@ -39,6 +72,8 @@ const LEGS: readonly MuscleGroup[] = ['quadriceps', 'hamstrings', 'glutes'];
 // I5: de hoofdoefening (de kern) houdt minstens zoveel sets.
 const KEEP_CORE_SETS = 2;
 // Gelijke stand bij inkorten: de breuken zijn niet exact.
+// Rendement: de voorsprong van overschot, ruim boven elk wortelverlies.
+const OVER_TIER = 1e6;
 const EPS = 1e-9;
 
 const emptyBudget = (): Budget => Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, 0])) as Budget;
@@ -94,7 +129,7 @@ export function currentLevel(weeks: readonly WeekVolume[], today: string): Budge
   return mapBudget((m) => median(last.map((w) => w.sets[m] ?? 0)));
 }
 
-// D2, richtdoel: het advies bij de stand van elke doelspier (groei 10, kracht 8, onderhoud 4), of een eigen getal.
+// D2, richtdoel: het advies bij de stand van elke doelspier (groei 10, kracht 8 waarvan het deel boven de kern groei is, onderhoud 4), of een eigen getal.
 // Zonder stand krijgt een doelspier groei en een meelifter 0 (geen doel). Een eigen 0 op een doelspier betekent "train
 // ik niet"; een getal op een meelifter maakt hem doelspier. Hangt niet af van wat je nu doet.
 export function referenceTargets(stands: Partial<Record<MuscleGroup, MuscleStand | number>> = {}): Budget {
@@ -178,8 +213,14 @@ const PRIORITY_ORDER: Record<ExercisePriority, number> = { optional: 0, accessor
 // Waarom een set wegging (14.4); de tekst komt later uit één plek (forgeReasons.ts). `overschot`: de genoemde spier
 // blijft op of boven zijn doel, of de set raakt geen doelspier. `volst`: hij zakt eronder, maar houdt naar verhouding
 // het meeste over. `rand_gebroken`: trede 2, een doelspier komt als hoofdspier onder zijn minimum.
-export type TrimReason = 'overschot' | 'volst' | 'rand_gebroken';
+// `meeste` (I-392, inkorten op rendement): de genoemde spier krijgt deze week al het meest, dus daar levert de set het
+// minst op; hij blijft op of boven zijn kern.
+export type TrimReason = 'overschot' | 'volst' | 'meeste' | 'rand_gebroken';
 export type WhenStuck = 'tijd' | 'minimum';
+// I-392: welke set eerst weggaat. 'rendement' (het advies): de set die het minst oplevert volgens het wortelmodel, dus
+// eerst bij de spier die deze week al het meest krijgt. 'vulgraad': de oude regel, eerst bij de spier die naar
+// verhouding van zijn doel het volst zit.
+export type TrimOrder = 'rendement' | 'vulgraad';
 
 export interface TrimResult {
   slots: ExercisePrescription[];
@@ -212,9 +253,16 @@ export interface TrimResult {
 // - I6: trede 1 met beide randen; met `whenStuck` 'tijd' (het advies) daarna trede 2 zonder de minimumrand, en wat
 //   daardoor onder het minimum komt staat in `broken`; trede 3: past het dan nog niet, dan blijft het erboven (`over`).
 //   Met 'minimum' stopt het na trede 1.
+// - I-392, `order` 'rendement': in plaats van I1 en I2 telt per set wat hij oplevert in het wortelmodel
+//   (returnLost, opgeteld over de doelspieren die hij raakt met hun eigen gewicht); de set die het minst oplevert gaat.
+//   Overschot blijft voorgaan: een set waarna elke geraakte doelspier op of boven zijn doel blijft gaat eerst.
+//   Zo valt eerst een set weg bij de spier die deze week al het meest krijgt. De randen (I5, I6) en de gelijke stand
+//   (I3, met de spier die het meest houdt in plaats van de volste) blijven. Zonder `order` geldt 'vulgraad', zodat
+//   een aanroeper zonder instelling niets ziet veranderen; de instelling zelf heeft 'rendement' als advies.
 // Dezelfde vorm als forgeTimeCap.ts#capWorkSets, zodat hij in de schaduw naast capSlots kan draaien.
-export function trimByBudget(args: { slots: ExercisePrescription[]; maxSets: number; targets: Budget; weekSoFar: Budget; whenStuck?: WhenStuck; keep?: (slot: ExercisePrescription) => boolean }): TrimResult {
+export function trimByBudget(args: { slots: ExercisePrescription[]; maxSets: number; targets: Budget; weekSoFar: Budget; whenStuck?: WhenStuck; order?: TrimOrder; keep?: (slot: ExercisePrescription) => boolean }): TrimResult {
   const { slots, targets } = args;
+  const byReturn = args.order === 'rendement';
   const guarded = slots.map((s) => !!args.keep?.(s));
   const maxSets = Number.isFinite(args.maxSets) ? Math.max(0, args.maxSets) : Infinity;
   const whenStuck = args.whenStuck ?? 'tijd';
@@ -231,6 +279,12 @@ export function trimByBudget(args: { slots: ExercisePrescription[]; maxSets: num
   type Choice = { i: number; after: Budget; score: number; driverFill: number };
   const fill = (value: Budget, m: MuscleGroup) => value[m] / targets[m];
   const lowest = (value: Budget, muscles: readonly MuscleGroup[]) => (muscles.length === 0 ? Infinity : Math.min(...muscles.map((m) => fill(value, m))));
+  // Rendement: overschot gaat altijd eerst (elke geraakte doelspier blijft op of boven zijn doel); een spier onder zijn
+  // doel levert niet in zolang een andere boven zijn doel zit (Warden I-392). Binnen die twee: minder verlies is een
+  // hogere score. Een set zonder doelspier verliest niets en gaat dus eerst. Bij gelijk
+  // verlies wint de set waarvan de hoofdspier het meest houdt (absoluut, niet naar verhouding).
+  const lost = (value: Budget, muscles: readonly MuscleGroup[]) => muscles.reduce((sum, m) => sum + returnLost(week[m], value[m]), 0);
+  const most = (value: Budget, muscles: readonly MuscleGroup[]) => (muscles.length === 0 ? Infinity : Math.max(...muscles.map((m) => value[m])));
   const same = (a: number, b: number) => a === b || Math.abs(a - b) <= EPS;
   const below = (value: Budget, m: MuscleGroup) => value[m] < minimumOf(targets[m]) - EPS;
   const better = (a: Choice, b: Choice): boolean => {
@@ -252,7 +306,9 @@ export function trimByBudget(args: { slots: ExercisePrescription[]; maxSets: num
       if (prescribedSets(list[i]) <= floor[i]) continue;
       const after = mapBudget((m) => week[m] - one[i][m]);
       if (withMinimum && drivers[i].some((m) => below(after, m))) continue;
-      const choice = { i, after, score: lowest(after, touched[i]), driverFill: lowest(after, drivers[i]) };
+      const choice = byReturn
+        ? { i, after, score: touched[i].length === 0 ? Infinity : (lowest(after, touched[i]) >= 1 - EPS ? OVER_TIER : 0) - lost(after, touched[i]), driverFill: most(after, drivers[i]) }
+        : { i, after, score: lowest(after, touched[i]), driverFill: lowest(after, drivers[i]) };
       if (!best || better(choice, best)) best = choice;
     }
     if (!best) return false;
@@ -262,8 +318,10 @@ export function trimByBudget(args: { slots: ExercisePrescription[]; maxSets: num
     const fell = withMinimum ? [] : drivers[i].filter((m) => below(after, m) && !below(week, m));
     const stillUnder = withMinimum ? [] : drivers[i].filter((m) => below(after, m));
     // De spier die de zin noemt: een hoofdspier als die er is, anders een geraakte doelspier; telkens de krapste.
-    const named = fell[0] ?? stillUnder[0] ?? [...(drivers[i].length > 0 ? drivers[i] : touched[i])].sort((a, b) => fill(after, a) - fill(after, b))[0];
-    const reason: TrimReason = stillUnder.length > 0 ? 'rand_gebroken' : named === undefined || fill(after, named) >= 1 - EPS ? 'overschot' : 'volst';
+    // Bij rendement de spier die het meest houdt.
+    const pool = [...(drivers[i].length > 0 ? drivers[i] : touched[i])];
+    const named = fell[0] ?? stillUnder[0] ?? (byReturn ? pool.sort((a, b) => after[b] - after[a]) : pool.sort((a, b) => fill(after, a) - fill(after, b)))[0];
+    const reason: TrimReason = stillUnder.length > 0 ? 'rand_gebroken' : named === undefined || fill(after, named) >= 1 - EPS ? 'overschot' : byReturn ? 'meeste' : 'volst';
     for (const m of fell) broken.add(m);
     steps.push(named === undefined ? { id: slots[i].id, reason } : { id: slots[i].id, reason, muscle: named });
     list[i] = withoutLastSet(list[i]);
