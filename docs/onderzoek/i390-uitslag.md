@@ -13,3 +13,14 @@ Keuzes om te kennen:
 - Grenzen van de waarschuwing (min 3 procent, 20 minuten) staan als constanten in de engine, niet als instelling.
 
 Tests: `treadmillIncline.test.ts`, `standing.test.ts` (descentOf), `manualLog.test.ts` (min-stand).
+
+## Controles
+- `npx tsc -p tsconfig.app.json --noEmit`: schoon.
+- `npm run lint`: geen fouten (één bestaande waarschuwing in `LegFatigueCard.tsx`).
+- `npx vitest run`: 1008 bestanden, 14800 tests groen.
+- `npm run build`: groen.
+- `npm run kaart:vergelijk`: gelijk, 119 schermen, geen schendingen.
+- `npm run kennisindex:vergelijk`: geen verschil.
+- Lookout op 360, 390 en 412 px (blad Hoe ging het?, Loopband, Omlaag, 5 km, 4 procent): geen overloop, geen tikdoel onder 44 px, geen tekst onder 12 px, geen consolefouten. De waarschuwing staat onder het veld, in de amberkleur van let op.
+
+Niet gecontroleerd: een echt toestel, en de onderkant van de waarschuwing bij lang lopen op een lichte min-stand (alleen getest in de engine).
