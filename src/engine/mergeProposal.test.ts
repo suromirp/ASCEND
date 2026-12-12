@@ -3,7 +3,10 @@ import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { PlannedSession, SessionLog } from '../models/training';
 import { addDays, mondayOfWeek } from '../utils/dates';
 import { planMerge, type MergeContext, type MergePlan } from './mergeSessions';
-import { mergeAdvice, mergeInputsOf, mergeNoteFor, mergeProposal, mergeText, withMergeIds, MERGE_RULE } from './mergeProposal';
+import { mergeAdvice, mergeHostLine, mergeInputsOf, mergeNoteFor, mergeProposal, mergeText, withMergeIds, MERGE_RULE } from './mergeProposal';
+import { forgeShown } from './forgeShown';
+
+const SOURCES = import.meta.glob<string>('/src/components/MergeProposal.tsx', { query: '?raw', import: 'default', eager: true });
 import { applyPlanChangeItems } from './proposalEngine';
 import { mergedGuestIds, validForgeAdd } from './sessionMerge';
 import { describeChanges } from './changeImpact';
@@ -59,7 +62,7 @@ describe('het voorstel', () => {
   it('de melding na Akkoord noemt de gastheer met de lifts van de gast', () => {
     const lines = describeChanges(mergeProposal(plan).changes, [guest, host], templates);
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatch(/^Benen A \(zwaar\) op .*: met de zware lifts van Bovenlichaam A$/);
+    expect(lines[0]).toMatch(/^Benen A \(zwaar\) do 12 november: samen met Bovenlichaam A$/);
   });
 
   it('Ongedaan maken: kan zolang de gastheer niet gelogd is', () => {
@@ -73,7 +76,8 @@ describe('het voorstel', () => {
 
   it('de tekst: droog feit eerst, je/jij, de prijs erbij, geen gedachtestreepje', () => {
     const t = mergeText(plan);
-    expect(t.title).toBe('Bovenlichaam A en Benen A (zwaar) samen');
+    expect(t.title).toBe('Bovenlichaam A samengevoegd');
+    expect(t.short).toBe('Samen met benen A (zwaar), do 12');
     expect(t.line).toMatch(/^Je bovenlichaam A is gemist\. Op .* kun je de zware lifts van bovenlichaam A en benen A \(zwaar\) samen doen: \d+ minuten in plaats van 150\. Je wint \d+ minuten\.$/);
     expect(t.cost).toMatch(/^De losse oefeningen van beide trainingen vallen weg\. Je mist deze week ongeveer \d+ sets? \w+/);
     const all = Object.values(t).join(' ') + mergeAdvice(plan).why;
@@ -92,10 +96,35 @@ describe('het voorstel', () => {
     const { sessions } = applyPlanChangeItems(mergeProposal(plan).changes, [guest, host], undefined, lock);
     const merged = mergedGuestIds(sessions, new Set(), d(2));
     const name = (id: string) => byId.get(id)?.name;
-    expect(mergeNoteFor(sessions.find((s) => s.id === 'ua')!, sessions, merged, name)).toBe('in benen A (zwaar) van do 12');
-    expect(mergeNoteFor(sessions.find((s) => s.id === 'la')!, sessions, merged, name)).toBe('met de lifts van bovenlichaam A');
+    expect(mergeNoteFor(sessions.find((s) => s.id === 'ua')!, sessions, merged, name)).toBe('samen op do 12');
+    expect(mergeNoteFor(sessions.find((s) => s.id === 'la')!, sessions, merged, name)).toBe('met bovenlichaam A');
     expect(mergeNoteFor(sessions.find((s) => s.id === 'ua')!, sessions, new Set(), name)).toBeUndefined();
     expect(mergeNoteFor(sessions.find((s) => s.id === 'la')!, sessions, new Set(), name)).toBeUndefined();
+  });
+
+  it('Lookout: de gastheer krijgt de samengevoegde lengte, en Forge rekent met hetzelfde getal zonder tweede snede', () => {
+    const { sessions } = applyPlanChangeItems(mergeProposal(plan).changes, [guest, host], undefined, lock);
+    const h = sessions.find((s) => s.id === 'la')!;
+    expect(h.plannedMinutes).toBe(plan.minutes.after);
+    const shown = forgeShown({ template: byId.get('tpl_lower_a')!, date: h.scheduledDate, program: null, settings: { forgeCapStrength: 45, forgeCapLegs: 45 }, logs: [], row: h, week: { templates } });
+    expect(Math.round(shown.capped.minutes)).toBe(plan.minutes.after);
+    expect(shown.capped.slots.map((s) => s.id)).toEqual(plan.slots.map((s) => s.id));
+  });
+
+  it('Lookout: de regel in Forge en op Vandaag, alleen als de samenvoeging geldt', () => {
+    const { sessions } = applyPlanChangeItems(mergeProposal(plan).changes, [guest, host], undefined, lock);
+    const name = (id: string) => byId.get(id)?.name;
+    const h = sessions.find((s) => s.id === 'la')!;
+    expect(mergeHostLine(h, sessions, mergedGuestIds(sessions, new Set(), d(2)), name)).toBe('Samengevoegd met Bovenlichaam A van di 10 november');
+    expect(mergeHostLine(h, sessions, new Set(), name)).toBeUndefined();
+    expect(mergeHostLine(host, [guest, host], new Set(), name)).toBeUndefined();
+  });
+
+  it('Lookout: het blad in Week krijgt de tekst en de reden mee', () => {
+    const src = SOURCES['/src/components/MergeProposal.tsx'];
+    expect(src).toContain('summary={advice.effect}');
+    expect(src).toContain('notes={[advice.why]}');
+    expect(mergeAdvice(plan).effect).toMatch(/Je wint \d+ minuten\. De losse oefeningen/);
   });
 
   it('mergeAdvice is een advies met de regel MISSED-MERGE en hetzelfde voorstel', () => {

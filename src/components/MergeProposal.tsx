@@ -7,12 +7,16 @@ import type { Advice } from '../engine/adviceShared';
 import { useAppData } from '../state/AppDataContext';
 import { ProposalSheet } from './ProposalSheet';
 
+// Het blad toont het feit, de tijdwinst en de prijs (summary) en waarom het kan (notes), niet alleen de titel (Lookout).
 export function MergeProposalSheet({ advice, onClose }: { advice: Advice; onClose: () => void }) {
   const { commitPlanChange, showFailure } = useAppData();
   return (
     <ProposalSheet
       advice={advice}
       eyebrow="Samenvoegen"
+      summary={advice.effect}
+      notes={[advice.why]}
+      notesTitle="Waarom kan dit?"
       onClose={onClose}
       onRespond={async (response) => {
         // Gelukt: de melding met Ongedaan maken. Niet gelukt (de week veranderde intussen): dat zeggen, niets geschreven.

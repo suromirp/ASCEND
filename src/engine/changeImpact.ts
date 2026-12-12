@@ -99,10 +99,10 @@ export function describeChanges(items: PlanChangeItem[], sessions: PlannedSessio
         // A training you moved yourself loses the mark of a period (engine/leaveProposal.ts):
         // say that it stays, so the notice after Akkoord is never empty.
         // Alleen een andere lengte (Langer en rijd, I-185): zeg hoeveel, anders zegt de melding "0 trainingen aangepast".
-        if (item.plannedMinutes !== undefined && session) lines.push(`${name} op ${shortDate(session.scheduledDate)}: ${item.fromMinutes !== undefined ? `${item.fromMinutes} → ` : ''}${item.toMinutes ?? item.plannedMinutes} minuten`);
+        // Samenvoegen (I-382): één korte regel op de gastheer; de gast staat erin. Voor de lengte, die hij ook krijgt.
+        if (item.forgeAdd && session) lines.push(`${name} ${shortDate(session.scheduledDate)}: samen met ${item.forgeAdd.from.map((id) => nameOf(sessionById.get(id)?.templateId)).join(' en ')}`);
+        else if (item.plannedMinutes !== undefined && session) lines.push(`${name} op ${shortDate(session.scheduledDate)}: ${item.fromMinutes !== undefined ? `${item.fromMinutes} → ` : ''}${item.toMinutes ?? item.plannedMinutes} minuten`);
         else if (item.leave === null && session) lines.push(`${name} op ${shortDate(session.scheduledDate)} blijft staan${item.restore ? ', weer op gewone lengte' : ''}`);
-        // Samenvoegen (I-382): één regel op de gastheer; de gast staat erin.
-        else if (item.forgeAdd && session) lines.push(`${name} op ${shortDate(session.scheduledDate)}: met de zware lifts van ${item.forgeAdd.from.map((id) => nameOf(sessionById.get(id)?.templateId)).join(' en ')}`);
         break;
       default:
         break;

@@ -22,6 +22,7 @@ import { strengthTrainingOn } from './strengthTraining';
 export const MERGE_RULE = 'MISSED-MERGE';
 export const MERGE_WHY = 'Je spieren krijgen dezelfde zware lifts één keer deze week; wat wegvalt is vooral bijwerk.';
 
+const dayShort = (iso: string) => `${weekdayShortNL(iso).toLowerCase()} ${Number(iso.slice(8, 10))}`;
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} en ${xs.at(-1)}`);
 
@@ -35,7 +36,8 @@ export function mergeText(plan: MergePlan, muscleName: (m: MuscleGroup) => strin
   const line = `Je ${lower(g)} is gemist. Op ${day} kun je de zware lifts van ${lower(g)} en ${lower(h)} samen doen: ${after} minuten in plaats van ${before}.${win > 0 ? ` Je wint ${win} minuten.` : ''}`;
   const shortOf = plan.short.slice(0, 2).map((s) => `${s.sets} ${s.sets === 1 ? 'set' : 'sets'} ${muscleName(s.muscle)}`);
   const cost = `De losse oefeningen van beide trainingen vallen weg.${shortOf.length > 0 ? ` Je mist deze week ongeveer ${list(shortOf)}.` : ''}`;
-  return { title: `${g} en ${h} samen`, line, cost, short: `Zware lifts samen met ${lower(h)} op ${day}` };
+  // Kort genoeg voor de melding na Akkoord en de rij in het blad op 360 px (Lookout).
+  return { title: `${g} samengevoegd`, line, cost, short: `Samen met ${lower(h)}, ${dayShort(plan.host.scheduledDate)}` };
 }
 
 // De twee rijen van het voorstel. `at` en `proposalId` staan in beide velden, zodat de afleiding ze aan elkaar kan
@@ -44,7 +46,8 @@ export function mergeItems(plan: MergePlan, proposalId: string, at: string): Pla
   const generatedBy = ['engine/mergeProposal.ts', MERGE_RULE];
   const forgeAdd = forgeAddFor(plan, proposalId, at);
   return [
-    { plannedSessionId: plan.host.id, action: 'keep', forgeAdd, reason: `Met de zware lifts van ${lower(plan.guestTemplate.name)}.`, generatedBy },
+    // De gastheer krijgt de lengte van de samengevoegde training: Vandaag, Week en Forge noemen hetzelfde getal (Lookout).
+    { plannedSessionId: plan.host.id, action: 'keep', forgeAdd, plannedMinutes: plan.minutes.after, reason: `Met de zware lifts van ${lower(plan.guestTemplate.name)}.`, generatedBy },
     { plannedSessionId: plan.guest.id, action: 'keep', mergedInto: { hostId: plan.host.id, at, proposalId }, reason: `Samengevoegd met ${lower(plan.hostTemplate.name)}.`, generatedBy },
   ];
 }
@@ -95,7 +98,6 @@ export function mergeInputsOf(settings: {
   };
 }
 
-const dayShort = (iso: string) => `${weekdayShortNL(iso).toLowerCase()} ${Number(iso.slice(8, 10))}`;
 
 // De regel op een rij in Week (zoals catchUp.ts#catchUpNoteFor): op de gast "in benen a van do 12", op de gastheer
 // "met de lifts van bovenlichaam a". Alleen als de samenvoeging nu geldt (`merged`, engine/sessionMerge.ts).
@@ -107,12 +109,26 @@ export function mergeNoteFor(
 ): string | undefined {
   if (merged.has(s.id)) {
     const host = mergeHostOf(s, sessions);
-    return host ? `in ${lower(nameOf(host.templateId) ?? 'een andere training')} van ${dayShort(host.scheduledDate)}` : undefined;
+    return host ? `samen op ${dayShort(host.scheduledDate)}` : undefined;
   }
   if (s.forgeAdd?.kind !== 'merge') return undefined;
   const from = s.forgeAdd.from;
   const guest = sessions.find((g) => from.includes(g.id) && merged.has(g.id) && mergeHostOf(g, sessions)?.id === s.id);
-  return guest ? `met de lifts van ${lower(nameOf(guest.templateId) ?? 'een gemiste training')}` : undefined;
+  return guest ? `met ${lower(nameOf(guest.templateId) ?? 'een gemiste training')}` : undefined;
+}
+
+// De regel in Forge en op de Vandaag-kaart van de gastheer: "Samengevoegd met Bovenlichaam A van dinsdag 10 november".
+// Alleen als de samenvoeging nu geldt.
+export function mergeHostLine(
+  s: Pick<PlannedSession, 'id' | 'forgeAdd'> | undefined,
+  sessions: readonly PlannedSession[],
+  merged: ReadonlySet<string>,
+  nameOf: (templateId: string) => string | undefined,
+): string | undefined {
+  if (!s || s.forgeAdd?.kind !== 'merge') return undefined;
+  const from = s.forgeAdd.from;
+  const guest = sessions.find((g) => from.includes(g.id) && merged.has(g.id) && mergeHostOf(g, sessions)?.id === s.id);
+  return guest ? `Samengevoegd met ${nameOf(guest.templateId) ?? 'een gemiste training'} van ${formatWeekdayDateNL(guest.scheduledDate)}` : undefined;
 }
 
 // Het voorstel als advies, voor het blad Zo ziet je week eruit (components/ProposalSheet.tsx) vanuit Week.

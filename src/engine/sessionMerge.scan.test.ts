@@ -33,7 +33,6 @@ const NEUTRAL: Record<string, string> = {
   'src/engine/eveningBefore.ts': 'alleen de trainingen van morgen',
   'src/engine/weather.ts': 'alleen vandaag en later',
   'src/engine/widgetSummary.ts': 'alleen vandaag en gedaan',
-  'src/pages/Today.tsx': 'alleen de trainingen van vandaag',
   // Geen afleiding: `missed` is een naam.
   'src/engine/todayCards.ts': 'de naam van een kaart',
   'src/engine/weekGlance.ts': 'de naam van een rij in het overzicht',

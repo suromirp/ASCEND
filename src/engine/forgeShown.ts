@@ -52,8 +52,12 @@ export function forgeShown(a: ForgeShownArgs): ForgeShown {
   const { template, date, program, settings } = a;
   const all = forgeSlotsFor(template, { ...settings.strengthModel, ...('stepSwaps' in a ? { stepSwaps: a.stepSwaps } : {}), ...('added' in a ? { addedExercises: a.added } : {}) }, date, rowOf(a));
   const estimate = settings.sessionDurationEstimates?.[template.id];
+  // Een samengevoegde training (I-382) duurt wat Akkoord zei en is toen al ingekort binnen de grens: geen tweede snede.
+  const add = a.row?.forgeAdd;
+  const applied = add?.kind === 'merge' && add.add.some((i) => 'templateId' in i && i.templateId !== template.id && all.some((s) => s.id === i.slot || s.id === `samen:${i.slot}`));
+  const merged = applied ? add.minutes?.after : undefined;
   // Terugval zonder genoeg logs: de verwachte duur van het sjabloon (of je eigen schatting).
-  const fullMinutes = estimate && estimate > 0 ? estimate : template.durationVariants.full;
+  const fullMinutes = merged ?? (estimate && estimate > 0 ? estimate : template.durationVariants.full);
   const capSetting = resolveTimeCap({ forgeCapStrength: settings.forgeCapStrength, forgeCapLegs: settings.forgeCapLegs });
   // Forge slim (A3): kort in op vulgraad per spier, alleen binnen deze sessie. Vast (het advies): undefined.
   // Bij een bergdoel zijn bergoefeningen de gelijkspelbreker, ook in de korte versie.
@@ -63,9 +67,9 @@ export function forgeShown(a: ForgeShownArgs): ForgeShown {
     slots: startLadderSlots(exercisesForVariant({ ...template, exercises: all }, a.variant ?? 'full', budget), all, { program, date, settings: { beginnerBuild: settings.beginnerBuild, beginnerLadder: settings.beginnerLadder } }),
     fullSlots: all,
     fullMinutes,
-    minutesPerSet: learnedMinutesPerSet(template, a.logs),
+    minutesPerSet: merged !== undefined ? undefined : learnedMinutesPerSet(template, a.logs),
     // De datum van de sessie, niet vandaag: Week en Forge lezen dezelfde rustige-instapgrens.
-    cap: capForTemplate(template, capSetting, undefined, date),
+    cap: merged !== undefined ? 0 : capForTemplate(template, capSetting, undefined, date),
     ...(a.mountainGoal ? { keep: servesMountainMuscle } : {}),
     ...(budget ? { budget } : {}),
   });

@@ -11,7 +11,7 @@ import { CalibrationNotice } from './CalibrationNotice';
 import { TextButton } from '../TextButton';
 import { StepProposalNotice } from './StepProposalNotice';
 
-export function ForgeIntro({ templateId, date, program, preview, readOnly, mountainNotice, stepNotice, calibration, capLine, startLine, lightLine, restartStop, rampLine, rampFull, legLine, legPanel }: {
+export function ForgeIntro({ templateId, date, program, preview, readOnly, mountainNotice, stepNotice, calibration, capLine, startLine, lightLine, restartStop, rampLine, rampFull, legLine, legPanel, mergeLine }: {
   templateId: string;
   date: string;
   program?: Program | null;
@@ -32,8 +32,10 @@ export function ForgeIntro({ templateId, date, program, preview, readOnly, mount
   rampFull?: { busy: boolean; note?: string | undefined; stop: () => Promise<void>; label: string };
   legLine: string | undefined;
   legPanel: ReactNode;
+  // Samengevoegd met een gemiste training (I-382, engine/mergeProposal.ts#mergeHostLine).
+  mergeLine?: string;
 }) {
-  if (!(lightLine || rampLine || legLine || readOnly || capLine || startLine || mountainNotice || stepNotice || calibration)) return null;
+  if (!(lightLine || rampLine || legLine || readOnly || capLine || startLine || mountainNotice || stepNotice || calibration || mergeLine)) return null;
   return (
     <div className="flex flex-col gap-1 px-4 pt-3">
       {mountainNotice && <MountainMuscleNotice onlyFor={templateId} className="mb-2" />}
@@ -53,6 +55,7 @@ export function ForgeIntro({ templateId, date, program, preview, readOnly, mount
         </div>
       )}
       {rampFull?.note && <p className="text-xs leading-snug" style={{ color: 'var(--color-warning)' }} role="alert">{rampFull.note}</p>}
+      {mergeLine && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }} data-testid="forge-samengevoegd">{mergeLine}</p>}
       {capLine && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }} data-testid="forge-ingekort">{capLine}</p>}
       {startLine && !readOnly && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }} data-testid="forge-eerste-gewicht">{startLine}</p>}
       {preview && <p className="text-xs tabular-nums leading-snug" style={{ color: 'var(--color-ink)' }}>{previewDayLine(date, program)}</p>}

@@ -1,4 +1,6 @@
 import { activeReentry, pauseRestDayLine } from '../engine/reentry';
+import { mergeHostLine } from '../engine/mergeProposal';
+import { useMergedGuests } from '../components/useMergedGuests';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { StrengthDoneExtra } from '../components/StrengthDoneElsewhere';
 import { useAppData } from '../state/AppDataContext';
@@ -124,6 +126,8 @@ const BACKUP_FAILED_TEXT = 'Back-up maken lukte niet. Probeer het nog eens.';
 
 function TodayContent() {
   const { advice, suggestMoves, program, plannedSessions, sessionLogs, settings, strengthExternal, stretchCompletion, templateById, moveSession, applyProposal, proposeSkip, proposeBackOnPlan, logSession, reportStorageError, withdrawStorageNotice, refresh, undoLog, toggleStretchRoutine, exportData, updateSettings, forecastSummary, dismissForecastSummary, templates, leavePeriods, trainingGoals, goalMilestones, showFailure, moveContext, strengthProgramStrategies } = useAppData();
+  // Samengevoegd met een gemiste training (I-382): de missiekaart noemt het.
+  const mergedGuests = useMergedGuests();
   // Het woord van een overgeslagen training volgt het blad (engine/skipReason.ts): een ziekmelding heet Vervallen.
   const skipReasonOf = useSkipReason();
   // Afvinken met één tik: grens in tijd en de melding bovenin (state/logSave.ts#tickOff).
@@ -452,7 +456,7 @@ function TodayContent() {
       session={primary}
       template={primaryTemplate}
       fullDuration={plannedRowMinutes(primary, primaryTemplate, program)}
-      weekNote={weeklyProgressionNote(primaryTemplate, primary.scheduledDate, program)}
+      weekNote={mergeHostLine(primary, plannedSessions, mergedGuests, (id) => templateById.get(id)?.name) ?? weeklyProgressionNote(primaryTemplate, primary.scheduledDate, program)}
       chips={mission.chips}
       zone={zoneOfTemplate(primaryTemplate, primary.scheduledDate, program, templates)}
       paceNote={mission.paceNote}
