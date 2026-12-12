@@ -151,6 +151,13 @@ describe('Hoe ging het? slaat op wat het oude formulier opsloeg', () => {
     expect(log.cardioData).toMatchObject({ elevationGainM: 100, estimatedElevation: true, environment: 'treadmill', modality: 'run_treadmill' });
   });
 
+  it('de loopband op een min-stand: daling geschat uit afstand en helling, geen stijging (I-390)', () => {
+    const template = tpl('tpl_easy_run');
+    const log = buildManualLog({ ...treadmill, inclinePercent: -2 }, { template, quickComplete: false, exercises: [] });
+    expect(log.cardioData).toMatchObject({ elevationLossM: 100, estimatedElevation: true, environment: 'treadmill' });
+    expect(log.cardioData?.elevationGainM).toBeUndefined();
+  });
+
   it('de wandeling met rugzak: daling, rugzak, stokken en terrein in outdoorData, op de dag zelf ingevuld', () => {
     const template = tpl('tpl_mountain_hike');
     const log = buildManualLog(ruck, { template, quickComplete: false, exercises: [] });

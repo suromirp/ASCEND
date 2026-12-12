@@ -28,6 +28,8 @@ import { fuelCardLines, fuelForTraining, fuelOn } from '../engine/fuelOnTheGo';
 import { drinkLine } from '../engine/eveningBefore';
 import { resolveEffectiveFullDuration } from '../engine/substitutions';
 import { buildWorkoutPlan } from '../engine/workoutPlan';
+import { treadmillCard } from '../engine/treadmillCard';
+import { TreadmillCardView } from './TreadmillCardView';
 import { modalitySport } from '../data/modalities';
 import { climbStretch, MIN_ASCENT_TARGET_M, proposalFacts, proposalNotes } from '../engine/routePlanner';
 import { BriefingMark, LoopMark } from './LoopMark';
@@ -322,6 +324,7 @@ export function TrainingBriefing({
   const { head, heart } = view;
   // De stappen zoals de gekozen manier ze noemt; het horloge (WatchSheet) houdt het plan zelf.
   const plan = heart.plan ?? workout;
+  const treadmill = treadmillCard(workout, view.place, template.name);
 
   return (
     <Portal>
@@ -465,6 +468,7 @@ export function TrainingBriefing({
       {sheet === 'steps' && plan && (
         <TodaySheet eyebrow={template.name} title="Zo doe je het" onClose={() => setSheet(undefined)}>
           <StepList plan={plan} />
+          {treadmill && <TreadmillCardView card={treadmill} />}
         </TodaySheet>
       )}
       {sheet === 'zones' && heart.zones && (

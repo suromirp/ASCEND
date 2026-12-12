@@ -3708,6 +3708,13 @@
    "kern": "Terugblik per ronde op de backlogavond van 1 november 2026.",
    "stand": "achtergrond"
   },
+  "docs/onderzoek/i389-uitslag.md": {
+   "onderwerpen": [
+    "lopen-en-tests"
+   ],
+   "kern": "Loopbandkaartje (I-389): bij intervallen op de loopband staan de stappen als kopieerbare lijst in het blad Zo doe je het (`src/engine/treadmillCard.ts`); tempo is een inspanning, geen km/u.",
+   "stand": "geldt"
+  },
   "docs/onderzoek/ASCEND voor iedereen.md": {
    "onderwerpen": [
     "planning",
@@ -6034,6 +6041,13 @@
     "week"
    ],
    "kern": "Het weekendblok (heuvels zaterdag, lange duurloop zondag) blijft de standaard maar is instelbaar (Weekendblok, Planning, Geavanceerd); uit geldt ook daar 48 uur, alleen via een voorstel. Belasting per dag noemt het slechtste paar zware beendagen, het weekendblok als te kort.",
+   "stand": "geldt"
+  },
+  "docs/onderzoek/i390-uitslag.md": {
+   "onderwerpen": [
+    "lopen-en-tests"
+   ],
+   "kern": "Een min-stand op de loopband telt als geschatte daling (thuisafdaling, nooit echte afdaling), met een waarschuwing bij dieper dan min 3 procent of lang lopen; geen migratie nodig.",
    "stand": "geldt"
   },
   "docs/beslissingen/2026-12-12-opbouw-krachtblok.md": {
