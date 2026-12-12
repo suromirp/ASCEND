@@ -458,7 +458,7 @@ export interface PlacesView {
 }
 
 export const THREE_MORE_LINE = 'Drie groepen op Meer is veel. De meeste mensen kiezen er twee.';
-export const TEN_SETS_LINE = '6 sets houdt je spieren vast en laat ze langzaam groeien. Vanaf 10 sets groeien ze beter.';
+export const TEN_SETS_LINE = '6 sets houdt je spieren vast en laat ze langzaam groeien. Rond 10 sets haal je het meeste uit je tijd.';
 
 export function placesView(draft: KrachtblokDraft, ctx: DraftContext): PlacesView {
   const plan = nadrukPlan(draft, ctx);

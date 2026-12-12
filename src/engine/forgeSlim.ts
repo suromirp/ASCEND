@@ -172,7 +172,7 @@ export function slimBudgetFor(args: { model: StrengthSettings | undefined; logs:
     ? weekSoFarFor({ planned: w.planned, templates: w.templates, model: args.model ?? {}, date: args.date, today: w.today, logs: args.logs, plannedSessionId: w.plannedSessionId })
     : doneThisWeek(args.logs, args.date, w?.plannedSessionId);
   const targets = weekAimTargets({ model: args.model, logs: args.logs, date: args.date, ...(w ? { week: w } : {}) });
-  return { targets, weekSoFar, whenStuck: s.forgeWhenStuck };
+  return { targets, weekSoFar, whenStuck: s.forgeWhenStuck, order: s.forgeTrimOrder };
 }
 
 // Het sessieplafond (F2): nooit meer dan zoveel harde sets voor één spier in één training.

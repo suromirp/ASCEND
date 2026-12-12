@@ -19,6 +19,9 @@ import {
   slotValue,
   stepTargets,
   trimByBudget,
+  setZone,
+  returnLost,
+  VOLUME_PROFILE,
   weekValue,
   type Budget,
 } from './muscleBudget';
@@ -526,5 +529,54 @@ describe('fillByBudget (14.3)', () => {
   it('alles op doel: er verandert niets', () => {
     const r = fillByBudget({ slots: upperA, maxSets: Infinity, targets: all(0), weekSoFar: rest });
     expect(r).toEqual({ slots: upperA, added: [], removed: [], steps: [], short: [] });
+  });
+});
+
+// I-392: het volumeprofiel en inkorten op rendement per set (onderzoek Setrendement en volumeprofiel 2026-12-11).
+describe('volumeprofiel', () => {
+  it('groei: kern tot en met 4, extra tot 10, ruim tot 20, daarboven nauwelijks', () => {
+    expect([1, 4, 4.5, 10, 11, 20, 21].map((n) => setZone('groei', n))).toEqual(['kern', 'kern', 'extra', 'extra', 'ruim', 'ruim', 'nauwelijks']);
+  });
+  it('kracht per hoofdoefening: kern 2, tot 4 extra, vanaf 5 nauwelijks', () => {
+    expect([1, 2, 3, 4, 5].map((n) => setZone('kracht', n))).toEqual(['kern', 'kern', 'extra', 'extra', 'nauwelijks']);
+  });
+  it('de profielgetallen volgen het advies van het budget', () => {
+    expect(VOLUME_PROFILE.groei.kern).toBe(BUDGET_ADVICE.minimum);
+    expect(VOLUME_PROFILE.groei.extra).toBe(BUDGET_ADVICE.groei);
+    expect(VOLUME_PROFILE.groei.ruim).toBe(BUDGET_ADVICE.groeiMax);
+    expect(VOLUME_PROFILE.sessie).toBe(BUDGET_ADVICE.sessionCap);
+  });
+  it('de vijfde set levert minder op dan de eerste', () => {
+    expect(returnLost(5, 4)).toBeLessThan(returnLost(1, 0));
+  });
+});
+
+describe('trimByBudget op rendement (I-392)', () => {
+  const triceps = { ...upperA.find((x) => x.id === 'ex6')!, sets: 2, setTargets: undefined };
+  const biceps = { ...upperA.find((x) => x.id === 'ex7')!, sets: 2, setTargets: undefined };
+  const targets = { ...referenceTargets(), biceps: 20, triceps: 6 };
+  const weekSoFar = { ...all(0), biceps: 12, triceps: 5 };
+  const args = { slots: [triceps, biceps], maxSets: 3, targets, weekSoFar };
+
+  it('zonder order blijft de oude regel: eerst de spier die naar verhouding het volst zit', () => {
+    expect(trimByBudget(args).slots.map((x) => x.sets)).toEqual([1, 2]);
+    expect(trimByBudget({ ...args, order: 'vulgraad' }).slots.map((x) => x.sets)).toEqual([1, 2]);
+  });
+
+  it('rendement: eerst bij de spier die deze week al het meest krijgt, met de reden meeste', () => {
+    const r = trimByBudget({ ...args, order: 'rendement' });
+    expect(r.slots.map((x) => x.sets)).toEqual([2, 1]);
+    expect(r.steps).toEqual([{ id: 'ex7', reason: 'meeste', muscle: 'biceps' }]);
+  });
+
+  it('rendement: nooit onder de kern zolang het minimum voorgaat', () => {
+    const r = trimByBudget({ slots: [{ ...biceps, sets: 4 }], maxSets: 2, targets, weekSoFar: all(0), whenStuck: 'minimum', order: 'rendement' });
+    expect(r.slots.map((x) => x.sets)).toEqual([4]);
+    expect(r.over).toBe(2);
+  });
+
+  it('rendement: een set zonder doelspier gaat eerst', () => {
+    const r = trimByBudget({ slots: [{ ...biceps, sets: 3 }, triceps], maxSets: 4, targets: { ...targets, triceps: 0 }, weekSoFar, order: 'rendement' });
+    expect(r.steps[0]).toEqual({ id: 'ex6', reason: 'overschot' });
   });
 });

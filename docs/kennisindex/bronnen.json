@@ -4151,6 +4151,13 @@
    "kern": "Sets per spier per week voor groei en kracht (kern, extra, nauwelijks), een volumeprofiel, inkorten op rendement per set, opbouwen vanaf laag volume en gemiste sets inhalen binnen de week, met bron en zekerheid per claim.",
    "stand": "achtergrond"
   },
+  "docs/onderzoek/i392-uitslag.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Uitslag van I-392: volumeprofiel per spier en doel (kern, extra, ruim, nauwelijks) en inkorten op rendement per set als instelling Wat eerst weggaat, met wat bewust niet gebouwd is.",
+   "stand": "achtergrond"
+  },
   "docs/onderzoek/Spierbelasting en beenvermoeidheid.md": {
    "onderwerpen": [
     "lichaam-en-herstel"

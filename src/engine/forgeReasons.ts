@@ -10,12 +10,12 @@ import { cleanExerciseName } from './exerciseMatch';
 import { prescribedSets } from './forgeTimeCap';
 import { TARGET_MUSCLES, sessionValue, slotValue, type Budget, type FillResult, type TrimResult } from './muscleBudget';
 
-export type ReasonCode = 'overschot' | 'volst' | 'tekort' | 'onder_minimum' | 'ruil' | 'rand_gebroken' | 'grens_niet_haalbaar';
+export type ReasonCode = 'overschot' | 'volst' | 'meeste' | 'tekort' | 'onder_minimum' | 'ruil' | 'rand_gebroken' | 'grens_niet_haalbaar';
 
 // Eén wijziging zoals de zin hem nodig heeft. `done` en `target` zijn harde sets in de week.
 export type ForgeChange =
   // Set eraf. Zonder spier: de oefening raakt geen doelspier.
-  | { code: 'overschot' | 'volst'; exercise: string; from: number; to: number; muscle?: MuscleGroup }
+  | { code: 'overschot' | 'volst' | 'meeste'; exercise: string; from: number; to: number; muscle?: MuscleGroup }
   // Set erbij op een bestaande oefening, of een nieuwe oefening (from 0), eventueel met de dag.
   | { code: 'tekort' | 'onder_minimum'; exercise: string; from: number; to: number; muscle: MuscleGroup; done: number; target: number; day?: string }
   // Ruil (V5): sets van `exercise` gaan naar `to`, betaald door een spier boven doel.
@@ -82,6 +82,10 @@ export function reasonSentence(c: ForgeChange): string {
       return c.muscle
         ? `${atStart(c.exercise)} van ${c.from} naar ${c.to} ${setWord(c.to)}: je ${spokenMuscle(c.muscle)} ${verb(c.muscle, 'houdt', 'houden')} het meeste over.`
         : `${atStart(c.exercise)} van ${c.from} naar ${c.to} ${setWord(c.to)}: telt voor geen spier met een doel.`;
+    case 'meeste':
+      return c.muscle
+        ? `${atStart(c.exercise)} van ${c.from} naar ${c.to} ${setWord(c.to)}: je ${spokenMuscle(c.muscle)} ${verb(c.muscle, 'krijgt', 'krijgen')} deze week al het meest.`
+        : `${atStart(c.exercise)} van ${c.from} naar ${c.to} ${setWord(c.to)}: telt voor geen spier met een doel.`;
     case 'tekort':
     case 'onder_minimum':
       if (c.from === 0) return `${atStart(c.exercise)} erbij${c.day ? ` op ${c.day}` : ''}, ${c.to} ${setWord(c.to)}: je ${spokenMuscle(c.muscle)} ${state(c.muscle, c.done, c.target)}.`;
@@ -144,7 +148,7 @@ export function changesFromTrim(args: { before: readonly ExercisePrescription[];
     if (!slot) continue;
     const from = prescribedSets(slot);
     // Een gebroken rand noemt de spier in zijn eigen zin; de oefening zelf leest als "houdt het meeste over".
-    const code = step?.reason === 'overschot' ? 'overschot' : 'volst';
+    const code = step?.reason === 'overschot' ? 'overschot' : step?.reason === 'meeste' ? 'meeste' : 'volst';
     out.push({ code, exercise: slot.exerciseName, from, to: from - r.sets, ...(step?.muscle ? { muscle: step.muscle } : {}) });
   }
   const after = add(args.weekSoFar, sessionValue(result.slots));
