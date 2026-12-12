@@ -3708,6 +3708,13 @@
    "kern": "Terugblik per ronde op de backlogavond van 1 november 2026.",
    "stand": "achtergrond"
   },
+  "docs/onderzoek/i389-uitslag.md": {
+   "onderwerpen": [
+    "lopen-en-tests"
+   ],
+   "kern": "Loopbandkaartje (I-389): bij intervallen op de loopband staan de stappen als kopieerbare lijst in het blad Zo doe je het (`src/engine/treadmillCard.ts`); tempo is een inspanning, geen km/u.",
+   "stand": "geldt"
+  },
   "docs/onderzoek/ASCEND voor iedereen.md": {
    "onderwerpen": [
     "planning",
