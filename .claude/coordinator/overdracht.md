@@ -1,17 +1,14 @@
 # Overdracht coördinator ASCEND
 
-## Start (12 december, ~15:00)
+## Start (12 december, ~17:00 Amsterdam, wissel op verzoek hoofdchat)
 
-Stand: main 522335c7 (docs en backlog; geen code geraakt sinds 3bca16e). Backlog I-382 tot I-393 staat op main; rapporten Scouts in docs/onderzoek (Kaart Krachtblok en planner, Kaart Forge en apparaten), Cartographer-voorstel alleen in sessie session_01LnDpSnBYdvcUibiS51bFJ1 (had geen repotoegang, feiten ongecontroleerd), Setrendement en Technogym-notities op main. Geen lopende bouwers. Niet gecontroleerd: tsc, lint, vitest, build, kaart:vergelijk na de laatste docs-wijzigingen (geen code geraakt).
-Seintje eigenaar 12 dec ~14:00 via hoofdchat: "Okee let's goo, we gaan vlammen vandaag, tot 7 uur voor de reset." Dit is "we gaan dit goed doen". Volgorde, Forge en hardlopen/loopband eerst:
-1. I-393 opruimen (voorwaarde voor I-384 en I-385), opus, Warden.
-2. I-384 Forge stelt ook zwaarder voor (nieuw besluit A uit het Cartographer-voorstel: voorstel voor alle open sets, grens 20 afkappen, stille stap omhoog vervalt, instelling), opus, Warden en Lookout.
-3. Parallel, sonnet, losse chats: I-389 loopbandkaartje, I-390 negatieve helling (Lookout; I-390 ook Warden, raakt opslag).
-4. I-386 namen doelen (sonnet, Warden voor de migratie; lees beide id's, schrijf nieuwe).
-5. Daarna I-383 apparaten, dan I-385 en I-392 volume, dan I-387 dynamische Forge. I-382, I-388 en I-391 later.
-Antwoorden eigenaar (alle "Ja" op advies): dagen adviseren op echte opkomst, opbouw ook bij Vast, zwaarder als voorstel, grens 20 laten, apparaat is oefening per sportschool, samengevoegde sessie met stand.
-Poorten: Warden eerst, dan main via squash (commit-tree HEAD^{tree} -p origin/main), tsc, lint, vitest, build, kaart:vergelijk apart. Helpers in losse chats met send_later-wekkers. Antwoord van helpers hoogstens tien regels. Eigen gewicht en getallen van de eigenaar nooit in repo; back-up staat in scratchpad (own/c.json, alleen python3 -I).
-Open: takken claude/coordinator-11dec en claude/scout-forge-kaart staan nog op GitHub (verwijderen alleen met toestemming). Technogym: modelnummer band en nRF Connect-test door eigenaar (I-391). Scout-sessies Krachtblok (session_01LnDpSjzU6JAtsZtK5FEPfd) en Forge (session_01LnDpSiXsuHXyPsbLFDm999) zijn klaar en mogen weg.
+Eigenaar: "we gaan vlammen vandaag, tot 19:00", Forge en hardlopen eerst; grens nu VIJF bouwers (eigenaar 12 dec); vragen niet aan hem voorleggen maar het advies kiezen en instelbaar maken. Alle bouw- en squashtaken met run_in_background, nooit nohup (container herstart en doodt ze). Scratchpad en worktrees gaan bij een wissel verloren: opnieuw uit de takken.
+Live op main: I-389, I-390, I-393. Kostenlogboek tot en met die drie bijgewerkt.
+Goedgekeurd door Warden, wachten op squash (tak, squash vanuit een worktree: merge origin/main, `git checkout origin/main -- .claude`, kennisindex-conflict = versie van main + `npm run kennisindex`, tsc, lint, vitest, build, kaart:vergelijk apart): I-386 `claude/i386-namen-doelen` (Moet al verwerkt; docs/app-kaart vernieuwd op de tak), I-384 `claude/i384-zwaarder`, I-385 `claude/i385-volume` (Mag: lopend blok opnieuw Akkoord geeft opnieuw opbouw; overweeg standaard Meteen vol). Volgorde I-386, I-384, I-385. Daarna backlog:bij, pushmelding, logboek.
+Lopende bouwers (losse chats): I-382 stap 1 basis samenvoegen (session_01LnDpSmspnMXSKknptcYPTS, tak claude/i382-basis, schrijft ook het besluit in docs/beslissingen; ontwerp op claude/i382-ontwerp, Pathfinder-advies is doorgegeven); I-383 apparaten (session_01LnDpSiMRcHfMUjy8azFfWW, tak claude/i383-apparaten, stapelt op i384-tak: na squash I-384 origin/main erin laten mergen); I-394 loopbandkaartje vindbaar (session_01LnDpSj3AHiAj8rrtmkxYiU, sonnet, UI plus Lookout, geen Warden). Archiveer klare bouwers en Wardens (archive_session), nooit de hoofdchat.
+Wacht en waarom: I-387 op I-382 stap 1 en het ontwerp (stap 2 tot 5 daarna); I-392 raakt muscleBudget net als I-385, pas na squash I-385; I-388 hernoemen niet naast bouwers; I-391 wacht op modelnummer band en nRF Connect-test van de eigenaar. Besluit I-382/I-387 komt van de I-382-bouwer; antwoorden op de vier vragen: eigen velden forgeAdd en mergedInto, alleen binnen de week, gast telt niet als gemist, afgekapt later.
+Eigenaar-wensen: HRM-Pro Plus geen backlogpunt (borstband werkt via de band); Technogym-loopband en gym staan niet in de repo; hij wil snel vlammen en vroeg wat er klaar is.
+Niet gecontroleerd: echte band, klembord op Android, naspelen met zijn back-up (own/c.json in scratchpad bestaat niet meer).
 
 ## Vaste regels
 Wacht op eigenaar (niet zelf doen): I-182 (telefoon en kabel). APK-installatie testen.
