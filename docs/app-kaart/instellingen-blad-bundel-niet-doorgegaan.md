@@ -18,3 +18,5 @@ Log op een andere dag koppelen
 [knop: Gemiste training op je rustdag]
 Gemiste training op je rustdag
 [knop: Uitleg: Gemiste training op je rustdag]
+[knop: Gemiste training samenvoegen]
+Gemiste training samenvoegen

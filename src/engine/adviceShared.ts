@@ -1,6 +1,7 @@
 // De vormen van een advies en de hulpjes die meerdere regels delen
 // (zie adviceEngine.ts voor de uitgangspunten).
 
+import type { MergeContext, MergeCap } from './mergeSessions';
 import { hardRunApart, weekAccepts } from './hardRunApart';
 import { isKeyFor, keyRank, type KeyFocus } from './keySession';
 import type { MorningCheckIn } from '../models/checkIn';
@@ -121,6 +122,11 @@ export interface AdviceOption {
 
 export const MAX_OPTIONS = 3;
 
+export interface MergeInputs extends Pick<MergeContext, 'model' | 'durations' | 'timeCap'> {
+  on: boolean;
+  cap: MergeCap;
+}
+
 export interface AdviceInputs {
   logs: SessionLog[];
   plannedSessions: PlannedSession[];
@@ -187,6 +193,9 @@ export interface AdviceInputs {
   // De geplande sessie waar nog een concept van in Forge ligt (engine/sessionStatus.ts#openDraftId): die loopt nog en
   // wordt niet ingehaald en niet losgelaten.
   openDraft?: string;
+  // Samenvoegen (I-382, engine/mergeSessions.ts): een gemiste krachttraining die niet ingehaald wordt, kan met Akkoord
+  // samen met een andere van dezelfde week (instelling Gemiste training samenvoegen). Zonder dit of met on false: niets.
+  merge?: MergeInputs;
   // Rows an accepted TEST-RETRY proposal made a test (`retryTestRows` of the stored proposals). A
   // retry that was skipped or missed is spoken for by TEST-RETRY once more, not by TEST-MAKE-ROOM.
   retryRows?: ReadonlySet<string>;

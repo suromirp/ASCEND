@@ -166,7 +166,8 @@ export function applyPlanChangeItems(
         // of what you agreed to. With plannedMinutes it keeps its day and status
         // but gets that length (engine/longerForDrive.ts): not a move, so no
         // screen calls it "verplaatst".
-        if (lock && item.plannedSessionId) next = next.map((s) => (s.id === item.plannedSessionId ? { ...s, ...(item.plannedMinutes ? { plannedMinutes: item.plannedMinutes } : {}), lock } : s));
+        // Samenvoegen (I-382): de gastheer krijgt `forgeAdd`, de gast `mergedInto`; dag en status blijven.
+        if (lock && item.plannedSessionId) next = next.map((s) => (s.id === item.plannedSessionId ? { ...s, ...(item.plannedMinutes ? { plannedMinutes: item.plannedMinutes } : {}), ...(item.forgeAdd ? { forgeAdd: item.forgeAdd } : {}), ...(item.mergedInto ? { mergedInto: item.mergedInto } : {}), lock } : s));
         break;
       case 'replace':
       case 'reduce':

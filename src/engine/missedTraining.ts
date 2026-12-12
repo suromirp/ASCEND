@@ -204,8 +204,10 @@ export function linkCandidates(input: LinkInput): Map<string, SessionLog> {
   const templateById = new Map(input.templates.map((t) => [t.id, t]));
   const logged = new Set(input.logs.map((l) => l.plannedSessionId).filter((id): id is string => !!id));
   const age = (s: PlannedSession) => daysBetween(s.scheduledDate, today);
+  // Een samengevoegde gast (I-382) ging al op in zijn gastheer: geen log koppelen aan iets dat niet gemist is (Warden M1).
+  const merged = mergedGuestIds(input.plannedSessions, logged, today);
   const unlogged = input.plannedSessions
-    .filter((s) => s.status !== 'skipped' && !logged.has(s.id))
+    .filter((s) => s.status !== 'skipped' && !logged.has(s.id) && !merged.has(s.id))
     .map((s) => ({ session: s, template: templateById.get(s.templateId) }))
     .filter((m): m is MissedSession => !!m.template && templateKind(m.template) !== undefined);
   const links = new Map<string, SessionLog>();

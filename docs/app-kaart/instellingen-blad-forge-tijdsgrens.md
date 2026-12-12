@@ -12,3 +12,6 @@ Niet inkorten
 [knop: Beendag, Niet inkorten]
 Beendag
 Niet inkorten
+[knop: Hoogstens bij samenvoegen, Je tijdsgrens]
+Hoogstens bij samenvoegen
+Je tijdsgrens

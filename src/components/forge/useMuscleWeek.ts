@@ -79,7 +79,8 @@ export function weekDaysFor(args: {
     if (template.type === 'strength') {
       // In een lichte week dezelfde sets als Forge geeft (engine/lightWeek.ts#lightSlot).
       const light = lightPlanOn(args.strengthModel, s.scheduledDate);
-      const base = forgeSlotsFor(template, args.strengthModel, s.scheduledDate);
+      // Een gastheer met een samenvoeging (I-382) telt met zijn samengevoegde lijst, net als Forge.
+      const base = forgeSlotsFor(template, args.strengthModel, s.scheduledDate, { row: s, templateOf: (id) => templateById.get(id), merged });
       const ramp = args.rampOn?.(s.scheduledDate);
       // Tijdens de opbouw dezelfde sets als Forge (engine/strengthRamp.ts#rampSlot).
       const slots = light ? base.map((slot) => lightSlot(slot, light.setsFactor)) : ramp ? base.map((slot) => rampSlot(slot, ramp)) : base;
