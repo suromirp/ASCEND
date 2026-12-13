@@ -19,6 +19,7 @@ const RAW: Record<string, string> = {
   'src/storage/strengthMilestonesRun.ts': 'kijkt alleen of het log krachtdata heeft; de mijlpalen lezen zelf uit alle logs',
   'src/storage/macrofactorRun.ts': 'beschrijft een aanvulling uit het MacroFactor-bestand',
   'src/storage/migrationsLogs.ts': 'importschoonmaak van de opgeslagen vorm',
+  'src/engine/gymCorrection.ts': 'kijkt alleen of het log krachtdata heeft; welke oefening het is maakt niet uit',
   'src/storage/exerciseCorrection.ts': 'toetst de vingerafdruk op wat er echt staat',
 };
 

@@ -118,6 +118,7 @@ import { restBeforeNewExercise } from '../../engine/forgeInput';
 import { RestBar } from './ForgeTimers';
 import { ForgeIntro } from './ForgeIntro';
 import { GymLine, GymSwitchSheet, MachineSetupSheet } from './GymDevice';
+import { gymSwitchLine, regymWorkout } from '../../engine/gymSwitch';
 import { LIGHT_WORKOUT_LINE, lightPlanOn, lightQuietWeek, restartWorkoutLine } from '../../engine/lightWeek';
 import { useForgeStop, useRestartStop } from './useRestartStop';
 import { RAMP_FULL_BUTTON, rampOn, rampWorkoutLine, withRampFull } from '../../engine/strengthRamp';
@@ -473,21 +474,44 @@ function ForgeWorkoutInner({
   const [gymOpen, setGymOpen] = useState(false);
   const [setupFor, setSetupFor] = useState<string | null>(null);
   const [gymNote, setGymNote] = useState<string | undefined>();
-  const applyStrength = (next: StrengthSettings, fail: string) => {
+  const [gymInfo, setGymInfo] = useState<string | undefined>();
+  // Wisselen kan ook als je al sets deed (I-415): wat je deed blijft staan, wat je nog niet deed rekent opnieuw met de
+  // nieuwe sportschool (engine/gymSwitch.ts), en Afronden schrijft de sportschool die dan actief is in het log.
+  const applyStrength = (next: StrengthSettings, fail: string, to?: string) => {
     setGymNote(undefined);
+    setGymInfo(undefined);
     const canReplan = !started;
+    const before = workout;
     withTimeout(updateSettings({ strengthModel: next }), GYM_SAVE_MS, 'Opslaan')
       .then(() => {
-        if (!canReplan) return;
         const base = { ...baseCtx, settings: resolveStrengthSettings(next) };
+        if (canReplan) {
+          setBaseCtx(base);
+          replan(easeOn, base);
+          return;
+        }
+        if (!to || readOnly) return;
         setBaseCtx(base);
-        replan(easeOn, base);
+        const because = easeBecause(legEase.state?.signals.reasons ?? easeReasons);
+        const plan = planWithExtras(slots, sessionExtras, { ...base, ...(easeOn ? { ease: { how: easeHow, because } } : {}) });
+        const keptSlots = regymWorkout(before, plan).kept;
+        markCause({ kind: 'negeer' });
+        setWorkout((cur) => regymWorkout(cur, plan).workout);
+        setLighter({});
+        setHeavier({});
+        setRaised({});
+        setRaiseOff({});
+        setFellBack({});
+        setNoFit({});
+        setHeavyTip({});
+        const names = keptSlots.map((slot) => before.find((e) => e.slot === slot)?.name).filter((n): n is string => !!n);
+        setGymInfo(`${gymSwitchLine(true, to)}${names.length > 0 ? ` ${names.join(', ')} ${names.length === 1 ? 'rekent' : 'rekenen'} niet opnieuw, want je paste de sets aan.` : ''}`);
       })
       .catch(() => setGymNote(fail));
   };
-  const switchGym = (id: string) => applyStrength(normalizeStrengthSettings({ ...settings.strengthModel, activeProfileId: id }) ?? {}, 'Wisselen lukte niet. Probeer het opnieuw.');
+  const switchGym = (id: string) => applyStrength(normalizeStrengthSettings({ ...settings.strengthModel, activeProfileId: id }) ?? {}, 'Wisselen lukte niet. Probeer het opnieuw.', strength.profiles.find((p) => p.id === id)?.name);
   const gymShown = !strengthExternal && strength.profiles.length > 1;
-  const gymLine = gymShown ? <GymLine name={strength.profile.name} {...(!started && !readOnly ? { onSwitch: () => setGymOpen(true) } : {})} {...(gymNote ? { note: gymNote } : {})} /> : null;
+  const gymLine = gymShown ? <GymLine name={strength.profile.name} {...(!readOnly ? { onSwitch: () => setGymOpen(true) } : {})} {...(gymNote ? { note: gymNote } : {})} {...(gymInfo ? { info: gymInfo } : {})} /> : null;
   const restartLight = !readOnly && baseCtx.light?.restart ? baseCtx.light : undefined;
   // Opbouw (I-385): "Deze week volle volume" markeert deze week en rekent opnieuw met al je sets, zolang niets is
   // afgevinkt; dezelfde weg als Stoppen met rustig terug.
@@ -1111,7 +1135,7 @@ function ForgeWorkoutInner({
         return ex && view ? <BodyLoadSheet name={ex.name} view={view} onAdjust={() => setWeightOpen(true)} onClose={() => setBodyLoadSlot(null)} /> : null;
       })()}
       {weightOpen && <WeightSheet onClose={() => setWeightOpen(false)} />}
-      {gymOpen && <GymSwitchSheet profiles={strength.profiles} activeId={strength.profile.id} onPick={switchGym} onClose={() => setGymOpen(false)} />}
+      {gymOpen && <GymSwitchSheet started={started} profiles={strength.profiles} activeId={strength.profile.id} onPick={switchGym} onClose={() => setGymOpen(false)} />}
       {setupFor && <MachineSetupSheet exerciseId={setupFor} onSave={(next) => applyStrength(next, 'Opslaan lukte niet. Probeer het opnieuw.')} onClose={() => setSetupFor(null)} />}
       {addingExtra && <AddExtraSheet inWorkout={takenIds(workout, sessionExtras)} onPick={addExtra} onClose={() => setAddingExtra(false)} />}
     </Portal>

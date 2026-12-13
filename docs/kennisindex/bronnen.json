@@ -4825,7 +4825,7 @@
    "onderwerpen": [
     "historie-en-logs"
    ],
-   "kern": "Werkbriefje: historie wordt nooit herschreven, de vijf uitzonderingen en het append-only patroon.",
+   "kern": "Werkbriefje: historie wordt nooit herschreven, de zeven uitzonderingen en het append-only patroon.",
    "stand": "geldt"
   },
   "docs/werkbriefjes/koppelingen-en-data.md": {
@@ -6261,6 +6261,14 @@
     "planning"
    ],
    "kern": "Minder hoogtemeters voorstellen in het blad Route: een voorstel met Akkoord om de vraag van één training te verlagen naar de lus die er is, Niet nu laat hem staan, met de manieren om de meters toch te halen (helling herhalen, ernaartoe, loopband als schatting); instelling, advies aan.",
+   "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-13-sportschool-van-een-log-corrigeren.md": {
+   "onderwerpen": [
+    "historie-en-logs",
+    "forge"
+   ],
+   "kern": "I-415: Wisselen van sportschool blijft tijdens een lopende krachttraining (gedane sets blijven, de rest rekent opnieuw, het log krijgt de sportschool van Afronden) en na afloop een rij Sportschool met Wijzigen in het logblad; zevende uitzondering op append-only, op verzoek van de eigenaar en terug te zetten: gymCorrection ligt over gymProfileId (vingerafdruk wasGymProfileId), alles leest via effectiveGymProfileId.",
    "stand": "geldt"
   },
   "docs/onderzoek/Instellingen versimpelen 2026-12-13.md": {

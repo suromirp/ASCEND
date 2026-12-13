@@ -37,6 +37,7 @@ import { loadFromExternal } from './strengthWeights';
 import { SPOTTER_MIN_RIR, spotterAppliesOnLog } from './spotter';
 import { isWorkSet } from './workSets';
 import { correctionKey, effectiveStrengthData } from './exerciseCorrection';
+import { gymField } from './gymCorrection';
 
 // --- tired legs --------------------------------------------------------------------------
 
@@ -155,7 +156,7 @@ export function exerciseHistories(logs: SessionLog[], templates: SessionTemplate
         if (!tiredCache.has(ck)) tiredCache.set(ck, legsTiredAt(log.completedDate, log.completedAt, { ...deps, events }));
         tired = tiredCache.get(ck);
       }
-      history.sessions.push({ date: log.completedDate, sets: [...entry.sets], logId: log.id, trainingName: names.get(log.templateId) ?? 'Krachttraining', templateId: log.templateId, ...(logOrigin(log) ? { origin: logOrigin(log) } : {}), legsTired: !!tired, ...(tired ? { tired } : {}), ...(log.gymProfileId ? { gymProfileId: log.gymProfileId } : {}) });
+      history.sessions.push({ date: log.completedDate, sets: [...entry.sets], logId: log.id, trainingName: names.get(log.templateId) ?? 'Krachttraining', templateId: log.templateId, ...(logOrigin(log) ? { origin: logOrigin(log) } : {}), legsTired: !!tired, ...(tired ? { tired } : {}), ...gymField(log) });
     }
   }
   return [...map.values()];

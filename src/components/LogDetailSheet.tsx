@@ -54,6 +54,10 @@ import { useMeaningCard } from './useMeaningCard';
 import { kgLabel } from '../utils/kg';
 import { effectiveStrengthData, shownCorrections } from '../engine/exerciseCorrection';
 import { ExerciseCorrectionSheet } from './ExerciseCorrectionSheet';
+import { GymCorrectionSheet } from './GymCorrectionSheet';
+import { canHaveGym, shownGymCorrection, effectiveGymProfileId } from '../engine/gymCorrection';
+import { OTHER_GYM_NAME } from '../engine/gymDevice';
+import { resolveStrengthSettings } from '../engine/strengthSettings';
 
 // Putting the numbers back is local work; longer than this means it is stuck.
 const RESTORE_TIMEOUT_MS = 15_000;
@@ -72,6 +76,12 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
   const strengthExercises = [...new Set((effectiveStrengthData(log) ?? []).map((e) => e.exerciseName).filter((n) => n.trim() !== ''))];
   const wasOf = new Map(shownCorrections(log).map((c) => [c.nowName, c.wasName]));
   const [correcting, setCorrecting] = useState(false);
+  // De sportschool van een krachtlog met een correctie "Sportschool wijzigen" erover (engine/gymCorrection.ts, I-415).
+  const [gymOpen, setGymOpen] = useState(false);
+  const gymProfiles = resolveStrengthSettings(settings.strengthModel).profiles;
+  const gymShownCorrection = shownGymCorrection(log);
+  const gymNameOf = (id: string | undefined): string => (id === undefined ? 'Niet bekend' : (gymProfiles.find((p) => p.id === id)?.name ?? OTHER_GYM_NAME));
+  const gymRow = canHaveGym(log) && (gymProfiles.length > 1 || !!log.gymCorrection);
   const activity = log.outdoorData ?? log.cardioData;
   const modality = activity?.modality ? getModality(log.templateId, activity.modality) : undefined;
   const garminType = activity?.garminSuggestedType;
@@ -322,6 +332,17 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
             </div>
           )}
 
+          {gymRow && (
+            <div className="mt-3 flex items-center justify-between gap-3 border-b text-sm" style={{ borderColor: 'var(--color-card-border)' }} data-testid="log-sportschool">
+              <span className="min-w-0 py-1">
+                <span className="block text-xs" style={{ color: 'var(--color-ink-dim)' }}>Sportschool</span>
+                <span className="block" style={{ color: 'var(--color-ink)' }}>{gymNameOf(effectiveGymProfileId(log))}</span>
+                {gymShownCorrection && <span className="block text-xs" style={{ color: 'var(--color-ink-dim)' }}>Was {gymNameOf(gymShownCorrection.wasId)}</span>}
+              </span>
+              <TextButton aria-label={`Sportschool wijzigen, nu ${gymNameOf(effectiveGymProfileId(log))}`} onClick={() => setGymOpen(true)}>Wijzigen</TextButton>
+            </div>
+          )}
+
           {log.forgeLog && log.forgeLog.length > 0 && (
             <div className="mt-3 flex">
               <TextButton onClick={() => setForgeLogOpen(true)}>Verloop van de training</TextButton>
@@ -489,6 +510,7 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
     {/* Next to the sheet, not inside it: a tap in this one must not close that one. */}
     {forgeLogOpen && log.forgeLog && <ForgeLogSheet events={log.forgeLog} logged={log.strengthData} eyebrow={`${templateName}, ${formatDateNL(log.completedDate)}`} onClose={() => setForgeLogOpen(false)} />}
     {correcting && <ExerciseCorrectionSheet log={log} onClose={() => setCorrecting(false)} />}
+    {gymOpen && <GymCorrectionSheet log={log} onClose={() => setGymOpen(false)} />}
     {detailOpen && <RunDetailScreen logId={log.id} templateName={templateName} onClose={() => setDetailOpen(false)} />}
     {trimming && <TrimSheet log={log} templateName={templateName} onClose={() => setTrimming(false)} />}
     {sweatOpen && <SweatSheet log={log} templateName={templateName} onClose={() => setSweatOpen(false)} />}

@@ -686,7 +686,22 @@ export interface SessionLog {
   // `undoExerciseCorrection` haalt precies die weer weg. Optioneel, additief; het schemanummer van de back-up
   // gaat niet omhoog (opgeschoond door migrationsLogs.ts#migrateLogExerciseCorrections).
   exerciseCorrections?: ExerciseCorrection[];
+  // "Sportschool wijzigen": de sportschool van een krachtlog die achteraf een andere bleek (I-415, de zevende
+  // uitzondering, docs/beslissingen/2026-12-13-sportschool-van-een-log-corrigeren.md). Een laag erover:
+  // `gymProfileId` blijft zoals het was, `engine/gymCorrection.ts#effectiveGymProfileId` leest de correctie bij het
+  // lezen en `undoGymCorrection` haalt haar weg. Optioneel, additief; het schemanummer van de back-up gaat niet omhoog
+  // (opgeschoond door migrationsLogs.ts#migrateLogGymCorrection).
+  gymCorrection?: GymCorrection;
   source: MetricSource;
+}
+
+// De correctie van de sportschool van een krachtlog. `wasGymProfileId` is de vingerafdruk: de correctie geldt alleen
+// zolang `gymProfileId` van het log nog dat is (afwezig telt ook: een log waar de sportschool niet bekend was).
+export interface GymCorrection {
+  wasGymProfileId?: string;
+  nowGymProfileId: string;
+  // Wanneer je het aanpaste (ISO-moment).
+  at: string;
 }
 
 // Eén correctie "Dit was eigenlijk" op een krachtlog. `wasExerciseId` is de vingerafdruk: de correctie geldt
