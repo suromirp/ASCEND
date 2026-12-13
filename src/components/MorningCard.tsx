@@ -446,7 +446,7 @@ function Header({ heading, title = 'Goedemorgen', iconOnly = false, note }: { he
       {heading && (
         <span className="inline-flex min-w-0 items-center gap-1 text-xs" style={{ color: 'var(--color-ink-dim)' }}>
           <Icon name="horloge" size={14} />
-          {iconOnly ? <span className={note ? 'min-w-0 truncate' : 'sr-only'}>{note ?? heading}</span> : heading}
+          {iconOnly ? <span className={note ? 'min-w-0 text-right' : 'sr-only'}>{note ?? heading}</span> : heading}
         </span>
       )}
     </div>

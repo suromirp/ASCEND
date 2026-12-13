@@ -151,6 +151,9 @@ function FirstAdviceSheet({ advice, onNotNow, onFailed, onDone }: { advice: Advi
   }
 
   const busy = !showDone && (phase === 'busy' || phase === 'settle');
+  // Staat de lijst van wat er verandert al in dit blad, dan opent Bekijk dezelfde lijst nog een keer (I-401). Alleen een
+  // rustiger instap en de ladder houden Bekijk: daar staan de andere lengtes in het voorstel.
+  const listShown = (glance || changeLines.length > 0) && !advice.reentry && !advice.beginnerLadder;
   return (
     <>
       {(phase !== 'viewing' || showDone) && (
@@ -187,7 +190,7 @@ function FirstAdviceSheet({ advice, onNotNow, onFailed, onDone }: { advice: Advi
                 ) : (
                   <div className="flex flex-col gap-3">
                     <PrimaryButton onClick={() => void agree()} disabled={busy}>{busy ? 'Bezig…' : 'Akkoord'}</PrimaryButton>
-                    <SecondaryButton onClick={() => void view()} disabled={busy}>Bekijk voorstel</SecondaryButton>
+                    {!listShown && <SecondaryButton onClick={() => void view()} disabled={busy}>Bekijk voorstel</SecondaryButton>}
                     <TextButton tone="dim" onClick={requestClose} disabled={busy} className="min-h-[44px] self-center">Niet nu</TextButton>
                   </div>
                 )}

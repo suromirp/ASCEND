@@ -43,4 +43,10 @@ describe('patronen per weekdag', () => {
     const moved = plan().map((s) => (missing.includes(s.id) ? { ...s, status: 'moved' as const, movedFromDate: s.scheduledDate, scheduledDate: addDays(s.scheduledDate, 1) } : s));
     expect(weekdayPattern({ today, planned: moved, logs: allDone() })?.weekday).toBe(4);
   });
+
+  it('I-395: een samengevoegde gast is niet weggevallen en telt niet mee', () => {
+    const missing = ['do0', 'do2', 'do3', 'do5'];
+    expect(weekdayPattern({ today, planned: plan(), logs: allDone(missing) })?.weekday).toBe(4);
+    expect(weekdayPattern({ today, planned: plan(), logs: allDone(missing), merged: new Set(missing) })).toBeUndefined();
+  });
 });

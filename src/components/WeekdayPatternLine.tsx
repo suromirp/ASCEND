@@ -12,6 +12,7 @@ import { signalOn } from '../engine/signalSettings';
 import { MetaRepo } from '../storage/database';
 import { addDays, todayISO } from '../utils/dates';
 import { TextButton } from './TextButton';
+import { useMergedGuests } from './useMergedGuests';
 
 const SEEN_KEY = 'weekdayPatternSeen';
 interface Seen { weekday: number; on: string }
@@ -19,6 +20,7 @@ interface Seen { weekday: number; on: string }
 export function WeekdayPatternLine() {
   const { plannedSessions, sessionLogs, settings, templateById } = useAppData();
   const today = todayISO();
+  const merged = useMergedGuests();
   const [seen, setSeen] = useState<Seen | null | undefined>(undefined);
   useEffect(() => {
     let alive = true;
@@ -34,8 +36,8 @@ export function WeekdayPatternLine() {
     // Ziek, en de afbouw van een race die er al was: die dagen zeggen niets over je weekdag (engine/raceWindow.ts).
     const races = raceDatesOf(plannedSessions, templateById);
     for (let d = addDays(today, -56); d < today; d = addDays(d, 1)) if (isIllnessDay(d, settings.illnessEpisodes, today) || isTaperDay(d, races, today)) excludedDays.add(d);
-    return weekdayPattern({ today, planned: plannedSessions, logs: sessionLogs, excludedDays, isRest: (s) => templateById.get(s.templateId)?.type === 'recovery' });
-  }, [on, today, plannedSessions, sessionLogs, settings.leavePeriods, settings.illnessEpisodes, templateById]);
+    return weekdayPattern({ today, planned: plannedSessions, logs: sessionLogs, excludedDays, merged, isRest: (s) => templateById.get(s.templateId)?.type === 'recovery' });
+  }, [on, today, plannedSessions, sessionLogs, settings.leavePeriods, settings.illnessEpisodes, templateById, merged]);
 
   if (!pattern || seen === undefined) return null;
   if (seen && seen.weekday === pattern.weekday && seen.on > addDays(today, -56)) return null;

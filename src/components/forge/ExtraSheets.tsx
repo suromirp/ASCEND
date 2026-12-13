@@ -41,6 +41,7 @@ export function AddExtraSheet({ inWorkout, onPick, onClose }: { inWorkout: reado
   const [query, setQuery] = useState('');
   const choices = useMemo(() => extraChoices(inWorkout, query), [inWorkout, query]);
   const rest = query.trim() ? choices.rest : choices.rest.slice(0, MAX_REST);
+  const hidden = choices.rest.length - rest.length;
   const heading = (text: string) => <div className="pb-1 pt-3 text-xs font-semibold" style={{ color: 'var(--color-ink-dim)' }}>{text}</div>;
   return (
     <ForgeSheet title="Oefening erbij" sub="Alleen vandaag. Je plan blijft zoals het is." onClose={onClose}>
@@ -61,6 +62,7 @@ export function AddExtraSheet({ inWorkout, onPick, onClose }: { inWorkout: reado
           {choices.near.map((e) => <MenuRow key={e.id} title={e.name} sub={muscles(e)} onClick={() => { onPick(e.id); close(); }} />)}
           {rest.length > 0 && heading(choices.near.length > 0 ? 'Andere oefeningen' : 'Oefeningen')}
           {rest.map((e) => <MenuRow key={e.id} title={e.name} sub={muscles(e)} onClick={() => { onPick(e.id); close(); }} />)}
+          {hidden > 0 && <p className="pt-3 text-xs" style={{ color: 'var(--color-ink-dim)' }}>en nog {hidden} andere. Zoek op naam voor meer.</p>}
           {choices.near.length === 0 && rest.length === 0 && <p className="pt-3 text-xs" style={{ color: 'var(--color-ink-dim)' }}>Niets gevonden.</p>}
         </div>
       )}

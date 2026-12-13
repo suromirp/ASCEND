@@ -9,7 +9,7 @@
 // - minstens 4 keer viel hij weg, en dat is minstens de helft;
 // - op die dag valt hij minstens 30 procentpunt vaker weg dan op de andere dagen samen.
 //
-// Wegvallen: overgeslagen, gemist, of door jou naar een andere dag geschoven. Vrije dagen,
+// Wegvallen: overgeslagen, gemist, of door jou naar een andere dag geschoven (een samengevoegde training niet). Vrije dagen,
 // vakanties, tochten en ziekte tellen niet mee. Alleen een zin: de weekvorm later wijzigen gaat
 // via de planning, als voorstel met Akkoord, nooit vanzelf.
 //
@@ -41,6 +41,8 @@ export interface WeekdayPatternInput {
   logs: readonly Pick<SessionLog, 'plannedSessionId'>[];
   // Dagen die niet meetellen: vrije dagen, vakanties, tochten, ziekte.
   excludedDays?: ReadonlySet<string>;
+  // Samengevoegde gasten (sessionMerge.ts#mergedGuestIds): in een andere training opgegaan, dus niet weggevallen.
+  merged?: ReadonlySet<string>;
   // Een rustdag in de planning is geen training (de rusttemplate).
   isRest?: (s: PlannedSession) => boolean;
 }
@@ -54,7 +56,7 @@ export function weekdayPattern(input: WeekdayPatternInput): WeekdayPattern | und
     // De dag waar hij stond: bij een training die jij verschoof is dat de oude dag.
     const movedAway = !!s.movedFromDate && s.movedFromDate !== s.scheduledDate && s.status === 'moved';
     const day = movedAway ? s.movedFromDate! : s.scheduledDate;
-    if (s.status === 'optional' || day < from || day >= input.today || input.excludedDays?.has(day) || input.isRest?.(s)) continue;
+    if (s.status === 'optional' || day < from || day >= input.today || input.excludedDays?.has(day) || input.isRest?.(s) || input.merged?.has(s.id)) continue;
     const wd = isoWeekday(day);
     occasions[wd]++;
     const gone = !done.has(s.id) && (s.status === 'skipped' || s.scheduledDate < input.today);
