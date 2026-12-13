@@ -21,7 +21,10 @@ import { groupMuscles, layoutsFor, resolvedKinds, weekFromRules, type BlockLayou
 
 // "Je huidige trainingen houden" (2.3): geen nieuwe trainingen, het blok houdt zijn lijst.
 export type DraftLayout = BlockLayout | 'keep';
-export const DRAFT_MINUTES = [45, 60, 75] as const;
+// 30 tot 90 in stappen van 15 (I-343). Hoger geeft de regel geen langere week: het weekdoel per spier is dan al gehaald
+// (bij 3 of meer dagen is de week vol rond 60 tot 75 minuten) en de training zou een uur reserveren dat hij niet vult.
+export const DRAFT_MINUTES = [30, 45, 60, 75, 90] as const;
+export const DRAFT_MINUTES_STEP = 15;
 export const DRAFT_WEEKS = [4, 6, 8] as const;
 
 export interface KrachtblokDraft {
@@ -29,7 +32,7 @@ export interface KrachtblokDraft {
   // 2 tot 5 keer per week.
   days: number;
   layout: DraftLayout;
-  // 45, 60 of 75 minuten per training.
+  // 30 tot 90 minuten per training, in stappen van 15.
   minutes: number;
   // 4, 6 of 8 weken.
   weeks: number;
