@@ -81,7 +81,7 @@ import { LongerForDriveBlock, LongerKeptLine } from './LongerForDriveBlock';
 import { longerForDriveOffer, longerForDriveText } from '../engine/longerForDrive';
 import { AnotherChoiceSheet } from './AnotherChoiceSheet';
 import { usePlaceAdvice } from './usePlaceAdvice';
-import { ADVICE_TEXT, adviceLineView, afterBackToAdvice, adviceNote, adviceSpot, advisedPlaceKey, fellBackLine, loopFailures, nearbyAllowed, showsLoop, splitLoopNotes, usableAdvice, type AdviceLineView } from '../engine/placeAdviceUi';
+import { ADVICE_TEXT, adviceLineView, afterBackToAdvice, adviceNote, adviceSpot, advisedPlaceKey, fellBackLine, loopFailures, nearbyAllowed, showsLoop, showsPlanning, splitLoopNotes, usableAdvice, type AdviceLineView } from '../engine/placeAdviceUi';
 import { defaultPlace, placeIsOutdoor } from '../engine/trainingPlace';
 import type { SettingsPageId } from '../data/settingsLayout';
 import { jumpRoute } from './settings/jump';
@@ -276,7 +276,9 @@ export function TrainingBriefing({
   const rows = spotNamed ? view.rows.filter((r) => r.id !== 'spots') : view.rows;
   const note = adviceNote(advice);
   // De standaardmanier is binnen en je koos niet zelf: zonder lus buiten is er geen advies; dan de stille zin.
-  const indoorNote = !ownKey && !advice && !adviceLine && !showSaved && view.map.kind !== 'route' && choosable.some((p) => placeIsOutdoor(template.id, p.key)) && model.trainingTarget.ascentM >= MIN_ASCENT_TARGET_M;
+  // Een gedane training (de uitslag) kent geen planningszinnen: de plek-standaard van de planning zegt niets over wat je deed (I-412).
+  const resultMode = !showsPlanning(view.stand.kind);
+  const indoorNote = !resultMode && !ownKey && !advice && !adviceLine && !showSaved && view.map.kind !== 'route' && choosable.some((p) => placeIsOutdoor(template.id, p.key)) && model.trainingTarget.ascentM >= MIN_ASCENT_TARGET_M;
   const due = date <= today;
   const manual = due ? onManual : undefined;
   const picked = model.picked && model.pickedOutcome?.ok ? { style: model.picked, proposal: model.pickedOutcome.proposal } : undefined;
@@ -314,7 +316,7 @@ export function TrainingBriefing({
   const footerKind = footerNow(view.footer, routeReady, !!manual);
   const sendable = showSaved && saved ? { style: saved.style, proposal: saved } : picked;
   // Anders kiezen: er is meer dan één manier, of een lus met dingen om bij te stellen.
-  const canAnother = places.length > 1 || (!!routeMap && !showSaved && !!picked && searchOn && showLoop);
+  const canAnother = !resultMode && (places.length > 1 || (!!routeMap && !showSaved && !!picked && searchOn && showLoop));
   const canKeep = !showSaved && !!session && !!routeMap && !!picked && searchOn && showLoop;
   const footer = footerKind === 'route' && sendable
     ? <PrimaryButton disabled={send.busy} onClick={() => void send.go(sendable.style, sendable.proposal, false)}>{model.sender ? BRIEFING_TEXT.sendRoute : 'GPX downloaden'}</PrimaryButton>
@@ -325,7 +327,7 @@ export function TrainingBriefing({
   // De stappen zoals de gekozen manier ze noemt; het horloge (WatchSheet) houdt het plan zelf.
   const plan = heart.plan ?? workout;
   const treadmill = treadmillCard(workout, view.place, template.name);
-  const bandHint = treadmillHint(workout, view.place, canAnother, changing);
+  const bandHint = resultMode ? undefined : treadmillHint(workout, view.place, canAnother, changing);
 
   return (
     <Portal>
@@ -404,7 +406,7 @@ export function TrainingBriefing({
                 <MapPlace view={view} model={model} searchOn={searchOn} declined={declined} onTap={() => { setDeclined(false); setTapped(true); }} onDecline={() => setDeclined(true)} onBigger={() => setSheet('route')} onPlace={() => toPage('/weer')} date={date} advice={{ line: adviceLine, onWhy: () => setSheet('why'), showLoop, covered: !!adviceLine?.coversGoal, proposal: longerBlock }} />
               )}
               {/* Zonder lus (binnen gekozen): alleen de regel dat je zelf koos. */}
-              {view.map.kind !== 'route' && adviceLine && <PlaceAdviceLine view={adviceLine} onWhy={() => setSheet('why')} />}
+              {!resultMode && view.map.kind !== 'route' && adviceLine && <PlaceAdviceLine view={adviceLine} onWhy={() => setSheet('why')} />}
               {view.map.kind !== 'route' && adviceLine && longerBlock}
               {backFailed && <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{ADVICE_TEXT.backFailed}</p>}
               {indoorNote && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{ADVICE_TEXT.indoorDefault}</p>}

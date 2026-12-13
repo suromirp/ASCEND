@@ -3,7 +3,7 @@ import type { RouteProposal, RouteTarget } from '../models/route';
 import type { PlaceAdvice } from './placeAdvice';
 import { proposalNotes } from './routePlanner';
 import { routeSheetParts } from './routeSheet';
-import { ADVICE_TEXT, adviceLineView, afterBackToAdvice, adviceNote, fellBackLine, loopFailures, usableAdvice, adviceLoopState, advisedPlaceKey, adviceSpot, anotherRows, nearbyAllowed, showsLoop, spotRowText, splitLoopNotes, type AnotherInput } from './placeAdviceUi';
+import { ADVICE_TEXT, adviceLineView, afterBackToAdvice, adviceNote, fellBackLine, loopFailures, usableAdvice, adviceLoopState, advisedPlaceKey, adviceSpot, anotherRows, nearbyAllowed, showsLoop, showsPlanning, spotRowText, splitLoopNotes, type AnotherInput } from './placeAdviceUi';
 
 const target: RouteTarget = { distanceKm: 10, ascentM: 200 };
 const loop = (over: Partial<RouteProposal> = {}): RouteProposal => ({ style: 'adventure', source: 'brouter', points: [], distanceM: 10_000, ascentM: 210, repeatedShare: 0, hills: 2, ...over });
@@ -193,5 +193,26 @@ describe('plekken in de buurt volgen het advies (I-222)', () => {
   it('de Briefing geeft het blad Andere plek geen lijst als het advies dat niet toestaat', async () => {
     const src = (await import('../components/TrainingBriefing.tsx?raw')).default as string;
     expect(src).toMatch(/const model = nearbyAllowed\(advice\)[^;]*nearby: undefined/);
+  });
+});
+
+describe('uitslag zonder planningszinnen (I-412)', () => {
+  it('een gedane training toont geen planningszinnen, een geplande wel', () => {
+    expect(showsPlanning('done')).toBe(false);
+    expect(showsPlanning('watch')).toBe(true);
+    expect(showsPlanning('manual')).toBe(true);
+  });
+  it('de Briefing zet de binnen-zin, Anders kiezen, de adviesregel en de band-tip achter de uitslagstand', async () => {
+    const src = (await import('../components/TrainingBriefing.tsx?raw')).default as string;
+    expect(src).toContain("const resultMode = !showsPlanning(view.stand.kind);");
+    expect(src).toMatch(/const indoorNote = !resultMode &&/);
+    expect(src).toMatch(/const canAnother = !resultMode &&/);
+    expect(src).toMatch(/\{!resultMode && view\.map\.kind !== 'route' && adviceLine && <PlaceAdviceLine/);
+    expect(src).toMatch(/const bandHint = resultMode \? undefined :/);
+  });
+  it('een geplande training zonder lus buiten houdt de binnen-zin', async () => {
+    const src = (await import('../components/TrainingBriefing.tsx?raw')).default as string;
+    expect(src).toMatch(/const indoorNote = !resultMode && !ownKey && !advice && !adviceLine && !showSaved && view\.map\.kind !== 'route'/);
+    expect(ADVICE_TEXT.indoorDefault).toBe('Je doet dit nu binnen. Wil je buiten, kies dat via Anders kiezen.');
   });
 });

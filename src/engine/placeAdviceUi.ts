@@ -35,6 +35,12 @@ export const ADVICE_TEXT = {
   loopFellBack: (first: string, got: string) => `${first} lukte niet, dit is een ${got}.`,
 } as const;
 
+// Planningszinnen (de binnen-zin, Anders kiezen, de plekregel) horen bij een training die nog moet; in de uitslag
+// van een gedane training zeggen ze niets over wat je deed en kunnen ze het log tegenspreken (I-412).
+export function showsPlanning(standKind: string): boolean {
+  return standKind !== 'done';
+}
+
 // De instellingen waar het blad Waarom dit advies naartoe linkt: groep en rij (engine/settingsDefs/vandaag.ts).
 export const ADVICE_SETTINGS = {
   drive: { page: 'vandaag', row: 'rijtijd-heuvels' },

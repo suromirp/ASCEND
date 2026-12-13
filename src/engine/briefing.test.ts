@@ -322,6 +322,11 @@ describe('een training die vandaag al gelogd is', () => {
     expect(view?.map.kind).toBe('none');
     expect(view?.footer.kind).toBe('none');
   });
+  it('geen plekregel in de uitslag, ook niet bij een andere manier dan de standaard (I-412)', () => {
+    const log = { id: 'l1', templateId: 'tpl_easy_run', plannedSessionId: 'p1', completedDate: TODAY, type: 'cardio', variant: 'full', durationMinutes: 40, outdoorData: { environment: 'outdoor', distanceKm: 8 } } as SessionLog;
+    expect(briefing(input({ logs: [], storedPlace: 'run_treadmill' }))?.placeLine).toBeDefined();
+    expect(briefing(input({ logs: [log], storedPlace: 'run_treadmill' }))?.placeLine).toBeUndefined();
+  });
 });
 
 describe('spoor 9: de zonebalk als uitslag', () => {
