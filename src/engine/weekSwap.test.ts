@@ -217,6 +217,15 @@ describe('swapRows', () => {
     expect(a).toMatchObject({ scheduledDate: '2026-10-01', status: 'planned', movedFromDate: undefined, lock: undefined });
   });
 
+  it('I-371: een rij van jou die het plan weghaalde houdt wasYours bij ruilen en terugruilen', () => {
+    const mine = { ...lock, wasYours: true as const };
+    const orig = s('easy', 'tpl_easy_run', '2026-10-01', { lock: mine });
+    const [away] = swapRows(orig, s('upperA', 'tpl_upper_a', '2026-10-03'), lock);
+    expect(away.lock).toEqual(mine);
+    const [back] = swapRows(away, s('upperA', 'tpl_upper_a', '2026-10-01'), lock);
+    expect(back).toMatchObject({ scheduledDate: '2026-10-01', status: 'planned', lock: mine });
+  });
+
   it('de week volgt de dag', () => {
     const [a] = swapRows(s('a', 'tpl_easy_run', '2026-10-04'), s('b', 'tpl_upper_a', '2026-09-29'), lock);
     expect(a.weekStartDate).toBe(MON);

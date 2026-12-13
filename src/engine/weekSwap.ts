@@ -5,6 +5,7 @@
 // meteen, met Ongedaan maken in de melding; anders vraagt het blad Akkoord en zegt het droog wat botst.
 // Puur: geen React, geen IndexedDB.
 
+import { backOnOwnDayRow, movedRow } from './testMoveRestore';
 import type { PlanLock, PlannedSession, SessionTemplate } from '../models/training';
 import { dayHasRoomFor, findHeavyConflicts, isHeavyBeforeTest, isLegHeavyTemplate, isTestOnly, sharedHeavyAxes, testRestHours, tooCloseBeforeTest, type ScheduleProposal } from './scheduler';
 import { keptDay, moveRules } from './moveSuggestions';
@@ -230,11 +231,13 @@ export function withSwapVerdicts(ctx: DragContext, sessionId: string, verdicts: 
 }
 
 // De twee rijen na de ruil: zoals Verplaatsen ze schrijft (AppDataContext#applyProposal). Jouw slot en
-// waar hij vandaan kwam; terug op zijn eigen dag is hij weer van het plan, zonder slot.
+// waar hij vandaan kwam; terug op zijn eigen dag is hij weer van het plan, zonder slot. Een rij die het plan
+// weghaalde en die jij terugzette houdt `wasYours` (I-371, engine/testMoveRestore.ts).
 export function swapRows(a: PlannedSession, b: PlannedSession, lock: PlanLock): [PlannedSession, PlannedSession] {
-  const moved = (s: PlannedSession, to: string): PlannedSession => (to === s.movedFromDate
-    ? { ...s, scheduledDate: to, weekStartDate: mondayOfWeek(to), status: 'planned', movedFromDate: undefined, lock: undefined }
-    : { ...s, scheduledDate: to, weekStartDate: mondayOfWeek(to), status: 'moved', movedFromDate: s.movedFromDate ?? s.scheduledDate, lock });
+  const moved = (s: PlannedSession, to: string): PlannedSession => ({
+    ...(to === s.movedFromDate ? backOnOwnDayRow(s, to) : movedRow(s, to, lock)),
+    weekStartDate: mondayOfWeek(to),
+  });
   return [moved(a, b.scheduledDate), moved(b, a.scheduledDate)];
 }
 
