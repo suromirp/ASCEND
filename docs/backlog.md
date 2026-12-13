@@ -93,7 +93,6 @@ Wat de eigenaar tussendoor meldt, voor het volgende bouwmoment (maandag, woensda
 Vast punt, elk bouwmoment: na de punten hieronder de eerstvolgende open ronde uit het rooster hieronder. Een opmerking over hetzelfde komt bij het bestaande punt. Meteen, tussendoor: iets dat nu stuk is (de app werkt niet, verkeerde getallen in je training, data die verloren kan gaan) en kleine fixes die de coördinator zelf in een paar minuten doet, zonder helper (een tekst, een regel, een getal). De rest gaat in de Inbox.
 
 Leeg: alles van 11 november staat in de Bouwrij hieronder, die de coördinator deze week zelf bouwt.
-- [I-382] (11 december, eigenaar, groot, WACHT op "we gaan dit goed doen") Gemiste Upper en Lower samenvoegen: alleen de samengestelde oefeningen (hulpoefeningen vallen weg), met de tijdwinst erbij. Voorstel met Akkoord, binnen de tijdgrens, 48-uursregel blijft, logs blijven staan, instelbaar. Eigenaar akkoord op: stand "samengevoegd" op de andere sessie (geen tweede log, niets herschreven). Uitvoering met `trim` en `addedExercises`, geen nieuw soort template. Volgorde: Cartographer, dan opus, Warden, Lookout. Voorstel `docs/onderzoek/` (Scouts en Cartographer, 11 december).
 - [I-388] (11 december, eigenaar, groot, WACHT) Namen in de code Engels (bestanden, functies, types; schermtekst blijft Nederlands). Eerst een woordenlijst Nederlands naar Engels in `docs/`; nieuwe code volgt hem meteen; oude bestanden hernoemen alleen als ze om een andere reden worden bewerkt. Opgeslagen id's en prefixen (`tpl_kb_`, `kb_`, strengthAim-waarden, instellingssleutels, IndexedDB-stores) alleen met alias en migratiestap. Niet in één grote hernoeming naast de bouwtakken van I-384 en I-385.
 - [I-391] (12 december, eigenaar, groot, WACHT, onderzoek eerst) Hartslagborstband en Technogym-loopband koppelen. Onderzoek `Technogym loopbanden en koppelingen 2026-12-12.md`: de min-stand is alleen voor de Skillrun bevestigd, de mywellness-API is een partner-API (botst met geen backend, geen account, geen sleutel), sturen via Bluetooth FTMS is niet bevestigd. Kansrijk: hartslag zelf opnemen via Web Bluetooth (Polar H10 laat twee verbindingen toe), als bron "eigen opname" in `src/integrations/types.ts` en `attachHrTimeFromStreams`, gekoppeld aan de geplande stappen; Web Bluetooth werkt niet in Safari op iPhone. Eerst door de eigenaar na te kijken: modelnummer van de band en een test met nRF Connect. Geen bouw zonder dat.
 
@@ -117,6 +116,7 @@ Geen open ronde.
 
 ## Pas live
 - [I-387] Dynamische Forge (13 december, d0f8035)
+- [I-382] Gemiste Upper en Lower samenvoegen, uitvoering van plannen (stap 0 tot 5 live; 13 december, aae16ce, ontwerp en bouw afgerond met I-387)
 - [I-398] Forge past een zwaarder voorstel zelf toe na een afgevinkte set die beter ging, zonder tik (13 december, 8cad913)
 - [I-397] Een script dat de vaste botsingen bij een squash oplost (12 december, ebd4568)
 - [I-392] Volumeprofiel per spier en doel (12 december, ebd4568)
