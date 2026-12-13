@@ -112,7 +112,7 @@ export function ascentAsk(i: AscentAskInput): AscentAskView | undefined {
   if (lowered) return { kind: 'lowered', from: lowered.from, to: lowered.to, line: `De training vraagt voor nu ${hm(lowered.to)} in plaats van ${hm(lowered.from)}.` };
   const asked = askedAscent(i.target);
   if (asked < MIN_ASCENT_TARGET_M || i.bestAscentM === undefined || i.bestAscentM >= asked * SHORT_ASCENT) return undefined;
-  if (i.ask?.declined === asked) return undefined;
+  if (i.ask?.declined === round10(asked)) return undefined;
   const to = round10(i.bestAscentM);
   if (to < MIN_ASCENT_TARGET_M || to >= asked) return undefined;
   return {

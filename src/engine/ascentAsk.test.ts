@@ -27,6 +27,13 @@ describe('ascentAsk (I-399)', () => {
   it('biedt geen verlaging onder de ondergrens van een hoogtetraining', () => {
     expect(ascentAsk({ ...base, bestAscentM: 4 })).toBeUndefined();
   });
+  it('Niet nu bij een vraag die niet op tien meter ligt (345 m): het voorstel komt er niet direct terug', () => {
+    const target = { ...run, ascentM: 345 };
+    const first = ascentAsk({ ...base, target, bestAscentM: 100 });
+    expect(first).toMatchObject({ kind: 'offer', from: 350 });
+    const saved = first?.kind === 'offer' ? first.from : undefined;
+    expect(ascentAsk({ ...base, target, bestAscentM: 100, ask: { date: '2026-12-20', declined: saved } })).toBeUndefined();
+  });
   it('Niet nu: het voorstel komt er voor dat getal niet terug, voor een ander getal wel', () => {
     expect(ascentAsk({ ...base, ask: { date: '2026-12-20', declined: 300 } })).toBeUndefined();
     expect(ascentAsk({ ...base, ask: { date: '2026-12-20', declined: 250 } })?.kind).toBe('offer');
