@@ -89,6 +89,8 @@ import { missionFacts } from '../engine/missionFacts';
 import { recentRunPace } from '../engine/recentRunPace';
 import { standTomorrow, tomorrowEntryOf, tomorrowText, trainingRowState, trainingRowsForYourDay } from '../engine/yourDay';
 import { buildSessionBrief } from '../engine/sessionBrief';
+import { loweredAscentFor } from '../engine/ascentAsk';
+import { useAscentAsks } from '../components/useAscentAsks';
 import { forgeShownCount } from '../engine/forgeShown';
 import { slimStrategy } from '../engine/forgeSlim';
 import { activeStrengthStrategy } from '../engine/strengthProgram';
@@ -133,6 +135,7 @@ function TodayContent() {
   // Afvinken met één tik: grens in tijd en de melding bovenin (state/logSave.ts#tickOff).
   const tickNotice = { report: reportStorageError, withdraw: withdrawStorageNotice, refresh };
   const today = todayISO();
+  const ascentAsks = useAscentAsks();
   // Ochtend vóór 12:00, Avond erna — only one of the two daily routines is
   // ever shown, matched to the current time of day.
   const isMorning = new Date().getHours() < 12;
@@ -294,8 +297,9 @@ function TodayContent() {
     // Dezelfde week als Forge (Forge slim): gedaan plus gepland, zonder deze sessie.
     return forgeShownCount({ template: primaryTemplate, date: primary.scheduledDate, program, settings, logs: sessionLogs, mountainGoal, week: { plannedSessionId: primary.id, planned: plannedSessions, templates, today, ...slimStrategy(activeStrengthStrategy(strengthProgramStrategies), templates, { program, date: primary.scheduledDate }) }, row: primary });
   }, [primary, primaryTemplate, program, settings, sessionLogs, trainingGoals, goalMilestones, plannedSessions, templates, today, strengthProgramStrategies]);
+  const loweredAscentM = primary ? loweredAscentFor(ascentAsks, primary.id, primary.scheduledDate, today) : undefined;
   const mission = primary && primaryTemplate
-    ? missionFacts(primaryTemplate.id, buildSessionBrief(primaryTemplate, primary.scheduledDate, program, { templates, ...(exerciseCount !== undefined ? { exerciseCount } : {}) }), paces, plannedRowMinutes(primary, primaryTemplate, program), recentPaceOfRuns?.range, recentPaceOfRuns?.runs)
+    ? missionFacts(primaryTemplate.id, buildSessionBrief(primaryTemplate, primary.scheduledDate, program, { templates, ...(exerciseCount !== undefined ? { exerciseCount } : {}), ...(loweredAscentM !== undefined ? { loweredAscentM } : {}) }), paces, plannedRowMinutes(primary, primaryTemplate, program), recentPaceOfRuns?.range, recentPaceOfRuns?.runs)
     : undefined;
   // Morgen uit het dagbeeld, zoals de balk: wat je vandaag al deed staat er niet meer, ook na zondag.
   const tomorrow = tomorrowEntryOf(plan.day(addDays(today, 1)), program);

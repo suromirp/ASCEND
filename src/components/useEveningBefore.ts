@@ -107,7 +107,7 @@ export function useEveningInput(now: Date, placeOn = true): EveningInput {
     easyPace,
     bodyKg: loadBodyKg(settings),
     runOver: settings.routeRunOver,
-    ...(asks && settings.routeAscentAsk !== false ? { ascentAsks: asks } : {}),
+    ...(asks ? { ascentAsks: asks } : {}),
     fuelOn: fuelOn(settings),
     trainingPlaces,
   };

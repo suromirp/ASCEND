@@ -102,10 +102,10 @@ export function buildSessionBrief(
         ];
       }
       case 'long': {
-        const usual = template.outdoorTarget?.targetElevationM;
-        // Na Akkoord op Minder hoogtemeters (engine/ascentAsk.ts) staat hier het verlaagde getal.
+        // Na Akkoord op Minder hoogtemeters (engine/ascentAsk.ts) staat hier het verlaagde getal: dat is wat de
+        // training nu vraagt, ook als de stap van de week een ander getal had dan het sjabloon.
         const lowered = options.loweredAscentM;
-        const d = usual && lowered !== undefined && Number.isFinite(lowered) && lowered >= 0 && lowered < usual ? lowered : usual;
+        const d = lowered !== undefined && Number.isFinite(lowered) && lowered > 0 ? lowered : template.outdoorTarget?.targetElevationM;
         return [total, { value: 'Zone 2', label: 'rustig' }, d ? { value: `±${formatNumberNL(d, 0)} m`, label: 'omhoog als het kan' } : { value: 'Praten kan', label: 'hele zinnen' }];
       }
       case 'hike': {

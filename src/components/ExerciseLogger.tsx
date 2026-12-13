@@ -38,6 +38,8 @@ import { ZONE_SENTENCE } from './vandaag/zone';
 import { IntervalProfile, KeyNumbers, ModalityChoice, MoreText, StepList, StretchRow } from './duur/DuurParts';
 import { WatchStatusRow } from './WatchStatusRow';
 import { buildSessionBrief } from '../engine/sessionBrief';
+import { loweredAscentFor } from '../engine/ascentAsk';
+import { useAscentAsks } from './useAscentAsks';
 import { useForgeWords } from './useForgeWords';
 import { effortWords } from '../engine/forgeWords';
 import { guideDayLabel } from '../data/trainingGuide';
@@ -175,9 +177,12 @@ function GeneralLogger({
   }
 
   const forgeWords = useForgeWords();
+  const ascentAsks = useAscentAsks();
+  const loweredAscentM = loweredAscentFor(ascentAsks, plannedSessionId, scheduledDate ?? today, today);
   const brief = buildSessionBrief(template, scheduledDate ?? today, program, {
     modalityKey: guidanceMode === 'ascend_guided' ? modalityKey : undefined,
     templates,
+    ...(loweredAscentM !== undefined ? { loweredAscentM } : {}),
   });
   const guide = useTrainingGuide(template.id);
   const trainingDate = scheduledDate ?? today;
