@@ -4,6 +4,7 @@ import { catchUpRows, droppedCatchUps } from './catchUp';
 import { computeCurrentStreak } from './streak';
 import { buildWeekReview } from './weekReview';
 import { applyPlanChangeItems } from './proposalEngine';
+import { restoredRow, movedRow, backOnOwnDayRow } from './testMoveRestore';
 import { leftOutOfCount } from './weekLogs';
 import { weekProgress } from './weekProfile';
 import { restDaysToBringBack } from './restDayBack';
@@ -65,6 +66,22 @@ describe('replacedByPlanRows', () => {
     // Een verplaatste rij met een voorstelslot: ook van jou geweest, of niet te zien. Blijft.
     const moved = row('b', '2026-12-03', { movedFromDate: '2026-12-02', lock: { by: 'proposal', proposalId: 'p2', at: ACCEPTED } });
     expect(replaced([moved], [proposal('p2', [remove('b')], { trigger: 'schedule_anomaly_detected' })])).toEqual([]);
+  });
+
+  it('I-371: Toch doen, wegslepen en terug naar de eigen dag laat de rij van jou staan als ASCEND hem daarna overslaat', () => {
+    const p1 = proposal('p1', [remove('a')]);
+    const planLock = { by: 'proposal' as const, proposalId: 'p1', at: ACCEPTED };
+    const removed = row('a', '2026-12-03', { lock: planLock });
+    const userLock = { by: 'user' as const, at: '2026-12-02T10:00:00.000Z' };
+    const doneAgain = restoredRow(removed, '2026-12-03', userLock);
+    const away = movedRow(doneAgain, '2026-12-04', userLock);
+    const back = backOnOwnDayRow(away, '2026-12-03');
+    // De planning slaat hem daarna zelf over, zonder nieuw slot.
+    const skippedAgain = { ...back, status: 'skipped' as const };
+    expect(replaced([skippedAgain], [p1])).toEqual([]);
+    // Een gewone rij die je verplaatste en terugsleepte is daarna weer van het plan.
+    const plain = backOnOwnDayRow(movedRow(row('b', '2026-12-03', { status: 'planned' }), '2026-12-04', userLock), '2026-12-03');
+    expect(plain.lock).toBeUndefined();
   });
 
   it('een gemiste training die ASCEND zelf oversloeg (geen voorstel) blijft staan', () => {

@@ -23,7 +23,7 @@ import { dayVerdicts, type DayVerdict, type DragContext } from '../engine/weekDr
 import { withSwapVerdicts } from '../engine/weekSwap';
 import { armFlip, disarmFlip } from '../utils/flipDom';
 import type { PlanChangeProposal, RecentPlanChange } from '../models/planChange';
-import { restoredRow, withTestRestores } from '../engine/testMoveRestore';
+import { backOnOwnDayRow, movedRow, restoredRow, withTestRestores } from '../engine/testMoveRestore';
 import { patternDays } from '../engine/planPass';
 import { mondayOfWeek, todayISO, addDays, weekdayShortNL, formatDateNL } from '../utils/dates';
 import { makeId } from '../utils/id';
@@ -209,16 +209,10 @@ export function useMoveActions(deps: {
           await PlannedSessionsRepo.put({ ...skipSessionEngine(session), lock });
           lines.push(`${change.templateName} op ${day(change.fromDate)} overgeslagen`);
         } else if (change.toDate === session.movedFromDate) {
-          await PlannedSessionsRepo.put({ ...session, scheduledDate: change.toDate, status: 'planned', movedFromDate: undefined, lock: undefined });
+          await PlannedSessionsRepo.put(backOnOwnDayRow(session, change.toDate));
           lines.push(`${change.templateName}: terug naar ${day(change.toDate)}`);
         } else {
-          await PlannedSessionsRepo.put({
-            ...session,
-            scheduledDate: change.toDate,
-            status: 'moved',
-            movedFromDate: session.movedFromDate ?? change.fromDate,
-            lock,
-          });
+          await PlannedSessionsRepo.put(movedRow(session, change.toDate, lock, change.fromDate));
           lines.push(`${change.templateName}: ${day(change.fromDate)} → ${day(change.toDate)}`);
         }
       }

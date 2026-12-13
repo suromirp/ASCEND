@@ -121,6 +121,7 @@ describe('restoredRow', () => {
   it('weer op de planning: gepland op zijn eigen dag, met jouw slot', () => {
     const userLock = { by: 'user' as const, at: '2026-11-03T09:00:00.000Z' };
     const row = s('easy', 'tpl_easy_run', '2026-11-06', { status: 'skipped', lock });
-    expect(restoredRow(row, '2026-11-06', userLock)).toEqual({ ...row, status: 'planned', lock: userLock });
+    // Het plan had hem weggehaald (slot van een voorstel): het slot onthoudt dat hij nu van jou is (I-371).
+    expect(restoredRow(row, '2026-11-06', userLock)).toEqual({ ...row, status: 'planned', lock: { ...userLock, wasYours: true } });
   });
 });
