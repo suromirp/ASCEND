@@ -7,8 +7,8 @@
 
 import { useId, useState } from 'react';
 import { exerciseById } from '../../data/exercises';
-import { currentSetup, withMachineSetup } from '../../engine/gymDevice';
-import { MACHINE_SETUP_LIMITS, normalizeStrengthSettings, resolveStrengthSettings, type GymProfile, type MachineLoading, type StrengthSettings } from '../../engine/strengthSettings';
+import { baseKgBad, currentSetup, readKg, withSavedMachineSetup } from '../../engine/gymDevice';
+import { MACHINE_SETUP_LIMITS, resolveStrengthSettings, type GymProfile, type MachineLoading, type StrengthSettings } from '../../engine/strengthSettings';
 import { useAppData } from '../../state/AppDataContext';
 import { todayISO } from '../../utils/dates';
 import { formatNumberNL } from '../../utils/number';
@@ -64,13 +64,6 @@ export function GymSwitchSheet({ profiles, activeId, onPick, onClose }: { profil
   );
 }
 
-// "4,5" of "4.5"; undefined als het leeg is, NaN als het geen getal is.
-function readKg(text: string): number | undefined {
-  const t = text.trim().replace(',', '.');
-  if (t === '') return undefined;
-  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
-}
-
 function MachineSetupForm({ exerciseId, onSave, onDone }: { exerciseId: string; onSave: (next: StrengthSettings) => void; onDone: () => void }) {
   const { settings } = useAppData();
   const profile = resolveStrengthSettings(settings.strengthModel).profile;
@@ -79,13 +72,10 @@ function MachineSetupForm({ exerciseId, onSave, onDone }: { exerciseId: string; 
   const [base, setBase] = useState(now?.baseKg !== undefined ? formatNumberNL(now.baseKg, 2) : '');
   const [loading, setLoading] = useState<MachineLoading>(now?.loading ?? 'total');
   const kg = readKg(base);
-  const bad = kg !== undefined && (Number.isNaN(kg) || kg <= 0 || kg > MACHINE_SETUP_LIMITS.maxBaseKg);
+  const bad = baseKgBad(kg);
   const save = () => {
     if (bad) return;
-    const nextProfile = withMachineSetup(profile, exerciseId, { since: todayISO(), ...(kg !== undefined ? { baseKg: Math.round(kg * 100) / 100 } : {}), ...(loading === 'per_side' ? { loading } : {}) });
-    const model = settings.strengthModel ?? {};
-    const profiles = (model.profiles ?? [profile]).map((p) => (p.id === profile.id ? nextProfile : p));
-    onSave(normalizeStrengthSettings({ ...model, profiles, activeProfileId: profile.id }) ?? {});
+    onSave(withSavedMachineSetup(settings.strengthModel, profile, exerciseId, { today: todayISO(), kg, loading }));
     onDone();
   };
   return (

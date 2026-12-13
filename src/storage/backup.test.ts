@@ -190,6 +190,16 @@ describe('backup envelope round-trip', () => {
     expect((await SettingsRepo.get()).strengthModel?.profiles?.[0].exerciseAddOnKg).toEqual({ 'kelso-shrug': [] });
   });
 
+  it('the margin for another gym and the own weight and loading per machine travel in a backup (I-396)', async () => {
+    const setups = { 'machine-chest-press-plates': [{ since: '2026-11-01', baseKg: 12.5, loading: 'per_side' as const }, { since: '2026-12-01' }] };
+    await SettingsRepo.set({ strengthModel: { activeProfileId: 'a', gymMarginPct: 15, profiles: [{ id: 'a', name: 'Sportschool A', barsKg: [20], platesKg: [5], dumbbells: { startKg: 2, stepKg: 2, upToKg: 10, thenStepKg: 2.5, maxKg: 50 }, stackStepKg: 5, exerciseMachine: setups }] } });
+    const envelope = JSON.parse(JSON.stringify(await buildBackupEnvelope()));
+    await importEnvelope(envelope);
+    const model = (await SettingsRepo.get()).strengthModel;
+    expect(model?.gymMarginPct).toBe(15);
+    expect(model?.profiles?.[0].exerciseMachine).toEqual(setups);
+  });
+
   it('a damaged gym on a log in a backup is dropped, so the training counts for every gym', async () => {
     await SessionLogsRepo.put({ ...log('num', '2026-09-01'), gymProfileId: 7 } as unknown as SessionLog);
     await SessionLogsRepo.put({ ...log('empty', '2026-09-02'), gymProfileId: '  ' });
