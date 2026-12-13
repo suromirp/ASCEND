@@ -5,6 +5,7 @@ import watchSheet from './WatchSheet.tsx?raw';
 import logger from './ExerciseLogger.tsx?raw';
 import weekSheet from './SessionActionSheet.tsx?raw';
 import missionCard from './TodayMissionCard.tsx?raw';
+import forgeSheets from './forge/ForgeSheets.tsx?raw';
 import forgeMenus from './forge/ForgeMenus.tsx?raw';
 import briefingScreen from './TrainingBriefing.tsx?raw';
 
@@ -53,6 +54,18 @@ describe('uitlegblad van een training', () => {
     }
     expect(logger).toContain('label="Waarom deze training"');
     expect(forgeMenus).toContain('title="Waarom deze training"');
+  });
+
+  // I-404: zonder id zoekt het blad de rij op sjabloon en dag, en `find` pakt de eerste: bij twee van hetzelfde
+  // sjabloon op één dag kan dat de verkeerde zijn. Waar de aanroeper de rij kent, geeft hij de id mee.
+  it('elke aanroeper die de geplande rij kent geeft plannedSessionId mee', () => {
+    const call = (src: string) => src.slice(src.indexOf('<TrainingGuideSheet'), src.indexOf('/>', src.indexOf('<TrainingGuideSheet')));
+    expect(call(weekSheet)).toContain('plannedSessionId={session.id}');
+    expect(call(logger)).toContain('plannedSessionId');
+    expect(call(forgeSheets)).toContain('plannedSessionId');
+    expect(call(missionCard)).toContain('plannedSessionId: session.id');
+    // Het blad zelf gebruikt de id vóór het zoeken op sjabloon en dag.
+    expect(guideSheet).toContain('plannedSessionId ?? plannedSessions.find(');
   });
 
   it('het uitlegblad zelf gaat door useSheetClose met greep en ref', () => {
