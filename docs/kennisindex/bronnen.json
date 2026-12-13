@@ -3954,6 +3954,14 @@
    "kern": "Waar drempelhartslag, maximum, rusthartslag, tempo's en de 5 km-tijd in de code vandaan komen (bron, schrijver, grenzen, met bestand en regel), wat er per getal aan hangt en hoe gevoelig, wat van I-326 en I-334 nog wacht, wat Garmin doet bij een bijgesteld maximum, en een voorstel in zeven stappen dat begint met herkomst en verloop per getal.",
    "stand": "achtergrond"
   },
+  "docs/onderzoek/Hartslagankers getoetst aan echte data 2026-12-13.md": {
+   "onderwerpen": [
+    "lopen-en-tests",
+    "koppelingen-en-data"
+   ],
+   "kern": "Het onderzoek Hartslagankers getoetst aan de back-up van de eigenaar, in patronen zonder echte getallen: de ingevulde drempel klopt binnen een slag met zijn ene geldige test, het ingevulde maximum ligt ver boven alles in de logs (uit eigen logs dus nooit omlaag bijstellen, en de vlag van het log gebruiken, niet de testpoort voor de band), de rusthartslag per ochtend is bruikbaar als mediaan mits per dag ontdubbeld en met een ondergrens aan dagen, en bij I-332 liet de app geen lopen vallen: wat ontbreekt, ontbreekt bij de bron.",
+   "stand": "achtergrond"
+  },
   "docs/onderzoek/Hoogtemeters met precisie.md": {
    "onderwerpen": [
     "lopen-en-tests",
