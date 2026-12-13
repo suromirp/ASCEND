@@ -12,6 +12,13 @@ const { templates } = buildDefaultProgramData();
 const tpl = (id: string) => templates.find((t) => t.id === id)!;
 
 describe('buildSessionBrief', () => {
+  it('Minder hoogtemeters (I-402): het verlaagde getal vervangt dat van het sjabloon bij de lange duurloop', () => {
+    const long = tpl('tpl_long_run');
+    const metres = (lowered?: number) => buildSessionBrief(long, undefined, null, lowered === undefined ? {} : { loweredAscentM: lowered }).facts.find((f) => f.label === 'omhoog als het kan')?.value;
+    expect(metres()).toBe('±300 m');
+    expect(metres(120)).toBe('±120 m');
+    expect(metres(Number.NaN)).toBe('±300 m');
+  });
   it('een eigen krachttraining van een Krachtblok toont oefeningen en nooit Zone 2 of Praten kan', () => {
     const base = buildDefaultProgramData().templates.find((x) => x.type === 'strength')!;
     const eigen = { ...base, id: 'tpl_kb_strength_abc_1_1', name: 'Lower A' };

@@ -536,7 +536,8 @@ function mapOf(
   if (!outdoor && modality) return { kind: 'place' };
   if (!input.routeOn || isTrekDay(input.leavePeriods, input.date)) return { kind: 'none' };
   if (placeHasRoute(input.template, place)) {
-    const target = routeTarget({ template: input.template, date: input.date, program: input.program, logs: input.logs, testPace: input.easyPace, bodyKg: input.bodyKg, runOver: input.runOver, ...(loweredOf(input) !== undefined ? { loweredAscentM: loweredOf(input) } : {}) });
+    const lowered = loweredOf(input);
+    const target = routeTarget({ template: input.template, date: input.date, program: input.program, logs: input.logs, testPace: input.easyPace, bodyKg: input.bodyKg, runOver: input.runOver, ...(lowered !== undefined ? { loweredAscentM: lowered } : {}) });
     const soon = input.date === today || input.date === addDays(today, 1);
     // Een herstelwandeling heeft nu geen Briefing (hasBriefing), dus die tak van searchesOnOpen is hier nog
     // onbereikbaar; hij staat klaar voor de instelling Route bij wandelen (stap 5). De grens van 3 uur geldt wel.

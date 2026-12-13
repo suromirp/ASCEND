@@ -17,6 +17,8 @@ import { Card, Eyebrow, SheetGrip } from './ui';
 import { SessionHeader } from './SessionHeader';
 import { ModalityGuide } from './ModalityPicker';
 import { buildSessionBrief } from '../engine/sessionBrief';
+import { loweredAscentFor } from '../engine/ascentAsk';
+import { useAscentAsks } from './useAscentAsks';
 import { getModalities } from '../data/modalities';
 import { Icon } from './icons';
 import { Sheet } from './settings/Sheet';
@@ -61,7 +63,10 @@ export function TrainingGuideSheet({
     const week = { ...(sessionId ? { plannedSessionId: sessionId } : {}), planned: plannedSessions, templates, today: todayISO(), ...slimStrategy(activeStrengthStrategy(strengthProgramStrategies), templates, { program, date: dateIso }) };
     return forgeShownCount({ template, date: dateIso, program, settings, logs: sessionLogs, row: plannedSessions.find((s) => s.id === sessionId), mountainGoal, week });
   }, [template, dateIso, plannedSessionId, program, settings, sessionLogs, trainingGoals, goalMilestones, plannedSessions, templates, strengthProgramStrategies]);
-  const brief = template ? buildSessionBrief(template, dateIso, program, { templates, ...(exerciseCount !== undefined ? { exerciseCount } : {}) }) : undefined;
+  const ascentAsks = useAscentAsks();
+  const askedSessionId = plannedSessionId ?? (template && dateIso ? plannedSessions.find((s) => s.templateId === template.id && s.scheduledDate === dateIso)?.id : undefined);
+  const loweredAscentM = dateIso ? loweredAscentFor(ascentAsks, askedSessionId, dateIso, todayISO()) : undefined;
+  const brief = template ? buildSessionBrief(template, dateIso, program, { templates, ...(exerciseCount !== undefined ? { exerciseCount } : {}), ...(loweredAscentM !== undefined ? { loweredAscentM } : {}) }) : undefined;
   // "Te zwaar?" are the guide's own when-to-ease-off sections; the rest is
   // background.
   const easeOff = guide.sections.filter((sec) => /ZWAAR|TE HARD|TE VEEL/i.test(sec.heading));
