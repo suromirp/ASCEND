@@ -15,6 +15,9 @@ import { resolveEasyJudge } from '../../../engine/easyRunVerdict';
 import { heartRateProblem, type HeartRateField } from '../../../engine/inputLimits';
 import { anchorLine, backAnchor, backLabel, showAnchorLines, typeAnchor } from '../../../engine/heartAnchors';
 import type { AnchorField } from '../../../models/heartAnchor';
+import type { SourceHeartAnchors } from '../../../models/sourceAnchors';
+import { backRest, resolveSourceAnchors, restLine, restState, restToAuto, sourceLine, typeRest, type MorningRest } from '../../../engine/sourceAnchors';
+import { getSourceAnchors, readMorningRest, SOURCE_ANCHORS_EVENT, syncSourceAnchors } from '../../../storage/sourceAnchors';
 import { withTimeout } from '../../../utils/withTimeout';
 import { formatDayMonthNL } from '../../../utils/dates';
 import { resolveFigureSetting } from '../../../engine/figureSettings';
@@ -246,8 +249,8 @@ export function WeightSheet({ onClose, health, reload }: { onClose: () => void; 
   );
 }
 
-// Hartslag: je drempel en je maximum, en de zones in slagen per minuut. De hartslag in rust
-// staat niet meer op het scherm (I-424); een opgeslagen waarde blijft staan. Onder drempel en maximum staat de herkomst (I-423).
+// Hartslag: je drempel, je maximum en je hartslag in rust, en de zones in slagen per minuut. Onder drempel en
+// maximum staat de herkomst (I-423); daaronder wat je bron zegt, en je rusthartslag uit je ochtenden (I-424 stap 2).
 const ZONES: { level: Intensity; color: string }[] = [
   { level: 1, color: 'var(--color-status)' },
   { level: 2, color: 'var(--color-sage)' },
@@ -258,12 +261,13 @@ const ZONES: { level: Intensity; color: string }[] = [
 const BACK_LIMIT_MS = 10_000;
 
 export function HeartRateSheet({ onClose }: { onClose: () => void }) {
-  const { settings, updateSettings } = useAppData();
+  const { settings, updateSettings, refresh } = useAppData();
   const hr = settings.heartRate ?? {};
   const [problem, setProblem] = useState<string | null>(null);
   // Het veld waarvan het getal dat je typte niet bewaard is: de regel eronder zegt dat, niet de herkomst van het oude getal.
   const [rejected, setRejected] = useState<AnchorField | null>(null);
   const [gapPick, setGapPick] = useState(false);
+  const [sourcePick, setSourcePick] = useState(false);
   const [marginPick, setMarginPick] = useState(false);
   const judge = resolveEasyJudge(settings);
   // A typo like 1700 is not saved: the zones would be nonsense (engine/inputLimits.ts).
@@ -273,17 +277,13 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
     setRejected(why && field !== 'restingHr' ? field : null);
     if (why) return;
     // Een getal dat je typt wordt een nieuwe regel in het verloop (engine/heartAnchors.ts, I-423).
-    if (field === 'restingHr') {
-      pending.current = updateSettings({ heartRate: { ...hr, [field]: value } });
-      return;
-    }
-    const patch = typeAnchor(settings, field, value, todayISO());
+    const patch = field === 'restingHr' ? typeRest(settings, value, rest, todayISO()) : typeAnchor(settings, field, value, todayISO());
     if (patch) pending.current = updateSettings(patch);
   };
   // Eén tik terug naar de vorige regel, met een tijdsgrens en een zichtbare uitkomst.
   const [backBusy, setBackBusy] = useState(false);
-  const goBack = async (field: AnchorField) => {
-    const patch = backAnchor(settings, field, todayISO());
+  const goBack = async (field: AnchorField, toAuto = false) => {
+    const patch = toAuto ? restToAuto(settings, rest, todayISO()) : field === 'restingHr' ? backRest(settings, rest, todayISO()) : backAnchor(settings, field, todayISO());
     if (!patch) return;
     setBackBusy(true);
     setProblem(null);
@@ -300,6 +300,27 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
   };
   const today = todayISO();
   const lines = showAnchorLines(settings);
+  // Wat je bron zegt en het midden van je ochtenden: van het toestel gelezen, opnieuw na elke ronde (I-424 stap 2).
+  const mode = resolveSourceAnchors(settings);
+  const [src, setSrc] = useState<SourceHeartAnchors | undefined>(undefined);
+  const [rest, setRest] = useState<MorningRest>({ days: 0 });
+  useEffect(() => {
+    let alive = true;
+    const read = () => {
+      void getSourceAnchors().then((v) => alive && setSrc(v)).catch(() => undefined);
+      void readMorningRest().then((v) => alive && setRest(v));
+    };
+    read();
+    window.addEventListener(SOURCE_ANCHORS_EVENT, read);
+    return () => {
+      alive = false;
+      window.removeEventListener(SOURCE_ANCHORS_EVENT, read);
+    };
+  }, []);
+  const fromSource = mode === 'off' ? undefined : sourceLine(src, today);
+  const restText = restLine(settings, rest, today);
+  const restBack = lines ? backLabel(settings, 'restingHr') : undefined;
+  const restCanAuto = mode === 'auto' && restState(settings).kind === 'manual' && rest.value !== undefined;
   // Onder elk getal één regel met bron en leeftijd, en een knop terug naar de vorige regel.
   const note = (field: AnchorField) => {
     if (!lines) return null;
@@ -339,6 +360,15 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
         </SettingsFieldRow>
       </SettingsList>
       {note('maxHr')}
+      {fromSource && <p className="st-hint" id="hartslag-bron" style={{ marginBottom: 12 }}>{fromSource}</p>}
+      <SettingsList>
+        <SettingsFieldRow id="hartslag-rust" title="In rust">
+          <span style={{ width: 120 }}><NumberField tall unit="bpm" value={hr.restingHr} placeholder="--" onChange={(v) => set('restingHr', v)} /></span>
+        </SettingsFieldRow>
+      </SettingsList>
+      {lines && restText && <p className="st-hint" id="hartslag-herkomst-restingHr">{restText}</p>}
+      {restBack && <TextButton tone="dim" size="xs" disabled={backBusy} onClick={() => void goBack('restingHr')}>{restBack}</TextButton>}
+      {restCanAuto && <TextButton tone="dim" size="xs" disabled={backBusy} onClick={() => void goBack('restingHr', true)}>Automatisch</TextButton>}
       {problem && <p className="st-hint" role="alert" style={{ color: 'var(--color-warning)' }}>{problem}</p>}
       {zones.length > 0 ? (
         <>
@@ -359,6 +389,7 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
       {/* Spoor 9: hoe lang één meetpunt telt in je uitslag per zone (engine/hrTime.ts#resolveHrGapSec). */}
       <SettingsList>
         <SettingsRow id="hartslag-herkomst" kind="toggle" title="Getallen en herkomst tonen" checked={lines} info={rowHelpKey('hartslag-herkomst')} onChange={(on) => void updateSettings({ anchorLines: on })} />
+        <SettingsRow id="hartslag-bronnen" title="Getallen van je bronnen" value={choiceShort('horlogeGetallen', mode)} info={rowHelpKey('hartslag-bronnen')} onClick={() => setSourcePick(true)} />
         <SettingsRow id="hartslag-gat" title="Gat in je hartslag" value={choiceShort('hartslagGat', resolveHrGapSec(settings))} info={rowHelpKey('hartslag-gat')} onClick={() => setGapPick(true)} />
       </SettingsList>
       {/* Te hard of rond je grens bij een rustige loop (engine/easyRunVerdict.ts, I-328). */}
@@ -369,6 +400,14 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
         <SettingsRow id="oordeel-drift" kind="toggle" title="Drift weegt mee" checked={judge.weighDrift} info={rowHelpKey('oordeel-drift')} onChange={(on) => void updateSettings({ easyJudgeDrift: on })} />
       </SettingsList>
     </Sheet>
+    {sourcePick && (
+      <ChoiceFromDef
+        def={CHOICES.horlogeGetallen}
+        value={mode}
+        onPick={(v) => void updateSettings({ sourceAnchors: v }).then(() => (v === 'off' ? undefined : syncSourceAnchors())).then((r) => (r?.changed ? refresh() : undefined)).catch(() => undefined)}
+        onClose={() => setSourcePick(false)}
+      />
+    )}
     {gapPick && <ChoiceFromDef def={CHOICES.hartslagGat} value={resolveHrGapSec(settings)} onPick={(v) => void updateSettings({ hrTimeMaxGapSec: v })} onClose={() => setGapPick(false)} />}
     {marginPick && <ChoiceFromDef def={CHOICES.oordeelMarge} value={judge.marginBpm} onPick={(v) => void updateSettings({ easyJudgeMargin: v })} onClose={() => setMarginPick(false)} />}
     </>

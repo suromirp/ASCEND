@@ -1,0 +1,131 @@
+// ASCEND: de ronde voor de getallen van je bronnen (I-424 stap 2, engine/sourceAnchors.ts). Leest bij elke
+// opening wat de gekoppelde bron als drempel en maximum voor hardlopen houdt (ook als de zones van ASCEND niet
+// naar je horloge gaan), bewaart dat op het toestel met het tijdstip, en stelt daarna je maximum en je
+// rusthartslag bij als "Getallen van je bronnen" op Automatisch bijstellen staat. Gooit nooit: een bron die niet
+// antwoordt laat staan wat er stond en zegt dat in de regel. Geen sleutel, geen getal in een log.
+
+import type { SourceHeartAnchors } from '../models/sourceAnchors';
+import type { DataSourceAdapter } from '../integrations/types';
+import { createIntervalsIcuAdapter, type FetchOptions, type IntervalsConnection } from '../integrations/intervalsIcu';
+import { resolveSourceAnchors, restFromMornings, restPatch, sourceMaxPatch, type MorningRest } from '../engine/sourceAnchors';
+import { filterRecovery } from '../engine/watchUse';
+import { todayISO } from '../utils/dates';
+import { MetaRepo, RecoveryMetricsRepo, SettingsRepo } from './database';
+import { getConnection, getWatchState, isFetchDue, MIN_FETCH_INTERVAL_MINUTES } from './externalActivities';
+
+const KEY = 'sourceHeartAnchors';
+
+// Na elke schrijfactie, zodat het blad Hartslag opnieuw leest.
+export const SOURCE_ANCHORS_EVENT = 'ascend-source-anchors-changed';
+
+const num = (n: unknown): number | undefined => (typeof n === 'number' && Number.isFinite(n) ? Math.round(n) : undefined);
+const str = (s: unknown): string | undefined => (typeof s === 'string' && s ? s : undefined);
+
+export function cleanSourceAnchors(raw: unknown): SourceHeartAnchors | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Record<string, unknown>;
+  const source = str(r.source);
+  if (!source) return undefined;
+  return { source, lthr: num(r.lthr), maxHr: num(r.maxHr), readAt: str(r.readAt), triedAt: str(r.triedAt), ...(r.failed === true ? { failed: true } : {}) };
+}
+
+export async function getSourceAnchors(): Promise<SourceHeartAnchors | undefined> {
+  return cleanSourceAnchors(await MetaRepo.get<unknown>(KEY));
+}
+
+async function put(value: SourceHeartAnchors | undefined): Promise<void> {
+  if (value) await MetaRepo.set(KEY, value);
+  else await MetaRepo.delete(KEY);
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') window.dispatchEvent(new Event(SOURCE_ANCHORS_EVENT));
+}
+
+// Het midden van je ochtenden zoals de app ze nu leest (wat uit staat telt niet mee).
+export async function readMorningRest(today: string = todayISO()): Promise<MorningRest> {
+  try {
+    const [metrics, state] = await Promise.all([RecoveryMetricsRepo.getAll(), getWatchState()]);
+    return restFromMornings(filterRecovery(metrics, state.use), today);
+  } catch {
+    return { days: 0 };
+  }
+}
+
+export interface SourceAnchorOptions extends FetchOptions {
+  connection?: IntervalsConnection | null;
+  adapter?: DataSourceAdapter;
+  now?: Date;
+  today?: string;
+  // Sla de rem van een kwartier over.
+  force?: boolean;
+}
+
+export interface SourceAnchorResult {
+  // Er is een getal in je instellingen veranderd: de app leest opnieuw.
+  changed: boolean;
+  // Je maximum is bijgesteld: de workouts op je horloge volgen.
+  maxChanged: boolean;
+}
+
+let running: Promise<SourceAnchorResult> | undefined;
+
+// Eén ronde tegelijk; een tweede aanroep krijgt de uitkomst van de lopende.
+export function syncSourceAnchors(options: SourceAnchorOptions = {}): Promise<SourceAnchorResult> {
+  if (!running) {
+    running = run(options).finally(() => {
+      running = undefined;
+    });
+  }
+  return running;
+}
+
+async function run(options: SourceAnchorOptions): Promise<SourceAnchorResult> {
+  const result: SourceAnchorResult = { changed: false, maxChanged: false };
+  try {
+    const now = options.now ?? new Date();
+    const today = options.today ?? todayISO();
+    let settings = await SettingsRepo.get();
+    const mode = resolveSourceAnchors(settings);
+    if (mode === 'off') return result;
+
+    // 1. Wat de bron zegt, hoogstens eens per kwartier.
+    let stored = await getSourceAnchors();
+    let fresh = false;
+    const connection = options.connection === undefined ? await getConnection() : options.connection;
+    const adapter = options.adapter ?? createIntervalsIcuAdapter(connection, { fetchImpl: options.fetchImpl });
+    if (adapter.isConnected() && adapter.fetchHeartAnchors && (options.force || isFetchDue(stored?.triedAt, now, MIN_FETCH_INTERVAL_MINUTES))) {
+      const at = now.toISOString();
+      try {
+        const read = await adapter.fetchHeartAnchors();
+        if (read) {
+          stored = { source: read.source, lthr: read.lthr, maxHr: read.maxHr, readAt: at, triedAt: at };
+          fresh = true;
+        }
+      } catch {
+        stored = { ...(stored ?? { source: adapter.id }), triedAt: at, failed: true };
+      }
+      await put(stored);
+    } else if (!adapter.isConnected() && stored) {
+      stored = undefined;
+      await put(undefined);
+    }
+    if (mode !== 'auto') return result;
+
+    // 2. Je maximum: alleen op een waarde die deze ronde echt gelezen is.
+    if (fresh) {
+      const patch = sourceMaxPatch(settings, stored, today);
+      if (patch) {
+        settings = await SettingsRepo.set(patch);
+        result.changed = true;
+        result.maxChanged = true;
+      }
+    }
+    // 3. Je rusthartslag uit je ochtenden.
+    const rest = restPatch(settings, await readMorningRest(today), today);
+    if (rest) {
+      await SettingsRepo.set(rest);
+      result.changed = true;
+    }
+  } catch (err) {
+    console.error('Source anchors round failed', err instanceof Error ? err.name : 'error');
+  }
+  return result;
+}

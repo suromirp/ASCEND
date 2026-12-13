@@ -1,0 +1,98 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { RecoveryMetricsRepo, SettingsRepo, wipeAllData } from './database';
+import { cleanSettings } from './backupClean';
+import { migrateHeartRateHistory } from './migrations';
+import { saveConnection } from './externalActivities';
+import { cleanSourceAnchors, getSourceAnchors, syncSourceAnchors } from './sourceAnchors';
+import { addDays, todayISO } from '../utils/dates';
+
+// Nagemaakte gegevens en een nagemaakte fetch: geen echte sleutel, geen echt getal.
+const asFetch = (f: unknown) => f as unknown as typeof fetch;
+const sportSettings = (lthr: number, maxHr: number) => vi.fn(async () => new Response(JSON.stringify([{ types: ['Run'], lthr, max_hr: maxHr }]), { status: 200 }));
+const link = () => saveConnection({ athleteId: 'i12345', apiKey: 'nagemaakte-sleutel-0123' });
+
+describe('de ronde voor de getallen van je bronnen (I-424 stap 2)', () => {
+  beforeEach(async () => {
+    await wipeAllData();
+  });
+
+  it('leest de bron ook als de zones niet naar je horloge gaan, en stelt je maximum bij met een regel in het verloop', async () => {
+    await link();
+    await SettingsRepo.set({ heartRate: { lthr: 170, maxHr: 190 } });
+    const fetchImpl = sportSettings(150, 194);
+    const result = await syncSourceAnchors({ fetchImpl: asFetch(fetchImpl) });
+    expect(result).toEqual({ changed: true, maxChanged: true });
+    expect(await getSourceAnchors()).toMatchObject({ source: 'intervals.icu', lthr: 150, maxHr: 194 });
+    const settings = await SettingsRepo.get();
+    // De drempel van de bron wordt nooit overgenomen.
+    expect(settings.heartRate).toEqual({ lthr: 170, maxHr: 194 });
+    expect(settings.heartRateHistory?.at(-1)).toMatchObject({ field: 'maxHr', value: 194, source: 'intervals.icu', auto: true });
+    // Binnen een kwartier vraagt hij de bron niet opnieuw.
+    await syncSourceAnchors({ fetchImpl: asFetch(fetchImpl) });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('bij Alleen tonen wordt gelezen en niets veranderd; bij Uit wordt niet gelezen', async () => {
+    await link();
+    await SettingsRepo.set({ heartRate: { lthr: 170, maxHr: 190 }, sourceAnchors: 'show' });
+    const fetchImpl = sportSettings(172, 199);
+    expect(await syncSourceAnchors({ fetchImpl: asFetch(fetchImpl) })).toEqual({ changed: false, maxChanged: false });
+    expect((await getSourceAnchors())?.maxHr).toBe(199);
+    expect((await SettingsRepo.get()).heartRate).toEqual({ lthr: 170, maxHr: 190 });
+    await SettingsRepo.set({ sourceAnchors: 'off' });
+    await syncSourceAnchors({ fetchImpl: asFetch(fetchImpl), force: true });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('een bron die niet antwoordt laat staan wat er stond en verandert niets', async () => {
+    await link();
+    await SettingsRepo.set({ heartRate: { lthr: 170, maxHr: 190 } });
+    await syncSourceAnchors({ fetchImpl: asFetch(sportSettings(172, 191)) });
+    const down = vi.fn(async () => new Response('', { status: 500 }));
+    expect(await syncSourceAnchors({ fetchImpl: asFetch(down), force: true })).toEqual({ changed: false, maxChanged: false });
+    expect(await getSourceAnchors()).toMatchObject({ maxHr: 191, failed: true });
+    expect((await SettingsRepo.get()).heartRate?.maxHr).toBe(190);
+  });
+
+  it('zonder koppeling vult hij je rusthartslag toch uit je ochtenden', async () => {
+    const today = todayISO();
+    await RecoveryMetricsRepo.putAll(Array.from({ length: 16 }, (_, i) => ({ id: `health-connect:${addDays(today, -i)}`, date: addDays(today, -i), restingHeartRate: 50 + (i % 2), source: 'import' as const })));
+    const fetchImpl = vi.fn();
+    expect(await syncSourceAnchors({ fetchImpl: asFetch(fetchImpl) })).toEqual({ changed: true, maxChanged: false });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    const settings = await SettingsRepo.get();
+    expect(settings.heartRate?.restingHr).toBe(51);
+    expect(settings.heartRateHistory).toEqual([{ field: 'restingHr', value: 51, source: 'ochtenden', measuredOn: today, changedOn: today, auto: true }]);
+    // Een tweede ronde schrijft niets nieuws.
+    expect((await syncSourceAnchors()).changed).toBe(false);
+  });
+
+  it('wat op het toestel staat wordt opgeschoond bij het lezen', () => {
+    expect(cleanSourceAnchors({ source: 'intervals.icu', maxHr: 191.4, lthr: 'x', failed: 1 })).toEqual({ source: 'intervals.icu', maxHr: 191, lthr: undefined, readAt: undefined, triedAt: undefined });
+    expect(cleanSourceAnchors({ maxHr: 191 })).toBeUndefined();
+    expect(cleanSourceAnchors('rommel')).toBeUndefined();
+  });
+});
+
+describe('de nieuwe velden in een back-up', () => {
+  it('een regel voor je rusthartslag met auto en against komt heel terug', () => {
+    const rows = [
+      { field: 'restingHr', value: 52, source: 'ochtenden', measuredOn: '2026-12-12', changedOn: '2026-12-13', auto: true },
+      { field: 'restingHr', value: 47, source: 'zelf', changedOn: '2026-12-13', against: 52 },
+      { field: 'restingHr', value: 47, source: 'zelf', changedOn: '2026-12-13', against: 900, auto: 'ja' },
+    ];
+    const out = migrateHeartRateHistory(rows);
+    expect(out.skipped).toBe(0);
+    expect(out.list).toEqual([rows[0], rows[1], { field: 'restingHr', value: 47, source: 'zelf', changedOn: '2026-12-13' }]);
+  });
+
+  it('een onbekende keuze valt weg en telt; een oude back-up zonder deze velden blijft zoals hij was', () => {
+    const skipped = { n: 0 };
+    expect(cleanSettings({ sourceAnchors: 'altijd', anchorNoticeSeen: 12 }, skipped)).toEqual({});
+    expect(skipped.n).toBe(2);
+    const fine = { n: 0 };
+    expect(cleanSettings({ sourceAnchors: 'show', anchorNoticeSeen: 'maxHr:intervals.icu:193:2026-12-13' }, fine)).toEqual({ sourceAnchors: 'show', anchorNoticeSeen: 'maxHr:intervals.icu:193:2026-12-13' });
+    expect(cleanSettings({ heartRate: { lthr: 170, maxHr: 190, restingHr: 50 } }, fine)).toEqual({ heartRate: { lthr: 170, maxHr: 190, restingHr: 50 } });
+    expect(fine.n).toBe(0);
+  });
+});
