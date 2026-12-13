@@ -13,6 +13,7 @@ Over de vraag zelf, zeker van de richting, minder zeker van de getallen:
 - De dertig sets in één sessie zijn niet het probleem; het bewijs gaat over sets per spier, niet over sets per sessie als geheel. Per spier blijft de voorbeeldsessie onder de grens van ongeveer 11 fractionele sets per sessie die de enige directe studie noemt. In die zin is hij verdedigbaar. [Waarschijnlijk]
 - Wat niet verdedigbaar is, zit ergens anders. De tijd: de generator rekent 28 sets in 75 minuten, terwijl de eigen instelling van de app voor sets per training uitgaat van 20 sets in 75 minuten. De verdeling: dezelfde spier krijgt in de ene sessie 10 sets en in de andere 4, terwijl een gelijkmatiger verdeling bij hetzelfde weektotaal volgens de vorm van de curve meer oplevert. En de uitvoerbaarheid: een plan dat zonder speling op de minuut past, wordt in de praktijk niet uitgevoerd. [Waarschijnlijk] voor de verdeling, [Gok] voor de tijd.
 - Een ongemakkelijk punt over het uitvoeren: volgens het wortelmodel van Pelland levert de helft van de geplande sets ongeveer 71 procent van de groei van het volledige plan, en een spier komt daarmee nog ruim boven het effectieve minimum van 4 sets per week. Een te vol plan is dus niet gevaarlijk, maar het meet wel een tekort af dat er in de praktijk nauwelijks is. Het plan hoort te passen bij wat je echt doet. [Waarschijnlijk] voor de richting, het percentage is mijn rekensom ([Gok]).
+- Op verzoek van de eigenaar is er daarna een volledige proefrekening gedaan over alle sessies en scenario's die Forge kan maken (hoofdstuk 7, de lijst buiten de grenzen in 7.5, het voorstel voor een blijvende test in hoofdstuk 8). Kort: de harde grens van 10 per spier per sessie houdt in alles wat de generator zelf maakt, maar niet bij Samenvoegen en niet in de vaste sessie Benen A; de korte versie van een gegenereerde training heeft evenveel sets als de lange; de minimumversie is bij sommige trainingen leeg; en elk tekort aan sets per week wordt door de app gemeld, nooit stil. [Zeker] voor wat de rekening liet zien, omdat het gerekend is en niet geschat.
 - Gerenommeerde coaches zeggen bijna allemaal hetzelfde over de week: ongeveer 10 tot 20 harde sets per spier. Over sets per sessie zeggen ze weinig precies; de enige cijfers komen uit de preprint en uit praktijkmening. Wat atleten echt doen is alleen voor bodybuilders in enquêtes vastgelegd. Voor krachtsporters en gewichtheffers vond ik geen betrouwbare cijfers over sets per sessie, alleen over frequentie en over het minimum. [Zeker] dat dit gat bestaat.
 
 ## 2. Wat het bewijs zegt
@@ -158,6 +159,136 @@ In volgorde, de eerste die past:
 
 Als de uitgevoerde sets structureel achterblijven bij het plan (bijvoorbeeld drie sessies achter elkaar onder ongeveer 70 procent van de geplande sets), stelt de planner met Akkoord voor om de sessie te verkleinen, niet om het gemis in te halen. Reden: de helft van de sets geeft volgens het wortelmodel ongeveer 71 procent van de groei, dus een kleiner plan dat je uitvoert wint van een groot plan dat je half doet. [Waarschijnlijk] voor de richting, [Gok] voor de drempel van 70 procent. Het onderscheid tussen "niet gedaan" en "niet gelogd" kent de app niet; als een deel gedaan maar niet gelogd wordt, is de remedie het loggen makkelijker maken, niet het plan kleiner. Dat is een productvraag en geen onderzoeksvraag.
 
+## 7. Proefrekening over alle scenario's
+
+Op verzoek van de eigenaar, doorgegeven door de coördinator: niet alleen één sessie, maar alle sessies en scenario's die Forge nog kan genereren, met per scenario de sets per sessie, per spier per sessie en per spier per week, getoetst aan de grenzen uit dit rapport. Dit is gerekend met de echte engine, niet geschat. Er staat niets in de repo.
+
+### 7.1 Aanpak en hoe je het herhaalt
+
+De rekening zit in vier bestanden in de scratchpad van deze sessie, niet in de repo: een eigen vitest-configuratie, een gedeelde hulp met de grenzen en de analyse, en per deel een test. De scratchpad kan na een herstart leeg zijn; de aanpak hieronder is genoeg om ze opnieuw te schrijven, en wie ze wil bewaren kan het vragen.
+
+- De configuratie (`vitest.scout.config.ts`) zet de root op de repo, laat vitest alleen de tests in de scratchpad zoeken, en laadt `src/test/setup.ts`. De tests importeren de engine met absolute paden naar `src/`. Zo draait de rekening tegen de repo zonder een bestand in de repo te zetten.
+- De hulp (`lib.ts`) telt per sessie met `muscleBudget.ts#sessionValue` (dezelfde fractionele telling als `muscleVolume.ts#weightOf`: drijver 1, helper 0,5, lichte helper 0,25) en toetst aan de grenzen hieronder.
+- Eerst `npm ci` in de repo. Daarna per deel, vanuit de repomap: `npx vitest run --config <scratchpad>/scout/vitest.scout.config.ts a_fixed`, idem `b_matrix`, `c_adapt` en `c2_default`. Elk deel schrijft een JSON-bestand naast de scripts, dat een klein Python-script (`agg*.py`, alleen tellen en groeperen) samenvat. De matrix van deel b draait in ongeveer 13 seconden; deel c in enkele seconden.
+
+De grenzen waaraan elke uitkomst is getoetst, allemaal uit hoofdstuk 6:
+- Per spier per sessie: boven 10 fractionele sets is harde overschrijding (`sessionCap`); boven 8 is boven het voorgestelde zachte plafond.
+- Per oefening per sessie: boven 4 sets (boven 3 bij het doel Maximale kracht) is boven het voorstel.
+- Per sessie totaal: boven 0,32 sets per minuut (24 sets in 75 minuten, 15 in 45) is te vol voor de tijd. Dat is mijn voorgestelde tijdmodel, geen regel van de app. De eigen instelling van de app (16 sets per 60 minuten) wordt er apart naast gezet.
+- Per spier per week, voor de 11 doelspieren: onder het kleinste van 4 en het eigen weekdoel is te weinig; boven 20 is te veel.
+- Verdeling: een spier die in twee of meer sessies voorkomt en waar het verschil tussen de hoogste en de laagste sessie groter is dan 4 sets, heet scheef.
+
+### 7.2 Wat er gerekend is
+
+Deel a, de vaste sessies in `defaultProgram.ts`: alle vijf de krachtsjablonen (Bovenlichaam A, Benen A (zwaar), Bovenlichaam B, Benen B en Eigen gewicht) in de standen full, short en minimum via `exercisesForVariant`, en de week van de vier sportschoolsessies samen. Alleen de vier sportschoolsessies tellen mee voor de weektoets; Eigen gewicht is een kort blok van 20 minuten en valt buiten de tijdtoets.
+
+Deel b, elke uitkomst van `draftPreview` met de bijbehorende trainingen uit `draftTemplates`: vier doelen (Hypertrofie, Maximale kracht, Lopen en bergen, Algemene fitheid), 2 tot 5 dagen, 30, 45, 60, 75 en 90 minuten, alle opzetten die `layoutsFor` bij dat aantal dagen kent (2 dagen: Automatisch en Full body; 3 dagen: Automatisch, Full body en Upper, Lower, Upper; 4 en 5 dagen: Automatisch en Upper, Lower), tien keuzes voor niveaus (geen nadruk, elk van de acht groepen apart op Meer, en rug, borst en schouders samen op Meer) en drie loopweken (geen loop, één lange loop op zaterdag, en drie beenzware dagen). Dat zijn 5.400 scenario's met 18.600 sessies. Per scenario ook de standen short en minimum van elke training, en Forges tijdsgrens van 45, 60 en 75 minuten (`capSlots` met het budget van Forge slim, volgorde op rendement) zodra de training langer is dan de grens.
+
+Deel c, wat de aanpassingen kunnen veranderen. Bijvullen met `planTopUp` en Samenvoegen met `planMerge` (alle drie de keuzes van de grens: grens, 75 en 90 minuten), voor elk paar van een gemiste training en een latere ontvanger in dezelfde week, bij 256 scenario's (vier doelen, 2 tot 5 dagen, 45, 60, 75 en 90 minuten, twee niveaus en twee loopweken) en op de vier vaste sessies. De gemiste training ligt in het verleden (vandaag is de dag erna) en de ontvanger ligt vandaag of later. Daarnaast is gelezen en niet gerekend wat de rest doet: het weekbudget (`weekBudget.ts`) telt minuten en aantallen trainingen per week en verandert geen sets; Zwaarder (`forgeHeavier.ts`) en Lichter (`forgeAdjust.ts`) veranderen gewicht en herhalingen van open sets en niet het aantal sets; het inkorten van Forge slim (`trimByBudget`) haalt alleen sets weg en is in deel b meegerekend via de tijdsgrens; de oefening erbij in een lopende training is beschreven in 7.4.
+
+Wat niet gerekend is: logs en geleerde duur per set (`durationLearning`), de beginnersopbouw, de instellingen Sets per training, Eigen doel per spier en Beenzuinig, en een bergdoel dat bergoefeningen beschermt. De matrix gebruikt het advies van elke instelling. Een scenario met een eigen instelling kan dus anders uitpakken dan hier staat. [Zeker].
+
+### 7.3 Uitkomsten in getallen
+
+De vaste sessies (deel a), in fractionele sets per spier per sessie:
+- Bovenlichaam A: 23 sets in 7 oefeningen, 75 minuten. Geen overschrijding.
+- Bovenlichaam B: 23 sets in 7 oefeningen, 75 minuten. Geen overschrijding.
+- Benen A (zwaar): 22 sets in 7 oefeningen, 75 minuten. Bil 11,5 en dus boven de harde grens van 10; bovenbeen 10.
+- Benen B: 18 sets in 6 oefeningen, 70 minuten. Bovenbeen 9, boven het zachte plafond.
+- De week van de vier sportschoolsessies telt per spier: bovenbeen 19, bil 19, lats 14, biceps 13, triceps 13, hamstrings 11,5, bovenrug 11, borst 11, kuit 8,25. Binnen de grens van 20, maar bovenbeen en bil zitten er net onder, voor een programma dat bedoeld is naast lopen en bergtochten. [Waarschijnlijk] dat dat bij een zware loopweek te veel is voor de benen; de beenregels van de generator zijn niet van toepassing op een vast programma.
+- De korte versies halen sets weg bij de extra oefeningen (Bovenlichaam A 17 sets in 45 minuten, Benen A 16, Bovenlichaam B 17, Benen B 15 in 40 minuten). Die 45 minuten dragen 17 sets: 0,38 sets per minuut, boven mijn 0,32. De minimumversies zijn 11, 7, 14 en 6 sets in 20 minuten. In de week met alleen minimumsessies staan kuit op 0,75 en zijkant schouder op 1,5.
+
+De gegenereerde trainingen (deel b), over 5.400 scenario's:
+- Harde overschrijding per spier per sessie (boven 10): in 0 scenario's. Het hoogste is precies 10, bij bovenbeen, hamstrings, bil, lats, bovenrug, achterkant schouder en borst. De generator houdt dus zijn eigen harde grens.
+- Per spier per week boven 20: in 12 scenario's. Steeds Hypertrofie, 3 dagen, nadruk op de benen, 60, 75 of 90 minuten, zonder loop of met één lange loop: bil komt op 20,5 tot 21,5 terwijl het doel 15 is. De bil krijgt halve sets van elke beenoefening en wordt niet begrensd als hij zelf niet de hoofdspier is.
+- Per spier per week te weinig: in 1.379 scenario's, alle gemeld als "meer past niet" door de app zelf. Er zijn er nul stil. De verdeling per tijd: 988 scenario's bij 30 minuten, 310 bij 45, 63 bij 60, 18 bij 75, 0 bij 90.
+- Boven het zachte plafond van 8 per spier: 3.046 van de 18.600 sessies (16 procent), in 1.982 scenario's. Het gaat om bil, borst, bovenbeen, hamstrings, lats, achterkant schouder, bovenrug en triceps, vooral bij Hypertrofie en Lopen en bergen.
+- Een oefening boven het voorgestelde aantal (4, en 3 bij kracht): in 3.419 scenario's. Dat is de regel zelf: `AIM_MAX_SETS` laat 5 sets per oefening toe. De borstpers op het toestel komt bij Maximale kracht in 1.150 van de 1.350 scenario's op meer dan 5 sets per week uit, in 114 scenario's op meer dan 8; de beenpers in 381 en 28.
+- Te vol voor de tijd (boven 0,32 sets per minuut): 1.336 sessies, waarvan 599 bij 45, 414 bij 60, 219 bij 75, 72 bij 90 en 32 bij 30 minuten. Het hoogste aantal sets per sessie is 11 bij 30, 18 bij 45, 23 bij 60, 29 bij 75 en 33 bij 90 minuten, tegen 8, 12, 16, 20 en 24 volgens de instelling Sets per training. De mediaan bij 75 en 90 minuten is maar 16: de sessie wordt alleen groot als het weekdoel dat vraagt (2 of 3 dagen met 11 spieren), dus de grootste sessies zitten bij weinig dagen.
+- Scheef verdeeld over de sessies: in 2.566 scenario's, het vaakst bij achterkant schouder, bovenrug, hamstrings, biceps, kuit en lats.
+- De korte versie: in alle 5.400 scenario's even veel sets als de volledige. De gegenereerde trainingen hebben geen extra oefeningen (alleen kern en bijwerk), en de korte versie haalt alleen de extra oefeningen weg. Forge toont dat ook zo (`forgeShown`, gecontroleerd op een voorbeeld: 25, 28 en 18 sets in zowel full als short), terwijl `shortMinutesOf` de korte versie op 75 procent van de tijd zet (55 minuten bij 75).
+- De minimumversie: leeg (nul oefeningen) bij Lower licht in elk doel, bij Upper in Hypertrofie, en bij Full body in Lopen en bergen: in 1.681 scenario's minstens één lege sessie. De rest heeft 2 tot 5 sets.
+- Met Forges tijdsgrens: nergens een nieuwe harde overschrijding (er gaan alleen sets af). Wel een groot weektekort, want het weekdoel van de langere training wordt bij een eigen grens niet opnieuw gerekend. Bij een grens van 45 minuten blijft in 3.005 van de 3.240 scenario's met langere trainingen minstens één doelspier onder zijn minimum (zonder grens: 81), bij 60 minuten in 1.629 van 2.160 (zonder: 18) en bij 75 minuten in 458 van 1.080 (zonder: 0). Het gaat steeds om kuit, zijkant schouder, triceps en biceps: de isolatie achteraan gaat als eerste. De grens zelf kost dus sets; in het voorbeeld van de wizard staat dat niet, en of Week per spier het wel toont heb ik niet nagekeken. [Zeker] voor de getallen.
+
+Wat de aanpassingen deden (deel c):
+- Bijvullen, 576 plannen: nul keer over de harde grens van 10 per spier (de regel van `fillByBudget` houdt). Het plan voegt 1 tot 6 sets toe. In 126 plannen komt de ontvanger daardoor boven mijn tijdgrens van 0,32 sets per minuut (48 stonden er al boven); in 177 boven het zachte plafond van 8. De rest wordt geweigerd: 362 keer "geen ruimte", 22 keer "geen tekort", en bij Maximale kracht altijd (bijvullen staat daar uit).
+- Samenvoegen, 2.982 plannen (994 per keuze van de grens): 158 plannen boven de harde grens van 10 per spier in de samengevoegde training: bil tot 12,5, lats tot 13 en bovenrug tot 10,5. Het gebeurt bij 58 plannen met de keuze grens, 42 bij 75 minuten en 58 bij 90, bij 3 tot 5 dagen, vooral bij 4 en 5 dagen en 60 of 75 minuten. Samenvoegen toetst de tijd (`maxSets`) en 48 uur rust, maar niet het plafond per spier. Over de drie keuzes samen zijn er 588 weigeringen "geen lifts" en 270 van "rust 48".
+- Op de vaste sessies: Benen A samengevoegd met Benen B geeft bovenbeen 16 en bil 17,5 in één training; Bovenlichaam A met Bovenlichaam B geeft lats 13 tot 14, borst 11 en bovenrug 10,5 tot 11. Bovenlichaam A met Benen A geeft bil 11,5 (dat is de vaste sessie zelf).
+
+### 7.4 De oefening erbij
+
+In een lopende training kun je een oefening toevoegen (besluit `2026-12-01-oefening-erbij-in-sessie.md`): het voorschrift is 3 sets, hoogstens 3 toevoegingen, buiten de tijdsgrens en buiten het plafond per spier. Het is de keuze van de eigenaar op dat moment, dus het hoeft niet te blokkeren. Maar de rekening zegt wat het kan: 3 oefeningen van 3 sets voor dezelfde spier zijn 9 sets erbij, en bij elke spier die al 2 of meer krijgt in die sessie komt dat boven 10. Een melding bij het toevoegen ("Deze spier heeft al X sets in deze training") past bij "Het doel blijft het doel": informeren, niet weigeren. [Gok] voor de vorm van de melding.
+
+### 7.5 De lijst van scenario's buiten de grenzen
+
+Harde overschrijding per spier per sessie (boven 10, `sessionCap` zegt dat dit niet kan):
+- Het vaste sjabloon Benen A (zwaar): bil 11,5.
+- Samenvoegen van twee beendagen: bovenbeen en bil, tot 16 en 17,5 bij de vaste sessies Benen A en Benen B.
+- Samenvoegen van twee bovenlichaamdagen: lats 13 tot 14, borst 11, bovenrug 10,5 tot 11. In de matrix 158 van 2.982 plannen: bil, lats, bovenrug.
+- Bijvullen, de gegenereerde trainingen en elke variant van Forge slim: niet.
+
+Per spier per week te veel (boven 20):
+- Bil, 12 scenario's: Hypertrofie, 3 dagen, nadruk op de benen, 60, 75 en 90 minuten, zonder of met één lange loop. Bil 20,5 tot 21,5 tegen een doel van 15.
+
+Per spier per week te weinig (onder het kleinste van 4 en het doel), allemaal door de app gemeld als "meer past niet":
+- 30 minuten, bij alle doelen en 2, 3 en 4 dagen: 3 tot 10 doelspieren op 2 tot 3,75 sets. Bij 2 dagen en Hypertrofie: bovenbeen, hamstrings, kuit, borst, bovenrug, achterkant en zijkant schouder, biceps en triceps. Bij Maximale kracht en 2 dagen staat zijkant schouder zelfs op 0. Bij 5 dagen alleen zijkant schouder, borst, biceps of kuit.
+- 45 minuten: Lopen en bergen met 2 dagen (borst op 3, hamstrings 2,75, bovenbeen 3, triceps 3,5, 60 scenario's) en met 3 dagen (zijkant schouder 3,75); Maximale kracht met 2 dagen (hamstrings 2,75, bovenbeen 3, triceps 2,5) en 4 dagen (zijkant schouder 3); Hypertrofie met 3 dagen (zijkant schouder 3,75) en 4 dagen (3 scenario's); Algemene fitheid met 2 dagen (hamstrings 3,75, zijkant schouder 3,5) en 3 dagen (kuit 2,75 tot 3,75).
+- 60 minuten: Hypertrofie met 2 dagen (zijkant schouder 3,75) en met 4 dagen (3 scenario's).
+- 75 minuten: Hypertrofie met 2 dagen (zijkant schouder 3,75) en Algemene fitheid met 2 dagen (kuit 3,5 tot 3,75).
+- 90 minuten: geen.
+- Dit zijn vrijwel allemaal korte tekorten van 0,25 tot 0,5 sets onder het minimum; de ernstige gevallen (onder 3 sets) zitten bij 30 minuten en bij 45 minuten in Lopen en bergen met 2 dagen, Maximale kracht met 2 dagen en Algemene fitheid met 3 dagen (kuit).
+
+Te vol voor de tijd (boven 0,32 sets per minuut, ruim boven wat de instelling Sets per training zegt):
+- De meeste sessies per combinatie: Lopen en bergen met 3 dagen en 45 minuten (160 sessies), Lopen en bergen met 2 dagen en 75 minuten (120), Hypertrofie met 2 dagen en 75 minuten (88), Lopen en bergen met 3 dagen en 60 minuten (82), Algemene fitheid met 2 dagen en 75 minuten (80), Hypertrofie met 3 dagen en 60 minuten (79), Lopen en bergen met 4 dagen en 45 minuten (74), Maximale kracht met 2 dagen en 75 minuten (70).
+- Het hoogste: 29 sets bij 75 minuten en 33 sets bij 90 minuten, beide bij 2 dagen; bij 3 en 4 dagen 27 tot 29.
+
+De korte versie die niets kort (bug-klasse, geen grensoverschrijding):
+- Elke gegenereerde training: short heeft evenveel sets als full, terwijl de minuten naar 75 procent gaan.
+
+De minimumversie zonder oefeningen:
+- Lower licht in elk doel (383 tot 396 per doel), Upper in Hypertrofie (111), Full body in Lopen en bergen (87).
+
+Boven het zachte plafond van 8 per spier, zonder dat dit een overschrijding van de harde regel is: bil (vooral Lopen en bergen en Hypertrofie), borst, bovenbeen, hamstrings, lats, achterkant schouder, bovenrug en triceps. Bij 30 minuten nooit, bij 45 minuten in 319 scenario's en bij 60, 75 en 90 minuten in ruim 550 per lengte.
+
+Scheef over de sessies: achterkant schouder, bovenrug, hamstrings, biceps, kuit, lats, triceps, borst, zijkant schouder, bovenbeen, bil.
+
+Maximale kracht en meer dan 5 sets van dezelfde oefening per week: borstpers op het toestel (1.150 van 1.350 scenario's), beenpers (381), Roemeense deadlift (279), zijwaarts heffen (145).
+
+### 7.6 Waar het vandaan komt
+
+De uitkomsten hebben vier oorzaken, in de volgorde van gewicht:
+1. Het weekdoel per spier is vast, de tijd en het aantal dagen zijn dat niet. Met 2 of 3 dagen en 11 doelspieren moet elke sessie ongeveer 25 sets dragen om het doel te halen. De generator rekent niet terug "kan dit realistisch in deze tijd" en vult tot het budget van 8 minuten plus 3 en 2 minuten per set leeg is.
+2. De tijd wordt op twee manieren gerekend. De generator rekent 3 minuten per samengestelde set en 2 per isolatieset met 8 minuten vast. De instelling Sets per training rekent 16 sets per uur. Bij 75 minuten is dat 20 tegen een maximum van 29.
+3. Er staat een harde regel per spier per sessie in `fillByBudget` en `weekFromRules`, maar niet in `planMerge`. En de bil, die alleen halve sets krijgt, loopt zonder eigen plafond mee omhoog.
+4. De varianten short en minimum zijn gemaakt voor de oude sjablonen met extra oefeningen; de gegenereerde trainingen hebben die prioriteit niet, dus short is een nul-handeling en minimum is leeg als er geen samengestelde oefening is.
+
+## 8. Voorstel: een blijvende test over alle scenario's
+
+CLAUDE.md zegt dat een gevonden inconsistentie een invariant wordt. Dit is wat de test moet doen. Er is niets gebouwd; de coördinator beslist.
+
+Opzet: één testbestand in `src/engine`, bijvoorbeeld `setsInvarianten.test.ts`, dat de hele matrix van 7.2 doorloopt met de echte engine, in dezelfde volgorde en met dezelfde grenzen. Het draait in ongeveer 15 seconden; dat past in `npx vitest run` met een hogere time-out, of per doel in vier tests als dat sneller moet. De grenzen staan op één plek boven aan het bestand, met een verwijzing naar dit rapport. Twee soorten controle:
+
+Harde invarianten, altijd rood bij een overtreding. Deze gelden nu al voor de gegenereerde trainingen of horen te gelden:
+- Geen spier boven `sessionCap` per sessie, in elke uitkomst van `draftTemplates`, `exercisesForVariant`, `capSlots`, `fillByBudget` en `planTopUp`. Nu groen. Voor `planMerge` rood (158 plannen) en voor de vaste sessie Benen A rood (bil 11,5): de test laat zien wat er te repareren valt, en een bekende uitzondering staat dan met reden in een lijst.
+- Een tekort aan sets per week is nooit stil: elke doelspier onder het kleinste van 4 en zijn doel staat in `week.short`. Nu groen (0 stille tekorten in 5.400 scenario's); dit is de belangrijkste om vast te leggen.
+- Geen doelspier boven `groeiMax` (20) per week. Nu rood bij 12 scenario's.
+- De korte versie is korter: als `durationVariants.short` kleiner is dan `full`, dan heeft de short-sessie minder sets dan de volledige, of de test zegt waarom niet. Nu rood bij alle gegenereerde trainingen.
+- De minimumversie heeft minstens één oefening en minstens 2 sets. Nu rood bij 1.681 scenario's.
+- Elke training die de generator maakt past in de tijd volgens één tijdmodel (het model van de generator en de instelling Sets per training zijn dezelfde). Nu rood.
+
+Zachte invarianten, met een bovengrens op het aantal overtredingen ("ratchet"): de test telt het aantal scenario's per soort overtreding en breekt als dat aantal stijgt boven wat in een bestand naast de test staat. Zo kunnen de getallen alleen verbeteren en blijft de lijst van bekende uitzonderingen zichtbaar. Voor:
+- Spier boven het zachte plafond van 8 per sessie.
+- Oefening boven 4 sets (3 bij Maximale kracht) per sessie.
+- Scheve verdeling over sessies (verschil boven 4).
+- Sessies boven 0,32 sets per minuut (zolang het tijdmodel niet één is).
+- Maximale kracht: dezelfde oefening boven 5 sets per week.
+
+Aandachtspunten voor de coördinator:
+- De harde tests die nu rood zijn, zijn een eigen besluit: eerst repareren (en de invariant dan groen aan laten gaan), of de test aanzetten met een lijst van bekende uitzonderingen en per punt een backlogregel (I-nummer). Ik raad het tweede aan: de test staat dan meteen, en elke reparatie verkleint de lijst.
+- De grenzen zijn voorstellen uit hoofdstuk 6; een grens verandert alleen met een besluit. De test hoort ze uit één constante te lezen die later uit `muscleBudget.ts` en de tijdinstelling komt, niet twee keer te dupliceren.
+- De test dekt niet: logs, geleerde duur, eigen instellingen en een bergdoel. Dat kan later als aparte reeks scenario's.
+- Een tweede soort test is goedkoper en breekt eerder: één test per pad dat sets verandert (bijvullen, samenvoegen, korte versie, minimum, de oefening erbij) met een korte reeks vaste voorbeelden. De matrix is dan de brede vangst en de losse tests de uitleg.
+
 ## Wat het onderzoek zegt
 
 Meer sets per week geven meer groei, met afnemende meeropbrengst en zonder plateau tot ongeveer 40 sets; voor kracht vlakt het per oefening af rond 4 tot 5 sets per week (Pelland 2026, Schoenfeld 2017). Per sessie ligt het punt waarboven extra sets niet meer betrouwbaar helpen bij ongeveer 11 fractionele sets per spier voor groei (8,2 direct) en ongeveer 2 directe sets voor kracht; dit komt uit een preprint met weinig data boven 10 sets en is geen bovengrens (Remmert 2025). Bij gelijk volume doet frequentie er voor groei niet toe, voor kracht helpt een tweede sessie. Coaches zitten op 10 tot 20 harde sets per spier per week in twee of drie sessies; krachtsporters trainen een lift ongeveer twee keer per week en het minimum voor kracht is 3 tot 6 sets per lift per week.
@@ -175,6 +306,8 @@ De regels voor het volume per spier (sessie 10, minimum 4, groei 10, maximum 20,
 - Het wortelmodel en het "helft van de sets is 71 procent van de groei" zijn mijn rekensommen. Ze gelden gemiddeld voor korte proeven met jonge mannen, niet voor één persoon met loopbelasting.
 - De tijdgetallen (23 tot 24 sets in plaats van 28, 2 minuten per zware opwarming, 10 procent speling) zijn niet in de app of in een sportschool gemeten.
 - Of de lichte helpers (0,25) in `weightOf` iets bijdragen is niet getest; in de studies bestaan alleen 0, 0,5 en 1.
+- De proefrekening gebruikt het advies van elke instelling en geen logs. Mijn tijdgrens van 0,32 sets per minuut, het zachte plafond van 8 en de grens voor scheefheid (4) zijn voorstellen, geen regels van de app; een scenario kan dus "buiten de grenzen" vallen door een voorstel dat nog geen besluit is. De harde grenzen (10 per spier per sessie, 20 per week) zijn wel regels van de app.
+- Bijvullen en Samenvoegen zijn gerekend op een nagemaakte week van één gemiste en één ontvangende training, met een eenvoudige set van geplande rijen. De echte planning (logs, verplaatste sessies, loopdagen in dezelfde week) kan andere plannen geven.
 - Geen medisch advies. Bij pijn of klachten tijdens of na krachttraining: een arts of fysiotherapeut.
 
 ## Bronnen

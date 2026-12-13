@@ -4189,7 +4189,7 @@
     "forge",
     "planning"
    ],
-   "kern": "Sets per sessie per spier (zacht plafond 8, hard 10; preprint Remmert 2025 zelf gelezen: 11 fractioneel is geen bovengrens), sets per week, wat coaches en atleten doen (alleen enquêtes onder bodybuilders zijn gemeten) en een voorstel: gelijke verdeling over sessies, één tijdmodel, een bereik per spier en wat de planner doet als 45 tot 75 minuten niet volstaat.",
+   "kern": "Sets per sessie per spier (zacht plafond 8, hard 10; preprint Remmert 2025 zelf gelezen: 11 fractioneel is geen bovengrens), sets per week, wat coaches en atleten doen (alleen enquêtes onder bodybuilders zijn gemeten) een voorstel (gelijke verdeling over sessies, één tijdmodel, een bereik per spier, wat de planner doet bij te weinig tijd) en een proefrekening over alle gegenereerde en vaste sessies met de lijst buiten de grenzen en een voorstel voor een blijvende test.",
    "stand": "achtergrond"
   },
   "docs/beslissingen/2026-12-12-volumeprofiel-en-inkorten-op-rendement.md": {
