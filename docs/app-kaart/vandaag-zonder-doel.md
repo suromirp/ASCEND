@@ -37,7 +37,7 @@ Advies, gemist
 [knop: nog 2]
 Testloop van do 29 oktober gemist
 Binnen 9 dagen is er geen dag met 72 uur rust na een zware dag.
-[knop: Bekijk]
+[knop: Bekijk voorstel]
 
 --- kaart 7 ---
 [knop: 13 trainingen alleen hierBack-up]
