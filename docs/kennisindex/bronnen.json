@@ -4184,6 +4184,14 @@
    "kern": "Sets per spier per week voor groei en kracht (kern, extra, nauwelijks), een volumeprofiel, inkorten op rendement per set, opbouwen vanaf laag volume en gemiste sets inhalen binnen de week, met bron en zekerheid per claim.",
    "stand": "achtergrond"
   },
+  "docs/onderzoek/Sets per training en per week 2026-12-13.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Sets per sessie per spier (zacht plafond 8, hard 10; preprint Remmert 2025 zelf gelezen: 11 fractioneel is geen bovengrens), sets per week, wat coaches en atleten doen (alleen enquêtes onder bodybuilders zijn gemeten) en een voorstel: gelijke verdeling over sessies, één tijdmodel, een bereik per spier en wat de planner doet als 45 tot 75 minuten niet volstaat.",
+   "stand": "achtergrond"
+  },
   "docs/beslissingen/2026-12-12-volumeprofiel-en-inkorten-op-rendement.md": {
    "onderwerpen": [
     "forge"
