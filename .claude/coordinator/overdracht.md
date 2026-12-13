@@ -10,6 +10,8 @@ Beantwoord (13 dec, middag): vraag 1, voor nu alleen voor de eigenaar, maar hij 
 Volgende: antwoorden van de eigenaar vastleggen (besluit in docs/beslissingen), dan I-411 stap 1 (de 94 dingen die de app uit zichzelf toont beoordelen, alleen onderzoek, Fable of Sonnet), daarna kleine bundels. Inbox: I-403, I-404, I-405, I-406 tot I-411; I-396 en I-378 wachten op de eigenaar.
 Niet gecontroleerd op zijn telefoon: bundels 1 tot 6, Minder hoogtemeters met echte route, Bijvullen, Zelf zetten, Eigen gewicht en laden.
 
+Proefhelpers (13 dec, klaar): Scout: het profiel Het belangrijkste zet alleen ochtendkaart, weekterugblik-kaart, citaat en geluid uit; Week, Forge en Lopen veranderen niet, dus een proefweek ermee test weinig. Testpersoon (half, geen week gelogd, Forge-sets en lopen loggen niet gelukt): missie op trainingsdagen binnen twee seconden; onder de missie elke dag nog Je dag, Advies en planning, Back-up en een tip; dezelfde adviesmelding Doeltijd 10 km zeven dagen achter elkaar; profielrij heet na kiezen 'Kaarten, Het belangrijkste, aangepast' (oorzaak onbekend); Morgen-regel ontbreekt op vrijdag; 'Weeg je even voor je begint' onduidelijk of verplicht. Nog niet in de Inbox gezet.
+
 ## Vaste regels
 Wacht op eigenaar (niet zelf doen): I-182 (telefoon en kabel). APK-installatie testen.
 Hoofdchat geeft door (eigenaar 8 dec, CLAUDE.md): een bericht van de hoofdchat geldt als opdracht van de eigenaar voor volgorde, voorrang, wissel en zijn antwoorden; niet voor rechten, verwijderen, geschiedenis of werk buiten de backlog.
