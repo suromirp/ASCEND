@@ -10,7 +10,8 @@ import { useAppData } from './AppDataContext';
 
 export function useTrainingGuide(templateId: string): TrainingDayGuide | undefined {
   // Zonder doelen (een leeg toestel) is er geen tocht.
-  const { trainingGoals = [], goalMilestones = [] } = useAppData();
+  const { trainingGoals = [], goalMilestones = [], templates = [] } = useAppData();
+  const template = templates.find((t) => t.id === templateId);
   const trek = hasTrekGoal(trainingGoals, new Set(goalMilestones.map((m) => m.goalId)), todayISO());
-  return useMemo(() => guideForGoal(getTrainingGuide(templateId), trek), [templateId, trek]);
+  return useMemo(() => guideForGoal(getTrainingGuide(templateId, template), trek), [templateId, template, trek]);
 }
