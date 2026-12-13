@@ -196,6 +196,29 @@ describe('de laatste vrije dag van een week', () => {
     for (const id of ['heuvel', 'kort', 'rustig', 'benen']) expect(r.sessions.find((s) => s.id === id)).toEqual(trip.find((s) => s.id === id));
   });
 
+  // I-361: een krachttraining op een vakantiedag zoekt eerst een andere dag (ook naast een andere training als de dag
+  // tijd heeft); alleen als nergens plek is, gaat hij weg, gemeld in de reparatie, en raakt de weekcontrole niets anders.
+  it('een krachttraining op een vakantiedag gaat naar een dag met ruimte, of valt gemeld weg als die er niet is (I-361)', () => {
+    const leave = [{ id: 'v', kind: 'no_training' as const, startDate: addDays(MONDAY, 2), endDate: addDays(MONDAY, 2) }];
+    const full: PlannedSession[] = [
+      row('kort', 'tpl_easy_run', 0, { status: 'moved', lock: userLock }),
+      row('rustig', 'tpl_easy_run', 1, { status: 'moved', lock: userLock }),
+      row('boven-a', 'tpl_upper_a', 2),
+      row('benen', 'tpl_lower_a', 3, { status: 'moved', lock: userLock }),
+      row('boven-b', 'tpl_upper_b', 4, { status: 'moved', lock: userLock }),
+      row('zat', 'tpl_easy_run', 5, { status: 'moved', lock: userLock }),
+      row('lang', 'tpl_long_run', 6, { status: 'moved', lock: userLock }),
+    ];
+    // Met tijd op zondag past hij daar.
+    const placed = repairWeeks(input(full, { today: MONDAY, restDay: 1, leave, dailyTimeBudget }));
+    expect(placed.repairs.filter((x) => x.rule === 'LEAVE-OFF')).toEqual([expect.objectContaining({ sessionId: 'boven-a', to: addDays(MONDAY, 6) })]);
+    // Zonder tijd per dag en elke dag bezet is er geen dag: hij valt weg en de rest blijft zoals het was.
+    const gone = repairWeeks(input(full, { today: MONDAY, restDay: 1, leave }));
+    expect(gone.repairs.filter((x) => x.rule === 'LEAVE-OFF')).toEqual([expect.objectContaining({ sessionId: 'boven-a', removed: true })]);
+    expect(gone.sessions.map((s) => s.id).sort()).toEqual(full.filter((s) => s.id !== 'boven-a').map((s) => s.id).sort());
+    for (const s of gone.sessions) expect(s).toEqual(full.find((x) => x.id === s.id));
+  });
+
   it('met een vrije rustdag mag zaterdag gewoon', () => {
     const free = at({ sessions: list.filter((s) => s.id !== 'heuvel') });
     const r = repairWeeks(free);

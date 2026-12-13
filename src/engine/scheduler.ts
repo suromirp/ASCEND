@@ -270,6 +270,22 @@ export function tooCloseBeforeTest(heavyDate: string, testDate: string): boolean
   return gap >= 1 && gap < testRestDays;
 }
 
+// Een log van beenkracht zonder geplande training (bijvoorbeeld van MacroFactor): voor de afstand tussen zware
+// beendagen telt hij als een vaste rij op de dag van doen, die nooit verschuift. Alleen vlak om `date`, anders
+// kost het elke aanroep een heel logboek. Id met voorvoegsel, zodat niemand hem voor een geplande training aanziet.
+const LOOSE_LOG_PREFIX = 'looselog:';
+export const isLooseLogSession = (id: string): boolean => id.startsWith(LOOSE_LOG_PREFIX);
+function looseLegStrengthDays(logs: SessionLog[], templateMap: Map<string, SessionTemplate>, date: string): PlannedSession[] {
+  const out: PlannedSession[] = [];
+  for (const l of logs) {
+    if (l.plannedSessionId || l.type !== 'strength' || Math.abs(daysBetween(l.completedDate, date)) > 4) continue;
+    const t = templateMap.get(l.templateId);
+    if (!t || t.type !== 'strength' || !isLegHeavyTemplate(t)) continue;
+    out.push({ id: `${LOOSE_LOG_PREFIX}${l.id}`, templateId: l.templateId, scheduledDate: l.completedDate, weekStartDate: mondayOfWeek(l.completedDate), status: 'planned', order: 99, lock: { by: 'user', at: l.completedAt } } as PlannedSession);
+  }
+  return out;
+}
+
 // Every session that would clash, not just the first: moving one session
 // can land it between two others (production feedback: a cascade fixed one
 // clash and reported "opgelost" while a second one stayed).
@@ -277,10 +293,12 @@ export function findHeavyConflicts(
   sessionId: string,
   template: SessionTemplate,
   date: string,
-  sessions: PlannedSession[],
+  sessionsIn: PlannedSession[],
   templateMap: Map<string, SessionTemplate>,
   recentLogs: SessionLog[] = [],
 ): PlannedSession[] {
+  // Een losse beenkrachtlog (zonder geplande training) is ook gedaan werk voor de benen (I-361).
+  const sessions = [...sessionsIn, ...looseLegStrengthDays(recentLogs, templateMap, date)];
   const pairwise = sessions.filter((s) => {
     if (s.id === sessionId || s.status === 'skipped') return false;
     const other = templateMap.get(s.templateId);
@@ -621,7 +639,7 @@ export function proposeMove(
     return t ? sharedHeavyAxes(movedTemplate, t).map((axis) => HEAVY_AXIS_LABEL[axis]).join(' en ') : '';
   };
 
-  const history = conflicts.find((c) => c.scheduledDate < asOf || recentLogs.some((l) => l.plannedSessionId === c.id));
+  const history = conflicts.find((c) => c.scheduledDate < asOf || isLooseLogSession(c.id) || recentLogs.some((l) => l.plannedSessionId === c.id));
   if (history) {
     // "Al geweest" alleen als de dag voorbij is; een training van vandaag of later die al gelogd is, heb je gedaan
     // (Lookout, 16 november: de Lange duurloop van zondag moest nog komen).
