@@ -1,6 +1,6 @@
 // ASCEND: stap 4, waar je de nadruk legt. Drie keuzes per groep (Onderhouden, Normaal, Meer) en een paar plekken voor
 // Meer. De rekenregel zegt wat past: een keuze die niet past staat uit, met de reden erbij (engine/krachtblokWizard.ts).
-// Verder is hier nooit uit: het scherm laat geen keuze toe die niet past. Geen punten, geen budget in sets.
+// Volgende is hier nooit uit: het scherm laat geen keuze toe die niet past. Geen punten, geen budget in sets.
 import { useNavigate } from 'react-router-dom';
 import { levelPartsFactLine, partRowsIfOn } from '../../engine/levelParts';
 import { useAppData } from '../../state/AppDataContext';

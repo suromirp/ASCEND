@@ -46,7 +46,7 @@ export function RaceDayRow({ view, onOpen }: { view: RaceDayView; onOpen: () => 
       <span className="shrink-0" style={{ color: 'var(--color-ink-dim)' }}><Icon name="lopen" size={22} /></span>
       <span className="min-w-0 flex-1">
         <Eyebrow as="span">{view.row.eyebrow}</Eyebrow>
-        <span className="mt-0.5 block truncate font-display text-base" style={{ color: 'var(--color-ink)' }}>{view.row.title}</span>
+        <span className="mt-0.5 block break-words font-display text-base" style={{ color: 'var(--color-ink)' }}>{view.row.title}</span>
         <span className="block text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{view.row.line}</span>
       </span>
       <span className="shrink-0" style={{ color: 'var(--color-ink-dim)' }}><Icon name="verder" size={18} /></span>

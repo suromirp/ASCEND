@@ -19,4 +19,4 @@ Je niveau: Gevorderd.
 [knop: Sterk voor de bergBenen, kuiten en romp voorop, de rest op peil. Past naast veel lopen]
 [knop: Algemene fitheidAlles een beetje, korte trainingen voor het hele lichaam]
 Wil je allebei? Kies Hypertrofie. De zware grote oefeningen zitten er al in.
-[knop: Verder]
+[knop: Volgende]
