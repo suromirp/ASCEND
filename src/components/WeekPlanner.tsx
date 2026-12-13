@@ -1,6 +1,8 @@
 import { REST_ROW_QUIET, type WeekPlan } from '../engine/dayPlan';
 import { mergeNoteFor } from '../engine/mergeProposal';
-import { useMergedGuests } from './useMergedGuests';
+import { topUpNoteFor } from '../engine/topUpProposal';
+import { useMergedGuests, useToppedUp } from './useMergedGuests';
+import { topUpLapsedFor } from '../engine/sessionMerge';
 import { restRowText } from '../engine/restRow';
 import { useSessionRoutes } from '../state/useSessionRoutes';
 import { routeOfSession, sessionRouteLine } from '../engine/sessionRoute';
@@ -386,6 +388,9 @@ export function WeekPlanner({
   const { statusOf } = useWatchStatuses();
   const { settings, plannedSessions, openDraftId } = useAppData();
   const merged = useMergedGuests();
+  const toppedUp = useToppedUp();
+  // Bijvullen (I-387): de ene vervaltoets (engine/sessionMerge.ts#topUpLapsedFor) voor de regel op de ontvanger.
+  const topUpLapsed = topUpLapsedFor(plannedSessions, loggedIds, today);
   const caughtUp = useMemo(() => caughtUpMap(plannedSessions), [plannedSessions]);
   const dropped = useMemo(() => droppedCatchUps(plannedSessions), [plannedSessions]);
   const sessionRoutes = useSessionRoutes();
@@ -418,10 +423,12 @@ export function WeekPlanner({
     const pastStatus = deriveSessionStatus(s, logs, false, { leave, templates, illness: settings.illnessEpisodes, races, openDraft: openDraftId, programStart: program?.startDate, merged }).status;
     const lapsedDay = pastStatus === 'away' || pastStatus === 'open' || pastStatus === 'before' || pastStatus === 'merged';
     const catchable = eligibility && !eligibility.ok && eligibility.reason === 'history' && !lapsedDay && days.some((d) => d >= today)
-      && catchUpEligibility(s, template, { logged: loggedIds.has(s.id), today, caughtUp: caughtUp.has(s.id), pause: { leave, templates, illness: settings.illnessEpisodes, races, programStart: program?.startDate, merged } }).ok;
+      && catchUpEligibility(s, template, { logged: loggedIds.has(s.id), today, caughtUp: caughtUp.has(s.id), pause: { leave, templates, illness: settings.illnessEpisodes, races, programStart: program?.startDate, merged, toppedUp } }).ok;
     const ingehaald = caughtUp.get(s.id);
     // Samenvoegen (I-382): op de gast waar hij in opging, op de gastheer welke lifts hij meeneemt.
-    const catchNote = catchUpNoteFor(s) ?? (ingehaald && s.status === 'skipped' ? caughtUpNoteFor(ingehaald) : undefined) ?? mergeNoteFor(s, plannedSessions, merged, (id) => templateById.get(id)?.name);
+    const catchNote = catchUpNoteFor(s) ?? (ingehaald && s.status === 'skipped' ? caughtUpNoteFor(ingehaald) : undefined) ?? mergeNoteFor(s, plannedSessions, merged, (id) => templateById.get(id)?.name)
+      // Bijvullen (I-387): hoeveel sets de ontvangende training erbij kreeg.
+      ?? topUpNoteFor(s, topUpLapsed);
     return (
       <SessionRow
         key={s.id}

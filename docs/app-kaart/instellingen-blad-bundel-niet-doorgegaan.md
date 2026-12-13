@@ -20,3 +20,11 @@ Gemiste training op je rustdag
 [knop: Uitleg: Gemiste training op je rustdag]
 [knop: Gemiste training samenvoegen]
 Gemiste training samenvoegen
+[knop: Gemiste sets bijvullen]
+Gemiste sets bijvullen
+[knop: Hoogstens erbij, 20 procent]
+Hoogstens erbij
+20 procent
+[knop: Boven je kern, De helft]
+Boven je kern
+De helft

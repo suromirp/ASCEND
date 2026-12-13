@@ -42,6 +42,7 @@ const TRIGGER_LABEL: Record<EngineEvent, string> = {
   reentry_planned: 'Rustiger instap',
   place_longer: 'Langer voor de rit',
   sessions_merged: 'Samengevoegd',
+  sets_topped_up: 'Bijgevuld',
 };
 
 export interface ChangeLogEntry {

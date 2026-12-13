@@ -31,6 +31,7 @@ import { resolveLeaveBackfill } from '../../../engine/leave';
 import { resolveHolidayCountry, resolveHolidayOffers } from '../../../engine/publicHolidays';
 import { HolidayStatus } from './HolidayStatus';
 import { parseSessionCap } from '../../../engine/sessionCap';
+import { resolveStrengthSettings, type StrengthSettings } from '../../../engine/strengthSettings';
 
 const WEEKDAYS_NL = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag'];
 
@@ -38,6 +39,10 @@ const WEEKDAYS_NL = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag'];
 // een voorstel met Akkoord of een melding met ongedaan maken (usePlanSettingChange).
 export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
   const { settings, updateSettings, goalEngineConfig, refresh, planRestDay, applyRestDay, planPreviewPass, showFailure } = useAppData();
+  // Bijvullen (I-387): een voorkeur in het krachtmodel, zoals Samenvoegen. Mislukt het, dan zegt een melding dat.
+  const saveTopUp = (patch: Pick<StrengthSettings, 'topUpMissed' | 'topUpExtra' | 'topUpAbove'>) => {
+    writeStrengthPatch(patch).then(() => updateSettings({}), () => { showFailure('Niet opgeslagen.', 'Bijvullen staat nog zoals het stond.'); return updateSettings({}); }).catch(() => undefined);
+  };
   const [restPlan, setRestPlan] = useState<RestDayPlan | null>(null);
   const [restNote, setRestNote] = useState<string | null>(null);
   const plan = usePlanSettingChange();
@@ -127,6 +132,9 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
           <SummaryRow id="log-koppelen" title="Log op een andere dag koppelen" facts={facts} onChange={(on) => void updateSettings({ missedLink: on })} />
           <SummaryRow id="instap-rustdag" title="Gemiste training op je rustdag" facts={facts} onChange={(on) => void updateSettings({ reentryCatchUp: on })} />
           <SummaryRow id="samenvoegen" title="Gemiste training samenvoegen" facts={facts} onChange={(on) => { writeStrengthPatch({ mergeMissed: on }).then(() => updateSettings({}), () => { showFailure('Niet opgeslagen.', 'Samenvoegen staat nog zoals het stond.'); return updateSettings({}); }).catch(() => undefined); }} />
+          <SummaryRow id="bijvullen" title="Gemiste sets bijvullen" facts={facts} onChange={(on) => saveTopUp({ topUpMissed: on })} />
+          {rowShown('bijvullen-extra', facts) && <SummaryRow id="bijvullen-extra" title="Hoogstens erbij" facts={facts} onClick={() => setInner('bijvullen-extra')} />}
+          {rowShown('bijvullen-boven', facts) && <SummaryRow id="bijvullen-boven" title="Boven je kern" facts={facts} onClick={() => setInner('bijvullen-boven')} />}
         </BundleSheet>
       )}
       {sheet === 'bundel-slepen' && (
@@ -153,6 +161,12 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
       )}
       {inner === 'niet-doorgegaan' && (
         <ChoiceFromDef def={CHOICES.nietDoorgegaan} value={missed.choice} onPick={(v) => void updateSettings({ missedTraining: v })} onClose={closeInner} />
+      )}
+      {inner === 'bijvullen-extra' && (
+        <ChoiceFromDef def={CHOICES.bijvullenExtra} value={resolveStrengthSettings(settings.strengthModel).topUpExtra} onPick={(v) => saveTopUp({ topUpExtra: v })} onClose={closeInner} />
+      )}
+      {inner === 'bijvullen-boven' && (
+        <ChoiceFromDef def={CHOICES.bijvullenBoven} value={resolveStrengthSettings(settings.strengthModel).topUpAbove} onPick={(v) => saveTopUp({ topUpAbove: v })} onClose={closeInner} />
       )}
       {inner === 'niet-doorgegaan-dagen' && (
         <ChoiceFromDef def={CHOICES.nietDoorgegaanDagen} value={missed.days} onPick={(v) => void updateSettings({ missedTrainingDays: v })} onClose={closeInner} />

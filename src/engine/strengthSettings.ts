@@ -82,6 +82,15 @@ export type ForgeTrimOrder = 'rendement' | 'vulgraad';
 export type MergeCap = 'grens' | 75 | 90;
 export const MERGE_CAPS: readonly MergeCap[] = ['grens', 75, 90];
 export const MERGE_CAP_ADVICE: MergeCap = 'grens';
+// Bijvullen (I-387, engine/forgeShortfall.ts): hoogstens zoveel procent extra sets op de ontvangende training, en welk
+// deel van het tekort boven je kern terugkomt (onder de kern komt altijd alles terug).
+export type TopUpExtra = 10 | 20 | 30;
+export const TOP_UP_EXTRAS: readonly TopUpExtra[] = [10, 20, 30];
+export const TOP_UP_EXTRA_ADVICE: TopUpExtra = 20;
+export type TopUpAbove = 'niets' | 'helft' | 'alles';
+export const TOP_UP_ABOVES: readonly TopUpAbove[] = ['niets', 'helft', 'alles'];
+export const TOP_UP_ABOVE_ADVICE: TopUpAbove = 'helft';
+export const TOP_UP_ABOVE_SHARE: Record<TopUpAbove, number> = { niets: 0, helft: 0.5, alles: 1 };
 // Het plan van één strategie (docs/visie forge zonder vast schema): nu alleen de focus, met de dag van kiezen.
 // `levels` (Krachtblok-wizard, ontwerp 6.2): per groep onderhouden, normaal of meer; een groep die ontbreekt is
 // normaal. `muscles` blijft en is dan de vereniging van de spieren van de groepen op meer. Een blok zonder `levels`
@@ -415,6 +424,13 @@ export interface StrengthSettings {
   mergeMissed?: boolean;
   // Hoogstens bij samenvoegen. Absent = je tijdsgrens.
   mergeCap?: MergeCap;
+  // "Gemiste sets bijvullen" (I-387, docs/beslissingen/2026-12-12-bijvullen.md): sets van een gemiste krachttraining
+  // als voorstel met Akkoord in een latere training van dezelfde week. Absent = on. Plant nooit zelf.
+  topUpMissed?: boolean;
+  // Hoogstens zoveel procent extra sets bij bijvullen. Absent = 20.
+  topUpExtra?: TopUpExtra;
+  // Welk deel van het tekort boven je kern terugkomt. Absent = de helft.
+  topUpAbove?: TopUpAbove;
   // "Ijkset" (docs/beslissingen/2026-11-09-ijkset.md): eens per vier weken een kaart in Forge die een set voorstelt bij
   // één hoofdoefening, zo ver als netjes gaat. Absent = on. Pas na Akkoord komt er een set bij.
   calibration?: boolean;
@@ -608,6 +624,9 @@ export interface ResolvedStrengthSettings {
   stepProposal: boolean;
   mergeMissed: boolean;
   mergeCap: MergeCap;
+  topUpMissed: boolean;
+  topUpExtra: TopUpExtra;
+  topUpAbove: TopUpAbove;
   calibration: boolean;
   calibrationMode: CalibrationMode;
   warmupTimer: WarmupTimer;
@@ -1109,6 +1128,11 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   if (typeof raw.mergeMissed === 'boolean') out.mergeMissed = raw.mergeMissed;
   const mergeCap = MERGE_CAPS.find((v) => v === raw.mergeCap);
   if (mergeCap !== undefined) out.mergeCap = mergeCap;
+  if (typeof raw.topUpMissed === 'boolean') out.topUpMissed = raw.topUpMissed;
+  const topUpExtra = TOP_UP_EXTRAS.find((v) => v === raw.topUpExtra);
+  if (topUpExtra !== undefined) out.topUpExtra = topUpExtra;
+  const topUpAbove = TOP_UP_ABOVES.find((v) => v === raw.topUpAbove);
+  if (topUpAbove !== undefined) out.topUpAbove = topUpAbove;
   if (typeof raw.calibration === 'boolean') out.calibration = raw.calibration;
   const calibrationMode = CALIBRATION_MODES.find((v) => v === raw.calibrationMode);
   if (calibrationMode) out.calibrationMode = calibrationMode;
@@ -1246,6 +1270,9 @@ export function resolveStrengthSettings(raw: StrengthSettings | undefined | null
     stepProposal: s.stepProposal ?? true,
     mergeMissed: s.mergeMissed ?? true,
     mergeCap: s.mergeCap ?? MERGE_CAP_ADVICE,
+    topUpMissed: s.topUpMissed ?? true,
+    topUpExtra: s.topUpExtra ?? TOP_UP_EXTRA_ADVICE,
+    topUpAbove: s.topUpAbove ?? TOP_UP_ABOVE_ADVICE,
     calibration: (s.calibrationMode ?? (s.calibration === false ? 'uit' : 'vragen')) !== 'uit',
     calibrationMode: s.calibrationMode ?? (s.calibration === false ? 'uit' : 'vragen'),
     warmupTimer: s.warmupTimer ?? 'zelf',
@@ -1375,6 +1402,10 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
   // Samenvoegen voorstellen en de grens ervan raken alleen een voorstel; pas Akkoord zet iets op een rij.
   delete copy.mergeMissed;
   delete copy.mergeCap;
+  // Bijvullen voorstellen en de grenzen ervan raken alleen een voorstel; pas Akkoord zet iets op een rij.
+  delete copy.topUpMissed;
+  delete copy.topUpExtra;
+  delete copy.topUpAbove;
   // Opwarmset later dempen verandert geen gewicht en geen telling, alleen hoe de set eruitziet.
   delete copy.warmupMuted;
   // De warming-up (timer, gereedschap, keuzes) raakt geen gewicht en geen telling.

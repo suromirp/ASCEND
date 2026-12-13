@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useAppData } from '../state/AppDataContext';
-import { mergedGuestIds } from '../engine/sessionMerge';
+import { mergedGuestIds, toppedUpIds } from '../engine/sessionMerge';
 import { todayISO } from '../utils/dates';
 
 // De samengevoegde gasten van nu (I-382, engine/sessionMerge.ts#mergedGuestIds), één keer per verandering van de
@@ -13,4 +13,11 @@ export function useMergedGuests(): ReadonlySet<string> {
     () => mergedGuestIds(plannedSessions, new Set(sessionLogs.map((l) => l.plannedSessionId)), today, openDraftId),
     [plannedSessions, sessionLogs, today, openDraftId],
   );
+}
+
+// De gemiste rijen waarvan de sets bijgevuld zijn (I-387): voor `PauseContext.toppedUp`, zodat Inhalen ze weigert.
+export function useToppedUp(): ReadonlySet<string> {
+  const { plannedSessions, sessionLogs } = useAppData();
+  const today = todayISO();
+  return useMemo(() => toppedUpIds(plannedSessions, new Set(sessionLogs.map((l) => l.plannedSessionId)), today), [plannedSessions, sessionLogs, today]);
 }

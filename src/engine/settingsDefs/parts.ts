@@ -48,6 +48,7 @@ export const B = {
   ascendHr: { ok: (s) => resolveWatchHrMode({ mode: s.watchHeartRate }) !== 'intervals', reason: 'Zichtbaar zodra de hartslag van ASCEND naar je horloge gaat', parent: 'horloge-hartslag' },
   holidays: { ok: (s) => s.publicHolidayOffers !== false, reason: 'Zichtbaar zodra Feestdagen voorstellen aan staat', parent: 'feestdagen' },
   dragWeek: { ok: (s) => s.dragWeek !== false, reason: 'Zichtbaar zodra Trainingen slepen in Week aan staat', parent: 'slepen-week' },
+  topUpOn: { ok: (s) => strength(s).topUpMissed, reason: 'Zichtbaar zodra Gemiste sets bijvullen aan staat', parent: 'bijvullen' },
   missedOn: { ok: (s) => s.missedTraining !== 'off', reason: 'Zichtbaar zodra Training die niet doorging niet op Uit staat', parent: 'niet-doorgegaan' },
   goal: { ok: (_s, c) => c.goal, reason: 'Zichtbaar zodra je een hoofddoel hebt', parent: 'doelen' },
   noGoal: { ok: (_s, c) => c.noGoal, reason: 'Zichtbaar zodra je geen doel hebt', parent: 'doelen' },

@@ -149,7 +149,9 @@ export type EngineEvent =
   // Een training langer gemaakt zodat de rit naar echte heuvels loont (engine/longerForDrive.ts, I-185). Additive.
   | 'place_longer'
   // Een gemiste krachttraining samengevoegd met een andere van dezelfde week (I-382, engine/mergeProposal.ts).
-  | 'sessions_merged';
+  | 'sessions_merged'
+  // Sets van een gemiste krachttraining bijgevuld in een latere van dezelfde week (I-387, engine/topUpProposal.ts).
+  | 'sets_topped_up';
 
 export interface PlanChangeAlternative {
   label: string;

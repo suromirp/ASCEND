@@ -1,7 +1,7 @@
 // Regels voor gemiste trainingen en rustdagen: inhalen, ruilen, terugtrekken
 // en een extra training.
 
-import { mergedGuestIds } from './sessionMerge';
+import { mergedGuestIds, toppedUpIds } from './sessionMerge';
 import { keyPhrase, weekKeySession } from './keySession';
 
 import type { PlannedSession, SessionTemplate } from '../models/training';
@@ -49,6 +49,8 @@ export function missedAdvice(inputs: AdviceInputs, templateById: Map<string, Ses
   const races = raceDatesOf(inputs.plannedSessions, templateById);
   const loggedIds = new Set(inputs.logs.map((l) => l.plannedSessionId));
   const merged = mergedGuestIds(inputs.plannedSessions, loggedIds, inputs.asOf, inputs.openDraft);
+  // Bijgevuld in een latere training van de week (I-387): niet ook nog inhalen.
+  const toppedUp = toppedUpIds(inputs.plannedSessions, loggedIds, inputs.asOf);
   // First link, then catch up: a training a loose log may belong to gets the link proposal on Vandaag
   // (engine/missedTraining.ts), not a catch-up of something that was perhaps done.
   const linkable = inputs.missedLink?.on === false ? new Set<string>() : new Set(linkCandidates({ plannedSessions: inputs.plannedSessions, logs: inputs.logs, templates: inputs.templates, today: inputs.asOf, declined: inputs.missedLink?.declined, places: inputs.missedLink?.places }).keys());
@@ -66,7 +68,9 @@ export function missedAdvice(inputs: AdviceInputs, templateById: Map<string, Ses
       // Een training die nog loopt (een concept in Forge) is niet gemist (engine/sessionStatus.ts#isDraftOpen).
       && !isDraftOpen(s, inputs.openDraft, inputs.asOf)
       // Een samengevoegde gast haal je niet in: hij ging al mee in een andere training (I-382, engine/sessionMerge.ts).
-      && !merged.has(s.id),
+      && !merged.has(s.id)
+      // Bijgevuld in een latere training (I-387): de sets komen al terug, dus geen ruis "gemist, vervalt".
+      && !toppedUp.has(s.id),
   );
   // One advice for everything missed, not one each (production feedback:
   // a stack of "gemist" cards). Only a key session (engine/keySession.ts:

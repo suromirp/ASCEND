@@ -54,9 +54,12 @@ describe('forgeSlotsFor met de rij', () => {
     expect(plannedThisWeek({ ...args, planned: [{ ...mergedGuest, status: 'skipped' as const }, host] })).toEqual(plannedThisWeek({ ...args, planned: [guest, plainHost] }));
   });
 
-  it('bijvullen (topup) is nog niet gebouwd: de gewone lijst', () => {
+  it('bijvullen (topup, I-387): een set erbij op het slot; met een log op de gemiste training de gewone lijst', () => {
     const topup: ForgeAdd = { kind: 'topup', proposalId: 'p', at: 'x', from: ['ua'], add: [{ slot: 'ex8', plus: 1 }] };
-    expect(forgeSlotsFor(lower, undefined, host.scheduledDate, { row: { forgeAdd: topup }, templateOf })).toEqual(forgeSlotsFor(lower, undefined, host.scheduledDate));
+    const own = forgeSlotsFor(lower, undefined, host.scheduledDate);
+    const got = forgeSlotsFor(lower, undefined, host.scheduledDate, { row: { forgeAdd: topup }, templateOf });
+    expect(got.find((s) => s.id === 'ex8')!.sets).toBe(own.find((s) => s.id === 'ex8')!.sets + 1);
+    expect(forgeSlotsFor(lower, undefined, host.scheduledDate, { row: { forgeAdd: topup }, templateOf, topUpLapsed: (id) => id === 'ua' })).toEqual(own);
   });
 
   it('een slot dat niet meer bestaat valt weg; blijft er niets van de gast over, dan de gewone lijst', () => {
@@ -100,7 +103,7 @@ describe('de aanroepers tellen hetzelfde', () => {
 
   // Elke aanroeper van forgeSlotsFor geeft de rij mee of staat hier met reden: een nieuwe aanroeper zonder keuze faalt.
   it('scan: elke aanroeper van forgeSlotsFor kiest', () => {
-    const ROW = ['src/engine/forgeShown.ts', 'src/engine/budgetShadow.ts#plannedThisWeek', 'src/components/forge/useMuscleWeek.ts'];
+    const ROW = ['src/engine/forgeShown.ts', 'src/engine/budgetShadow.ts#plannedThisWeek', 'src/components/forge/useMuscleWeek.ts', 'src/engine/forgeShortfall.ts#dayValue'];
     const NEUTRAL: Record<string, string> = {
       // Per sjabloon, niet per rij: het voorstel voor een ladderstap, Spieren voor de berg en een oefening erbij kijken
       // naar wat het sjabloon elke week geeft, niet naar één samengevoegde dag.
@@ -123,7 +126,8 @@ describe('de aanroepers tellen hetzelfde', () => {
     expect(readFileSync('src/engine/forgeShown.ts', 'utf8')).toMatch(/forgeSlotsFor\([^;]*rowOf\(a\)/);
     expect(readFileSync('src/engine/budgetShadow.ts', 'utf8')).toMatch(/forgeSlotsFor\([^;]*row: s, templateOf/);
     expect(readFileSync('src/components/forge/useMuscleWeek.ts', 'utf8')).toMatch(/forgeSlotsFor\([^;]*row: s, templateOf/);
-    expect(ROW).toHaveLength(3);
+    expect(readFileSync('src/engine/forgeShortfall.ts', 'utf8')).toMatch(/forgeSlotsFor\([^;]*row: s, templateOf/);
+    expect(ROW).toHaveLength(4);
     const users = Object.entries(SOURCES).filter(([f, src]) => src.includes('forgeSlotsFor(') && !/\.test\./.test(f) && f !== '/src/engine/forgeSlots.ts').map(([f]) => f.slice(1));
     const known = new Set([...ROW, ...Object.keys(NEUTRAL)].map((k) => k.split('#')[0]));
     expect(users.filter((f) => !known.has(f))).toEqual([]);

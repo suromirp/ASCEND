@@ -5,7 +5,8 @@
 // spier toont het altijd.
 //
 // A3: slim kort alleen in binnen de grens die je zelf koos (Hoogstens per krachttraining of de korte versie), voor
-// deze sessie. Het verandert nooit de planning over dagen heen; dat komt later en dan alleen via een voorstel.
+// deze sessie. Het verandert nooit de planning over dagen heen; dat doet alleen een voorstel met Akkoord: samenvoegen
+// (engine/mergeSessions.ts) en bijvullen (engine/forgeShortfall.ts, I-387).
 // Puur: geen React, geen opslag.
 
 import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
