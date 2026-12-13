@@ -67,6 +67,14 @@ export { migrateSessionRoutes, readSessionRoute, readSessionRouteList } from './
 // migrateLegAnswers and migrateLegFactorLog drop a damaged row (counted as skipped) and never throw.
 export { migrateLegAnswers, migrateLegFactorLog, MAX_LEG_ANSWERS, MAX_LEG_FACTOR_LOG } from './migrationsLegIndex';
 
+// Het verloop van drempel en maximum (2026-12-13, I-423, docs/onderzoek/Hartslagankers en hoe ze automatisch kloppen.md):
+// de optionele lijst `heartRateHistory` en de instelling `anchorLines` in de instellingen, alleen toevoegen, optioneel en
+// additief, dus het schemanummer blijft; een oudere back-up importeert zoals eerst, zonder verloop (het getal heeft dan
+// geen herkomst en de regel zegt dat). De antwoorden op Zones bijwerken (`zoneAnswers`) lezen als eerste regels mee,
+// zonder kopie (engine/heartAnchors.ts#anchorHistory). migrateHeartRateHistory laat een kapotte regel vallen en telt hem;
+// migrateHeartRateValues toetst de getallen in `heartRate` op de grenzen van engine/inputLimits.ts en laat wat niet past
+// vallen. Nooit een fout.
+
 // Schema 7 (Doel afsluiten, 2026-12-03, docs/ontwerp/Doel afsluiten 2026-12-03.md): TrainingGoal.closing, de uitslag,
 // het herstel en wat na het doel komt. Een optioneel veld: de stap valideert om te tonen, nooit om op te schonen
 // (docs/werkbriefjes/doelen.md). migrateTrainingGoal laat de ruwe waarde staan; elke lezer gaat door
@@ -96,6 +104,7 @@ export { migrateSportHandling, migrateSportCounting, migrateLogCountedSport, mig
 // Een voorstel na een zware sport (I-23 punt 10): `sportRestOffers` en `sportRestKeep` in de instellingen, optioneel en
 // additief, dus het schemanummer blijft; een oudere back-up importeert zoals eerst.
 export { migrateSportRestOffers, migrateSportRestKeep } from './migrationsSports';
+export { migrateHeartRateHistory, migrateHeartRateValues } from './migrationsHeartAnchors';
 export { migrateActivityDetail, migrateLogDetail, migrateLogRunDetail, migrateActivityStreams, migrateSessionTrim, migrateLogTrim, migrateSourceSync, migrateLogSourceSync, migrateLogZone2Pieces, migrateLogHrTime, migrateLogHeightCheck } from './migrationsLogDetail';
 export { readGoalDetails, readGoalKind, readGoalPriority, priorityFromPlanRole, routePlanUsesTent, migrateTrainingGoal, readAcceptedConflicts, migrateTrainingGoals } from './migrationsGoals';
 export type { GoalKindContext } from './migrationsGoals';

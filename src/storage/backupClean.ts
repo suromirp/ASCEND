@@ -16,7 +16,7 @@ import { cleanMorningNotice } from '../engine/morningNotice';
 import { cleanWeekNoticeTime } from '../engine/deviceNotices';
 import { cleanEveningTime } from '../engine/eveningBefore';
 import { BREAKIN_KM_OPTIONS } from '../engine/bootBreakIn';
-import { cleanNavigationSettings, migrateCardsAboveMission, migrateDirection, migrateWaveSettings, migrateStartChoices, migrateCalmStart, migrateSessionCap, migrateSportHandling, migrateSportCounting, migrateKindAmount, migrateCustomSports, migrateExternalOneRm, migrateInfluences, migrateLeavePeriods, migrateLegEaseDays, migrateTestJudgments, migrateZoneAnswers, migrateStrapWorn, migrateShortTestSeries, migrateFirstSheet, migrateWeeklyHealthCheck, migrateNightJudgments, migrateSweatEntries, migrateSweatPre, migrateSportRestOffers, migrateSportRestKeep, migrateWeightEntries, readWeekShape, migrateDataSettings, migrateAutoBackupSettings, migrateHolidaySettings, migrateLegAnswers, migrateLegFactorLog, migrateLongerForDrive, migrateOldRunsMonths } from './migrations';
+import { cleanNavigationSettings, migrateCardsAboveMission, migrateDirection, migrateWaveSettings, migrateStartChoices, migrateCalmStart, migrateSessionCap, migrateSportHandling, migrateSportCounting, migrateKindAmount, migrateCustomSports, migrateExternalOneRm, migrateInfluences, migrateLeavePeriods, migrateLegEaseDays, migrateTestJudgments, migrateZoneAnswers, migrateStrapWorn, migrateShortTestSeries, migrateFirstSheet, migrateWeeklyHealthCheck, migrateNightJudgments, migrateSweatEntries, migrateSweatPre, migrateSportRestOffers, migrateSportRestKeep, migrateWeightEntries, readWeekShape, migrateDataSettings, migrateAutoBackupSettings, migrateHolidaySettings, migrateLegAnswers, migrateLegFactorLog, migrateLongerForDrive, migrateOldRunsMonths, migrateHeartRateHistory, migrateHeartRateValues } from './migrations';
 import { normalizeJourneyState } from '../engine/journey';
 import { normalizePackList } from '../engine/packList';
 import { validCatchUp } from '../engine/catchUp';
@@ -156,6 +156,24 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
     if (zones.list === undefined) delete s.zoneAnswers;
     else s.zoneAnswers = zones.list;
     skipped.n += zones.skipped;
+  }
+  // Het verloop van drempel en maximum, regel voor regel, en de getallen zelf op de grenzen (I-423,
+  // storage/migrationsHeartAnchors.ts). Een kapotte regel of een getal buiten de grenzen valt weg en telt.
+  if ('heartRateHistory' in s) {
+    const history = migrateHeartRateHistory(s.heartRateHistory);
+    if (history.list === undefined) delete s.heartRateHistory;
+    else s.heartRateHistory = history.list;
+    skipped.n += history.skipped;
+  }
+  if ('anchorLines' in s && typeof s.anchorLines !== 'boolean') {
+    delete s.anchorLines;
+    skipped.n++;
+  }
+  if ('heartRate' in s) {
+    const values = migrateHeartRateValues(s.heartRate);
+    if (values.value === undefined) delete s.heartRate;
+    else s.heartRate = values.value;
+    skipped.n += values.skipped;
   }
   // "Ik had hem wel om" per test (storage/migrationsLogs.ts#migrateStrapWorn).
   if ('strapWorn' in s) {

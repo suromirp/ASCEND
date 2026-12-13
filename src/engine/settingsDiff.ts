@@ -344,6 +344,7 @@ const RULES: AdviceRule[] = [
     value: (s) => choiceShort('oordeelMarge', resolveEasyJudge(s).marginBpm),
     reset: () => ({ easyJudgeMargin: undefined }),
   },
+  flag('hartslag-herkomst', 'anchorLines'),
   flag('oordeel-zwaarte', 'easyJudgeFeel'),
   flag('oordeel-drift', 'easyJudgeDrift'),
 

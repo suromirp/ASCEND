@@ -269,6 +269,15 @@ export const LICHAAM_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Van je horloge', text: 'Harder dan rustig en Harder dan gepland houden hun eigen grens: 5 slagen boven zone 2 op je gemiddelde hartslag.' },
     ],
   },
+  'hartslag-herkomst': {
+    title: 'Getallen en herkomst tonen',
+    lead: 'Een getal dat je zones stuurt hoort te zeggen waar het vandaan komt en hoe oud het is.',
+    points: [
+      { head: 'Aan', text: 'standaard. Onder je drempel en je maximum staat één regel met de bron en de leeftijd, en een knop om terug te gaan naar het getal van daarvoor.' },
+      { head: 'Uit', text: 'de regel en de knop verdwijnen. Het verloop wordt gewoon bewaard.' },
+      { head: 'Je zones', text: 'veranderen hier niet door. Een getal dat je typt wordt een nieuwe regel; er wordt nooit iets gewist.' },
+    ],
+  },
   'oordeel-zwaarte': {
     title: 'Zwaarte weegt mee',
     lead: 'Hoe zwaar een loop voelde, zegt ook iets over hoe hard hij was.',

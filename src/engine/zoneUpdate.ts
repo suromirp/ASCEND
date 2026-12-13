@@ -108,19 +108,52 @@ function latest(args: OfferArgs) {
   return { counted, at, estimates, own };
 }
 
-export function zoneOffer(args: OfferArgs): ZoneOffer | undefined {
+// Het voorstel dat de poorten haalt, voor de toets op de grenzen: het getal dat de test geeft, of waarom er niets is.
+function candidate(args: OfferArgs) {
   const { logId, heartRate, enabled, answers } = args;
   if (!enabled) return undefined;
   const found = latest(args);
   if (!found || !found.own.ok) return undefined;
-  const { counted, at, estimates, own } = found;
-  const valid = estimates.filter((e): e is EffortEstimate => e.ok);
+  const own = found.own;
+  const valid = found.estimates.filter((e): e is EffortEstimate => e.ok);
   const combined = combinedLthr(valid, args.today ?? own.date);
   if (!combined) return undefined;
   const next = combined.lthr;
   if (answers?.some((a) => a.logId === logId && a.lthrTo === next)) return undefined;
   const current = heartRate?.lthr;
   if (current !== undefined && Math.abs(next - current) < MIN_LTHR_CHANGE) return undefined;
+  return { counted: found.counted, at: found.at, own, combined, next, current };
+}
+
+export interface ZoneBlocked {
+  logId: string;
+  lthrTo: number;
+  maxHr: number;
+  line: string;
+}
+
+// I-423: de test wijst op een drempel die boven je ingevulde maximum zou komen. Dan komt er geen voorstel; deze
+// ene zin zegt waarom (voorheen verdween het voorstel stil). Alleen bij precies die reden, nooit bij een andere grens.
+export function zoneBlocked(args: OfferArgs): ZoneBlocked | undefined {
+  const c = candidate(args);
+  const maxHr = args.heartRate?.maxHr;
+  if (!c || maxHr === undefined || c.next <= maxHr || c.next > 220) return undefined;
+  if (heartRateProblem('lthr', c.next, args.heartRate ?? {}) === undefined) return undefined;
+  return {
+    logId: args.logId,
+    lthrTo: c.next,
+    maxHr,
+    line: `Je test wijst op een drempel van ${c.next}, maar je maximum staat op ${maxHr}. Daarom is er geen voorstel. Klopt je maximum niet meer, pas het dan aan onder Lichaam, Hartslag.`,
+  };
+}
+
+export function zoneOffer(args: OfferArgs): ZoneOffer | undefined {
+  const { logId, heartRate } = args;
+  const c = candidate(args);
+  if (!c) return undefined;
+  const { counted, at, own } = c;
+  const { combined, next } = c;
+  const current = c.current;
   if (heartRateProblem('lthr', next, heartRate ?? {})) return undefined;
   const after: HeartRateSettings = { ...heartRate, lthr: next };
   const tests = testsLine(combined);

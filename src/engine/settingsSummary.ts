@@ -1227,6 +1227,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: choiceShort('intensiteit', resolveIntensityCounting(s)) };
     case 'oordeel-marge':
       return { value: choiceShort('oordeelMarge', resolveEasyJudge(s).marginBpm) };
+    case 'hartslag-herkomst':
+      return { checked: s.anchorLines !== false };
     case 'oordeel-zwaarte':
       return { checked: resolveEasyJudge(s).weighFeel, ...(resolveEasyJudge(s).marginBpm === 0 ? { dim: true } : {}) };
     case 'oordeel-drift':
