@@ -111,6 +111,19 @@ describe('reconcileWeekComposition — generic, non-strength ReconciliationTarge
     expect(late).not.toBe('2026-09-26');
   });
 
+  // I-357 en I-358: het voorstel zegt het als een overgeslagen training terugkomt of als een training buiten het blok meetelt.
+  it('noemt in de regel een overgeslagen training die terugkomt en een training buiten het blok die blijft (I-357, I-358)', () => {
+    const target = cardioFamilyTarget({ isInFamily: (_s, t) => t.id === 'tpl_easy_run' || t.id === 'tpl_tempo_run', targetTemplateIds: ['tpl_easy_run'] });
+    const skipped = session('skip', 'tpl_easy_run', '2026-09-22', FORECAST_MONDAY, 'skipped');
+    const outside = session('tempo', 'tpl_tempo_run', '2026-09-23', FORECAST_MONDAY);
+    const run = (list: PlannedSession[], protectedIds: string[] = []) => reconcileWeekComposition(FORECAST_MONDAY, target, list, templateById, availability(), new Set(protectedIds), [], [], null, undefined);
+    const reason = (r: ReturnType<typeof run>) => r.items.find((i) => i.action === 'add')?.reason ?? '';
+    expect(reason(run([skipped]))).toContain('De eerdere Easy Run van deze week is overgeslagen; deze komt erbij.');
+    expect(reason(run([]))).not.toContain('overgeslagen');
+    expect(reason(run([outside], ['tempo']))).toContain('Tempo Run blijft deze week staan, buiten het blok, en telt mee.');
+    expect(reason(run([]))).not.toContain('buiten het blok');
+  });
+
   // Test D, sinds I-354 andersom: de ruil toetst de 48 uur tussen zware beendagen net als elke andere dag. Elke dag
   // heeft hier een zware beenvulling, dus elke ruildag ligt naast een zware dag: geen ruil, en de week zegt eerlijk
   // dat er geen dag is (testrapport planning bij blokwissel, 10 december).

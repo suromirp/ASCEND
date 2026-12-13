@@ -304,7 +304,7 @@ export function reconcileWeekComposition(
         items.push({
           action: 'add',
           newSessionDraft: { templateId: template.id, scheduledDate: placement.date, weekStartDate: weekStart },
-          reason: `${compromisedPrefix}${target.addReason(template)}`,
+          reason: `${compromisedPrefix}${addReasonOf(template)}`,
           generatedBy: [target.source],
           coPlacedWithSessionIds: coPlacedWithSessionIds.length > 0 ? coPlacedWithSessionIds : undefined,
         });
@@ -326,6 +326,19 @@ export function reconcileWeekComposition(
     const template = templateById.get(s.templateId);
     return !(template && target.keepInPlace?.(s, template));
   });
+
+  // Wat het voorstel erbij zegt (I-357, I-358): een eerdere training van deze soort die deze week is overgeslagen, en
+  // een training buiten het blok die blijft staan en dus meetelt. Alleen tekst, de plaatsing verandert niet.
+  const skippedNames = new Set(weekSessions.filter((s) => s.status === 'skipped').map((s) => s.templateId));
+  const keptOutside = [...new Set(familySessions
+    .filter((s) => !target.targetTemplateIds.includes(s.templateId) && protectedSessionIds.has(s.id))
+    .map((s) => templateById.get(s.templateId)?.name)
+    .filter((n): n is string => !!n))];
+  const addReasonOf = (template: SessionTemplate) => [
+    target.addReason(template),
+    skippedNames.has(template.id) ? `De eerdere ${template.name} van deze week is overgeslagen; deze komt erbij.` : '',
+    keptOutside.length > 0 ? `${keptOutside.join(' en ')} blijft deze week staan, buiten het blok, en telt mee.` : '',
+  ].filter(Boolean).join(' ');
 
   for (const session of offTarget) {
     const template = templateById.get(session.templateId);
@@ -504,7 +517,7 @@ export function reconcileWeekComposition(
         items.push({
           action: 'add',
           newSessionDraft: { templateId: template.id, scheduledDate: placement.date, weekStartDate: weekStart },
-          reason: `${compromisedPrefix}${target.addReason(template)}`,
+          reason: `${compromisedPrefix}${addReasonOf(template)}`,
           generatedBy: [target.source],
           coPlacedWithSessionIds: coPlacedWithSessionIds.length > 0 ? coPlacedWithSessionIds : undefined,
         });
@@ -544,7 +557,7 @@ export function reconcileWeekComposition(
       items.push({
         action: 'add',
         newSessionDraft: { templateId, scheduledDate: chosenDate, weekStartDate: weekStart },
-        reason: `${compromisedPrefix}${target.addReason(template)}`,
+        reason: `${compromisedPrefix}${addReasonOf(template)}`,
         generatedBy: [target.source],
         coPlacedWithSessionIds: existingOnDate.length > 0 ? existingOnDate : undefined,
       });
@@ -604,7 +617,7 @@ export function reconcileWeekComposition(
     items.push({
       action: 'add',
       newSessionDraft: { templateId, scheduledDate: swapCandidate.session.scheduledDate, weekStartDate: weekStart },
-      reason: target.addReason(template),
+      reason: addReasonOf(template),
       generatedBy: [target.source],
       replacesSessionId: swapCandidate.session.id,
     });
