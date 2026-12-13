@@ -286,6 +286,7 @@ export interface PlanLock {
   at: string;
   // Een voorstel met Akkoord liet een rij van jou vervallen (je had hem zelf verplaatst of teruggezet): het slot is
   // nu van het voorstel, maar de rij was van jou. De opruimstap (engine/replacedRows.ts) laat hem daarom staan.
+  // Ook op een slot van jou: Toch doen op een rij die het plan weghaalde zet het, en het blijft na wegslepen en terug (I-371).
   // Optional, additive: een ouder slot zonder dit veld leest hetzelfde, dus geen migratiestap.
   wasYours?: true;
 }

@@ -89,8 +89,27 @@ export function withTestRestores(proposal: ScheduleProposal, sessionId: string, 
 // Een rij die "weer op" de planning komt (Toch doen, of terug na een verplaatste test): op zijn dag, en
 // van jou, zodat de automatische planning hem laat staan. Terug op de dag waar hij vandaan kwam is hij
 // gewoon gepland, anders verplaatst (state/moveActions.ts#applyProposal).
+// I-371: haalde het plan hem eerst weg (slot van een voorstel), dan onthoudt het slot dat hij van jou is
+// (`PlanLock.wasYours`), ook als je hem daarna wegsleept en terugbrengt; de opruimstap (engine/replacedRows.ts)
+// laat hem dan staan.
 export function restoredRow(session: PlannedSession, toDate: string, lock: PlannedSession['lock']): PlannedSession {
-  return { ...session, scheduledDate: toDate, status: toDate === (session.movedFromDate ?? toDate) ? 'planned' : 'moved', lock };
+  return { ...session, scheduledDate: toDate, status: toDate === (session.movedFromDate ?? toDate) ? 'planned' : 'moved', lock: carryYours(session, lock) };
+}
+
+function carryYours(session: PlannedSession, lock: PlannedSession['lock']): PlannedSession['lock'] {
+  if (!lock) return lock;
+  return session.lock?.wasYours || session.lock?.by === 'proposal' ? { ...lock, wasYours: true } : lock;
+}
+
+// Jouw verplaatsing van een rij naar een andere dag: een rij die van jou was na een voorstel blijft dat.
+export function movedRow(session: PlannedSession, toDate: string, lock: PlannedSession['lock'], fromDate = session.scheduledDate): PlannedSession {
+  return { ...session, scheduledDate: toDate, status: 'moved', movedFromDate: session.movedFromDate ?? fromDate, lock: session.lock?.wasYours && lock ? { ...lock, wasYours: true } : lock };
+}
+
+// Terug naar de dag waar hij vandaan kwam: weer van het plan, behalve een rij die het plan eerst weghaalde en
+// die jij terugzette (wasYours): die houdt zijn slot.
+export function backOnOwnDayRow(session: PlannedSession, toDate: string): PlannedSession {
+  return { ...session, scheduledDate: toDate, status: 'planned', movedFromDate: undefined, lock: session.lock?.wasYours ? session.lock : undefined };
 }
 
 // De zin in het voorstel van de verplaatsing.

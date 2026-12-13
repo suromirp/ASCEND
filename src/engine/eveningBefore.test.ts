@@ -342,3 +342,17 @@ describe('De avond ervoor kent de plek uit de Briefing (I-37)', () => {
     expect(eveningBefore(input({ placeWeather: { sessionId: 'pX', name: 'Verwegdal', state: 'shown', forecast: there } }))).toEqual(eveningBefore(input()));
   });
 });
+
+describe('Minder hoogtemeters na Akkoord (I-402)', () => {
+  const hilly: SessionTemplate = { ...LONG_RUN, outdoorTarget: { targetElevationM: 300 } };
+  const line = (ascentAsks?: EveningInput['ascentAsks']) =>
+    eveningBefore(input({ templateById: new Map([...byId, [hilly.id, hilly]]), routeOn: true, forecast: undefined, ...(ascentAsks ? { ascentAsks } : {}) }))!.lines.find((l) => l.startsWith('Route '));
+  it('de regel Route noemt het verlaagde getal', () => {
+    expect(line()).toMatch(/300 hoogtemeters/);
+    expect(line({ p1: { date: TOMORROW, lowered: { from: 300, to: 120 } } })).toMatch(/120 hoogtemeters/);
+  });
+  it('een keuze voor een andere dag of een Niet nu verandert niets', () => {
+    expect(line({ p1: { date: TODAY, lowered: { from: 300, to: 120 } } })).toMatch(/300 hoogtemeters/);
+    expect(line({ p1: { date: TOMORROW, declined: 300 } })).toMatch(/300 hoogtemeters/);
+  });
+});

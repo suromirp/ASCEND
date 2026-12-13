@@ -19,6 +19,7 @@ import { loadBodyKg } from '../engine/weightTrend';
 import { toISODate } from '../utils/dates';
 import { watchFieldsShown, resolveWatchModel } from '../engine/watchFields';
 import { useTrainingGuide } from '../state/useTrainingGuide';
+import { useAscentAsks } from './useAscentAsks';
 import { useWatchStatuses } from './useWatchStatus';
 import { useWatchLink } from './useWatchLink';
 
@@ -43,6 +44,7 @@ export function useBriefingInput({ template, session, date, program, storedPlace
   const { watchLink, watchSource } = useWatchLink();
   const { statusOf, ready } = useWatchStatuses();
   const guide = useTrainingGuide(template.id);
+  const asks = useAscentAsks();
   const paces = pacesFromLogs(sessionLogs, judgmentOptions(settings, templates)).paces;
   return {
     template,
@@ -55,6 +57,7 @@ export function useBriefingInput({ template, session, date, program, storedPlace
     routeOn: settings.routeProposal !== false,
     routeSearch: settings.routeSearch,
     runOver: settings.routeRunOver,
+    ...(asks ? { ascentAsks: asks } : {}),
     easyPace: paces?.easy,
     bodyKg: loadBodyKg(settings),
     leavePeriods,

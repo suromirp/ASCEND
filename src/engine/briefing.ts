@@ -59,6 +59,7 @@ import { resolveRouteSearch } from './routeSearchSetting';
 import { getModality, modalitySport } from '../data/modalities';
 import { placeBrief } from '../data/placeBrief';
 import type { Intensity } from '../data/workoutStructure';
+import { loweredAscentFor, type AscentAsks } from './ascentAsk';
 import { addDays, formatDateNL, toISODate, weekdayShortNL } from '../utils/dates';
 
 export const BRIEFING_TEXT = {
@@ -247,6 +248,8 @@ export interface BriefingInput {
   walkRoute?: unknown;
   // Instelling Lus mag langer zijn (ongelezen); afwezig is het advies (engine/routeTarget.ts#RouteTargetInput.runOver).
   runOver?: unknown;
+  // De gekozen verlagingen van de hoogtemeters (storage/ascentAsk.ts), gelezen; afwezig: geen. Alleen met de instelling aan.
+  ascentAsks?: AscentAsks;
   // Vrij en weg: op een dag van een tocht geen lus (engine/routeTarget.ts#isTrekDay). Afwezig: geen.
   leavePeriods?: LeavePeriod[];
   // De koppeling: afwezig zolang hij gelezen wordt. Dan de veilige kant: zelf invullen.
@@ -334,7 +337,8 @@ export function briefing(input: BriefingInput): BriefingView | undefined {
 
   const stand = done ? ({ kind: 'done', line: BRIEFING_TEXT.done } as const) : standOf(input);
   const map = done ? ({ kind: 'none' } as const) : mapOf(input, place, modality, outdoor, today);
-  const brief = buildSessionBrief(template, input.date, input.program, { modalityKey: place });
+  const lowered = loweredOf(input);
+  const brief = buildSessionBrief(template, input.date, input.program, { modalityKey: place, ...(lowered !== undefined ? { loweredAscentM: lowered } : {}) });
 
   const rows: BriefingRow[] = [];
   const watch = watchRow(input, stand, place);
@@ -373,6 +377,11 @@ export function briefing(input: BriefingInput): BriefingView | undefined {
     stopSignals: modality?.environment === 'rest' ? [] : brief.stopSignals,
     footer,
   };
+}
+
+// De verlaagde hoogtemeters van deze geplande training, na Akkoord in het blad Route.
+function loweredOf(input: BriefingInput): number | undefined {
+  return loweredAscentFor(input.ascentAsks, input.session?.id, input.date, toISODate(input.now));
 }
 
 // ---- de kop en de hartkaart (spoor 2) ---------------------------------------------------------
@@ -527,7 +536,8 @@ function mapOf(
   if (!outdoor && modality) return { kind: 'place' };
   if (!input.routeOn || isTrekDay(input.leavePeriods, input.date)) return { kind: 'none' };
   if (placeHasRoute(input.template, place)) {
-    const target = routeTarget({ template: input.template, date: input.date, program: input.program, logs: input.logs, testPace: input.easyPace, bodyKg: input.bodyKg, runOver: input.runOver });
+    const lowered = loweredOf(input);
+    const target = routeTarget({ template: input.template, date: input.date, program: input.program, logs: input.logs, testPace: input.easyPace, bodyKg: input.bodyKg, runOver: input.runOver, ...(lowered !== undefined ? { loweredAscentM: lowered } : {}) });
     const soon = input.date === today || input.date === addDays(today, 1);
     // Een herstelwandeling heeft nu geen Briefing (hasBriefing), dus die tak van searchesOnOpen is hier nog
     // onbereikbaar; hij staat klaar voor de instelling Route bij wandelen (stap 5). De grens van 3 uur geldt wel.

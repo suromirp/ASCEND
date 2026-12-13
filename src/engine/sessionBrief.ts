@@ -57,7 +57,7 @@ export function buildSessionBrief(
   program: Program | null | undefined,
   // `macroFactor`: of MacroFactor gekoppeld is. Alleen met true het feit "Zwaarte volgens MacroFactor"
   // (profielen 14 november, punt I); niet meegegeven telt als niet gekoppeld.
-  options: { modalityKey?: string; templates?: SessionTemplate[]; macroFactor?: boolean; exerciseCount?: number } = {},
+  options: { modalityKey?: string; templates?: SessionTemplate[]; macroFactor?: boolean; exerciseCount?: number; loweredAscentM?: number } = {},
 ): SessionBrief {
   const style = SESSION_STYLE[template.id];
   const plan = buildWorkoutPlan(template, dateIso, program);
@@ -102,7 +102,10 @@ export function buildSessionBrief(
         ];
       }
       case 'long': {
-        const d = template.outdoorTarget?.targetElevationM;
+        // Na Akkoord op Minder hoogtemeters (engine/ascentAsk.ts) staat hier het verlaagde getal: dat is wat de
+        // training nu vraagt, ook als de stap van de week een ander getal had dan het sjabloon.
+        const lowered = options.loweredAscentM;
+        const d = lowered !== undefined && Number.isFinite(lowered) && lowered > 0 ? lowered : template.outdoorTarget?.targetElevationM;
         return [total, { value: 'Zone 2', label: 'rustig' }, d ? { value: `±${formatNumberNL(d, 0)} m`, label: 'omhoog als het kan' } : { value: 'Praten kan', label: 'hele zinnen' }];
       }
       case 'hike': {
