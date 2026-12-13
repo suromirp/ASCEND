@@ -240,10 +240,12 @@ export function runDaysOfWeek(args: {
   return [...out.values()].sort((a, b) => a.weekday - b.weekday);
 }
 
-// De dagen van deze week (0 is maandag) waar de planner geen krachttraining bij zet: er staat al een andere training
+// De dagen van de eerste voorspelde week (0 is maandag) waar de planner geen krachttraining bij zet: er staat al een andere training
 // en die dag heeft geen dagbudget, of je wilt nooit twee trainingen op een dag. Dezelfde toets als
 // scheduler.ts#dayHasRoomFor, zodat de wizard geen week belooft die de planner niet kan plaatsen (I-362: een derde
-// Full body kwam nooit in de planning).
+// Full body kwam nooit in de planning). Een blok bereikt de planning vanaf week +2 (startDate is vandaag), dus die
+// week telt, niet de week van vandaag (I-379). Staat er in week +2 nog niets, dan blijft de week van vandaag de
+// beste gok.
 const WEEKDAY_KEYS: readonly Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 export function busyDaysOfWeek(args: {
   planned: readonly Pick<PlannedSession, 'templateId' | 'scheduledDate' | 'status'>[];
@@ -252,7 +254,10 @@ export function busyDaysOfWeek(args: {
   dailyTimeBudget?: Partial<Record<Weekday, DailyTimeBudget>>;
   sameDayPairingPreference?: TrainingStrategyProfile['sameDayPairingPreference'];
 }): number[] {
-  const monday = mondayOfWeek(args.today);
+  const ahead = addDays(mondayOfWeek(args.today), 14);
+  const aheadEnd = addDays(ahead, 6);
+  const hasAhead = args.planned.some((s) => s.scheduledDate >= ahead && s.scheduledDate <= aheadEnd && s.status !== 'skipped' && s.status !== 'optional');
+  const monday = hasAhead ? ahead : mondayOfWeek(args.today);
   const end = addDays(monday, 6);
   const byId = new Map(args.templates.map((t) => [t.id, t]));
   const out = new Set<number>();
