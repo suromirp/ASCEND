@@ -1,12 +1,13 @@
 # Overdracht coördinator ASCEND
 
-## Start (12 december, ~22:15 Amsterdam, coördinator session_01LnDpSkn4zGdzoSJ3RjEV8D)
+## Start (13 december, ~02:30 Amsterdam, coördinator session_01LnDpSkn4zGdzoSJ3RjEV8D)
 
 Eigenaar: snelheid; Forge en hardlopen eerst; grens VIJF bouwers; advies kiezen in plaats van vragen; coördinator is gezag voor bouwers (besluit 2026-12-12-coordinator-is-gezag.md); Fable mag als nodig. Lange taken met run_in_background, nooit nohup. Scratchpad en worktrees gaan bij een wissel verloren.
-Live op main: I-382 stap 0 tot 5 (squash aae16ce, zonder Klaar: I-382 want I-387 blijft open), I-389, I-390, I-393, I-384, I-386, I-385, I-383, I-394, I-392, I-397. Een bouwer in auto mode mag niet naar main pushen: de coördinator pusht zelf vanuit een worktree (merge origin/main, checkout origin/main -- .claude, commit-tree HEAD^{tree} -p origin/main).
-Loopt: I-398 Forge zet zwaarder zelf, Sherpa session_01LnDpSjRyDniGqvcvYfPbyu (Opus, tak claude/i398-zwaarder-zelf). Daarna Warden en Lookout, dan squash.
-Daarna: I-387 bijvullen (nieuwe Sherpa, Opus), I-388 pas als geen bouwers meer lopen, I-391 wacht op modelnummer band en nRF Connect-test van de eigenaar. Mag-punten Wardens: I-395, I-396 staan in de backlog; die van I-382 stap 2 tot 5 (docs/onderzoek/i382-uitvoering-uitslag.md, plus bron van "150 minuten" in het blad tegen 60+75=135 in Week) nog naar de backlog.
-Niet gecontroleerd: echte band, klembord op Android, naspelen met zijn back-up, blad Eigen gewicht en laden (I-383) in een browser, samenvoegen met echte data.
+Live op main: I-382 stap 0 tot 5 (aae16ce), I-398 (8cad913), I-387 (d0f8035), I-389, I-390, I-393, I-384, I-386, I-385, I-383, I-394, I-392, I-397. Een bouwer in auto mode mag niet naar main pushen: de coördinator pusht zelf vanuit een worktree (merge origin/main, checkout origin/main -- .claude, commit-tree -p origin/main).
+Geen bouwers lopen. I-382 staat nog als stap-item in de Inbox, staat nu volledig live (stap 0 tot 5, plus I-387): verplaats het naar Pas live of laat het de eigenaar zeggen.
+Open: I-388 (nu mogelijk, geen bouwers meer), I-391 wacht op modelnummer band en nRF Connect-test van de eigenaar. Mag-punten Wardens: I-395, I-396 staan in de backlog; die van I-382 stap 2 tot 5 (docs/onderzoek/i382-uitvoering-uitslag.md, plus bron van "150 minuten" in het blad tegen 60+75=135 in Week) nog naar de backlog. Uit I-387: fillByBudget houdt geen rekening met apparaten van de sportschool; bijgevulde sets hebben in Forge geen eigen redenregel.
+Niet gecontroleerd: echte band, klembord op Android, naspelen met zijn back-up, blad Eigen gewicht en laden (I-383), Zelf zetten (I-398) en Bijvullen (I-387) op zijn telefoon en met zijn back-up.
+Eigenaar vroeg 12 dec om advies voor zondag 13 dec (Lange duurloop 70 min op de Amerongse Berg, daarna Upper B kort 55 min, gym dicht om 16:00, half uur van de berg); advies gegeven, geen vervolg nodig.
 
 ## Vaste regels
 Wacht op eigenaar (niet zelf doen): I-182 (telefoon en kabel). APK-installatie testen.
