@@ -3,19 +3,21 @@ import { useForgeWords } from '../useForgeWords';
 import { Card, Eyebrow, InfoButton } from '../ui';
 import { TextButton } from '../TextButton';
 import { Sheet } from '../settings/Sheet';
-import { calibrate, exerciseLine, hasAnyData, MIN_SETS } from '../../engine/forgeCalibration';
+import { calibrate, exerciseLine, fatigueLine, hasAnyData, MIN_SETS, scopeLines } from '../../engine/forgeCalibration';
 import type { SessionLog } from '../../models/training';
 import { formatShortDateNL } from '../../utils/dates';
 
 // "Hoe goed kent Forge je": drie rustige regels over hoe Forge zich meet aan je eigen trainingen van de laatste vier
 // weken (engine/forgeCalibration.ts), en per oefening een blad. Alleen tekst; het verandert je plan en je logs
 // nooit (docs/beslissingen/2026-11-09-hoe-goed-kent-forge-je.md).
-export function ForgeKnowsYou({ logs, today, bodyKg, estimateUpTo }: { logs: SessionLog[]; today: string; bodyKg: number | undefined; estimateUpTo: number }) {
+export function ForgeKnowsYou({ logs, today, bodyKg, estimateUpTo, learnedFatigue }: { logs: SessionLog[]; today: string; bodyKg: number | undefined; estimateUpTo: number; learnedFatigue?: { equalSets: boolean } }) {
   const [info, setInfo] = useState(false);
   const jargon = useForgeWords() === 'jargon';
   const [open, setOpen] = useState(false);
-  const c = useMemo(() => calibrate({ logs, today, bodyKg, maxToFailure: estimateUpTo }), [logs, today, bodyKg, estimateUpTo]);
+  const equalSets = learnedFatigue?.equalSets;
+  const c = useMemo(() => calibrate({ logs, today, bodyKg, maxToFailure: estimateUpTo, ...(equalSets !== undefined ? { learnedFatigue: { equalSets } } : {}) }), [logs, today, bodyKg, estimateUpTo, equalSets]);
   const any = hasAnyData(c);
+  const scope = scopeLines(c, MIN_SETS, jargon);
   return (
     <Card className="flex flex-col gap-2" data-testid="forge-kent-je">
       <div className="flex items-center justify-between gap-2">
@@ -26,6 +28,7 @@ export function ForgeKnowsYou({ logs, today, bodyKg, estimateUpTo }: { logs: Ses
       <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{c.lines.adjust}</p>
       <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{c.lines.strength}</p>
       {c.lines.bias && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{c.lines.bias}</p>}
+      {scope.map((l) => <p key={l} className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }} data-testid="forge-kent-je-scope">{l}</p>)}
       {!any && (
         <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>Dit telt vanaf je trainingen in Forge, met het {jargon ? 'voorschrift' : 'plan'} dat Forge toen gaf.</p>
       )}
@@ -50,6 +53,7 @@ export function ForgeKnowsYou({ logs, today, bodyKg, estimateUpTo }: { logs: Ses
                   <div key={e.key} className="flex min-h-[44px] flex-col justify-center gap-0.5 border-t py-1.5" style={{ borderColor: 'var(--color-card-border)' }}>
                     <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{e.name}</p>
                     <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{exerciseLine(e, MIN_SETS)}</p>
+                    {fatigueLine(e) && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{fatigueLine(e)}</p>}
                   </div>
                 ))}
               </div>
@@ -66,7 +70,8 @@ export function ForgeKnowsYou({ logs, today, bodyKg, estimateUpTo }: { logs: Ses
               </div>
             )}
             <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
-              Een oefening telt mee vanaf {MIN_SETS} sets. Een voorspelling is raak als je hooguit één herhaling naast Forge zat, bij het voorgestelde gewicht en met {jargon ? 'je eigen RIR' : 'wat je zelf over had'}.
+              {scope.map((l) => <span key={l} className="block">{l}</span>)}
+              Een voorspelling is raak als je hooguit één herhaling naast Forge zat, bij het voorgestelde gewicht en met {jargon ? 'je eigen RIR' : 'wat je zelf over had'}.
             </p>
           </div>
         </Sheet>

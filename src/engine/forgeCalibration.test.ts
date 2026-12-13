@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionLog, SetLog } from '../models/training';
 import { addDays } from '../utils/dates';
-import { biasLine, calibrate, exerciseLine, strengthLine, trendOf, MIN_SETS } from './forgeCalibration';
+import { biasLine, calibrate, exerciseLine, fatigueLine, scopeLines, strengthLine, trendOf, MIN_SETS } from './forgeCalibration';
 
 const TODAY = '2026-11-09';
 
@@ -166,5 +166,60 @@ describe('alles goed', () => {
     expect(biasLine(0.3)).toBeUndefined();
     expect(biasLine(-1.5)).toBe('Forge schreef gemiddeld 1,5 herhalingen te zwaar voor.');
     expect(biasLine(1)).toBe('Forge schreef gemiddeld 1 herhaling te licht voor.');
+  });
+});
+
+describe('Waar de kopregels over gaan (I-376)', () => {
+  it('noemt de oefening die meetelt en de drempel', () => {
+    const six = Array.from({ length: 6 }, () => set());
+    const c = calibrate({ logs: [log(3, 'bench-press', 'Bankdrukken', six), log(4, 'squat', 'Squat', six.slice(0, 5))], today: TODAY });
+    expect(scopeLines(c)).toEqual(['Telt alleen Barbell Bench Press: minstens 6 sets in de laatste vier weken.']);
+  });
+
+  it('zegt dat er nog geen oefening genoeg sets heeft', () => {
+    const c = calibrate({ logs: [log(3, 'bench-press', 'Bankdrukken', [set(), set()])], today: TODAY });
+    expect(scopeLines(c)).toEqual(['Nog geen oefening met minstens 6 sets in de laatste vier weken.']);
+  });
+
+  it('legt uit waarom voorspelling en bijsturen een ander aantal sets tellen', () => {
+    const sets = [...Array.from({ length: 6 }, () => set()), set({ rir: undefined, rirAssumed: true })];
+    const c = calibrate({ logs: [log(3, 'bench-press', 'Bankdrukken', sets)], today: TODAY });
+    expect(c.prediction.sets).toBe(6);
+    expect(c.adjust.sets).toBe(7);
+    expect(scopeLines(c)[1]).toBe('Voorspelling telt de 6 sets met wat je zelf over had, bijgestuurd alle 7 sets.');
+    expect(scopeLines(c, MIN_SETS, true)[1]).toContain('je eigen RIR');
+  });
+
+  it('geen tweede regel als de aantallen gelijk zijn, en niets zonder sets', () => {
+    const c = calibrate({ logs: [log(3, 'bench-press', 'Bankdrukken', Array.from({ length: 6 }, () => set()))], today: TODAY });
+    expect(scopeLines(c)).toHaveLength(1);
+    expect(scopeLines(calibrate({ logs: [], today: TODAY }))).toEqual([]);
+  });
+});
+
+describe('Vermoeidheid per set, alleen lezen (I-378)', () => {
+  const sets = [set(), set({ reps: 9, weightKg: 60 }), set({ reps: 8 }), set({ reps: 8 }), set({ reps: 7 }), set({ reps: 7 })];
+  const logs = [log(3, 'bench-press', 'Bankdrukken', sets), log(6, 'bench-press', 'Bankdrukken', sets)];
+
+  it('toont het geleerde getal naast de standaard, alleen als Leren per oefening aan staat', () => {
+    const on = calibrate({ logs, today: TODAY, learnedFatigue: { equalSets: false } }).perExercise[0];
+    expect(on.fatigue?.pairs).toBeGreaterThan(0);
+    expect(fatigueLine(on)).toMatch(/^Vermoeidheid per set: \d+(,\d)?%, standaard 3%$/);
+    const off = calibrate({ logs, today: TODAY }).perExercise[0];
+    expect(off.fatigue).toBeUndefined();
+    expect(fatigueLine(off)).toBeUndefined();
+  });
+
+  it('geen getal onder de drempel van sets', () => {
+    const c = calibrate({ logs: [log(3, 'bench-press', 'Bankdrukken', sets.slice(0, 5))], today: TODAY, learnedFatigue: { equalSets: false } });
+    expect(c.perExercise[0].enough).toBe(false);
+    expect(c.perExercise[0].fatigue).toBeUndefined();
+  });
+
+  it('verandert niets aan de maten zelf', () => {
+    const a = calibrate({ logs, today: TODAY });
+    const b = calibrate({ logs, today: TODAY, learnedFatigue: { equalSets: false } });
+    expect(b.lines).toEqual(a.lines);
+    expect(b.prediction).toEqual(a.prediction);
   });
 });
