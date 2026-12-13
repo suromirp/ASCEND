@@ -89,7 +89,10 @@ describe('E2.2: de geplande sets tegen de vier voorbeelden van 3.7', () => {
     const two = weekFromRules(at20('voorbeeld 2'));
     expect(two.days.map((d) => d.kind).sort()).toEqual(['boven', 'boven', 'onder', 'zonder_benen']);
     for (const m of ['lats', 'upper_back', 'chest', 'biceps', 'triceps', 'side_delts'] as const) expect(two.short, m).not.toContain(m);
-    expect(two.notes.filter((n) => n.includes('meer past niet'))).toEqual(['Je hamstrings komen op 9,3 van 10: meer past niet in deze week.']);
+    // Hamstrings 9,3 van 10 is geen tekort meer (I-418 stap 3, onder ongeveer 80 procent): geen melding, wel in `short`.
+    expect(two.notes.filter((n) => n.includes('meer past niet'))).toEqual([]);
+    expect(two.short).toContain('hamstrings');
+    expect(two.low).not.toContain('hamstrings');
     for (const d of two.days) expect(d.minutes).toBeLessThanOrEqual(60);
   });
 

@@ -39,8 +39,11 @@ describe('naar voorbeeld', () => {
   it('per groep wat er werkelijk gepland is, met het oordeel van focusPlan', () => {
     const { lines } = draftPreview(DRAFT);
     const borst = lines.find((l) => l.group === 'borst')!;
-    // Bij het advies (16 sets per uur, I-418) zijn drie trainingen goed voor ongeveer 11 van de 15 borstsets: "meer past niet".
+    // Bij het advies (16 sets per uur, I-418) zijn drie trainingen goed voor ongeveer 11 van de 15 borstsets: onder 80
+    // procent, dus "meer past niet" in amber. Met ruimte voor 20 sets in een uur past het wel.
     expect(borst).toMatchObject({ sets: 11, asked: 15, short: true, warn: true, text: '11 sets per week, meer past niet' });
+    const roomy = draftPreview(DRAFT, { setsPerSession: 20 }).lines.find((l) => l.group === 'borst')!;
+    expect(roomy).toMatchObject({ short: false, warn: false });
     expect(lines.map((l) => l.group)).toEqual(['rug', 'borst', 'schouders', 'armen', 'benen', 'bil', 'kuit']);
   });
 

@@ -87,14 +87,25 @@ export interface MuscleRuleLine {
   text: string;
 }
 
+// Wat een tekort heet (I-418 stap 3): een spier onder ongeveer 80 procent van zijn doel, of onder de ondergrens van het
+// budget (4 sets, nooit meer dan zijn eigen doel: de romp op zijn doel 2 is geen tekort). 6,5 van 7 is geen tekort.
+export const SHORT_SHARE = 0.8;
+export function isRealShortfall(done: number, target: number): boolean {
+  if (target <= 0) return false;
+  const bar = Math.min(target, Math.max(SHORT_SHARE * target, Math.min(BUDGET_ADVICE.minimum, target)));
+  return done < bar - EPS;
+}
+
 export interface WeekFromRules {
   days: RulesDay[];
   r: number;
   targets: Budget;
   week: Budget;
   lines: MuscleRuleLine[];
-  // Doelspieren die hun doel niet halen.
+  // Doelspieren die hun doel niet halen, hoe klein ook (nooit stil: elke spier onder zijn ondergrens staat hier).
   short: MuscleGroup[];
+  // Daarvan de spieren met een echt tekort (isRealShortfall): alleen die geven een melding en amber.
+  low: MuscleGroup[];
   notes: string[];
   evidence: string;
   // Alleen met niveaus: de uitkomst van focusPlan (plekken, weigeringen, wat zakte).
@@ -494,8 +505,9 @@ export function weekFromRules(input: WeekRulesInput): WeekFromRules {
     return { muscle: m, done, target: targets[m], minimum: targets[m] > 0 ? Math.min(BUDGET_ADVICE.minimum, targets[m]) : 0, text: `${setsText(done)}/${setsText(targets[m])}` };
   });
   const short = MUSCLE_GROUPS.filter((m) => targets[m] > 0 && week[m] < targets[m] - EPS);
-  for (const m of short.slice(0, 3)) notes.push(`Je ${spokenMuscle(m)} ${verb(m, 'komt', 'komen')} op ${setsText(week[m])} van ${setsText(targets[m])}: meer past niet in deze week.`);
-  return { days, r, targets, week, lines, short, notes, evidence: WEEK_RULES_EVIDENCE, ...(plan ? { plan } : {}) };
+  const low = short.filter((m) => isRealShortfall(week[m], targets[m]));
+  for (const m of low.slice(0, 3)) notes.push(`Je ${spokenMuscle(m)} ${verb(m, 'komt', 'komen')} op ${setsText(week[m])} van ${setsText(targets[m])}: meer past niet in deze week.`);
+  return { days, r, targets, week, lines, short, low, notes, evidence: WEEK_RULES_EVIDENCE, ...(plan ? { plan } : {}) };
 }
 
 // De spieren van een groep uit de nadruk; de romp is de spier core.

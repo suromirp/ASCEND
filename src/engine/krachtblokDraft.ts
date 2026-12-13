@@ -101,7 +101,8 @@ export interface DraftGroupLine {
   // Het plan vroeg zoveel.
   asked: number;
   verdict: FocusVerdictId;
-  // Een spier van de groep haalt zijn doel niet: "meer past niet" (amber).
+  // Een spier van de groep zit echt onder zijn doel (onder ongeveer 80 procent of onder de ondergrens, weekFromRules.ts#
+  // isRealShortfall): "meer past niet" (amber). Een spier net onder zijn doel is geen tekort.
   short: boolean;
   warn: boolean;
   // "15 sets per week, ruim" of "6 sets per week, meer past niet".
@@ -120,7 +121,7 @@ export const MORE_DOES_NOT_FIT = 'meer past niet';
 export function draftPreview(draft: KrachtblokDraft, ctx: DraftContext = {}): DraftPreview {
   const week = weekFromRules(draftWeekInput(draft, ctx));
   const groups = week.plan?.groups ?? {};
-  const shortSet = new Set(week.short);
+  const shortSet = new Set(week.low);
   const lines: DraftGroupLine[] = FOCUS_LEVEL_GROUPS.filter((g) => groups[g] !== undefined).map((g) => {
     const asked = groups[g] as number;
     const own = OWN_MUSCLES[g].filter((m) => week.targets[m] > 0);
@@ -129,7 +130,9 @@ export function draftPreview(draft: KrachtblokDraft, ctx: DraftContext = {}): Dr
     const raw = Math.max(0, Math.round((asked + diff) * 2) / 2);
     const sets = shortSet.size > 0 && own.some((m) => shortSet.has(m)) ? Math.min(raw, asked) : raw;
     const short = own.some((m) => shortSet.has(m));
-    const v = focusVerdict(sets);
+    // Een groep met een eigen doel onder de ondergrens (de romp op 2) is op zijn doel geen "te weinig".
+    const rawVerdict = focusVerdict(sets);
+    const v = !short && rawVerdict.id === 'te_weinig' ? { id: 'vasthouden' as const, text: 'vasthouden', warn: false } : rawVerdict;
     const text = `${setsText(sets)} sets per week, ${short ? MORE_DOES_NOT_FIT : v.text}`;
     return { group: g, sets, asked, verdict: v.id, short, warn: short || v.warn, text };
   });

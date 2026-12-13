@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { MUSCLE_GROUPS } from '../models/exercise';
 import { draftPreview, draftTemplates, type KrachtblokDraft } from './krachtblokDraft';
 import { focusCapacity } from './focusPlan';
-import { weekFromRules, type WeekRulesInput } from './weekFromRules';
+import { isRealShortfall, weekFromRules, type WeekRulesInput } from './weekFromRules';
 import { BUDGET_ADVICE } from './muscleBudget';
 import { SETS_PER_SESSION } from './strengthSettings';
 
-// I-418 stap 2: één telwijze voor Sets per training. Nagemaakte invoer.
+// I-418 stap 2 en 3: één telwijze voor Sets per training en de woorden bij een tekort. Nagemaakte invoer.
 
 const setsOfDay = (d: { slots: { sets: number }[] }) => d.slots.reduce((n, s) => n + s.sets, 0);
 const INPUTS: WeekRulesInput[] = [
@@ -52,6 +52,7 @@ describe('Sets per training is een echte knop', () => {
         for (const m of MUSCLE_GROUPS) {
           if (w.targets[m] > 0 && w.week[m] < Math.min(BUDGET_ADVICE.minimum, w.targets[m]) - 1e-9) expect(w.short, `${input.aim} ${m}`).toContain(m);
         }
+        for (const m of w.low) expect(w.short).toContain(m);
       }
     }
   });
@@ -68,5 +69,36 @@ describe('Sets per training is een echte knop', () => {
     });
     // Bij 90 minuten en 16 sets per uur past er 24 sets in een training: dat kost minder dan 90 minuten.
     expect(Math.max(...templates.map((t) => t.durationVariants.full))).toBeLessThan(90);
+  });
+});
+
+describe('de woorden bij een tekort (I-418 stap 3)', () => {
+  it('6,5 van 7 is geen tekort, 5,5 van 7 wel', () => {
+    expect(isRealShortfall(6.5, 7)).toBe(false);
+    expect(isRealShortfall(5.6, 7)).toBe(false);
+    expect(isRealShortfall(5.5, 7)).toBe(true);
+  });
+  it('onder de ondergrens van 4 is altijd een tekort, tenzij het doel zelf lager is', () => {
+    expect(isRealShortfall(3.75, 4)).toBe(true);
+    expect(isRealShortfall(3.9, 15)).toBe(true);
+    expect(isRealShortfall(2, 2)).toBe(false);
+    expect(isRealShortfall(3, 3)).toBe(false);
+    expect(isRealShortfall(2.75, 3)).toBe(true);
+    expect(isRealShortfall(0, 0)).toBe(false);
+  });
+  it('de week meldt alleen echte tekorten, maar houdt elk klein tekort in short', () => {
+    const w = weekFromRules({ days: 4, minutes: 60, aim: 'hypertrofie', levels: { rug: 'meer', borst: 'meer', armen: 'meer' }, setsPerSession: 20 });
+    expect(w.short).toContain('hamstrings');
+    expect(w.low).not.toContain('hamstrings');
+    expect(w.notes.some((n) => n.includes('hamstrings'))).toBe(false);
+  });
+  it('de romp op zijn eigen doel 2 staat niet op te weinig of amber', () => {
+    const preview = draftPreview({ aim: 'lopen_bergen', days: 4, layout: 'auto', minutes: 75, weeks: 8, levels: {} }, { runs: [{ weekday: 1, kind: 'interval' }, { weekday: 5, kind: 'tocht' }] });
+    const romp = preview.lines.find((l) => l.group === 'romp')!;
+    expect(romp.asked).toBe(2);
+    expect(romp.sets).toBe(2);
+    expect(romp).toMatchObject({ short: false, warn: false });
+    expect(romp.verdict).not.toBe('te_weinig');
+    expect(romp.text).not.toContain('te weinig');
   });
 });
