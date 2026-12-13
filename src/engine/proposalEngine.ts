@@ -140,6 +140,8 @@ export function applyPlanChangeItems(
   lock?: PlanLock,
 ): ApplyPlanChangeResult {
   const locked = lock ? { lock } : {};
+  // Een voorstel dat een rij van jou verplaatst laat `wasYours` staan (I-371), anders ruimt de opruimstap hem later op.
+  const lockedFor = (s: PlannedSession) => (lock && s.lock?.wasYours ? { lock: { ...lock, wasYours: true as const } } : locked);
   // 'moved' means: you moved it, or a proposal you accepted did (it then
   // carries the lock). A move by the system itself (no lock: the weekly
   // prescription, a strength block) keeps the session the system's, so the
@@ -192,7 +194,7 @@ export function applyPlanChangeItems(
         }
         next = next.map((s) =>
           s.id === item.plannedSessionId
-            ? withLeave({ ...s, scheduledDate: item.toDate as string, weekStartDate: mondayOfWeek(item.toDate as string), status: movedStatus(s), movedFromDate: s.movedFromDate ?? item.fromDate, ...(item.plannedMinutes ? { plannedMinutes: item.plannedMinutes } : {}), ...locked }, item)
+            ? withLeave({ ...s, scheduledDate: item.toDate as string, weekStartDate: mondayOfWeek(item.toDate as string), status: movedStatus(s), movedFromDate: s.movedFromDate ?? item.fromDate, ...(item.plannedMinutes ? { plannedMinutes: item.plannedMinutes } : {}), ...lockedFor(s) }, item)
             : s,
         );
         break;
@@ -270,7 +272,7 @@ export function applyPlanChangeItems(
         }
         next = next.map((s) =>
           s.id === item.plannedSessionId
-            ? withLeave({ ...s, scheduledDate: item.toDate as string, weekStartDate: mondayOfWeek(item.toDate as string), status: movedStatus(s), movedFromDate: s.movedFromDate ?? item.fromDate, ...(item.plannedMinutes ? { plannedMinutes: item.plannedMinutes } : {}), ...(item.templateId ? { templateId: item.templateId } : {}), ...locked }, item)
+            ? withLeave({ ...s, scheduledDate: item.toDate as string, weekStartDate: mondayOfWeek(item.toDate as string), status: movedStatus(s), movedFromDate: s.movedFromDate ?? item.fromDate, ...(item.plannedMinutes ? { plannedMinutes: item.plannedMinutes } : {}), ...(item.templateId ? { templateId: item.templateId } : {}), ...lockedFor(s) }, item)
             : s,
         );
         break;
