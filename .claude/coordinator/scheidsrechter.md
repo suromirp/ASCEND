@@ -37,7 +37,8 @@ Alles goed: niets doen, geen melding. Iets mis: één pushmelding aan de eigenaa
 
 ## Open
 - Nieuwe hoofdchat session_01LnDpSnGFfknYCVeZWP6ixv (sinds 12 dec 21:54), controle trig_01MsGgGnLhcDyXdZhXSgrFpR (cron 47 11,16,21 Amsterdam). Vorige hoofdchat gearchiveerd. Werkwijzeverbeteringen (bundelen, wisselmoment, controlefrequentie) mag de hoofdchat zonder toestemming doorvoeren, daarna als besluit vastleggen en melden (besluit `2026-12-12-bundelen-squash-en-eerder-wisselen.md`); niet voor rechten, verwijderen, geschiedenis, main zonder poorten of werk buiten de backlog.
-- Coordinator session_01LnDpSn8kiryg2zeSuewiuv (Sonnet, sinds 13 dec 02:35); de vorige is gearchiveerd. Live: I-382, I-392, I-397, I-398, I-387, I-388 stap 1, Mapterhorn-proef. Geen bouwers lopend (13 dec 02:40). I-391 wacht op de eigenaar (modelnummer band, nRF Connect). Weeklimiet staat op waarschuwing (allowed_warning). Controleer dat hij zelf wisselt bij 200k.
+- Coordinator session_01LnDpSkRjcxqVWAPXXA5vKz (Sonnet, sinds 13 dec 08:20); de vorige is gearchiveerd. Lopend: squash bundel 3 (session_01LnDpSmEfdeuWFvXpKL2Kt9) en Warden (session_01LnDpSmFQYA5Dq7rDHUsyaG). Live: bundel 1 en 2. Wacht op de eigenaar: I-371, I-391 (modelnummer band, nRF Connect). Weeklimiet op waarschuwing.
+- Les 13 dec: de coördinator stond 2 uur stil (disconnected, 234k) tot de ochtendcontrole; een bericht met priority now maakte hem wakker. Bij een nachtcontrole altijd connection_status en updated_at nalopen, en bij stilte direct een bericht sturen.
 - Les 12 dec: de coordinator wisselde bij 296k, 347k en 237k in plaats van 200k; daarom een zelfcontrole na elke squash (besluit). Controleer dat hij dat doet.
 - Les 11 dec: de hoofdchat ging zelf uitzoeken en naspelen; dat maakte de chat duur. Doorgeven, niet uitzoeken.
 - Eigenaar 8 dec 23:40: keuzes in de app niet meer vragen, advies kiezen en instelbaar maken.
