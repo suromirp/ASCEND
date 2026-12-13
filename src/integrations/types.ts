@@ -12,6 +12,7 @@ import type { ExternalActivity } from '../engine/activityImport';
 import type { StreamSet } from '../models/activityDetail';
 import type { StoredLap } from '../models/activityStreams';
 import type { PublicHoliday } from '../models/publicHoliday';
+import type { SourceHeartAnchors } from '../models/sourceAnchors';
 
 export interface DateRange {
   from: string; // ISO date
@@ -59,4 +60,7 @@ export interface DataSourceAdapter {
   // De officiële feestdagen van één jaar in één land (ISO 3166-1 alpha-2), alleen die landelijk gelden
   // (integrations/publicHolidays.ts). De vorm draagt de bron in `source`.
   fetchPublicHolidays?: (year: number, country: string) => Promise<PublicHoliday[]>;
+  // De drempelhartslag en de maximale hartslag voor hardlopen zoals de bron ze nu heeft (I-424 stap 2). De vorm
+  // draagt de bron in `source`; undefined als de bron niet gekoppeld is. Gooit als lezen niet lukt.
+  fetchHeartAnchors?: () => Promise<SourceHeartAnchors | undefined>;
 }

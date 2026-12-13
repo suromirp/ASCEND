@@ -539,6 +539,14 @@ export interface AppSettings {
   heartRateHistory?: AnchorEntry[];
   // De regel met herkomst en leeftijd onder je drempel en je maximum. Absent = aan, het advies.
   anchorLines?: boolean;
+  // "Getallen van je bronnen" (engine/sourceAnchors.ts, I-424 stap 2): 'auto' (advies, absent = auto) stelt je maximum
+  // en je rusthartslag zelf bij naar je bronnen, 'show' toont ze alleen, 'off' leest en toont niets. Optional and
+  // additive; read defensively. `anchorNoticeSeen`: de melding over een bijgesteld maximum die je al zag of terugzette.
+  sourceAnchors?: 'auto' | 'show' | 'off';
+  anchorNoticeSeen?: string;
+  // De laatste waarde van je maximum die per bron is doorgevoerd (engine/sourceAnchors.ts#sourceMaxPatch): dezelfde
+  // bronwaarde komt niet opnieuw, ook als het verloop zijn regel kwijt is. Optional and additive.
+  sourceMaxApplied?: Record<string, number>;
   // "Drempel uit je test" (engine/thresholdEstimate.ts): 'careful' (advice, absent = careful) neemt
   // 98 procent van je hartslag over de laatste 20 minuten, 'friel' 100 procent. Optional and additive.
   lthrFactor?: 'careful' | 'friel';

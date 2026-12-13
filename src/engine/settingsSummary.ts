@@ -71,6 +71,7 @@ import { resolveLongRunGrowth } from './runGrowth';
 import { resolveIntensityCounting } from './intensitySettings';
 import { resolveEasyJudge } from './easyRunVerdict';
 import { resolveHrGapSec } from './hrTime';
+import { resolveSourceAnchors } from './sourceAnchors';
 import { resolveFigure, type Figure } from './figureSettings';
 import { formSwitchesLine, resolveRunInsight } from './runInsightSettings';
 import { zoneBpm } from './heartRateZones';
@@ -1229,6 +1230,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: choiceShort('oordeelMarge', resolveEasyJudge(s).marginBpm) };
     case 'hartslag-herkomst':
       return { checked: s.anchorLines !== false };
+    case 'hartslag-bronnen':
+      return { value: choiceShort('horlogeGetallen', resolveSourceAnchors(s)) };
     case 'oordeel-zwaarte':
       return { checked: resolveEasyJudge(s).weighFeel, ...(resolveEasyJudge(s).marginBpm === 0 ? { dim: true } : {}) };
     case 'oordeel-drift':
