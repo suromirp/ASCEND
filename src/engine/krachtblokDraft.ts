@@ -177,7 +177,8 @@ export function draftTemplates(args: { draft: KrachtblokDraft; week: WeekFromRul
     const id = `${ID_PREFIX}${blockId}_${rev}_${i + 1}`;
     return {
       id,
-      name: `${family} ${String.fromCharCode(65 + n)}`,
+      // Een aangepast blok laat de oude trainingen staan; dezelfde naam twee keer in de lijst is niet te onderscheiden.
+      name: `${family} ${String.fromCharCode(65 + n)}${rev > 1 ? ` (${rev})` : ''}`,
       type: 'strength',
       focus: d.label,
       durationVariants: { full: draft.minutes, short: shortMinutesOf(draft.minutes), minimum: GENERATED_MINIMUM_MINUTES },

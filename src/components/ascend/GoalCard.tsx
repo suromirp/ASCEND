@@ -184,7 +184,7 @@ export const GoalCard = forwardRef<HTMLDivElement, {
           <span className="font-sans text-xs font-semibold leading-none tabular-nums" style={{ color: percent === undefined ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>{percent === undefined ? '-' : percent}</span>
         </Ring>}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-base leading-snug" style={{ color: 'var(--color-ink)' }}>{goal.name || 'Naamloos doel'}</span>
+          <span className="line-clamp-2 break-words text-base leading-snug" style={{ color: 'var(--color-ink)' }}>{goal.name || 'Naamloos doel'}</span>
           <span className="block truncate text-sm tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
             {goal.targetDate && <>{formatShortDateNL(goal.targetDate)} · </>}
             <span style={{ color: when.tone === 'status' ? 'var(--color-status)' : 'var(--color-ink-dim)' }}>{when.text}</span>
@@ -220,7 +220,7 @@ export function KeySessionRow({ next, onOpen }: { next: NextKeySession; onOpen: 
     <button type="button" onClick={onOpen} data-sheet-from className="-mx-4 -mb-4 flex min-h-[52px] items-center justify-between gap-3 border-t px-4 py-2 text-left" style={{ borderColor: 'var(--color-card-border)' }}>
       <span className="text-sm" style={{ color: 'var(--color-ink-dim)' }}>Sleuteltraining</span>
       <span className="flex min-w-0 items-center gap-2">
-        <span className="truncate text-sm tabular-nums" style={{ color: 'var(--color-ink)' }}>{formatShortDayNL(next.date)} · {next.name}</span>
+        <span className="line-clamp-2 min-w-0 break-words text-sm tabular-nums" style={{ color: 'var(--color-ink)' }}>{formatShortDayNL(next.date)} · {next.name}</span>
         <span className="shrink-0" style={{ color: 'var(--color-ink-dim)' }}><Icon name="verder" size={18} /></span>
       </span>
     </button>

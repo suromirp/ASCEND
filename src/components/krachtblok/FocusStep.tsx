@@ -58,6 +58,9 @@ export function FocusStep({ w }: { w: Wizard }) {
       {notes.map((n) => <p key={n} className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{n}</p>)}
       {draft.aim === 'lopen_bergen' && <p className="text-sm leading-snug" style={{ color: 'var(--color-status)' }}>{MOUNTAIN_LINE}</p>}
 
+      {/* Wat Meer en Onderhouden doen staat boven de knoppen, niet pas onderaan (I-370). */}
+      <p className="text-sm leading-snug" style={DIM}>{NADRUK_EXPLAIN}</p>
+
       <div className="quiet-form flex flex-col gap-5">
         {lines.map((line) => {
           const options = levelOptions(draft, w.ctx, line.group);
@@ -87,7 +90,6 @@ export function FocusStep({ w }: { w: Wizard }) {
         {view.gainLine && <p>{view.gainLine}</p>}
         {view.threeLine && <p>{view.threeLine}</p>}
         {view.aimLine && <p>{view.aimLine}</p>}
-        <p>{NADRUK_EXPLAIN}</p>
         <p>{NADRUK_HONEST}</p>
         <p>{NADRUK_EXACT}</p>
       </div>
