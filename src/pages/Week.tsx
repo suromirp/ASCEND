@@ -165,6 +165,8 @@ export function WeekPage() {
     return {
       days: dayLoads({ weekStart, plannedSessions, logs: sessionLogs, templates, today, minutesOf }),
       previous: dayLoads({ weekStart: addDays(weekStart, -7), plannedSessions, logs: sessionLogs, templates, today, minutesOf }),
+      // De maandag van de week erna, voor de zin over de ruimte tussen beendagen over de weekgrens (I-380).
+      next: dayLoads({ weekStart: addDays(weekStart, 7), plannedSessions, logs: sessionLogs, templates, today, minutesOf })[0],
     };
   }, [weekStart, plannedSessions, sessionLogs, templates, today, program]);
   // De races in de planning: een training uit de afbouw die na de race niet gedaan is, vervalt (engine/raceWindow.ts).
@@ -413,7 +415,7 @@ export function WeekPage() {
           {/* Valt je training op een weekdag duidelijk vaker weg: één rustige zin onder de dagen, geen wijziging. */}
           <WeekdayPatternLine />
           {/* De belasting per dag blijft tot Stand hem toont (Stand heeft per week en de beendagen, niet per dag). */}
-          {trainings > 0 && <WeekRidge days={profile.days} previous={profile.previous} today={today} />}
+          {trainings > 0 && <WeekRidge days={profile.days} previous={profile.previous} next={profile.next} today={today} />}
           {/* De lijst onder de dagen: één rijvorm, geen mint, elke rij opent iets. */}
           <SheetRows label="Meer over deze week">
             <WeekLoadRow weekStart={weekStart} />
