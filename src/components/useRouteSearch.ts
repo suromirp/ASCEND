@@ -37,6 +37,8 @@ import type { NearbyAsk } from './NearbyPlaces';
 import { placeLabel, placeToSave, savedAt, type FoundPlace } from '../engine/placeSearch';
 import { readPlaceStore, savePlace } from '../storage/places';
 import { readStartPlaceChoices, saveStartPlaceChoice } from '../storage/startPlaceChoice';
+import { peekAscentAsks, readAscentAsks, saveAscentAsk, subscribeAscentAsks } from '../storage/ascentAsk';
+import { ascentAsk, askFor, loweredAscent, type AscentAskView } from '../engine/ascentAsk';
 import { choiceFor, restoredStart } from '../engine/startPlaceChoice';
 import type { Place } from '../models/place';
 import { makeId } from '../utils/id';
@@ -187,6 +189,9 @@ export interface RouteSearchModel {
   loopChoice?: { rows: LoopChoiceRow[]; pick: (p: LoopPriority) => void };
   // De derde rij als buiten te weinig hoogte geeft: een helling of trap uit de gids, of de loopband.
   plus?: OutdoorPlus & { href: string };
+  // Het voorstel Minder hoogtemeters (engine/ascentAsk.ts): Akkoord verlaagt de vraag van deze training, Niet nu laat hem
+  // staan en het voorstel komt er niet terug. Na Akkoord: Terugzetten.
+  ascent?: { view: AscentAskView; accept: () => void; later: () => void; undo: () => void };
   // De kaart van de omgeving ontbrak: de regel bovenaan en Opnieuw proberen (alleen de kaart, dan opnieuw zoeken).
   mapRetry?: { line: string; busy: boolean; run: () => void };
 }
@@ -254,14 +259,28 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const avoidBigRoads = settings.routeAvoidBigRoads !== false;
   // Een wandeltraining rekent met je lichaamsgewicht voor de rugzak op je eigen klimtempo (engine/hikeTarget.ts).
   // Eén keer per training, logs of instellingen: het klimtempo en de testtempo's lopen alle logs door.
+  // De keuze Minder hoogtemeters van deze geplande training (storage/ascentAsk.ts), gelezen en gevolgd.
+  const [asks, setAsks] = useState(() => peekAscentAsks());
+  useEffect(() => {
+    let alive = true;
+    void withTimeout(readAscentAsks(), CONSENT_LIMIT_MS).then((m) => alive && setAsks(m), () => undefined);
+    const stop = subscribeAscentAsks(() => setAsks(peekAscentAsks()));
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, []);
+  const askOn = settings.routeAscentAsk !== false;
+  const ascentChoice = askOn && !walk ? askFor(asks ?? {}, sessionId, date, todayISO()) : undefined;
+  const lowered = loweredAscent(ascentChoice);
   const trainingTarget = useMemo(
     () => {
-      const base = walk ?? routeTarget({ template, date, program, logs: sessionLogs, testPace: pacesFromLogs(sessionLogs, judgmentOptions(settings, allTemplates)).paces?.easy, bodyKg: loadBodyKg(settings), ...(modalityKey ? { modalityKey } : {}), runOver: settings.routeRunOver });
+      const base = walk ?? routeTarget({ template, date, program, logs: sessionLogs, testPace: pacesFromLogs(sessionLogs, judgmentOptions(settings, allTemplates)).paces?.easy, bodyKg: loadBodyKg(settings), ...(modalityKey ? { modalityKey } : {}), runOver: settings.routeRunOver, ...(lowered !== undefined ? { loweredAscentM: lowered } : {}) });
       // Een looptraining krijgt zijn grens van routeTarget; Wandeling plannen (walk) is een wandeling en houdt de zijne.
       // Rondje: de ruimte in de lengte en het dubbel lopen (besluit 2026-12-01-echte-lus.md), voor lopen en wandelen.
       return { ...base, ...(settings.routeLoopBand !== undefined ? { loopBand: settings.routeLoopBand } : {}), ...(settings.routeLoopRepeat !== undefined ? { loopRepeat: settings.routeLoopRepeat } : {}) };
     },
-    [walk, template, date, program, sessionLogs, settings, allTemplates, modalityKey],
+    [walk, template, date, program, sessionLogs, settings, allTemplates, modalityKey, lowered],
   );
   // De eerste lus volgt de training: Heen en weer bij herhalingen op een helling, anders de instelling Soort lus.
   const first = firstLoopStyle(trainingTarget, settings.routeStyle);
@@ -622,6 +641,18 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     ? outdoorPlus({ outdoor: [...okProposals].sort((x, y) => y.ascentM - x.ascentM)[0], target: trainingTarget, from: yourPlace, spots: TRAINING_SPOTS, driveLimitMin: driveLimit })
     : undefined;
   const plus = plusRow ? { ...plusRow, href: template ? spotsPageFor(template.id) : '/plekken' } : undefined;
+  // Minder hoogtemeters: een voorstel voor deze training als de lussen de vraag niet halen (engine/ascentAsk.ts).
+  const ascentView = plans && sessionId
+    ? ascentAsk({ target: trainingTarget, bestAscentM: okProposals.length > 0 ? Math.max(...okProposals.map((p) => p.ascentM)) : undefined, found: rawPlans?.found, plus: plusRow, ask: ascentChoice, enabled: askOn })
+    : undefined;
+  const ascent = ascentView && sessionId
+    ? {
+      view: ascentView,
+      accept: () => { if (ascentView.kind === 'offer') void saveAscentAsk(sessionId, { date, lowered: { from: ascentView.from, to: ascentView.to } }); },
+      later: () => { if (ascentView.kind === 'offer') void saveAscentAsk(sessionId, { date, declined: ascentView.from }); },
+      undo: () => void saveAscentAsk(sessionId, undefined),
+    }
+    : undefined;
   const choiceRows = loopChoiceRows(searchedPlans, trainingTarget, advisedPriority, priority);
   // Opnieuw proberen bij een ontbrekende kaart: hoort bij deze zoektocht; een nieuwe zoektocht begint weer leeg.
   const [mapTry, setMapTry] = useState<{ key: string; state: MapRetryState; tries: number; failure?: TerrainFailure } | undefined>();
@@ -697,7 +728,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     heightFromTiles,
     heightPairs,
     nearby,
-    parts: routeSheetParts(stage, plans ? { anyOk: okStyles.length > 0, anyFailed: order.some((s) => !plans[s].ok), mapMissing: showMapRetry, priority: choiceRows.length > 0, plus: !!plus } : undefined),
+    parts: routeSheetParts(stage, plans ? { anyOk: okStyles.length > 0, anyFailed: order.some((s) => !plans[s].ok), mapMissing: showMapRetry, priority: choiceRows.length > 0, ascent: !!ascent, plus: !!plus } : undefined),
     retry: () => setAttempt((n) => n + 1),
     ask: start.ask,
     askCenter: start.ask ? askMapCenter({ rough: hereFound && !hereFound.ok ? hereFound.rough : undefined, home: saved, town: lat !== undefined && lon !== undefined ? { lat, lon } : undefined }) : undefined,
@@ -741,6 +772,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     },
     loopChoice: { rows: choiceRows, pick: setPriorityPick },
     plus,
+    ...(ascent ? { ascent } : {}),
     mapRetry: showMapRetry ? { line: mapRetryLine(mapState, mapTry?.key === key ? mapTry.tries : 1, mapTry?.key === key && mapTry.state === 'failed' ? mapTry.failure : plans?.mapFailure), busy: mapState === 'busy', run: runMapRetry } : undefined,
   };
 }

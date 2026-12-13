@@ -6100,6 +6100,14 @@
    "kern": "Aanvulling (I-374): een inhaal die het plan aan beide kanten verving gaat in zijn geheel weg, bronrij en inhaalrij samen. Alleen als beide overgeslagen zijn zonder log of open concept, voor beide het laatste aangenomen voorstel een remove is volgens isRemovedByPlan, en beide jouw slot van hetzelfde moment van de inhaal dragen, na het voorstel op de bronrij en voor het voorstel op de inhaalrij, en geen andere rij naar dezelfde bron wijst. Alleen bij een voorstel zonder slot (krachtblok); de melding komt alleen bij de eerste opruiming, verder alleen de kopie in replacedRowsArchive. Ongedaan maken van de opruiming, je eigen overslaan, een inhaal die geen voorstel weghaalde, wasYours, Herstel, test en wedstrijd blijven staan; tellingen veranderen niet.",
    "stand": "geldt"
   },
+  "docs/beslissingen/2026-12-13-ruil-haalt-lange-duurloop-niet-weg.md": {
+   "onderwerpen": [
+    "planning",
+    "week"
+   ],
+   "kern": "De ruil van een krachtblok in een volle week haalt nooit de lange duurloop of tocht (rol long) weg, op welke dag ook; is er geen andere training die kan wijken, dan zegt het voorstel eerlijk dat er geen dag is (I-360).",
+   "stand": "geldt"
+  },
   "docs/beslissingen/2026-12-10-weekendblok-instelbaar.md": {
    "onderwerpen": [
     "planning",
@@ -6245,6 +6253,14 @@
     "forge"
    ],
    "kern": "Hoe goed kent Forge je noemt welke oefening meetelt, de drempel van 6 sets en waarom voorspelling en bijsturen een ander aantal sets tellen (I-376); met Leren per oefening het geleerde verlies per set naast de standaard 3 procent, alleen lezen, en een zin bij Sets per training over rusttijd en duur (I-378); een geleerde standaard voor Sets per training is niet gebouwd en vraagt de eigenaar.",
+   "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-13-hoogte-voorstel.md": {
+   "onderwerpen": [
+    "lopen-en-tests",
+    "planning"
+   ],
+   "kern": "Minder hoogtemeters voorstellen in het blad Route: een voorstel met Akkoord om de vraag van één training te verlagen naar de lus die er is, Niet nu laat hem staan, met de manieren om de meters toch te halen (helling herhalen, ernaartoe, loopband als schatting); instelling, advies aan.",
    "stand": "geldt"
   }
  }

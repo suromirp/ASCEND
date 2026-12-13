@@ -39,6 +39,18 @@ const NEUTRAL: Record<string, string> = {
   'src/state/logActions.ts': 'een id-voorvoegsel',
 };
 
+// Een eigen telling van "voorbij en zonder log" (I-395): op één regel `scheduledDate < <dag>` samen met een negatie van
+// een set gelogde rijen (`!logged.has(`, `!isDone(`), zonder dat de regel de rij juist uitsluit (`continue`, `return false`).
+const PAST = /scheduledDate\s*<\s*[\w.]+/;
+const UNLOGGED = /!\s*(?:\w+\.)?(?:logged|loggedIds|done|isDone)\w*[.(]|!\s*(?:isDone|ctx\.done)\(|!logged/;
+const SKIPS = /\bcontinue\b|\breturn (?:false|null|undefined)\b/;
+const OWN_COUNT_NEUTRAL: Record<string, string> = {
+  'src/engine/adviceCompute.ts': 'alleen de herhaalrijen van de testloop (retryRows), een samengevoegde gast is nooit zo een rij',
+  'src/engine/weekReview.ts': 'telt via leftOutOfCount: de samengevoegde gast zit niet in de trainingen',
+  'src/engine/horizonChange.ts': 'het gaat om een rij die naar vandaag of later is gehaald (fetched), een gast ligt daar niet',
+};
+const countsPastUnlogged = (src: string): boolean => code(src).split('\n').some((l) => PAST.test(l) && UNLOGGED.test(l) && !SKIPS.test(l));
+
 const code = (s: string): string => s.replace(/import[^;]*;/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 
 describe('wie gemist telt, kiest over samenvoegen (I-382)', () => {
@@ -54,6 +66,13 @@ describe('wie gemist telt, kiest over samenvoegen (I-382)', () => {
   it('de lijst klopt nog: elk bestand bestaat, telt gemist en leest de samenvoeging niet zelf', () => {
     const byPath = new Map(files);
     const stale = Object.keys(NEUTRAL).filter((p) => !byPath.has(p) || !READS.test(code(byPath.get(p)!)) || HANDLES.test(code(byPath.get(p)!)));
+    expect(stale).toEqual([]);
+  });
+
+  it('elk bestand met een eigen telling van voorbij en zonder log leest de samenvoeging of staat met reden op de lijst (I-395)', () => {
+    const loose = files.filter(([p, s]) => countsPastUnlogged(s) && !HANDLES.test(code(s)) && !(p in OWN_COUNT_NEUTRAL) && !(p in NEUTRAL)).map(([p]) => p);
+    expect(loose).toEqual([]);
+    const stale = Object.keys(OWN_COUNT_NEUTRAL).filter((p) => !files.some(([f, s]) => f === p && countsPastUnlogged(s)) || HANDLES.test(code(new Map(files).get(p) ?? '')));
     expect(stale).toEqual([]);
   });
 

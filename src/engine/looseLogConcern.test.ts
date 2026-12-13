@@ -36,4 +36,12 @@ describe('losse beenkrachtlog in een melding van Week', () => {
       for (const o of fix?.options ?? []) for (const ch of o.proposal.changes) expect(ch.plannedSessionId).toBe('loB');
     }
   });
+
+  // I-400: een losse beenlog van vandaag, Benen B de dag erna. Naar de dag van de log zelf is geen oplossing.
+  it('biedt Benen B nooit de dag van de losse log aan', () => {
+    const notice = weekNotice(input([row('loB', 'tpl_lower_b', '2026-12-10')], [legLog]), MONDAY, true);
+    const dates = Object.values(notice.fixes).flatMap((fix) => [fix?.proposal, ...(fix?.options ?? []).map((o) => o.proposal)].flatMap((p) => p?.changes.map((ch) => ch.toDate) ?? []));
+    expect(dates).toContain('2026-12-11');
+    expect(dates).not.toContain(TODAY);
+  });
 });

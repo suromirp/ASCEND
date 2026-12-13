@@ -115,3 +115,4 @@ Andere oefeningen
 [knop: High Incline Push-UpBorst]
 [knop: Hip Abduction MachineAbductoren]
 [knop: Hip Adduction MachineAdductoren]
+en nog 49 andere. Zoek op naam voor meer.

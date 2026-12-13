@@ -57,7 +57,8 @@ interface SwapCandidate {
 // (I-354, testrapport planning bij blokwissel, 10 december).
 //
 // Never a swap candidate: a test or race (only ever moved via its own
-// proposal), and the long run or hike of today itself (I-354).
+// proposal), and a long run or hike, on any day of the week: the ruil gives up another training or says honestly
+// that there is no day (I-360, docs/beslissingen/2026-12-13-ruil-haalt-lange-duurloop-niet-weg.md).
 function pickSwapCandidate(
   weekSessions: PlannedSession[],
   templateById: Map<string, SessionTemplate>,
@@ -84,7 +85,7 @@ function pickSwapCandidate(
     if (asOf && s.scheduledDate < asOf) return false;
     const template = templateById.get(s.templateId);
     if (!template || isTestOrRace(template)) return false;
-    if (asOf && s.scheduledDate === asOf && hasRole(template, 'long')) return false;
+    if (hasRole(template, 'long')) return false;
     return !protectedTypes.has(template.type) && !keepInPlace?.(s, template);
   });
   if (candidates.length === 0) return null;

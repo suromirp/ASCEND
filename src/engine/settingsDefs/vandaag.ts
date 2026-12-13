@@ -992,6 +992,15 @@ export const VANDAAG: SettingDef[] = [
     showWhen: [B.route],
   },
   {
+    id: 'hoogte-voorstel',
+    page: 'vandaag',
+    place: { in: 'bundel-weer' },
+    title: 'Minder hoogtemeters voorstellen',
+    note: 'Geeft de omgeving de hoogtemeters van een training niet, dan stelt het blad Route voor de vraag voor die ene training te verlagen, met de manieren om ze toch te halen. Niets verandert zonder Akkoord en het doel blijft staan. Het advies is aan; uit wist de gekozen verlagingen.',
+    keywords: ['route', 'lus', 'hoogtemeters', 'hoogte', 'verlagen', 'voorstel', 'heuvel', 'helling', 'omgeving', 'akkoord'],
+    showWhen: [B.route],
+  },
+  {
     id: 'plek-onthouden',
     page: 'vandaag',
     place: { in: 'bundel-weer' },

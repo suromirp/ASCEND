@@ -21,7 +21,7 @@ Wat van buiten komt (intervals.icu, MacroFactor, Health Connect, weer, locatie),
 - Naar Strava schrijven; alleen een tekst om te kopiëren.
 - Een signaal uit je data de planning zelf laten veranderen: elk signaal is instelbaar en alleen een voorstel met Akkoord mag dat.
 - Een sleutel of API-sleutel plakken, gebruiken of opslaan; een back-up van de eigenaar komt niet in de repo.
-- Weer, luchtkwaliteit, bergweer, je plek van nu, de gekozen plek per training (`startPlaceChoices`) of de cache met heuvels in een back-up zetten. Je eigen plekken en bewaarde routes gaan wel mee (`places`, `savedRoutes`; besluit `2026-11-11-plekken-opslag.md`).
+- Weer, luchtkwaliteit, bergweer, je plek van nu, de gekozen plek per training (`startPlaceChoices`), de gekozen verlaging van de hoogtemeters per training (`ascentAsks`) of de cache met heuvels in een back-up zetten. Je eigen plekken en bewaarde routes gaan wel mee (`places`, `savedRoutes`; besluit `2026-11-11-plekken-opslag.md`).
 - Een echte locatie, adres of spoor van de eigenaar in de repo (code, tests, docs, commits). Op het scherm en naar diensten mag je locatie wel: besluit `2026-11-11-locatie-en-kaart.md`, dat de privacygrenzen van het startpunt en het kaartje vervangt.
 - Een log omschrijven omdat een bron iets anders zegt: zie `docs/architectuur/historie-en-logs.md`.
 
