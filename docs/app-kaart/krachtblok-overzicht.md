@@ -26,9 +26,9 @@ Borst
 [label: borst, 7 sets per week, genoeg om vooruit te gaan]
 7 sets per week, genoeg om vooruit te gaan
 Schouders
-3 van 4
-[label: schouders, 3 sets per week, meer past niet]
-3 sets per week, meer past niet
+2,5 van 4
+[label: schouders, 2,5 sets per week, meer past niet]
+2,5 sets per week, meer past niet
 Armen
 1,5 van 3
 [label: armen, 1,5 sets per week, meer past niet]
