@@ -6290,6 +6290,16 @@
    ],
    "kern": "Studie bij I-411 naast Instellingen versimpelen (geen besluit): de visie staat er al (één lijf, één plan, de app kiest), de app is er van afgegroeid (94 manieren waarop hij uit zichzelf iets toont of vraagt, twee botsende regels over instelbaar); advies stilte als standaard met een budget voor wat de app zegt, en vijf vragen aan de eigenaar.",
    "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-13-een-telwijze-voor-sets.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Sets per training telt sets zoals je ze doet en begrenst de vulling van een nieuw krachtblok (16 per uur geeft 16 sets in 60 minuten); de gekozen minuten zijn een plafond en de duur een uitkomst; de korte stand laat de staart weg (ongeveer 75 procent) en de minimale stand is nooit leeg; een tekort heet pas een tekort onder ongeveer 80 procent van het doel of onder 4 sets (I-417, I-418 stap 2 en 3, I-419).",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-13-minuten-per-training-maximum-90.md"
+   ]
   }
  }
 }
