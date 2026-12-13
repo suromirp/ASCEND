@@ -1,5 +1,5 @@
-// Houdt de Inbox van docs/backlog.md bij: een commit met "Klaar: I-<n>" (ook meer codes op één regel)
-// verplaatst dat punt van de Inbox naar Pas live, met de datum en de korte commit. Idempotent.
+// Houdt de lijsten van docs/backlog.md bij: een commit met "Klaar: I-<n>" (ook meer codes op één regel)
+// verplaatst dat punt van de Inbox of van Later (vondsten van helpers) naar Pas live, met de datum en de korte commit. Idempotent.
 //   npm run backlog:bij                      standaard origin/main~20..origin/main
 //   npm run backlog:bij -- <bereik>          een ander bereik
 //   npm run backlog:bij -- --droog           alleen tonen wat er zou gebeuren
@@ -41,10 +41,13 @@ export function titelVan(tekst) {
   return t;
 }
 
+/** De lijsten waarin een open punt staat: eerst wat de eigenaar vroeg, dan de vondsten van helpers. */
+const LIJSTEN = ['## Inbox', '## Later (vondsten'];
+
 const inspring = (regel) => regel.length - regel.trimStart().length;
 
 /**
- * Verplaatst de punten uit commits (oudste eerst) van de Inbox naar Pas live.
+ * Verplaatst de punten uit commits (oudste eerst) van de Inbox of Later naar Pas live.
  * Geeft de nieuwe tekst, wat verplaatst is en welke codes nergens in de Inbox staan.
  */
 export function bijwerken(tekst, commits) {
@@ -53,12 +56,17 @@ export function bijwerken(tekst, commits) {
   const overgeslagen = [];
   for (const c of commits) {
     for (const nr of codesUit(c.bericht)) {
-      const kop = regels.findIndex((r) => r.startsWith('## Inbox'));
-      if (kop < 0) throw new Error('Geen kop "## Inbox" in de backlog.');
-      let einde = regels.findIndex((r, i) => i > kop && r.startsWith('## '));
-      if (einde < 0) einde = regels.length;
       const re = new RegExp(`^(\\s*)- \\[I-${nr}\\]\\s+(.*)$`);
-      const i = regels.findIndex((r, n) => n > kop && n < einde && re.test(r));
+      let i = -1;
+      let einde = -1;
+      for (const lijst of LIJSTEN) {
+        const kop = regels.findIndex((r) => r.startsWith(lijst));
+        if (kop < 0) { if (lijst === LIJSTEN[0]) throw new Error(`Geen kop "${lijst}" in de backlog.`); continue; }
+        let e = regels.findIndex((r, n) => n > kop && r.startsWith('## '));
+        if (e < 0) e = regels.length;
+        const gevonden = regels.findIndex((r, n) => n > kop && n < e && re.test(r));
+        if (gevonden >= 0) { i = gevonden; einde = e; break; }
+      }
       if (i < 0) { overgeslagen.push({ code: nr, hash: c.hash }); continue; }
       const m = regels[i].match(re);
       let tot = i + 1;
@@ -99,7 +107,7 @@ function hoofd(argv) {
   const r = bijwerken(nu, commits);
   console.log(`${commits.length} commits gelezen${commitsBestand ? '' : ` (${bereik})`}.`);
   for (const v of r.verplaatst) console.log(`${droog ? 'Zou verplaatsen' : 'Verplaatst'}: I-${v.code} (${v.hash})`);
-  for (const o of r.overgeslagen) console.log(`Overgeslagen: I-${o.code} (${o.hash.slice(0, 7)}) staat niet in de Inbox, al verplaatst of onbekend.`);
+  for (const o of r.overgeslagen) console.log(`Overgeslagen: I-${o.code} (${o.hash.slice(0, 7)}) staat niet in de Inbox of Later, al verplaatst of onbekend.`);
   if (!r.verplaatst.length) console.log('Niets te verplaatsen.');
   if (!droog && r.tekst !== nu) writeFileSync(pad, r.tekst);
 }

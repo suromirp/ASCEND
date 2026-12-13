@@ -35,6 +35,21 @@ describe('backlog: codes in de Inbox', () => {
   });
 });
 
+describe('backlog: de lijst Later (vondsten van helpers)', () => {
+  const later = blok(backlog, 'Later (vondsten');
+  const punten = later.filter((r) => r.trimStart().startsWith('- '));
+
+  it('staat na de Inbox, met dezelfde vaste codes', () => {
+    expect(backlog.indexOf('## Later (vondsten')).toBeGreaterThan(backlog.indexOf('## Inbox'));
+    expect(punten.length).toBeGreaterThan(0);
+    expect(punten.filter((r) => !/^\s*- \[I-\d+\] /.test(r))).toEqual([]);
+  });
+
+  it('geeft elk punt een datum, zodat de vervaldatum van drie weken te lezen is', () => {
+    expect(punten.filter((r) => !/^\s*- \[I-\d+\] \(\d{1,2} [a-z]+/.test(r))).toEqual([]);
+  });
+});
+
 describe('backlog:bij', () => {
   const nagemaakt = [
     '# Backlog',
@@ -100,5 +115,61 @@ describe('backlog:bij', () => {
     const tweede = bijwerken(eerst.tekst, commits);
     expect(tweede.tekst).toBe(eerst.tekst);
     expect(tweede.verplaatst).toEqual([]);
+  });
+});
+
+describe('backlog:bij met twee lijsten (Inbox en Later)', () => {
+  const tweeLijsten = [
+    '# Backlog',
+    '',
+    '## Inbox',
+    'Hoogste code: I-7.',
+    '- [I-1] Van de eigenaar',
+    '- [I-2] Ook van de eigenaar',
+    '',
+    '## Later (vondsten van helpers)',
+    'Uitleg.',
+    '- [I-5] Vondst van Warden (1 december, Warden, Mag)',
+    '- [I-6] Groep van een helper:',
+    '  - [I-7] Deel van de groep',
+    '',
+    '## Pas live',
+    '- [I-233] Weer van de hele dag in één oogopslag (01 december, f9e00a5)',
+    '- [I-240] Forge zonder vast schema (01 december, 53192eb)',
+    '',
+    '## Voor later (eigenaar, toekomst)',
+    '- [I-9] Staat niet in een open lijst.',
+  ].join('\n');
+
+  const commits = [
+    { hash: 'aaaaaaa1111111', datum: '2026-12-02T09:00:00Z', bericht: 'Eigenaar\n\nKlaar: I-1' },
+    { hash: 'bbbbbbb2222222', datum: '2026-12-03T09:00:00Z', bericht: 'Vondst\n\nKlaar: I-5, I-7' },
+  ];
+
+  it('verplaatst een punt uit Later naar Pas live en laat de Inbox staan', () => {
+    const r = bijwerken(tweeLijsten, commits);
+    expect(r.verplaatst.map((v) => v.code)).toEqual([1, 5, 7]);
+    const live = blok(r.tekst, 'Pas live').join('\n');
+    expect(live).toContain('- [I-5] Vondst van Warden (03 december, bbbbbbb)');
+    expect(blok(r.tekst, 'Inbox').join('\n')).toContain('[I-2]');
+    const later = blok(r.tekst, 'Later (vondsten').join('\n');
+    expect(later).not.toContain('[I-5]');
+    expect(later).toContain('[I-6]');
+    expect(later).not.toContain('[I-7]');
+  });
+
+  it('raakt stappunten die al onder Pas live staan niet aan, ook niet bij een nieuwe stapcommit', () => {
+    const stap = [{ hash: 'ddddddd4444444', datum: '2026-12-04T09:00:00Z', bericht: 'Stap\n\nKlaar: I-233, I-240' }];
+    const r = bijwerken(tweeLijsten, stap);
+    expect(r.verplaatst).toEqual([]);
+    expect(r.overgeslagen.map((o) => o.code)).toEqual([233, 240]);
+    expect(r.tekst).toBe(tweeLijsten);
+  });
+
+  it('is idempotent en laat een lijst buiten Inbox en Later met rust', () => {
+    const eerst = bijwerken(tweeLijsten, [...commits, { hash: 'eeeeeee5555555', datum: '2026-12-05T09:00:00Z', bericht: 'Klaar: I-9' }]);
+    expect(eerst.overgeslagen.map((o) => o.code)).toEqual([9]);
+    expect(blok(eerst.tekst, 'Voor later')).toEqual(['- [I-9] Staat niet in een open lijst.']);
+    expect(bijwerken(eerst.tekst, commits).tekst).toBe(eerst.tekst);
   });
 });
