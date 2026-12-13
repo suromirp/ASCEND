@@ -11,7 +11,7 @@ Een nieuw document in `docs/` krijgt een regel in `bronnen.json`, en haalt het e
 oudere besluit de stand deels of vervangen. Daarna `npm run kennisindex`; de test
 `scripts/kennisindex/kennisindex.test.mjs` faalt anders.
 
-Stand van de 794 documenten: 462 gelden, 98 deels ingehaald, 3 vervangen, 3 verouderd, 228 achtergrond.
+Stand van de 795 documenten: 462 gelden, 98 deels ingehaald, 3 vervangen, 3 verouderd, 229 achtergrond.
 Niet in de index: `docs/app-kaart/` (de tekstkaart, `npm run kaart`), deze map en afbeeldingen.
 
 Zo lees je het: geldt is de regel van nu; deels ingehaald geldt alleen nog voor wat achter "Geldt nog" staat, de
@@ -65,7 +65,7 @@ een besluit op steunt; vervangen en verouderd staan onderaan elk onderwerp en le
 
 - Werkbriefje: [werkbriefjes/lichaam-en-herstel.md](../werkbriefjes/lichaam-en-herstel.md)
 - [architectuur/lichaam-en-herstel.md](../architectuur/lichaam-en-herstel.md): Het lange verhaal bij lichaam: het figuur, hoe voelt je lijf, een zware beendag op vermoeide benen, een korte nacht en wat speelde er.
-- Alles over dit onderwerp: [lichaam-en-herstel.md](lichaam-en-herstel.md) (45 besluiten die gelden, 10 deels ingehaald, 23 keer onderzoek, ontwerp of verslag, 0 vervangen of verouderd).
+- Alles over dit onderwerp: [lichaam-en-herstel.md](lichaam-en-herstel.md) (45 besluiten die gelden, 10 deels ingehaald, 24 keer onderzoek, ontwerp of verslag, 0 vervangen of verouderd).
 
 ## Historie en logs
 
