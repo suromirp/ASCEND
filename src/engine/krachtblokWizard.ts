@@ -290,7 +290,29 @@ export function wizardContext(args: { model: StrengthSettings | undefined; runs:
 
 // --- stap 1: het doel ------------------------------------------------------
 
-export const AIM_BOTH_LINE = 'Wil je allebei? Kies Hypertrofie. De zware grote oefeningen zitten er al in.';
+export const AIM_BOTH_LINE = 'Wil je spieren én kracht? Kies Hypertrofie. De zware grote oefeningen zitten erin, op 6 tot 10 herhalingen.';
+
+// Per doel een regel "Past bij jou als ..." en wat het doel doet met herhalingen en sets. De getallen komen uit
+// aimPrescription.ts (herhalingen per soort oefening, AIM_MAX_SETS) en focusPlan.ts#LEVEL_SETS (Normaal, sets per week
+// voor rug, borst en benen). Met "Herhalingen volgen je doel" uit blijven de herhalingen zoals nu; de sets blijven.
+export const AIM_HELP: Record<StrengthAim, { fits: string; effect: string }> = {
+  hypertrofie: {
+    fits: 'Past bij jou als je spieren wilt opbouwen.',
+    effect: 'Grote oefeningen, ook de zware, op 6 tot 10 herhalingen, kleine op 10 tot 15. Tot 5 sets per oefening, standaard 10 per week voor rug, borst en benen.',
+  },
+  kracht: {
+    fits: 'Past bij jou als je sterker wilt worden op de zware lifts.',
+    effect: 'De eerste grote oefening op 3 tot 6 herhalingen, de andere grote op 5 tot 8, kleine op 8 tot 12. Tot 5 sets per oefening, standaard 8 per week voor rug, borst en benen.',
+  },
+  lopen_bergen: {
+    fits: 'Past bij jou als je veel loopt en sterk de berg op wilt.',
+    effect: 'Benen, kuiten en romp voorop, kuit op 12 tot 20 herhalingen, grote oefeningen op 8 tot 12. Tot 5 sets per oefening. Borst blijft op peil.',
+  },
+  fitheid: {
+    fits: 'Past bij jou als je kort wilt trainen en overal fit wilt blijven.',
+    effect: 'Alles op 8 tot 12 herhalingen. Hoogstens 3 sets per oefening, standaard 6 per week voor rug, borst en benen.',
+  },
+};
 
 // --- stap 2: trainingen ----------------------------------------------------
 
