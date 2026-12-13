@@ -614,8 +614,9 @@ export function repairWeeks(input: CheckInput): RepairResult {
       .filter((d) => !((rule === 'LEAVE-OFF' || rule === 'LEAVE-LIGHT') && input.leaveCrowding !== 'shift' && crowdsOwnNext(subject, d, sessions, byId)))
       // Nooit naar een rustdag na een afsluiting (alleen een hersteltraining of wandelen; daar valt het anders weg).
       .filter((d) => t.type === 'recovery' || !(input.afterGoals ?? []).some((g) => g.restDays !== undefined && daysBetween(g.date, d) >= 1 && daysBetween(g.date, d) <= g.restDays))
-      // Nooit een training naar een dag waarop al zware beenkracht gelogd is (I-353): wat gedaan is telt mee.
-      .filter((d) => t.type === 'recovery' || !loggedLegStrengthOn(d))
+      // Nooit een zware training naar een dag waarop al zware beenkracht gelogd is (I-353): wat gedaan is telt mee. Een
+      // rustige loop mag er wel staan, net als naast een geplande beendag (I-361).
+      .filter((d) => !(isLegHeavyTemplate(t) || isHardRun(t) || hasRole(t, 'long')) || !loggedLegStrengthOn(d))
       // Kracht zonder zware benen schuift nooit bij andere kracht op één dag (I-353, Bovenlichaam B naast Benen B). Een
       // beendag mag dat wel, kort en met opzet (raceweek, vaste sport): zo houdt hij zijn 48 uur.
       .filter((d) => t.type !== 'strength' || isLegHeavyTemplate(t) || !strengthOn(d, subject.id));

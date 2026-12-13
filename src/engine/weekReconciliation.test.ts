@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { reconcileWeekComposition, reconcileWeeksComposition, type ReconciliationTarget } from './weekReconciliation';
 import { keepsInPlace } from './weeklyPrescriptionEngine';
 import { todayISO } from '../utils/dates';
-import type { PlannedSession, SessionTemplate } from '../models/training';
+import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
 import type { TrainingAvailability } from '../models/goalEngineConfig';
 
 const FORECAST_MONDAY = '2026-09-21';
@@ -90,6 +90,70 @@ describe('reconcileWeekComposition — generic, non-strength ReconciliationTarge
     const result = reconcileWeekComposition(FORECAST_MONDAY, heavyFamily, sessions, byId, availability(), new Set(), [], [], null, undefined);
     const addItem = result.items.find((i) => i.action === 'add');
     expect(addItem?.newSessionDraft?.scheduledDate).toBeDefined();
+  });
+
+  // I-355: de 48 uur gelden ook over de weekgrens. Lange duurloop op zondag van de week ervoor: Benen niet op maandag.
+  it('zet geen zware beenkracht op maandag na de lange duurloop van zondag in de week ervoor (I-355)', () => {
+    const heavyFamily = cardioFamilyTarget({ isInFamily: (_s, t) => t.id === 'tpl_heavy_a', targetTemplateIds: ['tpl_heavy_a'] });
+    const heavyTemplate: SessionTemplate = { id: 'tpl_heavy_a', name: 'Zware Sessie A', type: 'strength', durationVariants: { full: 60 }, baseStressProfile: { lowerBodyLoad: 'heavy', impact: 'moderate', eccentricLoad: 'light', intensity: 'high' } };
+    const byId = new Map([...templateById, [heavyTemplate.id, heavyTemplate]]);
+    const previousSunday = session('long-prev', 'tpl_long_run', '2026-09-20', '2026-09-14');
+    const nextMonday = session('long-next', 'tpl_long_run', '2026-09-28', '2026-09-28');
+    const run = (neighbours: PlannedSession[]) => reconcileWeekComposition(FORECAST_MONDAY, heavyFamily, neighbours, byId, availability(), new Set(), [], [], null, undefined);
+    const added = (r: ReturnType<typeof run>) => r.items.find((i) => i.action === 'add')?.newSessionDraft?.scheduledDate;
+    // Zonder buurweek is maandag de eerste keus; met de duurloop van zondag ervoor niet.
+    expect(added(run([]))).toBe(FORECAST_MONDAY);
+    expect(added(run([previousSunday]))).not.toBe(FORECAST_MONDAY);
+    expect(added(run([previousSunday]))).not.toBe('2026-09-22');
+    // Aan de andere kant: de duurloop op maandag erna sluit zondag (en zaterdag) uit.
+    const late = added(run([nextMonday]));
+    expect(late).not.toBe('2026-09-27');
+    expect(late).not.toBe('2026-09-26');
+  });
+
+  // I-357 en I-358: het voorstel zegt het als een overgeslagen training terugkomt of als een training buiten het blok meetelt.
+  it('noemt in de regel een overgeslagen training die terugkomt en een training buiten het blok die blijft (I-357, I-358)', () => {
+    const target = cardioFamilyTarget({ isInFamily: (_s, t) => t.id === 'tpl_easy_run' || t.id === 'tpl_tempo_run', targetTemplateIds: ['tpl_easy_run'] });
+    const skipped = session('skip', 'tpl_easy_run', '2026-09-22', FORECAST_MONDAY, 'skipped');
+    const outside = session('tempo', 'tpl_tempo_run', '2026-09-23', FORECAST_MONDAY);
+    const run = (list: PlannedSession[], protectedIds: string[] = []) => reconcileWeekComposition(FORECAST_MONDAY, target, list, templateById, availability(), new Set(protectedIds), [], [], null, undefined);
+    const reason = (r: ReturnType<typeof run>) => r.items.find((i) => i.action === 'add')?.reason ?? '';
+    expect(reason(run([skipped]))).toContain('De eerdere Easy Run van deze week is overgeslagen; deze komt erbij.');
+    expect(reason(run([]))).not.toContain('overgeslagen');
+    expect(reason(run([outside], ['tempo']))).toContain('Tempo Run blijft deze week staan, buiten het blok, en telt mee.');
+    expect(reason(run([]))).not.toContain('buiten het blok');
+  });
+
+  it('zegt blijven bij twee namen buiten het blok en noemt geen rij van een vakantie overgeslagen', () => {
+    const target = cardioFamilyTarget({ targetTemplateIds: ['tpl_easy_run'] });
+    const tempo = session('tempo', 'tpl_tempo_run', '2026-09-23', FORECAST_MONDAY);
+    const long = session('long', 'tpl_long_run', '2026-09-24', FORECAST_MONDAY);
+    const wide = { ...target, isInFamily: (_s: PlannedSession, t: SessionTemplate) => t.id !== 'tpl_herstel_stub' };
+    const run = (list: PlannedSession[], protectedIds: string[]) => reconcileWeekComposition(FORECAST_MONDAY, wide, list, templateById, availability(), new Set(protectedIds), [], [], null, undefined);
+    const reason = (r: ReturnType<typeof run>) => r.items.find((i) => i.action === 'add')?.reason ?? '';
+    expect(reason(run([tempo, long], ['tempo', 'long']))).toContain('Tempo Run en Lange Duurloop blijven deze week staan, buiten het blok, en telt mee.');
+    expect(reason(run([tempo], ['tempo']))).toContain('Tempo Run blijft deze week staan');
+    // Een rij die een periode schrapte is niet door jou overgeslagen.
+    const byLeave = { ...session('skip', 'tpl_easy_run', '2026-09-22', FORECAST_MONDAY, 'skipped'), leave: { periodId: 'p1', role: 'dropped' as const, from: '2026-09-22' } };
+    expect(reason(run([byLeave], []))).not.toContain('overgeslagen');
+    const yours = session('skip2', 'tpl_easy_run', '2026-09-22', FORECAST_MONDAY, 'skipped');
+    expect(reason(run([yours], []))).toContain('overgeslagen');
+  });
+
+  it('telt een buurrij niet mee zonder log in het verleden of als hij overgeslagen is (I-355)', () => {
+    const heavyFamily = cardioFamilyTarget({ isInFamily: (_s, t) => t.id === 'tpl_long_run', targetTemplateIds: ['tpl_long_run'] });
+    const sunday = session('long-prev', 'tpl_long_run', '2026-09-20', '2026-09-14');
+    const run = (list: PlannedSession[], asOf?: string, logs: SessionLog[] = []) => reconcileWeekComposition(FORECAST_MONDAY, heavyFamily, list, templateById, availability(), new Set(), [], logs, null, undefined, asOf);
+    const added = (r: ReturnType<typeof run>) => r.items.find((i) => i.action === 'add')?.newSessionDraft?.scheduledDate;
+    // Basislijn: de duurloop van zondag ervoor sluit maandag uit.
+    expect(added(run([sunday]))).not.toBe(FORECAST_MONDAY);
+    // Voorbij en zonder log: niet gebeurd, dus maandag mag weer.
+    expect(added(run([sunday], '2026-09-21'))).toBe(FORECAST_MONDAY);
+    // Voorbij met een log: telt wel.
+    const log = { id: 'l1', plannedSessionId: 'long-prev', templateId: 'tpl_long_run', type: 'hiking', completedDate: '2026-09-20', completedAt: '2026-09-20T09:00:00', variant: 'full', durationMinutes: 75, source: 'manual' } as unknown as SessionLog;
+    expect(added(run([sunday], '2026-09-21', [log]))).not.toBe(FORECAST_MONDAY);
+    // Overgeslagen buurrij telt nooit.
+    expect(added(run([{ ...sunday, status: 'skipped' }]))).toBe(FORECAST_MONDAY);
   });
 
   // Test D, sinds I-354 andersom: de ruil toetst de 48 uur tussen zware beendagen net als elke andere dag. Elke dag

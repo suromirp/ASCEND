@@ -165,6 +165,27 @@ describe('ridgeSentence', () => {
     }
   });
 
+  // I-380: de grens zondag naar maandag telt mee (ring).
+  it('ziet een beendag op zondag van de week ervoor en op maandag van de week erna', () => {
+    const T0 = '2026-10-05';
+    const wk = (weekStart: string, sessions: PlannedSession[]) => dayLoads({ templates, today: T0, weekStart, logs: [], plannedSessions: sessions });
+    const sunday = planned('tpl_long_run', '2026-10-18', { plannedMinutes: 50 });
+    const monday = planned('tpl_lower_a', '2026-10-19', { plannedMinutes: 60 });
+    const thisWeek = wk(WEEK, [monday]);
+    const before = wk('2026-10-12', [sunday]).at(-1);
+    // Zonder de rand zegt de zin dat je benen ruimte hebben; met de rand staat er de waarschuwing.
+    expect(ridgeSentence(thisWeek, T0)).toContain('Eén zware beendag: Benen A. Je benen hebben ruimte');
+    expect(ridgeSentence(thisWeek, T0, { before })).toContain('Let op: tussen Lange duurloop en Benen A');
+    // Zondag van deze week gevolgd door Benen A op maandag van de volgende week.
+    const sundayThis = wk(WEEK, [planned('tpl_long_run', '2026-10-25', { plannedMinutes: 50 }), planned('tpl_lower_a', '2026-10-21', { plannedMinutes: 60 })]);
+    const after = wk('2026-10-26', [planned('tpl_lower_a', '2026-10-26', { plannedMinutes: 60 })])[0];
+    expect(ridgeSentence(sundayThis, T0)).toContain('ruim genoeg');
+    expect(ridgeSentence(sundayThis, T0, { after })).toContain('Let op: tussen Lange duurloop en Benen A');
+    // Een rand die niet direct aan de week grenst telt niet.
+    const far = wk('2026-10-05', [planned('tpl_long_run', '2026-10-11', { plannedMinutes: 50 })]).at(-1);
+    expect(ridgeSentence(thisWeek, T0, { before: far })).toContain('Eén zware beendag');
+  });
+
   // I-375: het weekendblok staat bewust achter elkaar, maar het zijn twee zware beendagen zonder 48 uur. De zin zegt dat.
   it('noemt het weekendblok eerlijk als te kort, met waar je het instelt', () => {
     const d = days([], [planned('tpl_hill_intervals', '2026-10-24', { plannedMinutes: 35 }), planned('tpl_long_run', '2026-10-25', { plannedMinutes: 50 })]);

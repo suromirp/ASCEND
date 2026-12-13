@@ -126,7 +126,10 @@ const words = (n: number) => NUMBER_WORDS[n] ?? String(n);
 // "Benen A (zwaar)" wordt "Benen A": de toevoeging hoort bij de lijst, niet bij de zin.
 const shortName = (t: SessionTemplate) => t.name.replace(/\s*\([^)]*\)\s*$/, '');
 
-export function ridgeSentence(days: DayLoad[], today: string): string {
+// `around`: de zondag van de week ervoor en de maandag van de week erna (I-380). Een beendag daar telt mee voor
+// de ruimte tussen paren, anders zegt de zin "ruim genoeg" terwijl er na de lange duurloop van zondag op
+// maandag Benen A staat. Een rand telt alleen als hij direct aan de week grenst.
+export function ridgeSentence(days: DayLoad[], today: string, around?: { before?: DayLoad; after?: DayLoad }): string {
   const peak = days.reduce<DayLoad | undefined>((best, d) => (d.load > (best?.load ?? 0) ? d : best), undefined);
   const past = (days.at(-1)?.date ?? today) < today;
   // Een voorbije week kan trainingen hebben gehad die niet telden (gemist, overgeslagen, een wandeling): "Deze week
@@ -134,8 +137,14 @@ export function ridgeSentence(days: DayLoad[], today: string): string {
   if (!peak) return past ? 'Die week telde geen training mee in de belasting.' : 'Deze week staat er geen training.';
   const heaviest = `${capitalize(weekdayLongNL(peak.date))} ${past || peak.date < today ? 'was' : 'is'} je zwaarste dag.`;
 
-  const legs = days.filter((d) => d.legTemplate);
-  if (legs.length === 0) return `${heaviest} Geen zware beendag.`;
+  const own = days.filter((d) => d.legTemplate);
+  const first = days[0];
+  const last = days.at(-1);
+  const before = around?.before?.legTemplate && first && daysBetween(around.before.date, first.date) === 1 ? around.before : undefined;
+  const after = around?.after?.legTemplate && last && daysBetween(last.date, around.after.date) === 1 ? around.after : undefined;
+  const legs = [...(before ? [before] : []), ...own, ...(after ? [after] : [])];
+  // Zonder eigen beendag kan een rand geen paar vormen (de rand ligt dan minstens twee dagen van de volgende).
+  if (own.length === 0) return `${heaviest} Geen zware beendag.`;
   if (legs.length === 1) return `${heaviest} Eén zware beendag: ${shortName(legs[0].legTemplate!)}. Je benen hebben ruimte.`;
 
   // Per paar opeenvolgende beendagen: genoeg ruimte volgens de regel van de planner?

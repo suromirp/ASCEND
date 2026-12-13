@@ -19,7 +19,7 @@ const H = 96;
 const TOP = 20;
 const BASE = 88;
 
-export function WeekRidge({ days, previous, today }: { days: DayLoad[]; previous: DayLoad[]; today: string }) {
+export function WeekRidge({ days, previous, next, today }: { days: DayLoad[]; previous: DayLoad[]; next?: DayLoad; today: string }) {
   const gradientId = useId();
   const max = Math.max(1, ...days.map((d) => d.load), ...previous.map((d) => d.load));
   const x = (i: number) => ((i + 0.5) / 7) * W;
@@ -99,7 +99,7 @@ export function WeekRidge({ days, previous, today }: { days: DayLoad[]; previous
         ))}
       </div>
 
-      <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{ridgeSentence(days, today)}</p>
+      <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{ridgeSentence(days, today, { before: previous.at(-1), after: next })}</p>
       <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Hoogte: minuten maal zwaarte.{days.some((d) => d.split) ? ` ${SPLIT_NOTE}` : ''}</p>
     </>
   );

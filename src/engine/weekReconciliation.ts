@@ -27,7 +27,7 @@ import { hasRole, isTestOrRace } from './templateRoles';
 import { resolveSessionContributions, type GoalDemand } from './sessionContribution';
 import { computeDemand } from './demand';
 import { orderRotation, type DatedPlacement } from './rotationOrder';
-import { weekDates } from '../utils/dates';
+import { addDays, weekDates } from '../utils/dates';
 import { makeId } from '../utils/id';
 import { searchWeeklyPlacement, keyForPlacementRequest, weekCandidatesToAlternatives, type PlacementRequest, type WeeklyPlacementResult } from './candidatePlacement';
 
@@ -76,6 +76,8 @@ function pickSwapCandidate(
   // passed is never given up for a new one on that same day.
   asOf?: string,
   sessionLogs: SessionLog[] = [],
+  // De trainingen vlak buiten deze week voor de 48 uur over de weekgrens (I-355).
+  neighbours: PlannedSession[] = [],
 ): SwapCandidate | null {
   const candidates = weekSessions.filter((s) => {
     if (s.status === 'skipped' || protectedSessionIds.has(s.id) || targetTemplateIds.includes(s.templateId)) return false;
@@ -105,7 +107,7 @@ function pickSwapCandidate(
     if (candidate.relevancePct > threshold) break; // ranked ascending — nothing after this qualifies either
     const otherSessions = weekSessions.filter((s) => s.id !== candidate.session.id);
     if (!dayHasRoomFor(candidate.session.scheduledDate, newTemplate, otherSessions, templateById, program, dailyTimeBudget, sameDayPairingPreference)) continue;
-    if (!respectsHeavySpacing(candidate.session.scheduledDate, newTemplate, otherSessions, templateById, sessionLogs)) continue;
+    if (!respectsHeavySpacing(candidate.session.scheduledDate, newTemplate, [...otherSessions, ...neighbours], templateById, sessionLogs)) continue;
 
     const template = templateById.get(candidate.session.templateId);
     const name = template?.name ?? candidate.session.templateId;
@@ -219,6 +221,11 @@ export function reconcileWeekComposition(
   // added/removed is immediately visible to the next placement's
   // occupancy/conflict checks.
   let weekSessions = plannedSessions.filter((s) => s.weekStartDate === weekStart);
+  // De zondag en maandag naast deze week tellen mee voor de 48 uur (I-355): Benen A op maandag hoort niet direct
+  // op de lange duurloop van zondag te volgen. Alleen wat vlak om de grens ligt, en nooit wat overgeslagen is.
+  const neighbours = plannedSessions.filter((s) => s.weekStartDate !== weekStart && s.status !== 'skipped' && s.scheduledDate >= addDays(weekStart, -4) && s.scheduledDate < addDays(weekStart, 11)
+    // Een voorbije training zonder log is niet gebeurd en weegt niet mee.
+    && !(asOf && s.scheduledDate < asOf && !sessionLogs.some((l) => l.plannedSessionId === s.id)));
 
   // Shared by the batch searchWeeklyPlacement call below AND the
   // per-template fallback loop — ONE hard-availability definition, reused
@@ -241,7 +248,7 @@ export function reconcileWeekComposition(
           (!asOf || date >= asOf) &&
           isDateAvailable(date, availability) &&
           dayHasRoomFor(date, template, [...weekSessions, ...tentativeAsSessions], templateById, program, availability.dailyTimeBudget, sameDayPairingPreference) &&
-          respectsHeavySpacing(date, template, [...weekSessions, ...tentativeAsSessions], templateById, sessionLogs),
+          respectsHeavySpacing(date, template, [...weekSessions, ...tentativeAsSessions, ...neighbours], templateById, sessionLogs),
       );
     };
 
@@ -297,7 +304,7 @@ export function reconcileWeekComposition(
         items.push({
           action: 'add',
           newSessionDraft: { templateId: template.id, scheduledDate: placement.date, weekStartDate: weekStart },
-          reason: `${compromisedPrefix}${target.addReason(template)}`,
+          reason: `${compromisedPrefix}${addReasonOf(template)}`,
           generatedBy: [target.source],
           coPlacedWithSessionIds: coPlacedWithSessionIds.length > 0 ? coPlacedWithSessionIds : undefined,
         });
@@ -319,6 +326,21 @@ export function reconcileWeekComposition(
     const template = templateById.get(s.templateId);
     return !(template && target.keepInPlace?.(s, template));
   });
+
+  // Wat het voorstel erbij zegt (I-357, I-358): een eerdere training van deze soort die deze week is overgeslagen, en
+  // een training buiten het blok die blijft staan en dus meetelt. Alleen tekst, de plaatsing verandert niet.
+  // Alleen wat jij zelf overgeslagen hebt (of de app na je antwoord): een rij die een vakantie of periode schrapte
+  // (`leave`) of een Minder-keuze (`amount`) draagt zijn merk en heet niet overgeslagen.
+  const skippedNames = new Set(weekSessions.filter((s) => s.status === 'skipped' && !s.leave && !s.amount).map((s) => s.templateId));
+  const keptOutside = [...new Set(familySessions
+    .filter((s) => !target.targetTemplateIds.includes(s.templateId) && protectedSessionIds.has(s.id))
+    .map((s) => templateById.get(s.templateId)?.name)
+    .filter((n): n is string => !!n))];
+  const addReasonOf = (template: SessionTemplate) => [
+    target.addReason(template),
+    skippedNames.has(template.id) ? `De eerdere ${template.name} van deze week is overgeslagen; deze komt erbij.` : '',
+    keptOutside.length > 0 ? `${[keptOutside.slice(0, -1).join(', '), keptOutside[keptOutside.length - 1]].filter(Boolean).join(' en ')} ${keptOutside.length === 1 ? 'blijft' : 'blijven'} deze week staan, buiten het blok, en telt mee.` : '',
+  ].filter(Boolean).join(' ');
 
   for (const session of offTarget) {
     const template = templateById.get(session.templateId);
@@ -380,7 +402,7 @@ export function reconcileWeekComposition(
           (!asOf || date >= asOf) &&
           isDateAvailable(date, availability) &&
           dayHasRoomFor(date, template, [...baseWeekSessions, ...tentativeAsSessions], templateById, program, availability.dailyTimeBudget, sameDayPairingPreference) &&
-          respectsHeavySpacing(date, template, [...baseWeekSessions, ...tentativeAsSessions], templateById, sessionLogs),
+          respectsHeavySpacing(date, template, [...baseWeekSessions, ...tentativeAsSessions, ...neighbours], templateById, sessionLogs),
       );
     };
     const missingOnlyResult = searchWeeklyPlacement(missingOnlyToPlace, baseWeekSessions, missingOnlyHardValidDates, templateById, sessionLogs, new Map());
@@ -426,7 +448,7 @@ export function reconcileWeekComposition(
             (!asOf || date >= asOf) &&
             isDateAvailable(date, availability) &&
             dayHasRoomFor(date, template, [...fixedForReflow, ...tentativeAsSessions], templateById, program, availability.dailyTimeBudget, sameDayPairingPreference) &&
-            respectsHeavySpacing(date, template, [...fixedForReflow, ...tentativeAsSessions], templateById, sessionLogs),
+            respectsHeavySpacing(date, template, [...fixedForReflow, ...tentativeAsSessions, ...neighbours], templateById, sessionLogs),
         );
       };
       reflowResult = searchWeeklyPlacement(toPlace, fixedForReflow, hardValidDatesForReflow, templateById, sessionLogs, new Map());
@@ -497,7 +519,7 @@ export function reconcileWeekComposition(
         items.push({
           action: 'add',
           newSessionDraft: { templateId: template.id, scheduledDate: placement.date, weekStartDate: weekStart },
-          reason: `${compromisedPrefix}${target.addReason(template)}`,
+          reason: `${compromisedPrefix}${addReasonOf(template)}`,
           generatedBy: [target.source],
           coPlacedWithSessionIds: coPlacedWithSessionIds.length > 0 ? coPlacedWithSessionIds : undefined,
         });
@@ -537,7 +559,7 @@ export function reconcileWeekComposition(
       items.push({
         action: 'add',
         newSessionDraft: { templateId, scheduledDate: chosenDate, weekStartDate: weekStart },
-        reason: `${compromisedPrefix}${target.addReason(template)}`,
+        reason: `${compromisedPrefix}${addReasonOf(template)}`,
         generatedBy: [target.source],
         coPlacedWithSessionIds: existingOnDate.length > 0 ? existingOnDate : undefined,
       });
@@ -570,6 +592,7 @@ export function reconcileWeekComposition(
       target.keepInPlace,
       asOf,
       sessionLogs,
+      neighbours,
     );
 
     if (!swapCandidate) {
@@ -596,7 +619,7 @@ export function reconcileWeekComposition(
     items.push({
       action: 'add',
       newSessionDraft: { templateId, scheduledDate: swapCandidate.session.scheduledDate, weekStartDate: weekStart },
-      reason: target.addReason(template),
+      reason: addReasonOf(template),
       generatedBy: [target.source],
       replacesSessionId: swapCandidate.session.id,
     });
