@@ -329,7 +329,9 @@ export function reconcileWeekComposition(
 
   // Wat het voorstel erbij zegt (I-357, I-358): een eerdere training van deze soort die deze week is overgeslagen, en
   // een training buiten het blok die blijft staan en dus meetelt. Alleen tekst, de plaatsing verandert niet.
-  const skippedNames = new Set(weekSessions.filter((s) => s.status === 'skipped').map((s) => s.templateId));
+  // Alleen wat jij zelf overgeslagen hebt (of de app na je antwoord): een rij die een vakantie of periode schrapte
+  // (`leave`) of een Minder-keuze (`amount`) draagt zijn merk en heet niet overgeslagen.
+  const skippedNames = new Set(weekSessions.filter((s) => s.status === 'skipped' && !s.leave && !s.amount).map((s) => s.templateId));
   const keptOutside = [...new Set(familySessions
     .filter((s) => !target.targetTemplateIds.includes(s.templateId) && protectedSessionIds.has(s.id))
     .map((s) => templateById.get(s.templateId)?.name)
@@ -337,7 +339,7 @@ export function reconcileWeekComposition(
   const addReasonOf = (template: SessionTemplate) => [
     target.addReason(template),
     skippedNames.has(template.id) ? `De eerdere ${template.name} van deze week is overgeslagen; deze komt erbij.` : '',
-    keptOutside.length > 0 ? `${keptOutside.join(' en ')} blijft deze week staan, buiten het blok, en telt mee.` : '',
+    keptOutside.length > 0 ? `${[keptOutside.slice(0, -1).join(', '), keptOutside[keptOutside.length - 1]].filter(Boolean).join(' en ')} ${keptOutside.length === 1 ? 'blijft' : 'blijven'} deze week staan, buiten het blok, en telt mee.` : '',
   ].filter(Boolean).join(' ');
 
   for (const session of offTarget) {
