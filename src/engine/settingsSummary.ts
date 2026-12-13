@@ -1157,6 +1157,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: s.routeWind !== false };
     case 'route-donker':
       return { checked: s.routeBackBeforeDark !== false };
+    case 'hoogte-voorstel':
+      return { checked: s.routeAscentAsk !== false };
     case 'plek-onthouden':
       return { checked: s.rememberStartPlace !== false };
     case 'route-bij-plek':

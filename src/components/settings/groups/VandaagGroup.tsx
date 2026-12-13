@@ -1,5 +1,6 @@
 import { resolveShorterToday } from '../../../engine/shorterToday';
 import { clearStartPlaceChoices } from '../../../storage/startPlaceChoice';
+import { clearAscentAsks } from '../../../storage/ascentAsk';
 import { resolveJourneyOnToday } from '../../../engine/yourDay';
 import { resolveAfterRunQuestions } from '../../../engine/afterRun';
 import { useState } from 'react';
@@ -214,6 +215,7 @@ export function VandaagGroup({ facts, reload, sheet, setSheet }: GroupProps) {
           <SummaryRow id="route-grote-wegen" title="Grote wegen mijden" facts={facts} onChange={(on) => void updateSettings({ routeAvoidBigRoads: on })} />
           <SummaryRow id="route-wind" title="Wind bepaalt de richting" facts={facts} onChange={(on) => void updateSettings({ routeWind: on })} />
           <SummaryRow id="route-donker" title="Terug voor het donker" facts={facts} onChange={(on) => void updateSettings({ routeBackBeforeDark: on })} />
+          <SummaryRow id="hoogte-voorstel" title="Minder hoogtemeters voorstellen" facts={facts} onChange={(on) => { void updateSettings({ routeAscentAsk: on }); if (!on) void clearAscentAsks(); }} />
           <SummaryRow id="plek-onthouden" title="Gekozen plek onthouden" facts={facts} onChange={(on) => { void updateSettings({ rememberStartPlace: on }); if (!on) void clearStartPlaceChoices(); }} />
           <SummaryRow id="route-bij-plek" title="Route ook bij de plek bewaren" facts={facts} onChange={(on) => void updateSettings({ routeAtPlace: on })} />
           <SummaryRow id="hoogte-bij-plekken" title="Hoogte bij plekken in de buurt" facts={facts} onChange={(on) => { void updateSettings({ adventureRelief: on }); }} />

@@ -132,6 +132,9 @@ export interface RouteTargetInput {
   // Lopen: de instelling Lus mag langer zijn (routeRunOver, ongelezen); afwezig is het advies. Elke plek die een doel
   // voor lopen maakt geeft haar mee, zodat zoeker, plekken, Briefing en avond ervoor dezelfde grens hebben (I-232).
   runOver?: unknown;
+  // Lopen: de vraag van deze ene training na Akkoord op het voorstel Minder hoogtemeters (engine/ascentAsk.ts);
+  // lager dan wat de training vraagt, anders telt hij niet. Het sjabloon en de stap van de week blijven.
+  loweredAscentM?: number;
 }
 
 const clampKm = (km: number) => Math.min(MAX_ROUTE_KM, Math.max(MIN_ROUTE_KM, Math.round(km * 2) / 2));
@@ -159,7 +162,9 @@ export function routeTarget(input: RouteTargetInput): RouteTarget {
   const rawKm = fixedKm ?? (minutes * 60) / pace;
   const distanceKm = clampKm(rawKm);
   const asked = step?.step.elevationGainM ?? template.outdoorTarget?.targetElevationM;
-  const ascentM = asked ?? (hasRole(template, 'hills') ? Math.round((minutes * HILL_ASCENT_PER_MIN) / 10) * 10 : 0);
+  const usual = asked ?? (hasRole(template, 'hills') ? Math.round((minutes * HILL_ASCENT_PER_MIN) / 10) * 10 : 0);
+  const lowered = input.loweredAscentM;
+  const ascentM = lowered !== undefined && Number.isFinite(lowered) && lowered >= 0 && lowered < usual ? lowered : usual;
   return { distanceKm, ascentM: Math.max(0, ascentM), ...repeatsField(template, input.modalityKey, Math.max(0, ascentM)), overLimit: resolveRunOver(input.runOver) };
 }
 

@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import type { LoopPriority } from '../engine/routePlanner';
 import type { LoopChoiceRow, OutdoorPlus } from '../engine/routeClimbPlan';
 import { pickTransition } from '../engine/routeSheet';
+import { OFFER_TITLE, type AscentAskView } from '../engine/ascentAsk';
 import { TextButton } from './TextButton';
 import { Icon } from './icons';
 import { Eyebrow } from './ui';
@@ -61,6 +62,37 @@ export function RouteMapMissing({ line, busy, onRetry }: { line: string; busy: b
     <div className="flex flex-col items-start gap-0">
       <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{line}</p>
       <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} disabled={busy} onClick={onRetry}>Opnieuw proberen</TextButton>
+    </div>
+  );
+}
+
+// Het voorstel Minder hoogtemeters (I-399): de amberregel zegt wat er is, dit stelt voor wat je ermee doet. Akkoord
+// verlaagt de vraag voor deze training; Niet nu laat hem staan en het voorstel komt er niet terug. Daaronder de
+// manieren om de meters toch te halen. Na Akkoord staat er één regel met Terugzetten. Het doel blijft het doel.
+export function RouteAscentAsk({ ascent }: { ascent: { view: AscentAskView; accept: () => void; later: () => void; undo: () => void } }) {
+  const { view } = ascent;
+  if (view.kind === 'lowered') {
+    return (
+      <div className="flex flex-col items-start gap-0">
+        <p role="status" className="text-sm leading-snug" style={dim}>{view.line}</p>
+        <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} onClick={ascent.undo}>Terugzetten</TextButton>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-1 rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-card-border)' }}>
+      <Eyebrow tone="var(--color-ink-dim)">{OFFER_TITLE}</Eyebrow>
+      <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{view.question}</p>
+      {view.ways.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <p className="text-sm leading-snug" style={dim}>Of haal ze toch:</p>
+          {view.ways.map((w) => <p key={w} className="text-sm leading-snug" style={dim}>{w}</p>)}
+        </div>
+      )}
+      <div className="flex items-center gap-2">
+        <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} onClick={ascent.accept}>Akkoord</TextButton>
+        <TextButton tone="dim" onClick={ascent.later}>Niet nu</TextButton>
+      </div>
     </div>
   );
 }
