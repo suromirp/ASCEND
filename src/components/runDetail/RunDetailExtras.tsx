@@ -4,6 +4,10 @@
 
 import { useState } from 'react';
 import type { RunDetail } from '../../models/runDetail';
+import { insightRows, type InsightLine } from '../../engine/runInsight';
+import { INSIGHT_FAILED_TEXT, READING_TEXT } from '../../engine/meaningCard';
+import { useRunInsight } from '../useRunInsight';
+import { RunInsightSheet } from '../RunInsightSheet';
 import type { FormKey, RunAdvice, RunPattern, SimilarComparison } from '../../engine/runDetailView';
 import { FORM_INFO, formFactLine, formSeries } from '../../engine/runDetailView';
 import { formatPace } from '../../engine/aerobicTrend';
@@ -158,5 +162,43 @@ export function AdviceCard({ advice }: { advice: RunAdvice }) {
         />
       )}
     </Card>
+  );
+}
+
+// Het loopinzicht van deze loop (I-333): Beter en Let op, met Waarom, dezelfde regels als in het logblad
+// (engine/runInsight.ts). Zonder rem: een oud log terugkijken telt niet als getoond na een training.
+// Leest het langer dan INSIGHT_LIMIT_MS, dan staat er één regel dat het niet lukte; staat er niets te
+// zeggen, dan geen kaart, behalve de ene regel met de reden als iets niet te vergelijken was.
+export function RunDetailInsight({ logId }: { logId: string }) {
+  const { insight, phase } = useRunInsight(logId, { brake: false });
+  const [open, setOpen] = useState<InsightLine | null>(null);
+  if (phase === 'loading') return <Card><p className="py-2 text-sm leading-snug" style={dim} role="status">{READING_TEXT}</p></Card>;
+  if (phase === 'failed' || !insight) return phase === 'failed' ? <Card><p className="py-2 text-sm leading-snug" style={dim} role="status">{INSIGHT_FAILED_TEXT}</p></Card> : null;
+  const rows = insightRows(insight);
+  if (rows.length === 0 && !insight.note) return null;
+  const notCompared = (insight.notCompared ?? []).map((n) => n.text);
+  return (
+    <>
+      <Card className="!py-1">
+        {rows.length === 0 ? (
+          <p className="py-3 text-sm leading-snug" style={ink}>{insight.note}</p>
+        ) : (
+          rows.map((row, i) => (
+            <div key={row.kind === 'line' ? row.line.topic : 'pacing'} className="flex min-h-[52px] items-start gap-3 py-2.5" style={{ borderTop: i === 0 ? undefined : '1px solid var(--color-card-border)' }}>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="text-sm" style={dim}>{row.kind === 'line' ? row.line.word : row.word}</span>
+                <p className="text-sm leading-snug" style={ink}>{row.kind === 'line' ? row.line.text : row.text}</p>
+              </div>
+              {row.kind === 'line' && (
+                <div className="flex min-h-[44px] min-w-[44px] items-center justify-center">
+                  <InfoButton onClick={() => setOpen(row.line)} label={`Waarom: ${row.line.title}`} />
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </Card>
+      {open && <RunInsightSheet model={open} notCompared={notCompared} onClose={() => setOpen(null)} />}
+    </>
   );
 }

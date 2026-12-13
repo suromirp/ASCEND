@@ -53,7 +53,7 @@ import { Card, Eyebrow, InfoButton, Num, SecondaryButton, Segmented, Stat } from
 import { DistanceCharts, PaceBarsChart } from './RunDetailCharts';
 import { profileMapLine } from '../../engine/heightCalibration';
 import { resolveHeightCheckMode } from '../../engine/routeClimbPlan';
-import { AdviceCard, CompareCard, FormCard, PatternsCard } from './RunDetailExtras';
+import { AdviceCard, CompareCard, FormCard, PatternsCard, RunDetailInsight } from './RunDetailExtras';
 import { useLegFatigueInputs } from '../LegFatigueCard';
 import { useExcludedLogIds } from '../influence/useExcludedLogIds';
 import { resolveRunInsight } from '../../engine/runInsightSettings';
@@ -61,6 +61,8 @@ import { similarRuns } from '../../engine/runComparison';
 import { mainReason, reasonText } from '../../engine/runInsight';
 import { painReports } from '../../engine/pain';
 import { ExplainSheet, PieceSheet } from './RunDetailSheets';
+import { readsInsight } from '../../engine/meaningCard';
+import { useDetailsOn } from '../useRunInsight';
 
 const dim = { color: 'var(--color-ink-dim)' };
 const ink = { color: 'var(--color-ink)' };
@@ -166,6 +168,7 @@ function Body({ log, templates, settings, refresh, onClose }: { log: SessionLog;
   const coverage = log.detail?.quality.heartRateCoveragePct;
   const isTest = kind === 'test';
   const tstate = useMemo(() => (isTest ? testState(sessionLogs, judgmentOptions(settings, templates), log.id) : undefined), [isTest, sessionLogs, settings, templates, log.id]);
+  const detailsOn = useDetailsOn();
   const askTop = tstate?.standing === 'pending' || tstate?.standing === 'held';
 
   const verdict = useMemo(() => (rules ? runVerdict(rules, kind) : undefined), [rules, kind]);
@@ -288,6 +291,9 @@ function Body({ log, templates, settings, refresh, onClose }: { log: SessionLog;
 
       {/* 4.3: de open vraag bij een test */}
       {askTop && testCard}
+
+      {/* I-333: het loopinzicht van deze loop, Beter en Let op */}
+      {readsInsight(log, detailsOn) && <RunDetailInsight logId={log.id} />}
 
       {/* 6.2: zo was je test opgebouwd */}
       {layout && (
