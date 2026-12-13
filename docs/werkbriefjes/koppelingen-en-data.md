@@ -1,6 +1,6 @@
 # Koppelingen en data
 
-Wat van buiten komt (intervals.icu, MacroFactor, Health Connect, weer, locatie), de Android-schil, bijwerken zonder nieuwe APK, en wat ASCEND uit die data leert.
+Wat van buiten komt (intervals.icu, MacroFactor, Health Connect, weer, locatie), de Android-schil, bijwerken zonder nieuwe APK, en wat ASCEND uit die data leert. Namen van nieuwe code volgen `docs/architectuur/woordenlijst-nl-en.md` (I-388).
 
 ## Bestanden
 - `src/integrations/types.ts#DataSourceAdapter` de enige vorm waarachter een bron komt; geen veld met een leveranciersnaam; `src/storage/watchRoute.ts#keepWatchRoute` Bewaar deze route (I-210): pas na een tik het spoor van één loop bij de bron, alleen de route gaat de opslag in

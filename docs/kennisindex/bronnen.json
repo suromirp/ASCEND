@@ -98,6 +98,13 @@
    "kern": "Het lange verhaal bij de Week-tab: waarschuwingen, slepen en inhalen.",
    "stand": "geldt"
   },
+  "docs/architectuur/woordenlijst-nl-en.md": {
+   "onderwerpen": [
+    "algemeen"
+   ],
+   "kern": "Woordenlijst Nederlands naar Engels voor namen in de code (I-388 stap 1): de regel, wat nieuwe code gebruikt en wat nog Nederlands is; opgeslagen id's alleen met alias en migratie.",
+   "stand": "geldt"
+  },
   "docs/audit/1 Bugjacht.md": {
    "onderwerpen": [
     "algemeen"

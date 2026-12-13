@@ -6,6 +6,7 @@ Gemaakt met `npm run kennisindex`. Het overzicht staat in [README.md](README.md)
 
 - Geen werkbriefje. Wat bij geen enkel werkbriefje hoort of over de hele app gaat.
 - [architectuur/onderwerpen.md](../architectuur/onderwerpen.md): De oorspronkelijke lijst van onderwerpen met hun harde regels, woordelijk verhuisd uit CLAUDE.md.
+- [architectuur/woordenlijst-nl-en.md](../architectuur/woordenlijst-nl-en.md): Woordenlijst Nederlands naar Engels voor namen in de code (I-388 stap 1): de regel, wat nieuwe code gebruikt en wat nog Nederlands is; opgeslagen id's alleen met alias en migratie.
 
 ## Besluiten die gelden
 
