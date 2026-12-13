@@ -159,6 +159,7 @@ const everything: AppSettings = {
   routeAvoidBigRoads: false,
   routeWind: false,
   routeBackBeforeDark: false,
+  routeAscentAsk: false,
   rememberStartPlace: false,
   routeAtPlace: false,
   adventureRelief: false,

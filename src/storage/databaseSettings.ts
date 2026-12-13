@@ -205,6 +205,9 @@ export interface AppSettings {
   // Terug voor het donker: een regel bij de lus met hoe laat je terug bent tegenover zonsondergang; afwezig is aan
   // (besluit 2026-11-22-route-info.md). Optioneel en erbij, dus geen migratiestap.
   routeBackBeforeDark?: boolean;
+  // Minder hoogtemeters voorstellen als de omgeving de hoogtemeters van de training niet geeft (besluit 2026-12-13-hoogte-voorstel.md);
+  // afwezig is aan. Optioneel en erbij, dus geen migratiestap.
+  routeAscentAsk?: boolean;
   // De plek van Start bij blijft per geplande training staan tot de dag voorbij is; afwezig is aan
   // (besluit 2026-11-15-avond-ervoor-kent-de-plek.md). Optioneel en erbij, dus geen migratiestap.
   rememberStartPlace?: boolean;

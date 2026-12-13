@@ -90,9 +90,9 @@ export function routeSheetStage(i: StageInput): RouteSheetStage {
 // Advies eerst (I-174, alleen het blad achter Groter in de Briefing): 'advice' de adviesregel met de amberregels,
 // 'another' de tekstknop Anders kiezen; de rijen met lussen, Hoogtemeters of Afstand, Buiten plus, Bijsturen en
 // Andere lus staan dan in dat blad (components/AnotherChoiceSheet.tsx).
-export type RouteSheetPart = 'advice' | 'another' | 'ask' | 'searching' | 'failure' | 'mapMissing' | 'map' | 'chosen' | 'adjust' | 'loops' | 'priority' | 'plus' | 'found' | 'retry' | 'sources';
+export type RouteSheetPart = 'advice' | 'another' | 'ask' | 'searching' | 'failure' | 'mapMissing' | 'map' | 'chosen' | 'adjust' | 'loops' | 'priority' | 'ascent' | 'plus' | 'found' | 'retry' | 'sources';
 
-export function routeSheetParts(stage: RouteSheetStage, plans?: { anyOk: boolean; anyFailed: boolean; mapMissing?: boolean; priority?: boolean; plus?: boolean; adviceFirst?: boolean }): RouteSheetPart[] {
+export function routeSheetParts(stage: RouteSheetStage, plans?: { anyOk: boolean; anyFailed: boolean; mapMissing?: boolean; priority?: boolean; ascent?: boolean; plus?: boolean; adviceFirst?: boolean }): RouteSheetPart[] {
   if (stage === 'ask') return ['ask'];
   if (stage === 'searching') return ['searching'];
   // De regel en Opnieuw zoeken staan in een vak op de plek van de kaart.
@@ -102,6 +102,8 @@ export function routeSheetParts(stage: RouteSheetStage, plans?: { anyOk: boolean
   // de lussen als tekst met hun reden en Opnieuw zoeken er nog, want die zegt waarom er niets is.
   if (plans.adviceFirst) {
     const head: RouteSheetPart[] = plans.mapMissing ? ['advice', 'mapMissing', 'map'] : ['advice', 'map'];
+    // Het voorstel Minder hoogtemeters staat direct onder de regel waarom (I-399).
+    if (plans.ascent) head.splice(1, 0, 'ascent');
     if (!plans.anyOk) return [...head, 'loops', 'another', 'retry', 'sources'];
     return [...head, 'chosen', 'another', 'sources'];
   }
@@ -109,6 +111,7 @@ export function routeSheetParts(stage: RouteSheetStage, plans?: { anyOk: boolean
   // een lus staan alleen in zijn rij (Pathfinder, 11 november).
   const parts: RouteSheetPart[] = plans.mapMissing ? ['mapMissing', 'map', 'loops'] : ['map', 'loops'];
   if (plans.priority) parts.push('priority');
+  if (plans.ascent) parts.push('ascent');
   if (plans.plus) parts.push('plus');
   if (plans.anyOk) parts.push('chosen', 'adjust');
   parts.push('found');

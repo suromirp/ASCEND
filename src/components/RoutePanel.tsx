@@ -43,7 +43,7 @@ import { RouteAdjust } from './RouteAdjust';
 import { OtherLoop } from './OtherLoop';
 import { RouteMapFull } from './RouteMapFull';
 import { RouteInfo } from './RouteInfo';
-import { RouteLoopChoice, RouteMapMissing, RouteOutdoorPlus } from './RouteClimbRows';
+import { RouteAscentAsk, RouteLoopChoice, RouteMapMissing, RouteOutdoorPlus } from './RouteClimbRows';
 
 // Heen en weer zonder herhalingen (een duurloop) is dezelfde weg heen en terug, geen helling.
 const styleLine = (style: RouteStyle, target: Pick<RouteTarget, 'hillRepeats'>): string =>
@@ -333,7 +333,7 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false, adv
   const retry = <TextButton tone="dim" onClick={model.retry}>Opnieuw zoeken</TextButton>;
   // Advies eerst: de delen van dit blad, zonder de rijen die in Anders kiezen staan.
   const parts = advice && stage === 'plans' && plans
-    ? routeSheetParts(stage, { anyOk: okStyles.length > 0, anyFailed: order.some((s) => !plans[s].ok), mapMissing: !!model.mapRetry, adviceFirst: true })
+    ? routeSheetParts(stage, { anyOk: okStyles.length > 0, anyFailed: order.some((s) => !plans[s].ok), mapMissing: !!model.mapRetry, ascent: !!model.ascent, adviceFirst: true })
     : model.parts;
 
   // De delen in de volgorde van engine/routeSheet.ts#routeSheetParts: de kaart bovenaan, dan de
@@ -386,6 +386,8 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false, adv
         return model.mapRetry ? <RouteMapMissing key={p} line={model.mapRetry.line} busy={model.mapRetry.busy} onRetry={model.mapRetry.run} /> : null;
       case 'priority':
         return model.loopChoice ? <RouteLoopChoice key={p} rows={model.loopChoice.rows} onPick={model.loopChoice.pick} motion={motion} /> : null;
+      case 'ascent':
+        return model.ascent ? <RouteAscentAsk key={p} ascent={model.ascent} /> : null;
       case 'plus':
         return model.plus ? <RouteOutdoorPlus key={p} plus={model.plus} /> : null;
       case 'retry':

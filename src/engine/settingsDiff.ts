@@ -444,6 +444,7 @@ const RULES: AdviceRule[] = [
   flag('route-grote-wegen', 'routeAvoidBigRoads'),
   flag('route-wind', 'routeWind'),
   flag('route-donker', 'routeBackBeforeDark'),
+  flag('hoogte-voorstel', 'routeAscentAsk'),
   flag('plek-onthouden', 'rememberStartPlace'),
   flag('route-bij-plek', 'routeAtPlace'),
   flag('hoogte-bij-plekken', 'adventureRelief'),
