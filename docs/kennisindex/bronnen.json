@@ -3943,6 +3943,14 @@
    "kern": "Hoe precies hoogtemeters uit BRouter, Valhalla en andere bronnen zijn, hoe je telt en ijkt, met een advies in acht punten.",
    "stand": "achtergrond"
   },
+  "docs/onderzoek/hoogte-stap4-proef.md": {
+   "onderwerpen": [
+    "koppelingen-en-data",
+    "lopen-en-tests"
+   ],
+   "kern": "Proef met Mapterhorn voor stap 4: CORS open, WebP zonder verlies, 50 tot 130 KB per tegel, de code van I-216 is al bruikbaar; voorstel voor de wifi-optie en wanneer een getal getoond wordt.",
+   "stand": "achtergrond"
+  },
   "docs/onderzoek/Horloge, server en weegschaal.md": {
    "onderwerpen": [
     "koppelingen-en-data"
