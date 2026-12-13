@@ -415,11 +415,20 @@ describe('I-343: minuten per training van 30 tot 90', () => {
     expect(parseConcept(JSON.stringify({ draft: { aim: 'kracht', days: 3, layout: 'auto', minutes: 120, weeks: 8, levels: {} }, notes: [] }))).toBeUndefined();
   });
 
+  it('de startstand zet de minuten van een lopend blok op de dichtstbijzijnde stap tussen 30 en 90', () => {
+    const base = { aim: 'hypertrofie' as const, over: false, templates: [], model: undefined };
+    const block = (minutesPerSession: number): StrengthProgramStrategy => ({ ...CURRENT, generated: true, splitType: 'upper_heavy', sessionsPerWeek: 3, minutesPerSession, sessionTemplateIds: [] });
+    expect(initialConcept({ ...base, strategy: block(100) }).draft.minutes).toBe(90);
+    expect(initialConcept({ ...base, strategy: block(120) }).draft.minutes).toBe(90);
+    expect(initialConcept({ ...base, strategy: block(35) }).draft.minutes).toBe(30);
+  });
+
   it('de regel zegt hoe lang de langste training echt duurt als de week eerder vol is', () => {
     const days = (m: number[]) => m.map((minutes) => ({ slots: [1, 2, 3], minutes }));
     expect(minutesLine(days([58, 54]), 60)).toBe('In 60 minuten doe je 3 oefeningen.');
     expect(minutesLine(days([58, 54]), 90)).toBe('In 90 minuten doe je 3 oefeningen. Je langste training duurt ongeveer 58 minuten.');
     expect(minutesLine([], 60)).toBe('');
+    expect(minutesLine([{ slots: [1], minutes: 30 }], 30)).toBe('In 30 minuten doe je 1 oefening.');
   });
 
   it('elke gekozen lengte geeft een week die past en op 30 minuten geen lege dag', () => {

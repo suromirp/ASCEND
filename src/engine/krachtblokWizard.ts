@@ -542,7 +542,7 @@ export function minutesLine(days: readonly { slots: readonly unknown[]; minutes:
   const lo = Math.min(...counts);
   const hi = Math.max(...counts);
   const longest = Math.round(Math.max(...days.map((d) => d.minutes)));
-  const first = `In ${minutes} minuten doe je ${lo === hi ? lo : `${lo} tot ${hi}`} oefeningen.`;
+  const first = `In ${minutes} minuten doe je ${lo === hi ? lo : `${lo} tot ${hi}`} ${hi === 1 ? 'oefening' : 'oefeningen'}.`;
   return longest < minutes - LONGEST_SLACK ? `${first} Je langste training duurt ongeveer ${longest} minuten.` : first;
 }
 const LONGEST_SLACK = 10;
