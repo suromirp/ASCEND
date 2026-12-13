@@ -1,7 +1,7 @@
 // ASCEND: stap 1 van de Krachtblok-pagina, het doel. Vier rijen, de gekozen is stil. Het doel geldt bij Slim en bij
 // Vast; het wordt pas na Akkoord opgeslagen (engine/krachtblokDraft.ts#draftStrengthModel).
 import { CHOICES } from '../../data/settingsChoices';
-import { AIM_BOTH_LINE, stepAfter, stepPath } from '../../engine/krachtblokWizard';
+import { AIM_BOTH_LINE, AIM_HELP, stepAfter, stepPath } from '../../engine/krachtblokWizard';
 import type { StrengthAim } from '../../engine/strengthSettings';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -38,8 +38,8 @@ export function AimStep({ w }: { w: Wizard }) {
           <ChoiceRow
             key={o.value}
             title={o.short ?? o.label}
-            // De rij van het advies zegt het al in het label ernaast; de zin begint dan niet nog eens met "Het advies".
-            sub={o.value === advice ? o.note?.replace(/^Het advies\.\s*/, '') : o.note}
+            sub={AIM_HELP[o.value as StrengthAim].fits}
+            detail={AIM_HELP[o.value as StrengthAim].effect}
             selected={o.value === draft.aim}
             advice={o.value === advice}
             onClick={() => w.set({ ...draft, aim: o.value as StrengthAim })}

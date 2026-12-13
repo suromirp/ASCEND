@@ -157,6 +157,27 @@ export function migrateLogExerciseCorrections(log: SessionLog): SessionLog {
   return kept.length > 0 ? { ...rest, exerciseCorrections: kept } : rest;
 }
 
+// --- SessionLog.gymCorrection --------------------------------------------------------------------
+// "Sportschool wijzigen" (engine/gymCorrection.ts, besluit 2026-12-13-sportschool-van-een-log-corrigeren.md). Optioneel
+// en additief: een bestand van ervoor heeft het niet en leest zoals het was; het schemanummer gaat niet omhoog. Een
+// hele correctie blijft (een nieuwe sportschool als tekst tot 60 tekens, een vorige als tekst of afwezig, een moment,
+// niet gelijk aan elkaar), een kapotte valt weg met alleen het veld; het log blijft altijd.
+export function migrateLogGymCorrection(log: SessionLog): SessionLog {
+  if (!('gymCorrection' in log)) return log;
+  const c = (log as { gymCorrection?: unknown }).gymCorrection;
+  const gym = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '' && v.length <= 60;
+  const ok = isObj(c) && gym(c.nowGymProfileId) && (c.wasGymProfileId === undefined || gym(c.wasGymProfileId)) && c.wasGymProfileId !== c.nowGymProfileId
+    && typeof c.at === 'string' && c.at.length <= 40 && !Number.isNaN(Date.parse(c.at));
+  if (ok) {
+    const whole = { ...(c.wasGymProfileId !== undefined ? { wasGymProfileId: c.wasGymProfileId as string } : {}), nowGymProfileId: c.nowGymProfileId as string, at: c.at as string };
+    if (Object.keys(c).length === Object.keys(whole).length) return log;
+    return { ...log, gymCorrection: whole };
+  }
+  const { gymCorrection: _damaged, ...rest } = log;
+  void _damaged;
+  return rest;
+}
+
 // --- SessionLog.forgeLog ---------------------------------------------------------------------
 // Het verloop van een krachttraining in Forge (engine/forgeLog.ts, decision
 // 2026-10-28-forge-logboek.md). Optional and additive: a file from before it has none and imports as

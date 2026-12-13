@@ -24,6 +24,7 @@ import { estimateSet, FATIGUE_PER_SET, learnFatigue, sessionStrength, type Learn
 import { exerciseKey } from './strengthHistory';
 import { isWorkSet } from './workSets';
 import { effectiveStrengthData } from './exerciseCorrection';
+import { gymField } from './gymCorrection';
 
 export const CALIBRATION_WEEKS = 4;
 export const MIN_SETS = 6;
@@ -173,7 +174,7 @@ function fatigueOf(input: CalibrationInput, key: string): LearnedFatigue | undef
       exercise = k.exercise;
       sets.push(...entry.sets);
     }
-    if (sets.length > 0) sessions.push({ date: log.completedDate, sets, ...(log.gymProfileId ? { gymProfileId: log.gymProfileId } : {}) });
+    if (sets.length > 0) sessions.push({ date: log.completedDate, sets, ...gymField(log) });
   }
   if (!exercise) return undefined;
   return learnFatigue(sessions, { exercise, bodyKg: input.bodyKg, maxToFailure: input.maxToFailure }, input.learnedFatigue.equalSets);

@@ -4191,6 +4191,14 @@
    "kern": "Minuten per training in de Krachtblok-wizard van 30 tot 90 in stappen van 15 (stepper); 105 en 120 niet, want de planner geeft boven de plek waar de week vol is geen langere training (I-343).",
    "stand": "geldt"
   },
+  "docs/onderzoek/Sets per training en per week 2026-12-13.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Sets per sessie per spier (zacht plafond 8, hard 10; preprint Remmert 2025 zelf gelezen: 11 fractioneel is geen bovengrens), sets per week, wat coaches en atleten doen (alleen enquêtes onder bodybuilders zijn gemeten) een voorstel (gelijke verdeling over sessies, één tijdmodel, een bereik per spier, wat de planner doet bij te weinig tijd) en een proefrekening over alle gegenereerde en vaste sessies met de lijst buiten de grenzen en een voorstel voor een blijvende test.",
+   "stand": "achtergrond"
+  },
   "docs/beslissingen/2026-12-12-volumeprofiel-en-inkorten-op-rendement.md": {
    "onderwerpen": [
     "forge"
@@ -4832,7 +4840,7 @@
    "onderwerpen": [
     "historie-en-logs"
    ],
-   "kern": "Werkbriefje: historie wordt nooit herschreven, de vijf uitzonderingen en het append-only patroon.",
+   "kern": "Werkbriefje: historie wordt nooit herschreven, de zeven uitzonderingen en het append-only patroon.",
    "stand": "geldt"
   },
   "docs/werkbriefjes/koppelingen-en-data.md": {
@@ -6270,6 +6278,14 @@
    "kern": "Minder hoogtemeters voorstellen in het blad Route: een voorstel met Akkoord om de vraag van één training te verlagen naar de lus die er is, Niet nu laat hem staan, met de manieren om de meters toch te halen (helling herhalen, ernaartoe, loopband als schatting); instelling, advies aan.",
    "stand": "geldt"
   },
+  "docs/beslissingen/2026-12-13-sportschool-van-een-log-corrigeren.md": {
+   "onderwerpen": [
+    "historie-en-logs",
+    "forge"
+   ],
+   "kern": "I-415: Wisselen van sportschool blijft tijdens een lopende krachttraining (gedane sets blijven, de rest rekent opnieuw, het log krijgt de sportschool van Afronden) en na afloop een rij Sportschool met Wijzigen in het logblad; zevende uitzondering op append-only, op verzoek van de eigenaar en terug te zetten: gymCorrection ligt over gymProfileId (vingerafdruk wasGymProfileId), alles leest via effectiveGymProfileId.",
+   "stand": "geldt"
+  },
   "docs/onderzoek/Instellingen versimpelen 2026-12-13.md": {
    "onderwerpen": [
     "bediening-en-beweging"
@@ -6289,6 +6305,14 @@
     "bediening-en-beweging"
    ],
    "kern": "Studie bij I-411 naast Instellingen versimpelen (geen besluit): de visie staat er al (één lijf, één plan, de app kiest), de app is er van afgegroeid (94 manieren waarop hij uit zichzelf iets toont of vraagt, twee botsende regels over instelbaar); advies stilte als standaard met een budget voor wat de app zegt, en vijf vragen aan de eigenaar.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Krachtplanning onafhankelijk oordeel 2026-12-13.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Onafhankelijk oordeel over sets, oefeningen en duur van krachttrainingen: tijd is in de generator al een plafond, het plan is te groot door twee telwijzen (Sets per training wordt niet nageleefd), het bergdoel traint de benen één keer per week, en een voorstel voor een sessie in lagen (kern, standaard, extra) met tijd als richting; met de punten waar het afwijkt van Sets per training en per week (71 procent is 61 tot 65, Remmert is gepubliceerd) en tien losse bevindingen in de krachtplanning.",
    "stand": "achtergrond"
   }
  }

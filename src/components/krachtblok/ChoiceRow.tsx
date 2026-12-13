@@ -4,9 +4,11 @@
 import type { ReactNode } from 'react';
 import { Icon } from '../icons';
 
-export function ChoiceRow({ title, sub, selected, disabled, onClick, advice }: {
+export function ChoiceRow({ title, sub, detail, selected, disabled, onClick, advice }: {
   title: string;
   sub?: string;
+  // Een tweede, stille regel onder sub (wat de keuze doet).
+  detail?: string;
   selected: boolean;
   disabled?: boolean;
   onClick: () => void;
@@ -29,6 +31,7 @@ export function ChoiceRow({ title, sub, selected, disabled, onClick, advice }: {
           {advice && <span className="ml-2 text-xs font-normal" style={{ color: 'var(--color-ink-dim)' }}>Het advies</span>}
         </span>
         {sub && <span className="mt-0.5 block text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{sub}</span>}
+        {detail && <span className="mt-1 block text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{detail}</span>}
       </span>
       <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center" style={{ color: 'var(--color-ink)' }}>
         {selected ? <Icon name="vinkje" size={18} /> : null}

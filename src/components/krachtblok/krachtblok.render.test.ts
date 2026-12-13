@@ -163,7 +163,9 @@ describe('Lookout fase 3', () => {
   it('stap 1: de rij van het advies zegt "Het advies" één keer, als label', () => {
     const out = html(createElement(AimStep, { w: fakeWizard(DRAFT) }));
     expect(out.match(/Het advies/g)).toHaveLength(1);
-    expect(out).toContain('Meer sets per spier, 6 tot 15 herhalingen');
+    // De rij zegt nu 'Past bij jou als ...' en wat het doel doet (I-342 a), niet meer de oude korte notitie.
+    expect(out).toContain('Past bij jou als je spieren wilt opbouwen.');
+    expect(out).toContain('6 tot 10 herhalingen');
   });
 
   it('één mint per stap: eyebrow, voortgang en balken zijn rustig, en de vaste balk dekt de strook eronder af', () => {

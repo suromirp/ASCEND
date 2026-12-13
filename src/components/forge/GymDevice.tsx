@@ -7,6 +7,7 @@
 
 import { useId, useState } from 'react';
 import { exerciseById } from '../../data/exercises';
+import { gymSwitchLine } from '../../engine/gymSwitch';
 import { baseKgBad, currentSetup, readKg, withSavedMachineSetup } from '../../engine/gymDevice';
 import { MACHINE_SETUP_LIMITS, resolveStrengthSettings, type GymProfile, type MachineLoading, type StrengthSettings } from '../../engine/strengthSettings';
 import { useAppData } from '../../state/AppDataContext';
@@ -16,7 +17,7 @@ import { TextButton } from '../TextButton';
 import { PrimaryButton, SecondaryButton, Segmented } from '../ui';
 import { ForgeSheet } from './parts';
 
-export function GymLine({ name, onSwitch, note }: { name: string; onSwitch?: () => void; note?: string }) {
+export function GymLine({ name, onSwitch, note, info }: { name: string; onSwitch?: () => void; note?: string; info?: string }) {
   return (
     <div className="flex flex-col" data-testid="forge-sportschool">
       <div className="flex items-center gap-2">
@@ -30,13 +31,14 @@ export function GymLine({ name, onSwitch, note }: { name: string; onSwitch?: () 
         )}
       </div>
       {note && <p className="text-xs leading-snug" style={{ color: 'var(--color-warning)' }} role="alert">{note}</p>}
+      {info && <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }} role="status">{info}</p>}
     </div>
   );
 }
 
-export function GymSwitchSheet({ profiles, activeId, onPick, onClose }: { profiles: GymProfile[]; activeId: string; onPick: (id: string) => void; onClose: () => void }) {
+export function GymSwitchSheet({ profiles, activeId, started = false, onPick, onClose }: { profiles: GymProfile[]; activeId: string; started?: boolean; onPick: (id: string) => void; onClose: () => void }) {
   return (
-    <ForgeSheet title="Sportschool" sub="Forge rekent de toestellen met wat je in die sportschool deed." onClose={onClose}>
+    <ForgeSheet title="Sportschool" sub={gymSwitchLine(started)} onClose={onClose}>
       {(close) => (
         <div role="radiogroup" aria-label="Sportschool" className="flex flex-col gap-2 pb-2">
           {profiles.map((p) => {

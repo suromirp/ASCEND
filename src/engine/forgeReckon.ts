@@ -24,7 +24,7 @@
 import { exerciseOf, MAX_ROW_KG, workAims, type RowTarget, type WorkoutExercise, type WorkoutRow } from './forgeWorkout';
 import { lighterPick, OPEN_ROOM, rowCandidates, type AdjustContext } from './forgeAdjust';
 import { underBar } from './barCheck';
-import { DEFAULT_RIR, estimateSet, expectedReps, FATIGUE_PER_SET, fatigueFactor, heaviestReaching, isHardPair } from './strengthModel';
+import { DEFAULT_RIR, EPLEY_DIVISOR, estimateSet, expectedReps, FATIGUE_PER_SET, fatigueFactor, heaviestReaching, isHardPair } from './strengthModel';
 import { loadFromExternal } from './strengthWeights';
 import { r2 } from '../utils/round';
 import { DOUBT_FIRST_TRAININGS, DOUBT_OVER_TOP_REPS } from './assumedSets';
@@ -100,10 +100,69 @@ export function strengthFor(ex: WorkoutExercise, rowId: string, ctx: ReckonConte
     const est = estimateSet({ reps: r.reps!, weightKg: r.weightKg, rir: rirForStrength(ex, r), kind: 'work', ...(r.band ? { band: r.band } : {}) }, { exercise, bodyKg: ctx.bodyKg, maxToFailure: ctx.maxToFailure, dumbbellTotal: ex.dumbbellTotal });
     if (est) base = { kg: est.strengthKg, from: i };
   }
-  if (!base && ex.strengthKg !== undefined) base = { kg: ex.strengthKg, from: 0 };
+  // Geen set van vandaag die anders ging: de kracht van het voorschrift, en nooit minder dan het voorschrift van deze
+  // set zelf zegt (I-413). Het voorschrift houdt soms een gewicht en de herhalingen van vorige keer vast ("nooit minder
+  // dan vorige keer", het gewicht zakt niet na een goede set), ook als de gemiddelde kracht daar nog niet bij past;
+  // zonder deze ondergrens las de herschatting een lagere kracht dan het voorschrift (70 x 6 tot 10 en bij 73 meteen 1).
+  const fromPlan = !base && ex.strengthKg !== undefined;
+  if (fromPlan) base = { kg: ex.strengthKg!, from: 0 };
   if (!base) return undefined;
   const fatigue = ex.fatiguePerSet ?? ctx.fatiguePerSet ?? FATIGUE_PER_SET;
-  return ctx.workSets === 'equal' ? base.kg : base.kg * fatigueFactor(workAims(ex), base.from, at, fatigue, ex.fatigueAfterHard);
+  const model = ctx.workSets === 'equal' ? base.kg : base.kg * fatigueFactor(workAims(ex), base.from, at, fatigue, ex.fatigueAfterHard);
+  // Bekend: bij een moe-beenvoorschrift (tired) of kruisvermoeidheid kan het voorschrift ongeveer 1 herhaling meer vragen dan het
+  // model; de ondergrens volgt dan het voorschrift en niet de moeheid (bewust niet opgelost, Warden I-413).
+  const implied = fromPlan ? plannedStrength(ex, ids[at], ctx) : undefined;
+  return implied !== undefined && implied > model ? implied : model;
+}
+
+// De kracht die het voorschrift van deze set zelf impliceert: bij het gewicht van het voorschrift haal je de onderkant
+// van het bereik met de gevraagde reserve. Undefined zonder gewicht in het voorschrift, op tijd of zonder bekende belasting.
+export function plannedStrength(ex: WorkoutExercise, rowId: string, ctx: ReckonContext): number | undefined {
+  const row = ex.rows.find((r) => r.id === rowId);
+  const t = row?.target;
+  if (!row || !t || row.kind !== 'work' || t.weightKg === undefined || t.timedSec !== undefined || row.band !== undefined) return undefined;
+  const load = loadFromExternal(exerciseOf(ex), t.weightKg, ctx.bodyKg, ex.dumbbellTotal);
+  if (load === undefined || load <= 0) return undefined;
+  return load * (1 + (t.repsLow + rirAim(t)) / EPLEY_DIVISOR);
+}
+
+// De onderkant waaronder Forge een set te zwaar noemt: de onderkant van het bereik, bij tot falen of een open doel één minder.
+const floorOf = (t: RowTarget): number => (t.failure || t.open ? Math.max(1, t.repsLow - 1) : t.repsLow);
+
+// Het lichtere gewicht voor een open set die Forge te zwaar schat (onder de onderkant), met dezelfde keuze als "Lichter"
+// (lighterPick). `keepFewer`: bij tot falen of open is de lichtere stand een grote sprong (een blok van 7 kg) en blijft het
+// gewicht staan met een paar herhalingen minder. Undefined zonder lichter gewicht dat past.
+function lighterStand(ex: WorkoutExercise, row: WorkoutRow, strength: number, now: number, ctx: ReckonContext, doneKg: number | undefined): { weightKg?: number; keepFewer: boolean } | undefined {
+  if (row.weightKg === undefined) return undefined;
+  const rir = rirAim(row.target);
+  const floor = floorOf(row.target);
+  const open = !!(row.target.failure || row.target.open);
+  const candidates = rowCandidates(ex, ctx, row.weightKg, doneKg);
+  if (!candidates) return undefined;
+  const c = lighterPick(strength, candidates, { ...row.target, repsLow: floor }, rir, now);
+  // Tot falen of open: is de volgende stand een grote sprong die ruim boven het doel uitkomt, dan blijft het gewicht staan en
+  // verwacht Forge een paar herhalingen minder, zoals MacroFactor (eigenaar, 7 november). Niet bij een gewoon bereik.
+  const reps = expectedReps(strength, now, rir);
+  const bigJump = !!c && open && expectedReps(strength, c.loadKg, rir) > row.target.repsLow + JUMP_ROOM && reps >= row.target.repsLow - 2 * JUMP_ROOM;
+  if (bigJump) return { keepFewer: true };
+  return c ? { weightKg: c.externalKg, keepFewer: false } : undefined;
+}
+
+// Het lichtere gewicht dat bij een open werkset hoort die Forge onder de onderkant van het bereik schat, als gegeven voor
+// het scherm (I-420): het voorstel Lichter op de set zelf, ook voor een set die je zelf zette. Undefined als de set binnen
+// het bereik valt, al aan jou is (herhalingen getypt), of als er geen lichter gewicht past.
+export function lighterForEstimate(ex: WorkoutExercise, rowId: string, ctx: ReckonContext): { rowId: string; weightKg: number; reps: number } | undefined {
+  if (!ctx.on || ex.timed) return undefined;
+  const row = ex.rows.find((r) => r.id === rowId);
+  if (!row || row.kind !== 'work' || row.done || row.weightKg === undefined || row.target.timedSec !== undefined || !repsAreForge(row)) return undefined;
+  const strength = strengthFor(ex, rowId, ctx);
+  const now = loadFromExternal(exerciseOf(ex), row.weightKg, ctx.bodyKg, ex.dumbbellTotal);
+  if (strength === undefined || now === undefined || now <= 0) return undefined;
+  if (expectedReps(strength, now, rirAim(row.target)) >= floorOf(row.target)) return undefined;
+  const stand = lighterStand(ex, row, strength, now, ctx, undefined);
+  if (stand?.weightKg === undefined) return undefined;
+  const reps = estimateRepsAt(ex, rowId, stand.weightKg, ctx, strength);
+  return reps === undefined ? undefined : { rowId, weightKg: Math.min(MAX_ROW_KG, r2(stand.weightKg)), reps: cappedReps(row, reps) };
 }
 
 // Is deze rij een zware topset voor een terugset (0 of 1 over of tot falen, en de volgende werkset vraagt
@@ -195,6 +254,8 @@ export function reckonWeight(before: WorkoutExercise, after: WorkoutExercise, ro
     // gewicht is de schatting 20 of meer, maar de set vraagt de bovenkant (I-178, I-190: met Gelijke sets is elke set
     // die je op hulp 50 zet de set die je veranderde). Doe je er meer, dan rekent Forge na het afvinken mee. Onder de
     // onderkant blijft de schatting staan: dat zegt dat het gewicht te zwaar is. Open of tot falen heeft geen bovenkant.
+    // Onder de onderkant blijft het gewicht staan, ook in een set die alleen meeschoof: het lichtere gewicht komt na het
+    // afvinken van de set ervoor (`reckonAfterTick`, I-420) en als gegeven voor het scherm in `lighterForEstimate`.
     const reps = cappedReps(r, estimated);
     changed = true;
     return { ...r, reps, forgeReps: reps, ...(r.edited ? { repsEstimated: true } : {}) };
@@ -210,8 +271,13 @@ export function reckonAfterTick(ex: WorkoutExercise, rowId: string, ctx: ReckonC
   if (!ctx.on || ex.timed) return ex;
   const index = ex.rows.findIndex((r) => r.id === rowId);
   const row = ex.rows[index];
-  if (!row || !wentOtherwise(row)) return ex;
-  const backOffs = reckonBackOffs(ex, row, ctx);
+  if (!row || row.kind !== 'work' || !row.done) return ex;
+  // Een set die je afvinkte zoals hij er stond zegt niets nieuws over je kracht: dan hoogstens een lichter gewicht voor een
+  // volgende set die Forge zelf onder de onderkant schat (I-420), nooit meer herhalingen of zwaarder.
+  // Besluit Warden: een door Forge meegeschoven set (niet `edited`) die Forge onder de onderkant schat mag hier stil lichter;
+  // het verloop zegt meegerekend, en een gewicht dat je zelf typte blijft staan.
+  const otherwise = wentOtherwise(row);
+  const backOffs = otherwise ? reckonBackOffs(ex, row, ctx) : undefined;
   if (backOffs) return backOffs;
   const next = ex.rows.slice(index + 1).find((r) => r.kind === 'work' && !r.done);
   if (!next || next.edited || next.weightKg === undefined || next.target.timedSec !== undefined) return ex;
@@ -230,28 +296,19 @@ export function reckonAfterTick(ex: WorkoutExercise, rowId: string, ctx: ReckonC
   // Tot falen of een open doel (9+): na een zware set mag de volgende één herhaling onder de onderkant zitten, zodat
   // het gewicht maar één stap zakt in plaats van twee (47,5 x 8 na 52,5 x 7, zoals MacroFactor; eigenaar 7 november).
   const open = !!(next.target.failure || next.target.open);
-  const floor = open ? Math.max(1, low - 1) : low;
+  const floor = floorOf(next.target);
   let keepFewer = false;
-  if (reps < floor || reps > high) {
-    const candidates = rowCandidates(ex, ctx, next.weightKg, row.weightKg);
-    if (candidates) {
-      if (reps < floor) {
-        const c = lighterPick(strength, candidates, { ...next.target, repsLow: floor }, rir, now);
-        // Tot falen of open: is de volgende stand een grote sprong (een blok van 7 kg, de hulp van 28 naar 35 kg) die
-        // ruim boven het doel uitkomt, dan blijft het gewicht en verwacht Forge een paar herhalingen minder, zoals
-        // MacroFactor (eigenaar, 7 november). Niet bij een gewoon bereik.
-        const bigJump = c && open && expectedReps(strength, c.loadKg, rir) > low + JUMP_ROOM && reps >= low - 2 * JUMP_ROOM;
-        if (c && !bigJump) weightKg = c.externalKg;
-        else if (bigJump) keepFewer = true;
-      }
-      // Zwaarder doet Forge nooit stil (I-384): dat is het voorstel Zwaarder (forgeHeavier.ts), voor alle open sets.
-      // Hier blijft het gewicht en gaan alleen de herhalingen mee, tot de bovenkant.
-      if (weightKg !== next.weightKg) {
-        const l = loadFromExternal(exercise, weightKg, ctx.bodyKg, ex.dumbbellTotal);
-        if (l !== undefined && l > 0) {
-          load = l;
-          reps = expectedReps(strength, l, rir);
-        }
+  if (reps < floor) {
+    const stand = lighterStand(ex, next, strength, now, ctx, row.weightKg);
+    if (stand?.weightKg !== undefined) weightKg = stand.weightKg;
+    else if (stand?.keepFewer) keepFewer = true;
+    // Zwaarder doet Forge nooit stil (I-384): dat is het voorstel Zwaarder (forgeHeavier.ts), voor alle open sets.
+    // Hier blijft het gewicht en gaan alleen de herhalingen mee, tot de bovenkant.
+    if (weightKg !== next.weightKg) {
+      const l = loadFromExternal(exercise, weightKg, ctx.bodyKg, ex.dumbbellTotal);
+      if (l !== undefined && l > 0) {
+        load = l;
+        reps = expectedReps(strength, l, rir);
       }
     }
   }
@@ -261,6 +318,7 @@ export function reckonAfterTick(ex: WorkoutExercise, rowId: string, ctx: ReckonC
   const fixed = open ? clampReps(reps) : Math.min(clampReps(reps), high);
   weightKg = Math.min(MAX_ROW_KG, r2(weightKg));
   if (fixed === next.reps && weightKg === next.weightKg) return ex;
+  if (!otherwise && !(weightKg < next.weightKg)) return ex;
   // Alleen de kant op van wat je deed: na een betere set nooit lichter of minder, na een mindere nooit
   // zwaarder of meer. (Het voorschrift vraagt soms minder dan het verwacht, het midden van het bereik.)
   const side = directionOf(row);
