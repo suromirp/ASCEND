@@ -11,7 +11,7 @@ Een nieuw document in `docs/` krijgt een regel in `bronnen.json`, en haalt het e
 oudere besluit de stand deels of vervangen. Daarna `npm run kennisindex`; de test
 `scripts/kennisindex/kennisindex.test.mjs` faalt anders.
 
-Stand van de 776 documenten: 453 gelden, 98 deels ingehaald, 3 vervangen, 3 verouderd, 219 achtergrond.
+Stand van de 777 documenten: 453 gelden, 98 deels ingehaald, 3 vervangen, 3 verouderd, 220 achtergrond.
 Niet in de index: `docs/app-kaart/` (de tekstkaart, `npm run kaart`), deze map en afbeeldingen.
 
 Zo lees je het: geldt is de regel van nu; deels ingehaald geldt alleen nog voor wat achter "Geldt nog" staat, de
@@ -31,7 +31,7 @@ een besluit op steunt; vervangen en verouderd staan onderaan elk onderwerp en le
 - Werkbriefje: [werkbriefjes/koppelingen-en-data.md](../werkbriefjes/koppelingen-en-data.md)
 - [android-sleutel.md](../android-sleutel.md): De Android-app wordt altijd met dezelfde sleutel ondertekend, anders kan een nieuwe versie niet over de oude heen; hier staat hoe de workflow dat doet.
 - [architectuur/koppelingen-en-data.md](../architectuur/koppelingen-en-data.md): Wat ASCEND van Garmin leert (intensiteit, zweet, bergschoenen) en de tekst voor Strava.
-- Alles over dit onderwerp: [koppelingen-en-data.md](koppelingen-en-data.md) (94 besluiten die gelden, 24 deels ingehaald, 35 keer onderzoek, ontwerp of verslag, 2 vervangen of verouderd).
+- Alles over dit onderwerp: [koppelingen-en-data.md](koppelingen-en-data.md) (94 besluiten die gelden, 24 deels ingehaald, 36 keer onderzoek, ontwerp of verslag, 2 vervangen of verouderd).
 
 ## Lopen en tests
 
@@ -40,7 +40,7 @@ een besluit op steunt; vervangen en verouderd staan onderaan elk onderwerp en le
 - [onderzoek/i389-uitslag.md](../onderzoek/i389-uitslag.md): Loopbandkaartje (I-389): bij intervallen op de loopband staan de stappen als kopieerbare lijst in het blad Zo doe je het (`src/engine/treadmillCard.ts`); tempo is een inspanning, geen km/u.
 - [onderzoek/i390-uitslag.md](../onderzoek/i390-uitslag.md): Een min-stand op de loopband telt als geschatte daling (thuisafdaling, nooit echte afdaling), met een waarschuwing bij dieper dan min 3 procent of lang lopen; geen migratie nodig.
 - [onderzoek/i394-uitslag.md](../onderzoek/i394-uitslag.md): Loopbandkaartje vindbaar (I-394): bij een band staat het kaartje Voor de band onder de intervalgrafiek in de Briefing, de grafiek heeft de rij De stappen, en buiten staat de regel Op de band? naar Anders kiezen (`treadmillHint`).
-- Alles over dit onderwerp: [lopen-en-tests.md](lopen-en-tests.md) (52 besluiten die gelden, 11 deels ingehaald, 23 keer onderzoek, ontwerp of verslag, 0 vervangen of verouderd).
+- Alles over dit onderwerp: [lopen-en-tests.md](lopen-en-tests.md) (52 besluiten die gelden, 11 deels ingehaald, 24 keer onderzoek, ontwerp of verslag, 0 vervangen of verouderd).
 
 ## Doelen
 
