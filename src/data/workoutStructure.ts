@@ -127,7 +127,7 @@ export const WORKOUTS: Record<string, WorkoutSpec> = {
     ],
     garminSport: 'Hardlopen',
     builds: [
-      { label: 'Conditie (VO2max)', why: 'Lange blokken op hoge hartslag laten je conditie het meest groeien.' },
+      { label: 'Conditie (VO2max)', why: 'Dit is het Noorse interval: blokken van 4 minuten op hoge hartslag met 3 minuten rust ertussen. Dat laat je conditie het meest groeien.' },
       { label: 'Wedstrijdtempo', why: 'Tempo houden als het zwaar wordt, precies wat een 10 km vraagt.' },
     ],
   },
