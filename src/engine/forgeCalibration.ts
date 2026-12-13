@@ -20,7 +20,7 @@ import type { Exercise, MovementPattern } from '../models/exercise';
 import type { SessionLog, SetLog } from '../models/training';
 import { addDays, daysBetween } from '../utils/dates';
 import { logOrigin, REPS_ROOM } from './prescriptionCheck';
-import { estimateSet, sessionStrength, type LoadContext } from './strengthModel';
+import { estimateSet, FATIGUE_PER_SET, learnFatigue, sessionStrength, type LearnedFatigue, type LoadContext, type SessionInput } from './strengthModel';
 import { exerciseKey } from './strengthHistory';
 import { isWorkSet } from './workSets';
 import { effectiveStrengthData } from './exerciseCorrection';
@@ -64,6 +64,9 @@ export interface ExerciseCalibration {
   enough: boolean;
   prediction: PredictionTally;
   adjust: AdjustTally;
+  // Het geleerde verlies per set (alleen lezen, I-378). Alleen met `learnedFatigue` in de invoer en alleen voor
+  // een oefening met genoeg sets; het verandert niets aan het voorschrift.
+  fatigue?: LearnedFatigue;
 }
 
 export interface TrendReading {
@@ -103,6 +106,8 @@ export interface CalibrationInput {
   maxToFailure?: number;
   weeks?: number;
   minSets?: number;
+  // Leren per oefening staat aan: toon per oefening het geleerde verlies per set. `equalSets` zoals het voorschrift.
+  learnedFatigue?: { equalSets: boolean };
 }
 
 const near = (a: number | undefined, b: number | undefined): boolean => a !== undefined && b !== undefined && Math.abs(a - b) < 1e-6;
@@ -153,6 +158,27 @@ function logsInWindow(logs: SessionLog[], from: string, to: string): SessionLog[
   return logs.filter((l) => (effectiveStrengthData(l)?.length ?? 0) > 0 && logOrigin(l) === 'forge' && l.completedDate > from && l.completedDate <= to);
 }
 
+// Het geleerde verlies per set van één oefening, over al je logs zoals het voorschrift (`prescribe` leert uit alle
+// eerdere trainingen, niet alleen uit het venster). Zonder bekende oefening (een naam die Forge niet kent) niets.
+// Het gewicht van de dumbbells en "Afvinken telt als het doel" gaan niet mee: het is een lezing, geen rekening.
+function fatigueOf(input: CalibrationInput, key: string): LearnedFatigue | undefined {
+  if (!input.learnedFatigue) return undefined;
+  const sessions: SessionInput[] = [];
+  let exercise: Exercise | undefined;
+  for (const log of input.logs) {
+    const sets: SetLog[] = [];
+    for (const entry of effectiveStrengthData(log) ?? []) {
+      const k = exerciseKey(entry.exerciseId, entry.exerciseName);
+      if (k.key !== key) continue;
+      exercise = k.exercise;
+      sets.push(...entry.sets);
+    }
+    if (sets.length > 0) sessions.push({ date: log.completedDate, sets, ...(log.gymProfileId ? { gymProfileId: log.gymProfileId } : {}) });
+  }
+  if (!exercise) return undefined;
+  return learnFatigue(sessions, { exercise, bodyKg: input.bodyKg, maxToFailure: input.maxToFailure }, input.learnedFatigue.equalSets);
+}
+
 export function exerciseCalibration(input: CalibrationInput): ExerciseCalibration[] {
   const to = input.today;
   const from = windowStart(to, input.weeks);
@@ -173,13 +199,16 @@ export function exerciseCalibration(input: CalibrationInput): ExerciseCalibratio
     .filter(([, g]) => g.sets.length > 0)
     .map(([key, g]) => {
       const devs = g.sets.map(predictionDeviation).filter((d): d is number => d !== undefined);
+      const enough = g.sets.length >= min;
+      const fatigue = enough && input.learnedFatigue ? fatigueOf(input, key) : undefined;
       return {
         key,
         name: g.name,
         sets: g.sets.length,
-        enough: g.sets.length >= min,
+        enough,
         prediction: tallyPrediction(devs),
         adjust: { sets: g.sets.length, adjusted: g.sets.filter(wasAdjusted).length },
+        ...(fatigue ? { fatigue } : {}),
       };
     })
     .sort((a, b) => b.sets - a.sets || a.name.localeCompare(b.name, 'nl'));
@@ -303,6 +332,27 @@ export function calibrate(input: CalibrationInput): Calibration {
   };
 
   return { from, to, perExercise, prediction, adjust, strength, allGood: prediction.verdict === 'goed' && adjust.verdict === 'goed' && strength.verdict === 'goed', lines };
+}
+
+// Wat de maten tellen, in gewone woorden (I-376): om welke oefening(en) het gaat, wat de drempel is en waarom de
+// aantallen van voorspelling en bijsturen niet gelijk zijn. De kopregels zeggen daar zelf niets over.
+export function scopeLines(c: Calibration, minSets = MIN_SETS, jargon = false): string[] {
+  if (c.perExercise.length === 0) return [];
+  const weeks = 'in de laatste vier weken';
+  const counted = c.perExercise.filter((e) => e.enough).map((e) => e.name);
+  const out = [counted.length === 0 ? `Nog geen oefening met minstens ${minSets} sets ${weeks}.` : `Telt alleen ${listNames(counted)}: minstens ${minSets} sets ${weeks}.`];
+  if (c.prediction.sets > 0 && c.adjust.sets > 0 && c.prediction.sets !== c.adjust.sets) {
+    out.push(`Voorspelling telt de ${c.prediction.sets} sets met ${jargon ? 'je eigen RIR' : 'wat je zelf over had'}, bijgestuurd alle ${c.adjust.sets} sets.`);
+  }
+  return out;
+}
+
+// Het geleerde verlies per set van een oefening, alleen lezen: "Vermoeidheid per set: 2,4%, standaard 3%".
+export function fatigueLine(e: ExerciseCalibration): string | undefined {
+  if (!e.fatigue) return undefined;
+  const std = nl(FATIGUE_PER_SET * 100);
+  if (e.fatigue.pairs === 0) return `Vermoeidheid per set: ${std}%, standaard (nog te weinig sets om te leren)`;
+  return `Vermoeidheid per set: ${nl(e.fatigue.perSet * 100)}%, standaard ${std}%`;
 }
 
 // Een regel per oefening voor in het blad: het droge feit eerst, of dat er nog te weinig sets zijn.

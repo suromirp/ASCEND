@@ -217,7 +217,7 @@ export function ForgePage() {
             )}
           </Card>
 
-          {choices.knowsYou && <ForgeKnowsYou logs={sessionLogs} today={today} bodyKg={bodyKg} estimateUpTo={choices.estimateUpTo} />}
+          {choices.knowsYou && <ForgeKnowsYou logs={sessionLogs} today={today} bodyKg={bodyKg} estimateUpTo={choices.estimateUpTo} learnedFatigue={choices.fatigue === 'learned' ? { equalSets: choices.workSets === 'equal' } : undefined} />}
           <TextButton onClick={() => navigate(forgeSettings.to, { state: forgeSettings.state })} className="self-start text-left" icon="verder">
             Instellingen van Forge: sportschool, opwarmen en meer
           </TextButton>
