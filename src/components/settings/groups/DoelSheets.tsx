@@ -7,6 +7,7 @@ import { addDays, mondayOfWeek, todayISO } from '../../../utils/dates';
 import { Icon } from '../../icons';
 import { ChoiceList, Sheet } from '../Sheet';
 import { SettingsList } from '../SettingsList';
+import { runGuarded } from '../../../utils/guardedAction';
 import { haptics } from '../../../utils/haptics';
 import { usePlanSettingChange } from '../usePlanSettingChange';
 import { mainGoal } from '../../../engine/mainGoal';
@@ -126,6 +127,7 @@ export function RestartSheet({ onClose }: { onClose: () => void }) {
   const [from, setFrom] = useState<'this_week' | 'next_week'>('this_week');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
 
   return (
     <Sheet eyebrow="Doel en tochten" title="Opnieuw bij week 1" onClose={onClose}>
@@ -159,6 +161,7 @@ export function RestartSheet({ onClose }: { onClose: () => void }) {
           <p className="st-hint" style={{ marginLeft: 0 }}>
             {mode === 'clean' ? 'Eigen verplaatsingen vanaf dat moment vervallen. Je geschiedenis blijft.' : 'Alleen het weeknummer en de opbouw per week schuiven.'}
           </p>
+          {failed && <p className="st-hint warn" style={{ marginLeft: 0 }} role="alert">{failed}</p>}
           <div className="st-btns">
             <button type="button" className="st-btn" disabled={busy} onClick={close}>Annuleren</button>
             <button
@@ -167,8 +170,11 @@ export function RestartSheet({ onClose }: { onClose: () => void }) {
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
-                setDone(await restartProgram(from, mode));
+                setFailed(null);
+                const out = await runGuarded(() => restartProgram(from, mode), { ms: 60000, failText: 'Opnieuw beginnen lukte niet. Probeer het nog eens.', slowText: 'Opnieuw beginnen duurde te lang. Sluit de app en open haar opnieuw om te zien wat er is gebeurd.' });
                 setBusy(false);
+                if (out.ok) setDone(out.value);
+                else setFailed(out.text);
               }}
             >
               {busy ? 'Bezig' : 'Bevestigen'}

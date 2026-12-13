@@ -9,6 +9,7 @@
 // In the Android app the trainings of Health Connect come in the same way
 // (storage/healthConnect.ts), after those of intervals.icu, which goes first.
 
+import { capList, moreLine } from '../utils/listCap';
 import { useTrainingPlaces } from './useTrainingPlaces';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppData } from '../state/AppDataContext';
@@ -306,7 +307,7 @@ function ChooseSheet({
   const { plannedSessions, templates, sessionLogs } = useAppData();
   const places = useTrainingPlaces();
   const { closing, requestClose, sheetRef } = useSheetClose(onClose);
-  const planned = candidatePlanned(activity, plannedSessions, templates, sessionLogs, { anyKind: true, notAfter: todayISO(), places }).slice(0, 8);
+  const { shown: planned, more: plannedMore } = capList(candidatePlanned(activity, plannedSessions, templates, sessionLogs, { anyKind: true, notAfter: todayISO(), places }), 8);
   const loose = [...new Map([...templatesForKind(activity.kind, templates), ...(original ? templatesForKind(original.kind, templates) : [])].map((t) => [t.id, t])).values()];
   // Een training van de soort van het horloge krijgt de activiteit zoals het horloge hem gaf.
   const activityFor = (t: SessionTemplate) => (original && templatesForKind(activity.kind, [t]).length === 0 ? original : activity);
@@ -324,6 +325,7 @@ function ChooseSheet({
                 {planned.map((m) => (
                   <OptionButton key={m.session.id} title={m.template.name} note={dayLabel(m.session.scheduledDate)} disabled={saving} onClick={() => onPick(activityFor(m.template), m.template, m)} />
                 ))}
+                {plannedMore > 0 && <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{moreLine(plannedMore, 'geplande trainingen')}. Die passen minder. Kies Los opslaan als het er niet bij staat.</p>}
               </div>
             )}
             {loose.length > 0 && (

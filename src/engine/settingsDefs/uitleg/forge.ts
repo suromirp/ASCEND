@@ -442,6 +442,7 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
       { head: '16', text: 'het advies: wat met gewone pauzes in een uur past.' },
       { head: 'Andere duur', text: '45 en 75 minuten tellen naar verhouding.' },
       { head: 'Niet opvullen', text: 'blijft er ruimte over, dan vult Forge die niet op.' },
+      { head: 'Rusttijd en duur', text: 'dit volgt ook uit je rusttijd en de duur van je training. Pas het aan als de week te vol of te leeg voelt.' },
     ],
   },
   'forge-benen-sparen': {

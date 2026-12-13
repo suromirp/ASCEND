@@ -26,7 +26,7 @@ export function DoneStep({ w }: { w: Wizard }) {
   const strategy = w.strategy;
   const [phase, setPhase] = useState<Phase>('idle');
   const [note, setNote] = useState<string | null>(null);
-  const { committed, nothing, blocked, plannedSessions, templates } = useCommittedRange(strategy);
+  const { committed, nothing, blocked, noDay, plannedSessions, templates } = useCommittedRange(strategy);
 
   async function apply() {
     if (!strategy) return;
@@ -71,6 +71,7 @@ export function DoneStep({ w }: { w: Wizard }) {
         {phase === 'applied' ? (blocked ? 'Wat kon is aangepast. Dit past nog niet:' : 'Deze en volgende week zijn aangepast.') : phase === 'none' ? (blocked ? 'Dit past nog niet:' : 'Deze en volgende week hoeven niet meer te veranderen.') : what}
       </p>
       {blocked && committed && <p className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{committed.consequences}</p>}
+      {noDay && !blocked && <p className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{noDay}</p>}
       {phase === 'idle' && !nothing && <div className="flex"><SecondaryButton onClick={() => setPhase('ask')}>Nu al laten ingaan</SecondaryButton></div>}
       <div className="flex flex-col items-start gap-2">
         <PrimaryButton onClick={() => navigate('/forge')}>Naar Forge</PrimaryButton>

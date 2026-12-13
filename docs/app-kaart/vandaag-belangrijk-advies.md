@@ -10,5 +10,5 @@ Je weken gaan in golven van een paar weken, met elke laatste week wat lichter.
 Je geplande bergtochten worden weer de lange loop en je wandeldagen weer de heuvelloop.
 Er komt geen rugzak meer in je planning, tot je een tocht als doel kiest.
 [knop: Akkoord]
-[knop: Bekijk]
+[knop: Bekijk voorstel]
 [knop: Niet nu]

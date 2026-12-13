@@ -15,7 +15,7 @@ import { r2 } from '../utils/round';
 import { countsForProfile } from './machineWeights';
 import type { SessionInput } from './strengthModel';
 import { strengthPoints, strengthRatio } from './strengthRatio';
-import type { GymProfile, MachineSetup, ResolvedStrengthSettings } from './strengthSettings';
+import { MACHINE_SETUP_LIMITS, normalizeStrengthSettings, type GymProfile, type MachineLoading, type MachineSetup, type ResolvedStrengthSettings, type StrengthSettings } from './strengthSettings';
 
 // Een gewicht dat per sportschool anders weegt: kabel, gewichtstapel, machine met schijven. Een stang, dumbbells,
 // eigen gewicht en hulp bij eigen gewicht zijn overal hetzelfde of hangen aan je lichaamsgewicht.
@@ -74,6 +74,8 @@ export interface GymView<S extends SessionInput> {
   start?: { fromName: string; marginPct: number };
   // Nieuwer werk uit een andere sportschool, omgerekend met je verhouding.
   converted?: { fromName: string; ratio: number; pairs: number };
+  // Nieuwer werk uit een andere sportschool dat niet meetelt, omdat er te weinig paren zijn voor een verhouding.
+  ignored?: { fromName: string };
   // De eerste werkset is een meetset: na een startschatting of een nieuwe laadwijze.
   measure?: true;
 }
@@ -121,7 +123,8 @@ export function gymView<S extends SessionInput>(input: { exercise: Exercise | un
         return { sessions: merged, own, converted: { fromName, ratio: r.ratio, pairs: r.pairs }, ...(newSetup ? { measure: true as const } : {}) };
       }
     }
-    return { sessions: own, own, ...(newSetup ? { measure: true as const } : {}) };
+    const ignored = otherLast && otherLast > lastOwn ? { ignored: { fromName } } : {};
+    return { sessions: own, own, ...ignored, ...(newSetup ? { measure: true as const } : {}) };
   }
   if (otherLast) {
     const keep = 1 - settings.gymMarginPct / 100;
@@ -131,13 +134,17 @@ export function gymView<S extends SessionInput>(input: { exercise: Exercise | un
 }
 
 // De regel bij de oefening: waar de schatting vandaan komt.
-export function gymViewLine(view: Pick<GymView<SessionInput>, 'start' | 'converted' | 'measure'>): string | undefined {
+export function gymViewLine(view: Pick<GymView<SessionInput>, 'start' | 'converted' | 'ignored' | 'measure'>): string | undefined {
   const measure = 'Set 1 is een meetset: zeg na de set hoeveel je over had, dan rekent Forge de rest om.';
   if (view.start) {
     const est = view.start.marginPct > 0 ? `Schatting uit ${view.start.fromName}, ${view.start.marginPct} procent lichter.` : `Schatting uit ${view.start.fromName}.`;
     return `${est} ${measure}`;
   }
-  const conv = view.converted ? `Omgerekend met je trainingen in ${view.converted.fromName}.` : undefined;
+  const conv = view.converted
+    ? `Omgerekend met je trainingen in ${view.converted.fromName}.`
+    : view.ignored
+      ? `Je trainde later in ${view.ignored.fromName}. Er zijn te weinig trainingen in beide om om te rekenen, dus Forge gebruikt alleen je trainingen hier.`
+      : undefined;
   if (view.measure) return conv ? `${conv} ${measure}` : `Toestel anders ingesteld. ${measure}`;
   return conv;
 }
@@ -148,4 +155,24 @@ export function machineSetupSub(profile: GymProfile, exerciseId: string): string
   if (!s) return 'Totaal, zonder eigen gewicht.';
   const how = s.loading === 'per_side' ? 'Per kant' : 'Totaal';
   return s.baseKg !== undefined ? `${how}, eigen gewicht ${formatNumberNL(s.baseKg, 2)} kg.` : `${how}, zonder eigen gewicht.`;
+}
+
+// Het formulier Eigen gewicht en laden: de invoer lezen en bewaren (de logica die eerst in `MachineSetupForm` zat).
+// "4,5" of "4.5": undefined als het leeg is, NaN als het geen getal is.
+export function readKg(text: string): number | undefined {
+  const t = text.trim().replace(',', '.');
+  if (t === '') return undefined;
+  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
+}
+
+// Mag dit eigen gewicht niet opgeslagen worden? Leeg mag, een getal moet positief zijn en binnen de grens vallen.
+export const baseKgBad = (kg: number | undefined): boolean => kg !== undefined && (Number.isNaN(kg) || kg <= 0 || kg > MACHINE_SETUP_LIMITS.maxBaseKg);
+
+// De instellingen met een nieuwe regel voor dit toestel in dit profiel, alleen vooruit (één regel per dag).
+export function withSavedMachineSetup(model: StrengthSettings | undefined, profile: GymProfile, exerciseId: string, input: { today: string; kg: number | undefined; loading: MachineLoading }): StrengthSettings {
+  const setup: MachineSetup = { since: input.today, ...(input.kg !== undefined ? { baseKg: Math.round(input.kg * 100) / 100 } : {}), ...(input.loading === 'per_side' ? { loading: input.loading } : {}) };
+  const nextProfile = withMachineSetup(profile, exerciseId, setup);
+  const base = model ?? {};
+  const profiles = (base.profiles ?? [profile]).map((p) => (p.id === profile.id ? nextProfile : p));
+  return normalizeStrengthSettings({ ...base, profiles, activeProfileId: profile.id }) ?? {};
 }

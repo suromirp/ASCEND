@@ -685,8 +685,33 @@ export const TRAINING_GUIDES: Record<string, TrainingDayGuide> = {
   },
 };
 
-export function getTrainingGuide(templateId: string): TrainingDayGuide | undefined {
-  return TRAINING_GUIDES[templateId];
+// Een krachttraining die niet in de tabel staat (een training uit de Krachtblok-wizard of je eigen training) krijgt
+// deze gids, zodat Waarom deze training en Hoe je het doet er ook zijn (I-366). Zonder MacroFactor: de oefeningen
+// komen uit Forge.
+export const OWN_STRENGTH_GUIDE: TrainingDayGuide = {
+  subtitle: 'Kracht · eigen training',
+  registration: 'ASCEND: je sets log je in Forge, met gewicht, herhalingen en hoe zwaar het voelde.',
+  sections: [
+    {
+      heading: 'Doel',
+      body: 'Deze training is samengesteld uit jouw doel en je nadruk. Ze telt mee voor je weekdoel per spier. Genoeg werk per spier per week en regelmaat doen het meeste.',
+    },
+    {
+      heading: 'Hoe je het doet',
+      body: 'Open Forge en werk de oefeningen van boven naar beneden af. Kies een gewicht waarmee je de herhalingen haalt en nog een paar herhalingen overhoudt. Rust zo lang dat de volgende set weer goed lukt.',
+    },
+    {
+      heading: 'Te zwaar? Zo pas je het aan',
+      items: ['je techniek verslechtert', 'je haalt de herhalingen niet meer', 'je prestaties lopen meerdere trainingen achter elkaar terug'],
+      note: 'Neem dan een lager gewicht of laat een set weg. Eén mindere training is geen reden om iets te veranderen, kijk naar meerdere weken.',
+    },
+  ],
+  gear: ['normale gymuitrusting', 'water', 'geschikt schoeisel'],
+  sources: [ACSM],
+};
+
+export function getTrainingGuide(templateId: string, template?: Pick<SessionTemplate, 'type'>): TrainingDayGuide | undefined {
+  return TRAINING_GUIDES[templateId] ?? (template?.type === 'strength' ? OWN_STRENGTH_GUIDE : undefined);
 }
 
 // The day a guide belongs to comes from the real schedule, never a label

@@ -3520,6 +3520,17 @@
    "kern": "De luchtfoto krijgt vier bronnen erbij, elk met een eigen vlak zoals Nederland en Frankrijk: Spanje (PNOA van IGN-ES), Portugal (OrtoSat 2023 van DGT), Zwitserland met Liechtenstein (SWISSIMAGE van swisstopo) en Oostenrijk (basemap.at).",
    "stand": "geldt"
   },
+  "docs/beslissingen/2026-12-13-vervangen-trainingen-melding-precies.md": {
+   "onderwerpen": [
+    "week",
+    "historie-en-logs"
+   ],
+   "kern": "Precisering (I-372) van twee zinnen in 2026-12-10-vervangen-trainingen-weg.md: de melding n vervangen trainingen weggehaald komt bij de eerste opruiming op dit toestel en alleen met minstens één log (zonder log haalt de ronde de rijen wel weg en bewaart de kopie, zonder melding); zonder tweede melding geldt zolang replacedRowsArchive op dit toestel bestaat, op een gewist toestel met een oude back-up komt de melding opnieuw met Ongedaan maken. De code verandert niet.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-10-vervangen-trainingen-weg.md"
+   ]
+  },
   "docs/beslissingen/_sjabloon.md": {
    "onderwerpen": [
     "werkwijze"
@@ -6227,6 +6238,13 @@
     "week"
    ],
    "kern": "Bijvullen (I-387): sets van een gemiste krachttraining als voorstel met Akkoord in één latere krachttraining van dezelfde week; tekort is het kleinste van verlies en weekdoel min week, onder de kern alles, erboven de helft; 48 uur per spier, beenregel, hoogstens 20 procent extra, binnen de tijdsgrens, niet bij krachtdoel Kracht, nooit over de weekgrens; forgeAdd soort topup, rij Bijvullen in het blad van de gemiste training in Week, instelbaar in Planning.",
+   "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-13-forge-leest-vermoeidheid-en-uitleg-kent-je.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Hoe goed kent Forge je noemt welke oefening meetelt, de drempel van 6 sets en waarom voorspelling en bijsturen een ander aantal sets tellen (I-376); met Leren per oefening het geleerde verlies per set naast de standaard 3 procent, alleen lezen, en een zin bij Sets per training over rusttijd en duur (I-378); een geleerde standaard voor Sets per training is niet gebouwd en vraagt de eigenaar.",
    "stand": "geldt"
   }
  }

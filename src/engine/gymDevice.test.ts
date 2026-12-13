@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exerciseById } from '../data/exercises';
-import { currentSetup, gymBound, gymView, gymViewLine, setupAt, withMachineSetup } from './gymDevice';
+import { baseKgBad, currentSetup, gymBound, gymView, gymViewLine, readKg, setupAt, withMachineSetup, withSavedMachineSetup } from './gymDevice';
 import { gymCandidates } from './strengthWeights';
 import { plateLoad } from './forgeWorkout';
 import { DEFAULT_PROFILE, normalizeStrengthSettings, resolveStrengthSettings, type GymProfile } from './strengthSettings';
@@ -87,6 +87,15 @@ describe('gymView (I-383)', () => {
     const v = gymView({ exercise: legExt, sessions, date: '2026-12-01', settings: settingsFor(B) });
     expect(v.converted).toBeUndefined();
     expect(v.sessions.map((s) => s.sets[0].weightKg)).toEqual([40]);
+    // De oefening zegt dat het nieuwere werk niet meetelt (I-396).
+    expect(v.ignored?.fromName).toBe('Sportschool A');
+    expect(gymViewLine(v)).toBe('Je trainde later in Sportschool A. Er zijn te weinig trainingen in beide om om te rekenen, dus Forge gebruikt alleen je trainingen hier.');
+  });
+
+  it('geen regel als het werk in de andere sportschool ouder is', () => {
+    const v = gymView({ exercise: legExt, sessions: [session('2026-10-10', 'a', 60), session('2026-11-20', 'b', 40)], date: '2026-12-01', settings: settingsFor(B) });
+    expect(v.ignored).toBeUndefined();
+    expect(gymViewLine(v)).toBeUndefined();
   });
 
   it('per kant in B: de schatting uit A (totaal) wordt de helft per kant', () => {
@@ -145,5 +154,35 @@ describe('eigen gewicht en laadwijze', () => {
     expect(n.gymMarginPct).toBe(15);
     expect(normalizeStrengthSettings({ gymMarginPct: 7 })?.gymMarginPct).toBeUndefined();
     expect(resolveStrengthSettings(undefined).gymMarginPct).toBe(10);
+  });
+});
+
+describe('het formulier Eigen gewicht en laden (I-396)', () => {
+  it('leest een getal met komma of punt, leeg als undefined, rommel als NaN', () => {
+    expect(readKg('4,5')).toBe(4.5);
+    expect(readKg(' 12.25 ')).toBe(12.25);
+    expect(readKg('')).toBeUndefined();
+    expect(readKg('abc')).toBeNaN();
+    expect(readKg('-3')).toBeNaN();
+  });
+
+  it('keurt niets, nul en te zwaar af', () => {
+    expect(baseKgBad(undefined)).toBe(false);
+    expect(baseKgBad(12.5)).toBe(false);
+    expect(baseKgBad(0)).toBe(true);
+    expect(baseKgBad(Number.NaN)).toBe(true);
+    expect(baseKgBad(201)).toBe(true);
+  });
+
+  it('bewaart een nieuwe regel alleen vooruit in het actieve profiel en laat de rest staan', () => {
+    const model = { activeProfileId: 'b', profiles: [A, B] };
+    const next = withSavedMachineSetup(model, B, press.id, { today: '2026-12-01', kg: 12.345, loading: 'per_side' });
+    const profB = next.profiles?.find((p) => p.id === 'b');
+    expect(profB?.exerciseMachine?.[press.id]).toEqual([{ since: '2026-12-01', baseKg: 12.35, loading: 'per_side' }]);
+    expect(next.profiles?.find((p) => p.id === 'a')?.exerciseMachine).toBeUndefined();
+    expect(next.activeProfileId).toBe('b');
+    // Een tweede regel op een latere dag houdt de eerste.
+    const later = withSavedMachineSetup(next, profB!, press.id, { today: '2026-12-05', kg: undefined, loading: 'total' });
+    expect(later.profiles?.find((p) => p.id === 'b')?.exerciseMachine?.[press.id]).toEqual([{ since: '2026-12-01', baseKg: 12.35, loading: 'per_side' }, { since: '2026-12-05' }]);
   });
 });

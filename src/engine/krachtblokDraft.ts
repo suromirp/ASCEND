@@ -122,7 +122,9 @@ export function draftPreview(draft: KrachtblokDraft, ctx: DraftContext = {}): Dr
     const asked = groups[g] as number;
     const own = OWN_MUSCLES[g].filter((m) => week.targets[m] > 0);
     const diff = own.length > 0 ? Math.min(...own.map((m) => week.week[m] - week.targets[m])) : 0;
-    const sets = Math.max(0, Math.round((asked + diff) * 2) / 2);
+    // Een groep die "meer past niet" zegt toont nooit meer sets dan het plan vroeg (geen "11 van 10").
+    const raw = Math.max(0, Math.round((asked + diff) * 2) / 2);
+    const sets = shortSet.size > 0 && own.some((m) => shortSet.has(m)) ? Math.min(raw, asked) : raw;
     const short = own.some((m) => shortSet.has(m));
     const v = focusVerdict(sets);
     const text = `${setsText(sets)} sets per week, ${short ? MORE_DOES_NOT_FIT : v.text}`;
