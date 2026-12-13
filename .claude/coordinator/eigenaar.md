@@ -4,9 +4,8 @@ De coördinator houdt dit bestand bij bij elke verandering: een vraag erbij of b
 
 ## Vraag aan u
 
-### Voor wie is ASCEND het komende jaar (13 december)
-Keuzes: alleen voor jou (advies); of ook voor anderen.
-Zonder antwoord: alleen voor jou, wat er al is blijft staan, er komt niets bij.
+### Voor wie is ASCEND het komende jaar (13 december) - beantwoord
+Antwoord: voor nu alleen voor jou, maar een beetje toekomstbestendig.
 Daarna: vraag 2 (wat bedoelde je op 8 december met "Gelijk instellen voor de hele app"), vraag 3 (welke drie schermen), vraag 4 (proefweek Het belangrijkste); de pagina Visie en richting en Instellingen versimpelen staan klaar.
 Sinds: 13 december.
 
