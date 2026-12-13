@@ -56,7 +56,7 @@ export function WeightPicker({ kind, list, onChange }: { kind: WeightKind; list:
               }}
             >
               <span className="font-sans tabular-nums">{kg(value)}</span>
-              {custom && <Icon name="sluiten" size={14} />}
+              {custom && <span className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>eigen, weghalen</span>}
             </Chip>
           );
         })}
