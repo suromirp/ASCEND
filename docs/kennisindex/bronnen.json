@@ -4184,6 +4184,14 @@
    "kern": "Sets per spier per week voor groei en kracht (kern, extra, nauwelijks), een volumeprofiel, inkorten op rendement per set, opbouwen vanaf laag volume en gemiste sets inhalen binnen de week, met bron en zekerheid per claim.",
    "stand": "achtergrond"
   },
+  "docs/onderzoek/Krachtplanning onafhankelijk oordeel 2026-12-13.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Onafhankelijk oordeel over sets, oefeningen en duur van krachttrainingen: tijd is in de generator al een plafond, het plan is te groot door twee telwijzen (Sets per training wordt niet nageleefd), het bergdoel traint de benen één keer per week, en een voorstel voor een sessie in lagen (kern, standaard, extra) met tijd als richting; met de punten waar het afwijkt van Sets per training en per week (71 procent is 61 tot 65, Remmert is gepubliceerd) en tien losse bevindingen in de krachtplanning.",
+   "stand": "achtergrond"
+  },
   "docs/beslissingen/2026-12-12-volumeprofiel-en-inkorten-op-rendement.md": {
    "onderwerpen": [
     "forge"
