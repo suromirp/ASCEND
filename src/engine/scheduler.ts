@@ -275,6 +275,7 @@ export function tooCloseBeforeTest(heavyDate: string, testDate: string): boolean
 // kost het elke aanroep een heel logboek. Id met voorvoegsel, zodat niemand hem voor een geplande training aanziet.
 const LOOSE_LOG_PREFIX = 'looselog:';
 export const isLooseLogSession = (id: string): boolean => id.startsWith(LOOSE_LOG_PREFIX);
+export const looseLogIdOf = (id: string): string | undefined => (isLooseLogSession(id) ? id.slice(LOOSE_LOG_PREFIX.length) : undefined);
 function looseLegStrengthDays(logs: SessionLog[], templateMap: Map<string, SessionTemplate>, date: string): PlannedSession[] {
   const out: PlannedSession[] = [];
   for (const l of logs) {

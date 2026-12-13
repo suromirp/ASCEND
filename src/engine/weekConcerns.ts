@@ -14,7 +14,7 @@
 import type { PlannedSession, SessionTemplate } from '../models/training';
 import { daysBetween, mondayOfWeek, weekdayLongNL } from '../utils/dates';
 import { idHasRole, idIsTestOrRace } from './templateRoles';
-import { isIntentionalBackToBack, legHeavyDayBefore, legSpacingDays, requiredSpacingDays } from './scheduler';
+import { isIntentionalBackToBack, isLooseLogSession, legHeavyDayBefore, legSpacingDays, looseLogIdOf, requiredSpacingDays } from './scheduler';
 import { freeDaysOfWeek, validateWeeks, type CheckInput, type CheckRule, type Finding } from './weekValidator';
 import { intensityOfLog, isSportLogSession, restHoursFor, sportDoneLine, sportLogIdOf } from './sportDays';
 import { anySportDefinition } from '../data/sports';
@@ -77,9 +77,15 @@ export function weekConcerns(input: CheckInput, weekStart: string): CheckConcern
   const monday = mondayOfWeek(weekStart);
   const names = new Map(input.templates.map((t) => [t.id, t.name]));
   const byId = new Map(input.sessions.map((s) => [s.id, s]));
+  const findings = validateWeeks({ ...input, reportYours: true }, new Set([monday])).filter((f) => CONCERN_RULES.includes(f.rule));
+  // De pseudo-rij van een losse beenkrachtlog (scheduler.ts#looseLegStrengthDays) staat in geen lijst van geplande
+  // trainingen: naam en dag komen uit de log zelf, anders heet hij Training en valt hij op de maandag.
+  for (const id of new Set(findings.flatMap((f) => f.sessionIds))) {
+    const log = isLooseLogSession(id) ? input.logs.find((l) => l.id === looseLogIdOf(id)) : undefined;
+    if (log) byId.set(id, { id, templateId: log.templateId, scheduledDate: log.completedDate, weekStartDate: mondayOfWeek(log.completedDate), status: 'planned', order: 99 } as PlannedSession);
+  }
   const nameOf = (id: string) => names.get(byId.get(id)?.templateId ?? '') ?? 'Training';
   const dateOf = (id: string) => byId.get(id)?.scheduledDate ?? monday;
-  const findings = validateWeeks({ ...input, reportYours: true }, new Set([monday])).filter((f) => CONCERN_RULES.includes(f.rule));
   // Een dag zonder training (of met alleen Herstel) is een vrije dag; dezelfde opvatting als de controle.
   const freeDays = freeDaysOfWeek(monday, input.sessions, input.logs, new Map(input.templates.map((t) => [t.id, t])));
 
