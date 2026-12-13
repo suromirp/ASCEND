@@ -1,5 +1,5 @@
 // ASCEND: het kader van elke stap van de Krachtblok-pagina: de lage lucht met de vraag, de voortgangsbalk, de keuzes en
-// onderaan vast Verder (het ene mint accent van het scherm). Terug is de terugknop in de kop en die van het toestel.
+// onderaan vast Volgende (het ene mint accent van het scherm). Terug is de terugknop in de kop en die van het toestel.
 // Een stap schuift 200 ms in (index.css, .mx-step-in); in Rustig en Uit staat hij er meteen.
 import type { CSSProperties, ReactNode } from 'react';
 import { PageHeader, PrimaryButton } from '../ui';
@@ -26,7 +26,7 @@ export function StepSkeleton() {
   );
 }
 
-// Eén mint per scherm (Lookout fase 3): alleen Verder of Akkoord. De kleur van de pagina (eyebrow, voortgang, de
+// Eén mint per scherm (Lookout fase 3): alleen Volgende of Akkoord. De kleur van de pagina (eyebrow, voortgang, de
 // rondjes van stap 4) en van voortgang (de balken van stap 5) is hier rustig, binnen deze stap en nergens anders.
 const QUIET: CSSProperties = { ['--color-page' as string]: 'var(--color-ink-dim)', ['--color-progress' as string]: 'var(--color-ink-dim)' };
 
@@ -39,7 +39,7 @@ export function StepFrame({ step, children, onNext, nextOff, footer }: {
   children: ReactNode;
   onNext?: () => void;
   nextOff?: boolean;
-  // Op stap 5 staat hier Liever niet en Akkoord in plaats van Verder.
+  // Op stap 5 staat hier Liever niet en Akkoord in plaats van Volgende.
   footer?: ReactNode;
 }) {
   const before = stepBefore(step);
@@ -51,7 +51,7 @@ export function StepFrame({ step, children, onNext, nextOff, footer }: {
       <div className="flex flex-col gap-4 [&_*]:scroll-mb-28">{children}</div>
       {(footer || onNext) && (
         <div className="sticky bottom-0 z-10 -mx-4 border-t px-4 pb-3 pt-3" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-card-border)', boxShadow: BAR_BELOW }}>
-          {footer ?? <PrimaryButton onClick={onNext} disabled={nextOff}>Verder</PrimaryButton>}
+          {footer ?? <PrimaryButton onClick={onNext} disabled={nextOff}>Volgende</PrimaryButton>}
         </div>
       )}
     </div>

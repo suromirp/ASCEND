@@ -50,7 +50,7 @@ export const STEP_TITLE: Record<WizardStep, string> = {
 export const stepEyebrow = (step: WizardStep): string => `Krachtblok, stap ${stepNumber(step)} van ${WIZARD_STEP_COUNT}`;
 export const stepProgressLabel = (step: WizardStep): string => `Stap ${stepNumber(step)} van ${WIZARD_STEP_COUNT}`;
 
-// Elke stap heeft een Verder; stap 4 laat geen keuze toe die niet past, dus daar is Verder nooit uit (E3.12). Alleen
+// Elke stap heeft een Volgende; stap 4 laat geen keuze toe die niet past, dus daar is Volgende nooit uit (E3.12). Alleen
 // terwijl de gegevens laden of als er geen krachttrainingen kunnen bestaan is er niets om verder mee te gaan.
 export const canContinue = (_step: WizardStep, ready: boolean): boolean => ready;
 

@@ -40,7 +40,7 @@ export function EarlierGoalsSheet({
                 return (
                   <div key={g.id} className="flex min-h-[64px] items-center justify-between gap-3 border-b px-4 py-2 last:border-b-0" style={{ borderColor: 'var(--color-card-border)' }}>
                     <span className="min-w-0">
-                      <span className="block truncate text-base" style={{ color: 'var(--color-ink)' }}>{g.name || 'Naamloos doel'}</span>
+                      <span className="block break-words text-base" style={{ color: 'var(--color-ink)' }}>{g.name || 'Naamloos doel'}</span>
                       <span className="block text-sm tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
                         {closed ? closed.result : g.status === 'archived' ? 'Weggelegd' : g.status === 'completed' ? 'Afgerond' : `Voorbij${g.targetDate ? `, ${formatDateNL(g.targetDate)}` : ''}`}
                       </span>

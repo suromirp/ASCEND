@@ -438,7 +438,7 @@ function StatWord({ word }: { word: { word: string; off: boolean } | undefined }
 
 function Header({ heading, title = 'Goedemorgen', iconOnly = false, note }: { heading: string | undefined; title?: string; iconOnly?: boolean; note?: string }) {
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
       <div className="flex items-center gap-2 whitespace-nowrap" style={{ color: 'var(--color-page)' }}>
         <Icon name="vandaag" size={20} />
         <Eyebrow>{title}</Eyebrow>
@@ -446,7 +446,7 @@ function Header({ heading, title = 'Goedemorgen', iconOnly = false, note }: { he
       {heading && (
         <span className="inline-flex min-w-0 items-center gap-1 text-xs" style={{ color: 'var(--color-ink-dim)' }}>
           <Icon name="horloge" size={14} />
-          {iconOnly ? <span className={note ? 'min-w-0 text-right' : 'sr-only'}>{note ?? heading}</span> : heading}
+          {iconOnly ? <span className={note ? 'min-w-0 whitespace-nowrap text-right' : 'sr-only'}>{note ?? heading}</span> : heading}
         </span>
       )}
     </div>

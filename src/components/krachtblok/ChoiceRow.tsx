@@ -1,5 +1,5 @@
 // ASCEND: een rij waar je er één van kiest (stap 1 en 2 van de Krachtblok-pagina). De gekozen rij is stil: rand in
-// control-border, vet en een vinkje, nooit mint (het ene mint accent is Verder). Een rij die niet kan staat uit, met
+// control-border, vet en een vinkje, nooit mint (het ene mint accent is Volgende). Een rij die niet kan staat uit, met
 // de reden in de rij zelf.
 import type { ReactNode } from 'react';
 import { Icon } from '../icons';
