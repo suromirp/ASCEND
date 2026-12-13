@@ -12,6 +12,7 @@ import type { SessionLog } from '../models/training';
 import { useAppData } from '../state/AppDataContext';
 import { correctExerciseNow, undoExerciseCorrectionNow } from '../storage/exerciseCorrection';
 import { TimeoutError, withTimeout } from '../utils/withTimeout';
+import { capList, moreLine } from '../utils/listCap';
 import { Sheet } from './settings/Sheet';
 import { SheetRow, SheetRows } from './SheetRows';
 import { TextButton } from './TextButton';
@@ -39,7 +40,8 @@ export function ExerciseCorrectionSheet({ log, onClose }: { log: SessionLog; onC
   const choices = useMemo(() => (entry ? correctionChoices(entry.exerciseId, SORTED) : { family: [], rest: [] }), [entry]);
   const q = normalizeExerciseName(query.trim());
   const family = q ? choices.family.filter((e) => matches(e, q)) : choices.family;
-  const found = q ? choices.rest.filter((e) => matches(e, q)).slice(0, MAX_FOUND) : [];
+  const foundAll = q ? choices.rest.filter((e) => matches(e, q)) : [];
+  const { shown: found, more: foundMore } = capList(foundAll, MAX_FOUND);
   const nowId = picked !== null ? effective[picked]?.exerciseId : undefined;
 
   async function run(work: () => Promise<unknown>, okText: (r: unknown) => string | null, failText: string) {
@@ -135,6 +137,7 @@ export function ExerciseCorrectionSheet({ log, onClose }: { log: SessionLog; onC
                 <SheetRows label="Andere oefeningen">
                   {found.map((e) => <SheetRow key={e.id} title={e.name} sub={e.id === nowId ? 'Staat er nu' : undefined} onClick={() => choose(e)} />)}
                 </SheetRows>
+                {foundMore > 0 && <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{moreLine(foundMore, 'oefeningen')}. Typ meer letters om te zoeken.</p>}
               </>
             )}
             {q && family.length === 0 && found.length === 0 && <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Niets gevonden.</p>}

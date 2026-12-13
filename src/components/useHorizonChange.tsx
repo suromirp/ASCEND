@@ -7,6 +7,7 @@ import { withAcceptedConflicts, withResolvedConflicts, type HorizonApplyStatus, 
 import { askBeforeApplying, needsConfirmation } from '../engine/changeImpact';
 import { addDays, mondayOfWeek, todayISO } from '../utils/dates';
 import { firstChangeDate } from '../engine/changeImpact';
+import { withTimeout } from '../utils/withTimeout';
 
 // Een doel of planningsinstelling die de planningsronde anders laat lopen
 // (storage/horizonPlan.ts): eerst uitrekenen, dan het voorstel met Akkoord of
@@ -93,7 +94,7 @@ export function useHorizonChange(): {
     setBusy(true);
     setNote(null);
     try {
-      let plan = await make();
+      let plan = await withTimeout(make(), 30000, 'Het voorstel maken duurde te lang. Er is niets veranderd. Probeer het nog eens.');
       if (!plan) return;
       // Twee doelen die te dicht op elkaar liggen (engine/goalConflicts.ts): het voorstel is wat
       // ASCEND voorstelt (een kortere afbouw of een label lager), met de som erbij. "Toch allebei"

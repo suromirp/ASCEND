@@ -9,6 +9,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { openLayerCount, subscribeOpenLayers } from '../utils/openLayers';
+import { capList, moreLine } from '../utils/listCap';
 import { useAppData } from '../state/AppDataContext';
 import { Eyebrow } from './ui';
 import { Icon } from './icons';
@@ -53,6 +54,7 @@ export function ChangeNotice() {
 
   if (!recentChange || view === 'gone') return null;
 
+  const capped = capList(recentChange.lines, 6);
   const summary = recentChange.summary ?? (recentChange.lines.length === 1 ? recentChange.lines[0] : `${recentChange.lines.length} trainingen aangepast`);
 
   async function handleUndo() {
@@ -116,7 +118,8 @@ export function ChangeNotice() {
         </div>
         {open && (
           <div className="mb-3 mr-3 flex max-h-[40vh] flex-col gap-1 overflow-y-auto text-xs" style={{ color: 'var(--color-ink-dim)' }}>
-            {recentChange.lines.slice(0, 6).map((l, i) => <p key={i} style={{ color: 'var(--color-ink)' }}>{l}</p>)}
+            {capped.shown.map((l, i) => <p key={i} style={{ color: 'var(--color-ink)' }}>{l}</p>)}
+            {capped.more > 0 && <p>{moreLine(capped.more, 'andere')}</p>}
             {recentChange.why && <p className="mt-1 leading-relaxed">{recentChange.why}</p>}
           </div>
         )}
