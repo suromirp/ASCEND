@@ -232,7 +232,7 @@ export function ForgeSheets(p: ForgeSheetsProps) {
       {p.awayMs !== undefined && !readOnly && <AwaySheet awayMs={p.awayMs} onAnswer={p.answerBreak} onClose={p.dismissBreak} />}
 
       {sh.showGuide && guide && (
-        <TrainingGuideSheet title={template.name} guide={guide} template={template} dateIso={date} dayLabel={guideDayLabel(template, date)} onClose={() => sh.setShowGuide(false)} />
+        <TrainingGuideSheet title={template.name} guide={guide} template={template} dateIso={date} {...(plannedSessionId ? { plannedSessionId } : {})} dayLabel={guideDayLabel(template, date)} onClose={() => sh.setShowGuide(false)} />
       )}
 
       {sh.finishing && (

@@ -300,7 +300,7 @@ export function TodayMissionCard({
       {showBriefing && showManual && (
         <HowDidItGoSheet template={template} plannedSessionId={session?.id} scheduledDate={session?.scheduledDate ?? todayISO()} program={program} onClose={() => setShowManual(false)} onSaved={() => setShowBriefing(false)} />
       )}
-      {showGuide && guide && <TrainingGuideSheet title={template.name} guide={guide} template={template} dateIso={todayISO()} dayLabel={guideDayLabel(template, todayISO())} onClose={() => setShowGuide(false)} />}
+      {showGuide && guide && <TrainingGuideSheet title={template.name} guide={guide} template={template} dateIso={todayISO()} {...(session ? { plannedSessionId: session.id } : {})} dayLabel={guideDayLabel(template, todayISO())} onClose={() => setShowGuide(false)} />}
 
       {view.button === 'elsewhere' ? (
         <StrengthDoneElsewhere fullDuration={fullDuration} legs={isLegHeavyTemplate(template)} onDone={(feel, minutes, extra) => onStart('full', feel, minutes, extra)} />

@@ -5,9 +5,10 @@ import { draftPreview, draftStrategy, draftStrengthModel, draftTemplates, resolv
 import { PHASE_BERG } from './programLayout';
 import {
   FIRST_STEP, FIVE_DAYS_LINE, TEN_SETS_LINE, THREE_MORE_LINE, UPPER_HEAVY_GONE_LINE, WIZARD_STEPS, canContinue, conceptDiffers, conceptStore, fiveDaysAdvice, initialConcept, isWizardStep, layoutRows, levelOptions,
-  moreDaysDraft, nadrukPlan, parseConcept, placesView, runDaysOfWeek, runLoadLine, sameDraft, settleLayout, settleLevels, startNotes, stepAfter, stepBefore, stepEyebrow, stepNumber, stepPath,
+  minutesLine, moreDaysDraft, nadrukPlan, parseConcept, placesView, runDaysOfWeek, runLoadLine, sameDraft, settleLayout, settleLevels, startNotes, stepAfter, stepBefore, stepEyebrow, stepNumber, stepPath,
   wizardContext, type HeldConcept, attendanceAdvice, strengthAttendance,
 } from './krachtblokWizard';
+import { DRAFT_MINUTES } from './krachtblokDraft';
 
 // Krachtblok-wizard fase 3: wat de pagina weet zonder iets te tekenen. Nagemaakte invoer.
 
@@ -401,5 +402,40 @@ describe('I-385: het advies op de echte opkomst', () => {
     expect(attendanceAdvice(3, 3)).toBeUndefined();
     expect(attendanceAdvice(3, undefined)).toBeUndefined();
     expect(attendanceAdvice(2, 1.5)).toBeUndefined();
+  });
+});
+
+describe('I-343: minuten per training van 30 tot 90', () => {
+  it('de opties zijn 30 tot 90 in stappen van 15 en een oud blok van 45, 60 of 75 blijft geldig', () => {
+    expect([...DRAFT_MINUTES]).toEqual([30, 45, 60, 75, 90]);
+    for (const minutes of [45, 60, 75]) {
+      const draft = { aim: 'kracht' as const, days: 3, layout: 'auto' as const, minutes, weeks: 8, levels: {} };
+      expect(parseConcept(JSON.stringify({ draft, notes: [] }))?.draft.minutes).toBe(minutes);
+    }
+    expect(parseConcept(JSON.stringify({ draft: { aim: 'kracht', days: 3, layout: 'auto', minutes: 120, weeks: 8, levels: {} }, notes: [] }))).toBeUndefined();
+  });
+
+  it('de startstand zet de minuten van een lopend blok op de dichtstbijzijnde stap tussen 30 en 90', () => {
+    const base = { aim: 'hypertrofie' as const, over: false, templates: [], model: undefined };
+    const block = (minutesPerSession: number): StrengthProgramStrategy => ({ ...CURRENT, generated: true, splitType: 'upper_heavy', sessionsPerWeek: 3, minutesPerSession, sessionTemplateIds: [] });
+    expect(initialConcept({ ...base, strategy: block(100) }).draft.minutes).toBe(90);
+    expect(initialConcept({ ...base, strategy: block(120) }).draft.minutes).toBe(90);
+    expect(initialConcept({ ...base, strategy: block(35) }).draft.minutes).toBe(30);
+  });
+
+  it('de regel zegt hoe lang de langste training echt duurt als de week eerder vol is', () => {
+    const days = (m: number[]) => m.map((minutes) => ({ slots: [1, 2, 3], minutes }));
+    expect(minutesLine(days([58, 54]), 60)).toBe('In 60 minuten doe je 3 oefeningen.');
+    expect(minutesLine(days([58, 54]), 90)).toBe('In 90 minuten doe je 3 oefeningen. Je langste training duurt ongeveer 58 minuten.');
+    expect(minutesLine([], 60)).toBe('');
+    expect(minutesLine([{ slots: [1], minutes: 30 }], 30)).toBe('In 30 minuten doe je 1 oefening.');
+  });
+
+  it('elke gekozen lengte geeft een week die past en op 30 minuten geen lege dag', () => {
+    for (const minutes of DRAFT_MINUTES) for (const days of [2, 3, 4, 5]) {
+      const week = draftPreview({ aim: 'kracht', days, layout: 'auto', minutes, weeks: 8, levels: {} }, {}).week;
+      expect(week.days.length).toBe(days);
+      for (const d of week.days) { expect(d.slots.length).toBeGreaterThan(0); expect(d.minutes).toBeLessThanOrEqual(minutes); }
+    }
   });
 });

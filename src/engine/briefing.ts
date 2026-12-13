@@ -370,7 +370,7 @@ export function briefing(input: BriefingInput): BriefingView | undefined {
     stand,
     places,
     place,
-    placeLine: placeLineOf(template, place, brief.sportSwitch),
+    placeLine: done ? undefined : placeLineOf(template, place, brief.sportSwitch),
     map,
     rows,
     hills: outdoor && !done,

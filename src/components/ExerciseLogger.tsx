@@ -497,7 +497,7 @@ function GeneralLogger({
       </div>
 
       {showInfo && guide && (
-        <TrainingGuideSheet title={template.name} guide={guide} template={template} dateIso={scheduledDate ?? today} dayLabel={guideDayLabel(template, scheduledDate ?? today)} onClose={() => setShowInfo(false)} />
+        <TrainingGuideSheet title={template.name} guide={guide} template={template} dateIso={scheduledDate ?? today} {...(plannedSessionId ? { plannedSessionId } : {})} dayLabel={guideDayLabel(template, scheduledDate ?? today)} onClose={() => setShowInfo(false)} />
       )}
 
       {showWatch && watchView.hasWatchSheet && (

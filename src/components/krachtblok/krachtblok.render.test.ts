@@ -28,6 +28,7 @@ afterAll(() => vi.useRealTimers());
 const { AimStep } = await import('./AimStep');
 const { FocusStep } = await import('./FocusStep');
 const { OverviewStep } = await import('./OverviewStep');
+const { TimeStep } = await import('./TimeStep');
 const STEP_SRC = import.meta.glob<string>(['./AimStep.tsx', './DaysStep.tsx', './TimeStep.tsx', './FocusStep.tsx', './OverviewStep.tsx'], { query: '?raw', import: 'default', eager: true });
 
 const TODAY = '2026-12-09';
@@ -171,5 +172,32 @@ describe('Lookout fase 3', () => {
     expect(frameSrc).toContain('[&_*]:scroll-mb-28');
     const out = html(createElement(OverviewStep, { w: fakeWizard(DRAFT) }));
     expect(out.match(/--color-action-fill/g)).toHaveLength(1);
+  });
+});
+
+describe('I-343: de stepper voor de minuten per training', () => {
+  const stepper = (minutes: number) => {
+    const out = html(createElement(TimeStep, { w: fakeWizard({ ...DRAFT, minutes }) }));
+    const button = (label: string) => out.match(new RegExp(`<button[^>]*aria-label="${label}"[^>]*>`))?.[0] ?? '';
+    return { out, less: button('Minder minuten'), more: button('Meer minuten') };
+  };
+
+  it('Minder is uit bij 30 en Meer is uit bij 90', () => {
+    expect(stepper(30).less).toContain('disabled=""');
+    expect(stepper(30).more).not.toContain('disabled=""');
+    expect(stepper(90).more).toContain('disabled=""');
+    expect(stepper(90).less).not.toContain('disabled=""');
+    const mid = stepper(60);
+    expect(mid.less).not.toContain('disabled=""');
+    expect(mid.more).not.toContain('disabled=""');
+    expect(mid.out).toContain('60 min');
+  });
+
+  it('bij je eigen trainingen houden zijn beide knoppen uit', () => {
+    const keep = { ...DRAFT, layout: 'keep' as const };
+    const out = html(createElement(TimeStep, { w: fakeWizard(keep, { concept: { draft: keep, notes: [] } }) }));
+    expect(out.match(/<button[^>]*aria-label="Minder minuten"[^>]*>/)?.[0]).toContain('disabled=""');
+    expect(out.match(/<button[^>]*aria-label="Meer minuten"[^>]*>/)?.[0]).toContain('disabled=""');
+    expect(out).toContain('Je eigen trainingen houden hun lengte.');
   });
 });

@@ -4184,6 +4184,13 @@
    "kern": "Sets per spier per week voor groei en kracht (kern, extra, nauwelijks), een volumeprofiel, inkorten op rendement per set, opbouwen vanaf laag volume en gemiste sets inhalen binnen de week, met bron en zekerheid per claim.",
    "stand": "achtergrond"
   },
+  "docs/beslissingen/2026-12-13-minuten-per-training-maximum-90.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Minuten per training in de Krachtblok-wizard van 30 tot 90 in stappen van 15 (stepper); 105 en 120 niet, want de planner geeft boven de plek waar de week vol is geen langere training (I-343).",
+   "stand": "geldt"
+  },
   "docs/beslissingen/2026-12-12-volumeprofiel-en-inkorten-op-rendement.md": {
    "onderwerpen": [
     "forge"

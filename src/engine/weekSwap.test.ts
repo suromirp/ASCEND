@@ -5,6 +5,7 @@ import type { DailyTimeBudget, Weekday } from '../models/goalEngineConfig';
 import { dayVerdicts, type DragContext } from './weekDrag';
 import { lockLevel, repairWeeks, type CheckInput } from './weekValidator';
 import { planPass } from './planPass';
+import { restoredRow } from './testMoveRestore';
 import { checkSwap, decideSwap, legsCloseAfterSwap, swapOptions, swapRows, SWAP_LEGS, SWAP_TEST, withSwapVerdicts } from './weekSwap';
 
 // Nagemaakte week van maandag 28 september 2026; vandaag is dinsdag 29 september.
@@ -224,6 +225,20 @@ describe('swapRows', () => {
     expect(away.lock).toEqual(mine);
     const [back] = swapRows(away, s('upperA', 'tpl_upper_a', '2026-10-01'), lock);
     expect(back).toMatchObject({ scheduledDate: '2026-10-01', status: 'planned', lock: mine });
+  });
+
+  it('I-404: de hele keten Toch doen, ruilen, terugruilen begint bij restoredRow en houdt wasYours', () => {
+    const planLock = { by: 'proposal' as const, proposalId: 'p1', at: '2026-09-28T09:00:00.000Z' };
+    // Het plan haalde de rij weg (overgeslagen met het slot van een voorstel); jij zegt Toch doen.
+    const skipped = s('easy', 'tpl_easy_run', '2026-10-01', { status: 'skipped', lock: planLock });
+    const doneAgain = restoredRow(skipped, '2026-10-01', lock);
+    expect(doneAgain).toMatchObject({ status: 'planned', scheduledDate: '2026-10-01', lock: { ...lock, wasYours: true } });
+    const upper = s('upperA', 'tpl_upper_a', '2026-10-03');
+    const [away, upperAway] = swapRows(doneAgain, upper, lock);
+    expect(away).toMatchObject({ scheduledDate: '2026-10-03', status: 'moved', movedFromDate: '2026-10-01', lock: { ...lock, wasYours: true } });
+    const [back, upperBack] = swapRows(away, upperAway, lock);
+    expect(back).toMatchObject({ scheduledDate: '2026-10-01', status: 'planned', movedFromDate: undefined, lock: { ...lock, wasYours: true } });
+    expect(upperBack).toMatchObject({ scheduledDate: '2026-10-03', status: 'planned', movedFromDate: undefined, lock: undefined });
   });
 
   it('de week volgt de dag', () => {

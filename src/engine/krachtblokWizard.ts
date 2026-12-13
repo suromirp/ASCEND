@@ -533,3 +533,16 @@ export function attendanceAdvice(days: number, attendance: number | undefined): 
   if (n >= days) return undefined;
   return n < MIN_DAYS ? `${did} Advies: ${MIN_DAYS} keer, het minste dat een blok kent.` : `${did} Advies: ${n} keer. Meer kan in een volgend blok.`;
 }
+
+// De regel onder de minuten (stap Tijd): hoeveel oefeningen, en als de week korter vol is dan de gekozen minuten ook
+// hoe lang de langste training echt duurt, zodat meer minuten niet meer belooft dan de regel maakt (I-343).
+export function minutesLine(days: readonly { slots: readonly unknown[]; minutes: number }[], minutes: number): string {
+  const counts = days.map((d) => d.slots.length);
+  if (counts.length === 0) return '';
+  const lo = Math.min(...counts);
+  const hi = Math.max(...counts);
+  const longest = Math.round(Math.max(...days.map((d) => d.minutes)));
+  const first = `In ${minutes} minuten doe je ${lo === hi ? lo : `${lo} tot ${hi}`} ${hi === 1 ? 'oefening' : 'oefeningen'}.`;
+  return longest < minutes - LONGEST_SLACK ? `${first} Je langste training duurt ongeveer ${longest} minuten.` : first;
+}
+const LONGEST_SLACK = 10;

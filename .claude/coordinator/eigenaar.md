@@ -6,7 +6,9 @@ De coördinator houdt dit bestand bij bij elke verandering: een vraag erbij of b
 
 ### Voor wie is ASCEND het komende jaar (13 december) - beantwoord
 Antwoord: voor nu alleen voor jou, maar een beetje toekomstbestendig.
-Daarna: vraag 2 (wat bedoelde je op 8 december met "Gelijk instellen voor de hele app"), vraag 3 (welke drie schermen), vraag 4 (proefweek Het belangrijkste); de pagina Visie en richting en Instellingen versimpelen staan klaar.
+Vraag 2 (Gelijk instellen voor de hele app) is geen open vraag: besluit 2026-12-08-keuzes-instelbaar-in-plaats-van-vragen.md staat, de eigenaar zegt dat het helemaal besproken en afgestemd is (13 december). Niet opnieuw vragen.
+Vraag 3 beantwoord (13 december): dagelijks Vandaag, Week, Forge en Lopen.
+Daarna: vraag 4 (proefweek Het belangrijkste); de pagina Visie en richting en Instellingen versimpelen staan klaar.
 Sinds: 13 december.
 
 ### Woordtelling op Ascend (29 november)
