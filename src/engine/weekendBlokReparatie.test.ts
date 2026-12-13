@@ -50,14 +50,16 @@ describe('Weekendblok uit: de lange duurloop houdt zijn dag', () => {
     expect(r.repairs.filter((x) => x.sessionId === 'zo-long')).toEqual([]);
   });
 
-  it('een volle week zonder vrije dag: de lange duurloop blijft op zondag', () => {
+  it('een volle werkweek: de lange duurloop blijft op zondag (regressie)', () => {
     setWeekendBlock(false);
     const full = [
       row('ma', 'tpl_upper_a', MONDAY), row('di', 'tpl_easy_run', addDays(MONDAY, 1)), row('wo', 'tpl_upper_b', addDays(MONDAY, 2)),
       row('do', 'tpl_herstel', addDays(MONDAY, 3)), row('vr', 'tpl_easy_run', addDays(MONDAY, 4)),
       row('za-hills', 'tpl_hill_intervals', SAT), row('zo-long', 'tpl_long_run', SUN),
     ];
-    // Zonder dagbudget krijgt alleen een lege dag er iets bij: de heuvels kunnen nergens heen.
+    // Een regressietest, geen toets van de fix: ook zonder de fix blijft de lange duurloop hier staan (I-381). Of de
+    // heuvels ergens heen kunnen hangt van de andere regels af; `relocate` toetst de ruimte (`hasRoom`) alleen bij
+    // een vakantie, vrije dagen of een tocht (weekValidator.ts).
     const r = repairWeeks(input(full));
     expect(longRun(r)!.scheduledDate).toBe(SUN);
     expect(r.repairs.filter((x) => x.sessionId === 'zo-long')).toEqual([]);
