@@ -669,3 +669,24 @@ describe('de knop die nu onderaan staat', () => {
     expect(footerNow({ kind: 'route', label: BRIEFING_TEXT.sendRoute, fallback: { kind: 'none' } }, false, true)).toBe('none');
   });
 });
+
+describe('Minder hoogtemeters na Akkoord (I-402)', () => {
+  const long = (over: Partial<BriefingInput> = {}) => input({ template: LONG, session: { ...plan('tpl_long_run'), plannedMinutes: 100 }, storedPlace: 'long_run_outdoor', ...over });
+  const metersFact = (v: ReturnType<typeof briefing>) => v?.heart.facts.find((f) => /^±/.test(f.value))?.value;
+  const asks = (over: object = {}) => ({ p1: { date: TODAY, lowered: { from: 300, to: 120 }, ...over } });
+  it('de hartkaart en de kaart tonen het verlaagde getal, niet meer de 300 van het sjabloon', () => {
+    expect(LONG.outdoorTarget?.targetElevationM).toBe(300);
+    expect(metersFact(briefing(long()))).toBe('±300 m');
+    const view = briefing(long({ ascentAsks: asks() }));
+    expect(metersFact(view)).toBe('±120 m');
+    expect(view?.map).toMatchObject({ kind: 'route' });
+    const target = routeTarget({ template: LONG, date: TODAY, program: null, logs: [], loweredAscentM: 120 });
+    expect(view?.map.kind === 'route' && view.map.target.ascentM).toBe(target.ascentM);
+    expect(target.ascentM).toBe(120);
+  });
+  it('een keuze voor een andere training of een andere dag telt niet; zonder Akkoord (alleen Niet nu) ook niet', () => {
+    expect(metersFact(briefing(long({ ascentAsks: { p2: { date: TODAY, lowered: { from: 300, to: 120 } } } })))).toBe('±300 m');
+    expect(metersFact(briefing(long({ ascentAsks: asks({ date: addDays(TODAY, 1) }) })))).toBe('±300 m');
+    expect(metersFact(briefing(long({ ascentAsks: { p1: { date: TODAY, declined: 300 } } })))).toBe('±300 m');
+  });
+});
