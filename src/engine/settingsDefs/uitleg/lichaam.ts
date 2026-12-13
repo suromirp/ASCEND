@@ -278,6 +278,17 @@ export const LICHAAM_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Je zones', text: 'veranderen hier niet door. Een getal dat je typt wordt een nieuwe regel; er wordt nooit iets gewist.' },
     ],
   },
+  'hartslag-bronnen': {
+    title: 'Getallen van je bronnen',
+    lead: 'Je horloge en intervals.icu houden een eigen drempel, maximum en rusthartslag bij. ASCEND leest ze bij elke opening.',
+    points: [
+      { head: 'Automatisch bijstellen', text: 'standaard. Staat het maximum van je bron 3 slagen of meer hoger dan het jouwe, dan gaat het jouwe mee. Alleen omhoog, nooit over een labwaarde. Je krijgt een melding met het oude en het nieuwe getal en Terugzetten.' },
+      { head: 'Rusthartslag', text: 'het midden van je ochtenden van de laatste vier weken, zodra minstens 14 dagen een getal hebben. Een getal dat je zelf typt blijft staan tot je Automatisch kiest of je ochtenden 3 slagen verschoven zijn.' },
+      { head: 'Drempel', text: 'die van je bron zie je alleen. De schatting van een horloge zit er vaak 15 tot 20 slagen naast, dus je eigen test gaat voor.' },
+      { head: 'Alleen tonen of Uit', text: 'er verandert niets vanzelf. Bij Uit leest ASCEND deze getallen ook niet.' },
+      { head: 'Teruggezet', text: 'dezelfde waarde van dezelfde bron komt niet opnieuw. Er wordt nooit iets gewist: elke wijziging is een regel in het verloop.' },
+    ],
+  },
   'oordeel-zwaarte': {
     title: 'Zwaarte weegt mee',
     lead: 'Hoe zwaar een loop voelde, zegt ook iets over hoe hard hij was.',

@@ -345,6 +345,7 @@ const RULES: AdviceRule[] = [
     reset: () => ({ easyJudgeMargin: undefined }),
   },
   flag('hartslag-herkomst', 'anchorLines'),
+  choice('hartslag-bronnen', 'sourceAnchors', 'horlogeGetallen'),
   flag('oordeel-zwaarte', 'easyJudgeFeel'),
   flag('oordeel-drift', 'easyJudgeDrift'),
 

@@ -40,6 +40,7 @@ import { WatchAskSheet } from '../components/WatchAskSheet';
 import { useWatchQuestion } from '../components/vandaag/useWatchQuestion';
 import { afterRunTitle, AFTER_RUN_TEXT, resolveAfterRunQuestions, withoutAskedTraining } from '../engine/afterRun';
 import { WatchAlignCard } from '../components/WatchAlignCard';
+import { HeartAnchorNotice } from '../components/HeartAnchorNotice';
 import { MissedTrainingCard } from '../components/MissedTrainingCard';
 import { useMissedTraining } from '../components/useMissedTraining';
 import { SourceSilenceLine } from '../components/SourceSilenceLine';
@@ -623,6 +624,8 @@ function TodayContent() {
       {/* Wat bevestigd moet worden. */}
       <WatchActivityCard quiet />
       <WatchAlignCard />
+      {/* Je maximale hartslag stelde zich bij naar je bron: oud en nieuw getal, bron, datum en Terugzetten (I-424 stap 2). */}
+      <HeartAnchorNotice />
       {/* Een tochtdag in de bergen of de sneeuw: het weer op de hoogte van je tocht (engine/mountainWeather.ts). */}
       <MountainWeatherCard />
       <ScheduleAnomalyCard quiet />

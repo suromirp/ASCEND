@@ -169,6 +169,15 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
     delete s.anchorLines;
     skipped.n++;
   }
+  // "Getallen van je bronnen" en de geziene melding (I-424 stap 2): een onbekende waarde valt weg.
+  if ('sourceAnchors' in s && s.sourceAnchors !== 'auto' && s.sourceAnchors !== 'show' && s.sourceAnchors !== 'off') {
+    delete s.sourceAnchors;
+    skipped.n++;
+  }
+  if ('anchorNoticeSeen' in s && typeof s.anchorNoticeSeen !== 'string') {
+    delete s.anchorNoticeSeen;
+    skipped.n++;
+  }
   if ('heartRate' in s) {
     const values = migrateHeartRateValues(s.heartRate);
     if (values.value === undefined) delete s.heartRate;

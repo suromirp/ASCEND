@@ -817,6 +817,12 @@ export function createIntervalsIcuAdapter(connection: IntervalsConnection | null
       if (!connection) return [];
       return fetchIntervalsLaps(connection, activity, timeSec, options);
     },
+    // Threshold and maximum heart rate for running, from the sport settings, in the general shape with `source`.
+    fetchHeartAnchors: async () => {
+      if (!connection) return undefined;
+      const basis = await fetchRunHeartRateBasis(connection, options);
+      return { source: INTERVALS_ADAPTER_ID, lthr: basis.lthr, maxHr: basis.maxHr };
+    },
   };
 }
 

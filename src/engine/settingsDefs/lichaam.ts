@@ -91,6 +91,19 @@ export const LICHAAM_CHOICES = {
       { value: 30, label: '30 seconden', note: 'Ruim: een horloge dat zuinig opneemt', short: '30 s' },
     ],
   }),
+  horlogeGetallen: def({
+    group: 'Lichaam',
+    title: 'Getallen van je bronnen',
+    // De titel zonder het woord horloge: anders duwt hij Garmin uit de eerste vijf zoekresultaten (settingsSearch.test.ts).
+    line: 'Wat ASCEND doet met de hartslaggetallen van je horloge en van intervals.icu.',
+    advice: 'auto' as 'auto' | 'show' | 'off',
+    help: 'hartslag-bronnen',
+    options: [
+      { value: 'auto', label: 'Automatisch bijstellen', note: 'Je maximum gaat mee omhoog en je rusthartslag volgt je ochtenden, met een melding en één tik terug', short: 'Automatisch' },
+      { value: 'show', label: 'Alleen tonen', note: 'Je ziet wat je bronnen zeggen, je eigen getallen blijven staan', short: 'Alleen tonen' },
+      { value: 'off', label: 'Uit', note: 'ASCEND leest en toont deze getallen niet', short: 'Uit' },
+    ],
+  }),
   figuur: def({
     group: 'Lichaam',
     title: 'Figuur',
@@ -456,6 +469,16 @@ export const LICHAAM: SettingDef[] = [
     note: 'Onder je drempel en je maximum staat waar het getal vandaan komt en hoe oud het is.',
     keywords: ['herkomst', 'bron', 'drempel', 'maximum', 'maximale hartslag', 'hartslag', 'leeftijd', 'verloop', 'terug', 'zones'],
     help: true,
+  },
+  {
+    id: 'hartslag-bronnen',
+    page: 'lichaam',
+    place: { in: 'hartslag' },
+    title: 'Getallen van je bronnen',
+    note: 'Je maximum en je rusthartslag stellen zich bij naar je horloge en intervals.icu, met een melding en één tik terug.',
+    keywords: ['horloge', 'intervals.icu', 'bron', 'maximum', 'maximale hartslag', 'rusthartslag', 'hartslag in rust', 'drempel', 'automatisch', 'bijstellen', 'terugzetten', 'ochtenden'],
+    help: true,
+    choice: { key: 'horlogeGetallen', def: LICHAAM_CHOICES.horlogeGetallen },
   },
   {
     id: 'oordeel-marge',

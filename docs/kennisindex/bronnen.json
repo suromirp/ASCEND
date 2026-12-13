@@ -6340,6 +6340,15 @@
    ],
    "kern": "Drempelhartslag en maximale hartslag mogen zich automatisch bijstellen, met melding, één tik terug en uit te zetten; een labwaarde van de eigenaar gaat voor; oude lopen houden hun zones. Geldt pas als het gebouwd is; tot dan voorstel met Akkoord (2026-11-17).",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-13-getallen-van-je-bronnen.md": {
+   "onderwerpen": [
+    "lopen-en-tests",
+    "lichaam-en-herstel",
+    "koppelingen-en-data"
+   ],
+   "kern": "De regels van hartslagankers stap 2: het maximum gaat alleen omhoog naar de bron bij 3 slagen of meer, nooit over een labwaarde, dezelfde bronwaarde hoogstens één keer; de drempel van een bron alleen tonen; rusthartslag is het midden van 28 dagen ochtenden bij minstens 14 dagen; een instelling met Automatisch bijstellen, Alleen tonen en Uit. De grenzen zijn een gok.",
+   "stand": "geldt"
   }
  }
 }

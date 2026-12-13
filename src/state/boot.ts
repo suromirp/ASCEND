@@ -14,6 +14,7 @@ import { ensureRecentTestEfforts } from '../storage/activityDetail';
 import { ensureZone2Pieces } from '../storage/zone2Pieces';
 import { ensureHrTime } from '../storage/hrTime';
 import { syncWatchWorkouts } from '../storage/watchWorkouts';
+import { syncSourceAnchors } from '../storage/sourceAnchors';
 import { bootLockChoice, runBoot, type BootStep } from '../engine/bootWatch';
 import { requestPersistentStorage } from '../storage/persistence';
 import { onDatabaseBlocked } from '../storage/database';
@@ -167,7 +168,12 @@ export function useBoot(deps: {
         const readHrTime = async () => {
           if (await ensureHrTime()) await refresh();
         };
-        for (const [name, step] of [['planning sync', () => refresh()], ['availability', runForecastReplan], ['strength review', runStrengthReviewCheck], ['weekly prescription', runWeeklyPrescriptionBuild], ['watch activities', syncWatchActivities], ['health connect', () => syncHealthConnect()], ['best 5 km of recent tests', readRecentTestEfforts], ['watch workouts', syncWatchWorkouts], ['stable pieces of runs', readZone2Pieces], ['time per heart rate', readHrTime]] as const) {
+        // Wat je bron als drempel en maximum houdt, en je rusthartslag uit je ochtenden (I-424 stap 2): voor de
+        // workouts naar je horloge gaan, zodat een bijgesteld maximum in dezelfde ronde meegaat.
+        const readSourceAnchors = async () => {
+          if ((await syncSourceAnchors()).changed) await refresh();
+        };
+        for (const [name, step] of [['planning sync', () => refresh()], ['availability', runForecastReplan], ['strength review', runStrengthReviewCheck], ['weekly prescription', runWeeklyPrescriptionBuild], ['watch activities', syncWatchActivities], ['health connect', () => syncHealthConnect()], ['best 5 km of recent tests', readRecentTestEfforts], ['source anchors', readSourceAnchors], ['watch workouts', syncWatchWorkouts], ['stable pieces of runs', readZone2Pieces], ['time per heart rate', readHrTime]] as const) {
           try {
             await step();
           } catch (err) {

@@ -109,6 +109,7 @@ const SOURCE_PHRASE: Record<AnchorSource, string> = {
   horloge: 'Van je horloge van',
   'intervals.icu': 'Van intervals.icu van',
   'eigen logs': 'Uit je eigen lopen van',
+  ochtenden: 'Uit je ochtenden tot',
 };
 
 export const SOURCE_LABEL: Record<AnchorSource, string> = {
@@ -118,6 +119,7 @@ export const SOURCE_LABEL: Record<AnchorSource, string> = {
   horloge: 'Horloge',
   'intervals.icu': 'intervals.icu',
   'eigen logs': 'Eigen logs',
+  ochtenden: 'Ochtenden',
 };
 
 // "6 weken oud", "gisteren", "3 maanden oud".
@@ -163,5 +165,7 @@ export function readAnchorEntry(raw: unknown): AnchorEntry | undefined {
   return {
     field: f, value: v, source: source as AnchorSource, ...(day ? { measuredOn: day } : {}), changedOn: changedOn.slice(0, 10),
     ...(raw.back === true ? { back: true as const } : {}), ...(raw.baseline === true ? { baseline: true as const } : {}),
+    ...(raw.auto === true ? { auto: true as const } : {}),
+    ...(typeof raw.against === 'number' && Number.isFinite(raw.against) && !heartRateProblem(f, Math.round(raw.against), {}) ? { against: Math.round(raw.against) } : {}),
   };
 }

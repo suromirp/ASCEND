@@ -17,6 +17,7 @@ const PART_OF: Record<string, string> = {
   'gewicht-zelf': 'lichaamsgewicht',
   'hartslag-drempel': 'hartslag',
   'hartslag-max': 'hartslag',
+  'hartslag-rust': 'hartslag',
   'toestemming-laden': 'toestemmingen',
   'golven-licht': 'golven',
   'golven-terugblik': 'golven',
