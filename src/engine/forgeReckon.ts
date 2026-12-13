@@ -109,6 +109,8 @@ export function strengthFor(ex: WorkoutExercise, rowId: string, ctx: ReckonConte
   if (!base) return undefined;
   const fatigue = ex.fatiguePerSet ?? ctx.fatiguePerSet ?? FATIGUE_PER_SET;
   const model = ctx.workSets === 'equal' ? base.kg : base.kg * fatigueFactor(workAims(ex), base.from, at, fatigue, ex.fatigueAfterHard);
+  // Bekend: bij een moe-beenvoorschrift (tired) of kruisvermoeidheid kan het voorschrift ongeveer 1 herhaling meer vragen dan het
+  // model; de ondergrens volgt dan het voorschrift en niet de moeheid (bewust niet opgelost, Warden I-413).
   const implied = fromPlan ? plannedStrength(ex, ids[at], ctx) : undefined;
   return implied !== undefined && implied > model ? implied : model;
 }
@@ -272,6 +274,8 @@ export function reckonAfterTick(ex: WorkoutExercise, rowId: string, ctx: ReckonC
   if (!row || row.kind !== 'work' || !row.done) return ex;
   // Een set die je afvinkte zoals hij er stond zegt niets nieuws over je kracht: dan hoogstens een lichter gewicht voor een
   // volgende set die Forge zelf onder de onderkant schat (I-420), nooit meer herhalingen of zwaarder.
+  // Besluit Warden: een door Forge meegeschoven set (niet `edited`) die Forge onder de onderkant schat mag hier stil lichter;
+  // het verloop zegt meegerekend, en een gewicht dat je zelf typte blijft staan.
   const otherwise = wentOtherwise(row);
   const backOffs = otherwise ? reckonBackOffs(ex, row, ctx) : undefined;
   if (backOffs) return backOffs;

@@ -462,3 +462,61 @@ describe('I-420: een set die Forge onder de onderkant schat wordt lichter', () =
     expect(lighterForEstimate(own, 'r3', c('used_only', { on: false }))).toBeUndefined();
   });
 });
+
+describe('de ondergrens van het voorschrift (plannedStrength, I-413)', () => {
+  const c = (over: Partial<ReckonContext> = {}): ReckonContext => ({ profile: DEFAULT_PROFILE, workSets: 'descending', bodyKg: 80, maxToFailure: 20, on: true, ...over });
+  const one = (exerciseId: string, rowOver: Partial<WorkoutRow>, exOver: Partial<WorkoutExercise> = {}): WorkoutExercise => ({
+    slot: 's', exerciseId, name: 'x', known: true, restSec: 90, timed: false, strengthKg: 50, fatiguePerSet: 0.03,
+    rows: [{ id: 'r0', kind: 'work', target: { weightKg: 40, repsLow: 6, repsHigh: 10, rir: 2 }, weightKg: 40, reps: 8, forgeReps: 8, done: false, ...rowOver }], ...exOver,
+  });
+
+  it('een gewoon voorschrift: de ondergrens verandert niets, bij Aflopend en Gelijke sets, in elke set', () => {
+    for (const workSets of ['descending', 'equal'] as const) {
+      const ex = bench(three());
+      ex.rows.forEach((r, i) => {
+        expect(strengthFor(ex, r.id, c({ workSets })), `${workSets} set ${i}`).toBeCloseTo(workSets === 'equal' ? STRENGTH : STRENGTH * 0.97 ** i, 9);
+      });
+    }
+  });
+
+  it('met een afgevinkte set die anders ging blijft die set leidend', () => {
+    const ex = bench(three());
+    const done = { ...ex, rows: ex.rows.map((r) => (r.id === 'r0' ? { ...r, done: true, reps: 6, rir: 0, rirAssumed: false } : r)) };
+    const today = 60 * (1 + 6 / 30);
+    expect(strengthFor(done, 'r1', c())).toBeCloseTo(today * 0.97, 6);
+  });
+
+  it('een toestel met hulp, dumbbells en eigen gewicht rekenen de belasting uit het gewicht van het voorschrift', () => {
+    const assisted = one('assisted-pull-up', { target: { weightKg: -27, repsLow: 6, repsHigh: 8, rir: 2 }, weightKg: -27 });
+    const l1 = loadFromExternal(exerciseById('assisted-pull-up'), -27, 80)!;
+    expect(plannedStrength(assisted, 'r0', c())).toBeCloseTo(l1 * (1 + 8 / 30), 6);
+    const dumb = one('dumbbell-bench-press', {});
+    const l2 = loadFromExternal(exerciseById('dumbbell-bench-press'), 40, 80)!;
+    expect(plannedStrength(dumb, 'r0', c())).toBeCloseTo(l2 * (1 + 8 / 30), 6);
+    const own = one('pull-up', { target: { weightKg: 0, repsLow: 6, repsHigh: 8, rir: 2 }, weightKg: 0 });
+    const l3 = loadFromExternal(exerciseById('pull-up'), 0, 80)!;
+    expect(plannedStrength(own, 'r0', c())).toBeCloseTo(l3 * (1 + 8 / 30), 6);
+  });
+
+  it('tot falen leest 0 over, een open doel de onderkant met het advies', () => {
+    const failure = one('bench-press', { target: { weightKg: 60, repsLow: 8, repsHigh: 8, rir: 0, failure: true } });
+    expect(plannedStrength(failure, 'r0', c())).toBeCloseTo(60 * (1 + 8 / 30), 6);
+    const open = one('bench-press', { target: { weightKg: 60, repsLow: 9, repsHigh: 9, open: true } });
+    expect(plannedStrength(open, 'r0', c())).toBeCloseTo(60 * (1 + (9 + 2) / 30), 6);
+  });
+
+  it('geen ondergrens zonder gewicht, op tijd, met een band, in een opwarmset of in een onbekende rij', () => {
+    expect(plannedStrength(one('bench-press', { target: { repsLow: 6, repsHigh: 10, rir: 2 } }), 'r0', c())).toBeUndefined();
+    expect(plannedStrength(one('bench-press', { target: { weightKg: 40, repsLow: 6, repsHigh: 10, rir: 2, timedSec: 30 } }), 'r0', c())).toBeUndefined();
+    expect(plannedStrength(one('pull-up', { band: 'licht' }), 'r0', c())).toBeUndefined();
+    expect(plannedStrength(one('bench-press', { kind: 'warmup' }), 'r0', c())).toBeUndefined();
+    expect(plannedStrength(one('bench-press', {}), 'nergens', c())).toBeUndefined();
+  });
+
+  it('na een set zoals gevraagd blijft een meegeschoven set binnen het bereik staan, bij Aflopend en Gelijke sets', () => {
+    for (const workSets of ['descending', 'equal'] as const) {
+      const ex = bench([row(0, { done: true, rir: 2, rirAssumed: true }), row(1), row(2)]);
+      expect(reckonAfterTick(ex, 'r0', c({ workSets })), workSets).toBe(ex);
+    }
+  });
+});
