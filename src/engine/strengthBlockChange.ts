@@ -11,6 +11,12 @@ import { applyPlanChangeItems } from './proposalEngine';
 const MAX_FIRST_WEEK_LINES = 3;
 export const NO_CHANGE_LINE = 'Je planning klopt hier al mee.';
 
+// De zin "In N weken is er geen dag voor nog een krachttraining ..." uit het gevolg van een voorstel
+// (engine/strengthScheduling.ts voegt hem toe, ook als er wel wijzigingen zijn). Leest alleen, plant niets.
+export function noDayLine(consequences: string | undefined): string | undefined {
+  return consequences?.match(/In \d+ weke?n? is er geen dag voor nog een krachttraining[^.]*\.[^.]*\./)?.[0];
+}
+
 type Named = Pick<SessionTemplate, 'id' | 'name'>;
 
 export const dayNL = (iso: string | undefined) => (iso ? `${weekdayShortNL(iso).toLowerCase()} ${formatDateNL(iso)}` : '');

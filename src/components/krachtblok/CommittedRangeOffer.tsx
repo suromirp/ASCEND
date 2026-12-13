@@ -21,7 +21,7 @@ type Phase = 'idle' | 'ask' | 'busy' | 'applied';
 export function CommittedRangeOffer() {
   const { strengthProgramStrategies, applyStrengthPlacementToCommittedRange } = useAppData();
   const strategy = activeStrengthStrategy(strengthProgramStrategies);
-  const { committed, nothing, plannedSessions, templates } = useCommittedRange(strategy);
+  const { committed, nothing, noDay, plannedSessions, templates } = useCommittedRange(strategy);
   const [phase, setPhase] = useState<Phase>('idle');
   const [note, setNote] = useState<string | null>(null);
 
@@ -40,11 +40,12 @@ export function CommittedRangeOffer() {
   }
 
   if (phase === 'applied') return <p className="text-sm leading-snug" style={INK} role="status">Je nieuwe blok geldt nu vanaf deze week.</p>;
-  if (!strategy || (nothing && !note)) return null;
+  if (!strategy || (nothing && !note && !noDay)) return null;
 
   return (
     <div className="flex flex-col gap-2">
-      {!nothing && <p className="text-sm leading-snug" style={INK}>Deze en volgende week staan nog je oude trainingen. Je nieuwe blok begint over twee weken.</p>}
+      {!nothing && <p className="text-sm leading-snug" style={INK}>Deze en volgende week wijken af van je blok. Je blok geldt vanaf over twee weken.</p>}
+      {noDay && <p className="text-sm leading-snug" style={WARN}>{noDay}</p>}
       {(phase === 'ask' || phase === 'busy') && committed && (
         <div className="flex flex-col gap-1 text-sm leading-snug" style={DIM}>
           <p>Eerst een voorstel, pas na Akkoord verandert er iets. Wat je al deed blijft staan.</p>

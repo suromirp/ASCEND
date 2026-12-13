@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TrainingAvailability } from '../models/goalEngineConfig';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import type { PlannedSession, SessionTemplate } from '../models/training';
-import { NO_CHANGE_LINE, blockEffect } from './strengthBlockChange';
+import { NO_CHANGE_LINE, blockEffect, noDayLine } from './strengthBlockChange';
 import { computeStrengthPlacementPlan } from './strengthScheduling';
 
 // Het gevolg van een wijziging in het Krachtblok, in gewone woorden (randgevallen 9 en 10 van
@@ -87,5 +87,18 @@ describe('blockEffect', () => {
     const e = blockEffect({ changes: plan.changes, sessions, templates: TEMPLATES, pickedIds: ['tpl_upper_a', 'tpl_lower_a'], addedIds: [], removedIds: ['tpl_upper_b'], asOf: ASOF });
     const text = [e.headline, e.where, ...e.firstWeek, e.warning].join(' ');
     for (const word of ['hoort niet meer bij', 'Krachtblok-herverdeling', 'Die weken kloppen']) expect(text).not.toContain(word);
+  });
+});
+
+describe('noDayLine (I-359)', () => {
+  const NO_DAY = 'In 2 weken is er geen dag voor nog een krachttraining: elke dag heeft al een training, is geen trainingsdag van je of ligt te dicht op een zware dag. Daar past hij alleen als je een andere training verplaatst of schrapt.';
+  it('haalt de zin ook uit een voorstel mét wijzigingen', () => {
+    const consequences = `Ook deze en volgende week veranderen. Eerst een voorstel, pas na Akkoord verandert er iets. ${NO_DAY}`;
+    expect(noDayLine(consequences)).toBe(NO_DAY);
+    expect(noDayLine(NO_DAY)).toBe(NO_DAY);
+  });
+  it('geeft niets als alles past', () => {
+    expect(noDayLine('Die weken kloppen al met je krachtblok.')).toBeUndefined();
+    expect(noDayLine(undefined)).toBeUndefined();
   });
 });

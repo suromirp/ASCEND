@@ -2,6 +2,7 @@
 // stap van de wizard en het blad Krachtblok, zodat beide hetzelfde voorstel tonen (engine/strengthScheduling.ts rekent).
 import { useMemo } from 'react';
 import { ISSUE_NOT_ALL_PLACED } from '../../engine/proposalIssues';
+import { noDayLine } from '../../engine/strengthBlockChange';
 import { computeStrengthPlacementPlanForCommittedRange } from '../../engine/strengthScheduling';
 import type { StrengthProgramStrategy } from '../../models/strengthProgram';
 import { useAppData } from '../../state/AppDataContext';
@@ -15,5 +16,6 @@ export function useCommittedRange(strategy: StrengthProgramStrategy | undefined)
   );
   const nothing = !committed || committed.changes.length === 0;
   const blocked = nothing && committed?.issue === ISSUE_NOT_ALL_PLACED;
-  return { committed, nothing, blocked, plannedSessions, templates };
+  const noDay = noDayLine(committed?.consequences);
+  return { committed, nothing, blocked, noDay, plannedSessions, templates };
 }

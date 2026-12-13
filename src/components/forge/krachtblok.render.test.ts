@@ -50,7 +50,8 @@ const main = (w: ReturnType<typeof world>) => { app.value = w; return html(creat
 describe('het hoofdblad', () => {
   it('I-349. deze en volgende week: het blad biedt het aan zolang ze niet kloppen met het blok, en niet bij een voorbij blok', () => {
     const lopend = main(world([strategy()]));
-    expect(lopend).toContain('Deze en volgende week staan nog je oude trainingen');
+    expect(lopend).toContain('Deze en volgende week wijken af van je blok');
+    expect(lopend).not.toContain('nieuwe blok begint');
     expect(lopend).toContain('Nu al laten ingaan');
     expect(main(world([strategy(OVER)]))).not.toContain('Nu al laten ingaan');
     expect(main(world([]))).not.toContain('Nu al laten ingaan');

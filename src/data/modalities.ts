@@ -372,7 +372,6 @@ const SUNDAY_MODALITIES: ModalityDefinition[] = [
     label: 'Volledige rust',
     role: 'PRIMARY',
     environment: 'rest',
-    durationHint: '–',
     how: 'Geen training.',
     why: 'Laat vermoeidheid dalen voordat maandag de volgende cyclus begint.',
     fields: {},
