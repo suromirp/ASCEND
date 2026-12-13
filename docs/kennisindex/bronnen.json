@@ -6314,6 +6314,16 @@
    ],
    "kern": "Onafhankelijk oordeel over sets, oefeningen en duur van krachttrainingen: tijd is in de generator al een plafond, het plan is te groot door twee telwijzen (Sets per training wordt niet nageleefd), het bergdoel traint de benen één keer per week, en een voorstel voor een sessie in lagen (kern, standaard, extra) met tijd als richting; met de punten waar het afwijkt van Sets per training en per week (71 procent is 61 tot 65, Remmert is gepubliceerd) en tien losse bevindingen in de krachtplanning.",
    "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-13-een-telwijze-voor-sets.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Sets per training telt sets zoals je ze doet en begrenst de vulling van een nieuw krachtblok (16 per uur geeft 16 sets in 60 minuten); de gekozen minuten zijn een plafond en de duur een uitkomst; de korte stand laat de staart weg (ongeveer 75 procent) en de minimale stand is nooit leeg; een tekort heet pas een tekort onder ongeveer 80 procent van het doel of onder 4 sets (I-417, I-418 stap 2 en 3, I-419).",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-13-minuten-per-training-maximum-90.md"
+   ]
   }
  }
 }

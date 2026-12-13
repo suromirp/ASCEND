@@ -101,7 +101,8 @@ export interface DraftGroupLine {
   // Het plan vroeg zoveel.
   asked: number;
   verdict: FocusVerdictId;
-  // Een spier van de groep haalt zijn doel niet: "meer past niet" (amber).
+  // Een spier van de groep zit echt onder zijn doel (onder ongeveer 80 procent of onder de ondergrens, weekFromRules.ts#
+  // isRealShortfall): "meer past niet" (amber). Een spier net onder zijn doel is geen tekort.
   short: boolean;
   warn: boolean;
   // "15 sets per week, ruim" of "6 sets per week, meer past niet".
@@ -120,16 +121,20 @@ export const MORE_DOES_NOT_FIT = 'meer past niet';
 export function draftPreview(draft: KrachtblokDraft, ctx: DraftContext = {}): DraftPreview {
   const week = weekFromRules(draftWeekInput(draft, ctx));
   const groups = week.plan?.groups ?? {};
-  const shortSet = new Set(week.short);
+  const shortSet = new Set(week.low);
   const lines: DraftGroupLine[] = FOCUS_LEVEL_GROUPS.filter((g) => groups[g] !== undefined).map((g) => {
     const asked = groups[g] as number;
     const own = OWN_MUSCLES[g].filter((m) => week.targets[m] > 0);
     const diff = own.length > 0 ? Math.min(...own.map((m) => week.week[m] - week.targets[m])) : 0;
-    // Een groep die "meer past niet" zegt toont nooit meer sets dan het plan vroeg (geen "11 van 10").
-    const raw = Math.max(0, Math.round((asked + diff) * 2) / 2);
-    const sets = shortSet.size > 0 && own.some((m) => shortSet.has(m)) ? Math.min(raw, asked) : raw;
-    const short = own.some((m) => shortSet.has(m));
-    const v = focusVerdict(sets);
+    const lowOwn = own.filter((m) => shortSet.has(m));
+    const short = lowOwn.length > 0;
+    // Een groep die "meer past niet" zegt toont nooit meer sets dan het plan vroeg (geen "11 van 10") en nooit het doel
+    // zelf (geen "4 van 4, meer past niet" bij 3,75): naar beneden op een halve set, van de spier die echt tekortkomt.
+    const lowDiff = short ? Math.min(...lowOwn.map((m) => week.week[m] - week.targets[m])) : 0;
+    const sets = short ? Math.max(0, Math.min(Math.floor((asked + lowDiff) * 2) / 2, asked - 0.5)) : Math.max(0, Math.round((asked + diff) * 2) / 2);
+    // Een groep met een eigen doel onder de ondergrens (de romp op 2) is op zijn doel geen "te weinig".
+    const rawVerdict = focusVerdict(sets);
+    const v = !short && rawVerdict.id === 'te_weinig' ? { id: 'vasthouden' as const, text: 'vasthouden', warn: false } : rawVerdict;
     const text = `${setsText(sets)} sets per week, ${short ? MORE_DOES_NOT_FIT : v.text}`;
     return { group: g, sets, asked, verdict: v.id, short, warn: short || v.warn, text };
   });
@@ -166,6 +171,9 @@ export const isGeneratedTemplateId = (id: string): boolean => id.startsWith(ID_P
 // stil over bij inkorten (weekValidator.ts, raceBlock.ts lezen `durationVariants.short`).
 export const shortMinutesOf = (full: number): number => Math.max(15, Math.round((full * 0.75) / 5) * 5);
 export const GENERATED_MINIMUM_MINUTES = 20;
+// De duur van een gemaakte training is een uitkomst (I-418): wat de regel plant (8 minuten opwarmen, 3 per samengestelde
+// set en 2 per isolatieset), naar boven op 5 minuten, en nooit meer dan de minuten die je koos. Die minuten zijn het plafond.
+export const estimatedMinutesOf = (planned: number, ceiling: number): number => (planned > 0 ? Math.min(ceiling, Math.ceil(planned / 5) * 5) : ceiling);
 
 // De trainingen uit het voorbeeld, in de volgorde van de week. Bij "houden" geen.
 export function draftTemplates(args: { draft: KrachtblokDraft; week: WeekFromRules; blockId: string; existingIds: readonly string[] }): SessionTemplate[] {
@@ -178,13 +186,15 @@ export function draftTemplates(args: { draft: KrachtblokDraft; week: WeekFromRul
     const n = seen[family] ?? 0;
     seen[family] = n + 1;
     const id = `${ID_PREFIX}${blockId}_${rev}_${i + 1}`;
+    const full = estimatedMinutesOf(d.minutes, draft.minutes);
+    const short = shortMinutesOf(full);
     return {
       id,
       // Een aangepast blok laat de oude trainingen staan; dezelfde naam twee keer in de lijst is niet te onderscheiden.
       name: `${family} ${String.fromCharCode(65 + n)}${rev > 1 ? ` (${rev})` : ''}`,
       type: 'strength',
       focus: d.label,
-      durationVariants: { full: draft.minutes, short: shortMinutesOf(draft.minutes), minimum: GENERATED_MINIMUM_MINUTES },
+      durationVariants: { full, short, minimum: Math.min(GENERATED_MINIMUM_MINUTES, short) },
       // Elke oefening een eigen id binnen de training; de oefening zelf blijft zoals de regel hem gaf.
       exercises: d.slots.map((s) => ({ ...s, id: `kb_${s.id.split(':').at(-1)}` })),
       warmup: DYNAMIC_WARMUP,

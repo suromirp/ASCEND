@@ -16,19 +16,58 @@ import { cappedMinutes, currentSessionCap, setSessionCap } from './sessionCap';
 import { setsOf, type CapBudget } from './forgeTimeCap';
 import { trimByBudget } from './muscleBudget';
 
-// "Short" keeps core + accessory work, drops optional. "Minimum" keeps only
-// core work — the smallest version of the session that still counts.
-// Forge slim (`budget`, engine/forgeSlim.ts): de korte versie houdt evenveel werksets als zonder extra, maar welke
-// sets weggaan kiest muscleBudget.ts#trimByBudget op wat elke spier deze week al kreeg. Alleen deze sessie (A3).
+// "Short" laat de extra oefeningen weg; heeft de training die niet (een gegenereerde training heeft alleen kern en
+// bijwerk, I-417), dan valt de staart weg tot ongeveer 75 procent van de sets overblijft, de eerste oefening en elke
+// kern blijven. "Minimum" houdt alleen de kern, en zonder kern de eerste oefening: de kleinste versie die nog telt,
+// nooit leeg. Forge slim (`budget`, engine/forgeSlim.ts): de korte versie houdt evenveel werksets als zonder extra,
+// maar welke sets weggaan kiest muscleBudget.ts#trimByBudget op wat elke spier deze week al kreeg. Alleen deze sessie (A3).
+export const SHORT_SETS_SHARE = 0.75;
+
+function shortExercises(exercises: ExercisePrescription[]): ExercisePrescription[] {
+  const withoutExtra = exercises.filter((e) => e.priority !== 'optional');
+  if (withoutExtra.length < exercises.length) return withoutExtra;
+  if (exercises.length < 2) return exercises;
+  // Elke kern blijft; zonder kern blijft de eerste oefening (dezelfde die de minimale stand houdt).
+  const hasCore = exercises.some((e) => e.priority === 'core');
+  const droppable = (e: ExercisePrescription, i: number) => (hasCore ? e.priority !== 'core' : i > 0);
+  let sets = setsOf(exercises);
+  const target = Math.round(sets * SHORT_SETS_SHARE);
+  const kept = [...exercises];
+  const drop = (i: number) => {
+    sets -= setsOf([kept[i]]);
+    kept.splice(i, 1);
+  };
+  for (let i = kept.length - 1; i >= 0; i--) {
+    if (droppable(kept[i], i) && sets - setsOf([kept[i]]) >= target) drop(i);
+  }
+  // Een korte versie is altijd korter dan de hele training, ook als er weinig sets zijn.
+  if (kept.length === exercises.length) {
+    const last = kept.map((e, i) => (droppable(e, i) ? i : -1)).filter((i) => i >= 0).at(-1);
+    if (last !== undefined) drop(last);
+  }
+  return kept;
+}
+
+// De korte en minimale stand van voor I-417 (zonder staart weg, minimum zonder terugval). Alleen voor het lezen van wat
+// er gelogd is: shortTraining.ts toetst een oud log aan wat er toen gepland stond, zodat de uitslag van bestaande logs
+// niet verschuift als de korte stand korter wordt.
+export function legacyExercisesForVariant(template: SessionTemplate, variant: SessionVariant): ExercisePrescription[] {
+  if (!template.exercises) return [];
+  if (variant === 'full' || variant === 'custom') return template.exercises;
+  if (variant === 'short') return template.exercises.filter((e) => e.priority !== 'optional');
+  return template.exercises.filter((e) => e.priority === 'core');
+}
+
 export function exercisesForVariant(template: SessionTemplate, variant: SessionVariant, budget?: CapBudget): ExercisePrescription[] {
   if (!template.exercises) return [];
   if (variant === 'full' || variant === 'custom') return template.exercises;
   if (variant === 'short' && budget) {
-    const maxSets = setsOf(template.exercises.filter((e) => e.priority !== 'optional'));
+    const maxSets = setsOf(shortExercises(template.exercises));
     return trimByBudget({ slots: template.exercises, maxSets, targets: budget.targets, weekSoFar: budget.weekSoFar, whenStuck: budget.whenStuck, ...(budget.order ? { order: budget.order } : {}), ...(budget.keep ? { keep: budget.keep } : {}) }).slots;
   }
-  if (variant === 'short') return template.exercises.filter((e) => e.priority !== 'optional');
-  return template.exercises.filter((e) => e.priority === 'core');
+  if (variant === 'short') return shortExercises(template.exercises);
+  const core = template.exercises.filter((e) => e.priority === 'core');
+  return core.length > 0 ? core : template.exercises.slice(0, 1);
 }
 
 // Predicted full minutes for trainings without a week-by-week target

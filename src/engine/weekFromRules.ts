@@ -22,12 +22,12 @@ import type { ExercisePrescription } from '../models/training';
 import { aimPrescription, AIM_MAX_SETS, fixedReps, type RepsKind } from './aimPrescription';
 import { FOCUS_GROUPS, type FocusGroupId } from './focusAdvice';
 import { DAY_KINDS, layoutKinds, type BlockLayout, type DayKind } from './blockLayout';
-import { focusDayKinds, focusPlanInput, type FocusPlan, type FocusPlanInput } from './focusPlan';
+import { focusCapacity, focusDayKinds, focusPlanInput, type FocusPlan, type FocusPlanInput } from './focusPlan';
 import { setsText, spokenMuscle, verb } from './forgeReasons';
 import { BUDGET_ADVICE, TARGET_MUSCLES, type Budget } from './muscleBudget';
 import { muscleWeekTargets } from './muscleWeekTargets';
 import { weightOf } from './muscleVolume';
-import type { FocusLevelGroup, FocusLevels, FocusPlaces, StrengthAim } from './strengthSettings';
+import { SETS_PER_SESSION_ADVICE, type FocusLevelGroup, type FocusLevels, type FocusPlaces, type StrengthAim } from './strengthSettings';
 
 // De dagsoorten en de opzet staan in blockLayout.ts (focusPlan.ts en forgeSlim.ts lezen ze ook); hier doorgegeven.
 export { dayKindsFor, layoutKinds, layoutsFor, type BlockLayout, type DayKind } from './blockLayout';
@@ -87,14 +87,25 @@ export interface MuscleRuleLine {
   text: string;
 }
 
+// Wat een tekort heet (I-418 stap 3): een spier onder ongeveer 80 procent van zijn doel, of onder de ondergrens van het
+// budget (4 sets, nooit meer dan zijn eigen doel: de romp op zijn doel 2 is geen tekort). 6,5 van 7 is geen tekort.
+export const SHORT_SHARE = 0.8;
+export function isRealShortfall(done: number, target: number): boolean {
+  if (target <= 0) return false;
+  const bar = Math.min(target, Math.max(SHORT_SHARE * target, Math.min(BUDGET_ADVICE.minimum, target)));
+  return done < bar - EPS;
+}
+
 export interface WeekFromRules {
   days: RulesDay[];
   r: number;
   targets: Budget;
   week: Budget;
   lines: MuscleRuleLine[];
-  // Doelspieren die hun doel niet halen.
+  // Doelspieren die hun doel niet halen, hoe klein ook (nooit stil: elke spier onder zijn ondergrens staat hier).
   short: MuscleGroup[];
+  // Daarvan de spieren met een echt tekort (isRealShortfall): alleen die geven een melding en amber.
+  low: MuscleGroup[];
   notes: string[];
   evidence: string;
   // Alleen met niveaus: de uitkomst van focusPlan (plekken, weigeringen, wat zakte).
@@ -251,6 +262,13 @@ interface DayFill {
   kind: DayKind;
   slots: { exercise: Exercise; sets: number }[];
 }
+// De ruimte van één training: de minuten (een plafond) en het aantal sets dat Sets per training geeft (I-418, één
+// telwijze). Een set is een set: de instelling telt de sets zoals je ze doet, ook als een oefening twee spieren raakt.
+interface Room {
+  minutes: number;
+  sets: number;
+}
+const daySets = (d: DayFill): number => d.slots.reduce((n, s) => n + s.sets, 0);
 const dayMinutes = (d: DayFill): number => (d.slots.length === 0 ? 0 : MIN_PER_SET.warmup + d.slots.reduce((n, s) => n + s.sets * minutesPerSet(s.exercise), 0));
 const dayValue = (d: DayFill): Budget => {
   const v = emptyBudget();
@@ -261,15 +279,15 @@ const fitsCap = (d: DayFill, e: Exercise, sets: number): boolean => {
   const v = dayValue(d);
   return MUSCLE_GROUPS.every((m) => v[m] + sets * weightOf(e, m) <= SESSION_CAP + EPS);
 };
-const fitsTime = (d: DayFill, e: Exercise, sets: number, minutes: number): boolean =>
-  (d.slots.length === 0 ? MIN_PER_SET.warmup : dayMinutes(d)) + sets * minutesPerSet(e) <= minutes + EPS;
+const fitsTime = (d: DayFill, e: Exercise, sets: number, room: Room): boolean =>
+  (d.slots.length === 0 ? MIN_PER_SET.warmup : dayMinutes(d)) + sets * minutesPerSet(e) <= room.minutes + EPS && daySets(d) + sets <= room.sets;
 
 // 3. Vullen. Set voor set de doelspier met de laagste vulgraad (gelijk: MUSCLE_GROUPS). Per spier de dagen in deze
 // volgorde: heeft hij nog niet genoeg dagen, eerst een dag waar hij nog niet als hoofdspier zit, anders eerst een dag
 // waar hij al zit; dan de dag met de meeste tijd over; dan de vroegste. Op die dag eerst een set erbij op een
 // oefening die hem als hoofdspier raakt, anders een nieuwe oefening van 2 sets uit de voorkeur. Lukt het nergens,
 // dan blijft de spier tekort.
-function fillWeek(kinds: readonly DayKind[], targets: Budget, minutes: number, twice: ReadonlySet<MuscleGroup>, allowed: (e: Exercise) => boolean, maxSets: number): DayFill[] {
+function fillWeek(kinds: readonly DayKind[], targets: Budget, room: Room, twice: ReadonlySet<MuscleGroup>, allowed: (e: Exercise) => boolean, maxSets: number): DayFill[] {
   const days: DayFill[] = kinds.map((kind) => ({ kind, slots: [] }));
   const week = emptyBudget();
   const blocked = new Set<MuscleGroup>();
@@ -297,13 +315,13 @@ function fillWeek(kinds: readonly DayKind[], targets: Budget, minutes: number, t
       .sort((a, b) => Number(hasM(a.d) === spread) - Number(hasM(b.d) === spread) || dayMinutes(a.d) - dayMinutes(b.d) || a.i - b.i);
     let done = false;
     for (const { d } of order) {
-      const own = d.slots.find((s) => drives(s.exercise, m) && s.sets < maxSets && fitsCap(d, s.exercise, 1) && fitsTime(d, s.exercise, 1, minutes));
+      const own = d.slots.find((s) => drives(s.exercise, m) && s.sets < maxSets && fitsCap(d, s.exercise, 1) && fitsTime(d, s.exercise, 1, room));
       if (own) {
         add(d, own.exercise, 1);
         done = true;
         break;
       }
-      const fresh = candidates.find((e) => PATTERNS[d.kind].includes(e.pattern) && !d.slots.some((s) => s.exercise.id === e.id) && fitsCap(d, e, NEW_SETS) && fitsTime(d, e, NEW_SETS, minutes));
+      const fresh = candidates.find((e) => PATTERNS[d.kind].includes(e.pattern) && !d.slots.some((s) => s.exercise.id === e.id) && fitsCap(d, e, NEW_SETS) && fitsTime(d, e, NEW_SETS, room));
       if (fresh) {
         add(d, fresh, NEW_SETS);
         done = true;
@@ -346,7 +364,7 @@ function sessionOrder(d: DayFill, focus: ReadonlySet<MuscleGroup>): DayFill['slo
 // Nooit boven het hoogste aantal per oefening. Alleen met niveaus (de wizard): de week van fase 1 blijft dezelfde (E2.1).
 export const CORE_MIN_SETS_KRACHT = 3;
 const CORE_OVER_ROOM = 2;
-function coreFirst(days: DayFill[], focus: ReadonlySet<MuscleGroup>, minutes: number, maxSets: number): void {
+function coreFirst(days: DayFill[], focus: ReadonlySet<MuscleGroup>, room: Room, maxSets: number): void {
   const added = emptyBudget();
   const want = Math.min(CORE_MIN_SETS_KRACHT, maxSets);
   for (const d of days) {
@@ -356,7 +374,7 @@ function coreFirst(days: DayFill[], focus: ReadonlySet<MuscleGroup>, minutes: nu
     const e = core.exercise;
     while (core.sets < want) {
       if (!fitsCap(d, e, 1) || MUSCLE_GROUPS.some((m) => added[m] + weightOf(e, m) > CORE_OVER_ROOM + EPS)) break;
-      if (!fitsTime(d, e, 1, minutes) && !freeTime(d, order, core, minutes)) break;
+      if (!fitsTime(d, e, 1, room) && !freeTime(d, order, core, room)) break;
       core.sets += 1;
       for (const m of MUSCLE_GROUPS) added[m] += weightOf(e, m);
     }
@@ -365,11 +383,11 @@ function coreFirst(days: DayFill[], focus: ReadonlySet<MuscleGroup>, minutes: nu
 
 // Tijd voor één set van de kern: het bijwerk achteraan met meer dan 2 sets levert er een in; is dat er niet, dan
 // valt de laatste kleine oefening weg. Lukt het niet, dan blijft de dag zoals hij was.
-function freeTime(d: DayFill, order: DayFill['slots'], core: DayFill['slots'][number], minutes: number): boolean {
+function freeTime(d: DayFill, order: DayFill['slots'], core: DayFill['slots'][number], room: Room): boolean {
   const before = [...d.slots];
   const sets = d.slots.map((s) => s.sets);
   const rest = [...order].reverse().filter((s) => s !== core);
-  while (!fitsTime(d, core.exercise, 1, minutes)) {
+  while (!fitsTime(d, core.exercise, 1, room)) {
     const giver = rest.find((s) => d.slots.includes(s) && s.sets > NEW_SETS);
     if (giver) {
       giver.sets -= 1;
@@ -423,6 +441,8 @@ export function weekFromRules(input: WeekRulesInput): WeekFromRules {
   const runs = [...(input.runs ?? [])].filter((x) => Number.isInteger(x.weekday) && x.weekday >= 0 && x.weekday <= 6);
   const r = legHeavyRunDays(runs);
   const minutes = Math.max(MIN_PER_SET.warmup, input.minutes);
+  // Zonder niveaus blijft de week die van fase 1 (E2.1): alleen de tijd is een plafond.
+  const room: Room = { minutes, sets: input.levels ? focusCapacity(1, minutes, input.setsPerSession ?? SETS_PER_SESSION_ADVICE) : Infinity };
   const allowed = input.allowed ?? (() => true);
   const notes: string[] = [];
   if (input.days > 5) notes.push('Meer dan 5 krachtdagen: deze week rekent met 5.');
@@ -458,7 +478,7 @@ export function weekFromRules(input: WeekRulesInput): WeekFromRules {
   const twiceFor = (t: Budget, focus: readonly MuscleGroup[]) => new Set(TARGET_MUSCLES.filter((m) => t[m] > TWICE_ABOVE || input.aim === 'kracht' || focus.includes(m)));
   const maxSets = AIM_MAX_SETS[input.aim];
   const fits = (t: Budget) => {
-    const w = weekOf(fillWeek(final.kinds, t, minutes, twiceFor(t, oldFocus), allowed, maxSets));
+    const w = weekOf(fillWeek(final.kinds, t, room, twiceFor(t, oldFocus), allowed, maxSets));
     return MUSCLE_GROUPS.every((m) => t[m] <= 0 || w[m] >= t[m] - EPS);
   };
   // Eén bron voor het weekdoel (muscleWeekTargets.ts), dezelfde als Forge en Week per spier.
@@ -472,9 +492,9 @@ export function weekFromRules(input: WeekRulesInput): WeekFromRules {
   const focusMuscles = plan ? moreMuscles(plan) : oldFocus;
   if (r >= 3) notes.push('Drie of meer zware loopdagen: je benen staan deze week op onderhoud.');
 
-  const filled = fillWeek(final.kinds, targets, minutes, twiceFor(targets, focusMuscles), allowed, maxSets);
+  const filled = fillWeek(final.kinds, targets, room, twiceFor(targets, focusMuscles), allowed, maxSets);
   const focusSet = new Set(focusMuscles);
-  if (input.aim === 'kracht' && input.levels) coreFirst(filled, focusSet, minutes, maxSets);
+  if (input.aim === 'kracht' && input.levels) coreFirst(filled, focusSet, room, maxSets);
   const week = weekOf(filled);
   const days: RulesDay[] = filled
     .map((d, i) => ({ d, weekday: final.weekdays[i] }))
@@ -485,8 +505,9 @@ export function weekFromRules(input: WeekRulesInput): WeekFromRules {
     return { muscle: m, done, target: targets[m], minimum: targets[m] > 0 ? Math.min(BUDGET_ADVICE.minimum, targets[m]) : 0, text: `${setsText(done)}/${setsText(targets[m])}` };
   });
   const short = MUSCLE_GROUPS.filter((m) => targets[m] > 0 && week[m] < targets[m] - EPS);
-  for (const m of short.slice(0, 3)) notes.push(`Je ${spokenMuscle(m)} ${verb(m, 'komt', 'komen')} op ${setsText(week[m])} van ${setsText(targets[m])}: meer past niet in deze week.`);
-  return { days, r, targets, week, lines, short, notes, evidence: WEEK_RULES_EVIDENCE, ...(plan ? { plan } : {}) };
+  const low = short.filter((m) => isRealShortfall(week[m], targets[m]));
+  for (const m of low.slice(0, 3)) notes.push(`Je ${spokenMuscle(m)} ${verb(m, 'komt', 'komen')} op ${setsText(week[m])} van ${setsText(targets[m])}: meer past niet in deze week.`);
+  return { days, r, targets, week, lines, short, low, notes, evidence: WEEK_RULES_EVIDENCE, ...(plan ? { plan } : {}) };
 }
 
 // De spieren van een groep uit de nadruk; de romp is de spier core.

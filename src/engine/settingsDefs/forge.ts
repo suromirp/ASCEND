@@ -178,7 +178,7 @@ export const FORGE_CHOICES = {
   setsPerTraining: def({
     group: 'Forge',
     title: 'Sets per training',
-    line: 'Zoveel sets passen in een training van een uur.',
+    line: 'Zoveel sets zet een nieuw krachtblok klaar in een uur.',
     advice: 16 as 12 | 14 | 16 | 18 | 20,
     help: 'forge-sets-per-training',
     options: [
@@ -1131,7 +1131,7 @@ export const FORGE: SettingDef[] = [
     page: 'forge',
     place: { in: 'bundel-rekenmodel' },
     title: 'Sets per training',
-    note: 'Zoveel sets passen in een training van een uur; 45 en 75 minuten naar verhouding. Wat overblijft wordt niet opgevuld.',
+    note: 'Zoveel sets zet een nieuw krachtblok hoogstens klaar in een training van een uur, geteld zoals je ze doet; 45 en 75 minuten naar verhouding. Wat overblijft wordt niet opgevuld.',
     keywords: ['forge', 'sets', 'per training', 'ruimte', 'tijd', 'nadruk', 'krachtblok', 'rekenmodel'],
     help: true,
     choice: { key: 'setsPerTraining', def: FORGE_CHOICES.setsPerTraining },
