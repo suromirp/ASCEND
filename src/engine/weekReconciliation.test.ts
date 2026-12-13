@@ -92,6 +92,25 @@ describe('reconcileWeekComposition — generic, non-strength ReconciliationTarge
     expect(addItem?.newSessionDraft?.scheduledDate).toBeDefined();
   });
 
+  // I-355: de 48 uur gelden ook over de weekgrens. Lange duurloop op zondag van de week ervoor: Benen niet op maandag.
+  it('zet geen zware beenkracht op maandag na de lange duurloop van zondag in de week ervoor (I-355)', () => {
+    const heavyFamily = cardioFamilyTarget({ isInFamily: (_s, t) => t.id === 'tpl_heavy_a', targetTemplateIds: ['tpl_heavy_a'] });
+    const heavyTemplate: SessionTemplate = { id: 'tpl_heavy_a', name: 'Zware Sessie A', type: 'strength', durationVariants: { full: 60 }, baseStressProfile: { lowerBodyLoad: 'heavy', impact: 'moderate', eccentricLoad: 'light', intensity: 'high' } };
+    const byId = new Map([...templateById, [heavyTemplate.id, heavyTemplate]]);
+    const previousSunday = session('long-prev', 'tpl_long_run', '2026-09-20', '2026-09-14');
+    const nextMonday = session('long-next', 'tpl_long_run', '2026-09-28', '2026-09-28');
+    const run = (neighbours: PlannedSession[]) => reconcileWeekComposition(FORECAST_MONDAY, heavyFamily, neighbours, byId, availability(), new Set(), [], [], null, undefined);
+    const added = (r: ReturnType<typeof run>) => r.items.find((i) => i.action === 'add')?.newSessionDraft?.scheduledDate;
+    // Zonder buurweek is maandag de eerste keus; met de duurloop van zondag ervoor niet.
+    expect(added(run([]))).toBe(FORECAST_MONDAY);
+    expect(added(run([previousSunday]))).not.toBe(FORECAST_MONDAY);
+    expect(added(run([previousSunday]))).not.toBe('2026-09-22');
+    // Aan de andere kant: de duurloop op maandag erna sluit zondag (en zaterdag) uit.
+    const late = added(run([nextMonday]));
+    expect(late).not.toBe('2026-09-27');
+    expect(late).not.toBe('2026-09-26');
+  });
+
   // Test D, sinds I-354 andersom: de ruil toetst de 48 uur tussen zware beendagen net als elke andere dag. Elke dag
   // heeft hier een zware beenvulling, dus elke ruildag ligt naast een zware dag: geen ruil, en de week zegt eerlijk
   // dat er geen dag is (testrapport planning bij blokwissel, 10 december).
