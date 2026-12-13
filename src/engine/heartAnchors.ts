@@ -68,8 +68,40 @@ export interface AnchorPatch {
   heartRateHistory: AnchorEntry[];
 }
 
+// Hoogstens MAX_ANCHOR_ENTRIES regels; de oudste vallen weg. Een regel met `back` wijst naar de regel die hij van de
+// stapel haalt: is die weggevallen, dan wordt hij een gewone regel met zijn eigen getal, bron en meetdag (die staan er
+// al in), zodat de stapel klopt en het getal zijn herkomst houdt.
+export function trimAnchors(list: readonly AnchorEntry[]): AnchorEntry[] {
+  const kept = list.slice(-MAX_ANCHOR_ENTRIES);
+  const depth: Record<string, number> = {};
+  const out = kept.map((e) => {
+    if (!e.back) {
+      depth[e.field] = (depth[e.field] ?? 0) + 1;
+      return e;
+    }
+    if ((depth[e.field] ?? 0) > 0) {
+      depth[e.field]--;
+      return e;
+    }
+    const { back: _back, ...plain } = e;
+    depth[e.field] = 1;
+    return plain;
+  });
+  // De laatste regel van een veld is een back: het getal van nu moet bovenop de stapel liggen. Viel de regel waar hij
+  // naar terugging weg, dan wordt hij zelf de regel van dat getal.
+  for (const field of ANCHOR_FIELDS) {
+    const at = out.map((e) => e.field).lastIndexOf(field);
+    if (at < 0 || !out[at].back) continue;
+    if (anchorStack(out, field).at(-1)?.value !== out[at].value) {
+      const { back: _back, ...plain } = out[at];
+      out[at] = plain;
+    }
+  }
+  return out;
+}
+
 function appended(settings: AnchorSettings, entries: AnchorEntry[]): AnchorEntry[] {
-  return [...(settings.heartRateHistory ?? []), ...entries].slice(-MAX_ANCHOR_ENTRIES);
+  return trimAnchors([...(settings.heartRateHistory ?? []), ...entries]);
 }
 
 // Een getal dat je typt wordt een nieuwe regel, op de bron die je koos (standaard Zelf). Leegmaken of hetzelfde

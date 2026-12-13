@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AnchorEntry } from '../models/heartAnchor';
-import { ageText, anchorHistory, anchorLine, anchorStack, backAnchor, backLabel, currentAnchor, previousAnchor, showAnchorLines, typeAnchor } from './heartAnchors';
+import { ageText, trimAnchors, anchorHistory, anchorLine, anchorStack, backAnchor, backLabel, currentAnchor, previousAnchor, showAnchorLines, typeAnchor } from './heartAnchors';
 
 // Nagemaakte getallen: drempel 170, maximum 190.
 const D1 = '2026-10-01';
@@ -94,5 +94,29 @@ describe('herkomst en verloop van je hartslaggetallen', () => {
     let s: { heartRate: { lthr?: number }; heartRateHistory: AnchorEntry[] } = { heartRate: {}, heartRateHistory: [] };
     for (let i = 0; i < 120; i++) s = { ...s, ...typeAnchor(s, 'lthr', 150 + (i % 2 === 0 ? 0 : 5) + (i % 7), '2026-10-01')! };
     expect(s.heartRateHistory.length).toBe(100);
+  });
+});
+
+describe('de grens van honderd regels', () => {
+  it('een regel met back wijst nooit naar een weggevallen regel', () => {
+    const hist: AnchorEntry[] = [{ field: 'lthr', value: 150, source: 'testloop', measuredOn: '2026-01-01', changedOn: '2026-01-02' }];
+    for (let i = 0; i < 60; i++) {
+      hist.push({ field: 'lthr', value: 160, source: 'zelf', changedOn: '2026-02-01' });
+      hist.push({ field: 'lthr', value: 150, source: 'testloop', measuredOn: '2026-01-01', changedOn: '2026-02-02', back: true });
+    }
+    const trimmed = trimAnchors(hist);
+    expect(trimmed.length).toBe(100);
+    // Geen back zonder iets om van de stapel te halen, en de stapel eindigt op het getal van nu.
+    const stack = anchorStack(trimmed, 'lthr');
+    expect(stack.at(-1)?.value).toBe(150);
+    expect(stack.length).toBeGreaterThan(0);
+    expect(typeof trimmed[0].back).toBe('undefined');
+  });
+
+  it('typen blijft werken na honderd regels en geeft nog steeds een eerlijke regel', () => {
+    let s: { heartRate: { lthr?: number }; heartRateHistory: AnchorEntry[] } = { heartRate: {}, heartRateHistory: [] };
+    for (let i = 0; i < 130; i++) s = { ...s, ...(i % 3 === 2 ? backAnchor(s, 'lthr', TODAY) : typeAnchor(s, 'lthr', 150 + (i % 11), TODAY))! };
+    expect(s.heartRateHistory.length).toBeLessThanOrEqual(100);
+    expect(currentAnchor(s, 'lthr')?.value).toBe(s.heartRate.lthr);
   });
 });

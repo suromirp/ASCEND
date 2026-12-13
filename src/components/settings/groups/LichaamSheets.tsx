@@ -261,6 +261,8 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
   const { settings, updateSettings } = useAppData();
   const hr = settings.heartRate ?? {};
   const [problem, setProblem] = useState<string | null>(null);
+  // Het veld waarvan het getal dat je typte niet bewaard is: de regel eronder zegt dat, niet de herkomst van het oude getal.
+  const [rejected, setRejected] = useState<AnchorField | null>(null);
   const [gapPick, setGapPick] = useState(false);
   const [marginPick, setMarginPick] = useState(false);
   const judge = resolveEasyJudge(settings);
@@ -268,6 +270,7 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
   const set = (field: HeartRateField, value: number | undefined) => {
     const why = heartRateProblem(field, value, hr);
     setProblem(why ?? null);
+    setRejected(why && field !== 'restingHr' ? field : null);
     if (why) return;
     // Een getal dat je typt wordt een nieuwe regel in het verloop (engine/heartAnchors.ts, I-423).
     if (field === 'restingHr') {
@@ -284,6 +287,7 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
     if (!patch) return;
     setBackBusy(true);
     setProblem(null);
+    setRejected(null);
     try {
       const saved = updateSettings(patch);
       pending.current = saved;
@@ -299,13 +303,14 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
   // Onder elk getal één regel met bron en leeftijd, en een knop terug naar de vorige regel.
   const note = (field: AnchorField) => {
     if (!lines) return null;
+    if (rejected === field) return <p className="st-hint">Dit getal is nog niet bewaard. Er staat nog {hr[field] ?? 'niets'}.</p>;
     const line = anchorLine(settings, field, today);
     const back = backLabel(settings, field);
     if (!line && !back) return null;
     return (
       <>
         {line && <p className="st-hint" id={`hartslag-herkomst-${field}`}>{line}</p>}
-        {back && <TextButton tone="dim" size="xs" disabled={backBusy} onClick={() => void goBack(field)}>{back}</TextButton>}
+        {back && <TextButton tone="action" size="xs" disabled={backBusy} onClick={() => void goBack(field)}>{back}</TextButton>}
       </>
     );
   };

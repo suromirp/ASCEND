@@ -58,6 +58,10 @@ export function heartRateProblem(field: HeartRateField, value: number | undefine
   if (!Number.isFinite(value) || value < min || value > max) return `${LABEL[field]} ligt tussen ${min} en ${max} bpm. Dit getal is niet bewaard.`;
   const next = { ...hr, [field]: value };
   if (next.restingHr !== undefined && next.lthr !== undefined && next.restingHr >= next.lthr) return 'Je hartslag in rust moet lager zijn dan je drempel- en je maximale hartslag. Dit getal is niet bewaard.';
-  if (next.lthr !== undefined && next.maxHr !== undefined && next.lthr > next.maxHr) return 'Je drempelhartslag kan niet hoger zijn dan je maximale hartslag. Dit getal is niet bewaard.';
+  if (next.lthr !== undefined && next.maxHr !== undefined && next.lthr > next.maxHr) {
+    // De zin noemt het veld dat je typte, met het getal van het andere veld.
+    if (field === 'maxHr') return `Je maximale hartslag kan niet lager zijn dan je drempel van ${next.lthr}. Dit getal is niet bewaard.`;
+    return `Je drempelhartslag kan niet hoger zijn dan je maximum van ${next.maxHr}. Dit getal is niet bewaard.`;
+  }
   return undefined;
 }

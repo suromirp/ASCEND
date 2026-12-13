@@ -26,8 +26,9 @@ describe('het verloop van je hartslaggetallen in een back-up (I-423)', () => {
     const out = migrateHeartRateHistory(rows);
     expect(out.list).toEqual([
       { field: 'lthr', value: 170, source: 'zelf', changedOn: '2026-10-01' },
-      { field: 'maxHr', value: 190, source: 'intervals.icu', measuredOn: '2026-11-03', changedOn: '2026-11-04', back: true },
+      { field: 'maxHr', value: 190, source: 'intervals.icu', measuredOn: '2026-11-03', changedOn: '2026-11-04' },
     ]);
+    // Een back-regel zonder regel om van de stapel te halen wordt een gewone regel met zijn eigen getal.
     expect(out.skipped).toBe(5);
     expect(migrateHeartRateHistory({ x: 1 })).toEqual({ list: undefined, skipped: 1 });
   });

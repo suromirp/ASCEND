@@ -3,8 +3,8 @@
 // wordt geteld, de rest blijft; nooit een fout. Ook de getallen zelf (`heartRate`) worden getoetst op de grenzen
 // van engine/inputLimits.ts: een getal buiten de grenzen of tegen de andere in valt weg en wordt geteld.
 
-import { MAX_ANCHOR_ENTRIES, type AnchorEntry } from '../models/heartAnchor';
-import { readAnchorEntry } from '../engine/heartAnchors';
+import type { AnchorEntry } from '../models/heartAnchor';
+import { readAnchorEntry, trimAnchors } from '../engine/heartAnchors';
 import { heartRateProblem, type HeartRateField } from '../engine/inputLimits';
 
 export function migrateHeartRateHistory(raw: unknown): { list: AnchorEntry[] | undefined; skipped: number } {
@@ -17,7 +17,7 @@ export function migrateHeartRateHistory(raw: unknown): { list: AnchorEntry[] | u
     if (entry) list.push(entry);
     else skipped++;
   }
-  return { list: list.slice(-MAX_ANCHOR_ENTRIES), skipped };
+  return { list: trimAnchors(list), skipped };
 }
 
 const FIELDS: HeartRateField[] = ['lthr', 'maxHr', 'restingHr'];
