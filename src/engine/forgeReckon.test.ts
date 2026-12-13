@@ -4,7 +4,7 @@ import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { ExercisePrescription, SessionLog, SetLog } from '../models/training';
 import { suggestLighter } from './forgeAdjust';
 import { applyReps, applyWeight, carryChange, mergeDraft } from './forgeInput';
-import { estimateRepsAt, raiseOpen, reckonAfterTick, reckonWeight, RECKON_MAX_REPS, strengthFor, undoRaise, wentOtherwise, type ReckonContext } from './forgeReckon';
+import { estimateRepsAt, lighterForEstimate, plannedStrength, raiseOpen, reckonAfterTick, reckonWeight, RECKON_MAX_REPS, strengthFor, undoRaise, wentOtherwise, type ReckonContext } from './forgeReckon';
 import { planWorkout, tickRow, type WorkoutExercise, type WorkoutRow } from './forgeWorkout';
 import { estimateSet, expectedReps, prescribe, type SessionInput } from './strengthModel';
 import { loadFromExternal } from './strengthWeights';
@@ -352,5 +352,113 @@ describe('tot falen op een toestel met grote stappen', () => {
     const next = reckonAfterTick(ex, 'r1', c).rows[2];
     expect(next.weightKg).toBeLessThan(35);
     expect(next.reps!).toBeLessThanOrEqual(11);
+  });
+});
+
+// I-413 en I-420, nagebouwd met nagemaakte getallen.
+describe('I-413: voorschrift en herschatting lezen dezelfde kracht', () => {
+  const profile = { ...DEFAULT_PROFILE, stackStepKg: 2.5 };
+  const c = (over: Partial<ReckonContext> = {}): ReckonContext => ({ profile, workSets: 'descending', bodyKg: 80, maxToFailure: 20, on: true, ...over });
+  const top = { weightKg: 70, repsLow: 6, repsHigh: 10, rir: 2 };
+  const back = { weightKg: 45, repsLow: 6, repsHigh: 10, rir: 2 };
+  const warm = (i: number, kg: number, reps: number): WorkoutRow => ({ id: `w${i}`, kind: 'warmup', target: { weightKg: kg, repsLow: reps, repsHigh: reps }, weightKg: kg, reps, done: true });
+  const work = (i: number, t: WorkoutRow['target'], reps: number): WorkoutRow => ({ id: `r${i}`, kind: 'work', target: t, weightKg: t.weightKg, reps, forgeReps: reps, done: false });
+  // Het voorschrift houdt 70 x 8 vast (vorige keer 70 x 8 met 2 over), terwijl de gemiddelde kracht lager is (58,8).
+  const press = (): WorkoutExercise => ({
+    slot: 's', exerciseId: 'machine-chest-press', name: 'Borstpers', known: true, restSec: 120, timed: false, strengthKg: 58.8, fatiguePerSet: 0.03,
+    rows: [warm(0, 25, 10), warm(1, 39, 4), work(0, top, 8), work(1, back, 8), work(2, back, 8), work(3, back, 8)],
+  });
+  const type = (ex: WorkoutExercise, kg: number) => reckonWeight(ex, carryChange(ex, applyWeight(ex, 'r0', kg, false), 'r0', 'weightKg'), 'r0', c());
+
+  it('het voorschrift zelf zegt: op 70 haal je de onderkant (6) met 2 over, dus kracht 88,7', () => {
+    expect(plannedStrength(press(), 'r0', c())).toBeCloseTo(70 * (1 + 8 / 30), 5);
+  });
+
+  it('de herschatting op het gewicht van het voorschrift past in het bereik, niet 0 of 1', () => {
+    expect(estimateRepsAt(press(), 'r0', 70, c())!).toBeGreaterThanOrEqual(6);
+  });
+
+  it('een kleine stap van 3 kg laat de herhalingen niet van 8 naar 1 springen', () => {
+    const after = type(press(), 73);
+    expect(after.rows.find((r) => r.id === 'r0')!.reps).toBe(expectedReps(70 * (1 + 8 / 30), 73, 2));
+    expect(after.rows.find((r) => r.id === 'r0')!.reps!).toBeGreaterThanOrEqual(4);
+    // De sets erna blijven wat ze waren: 45 kg is niet veranderd.
+    expect(after.rows.find((r) => r.id === 'r1')!.reps).toBe(8);
+  });
+
+  it('een set van vandaag die anders ging gaat voor het voorschrift: geen ondergrens uit de tabel', () => {
+    const ex = press();
+    const done = { ...ex, rows: ex.rows.map((r) => (r.id === 'r0' ? { ...r, done: true, reps: 3, rir: 0, rirAssumed: false, weightKg: 70 } : { ...r, target: r.id === 'r1' ? { ...top } : r.target, weightKg: r.id === 'r1' ? 70 : r.weightKg })) };
+    // Kracht uit 70 x 3 tot falen (77), min 3% voor de volgende set: niet de 88,7 van het voorschrift van set 2.
+    expect(strengthFor(done, 'r1', c())!).toBeLessThan(80);
+  });
+
+  it('zonder gewicht in het voorschrift of op tijd valt de ondergrens weg', () => {
+    const ex = press();
+    const noKg = { ...ex, rows: ex.rows.map((r) => (r.id === 'r0' ? { ...r, target: { repsLow: 6, repsHigh: 10, rir: 2 } } : r)) };
+    expect(plannedStrength(noKg, 'r0', c())).toBeUndefined();
+    expect(strengthFor(noKg, 'r0', c())).toBe(58.8);
+  });
+});
+
+describe('I-420: een set die Forge onder de onderkant schat wordt lichter', () => {
+  // Het voorschrift van set 4 is 55; set 2 op 56 schoof door naar set 4 (56 x 2).
+  const t = { weightKg: 55, repsLow: 6, repsHigh: 10, rir: 2 };
+  const r = (i: number, kg: number, reps: number, over: Partial<WorkoutRow> = {}): WorkoutRow => ({ id: `r${i}`, kind: 'work', target: t, weightKg: kg, reps, forgeReps: reps, done: false, ...over });
+  const asked = { rir: 2, rirAssumed: true };
+  // Set 1 60 x 9, set 2 zelf op 56, set 3 zelf op 52 (afgevinkt zoals Forge het schatte), set 4 staat op 56 x 2.
+  const pulldown = (over: Partial<WorkoutExercise> = {}, last: Partial<WorkoutRow> = {}): WorkoutExercise => ({
+    slot: 's', exerciseId: 'lat-pulldown', name: 'Lat pulldown', known: true, restSec: 90, timed: false, strengthKg: 73, fatiguePerSet: 0.03, usedKg: [60, 56, 52],
+    rows: [r(0, 60, 9, { done: true, ...asked }), r(1, 56, 7, { done: true, edited: true, ...asked }), r(2, 52, 6, { done: true, edited: true, ...asked }), r(3, 56, 2, last)],
+    ...over,
+  });
+  const c = (stackWeights: 'used_only' | 'learned' | 'profile', over: Partial<ReckonContext> = {}): ReckonContext => ({ profile: { ...DEFAULT_PROFILE, stackStepKg: 3.5 }, workSets: 'descending', bodyKg: 80, maxToFailure: 20, on: true, stackWeights, usedKg: [60, 56, 52], ...over });
+
+  for (const stackWeights of ['used_only', 'learned', 'profile'] as const) {
+    it(`na een set zoals hij stond zakt set 4 naar een lichter gewicht in het bereik (${stackWeights})`, () => {
+      const ex = pulldown();
+      expect(wentOtherwise(ex.rows[2])).toBe(false);
+      const after = reckonAfterTick(ex, 'r2', c(stackWeights));
+      const four = after.rows[3];
+      expect(four.weightKg!).toBeLessThan(56);
+      expect(four.reps!).toBeGreaterThanOrEqual(6);
+      expect(four.reps!).toBeLessThanOrEqual(10);
+      expect(four.forgeKg).toBe(four.weightKg);
+      expect(four.edited).toBeUndefined();
+      // De sets ervoor blijven zoals ze waren.
+      expect(after.rows.slice(0, 3)).toEqual(ex.rows.slice(0, 3));
+    });
+  }
+
+  it('een set die je zelf aanpaste blijft staan', () => {
+    const ex = pulldown({}, { edited: true });
+    expect(reckonAfterTick(ex, 'r2', c('used_only'))).toBe(ex);
+  });
+
+  it('past er geen lichter gewicht, dan blijft de set staan en zegt lighterForEstimate niets', () => {
+    const ex = pulldown({ usedKg: [56, 60] }, {});
+    const only = c('used_only', { usedKg: [56, 60] });
+    const stuck = { ...ex, rows: ex.rows.map((x) => (x.id === 'r2' ? { ...x, weightKg: 56 } : x)) };
+    expect(reckonAfterTick(stuck, 'r2', only)).toBe(stuck);
+    expect(lighterForEstimate(stuck, 'r3', only)).toBeUndefined();
+  });
+
+  it('een set binnen het bereik verandert niet na een set zoals hij stond', () => {
+    const ex = pulldown({}, { weightKg: 52, reps: 7, forgeReps: 7 });
+    expect(reckonAfterTick(ex, 'r2', c('used_only'))).toBe(ex);
+  });
+
+  it('lighterForEstimate geeft het lichtere gewicht als gegeven voor het scherm, ook voor een set die je zelf zette', () => {
+    const own = pulldown({}, { edited: true, repsEstimated: true });
+    const lighter = lighterForEstimate(own, 'r3', c('used_only'))!;
+    expect(lighter.rowId).toBe('r3');
+    expect(lighter.weightKg).toBeLessThan(56);
+    expect(lighter.reps).toBeGreaterThanOrEqual(6);
+    // Herhalingen die je zelf typte zijn van jou: geen voorstel.
+    expect(lighterForEstimate(pulldown({}, { edited: true, reps: 3 }), 'r3', c('used_only'))).toBeUndefined();
+    // Een afgevinkte set heeft geen voorstel meer.
+    expect(lighterForEstimate(own, 'r2', c('used_only'))).toBeUndefined();
+    // Zonder Forge rekent mee niets.
+    expect(lighterForEstimate(own, 'r3', c('used_only', { on: false }))).toBeUndefined();
   });
 });

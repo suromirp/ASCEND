@@ -27,8 +27,8 @@ describe('een gewicht onder de lege stang', () => {
 
   it('een werkset onder de stang telt niet stil mee als je kracht van vandaag', () => {
     const ctx: ReckonContext = { profile: DEFAULT_PROFILE, workSets: 'descending', bodyKg: 80, maxToFailure: 20, on: true };
-    const ex = squat([work('s0', 10, { reps: 12, done: true, rir: 1, rirAssumed: false }), work('s1', 72.5, { target: { weightKg: 72.5, repsLow: 7, repsHigh: 9, rir: 2 } })]);
-    // Zonder de set onder de stang rekent Forge met de kracht van het voorschrift.
+    const ex = squat([work('s0', 10, { reps: 12, done: true, rir: 1, rirAssumed: false }), work('s1', 72.5, { target: { weightKg: 65, repsLow: 7, repsHigh: 9, rir: 2 } })]);
+    // Zonder de set onder de stang rekent Forge met de kracht van het voorschrift (het voorschrift van deze set, 65 x 7, impliceert minder: 84,5).
     expect(strengthFor(ex, 's1', ctx)).toBeCloseTo(99 * (1 - 0.03 - 0.06), 6);
   });
 });
