@@ -87,6 +87,8 @@ Wind bepaalt de richting
 [knop: Terug voor het donker]
 Terug voor het donker
 [knop: Uitleg: Terug voor het donker]
+[knop: Minder hoogtemeters voorstellen]
+Minder hoogtemeters voorstellen
 [knop: Gekozen plek onthouden]
 Gekozen plek onthouden
 [knop: Route ook bij de plek bewaren]
