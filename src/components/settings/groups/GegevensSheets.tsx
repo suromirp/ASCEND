@@ -11,6 +11,7 @@ import { listSnapshots, restoreSnapshot } from '../../../storage/backupApply';
 import { webBackupFileAdapter } from '../../../storage/backupFileAdapter';
 import { chooseBackupFolder } from '../../../storage/autoBackup';
 import type { PreImportSnapshot } from '../../../storage/backupTypes';
+import { runGuarded } from '../../../utils/guardedAction';
 import { checkForUpdate } from '../../../utils/appUpdate';
 import { bootFailureNote, type BootFailureNote } from '../../../storage/bootFailures';
 import { TextButton } from '../../TextButton';
@@ -259,9 +260,17 @@ export function VersionSheet({ onClose }: { onClose: () => void }) {
   }, []);
   async function check() {
     setChecking(true);
-    const r = await checkForUpdate();
+    setResult(null);
+    const out = await runGuarded(() => checkForUpdate(), { ms: 20000, failText: 'Controleren lukte niet. Probeer het nog eens.', slowText: 'Zoeken duurde te lang. Probeer het later nog eens.' });
     setChecking(false);
-    setResult(r === 'update'
+    if (!out.ok) {
+      setResult(out.text);
+      return;
+    }
+    const r = out.value;
+    setResult(r === 'slow'
+      ? 'Zoeken duurde te lang. Probeer het later nog eens.'
+      : r === 'update'
       ? 'Er is een nieuwe versie. Zodra die binnen is verschijnt onderin Bijwerken.'
       : r === 'offline'
         ? 'Je bent offline. Zoeken kan zodra je verbinding hebt.'
@@ -300,6 +309,7 @@ export function RebuildSheet({ onClose }: { onClose: () => void }) {
   const { rebuildRecommendations } = useAppData();
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   return (
     <Sheet eyebrow="Gegevens en back-up" title="Adviezen opnieuw" line="Gebeurt vanzelf bij openen. Er wordt niets verwijderd." onClose={onClose}>
       <div className="st-btns first">
@@ -309,15 +319,18 @@ export function RebuildSheet({ onClose }: { onClose: () => void }) {
           disabled={busy}
           onClick={async () => {
             setBusy(true);
-            await rebuildRecommendations();
+            setFailed(null);
+            const out = await runGuarded(() => rebuildRecommendations(), { ms: 30000, failText: 'Opnieuw berekenen lukte niet. Er is niets veranderd. Probeer het nog eens.', slowText: 'Opnieuw berekenen duurde te lang. Probeer het later nog eens.' });
             setBusy(false);
-            setDone(true);
+            setDone(out.ok);
+            if (!out.ok) setFailed(out.text);
           }}
         >
           {busy ? 'Bezig' : 'Nu berekenen'}
         </button>
       </div>
       {done && <p className="st-hint" style={{ marginLeft: 0 }} role="status">Opnieuw gekeken. Nieuwe adviezen verschijnen zodra er iets is.</p>}
+      {failed && <p className="st-hint warn" style={{ marginLeft: 0 }} role="alert">{failed}</p>}
     </Sheet>
   );
 }
@@ -327,6 +340,7 @@ export function ResetSheet({ onClose, onBackup }: { onClose: () => void; onBacku
   const { resetDemoData } = useAppData();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   return (
     <Sheet eyebrow="Gegevens en back-up" title="Alles verwijderen" line="Wist alles op deze telefoon. Dit kan niet terug." onClose={onClose}>
       {(close) => (
@@ -335,6 +349,7 @@ export function ResetSheet({ onClose, onBackup }: { onClose: () => void; onBacku
             <button type="button" className="st-btn" onClick={() => onBackup()}>Eerst een back-up</button>
           </div>
           {confirming && <p className="st-hint" style={{ marginLeft: 0, color: 'var(--color-danger-text)' }} role="alert">Weet je het zeker? Al je gegevens gaan definitief verloren.</p>}
+          {failed && <p className="st-hint warn" style={{ marginLeft: 0 }} role="alert">{failed}</p>}
           <div className="st-btns">
             <button type="button" className="st-btn" disabled={busy} onClick={close}>Annuleren</button>
             {confirming ? (
@@ -344,9 +359,11 @@ export function ResetSheet({ onClose, onBackup }: { onClose: () => void; onBacku
                 disabled={busy}
                 onClick={async () => {
                   setBusy(true);
-                  await resetDemoData();
+                  setFailed(null);
+                  const out = await runGuarded(() => resetDemoData(), { ms: 60000, failText: 'Verwijderen lukte niet. Probeer het nog eens.', slowText: 'Verwijderen duurde te lang. Sluit de app en open haar opnieuw om te zien wat er is gebeurd.' });
                   setBusy(false);
-                  close();
+                  if (out.ok) close();
+                  else setFailed(out.text);
                 }}
               >
                 {busy ? 'Bezig' : 'Ja, alles verwijderen'}
