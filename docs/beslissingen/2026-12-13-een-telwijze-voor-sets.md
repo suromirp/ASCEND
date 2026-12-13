@@ -15,6 +15,12 @@ De korte stand deed niets (alle 5400 scenario's evenveel sets bij short als bij 
 
 Gemeten gevolg: de wizard-voorbeelden van 3.7 halen bij 16 per uur hun weekdoel niet meer helemaal (borst 11 van 15 bij drie trainingen van 60 minuten), en dat staat dan eerlijk als "meer past niet". De voorbeelden zijn gemaakt voor ongeveer 20 sets in een uur; daar blijven ze binnen 2 sets (`weekFromRulesFase2.test.ts`).
 
+Wat ook voor lopende blokken geldt: de korte en minimale stand (`substitutions.ts#exercisesForVariant`) lezen elke training, dus ook die van een blok dat al loopt. Een bestaand log verandert niet: `shortTraining.ts` toetst een oud short- of minimum-log via `legacyExercisesForVariant` aan wat er toen gepland stond, zodat de afgeleide uitslag korte training gelijk blijft (test in `shortTraining.test.ts`).
+
+## Open punt voor I-418 stap 4
+
+Een nieuw blok krijgt trainingen op de instelling, maar zijn weekdoel blijft dat van de oude ruimte van `focusPlan.ts`. Bij het advies (16 per uur) haalt het voorbeeld daardoor zijn doel vaker niet, bijvoorbeeld borst 11 van 15 bij drie trainingen van 60 minuten. Dat is bewust niet stil opgelost; stap 4 (sessie in lagen, en een blok-vlag met voorstel en Akkoord voor lopende blokken) moet het weekdoel en de trainingen op één telwijze brengen.
+
 ## Alternatieven
 
 De ruimte in `focusPlan.ts` (directe sets per groep) ook omrekenen naar de nieuwe telwijze. Niet gedaan: `forgeSlim.ts#aimTargets` leest dezelfde functie voor lopende blokken, dus hun weekdoel zou stil veranderen. Gevolg dat blijft: een nieuw blok krijgt trainingen op de instelling, maar zijn weekdoel (en dus wat Forge later "doel" noemt) blijft dat van de oude ruimte. Wil je ook het doel meenemen, dan hoort dat bij een blok-eigen vlag en een voorstel met Akkoord voor lopende blokken, en bij de sessie in lagen (I-418 stap 4).

@@ -7,7 +7,7 @@
 
 import type { Program } from '../models/program';
 import type { SessionLog, SessionTemplate } from '../models/training';
-import { exercisesForVariant, resolveVariantDuration } from './substitutions';
+import { legacyExercisesForVariant, resolveVariantDuration } from './substitutions';
 import { isWorkSet } from './workSets';
 import { loggedMinutes } from './sessionStatus';
 import { hasRole } from './templateRoles';
@@ -35,7 +35,7 @@ export function isShortTraining(
   if (template.type === 'recovery' || hasRole(template, 'test') || hasRole(template, 'race')) return false;
   const variant = log.variant ?? 'full';
   if (log.strengthData && !fromMacroFactor(log)) {
-    const planned = exercisesForVariant(template, variant).reduce((n, e) => n + (e.sets > 0 ? e.sets : 0), 0);
+    const planned = legacyExercisesForVariant(template, variant).reduce((n, e) => n + (e.sets > 0 ? e.sets : 0), 0);
     const done = log.strengthData.reduce((n, e) => n + e.sets.filter(isWorkSet).length, 0);
     if (planned > 0 && done < planned * SHORT_TRAINING_SHARE) return true;
   }

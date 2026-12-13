@@ -33,3 +33,21 @@ describe('isShortTraining: de grens van de helft', () => {
     expect(isShortTraining(log({ durationMinutes: undefined as unknown as number }), t('tpl_easy_run'), program)).toBe(false);
   });
 });
+
+describe('isShortTraining: oude short en minimum logs blijven zoals ze waren (I-417)', () => {
+  // Een gegenereerde training heeft geen extra oefeningen: de korte stand was toen even groot als de hele.
+  const generated = { ...t('tpl_upper_a'), exercises: [0, 1, 2].map((i) => ({ id: `g${i}`, exerciseName: `g${i}`, sets: 4, reps: '8', priority: i === 0 ? ('core' as const) : ('accessory' as const) })) };
+  const sets = (n: number) => [{ exerciseId: 'g0', exerciseName: 'g0', sets: Array.from({ length: n }, () => ({ reps: 8, weightKg: 20 })) }];
+  it('een short log met 5 van 12 geplande sets is nog steeds kort, ook al is de korte stand nu korter', () => {
+    expect(isShortTraining(log({ type: 'strength', variant: 'short', durationMinutes: 0, strengthData: sets(5) }), generated, program)).toBe(true);
+    expect(isShortTraining(log({ type: 'strength', variant: 'short', durationMinutes: 0, strengthData: sets(6) }), generated, program)).toBe(false);
+  });
+  it('een minimum log toetst aan de kern van toen: 2 van 4 is niet kort, 1 wel', () => {
+    expect(isShortTraining(log({ type: 'strength', variant: 'minimum', durationMinutes: 0, strengthData: sets(2) }), generated, program)).toBe(false);
+    expect(isShortTraining(log({ type: 'strength', variant: 'minimum', durationMinutes: 0, strengthData: sets(1) }), generated, program)).toBe(true);
+  });
+  it('een minimum log van een training zonder kern had niets gepland en is dus nooit kort', () => {
+    const noCore = { ...generated, exercises: generated.exercises.map((e) => ({ ...e, priority: 'accessory' as const })) };
+    expect(isShortTraining(log({ type: 'strength', variant: 'minimum', durationMinutes: 0, strengthData: sets(1) }), noCore, program)).toBe(false);
+  });
+});

@@ -102,3 +102,16 @@ describe('de woorden bij een tekort (I-418 stap 3)', () => {
     expect(romp.text).not.toContain('te weinig');
   });
 });
+
+describe('cijfer en woord botsen niet in het voorbeeld', () => {
+  it('een groep die "meer past niet" zegt toont minder sets dan het doel, nooit "4 van 4"', () => {
+    for (const aim of ['hypertrofie', 'kracht', 'lopen_bergen', 'fitheid'] as const) {
+      for (const days of [2, 3, 4, 5]) {
+        for (const minutes of [30, 45, 60, 75, 90]) {
+          const { lines } = draftPreview({ aim, days, layout: 'auto', minutes, weeks: 8, levels: {} });
+          for (const l of lines.filter((x) => x.short)) expect(l.sets, `${aim} ${days}x${minutes} ${l.group}`).toBeLessThan(l.asked);
+        }
+      }
+    }
+  });
+});

@@ -126,10 +126,12 @@ export function draftPreview(draft: KrachtblokDraft, ctx: DraftContext = {}): Dr
     const asked = groups[g] as number;
     const own = OWN_MUSCLES[g].filter((m) => week.targets[m] > 0);
     const diff = own.length > 0 ? Math.min(...own.map((m) => week.week[m] - week.targets[m])) : 0;
-    // Een groep die "meer past niet" zegt toont nooit meer sets dan het plan vroeg (geen "11 van 10").
-    const raw = Math.max(0, Math.round((asked + diff) * 2) / 2);
-    const sets = shortSet.size > 0 && own.some((m) => shortSet.has(m)) ? Math.min(raw, asked) : raw;
-    const short = own.some((m) => shortSet.has(m));
+    const lowOwn = own.filter((m) => shortSet.has(m));
+    const short = lowOwn.length > 0;
+    // Een groep die "meer past niet" zegt toont nooit meer sets dan het plan vroeg (geen "11 van 10") en nooit het doel
+    // zelf (geen "4 van 4, meer past niet" bij 3,75): naar beneden op een halve set, van de spier die echt tekortkomt.
+    const lowDiff = short ? Math.min(...lowOwn.map((m) => week.week[m] - week.targets[m])) : 0;
+    const sets = short ? Math.max(0, Math.min(Math.floor((asked + lowDiff) * 2) / 2, asked - 0.5)) : Math.max(0, Math.round((asked + diff) * 2) / 2);
     // Een groep met een eigen doel onder de ondergrens (de romp op 2) is op zijn doel geen "te weinig".
     const rawVerdict = focusVerdict(sets);
     const v = !short && rawVerdict.id === 'te_weinig' ? { id: 'vasthouden' as const, text: 'vasthouden', warn: false } : rawVerdict;

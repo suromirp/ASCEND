@@ -48,6 +48,16 @@ function shortExercises(exercises: ExercisePrescription[]): ExercisePrescription
   return kept;
 }
 
+// De korte en minimale stand van voor I-417 (zonder staart weg, minimum zonder terugval). Alleen voor het lezen van wat
+// er gelogd is: shortTraining.ts toetst een oud log aan wat er toen gepland stond, zodat de uitslag van bestaande logs
+// niet verschuift als de korte stand korter wordt.
+export function legacyExercisesForVariant(template: SessionTemplate, variant: SessionVariant): ExercisePrescription[] {
+  if (!template.exercises) return [];
+  if (variant === 'full' || variant === 'custom') return template.exercises;
+  if (variant === 'short') return template.exercises.filter((e) => e.priority !== 'optional');
+  return template.exercises.filter((e) => e.priority === 'core');
+}
+
 export function exercisesForVariant(template: SessionTemplate, variant: SessionVariant, budget?: CapBudget): ExercisePrescription[] {
   if (!template.exercises) return [];
   if (variant === 'full' || variant === 'custom') return template.exercises;
