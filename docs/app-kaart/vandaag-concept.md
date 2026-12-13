@@ -37,7 +37,7 @@ Advies, planning
 [knop: nog 1]
 Doeltijd 10 km: 45:00 vraagt meer dan je test laat zien
 10 km past nu bij ongeveer 56 minuten.
-[knop: Bekijk]
+[knop: Bekijk voorstel]
 
 --- kaart 7 ---
 [knop: 13 trainingen alleen hierBack-up]
