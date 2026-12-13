@@ -449,6 +449,15 @@ export const LICHAAM: SettingDef[] = [
     choice: { key: 'intensiteit', def: LICHAAM_CHOICES.intensiteit },
   },
   {
+    id: 'hartslag-herkomst',
+    page: 'lichaam',
+    place: { in: 'hartslag' },
+    title: 'Getallen en herkomst tonen',
+    note: 'Onder je drempel en je maximum staat waar het getal vandaan komt en hoe oud het is.',
+    keywords: ['herkomst', 'bron', 'drempel', 'maximum', 'maximale hartslag', 'hartslag', 'leeftijd', 'verloop', 'terug', 'zones'],
+    help: true,
+  },
+  {
     id: 'oordeel-marge',
     page: 'lichaam',
     place: { in: 'hartslag' },

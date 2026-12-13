@@ -73,6 +73,7 @@ const everything: AppSettings = {
   intensityCounting: 'plan',
   easyJudgeMargin: 5,
   easyJudgeFeel: false,
+  anchorLines: false,
   easyJudgeDrift: false,
   hrTimeMaxGapSec: 30,
   overviews: {

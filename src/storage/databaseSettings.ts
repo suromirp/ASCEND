@@ -2,6 +2,7 @@
 
 import type { WatchFieldStore } from '../engine/watchFields';
 import type { ZoneAnswer } from '../models/zoneAnswer';
+import type { AnchorEntry } from '../models/heartAnchor';
 import type { ShortTestSeries } from '../models/shortTest';
 import type { AboveMission } from '../engine/todayCards';
 import type { IllnessEpisode } from '../models/illness';
@@ -533,6 +534,11 @@ export interface AppSettings {
   // De antwoorden op dat voorstel, per test (logId). Optional and additive
   // (storage/migrations.ts#migrateZoneAnswers).
   zoneAnswers?: ZoneAnswer[];
+  // Het verloop van je drempel en je maximum met herkomst (engine/heartAnchors.ts, I-423): alleen toevoegen. Optional and
+  // additive, so the schema version stays; cleaned on import (storage/migrationsHeartAnchors.ts#migrateHeartRateHistory).
+  heartRateHistory?: AnchorEntry[];
+  // De regel met herkomst en leeftijd onder je drempel en je maximum. Absent = aan, het advies.
+  anchorLines?: boolean;
   // "Drempel uit je test" (engine/thresholdEstimate.ts): 'careful' (advice, absent = careful) neemt
   // 98 procent van je hartslag over de laatste 20 minuten, 'friel' 100 procent. Optional and additive.
   lthrFactor?: 'careful' | 'friel';

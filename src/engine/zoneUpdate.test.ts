@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SessionLog } from '../models/training';
 import type { RunDetail, RunKm } from '../models/runDetail';
 import { TEST_TEMPLATE_ID } from './raceBlock';
-import { recordStrapWorn, recordZoneAnswer, thresholdLogIds, zoneNotice, zoneOffer, zoneSteady } from './zoneUpdate';
+import { recordStrapWorn, recordZoneAnswer, thresholdLogIds, zoneBlocked, zoneNotice, zoneOffer, zoneSteady } from './zoneUpdate';
 import { MAX_ZONE_ANSWERS, type ZoneAnswer } from '../models/zoneAnswer';
 
 // Nagemaakte testlopen: 5 km op het horloge, met de hartslag per kilometer.
@@ -186,5 +186,30 @@ describe('de tests waarvan de reeks gelezen wordt', () => {
   it('dezelfde 12 maanden als het midden, ook op 29 februari', () => {
     const logs = [test('old', '2027-02-27', 25, [150, 175, 175, 175, 175]), test('edge', '2027-02-28', 25, [150, 175, 175, 175, 175]), test('new', '2028-02-20', 25, [150, 175, 175, 175, 175])];
     expect(thresholdLogIds(logs, opts, '2028-02-29')).toEqual(['edge', 'new']);
+  });
+});
+
+describe('een voorstel dat niet kan omdat je maximum lager staat (I-423)', () => {
+  const fresh = test('t1', '2026-10-20', 25, [160, 172, 174, 176, 178]);
+  const base = { logId: 't1', logs: [fresh], options: opts, enabled: true };
+
+  it('zegt waarom er geen voorstel komt, in plaats van te zwijgen', () => {
+    const heartRate = { lthr: 165, maxHr: 168 };
+    expect(zoneOffer({ ...base, heartRate })).toBeUndefined();
+    const blocked = zoneBlocked({ ...base, heartRate });
+    expect(blocked).toBeDefined();
+    expect(blocked!.lthrTo).toBe(172);
+    expect(blocked!.maxHr).toBe(168);
+    expect(blocked!.line).toContain('172');
+    expect(blocked!.line).toContain('168');
+    expect(blocked!.line).not.toMatch(/[\u2013\u2014]/);
+  });
+
+  it('zwijgt als het maximum ruim genoeg is, of als er een andere reden is', () => {
+    expect(zoneBlocked({ ...base, heartRate: { lthr: 165, maxHr: 190 } })).toBeUndefined();
+    expect(zoneBlocked({ ...base, heartRate: { lthr: 165 } })).toBeUndefined();
+    // Verschil te klein: geen voorstel en ook geen zin over het maximum.
+    expect(zoneBlocked({ ...base, heartRate: { lthr: 171, maxHr: 168 } })).toBeUndefined();
+    expect(zoneBlocked({ ...base, heartRate: { lthr: 165, maxHr: 168 }, enabled: false })).toBeUndefined();
   });
 });

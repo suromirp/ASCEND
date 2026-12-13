@@ -13,6 +13,9 @@ import { zoneBpm } from '../../../engine/heartRateZones';
 import { resolveHrGapSec } from '../../../engine/hrTime';
 import { resolveEasyJudge } from '../../../engine/easyRunVerdict';
 import { heartRateProblem, type HeartRateField } from '../../../engine/inputLimits';
+import { anchorLine, backAnchor, backLabel, showAnchorLines, typeAnchor } from '../../../engine/heartAnchors';
+import type { AnchorField } from '../../../models/heartAnchor';
+import { withTimeout } from '../../../utils/withTimeout';
 import { formatDayMonthNL } from '../../../utils/dates';
 import { resolveFigureSetting } from '../../../engine/figureSettings';
 import { formatNumberNL } from '../../../utils/number';
@@ -244,13 +247,15 @@ export function WeightSheet({ onClose, health, reload }: { onClose: () => void; 
 }
 
 // Hartslag: je drempel en je maximum, en de zones in slagen per minuut. De hartslag in rust
-// staat niet meer op het scherm (nergens in ASCEND gebruikt); een opgeslagen waarde blijft staan.
+// staat niet meer op het scherm (I-424); een opgeslagen waarde blijft staan. Onder drempel en maximum staat de herkomst (I-423).
 const ZONES: { level: Intensity; color: string }[] = [
   { level: 1, color: 'var(--color-status)' },
   { level: 2, color: 'var(--color-sage)' },
   { level: 3, color: 'var(--color-action)' },
   { level: 4, color: 'var(--color-danger-text)' },
 ];
+
+const BACK_LIMIT_MS = 10_000;
 
 export function HeartRateSheet({ onClose }: { onClose: () => void }) {
   const { settings, updateSettings } = useAppData();
@@ -264,7 +269,45 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
     const why = heartRateProblem(field, value, hr);
     setProblem(why ?? null);
     if (why) return;
-    pending.current = updateSettings({ heartRate: { ...hr, [field]: value } });
+    // Een getal dat je typt wordt een nieuwe regel in het verloop (engine/heartAnchors.ts, I-423).
+    if (field === 'restingHr') {
+      pending.current = updateSettings({ heartRate: { ...hr, [field]: value } });
+      return;
+    }
+    const patch = typeAnchor(settings, field, value, todayISO());
+    if (patch) pending.current = updateSettings(patch);
+  };
+  // Eén tik terug naar de vorige regel, met een tijdsgrens en een zichtbare uitkomst.
+  const [backBusy, setBackBusy] = useState(false);
+  const goBack = async (field: AnchorField) => {
+    const patch = backAnchor(settings, field, todayISO());
+    if (!patch) return;
+    setBackBusy(true);
+    setProblem(null);
+    try {
+      const saved = updateSettings(patch);
+      pending.current = saved;
+      await withTimeout(saved, BACK_LIMIT_MS);
+    } catch {
+      setProblem('Terugzetten lukte niet. Er is niets veranderd.');
+    } finally {
+      setBackBusy(false);
+    }
+  };
+  const today = todayISO();
+  const lines = showAnchorLines(settings);
+  // Onder elk getal één regel met bron en leeftijd, en een knop terug naar de vorige regel.
+  const note = (field: AnchorField) => {
+    if (!lines) return null;
+    const line = anchorLine(settings, field, today);
+    const back = backLabel(settings, field);
+    if (!line && !back) return null;
+    return (
+      <>
+        {line && <p className="st-hint" id={`hartslag-herkomst-${field}`}>{line}</p>}
+        {back && <TextButton tone="dim" size="xs" disabled={backBusy} onClick={() => void goBack(field)}>{back}</TextButton>}
+      </>
+    );
   };
   // De slagen op je horloge volgen de drempel: staat het sturen aan, dan draait er één ronde zodra
   // het blad sluit, niet bij elk getal dat je typt. Een opslag die nog loopt wacht de ronde af.
@@ -283,10 +326,14 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
         <SettingsFieldRow id="hartslag-drempel" title="Drempel" info={rowHelpKey('hartslag')}>
           <span style={{ width: 120 }}><NumberField tall unit="bpm" value={hr.lthr} placeholder="--" onChange={(v) => set('lthr', v)} /></span>
         </SettingsFieldRow>
+      </SettingsList>
+      {note('lthr')}
+      <SettingsList>
         <SettingsFieldRow id="hartslag-max" title="Maximaal">
           <span style={{ width: 120 }}><NumberField tall unit="bpm" value={hr.maxHr} placeholder="--" onChange={(v) => set('maxHr', v)} /></span>
         </SettingsFieldRow>
       </SettingsList>
+      {note('maxHr')}
       {problem && <p className="st-hint" role="alert" style={{ color: 'var(--color-warning)' }}>{problem}</p>}
       {zones.length > 0 ? (
         <>
@@ -306,6 +353,7 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
       )}
       {/* Spoor 9: hoe lang één meetpunt telt in je uitslag per zone (engine/hrTime.ts#resolveHrGapSec). */}
       <SettingsList>
+        <SettingsRow id="hartslag-herkomst" kind="toggle" title="Getallen en herkomst tonen" checked={lines} info={rowHelpKey('hartslag-herkomst')} onChange={(on) => void updateSettings({ anchorLines: on })} />
         <SettingsRow id="hartslag-gat" title="Gat in je hartslag" value={choiceShort('hartslagGat', resolveHrGapSec(settings))} info={rowHelpKey('hartslag-gat')} onClick={() => setGapPick(true)} />
       </SettingsList>
       {/* Te hard of rond je grens bij een rustige loop (engine/easyRunVerdict.ts, I-328). */}
