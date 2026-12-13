@@ -10,7 +10,8 @@ import { createIntervalsIcuAdapter, type FetchOptions, type IntervalsConnection 
 import { resolveSourceAnchors, restFromMornings, restPatch, sourceMaxPatch, type MorningRest } from '../engine/sourceAnchors';
 import { filterRecovery } from '../engine/watchUse';
 import { todayISO } from '../utils/dates';
-import { MetaRepo, RecoveryMetricsRepo, SettingsRepo } from './database';
+import { DEFAULT_SETTINGS, MetaRepo, RecoveryMetricsRepo, SettingsRepo } from './database';
+import type { AppSettings } from './databaseSettings';
 import { getConnection, getWatchState, isFetchDue, MIN_FETCH_INTERVAL_MINUTES } from './externalActivities';
 
 const KEY = 'sourceHeartAnchors';
@@ -77,53 +78,65 @@ export function syncSourceAnchors(options: SourceAnchorOptions = {}): Promise<So
   return running;
 }
 
+// Lezen, beslissen en schrijven in één transactie op de instellingen: de patch wordt gebouwd uit wat er op dat
+// moment staat, nooit uit een kopie van voor de netwerkaanroep. Typte je intussen zelf een getal, dan rekent de
+// ronde daarmee en blijft je regel in het verloop staan. `make` moet synchroon zijn. Een schrijfpoging die
+// mislukt verandert niets en geeft false.
+async function patchSettings(make: (settings: AppSettings) => Partial<AppSettings> | undefined): Promise<boolean> {
+  let changed = false;
+  try {
+    await MetaRepo.update<Partial<AppSettings>>('settings', (stored) => {
+      changed = false;
+      const patch = make({ ...DEFAULT_SETTINGS, ...stored });
+      if (!patch) return stored ?? {};
+      changed = true;
+      return { ...DEFAULT_SETTINGS, ...stored, ...patch };
+    });
+  } catch {
+    return false;
+  }
+  return changed;
+}
+
 async function run(options: SourceAnchorOptions): Promise<SourceAnchorResult> {
   const result: SourceAnchorResult = { changed: false, maxChanged: false };
   try {
     const now = options.now ?? new Date();
     const today = options.today ?? todayISO();
-    let settings = await SettingsRepo.get();
-    const mode = resolveSourceAnchors(settings);
-    if (mode === 'off') return result;
+    if (resolveSourceAnchors(await SettingsRepo.get()) === 'off') return result;
 
     // 1. Wat de bron zegt, hoogstens eens per kwartier.
     let stored = await getSourceAnchors();
-    let fresh = false;
+    let read: SourceHeartAnchors | undefined;
     const connection = options.connection === undefined ? await getConnection() : options.connection;
     const adapter = options.adapter ?? createIntervalsIcuAdapter(connection, { fetchImpl: options.fetchImpl });
     if (adapter.isConnected() && adapter.fetchHeartAnchors && (options.force || isFetchDue(stored?.triedAt, now, MIN_FETCH_INTERVAL_MINUTES))) {
       const at = now.toISOString();
       try {
-        const read = await adapter.fetchHeartAnchors();
-        if (read) {
-          stored = { source: read.source, lthr: read.lthr, maxHr: read.maxHr, readAt: at, triedAt: at };
-          fresh = true;
+        const got = await adapter.fetchHeartAnchors();
+        if (got) {
+          // Deze ronde echt gelezen; alleen daarop mag je maximum bewegen.
+          read = { source: got.source, lthr: got.lthr, maxHr: got.maxHr, readAt: at, triedAt: at };
+          // Een geslaagde lezing zonder getal (de bron heeft geen instelling voor hardlopen) wist het laatst bekende niet.
+          const old = stored?.source === got.source ? stored : undefined;
+          stored = { ...read, lthr: got.lthr ?? old?.lthr, maxHr: got.maxHr ?? old?.maxHr };
         }
       } catch {
         stored = { ...(stored ?? { source: adapter.id }), triedAt: at, failed: true };
       }
       await put(stored);
     } else if (!adapter.isConnected() && stored) {
-      stored = undefined;
       await put(undefined);
     }
-    if (mode !== 'auto') return result;
 
-    // 2. Je maximum: alleen op een waarde die deze ronde echt gelezen is.
-    if (fresh) {
-      const patch = sourceMaxPatch(settings, stored, today);
-      if (patch) {
-        settings = await SettingsRepo.set(patch);
-        result.changed = true;
-        result.maxChanged = true;
-      }
+    // 2. Je maximum: de keuze en de getallen worden in de schrijfstap zelf opnieuw gelezen.
+    if (read && (await patchSettings((s) => sourceMaxPatch(s, read, today)))) {
+      result.changed = true;
+      result.maxChanged = true;
     }
     // 3. Je rusthartslag uit je ochtenden.
-    const rest = restPatch(settings, await readMorningRest(today), today);
-    if (rest) {
-      await SettingsRepo.set(rest);
-      result.changed = true;
-    }
+    const rest = await readMorningRest(today);
+    if (await patchSettings((s) => restPatch(s, rest, today))) result.changed = true;
   } catch (err) {
     console.error('Source anchors round failed', err instanceof Error ? err.name : 'error');
   }

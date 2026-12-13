@@ -40,6 +40,7 @@ interface Settings {
   zoneAnswers?: ZoneAnswer[];
   sourceAnchors?: unknown;
   anchorNoticeSeen?: string;
+  sourceMaxApplied?: unknown;
 }
 
 // Absent of onbekend: het advies, zelf bijstellen.
@@ -83,7 +84,7 @@ function markLast(patch: AnchorPatch, mark: Partial<AnchorEntry>): AnchorPatch {
 }
 
 // Je maximum naar de bron. undefined als er niets verandert.
-export function sourceMaxPatch(settings: Settings, src: SourceHeartAnchors | undefined, today: string): AnchorPatch | undefined {
+export function sourceMaxPatch(settings: Settings, src: SourceHeartAnchors | undefined, today: string): (AnchorPatch & { sourceMaxApplied: Record<string, number> }) | undefined {
   if (resolveSourceAnchors(settings) !== 'auto' || !src || src.failed || src.maxHr === undefined) return undefined;
   const hr = settings.heartRate ?? {};
   const now = hr.maxHr;
@@ -97,10 +98,21 @@ export function sourceMaxPatch(settings: Settings, src: SourceHeartAnchors | und
   if (currentAnchor(settings, 'maxHr')?.source === 'labtest') return undefined;
   const source = anchorSourceOf(src.source);
   // Dezelfde waarde van dezelfde bron komt maar één keer: zette je hem terug of typte je er iets overheen, dan blijft dat.
-  const before = (settings.heartRateHistory ?? []).some((e) => e.field === 'maxHr' && e.source === source && e.value === value && e.auto);
+  // Het geheugen daarvoor is een eigen vast veld (`sourceMaxApplied`, de laatste doorgevoerde waarde per bron): het
+  // verloop wordt op 100 regels afgesneden en mag dus niet het enige geheugen zijn.
+  const applied = readApplied(settings.sourceMaxApplied);
+  const before = applied[source] === value || (settings.heartRateHistory ?? []).some((e) => e.field === 'maxHr' && e.source === source && e.value === value && e.auto);
   if (before) return undefined;
   const patch = typeAnchor(settings, 'maxHr', value, today, source, dayOf(src.readAt) ?? today);
-  return patch ? markLast(patch, { auto: true }) : undefined;
+  return patch ? { ...markLast(patch, { auto: true }), sourceMaxApplied: { ...applied, [source]: value } } : undefined;
+}
+
+// De laatste waarde die per bron is doorgevoerd; al wat geen getal is valt weg.
+export function readApplied(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) if (typeof v === 'number' && Number.isFinite(v)) out[k] = Math.round(v);
+  return out;
 }
 
 export interface AnchorNotice {

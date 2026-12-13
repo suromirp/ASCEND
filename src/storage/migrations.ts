@@ -75,7 +75,7 @@ export { migrateLegAnswers, migrateLegFactorLog, MAX_LEG_ANSWERS, MAX_LEG_FACTOR
 // migrateHeartRateValues toetst de getallen in `heartRate` op de grenzen van engine/inputLimits.ts en laat wat niet past
 // vallen. Nooit een fout.
 // I-424 stap 2 (2026-12-13): het verloop kent ook `restingHr` en de bron `ochtenden`, een regel kan `auto` en `against`
-// dragen, en de instellingen `sourceAnchors` en `anchorNoticeSeen` kwamen erbij. Alles optioneel en additief, het
+// dragen, en de instellingen `sourceAnchors`, `anchorNoticeSeen` en `sourceMaxApplied` kwamen erbij. Alles optioneel en additief, het
 // schemanummer blijft; een onbekende waarde valt weg bij het inlezen (storage/backupClean.ts).
 
 // Schema 7 (Doel afsluiten, 2026-12-03, docs/ontwerp/Doel afsluiten 2026-12-03.md): TrainingGoal.closing, de uitslag,

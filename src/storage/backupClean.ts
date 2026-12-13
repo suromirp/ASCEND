@@ -18,6 +18,7 @@ import { cleanEveningTime } from '../engine/eveningBefore';
 import { BREAKIN_KM_OPTIONS } from '../engine/bootBreakIn';
 import { cleanNavigationSettings, migrateCardsAboveMission, migrateDirection, migrateWaveSettings, migrateStartChoices, migrateCalmStart, migrateSessionCap, migrateSportHandling, migrateSportCounting, migrateKindAmount, migrateCustomSports, migrateExternalOneRm, migrateInfluences, migrateLeavePeriods, migrateLegEaseDays, migrateTestJudgments, migrateZoneAnswers, migrateStrapWorn, migrateShortTestSeries, migrateFirstSheet, migrateWeeklyHealthCheck, migrateNightJudgments, migrateSweatEntries, migrateSweatPre, migrateSportRestOffers, migrateSportRestKeep, migrateWeightEntries, readWeekShape, migrateDataSettings, migrateAutoBackupSettings, migrateHolidaySettings, migrateLegAnswers, migrateLegFactorLog, migrateLongerForDrive, migrateOldRunsMonths, migrateHeartRateHistory, migrateHeartRateValues } from './migrations';
 import { normalizeJourneyState } from '../engine/journey';
+import { readApplied } from '../engine/sourceAnchors';
 import { normalizePackList } from '../engine/packList';
 import { validCatchUp } from '../engine/catchUp';
 import { validForgeAdd, validMergedInto } from '../engine/sessionMerge';
@@ -173,6 +174,14 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
   if ('sourceAnchors' in s && s.sourceAnchors !== 'auto' && s.sourceAnchors !== 'show' && s.sourceAnchors !== 'off') {
     delete s.sourceAnchors;
     skipped.n++;
+  }
+  if ('sourceMaxApplied' in s) {
+    const raw = s.sourceMaxApplied;
+    const ok = !!raw && typeof raw === 'object' && !Array.isArray(raw);
+    const kept = readApplied(raw);
+    if (!ok || Object.keys(kept).length === 0) delete s.sourceMaxApplied;
+    else s.sourceMaxApplied = kept;
+    if (!ok || Object.keys(kept).length !== Object.keys(raw as object).length) skipped.n++;
   }
   if ('anchorNoticeSeen' in s && typeof s.anchorNoticeSeen !== 'string') {
     delete s.anchorNoticeSeen;

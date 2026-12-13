@@ -544,6 +544,9 @@ export interface AppSettings {
   // additive; read defensively. `anchorNoticeSeen`: de melding over een bijgesteld maximum die je al zag of terugzette.
   sourceAnchors?: 'auto' | 'show' | 'off';
   anchorNoticeSeen?: string;
+  // De laatste waarde van je maximum die per bron is doorgevoerd (engine/sourceAnchors.ts#sourceMaxPatch): dezelfde
+  // bronwaarde komt niet opnieuw, ook als het verloop zijn regel kwijt is. Optional and additive.
+  sourceMaxApplied?: Record<string, number>;
   // "Drempel uit je test" (engine/thresholdEstimate.ts): 'careful' (advice, absent = careful) neemt
   // 98 procent van je hartslag over de laatste 20 minuten, 'friel' 100 procent. Optional and additive.
   lthrFactor?: 'careful' | 'friel';

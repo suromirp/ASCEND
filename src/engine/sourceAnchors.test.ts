@@ -41,6 +41,7 @@ describe('je maximum stelt zich bij naar de bron', () => {
     expect(sourceMaxPatch(base, src(185), TODAY)).toBeUndefined();
     const patch = sourceMaxPatch(base, src(193), TODAY)!;
     expect(patch.heartRate).toEqual({ lthr: 170, maxHr: 193 });
+    expect(patch.sourceMaxApplied).toEqual({ 'intervals.icu': 193 });
     // Het getal dat er stond krijgt eerst een regel, zodat één tik terug het teruggeeft.
     expect(patch.heartRateHistory).toEqual([
       { field: 'maxHr', value: 190, source: 'zelf', changedOn: TODAY, baseline: true },
@@ -74,6 +75,17 @@ describe('je maximum stelt zich bij naar de bron', () => {
     expect(back.heartRate.maxHr).toBe(190);
     expect(sourceMaxPatch(back, src(193), '2026-12-14')).toBeUndefined();
     expect(sourceMaxPatch(back, src(196), '2026-12-14')!.heartRate.maxHr).toBe(196);
+  });
+
+  it('onthoudt de doorgevoerde bronwaarde in een eigen veld, ook als het verloop zijn regel kwijt is', () => {
+    const applied = sourceMaxPatch(base, src(193), TODAY)!;
+    expect(applied.sourceMaxApplied).toEqual({ 'intervals.icu': 193 });
+    const back = backAnchor(applied, 'maxHr', TODAY)!;
+    // Het verloop is afgesneden: de auto-regel en de regel terug zijn weg, alleen het vaste veld is er nog.
+    const cut = { heartRate: back.heartRate, heartRateHistory: [], sourceMaxApplied: applied.sourceMaxApplied };
+    expect(sourceMaxPatch(cut, src(193), '2026-12-20')).toBeUndefined();
+    expect(sourceMaxPatch({ ...cut, sourceMaxApplied: undefined }, src(193), '2026-12-20')).toBeDefined();
+    expect(sourceMaxPatch(cut, src(196), '2026-12-20')!.sourceMaxApplied).toEqual({ 'intervals.icu': 196 });
   });
 
   it('komt ook niet terug als je er zelf een lager getal overheen typt', () => {

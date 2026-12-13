@@ -4,6 +4,7 @@ import { cleanSettings } from './backupClean';
 import { migrateHeartRateHistory } from './migrations';
 import { saveConnection } from './externalActivities';
 import { cleanSourceAnchors, getSourceAnchors, syncSourceAnchors } from './sourceAnchors';
+import { typeAnchor } from '../engine/heartAnchors';
 import { addDays, todayISO } from '../utils/dates';
 
 // Nagemaakte gegevens en een nagemaakte fetch: geen echte sleutel, geen echt getal.
@@ -67,6 +68,50 @@ describe('de ronde voor de getallen van je bronnen (I-424 stap 2)', () => {
     expect((await syncSourceAnchors()).changed).toBe(false);
   });
 
+  it('wat je typt terwijl de bron nog antwoordt blijft staan, met je regel in het verloop', async () => {
+    await link();
+    await SettingsRepo.set({ heartRate: { lthr: 170, maxHr: 190 } });
+    // Het venster: de gebruiker schrijft tussen het lezen van de bron en het schrijven van de ronde.
+    const fetchImpl = vi.fn(async () => {
+      const now = await SettingsRepo.get();
+      await SettingsRepo.set(typeAnchor(now, 'lthr', 168, todayISO(), 'labtest', todayISO())!);
+      return new Response(JSON.stringify([{ types: ['Run'], lthr: 150, max_hr: 194 }]), { status: 200 });
+    });
+    expect((await syncSourceAnchors({ fetchImpl: asFetch(fetchImpl) })).maxChanged).toBe(true);
+    const settings = await SettingsRepo.get();
+    expect(settings.heartRate).toEqual({ lthr: 168, maxHr: 194 });
+    const history = settings.heartRateHistory ?? [];
+    expect(history.some((e) => e.field === 'lthr' && e.value === 168 && e.source === 'labtest')).toBe(true);
+    expect(history.at(-1)).toMatchObject({ field: 'maxHr', value: 194, auto: true });
+  });
+
+  it('een maximum dat je in dat venster zelf als labwaarde zet wordt niet overschreven', async () => {
+    await link();
+    await SettingsRepo.set({ heartRate: { lthr: 170, maxHr: 190 } });
+    const fetchImpl = vi.fn(async () => {
+      await SettingsRepo.set(typeAnchor(await SettingsRepo.get(), 'maxHr', 188, todayISO(), 'labtest', todayISO())!);
+      return new Response(JSON.stringify([{ types: ['Run'], max_hr: 194 }]), { status: 200 });
+    });
+    expect(await syncSourceAnchors({ fetchImpl: asFetch(fetchImpl) })).toEqual({ changed: false, maxChanged: false });
+    const settings = await SettingsRepo.get();
+    expect(settings.heartRate?.maxHr).toBe(188);
+    expect(settings.heartRateHistory?.at(-1)).toMatchObject({ value: 188, source: 'labtest' });
+  });
+
+  it('een geslaagde lezing zonder getal wist het laatst bekende getal niet en verandert niets', async () => {
+    await link();
+    await SettingsRepo.set({ heartRate: { lthr: 170, maxHr: 190 }, sourceAnchors: 'show' });
+    await syncSourceAnchors({ fetchImpl: asFetch(sportSettings(172, 194)) });
+    const empty = vi.fn(async () => new Response(JSON.stringify([{ types: ['Ride'], lthr: 160, max_hr: 180 }]), { status: 200 }));
+    await SettingsRepo.set({ sourceAnchors: 'auto' });
+    expect(await syncSourceAnchors({ fetchImpl: asFetch(empty), force: true })).toEqual({ changed: false, maxChanged: false });
+    const kept = await getSourceAnchors();
+    expect(kept).toMatchObject({ source: 'intervals.icu', lthr: 172, maxHr: 194 });
+    expect(kept?.failed).toBeUndefined();
+    // Het oude getal van de bron is deze ronde niet gelezen: je maximum beweegt er niet op.
+    expect((await SettingsRepo.get()).heartRate?.maxHr).toBe(190);
+  });
+
   it('wat op het toestel staat wordt opgeschoond bij het lezen', () => {
     expect(cleanSourceAnchors({ source: 'intervals.icu', maxHr: 191.4, lthr: 'x', failed: 1 })).toEqual({ source: 'intervals.icu', maxHr: 191, lthr: undefined, readAt: undefined, triedAt: undefined });
     expect(cleanSourceAnchors({ maxHr: 191 })).toBeUndefined();
@@ -88,8 +133,11 @@ describe('de nieuwe velden in een back-up', () => {
 
   it('een onbekende keuze valt weg en telt; een oude back-up zonder deze velden blijft zoals hij was', () => {
     const skipped = { n: 0 };
-    expect(cleanSettings({ sourceAnchors: 'altijd', anchorNoticeSeen: 12 }, skipped)).toEqual({});
-    expect(skipped.n).toBe(2);
+    expect(cleanSettings({ sourceAnchors: 'altijd', anchorNoticeSeen: 12, sourceMaxApplied: 'x' }, skipped)).toEqual({});
+    expect(skipped.n).toBe(3);
+    const part = { n: 0 };
+    expect(cleanSettings({ sourceMaxApplied: { 'intervals.icu': 193, horloge: 'hoog' } }, part)).toEqual({ sourceMaxApplied: { 'intervals.icu': 193 } });
+    expect(part.n).toBe(1);
     const fine = { n: 0 };
     expect(cleanSettings({ sourceAnchors: 'show', anchorNoticeSeen: 'maxHr:intervals.icu:193:2026-12-13' }, fine)).toEqual({ sourceAnchors: 'show', anchorNoticeSeen: 'maxHr:intervals.icu:193:2026-12-13' });
     expect(cleanSettings({ heartRate: { lthr: 170, maxHr: 190, restingHr: 50 } }, fine)).toEqual({ heartRate: { lthr: 170, maxHr: 190, restingHr: 50 } });
