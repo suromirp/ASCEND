@@ -3903,6 +3903,14 @@
    "kern": "Of een koers dagen op het horloge blijft staan en aan een workout kan hangen; uit handleidingen, niet op een toestel geprobeerd.",
    "stand": "achtergrond"
   },
+  "docs/onderzoek/Hartslagankers en hoe ze automatisch kloppen.md": {
+   "onderwerpen": [
+    "lopen-en-tests",
+    "koppelingen-en-data"
+   ],
+   "kern": "Waar drempelhartslag, maximum, rusthartslag, tempo's en de 5 km-tijd in de code vandaan komen (bron, schrijver, grenzen, met bestand en regel), wat er per getal aan hangt en hoe gevoelig, wat van I-326 en I-334 nog wacht, wat Garmin doet bij een bijgesteld maximum, en een voorstel in zeven stappen dat begint met herkomst en verloop per getal.",
+   "stand": "achtergrond"
+  },
   "docs/onderzoek/Hoogtemeters met precisie.md": {
    "onderwerpen": [
     "lopen-en-tests",
