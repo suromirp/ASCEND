@@ -110,7 +110,7 @@ export function CoachCard() {
         {plain && (
           <SecondaryButton disabled={busy} onClick={() => { setBusy(true); void respondToAdvice(first, 'accepted').finally(() => setBusy(false)); }}>Begrepen</SecondaryButton>
         )}
-        <SecondaryButton onClick={() => setOpen(true)}>{plain ? 'Uitleg' : 'Bekijk'}</SecondaryButton>
+        <SecondaryButton onClick={() => setOpen(true)}>{plain ? 'Uitleg' : 'Bekijk voorstel'}</SecondaryButton>
       </div>
       {open && (
         <TodaySheet eyebrow={advice.length === 1 ? 'Advies' : `${advice.length} adviezen`} onClose={() => setOpen(false)}>
@@ -158,7 +158,7 @@ export function AdviceItem({ advice, compact = false, primary = false }: { advic
           <SecondaryButton onClick={() => void respond('declined')} disabled={busy || horizon.busy} className={primary && !ownProposal ? 'min-h-[52px]' : ''}>Liever niet</SecondaryButton>
           {primary && !ownProposal
             ? <PrimaryButton onClick={() => void respond('accepted')} disabled={busy || horizon.busy} fullWidth={false}>Akkoord</PrimaryButton>
-            : <SecondaryButton onClick={() => void respond('accepted')} disabled={busy || horizon.busy}>{ownProposal ? 'Bekijk' : 'Akkoord'}</SecondaryButton>}
+            : <SecondaryButton onClick={() => void respond('accepted')} disabled={busy || horizon.busy}>{ownProposal ? 'Bekijk voorstel' : 'Akkoord'}</SecondaryButton>}
         </>
       ) : (
         <SecondaryButton onClick={() => void respond('accepted')} disabled={busy}>Begrepen</SecondaryButton>

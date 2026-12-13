@@ -187,7 +187,7 @@ function FirstAdviceSheet({ advice, onNotNow, onFailed, onDone }: { advice: Advi
                 ) : (
                   <div className="flex flex-col gap-3">
                     <PrimaryButton onClick={() => void agree()} disabled={busy}>{busy ? 'Bezig…' : 'Akkoord'}</PrimaryButton>
-                    <SecondaryButton onClick={() => void view()} disabled={busy}>Bekijk</SecondaryButton>
+                    <SecondaryButton onClick={() => void view()} disabled={busy}>Bekijk voorstel</SecondaryButton>
                     <TextButton tone="dim" onClick={requestClose} disabled={busy} className="min-h-[44px] self-center">Niet nu</TextButton>
                   </div>
                 )}
