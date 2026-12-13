@@ -73,12 +73,11 @@ export const CALM_GOAL_SWAP_THRESHOLD_PCT = 0;
 
 // Recovery days are never a candidate — injury-prevention/adherence value
 // the goal-demand pipeline structurally can't see and never should
-// override, unlike goal relevance itself. Hiking sessions used to be
-// hard-protected here too ("core to ASCEND's own mountain adventure
-// identity"), but production feedback pushed back on that: a hiking
-// session that genuinely serves an active goal (e.g. GR5) already ranks
-// high via resolveSessionContributions/Goal Focus and so is protected in
-// practice anyway.
+// override, unlike goal relevance itself. The long run and the hike of the
+// week (role `long`) are never a candidate either, on any day: the anchor of
+// the week is not given up for a strength session, with or without a goal
+// (I-360, docs/beslissingen/2026-12-13-ruil-haalt-lange-duurloop-niet-weg.md).
+// Other hiking sessions still rank by their own goal relevance.
 const SWAP_PROTECTED_TYPES = new Set(['recovery'] as const);
 
 function buildReconciliationTarget(strategy: StrengthProgramStrategy, source: string): ReconciliationTarget {

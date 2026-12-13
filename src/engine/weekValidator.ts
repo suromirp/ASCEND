@@ -17,7 +17,7 @@ import type { LeavePeriod } from '../models/leave';
 import type { DailyTimeBudget, TrainingStrategyProfile, Weekday } from '../models/goalEngineConfig';
 import { addDays, daysBetween, isoWeekday, mondayOfWeek, weekdayOf, weekdayShortNL } from '../utils/dates';
 import { isSportLogSession, sportDayTemplate, sportLogDays } from './sportDays';
-import { conflictsOnTestDay, findHeavyConflicts, freshnessAt, isHardRun, isHeavyBeforeTest, isIntentionalBackToBack, isLegHeavyTemplate, isTestOnly, isWeekendBlockOn, isWeekendBlockPair, sharedHeavyAxes, testRestHours, tooCloseBeforeTest } from './scheduler';
+import { conflictsOnTestDay, findHeavyConflicts, freshnessAt, isHardRun, isHeavyBeforeTest, isIntentionalBackToBack, isLegHeavyTemplate, isLooseLogSession, isTestOnly, isWeekendBlockOn, isWeekendBlockPair, sharedHeavyAxes, testRestHours, tooCloseBeforeTest } from './scheduler';
 import { patternSlotOf } from './programLayout';
 import { FATIGUE_THRESHOLDS } from './legFatigue';
 import { leaveDays, lightDays } from './leave';
@@ -422,7 +422,8 @@ export function validateWeeks(rawInput: CheckInput, onlyWeeks?: Set<string>): Fi
       // niet van een willekeurig id afhangt (anders was Akkoord op een afsluiting soms stale).
       // Alleen overslaan als het paar vanaf de andere kant gemeld wordt: dat kan alleen als die nog open is. Een gelogde
       // Benen A op dezelfde dag als een lange duurloop bleef anders onzichtbaar (I-353).
-      if (open(c) && (c.scheduledDate > s.scheduledDate || (c.scheduledDate === s.scheduledDate && sameDayFirst(c, s, byId)))) continue;
+      // De pseudo-rij van een losse log staat in geen lijst en wordt dus nooit van de andere kant gemeld (I-400).
+      if (!isLooseLogSession(c.id) && open(c) && (c.scheduledDate > s.scheduledDate || (c.scheduledDate === s.scheduledDate && sameDayFirst(c, s, byId)))) continue;
       if (leave.inTrek(s) && leave.inTrek(c)) continue; // the days of one trek follow each other on purpose
       // Soft rest after a tocht: the short version of a heavy leg day may stand 48 hours after a walking day of the tocht.
       if (input.trekRest !== 'strict' && leave.inTrek(c) && c.scheduledDate < s.scheduledDate && daysBetween(c.scheduledDate, s.scheduledDate) >= 2 && t.type === 'strength' && isLegHeavyTemplate(t) && !!t.durationVariants.short && s.plannedMinutes === t.durationVariants.short) continue;

@@ -37,7 +37,7 @@ function block(withBusy: boolean) {
   const ctx = wizardContext({
     model: undefined,
     runs: runDaysOfWeek({ planned: thisWeek, templates, today: TODAY }),
-    ...(withBusy ? { busyDays: busyDaysOfWeek({ planned: thisWeek, templates, today: TODAY, dailyTimeBudget: availability.dailyTimeBudget }) } : {}),
+    ...(withBusy ? { busyDays: busyDaysOfWeek({ planned: [...thisWeek, ...laterWeek], templates, today: TODAY, dailyTimeBudget: availability.dailyTimeBudget }) } : {}),
     today: TODAY,
   });
   const preview = draftPreview(DRAFT, ctx);
@@ -56,6 +56,13 @@ describe('Full body C komt in de planning (I-362)', () => {
     // Met een dagbudget mag de planner er wel iets bij zetten, dus dan is die dag niet bezet.
     expect(busyDaysOfWeek({ planned: thisWeek, templates, today: TODAY, dailyTimeBudget: { thu: { preferredMinutes: 90, softFlexMinutes: 15 } } })).toEqual([0, 6]);
     expect(busyDaysOfWeek({ planned: thisWeek, templates, today: TODAY, dailyTimeBudget: { thu: { preferredMinutes: 90, softFlexMinutes: 15 } }, sameDayPairingPreference: 'never' })).toEqual([0, 3, 6]);
+  });
+
+  // I-379: het blok begint in week +2; die week kan er anders uitzien dan de week van vandaag.
+  it('de bezette dagen komen uit de eerste voorspelde week, de week van vandaag alleen als die nog leeg is', () => {
+    const other = [row('x1', 'tpl_easy_run', '2026-12-22', '2026-12-21'), row('x2', 'tpl_long_run', '2026-12-26', '2026-12-21')];
+    expect(busyDaysOfWeek({ planned: [...thisWeek, ...other], templates, today: TODAY })).toEqual([1, 5]);
+    expect(busyDaysOfWeek({ planned: thisWeek, templates, today: TODAY })).toEqual([0, 3, 6]);
   });
 
   it('alle drie trainingen van het blok staan in de week, op een vrije dag en 48 uur uit elkaar', () => {

@@ -396,7 +396,7 @@ describe('computeStrengthPlacementPlan — goal-relevance-ranked swap fallback',
     ];
   }
 
-  it('swaps out a hiking session with no active-goal link, just like any other zero-relevance candidate', () => {
+  it('never swaps out a hiking session either, even without an active-goal link (I-360)', () => {
     const proposal = computeStrengthPlacementPlan(
       strategy({ sessionTemplateIds: ['tpl_lower_a'], sessionsPerWeek: 1 }),
       packedWeekWithLoneHikingCandidate(),
@@ -405,10 +405,9 @@ describe('computeStrengthPlacementPlan — goal-relevance-ranked swap fallback',
       ASOF,
       [],
     );
-    const removed = proposal.changes.find((c) => c.action === 'remove');
-    const added = proposal.changes.find((c) => c.action === 'add');
-    expect(removed?.plannedSessionId).toBe('h1');
-    expect(added?.newSessionDraft?.templateId).toBe('tpl_lower_a');
+    expect(proposal.changes.find((c) => c.action === 'remove')).toBeUndefined();
+    expect(proposal.changes.find((c) => c.action === 'add')).toBeUndefined();
+    expect(proposal.consequences).toMatch(/geen dag voor nog een krachttraining/);
   });
 
   it('still never swaps out a hiking session that genuinely serves an active goal — protected by its own relevance, not its type', () => {
@@ -425,18 +424,11 @@ describe('computeStrengthPlacementPlan — goal-relevance-ranked swap fallback',
     expect(proposal.consequences).toMatch(/geen dag voor nog een krachttraining/);
   });
 
-  it('never swaps out the one candidate with meaningful goal relevance when a lower-relevance candidate is available instead', () => {
-    // A single active running goal — Easy Run genuinely serves it, so its
-    // relevance is 100% (the only goal always gets the full share). The
-    // week's long-run fillers don't serve a running goal at all (0%
-    // relevance) and remain fully legitimate, lower-relevance swap
-    // candidates — ranked ascending, the swap must give one of THOSE up,
-    // never the 100%-relevant Easy Run. (Previously this fixture also
-    // happened to pass with NO swap at all, but only because the old
-    // hard leg-heavy rule accidentally blocked every long-run candidate
-    // too — not because the algorithm was protecting Easy Run on purpose.)
+  it('never swaps out the long run or hike of the week, and says so honestly when no day is left (I-360)', () => {
+    // A single active running goal: Easy Run serves it (100%), the long runs serve nothing (0%). Without a goal the
+    // long run used to rank first as the one to give up. It is the anchor of the week and is never a candidate,
+    // on any day. The recovery days are protected, Easy Run is relevant: no swap, and the proposal says there is no day.
     const overviews = [goalOverview({ goalId: 'g1', discipline: 'running', normalizedPct: 100 })];
-    // Twee lange duurlopen met dagen ertussen: een ruil voor Benen A kan dan binnen de 48 uur (I-354).
     const week = [
       session('herstel1', 'tpl_herstel_stub', '2026-09-21', FORECAST_MONDAY),
       session('easy', 'tpl_easy_run', '2026-09-22', FORECAST_MONDAY),
@@ -454,10 +446,8 @@ describe('computeStrengthPlacementPlan — goal-relevance-ranked swap fallback',
       ASOF,
       overviews,
     );
-    const removed = proposal.changes.find((c) => c.action === 'remove');
-    expect(removed).toBeDefined();
-    expect(removed?.plannedSessionId).not.toBe('easy');
-    expect(proposal.changes.find((c) => c.action === 'add')).toBeDefined();
+    expect(proposal.changes.filter((c) => c.action === 'remove')).toEqual([]);
+    expect(proposal.consequences).toMatch(/geen dag voor nog een krachttraining/);
   });
 
   it('allows swapping a modestly-relevant candidate once another active goal is under real pressure', () => {
