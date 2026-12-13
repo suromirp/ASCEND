@@ -74,7 +74,7 @@ export interface AnchorPatch {
 export function trimAnchors(list: readonly AnchorEntry[]): AnchorEntry[] {
   const kept = list.slice(-MAX_ANCHOR_ENTRIES);
   const depth: Record<string, number> = {};
-  const out = kept.map((e) => {
+  const out: AnchorEntry[] = kept.map((e): AnchorEntry => {
     if (!e.back) {
       depth[e.field] = (depth[e.field] ?? 0) + 1;
       return e;
