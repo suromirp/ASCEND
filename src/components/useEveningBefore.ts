@@ -13,6 +13,7 @@ import { judgmentOptions, pacesFromLogs } from '../engine/testJudgment';
 import { fuelOn } from '../engine/fuelOnTheGo';
 import { loadBodyKg } from '../engine/weightTrend';
 import { useTrainingPlaces } from './useTrainingPlaces';
+import { useAscentAsks } from './useAscentAsks';
 import { usePlaceWeather } from './usePlaceWeather';
 import { showPlaceWeather } from '../engine/overviewSettings';
 import { eveningPlaceTarget, type StartPlaceChoices } from '../engine/startPlaceChoice';
@@ -82,6 +83,7 @@ export function useEveningInput(now: Date, placeOn = true): EveningInput {
   const trainingPlaces = useTrainingPlaces();
   const easyPace = useMemo(() => pacesFromLogs(sessionLogs, judgmentOptions(settings, templates)).paces?.easy, [sessionLogs, settings, templates]);
   const placeWeather = useEveningPlaceWeather(now, placeOn && resolveEveningBefore(settings).on);
+  const asks = useAscentAsks();
   return {
     placeWeather,
     now,
@@ -105,6 +107,7 @@ export function useEveningInput(now: Date, placeOn = true): EveningInput {
     easyPace,
     bodyKg: loadBodyKg(settings),
     runOver: settings.routeRunOver,
+    ...(asks && settings.routeAscentAsk !== false ? { ascentAsks: asks } : {}),
     fuelOn: fuelOn(settings),
     trainingPlaces,
   };

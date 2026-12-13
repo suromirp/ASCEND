@@ -32,6 +32,7 @@ import { progressionTarget } from './programLayout';
 import { templateSport } from './sports';
 import { sweatRateAt } from './sweat';
 import { litersText } from './stageWater';
+import { loweredAscentFor, type AscentAsks } from './ascentAsk';
 import { routeTarget, targetText, walkShortText } from './routeTarget';
 import { routeShownFor } from './trainingPlace';
 import { PLACE_WEATHER_FROM_HOME, placeWeatherFailed, placeWeatherLine } from './placeWeather';
@@ -122,6 +123,8 @@ export interface EveningInput {
   bodyKg?: number;
   // Instelling Lus mag langer zijn (ongelezen); afwezig is het advies.
   runOver?: unknown;
+  // De gekozen verlagingen van de hoogtemeters (storage/ascentAsk.ts); afwezig: geen.
+  ascentAsks?: AscentAsks;
   // Instelling Eten onderweg (engine/fuelOnTheGo.ts). Afwezig is hier uit; de hook geeft de instelling door.
   fuelOn?: boolean;
   // Het weer van de plek die je in de Briefing voor een training van morgen koos (engine/startPlaceChoice.ts):
@@ -258,7 +261,8 @@ function trainingPrep(input: EveningInput, session: PlannedSession, template: Se
   // 8. De route, als Route voorstellen aan staat: de lus staat in de Briefing van morgen (spoor 5). De kaart
   // krijgt geen knop (besluit 2026-11-11-briefing.md); de rij Morgen in Je dag opent het blad met Briefing.
   if (input.routeOn && routeShownFor(template, input.trainingPlaces?.[session.id])) {
-    const target = routeTarget({ template, date, program: input.program, logs: input.logs, testPace: input.easyPace, bodyKg: input.bodyKg, runOver: input.runOver });
+    const lowered = loweredAscentFor(input.ascentAsks, session.id, date, toISODate(input.now));
+    const target = routeTarget({ template, date, program: input.program, logs: input.logs, testPace: input.easyPace, bodyKg: input.bodyKg, runOver: input.runOver, ...(lowered !== undefined ? { loweredAscentM: lowered } : {}) });
     // Een wandeling zoals in de Briefing: "3 uur, ongeveer 8 km"; de rugzak staat al in een eigen regel.
     lines.push(`Route ${walkShortText(target) ?? targetText(target)}: je lus staat in de Briefing.`);
   }

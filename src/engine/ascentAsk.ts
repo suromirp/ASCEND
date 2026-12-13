@@ -70,6 +70,11 @@ export function withAsk(map: AscentAsks, sessionId: string, ask: AscentAsk | und
 // De vraag van een geplande training, na Akkoord: het verlaagde getal, anders niets (de training zelf).
 export const loweredAscent = (ask: AscentAsk | undefined): number | undefined => ask?.lowered?.to;
 
+// Het verlaagde getal van een geplande training op een dag, voor wie de vraag leest zonder het blad Route
+// (Briefing, hartkaart, De avond ervoor): één helper, dezelfde regels als askFor.
+export const loweredAscentFor = (map: AscentAsks | undefined, sessionId: string | undefined, date: string, today: string): number | undefined =>
+  map ? loweredAscent(askFor(map, sessionId, date, today)) : undefined;
+
 const round10 = (v: number) => Math.round(v / 10) * 10;
 const hm = (v: number) => `${formatNumberNL(round10(v), 0)} m`;
 

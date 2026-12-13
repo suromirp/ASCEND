@@ -37,7 +37,8 @@ import type { NearbyAsk } from './NearbyPlaces';
 import { placeLabel, placeToSave, savedAt, type FoundPlace } from '../engine/placeSearch';
 import { readPlaceStore, savePlace } from '../storage/places';
 import { readStartPlaceChoices, saveStartPlaceChoice } from '../storage/startPlaceChoice';
-import { peekAscentAsks, readAscentAsks, saveAscentAsk, subscribeAscentAsks } from '../storage/ascentAsk';
+import { saveAscentAsk } from '../storage/ascentAsk';
+import { useAscentAsks } from './useAscentAsks';
 import { ascentAsk, askFor, loweredAscent, type AscentAskView } from '../engine/ascentAsk';
 import { choiceFor, restoredStart } from '../engine/startPlaceChoice';
 import type { Place } from '../models/place';
@@ -260,16 +261,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   // Een wandeltraining rekent met je lichaamsgewicht voor de rugzak op je eigen klimtempo (engine/hikeTarget.ts).
   // Eén keer per training, logs of instellingen: het klimtempo en de testtempo's lopen alle logs door.
   // De keuze Minder hoogtemeters van deze geplande training (storage/ascentAsk.ts), gelezen en gevolgd.
-  const [asks, setAsks] = useState(() => peekAscentAsks());
-  useEffect(() => {
-    let alive = true;
-    void withTimeout(readAscentAsks(), CONSENT_LIMIT_MS).then((m) => alive && setAsks(m), () => undefined);
-    const stop = subscribeAscentAsks(() => setAsks(peekAscentAsks()));
-    return () => {
-      alive = false;
-      stop();
-    };
-  }, []);
+  const asks = useAscentAsks();
   const askOn = settings.routeAscentAsk !== false;
   const ascentChoice = askOn && !walk ? askFor(asks ?? {}, sessionId, date, todayISO()) : undefined;
   const lowered = loweredAscent(ascentChoice);
