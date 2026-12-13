@@ -437,12 +437,12 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
   },
   'forge-sets-per-training': {
     title: 'Sets per training',
-    lead: 'Zoveel harde sets passen in een training van een uur. Daarmee rekent Forge hoeveel nadruk je week aankan.',
+    lead: 'Zoveel sets zet een nieuw krachtblok hoogstens klaar in een training van een uur, geteld zoals je ze doet: een set is een set, ook als hij twee spieren raakt.',
     points: [
-      { head: '16', text: 'het advies: wat met gewone pauzes in een uur past.' },
+      { head: '16', text: 'het advies: wat met gewone pauzes in een uur past. Op 16 krijg je dus trainingen van 16 sets in een uur.' },
       { head: 'Andere duur', text: '45 en 75 minuten tellen naar verhouding.' },
-      { head: 'Niet opvullen', text: 'blijft er ruimte over, dan vult Forge die niet op.' },
-      { head: 'Rusttijd en duur', text: 'dit volgt ook uit je rusttijd en de duur van je training. Pas het aan als de week te vol of te leeg voelt.' },
+      { head: 'Niet opvullen', text: 'blijft er ruimte over, dan vult Forge die niet op. Past het weekdoel niet, dan zegt het voorbeeld dat meer niet past.' },
+      { head: 'Minuten en duur', text: 'de minuten die je kiest zijn een plafond. De duur van de training is wat het plan kost, een schatting. Alleen nieuwe blokken rekenen zo; een blok dat loopt blijft zoals het is.' },
     ],
   },
   'forge-benen-sparen': {

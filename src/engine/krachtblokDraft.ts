@@ -166,6 +166,9 @@ export const isGeneratedTemplateId = (id: string): boolean => id.startsWith(ID_P
 // stil over bij inkorten (weekValidator.ts, raceBlock.ts lezen `durationVariants.short`).
 export const shortMinutesOf = (full: number): number => Math.max(15, Math.round((full * 0.75) / 5) * 5);
 export const GENERATED_MINIMUM_MINUTES = 20;
+// De duur van een gemaakte training is een uitkomst (I-418): wat de regel plant (8 minuten opwarmen, 3 per samengestelde
+// set en 2 per isolatieset), naar boven op 5 minuten, en nooit meer dan de minuten die je koos. Die minuten zijn het plafond.
+export const estimatedMinutesOf = (planned: number, ceiling: number): number => (planned > 0 ? Math.min(ceiling, Math.ceil(planned / 5) * 5) : ceiling);
 
 // De trainingen uit het voorbeeld, in de volgorde van de week. Bij "houden" geen.
 export function draftTemplates(args: { draft: KrachtblokDraft; week: WeekFromRules; blockId: string; existingIds: readonly string[] }): SessionTemplate[] {
@@ -178,13 +181,15 @@ export function draftTemplates(args: { draft: KrachtblokDraft; week: WeekFromRul
     const n = seen[family] ?? 0;
     seen[family] = n + 1;
     const id = `${ID_PREFIX}${blockId}_${rev}_${i + 1}`;
+    const full = estimatedMinutesOf(d.minutes, draft.minutes);
+    const short = shortMinutesOf(full);
     return {
       id,
       // Een aangepast blok laat de oude trainingen staan; dezelfde naam twee keer in de lijst is niet te onderscheiden.
       name: `${family} ${String.fromCharCode(65 + n)}${rev > 1 ? ` (${rev})` : ''}`,
       type: 'strength',
       focus: d.label,
-      durationVariants: { full: draft.minutes, short: shortMinutesOf(draft.minutes), minimum: GENERATED_MINIMUM_MINUTES },
+      durationVariants: { full, short, minimum: Math.min(GENERATED_MINIMUM_MINUTES, short) },
       // Elke oefening een eigen id binnen de training; de oefening zelf blijft zoals de regel hem gaf.
       exercises: d.slots.map((s) => ({ ...s, id: `kb_${s.id.split(':').at(-1)}` })),
       warmup: DYNAMIC_WARMUP,

@@ -4,7 +4,7 @@ import type { StrengthSettings } from './strengthSettings';
 import { isLegHeavyTemplate } from './scheduler';
 import { isGymStrengthTemplate } from './templateRoles';
 import {
-  DRAFT_MINUTES, GENERATED_MINIMUM_MINUTES, shortMinutesOf, draftLayouts, draftPreview, draftStrategy, draftStrengthModel, draftTemplates, draftWeekInput, isGeneratedTemplateId, keepAvailable, nextRevision, type KrachtblokDraft,
+  DRAFT_MINUTES, GENERATED_MINIMUM_MINUTES, estimatedMinutesOf, shortMinutesOf, draftLayouts, draftPreview, draftStrategy, draftStrengthModel, draftTemplates, draftWeekInput, isGeneratedTemplateId, keepAvailable, nextRevision, type KrachtblokDraft,
 } from './krachtblokDraft';
 import { weekFromRules } from './weekFromRules';
 
@@ -39,7 +39,8 @@ describe('naar voorbeeld', () => {
   it('per groep wat er werkelijk gepland is, met het oordeel van focusPlan', () => {
     const { lines } = draftPreview(DRAFT);
     const borst = lines.find((l) => l.group === 'borst')!;
-    expect(borst).toMatchObject({ sets: 15, asked: 15, verdict: 'ruim', short: false, warn: false, text: '15 sets per week, ruim' });
+    // Bij het advies (16 sets per uur, I-418) zijn drie trainingen goed voor ongeveer 11 van de 15 borstsets: "meer past niet".
+    expect(borst).toMatchObject({ sets: 11, asked: 15, short: true, warn: true, text: '11 sets per week, meer past niet' });
     expect(lines.map((l) => l.group)).toEqual(['rug', 'borst', 'schouders', 'armen', 'benen', 'bil', 'kuit']);
   });
 
@@ -84,7 +85,10 @@ describe('naar trainingen', () => {
             expect(t.type).toBe('strength');
             expect(isGymStrengthTemplate(t)).toBe(true);
             expect(t.baseStressProfile).toBeDefined();
-            expect(t.durationVariants).toEqual({ full: minutes, short: shortMinutesOf(minutes), minimum: GENERATED_MINIMUM_MINUTES });
+            // I-418: de duur is wat de regel plant (naar boven op 5), de gekozen minuten zijn het plafond.
+            const full = estimatedMinutesOf(preview.week.days[i].minutes, minutes);
+            expect(full).toBeLessThanOrEqual(minutes);
+            expect(t.durationVariants).toEqual({ full, short: shortMinutesOf(full), minimum: Math.min(GENERATED_MINIMUM_MINUTES, shortMinutesOf(full)) });
             expect(preview.week.days[i].minutes, `${aim} ${days}x${minutes}`).toBeLessThanOrEqual(minutes);
             expect(t.exercises!.length).toBeGreaterThan(0);
             expect(new Set(t.exercises!.map((e) => e.id)).size).toBe(t.exercises!.length);
