@@ -6324,6 +6324,14 @@
    "vultAan": [
     "docs/beslissingen/2026-12-13-minuten-per-training-maximum-90.md"
    ]
+  },
+  "docs/beslissingen/2026-12-13-drempel-en-max-stellen-zich-bij.md": {
+   "onderwerpen": [
+    "lopen-en-tests",
+    "lichaam-en-herstel"
+   ],
+   "kern": "Drempelhartslag en maximale hartslag mogen zich automatisch bijstellen, met melding, één tik terug en uit te zetten; een labwaarde van de eigenaar gaat voor; oude lopen houden hun zones. Geldt pas als het gebouwd is; tot dan voorstel met Akkoord (2026-11-17).",
+   "stand": "geldt"
   }
  }
 }
