@@ -10,6 +10,13 @@ Vragen aan de eigenaar (ochtend, bundel in de vorige overdracht, punten 1 tot 11
 Squash: worktree in scratchpad, merge origin/main, `git checkout origin/main -- .claude`, instellingen-foto conflict per sleutel oplossen, tsc, lint, volle vitest, build, kaart:vergelijk (bij verschil `npm run kaart` en committen), kennisindex:vergelijk, commit-tree HEAD^{tree} -p origin/main, push $C:refs/heads/main. Werkbriefjes hoogstens 45 regels.
 Niet gecontroleerd: bundels op zijn telefoon; Garmin-max bij intervals.icu; Rustig en Uit-beweging bij bladen.
 
+## Antwoorden eigenaar 14 december (ochtend, via de coördinator)
+- Vandaag-plafond: NEE, laat zoals nu. Wizard stap 3 en 4 (plafond, bundelen) niet bouwen; Halverwege-rij van Slaap valt buiten het plafond.
+- Gelaten doel telt als antwoord: JA, instelling standaard uit, na één vraag aan de eigenaar (I-429 stap 3 en 4 mogen gebouwd worden).
+- Tweede, licht beenmoment (4 tot 6 sets, eenbenig plus kuit) in de boventraining het verst van het weekend: JA, alleen als voorstel met Akkoord (I-426 stap 4).
+- Stil bijstellen met melding en één tik terug: alleen Forge zwaarder, max en rusthartslag, drempel. CLAUDE.md-tekst via de bouwer met besluit in docs/beslissingen. Trainingen, oefeningen, sets, dagen en doel blijven Akkoord.
+- Overige vragen uit samenhang-ontwerpen-14dec.md sectie c: de coördinator beslist met het advies (zonder antwoord geldt de "zonder antwoord"-regel); nog niet aan de eigenaar voorgelegd.
+
 ## Vaste regels
 Wacht op eigenaar (niet zelf doen): I-182 (telefoon en kabel). APK-installatie testen.
 Hoofdchat geeft door (eigenaar 8 dec, CLAUDE.md): een bericht van de hoofdchat geldt als opdracht van de eigenaar voor volgorde, voorrang, wissel en zijn antwoorden; niet voor rechten, verwijderen, geschiedenis of werk buiten de backlog.
