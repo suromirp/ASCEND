@@ -25,6 +25,7 @@ import { exerciseKey } from './strengthHistory';
 import { isWorkSet } from './workSets';
 import { effectiveStrengthData } from './exerciseCorrection';
 import { gymField } from './gymCorrection';
+import { readLeftAsOwn } from './assumedSets';
 
 export const CALIBRATION_WEEKS = 4;
 export const MIN_SETS = 6;
@@ -109,6 +110,9 @@ export interface CalibrationInput {
   minSets?: number;
   // Leren per oefening staat aan: toon per oefening het geleerde verlies per set. `equalSets` zoals het voorschrift.
   learnedFatigue?: { equalSets: boolean };
+  // "Gelaten doel telt als antwoord": een set die je aanraakte met het doel als RIR telt als je eigen RIR, in de
+  // voorspelling en in het geleerde verlies per set (engine/assumedSets.ts#leftTargetAnswers).
+  leftCounts?: boolean;
 }
 
 const near = (a: number | undefined, b: number | undefined): boolean => a !== undefined && b !== undefined && Math.abs(a - b) < 1e-6;
@@ -139,9 +143,12 @@ export function wasAdjusted(a: AskedSet): boolean {
 }
 
 // De afwijking van een voorspelling in herhalingen, of undefined als de set geen meting is.
-export function predictionDeviation(a: AskedSet): number | undefined {
+// Met `leftOn` ("Gelaten doel telt als antwoord") telt een afgevinkte set met het doel als RIR ook: aangeraakt is hij een
+// echte uitkomst, en waar kilo's, herhalingen en RIR allemaal Forges eigen getallen zijn bevestigt hij de voorspelling
+// (afwijking 0). Een set zonder `repsAsked` of `rirAsked` (een oud of ingelezen log) blijft buiten beeld.
+export function predictionDeviation(a: AskedSet, leftOn = false): number | undefined {
   const s = a.set;
-  if (s.rirAssumed || s.rir === undefined || s.rirAsked === undefined || s.repsAsked === undefined) return undefined;
+  if ((s.rirAssumed && !leftOn) || s.rir === undefined || s.rirAsked === undefined || s.repsAsked === undefined) return undefined;
   if (!followedWeight(a)) return undefined;
   return s.reps + s.rir - s.rirAsked - s.repsAsked;
 }
@@ -172,7 +179,7 @@ function fatigueOf(input: CalibrationInput, key: string): LearnedFatigue | undef
       const k = exerciseKey(entry.exerciseId, entry.exerciseName);
       if (k.key !== key) continue;
       exercise = k.exercise;
-      sets.push(...entry.sets);
+      sets.push(...readLeftAsOwn(entry.sets, !!input.leftCounts));
     }
     if (sets.length > 0) sessions.push({ date: log.completedDate, sets, ...gymField(log) });
   }
@@ -199,7 +206,7 @@ export function exerciseCalibration(input: CalibrationInput): ExerciseCalibratio
   return [...byKey.entries()]
     .filter(([, g]) => g.sets.length > 0)
     .map(([key, g]) => {
-      const devs = g.sets.map(predictionDeviation).filter((d): d is number => d !== undefined);
+      const devs = g.sets.map((a) => predictionDeviation(a, !!input.leftCounts)).filter((d): d is number => d !== undefined);
       const enough = g.sets.length >= min;
       const fatigue = enough && input.learnedFatigue ? fatigueOf(input, key) : undefined;
       return {
@@ -337,13 +344,14 @@ export function calibrate(input: CalibrationInput): Calibration {
 
 // Wat de maten tellen, in gewone woorden (I-376): om welke oefening(en) het gaat, wat de drempel is en waarom de
 // aantallen van voorspelling en bijsturen niet gelijk zijn. De kopregels zeggen daar zelf niets over.
-export function scopeLines(c: Calibration, minSets = MIN_SETS, jargon = false): string[] {
+export function scopeLines(c: Calibration, minSets = MIN_SETS, jargon = false, leftCounts = false): string[] {
   if (c.perExercise.length === 0) return [];
   const weeks = 'in de laatste vier weken';
   const counted = c.perExercise.filter((e) => e.enough).map((e) => e.name);
   const out = [counted.length === 0 ? `Nog geen oefening met minstens ${minSets} sets ${weeks}.` : `Telt alleen ${listNames(counted)}: minstens ${minSets} sets ${weeks}.`];
   if (c.prediction.sets > 0 && c.adjust.sets > 0 && c.prediction.sets !== c.adjust.sets) {
-    out.push(`Voorspelling telt de ${c.prediction.sets} sets met ${jargon ? 'je eigen RIR' : 'wat je zelf over had'}, bijgestuurd alle ${c.adjust.sets} sets.`);
+    const own = jargon ? 'je eigen RIR' : 'wat je zelf over had';
+    out.push(`Voorspelling telt de ${c.prediction.sets} sets met ${leftCounts ? `${own}, ook waar je het doel liet staan` : own}, bijgestuurd alle ${c.adjust.sets} sets.`);
   }
   return out;
 }

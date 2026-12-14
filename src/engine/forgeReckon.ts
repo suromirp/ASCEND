@@ -378,16 +378,17 @@ export const QUICK_RIR_HINT = 'Een schatting is genoeg. Twijfel je tussen twee, 
 
 // Vraagt Forge na het afvinken van deze set hoeveel je over had? Alleen bij een afgevinkte werkset waarvan je de
 // RIR niet zelf invulde, en niet bij een set op tijd. Wat niet gevraagd wordt houdt het doel als RIR met
-// `rirAssumed` (forgeWorkout.ts#fillTicked), dus telt niet in learnFatigue, learnAfterHard en klaar voor je doel.
+// `rirAssumed` (forgeWorkout.ts#fillTicked), dus telt niet in learnFatigue, learnAfterHard en klaar voor je doel, tenzij je
+// de set aanraakte en Gelaten doel telt als antwoord aan staat (assumedSets.ts#leftTargetAnswers).
 // - 'twijfel' (het advies, docs/beslissingen/2026-11-11-forge-kern-zichtbaar.md): alleen als het anders ging of zwaar
 //   was: een zware set (0 of 1 over of tot falen) en de twijfel van regel 2 van het verslag RIR en RPE (minder
-//   herhalingen dan gevraagd, 2 of meer boven de bovenkant, de eerste werkset op een gewicht dat zwaarder is dan
+//   herhalingen dan gevraagd (niet met "Gelaten doel telt als antwoord"), 2 of meer boven de bovenkant, de eerste werkset op een gewicht dat zwaarder is dan
 //   vorige keer, elke werkset in de eerste drie trainingen van een oefening). Een set volgens schema, ook de eerste
 //   en de laatste, krijgt geen vraag.
 //   Zonder "Afvinken telt als het doel" (`doubt` false) ook bij de eerste werkset die de bovenkant haalt.
 // - 'vaker' (de oude regel, uitgebreid): ook altijd bij de eerste werkset (de topset) en de laatste werkset; altijd
 //   een bovenverzameling van het advies.
-export function asksReserve(ex: WorkoutExercise, rowId: string, doubt = false, mode: 'twijfel' | 'vaker' = 'twijfel'): boolean {
+export function asksReserve(ex: WorkoutExercise, rowId: string, doubt = false, mode: 'twijfel' | 'vaker' = 'twijfel', leftCounts = false): boolean {
   if (ex.timed) return false;
   const work = ex.rows.filter((r) => r.kind === 'work');
   const at = work.findIndex((r) => r.id === rowId);
@@ -400,7 +401,7 @@ export function asksReserve(ex: WorkoutExercise, rowId: string, doubt = false, m
   // Zonder "Afvinken telt als het doel" telt alleen een eigen RIR op de topset voor de stap zwaarder bij precies de
   // bovenkant (strengthModel.ts#topReached): vraag dan ook bij de eerste werkset die de bovenkant haalt, anders komt
   // die stap stil niet meer.
-  const advice = doubtful(ex, work, at) || (!doubt && firstAtTop(work, at));
+  const advice = doubtful(ex, work, at, leftCounts) || (!doubt && firstAtTop(work, at));
   if (mode === 'twijfel') return advice;
   // Vaker vragen is altijd een bovenverzameling van het advies.
   return at === 0 || at === work.length - 1 || advice;
@@ -413,11 +414,13 @@ function firstAtTop(work: WorkoutRow[], at: number): boolean {
 }
 
 // Regel 2: twijfel bij een afgevinkte werkset zonder eigen RIR.
-function doubtful(ex: WorkoutExercise, work: WorkoutRow[], at: number): boolean {
+// Met "Gelaten doel telt als antwoord" (`leftCounts`) telt het bolletje naast een te korte set al als antwoord: daar vraagt
+// Forge niet meer (docs/beslissingen/2026-12-14-gelaten-doel-telt-als-antwoord.md); de rest van de twijfel blijft.
+function doubtful(ex: WorkoutExercise, work: WorkoutRow[], at: number, leftCounts = false): boolean {
   const row = work[at];
   const reps = row.reps ?? 0;
   const asked = row.forgeReps ?? row.target.repsLow;
-  if (reps < asked) return true;
+  if (reps < asked && !leftCounts) return true;
   if (!row.target.failure && !row.target.open && reps >= row.target.repsHigh + DOUBT_OVER_TOP_REPS) return true;
   if (ex.trainings !== undefined && ex.trainings < DOUBT_FIRST_TRAININGS) return true;
   const before = (ex.previous ?? []).filter(isWorkSet).map((s) => s.weightKg).filter((w): w is number => w !== undefined);

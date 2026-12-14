@@ -12,7 +12,7 @@ import type { Exercise } from '../models/exercise';
 import type { SessionLog, SetLog } from '../models/training';
 import { median } from '../utils/stats';
 import { formatNumberNL } from '../utils/number';
-import { confirmedAssumed, confirmedRir } from './assumedSets';
+import { confirmedAssumed, confirmedRir, leftTargetAnswers } from './assumedSets';
 import { REPS_ROOM } from './prescriptionCheck';
 import { exerciseKey } from './strengthHistory';
 import { analyseSessions, DEFAULT_RIR, estimateSet, expectedReps, type LoadContext, type SessionInput } from './strengthModel';
@@ -68,15 +68,16 @@ export function muscleShare(earlier: Exercise | undefined, later: Exercise | und
 
 // Het aantal harde werksets van één oefening in een log: een RIR die je zelf koos van hoogstens 3, of een
 // afgevinkte set die bevestigd is (engine/assumedSets.ts, alleen met "Afvinken telt als het doel") met
-// hoogstens 3. Undefined als het van een werkset niet te weten is: geen RIR, of aangenomen en niet
+// hoogstens 3, en met `leftOn` ("Gelaten doel telt als antwoord") ook een aangeraakte set met het doel als RIR. Undefined als het van een werkset niet te weten is: geen RIR, of aangenomen en niet
 // bevestigd. Een oud log zonder `repsAsked` is bij een aangenomen set dus onbekend, nooit geraden.
-export function hardSetsLogged(sets: SetLog[], confirmOn: boolean): number | undefined {
+export function hardSetsLogged(sets: SetLog[], confirmOn: boolean, leftOn = false): number | undefined {
   let n = 0;
   for (const [i, s] of sets.entries()) {
     // Een houding (seconden) is geen harde set: telt als 0.
     if (!isWorkSet(s) || !(s.reps > 0) || s.seconds !== undefined) continue;
     if (typeof s.rir !== 'number' || !Number.isFinite(s.rir)) return undefined;
-    if (!s.rirAssumed) {
+    // Met "Gelaten doel telt als antwoord" telt een set die je aanraakte met het doel als RIR als een eigen RIR.
+    if (!s.rirAssumed || (leftOn && leftTargetAnswers(s))) {
       if (s.rir <= CROSS_HARD_MAX_RIR) n++;
       continue;
     }
@@ -124,7 +125,7 @@ export function setsBefore(exercise: Exercise | undefined, earlier: readonly Ear
 // de volgorde van het log. Een oefening die twee keer in een log staat telt bij de eerste keer.
 export type CrossHistory = Map<string, Map<string, number | undefined>>;
 
-export function crossHistory(logs: readonly SessionLog[], confirmOn: boolean): CrossHistory {
+export function crossHistory(logs: readonly SessionLog[], confirmOn: boolean, leftOn = false): CrossHistory {
   const out: CrossHistory = new Map();
   for (const log of logs) {
     const effective = effectiveStrengthData(log);
@@ -137,7 +138,7 @@ export function crossHistory(logs: readonly SessionLog[], confirmOn: boolean): C
       if (!sets.some(isWorkSet)) continue;
       const { key, exercise } = exerciseKey(entry.exerciseId, entry.exerciseName);
       if (!per.has(key)) per.set(key, setsBefore(exercise, earlier));
-      earlier.push({ exercise, hard: hardSetsLogged(sets, confirmOn) });
+      earlier.push({ exercise, hard: hardSetsLogged(sets, confirmOn, leftOn) });
     }
     out.set(log.id, per);
   }

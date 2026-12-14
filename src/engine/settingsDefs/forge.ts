@@ -1069,6 +1069,18 @@ export const FORGE: SettingDef[] = [
     showWhen: [B.forge],
   },
   {
+    id: 'forge-gelaten-doel',
+    page: 'forge',
+    // In het Rekenmodel (de pagina Forge zit aan zijn plafond van rijen); ook te wijzigen in het blad Zo lees je dit.
+    place: { in: 'bundel-rekenmodel' },
+    title: 'Gelaten doel telt als antwoord',
+    note: 'Liet je bij een set die anders ging het doel staan, dan rekent Forge dat als wat je over had.',
+    keywords: ['forge', 'kracht', 'bolletje', 'rir', 'over', 'reserve', 'doel', 'gelaten', 'laten staan', 'antwoord', 'hoeveel over', 'rekenmodel'],
+    help: true,
+    helpKey: 'forgeGelatenDoel',
+    showWhen: [B.forge],
+  },
+  {
     id: 'forge-sets',
     page: 'forge',
     place: { in: 'bundel-rekenmodel' },
@@ -1547,4 +1559,5 @@ export const FORGE: SettingDef[] = [
 ];
 
 // Wat Uit kost bij Hoeveel over na een set (I-429): één zin voor de keuze en het leesblad.
+// Alleen als ook Gelaten doel telt als antwoord uit staat: met die aan telt het bolletje naast de set al als antwoord.
 export const RIR_SNEL_UIT_KOST = 'Forge leert dan niet van een set die te zwaar was en waar je het doel liet staan.';

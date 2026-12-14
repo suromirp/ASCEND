@@ -40,6 +40,7 @@ import { spotterApplies, spotterSlot } from './spotter';
 import { isWorkSet } from './workSets';
 import { ladderRows, MAX_ROW_SECONDS, withLastBand } from './forgeLadder';
 import { adjustFirstSet, CROSS_PER_SET, crossFatigue, expectedHard, hardSetsLogged, crossHistory, crossLine, crossPoints, hardPlanned, learnCross, normalBefore, setsBefore, type CrossFatigue, type CrossHistory, type EarlierWork } from './forgeCrossFatigue';
+import { readSessionsLeftAsOwn } from './assumedSets';
 import { reentryForgeLighter } from './reentry';
 import { lightRows, type LightPlan } from './lightWeek';
 import { rampSlot } from './strengthRamp';
@@ -383,7 +384,7 @@ export function planState(ctx: PlanContext): PlanState {
   const deps = { logs: ctx.logs, templates: ctx.templates, program: ctx.program, bodyKg: ctx.bodyKg, ...(ctx.sore ? { sore: ctx.sore } : {}), ...(ctx.legFactor !== undefined ? { factor: ctx.legFactor } : {}) };
   const histories = new Map(exerciseHistories(strengthLogs, ctx.templates, deps).map((h) => [h.key, h]));
   const crossOn = ctx.modelOn && ctx.settings.crossFatigue;
-  return { histories, tiredNow: legsTiredAt(ctx.date, undefined, deps), warm: newWarmState(), done: [], ...(crossOn ? { before: [], cross: crossHistory(strengthLogs, ctx.settings.assumedCounts) } : {}) };
+  return { histories, tiredNow: legsTiredAt(ctx.date, undefined, deps), warm: newWarmState(), done: [], ...(crossOn ? { before: [], cross: crossHistory(strengthLogs, ctx.settings.assumedCounts, ctx.settings.leftCounts) } : {}) };
 }
 
 // The state for one exercise that is swapped: what is warm is what the exercises
@@ -709,7 +710,7 @@ export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, 
 
 // Wat je de laatste trainingen bij deze oefening als harde sets logde (zelfde regel als de historie), nieuwste laatst.
 function loggedHard(history: ExerciseHistory | undefined, ctx: PlanContext): (number | undefined)[] {
-  return (history?.sessions ?? []).filter((s) => s.date < ctx.date).map((s) => hardSetsLogged(s.sets, ctx.settings.assumedCounts));
+  return (history?.sessions ?? []).filter((s) => s.date < ctx.date).map((s) => hardSetsLogged(s.sets, ctx.settings.assumedCounts, ctx.settings.leftCounts));
 }
 
 // Vermoeidheid tussen oefeningen voor deze oefening: de harde sets ervoor vandaag (het voorschrift) tegen wat er
@@ -723,7 +724,7 @@ function crossFor(exercise: Exercise | undefined, key: string, history: Exercise
   const normal = normalBefore(earlier.map((s) => s.before));
   if (normal === undefined || today <= normal) return undefined;
   const dumbbellTotal = dumbbellTotalFor({ exercise, sessions: history.sessions, date: ctx.date, settings: ctx.settings });
-  const perSet = ctx.settings.fatigue === 'learned' ? learnCross(crossPoints(earlier, { exercise, bodyKg: ctx.bodyKg, maxToFailure: ctx.settings.estimateUpTo, dumbbellTotal })).perSet : CROSS_PER_SET;
+  const perSet = ctx.settings.fatigue === 'learned' ? learnCross(crossPoints(readSessionsLeftAsOwn(earlier, ctx.settings.leftCounts), { exercise, bodyKg: ctx.bodyKg, maxToFailure: ctx.settings.estimateUpTo, dumbbellTotal })).perSet : CROSS_PER_SET;
   return crossFatigue(today, normal, perSet);
 }
 

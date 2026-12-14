@@ -458,7 +458,7 @@ const rowTitleOf = (id: string): string | undefined => DEFS[id] && (DEFS[id].row
 const countOn = (flags: boolean[]) => flags.filter(Boolean).length;
 // De instellingen van een bundel die Advies of "n aangepast" tellen; elke id staat in dat blad
 // (settingsSummary.test.ts). Niet elke instelling van het blad telt mee.
-export const BUNDLE_MODEL = ['forge-rekent-mee', 'forge-sets', 'forge-vermoeidheid', 'forge-tussen-oefeningen', 'forge-pauze', 'forge-bereik', 'forge-schatting', 'forge-leren', 'forge-plekken', 'forge-sets-per-training', 'forge-benen-sparen', 'forge-minder-nadruk', 'forge-herhalingen-doel', 'forge-lichte-week', 'forge-lichte-week-max', 'forge-lichte-week-sets', 'forge-rustig-terug', 'forge-rustig-terug-dagen', 'forge-opbouw', 'forge-opbouw-stap', 'forge-niveau', 'forge-niveau-stand'];
+export const BUNDLE_MODEL = ['forge-rekent-mee', 'forge-sets', 'forge-vermoeidheid', 'forge-gelaten-doel', 'forge-tussen-oefeningen', 'forge-pauze', 'forge-bereik', 'forge-schatting', 'forge-leren', 'forge-plekken', 'forge-sets-per-training', 'forge-benen-sparen', 'forge-minder-nadruk', 'forge-herhalingen-doel', 'forge-lichte-week', 'forge-lichte-week-max', 'forge-lichte-week-sets', 'forge-rustig-terug', 'forge-rustig-terug-dagen', 'forge-opbouw', 'forge-opbouw-stap', 'forge-niveau', 'forge-niveau-stand'];
 export const BUNDLE_FILL = ['forge-onderbreking', 'forge-concept', 'forge-rir-vooraf', 'forge-stappen', 'forge-netjes', 'forge-band', 'forge-stapvoorstel', 'forge-doorvoeren', 'forge-schijven', 'forge-opwarmset-later'];
 const adviceOrCount = (ids: string[], s: AppSettings): RowSummary => {
   const n = countDifferences(ids, s);
@@ -763,6 +763,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: forge.reckon };
     case 'forge-afvinken-doel':
       return { checked: forge.assumedCounts };
+    case 'forge-gelaten-doel':
+      return { checked: forge.leftCounts };
     case 'forge-tussen-oefeningen':
       return { checked: forge.crossFatigue };
     case 'standen-onthouden':

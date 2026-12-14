@@ -92,3 +92,40 @@ export function confirmedRir(set: SetLog, rangeLow: number | undefined): number 
   const extra = Math.max(0, set.reps - asked);
   return Math.max(0, Math.ceil(rir - EXTRA_REPS_SHARE * extra - 1e-9));
 }
+
+// --- Gelaten doel telt als antwoord (docs/beslissingen/2026-12-14-gelaten-doel-telt-als-antwoord.md) ---------------------
+
+// Een werkset waar je zelf aan zat en waar je het doel in het bolletje liet staan: afgevinkt (`rirAssumed`, het doel is
+// de RIR), met minder herhalingen dan Forge vroeg (`repsAsked`) of een zwaarder gewicht dan Forge als laatste in de rij
+// zette (`forgeKg`, anders `weightKgAsked`). Een gewicht dat Forge zelf lichter of zwaarder zette is geen aanraking.
+// Een set zonder `repsAsked` (een log van voor 9 november, een ingelezen log) blijft wat hij was: aangenomen, nooit
+// geraden. Een set waar kilo's, herhalingen en RIR allemaal Forges eigen getallen zijn is geen antwoord maar een
+// bevestiging (`confirmedAssumed`): hij houdt de kracht vast en telt niet als nieuwe meting.
+export function leftTargetAnswers(set: SetLog): boolean {
+  if (!isWorkSet(set) || !set.rirAssumed || set.rir === undefined || set.reps <= 0) return false;
+  if (set.seconds !== undefined || set.repsAsked === undefined) return false;
+  // Meer herhalingen dan gevraagd blijft bij regel 4 (`confirmedRir`: de helft van het verschil telt), die al zijn eigen
+  // voorzichtige lezing heeft.
+  if (set.reps > set.repsAsked) return false;
+  if (set.reps < set.repsAsked) return true;
+  const kg = set.forgeKg ?? set.weightKgAsked;
+  // Lichter dan Forge vroeg met evenveel herhalingen houdt de stap tegen (`lighterThanAsked`) en blijft zoals het was.
+  return kg !== undefined && set.weightKg !== undefined && set.weightKg > kg + KG_EPS;
+}
+
+// De sets zoals het model ze leest: een set die `leftTargetAnswers` telt als eigen RIR (het merkje `rirAssumed` valt
+// weg in deze kopie). Niets wordt opgeslagen of teruggeschreven. Uit, of niets te lezen: dezelfde lijst terug.
+export function readLeftAsOwn(sets: SetLog[], on: boolean): SetLog[] {
+  if (!on || !sets.some(leftTargetAnswers)) return sets;
+  return sets.map((s) => {
+    if (!leftTargetAnswers(s)) return s;
+    const { rirAssumed: _assumed, ...own } = s;
+    void _assumed;
+    return own;
+  });
+}
+
+export function readSessionsLeftAsOwn<S extends { sets: SetLog[] }>(sessions: S[], on: boolean): S[] {
+  if (!on || !sessions.some((x) => x.sets.some(leftTargetAnswers))) return sessions;
+  return sessions.map((x) => (x.sets.some(leftTargetAnswers) ? { ...x, sets: readLeftAsOwn(x.sets, true) } : x));
+}

@@ -28,7 +28,7 @@ import { cleanStandList, type ResolvedStrengthSettings } from './strengthSetting
 import { countsForProfile, hasStack, ownWeightsFor } from './machineWeights';
 import { dumbbellsAsTotal, externalFromLoad, gymCandidates, loadFromExternal, nearestIndex, stepAt, usedOnlyWeights, usedWeights, type Candidate } from './strengthWeights';
 import { median } from '../utils/stats';
-import { askedReps, belowPrescription, CONFIRMED_TOP_TRAININGS, confirmedFlags, confirmedRir, type ConfirmContext } from './assumedSets';
+import { askedReps, belowPrescription, CONFIRMED_TOP_TRAININGS, confirmedFlags, confirmedRir, readSessionsLeftAsOwn, type ConfirmContext } from './assumedSets';
 
 // --- constants -------------------------------------------------------------------------
 
@@ -765,6 +765,13 @@ export function onTotalBasis<S extends SessionInput>(exercise: Exercise | undefi
   });
 }
 
+// The sessions as the model reads them: on the basis of the total (`onTotalBasis`) and, with "Gelaten doel telt als
+// antwoord", a set you touched with the target left standing as a RIR of your own (engine/assumedSets.ts). A copy; the
+// log never changes.
+export function onReadBasis<S extends SessionInput>(exercise: Exercise | undefined, settings: ResolvedStrengthSettings, sessions: S[]): S[] {
+  return readSessionsLeftAsOwn(onTotalBasis(exercise, settings, sessions), settings.leftCounts);
+}
+
 // Is this exercise logged as the total of two dumbbells, from the setting and
 // the weights in its own log before the day of the proposal?
 export function dumbbellTotalFor(input: { exercise?: Exercise; sessions: SessionInput[]; date: string; settings: ResolvedStrengthSettings }): boolean {
@@ -780,7 +787,7 @@ function candidatesOf(input: PrescribeInput, lastExternalKg: number, total: bool
 }
 
 export function lastWeightMismatch(raw: PrescribeInput): boolean {
-  const input = { ...raw, sessions: onTotalBasis(raw.exercise, raw.settings, raw.sessions) };
+  const input = { ...raw, sessions: onReadBasis(raw.exercise, raw.settings, raw.sessions) };
   const { exercise, settings } = input;
   if (!exercise?.resistance) return false;
   // Only free weights are fully described by the profile (bars, plates,
@@ -827,7 +834,7 @@ export function assumedRaise(set: Pick<SetLog, 'reps' | 'rir' | 'rirAssumed'>, t
 }
 
 export function prescribe(raw: PrescribeInput): Prescription | undefined {
-  const input = { ...raw, sessions: onTotalBasis(raw.exercise, raw.settings, raw.sessions) };
+  const input = { ...raw, sessions: onReadBasis(raw.exercise, raw.settings, raw.sessions) };
   const { exercise, settings } = input;
   const dumbbellTotal = dumbbellTotalFor(input);
   // "Afvinken telt als het doel": old logs read with the bottom of the range of the plan (or the derived one).
