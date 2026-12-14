@@ -3,6 +3,7 @@ import { LevelSheet } from '../../forge/LevelSheet';
 import { useState } from 'react';
 import { useAppData } from '../../../state/AppDataContext';
 import { CHOICES } from '../../../data/settingsChoices';
+import { RIR_SNEL_UIT_KOST } from '../../../engine/settingsDefs/forge';
 import { PAGE_ROWS } from '../../../data/settingsLayout';
 import { resolveExerciseArt } from '../../../engine/exerciseArtSettings';
 import { resolveForgeLayout } from '../../../engine/forgeLayout';
@@ -239,7 +240,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       {inner === 'forge-woorden' && <ChoiceFromDef def={CHOICES.forgeWoorden} value={s.words} onPick={(v) => save({ words: v })} onClose={closeInner} />}
       {inner === 'forge-volgorde-lijst' && <ChoiceFromDef def={CHOICES.forgeVolgorde} value={s.listSort} onPick={(v) => save({ listSort: v })} onClose={closeInner} />}
       {inner === 'forge-sets' && <ChoiceFromDef def={CHOICES.werksets} value={s.workSets} onPick={(v) => save({ workSets: v })} onClose={closeInner} />}
-      {inner === 'forge-rir-snel' && <ChoiceFromDef def={CHOICES.rirSnel} value={s.quickRirMode} onPick={(v) => save({ quickRirMode: v, quickRir: v !== 'uit' })} onClose={closeInner} />}
+      {inner === 'forge-rir-snel' && <ChoiceFromDef def={CHOICES.rirSnel} value={s.quickRirMode} onPick={(v) => save({ quickRirMode: v, quickRir: v !== 'uit' })} onClose={closeInner} footer={s.quickRirMode === 'uit' ? <p className="st-hint" style={{ marginLeft: 0, color: 'var(--color-warning)' }}>{RIR_SNEL_UIT_KOST}</p> : undefined} />}
       {inner === 'forge-rir-vooraf' && <ChoiceFromDef def={s.words === 'jargon' ? CHOICES.rirVooraf : { ...CHOICES.rirVooraf, title: rirTitle('plain'), line: 'Wat er in het veld Over van een werkset staat voor je iets invult.' }} value={s.rirPrefill} onPick={(v) => save({ rirPrefill: v })} onClose={closeInner} />}
       {inner === 'forge-doorvoeren' && <ChoiceFromDef def={CHOICES.doorvoeren} value={s.carryMode} onPick={(v) => save({ carryMode: v })} onClose={closeInner} />}
       {inner === 'forge-vermoeidheid' && <ChoiceFromDef def={CHOICES.vermoeidheid} value={s.fatigue} onPick={(v) => save({ fatigue: v })} onClose={closeInner} />}

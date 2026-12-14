@@ -83,7 +83,7 @@ export const FORGE_CHOICES = {
     options: [
       { value: 'twijfel', label: 'Als het anders ging', note: 'Het advies. Na een zware set, minder herhalingen dan gevraagd, ruim boven het bereik of een zwaarder gewicht', short: 'Bij afwijking' },
       { value: 'vaker', label: 'Vaker vragen', note: 'Ook na je eerste en je laatste werkset, ook als alles volgens schema ging', short: 'Vaker vragen' },
-      { value: 'uit', label: 'Uit', note: 'Afvinken geeft altijd het doel', short: 'Uit' },
+      { value: 'uit', label: 'Uit', note: 'Forge vraagt nooit. Een doel dat je laat staan telt dan niet als jouw antwoord als een set anders ging.', short: 'Uit' },
     ],
   }),
   zwaarder: def({
@@ -1545,3 +1545,6 @@ export const FORGE: SettingDef[] = [
     showWhen: [B.forge, B.mountain],
   },
 ];
+
+// Wat Uit kost bij Hoeveel over na een set (I-429): één zin voor de keuze en het leesblad.
+export const RIR_SNEL_UIT_KOST = 'Forge leert dan niet van een set die te zwaar was en waar je het doel liet staan.';

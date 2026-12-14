@@ -86,7 +86,7 @@ const LEGS_UNDER_LOAD = 6;
 // De reden in budgetChanges die "terug naar het niveau" betekent: die rij heft een eigen doel op.
 export const BACK_TO_LEVEL = 'terug naar het niveau';
 
-export type FocusRefusal = 'te_veel' | 'geen_plek' | 'past_niet' | 'fase' | 'lopen' | 'geen_onderhouden' | 'geen_meer';
+export type FocusRefusal = 'te_veel' | 'geen_plek' | 'past_niet' | 'fase' | 'lopen' | 'geen_onderhouden' | 'geen_meer' | 'een_dag';
 
 export interface FocusPlanInput {
   aim: StrengthAim;
@@ -211,11 +211,30 @@ export function focusCapacity(days: number, minutes: number, setsPerSession = SE
   return n * Math.round((setsPerSession * Math.max(0, minutes)) / MINUTES_PER_MEASURE);
 }
 
+// De streek van een groep, alleen voor de groepen die een eigen ruimte hebben (kuit en romp passen op elke dag).
+const regionOf = (g: PlanGroup): Region | undefined => (UPPER_GROUPS.has(g) ? 'upper' : LOWER_GROUPS.has(g) ? 'lower' : undefined);
+
+// Het plafond per spier per training (muscleBudget.ts#BUDGET_ADVICE.sessionCap) keer de dagen van de streek: meer
+// sets per week dan dit kan de week voor die groep niet plannen (I-426). Zonder dagsoorten of zonder dag geen grens.
+export function groupDayRoom(g: PlanGroup, dayKinds: readonly DayKind[] | undefined): number {
+  const region = regionOf(g);
+  if (!region || !dayKinds) return Infinity;
+  const n = regionDays(dayKinds)[region];
+  return n > 0 ? n * BUDGET_ADVICE.sessionCap : Infinity;
+}
+
 // Mag deze groep op Meer, los van de plekken? Undefined als het mag, anders de reden.
-function moreBlocked(aim: StrengthAim, g: PlanGroup, input: Pick<FocusPlanInput, 'phaseId' | 'legHeavyDays' | 'spareLegs'>): FocusRefusal | undefined {
+function moreBlocked(aim: StrengthAim, g: PlanGroup, input: Pick<FocusPlanInput, 'phaseId' | 'legHeavyDays' | 'spareLegs' | 'dayKinds' | 'groupLevels'>): FocusRefusal | undefined {
   if (LEVEL_SETS[aim][g]?.meer === undefined) return 'geen_meer';
   if ((g === 'benen' || g === 'bil') && !focusAllowed(g, input.phaseId)) return 'fase';
   if ((g === 'benen' || g === 'bil') && (input.spareLegs ?? true) && (input.legHeavyDays ?? 0) >= SPARE_LEGS_DAYS) return 'lopen';
+  // Een Meer dat op de dagen die er zijn niet meer sets geeft dan Normaal levert niets op en kost toch een plek.
+  const sets = setsOf({ aim, groupLevels: input.groupLevels }, g);
+  const room = groupDayRoom(g, input.dayKinds);
+  // Onder veel lopen (drie of meer zware dagen) zakken benen en bil toch naar hoogstens 6: Meer geeft dan niets.
+  const loadCap = (g === 'benen' || g === 'bil') && (input.legHeavyDays ?? 0) >= RUN_LOAD_DAYS ? LEGS_UNDER_LOAD : Infinity;
+  const gain = (v: number) => Math.min(v, room, loadCap);
+  if (gain(sets.meer!) <= gain(sets.normaal)) return loadCap <= room ? 'lopen' : 'een_dag';
   return undefined;
 }
 
@@ -257,6 +276,12 @@ function placesUsed(more: readonly PlanGroup[]): number {
   return more.filter((g) => !(g === 'bil' && more.includes('benen'))).length;
 }
 
+// De weigering als Meer op de dagen van de streek geen set meer geeft dan Normaal (I-426, stap 1).
+export const oneDayText = (group: PlanGroup): string => {
+  const lowerBody = LOWER_GROUPS.has(group);
+  return `${labelOf(group)} op Meer past niet op één ${lowerBody ? 'beendag' : 'bovendag'}. Meer vraagt een tweede ${lowerBody ? 'beenmoment' : 'bovenmoment'}.`;
+};
+
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export function focusPlan(input: FocusPlanInput): FocusPlan {
@@ -281,6 +306,7 @@ export function focusPlan(input: FocusPlanInput): FocusPlan {
       lopen: `${labelOf(group)} op Meer niet bij twee of meer zware loopdagen in de week.`,
       geen_onderhouden: `${labelOf(group)} heeft geen Onderhouden.`,
       geen_meer: `${labelOf(group)} heeft bij dit doel geen Meer.`,
+      een_dag: oneDayText(group),
     }[reason];
     refused.push({ group, reason, text });
   };
@@ -321,7 +347,9 @@ export function focusPlan(input: FocusPlanInput): FocusPlan {
   const startValue = (g: PlanGroup): number => {
     const sets = setsOf(input, g);
     const v = sets[levels[g] ?? 'normaal'] ?? sets.normaal;
-    return legLoad && (g === 'benen' || g === 'bil') ? Math.min(v, LEGS_UNDER_LOAD) : v;
+    const loaded = legLoad && (g === 'benen' || g === 'bil') ? Math.min(v, LEGS_UNDER_LOAD) : v;
+    // Nooit meer beloven dan de dagen van de streek kunnen dragen (I-426): de week plant dat toch niet.
+    return Math.min(loaded, groupDayRoom(g, input.dayKinds));
   };
 
   // 2. Zakken als het niet past, in hele rondes (elke ronde één set per groep, in de vaste volgorde).
@@ -410,7 +438,7 @@ export function focusDayKinds(input: Omit<FocusPlanInput, 'dayKinds'> & { layout
   const upperShort = (p: FocusPlan) => p.lowered.some((g) => UPPER_GROUPS.has(g)) || p.refused.some((x) => x.reason === 'past_niet' && UPPER_GROUPS.has(x.group));
   if (!upperShort(focusPlan({ ...rest, dayKinds: kinds }))) return kinds;
   const alt = focusPlan({ ...rest, dayKinds: UPPER_HEAVY_FOUR });
-  return alt.fits && alt.lowered.length === 0 && !alt.refused.some((x) => x.reason === 'past_niet') ? [...UPPER_HEAVY_FOUR] : kinds;
+  return alt.fits && alt.lowered.length === 0 && !alt.refused.some((x) => x.reason === 'past_niet' || x.reason === 'een_dag') ? [...UPPER_HEAVY_FOUR] : kinds;
 }
 
 // Van directe sets per groep naar een doel per spier:

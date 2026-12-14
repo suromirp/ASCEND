@@ -1,5 +1,6 @@
 import { FORGE_READ_LINES, FORGE_READ_TITLE } from '../../data/forgeReadLines';
 import { CHOICES } from '../../data/settingsChoices';
+import { RIR_SNEL_UIT_KOST } from '../../engine/settingsDefs/forge';
 import { forgeLabels, type ForgeWords } from '../../engine/forgeWords';
 import { resolveStrengthSettings } from '../../engine/strengthSettings';
 import { useAppData } from '../../state/AppDataContext';
@@ -55,6 +56,7 @@ export function ForgeReadSheet({ words, onClose }: { words: ForgeWords; onClose:
                 onChange={(v) => save({ quickRirMode: v, quickRir: v !== 'uit' })}
               />
               <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{quick.options.find((o) => o.value === s.quickRirMode)?.note}</p>
+              {s.quickRirMode === 'uit' && <p className="text-xs leading-snug" style={{ color: 'var(--color-warning)' }}>{RIR_SNEL_UIT_KOST}</p>}
             </div>
           </div>
         </div>

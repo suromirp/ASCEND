@@ -43,6 +43,7 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
     lead: 'Een blok op de Forge-pagina: schat Forge je goed in, gemeten aan je eigen trainingen van de laatste vier weken. Het verandert je plan en je logs nooit.',
     points: [
       { head: 'Voorspelling', text: 'hoeveel sets binnen één herhaling lagen van wat Forge verwachtte. Alleen als je het voorgestelde gewicht pakte en zelf invulde hoeveel je over had.' },
+      { head: 'Wat niet telt', text: 'een set waar het doel in het bolletje bleef staan. Forge kan niet zien of je keek, dus hij telt niet mee in de voorspelling. Met Hoeveel over op Als het anders ging zet één tik na een te korte set je antwoord vast.' },
       { head: 'Bijgestuurd', text: 'hoe vaak je het gewicht of de afgevinkte herhalingen zelf veranderde voor je afvinkte.' },
       { head: 'Sterker', text: 'stijgt, blijft of daalt je geschatte maximum op je hoofdoefeningen over zes tot acht weken.' },
       { head: 'Te weinig sets', text: 'dan staat er "nog te weinig" in plaats van een getal.' },
@@ -361,6 +362,8 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
     points: [
       { head: 'Als het anders ging', text: 'het advies: na 0 of 1 over of tot falen, minder herhalingen dan gevraagd, ruim boven het bereik, de eerste set op een zwaarder gewicht en je eerste drie trainingen van een oefening. Met Afvinken telt als het doel uit ook bij de eerste set op de bovenkant.' },
       { head: 'Vaker vragen', text: 'ook na je eerste en je laatste werkset als alles volgens schema ging.' },
+      { head: 'Uit', text: 'Forge vraagt nooit. Een doel dat je laat staan telt dan niet als jouw antwoord als een set anders ging.' },
+      { head: 'Het bolletje', text: 'Tik je op het bolletje, dan is dat je antwoord. Laat je het doel staan, dan telt het niet mee in de voorspelling.' },
       { head: 'Waarom', text: 'van een RIR die je zelf kiest leert Forge hoe snel je moe wordt, en die telt voor de stap zwaarder en klaar voor je doel. Kies je niets, dan telt het doel alleen mee in je geschatte kracht.' },
     ],
   },

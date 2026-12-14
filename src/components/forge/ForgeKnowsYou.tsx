@@ -34,7 +34,7 @@ export function ForgeKnowsYou({ logs, today, bodyKg, estimateUpTo, learnedFatigu
       )}
       {info && (
         <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
-          Dit meet Forge aan je eigen trainingen, voorspelling en bijsturen over vier weken en sterker over acht.
+          Dit meet Forge aan je eigen trainingen, voorspelling en bijsturen over vier weken en sterker over acht. De voorspelling telt geen set waar het doel in het bolletje bleef staan: Forge kan niet zien of je keek.
         </p>
       )}
       {any && <TextButton onClick={() => setOpen(true)} className="self-start" icon="verder">Per oefening bekijken</TextButton>}

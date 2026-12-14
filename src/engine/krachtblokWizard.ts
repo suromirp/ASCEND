@@ -14,7 +14,7 @@ import { DAY_KINDS, asBlockLayout, layoutOfKinds, regionDays, type DayKind } fro
 import type { MuscleGroup } from '../models/exercise';
 import { slotValue, type Budget } from './muscleBudget';
 import { groupOfFocus } from './focusAdvice';
-import { focusDayKinds, focusPlaces, focusPlan, focusPlanInput, type FocusPlan, type FocusPlanInput, type FocusRefusal } from './focusPlan';
+import { focusDayKinds, focusPlaces, focusPlan, focusPlanInput, oneDayText, type FocusPlan, type FocusPlanInput, type FocusRefusal } from './focusPlan';
 import { blockMinutes } from './forgeSlim';
 import { otherOfTemplate } from './legLoad';
 import { isStrengthTemplate } from './strengthTraining';
@@ -427,6 +427,7 @@ function refusalText(reason: FocusRefusal, group: FocusLevelGroup, runs: number)
     case 'fase': return 'Niet in deze fase van je bergdoel.';
     case 'geen_meer': return group === 'kuit' ? 'Kuit heeft hier geen Meer.' : `Bij dit doel blijft ${GROUP_LABEL[group].toLowerCase()} op peil.`;
     case 'geen_onderhouden': return `${GROUP_LABEL[group]} staat al op het minimum.`;
+    case 'een_dag': return oneDayText(group);
     default: return 'Geen plek meer.';
   }
 }

@@ -316,6 +316,12 @@ describe('stap 4', () => {
     expect(placesView(draft({ days: 3, minutes: 75 }), {}).line).toBe('Met 3 trainingen van 75 minuten is er ruimte voor nadruk op 2 spiergroepen.');
   });
 
+  it('I-426: Benen op Meer past niet op één beendag, met de reden in de keuze', () => {
+    const runs = [{ weekday: 3, kind: 'heuvel' as const }, { weekday: 5, kind: 'lang' as const }];
+    const d = draft({ aim: 'hypertrofie', days: 3, minutes: 75, layout: 'auto', levels: {} });
+    const meer = levelOptions(d, { runs, spareLegs: false }, 'benen').find((o) => o.value === 'meer');
+    expect(meer).toMatchObject({ disabled: true, reason: 'Benen op Meer past niet op één beendag. Meer vraagt een tweede beenmoment.' });
+  });
   it('zijn de plekken op, dan is Meer uit bij de andere groepen en staat er wat je kunt doen (E3.10)', () => {
     const d = draft({ days: 3, minutes: 60, levels: { rug: 'meer' } });
     const view = placesView(d, {});
