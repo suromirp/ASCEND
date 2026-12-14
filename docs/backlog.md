@@ -18,7 +18,6 @@ Wat de eigenaar vroeg of meldde, en wat stuk is. Een punt van de eigenaar sluit 
 Wat de eigenaar tussendoor meldt, voor het volgende bouwmoment (maandag, woensdag, vrijdag; skill `bouwmoment`).
 Vast punt, elk bouwmoment: na de punten hieronder de eerstvolgende open ronde uit het rooster hieronder. Een opmerking over hetzelfde komt bij het bestaande punt. Meteen, tussendoor: iets dat nu stuk is (de app werkt niet, verkeerde getallen in je training, data die verloren kan gaan) en kleine fixes die de coördinator zelf in een paar minuten doet, zonder helper (een tekst, een regel, een getal). De rest gaat in de Inbox.
 Leeg: alles van 11 november staat in de Bouwrij hieronder, die de coördinator deze week zelf bouwt.
-- [I-427] (14 december, eigenaar, uit profielgesprek met Fable) Een doel als wens zonder datum stuurt de planning pas zodra het echt gepland is. Nu stuurt een tocht die nog een wens is het hele programma (fases, zondag, heuvels). Via voorstel, golden A en C bewegen niet.
 - [I-428] (14 december, eigenaar, Fable) Een bodem voor een week die misloopt: de eigenaar kiest vooraf welke trainingen dan blijven staan (zijn keuze: twee keer kracht en de lange loop); de rest vervalt zonder dat de week als gemist telt.
 - [I-429] (14 december, eigenaar, Fable, hoog) Hoeveel over op Uit: nergens staat wat het kost. Afvinken telt dan als precies het doel, ook als de herhalingen niet gehaald zijn, en Forge schat daardoor te zwaar. De eigenaar wist dit niet. Maak het gevolg zichtbaar bij de instelling en in het blok Hoe goed kent Forge je; weeg of Uit mag blijven bestaan (voorstel met Akkoord). Correctie (14 december, eigenaar): hij kijkt na elke set naar het bolletje en tikt alleen als het anders was; het log kan een bewust gelaten doel niet onderscheiden van een niet bekeken set, dus een gelaten doel bij een set onder de gevraagde herhalingen telt niet als bevestigd en valt buiten het leren. Oplossing: het bolletje laten tellen als antwoord (bewuste bevestiging, of gelaten doelen vertrouwen bij wie aantoonbaar vaak zelf wijzigt). Alinea op tak claude/forge-rir-bolletje. Stap 2 (teksten) staat op main (14 december, 9dec07e); stap 3 en 4 wachten op antwoord van de eigenaar.
 - [I-430] (14 december, eigenaar, Fable) Krachtblok rekent vanaf het doel, niet vanaf het volume dat je deed: het aantal sets per training kan in een stap bijna verdubbelen. Opbouwen vanaf de eigen historie (het niveau wordt nog niet gelezen). Engine, Warden nodig.
@@ -119,6 +118,7 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-427] Een doel als wens zonder datum stuurt de planning pas zodra het echt gepland is (14 december, 4932bae)
 - [I-436] Halters uit MacroFactor dubbel (14 december, cb6ce89)
 - [I-431] Krachtblok-wizard (14 december, 3419bed)
 - [I-424] Hartslagankers (14 december, 9d8b3a1)
