@@ -15,6 +15,8 @@ Heeft een oefening logs uit MacroFactor én eigen logs, dan leest ASCEND alles o
 
 MacroFactor logt het totaal van twee halters. Een lichte oefening (zijwaarts heffen, curl, fly) bleef onder de grens, werd als gewicht per hand gelezen en Forge schreef ongeveer het dubbele voor. Beslissen per bron past bij de regel dat externe bronnen via generieke vormen met een `source` komen: de lezing leidt `logOrigin(log) === 'macrofactor'` af, geen leveranciersveld.
 
+Bewust niet meegenomen: `forgeCalibration.ts#fatigueOf` (regel 167) geeft `totalSource` niet mee en leest dus per gewicht. Het bouwt zijn eigen `SessionInput` voor het geleerde verlies per set en zegt zelf dat het gewicht van de dumbbells daar niet meegaat; het is een lezing, geen rekening.
+
 ## Alternatieven
 
 Een nieuwe instelling per bron: niet nodig, Per dumbbell en Totaal van twee bestaan al en gaan voor. Het gewicht in het log herschrijven: kan niet, historie is append-only.
