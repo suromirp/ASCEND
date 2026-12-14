@@ -64,7 +64,8 @@ export const GoalCard = forwardRef<HTMLDivElement, {
   // Voorbij en nog niet afgesloten: alleen de stand en de knop (ontwerp Doel afsluiten 4.2), geen meters en geen
   // sleuteltraining meer.
   const awaiting = timing.state === 'past' && !!onClosing;
-  const percent = awaiting ? undefined : readiness?.percent;
+  // Een wens stuurt niets (engine/wishGoal.ts): geen meters, geen percentage en geen sleuteltraining, alleen zijn zin.
+  const percent = awaiting || wish ? undefined : readiness?.percent;
   const change = readiness ? changeLabel(readiness.change) : undefined;
   const sentence = readiness?.sentence ?? (kind
     ? 'Nog niets te meten. Dat komt met trainingen die meetellen.'
@@ -73,9 +74,9 @@ export const GoalCard = forwardRef<HTMLDivElement, {
   // Het eerste doel is de hartkaart van Ascend (docs/visie/Ontwerp Ascend en Logboek minimaal.md, 2): naam en één
   // regel, de meters als rijen, het ene trendfeit en de sleuteltraining. Uitleg en zinnen staan in het doelblad.
   if (first) {
-    const meters = readiness?.meters ?? [];
+    const meters = wish ? [] : readiness?.meters ?? [];
     // Zonder meters zegt de ene zin waarom er nog niets te meten is; met meters spreken de meters voor zich.
-    const emptyLine = meters.length === 0 && !(readiness?.race?.statusLine && readiness.race.status !== 'no-target') ? sentence : undefined;
+    const emptyLine = !wish && meters.length === 0 && !(readiness?.race?.statusLine && readiness.race.status !== 'no-target') ? sentence : undefined;
     return (
       <div
         ref={ref}
@@ -147,8 +148,8 @@ export const GoalCard = forwardRef<HTMLDivElement, {
             </div>
           ))}
           {/* Een wedstrijd met doeltijd: één droge regel, de rest (verwacht nu, de weken) staat in het blad. */}
-          {readiness?.race?.cardLine && <p className="text-sm tabular-nums" style={{ color: 'var(--color-ink)' }}>{readiness.race.cardLine}</p>}
-          {readiness?.race?.statusLine && readiness.race.status !== 'no-target' && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>{readiness.race.statusLine}</p>}
+          {!wish && readiness?.race?.cardLine && <p className="text-sm tabular-nums" style={{ color: 'var(--color-ink)' }}>{readiness.race.cardLine}</p>}
+          {!wish && readiness?.race?.statusLine && readiness.race.status !== 'no-target' && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>{readiness.race.statusLine}</p>}
           {emptyLine && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{emptyLine}</p>}
         </div>}
 
@@ -159,7 +160,7 @@ export const GoalCard = forwardRef<HTMLDivElement, {
         )}
 
         {/* De sleuteltraining is de laatste rij en loopt door tot de rand van de kaart. */}
-        {next && !awaiting && <KeySessionRow next={next} onOpen={onDetails} />}
+        {next && !awaiting && !wish && <KeySessionRow next={next} onOpen={onDetails} />}
       </div>
     );
   }

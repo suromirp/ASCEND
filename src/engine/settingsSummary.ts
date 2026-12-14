@@ -167,6 +167,8 @@ export interface SettingsFacts {
   pairing: 'automatic' | 'always' | 'only_if_useful' | 'never';
   position: { weekInProgram: number; totalWeeks: number; phaseName: string } | null;
   goal: { name: string; date: string } | null;
+  // Er staat alleen een wens in de lijst (engine/wishGoal.ts): de rij Hoofddoel zegt dat.
+  idleWish?: boolean;
   // Het hoofddoel is zelf een tocht (GR5, een bergtocht): dan klopt "Geen tochten" niet.
   mainIsTrek?: boolean;
   // Er is een doel dat een tocht is: dan staan Reisplanner en Paklijst in het zoekveld.
@@ -576,6 +578,7 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
 
     // Doel en tochten
     case 'doelen':
+      if (!f.goal && f.idleWish) return { value: 'Alleen een wens', dim: true, sub: 'Met een datum telt je planning terug' };
       return f.goal ? { value: `${shortGoalName(f.goal.name)}, ${formatDayMonthNL(f.goal.date)}` } : { value: 'Geen doel', dim: true, sub: 'Een doel geeft je planning een einddatum' };
     case 'programma':
       return f.position

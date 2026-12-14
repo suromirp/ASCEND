@@ -4,7 +4,7 @@ import { calmStartOpen } from '../../engine/calmStart';
 import { isOpenOn, isSoreness } from '../../engine/injuryKind';
 import { effectiveAmbition } from '../../engine/ambition';
 import { plansHikes } from '../../engine/mountainMuscles';
-import { steeringGoals } from '../../engine/wishGoal';
+import { hasIdleWish, steeringGoals } from '../../engine/wishGoal';
 import { hasBodyFat } from '../../engine/bodyFat';
 import { weightsInUse } from '../../engine/bodyWeight';
 import { weightShown } from '../../engine/weightTrend';
@@ -84,6 +84,7 @@ export function useSettingsFacts(): { facts: SettingsFacts; reload: () => void }
       pairing: goalEngineConfig.strategy.sameDayPairingPreference,
       position: position ? { weekInProgram: position.weekInProgram, totalWeeks: position.totalWeeksInProgram, phaseName: position.phase.name } : null,
       goal: mainGoal && mainGoal.status === 'active' && goalDate ? { name: mainGoal.name, date: mainGoal.targetDate } : null,
+      idleWish: hasIdleWish(trainingGoals, settings),
       treks: periods.filter((p) => p.trek).length,
       vacations: periods.filter((p) => !p.trek).length,
       activeInjuries: injuryNotes.filter((n) => isOpenOn(n, today) && !isSoreness(n)).length,
