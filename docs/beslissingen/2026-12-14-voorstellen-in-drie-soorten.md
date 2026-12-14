@@ -5,7 +5,7 @@ Status: voorgesteld
 
 ## Besluit
 
-Elk voorstel is een van drie soorten, uitgerekend uit zijn inhoud (`engine/proposalKind.ts`, nieuw, puur, niet opgeslagen). Een echte keuze (doel, test, wedstrijd, iets met jouw slot, iets van vandaag, een training erbij of eraf, veiligheid, meer dan één uitkomst) houdt Akkoord en Liever niet. Een kleine verschuiving krijgt een eigen weg (zie `2026-12-14-kleine-wijzigingen-stil-met-melding.md`). Een melding zonder planningswijziging krijgt alleen Begrepen. Een voorstel zonder soort bestaat niet: een scantest weigert een nieuwe regel of trigger zonder soort, en tot een voorstel een soort heeft is het een echte keuze.
+Elk voorstel is een van drie soorten, uitgerekend uit zijn inhoud (`engine/proposalKind.ts`, nieuw, puur, niet opgeslagen). Een echte keuze (doel, test, wedstrijd, iets met jouw slot, iets van vandaag, een training erbij of eraf, veiligheid, meer dan één uitkomst) houdt Akkoord en Liever niet. Een kleine verschuiving (alleen een getal binnen een training of bij je lichaam, nooit trainingen of doel) gaat zelf met melding (zie `2026-12-14-kleine-wijzigingen-stil-met-melding.md`). Een melding zonder planningswijziging krijgt alleen Begrepen. Een voorstel zonder soort bestaat niet: een scantest weigert een nieuwe regel of trigger zonder soort, en tot een voorstel een soort heeft is het een echte keuze.
 
 Voor de echte keuzes: hoogstens één kaart tegelijk op Vandaag, de rest wacht in Week met één regel ("2 voorstellen wachten op je"); veiligheid (pijn, ziek) staat er altijd en telt niet mee. Voorstellen met dezelfde oorzaak worden één kaart met opties (`Advice.options`).
 

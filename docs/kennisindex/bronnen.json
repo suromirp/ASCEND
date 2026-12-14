@@ -6370,7 +6370,7 @@
     "forge",
     "planning"
    ],
-   "kern": "Ontwerp van 14 december 2026 voor I-431 (Krachtblok-overzicht toont het hele blok) en I-432 (voorstellen in drie soorten, kleine verschuivingen zelf met melding), met inventaris van 35 voorstellen en bouwstappen; alleen ontwerp.",
+   "kern": "Ontwerp van 14 december 2026 voor I-431 (Krachtblok-overzicht toont het hele blok) en I-432 (voorstellen in drie soorten, kleine verschuivingen alleen als getal), met inventaris van 35 voorstellen, voorgestelde CLAUDE.md-tekst en bouwstappen; alleen ontwerp.",
    "stand": "achtergrond"
   },
   "docs/beslissingen/2026-12-14-krachtblok-overzicht-toont-het-hele-blok.md": {
@@ -6393,7 +6393,7 @@
     "planning",
     "week"
    ],
-   "kern": "Voorgesteld, de eigenaar beslist: een kleine verschuiving van wat het systeem zelf plande (eerst Sets bijvullen en verschuiven na een zware dag) gaat zelf met melding en één tik terug, via de instelling Wijzigingen; nooit doel, test, vandaag of wat de eigenaar vastzette.",
+   "kern": "Eigenaar 14 december: ja voor kleine verschuivingen, nee voor trainingen en doel. Klein is alleen een getal binnen een training of bij je lichaam (gewicht, hartslagzones, evt. hoogtemeterdoel van één training), met melding en één tik terug; lijst en grens nog te bevestigen, geldt pas als gebouwd.",
    "stand": "achtergrond"
   }
  }

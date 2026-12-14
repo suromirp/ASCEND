@@ -7,11 +7,11 @@ Zekerheidswoorden zoals elders in de repo: zeker (in de code of een besluit gele
 ## Samenvatting
 
 1. I-431: stap 5 van de Krachtblok-wizard toont het hele blok: alle oefeningen met sets en herhalingen, een totaal per training en de verdeling boven en onder. Dat is zeker mogelijk zonder iets te schrijven en zonder tweede telling. Geen afwijking van een bestaand besluit.
-2. I-432: voorstellen worden drie soorten: echte keuze, kleine verschuiving, melding. Het harde "nooit stil" in CLAUDE.md is strenger dan de code al is (weekcontrole, weekprescriptie, Forge zwaarder, hartslag). De voorgestelde tweede uitzondering is smal en bouwt op de bestaande instelling Wijzigingen, die nu alleen niet voor adviezen geldt.
-3. Besluiten, alle status voorgesteld: `2026-12-14-krachtblok-overzicht-toont-het-hele-blok.md`, `2026-12-14-voorstellen-in-drie-soorten.md`, `2026-12-14-kleine-wijzigingen-stil-met-melding.md`. Het laatste moet de eigenaar nemen.
+2. I-432: de eigenaar antwoordde op 14 december "Ja voor kleine verschuivingen, nee voor trainingen en doel". Dat is de grens. Voorstellen worden drie soorten (echte keuze, kleine verschuiving, melding). Kleine verschuiving is alleen een getal binnen een bestaande training of bij je lichaam (gewicht, hartslagzones, eventueel het hoogtemeterdoel van één training), nooit oefeningen, sets, dagen, soort of doel. Mijn eerste lijst (Sets bijvullen, verschuiven na een zware dag) valt daardoor af. Eerlijk gevolg: er komt weinig nieuws stil bij; Forge zwaarder, hartslagmaximum en drempel waren al besloten. De echte vermindering van I-432 komt uit het plafond van één keuze op Vandaag, het bundelen van voorstellen met dezelfde oorzaak en soort 3, die allemaal geen toestemming voor stil vragen.
+3. Besluiten: `2026-12-14-krachtblok-overzicht-toont-het-hele-blok.md` en `2026-12-14-voorstellen-in-drie-soorten.md` (voorgesteld), en `2026-12-14-kleine-wijzigingen-stil-met-melding.md` (aangenomen door de eigenaar in principe, 14 december; de lijst en de grens moet hij nog zien; geldt pas als gebouwd). CLAUDE.md is niet gewijzigd; de voorgestelde tekst staat in 2.3.
 4. Wat ik niet had: een scherm op een telefoon, de back-up van de eigenaar, en extern onderzoek over meldingsmoeheid (niet gezocht). De eigenaar zegt dat vrijwel alles Akkoord krijgt; dat heb ik niet kunnen meten.
 
-Afwijkingen die dit ontwerp noemt, geen stille: de grens "deze en volgende week vraagt altijd eerst" in `2026-10-23-wijzigingen-doet-wat-het-zegt.md` (alleen voor shift), "nooit stil" in `2026-12-12-bijvullen.md` (alleen bijvullen), en de zin over stil in CLAUDE.md (één uitzondering erbij, pas na Akkoord). Vraag 4 uit `docs/onderzoek/Visie en richting 2026-12-13.md` (hoogstens één voorstel per dag) is nog niet beantwoord; het ontwerp spreekt het niet tegen en maakt het concreet.
+Afwijkingen die dit ontwerp noemt, geen stille: `2026-12-13-hoogte-voorstel.md` zegt "stil verlagen: nooit" (alleen als de eigenaar vraag 2 met ja beantwoordt wordt dat punt ingehaald), en de zin over stil in CLAUDE.md (een tweede uitzondering, pas na Akkoord). Vraag 4 uit `docs/onderzoek/Visie en richting 2026-12-13.md` (hoogstens één voorstel per dag) is nog niet beantwoord; het ontwerp spreekt het niet tegen en maakt het concreet.
 
 ## Punt 1. I-431: de Krachtblok-wizard toont het hele blok voor Akkoord
 
@@ -112,7 +112,7 @@ Wat al zonder Akkoord gebeurt, met melding en een tik terug (dit is belangrijk v
 - Forge zet in een lopende training open sets zelf zwaarder, met pijl en één tik terug (`2026-12-12-forge-zet-zwaarder-zelf.md`, aangenomen).
 - Drempel en maximale hartslag stellen zich zelf bij, met melding en één tik terug (`2026-12-13-drempel-en-max-stellen-zich-bij.md`, aangenomen; de max is gebouwd in `HeartAnchorNotice.tsx`, de drempel volgt).
 - Een planning die het systeem zelf plaatst (Krachtblok neerleggen, de sync) krijgt geen slot.
-- De instelling Wijzigingen (`engine/settingsDefs/planning.ts`, standen Vraag eerst, Deels zelf, Alles zelf; standaard Deels zelf, besluit `2026-10-23-wijzigingen-doet-wat-het-zegt.md`) laat een planningswijziging uit zichzelf al zonder Akkoord toe, met melding en Ongedaan maken, zolang ze alleen de weken vanaf week +2 raakt en niets laat vervallen (`engine/changeImpact.ts#askBeforeApplying`, drie niveaus hint, notice, decision). Dit loopt nu alleen voor het kanaal van de planningsronde (`useHorizonChange.tsx`) en de weekprescriptie. De adviezen op Vandaag en Week (CoachCard, `respondToAdvice`) lezen die instelling niet: elk advies vraagt altijd. Dat is het gat. Ze raken bijna altijd deze of volgende week, dus ze zouden nu toch `decision` zijn.
+- De instelling Wijzigingen (`engine/settingsDefs/planning.ts`, standen Vraag eerst, Deels zelf, Alles zelf; standaard Deels zelf, besluit `2026-10-23-wijzigingen-doet-wat-het-zegt.md`) laat een planningswijziging uit zichzelf al zonder Akkoord toe, met melding en Ongedaan maken, zolang ze alleen de weken vanaf week +2 raakt en niets laat vervallen (`engine/changeImpact.ts#askBeforeApplying`, drie niveaus hint, notice, decision). Dit loopt nu alleen voor het kanaal van de planningsronde (`useHorizonChange.tsx`) en de weekprescriptie. De adviezen op Vandaag en Week (CoachCard, `respondToAdvice`) lezen die instelling niet: elk advies vraagt altijd. Door de grens van de eigenaar (geen trainingen of dagen stil) blijft dat zo; de instelling hoeft niet voor adviezen te gaan gelden.
 - Verder stil met melding: vervolgweken op een niet-beschikbare dag schuiven (`storage/availabilityStep.ts`), een voorbije training zelf op overgeslagen met de instelling Niet doorgegaan op auto, maximale hartslag en rusthartslag (`horlogeGetallen` op auto).
 - Per voorstel bestaat al een eigen schakelaar of keuze: weerruil, langerVoorRit, rustdag-terug, week-vol, afdaalklok, ijktocht, samenvoegen, bijvullen, test verschuiven, ochtend-voorstel, lichterbenen, korterVandaag, feestdagen, doeltijd-voorstel, forge-stapvoorstel en meer. Dat is precies de 94 uit Visie en richting.
 
@@ -133,130 +133,103 @@ Bouwerinventaris van 35 voorstellen (26 via advies en planningsronde, 9 in Forge
 
 Wat ik niet heb: extern onderzoek over meldingsmoeheid of standaardinstellingen. Dat heb ik in deze ronde niet gezocht; de keuze rust op de eigen besluiten, de eigen code en de waarneming van de eigenaar. Dat is een bewuste beperking, geen vondst dat het er niet is.
 
-### 2.3 Het ontwerp: drie soorten
+### 2.3 Het ontwerp: drie soorten, met de grens van de eigenaar
 
-Een voorstel is een van drie soorten. De soort volgt uit de inhoud van het voorstel, niet uit de regel die het maakte, zodat een nieuw voorstel nooit een eigen vorm krijgt. De soort wordt niet opgeslagen; ze wordt uitgerekend (`engine/proposalKind.ts#proposalKind`, nieuw, puur).
+Antwoord van de eigenaar op I-432 (14 december, via de coördinator): "Ja voor kleine verschuivingen, nee voor trainingen en doel." Dat legt de grens. Alles wat trainingen inhoudelijk verandert (oefeningen, sets, dagen, soort) of het doel blijft een voorstel met Akkoord. Een kleine verschuiving mag stil, met een regel achteraf en één tik terug, zoals drempel en max.
 
-Soort 1, echte keuze. Akkoord en Liever niet blijven, zoals nu. Een voorstel is een echte keuze zodra een van deze waar is:
+Gevolg dat ik liever eerst zeg: mijn eerste ontwerp zette Sets bijvullen en verschuiven na een zware dag op de lijst van stille voorstellen. Dat zijn sets en dagen, dus ze vallen nu af en blijven Akkoord. Wat overblijft voor stil is smal: getallen binnen een bestaande training of bij jouw lichaam, niet wat je doet of wanneer. De grootste winst voor I-432 zit daarom niet in stil doen maar in minder en samengevoegd vragen (soort 3 en het plafond hieronder).
+
+De soort wordt uitgerekend uit de inhoud (`engine/proposalKind.ts`, nieuw, puur, niet opgeslagen), niet uit de regel die het voorstel maakte.
+
+Soort 1, echte keuze. Akkoord en Liever niet blijven. Het is soort 1 zodra een van deze waar is:
 - het raakt een doel, de datum van een doel of een richting;
-- het raakt een rij met een slot van jou (level 1), een test of wedstrijd (level 2), of een rij die jij zelf verplaatste (status moved);
-- het haalt een training weg, voegt er een toe of verandert wat je in een blok doet;
-- het raakt vandaag, of een rij die al een log heeft;
-- het kost een gewoonte van jou (je rustdag, je sportschool, een vrije periode, een tocht);
+- het raakt welke training, welke oefening, hoeveel sets, welke dag of welke soort training (de grens van de eigenaar);
+- het raakt een rij met slot van jou (level 1), een test of wedstrijd (level 2), een rij die jij verplaatste, vandaag, of een rij met log;
+- het haalt iets weg of voegt iets toe;
+- het kost een gewoonte (rustdag, sportschool, vrije periode, tocht);
 - het gaat over veiligheid (pijn, ziek, rustiger instap);
-- er is meer dan één verstandige uitkomst (`alternatives` of `options` zijn niet leeg).
+- er is meer dan één verstandige uitkomst (`alternatives` of `options` zijn niet leeg);
+- de minuten van een training veranderen (de eigenaar noemde minuten niet; tot hij het zegt is dat soort 1, zie vraag 3).
 
-Soort 2, kleine verschuiving. De app doet het zelf, zegt het met één regel achteraf en laat één tik terug. Een voorstel is een kleine verschuiving alleen als alles hieronder waar is, anders is het soort 1:
-- elke geraakte rij is van het systeem: geen slot, status planned, geen log;
-- niets van vandaag; de vroegste dag is morgen;
-- alles blijft binnen dezelfde ISO-week en dezelfde sport;
-- er gaat geen training af en er komt geen training bij; een bestaande training gaat naar een andere dag, of krijgt een klein aantal sets erbij (grens: gok, 3 sets per training en 6 per week, te kalibreren in de testronde);
-- er is één uitkomst, dus geen alternatieven;
-- het is niet eerder met Liever niet afgewezen voor deze training (`learning.ts#declinedRules` en het advies-id);
-- de regel staat op de lijst van soort 2 (zie hieronder): een nieuwe regel komt er alleen bij met een eigen besluit;
-- hoogstens drie per dag (gok); de rest wacht als keuze.
+Soort 2, kleine verschuiving. Stil, één regel achteraf, één tik terug. Een voorstel is een kleine verschuiving alleen als alles hieronder waar is:
+- alleen een getal verandert, en alleen een van deze: een gewicht of herhalingen binnen een lopende training (Forge zwaarder), een hartslaggetal of zone (drempel, maximum, rusthartslag), of het hoogtemeter- of afstandsdoel van één training op dit toestel (Route);
+- het getal hoort bij iets wat jij niet zelf vastzette of invulde (een labwaarde of een eigen invoer gaat altijd voor);
+- het kan terug (Ongedaan maken of Terugzetten bestaat en is getest, `undoGuard` of het eigen pad);
+- de verandering is begrensd in de regel zelf: een stap binnen het bereik van het voorschrift (Forge), een maximum alleen omhoog en bij 3 slagen of meer verschil (`2026-12-13-getallen-van-je-bronnen.md`), een hoogtemeterdoel nooit lager dan wat de beste lus haalt en nooit onder 20 m;
+- het is niet eerder met Liever niet of Ongedaan maken afgewezen voor dit ding;
+- de regel staat op de lijst hieronder; een regel erbij is een eigen besluit.
 
-De regels op de eerste lijst, mijn advies, elk met zekerheid:
-- Sets bijvullen (topUpProposal, `sets_topped_up`). Zeker: één veld op één rij, zelfde week, ongedaan maken bestaat (`undoGuard`).
-- Verschuiven na een zware dag of dezelfde spieren achter elkaar (HARD-THEN-SPACE, SAME-MUSCLE-SPACING). Waarschijnlijk: verplaatst één training naar een andere dag van dezelfde week; of het altijd één uitkomst heeft moet de bouwer nalopen.
-- Niet op de eerste lijst, met reden: ruil door weer (WEATHER-SWAP). Het weer voor over drie dagen klopt vaak niet; een stille ruil die morgen weer anders uitpakt maakt de week onrustig. Pas opnemen na bewijs dat de voorspelling stabiel is (gok).
+De lijst van soort 2, met zekerheid:
+- Forge zet zwaarder zelf. Zeker, bestaat al (`2026-12-12-forge-zet-zwaarder-zelf.md`).
+- Maximale hartslag omhoog en rusthartslag. Zeker, gebouwd (`HeartAnchorNotice.tsx`).
+- Drempelhartslag. Zeker besloten (`2026-12-13-drempel-en-max-stellen-zich-bij.md`), nog niet gebouwd; tot dan het voorstel `ZoneUpdateCard` met Akkoord.
+- Minder hoogtemeters voor één training (Route). Niet besloten: `2026-12-13-hoogte-voorstel.md` zegt "Stil verlagen: nooit" (eigenaar, 13 december, I-399). Het antwoord van 14 december is later en algemener, maar ik neem het niet stilzwijgend over. Vraag 2.
+- Daarnaast bestaan al zonder Akkoord, buiten dit besluit: de weekcontrole die het systeem zelf plande rechtzet, de weekprescriptie en vervolgweken vanaf week +2 (instelling Wijzigingen), een voorbije training zelf op overgeslagen (Niet doorgegaan op auto). Die blijven zoals ze zijn; ze verplaatsen dagen van het systeem zelf onder een eigen, eerder besluit. Ik stel niet voor ze te verruimen, maar de eigenaar moet weten dat "nee voor dagen" daar al een uitzondering heeft.
 
-Soort 3, alleen melding. Er verandert niets in je planning; er is niets om te beslissen. Eén regel en Begrepen, geen Akkoord. Bestaat al als vorm (ProposalSheet, "er verandert niets"), en voor getallen die zich bijstelden (`HeartAnchorNotice.tsx`). Hiertoe horen ook `morningConsequence` (alleen tekst, besluit ochtendkaart), de melding van de bergspieren (MountainMuscleNotice) en de melding bij vervangen trainingen (`2026-12-13-vervangen-trainingen-melding-precies.md`).
+Wat niet op de lijst staat en dus Akkoord blijft: Sets bijvullen, samenvoegen, verschuiven na een zware dag of dezelfde spieren, weerruil, inhalen, langer voor de rit, korter vandaag (minuten en dagen), Calisthenics-stap en ladder erbij (oefeningen), alles met een doel of test.
 
-Waar de bestaande voorstellen vallen (zekerheid per regel):
+Soort 3, alleen melding. Er verandert niets in je planning. Eén regel en Begrepen, geen Akkoord. Bestaat al (ProposalSheet "er verandert niets", `HeartAnchorNotice`). Hiertoe horen `morningConsequence`, de melding van de bergspieren en de melding bij vervangen trainingen. Zeker voor wat ik las; de bouwstappen dwingen de rest af.
 
-Soort 1, blijft Akkoord:
-- Doel, doeldatum, richting, doel afsluiten (goal_*, direction_changed, `useHorizonChange`). Zeker. "Het doel blijft het doel."
-- Het Krachtblok opslaan (de wizard). Zeker.
-- Vrije periode, vakantie, tocht, ziek, weer beter, rustiger instap (leave_*, illness_*, REENTRY). Zeker: raakt veel weken en je gewoonte.
-- Rustdag verzetten (restDayProposal). Zeker.
-- Pijn (painProposal, injury_*). Zeker: veiligheid.
-- Gemiste training samenvoegen (mergeProposal, sessions_merged). Zeker: een training verdwijnt uit je week, besluit `2026-12-12-samenvoegen-basis.md` zegt "nooit stil".
-- Test verschuiven door een avond met veel drinken (influenceProposal), de testloop (TEST, TEST-RETRY), een zware dag op een slechte ochtend (MORNING-CHECK, morningProposal). Zeker voor de test (level 2); waarschijnlijk voor de rest.
-- Langer voor de rit (longerForDrive). Waarschijnlijk: kost je tijd.
-- Calisthenics een stap omhoog of omlaag, een ladder erbij (skillStepProposal, ladderAddProposal). Waarschijnlijk: jij kiest je oefening. Kandidaat voor soort 2 als de eigenaar dat wil; niet in de eerste lijst.
-- Minder tijd vandaag (shorterToday): vandaag, dus soort 1 per definitie.
-- Een probleem in de week dat jij vastzette (weekFixProposal). Zeker: staat in de kop van het bestand.
-- Gemiste training inhalen (MISSED-CATCH-UP) en de rustdag terughalen (REST-PULL, restDayBack): waarschijnlijk soort 1, want het raakt de dag of een gemiste training; niet nagelezen.
+Waar de bestaande voorstellen vallen (uit de bouwerinventaris in de bijlage):
+- Soort 1, blijft Akkoord, zeker: doel, doeldatum, richting, afsluiten; Krachtblok opslaan; vrije periode, vakantie, tocht, ziek, rustiger instap; rustdag verzetten; pijn; samenvoegen; Sets bijvullen; test verschuiven, testloop, ochtendvoorstellen; langer voor de rit; korter vandaag; inhalen; verschuiven na een zware dag en dezelfde spieren; weerruil; Week is vol; rustdag terug; afdaalklok; ijktocht; rustweek of herhaalweek; extra training; doeltijd en rugzakgewicht; scheduleAnomalies; weekfix bij iets wat jij vastzette; Calisthenics-stap en ladder erbij; Spieren voor de berg; blokeinde; niveauvoorstel; MacroFactor-programma.
+- Soort 2, zeker: Forge zwaarder, hartslagmaximum en rusthartslag. Nog te besluiten: drempel (besloten, niet gebouwd), hoogtemeters.
+- Soort 3, zeker voor wat ik las: alle "er verandert niets" voorstellen, `morningConsequence`, bergspieren en vervangen-melding, hartslagmelding.
+- Niet kunnen indelen zonder de bouwer te lezen: LIGHT-TWICE en STRENGTH-REGULARITY (alleen tekst volgens de inventaris, dus waarschijnlijk soort 3), Route-voorstellen en niveauvoorstellen. Bouwstap 1 dwingt een soort per voorstel af; tot dan is alles soort 1.
 
-Soort 2, met melding en tik terug (eerste lijst):
-- Sets bijvullen. Zeker.
-- Verschuiven bij zware dag of dezelfde spieren. Waarschijnlijk, nog na te lopen.
+Bundelen en plafond voor soort 1 (dit is vraag 4 uit Visie en richting, nog niet beantwoord; de eigenaar kreeg ze niet in zijn antwoord van 14 december):
+- Op Vandaag staat hoogstens één soort 1 kaart. De rest wacht met één regel ("2 voorstellen wachten op je") in Week. Veiligheid (pijn, ziek) staat er altijd en telt niet mee.
+- Voorstellen met dezelfde oorzaak worden één kaart met opties (`Advice.options`). MISSED-CATCH-UP heeft volgens de inventaris al verplaatsen, laten vervallen en samenvoegen als keuzes; of Sets bijvullen daar ook in kan moet de bouwer nalopen (`adviceWeek.ts`, `mergeProposal.ts`, `topUpProposal.ts`). Dit is waar de meeste vermindering van I-432 vandaan komt, nu stil beperkt is.
+- Elke geraakte training telt maar in één kaart (`oneAnswerPerDay.ts` doet dat al).
 
-Soort 2 al gebouwd (geen nieuw werk, alleen in de indeling genoemd):
-- Weekcontrole die het systeem zelf rechtzet. Zeker.
-- Forge zet zwaarder zelf. Zeker (aangenomen).
-- Maximale hartslag omhoog, rusthartslag. Zeker (gebouwd). Drempel volgt.
+Melding bij soort 2 (zoals drempel en max: het oude en nieuwe getal, één zin waarom, één tik terug; geen mint, het is al gebeurd):
+- `Je maximale hartslag staat nu op 187, was 184. Je horloge haalde 187 op 3 december.` met `Terugzetten` en `Begrepen` (bestaat).
+- `Hoogtemeters van je lange duurloop: 120 in plaats van 300. De lus hier haalt er 120.` met `Terugzetten` en `Begrepen`.
+- Meerdere in één ronde: `Ik heb 2 dingen bijgesteld.` met de regels en `Terugzetten` per regel.
+Woorden: Terugzetten voor getallen (zoals `HeartAnchorNotice`), Ongedaan maken voor planningswijzigingen (zoals `ChangeNotice`); beide bestaan.
 
-Soort 3, alleen melding:
-- Alle "er verandert niets" voorstellen, `morningConsequence`, bergspieren, vervangen trainingen, hartslagmelding. Zeker voor wat ik las.
+Instelbaar met advies als standaard: geen nieuwe schakelaar. Drempel en max volgen de bestaande instelling `horlogeGetallen` (Automatisch bijstellen, Alleen tonen, Uit). Forge zwaarder volgt `heavierMode` (Zelf zetten, Eerst vragen, Uit). Een hoogtemeterdoel zou dezelfde stand `Eerst vragen of Zelf` volgen van de bestaande instelling Minder hoogtemeters voorstellen, uitgebreid met een stand Zelf, standaard Zelf als de eigenaar vraag 2 met ja beantwoordt. Een nieuwe stap in `changeImpact.ts` is dus niet nodig; het niveau `shift` uit mijn eerste ontwerp vervalt. De instelling Wijzigingen blijft zoals ze is (voor de planningsronde en de weekprescriptie).
 
-Wat ik niet kon indelen zonder de bouwer te lezen: LIGHT-TWICE, STRENGTH-REGULARITY, ijktocht, descentClock, schedule_anomaly_detected ("Meerdere rustdagen op rij gevonden"), beginnerLadderOffer, noGoalWaves, Route-voorstellen, level-voorstellen, Spieren voor de berg-voorstel. De bouwstap 1 hieronder dwingt af dat elk daarvan een soort krijgt; tot dan staat alles op soort 1, dus er verandert niets.
-
-Bundelen, voor wat soort 1 blijft (dit is de vraag 4 uit Visie en richting, nog niet beantwoord):
-- Op Vandaag staat hoogstens één soort 1 kaart. De rest wacht, met één regel "2 voorstellen wachten op je", onder Week. Veiligheid (pijn, ziek) staat er altijd, buiten dit plafond.
-- Voorstellen met dezelfde oorzaak worden één voorstel met opties (`Advice.options`, `AdviceOption`): een gemiste training geeft nu mogelijk samenvoegen, bijvullen en inhalen als drie kaarten; het wordt één kaart "Je gemiste training" met de keuze erin en één Akkoord. Of dit al gebeurt moet de bouwer nalopen (`adviceWeek.ts`, `mergeProposal.ts`, `topUpProposal.ts`).
-- Elke geraakte training telt maar in één van de kaarten (dat doet `oneAnswerPerDay.ts` al).
-
-De melding bij soort 2 (kort, het feit eerst, je/jij, zonder gedachtestreepjes):
-- Eén verschuiving: `Je donderdag staat nu op vrijdag. De spieren van gisteren krijgen een dag rust.` met `Ongedaan maken` en `Begrepen`.
-- Meer dan één in één ronde: `Ik heb 2 dingen bijgesteld.` met de regels eronder en `Ongedaan maken` per regel.
-- Bijvullen: `Je Upper B krijgt 2 sets triceps erbij, van je gemiste training.`
-Het gebruikt de bestaande `ChangeNotice` (komt boven de onderbalk, vouwt na 6 seconden in een chip van 44 bij 44 px en gaat na 10 minuten weg; nu kan `recentChange` er één bewaren, dus meerdere verschuivingen in één ronde zijn één melding met meerdere regels, zie bouwstap 4).
-
-Instelbaar met advies als standaard (CLAUDE.md, Instelbaar, en de lijn van I-411: geen schakelaar erbij):
-- Geen nieuwe instelling. De bestaande `Wijzigingen` (Vraag eerst, Deels zelf, Alles zelf) krijgt ook zeggenschap over de adviezen. `classifyChangeImpact` krijgt een vierde niveau `shift` (kleine verschuiving) tussen notice en decision. Vraag eerst: shift vraagt. Deels zelf (het advies, standaard): shift gaat zelf, met melding. Alles zelf: ook. Soort 1 (decision) vraagt bij Vraag eerst en Deels zelf, zoals nu.
-- De zin onder Deels zelf ("Deze en volgende week, of iets schrappen, vraagt altijd eerst") wordt: "Een kleine verschuiving in je eigen planning gaat zelf. Een doel, een test, iets van vandaag, iets wat je zelf vastzette of iets schrappen vraagt altijd eerst." Het besluit `2026-10-23-wijzigingen-doet-wat-het-zegt.md` wordt daarvoor deels ingehaald (alleen de grens deze en volgende week, alleen voor shift); het nieuwe besluit zegt het.
-- De eigen schakelaar per voorstel blijft gelden en wint: staat Bijvullen op voorstel, dan vraagt het. Geen schakelaar erbij of eraf in deze stap; I-411 ruimt ze op.
-- Verklaring in `src/engine/settingsDefs/planning.ts` (tekst van de standen) en `settingsDefs/uitleg/`, waarde en samenvatting in `engine/settingsSummary.ts`. De opgeslagen waarde is al `changeApplyMode`; de vorm verandert niet, dus geen migratiestap. Het gedrag verandert wel voor wie nu op Deels zelf staat (de standaard): dat is de bedoeling en staat in het besluit.
-- Zolang het besluit niet is aangenomen vraagt `shift` altijd, ongeacht de stand.
+Voorgestelde tekst voor CLAUDE.md (niet zelf gewijzigd; vervangt of vult de zin "Planning in `engine/`" aan, naast de bestaande uitzondering voor drempel en max): "Tweede uitzondering op verzoek van de eigenaar (besluit `2026-12-14-kleine-wijzigingen-stil-met-melding.md`): een kleine verschuiving, alleen een getal binnen een bestaande training of bij je lichaam (gewicht of herhalingen in een training, hartslagzones, het hoogtemeterdoel van één training), mag zonder Akkoord, met melding en één tik terug, nooit over een labwaarde of eigen invoer. Trainingen (oefeningen, sets, dagen, soort) en het doel blijven een voorstel met Akkoord."
 
 Binnen de designregels:
-- Tokens: de melding gebruikt de bestaande `ChangeNotice`, geen nieuwe kleur, geen hex. Geen mint op de melding: het is al gebeurd, er valt niets te beslissen behalve terug (hetzelfde als `HeartAnchorNotice`). Eén mint accent per scherm blijft.
-- Knoppen in zinsletters: `Ongedaan maken`, `Begrepen`, `Akkoord`, `Liever niet`, `Niet nu`. Vaste woorden worden niet vervangen.
-- Tikdoelen minstens 44 bij 44 px, tekst minstens 12 px (de melding doet dat al).
-- Het blad "Wacht op jou" in Week gaat door `useSheetClose`, heeft `ref={sheetRef}` en `<SheetGrip />` (hergebruik `ForgeSheet`/`ProposalSheet`, geen nieuw type blad).
-- Beweging 150 tot 400 ms, ease-out, geen lus, op de eindstand in Rustig en Uit.
-- Elke knop die wacht (Ongedaan maken) heeft een tijdsgrens en een zichtbare uitkomst (`undoPlanChangeNow` heeft die al).
+- Tokens uit `src/index.css`; geen hex. Geen mint op een melding, één mint per scherm.
+- Knoppen in zinsletters met de vaste woorden: `Akkoord`, `Liever niet`, `Niet nu`, `Begrepen`, `Terugzetten`, `Ongedaan maken`.
+- Tikdoelen minstens 44 bij 44 px, niets kleiner dan 12 px.
+- Het blad Wacht op jou in Week hergebruikt `ProposalSheet` en `ForgeSheet`: `useSheetClose`, `ref={sheetRef}`, `<SheetGrip />`.
+- Beweging 150 tot 400 ms ease-out, geen lus, eindstand in Rustig en Uit. Elke knop die wacht heeft een tijdsgrens en een zichtbare uitkomst.
 
 ### 2.4 Risico's en wat nooit mag
 
-Het grootste risico is de fout van 23 oktober opnieuw: een stille wijziging die meer raakt dan bedoeld. Daarom:
-- Nooit stil: een doel, een doeldatum, een richting, een test, een wedstrijd, een rij met slot van jou, een rij die jij verplaatste, vandaag, een rij met log, historie (append-only, `SessionLog` en `MilestoneProgress` blijven zoals ze zijn), een training die erbij komt of afgaat, alles met veiligheid, alles wat een instelling verandert, een opslagvorm.
-- Stil gaat alleen via dezelfde weg als Akkoord: `commitPlanChange` met snapshot, alles of niets, het wijzigingslog en `RecentPlanChange` zodat Ongedaan maken werkt (`undoGuard`). Geen tweede schrijfpad. De poort (`engine/smallShift.ts#mayApplyQuietly`, nieuw, puur) beslist op de rijen zelf, niet op de naam van de regel.
-- Verplaatst het systeem iets stil, dan houdt de rij status `planned` en `movedFromDate`, zonder slot: het blijft de planning van het systeem (besluit 23 oktober, lijst "paden van het systeem"). Pas een tik op Ongedaan maken doet er niets mee; een eigen verplaatsing erna maakt hem van jou.
-- Een verschuiving die de volgende ronde weer terugzet ("flapperen"): dezelfde training mag één keer per week stil bewegen. De tweede keer wordt een voorstel (soort 1). Gok op de grens; testen.
-- Meer dan drie per dag: de rest wacht als keuze. Een verschuiving die de eigenaar nooit ziet is een verschuiving die niet bestaat; de melding moet echt in beeld komen (op Vandaag onder de missie, nooit boven; `todayCards.ts` heeft er een vaste plek voor).
-- Een vergissing in de indeling is een bug in de soort, niet in het voorstel. De test loopt elk voorstel uit de bouwers na tegen de poort (zie stap 1) en weigert een voorstel zonder soort. Bijvullen en samenvoegen zijn op 12 december besloten als "nooit stil"; alleen bijvullen wordt stil, en alleen na het nieuwe besluit.
-- Nooit naar de eigenaar teruggeven wat hij net aannam: na Ongedaan maken komt hetzelfde voorstel niet terug als soort 2 voor die training (het telt als Liever niet, `adviceResponses`).
-- Golden scenario's A en C bewegen niet (besluit `2026-10-31-richting-en-weekbudget.md`). De soort 2 poort verandert niets aan wat de planner kiest, alleen of de eigenaar erbij moet tikken.
-- Het risico dat het hele plan stilletjes afwijkt van wat de eigenaar dacht: de melding noemt elke keer wat er gebeurde, en een scherm "Wat ik zelf bijstelde" in Week (laatste twee weken, elke regel met Ongedaan maken zolang het kan) geeft het overzicht. Dat scherm hergebruikt het wijzigingslog (`Logboek`), geen nieuw opslagveld.
+- Nooit stil, ook niet onder soort 2: een doel, een training, een oefening, sets, een dag, een soort, een test, een wedstrijd, wat jij vastzette of verplaatste, vandaag als structuur, historie (append-only), veiligheid, een opslagvorm.
+- Een stil getal is alleen veilig met een zichtbaar spoor en een terugweg. Het risico van 23 oktober (284 trainingen weg zonder melding) bestaat hier niet, omdat soort 2 geen rijen verplaatst of verwijdert; het risico is een sensoruitschieter die zones verschuift. Daarom de grenzen in de regel (3 slagen, alleen omhoog, nooit over een labwaarde) en de melding met oude en nieuwe waarde.
+- Oude lopen houden de zones van toen (historie is append-only), zoals het drempelbesluit zegt.
+- Na Terugzetten komt hetzelfde getal voor dat ding niet terug als stil (telt als Liever niet).
+- Golden scenario's A en C bewegen niet.
+- De eigenaar zei "nee voor trainingen": elke bouwer die later een regel aan de lijst wil toevoegen die sets, dagen of oefeningen raakt, overtreedt dit. De scantest van `proposalKind` zet dat vast (soort 2 kan alleen getalvelden schrijven).
+- Het plafond voor soort 1 mag veiligheid nooit verbergen; pijn en ziek staan er altijd volledig.
 
 ### 2.5 Bouwstappen
 
-Elke stap is klein en kan zonder de volgende. Stap 4 en 5 wachten op het besluit van de eigenaar.
+Alles in deze volgorde; elke stap staat op zichzelf.
 
-1. Soort per voorstel, zonder gedragsverandering (geen besluit nodig). `src/engine/proposalKind.ts` (nieuw, puur): `proposalKind(advice)` geeft `'keuze' | 'verschuiving' | 'melding'`. Standaard `keuze`. Bestanden: nieuw `proposalKind.ts` en `proposalKind.test.ts`; een scantest die elke `ruleId` en elke `trigger` uit `src/engine` noemt en weigert als er een bijkomt zonder soort (de tweeling-regel uit Visie en richting: een nieuw voorstel kost een oud, hier: een nieuw voorstel kiest zijn soort). Poort: tekst of kleine fix, dus controles; omdat het in `engine/` staat toch Warden, geen Lookout (er verandert niets zichtbaars). Conflict: geen.
-2. Soort 3 netjes. Alle "er verandert niets" en melding-voorstellen krijgen één vorm (Begrepen, geen Akkoord). Bestanden: `ProposalSheet.tsx`, `todayCards.ts`; kaart en tekst. Poort: UI, dus Lookout.
-3. Eén keuze per dag op Vandaag, rest in Week (wacht op het antwoord van de eigenaar op vraag 2 hieronder; zonder antwoord niet bouwen). Bestanden: `engine/oneAnswerPerDay.ts` (plafond naast botsing), `state/adviceAndWeek.ts`, `components/CoachCard.tsx`, `engine/todayCards.ts`, `pages/Week.tsx` (de regel "2 voorstellen wachten op je"). Veiligheid buiten het plafond. Tests: `oneAnswerPerDay` met drie soort 1 en een pijnvoorstel. Poort: engine plus UI, dus Warden en Lookout. Conflict: `todayCards.ts`, `CoachCard.tsx`, `adviceAndWeek.ts` raakt ook het ontwerp Instellingen versimpelen (I-411, het dagbudget uit Visie en richting) en elke Vandaag-wijziging; één bouwer tegelijk.
-4. De poort en de stille weg voor soort 2 (wacht op het besluit `2026-12-14-kleine-wijzigingen-stil-met-melding.md`). Bestanden: nieuw `engine/smallShift.ts` (poort, puur) en `.test.ts`; `state/adviceAndWeek.ts` en `components/useAdviceAccept.ts` (het zelfde pad als Akkoord, dus `commitPlanChange`); `models/planChange.ts` (`RecentPlanChange` krijgt een lijst regels in plaats van één; optioneel en additief, dus geen migratiestap voor de vorm van het voorstel); `components/ChangeNotice.tsx`; `engine/changeImpact.ts` (niveau shift; `respondToAdvice` leest `askBeforeApplying`), de teksten van de stand Deels zelf in `settingsDefs/planning.ts` en de uitleg. Geen migratiestap: de opgeslagen vorm blijft. De snapshot instellingen-foto: `src/engine/__snapshots__/instellingen-foto.json` verandert; dit is een vast conflictbestand, zie `2026-12-12-bundelen-squash-en-eerder-wisselen.md`. Tests: `changeImpact.test.ts` (shift per stand: Vraag eerst vraagt, de andere twee niet), de poort op elke rij die er niet door mag (slot, test, vandaag, log, andere week, training erbij), Ongedaan maken na een stille verschuiving, de tweede keer in dezelfde week wordt een voorstel, Vraag eerst geeft precies het oude gedrag, en een eigen schakelaar op voorstel wint. Poort: engine, opslag en planner plus UI, dus Warden en Lookout, en `npm run kaart:vergelijk` (elk verschil verklaard).
-5. De eerste lijst aanzetten: bijvullen en verschuiven na een zware dag. Eerst in een testronde met de skill `testpersoon` (nagemaakt profiel, weken doorspoelen) om de grenzen (3 sets, drie per dag, één keer per week) te kalibreren. Elke regel erbij is een eigen besluit.
-6. CLAUDE.md bijwerken met de tweede uitzondering (pas na Akkoord van de eigenaar): één zin bij de regel over planning, naast de uitzondering van drempel en max. `npm run kennisindex` en `npm run kennisindex:vergelijk`.
-7. Later, optioneel (gok): het spiegelbeeld van `declinedRules`. Een regel die vaak Akkoord krijgt kan kandidaat worden voor soort 2. Geen automatisme: de eigenaar beslist. Voor het meten leest de bouwer de eigen `adviceResponses` uit de back-up van de eigenaar alleen lezen (Python met `-I`, scratchpad, chmod 600), nooit in repo, tests of commits.
+1. Soort per voorstel, zonder gedragsverandering. Nieuw `src/engine/proposalKind.ts` en `.test.ts`; een scantest die elke `ruleId` en elke `trigger` uit `src/engine` noemt en weigert bij een nieuwe zonder soort (een nieuw voorstel kiest zijn soort); soort 2 beperkt tot getalvelden. Poort: engine, dus Warden; geen Lookout. Conflict: geen.
+2. Soort 3 netjes: alle "er verandert niets" en meldingvoorstellen één vorm (Begrepen). Bestanden: `ProposalSheet.tsx`, `engine/todayCards.ts`. Poort: UI, dus Lookout.
+3. Plafond voor soort 1 op Vandaag en Wacht op jou in Week (wacht op vraag 1). Bestanden: `engine/oneAnswerPerDay.ts`, `state/adviceAndWeek.ts`, `components/CoachCard.tsx`, `engine/todayCards.ts`, `pages/Week.tsx`. Tests: drie soort 1 en een pijnvoorstel. Poort: engine plus UI, Warden en Lookout. Conflict: `todayCards.ts`, `CoachCard.tsx` en `adviceAndWeek.ts` raken ook het dagbudget uit Visie en richting en I-411; één bouwer tegelijk.
+4. Opties bundelen bij dezelfde oorzaak (gemiste training: samenvoegen, bijvullen, inhalen, verplaatsen in één kaart). Bestanden: `adviceWeek.ts`, `mergeProposal.ts`, `topUpProposal.ts`. Conflict: het Forge-volumeontwerp (`docs/onderzoek/Sets per training en per week 2026-12-13.md`) raakt `topUpProposal.ts` en `forgeWorkout.ts`. Poort: Warden en Lookout.
+5. Drempel zelf bijstellen bouwen zoals besloten op 13 december (apart besluit, hier alleen genoemd).
+6. Hoogtemeters zelf, alleen na ja op vraag 2: `engine/ascentAsk.ts`, `storage/ascentAsk.ts`, `components/useAscentAsks.ts`, de instelling in `settingsDefs`, en `src/engine/__snapshots__/instellingen-foto.json` (vast conflictbestand, zie `2026-12-12-bundelen-squash-en-eerder-wisselen.md`). Eerst de stand Zelf als instelling met Eerst vragen als terugweg. Het besluit `2026-12-13-hoogte-voorstel.md` wordt dan voor dat punt ingehaald. Poort: UI, Lookout; opslag onveranderd.
+7. CLAUDE.md bijwerken met de voorgestelde tekst, alleen na Akkoord van de eigenaar op de grens en de lijst. Daarna `npm run kennisindex` en `npm run kennisindex:vergelijk`.
 
-Welke bestanden botsen met andere ontwerpen:
-- Met het Forge-volumeontwerp (`docs/onderzoek/Sets per training en per week 2026-12-13.md`): `topUpProposal.ts`, `forgeWorkout.ts`, `krachtblokWizard.ts` als daar sets per training verandert. Stap 4 voor bijvullen eerst na dat ontwerp, of samen.
-- Met planning (werkbriefje planning): `adviceLoad.ts` en `adviceWeek.ts` (de regels van de eerste lijst), `engine/weekReconciliation.ts` niet. Het slot-model (`lockLevel`) verandert niet.
-- Met Instellingen versimpelen (I-411): `settingsDefs/planning.ts`, `settingsSummary.ts`, de snapshot instellingen-foto. Deze stap voegt geen instelling toe; I-411 kan de eigen schakelaars per voorstel (weerruil, bijvullen, samenvoegen en de rest) opruimen zodra Wijzigingen ook voor adviezen geldt.
-- Met het ontwerp Krachtblok (punt 1): `todayCards.ts`, `ProposalSheet.tsx` niet; wel `OverviewStep.tsx` en `krachtblokWizard.ts` alleen voor punt 1.
+Controles voor elke bouwstap: `npx tsc -p tsconfig.app.json --noEmit`, `npm run lint`, `npx vitest run`, `npm run build`, `npm run kaart:vergelijk`.
+
+Botsingen met andere ontwerpen: Forge-volume (`topUpProposal.ts`, `forgeWorkout.ts`), planning (`adviceLoad.ts`, `adviceWeek.ts`), I-411 (`settingsDefs`, `settingsSummary.ts`, snapshot instellingen-foto; de eigen schakelaars per voorstel kunnen daar worden opgeruimd), Krachtblok punt 1 (`OverviewStep.tsx`, `krachtblokWizard.ts`).
 
 ### 2.6 Wat de eigenaar nog moet beslissen
 
-1. **Mag de app kleine verschuivingen in je eigen planning zelf doen, met een regel achteraf en één tik terug?** Advies: ja, met de poort van soort 2 en eerst alleen bijvullen en verschuiven na een zware dag. Het gevolg: jij tikt minder, en je planning kan zonder jouw tik een dag verschuiven (nooit vandaag, nooit je doel, nooit wat jij vastzette). Zonder antwoord: niets verandert. Stap 1, 2 en 3 kunnen wel gebouwd, stap 4 niet. Besluit: `2026-12-14-kleine-wijzigingen-stil-met-melding.md`, status voorgesteld.
-2. **Mag Vandaag hoogstens één keuze tegelijk tonen, de rest in Week?** (Vraag 4 uit Visie en richting, nog open.) Advies: ja, veiligheid uitgezonderd. Zonder antwoord: blijft zoals nu, alleen botsende voorstellen wachten op elkaar.
-3. **Welke regels horen op de eerste lijst van soort 2?** Advies: Sets bijvullen en verschuiven na een zware dag of dezelfde spieren; niet het weer en niet Calisthenics. Zonder antwoord: dezelfde twee, zodra vraag 1 ja is.
-4. **Mag de bestaande instelling Wijzigingen ook voor de adviezen gelden, met Deels zelf als standaard?** Advies: ja; dan hoef je niets in te stellen. Wie het niet wil zet Wijzigingen op Vraag eerst. Zonder antwoord: de instelling geldt niet voor adviezen, zoals nu.
-5. **Mag het besluit van 12 december dat bijvullen "nooit stil" is, voor dit geval worden ingehaald?** Het staat in `2026-12-12-bijvullen.md`. Advies: ja, want 14 december is later en gaat over alle kleine dingen. Zonder antwoord: bijvullen blijft Akkoord, ook bij ja op vraag 1.
+1. **Mag Vandaag hoogstens één keuze tegelijk tonen, de rest in Week?** (Vraag 4 uit Visie en richting.) Advies: ja, veiligheid uitgezonderd. Dit is nu de grootste vermindering van I-432. Zonder antwoord: stap 3 wordt niet gebouwd en alles blijft zoals nu.
+2. **Mag een hoogtemeterdoel van één training zichzelf verlagen naar wat de lus haalt, met melding en Terugzetten?** Het besluit van 13 december zegt "stil verlagen: nooit". Advies: ja, het is een getal van één training en het kan terug; je zei op 14 december ja voor kleine verschuivingen. Zonder antwoord: het blijft een voorstel met Akkoord.
+3. **Horen minuten van een training bij kleine verschuivingen?** Je noemde ze niet. Advies: nee, een training die langer of korter wordt kost je tijd; dat blijft Akkoord. Zonder antwoord: nee.
+4. **Is de lijst van soort 2 zo goed?** Forge zwaarder, hartslagmaximum, rusthartslag, drempel (alles al besloten), en hoogtemeters als vraag 2 ja is. Zonder antwoord: de eerste drie plus drempel; niets nieuws stil.
 
 ## Bijlage. Inventaris van de voorstellen (bouwer Explore, 14 december)
 
