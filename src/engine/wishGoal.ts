@@ -41,3 +41,11 @@ export function steeringGoals<G extends Pick<TrainingGoal, 'status' | 'kind' | '
 export function hasIdleWish(goals: readonly Pick<TrainingGoal, 'status' | 'kind' | 'targetDate'>[], settings?: { goalWithoutDate?: unknown }): boolean {
   return steeringGoals(goals, settings).length < goals.length;
 }
+
+// Een bestaand profiel houdt zijn plan: de eerste keer dat de planning een plan leest zonder gekozen instelling, wordt
+// die vastgelegd. Staat er al een wens in de lijst, dan blijft het oude gedrag (`steer`), zodat niets stil omslaat;
+// anders geldt het advies (`wait`). Een wens van later valt dus onder Wacht op een datum. `undefined`: niets te doen.
+export function pinGoalWithoutDate(goals: readonly Pick<TrainingGoal, 'status' | 'kind' | 'targetDate'>[], settings: { goalWithoutDate?: unknown }, hasPlan: boolean): GoalWithoutDate | undefined {
+  if (!hasPlan || settings.goalWithoutDate !== undefined) return undefined;
+  return goals.some(isWish) ? 'steer' : GOAL_WITHOUT_DATE_ADVICE;
+}
