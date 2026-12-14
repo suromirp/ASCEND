@@ -189,6 +189,9 @@ const SCHERMEN = {
   'stand-ritme': { titel: 'Stand: Ritme', pad: '#/stand/ritme' },
   'stand-lopen': { titel: 'Stand: Lopen', pad: '#/stand/lopen' },
   'stand-invloed': { titel: 'Stand: Wat speelde er', pad: '#/stand/invloed' },
+  // Slaap (I-433): de rij en het scherm tonen alleen iets met slaap van het horloge, dus in de stand met horlogegegevens.
+  'stand-horloge': { titel: 'Stand met horlogegegevens (rij Slaap)', pad: '#/stand', stand: 'horloge' },
+  'stand-slaap': { titel: 'Stand: Slaap', pad: '#/stand/slaap', stand: 'horloge' },
   ascend: { titel: 'Ascend', pad: '#/ascend' },
   logboek: { titel: 'Logboek', pad: '#/history' },
   // Een maand met alleen een Herstelwandeling (stand herstel, maandag 2 november): de kop noemt het herstel met de minuten.
