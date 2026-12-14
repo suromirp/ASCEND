@@ -21,6 +21,7 @@ import { ShortNightAsk } from './ShortNightAsk';
 import { useMorningPrefill } from './useMorningPrefill';
 import { markMorningAnswered } from './useMorningCardVisible';
 import { useHeightMorph, useScrollToAdvice } from './motion';
+import { effectiveTimeBudget } from '../engine/timeBudget';
 
 // De ochtendvraag bovenaan Vandaag, boven de missiekaart (docs/beslissingen/2026-10-23-
 // ochtendkaart-en-melding.md, docs/visie/Ochtendkaart vernieuwd.md). Drie standen:
@@ -156,13 +157,13 @@ export function MorningCard() {
     if (!answered) return undefined;
     const inputs = {
       logs: sessionLogs, plannedSessions, templates, injuries: injuryNotes, program,
-      dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget,
+      dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay),
       sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
       respondedIds: answeredAdviceIds, asOf: today, legEase: resolveLegEase({ legEase: settings.legEase }),
       checkIns: settings.morningCheckIns,
     };
     return morningConsequence(answered, { inputs, answeredAdviceIds });
-  }, [answered, sessionLogs, plannedSessions, templates, injuryNotes, program, goalEngineConfig, answeredAdviceIds, settings.legEase, settings.morningCheckIns, today]);
+  }, [answered, sessionLogs, plannedSessions, templates, injuryNotes, program, goalEngineConfig, settings.restDay, answeredAdviceIds, settings.legEase, settings.morningCheckIns, today]);
 
   const phase: 'vraag' | 'gevolg' | 'klein' = !answered ? 'vraag' : state.answered && !state.folded ? 'gevolg' : 'klein';
   const hasProposal = !!consequence?.adviceId;

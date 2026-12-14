@@ -39,6 +39,7 @@ import { planSettled } from './planningSync';
 import type { Dispatch, SetStateAction } from 'react';
 import { mainGoalIsMountain } from '../engine/mountainMuscles';
 import { legComplaintOpen } from '../engine/legSpots';
+import { effectiveTimeBudget } from '../engine/timeBudget';
 
 export function useBodyAndLeave(deps: {
   program: Program | null;
@@ -136,7 +137,7 @@ export function useBodyAndLeave(deps: {
     const until = [addDays(today, 28), ...(periods ?? []).map((p) => addDays(p.endDate, 21))].sort().pop()!;
     return previewPlanPass(sessions, {
       today, logs: sessionLogs, templates, program, blocks: raceBlocks(trainingGoals, mainGoalId, anchor, today), afterGoals: afterGoalWindows(trainingGoals, mainGoalId, anchor, today), restDay, goalDay: anchor,
-      dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget, sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
+      dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
       slotDays: patternDays(templates, settings, restDay),
       minutesOf: (s, t) => resolveVariantDuration(t, 'full', s.scheduledDate, program),
       newId: () => `preview-pass-${n++}`,
@@ -164,7 +165,7 @@ export function useBodyAndLeave(deps: {
         let n = 0;
         return {
           today, logs: sessionLogs, templates, program, blocks, afterGoals: afterGoalWindows(trainingGoals, mainGoalId, anchor, today), restDay, goalDay: anchor,
-          dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget, sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
+          dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
           slotDays,
           minutesOf: (s, t) => resolveVariantDuration(t, 'full', s.scheduledDate, program),
           newId: () => `leave-${n++}`,
@@ -232,7 +233,7 @@ export function useBodyAndLeave(deps: {
       restDay, sessions: plannedSessions, logs: sessionLogs, templates, today, anchor,
       context: {
         today, logs: sessionLogs, templates, program, blocks: raceBlocks(trainingGoals, mainGoalId, anchor, today), afterGoals: afterGoalWindows(trainingGoals, mainGoalId, anchor, today), restDay, goalDay: anchor,
-        dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget, sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
+        dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
         slotDays: patternDays(templates, settings, restDay),
         minutesOf: (s, t) => resolveVariantDuration(t, 'full', s.scheduledDate, program),
         newId: () => `restday-${n++}`,

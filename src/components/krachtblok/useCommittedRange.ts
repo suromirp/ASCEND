@@ -7,12 +7,13 @@ import { computeStrengthPlacementPlanForCommittedRange } from '../../engine/stre
 import type { StrengthProgramStrategy } from '../../models/strengthProgram';
 import { useAppData } from '../../state/AppDataContext';
 import { todayISO } from '../../utils/dates';
+import { planningAvailability } from '../../engine/timeBudget';
 
 export function useCommittedRange(strategy: StrengthProgramStrategy | undefined) {
-  const { templates, plannedSessions, sessionLogs, goalEngineConfig, goalOverviews, program } = useAppData();
+  const { templates, plannedSessions, sessionLogs, goalEngineConfig, goalOverviews, program, settings } = useAppData();
   const committed = useMemo(
-    () => (strategy ? computeStrengthPlacementPlanForCommittedRange(strategy, plannedSessions, templates, goalEngineConfig.availability, sessionLogs, todayISO(), goalOverviews, program, goalEngineConfig.strategy.sameDayPairingPreference) : undefined),
-    [strategy, plannedSessions, templates, goalEngineConfig.availability, goalEngineConfig.strategy.sameDayPairingPreference, sessionLogs, goalOverviews, program],
+    () => (strategy ? computeStrengthPlacementPlanForCommittedRange(strategy, plannedSessions, templates, planningAvailability(goalEngineConfig.availability, settings.restDay), sessionLogs, todayISO(), goalOverviews, program, goalEngineConfig.strategy.sameDayPairingPreference) : undefined),
+    [strategy, plannedSessions, templates, goalEngineConfig.availability, settings.restDay, goalEngineConfig.strategy.sameDayPairingPreference, sessionLogs, goalOverviews, program],
   );
   const nothing = !committed || committed.changes.length === 0;
   const blocked = nothing && committed?.issue === ISSUE_NOT_ALL_PLACED;

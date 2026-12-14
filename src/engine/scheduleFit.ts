@@ -68,7 +68,7 @@ export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult
       for (const s of [...daySessions].sort((a, b) => Number(movable(a)) - Number(movable(b)) || a.order - b.order)) {
         const template = templateById.get(s.templateId);
         if (!template || kept.length === 0 || !movable(s)) { kept.push(s); continue; }
-        if (dayHasRoomFor(date, template, kept, templateById, program, dailyTimeBudget, sameDayPairingPreference)) kept.push(s);
+        if (dayHasRoomFor(date, template, kept, templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf)) kept.push(s);
         else overflow.push(s);
       }
     }
@@ -81,7 +81,7 @@ export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult
       const provider = (t: SessionTemplate, tentative: { sessionOrDraft: string; date: string }[]) => {
         const tentativeSessions: PlannedSession[] = tentative.map((p, i) => ({ id: p.sessionOrDraft, templateId: t.id, scheduledDate: p.date, weekStartDate: weekStart, status: 'planned' as const, order: 1000 + i }));
         return weekDates(weekStart).filter(
-          (d) => d >= asOf && d !== s.scheduledDate && dayHasRoomFor(d, t, [...fixed, ...tentativeSessions], templateById, program, dailyTimeBudget, sameDayPairingPreference),
+          (d) => d >= asOf && d !== s.scheduledDate && dayHasRoomFor(d, t, [...fixed, ...tentativeSessions], templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf),
         );
       };
       const result = searchWeeklyPlacement(toPlace, fixed, provider, templateById, sessionLogs, new Map());
@@ -124,7 +124,7 @@ export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult
       const nearby = current.filter((s) => s.status !== 'skipped' && s.id !== session.id);
       const target = weekDates(weekStart).find((d) =>
         d >= asOf && d >= intended && d < session.scheduledDate
-        && dayHasRoomFor(d, template, week, templateById, program, dailyTimeBudget, sameDayPairingPreference)
+        && dayHasRoomFor(d, template, week, templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf)
         && !findHeavyConflict(session.id, template, d, nearby, templateById, sessionLogs)
         // Never jump ahead of a sibling that comes first (Bovenlichaam A before B).
         && !week.some((o) => {
@@ -228,7 +228,7 @@ export function computeSportEnableProposal(
       if (week.some((s) => s.templateId === t.id)) continue;
       const date = weekDates(weekStart)[(t.defaultDayOfWeek as number) - 1];
       if (date < asOf) continue;
-      if (!dayHasRoomFor(date, t, [...week, ...added], templateById, program, dailyTimeBudget, sameDayPairingPreference)) {
+      if (!dayHasRoomFor(date, t, [...week, ...added], templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf)) {
         noRoom += 1;
         continue;
       }

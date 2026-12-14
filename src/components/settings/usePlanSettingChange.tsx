@@ -9,6 +9,7 @@ import { computeScheduleFit, computeSportDisableProposal, computeSportEnableProp
 import { DEFAULT_ENABLED_SPORTS, SPORT_LABEL, templateSport, weeklyPatternTemplates, type Sport } from '../../engine/sports';
 import { computeSportFrequencyPlan } from '../../engine/sportFrequency';
 import { todayISO } from '../../utils/dates';
+import { effectiveTimeBudget } from '../../engine/timeBudget';
 import { useHorizonChange } from '../useHorizonChange';
 import type { AppSettings } from '../../storage/database';
 
@@ -35,6 +36,8 @@ export function usePlanSettingChange(): {
   setFrequency: (sport: Sport, perWeek: number | undefined) => Promise<void>;
   setPairing: (value: TrainingStrategyProfile['sameDayPairingPreference']) => Promise<void>;
   saveBudget: (next: Partial<Record<Weekday, DailyTimeBudget>>) => Promise<void>;
+  // Trainingstijd per dag meetellen aan of uit (I-442): het budget blijft staan, de planning krijgt een voorstel.
+  setBudgetOn: (on: boolean) => Promise<void>;
   // A setting the planning run reads: a proposal first, stored only with Akkoord.
   // `alwaysAsk`: always the proposal first (a fixed appointment), whatever Wijzigingen says.
   // `declined`: what Liever niet means here, when it is more than this one setting (a reset of several).
@@ -84,13 +87,22 @@ export function usePlanSettingChange(): {
     if (value === goalEngineConfig.strategy.sameDayPairingPreference) return;
     await updateGoalEngineConfig({ strategy: { ...goalEngineConfig.strategy, sameDayPairingPreference: value } });
     const label = 'Twee trainingen per dag';
-    await route(label, scheduleFitFor(label, goalEngineConfig.availability.dailyTimeBudget, value), { config: { strategy: goalEngineConfig.strategy } });
+    await route(label, scheduleFitFor(label, effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), value), { config: { strategy: goalEngineConfig.strategy } });
   }
 
   async function saveBudget(nextBudget: Partial<Record<Weekday, DailyTimeBudget>>) {
-    await updateGoalEngineConfig({ availability: { ...goalEngineConfig.availability, dailyTimeBudget: nextBudget } });
+    const next = { ...goalEngineConfig.availability, dailyTimeBudget: nextBudget };
+    await updateGoalEngineConfig({ availability: next });
     const label = 'Trainingstijd per dag';
-    await route(label, scheduleFitFor(label, nextBudget, goalEngineConfig.strategy.sameDayPairingPreference), { config: { availability: goalEngineConfig.availability } });
+    await route(label, scheduleFitFor(label, effectiveTimeBudget(next, settings.restDay), goalEngineConfig.strategy.sameDayPairingPreference), { config: { availability: goalEngineConfig.availability } });
+  }
+
+  async function setBudgetOn(on: boolean) {
+    if (on === (goalEngineConfig.availability.dailyTimeBudgetEnabled !== false)) return;
+    const next = { ...goalEngineConfig.availability, dailyTimeBudgetEnabled: on };
+    await updateGoalEngineConfig({ availability: next });
+    const label = 'Trainingstijd per dag meetellen';
+    await route(label, scheduleFitFor(label, effectiveTimeBudget(next, settings.restDay), goalEngineConfig.strategy.sameDayPairingPreference), { config: { availability: goalEngineConfig.availability } });
   }
 
   function isSportSession(sport: Sport) {
@@ -100,7 +112,7 @@ export function usePlanSettingChange(): {
   function frequencyPlan(sport: Sport, perWeek: number) {
     return computeSportFrequencyPlan({
       sport, perWeek, plannedSessions, templates, sessionLogs, program,
-      dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget,
+      dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay),
       sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
       asOf: todayISO(),
     }).proposal;
@@ -132,7 +144,7 @@ export function usePlanSettingChange(): {
       else if (sportPattern.length > 0) {
         start = computeSportEnableProposal(
           sportPattern, SPORT_LABEL[sport], plannedSessions, templates, program,
-          goalEngineConfig.availability.dailyTimeBudget, goalEngineConfig.strategy.sameDayPairingPreference, todayISO(),
+          effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), goalEngineConfig.strategy.sameDayPairingPreference, todayISO(),
         ).proposal;
       } else {
         onStored = () => setNote(`${SPORT_LABEL[sport]} staat aan op Automatisch. Er komt niets vast bij. Wil je het vast inplannen, kies dan hoe vaak per week.`);
@@ -163,7 +175,7 @@ export function usePlanSettingChange(): {
     if (pattern.length === 0) return [];
     return computeSportEnableProposal(
       pattern, 'Krachttraining', plannedSessions, templates, program,
-      goalEngineConfig.availability.dailyTimeBudget, goalEngineConfig.strategy.sameDayPairingPreference, todayISO(),
+      effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), goalEngineConfig.strategy.sameDayPairingPreference, todayISO(),
     ).proposal.changes;
   }
 
@@ -239,6 +251,6 @@ export function usePlanSettingChange(): {
     note: note ?? horizon.note,
     clearNote: () => { setNote(null); horizon.clearNote(); },
     impact: <>{impact}{horizon.sheet}</>,
-    toggleSport, setFrequency, setPairing, saveBudget, changeSetting, toggleStrength, strengthItems, busy: horizon.busy,
+    toggleSport, setFrequency, setPairing, saveBudget, setBudgetOn, changeSetting, toggleStrength, strengthItems, busy: horizon.busy,
   };
 }

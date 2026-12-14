@@ -5,7 +5,7 @@
 // Gaat weg in stap 6, als eigen kleine zichtbare wijziging.
 
 export const INDEX_ORDER: readonly string[] = [
-  'sporten', 'hoeveel-per-soort', 'sport-per-week', 'wijzigingen', 'trainingstijd', 'rustdag', 'rustdag-doen', 'rustdag-schuift', 'rustdag-ritme',
+  'sporten', 'hoeveel-per-soort', 'sport-per-week', 'wijzigingen', 'trainingstijd', 'trainingstijd-telt', 'rustdag', 'rustdag-doen', 'rustdag-schuift', 'rustdag-ritme',
   'meerdere', 'zware-dingen', 'forge-tijdsgrens', 'forge-grens-kracht', 'forge-grens-been',
   'trainingsduur', 'forge', 'forge-volgorde', 'forge-sets', 'forge-opwarmen', 'forge-opwarmset-later',
   'forge-opwarmbereik', 'forge-bereik', 'forge-schatting', 'forge-rust', 'forge-rusttijd', 'forge-rust-wissel', 'forge-geluid', 'forge-volume',

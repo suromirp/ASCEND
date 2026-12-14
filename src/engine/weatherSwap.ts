@@ -99,7 +99,7 @@ export function weatherAdvice(inputs: AdviceInputs, templateById: Map<string, Se
       if (date < inputs.asOf || date === session.scheduledDate || takenDates.has(date) || !freeOfLeave(date)) continue;
       const weather = weatherOf(template, date, session);
       if (!weather || VERDICT_RANK[weather.verdict] >= VERDICT_RANK[now.verdict]) continue;
-      if (!dayHasRoomFor(date, template, weekOthers(session.weekStartDate, without), templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference)) continue;
+      if (!dayHasRoomFor(date, template, weekOthers(session.weekStartDate, without), templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference, inputs.asOf)) continue;
       if (!respectsHeavySpacing(date, template, withLoad(without), templateById, inputs.logs, session.id)) continue;
       candidates.push({ date, weather });
     }
@@ -116,8 +116,8 @@ export function weatherAdvice(inputs: AdviceInputs, templateById: Map<string, Se
         const partnerTemplate = templateById.get(partner.templateId);
         if (!partnerTemplate || isWeatherSensitive(partnerTemplate) || partnerTemplate.type === 'recovery' || partner.templateId === RACE_TEMPLATE_ID || partner.leave || !free(partner)) continue;
         const both = new Set([session.id, partner.id]);
-        if (!dayHasRoomFor(date, template, weekOthers(session.weekStartDate, both), templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference)) continue;
-        if (!dayHasRoomFor(session.scheduledDate, partnerTemplate, weekOthers(session.weekStartDate, both), templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference)) continue;
+        if (!dayHasRoomFor(date, template, weekOthers(session.weekStartDate, both), templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference, inputs.asOf)) continue;
+        if (!dayHasRoomFor(session.scheduledDate, partnerTemplate, weekOthers(session.weekStartDate, both), templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference, inputs.asOf)) continue;
         // Each at its new day, with the other one out of the way.
         const rest = withLoad(both);
         if (!respectsHeavySpacing(date, template, rest, templateById, inputs.logs, session.id)) continue;

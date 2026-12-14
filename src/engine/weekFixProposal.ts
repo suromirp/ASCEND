@@ -29,6 +29,7 @@ import { findingKey, lockLevel, repairWeeks, validateWeeks, type CheckInput } fr
 import { capitalize } from '../utils/capitalize';
 import { planNoGymFix } from './noGymGuard';
 import { plannedMinutesOf } from './substitutions';
+import { countedBudget } from './timeBudget';
 
 const SOURCE = ['engine/weekFixProposal.ts'];
 const MAX_OPTIONS = 3;
@@ -84,7 +85,7 @@ export function planWeekFix(input: CheckInput, concern: CheckConcern, weekStart:
     const after = apply(changes);
     return changes.every((c) => {
       if (!c.to || c.to === c.from) return true;
-      if (input.dailyTimeBudget?.[weekdayOf(c.to)]) return true;
+      if (countedBudget(input.dailyTimeBudget, weekdayOf(c.to))) return true;
       return !after.some((o) => o.id !== c.id && o.scheduledDate === c.to && o.status !== 'skipped' && !isRecovery(o));
     });
   };

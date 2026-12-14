@@ -32,6 +32,7 @@ import { dayHasRoomFor, isHardRun, isLegHeavyTemplate } from './scheduler';
 import { logSport, templateSport } from './sports';
 import { descentOf } from './standing';
 import { hasRole, isTestOrRace } from './templateRoles';
+import { countedBudget } from './timeBudget';
 
 // Een afdaling telt vanaf 100 m dalen. Maeo e.a. 2017 gaven de bescherming met ongeveer 110 m; regel A1 en de
 // meter Afdalen vers (data/goalKinds.ts) rekenen met dezelfde 100 m.
@@ -241,7 +242,7 @@ export function findDescentDay(input: DescentAdviceInput, from: string, until: s
     if (!template || !easy(template)) continue;
     const week = standing.filter((s) => mondayOfWeek(s.scheduledDate) === mondayOfWeek(day));
     // Met een tijdsbudget voor die dag moet het passen; zonder budget is 20 minuten na een rustige training goed.
-    if (input.dailyTimeBudget?.[weekdayOf(day)] && !dayHasRoomFor(day, stairs, week, byId, input.program, input.dailyTimeBudget, input.sameDayPairingPreference)) continue;
+    if (countedBudget(input.dailyTimeBudget, weekdayOf(day)) && !dayHasRoomFor(day, stairs, week, byId, input.program, input.dailyTimeBudget, input.sameDayPairingPreference, input.today)) continue;
     return { day, after: template };
   }
   return undefined;

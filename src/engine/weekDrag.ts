@@ -18,6 +18,7 @@ import type { CheckInput, CheckRule } from './weekValidator';
 import { hasRole } from './templateRoles';
 import { addDays, isoWeekday, mondayOfWeek, weekdayLongNL, weekdayOf, formatDateNL, weekDates } from '../utils/dates';
 import { capitalize } from '../utils/capitalize';
+import { countedBudget } from './timeBudget';
 
 // --- wie mag slepen ----------------------------------------------------------------
 type DragRefusal = 'history' | 'skipped' | 'rest' | 'race' | 'leave';
@@ -108,7 +109,7 @@ export function dayVerdicts(ctx: DragContext, sessionId: string, weekStart: stri
     .reduce((sum, s) => { const t = templateById.get(s.templateId); return t ? sum + resolveEffectiveFullDuration(t, date, ctx.program) : sum; }, 0);
   const ownMinutes = (date: string) => resolveEffectiveFullDuration(template, date, ctx.program);
   const fitsWhenAsked = (date: string) => ctx.sameDayPairingPreference !== 'never'
-    && !ctx.dailyTimeBudget?.[weekdayOf(date)]
+    && !countedBudget(ctx.dailyTimeBudget, weekdayOf(date))
     && minutesOn(date) + ownMinutes(date) <= UNSET_DAY_PAIRING_CAP_MINUTES;
 
   const rules = moveRules(ctx.move, ctx.asOf);
@@ -176,7 +177,7 @@ export function dayVerdicts(ctx: DragContext, sessionId: string, weekStart: stri
     }
 
     if (there.length > 0) {
-      const normal = dayHasRoomFor(date, template, others, templateById, ctx.program, ctx.dailyTimeBudget, ctx.sameDayPairingPreference);
+      const normal = dayHasRoomFor(date, template, others, templateById, ctx.program, ctx.dailyTimeBudget, ctx.sameDayPairingPreference, ctx.asOf);
       const total = minutesOn(date) + ownMinutes(date);
       if (!normal && !fitsWhenAsked(date)) {
         const never = ctx.sameDayPairingPreference === 'never';

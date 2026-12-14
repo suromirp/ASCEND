@@ -10,6 +10,7 @@ import { resolveEffectiveFullDuration } from './substitutions';
 import { searchWeeklyPlacement, type PlacementRequest, type WeekPlacementCandidate } from './candidatePlacement';
 import { FATIGUE_THRESHOLDS, clampFactor, legFatigueOn, type LegFatigueResult } from './legFatigue';
 import { patternSlotOf } from './programLayout';
+import { hasCountedBudget, isMinutesOff } from './timeBudget';
 import { hasRole, isTestOrRace } from './templateRoles';
 import { resolveTestRest, TEST_REST_ADVICE, type TestRestHours } from './testRest';
 
@@ -551,6 +552,8 @@ export function dayHasRoomFor(
   program: Program | null | undefined,
   dailyTimeBudget: Partial<Record<Weekday, DailyTimeBudget>> | undefined,
   sameDayPairingPreference: TrainingStrategyProfile['sameDayPairingPreference'] = 'automatic',
+  // Alleen bij Uit: een vrije dag voor vandaag telt niet meer als uitweg (engine/timeBudget.ts).
+  asOf?: string,
 ): boolean {
   const existing = weekSessions.filter((s) => s.status !== 'skipped' && s.scheduledDate === date);
 
@@ -561,6 +564,20 @@ export function dayHasRoomFor(
   const budget = dailyTimeBudget?.[weekdayOf(date)];
   if (!budget) {
     return existing.length === 0;
+  }
+
+  // Trainingstijd per dag staat uit (I-442): de minuten tellen niet. Een lege dag mag altijd, een tweede training
+  // alleen als de week geen andere vrije trainingsdag meer heeft, nooit een derde. De rest (zware dingen, loop
+  // eerst, beenregel) toetsen de aanroepers zelf, zoals bij elk budget.
+  if (isMinutesOff(budget)) {
+    if (existing.length === 0) return true;
+    if (existing.length >= 2) return false;
+    return !weekDates(mondayOfWeek(date)).some((d) =>
+      d !== date
+      && (asOf === undefined || d >= asOf)
+      && dailyTimeBudget?.[weekdayOf(d)] !== undefined
+      && !weekSessions.some((s) => s.status !== 'skipped' && s.scheduledDate === d),
+    );
   }
 
   const existingMinutes = existing.reduce((sum, s) => {
@@ -680,7 +697,7 @@ export function proposeMove(
         (d) =>
           d !== conflicting.scheduledDate &&
           d >= asOf &&
-          dayHasRoomFor(d, template, context, templateMap, program, dailyTimeBudget, sameDayPairingPreference) &&
+          dayHasRoomFor(d, template, context, templateMap, program, dailyTimeBudget, sameDayPairingPreference, asOf) &&
           respectsHeavySpacing(d, template, context, templateMap, recentLogs, conflicting.id),
       );
     };
@@ -707,11 +724,13 @@ export function proposeMove(
   return { changes, reason, resolved: true, alternatives };
 
   function unresolvedReason(conflicting: PlannedSession): string {
-    return `Let op: ${templateName(templateMap, conflicting.templateId)} valt nu binnen de hersteltijd van een andere zware sessie voor ${musclesWith(conflicting)} (ongeveer 48 uur). Deze week is er geen dag met genoeg trainingstijd over om hem heen te schuiven. ${
-      Object.keys(dailyTimeBudget ?? {}).length === 0
-        ? 'Zonder ingestelde trainingstijd staat er hoogstens één training per dag; stel bij Instellingen, Planning, Trainingstijd per dag in hoeveel tijd je hebt, dan mogen er twee op een dag.'
-        : 'Geef een dag meer tijd bij Instellingen, Planning, Trainingstijd per dag, of verplaats hem zelf.'
-    }`;
+    const keys = Object.keys(dailyTimeBudget ?? {});
+    const advice = keys.length === 0
+      ? 'Zonder ingestelde trainingstijd staat er hoogstens één training per dag; stel bij Instellingen, Planning, Trainingstijd per dag in hoeveel tijd je hebt, dan mogen er twee op een dag.'
+      : !hasCountedBudget(dailyTimeBudget)
+        ? 'Trainingstijd per dag staat uit: een tweede training op een dag mag alleen als er geen andere vrije dag in de week is. Verplaats hem zelf of zet de trainingstijd weer aan.'
+        : 'Geef een dag meer tijd bij Instellingen, Planning, Trainingstijd per dag, of verplaats hem zelf.';
+    return `Let op: ${templateName(templateMap, conflicting.templateId)} valt nu binnen de hersteltijd van een andere zware sessie voor ${musclesWith(conflicting)} (ongeveer 48 uur). Deze week is er geen dag met genoeg trainingstijd over om hem heen te schuiven. ${advice}`;
   }
 }
 
@@ -816,7 +835,7 @@ export function proposeNoTimeToday(
 
   for (const session of todaysSessions) {
     const candidateTemplate = templateById.get(session.templateId);
-    const hasRoom = (d: string) => !candidateTemplate || dayHasRoomFor(d, candidateTemplate, working, templateById, program, dailyTimeBudget, sameDayPairingPreference);
+    const hasRoom = (d: string) => !candidateTemplate || dayHasRoomFor(d, candidateTemplate, working, templateById, program, dailyTimeBudget, sameDayPairingPreference, todayDate);
     const nearTest = (d: string) => {
       if (!candidateTemplate) return false;
       const moved = working.map((s) => (s.id === session.id ? { ...s, scheduledDate: d } : s));

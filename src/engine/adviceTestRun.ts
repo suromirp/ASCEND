@@ -135,7 +135,7 @@ export function testRunAdvice(inputs: AdviceInputs, templateById: Map<string, Se
     if (!test || !lost) return undefined;
     const base = load(new Set());
     const sameDay = base.filter((s) => s.scheduledDate === date && templateById.get(s.templateId)?.type !== 'recovery');
-    const roomOk = dayHasRoomFor(date, test, weekOf(date), templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference);
+    const roomOk = dayHasRoomFor(date, test, weekOf(date), templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference, inputs.asOf);
     const blockers = findHeavyConflicts(lost.id, test, date, base, templateById, inputs.logs);
     const toMove = [...blockers, ...(roomOk ? [] : sameDay.filter((s) => !blockers.some((b) => b.id === s.id)))];
     if (toMove.length === 0 || !toMove.every(movable)) return undefined;
@@ -151,7 +151,7 @@ export function testRunAdvice(inputs: AdviceInputs, templateById: Map<string, Se
       const to = targets.map((d) => addDays(date, d)).find((d) => {
         if (d < today || d === s.scheduledDate && d === date || restDates.has(d) || rules.ill(d) || !!again?.blocked(d)) return false;
         const week = [...weekOf(d).filter((o) => o.id !== s.id && !moves.some((m) => m.session.id === o.id)), ...moves.filter((m) => m.to === d).map((m) => ({ ...m.session, scheduledDate: m.to })), ...(d === date ? [testAt] : [])];
-        return dayHasRoomFor(d, t, week, templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference)
+        return dayHasRoomFor(d, t, week, templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference, inputs.asOf)
           && respectsHeavySpacing(d, t, [...others, testAt], templateById, inputs.logs, s.id)
           && nextHardStaysFresh(d, s, [...others, testAt]);
       });
@@ -160,7 +160,7 @@ export function testRunAdvice(inputs: AdviceInputs, templateById: Map<string, Se
       now = [...others, { ...s, scheduledDate: to, weekStartDate: mondayOfWeek(to) }];
     }
     const weekAfter = [...weekOf(date).filter((o) => !moves.some((m) => m.session.id === o.id)), ...moves.map((m) => ({ ...m.session, scheduledDate: m.to }))];
-    if (moves.length !== toMove.length || !dayHasRoomFor(date, test, weekAfter, templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference) || !respectsHeavySpacing(date, test, now, templateById, inputs.logs, lost.id)) return undefined;
+    if (moves.length !== toMove.length || !dayHasRoomFor(date, test, weekAfter, templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference, inputs.asOf) || !respectsHeavySpacing(date, test, now, templateById, inputs.logs, lost.id)) return undefined;
     const moveLines = moves.map((m) => `${templateById.get(m.session.templateId)?.name ?? 'Kracht'} naar ${m.to === date ? `${formatWeekdayDateNL(m.to)}, na de test (liefst 6 uur later)` : formatWeekdayDateNL(m.to)}`);
     const items: PlanChangeItem[] = [
       ...moves.map((m): PlanChangeItem => ({ plannedSessionId: m.session.id, action: 'move', fromDate: m.session.scheduledDate, toDate: m.to, reason: 'Na de test, zodat je benen fris zijn voor de testloop.', generatedBy: by })),
@@ -180,7 +180,7 @@ export function testRunAdvice(inputs: AdviceInputs, templateById: Map<string, Se
   type Candidate = { cost: number; date: string; label: string; effect: string; proposal: PlanChangeProposal };
   const candidates: Candidate[] = [];
   for (const date of days) {
-    const free = dayHasRoomFor(date, test, weekOf(date), templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference)
+    const free = dayHasRoomFor(date, test, weekOf(date), templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference, inputs.asOf)
       && respectsHeavySpacing(date, test, load(new Set()), templateById, inputs.logs, lost.id);
     if (!free) {
       const moved = moveStrengthFor(date);
@@ -206,7 +206,7 @@ export function testRunAdvice(inputs: AdviceInputs, templateById: Map<string, Se
   // Dropping weighs more than moving: these come after the options above.
   for (const date of days) {
     // What is on that day only has to go when the test doesn't fit next to it.
-    const fitsBeside = dayHasRoomFor(date, test, weekOf(date), templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference);
+    const fitsBeside = dayHasRoomFor(date, test, weekOf(date), templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference, inputs.asOf);
     const there = fitsBeside ? [] : inputs.plannedSessions.filter((s) => s.scheduledDate === date && s.id !== lost.id && open(s) && templateById.get(s.templateId)?.type !== 'recovery');
     const blockers = findHeavyConflicts(lost.id, test, date, load(new Set(there.map((s) => s.id))), templateById, inputs.logs);
     const remove = [...there, ...blockers.filter((b) => !there.some((t) => t.id === b.id))];

@@ -51,6 +51,7 @@ import { answeredDays, descentClockContext } from '../engine/descentClock';
 import { calibrationContext } from '../engine/ijktocht';
 import { fullWeekConcern, fullWeekFollowed, fullWeekId, resolveFullWeekAsk } from '../engine/fullWeek';
 import { withPlainConcern } from '../engine/weekConcerns';
+import { effectiveTimeBudget } from '../engine/timeBudget';
 
 export function useAdviceAndWeek(deps: {
   loading: boolean;
@@ -190,7 +191,7 @@ export function useAdviceAndWeek(deps: {
         templates,
         injuries: injuryNotes,
         program,
-        dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget,
+        dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay),
         sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
         enabledSports: settings.enabledSports,
         respondedIds: new Set(Object.keys(adviceResponses)),
@@ -250,7 +251,7 @@ export function useAdviceAndWeek(deps: {
     return {
       sessions: plannedSessions, logs: sessionLogs, templates, today, restDay, goalDay: anchor,
       raceDays: blocks.map((b) => b.raceDate), afterGoals: afterGoalWindows(trainingGoals, mainGoalId, anchor, today), program,
-      dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget, sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
+      dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
       slotDays: patternDays(templates, settings, restDay),
       minutesOf: (s: PlannedSession, t: SessionTemplate) => resolveVariantDuration(t, 'full', s.scheduledDate, program),
       leave: settings.leavePeriods, illness: settings.illnessEpisodes, trekRest: settings.trekLegRest, leaveCrowding: settings.leaveCrowding,
@@ -262,7 +263,7 @@ export function useAdviceAndWeek(deps: {
     concerns: markKept(n.concerns, { today: todayISO(), checkIns: settings.morningCheckIns, sessions: plannedSessions, templates, setting: resolveWeekAfterChoice(settings), answeredAdviceIds,
       inputs: {
         logs: sessionLogs, plannedSessions, templates, injuries: injuryNotes, program,
-        dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget,
+        dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay),
         sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
         respondedIds: answeredAdviceIds, asOf: todayISO(), legEase: resolveLegEase({ legEase: settings.legEase }),
         checkIns: settings.morningCheckIns,
@@ -279,7 +280,7 @@ export function useAdviceAndWeek(deps: {
       today, sessions: plannedSessions, logs: sessionLogs, templates, leave: settings.leavePeriods, illnessEpisodes: settings.illnessEpisodes, openDraft: openDraftId,
       removedByPlanIds: new Set(planChangeLog.filter((p) => p.resolution === 'accepted').flatMap((p) => p.changes.filter((c) => c.action === 'remove' && c.plannedSessionId).map((c) => c.plannedSessionId!))),
       keyFocus: keyFocusOf(trainingGoals, goalMilestones, today, { direction: settings.direction, goalWithoutDate: settings.goalWithoutDate }),
-      check: { restDay: settings.restDay ?? 1, program, dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget, sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference },
+      check: { restDay: settings.restDay ?? 1, program, dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference },
     }, weekStart, status);
     return withPlainConcern(n, full);
   }, [adviceResponses, advice, plannedSessions, sessionLogs, templates, planChangeLog, openDraftId, settings.illnessEpisodes, settings.leavePeriods, settings.direction, settings.goalWithoutDate, settings.restDay, trainingGoals, goalMilestones, program, goalEngineConfig]);
@@ -368,14 +369,14 @@ export function useAdviceAndWeek(deps: {
       templates,
       injuries: injuryNotes,
       program,
-      dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget,
+      dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay),
       sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
       enabledSports: settings.enabledSports,
       respondedIds: new Set(Object.keys(adviceResponses)),
       asOf: today,
       illnessEpisodes: settings.illnessEpisodes,
     }, cause);
-  }, [plannedSessions, sessionLogs, templates, injuryNotes, program, goalEngineConfig, settings.influences, settings.influenceTestMove, settings.enabledSports, settings.illnessEpisodes, adviceResponses]);
+  }, [plannedSessions, sessionLogs, templates, injuryNotes, program, goalEngineConfig, settings.restDay, settings.influences, settings.influenceTestMove, settings.enabledSports, settings.illnessEpisodes, adviceResponses]);
 
   return { weather, answeredAdviceIds, advice, weekNoticeFor, weekFixesFor, previewDrop, legsCloseAt, proposeSwap, swapOptionsFor, influenceMoveNow };
 }

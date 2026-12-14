@@ -6467,6 +6467,13 @@
    ],
    "kern": "Onderzoek naar kort slapen als patroon, slaapverbetering en horlogeslaap, en naar hoe zeker een doeltijd is en hoe vaak je het gat mag noemen, met bewijssterkte.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-14-trainingstijd-aan-uit.md": {
+   "onderwerpen": [
+    "planning"
+   ],
+   "kern": "Trainingstijd per dag meetellen is Aan of Uit (advies Aan, budget blijft opgeslagen). Uit: minuten tellen niet, een tweede training op een dag alleen als de week geen andere vrije trainingsdag heeft, nooit een derde; Nee bij Twee trainingen per dag blijft één per dag.",
+   "stand": "geldt"
   }
  }
 }

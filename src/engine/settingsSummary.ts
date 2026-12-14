@@ -166,6 +166,8 @@ export interface SettingsFacts {
   templates?: SessionTemplate[];
   // Minuten per weekdag zoals ze bij de planning staan.
   dailyTimeBudget: Partial<Record<Weekday, { preferredMinutes: number }>>;
+  // Tellen de minuten per dag mee? Ontbreekt = Aan (engine/timeBudget.ts).
+  timeBudgetOn?: boolean;
   pairing: 'automatic' | 'always' | 'only_if_useful' | 'never';
   position: { weekInProgram: number; totalWeeks: number; phaseName: string } | null;
   goal: { name: string; date: string } | null;
@@ -541,6 +543,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       const n = trainingDays(f);
       return n > 0 ? { value: plural(n, 'dag', 'dagen') } : { value: 'Niet ingesteld', dim: true };
     }
+    case 'trainingstijd-telt':
+      return { checked: f.timeBudgetOn !== false, sub: f.timeBudgetOn === false ? 'De minuten tellen niet' : 'De minuten per dag tellen mee' };
     case 'tijd-per-training':
       return { value: choiceShort('tijdPerTraining', parseSessionCap(s.sessionCap) ?? 0) };
     case 'rustdag': {

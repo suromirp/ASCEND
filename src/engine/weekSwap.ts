@@ -18,6 +18,7 @@ import type { CheckInput } from './weekValidator';
 import { dayOrder } from './dayOrder';
 import { dayTitle, dragEligibility, leaveAskReason, PLACED_ASK_REASON, type DayVerdict, type DragContext, type MoveDecision } from './weekDrag';
 import { addDays, formatDateNL, mondayOfWeek, weekdayLongNL, weekdayOf } from '../utils/dates';
+import { countedBudget } from './timeBudget';
 
 export const SWAP_TEST = 'Een testloop ruil je alleen met Akkoord.';
 const SWAP_LEAVE = 'Deze training schoof opzij voor je vakantie. Ruil je hem, dan blijft hij op de nieuwe dag staan.';
@@ -119,11 +120,11 @@ export function checkSwap(ctx: DragContext, aId: string, bId: string): SwapCheck
   // Past de tijd op de nieuwe dag?
   for (const leg of legs) {
     const there = rest.filter((s) => s.scheduledDate === leg.to);
-    if (dayHasRoomFor(leg.to, leg.t, there, templateById, ctx.program, ctx.dailyTimeBudget, ctx.sameDayPairingPreference)) continue;
+    if (dayHasRoomFor(leg.to, leg.t, there, templateById, ctx.program, ctx.dailyTimeBudget, ctx.sameDayPairingPreference, ctx.asOf)) continue;
     const own = resolveEffectiveFullDuration(leg.t, leg.to, ctx.program);
     if (there.length === 0) { asks.push(`${leg.t.name} duurt ${own} min, meer dan je op ${dayLower(leg.to)} wilt trainen.`); continue; }
     const total = own + there.reduce((sum, s) => { const t = templateById.get(s.templateId); return t ? sum + resolveEffectiveFullDuration(t, leg.to, ctx.program) : sum; }, 0);
-    const askedFits = ctx.sameDayPairingPreference !== 'never' && !ctx.dailyTimeBudget?.[weekdayOf(leg.to)] && total <= UNSET_DAY_PAIRING_CAP_MINUTES;
+    const askedFits = ctx.sameDayPairingPreference !== 'never' && !countedBudget(ctx.dailyTimeBudget, weekdayOf(leg.to)) && total <= UNSET_DAY_PAIRING_CAP_MINUTES;
     if (askedFits) continue;
     asks.push(ctx.sameDayPairingPreference === 'never' ? 'Je wilt geen twee trainingen op één dag.' : `Samen ${total} min op ${dayLower(leg.to)}, meer dan je die dag wilt trainen.`);
   }

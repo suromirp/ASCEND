@@ -15,6 +15,7 @@ import { Card, SecondaryButton } from './ui';
 import { useTodayWatch } from './useWellness';
 import { useLegEase } from './useLegEase';
 import { resolveLegEase } from '../engine/legEaseSettings';
+import { effectiveTimeBudget } from '../engine/timeBudget';
 
 export function MorningProposalCard() {
   const { sessionLogs, plannedSessions, templates, program, settings, injuryNotes, goalEngineConfig, answeredAdviceIds, advice, influenceMove } = useAppData();
@@ -34,7 +35,7 @@ export function MorningProposalCard() {
       if (!cause) return undefined;
       const proposal = morningProposal({
         logs: sessionLogs, plannedSessions, templates, injuries: injuryNotes, program,
-        dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget,
+        dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay),
         sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
         enabledSports: settings.enabledSports, respondedIds: answeredAdviceIds, asOf: today, illnessEpisodes: settings.illnessEpisodes,
         legEase, checkIns: settings.morningCheckIns,
@@ -44,7 +45,7 @@ export function MorningProposalCard() {
       console.error('Voorstel bij een slechte ochtend: berekening mislukt:', err);
       return undefined;
     }
-  }, [today, rule, plannedSessions, templates, sessionLogs, settings.morningCheckIns, settings.illnessEpisodes, settings.enabledSports, legEase, enabled, injuryNotes, program, goalEngineConfig, answeredAdviceIds, advice]);
+  }, [today, rule, plannedSessions, templates, sessionLogs, settings.morningCheckIns, settings.illnessEpisodes, settings.enabledSports, legEase, enabled, injuryNotes, program, goalEngineConfig, settings.restDay, answeredAdviceIds, advice]);
   if (!found || found.cause.session.id === legCardId || found.cause.session.id === influenceId) return null;
   return (
     <>

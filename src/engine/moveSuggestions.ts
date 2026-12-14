@@ -20,6 +20,7 @@ import { capitalize } from '../utils/capitalize';
 import type { LeavePeriod } from '../models/leave';
 import type { IllnessEpisode } from '../models/illness';
 import { DAY_CAUSE_TEXT, dayRules, type DayOutcome, type DayRules } from './dayRules';
+import { countedBudget } from './timeBudget';
 
 const UNSET_DAY_PAIRING_CAP_MINUTES = 120;
 
@@ -142,7 +143,7 @@ export function suggestMoveDates(
     .reduce((sum, s) => { const t = templateById.get(s.templateId); return t ? sum + resolveEffectiveFullDuration(t, date, program) : sum; }, 0);
   const ownMinutes = (date: string) => resolveEffectiveFullDuration(template, date, program);
 
-  const fitsNormally = (date: string) => dayHasRoomFor(date, template, others, templateById, program, dailyTimeBudget, sameDayPairingPreference);
+  const fitsNormally = (date: string) => dayHasRoomFor(date, template, others, templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf);
   // ASCEND_HEURISTIC(UNSET-DAY-PAIRING-CAP): with no time set for a day,
   // planning treats it as full once it holds one session. Right for
   // automatic planning, but it leaves a 7-day week with nothing to suggest.
@@ -151,7 +152,7 @@ export function suggestMoveDates(
   // (unless pairing is switched off), ranked a little below a day that
   // fits normally.
   const fitsWhenAsked = (date: string) => sameDayPairingPreference !== 'never'
-    && !dailyTimeBudget?.[weekdayOf(date)]
+    && !countedBudget(dailyTimeBudget, weekdayOf(date))
     && minutesOn(date) + ownMinutes(date) <= UNSET_DAY_PAIRING_CAP_MINUTES;
 
   const rules = moveRules(context, asOf);

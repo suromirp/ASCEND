@@ -10,6 +10,9 @@ Hoeveel tijd je hebt en wanneer je rust.
 Trainingstijd per dag
 [knop: Uitleg: Trainingstijd per dag]
 Niet ingesteld
+[knop: Trainingstijd per dag meetellen]
+Trainingstijd per dag meetellen
+De minuten per dag tellen mee
 [knop: Tijd per training, Geen grens]
 Tijd per training
 [knop: Uitleg: Tijd per training]

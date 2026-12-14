@@ -278,7 +278,7 @@ export function findCatchUpDate(
   for (const date of weekDates(session.weekStartDate)) {
     if (date < fromDate) continue;
     if (awayOn(date, inputs, template)) continue;
-    if (!dayHasRoomFor(date, template, week, templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference)) continue;
+    if (!dayHasRoomFor(date, template, week, templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference, inputs.asOf)) continue;
     // Same 48-hour rule as everywhere else, for legs and upper body alike, also across the
     // week boundary (a Sunday catch-up before Monday's leg day); a session that was itself
     // missed carries no load. The room on the day stays a matter of this week.

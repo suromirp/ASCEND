@@ -9,6 +9,7 @@ import { resolveVariantDuration } from '../engine/substitutions';
 import { todayISO } from '../utils/dates';
 import { legFactorsOf } from '../engine/legIndexLearning';
 import { TimeoutError, withTimeout } from '../utils/withTimeout';
+import { effectiveTimeBudget } from '../engine/timeBudget';
 
 // Een zware beendag op vermoeide benen (engine/legDayEase.ts), voor de kaart op Vandaag en het
 // scherm van Forge: wat er speelt, of er een voorstel is, en de twee keuzes bewaren. Alle
@@ -63,7 +64,7 @@ export function useLegEase(sessionId?: string | null): LegEaseApi {
       if (offer.canMove && !sessionId) {
         const found = legEaseMoveAdvice({
           logs: sessionLogs, plannedSessions, templates, injuries: injuryNotes, program,
-          dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget,
+          dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay),
           sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
           enabledSports: settings.enabledSports, respondedIds: answeredAdviceIds, asOf: today, illnessEpisodes: settings.illnessEpisodes,
         }, target.session.id, moveReason(signals), signals.sore ? 2 : 1);
@@ -74,7 +75,7 @@ export function useLegEase(sessionId?: string | null): LegEaseApi {
       console.error('Lichter bij vermoeide benen: berekening mislukt:', err);
       return undefined;
     }
-  }, [mode, sessionId, today, sessionLogs, plannedSessions, templates, program, bodyKg, injuryNotes, checkIns, legSafe, settings.legEaseDays, settings.enabledSports, settings.illnessEpisodes, goalEngineConfig, answeredAdviceIds]);
+  }, [mode, sessionId, today, sessionLogs, plannedSessions, templates, program, bodyKg, injuryNotes, checkIns, legSafe, settings.legEaseDays, settings.enabledSports, settings.illnessEpisodes, goalEngineConfig, settings.restDay, answeredAdviceIds]);
 
   const choose = useCallback(async (choice: LegEaseChoice) => {
     if (!state) return;

@@ -81,6 +81,7 @@ export function useSettingsFacts(): { facts: SettingsFacts; reload: () => void }
       settings,
       templates,
       dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget,
+      timeBudgetOn: goalEngineConfig.availability.dailyTimeBudgetEnabled !== false,
       pairing: goalEngineConfig.strategy.sameDayPairingPreference,
       position: position ? { weekInProgram: position.weekInProgram, totalWeeks: position.totalWeeksInProgram, phaseName: position.phase.name } : null,
       goal: mainGoal && mainGoal.status === 'active' && goalDate ? { name: mainGoal.name, date: mainGoal.targetDate } : null,

@@ -30,6 +30,7 @@ import { makeId } from '../utils/id';
 import { planEndDay } from '../engine/programLayout';
 import { bumpPlanRevision, planSettled } from './planningSync';
 import type { Dispatch, SetStateAction } from 'react';
+import { effectiveTimeBudget } from '../engine/timeBudget';
 
 export function useMoveActions(deps: {
   program: Program | null;
@@ -63,7 +64,7 @@ export function useMoveActions(deps: {
       const nextWeek = sessionsForWeek(addDays(targetMonday, 7));
       const nearby = [...previousWeek, ...week, ...nextWeek];
       const combined = nearby.some((s) => s.id === sessionId) ? nearby : [...nearby, ...plannedSessions.filter((s) => s.id === sessionId)];
-      const proposal = proposeMove(combined, templates, sessionId, targetDate, sessionLogs, program, goalEngineConfig.availability.dailyTimeBudget, goalEngineConfig.strategy.sameDayPairingPreference);
+      const proposal = proposeMove(combined, templates, sessionId, targetDate, sessionLogs, program, effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), goalEngineConfig.strategy.sameDayPairingPreference);
       // Een nieuwe testpoging die verhuist: wat alleen voor die test wegging komt in hetzelfde voorstel terug,
       // alleen als de weekcontrole er niets nieuws door vindt (engine/testMoveRestore.ts).
       const today = todayISO();
@@ -72,7 +73,7 @@ export function useMoveActions(deps: {
         sessions: plannedSessions, proposals: planChangeLog ?? [], logs: sessionLogs, templates, today,
         check: {
           logs: sessionLogs, templates, today, restDay, goalDay: planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal, { directionStart: settings.directionStart, goalWithoutDate: settings.goalWithoutDate }), program,
-          dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget, sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
+          dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
           slotDays: patternDays(templates, settings, restDay), leave: settings.leavePeriods, trekRest: settings.trekLegRest, leaveCrowding: settings.leaveCrowding,
         },
       });
@@ -97,11 +98,11 @@ export function useMoveActions(deps: {
       // Never a day the planning keeps free (Warden Logica punt 6).
       return suggestMoveDates(
         nearby, templates, sessionId, sessionLogs, program,
-        goalEngineConfig.availability.dailyTimeBudget, goalEngineConfig.strategy.sameDayPairingPreference, today, undefined,
+        effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), goalEngineConfig.strategy.sameDayPairingPreference, today, undefined,
         moveContext(),
       );
     },
-    [plannedSessions, sessionsForWeek, templates, sessionLogs, program, goalEngineConfig, moveContext],
+    [plannedSessions, sessionsForWeek, templates, sessionLogs, program, goalEngineConfig, settings.restDay, moveContext],
   );
 
   // The week of `weekStart` and the weeks around it, with what keeps a day free: for dragging and swapping.
@@ -112,11 +113,11 @@ export function useMoveActions(deps: {
       const nearby = [-7, 0, 7].flatMap((offset) => sessionsForWeek(addDays(monday, offset)));
       return {
         sessions: nearby, templates, logs: sessionLogs, program,
-        dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget, sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference, asOf: today,
+        dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference, asOf: today,
         move: moveContext(),
       };
     },
-    [sessionsForWeek, templates, sessionLogs, program, goalEngineConfig, moveContext],
+    [sessionsForWeek, templates, sessionLogs, program, goalEngineConfig, settings.restDay, moveContext],
   );
 
   // A day with exactly one training that may move becomes Ruilen (engine/weekSwap.ts#withSwapVerdicts), unless
@@ -255,9 +256,9 @@ export function useMoveActions(deps: {
       // The neighbouring weeks too, as for a move: the 48 hours cross the week's edge.
       const nearby = [-7, 0, 7].flatMap((offset) => sessionsForWeek(addDays(monday, offset)));
       const combined = nearby.some((s) => s.id === sessionId) ? nearby : [...nearby, session];
-      return proposeBackOnPlanEngine(combined, templates, sessionId, sessionLogs, program, goalEngineConfig.availability.dailyTimeBudget, goalEngineConfig.strategy.sameDayPairingPreference, todayISO());
+      return proposeBackOnPlanEngine(combined, templates, sessionId, sessionLogs, program, effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), goalEngineConfig.strategy.sameDayPairingPreference, todayISO());
     },
-    [plannedSessions, sessionsForWeek, templates, sessionLogs, program, goalEngineConfig],
+    [plannedSessions, sessionsForWeek, templates, sessionLogs, program, goalEngineConfig, settings.restDay],
   );
 
   return { moveSession, suggestMoves, moveContext, dragContextFor, dragVerdicts, applyProposal, proposeSkip, proposeBackOnPlan };
