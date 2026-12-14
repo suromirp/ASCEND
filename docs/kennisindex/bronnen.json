@@ -6364,6 +6364,14 @@
    ],
    "kern": "De regels van hartslagankers stap 2: het maximum gaat alleen omhoog naar de bron bij 3 slagen of meer, nooit over een labwaarde, dezelfde bronwaarde hoogstens één keer; de drempel van een bron alleen tonen; rusthartslag is het midden van 28 dagen ochtenden bij minstens 14 dagen; een instelling met Automatisch bijstellen, Alleen tonen en Uit. De grenzen zijn een gok.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-14-afspraken-ontwerpen-ronde-1.md": {
+   "onderwerpen": [
+    "planning",
+    "forge"
+   ],
+   "kern": "Vier afspraken tussen de ontwerpen I-426 tot I-435: één telling in het wizardoverzicht (draftPreview, week 1 eerst), één leftOutOfCount voor Forge-voorstellen en bodem, wens en Forge lezen beide steeringGoals, de bodem houdt de beendag boven een tweede boventraining.",
+   "stand": "geldt"
   }
  }
 }
