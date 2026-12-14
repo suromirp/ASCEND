@@ -75,6 +75,7 @@ const everything: AppSettings = {
   easyJudgeFeel: false,
   anchorLines: false,
   sourceAnchors: 'show',
+  ownMaxHr: 'show',
   easyJudgeDrift: false,
   hrTimeMaxGapSec: 30,
   overviews: {

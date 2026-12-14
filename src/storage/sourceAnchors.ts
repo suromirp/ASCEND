@@ -8,9 +8,10 @@ import type { SourceHeartAnchors } from '../models/sourceAnchors';
 import type { DataSourceAdapter } from '../integrations/types';
 import { createIntervalsIcuAdapter, type FetchOptions, type IntervalsConnection } from '../integrations/intervalsIcu';
 import { resolveSourceAnchors, restFromMornings, restPatch, sourceMaxPatch, type MorningRest } from '../engine/sourceAnchors';
+import { measuredMaxHr, ownMaxPatch, resolveOwnMax, type MeasuredMax } from '../engine/ownMaxHr';
 import { filterRecovery } from '../engine/watchUse';
 import { todayISO } from '../utils/dates';
-import { DEFAULT_SETTINGS, MetaRepo, RecoveryMetricsRepo, SettingsRepo } from './database';
+import { DEFAULT_SETTINGS, MetaRepo, RecoveryMetricsRepo, SessionLogsRepo, SettingsRepo } from './database';
 import type { AppSettings } from './databaseSettings';
 import { getConnection, getWatchState, isFetchDue, MIN_FETCH_INTERVAL_MINUTES } from './externalActivities';
 
@@ -50,6 +51,15 @@ export async function readMorningRest(today: string = todayISO()): Promise<Morni
   }
 }
 
+// Je maximum zoals je eigen lopen het zeggen (engine/ownMaxHr.ts). Leest de logs; bij een leesfout niets.
+export async function readOwnMax(today: string = todayISO()): Promise<MeasuredMax | undefined> {
+  try {
+    return measuredMaxHr(await SessionLogsRepo.getAll(), today);
+  } catch {
+    return undefined;
+  }
+}
+
 export interface SourceAnchorOptions extends FetchOptions {
   connection?: IntervalsConnection | null;
   adapter?: DataSourceAdapter;
@@ -82,7 +92,7 @@ export function syncSourceAnchors(options: SourceAnchorOptions = {}): Promise<So
 // moment staat, nooit uit een kopie van voor de netwerkaanroep. Typte je intussen zelf een getal, dan rekent de
 // ronde daarmee en blijft je regel in het verloop staan. `make` moet synchroon zijn. Een schrijfpoging die
 // mislukt verandert niets en geeft false.
-async function patchSettings(make: (settings: AppSettings) => Partial<AppSettings> | undefined): Promise<boolean> {
+export async function patchSettings(make: (settings: AppSettings) => Partial<AppSettings> | undefined): Promise<boolean> {
   let changed = false;
   try {
     await MetaRepo.update<Partial<AppSettings>>('settings', (stored) => {
@@ -103,30 +113,37 @@ async function run(options: SourceAnchorOptions): Promise<SourceAnchorResult> {
   try {
     const now = options.now ?? new Date();
     const today = options.today ?? todayISO();
-    if (resolveSourceAnchors(await SettingsRepo.get()) === 'off') return result;
+    const first = await SettingsRepo.get();
+    // Eén ronde, twee instellingen: de bron en je eigen lopen kunnen los uit staan.
+    const sourceOff = resolveSourceAnchors(first) === 'off';
+    const ownOff = resolveOwnMax(first) === 'off';
+    if (sourceOff && ownOff) return result;
 
     // 1. Wat de bron zegt, hoogstens eens per kwartier.
     let stored = await getSourceAnchors();
     let read: SourceHeartAnchors | undefined;
-    const connection = options.connection === undefined ? await getConnection() : options.connection;
-    const adapter = options.adapter ?? createIntervalsIcuAdapter(connection, { fetchImpl: options.fetchImpl });
-    if (adapter.isConnected() && adapter.fetchHeartAnchors && (options.force || isFetchDue(stored?.triedAt, now, MIN_FETCH_INTERVAL_MINUTES))) {
-      const at = now.toISOString();
-      try {
-        const got = await adapter.fetchHeartAnchors();
-        if (got) {
-          // Deze ronde echt gelezen; alleen daarop mag je maximum bewegen.
-          read = { source: got.source, lthr: got.lthr, maxHr: got.maxHr, readAt: at, triedAt: at };
-          // Een geslaagde lezing zonder getal (de bron heeft geen instelling voor hardlopen) wist het laatst bekende niet.
-          const old = stored?.source === got.source ? stored : undefined;
-          stored = { ...read, lthr: got.lthr ?? old?.lthr, maxHr: got.maxHr ?? old?.maxHr };
+    if (!sourceOff) {
+      const connection = options.connection === undefined ? await getConnection() : options.connection;
+      const adapter = options.adapter ?? createIntervalsIcuAdapter(connection, { fetchImpl: options.fetchImpl });
+      if (adapter.isConnected() && adapter.fetchHeartAnchors && (options.force || isFetchDue(stored?.triedAt, now, MIN_FETCH_INTERVAL_MINUTES))) {
+        const at = now.toISOString();
+        try {
+          const got = await adapter.fetchHeartAnchors();
+          if (got) {
+            // Deze ronde echt gelezen; alleen daarop mag je maximum bewegen.
+            read = { source: got.source, lthr: got.lthr, maxHr: got.maxHr, readAt: at, triedAt: at };
+            // Een geslaagde lezing zonder getal (de bron heeft geen instelling voor hardlopen) wist het laatst bekende niet.
+            const old = stored?.source === got.source ? stored : undefined;
+            stored = { ...read, lthr: got.lthr ?? old?.lthr, maxHr: got.maxHr ?? old?.maxHr };
+          }
+        } catch {
+          stored = { ...(stored ?? { source: adapter.id }), triedAt: at, failed: true };
         }
-      } catch {
-        stored = { ...(stored ?? { source: adapter.id }), triedAt: at, failed: true };
-      }
-      await put(stored);
-    } else if (!adapter.isConnected() && stored) {
-      await put(undefined);
+        await put(stored);
+      } else if (!adapter.isConnected() && stored) {
+        await put(undefined);
+    }
+
     }
 
     // 2. Je maximum: de keuze en de getallen worden in de schrijfstap zelf opnieuw gelezen.
@@ -134,9 +151,19 @@ async function run(options: SourceAnchorOptions): Promise<SourceAnchorResult> {
       result.changed = true;
       result.maxChanged = true;
     }
-    // 3. Je rusthartslag uit je ochtenden.
-    const rest = await readMorningRest(today);
-    if (await patchSettings((s) => restPatch(s, rest, today))) result.changed = true;
+    // 3. Je maximum uit je eigen lopen (I-424 stap 3): na de bron, zodat een hogere loop de bron overtreft.
+    if (!ownOff) {
+      const own = await readOwnMax(today);
+      if (await patchSettings((s) => ownMaxPatch(s, own, today))) {
+        result.changed = true;
+        result.maxChanged = true;
+      }
+    }
+    // 4. Je rusthartslag uit je ochtenden (hoort bij de instelling voor je bronnen).
+    if (!sourceOff) {
+      const rest = await readMorningRest(today);
+      if (await patchSettings((s) => restPatch(s, rest, today))) result.changed = true;
+    }
   } catch (err) {
     console.error('Source anchors round failed', err instanceof Error ? err.name : 'error');
   }

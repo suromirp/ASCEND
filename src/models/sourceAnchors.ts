@@ -19,3 +19,6 @@ export interface SourceHeartAnchors {
 
 // "Getallen van je bronnen": zelf bijstellen (het advies), alleen tonen, of uit.
 export type SourceAnchorMode = 'auto' | 'show' | 'off';
+
+// "Maximum uit je eigen lopen" (engine/ownMaxHr.ts, I-424 stap 3): zelf bijstellen (het advies), alleen tonen, of uit.
+export type OwnMaxMode = 'auto' | 'show' | 'off';
