@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { movedFromRestDay } from './restDayProposal';
 import { restDayRhythm, restDayRhythmOffer, rhythmAdviceId, RHYTHM_MIN_WEEKS, type RhythmInput, type RhythmOfferInput, type RhythmPlan } from './restDayAdvice';
 import type { PlanChangeItem } from '../models/planChange';
 import type { PlannedSession } from '../models/training';
@@ -156,5 +157,24 @@ describe('rhythmAdviceId', () => {
     expect(rhythmAdviceId(5, '2026-12-14')).toBe(rhythmAdviceId(5, '2026-12-15'));
     expect(rhythmAdviceId(5, '2026-12-14')).not.toBe(rhythmAdviceId(1, '2026-12-14'));
     expect(rhythmAdviceId(5, '2026-12-14')).not.toBe(rhythmAdviceId(5, '2027-02-20'));
+  });
+});
+
+describe('movedFromRestDay', () => {
+  const names: Record<string, string> = { up: 'Bovenlichaam B', low: 'Beenkracht', walk: 'Herstel' };
+  const nameOf = (id: string) => names[id];
+
+  it('noemt de training van de nieuwe rustdag en waar die heen gaat, één keer', () => {
+    const changes = [move('up', '2026-12-18', '2026-12-21'), move('up', '2026-12-25', '2026-12-28'), move('walk', '2026-12-21', '2026-12-25')];
+    expect(movedFromRestDay(changes, 5, nameOf)).toEqual(['Bovenlichaam B gaat van vrijdag naar maandag.']);
+  });
+
+  it('zet twee trainingen met dezelfde bestemming in één zin', () => {
+    expect(movedFromRestDay([move('up', '2026-12-18', '2026-12-21'), move('low', '2026-12-18', '2026-12-21')], 5, nameOf)).toEqual(['Bovenlichaam B en Beenkracht gaan van vrijdag naar maandag.']);
+  });
+
+  it('zwijgt over een training die niet van de nieuwe rustdag komt, of er niet vandaan gaat', () => {
+    expect(movedFromRestDay([move('walk', '2026-12-21', '2026-12-25')], 5, nameOf)).toEqual([]);
+    expect(movedFromRestDay([move('up', '2026-12-18', '2026-12-18')], 5, nameOf)).toEqual([]);
   });
 });

@@ -21,6 +21,7 @@ import { addDays, isoWeekday, mondayOfWeek, weekdayLongNL } from '../utils/dates
 import { makeId } from '../utils/id';
 import { patternSlotOf } from './programLayout';
 import { planPass, type PlanPassContext } from './planPass';
+import type { Finding } from './weekValidator';
 
 const SOURCE = ['engine/restDayProposal.ts'];
 
@@ -68,6 +69,31 @@ export interface RestDayPlan {
   proposal: PlanChangeProposal;
   // How many of the changes fall in this week and the next (the rest are later weeks).
   near: number;
+  // What the week check still finds after the planning run (engine/restDayAdvice.ts compares it with the rest day of now).
+  remaining: Finding[];
+}
+
+const upper = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+
+// De eerste zin van het voorstel: de training die op de nieuwe rustdag stond en waar die heen gaat. Per soort training
+// één keer (de eerstvolgende), dus "Bovenlichaam B gaat van vrijdag naar maandag." en niet elke week opnieuw. Een
+// training die op de nieuwe rustdag blijft staan komt hier niet in; die staat dan wel in de lijst.
+export function movedFromRestDay(changes: PlanChangeItem[], restDay: number, templateOf: (plannedSessionId: string) => string | undefined): string[] {
+  const seen = new Set<string>();
+  const byTarget = new Map<number, string[]>();
+  for (const c of changes) {
+    if (c.action !== 'move' || !c.fromDate || !c.toDate || !c.plannedSessionId || isoWeekday(c.fromDate) !== restDay || isoWeekday(c.toDate) === restDay) continue;
+    const name = templateOf(c.plannedSessionId);
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    const to = isoWeekday(c.toDate);
+    byTarget.set(to, [...(byTarget.get(to) ?? []), name]);
+  }
+  const from = weekdayLongNL(addDays('2026-01-05', restDay - 1));
+  return [...byTarget].map(([to, names]) => {
+    const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} en ${names[names.length - 1]}` : names[0];
+    return `${upper(list)} ${names.length > 1 ? 'gaan' : 'gaat'} van ${from} naar ${weekdayLongNL(addDays('2026-01-05', to - 1))}.`;
+  });
 }
 
 export function planRestDayChange(input: RestDayPlanInput): RestDayPlan {
@@ -108,6 +134,9 @@ export function planRestDayChange(input: RestDayPlanInput): RestDayPlan {
     items.push({ action: 'add', newSessionDraft: { templateId: a.templateId, scheduledDate: a.scheduledDate, weekStartDate: mondayOfWeek(a.scheduledDate) }, toDate: a.scheduledDate, reason: 'Nieuw in de week met je nieuwe rustdag.', generatedBy: SOURCE });
   }
 
+  const nameOf = new Map(input.templates.map((t) => [t.id, t.name]));
+  const templateOfSession = new Map(sessions.map((s) => [s.id, s.templateId]));
+  const moved = movedFromRestDay(items, restDay, (id) => nameOf.get(templateOfSession.get(id) ?? ''));
   const nearEnd = addDays(mondayOfWeek(today), 13);
   const near = items.filter((i) => (i.fromDate ?? i.toDate ?? '') <= nearEnd).length;
   const name = weekdayLongNL(addDays('2026-01-05', restDay - 1));
@@ -119,11 +148,11 @@ export function planRestDayChange(input: RestDayPlanInput): RestDayPlan {
     alternatives: [],
     consequences: items.length === 0
       ? 'Je planning hoefde niet te veranderen.'
-      : `${items.length === 1 ? 'Eén training schuift' : `${items.length} trainingen schuiven`} naar de dag die ze in de week met je nieuwe rustdag hebben, met genoeg afstand tussen zware dagen.`,
+      : `${[`Je rustdag wordt ${name}.`, ...moved].join(' ')} ${items.length === 1 ? 'Eén training schuift' : `${items.length} trainingen schuiven`} naar de dag die ze in de week met je nieuwe rustdag hebben, met genoeg afstand tussen zware dagen.`,
     explanation: 'Een andere rustdag verandert je planning nooit ongemerkt. Je ziet eerst wat er verschuift, ook deze week; het gaat pas in na jouw akkoord. Wat je zelf verplaatste of al afvinkte blijft staan.',
     createdAt: new Date().toISOString(),
   };
-  return { restDay, proposal, near };
+  return { restDay, proposal, near, remaining: result.remaining };
 }
 
 // After Akkoord: first the new layout, then the rest day itself (and

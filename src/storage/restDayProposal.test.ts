@@ -48,6 +48,14 @@ describe('de rustdag wijzigen is een voorstel met Akkoord', () => {
     expect(JSON.stringify(await PlannedSessionsRepo.getAll())).toBe(before);
   });
 
+  it('noemt in de eerste zin de training die op de nieuwe rustdag stond en waar die heen gaat', async () => {
+    const result = await plan(3);
+    expect(result.proposal.consequences).toMatch(/^Je rustdag wordt woensdag\. .+ (gaat|gaan) van woensdag naar \w+\./);
+    // Nooit twee keer dezelfde training, ook al verschuift hij elke week.
+    const sentences = result.proposal.consequences.split(/(?<=\.) /).filter((x) => / van woensdag naar /.test(x));
+    expect(new Set(sentences).size).toBe(sentences.length);
+  });
+
   it('na Akkoord staat er niets meer op de nieuwe rustdag, en de planningsronde erna schrijft niets', async () => {
     const result = await plan(3);
     const sessions = await PlannedSessionsRepo.getAll();
