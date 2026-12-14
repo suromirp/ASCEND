@@ -10,6 +10,7 @@ import { isoWeekday } from '../utils/dates';
 import { listedGoals } from './goalList';
 import { mainGoal, type Ladder } from './mainGoal';
 import { wavesHeld } from './noGoalWaves';
+import { steeringGoals } from './wishGoal';
 
 // Een richting uit een bestand of de instellingen: alleen een bekende waarde blijft over.
 export function parseDirection(raw: unknown): DirectionId | undefined {
@@ -39,10 +40,12 @@ export type ActiveDirection =
 // "zonder doel" overal hetzelfde betekent. Een doel met een datum of het hoofddoel is "doel";
 // een doel van de soort Fit blijven of Sterker worden is zelf de richting.
 export function activeDirection(
-  settings: { direction?: unknown },
-  goals: readonly Pick<TrainingGoal, 'id' | 'status' | 'kind' | 'targetDate'>[],
+  settings: { direction?: unknown; goalWithoutDate?: unknown },
+  allGoals: readonly Pick<TrainingGoal, 'id' | 'status' | 'kind' | 'targetDate'>[],
   milestones: Ladder,
 ): ActiveDirection {
+  // Een wens stuurt niets (engine/wishGoal.ts): een lijst met alleen wensen is zonder doel.
+  const goals = steeringGoals(allGoals, settings);
   if (goals.length > 0) {
     if (mainGoal(goals, milestones, 'live') || goals.some((g) => !!g.targetDate)) return { kind: 'goal' };
     const light = goals.find((g) => g.kind === 'fit' || g.kind === 'stronger');
@@ -73,7 +76,7 @@ export function startMinutes(id: DirectionId, recentAverage?: number): number {
 // `current`: het plan zoals het nu staat. Loopt dat nog niet in golven en gaf je geen Akkoord
 // (engine/noGoalWaves.ts#wavesHeld), dan blijft het oude plan staan (`held`).
 export function planDirection(
-  settings: { direction?: unknown; directionStart?: unknown; noGoalWaves?: unknown },
+  settings: { direction?: unknown; directionStart?: unknown; noGoalWaves?: unknown; goalWithoutDate?: unknown },
   goals: readonly TrainingGoal[],
   ladder: ReadonlySet<string>,
   today: string,

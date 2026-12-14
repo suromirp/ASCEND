@@ -123,7 +123,7 @@ export function keyGoalOf(goals: readonly TrainingGoal[], ladder: Ladder): Train
 
 // De focus uit wat de app al weet: het doel van `keyGoalOf`, of de richting zonder doel
 // (engine/direction.ts#activeDirection).
-export function keyFocusOf(goals: readonly TrainingGoal[], ladder: Ladder, today: string, settings: { direction?: unknown }): KeyFocus {
+export function keyFocusOf(goals: readonly TrainingGoal[], ladder: Ladder, today: string, settings: { direction?: unknown; goalWithoutDate?: unknown }): KeyFocus {
   const ids = ladder instanceof Set ? (ladder as ReadonlySet<string>) : new Set((ladder as readonly { goalId: string }[]).map((m) => m.goalId));
   const listed = listedGoals(goals, ids, today);
   const active = activeDirection(settings, listed.map((l) => l.goal), ladder);

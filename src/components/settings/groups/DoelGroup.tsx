@@ -22,6 +22,7 @@ import { parseDirection } from '../../../engine/direction';
 import { parseBeginnerStart, resolveBeginnerBuild, startBuildChanges, startBuildPatch } from '../../../engine/beginnerStart';
 import { resolveDescentClock } from '../../../engine/descentClock';
 import { resolveCalibrationHike } from '../../../engine/ijktocht';
+import { resolveGoalWithoutDate } from '../../../engine/wishGoal';
 import { SummaryRow } from './SummaryRow';
 import { useShelterChange } from '../useShelterChange';
 import { SHELTER_ADVICE } from '../../../engine/trekShelter';
@@ -113,6 +114,7 @@ export function DoelGroup({ facts, sheet, setSheet }: GroupProps) {
           <SummaryRow id="golven" title="Golven" facts={facts} onClick={() => setInner('golven')} />
           <SummaryRow id="beginnersstart" title="Beginnersstart" facts={facts} onClick={() => setInner('beginnersstart')} />
           <SummaryRow id="opbouw-start" title="Opbouw van de start" facts={facts} onClick={() => setInner('opbouw-start')} />
+          <SummaryRow id="doel-zonder-datum" title="Doel zonder datum" facts={facts} onClick={() => setInner('doel-zonder-datum')} />
         </BundleSheet>
       )}
       {inner === 'weekbudget' && <WeekBudgetSheet onClose={closeInner} onPropose={(weekBudget) => { setNote(null); plan.clearNote(); void direction.proposeBudget(weekBudget); }} />}
@@ -163,6 +165,14 @@ export function DoelGroup({ facts, sheet, setSheet }: GroupProps) {
       )}
       {sheet === 'na-hoofddoel' && (
         <ChoiceFromDef def={CHOICES.naHoofddoel} value={settings.afterMainGoal ?? 'stop'} onPick={chooseAfterGoal} onClose={close} />
+      )}
+      {inner === 'doel-zonder-datum' && (
+        <ChoiceFromDef
+          def={CHOICES.doelZonderDatum}
+          value={resolveGoalWithoutDate(settings.goalWithoutDate)}
+          onPick={(v) => { if (v !== resolveGoalWithoutDate(settings.goalWithoutDate)) { setNote(null); void plan.changeSetting(`Doel zonder datum: ${choiceShort('doelZonderDatum', v)}`, { goalWithoutDate: v }, 'Volgt je keuze voor een doel zonder datum.'); } }}
+          onClose={closeInner}
+        />
       )}
       {afterGoalPlan && (
         <ImpactSheet

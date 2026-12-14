@@ -4,6 +4,7 @@ import { calmStartOpen } from '../../engine/calmStart';
 import { isOpenOn, isSoreness } from '../../engine/injuryKind';
 import { effectiveAmbition } from '../../engine/ambition';
 import { plansHikes } from '../../engine/mountainMuscles';
+import { hasIdleWish, steeringGoals } from '../../engine/wishGoal';
 import { hasBodyFat } from '../../engine/bodyFat';
 import { weightsInUse } from '../../engine/bodyWeight';
 import { weightShown } from '../../engine/weightTrend';
@@ -83,6 +84,7 @@ export function useSettingsFacts(): { facts: SettingsFacts; reload: () => void }
       pairing: goalEngineConfig.strategy.sameDayPairingPreference,
       position: position ? { weekInProgram: position.weekInProgram, totalWeeks: position.totalWeeksInProgram, phaseName: position.phase.name } : null,
       goal: mainGoal && mainGoal.status === 'active' && goalDate ? { name: mainGoal.name, date: mainGoal.targetDate } : null,
+      idleWish: hasIdleWish(trainingGoals, settings),
       treks: periods.filter((p) => p.trek).length,
       vacations: periods.filter((p) => !p.trek).length,
       activeInjuries: injuryNotes.filter((n) => isOpenOn(n, today) && !isSoreness(n)).length,
@@ -112,9 +114,10 @@ export function useSettingsFacts(): { facts: SettingsFacts; reload: () => void }
       trekGoal: hasTrekGoal(trainingGoals, ladder, today),
       mountain: !!descentClockContext('advies', trainingGoals, ladder, settings.leavePeriods, today),
       // Alleen waar de planning bergtochten zet (I-244): bij een loopdoel blijft de lange duurloop, de keuze doet dan niets.
-      longSundayVisible: plansHikes(trainingGoals, ladder) && (!mainIsTrek || settings.longSundaySession === 'run'),
+      longSundayVisible: plansHikes(trainingGoals, ladder, settings) && (!mainIsTrek || settings.longSundaySession === 'run'),
       calmStartOpen: calmStartOpen(settings.calmStart, today),
-      noGoal: listedGoals(trainingGoals, ladder, today).length === 0 && !!program && plannedSessions.length > 0,
+      // Zonder de instelling Doel zonder datum: anders verdwijnt de keuze Wacht op een datum zodra je Stuurt je plan al kiest.
+      noGoal: steeringGoals(listedGoals(trainingGoals, ladder, today).map((l) => l.goal)).length === 0 && !!program && plannedSessions.length > 0,
       notice: loaded.notice,
       device: loaded.device,
       liveUpdate: liveUpdatePort().available,

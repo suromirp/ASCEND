@@ -16,6 +16,8 @@ import { hasRole } from './templateRoles';
 
 export const NO_GOAL_WAVES_ID = 'nogoal-waves';
 export const NO_GOAL_WAVES_TITLE = 'Plannen zonder doel';
+// Als er een wens in de lijst staat (engine/wishGoal.ts).
+export const WISH_WAVES_LINE = 'Je tocht zonder datum stuurt je planning niet meer. Met een datum telt het plan terug.';
 
 // Het Akkoord, zoals het in de instellingen komt.
 export const wavesConsentPatch: Pick<AppSettings, 'noGoalWaves'> = { noGoalWaves: 'agreed' };
@@ -61,13 +63,14 @@ export function mountainStillPlanned(
 
 // Wat er verandert, voor het voorstel. De regels over bergtochten, wandeldagen en de rugzak alleen als die
 // trainingen nog gepland zijn (`mountain`).
-export function noGoalWavesLines(plan: { mountain: boolean }): string[] {
+export function noGoalWavesLines(plan: { mountain: boolean; wish?: boolean }): string[] {
   return [
     'Je weken gaan in golven van een paar weken, met elke laatste week wat lichter.',
     ...(plan.mountain ? [
       'Je geplande bergtochten worden weer de lange loop en je wandeldagen weer de heuvelloop.',
       'Er komt geen rugzak meer in je planning, tot je een tocht als doel kiest.',
     ] : []),
+    ...(plan.wish ? [WISH_WAVES_LINE] : []),
   ];
 }
 

@@ -66,6 +66,7 @@ import { resolveExerciseArt, resolveGuideOpen } from './exerciseArtSettings';
 import { resolveLegEase, resolveLegEaseHow } from './legEaseSettings';
 import { resolveDescentClock } from './descentClock';
 import { resolveCalibrationHike } from './ijktocht';
+import { resolveGoalWithoutDate } from './wishGoal';
 import { resolveSky } from './skySettings';
 import { resolveLongRunGrowth } from './runGrowth';
 import { resolveIntensityCounting } from './intensitySettings';
@@ -166,6 +167,8 @@ export interface SettingsFacts {
   pairing: 'automatic' | 'always' | 'only_if_useful' | 'never';
   position: { weekInProgram: number; totalWeeks: number; phaseName: string } | null;
   goal: { name: string; date: string } | null;
+  // Er staat alleen een wens in de lijst (engine/wishGoal.ts): de rij Hoofddoel zegt dat.
+  idleWish?: boolean;
   // Het hoofddoel is zelf een tocht (GR5, een bergtocht): dan klopt "Geen tochten" niet.
   mainIsTrek?: boolean;
   // Er is een doel dat een tocht is: dan staan Reisplanner en Paklijst in het zoekveld.
@@ -575,6 +578,7 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
 
     // Doel en tochten
     case 'doelen':
+      if (!f.goal && f.idleWish) return { value: 'Alleen een wens', dim: true, sub: 'Met een datum telt je planning terug' };
       return f.goal ? { value: `${shortGoalName(f.goal.name)}, ${formatDayMonthNL(f.goal.date)}` } : { value: 'Geen doel', dim: true, sub: 'Een doel geeft je planning een einddatum' };
     case 'programma':
       return f.position
@@ -586,6 +590,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: choiceShort('langeZondag', s.longSundaySession ?? 'hike') };
     case 'na-hoofddoel':
       return { value: choiceShort('naHoofddoel', s.afterMainGoal ?? 'stop') };
+    case 'doel-zonder-datum':
+      return { value: choiceShort('doelZonderDatum', resolveGoalWithoutDate(s.goalWithoutDate)) };
     case 'seizoensstrook':
       return { checked: s.showSeasonStrip !== false };
     case 'vaardigheidsdoelen':

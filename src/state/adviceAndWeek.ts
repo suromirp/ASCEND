@@ -75,7 +75,7 @@ export function useAdviceAndWeek(deps: {
   // What the extra training of the week is chosen from (engine/extraRun.ts).
   const extraSessionContext = useMemo(() => {
     const today = todayISO();
-    const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal, { directionStart: settings.directionStart });
+    const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal, { directionStart: settings.directionStart, goalWithoutDate: settings.goalWithoutDate });
     const ladder = new Set(goalMilestones.map((m) => m.goalId));
     const mainGoalId = mainGoal(trainingGoals, ladder)?.id;
     return {
@@ -86,9 +86,9 @@ export function useAdviceAndWeek(deps: {
       restDay: settings.restDay,
       planChangeLog,
       leave: settings.leavePeriods,
-      mountain: plansHikes(trainingGoals, ladder),
+      mountain: plansHikes(trainingGoals, ladder, { goalWithoutDate: settings.goalWithoutDate }),
     };
-  }, [trainingGoals, goalMilestones, goalOverviews, settings.ambition, settings.restDay, settings.leavePeriods, settings.afterMainGoal, settings.directionStart, planChangeLog]);
+  }, [trainingGoals, goalMilestones, goalOverviews, settings.ambition, settings.restDay, settings.leavePeriods, settings.afterMainGoal, settings.directionStart, settings.goalWithoutDate, planChangeLog]);
 
   const weather = useWeatherForecast(settings.homeLocation, !loading && needsWeather(settings.overviews));
   useFollowLocation(settings, updateSettings, !loading);
@@ -124,9 +124,9 @@ export function useAdviceAndWeek(deps: {
   // Een bestaand plan zonder doel: neutrale golven pas na Akkoord (engine/noGoalWaves.ts).
   const wavesOffer = useMemo(
     () => noGoalWavesAdvice(planDirection(
-      { direction: settings.direction, directionStart: settings.directionStart, noGoalWaves: settings.noGoalWaves },
+      { direction: settings.direction, directionStart: settings.directionStart, noGoalWaves: settings.noGoalWaves, goalWithoutDate: settings.goalWithoutDate },
       trainingGoals, new Set(goalMilestones.map((m) => m.goalId)), todayISO(),
-      planEndDay(trainingGoals, goalMilestones, todayISO(), settings.afterMainGoal, { directionStart: settings.directionStart }), program,
+      planEndDay(trainingGoals, goalMilestones, todayISO(), settings.afterMainGoal, { directionStart: settings.directionStart, goalWithoutDate: settings.goalWithoutDate }), program,
     ), {
       // De tekst volgt wat er echt in het plan staat; zwijgt zolang een doel op afsluiten wacht of het herstel loopt
       // (engine/goalClosing.ts#closingSilencesWaves).
@@ -134,7 +134,7 @@ export function useAdviceAndWeek(deps: {
       quiet: closingSilencesWaves(trainingGoals, new Set(goalMilestones.map((m) => m.goalId)), todayISO()),
       openGoal: openGoalName(trainingGoals, new Set(goalMilestones.map((m) => m.goalId)), todayISO()),
     }),
-    [settings.direction, settings.directionStart, settings.noGoalWaves, settings.afterMainGoal, trainingGoals, goalMilestones, program, plannedSessions, templateById],
+    [settings.direction, settings.directionStart, settings.noGoalWaves, settings.goalWithoutDate, settings.afterMainGoal, trainingGoals, goalMilestones, program, plannedSessions, templateById],
   );
   // Een lopende beginnersstart: de ladder van heel licht pas na Akkoord (engine/beginnerLadderOffer.ts).
   const ladderOffer = useMemo(
@@ -212,11 +212,11 @@ export function useAdviceAndWeek(deps: {
         raceGoals: extraSessionContext.races,
         closingRecoveries: closingRecoveries(trainingGoals),
         // Dezelfde sleuteltraining als de regel op Ascend (engine/keySession.ts).
-        keyFocus: keyFocusOf(trainingGoals, goalMilestones, todayISO(), { direction: settings.direction }),
+        keyFocus: keyFocusOf(trainingGoals, goalMilestones, todayISO(), { direction: settings.direction, goalWithoutDate: settings.goalWithoutDate }),
         weather: weather.forecast && showWeatherSwap(settings.overviews) ? { forecast: weather.forecast, now: new Date(), leave: settings.leavePeriods } : undefined,
       }),
     ].sort((a, b) => b.priority - a.priority), declinedRules(adviceResponses, todayISO()))),
-    [plannerAdvice, settings.sessionDurationEstimates, settings.forgeCapStrength, settings.forgeCapLegs, wavesOffer, ladderOffer, sessionLogs, plannedSessions, templates, injuryNotes, program, goalEngineConfig, settings.enabledSports, settings.illnessEpisodes, settings.morningCheckIns, settings.legEase, settings.testJudgments, settings.askDoubtTest, settings.proposeTargetTime, settings.goalGrowth, settings.newTestOnStops, settings.restDay, settings.restDayBack, settings.fullWeekAsk, settings.descentClock, settings.calibrationHike, settings.missedLink, missedMemory, openDraftId, places, adviceResponses, adviceSlotDays, planChangeLog, extraSessionContext, trainingGoals, goalMilestones, weather.forecast, settings.leavePeriods, settings.overviews, settings.direction, settings.reentry, settings.reentryWeeks, settings.reentryCatchUp, settings.strengthTraining, settings.strengthModel],
+    [plannerAdvice, settings.sessionDurationEstimates, settings.forgeCapStrength, settings.forgeCapLegs, wavesOffer, ladderOffer, sessionLogs, plannedSessions, templates, injuryNotes, program, goalEngineConfig, settings.enabledSports, settings.goalWithoutDate, settings.illnessEpisodes, settings.morningCheckIns, settings.legEase, settings.testJudgments, settings.askDoubtTest, settings.proposeTargetTime, settings.goalGrowth, settings.newTestOnStops, settings.restDay, settings.restDayBack, settings.fullWeekAsk, settings.descentClock, settings.calibrationHike, settings.missedLink, missedMemory, openDraftId, places, adviceResponses, adviceSlotDays, planChangeLog, extraSessionContext, trainingGoals, goalMilestones, weather.forecast, settings.leavePeriods, settings.overviews, settings.direction, settings.reentry, settings.reentryWeeks, settings.reentryCatchUp, settings.strengthTraining, settings.strengthModel],
   );
 
   // The week check over the week you look at, with what is yours reported too (rule WEEK-CHECK).
@@ -226,7 +226,7 @@ export function useAdviceAndWeek(deps: {
   const weekNoticeCache = useRef<{ key: unknown[]; quick: Map<string, WeekNotice>; full: Map<string, WeekNotice> } | null>(null);
   const weekCheckInput = useCallback(() => {
     const today = todayISO();
-    const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal, { directionStart: settings.directionStart });
+    const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal, { directionStart: settings.directionStart, goalWithoutDate: settings.goalWithoutDate });
     const ladder = new Set(goalMilestones.map((m) => m.goalId));
     const mainGoalId = mainGoal(trainingGoals, ladder)?.id;
     const restDay = settings.restDay ?? 1;
@@ -262,11 +262,11 @@ export function useAdviceAndWeek(deps: {
     const full = fullWeekConcern({
       today, sessions: plannedSessions, logs: sessionLogs, templates, leave: settings.leavePeriods, illnessEpisodes: settings.illnessEpisodes, openDraft: openDraftId,
       removedByPlanIds: new Set(planChangeLog.filter((p) => p.resolution === 'accepted').flatMap((p) => p.changes.filter((c) => c.action === 'remove' && c.plannedSessionId).map((c) => c.plannedSessionId!))),
-      keyFocus: keyFocusOf(trainingGoals, goalMilestones, today, { direction: settings.direction }),
+      keyFocus: keyFocusOf(trainingGoals, goalMilestones, today, { direction: settings.direction, goalWithoutDate: settings.goalWithoutDate }),
       check: { restDay: settings.restDay ?? 1, program, dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget, sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference },
     }, weekStart, status);
     return withPlainConcern(n, full);
-  }, [adviceResponses, advice, plannedSessions, sessionLogs, templates, planChangeLog, openDraftId, settings.illnessEpisodes, settings.leavePeriods, settings.direction, settings.restDay, trainingGoals, goalMilestones, program, goalEngineConfig]);
+  }, [adviceResponses, advice, plannedSessions, sessionLogs, templates, planChangeLog, openDraftId, settings.illnessEpisodes, settings.leavePeriods, settings.direction, settings.goalWithoutDate, settings.restDay, trainingGoals, goalMilestones, program, goalEngineConfig]);
   const weekNoticeState = useCallback((): NonNullable<typeof weekNoticeCache.current> => {
     const key = [weekCheckInput, advice, keptNotice, withFullWeek];
     if (!weekNoticeCache.current || weekNoticeCache.current.key.some((v, i) => v !== key[i])) weekNoticeCache.current = { key, quick: new Map(), full: new Map() };

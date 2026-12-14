@@ -31,6 +31,7 @@ import { makeId } from '../utils/id';
 import { mainGoal } from '../engine/mainGoal';
 import { programRunBuild } from '../engine/runGrowth';
 import { plansHikes } from '../engine/mountainMuscles';
+import { pinGoalWithoutDate } from '../engine/wishGoal';
 import { SettingsRepo, type AppSettings } from './databaseSettings';
 import { TrainingGoalsRepo, GoalMilestonesRepo, SessionLogsRepo, GoalMilestoneProgressRepo, ProgramsRepo, PlannedSessionsRepo, SessionTemplatesRepo, PlanChangeProposalsRepo, MetaRepo, GoalEngineConfigRepo, replacePlannedSessions, withDerivedWeek } from './databaseRepos';
 
@@ -117,7 +118,7 @@ export async function patternContext(
     // it too (hike templates have no weekday of their own, hence the probe).
     swaps: plan.free
       ? freeSwaps
-      : activeSwaps(templates, { longSundaySession: settings.longSundaySession, hikeGoal: plansHikes(goals, milestones) }, (t) => isTemplatePlannable(t, enabledSports) && (!selectPattern || selectPattern([{ ...t, defaultDayOfWeek: 7 }]).length > 0)),
+      : activeSwaps(templates, { longSundaySession: settings.longSundaySession, hikeGoal: plansHikes(goals, milestones, settings) }, (t) => isTemplatePlannable(t, enabledSports) && (!selectPattern || selectPattern([{ ...t, defaultDayOfWeek: 7 }]).length > 0)),
     anchor,
     layoutAnchor,
     free: plan.free,
@@ -315,7 +316,11 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
   if (!program) return { result: { phasesChanged: false, added: 0, swapped: 0, removed: 0 }, before: startedFrom, after: startedFrom, program: null };
   // What this run wrote (the row) or took off (null), by id.
   const touched = new Map<string, PlannedSession | null>();
-  const settings: AppSettings = overrides.settings ? { ...storedSettings, ...overrides.settings } : storedSettings;
+  // Bestaande profielen houden hun plan: een wens die al in de lijst staat blijft sturen tot je Wacht op een datum kiest
+  // (engine/wishGoal.ts#pinGoalWithoutDate). Eenmalig, ook in een voorbeeld, zodat dat hetzelfde plan toont.
+  const pinned = pinGoalWithoutDate(storedGoals, storedSettings, true);
+  if (pinned && !dryRun) await SettingsRepo.set({ goalWithoutDate: pinned });
+  const settings: AppSettings = overrides.settings ? { ...storedSettings, ...(pinned ? { goalWithoutDate: pinned } : {}), ...overrides.settings } : { ...storedSettings, ...(pinned ? { goalWithoutDate: pinned } : {}) };
   const replaced = new Map((overrides.goals ?? []).map((g) => [g.id, g]));
   const goals = [...storedGoals.map((g) => replaced.get(g.id) ?? g), ...[...replaced.values()].filter((g) => !storedGoals.some((s) => s.id === g.id))];
   const today = todayISO();

@@ -56,7 +56,7 @@ export function KrachtblokSheet({ onClose }: { onClose: () => void }) {
       setSaveNote(err instanceof TimeoutError ? MODE_SAVE_SLOW : MODE_SAVE_FAILED);
     });
   };
-  const closedLine = on ? mountainClosedLine({ aim: view.aim, goals: trainingGoals ?? [], today: todayISO() }) : undefined;
+  const closedLine = on ? mountainClosedLine({ aim: view.aim, goals: trainingGoals ?? [], today: todayISO(), goalWithoutDate: settings?.goalWithoutDate }) : undefined;
 
   return (
     <>

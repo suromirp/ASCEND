@@ -145,6 +145,17 @@ export const DOEL_CHOICES = {
       { value: 150, label: '150 km', note: 'Meer dan het advies' },
     ],
   }),
+  // I-427 (engine/wishGoal.ts): Wacht op een datum is het advies; Stuurt je plan al is het oude gedrag.
+  doelZonderDatum: def({
+    group: 'Doel en tochten',
+    title: 'Doel zonder datum',
+    line: 'Een doel zonder datum telt je plan pas terug als er een datum is.',
+    advice: 'wait' as 'wait' | 'steer',
+    options: [
+      { value: 'wait', label: 'Wacht op een datum', note: 'Je planning volgt het doel pas met een datum', short: 'Wacht op een datum' },
+      { value: 'steer', label: 'Stuurt je plan al', note: 'Zoals het was: ook zonder datum telt het doel mee', short: 'Stuurt al' },
+    ],
+  }),
   naHoofddoel: def({
     group: 'Doel en tochten',
     title: 'Na je hoofddoel',
@@ -295,6 +306,18 @@ export const DOEL: SettingDef[] = [
     helpKey: 'naHoofddoel',
     choice: { key: 'naHoofddoel', def: DOEL_CHOICES.naHoofddoel },
     showWhen: [B.goal],
+  },
+  {
+    id: 'doel-zonder-datum',
+    page: 'doel',
+    place: { in: 'bundel-zonder-doel' },
+    title: 'Doel zonder datum',
+    note: 'Een doel zonder datum telt je plan pas terug als er een datum is (advies), of stuurt het al.',
+    keywords: ['wens', 'zonder datum', 'datum later', 'doorlopend', 'gepauzeerd', 'tocht', 'wacht'],
+    help: true,
+    helpKey: 'doelZonderDatum',
+    choice: { key: 'doelZonderDatum', def: DOEL_CHOICES.doelZonderDatum },
+    showWhen: [B.noGoal],
   },
   {
     id: 'klaar-weging',

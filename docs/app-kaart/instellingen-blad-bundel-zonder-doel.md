@@ -29,3 +29,7 @@ Opbouw van de start
 [knop: Uitleg: Opbouw van de start]
 Nu: Gewoon, tot je Akkoord geeft
 Nog niet gekozen
+[knop: Doel zonder datum, Wacht op een datum]
+Doel zonder datum
+[knop: Uitleg: Doel zonder datum]
+Wacht op een datum

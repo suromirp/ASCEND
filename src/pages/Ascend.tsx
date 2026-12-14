@@ -43,6 +43,8 @@ import { buildGeneralGoal, liveGeneralGoal, liveSkillGoals, planStartSteps, take
 import { TimeoutError } from '../utils/withTimeout';
 import { skillLadderById } from '../data/skillLadders';
 import { generalReadinessFor, skillReadinessFor } from '../engine/goalReadinessFor';
+import { WISH_ADD_LINE, steeringGoals } from '../engine/wishGoal';
+import { wishLine } from '../components/ascend/goalText';
 import type { SkillGoal } from '../models/skillGoals';
 import { makeId } from '../utils/id';
 import { todayISO } from '../utils/dates';
@@ -221,10 +223,12 @@ export function AscendPage() {
   };
 
   const emptyList = listed.length === 0;
+  // Een wens (doel zonder datum) stuurt niets (engine/wishGoal.ts): met alleen wensen staat Je week naast de lijst.
+  const noSteering = steeringGoals(listed.map((l) => l.goal), settings).length === 0;
   // Zonder doel maar met een plan: Je week en je richting in plaats van de lege kaart. Een nieuwe
   // installatie zonder plan houdt de lege kaart. Met een doel verandert er niets.
   const week = useMemo(
-    () => (emptyList && !emptyInstall
+    () => (noSteering && !emptyInstall
       ? yourWeek({
           settings, goals: listed.map((l) => l.goal), milestones: ladder, logs: sessionLogs, templates, plannedSessions, today,
           recoveries: closingRecoveries(trainingGoals),
@@ -232,7 +236,7 @@ export function AscendPage() {
           startBudgets: startBudgetsFor({ plannedSessions, templates, program, settings, today }),
         })
       : undefined),
-    [emptyList, emptyInstall, settings, listed, trainingGoals, ladder, sessionLogs, templates, plannedSessions, today, program],
+    [noSteering, emptyInstall, settings, listed, trainingGoals, ladder, sessionLogs, templates, plannedSessions, today, program],
   );
   const plain = emptyList && !week;
   // De terugblik na een golf, alleen zonder doel en de eerste tien dagen van een nieuwe golf.
@@ -418,7 +422,7 @@ export function AscendPage() {
               () => planHorizonChange({
                 title: `${draft.name || 'Je doel'}: zo verandert je planning`,
                 why: 'Volgt je nieuwe doel.',
-                explanation: 'Een doel bepaalt de fasen van je planning en de dag waarop het eindigt. Eerst een voorstel, pas na Akkoord verandert er iets. Wat je al deed en zelf vastzette, blijft staan.',
+                explanation: `${wishLine(draft, settings) ? `${WISH_ADD_LINE} ` : ''}Een doel bepaalt de fasen van je planning en de dag waarop het eindigt. Eerst een voorstel, pas na Akkoord verandert er iets. Wat je al deed en zelf vastzette, blijft staan.`,
                 trigger: 'goal_created',
                 goals: [draft],
               }),

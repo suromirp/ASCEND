@@ -216,6 +216,7 @@ const RULES: AdviceRule[] = [
   },
   choice('lange-zondag', 'longSundaySession', 'langeZondag', true),
   choice('na-hoofddoel', 'afterMainGoal', 'naHoofddoel', true),
+  choice('doel-zonder-datum', 'goalWithoutDate', 'doelZonderDatum', true),
   flag('seizoensstrook', 'showSeasonStrip'),
   flag('vaardigheidsdoelen', 'showSkillGoals'),
   flag('volgende-tocht', 'showNextTrek'),

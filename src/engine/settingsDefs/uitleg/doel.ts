@@ -87,6 +87,14 @@ export const DOEL_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Tijdens de tocht', text: 'verandert er nooit iets.' },
     ],
   },
+  'doel-zonder-datum': {
+    title: 'Doel zonder datum',
+    lead: 'Een doel zonder datum telt je plan pas terug als er een datum is. Zo stuurt een tocht die nog een wens is je week niet.',
+    points: [
+      { head: 'Wacht op een datum', text: 'is het advies: het doel blijft in je lijst, je planning loopt als zonder doel. Met een datum volgt een voorstel.' },
+      { head: 'Fit blijven en Sterker worden', text: 'zijn geen wens: zij kennen geen datum en sturen je week zelf.' },
+    ],
+  },
   'klaar-weging': {
     title: 'Weging bij een doeltijd',
     lead: 'Bij een wedstrijd met een doeltijd gaat het vooral over snelheid. Dit bepaalt hoe zwaar die meetelt in je percentage.',
