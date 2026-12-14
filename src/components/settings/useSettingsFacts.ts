@@ -115,7 +115,8 @@ export function useSettingsFacts(): { facts: SettingsFacts; reload: () => void }
       // Alleen waar de planning bergtochten zet (I-244): bij een loopdoel blijft de lange duurloop, de keuze doet dan niets.
       longSundayVisible: plansHikes(trainingGoals, ladder, settings) && (!mainIsTrek || settings.longSundaySession === 'run'),
       calmStartOpen: calmStartOpen(settings.calmStart, today),
-      noGoal: steeringGoals(listedGoals(trainingGoals, ladder, today).map((l) => l.goal), settings).length === 0 && !!program && plannedSessions.length > 0,
+      // Zonder de instelling Doel zonder datum: anders verdwijnt de keuze Wacht op een datum zodra je Stuurt je plan al kiest.
+      noGoal: steeringGoals(listedGoals(trainingGoals, ladder, today).map((l) => l.goal)).length === 0 && !!program && plannedSessions.length > 0,
       notice: loaded.notice,
       device: loaded.device,
       liveUpdate: liveUpdatePort().available,
