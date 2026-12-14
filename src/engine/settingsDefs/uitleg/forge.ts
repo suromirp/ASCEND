@@ -363,7 +363,7 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Als het anders ging', text: 'het advies: na 0 of 1 over of tot falen, minder herhalingen dan gevraagd, ruim boven het bereik, de eerste set op een zwaarder gewicht en je eerste drie trainingen van een oefening. Met Afvinken telt als het doel uit ook bij de eerste set op de bovenkant.' },
       { head: 'Vaker vragen', text: 'ook na je eerste en je laatste werkset als alles volgens schema ging.' },
       { head: 'Uit', text: 'Forge vraagt nooit. Een doel dat je laat staan telt dan niet als jouw antwoord als een set anders ging.' },
-      { head: 'Het bolletje', text: 'het bolletje naast de set is je antwoord. De losse vraag komt alleen als een set anders ging en zet dat antwoord vast met één tik.' },
+      { head: 'Het bolletje', text: 'Tik je op het bolletje, dan is dat je antwoord. Laat je het doel staan, dan telt het niet mee in de voorspelling.' },
       { head: 'Waarom', text: 'van een RIR die je zelf kiest leert Forge hoe snel je moe wordt, en die telt voor de stap zwaarder en klaar voor je doel. Kies je niets, dan telt het doel alleen mee in je geschatte kracht.' },
     ],
   },

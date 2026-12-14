@@ -231,7 +231,10 @@ function moreBlocked(aim: StrengthAim, g: PlanGroup, input: Pick<FocusPlanInput,
   // Een Meer dat op de dagen die er zijn niet meer sets geeft dan Normaal levert niets op en kost toch een plek.
   const sets = setsOf({ aim, groupLevels: input.groupLevels }, g);
   const room = groupDayRoom(g, input.dayKinds);
-  if (Math.min(sets.meer!, room) <= Math.min(sets.normaal, room)) return 'een_dag';
+  // Onder veel lopen (drie of meer zware dagen) zakken benen en bil toch naar hoogstens 6: Meer geeft dan niets.
+  const loadCap = (g === 'benen' || g === 'bil') && (input.legHeavyDays ?? 0) >= RUN_LOAD_DAYS ? LEGS_UNDER_LOAD : Infinity;
+  const gain = (v: number) => Math.min(v, room, loadCap);
+  if (gain(sets.meer!) <= gain(sets.normaal)) return loadCap <= room ? 'lopen' : 'een_dag';
   return undefined;
 }
 

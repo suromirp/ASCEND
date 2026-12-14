@@ -359,6 +359,11 @@ describe('I-426: focusPlan belooft nooit meer dan het plafond per training toela
         if (n > 0 && p.groups[g] !== undefined) expect(p.groups[g], `${aim} ${days}d ${minutes}m ${g} ${JSON.stringify(levels)} ${kinds.join(',')}`).toBeLessThanOrEqual(n * 10);
       }
       checked++;
+      // Meer geeft minstens één set meer dan Normaal, of is geweigerd.
+      const normal = focusPlan({ ...full, levels: {}, dayKinds: kinds });
+      for (const g of FOCUS_LEVEL_GROUPS) {
+        if (p.levels[g] === 'meer' && p.groups[g] !== undefined && normal.groups[g] !== undefined) expect(p.groups[g], `Meer ${aim} ${days}d ${minutes}m ${g} ${JSON.stringify(levels)} ${kinds.join(',')}`).toBeGreaterThan(normal.groups[g]!);
+      }
     }
     expect(checked).toBe(AIMS.length * 4 * 3 * LEVELS.length * 3 * 2);
   });
