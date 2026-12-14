@@ -25,3 +25,6 @@ Rust
 [knop: Rustdag schuift mee]
 Rustdag schuift mee
 [knop: Uitleg: Rustdag schuift mee]
+[knop: Rustdag voorstellen uit je ritme]
+Rustdag voorstellen uit je ritme
+[knop: Uitleg: Rustdag voorstellen uit je ritme]
