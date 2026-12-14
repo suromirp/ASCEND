@@ -23,7 +23,6 @@ Leeg: alles van 11 november staat in de Bouwrij hieronder, die de coördinator d
 - [I-430] (14 december, eigenaar, Fable) Krachtblok rekent vanaf het doel, niet vanaf het volume dat je deed: het aantal sets per training kan in een stap bijna verdubbelen. Opbouwen vanaf de eigen historie (het niveau wordt nog niet gelezen). Engine, Warden nodig. Stap 1 (de opbouw begrenst ook per training, 2 sets of het percentage, alleen voor nieuwe opbouwen) op main (14 december, a582543); stap 2 (voorstellen Opbouw starten en Vastzetten) en stap 3 (niveau lezen) volgen.
 - [I-432] (14 december, eigenaar, Fable) Te veel voorstellen: vrijwel alles krijgt Akkoord. Bundel kleine dingen of doe ze stil met een regel achteraf en tik terug; vraag alleen wat echt een keuze is. Raakt de regel dat planning nooit stil verandert: eerst een besluit van de eigenaar.
 - [I-433] (14 december, eigenaar, Fable) Slaap als patroon: de app vraagt alleen naar een losse korte nacht. Zie structureel kort slapen, laat het meewegen in hoeveel er gepland wordt, en laat slaap als eigen doel kiezen (hij wil het veranderen).
-- [I-434] (14 december, eigenaar, Fable) Rustdag: advies uit het eigen gedrag (de dag waar hij toch al niet traint en die het zware weekend beschermt) in plaats van alleen een keuze; de training die daar stond krijgt in hetzelfde voorstel een vaste plek.
 - [I-435] (14 december, eigenaar, Fable) Doeltijd: na twee keer Liever niet zegt de app niets meer, terwijl de afstand tot de doeltijd groot is. Een eerlijke regel over de verwachte tijd blijft nodig.
 - [I-437] (14 december, eigenaar, Fable, naspelen) Een eigen getypt gewicht net boven het voorschrift krijgt 1 herhaling meegerekend ("Herhalingen door Forge meegerekend"); `repsAsked` en `weightKgAsked` in het log horen daarna niet bij elkaar (oud gewicht met de meegerekende herhaling van het nieuwe), en `confirmedAssumed` en `forgeCalibration` rekenen dan met een vraag die nooit gesteld is. Eerst naspelen (skill naspelen) op appversie 65b7c36; zie I-413 en I-420.
 - [I-438] (14 december, eigenaar, Fable) Verkeerde sportschool actief: een training liep onder de ene sportschool en is achteraf met Sportschool wijzigen naar de andere gezet; het voorschrift kwam uit de andere sportschool en de standen van die training staan nog in het profiel van de verkeerde sportschool (de correctie verhuist het log, niet de standen). Ontbreekt: een vraag of controle bij de start welke sportschool, en standen die meeverhuizen bij de correctie (laag over `gymProfileId`, zie I-415).
@@ -118,6 +117,7 @@ Het bouwmoment bouwt na de Inbox de eerstvolgende open ronde hieronder. Een rond
 Geen open ronde.
 
 ## Pas live
+- [I-434] Rustdag (14 december, bb78a80)
 - [I-427] Een doel als wens zonder datum stuurt de planning pas zodra het echt gepland is (14 december, 4932bae)
 - [I-436] Halters uit MacroFactor dubbel (14 december, cb6ce89)
 - [I-431] Krachtblok-wizard (14 december, 3419bed)
