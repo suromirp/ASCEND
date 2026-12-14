@@ -107,7 +107,7 @@ export function meaningCard(input: MeaningCardInput): MeaningCard {
   }
 
   if (isMoment && moment.meaning) {
-    rows.push({ kind: 'test', headline: moment.meaning.headline, note: moment.meaning.note });
+    rows.push({ kind: 'test', headline: moment.meaning.gap ? `${moment.meaning.headline} ${moment.meaning.gap}` : moment.meaning.headline, note: moment.meaning.note });
     for (const r of moment.meaning.rows) rows.push({ kind: 'testRow', label: r.label, value: r.value, hint: r.hint });
   }
 

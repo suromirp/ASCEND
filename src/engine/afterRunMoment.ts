@@ -14,6 +14,9 @@ import { TEST_TEMPLATE_ID } from './raceBlock';
 import { testMeaning, type TestMeaning } from './racePaces';
 import { pacesFromLogs, testState } from './testJudgment';
 import type { TestJudgmentOptions } from './racePrediction';
+import type { TrainingGoal } from '../models/goals';
+import type { GrowthChoice } from '../data/goalGrowth';
+import { gapGoalOf, newTestSentence, type GapMode } from './gapMoments';
 
 export interface AfterRunMomentInput {
   log: SessionLog | undefined;
@@ -22,6 +25,8 @@ export interface AfterRunMomentInput {
   advice: Advice[];
   // Krachtwerk telt dan buiten ASCEND mee (instelling): geen regel Telt mee voor bij kracht.
   strengthExternal: boolean;
+  // Het gat tot je doeltijd (engine/gapMoments.ts, moment 2): zonder dit zegt het blad niets over het gat.
+  gap?: { goals: readonly TrainingGoal[]; today: string; mode: GapMode; growth: GrowthChoice; afterShortNight?: boolean };
 }
 
 export interface AfterRunMoment {
@@ -33,11 +38,11 @@ export interface AfterRunMoment {
   adviceIds: string[];
 }
 
-export function afterRunMoment({ log, logs, judgment, advice, strengthExternal }: AfterRunMomentInput): AfterRunMoment {
+export function afterRunMoment({ log, logs, judgment, advice, strengthExternal, gap }: AfterRunMomentInput): AfterRunMoment {
   if (!log) return { adviceIds: [] };
   const isTest = log.templateId === TEST_TEMPLATE_ID;
   const paces = isTest ? pacesFromLogs(logs, judgment).paces : undefined;
-  const meaning = paces && paces.test.logId === log.id ? testMeaning(paces) : undefined;
+  const meaning = paces && paces.test.logId === log.id ? withGap(testMeaning(paces), log, logs, judgment, gap) : undefined;
   const state = isTest ? testState(logs, judgment, log.id) : undefined;
   const testLogId = state ? log.id : undefined;
   // Een test die op Klopt dit? wacht telt nog niet: Telt mee voor komt pas na het antwoord (I-300).
@@ -51,6 +56,18 @@ export function afterRunMoment({ log, logs, judgment, advice, strengthExternal }
     counted: countedLines.length > 0 ? countedLines.join(' · ') : undefined,
     adviceIds: advice.filter((a) => a.relatedLogId === log.id && !changesPlan(a)).map((a) => a.id),
   };
+}
+
+// Moment 2 van het gat tot je doeltijd: één zin extra, alleen met "Op vaste momenten" en als de verwachte tijd van je
+// doel echt verschuift of in de band komt. Dezelfde tests als hierboven, de vorige zonder deze log.
+function withGap(meaning: TestMeaning, log: SessionLog, logs: SessionLog[], judgment: TestJudgmentOptions, gap: AfterRunMomentInput['gap']): TestMeaning {
+  if (!gap || gap.mode !== 'moments') return meaning;
+  const goal = gapGoalOf(gap.goals, gap.today);
+  if (!goal) return meaning;
+  const now = pacesFromLogs(logs, judgment, goal.km).paces;
+  const previous = pacesFromLogs(logs.filter((l) => l.id !== log.id), judgment, goal.km).paces;
+  const sentence = newTestSentence({ paces: now, previous, km: goal.km, targetMinutes: goal.targetMinutes, raceDate: goal.raceDate, today: gap.today, growth: gap.growth, afterShortNight: gap.afterShortNight });
+  return sentence ? { ...meaning, gap: sentence } : meaning;
 }
 
 // Een advies dat de planning of een doel verandert, opent bij Akkoord zijn eigen voorstelblad. Het moment ligt

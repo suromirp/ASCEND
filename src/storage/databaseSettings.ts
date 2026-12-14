@@ -371,6 +371,12 @@ export interface AppSettings {
   // "Vragen bij een korte nacht": ask instead of warning when the watch saw
   // doubtfully little sleep. Absent = on. Optional and additive.
   askShortNight?: boolean;
+  // "Slaap als patroon": ASCEND leest de laatste twee weken slaap tegen een vaste grens en toont het op Je stand en in de
+  // weekterugblik (engine/sleepPattern.ts, I-433). Alleen tonen, het plant niets. Absent = on. Optional and additive.
+  sleepPattern?: boolean;
+  // "Genoeg slaap voor jou": 420 (7 u, advice, absent = 420) of 390 (6 u 30). Onder deze grens telt een gemiddelde van twee
+  // weken als kort. Niets strengers dan 7 u wordt aangeboden. Optional and additive.
+  sleepNeedMinutes?: 420 | 390;
   // "Zonder doel" (engine/direction.ts, docs/beslissingen/2026-10-27-zonder-doel-stap-1.md): the
   // direction you chose when you have no goal ('maintain' Fit blijven, 'improve' Fitter worden,
   // 'stronger' Sterker worden, 'easy' Rustig aan), the Monday it started, and your own weekly
@@ -516,6 +522,10 @@ export interface AppSettings {
   // "Groei bij het rekenen": 'average' (advice, absent = average) rekent met het midden van de groeiband,
   // 'careful' met de onderkant. Meter, regel en voorstel lezen dezelfde groei (data/goalGrowth.ts).
   goalGrowth?: 'average' | 'careful';
+  // "Het gat tot je doeltijd noemen": 'moments' (advice, absent = moments) zegt op een paar vaste momenten één droge zin over
+  // hoe ver je verwachte tijd van je doeltijd ligt, 'setting' alleen als je de doeltijd zet of wijzigt, 'never' nooit.
+  // Nooit een vraag en los van "Doeltijd aanpassen voorstellen" (engine/gapMoments.ts, I-435). Optional and additive.
+  gapMoments?: 'moments' | 'setting' | 'never';
   // "Marge bij een tijdslimiet": 'ten' (advice, absent = ten), 'five' of 'none' procent marge onder de limiet
   // of cutoff (engine/limitReadiness.ts). Optional and additive.
   limitMargin?: 'ten' | 'five' | 'none';

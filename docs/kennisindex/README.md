@@ -11,7 +11,7 @@ Een nieuw document in `docs/` krijgt een regel in `bronnen.json`, en haalt het e
 oudere besluit de stand deels of vervangen. Daarna `npm run kennisindex`; de test
 `scripts/kennisindex/kennisindex.test.mjs` faalt anders.
 
-Stand van de 800 documenten: 466 gelden, 98 deels ingehaald, 3 vervangen, 3 verouderd, 230 achtergrond.
+Stand van de 806 documenten: 471 gelden, 98 deels ingehaald, 3 vervangen, 3 verouderd, 231 achtergrond.
 Niet in de index: `docs/app-kaart/` (de tekstkaart, `npm run kaart`), deze map en afbeeldingen.
 
 Zo lees je het: geldt is de regel van nu; deels ingehaald geldt alleen nog voor wat achter "Geldt nog" staat, de
@@ -40,20 +40,21 @@ een besluit op steunt; vervangen en verouderd staan onderaan elk onderwerp en le
 - [onderzoek/i389-uitslag.md](../onderzoek/i389-uitslag.md): Loopbandkaartje (I-389): bij intervallen op de loopband staan de stappen als kopieerbare lijst in het blad Zo doe je het (`src/engine/treadmillCard.ts`); tempo is een inspanning, geen km/u.
 - [onderzoek/i390-uitslag.md](../onderzoek/i390-uitslag.md): Een min-stand op de loopband telt als geschatte daling (thuisafdaling, nooit echte afdaling), met een waarschuwing bij dieper dan min 3 procent of lang lopen; geen migratie nodig.
 - [onderzoek/i394-uitslag.md](../onderzoek/i394-uitslag.md): Loopbandkaartje vindbaar (I-394): bij een band staat het kaartje Voor de band onder de intervalgrafiek in de Briefing, de grafiek heeft de rij De stappen, en buiten staat de regel Op de band? naar Anders kiezen (`treadmillHint`).
-- Alles over dit onderwerp: [lopen-en-tests.md](lopen-en-tests.md) (55 besluiten die gelden, 11 deels ingehaald, 26 keer onderzoek, ontwerp of verslag, 0 vervangen of verouderd).
+- Alles over dit onderwerp: [lopen-en-tests.md](lopen-en-tests.md) (57 besluiten die gelden, 11 deels ingehaald, 26 keer onderzoek, ontwerp of verslag, 0 vervangen of verouderd).
 
 ## Doelen
 
 - Werkbriefje: [werkbriefjes/doelen.md](../werkbriefjes/doelen.md)
 - [architectuur/doelen.md](../architectuur/doelen.md): Het lange verhaal bij doelen: de Ascend-tab, klaar voor je doel, de GR5-voortgang en een race met doeltijd.
+- [onderzoek/Slaappatroon en doeltijd 2026-12-14.md](../onderzoek/Slaappatroon%20en%20doeltijd%202026-12-14.md): Onderzoek naar kort slapen als patroon, slaapverbetering en horlogeslaap, en naar hoe zeker een doeltijd is en hoe vaak je het gat mag noemen, met bewijssterkte.
 - [onderzoek/i386-uitslag.md](../onderzoek/i386-uitslag.md): Namen van de krachtdoelen (I-386): `uiterlijk` heet `hypertrofie` (label Hypertrofie (spieropbouw)); lezen beide via `readStrengthAim`, schrijven alleen de nieuwe, geen migratiestap.
-- Alles over dit onderwerp: [doelen.md](doelen.md) (29 besluiten die gelden, 8 deels ingehaald, 21 keer onderzoek, ontwerp of verslag, 0 vervangen of verouderd).
+- Alles over dit onderwerp: [doelen.md](doelen.md) (32 besluiten die gelden, 8 deels ingehaald, 22 keer onderzoek, ontwerp of verslag, 0 vervangen of verouderd).
 
 ## Planning
 
 - Werkbriefje: [werkbriefjes/planning.md](../werkbriefjes/planning.md)
 - [architectuur/planning.md](../architectuur/planning.md): Het lange verhaal bij planning: hoofddoel en rollen, scheduler, wie een sessie mag aanraken, labels, eerst vragen, ziek, vrij, tochten en de rugzakladder.
-- Alles over dit onderwerp: [planning.md](planning.md) (96 besluiten die gelden, 14 deels ingehaald, 59 keer onderzoek, ontwerp of verslag, 0 vervangen of verouderd).
+- Alles over dit onderwerp: [planning.md](planning.md) (97 besluiten die gelden, 14 deels ingehaald, 59 keer onderzoek, ontwerp of verslag, 0 vervangen of verouderd).
 
 ## Week
 
@@ -65,7 +66,8 @@ een besluit op steunt; vervangen en verouderd staan onderaan elk onderwerp en le
 
 - Werkbriefje: [werkbriefjes/lichaam-en-herstel.md](../werkbriefjes/lichaam-en-herstel.md)
 - [architectuur/lichaam-en-herstel.md](../architectuur/lichaam-en-herstel.md): Het lange verhaal bij lichaam: het figuur, hoe voelt je lijf, een zware beendag op vermoeide benen, een korte nacht en wat speelde er.
-- Alles over dit onderwerp: [lichaam-en-herstel.md](lichaam-en-herstel.md) (46 besluiten die gelden, 10 deels ingehaald, 23 keer onderzoek, ontwerp of verslag, 0 vervangen of verouderd).
+- [onderzoek/Slaappatroon en doeltijd 2026-12-14.md](../onderzoek/Slaappatroon%20en%20doeltijd%202026-12-14.md): Onderzoek naar kort slapen als patroon, slaapverbetering en horlogeslaap, en naar hoe zeker een doeltijd is en hoe vaak je het gat mag noemen, met bewijssterkte.
+- Alles over dit onderwerp: [lichaam-en-herstel.md](lichaam-en-herstel.md) (49 besluiten die gelden, 10 deels ingehaald, 24 keer onderzoek, ontwerp of verslag, 0 vervangen of verouderd).
 
 ## Historie en logs
 

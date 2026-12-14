@@ -6,7 +6,7 @@ import { parseRaceTime, raceTimeText } from '../../engine/raceTimeInput';
 
 const fieldStyle = { background: 'var(--color-charcoal)', borderColor: 'var(--color-card-border)', color: 'var(--color-ink)' };
 
-export function RaceTimeField({ label, value, km, onChange, onProblem, helper }: {
+export function RaceTimeField({ label, value, km, onChange, onProblem, helper, gap }: {
   label: string;
   value: number | undefined;
   // De afstand: een tijd buiten het redelijke bereik voor die afstand krijgt een melding.
@@ -14,6 +14,8 @@ export function RaceTimeField({ label, value, km, onChange, onProblem, helper }:
   onChange: (minutes: number | undefined) => void;
   onProblem: (problem: string | undefined) => void;
   helper?: string;
+  // Het gat tot je doeltijd als droog feit (engine/gapMoments.ts, moment 1), onder de hulpregel. Nooit een vraag.
+  gap?: string;
 }) {
   const id = useId();
   const [text, setText] = useState(() => raceTimeText(value));
@@ -80,6 +82,7 @@ export function RaceTimeField({ label, value, km, onChange, onProblem, helper }:
       </div>
       {problem && <p className="mt-1 text-xs" style={{ color: 'var(--color-warning)' }} aria-live="polite">{problem}</p>}
       {helper && !problem && <p className="mt-1 text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{helper}</p>}
+      {gap && !problem && <p className="mt-1 text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{gap}</p>}
     </div>
   );
 }

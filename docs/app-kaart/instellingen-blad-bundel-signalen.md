@@ -39,6 +39,13 @@ Wennen aan warmte
 [knop: Bergweer op hoogte]
 Bergweer op hoogte
 [knop: Uitleg: Bergweer op hoogte]
+[knop: Slaap als patroon]
+Slaap als patroon
+[knop: Uitleg: Slaap als patroon]
+[knop: Genoeg slaap voor jou, 7 u]
+Genoeg slaap voor jou
+[knop: Uitleg: Genoeg slaap voor jou]
+7 u
 [knop: Voorstel bij een slechte ochtend]
 Voorstel bij een slechte ochtend
 [knop: Uitleg: Voorstel bij een slechte ochtend]

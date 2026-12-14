@@ -9,17 +9,20 @@ import { ChevronGlyph } from '../vandaag/glyphs';
 // 2026-11-12-stand-minimaal.md): de rij (links het vaste woord gedempt, dan de waarde in gewone inkt, rechts een
 // pijltje), de lijst zonder kopje (één Card met rijen) en het blad waar een rij of de i naartoe gaat.
 
-export function StandRow({ label, value, onClick, sheet, trailing }: { label: string; value: string; onClick?: () => void; sheet?: boolean; trailing?: ReactNode }) {
+export function StandRow({ label, value, onClick, sheet, trailing, warn }: { label: string; value: string; onClick?: () => void; sheet?: boolean; trailing?: ReactNode; warn?: boolean }) {
   const inner = (
     <>
-      <span className="w-[104px] shrink-0 text-sm" style={{ color: 'var(--color-ink-dim)' }}>{label}</span>
+      <span className="flex w-[104px] shrink-0 items-center gap-2 text-sm" style={{ color: 'var(--color-ink-dim)' }}>
+        {warn && <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: 'var(--color-warning)' }} />}
+        {label}
+      </span>
       <span className="min-w-0 flex-1 text-sm leading-snug text-pretty" style={{ color: 'var(--color-ink)' }}>{value}</span>
     </>
   );
   return (
     <li className="border-t first:border-t-0" style={{ borderColor: 'var(--color-card-border)' }} data-stand-row={label}>
       {onClick ? (
-        <button type="button" onClick={onClick} data-sheet-from={sheet ? '' : undefined} aria-label={`${label}: ${value}`} className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left">
+        <button type="button" onClick={onClick} data-sheet-from={sheet ? '' : undefined} aria-label={`${label}: ${value}${warn ? ', let op' : ''}`} className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left">
           {inner}
           <span className="shrink-0" style={{ color: 'var(--color-ink-dim)' }}><ChevronGlyph /></span>
         </button>

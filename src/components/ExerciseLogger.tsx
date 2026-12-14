@@ -21,6 +21,7 @@ import type { SessionTemplate, SessionVariant } from '../models/training';
 import type { Program } from '../models/program';
 import { durationForVariant, availableVariants, resolveVariantDuration } from '../engine/substitutions';
 import { useAppData } from '../state/AppDataContext';
+import { useRacePaceSentence } from './ascend/useGapLines';
 import { getModalities } from '../data/modalities';
 import { useSheetClose } from '../utils/useSheetClose';
 import { Portal } from './Portal';
@@ -189,6 +190,9 @@ function GeneralLogger({
   // Je tempo (tempo en intervallen): uit je laatste testloop, onder de stappen, tenzij de kerngetallen het al noemen.
   const paceRaw = paceLine(template.id, pacesFromLogs(sessionLogs, judgmentOptions(settings, templates)).paces);
   const myPace = paceRaw && !brief.facts.some((f) => /per km|\/km/.test(`${f.value} ${f.label}`)) ? paceRaw : undefined;
+  // Moment 4 van het gat tot je doeltijd (engine/gapMoments.ts): het wedstrijdtempo op je verwachte tijd, vanaf het wedstrijdblok.
+  const racePaceRaw = useRacePaceSentence(trainingDate);
+  const racePace = paceRaw ? racePaceRaw : undefined;
   // Waar kun je dit doen? (de pagina Trainingsplekken): dezelfde voorwaarde als het oude Info-blad.
   // Buiten of niet: dezelfde regel als de Briefing. Zonder gekozen plek geldt buiten.
   const chosenPlace = guidanceMode === 'ascend_guided' ? modalityKey : undefined;
@@ -290,6 +294,7 @@ function GeneralLogger({
             <Eyebrow>Zo doe je het</Eyebrow>
             <div className="mt-1"><StepList plan={plan} /></div>
             {myPace && <p className="mt-3 text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{myPace}</p>}
+            {racePace && <p className="mt-2 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{racePace}</p>}
           </Card>
         )}
 

@@ -171,6 +171,8 @@ export function paceLine(templateId: string, paces: RacePaces | undefined): stri
 
 export interface TestMeaning {
   headline: string;
+  // Moment 2 van het gat tot je doeltijd (engine/gapMoments.ts): één droge zin, alleen als de test echt iets nieuws zegt.
+  gap?: string;
   rows: { label: string; value: string; hint: string }[];
   note: string;
 }

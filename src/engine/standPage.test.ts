@@ -87,6 +87,14 @@ describe('de lijst', () => {
     expect(standListRows({ ...all, order: ['invloed', 'kracht', 'lopen'] }).map((r) => r.id)).toEqual(['invloed', 'kracht', 'lopen', 'gewicht']);
   });
 
+  it('Slaap (I-433) heeft een vaste plek tussen de lijst en Gewicht, amber alleen bij kort, en geen rij zonder waarde', () => {
+    const rows = standListRows({ ...all, order: [...all.order], sleep: { value: 'gemiddeld 6 u 10 in twee weken', warn: true } });
+    expect(rows.map((r) => r.id)).toEqual(['kracht', 'lopen', 'invloed', 'slaap', 'gewicht']);
+    expect(rows.find((r) => r.id === 'slaap')).toEqual({ id: 'slaap', label: 'Slaap', value: 'gemiddeld 6 u 10 in twee weken', warn: true });
+    expect(standListRows({ ...all, order: ['invloed', 'kracht', 'lopen'], sleep: { value: 'x', warn: false } }).map((r) => r.id)).toEqual(['invloed', 'kracht', 'lopen', 'slaap', 'gewicht']);
+    expect(standListRows({ ...all, order: [...all.order] }).some((r) => r.id === 'slaap')).toBe(false);
+  });
+
   it('een instelling uit of niets erachter: de rij is er niet', () => {
     const rows = standListRows({ order: ['kracht', 'lopen', 'invloed'], forge });
     expect(rows.map((r) => r.id)).toEqual(['kracht']);

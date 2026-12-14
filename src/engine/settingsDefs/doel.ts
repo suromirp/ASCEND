@@ -53,6 +53,18 @@ export const DOEL_CHOICES = {
       { value: 'careful', label: 'Voorzichtig', note: 'De onderkant van de band, bij hardlopen 0,3% per week', short: 'Voorzichtig' },
     ],
   }),
+  gatNoemen: def({
+    group: 'Doel en tochten',
+    title: 'Het gat tot je doeltijd noemen',
+    line: 'Hoe ver je verwachte tijd van je doeltijd ligt, als droog feit en nooit als vraag.',
+    advice: 'moments' as 'moments' | 'setting' | 'never',
+    help: 'gatNoemen',
+    options: [
+      { value: 'moments', label: 'Op vaste momenten', note: 'Bij het zetten van je doeltijd, na een test die iets nieuws zegt en in je tempoplan', short: 'Vaste momenten' },
+      { value: 'setting', label: 'Alleen als ik de doeltijd zet of wijzig', note: 'Eén zin onder het veld, verder niets', short: 'Bij het zetten' },
+      { value: 'never', label: 'Nooit', note: 'Het gat staat alleen op de kaart op Ascend', short: 'Nooit' },
+    ],
+  }),
   klaarMarge: def({
     group: 'Doel en tochten',
     title: 'Marge bij een tijdslimiet',
@@ -364,6 +376,17 @@ export const DOEL: SettingDef[] = [
     keywords: ['doeltijd', 'voorstel', 'testloop', 'wedstrijd', 'liever niet', 'ambitie', 'hardlopen', 'tijd'],
     help: true,
     helpKey: 'doeltijdVoorstel',
+  },
+  {
+    id: 'gat-noemen',
+    page: 'doel',
+    place: { in: 'bundel-ascend' },
+    title: 'Het gat tot je doeltijd noemen',
+    note: 'ASCEND noemt hoe ver je verwachte tijd van je doeltijd ligt, op een paar vaste momenten en nooit als vraag.',
+    keywords: ['doeltijd', 'gat', 'verwachte tijd', 'testloop', 'wedstrijd', 'hardlopen', 'tijd', 'moment', 'zin', 'band'],
+    help: true,
+    helpKey: 'gatNoemen',
+    choice: { key: 'gatNoemen', def: DOEL_CHOICES.gatNoemen },
   },
   {
     id: 'bundel-ascend',
