@@ -183,6 +183,10 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
     else s.sourceMaxApplied = kept;
     if (!ok || Object.keys(kept).length !== Object.keys(raw as object).length) skipped.n++;
   }
+  if ('ownMaxHr' in s && s.ownMaxHr !== 'auto' && s.ownMaxHr !== 'show' && s.ownMaxHr !== 'off') {
+    delete s.ownMaxHr;
+    skipped.n++;
+  }
   if ('anchorNoticeSeen' in s && typeof s.anchorNoticeSeen !== 'string') {
     delete s.anchorNoticeSeen;
     skipped.n++;

@@ -104,6 +104,18 @@ export const LICHAAM_CHOICES = {
       { value: 'off', label: 'Uit', note: 'ASCEND leest en toont deze getallen niet', short: 'Uit' },
     ],
   }),
+  eigenMaximum: def({
+    group: 'Lichaam',
+    title: 'Maximum uit je lopen',
+    line: 'Wat ASCEND doet met de hoogste hartslag uit je eigen lopen met borstband.',
+    advice: 'auto' as 'auto' | 'show' | 'off',
+    help: 'hartslag-eigen-max',
+    options: [
+      { value: 'auto', label: 'Automatisch bijstellen', note: 'Je maximum gaat omhoog als twee lopen met borstband daar uitkwamen, met een melding en één tik terug', short: 'Automatisch' },
+      { value: 'show', label: 'Alleen tonen', note: 'Je ziet wat je lopen zeggen, je eigen getal blijft staan', short: 'Alleen tonen' },
+      { value: 'off', label: 'Uit', note: 'ASCEND leest en toont dit getal niet', short: 'Uit' },
+    ],
+  }),
   figuur: def({
     group: 'Lichaam',
     title: 'Figuur',
@@ -479,6 +491,16 @@ export const LICHAAM: SettingDef[] = [
     keywords: ['horloge', 'intervals.icu', 'bron', 'maximum', 'maximale hartslag', 'rusthartslag', 'hartslag in rust', 'drempel', 'automatisch', 'bijstellen', 'terugzetten', 'ochtenden'],
     help: true,
     choice: { key: 'horlogeGetallen', def: LICHAAM_CHOICES.horlogeGetallen },
+  },
+  {
+    id: 'hartslag-eigen-max',
+    page: 'lichaam',
+    place: { in: 'hartslag' },
+    title: 'Maximum uit je lopen',
+    note: 'Je maximum gaat omhoog naar de hoogste hartslag uit je lopen met borstband, met een melding en één tik terug.',
+    keywords: ['maximum', 'maximale hartslag', 'eigen lopen', 'borstband', 'logs', 'hartslag', 'automatisch', 'bijstellen', 'terugzetten'],
+    help: true,
+    choice: { key: 'eigenMaximum', def: LICHAAM_CHOICES.eigenMaximum },
   },
   {
     id: 'oordeel-marge',

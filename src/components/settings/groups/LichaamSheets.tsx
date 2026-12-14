@@ -17,7 +17,10 @@ import { anchorLine, backAnchor, backLabel, showAnchorLines, typeAnchor } from '
 import type { AnchorField } from '../../../models/heartAnchor';
 import type { SourceHeartAnchors } from '../../../models/sourceAnchors';
 import { backRest, resolveSourceAnchors, restLine, restState, restToAuto, sourceLine, typeRest, type MorningRest } from '../../../engine/sourceAnchors';
-import { getSourceAnchors, readMorningRest, SOURCE_ANCHORS_EVENT, syncSourceAnchors } from '../../../storage/sourceAnchors';
+import { getSourceAnchors, patchSettings, readMorningRest, readOwnMax, SOURCE_ANCHORS_EVENT, syncSourceAnchors } from '../../../storage/sourceAnchors';
+import { ownMaxLine, resolveOwnMax, type MeasuredMax } from '../../../engine/ownMaxHr';
+import { getConnection } from '../../../storage/externalActivities';
+import type { AppSettings } from '../../../storage/databaseSettings';
 import { withTimeout } from '../../../utils/withTimeout';
 import { formatDayMonthNL } from '../../../utils/dates';
 import { resolveFigureSetting } from '../../../engine/figureSettings';
@@ -268,6 +271,7 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
   const [rejected, setRejected] = useState<AnchorField | null>(null);
   const [gapPick, setGapPick] = useState(false);
   const [sourcePick, setSourcePick] = useState(false);
+  const [ownPick, setOwnPick] = useState(false);
   const [marginPick, setMarginPick] = useState(false);
   const judge = resolveEasyJudge(settings);
   // A typo like 1700 is not saved: the zones would be nonsense (engine/inputLimits.ts).
@@ -277,19 +281,24 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
     setRejected(why && field !== 'restingHr' ? field : null);
     if (why) return;
     // Een getal dat je typt wordt een nieuwe regel in het verloop (engine/heartAnchors.ts, I-423).
-    const patch = field === 'restingHr' ? typeRest(settings, value, rest, todayISO()) : typeAnchor(settings, field, value, todayISO());
-    if (patch) pending.current = updateSettings(patch);
+    // Gebouwd uit wat er nu in de opslag staat, niet uit de kopie van dit blad: een ronde van de bronnen kan er net een
+    // regel bij hebben gezet, en een oude kopie zou die terugschrijven. Daarna leest de app opnieuw.
+    const make = (s: AppSettings) => (field === 'restingHr' ? typeRest(s, value, rest, todayISO()) : typeAnchor(s, field, value, todayISO()));
+    if (make(settings)) pending.current = patchSettings(make).then(() => refresh());
   };
   // Eén tik terug naar de vorige regel, met een tijdsgrens en een zichtbare uitkomst.
   const [backBusy, setBackBusy] = useState(false);
   const goBack = async (field: AnchorField, toAuto = false) => {
-    const patch = toAuto ? restToAuto(settings, rest, todayISO()) : field === 'restingHr' ? backRest(settings, rest, todayISO()) : backAnchor(settings, field, todayISO());
-    if (!patch) return;
+    const make = (s: AppSettings) => (toAuto ? restToAuto(s, rest, todayISO()) : field === 'restingHr' ? backRest(s, rest, todayISO()) : backAnchor(s, field, todayISO()));
+    if (!make(settings)) return;
     setBackBusy(true);
     setProblem(null);
     setRejected(null);
     try {
-      const saved = updateSettings(patch);
+      const saved = patchSettings(make).then((ok) => {
+        if (!ok) throw new Error('niet bewaard');
+        return refresh();
+      });
       pending.current = saved;
       await withTimeout(saved, BACK_LIMIT_MS);
     } catch {
@@ -304,11 +313,15 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
   const mode = resolveSourceAnchors(settings);
   const [src, setSrc] = useState<SourceHeartAnchors | undefined>(undefined);
   const [rest, setRest] = useState<MorningRest>({ days: 0 });
+  const [own, setOwn] = useState<MeasuredMax | undefined>(undefined);
+  const [linked, setLinked] = useState<string | undefined>(undefined);
   useEffect(() => {
     let alive = true;
     const read = () => {
       void getSourceAnchors().then((v) => alive && setSrc(v)).catch(() => undefined);
       void readMorningRest().then((v) => alive && setRest(v));
+      void readOwnMax().then((v) => alive && setOwn(v));
+      void getConnection().then((c) => alive && setLinked(c ? 'intervals.icu' : undefined)).catch(() => undefined);
     };
     read();
     window.addEventListener(SOURCE_ANCHORS_EVENT, read);
@@ -317,8 +330,9 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
       window.removeEventListener(SOURCE_ANCHORS_EVENT, read);
     };
   }, []);
-  const fromSource = mode === 'off' ? undefined : sourceLine(src, today);
+  const fromSource = mode === 'off' ? undefined : sourceLine(src, today, linked);
   const restText = restLine(settings, rest, today);
+  const ownText = ownMaxLine(settings, own);
   const restBack = lines ? backLabel(settings, 'restingHr') : undefined;
   const restCanAuto = mode === 'auto' && restState(settings).kind === 'manual' && rest.value !== undefined;
   // Onder elk getal één regel met bron en leeftijd, en een knop terug naar de vorige regel.
@@ -361,6 +375,7 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
       </SettingsList>
       {note('maxHr')}
       {fromSource && <p className="st-hint" id="hartslag-bron" style={{ marginBottom: 12 }}>{fromSource}</p>}
+      {ownText && <p className="st-hint" id="hartslag-eigen-lopen" style={{ marginBottom: 12 }}>{ownText}</p>}
       <SettingsList>
         <SettingsFieldRow id="hartslag-rust" title="In rust">
           <span style={{ width: 120 }}><NumberField tall unit="bpm" value={hr.restingHr} placeholder="--" onChange={(v) => set('restingHr', v)} /></span>
@@ -389,6 +404,7 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
       {/* Spoor 9: hoe lang één meetpunt telt in je uitslag per zone (engine/hrTime.ts#resolveHrGapSec). */}
       <SettingsList>
         <SettingsRow id="hartslag-herkomst" kind="toggle" title="Getallen en herkomst tonen" checked={lines} info={rowHelpKey('hartslag-herkomst')} onChange={(on) => void updateSettings({ anchorLines: on })} />
+        <SettingsRow id="hartslag-eigen-max" title="Maximum uit je lopen" value={choiceShort('eigenMaximum', resolveOwnMax(settings))} info={rowHelpKey('hartslag-eigen-max')} onClick={() => setOwnPick(true)} />
         <SettingsRow id="hartslag-bronnen" title="Getallen van je bronnen" value={choiceShort('horlogeGetallen', mode)} info={rowHelpKey('hartslag-bronnen')} onClick={() => setSourcePick(true)} />
         <SettingsRow id="hartslag-gat" title="Gat in je hartslag" value={choiceShort('hartslagGat', resolveHrGapSec(settings))} info={rowHelpKey('hartslag-gat')} onClick={() => setGapPick(true)} />
       </SettingsList>
@@ -406,6 +422,14 @@ export function HeartRateSheet({ onClose }: { onClose: () => void }) {
         value={mode}
         onPick={(v) => void updateSettings({ sourceAnchors: v }).then(() => (v === 'off' ? undefined : syncSourceAnchors())).then((r) => (r?.changed ? refresh() : undefined)).catch(() => undefined)}
         onClose={() => setSourcePick(false)}
+      />
+    )}
+    {ownPick && (
+      <ChoiceFromDef
+        def={CHOICES.eigenMaximum}
+        value={resolveOwnMax(settings)}
+        onPick={(v) => void updateSettings({ ownMaxHr: v }).then(() => (v === 'off' ? undefined : syncSourceAnchors())).then((r) => (r?.changed ? refresh() : undefined)).catch(() => undefined)}
+        onClose={() => setOwnPick(false)}
       />
     )}
     {gapPick && <ChoiceFromDef def={CHOICES.hartslagGat} value={resolveHrGapSec(settings)} onPick={(v) => void updateSettings({ hrTimeMaxGapSec: v })} onClose={() => setGapPick(false)} />}

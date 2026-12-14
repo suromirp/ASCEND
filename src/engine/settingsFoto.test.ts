@@ -83,6 +83,7 @@ const ALLES_ANDERS: AppSettings = {
   easyJudgeFeel: false,
   anchorLines: false,
   sourceAnchors: 'show',
+  ownMaxHr: 'show',
   easyJudgeDrift: false,
   overviews: {
     morningCheckIn: false, morningCard: false, legsAfterEffort: false, morningCardFrom: '7', weekReview: false, weekReviewDay: 'sunday', weeklyQuestion: true,

@@ -32,6 +32,9 @@ describe('Getallen van je bronnen: de keuze en de regel (I-424 stap 2)', () => {
     expect(sourceLine({ ...src(191), failed: true }, TODAY)).toBe('intervals.icu: maximum 191, gelezen vandaag. De laatste keer lezen lukte niet.');
     expect(sourceLine({ source: 'intervals.icu' }, TODAY)).toBeUndefined();
     expect(sourceLine(undefined, TODAY)).toBeUndefined();
+    // Een gekoppelde bron zonder eerdere waarde zegt dat hij nog niet las, ook na een mislukte eerste poging.
+    expect(sourceLine(undefined, TODAY, 'intervals.icu')).toBe('intervals.icu: nog niet gelezen.');
+    expect(sourceLine({ source: 'intervals.icu', failed: true, triedAt: `${TODAY}T08:00:00.000Z` }, TODAY, 'intervals.icu')).toBe('intervals.icu: nog niet gelezen. De laatste keer lezen lukte niet.');
   });
 });
 

@@ -3,7 +3,9 @@ import { RecoveryMetricsRepo, SettingsRepo, wipeAllData } from './database';
 import { cleanSettings } from './backupClean';
 import { migrateHeartRateHistory } from './migrations';
 import { saveConnection } from './externalActivities';
-import { cleanSourceAnchors, getSourceAnchors, syncSourceAnchors } from './sourceAnchors';
+import { cleanSourceAnchors, getSourceAnchors, patchSettings, syncSourceAnchors } from './sourceAnchors';
+import { SessionLogsRepo } from './database';
+import type { SessionLog } from '../models/training';
 import { typeAnchor } from '../engine/heartAnchors';
 import { addDays, todayISO } from '../utils/dates';
 
@@ -112,6 +114,24 @@ describe('de ronde voor de getallen van je bronnen (I-424 stap 2)', () => {
     expect((await SettingsRepo.get()).heartRate?.maxHr).toBe(190);
   });
 
+  it('een blad met een oude kopie dat vlak na een ronde typt, schrijft de regel van de ronde niet weg', async () => {
+    await link();
+    await SettingsRepo.set({ heartRate: { lthr: 170, maxHr: 190 } });
+    // Het blad hield deze kopie vast toen het openging.
+    const stale = await SettingsRepo.get();
+    await syncSourceAnchors({ fetchImpl: asFetch(sportSettings(172, 194)) });
+    // Gebouwd uit de kopie zou het de regel van de ronde en je maximum terugschrijven.
+    const wrong = typeAnchor(stale, 'lthr', 168, todayISO())!;
+    expect(wrong.heartRateHistory.some((e) => e.field === 'maxHr' && e.auto)).toBe(false);
+    // Gebouwd uit wat er nu staat (zoals het blad het nu doet) blijft de regel staan.
+    expect(await patchSettings((s) => typeAnchor(s, 'lthr', 168, todayISO()))).toBe(true);
+    const settings = await SettingsRepo.get();
+    expect(settings.heartRate).toEqual({ lthr: 168, maxHr: 194 });
+    const history = settings.heartRateHistory ?? [];
+    expect(history.some((e) => e.field === 'maxHr' && e.value === 194 && e.auto)).toBe(true);
+    expect(history.at(-1)).toMatchObject({ field: 'lthr', value: 168, source: 'zelf' });
+  });
+
   it('wat op het toestel staat wordt opgeschoond bij het lezen', () => {
     expect(cleanSourceAnchors({ source: 'intervals.icu', maxHr: 191.4, lthr: 'x', failed: 1 })).toEqual({ source: 'intervals.icu', maxHr: 191, lthr: undefined, readAt: undefined, triedAt: undefined });
     expect(cleanSourceAnchors({ maxHr: 191 })).toBeUndefined();
@@ -141,6 +161,59 @@ describe('de nieuwe velden in een back-up', () => {
     const fine = { n: 0 };
     expect(cleanSettings({ sourceAnchors: 'show', anchorNoticeSeen: 'maxHr:intervals.icu:193:2026-12-13' }, fine)).toEqual({ sourceAnchors: 'show', anchorNoticeSeen: 'maxHr:intervals.icu:193:2026-12-13' });
     expect(cleanSettings({ heartRate: { lthr: 170, maxHr: 190, restingHr: 50 } }, fine)).toEqual({ heartRate: { lthr: 170, maxHr: 190, restingHr: 50 } });
+    expect(fine.n).toBe(0);
+  });
+});
+
+// Nagemaakte lopen met een borstband en een tijd per hartslag (geen echte getallen).
+const strapRun = (id: string, day: string, top: number): SessionLog =>
+  ({
+    id,
+    templateId: 't',
+    type: 'cardio',
+    completedDate: day,
+    completedAt: `${day}T08:00:00.000Z`,
+    detail: { quality: { chestStrapSeen: true, heartRateCoveragePct: 99, movingSec: 1800 } },
+    hrTime: { version: 1, wholeKm: 5, wholeMinutes: 30, builtAt: `${day}T09:00:00.000Z`, bins: [[150, 600], [top, 12]] },
+  }) as unknown as SessionLog;
+
+describe('de ronde met je eigen lopen (I-424 stap 3)', () => {
+  beforeEach(async () => {
+    await wipeAllData();
+  });
+
+  it('stelt je maximum bij naar twee lopen met borstband, zonder koppeling, met een regel in het verloop', async () => {
+    const today = todayISO();
+    await SettingsRepo.set({ heartRate: { lthr: 170, maxHr: 190 } });
+    await SessionLogsRepo.put(strapRun('a', addDays(today, -30), 196));
+    await SessionLogsRepo.put(strapRun('b', addDays(today, -10), 195));
+    const fetchImpl = vi.fn();
+    expect(await syncSourceAnchors({ fetchImpl: asFetch(fetchImpl) })).toEqual({ changed: true, maxChanged: true });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    const settings = await SettingsRepo.get();
+    expect(settings.heartRate).toEqual({ lthr: 170, maxHr: 196 });
+    expect(settings.heartRateHistory?.at(-1)).toMatchObject({ field: 'maxHr', value: 196, source: 'eigen logs', measuredOn: addDays(today, -30), auto: true });
+    // Een tweede ronde schrijft niets nieuws.
+    expect((await syncSourceAnchors()).changed).toBe(false);
+  });
+
+  it('doet niets bij Alleen tonen of Uit, en laat je lopen met rust als de bron uit staat maar je lopen aan', async () => {
+    const today = todayISO();
+    await SessionLogsRepo.put(strapRun('a', addDays(today, -30), 196));
+    await SessionLogsRepo.put(strapRun('b', addDays(today, -10), 195));
+    await SettingsRepo.set({ heartRate: { lthr: 170, maxHr: 190 }, ownMaxHr: 'show' });
+    expect((await syncSourceAnchors()).changed).toBe(false);
+    await SettingsRepo.set({ ownMaxHr: 'auto', sourceAnchors: 'off' });
+    expect(await syncSourceAnchors()).toEqual({ changed: true, maxChanged: true });
+    expect((await SettingsRepo.get()).heartRate?.maxHr).toBe(196);
+  });
+
+  it('een onbekende keuze valt weg bij het inlezen van een back-up en telt', () => {
+    const skipped = { n: 0 };
+    expect(cleanSettings({ ownMaxHr: 'altijd' }, skipped)).toEqual({});
+    expect(skipped.n).toBe(1);
+    const fine = { n: 0 };
+    expect(cleanSettings({ ownMaxHr: 'show' }, fine)).toEqual({ ownMaxHr: 'show' });
     expect(fine.n).toBe(0);
   });
 });
