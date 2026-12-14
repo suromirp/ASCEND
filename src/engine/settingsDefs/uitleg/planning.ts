@@ -204,6 +204,15 @@ export const PLANNING_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Alleen met Akkoord', text: 'jouw verplaatsing blijft altijd staan. Na Liever niet verandert er niets, na Akkoord kun je het ongedaan maken.' },
     ],
   },
+  'rustdag-ritme': {
+    title: 'Rustdag voorstellen uit je ritme',
+    lead: 'ASCEND kijkt acht weken terug naar de dag waarop je toch niet traint. Traint je op je rustdag vaak en is een andere dag bijna altijd vrij, dan stelt ASCEND die dag voor.',
+    points: [
+      { head: 'Welke dag', text: 'de maandag na je zware weekend, of de vrijdag ervoor. De maandag gaat voor, tenzij je op maandag zelf vaak traint.' },
+      { head: 'Niet', text: 'met minder dan zes weken in beeld, in een week met vakantie, tocht of ziekte, tijdens een rustiger instap, of als de training van de nieuwe rustdag nergens past of door jou is vastgezet.' },
+      { head: 'Alleen met Akkoord', text: 'de eerste zin zegt welke training verschuift en waarheen. Na Liever niet komt dit acht weken niet terug, na Akkoord kun je het ongedaan maken.' },
+    ],
+  },
   weekvoorstel: {
     title: 'Voorstel bij een probleem in de week',
     lead: 'Klopt er iets niet in je week en is het niet vanzelf te herstellen, omdat jij of een eerder voorstel de training vastzette, dan krijg je een voorstel.',

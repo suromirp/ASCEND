@@ -314,7 +314,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   // Een training die bleef liggen (een concept in Forge): de planner ziet hem als "loopt nog", niet als gemist.
   const sessionSnap = useSyncExternalStore(subscribeSession, sessionSnapshot);
   const openDraftId = useMemo(() => openDraftIdOf(sessionSnap ? readSession() : undefined, sessionLogs), [sessionSnap, sessionLogs]);
-  const { weather, answeredAdviceIds, advice, weekNoticeFor, weekFixesFor, previewDrop, legsCloseAt, proposeSwap, swapOptionsFor, influenceMoveNow } = useAdviceAndWeek({ loading, program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, injuryNotes, goalEngineConfig, settings, templates, planChangeLog, adviceResponses, missedMemory, openDraftId, plannerAdvice, templateById, goalOverviews, dragContextFor, updateSettings });
+  const { weather, answeredAdviceIds, advice, weekNoticeFor, weekFixesFor, previewDrop, legsCloseAt, proposeSwap, swapOptionsFor, influenceMoveNow } = useAdviceAndWeek({ loading, program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, injuryNotes, goalEngineConfig, settings, templates, planChangeLog, adviceResponses, missedMemory, openDraftId, plannerAdvice, templateById, goalOverviews, dragContextFor, updateSettings, planRestDay });
 
   // Een voorstel na een zware sport (engine/sportRestOffer.ts): alleen regels toevoegen, vanaf wat er staat.
   const appendSportRest = useCallback(async (rows: SportRestOffer[]) => {

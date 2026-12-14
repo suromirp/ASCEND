@@ -56,7 +56,7 @@ export const RULE_KIND: Readonly<Record<string, ProposalKind>> = {
   'NO-GOAL-WAVES': 'choice', 'PAIN-SPOT': 'choice',
   'PRODUCT-ASSESS-INSUFFICIENT-DATA': 'choice', 'PRODUCT-GUARDRAIL-BLOCK': 'choice',
   'REENTRY': 'choice', 'REPEAT-WEEK': 'choice',
-  'REST-BACK': 'choice', 'REST-PULL': 'choice', 'REST-SWAP': 'choice', 'REST-WEEK-SKIP': 'choice',
+  'REST-BACK': 'choice', 'REST-PULL': 'choice', 'REST-RHYTHM': 'choice', 'REST-SWAP': 'choice', 'REST-WEEK-SKIP': 'choice',
   'SAME-MUSCLE-SPACING': 'choice', 'SHORTER-TODAY': 'choice', 'SKIPPED-KEY-TO-REST': 'choice',
   'STRENGTH-REGULARITY': 'choice',
   'TARGET-TIME': 'choice',

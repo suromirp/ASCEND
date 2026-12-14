@@ -33,6 +33,8 @@ import { markKept, resolveWeekAfterChoice } from '../engine/weekKept';
 import { adviceSessionIds, weekNotice, weekNoticeConcerns, type WeekNotice } from '../engine/weekFixProposal';
 import { declinedRules, learnFromDeclines, type StoredResponse } from '../engine/learning';
 import { oneAnswerPerDay } from '../engine/oneAnswerPerDay';
+import { restDayRhythmAdvice } from '../engine/restDayAdvice';
+import type { RestDayPlan } from '../engine/restDayProposal';
 import { planEndDay } from '../engine/programLayout';
 import { planDirection } from '../engine/direction';
 import { mountainStillPlanned, noGoalWavesAdvice } from '../engine/noGoalWaves';
@@ -70,8 +72,10 @@ export function useAdviceAndWeek(deps: {
   goalOverviews: GoalOverview[];
   dragContextFor: (weekStart: string) => DragContext;
   updateSettings: (patch: Partial<AppSettings>) => Promise<AppSettings>;
+  // Het voorstel voor een andere rustdag (state/bodyAndLeave.ts#planRestDay), voor het advies uit je ritme.
+  planRestDay: (restDay: number) => RestDayPlan;
 }) {
-  const { loading, program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, injuryNotes, goalEngineConfig, settings, templates, planChangeLog, adviceResponses, missedMemory, openDraftId, plannerAdvice, templateById, goalOverviews, dragContextFor, updateSettings } = deps;
+  const { loading, program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, injuryNotes, goalEngineConfig, settings, templates, planChangeLog, adviceResponses, missedMemory, openDraftId, plannerAdvice, templateById, goalOverviews, dragContextFor, updateSettings, planRestDay } = deps;
   // What the extra training of the week is chosen from (engine/extraRun.ts).
   const extraSessionContext = useMemo(() => {
     const today = todayISO();
@@ -136,6 +140,17 @@ export function useAdviceAndWeek(deps: {
     }),
     [settings.direction, settings.directionStart, settings.noGoalWaves, settings.goalWithoutDate, settings.afterMainGoal, trainingGoals, goalMilestones, program, plannedSessions, templateById],
   );
+  // Een rustdag uit je eigen ritme van acht weken (engine/restDayAdvice.ts): het voorstel van de rustdag, met Akkoord.
+  const rhythmOffer = useMemo(() => {
+    const today = todayISO();
+    return restDayRhythmAdvice({
+      on: settings.restDayRhythm !== false, today, restDay: settings.restDay ?? 1, logs: sessionLogs, sessions: plannedSessions, templates,
+      leave: settings.leavePeriods, illnessEpisodes: settings.illnessEpisodes, weekendBlock: settings.weekendBlock !== false,
+      quiet: (settings.reentryWeeks ?? []).some((w) => w.from <= today && today <= w.until),
+      responded: (id) => !!adviceResponses[id],
+      plan: planRestDay,
+    });
+  }, [settings.restDayRhythm, settings.restDay, settings.leavePeriods, settings.illnessEpisodes, settings.weekendBlock, settings.reentryWeeks, sessionLogs, plannedSessions, templates, adviceResponses, planRestDay]);
   // Een lopende beginnersstart: de ladder van heel licht pas na Akkoord (engine/beginnerLadderOffer.ts).
   const ladderOffer = useMemo(
     () => beginnerLadderAdvice({ settings: { beginnerBuild: settings.beginnerBuild, beginnerLadder: settings.beginnerLadder, directionStart: settings.directionStart }, program, today: todayISO(), responded: (id) => !!adviceResponses[id] }),
@@ -168,6 +183,7 @@ export function useAdviceAndWeek(deps: {
       ...wavesOffer.filter((a) => !adviceResponses[a.id]),
       // Een lopende beginnersstart: de ladder pas na Akkoord; Liever niet komt niet terug (engine/beginnerLadderOffer.ts).
       ...ladderOffer,
+      ...rhythmOffer,
       ...computeAdvice({
         logs: sessionLogs,
         plannedSessions,
@@ -216,7 +232,7 @@ export function useAdviceAndWeek(deps: {
         weather: weather.forecast && showWeatherSwap(settings.overviews) ? { forecast: weather.forecast, now: new Date(), leave: settings.leavePeriods } : undefined,
       }),
     ].sort((a, b) => b.priority - a.priority), declinedRules(adviceResponses, todayISO()))),
-    [plannerAdvice, settings.sessionDurationEstimates, settings.forgeCapStrength, settings.forgeCapLegs, wavesOffer, ladderOffer, sessionLogs, plannedSessions, templates, injuryNotes, program, goalEngineConfig, settings.enabledSports, settings.goalWithoutDate, settings.illnessEpisodes, settings.morningCheckIns, settings.legEase, settings.testJudgments, settings.askDoubtTest, settings.proposeTargetTime, settings.goalGrowth, settings.newTestOnStops, settings.restDay, settings.restDayBack, settings.fullWeekAsk, settings.descentClock, settings.calibrationHike, settings.missedLink, missedMemory, openDraftId, places, adviceResponses, adviceSlotDays, planChangeLog, extraSessionContext, trainingGoals, goalMilestones, weather.forecast, settings.leavePeriods, settings.overviews, settings.direction, settings.reentry, settings.reentryWeeks, settings.reentryCatchUp, settings.strengthTraining, settings.strengthModel],
+    [plannerAdvice, settings.sessionDurationEstimates, settings.forgeCapStrength, settings.forgeCapLegs, wavesOffer, ladderOffer, rhythmOffer, sessionLogs, plannedSessions, templates, injuryNotes, program, goalEngineConfig, settings.enabledSports, settings.goalWithoutDate, settings.illnessEpisodes, settings.morningCheckIns, settings.legEase, settings.testJudgments, settings.askDoubtTest, settings.proposeTargetTime, settings.goalGrowth, settings.newTestOnStops, settings.restDay, settings.restDayBack, settings.fullWeekAsk, settings.descentClock, settings.calibrationHike, settings.missedLink, missedMemory, openDraftId, places, adviceResponses, adviceSlotDays, planChangeLog, extraSessionContext, trainingGoals, goalMilestones, weather.forecast, settings.leavePeriods, settings.overviews, settings.direction, settings.reentry, settings.reentryWeeks, settings.reentryCatchUp, settings.strengthTraining, settings.strengthModel],
   );
 
   // The week check over the week you look at, with what is yours reported too (rule WEEK-CHECK).

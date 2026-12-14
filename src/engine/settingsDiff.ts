@@ -178,6 +178,7 @@ const RULES: AdviceRule[] = [
   choice('lange-loop', 'longRunGrowth', 'langeLoopGroei', true),
   choice('rustdag-doen', 'restDayMode', 'rustdagDoen', true),
   flag('rustdag-schuift', 'restDayFollows'),
+  flag('rustdag-ritme', 'restDayRhythm'),
   plain('zware-dingen', 'hardSameDay', false as boolean, (v) => onOff(v === true), { plan: true }),
   // Kracht uit mag, met een waarschuwing (engine/strengthTraining.ts); terug naar aan is een voorstel dat je
   // krachttrainingen terugzet (components/settings/useAdviceReset.tsx).

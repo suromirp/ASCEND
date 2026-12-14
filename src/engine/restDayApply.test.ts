@@ -9,6 +9,7 @@ function plan(changes: PlanChangeProposal['changes']): RestDayPlan {
   return {
     restDay: 3,
     near: 0,
+    remaining: [],
     proposal: { id: 'p1', trigger: 'rest_day', issue: 'Rustdag', changes, alternatives: [], consequences: '', explanation: '', createdAt: '2026-10-22T08:00:00Z' } as unknown as PlanChangeProposal,
   };
 }

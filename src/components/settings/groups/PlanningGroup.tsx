@@ -4,6 +4,9 @@ import { OrderSheet } from '../../stand/OrderSheet';
 import { useAppData } from '../../../state/AppDataContext';
 import { syncWatchWorkouts } from '../../../storage/watchWorkouts';
 import { ProposalSheet } from '../../ProposalSheet';
+import { TextButton } from '../../TextButton';
+import { REST_RHYTHM_RULE } from '../../../engine/restDayAdvice';
+import { withWaiting } from '../../../engine/adviceShared';
 import type { RestDayPlan } from '../../../engine/restDayProposal';
 import { addDays, mondayOfWeek, todayISO } from '../../../utils/dates';
 import { CHOICES, choiceShort } from '../../../data/settingsChoices';
@@ -38,7 +41,10 @@ const WEEKDAYS_NL = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag'];
 // Planning: je week, je sporten en hoe ASCEND plant. Alles wat de planning verandert gaat via
 // een voorstel met Akkoord of een melding met ongedaan maken (usePlanSettingChange).
 export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
-  const { settings, updateSettings, goalEngineConfig, refresh, planRestDay, applyRestDay, planPreviewPass, showFailure } = useAppData();
+  const { settings, updateSettings, goalEngineConfig, refresh, planRestDay, applyRestDay, planPreviewPass, showFailure, advice, respondToAdvice } = useAppData();
+  // Het advies uit je ritme (engine/restDayAdvice.ts): dezelfde als op Vandaag, hier onder de rij Rustdag.
+  const rhythm = withWaiting(advice).find((a) => a.ruleId === REST_RHYTHM_RULE);
+  const [rhythmOpen, setRhythmOpen] = useState(false);
   // Bijvullen (I-387): een voorkeur in het krachtmodel, zoals Samenvoegen. Mislukt het, dan zegt een melding dat.
   const saveTopUp = (patch: Pick<StrengthSettings, 'topUpMissed' | 'topUpExtra' | 'topUpAbove'>) => {
     writeStrengthPatch(patch).then(() => updateSettings({}), () => { showFailure('Niet opgeslagen.', 'Bijvullen staat nog zoals het stond.'); return updateSettings({}); }).catch(() => undefined);
@@ -123,6 +129,7 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
           <SummaryRow id="rustdag" title="Rustdag" facts={facts} onClick={() => setInner('rustdag')} />
           <SummaryRow id="rustdag-doen" title="Op je rustdag" facts={facts} onClick={() => setInner('rustdag-doen')} />
           <SummaryRow id="rustdag-schuift" title="Rustdag schuift mee" facts={facts} onChange={(on) => void updateSettings({ restDayFollows: on })} />
+          <SummaryRow id="rustdag-ritme" title="Rustdag voorstellen uit je ritme" facts={facts} onChange={(on) => void updateSettings({ restDayRhythm: on })} />
         </BundleSheet>
       )}
       {sheet === 'bundel-niet-doorgegaan' && (
@@ -193,7 +200,17 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
           advice={1}
           onPick={(d) => chooseRestDay(d)}
           onClose={closeInner}
-          footer={<p className="st-hint" style={{ marginLeft: 0 }}>Het geldt pas na Akkoord, ook deze week. Wat je zelf verplaatste of afvinkte blijft staan. Het weekend blijft voor de lange trainingen.</p>}
+          footer={
+            <>
+              {rhythm && (
+                <div style={{ marginBottom: 12 }}>
+                  <p className="st-hint" style={{ marginLeft: 0, color: 'var(--color-ink)' }}>{rhythm.lead}</p>
+                  <TextButton onClick={() => setRhythmOpen(true)}>Bekijk voorstel</TextButton>
+                </div>
+              )}
+              <p className="st-hint" style={{ marginLeft: 0 }}>Het geldt pas na Akkoord, ook deze week. Wat je zelf verplaatste of afvinkte blijft staan. Het weekend blijft voor de lange trainingen.</p>
+            </>
+          }
         />
       )}
       {inner === 'rustdag-doen' && (
@@ -347,6 +364,22 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
         );
       })()}
       {plan.impact}
+      {rhythmOpen && rhythm?.restDayRhythm && (
+        <ProposalSheet
+          advice={rhythm}
+          eyebrow={`Rustdag · ${WEEKDAYS_NL[rhythm.restDayRhythm.restDay - 1]}`}
+          previewPass={(sessions) => planPreviewPass(sessions, undefined, rhythm.restDayRhythm!.restDay)}
+          leave={settings.leavePeriods}
+          notes={['Wat je zelf verplaatste of al afvinkte, je tochten en een test of wedstrijd die je vastzette.']}
+          listUntil={addDays(mondayOfWeek(todayISO()), 13)}
+          onRespond={async (response) => {
+            await respondToAdvice(rhythm, response);
+            setRhythmOpen(false);
+            setRestNote(response === 'accepted' ? 'Gelukt, het staat in je planning. Onderin zie je wat er veranderde en kun je het ongedaan maken.' : 'Je rustdag en je planning blijven zoals ze waren.');
+          }}
+          onClose={() => setRhythmOpen(false)}
+        />
+      )}
       {restPlan && (
         <ProposalSheet
           advice={{

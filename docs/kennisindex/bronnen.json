@@ -6393,6 +6393,31 @@
    ],
    "kern": "Vier afspraken tussen de ontwerpen I-426 tot I-435: één telling in het wizardoverzicht (draftPreview, week 1 eerst), één leftOutOfCount voor Forge-voorstellen en bodem, wens en Forge lezen beide steeringGoals, de bodem houdt de beendag boven een tweede boventraining.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-14-rustdag-uit-eigen-gedrag-bouwkeuzes.md": {
+   "onderwerpen": [
+    "planning",
+    "week"
+   ],
+   "kern": "Rustdag uit het eigen gedrag (I-434): geen slot voor de verplaatste training (restore, patroonslot), acht weken en drie van acht in RHYTHM_*, maandag beschermt het weekend tenzij hij vaak getraind is, het advies gaat door het rustdagvoorstel en zwijgt bij een vervallende of vastgezette training.",
+   "stand": "geldt"
+  },
+  "docs/visie/Ontwerp Planning wens bodem en rustdag 2026-12-14.md": {
+   "onderwerpen": [
+    "planning",
+    "doelen",
+    "week"
+   ],
+   "kern": "Ontwerp van 14 december 2026 voor I-427 (een wens zonder datum stuurt de planning niet), I-428 (een bodem voor een week die misloopt) en I-434 (rustdag uit eigen gedrag); nog niet aangenomen, de besluiten staan als voorgesteld.",
+   "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-14-rustdag-uit-eigen-gedrag.md": {
+   "onderwerpen": [
+    "planning",
+    "lichaam-en-herstel"
+   ],
+   "kern": "Aangenomen door de coördinator, binnen de opdracht van de eigenaar van 14 december: een rustdagvoorstel uit acht weken eigen logs, met de verplaatste training in hetzelfde voorstel.",
+   "stand": "achtergrond"
   }
  }
 }

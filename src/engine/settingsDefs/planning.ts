@@ -346,6 +346,15 @@ export const PLANNING: SettingDef[] = [
     help: true,
   },
   {
+    id: 'rustdag-ritme',
+    page: 'planning',
+    place: { in: 'bundel-dagen' },
+    title: 'Rustdag voorstellen uit je ritme',
+    note: 'ASCEND kijkt acht weken terug naar de dag waarop je toch niet traint.',
+    keywords: ['rustdag', 'rust', 'ritme', 'gedrag', 'weekdag', 'vrijdag', 'maandag', 'weekend', 'voorstel', 'dagen en tijd'],
+    help: true,
+  },
+  {
     id: 'meerdere',
     page: 'planning',
     place: { row: true },

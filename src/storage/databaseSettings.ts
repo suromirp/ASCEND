@@ -435,6 +435,10 @@ export interface AppSettings {
   // "Rustdag schuift mee": zet je een training op een dag met je rustdag, dan stelt ASCEND voor de rustdag naar de
   // dag te zetten die vrijkwam, met Akkoord (engine/restDayFollows.ts, I-162). Absent = on. Optional and additive.
   restDayFollows?: boolean;
+  // "Rustdag voorstellen uit je ritme": traint je op je rustdag toch en is een andere dag, die het zware weekend beschermt,
+  // acht weken bijna altijd vrij, dan stelt ASCEND die rustdag voor, met Akkoord (engine/restDayAdvice.ts, I-434).
+  // Absent = on. Optional and additive.
+  restDayRhythm?: boolean;
   // "Feestdagen voorstellen": een officiële feestdag binnen je planning op een dag zonder periode wordt een
   // voorstel om hem als vrije dag te zetten, met Akkoord (engine/publicHolidays.ts). Uit: er wordt niets
   // opgehaald. Absent = on. Optional and additive (storage/migrationsSettings.ts#migrateHolidaySettings).

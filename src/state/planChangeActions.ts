@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react';
 import type { GoalEngineConfig } from '../models/goalEngineConfig';
-import { SessionTemplatesRepo, PlannedSessionsRepo, TrainingGoalsRepo, PlanChangeProposalsRepo, MetaRepo, type AppSettings } from '../storage/database';
+import { SessionTemplatesRepo, PlannedSessionsRepo, TrainingGoalsRepo, PlanChangeProposalsRepo, MetaRepo, SettingsRepo, type AppSettings } from '../storage/database';
 import { withPackWeight } from '../engine/gr5Profile';
 import { undoSwap, SWAP_UNDO_STALE } from '../storage/weekSwap';
 import { undoWeekReplan, REPLAN_UNDO_STALE } from '../storage/weekReplan';
@@ -93,7 +93,15 @@ export function usePlanChangeActions(deps: {
   );
 
   const respondToAdvice = useCallback(async (item: Advice, response: 'accepted' | 'declined') => {
-    if (response === 'accepted' && item.proposal && (await commitPlanChange(item.proposal, item.title))) {
+    // Een rustdag uit je ritme (engine/restDayAdvice.ts): eerst de nieuwe indeling, dan de rustdag zelf, zoals bij een
+    // gekozen andere rustdag (state/bodyAndLeave.ts#applyRestDay). Ongedaan maken zet beide terug.
+    const rhythm = item.restDayRhythm;
+    const restore: UndoRestore | undefined = rhythm ? { settings: { restDay: (await SettingsRepo.get()).restDay } } : undefined;
+    const afterWrites = rhythm ? async () => {
+      setSettings(await SettingsRepo.set({ restDay: rhythm.restDay as AppSettings['restDay'] }));
+      await MetaRepo.set('appliedRestDay', rhythm.restDay);
+    } : undefined;
+    if (response === 'accepted' && item.proposal && (await commitPlanChange(item.proposal, item.title, restore, afterWrites))) {
       setRecentChange((prev) => (prev && prev.id === item.proposal!.id ? { ...prev, adviceId: item.id } : prev));
     }
     // Training through a rest week (REST-WEEK-SKIP) and "Deze week nog een
@@ -135,7 +143,7 @@ export function usePlanChangeActions(deps: {
     const next = { ...current, [item.id]: { response, at: new Date().toISOString(), ruleId: item.ruleId } };
     await MetaRepo.set('adviceResponses', next);
     setAdviceResponses(next);
-  }, [commitPlanChange, refresh, setRecentChange, setAdviceResponses]);
+  }, [commitPlanChange, refresh, setRecentChange, setAdviceResponses, setSettings]);
 
   const undoRecentChange = useCallback(async () => {
     if (!recentChange || recentChange.failed) return;

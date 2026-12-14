@@ -77,6 +77,7 @@ Nieuwste eerst. Van deze besluiten geldt alleen nog wat achter "Geldt nog" staat
 - [visie/GR5-reis en coaching.md](../visie/GR5-reis%20en%20coaching.md): Visie van 21 oktober 2026 op de GR5 alleen en grotendeels met tent, en hoe de app daarheen en eroverheen brengt.
 - [visie/Kracht en berg in één plan.md](../visie/Kracht%20en%20berg%20in%20%C3%A9%C3%A9n%20plan.md): Wat ASCEND is als de GR5 niet meer de kern is en waarmee het zich onderscheidt; besloten in `docs/beslissingen/2026-10-26-kracht-en-berg-voor-iedereen.md`.
 - [visie/Ontwerp Ascend en Logboek minimaal.md](../visie/Ontwerp%20Ascend%20en%20Logboek%20minimaal.md): Ontwerpvoorstel van 29 november 2026 voor Ascend en Logboek; voorgesteld in `docs/beslissingen/2026-11-29-ascend-en-logboek-minimaal.md`.
+- [visie/Ontwerp Planning wens bodem en rustdag 2026-12-14.md](../visie/Ontwerp%20Planning%20wens%20bodem%20en%20rustdag%202026-12-14.md): Ontwerp van 14 december 2026 voor I-427 (een wens zonder datum stuurt de planning niet), I-428 (een bodem voor een week die misloopt) en I-434 (rustdag uit eigen gedrag); nog niet aangenomen, de besluiten staan als voorgesteld.
 
 ## Vervangen of verouderd
 
