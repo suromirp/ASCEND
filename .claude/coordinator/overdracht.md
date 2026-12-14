@@ -1,16 +1,13 @@
 # Overdracht coördinator ASCEND
 
-## Start (14 december 12:15 Amsterdam, wissel door de hoofdchat, vorige coördinator session_01LnDpSiuYtYXfdvveTk3TYc)
+## Start (14 december 17:00 Amsterdam, wissel op verzoek hoofdchat, vorige coördinator session_01LnDpSj4pk4zprEpqvw3GqB)
 
-Overdracht staat op main. Hoofdchat session_01LnDpSnm6Fx4FcCctuRAzkr. Bij create_session altijd de volledige commit-id als source_revision. Geen bouwers lopen. Alle takken van vandaag zijn gesquasht (I-430 stap 1, I-434, I-433 stap 1 en I-435 moment 1, 2 en 4, I-442, I-429, I-444, I-443, kaart voor scherm Slaap).
-Antwoorden eigenaar 14 dec staan hieronder. Gelaten doel telt standaard AAN (eigenaar zelf bevestigd). Vandaag-plafond: NEE. Tweede beenmoment: ja, als voorstel. Stil bijstellen: alleen Forge zwaarder, max en rusthartslag, drempel (CLAUDE.md-tekst nog via een bouwer met besluit).
-Open, in volgorde: I-430 stap 2 (voorstellen Opbouw starten en Vastzetten) en 3 (niveau lezen); I-426 stap 3 (opzet boven met lichte benen) en 4 (voorstel tweede beenmoment, na Pathfinder vooraf); I-428 bodem (na Forge); I-433 en I-435 niet gebouwd: voorstel bij kort slapen (alleen tonen tot vraag 15 beantwoord is), slaapdoel (vraag 16), moment 3 (vraag 17); I-445 en I-446 (planner, rustdag en LEG-SPACING); I-440 wens, I-441 naspelen eerst (skill naspelen). Wizard stap 3 en 4 (plafond) niet bouwen.
-Niet aan de eigenaar voorgelegd: bestaand profiel met een wens op Wacht of Stuurt je plan; wenskaart toont Klaar voor je doel met Reisplanner en Paklijst; sneller hardlopen zonder ontwerp. Samengevat in samenhang-ontwerpen-14dec.md sectie c (punten 5 tot 19 beslist de coördinator met het advies).
-LES SQUASH: haal vlak voor de push origin/main op en merge hem in je worktree; commit-tree op een worktree die achterloopt gooit andermans commit weg (gebeurd met een backlogregel). backlog:bij zet I-430 steeds ten onrechte over (stap 2 en 3 open): zet terug. Bundelen van takken in één squash mag (Klaar-regel per punt). Werkbriefje planning/forge max 45 regels.
-Niet gecontroleerd: echte telefoon, echte back-up, Android Health Connect, bundels op zijn telefoon; Rustig en Uit via de OS-voorkeur.
-
-## Lopend (14 dec 12:30, coördinator session_01LnDpSj4pk4zprEpqvw3GqB)
-Sherpa planner I-445 en I-446 op claude/planner-rustdag-legspacing (session_01LnDpSjs65i9PfC6BVim8sy, opus). Sherpa Forge I-430 stap 2 en 3 op claude/forge-voorstellen-niveau (session_01LnDpSjAnAjUHprUD5bXTkv, opus). Daarna Warden (opus) en Lookout, dan squash. Volgt: I-426 stap 3 en 4 (Pathfinder vooraf), I-441 naspelen, I-428 bodem.
+Main is eeed60d plus 15f65dd: I-430 (Opbouw starten, Vastzetten, niveau), I-445, I-446 en het ontwerp `docs/visie/Ontwerp Weg naar een wedstrijd met doeltijd 2026-12-14.md` staan erop. Bij create_session altijd de volledige commit-id als source_revision.
+Lopend: I-449 (rijen na de race ruimen op in het voorstel) staat klaar op claude/goal-removed-na-race, commit 0dc0bbe8423b7a48ca215030a8e60f05fc853870 (Sherpa session_01LnDpSkGymhbDqf29kqkFTc). Nog nodig: Warden (opus, planner) en Lookout (voorstelblad met 88 regels op 360 px), dan squash. Fasenamen (punt 3) niet gebouwd: nieuwe backlogregel I-452 uit `.claude/coordinator/sherpa-i449-goal-removed-na-race.md` (op die tak).
+Voorrang eigenaar (14 dec): I-450 (tempo of drempel voor zijn 10 km) en I-451 (zelf van soort veranderen), ontwerp van Fable staat op main, bouwvolgorde: 1 andere soort (I-451, Warden, Lookout, Pathfinder vooraf), 2 de weg tonen (I-448), 3 drempel in de aanloop (I-450, raakt golden C niet), 4 lopen voorop in de bodem (I-428). De AskUserQuestion bleef onbeantwoord: aangenomen door de coördinator met het advies uit hoofdstuk 7: aanloop 2 weken drempel, 1 heuvels, 1 licht als voorstel met Akkoord; andere soort meteen als niets botst, anders blad; weg alleen op de doelkaart; eerst alleen met doeltijd. Meld dit de eigenaar kort; zijn antwoord gaat voor.
+Daarna: I-426 stap 3 en 4 (Pathfinder vooraf), I-447 (wens maken van doel met datum), I-441 naspelen eerst, I-433 en I-435 rest (vraag 15, 16, 17), I-440. Wizard stap 3 en 4 niet bouwen. Fable-profielgesprek session_01LnDpSihS8gJ5RcQDqrxtxT draait met de eigenaar; zijn berichten komen als Inbox-punten.
+LES SQUASH: haal vlak voor de push origin/main op; bij een botsing in docs/kennisindex of bronnen.json beide kanten houden en `npm run kennisindex`. `git checkout origin/main -- .claude` haalt ook logboek weg: zet je regel erna terug. backlog:bij klopt nu voor I-430.
+Niet gecontroleerd: echte telefoon, echte back-up, Android Health Connect, Vastzetten in de UI, nieuw screenshot na het I-430 herstel.
 
 ## Antwoorden eigenaar 14 december
 - Vandaag-plafond: NEE, laat zoals nu. Wizard stap 3 en 4 (plafond, bundelen) niet bouwen.
