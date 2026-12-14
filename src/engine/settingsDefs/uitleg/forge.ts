@@ -508,7 +508,8 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Echt gedaan', text: 'de stap rekent op wat je de week ervoor deed, nooit op wat er stond.' },
       { head: 'Minimum', text: 'tijdens de opbouw geldt het minimum van 4 sets per spier niet.' },
       { head: 'Deze week vol', text: 'boven de training tik je Deze week volle volume; dat geldt alleen die week.' },
-      { head: 'Uit', text: 'elk blok begint meteen op het volle volume.' },
+      { head: 'Lopend blok', text: 'deed je drie weken met krachttrainingen minder dan 70 procent van je sets, dan stelt Forge Opbouw starten voor, of tijdens de opbouw Vastzetten. Altijd met Akkoord, hoogstens eens per vier weken. Wat het plan zelf weghaalde telt niet als minder.' },
+      { head: 'Uit', text: 'elk blok begint meteen op het volle volume, en Forge stelt niets voor.' },
     ],
   },
   'forge-opbouw-stap': {
@@ -546,7 +547,7 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
   },
   'forge-niveau-stand': {
     title: 'Niveau bijhouden',
-    lead: 'Je niveau wordt bijgehouden uit je trainingen en mijlpalen. Het stuurt je planning nog niet.',
+    lead: 'Je niveau wordt bijgehouden uit je trainingen en mijlpalen. Een nieuw blok rekent met je niveau van dat moment.',
     points: [
       { head: 'Eén niveau', text: 'het advies. Eén regel voor alles, zoals je het bij de start koos.' },
       { head: 'Per onderdeel', text: 'Bovenlichaam (rug, borst, schouders, armen) en Benen en bil, ook kuiten, houden elk hun eigen niveau bij, uit hun eigen trainingen en mijlpalen.' },
@@ -557,11 +558,12 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
   },
   'forge-niveau': {
     title: 'Krachttraining ervaring',
-    lead: 'Je niveau wordt bijgehouden uit je trainingen en mijlpalen. Het stuurt je planning nog niet.',
+    lead: 'Je niveau wordt bijgehouden uit je trainingen en mijlpalen. Een nieuw blok rekent met je niveau van dat moment.',
     points: [
       { head: 'Beginner, Gevorderd en Ervaren', text: 'je eigen inschatting, die je altijd kunt aanpassen.' },
       { head: 'Meegroeien', text: 'haal je een mijlpaal, dan stelt de app een hoger niveau voor. Zonder je Akkoord verandert er niets.' },
-      { head: 'Niet', text: 'je doel, je aantal trainingen en je gewichten blijven zoals ze zijn.' },
+      { head: 'Beginner', text: 'rug, borst en benen krijgen in een nieuw blok een lager doel per week. Gevorderd en Ervaren rekenen hetzelfde.' },
+      { head: 'Niet', text: 'je doel, je aantal trainingen en je gewichten blijven zoals ze zijn; een lopend blok houdt het niveau van zijn start.' },
     ],
   },
   'forge-niet-past': {

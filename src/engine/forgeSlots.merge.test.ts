@@ -113,6 +113,8 @@ describe('de aanroepers tellen hetzelfde', () => {
       'src/engine/skillGoal.ts': 'per sjabloon',
       // Het einde van een blok kijkt naar de sjablonen van het blok.
       'src/components/forge/useBlockEnd.ts': 'per sjabloon',
+      // Opbouw starten en Vastzetten (I-430 stap 2) vergelijken met wat het blok per sjabloon vraagt.
+      'src/engine/rampProposal.ts': 'per sjabloon',
       // weekSlots is de schaduwregel in de console (ShadowDay heeft geen rij).
       'src/engine/budgetShadow.ts#weekSlots': 'alleen de console',
       // De samenvoeging zelf bouwt uit de gewone lijsten van gastheer en gast (een gastheer heeft nog geen forgeAdd).

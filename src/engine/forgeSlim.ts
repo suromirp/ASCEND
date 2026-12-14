@@ -17,7 +17,7 @@ import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import { doneThisWeek, weekSoFarFor } from './budgetShadow';
 import { focusBlock } from './focusAdvice';
 import { asBlockLayout, type BlockLayout } from './blockLayout';
-import { focusDayKinds, focusPlanInput, ownTargets } from './focusPlan';
+import { focusDayKinds, focusPlanInput, groupLevelsFor, ownTargets } from './focusPlan';
 import { muscleWeekTargets } from './muscleWeekTargets';
 import { rampOn } from './strengthRamp';
 import { legHeavyEnduranceDays } from './legLoad';
@@ -141,6 +141,7 @@ export function aimTargets(args: { model: StrengthSettings | undefined; date: st
   const s = resolveStrengthSettings(args.model);
   const legHeavyDays = args.legHeavyDays ?? 0;
   const focus = args.strategyId ? args.model?.forgePlan?.[args.strategyId]?.focus : undefined;
+  const blockLevel = args.strategyId ? args.model?.forgePlan?.[args.strategyId]?.level : undefined;
   if (focus?.levels && args.date >= focus.from) {
     const block = args.block ?? BLOCK_SHAPE_FALLBACK;
     const input = focusPlanInput({
@@ -155,6 +156,8 @@ export function aimTargets(args: { model: StrengthSettings | undefined; date: st
       spareLegs: s.spareLegs,
       fewerPlacesWhenRunning: s.fewerPlacesWhenRunning,
       own: ownTargets(args.model?.budgetChanges, focus.from),
+      // I-430 stap 3: alleen een blok dat bij Akkoord zijn niveau vastlegde, leest het.
+      groupLevels: blockLevel ? groupLevelsFor(blockLevel) : undefined,
     });
     // De dagsoorten zoals weekFromRules ze kiest (fase 2b), met de beenzware dagen als R.
     const dayKinds = focusDayKinds({ ...input, ...(block.layout ? { layout: block.layout } : {}) });

@@ -1,8 +1,9 @@
 // ASCEND: wat het blad Je niveau zegt (Krachtblok-wizard fase 4, ontwerp 4.5; E4.1, E4.3, R37). Puur. Het niveau zelf
 // en de regel die het schrijft staan in engine/strengthLevel.ts; dit kiest de zinnen en de rijen.
 //
-// De zin bij elke rij is wat je ervaring is, dezelfde woorden als de vraag bij de start. Niets belooft hier wat het
-// niveau verandert aan je planning: de motor leest het niveau nog niet bij het samenstellen van een blok.
+// De zin bij elke rij is wat je ervaring is, dezelfde woorden als de vraag bij de start. Sinds I-430 stap 3 leest een
+// nieuw blok het niveau bij Akkoord (forgePlan[blok].level); alleen Beginner verandert iets (focusPlan.ts#setsOf).
+// Een lopend blok houdt het niveau van zijn start.
 
 import type { StrengthLevel } from '../data/goalGrowth';
 import type { SessionLog } from '../models/training';
@@ -16,7 +17,7 @@ import { cleanLevelHistory, STRENGTH_AIM_ADVICE, withLevelEntry, type LevelEntry
 
 export const LEVEL_TITLE = 'Je niveau';
 export const LEVEL_LINE = 'Het niveau verandert weinig en je kunt altijd terug.';
-export const LEVEL_WHEN = 'Je niveau stuurt je planning nog niet.';
+export const LEVEL_WHEN = 'Je niveau geldt vanaf je volgende blok. Als Beginner krijgen rug, borst en benen een lager doel.';
 export const LEVEL_SAVE_FAILED = 'Dat lukte niet. Je niveau is niet veranderd.';
 // Na de tijdsgrens is nog niet bekend of het lukte: het schrijven kan later nog klaar zijn. Dan geen bewering dat er
 // niets veranderde; komt de uitkomst alsnog, dan verdwijnt de zin of komt LEVEL_SAVE_FAILED.

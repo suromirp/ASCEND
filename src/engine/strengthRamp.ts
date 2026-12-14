@@ -12,16 +12,20 @@
 // I-430 (besluit 2026-12-14-opbouw-per-training.md): de opbouw begrenst ook per training. Een training groeit per week
 // hooguit 2 sets of het ingestelde percentage op wat je de laatste keer in die training deed (`rampTrainingCap`); de
 // strengste van die grens en die per spier wint (`rampSlots`). Alleen voor een opbouw met `perTraining`.
+// I-430 stap 2 (besluit 2026-12-14-opbouw-voorstellen.md): een lopend blok kan met Akkoord alsnog een opbouw krijgen
+// (rij `start` in `rampRows`) of vastgezet worden (rij `vast`): dan groeit het doel niet verder dan de week van
+// vastzetten en krijgt elke training hooguit het vastgezette aantal sets. `rampEntryOf` en `activeRampRow` zijn de
+// enige lezers van die rijen; rampOn rekent ermee, dus Forge en Week per spier zien hetzelfde.
 // Puur: geen React, geen opslag, geen klok.
 
 import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
 import type { ExercisePrescription, SessionLog } from '../models/training';
-import { addDays, mondayOfWeek } from '../utils/dates';
+import { addDays, daysBetween, mondayOfWeek } from '../utils/dates';
 import { currentLevel, slotValue, workSetsOfLog, type Budget } from './muscleBudget';
 import { muscleVolumeByWeek, type WeekVolume } from './muscleVolume';
 import { lightSlot, lightWeekOn } from './lightWeek';
 import { prescribedSets, setsOf, withoutLastSet } from './prescribedSets';
-import { resolveStrengthSettings, type ForgePlanEntry, type RampEntry, type StrengthSettings } from './strengthSettings';
+import { resolveStrengthSettings, type ForgePlanEntry, type RampEntry, type RampRow, type RampRowKind, type StrengthSettings } from './strengthSettings';
 
 const EPS = 1e-9;
 // Langer dan een jaar rekent de opbouw niet door; dan is hij allang klaar of het blok voorbij.
@@ -147,20 +151,39 @@ export function rampPreview(entry: RampEntry, step: number, trainingSets: readon
   return { share, weeks };
 }
 
+// De laatste rij van deze soort die niet is teruggedraaid (I-430 stap 2), of undefined.
+export function activeRampRow(plan: ForgePlanEntry | undefined, kind: RampRowKind): RampRow | undefined {
+  return (plan?.rampRows ?? []).filter((r) => r.kind === kind && !r.undoneAt).at(-1);
+}
+
+// De opbouw van een blok: die van het Akkoord, anders die van een aangenomen Opbouw starten die niet gestopt is.
+export function rampEntryOf(plan: ForgePlanEntry | undefined): RampEntry | undefined {
+  return plan?.ramp ?? activeRampRow(plan, 'start')?.ramp;
+}
+
 // De opbouw die op `date` geldt voor het blok `strategyId`, of undefined. Niet met de instelling uit, niet in een week
 // waarin je "Deze week volle volume" tikte, en niet in een lichte week of een week van rustig terug: die gaan voor.
 export function rampOn(args: { model: StrengthSettings | undefined; strategyId: string | undefined; logs: readonly SessionLog[]; date: string; weeks?: readonly WeekVolume[]; templateId?: string }): RampWeek | undefined {
   if (!args.strategyId) return undefined;
   const plan: ForgePlanEntry | undefined = args.model?.forgePlan?.[args.strategyId];
-  if (!plan?.ramp) return undefined;
+  const entry = rampEntryOf(plan);
+  if (!plan || !entry) return undefined;
   const s = resolveStrengthSettings(args.model);
   if (!s.rampOn) return undefined;
   const monday = mondayOfWeek(args.date);
   if ((plan.rampFull ?? []).includes(monday)) return undefined;
   if (lightWeekOn(args.model, args.date)) return undefined;
-  const week = rampWeek({ entry: plan.ramp, weeks: args.weeks ?? muscleVolumeByWeek([...args.logs]), date: args.date, step: s.rampStep });
-  if (!week || !plan.ramp.perTraining) return week;
-  const cap = rampTrainingCap({ entry: plan.ramp, week: week.week, ...(args.templateId ? { templateId: args.templateId } : {}), logs: args.logs, date: args.date, step: s.rampStep });
+  const weeks = args.weeks ?? muscleVolumeByWeek([...args.logs]);
+  // Vastgezet (I-430 stap 2): het doel per spier van de week van vastzetten, en elke training hooguit `sets`.
+  const vast = activeRampRow(plan, 'vast');
+  if (vast?.sets !== undefined && monday >= vast.weekStart) {
+    const frozen = rampWeek({ entry, weeks, date: vast.weekStart, step: s.rampStep });
+    if (!frozen) return undefined;
+    return { ...frozen, week: Math.floor(daysBetween(entry.from, monday) / 7) + 1, cap: vast.sets };
+  }
+  const week = rampWeek({ entry, weeks, date: args.date, step: s.rampStep });
+  if (!week || !entry.perTraining) return week;
+  const cap = rampTrainingCap({ entry, week: week.week, ...(args.templateId ? { templateId: args.templateId } : {}), logs: args.logs, date: args.date, step: s.rampStep });
   return cap === undefined ? week : { ...week, cap };
 }
 

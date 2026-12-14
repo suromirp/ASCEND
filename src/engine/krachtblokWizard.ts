@@ -14,7 +14,7 @@ import { DAY_KINDS, asBlockLayout, layoutOfKinds, regionDays, type DayKind } fro
 import type { MuscleGroup } from '../models/exercise';
 import { slotValue, type Budget } from './muscleBudget';
 import { groupOfFocus } from './focusAdvice';
-import { focusDayKinds, focusPlaces, focusPlan, focusPlanInput, oneDayText, type FocusPlan, type FocusPlanInput, type FocusRefusal } from './focusPlan';
+import { focusDayKinds, focusPlaces, focusPlan, focusPlanInput, groupLevelsFor, oneDayText, type FocusPlan, type FocusPlanInput, type FocusRefusal } from './focusPlan';
 import { blockMinutes } from './forgeSlim';
 import { otherOfTemplate } from './legLoad';
 import { isStrengthTemplate } from './strengthTraining';
@@ -415,6 +415,7 @@ export function planInput(draft: KrachtblokDraft, ctx: DraftContext, levels: Foc
     spareLegs: ctx.spareLegs,
     fewerPlacesWhenRunning: ctx.fewerPlacesWhenRunning,
     own: ctx.own,
+    groupLevels: ctx.blockLevel ? groupLevelsFor(ctx.blockLevel) : undefined,
   });
   return { ...base, dayKinds: focusDayKinds({ ...base, ...(input.layout ? { layout: input.layout } : {}) }, r) };
 }

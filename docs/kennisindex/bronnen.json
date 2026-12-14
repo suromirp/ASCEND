@@ -6401,6 +6401,16 @@
     "docs/beslissingen/2026-12-12-opbouw-krachtblok.md"
    ]
   },
+  "docs/beslissingen/2026-12-14-opbouw-voorstellen.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Een lopend krachtblok kan met Akkoord aansluiten op wat je doet: Opbouw starten of Vastzetten na drie weken met krachtlogs onder 70 procent, hoogstens eens per vier weken, uitval via leftOutOfCount (strengthDoneWeeks.ts); een nieuw blok legt bij Akkoord je niveau vast en leest het. Dit is I-430 stap 2 en 3.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-14-opbouw-per-training.md"
+   ]
+  },
   "docs/beslissingen/2026-12-13-drempel-en-max-stellen-zich-bij.md": {
    "onderwerpen": [
     "lopen-en-tests",

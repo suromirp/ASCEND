@@ -12,7 +12,7 @@ import type { Exercise, MuscleGroup } from '../models/exercise';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
 import type { SessionTemplate, Stretch } from '../models/training';
 import { addDays } from '../utils/dates';
-import { focusVerdict, type FocusVerdictId } from './focusPlan';
+import { focusVerdict, groupLevelsFor, type FocusVerdictId } from './focusPlan';
 import { setsText } from './forgeReasons';
 import type { FocusLevelGroup, FocusLevels, FocusPlaces, ForgePlanEntry, RampEntry, StrengthAim, StrengthSettings } from './strengthSettings';
 import { FOCUS_LEVEL_GROUPS, cleanFocusLevels } from './strengthSettings';
@@ -55,7 +55,11 @@ export interface DraftContext {
   repsFollowAim?: boolean;
   // Je eigen doel per spier (focusPlan.ts#ownTargets).
   own?: Partial<Record<MuscleGroup, number>>;
+  // I-430 stap 3: je niveau bij de start van het blok (strengthLevel.ts#levelsByPart). Akkoord legt het vast in
+  // forgePlan[blok].level; zonder rekent de wizard met Gevorderd, zoals voorheen.
+  blockLevel?: BlockLevel;
 }
+export type BlockLevel = NonNullable<ForgePlanEntry['level']>;
 
 // De invoer van de regel. "Houden" rekent het voorbeeld met Automatisch; het maakt geen trainingen.
 export function draftWeekInput(draft: KrachtblokDraft, ctx: DraftContext = {}): WeekRulesInput {
@@ -75,6 +79,7 @@ export function draftWeekInput(draft: KrachtblokDraft, ctx: DraftContext = {}): 
     ...(ctx.spareLegs !== undefined ? { spareLegs: ctx.spareLegs } : {}),
     ...(ctx.fewerPlacesWhenRunning !== undefined ? { fewerPlacesWhenRunning: ctx.fewerPlacesWhenRunning } : {}),
     ...(ctx.own ? { own: ctx.own } : {}),
+    ...(ctx.blockLevel ? { groupLevels: groupLevelsFor(ctx.blockLevel) } : {}),
   };
 }
 
@@ -281,7 +286,9 @@ function preferredOf(weekdays: readonly number[] | undefined, count: number): { 
 // groepen op Meer, zodat wat `muscles` leest blijft werken (6.2). Zelfde niveaus als nu: de dag van kiezen blijft.
 // `ramp` (I-385, strengthRamp.ts): de opbouw die bij dit Akkoord hoort; null haalt een oude opbouw weg (meteen vol),
 // zonder waarde blijft wat er stond.
-export function draftStrengthModel(model: StrengthSettings | undefined, draft: KrachtblokDraft, strategyId: string, today: string, ramp?: RampEntry | null): StrengthSettings {
+// `level` (I-430 stap 3): het niveau waarmee de wizard rekende; vanaf dit Akkoord leest het blok het ook in Forge en
+// Week per spier (forgeSlim.ts#aimTargets).
+export function draftStrengthModel(model: StrengthSettings | undefined, draft: KrachtblokDraft, strategyId: string, today: string, ramp?: RampEntry | null, level?: BlockLevel): StrengthSettings {
   const levels = cleanFocusLevels(draft.levels);
   const plan: Record<string, ForgePlanEntry> = { ...(model?.forgePlan ?? {}) };
   const entry: ForgePlanEntry = { ...(plan[strategyId] ?? {}) };
@@ -294,6 +301,7 @@ export function draftStrengthModel(model: StrengthSettings | undefined, draft: K
   }
   if (ramp === null) delete entry.ramp;
   else if (ramp) entry.ramp = ramp;
+  if (level) entry.level = level;
   plan[strategyId] = entry;
   return { ...(model ?? {}), strengthAim: draft.aim, forgePlan: plan };
 }
