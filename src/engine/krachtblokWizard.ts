@@ -6,11 +6,13 @@
 
 import type { Program } from '../models/program';
 import type { StrengthProgramStrategy } from '../models/strengthProgram';
-import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
+import type { ExercisePrescription, PlannedSession, SessionLog, SessionTemplate } from '../models/training';
 import { muscleVolumeOfLog } from './muscleVolume';
 import type { DailyTimeBudget, TrainingStrategyProfile, Weekday } from '../models/goalEngineConfig';
 import { addDays, isoWeekday, mondayOfWeek, resolveProgramWeek } from '../utils/dates';
-import { asBlockLayout, layoutOfKinds } from './blockLayout';
+import { DAY_KINDS, asBlockLayout, layoutOfKinds, regionDays, type DayKind } from './blockLayout';
+import type { MuscleGroup } from '../models/exercise';
+import { slotValue, type Budget } from './muscleBudget';
 import { groupOfFocus } from './focusAdvice';
 import { focusDayKinds, focusPlaces, focusPlan, focusPlanInput, type FocusPlan, type FocusPlanInput, type FocusRefusal } from './focusPlan';
 import { blockMinutes } from './forgeSlim';
@@ -24,6 +26,8 @@ import {
   type FocusLevel, type FocusLevelGroup, type FocusLevels, type StrengthAim, type StrengthSettings,
 } from './strengthSettings';
 import { layoutsFor, legHeavyRunDays, resolvedKinds, type BlockLayout, type RunDay } from './weekFromRules';
+import { prescribedSets } from './prescribedSets';
+import { rampSlot } from './strengthRamp';
 
 // --- de stappen ------------------------------------------------------------
 
@@ -568,3 +572,116 @@ export function minutesLine(days: readonly { slots: readonly unknown[]; minutes:
   return longest < minutes - LONGEST_SLACK ? `${first} Je langste training duurt ongeveer ${longest} minuten.` : first;
 }
 const LONGEST_SLACK = 10;
+
+
+// --- het overzicht van stap 5 (I-431) --------------------------------------
+// Het hele blok voor Akkoord, gelezen uit de trainingen van het voorstel: één plek, één telling. Een set is een set
+// (besluit 2026-12-13-een-telwijze-voor-sets.md, `prescribedSets`), en de sets per spier zijn dezelfde `slotValue` waar
+// `draftPreview` zijn regels uit optelt (de test legt ze naast elkaar). Alleen lezen: niets hier schrijft.
+
+const UPPER_MUSCLES: ReadonlySet<MuscleGroup> = new Set<MuscleGroup>(['chest', 'lats', 'upper_back', 'front_delts', 'side_delts', 'rear_delts', 'biceps', 'triceps', 'forearms', 'traps']);
+const LOWER_MUSCLES: ReadonlySet<MuscleGroup> = new Set<MuscleGroup>(['quadriceps', 'hamstrings', 'glutes', 'calves', 'tibialis', 'hip_abductors', 'hip_adductors', 'lower_back']);
+
+const setsText = (n: number): string => `${n} ${n === 1 ? 'set' : 'sets'}`;
+const trainingsText = (n: number): string => `${n} ${n === 1 ? 'training' : 'trainingen'}`;
+
+// Boven of onder: waar een oefening zijn werk doet (wat zwaarder weegt, `slotValue`). Romp telt in geen van beide.
+function regionOfSlot(slot: ExercisePrescription): 'upper' | 'lower' | undefined {
+  const value = slotValue(slot);
+  let upper = 0;
+  let lower = 0;
+  for (const m of UPPER_MUSCLES) upper += value[m];
+  for (const m of LOWER_MUSCLES) lower += value[m];
+  if (upper <= 0 && lower <= 0) return undefined;
+  return upper >= lower ? 'upper' : 'lower';
+}
+
+export interface OverviewExercise { id: string; name: string; sets: number; reps: string }
+
+export interface OverviewTraining {
+  id: string;
+  name: string;
+  // "Upper", "Lower licht": het woord van de dagsoort; leeg bij een blok dat je houdt (geen dagsoort bekend).
+  kind?: string;
+  minutes: number;
+  sets: number;
+  // Alleen bij opbouw: de sets van week 1, als dat minder is dan het volle blok.
+  week1Sets?: number;
+  // "13 sets, 58 min".
+  totalLine: string;
+  // "Week 1: 8 sets." Alleen bij opbouw; staat voor het volle blok.
+  week1Line?: string;
+  exercises: OverviewExercise[];
+}
+
+export interface OverviewRegions {
+  upperDays: number;
+  lowerDays: number;
+  upperSets: number;
+  lowerSets: number;
+  daysLine: string;
+  setsLine: string;
+  // Alleen als een training zowel boven als onder telt.
+  fullBodyLine?: string;
+}
+
+export interface OverviewView {
+  trainings: OverviewTraining[];
+  // Zonder: een blok dat je houdt kent zijn dagsoorten niet.
+  regions?: OverviewRegions;
+  totalSets: number;
+}
+
+export const FULL_BODY_LINE = 'Heel lichaam telt voor boven en onder.';
+
+export function overviewView(args: {
+  templates: readonly SessionTemplate[];
+  // De dagsoorten van het voorstel in dezelfde volgorde als `templates` (preview.week.days); zonder bij "houden".
+  kinds?: readonly DayKind[];
+  // De verhouding per spier in week 1 van de opbouw (`rampWeek().ratio`); zonder: geen opbouw.
+  ratio?: Budget;
+}): OverviewView {
+  const { templates, kinds, ratio } = args;
+  const known = kinds && kinds.length === templates.length ? kinds : undefined;
+  let upperSets = 0;
+  let lowerSets = 0;
+  const trainings = templates.map((t, i): OverviewTraining => {
+    const slots = t.exercises ?? [];
+    const sets = slots.reduce((n, s) => n + prescribedSets(s), 0);
+    const minutes = t.durationVariants.full;
+    const first = ratio ? slots.reduce((n, s) => n + prescribedSets(rampSlot(s, ratio)), 0) : sets;
+    for (const s of slots) {
+      const region = regionOfSlot(s);
+      if (region === 'upper') upperSets += prescribedSets(s);
+      else if (region === 'lower') lowerSets += prescribedSets(s);
+    }
+    const week1 = first < sets ? first : undefined;
+    return {
+      id: t.id,
+      name: t.name,
+      ...(known ? { kind: DAY_KINDS[known[i]].label } : {}),
+      minutes,
+      sets,
+      ...(week1 !== undefined ? { week1Sets: week1, week1Line: `Week 1: ${setsText(week1)}.` } : {}),
+      totalLine: `${setsText(sets)}, ${minutes} min`,
+      exercises: slots.map((s) => ({ id: s.id, name: s.exerciseName, sets: prescribedSets(s), reps: s.reps })),
+    };
+  });
+  const totalSets = trainings.reduce((n, t) => n + t.sets, 0);
+  if (!known) return { trainings, totalSets };
+  const days = regionDays(known);
+  const both = known.some((k) => DAY_KINDS[k].upper && DAY_KINDS[k].legs !== 'geen');
+  return {
+    trainings,
+    totalSets,
+    regions: {
+      upperDays: days.upper,
+      lowerDays: days.lower,
+      upperSets,
+      lowerSets,
+      daysLine: `Boven ${trainingsText(days.upper)}, onder ${trainingsText(days.lower)}.`,
+      setsLine: `Sets per week: ${upperSets} boven, ${lowerSets} onder.`,
+      ...(both ? { fullBodyLine: FULL_BODY_LINE } : {}),
+    },
+  };
+}
