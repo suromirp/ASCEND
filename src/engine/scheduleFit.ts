@@ -21,10 +21,11 @@ import type { PlannedSession, SessionTemplate, SessionLog } from '../models/trai
 import type { Program } from '../models/program';
 import type { DailyTimeBudget, TrainingStrategyProfile, Weekday } from '../models/goalEngineConfig';
 import type { PlanChangeItem, PlanChangeProposal } from '../models/planChange';
-import { dayHasRoomFor, findHeavyConflict } from './scheduler';
+import { dayHasRoomFor, findHeavyConflict, respectsHeavySpacing } from './scheduler';
+import { hasRole } from './templateRoles';
 import { committedWeekStartDates } from './planningHorizon';
 import { compareRotation, interchangeKey } from './rotationOrder';
-import { searchWeeklyPlacement, type PlacementRequest } from './candidatePlacement';
+import { searchWeeklyPlacement, type PlacementRequest, type WeeklyPlacementResult } from './candidatePlacement';
 import { addDays, formatDateNL, weekDates, weekdayShortNL } from '../utils/dates';
 import { makeId } from '../utils/id';
 
@@ -49,11 +50,25 @@ export interface ScheduleFitResult {
 
 // De rustdagen van een week: de dag van de rustdag-instelling, en elke dag waar een rustrij staat (ook een die ASCEND
 // opgaf of die is meegeschoven). Voor de zoekactie is zo'n dag leeg, dus zonder dit weegt hij mee als een gewone vrije dag.
+// Een rustrij is een herstelsjabloon (type recovery) zonder de rol plain_walk: de Herstelwandeling wel, een gewone
+// Wandeling niet. Een wandeling maakt van een gewone dag geen rustdag (I-445).
 export function restDatesOfWeek(weekStart: string, restDay: number | undefined, week: readonly PlannedSession[], templateById: ReadonlyMap<string, SessionTemplate>): Set<string> {
   const dates = new Set<string>();
   if (restDay !== undefined && restDay >= 1 && restDay <= 7) dates.add(weekDates(weekStart)[restDay - 1]);
-  for (const s of week) if (templateById.get(s.templateId)?.type === 'recovery') dates.add(s.scheduledDate);
+  for (const s of week) {
+    const t = templateById.get(s.templateId);
+    if (t?.type === 'recovery' && !hasRole(t, 'plain_walk')) dates.add(s.scheduledDate);
+  }
   return dates;
+}
+
+// Eerst een andere vrije dag zonder regelbreuk; de rustdag is de uitweg als die er niet is (I-443). `search(false)` laat
+// de rustdagen weg, `search(true)` neemt ze mee. Gedeeld door het ontdubbelen en Zoveel keer per week (I-445).
+export function searchRestDayLast(restDates: ReadonlySet<string>, search: (withRestDay: boolean) => WeeklyPlacementResult): WeeklyPlacementResult {
+  const result = search(false);
+  if (restDates.size === 0 || result.status === 'clean') return result;
+  const withRest = search(true);
+  return result.status === 'unplaceable' || result.status === 'search-limited' || withRest.status === 'clean' ? withRest : result;
 }
 
 export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult {
@@ -97,17 +112,15 @@ export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult
           const tentativeSessions: PlannedSession[] = tentative.map((p, i) => ({ id: p.sessionOrDraft, templateId: t.id, scheduledDate: p.date, weekStartDate: weekStart, status: 'planned' as const, order: 1000 + i }));
           return weekDates(weekStart).filter(
             (d) => d >= asOf && d !== s.scheduledDate && (withRestDay || !restDates.has(d))
-              && dayHasRoomFor(d, t, [...fixed, ...tentativeSessions], templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf),
+              && dayHasRoomFor(d, t, [...fixed, ...tentativeSessions], templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf)
+              // Dezelfde 48 uur als de weekcontrole (LEG-SPACING, ook voor het bovenlichaam): anders zet die na Akkoord
+              // nog een training om, buiten het bevestigblad (I-446). Geen dag over: hij blijft staan en komt in `stuck`.
+              && respectsHeavySpacing(d, t, [...fixed, ...tentativeSessions], templateById, sessionLogs, s.id),
           );
         };
         return searchWeeklyPlacement(toPlace, fixed, provider, templateById, sessionLogs, new Map());
       };
-      // Eerst een andere vrije dag zonder regelbreuk; de rustdag is de uitweg als die er niet is (I-443).
-      let result = search(false);
-      if (restDates.size > 0 && result.status !== 'clean') {
-        const withRest = search(true);
-        if (result.status === 'unplaceable' || result.status === 'search-limited' || withRest.status === 'clean') result = withRest;
-      }
+      const result = searchRestDayLast(restDates, search);
       const newDate = result.status === 'clean' || result.status === 'compromised' ? result.bestFound.placements[0]?.date : undefined;
       if (!newDate) {
         stuck.push(template.name);

@@ -107,15 +107,20 @@ describe('Trainingstijd per dag aan of uit', () => {
   });
 
   it('de planning kijkt bij Uit niet meer naar de minuten: een voorstel haalt zaterdag leeg naar donderdag', () => {
-    const fit = (b: Partial<Record<Weekday, DailyTimeBudget>>) => computeScheduleFit({
-      plannedSessions: [...weekWithThursdayFree, s('upperB', 'tpl_upper_b', SAT)], templates, sessionLogs: [], program, dailyTimeBudget: b, sameDayPairingPreference: 'automatic', asOf: MON, settingLabel: 'Trainingstijd per dag meetellen',
+    // Vrijdag een rustige loop in plaats van Upper A: donderdag ligt anders een dag voor Upper A, en dat houdt de
+    // 48 uur van de weekcontrole niet (I-446, test hieronder).
+    const thuClean = weekWithThursdayFree.map((x) => (x.id === 'upperA' ? { ...x, templateId: 'tpl_easy_run' } : x));
+    const fit = (b: Partial<Record<Weekday, DailyTimeBudget>>, week = thuClean) => computeScheduleFit({
+      plannedSessions: [...week, s('upperB', 'tpl_upper_b', SAT)], templates, sessionLogs: [], program, dailyTimeBudget: b, sameDayPairingPreference: 'automatic', asOf: MON, settingLabel: 'Trainingstijd per dag meetellen',
     }).proposal;
     const uit = fit(off());
     const moved = uit.changes.filter((c) => c.action === 'move');
     expect(moved.some((c) => c.fromDate === SAT)).toBe(true);
     expect(moved.every((c) => c.toDate !== SAT)).toBe(true);
     // Bij Aan blijft zaterdag zoals het was: er past nog een training bij.
-    expect(fit(budget).changes.every((c) => c.fromDate !== SAT)).toBe(true);
+    expect(fit(budget, weekWithThursdayFree).changes.every((c) => c.fromDate !== SAT)).toBe(true);
+    // Met Upper A op vrijdag is donderdag geen kandidaat: Upper B komt niet een dag voor Upper A (I-446).
+    expect(fit(off(), weekWithThursdayFree).changes.some((c) => c.plannedSessionId === 'upperB' && c.toDate === THU)).toBe(false);
   });
 
   it('Uit met asOf: een lege maandag eerder in de week (voorbij) houdt een tweede training niet tegen', () => {

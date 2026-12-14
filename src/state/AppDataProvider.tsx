@@ -452,7 +452,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         ]);
         const { proposal, shortWeeks } = computeSportFrequencyPlan({
           sport, perWeek, plannedSessions: planned, templates: tpls, sessionLogs: logs, program: programs[0] ?? null,
-          dailyTimeBudget: effectiveTimeBudget(engineConfig.availability, settings.restDay), sameDayPairingPreference: engineConfig.strategy.sameDayPairingPreference, asOf: todayISO(),
+          dailyTimeBudget: effectiveTimeBudget(engineConfig.availability, settings.restDay), sameDayPairingPreference: engineConfig.strategy.sameDayPairingPreference, asOf: todayISO(), restDay: appSettings.restDay,
         });
         await commitPlanChange(proposal, proposal.issue);
         lines.push(`${SPORT_LABEL[sport]}: ${perWeek}x per week${shortWeeks > 0 ? `, past in ${shortWeeks} ${shortWeeks === 1 ? 'week' : 'weken'} niet` : ''}.`);

@@ -44,4 +44,47 @@ describe('computeSportFrequencyPlan', () => {
   it('picks the lightest template of a sport to add', () => {
     expect(lightestTemplateOf('running', templates)?.id).toBe('easy');
   });
+
+  // I-445: dezelfde voorkeur als het ontdubbelen. Nagemaakte week, maandag 12 oktober; rustdag vrijdag (restDay 5).
+  describe('de rustdag is de uitweg (I-445)', () => {
+    const climb: SessionTemplate = { id: 'climb', name: 'Klimtocht', type: 'cardio', sport: 'cycling', durationVariants: { full: 60 }, baseStressProfile: stress('heavy') };
+    const legs: SessionTemplate = { id: 'legs', name: 'Benen', type: 'strength', durationVariants: { full: 60 }, baseStressProfile: stress('heavy') };
+    const own = { ...base, templates: [...templates.filter((x) => x.id !== 'bike'), climb, legs], sameDayPairingPreference: 'never' as const };
+    const addDate = (planned: PlannedSession[], restDay?: number) =>
+      computeSportFrequencyPlan({ ...own, sport: 'cycling', perWeek: 1, plannedSessions: planned, restDay }).proposal.changes.find((c) => c.action === 'add')?.newSessionDraft?.scheduledDate;
+
+    it('een schone vrije dag gaat voor de rustdag', () => {
+      // Vrij: maandag en vrijdag. Zonder voorkeur kiest de zoekactie op score; met de rustdag altijd maandag.
+      const planned = [ps('t', 'upper', '2026-10-13'), ps('w', 'upper', '2026-10-14'), ps('th', 'upper', '2026-10-15'), ps('sa', 'upper', '2026-10-17'), ps('su', 'upper', '2026-10-18')];
+      expect(addDate(planned, 5)).toBe('2026-10-12');
+    });
+
+    it('vrije dag met regelbreuk, rustdag schoon: de rustdag', () => {
+      // Vrij: donderdag (de dag na Benen op woensdag, zware benen twee dagen achter elkaar) en vrijdag, de rustdag.
+      const planned = [ps('m', 'upper', '2026-10-12'), ps('t', 'upper', '2026-10-13'), ps('w', 'legs', '2026-10-14'), ps('sa', 'upper', '2026-10-17'), ps('su', 'upper', '2026-10-18')];
+      expect(addDate(planned, 5)).toBe('2026-10-16');
+    });
+
+    it('alleen een dag met regelbreuk vrij: die dag, met de waarschuwing in het voorstel', () => {
+      const planned = [ps('m', 'upper', '2026-10-12'), ps('t', 'upper', '2026-10-13'), ps('w', 'legs', '2026-10-14'), ps('f', 'upper', '2026-10-16'), ps('sa', 'upper', '2026-10-17'), ps('su', 'upper', '2026-10-18')];
+      const r = computeSportFrequencyPlan({ ...own, sport: 'cycling', perWeek: 1, plannedSessions: planned, restDay: 5 });
+      expect(r.proposal.changes.find((c) => c.action === 'add')?.newSessionDraft?.scheduledDate).toBe('2026-10-15');
+      expect(r.clashWeeks).toBe(1);
+      expect(r.proposal.consequences).toContain('dicht op andere zware beenbelasting');
+    });
+
+    it('alleen de rustdag vrij: de rustdag', () => {
+      const planned = ['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-17', '2026-10-18'].map((d, i) => ps(`u${i}`, 'upper', d));
+      expect(addDate(planned, 5)).toBe('2026-10-16');
+    });
+
+    it('een opgegeven rustrij (skipped) houdt zijn dag de rustdag', () => {
+      const rest: SessionTemplate = { id: 'rest', name: 'Herstelwandeling', type: 'recovery', durationVariants: { full: 45 }, baseStressProfile: stress('none') };
+      const planned = [ps('t', 'upper', '2026-10-13'), ps('w', 'upper', '2026-10-14'), ps('th', 'upper', '2026-10-15'), ps('sa', 'upper', '2026-10-17'), ps('su', 'upper', '2026-10-18'),
+        { ...ps('r', 'rest', '2026-10-12'), status: 'skipped' as const }];
+      const changes = computeSportFrequencyPlan({ ...own, templates: [...own.templates, rest], sport: 'cycling', perWeek: 1, plannedSessions: planned }).proposal.changes;
+      expect(changes.find((c) => c.action === 'add')?.newSessionDraft?.scheduledDate).toBe('2026-10-16');
+    });
+  });
 });
+

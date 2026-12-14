@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { computeScheduleFit, restDatesOfWeek } from './scheduleFit';
+import { repairWeeks } from './weekValidator';
 import { effectiveTimeBudget } from './timeBudget';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { PlannedSession } from '../models/training';
@@ -37,17 +38,49 @@ describe('Ontdubbelen: een vrije dag gaat voor de rustdag (I-443)', () => {
     expect(moveOf(fit(week, undefined), 'upperB')?.toDate).toBe(FRI);
   });
 
+  // Dezelfde week met Upper A op dinsdag en de rustige loop op woensdag: donderdag ligt dan 48 uur na Upper A.
+  const cleanThu = week.map((w) => (w.id === 'upperA' ? { ...w, scheduledDate: TUE } : w.id === 'easy' ? { ...w, scheduledDate: WED } : w));
+
   it('met de regel gaat Upper B naar de vrije donderdag, niet naar de rustdag', () => {
-    const r = fit(week, 5);
+    const r = fit(cleanThu, 5);
     expect(moveOf(r, 'upperB')?.fromDate).toBe(SAT);
     expect(moveOf(r, 'upperB')?.toDate).toBe(THU);
     expect(r.stuck).toEqual([]);
   });
 
   it('ook als de rustdag een weggelaten rustrij heeft (status skipped) telt hij als rustdag', () => {
-    const withSkipped = [...week, s('rest', 'tpl_herstel', FRI, { status: 'skipped' })];
+    const withSkipped = [...cleanThu, s('rest', 'tpl_herstel', FRI, { status: 'skipped' })];
     expect(moveOf(fit(withSkipped, undefined), 'upperB')?.toDate).toBe(THU);
     expect(moveOf(fit(withSkipped, 5), 'upperB')?.toDate).toBe(THU);
+  });
+
+  it('een gewone Wandeling maakt van een dag geen rustdag, een Herstelwandeling wel (I-445)', () => {
+    const byId = new Map(templates.map((t) => [t.id, t]));
+    expect([...restDatesOfWeek(MON, undefined, [s('w', 'tpl_walk', THU)], byId)]).toEqual([]);
+    expect([...restDatesOfWeek(MON, undefined, [s('r', 'tpl_herstel', THU)], byId)]).toEqual([THU]);
+  });
+
+  it('donderdag direct na Upper A op woensdag is een regelbreuk: dan is de schone rustdag de uitweg (I-446)', () => {
+    // Voor I-446 koos de zoekactie donderdag. Upper B kreeg na Akkoord een slot, dus de weekcontrole zette Upper A op
+    // maandag, buiten het bevestigblad.
+    const r = fit(week, 5);
+    expect(moveOf(r, 'upperB')?.toDate).toBe(FRI);
+    expect(r.stuck).toEqual([]);
+  });
+
+  it('naspelen I-446: na Akkoord verzet de weekcontrole niets meer (rustige loop maandag, Upper A woensdag)', () => {
+    const lookout = [
+      s('easy', 'tpl_easy_run', MON), s('lowerA', 'tpl_lower_a', TUE), s('upperA', 'tpl_upper_a', WED),
+      s('hills', 'tpl_hill_intervals', SAT), s('upperB', 'tpl_upper_b', SAT, { order: 1 }), s('long', 'tpl_long_run', SUN),
+    ];
+    for (const pairing of ['automatic', 'never'] as const) {
+      const r = fit(lookout, 5, pairing);
+      expect(moveOf(r, 'upperB')?.toDate).toBe(FRI);
+      // Akkoord: een verplaatste rij krijgt status moved en daarmee jouw slot; de weekcontrole draait daarna.
+      const after = lookout.map((w) => { const c = moveOf(r, w.id); return c?.toDate ? { ...w, scheduledDate: c.toDate, status: 'moved' as const } : w; });
+      const repaired = repairWeeks({ sessions: after, logs: [], templates, today: MON, restDay: 5, program, dailyTimeBudget: effectiveTimeBudget(availability(), 5), sameDayPairingPreference: pairing });
+      expect(repaired.repairs).toEqual([]);
+    }
   });
 
   it('de rustdag blijft de uitweg als er geen andere vrije dag is (één per dag)', () => {

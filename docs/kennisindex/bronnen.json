@@ -6513,6 +6513,13 @@
    ],
    "kern": "Bij het ontdubbelen (scheduleFit) gaat een training eerst naar een andere vrije dag zonder regelbreuk, pas daarna naar de rustdag; terugtrekken zet een gewone training nooit op de rustdag; een te volle dag wordt met de hele week beoordeeld.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-14-ontdubbelen-houdt-48-uur.md": {
+   "onderwerpen": [
+    "planning"
+   ],
+   "kern": "Ontdubbelen (scheduleFit) en Zoveel keer per week (sportFrequency) kiezen eerst een dag die de 48 uur van de weekcontrole houdt, dan de rustdag; een gewone Wandeling maakt geen rustdag. Zo verzet de weekcontrole na Akkoord niets buiten het bevestigblad.",
+   "stand": "geldt"
   }
  }
 }

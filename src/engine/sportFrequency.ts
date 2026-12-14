@@ -5,7 +5,8 @@
 //
 // - too few: the sport's lightest session is added on the best free day,
 //   via the same Groep C placement search every other placement uses
-//   (time per day, pairing preference, 48h leg-load spacing);
+//   (time per day, pairing preference, 48h leg-load spacing); the rest day
+//   only when no other free day is clean (I-445, as scheduleFit.ts);
 // - too many: the lightest not-yet-logged sessions come off first, so the
 //   sport's key sessions (intervals, the long one) stay;
 // - doesn't fit (no day with room, or only a day that clashes with leg
@@ -18,12 +19,13 @@ import type { PlannedSession, SessionLog, SessionTemplate } from '../models/trai
 import type { Program } from '../models/program';
 import type { DailyTimeBudget, TrainingStrategyProfile, Weekday } from '../models/goalEngineConfig';
 import type { PlanChangeItem, PlanChangeProposal } from '../models/planChange';
-import { dayHasRoomFor } from './scheduler';
+import { dayHasRoomFor, respectsHeavySpacing } from './scheduler';
 import { searchWeeklyPlacement, type PlacementRequest } from './candidatePlacement';
 import { resolveEffectiveStressProfile } from './stressProfile';
 import { templateSport, SPORT_LABEL, type Sport } from './sports';
 import { weekDates, formatWeekdayDateNL } from '../utils/dates';
 import { makeId } from '../utils/id';
+import { restDatesOfWeek, searchRestDayLast } from './scheduleFit';
 
 const LOAD_RANK: Record<string, number> = { none: 0, light: 1, moderate: 2, heavy: 3 };
 
@@ -49,6 +51,9 @@ export interface SportFrequencyInputs {
   dailyTimeBudget: Partial<Record<Weekday, DailyTimeBudget>> | undefined;
   sameDayPairingPreference: TrainingStrategyProfile['sameDayPairingPreference'];
   asOf: string;
+  // De rustdag uit Instellingen (maandag is 1). Een sport gaat eerst naar een andere vrije dag, de rustdag is de uitweg,
+  // net als bij het ontdubbelen (I-443, I-445). Zonder waarde geen voorkeur.
+  restDay?: number;
 }
 
 export interface SportFrequencyResult {
@@ -58,7 +63,7 @@ export interface SportFrequencyResult {
 }
 
 export function computeSportFrequencyPlan(inputs: SportFrequencyInputs): SportFrequencyResult {
-  const { sport, perWeek, plannedSessions, templates, sessionLogs, program, dailyTimeBudget, sameDayPairingPreference, asOf } = inputs;
+  const { sport, perWeek, plannedSessions, templates, sessionLogs, program, dailyTimeBudget, sameDayPairingPreference, asOf, restDay } = inputs;
   const label = SPORT_LABEL[sport];
   const templateById = new Map(templates.map((t) => [t.id, t]));
   const logged = new Set(sessionLogs.map((l) => l.plannedSessionId).filter(Boolean));
@@ -88,25 +93,36 @@ export function computeSportFrequencyPlan(inputs: SportFrequencyInputs): SportFr
 
     if (count < perWeek && addTemplate) {
       let missing = perWeek - count;
+      // Ook een opgegeven rustrij (status skipped) telt: de dag blijft de rustdag.
+      const restDates = restDatesOfWeek(weekStart, restDay, plannedSessions.filter((s) => s.weekStartDate === weekStart), templateById);
       while (missing > 0) {
-        const provider = (t: SessionTemplate, tentative: { sessionOrDraft: string; date: string }[]) => {
-          const tentativeSessions: PlannedSession[] = tentative.map((p, i) => ({ id: p.sessionOrDraft, templateId: t.id, scheduledDate: p.date, weekStartDate: weekStart, status: 'planned' as const, order: 1000 + i }));
-          const all = [...week, ...tentativeSessions];
-          return weekDates(weekStart).filter((d) => d >= asOf && !all.some((x) => x.scheduledDate === d && isSport(x)) && dayHasRoomFor(d, t, all, templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf));
+        // `spaced`: alleen dagen die de 48 uur van de weekcontrole houden (LEG-SPACING, I-446). Eerst zo, met de rustdag
+        // als uitweg (I-445); pas als dat nergens past de oude zoekactie, en dan staat het als waarschuwing in het voorstel.
+        const search = (withRestDay: boolean, spaced = true) => {
+          const provider = (t: SessionTemplate, tentative: { sessionOrDraft: string; date: string }[]) => {
+            const tentativeSessions: PlannedSession[] = tentative.map((p, i) => ({ id: p.sessionOrDraft, templateId: t.id, scheduledDate: p.date, weekStartDate: weekStart, status: 'planned' as const, order: 1000 + i }));
+            const all = [...week, ...tentativeSessions];
+            return weekDates(weekStart).filter((d) => d >= asOf && (withRestDay || !restDates.has(d)) && !all.some((x) => x.scheduledDate === d && isSport(x))
+              && dayHasRoomFor(d, t, all, templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf)
+              && (!spaced || respectsHeavySpacing(d, t, all, templateById, sessionLogs)));
+          };
+          const toPlace: PlacementRequest[] = [{ template: addTemplate, source: 'strength-missing' }];
+          return searchWeeklyPlacement(toPlace, week, provider, templateById, sessionLogs, new Map());
         };
-        const toPlace: PlacementRequest[] = [{ template: addTemplate, source: 'strength-missing' }];
-        const result = searchWeeklyPlacement(toPlace, week, provider, templateById, sessionLogs, new Map());
+        let result = searchRestDayLast(restDates, (withRestDay) => search(withRestDay));
+        if (result.status !== 'clean' && result.status !== 'compromised') result = search(true, false);
         const date = result.status === 'clean' || result.status === 'compromised' ? result.bestFound.placements[0]?.date : undefined;
+        const clash = result.status === 'compromised' || (!!date && !respectsHeavySpacing(date, addTemplate, week, templateById, sessionLogs));
         if (!date) {
           shortWeeks++;
           firstShortWeek ??= weekStart;
           break;
         }
-        if (result.status === 'compromised') clashWeeks++;
+        if (clash) clashWeeks++;
         items.push({
           action: 'add',
           newSessionDraft: { templateId: addTemplate.id, scheduledDate: date, weekStartDate: weekStart },
-          reason: result.status === 'compromised'
+          reason: clash
             ? `${label}: ${perWeek}x per week ingesteld. Let op: dit is de minst slechte dag, hij valt dicht op andere beenbelasting.`
             : `${label}: ${perWeek}x per week ingesteld.`,
           generatedBy: ['engine/sportFrequency.ts'],
