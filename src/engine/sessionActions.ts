@@ -28,6 +28,8 @@ import { isWorkSet } from './workSets';
 //   are about to do)
 // - move, skip: the move step, and skipping
 // - swap: trade days with another training of the same week (engine/weekSwap.ts), only in Week
+// - kind: Andere soort, een open looptraining zelf van soort veranderen op dezelfde dag (engine/kindChoice.ts), direct
+//   na Ruilen; alleen in Week
 // - backOnPlan: "Toch doen", a skipped training back on its own day
 // - doToday: a training of a later day, done today
 // - preview: the training screen of a later day to read, without ticking off
@@ -35,7 +37,7 @@ import { isWorkSet } from './workSets';
 //   but not saved yet; one tap saves it, ticking off is not needed
 // - briefing: de Briefing (components/TrainingBriefing.tsx) voor een training buiten te voet
 //   (engine/briefing.ts#briefingEntry); hij staat op de plek van "Hoe je het doet" (start en preview)
-export type SheetAction = 'done' | 'start' | 'move' | 'swap' | 'skip' | 'backOnPlan' | 'doToday' | 'preview' | 'saveWorkout' | 'briefing';
+export type SheetAction = 'done' | 'start' | 'move' | 'swap' | 'kind' | 'skip' | 'backOnPlan' | 'doToday' | 'preview' | 'saveWorkout' | 'briefing';
 
 // How a training is ticked off: strength kept in MacroFactor (one short step
 // in the sheet), strength kept in ASCEND (the training screen), or anything
@@ -47,7 +49,7 @@ export interface SheetActions {
   rows: SheetAction[];
 }
 
-export function sessionSheetActions({ date, today, skipped, canComeBack, kind, workoutWaiting = false, canSwap = false, briefing = false, watchTicks = false }: {
+export function sessionSheetActions({ date, today, skipped, canComeBack, kind, workoutWaiting = false, canSwap = false, canKind = false, briefing = false, watchTicks = false }: {
   date: string;
   today: string;
   skipped: boolean;
@@ -58,6 +60,8 @@ export function sessionSheetActions({ date, today, skipped, canComeBack, kind, w
   workoutWaiting?: boolean;
   // Week has another training of this week to trade days with: "Ruilen" right after moving.
   canSwap?: boolean;
+  // Andere soort mag (engine/kindChoice.ts#canChangeKind): de rij direct na Ruilen.
+  canKind?: boolean;
   // Een training te voet (engine/briefing.ts#briefingEntry): de rij heet Briefing en vervangt
   // "Hoe je het doet", op de dag zelf en vooraf. Op een dag die voorbij is laat deze functie de keuzes
   // zoals ze zijn; het blad haalt ze daarna door engine/briefing.ts#entryAction, zodat Hoe je het doet
@@ -67,7 +71,7 @@ export function sessionSheetActions({ date, today, skipped, canComeBack, kind, w
   // zelf de hoofdknop, zoals op Vandaag, en Gedaan wordt een rij (Zelf invullen).
   watchTicks?: boolean;
 }): SheetActions {
-  const actions = sheetActions({ date, today, skipped, canComeBack, kind, workoutWaiting, canSwap });
+  const actions = sheetActions({ date, today, skipped, canComeBack, kind, workoutWaiting, canSwap, canKind });
   if (!briefing || date < today) return actions;
   const swapIn = (a: SheetAction): SheetAction => (a === 'start' || a === 'preview' ? 'briefing' : a);
   const swapped = { main: swapIn(actions.main), rows: actions.rows.map(swapIn) };
@@ -77,7 +81,7 @@ export function sessionSheetActions({ date, today, skipped, canComeBack, kind, w
   return swapped;
 }
 
-function sheetActions({ date, today, skipped, canComeBack, kind, workoutWaiting, canSwap }: {
+function sheetActions({ date, today, skipped, canComeBack, kind, workoutWaiting, canSwap, canKind }: {
   date: string;
   today: string;
   skipped: boolean;
@@ -85,8 +89,10 @@ function sheetActions({ date, today, skipped, canComeBack, kind, workoutWaiting,
   kind: DoneKind;
   workoutWaiting: boolean;
   canSwap: boolean;
+  canKind: boolean;
 }): SheetActions {
-  const swap: SheetAction[] = canSwap && !skipped ? ['swap'] : [];
+  // Ruilen en Andere soort staan samen, in die volgorde, direct na Verplaatsen. Andere soort is nooit de hoofdknop.
+  const swap: SheetAction[] = [...(canSwap && !skipped ? ['swap' as const] : []), ...(canKind && !skipped && date >= today ? ['kind' as const] : [])];
   const due = date <= today;
   // Opslaan first, with Gedaan and Verplaatsen still there if this is not that workout.
   if (workoutWaiting && due && kind === 'quick') return { main: 'saveWorkout', rows: ['done', 'move'] };

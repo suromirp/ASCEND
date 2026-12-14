@@ -48,6 +48,7 @@
 //
 // Pure: no React, no IndexedDB.
 
+import { isSteadyKind } from './kindChoice';
 import type { PlanChangeProposal } from '../models/planChange';
 import type { TrainingGoal } from '../models/goals';
 import type { PlannedSession, SessionTemplate } from '../models/training';
@@ -313,7 +314,9 @@ export function applyRaceBlocks(
     if (!q) {
       const week = everything.filter((s) => mondayOfWeek(s.scheduledDate) === monday && s.status !== 'skipped');
       const isRun = (s: PlannedSession) => { const t = byId.get(s.templateId); return !!t && t.type !== 'strength' && t.type !== 'recovery' && templateSport(t) === 'running'; };
-      q = { runs: week.filter(isRun).length, fixed: week.some((s) => QUALITY_TEMPLATES.has(s.templateId) && !decidable.has(s.id)) };
+      // Een stevige soort die jij koos (Andere soort, engine/kindChoice.ts) telt als de stevige training van de week,
+      // ook een Fartlek of Progressieve duurloop: het blok zet er geen tweede naast.
+      q = { runs: week.filter(isRun).length, fixed: week.some((s) => (QUALITY_TEMPLATES.has(s.templateId) || (!!s.kindFrom && isSteadyKind(s.templateId))) && !decidable.has(s.id)) };
       qualityCache.set(monday, q);
     }
     return q;

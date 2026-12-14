@@ -2,6 +2,8 @@
 // voorstellen, richting, weekbudget en golven.
 
 import type { PlanChangeProposal } from '../models/planChange';
+import type { PlannedSession } from '../models/training';
+import { validKindFrom } from '../engine/kindChoice';
 import type { AppSettings } from './database';
 import { isLeavePeriod, isTrekDetails, isTrekHeight } from '../engine/leave';
 import { parseTrekPlace } from '../engine/trek';
@@ -213,4 +215,16 @@ export function migrateWaveSettings(raw: { beginnerStart?: unknown; beginnerBuil
     else skipped++;
   }
   return { value, skipped };
+}
+
+// Andere soort (I-451, 2026-12-14, docs/beslissingen/2026-12-14-andere-soort.md): PlannedSession.kindFrom, wat een rij had
+// voor je zelf de soort veranderde. Optioneel en additief, dus het schemanummer blijft en een oudere back-up importeert
+// zoals eerst. Een kapotte waarde valt weg en de rij blijft verder zoals hij was (met jouw slot en de soort die je koos);
+// alleen Terug naar het plan is er dan niet.
+export function migratePlannedKindFrom(s: PlannedSession): PlannedSession {
+  if (!('kindFrom' in s)) return s;
+  if (validKindFrom((s as { kindFrom?: unknown }).kindFrom)) return s;
+  const { kindFrom: _wrong, ...rest } = s as PlannedSession & { kindFrom?: unknown };
+  void _wrong;
+  return rest as PlannedSession;
 }

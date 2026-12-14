@@ -1,5 +1,6 @@
 // Advies, het weer, de widget, de weekmelding, slepen en ruilen, en het voorstel na wat er speelde.
 
+import { kindAsks } from '../engine/kindAsks';
 import { mergeInputsOf } from '../engine/mergeProposal';
 import { resolveReentry } from '../engine/reentry';
 import { strengthTrainingOn } from '../engine/strengthTraining';
@@ -347,6 +348,17 @@ export function useAdviceAndWeek(deps: {
     return decideSwap(check, { legsClose });
   }, [plannedSessions, dragContextFor, weekCheckInput]);
 
+  // Andere soort (engine/kindAsks.ts): wat er botst met de nieuwe soort. Een fout laat de keuze zonder vraag gaan, zoals
+  // de controle bij Verplaatsen.
+  const kindAsksFor = useCallback((sessionId: string, toTemplateId: string): string[] => {
+    try {
+      return kindAsks(weekCheckInput(), sessionId, toTemplateId);
+    } catch (err) {
+      console.error('De controle bij Andere soort kon niet worden berekend:', err);
+      return [];
+    }
+  }, [weekCheckInput]);
+
   const swapOptionsFor = useCallback((sessionId: string): SwapOption[] => {
     const session = plannedSessions.find((s) => s.id === sessionId);
     if (!session) return [];
@@ -378,5 +390,5 @@ export function useAdviceAndWeek(deps: {
     }, cause);
   }, [plannedSessions, sessionLogs, templates, injuryNotes, program, goalEngineConfig, settings.restDay, settings.influences, settings.influenceTestMove, settings.enabledSports, settings.illnessEpisodes, adviceResponses]);
 
-  return { weather, answeredAdviceIds, advice, weekNoticeFor, weekFixesFor, previewDrop, legsCloseAt, proposeSwap, swapOptionsFor, influenceMoveNow };
+  return { weather, answeredAdviceIds, advice, weekNoticeFor, weekFixesFor, previewDrop, legsCloseAt, proposeSwap, swapOptionsFor, kindAsksFor, influenceMoveNow };
 }

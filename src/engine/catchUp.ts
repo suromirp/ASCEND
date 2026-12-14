@@ -79,6 +79,8 @@ export function catchUpRows(session: PlannedSession, toDate: string, lock: PlanL
     order: session.order,
     ...(session.plannedMinutes !== undefined ? { plannedMinutes: session.plannedMinutes } : {}),
     ...(session.poles !== undefined ? { poles: session.poles } : {}),
+    // Andere soort (engine/kindChoice.ts): de soort die jij koos gaat mee, en Terug naar het plan ook.
+    ...(session.kindFrom ? { kindFrom: session.kindFrom } : {}),
     lock,
     catchUp: { fromId: session.id, fromDate: session.scheduledDate },
   };

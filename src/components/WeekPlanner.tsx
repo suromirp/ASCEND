@@ -42,6 +42,7 @@ import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } 
 import { Portal } from './Portal';
 import { dragEligibility } from '../engine/weekDrag';
 import { doneOnOtherDay, rowExtra, weekRowMinutes } from '../engine/weekRow';
+import { kindFromNote } from '../engine/kindChoice';
 import { catchUpEligibility, catchUpNoteFor, caughtUpMap, caughtUpNoteFor, droppedCatchUps } from '../engine/catchUp';
 import { WeekDragGhost } from './WeekDragGhost';
 import { WeekDragNote } from './WeekDragNote';
@@ -142,7 +143,7 @@ function SessionRow({
   // Een rustdag houdt "bewust herstel", of zegt de training die je die dag deed (I-150); alleen een punt uit Let op en
   // "aangepast" komen erbij.
   const extra = isRest ? rowExtra({ concern, adjusted }) : rowExtra({
-    concern, missed: status === 'missed', lapsed: shown === 'away', before: status === 'before', open: status === 'open', skipped: shown === 'skipped', catchNote, catchDropped, adjusted, moved: wasMoved, movedFrom: session.movedFromDate, fixed: !!session.fixed, legs, pairNote, done: status === 'completed',
+    concern, missed: status === 'missed', lapsed: shown === 'away', before: status === 'before', open: status === 'open', skipped: shown === 'skipped', catchNote, catchDropped, adjusted, moved: wasMoved, movedFrom: session.movedFromDate, kindNote: kindFromNote(session, (id) => templates.find((t) => t.id === id)?.name), fixed: !!session.fixed, legs, pairNote, done: status === 'completed',
     doneOn: status === 'completed' ? doneOnOtherDay(session, log) : undefined,
   });
   const note = extra && [extra.text, extra.also].filter(Boolean).join(', ');

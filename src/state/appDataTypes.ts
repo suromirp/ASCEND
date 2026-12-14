@@ -176,6 +176,8 @@ export interface AppData {
   // en de trainingen waarmee deze kan ruilen, voor het actieblad in Week.
   proposeSwap: (sessionId: string, otherId: string) => MoveDecision;
   swapOptionsFor: (sessionId: string) => SwapOption[];
+  // Andere soort (engine/kindAsks.ts): de droge zinnen van wat er botst; leeg gaat meteen.
+  kindAsksFor: (sessionId: string, toTemplateId: string) => string[];
   applyProposal: (proposal: ScheduleProposal) => Promise<void>;
   // Phase 5: folded into the same proposal-confirm pattern moveSession
   // already uses (Technical Architecture v0.3.1 REVISED,
@@ -186,6 +188,9 @@ export interface AppData {
   proposeSkip: (sessionId: string) => ScheduleProposal;
   // "Toch doen": a skipped training back on its own day (engine/scheduler.ts#proposeBackOnPlan).
   proposeBackOnPlan: (sessionId: string) => ScheduleProposal;
+  // Andere soort (engine/kindChoice.ts): een open looptraining zelf van soort veranderen, of 'plan' voor Terug naar het
+  // plan. Meteen, met Ongedaan maken in de melding; gooit bij een fout (niets veranderd).
+  changeKind: (sessionId: string, to: string | 'plan') => Promise<void>;
   clearMilestoneManually: (goalId: string, milestoneId: string) => Promise<void>;
   // Afstand en rugzak van het doel. Een andere datum gaat via planGoalChange (een voorstel).
   updateGoal: (goalId: string, patch: { targetDistanceKm?: number; packWeightKg?: number }) => Promise<void>;

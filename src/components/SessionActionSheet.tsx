@@ -55,6 +55,7 @@ import { isLegHeavyTemplate } from '../engine/scheduler';
 import { REST_DAY_COPY } from '../data/restDayCopy';
 import type { MoveSuggestion } from '../engine/moveSuggestions';
 import type { SwapOption } from '../engine/weekSwap';
+import type { KindChoiceGroup } from '../engine/kindChoice';
 import { macroFactorLine, pendingMacroFactorWorkout, quietLapsed, quietSheetActions, sessionSheetActions, strengthDoneDuration, type DoneKind, type MacroFactorSource, type SheetAction } from '../engine/sessionActions';
 import { backOnPlanCheck, quietWhileIll } from '../engine/skipReason';
 import { useSkipReason } from './useSkipReason';
@@ -97,6 +98,10 @@ export function SessionActionSheet({
   placeReason,
   swapOptions = [],
   onSwap,
+  kindOptions,
+  onKind,
+  kindAsk,
+  onKindBack,
   mergeRow,
   topUpRow,
 }: {
@@ -139,6 +144,13 @@ export function SessionActionSheet({
   // Week: de andere trainingen van deze week waarmee deze van dag kan ruilen (engine/weekSwap.ts).
   swapOptions?: SwapOption[];
   onSwap?: (otherId: string) => void;
+  // Week: Andere soort (engine/kindChoice.ts). De keuzes in twee groepen en, met kindFrom, de naam van wat het plan had
+  // (de rij Terug naar het plan). Zonder keuzes geen rij.
+  kindOptions?: { groups: KindChoiceGroup[]; plannedName?: string };
+  onKind?: (templateId: string) => void;
+  // Wat er botst met de nieuwe soort (engine/kindAsks.ts); leeg gaat meteen.
+  kindAsk?: (templateId: string) => string[];
+  onKindBack?: () => void;
   // Week: een gemiste krachttraining die samen kan met een andere van deze week (I-382, engine/mergeProposal.ts). De rij
   // Samenvoegen opent het voorstel met Akkoord; er verandert niets door de rij alleen.
   mergeRow?: { sub: string; onPick: () => void };
@@ -154,7 +166,9 @@ export function SessionActionSheet({
   const [showBriefing, setShowBriefing] = useState(openBriefing);
   // Zelf invullen vanuit de Briefing: het blad Hoe ging het? erover.
   const [showManual, setShowManual] = useState(false);
-  const [step, setStep] = useState<'main' | 'done' | 'move' | 'swap'>(startStep ?? 'main');
+  const [step, setStep] = useState<'main' | 'done' | 'move' | 'swap' | 'kind'>(startStep ?? 'main');
+  // Andere soort die botst: de keuze en de droge zinnen, met Liever niet als hoofdknop (zoals RescheduleDialog).
+  const [kindAsking, setKindAsking] = useState<{ templateId: string; name: string; asks: string[] } | null>(null);
   const [whyOpen, setWhyOpen] = useState(false);
   // The "Gedaan" step for a training of a later day, done today.
   const [doneToday, setDoneToday] = useState(false);
@@ -228,7 +242,7 @@ export function SessionActionSheet({
   const briefingView = useBriefingView({ template, session, date: session.scheduledDate, program, storedPlace: places?.[session.id] });
   const { watchLink, watchSource } = useWatchLink();
   const watchTicks = missionButton({ template, session, logs: sessionLogs, watchLink, watchSource }) === 'briefing';
-  const planned = sessionSheetActions({ date: session.scheduledDate, today, skipped, canComeBack, kind, workoutWaiting: !!waiting, canSwap: !!onSwap && swapOptions.length > 0, briefing: briefingEntry(template), watchTicks });
+  const planned = sessionSheetActions({ date: session.scheduledDate, today, skipped, canComeBack, kind, workoutWaiting: !!waiting, canSwap: !!onSwap && swapOptions.length > 0, canKind: !!onKind && !!kindOptions && (kindOptions.groups.length > 0 || !!kindOptions.plannedName), briefing: briefingEntry(template), watchTicks });
   // Spoor 1 (docs/visie/Ontwerp trainingsscherm minimaal.md): voor een training te voet bestaat Hoe je
   // het doet niet meer, ook niet op een dag die voorbij is; die rij opent de Briefing. De keuzes en hun
   // volgorde blijven die van engine/sessionActions.ts.
@@ -354,6 +368,50 @@ export function SessionActionSheet({
     );
   }
 
+  if (step === 'kind' && kindOptions) {
+    const pick = (templateId: string, name: string) => {
+      const asks = kindAsk?.(templateId) ?? [];
+      if (asks.length > 0) return setKindAsking({ templateId, name, asks });
+      onKind?.(templateId);
+    };
+    return (
+      <SheetFrame closing={closing} sheetRef={sheetRef} onClose={requestClose} label={`${template.name}, andere soort`} scrollKey="kind" head={<SheetHeader eyebrow="Andere soort" title={template.name} facts={`Staat op ${weekdayLongNL(session.scheduledDate)} ${formatDateNL(session.scheduledDate)}`} onBack={() => { setKindAsking(null); setStep('main'); }} onClose={requestClose} />}>
+        {kindAsking ? (
+          <>
+            <p className="mt-4 text-[15px] leading-relaxed" style={{ color: 'var(--color-ink)' }}>{kindAsking.name} op deze dag botst.</p>
+            {kindAsking.asks.map((line) => (
+              <p key={line} className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{line}</p>
+            ))}
+            <div className="mt-5 flex flex-col gap-3">
+              <PrimaryButton onClick={() => setKindAsking(null)}>Liever niet</PrimaryButton>
+              <SecondaryButton onClick={() => onKind?.(kindAsking.templateId)}>Toch doen</SecondaryButton>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="mt-4 text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>Zelfde dag, een andere training. Die blijft staan tot je hem terugzet.</p>
+            {kindOptions.plannedName && onKindBack && (
+              <div className="mt-4">
+                <SheetRows>
+                  <SheetRow title="Terug naar het plan" sub={kindOptions.plannedName} onClick={onKindBack} />
+                </SheetRows>
+              </div>
+            )}
+            {kindOptions.groups.map((g) => ({ ...g, choices: g.choices.filter((c) => !c.planned) })).filter((g) => g.choices.length > 0).map((g) => (
+              <div key={g.group} className="mt-4">
+                <SheetRows label={g.title}>
+                  {g.choices.map((c) => (
+                    <SheetRow key={c.templateId} title={c.name} sub={c.line} onClick={() => pick(c.templateId, c.name)} />
+                  ))}
+                </SheetRows>
+              </div>
+            ))}
+          </>
+        )}
+      </SheetFrame>
+    );
+  }
+
   const run = (action: SheetAction) => () => {
     switch (action) {
       case 'done':
@@ -363,6 +421,7 @@ export function SessionActionSheet({
       case 'start': return onStart(variant);
       case 'move': return setStep('move');
       case 'swap': return setStep('swap');
+      case 'kind': return setStep('kind');
       case 'preview': return setShowPreview(true);
       case 'briefing': return setShowBriefing(true);
       case 'skip': return onSkip();
@@ -404,6 +463,7 @@ export function SessionActionSheet({
     briefing: 'Briefing',
     move: 'Verplaatsen',
     swap: 'Ruilen',
+    kind: 'Andere soort',
     skip: 'Overslaan',
     backOnPlan: 'Toch doen',
     doToday: 'Vandaag al doen',
@@ -525,7 +585,7 @@ export function SessionActionSheet({
           <SheetRows label="Andere keuzes">
             {afterRow < 0 && watchRow}
             {actions.rows.flatMap((a, i) => {
-              const row = <SheetRow key={a} title={label[a]} sub={a === 'briefing' && briefingView ? briefingRowLine(briefingView) : undefined} onClick={run(a)} />;
+              const row = <SheetRow key={a} title={label[a]} sub={a === 'briefing' && briefingView ? briefingRowLine(briefingView) : a === 'kind' && kindOptions?.plannedName ? `Was ${kindOptions.plannedName.toLowerCase()}` : undefined} onClick={run(a)} />;
               return i === afterRow && watchRow ? [row, watchRow] : [row];
             })}
             {mergeRow && <SheetRow key="samenvoegen" title="Samenvoegen" sub={mergeRow.sub} sheetFrom onClick={() => { mergeRow.onPick(); requestClose(); }} />}
