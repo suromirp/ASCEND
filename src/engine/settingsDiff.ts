@@ -346,6 +346,7 @@ const RULES: AdviceRule[] = [
   },
   flag('hartslag-herkomst', 'anchorLines'),
   choice('hartslag-bronnen', 'sourceAnchors', 'horlogeGetallen'),
+  choice('hartslag-eigen-max', 'ownMaxHr', 'eigenMaximum'),
   flag('oordeel-zwaarte', 'easyJudgeFeel'),
   flag('oordeel-drift', 'easyJudgeDrift'),
 

@@ -277,7 +277,7 @@ function placesUsed(more: readonly PlanGroup[]): number {
 }
 
 // De weigering als Meer op de dagen van de streek geen set meer geeft dan Normaal (I-426, stap 1).
-const oneDayText = (group: PlanGroup): string => {
+export const oneDayText = (group: PlanGroup): string => {
   const lowerBody = LOWER_GROUPS.has(group);
   return `${labelOf(group)} op Meer past niet op één ${lowerBody ? 'beendag' : 'bovendag'}. Meer vraagt een tweede ${lowerBody ? 'beenmoment' : 'bovenmoment'}.`;
 };

@@ -66,11 +66,17 @@ function readText(day: string | undefined, today: string): string {
   return `, gelezen op ${formatDateNL(day)}`;
 }
 
-// "intervals.icu: drempel 172, maximum 191, gelezen vandaag." Zonder getal: niets.
-export function sourceLine(src: SourceHeartAnchors | undefined, today: string): string | undefined {
+// "intervals.icu: drempel 172, maximum 191, gelezen vandaag." Zonder getal: niets, behalve bij een gekoppelde bron
+// die nog nooit een getal gaf omdat lezen traag was of mislukte: dan staat er "Nog niet gelezen" (`linked` is de naam
+// van die bron). Zo is er bij een eerste lezing zonder eerdere waarde altijd iets te zien.
+export function sourceLine(src: SourceHeartAnchors | undefined, today: string, linked?: string): string | undefined {
+  const parts = src ? [src.lthr !== undefined ? `drempel ${src.lthr}` : '', src.maxHr !== undefined ? `maximum ${src.maxHr}` : ''].filter(Boolean) : [];
+  if (parts.length === 0) {
+    // Een geslaagde lezing zonder getal is geen "nog niet": de bron heeft die instelling dan niet.
+    if (src) return src.failed ? `${src.source}: nog niet gelezen. De laatste keer lezen lukte niet.` : undefined;
+    return linked ? `${linked}: nog niet gelezen.` : undefined;
+  }
   if (!src) return undefined;
-  const parts = [src.lthr !== undefined ? `drempel ${src.lthr}` : '', src.maxHr !== undefined ? `maximum ${src.maxHr}` : ''].filter(Boolean);
-  if (parts.length === 0) return undefined;
   return `${src.source}: ${parts.join(', ')}${readText(dayOf(src.readAt), today)}.${src.failed ? ' De laatste keer lezen lukte niet.' : ''}`;
 }
 
@@ -124,7 +130,7 @@ export interface AnchorNotice {
   to: number;
 }
 
-const SOURCE_NAME: Partial<Record<AnchorSource, string>> = { 'intervals.icu': 'intervals.icu', horloge: 'je horloge' };
+const SOURCE_NAME: Partial<Record<AnchorSource, string>> = { 'intervals.icu': 'intervals.icu', horloge: 'je horloge', 'eigen logs': 'je eigen lopen met borstband' };
 
 // De melding na een bijgesteld maximum: oud en nieuw getal, bron en datum. Weg na Begrepen of Terugzetten.
 export function maxNotice(settings: Settings): AnchorNotice | undefined {
@@ -139,7 +145,7 @@ export function maxNotice(settings: Settings): AnchorNotice | undefined {
     key,
     title: 'Maximale hartslag bijgesteld',
     line: `${from !== undefined ? `Van ${from} naar ${top.value}` : `Nu ${top.value}`}. Bron: ${SOURCE_NAME[top.source] ?? top.source}, ${formatDateNL(day)}.`,
-    why: `Je bron staat ${SOURCE_ANCHOR_RULES.maxMinRise} slagen of meer hoger dan je eigen getal. ${zones}`,
+    why: `${top.source === 'eigen logs' ? `Twee van je lopen met borstband kwamen daar, minstens ${SOURCE_ANCHOR_RULES.maxMinRise} slagen hoger dan je eigen getal.` : `Je bron staat ${SOURCE_ANCHOR_RULES.maxMinRise} slagen of meer hoger dan je eigen getal.`} ${zones}`,
     from,
     to: top.value,
   };

@@ -294,3 +294,30 @@ describe('een bewust lichtere training en raak', () => {
     expect(easedLogIds([log], [choice]).size).toBe(0);
   });
 });
+
+describe('halters uit een bron die totalen logt (I-436)', () => {
+  // Nagemaakte logs: een lichte halteroefening, 12 kg gelogd, drie trainingen.
+  const lateral = (id: string, date: string, source: SessionLog['source']): SessionLog => ({
+    ...strengthLogs[0], id, completedDate: date, completedAt: `${date}T18:00:00.000Z`, source,
+    strengthData: [{ exerciseId: 'lateral-raise', exerciseName: 'Lateral Raise', sets: [1, 2, 3].map(() => ({ reps: 12, weightKg: 12, rir: 2 })) }],
+  });
+  const dates = ['2026-09-01', '2026-09-08', '2026-09-15'];
+  const next = (src: SessionLog['source'], mode?: 'each') => {
+    const list = dates.map((d, i) => lateral(`l${i}`, d, src));
+    const v = exerciseViews(exerciseHistories(list, templates, deps), resolveStrengthSettings(mode ? { dumbbellLog: mode } : undefined), BODY, TODAY);
+    return v.find((x) => x.history.key === 'lateral-raise')!.next;
+  };
+  it('een MacroFactor-log (ook uit een oude back-up, zonder nieuw veld) wordt een totaal van twee gelezen', () => {
+    expect(next('macrofactor')?.dumbbellTotal).toBe(true);
+  });
+  it('dezelfde logs met de hand gemaakt blijven een gewicht per hand', () => {
+    expect(next('manual')?.dumbbellTotal).toBeUndefined();
+  });
+  it('Per dumbbell zet de bron terug', () => {
+    expect(next('macrofactor', 'each')?.dumbbellTotal).toBeUndefined();
+  });
+  it('de logs zelf blijven zoals ze waren', () => {
+    const list = deepFreeze(dates.map((d, i) => lateral(`l${i}`, d, 'macrofactor')));
+    expect(() => exerciseHistories(list, templates, deps)).not.toThrow();
+  });
+});

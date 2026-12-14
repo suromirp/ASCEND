@@ -31,3 +31,4 @@ Eigenaar 14 december: I-436 meteen bouwen. Sherpa session_(zie lijst) op claude/
 
 ## Coördinator 14 december (ochtend, session_01LnDpSnQktZivEHr34dDyue)
 Opgepakt om 00:40. Vier afspraken tussen de ontwerpen vastgelegd in `docs/beslissingen/2026-12-14-afspraken-ontwerpen-ronde-1.md` (tak claude/overdracht-coordinator-14dec). Bouwers I-424 stap 3 en I-436 melden zich nu bij mij.
+Ronde 1 gestart 00:34 (Sonnet, base 7960dfea): A Forge teksten/weigering session_01LnDpSigxbguk1aJWtCSeYv (tak claude/forge-teksten-weigering); B wens I-427 session_01LnDpSjnndEHFvDNwjyZTNQ (claude/wens-stuurt-niets); C wizard overzicht + proposalKind session_01LnDpSjhS9nd9j4ijBUSy7F (claude/wizard-overzicht). Plus I-424 stap 3 (SmnXoXKGkQGVG6JZJ7) en I-436 (Sj6WwnqtK8BFUz8jTA): samen vijf bouwers. Warden en Lookout volgen per bouwer; squash apart, I-424 en I-436 eerst.

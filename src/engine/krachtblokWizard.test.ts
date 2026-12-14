@@ -6,8 +6,11 @@ import { PHASE_BERG } from './programLayout';
 import {
   FIRST_STEP, FIVE_DAYS_LINE, TEN_SETS_LINE, THREE_MORE_LINE, UPPER_HEAVY_GONE_LINE, WIZARD_STEPS, canContinue, conceptDiffers, conceptStore, fiveDaysAdvice, initialConcept, isWizardStep, layoutRows, levelOptions,
   minutesLine, moreDaysDraft, nadrukPlan, parseConcept, placesView, runDaysOfWeek, runLoadLine, sameDraft, settleLayout, settleLevels, startNotes, stepAfter, stepBefore, stepEyebrow, stepNumber, stepPath,
-  wizardContext, type HeldConcept, attendanceAdvice, strengthAttendance,
+  wizardContext, type HeldConcept, attendanceAdvice, strengthAttendance, overviewView, FULL_BODY_LINE,
 } from './krachtblokWizard';
+import { MUSCLE_GROUPS } from '../models/exercise';
+import { weekValue } from './muscleBudget';
+import { rampEntryFor, rampWeek } from './strengthRamp';
 import { DRAFT_MINUTES } from './krachtblokDraft';
 
 // Krachtblok-wizard fase 3: wat de pagina weet zonder iets te tekenen. Nagemaakte invoer.
@@ -313,6 +316,12 @@ describe('stap 4', () => {
     expect(placesView(draft({ days: 3, minutes: 75 }), {}).line).toBe('Met 3 trainingen van 75 minuten is er ruimte voor nadruk op 2 spiergroepen.');
   });
 
+  it('I-426: Benen op Meer past niet op één beendag, met de reden in de keuze', () => {
+    const runs = [{ weekday: 3, kind: 'heuvel' as const }, { weekday: 5, kind: 'lang' as const }];
+    const d = draft({ aim: 'hypertrofie', days: 3, minutes: 75, layout: 'auto', levels: {} });
+    const meer = levelOptions(d, { runs, spareLegs: false }, 'benen').find((o) => o.value === 'meer');
+    expect(meer).toMatchObject({ disabled: true, reason: 'Benen op Meer past niet op één beendag. Meer vraagt een tweede beenmoment.' });
+  });
   it('zijn de plekken op, dan is Meer uit bij de andere groepen en staat er wat je kunt doen (E3.10)', () => {
     const d = draft({ days: 3, minutes: 60, levels: { rug: 'meer' } });
     const view = placesView(d, {});
@@ -437,5 +446,73 @@ describe('I-343: minuten per training van 30 tot 90', () => {
       expect(week.days.length).toBe(days);
       for (const d of week.days) { expect(d.slots.length).toBeGreaterThan(0); expect(d.minutes).toBeLessThanOrEqual(minutes); }
     }
+  });
+});
+
+
+describe('I-431: het overzicht toont het hele blok, met één telling', () => {
+  const made = (d: KrachtblokDraft) => {
+    const preview = draftPreview(d, {});
+    const templates = draftTemplates({ draft: d, week: preview.week, blockId: 'b', existingIds: [] });
+    return { preview, templates, kinds: preview.week.days.map((x) => x.kind) };
+  };
+  const cases: KrachtblokDraft[] = [
+    DRAFT,
+    draft({ days: 2, minutes: 45 }),
+    draft({ days: 4, minutes: 75, levels: { borst: 'meer', benen: 'onderhouden' } }),
+    draft({ aim: 'lopen_bergen', days: 5 }),
+    draft({ layout: 'full_body' }),
+  ];
+
+  for (const d of cases) {
+    it(`${d.days} keer, ${d.minutes} min, ${d.layout}: elke oefening staat erin en de sets per spier komen uit hetzelfde voorbeeld`, () => {
+      const { preview, templates, kinds } = made(d);
+      const v = overviewView({ templates, kinds });
+      expect(v.trainings).toHaveLength(preview.week.days.length);
+      v.trainings.forEach((t, i) => {
+        expect(t.exercises.map((e) => e.name)).toEqual(templates[i].exercises?.map((e) => e.exerciseName));
+        expect(t.sets).toBe(t.exercises.reduce((n, e) => n + e.sets, 0));
+        expect(t.totalLine).toBe(`${t.sets} ${t.sets === 1 ? 'set' : 'sets'}, ${templates[i].durationVariants.full} min`);
+      });
+      // Eén telling: wat de trainingen aan sets per spier geven is wat `draftPreview` als week had.
+      const sum = weekValue(templates.map((t) => t.exercises ?? []));
+      for (const m of MUSCLE_GROUPS) expect(sum[m]).toBeCloseTo(preview.week.week[m], 6);
+      expect(v.totalSets).toBe(v.trainings.reduce((n, t) => n + t.sets, 0));
+    });
+  }
+
+  it('de verdeling boven en onder volgt de dagsoorten en zegt het bij heel lichaam', () => {
+    const upperLower = made(draft({ days: 3, layout: 'upper_lower_upper' }));
+    const v = overviewView({ templates: upperLower.templates, kinds: upperLower.kinds });
+    expect(v.regions?.upperDays).toBe(2);
+    expect(v.regions?.lowerDays).toBe(1);
+    expect(v.regions?.daysLine).toBe('Boven 2 trainingen, onder 1 training.');
+    expect(v.regions?.fullBodyLine).toBeUndefined();
+    expect(v.regions?.upperSets).toBeGreaterThan(0);
+    expect(v.regions?.lowerSets).toBeGreaterThan(0);
+    const full = made(draft({ days: 3, layout: 'full_body' }));
+    expect(overviewView({ templates: full.templates, kinds: full.kinds }).regions?.fullBodyLine).toBe(FULL_BODY_LINE);
+  });
+
+  it('een blok dat je houdt kent geen dagsoorten: geen verdeling, wel alle oefeningen', () => {
+    const { templates } = made(DRAFT);
+    const v = overviewView({ templates });
+    expect(v.regions).toBeUndefined();
+    expect(v.trainings.every((t) => t.kind === undefined && t.exercises.length > 0)).toBe(true);
+  });
+
+  it('met opbouw staat week 1 eerst en is het minder dan het volle blok', () => {
+    const { preview, templates, kinds } = made(DRAFT);
+    const entry = rampEntryFor({ weeks: [], today: '2026-12-09', full: weekValue(preview.week.days.map((x) => x.slots)), at: '2026-12-09T10:00:00.000Z' });
+    expect(entry).toBeDefined();
+    const ratio = rampWeek({ entry: entry as NonNullable<typeof entry>, weeks: [], date: '2026-12-09', step: 0.1 })?.ratio;
+    const v = overviewView({ templates, kinds, ...(ratio ? { ratio } : {}) });
+    for (const t of v.trainings) {
+      expect(t.week1Sets).toBeDefined();
+      expect(t.week1Sets as number).toBeLessThan(t.sets);
+      expect(t.week1Line).toBe(`Week 1: ${t.week1Sets} ${t.week1Sets === 1 ? 'set' : 'sets'}.`);
+    }
+    // Zonder opbouw geen week 1.
+    expect(overviewView({ templates, kinds }).trainings.every((t) => t.week1Line === undefined)).toBe(true);
   });
 });

@@ -77,6 +77,8 @@ export { migrateLegAnswers, migrateLegFactorLog, MAX_LEG_ANSWERS, MAX_LEG_FACTOR
 // I-424 stap 2 (2026-12-13): het verloop kent ook `restingHr` en de bron `ochtenden`, een regel kan `auto` en `against`
 // dragen, en de instellingen `sourceAnchors`, `anchorNoticeSeen` en `sourceMaxApplied` kwamen erbij. Alles optioneel en additief, het
 // schemanummer blijft; een onbekende waarde valt weg bij het inlezen (storage/backupClean.ts).
+// I-424 stap 3 (2026-12-13): de instelling `ownMaxHr` (maximum uit je eigen lopen) kwam erbij, en `sourceMaxApplied` krijgt
+// ook de sleutel 'eigen logs'. Optioneel en additief, het schemanummer blijft; een onbekende waarde valt weg bij het inlezen.
 
 // Schema 7 (Doel afsluiten, 2026-12-03, docs/ontwerp/Doel afsluiten 2026-12-03.md): TrainingGoal.closing, de uitslag,
 // het herstel en wat na het doel komt. Een optioneel veld: de stap valideert om te tonen, nooit om op te schonen

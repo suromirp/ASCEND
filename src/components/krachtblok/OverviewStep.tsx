@@ -7,16 +7,16 @@ import { CHOICES } from '../../data/settingsChoices';
 import { levelPartsSummaryLine, partRowsIfOn } from '../../engine/levelParts';
 import { NO_CHANGE_LINE } from '../../engine/strengthBlockChange';
 import { strengthBlockView } from '../../engine/strengthBlock';
-import { groupLabel, stepAfter, stepPath } from '../../engine/krachtblokWizard';
-import { rampOverviewLine } from '../../engine/strengthRamp';
+import { groupLabel, overviewView, stepAfter, stepPath } from '../../engine/krachtblokWizard';
+import { muscleVolumeByWeek } from '../../engine/muscleVolume';
+import { rampOverviewLine, rampWeek } from '../../engine/strengthRamp';
 import type { SessionTemplate } from '../../models/training';
 import { useAppData } from '../../state/AppDataContext';
 import { todayISO } from '../../utils/dates';
 import { Eyebrow, Meter, Num, Segmented } from '../ui';
-import { SheetRow, SheetRows } from '../SheetRows';
+import { Icon } from '../icons';
 import { AskButtons } from './AskButtons';
 import { StepFrame } from './StepFrame';
-import { TrainingSheet } from './TrainingSheet';
 import type { Wizard } from './useWizard';
 
 const DIM = { color: 'var(--color-ink-dim)' };
@@ -28,7 +28,8 @@ const aimWord = (aim: string) => (CHOICES.krachtDoel.options.find((o) => o.value
 export function OverviewStep({ w }: { w: Wizard }) {
   const navigate = useNavigate();
   const { templates, settings, sessionLogs } = useAppData();
-  const [open, setOpen] = useState<SessionTemplate | undefined>(undefined);
+  // Alleen de eerste training staat open; een tik op een andere kop klapt die open of dicht.
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
   const [note, setNote] = useState<string | null>(null);
   const draft = w.draft;
   const proposal = w.proposal;
@@ -42,6 +43,16 @@ export function OverviewStep({ w }: { w: Wizard }) {
     const all = [...templates, ...proposal.templates];
     return ids.map((id) => all.find((t) => t.id === id)).filter((t): t is SessionTemplate => Boolean(t));
   }, [draft, proposal, templates]);
+
+  // Het hele blok voor Akkoord (I-431): alle oefeningen, een totaal per training en de verdeling boven en onder. Week 1
+  // eerst als de opbouw loopt. Alleen lezen, uit dezelfde trainingen en dezelfde telling als "Sets per week".
+  const view = useMemo(() => {
+    const ratio = w.ramp && w.changed && w.rampChoice === 'opbouw'
+      ? rampWeek({ entry: w.ramp.entry, weeks: muscleVolumeByWeek(sessionLogs), date: w.today, step: w.ramp.step })?.ratio
+      : undefined;
+    const kinds = draft && draft.layout !== 'keep' && w.preview ? w.preview.week.days.map((d) => d.kind) : undefined;
+    return overviewView({ templates: week, ...(kinds ? { kinds } : {}), ...(ratio ? { ratio } : {}) });
+  }, [week, draft, w.preview, w.ramp, w.changed, w.rampChoice, w.today, sessionLogs]);
 
   // Verandert er niets (Akkoord uit), dan is dit het blok van nu, met zijn eigen feitregel. Anders kreeg een blok zonder
   // einddatum hier "blok tot" van het voorstel, terwijl er niets wordt opgeslagen (de kaart-invariant van E3.8 vond het).
@@ -75,11 +86,47 @@ export function OverviewStep({ w }: { w: Wizard }) {
 
       <div className="flex flex-col gap-2">
         <Eyebrow>Je week</Eyebrow>
-        <SheetRows label="Je week">
-          {week.map((t) => (
-            <SheetRow key={t.id} title={`${t.name}, ${t.durationVariants.full} min`} sub={(t.exercises ?? []).slice(0, 3).map((e) => e.exerciseName).join(', ')} onClick={() => setOpen(t)} sheetFrom />
-          ))}
-        </SheetRows>
+        <div className="overflow-hidden rounded-2xl border" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-surface)' }}>
+          {view.trainings.map((t, i) => {
+            const isOpen = opened[t.id] ?? i === 0;
+            return (
+              <div key={t.id} className="border-t first:border-t-0" style={{ borderColor: 'var(--color-card-border)' }}>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={`training-${t.id}`}
+                  onClick={() => setOpened((o) => ({ ...o, [t.id]: !isOpen }))}
+                  className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] leading-snug" style={{ color: 'var(--color-ink)' }}>{t.name}</span>
+                    {t.kind && <span className="block text-sm leading-snug" style={DIM}>{t.kind}</span>}
+                  </span>
+                  <span className="shrink-0 text-right text-sm leading-snug tabular-nums" style={DIM}>
+                    {t.week1Line && <span className="block">{t.week1Line}</span>}
+                    <span className="block">{t.totalLine}</span>
+                  </span>
+                  <span className="shrink-0" style={{ color: 'var(--color-ink-dim)', transform: isOpen ? 'rotate(90deg)' : undefined }}><Icon name="verder" size={18} /></span>
+                </button>
+                <ul id={`training-${t.id}`} hidden={!isOpen} aria-label={`Oefeningen van ${t.name}`} className="flex flex-col px-4 pb-2">
+                  {t.exercises.map((e) => (
+                    <li key={e.id} className="flex items-baseline justify-between gap-3 border-t py-2 first:border-t-0" style={{ borderColor: 'var(--color-card-border)' }}>
+                      <span className="min-w-0 text-base leading-snug" style={{ color: 'var(--color-ink)' }}>{e.name}</span>
+                      <span className="shrink-0 text-sm tabular-nums" style={DIM}>{`${e.sets} × ${e.reps}`}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+        {view.regions && (
+          <div className="flex flex-col gap-1 text-sm leading-snug" style={DIM}>
+            <p>{view.regions.daysLine}</p>
+            <p>{view.regions.setsLine}</p>
+            {view.regions.fullBodyLine && <p>{view.regions.fullBodyLine}</p>}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-3">
@@ -138,7 +185,6 @@ export function OverviewStep({ w }: { w: Wizard }) {
       )}
 
       {note && <p className="text-sm leading-snug" role="status" style={WARN}>{note}</p>}
-      {open && <TrainingSheet template={open} onClose={() => setOpen(undefined)} />}
     </StepFrame>
   );
 }
