@@ -4,6 +4,7 @@ import { calmStartOpen } from '../../engine/calmStart';
 import { isOpenOn, isSoreness } from '../../engine/injuryKind';
 import { effectiveAmbition } from '../../engine/ambition';
 import { plansHikes } from '../../engine/mountainMuscles';
+import { steeringGoals } from '../../engine/wishGoal';
 import { hasBodyFat } from '../../engine/bodyFat';
 import { weightsInUse } from '../../engine/bodyWeight';
 import { weightShown } from '../../engine/weightTrend';
@@ -114,7 +115,7 @@ export function useSettingsFacts(): { facts: SettingsFacts; reload: () => void }
       // Alleen waar de planning bergtochten zet (I-244): bij een loopdoel blijft de lange duurloop, de keuze doet dan niets.
       longSundayVisible: plansHikes(trainingGoals, ladder, settings) && (!mainIsTrek || settings.longSundaySession === 'run'),
       calmStartOpen: calmStartOpen(settings.calmStart, today),
-      noGoal: listedGoals(trainingGoals, ladder, today).length === 0 && !!program && plannedSessions.length > 0,
+      noGoal: steeringGoals(listedGoals(trainingGoals, ladder, today).map((l) => l.goal), settings).length === 0 && !!program && plannedSessions.length > 0,
       notice: loaded.notice,
       device: loaded.device,
       liveUpdate: liveUpdatePort().available,

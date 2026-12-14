@@ -1,6 +1,7 @@
 import { useAppData } from '../state/AppDataContext';
 import type { Advice } from '../engine/adviceEngine';
 import { REENTRY_TITLE, REENTRY_WHY, reentryCatchUpItems, reentryFirstDayItems, reentryNote } from '../engine/reentry';
+import { hasIdleWish } from '../engine/wishGoal';
 import { NO_GOAL_WAVES_TITLE, mountainStillPlanned, noGoalWavesLines, wavesConsentPatch } from '../engine/noGoalWaves';
 import { BEGINNER_LADDER_EXPLANATION, BEGINNER_LADDER_TITLE, beginnerLadderLinesOn, ladderConsentPatch } from '../engine/beginnerLadderOffer';
 import { useHorizonChange } from './useHorizonChange';
@@ -11,8 +12,8 @@ import { todayISO } from '../utils/dates';
 // opent het voorstel) en het blad bij het openen (FirstAdviceHost: Bekijk opent het voorstel, Akkoord past het met
 // `direct` meteen toe). Pas als het plan bewaard is, wordt het antwoord op het advies vastgelegd.
 export function useAdviceAccept(advice: Advice) {
-  const { respondToAdvice, planWeekLoadChange, planHorizonChange, settings, program, plannedSessions, templateById } = useAppData();
-  const mountain = () => ({ mountain: mountainStillPlanned(plannedSessions, templateById, todayISO()) });
+  const { respondToAdvice, planWeekLoadChange, planHorizonChange, settings, program, plannedSessions, templateById, trainingGoals } = useAppData();
+  const mountain = () => ({ mountain: mountainStillPlanned(plannedSessions, templateById, todayISO()), wish: hasIdleWish(trainingGoals, settings) });
   const horizon = useHorizonChange();
   const weekLoad = advice.restWeekSkip ? { kind: 'rest' as const, week: advice.restWeekSkip } : advice.repeatWeek ? { kind: 'repeat' as const, week: advice.repeatWeek } : undefined;
   const ownProposal = !!weekLoad || !!advice.noGoalWaves || !!advice.reentry || !!advice.beginnerLadder;

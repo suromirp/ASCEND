@@ -7,6 +7,7 @@ import { directionChangeLines, directionChangeTitle } from '../../engine/directi
 import { beginnerStartLine, beginnerWeekOneLine, buildConsentPatch, isBeginnerStart, resolveBeginnerBuild, resolveStartBuild, WALK_JOG_LINE } from '../../engine/beginnerStart';
 import { resolveWaveSettings } from '../../engine/waves';
 import { mountainStillPlanned, noGoalWavesLines, wavesHeld } from '../../engine/noGoalWaves';
+import { hasIdleWish, steeringGoals } from '../../engine/wishGoal';
 import { waveReviewPatch, type WaveReviewCard, type WaveReviewChoice } from '../../engine/waveReviewCard';
 import { mondayOfWeek, todayISO } from '../../utils/dates';
 import { reshapeStrength, strengthNotes, strengthPlanItems, strengthTargetFor } from '../../engine/directionStrength';
@@ -42,7 +43,7 @@ export function useDirectionChange(): {
   function strengthChange(id: DirectionId, weekBudget: unknown) {
     const none = { settings: {}, block: {}, lines: [] as string[] };
     const ladder = new Set(goalMilestones.map((m) => m.goalId));
-    if (listedGoals(trainingGoals, ladder, todayISO()).length > 0) return none;
+    if (steeringGoals(listedGoals(trainingGoals, ladder, todayISO()).map((l) => l.goal), settings).length > 0) return none;
     const reshape = reshapeStrength({
       templates, weekShape: settings.weekShape, restDay: settings.restDay,
       target: strengthTargetFor(id, resolveWeekBudget(weekBudget)),
@@ -81,7 +82,7 @@ export function useDirectionChange(): {
         notes: [
           ...directionChangeLines(id, settings),
           ...kracht.lines,
-          ...(wavesHeld(settings, program) ? noGoalWavesLines({ mountain: mountainStillPlanned(plannedSessions, templates, todayISO()) }) : []),
+          ...(wavesHeld(settings, program) ? noGoalWavesLines({ mountain: mountainStillPlanned(plannedSessions, templates, todayISO()), wish: hasIdleWish(trainingGoals, settings) }) : []),
           ...(id !== 'easy' && isBeginnerStart(settings.beginnerStart, sessionLogs, start) ? [beginnerStartLine(start, todayISO(), resolveWaveSettings(settings.waves).length) ?? ''].filter(Boolean) : []),
           ...(isBeginnerStart(settings.beginnerStart, sessionLogs, start) && resolveBeginnerBuild(patch.beginnerBuild ?? settings.beginnerBuild) === 'licht' ? [WALK_JOG_LINE] : []),
           ...(isBeginnerStart(settings.beginnerStart, sessionLogs, start) && resolveStartBuild({ ...settings, ...patch }) === 'ladder' ? [beginnerWeekOneLine(Object.keys(((kracht.settings as Partial<AppSettings>).weekShape ?? settings.weekShape)?.days ?? {})) ?? ''].filter(Boolean) : []),
@@ -106,7 +107,7 @@ export function useDirectionChange(): {
         trigger: 'direction_changed',
         settings: { weekBudget, ...kracht.settings },
         ...kracht.block,
-        notes: [...directionChangeLines(id, { weekBudget, strengthTraining: settings.strengthTraining }).slice(1, 2), ...kracht.lines, ...(wavesHeld(settings, program) ? noGoalWavesLines({ mountain: mountainStillPlanned(plannedSessions, templates, todayISO()) }) : [])],
+        notes: [...directionChangeLines(id, { weekBudget, strengthTraining: settings.strengthTraining }).slice(1, 2), ...kracht.lines, ...(wavesHeld(settings, program) ? noGoalWavesLines({ mountain: mountainStillPlanned(plannedSessions, templates, todayISO()), wish: hasIdleWish(trainingGoals, settings) }) : [])],
       }),
       { eyebrow: 'Je richting', ask: 'always', alwaysAsk: true, notesTitle: 'Je week', declined: 'Je weekbudget en je planning blijven zoals ze waren.' },
     );

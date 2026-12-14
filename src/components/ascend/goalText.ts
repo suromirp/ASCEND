@@ -1,6 +1,8 @@
 import { isTrekKind } from '../../engine/journeyAccess';
 import type { GoalView } from './useGoalViews';
 import { GOAL_CLOSING_TEXT } from '../../engine/goalClosing';
+import type { TrainingGoal } from '../../models/goals';
+import { WISH_LINE, isWish, resolveGoalWithoutDate } from '../../engine/wishGoal';
 
 // Een tocht (hutten of tent) heeft de tochtmodule; de andere soorten niet.
 export const isTrekGoal = isTrekKind;
@@ -13,4 +15,10 @@ export function whenText(view: GoalView): { text: string; tone: 'status' | 'dim'
   if (t.state === 'underway') return { text: `onderweg, dag ${t.day} van ${t.days}`, tone: 'status' };
   if (t.state === 'past') return { text: GOAL_CLOSING_TEXT.cardState, tone: 'dim' };
   return { text: 'doorlopend', tone: 'dim' };
+}
+
+// De zin onder de naam van een wens (engine/wishGoal.ts): hij stuurt je planning niet, tot hij een datum heeft. Met de
+// instelling Doel zonder datum op Stuurt je plan al staat hij er niet.
+export function wishLine(goal: Pick<TrainingGoal, 'status' | 'kind' | 'targetDate'>, settings: { goalWithoutDate?: unknown }): string | undefined {
+  return isWish(goal) && resolveGoalWithoutDate(settings.goalWithoutDate) === 'wait' ? WISH_LINE : undefined;
 }

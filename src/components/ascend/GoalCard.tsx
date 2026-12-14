@@ -10,7 +10,8 @@ import type { NextKeySession } from '../../engine/keySession';
 import { LabelPill } from './GoalLabel';
 import type { GoalView } from './useGoalViews';
 import { JourneyRows } from './JourneyRows';
-import { isTrekGoal, whenText } from './goalText';
+import { isTrekGoal, whenText, wishLine } from './goalText';
+import { useAppData } from '../../state/AppDataContext';
 import type { RaceFacts } from '../../engine/raceReadiness';
 import { GOAL_CLOSING_TEXT } from '../../engine/goalClosing';
 import { TextButton } from '../TextButton';
@@ -58,6 +59,8 @@ export const GoalCard = forwardRef<HTMLDivElement, {
   const goal = item.goal;
   const kind = effectiveGoalKind(goal, item.isMain);
   const when = whenText(view);
+  const { settings } = useAppData();
+  const wish = wishLine(goal, settings);
   // Voorbij en nog niet afgesloten: alleen de stand en de knop (ontwerp Doel afsluiten 4.2), geen meters en geen
   // sleuteltraining meer.
   const awaiting = timing.state === 'past' && !!onClosing;
@@ -110,6 +113,7 @@ export const GoalCard = forwardRef<HTMLDivElement, {
                 {goal.targetDate && <>{formatShortDateNL(goal.targetDate)} · </>}
                 <span className={timing.state === 'ahead' ? 'whitespace-nowrap' : ''} style={{ color: when.tone === 'status' ? 'var(--color-status)' : 'var(--color-ink-dim)' }}>{when.text}</span>
               </span>
+              {wish && <span className="mt-0.5 block text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{wish}</span>}
             </button>
             <div className="mt-1 flex">
               <LabelPill priority={item.priority} onClick={onLabel} strong={item.priority === 'top'} />
@@ -189,6 +193,7 @@ export const GoalCard = forwardRef<HTMLDivElement, {
             {goal.targetDate && <>{formatShortDateNL(goal.targetDate)} · </>}
             <span style={{ color: when.tone === 'status' ? 'var(--color-status)' : 'var(--color-ink-dim)' }}>{when.text}</span>
           </span>
+          {wish && <span className="block text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{wish}</span>}
         </span>
       </button>
       {awaiting && <TextButton onClick={onClosing} className="shrink-0 px-1">{GOAL_CLOSING_TEXT.cardButton}</TextButton>}

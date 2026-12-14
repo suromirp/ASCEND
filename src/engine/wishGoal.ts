@@ -15,6 +15,12 @@ export function resolveGoalWithoutDate(raw: unknown): GoalWithoutDate {
   return raw === 'steer' ? 'steer' : GOAL_WITHOUT_DATE_ADVICE;
 }
 
+// De zin onder de naam van een wens op de Ascend-tab (components/ascend/goalText.ts#wishLine).
+export const WISH_LINE = 'Nog geen datum. Je planning volgt hem pas met een datum.';
+
+// Het voorstel bij een doel zonder datum in het toevoegblad.
+export const WISH_ADD_LINE = 'Zonder datum verandert je planning niet.';
+
 // Een wens: status gepauzeerd, geen doeldatum, soort niet Fit blijven of Sterker worden (een doel zonder soort is
 // de oude tocht en dus wel een wens).
 export function isWish(goal: Pick<TrainingGoal, 'status' | 'kind' | 'targetDate'>): boolean {
@@ -29,4 +35,9 @@ export function steeringGoals<G extends Pick<TrainingGoal, 'status' | 'kind' | '
 ): G[] {
   if (resolveGoalWithoutDate(settings?.goalWithoutDate) === 'steer') return [...goals];
   return goals.filter((g) => !isWish(g));
+}
+
+// Staat er een wens in de lijst die de planning niet stuurt? Dan noemt het voorstel op de golven dat in een zin.
+export function hasIdleWish(goals: readonly Pick<TrainingGoal, 'status' | 'kind' | 'targetDate'>[], settings?: { goalWithoutDate?: unknown }): boolean {
+  return steeringGoals(goals, settings).length < goals.length;
 }

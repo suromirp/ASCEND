@@ -66,6 +66,7 @@ import { resolveExerciseArt, resolveGuideOpen } from './exerciseArtSettings';
 import { resolveLegEase, resolveLegEaseHow } from './legEaseSettings';
 import { resolveDescentClock } from './descentClock';
 import { resolveCalibrationHike } from './ijktocht';
+import { resolveGoalWithoutDate } from './wishGoal';
 import { resolveSky } from './skySettings';
 import { resolveLongRunGrowth } from './runGrowth';
 import { resolveIntensityCounting } from './intensitySettings';
@@ -585,6 +586,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: choiceShort('langeZondag', s.longSundaySession ?? 'hike') };
     case 'na-hoofddoel':
       return { value: choiceShort('naHoofddoel', s.afterMainGoal ?? 'stop') };
+    case 'doel-zonder-datum':
+      return { value: choiceShort('doelZonderDatum', resolveGoalWithoutDate(s.goalWithoutDate)) };
     case 'seizoensstrook':
       return { checked: s.showSeasonStrip !== false };
     case 'vaardigheidsdoelen':

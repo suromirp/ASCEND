@@ -43,7 +43,8 @@ import { buildGeneralGoal, liveGeneralGoal, liveSkillGoals, planStartSteps, take
 import { TimeoutError } from '../utils/withTimeout';
 import { skillLadderById } from '../data/skillLadders';
 import { generalReadinessFor, skillReadinessFor } from '../engine/goalReadinessFor';
-import { steeringGoals } from '../engine/wishGoal';
+import { WISH_ADD_LINE, steeringGoals } from '../engine/wishGoal';
+import { wishLine } from '../components/ascend/goalText';
 import type { SkillGoal } from '../models/skillGoals';
 import { makeId } from '../utils/id';
 import { todayISO } from '../utils/dates';
@@ -421,7 +422,7 @@ export function AscendPage() {
               () => planHorizonChange({
                 title: `${draft.name || 'Je doel'}: zo verandert je planning`,
                 why: 'Volgt je nieuwe doel.',
-                explanation: 'Een doel bepaalt de fasen van je planning en de dag waarop het eindigt. Eerst een voorstel, pas na Akkoord verandert er iets. Wat je al deed en zelf vastzette, blijft staan.',
+                explanation: `${wishLine(draft, settings) ? `${WISH_ADD_LINE} ` : ''}Een doel bepaalt de fasen van je planning en de dag waarop het eindigt. Eerst een voorstel, pas na Akkoord verandert er iets. Wat je al deed en zelf vastzette, blijft staan.`,
                 trigger: 'goal_created',
                 goals: [draft],
               }),

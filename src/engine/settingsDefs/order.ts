@@ -23,7 +23,7 @@ export const INDEX_ORDER: readonly string[] = [
   'test-stilstaan', 'ambitie', 'hartslag', 'blessures', 'gewicht-kaart', 'eten-onderweg', 'tempo-stukken',
   'intensiteit', 'figuur', 'lichaamsgewicht', 'gewicht-eigen', 'gewicht-periode', 'gewichtstrend', 'vetpercentage',
   'wat-teken', 'wat-oorzaak', 'wat-overzicht', 'wat-test', 'wat-namen', 'wat-vastgelegd', 'herinnering-gewicht',
-  'programma', 'rustige-instap', 'lange-zondag', 'na-hoofddoel', 'doelen', 'rugzak', 'vaardigheidsdoelen', 'seizoensstrook',
+  'programma', 'rustige-instap', 'lange-zondag', 'na-hoofddoel', 'doel-zonder-datum', 'doelen', 'rugzak', 'vaardigheidsdoelen', 'seizoensstrook',
   'volgende-tocht', 'water-per-etappe', 'klaar-weging', 'klaar-groei', 'klaar-marge', 'doeltijd-voorstel', 'racedag',
   'rust-na-tocht', 'vakantie-schuiven', 'vakantie-achteraf', 'vakantie-opzij', 'feestdagen', 'feestdagen-land', 'zonder-sportschool', 'vrije-dagen', 'reisplanner',
   'afdaalklok', 'ijktocht', 'bergschoenen', 'bergschoenen-herinnering', 'paklijst', 'boven-missie', 'kaarten',
@@ -53,7 +53,7 @@ export const INDEX_ORDER: readonly string[] = [
 
 export const ADVICE_ORDER: readonly string[] = [
   'wijzigingen', 'ambitie', 'lange-loop', 'rustdag-doen', 'rustdag-schuift', 'zware-dingen', 'lange-loop-benen', 'weekendblok', 'weekbudget', 'golven',
-  'beginnersstart', 'opbouw-start', 'lange-zondag', 'na-hoofddoel', 'seizoensstrook', 'vaardigheidsdoelen', 'volgende-tocht',
+  'beginnersstart', 'opbouw-start', 'lange-zondag', 'na-hoofddoel', 'doel-zonder-datum', 'seizoensstrook', 'vaardigheidsdoelen', 'volgende-tocht',
   'water-per-etappe', 'rust-na-tocht', 'afdaalklok', 'ijktocht', 'vakantie-opzij', 'vakantie-schuiven', 'zonder-sportschool', 'vakantie-achteraf', 'feestdagen', 'feestdagen-land',
   'bergschoenen', 'bergschoenen-herinnering', 'forge', 'forge-volgorde', 'forge-sets', 'forge-opwarmen',
   'forge-opwarmbereik', 'forge-opwarmset-later', 'forge-vermoeidheid', 'forge-pauze', 'forge-rekent-mee',
