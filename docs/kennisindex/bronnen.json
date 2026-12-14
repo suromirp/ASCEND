@@ -6364,6 +6364,37 @@
    ],
    "kern": "De regels van hartslagankers stap 2: het maximum gaat alleen omhoog naar de bron bij 3 slagen of meer, nooit over een labwaarde, dezelfde bronwaarde hoogstens één keer; de drempel van een bron alleen tonen; rusthartslag is het midden van 28 dagen ochtenden bij minstens 14 dagen; een instelling met Automatisch bijstellen, Alleen tonen en Uit. De grenzen zijn een gok.",
    "stand": "geldt"
+  },
+  "docs/visie/Ontwerp Wizard en voorstellen 2026-12-14.md": {
+   "onderwerpen": [
+    "forge",
+    "planning"
+   ],
+   "kern": "Ontwerp van 14 december 2026 voor I-431 (Krachtblok-overzicht toont het hele blok) en I-432 (voorstellen in drie soorten, kleine verschuivingen zelf met melding), met inventaris van 35 voorstellen en bouwstappen; alleen ontwerp.",
+   "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-14-krachtblok-overzicht-toont-het-hele-blok.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "Voorgesteld, nog niet besloten: stap 5 van de Krachtblok-wizard toont alle trainingen met oefeningen, sets en herhalingen, een totaal per training en de verdeling boven en onder; alleen lezen, uit dezelfde telling als Sets per week.",
+   "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-14-voorstellen-in-drie-soorten.md": {
+   "onderwerpen": [
+    "planning",
+    "week"
+   ],
+   "kern": "Voorgesteld, nog niet besloten: elk voorstel is een echte keuze, een kleine verschuiving of een melding, uit zijn inhoud; hoogstens één keuze tegelijk op Vandaag, de rest wacht in Week; veiligheid buiten het plafond.",
+   "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-14-kleine-wijzigingen-stil-met-melding.md": {
+   "onderwerpen": [
+    "planning",
+    "week"
+   ],
+   "kern": "Voorgesteld, de eigenaar beslist: een kleine verschuiving van wat het systeem zelf plande (eerst Sets bijvullen en verschuiven na een zware dag) gaat zelf met melding en één tik terug, via de instelling Wijzigingen; nooit doel, test, vandaag of wat de eigenaar vastzette.",
+   "stand": "achtergrond"
   }
  }
 }
