@@ -35,6 +35,8 @@ export interface HorizonDiffInput {
   goalDay?: string;
   // Why, in plain words, for a change that is not about the goal day.
   reason: string;
+  // Zonder einddag: de eerste dag na het rollende plan (engine/rollingEnd.ts). Wat daarop of daarna vervalt, zegt dat.
+  rollEnd?: string;
 }
 
 export interface HorizonDiff {
@@ -73,7 +75,8 @@ export function diffHorizon(input: HorizonDiffInput): HorizonDiff {
       continue;
     }
     if (!a || a.status === 'skipped') {
-      const why = pastGoal(b.scheduledDate) ? 'Na de dag van je hoofddoel staat er niets meer.' : reason;
+      const why = pastGoal(b.scheduledDate) ? 'Na de dag van je hoofddoel staat er niets meer.'
+        : input.rollEnd && b.scheduledDate >= input.rollEnd ? 'Hoort niet meer bij je plan. Je plan vult zich week voor week aan.' : reason;
       // Off the plan entirely, as the planning run does it; undo puts it back.
       items.push({ plannedSessionId: b.id, action: 'remove', restore: true, ...(a ? {} : { discard: true }), fromDate: b.scheduledDate, reason: why, generatedBy: SOURCE });
       counts.removed++;

@@ -6545,6 +6545,14 @@
    ],
    "kern": "Ontwerp van 14 december 2026 voor een wedstrijd met doeltijd als hoofddoel: zelf een training van soort veranderen (I-451), de weg naar de wedstrijd tonen (I-448), drempelwerk in de aanloop als voorstel met een register (I-450) en lopen voorop in de bodem tot de wedstrijd (I-428); nog niet gebouwd.",
    "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-14-rollend-plan-ruimt-op-in-voorstel.md": {
+   "onderwerpen": [
+    "planning",
+    "doelen"
+   ],
+   "kern": "Zonder einddag rolt het plan; rijen van het systeem voorbij het einde (van een gearchiveerd doel) gaan eraf, alleen in een voorstel en bij zijn Akkoord, nooit in de sync op zich. Tot en met de laatste wedstrijd met een blok blijft alles; van jou, tests, logs en periodes blijven altijd (I-449, engine/rollingEnd.ts).",
+   "stand": "geldt"
   }
  }
 }

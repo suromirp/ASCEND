@@ -22,6 +22,7 @@ import { patternDays, planPass } from '../engine/planPass';
 import { resolveVariantDuration, withDurationScope, type DurationScope } from '../engine/substitutions';
 import { raceBlocks, afterGoalWindows, revivePrescriptionRemovedTests } from '../engine/raceBlock';
 import { strayTrekRows } from '../engine/leaveStrays';
+import { rollingCutoff, rowsPastRollingEnd } from '../engine/rollingEnd';
 import { REPLACED_ROWS_ARCHIVE_KEY, readReplacedArchive, replacedByPlanRows, replacedNoticeLine, withArchived } from '../engine/replacedRows';
 import { openDraftId } from '../engine/sessionStatus';
 import { readSession } from '../utils/forgeSessionStore';
@@ -263,6 +264,8 @@ export interface HorizonRun {
   program: Program | null;
   // The day the plan ends (the main goal's day), as the run used it.
   anchor?: string;
+  // Zonder einddag: de eerste dag waarop het rollende plan geen rijen van het systeem meer heeft (engine/rollingEnd.ts).
+  rollEnd?: string;
   // What the week check found and could not put right (Week opnieuw plannen weighs a test's day by it).
   remaining?: Finding[];
 }
@@ -375,7 +378,15 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
   const mayGo = (s: PlannedSession) => { const level = lockLevel(s, logged, today); return level === 3 || (level === 2 && !!overrides.releaseAnchors); };
   // A row you skipped yourself is yours too (lockLevel 1): it stays, like
   // everything else you set (Warden Planning punt 10).
-  const toRemove = ctx.anchor ? sessions.filter((s) => open(s) && s.scheduledDate >= ctx.anchor! && (s.status === 'skipped' ? lockLevel(s, logged, today) !== 1 : mayGo(s))) : [];
+  const mayGoOrSkipped = (s: PlannedSession) => (s.status === 'skipped' ? lockLevel(s, logged, today) !== 1 : mayGo(s));
+  const toRemove = ctx.anchor ? sessions.filter((s) => open(s) && s.scheduledDate >= ctx.anchor! && mayGoOrSkipped(s)) : [];
+  // Zonder einddag rolt het plan; wat het systeem voorbij het einde liet staan (van een doel dat er niet meer is)
+  // gaat eraf, alleen in een voorstel en bij zijn Akkoord, nooit stil (engine/rollingEnd.ts, I-449).
+  const rollEnd = !ctx.anchor && overrides.releaseAnchors
+    ? rollingCutoff(programEndDate(next), raceBlocks(goals, mainGoal(goals, new Set(milestones.map((m) => m.goalId)))?.id, undefined, today).map((b) => b.raceDate))
+    : undefined;
+  const pastEnd = new Set<string>();
+  if (rollEnd) for (const s of rowsPastRollingEnd(sessions, rollEnd, { open, mayGo: mayGoOrSkipped })) { toRemove.push(s); pastEnd.add(s.id); }
   const removedIds = new Set(toRemove.map((s) => s.id));
 
   const swapped: PlannedSession[] = [];
@@ -481,7 +492,7 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
   }
   for (const s of toRemove) {
     if (!removedNow.has(s.id) || s.status === 'skipped') continue;
-    ownLines.push(`${byTemplate.get(s.templateId) ?? 'Training'} op ${dayNL(s.scheduledDate)} vervalt (na de dag van je hoofddoel staat er niets meer gepland)`);
+    ownLines.push(`${byTemplate.get(s.templateId) ?? 'Training'} op ${dayNL(s.scheduledDate)} vervalt (${pastEnd.has(s.id) ? 'valt na het einde van je plan' : 'na de dag van je hoofddoel staat er niets meer gepland'})`);
     ownIds.push(s.id);
   }
   // A skipped row of the system that goes is not news on its own, but undo of
@@ -517,6 +528,7 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
     after: pass.sessions.filter((s) => !removedFinal.has(s.id)),
     program: next,
     anchor: ctx.anchor,
+    ...(rollEnd ? { rollEnd } : {}),
     remaining: pass.remaining,
   };
 }

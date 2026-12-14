@@ -200,7 +200,7 @@ async function diffFor(input: HorizonChangeInput, registers?: DurationScope) {
     : (base !== stored ? base : undefined);
   const settled = await settledPreview({ settings: input.settings, goals: input.goals, sessions: start, registers, program: input.program, milestones: input.firstPlan?.milestones });
   const run = input.firstPlan ? await withAvailability(settled, input.firstPlan, input.goals, templates) : settled;
-  const diff = diffHorizon({ before: base, after: run.after, logs, templates, today: todayISO(), goalDay: run.anchor, reason: input.why });
+  const diff = diffHorizon({ before: base, after: run.after, logs, templates, today: todayISO(), goalDay: run.anchor, reason: input.why, ...(run.rollEnd ? { rollEnd: run.rollEnd } : {}) });
   // The proposal's own items keep their own reason.
   const own = new Map((input.startItems ?? []).filter((i) => i.plannedSessionId).map((i) => [i.plannedSessionId!, i]));
   const items = diff.items.map((i) => (i.plannedSessionId && own.get(i.plannedSessionId)?.reason ? { ...i, reason: own.get(i.plannedSessionId)!.reason } : i));
