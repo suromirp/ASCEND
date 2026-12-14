@@ -6418,6 +6418,13 @@
    ],
    "kern": "Aangenomen door de coördinator, binnen de opdracht van de eigenaar van 14 december: een rustdagvoorstel uit acht weken eigen logs, met de verplaatste training in hetzelfde voorstel.",
    "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-14-trainingstijd-aan-uit.md": {
+   "onderwerpen": [
+    "planning"
+   ],
+   "kern": "Trainingstijd per dag meetellen is Aan of Uit (advies Aan, budget blijft opgeslagen). Uit: minuten tellen niet, een tweede training op een dag alleen als de week geen andere vrije trainingsdag heeft, nooit een derde; Nee bij Twee trainingen per dag blijft één per dag.",
+   "stand": "geldt"
   }
  }
 }

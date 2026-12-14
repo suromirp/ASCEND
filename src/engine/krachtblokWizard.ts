@@ -28,6 +28,7 @@ import {
 import { layoutsFor, legHeavyRunDays, resolvedKinds, type BlockLayout, type RunDay } from './weekFromRules';
 import { prescribedSets, setsOf } from './prescribedSets';
 import { rampSlots } from './strengthRamp';
+import { countedBudget } from './timeBudget';
 
 // --- de stappen ------------------------------------------------------------
 
@@ -270,7 +271,7 @@ export function busyDaysOfWeek(args: {
     const template = byId.get(s.templateId);
     if (!template || isStrengthTemplate(template)) continue;
     const weekday = isoWeekday(s.scheduledDate) - 1;
-    if (args.sameDayPairingPreference !== 'never' && args.dailyTimeBudget?.[WEEKDAY_KEYS[weekday]]) continue;
+    if (args.sameDayPairingPreference !== 'never' && countedBudget(args.dailyTimeBudget, WEEKDAY_KEYS[weekday])) continue;
     out.add(weekday);
   }
   return [...out].sort((a, b) => a - b);

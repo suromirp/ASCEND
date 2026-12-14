@@ -28,6 +28,7 @@ import type { Ladder } from './mainGoal';
 import { climbsOf, isUnavailable, NOISE } from './runMetrics';
 import { dayHasRoomFor, isHardRun, isLegHeavyTemplate } from './scheduler';
 import { hasRole, isTestOrRace } from './templateRoles';
+import { countedBudget } from './timeBudget';
 
 export const CALIBRATION_TEMPLATE_ID = 'tpl_ijktocht';
 export const CALIBRATION_RULE = 'IJKTOCHT';
@@ -144,7 +145,7 @@ export function findCalibrationDay(input: CalibrationAdviceInput, from: string, 
     if (trips.some((t) => day <= t.date && daysBetween(day, t.date) < TRIP_CLEAR_DAYS)) return false;
     if ([addDays(day, -1), day, addDays(day, 1)].some((d) => input.taken?.has(d))) return false;
     if (!weekDates(mondayOfWeek(day)).some((d) => d !== day && d >= today && !trains(d))) return false;
-    if (input.dailyTimeBudget?.[weekdayOf(day)]) {
+    if (countedBudget(input.dailyTimeBudget, weekdayOf(day))) {
       const week = standing.filter((s) => mondayOfWeek(s.scheduledDate) === mondayOfWeek(day));
       if (!dayHasRoomFor(day, template, week, byId, input.program, input.dailyTimeBudget, input.sameDayPairingPreference)) return false;
     }

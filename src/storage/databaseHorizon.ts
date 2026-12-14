@@ -34,6 +34,7 @@ import { plansHikes } from '../engine/mountainMuscles';
 import { pinGoalWithoutDate } from '../engine/wishGoal';
 import { SettingsRepo, type AppSettings } from './databaseSettings';
 import { TrainingGoalsRepo, GoalMilestonesRepo, SessionLogsRepo, GoalMilestoneProgressRepo, ProgramsRepo, PlannedSessionsRepo, SessionTemplatesRepo, PlanChangeProposalsRepo, MetaRepo, GoalEngineConfigRepo, replacePlannedSessions, withDerivedWeek } from './databaseRepos';
+import { effectiveTimeBudget } from '../engine/timeBudget';
 
 // --- the program toward the goal date (Fase 3) --------------------------
 
@@ -437,7 +438,7 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
   const passTemplates = withCountingSports(templates, settings);
   const pass = withLegFactor(overrides.registers?.legFactor, () => withTestRestHours(overrides.registers?.testRest, () => withLongRunThenLegs(overrides.registers?.longRunThenLegs, () => withWeekendBlock(overrides.registers?.weekendBlock, () => withHardSameDay(overrides.registers?.hardSameDay, () => withDurationScope(overrides.registers, () => planPass(asWillBe, {
     today, logs, templates: passTemplates, program: next, blocks, afterGoals: afterGoalWindows(goals, mainGoalId, ctx.anchor, today), restDay, goalDay: ctx.anchor,
-    dailyTimeBudget: engineConfig.availability.dailyTimeBudget, sameDayPairingPreference: engineConfig.strategy.sameDayPairingPreference,
+    dailyTimeBudget: effectiveTimeBudget(engineConfig.availability, settings.restDay), sameDayPairingPreference: engineConfig.strategy.sameDayPairingPreference,
     slotDays: patternDays(templates, settings, restDay),
     minutesOf: (s, t) => resolveVariantDuration(t, 'full', s.scheduledDate, next),
     newId: () => makeId('planned'),

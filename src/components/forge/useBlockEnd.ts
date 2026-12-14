@@ -28,6 +28,7 @@ import { makeId } from '../../utils/id';
 import { todayISO } from '../../utils/dates';
 import { TimeoutError, withTimeout } from '../../utils/withTimeout';
 import { useStrengthMilestones } from './useStrengthMilestones';
+import { planningAvailability } from '../../engine/timeBudget';
 
 const REFRESH_MS = 8000;
 // Boven de 15 s van de opslag plus het overnemen.
@@ -82,14 +83,14 @@ export function useBlockEnd() {
   // Wat het voor je planning betekent: hetzelfde besluit dat Akkoord uitvoert (activateStrengthProgram).
   const effect = useMemo(() => {
     if (!next || !strategy) return undefined;
-    const plan = computeStrengthPlacementPlan(next, plannedSessions, templates, goalEngineConfig.availability, today, goalOverviews, program, goalEngineConfig.strategy.sameDayPairingPreference);
+    const plan = computeStrengthPlacementPlan(next, plannedSessions, templates, planningAvailability(goalEngineConfig.availability, settings.restDay), today, goalOverviews, program, goalEngineConfig.strategy.sameDayPairingPreference);
     const before = (strategy.sessionTemplateIds ?? []).slice(0, Math.max(0, Math.round(strategy.sessionsPerWeek)));
     const picked = next.sessionTemplateIds.slice(0, next.sessionsPerWeek);
     return blockEffect({
       changes: plan.changes, sessions: plannedSessions, templates, pickedIds: picked,
       addedIds: picked.filter((x) => !before.includes(x)), removedIds: before.filter((x) => !picked.includes(x)), asOf: today,
     });
-  }, [next, strategy, plannedSessions, templates, goalEngineConfig.availability, goalEngineConfig.strategy.sameDayPairingPreference, today, goalOverviews, program]);
+  }, [next, strategy, plannedSessions, templates, goalEngineConfig.availability, settings.restDay, goalEngineConfig.strategy.sameDayPairingPreference, today, goalOverviews, program]);
 
   const [busy, setBusy] = useState(false);
   const alive = useRef(true);

@@ -16,6 +16,7 @@ import { listedGoals } from '../../engine/goalList';
 import { activeStrengthStrategy } from '../../engine/strengthProgram';
 import { readPointer } from '../../utils/forgeSessionStore';
 import { useHorizonChange } from '../useHorizonChange';
+import { effectiveTimeBudget } from '../../engine/timeBudget';
 
 const KEEP = 'Alles blijft zoals het was.';
 
@@ -52,7 +53,7 @@ export function useDirectionChange(): {
     const planned = strengthPlanItems(reshape, {
       templates, plannedSessions, logs: sessionLogs, program, today: todayISO(), restDay: settings.restDay,
       leave: settings.leavePeriods, illnessEpisodes: settings.illnessEpisodes, openPlannedId: readPointer()?.plannedSessionId,
-      dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget, pairing: goalEngineConfig.strategy.sameDayPairingPreference,
+      dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), pairing: goalEngineConfig.strategy.sameDayPairingPreference,
     });
     const blockFollows = !!activeStrengthStrategy(strengthProgramStrategies);
     return {

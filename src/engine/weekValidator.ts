@@ -28,6 +28,7 @@ import { crowdsOwnNext } from './leaveSpacing';
 import { templateSport } from './sports';
 import { sportOfLog } from './sportOfLog';
 import { hasRole, idHasRole, idIsTestOrRace, isTestOrRace } from './templateRoles';
+import { countedBudget, isMinutesOff } from './timeBudget';
 
 // --- who may touch a session ------------------------------------------------------
 // 0 history: logged, or its day has passed. 1 yours: you placed or moved it,
@@ -340,7 +341,7 @@ export function validateWeeks(rawInput: CheckInput, onlyWeeks?: Set<string>): Fi
       if (total > ceiling || input.sameDayPairingPreference === 'never') {
         const offSlot = (o: PlannedSession) => Number(input.slotDays?.get(patternSlotOf(o.templateId)) !== isoWeekday(o.scheduledDate));
         const subject = [...dayList].sort((a, b) => level(b) - level(a) || offSlot(b) - offSlot(a) || b.id.localeCompare(a.id))[0];
-        findings.push({ rule: 'DAY-FULL', date: s.scheduledDate, sessionIds: dayList.map((o) => o.id), subjectId: subject.id, level: level(subject), message: `${day(s.scheduledDate)} is te vol: ${total} minuten, je hebt er ${ceiling}.` });
+        findings.push({ rule: 'DAY-FULL', date: s.scheduledDate, sessionIds: dayList.map((o) => o.id), subjectId: subject.id, level: level(subject), message: isMinutesOff(budget) ? `${day(s.scheduledDate)} heeft twee trainingen, en dat wil je niet.` : `${day(s.scheduledDate)} is te vol: ${total} minuten, je hebt er ${ceiling}.` });
       }
     }
     if (sameDay.some((o) => o.templateId === s.templateId && o.id < s.id)) {
@@ -595,7 +596,7 @@ export function repairWeeks(input: CheckInput): RepairResult {
   // Without a time budget for that weekday only an empty day takes a session
   // that had to leave its own day (the same as engine/scheduler.ts#dayHasRoomFor).
   const hasRoom = (d: string, subject: PlannedSession) =>
-    !!input.dailyTimeBudget?.[weekdayOf(d)] ||
+    !!countedBudget(input.dailyTimeBudget, weekdayOf(d)) ||
     !sessions.some((o) => o.id !== subject.id && o.scheduledDate === d && o.status !== 'skipped' && byId.get(o.templateId)?.type !== 'recovery');
   const isLegStrength = (templateId: string) => { const x = byId.get(templateId); return !!x && x.type === 'strength' && isLegHeavyTemplate(x); };
   const loggedLegStrengthOn = (d: string) =>

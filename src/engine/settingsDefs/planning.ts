@@ -309,6 +309,14 @@ export const PLANNING: SettingDef[] = [
     help: true,
   },
   {
+    id: 'trainingstijd-telt',
+    page: 'planning',
+    place: { in: 'bundel-dagen' },
+    title: 'Trainingstijd per dag meetellen',
+    note: 'Uit: de minuten per dag tellen niet, en een tweede training op een dag komt alleen als de week geen andere vrije dag heeft.',
+    keywords: ['tijd', 'minuten', 'budget', 'dagbudget', 'uit', 'aan', 'meetellen', 'twee trainingen', 'zelfde dag', 'dagen en tijd'],
+  },
+  {
     id: 'tijd-per-training',
     page: 'planning',
     place: { in: 'bundel-dagen' },

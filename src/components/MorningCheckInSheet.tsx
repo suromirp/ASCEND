@@ -15,6 +15,7 @@ import { TextButton } from './TextButton';
 import { quietJudgeable } from '../engine/shortNight';
 import { useMorningPrefill } from './useMorningPrefill';
 import { PrimaryButton } from './ui';
+import { effectiveTimeBudget } from '../engine/timeBudget';
 
 // Het blad van de ochtendvraag (docs/onderzoek/Pijn spierpijn en vermoeidheid
 // melden.md): benen, energie en slaap, elk vergeleken met een gewone ochtend. Het
@@ -97,7 +98,7 @@ export function MorningCheckInSheet({ painOnly = false, initialLegs, initialEner
     const entry: MorningCheckIn = { ...draft, legs, energy, sleep, soreWhere: upper ? 'upper' : undefined, date: today, allNormal: undefined };
     const inputs = {
       logs: sessionLogs, plannedSessions, templates, injuries: injuryNotes, program,
-      dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget,
+      dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay),
       sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
       respondedIds: answeredAdviceIds, asOf: today, legEase: resolveLegEase({ legEase: settings.legEase }),
       checkIns: [...(settings.morningCheckIns ?? []).filter((c) => c.date !== today), entry],

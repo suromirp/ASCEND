@@ -78,6 +78,7 @@ import {
   syncProgramHorizonWhenChanged,
   useRefreshFromOtherWindows,
 } from './planningSync';
+import { effectiveTimeBudget } from '../engine/timeBudget';
 import { usePlanChangeActions } from './planChangeActions';
 import { useStrengthAndReplan } from './strengthAndReplan';
 import { useLogActions, useWatchAndSourceActions } from './logActions';
@@ -451,7 +452,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         ]);
         const { proposal, shortWeeks } = computeSportFrequencyPlan({
           sport, perWeek, plannedSessions: planned, templates: tpls, sessionLogs: logs, program: programs[0] ?? null,
-          dailyTimeBudget: engineConfig.availability.dailyTimeBudget, sameDayPairingPreference: engineConfig.strategy.sameDayPairingPreference, asOf: todayISO(),
+          dailyTimeBudget: effectiveTimeBudget(engineConfig.availability, settings.restDay), sameDayPairingPreference: engineConfig.strategy.sameDayPairingPreference, asOf: todayISO(),
         });
         await commitPlanChange(proposal, proposal.issue);
         lines.push(`${SPORT_LABEL[sport]}: ${perWeek}x per week${shortWeeks > 0 ? `, past in ${shortWeeks} ${shortWeeks === 1 ? 'week' : 'weken'} niet` : ''}.`);

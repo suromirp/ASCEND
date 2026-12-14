@@ -55,6 +55,9 @@ export interface DailyTimeBudget {
 export interface TrainingAvailability {
   allowedDays: Weekday[];
   dailyTimeBudget: Partial<Record<Weekday, DailyTimeBudget>>;
+  // Tellen de minuten per dag mee in de planning? Ontbreekt = Aan (het advies). Uit laat het budget staan
+  // maar de planning negeert de minuten (engine/timeBudget.ts, besluit 2026-12-14-trainingstijd-aan-uit.md).
+  dailyTimeBudgetEnabled?: boolean;
   longSessionDays: Weekday[];
   temporaryExceptions: { date: string; reason: string; available: boolean; maxDurationMin?: number }[];
 }

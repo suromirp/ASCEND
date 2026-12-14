@@ -125,6 +125,7 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
       {sheet === 'bundel-dagen' && (
         <BundleSheet eyebrow="Planning" title="Dagen en tijd" line="Hoeveel tijd je hebt en wanneer je rust." onClose={close}>
           <SummaryRow id="trainingstijd" title="Trainingstijd per dag" facts={facts} onClick={() => setInner('trainingstijd')} />
+          <SummaryRow id="trainingstijd-telt" title="Trainingstijd per dag meetellen" facts={facts} onChange={(on) => void plan.setBudgetOn(on)} />
           <SummaryRow id="tijd-per-training" title="Tijd per training" facts={facts} onClick={() => setInner('tijd-per-training')} />
           <SummaryRow id="rustdag" title="Rustdag" facts={facts} onClick={() => setInner('rustdag')} />
           <SummaryRow id="rustdag-doen" title="Op je rustdag" facts={facts} onClick={() => setInner('rustdag-doen')} />

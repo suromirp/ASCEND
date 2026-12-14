@@ -47,6 +47,7 @@ import { closingRecoveries } from '../engine/goalClosingState';
 import { isTemplatePlannable, fixedFrequencySports, templateSport, type Sport } from '../engine/sports';
 import { strengthTrainingOn } from '../engine/strengthTraining';
 import { planKnows } from '../engine/dayRules';
+import { planningAvailability } from '../engine/timeBudget';
 
 export type WeeklyPrescriptionStepOutcome =
   // Niets te doen, of niets dat anders is: er is niets geschreven.
@@ -117,7 +118,7 @@ export async function runWeeklyPrescriptionStep(asOf: string = todayISO()): Prom
   const overviews = computeActiveGoalOverviews(goals, allEvidence, engineConfig.availability, engineConfig.guardrails, asOf);
 
   const { prescriptions, newTrainingPrescriptions, proposal } = computeWeeklyPrescriptionPlan(
-    forecastWeekStarts, goals, overviews, decisionsByKey, planned, tpls, engineConfig.availability,
+    forecastWeekStarts, goals, overviews, decisionsByKey, planned, tpls, planningAvailability(engineConfig.availability, appSettings.restDay),
     activeStrengthStrategy(strategies) ?? null, previousPrescriptions, [], programs[0] ?? null,
     engineConfig.strategy.sameDayPairingPreference, asOf,
     // Sports pinned to a number per week keep that count; the automatic

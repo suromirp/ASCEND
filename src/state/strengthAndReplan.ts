@@ -15,8 +15,10 @@ import {
   StrengthProgramStrategiesRepo,
   StrengthProgramRecommendationsRepo,
   GoalEngineConfigRepo,
+  SettingsRepo,
 } from '../storage/database';
 import { extractEvidenceFromLogs } from '../engine/capability';
+import { planningAvailability } from '../engine/timeBudget';
 import { runWeeklyPrescriptionStep } from '../storage/weeklyPrescriptionStep';
 import { runAvailabilityStep } from '../storage/availabilityStep';
 import { applyPlanChangeItems } from '../engine/proposalEngine';
@@ -142,7 +144,7 @@ export function useStrengthAndReplan(deps: {
       const allEvidence = [...extractEvidenceFromLogs(logs), ...manualEvidence];
       const overviews = computeActiveGoalOverviews(goals, allEvidence, engineConfig.availability, engineConfig.guardrails, asOf);
 
-      const proposal = computeStrengthPlacementPlan(strategy, planned, tpls, engineConfig.availability, asOf, overviews, programs[0] ?? null, engineConfig.strategy.sameDayPairingPreference);
+      const proposal = computeStrengthPlacementPlan(strategy, planned, tpls, planningAvailability(engineConfig.availability, (await SettingsRepo.get()).restDay), asOf, overviews, programs[0] ?? null, engineConfig.strategy.sameDayPairingPreference);
       const { sessions: updatedSessions, unsupported } = applyPlanChangeItems(proposal.changes, planned);
       if (unsupported.length > 0) {
         // Same atomicity guarantee as runForecastReplan: never an
@@ -191,7 +193,7 @@ export function useStrengthAndReplan(deps: {
       const allEvidence = [...extractEvidenceFromLogs(logs), ...manualEvidence];
       const overviews = computeActiveGoalOverviews(goals, allEvidence, engineConfig.availability, engineConfig.guardrails, asOf);
 
-      const proposal = computeStrengthPlacementPlanForCommittedRange(strategy, planned, tpls, engineConfig.availability, logs, asOf, overviews, programs[0] ?? null, engineConfig.strategy.sameDayPairingPreference);
+      const proposal = computeStrengthPlacementPlanForCommittedRange(strategy, planned, tpls, planningAvailability(engineConfig.availability, (await SettingsRepo.get()).restDay), logs, asOf, overviews, programs[0] ?? null, engineConfig.strategy.sameDayPairingPreference);
       if (proposal.changes.length === 0) return false;
 
       const { sessions: updatedSessions, unsupported } = applyPlanChangeItems(proposal.changes, planned);

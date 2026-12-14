@@ -25,6 +25,8 @@ import { setsOf } from '../../engine/prescribedSets';
 import { muscleVolumeByWeek } from '../../engine/muscleVolume';
 import { rampEntryFor, rampPreview } from '../../engine/strengthRamp';
 import { strengthAttendance } from '../../engine/krachtblokWizard';
+import { effectiveTimeBudget } from '../../engine/timeBudget';
+import { planningAvailability } from '../../engine/timeBudget';
 
 // `silent`: een tweede tik terwijl het eerste Akkoord nog loopt; het scherm zegt er niets over (de knop staat al op Bezig).
 // `merged`: het voorstel werkte het blok van daarnet bij in plaats van een nieuw blok te maken (I-350).
@@ -52,7 +54,7 @@ export function useWizard() {
         runs: runDaysOfWeek({ planned: plannedSessions, templates, today }),
         busyDays: busyDaysOfWeek({
           planned: plannedSessions, templates, today,
-          dailyTimeBudget: goalEngineConfig.availability.dailyTimeBudget,
+          dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay),
           sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
         }),
         program,
@@ -60,7 +62,7 @@ export function useWizard() {
       }),
       own: ownTargets(model?.budgetChanges, today),
     }),
-    [model, plannedSessions, templates, program, today, goalEngineConfig],
+    [model, plannedSessions, templates, program, today, goalEngineConfig, settings.restDay],
   );
   const names = useMemo(() => new Map(templates.map((t) => [t.id, t.name])), [templates]);
 
@@ -162,14 +164,14 @@ export function useWizard() {
   const effect = useMemo(() => {
     if (!proposal || !changed) return undefined;
     const allTemplates = [...templates, ...proposal.templates];
-    const plan = computeStrengthPlacementPlan(proposal.strategy, plannedSessions, allTemplates, goalEngineConfig.availability, today, goalOverviews, program, goalEngineConfig.strategy.sameDayPairingPreference);
+    const plan = computeStrengthPlacementPlan(proposal.strategy, plannedSessions, allTemplates, planningAvailability(goalEngineConfig.availability, settings.restDay), today, goalOverviews, program, goalEngineConfig.strategy.sameDayPairingPreference);
     const before = running && strategy ? (strategy.sessionTemplateIds ?? []).slice(0, Math.max(0, Math.round(strategy.sessionsPerWeek))) : [];
     const picked = proposal.strategy.sessionTemplateIds.slice(0, proposal.strategy.sessionsPerWeek);
     return blockEffect({
       changes: plan.changes, sessions: plannedSessions, templates: allTemplates, pickedIds: picked,
       addedIds: picked.filter((x) => !before.includes(x)), removedIds: before.filter((x) => !picked.includes(x)), asOf: today,
     });
-  }, [proposal, changed, templates, plannedSessions, goalEngineConfig.availability, goalEngineConfig.strategy.sameDayPairingPreference, today, goalOverviews, program, running, strategy]);
+  }, [proposal, changed, templates, plannedSessions, goalEngineConfig.availability, settings.restDay, goalEngineConfig.strategy.sameDayPairingPreference, today, goalOverviews, program, running, strategy]);
 
   const [busy, setBusy] = useState(false);
   const alive = useRef(true);

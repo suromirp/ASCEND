@@ -92,7 +92,7 @@ export function computeSportFrequencyPlan(inputs: SportFrequencyInputs): SportFr
         const provider = (t: SessionTemplate, tentative: { sessionOrDraft: string; date: string }[]) => {
           const tentativeSessions: PlannedSession[] = tentative.map((p, i) => ({ id: p.sessionOrDraft, templateId: t.id, scheduledDate: p.date, weekStartDate: weekStart, status: 'planned' as const, order: 1000 + i }));
           const all = [...week, ...tentativeSessions];
-          return weekDates(weekStart).filter((d) => d >= asOf && !all.some((x) => x.scheduledDate === d && isSport(x)) && dayHasRoomFor(d, t, all, templateById, program, dailyTimeBudget, sameDayPairingPreference));
+          return weekDates(weekStart).filter((d) => d >= asOf && !all.some((x) => x.scheduledDate === d && isSport(x)) && dayHasRoomFor(d, t, all, templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf));
         };
         const toPlace: PlacementRequest[] = [{ template: addTemplate, source: 'strength-missing' }];
         const result = searchWeeklyPlacement(toPlace, week, provider, templateById, sessionLogs, new Map());
