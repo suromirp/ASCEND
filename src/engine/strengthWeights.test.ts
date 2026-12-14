@@ -184,6 +184,22 @@ describe('dumbbells als totaal van twee', () => {
     // Het standaardrek gaat na 10 kg per 2,5 kg; 12 en 16 kg per dumbbell bestaan wel in een sportschool.
     expect(dumbbellsAsTotal(bench, 'auto', DEFAULT_PROFILE, [12, 16])).toBe(false);
   });
+  it('een bron die totalen logt (MacroFactor) telt per bron, ook voor een licht gewicht (I-436)', () => {
+    const lateral = exerciseById('lateral-raise')!;
+    // 12 kg is onder de zwaarste dumbbell: handmatig per dumbbell, uit de bron een totaal.
+    expect(dumbbellsAsTotal(lateral, 'auto', rack, [12, 12], false)).toBe(false);
+    expect(dumbbellsAsTotal(lateral, 'auto', rack, [12, 12], true)).toBe(true);
+    // Grenswaarden van de handmatige regel blijven: precies max + 0,1 is nog per dumbbell, max + 0,2 een totaal.
+    expect(dumbbellsAsTotal(bench, 'auto', rack, [40.1], false)).toBe(false);
+    expect(dumbbellsAsTotal(bench, 'auto', rack, [40.2], false)).toBe(true);
+    expect(dumbbellsAsTotal(bench, 'auto', rack, [80.1], false)).toBe(true);
+    expect(dumbbellsAsTotal(bench, 'auto', rack, [80.2], false)).toBe(false);
+    // Zonder een gelogd gewicht niets te lezen.
+    expect(dumbbellsAsTotal(lateral, 'auto', rack, [], true)).toBe(false);
+    // Per dumbbell wint altijd, een oefening met één dumbbell nooit.
+    expect(dumbbellsAsTotal(lateral, 'each', rack, [12], true)).toBe(false);
+    expect(dumbbellsAsTotal(goblet, 'auto', rack, [12], true)).toBe(false);
+  });
   it('de mogelijke gewichten zijn de sommen van twee gelijke dumbbells, in stappen van twee keer de stap', () => {
     const c = candidatesFor(bench, profileFor(rack, true), { bodyKg: 80, lastExternalKg: 56 })!;
     expect(c.slice(0, 3).map((x) => x.externalKg)).toEqual([4, 8, 12]);

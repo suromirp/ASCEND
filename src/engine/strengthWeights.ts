@@ -217,10 +217,14 @@ export function profileFor(profile: GymProfile, dumbbellTotal: boolean | undefin
 // a rack in steps of 2,5) stays a weight per dumbbell: gyms have more dumbbells
 // than a profile lists. For lighter exercises logged as a total the choice
 // "Totaal van twee" is there.
-export function dumbbellsAsTotal(exercise: Exercise | undefined, mode: DumbbellLog, profile: GymProfile, loggedKg: number[] | undefined): boolean {
+// A source that logs the total of two (`fromTotalSource`: a MacroFactor log, I-436) decides per source,
+// not per weight: its log is always a total, however light the exercise (a lateral raise, a curl). The
+// weight limit stays for logs made by hand. "Per dumbbell" still wins, so it can always be undone.
+export function dumbbellsAsTotal(exercise: Exercise | undefined, mode: DumbbellLog, profile: GymProfile, loggedKg: number[] | undefined, fromTotalSource = false): boolean {
   if (exercise?.resistance !== 'dumbbell' || exercise.oneDumbbell) return false;
   if (mode === 'each') return false;
   if (mode === 'total') return true;
+  if (fromTotalSource && (loggedKg ?? []).some((w) => w > 0)) return true;
   const max = profile.dumbbells.maxKg;
   return (loggedKg ?? []).some((w) => w > max + 0.1 && w <= 2 * max + 0.1);
 }

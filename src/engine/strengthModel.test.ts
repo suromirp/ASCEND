@@ -869,6 +869,24 @@ describe('dumbbells als totaal', () => {
     expect(run(light, 'total')?.dumbbellTotal).toBe(true);
     expect(run(light, 'auto')?.dumbbellTotal).toBeUndefined();
   });
+  it('een log uit een bron die totalen logt (MacroFactor) is altijd een totaal, ook bij een licht gewicht (I-436)', () => {
+    const lateral = ex('lateral-raise');
+    const light = (src: boolean): SessionInput[] => [8, 8, 8].map((_, i) => ({ date: `2026-09-0${i + 1}`, sets: three(12), ...(src ? { totalSource: true as const } : {}) }));
+    const go = (log: SessionInput[], mode?: 'auto' | 'each' | 'total') =>
+      prescribe({ exercise: lateral, sessions: log, date: '2026-09-22', settings: resolveStrengthSettings(mode ? { dumbbellLog: mode } : undefined), plan: { low: 10, high: 12, rir: 2 }, nearestOnMismatch: true });
+    // Handmatig gelogd: 12 kg is een gewicht per dumbbell.
+    expect(go(light(false))?.dumbbellTotal).toBeUndefined();
+    // Uit de bron: 12 kg is twee keer 6, en het voorschrift is geen dubbel gewicht meer.
+    const fromSource = go(light(true))!;
+    expect(fromSource.dumbbellTotal).toBe(true);
+    expect(fromSource.sets[0].weightKg).toBeLessThanOrEqual(16);
+    // Een mix: één log uit de bron is genoeg voor de hele oefening.
+    const mixed = light(false);
+    mixed[2] = { ...mixed[2], totalSource: true };
+    expect(go(mixed)?.dumbbellTotal).toBe(true);
+    // De eigenaar kan het terugzetten met Per dumbbell.
+    expect(go(light(true), 'each')?.dumbbellTotal).toBeUndefined();
+  });
   it('een oefening met één dumbbell wordt nooit verdubbeld', () => {
     const goblet = ex('goblet-squat');
     const log: SessionInput[] = [{ date: '2026-09-01', sets: three(60) }];

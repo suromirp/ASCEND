@@ -288,6 +288,9 @@ export interface SessionInput {
   legsTired?: boolean;
   // The gym profile this training was done in (SessionLog.gymProfileId). Absent: unknown.
   gymProfileId?: string;
+  // The log comes from a source that logs the total of two dumbbells (MacroFactor, `logOrigin`). Derived
+  // when the history is read, never stored (I-436).
+  totalSource?: true;
 }
 
 type SmoothNote = 'none' | 'start' | 'up' | 'down' | 'down_twice' | 'legs' | 'restart';
@@ -751,8 +754,9 @@ export function usedBefore(input: { sessions: SessionInput[]; date: string; sett
 export function dumbbellTotalFor(input: { exercise?: Exercise; sessions: SessionInput[]; date: string; settings: ResolvedStrengthSettings }): boolean {
   const { exercise, settings } = input;
   if (exercise?.resistance !== 'dumbbell') return false;
-  const logged = input.sessions.filter((s) => s.date < input.date).flatMap((s) => s.sets.map((x) => x.weightKg ?? 0));
-  return dumbbellsAsTotal(exercise, settings.dumbbellLog, settings.profile, logged);
+  const before = input.sessions.filter((s) => s.date < input.date);
+  const logged = before.flatMap((s) => s.sets.map((x) => x.weightKg ?? 0));
+  return dumbbellsAsTotal(exercise, settings.dumbbellLog, settings.profile, logged, before.some((s) => s.totalSource));
 }
 
 function candidatesOf(input: PrescribeInput, lastExternalKg: number, total: boolean): Candidate[] | undefined {

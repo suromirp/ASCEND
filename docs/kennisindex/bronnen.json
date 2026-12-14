@@ -3531,6 +3531,17 @@
     "docs/beslissingen/2026-12-10-vervangen-trainingen-weg.md"
    ]
   },
+  "docs/beslissingen/2026-12-14-halters-uit-macrofactor-zijn-totaal.md": {
+   "onderwerpen": [
+    "forge",
+    "koppelingen-en-data"
+   ],
+   "kern": "Halters uit MacroFactor zijn altijd een totaal van twee (I-436): bij Vanzelf herkennen telt een oefening als totaal zodra een log ervan uit MacroFactor komt, ook bij een licht gewicht; de gewichtsgrens blijft voor eigen logs, Per dumbbell zet terug, afgeleid bij het lezen en niets opgeslagen.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-10-26-twee-dumbbells-met-lichaamsgewicht.md"
+   ]
+  },
   "docs/beslissingen/_sjabloon.md": {
    "onderwerpen": [
     "werkwijze"
