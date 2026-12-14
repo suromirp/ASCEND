@@ -13,7 +13,7 @@ Twee lijsten bovenaan (besluit van de eigenaar via de hoofdchat, 8 december, I-3
 - `Klaar: I-<n>` werkt voor beide lijsten; `npm run backlog:bij` zoekt in Inbox en Later.
 
 ## Inbox
-Hoogste code: I-439. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live, ook als het in Later staat.
+Hoogste code: I-441. Een nieuw punt krijgt het volgende nummer (zet het getal hier mee op). Een bouwer zet `Klaar: I-<n>` in zijn commit; na de squash naar main zet `npm run backlog:bij` het punt onder Pas live, ook als het in Later staat.
 Wat de eigenaar vroeg of meldde, en wat stuk is. Een punt van de eigenaar sluit nooit door ouderdom, alleen als het af is. Wat een helper vond staat onder Later.
 Wat de eigenaar tussendoor meldt, voor het volgende bouwmoment (maandag, woensdag, vrijdag; skill `bouwmoment`).
 Vast punt, elk bouwmoment: na de punten hieronder de eerstvolgende open ronde uit het rooster hieronder. Een opmerking over hetzelfde komt bij het bestaande punt. Meteen, tussendoor: iets dat nu stuk is (de app werkt niet, verkeerde getallen in je training, data die verloren kan gaan) en kleine fixes die de coördinator zelf in een paar minuten doet, zonder helper (een tekst, een regel, een getal). De rest gaat in de Inbox.
