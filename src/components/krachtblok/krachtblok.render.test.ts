@@ -159,6 +159,39 @@ describe('E3.11 stap 4 en stap 5 zeggen per groep hetzelfde', () => {
   }
 });
 
+describe('I-431: stap 5 toont het hele blok', () => {
+  it('elke oefening van elke training staat in de tekst, met sets en herhalingen en een totaal per training', () => {
+    const w = fakeWizard(DRAFT);
+    const out = html(createElement(OverviewStep, { w }));
+    const trainings = (w.proposal?.templates ?? []).slice(0, 3);
+    expect(trainings.length).toBe(3);
+    for (const t of trainings) {
+      for (const e of t.exercises ?? []) {
+        expect(out, `${t.name}: ${e.exerciseName}`).toContain(e.exerciseName);
+        expect(out).toContain(`${e.sets} × ${e.reps}`);
+      }
+      expect(out).toContain(t.name);
+    }
+    expect(out).toMatch(/\d+ sets, \d+ min/);
+    expect(out).toMatch(/Boven \d trainingen?, onder \d\./);
+    expect(out).toMatch(/Per week \d+ sets? boven, \d+ sets? onder\./);
+  });
+
+  it('alleen de eerste training staat open, de rest is ingeklapt maar wel in de pagina', () => {
+    const out = html(createElement(OverviewStep, { w: fakeWizard(DRAFT) }));
+    expect(out.match(/aria-expanded="true"/g)).toHaveLength(1);
+    expect(out.match(/aria-expanded="false"/g)).toHaveLength(2);
+    expect(out.match(/<ul[^>]*hidden=""/g)).toHaveLength(2);
+  });
+
+  it('het overzicht schrijft niets en gebruikt geen eigen kleur', () => {
+    const src = STEP_SRC['./OverviewStep.tsx'];
+    expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
+    expect(src).not.toContain('sessionStorage');
+    expect(src).not.toContain('localStorage');
+  });
+});
+
 describe('Lookout fase 3', () => {
   it('stap 1: de rij van het advies zegt "Het advies" één keer, als label', () => {
     const out = html(createElement(AimStep, { w: fakeWizard(DRAFT) }));
