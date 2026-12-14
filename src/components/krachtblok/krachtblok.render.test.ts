@@ -173,8 +173,8 @@ describe('I-431: stap 5 toont het hele blok', () => {
       expect(out).toContain(t.name);
     }
     expect(out).toMatch(/\d+ sets, \d+ min/);
-    expect(out).toMatch(/Boven \d trainingen?, onder \d\./);
-    expect(out).toMatch(/Per week \d+ sets? boven, \d+ sets? onder\./);
+    expect(out).toMatch(/Boven \d trainingen?, onder \d trainingen?\./);
+    expect(out).toMatch(/Sets per week: \d+ boven, \d+ onder\./);
   });
 
   it('alleen de eerste training staat open, de rest is ingeklapt maar wel in de pagina', () => {

@@ -480,7 +480,7 @@ describe('I-431: het overzicht toont het hele blok, met één telling', () => {
     const v = overviewView({ templates: upperLower.templates, kinds: upperLower.kinds });
     expect(v.regions?.upperDays).toBe(2);
     expect(v.regions?.lowerDays).toBe(1);
-    expect(v.regions?.daysLine).toBe('Boven 2 trainingen, onder 1.');
+    expect(v.regions?.daysLine).toBe('Boven 2 trainingen, onder 1 training.');
     expect(v.regions?.fullBodyLine).toBeUndefined();
     expect(v.regions?.upperSets).toBeGreaterThan(0);
     expect(v.regions?.lowerSets).toBeGreaterThan(0);

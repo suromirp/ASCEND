@@ -679,8 +679,8 @@ export function overviewView(args: {
       lowerDays: days.lower,
       upperSets,
       lowerSets,
-      daysLine: `Boven ${trainingsText(days.upper)}, onder ${days.lower}.`,
-      setsLine: `Per week ${setsText(upperSets)} boven, ${setsText(lowerSets)} onder.`,
+      daysLine: `Boven ${trainingsText(days.upper)}, onder ${trainingsText(days.lower)}.`,
+      setsLine: `Sets per week: ${upperSets} boven, ${lowerSets} onder.`,
       ...(both ? { fullBodyLine: FULL_BODY_LINE } : {}),
     },
   };
