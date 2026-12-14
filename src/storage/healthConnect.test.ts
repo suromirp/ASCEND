@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HealthSample, Workout } from '@capgo/capacitor-health';
 import { MetaRepo, PlannedSessionsRepo, RecoveryMetricsRepo, SessionLogsRepo, SettingsRepo, wipeAllData } from './database';
 import {
@@ -576,6 +576,24 @@ describe('gewicht dat later beschikbaar komt (I-444)', () => {
     const before: HealthKind[] = ['workouts', 'sleep'];
     await enableHealthConnect({ port: fake({ granted: before, askGives: before }), now: NOW });
     expect(await syncHealthConnect({ port: fake({ granted: before }), now: later(1) })).toEqual({ status: 'too-soon' });
+  });
+
+  it('een poort waarvan granted() hangt of gooit na denied: too-soon, geen ronde blijft hangen', async () => {
+    const before: HealthKind[] = ['workouts', 'sleep'];
+    await enableHealthConnect({ port: fake({ granted: before, askGives: before }), now: NOW });
+    const throwing = { ...fake({ granted: before }), granted: async (): Promise<HealthKind[]> => { throw new Error('kapot'); } };
+    expect(await syncHealthConnect({ port: throwing, now: later(1) })).toEqual({ status: 'too-soon' });
+    vi.useFakeTimers();
+    try {
+      const hanging = { ...fake({ granted: before }), granted: () => new Promise<HealthKind[]>(() => undefined) };
+      const pending = syncHealthConnect({ port: hanging, now: later(1) });
+      await vi.advanceTimersByTimeAsync(6_000);
+      expect(await pending).toEqual({ status: 'too-soon' });
+    } finally {
+      vi.useRealTimers();
+    }
+    // Er hangt niets meer: een volgende ronde met een gewone poort loopt gewoon.
+    expect(await syncHealthConnect({ port: fake({ granted: before }), now: later(1), force: true })).toMatchObject({ status: 'ok' });
   });
 
   it('met gewicht uit in de instellingen telt een eerdere weigering niet', async () => {
