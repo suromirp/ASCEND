@@ -6364,6 +6364,39 @@
    ],
    "kern": "De regels van hartslagankers stap 2: het maximum gaat alleen omhoog naar de bron bij 3 slagen of meer, nooit over een labwaarde, dezelfde bronwaarde hoogstens één keer; de drempel van een bron alleen tonen; rusthartslag is het midden van 28 dagen ochtenden bij minstens 14 dagen; een instelling met Automatisch bijstellen, Alleen tonen en Uit. De grenzen zijn een gok.",
    "stand": "geldt"
+  },
+  "docs/visie/Ontwerp Planning wens bodem en rustdag 2026-12-14.md": {
+   "onderwerpen": [
+    "planning",
+    "doelen",
+    "week"
+   ],
+   "kern": "Ontwerp van 14 december 2026 voor I-427 (een wens zonder datum stuurt de planning niet), I-428 (een bodem voor een week die misloopt) en I-434 (rustdag uit eigen gedrag); nog niet aangenomen, de besluiten staan als voorgesteld.",
+   "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-14-wens-zonder-datum-stuurt-niets.md": {
+   "onderwerpen": [
+    "planning",
+    "doelen"
+   ],
+   "kern": "Voorgesteld, nog niet aangenomen: een doel zonder datum stuurt de planning niet; zonder doel geldt dan de richting, pas met een datum telt het plan terug.",
+   "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-14-bodem-voor-een-week-die-misloopt.md": {
+   "onderwerpen": [
+    "planning",
+    "week"
+   ],
+   "kern": "Voorgesteld, nog niet aangenomen: een vooraf gekozen bodem laat de rest van een week vervallen met Akkoord, zonder dat het als gemist telt.",
+   "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-14-rustdag-uit-eigen-gedrag.md": {
+   "onderwerpen": [
+    "planning",
+    "lichaam-en-herstel"
+   ],
+   "kern": "Voorgesteld, nog niet aangenomen: een rustdagvoorstel uit acht weken eigen logs, met de verplaatste training in hetzelfde voorstel.",
+   "stand": "achtergrond"
   }
  }
 }
