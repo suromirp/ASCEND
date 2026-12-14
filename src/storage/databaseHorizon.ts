@@ -117,7 +117,7 @@ export async function patternContext(
     // it too (hike templates have no weekday of their own, hence the probe).
     swaps: plan.free
       ? freeSwaps
-      : activeSwaps(templates, { longSundaySession: settings.longSundaySession, hikeGoal: plansHikes(goals, milestones) }, (t) => isTemplatePlannable(t, enabledSports) && (!selectPattern || selectPattern([{ ...t, defaultDayOfWeek: 7 }]).length > 0)),
+      : activeSwaps(templates, { longSundaySession: settings.longSundaySession, hikeGoal: plansHikes(goals, milestones, settings) }, (t) => isTemplatePlannable(t, enabledSports) && (!selectPattern || selectPattern([{ ...t, defaultDayOfWeek: 7 }]).length > 0)),
     anchor,
     layoutAnchor,
     free: plan.free,

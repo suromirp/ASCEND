@@ -28,6 +28,7 @@ import { addedPrescription } from './addedExercises';
 import { goalKindOf } from './goalLabels';
 import { readGoalClosing } from './goalClosingState';
 import { mainGoal, type Ladder } from './mainGoal';
+import { steeringGoals } from './wishGoal';
 import { muscleVolumeByWeek, servesMuscle } from './muscleVolume';
 import { loadMusclesOf } from '../data/loadMuscles';
 import { exerciseKey } from './strengthHistory';
@@ -82,7 +83,9 @@ export function mainGoalIsMountain(goals: readonly TrainingGoal[], milestones: L
 // een lopend doel van die soort of zonder soort (de oude tocht). Een loopdoel (5 km, 10 km, halve marathon) houdt zijn lange duurloop. Zonder enig
 // lopend doel blijft het zoals het was: een plan zonder doel verandert alleen met Akkoord op de neutrale golven
 // (docs/beslissingen/2026-10-31-richting-en-weekbudget.md, engine/noGoalWaves.ts).
-export function plansHikes(goals: readonly TrainingGoal[], milestones: Ladder): boolean {
+export function plansHikes(allGoals: readonly TrainingGoal[], milestones: Ladder, settings?: { goalWithoutDate?: unknown }): boolean {
+  // Een wens (doel zonder datum) stuurt niets (engine/wishGoal.ts); een lijst met alleen wensen is zonder doel.
+  const goals = steeringGoals(allGoals, settings);
   const main = mainGoal(goals, milestones, 'activeFirst');
   if (main) {
     const kind = goalKindOf(main);

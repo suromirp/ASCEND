@@ -16,7 +16,7 @@ import { cleanMorningNotice } from '../engine/morningNotice';
 import { cleanWeekNoticeTime } from '../engine/deviceNotices';
 import { cleanEveningTime } from '../engine/eveningBefore';
 import { BREAKIN_KM_OPTIONS } from '../engine/bootBreakIn';
-import { cleanNavigationSettings, migrateCardsAboveMission, migrateDirection, migrateWaveSettings, migrateStartChoices, migrateCalmStart, migrateSessionCap, migrateSportHandling, migrateSportCounting, migrateKindAmount, migrateCustomSports, migrateExternalOneRm, migrateInfluences, migrateLeavePeriods, migrateLegEaseDays, migrateTestJudgments, migrateZoneAnswers, migrateStrapWorn, migrateShortTestSeries, migrateFirstSheet, migrateWeeklyHealthCheck, migrateNightJudgments, migrateSweatEntries, migrateSweatPre, migrateSportRestOffers, migrateSportRestKeep, migrateWeightEntries, readWeekShape, migrateDataSettings, migrateAutoBackupSettings, migrateHolidaySettings, migrateLegAnswers, migrateLegFactorLog, migrateLongerForDrive, migrateOldRunsMonths, migrateHeartRateHistory, migrateHeartRateValues } from './migrations';
+import { cleanNavigationSettings, migrateCardsAboveMission, migrateDirection, migrateGoalWithoutDate, migrateWaveSettings, migrateStartChoices, migrateCalmStart, migrateSessionCap, migrateSportHandling, migrateSportCounting, migrateKindAmount, migrateCustomSports, migrateExternalOneRm, migrateInfluences, migrateLeavePeriods, migrateLegEaseDays, migrateTestJudgments, migrateZoneAnswers, migrateStrapWorn, migrateShortTestSeries, migrateFirstSheet, migrateWeeklyHealthCheck, migrateNightJudgments, migrateSweatEntries, migrateSweatPre, migrateSportRestOffers, migrateSportRestKeep, migrateWeightEntries, readWeekShape, migrateDataSettings, migrateAutoBackupSettings, migrateHolidaySettings, migrateLegAnswers, migrateLegFactorLog, migrateLongerForDrive, migrateOldRunsMonths, migrateHeartRateHistory, migrateHeartRateValues } from './migrations';
 import { normalizeJourneyState } from '../engine/journey';
 import { readApplied } from '../engine/sourceAnchors';
 import { normalizePackList } from '../engine/packList';
@@ -720,6 +720,13 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
     const clean = migrateSessionCap(s.sessionCap);
     delete s.sessionCap;
     if (clean.value) s.sessionCap = clean.value;
+    skipped.n += clean.skipped;
+  }
+  // Doel zonder datum (I-427): only a known value stays.
+  if ('goalWithoutDate' in s) {
+    const clean = migrateGoalWithoutDate(s.goalWithoutDate);
+    delete s.goalWithoutDate;
+    if (clean.value) s.goalWithoutDate = clean.value;
     skipped.n += clean.skipped;
   }
   // Zonder doel: the choices around waves; known values stay.

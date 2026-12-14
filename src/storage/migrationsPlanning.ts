@@ -148,6 +148,13 @@ export function migrateCalmStart(raw: unknown): { value?: string; skipped: numbe
 // De tijd per training (AppSettings.sessionCap, engine/sessionCap.ts, I-247): alleen 30, 45, 60, 75 of 90 blijft over,
 // de rest wordt weggelaten en geteld (dan geen grens, het advies). Een oud bestand zonder dit veld importeert zoals het
 // was. Het schemanummer blijft staan (optioneel en additief).
+// Doel zonder datum (I-427, docs/beslissingen/2026-12-14-wens-zonder-datum-stuurt-niets.md): alleen 'wait' of 'steer'
+// blijft; zonder veld geldt het advies (wait). Een oud bestand importeert zoals het was, het schemanummer blijft staan.
+export function migrateGoalWithoutDate(raw: unknown): { value?: 'wait' | 'steer'; skipped: number } {
+  if (raw === undefined) return { skipped: 0 };
+  return raw === 'wait' || raw === 'steer' ? { value: raw, skipped: 0 } : { skipped: 1 };
+}
+
 export function migrateSessionCap(raw: unknown): { value?: SessionCap; skipped: number } {
   const value = parseSessionCap(raw);
   return value ? { value, skipped: 0 } : { skipped: 1 };

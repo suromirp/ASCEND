@@ -112,7 +112,7 @@ export function useSettingsFacts(): { facts: SettingsFacts; reload: () => void }
       trekGoal: hasTrekGoal(trainingGoals, ladder, today),
       mountain: !!descentClockContext('advies', trainingGoals, ladder, settings.leavePeriods, today),
       // Alleen waar de planning bergtochten zet (I-244): bij een loopdoel blijft de lange duurloop, de keuze doet dan niets.
-      longSundayVisible: plansHikes(trainingGoals, ladder) && (!mainIsTrek || settings.longSundaySession === 'run'),
+      longSundayVisible: plansHikes(trainingGoals, ladder, settings) && (!mainIsTrek || settings.longSundaySession === 'run'),
       calmStartOpen: calmStartOpen(settings.calmStart, today),
       noGoal: listedGoals(trainingGoals, ladder, today).length === 0 && !!program && plannedSessions.length > 0,
       notice: loaded.notice,

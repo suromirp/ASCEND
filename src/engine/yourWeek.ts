@@ -24,7 +24,7 @@ import { strengthTrainingOn } from './strengthTraining';
 import { belowGuidelineLine } from './weekBudgetText';
 
 export interface YourWeekInputs {
-  settings: { direction?: unknown; directionStart?: unknown; weekBudget?: unknown; heartRate?: HeartRateSettings; strengthTraining?: unknown };
+  settings: { direction?: unknown; goalWithoutDate?: unknown; directionStart?: unknown; weekBudget?: unknown; heartRate?: HeartRateSettings; strengthTraining?: unknown };
   // De doelen zoals de Ascend-tab ze toont.
   goals: readonly Pick<TrainingGoal, 'id' | 'status' | 'kind' | 'targetDate'>[];
   // Het herstel na een afgesloten doel (engine/goalClosingState.ts#closingRecoveries, uit alle doelen): dan geen

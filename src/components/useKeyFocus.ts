@@ -9,6 +9,6 @@ import { todayISO } from '../utils/dates';
 export function useKeyFocus(): KeyFocus {
   const { trainingGoals, goalMilestones, settings } = useAppData();
   const today = todayISO();
-  const { direction } = settings;
-  return useMemo(() => keyFocusOf(trainingGoals, goalMilestones, today, { direction }), [trainingGoals, goalMilestones, today, direction]);
+  const { direction, goalWithoutDate } = settings;
+  return useMemo(() => keyFocusOf(trainingGoals, goalMilestones, today, { direction, goalWithoutDate }), [trainingGoals, goalMilestones, today, direction, goalWithoutDate]);
 }

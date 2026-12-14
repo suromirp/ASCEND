@@ -21,6 +21,7 @@ import { packLadder, type LadderWeek } from './packLadder';
 import { TENT_PACK_KG } from './gr5Profile';
 import { goalTiming } from './goalRoute';
 import { mainGoal } from './mainGoal';
+import { steeringGoals } from './wishGoal';
 import { goalEndDay, readGoalClosing } from './goalClosingState';
 
 export const PHASE_BASIS = 'phase_1';
@@ -101,7 +102,7 @@ export function programAnchorDate(goals: TrainingGoal[], milestones: GoalMilesto
 // closing the choice of Daarna decides (closingEndDay): Niets plannen and Nieuw doel end the plan after the recovery,
 // Fit blijven runs on in waves. Only an old closing with Niet nu (fase 1) keeps the goal day, as it was.
 // `chosen`: the settings of your direction; a direction chosen after the closing lets the plan run on.
-export function planEndDay(goals: TrainingGoal[], milestones: GoalMilestone[], today: string, after: 'stop' | 'maintain' = 'stop', chosen?: { directionStart?: unknown }): string | undefined {
+export function planEndDay(goals: TrainingGoal[], milestones: GoalMilestone[], today: string, after: 'stop' | 'maintain' = 'stop', chosen?: { directionStart?: unknown; goalWithoutDate?: unknown }): string | undefined {
   return planLayoutDay(goals, milestones, today, after) ?? closingEndDay(goals, chosen);
 }
 
@@ -127,8 +128,9 @@ export function planLayoutDay(goals: TrainingGoal[], milestones: GoalMilestone[]
 // after it was over) the day after the closing. Only while no other goal is active or paused, and not once you chose a
 // direction after the closing (its start on or after the closing day). Fit blijven (`direction`), a next goal
 // (`onward`) and Niet nu (`later`): no end here.
-export function closingEndDay(goals: readonly TrainingGoal[], chosen?: { directionStart?: unknown }): string | undefined {
-  if (goals.some((g) => g.status === 'active' || g.status === 'paused')) return undefined;
+export function closingEndDay(goals: readonly TrainingGoal[], chosen?: { directionStart?: unknown; goalWithoutDate?: unknown }): string | undefined {
+  // Een wens (doel zonder datum) houdt het plan na een afsluiting niet open (engine/wishGoal.ts).
+  if (steeringGoals(goals, chosen).some((g) => g.status === 'active' || g.status === 'paused')) return undefined;
   const latest = goals
     .map((g) => ({ g, c: g.status === 'completed' ? readGoalClosing(g.closing) : undefined }))
     .filter((x): x is { g: TrainingGoal; c: NonNullable<ReturnType<typeof readGoalClosing>> } => !!x.c)

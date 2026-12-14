@@ -10,6 +10,7 @@ import { goalKindOf } from './goalLabels';
 import { readGoalClosing } from './goalClosingState';
 import { MOUNTAIN_KINDS } from './mountainMuscles';
 import type { StrengthAim } from './strengthSettings';
+import { steeringGoals } from './wishGoal';
 
 export const MOUNTAIN_CLOSED_LINE = 'Je bergdoel is afgesloten. Past je Krachtblok nog?';
 // Hoe lang na het afsluiten de regel blijft staan.
@@ -22,9 +23,9 @@ const isMountain = (g: TrainingGoal) => {
 
 // De regel, of niets. Alleen bij Sterk voor de berg, als er geen ander bergdoel meer loopt en het laatste bergdoel
 // minder dan 28 dagen geleden is afgesloten (een doel dat je teruggezet hebt, is weer actief en telt niet).
-export function mountainClosedLine(args: { aim: StrengthAim; goals: readonly TrainingGoal[]; today: string }): string | undefined {
+export function mountainClosedLine(args: { aim: StrengthAim; goals: readonly TrainingGoal[]; today: string; goalWithoutDate?: unknown }): string | undefined {
   if (args.aim !== 'lopen_bergen') return undefined;
-  if (args.goals.some((g) => (g.status === 'active' || g.status === 'paused') && isMountain(g))) return undefined;
+  if (steeringGoals(args.goals, args).some((g) => (g.status === 'active' || g.status === 'paused') && isMountain(g))) return undefined;
   const since = addDays(args.today, -MOUNTAIN_CLOSED_DAYS);
   const recent = args.goals.some((g) => {
     if (g.status !== 'completed' || !isMountain(g)) return false;

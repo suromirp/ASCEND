@@ -323,6 +323,9 @@ export interface AppSettings {
   // 'maintain' plans maintenance weeks once the trip is over. During the trip
   // itself nothing is planned either way. Optional and additive.
   afterMainGoal?: 'stop' | 'maintain';
+  // Een doel zonder datum (een wens, engine/wishGoal.ts): 'wait' (absent = wait) laat hem de planning niet sturen,
+  // 'steer' is het oude gedrag. Optional and additive; read defensively (storage/migrationsPlanning.ts#migrateGoalWithoutDate).
+  goalWithoutDate?: 'wait' | 'steer';
   // Kennisbank: what you marked as read and this week's lesson
   // (engine/weeklyLesson.ts). Optional and additive; travels in an export.
   knowledge?: { read?: string[]; week?: { weekStart: string; topicId: string } };
