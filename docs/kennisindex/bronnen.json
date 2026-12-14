@@ -6513,6 +6513,14 @@
    ],
    "kern": "Bij het ontdubbelen (scheduleFit) gaat een training eerst naar een andere vrije dag zonder regelbreuk, pas daarna naar de rustdag; terugtrekken zet een gewone training nooit op de rustdag; een te volle dag wordt met de hele week beoordeeld.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-14-rollend-plan-ruimt-op-in-voorstel.md": {
+   "onderwerpen": [
+    "planning",
+    "doelen"
+   ],
+   "kern": "Zonder einddag rolt het plan; rijen van het systeem voorbij het einde (van een gearchiveerd doel) gaan eraf, alleen in een voorstel en bij zijn Akkoord, nooit in de sync op zich. Tot en met de laatste wedstrijd met een blok blijft alles; van jou, tests, logs en periodes blijven altijd (I-449, engine/rollingEnd.ts).",
+   "stand": "geldt"
   }
  }
 }
