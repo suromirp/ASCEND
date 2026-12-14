@@ -16,87 +16,83 @@ Gelezen: `CLAUDE.md`, de kennisindex, de werkbriefjes Forge en planning, *Forge 
 
 Het ongemakkelijke deel eerst.
 
-- De instelling weer aanzetten lost I-429 maar voor een deel op. Het lek zit niet in Uit maar in wat een vinkje betekent: afvinken zegt "gedaan zoals het er staat", met het gevraagde aantal en het doel over. Ook met het advies aan vraagt Forge bij een gewone set alleen iets als je zelf eerst het aantal verlaagt. Wie afvinkt zonder het aantal aan te passen, zegt in beide standen dat hij het haalde. Uit haalt daarbovenop de vraag weg bij precies de sets waar het antwoord het meest telt. [Zeker]
+- Bij I-429 zat de eerste versie van dit ontwerp ernaast, en een eerdere analyse van de logs ook: een doel dat blijft staan is geen ontbrekend antwoord. De eigenaar kijkt elke set naar het bolletje. Het echte gat is dat Forge een gelaten doel bij een set die anders ging niet als antwoord telt, en daardoor van een te zware training het minst leert. Hoeveel over op Uit haalt de ene tik weg die dat antwoord vastzette. [Zeker]
 - De opbouw van 12 december begrenst de stap per spier, niet per training. Daardoor kan een training tijdens Rustig opbouwen in één week van 7 naar 14 sets gaan, en van 9 naar 16. Het besluit zegt "hooguit 20 procent of 1 set"; dat klopt per spier en klopt niet voor wat je in de sportschool voelt. [Zeker], doorgerekend in 2.1.
 - Het niveau (Beginner, Gevorderd, Ervaren) lezen lost de klacht van I-430 niet op. Het raakt alleen Beginner. Wat de klacht oplost is je eigen historie per training lezen. [Zeker] voor de code, [Waarschijnlijk] voor het gevolg.
 - Een tweede beenmoment is voor de eigenaar eerst een vangnet en pas daarna extra volume. Een beendag die de helft van de weken uitvalt geeft de benen gemiddeld eens per twee weken een prikkel, en dat is in het enige onderzoek dat het toetste te weinig om kracht vast te houden. De eerste winst is een beenmoment in elke week, niet meer sets op de dag die uitvalt. [Waarschijnlijk]
-- De rode draad door de drie punten: Forge belooft of telt op drie plekken iets wat niet gebeurd is. Een vinkje telt als een gehaalde set. Een blok telt als het volume dat je gaat doen. Een nadruk telt als sets die de week niet kan plannen. Het ontwerp doet op alle drie hetzelfde: zeggen wat er gemeten is, rekenen vanaf wat er gedaan is, en weigeren wat niet past.
+- De rode draad door de drie punten: Forge belooft of telt op drie plekken iets wat niet gebeurd is. Een antwoord dat je gaf telt niet als antwoord. Een blok telt als het volume dat je gaat doen. Een nadruk telt als sets die de week niet kan plannen. Het ontwerp doet op alle drie hetzelfde: zeggen wat er meetelt, rekenen vanaf wat er gedaan is, en weigeren wat niet past.
 
 ## 1. I-429: Hoeveel over na een set op Uit
 
+Herzien op 14 december na een correctie van de eigenaar, doorgegeven door de coördinator. De eerste versie van dit hoofdstuk ging ervan uit dat een set met het merkje `rirAssumed` een set is waar geen RIR is gekozen. Dat is onjuist. De eigenaar kijkt na elke set naar het bolletje en tikt alleen als het anders was dan het doel. Een gelaten doel is dus een antwoord. De eerdere leesregel (een te korte set met de helft van het doel lezen) is daarom geschrapt: hij zou een eerlijke meting wantrouwen. De alinea onder Valkuilen op de tak `claude/forge-rir-bolletje` (aefd573) zegt hetzelfde en is hier verwerkt; die tak hoeft niet apart naar main als stap 2 hieronder zijn alinea meeneemt.
+
 ### 1.1 Wat de eigenaar ervaart en wat de code doet
 
-De eigenaar zette Hoeveel over na een set op Uit en wist niet wat dat kostte. Hij merkte later dat Forge te zwaar schat.
+De eigenaar zette de losse vraag Hoeveel over uit omdat hij het bolletje naast de set al gebruikt. Niemand zei wat dat kost. Forge schat daarna te zwaar en leert er niet van.
 
 Wat de code doet, alles [Zeker]:
 
-- De instelling staat in `src/engine/settingsDefs/forge.ts` (`rirSnel`) met drie keuzes: Als het anders ging (het advies), Vaker vragen en Uit. Bij Uit staat alleen "Afvinken geeft altijd het doel". De uitleg (`settingsDefs/uitleg/forge.ts`, `forge-rir-snel`) noemt geen kosten.
-- Afvinken vult wat leeg is met wat Forge vroeg: `forgeWorkout.ts#fillTicked` zet de herhalingen op het gevraagde aantal en de RIR op het doel, met het merkje `rirAssumed`.
-- Met Uit komt de vraag nooit: `ForgeWorkout.tsx` roept `forgeReckon.ts#asksReserve` alleen aan als `quickRir` aan staat. Met het advies vraagt `asksReserve` bij een zware set (doel 0 of 1 over, tot falen), de meetset, minder herhalingen dan gevraagd, 2 of meer boven de bovenkant, de eerste set op een zwaarder gewicht en de eerste drie trainingen van een oefening.
-- Hoe een afgevinkte set zonder eigen RIR daarna telt (`assumedSets.ts`, `strengthModel.ts#sessionValue`):
-  - Haalde je het gevraagde aantal en vinkte je af, dan is de set "bevestigd" en houdt hij je geschatte kracht vast.
-  - Haalde je minder maar paste je het aantal niet aan, dan staat in het log dat je het haalde. De set is bevestigd. Forge kan dit niet zien, in geen enkele stand.
-  - Paste je het aantal omlaag aan, dan is de set niet bevestigd en telt hij "zoals altijd": met het doel als RIR. Zes herhalingen waar acht gevraagd waren met doel 2 over rekent als zes met 2 over. Was het in werkelijkheid 0 over, dan schat Forge je kracht ongeveer 5 procent te hoog (rekensom op de formule uit het RIR-verslag, [Gok] voor het getal).
-- Wat verder stilvalt zonder eigen RIR: het leren van vermoeidheid per set (`learnFatigue` slaat `rirAssumed` over, dus 3 procent standaard), klaar voor je doel, en de maat Voorspelling in Hoe goed kent Forge je (`forgeCalibration.ts` telt alleen sets met eigen RIR). Het blok zegt dan "Voorspelling: nog te weinig gegevens" en de regel die "te zwaar voorgeschreven" zou melden (`biasLine`) komt nooit. Het blok dat de fout had moeten tonen is door dezelfde instelling blind.
-- De stap zwaarder komt bij aangenomen sets nog wel, langs de strengere weg (alle werksets op de bovenkant, of de topset twee keer). Omhoog blijft dus werken; omlaag is wat ontbreekt.
-
-Samengevat: met Uit kan Forge alleen nog omlaag als je zelf een aantal verlaagt, en zelfs dan rekent het te gunstig.
+- Bij afvinken vult Forge het doel in het bolletje (`forgeWorkout.ts#fillTicked`: `rir: row.target.rir, rirAssumed: true`). Tik je op het bolletje en kies je zelf, dan gaat `rirAssumed` eraf. Het log kan een bewust gelaten doel niet onderscheiden van een set waar niemand naar keek: beide staan er als `rirAssumed`.
+- Een gelaten doel telt als bevestigd wanneer de set ging zoals gevraagd (`assumedSets.ts#confirmedAssumed`: minstens de gevraagde herhalingen, niet lichter dan gevraagd, de volgende set niet 2 of meer tekort). Dat gaat goed.
+- Een set onder de gevraagde herhalingen met een gelaten doel is niet bevestigd. Hij telt wel in de geschatte kracht, met het doel als RIR, en dat is voor wie keek ook juist. Maar hij telt niet in het leren van vermoeidheid (`learnFatigue`, `learnAfterHard`, `learnCross`), niet in klaar voor je doel en niet in de maat Voorspelling van Hoe goed kent Forge je (`forgeCalibration.ts` telt alleen sets zonder `rirAssumed`).
+- Het gevolg: een training waarin bijna elke set tekortkomt op precies de juiste RIR is het duidelijkste teken dat het voorschrift te zwaar was, en juist die training leert Forge het minst. De regel die "te zwaar voorgeschreven" zou melden (`biasLine`) krijgt die sets nooit te zien.
+- De instelling (`settingsDefs/forge.ts`, `rirSnel`) haalt op Uit alleen de losse vraag weg, niet het bolletje. Met Als het anders ging vraagt `forgeReckon.ts#asksReserve` na een set met minder herhalingen dan gevraagd, met het doel gedempt voorgekozen; het antwoord telt als eigen RIR. Die ene tik was dus de enige weg waarlangs een gelaten doel bij een te korte set als antwoord telde. Dat is wat Uit kost, en het staat nergens: bij Uit staat alleen "Afvinken geeft altijd het doel".
+- Zonder de vraag valt ook de eigen RIR weg bij een zware set (doel 0 of 1 over, tot falen), de meetset, de eerste set op een zwaarder gewicht en de eerste drie trainingen van een oefening, tenzij je daar zelf het bolletje aantikt.
 
 ### 1.2 Wat onderzoek en besluiten zeggen
 
-- Alle onderzochte krachtapps laten de inspanning optioneel; niemand dwingt een RIR af (*RIR en RPE in krachtapps*, hoofdstuk 1). [Zeker]
-- Mensen schatten hun RIR op ongeveer één herhaling na, het best dicht bij falen, bij zware lasten en weinig herhalingen (Halperin 2022, Refalo 2023, Russo 2025, zelfde rapport hoofdstuk 2). De vraag is dus het meest waard waar het advies hem nu stelt: bij zware sets en bij afwijkingen. [Waarschijnlijk]
-- "Afvinken telt als het doel" is in dat rapport veilig genoemd met de twijfelvraag erbij (regel 2: "behalve bij twijfel"). De stand Uit haalt regel 2 weg. Die combinatie is nooit beoordeeld. [Zeker] dat het gat bestaat.
-- Het rapport zegt dat rekenen met het doel gemiddeld voorzichtig is, omdat mensen meestal iets meer over hebben dan ze zeggen. Dat gaat over sets die gingen zoals gevraagd. Over een set met minder herhalingen dan gevraagd zegt geen bron iets. [Zeker] dat het gat bestaat.
-- Besluit `2026-11-08-forge-afvinken-doel`: "Een aangenomen set die niet bevestigd is, telt zoals hij altijd telde", met als reden dat een mindere dag de kracht omlaag moet blijven trekken. Dat doet hij ook, maar te weinig: hij telt met een reserve die er waarschijnlijk niet was.
-- Besluit `2026-11-09-hoe-goed-kent-forge-je`: het blok is alleen tekst en verandert nooit een plan of log. Dat blijft.
+- Alle onderzochte krachtapps laten de inspanning optioneel (*RIR en RPE in krachtapps*, hoofdstuk 1). [Zeker]
+- Mensen schatten hun RIR op ongeveer één herhaling na, het best dicht bij falen en bij zware lasten (Halperin 2022, Refalo 2023, Russo 2025, zelfde rapport hoofdstuk 2). Een RIR van iemand die elke set kijkt is dus bruikbaar. [Waarschijnlijk]
+- Het rapport sluit aangenomen sets uit van het leren van vermoeidheid omdat "de herhalingen daar het eigen voorspelde verloop van Forge zijn; meetellen leert de gok terug" (regel 6). Die reden geldt voor een set die ging zoals gevraagd. Hij geldt niet voor een set waarin je zelf het aantal veranderde: daar zijn de herhalingen van jou, niet van Forge. Het rapport maakt dat onderscheid niet. [Zeker] dat het gat bestaat.
+- Besluit `2026-11-08-forge-afvinken-doel`: vermoeidheid leren en klaar voor je doel slaan aangenomen sets over. Besluit `2026-11-09-hoe-goed-kent-forge-je`: "een afgevinkte set zonder eigen RIR zegt niets". Beide gaan uit van de lezing die de eigenaar nu heeft weerlegd.
+- Het werkbriefje Forge op de tak `claude/forge-rir-bolletje`: lees `rirAssumed` nooit als "de gebruiker vult geen RIR in", en zeg dat ook niet tegen de eigenaar.
 
 ### 1.3 Het ontwerp
 
-Wat verandert:
+Deel a, het bolletje telt als antwoord:
 
-1. De keuze Uit zegt wat hij kost. In `rirSnel`: label blijft Uit, de zin wordt "Forge vraagt nooit. Elke afgevinkte set telt als gehaald, met het doel over." Is Uit gekozen, dan staat in het keuzeblad en in het blad Zo lees je dit in Forge één regel in amber (amber is let op): "Forge meet dan niet of zijn gewichten kloppen. Een mindere dag ziet Forge alleen als je zelf het aantal verlaagt."
-2. De uitleg krijgt twee punten. "Wat een vinkje zegt": "Gedaan zoals het er staat. Haalde je minder, verlaag dan eerst het aantal." En "Wat Uit kost": "Forge leert niet hoe snel je moe wordt, meet zijn voorspelling niet, en rekent een zware set alsof hij ging zoals gevraagd."
-3. Hoe goed kent Forge je krijgt een vierde regel, bovenaan: wat er gemeten is. Voorbeelden met nagemaakte getallen:
-   - "Gemeten: 9 van de 48 sets met wat je zelf over had."
-   - Met Uit: "Gemeten: geen set. Hoeveel over staat uit; elke set telt als het doel." Met de tekstknop "Weer vragen". Die zet de instelling op het advies, met de melding "Forge vraagt weer als een set anders ging." en Terugzetten.
-   - Als het speelt: "6 sets met minder herhalingen dan gevraagd telden met het doel over."
-   - Staan Hoeveel over en de IJkset allebei uit: "Forge meet nu niets zelf." in amber.
-   In het blad Per oefening per oefening: "3 gemeten, 9 aangenomen".
-4. Een leesregel voor de te korte set. Een werkset zonder eigen RIR met minder herhalingen dan gevraagd telt niet meer met het hele doel over, maar met de helft, naar beneden afgerond (doel 2 wordt 1, doel 3 wordt 1, doel 1 wordt 0). Dat is het spiegelbeeld van regel 4 van het bestaande besluit, waar extra herhalingen ook half tellen. Het is een regel bij het lezen en geldt dus ook voor oude logs; een log wordt niet herschreven. [Gok] voor de helft; zie 1.4 en stap 1 in 1.5.
+1. Een set die je zelf aanraakte en waar je het doel liet staan, telt als jouw antwoord. Aangeraakt is in het log te lezen zonder nieuw veld: de herhalingen wijken af van wat Forge vroeg (`repsAsked`), of het gewicht van wat Forge zette (`forgeKg`, anders `weightKgAsked`). Wie het aantal aanpaste, stond bij die rij; het bolletje ernaast is dan gezien. Zo'n set telt voortaan in het leren van vermoeidheid, in klaar voor je doel en in de Voorspelling, met het doel als RIR. Het is een regel bij het lezen, ook voor logs sinds 9 november (oudere hebben `repsAsked` niet en blijven buiten beeld, nooit geraden).
+2. Dat geldt alleen voor wie het bolletje gebruikt. Forge weet dat niet vanzelf, en gokken over een persoon is precies de fout die hier gemaakt is. Daarom één keer een vraag, zodra je in vier weken minstens vijf keer zelf een bolletje wijzigde ([Gok] voor de vijf): "Kijk je na elke set naar het bolletje? Dan telt een doel dat je laat staan als jouw antwoord." Met Ja, dat doe ik en Niet nu.
+3. Het antwoord is een instelling in Forge, Rekenmodel, onder Afvinken telt als het doel. Titel: Gelaten doel telt als antwoord. Zin: "Liet je bij een set die anders ging het doel staan, dan rekent Forge dat als wat je over had." Aan of Uit; Uit is het gedrag van nu en blijft de standaard tot je Ja zegt. Dit is één instelling erbij, tegen de wens van I-411 in; ik zie geen eerlijke manier zonder.
+4. Met de instelling aan hoeft de losse vraag na een te korte set niet meer te komen: je hebt al geantwoord. Bij een zware set en de meetset blijft hij.
+5. Een set die ging zoals gevraagd verandert niet: die is bevestigd en houdt je kracht vast.
+
+Deel b, wat Uit kost:
+
+6. De zin bij Uit wordt: "Forge vraagt nooit. Een doel dat je laat staan telt dan niet als jouw antwoord als een set anders ging." Is Uit gekozen en staat Gelaten doel telt als antwoord uit, dan in amber: "Forge leert dan niets van een training die te zwaar was."
+7. De uitleg krijgt het punt "Het bolletje": "Het bolletje naast de set is je antwoord. De losse vraag komt alleen als een set anders ging en zet dat antwoord vast met één tik."
+8. Hoe goed kent Forge je krijgt bovenaan de regel wat er telt. Voorbeelden met nagemaakte getallen:
+   - "Telt mee: 9 van de 48 sets. 14 sets gingen anders en tellen niet, omdat het doel bleef staan."
+   - Daaronder, zolang de instelling uit staat, de tekstknop "Laten meetellen" met dezelfde vraag als in punt 2.
+   - Met de instelling aan: "Telt mee: 23 van de 48 sets, ook waar je het doel liet staan."
+   - Het blok zegt nooit dat je iets niet invulde.
+9. Het werkbriefje Forge krijgt de alinea van de tak `claude/forge-rir-bolletje`, aangevuld met de nieuwe regel.
 
 Wat blijft:
 
-- Het advies blijft Als het anders ging. De vraag blijft één tik en blijft over te slaan.
-- Uit blijft bestaan. Zie de afweging hieronder.
-- Het blok blijft tekst. De knop Weer vragen verandert een instelling, geen plan en geen log.
-- Geen nieuwe instelling. De leesregel valt onder de bestaande instelling Afvinken telt als het doel (aan is het advies; uit is het gedrag van voor 8 november). De eigenaar vroeg in I-411 om minder instellingen, niet meer.
-
-Mag Uit blijven bestaan? Afweging:
-
-- Ervoor: geen enkele app dwingt de vraag af, en de regel in `CLAUDE.md` is dat elke keuze instelbaar is. Wie Forge alleen als logboek gebruikt, wil geen vraag.
-- Ertegen: de vraag is al over te slaan, dus Uit bespaart weinig en verbergt veel. En de eigenaar koos het zonder de kosten te kennen.
-- Wat de doorslag geeft: Uit weghalen dicht het echte lek niet. Wie afvinkt zonder het aantal aan te passen, krijgt ook met het advies geen vraag. Weghalen zou voelen als een oplossing en is het niet. De kosten zichtbaar maken, de te korte set eerlijker lezen en tonen wat er gemeten is, werkt in elke stand.
-
-Mijn advies: Uit blijft, met de kosten erbij. Of hij later toch weg mag, hoort bij de opruiming van I-411 en is een keuze van de eigenaar (hoofdstuk 5).
+- Het advies voor de losse vraag blijft Als het anders ging. Uit blijft bestaan: met de instelling van punt 3 aan kost Uit nog maar weinig, en de eigenaar had een goede reden om hem uit te zetten.
+- Het blok blijft tekst en verandert geen plan en geen log.
+- De regels voor bevestigd, de stap zwaarder en Forge zet zwaarder zelf blijven zoals ze zijn.
 
 ### 1.4 Risico's en wat nooit mag
 
-- Historie is append-only. De leesregel verandert geen log. Het blok telt uit velden die er al staan (`rirAssumed`, `repsAsked`); een oud log zonder `repsAsked` leest tegen de onderkant van het bereik, zoals nu, en wordt nooit geraden.
-- De leesregel verlaagt de geschatte kracht bij oefeningen met te korte aangenomen sets. Het voorschrift van de volgende training kan dus lichter worden. Dat is geen wijziging van de planning (zelfde lijn als het besluit van 8 november), maar het mag niet onopgemerkt gaan: één keer een melding op de Forge-pagina, "Forge rekent sets waarin je minder haalde dan gevraagd voortaan voorzichtiger. Je gewichten kunnen iets zakken." met Begrepen.
-- De helft kan te streng zijn voor wie volgens het boekje stopt op 2 over met minder herhalingen. Daarom eerst meten (stap 1) en de drempel als benoemde constante naast de andere in `assumedSets.ts`.
-- Regel 3 van het bestaande besluit (de set ervoor verliest bevestigd als de volgende 2 of meer tekortkomt) blijft; samen met de nieuwe regel mag één slechte set niet dubbel tellen. Test dat de kracht van een training nooit onder de laagste meting van die training zakt.
-- De stille toets "raak" (`prescriptionCheck.ts`) is gesleuteld op de modelinstellingen (`checkModelKey`); de nieuwe regel hoort in die sleutel, anders vergelijkt hij oud met nieuw.
-- Nooit: een instelling van de eigenaar stil omzetten. Weer vragen is zijn tik.
+- Historie is append-only. Er komt geen veld bij en geen log wordt herschreven; alles is lezen.
+- Iemand die het aantal verlaagt na een set tot falen en nooit naar het bolletje kijkt, zou met de regel aan te gunstig tellen en dat ook nog terugleren. Daarom staat de regel standaard uit en gaat hij alleen aan na een eigen Ja.
+- Het leren krijgt er sets bij uit trainingen die te zwaar waren. De geleerde vermoeidheid kan daardoor stijgen en het voorschrift lichter worden, ook op grond van oude logs. Dat is de bedoeling, maar niet stil: na het Ja één melding, "Forge leert nu ook van sets waar je het doel liet staan. Je gewichten kunnen iets zakken." met Begrepen.
+- De stille toets "raak" (`prescriptionCheck.ts`) is gesleuteld op de modelinstellingen (`checkModelKey`); de nieuwe instelling hoort in die sleutel.
+- Een afwijkend gewicht door Lichter of Forge zet zwaarder zelf is geen aanraking van jou: daar zette Forge het gewicht (`forgeKg`). Alleen een verschil met wat Forge als laatste zette telt.
+- Nooit: de instelling stil aanzetten op grond van de telling, en nooit tegen de eigenaar zeggen dat hij geen RIR invult.
 
 ### 1.5 Bouwstappen
 
-1. Meten, niets bouwen (Scout, skill `naspelen`, alleen in de scratchpad). Tel in de back-up: werksets met eigen RIR, bevestigd, en te kort zonder eigen RIR; en reken "raak" na met de te korte set op het doel, op de helft en op 0. Alleen de conclusie komt in de repo, geen getallen.
-2. De teksten: `settingsDefs/forge.ts` (`rirSnel`), `settingsDefs/uitleg/forge.ts`, de amber regel in `ForgeGroup.tsx` en `ForgeReadSheet.tsx`. Tests: `settingsSummary.test.ts`, `settingsLayout.test.ts`, `forgeLeesInstellingen.test.ts`. Poort: de controles en één screenshot.
-3. Het blok: `engine/forgeCalibration.ts` (telling `measured`, de regels, de stand van Hoeveel over en IJkset als invoer zodat de functie puur blijft) en `components/forge/ForgeKnowsYou.tsx`. Tests in `forgeCalibration.test.ts`, een rendertest voor de knop met tijdsgrens en zichtbare uitkomst. Poort: Lookout.
-4. De leesregel, na stap 1: `engine/assumedSets.ts` (constante en functie), `engine/strengthModel.ts` (`sessionValue` en de weg van een niet bevestigde set), `prescriptionCheck.ts` (`checkModelKey`), de eenmalige melding. Tests: `assumedSets.test.ts`, `forgeTopSet.test.ts`, een test dat een log niet verandert, en de dubbeltelling uit 1.4. Poort: Warden en Lookout.
+1. Meten, niets bouwen (Scout, skill `naspelen`, alleen in de scratchpad): hoeveel sets van de laatste weken zijn aangeraakt met een gelaten doel, en wat doet de regel met de geleerde vermoeidheid en met "raak". Alleen de conclusie komt in de repo.
+2. De teksten: `settingsDefs/forge.ts` (`rirSnel`), `settingsDefs/uitleg/forge.ts`, de amber regel in `ForgeGroup.tsx` en `ForgeReadSheet.tsx`, en de alinea in `docs/werkbriefjes/forge.md`. Tests: `settingsSummary.test.ts`, `settingsLayout.test.ts`, `forgeLeesInstellingen.test.ts`. Poort: de controles en één screenshot.
+3. De leesregel en de instelling: `engine/assumedSets.ts` (aangeraakt en gezien), `engine/strengthModel.ts` (`setPairs` en de andere leerfuncties), `strengthReadiness.ts`, `forgeCalibration.ts`, `strengthSettings.ts`, `settingsDefs/forge.ts`, `settingsSummary.ts`, `settingsDiff.ts`, `ForgeGroup.tsx`, `prescriptionCheck.ts` (`checkModelKey`), `forgeReckon.ts#asksReserve` voor punt 4. Tests: een te korte set met gelaten doel telt met de instelling aan en niet met uit; een set die Forge lichter zette telt niet als aangeraakt; een log blijft gelijk. Poort: Warden en Lookout.
+4. Het blok en de eenmalige vraag: `forgeCalibration.ts` (de telling en de regels) en `ForgeKnowsYou.tsx`. Poort: Lookout.
 
-Stap 2 kan vandaag. Stap 3 en 1 kunnen naast elkaar. Stap 4 wacht op 1.
+Stap 2 kan vandaag. Stap 1 naast stap 2. Stap 3 en 4 na stap 1.
+
+Wat de eigenaar vandaag zelf kan, zonder bouw: Hoeveel over terug op Als het anders ging. Na een te korte set staat het doel dan voorgekozen en zet één tik het vast als zijn antwoord.
 
 ### 1.6 Wat de eigenaar beslist
 
@@ -259,10 +255,10 @@ Staat in hoofdstuk 5, keuzes 5 en 6.
 
 De volgorde, met de reden:
 
-1. I-429 stap 2, de teksten. Klein en het haalt de boosheid bij de bron weg: de kosten staan er.
+1. I-429 stap 2, de teksten en de alinea in het werkbriefje. Klein en het haalt de boosheid bij de bron weg: de kosten staan er.
 2. I-426 stap 1 en 2, de eerlijke weigering en de regel. Klein, en mag naast 1 lopen: andere bestanden.
-3. I-429 stap 3, het blok. Tegelijk I-429 stap 1, het meten.
-4. I-429 stap 4, de leesregel.
+3. I-429 stap 1, het meten, naast stap 1 en 2 hierboven.
+4. I-429 stap 3 en 4, de leesregel met de instelling en daarna het blok.
 5. I-430 stap 1, de grens per training.
 6. I-426 stap 3, de opzet en de instelling.
 7. I-430 stap 2 en I-426 stap 4, de voorstellen in een lopend blok. Achter elkaar door één bouwer: ze tonen op dezelfde plekken, en er mag in één week nooit meer dan één voorstel op een blok staan. Volgorde bij samenloop: eerst aansluiten op wat je doet, een week later pas het tweede beenmoment.
@@ -270,26 +266,26 @@ De volgorde, met de reden:
 
 Bestanden die twee bouwers in conflict brengen:
 
-- `src/engine/settingsDefs/forge.ts`, `settingsDefs/uitleg/forge.ts`, `engine/strengthSettings.ts`, `engine/settingsSummary.ts`, `engine/settingsDiff.ts` en `components/settings/groups/ForgeGroup.tsx`: alle drie de punten. Nooit twee bouwers tegelijk aan een stap met een instelling of uitlegtekst (1, 5, 6).
+- `src/engine/settingsDefs/forge.ts`, `settingsDefs/uitleg/forge.ts`, `engine/strengthSettings.ts`, `engine/settingsSummary.ts`, `engine/settingsDiff.ts` en `components/settings/groups/ForgeGroup.tsx`: alle drie de punten. Nooit twee bouwers tegelijk aan een stap met een instelling of uitlegtekst (1, 4, 5, 6).
 - `engine/weekFromRules.ts`, `focusPlan.ts`, `forgeSlim.ts`, `krachtblokDraft.ts`, `krachtblokWizard.ts`, `components/krachtblok/` en `setsInvarianten.test.ts` met zijn basisbestand: I-430 en I-426. Stap 5 en 6 nooit naast elkaar; stap 2 raakt `focusPlan.ts` en de invariantentest en moet af zijn voor 5 begint.
-- `components/forge/ForgeWorkout.tsx` en `ForgeIntro.tsx`: de melding van I-429 stap 4, de opbouwregel van I-430 en de voorstellen. Na elkaar.
-- `engine/strengthModel.ts`, `assumedSets.ts` en `forgeCalibration.ts`: alleen I-429. Vrij naast I-426 stap 1 en 2.
+- `components/forge/ForgeWorkout.tsx` en `ForgeIntro.tsx`: de melding van I-429 stap 3, de opbouwregel van I-430 en de voorstellen. Na elkaar.
+- `engine/strengthModel.ts`, `assumedSets.ts`, `strengthReadiness.ts`, `forgeReckon.ts` en `forgeCalibration.ts`: alleen I-429. `docs/werkbriefjes/forge.md`: I-429 stap 2 en de tak `claude/forge-rir-bolletje`; die tak niet apart naar main. Vrij naast I-426 stap 1 en 2.
 - `docs/app-kaart/` en `docs/kennisindex/`: elke bouwer draait `kaart:vergelijk`; twee takken tegelijk geven hier altijd een samenvoegconflict.
 
-Samenhang met wat al in de backlog staat: I-418 stap 8 (de opbouw kan omlaag) is I-430 stap 2 en hoeft niet nog eens. I-418 stap 5 (bergdoel met twee beenmomenten) is I-426 stap 3. I-418 stap 4 (de sessie in lagen) verandert later welke sets eerst komen; de grens per training telt dan gewoon de kern eerst. I-411 (minder instellingen): dit ontwerp voegt er één toe en geeft twee bestaande een eerlijkere zin.
+Samenhang met wat al in de backlog staat: I-418 stap 8 (de opbouw kan omlaag) is I-430 stap 2 en hoeft niet nog eens. I-418 stap 5 (bergdoel met twee beenmomenten) is I-426 stap 3. I-418 stap 4 (de sessie in lagen) verandert later welke sets eerst komen; de grens per training telt dan gewoon de kern eerst. I-411 (minder instellingen): dit ontwerp voegt er twee toe (Gelaten doel telt als antwoord, Tweede beenmoment naast lopen) en geeft twee bestaande een eerlijkere zin.
 
 ## 5. Wat de eigenaar beslist
 
 Zes keuzes. Het advies staat voorop; erachter wat er gebeurt zonder antwoord.
 
-1. Mag Hoeveel over op Uit blijven bestaan?
-   - Advies: ja, met de kosten erbij en met de regel in Hoe goed kent Forge je. Weghalen dicht het lek niet.
+1. Telt een doel dat je laat staan als jouw antwoord, bij een set die anders ging?
+   - Advies: ja, na één vraag aan jou, als instelling Gelaten doel telt als antwoord. Forge leert dan ook van een training die te zwaar was.
+   - Anders: een bewuste bevestiging per set (een tik op het bolletje, ook als het klopt); eerlijker in het log, een tik meer per set.
+   - Zonder antwoord: alleen de teksten worden gebouwd. De regel raakt hoe Forge rekent en wacht op je ja.
+2. Mag Hoeveel over op Uit blijven bestaan?
+   - Advies: ja, met de kosten erbij. Met keuze 1 op ja kost Uit nog weinig.
    - Anders: Uit weghalen; wie hem aan had krijgt het advies terug met een melding.
    - Zonder antwoord: Uit blijft, met de nieuwe teksten. De vraag komt terug bij I-411.
-2. Hoe telt een set waarin je minder haalde dan gevraagd en niets koos?
-   - Advies: met de helft van het doel over, na de meting op je eigen logs.
-   - Anders: met 0 over (strenger), of zoals nu.
-   - Zonder antwoord: de meting gebeurt, de coördinator beslist daarna met het advies en legt het vast.
 3. Mag de opbouw ook de training begrenzen, op 2 sets of het percentage?
    - Advies: ja. Het duurt dan langer tot het volle blok er staat, vanaf niets in week acht in plaats van week vier.
    - Anders: alleen 1 set per training erbij (nog rustiger), of laten zoals het is.
@@ -309,8 +305,9 @@ Zes keuzes. Het advies staat voorop; erachter wat er gebeurt zonder antwoord.
 
 ## 6. Waar dit afwijkt van bestaand onderzoek en besluiten
 
-- Besluit `2026-11-08-forge-afvinken-doel` zegt dat een niet bevestigde aangenomen set telt zoals altijd. De leesregel in 1.3 verandert dat voor de te korte set. Dat is een voorgestelde, gedeeltelijke vervanging, vastgelegd in `2026-12-14-hoeveel-over-eerlijk.md`.
-- *RIR en RPE in krachtapps* noemt rekenen met het doel gemiddeld voorzichtig. Ik spreek dat niet tegen voor sets die gingen zoals gevraagd; voor de te korte set zegt het rapport niets, en daar kies ik voorzichtiger.
+- Besluit `2026-11-08-forge-afvinken-doel` en *RIR en RPE in krachtapps* (regel 6 en 7) sluiten elke aangenomen set uit van het leren van vermoeidheid en klaar voor je doel. Het ontwerp laat een aangeraakte set met een gelaten doel wel meetellen, na een eigen Ja. De reden van het rapport (de gok terugleren) geldt daar niet, omdat de herhalingen van de gebruiker zijn. Vastgelegd in `2026-12-14-hoeveel-over-eerlijk.md`.
+- Besluit `2026-11-09-hoe-goed-kent-forge-je` zegt dat een afgevinkte set zonder eigen RIR niets zegt. Voor een aangeraakte set met een gelaten doel wijk ik daarvan af, onder dezelfde instelling.
+- De eerste versie van hoofdstuk 1 stelde voor een te korte set met de helft van het doel te lezen. Dat is geschrapt na de correctie van de eigenaar.
 - Besluit `2026-12-12-opbouw-krachtblok` zegt "hooguit het percentage of 1 set per week". Dat blijft per spier waar; de proefrekening laat zien dat het per training niet opgaat. De grens per training vult het aan. "Het doel zakt nooit onder dat van de week ervoor" blijft, met Vastzetten via Akkoord als enige uitzondering. Vastgelegd in `2026-12-14-opbouw-per-training.md`.
 - *Sets per training en per week* stelt een nieuw voorstel "Plan en uitvoering" voor; *Krachtplanning onafhankelijk oordeel* wijst erop dat de opbouw er al is. Ik volg het tweede: geen nieuw mechanisme, de bestaande opbouw krijgt een start en een vastzetstand.
 - *Forge beenvolume naast hardlopen* laat stap 3 en 4 (de opzet en het voorstel) afhangen van drie weken met een handmatig tweede moment. Ik wijk af: die proef vraagt een beendag die doorgaat en handwerk dat elke week opnieuw moet. Het voorstel met Akkoord is zelf de proef, met één tik terug. En ik voeg een tweede aanleiding toe (de beendag valt uit) die het onderzoek niet kende, omdat het de uitvoering van de eigenaar niet kon lezen.
@@ -319,7 +316,7 @@ Zes keuzes. Het advies staat voorop; erachter wat er gebeurt zonder antwoord.
 ## Niet gecontroleerd
 
 - De punten I-426, I-429 en I-430 staan niet in `docs/backlog.md` op main of op de onderzoekstak (de hoogste code is daar I-425). Ik heb de omschrijving uit de opdracht gebruikt.
-- De back-up van de eigenaar is niet gelezen. Of zijn blok een opbouw heeft, hoe vaak zijn beendag doorgaat en hoeveel van zijn sets een eigen RIR hebben, weet ik alleen uit de opdracht.
+- De back-up van de eigenaar is niet gelezen. Of zijn blok een opbouw heeft, hoe vaak zijn beendag doorgaat en hoeveel van zijn sets een gelaten doel hebben, weet ik alleen uit de opdracht.
 - Geen scherm gerenderd: of de nieuwe teksten op 360 px passen is niet getoetst.
 - Het patroon voor een eenmalige melding op de Forge-pagina heb ik niet opgezocht.
 - Of Bijvullen en Samenvoegen een gemiste zware beendag veilig behandelen.
