@@ -6359,6 +6359,16 @@
     "docs/beslissingen/2026-12-13-minuten-per-training-maximum-90.md"
    ]
   },
+  "docs/beslissingen/2026-12-14-opbouw-per-training.md": {
+   "onderwerpen": [
+    "forge"
+   ],
+   "kern": "De opbouw van een krachtblok begrenst ook per training: hooguit 2 sets of het percentage op wat je de laatste keer in die training deed, alleen voor een nieuwe opbouw (perTraining), met één telling voor Forge, Week per spier en de wizard; dit is I-430 stap 1.",
+   "stand": "geldt",
+   "vultAan": [
+    "docs/beslissingen/2026-12-12-opbouw-krachtblok.md"
+   ]
+  },
   "docs/beslissingen/2026-12-13-drempel-en-max-stellen-zich-bij.md": {
    "onderwerpen": [
     "lopen-en-tests",
