@@ -9,6 +9,9 @@ Niet aan de eigenaar voorgelegd: bestaand profiel met een wens op Wacht of Stuur
 LES SQUASH: haal vlak voor de push origin/main op en merge hem in je worktree; commit-tree op een worktree die achterloopt gooit andermans commit weg (gebeurd met een backlogregel). backlog:bij zet I-430 steeds ten onrechte over (stap 2 en 3 open): zet terug. Bundelen van takken in één squash mag (Klaar-regel per punt). Werkbriefje planning/forge max 45 regels.
 Niet gecontroleerd: echte telefoon, echte back-up, Android Health Connect, bundels op zijn telefoon; Rustig en Uit via de OS-voorkeur.
 
+## Lopend (14 dec 12:30, coördinator session_01LnDpSj4pk4zprEpqvw3GqB)
+Sherpa planner I-445 en I-446 op claude/planner-rustdag-legspacing (session_01LnDpSjs65i9PfC6BVim8sy, opus). Sherpa Forge I-430 stap 2 en 3 op claude/forge-voorstellen-niveau (session_01LnDpSjAnAjUHprUD5bXTkv, opus). Daarna Warden (opus) en Lookout, dan squash. Volgt: I-426 stap 3 en 4 (Pathfinder vooraf), I-441 naspelen, I-428 bodem.
+
 ## Antwoorden eigenaar 14 december
 - Vandaag-plafond: NEE, laat zoals nu. Wizard stap 3 en 4 (plafond, bundelen) niet bouwen.
 - Gelaten doel telt als antwoord: JA, standaard AAN (zelf bevestigd, vervangt zijn eerdere "standaard uit"). Gebouwd (I-429).
