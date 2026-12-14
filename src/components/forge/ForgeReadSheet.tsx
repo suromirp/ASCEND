@@ -46,6 +46,15 @@ export function ForgeReadSheet({ words, onClose }: { words: ForgeWords; onClose:
                 <Toggle checked={s.assumedCounts} onChange={(on) => save({ assumedCounts: on })} label="Afvinken telt als het doel" />
               </div>
             )}
+            {s.enabled && (
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm" style={{ color: 'var(--color-ink)' }}>Gelaten doel telt als antwoord</p>
+                  <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>Liet je bij een set die anders ging het doel staan, dan rekent Forge dat als wat je over had.</p>
+                </div>
+                <Toggle checked={s.leftCounts} onChange={(on) => save({ leftCounts: on })} label="Gelaten doel telt als antwoord" />
+              </div>
+            )}
             <div className="flex flex-col gap-2">
               <p className="text-sm" style={{ color: 'var(--color-ink)' }}>Hoeveel over na een set</p>
               <Segmented<typeof s.quickRirMode>
@@ -56,7 +65,7 @@ export function ForgeReadSheet({ words, onClose }: { words: ForgeWords; onClose:
                 onChange={(v) => save({ quickRirMode: v, quickRir: v !== 'uit' })}
               />
               <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{quick.options.find((o) => o.value === s.quickRirMode)?.note}</p>
-              {s.quickRirMode === 'uit' && <p className="text-xs leading-snug" style={{ color: 'var(--color-warning)' }}>{RIR_SNEL_UIT_KOST}</p>}
+              {s.quickRirMode === 'uit' && !s.leftCounts && <p className="text-xs leading-snug" style={{ color: 'var(--color-warning)' }}>{RIR_SNEL_UIT_KOST}</p>}
             </div>
           </div>
         </div>

@@ -169,6 +169,46 @@ describe('alles goed', () => {
   });
 });
 
+describe('Gelaten doel telt als antwoord', () => {
+  // Zes sets: vier ging zoals gevraagd, twee bleven onder de gevraagde herhalingen met het doel gelaten (rirAssumed).
+  const kept = (o: Partial<SetLog> = {}): SetLog => set({ rirAssumed: true, ...o });
+  const sets = [set(), set(), set(), set(), kept({ reps: 8 }), kept({ reps: 7 })];
+  const old = kept({ reps: 8, repsAsked: undefined, weightKgAsked: undefined, rirAsked: undefined });
+
+  it('uit: een gelaten doel is geen meting; aan: het is er een, met de afwijking in herhalingen', () => {
+    const logs = [log(3, 'bench-press', 'Bankdrukken', sets)];
+    expect(calibrate({ logs, today: TODAY }).prediction.sets).toBe(4);
+    const on = calibrate({ logs, today: TODAY, leftCounts: true });
+    expect(on.prediction.sets).toBe(6);
+    expect(on.prediction.hit).toBe(4);
+    expect(on.prediction.meanDeviation).toBeCloseTo(-5 / 6, 9);
+  });
+
+  it('een set waar alles van Forge was bevestigt de voorspelling: raak, zonder afwijking', () => {
+    const c = calibrate({ logs: [log(3, 'bench-press', 'Bankdrukken', Array.from({ length: 6 }, () => kept()))], today: TODAY, leftCounts: true });
+    expect(c.prediction).toMatchObject({ sets: 6, hit: 6 });
+    expect(c.prediction.meanDeviation).toBe(0);
+  });
+
+  it('een log zonder wat Forge vroeg blijft buiten beeld, ook met de instelling aan', () => {
+    const c = calibrate({ logs: [log(3, 'bench-press', 'Bankdrukken', [...Array.from({ length: 6 }, () => set()), old])], today: TODAY, leftCounts: true });
+    expect(c.prediction.sets).toBe(6);
+  });
+
+  it('het log verandert niet', () => {
+    const logs = [log(3, 'bench-press', 'Bankdrukken', sets)];
+    const before = JSON.stringify(logs);
+    calibrate({ logs, today: TODAY, leftCounts: true });
+    expect(JSON.stringify(logs)).toBe(before);
+  });
+
+  it('de regel over wat meetelt zegt dat een gelaten doel meetelt', () => {
+    const c = calibrate({ logs: [log(3, 'bench-press', 'Bankdrukken', [...sets, kept({ rirAssumed: true, rir: undefined })])], today: TODAY, leftCounts: true });
+    expect(scopeLines(c, MIN_SETS, false, true)[1]).toContain('ook waar je het doel liet staan');
+    expect(scopeLines(c, MIN_SETS, false)[1]).not.toContain('ook waar je het doel liet staan');
+  });
+});
+
 describe('Waar de kopregels over gaan (I-376)', () => {
   it('noemt de oefening die meetelt en de drempel', () => {
     const six = Array.from({ length: 6 }, () => set());

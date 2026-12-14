@@ -183,7 +183,19 @@ export const INVARIANTEN = [
   {
     // Het ene voortgangsgetal "Klaar voor je doel" staat alleen op Ascend, nooit ook op Stand.
     naam: 'Klaar voor je doel alleen op Ascend, niet op Stand',
-    controleer: (k) => ['stand', 'stand-zonder-doel', 'stand-benen', 'stand-belasting', 'stand-ritme', 'stand-lopen', 'stand-invloed', 'stand-ritme-zonder-doel', 'stand-vakantie', 'stand-ziek'].flatMap((s) => alle(k(s), /^.*Klaar voor (?:je doel|de GR5).*$/gm).map((m) => `${s}: "${m[0].trim()}"`)),
+    controleer: (k) => ['stand', 'stand-zonder-doel', 'stand-benen', 'stand-belasting', 'stand-ritme', 'stand-lopen', 'stand-invloed', 'stand-ritme-zonder-doel', 'stand-vakantie', 'stand-ziek', 'stand-horloge', 'stand-slaap'].flatMap((s) => alle(k(s), /^.*Klaar voor (?:je doel|de GR5).*$/gm).map((m) => `${s}: "${m[0].trim()}"`)),
+  },
+  {
+    // Elk scherm achter Je stand (StandScreenId in src/pages/StandScreen.tsx) staat in de kaart. De lijst van schermen in
+    // kaart.mjs is met de hand bijgehouden: Slaap (I-433) kwam er eerst niet in en de vergelijking zag dat niet.
+    naam: 'Elk scherm achter Je stand staat in de kaart',
+    controleer: (k, _schermen, alleSchermen) => {
+      const bron = readFileSync(join(ROOT, 'src', 'pages', 'StandScreen.tsx'), 'utf8');
+      const blok = bron.match(/const TITLES: Record<StandScreenId, string> = \{([\s\S]*?)\n\};/);
+      if (!blok) return ['StandScreen.tsx: de lijst TITLES is niet te lezen, pas deze invariant aan'];
+      const ids = [...blok[1].matchAll(/^\s*(\w+):/gm)].map((m) => m[1]);
+      return ids.filter((id) => !alleSchermen.some((s) => new RegExp(`^Adres: \`#/stand/${id}\``, 'm').test(k(s)))).map((id) => `/stand/${id} staat niet in de kaart`);
+    },
   },
   {
     // Het Logboek is wat je deed: geen noemer met wat gepland stond en geen "Gemist".
@@ -701,7 +713,7 @@ const SCHERMEN = [
   'vandaag', 'week', 'stand', 'ascend', 'logboek', 'instellingen', 'weekterugblik', 'jaaroverzicht', 'training-blad', 'briefing', 'briefing-heuvel', 'briefing-loopband-helling', 'briefing-stairmaster', 'briefing-loopband',
   'gegevens', 'lichaam', 'lichaam-plek', 'vandaag-horloge', 'vandaag-avond', 'run-in-detail', 'vandaag-vakantie', 'week-vakantie',
   'vandaag-zonder-doel', 'week-zonder-doel', 'ascend-zonder-doel', 'stand-zonder-doel', 'vandaag-ziek', 'week-ziek', 'vandaag-ziek-eerder', 'week-ziek-eerder',
-  'ascend-algemeen', 'ascend-vaardigheid', 'weekterugblik-voorstel', 'stand-benen', 'stand-belasting', 'stand-ritme', 'stand-lopen', 'stand-invloed',
+  'ascend-algemeen', 'ascend-vaardigheid', 'weekterugblik-voorstel', 'stand-benen', 'stand-belasting', 'stand-ritme', 'stand-lopen', 'stand-invloed', 'stand-horloge', 'stand-slaap',
   'stand-ritme-zonder-doel', 'stand-vakantie', 'stand-ziek', 'week-aangepast', 'week-aangepast-blad', 'logboek-herstel',
   'vandaag-concept', 'week-concept', 'weekterugblik-concept', 'week-zonder-sportschool', 'weekterugblik-zonder-sportschool',
 ];

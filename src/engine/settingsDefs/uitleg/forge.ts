@@ -260,6 +260,16 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Uit', text: 'een set zonder eigen RIR telt zoals voorheen. Je log verandert nooit.' },
     ],
   },
+  'forge-gelaten-doel': {
+    title: 'Gelaten doel telt als antwoord',
+    lead: 'Liet je bij een set die anders ging het doel staan, dan rekent Forge dat als wat je over had.',
+    points: [
+      { head: 'Wanneer het telt', text: 'je vinkte de set af, de herhalingen of het gewicht weken af van wat Forge vroeg, en je liet het bolletje staan. Het bolletje klopt dan: klopt het niet, tik het aan en kies zelf.' },
+      { head: 'Waar het in meetelt', text: 'in hoeveel kracht je per set verliest, in de voorspelling van Hoe goed kent Forge je en in de stap zwaarder. Je gewichten kunnen daardoor iets zakken na een training die te zwaar was.' },
+      { head: 'Wat niet telt', text: 'een set waar alles Forges eigen getallen waren houdt je kracht vast, maar geldt niet als nieuwe meting. Oudere trainingen zonder wat Forge vroeg en ingelezen trainingen blijven zoals ze waren.' },
+      { head: 'Uit', text: 'een doel dat je laat staan telt niet als jouw antwoord als een set anders ging. Je log verandert nooit, ook niet bij Aan.' },
+    ],
+  },
   'forge-vermoeidheid': {
     title: 'Vermoeidheid per set',
     lead: 'Elke werkset kost de volgende een beetje kracht. Hoeveel verschilt per oefening.',
@@ -363,7 +373,7 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Als het anders ging', text: 'het advies: na 0 of 1 over of tot falen, minder herhalingen dan gevraagd, ruim boven het bereik, de eerste set op een zwaarder gewicht en je eerste drie trainingen van een oefening. Met Afvinken telt als het doel uit ook bij de eerste set op de bovenkant.' },
       { head: 'Vaker vragen', text: 'ook na je eerste en je laatste werkset als alles volgens schema ging.' },
       { head: 'Uit', text: 'Forge vraagt nooit. Een doel dat je laat staan telt dan niet als jouw antwoord als een set anders ging.' },
-      { head: 'Het bolletje', text: 'Tik je op het bolletje, dan is dat je antwoord. Laat je het doel staan, dan telt het niet mee in de voorspelling.' },
+      { head: 'Het bolletje', text: 'Tik je op het bolletje, dan is dat je antwoord. Laat je het doel staan bij een set die anders ging, dan telt dat met Gelaten doel telt als antwoord ook als je antwoord, en vraagt Forge na een te korte set niet meer.' },
       { head: 'Waarom', text: 'van een RIR die je zelf kiest leert Forge hoe snel je moe wordt, en die telt voor de stap zwaarder en klaar voor je doel. Kies je niets, dan telt het doel alleen mee in je geschatte kracht.' },
     ],
   },

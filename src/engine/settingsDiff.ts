@@ -271,6 +271,7 @@ const RULES: AdviceRule[] = [
   strengthFlag('forge-rekent-mee', 'reckon'),
   strengthFlag('standen-onthouden', 'learnStands'),
   strengthFlag('forge-afvinken-doel', 'assumedCounts'),
+  strengthFlag('forge-gelaten-doel', 'leftCounts'),
   strengthFlag('forge-tussen-oefeningen', 'crossFatigue'),
   strengthFlag('forge-bereik', 'widenRange'),
   strengthChoice('forge-schatting', 'estimateUpTo', 'schatting'),

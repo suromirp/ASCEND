@@ -20,6 +20,9 @@ Dalend
 Vermoeidheid per set
 [knop: Uitleg: Vermoeidheid per set]
 Leren
+[knop: Gelaten doel telt als antwoord]
+Gelaten doel telt als antwoord
+[knop: Uitleg: Gelaten doel telt als antwoord]
 [knop: Vermoeidheid tussen oefeningen]
 Vermoeidheid tussen oefeningen
 [knop: Uitleg: Vermoeidheid tussen oefeningen]

@@ -145,6 +145,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
           <SummaryRow id="forge-zwaarder" title="Zwaarder voorstellen in de training" facts={facts} onClick={() => setInner('forge-zwaarder')} />
           <SummaryRow id="forge-sets" title="Werksets" facts={facts} onClick={() => setInner('forge-sets')} />
           <SummaryRow id="forge-vermoeidheid" title="Vermoeidheid per set" facts={facts} onClick={() => setInner('forge-vermoeidheid')} />
+          <SummaryRow id="forge-gelaten-doel" title="Gelaten doel telt als antwoord" facts={facts} onChange={(on) => save({ leftCounts: on })} />
           <SummaryRow id="forge-tussen-oefeningen" title="Vermoeidheid tussen oefeningen" facts={facts} onChange={(on) => save({ crossFatigue: on })} />
           <SummaryRow id="forge-pauze" title="Na een pauze lichter beginnen" facts={facts} onChange={(on) => save({ lighterAfterBreak: on })} />
           <SummaryRow id="forge-bereik" title="Bereik verbreden" facts={facts} onChange={(on) => save({ widenRange: on })} />
@@ -240,7 +241,7 @@ export function ForgeGroup({ facts, sheet, setSheet }: GroupProps) {
       {inner === 'forge-woorden' && <ChoiceFromDef def={CHOICES.forgeWoorden} value={s.words} onPick={(v) => save({ words: v })} onClose={closeInner} />}
       {inner === 'forge-volgorde-lijst' && <ChoiceFromDef def={CHOICES.forgeVolgorde} value={s.listSort} onPick={(v) => save({ listSort: v })} onClose={closeInner} />}
       {inner === 'forge-sets' && <ChoiceFromDef def={CHOICES.werksets} value={s.workSets} onPick={(v) => save({ workSets: v })} onClose={closeInner} />}
-      {inner === 'forge-rir-snel' && <ChoiceFromDef def={CHOICES.rirSnel} value={s.quickRirMode} onPick={(v) => save({ quickRirMode: v, quickRir: v !== 'uit' })} onClose={closeInner} footer={s.quickRirMode === 'uit' ? <p className="st-hint" style={{ marginLeft: 0, color: 'var(--color-warning)' }}>{RIR_SNEL_UIT_KOST}</p> : undefined} />}
+      {inner === 'forge-rir-snel' && <ChoiceFromDef def={CHOICES.rirSnel} value={s.quickRirMode} onPick={(v) => save({ quickRirMode: v, quickRir: v !== 'uit' })} onClose={closeInner} footer={s.quickRirMode === 'uit' && !s.leftCounts ? <p className="st-hint" style={{ marginLeft: 0, color: 'var(--color-warning)' }}>{RIR_SNEL_UIT_KOST}</p> : undefined} />}
       {inner === 'forge-rir-vooraf' && <ChoiceFromDef def={s.words === 'jargon' ? CHOICES.rirVooraf : { ...CHOICES.rirVooraf, title: rirTitle('plain'), line: 'Wat er in het veld Over van een werkset staat voor je iets invult.' }} value={s.rirPrefill} onPick={(v) => save({ rirPrefill: v })} onClose={closeInner} />}
       {inner === 'forge-doorvoeren' && <ChoiceFromDef def={CHOICES.doorvoeren} value={s.carryMode} onPick={(v) => save({ carryMode: v })} onClose={closeInner} />}
       {inner === 'forge-vermoeidheid' && <ChoiceFromDef def={CHOICES.vermoeidheid} value={s.fatigue} onPick={(v) => save({ fatigue: v })} onClose={closeInner} />}

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HealthSample, Workout } from '@capgo/capacitor-health';
 import { MetaRepo, PlannedSessionsRepo, RecoveryMetricsRepo, SessionLogsRepo, SettingsRepo, wipeAllData } from './database';
 import {
@@ -557,5 +557,49 @@ describe('wat een ronde per soort opleverde', () => {
     await MetaRepo.set(HEALTH_CONNECT_KEY, { enabled: true, granted: [], activities: [] });
     expect(await syncHealthConnect({ port: web, now: NOW })).toEqual({ status: 'web' });
     expect((await getHealthConnectState()).lastRound).toBeUndefined();
+  });
+});
+
+// I-444: het gewicht uit Health Connect kwam pas na uit en aan zetten. Naspelen met een nagemaakte poort.
+describe('gewicht dat later beschikbaar komt (I-444)', () => {
+  it('toestemming voor gewicht komt na een ronde zonder: de volgende keer terug in de app haalt het op, niet pas na drie uur', async () => {
+    const before: HealthKind[] = ['workouts', 'distance', 'sleep', 'restingHeartRate', 'heartRateVariability'];
+    await enableHealthConnect({ port: fake({ granted: before, askGives: before, samples: { weight: [weighing(21, 7, 82.2)] } }), now: NOW });
+    expect((await getHealthConnectState()).lastRound?.weight).toBe('denied');
+    // Intussen sta je gewicht toe in Health Connect zelf; een uur later kom je terug in de app.
+    const allowed = fake({ samples: { weight: [weighing(21, 7, 82.2)] } });
+    expect(await syncHealthConnect({ port: allowed, now: later(1) })).toMatchObject({ status: 'ok', weights: 1, found: { weight: 1 } });
+    expect((await SettingsRepo.get()).weightEntries).toHaveLength(1);
+  });
+
+  it('zonder toestemming blijft het bij te vroeg, en zonder nieuwe ronde', async () => {
+    const before: HealthKind[] = ['workouts', 'sleep'];
+    await enableHealthConnect({ port: fake({ granted: before, askGives: before }), now: NOW });
+    expect(await syncHealthConnect({ port: fake({ granted: before }), now: later(1) })).toEqual({ status: 'too-soon' });
+  });
+
+  it('een poort waarvan granted() hangt of gooit na denied: too-soon, geen ronde blijft hangen', async () => {
+    const before: HealthKind[] = ['workouts', 'sleep'];
+    await enableHealthConnect({ port: fake({ granted: before, askGives: before }), now: NOW });
+    const throwing = { ...fake({ granted: before }), granted: async (): Promise<HealthKind[]> => { throw new Error('kapot'); } };
+    expect(await syncHealthConnect({ port: throwing, now: later(1) })).toEqual({ status: 'too-soon' });
+    vi.useFakeTimers();
+    try {
+      const hanging = { ...fake({ granted: before }), granted: () => new Promise<HealthKind[]>(() => undefined) };
+      const pending = syncHealthConnect({ port: hanging, now: later(1) });
+      await vi.advanceTimersByTimeAsync(6_000);
+      expect(await pending).toEqual({ status: 'too-soon' });
+    } finally {
+      vi.useRealTimers();
+    }
+    // Er hangt niets meer: een volgende ronde met een gewone poort loopt gewoon.
+    expect(await syncHealthConnect({ port: fake({ granted: before }), now: later(1), force: true })).toMatchObject({ status: 'ok' });
+  });
+
+  it('met gewicht uit in de instellingen telt een eerdere weigering niet', async () => {
+    const before: HealthKind[] = ['workouts', 'sleep'];
+    await enableHealthConnect({ port: fake({ granted: before, askGives: before }), now: NOW });
+    await SettingsRepo.set({ weightFromHealthConnect: false });
+    expect(await syncHealthConnect({ port: fake(), now: later(1) })).toEqual({ status: 'too-soon' });
   });
 });

@@ -506,6 +506,12 @@ export interface StrengthSettings {
   // werkset die je afvinkte zonder RIR en die ging zoals gevraagd, telt met de RIR van het doel
   // (engine/assumedSets.ts). Bij twijfel vraagt Forge "Hoeveel over?". Uit: zoals voor 8 november.
   assumedCounts?: boolean;
+  // "Gelaten doel telt als antwoord" (default on, docs/beslissingen/2026-12-14-gelaten-doel-telt-als-antwoord.md): een
+  // afgevinkte werkset die je zelf aanraakte (andere herhalingen of ander gewicht dan Forge vroeg) en waar je het doel in
+  // het bolletje liet staan, telt als je eigen RIR. Alleen een regel bij het lezen; een log verandert nooit.
+  leftCounts?: boolean;
+  // De melding bij Gelaten doel telt als antwoord is begrepen (Forge-pagina). Raakt geen getal.
+  leftNoticeSeen?: boolean;
   // "Vermoeidheid tussen oefeningen" (default on, docs/beslissingen/2026-11-09-forge-vermoeidheid-tussen-oefeningen.md):
   // staan er meer harde sets voor dezelfde spieren voor een oefening dan je normaal deed, dan begint de eerste set
   // iets lichter (engine/forgeCrossFatigue.ts). Uit: alleen de vermoeidheid binnen een oefening telt.
@@ -661,6 +667,7 @@ export interface ResolvedStrengthSettings {
   reckon: boolean;
   learnStands: boolean;
   assumedCounts: boolean;
+  leftCounts: boolean;
   crossFatigue: boolean;
   noSpotter: boolean;
   rirPrefill: RirPrefill;
@@ -1175,6 +1182,8 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   if (typeof raw.reckon === 'boolean') out.reckon = raw.reckon;
   if (typeof raw.learnStands === 'boolean') out.learnStands = raw.learnStands;
   if (typeof raw.assumedCounts === 'boolean') out.assumedCounts = raw.assumedCounts;
+  if (typeof raw.leftCounts === 'boolean') out.leftCounts = raw.leftCounts;
+  if (typeof raw.leftNoticeSeen === 'boolean') out.leftNoticeSeen = raw.leftNoticeSeen;
   if (typeof raw.crossFatigue === 'boolean') out.crossFatigue = raw.crossFatigue;
   if (typeof raw.noSpotter === 'boolean') out.noSpotter = raw.noSpotter;
   if (typeof raw.mountainMuscles === 'boolean') out.mountainMuscles = raw.mountainMuscles;
@@ -1309,6 +1318,7 @@ export function resolveStrengthSettings(raw: StrengthSettings | undefined | null
     reckon: s.reckon ?? true,
     learnStands: s.learnStands ?? true,
     assumedCounts: s.assumedCounts ?? true,
+    leftCounts: s.leftCounts ?? true,
     crossFatigue: s.crossFatigue ?? true,
     noSpotter: s.noSpotter ?? true,
     rirPrefill: s.rirPrefill ?? 'hint',
@@ -1399,6 +1409,8 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
   delete copy.carryMode;
   delete copy.carryWeights;
   delete copy.rirPrefill;
+  // De melding bij Gelaten doel telt als antwoord raakt alleen het scherm.
+  delete copy.leftNoticeSeen;
   // De vraag Hoeveel over? en de schijvenregel raken alleen het scherm en volgende logs, nooit een getal van nu.
   delete copy.quickRir;
   delete copy.quickRirMode;
@@ -1457,6 +1469,6 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
 // them on a settings page does not recount the whole strength history.
 export function checkModelKey(raw: StrengthSettings | undefined): string {
   const r = normalizeStrengthSettings(raw) ?? {};
-  const keep: StrengthSettings = { enabled: r.enabled, progression: r.progression, workSets: r.workSets, widenRange: r.widenRange, estimateUpTo: r.estimateUpTo, activeProfileId: r.activeProfileId, profiles: r.profiles?.map(withoutWarmup), stackWeights: r.stackWeights, lighterAfterBreak: r.lighterAfterBreak, dumbbellLog: r.dumbbellLog, fatigue: r.fatigue, noSpotter: r.noSpotter, reckon: r.reckon, learnStands: r.learnStands, assumedCounts: r.assumedCounts, program: r.program, checkFrom: r.checkFrom };
+  const keep: StrengthSettings = { enabled: r.enabled, progression: r.progression, workSets: r.workSets, widenRange: r.widenRange, estimateUpTo: r.estimateUpTo, activeProfileId: r.activeProfileId, profiles: r.profiles?.map(withoutWarmup), stackWeights: r.stackWeights, lighterAfterBreak: r.lighterAfterBreak, dumbbellLog: r.dumbbellLog, fatigue: r.fatigue, noSpotter: r.noSpotter, reckon: r.reckon, learnStands: r.learnStands, assumedCounts: r.assumedCounts, leftCounts: r.leftCounts ?? true, program: r.program, checkFrom: r.checkFrom };
   return JSON.stringify(keep);
 }

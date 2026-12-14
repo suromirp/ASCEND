@@ -61,6 +61,7 @@ export const HC_RETRY_MINUTES = 30;
 // Een hele ronde duurt nooit langer dan dit; daarna is de uitkomst een fout en wordt er niets
 // geschreven.
 const HC_ROUND_MS = 30_000;
+const HC_GRANT_CHECK_MS = 5_000;
 
 export interface HealthConnectState {
   enabled: boolean;
@@ -124,6 +125,19 @@ function isHealthFetchDue(state: Pick<HealthConnectState, 'fetchedAt' | 'attempt
   const since = (iso: string | undefined) => (iso && Number.isFinite(Date.parse(iso)) ? now.getTime() - Date.parse(iso) : Infinity);
   if (state.lastError && since(state.attemptAt) < HC_RETRY_MINUTES * 60_000) return false;
   return since(state.fetchedAt) >= HC_FETCH_HOURS * 3600_000;
+}
+
+// Het gewicht kan na een geslaagde ronde alsnog mogen (I-444): je staat het intussen toe in Health
+// Connect zelf. Dan wacht een gewone ronde geen drie uur. Na een ronde zonder toestemming voor gewicht
+// kijkt dit alleen of Android het intussen toestaat (een goedkope vraag, met een tijdsgrens).
+async function weightMayBeWaiting(state: HealthConnectState, port: HealthConnectPort): Promise<boolean> {
+  if (state.lastRound?.weight !== 'denied') return false;
+  if (state.lastError || (await SettingsRepo.get()).weightFromHealthConnect === false) return false;
+  try {
+    return (await withTimeout(port.granted(), HC_GRANT_CHECK_MS)).includes('weight');
+  } catch {
+    return false;
+  }
 }
 
 // Alles in één transactie: de nieuwe ochtenden, wat ouder is dan de grens (met "Ochtendgetallen
@@ -209,7 +223,7 @@ async function runRound(options: HealthSyncOptions): Promise<HealthSyncResult> {
   }
   if (!state.enabled) return { status: 'off' };
   if (!port.inApp) return { status: 'web' };
-  if (!options.force && !isHealthFetchDue(state, now)) return { status: 'too-soon' };
+  if (!options.force && !isHealthFetchDue(state, now) && !(await weightMayBeWaiting(state, port))) return { status: 'too-soon' };
 
   try {
     // Na de grens telt de ronde als mislukt. Het ophalen zelf schrijft niets, dus een antwoord dat

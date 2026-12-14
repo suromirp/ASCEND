@@ -10,14 +10,14 @@ import { formatShortDateNL } from '../../utils/dates';
 // "Hoe goed kent Forge je": drie rustige regels over hoe Forge zich meet aan je eigen trainingen van de laatste vier
 // weken (engine/forgeCalibration.ts), en per oefening een blad. Alleen tekst; het verandert je plan en je logs
 // nooit (docs/beslissingen/2026-11-09-hoe-goed-kent-forge-je.md).
-export function ForgeKnowsYou({ logs, today, bodyKg, estimateUpTo, learnedFatigue }: { logs: SessionLog[]; today: string; bodyKg: number | undefined; estimateUpTo: number; learnedFatigue?: { equalSets: boolean } }) {
+export function ForgeKnowsYou({ logs, today, bodyKg, estimateUpTo, learnedFatigue, leftCounts }: { logs: SessionLog[]; today: string; bodyKg: number | undefined; estimateUpTo: number; learnedFatigue?: { equalSets: boolean }; leftCounts?: boolean }) {
   const [info, setInfo] = useState(false);
   const jargon = useForgeWords() === 'jargon';
   const [open, setOpen] = useState(false);
   const equalSets = learnedFatigue?.equalSets;
-  const c = useMemo(() => calibrate({ logs, today, bodyKg, maxToFailure: estimateUpTo, ...(equalSets !== undefined ? { learnedFatigue: { equalSets } } : {}) }), [logs, today, bodyKg, estimateUpTo, equalSets]);
+  const c = useMemo(() => calibrate({ logs, today, bodyKg, maxToFailure: estimateUpTo, ...(equalSets !== undefined ? { learnedFatigue: { equalSets } } : {}), ...(leftCounts ? { leftCounts } : {}) }), [logs, today, bodyKg, estimateUpTo, equalSets, leftCounts]);
   const any = hasAnyData(c);
-  const scope = scopeLines(c, MIN_SETS, jargon);
+  const scope = scopeLines(c, MIN_SETS, jargon, !!leftCounts);
   return (
     <Card className="flex flex-col gap-2" data-testid="forge-kent-je">
       <div className="flex items-center justify-between gap-2">
@@ -34,7 +34,7 @@ export function ForgeKnowsYou({ logs, today, bodyKg, estimateUpTo, learnedFatigu
       )}
       {info && (
         <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
-          Dit meet Forge aan je eigen trainingen, voorspelling en bijsturen over vier weken en sterker over acht. De voorspelling telt geen set waar het doel in het bolletje bleef staan: Forge kan niet zien of je keek.
+          Dit meet Forge aan je eigen trainingen, voorspelling en bijsturen over vier weken en sterker over acht. {leftCounts ? 'Een set waar je het doel in het bolletje liet staan telt als wat je over had. Klopt dat niet, tik dan het bolletje aan.' : 'De voorspelling telt geen set waar het doel in het bolletje bleef staan: Forge kan niet zien of je keek.'}
         </p>
       )}
       {any && <TextButton onClick={() => setOpen(true)} className="self-start" icon="verder">Per oefening bekijken</TextButton>}

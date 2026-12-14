@@ -17,6 +17,8 @@ describe('Afvinken telt als het doel en Hoeveel over na een set', () => {
     expect(readSheetSource).toContain('Afvinken telt als het doel');
     expect(readSheetSource).toContain('Hoeveel over na een set');
     expect(readSheetSource).toContain('assumedCounts');
+    expect(readSheetSource).toContain('Gelaten doel telt als antwoord');
+    expect(readSheetSource).toContain('leftCounts');
     expect(readSheetSource).toContain('quickRirMode');
     expect(readSheetSource).toContain('strengthModel');
     expect(readSheetSource).toContain('CHOICES.rirSnel');
