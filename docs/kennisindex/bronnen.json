@@ -6506,6 +6506,13 @@
    ],
    "kern": "Trainingstijd per dag meetellen is Aan of Uit (advies Aan, budget blijft opgeslagen). Uit: minuten tellen niet, een tweede training op een dag alleen als de week geen andere vrije trainingsdag heeft, nooit een derde; Nee bij Twee trainingen per dag blijft één per dag.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-14-vrije-dag-voor-rustdag.md": {
+   "onderwerpen": [
+    "planning"
+   ],
+   "kern": "Bij het ontdubbelen (scheduleFit) gaat een training eerst naar een andere vrije dag zonder regelbreuk, pas daarna naar de rustdag; terugtrekken zet een gewone training nooit op de rustdag; een te volle dag wordt met de hele week beoordeeld.",
+   "stand": "geldt"
   }
  }
 }

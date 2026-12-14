@@ -37,6 +37,9 @@ export interface ScheduleFitInputs {
   sameDayPairingPreference: TrainingStrategyProfile['sameDayPairingPreference'];
   asOf: string;
   settingLabel: string; // "Meerdere trainingen op één dag", "Trainingstijd per dag"
+  // De rustdag uit Instellingen (1 tot 5, maandag is 1). Een training die van een dag moet verhuizen gaat eerst naar
+  // een andere vrije dag, pas daarna naar de rustdag (I-443). Zonder waarde geen voorkeur.
+  restDay?: number;
 }
 
 export interface ScheduleFitResult {
@@ -44,8 +47,17 @@ export interface ScheduleFitResult {
   stuck: string[]; // template names that no longer fit anywhere in their week
 }
 
+// De rustdagen van een week: de dag van de rustdag-instelling, en elke dag waar een rustrij staat (ook een die ASCEND
+// opgaf of die is meegeschoven). Voor de zoekactie is zo'n dag leeg, dus zonder dit weegt hij mee als een gewone vrije dag.
+export function restDatesOfWeek(weekStart: string, restDay: number | undefined, week: readonly PlannedSession[], templateById: ReadonlyMap<string, SessionTemplate>): Set<string> {
+  const dates = new Set<string>();
+  if (restDay !== undefined && restDay >= 1 && restDay <= 7) dates.add(weekDates(weekStart)[restDay - 1]);
+  for (const s of week) if (templateById.get(s.templateId)?.type === 'recovery') dates.add(s.scheduledDate);
+  return dates;
+}
+
 export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult {
-  const { plannedSessions, templates, sessionLogs, program, dailyTimeBudget, sameDayPairingPreference, asOf, settingLabel } = inputs;
+  const { plannedSessions, templates, sessionLogs, program, dailyTimeBudget, sameDayPairingPreference, asOf, settingLabel, restDay } = inputs;
   const templateById = new Map(templates.map((t) => [t.id, t]));
   const logged = new Set(sessionLogs.map((l) => l.plannedSessionId).filter(Boolean));
   const movable = (s: PlannedSession) => s.status !== 'skipped' && s.scheduledDate >= asOf && !logged.has(s.id);
@@ -68,7 +80,8 @@ export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult
       for (const s of [...daySessions].sort((a, b) => Number(movable(a)) - Number(movable(b)) || a.order - b.order)) {
         const template = templateById.get(s.templateId);
         if (!template || kept.length === 0 || !movable(s)) { kept.push(s); continue; }
-        if (dayHasRoomFor(date, template, kept, templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf)) kept.push(s);
+        // De hele week doorgeven, niet alleen deze dag: bij Uit hangt een tweede training af van de vrije dagen elders (I-443).
+        if (dayHasRoomFor(date, template, [...kept, ...week.filter((w) => w.scheduledDate !== date)], templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf)) kept.push(s);
         else overflow.push(s);
       }
     }
@@ -78,13 +91,23 @@ export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult
       if (!template) continue;
       const fixed = week.filter((w) => w.id !== s.id);
       const toPlace: PlacementRequest[] = [{ template, source: 'cascade', sessionId: s.id }];
-      const provider = (t: SessionTemplate, tentative: { sessionOrDraft: string; date: string }[]) => {
-        const tentativeSessions: PlannedSession[] = tentative.map((p, i) => ({ id: p.sessionOrDraft, templateId: t.id, scheduledDate: p.date, weekStartDate: weekStart, status: 'planned' as const, order: 1000 + i }));
-        return weekDates(weekStart).filter(
-          (d) => d >= asOf && d !== s.scheduledDate && dayHasRoomFor(d, t, [...fixed, ...tentativeSessions], templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf),
-        );
+      const restDates = restDatesOfWeek(weekStart, restDay, plannedSessions.filter((p) => p.weekStartDate === weekStart), templateById);
+      const search = (withRestDay: boolean) => {
+        const provider = (t: SessionTemplate, tentative: { sessionOrDraft: string; date: string }[]) => {
+          const tentativeSessions: PlannedSession[] = tentative.map((p, i) => ({ id: p.sessionOrDraft, templateId: t.id, scheduledDate: p.date, weekStartDate: weekStart, status: 'planned' as const, order: 1000 + i }));
+          return weekDates(weekStart).filter(
+            (d) => d >= asOf && d !== s.scheduledDate && (withRestDay || !restDates.has(d))
+              && dayHasRoomFor(d, t, [...fixed, ...tentativeSessions], templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf),
+          );
+        };
+        return searchWeeklyPlacement(toPlace, fixed, provider, templateById, sessionLogs, new Map());
       };
-      const result = searchWeeklyPlacement(toPlace, fixed, provider, templateById, sessionLogs, new Map());
+      // Eerst een andere vrije dag zonder regelbreuk; de rustdag is de uitweg als die er niet is (I-443).
+      let result = search(false);
+      if (restDates.size > 0 && result.status !== 'clean') {
+        const withRest = search(true);
+        if (result.status === 'unplaceable' || result.status === 'search-limited' || withRest.status === 'clean') result = withRest;
+      }
       const newDate = result.status === 'clean' || result.status === 'compromised' ? result.bestFound.placements[0]?.date : undefined;
       if (!newDate) {
         stuck.push(template.name);
@@ -122,8 +145,10 @@ export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult
       if (!intended || intended >= session.scheduledDate) continue;
       const week = current.filter((s) => s.weekStartDate === weekStart && s.status !== 'skipped' && s.id !== session.id);
       const nearby = current.filter((s) => s.status !== 'skipped' && s.id !== session.id);
+      // Terugtrekken is nooit een noodzaak: een gewone training komt er niet op de rustdag voor terecht.
+      const restDates = template.type === 'recovery' ? new Set<string>() : restDatesOfWeek(weekStart, restDay, current.filter((s) => s.weekStartDate === weekStart), templateById);
       const target = weekDates(weekStart).find((d) =>
-        d >= asOf && d >= intended && d < session.scheduledDate
+        d >= asOf && d >= intended && d < session.scheduledDate && !restDates.has(d)
         && dayHasRoomFor(d, template, week, templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf)
         && !findHeavyConflict(session.id, template, d, nearby, templateById, sessionLogs)
         // Never jump ahead of a sibling that comes first (Bovenlichaam A before B).
