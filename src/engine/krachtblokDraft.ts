@@ -288,7 +288,9 @@ function preferredOf(weekdays: readonly number[] | undefined, count: number): { 
 // zonder waarde blijft wat er stond.
 // `level` (I-430 stap 3): het niveau waarmee de wizard rekende; vanaf dit Akkoord leest het blok het ook in Forge en
 // Week per spier (forgeSlim.ts#aimTargets).
-export function draftStrengthModel(model: StrengthSettings | undefined, draft: KrachtblokDraft, strategyId: string, today: string, ramp?: RampEntry | null, level?: BlockLevel): StrengthSettings {
+// `at` (Warden I-430): het tijdstip van dit Akkoord; rijen van Opbouw starten en Vastzetten van een eerder Akkoord tellen
+// daarna niet meer (strengthRamp.ts#currentRampRows).
+export function draftStrengthModel(model: StrengthSettings | undefined, draft: KrachtblokDraft, strategyId: string, today: string, ramp?: RampEntry | null, level?: BlockLevel, at?: string): StrengthSettings {
   const levels = cleanFocusLevels(draft.levels);
   const plan: Record<string, ForgePlanEntry> = { ...(model?.forgePlan ?? {}) };
   const entry: ForgePlanEntry = { ...(plan[strategyId] ?? {}) };
@@ -302,6 +304,7 @@ export function draftStrengthModel(model: StrengthSettings | undefined, draft: K
   if (ramp === null) delete entry.ramp;
   else if (ramp) entry.ramp = ramp;
   if (level) entry.level = level;
+  if (at) entry.acceptedAt = at;
   plan[strategyId] = entry;
   return { ...(model ?? {}), strengthAim: draft.aim, forgePlan: plan };
 }

@@ -322,7 +322,7 @@ describe('de zinnen', () => {
     ];
     const texts = [
       ...views.flatMap((v) => [v.verdict.line, v.next?.line ?? '', v.noNext ?? '', v.monthNote ?? '', ...v.strip.map((c) => c.other?.line ?? ''), ...v.groups.flatMap((g) => [g.note ?? '', ...g.rows.flatMap((r) => [r.ariaLabel, r.totalsLine, r.softLine ?? '', ...r.days.map((d) => d.line)])])]),
-      W.NO_PLAN_LINE, W.NO_TARGETS_LINE, W.NO_MONTH_LINE, W.NO_NEXT_LINE, W.unknownLine(4), W.unknownLine(1), W.softSetsLine(3), W.monthShortLine(1),
+      W.NO_PLAN_LINE, W.NO_TARGETS_LINE, W.rampEmptyLine(1), W.NO_MONTH_LINE, W.NO_NEXT_LINE, W.unknownLine(4), W.unknownLine(1), W.softSetsLine(3), W.monthShortLine(1),
       W.planLine([]), W.planLine(['calves']), W.closeGapLine('calves'), W.mostlyLine(['lats', 'biceps']), W.gaveLine(['chest']), W.legNote(2.5) ?? '',
     ];
     for (const t of texts) {
@@ -373,5 +373,15 @@ describe('Week per spier in een lichte week', () => {
   it('zonder factor of met een ongeldige factor hetzelfde als altijd', () => {
     expect(run(threeDays(), '2026-12-09', { lightFactor: 1 })).toEqual(run(threeDays(), '2026-12-09'));
     expect(run(threeDays(), '2026-12-09', { lightFactor: undefined })).toEqual(run(threeDays(), '2026-12-09'));
+  });
+});
+
+describe('I-430: een week zonder doelen tijdens de opbouw', () => {
+  it('zegt wat de opbouw doet, niet dat je geen enkele spier op doel traint', () => {
+    const zero = budget();
+    expect(run(threeDays(), '2026-12-07', { targets: zero }).verdict.line).toBe(W.NO_TARGETS_LINE);
+    expect(run(threeDays(), '2026-12-07', { targets: zero, rampWeek: 1 }).verdict.line).toBe('Opbouw, week 1. Je doelen beginnen bij wat je de laatste vier weken deed en groeien elke week.');
+    const month = monthPerMuscle({ today: '2026-12-07', weeks: [{ weekStart: '2026-11-30', sets: budget({ lats: 4 }), unknownSets: 0 }], targets: zero, rampWeek: 2 });
+    expect(month.verdict.line).toBe(W.rampEmptyLine(2));
   });
 });

@@ -16,10 +16,12 @@ Stap 2. Een lopend Krachtblok kan aansluiten op wat je doet, alleen als voorstel
 - Alleen trainingen overslaan en per training doen wat er staat is geen reden: vastzetten op dat aantal verandert niets, en het plan kleiner maken lost geen gemiste training op.
 - Geen eigen schakelaar: de voorstellen vallen onder Rustig opbouwen bij een nieuw blok. Uit is geen opbouw en geen voorstel. De 70 procent, de drie weken en de vier weken zijn vaste getallen uit het ontwerp.
 - Het voorstel staat als rij op Forge onder het Krachtblok, nooit naast het voorstel aan het blokeinde, de lichte week of Rustig terug.
+- Een rij geldt alleen binnen het Akkoord waarin hij ontstond (Warden). Elk Akkoord op een blok legt zijn tijdstip vast (`acceptedAt`); een rij van daarvoor stuurt niets meer en blijft staan. Zo houdt Meteen vol na een gestarte opbouw, of een nieuwe opbouw na een vastzetting, zich aan het nieuwe Akkoord.
+- Week per spier tijdens de opbouw (Lookout): de doelen per spier beginnen bij wat je de laatste vier weken deed, en dat kan nul zijn. Dan staat er "Opbouw, week 1. Je doelen beginnen bij wat je de laatste vier weken deed en groeien elke week." in plaats van "Je traint nu geen enkele spier op doel". De doelen zelf blijven zoals de opbouw ze rekent; een vloer van 1 set per spier zou Forge en de gouden scenario's laten bewegen.
 
-Stap 3. Een nieuw blok leest je niveau: de wizard rekent met je niveau van vandaag (`strengthLevel.ts#levelsByPart`) en Akkoord legt het vast in `forgePlan[blok].level`. Forge en Week per spier lezen het alleen bij een blok met dat veld. Alleen Beginner verandert iets: rug, borst en benen krijgen een lager doel. Het blad Je niveau zegt nu: "Je niveau geldt vanaf je volgende blok."
+Stap 3. Een nieuw blok leest je niveau: de wizard rekent met je niveau van vandaag (`strengthLevel.ts#levelsByPart`) en Akkoord legt het vast in `forgePlan[blok].level`. Forge en Week per spier lezen het alleen bij een blok met dat veld. Alleen Beginner verandert iets: rug, borst en benen krijgen een lager doel. Het blad Je niveau zegt nu: "Een nieuw blok rekent met je niveau bij Akkoord."
 
-Opgeslagen vorm: in `forgePlan[blok]` de optionele velden `rampRows`, `rampAsked` en `level`, alleen erbij, gelezen via `cleanForgePlan`. Een migratiestap is niet nodig: een oude back-up leest ongewijzigd in. `rampRows` en `rampAsked` zijn historie: Akkoord op een blok en samenvoegen nemen ze uit de opslag, nooit uit het concept.
+Opgeslagen vorm: in `forgePlan[blok]` de optionele velden `rampRows`, `rampAsked`, `level` en `acceptedAt`, alleen erbij, gelezen via `cleanForgePlan`. Een migratiestap is niet nodig: een oude back-up leest ongewijzigd in. `rampRows` en `rampAsked` zijn historie: Akkoord op een blok en samenvoegen nemen ze uit de opslag, nooit uit het concept.
 
 ## Reden
 

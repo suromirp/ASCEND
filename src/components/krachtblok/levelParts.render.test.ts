@@ -119,7 +119,7 @@ describe('E4b.5 en E4b.8 Per onderdeel', () => {
     expect(out).toContain('Nog geen trainingen. De app neemt gevorderd aan.');
     expect(out).toMatch(/aria-checked="true"[^>]*>.{0,80}Beginner/s);
     expect(out).toContain('Annuleren');
-    expect(out).toContain('Je niveau geldt vanaf je volgende blok. Als Beginner krijgen rug, borst en benen een lager doel.');
+    expect(out).toContain('Een nieuw blok rekent met je niveau bij Akkoord. Als Beginner krijgen rug, borst en benen een lager doel.');
   });
 
   it('het blad Mijlpalen groepeert per onderdeel', () => {

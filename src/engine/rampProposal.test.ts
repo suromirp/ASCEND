@@ -11,6 +11,7 @@ import {
   RAMP_ASK_GAP_DAYS, rampProposal, rampProposalAccepted, rampProposalDeclined, rampProposalFor, rampProposalText, rampRowUndone, rampStatus,
 } from './rampProposal';
 import { strengthDoneWeeks } from './strengthDoneWeeks';
+import { draftStrengthModel } from './krachtblokDraft';
 import { moveForgePlanEntry } from './strengthBlockMerge';
 import { activeRampRow, rampOn } from './strengthRamp';
 import { cleanForgePlan, type RampEntry, type StrengthSettings } from './strengthSettings';
@@ -164,7 +165,10 @@ describe('Vastzetten in een blok met opbouw', () => {
 
   it('nooit tegelijk: met een lopende vastzetting geen nieuw voorstel', () => {
     const p = propose(model, SHORT)!;
-    const vast = rampProposalAccepted(model, p, '2026-10-01T08:00:00.000Z');
+    // Een Akkoord van lang geleden en een vastzetting daarna, ouder dan vier weken: alleen de vastzetting houdt het tegen.
+    const early: StrengthSettings = { forgePlan: { blk: { ramp: { ...ramp, at: '2026-10-01T08:00:00.000Z' } } } };
+    const vast = rampProposalAccepted(early, p, '2026-10-02T08:00:00.000Z');
+    expect(propose(rampRowUndone(vast, 'blk', 'vast', '2026-10-03T08:00:00.000Z'), SHORT)?.kind).toBe('vast');
     expect(propose(vast, SHORT)).toBeUndefined();
   });
 });
@@ -202,5 +206,45 @@ describe('opslag: alleen erbij, uit de opslag en nooit uit het concept', () => {
 
   it('rampProposal zonder genoeg weken: niets', () => {
     expect(rampProposal({ model: {}, blockId: 'blk', blockStart: '2026-11-02', weeks: [], logs: [], volume: [], full: {} as never, today: TODAY, now: NOW })).toBeUndefined();
+  });
+});
+
+describe('Warden: een rij geldt alleen binnen het Akkoord waarin hij ontstond', () => {
+  const draft = { days: 3, minutes: 60, aim: 'hypertrofie', levels: { rug: 'normaal' }, layout: 'auto' } as unknown as Parameters<typeof draftStrengthModel>[1];
+  const later = '2026-12-20T09:00:00.000Z';
+
+  it('Meteen vol na een aangenomen Opbouw starten: geen opbouw meer, de rij blijft staan', () => {
+    const started = rampProposalAccepted({}, propose({}, LOW)!, NOW);
+    expect(rampOn({ model: started, strategyId: 'blk', logs: LOW, date: TODAY })).toBeDefined();
+    const full = draftStrengthModel(started, draft, 'blk', '2026-12-20', null, undefined, later);
+    expect(rampOn({ model: full, strategyId: 'blk', logs: LOW, date: '2026-12-21' })).toBeUndefined();
+    expect(full.forgePlan?.blk.rampRows).toHaveLength(1);
+    expect(rampStatus(full, 'blk', LOW, '2026-12-21')).toBeUndefined();
+  });
+
+  it('een nieuwe opbouw bij Akkoord terwijl een oude vastzetting liep: de nieuwe opbouw geldt', () => {
+    const old: RampEntry = { from: '2026-11-23', start: { chest: 2 }, full: { chest: 12 }, at: '2026-11-23T08:00:00.000Z' };
+    const vast: StrengthSettings = { forgePlan: { blk: { ramp: old, rampRows: [{ kind: 'vast', weekStart: '2026-12-14', at: NOW, sets: 4 }] } } };
+    expect(rampOn({ model: vast, strategyId: 'blk', logs: [], date: TODAY, templateId: 'tpl_upper_a' })?.cap).toBe(4);
+    const fresh: RampEntry = { from: '2026-12-21', start: { chest: 4 }, full: { chest: 12 }, at: later, perTraining: { start: 10 } };
+    const next = draftStrengthModel(vast, draft, 'blk', '2026-12-20', fresh, undefined, later);
+    const week = rampOn({ model: next, strategyId: 'blk', logs: [], date: '2026-12-21', templateId: 'tpl_upper_a' })!;
+    expect(week.week).toBe(1);
+    expect(week.cap).toBe(12);
+    expect(activeRampRow(next.forgePlan?.blk, 'vast')).toBeUndefined();
+    expect(next.forgePlan?.blk.rampRows).toHaveLength(1);
+  });
+
+  it('samenvoegen met een nieuw Akkoord zonder opbouw: de oude rij van het blok dat blijft stuurt niets', () => {
+    const started = rampProposalAccepted({}, propose({}, LOW)!, NOW);
+    const model: StrengthSettings = { forgePlan: { ...started.forgePlan, nieuw: { acceptedAt: later } } };
+    const moved = moveForgePlanEntry(model, 'nieuw', 'blk')!;
+    expect(moved.forgePlan?.blk.rampRows).toHaveLength(1);
+    expect(rampOn({ model: moved, strategyId: 'blk', logs: LOW, date: '2026-12-21' })).toBeUndefined();
+  });
+
+  it('acceptedAt leest in en uit een back-up', () => {
+    expect(cleanForgePlan({ blk: { acceptedAt: later } })).toEqual({ blk: { acceptedAt: later } });
+    expect(cleanForgePlan({ blk: { acceptedAt: 'gisteren' } })).toEqual({ blk: {} });
   });
 });

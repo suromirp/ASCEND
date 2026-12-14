@@ -151,9 +151,24 @@ export function rampPreview(entry: RampEntry, step: number, trainingSets: readon
   return { share, weeks };
 }
 
-// De laatste rij van deze soort die niet is teruggedraaid (I-430 stap 2), of undefined.
+// Het tijdstip van het laatste Akkoord op het blok: `acceptedAt`, en voor blokken van daarvoor het tijdstip van de
+// opbouw van het Akkoord. Undefined: geen bekend Akkoord, dan gelden alle rijen.
+function lastAccept(plan: ForgePlanEntry | undefined): string | undefined {
+  const times = [plan?.acceptedAt, plan?.ramp?.at].filter((t): t is string => !!t).map((t) => Date.parse(t));
+  return times.length > 0 ? new Date(Math.max(...times)).toISOString() : undefined;
+}
+
+// De rijen die bij het lopende Akkoord horen (Warden, I-430 stap 2): een rij van voor het laatste Akkoord op dit blok
+// (een nieuw Akkoord met Meteen vol of met een nieuwe opbouw) stuurt niets meer. Historie: hij blijft staan.
+export function currentRampRows(plan: ForgePlanEntry | undefined): RampRow[] {
+  const since = lastAccept(plan);
+  const from = since !== undefined ? Date.parse(since) : -Infinity;
+  return (plan?.rampRows ?? []).filter((r) => Date.parse(r.at) > from);
+}
+
+// De laatste rij van deze soort binnen het lopende Akkoord die niet is teruggedraaid (I-430 stap 2), of undefined.
 export function activeRampRow(plan: ForgePlanEntry | undefined, kind: RampRowKind): RampRow | undefined {
-  return (plan?.rampRows ?? []).filter((r) => r.kind === kind && !r.undoneAt).at(-1);
+  return currentRampRows(plan).filter((r) => r.kind === kind && !r.undoneAt).at(-1);
 }
 
 // De opbouw van een blok: die van het Akkoord, anders die van een aangenomen Opbouw starten die niet gestopt is.

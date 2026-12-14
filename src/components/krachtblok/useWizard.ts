@@ -154,7 +154,7 @@ export function useWizard() {
       ...(layout ? { layout } : {}),
       weekdays: preview.week.days.map((d) => d.weekday),
     });
-    return { templates: made, strategy: block, strengthModel: draftStrengthModel(model, draft, block.id, today, ramp && rampChoice === 'opbouw' ? ramp.entry : null, ctx.blockLevel) };
+    return { templates: made, strategy: block, strengthModel: draftStrengthModel(model, draft, block.id, today, ramp && rampChoice === 'opbouw' ? ramp.entry : null, ctx.blockLevel, new Date().toISOString()) };
   }, [draft, preview, asNew, newId, strategy, templates, ctx, today, model, ramp, rampChoice]);
 
   // Verandert er iets ten opzichte van het blok van nu? Zonder blok of met een voorbij blok is het altijd een nieuw blok.

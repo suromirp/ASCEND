@@ -117,6 +117,9 @@ export const planLine = (skipped: readonly MuscleGroup[], below: number = BUDGET
   skipped.length === 0 ? `Je plan geeft elke spier ${formatSets(below)} sets of meer.` : `Je plan slaat over: ${listOf(skipped.map(lowerLabel))}.`;
 export const NO_PLAN_LINE = 'Plan een krachttraining, dan zie je hier wat elke spier krijgt.';
 export const NO_TARGETS_LINE = 'Je traint nu geen enkele spier op doel.';
+// Tijdens de opbouw (I-430, Lookout): de doelen beginnen bij wat je de laatste vier weken deed, en dat kan nul zijn.
+// Dan geen zin die als een fout leest, maar wat er gebeurt.
+export const rampEmptyLine = (week: number): string => `Opbouw, week ${week}. Je doelen beginnen bij wat je de laatste vier weken deed en groeien elke week.`;
 export const NO_MONTH_LINE = 'Nog geen krachttrainingen in de laatste 4 weken.';
 
 // 3.4: de volgende training.
@@ -307,7 +310,7 @@ const noTargets = (rows: readonly MuscleWeekRow[]): boolean => rows.length === 0
 // `fresh`: er is nog nooit een krachtlog geweest.
 // `lightFactor`: de week is een lichte week; de doelen gaan met dezelfde factor omlaag als de sets in Forge.
 // `lightRestart`: die week is Rustig terug beginnen (fase 6), met een eigen regel.
-export function weekPerMuscle(args: { today: string; weekStart: string; days: readonly WeekDayIn[]; targets: Budget; selectedId?: string; unknownSets?: number; unknownName?: string; fresh?: boolean; lightFactor?: number; lightRestart?: boolean }): MuscleWeekView {
+export function weekPerMuscle(args: { today: string; weekStart: string; days: readonly WeekDayIn[]; targets: Budget; selectedId?: string; unknownSets?: number; unknownName?: string; fresh?: boolean; lightFactor?: number; lightRestart?: boolean; rampWeek?: number }): MuscleWeekView {
   const { today, weekStart } = args;
   const trainings = placeTrainings(args.days, today);
   const next = weekStart > mondayOfWeek(today);
@@ -348,7 +351,7 @@ export function weekPerMuscle(args: { today: string; weekStart: string; days: re
   if (!doneAny && !planAny) {
     verdict = { word: 'Nog leeg', line: NO_PLAN_LINE, warn: false };
   } else if (noTargets(targetRows)) {
-    verdict = { word: 'Nog leeg', line: NO_TARGETS_LINE, warn: false };
+    verdict = { word: 'Nog leeg', line: args.rampWeek ? rampEmptyLine(args.rampWeek) : NO_TARGETS_LINE, warn: false };
   } else if (args.fresh && !doneAny && !next) {
     // Een nieuwe gebruiker met een plan en nog geen enkel log: het oordeel is wat het plan geeft (ontwerp 9). Wie al logs
     // heeft en deze week nog niets deed, krijgt het gewone oordeel op gedaan plus gepland, dus nooit Gaten alleen omdat
@@ -431,7 +434,7 @@ function weekNumberOf(mondayIso: string): number {
 // De keuze 4 weken (ontwerp 4): de som van de laatste vier volle weken tegen vier keer het weekdoel. Een lichte week
 // telt voor de helft van het doel. Met minder dan vier weken logs: de som van wat er is, tegen het doel van zoveel
 // weken, en `monthNote` zegt het.
-export function monthPerMuscle(args: { today: string; weeks: readonly WeekVolume[]; targets: Budget; lightWeeks?: readonly string[]; trainingsByWeek?: Readonly<Record<string, number>> }): MuscleWeekView {
+export function monthPerMuscle(args: { today: string; weeks: readonly WeekVolume[]; targets: Budget; lightWeeks?: readonly string[]; trainingsByWeek?: Readonly<Record<string, number>>; rampWeek?: number }): MuscleWeekView {
   const thisWeek = mondayOfWeek(args.today);
   const window = args.weeks.filter((w) => w.weekStart < thisWeek && w.weekStart >= addDays(thisWeek, -7 * MONTH_WEEKS));
   const weekCount = window.length;
@@ -456,7 +459,7 @@ export function monthPerMuscle(args: { today: string; weeks: readonly WeekVolume
   const verdict: MuscleWeekView['verdict'] = empty
     ? { word: 'Nog leeg', line: NO_MONTH_LINE, warn: false }
     : noTargets(targetRows)
-      ? { word: 'Nog leeg', line: NO_TARGETS_LINE, warn: false }
+      ? { word: 'Nog leeg', line: args.rampWeek ? rampEmptyLine(args.rampWeek) : NO_TARGETS_LINE, warn: false }
       : judge(targetRows, below, false);
   const all = [...groups.flatMap((g) => g.rows), ...others];
   return {

@@ -118,6 +118,9 @@ export interface ForgePlanEntry {
   // I-430 stap 3: het niveau van de start van het blok, bij Akkoord vastgelegd. Alleen een blok met dit veld leest het
   // niveau (focusPlan.ts#groupLevelsFor); een ouder blok rekent zoals het deed.
   level?: { boven: StrengthLevel; benen: StrengthLevel };
+  // Wanneer het laatste Akkoord op dit blok werd gegeven (ISO-tijdstip, I-430 stap 2, Warden). Een rij in `rampRows` van
+  // daarvoor hoort bij een eerder Akkoord en telt niet meer (strengthRamp.ts#currentRampRows); hij blijft wel staan.
+  acceptedAt?: string;
 }
 // Een voorstel over de opbouw dat met Akkoord is aangenomen (I-430 stap 2). `start`: een blok zonder opbouw krijgt er
 // een vanaf de maandag `weekStart` (`ramp`). `vast`: het blok groeit vanaf `weekStart` niet verder, met hooguit `sets`
@@ -992,6 +995,8 @@ export function cleanForgePlan(raw: unknown): Record<string, ForgePlanEntry> | u
     if (isRealDay(value.rampAsked)) entry.rampAsked = value.rampAsked;
     const level = cleanBlockLevel(value.level);
     if (level) entry.level = level;
+    const acceptedAt = isoMoment(value.acceptedAt);
+    if (acceptedAt) entry.acceptedAt = acceptedAt;
     out[id] = entry;
     n++;
   }

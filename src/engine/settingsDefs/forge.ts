@@ -1262,7 +1262,7 @@ export const FORGE: SettingDef[] = [
     page: 'forge',
     place: { in: 'bundel-rekenmodel' },
     title: 'Krachttraining ervaring',
-    note: 'Wordt bijgehouden uit je trainingen en mijlpalen. Geldt vanaf je volgende blok.',
+    note: 'Wordt bijgehouden uit je trainingen en mijlpalen. Een nieuw blok rekent ermee bij Akkoord.',
     keywords: ['forge', 'niveau', 'ervaring', 'beginner', 'gevorderd', 'ervaren', 'mijlpalen', 'krachtblok', 'rekenmodel'],
     help: true,
     showWhen: [B.phase4, B.forge],
