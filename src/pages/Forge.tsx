@@ -29,6 +29,7 @@ import { MuscleWeekEntry } from '../components/forge/MuscleWeekEntry';
 import { MilestonesEntry } from '../components/forge/MilestonesEntry';
 import { ForgeBlockRows } from '../components/forge/BlockEndProposal';
 import { ForgeKnowsYou } from '../components/forge/ForgeKnowsYou';
+import { LeftTargetNotice } from '../components/forge/LeftTargetNotice';
 import { ExerciseHistorySheet } from '../components/forge/ExerciseHistorySheet';
 import { ForgeFilters } from '../components/forge/ForgeFilters';
 import { exerciseHistories, exerciseViews, legsTiredAt } from '../engine/strengthHistory';
@@ -217,6 +218,7 @@ export function ForgePage() {
             )}
           </Card>
 
+          <LeftTargetNotice logs={sessionLogs} />
           {choices.knowsYou && <ForgeKnowsYou logs={sessionLogs} today={today} bodyKg={bodyKg} estimateUpTo={choices.estimateUpTo} learnedFatigue={choices.fatigue === 'learned' ? { equalSets: choices.workSets === 'equal' } : undefined} leftCounts={choices.leftCounts} />}
           <TextButton onClick={() => navigate(forgeSettings.to, { state: forgeSettings.state })} className="self-start text-left" icon="verder">
             Instellingen van Forge: sportschool, opwarmen en meer

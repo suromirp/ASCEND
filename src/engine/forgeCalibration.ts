@@ -25,7 +25,7 @@ import { exerciseKey } from './strengthHistory';
 import { isWorkSet } from './workSets';
 import { effectiveStrengthData } from './exerciseCorrection';
 import { gymField } from './gymCorrection';
-import { readLeftAsOwn } from './assumedSets';
+import { leftTargetAnswers, readLeftAsOwn } from './assumedSets';
 
 export const CALIBRATION_WEEKS = 4;
 export const MIN_SETS = 6;
@@ -148,6 +148,8 @@ export function wasAdjusted(a: AskedSet): boolean {
 // (afwijking 0). Een set zonder `repsAsked` of `rirAsked` (een oud of ingelezen log) blijft buiten beeld.
 export function predictionDeviation(a: AskedSet, leftOn = false): number | undefined {
   const s = a.set;
+  // Meer herhalingen dan gevraagd blijft bij regel 4: geen meting (`leftTargetAnswers`).
+  if (leftOn && s.rirAssumed && !leftTargetAnswers(s) && s.reps !== s.repsAsked) return undefined;
   if ((s.rirAssumed && !leftOn) || s.rir === undefined || s.rirAsked === undefined || s.repsAsked === undefined) return undefined;
   if (!followedWeight(a)) return undefined;
   return s.reps + s.rir - s.rirAsked - s.repsAsked;

@@ -109,6 +109,9 @@ describe('Voorspelling in Hoe goed kent Forge je', () => {
     const a = asked(left(10, 60, { reps: 10, kg: 60 }));
     expect(predictionDeviation(a, true)).toBe(0);
   });
+  it('meer herhalingen dan gevraagd is geen meting, ook niet met de instelling aan', () => {
+    expect(predictionDeviation(asked(left(12, 60, { reps: 10, kg: 60 })), true)).toBeUndefined();
+  });
   it('een ander gewicht dan Forge had is geen meting van de voorspelling', () => {
     expect(predictionDeviation(asked(left(8, 62.5, { reps: 10, kg: 60 })), true)).toBeUndefined();
   });

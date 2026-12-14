@@ -17,6 +17,8 @@ Wat er vastligt:
 - Met de instelling aan vraagt Forge na een te korte set niet meer hoeveel je over had: het bolletje is al je antwoord. Bij een zware set, de meetset en de eerste drie trainingen van een oefening blijft de vraag.
 - De amberzin bij Hoeveel over op Uit ("Forge leert dan niet van een set die te zwaar was en waar je het doel liet staan") staat alleen nog als ook Gelaten doel telt als antwoord uit staat.
 - Een wissel van de instelling verandert `strengthModelKey` en `checkModelKey`: de historie telt dan één keer opnieuw, een lezing, geen schrijfactie. Een gewicht kan na het aanzetten iets zakken na een training die te zwaar was; dat is de bedoeling.
+- Een set met meer herhalingen dan gevraagd is ook in de voorspelling geen meting (regel 4).
+- Eén melding op de Forge-pagina, alleen als je logs een set hebben die hiermee anders telt: "Forge leert nu ook van sets waar je het doel liet staan. Je gewichten kunnen iets zakken." met Begrepen (`leftNoticeSeen`, raakt geen getal).
 - De eenmalige vraag "Kijk je na elke set naar het bolletje?" uit het ontwerp komt er niet: de eigenaar heeft het antwoord gegeven en het is de standaard.
 
 ## Reden

@@ -510,6 +510,8 @@ export interface StrengthSettings {
   // afgevinkte werkset die je zelf aanraakte (andere herhalingen of ander gewicht dan Forge vroeg) en waar je het doel in
   // het bolletje liet staan, telt als je eigen RIR. Alleen een regel bij het lezen; een log verandert nooit.
   leftCounts?: boolean;
+  // De melding bij Gelaten doel telt als antwoord is begrepen (Forge-pagina). Raakt geen getal.
+  leftNoticeSeen?: boolean;
   // "Vermoeidheid tussen oefeningen" (default on, docs/beslissingen/2026-11-09-forge-vermoeidheid-tussen-oefeningen.md):
   // staan er meer harde sets voor dezelfde spieren voor een oefening dan je normaal deed, dan begint de eerste set
   // iets lichter (engine/forgeCrossFatigue.ts). Uit: alleen de vermoeidheid binnen een oefening telt.
@@ -1181,6 +1183,7 @@ export function normalizeStrengthSettings(raw: unknown): StrengthSettings | unde
   if (typeof raw.learnStands === 'boolean') out.learnStands = raw.learnStands;
   if (typeof raw.assumedCounts === 'boolean') out.assumedCounts = raw.assumedCounts;
   if (typeof raw.leftCounts === 'boolean') out.leftCounts = raw.leftCounts;
+  if (typeof raw.leftNoticeSeen === 'boolean') out.leftNoticeSeen = raw.leftNoticeSeen;
   if (typeof raw.crossFatigue === 'boolean') out.crossFatigue = raw.crossFatigue;
   if (typeof raw.noSpotter === 'boolean') out.noSpotter = raw.noSpotter;
   if (typeof raw.mountainMuscles === 'boolean') out.mountainMuscles = raw.mountainMuscles;
@@ -1406,6 +1409,8 @@ export function strengthModelKey(raw: StrengthSettings | undefined): string {
   delete copy.carryMode;
   delete copy.carryWeights;
   delete copy.rirPrefill;
+  // De melding bij Gelaten doel telt als antwoord raakt alleen het scherm.
+  delete copy.leftNoticeSeen;
   // De vraag Hoeveel over? en de schijvenregel raken alleen het scherm en volgende logs, nooit een getal van nu.
   delete copy.quickRir;
   delete copy.quickRirMode;
