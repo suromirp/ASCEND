@@ -7,7 +7,8 @@
 // voorstel met Akkoord).
 //
 // De keuze: de eerste vrije dag van de week (freeDaysOfWeek), liefst niet vlak voor een zware dag als er
-// keus is. Een dag met een band (vakantie, tocht, vrije dag, lichte dag), een overgeslagen rij of iets wat
+// keus is. Dit kijkt naar de dag van nu; de vaste rustdag die het weekend beschermt (de maandag erna of de
+// vrijdag ervoor) komt uit je ritme van acht weken, engine/restDayAdvice.ts. Een dag met een band (vakantie, tocht, vrije dag, lichte dag), een overgeslagen rij of iets wat
 // je deed telt niet als lege dag; een vakantiedag in de week is zelf al rust.
 //
 // Puur: geen React, geen IndexedDB.
