@@ -288,6 +288,9 @@ export interface SessionInput {
   legsTired?: boolean;
   // The gym profile this training was done in (SessionLog.gymProfileId). Absent: unknown.
   gymProfileId?: string;
+  // The log comes from a source that logs the total of two dumbbells (MacroFactor, `logOrigin`). Derived
+  // when the history is read, never stored (I-436).
+  totalSource?: true;
 }
 
 type SmoothNote = 'none' | 'start' | 'up' | 'down' | 'down_twice' | 'legs' | 'restart';
@@ -746,20 +749,38 @@ export function usedBefore(input: { sessions: SessionInput[]; date: string; sett
   return usedWeights(input.sessions.filter((s) => s.date < input.date && countsForProfile(s.gymProfileId, input.settings.profile.id)).flatMap((s) => s.sets));
 }
 
+// With a source that logs the total (`totalSource`, I-436) every session is read on the basis of the total, per
+// session: a session from that source stays as it is, a session you logged by hand that is a weight per dumbbell
+// (not above the rack by the usual rule) counts twice, so a mix of both reads as one line and nobody gets half
+// of the weight. Only with "Vanzelf herkennen"; without such a session the sessions stay as they are. The copies
+// are marked `totalSource`, so a second pass changes nothing. Nothing is stored or written back.
+export function onTotalBasis<S extends SessionInput>(exercise: Exercise | undefined, settings: ResolvedStrengthSettings, sessions: S[]): S[] {
+  if (settings.dumbbellLog !== 'auto' || exercise?.resistance !== 'dumbbell' || exercise.oneDumbbell) return sessions;
+  if (!sessions.some((s) => s.totalSource)) return sessions;
+  return sessions.map((s) => {
+    if (s.totalSource) return s;
+    const alreadyTotal = dumbbellsAsTotal(exercise, 'auto', settings.profile, s.sets.map((x) => x.weightKg ?? 0));
+    if (alreadyTotal) return { ...s, totalSource: true as const };
+    return { ...s, totalSource: true as const, sets: s.sets.map((x) => (x.weightKg ? { ...x, weightKg: Math.round(x.weightKg * 200) / 100 } : x)) };
+  });
+}
+
 // Is this exercise logged as the total of two dumbbells, from the setting and
 // the weights in its own log before the day of the proposal?
 export function dumbbellTotalFor(input: { exercise?: Exercise; sessions: SessionInput[]; date: string; settings: ResolvedStrengthSettings }): boolean {
   const { exercise, settings } = input;
   if (exercise?.resistance !== 'dumbbell') return false;
-  const logged = input.sessions.filter((s) => s.date < input.date).flatMap((s) => s.sets.map((x) => x.weightKg ?? 0));
-  return dumbbellsAsTotal(exercise, settings.dumbbellLog, settings.profile, logged);
+  const before = input.sessions.filter((s) => s.date < input.date);
+  const logged = before.flatMap((s) => s.sets.map((x) => x.weightKg ?? 0));
+  return dumbbellsAsTotal(exercise, settings.dumbbellLog, settings.profile, logged, before.some((s) => s.totalSource));
 }
 
 function candidatesOf(input: PrescribeInput, lastExternalKg: number, total: boolean): Candidate[] | undefined {
   return gymCandidates(input.exercise, input.settings.profile, { bodyKg: input.bodyKg, lastExternalKg, usedKg: usedBefore(input), stackWeights: input.settings.stackWeights, dumbbellTotal: total });
 }
 
-export function lastWeightMismatch(input: PrescribeInput): boolean {
+export function lastWeightMismatch(raw: PrescribeInput): boolean {
+  const input = { ...raw, sessions: onTotalBasis(raw.exercise, raw.settings, raw.sessions) };
   const { exercise, settings } = input;
   if (!exercise?.resistance) return false;
   // Only free weights are fully described by the profile (bars, plates,
@@ -805,7 +826,8 @@ export function assumedRaise(set: Pick<SetLog, 'reps' | 'rir' | 'rirAssumed'>, t
   return unsure && set.reps >= target.repsHigh + ASSUMED_RAISE_REPS;
 }
 
-export function prescribe(input: PrescribeInput): Prescription | undefined {
+export function prescribe(raw: PrescribeInput): Prescription | undefined {
+  const input = { ...raw, sessions: onTotalBasis(raw.exercise, raw.settings, raw.sessions) };
   const { exercise, settings } = input;
   const dumbbellTotal = dumbbellTotalFor(input);
   // "Afvinken telt als het doel": old logs read with the bottom of the range of the plan (or the derived one).

@@ -13,9 +13,22 @@ Doel: hypertrofie.
 Je week
 
 --- kaart 1 ---
-[label: Je week]
-[knop: Bovenlichaam A, 75 minBarbell Bench Press, Bent-Over Underhand Grip Barbell Row, Barbell Overhead Press]
-[knop: Benen A (zwaar), 75 minBarbell Back Squat, Barbell Romanian Deadlift, Seated Hamstring Curl]
+[knop: Bovenlichaam A23 sets, 75 min]
+Barbell Bench Press
+4 × 6-8
+Bent-Over Underhand Grip Barbell Row
+4 × 8-10
+Barbell Overhead Press
+3 × 8-10
+Underhand Grip Cable Lat Pulldown
+3 × 10-12
+Standing Dumbbell Lateral Raise
+3 × 12-15
+Cable V-Bar Triceps Pushdown
+3 × 12-15
+Dumbbell Preacher Curl
+3 × 12-15
+[knop: Benen A (zwaar)22 sets, 75 min]
 Sets per week
 Rug
 6,5 van 8

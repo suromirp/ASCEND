@@ -343,7 +343,7 @@ export const FORGE_CHOICES = {
     advice: 'auto' as 'auto' | 'each' | 'total',
     help: 'forgeDumbbells',
     options: [
-      { value: 'auto', label: 'Vanzelf herkennen', note: 'Per oefening, aan de gewichten in je logboek', short: 'Vanzelf' },
+      { value: 'auto', label: 'Vanzelf herkennen', note: 'Per oefening: uit MacroFactor altijd totaal, anders aan de gewichten in je logboek', short: 'Vanzelf' },
       { value: 'each', label: 'Per dumbbell', note: 'Het gewicht is die ene dumbbell', short: 'Per dumbbell' },
       { value: 'total', label: 'Totaal van twee', note: 'Het gewicht is beide dumbbells samen', short: 'Totaal van twee' },
     ],

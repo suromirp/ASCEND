@@ -18,6 +18,7 @@ import { checkDone, checkProposal, checkRow, isNear, logOrigin, summariseChecks,
 import {
   analyseSessions,
   dumbbellTotalFor,
+  onTotalBasis,
   deriveRange,
   describePlannedSet,
   lastDateBefore,
@@ -156,7 +157,7 @@ export function exerciseHistories(logs: SessionLog[], templates: SessionTemplate
         if (!tiredCache.has(ck)) tiredCache.set(ck, legsTiredAt(log.completedDate, log.completedAt, { ...deps, events }));
         tired = tiredCache.get(ck);
       }
-      history.sessions.push({ date: log.completedDate, sets: [...entry.sets], logId: log.id, trainingName: names.get(log.templateId) ?? 'Krachttraining', templateId: log.templateId, ...(logOrigin(log) ? { origin: logOrigin(log) } : {}), legsTired: !!tired, ...(tired ? { tired } : {}), ...gymField(log) });
+      history.sessions.push({ date: log.completedDate, sets: [...entry.sets], logId: log.id, trainingName: names.get(log.templateId) ?? 'Krachttraining', templateId: log.templateId, ...(logOrigin(log) ? { origin: logOrigin(log) } : {}), ...(logOrigin(log) === 'macrofactor' ? { totalSource: true as const } : {}), legsTired: !!tired, ...(tired ? { tired } : {}), ...gymField(log) });
     }
   }
   return [...map.values()];
@@ -197,7 +198,7 @@ function historyDumbbellTotal(history: ExerciseHistory, settings: ResolvedStreng
 export function exerciseView(history: ExerciseHistory, settings: ResolvedStrengthSettings, bodyKg: number | undefined, today: string, tiredNow?: LegsTired, strengthDates?: string[]): ExerciseView {
   // "Afvinken telt als het doel": de lijn leest de sets zoals het voorstel (engine/assumedSets.ts).
   const ctx = { exercise: history.exercise, bodyKg, maxToFailure: settings.estimateUpTo, dumbbellTotal: historyDumbbellTotal(history, settings), ...(settings.assumedCounts ? { confirm: {} } : {}) };
-  const points = analyseSessions(history.sessions, ctx);
+  const points = analyseSessions(onTotalBasis(history.exercise, settings, history.sessions), ctx);
   const range = deriveRange(points);
   const line: LinePoint[] = [];
   let now: ExerciseView['now'];

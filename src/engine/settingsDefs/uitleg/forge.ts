@@ -183,7 +183,7 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
     title: 'Dumbbells in je log',
     lead: 'Sommigen loggen bij een duwoefening het totaal van twee dumbbells, anderen het gewicht per dumbbell.',
     points: [
-      { head: 'Vanzelf herkennen', text: 'staat er in het logboek van een oefening een gewicht boven je zwaarste dumbbell, dan telt die oefening als totaal. Log je ook bij lichtere oefeningen het totaal, kies dan Totaal van twee.' },
+      { head: 'Vanzelf herkennen', text: 'staat er in het logboek van een oefening een training uit MacroFactor, dan telt die oefening als totaal, ook als het gewicht licht is: MacroFactor logt twee dumbbells samen. Eén training uit MacroFactor is genoeg voor de hele oefening, je eigen lichte logs tellen dan dubbel mee. Voor trainingen die je zelf logde geldt: staat er een gewicht boven je zwaarste dumbbell, dan telt die oefening als totaal. Log je ook bij lichtere oefeningen het totaal, kies dan Totaal van twee.' },
       { head: 'Totaal', text: 'de gewichten zijn sommen van twee gelijke dumbbells uit je rek, zoals "60 kg (2 x 30)".' },
       { head: 'Eén dumbbell', text: 'een oefening met één dumbbell, zoals de goblet squat, wordt nooit verdubbeld.' },
     ],
