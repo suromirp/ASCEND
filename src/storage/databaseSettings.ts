@@ -547,6 +547,9 @@ export interface AppSettings {
   // additive; read defensively. `anchorNoticeSeen`: de melding over een bijgesteld maximum die je al zag of terugzette.
   sourceAnchors?: 'auto' | 'show' | 'off';
   anchorNoticeSeen?: string;
+  // "Maximum uit je eigen lopen" (engine/ownMaxHr.ts, I-424 stap 3): 'auto' (advies, absent = auto) stelt je maximum zelf
+  // bij naar de top van je lopen met borstband, alleen omhoog; 'show' toont alleen; 'off' leest niets. Optional and additive.
+  ownMaxHr?: 'auto' | 'show' | 'off';
   // De laatste waarde van je maximum die per bron is doorgevoerd (engine/sourceAnchors.ts#sourceMaxPatch): dezelfde
   // bronwaarde komt niet opnieuw, ook als het verloop zijn regel kwijt is. Optional and additive.
   sourceMaxApplied?: Record<string, number>;

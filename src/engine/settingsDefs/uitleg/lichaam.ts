@@ -289,6 +289,16 @@ export const LICHAAM_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Teruggezet', text: 'dezelfde waarde van dezelfde bron komt niet opnieuw. Er wordt nooit iets gewist: elke wijziging is een regel in het verloop.' },
     ],
   },
+  'hartslag-eigen-max': {
+    title: 'Maximum uit je lopen',
+    lead: 'Je lopen met borstband laten zien hoe hoog je hartslag echt komt.',
+    points: [
+      { head: 'Automatisch bijstellen', text: 'standaard. Per loop telt het hoogste getal dat je minstens 10 seconden haalde, van de laatste 24 maanden. Haalden twee lopen binnen 3 slagen van elkaar dat getal en ligt het 3 slagen of meer boven het jouwe, dan gaat het jouwe mee. Je krijgt een melding met het oude en het nieuwe getal en Terugzetten.' },
+      { head: 'Alleen omhoog', text: 'je maximum zakt hier nooit. Liggen je lopen lager, dan staat er alleen een regel: je ging misschien niet voluit.' },
+      { head: 'Wat voorgaat', text: 'een labwaarde, en een getal dat je zelf typte nadat die loop gelopen was. Zet je een getal terug, dan komt dezelfde waarde niet opnieuw.' },
+      { head: 'Alleen tonen of Uit', text: 'er verandert niets vanzelf. Bij Uit leest ASCEND je lopen hiervoor niet.' },
+    ],
+  },
   'oordeel-zwaarte': {
     title: 'Zwaarte weegt mee',
     lead: 'Hoe zwaar een loop voelde, zegt ook iets over hoe hard hij was.',
