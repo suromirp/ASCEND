@@ -3,6 +3,7 @@
 import { useNavigate } from 'react-router-dom';
 import { attendanceAdvice, layoutNotes, layoutRows, fiveDaysAdvice, runLoadLine, stepAfter, stepPath, MAX_DAYS, MIN_DAYS } from '../../engine/krachtblokWizard';
 import type { DraftLayout } from '../../engine/krachtblokDraft';
+import { oneLegDayLine } from '../../engine/beendagReden';
 import { isDayPlacementNote } from '../../engine/weekFromRules';
 import { Eyebrow, Segmented } from '../ui';
 import { ChoiceRow, ChoiceRows } from './ChoiceRow';
@@ -25,6 +26,7 @@ export function DaysStep({ w }: { w: Wizard }) {
   const notes = layoutNotes(w.concept.notes);
   // Waarom een dag licht wordt of niet in de planning komt (I-362): onder de dagen, zoals de rest van het voorbeeld.
   const dayNotes = w.preview.week.notes.filter(isDayPlacementNote);
+  const legDayLine = oneLegDayLine({ layout: draft.layout, days: draft.days, aim: draft.aim, runs });
   const pick = (layout: DraftLayout) => w.set({ ...draft, layout });
   return (
     <StepFrame step="trainingen" onNext={() => navigate(stepPath(stepAfter('trainingen') ?? 'tijd'))}>
@@ -42,6 +44,7 @@ export function DaysStep({ w }: { w: Wizard }) {
             <ChoiceRow key={r.value} title={r.title} sub={r.sub || undefined} selected={draft.layout === r.value} disabled={r.disabled} onClick={() => pick(r.value)} />
           ))}
         </ChoiceRows>
+        {legDayLine && <p className="text-sm leading-snug" style={DIM} data-testid="krachtblok-een-beendag">{legDayLine}</p>}
       </div>
       {draft.layout !== 'keep' && (
         <div className="flex flex-col gap-1 text-sm leading-snug" style={DIM}>

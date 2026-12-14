@@ -344,7 +344,9 @@ export function focusPlan(input: FocusPlanInput): FocusPlan {
   const startValue = (g: PlanGroup): number => {
     const sets = setsOf(input, g);
     const v = sets[levels[g] ?? 'normaal'] ?? sets.normaal;
-    return legLoad && (g === 'benen' || g === 'bil') ? Math.min(v, LEGS_UNDER_LOAD) : v;
+    const loaded = legLoad && (g === 'benen' || g === 'bil') ? Math.min(v, LEGS_UNDER_LOAD) : v;
+    // Nooit meer beloven dan de dagen van de streek kunnen dragen (I-426): de week plant dat toch niet.
+    return Math.min(loaded, groupDayRoom(g, input.dayKinds));
   };
 
   // 2. Zakken als het niet past, in hele rondes (elke ronde één set per groep, in de vaste volgorde).

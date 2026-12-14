@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { regionDays } from './blockLayout';
 import { PHASE_BERG } from './programLayout';
 import { FOCUS_ORDER } from './focusAdvice';
 import { focusDayKinds, focusPlaces, focusPlan, focusVerdict, ownTargets, regionCapacity, UPPER_HEAVY_FOUR, type FocusPlanInput } from './focusPlan';
@@ -338,5 +339,27 @@ describe('deterministisch', () => {
     const input: FocusPlanInput = { aim: 'hypertrofie', days: 3, minutes: 60, levels: { borst: 'meer' } };
     expect(focusPlan(input)).toEqual(focusPlan(input));
     expect(sum(focusPlan(input).groups)).toBe(focusPlan(input).total);
+  });
+});
+
+// I-426, de invariant: focusPlan belooft nooit meer sets per week dan de dagen van de streek keer het plafond van 10 per
+// spier per training kunnen dragen. Anders belooft het plan sets die de week niet plant en geeft het een plek uit.
+describe('I-426: focusPlan belooft nooit meer dan het plafond per training toelaat', () => {
+  const AIMS = ['hypertrofie', 'kracht', 'lopen_bergen', 'fitheid'] as const;
+  const LEVELS: FocusPlanInput['levels'][] = [{}, { benen: 'meer' }, { rug: 'meer', benen: 'meer' }, { rug: 'meer', borst: 'meer', bil: 'meer' }, { benen: 'meer', bil: 'meer', kuit: 'meer' }];
+  it('geen groep boven de dagen van de streek keer 10 sets per week', () => {
+    let checked = 0;
+    for (const aim of AIMS) for (const days of [2, 3, 4, 5]) for (const minutes of [30, 60, 90]) for (const levels of LEVELS) for (const legHeavyDays of [0, 2, 3]) for (const spareLegs of [true, false]) {
+      const full: FocusPlanInput = { aim, days, minutes, levels, legHeavyDays, spareLegs };
+      const kinds = focusDayKinds(full);
+      const p = focusPlan({ ...full, dayKinds: kinds });
+      const region = regionDays(kinds);
+      const rooms = { benen: region.lower, bil: region.lower, rug: region.upper, borst: region.upper, schouders: region.upper, armen: region.upper } as const;
+      for (const [g, n] of Object.entries(rooms) as [keyof typeof rooms, number][]) {
+        if (n > 0 && p.groups[g] !== undefined) expect(p.groups[g], `${aim} ${days}d ${minutes}m ${g} ${JSON.stringify(levels)} ${kinds.join(',')}`).toBeLessThanOrEqual(n * 10);
+      }
+      checked++;
+    }
+    expect(checked).toBe(AIMS.length * 4 * 3 * LEVELS.length * 3 * 2);
   });
 });
