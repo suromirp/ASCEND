@@ -91,6 +91,9 @@ export { CURRENT_SCHEMA_VERSION, migrateV1toV2, migrateExport } from './migratio
 export { packProposalTexts, unpackProposalTexts } from './migrationsCompact';
 export type { PackedProposals } from './migrationsCompact';
 export type { AscendExport } from './migrationsSchema';
+// Andere soort (I-451, 2026-12-14): `PlannedSession.kindFrom` is optioneel en additief, dus het schemanummer blijft. Een
+// oudere back-up importeert zoals eerst; een kapotte waarde valt weg bij het inlezen en de rij blijft (migratePlannedKindFrom).
+export { migratePlannedKindFrom } from './migrationsPlanning';
 export { migrateLeavePeriods, readWeekShape, migratePlanChangeProposal, migrateDirection, migrateGoalWithoutDate, migrateWaveSettings, migrateStartChoices, migrateCalmStart, migrateSessionCap } from './migrationsPlanning';
 export { migrateNightJudgments, migrateLegEaseDays, migrateSweatEntries, migrateSweatPre, migrateInjuryNote, migrateWeeklyHealthCheck, migrateMornings, migrateExternalOneRm, migrateWeightEntries, dedupeInfluencesByPlace, migrateInfluences } from './migrationsBody';
 export { migrateManualMeasured, migrateLogManualMeasured, migrateLogGymProfile, migrateLogFileDuration, migrateLogLinkedLater, migrateLogExerciseCorrections, migrateLogGymCorrection, migrateLogForgeLog, migrateLogBestEffort, migrateTestJudgments, migrateZoneAnswers, migrateStrapWorn, migrateLogSetTimes, migrateLogSets, migrateLogSetAsked, migrateLogSetSkill, migrateLogSetRow } from './migrationsLogs';

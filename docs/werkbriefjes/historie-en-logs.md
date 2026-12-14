@@ -21,7 +21,7 @@ De regel dat historie nooit herschreven wordt, de zeven uitzonderingen op verzoe
 ## Nooit
 - Een bestaand `SessionLog` of `MilestoneProgress` omschrijven omdat de planning verandert, of om iets recht te zetten.
 - "Voltooid" opslaan als vlag, ook niet op `PlannedSession`.
-- Een zevende uitzondering maken zonder verzoek van de eigenaar, besluit in `docs/beslissingen/` en een eigen terugzetfunctie.
+- Een zevende uitzondering maken zonder verzoek van de eigenaar, besluit in `docs/beslissingen/` en een eigen terugzetfunctie. Andere soort (`PlannedSession.kindFrom`, `docs/beslissingen/2026-12-14-andere-soort.md`) is planning en geen uitzondering: een training met een log verandert nooit van soort (achteraf is dat Dit was eigenlijk).
 - Een meetgetal, datum of bestaande verwijzing wijzigen bij een koppeling achteraf; alleen een lege `plannedSessionId` vullen.
 - Een ingekort log overschrijven met nieuwe bronnummers: die worden alleen aangeboden.
 - Load, beenindex of planning de getoonde dag van `logDay` laten lezen; die blijven `completedDate` gebruiken.

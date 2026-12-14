@@ -248,6 +248,23 @@ export interface PlannedSession {
   // bij import en de rij blijft (storage/backupClean.ts#cleanPlannedMerge).
   forgeAdd?: ForgeAdd;
   mergedInto?: MergedInto;
+  // Andere soort (I-451, engine/kindChoice.ts, docs/beslissingen/2026-12-14-andere-soort.md): je veranderde zelf de soort
+  // van deze looptraining. Wat de rij eerst had, voor Terug naar het plan. Plan, geen historie: een log wordt nooit
+  // geraakt. Optional, additive; een kapotte waarde valt weg bij import en de rij blijft
+  // (storage/migrationsPlanning.ts#migratePlannedKindFrom).
+  kindFrom?: KindFrom;
+}
+
+// Wat een rij had voor Andere soort: het sjabloon, wanneer je het veranderde, en wat er bij de oude soort hoorde (de
+// vaste lengte, de merktekens van het wedstrijdblok en het herstel, het slot van ervoor). Terug naar het plan zet het
+// allemaal terug.
+export interface KindFrom {
+  templateId: string;
+  at: string;
+  plannedMinutes?: number;
+  blockQuiet?: true;
+  afterGoal?: { templateId: string; date: string };
+  lock?: PlanLock;
 }
 
 // Wat Forge bij die ene rij anders doet, vastgezet bij Akkoord (ontwerp hoofdstuk 4).

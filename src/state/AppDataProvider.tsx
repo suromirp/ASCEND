@@ -307,7 +307,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       });
   }, []);
   const { linkMissedLog, restoreFromWatch, trimWatchActivity, undoTrimWatchActivity, restoreSourceUpdate, takeOverSourceNumbers, takeOverFromMacroFactor, restoreFromMacroFactor, setLogWorkout } = useWatchAndSourceActions({ setRecentChange, refresh });
-  const { moveSession, suggestMoves, moveContext, dragContextFor, dragVerdicts, applyProposal, proposeSkip, proposeBackOnPlan } = useMoveActions({ program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, goalEngineConfig, settings, templates, setRecentChange, refresh, sessionsForWeek, planChangeLog });
+  const { moveSession, suggestMoves, moveContext, dragContextFor, dragVerdicts, applyProposal, proposeSkip, proposeBackOnPlan, changeKind } = useMoveActions({ program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, goalEngineConfig, settings, templates, setRecentChange, refresh, sessionsForWeek, planChangeLog });
   const { clearMilestoneManually, updateGoal, setGoalResult, archiveGoal, unarchiveGoal, strengthExternal, updateSettings, showStatusOnlyChange, undoReentry } = useGoalActions({ trainingGoals, goalMilestones, settings, setSettings, setCelebration, setRecentChange, refresh });
   const { saveInfluence, saveSweat, saveSweatPre, removeInfluence, clearInfluences, planIllness, applyIllness } = useNotesAndIllness({ plannedSessions, sessionLogs, setSettings, settings, templates, commitPlanChange, showStatusOnlyChange });
   const { updateGoalEngineConfig, planHorizonChangeImpl, applyHorizonPlanImpl, planWeekLoadChange, planGoalChange, planGoalRole, planGoalPriority, setGoalOrder, planMarathonGoal, activateGoal } = useHorizonActions({ setGoalEngineConfig, setRecentChange, setStorageNotice, refresh });
@@ -315,7 +315,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   // Een training die bleef liggen (een concept in Forge): de planner ziet hem als "loopt nog", niet als gemist.
   const sessionSnap = useSyncExternalStore(subscribeSession, sessionSnapshot);
   const openDraftId = useMemo(() => openDraftIdOf(sessionSnap ? readSession() : undefined, sessionLogs), [sessionSnap, sessionLogs]);
-  const { weather, answeredAdviceIds, advice, weekNoticeFor, weekFixesFor, previewDrop, legsCloseAt, proposeSwap, swapOptionsFor, influenceMoveNow } = useAdviceAndWeek({ loading, program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, injuryNotes, goalEngineConfig, settings, templates, planChangeLog, adviceResponses, missedMemory, openDraftId, plannerAdvice, templateById, goalOverviews, dragContextFor, updateSettings, planRestDay });
+  const { weather, answeredAdviceIds, advice, weekNoticeFor, weekFixesFor, previewDrop, legsCloseAt, proposeSwap, swapOptionsFor, kindAsksFor, influenceMoveNow } = useAdviceAndWeek({ loading, program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, injuryNotes, goalEngineConfig, settings, templates, planChangeLog, adviceResponses, missedMemory, openDraftId, plannerAdvice, templateById, goalOverviews, dragContextFor, updateSettings, planRestDay });
 
   // Een voorstel na een zware sport (engine/sportRestOffer.ts): alleen regels toevoegen, vanaf wat er staat.
   const appendSportRest = useCallback(async (rows: SportRestOffer[]) => {
@@ -376,9 +376,11 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     legsCloseAt,
     proposeSwap,
     swapOptionsFor,
+    kindAsksFor,
     applyProposal,
     proposeSkip,
     proposeBackOnPlan,
+    changeKind,
     clearMilestoneManually,
     updateGoal,
     setGoalResult,

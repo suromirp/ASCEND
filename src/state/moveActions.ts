@@ -16,6 +16,7 @@ import {
 import { catchUpPause, caughtUpMap, qualifiesForCatchUp } from '../engine/catchUp';
 import { writeCatchUp } from '../storage/catchUpApply';
 import { writeSwap } from '../storage/weekSwap';
+import { writeKindChange } from '../storage/kindChange';
 import { snapshotWritten } from '../storage/undoPlanChange';
 import { resolveDropOnTraining } from '../engine/dropOnTraining';
 import { suggestMoveDates, type MoveContext, type MoveSuggestion } from '../engine/moveSuggestions';
@@ -248,6 +249,43 @@ export function useMoveActions(deps: {
     [plannedSessions, templates],
   );
 
+  // Andere soort (engine/kindChoice.ts): jouw keuze, dus meteen, met Ongedaan maken in de melding; de vraag bij een
+  // botsing stelt het blad ervoor. `to` 'plan' is Terug naar het plan. Lukt het niet, dan staat er niets anders en zegt
+  // de aanroeper het (Week.tsx).
+  const changeKind = useCallback(
+    async (sessionId: string, to: string | 'plan'): Promise<void> => {
+      const session = plannedSessions.find((s) => s.id === sessionId);
+      if (!session) throw new Error('Sessie niet gevonden.');
+      armFlip();
+      await planSettled();
+      const name = (id: string) => templates.find((t) => t.id === id)?.name ?? 'Training';
+      let written: Awaited<ReturnType<typeof writeKindChange>>;
+      try {
+        written = await writeKindChange({ id: session.id, fromTemplateId: session.templateId, date: session.scheduledDate, to }, { by: 'user', at: new Date().toISOString() });
+      } catch (err) {
+        disarmFlip();
+        await refresh();
+        throw err;
+      }
+      const day = `${weekdayShortNL(session.scheduledDate).toLowerCase()} ${formatDateNL(session.scheduledDate)}`;
+      const toName = name(written.after.templateId);
+      setRecentChange({
+        id: makeId('userkind'),
+        trigger: 'session_moved',
+        title: to === 'plan' ? `${toName} staat weer op het plan` : `${toName} in plaats van ${name(session.templateId).toLowerCase()}`,
+        lines: [`${day}: ${name(session.templateId)} → ${toName}`],
+        why: '',
+        before: [written.before],
+        kindAfter: written.after,
+        addedIds: [],
+        createdAt: new Date().toISOString(),
+      });
+      bumpPlanRevision();
+      await refresh();
+    },
+    [plannedSessions, templates, refresh, setRecentChange],
+  );
+
   const proposeBackOnPlan = useCallback(
     (sessionId: string): ScheduleProposal => {
       const session = plannedSessions.find((s) => s.id === sessionId);
@@ -261,5 +299,5 @@ export function useMoveActions(deps: {
     [plannedSessions, sessionsForWeek, templates, sessionLogs, program, goalEngineConfig, settings.restDay],
   );
 
-  return { moveSession, suggestMoves, moveContext, dragContextFor, dragVerdicts, applyProposal, proposeSkip, proposeBackOnPlan };
+  return { moveSession, suggestMoves, moveContext, dragContextFor, dragVerdicts, applyProposal, proposeSkip, proposeBackOnPlan, changeKind };
 }

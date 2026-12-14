@@ -312,6 +312,15 @@ describe('one quality session in a week with three runs', () => {
     expect(onDay(r3, '2027-02-01', 5)?.templateId).toBe('tpl_strides_run');
   });
 
+  it('a Fartlek you chose yourself (Andere soort) is the week\'s quality session: no tempo run next to it', () => {
+    // Block week 2 (key: Thursday), three runs: you made Saturday a Fartlek, so Thursday stays easy.
+    const mine = { by: 'user' as const, at: '2027-01-20T08:00:00Z' };
+    const w = week('2027-01-25').map((s): PlannedSession => (s.templateId === 'tpl_hill_intervals' ? { ...s, templateId: 'tpl_fartlek', lock: mine, kindFrom: { templateId: 'tpl_hill_intervals', at: mine.at } } : s));
+    const { result } = plan(w);
+    expect(onDay(result, '2027-01-25', 5)).toMatchObject({ templateId: 'tpl_fartlek', lock: mine });
+    expect(onDay(result, '2027-01-25', 3)?.templateId).toBe('tpl_easy_run');
+  });
+
   it('never retemplates a quiet Saturday you fixed in place', () => {
     const mine = { by: 'user' as const, at: '2027-01-20T08:00:00Z' };
     const w = week('2027-02-08').map((s): PlannedSession => (s.templateId === 'tpl_hill_intervals' ? { ...s, templateId: 'tpl_strides_run', blockQuiet: true, lock: mine } : s));

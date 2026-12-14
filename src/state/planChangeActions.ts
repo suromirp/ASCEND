@@ -5,6 +5,7 @@ import type { GoalEngineConfig } from '../models/goalEngineConfig';
 import { SessionTemplatesRepo, PlannedSessionsRepo, TrainingGoalsRepo, PlanChangeProposalsRepo, MetaRepo, SettingsRepo, type AppSettings } from '../storage/database';
 import { withPackWeight } from '../engine/gr5Profile';
 import { undoSwap, SWAP_UNDO_STALE } from '../storage/weekSwap';
+import { undoKindChange, KIND_UNDO_STALE } from '../storage/kindChange';
 import { undoWeekReplan, REPLAN_UNDO_STALE } from '../storage/weekReplan';
 import { unlinkLogsNow } from '../storage/missedTraining';
 import { applyPlanChangeItems } from '../engine/proposalEngine';
@@ -160,6 +161,22 @@ export function usePlanChangeActions(deps: {
         return;
       }
       // Alleen het logboek van het ongedaan maken; de rijen staan al terug.
+      await undoPlanChangeNow({ ...recentChange, before: [], addedIds: [] });
+      setRecentChange(null);
+      bumpPlanRevision();
+      await refresh();
+      return;
+    }
+    // Andere soort gaat alleen terug als de rij nog is wat de keuze schreef (storage/kindChange.ts#undoKindChange).
+    if (recentChange.kindAfter && recentChange.before.length === 1) {
+      try {
+        await undoKindChange(recentChange.before[0], recentChange.kindAfter);
+      } catch (err) {
+        disarmFlip();
+        setRecentChange(failureNotice('Niet teruggezet', err instanceof Error && err.message === KIND_UNDO_STALE ? KIND_UNDO_STALE : 'Er ging iets mis; je training staat zoals hij na de keuze was.'));
+        await refresh();
+        return;
+      }
       await undoPlanChangeNow({ ...recentChange, before: [], addedIds: [] });
       setRecentChange(null);
       bumpPlanRevision();

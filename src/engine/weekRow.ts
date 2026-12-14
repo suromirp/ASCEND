@@ -1,6 +1,7 @@
 // ASCEND: het ene ding in de tweede regel van een dagrij in Week (docs/visie/Ontwerp Week minimaal.md,
 // hoofdstuk 5). Na de dag en de duur staat hoogstens één ding, in deze rang: een punt uit Let op, "aangepast",
 // "gemist" (altijd, ook naast het teken Gemist als er geen greep is), "vervallen", "loopt nog", "overgeslagen", "verplaatst van wo 11",
+// "was tempoloop" (Andere soort, engine/kindChoice.ts),
 // "gedaan vr 13" (gedaan op een andere dag dan gepland), "vaste afspraak", "zware benen", de stille tekst van een toegestaan paar. Eén uitzondering: "aangepast" staat er altijd
 // als de training een regel heeft in Aangepast door ASCEND, ook naast een punt uit Let op (`also`), zodat het getal
 // op de rij gelijk blijft aan de dagrijen met het woord (invariant week-aangepast op de tekstkaart). Wat afvalt staat in het actieblad van de training.
@@ -60,6 +61,8 @@ export interface RowFacts {
   // Verplaatst, met de dag waar hij vandaan kwam als die bekend is.
   moved?: boolean;
   movedFrom?: string;
+  // Andere soort (engine/kindChoice.ts#kindFromNote): "was tempoloop". In de rang van verplaatst; verplaatst gaat voor.
+  kindNote?: string;
   fixed?: boolean;
   legs?: boolean;
   pairNote?: string;
@@ -99,6 +102,7 @@ export function rowExtra(f: RowFacts): RowExtra | undefined {
   if (f.skipped) return f.catchDropped ? { text: 'overgeslagen', warn: false, also: 'inhalen vervallen' } : { text: 'overgeslagen', warn: false };
   if (!f.done && f.catchNote) return { text: f.catchNote, warn: false, ...dayTail(f.catchNote) };
   if (!f.done && f.moved) return f.movedFrom ? { text: `verplaatst van ${dayShort(f.movedFrom)}`, warn: false, tail: dayShort(f.movedFrom) } : { text: 'verplaatst', warn: false };
+  if (!f.done && f.kindNote) return { text: f.kindNote, warn: false };
   if (doneOn) return { text: `gedaan ${doneOn}`, warn: false, tail: doneOn };
   if (f.fixed) return { text: 'vaste afspraak', warn: false };
   if (f.legs) return { text: 'zware benen', warn: false };

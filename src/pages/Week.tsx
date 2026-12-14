@@ -1,4 +1,6 @@
 import { resolveIntensityCounting } from '../engine/intensitySettings';
+import { canChangeKind, kindChoices, validKindFrom, type KindChoiceGroup } from '../engine/kindChoice';
+import { KIND_STALE } from '../storage/kindChange';
 import { useMergedGuests, useToppedUp } from '../components/useMergedGuests';
 import { hiddenFromDay, weekPlan } from '../engine/dayPlan';
 import { useKeyFocus } from '../components/useKeyFocus';
@@ -78,7 +80,7 @@ const SWAP_FAILED = 'Beide trainingen staan nog op hun eigen dag.';
 const MOVE_FAILED = 'Kijk in je week wat er nu staat.';
 
 export function WeekPage() {
-  const { suggestMoves, program, plannedSessions, templates, sessionLogs, settings, strengthExternal, templateById, sessionsForWeek, moveSession, applyProposal, proposeSkip, proposeBackOnPlan, logSession, reportStorageError, withdrawStorageNotice, refresh, undoLog, planChangeLog, advice, leavePeriods, weekNoticeFor, legsCloseAt, proposeSwap, swapOptionsFor, showFailure, openDraftId, moveContext, injuryNotes } = useAppData();
+  const { suggestMoves, program, plannedSessions, templates, sessionLogs, settings, strengthExternal, templateById, sessionsForWeek, moveSession, applyProposal, proposeSkip, proposeBackOnPlan, logSession, reportStorageError, withdrawStorageNotice, refresh, undoLog, planChangeLog, advice, leavePeriods, weekNoticeFor, legsCloseAt, proposeSwap, swapOptionsFor, kindAsksFor, changeKind, showFailure, openDraftId, moveContext, injuryNotes } = useAppData();
   const merged = useMergedGuests();
   const toppedUp = useToppedUp();
   // Afvinken met één tik: grens in tijd en de melding bovenin (state/logSave.ts#tickOff).
@@ -271,6 +273,24 @@ export function WeekPage() {
     if (decision.action === 'ask') setPendingProposal(decision.proposal);
     if (decision.action !== 'apply') return decision.action;
     return applyOrTell(decision.proposal).then((ok) => (ok ? 'apply' : 'none'));
+  }
+
+  // Andere soort (engine/kindChoice.ts): de keuzes voor een open looptraining, en met kindFrom de naam van wat het plan had.
+  function kindOptionsFor(session: PlannedSession, logged: boolean): { groups: KindChoiceGroup[]; plannedName?: string } | undefined {
+    const template = templateById.get(session.templateId);
+    if (!template || !canChangeKind(session, template, { logged, today: todayISO() })) return undefined;
+    const plannedName = validKindFrom(session.kindFrom) ? templateById.get(session.kindFrom.templateId)?.name : undefined;
+    return { groups: kindChoices(session, templates), plannedName };
+  }
+
+  // Andere soort of Terug naar het plan: meteen, met Ongedaan maken in de melding. Lukt het niet, dan zegt de melding dat.
+  async function kindTo(sessionId: string, to: string | 'plan'): Promise<void> {
+    try {
+      await changeKind(sessionId, to);
+    } catch (err) {
+      console.error('Andere soort mislukt:', err);
+      showFailure('Dat lukte niet, er is niets veranderd.', err instanceof Error && err.message === KIND_STALE ? KIND_STALE : 'Probeer het zo nog eens.');
+    }
   }
 
   // Akkoord (of een schone ruil): toepassen, en een fout zichtbaar maken in plaats van hem te laten vallen.
@@ -492,6 +512,16 @@ export function WeekPage() {
           swapOptions={swapOptionsFor(selected.id)}
           onSwap={(otherId) => {
             void swapWith(selected.id, otherId);
+            setSelected(null);
+          }}
+          kindOptions={kindOptionsFor(selected, !!selectedLog)}
+          kindAsk={(to) => kindAsksFor(selected.id, to)}
+          onKind={(to) => {
+            void kindTo(selected.id, to);
+            setSelected(null);
+          }}
+          onKindBack={() => {
+            void kindTo(selected.id, 'plan');
             setSelected(null);
           }}
           suggestions={suggestMoves(selected.id)}
