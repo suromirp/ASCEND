@@ -338,10 +338,10 @@ export function validateWeeks(rawInput: CheckInput, onlyWeeks?: Set<string>): Fi
       const dayList = [s, ...sameDay.filter(counted)];
       const total = dayList.reduce((n, o) => n + minutes(o), 0);
       const ceiling = budget.hardMaximumMinutes ?? budget.preferredMinutes + budget.softFlexMinutes;
-      if (total > ceiling || input.sameDayPairingPreference === 'never') {
+      if (total > ceiling || input.sameDayPairingPreference === 'never' || (isMinutesOff(budget) && dayList.length > 2)) {
         const offSlot = (o: PlannedSession) => Number(input.slotDays?.get(patternSlotOf(o.templateId)) !== isoWeekday(o.scheduledDate));
         const subject = [...dayList].sort((a, b) => level(b) - level(a) || offSlot(b) - offSlot(a) || b.id.localeCompare(a.id))[0];
-        findings.push({ rule: 'DAY-FULL', date: s.scheduledDate, sessionIds: dayList.map((o) => o.id), subjectId: subject.id, level: level(subject), message: isMinutesOff(budget) ? `${day(s.scheduledDate)} heeft twee trainingen, en dat wil je niet.` : `${day(s.scheduledDate)} is te vol: ${total} minuten, je hebt er ${ceiling}.` });
+        findings.push({ rule: 'DAY-FULL', date: s.scheduledDate, sessionIds: dayList.map((o) => o.id), subjectId: subject.id, level: level(subject), message: isMinutesOff(budget) ? `${day(s.scheduledDate)} heeft ${dayList.length === 2 ? 'twee' : dayList.length} trainingen, ${input.sameDayPairingPreference === 'never' ? 'en dat wil je niet' : 'meer dan twee op een dag'}.` : `${day(s.scheduledDate)} is te vol: ${total} minuten, je hebt er ${ceiling}.` });
       }
     }
     if (sameDay.some((o) => o.templateId === s.templateId && o.id < s.id)) {

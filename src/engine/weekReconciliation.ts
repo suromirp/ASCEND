@@ -107,7 +107,7 @@ function pickSwapCandidate(
   for (const candidate of ranked) {
     if (candidate.relevancePct > threshold) break; // ranked ascending — nothing after this qualifies either
     const otherSessions = weekSessions.filter((s) => s.id !== candidate.session.id);
-    if (!dayHasRoomFor(candidate.session.scheduledDate, newTemplate, otherSessions, templateById, program, dailyTimeBudget, sameDayPairingPreference)) continue;
+    if (!dayHasRoomFor(candidate.session.scheduledDate, newTemplate, otherSessions, templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf)) continue;
     if (!respectsHeavySpacing(candidate.session.scheduledDate, newTemplate, [...otherSessions, ...neighbours], templateById, sessionLogs)) continue;
 
     const template = templateById.get(candidate.session.templateId);
@@ -248,7 +248,7 @@ export function reconcileWeekComposition(
         (date) =>
           (!asOf || date >= asOf) &&
           isDateAvailable(date, availability) &&
-          dayHasRoomFor(date, template, [...weekSessions, ...tentativeAsSessions], templateById, program, availability.dailyTimeBudget, sameDayPairingPreference) &&
+          dayHasRoomFor(date, template, [...weekSessions, ...tentativeAsSessions], templateById, program, availability.dailyTimeBudget, sameDayPairingPreference, asOf) &&
           respectsHeavySpacing(date, template, [...weekSessions, ...tentativeAsSessions, ...neighbours], templateById, sessionLogs),
       );
     };
@@ -402,7 +402,7 @@ export function reconcileWeekComposition(
         (date) =>
           (!asOf || date >= asOf) &&
           isDateAvailable(date, availability) &&
-          dayHasRoomFor(date, template, [...baseWeekSessions, ...tentativeAsSessions], templateById, program, availability.dailyTimeBudget, sameDayPairingPreference) &&
+          dayHasRoomFor(date, template, [...baseWeekSessions, ...tentativeAsSessions], templateById, program, availability.dailyTimeBudget, sameDayPairingPreference, asOf) &&
           respectsHeavySpacing(date, template, [...baseWeekSessions, ...tentativeAsSessions, ...neighbours], templateById, sessionLogs),
       );
     };
@@ -448,7 +448,7 @@ export function reconcileWeekComposition(
           (date) =>
             (!asOf || date >= asOf) &&
             isDateAvailable(date, availability) &&
-            dayHasRoomFor(date, template, [...fixedForReflow, ...tentativeAsSessions], templateById, program, availability.dailyTimeBudget, sameDayPairingPreference) &&
+            dayHasRoomFor(date, template, [...fixedForReflow, ...tentativeAsSessions], templateById, program, availability.dailyTimeBudget, sameDayPairingPreference, asOf) &&
             respectsHeavySpacing(date, template, [...fixedForReflow, ...tentativeAsSessions, ...neighbours], templateById, sessionLogs),
         );
       };

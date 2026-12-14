@@ -242,7 +242,7 @@ export function findDescentDay(input: DescentAdviceInput, from: string, until: s
     if (!template || !easy(template)) continue;
     const week = standing.filter((s) => mondayOfWeek(s.scheduledDate) === mondayOfWeek(day));
     // Met een tijdsbudget voor die dag moet het passen; zonder budget is 20 minuten na een rustige training goed.
-    if (countedBudget(input.dailyTimeBudget, weekdayOf(day)) && !dayHasRoomFor(day, stairs, week, byId, input.program, input.dailyTimeBudget, input.sameDayPairingPreference)) continue;
+    if (countedBudget(input.dailyTimeBudget, weekdayOf(day)) && !dayHasRoomFor(day, stairs, week, byId, input.program, input.dailyTimeBudget, input.sameDayPairingPreference, input.today)) continue;
     return { day, after: template };
   }
   return undefined;

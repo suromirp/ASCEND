@@ -344,14 +344,14 @@ function retryPlansFor(found: PlannedSession, inputs: AdviceInputs, templateById
         const minutes = strength ? undefined : catchUpMinutes(s, t, d, inputs, templateById);
         const candidate = minutes ? { ...t, durationVariants: { ...t.durationVariants, full: minutes } } : t;
         let rest: PlannedSession | undefined;
-        if (!dayHasRoomFor(d, candidate, week, templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference)) {
+        if (!dayHasRoomFor(d, candidate, week, templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference, inputs.asOf)) {
           if (strength) continue;
           // A recovery walk on that day gives way when nothing else stands on the day before.
           const there = others.filter((o) => o.scheduledDate === d);
           rest = there.length === 1 && templateById.get(there[0].templateId)?.type === 'recovery' && levelOf(there[0]) === 3 ? there[0] : undefined;
           const dayBefore = addDays(d, -1);
           const dayBeforeEmpty = !others.some((o) => o.scheduledDate === dayBefore && templateById.get(o.templateId)?.type !== 'recovery') && !inputs.logs.some((l) => l.completedDate === dayBefore);
-          if (!rest || !dayBeforeEmpty || !dayHasRoomFor(d, candidate, week.filter((o) => o.id !== rest?.id), templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference)) continue;
+          if (!rest || !dayBeforeEmpty || !dayHasRoomFor(d, candidate, week.filter((o) => o.id !== rest?.id), templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference, inputs.asOf)) continue;
         }
         const movedTo: PlannedSession = { ...s, scheduledDate: d, weekStartDate: mondayOfWeek(d), ...(minutes ? { plannedMinutes: minutes } : {}) };
         let next = [...others.filter((o) => o.id !== rest?.id), movedTo];
@@ -393,7 +393,7 @@ function retryPlansFor(found: PlannedSession, inputs: AdviceInputs, templateById
       return {
         conflicts: findHeavyConflicts(found.id, test, date, sessions, templateById, inputs.logs),
         index: freshnessAt(date, sessions, templateById, inputs.logs),
-        room: dayHasRoomFor(date, test, sessions.filter((o) => mondayOfWeek(o.scheduledDate) === mondayOfWeek(date)), templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference),
+        room: dayHasRoomFor(date, test, sessions.filter((o) => mondayOfWeek(o.scheduledDate) === mondayOfWeek(date)), templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference, inputs.asOf),
       };
     };
     // Heavy leg strength that adds most to the index moves to after the test first; it only goes when it cannot.

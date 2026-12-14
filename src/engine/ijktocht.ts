@@ -147,7 +147,7 @@ export function findCalibrationDay(input: CalibrationAdviceInput, from: string, 
     if (!weekDates(mondayOfWeek(day)).some((d) => d !== day && d >= today && !trains(d))) return false;
     if (countedBudget(input.dailyTimeBudget, weekdayOf(day))) {
       const week = standing.filter((s) => mondayOfWeek(s.scheduledDate) === mondayOfWeek(day));
-      if (!dayHasRoomFor(day, template, week, byId, input.program, input.dailyTimeBudget, input.sameDayPairingPreference)) return false;
+      if (!dayHasRoomFor(day, template, week, byId, input.program, input.dailyTimeBudget, input.sameDayPairingPreference, today)) return false;
     }
     return true;
   };

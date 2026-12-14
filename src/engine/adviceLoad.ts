@@ -197,7 +197,7 @@ export function spacingAdvice(inputs: AdviceInputs, templateById: Map<string, Se
       });
       const candidates = weekDates(b.weekStartDate)
         .filter((d) => d >= inputs.asOf && d !== b.scheduledDate && keepsSpacing(d)
-          && dayHasRoomFor(d, tb, week, templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference))
+          && dayHasRoomFor(d, tb, week, templateById, inputs.program, inputs.dailyTimeBudget, inputs.sameDayPairingPreference, inputs.asOf))
         .sort((x, y) => Math.abs(daysBetween(b.scheduledDate, x)) - Math.abs(daysBetween(b.scheduledDate, y)));
       const muscles = shared.map((axis) => HEAVY_AXIS_LABEL[axis]).join(' en ');
       const title = `${ta.name} en ${tb.name} op twee dagen achter elkaar`;

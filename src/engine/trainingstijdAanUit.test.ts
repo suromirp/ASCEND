@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { dayHasRoomFor } from './scheduler';
 import { computeScheduleFit } from './scheduleFit';
+import { validateWeeks } from './weekValidator';
 import { effectiveTimeBudget, planningAvailability, isMinutesOff, countedBudget, timeBudgetOn } from './timeBudget';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { PlannedSession } from '../models/training';
@@ -115,5 +116,20 @@ describe('Trainingstijd per dag aan of uit', () => {
     expect(moved.every((c) => c.toDate !== SAT)).toBe(true);
     // Bij Aan blijft zaterdag zoals het was: er past nog een training bij.
     expect(fit(budget).changes.every((c) => c.fromDate !== SAT)).toBe(true);
+  });
+
+  it('Uit met asOf: een lege maandag eerder in de week (voorbij) houdt een tweede training niet tegen', () => {
+    const b = off({ allowedDays: all.filter((d) => d !== 'mon') });
+    // Vandaag is donderdag; dinsdag en woensdag zijn voorbij en leeg, vrijdag is gevuld, zondag ook.
+    const week = [s('thu', 'tpl_easy_run', THU), s('fri', 'tpl_upper_a', '2026-10-02'), s('sat', 'tpl_hill_intervals', SAT), s('sun', 'tpl_long_run', '2026-10-04')];
+    expect(dayHasRoomFor(SAT, upperB, week, byId, program, b, 'automatic')).toBe(false);
+    expect(dayHasRoomFor(SAT, upperB, week, byId, program, b, 'automatic', THU)).toBe(true);
+  });
+
+  it('weekValidator meldt bij Uit een derde training op een dag, zoals dayHasRoomFor die weigert', () => {
+    const three = [s('a', 'tpl_easy_run', SAT), s('b', 'tpl_upper_b', SAT), s('c', 'tpl_hill_intervals', SAT)];
+    expect(dayHasRoomFor(SAT, upperB, three.slice(0, 2), byId, program, off(), 'automatic')).toBe(false);
+    const findings = validateWeeks({ sessions: three, templates, logs: [], program, dailyTimeBudget: off(), sameDayPairingPreference: 'automatic', today: MON } as never);
+    expect(findings.some((f) => f.rule === 'DAY-FULL')).toBe(true);
   });
 });
