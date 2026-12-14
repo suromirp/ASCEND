@@ -59,7 +59,13 @@ export interface SportFrequencyInputs {
 export interface SportFrequencyResult {
   proposal: PlanChangeProposal;
   shortWeeks: number; // weeks where the target didn't fit
+  restKeptWeeks: number; // weeks one short so the week keeps a day without training
   clashWeeks: number; // weeks where it only fit next to other leg load
+}
+
+// Houdt de week na een training op `date` nog een dag zonder training? Een herstelwandeling of wandeling telt als vrij.
+function keepsADayOff(weekStart: string, date: string, week: readonly PlannedSession[], templateById: ReadonlyMap<string, SessionTemplate>): boolean {
+  return weekDates(weekStart).some((d) => d !== date && !week.some((s) => s.scheduledDate === d && s.status !== 'skipped' && templateById.get(s.templateId)?.type !== 'recovery'));
 }
 
 export function computeSportFrequencyPlan(inputs: SportFrequencyInputs): SportFrequencyResult {
@@ -74,6 +80,8 @@ export function computeSportFrequencyPlan(inputs: SportFrequencyInputs): SportFr
   let shortWeeks = 0;
   let clashWeeks = 0;
   let firstShortWeek: string | undefined;
+  let restKeptWeeks = 0;
+  let firstRestKeptWeek: string | undefined;
   const weekStarts = [...new Set(plannedSessions.filter((s) => s.scheduledDate >= asOf).map((s) => s.weekStartDate))].sort();
 
   for (const weekStart of weekStarts) {
@@ -98,24 +106,34 @@ export function computeSportFrequencyPlan(inputs: SportFrequencyInputs): SportFr
       while (missing > 0) {
         // `spaced`: alleen dagen die de 48 uur van de weekcontrole houden (LEG-SPACING, I-446). Eerst zo, met de rustdag
         // als uitweg (I-445); pas als dat nergens past de oude zoekactie, en dan staat het als waarschuwing in het voorstel.
-        const search = (withRestDay: boolean, spaced = true) => {
+        // `keepRest`: na het toevoegen houdt de week een dag zonder training. Een frequentie eet nooit de laatste rustdag
+        // op; dan liever een keer minder, met een melding in het voorstel (I-445, Lookout).
+        const search = (withRestDay: boolean, spaced = true, keepRest = true) => {
           const provider = (t: SessionTemplate, tentative: { sessionOrDraft: string; date: string }[]) => {
             const tentativeSessions: PlannedSession[] = tentative.map((p, i) => ({ id: p.sessionOrDraft, templateId: t.id, scheduledDate: p.date, weekStartDate: weekStart, status: 'planned' as const, order: 1000 + i }));
             const all = [...week, ...tentativeSessions];
             return weekDates(weekStart).filter((d) => d >= asOf && (withRestDay || !restDates.has(d)) && !all.some((x) => x.scheduledDate === d && isSport(x))
+              && (!keepRest || keepsADayOff(weekStart, d, all, templateById))
               && dayHasRoomFor(d, t, all, templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf)
               && (!spaced || respectsHeavySpacing(d, t, all, templateById, sessionLogs)));
           };
           const toPlace: PlacementRequest[] = [{ template: addTemplate, source: 'strength-missing' }];
           return searchWeeklyPlacement(toPlace, week, provider, templateById, sessionLogs, new Map());
         };
+        const placed = (r: ReturnType<typeof search>) => r.status === 'clean' || r.status === 'compromised';
         let result = searchRestDayLast(restDates, (withRestDay) => search(withRestDay));
-        if (result.status !== 'clean' && result.status !== 'compromised') result = search(true, false);
+        if (!placed(result)) result = search(true, false);
         const date = result.status === 'clean' || result.status === 'compromised' ? result.bestFound.placements[0]?.date : undefined;
         const clash = result.status === 'compromised' || (!!date && !respectsHeavySpacing(date, addTemplate, week, templateById, sessionLogs));
         if (!date) {
-          shortWeeks++;
-          firstShortWeek ??= weekStart;
+          // Alleen door de rustdag niet gepland: dat zegt het voorstel apart.
+          if (placed(search(true, false, false))) {
+            restKeptWeeks++;
+            firstRestKeptWeek ??= weekStart;
+          } else {
+            shortWeeks++;
+            firstShortWeek ??= weekStart;
+          }
           break;
         }
         if (clash) clashWeeks++;
@@ -137,12 +155,16 @@ export function computeSportFrequencyPlan(inputs: SportFrequencyInputs): SportFr
   if (shortWeeks > 0) {
     warnings.push(`Past eigenlijk niet: in ${shortWeeks} ${shortWeeks === 1 ? 'week' : 'weken'} (vanaf ${formatWeekdayDateNL(firstShortWeek!)}) is geen dag met ruimte voor nog een ${label.toLowerCase()}sessie. Geef dagen meer tijd bij Trainingstijd per dag, sta meerdere trainingen op één dag toe, of kies een lager aantal.`);
   }
+  if (restKeptWeeks > 0) {
+    warnings.push(`In ${restKeptWeeks} ${restKeptWeeks === 1 ? 'week' : 'weken'} (vanaf ${formatWeekdayDateNL(firstRestKeptWeek!)}) een keer ${label.toLowerCase()} minder: anders blijft er geen rustdag over.`);
+  }
   if (clashWeeks > 0) {
     warnings.push(`In ${clashWeeks} ${clashWeeks === 1 ? 'week' : 'weken'} kon het alleen dicht op andere zware beenbelasting.`);
   }
   const changed = items.length > 0;
   return {
     shortWeeks,
+    restKeptWeeks,
     clashWeeks,
     proposal: {
       id: makeId('planchange'),
@@ -153,7 +175,7 @@ export function computeSportFrequencyPlan(inputs: SportFrequencyInputs): SportFr
       consequences: [
         changed
           ? `Elke komende week krijgt ${perWeek}x ${label.toLowerCase()}, waar het past.`
-          : shortWeeks === 0 ? `Je planning heeft al ${perWeek}x ${label.toLowerCase()} per week.` : '',
+          : shortWeeks === 0 && restKeptWeeks === 0 ? `Je planning heeft al ${perWeek}x ${label.toLowerCase()} per week.` : '',
         ...warnings,
       ].filter(Boolean).join(' '),
       explanation: `${label} op ${perWeek}x per week gezet in Instellingen, Planning.`,

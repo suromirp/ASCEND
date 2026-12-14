@@ -66,6 +66,12 @@ describe('Ontdubbelen: een vrije dag gaat voor de rustdag (I-443)', () => {
     const r = fit(week, 5);
     expect(moveOf(r, 'upperB')?.toDate).toBe(FRI);
     expect(r.stuck).toEqual([]);
+    // Het bevestigblad noemt de rustdag en de reden (planning nooit stil).
+    expect(r.proposal.consequences).toContain('Bovenlichaam B gaat naar je rustdag (vr 2 okt): donderdag ligt te dicht op Bovenlichaam A (woensdag) voor dezelfde spieren, de rustdag is de enige dag die past.');
+  });
+
+  it('naar een vrije dag zonder rustdag: geen zin over de rustdag', () => {
+    expect(fit(cleanThu, 5).proposal.consequences).not.toContain('rustdag');
   });
 
   it('naspelen I-446: na Akkoord verzet de weekcontrole niets meer (rustige loop maandag, Upper A woensdag)', () => {
@@ -97,7 +103,16 @@ describe('Ontdubbelen: een vrije dag gaat voor de rustdag (I-443)', () => {
       const r = fit(full, rest, 'never');
       expect(moveOf(r, 'upperB')).toBeUndefined();
       expect(r.stuck).toEqual(['Bovenlichaam B']);
+      expect(r.proposal.consequences).toContain('geen andere dag vrij');
     }
+  });
+
+  it('blijft een training staan door de 48 uur, dan zegt het voorstel dat, niet "geen andere dag vrij"', () => {
+    // Alleen donderdag vrij, een dag na Upper A; geen rustdag.
+    const r = fit([...week, s('fri', 'tpl_easy_run', FRI)], undefined, 'never');
+    expect(r.stuck).toEqual(['Bovenlichaam B']);
+    expect(r.proposal.consequences).toContain('de vrije dagen liggen te dicht op een zware training voor dezelfde spieren');
+    expect(r.proposal.consequences).not.toContain('geen andere dag vrij');
   });
 
   it('bij Uit en een week zonder vrije dag blijft een dubbele dag staan: geen verschuiving van dubbel naar dubbel', () => {

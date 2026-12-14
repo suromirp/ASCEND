@@ -66,16 +66,30 @@ describe('computeSportFrequencyPlan', () => {
     });
 
     it('alleen een dag met regelbreuk vrij: die dag, met de waarschuwing in het voorstel', () => {
-      const planned = [ps('m', 'upper', '2026-10-12'), ps('t', 'upper', '2026-10-13'), ps('w', 'legs', '2026-10-14'), ps('f', 'upper', '2026-10-16'), ps('sa', 'upper', '2026-10-17'), ps('su', 'upper', '2026-10-18')];
-      const r = computeSportFrequencyPlan({ ...own, sport: 'cycling', perWeek: 1, plannedSessions: planned, restDay: 5 });
+      // Vandaag is dinsdag: maandag is voorbij en vrij, dus de week houdt een rustdag.
+      const planned = [ps('t', 'upper', '2026-10-13'), ps('w', 'legs', '2026-10-14'), ps('f', 'upper', '2026-10-16'), ps('sa', 'upper', '2026-10-17'), ps('su', 'upper', '2026-10-18')];
+      const r = computeSportFrequencyPlan({ ...own, asOf: '2026-10-13', sport: 'cycling', perWeek: 1, plannedSessions: planned, restDay: 5 });
       expect(r.proposal.changes.find((c) => c.action === 'add')?.newSessionDraft?.scheduledDate).toBe('2026-10-15');
       expect(r.clashWeeks).toBe(1);
       expect(r.proposal.consequences).toContain('dicht op andere zware beenbelasting');
     });
 
-    it('alleen de rustdag vrij: de rustdag', () => {
+    it('alleen de rustdag vrij: niet erbij, de week houdt zijn rustdag, en het voorstel zegt dat', () => {
       const planned = ['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-17', '2026-10-18'].map((d, i) => ps(`u${i}`, 'upper', d));
-      expect(addDate(planned, 5)).toBe('2026-10-16');
+      const r = computeSportFrequencyPlan({ ...own, sport: 'cycling', perWeek: 1, plannedSessions: planned, restDay: 5 });
+      expect(r.proposal.changes).toEqual([]);
+      expect(r.restKeptWeeks).toBe(1);
+      expect(r.shortWeeks).toBe(0);
+      expect(r.proposal.consequences).toContain('een keer fietsen minder: anders blijft er geen rustdag over');
+      expect(r.proposal.consequences).not.toContain('heeft al');
+    });
+
+    it('twee keer erbij met donderdag en de rustdag vrij: één erbij, de rustdag blijft (Lookout bij I-445)', () => {
+      const planned = ['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-17', '2026-10-18'].map((d, i) => ps(`u${i}`, 'upper', d));
+      const r = computeSportFrequencyPlan({ ...own, sport: 'cycling', perWeek: 2, plannedSessions: planned, restDay: 5 });
+      const adds = r.proposal.changes.filter((c) => c.action === 'add').map((c) => c.newSessionDraft?.scheduledDate);
+      expect(adds).toEqual(['2026-10-15']);
+      expect(r.restKeptWeeks).toBe(1);
     });
 
     it('een opgegeven rustrij (skipped) houdt zijn dag de rustdag', () => {

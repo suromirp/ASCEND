@@ -6520,6 +6520,13 @@
    ],
    "kern": "Ontdubbelen (scheduleFit) en Zoveel keer per week (sportFrequency) kiezen eerst een dag die de 48 uur van de weekcontrole houdt, dan de rustdag; een gewone Wandeling maakt geen rustdag. Zo verzet de weekcontrole na Akkoord niets buiten het bevestigblad.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-14-frequentie-houdt-een-rustdag.md": {
+   "onderwerpen": [
+    "planning"
+   ],
+   "kern": "Zoveel keer per week houdt na het toevoegen een dag zonder training, anders een keer minder met melding; het ontdubbelen noemt in het voorstel waarom een training op de rustdag komt of blijft staan.",
+   "stand": "geldt"
   }
  }
 }

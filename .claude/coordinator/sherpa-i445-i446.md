@@ -25,3 +25,10 @@ Tak `claude/planner-rustdag-legspacing`. Besluit `docs/beslissingen/2026-12-14-o
 ## Niet gecontroleerd
 - Niet nagespeeld met de back-up van de eigenaar en niet in de app zelf (geen Lookout-doorloop); alleen engine en tests.
 - De waarschuwingstekst bij sportfrequentie noemt "beenbelasting", ook als de botsing het bovenlichaam is (zelden bij een sport). Niet aangepast.
+
+## Herstel na Warden en Lookout
+- Besluit `docs/beslissingen/2026-12-14-frequentie-houdt-een-rustdag.md` (apart, het eerdere besluit niet herschreven).
+- Bevestigblad: een training op de rustdag krijgt een zin met de reden in de uitleg onder de regels (`consequences`), niet in de regel zelf (die komt uit `describeChanges`; een veld erbij is een andere opgeslagen vorm).
+- `stuckNote` zegt nu "geen andere dag vrij" of "de vrije dagen liggen te dicht op een zware training voor dezelfde spieren"; de zin viel ook weg als alleen het terugtrekken iets verplaatste, nu niet meer.
+- Sportfrequentie: na het toevoegen houdt de week een dag zonder training, anders een keer minder met melding (`restKeptWeeks`). Test voor het geval van Lookout.
+- `AppDataProvider`: budget en zoekactie lezen beide `appSettings.restDay`.

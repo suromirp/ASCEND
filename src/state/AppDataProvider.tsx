@@ -450,12 +450,17 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         const [planned, tpls, logs, engineConfig, programs] = await Promise.all([
           PlannedSessionsRepo.getAll(), SessionTemplatesRepo.getAll(), SessionLogsRepo.getAll(), GoalEngineConfigRepo.get(), ProgramsRepo.getAll(),
         ]);
-        const { proposal, shortWeeks } = computeSportFrequencyPlan({
+        // Eén bron voor de rustdag: de net gelezen instellingen, voor het budget en voor de zoekactie.
+        const { proposal, shortWeeks, restKeptWeeks } = computeSportFrequencyPlan({
           sport, perWeek, plannedSessions: planned, templates: tpls, sessionLogs: logs, program: programs[0] ?? null,
-          dailyTimeBudget: effectiveTimeBudget(engineConfig.availability, settings.restDay), sameDayPairingPreference: engineConfig.strategy.sameDayPairingPreference, asOf: todayISO(), restDay: appSettings.restDay,
+          dailyTimeBudget: effectiveTimeBudget(engineConfig.availability, appSettings.restDay), sameDayPairingPreference: engineConfig.strategy.sameDayPairingPreference, asOf: todayISO(), restDay: appSettings.restDay,
         });
         await commitPlanChange(proposal, proposal.issue);
-        lines.push(`${SPORT_LABEL[sport]}: ${perWeek}x per week${shortWeeks > 0 ? `, past in ${shortWeeks} ${shortWeeks === 1 ? 'week' : 'weken'} niet` : ''}.`);
+        const notes = [
+          shortWeeks > 0 ? `past in ${shortWeeks} ${shortWeeks === 1 ? 'week' : 'weken'} niet` : '',
+          restKeptWeeks > 0 ? `in ${restKeptWeeks} ${restKeptWeeks === 1 ? 'week' : 'weken'} een keer minder, zodat je rustdag blijft` : '',
+        ].filter(Boolean);
+        lines.push(`${SPORT_LABEL[sport]}: ${perWeek}x per week${notes.length > 0 ? `, ${notes.join(', ')}` : ''}.`);
       }
       const off = (Object.keys(enabled) as Sport[]).filter((sport) => !enabled[sport]).map((sport) => SPORT_LABEL[sport]);
       if (off.length > 0) lines.push(`Niet ingepland omdat het uit staat: ${off.join(', ')}.`);

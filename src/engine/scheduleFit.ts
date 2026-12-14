@@ -26,7 +26,7 @@ import { hasRole } from './templateRoles';
 import { committedWeekStartDates } from './planningHorizon';
 import { compareRotation, interchangeKey } from './rotationOrder';
 import { searchWeeklyPlacement, type PlacementRequest, type WeeklyPlacementResult } from './candidatePlacement';
-import { addDays, formatDateNL, weekDates, weekdayShortNL } from '../utils/dates';
+import { addDays, formatDateNL, formatWeekdayDayMonthNL, weekDates, weekdayLongNL, weekdayShortNL } from '../utils/dates';
 import { makeId } from '../utils/id';
 
 export interface ScheduleFitInputs {
@@ -79,6 +79,8 @@ export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult
 
   const items: PlanChangeItem[] = [];
   const stuck: string[] = [];
+  const stuckBySpacing = new Set<string>();
+  const restDayNotes: string[] = [];
   const weekStarts = [...new Set(plannedSessions.filter(movable).map((s) => s.weekStartDate))].sort();
 
   for (const weekStart of weekStarts) {
@@ -122,9 +124,22 @@ export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult
       };
       const result = searchRestDayLast(restDates, search);
       const newDate = result.status === 'clean' || result.status === 'compromised' ? result.bestFound.placements[0]?.date : undefined;
+      // Dagen met ruimte die alleen op de 48 uur afvallen: die noemt het voorstel, zodat de keuze niet stil is.
+      const tooClose = weekDates(weekStart)
+        .filter((d) => d >= asOf && d !== s.scheduledDate && d !== newDate && !restDates.has(d) && dayHasRoomFor(d, template, fixed, templateById, program, dailyTimeBudget, sameDayPairingPreference, asOf))
+        .map((d) => ({ date: d, near: findHeavyConflict(s.id, template, d, fixed, templateById, sessionLogs) }))
+        .filter((x): x is { date: string; near: PlannedSession } => !!x.near);
       if (!newDate) {
         stuck.push(template.name);
+        if (tooClose.length > 0) stuckBySpacing.add(template.name);
         continue;
+      }
+      if (restDates.has(newDate)) {
+        const nearName = (x: { near: PlannedSession }) => templateById.get(x.near.templateId)?.name ?? 'een andere training';
+        const why = tooClose.length > 0
+          ? `${tooClose.map((x) => `${weekdayLongNL(x.date)} ligt te dicht op ${nearName(x)} (${weekdayLongNL(x.near.scheduledDate)})`).join(', ')} voor dezelfde spieren, de rustdag is de enige dag die past.`
+          : 'er is geen andere dag met ruimte.';
+        restDayNotes.push(`${template.name} gaat naar je rustdag (${formatWeekdayDayMonthNL(newDate)}): ${why}`);
       }
       items.push({
         plannedSessionId: s.id,
@@ -185,7 +200,14 @@ export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult
   }
 
   const stuckNames = [...new Set(stuck)].join(', ');
-  const stuckNote = stuck.length > 0 ? ` Voor ${stuckNames} is in die week geen andere dag vrij, dus die blijft staan waar hij staat. Verplaats hem zelf als je wilt.` : '';
+  // Geen dag vrij, of alleen dagen te dicht op een zware training voor dezelfde spieren: zeg welke van de twee.
+  const stuckWhy = stuck.every((name) => stuckBySpacing.has(name))
+    ? 'geen andere dag die past: de vrije dagen liggen te dicht op een zware training voor dezelfde spieren'
+    : stuck.some((name) => stuckBySpacing.has(name))
+      ? 'geen andere dag die past: geen dag vrij, of te dicht op een zware training voor dezelfde spieren'
+      : 'geen andere dag vrij';
+  const stuckNote = stuck.length > 0 ? ` Voor ${stuckNames} is in die week ${stuckWhy}, dus die blijft staan waar hij staat. Verplaats hem zelf als je wilt.` : '';
+  const restDayNote = restDayNotes.length > 0 ? ` ${restDayNotes.join(' ')}` : '';
   return {
     stuck,
     proposal: {
@@ -196,8 +218,10 @@ export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult
       alternatives: [],
       consequences: items.length > 0
         ? [
-          items.length > pulledBack ? `Sessies die niet meer samen op een dag passen, schuiven binnen hun eigen week op.${stuckNote}` : '',
+          items.length > pulledBack ? `Sessies die niet meer samen op een dag passen, schuiven binnen hun eigen week op.${restDayNote}` : '',
           pulledBack > 0 ? `Er is ruimte vrijgekomen: ${pulledBack === 1 ? 'een sessie kan' : `${pulledBack} sessies kunnen`} eerder in de week, dichter bij de bedoelde dag.` : '',
+          // Ook als alleen het terugtrekken iets verplaatst: wat blijft staan hoort in het voorstel.
+          stuckNote.trim(),
         ].filter(Boolean).join(' ')
         : stuck.length > 0
           ? `Nieuwe planning gebruikt de nieuwe instelling.${stuckNote}`
