@@ -999,6 +999,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { checked: s.restDayBack !== false };
     case 'rustdag-schuift':
       return { checked: s.restDayFollows !== false };
+    case 'rustdag-ritme':
+      return { checked: s.restDayRhythm !== false };
     case 'week-vol':
       return { checked: s.fullWeekAsk !== false };
     case 'trillen':

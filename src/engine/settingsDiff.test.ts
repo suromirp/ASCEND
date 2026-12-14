@@ -90,6 +90,7 @@ const everything: AppSettings = {
   newTestOnStops: false,
   restDayBack: false,
   restDayFollows: false,
+  restDayRhythm: false,
   publicHolidayOffers: false,
   publicHolidayCountry: 'BE',
   fullWeekAsk: false,

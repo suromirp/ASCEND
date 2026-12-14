@@ -5,7 +5,7 @@
 // Gaat weg in stap 6, als eigen kleine zichtbare wijziging.
 
 export const INDEX_ORDER: readonly string[] = [
-  'sporten', 'hoeveel-per-soort', 'sport-per-week', 'wijzigingen', 'trainingstijd', 'rustdag', 'rustdag-doen', 'rustdag-schuift',
+  'sporten', 'hoeveel-per-soort', 'sport-per-week', 'wijzigingen', 'trainingstijd', 'rustdag', 'rustdag-doen', 'rustdag-schuift', 'rustdag-ritme',
   'meerdere', 'zware-dingen', 'forge-tijdsgrens', 'forge-grens-kracht', 'forge-grens-been',
   'trainingsduur', 'forge', 'forge-volgorde', 'forge-sets', 'forge-opwarmen', 'forge-opwarmset-later',
   'forge-opwarmbereik', 'forge-bereik', 'forge-schatting', 'forge-rust', 'forge-rusttijd', 'forge-rust-wissel', 'forge-geluid', 'forge-volume',
@@ -52,7 +52,7 @@ export const INDEX_ORDER: readonly string[] = [
 ];
 
 export const ADVICE_ORDER: readonly string[] = [
-  'wijzigingen', 'ambitie', 'lange-loop', 'rustdag-doen', 'rustdag-schuift', 'zware-dingen', 'lange-loop-benen', 'weekendblok', 'weekbudget', 'golven',
+  'wijzigingen', 'ambitie', 'lange-loop', 'rustdag-doen', 'rustdag-schuift', 'rustdag-ritme', 'zware-dingen', 'lange-loop-benen', 'weekendblok', 'weekbudget', 'golven',
   'beginnersstart', 'opbouw-start', 'lange-zondag', 'na-hoofddoel', 'doel-zonder-datum', 'seizoensstrook', 'vaardigheidsdoelen', 'volgende-tocht',
   'water-per-etappe', 'rust-na-tocht', 'afdaalklok', 'ijktocht', 'vakantie-opzij', 'vakantie-schuiven', 'zonder-sportschool', 'vakantie-achteraf', 'feestdagen', 'feestdagen-land',
   'bergschoenen', 'bergschoenen-herinnering', 'forge', 'forge-volgorde', 'forge-sets', 'forge-opwarmen',

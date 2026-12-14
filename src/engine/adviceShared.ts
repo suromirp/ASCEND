@@ -86,6 +86,9 @@ export interface Advice {
   // (adviceBusyIds), dus de vraag Niet gedaan? en Vanzelf overslaan laten ze met rust, net als achter MISSED-CATCH-UP
   // (components/useMissedTraining.ts). Niet opgeslagen.
   heldCatchUpIds?: string[];
+  // Rule REST-RHYTHM (engine/restDayAdvice.ts): Akkoord zet je rustdag op deze dag (1 tot 5), samen met het voorstel
+  // dat de trainingen verschuift. Ongedaan maken zet de rustdag en de trainingen terug.
+  restDayRhythm?: { restDay: number };
   // Eén antwoord per dag (engine/oneAnswerPerDay.ts): dit advies raakt dezelfde dag of training als het advies met dit
   // id en wacht tot dat beantwoord is. Niet opgeslagen.
   blockedBy?: string;

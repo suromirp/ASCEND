@@ -17,9 +17,15 @@
 // Puur: geen React, geen IndexedDB.
 
 import type { PlanChangeProposal } from '../models/planChange';
-import type { PlannedSession, SessionLog } from '../models/training';
+import type { IllnessEpisode } from '../models/illness';
+import type { LeavePeriod } from '../models/leave';
+import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
 import { addDays, isoWeekday, mondayOfWeek, weekdayLongNL } from '../utils/dates';
+import { makeId } from '../utils/id';
+import type { Advice } from './adviceShared';
+import { dayRules } from './dayRules';
 import { logDay } from './logDay';
+import { raceDatesOf } from './raceWindow';
 import type { Finding } from './weekValidator';
 import { PATTERN_WEEKS } from './weekdayPattern';
 
@@ -158,4 +164,73 @@ export function restDayRhythmOffer(input: RhythmOfferInput): RhythmOffer | undef
 export function rhythmAdviceId(restDay: number, today: string): string {
   const days = Math.floor(Date.parse(`${today}T00:00:00Z`) / 86_400_000);
   return `rustdag-ritme:${restDay}:${Math.floor(days / (RHYTHM_WEEKS * 7))}`;
+}
+
+export const REST_RHYTHM_RULE = 'REST-RHYTHM';
+export const REST_RHYTHM_TITLE = 'Een rustdag die bij je past?';
+
+export interface RhythmAdviceInput {
+  // Instelling Rustdag voorstellen uit je ritme. Absent = aan.
+  on?: boolean;
+  today: string;
+  restDay: number;
+  logs: readonly SessionLog[];
+  sessions: readonly PlannedSession[];
+  templates: readonly SessionTemplate[];
+  leave?: LeavePeriod[];
+  illnessEpisodes?: IllnessEpisode[];
+  // Het weekendblok staat aan (AppSettings.weekendBlock !== false).
+  weekendBlock: boolean;
+  // Een rustiger instap loopt vandaag (AppSettings.reentryWeeks).
+  quiet?: boolean;
+  // Het antwoord op het advies met dit id (adviceResponses): Liever niet blijft acht weken weg.
+  responded: (id: string) => boolean;
+  plan: (restDay: number) => RhythmPlan;
+}
+
+// Weken met een vakantie, tocht, ziekte of de afbouw van een race tellen niet mee.
+function excludedDaysOf(input: RhythmAdviceInput, templateById: Map<string, SessionTemplate>): Set<string> {
+  const rules = dayRules({ today: input.today, leave: input.leave, illness: input.illnessEpisodes, races: raceDatesOf([...input.sessions], templateById) });
+  const days = new Set<string>();
+  for (let d = addDays(input.today, -(RHYTHM_WEEKS + 1) * 7); d < input.today; d = addDays(d, 1)) {
+    if (rules.leaveDay(d) || rules.ill(d) || rules.taperDone(d)) days.add(d);
+  }
+  return days;
+}
+
+// Het advies zelf: je rustdag verandert met Akkoord, via het voorstel van de rustdag. Nooit stil, ook niet met Alles automatisch.
+export function restDayRhythmAdvice(input: RhythmAdviceInput): Advice[] {
+  if (input.on === false) return [];
+  const templateById = new Map(input.templates.map((t) => [t.id, t]));
+  const offer = restDayRhythmOffer({
+    today: input.today,
+    restDay: input.restDay,
+    logs: input.logs,
+    planned: input.sessions,
+    excludedDays: excludedDaysOf(input, templateById),
+    weekendHeavy: input.weekendBlock,
+    quiet: input.quiet,
+    sessions: input.sessions,
+    isRestTemplate: (id) => templateById.get(id)?.type === 'recovery',
+    plan: input.plan,
+  });
+  if (!offer) return [];
+  const id = rhythmAdviceId(offer.restDay, input.today);
+  if (input.responded(id)) return [];
+  const to = dayName(offer.restDay);
+  const from = dayName(offer.from);
+  const proposal: PlanChangeProposal = { ...offer.plan.proposal, id: makeId('planchange'), issue: REST_RHYTHM_TITLE };
+  return [{
+    id,
+    trigger: 'plan_update',
+    ruleId: REST_RHYTHM_RULE,
+    title: REST_RHYTHM_TITLE,
+    lead: offer.line,
+    brief: offer.line,
+    effect: `${proposal.consequences} Met Liever niet blijft je rustdag ${from} en komt dit de komende acht weken niet terug.`,
+    why: `ASCEND keek acht weken terug naar de dagen waarop je trainde. Op ${from} trainde je vaak, op ${to} bijna nooit, en ${to} beschermt je zware weekend. Je rustdag verandert nooit ongemerkt: je ziet eerst wat er verschuift, en wat je zelf vastzette blijft staan. Met Ongedaan maken staat alles weer zoals het was. Uit te zetten bij Instellingen, Planning, Rustdag voorstellen uit je ritme.`,
+    priority: 1,
+    proposal,
+    restDayRhythm: { restDay: offer.restDay },
+  }];
 }
