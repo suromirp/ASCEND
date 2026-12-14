@@ -26,8 +26,8 @@ import {
   type FocusLevel, type FocusLevelGroup, type FocusLevels, type StrengthAim, type StrengthSettings,
 } from './strengthSettings';
 import { layoutsFor, legHeavyRunDays, resolvedKinds, type BlockLayout, type RunDay } from './weekFromRules';
-import { prescribedSets } from './prescribedSets';
-import { rampSlot } from './strengthRamp';
+import { prescribedSets, setsOf } from './prescribedSets';
+import { rampSlots } from './strengthRamp';
 
 // --- de stappen ------------------------------------------------------------
 
@@ -641,8 +641,10 @@ export function overviewView(args: {
   kinds?: readonly DayKind[];
   // De verhouding per spier in week 1 van de opbouw (`rampWeek().ratio`); zonder: geen opbouw.
   ratio?: Budget;
+  // I-430: de grens per training in week 1 (`rampWeek` met `rampTrainingCap`); zonder: alleen het deel per spier.
+  cap?: number;
 }): OverviewView {
-  const { templates, kinds, ratio } = args;
+  const { templates, kinds, ratio, cap } = args;
   const known = kinds && kinds.length === templates.length ? kinds : undefined;
   let upperSets = 0;
   let lowerSets = 0;
@@ -650,7 +652,7 @@ export function overviewView(args: {
     const slots = t.exercises ?? [];
     const sets = slots.reduce((n, s) => n + prescribedSets(s), 0);
     const minutes = t.durationVariants.full;
-    const first = ratio ? slots.reduce((n, s) => n + prescribedSets(rampSlot(s, ratio)), 0) : sets;
+    const first = ratio ? setsOf(rampSlots(slots, ratio, cap)) : sets;
     for (const s of slots) {
       const region = regionOfSlot(s);
       if (region === 'upper') upperSets += prescribedSets(s);

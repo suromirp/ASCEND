@@ -503,7 +503,7 @@ export const FORGE_UITLEG: Record<string, SettingsHelp> = {
   },
   'forge-opbouw-stap': {
     title: 'Hoeveel erbij per week',
-    lead: 'Tijdens de opbouw stijgt je volume per week hooguit zoveel, of 1 set als dat meer is. Het advies is 20 procent.',
+    lead: 'Tijdens de opbouw groeit een spier per week hooguit zoveel, of 1 set als dat meer is, en een training hooguit zoveel, of 2 sets als dat meer is. Het advies is 20 procent.',
     points: [
       { head: '20 procent', text: 'het advies: snel genoeg om binnen een blok vol te zitten, rustig genoeg voor je pezen.' },
       { head: '10 procent', text: 'voor wie vaak stijf of moe is; de opbouw duurt dan langer.' },

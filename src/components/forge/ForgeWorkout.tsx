@@ -63,7 +63,7 @@ import type { Program } from '../../models/program';
 import { quietWeeks } from '../../engine/quietWeeks';
 import { closingRecoveries } from '../../engine/goalClosingState';
 import { strengthTrainingOn } from '../../engine/strengthTraining';
-import type { SessionTemplate, SessionVariant } from '../../models/training';
+import type { ExercisePrescription, SessionTemplate, SessionVariant } from '../../models/training';
 import { useAppData } from '../../state/AppDataContext';
 import { forgeComplaintHint } from '../../engine/painForge';
 import { todayISO } from '../../utils/dates';
@@ -121,7 +121,8 @@ import { GymLine, GymSwitchSheet, MachineSetupSheet } from './GymDevice';
 import { gymSwitchLine, regymWorkout } from '../../engine/gymSwitch';
 import { LIGHT_WORKOUT_LINE, lightPlanOn, lightQuietWeek, restartWorkoutLine } from '../../engine/lightWeek';
 import { useForgeStop, useRestartStop } from './useRestartStop';
-import { RAMP_FULL_BUTTON, rampOn, rampWorkoutLine, withRampFull } from '../../engine/strengthRamp';
+import { rampFullLabel, rampOn, rampSets, rampSlot, rampWorkoutLine, withRampFull } from '../../engine/strengthRamp';
+import { setsOf } from '../../engine/prescribedSets';
 
 import { ForgeHeader } from './ForgeHeader';
 import { LegEasePanel } from './LegEasePanel';
@@ -134,9 +135,12 @@ const lightCtx = (model: unknown, date: string): { light?: NonNullable<ReturnTyp
 };
 
 // De opbouw van een nieuw blok (I-385): alleen dan komt `ramp` in het plan, met het weeknummer voor de regel erboven.
-const rampCtx = (model: Parameters<typeof rampOn>[0]['model'], strategyId: string | undefined, logs: Parameters<typeof rampOn>[0]['logs'], date: string): { ramp?: NonNullable<ReturnType<typeof rampOn>>['ratio'] } => {
-  const ramp = rampOn({ model, strategyId, logs, date });
-  return ramp ? { ramp: ramp.ratio } : {};
+const rampCtx = (model: Parameters<typeof rampOn>[0]['model'], strategyId: string | undefined, logs: Parameters<typeof rampOn>[0]['logs'], date: string, templateId: string, slots: readonly ExercisePrescription[]): { ramp?: NonNullable<ReturnType<typeof rampOn>>['ratio']; rampSets?: Record<string, number> } => {
+  const ramp = rampOn({ model, strategyId, logs, date, templateId });
+  if (!ramp) return {};
+  // I-430: de grens per training, dezelfde functie als Week per spier en het overzicht van de wizard.
+  const rampSetsNow = rampSets(slots, ramp.ratio, ramp.cap);
+  return { ramp: ramp.ratio, ...(rampSetsNow ? { rampSets: rampSetsNow } : {}) };
 };
 
 // Een reden die ouder is dan dit hoort niet meer bij de volgende verandering van de rijen.
@@ -268,7 +272,7 @@ function ForgeWorkoutInner({
 
   // De planning van de rijen, één keer: de geschiedenis per oefening uit de logs.
   // Alleen "Stoppen met rustig terug" verandert hem nog: dan valt `light` weg en rekent de training opnieuw (fase 6).
-  const [baseCtx, setBaseCtx] = useState<PlanContext>(() => ({ logs: sessionLogs, templates, program, bodyKg, settings: strength, date, modelOn: strength.enabled, sore: { injuries: injuryNotes, checkIns: settings.morningCheckIns ?? [] }, reentryWeeks: settings.reentryWeeks, legFactor: legFactorsOf(settings).safe, ...lightCtx(settings.strengthModel, date), ...rampCtx(settings.strengthModel, strategyId, sessionLogs, date) }));
+  const [baseCtx, setBaseCtx] = useState<PlanContext>(() => ({ logs: sessionLogs, templates, program, bodyKg, settings: strength, date, modelOn: strength.enabled, sore: { injuries: injuryNotes, checkIns: settings.morningCheckIns ?? [] }, reentryWeeks: settings.reentryWeeks, legFactor: legFactorsOf(settings).safe, ...lightCtx(settings.strengthModel, date), ...rampCtx(settings.strengthModel, strategyId, sessionLogs, date, template.id, slots) }));
   // Het weeknummer van de opbouw voor de regel boven de training; vast bij het openen, zoals `baseCtx`.
   const [rampWeekNo] = useState(() => rampOn({ model: settings.strengthModel, strategyId, logs: sessionLogs, date })?.week);
   // Lichter bij vermoeide benen (engine/legDayEase.ts): heb je het voor deze training gekozen, dan zijn de
@@ -516,12 +520,16 @@ function ForgeWorkoutInner({
   // Opbouw (I-385): "Deze week volle volume" markeert deze week en rekent opnieuw met al je sets, zolang niets is
   // afgevinkt; dezelfde weg als Stoppen met rustig terug.
   const rampFull = useForgeStop(started, (m) => withRampFull(m, strategyId ?? '', date), (canReplan) => {
-    const { ramp: _gone, ...rest } = baseCtx;
+    const { ramp: _gone, rampSets: _goneSets, ...rest } = baseCtx;
     void _gone;
+    void _goneSets;
     setBaseCtx(rest);
     if (canReplan) replan(easeOn, rest);
   });
-  const rampLine = !readOnly && baseCtx.ramp && rampWeekNo ? rampWorkoutLine(rampWeekNo) : undefined;
+  // De getallen komen uit dezelfde sets als Forge plant (rampSlot met de grens per training), nooit een eigen telling.
+  const rampFullSets = setsOf(slots);
+  const rampNowSets = baseCtx.ramp ? setsOf(slots.map((s) => rampSlot(s, baseCtx.ramp!, baseCtx.rampSets?.[s.id]))) : undefined;
+  const rampLine = !readOnly && baseCtx.ramp && rampWeekNo ? rampWorkoutLine(rampWeekNo, rampNowSets, rampFullSets) : undefined;
   const easeState = readOnly ? undefined : legEase.state;
   const legPanel = easeState && (easeState.offer.state === 'offer' || easeState.offer.state === 'eased') ? (
     <LegEasePanel easeState={easeState} legEase={legEase} guard={guard} easeOn={easeOn} started={started} legLine={legLine} slots={slots} easeHow={easeHow} modelEnabled={strength.enabled} replan={replan} />
@@ -957,7 +965,7 @@ function ForgeWorkoutInner({
     } : undefined;
   // Samengevoegd met een gemiste training (I-382): een regel bovenaan, alleen als de samenvoeging nu geldt.
   const mergeLine = mergeHostLine(plannedSessions.find((s) => s.id === plannedSessionId), plannedSessions, mergedGuests, (id) => templates.find((t) => t.id === id)?.name);
-  const intro = <ForgeIntro templateId={template.id} date={date} program={program} preview={preview} readOnly={readOnly} mountainNotice={mountainNotice} stepNotice={stepNotice} calibration={calibration} capLine={capLine} startLine={startLine} lightLine={restartLight ? restartWorkoutLine(restartLight.setsFactor) : !readOnly && baseCtx.light ? LIGHT_WORKOUT_LINE : undefined} restartStop={restartLight && !started && !preview ? restartStop : undefined} rampLine={rampLine} rampFull={rampLine && !started && !preview && strategyId ? { ...rampFull, label: RAMP_FULL_BUTTON } : undefined} legLine={legLine} legPanel={legPanel} gymLine={gymLine} mergeLine={mergeLine} />;
+  const intro = <ForgeIntro templateId={template.id} date={date} program={program} preview={preview} readOnly={readOnly} mountainNotice={mountainNotice} stepNotice={stepNotice} calibration={calibration} capLine={capLine} startLine={startLine} lightLine={restartLight ? restartWorkoutLine(restartLight.setsFactor) : !readOnly && baseCtx.light ? LIGHT_WORKOUT_LINE : undefined} restartStop={restartLight && !started && !preview ? restartStop : undefined} rampLine={rampLine} rampFull={rampLine && !started && !preview && strategyId ? { ...rampFull, label: rampFullLabel(rampFullSets) } : undefined} legLine={legLine} legPanel={legPanel} gymLine={gymLine} mergeLine={mergeLine} />;
   // Het startadvies staat één keer per soort (stang of vrij gewicht), bij de eerste oefening die het nodig heeft: minder tekst.
   const adviceSlots = new Set<string>();
   const adviceSeen = new Set<string>();

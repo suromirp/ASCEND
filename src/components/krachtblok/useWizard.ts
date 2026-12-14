@@ -20,7 +20,8 @@ import { ACCEPT_FAILED, ACCEPT_FAILED_HALF, acceptKrachtblok, krachtblokStorageD
 import { clearConcept, conceptBase, loadConcept, saveConcept } from '../../utils/krachtblokConcept';
 import { makeId } from '../../utils/id';
 import { todayISO } from '../../utils/dates';
-import { weekValue } from '../../engine/muscleBudget';
+import { currentTrainingSets, weekValue } from '../../engine/muscleBudget';
+import { setsOf } from '../../engine/prescribedSets';
 import { muscleVolumeByWeek } from '../../engine/muscleVolume';
 import { rampEntryFor, rampPreview } from '../../engine/strengthRamp';
 import { strengthAttendance } from '../../engine/krachtblokWizard';
@@ -131,9 +132,11 @@ export function useWizard() {
     const slots = draft.layout === 'keep' && strategy
       ? strategy.sessionTemplateIds.slice(0, Math.round(strategy.sessionsPerWeek)).map((id) => byId.get(id)?.exercises ?? [])
       : preview.week.days.map((d) => d.slots);
-    const entry = rampEntryFor({ weeks, today, full: weekValue(slots), at: new Date().toISOString() });
-    return entry ? { entry, ...rampPreview(entry, settingsNow.rampStep), step: settingsNow.rampStep } : undefined;
-  }, [draft, preview, settingsNow.rampOn, settingsNow.rampStep, templates, strategy, weeks, today]);
+    // I-430: ook per training begrensd, vanaf de mediaan van je werksets per training.
+    const trainingStart = currentTrainingSets(sessionLogs, today);
+    const entry = rampEntryFor({ weeks, today, full: weekValue(slots), at: new Date().toISOString(), ...(trainingStart !== undefined ? { trainingStart } : {}) });
+    return entry ? { entry, ...rampPreview(entry, settingsNow.rampStep, slots.map(setsOf)), step: settingsNow.rampStep } : undefined;
+  }, [draft, preview, settingsNow.rampOn, settingsNow.rampStep, templates, strategy, weeks, today, sessionLogs]);
 
   // Het blok zoals Akkoord het opslaat: de gemaakte trainingen, het blok met de opgeloste opzet en de instellingen.
   const proposal = useMemo(() => {

@@ -8,7 +8,9 @@
 
 import { EXERCISES } from '../data/exercises';
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup } from '../models/exercise';
-import type { ExercisePrescription, ExercisePriority } from '../models/training';
+import type { ExercisePrescription, ExercisePriority, SessionLog } from '../models/training';
+import { effectiveStrengthData } from './exerciseCorrection';
+import { isWorkSet } from './workSets';
 import { addDays, mondayOfWeek } from '../utils/dates';
 import { prescribedSets, setsOf, withoutLastSet } from './prescribedSets';
 import { weightOf, type WeekVolume } from './muscleVolume';
@@ -128,6 +130,23 @@ export function currentLevel(weeks: readonly WeekVolume[], today: string): Budge
   if (last.length === 0) return emptyBudget();
   return mapBudget((m) => median(last.map((w) => w.sets[m] ?? 0)));
 }
+
+// I-430: de mediaan van de werksets per krachttraining in de laatste vier kalenderweken voor `today`, of undefined zonder
+// zo'n training. Naast `currentLevel`: dezelfde vensters, maar per training in plaats van per spier per week. Telt
+// werksets zoals je ze deed (isWorkSet), niet wat er stond.
+export function currentTrainingSets(logs: readonly SessionLog[], today: string): number | undefined {
+  const thisWeek = mondayOfWeek(today);
+  const from = addDays(thisWeek, -7 * CURRENT_WEEKS);
+  const sets = logs
+    .filter((l) => l.type === 'strength' && l.completedDate < thisWeek && l.completedDate >= from)
+    .map(workSetsOfLog)
+    .filter((n) => n > 0);
+  return sets.length === 0 ? undefined : median(sets);
+}
+
+// De werksets van één log, zoals je ze deed (met een Dit was eigenlijk-correctie).
+export const workSetsOfLog = (log: SessionLog): number =>
+  (effectiveStrengthData(log) ?? []).reduce((n, e) => n + e.sets.filter(isWorkSet).length, 0);
 
 // D2, richtdoel: het advies bij de stand van elke doelspier (groei 10, kracht 8 waarvan het deel boven de kern groei is, onderhoud 4), of een eigen getal.
 // Zonder stand krijgt een doelspier groei en een meelifter 0 (geen doel). Een eigen 0 op een doelspier betekent "train

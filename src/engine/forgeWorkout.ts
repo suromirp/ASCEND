@@ -338,6 +338,9 @@ export interface PlanContext {
   // De opbouw van een nieuw blok (I-385, engine/strengthRamp.ts#rampOn): per spier het deel van het volle volume deze
   // week. Elke oefening krijgt het deel van zijn hoofdspier (rampSlot), minstens 1 set. Bij Vast en bij Slim.
   ramp?: Budget;
+  // I-430: per voorschrift-id hoeveel sets de grens per training tijdens de opbouw overlaat (strengthRamp.ts#rampSets).
+  // Zonder: alleen het deel per spier.
+  rampSets?: Record<string, number>;
 }
 
 export interface PlanState {
@@ -411,7 +414,7 @@ export interface PlanExerciseOptions {
 
 export function planExercise(asPlanned: ExercisePrescription, ctx: PlanContext, state: PlanState, swapTo?: Exercise, opts: PlanExerciseOptions = {}): WorkoutExercise {
   // Opbouw (I-385): minder werksets van het voorschrift zelf, zodat het model voor dat aantal rekent.
-  const planned = ctx.ramp ? rampSlot(asPlanned, ctx.ramp) : asPlanned;
+  const planned = ctx.ramp ? rampSlot(asPlanned, ctx.ramp, ctx.rampSets?.[asPlanned.id]) : asPlanned;
   const found = swapTo ? { key: swapTo.id, exercise: swapTo } : exerciseKey(planned.id, planned.exerciseName);
   const exercise = found.exercise;
   // Zonder spotter: bij een oefening waar falen gevaarlijk is vraagt het voorschrift minstens 1 over
