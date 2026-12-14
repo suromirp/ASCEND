@@ -9,15 +9,18 @@
 // - het doel per spier (muscleWeekTargets.ts, via forgeSlim.ts#weekAimTargets): Forge slim en Week per spier;
 // - Forge bij Vast en Slim: per oefening het deel van de werksets (`rampSlotFactor`), langs dezelfde weg als de lichte
 //   week (lightWeek.ts#lightRows, zonder reserve erbij).
+// I-430 (besluit 2026-12-14-opbouw-per-training.md): de opbouw begrenst ook per training. Een training groeit per week
+// hooguit 2 sets of het ingestelde percentage op wat je de laatste keer in die training deed (`rampTrainingCap`); de
+// strengste van die grens en die per spier wint (`rampSlots`). Alleen voor een opbouw met `perTraining`.
 // Puur: geen React, geen opslag, geen klok.
 
 import { MUSCLE_GROUPS, type MuscleGroup } from '../models/exercise';
 import type { ExercisePrescription, SessionLog } from '../models/training';
 import { addDays, mondayOfWeek } from '../utils/dates';
-import { currentLevel, slotValue, type Budget } from './muscleBudget';
+import { currentLevel, slotValue, workSetsOfLog, type Budget } from './muscleBudget';
 import { muscleVolumeByWeek, type WeekVolume } from './muscleVolume';
 import { lightSlot, lightWeekOn } from './lightWeek';
-import { prescribedSets } from './prescribedSets';
+import { prescribedSets, setsOf, withoutLastSet } from './prescribedSets';
 import { resolveStrengthSettings, type ForgePlanEntry, type RampEntry, type StrengthSettings } from './strengthSettings';
 
 const EPS = 1e-9;
@@ -37,7 +40,9 @@ export function rampGrow(level: number, step: number): number {
 
 // De opbouw bij Akkoord: vanaf de maandag van vandaag, je echte volume en het volle volume van de trainingen van het blok
 // (`full`, muscleBudget.ts#weekValue). Zit elke spier al op of boven het volle volume, dan is er geen opbouw.
-export function rampEntryFor(args: { weeks: readonly WeekVolume[]; today: string; full: Budget; at: string }): RampEntry | undefined {
+// `trainingStart` (I-430): de mediaan van de werksets per krachttraining (muscleBudget.ts#currentTrainingSets); de
+// opbouw die hier ontstaat begrenst dan ook per training.
+export function rampEntryFor(args: { weeks: readonly WeekVolume[]; today: string; full: Budget; at: string; trainingStart?: number }): RampEntry | undefined {
   const level = currentLevel(args.weeks, args.today);
   const muscles = MUSCLE_GROUPS.filter((m) => args.full[m] > EPS);
   if (muscles.length === 0 || muscles.every((m) => level[m] >= args.full[m] - EPS)) return undefined;
@@ -47,7 +52,33 @@ export function rampEntryFor(args: { weeks: readonly WeekVolume[]; today: string
     start[m] = round2(level[m]);
     full[m] = round2(args.full[m]);
   }
-  return { from: mondayOfWeek(args.today), start, full, at: args.at };
+  const per = args.trainingStart !== undefined && args.trainingStart > 0 ? { start: round2(args.trainingStart) } : {};
+  return { from: mondayOfWeek(args.today), start, full, at: args.at, perTraining: per };
+}
+
+// Een training groeit per week hooguit 2 sets of het ingestelde percentage, wat het meest is, naar beneden afgerond
+// op hele sets (zoals `rampGrow`, met 2 in plaats van 1 als ondergrens).
+export const TRAINING_STEP_SETS = 2;
+export function trainingGrow(level: number, step: number): number {
+  const now = Math.max(0, level);
+  return Math.floor(now + Math.max(TRAINING_STEP_SETS, now * step) + EPS);
+}
+
+// De grens in sets voor één training in de week van `date`, of undefined (geen grens). Week 1: de mediaan van je
+// laatste vier weken met logs (`perTraining.start`) plus de stap. Daarna: wat je de laatste keer in déze training deed
+// (een log van dit sjabloon vanaf de start van de opbouw), anders weer de start. Zonder basis geen grens.
+export function rampTrainingCap(args: { entry: RampEntry; week: number; templateId?: string; logs: readonly SessionLog[]; date: string; step: number }): number | undefined {
+  const per = args.entry.perTraining;
+  if (!per) return undefined;
+  let base = per.start;
+  if (args.week > 1 && args.templateId) {
+    const last = args.logs
+      .filter((l) => l.type === 'strength' && l.templateId === args.templateId && l.completedDate >= args.entry.from && l.completedDate < args.date && workSetsOfLog(l) > 0)
+      .sort((a, b) => a.completedAt.localeCompare(b.completedAt))
+      .at(-1);
+    if (last) base = workSetsOfLog(last);
+  }
+  return base === undefined ? undefined : trainingGrow(base, args.step);
 }
 
 export interface RampWeek {
@@ -57,6 +88,9 @@ export interface RampWeek {
   targets: Budget;
   // Deze week gedeeld door het volle volume, hoogstens 1. Een spier buiten het blok: 1.
   ratio: Budget;
+  // I-430: hooguit zoveel werksets in deze training, alleen uit `rampOn` met een `templateId` en een opbouw met
+  // `perTraining`. Zonder: geen grens per training.
+  cap?: number;
 }
 
 // Het doel per spier in de week van `date`. Week 1: het echte volume (hoogstens het volle). Elke week daarna: een stap
@@ -91,7 +125,9 @@ export function rampWeek(args: { entry: RampEntry; weeks: readonly WeekVolume[];
 
 // Voor het overzicht van de wizard: welk deel van het volle volume week 1 is, en na hoeveel weken je er bent als je
 // elke week doet wat er staat.
-export function rampPreview(entry: RampEntry, step: number): { share: number; weeks: number } {
+// `trainingSets` (I-430): de volle sets per training van het blok; met `perTraining.start` rekent het aantal weken ook
+// met de grens per training, de strengste van de twee.
+export function rampPreview(entry: RampEntry, step: number, trainingSets: readonly number[] = []): { share: number; weeks: number } {
   const muscles = musclesOf(entry);
   const full = muscles.reduce((n, m) => n + (entry.full[m] ?? 0), 0);
   let level = new Map(muscles.map((m) => [m, Math.min(entry.full[m] ?? 0, entry.start[m] ?? 0)]));
@@ -101,12 +137,19 @@ export function rampPreview(entry: RampEntry, step: number): { share: number; we
     level = new Map(muscles.map((m) => [m, Math.min(entry.full[m] ?? 0, rampGrow(level.get(m) ?? 0, step))]));
     weeks++;
   }
+  const start = entry.perTraining?.start;
+  const biggest = Math.max(0, ...trainingSets);
+  if (start !== undefined && biggest > 0) {
+    let n = 0;
+    for (let sets = start; n < MAX_WEEKS && sets < biggest - EPS; n++) sets = trainingGrow(sets, step);
+    weeks = Math.max(weeks, n);
+  }
   return { share, weeks };
 }
 
 // De opbouw die op `date` geldt voor het blok `strategyId`, of undefined. Niet met de instelling uit, niet in een week
 // waarin je "Deze week volle volume" tikte, en niet in een lichte week of een week van rustig terug: die gaan voor.
-export function rampOn(args: { model: StrengthSettings | undefined; strategyId: string | undefined; logs: readonly SessionLog[]; date: string; weeks?: readonly WeekVolume[] }): RampWeek | undefined {
+export function rampOn(args: { model: StrengthSettings | undefined; strategyId: string | undefined; logs: readonly SessionLog[]; date: string; weeks?: readonly WeekVolume[]; templateId?: string }): RampWeek | undefined {
   if (!args.strategyId) return undefined;
   const plan: ForgePlanEntry | undefined = args.model?.forgePlan?.[args.strategyId];
   if (!plan?.ramp) return undefined;
@@ -115,7 +158,10 @@ export function rampOn(args: { model: StrengthSettings | undefined; strategyId: 
   const monday = mondayOfWeek(args.date);
   if ((plan.rampFull ?? []).includes(monday)) return undefined;
   if (lightWeekOn(args.model, args.date)) return undefined;
-  return rampWeek({ entry: plan.ramp, weeks: args.weeks ?? muscleVolumeByWeek([...args.logs]), date: args.date, step: s.rampStep });
+  const week = rampWeek({ entry: plan.ramp, weeks: args.weeks ?? muscleVolumeByWeek([...args.logs]), date: args.date, step: s.rampStep });
+  if (!week || !plan.ramp.perTraining) return week;
+  const cap = rampTrainingCap({ entry: plan.ramp, week: week.week, ...(args.templateId ? { templateId: args.templateId } : {}), logs: args.logs, date: args.date, step: s.rampStep });
+  return cap === undefined ? week : { ...week, cap };
 }
 
 // Het deel van de werksets van een oefening deze week: het deel van de hoofdspier die het meest nodig heeft (gewicht 1);
@@ -133,9 +179,43 @@ export function rampSlotFactor(slot: ExercisePrescription, ratio: Budget): numbe
 }
 
 // Het voorschrift van een oefening tijdens de opbouw: de eerste sets, minstens 1 (lightWeek.ts#lightSlot).
-export function rampSlot(slot: ExercisePrescription, ratio: Budget): ExercisePrescription {
+// `max` (I-430): hoogstens zoveel sets, uit `rampSets`; nooit onder 1.
+export function rampSlot(slot: ExercisePrescription, ratio: Budget, max?: number): ExercisePrescription {
   const factor = rampSlotFactor(slot, ratio);
-  return factor >= 1 - EPS ? slot : lightSlot(slot, factor);
+  const lighter = factor >= 1 - EPS ? slot : lightSlot(slot, factor);
+  let out = lighter;
+  while (max !== undefined && prescribedSets(out) > Math.max(1, max)) out = withoutLastSet(out);
+  return out;
+}
+
+// I-430: de grens per training op de voorschriften van die training, nadat elke oefening zijn deel van de opbouw
+// kreeg. Past de training niet, dan gaat er telkens één set af in de volgorde van Wat eerst weggaat voor de
+// gewone weg (extra, bijwerk, kern; de oefening met de meeste sets eerst, bij gelijk de laatste), nooit onder 1 per
+// oefening en nooit een oefening weg. Het antwoord is per voorschrift-id het aantal sets, of undefined als er niets
+// weggaat. Eén functie voor Forge, Week per spier en het overzicht van de wizard.
+export function rampSets(slots: readonly ExercisePrescription[], ratio: Budget, cap: number | undefined): Record<string, number> | undefined {
+  if (cap === undefined) return undefined;
+  const list = slots.map((s) => rampSlot(s, ratio));
+  if (setsOf(list) <= cap) return undefined;
+  const trim = (priorities: readonly string[], floor: number): boolean => {
+    let best = -1;
+    list.forEach((s, i) => {
+      if (!priorities.includes(s.priority) || prescribedSets(s) <= floor) return;
+      if (best < 0 || prescribedSets(s) >= prescribedSets(list[best])) best = i;
+    });
+    if (best < 0) return false;
+    list[best] = withoutLastSet(list[best]);
+    return true;
+  };
+  const steps: [readonly string[], number][] = [[['optional'], 1], [['accessory'], 2], [['core'], 2], [['optional', 'accessory', 'core'], 1]];
+  for (const [priorities, floor] of steps) while (setsOf(list) > cap && trim(priorities, floor));
+  return Object.fromEntries(list.map((s) => [s.id, prescribedSets(s)]));
+}
+
+// De voorschriften van een training tijdens de opbouw: het deel per spier, daarna de grens per training.
+export function rampSlots(slots: readonly ExercisePrescription[], ratio: Budget, cap?: number): ExercisePrescription[] {
+  const sets = rampSets(slots, ratio, cap);
+  return slots.map((s) => rampSlot(s, ratio, sets?.[s.id]));
 }
 
 // "Deze week volle volume": de maandag erbij, één keer. Historie: alleen erbij, nooit weg.
@@ -148,8 +228,12 @@ export function withRampFull(model: StrengthSettings | undefined, blockId: strin
 }
 
 // De regel boven de training tijdens de opbouw.
-export const rampWorkoutLine = (week: number): string => `Opbouw, week ${week}. Minder sets dan je volle blok; elke week komt er iets bij.`;
+// I-430: met getallen, uit dezelfde sets als Forge plant: "Opbouw, week 3. 13 sets, het volle blok is 23."
+const setsWord = (n: number): string => (n === 1 ? '1 set' : `${n} sets`);
+export const rampWorkoutLine = (week: number, sets?: number, fullSets?: number): string =>
+  sets !== undefined && fullSets !== undefined ? `Opbouw, week ${week}. ${setsWord(sets)}, het volle blok is ${fullSets}.` : `Opbouw, week ${week}. Minder sets dan je volle blok; elke week komt er iets bij.`;
 export const RAMP_FULL_BUTTON = 'Deze week volle volume';
+export const rampFullLabel = (fullSets?: number): string => (fullSets !== undefined ? `${RAMP_FULL_BUTTON}: ${setsWord(fullSets)}` : RAMP_FULL_BUTTON);
 export const RAMP_MUSCLE_LINE = 'Opbouw. De doelen groeien elke week naar je volle blok.';
 
 // De regel in het overzicht van de wizard (I-385). `share`: week 1 als deel van het volle volume; `weeks`: na zoveel

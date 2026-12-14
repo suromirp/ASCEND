@@ -9,7 +9,7 @@ import { NO_CHANGE_LINE } from '../../engine/strengthBlockChange';
 import { strengthBlockView } from '../../engine/strengthBlock';
 import { groupLabel, overviewView, stepAfter, stepPath } from '../../engine/krachtblokWizard';
 import { muscleVolumeByWeek } from '../../engine/muscleVolume';
-import { rampOverviewLine, rampWeek } from '../../engine/strengthRamp';
+import { rampOverviewLine, rampTrainingCap, rampWeek } from '../../engine/strengthRamp';
 import type { SessionTemplate } from '../../models/training';
 import { useAppData } from '../../state/AppDataContext';
 import { todayISO } from '../../utils/dates';
@@ -47,11 +47,14 @@ export function OverviewStep({ w }: { w: Wizard }) {
   // Het hele blok voor Akkoord (I-431): alle oefeningen, een totaal per training en de verdeling boven en onder. Week 1
   // eerst als de opbouw loopt. Alleen lezen, uit dezelfde trainingen en dezelfde telling als "Sets per week".
   const view = useMemo(() => {
-    const ratio = w.ramp && w.changed && w.rampChoice === 'opbouw'
-      ? rampWeek({ entry: w.ramp.entry, weeks: muscleVolumeByWeek(sessionLogs), date: w.today, step: w.ramp.step })?.ratio
+    const rampNow = w.ramp && w.changed && w.rampChoice === 'opbouw'
+      ? rampWeek({ entry: w.ramp.entry, weeks: muscleVolumeByWeek(sessionLogs), date: w.today, step: w.ramp.step })
       : undefined;
+    const ratio = rampNow?.ratio;
+    // I-430: week 1 heeft per training dezelfde grens, uit dezelfde functie als Forge en Week per spier.
+    const cap = rampNow ? rampTrainingCap({ entry: w.ramp!.entry, week: rampNow.week, logs: sessionLogs, date: w.today, step: w.ramp!.step }) : undefined;
     const kinds = draft && draft.layout !== 'keep' && w.preview ? w.preview.week.days.map((d) => d.kind) : undefined;
-    return overviewView({ templates: week, ...(kinds ? { kinds } : {}), ...(ratio ? { ratio } : {}) });
+    return overviewView({ templates: week, ...(kinds ? { kinds } : {}), ...(ratio ? { ratio } : {}), ...(cap !== undefined ? { cap } : {}) });
   }, [week, draft, w.preview, w.ramp, w.changed, w.rampChoice, w.today, sessionLogs]);
 
   // Verandert er niets (Akkoord uit), dan is dit het blok van nu, met zijn eigen feitregel. Anders kreeg een blok zonder

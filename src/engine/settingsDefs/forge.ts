@@ -233,7 +233,7 @@ export const FORGE_CHOICES = {
   opbouwStap: def({
     group: 'Forge',
     title: 'Hoeveel erbij per week',
-    line: 'Tijdens de opbouw stijgt je volume per week hooguit zoveel, of 1 set.',
+    line: 'Hoeveel een spier en een training per week hooguit groeien. Altijd minstens 1 set per spier en 2 per training.',
     advice: 0.2 as 0.1 | 0.15 | 0.2,
     help: 'forge-opbouw-stap',
     options: [
@@ -1207,7 +1207,7 @@ export const FORGE: SettingDef[] = [
     page: 'forge',
     place: { in: 'bundel-rekenmodel' },
     title: 'Hoeveel erbij per week',
-    note: 'Tijdens de opbouw stijgt je volume per week hooguit zoveel, of 1 set.',
+    note: 'Hoeveel een spier en een training per week hooguit groeien. Altijd minstens 1 set per spier en 2 per training.',
     keywords: ['forge', 'opbouw', 'procent', 'per week', 'stap', 'volume', 'krachtblok', 'rekenmodel'],
     help: true,
     choice: { key: 'opbouwStap', def: FORGE_CHOICES.opbouwStap },

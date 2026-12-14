@@ -120,6 +120,10 @@ export interface RampEntry {
   full: Partial<Record<MuscleGroup, number>>;
   // Wanneer het Akkoord dit schreef (ISO-tijdstip).
   at: string;
+  // I-430 (besluit 2026-12-14-opbouw-per-training.md): de opbouw begrenst ook per training. Alleen een opbouw die na die
+  // bouw is aangenomen heeft dit veld; een oudere rekent zoals hij deed. `start`: de mediaan van de werksets per
+  // krachttraining in je laatste vier weken met logs (zonder historie weg: dan geen grens in week 1).
+  perTraining?: { start?: number };
 }
 // Hoeveel het volume per week hooguit stijgt, of minstens 1 set (advies 20 procent).
 export const RAMP_STEPS: readonly number[] = [0.1, 0.15, 0.2];
@@ -977,7 +981,10 @@ export function cleanRamp(raw: unknown): RampEntry | undefined {
   const full = cleanRampSets(raw.full);
   const at = isoMoment(raw.at);
   if (!start || !full || !at || Object.keys(full).length === 0) return undefined;
-  return { from: raw.from, start, full, at };
+  const per = isRecord(raw.perTraining)
+    ? { ...(isNum(raw.perTraining.start) && raw.perTraining.start > 0 && raw.perTraining.start <= 200 ? { start: raw.perTraining.start } : {}) }
+    : undefined;
+  return { from: raw.from, start, full, at, ...(per ? { perTraining: per } : {}) };
 }
 
 // Een kapotte rij: geen echte datum, geen spier, sets geen getal van 0 of meer, of geen reden. Verder blijft een

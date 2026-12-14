@@ -5,11 +5,14 @@ import { addDays, mondayOfWeek } from '../utils/dates';
 import { FOCUS_LEVEL_GROUPS, SETS_PER_SESSION_ADVICE, type FocusLevels, type StrengthAim } from './strengthSettings';
 import { layoutsFor, type RunDay } from './weekFromRules';
 import { draftPreview, draftTemplates, type DraftLayout, type KrachtblokDraft } from './krachtblokDraft';
-import { BUDGET_ADVICE, slotValue, sessionValue, TARGET_MUSCLES } from './muscleBudget';
+import { BUDGET_ADVICE, slotValue, sessionValue, TARGET_MUSCLES, weekValue } from './muscleBudget';
 import { exercisesForVariant } from './substitutions';
 import { focusCapacity } from './focusPlan';
 import { planMerge, type MergeContext, type MergePlan } from './mergeSessions';
 import { setsOf } from './prescribedSets';
+import { rampEntryFor, rampSlots, rampTrainingCap, rampWeek, trainingGrow } from './strengthRamp';
+import type { WeekVolume } from './muscleVolume';
+import type { SessionLog } from '../models/training';
 
 // I-419 (docs/onderzoek/Sets per training en per week 2026-12-13.md, hoofdstuk 7 en 8): de invariantentest over alle
 // scenario's van Forge. De matrix is die van hoofdstuk 7.2 deel b: vier doelen, 2 tot 5 dagen, 30 tot 90 minuten, elke
@@ -186,5 +189,50 @@ describe('sets-invarianten over alle scenario\'s (I-419)', () => {
     expect(up).toEqual([]);
     expect(down).toEqual([]);
   }, 300_000);
-});
 
+  // I-430 (besluit 2026-12-14-opbouw-per-training.md): tijdens de opbouw groeit een training per week nooit meer dan 2
+  // sets of het percentage, op wat je de laatste keer in die training deed. Een steekproef van de matrix, vanaf niets,
+  // vanaf 30 procent en vanaf de helft, elke week alles gedaan wat er stond. Een oefening houdt altijd minstens 1 set.
+  it('tijdens de opbouw groeit een training per week nooit meer dan 2 sets of het percentage', () => {
+    const FROM = '2026-12-07';
+    let checked = 0;
+    for (const s of ALL.filter((_, i) => i % 45 === 0)) {
+      const preview = draftPreview(s.draft, { runs: s.runs });
+      const templates = draftTemplates({ draft: s.draft, week: preview.week, blockId: 'inv', existingIds: [] }).filter((t) => (t.exercises ?? []).length > 0);
+      const full = weekValue(templates.map((t) => t.exercises!));
+      for (const fraction of [0, 0.3, 0.5]) {
+        const startSets = templates.map((t) => Math.round(setsOf(t.exercises!) * fraction));
+        const trainingStart = startSets.reduce((a, b) => a + b, 0) / startSets.length;
+        const volume = Object.fromEntries(MUSCLE_GROUPS.map((m) => [m, full[m] * fraction]));
+        const entry = rampEntryFor({ weeks: fraction > 0 ? [{ weekStart: '2026-11-30', sets: volume as never, unknownSets: 0 }] : [], today: '2026-12-08', full, at: '2026-12-08T09:00:00.000Z', ...(trainingStart > 0 ? { trainingStart } : {}) });
+        if (!entry) continue;
+        const logs: SessionLog[] = [];
+        const weeks: WeekVolume[] = [];
+        const before = new Map<string, number>();
+        for (let w = 1; w <= 12; w++) {
+          const monday = addDays(FROM, 7 * (w - 1));
+          const date = addDays(monday, 2);
+          const wk = rampWeek({ entry, weeks, date, step: 0.2 });
+          if (!wk) break;
+          const made = templates.map((t) => {
+            const cap = rampTrainingCap({ entry, week: w, templateId: t.id, logs, date, step: 0.2 });
+            const slots = rampSlots(t.exercises!, wk.ratio, cap);
+            const sets = setsOf(slots);
+            const was = before.get(t.id) ?? (w === 1 ? trainingStart : undefined);
+            const floor = t.exercises!.length;
+            if (cap !== undefined && sets > Math.max(cap, floor)) fail('opbouw: training boven de grens per training', s.key);
+            if (was !== undefined && was > 0 && sets > Math.max(trainingGrow(was, 0.2), floor)) fail('opbouw: training groeit meer dan 2 sets of het percentage', s.key);
+            if (slots.some((x) => setsOf([x]) < 1)) fail('opbouw: oefening onder 1 set', s.key);
+            before.set(t.id, sets);
+            logs.push({ id: `${t.id}-${w}`, templateId: t.id, type: 'strength', completedDate: date, completedAt: `${date}T18:00:00.000Z`, variant: 'full', durationMinutes: 50, strengthData: [{ exerciseId: 'bench_press', exerciseName: 'Bankdrukken', sets: Array.from({ length: sets }, () => ({ reps: 8, weightKg: 60 })) }] } as unknown as SessionLog);
+            return slots;
+          });
+          weeks.push({ weekStart: monday, sets: weekValue(made), unknownSets: 0 });
+          checked += 1;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(100);
+    expect(Object.fromEntries(Object.entries(hard).filter(([k]) => k.startsWith('opbouw')))).toEqual({});
+  }, 300_000);
+});
