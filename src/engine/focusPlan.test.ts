@@ -212,6 +212,25 @@ describe('weigeren', () => {
     expect(three.targets.quadriceps).toBe(6);
     expect(three.targets.glutes).toBe(6);
   });
+  it('I-426: Meer dat op één beendag niets oplevert wordt geweigerd, met de reden, en kost geen plek', () => {
+    // Boven, onder, boven: één beendag, dus hoogstens 10 sets per spier. Benen Normaal is al 10: Meer geeft niets.
+    const kinds = ['boven', 'onder', 'boven'] as const;
+    const base = { days: 3, minutes: 75, legHeavyDays: 2, spareLegs: false, dayKinds: kinds } as const;
+    const p = plan({ ...base, levels: { benen: 'meer', rug: 'meer' } });
+    expect(p.refused.map((r) => [r.group, r.reason])).toEqual([['benen', 'een_dag']]);
+    expect(p.refused[0].text).toBe('Benen op Meer past niet op één beendag. Meer vraagt een tweede beenmoment.');
+    expect(p.levels.benen).toBe('normaal');
+    expect(p.groups.benen).toBe(10);
+    expect(p.groups.rug).toBe(15);
+    // De plek van benen is niet uitgegeven: rug en borst kunnen nog op Meer.
+    expect(plan({ ...base, levels: { benen: 'meer', rug: 'meer', borst: 'meer' } }).used).toBe(2);
+    // Met een tweede dag voor de benen geldt het niet.
+    expect(plan({ days: 4, minutes: 60, dayKinds: ['onder', 'boven', 'onder', 'boven'], levels: { benen: 'meer' } }).refused).toEqual([]);
+    // Bij Kracht (Normaal 8, Meer 10) geeft Meer op één beendag nog 2 sets: dat mag.
+    expect(plan({ aim: 'kracht', days: 3, minutes: 75, dayKinds: kinds, levels: { benen: 'meer' } }).refused).toEqual([]);
+    // Zonder dagsoorten rekent focusPlan met de week en verandert er niets.
+    expect(plan({ ...base, dayKinds: undefined, levels: { benen: 'meer' } }).refused).toEqual([]);
+  });
   it('R6: kuit op Onderhouden kan niet; borst op Meer bij de berg ook niet', () => {
     const p = plan({ days: 3, minutes: 60, levels: { kuit: 'onderhouden' } });
     expect(p.refused.map((r) => [r.group, r.reason])).toEqual([['kuit', 'geen_onderhouden']]);
