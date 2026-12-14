@@ -6364,6 +6364,46 @@
    ],
    "kern": "De regels van hartslagankers stap 2: het maximum gaat alleen omhoog naar de bron bij 3 slagen of meer, nooit over een labwaarde, dezelfde bronwaarde hoogstens één keer; de drempel van een bron alleen tonen; rusthartslag is het midden van 28 dagen ochtenden bij minstens 14 dagen; een instelling met Automatisch bijstellen, Alleen tonen en Uit. De grenzen zijn een gok.",
    "stand": "geldt"
+  },
+  "docs/visie/Ontwerp Slaap en doeltijd 2026-12-14.md": {
+   "onderwerpen": [
+    "lichaam-en-herstel",
+    "doelen"
+   ],
+   "kern": "Ontwerp van 14 december 2026 voor slaap als patroon en als eigen doel (I-433) en voor het gat tot je doeltijd noemen op vaste momenten (I-435); drie besluiten voorgesteld, nog niet gebouwd.",
+   "stand": "achtergrond"
+  },
+  "docs/onderzoek/Slaappatroon en doeltijd 2026-12-14.md": {
+   "onderwerpen": [
+    "lichaam-en-herstel",
+    "doelen"
+   ],
+   "kern": "Onderzoek naar kort slapen als patroon, slaapverbetering en horlogeslaap, en naar hoe zeker een doeltijd is en hoe vaak je het gat mag noemen, met bewijssterkte.",
+   "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-14-slaap-als-patroon.md": {
+   "onderwerpen": [
+    "lichaam-en-herstel",
+    "planning"
+   ],
+   "kern": "Voorgesteld: slaappatroon over 14 nachten op Je stand en in de weekterugblik, en een voorstel met Akkoord om de zwaarste loop rustig te maken; instelbaar.",
+   "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-14-slaapdoel-als-eigen-soort.md": {
+   "onderwerpen": [
+    "doelen",
+    "lichaam-en-herstel"
+   ],
+   "kern": "Voorgesteld: slaap als eigen doel buiten de trainingsdoelen, nachten per week boven een grens, standaard uit, zonder reeks of score.",
+   "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-14-doeltijd-vaste-momenten.md": {
+   "onderwerpen": [
+    "doelen",
+    "lopen-en-tests"
+   ],
+   "kern": "Voorgesteld: het gat tot je doeltijd als één droge zin op vaste momenten, zonder vraag; Liever niet blijft definitief.",
+   "stand": "geldt"
   }
  }
 }
