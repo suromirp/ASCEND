@@ -3,6 +3,8 @@ import type { SessionLog } from '../models/training';
 import type { Advice } from './adviceShared';
 import { afterRunMoment } from './afterRunMoment';
 import { judgmentOptions } from './testJudgment';
+import { buildGoalDraft } from './goalDraft';
+import type { GapMode } from './gapMoments';
 
 // Nagemaakte logs.
 function log(overrides: Partial<SessionLog> = {}): SessionLog {
@@ -71,3 +73,31 @@ describe('afterRunMoment: wat het moment na een training zegt (I-34)', () => {
     expect(m.adviceIds).toEqual(['a']);
   });
 });
+
+// Moment 2 van het gat tot je doeltijd (I-435): één zin in het blad, alleen als de test echt iets nieuws zegt.
+describe('afterRunMoment: het gat tot je doeltijd na een nieuwe test (I-435, moment 2)', () => {
+  const goal = buildGoalDraft({ id: 'g', now: '2026-11-01T10:00:00.000Z', tile: 'run_race', details: { variant: '10k', targetMinutes: 45 }, date: '2027-03-20', name: 'Mijn 10 km', priority: 'top', order: 0 });
+  const gap = (mode: GapMode = 'moments') => ({ goals: [goal], today: '2026-12-14', mode, growth: 'average' as const });
+  const first = test('t1', '2026-10-20', 5, 29.75);
+  const second = test('t2', '2026-12-10', 5, 26 + 42 / 60);
+
+  it('voegt één droge zin toe als je verwachte tijd echt sneller werd en je doeltijd buiten de band ligt', () => {
+    const m = afterRunMoment({ log: second, logs: [first, second], judgment, advice: [], strengthExternal: false, gap: gap() });
+    expect(m.meaning?.gap).toMatch(/^Deze test zet je verwachte tijd op 55:\d\d, \d:\d\d sneller dan de vorige\. Bij gemiddelde groei haal je rond 20 maart ongeveer 5\d:\d\d\.$/);
+  });
+
+  it('zegt niets bij Alleen als ik de doeltijd zet, Nooit, zonder gat-invoer of bij de eerste test', () => {
+    expect(afterRunMoment({ log: second, logs: [first, second], judgment, advice: [], strengthExternal: false, gap: gap('setting') }).meaning?.gap).toBeUndefined();
+    expect(afterRunMoment({ log: second, logs: [first, second], judgment, advice: [], strengthExternal: false, gap: gap('never') }).meaning?.gap).toBeUndefined();
+    expect(afterRunMoment({ log: second, logs: [first, second], judgment, advice: [], strengthExternal: false }).meaning?.gap).toBeUndefined();
+    expect(afterRunMoment({ log: first, logs: [first], judgment, advice: [], strengthExternal: false, gap: gap() }).meaning?.gap).toBeUndefined();
+  });
+
+  it('laat de rest van het blad precies zoals het was', () => {
+    const without = afterRunMoment({ log: second, logs: [first, second], judgment, advice: [], strengthExternal: false });
+    const withGap = afterRunMoment({ log: second, logs: [first, second], judgment, advice: [], strengthExternal: false, gap: gap() });
+    expect({ ...withGap.meaning, gap: undefined }).toEqual({ ...without.meaning, gap: undefined });
+    expect(withGap.counted).toBe(without.counted);
+  });
+});
+

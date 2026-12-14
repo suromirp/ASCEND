@@ -6418,6 +6418,47 @@
    ],
    "kern": "Aangenomen door de coördinator, binnen de opdracht van de eigenaar van 14 december: een rustdagvoorstel uit acht weken eigen logs, met de verplaatste training in hetzelfde voorstel.",
    "stand": "achtergrond"
+  },
+  "docs/visie/Ontwerp Slaap en doeltijd 2026-12-14.md": {
+   "onderwerpen": [
+    "lichaam-en-herstel",
+    "doelen"
+   ],
+   "kern": "Ontwerp van 14 december 2026 voor slaap als patroon en als eigen doel (I-433) en voor het gat tot je doeltijd noemen op vaste momenten (I-435); de besluiten zijn voorgesteld, stap 1 van slaap en moment 1, 2 en 4 van de doeltijd zijn gebouwd.",
+   "stand": "achtergrond"
+  },
+  "docs/beslissingen/2026-12-14-slaap-als-patroon.md": {
+   "onderwerpen": [
+    "lichaam-en-herstel",
+    "planning"
+   ],
+   "kern": "Voorgesteld: slaappatroon over 14 nachten op Je stand en in de weekterugblik, en een voorstel met Akkoord om de zwaarste loop rustig te maken; instelbaar. Alleen het tonen is gebouwd.",
+   "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-14-slaapdoel-als-eigen-soort.md": {
+   "onderwerpen": [
+    "doelen",
+    "lichaam-en-herstel"
+   ],
+   "kern": "Voorgesteld: slaap als eigen doel buiten de trainingsdoelen, nachten per week boven een grens, standaard uit, zonder reeks of score. Niet gebouwd.",
+   "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-14-doeltijd-vaste-momenten.md": {
+   "onderwerpen": [
+    "doelen",
+    "lopen-en-tests"
+   ],
+   "kern": "Voorgesteld: het gat tot je doeltijd als één droge zin op vaste momenten, zonder vraag; Liever niet blijft definitief. Moment 1, 2 en 4 zijn gebouwd, moment 3 niet.",
+   "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-14-slaap-en-doeltijd-bouwkeuzes.md": {
+   "onderwerpen": [
+    "lichaam-en-herstel",
+    "doelen",
+    "lopen-en-tests"
+   ],
+   "kern": "Wat van slaap (I-433 stap 1, alleen tonen) en de doeltijd (I-435 moment 1, 2 en 4) gebouwd is: de plekken, de instellingen in bestaande bladen wegens het plafond van 12 rijen, wat niet gebouwd is en waarom.",
+   "stand": "geldt"
   }
  }
 }

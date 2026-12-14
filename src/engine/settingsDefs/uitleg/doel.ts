@@ -113,6 +113,16 @@ export const DOEL_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Overal hetzelfde', text: 'het getal, de meters, de regel onder het getal en een voorstel voor je doeltijd gebruiken dezelfde groei.' },
     ],
   },
+  'gat-noemen': {
+    title: 'Het gat tot je doeltijd noemen',
+    lead: 'Je doeltijd blijft zoals jij hem kiest. ASCEND noemt alleen hoe ver je verwachte tijd ervan ligt, als droog feit, op een paar plekken waar je toch al kijkt.',
+    points: [
+      { head: 'Op vaste momenten', text: 'onder het veld als je de doeltijd zet of wijzigt, in het blad na een test die je verwachte tijd echt verschuift, en in je tempoplan.' },
+      { head: 'Alleen bij het zetten', text: 'alleen die ene zin onder het veld.' },
+      { head: 'Nooit', text: 'er staat niets over het gat, behalve op de kaart op Ascend.' },
+      { head: 'Altijd hetzelfde', text: 'geen vraag, geen knop die iets verandert en dezelfde rekening als de kaart. Los van Doeltijd aanpassen voorstellen.' },
+    ],
+  },
   'klaar-marge': {
     title: 'Marge bij een tijdslimiet',
     lead: 'Bij een dagtocht met een tijdslimiet of een trailrun met een cutoff geldt een marge onder die tijd.',

@@ -5,6 +5,8 @@ import { useMemo } from 'react';
 import { afterRunMoment } from '../engine/afterRunMoment';
 import { completionSummary } from '../engine/completionSummary';
 import { judgmentOptions } from '../engine/testJudgment';
+import { resolveGapMoments } from '../engine/gapMoments';
+import { resolveGrowthChoice } from '../data/goalGrowth';
 import { meaningCard, readsInsight } from '../engine/meaningCard';
 import type { Advice } from '../engine/adviceShared';
 import { useAppData } from '../state/AppDataContext';
@@ -27,8 +29,8 @@ export function useMeaningCard({ place, logIds, meaningLogId, milestoneTitle }: 
   );
   const meaningLog = meaningLogId ? sessionLogs.find((l) => l.id === meaningLogId) : undefined;
   const moment = useMemo(
-    () => afterRunMoment({ log: meaningLog, logs: sessionLogs, judgment: judgmentOptions(settings, templates), advice, strengthExternal }),
-    [meaningLog, sessionLogs, settings, templates, advice, strengthExternal],
+    () => afterRunMoment({ log: meaningLog, logs: sessionLogs, judgment: judgmentOptions(settings, templates), advice, strengthExternal, gap: { goals: trainingGoals, today, mode: resolveGapMoments(settings.gapMoments), growth: resolveGrowthChoice(settings.goalGrowth) } }),
+    [meaningLog, sessionLogs, settings, templates, advice, strengthExternal, trainingGoals, today],
   );
   // Het loopinzicht hoort bij één training, ook als die niet door Hoe ging het? kwam.
   const single = logIds.length === 1 ? logIds[0] : undefined;

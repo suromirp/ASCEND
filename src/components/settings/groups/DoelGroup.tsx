@@ -23,6 +23,7 @@ import { parseBeginnerStart, resolveBeginnerBuild, startBuildChanges, startBuild
 import { resolveDescentClock } from '../../../engine/descentClock';
 import { resolveCalibrationHike } from '../../../engine/ijktocht';
 import { resolveGoalWithoutDate } from '../../../engine/wishGoal';
+import { resolveGapMoments } from '../../../engine/gapMoments';
 import { SummaryRow } from './SummaryRow';
 import { useShelterChange } from '../useShelterChange';
 import { SHELTER_ADVICE } from '../../../engine/trekShelter';
@@ -97,6 +98,7 @@ export function DoelGroup({ facts, sheet, setSheet }: GroupProps) {
           <SummaryRow id="seizoensstrook" title="Seizoensstrook tonen" facts={facts} onChange={(on) => void updateSettings({ showSeasonStrip: on })} />
           <SummaryRow id="vaardigheidsdoelen" title="Calisthenicsdoelen tonen" facts={facts} onChange={(on) => void updateSettings({ showSkillGoals: on })} />
           <SummaryRow id="racedag" title="Racedag-blad" facts={facts} onChange={(on) => void updateSettings({ raceDay: on })} />
+          <SummaryRow id="gat-noemen" title="Het gat tot je doeltijd noemen" facts={facts} onClick={() => setInner('gat-noemen')} />
         </BundleSheet>
       )}
       {sheet === 'programma' && (
@@ -165,6 +167,9 @@ export function DoelGroup({ facts, sheet, setSheet }: GroupProps) {
       )}
       {sheet === 'na-hoofddoel' && (
         <ChoiceFromDef def={CHOICES.naHoofddoel} value={settings.afterMainGoal ?? 'stop'} onPick={chooseAfterGoal} onClose={close} />
+      )}
+      {inner === 'gat-noemen' && (
+        <ChoiceFromDef def={CHOICES.gatNoemen} value={resolveGapMoments(settings.gapMoments)} onPick={(v) => void updateSettings({ gapMoments: v })} onClose={closeInner} />
       )}
       {inner === 'doel-zonder-datum' && (
         <ChoiceFromDef

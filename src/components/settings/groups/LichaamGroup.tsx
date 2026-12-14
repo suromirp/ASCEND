@@ -9,6 +9,7 @@ import { ChoiceFromDef } from './ChoiceFromDef';
 import { CHOICES } from '../../../data/settingsChoices';
 import { resolveIntensityCounting } from '../../../engine/intensitySettings';
 import { resolveReentry } from '../../../engine/reentry';
+import { resolveSleepNeed } from '../../../engine/sleepPattern';
 import { SummaryRow } from './SummaryRow';
 import type { GroupProps } from './types';
 import { usePlanSettingChange } from '../usePlanSettingChange';
@@ -93,11 +94,14 @@ export function LichaamGroup({ facts, reload, sheet, setSheet }: GroupProps) {
           <SummaryRow id="tempocurve" title="Tempocurve tussen testen" facts={facts} onChange={(on) => void updateSettings({ paceCurve: on })} />
           <SummaryRow id="wennen-warmte" title="Wennen aan warmte" facts={facts} onChange={(on) => void updateSettings({ heatAcclimation: on })} />
           <SummaryRow id="bergweer" title="Bergweer op hoogte" facts={facts} onChange={(on) => void updateSettings({ mountainWeather: on })} />
+          <SummaryRow id="slaap-patroon" title="Slaap als patroon" facts={facts} onChange={(on) => void updateSettings({ sleepPattern: on })} />
+          <SummaryRow id="slaap-genoeg" title="Genoeg slaap voor jou" facts={facts} onClick={() => setInner('slaap-genoeg')} />
           <SummaryRow id="ochtend-voorstel" title="Voorstel bij een slechte ochtend" facts={facts} onChange={(on) => void updateSettings({ morningProposal: on })} />
           <SummaryRow id="luchtkwaliteit" title="Luchtkwaliteit" facts={facts} onChange={(on) => void updateSettings({ airQuality: on })} />
         </BundleSheet>
       )}
       {plan.impact}
+      {inner === 'slaap-genoeg' && <ChoiceFromDef def={CHOICES.slaapGenoeg} value={resolveSleepNeed(settings.sleepNeedMinutes)} onPick={(v) => void updateSettings({ sleepNeedMinutes: v })} onClose={closeInner} />}
       {inner === 'wat-oorzaak' && <OorzaakSheet onClose={closeInner} />}
       {inner === 'wat-vastgelegd' && <VastgelegdSheet onClose={closeInner} />}
     </>

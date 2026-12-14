@@ -7,6 +7,8 @@ import { WeightOverviewSheet } from './WeightOverviewSheet';
 import { useRunTrendRows } from './useRunTrendRows';
 import { usePaceCurve } from './usePaceCurve';
 import { useStandYourWeek } from './useStandYourWeek';
+import { useSleepPattern } from './useSleepPattern';
+import { sleepPatternWarn, sleepRowValue } from '../../engine/sleepPattern';
 import { useInfluenceEffects } from '../influence/useInfluenceEffects';
 import { useAppData } from '../../state/AppDataContext';
 import { loadBodyKg } from '../../engine/weightTrend';
@@ -63,6 +65,8 @@ export function StandList({ order }: { order: StandListId[] }) {
   const week = useStandYourWeek();
   const forge = useForgeEntry();
   const runValue = runRowValue(useRunTrendRows(), !!usePaceCurve());
+  const sleep = useSleepPattern();
+  const sleepValue = sleep ? sleepRowValue(sleep) : undefined;
 
   const { entries, effects } = useInfluenceEffects();
   const ownReasons = recordedCounts(entries).length;
@@ -81,6 +85,7 @@ export function StandList({ order }: { order: StandListId[] }) {
     forge: { off: forge.state === 'off', line: forge.line },
     run: runValue,
     influence: influenceOn ? influenceRowValue(ownReasons, effects.filter((e) => e.enough).length) : undefined,
+    sleep: sleep && sleepValue ? { value: sleepValue, warn: sleepPatternWarn(sleep) } : undefined,
     weight: weightOn && weight ? `${formatNumberNL(weight.kg, 1)} kg${weight.isTrend ? ', trend' : ''}` : undefined,
   });
   const from = { state: { from: 'stand' } };
@@ -89,6 +94,7 @@ export function StandList({ order }: { order: StandListId[] }) {
     kracht: () => navigate('/forge'),
     lopen: () => navigate('/stand/lopen', from),
     invloed: () => navigate('/stand/invloed', from),
+    slaap: () => navigate('/stand/slaap', from),
     gewicht: () => setWeightOpen(true),
   };
 
@@ -103,7 +109,7 @@ export function StandList({ order }: { order: StandListId[] }) {
               trailing={<TextButton onClick={() => void updateSettings({ strengthModel: { ...settings.strengthModel, enabled: true } })}>Aanzetten</TextButton>}
             />
           ) : (
-            <Row key={r.id} label={r.label} value={r.value} onClick={open[r.id]} sheet={r.id === 'gewicht'} />
+            <Row key={r.id} label={r.label} value={r.value} onClick={open[r.id]} sheet={r.id === 'gewicht'} warn={r.warn} />
           )))}
       </StandRows>
       {weightOpen && <WeightOverviewSheet onClose={() => setWeightOpen(false)} />}

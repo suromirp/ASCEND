@@ -27,6 +27,10 @@ import { useLegLearning } from '../components/stand/useLegLearning';
 import { LegLearningBlock } from '../components/stand/LegLearningBlock';
 import { legLearningRowValue } from '../engine/legIndexLearning';
 import { StandInfoSheet, StandRow, StandRows, StandSheet } from '../components/stand/StandParts';
+import { SleepCard } from '../components/stand/SleepCard';
+import { SettingsLinkRow } from '../components/settings/SettingsLink';
+import { useSleepPattern } from '../components/stand/useSleepPattern';
+import { SLEEP_INFO } from '../engine/sleepPattern';
 import { useInfluenceEffects } from '../components/influence/useInfluenceEffects';
 import { useAppData } from '../state/AppDataContext';
 import { hasAnythingToShow, recordedCounts } from '../engine/influenceEffects';
@@ -38,7 +42,7 @@ import { climbRowValue, descentRowValue, indexCheckValue, influenceRowShown, leg
 // Daaronder het hart, een grafiek in de stijl van de zone 2-kaart en de rijen; uitleg staat achter de i, een
 // waarschuwing op het scherm. Alleen lezen.
 
-export type StandScreenId = 'benen' | 'belasting' | 'ritme' | 'lopen' | 'invloed';
+export type StandScreenId = 'benen' | 'belasting' | 'ritme' | 'lopen' | 'invloed' | 'slaap';
 
 const TITLES: Record<StandScreenId, string> = {
   benen: 'Benen',
@@ -46,6 +50,7 @@ const TITLES: Record<StandScreenId, string> = {
   ritme: 'Ritme',
   lopen: 'Lopen',
   invloed: 'Wat speelde er',
+  slaap: 'Slaap',
 };
 
 // De i in de lucht: welke uitleg hij opent. Lopen en Wat speelde er hebben hun uitleg in de rijen zelf.
@@ -53,6 +58,7 @@ const INFO_LABEL: Partial<Record<StandScreenId, string>> = {
   benen: 'Hoe de beenindex werkt',
   belasting: 'Wat Belasting telt',
   ritme: 'Wat Ritme telt',
+  slaap: 'Wat Slaap telt',
 };
 
 const isScreen = (id: string | undefined): id is StandScreenId => !!id && id in TITLES;
@@ -60,6 +66,7 @@ const isScreen = (id: string | undefined): id is StandScreenId => !!id && id in 
 function ScreenInfo({ screen, onClose }: { screen: StandScreenId; onClose: () => void }) {
   if (screen === 'benen') return <LegFatigueInfoSheet onClose={onClose} />;
   if (screen === 'belasting') return <StandInfoSheet eyebrow="Belasting" title="Belasting per week" lines={LOAD_INFO} onClose={onClose} />;
+  if (screen === 'slaap') return <StandInfoSheet eyebrow="Slaap" title="Wat Slaap telt" lines={SLEEP_INFO} onClose={onClose} />;
   return <RhythmSheet onClose={onClose} />;
 }
 
@@ -138,7 +145,14 @@ function Invloed() {
   return <InfluenceCard />;
 }
 
-const BODY: Record<StandScreenId, () => ReactNode> = { benen: Benen, belasting: Belasting, ritme: Ritme, lopen: Lopen, invloed: Invloed };
+function Slaap() {
+  const pattern = useSleepPattern();
+  // Direct geopend terwijl Slaap als patroon uit staat: een regel, nooit een lege lucht.
+  if (!pattern) return <p className="text-sm" style={{ color: 'var(--color-ink-dim)' }}>Slaap als patroon staat uit, dus hier staat niets.</p>;
+  return <SleepCard pattern={pattern} />;
+}
+
+const BODY: Record<StandScreenId, () => ReactNode> = { benen: Benen, belasting: Belasting, ritme: Ritme, lopen: Lopen, invloed: Invloed, slaap: Slaap };
 
 // Terug: kwam je van Je stand, Vandaag of een andere plek in de app (de regel of rij gaf `from` mee), dan één stap
 // terug (de scrollhoogte blijft); anders (een link, een bladwijzer) naar Je stand zelf, nooit de app uit.
@@ -179,6 +193,7 @@ export function StandScreenPage() {
         </div>
       </SkyBand>
       <Body />
+      {scherm === 'slaap' && <SettingsLinkRow page="lichaam" row="slaap-patroon" />}
       {info && <ScreenInfo screen={scherm} onClose={() => setInfo(false)} />}
     </div>
   );

@@ -9,7 +9,7 @@ import { weekHighlights } from '../engine/weekHighlights';
 import { attentionLines, hasWeekTally, nextWeekLine, sportLines, weekCardLine, weekCountLine, weekRestLines } from '../engine/weekGlance';
 import { looseLogsOfWeek, weekLogsOf } from '../engine/weekLogs';
 import { intentionForWeek } from '../engine/weeklyQuestion';
-import { formatDateNL, formatHoursMinutesNL, formatShortDayNL, todayISO, weekdayLongNL } from '../utils/dates';
+import { addDays, formatDateNL, formatHoursMinutesNL, formatShortDayNL, todayISO, weekdayLongNL } from '../utils/dates';
 import { useSheetClose } from '../utils/useSheetClose';
 import { SettingsLinkRow } from './settings/SettingsLink';
 import { Portal } from './Portal';
@@ -18,6 +18,8 @@ import { Card, Eyebrow, InfoButton, PrimaryButton, SecondaryButton, SheetGrip } 
 import { TextButton } from './TextButton';
 import { SheetRow, SheetRows } from './SheetRows';
 import { useMountainMuscleProposal } from './useMountainMuscleProposal';
+import { useSleepPattern } from './stand/useSleepPattern';
+import { sleepPatternSentence, sleepPatternWarn } from '../engine/sleepPattern';
 import { reviewShowsMuscleProposal } from '../engine/mountainMuscles';
 import { useBackToClose } from '../utils/useBackToClose';
 import { WeekStrip } from './vandaag/WeekStrip';
@@ -114,6 +116,9 @@ export function WeekReviewSheet({ review, onClose }: { review: WeekReview; onClo
   // Dezelfde week en dezelfde functie als Forge (engine/mountainMuscles.ts#muscleProposalWeek).
   const muscle = useMountainMuscleProposal({ active: reviewShowsMuscleProposal(review.weekStart, today) });
   const intention = intentionForWeek(settings.weeklyIntentions, review.weekStart);
+  // Slaap als patroon (I-433): één zin als feit, tot en met het einde van deze week. Alleen met een patroon (genoeg of kort).
+  const sleep = useSleepPattern(addDays(review.weekStart, 6));
+  const sleepSaid = sleep && (sleep.state === 'enough' || sleep.state === 'short') ? sleepPatternSentence(sleep) : undefined;
   const attention = attentionLines(review);
   const restLines = weekRestLines(review, { missedShown: attention.some((a) => a.key === 'missed') });
   const next = review.next ? nextWeekLine(review.next) : null;
@@ -168,6 +173,12 @@ export function WeekReviewSheet({ review, onClose }: { review: WeekReview; onClo
                 {attention.length > 0 && (
                   <GlanceList label="Let op">
                     {attention.map((a) => <GlanceLine key={a.key} label={a.label} value={a.value} warn={a.warn} />)}
+                  </GlanceList>
+                )}
+
+                {sleepSaid && sleep && (
+                  <GlanceList label="Slaap">
+                    <GlanceLine label="Slaap" value={sleepSaid} warn={sleepPatternWarn(sleep)} />
                   </GlanceList>
                 )}
 

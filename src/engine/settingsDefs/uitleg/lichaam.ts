@@ -83,6 +83,25 @@ export const LICHAAM_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Man of vrouw', text: 'het silhouet verschilt in schouders, heupen en borst. De plekken en de oefeningen blijven hetzelfde.' },
     ],
   },
+  'slaap-patroon': {
+    title: 'Slaap als patroon',
+    lead: 'ASCEND kijkt naar twee weken slaap, niet alleen naar één nacht. Wie weken kort slaapt, heeft een eigen gemiddelde dat dat gewoon vindt.',
+    points: [
+      { head: 'Kort', text: 'een gemiddelde onder je grens, of vier nachten onder 6 uur in de laatste week. Met minder dan 10 gemeten nachten van de 14 staat er alleen dat het te weinig is.' },
+      { head: 'Een verband', text: 'weken van minder dan 7 uur slaap gaan samen met meer blessures en verkoudheid. Dat is een verband, geen bewijs dat het bij jou zo gaat.' },
+      { head: 'Niet goed gemeten', text: 'een nacht die je zo noemde telt niet mee. De losse korte-nachtvraag blijft zoals hij was.' },
+      { head: 'Uit', text: 'er staat geen rij Slaap op Je stand en geen zin in de weekterugblik.' },
+    ],
+  },
+  'slaap-genoeg': {
+    title: 'Genoeg slaap voor jou',
+    lead: 'De grens waaronder een gemiddelde van twee weken als kort telt. Een vaste grens, nooit je eigen gemiddelde van 28 dagen.',
+    points: [
+      { head: '7 uur', text: 'het advies, uit het onderzoek naar slaap en blessures bij sporters.' },
+      { head: '6 uur 30', text: 'ruimer. Strenger dan 7 uur biedt ASCEND niet aan: daar is geen onderzoek voor.' },
+      { head: 'Alleen de grens', text: 'er verandert niets aan je planning.' },
+    ],
+  },
   'bundel-wat': {
     title: 'Wat speelde er',
     lead: 'Je eigen aantekeningen bij een training of een dag, en wat ermee gebeurt.',

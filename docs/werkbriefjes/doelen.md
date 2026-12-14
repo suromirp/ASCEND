@@ -9,7 +9,7 @@ De Ascend-tab als doelen en hoe ver je bent: volgorde, labels, conflicten, klaar
 - `src/engine/goalConflicts.ts#goalConflicts` doelen die te dicht op elkaar komen
 - `src/engine/goalReadinessFor.ts#goalReadinessFor` welke berekening bij welk soort doel hoort, op één plek
 - `src/engine/gr5Readiness.ts#computeMainGoalReadiness` het ene percentage voor een tocht
-- `src/engine/raceReadiness.ts` snelheid als hoofdmeter bij een race met doeltijd
+- `src/engine/raceReadiness.ts` snelheid als hoofdmeter bij een race met doeltijd; `src/engine/gapMoments.ts` het gat tot je doeltijd als één droge zin op moment 1, 2 en 4 (I-435): één rekening met de kaart, nooit een vraag, instelling `gapMoments`, moment 3 niet gebouwd
 - `src/engine/fuelOnTheGo.ts#fuelFor` Eten onderweg: gram koolhydraten vanaf 90 minuten lopen of wandelen en per tochtdag; alleen tekst, geen registratie, geen gewicht (`docs/beslissingen/2026-11-11-eten-onderweg.md`)
 - `src/engine/racePaces.ts#raceOutlook` de ene berekening voor "past de doeltijd", ook voor TARGET-TIME; `src/engine/raceDay.ts#raceDayView` Racedag voor een 10 km: in de laatste week één rij op Vandaag en in het blad van het doel, het blad met start, weer thuis, inlopen en tempo, de dag erna een terugblik; alleen tekst, beoordeelt de doeltijd niet; de verwachte tijd uit `raceReadiness.ts#expectedRaceTime` (`docs/beslissingen/2026-11-14-racedag-10km.md`)
 - `src/engine/onCourse.ts#recentAdherence` dezelfde telling voor de coach en Ritme; `src/engine/yourWeek.ts#yourWeek` Je week zonder doel, één ring
@@ -36,9 +36,9 @@ De Ascend-tab als doelen en hoe ver je bent: volgorde, labels, conflicten, klaar
 - Seizoensstrook en lijst lezen dezelfde volgorde; elke verplaatsing schrijft de volgorde van de hele zichtbare lijst. Een wachtend doel (dag voorbij, niet afgesloten) staat op Ascend nog in de lijst (`listedGoals` met `withOpenClosing`), maar de planner leest de oude lijst; anders bewegen de golden scenario's. Racedag toont de dag erna niets voor een wachtend doel: de afsluitrij neemt het over. Sinds fase 2 plant de planner het herstel uit het blad (rust, rustig, terug; `docs/beslissingen/2026-12-03-herstel-in-de-planner.md`), en Daarna biedt weer Nieuw doel, Fit blijven en Niets plannen; een opgeslagen `later` is oud en houdt de oude einddag.
 
 ## Testen
-- Tijdens het werk: `npx vitest run src/engine/goal src/engine/gr5Readiness src/engine/raceReadiness src/engine/racePaces src/engine/yourWeek src/engine/ladderAddProposal src/components/ascend`
+- Tijdens het werk: `npx vitest run src/engine/goal src/engine/gr5Readiness src/engine/raceReadiness src/engine/racePaces src/engine/gapMoments src/engine/yourWeek src/engine/ladderAddProposal src/components/ascend`
 - Nooit laten bewegen: `src/storage/planGolden.test.ts`; wat `src/engine/gr5Readiness.test.ts` vastlegt wijzig je alleen met reden.
 - Tekstkaart (`npm run kaart:vergelijk`) als de tab of een kaart verandert. `seasonStrip`: de weken tussen twee doelen zijn afgerond (24 dagen is 3), niet `weeksUntil`; dat is alleen "nog N weken" vanaf vandaag (I-273).
 
 ## Lees verder
-- `docs/architectuur/doelen.md`, `docs/beslissingen/2026-10-26-ascend-tab-als-doelen.md`, `docs/beslissingen/2026-10-22-gr5-voortgang-een-percentage.md`, `docs/beslissingen/2026-10-28-klaar-voor-je-doel-snelheid.md`, `docs/beslissingen/2026-10-31-richting-en-weekbudget.md`
+- `docs/architectuur/doelen.md`, `docs/beslissingen/2026-10-26-ascend-tab-als-doelen.md`, `docs/beslissingen/2026-10-22-gr5-voortgang-een-percentage.md`, `docs/beslissingen/2026-10-28-klaar-voor-je-doel-snelheid.md`, `docs/beslissingen/2026-10-31-richting-en-weekbudget.md`, `docs/beslissingen/2026-12-14-doeltijd-vaste-momenten.md`, `docs/beslissingen/2026-12-14-slaap-en-doeltijd-bouwkeuzes.md`

@@ -12,6 +12,7 @@ import { Pictogram } from '../pictograms';
 import { Chip, Eyebrow, PrimaryButton } from '../ui';
 import { NumberField } from '../NumberField';
 import { RaceTimeField } from './RaceTimeField';
+import { useSetTimeSentence } from './useGapLines';
 import { TextButton } from '../TextButton';
 import { Sheet } from '../settings/Sheet';
 import { LabelBars } from './GoalLabel';
@@ -80,6 +81,8 @@ export function GoalFormSheet({
   const set = (key: keyof GoalDetails, value: unknown) => setDetails((d) => ({ ...d, [key]: value }));
   const needsDate = tileId ? tileId !== 'fit' && tileId !== 'stronger' : true;
   const km = details.variant && RACE_KM[details.variant] !== undefined ? RACE_KM[details.variant] : details.distanceKm;
+  // Moment 1 van het gat tot je doeltijd: één droge zin onder het veld (engine/gapMoments.ts).
+  const gapSentence = useSetTimeSentence({ km, targetMinutes: details.targetMinutes, date: date || undefined });
 
   if (step === 1 || !tile || !tileId) {
     return (
@@ -170,6 +173,7 @@ export function GoalFormSheet({
                   onChange={(v) => set('targetMinutes', v)}
                   onProblem={setTimeProblem}
                   helper={paceText(km, details.targetMinutes) ?? 'Bijvoorbeeld 49:30 of 1:45:00.'}
+                  gap={gapSentence}
                 />
               ) : (
                 <NumberField

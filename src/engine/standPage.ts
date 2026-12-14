@@ -73,10 +73,10 @@ export function influenceRowValue(ownReasons: number, withOutcome: number): stri
 }
 
 // De lijst op Je stand, van boven naar onder. Zonder doel Je week eerst; dan Kracht, Lopen en Wat speelde er in de
-// bewaarde volgorde; Gewicht onderaan. Een rij zonder waarde is er niet (een instelling die hem uitzet, of niets
+// bewaarde volgorde; dan Slaap (een vaste plek, buiten de te verplaatsen volgorde); Gewicht onderaan. Een rij zonder waarde is er niet (een instelling die hem uitzet, of niets
 // erachter), behalve Kracht: die staat er altijd, met Aanzetten als Kracht meerekenen uit staat.
-export type StandRowId = 'week' | StandListId | 'gewicht';
-export interface StandRow { id: StandRowId; label: string; value: string; off?: boolean }
+export type StandRowId = 'week' | StandListId | 'slaap' | 'gewicht';
+export interface StandRow { id: StandRowId; label: string; value: string; off?: boolean; warn?: boolean }
 
 export function standListRows(input: {
   order: StandListId[];
@@ -84,6 +84,8 @@ export function standListRows(input: {
   forge: { off: boolean; line: string };
   run?: string;
   influence?: string;
+  // Slaap als patroon (engine/sleepPattern.ts): vaste plek tussen de lijst en Gewicht; amber bij een kort patroon.
+  sleep?: { value: string; warn: boolean };
   weight?: string;
 }): StandRow[] {
   const rows: StandRow[] = [];
@@ -93,6 +95,7 @@ export function standListRows(input: {
     if (id === 'lopen' && input.run) rows.push({ id, label: 'Lopen', value: input.run });
     if (id === 'invloed' && input.influence) rows.push({ id, label: 'Wat speelde er', value: input.influence });
   }
+  if (input.sleep) rows.push({ id: 'slaap', label: 'Slaap', value: input.sleep.value, warn: input.sleep.warn });
   if (input.weight) rows.push({ id: 'gewicht', label: 'Gewicht', value: input.weight });
   return rows;
 }

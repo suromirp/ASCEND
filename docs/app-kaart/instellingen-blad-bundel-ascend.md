@@ -15,3 +15,7 @@ Calisthenicsdoelen tonen
 [knop: Racedag-blad]
 Racedag-blad
 [knop: Uitleg: Racedag-blad]
+[knop: Het gat tot je doeltijd noemen, Vaste momenten]
+Het gat tot je doeltijd noemen
+[knop: Uitleg: Het gat tot je doeltijd noemen]
+Vaste momenten

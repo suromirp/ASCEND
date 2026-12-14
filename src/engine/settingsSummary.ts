@@ -24,6 +24,8 @@ import type { Weekday } from '../models/goalEngineConfig';
 import type { HealthConnectErrorKind } from '../models/healthConnect';
 import type { WatchUse } from './watchUse';
 import { choiceShort } from '../data/settingsChoices';
+import { resolveSleepNeed, sleepPatternOn } from './sleepPattern';
+import { resolveGapMoments } from './gapMoments';
 import { resolveLthrFactor, resolveNoStrapTest } from './thresholdEstimate';
 import { resolveStravaTextParts } from './activityText';
 import { resolveWatchModel, watchFieldsShown } from './watchFields';
@@ -940,6 +942,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: choiceShort('klaarMarge', resolveLimitMargin(s.limitMargin)) };
     case 'doeltijd-voorstel':
       return { checked: s.proposeTargetTime !== false };
+    case 'gat-noemen':
+      return { value: choiceShort('gatNoemen', resolveGapMoments(s.gapMoments)) };
     case 'racedag':
       return { checked: s.raceDay !== false };
     // Testloop: de vier keuzes rond een test in één blad; de rij noemt de rust, de rest staat in het blad.
@@ -1049,6 +1053,10 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
       return { value: choiceShort('loslaten', resolveDropOnTraining(s)) };
     case 'korte-nacht':
       return { checked: s.askShortNight !== false };
+    case 'slaap-patroon':
+      return { checked: sleepPatternOn(s) };
+    case 'slaap-genoeg':
+      return { value: choiceShort('slaapGenoeg', resolveSleepNeed(s.sleepNeedMinutes)) };
     // Kaarten boven de missie (engine/todayCards.ts): "Eén".
     case 'boven-missie':
       return { value: choiceShort('bovenMissie', capAboveMission(resolveAboveMission(s.cardsAboveMission))) };
