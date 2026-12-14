@@ -26,7 +26,7 @@ export interface AfterRunMomentInput {
   // Krachtwerk telt dan buiten ASCEND mee (instelling): geen regel Telt mee voor bij kracht.
   strengthExternal: boolean;
   // Het gat tot je doeltijd (engine/gapMoments.ts, moment 2): zonder dit zegt het blad niets over het gat.
-  gap?: { goals: readonly TrainingGoal[]; today: string; mode: GapMode; growth: GrowthChoice };
+  gap?: { goals: readonly TrainingGoal[]; today: string; mode: GapMode; growth: GrowthChoice; afterShortNight?: boolean };
 }
 
 export interface AfterRunMoment {
@@ -66,7 +66,7 @@ function withGap(meaning: TestMeaning, log: SessionLog, logs: SessionLog[], judg
   if (!goal) return meaning;
   const now = pacesFromLogs(logs, judgment, goal.km).paces;
   const previous = pacesFromLogs(logs.filter((l) => l.id !== log.id), judgment, goal.km).paces;
-  const sentence = newTestSentence({ paces: now, previous, km: goal.km, targetMinutes: goal.targetMinutes, raceDate: goal.raceDate, today: gap.today, growth: gap.growth });
+  const sentence = newTestSentence({ paces: now, previous, km: goal.km, targetMinutes: goal.targetMinutes, raceDate: goal.raceDate, today: gap.today, growth: gap.growth, afterShortNight: gap.afterShortNight });
   return sentence ? { ...meaning, gap: sentence } : meaning;
 }
 

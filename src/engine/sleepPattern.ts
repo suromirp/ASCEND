@@ -111,6 +111,14 @@ export function sleepPattern(input: SleepPatternInput): SleepPattern {
   return { ...base, state: short ? 'short' : 'enough', averageMinutes: average };
 }
 
+// Na een korte nacht zwijgt de zin over het gat tot je doeltijd (ontwerp, "Wanneer zwijgen"; samenhang punt 11): een
+// patroon dat kort is, of een van de laatste twee nachten onder 6 uur. Een Niet goed gemeten nacht is al weggelaten.
+export function shortSleepNow(p: SleepPattern | undefined): boolean {
+  if (!p) return false;
+  if (p.state === 'short') return true;
+  return p.days.slice(-2).some((d) => d.minutes !== undefined && d.minutes < SLEEP_PATTERN_RULES.shortNightMinutes);
+}
+
 const nightsText = (n: number) => `${n} ${n === 1 ? 'nacht' : 'nachten'}`;
 
 // De zin op het scherm Slaap en in de weekterugblik: het droge feit eerst, alleen de duur.

@@ -60,6 +60,11 @@ describe('gapMoments: moment 2, na een test die iets nieuws zegt', () => {
     expect(newTestSentence({ ...input(tiny), previous: before })).toBeUndefined();
   });
 
+  it('zwijgt na een korte nacht, ook bij echt nieuws', () => {
+    expect(newTestSentence({ ...input(after), previous: before })).toBeDefined();
+    expect(newTestSentence({ ...input(after), previous: before, afterShortNight: true })).toBeUndefined();
+  });
+
   it('zwijgt bij een langzamere test en zonder vorige test', () => {
     const slower = paces(test('2026-10-20', 26.5), test('2026-12-10', 27));
     expect(newTestSentence({ ...input(slower), previous: paces(test('2026-10-20', 26.5)) })).toBeUndefined();
@@ -97,6 +102,11 @@ describe('gapMoments: moment 4, het wedstrijdtempo op je verwachte tijd', () => 
     expect(racePaceSentence({ goal, paces: p, date: '2027-01-17' })).toBeUndefined();
     expect(racePaceSentence({ goal, paces: p, date: RACE })).toBeDefined();
     expect(racePaceSentence({ goal, paces: p, date: '2027-03-21' })).toBeUndefined();
+  });
+
+  it('zwijgt na een korte nacht', () => {
+    expect(racePaceSentence({ goal, paces: p, date: '2027-02-01', afterShortNight: true })).toBeUndefined();
+    expect(racePaceSentence({ goal, paces: p, date: '2027-02-01', afterShortNight: false })).toBeDefined();
   });
 
   it('zwijgt zonder doel, zonder test en bij een twijfeltest', () => {

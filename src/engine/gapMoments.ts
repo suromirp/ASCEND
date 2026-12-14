@@ -68,6 +68,8 @@ export interface GapInput {
   raceDate: string | undefined;
   today: string;
   growth: GrowthChoice;
+  // Na een korte nacht (engine/sleepPattern.ts#shortSleepNow) zwijgen moment 2 en 4.
+  afterShortNight?: boolean;
 }
 
 // Moment 1: onder het veld van de doeltijd, als je hem zet of wijzigt. Alleen met een tellende test, en alleen als je
@@ -88,7 +90,7 @@ export interface NewTestInput extends GapInput {
 // dan de testruis (GAP_NEWS_SHIFT) naar sneller terwijl je doeltijd nog buiten de band ligt, of je doeltijd komt van buiten
 // naar binnen de band. Een test gelijk aan de vorige, een langzamere test en een doel dat al binnen de band lag leveren niets op.
 export function newTestSentence(i: NewTestInput): string | undefined {
-  if (!i.targetMinutes || !i.raceDate) return undefined;
+  if (i.afterShortNight || !i.targetMinutes || !i.raceDate) return undefined;
   const now = outlookOf(i.paces, i.targetMinutes, i.raceDate, i.today, i.growth);
   const before = outlookOf(i.previous, i.targetMinutes, i.raceDate, i.today, i.growth);
   if (!now || !before) return undefined;
@@ -103,9 +105,9 @@ export function newTestSentence(i: NewTestInput): string | undefined {
 // Moment 4: vanaf het wedstrijdblok (acht weken voor de wedstrijdweek) staat het wedstrijdtempo op je verwachte tijd, niet
 // op een doeltijd die ver ervoor ligt. Alleen tekst: de planning, de workouts en het tempo van je trainingen veranderen niet.
 // `paces` zijn de tempo's voor de afstand van het doel (pacesFromLogs met die km); `date` is de dag van de training.
-export function racePaceSentence(i: { goal: GapGoal | undefined; paces: RacePaces | undefined; date: string }): string | undefined {
+export function racePaceSentence(i: { goal: GapGoal | undefined; paces: RacePaces | undefined; date: string; afterShortNight?: boolean }): string | undefined {
   const g = i.goal;
-  if (!g || !i.paces?.race || i.paces.doubtful) return undefined;
+  if (i.afterShortNight || !g || !i.paces?.race || i.paces.doubtful) return undefined;
   const blockStart = addDays(mondayOfWeek(g.raceDate), -7 * RACE_BLOCK_WEEKS);
   if (i.date < blockStart || i.date > g.raceDate) return undefined;
   const km = String(Math.round(g.km * 10) / 10).replace('.', ',');

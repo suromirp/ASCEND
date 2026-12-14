@@ -93,6 +93,11 @@ describe('afterRunMoment: het gat tot je doeltijd na een nieuwe test (I-435, mom
     expect(afterRunMoment({ log: first, logs: [first], judgment, advice: [], strengthExternal: false, gap: gap() }).meaning?.gap).toBeUndefined();
   });
 
+  it('zwijgt na een korte nacht', () => {
+    const quiet = { ...gap(), afterShortNight: true };
+    expect(afterRunMoment({ log: second, logs: [first, second], judgment, advice: [], strengthExternal: false, gap: quiet }).meaning?.gap).toBeUndefined();
+  });
+
   it('laat de rest van het blad precies zoals het was', () => {
     const without = afterRunMoment({ log: second, logs: [first, second], judgment, advice: [], strengthExternal: false });
     const withGap = afterRunMoment({ log: second, logs: [first, second], judgment, advice: [], strengthExternal: false, gap: gap() });

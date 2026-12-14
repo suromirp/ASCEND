@@ -7,6 +7,7 @@ import { gapGoalOf, racePaceSentence, resolveGapMoments, setTimeSentence } from 
 import { expectedRaceTime } from '../../engine/raceReadiness';
 import { judgmentOptions, pacesFromLogs } from '../../engine/testJudgment';
 import { useAppData } from '../../state/AppDataContext';
+import { useShortSleepNow } from '../stand/useSleepPattern';
 import { todayISO } from '../../utils/dates';
 
 // Moment 1: onder het veld van de doeltijd, met wat er nu in het formulier staat. Niet bij "Nooit".
@@ -28,10 +29,11 @@ export function useRacePaceSentence(date: string): string | undefined {
   const { sessionLogs, templates, settings, trainingGoals } = useAppData();
   const mode = resolveGapMoments(settings.gapMoments);
   const today = todayISO();
+  const afterShortNight = useShortSleepNow();
   return useMemo(() => {
     if (mode !== 'moments') return undefined;
     const goal = gapGoalOf(trainingGoals ?? [], today);
     if (!goal) return undefined;
-    return racePaceSentence({ goal, paces: pacesFromLogs(sessionLogs, judgmentOptions(settings, templates), goal.km).paces, date });
-  }, [mode, trainingGoals, today, sessionLogs, settings, templates, date]);
+    return racePaceSentence({ goal, paces: pacesFromLogs(sessionLogs, judgmentOptions(settings, templates), goal.km).paces, date, afterShortNight });
+  }, [afterShortNight, mode, trainingGoals, today, sessionLogs, settings, templates, date]);
 }

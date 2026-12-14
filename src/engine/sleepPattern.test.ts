@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RecoveryMetric } from '../models/metrics';
 import { addDays } from '../utils/dates';
 import { ignoredNightDates } from './shortNight';
-import { resolveSleepNeed, sleepPattern, sleepPatternOn, sleepPatternSentence, sleepPatternWarn, sleepRowValue, SLEEP_INFO } from './sleepPattern';
+import { resolveSleepNeed, sleepPattern, sleepPatternOn, sleepPatternSentence, sleepPatternWarn, shortSleepNow, sleepRowValue, SLEEP_INFO } from './sleepPattern';
 
 // Alle getallen zijn nagemaakt.
 const TODAY = '2026-12-14';
@@ -115,5 +115,20 @@ describe('sleepPattern (I-433 stap 1)', () => {
     ].join(' ');
     expect(texts).not.toMatch(/[–—]/);
     expect(texts).not.toMatch(/alcohol|wiet|stress|score van|diepe slaap|rem/i);
+  });
+
+  it('shortSleepNow: kort patroon of een korte nacht in de laatste twee, niet bij een Niet goed gemeten nacht', () => {
+    expect(shortSleepNow(undefined)).toBe(false);
+    expect(shortSleepNow(sleepPattern({ metrics: nights(same(14, 345)), today: TODAY }))).toBe(true);
+    // Gemiddeld ruim genoeg, maar gisteren 5 u 30.
+    expect(shortSleepNow(sleepPattern({ metrics: nights([540, 330, ...same(12, 540)]), today: TODAY }))).toBe(true);
+    // Een korte nacht van drie dagen terug telt niet meer.
+    expect(shortSleepNow(sleepPattern({ metrics: nights([540, 540, 330, ...same(11, 540)]), today: TODAY }))).toBe(false);
+    // Die korte nacht noemde je Niet goed gemeten: weggelaten.
+    const m = nights([540, 330, ...same(12, 540)]);
+    const ignored = ignoredNightDates([{ date: addDays(TODAY, -1), verdict: 'niet_goed' as const, minutes: 330 }], m);
+    expect(shortSleepNow(sleepPattern({ metrics: m, today: TODAY, ignored }))).toBe(false);
+    // Te weinig gegevens, maar vandaag 5 u: ook dan zwijgen.
+    expect(shortSleepNow(sleepPattern({ metrics: nights([300, 480]), today: TODAY }))).toBe(true);
   });
 });
