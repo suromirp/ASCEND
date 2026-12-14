@@ -16,6 +16,7 @@ import { TextButton } from '../TextButton';
 import { Toggle } from '../ui';
 import { KrachtblokEntry } from './KrachtblokEntry';
 import { LevelProposalEntry } from './LevelProposalEntry';
+import { RampProposalEntry } from './RampProposalEntry';
 import { useBlockEnd, type BlockEnd } from './useBlockEnd';
 
 const DIM = { color: 'var(--color-ink-dim)' };
@@ -126,12 +127,14 @@ export function BlockEndProposal({ view, blockEnd, onClose }: { view: BlockEndVi
 
 // De rijen van het blok op Forge: eerst het voorstel aan het blokeinde (als dat er is), dan het Krachtblok, dan het
 // losse voorstel voor een hoger niveau. Staat het blokeinde open, dan gaat het niveau daar mee en blijft de losse rij weg.
+// Opbouw starten of Vastzetten (I-430 stap 2) staat onder het Krachtblok, alleen zonder ander voorstel over het blok.
 export function ForgeBlockRows() {
   const blockEnd = useBlockEnd();
   return (
     <>
       <BlockEndEntry blockEnd={blockEnd} />
       <KrachtblokEntry />
+      {!blockEnd.view && <RampProposalEntry />}
       {blockEnd.view?.kind !== 'blokeinde' && <LevelProposalEntry />}
     </>
   );

@@ -119,7 +119,7 @@ export interface PartSheetView {
   when: string;
 }
 
-export const PART_SHEET_WHEN = 'Je niveau stuurt je planning nog niet.';
+export const PART_SHEET_WHEN = 'Een nieuw blok rekent met je niveau bij Akkoord. Als Beginner krijgen rug, borst en benen een lager doel.';
 
 export function partSheetView(args: {
   part: StrengthPart;

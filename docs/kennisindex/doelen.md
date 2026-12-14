@@ -83,6 +83,7 @@ Nieuwste eerst. Van deze besluiten geldt alleen nog wat achter "Geldt nog" staat
 - [visie/Ontwerp Ascend en Logboek minimaal.md](../visie/Ontwerp%20Ascend%20en%20Logboek%20minimaal.md): Ontwerpvoorstel van 29 november 2026 voor Ascend en Logboek; voorgesteld in `docs/beslissingen/2026-11-29-ascend-en-logboek-minimaal.md`.
 - [visie/Ontwerp Planning wens bodem en rustdag 2026-12-14.md](../visie/Ontwerp%20Planning%20wens%20bodem%20en%20rustdag%202026-12-14.md): Ontwerp van 14 december 2026 voor I-427 (een wens zonder datum stuurt de planning niet), I-428 (een bodem voor een week die misloopt) en I-434 (rustdag uit eigen gedrag); nog niet aangenomen, de besluiten staan als voorgesteld.
 - [visie/Ontwerp Slaap en doeltijd 2026-12-14.md](../visie/Ontwerp%20Slaap%20en%20doeltijd%202026-12-14.md): Ontwerp van 14 december 2026 voor slaap als patroon en als eigen doel (I-433) en voor het gat tot je doeltijd noemen op vaste momenten (I-435); de besluiten zijn voorgesteld, stap 1 van slaap en moment 1, 2 en 4 van de doeltijd zijn gebouwd.
+- [visie/Ontwerp Weg naar een wedstrijd met doeltijd 2026-12-14.md](../visie/Ontwerp%20Weg%20naar%20een%20wedstrijd%20met%20doeltijd%202026-12-14.md): Ontwerp van 14 december 2026 voor een wedstrijd met doeltijd als hoofddoel: zelf een training van soort veranderen (I-451), de weg naar de wedstrijd tonen (I-448), drempelwerk in de aanloop als voorstel met een register (I-450) en lopen voorop in de bodem tot de wedstrijd (I-428); nog niet gebouwd.
 
 ## Vervangen of verouderd
 

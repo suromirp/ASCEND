@@ -24,6 +24,7 @@ import { currentTrainingSets, weekValue } from '../../engine/muscleBudget';
 import { setsOf } from '../../engine/prescribedSets';
 import { muscleVolumeByWeek } from '../../engine/muscleVolume';
 import { rampEntryFor, rampPreview } from '../../engine/strengthRamp';
+import { levelsByPart } from '../../engine/strengthLevel';
 import { strengthAttendance } from '../../engine/krachtblokWizard';
 import { effectiveTimeBudget } from '../../engine/timeBudget';
 import { planningAvailability } from '../../engine/timeBudget';
@@ -61,8 +62,10 @@ export function useWizard() {
         today,
       }),
       own: ownTargets(model?.budgetChanges, today),
+      // I-430 stap 3: je niveau bij de start van het blok; Akkoord legt het vast bij het blok.
+      blockLevel: levelsByPart(model, sessionLogs, today),
     }),
-    [model, plannedSessions, templates, program, today, goalEngineConfig, settings.restDay],
+    [model, plannedSessions, templates, program, today, goalEngineConfig, settings.restDay, sessionLogs],
   );
   const names = useMemo(() => new Map(templates.map((t) => [t.id, t.name])), [templates]);
 
@@ -151,7 +154,7 @@ export function useWizard() {
       ...(layout ? { layout } : {}),
       weekdays: preview.week.days.map((d) => d.weekday),
     });
-    return { templates: made, strategy: block, strengthModel: draftStrengthModel(model, draft, block.id, today, ramp && rampChoice === 'opbouw' ? ramp.entry : null) };
+    return { templates: made, strategy: block, strengthModel: draftStrengthModel(model, draft, block.id, today, ramp && rampChoice === 'opbouw' ? ramp.entry : null, ctx.blockLevel, new Date().toISOString()) };
   }, [draft, preview, asNew, newId, strategy, templates, ctx, today, model, ramp, rampChoice]);
 
   // Verandert er iets ten opzichte van het blok van nu? Zonder blok of met een voorbij blok is het altijd een nieuw blok.

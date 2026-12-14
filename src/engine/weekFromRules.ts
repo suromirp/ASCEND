@@ -63,6 +63,8 @@ export interface WeekRulesInput {
   spareLegs?: boolean;
   fewerPlacesWhenRunning?: boolean;
   own?: Partial<Record<MuscleGroup, number>>;
+  // I-430 stap 3: het niveau van de start van het blok, voor focusPlan (focusPlan.ts#groupLevelsFor).
+  groupLevels?: FocusPlanInput['groupLevels'];
   // Een vaste opzet (de keuze onder Je trainingen); zonder, of als hij niet bij het aantal past: Automatisch.
   layout?: BlockLayout;
   // "Herhalingen volgen je doel" (aimPrescription.ts); zonder: de drie teksten van nu.
@@ -527,6 +529,7 @@ function planInput(input: WeekRulesInput, r: number): FocusPlanInput {
     spareLegs: input.spareLegs,
     fewerPlacesWhenRunning: input.fewerPlacesWhenRunning,
     own: input.own,
+    groupLevels: input.groupLevels,
   });
 }
 

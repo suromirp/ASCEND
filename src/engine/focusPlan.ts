@@ -125,6 +125,8 @@ export interface FocusPlanFields {
   spareLegs?: boolean | undefined;
   fewerPlacesWhenRunning?: boolean | undefined;
   own?: Partial<Record<MuscleGroup, number>> | undefined;
+  // I-430 stap 3: het niveau van de start van het blok (groupLevelsFor). Zonder: Gevorderd, zoals voorheen.
+  groupLevels?: Partial<Record<PlanGroup, StrengthLevel>> | undefined;
 }
 
 export function focusPlanInput(f: FocusPlanFields): FocusPlanInput {
@@ -140,6 +142,7 @@ export function focusPlanInput(f: FocusPlanFields): FocusPlanInput {
     ...(f.spareLegs !== undefined ? { spareLegs: f.spareLegs } : {}),
     ...(f.fewerPlacesWhenRunning !== undefined ? { fewerPlacesWhenRunning: f.fewerPlacesWhenRunning } : {}),
     ...(f.own ? { own: f.own } : {}),
+    ...(f.groupLevels ? { groupLevels: f.groupLevels } : {}),
   };
 }
 

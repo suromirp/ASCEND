@@ -114,7 +114,7 @@ export function usePlanSettingChange(): {
       sport, perWeek, plannedSessions, templates, sessionLogs, program,
       dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay),
       sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
-      asOf: todayISO(),
+      asOf: todayISO(), restDay: settings.restDay,
     }).proposal;
   }
 

@@ -110,6 +110,30 @@ export interface ForgePlanEntry {
   restartAsked?: string;
   ramp?: RampEntry;
   rampFull?: string[];
+  // I-430 stap 2 (besluit 2026-12-14-opbouw-voorstellen.md): Opbouw starten en Vastzetten in een lopend blok, als rijen
+  // met Akkoord. Historie: alleen erbij; terug (Opbouw stoppen, Opbouw hervatten) is `undoneAt` op dezelfde rij.
+  // `rampAsked`: de dag van Liever niet op zo'n voorstel; vier weken geen nieuw voorstel voor dit blok.
+  rampRows?: RampRow[];
+  rampAsked?: string;
+  // I-430 stap 3: het niveau van de start van het blok, bij Akkoord vastgelegd. Alleen een blok met dit veld leest het
+  // niveau (focusPlan.ts#groupLevelsFor); een ouder blok rekent zoals het deed.
+  level?: { boven: StrengthLevel; benen: StrengthLevel };
+  // Wanneer het laatste Akkoord op dit blok werd gegeven (ISO-tijdstip, I-430 stap 2, Warden). Een rij in `rampRows` van
+  // daarvoor hoort bij een eerder Akkoord en telt niet meer (strengthRamp.ts#currentRampRows); hij blijft wel staan.
+  acceptedAt?: string;
+}
+// Een voorstel over de opbouw dat met Akkoord is aangenomen (I-430 stap 2). `start`: een blok zonder opbouw krijgt er
+// een vanaf de maandag `weekStart` (`ramp`). `vast`: het blok groeit vanaf `weekStart` niet verder, met hooguit `sets`
+// werksets per training. `undoneAt`: teruggedraaid, de rij blijft staan.
+export const RAMP_ROW_KINDS = ['start', 'vast'] as const;
+export type RampRowKind = (typeof RAMP_ROW_KINDS)[number];
+export interface RampRow {
+  kind: RampRowKind;
+  weekStart: string;
+  at: string;
+  ramp?: RampEntry;
+  sets?: number;
+  undoneAt?: string;
 }
 // De opbouw van een blok: vanaf de maandag `from`, per spier het echte volume (`start`, de mediaan van de laatste vier
 // weken met logs) en het volle volume van de trainingen van het blok (`full`), allebei in harde sets per week. Een spier
@@ -967,6 +991,12 @@ export function cleanForgePlan(raw: unknown): Record<string, ForgePlanEntry> | u
     const ramp = cleanRamp(value.ramp);
     if (ramp) entry.ramp = ramp;
     if (Array.isArray(value.rampFull)) entry.rampFull = [...new Set(value.rampFull.filter(isRealDay))].slice(0, LIGHT_WEEK_LIMITS.maxRows);
+    if (Array.isArray(value.rampRows)) entry.rampRows = value.rampRows.map(intactRampRow).filter((r): r is RampRow => !!r).slice(0, LIGHT_WEEK_LIMITS.maxRows);
+    if (isRealDay(value.rampAsked)) entry.rampAsked = value.rampAsked;
+    const level = cleanBlockLevel(value.level);
+    if (level) entry.level = level;
+    const acceptedAt = isoMoment(value.acceptedAt);
+    if (acceptedAt) entry.acceptedAt = acceptedAt;
     out[id] = entry;
     n++;
   }
@@ -992,6 +1022,29 @@ export function cleanRamp(raw: unknown): RampEntry | undefined {
     ? { ...(isNum(raw.perTraining.start) && raw.perTraining.start > 0 && raw.perTraining.start <= 200 ? { start: raw.perTraining.start } : {}) }
     : undefined;
   return { from: raw.from, start, full, at, ...(per ? { perTraining: per } : {}) };
+}
+
+// Een rij van een voorstel over de opbouw is heel of valt weg: een bekende soort, een echte maandag en een tijdstip; een
+// start met een hele opbouw, vastzetten met 1 tot 200 sets. Verder blijft de rij zoals hij was.
+export function intactRampRow(raw: unknown): RampRow | undefined {
+  if (!isRecord(raw) || !isRealDay(raw.weekStart)) return undefined;
+  const kind = RAMP_ROW_KINDS.find((k) => k === raw.kind);
+  const at = isoMoment(raw.at);
+  if (!kind || !at) return undefined;
+  if (raw.undoneAt !== undefined && !isoMoment(raw.undoneAt)) return undefined;
+  const undone = raw.undoneAt !== undefined ? { undoneAt: raw.undoneAt as string } : {};
+  if (kind === 'start') {
+    const ramp = cleanRamp(raw.ramp);
+    return ramp ? { kind, weekStart: raw.weekStart, at, ramp, ...undone } : undefined;
+  }
+  if (!isNum(raw.sets) || !Number.isInteger(raw.sets) || raw.sets < 1 || raw.sets > 200) return undefined;
+  return { kind, weekStart: raw.weekStart, at, sets: raw.sets, ...undone };
+}
+
+const isStrengthLevel = (v: unknown): v is StrengthLevel => (STRENGTH_LEVELS as readonly unknown[]).includes(v);
+function cleanBlockLevel(raw: unknown): ForgePlanEntry['level'] | undefined {
+  if (!isRecord(raw) || !isStrengthLevel(raw.boven) || !isStrengthLevel(raw.benen)) return undefined;
+  return { boven: raw.boven, benen: raw.benen };
 }
 
 // Een kapotte rij: geen echte datum, geen spier, sets geen getal van 0 of meer, of geen reden. Verder blijft een

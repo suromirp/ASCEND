@@ -120,6 +120,9 @@ export function useMuscleWeek(view: MuscleWeekChoice, selectedId?: string): Musc
     const week = { planned: plannedSessions, templates, today, ...slimStrategy(activeStrengthStrategy(strengthProgramStrategies), templates, { program, date: today }) };
     const rampFor = (date: string, templateId: string) => rampOn({ model, strategyId: week.strategyId, logs: sessionLogs, date, templateId });
     const targets = weekAimTargets({ model, logs: sessionLogs, date: today, week, oldFocus: false });
+    // Tijdens de opbouw zegt een week zonder doelen wat er gebeurt (I-430, Lookout), geen "geen enkele spier op doel".
+    const rampWeekNo = rampOn({ model, strategyId: week.strategyId, logs: sessionLogs, date: today })?.week;
+    const rampArg = rampWeekNo ? { rampWeek: rampWeekNo } : {};
     if (view === 'month') {
       const weeks = muscleVolumeByWeek(sessionLogs);
       const thisWeek = mondayOfWeek(today);
@@ -131,12 +134,12 @@ export function useMuscleWeek(view: MuscleWeekChoice, selectedId?: string): Musc
       }
       // Een rustweek van het loopprogramma of een lichte week voor kracht telt voor de helft van het doel.
       const lightWeeks = weeks.filter((w) => w.weekStart < thisWeek && ((program && restWeekState(program, w.weekStart, sessionLogs, today).isRestWeek) || lightPlanOn(model, w.weekStart))).map((w) => w.weekStart);
-      return monthPerMuscle({ today, weeks, targets, lightWeeks, trainingsByWeek });
+      return monthPerMuscle({ today, weeks, targets, lightWeeks, trainingsByWeek, ...rampArg });
     }
     const weekStart = view === 'next' ? addDays(mondayOfWeek(today), 7) : mondayOfWeek(today);
     const { days, unknownSets, unknownName } = weekDaysFor({ weekStart, today, planned: plannedSessions, logs: sessionLogs, templateById, strengthModel: model, rampOn: rampFor });
     const fresh = !sessionLogs.some((l) => l.type === 'strength' && muscleVolumeOfLog(l).counted);
     const light = lightPlanOn(model, weekStart);
-    return weekPerMuscle({ today, weekStart, days, targets, ...(selectedId ? { selectedId } : {}), unknownSets, ...(unknownName ? { unknownName } : {}), fresh, ...(light ? { lightFactor: light.setsFactor, ...(light.restart ? { lightRestart: true } : {}) } : {}) });
+    return weekPerMuscle({ today, weekStart, days, targets, ...(selectedId ? { selectedId } : {}), unknownSets, ...(unknownName ? { unknownName } : {}), fresh, ...rampArg, ...(light ? { lightFactor: light.setsFactor, ...(light.restart ? { lightRestart: true } : {}) } : {}) });
   }, [view, selectedId, today, plannedSessions, sessionLogs, templateById, templates, model, program, strengthProgramStrategies]);
 }
