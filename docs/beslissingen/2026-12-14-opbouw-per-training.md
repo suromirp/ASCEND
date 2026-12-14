@@ -3,6 +3,8 @@
 Datum: 2026-12-14
 Status: aangenomen
 
+Grond: aangenomen door de coördinator, binnen de opdracht van de eigenaar van 14 december om de backlog vannacht op te pakken; geen apart antwoord van de eigenaar.
+
 ## Besluit
 
 Tijdens de opbouw van een Krachtblok groeit een training per week hooguit 2 sets of het ingestelde percentage, gerekend op wat je de laatste keer in die training deed; de strengste van deze grens en de bestaande grens per spier wint. Dit geldt alleen voor een opbouw die na de bouw is aangenomen (`forgePlan[blok].ramp.perTraining`); een oudere opbouw rekent zoals hij deed. Dit is stap 1 van I-430; de voorstellen Opbouw starten en Vastzetten en het lezen van het niveau zijn nog geen besluit.
@@ -25,7 +27,7 @@ De opbouw van 12 december begrenst de stap per spier. Per training kan hij veel 
 
 ## Bron
 
-`docs/visie/Ontwerp Forge volume en eerlijkheid 2026-12-14.md` (hoofdstuk 2) en `docs/beslissingen/2026-12-12-opbouw-krachtblok.md`. Melding van de eigenaar, I-430; antwoord van de eigenaar: ja, alleen voor nieuwe opbouwen. Naar een veilig opbouwtempo in sets is geen onderzoek.
+`docs/visie/Ontwerp Forge volume en eerlijkheid 2026-12-14.md` (hoofdstuk 2) en `docs/beslissingen/2026-12-12-opbouw-krachtblok.md`. Melding van de eigenaar, I-430. Het ontwerp gaf "alleen voor nieuwe opbouwen" als advies bij een open vraag; de eigenaar heeft daar niet apart op geantwoord. Naar een veilig opbouwtempo in sets is geen onderzoek.
 
 ## Vervangt
 
