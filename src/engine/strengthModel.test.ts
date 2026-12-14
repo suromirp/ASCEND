@@ -887,6 +887,27 @@ describe('dumbbells als totaal', () => {
     // De eigenaar kan het terugzetten met Per dumbbell.
     expect(go(light(true), 'each')?.dumbbellTotal).toBeUndefined();
   });
+  it('een mix: eigen per-hand logs tellen dubbel naast een MacroFactor-log, niemand krijgt de helft (I-436)', () => {
+    const lateral = ex('lateral-raise');
+    const go = (log: SessionInput[]) =>
+      prescribe({ exercise: lateral, sessions: log, date: '2026-09-22', settings: resolveStrengthSettings(undefined), plan: { low: 10, high: 12, rir: 2 }, nearestOnMismatch: true })!;
+    // Eigen logs: 10 kg per hand. Daarna een MacroFactor-log met 20 kg totaal: hetzelfde werk.
+    const own = [{ date: '2026-09-01', sets: three(10) }, { date: '2026-09-08', sets: three(10) }];
+    const mixed = go([...own, { date: '2026-09-15', sets: three(20), totalSource: true as const }]);
+    const alone = go([{ date: '2026-09-15', sets: three(20), totalSource: true as const }]);
+    expect(mixed.dumbbellTotal).toBe(true);
+    // Zonder de dubbele telling zou de lijn door 10 en 20 lopen en het voorschrift ver onder 20 uitkomen.
+    expect(mixed.sets[0].weightKg).toBeGreaterThanOrEqual(alone.sets[0].weightKg - 2);
+    expect(mixed.sets[0].weightKg).toBeGreaterThanOrEqual(18);
+    // Een eigen log die al een totaal is (boven het rek) wordt niet nog eens verdubbeld.
+    const heavy = go([{ date: '2026-09-01', sets: three(56) }, { date: '2026-09-08', sets: three(56), totalSource: true as const }]);
+    expect(heavy.sets[0].weightKg).toBeLessThanOrEqual(64);
+    // De ingevoerde logs veranderen niet.
+    const input = [...own, { date: '2026-09-15', sets: three(20), totalSource: true as const }];
+    const before = JSON.stringify(input);
+    go(input);
+    expect(JSON.stringify(input)).toBe(before);
+  });
   it('een oefening met één dumbbell wordt nooit verdubbeld', () => {
     const goblet = ex('goblet-squat');
     const log: SessionInput[] = [{ date: '2026-09-01', sets: three(60) }];

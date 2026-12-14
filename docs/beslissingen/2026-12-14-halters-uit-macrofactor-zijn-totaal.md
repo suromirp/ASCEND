@@ -5,7 +5,11 @@ Status: aangenomen (I-436)
 
 ## Besluit
 
-Bij Dumbbells in je log op Vanzelf herkennen telt een oefening als totaal van twee halters zodra één log ervan uit MacroFactor komt, ook bij een licht gewicht. De gewichtsgrens (boven de zwaarste halter, hoogstens twee keer die) blijft voor logs die je zelf maakte. Per dumbbell zet het terug.
+Bij Dumbbells in je log op Vanzelf herkennen telt een log uit MacroFactor als totaal van twee halters, ook bij een licht gewicht. Dat geldt per sessie: een log die je zelf maakte blijft wat hij was. De gewichtsgrens (boven de zwaarste halter, hoogstens twee keer die) blijft voor logs die je zelf maakte. Per dumbbell zet het terug.
+
+## Gekozen gedrag bij een mix
+
+Heeft een oefening logs uit MacroFactor én eigen logs, dan leest ASCEND alles op de basis van het totaal (`strengthModel.ts#onTotalBasis`, bij het lezen). Een MacroFactor-log blijft zoals hij is. Een eigen log die al een totaal is (boven de zwaarste halter volgens de gewichtsregel) blijft ook. Een eigen log per halter telt dubbel, zodat 10 kg per hand naast 20 kg totaal één lijn is en niemand ongeveer de helft voorgeschreven krijgt. Alleen bij Vanzelf herkennen; bij Per dumbbell of Totaal van twee verandert niets. Er wordt niets opgeslagen.
 
 ## Reden
 

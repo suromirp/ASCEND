@@ -18,6 +18,7 @@ import { checkDone, checkProposal, checkRow, isNear, logOrigin, summariseChecks,
 import {
   analyseSessions,
   dumbbellTotalFor,
+  onTotalBasis,
   deriveRange,
   describePlannedSet,
   lastDateBefore,
@@ -197,7 +198,7 @@ function historyDumbbellTotal(history: ExerciseHistory, settings: ResolvedStreng
 export function exerciseView(history: ExerciseHistory, settings: ResolvedStrengthSettings, bodyKg: number | undefined, today: string, tiredNow?: LegsTired, strengthDates?: string[]): ExerciseView {
   // "Afvinken telt als het doel": de lijn leest de sets zoals het voorstel (engine/assumedSets.ts).
   const ctx = { exercise: history.exercise, bodyKg, maxToFailure: settings.estimateUpTo, dumbbellTotal: historyDumbbellTotal(history, settings), ...(settings.assumedCounts ? { confirm: {} } : {}) };
-  const points = analyseSessions(history.sessions, ctx);
+  const points = analyseSessions(onTotalBasis(history.exercise, settings, history.sessions), ctx);
   const range = deriveRange(points);
   const line: LinePoint[] = [];
   let now: ExerciseView['now'];
