@@ -6562,6 +6562,14 @@
    ],
    "kern": "Andere soort (I-451 stap 1): een open looptraining zelf van soort veranderen in Week, direct na Ruilen; meteen met Ongedaan maken, bij een botsing eerst Liever niet. Jouw slot en kindFrom voor Terug naar het plan; een stevige eigen keuze is de stevige training van de week. Planning, geen historie: geen uitzondering op append-only.",
    "stand": "geldt"
+  },
+  "docs/visie/Bevinding I-457.md": {
+   "onderwerpen": [
+    "planning",
+    "doelen"
+   ],
+   "kern": "Bevinding van 15 december 2026 bij I-457: zonder hoofddoel komt tempowerk alleen uit het wedstrijdblok van acht weken in raceBlock.ts, dus het eerste tempo staat acht weken voor de race; minimale fix is het aanloopvoorstel met register (I-450), golden A en C bewegen niet.",
+   "stand": "achtergrond"
   }
  }
 }
