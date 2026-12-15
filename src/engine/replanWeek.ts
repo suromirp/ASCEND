@@ -35,6 +35,9 @@ export interface ReplanWeekInput {
   held?: (date: string, templateId: string) => boolean;
   // Rijen die blijven zoals ze zijn, zoals een training die nu open staat in Forge.
   keepIds?: ReadonlySet<string>;
+  // Trainingen van het actieve krachtblok: het blok plaatst ze zelf (engine/strengthScheduling.ts). Heeft het weekpatroon geen plek
+  // voor zo'n training, dan blijft hij staan waar hij staat (I-458).
+  blockTemplateIds?: ReadonlySet<string>;
 }
 
 export interface ReplanWeekResult {
@@ -77,7 +80,7 @@ export function replanWeek(input: ReplanWeekInput): ReplanWeekResult {
   // Wat blijft zoals het is.
   const stays = (s: PlannedSession) =>
     logged.has(s.id) || s.scheduledDate < today || !!s.fixed || !!s.leave || isRace(s.templateId) || isTest(s.templateId)
-    || held(s.scheduledDate, s.templateId) || !!input.keepIds?.has(s.id)
+    || held(s.scheduledDate, s.templateId) || !!input.keepIds?.has(s.id) || (!!input.blockTemplateIds?.has(s.templateId) && !input.fresh.some((f) => f.templateId === s.templateId))
     || (s.status === 'skipped' && s.lock?.by === 'user');
   const kept = weekRows.filter(stays);
   const free = weekRows.filter((s) => !stays(s));

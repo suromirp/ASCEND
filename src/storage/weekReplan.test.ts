@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { runBootMigrations } from './bootMigrations';
-import { wipeAllData, seedIfEmpty, syncProgramHorizon, PlannedSessionsRepo, SessionLogsRepo, TrainingGoalsRepo, PlanChangeProposalsRepo } from './database';
+import { wipeAllData, seedIfEmpty, syncProgramHorizon, PlannedSessionsRepo, SessionLogsRepo, TrainingGoalsRepo, PlanChangeProposalsRepo, StrengthProgramStrategiesRepo } from './database';
 import { undoPlanChangeNow } from './undoPlanChange';
 import { restoredRow } from '../engine/testMoveRestore';
 import { replanPreview } from '../engine/replanWeek';
@@ -190,6 +190,34 @@ describe('Week opnieuw plannen', () => {
     expect(preview.moves.length).toBeGreaterThan(0);
     expect(preview.moves.some((m) => m.action === 'add')).toBe(true);
     expect(applyPlanChangeItems(proposal.items, proposal.stored).unsupported).toEqual([]);
+  });
+
+  // I-458: met een actief krachtblok blijven de blokrijen staan en komt er geen basistraining van Forge terug.
+  it('een actief krachtblok blijft staan bij Week opnieuw plannen, zonder Forge-trainingen erbij', async () => {
+    const all = await SessionTemplatesRepo.getAll();
+    const base = all.find((t) => t.id === 'tpl_lower_a')!;
+    const ids = ['tpl_kb_blok1_2_1', 'tpl_kb_blok1_2_2', 'tpl_kb_blok1_2_3', 'tpl_kb_blok1_2_4'];
+    for (const id of ids) await SessionTemplatesRepo.put({ ...base, id, name: `Blok ${id}`, defaultDayOfWeek: undefined });
+    // Het standaardblok van het zaad maakt plaats voor het blok van de test.
+    for (const old of await StrengthProgramStrategiesRepo.getAll()) await StrengthProgramStrategiesRepo.put({ ...old, status: 'completed' });
+    await StrengthProgramStrategiesRepo.put({
+      id: 'blok1', source: 'manual', startDate: '2026-11-01', sessionsPerWeek: 4, splitType: 'upper_lower', sessionTemplateIds: ids,
+      status: 'active', createdAt: '2026-11-01T08:00:00.000Z', updatedAt: '2026-11-01T08:00:00.000Z',
+    });
+    // De basiskracht van de week gaat eruit, de blok-trainingen komen op donderdag tot zondag.
+    const strengthIds = new Set(all.filter((t) => t.type === 'strength').map((t) => t.id));
+    for (const r of await week()) if (strengthIds.has(r.templateId)) await PlannedSessionsRepo.delete(r.id);
+    const dates = ['2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08'];
+    for (let i = 0; i < ids.length; i++) await PlannedSessionsRepo.put({ id: `blok-${i}`, templateId: ids[i], scheduledDate: dates[i], weekStartDate: MON, status: 'planned', order: 5 });
+    const blockBefore = (await week()).filter((r) => ids.includes(r.templateId));
+    expect(blockBefore).toHaveLength(4);
+
+    const proposal = (await planWeekReplan(MON))!;
+    await writeWeekReplan(proposal);
+    const after = (await week()).filter((r) => r.status !== 'skipped');
+    // De planningsronde mag een dag schuiven (48 uur); de vier blokrijen zelf blijven dezelfde rijen.
+    expect(after.filter((r) => ids.includes(r.templateId)).map((r) => r.id).sort()).toEqual(blockBefore.map((r) => r.id).sort());
+    expect(after.some((r) => strengthIds.has(r.templateId))).toBe(false);
   });
 });
 

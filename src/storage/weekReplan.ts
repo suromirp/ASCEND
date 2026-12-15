@@ -12,7 +12,8 @@ import { addDays, mondayOfWeek, todayISO } from '../utils/dates';
 import { betterTestDay, illnessHeld, replanWeek, weekDiff, type WeekDiff } from '../engine/replanWeek';
 import { idHasRole } from '../engine/templateRoles';
 import { getDB } from './databaseSchema';
-import { PlannedSessionsRepo, ProgramsRepo, SessionLogsRepo, SessionTemplatesRepo } from './databaseRepos';
+import { PlannedSessionsRepo, ProgramsRepo, SessionLogsRepo, SessionTemplatesRepo, StrengthProgramStrategiesRepo } from './databaseRepos';
+import { activeStrengthStrategy } from '../engine/strengthProgram';
 import { SettingsRepo } from './databaseSettings';
 import { patternContext, patternSessions, previewProgramHorizon } from './databaseHorizon';
 
@@ -79,21 +80,25 @@ export async function planWeekReplan(weekStartIn: string, opts: { keepIds?: Read
   const weekStart = mondayOfWeek(weekStartIn);
   const today = todayISO();
   if (addDays(weekStart, 6) < today) return null;
-  const [programs, stored, logs, templates, settings] = await Promise.all([
-    ProgramsRepo.getAll(), PlannedSessionsRepo.getAll(), SessionLogsRepo.getAll(), SessionTemplatesRepo.getAll(), SettingsRepo.get(),
+  const [programs, stored, logs, templates, settings, strategies] = await Promise.all([
+    ProgramsRepo.getAll(), PlannedSessionsRepo.getAll(), SessionLogsRepo.getAll(), SessionTemplatesRepo.getAll(), SettingsRepo.get(), StrengthProgramStrategiesRepo.getAll(),
   ]);
   const program = programs[0];
   if (!program) return null;
   const ctx = await patternContext(templates, undefined, undefined, program);
   const end = addDays(weekStart, 7);
-  const fresh = patternSessions(program, templates, ctx.pattern, ctx.swaps, {
+  // Met een actief krachtblok bepaalt het blok de krachttrainingen van de week, niet het basisprogramma (I-458):
+  // de blokrijen blijven staan en het patroon brengt geen krachttraining terug die niet bij het blok hoort.
+  const block = activeStrengthStrategy(strategies);
+  const blockTemplateIds = block ? new Set(block.sessionTemplateIds) : undefined;
+  const fresh = patternSessions(program, templates, block ? ctx.pattern.filter((t) => t.type !== 'strength' || blockTemplateIds!.has(t.id)) : ctx.pattern, ctx.swaps, {
     from: weekStart,
     until: ctx.anchor && ctx.anchor < end ? ctx.anchor : end,
     skipWeek: (w) => w !== weekStart,
   });
   const logged = new Set(logs.map((l) => l.plannedSessionId).filter(Boolean));
   const held = illnessHeld(settings.illnessEpisodes, today, templates);
-  const laid = replanWeek({ sessions: stored, fresh, weekStart, today, logs, templates, held, keepIds: opts.keepIds });
+  const laid = replanWeek({ sessions: stored, fresh, weekStart, today, logs, templates, held, keepIds: opts.keepIds, blockTemplateIds });
 
   // Dezelfde planningsronde als de sync, zonder iets te schrijven.
   const settle = async (sessions: PlannedSession[]) => {
