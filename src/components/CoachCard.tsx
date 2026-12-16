@@ -87,7 +87,7 @@ export function CoachCard() {
   if (advice.length === 0) return null;
   const first = advice[0];
   const kind = KIND[first.trigger];
-  const plain = !(first.proposal || first.restWeekSkip || first.repeatWeek || first.goalChange || first.goalTargetTime || first.noGoalWaves || first.reentry || first.beginnerLadder);
+  const plain = !(first.proposal || first.restWeekSkip || first.repeatWeek || first.goalChange || first.goalTargetTime || first.noGoalWaves || first.reentry || first.beginnerLadder || first.raceLeadIn);
   const more = advice.length - 1;
   return (
     <Card className="flex flex-col gap-3" data-advice-ids={advice.map((a) => a.id).join(' ')}>
@@ -153,7 +153,7 @@ export function AdviceItem({ advice, compact = false, primary = false }: { advic
 
   const actions = (
     <div className="mt-3 flex items-center gap-3">
-      {advice.proposal || advice.restWeekSkip || advice.repeatWeek || advice.goalChange || advice.goalTargetTime || advice.noGoalWaves || advice.reentry || advice.beginnerLadder ? (
+      {advice.proposal || advice.restWeekSkip || advice.repeatWeek || advice.goalChange || advice.goalTargetTime || advice.noGoalWaves || advice.reentry || advice.beginnerLadder || advice.raceLeadIn ? (
         <>
           <SecondaryButton onClick={() => void respond('declined')} disabled={busy || horizon.busy} className={primary && !ownProposal ? 'min-h-[52px]' : ''}>Liever niet</SecondaryButton>
           {primary && !ownProposal

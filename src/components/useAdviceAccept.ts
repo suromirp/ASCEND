@@ -4,6 +4,7 @@ import { REENTRY_TITLE, REENTRY_WHY, reentryCatchUpItems, reentryFirstDayItems, 
 import { hasIdleWish } from '../engine/wishGoal';
 import { NO_GOAL_WAVES_TITLE, mountainStillPlanned, noGoalWavesLines, wavesConsentPatch } from '../engine/noGoalWaves';
 import { BEGINNER_LADDER_EXPLANATION, BEGINNER_LADDER_TITLE, beginnerLadderLinesOn, ladderConsentPatch } from '../engine/beginnerLadderOffer';
+import { RACE_LEAD_IN_EXPLANATION, RACE_LEAD_IN_TITLE } from '../engine/raceLeadInOffer';
 import { useHorizonChange } from './useHorizonChange';
 import { todayISO } from '../utils/dates';
 
@@ -15,8 +16,9 @@ export function useAdviceAccept(advice: Advice) {
   const { respondToAdvice, planWeekLoadChange, planHorizonChange, settings, program, plannedSessions, templateById, trainingGoals } = useAppData();
   const mountain = () => ({ mountain: mountainStillPlanned(plannedSessions, templateById, todayISO()), wish: hasIdleWish(trainingGoals, settings) });
   const horizon = useHorizonChange();
+  const leadInNotes = () => [];
   const weekLoad = advice.restWeekSkip ? { kind: 'rest' as const, week: advice.restWeekSkip } : advice.repeatWeek ? { kind: 'repeat' as const, week: advice.repeatWeek } : undefined;
-  const ownProposal = !!weekLoad || !!advice.noGoalWaves || !!advice.reentry || !!advice.beginnerLadder;
+  const ownProposal = !!weekLoad || !!advice.noGoalWaves || !!advice.reentry || !!advice.beginnerLadder || !!advice.raceLeadIn;
 
   // `direct`: Akkoord is al gegeven, dus het plan meteen toepassen. Zonder: eerst het voorstel.
   // Geeft false als dit advies geen eigen voorstel heeft; dan beantwoordt de aanroeper het zelf.
@@ -88,6 +90,32 @@ export function useAdviceAccept(advice: Advice) {
       );
       return true;
     }
+    // De aanloop naar het wedstrijdblok (engine/raceLeadIn.ts): Akkoord bewaart het register, de ronde zet de weken.
+    if (advice.raceLeadIn) {
+      const lead = advice.raceLeadIn;
+      await horizon.propose(
+        () => planHorizonChange({
+          title: RACE_LEAD_IN_TITLE,
+          why: 'Stevig werk in de weken voor je wedstrijdblok.',
+          explanation: RACE_LEAD_IN_EXPLANATION,
+          trigger: 'availability_changed',
+          settings: { raceLeadIn: lead },
+          leadIn: { entry: lead, blockStart: advice.raceLeadInBlockStart ?? lead.from },
+        }),
+        {
+          eyebrow: 'Aanloop',
+          extraTitle: 'Andere training in de weken voor het blok',
+          ask: 'always',
+          alwaysAsk: true,
+          direct,
+          notesTitle: 'Wat er verandert',
+          declined: 'Je plan blijft zoals het is. Geen vraag meer hierover.',
+          onStored: stored,
+          onDeclined: () => void respondToAdvice(advice, 'declined'),
+        },
+      );
+      return true;
+    }
     if (advice.noGoalWaves) {
       await horizon.propose(
         () => planHorizonChange({
@@ -118,6 +146,7 @@ export function useAdviceAccept(advice: Advice) {
   const changeLines: string[] = advice.reentry
     ? [reentryNote(advice.reentry, advice.reentryForgeDays, advice.reentryFirstDay, advice.reentryCatchUp)]
     : advice.beginnerLadder ? beginnerLadderLinesOn(settings, program, todayISO())
+    : advice.raceLeadIn ? leadInNotes()
     : advice.noGoalWaves ? noGoalWavesLines(mountain())
     : [];
 

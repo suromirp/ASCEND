@@ -6526,6 +6526,13 @@
    "kern": "Trainingstijd per dag meetellen is Aan of Uit (advies Aan, budget blijft opgeslagen). Uit: minuten tellen niet, een tweede training op een dag alleen als de week geen andere vrije trainingsdag heeft, nooit een derde; Nee bij Twee trainingen per dag blijft één per dag.",
    "stand": "geldt"
   },
+  "docs/beslissingen/2026-12-16-aanloop-naar-een-wedstrijd.md": {
+   "onderwerpen": [
+    "planning"
+   ],
+   "kern": "Aanloop naar een wedstrijd met doeltijd: voorstel met Akkoord, twee weken drempel, een week heuvels, een lichte week voor het wedstrijdblok, alleen bij drie of meer loopjes, direct met Liever niet. De tekst noemt alleen wat de planning echt doet. Aangenomen door de coördinator, niet van de eigenaar.",
+   "stand": "geldt"
+  },
   "docs/beslissingen/2026-12-14-vrije-dag-voor-rustdag.md": {
    "onderwerpen": [
     "planning"

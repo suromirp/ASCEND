@@ -15,7 +15,7 @@ export const INDEX_ORDER: readonly string[] = [
   'forge-kent-je', 'forge-ijkset', 'forge-stapvoorstel', 'forge-schijven', 'forge-1rm', 'forge-weergave',
   'forge-vergelijken', 'forge-leren', 'forge-rekent-mee', 'forge-afvinken-doel', 'forge-gelaten-doel',
   'forge-tussen-oefeningen', 'forge-pauze', 'forge-vermoeidheid', 'forge-dumbbells', 'forge-lijntjes', 'forge-extras', 'forge-volgorde-lijst', 'forge-woorden', 'sportschool', 'stangen', 'schijven',
-  'dumbbells', 'gym-profiel', 'toestelgewichten', 'standen-onthouden', 'tussengewichten', 'kabels', 'lange-loop',
+  'dumbbells', 'gym-profiel', 'toestelgewichten', 'standen-onthouden', 'tussengewichten', 'kabels', 'lange-loop', 'aanloop-wedstrijd',
   'richting', 'golven', 'golf-terugblik', 'beginnersstart', 'opbouw-start', 'weekbudget', 'zones-na-test', 'twijfeltest',
   'lange-loop-benen', 'weekendblok', 'slepen-week', 'week-na-keuze', 'loslaten-training', 'volgorde-stand', 'weekvoorstel',
   'nieuwe-test', 'niet-doorgegaan', 'niet-doorgegaan-dagen', 'bundel-sporten-tellen', 'sport-vragen',
@@ -52,7 +52,7 @@ export const INDEX_ORDER: readonly string[] = [
 ];
 
 export const ADVICE_ORDER: readonly string[] = [
-  'wijzigingen', 'ambitie', 'lange-loop', 'rustdag-doen', 'rustdag-schuift', 'rustdag-ritme', 'zware-dingen', 'lange-loop-benen', 'weekendblok', 'weekbudget', 'golven',
+  'wijzigingen', 'ambitie', 'lange-loop', 'aanloop-wedstrijd', 'rustdag-doen', 'rustdag-schuift', 'rustdag-ritme', 'zware-dingen', 'lange-loop-benen', 'weekendblok', 'weekbudget', 'golven',
   'beginnersstart', 'opbouw-start', 'lange-zondag', 'na-hoofddoel', 'doel-zonder-datum', 'seizoensstrook', 'vaardigheidsdoelen', 'volgende-tocht',
   'water-per-etappe', 'rust-na-tocht', 'afdaalklok', 'ijktocht', 'vakantie-opzij', 'vakantie-schuiven', 'zonder-sportschool', 'vakantie-achteraf', 'feestdagen', 'feestdagen-land',
   'bergschoenen', 'bergschoenen-herinnering', 'forge', 'forge-volgorde', 'forge-sets', 'forge-opwarmen',

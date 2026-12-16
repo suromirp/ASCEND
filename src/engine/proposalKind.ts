@@ -41,7 +41,7 @@ export const TRIGGER_KIND: Readonly<Record<EngineEvent, ProposalKind>> = {
 // Per regel (`ruleId` van een advies) dezelfde afspraak. De scantest (proposalKind.test.ts) leest elke `ruleId` en elke
 // `*_RULE` in `src/engine` en weigert een regel die hier niet staat of die hier blijft staan zonder te bestaan.
 export const RULE_KIND: Readonly<Record<string, ProposalKind>> = {
-  'BEGINNER-LADDER': 'choice', 'DESCENT-CLOCK': 'choice', 'DESCENT-LATE': 'choice', 'DESCENT-TAPER': 'choice',
+  'BEGINNER-LADDER': 'choice', 'RACE-LEAD-IN': 'choice', 'DESCENT-CLOCK': 'choice', 'DESCENT-LATE': 'choice', 'DESCENT-TAPER': 'choice',
   'EXTRA-SESSION': 'choice', 'GOAL-CLOSING': 'choice', 'GR5-PACK-TENT': 'choice',
   'HARD-THEN-SPACE': 'choice',
   'HEURISTIC-ADVENTURE-FRESHEN': 'choice', 'HEURISTIC-POOR-RESPONSE-2-OF-3': 'choice',

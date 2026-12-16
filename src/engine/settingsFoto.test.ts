@@ -57,6 +57,7 @@ const ALLES_ANDERS: AppSettings = {
   leaveBackfill: 'off',
   noGymStrength: 'drop',
   longRunGrowth: 'wave',
+  raceLeadInMode: 'plan',
   bootBreakInKm: 150,
   bootBreakInReminder: false,
   strengthModel: {

@@ -120,6 +120,10 @@ export function usePlanChangeActions(deps: {
     if (response === 'accepted' && item.beginnerLadder) {
       setRecentChange((prev) => (prev && prev.trigger === 'availability_changed' ? { ...prev, adviceId: item.id } : prev));
     }
+    // De aanloop naar het wedstrijdblok (engine/raceLeadIn.ts): ongedaan maken haalt het register weg en brengt het voorstel terug.
+    if (response === 'accepted' && item.raceLeadIn) {
+      setRecentChange((prev) => (prev && prev.trigger === 'availability_changed' ? { ...prev, adviceId: item.id } : prev));
+    }
     // Rustiger instap (engine/reentry.ts): ongedaan maken brengt het voorstel terug.
     if (response === 'accepted' && item.reentry) {
       setRecentChange((prev) => (prev && prev.trigger === 'reentry_planned' ? { ...prev, adviceId: item.id } : prev));

@@ -163,6 +163,17 @@ export const PLANNING_CHOICES = {
       { value: 'fast', label: 'Sneller dan het onderzoek', note: 'Wekelijks tot 120% van je langste loop van 30 dagen', short: 'Sneller dan het onderzoek' },
     ],
   }),
+  aanloopWedstrijd: def({
+    group: 'Planning',
+    title: 'Aanloop naar een wedstrijd',
+    line: 'In de weken voor je wedstrijdblok wisselt je stevige training tussen drempel en heuvels.',
+    advice: 'drempel' as 'drempel' | 'plan',
+    help: 'aanloopWedstrijd',
+    options: [
+      { value: 'drempel', label: 'Drempel en heuvels', note: 'Drempel, heuvels en een lichte week voor het blok, naar wat vrij is, na jouw Akkoord', short: 'Drempel en heuvels' },
+      { value: 'plan', label: 'Zoals het plan', note: 'Geen voorstel voor de weken voor het blok', short: 'Zoals het plan' },
+    ],
+  }),
   sportRust: def({
     group: 'Planning',
     title: 'Rust na een zware sport',
@@ -492,6 +503,17 @@ export const PLANNING: SettingDef[] = [
     help: true,
     helpKey: 'langeLoopGroei',
     choice: { key: 'langeLoopGroei', def: PLANNING_CHOICES.langeLoopGroei },
+  },
+  {
+    id: 'aanloop-wedstrijd',
+    page: 'planning',
+    place: { in: 'ambitie' },
+    title: 'Aanloop naar een wedstrijd',
+    note: 'In de weken voor je wedstrijdblok wisselt je stevige training tussen drempel en heuvels.',
+    keywords: ['aanloop', 'wedstrijd', 'wedstrijdblok', 'drempel', 'heuvels', 'tempo', 'tempoloop', '10 km', 'doeltijd', 'stevig'],
+    help: true,
+    helpKey: 'aanloopWedstrijd',
+    choice: { key: 'aanloopWedstrijd', def: PLANNING_CHOICES.aanloopWedstrijd },
   },
   {
     id: 'bundel-testloop',

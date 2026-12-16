@@ -22,6 +22,7 @@ import { SummaryRow } from './SummaryRow';
 import { rowShown } from './rowShown';
 import type { GroupProps } from './types';
 import { FAST_GROWTH_WARNING, resolveLongRunGrowth } from '../../../engine/runGrowth';
+import { resolveRaceLeadInMode } from '../../../engine/raceLeadIn';
 import { resolveTestStops } from '../../../engine/bestEffort';
 import { resolveTestRest } from '../../../engine/testRest';
 import { resolveLthrFactor, resolveNoStrapTest } from '../../../engine/thresholdEstimate';
@@ -324,10 +325,23 @@ export function PlanningGroup({ facts, reload, sheet, setSheet }: GroupProps) {
               <div style={{ marginTop: 16 }}>
                 <SettingsList>
                   <SummaryRow id="lange-loop" title="Groei van de lange loop" facts={facts} onClick={() => setInner('lange-loop')} />
+                  <SummaryRow id="aanloop-wedstrijd" title="Aanloop naar een wedstrijd" facts={facts} onClick={() => setInner('aanloop-wedstrijd')} />
                 </SettingsList>
               </div>
             </>
           }
+        />
+      )}
+      {inner === 'aanloop-wedstrijd' && (
+        <ChoiceFromDef
+          def={CHOICES.aanloopWedstrijd}
+          value={resolveRaceLeadInMode(settings.raceLeadInMode)}
+          onPick={(v) => {
+            if (v === resolveRaceLeadInMode(settings.raceLeadInMode)) return;
+            // Zoals het plan haalt ook de aanloop weg die je al goedkeurde: via een voorstel, met Ongedaan maken.
+            void plan.changeSetting(`Aanloop naar een wedstrijd: ${choiceShort('aanloopWedstrijd', v)}`, { raceLeadInMode: v, ...(v === 'plan' ? { raceLeadIn: undefined } : {}) }, 'Volgt je keuze voor de aanloop naar een wedstrijd.', { alwaysAsk: true });
+          }}
+          onClose={closeInner}
         />
       )}
       {inner === 'lange-loop' && (() => {

@@ -16,7 +16,7 @@ import { cleanMorningNotice } from '../engine/morningNotice';
 import { cleanWeekNoticeTime } from '../engine/deviceNotices';
 import { cleanEveningTime } from '../engine/eveningBefore';
 import { BREAKIN_KM_OPTIONS } from '../engine/bootBreakIn';
-import { cleanNavigationSettings, migrateCardsAboveMission, migrateDirection, migrateGoalWithoutDate, migrateWaveSettings, migrateStartChoices, migrateCalmStart, migrateSessionCap, migrateSportHandling, migrateSportCounting, migrateKindAmount, migrateCustomSports, migrateExternalOneRm, migrateInfluences, migrateLeavePeriods, migrateLegEaseDays, migrateTestJudgments, migrateZoneAnswers, migrateStrapWorn, migrateShortTestSeries, migrateFirstSheet, migrateWeeklyHealthCheck, migrateNightJudgments, migrateSweatEntries, migrateSweatPre, migrateSportRestOffers, migrateSportRestKeep, migrateWeightEntries, readWeekShape, migrateDataSettings, migrateAutoBackupSettings, migrateHolidaySettings, migrateLegAnswers, migrateLegFactorLog, migrateLongerForDrive, migrateOldRunsMonths, migrateHeartRateHistory, migrateHeartRateValues } from './migrations';
+import { cleanNavigationSettings, migrateCardsAboveMission, migrateDirection, migrateGoalWithoutDate, migrateWaveSettings, migrateStartChoices, migrateCalmStart, migrateRaceLeadIn, migrateSessionCap, migrateSportHandling, migrateSportCounting, migrateKindAmount, migrateCustomSports, migrateExternalOneRm, migrateInfluences, migrateLeavePeriods, migrateLegEaseDays, migrateTestJudgments, migrateZoneAnswers, migrateStrapWorn, migrateShortTestSeries, migrateFirstSheet, migrateWeeklyHealthCheck, migrateNightJudgments, migrateSweatEntries, migrateSweatPre, migrateSportRestOffers, migrateSportRestKeep, migrateWeightEntries, readWeekShape, migrateDataSettings, migrateAutoBackupSettings, migrateHolidaySettings, migrateLegAnswers, migrateLegFactorLog, migrateLongerForDrive, migrateOldRunsMonths, migrateHeartRateHistory, migrateHeartRateValues } from './migrations';
 import { normalizeJourneyState } from '../engine/journey';
 import { readApplied } from '../engine/sourceAnchors';
 import { normalizePackList } from '../engine/packList';
@@ -727,6 +727,14 @@ export function cleanSettings(raw: unknown, skipped: Counter): Partial<AppSettin
     if (clean.value) s.calmStart = clean.value;
     skipped.n += clean.skipped;
   }
+  // De aanloop naar het wedstrijdblok (I-450): only a whole register stays.
+  if ('raceLeadIn' in s) {
+    const clean = migrateRaceLeadIn(s.raceLeadIn);
+    delete s.raceLeadIn;
+    if (clean.value) s.raceLeadIn = clean.value;
+    skipped.n += clean.skipped;
+  }
+  if ('raceLeadInMode' in s && s.raceLeadInMode !== 'drempel' && s.raceLeadInMode !== 'plan') delete s.raceLeadInMode;
   // De tijd per training (I-247): only a known number of minutes stays.
   if ('sessionCap' in s) {
     const clean = migrateSessionCap(s.sessionCap);

@@ -63,6 +63,7 @@ import type { GoalPriority } from '../models/goals';
 import { closingRecoveryOf, isTrekClosing, recoversAfterClosing } from './goalClosingState';
 import { RECOVERY_REST_DAYS } from './raceWindow';
 import { calmLongRunCap, calmTemplateFor, calmWeekOf, currentCalmStart } from './calmStart';
+import { RACE_LEAD_IN_MIN_RUNS, currentRaceLeadIn, leadInKindOn, type LeadInKind } from './raceLeadIn';
 
 // Waar het label van een doel en de oude rol gelezen worden staat in goalLabels.ts.
 export { goalPlanRole, isRaceGoal };
@@ -223,6 +224,13 @@ function qualitySlots(date: string, blocks: RaceBlock[], quality?: WeekQuality):
   return { run: key === 'run', saturday: key === 'saturday' };
 }
 
+// The aanloop (engine/raceLeadIn.ts): what kind of week this is before the block, only with your Akkoord (the register)
+// and only in a week with enough runs. Outside it nothing changes.
+function leadInWeek(date: string, blocks: RaceBlock[], quality?: WeekQuality): LeadInKind | undefined {
+  if (quality && quality.runs < RACE_LEAD_IN_MIN_RUNS) return undefined;
+  return leadInKindOn(date, blocks);
+}
+
 // Which template a planned session should be on this date: the easy run
 // becomes a tempo run inside a block (not in race week, and in a week with
 // three runs only when it is the key session), and back outside. A test week
@@ -233,7 +241,10 @@ export function templateForRaceBlock(templateId: string, date: string, allBlocks
   if (![EASY_TEMPLATE_ID, TEMPO_TEMPLATE_ID, TEST_TEMPLATE_ID].includes(templateId)) return templateId;
   const week = mondayOfWeek(date);
   if (blocks.some((b) => TEST_WEEKS_BEFORE_RACE.some((n) => week === addDays(b.raceWeek, -7 * n)))) return TEST_TEMPLATE_ID;
-  if (!blocks.some((b) => date >= b.blockStart && date < b.raceWeek)) return EASY_TEMPLATE_ID;
+  if (!blocks.some((b) => date >= b.blockStart && date < b.raceWeek)) {
+    // The aanloop: two weeks of threshold work in the one quality slot of the week; yours stays the week's quality session.
+    return leadInWeek(date, blocks, quality) === 'drempel' && !quality?.fixed ? TEMPO_TEMPLATE_ID : EASY_TEMPLATE_ID;
+  }
   return qualitySlots(date, blocks, quality).run ? TEMPO_TEMPLATE_ID : EASY_TEMPLATE_ID;
 }
 
@@ -250,6 +261,9 @@ export function saturdayTemplate(date: string, allBlocks: RaceBlock[], program?:
     if (!qualitySlots(date, blocks, quality).saturday) return QUIET_TEMPLATE_ID;
     return Math.floor(daysBetween(block.blockStart, week) / 7) + 1 === DESCENT_BLOCK_WEEK ? HILLS_DESCENT_TEMPLATE_ID : INTERVALS_TEMPLATE_ID;
   }
+  // The aanloop has one quality session a week: the Saturday is the hills in the hills week, otherwise a quiet run.
+  const lead = leadInWeek(date, blocks, quality);
+  if (lead && (lead !== 'heuvels' || quality?.fixed)) return QUIET_TEMPLATE_ID;
   const position = program ? resolveProgramWeek(program, date) : null;
   if (position && DESCENT_PHASES.includes(position.phase.id) && waveWeek(position) % 2 === 0) return HILLS_DESCENT_TEMPLATE_ID;
   return HILLS_TEMPLATE_ID;
@@ -321,6 +335,13 @@ export function applyRaceBlocks(
     }
     return q;
   };
+  // The aanloop has one threshold run a week: the earliest run slot of the week that is free to change.
+  const leadInSlot = new Map<string, string>();
+  for (const s of [...open].filter(free).sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate) || a.order - b.order)) {
+    if (![EASY_TEMPLATE_ID, TEMPO_TEMPLATE_ID].includes(s.templateId)) continue;
+    const monday = mondayOfWeek(s.scheduledDate);
+    if (!leadInSlot.has(monday)) leadInSlot.set(monday, s.id);
+  }
   const update = new Map<string, PlannedSession>();
   const remove: PlannedSession[] = [];
   const add: PlannedSession[] = [];
@@ -352,7 +373,9 @@ export function applyRaceBlocks(
       }
       continue;
     }
-    const target = templateForRaceBlock(asSaturday ? HILLS_TEMPLATE_ID : s.templateId, s.scheduledDate, blocks, program, byId.has(QUIET_TEMPLATE_ID) ? qualityOf(s.scheduledDate) : undefined);
+    let target = templateForRaceBlock(asSaturday ? HILLS_TEMPLATE_ID : s.templateId, s.scheduledDate, blocks, program, byId.has(QUIET_TEMPLATE_ID) ? qualityOf(s.scheduledDate) : undefined);
+    // In the aanloop only one run of the week carries the threshold work.
+    if (target === TEMPO_TEMPLATE_ID && currentRaceLeadIn() && leadInKindOn(s.scheduledDate, blocks) && leadInSlot.get(mondayOfWeek(s.scheduledDate)) !== s.id) target = EASY_TEMPLATE_ID;
     if (target !== s.templateId && known(target)) {
       const { blockQuiet: _quiet, ...rest } = s;
       void _quiet;

@@ -8,6 +8,7 @@ import type { AboveMission } from '../engine/todayCards';
 import type { IllnessEpisode } from '../models/illness';
 import type { LeavePeriod } from '../models/leave';
 import type { ReentryChoice, ReentryWeek } from '../engine/reentry';
+import type { RaceLeadIn, RaceLeadInMode } from '../engine/raceLeadIn';
 import type { ExternalOneRm, WeightEntry } from '../models/metrics';
 import type { SweatEntry, SweatPre } from '../models/sweat';
 import type { MorningCheckIn, NightJudgment, WeeklyHealthCheck, WeeklyIntention } from '../models/checkIn';
@@ -412,6 +413,13 @@ export interface AppSettings {
   // duurloop. Alleen gezet door je antwoord in de start; een nieuwe start vervangt het. Optional and additive; cleaned
   // on import (migrationsPlanning.ts#migrateCalmStart).
   calmStart?: string;
+  // De aanloop naar het wedstrijdblok (engine/raceLeadIn.ts, I-450): wat je met Akkoord bewaarde (doel, wedstrijddatum,
+  // de maandag waarop de aanloop begint, de keuze). applyRaceBlocks leest het; zonder register geen tempowerk voor het
+  // blok. Een register voor een doel of datum die niet meer klopt telt niet. Optional and additive; cleaned on import
+  // (migrationsPlanning.ts#migrateRaceLeadIn).
+  raceLeadIn?: RaceLeadIn;
+  // Aanloop naar een wedstrijd (Planning): Drempel en heuvels is het advies, Zoals het plan stelt de aanloop niet voor.
+  raceLeadInMode?: RaceLeadInMode;
   // De tijd per training (engine/sessionCap.ts, I-247): een bovengrens in minuten (30, 45, 60, 75 of 90) uit de start
   // of Planning, Dagen en tijd; absent = geen vaste grens, het advies. Een wedstrijd, test of ijktocht en een rij met een
   // eigen vaste lengte blijven zoals ze zijn. Optional and additive; cleaned on import (migrationsPlanning.ts#migrateSessionCap).

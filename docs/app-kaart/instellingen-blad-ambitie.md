@@ -15,3 +15,7 @@ Hoe snel lopen en tochten opbouwen.
 Groei van de lange loop
 [knop: Uitleg: Groei van de lange loop]
 Volgens het onderzoek
+[knop: Aanloop naar een wedstrijd, Drempel en heuvels]
+Aanloop naar een wedstrijd
+[knop: Uitleg: Aanloop naar een wedstrijd]
+Drempel en heuvels
