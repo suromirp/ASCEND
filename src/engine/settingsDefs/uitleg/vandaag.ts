@@ -32,6 +32,7 @@ export const VANDAAG_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Wat erop staat', text: 'hoogstens vier regels: weer en kleding, een lampje, de rugzak, drinken, je horloge of de route.' },
       { head: 'Wanneer niet', text: 'op een rustdag, bij vakantie of ziek, en als er niets klaar te leggen valt.' },
       { head: 'Planning', text: 'de kaart is alleen tekst en verandert niets aan je planning.' },
+      { head: 'Nieuwe plekken', text: 'vanaf deze tijd zet een nieuw krachtblok niets meer op vandaag, het begint op morgen.' },
     ],
   },
   ochtendcheck: {
