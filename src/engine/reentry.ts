@@ -28,7 +28,7 @@ import type { IllnessEpisode } from '../models/illness';
 import type { LeavePeriod } from '../models/leave';
 import type { DurationAdjustment } from './substitutions';
 import { dayRules, mayPropose } from './dayRules';
-import { awayPeriods, isAwayDay } from './leave';
+import { awayPeriods, isAwayDay, isOwnFreeDay } from './leave';
 import { isHardRun, isLegHeavyTemplate, respectsHeavySpacing } from './scheduler';
 import { hasRole, isGymStrengthTemplate, isTestOrRace } from './templateRoles';
 import { raceWeekGuard } from './adviceShared';
@@ -256,7 +256,7 @@ export function reentryCatchUp(input: {
   let restDay: string | undefined;
   for (let d = week.from; d <= week.until && !restDay; d = addDays(d, 1)) {
     if (firstDay && (d === firstDay.date || d === firstDay.trainingDate)) continue;
-    if (away(d)) continue;
+    if (away(d) || isOwnFreeDay(d, leave)) continue;
     if (input.plannedSessions.some((s) => dateOf(s) === d && openOn(s, logged) && isTraining(s.templateId))) continue;
     if (input.logs.some((l) => l.completedDate === d && isTraining(l.templateId, l.type))) continue;
     restDay = d;

@@ -21,6 +21,7 @@ import { resolveTestRest } from '../engine/testRest';
 import { setFreshnessContext, setHardSameDayAllowed, setLegFactor, setLongRunThenLegs, setTestRestHours, setWeekendBlock } from '../engine/scheduler';
 import { legFactorsOf } from '../engine/legIndexLearning';
 import { leaveKey } from '../engine/leaveEdit';
+import { setPlanLeave } from '../engine/leave';
 import { createSerialQueue } from '../utils/serialQueue';
 import { chainTouch, type SyncTouch } from '../engine/undoGuard';
 import type { RecentPlanChange } from '../models/planChange';
@@ -94,6 +95,7 @@ export function setPlanningRegisters(program: Program | null, tpls: SessionTempl
   setHardSameDayAllowed(!!loadedSettings.hardSameDay);
   setLongRunThenLegs(!!loadedSettings.longRunThenLegs);
   setWeekendBlock(loadedSettings.weekendBlock !== false);
+  setPlanLeave(loadedSettings.leavePeriods);
   setTestRestHours(resolveTestRest(loadedSettings.testRest));
   // The planner's leg index with the same inputs as the Benen card.
   const lastWeight = loadBodyKg(loadedSettings);

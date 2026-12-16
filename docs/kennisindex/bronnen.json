@@ -3531,6 +3531,15 @@
     "docs/beslissingen/2026-12-10-vervangen-trainingen-weg.md"
    ]
   },
+  "docs/beslissingen/2026-12-16-vrije-dag-is-dicht-voor-trainingen.md": {
+   "onderwerpen": [
+    "planning",
+    "week"
+   ],
+   "kern": "Een vrije dag die je zelf instelt (free_days) is dicht voor het inplannen van trainingen, net als een vakantie: het krachtblok en de reparatie van de weekcontrole plaatsen er niets; de leave-stap mag er een wandeling voorstellen. Aangenomen door de coördinator, terug te draaien.",
+   "stand": "geldt",
+   "vultAan": []
+  },
   "docs/beslissingen/2026-12-14-gelaten-doel-telt-als-antwoord.md": {
    "onderwerpen": [
     "forge",
