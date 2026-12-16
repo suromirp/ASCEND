@@ -170,7 +170,7 @@ export const PLANNING_CHOICES = {
     advice: 'drempel' as 'drempel' | 'plan',
     help: 'aanloopWedstrijd',
     options: [
-      { value: 'drempel', label: 'Drempel en heuvels', note: 'Twee weken drempel, een week heuvels, een lichte week, na jouw Akkoord', short: 'Drempel en heuvels' },
+      { value: 'drempel', label: 'Drempel en heuvels', note: 'Drempel, heuvels en een lichte week voor het blok, naar wat vrij is, na jouw Akkoord', short: 'Drempel en heuvels' },
       { value: 'plan', label: 'Zoals het plan', note: 'Geen voorstel voor de weken voor het blok', short: 'Zoals het plan' },
     ],
   }),

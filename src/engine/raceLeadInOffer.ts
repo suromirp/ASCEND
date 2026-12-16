@@ -24,8 +24,10 @@ export const RACE_LEAD_IN_EXPLANATION =
 const TEMPO = 'tpl_tempo_run';
 const RUN_SLOT = ['tpl_easy_run', TEMPO];
 
-// Of de ronde met dit register in de weken voor het blok minstens één drempelloop zet; anders valt er niets voor te stellen.
-function placesThreshold(entry: RaceLeadIn, blocks: readonly RaceBlock[], planned: readonly PlannedSession[], templates: readonly SessionTemplate[], today: string): boolean {
+// Wat de ronde met dit register in de weken voor het blok van het plan maakt: de rijen die van soort veranderen, geteld
+// per soort, en of een training van jou een drempelweek blokkeert. Dezelfde berekening als het voorbeeld, voor de kaart.
+interface Placed { tempo: number; strides: number; hills: number; held: boolean }
+function placesFor(entry: RaceLeadIn, blocks: readonly RaceBlock[], planned: readonly PlannedSession[], templates: readonly SessionTemplate[], today: string): Placed {
   const saved = currentRaceLeadIn();
   setRaceLeadIn(entry);
   try {
@@ -40,10 +42,24 @@ function placesThreshold(entry: RaceLeadIn, blocks: readonly RaceBlock[], planne
       current = [...current.filter((s) => !gone.has(s.id)).map((s) => upd.get(s.id) ?? s), ...c.add];
     }
     const was = new Map(planned.map((s) => [s.id, s]));
-    return current.some((s) => s.status === 'planned' && s.scheduledDate >= today && s.templateId === TEMPO && was.get(s.id)?.templateId !== TEMPO && leadInKindOn(s.scheduledDate, blocks, entry) !== undefined);
+    const changed = current.filter((s) => s.status === 'planned' && s.scheduledDate >= today && leadInKindOn(s.scheduledDate, blocks, entry) !== undefined && was.get(s.id) && was.get(s.id)!.templateId !== s.templateId);
+    const count = (ids: string[]) => changed.filter((s) => ids.includes(s.templateId)).length;
+    const held = current.some((s) => s.status === 'planned' && !!s.lock && RUN_SLOT.includes(s.templateId) && leadInKindOn(s.scheduledDate, blocks, entry) === 'drempel'
+      && !current.some((x) => x.templateId === TEMPO && x.status === 'planned' && mondayOfWeek(x.scheduledDate) === mondayOfWeek(s.scheduledDate)));
+    return { tempo: count([TEMPO]), strides: count(['tpl_strides_run']), hills: count(['tpl_hill_intervals', 'tpl_hills_descent']), held };
   } finally {
     setRaceLeadIn(saved);
   }
+}
+
+// De kaarttekst: alleen soorten die echt veranderen, met het aantal uit de berekening.
+export function raceLeadInCardText(blockStart: string, p: Placed): string {
+  const parts: string[] = [];
+  if (p.tempo > 0) parts.push(p.tempo === 1 ? 'één drempelloop' : `${p.tempo} drempelloopjes`);
+  if (p.hills > 0) parts.push(p.hills === 1 ? 'één keer heuvelintervallen' : `${p.hills} keer heuvelintervallen`);
+  if (p.strides > 0) parts.push(p.strides === 1 ? 'één duurloop met versnellingen' : `${p.strides} duurlopen met versnellingen`);
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} en ${parts[parts.length - 1]}` : parts[0];
+  return `Tot je wedstrijdblok op ${formatWeekdayDayMonthNL(blockStart)}: ${list}.${p.held ? ' Staat vast, daarom later: een loop van jou blokkeert een drempelweek.' : ''}`;
 }
 
 const dayOf = (iso: string) => formatWeekdayDayMonthNL(iso);
@@ -128,15 +144,16 @@ export function raceLeadInAdvice(input: {
   const week = next < block.blockStart && runsIn(next) > 0 ? next : monday;
   if (runsIn(week) < RACE_LEAD_IN_MIN_RUNS) return [];
   const entry: RaceLeadIn = { goalId: block.goalId, raceDate: block.raceDate, from: monday, choice: 'drempel' };
-  if (!placesThreshold(entry, input.blocks, input.planned, input.templates, input.today)) return [];
-  const brief = `Tot je wedstrijdblok op ${dayOf(block.blockStart)}: drempel, heuvels en een lichte week.`;
+  const placed = placesFor(entry, input.blocks, input.planned, input.templates, input.today);
+  if (placed.tempo === 0) return [];
+  const brief = raceLeadInCardText(block.blockStart, placed);
   return [{
     id,
     trigger: 'plan_update',
     ruleId: RACE_LEAD_IN_RULE,
     title: RACE_LEAD_IN_TITLE,
     brief,
-    effect: `${brief} Eén stevige training per week, je rustige en je lange loop blijven. Wat er precies verandert zie je in het voorstel. Je doel en je doeltijd blijven zoals ze zijn. Met Liever niet blijft je plan zoals het is en krijg je er geen vraag meer over.`,
+    effect: `${brief} Eén stevige training per week, je rustige en je lange loop blijven. Wat er precies verandert zie je eerst in het voorstel. Je doel en je doeltijd blijven zoals ze zijn. Met Liever niet blijft je plan zoals het is en krijg je er geen vraag meer over.`,
     why: 'Wie naar een wedstrijd traint, heeft meer aan stevig werk in de weken ervoor dan aan alleen rustige kilometers. Eén stevige training per week, nooit twee, en de lichte week houdt de benen fris. De tempo\'s komen uit je testloop. Omdat dit je planning verandert, gebeurt het alleen na jouw Akkoord.',
     priority: 2,
     raceLeadIn: entry,

@@ -127,9 +127,19 @@ describe('I-450 stap 3: de aanloop naar het wedstrijdblok', () => {
       expect(a.effect).toContain('ma 11 jan');
       // De kaart belooft geen aantallen; wat er precies verandert staat in het voorstel zelf (raceLeadInChangeLines).
       expect(a.raceLeadInBlockStart).toBe('2027-01-11');
+      // De kaart noemt alleen soorten die echt veranderen: een drempelloop en duurlopen met versnellingen. De
+      // heuvelweek verandert niets (de zaterdag was al heuvels) en staat er dus niet.
+      expect(a.brief).toContain('één drempelloop');
+      expect(a.brief).toContain('duurlopen met versnellingen');
+      expect(a.effect).not.toMatch(/heuvel|lichte week/);
       expect(a.effect).not.toContain('twee weken');
       expect(a.effect).not.toMatch(/[–—]/);
       expect(a.proposal).toBeUndefined();
+    });
+
+    it('een vastgezette loop die een drempelweek blokkeert staat kort op de kaart', () => {
+      const held = weeks(3).map((x) => (x.id === '2026-12-21-1' ? { ...x, lock: { by: 'user' as const, at: '' } } : x));
+      expect(offer({ today: '2026-12-14', planned: held })[0].brief).toContain('Staat vast, daarom later');
     });
 
     it('zonder één drempelloop dat past is er geen voorstel', () => {

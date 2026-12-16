@@ -87,7 +87,7 @@ export const PLANNING_UITLEG: Record<string, SettingsHelp> = {
     title: 'Aanloop naar een wedstrijd',
     lead: 'In de weken voor je wedstrijdblok wisselt je stevige training tussen drempel en heuvels. Het komt als voorstel, alleen voor een hardloopwedstrijd met doeltijd die je plan stuurt.',
     points: [
-      { head: 'Wat het is', text: 'per golf van vier weken twee weken drempel, een week heuvels en een lichte week met versnellingen. Je rustige en je lange loop blijven.' },
+      { head: 'Wat het is', text: 'het ontwerp per golf van vier weken is twee weken drempel, een week heuvels en een lichte week met versnellingen. Wat er echt komt hangt per golf af van wat vrij is: een training die jij vastzette of een vrije dag blijft staan. Het voorstel noemt alleen wat er echt verandert. Je rustige en je lange loop blijven.' },
       { head: 'Wanneer', text: 'alleen bij drie loopjes per week of meer, en pas na jouw Akkoord. Met twee loopjes levert de bodem of een derde rustige loop meer op.' },
       { head: 'Je doeltijd', text: 'blijft zoals hij is. De tempo\'s komen uit je testloop, nooit uit de doeltijd.' },
     ],
