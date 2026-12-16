@@ -80,12 +80,13 @@ function pickSwapCandidate(
   sessionLogs: SessionLog[] = [],
   // De trainingen vlak buiten deze week voor de 48 uur over de weekgrens (I-355).
   neighbours: PlannedSession[] = [],
+  leaveShut: (date: string) => boolean = () => false,
 ): SwapCandidate | null {
   const candidates = weekSessions.filter((s) => {
     if (s.status === 'skipped' || protectedSessionIds.has(s.id) || targetTemplateIds.includes(s.templateId)) return false;
     if (asOf && s.scheduledDate < asOf) return false;
     // Een vrije dag blijft dicht: ook de terugval ruilt er niets naartoe (I-463).
-    if (isPlanLeaveDay(s.scheduledDate)) return false;
+    if (leaveShut(s.scheduledDate)) return false;
     const template = templateById.get(s.templateId);
     if (!template || isTestOrRace(template)) return false;
     if (hasRole(template, 'long')) return false;
@@ -222,6 +223,9 @@ export function reconcileWeekComposition(
   // that has already passed.
   asOf?: string,
 ): WeekReconciliation {
+  // Een vrije dag, vakantie of tochtdag blijft dicht voor het krachtblok (I-463). De weekprescriptie heeft zijn eigen
+  // toets (storage/weeklyPrescriptionStep.ts, dayRules) en houdt zijn gedrag.
+  const leaveShut = (date: string) => !!target.reflowOnChange && isPlanLeaveDay(date);
   const items: PlanChangeItem[] = [];
   let noFreeDay = false;
   let alternatives: PlanChangeAlternative[] = [];
@@ -256,7 +260,7 @@ export function reconcileWeekComposition(
         (date) =>
           (!asOf || date >= asOf) &&
           isDateAvailable(date, availability) &&
-          !isPlanLeaveDay(date) &&
+          !leaveShut(date) &&
           dayHasRoomFor(date, template, [...weekSessions, ...tentativeAsSessions], templateById, program, availability.dailyTimeBudget, sameDayPairingPreference, asOf) &&
           respectsHeavySpacing(date, template, [...weekSessions, ...tentativeAsSessions, ...neighbours], templateById, sessionLogs),
       );
@@ -420,7 +424,7 @@ export function reconcileWeekComposition(
         (date) =>
           (!asOf || date >= asOf) &&
           isDateAvailable(date, availability) &&
-          !isPlanLeaveDay(date) &&
+          !leaveShut(date) &&
           dayHasRoomFor(date, template, [...baseWeekSessions, ...tentativeAsSessions], templateById, program, availability.dailyTimeBudget, sameDayPairingPreference, asOf) &&
           respectsHeavySpacing(date, template, [...baseWeekSessions, ...tentativeAsSessions, ...neighbours], templateById, sessionLogs),
       );
@@ -467,7 +471,7 @@ export function reconcileWeekComposition(
           (date) =>
             (!asOf || date >= asOf) &&
             isDateAvailable(date, availability) &&
-            !isPlanLeaveDay(date) &&
+            !leaveShut(date) &&
             dayHasRoomFor(date, template, [...fixedForReflow, ...tentativeAsSessions], templateById, program, availability.dailyTimeBudget, sameDayPairingPreference, asOf) &&
             respectsHeavySpacing(date, template, [...fixedForReflow, ...tentativeAsSessions, ...neighbours], templateById, sessionLogs),
         );
@@ -614,6 +618,7 @@ export function reconcileWeekComposition(
       asOf,
       sessionLogs,
       neighbours,
+      leaveShut,
     );
 
     if (!swapCandidate) {
