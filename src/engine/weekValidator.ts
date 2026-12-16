@@ -585,10 +585,11 @@ export function repairWeeks(input: CheckInput): RepairResult {
     };
   };
 
-  // A holiday day or a trek day takes nothing else.
+  // A holiday day or a trek day takes nothing else. A free day you set yourself neither: the repair never moves
+  // a session onto it (I-463); the leave step puts a walk there, as a proposal.
   const isBlockedDay = (d: string) => {
     const kind = leave.days.get(d)?.kind;
-    return kind === 'off' || kind === 'trek';
+    return kind === 'off' || kind === 'trek' || kind === 'free';
   };
 
   // Another day in the same week for a session of the system: the nearest

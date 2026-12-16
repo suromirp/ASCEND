@@ -318,3 +318,21 @@ export function periodsInWeek(periods: LeavePeriod[] | undefined, weekStart: str
   const end = addDays(weekStart, 6);
   return sortPeriods((periods ?? []).filter((p) => p.startDate <= end && p.endDate >= weekStart));
 }
+
+// ASCEND: vrije dagen en vakanties die je zelf instelde (AppSettings.leavePeriods) als register voor de
+// plaatsing van het krachtblok en de reparatie van de weekcontrole (I-463). Een vrije dag, een vakantie en een
+// tochtdag krijgen daar geen training erbij of heen. Zonder sportschool telt niet mee: dan loop je gewoon.
+// Het register wordt bij elke verversing gezet (state/planningSync.ts#setPlanningRegisters), zoals het weekendblok,
+// zodat de plaatsing zonder extra argument in elke aanroeper dezelfde dagen ziet.
+//
+// Puur: geen React, geen IndexedDB.
+let blocked: Set<string> | null = null;
+
+export function setPlanLeave(periods: LeavePeriod[] | undefined): void {
+  blocked = periods?.length ? new Set([...leaveDays(periods)].filter(([, d]) => d.kind !== 'nogym').map(([date]) => date)) : null;
+}
+
+// Mag er op deze dag niets nieuws geplaatst worden omdat je hem zelf vrij maakte?
+export function isPlanLeaveDay(date: string): boolean {
+  return !!blocked?.has(date);
+}

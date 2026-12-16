@@ -22,6 +22,7 @@ import type { TrainingAvailability, TrainingStrategyProfile } from '../models/go
 import type { PlanChangeAlternative, PlanChangeItem } from '../models/planChange';
 import type { GoalOverview } from './goalOverview';
 import { isDateAvailable } from './adaptiveReplanner';
+import { isPlanLeaveDay } from './leave';
 import { dayHasRoomFor, respectsHeavySpacing } from './scheduler';
 import { hasRole, isTestOrRace } from './templateRoles';
 import { resolveSessionContributions, type GoalDemand } from './sessionContribution';
@@ -199,6 +200,11 @@ function withPreference(target: ReconciliationTarget, request: PlacementRequest)
   return want === undefined ? request : { ...request, preferredWeekday: want };
 }
 
+// "Upper A (3)" en "Upper A" zijn dezelfde training in een andere versie van het blok.
+function baseName(name: string | undefined): string {
+  return (name ?? '').replace(/\s*\(\d+\)\s*$/, '').trim().toLowerCase();
+}
+
 export function reconcileWeekComposition(
   weekStart: string,
   target: ReconciliationTarget,
@@ -248,6 +254,7 @@ export function reconcileWeekComposition(
         (date) =>
           (!asOf || date >= asOf) &&
           isDateAvailable(date, availability) &&
+          !isPlanLeaveDay(date) &&
           dayHasRoomFor(date, template, [...weekSessions, ...tentativeAsSessions], templateById, program, availability.dailyTimeBudget, sameDayPairingPreference, asOf) &&
           respectsHeavySpacing(date, template, [...weekSessions, ...tentativeAsSessions, ...neighbours], templateById, sessionLogs),
       );
@@ -360,7 +367,16 @@ export function reconcileWeekComposition(
   // this template — never propose a duplicate placement on top of what
   // already happened.
   const presentTemplateIds = new Set(onTarget.map((s) => s.templateId));
-  const missingTemplateIds = target.targetTemplateIds.filter((id) => !presentTemplateIds.has(id));
+  // Een training buiten het blok die je deze week al deed (zelfde naam, andere versie van het sjabloon) telt als
+  // die van het blok: het blok zet er geen tweede bij (I-463). Alleen wat echt gelogd is.
+  const coveredByLogged = new Set<string>();
+  for (const s of familySessions) {
+    if (!target.reflowOnChange || target.targetTemplateIds.includes(s.templateId) || !protectedSessionIds.has(s.id) || !sessionLogs.some((l) => l.plannedSessionId === s.id)) continue;
+    const name = baseName(templateById.get(s.templateId)?.name);
+    const id = name ? target.targetTemplateIds.find((t) => !presentTemplateIds.has(t) && !coveredByLogged.has(t) && baseName(templateById.get(t)?.name) === name) : undefined;
+    if (id) coveredByLogged.add(id);
+  }
+  const missingTemplateIds = target.targetTemplateIds.filter((id) => !presentTemplateIds.has(id) && !coveredByLogged.has(id));
 
   // All missing templates are first optimized TOGETHER via
   // searchWeeklyPlacement (Groep C) — this is where the real win is:
@@ -402,6 +418,7 @@ export function reconcileWeekComposition(
         (date) =>
           (!asOf || date >= asOf) &&
           isDateAvailable(date, availability) &&
+          !isPlanLeaveDay(date) &&
           dayHasRoomFor(date, template, [...baseWeekSessions, ...tentativeAsSessions], templateById, program, availability.dailyTimeBudget, sameDayPairingPreference, asOf) &&
           respectsHeavySpacing(date, template, [...baseWeekSessions, ...tentativeAsSessions, ...neighbours], templateById, sessionLogs),
       );
@@ -448,6 +465,7 @@ export function reconcileWeekComposition(
           (date) =>
             (!asOf || date >= asOf) &&
             isDateAvailable(date, availability) &&
+          !isPlanLeaveDay(date) &&
             dayHasRoomFor(date, template, [...fixedForReflow, ...tentativeAsSessions], templateById, program, availability.dailyTimeBudget, sameDayPairingPreference, asOf) &&
             respectsHeavySpacing(date, template, [...fixedForReflow, ...tentativeAsSessions, ...neighbours], templateById, sessionLogs),
         );
