@@ -465,7 +465,7 @@ export function reconcileWeekComposition(
           (date) =>
             (!asOf || date >= asOf) &&
             isDateAvailable(date, availability) &&
-          !isPlanLeaveDay(date) &&
+            !isPlanLeaveDay(date) &&
             dayHasRoomFor(date, template, [...fixedForReflow, ...tentativeAsSessions], templateById, program, availability.dailyTimeBudget, sameDayPairingPreference, asOf) &&
             respectsHeavySpacing(date, template, [...fixedForReflow, ...tentativeAsSessions, ...neighbours], templateById, sessionLogs),
         );

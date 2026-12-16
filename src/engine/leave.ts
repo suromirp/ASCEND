@@ -326,6 +326,9 @@ export function periodsInWeek(periods: LeavePeriod[] | undefined, weekStart: str
 // zodat de plaatsing zonder extra argument in elke aanroeper dezelfde dagen ziet.
 //
 // Puur: geen React, geen IndexedDB.
+// Let op het verschil met isLeaveBlockedDay: die sluit alleen vakantie en tocht voor alles, ook voor wat de leave-stap zelf
+// plaatst. Dit register sluit ook je vrije dagen, maar alleen voor de plaatsing van het krachtblok en de reparatie
+// (besluit 2026-12-16-vrije-dag-is-dicht-voor-trainingen.md); de leave-stap mag er een wandeling voorstellen.
 let blocked: Set<string> | null = null;
 
 export function setPlanLeave(periods: LeavePeriod[] | undefined): void {
