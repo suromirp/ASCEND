@@ -176,6 +176,7 @@ const RULES: AdviceRule[] = [
   choice('wijzigingen', 'changeApplyMode', 'wijzigingen'),
   choice('ambitie', 'ambition', 'ambitie', true),
   choice('lange-loop', 'longRunGrowth', 'langeLoopGroei', true),
+  choice('aanloop-wedstrijd', 'raceLeadInMode', 'aanloopWedstrijd', true),
   choice('rustdag-doen', 'restDayMode', 'rustdagDoen', true),
   flag('rustdag-schuift', 'restDayFollows'),
   flag('rustdag-ritme', 'restDayRhythm'),

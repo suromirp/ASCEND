@@ -73,5 +73,5 @@ function withGap(meaning: TestMeaning, log: SessionLog, logs: SessionLog[], judg
 // Een advies dat de planning of een doel verandert, opent bij Akkoord zijn eigen voorstelblad. Het moment ligt
 // daarboven (z-60), dus zo'n advies blijft als kaart op Vandaag staan, met Akkoord daar (Warden I-34).
 export function changesPlan(a: Advice): boolean {
-  return Boolean(a.proposal || a.options?.length || a.restWeekSkip || a.repeatWeek || a.goalChange || a.goalTargetTime || a.noGoalWaves || a.beginnerLadder || a.reentry);
+  return Boolean(a.proposal || a.options?.length || a.restWeekSkip || a.repeatWeek || a.goalChange || a.goalTargetTime || a.noGoalWaves || a.beginnerLadder || a.raceLeadIn || a.reentry);
 }

@@ -42,6 +42,7 @@ import { mountainStillPlanned, noGoalWavesAdvice } from '../engine/noGoalWaves';
 import { closingSilencesWaves, openGoalName } from '../engine/goalClosing';
 import { closingRecoveries } from '../engine/goalClosingState';
 import { beginnerLadderAdvice } from '../engine/beginnerLadderOffer';
+import { parseRaceLeadIn, raceLeadInAdvice, resolveRaceLeadInMode } from '../engine/raceLeadIn';
 import { rankFocusGaps } from '../engine/extraRun';
 import { raceBlocks, afterGoalWindows } from '../engine/raceBlock';
 import { needsWeather, showWeatherSwap } from '../engine/overviewSettings';
@@ -158,6 +159,16 @@ export function useAdviceAndWeek(deps: {
     () => beginnerLadderAdvice({ settings: { beginnerBuild: settings.beginnerBuild, beginnerLadder: settings.beginnerLadder, directionStart: settings.directionStart }, program, today: todayISO(), responded: (id) => !!adviceResponses[id] }),
     [settings.beginnerBuild, settings.beginnerLadder, settings.directionStart, program, adviceResponses],
   );
+  // Een hardloopwedstrijd met doeltijd die het plan stuurt: de aanloop naar het blok pas na Akkoord (engine/raceLeadIn.ts).
+  const leadInOffer = useMemo(() => {
+    const today = todayISO();
+    const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal, { directionStart: settings.directionStart, goalWithoutDate: settings.goalWithoutDate });
+    const mainGoalId = mainGoal(trainingGoals, new Set(goalMilestones.map((m) => m.goalId)))?.id;
+    return raceLeadInAdvice({
+      blocks: raceBlocks(trainingGoals, mainGoalId, anchor, today), anchor, today, mode: resolveRaceLeadInMode(settings.raceLeadInMode),
+      register: parseRaceLeadIn(settings.raceLeadIn), planned: plannedSessions, templates, responded: (id) => adviceResponses[id]?.response === 'declined',
+    });
+  }, [trainingGoals, goalMilestones, settings.afterMainGoal, settings.directionStart, settings.goalWithoutDate, settings.raceLeadInMode, settings.raceLeadIn, plannedSessions, templates, adviceResponses]);
   // De keuze Waar train je? per training (storage/trainingPlace.ts): eerst koppelen, dan inhalen leest hem ook.
   const [places, setPlaces] = useState(peekTrainingPlaces);
   useEffect(() => {
@@ -185,6 +196,7 @@ export function useAdviceAndWeek(deps: {
       ...wavesOffer.filter((a) => !adviceResponses[a.id]),
       // Een lopende beginnersstart: de ladder pas na Akkoord; Liever niet komt niet terug (engine/beginnerLadderOffer.ts).
       ...ladderOffer,
+      ...leadInOffer,
       ...rhythmOffer,
       ...computeAdvice({
         logs: sessionLogs,
@@ -234,7 +246,7 @@ export function useAdviceAndWeek(deps: {
         weather: weather.forecast && showWeatherSwap(settings.overviews) ? { forecast: weather.forecast, now: new Date(), leave: settings.leavePeriods } : undefined,
       }),
     ].sort((a, b) => b.priority - a.priority), declinedRules(adviceResponses, todayISO()))),
-    [plannerAdvice, settings.sessionDurationEstimates, settings.forgeCapStrength, settings.forgeCapLegs, wavesOffer, ladderOffer, rhythmOffer, sessionLogs, plannedSessions, templates, injuryNotes, program, goalEngineConfig, settings.enabledSports, settings.goalWithoutDate, settings.illnessEpisodes, settings.morningCheckIns, settings.legEase, settings.testJudgments, settings.askDoubtTest, settings.proposeTargetTime, settings.goalGrowth, settings.newTestOnStops, settings.restDay, settings.restDayBack, settings.fullWeekAsk, settings.descentClock, settings.calibrationHike, settings.missedLink, missedMemory, openDraftId, places, adviceResponses, adviceSlotDays, planChangeLog, extraSessionContext, trainingGoals, goalMilestones, weather.forecast, settings.leavePeriods, settings.overviews, settings.direction, settings.reentry, settings.reentryWeeks, settings.reentryCatchUp, settings.strengthTraining, settings.strengthModel],
+    [plannerAdvice, settings.sessionDurationEstimates, settings.forgeCapStrength, settings.forgeCapLegs, wavesOffer, ladderOffer, leadInOffer, rhythmOffer, sessionLogs, plannedSessions, templates, injuryNotes, program, goalEngineConfig, settings.enabledSports, settings.goalWithoutDate, settings.illnessEpisodes, settings.morningCheckIns, settings.legEase, settings.testJudgments, settings.askDoubtTest, settings.proposeTargetTime, settings.goalGrowth, settings.newTestOnStops, settings.restDay, settings.restDayBack, settings.fullWeekAsk, settings.descentClock, settings.calibrationHike, settings.missedLink, missedMemory, openDraftId, places, adviceResponses, adviceSlotDays, planChangeLog, extraSessionContext, trainingGoals, goalMilestones, weather.forecast, settings.leavePeriods, settings.overviews, settings.direction, settings.reentry, settings.reentryWeeks, settings.reentryCatchUp, settings.strengthTraining, settings.strengthModel],
   );
 
   // The week check over the week you look at, with what is yours reported too (rule WEEK-CHECK).

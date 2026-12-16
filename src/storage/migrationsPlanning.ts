@@ -11,6 +11,7 @@ import { parseWeekShape, type WeekShape } from '../engine/sports';
 import { parseDirection, parseDirectionStart } from '../engine/direction';
 import { resolveWeekBudget } from '../engine/weekBudget';
 import { parseCalmStart } from '../engine/calmStart';
+import { parseRaceLeadIn, type RaceLeadIn } from '../engine/raceLeadIn';
 import { parseSessionCap, type SessionCap } from '../engine/sessionCap';
 import type { LeavePeriod } from '../models/leave';
 import { isRecord } from '../utils/guards';
@@ -144,6 +145,16 @@ export function migrateStartChoices(raw: unknown): { value?: { beginnerStart?: '
 // rustige instap, zoals voor I-242. Het schemanummer blijft staan (optioneel en additief).
 export function migrateCalmStart(raw: unknown): { value?: string; skipped: number } {
   const value = parseCalmStart(raw);
+  return value ? { value, skipped: 0 } : { skipped: 1 };
+}
+
+// De aanloop naar het wedstrijdblok (AppSettings.raceLeadIn, engine/raceLeadIn.ts, I-450): alleen een heel register
+// (doel, wedstrijddatum, een echte maandag, de keuze drempel) blijft over, de rest wordt weggelaten en geteld. Een
+// register voor een doel dat niet meer bestaat valt weg bij het lezen (het register telt dan niet), niet in de opslag.
+// Een oud bestand zonder dit veld importeert zoals het was: geen aanloop. Het schemanummer blijft staan (optioneel en
+// additief).
+export function migrateRaceLeadIn(raw: unknown): { value?: RaceLeadIn; skipped: number } {
+  const value = parseRaceLeadIn(raw);
   return value ? { value, skipped: 0 } : { skipped: 1 };
 }
 

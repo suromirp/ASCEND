@@ -107,6 +107,7 @@ import { kindAmountSummary, parseKindAmounts } from './kindAmount';
 import { formatNumberNL } from '../utils/number';
 import { resolveMissedSettings } from './missedTraining';
 import { resolveReentry } from './reentry';
+import { resolveRaceLeadInMode } from './raceLeadIn';
 import { resolveLeaveBackfill } from './leave';
 import { capAboveMission, resolveAboveMission } from './todayCards';
 import { resolveDropOnTraining } from './dropOnTraining';
@@ -575,6 +576,8 @@ function baseSummary(rowId: string, f: SettingsFacts): RowSummary {
     }
     case 'lange-loop':
       return { value: choiceShort('langeLoopGroei', resolveLongRunGrowth(s.longRunGrowth)) };
+    case 'aanloop-wedstrijd':
+      return { value: choiceShort('aanloopWedstrijd', resolveRaceLeadInMode(s.raceLeadInMode)) };
     case 'zware-dingen':
       return { checked: !!s.hardSameDay, sub: 'Op één dag, eerst de loop' };
     case 'weekendblok':

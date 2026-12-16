@@ -12,6 +12,7 @@ import { idHasRole } from './templateRoles';
 import { applyStartLadder, lastRung, startLadderMinutes, walkJogMinutes } from './beginnerPlan';
 import type { StartBuild } from './beginnerStart';
 import { calmLongRunAfter, calmStrengthCap, currentCalmStart, setCalmStart } from './calmStart';
+import { currentRaceLeadIn, setRaceLeadIn, type RaceLeadIn } from './raceLeadIn';
 import { cappedMinutes, currentSessionCap, setSessionCap } from './sessionCap';
 import { setsOf, type CapBudget } from './forgeTimeCap';
 import { trimByBudget } from './muscleBudget';
@@ -243,14 +244,17 @@ export interface DurationScope {
   legFactor?: number;
   // De rustige instap met een doel (engine/calmStart.ts): de startmaandag, of null zonder instap.
   calmStart?: string | null;
+  // De aanloop naar het wedstrijdblok (engine/raceLeadIn.ts): het register, of null zonder aanloop.
+  raceLeadIn?: RaceLeadIn | null;
   // De tijd per training (engine/sessionCap.ts, I-247): de bovengrens in minuten, 0 zonder grens.
   sessionCap?: number;
 }
 
 export function withDurationScope<T>(scope: DurationScope | undefined, fn: () => T): T {
   if (!scope) return fn();
-  const saved = { ambition: currentAmbition, adjustments: durationAdjustments, learned: learnedDurations, kinds: kindAmounts, build: startBuild, calm: currentCalmStart(), cap: currentSessionCap() };
+  const saved = { ambition: currentAmbition, adjustments: durationAdjustments, learned: learnedDurations, kinds: kindAmounts, build: startBuild, calm: currentCalmStart(), lead: currentRaceLeadIn(), cap: currentSessionCap() };
   if (scope.calmStart !== undefined) setCalmStart(scope.calmStart);
+  if (scope.raceLeadIn !== undefined) setRaceLeadIn(scope.raceLeadIn);
   if (scope.sessionCap !== undefined) setSessionCap(scope.sessionCap);
   if (scope.startBuild !== undefined) startBuild = scope.startBuild;
   if (scope.ambition !== undefined) currentAmbition = scope.ambition;
@@ -269,6 +273,7 @@ export function withDurationScope<T>(scope: DurationScope | undefined, fn: () =>
     kindAmounts = saved.kinds;
     startBuild = saved.build;
     setCalmStart(saved.calm);
+    setRaceLeadIn(saved.lead);
     setSessionCap(saved.cap);
   }
 }

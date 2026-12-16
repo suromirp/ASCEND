@@ -27,6 +27,7 @@ import type { RecentPlanChange } from '../models/planChange';
 import { todayISO } from '../utils/dates';
 import { makeId } from '../utils/id';
 import { setCalmStart } from '../engine/calmStart';
+import { setRaceLeadIn } from '../engine/raceLeadIn';
 import { setSessionCap } from '../engine/sessionCap';
 import { setDurationAdjustments, setRecentSessionMaxima, recentSessionMaxima, setLearnedDurations, setFixedSessionMinutes, setAmbition, setKindAmounts, setStartBuild, resolveVariantDuration } from '../engine/substitutions';
 import { durationScopeFor } from '../engine/durationScope';
@@ -105,6 +106,7 @@ export function setPlanningRegisters(program: Program | null, tpls: SessionTempl
   setKindAmounts(scope.kindAmounts);
   setStartBuild(scope.startBuild);
   setCalmStart(scope.calmStart);
+  setRaceLeadIn(scope.raceLeadIn);
   setSessionCap(scope.sessionCap);
 }
 
@@ -160,6 +162,9 @@ export async function horizonKey(): Promise<string> {
       leaveKey(settings.leavePeriods),
       // Een rustiger instap na een pauze (engine/reentry.ts): andere lengtes, dus de ronde opnieuw.
       settings.reentryWeeks,
+      // De aanloop naar het wedstrijdblok (engine/raceLeadIn.ts): jouw Akkoord, zodat de ronde meteen opnieuw loopt.
+      settings.raceLeadIn,
+      settings.raceLeadInMode,
       // Soft or strict rest after a bergtocht: switching it plans again at once.
       settings.trekLegRest,
       // Let go or shift a training that moves for a holiday (engine/leaveSpacing.ts).

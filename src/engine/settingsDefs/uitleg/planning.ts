@@ -83,6 +83,15 @@ export const PLANNING_UITLEG: Record<string, SettingsHelp> = {
       { head: 'Stevig', text: 'valt vanzelf terug op Standaard bij pijn of trainingen die te zwaar voelen.' },
     ],
   },
+  'aanloop-wedstrijd': {
+    title: 'Aanloop naar een wedstrijd',
+    lead: 'In de weken voor je wedstrijdblok wisselt je stevige training tussen drempel en heuvels. Het komt als voorstel, alleen voor een hardloopwedstrijd met doeltijd die je plan stuurt.',
+    points: [
+      { head: 'Wat het is', text: 'per golf van vier weken twee weken drempel, een week heuvels en een lichte week met versnellingen. Je rustige en je lange loop blijven.' },
+      { head: 'Wanneer', text: 'alleen bij drie loopjes per week of meer, en pas na jouw Akkoord. Met twee loopjes levert de bodem of een derde rustige loop meer op.' },
+      { head: 'Je doeltijd', text: 'blijft zoals hij is. De tempo\'s komen uit je testloop, nooit uit de doeltijd.' },
+    ],
+  },
   'lange-loop': {
     title: 'Groei van de lange loop',
     lead: 'Hoe snel je lange loop groeit naar je hardloopwedstrijd. Het advies blijft binnen 110% van je langste loop. Daarboven vond het onderzoek geen veilige marge.',

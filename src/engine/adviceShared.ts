@@ -20,6 +20,7 @@ import type { ExtraAdviceInputs } from './extraRun';
 import type { TentPackProposal } from './gr5Profile';
 import type { GrowthChoice } from '../data/goalGrowth';
 import type { RaceBlock } from './raceBlock';
+import type { RaceLeadIn } from './raceLeadIn';
 import type { WeatherForecast } from '../models/weather';
 import type { TestJudgment } from '../models/testJudgment';
 import type { LeavePeriod } from '../models/leave';
@@ -73,6 +74,9 @@ export interface Advice {
   // Rule BEGINNER-LADDER: Akkoord zet de ladder van heel licht in een lopende beginnersstart
   // (engine/beginnerLadderOffer.ts). Eerst het eigen voorstel van de planningsronde met wat er verandert.
   beginnerLadder?: true;
+  // Rule RACE-LEAD-IN: Akkoord bewaart de aanloop naar het wedstrijdblok (engine/raceLeadIn.ts). Eerst het eigen
+  // voorstel van de planningsronde met wat er verandert.
+  raceLeadIn?: RaceLeadIn;
   // Rule REENTRY: Akkoord bewaart een rustiger instap na een pauze (engine/reentry.ts). Eerst het eigen voorstel
   // van de planningsronde met de trainingen die korter worden.
   reentry?: ReentryWeek;
