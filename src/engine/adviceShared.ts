@@ -77,8 +77,8 @@ export interface Advice {
   // Rule RACE-LEAD-IN: Akkoord bewaart de aanloop naar het wedstrijdblok (engine/raceLeadIn.ts). Eerst het eigen
   // voorstel van de planningsronde met wat er verandert.
   raceLeadIn?: RaceLeadIn;
-  // De regels van dat voorstel, uit wat de ronde echt doet (engine/raceLeadInOffer.ts).
-  raceLeadInLines?: string[];
+  // De maandag waarop het wedstrijdblok begint, voor de regels van het voorstel (engine/raceLeadInOffer.ts#raceLeadInChangeLines).
+  raceLeadInBlockStart?: string;
   // Rule REENTRY: Akkoord bewaart een rustiger instap na een pauze (engine/reentry.ts). Eerst het eigen voorstel
   // van de planningsronde met de trainingen die korter worden.
   reentry?: ReentryWeek;

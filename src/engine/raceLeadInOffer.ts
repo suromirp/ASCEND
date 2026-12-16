@@ -9,6 +9,7 @@ import type { Advice } from './adviceShared';
 import { applyRaceBlocks, type RaceBlock } from './raceBlock';
 import { RACE_LEAD_IN_MIN_RUNS, currentRaceLeadIn, isRunTemplate, leadInKindOn, setRaceLeadIn, type RaceLeadIn, type RaceLeadInMode } from './raceLeadIn';
 import type { PlannedSession, SessionTemplate } from '../models/training';
+import type { PlanChangeItem } from '../models/planChange';
 import { addDays, formatWeekdayDayMonthNL, mondayOfWeek } from '../utils/dates';
 
 // Minstens twee weken tussen vandaag en het blok, anders valt er niets te doen.
@@ -21,13 +22,10 @@ export const RACE_LEAD_IN_EXPLANATION =
   'In de weken voor je wedstrijdblok wisselt je stevige training tussen drempel en heuvels. Eerst een voorstel, pas na Akkoord verandert er iets. Wat je al deed en wat je zelf vastzette blijft staan.';
 
 const TEMPO = 'tpl_tempo_run';
-const HILLS = ['tpl_hill_intervals', 'tpl_hills_descent'];
 const RUN_SLOT = ['tpl_easy_run', TEMPO];
 
-interface Outcome { tempo: string[]; hills: number; light: number; blocked: string[] }
-
-// Wat de ronde met dit register in de weken voor het blok echt van het plan maakt.
-function simulate(entry: RaceLeadIn, block: RaceBlock, blocks: readonly RaceBlock[], planned: readonly PlannedSession[], templates: readonly SessionTemplate[], today: string): Outcome {
+// Of de ronde met dit register in de weken voor het blok minstens één drempelloop zet; anders valt er niets voor te stellen.
+function placesThreshold(entry: RaceLeadIn, blocks: readonly RaceBlock[], planned: readonly PlannedSession[], templates: readonly SessionTemplate[], today: string): boolean {
   const saved = currentRaceLeadIn();
   setRaceLeadIn(entry);
   try {
@@ -42,42 +40,62 @@ function simulate(entry: RaceLeadIn, block: RaceBlock, blocks: readonly RaceBloc
       current = [...current.filter((s) => !gone.has(s.id)).map((s) => upd.get(s.id) ?? s), ...c.add];
     }
     const was = new Map(planned.map((s) => [s.id, s]));
-    const inWindow = (s: PlannedSession) => s.status === 'planned' && s.scheduledDate >= today && leadInKindOn(s.scheduledDate, blocks, entry) !== undefined;
-    const tempo = current.filter((s) => inWindow(s) && s.templateId === TEMPO && was.get(s.id)?.templateId !== TEMPO).map((s) => s.scheduledDate).sort();
-    const weeks = new Map<string, PlannedSession[]>();
-    for (const s of current.filter(inWindow)) weeks.set(mondayOfWeek(s.scheduledDate), [...(weeks.get(mondayOfWeek(s.scheduledDate)) ?? []), s]);
-    let hills = 0;
-    let light = 0;
-    const blocked: string[] = [];
-    for (const [monday, rows] of weeks) {
-      const kind = leadInKindOn(monday, blocks, entry);
-      if (kind === 'heuvels' && rows.some((s) => HILLS.includes(s.templateId))) hills++;
-      if (kind === 'licht' && rows.some((s) => s.templateId === 'tpl_strides_run')) light++;
-      if (kind === 'drempel' && !rows.some((s) => s.templateId === TEMPO)) {
-        const held = rows.find((s) => !!s.lock && RUN_SLOT.includes(s.templateId));
-        if (held) blocked.push(held.scheduledDate);
-      }
-    }
-    void block;
-    return { tempo, hills, light, blocked };
+    return current.some((s) => s.status === 'planned' && s.scheduledDate >= today && s.templateId === TEMPO && was.get(s.id)?.templateId !== TEMPO && leadInKindOn(s.scheduledDate, blocks, entry) !== undefined);
   } finally {
     setRaceLeadIn(saved);
   }
 }
 
 const dayOf = (iso: string) => formatWeekdayDayMonthNL(iso);
+const MAX_LINES = 4;
 
-// De regels van het voorstel, uit wat de ronde echt doet. Zonder één drempelloop is er geen voorstel.
-export function raceLeadInLines(block: Pick<RaceBlock, 'blockStart'>, o: Outcome): string[] {
-  const parts: string[] = [];
-  parts.push(o.tempo.length === 1 ? `één drempelloop (${dayOf(o.tempo[0])})` : `${o.tempo.length} drempelloopjes, de eerste ${dayOf(o.tempo[0])}`);
-  if (o.hills > 0) parts.push(o.hills === 1 ? 'één week heuvels' : `${o.hills} weken heuvels`);
-  if (o.light > 0) parts.push(o.light === 1 ? 'een lichte week' : `${o.light} lichte weken`);
-  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} en ${parts[parts.length - 1]}` : parts[0];
+// Wat het voorstel echt verandert, in gewone woorden, uit hetzelfde verschil als de wijzigingenlijst die Akkoord schrijft
+// (`items` met de rijen van vóór en na de gesettelde ronde). Elke gewijzigde rij komt erin voor: een training die een
+// andere soort of dag krijgt, een rij die erbij komt en een rij die vervalt. Hoogstens een paar regels, de rest achter
+// "En nog N". Een vastgezette training die een drempelweek blokkeert krijgt: Staat vast, daarom later.
+export function raceLeadInChangeLines(ctx: { entry: RaceLeadIn; blockStart: string }, items: readonly PlanChangeItem[], before: readonly PlannedSession[], after: readonly PlannedSession[], templates: readonly SessionTemplate[]): string[] {
+  const name = (id: string) => templates.find((t) => t.id === id)?.name ?? 'Training';
+  const was = new Map(before.map((s) => [s.id, s]));
+  const now = new Map(after.map((s) => [s.id, s]));
+  type Row = { name: string; date: string; how: '' | ' erbij' | ' vervalt' };
+  const rows: Row[] = [];
+  const seen = new Set<string>();
+  for (const i of items) {
+    if (i.action === 'keep') continue;
+    if (i.action === 'add') {
+      const row = i.plannedSessionId ? now.get(i.plannedSessionId) : undefined;
+      const templateId = row?.templateId ?? i.newSessionDraft?.templateId ?? i.templateId;
+      const date = row?.scheduledDate ?? i.newSessionDraft?.scheduledDate ?? i.toDate;
+      if (templateId && date) rows.push({ name: name(templateId), date, how: ' erbij' });
+      continue;
+    }
+    const id = i.plannedSessionId;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const row = now.get(id);
+    if (i.action === 'remove' || !row || row.status === 'skipped') {
+      const old = was.get(id);
+      if (old) rows.push({ name: name(old.templateId), date: old.scheduledDate, how: ' vervalt' });
+      continue;
+    }
+    rows.push({ name: name(row.templateId), date: row.scheduledDate, how: '' });
+  }
+  const groups = new Map<string, string[]>();
+  for (const r of rows.sort((a, b) => a.date.localeCompare(b.date))) groups.set(`${r.name}|${r.how}`, [...(groups.get(`${r.name}|${r.how}`) ?? []), r.date]);
+  const sentences = [...groups].map(([key, dates]) => {
+    const [n, how] = key.split('|');
+    const days = dates.map(dayOf);
+    return { text: `${n} ${days.length > 1 ? `${days.slice(0, -1).join(', ')} en ${days[days.length - 1]}` : days[0]}${how}`, count: dates.length };
+  });
+  const held = new Set<string>();
+  for (const s of after) {
+    const kind = s.status === 'planned' && !!s.lock && RUN_SLOT.includes(s.templateId) ? leadInKindOn(s.scheduledDate, [{ goalId: ctx.entry.goalId, raceDate: ctx.entry.raceDate, blockStart: ctx.blockStart }], ctx.entry) : undefined;
+    if (kind === 'drempel' && !after.some((x) => x.templateId === TEMPO && mondayOfWeek(x.scheduledDate) === mondayOfWeek(s.scheduledDate) && x.status === 'planned')) held.add(s.scheduledDate);
+  }
+  const lines = sentences.length <= MAX_LINES ? sentences.map((x) => x.text) : [...sentences.slice(0, MAX_LINES - 1).map((x) => x.text), `En nog ${sentences.slice(MAX_LINES - 1).reduce((n, x) => n + x.count, 0)}`];
   return [
-    `Tot je wedstrijdblok op ${dayOf(block.blockStart)}: ${list}.`,
-    ...(o.blocked.length > 0 ? [`Staat vast, daarom later: je eigen training op ${o.blocked.map(dayOf).join(' en ')}.`] : []),
-    'Je rustige en je lange loop blijven. Eén stevige training per week. Je doel en je doeltijd blijven zoals ze zijn.',
+    ...lines.map((l) => (l.startsWith('En nog') ? `${l} wijzigingen.` : `${l}.`)),
+    ...(held.size > 0 ? [`Staat vast, daarom later: je eigen training op ${[...held].sort().map(dayOf).join(' en ')}.`] : []),
   ];
 }
 
@@ -110,19 +128,18 @@ export function raceLeadInAdvice(input: {
   const week = next < block.blockStart && runsIn(next) > 0 ? next : monday;
   if (runsIn(week) < RACE_LEAD_IN_MIN_RUNS) return [];
   const entry: RaceLeadIn = { goalId: block.goalId, raceDate: block.raceDate, from: monday, choice: 'drempel' };
-  const outcome = simulate(entry, block, input.blocks, input.planned, input.templates, input.today);
-  if (outcome.tempo.length === 0) return [];
-  const lines = raceLeadInLines(block, outcome);
+  if (!placesThreshold(entry, input.blocks, input.planned, input.templates, input.today)) return [];
+  const brief = `Tot je wedstrijdblok op ${dayOf(block.blockStart)}: drempel, heuvels en een lichte week.`;
   return [{
     id,
     trigger: 'plan_update',
     ruleId: RACE_LEAD_IN_RULE,
     title: RACE_LEAD_IN_TITLE,
-    brief: lines[0],
-    effect: `${lines.join(' ')} Met Liever niet blijft je plan zoals het is en krijg je er geen vraag meer over.`,
+    brief,
+    effect: `${brief} Eén stevige training per week, je rustige en je lange loop blijven. Wat er precies verandert zie je in het voorstel. Je doel en je doeltijd blijven zoals ze zijn. Met Liever niet blijft je plan zoals het is en krijg je er geen vraag meer over.`,
     why: 'Wie naar een wedstrijd traint, heeft meer aan stevig werk in de weken ervoor dan aan alleen rustige kilometers. Eén stevige training per week, nooit twee, en de lichte week houdt de benen fris. De tempo\'s komen uit je testloop. Omdat dit je planning verandert, gebeurt het alleen na jouw Akkoord.',
     priority: 2,
     raceLeadIn: entry,
-    raceLeadInLines: lines,
+    raceLeadInBlockStart: block.blockStart,
   }];
 }

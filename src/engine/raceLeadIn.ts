@@ -69,7 +69,7 @@ const KIND_BY_POSITION: readonly LeadInKind[] = ['drempel', 'drempel', 'heuvels'
 
 // Wat voor week dit is in de aanloop van dit blok: alleen voor de weken vanaf `from` tot het blok, en alleen als het
 // register bij dit doel en deze wedstrijddatum hoort.
-export function leadInKindOn(date: string, blocks: readonly RaceBlock[], leadIn: RaceLeadIn | undefined = current): LeadInKind | undefined {
+export function leadInKindOn(date: string, blocks: readonly Pick<RaceBlock, 'goalId' | 'raceDate' | 'blockStart' | 'priority'>[], leadIn: RaceLeadIn | undefined = current): LeadInKind | undefined {
   if (!leadIn) return undefined;
   const block = blocks.find((b) => b.goalId === leadIn.goalId && b.raceDate === leadIn.raceDate && b.priority !== 'verkenning');
   const week = mondayOfWeek(date);

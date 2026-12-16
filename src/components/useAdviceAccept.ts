@@ -16,7 +16,7 @@ export function useAdviceAccept(advice: Advice) {
   const { respondToAdvice, planWeekLoadChange, planHorizonChange, settings, program, plannedSessions, templateById, trainingGoals } = useAppData();
   const mountain = () => ({ mountain: mountainStillPlanned(plannedSessions, templateById, todayISO()), wish: hasIdleWish(trainingGoals, settings) });
   const horizon = useHorizonChange();
-  const leadInNotes = () => (advice.raceLeadInLines ?? []);
+  const leadInNotes = () => [];
   const weekLoad = advice.restWeekSkip ? { kind: 'rest' as const, week: advice.restWeekSkip } : advice.repeatWeek ? { kind: 'repeat' as const, week: advice.repeatWeek } : undefined;
   const ownProposal = !!weekLoad || !!advice.noGoalWaves || !!advice.reentry || !!advice.beginnerLadder || !!advice.raceLeadIn;
 
@@ -100,7 +100,7 @@ export function useAdviceAccept(advice: Advice) {
           explanation: RACE_LEAD_IN_EXPLANATION,
           trigger: 'availability_changed',
           settings: { raceLeadIn: lead },
-          notes: leadInNotes(),
+          leadIn: { entry: lead, blockStart: advice.raceLeadInBlockStart ?? lead.from },
         }),
         {
           eyebrow: 'Aanloop',

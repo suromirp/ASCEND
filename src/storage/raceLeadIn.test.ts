@@ -126,6 +126,41 @@ describe('I-450 stap 3: aanloop naar het wedstrijdblok, met Akkoord', () => {
     expect(onLeave).toEqual([]);
   });
 
+  it('de regels van het voorstel komen uit hetzelfde verschil als wat Akkoord schrijft', async () => {
+    await SettingsRepo.set({ leavePeriods: [{ id: 'v1', kind: 'free_days', startDate: '2026-12-25', endDate: '2026-12-25' }] });
+    await firstPlan({ ...defaultAnswers('race'), race: '10k', goalDate: '2027-03-13', daysPerWeek: 5, beginner: false });
+    const held = (await PlannedSessionsRepo.getAll()).find((x) => x.templateId === 'tpl_easy_run' && x.scheduledDate >= '2026-12-21' && x.status === 'planned');
+    if (held) await PlannedSessionsRepo.put({ ...held, lock: { by: 'user', at: '' } });
+    const [offer] = await offerNow();
+    expect(offer).toBeDefined();
+    const before = new Map((await PlannedSessionsRepo.getAll()).map((x) => [x.id, x]));
+    const plan = await computeHorizonPlan({ title: RACE_LEAD_IN_TITLE, why: 'Test.', explanation: RACE_LEAD_IN_EXPLANATION, trigger: 'availability_changed', settings: { raceLeadIn: offer.raceLeadIn }, leadIn: { entry: offer.raceLeadIn!, blockStart: offer.raceLeadInBlockStart! } });
+    const result = await applyHorizonPlanNow(plan, { prime: primePlanningRegisters });
+    if (result.status !== 'applied') throw new Error(result.status);
+    const after = await PlannedSessionsRepo.getAll();
+    const names = new Map((await SessionTemplatesRepo.getAll()).map((t) => [t.id, t.name]));
+    const text = plan.notes.join(' ');
+    // Elke gewijzigde rij staat in de tekst: de soort en de dag van na Akkoord, of dat hij vervalt of erbij komt.
+    const changed = after.filter((x) => { const b = before.get(x.id); return x.status !== 'skipped' && (!b || b.templateId !== x.templateId || b.scheduledDate !== x.scheduledDate); });
+    const removed = [...before.values()].filter((b) => { const x = after.find((y) => y.id === b.id); return b.status !== 'skipped' && (!x || x.status === 'skipped'); });
+    const dayText = (iso: string) => `${['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'][isoWeekday(iso) - 1]} ${Number(iso.slice(8))} ${['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'][Number(iso.slice(5, 7)) - 1]}`;
+    expect(changed.length + removed.length).toBeGreaterThan(0);
+    // Met hoogstens drie soorten staat elke rij erin; anders telt "En nog N" de rest.
+    const rest = Number(/En nog (\d+)/.exec(text)?.[1] ?? 0);
+    const unnamed = changed.filter((x) => !text.includes(`${names.get(x.templateId)}`) || !text.includes(dayText(x.scheduledDate)));
+    expect(unnamed.length).toBeLessThanOrEqual(rest);
+    for (const b of removed) expect(text).toContain(`${names.get(b.templateId)}`);
+    // Elke genoemde dag en soort bestaat echt na Akkoord, en de tekst belooft niet meer dan er komt.
+    for (const sentence of plan.notes.filter((n) => !n.startsWith('En nog') && !n.startsWith('Staat vast') && !n.includes('vervalt'))) {
+      const name = [...names.values()].find((n) => sentence.startsWith(n));
+      expect(name, sentence).toBeDefined();
+      for (const m of sentence.matchAll(/(ma|di|wo|do|vr|za|zo) (\d+) (\w+)/g)) {
+        expect(after.some((x) => x.status !== 'skipped' && names.get(x.templateId) === name && dayText(x.scheduledDate) === m[0]), `${name} ${m[0]}`).toBe(true);
+      }
+    }
+    expect(result.addedIds.length).toBe(plan.proposal.changes.filter((c) => c.action === 'add').length);
+  });
+
   it('twee loopjes (vier dagen, zoals golden C): geen voorstel', async () => {
     await firstPlan({ ...defaultAnswers('race'), race: '10k', goalDate: '2027-03-13', daysPerWeek: 4, beginner: false });
     expect(await offerNow()).toEqual([]);

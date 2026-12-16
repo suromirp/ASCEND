@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { applyRaceBlocks, raceBlocks } from './raceBlock';
 import { parseRaceLeadIn, setRaceLeadIn, RACE_LEAD_IN_MIN_RUNS } from './raceLeadIn';
-import { raceLeadInAdvice, raceLeadInOfferId } from './raceLeadInOffer';
+import { raceLeadInAdvice, raceLeadInChangeLines, raceLeadInOfferId } from './raceLeadInOffer';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { TrainingGoal } from '../models/goals';
 import type { PlannedSession } from '../models/training';
@@ -125,20 +125,11 @@ describe('I-450 stap 3: de aanloop naar het wedstrijdblok', () => {
       expect(a.id).toBe(raceLeadInOfferId('race', '2027-03-13'));
       expect(a.raceLeadIn).toEqual(LEAD_IN);
       expect(a.effect).toContain('ma 11 jan');
-      // De tekst volgt wat de ronde echt doet: vanaf woensdag 16 december past er één drempelloop (di 22 dec), één
-      // week heuvels en een lichte week (met de testloop erin), niet 'twee weken drempel'.
-      expect(a.effect).toContain('één drempelloop (di 22 dec), één week heuvels en een lichte week');
-      expect(a.effect).not.toContain('twee weken drempel');
+      // De kaart belooft geen aantallen; wat er precies verandert staat in het voorstel zelf (raceLeadInChangeLines).
+      expect(a.raceLeadInBlockStart).toBe('2027-01-11');
+      expect(a.effect).not.toContain('twee weken');
       expect(a.effect).not.toMatch(/[–—]/);
       expect(a.proposal).toBeUndefined();
-    });
-
-    it('een vastgezette training in een drempelweek krijgt één regel: Staat vast, daarom later', () => {
-      const held = weeks(3).map((x) => (x.id === '2026-12-21-1' ? { ...x, lock: { by: 'user' as const, at: '' } } : x));
-      const [a] = offer({ today: '2026-12-14', planned: held });
-      expect(a.effect).toContain('Staat vast, daarom later: je eigen training op di 22 dec.');
-      expect(a.effect).toContain('één drempelloop (ma 15 dec)'.replace('ma 15', 'di 15'));
-      expect(a.raceLeadInLines?.some((l) => l.startsWith('Staat vast'))).toBe(true);
     });
 
     it('zonder één drempelloop dat past is er geen voorstel', () => {
@@ -166,6 +157,41 @@ describe('I-450 stap 3: de aanloop naar het wedstrijdblok', () => {
     it('komt niet als het blok binnen twee weken begint of als een tocht het hoofddoel is', () => {
       expect(offer({ today: '2026-12-30' })).toEqual([]);
       expect(offer({ anchor: '2027-08-01', blocks: raceBlocks([race], 'gr5', '2027-08-01', TODAY) })).toEqual([]);
+    });
+  });
+
+  describe('de regels van het voorstel', () => {
+    const mk = (id: string, templateId: string, date: string, extra: Partial<PlannedSession> = {}): PlannedSession => ({ id, templateId, scheduledDate: date, weekStartDate: addDays(date, -((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7)), status: 'planned', order: 0, ...extra });
+    const ctx = { entry: LEAD_IN, blockStart: '2027-01-11' };
+
+    it('noemt de soort en de dag van na Akkoord, wat erbij komt en wat vervalt', () => {
+      const before = [mk('a', 'tpl_easy_run', '2026-12-17'), mk('b', 'tpl_hill_intervals', '2026-12-19'), mk('c', 'tpl_upper_a', '2027-03-09')];
+      const after = [mk('a', 'tpl_tempo_run', '2026-12-18'), mk('b', 'tpl_strides_run', '2026-12-19'), mk('d', 'tpl_mountain_hike', '2026-12-25')];
+      const items = [
+        { plannedSessionId: 'a', action: 'move' as const },
+        { plannedSessionId: 'b', action: 'move' as const },
+        { plannedSessionId: 'c', action: 'remove' as const },
+        { action: 'add' as const, plannedSessionId: 'd', newSessionDraft: { templateId: 'tpl_mountain_hike', scheduledDate: '2026-12-25', weekStartDate: '2026-12-21' } },
+      ];
+      const lines = raceLeadInChangeLines(ctx, items, before, after, templates);
+      const name = (id: string) => templates.find((t) => t.id === id)!.name;
+      expect(lines).toContain(`${name('tpl_tempo_run')} vr 18 dec.`);
+      expect(lines).toContain(`${name('tpl_strides_run')} za 19 dec.`);
+      expect(lines).toContain(`${name('tpl_upper_a')} di 9 mrt vervalt.`);
+      expect(lines.join(' ')).toContain('vr 25 dec erbij');
+    });
+
+    it('hoogstens vier regels, de rest achter En nog N', () => {
+      const ids = ['tpl_tempo_run', 'tpl_strides_run', 'tpl_hill_intervals', 'tpl_long_run', 'tpl_easy_run', 'tpl_test_run'];
+      const after = ids.map((t, i) => mk(`x${i}`, t, addDays('2026-12-18', i)));
+      const lines = raceLeadInChangeLines(ctx, after.map((s) => ({ plannedSessionId: s.id, action: 'move' as const })), [], after, templates);
+      expect(lines).toHaveLength(4);
+      expect(lines[3]).toBe('En nog 3 wijzigingen.');
+    });
+
+    it('een vastgezette loop in een drempelweek: Staat vast, daarom later', () => {
+      const after = [mk('h', 'tpl_easy_run', '2026-12-24', { lock: { by: 'user', at: '' } })];
+      expect(raceLeadInChangeLines(ctx, [], after, after, templates)).toEqual(['Staat vast, daarom later: je eigen training op do 24 dec.']);
     });
   });
 });

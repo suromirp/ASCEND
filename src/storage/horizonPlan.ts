@@ -47,6 +47,8 @@ import { ladderMinutesOf, resolveVariantDuration, withDurationScope, type Durati
 import { durationScopeFor } from '../engine/durationScope';
 import { capsTemplate, currentSessionCap, sessionCapLine, type CapCut } from '../engine/sessionCap';
 import { withWavesConsent } from '../engine/noGoalWaves';
+import { raceLeadInChangeLines } from '../engine/raceLeadInOffer';
+import type { RaceLeadIn } from '../engine/raceLeadIn';
 import { isWavePhase } from '../engine/programLayout';
 
 export interface HorizonChangeInput {
@@ -70,6 +72,8 @@ export interface HorizonChangeInput {
   pinMinutes?: { id: string; minutes: number }[];
   // Lines for the proposal of its own, before the ones of the planning run.
   notes?: string[];
+  // De aanloop naar het wedstrijdblok (engine/raceLeadInOffer.ts): de regels van het voorstel komen uit het verschil zelf.
+  leadIn?: { entry: RaceLeadIn; blockStart: string };
   // The trainings that get another length, as the change itself names them
   // (all of them, not only the next two weeks). Without it: worked out here.
   lengths?: string[];
@@ -348,9 +352,10 @@ export async function computeHorizonPlan(given: HorizonChangeInput, deps: Horizo
   const text = input.firstPlan?.text;
   const week = text ? textWeek(stored, today) : undefined;
   const own = text && week ? firstPlanLines(text, weekRows(done.run.after, templates, week.from), week.only, (input.settings?.restDayMode ?? (await SettingsRepo.get()).restDayMode) ?? 'rest') : (input.notes ?? []);
+  const leadInLines = input.leadIn ? raceLeadInChangeLines(input.leadIn, diff.items, stored, done.run.after, templates) : [];
   const capNote = await sessionCapNote(input, registers, done.run.after, templates, done.run.program, today);
   return {
-    input, proposal, notes: [...own, ...(capNote ? [capNote] : []), ...conflictNotes, ...diff.notes], lengths: input.lengths ?? lengths, counts: diff.counts,
+    input, proposal, notes: [...own, ...leadInLines, ...(capNote ? [capNote] : []), ...conflictNotes, ...diff.notes], lengths: input.lengths ?? lengths, counts: diff.counts,
     ...(conflicts.length > 0 ? { conflicts } : {}),
     ...(input.program ? { programWas: JSON.stringify(programs[0] ?? null) } : {}),
     ...(registers ? { registers } : {}),
