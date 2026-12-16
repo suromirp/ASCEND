@@ -134,6 +134,10 @@ function buildPlan(
 ): PlanChangeProposal {
   const templateById = new Map(templates.map((t) => [t.id, t]));
   const target = buildReconciliationTarget(strategy, source);
+  // Een blok plant alleen zijn eigen weken (I-462): een week die begint op of na de einddatum hoort bij het volgende
+  // blok, ook als er daar al een training staat (een losse week na de wedstrijd, een bergtocht).
+  const end = strategy.plannedEndDate;
+  weekStarts = end ? weekStarts.filter((w) => w < end) : weekStarts;
 
   const { items, alternatives, noFreeDayWeekCount } = reconcileWeeksComposition(
     weekStarts, target, plannedSessions, templateById, availability, protectedSessionIds, goalOverviews, sessionLogs, program, sameDayPairingPreference, asOf,
