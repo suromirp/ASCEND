@@ -339,3 +339,9 @@ export function setPlanLeave(periods: LeavePeriod[] | undefined): void {
 export function isPlanLeaveDay(date: string): boolean {
   return !!blocked?.has(date);
 }
+
+// Een vrije dag die je zelf instelde (soort free_days, niet overstemd door een vakantie of tocht): dicht voor een
+// nieuwe training, ook voor de rustdag van een Rustiger instap (I-463).
+export function isOwnFreeDay(date: string, periods: LeavePeriod[] | undefined): boolean {
+  return leaveDays(periods).get(date)?.kind === 'free';
+}

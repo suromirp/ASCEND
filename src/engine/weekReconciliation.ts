@@ -84,6 +84,8 @@ function pickSwapCandidate(
   const candidates = weekSessions.filter((s) => {
     if (s.status === 'skipped' || protectedSessionIds.has(s.id) || targetTemplateIds.includes(s.templateId)) return false;
     if (asOf && s.scheduledDate < asOf) return false;
+    // Een vrije dag blijft dicht: ook de terugval ruilt er niets naartoe (I-463).
+    if (isPlanLeaveDay(s.scheduledDate)) return false;
     const template = templateById.get(s.templateId);
     if (!template || isTestOrRace(template)) return false;
     if (hasRole(template, 'long')) return false;

@@ -3,6 +3,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { computeStrengthPlacementPlanForCommittedRange } from './strengthScheduling';
 import { setPlanLeave } from './leave';
+import { reentryCatchUp } from './reentry';
 import { repairWeeks, type CheckInput } from './weekValidator';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../models/training';
@@ -35,6 +36,24 @@ describe('krachtblok en een vrije dag', () => {
   });
 });
 
+describe('krachtblok in een volle week met een vrije dag', () => {
+  const row = (id: string, templateId: string, date: string): PlannedSession => ({ id, templateId, scheduledDate: date, weekStartDate: '2026-12-21', status: 'planned', order: 0 });
+  // Een volle week: op elke dag een lange duurloop (die geeft het blok nooit op), behalve de vrije dag zelf met een
+  // rustige loop. Het enige wat het blok nog kan ruilen staat dus op 25 december.
+  const week = ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-26', '2026-12-27'].map((d, i) => row(`r${i}`, 'tpl_long_run', d)).concat([row('vrij', 'tpl_easy_run', '2026-12-25')]);
+  const four = ['tpl_upper_a', 'tpl_lower_a', 'tpl_upper_b', 'tpl_lower_b'];
+  const run = () => computeStrengthPlacementPlanForCommittedRange(strategy(four), week, templates, availability, [], '2026-12-21', [], null, undefined);
+  it('de terugval ruilt niets naar de vrije dag', () => {
+    setPlanLeave([freeDay]);
+    const hit = run().changes.filter((c) => c.toDate === '2026-12-25' || c.fromDate === '2026-12-25' || c.newSessionDraft?.scheduledDate === '2026-12-25');
+    expect(hit).toEqual([]);
+  });
+  it('zonder register ruilt hij er wel naartoe (zo was het lek)', () => {
+    const hit = run().changes.filter((c) => c.toDate === '2026-12-25' || c.newSessionDraft?.scheduledDate === '2026-12-25');
+    expect(hit.length).toBeGreaterThan(0);
+  });
+});
+
 describe('krachtblok en wat je die week al deed', () => {
   const upperOld: SessionTemplate = { ...templates.find((t) => t.id === 'tpl_upper_a')!, id: 'tpl_old_upper_a', name: 'Upper A' };
   const upperNew: SessionTemplate = { ...upperOld, id: 'tpl_new_upper_a', name: 'Upper A (3)' };
@@ -64,5 +83,16 @@ describe('de planningsronde en een vrije dag', () => {
     const r = repairWeeks(input([freeDay]));
     expect(r.repairs.some((x) => x.to === '2026-12-25')).toBe(false);
     expect(r.sessions.filter((s) => s.scheduledDate === '2026-12-25')).toEqual([]);
+  });
+});
+
+describe('Rustiger instap en een vrije dag', () => {
+  const row = (id: string, templateId: string, date: string): PlannedSession => ({ id, templateId, scheduledDate: date, weekStartDate: date < '2026-12-21' ? '2026-12-14' : '2026-12-21', status: 'planned', order: 0 });
+  // Gemist: Bovenlichaam A op 17 december. Dinsdag tot donderdag zijn vol, vrijdag is je vrije dag, zaterdag is leeg.
+  const sessions = [row('gemist', 'tpl_upper_a', '2026-12-17'), row('a', 'tpl_easy_run', '2026-12-21'), row('b', 'tpl_easy_run', '2026-12-22'), row('c', 'tpl_easy_run', '2026-12-23'), row('d', 'tpl_easy_run', '2026-12-24'), row('e', 'tpl_long_run', '2026-12-27')];
+  const catchUp = (leave?: LeavePeriod[]) => reentryCatchUp({ week: { from: '2026-12-21', until: '2026-12-27', factor: 0.8 }, pauseFrom: '2026-12-14', today: '2026-12-21', plannedSessions: sessions, logs: [], templates, leave });
+  it('zet de gemiste training niet op je vrije dag', () => {
+    expect(catchUp([])?.toDate).toBe('2026-12-25');
+    expect(catchUp([freeDay])?.toDate).toBe('2026-12-26');
   });
 });
