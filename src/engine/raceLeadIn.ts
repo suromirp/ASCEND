@@ -15,10 +15,9 @@
 //
 // Puur: geen React, geen IndexedDB.
 
-import type { Advice } from './adviceShared';
 import type { RaceBlock } from './raceBlock';
-import type { PlannedSession, SessionTemplate } from '../models/training';
-import { addDays, formatWeekdayDayMonthNL, mondayOfWeek } from '../utils/dates';
+import type { SessionTemplate } from '../models/training';
+import { mondayOfWeek } from '../utils/dates';
 import { templateSport } from './sports';
 
 // Een golf van vier weken: twee drempel, een heuvels, een licht.
@@ -26,11 +25,6 @@ export const LEAD_IN_WAVE_WEEKS = 4;
 // Pas bij drie loopjes per week of meer (het ontwerp, deel B): met twee loopjes levert de bodem of een derde rustige
 // loop meer op dan stevig werk.
 export const RACE_LEAD_IN_MIN_RUNS = 3;
-// Minstens twee weken tussen vandaag en het blok, anders valt er niets te doen.
-const MIN_DAYS_BEFORE_BLOCK = 14;
-export const RACE_LEAD_IN_RULE = 'RACE-LEAD-IN';
-export const RACE_LEAD_IN_TITLE = 'Aanloop naar je wedstrijd';
-export const raceLeadInOfferId = (goalId: string, raceDate: string): string => `aanloop:${goalId}:${raceDate}`;
 
 export type RaceLeadInMode = 'drempel' | 'plan';
 // Het advies bij een wedstrijd met doeltijd als doel dat stuurt: drempel en heuvels.
@@ -87,57 +81,4 @@ export function leadInKindOn(date: string, blocks: readonly RaceBlock[], leadIn:
 // Een training die een loopje is: niet kracht, niet herstel, wel hardlopen.
 export function isRunTemplate(t: SessionTemplate | undefined): boolean {
   return !!t && t.type !== 'strength' && t.type !== 'recovery' && templateSport(t) === 'running';
-}
-
-export function raceLeadInLines(block: Pick<RaceBlock, 'blockStart'>): string[] {
-  return [
-    `Tot je wedstrijdblok op ${formatWeekdayDayMonthNL(block.blockStart)}: twee weken drempel, een week heuvels, een lichte week.`,
-    'Je rustige en je lange loop blijven. Eén stevige training per week.',
-    'Je doel en je doeltijd blijven zoals ze zijn. De tempo\'s komen uit je testloop.',
-  ];
-}
-
-export const RACE_LEAD_IN_EXPLANATION =
-  'In de weken voor je wedstrijdblok wisselt je stevige training tussen drempel en heuvels. Eerst een voorstel, pas na Akkoord verandert er iets. Wat je al deed en wat je zelf vastzette blijft staan.';
-
-// Het voorstel op Vandaag. `blocks` zijn de wedstrijdblokken van de planning (raceBlocks), `anchor` de dag van het doel
-// dat het plan stuurt: is dat een tocht, dan is de aanloop van de tocht en komt dit niet. `responded`: de ids met een
-// antwoord (Akkoord of Liever niet); dan komt het niet terug.
-export function raceLeadInAdvice(input: {
-  blocks: readonly RaceBlock[];
-  anchor?: string;
-  today: string;
-  mode: RaceLeadInMode;
-  register: RaceLeadIn | undefined;
-  planned: readonly PlannedSession[];
-  templates: readonly SessionTemplate[];
-  responded?: (id: string) => boolean;
-}): Advice[] {
-  if (input.mode === 'plan' || input.anchor) return [];
-  const block = input.blocks
-    .filter((b) => b.priority !== 'verkenning' && b.targetMinutes !== undefined && b.blockStart >= addDays(input.today, MIN_DAYS_BEFORE_BLOCK))
-    .sort((a, b) => a.raceDate.localeCompare(b.raceDate))[0];
-  if (!block) return [];
-  if (input.register && input.register.goalId === block.goalId && input.register.raceDate === block.raceDate) return [];
-  const id = raceLeadInOfferId(block.goalId, block.raceDate);
-  if (input.responded?.(id)) return [];
-  // Drie loopjes of meer in een week van de aanloop, en een plek voor de stevige training.
-  const byId = new Map(input.templates.map((t) => [t.id, t]));
-  const monday = mondayOfWeek(input.today);
-  const runsIn = (week: string) => input.planned.filter((s) => s.status !== 'skipped' && mondayOfWeek(s.scheduledDate) === week && isRunTemplate(byId.get(s.templateId))).length;
-  const next = addDays(monday, 7);
-  const week = next < block.blockStart && runsIn(next) > 0 ? next : monday;
-  if (runsIn(week) < RACE_LEAD_IN_MIN_RUNS) return [];
-  const lines = raceLeadInLines(block);
-  return [{
-    id,
-    trigger: 'plan_update',
-    ruleId: RACE_LEAD_IN_RULE,
-    title: RACE_LEAD_IN_TITLE,
-    brief: lines[0],
-    effect: `${lines[0]} ${lines[1]} ${lines[2]} Met Liever niet blijft je plan zoals het is en krijg je er geen vraag meer over.`,
-    why: 'Wie naar een wedstrijd traint, heeft meer aan stevig werk in de weken ervoor dan aan alleen rustige kilometers. Eén stevige training per week, nooit twee, en de lichte week houdt de benen fris. Omdat dit je planning verandert, gebeurt het alleen na jouw Akkoord.',
-    priority: 2,
-    raceLeadIn: { goalId: block.goalId, raceDate: block.raceDate, from: monday, choice: 'drempel' },
-  }];
 }

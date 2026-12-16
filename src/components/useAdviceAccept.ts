@@ -4,7 +4,7 @@ import { REENTRY_TITLE, REENTRY_WHY, reentryCatchUpItems, reentryFirstDayItems, 
 import { hasIdleWish } from '../engine/wishGoal';
 import { NO_GOAL_WAVES_TITLE, mountainStillPlanned, noGoalWavesLines, wavesConsentPatch } from '../engine/noGoalWaves';
 import { BEGINNER_LADDER_EXPLANATION, BEGINNER_LADDER_TITLE, beginnerLadderLinesOn, ladderConsentPatch } from '../engine/beginnerLadderOffer';
-import { RACE_LEAD_IN_EXPLANATION, RACE_LEAD_IN_TITLE } from '../engine/raceLeadIn';
+import { RACE_LEAD_IN_EXPLANATION, RACE_LEAD_IN_TITLE } from '../engine/raceLeadInOffer';
 import { useHorizonChange } from './useHorizonChange';
 import { todayISO } from '../utils/dates';
 
@@ -16,7 +16,7 @@ export function useAdviceAccept(advice: Advice) {
   const { respondToAdvice, planWeekLoadChange, planHorizonChange, settings, program, plannedSessions, templateById, trainingGoals } = useAppData();
   const mountain = () => ({ mountain: mountainStillPlanned(plannedSessions, templateById, todayISO()), wish: hasIdleWish(trainingGoals, settings) });
   const horizon = useHorizonChange();
-  const leadInNotes = () => (advice.raceLeadIn ? advice.effect.split(' Met Liever niet')[0].split(/(?<=\.) /) : []);
+  const leadInNotes = () => (advice.raceLeadInLines ?? []);
   const weekLoad = advice.restWeekSkip ? { kind: 'rest' as const, week: advice.restWeekSkip } : advice.repeatWeek ? { kind: 'repeat' as const, week: advice.repeatWeek } : undefined;
   const ownProposal = !!weekLoad || !!advice.noGoalWaves || !!advice.reentry || !!advice.beginnerLadder || !!advice.raceLeadIn;
 

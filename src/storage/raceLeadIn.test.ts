@@ -4,11 +4,13 @@ import { wipeAllData, syncProgramHorizon, PlannedSessionsRepo, SessionTemplatesR
 import { applyHorizonPlanNow, computeHorizonPlan, type HorizonChangeInput } from './horizonPlan';
 import { undoPlanChangeNow } from './undoPlanChange';
 import { buildFirstPlan, defaultAnswers, type StartAnswers } from '../engine/firstPlan';
+import { validateWeeks } from '../engine/weekValidator';
 import { raceBlocks } from '../engine/raceBlock';
-import { raceLeadInAdvice, RACE_LEAD_IN_TITLE, RACE_LEAD_IN_EXPLANATION } from '../engine/raceLeadIn';
+import { raceLeadInAdvice, RACE_LEAD_IN_TITLE, RACE_LEAD_IN_EXPLANATION } from '../engine/raceLeadInOffer';
 import { migrateRaceLeadIn } from './migrations';
 import { primePlanningRegisters } from '../state/planningSync';
-import { mondayOfWeek } from '../utils/dates';
+import { isoWeekday, mondayOfWeek } from '../utils/dates';
+import { SessionLogsRepo } from './database';
 import type { RecentPlanChange } from '../models/planChange';
 
 // I-450 stap 3: de aanloop naar het wedstrijdblok. Een nagemaakte 10 km met doeltijd op 13 maart 2027, vandaag
@@ -81,6 +83,16 @@ describe('I-450 stap 3: aanloop naar het wedstrijdblok, met Akkoord', () => {
     expect([...kinds['2026-12-21']].sort()).toEqual(['strides_run', 'tempo_run']);
     expect(kinds['2026-12-28']).toContain('hill_intervals');
     expect(kinds['2027-01-04']).toContain('test_run');
+    // Wat Akkoord echt schrijft is wat het voorstel liet zien: geen rij erbij die niet in het voorstel stond.
+    expect(result.addedIds.length).toBe(plan.proposal.changes.filter((c) => c.action === 'add').length);
+    // Een drempelloop landt nooit binnen 48 uur na zware beenkracht en nooit op je rustdag (weekcontrole).
+    const settings = await SettingsRepo.get();
+    const all = await PlannedSessionsRepo.getAll();
+    const findings = validateWeeks({ sessions: all, logs: await SessionLogsRepo.getAll(), templates: await SessionTemplatesRepo.getAll(), today: TODAY, restDay: settings.restDay ?? 1, raceDays: ['2027-03-13'], leave: settings.leavePeriods });
+    const tempoIds = new Set(all.filter((x) => x.templateId === 'tpl_tempo_run').map((x) => x.id));
+    expect(tempoIds.size).toBeGreaterThan(0);
+    expect(findings.filter((f) => ['LEG-SPACING', 'REST-DAY', 'LEAVE-OFF', 'TEST-REST'].includes(f.rule) && f.sessionIds.some((id) => tempoIds.has(id)))).toEqual([]);
+    for (const x of all.filter((y) => tempoIds.has(y.id) && y.status !== 'skipped')) expect(isoWeekday(x.scheduledDate)).not.toBe(settings.restDay ?? 1);
     // Het doel en de doeltijd blijven zoals ze waren, en het voorstel komt niet terug.
     expect(JSON.stringify(await TrainingGoalsRepo.getAll())).toBe(goalsBefore);
     expect(await offerNow()).toEqual([]);
@@ -99,6 +111,19 @@ describe('I-450 stap 3: aanloop naar het wedstrijdblok, met Akkoord', () => {
     for (let i = 0; i < 2; i++) { await primePlanningRegisters(); await syncProgramHorizon(); }
     expect(await weekKinds()).toEqual(kindsBefore);
     expect(await rows()).toEqual(before);
+  });
+
+  it('vakantie zonder training: de drempelloop landt er nooit op', async () => {
+    await SettingsRepo.set({ leavePeriods: [{ id: 'v1', kind: 'no_training', startDate: '2026-12-21', endDate: '2026-12-24' }] });
+    await firstPlan({ ...defaultAnswers('race'), race: '10k', goalDate: '2027-03-13', daysPerWeek: 5, beginner: false });
+    const [offer] = await offerNow();
+    if (offer) {
+      const plan = await computeHorizonPlan({ title: RACE_LEAD_IN_TITLE, why: 'Test.', explanation: RACE_LEAD_IN_EXPLANATION, trigger: 'availability_changed', settings: { raceLeadIn: offer.raceLeadIn } });
+      await applyHorizonPlanNow(plan, { prime: primePlanningRegisters });
+      for (let i = 0; i < 2; i++) { await primePlanningRegisters(); await syncProgramHorizon(); }
+    }
+    const onLeave = (await PlannedSessionsRepo.getAll()).filter((x) => x.status !== 'skipped' && x.templateId === 'tpl_tempo_run' && x.scheduledDate >= '2026-12-21' && x.scheduledDate <= '2026-12-24');
+    expect(onLeave).toEqual([]);
   });
 
   it('twee loopjes (vier dagen, zoals golden C): geen voorstel', async () => {

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { applyRaceBlocks, raceBlocks } from './raceBlock';
-import { parseRaceLeadIn, setRaceLeadIn, raceLeadInAdvice, raceLeadInOfferId, RACE_LEAD_IN_MIN_RUNS } from './raceLeadIn';
+import { parseRaceLeadIn, setRaceLeadIn, RACE_LEAD_IN_MIN_RUNS } from './raceLeadIn';
+import { raceLeadInAdvice, raceLeadInOfferId } from './raceLeadInOffer';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { TrainingGoal } from '../models/goals';
 import type { PlannedSession } from '../models/training';
@@ -124,9 +125,32 @@ describe('I-450 stap 3: de aanloop naar het wedstrijdblok', () => {
       expect(a.id).toBe(raceLeadInOfferId('race', '2027-03-13'));
       expect(a.raceLeadIn).toEqual(LEAD_IN);
       expect(a.effect).toContain('ma 11 jan');
-      expect(a.effect).toContain('twee weken drempel, een week heuvels, een lichte week');
+      // De tekst volgt wat de ronde echt doet: vanaf woensdag 16 december past er één drempelloop (di 22 dec), één
+      // week heuvels en een lichte week (met de testloop erin), niet 'twee weken drempel'.
+      expect(a.effect).toContain('één drempelloop (di 22 dec), één week heuvels en een lichte week');
+      expect(a.effect).not.toContain('twee weken drempel');
       expect(a.effect).not.toMatch(/[–—]/);
       expect(a.proposal).toBeUndefined();
+    });
+
+    it('een vastgezette training in een drempelweek krijgt één regel: Staat vast, daarom later', () => {
+      const held = weeks(3).map((x) => (x.id === '2026-12-21-1' ? { ...x, lock: { by: 'user' as const, at: '' } } : x));
+      const [a] = offer({ today: '2026-12-14', planned: held });
+      expect(a.effect).toContain('Staat vast, daarom later: je eigen training op di 22 dec.');
+      expect(a.effect).toContain('één drempelloop (ma 15 dec)'.replace('ma 15', 'di 15'));
+      expect(a.raceLeadInLines?.some((l) => l.startsWith('Staat vast'))).toBe(true);
+    });
+
+    it('zonder één drempelloop dat past is er geen voorstel', () => {
+      const allHeld = weeks(3).map((x) => (x.templateId === 'tpl_easy_run' ? { ...x, lock: { by: 'user' as const, at: '' } } : x));
+      expect(offer({ planned: allHeld })).toEqual([]);
+    });
+
+    it('de huidige week heeft te weinig loopjes: de volgende week beslist, en zonder volgende week de huidige', () => {
+      const thin = week('2026-12-14', 2).filter((x) => x.templateId !== 'tpl_hill_intervals');
+      expect(offer({ planned: [...thin, ...week('2026-12-21', 3)] })).toHaveLength(1);
+      expect(offer({ planned: [...thin, ...week('2026-12-21', 3).filter((x) => x.templateId !== 'tpl_hill_intervals')] })).toEqual([]);
+      expect(offer({ planned: thin })).toEqual([]);
     });
 
     it('komt niet bij twee loopjes, zonder doeltijd, met Zoals het plan, na een antwoord of met een Akkoord erop', () => {
