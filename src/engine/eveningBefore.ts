@@ -377,3 +377,11 @@ export function eveningNotice(view: EveningTrainingView | undefined, at: Date | 
     link: '#/',
   };
 }
+
+// Vanaf welke dag een nieuwe plaatsing mag beginnen. Vandaag telt alleen tot de avond begint (de tijd van
+// Avond begint om, advies 20:00): daarna is er niets meer te doen en zou een training op vandaag meteen als
+// gemist staan. Vanaf die tijd begint de plaatsing op morgen. Alleen voor nieuwe plaatsingen; wat al staat
+// blijft staan. `todayIso` is de lokale datum van `now`.
+export function placementStartDate(todayIso: string, now: Date, time: EveningTime): string {
+  return isEveningNow(now, time) ? addDays(todayIso, 1) : todayIso;
+}

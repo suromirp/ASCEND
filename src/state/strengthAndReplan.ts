@@ -36,6 +36,7 @@ import {
   buildStrengthProgramRecommendation,
   type StrengthReviewSignals,
 } from '../engine/strengthProgram';
+import { placementStartDate, resolveEveningBefore } from '../engine/eveningBefore';
 import { computeStrengthPlacementPlan, computeStrengthPlacementPlanForCommittedRange } from '../engine/strengthScheduling';
 import { todayISO, daysBetween, localDateOf } from '../utils/dates';
 import { injuryChangedSince } from '../engine/injuryKind';
@@ -193,7 +194,9 @@ export function useStrengthAndReplan(deps: {
       const allEvidence = [...extractEvidenceFromLogs(logs), ...manualEvidence];
       const overviews = computeActiveGoalOverviews(goals, allEvidence, engineConfig.availability, engineConfig.guardrails, asOf);
 
-      const proposal = computeStrengthPlacementPlanForCommittedRange(strategy, planned, tpls, planningAvailability(engineConfig.availability, (await SettingsRepo.get()).restDay), logs, asOf, overviews, programs[0] ?? null, engineConfig.strategy.sameDayPairingPreference);
+      // asOf voor de overzichten blijft vandaag; de avondgrens geldt alleen voor waar de plaatsing begint.
+      const settings = await SettingsRepo.get();
+      const proposal = computeStrengthPlacementPlanForCommittedRange(strategy, planned, tpls, planningAvailability(engineConfig.availability, settings.restDay), logs, placementStartDate(asOf, new Date(), resolveEveningBefore(settings).time), overviews, programs[0] ?? null, engineConfig.strategy.sameDayPairingPreference);
       if (proposal.changes.length === 0) return false;
 
       const { sessions: updatedSessions, unsupported } = applyPlanChangeItems(proposal.changes, planned);
