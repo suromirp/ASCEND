@@ -25,6 +25,9 @@ export interface Phase {
   // (instelling Golven) en of de laatste week een lichte week is. Zonder dit veld golven van vier
   // met een rustweek, zoals altijd. Afgeleid en bij elke planningsronde opnieuw gezet.
   wave?: { length: number; light: boolean };
+  // Alleen voor weergave, nooit opgeslagen (engine/phaseNames.ts#displayProgram): deze fase hoort met naburige fases van
+  // dezelfde getoonde naam bij één groep. `weeks` is de lengte van de hele groep, `offset` het aantal weken ervoor.
+  group?: { weeks: number; offset: number };
 }
 
 // De lengte van de golf in deze fase.

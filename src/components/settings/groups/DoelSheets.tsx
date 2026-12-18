@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useAppData } from '../../../state/AppDataContext';
+import { mergeSameName } from '../../../engine/phaseNames';
 import { PHASE_BASIS, PHASE_LENGTH_LIMITS, PHASE_OPBOUW, programAnchorDate, type AdjustablePhaseId, type PhaseLengthOverrides } from '../../../engine/programLayout';
 import { formatDayMonthNL } from '../../../utils/dates';
 import { shortGoalName } from '../../../engine/settingsStatus';
@@ -44,10 +45,10 @@ export function ProgramSheet({ onClose, onRestart, extra }: { onClose: () => voi
   const total = program.phases.reduce((n, p) => n + p.weekCount, 0);
   const start = mondayOfWeek(program.startDate);
   const weekNow = Math.floor((new Date(today).getTime() - new Date(start).getTime()) / (7 * 86400000));
-  const rows = program.phases.map((p, i) => {
+  const rows = mergeSameName(program.phases.map((p, i) => {
     const startWeek = program.phases.slice(0, i).reduce((n, q) => n + q.weekCount, 0);
-    return { phase: p, startWeek, from: addDays(start, startWeek * 7) };
-  });
+    return { name: p.name, phase: p, startWeek, from: addDays(start, startWeek * 7), merged: false };
+  }), (a, b) => ({ ...a, phase: { ...a.phase, weekCount: a.phase.weekCount + b.phase.weekCount }, merged: true }));
   const line = goalDate && main
     ? `Week ${weekNow + 1} van ${total}. Teruggerekend vanaf ${shortGoalName(main.name)}, ${formatDayMonthNL(goalDate)}.`
     : `Week ${weekNow + 1} van ${total}. Zonder doel staan de fases vast.`;
@@ -84,7 +85,7 @@ export function ProgramSheet({ onClose, onRestart, extra }: { onClose: () => voi
       )}
       <SettingsList className="mt-2">
         {rows.map((r) => {
-          const adjustable = adjustableId(r.phase.id) ? (r.phase.id as AdjustablePhaseId) : undefined;
+          const adjustable = !r.merged && adjustableId(r.phase.id) ? (r.phase.id as AdjustablePhaseId) : undefined;
           const isNow = weekNow >= r.startWeek && weekNow < r.startWeek + r.phase.weekCount;
           return (
             <div key={r.phase.id} className="st-row field">

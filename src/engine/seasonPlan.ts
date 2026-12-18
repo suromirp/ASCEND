@@ -42,7 +42,7 @@ export interface SeasonPhase {
   current: boolean;
 }
 
-const WAVE_LABEL: Record<number, string> = { 1: 'Wennen', 2: 'Opbouw', 3: 'Zwaarste week', 4: 'Rustweek' };
+const WAVE_LABEL: Record<number, string> = { 1: 'Wennen', 2: 'Opbouwweek', 3: 'Zwaarste week', 4: 'Rustweek' };
 const SATURDAY = ['tpl_hill_intervals', 'tpl_hills_descent', 'tpl_intervals', 'tpl_hike_day_one'];
 const QUALITY = ['tpl_tempo_run', 'tpl_intervals', 'tpl_hills_descent'];
 

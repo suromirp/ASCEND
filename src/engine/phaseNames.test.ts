@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { displayProgram, phaseNameFor, racePhaseNaming } from './phaseNames';
+import { displayProgram, mergeSameName, phaseNameFor, racePhaseNaming, shownPhaseWeeks } from './phaseNames';
 import { layoutPhasesWithoutGoal } from './programLayout';
 import { buildDefaultProgramData } from '../data/defaultProgram';
 import type { GoalMilestone, TrainingGoal } from '../models/goals';
@@ -28,6 +28,15 @@ describe('fasenamen bij een wedstrijd zonder berg', () => {
     const shown = displayProgram(program(), naming);
     // 30 nov + 4 weken = 28 dec (Aanloop), 25 jan en 22 feb (blok)
     expect(names(shown)).toEqual(['BASIS', 'AANLOOP', 'WEDSTRIJDBLOK', 'WEDSTRIJDBLOK']);
+  });
+
+  it('naburige fases met dezelfde naam tellen als één groep van acht weken', () => {
+    const shown = displayProgram(program(), racePhaseNaming([race], [], undefined, TODAY))!;
+    expect(shown.phases.map((p) => p.group)).toEqual([undefined, undefined, { weeks: 8, offset: 0 }, { weeks: 8, offset: 4 }]);
+    expect(shownPhaseWeeks({ phase: shown.phases[3], weekInPhase: 2 })).toEqual({ week: 6, of: 8 });
+    expect(shownPhaseWeeks({ phase: shown.phases[1], weekInPhase: 2 })).toEqual({ week: 2, of: 4 });
+    const rows = mergeSameName(shown.phases.map((p) => ({ name: p.name, n: p.weekCount })), (a, b) => ({ ...a, n: a.n + b.n }));
+    expect(rows.map((r) => `${r.name}:${r.n}`)).toEqual(['BASIS:4', 'AANLOOP:4', 'WEDSTRIJDBLOK:8']);
   });
 
   it('de indeling en de planning blijven gelijk: alleen naam en uitleg', () => {

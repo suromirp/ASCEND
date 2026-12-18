@@ -59,6 +59,8 @@ export function phaseNameFor(phase: Pick<Phase, 'id' | 'name' | 'description'>, 
 }
 
 // Het programma zoals de app het toont: alleen namen en uitleg van de fasen anders. Geen kopie voor opslag.
+// Naburige fases met dezelfde getoonde naam vormen één groep (`Phase.group`): het wedstrijdblok is acht weken, de
+// fases zijn er vier. De fases zelf (id, lengte, volgorde) blijven, zodat niets wat op fase leest verschuift.
 export function displayProgram(program: Program | null, naming: RacePhaseNaming | null): Program | null {
   if (!program || !naming) return program;
   let monday = mondayOfWeek(program.startDate);
@@ -70,7 +72,36 @@ export function displayProgram(program: Program | null, naming: RacePhaseNaming 
     changed = true;
     return { ...p, ...shown };
   });
-  return changed ? { ...program, phases } : program;
+  if (!changed) return program;
+  let i = 0;
+  while (i < phases.length) {
+    let j = i;
+    while (j + 1 < phases.length && phases[j + 1].name === phases[i].name) j++;
+    if (j > i) {
+      const weeks = phases.slice(i, j + 1).reduce((n, q) => n + q.weekCount, 0);
+      let offset = 0;
+      for (let k = i; k <= j; k++) { phases[k] = { ...phases[k], group: { weeks, offset } }; offset += phases[k].weekCount; }
+    }
+    i = j + 1;
+  }
+  return { ...program, phases };
+}
+
+// De lengte van de getoonde fase en de week daarin: bij een groep van fases de hele groep.
+export function shownPhaseWeeks(position: { phase: Pick<Phase, 'weekCount' | 'group'>; weekInPhase: number }): { week: number; of: number } {
+  const g = position.phase.group;
+  return g ? { week: position.weekInPhase + g.offset, of: g.weeks } : { week: position.weekInPhase, of: position.phase.weekCount };
+}
+
+// Naburige regels met dezelfde naam samen (jaaroverzicht, Programma): `merge` telt ze op, de eerste houdt zijn id.
+export function mergeSameName<T extends { name: string }>(items: readonly T[], merge: (a: T, b: T) => T): T[] {
+  const out: T[] = [];
+  for (const it of items) {
+    const last = out[out.length - 1];
+    if (last && last.name === it.name) out[out.length - 1] = merge(last, it);
+    else out.push(it);
+  }
+  return out;
 }
 
 // Is dit een fase met een naam uit deze lijst (en dus niet de tochtnaam van haar id)?

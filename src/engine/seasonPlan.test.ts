@@ -16,7 +16,7 @@ describe('buildSeasonPlan', () => {
     const plan = buildSeasonPlan(program, planned, [], templates, '2026-10-14');
     expect(plan.map((p) => p.name)).toEqual(['BASISFASE', 'OPBOUW', 'BERGCAPACITEIT', 'EXPEDITIEKLAAR', 'NAAR DE START']);
     expect(plan[0]).toMatchObject({ from: '2026-09-28', until: '2026-10-25', current: true });
-    expect(plan[1].weeks.map((w) => w.waveLabel).slice(0, 4)).toEqual(['Wennen', 'Opbouw', 'Zwaarste week', 'Rustweek']);
+    expect(plan[1].weeks.map((w) => w.waveLabel).slice(0, 4)).toEqual(['Wennen', 'Opbouwweek', 'Zwaarste week', 'Rustweek']);
     expect(plan[0].weeks[2]).toMatchObject({ number: 3, current: true });
     expect(plan[0].weeks[0].past).toBe(true);
   });

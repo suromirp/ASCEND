@@ -4,6 +4,7 @@ import { leftOutOfCount } from '../engine/weekLogs';
 import { raceDatesOf } from '../engine/raceWindow';
 import { buildSeasonPlan, type SeasonPhase, type SeasonWeek } from '../engine/seasonPlan';
 import { programAnchorDate } from '../engine/programLayout';
+import { mergeSameName } from '../engine/phaseNames';
 import { PHASE_COLOR } from '../data/phaseColors';
 import { formatDateNL, formatHoursMinutesNL, todayISO } from '../utils/dates';
 import { widenSpans } from '../utils/widenSpans';
@@ -26,7 +27,7 @@ export function SeasonOverview({ onSelectWeek }: { onSelectWeek: (weekStart: str
   const { program, plannedSessions, sessionLogs, templates, trainingGoals, goalMilestones, planChangeLog, settings, openDraftId } = useAppData();
   const today = todayISO();
   const phases = useMemo(
-    () => (program ? buildSeasonPlan(program, plannedSessions, sessionLogs, templates, today, leftOutOfCount(plannedSessions, planChangeLog, settings.illnessEpisodes, today, program.startDate, { periods: settings.leavePeriods, templates, loggedIds: new Set(sessionLogs.map((l) => l.plannedSessionId)), races: raceDatesOf(plannedSessions, templates), openDraft: openDraftId })) : []),
+    () => (program ? mergeSameName(buildSeasonPlan(program, plannedSessions, sessionLogs, templates, today, leftOutOfCount(plannedSessions, planChangeLog, settings.illnessEpisodes, today, program.startDate, { periods: settings.leavePeriods, templates, loggedIds: new Set(sessionLogs.map((l) => l.plannedSessionId)), races: raceDatesOf(plannedSessions, templates), openDraft: openDraftId })), (a, b) => ({ ...a, until: b.until, weeks: [...a.weeks, ...b.weeks], changes: [...new Set([...a.changes, ...b.changes])], current: a.current || b.current })) : []),
     [program, plannedSessions, sessionLogs, templates, today, planChangeLog, settings.illnessEpisodes, settings.leavePeriods, openDraftId],
   );
   const [open, setOpen] = useState<string | undefined>(() => phases.find((p) => p.current)?.id);
