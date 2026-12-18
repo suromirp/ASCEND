@@ -1,4 +1,4 @@
-// ASCEND — hoe de fasen van het programma heten voor een plan met een wedstrijd en zonder berg.
+// ASCEND: hoe de fasen van het programma heten voor een plan met een wedstrijd en zonder berg.
 //
 // De vaste blokken van layoutPhasesWithoutGoal heten Basisfase, Opbouw, Bergcapaciteit, Expeditieklaar en
 // Onderhoud: namen van een tochtprogramma. Voor een plan zonder tochtdoel en zonder ladder (bijvoorbeeld één

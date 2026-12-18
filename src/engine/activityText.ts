@@ -170,6 +170,9 @@ const PHASE_WORD: Record<string, string> = {
   [PHASE_GOLF]: 'de golf',
 };
 
+// Dezelfde vaste woorden voor de fasenamen van een wedstrijd zonder berg (engine/phaseNames.ts).
+const RACE_PHASE_WORD: Record<string, string> = { BASIS: 'de basis', AANLOOP: 'de aanloop', WEDSTRIJDBLOK: 'het wedstrijdblok', AFBOUW: 'de afbouw' };
+
 // De regel waarom: waar deze training in je planning staat en waar je heen werkt.
 // Alleen bij een training uit je planning; een losse activiteit heeft geen regel.
 function lineOf(input: ActivityTextInput): string | undefined {
@@ -181,7 +184,7 @@ function lineOf(input: ActivityTextInput): string | undefined {
   const toward = goalName ? `, richting ${goalName}` : '';
   if (phase.id === PHASE_ONDERHOUD) return `Onderhoud${toward}`;
   if (phase.id === PHASE_TAPER) return `Week ${position.weekInPhase} naar de start${toward}`;
-  const word = (isRacePhase(phase) ? undefined : PHASE_WORD[phase.id]) ?? phase.name.toLowerCase();
+  const word = (isRacePhase(phase) ? RACE_PHASE_WORD[phase.name] : PHASE_WORD[phase.id]) ?? phase.name.toLowerCase();
   // In een golf telt de week binnen de golf, niet binnen de hele fase.
   const week = phase.id === PHASE_GOLF ? ((position.weekInPhase - 1) % phaseWaveLength(phase)) + 1 : position.weekInPhase;
   // De beginnersstart is vier makkelijke weken: daar heet geen week rustweek.

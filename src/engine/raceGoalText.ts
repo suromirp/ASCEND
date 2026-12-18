@@ -1,4 +1,4 @@
-// ASCEND — de uitleg bij een nieuwe wedstrijd zonder ladder (I-465). Een wedstrijd zonder ladder bepaalt niet de
+// ASCEND: de uitleg bij een nieuwe wedstrijd zonder ladder (I-465). Een wedstrijd zonder ladder bepaalt niet de
 // fasen van het plan en niet de dag waarop het eindigt; hij geeft een wedstrijdblok van acht weken, tests en een
 // afbouw. Deze tekst zegt dat, met de datum uit raceBlocks. Puur: geen React, geen IndexedDB.
 
@@ -26,8 +26,8 @@ export function goalCreatedExplanation(
   const thisWeek = mondayOfWeek(today);
   const tests = TEST_WEEKS_BEFORE_RACE.filter((n) => addDays(block.raceWeek, -7 * n) >= thisWeek).sort((a, b) => b - a);
   const parts = [
-    `Je plan loopt door; deze wedstrijd bepaalt de fasen niet.`,
-    `Het wedstrijdblok van acht weken begint op ${formatWeekdayDayMonthNL(block.blockStart)}.`,
+    `Je plan loopt door en de indeling van je plan blijft gelijk.`,
+    `Het wedstrijdblok van acht weken ${block.blockStart < today ? 'loopt sinds' : 'begint op'} ${formatWeekdayDayMonthNL(block.blockStart)}.`,
   ];
   if (tests.length > 0) parts.push(`Testlopen staan ${list(tests)} weken voor je wedstrijdweek.`);
   if (daysBetween(today, block.blockStart) >= 14) parts.push('Voor de weken tot dat blok kan Vandaag een voorstel Aanloop naar je wedstrijd tonen; dat is aan jou.');

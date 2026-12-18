@@ -10,7 +10,7 @@ const race = {
 describe('uitleg bij een nieuwe wedstrijd', () => {
   it('zegt de waarheid voor een wedstrijd zonder ladder', () => {
     const text = goalCreatedExplanation(race, [], [], '2026-12-16');
-    expect(text).toContain('Je plan loopt door');
+    expect(text).toContain('Je plan loopt door en de indeling van je plan blijft gelijk');
     expect(text).toContain('wedstrijdblok van acht weken begint op');
     expect(text).toContain('18 jan');
     expect(text).toContain('Testlopen staan 9 en 4 weken');
@@ -22,6 +22,13 @@ describe('uitleg bij een nieuwe wedstrijd', () => {
   it('een doel met ladder en een ander soort doel houden de vaste tekst', () => {
     expect(goalCreatedExplanation(race, [], [{ goalId: 'race' }] as unknown as GoalMilestone[], '2026-12-16')).toBe(GENERIC_GOAL_EXPLANATION);
     expect(goalCreatedExplanation({ ...race, requirements: [] }, [], [], '2026-12-16')).toBe(GENERIC_GOAL_EXPLANATION);
+  });
+
+  it('zegt loopt sinds als het blok al begonnen is', () => {
+    expect(goalCreatedExplanation(race, [], [], '2026-12-16')).toContain('weken begint op');
+    const late = goalCreatedExplanation({ ...race, targetDate: '2027-01-30' }, [], [], '2026-12-16');
+    expect(late).toContain('loopt sinds');
+    expect(late).not.toContain('begint op');
   });
 
   it('belooft geen aanloop als het blok al bijna begint', () => {
