@@ -6578,6 +6578,15 @@
    ],
    "kern": "Andere soort (I-451 stap 1): een open looptraining zelf van soort veranderen in Week, direct na Ruilen; meteen met Ongedaan maken, bij een botsing eerst Liever niet. Jouw slot en kindFrom voor Terug naar het plan; een stevige eigen keuze is de stevige training van de week. Planning, geen historie: geen uitzondering op append-only.",
    "stand": "geldt"
+  },
+  "docs/beslissingen/2026-12-18-fasenamen-zonder-berg.md": {
+   "onderwerpen": [
+    "planning",
+    "week",
+    "doelen"
+   ],
+   "kern": "Een plan met een wedstrijd, zonder tochtdoel en zonder ladder toont zijn fasen als Basis, Aanloop, Wedstrijdblok, Afbouw en Onderhoud in plaats van de namen van een tochtprogramma (I-452); alleen weergave, indeling en planning blijven gelijk. De uitleg bij een nieuwe wedstrijd zonder ladder zegt de waarheid over het blok (I-465). Aangenomen door de coördinator na ja van de eigenaar, terug te draaien.",
+   "stand": "geldt"
   }
  }
 }

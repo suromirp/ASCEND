@@ -20,6 +20,7 @@ import { plannedByIdOf } from './logDay';
 import type { HeartRateSettings } from './heartRateZones';
 import type { IntensityCounting } from './intensitySettings';
 import { buildWeekReview, type WeekReview } from './weekReview';
+import { isRacePhase } from './phaseNames';
 
 export type CourseStatus = 'early' | 'on' | 'nearly' | 'behind';
 
@@ -127,7 +128,7 @@ export function assessOnCourse(inputs: CourseInputs): CourseAssessment {
   const byId = new Map(templates.map((t) => [t.id, t]));
   const weeksLeft = Math.max(0, Math.ceil(daysBetween(today, goalDate) / 7));
   const phase = program ? resolveProgramWeek(program, today)?.phase : undefined;
-  const focus = phase ? PHASE_FOCUS[phase.id] : undefined;
+  const focus = phase ? (isRacePhase(phase) ? `${phase.name.charAt(0)}${phase.name.slice(1).toLowerCase()}: ${phase.description ?? ''}`.trim() : PHASE_FOCUS[phase.id]) : undefined;
 
   const adherence = recentAdherence(inputs);
   const { reviews, keyDone, keyPlanned } = adherence;

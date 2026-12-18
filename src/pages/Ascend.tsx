@@ -48,6 +48,7 @@ import { wishLine } from '../components/ascend/goalText';
 import type { SkillGoal } from '../models/skillGoals';
 import { makeId } from '../utils/id';
 import { todayISO } from '../utils/dates';
+import { goalCreatedExplanation } from '../engine/raceGoalText';
 
 // Ascend is de plek van je doelen (docs/beslissingen/2026-10-26-ascend-tab-als-doelen.md): op de
 // lucht je seizoen met een vlag per doel, daaronder de doelen in de volgorde die jij kiest, het
@@ -422,7 +423,7 @@ export function AscendPage() {
               () => planHorizonChange({
                 title: `${draft.name || 'Je doel'}: zo verandert je planning`,
                 why: 'Volgt je nieuwe doel.',
-                explanation: `${wishLine(draft, settings) ? `${WISH_ADD_LINE} ` : ''}Een doel bepaalt de fasen van je planning en de dag waarop het eindigt. Eerst een voorstel, pas na Akkoord verandert er iets. Wat je al deed en zelf vastzette, blijft staan.`,
+                explanation: `${wishLine(draft, settings) ? `${WISH_ADD_LINE} ` : ''}${goalCreatedExplanation(draft, trainingGoals, goalMilestones, today)}`,
                 trigger: 'goal_created',
                 goals: [draft],
               }),

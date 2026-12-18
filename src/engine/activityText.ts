@@ -25,6 +25,7 @@ import { logSport, SPORT_LABEL } from './sports';
 import { mainGoal } from './mainGoal';
 import { kgLabel } from '../utils/kg';
 import { hardLogOnEasy, type FitContext } from './activityFit';
+import { isRacePhase } from './phaseNames';
 
 export interface ActivityTextInput {
   log: SessionLog;
@@ -180,7 +181,7 @@ function lineOf(input: ActivityTextInput): string | undefined {
   const toward = goalName ? `, richting ${goalName}` : '';
   if (phase.id === PHASE_ONDERHOUD) return `Onderhoud${toward}`;
   if (phase.id === PHASE_TAPER) return `Week ${position.weekInPhase} naar de start${toward}`;
-  const word = PHASE_WORD[phase.id] ?? phase.name.toLowerCase();
+  const word = (isRacePhase(phase) ? undefined : PHASE_WORD[phase.id]) ?? phase.name.toLowerCase();
   // In een golf telt de week binnen de golf, niet binnen de hele fase.
   const week = phase.id === PHASE_GOLF ? ((position.weekInPhase - 1) % phaseWaveLength(phase)) + 1 : position.weekInPhase;
   // De beginnersstart is vier makkelijke weken: daar heet geen week rustweek.

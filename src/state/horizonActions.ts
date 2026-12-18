@@ -11,6 +11,7 @@ import {
   PlannedSessionsRepo,
   SessionLogsRepo,
   TrainingGoalsRepo,
+  GoalMilestonesRepo,
   CapabilityEvidenceRepo,
   PlanChangeProposalsRepo,
   GoalEngineConfigRepo,
@@ -26,7 +27,8 @@ import { syncWatchWorkoutsAfterPlanChange } from '../storage/watchWorkouts';
 import { snapshotWritten } from '../storage/undoPlanChange';
 import { computeInputStateHash, applyGoalActivationPlan } from '../engine/goalActivation';
 import type { GoalActivationPlan, RecentPlanChange } from '../models/planChange';
-import { formatDateNL } from '../utils/dates';
+import { formatDateNL, todayISO } from '../utils/dates';
+import { goalCreatedExplanation } from '../engine/raceGoalText';
 import { isMarathonGoal } from '../engine/mainGoal';
 import type { GoalActivationResult, GoalCloseChange, MarathonGoalPatch } from './appDataTypes';
 import { bootSettled } from './boot';
@@ -310,7 +312,7 @@ export function useHorizonActions(deps: {
         const proposal = await planHorizonChangeImpl({
           title: `${plan.goalDraft.name || 'Je doel'}: zo verandert je planning`,
           why: 'Volgt je doel.',
-          explanation: 'Een doel bepaalt de fasen van je planning en de dag waarop het eindigt. Eerst een voorstel, pas na Akkoord verandert er iets. Wat je al deed en zelf vastzette, blijft staan.',
+          explanation: goalCreatedExplanation(plan.goalDraft, await TrainingGoalsRepo.getAll(), await GoalMilestonesRepo.getAll(), todayISO()),
           trigger: plan.goalDraft.createdAt === plan.goalDraft.updatedAt ? 'goal_created' : 'goal_changed',
           goals: [plan.goalDraft],
         }).catch(() => null);

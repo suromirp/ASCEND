@@ -55,6 +55,7 @@ import type { PlanChangeProposal, RecentPlanChange } from '../models/planChange'
 import { computeActiveGoalOverviews } from '../engine/goalOverview';
 import { activeStrengthStrategy } from '../engine/strengthProgram';
 import { mondayOfWeek, todayISO } from '../utils/dates';
+import { displayProgram, racePhaseNaming } from '../engine/phaseNames';
 import { withProgramExercises } from '../engine/macrofactorProgram';
 import { withCountingSports } from '../engine/sportTemplate';
 import { PLAN_CHECK_WHY, joinPlanCheck, joinsNotice, planCheckRecord } from '../engine/repairAudit';
@@ -322,6 +323,12 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     if (rows.length === 0) return;
     setSettings(await appendSportRestOffers(rows, todayISO()));
   }, [setSettings]);
+  // Het programma zoals de schermen het tonen: bij een wedstrijd zonder berg andere fasenamen (engine/phaseNames.ts).
+  // Alleen voor weergave; opslag en planner lezen het programma zelf.
+  const shownProgram = useMemo(
+    () => displayProgram(program, racePhaseNaming(trainingGoals, goalMilestones, settings, todayISO())),
+    [program, trainingGoals, goalMilestones, settings],
+  );
   const value: AppData = {
     loading,
     bootError,
@@ -331,7 +338,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     reportStorageError,
     dismissStorageNotice: () => setStorageNotice(null),
     withdrawStorageNotice: (err: unknown) => { const text = describeWriteError(err); setStorageNotice((cur) => (cur === text ? null : cur)); },
-    program,
+    program: shownProgram,
     templates,
     plannedSessions,
     sessionLogs,

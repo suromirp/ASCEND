@@ -77,7 +77,7 @@ export const TEST_TEMPLATE_ID = 'tpl_test_run';
 // and halfway, four weeks before the race.
 // Plus a first test 20 weeks out, at the start of Opbouw in your plan, so ASCEND knows your pace (and
 // what to train) long before the block.
-const TEST_WEEKS_BEFORE_RACE = [20, RACE_BLOCK_WEEKS + 1, 4];
+export const TEST_WEEKS_BEFORE_RACE = [20, RACE_BLOCK_WEEKS + 1, 4];
 const INTERVALS_TEMPLATE_ID = 'tpl_intervals';
 const HILLS_TEMPLATE_ID = 'tpl_hill_intervals';
 const HILLS_DESCENT_TEMPLATE_ID = 'tpl_hills_descent';
