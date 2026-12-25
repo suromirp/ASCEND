@@ -12,6 +12,8 @@ import android.content.pm.ServiceInfo;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.os.BatteryManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -22,10 +24,14 @@ import android.os.SystemClock;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 
+import java.io.File;
+import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 // Follows your place during a guided run and plays the cues, also with the screen off or the app swiped away. The place
-// stays in memory and is gone when it stops: nothing is stored and nothing is sent.
+// stays in memory and is gone when it stops, and nothing is sent. Only in the test mode, which you turn on yourself, it is
+// also written to a file on the phone (RunLog).
 public class RouteCueService extends Service implements LocationListener {
     /** What the web app gives for one run. */
     static final class Guide {
@@ -41,6 +47,14 @@ public class RouteCueService extends Service implements LocationListener {
         String distance;
         /** Called once on the main thread: whether the run really started. */
         Started started;
+        /** The test mode: what stands on top of the log, as JSON. Null keeps nothing. */
+        String log;
+        /** Under the notification while the log is written. */
+        String logging;
+        double[] lat;
+        double[] lon;
+        List<RouteFollower.Cue> cues;
+        double leadSec;
     }
 
     interface Started { void onStarted(boolean good); }
@@ -58,6 +72,8 @@ public class RouteCueService extends Service implements LocationListener {
         double lon;
         double accuracyM;
         double bearing = Double.NaN;
+        /** Null without the test mode, otherwise "on" or "failed". */
+        String log;
     }
 
     interface Listener { void onState(State state); }
@@ -75,6 +91,9 @@ public class RouteCueService extends Service implements LocationListener {
     private static Guide pending;
     private static volatile State state;
     private static volatile Listener listener;
+    /** The log that is being written now, or null. */
+    private static volatile String openLog;
+    private static volatile String stopWhy = "system";
 
     private HandlerThread thread;
     private Handler handler;
@@ -82,6 +101,7 @@ public class RouteCueService extends Service implements LocationListener {
     private PowerManager.WakeLock wake;
     private Guide guide;
     private CuePlayer player;
+    private RunLog log;
     private long startedMs;
     private String shown = "";
     private final Runnable tick = this::tick;
@@ -102,6 +122,7 @@ public class RouteCueService extends Service implements LocationListener {
 
     static void stop(Context context) {
         state = null;
+        stopWhy = "app";
         context.stopService(new Intent(context, RouteCueService.class));
     }
 
@@ -112,6 +133,9 @@ public class RouteCueService extends Service implements LocationListener {
         State now = state;
         return now != null && !now.phase.equals("done") && !now.phase.equals("stopped");
     }
+
+    /** Its name, so that nobody shares or deletes it halfway. */
+    static String openLog() { return openLog; }
 
     static void listen(Listener next) { listener = next; }
 
@@ -126,6 +150,7 @@ public class RouteCueService extends Service implements LocationListener {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && STOP.equals(intent.getAction())) {
+            stopWhy = "notification";
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -154,6 +179,7 @@ public class RouteCueService extends Service implements LocationListener {
     private synchronized void begin(Guide next) {
         guide = next;
         state = new State();
+        stopWhy = "system";
         NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         NotificationChannel channel = new NotificationChannel(CHANNEL, guide.channel, NotificationManager.IMPORTANCE_LOW);
         channel.setShowBadge(false);
@@ -165,6 +191,7 @@ public class RouteCueService extends Service implements LocationListener {
         handler = new Handler(thread.getLooper());
         player = new CuePlayer(this, handler, guide.sounds, guide.vibrate, guide.language);
         startedMs = SystemClock.elapsedRealtime();
+        startLog(next);
         PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
         wake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ascend:route-cues");
         wake.acquire(MAX_RUN_MS);
@@ -173,17 +200,49 @@ public class RouteCueService extends Service implements LocationListener {
         handler.postDelayed(tick, TICK_MS);
     }
 
+    private void startLog(Guide next) {
+        if (next.log == null) return;
+        try {
+            long now = System.currentTimeMillis();
+            File folder = new File(getFilesDir(), RunLog.FOLDER);
+            RunLog.kept(folder, now);
+            RunLog fresh = RunLog.open(folder, now);
+            fresh.head(now, Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE, battery(), next.log);
+            fresh.route(next.lat, next.lon, next.cues, next.leadSec);
+            openLog = fresh.name;
+            log = fresh;
+            player.tell((key, how, said) -> fresh.heard(SystemClock.elapsedRealtime() - startedMs, key, how, said));
+        } catch (IOException | RuntimeException e) {
+            // Without a log the run goes on; the screen says that nothing is kept.
+            log = null;
+        }
+        state.log = logState(next);
+    }
+
+    private String logState(Guide now) { return now.log == null ? null : log != null && log.isGood() ? "on" : "failed"; }
+
+    private int battery() {
+        BatteryManager power = (BatteryManager) getSystemService(BATTERY_SERVICE);
+        return power == null ? -1 : power.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+    }
+
     // Places and ticks come on the thread of the run, start and stop on the main thread: one at a time.
     @Override
     public synchronized void onLocationChanged(Location place) {
         Guide now = guide;
         if (now == null || closing || now.follower.isDone()) return;
+        long ms = SystemClock.elapsedRealtime();
         String sound = now.follower.fix(place.getLatitude(), place.getLongitude(),
             place.hasAccuracy() ? place.getAccuracy() : Double.NaN,
             place.hasSpeed() ? place.getSpeed() : Double.NaN,
             place.hasBearing() ? place.getBearing() : Double.NaN,
-            SystemClock.elapsedRealtime());
+            ms);
         after(now, sound, place);
+        if (log != null) log.place(ms - startedMs, place.getLatitude(), place.getLongitude(),
+            place.hasAccuracy() ? place.getAccuracy() : Float.NaN,
+            place.hasSpeed() ? place.getSpeed() : Float.NaN,
+            place.hasBearing() ? place.getBearing() : Float.NaN,
+            state.phase, now.follower.alongM(), sound);
     }
 
     private synchronized void tick() {
@@ -193,9 +252,11 @@ public class RouteCueService extends Service implements LocationListener {
         if (ms - startedMs > MAX_RUN_MS || now.follower.awayMs(ms) > MAX_AWAY_MS || now.follower.stillMs(ms) > MAX_STILL_MS) {
             // Silence means straight on, so it does not stop without a sound.
             closing = true;
-            player.play(RouteFollower.STOP);
+            player.play(RouteFollower.STOP, 0);
+            if (log != null) log.event(ms - startedMs, "stopped by itself");
             State stopped = new State();
             stopped.phase = "stopped";
+            stopped.log = logState(now);
             stopped.alongM = now.follower.alongM();
             state = stopped;
             Listener to = listener;
@@ -204,15 +265,18 @@ public class RouteCueService extends Service implements LocationListener {
             handler.postDelayed(() -> stopSelf(id), END_SOUND_MS);
             return;
         }
-        after(now, now.follower.tick(ms), null);
+        String sound = now.follower.tick(ms);
+        after(now, sound, null);
+        if (log != null) log.tick(ms - startedMs, state.phase, now.follower.alongM(), sound);
         handler.postDelayed(tick, TICK_MS);
     }
 
     private void after(Guide now, String sound, Location place) {
-        if (sound != null) player.play(sound);
+        RouteFollower follower = now.follower;
+        if (sound != null) player.play(sound, place == null ? 0 : SpokenMetres.of(follower.toTurnM(), place.hasSpeed() ? place.getSpeed() : 0, place.hasAccuracy() ? place.getAccuracy() : Double.NaN));
         State last = state;
         State next = new State();
-        RouteFollower follower = now.follower;
+        next.log = logState(now);
         next.phase = follower.isDone() ? "done" : follower.isLost() ? "lost" : follower.isOff() ? "off" : follower.isMatched() ? "on" : "waiting";
         next.found = follower.isMatched() && !(follower.isLost() && follower.isOff());
         next.alongM = follower.alongM();
@@ -270,6 +334,7 @@ public class RouteCueService extends Service implements LocationListener {
         return new NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_ascend)
             .setContentTitle(text)
+            .setSubText(log != null && log.isGood() ? guide.logging : null)
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -283,9 +348,13 @@ public class RouteCueService extends Service implements LocationListener {
     }
 
     // Before Android 11 these have no body of their own, and a call without one stops the app.
-    @Override public void onProviderEnabled(String provider) { }
-    @Override public void onProviderDisabled(String provider) { }
+    @Override public synchronized void onProviderEnabled(String provider) { gps("gps on"); }
+    @Override public synchronized void onProviderDisabled(String provider) { gps("gps off"); }
     @Override public void onStatusChanged(String provider, int status, Bundle extras) { }
+
+    private void gps(String what) {
+        if (log != null) log.event(SystemClock.elapsedRealtime() - startedMs, what);
+    }
 
     @Override
     public void onDestroy() {
@@ -300,6 +369,13 @@ public class RouteCueService extends Service implements LocationListener {
     }
 
     private synchronized void end() {
+        if (log != null) {
+            State last = state;
+            boolean itself = last != null && (last.phase.equals("done") || last.phase.equals("stopped"));
+            log.close(SystemClock.elapsedRealtime() - startedMs, itself ? last.phase : stopWhy, battery());
+            log = null;
+            openLog = null;
+        }
         guide = null;
         shown = "";
         if (places != null) places.removeUpdates(this);

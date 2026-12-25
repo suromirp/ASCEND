@@ -23,15 +23,23 @@ final class CuePlayer {
     static final class Sound {
         final WavSound wav;
         final String say;
+        /** The same with "{m}" for the metres to the turn; null when the web app gives none. */
+        final String sayAt;
         /** -1 is left, 1 is right. */
         final float pan;
 
-        Sound(WavSound wav, String say, float pan) {
+        Sound(WavSound wav, String say, String sayAt, float pan) {
             this.wav = wav;
             this.say = say;
+            this.sayAt = sayAt;
             this.pan = Math.max(-1, Math.min(1, pan));
         }
+
+        String words(int metres) { return sayAt == null || metres <= 0 ? say : sayAt.replace("{m}", String.valueOf(metres)); }
     }
+
+    /** For the log of the test mode: `how` is voice, tone, buzz, refused or failed. */
+    interface Heard { void heard(String key, String how, String said); }
 
     private static final long[] LEFT = {0, 550};
     private static final long[] RIGHT = {0, 160, 160, 160};
@@ -39,6 +47,8 @@ final class CuePlayer {
     private static final long[] SHORT = {0, 100};
     // A voice that never answers may not keep your music soft.
     private static final long SPEAK_LIMIT_MS = 4000;
+    // Once it speaks it may finish: with the metres it is a longer sentence.
+    private static final long FINISH_LIMIT_MS = 8000;
 
     private final Context context;
     private final Handler handler;
@@ -51,6 +61,10 @@ final class CuePlayer {
     private final Runnable silentVoice = this::silentVoice;
     private TextToSpeech voice;
     private boolean voiceReady;
+    private boolean voiceKnown;
+    private Heard to = (key, how, said) -> { };
+    private String playing = "";
+    private String saying;
     private AudioTrack track;
     private Sound speaking;
     private int turn;
@@ -79,45 +93,67 @@ final class CuePlayer {
 
     private void startVoice(String language) {
         voice = new TextToSpeech(context, status -> handler.post(() -> {
-            if (released || status != TextToSpeech.SUCCESS || voice == null) return;
+            if (released || voice == null) return;
+            voiceKnown = true;
+            if (status != TextToSpeech.SUCCESS) return;
             int known = voice.setLanguage(Locale.forLanguageTag(language));
             voiceReady = known >= TextToSpeech.LANG_AVAILABLE;
             voice.setAudioAttributes(attributes);
         }));
         voice.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-            @Override public void onStart(String id) { }
+            @Override public void onStart(String id) { handler.post(() -> speaks(id)); }
             @Override public void onDone(String id) { handler.post(() -> spoken(id, true)); }
             @Override public void onError(String id) { handler.post(() -> spoken(id, false)); }
             @Override public void onError(String id, int code) { handler.post(() -> spoken(id, false)); }
         });
     }
 
-    void play(String key) {
+    void tell(Heard heard) { to = heard; }
+
+    /** Whether the phone has answered about its voice, and that voice speaks this language. */
+    boolean voiceKnown() { return voiceKnown; }
+    boolean voiceReady() { return voiceReady; }
+
+    /** `metres` to the turn, or 0 when that is not sure. */
+    void play(String key, int metres) {
         if (released) return;
+        playing = key;
         if (vibrate) buzz(key);
         Sound sound = sounds.get(key);
-        if (sound == null || (sound.wav == null && sound.say == null)) return;
+        if (sound == null || (sound.wav == null && sound.say == null)) {
+            to.heard(key, vibrate ? "buzz" : "failed", null);
+            return;
+        }
         stopSound();
         // Refused while you are on the phone: then a vibration, also when you had that off.
         if (audio == null || audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
             finish();
             if (!vibrate) buzz(key);
+            to.heard(key, "refused", null);
             return;
         }
-        if (sound.say != null && voiceReady && speak(sound)) return;
+        if (sound.say != null && voiceReady && speak(sound, sound.words(metres))) return;
         playWav(sound);
     }
 
-    private boolean speak(Sound sound) {
+    private boolean speak(Sound sound, String words) {
         String id = String.valueOf(++turn);
         Bundle params = new Bundle();
         params.putFloat(TextToSpeech.Engine.KEY_PARAM_PAN, sound.pan);
         voice.playSilentUtterance(WavSound.LEAD_IN_MS, TextToSpeech.QUEUE_FLUSH, null);
-        if (voice.speak(sound.say, TextToSpeech.QUEUE_ADD, params, id) != TextToSpeech.SUCCESS) return false;
+        if (voice.speak(words, TextToSpeech.QUEUE_ADD, params, id) != TextToSpeech.SUCCESS) return false;
         speaking = sound;
+        saying = words;
         // Late is better than nothing: the tone of the same cue.
         handler.postDelayed(silentVoice, SPEAK_LIMIT_MS);
         return true;
+    }
+
+    private void speaks(String id) {
+        if (released || speaking == null || !String.valueOf(turn).equals(id)) return;
+        handler.removeCallbacks(silentVoice);
+        handler.postDelayed(silentVoice, FINISH_LIMIT_MS);
+        to.heard(playing, "voice", saying);
     }
 
     private void spoken(String id, boolean good) {
@@ -140,6 +176,7 @@ final class CuePlayer {
 
     private void playWav(Sound sound) {
         if (sound.wav == null) {
+            to.heard(playing, "failed", null);
             finish();
             return;
         }
@@ -157,8 +194,10 @@ final class CuePlayer {
                 .build();
             track.write(wav.samples, 0, wav.samples.length);
             track.play();
+            to.heard(playing, "tone", null);
             handler.postDelayed(finish, wav.durationMs() + 250L);
         } catch (IllegalStateException | IllegalArgumentException | UnsupportedOperationException e) {
+            to.heard(playing, "failed", null);
             finish();
         }
     }

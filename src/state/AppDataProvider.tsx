@@ -50,6 +50,8 @@ import { resolveMissedMemory, MISSED_MEMORY_KEY, type MissedMemory, type Resolve
 import { extractEvidenceFromLogs } from '../engine/goals/capability';
 import { carryTargetTimeAnswers, type Advice } from '../engine/today/adviceEngine';
 import { resetAllDataAndAgenda } from '../storage/integrations/watchWorkouts';
+import { eraseRunLogs } from '../integrations/runLogs';
+import { setTestMode } from '../storage/route/testMode';
 import type { BootStep } from '../engine/core/bootWatch';
 import { weeklyPatternTemplates, fixedFrequencySports, DEFAULT_ENABLED_SPORTS, SPORT_LABEL, type Sport } from '../engine/history/sports';
 import { computeSportFrequencyPlan } from '../engine/history/sportFrequency';
@@ -431,6 +433,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     resetDemoData: async () => {
       // The coming trainings leave the intervals.icu calendar first.
       await resetAllDataAndAgenda();
+      setTestMode(false);
+      await eraseRunLogs();
       await migrateToGoalEngine();
       await syncGr5MilestoneDefinitions();
       await migrateStrengthProgramDefault();

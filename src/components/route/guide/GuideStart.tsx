@@ -4,12 +4,15 @@ import type { RoutePoint } from '../../../models/route';
 import { guideText } from '../../../text/guide';
 import { formatNumberNL } from '../../../utils/number';
 import { SheetRow, SheetRows } from '../../core/SheetRows';
-import { PrimaryButton, StatusPill } from '../../core/ui';
+import { TextLink } from '../../core/TextButton';
+import { PrimaryButton, StatusPill, Toggle } from '../../core/ui';
 import { Fact, GroundLegend } from './GuideParts';
 import { GroundBand, TerrainGraph } from './TerrainGraph';
 import type { GuideStage } from './useGuidedRun';
 
-export function GuideStart({ points, along, terrain, turns, stage, busy, problem, choice, earbuds, onStart, onRetry, onChoice }: {
+export type GuidePanel = 'cue' | 'legend' | 'runs';
+
+export function GuideStart({ points, along, terrain, turns, stage, busy, problem, choice, earbuds, canTest, test, onTest, onStart, onRetry, onOpen }: {
   points: readonly RoutePoint[];
   along: readonly number[];
   terrain: Terrain;
@@ -20,9 +23,13 @@ export function GuideStart({ points, along, terrain, turns, stage, busy, problem
   problem: string | undefined;
   choice: CueChoice;
   earbuds: boolean;
+  /** Undefined until the phone has answered; false in an app from before the test mode. */
+  canTest: boolean | undefined;
+  test: boolean;
+  onTest: (on: boolean) => void;
   onStart: () => void;
   onRetry: () => void;
-  onChoice: () => void;
+  onOpen: (panel: GuidePanel) => void;
 }) {
   const climb = climbLeft(points, along, 0);
   const dim = { color: 'var(--color-ink-dim)' };
@@ -49,11 +56,25 @@ export function GuideStart({ points, along, terrain, turns, stage, busy, problem
         <GroundLegend terrain={terrain} />
       </div>
       <SheetRows>
-        <SheetRow title={guideText.cue} sub={guideText.silence} value={guideText.cueSummary(kind, choice.vibrate && choice.kind !== 'silent')} onClick={onChoice} />
+        <SheetRow title={guideText.cue} sub={guideText.silence} value={guideText.cueSummary(kind, choice.vibrate && choice.kind !== 'silent')} onClick={() => onOpen('cue')} />
+        <SheetRow title={guideText.legend} onClick={() => onOpen('legend')} />
       </SheetRows>
+      {canTest !== undefined && (
+        <SheetRows>
+          <div className="flex min-h-[68px] items-center gap-3 px-4 py-2">
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] leading-snug">{guideText.testMode}</p>
+              <p className="mt-0.5 text-[13px] leading-snug" style={dim}>{canTest ? guideText.testModeSub : guideText.testModeNew}</p>
+              {!canTest && __RELEASES_URL__ && <TextLink href={__RELEASES_URL__}>{guideText.getApp}</TextLink>}
+            </div>
+            {canTest && <Toggle checked={test} label={guideText.testMode} onChange={onTest} />}
+          </div>
+          {canTest && <SheetRow title={guideText.testRuns} onClick={() => onOpen('runs')} />}
+        </SheetRows>
+      )}
       {line && <p role="status" className="text-sm leading-snug" style={{ color: problem || stage === 'ready' ? 'var(--color-warning)' : 'var(--color-ink-dim)' }}>{line}</p>}
       <PrimaryButton onClick={stage === 'unread' ? onRetry : onStart} disabled={stage === 'reading' || stage === 'starting'}>{stage === 'unread' ? guideText.again : guideText.start}</PrimaryButton>
-      <p className="text-[13px] leading-snug" style={dim}>{guideText.privacy}</p>
+      <p className="text-[13px] leading-snug" style={dim}>{canTest && test ? guideText.testPrivacy : guideText.privacy}</p>
     </div>
   );
 }
