@@ -65,7 +65,7 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
     ]
   },
   {
-    "title": "Ehrström e.a. 2019, Frontiers in Physiology (determinanten van trailprestatie)",
+    "title": "Alvero-Cruz e.a. 2019, Frontiers in Physiology (prestatie op een korte trailwedstrijd voorspellen)",
     "publisher": "Frontiers",
     "url": "https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2019.01306/full",
     "category": "wetenschap",
@@ -279,7 +279,7 @@ export const RESEARCH_SOURCES: ResearchSource[] = [
     ]
   },
   {
-    "title": "Nielsen e.a. 2014, A prospective study on time to recovery and excessive progression in novice runners, JOSPT",
+    "title": "Nielsen e.a. 2014, Excessive progression in weekly running distance and risk of running-related injuries, JOSPT",
     "publisher": "jospt.org",
     "url": "https://www.jospt.org/doi/10.2519/jospt.2014.5164",
     "category": "wetenschap",
