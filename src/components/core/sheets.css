@@ -1,0 +1,6 @@
+/* Every sheet is a Card without a bottom edge (`rounded-b-none`), so one rule covers all of them. The inline style of
+    the card makes !important necessary. */
+.ui-card.rounded-b-none {
+  background: var(--color-surface) !important;
+  box-shadow: 0 -12px 40px color-mix(in srgb, var(--color-shadow) 50%, transparent);
+}

@@ -1,0 +1,222 @@
+name: Android app
+
+# Builds the Android app (Capacitor) and releases it on GitHub (ascend-admin/docs/decisions/2026-11-01-android-app.md, key
+# in docs/android-signing-key.md). Apart from the Pages deploy, which brings the web part to the phone by itself.
+# So this only builds when something native changed (scripts/android-needed.mjs), or when started by hand: a pull
+# request to see that Android still compiles, main to release.
+# After the check, three jobs, each with as few rights as possible: 1. build (read only, unsigned release and debug APK, never
+# sees the key). 2. sign (main only, environment android-release1 holds the key; secrets only in that step).
+# 3. release (main only, the only job that writes; runs nothing from the repo).
+# Without the secrets it builds but does not release, and says why.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  needed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.compare.outputs.build }}
+    steps:
+      # A pull request is checked out as its merge with main, so its first parent is main.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      # On main the last release counts, not the last commit: a build that was cancelled or failed is made up for.
+      - name: Did something native change
+        id: compare
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            echo "Started by hand."
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$EVENT" = pull_request ]; then
+            BASE="$(git rev-parse HEAD^1)"
+          else
+            BASE="$(git ls-remote --tags --refs origin 'apk-*' | sed 's#.*refs/tags/##' | sort -V | tail -1)"
+            if [ -n "$BASE" ]; then git fetch --depth=1 origin "refs/tags/$BASE:refs/tags/$BASE"; fi
+          fi
+          node scripts/android-needed.mjs "$BASE"
+
+  build:
+    needs: needed
+    if: ${{ needs.needed.outputs.build == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      number: ${{ steps.number.outputs.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The gradle wrapper in android/ must be a real, known one.
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # Capacitor 8 needs JDK 21 and the Android SDK with API 36.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - id: pages
+        uses: actions/configure-pages@v6
+
+      - run: npm ci
+
+      # On a pull request the workflow Checks runs these.
+      - name: Lint
+        if: ${{ github.event_name != 'pull_request' }}
+        run: npm run lint
+      - name: Tests
+        if: ${{ github.event_name != 'pull_request' }}
+        run: npm test
+
+      # The web build with base "/" and no service worker, copied into android/, with the addresses of
+      # app-versie.json on Pages (live update) and of the releases (new APK).
+      - name: Put the web build in the app
+        env:
+          ASCEND_UPDATE_URL: ${{ steps.pages.outputs.base_url }}/
+          ASCEND_RELEASES_URL: ${{ github.server_url }}/${{ github.repository }}/releases/latest
+        run: npm run android:sync
+
+      # One number for the APK and its release.
+      - name: Number of this build
+        id: number
+        shell: bash
+        run: git ls-remote --tags --refs origin 'apk-*' | node scripts/android-number.mjs
+
+      - name: Test the native rules and build the APK (without a key)
+        working-directory: android
+        env:
+          ASCEND_VERSION_CODE: ${{ steps.number.outputs.number }}
+        run: |
+          ./gradlew testDebugUnitTest assembleRelease assembleDebug --no-daemon
+          mkdir -p "$RUNNER_TEMP/apk"
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/apk/ascend-unsigned.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/ascend-proef.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ascend-niet-ondertekend
+          path: ${{ runner.temp }}/apk/ascend-unsigned.apk
+          retention-days: 7
+          if-no-files-found: error
+
+      # For trying only: sits next to the real app as "ASCEND proef", with its own data.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ascend-proef-apk
+          path: ${{ runner.temp }}/apk/ascend-proef.apk
+          retention-days: 30
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: android-release1
+    permissions:
+      contents: read
+    outputs:
+      signed: ${{ steps.sign.outputs.signed }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ascend-niet-ondertekend
+          path: ${{ runner.temp }}/apk
+
+      - name: Sign with zipalign and apksigner
+        id: sign
+        if: ${{ github.ref == 'refs/heads/main' }}
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$KS_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+            echo "::warning title=No release::The four secrets for the key are missing from the environment android-release1 (see docs/android-signing-key.md). Only a trial APK was built and no release was published."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          KS="$RUNNER_TEMP/ascend.keystore"
+          trap 'rm -f "$KS"' EXIT
+          echo "$KEYSTORE" | base64 --decode > "$KS"
+          "$TOOLS/zipalign" -p -f 4 "$RUNNER_TEMP/apk/ascend-unsigned.apk" "$RUNNER_TEMP/apk/ascend-aligned.apk"
+          "$TOOLS/apksigner" sign --ks "$KS" --ks-pass env:KS_PASS --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASS \
+            --out "$RUNNER_TEMP/apk/ascend.apk" "$RUNNER_TEMP/apk/ascend-aligned.apk"
+          "$TOOLS/apksigner" verify "$RUNNER_TEMP/apk/ascend.apk"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.sign.outputs.signed == 'true' }}
+        with:
+          name: ascend-apk
+          path: ${{ runner.temp }}/apk/ascend.apk
+          retention-days: 30
+          if-no-files-found: error
+
+  release:
+    needs: [build, sign]
+    if: ${{ github.ref == 'refs/heads/main' && needs.sign.outputs.signed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ascend-apk
+          path: ${{ runner.temp }}/apk
+
+      # The release the app points to when a new web version needs a newer APK.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ needs.build.outputs.number }}
+        run: |
+          # An old run that is started again gets a new number, but its code may not go over a newer release.
+          LAST=$(git ls-remote --tags --refs "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" 'apk-*' | sed 's#.*/##' | sort -t- -k2 -n | tail -1)
+          if [ -n "$LAST" ]; then
+            STATUS=$(gh api "repos/$GITHUB_REPOSITORY/compare/$LAST...$GITHUB_SHA" --jq .status)
+            if [ "$STATUS" != "ahead" ] && [ "$STATUS" != "identical" ]; then
+              echo "This commit is $STATUS compared with $LAST: no release."
+              exit 0
+            fi
+          fi
+          gh release create "apk-$NUMBER" "$RUNNER_TEMP/apk/ascend.apk#ascend.apk" \
+            --target "$GITHUB_SHA" \
+            --title "ASCEND for Android $NUMBER" \
+            --notes "Install ascend.apk over the previous one; your data stays. Built from ${GITHUB_SHA::7}." \
+            --latest

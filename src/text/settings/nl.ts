@@ -1,0 +1,30 @@
+// The page with every switch of a card, a question or a proposal, by the place where you meet it.
+
+export const nl = {
+  groups: {
+    week: 'Mijn week',
+    goal: 'Mijn doel',
+    body: 'Lijf en horloge',
+    app: 'De app',
+    guides: 'Gidsen en kennis',
+    advanced: 'Fijn afstellen',
+    noBackup: 'Geen back-up',
+  },
+  shown: {
+    title: 'Laat zien en vraagt',
+    line: 'Kaarten, vragen en voorstellen',
+    allOn: 'Alles aan',
+    off: (n: number) => `${n} uit`,
+    offTitle: 'Staat uit',
+    places: {
+      today: 'Vandaag',
+      week: 'Week',
+      training: 'Bij je training',
+      after: 'Na je training',
+      forge: 'Forge',
+      ascend: 'Ascend en Je stand',
+    },
+  },
+};
+
+export type SettingsText = typeof nl;

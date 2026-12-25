@@ -1,0 +1,153 @@
+// Notifications from the phone.
+
+import { ANY_HOUR } from '../../../../utils/clock';
+import { NOTICE_HOURS } from '../../../body/morningNotice';
+import { settingsText } from '../../../../text/settings';
+import { creatineText } from '../../../../text/creatine';
+import { B, def } from '../parts';
+import type { SettingDef } from '../types';
+
+export const TODAY_NOTICE_CHOICES = {
+  ochtendTijd: def({
+    group: settingsText.groups.app,
+    title: 'Tijd van de ochtendvraag',
+    line: 'De melding komt na deze tijd, niet precies erop.',
+    advice: '07:30' as string,
+    help: 'ochtendmelding',
+    time: { ...NOTICE_HOURS, prefix: 'Rond ' },
+    options: [],
+  }),
+  weekmeldingTijd: def({
+    group: settingsText.groups.app,
+    title: 'Tijd van de weekmelding',
+    line: 'Op zondag, op deze tijd.',
+    advice: '19:00' as string,
+    help: 'weekmelding',
+    time: { ...ANY_HOUR, prefix: 'Zondag ' },
+    options: [],
+  }),
+  creatine: def({
+    group: creatineText.group,
+    title: creatineText.title,
+    line: creatineText.line,
+    advice: 'off' as 'off' | 'daily' | 'training',
+    help: 'creatine',
+    options: [
+      { value: 'off', label: creatineText.off, note: creatineText.offNote, short: creatineText.off },
+      { value: 'daily', label: creatineText.daily, note: creatineText.dailyNote, short: creatineText.daily },
+      { value: 'training', label: creatineText.training, note: creatineText.trainingNote, short: creatineText.trainingShort },
+    ],
+  }),
+  creatineTijd: def({
+    group: creatineText.group,
+    title: creatineText.timeTitle,
+    line: creatineText.timeLine,
+    advice: '08:00' as string,
+    help: 'creatine',
+    time: ANY_HOUR,
+    options: [],
+  }),
+} as const;
+
+export const TODAY_NOTICE: SettingDef[] = [
+  {
+    id: 'bundel-meldingen',
+    page: 'app',
+    place: { row: true },
+    title: 'Meldingen',
+    search: false,
+    sheet: { eyebrow: settingsText.groups.app, title: 'Meldingen', line: 'Welke meldingen je op je telefoon krijgt, en wanneer.' },
+    help: true,
+    helpKey: 'meldingen',
+  },
+  {
+    id: 'ochtendmelding',
+    page: 'app',
+    place: { in: 'bundel-meldingen' },
+    title: 'Ochtendvraag',
+    note: 'Een melding in de ochtend met de vraag hoe je je voelt. Alleen in de geïnstalleerde app, op ongeveer het gekozen moment.',
+    keywords: ['melding', 'notificatie', 'herinnering', 'ochtend', 'wekker', 'push', 'meldingen', 'goedemorgen', 'ochtendmelding'],
+    help: true,
+  },
+  {
+    id: 'ochtendmelding-tijd',
+    page: 'app',
+    place: { in: 'bundel-meldingen' },
+    title: 'Tijd van de ochtendvraag',
+    note: 'Vanaf wanneer de melding mag komen. Chrome bepaalt het precieze moment.',
+    keywords: ['melding', 'tijd', 'uur', 'ochtend', 'wanneer', 'notificatie', 'ochtendmelding'],
+    choice: { key: 'ochtendTijd', def: TODAY_NOTICE_CHOICES.ochtendTijd },
+    showWhen: [B.notice],
+  },
+  {
+    id: 'ochtendmelding-weer',
+    page: 'app',
+    place: { in: 'bundel-meldingen' },
+    title: 'Weer in de ochtendvraag',
+    note: 'De melding noemt het weer van de dag, met het tijdstip van ophalen; een tik opent Vandaag.',
+    keywords: ['melding', 'weer', 'ochtend', 'temperatuur', 'regen', 'vorst', 'notificatie', 'ochtendmelding'],
+    showWhen: [B.notice],
+  },
+  {
+    id: 'rust-melding',
+    page: 'app',
+    place: { in: 'bundel-meldingen' },
+    title: 'Einde van de rust',
+    note: 'Een melding als je rust in Forge om is, ook met je scherm uit of met muziek aan. Alleen in de Android-app.',
+    keywords: ['melding', 'rust', 'rusttimer', 'forge', 'scherm uit', 'trillen', 'wekker', 'alarm', 'android', 'notificatie'],
+    help: true,
+    helpKey: 'rustMelding',
+    showWhen: [B.timed],
+  },
+  {
+    id: 'weekmelding',
+    page: 'app',
+    place: { in: 'bundel-meldingen' },
+    title: 'Weekmelding op zondag',
+    note: 'Op zondagavond een korte melding: wat je deed, wat er komt en één tip. Alleen in de Android-app.',
+    keywords: ['melding', 'week', 'zondag', 'terugblik', 'samenvatting', 'android', 'notificatie'],
+    help: true,
+    showWhen: [B.timed],
+  },
+  {
+    id: 'weekmelding-tijd',
+    page: 'app',
+    place: { in: 'bundel-meldingen' },
+    title: 'Tijd van de weekmelding',
+    note: 'Hoe laat de weekmelding op zondag komt.',
+    keywords: ['melding', 'tijd', 'zondag', 'avond', 'week'],
+    choice: { key: 'weekmeldingTijd', def: TODAY_NOTICE_CHOICES.weekmeldingTijd },
+    showWhen: [B.timed, B.weekNotice],
+  },
+  {
+    id: 'avond-melding',
+    page: 'app',
+    place: { in: 'bundel-meldingen' },
+    title: 'Melding de avond ervoor',
+    note: 'Een melding met wat je voor morgen klaarlegt, op de tijd van De avond ervoor. Alleen in de Android-app.',
+    keywords: ['melding', 'avond', 'morgen', 'klaarleggen', 'android', 'notificatie'],
+    help: true,
+    helpKey: 'avondMelding',
+    showWhen: [B.timed, B.evening],
+  },
+  {
+    id: 'creatine',
+    page: 'app',
+    place: { in: 'bundel-meldingen' },
+    title: creatineText.title,
+    note: creatineText.note,
+    keywords: creatineText.keywords,
+    help: true,
+    choice: { key: 'creatine', def: TODAY_NOTICE_CHOICES.creatine },
+  },
+  {
+    id: 'creatine-tijd',
+    page: 'app',
+    place: { in: 'bundel-meldingen' },
+    title: creatineText.timeRow,
+    note: creatineText.timeNote,
+    keywords: creatineText.timeKeywords,
+    choice: { key: 'creatineTijd', def: TODAY_NOTICE_CHOICES.creatineTijd },
+    showWhen: [B.timed, B.creatine],
+  },
+];

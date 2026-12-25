@@ -1,0 +1,43 @@
+import { useState } from 'react';
+import type { Stretch } from '../../../models/training';
+import { CountdownTimer } from '../../core/CountdownTimer';
+
+import { Icon } from '../../core/icons';
+
+function metaOf(s: Stretch): string {
+  return [s.durationSec ? `${s.durationSec} sec` : '', s.note ?? ''].filter(Boolean).join(' · ');
+}
+
+export function StretchItems({ stretches, className = 'mt-3 flex flex-col' }: { stretches: Stretch[]; className?: string }) {
+  const [timerFor, setTimerFor] = useState<Stretch | null>(null);
+  const roundButton = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full border';
+
+  return (
+    <>
+      <ul className={className}>
+        {stretches.map((s, i) => (
+          <li key={s.name} className={`flex min-h-[60px] items-center gap-3 py-2 ${i > 0 ? 'border-t' : ''}`} style={{ borderColor: 'var(--color-card-border)' }}>
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] leading-snug" style={{ color: 'var(--color-ink)' }}>{s.name}</p>
+              {metaOf(s) && <p className="mt-0.5 font-sans text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>{metaOf(s)}</p>}
+            </div>
+            {s.videoUrl && (
+              <a href={s.videoUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} aria-label={`Video van ${s.name}`} className={roundButton} style={{ borderColor: 'var(--color-card-border)', color: 'var(--color-ink-dim)' }}>
+                <Icon name="video" size={20} />
+              </a>
+            )}
+            {s.durationSec !== undefined && (
+              <button type="button" onClick={() => setTimerFor(s)} aria-label={`Timer voor ${s.name}`} className={roundButton} style={{ borderColor: 'var(--color-card-border)', color: 'var(--color-action)' }}>
+                <Icon name="timer" size={20} />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      {timerFor && (
+        <CountdownTimer initialSeconds={timerFor.durationSec ?? 30} label={timerFor.name} onClose={() => setTimerFor(null)} />
+      )}
+    </>
+  );
+}

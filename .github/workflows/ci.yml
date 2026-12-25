@@ -1,0 +1,44 @@
+name: Checks
+
+# The quality gate for every branch and pull request. main is skipped: the deploy workflow runs the same checks
+# before it builds.
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - name: Type check
+        run: npx tsc -b
+      - name: Lint
+        run: npm run lint
+      - name: Dead code
+        run: npm run deadcode
+      # The checkout holds only this branch; the ceilings are compared with those on main.
+      - name: Conventions
+        run: |
+          git fetch --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          npm run conventions
+      - name: Tests
+        run: npm test
+      # The deploy builds only after the merge; a build that breaks must show here, before main.
+      - name: Build
+        run: npm run build

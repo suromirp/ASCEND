@@ -1,0 +1,322 @@
+package app.ascend.training;
+
+import android.annotation.SuppressLint;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.IBinder;
+import android.os.PowerManager;
+import android.os.SystemClock;
+
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.ServiceCompat;
+
+import java.util.Map;
+
+// Follows your place during a guided run and plays the cues, also with the screen off or the app swiped away. The place
+// stays in memory and is gone when it stops: nothing is stored and nothing is sent.
+public class RouteCueService extends Service implements LocationListener {
+    /** What the web app gives for one run. */
+    static final class Guide {
+        RouteFollower follower;
+        Map<String, CuePlayer.Sound> sounds;
+        Map<String, String> labels;
+        boolean vibrate;
+        String language;
+        String channel;
+        String stop;
+        String waiting;
+        /** "{m}" becomes the metres to the turn. */
+        String distance;
+        /** Called once on the main thread: whether the run really started. */
+        Started started;
+    }
+
+    interface Started { void onStarted(boolean good); }
+
+    /** What the screen shows; every field is from the last place. */
+    static final class State {
+        String phase = "waiting";
+        /** Your place on the route is known: false before the start, and when the place was lost beside the route. */
+        boolean found;
+        double alongM;
+        String nextKey;
+        double nextM;
+        boolean hasPlace;
+        double lat;
+        double lon;
+        double accuracyM;
+        double bearing = Double.NaN;
+    }
+
+    interface Listener { void onState(State state); }
+
+    private static final String STOP = "app.ascend.training.STOP_ROUTE_CUES";
+    private static final String CHANNEL = "route-cues";
+    private static final int NOTIFICATION = 7350;
+    private static final long TICK_MS = 5000;
+    private static final long END_SOUND_MS = 7000;
+    // Forgotten: nobody runs this long, or stays off the route this long and still follows it.
+    private static final long MAX_RUN_MS = 6 * 60 * 60_000L;
+    private static final long MAX_AWAY_MS = 45 * 60_000L;
+    private static final long MAX_STILL_MS = 30 * 60_000L;
+
+    private static Guide pending;
+    private static volatile State state;
+    private static volatile Listener listener;
+
+    private HandlerThread thread;
+    private Handler handler;
+    private LocationManager places;
+    private PowerManager.WakeLock wake;
+    private Guide guide;
+    private CuePlayer player;
+    private long startedMs;
+    private String shown = "";
+    private final Runnable tick = this::tick;
+    private int runId;
+    private boolean closing;
+
+    static void start(Context context, Guide guide) {
+        if (pending != null) pending.started.onStarted(false);
+        pending = guide;
+        try {
+            // The app is on the screen, so a plain start may; startForegroundService stops the app when begin() is refused.
+            context.startService(new Intent(context, RouteCueService.class));
+        } catch (RuntimeException e) {
+            pending = null;
+            throw e;
+        }
+    }
+
+    static void stop(Context context) {
+        state = null;
+        context.stopService(new Intent(context, RouteCueService.class));
+    }
+
+    /** Null when nothing runs. A run that ended by itself stays "done" or "stopped" until the next start or stop, for a screen that wakes later. */
+    static State current() { return state; }
+
+    static boolean isRunning() {
+        State now = state;
+        return now != null && !now.phase.equals("done") && !now.phase.equals("stopped");
+    }
+
+    static void listen(Listener next) { listener = next; }
+
+    /** Only your own: a new screen may be there before the old one is gone. */
+    static void unlisten(Listener old) {
+        if (listener == old) listener = null;
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) { return null; }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && STOP.equals(intent.getAction())) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        Guide next = pending;
+        pending = null;
+        if (next == null) {
+            if (guide == null) stopSelf();
+            else runId = startId;
+            return START_NOT_STICKY;
+        }
+        end();
+        runId = startId;
+        closing = false;
+        try {
+            begin(next);
+            next.started.onStarted(true);
+        } catch (RuntimeException e) {
+            // The permission was withdrawn between the tap and here, or this phone has no gps.
+            next.started.onStarted(false);
+            stopSelf(startId);
+        }
+        return START_NOT_STICKY;
+    }
+
+    @SuppressLint("MissingPermission") // RouteCuesPlugin starts this only with the permission; a refusal lands in onStartCommand.
+    private synchronized void begin(Guide next) {
+        guide = next;
+        state = new State();
+        NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        NotificationChannel channel = new NotificationChannel(CHANNEL, guide.channel, NotificationManager.IMPORTANCE_LOW);
+        channel.setShowBadge(false);
+        manager.createNotificationChannel(channel);
+        ServiceCompat.startForeground(this, NOTIFICATION, notification(guide.waiting), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+
+        thread = new HandlerThread("route-cues");
+        thread.start();
+        handler = new Handler(thread.getLooper());
+        player = new CuePlayer(this, handler, guide.sounds, guide.vibrate, guide.language);
+        startedMs = SystemClock.elapsedRealtime();
+        PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+        wake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ascend:route-cues");
+        wake.acquire(MAX_RUN_MS);
+        places = (LocationManager) getSystemService(LOCATION_SERVICE);
+        places.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, this, thread.getLooper());
+        handler.postDelayed(tick, TICK_MS);
+    }
+
+    // Places and ticks come on the thread of the run, start and stop on the main thread: one at a time.
+    @Override
+    public synchronized void onLocationChanged(Location place) {
+        Guide now = guide;
+        if (now == null || closing || now.follower.isDone()) return;
+        String sound = now.follower.fix(place.getLatitude(), place.getLongitude(),
+            place.hasAccuracy() ? place.getAccuracy() : Double.NaN,
+            place.hasSpeed() ? place.getSpeed() : Double.NaN,
+            place.hasBearing() ? place.getBearing() : Double.NaN,
+            SystemClock.elapsedRealtime());
+        after(now, sound, place);
+    }
+
+    private synchronized void tick() {
+        Guide now = guide;
+        if (now == null || closing || now.follower.isDone()) return;
+        long ms = SystemClock.elapsedRealtime();
+        if (ms - startedMs > MAX_RUN_MS || now.follower.awayMs(ms) > MAX_AWAY_MS || now.follower.stillMs(ms) > MAX_STILL_MS) {
+            // Silence means straight on, so it does not stop without a sound.
+            closing = true;
+            player.play(RouteFollower.STOP);
+            State stopped = new State();
+            stopped.phase = "stopped";
+            stopped.alongM = now.follower.alongM();
+            state = stopped;
+            Listener to = listener;
+            if (to != null) to.onState(stopped);
+            int id = runId;
+            handler.postDelayed(() -> stopSelf(id), END_SOUND_MS);
+            return;
+        }
+        after(now, now.follower.tick(ms), null);
+        handler.postDelayed(tick, TICK_MS);
+    }
+
+    private void after(Guide now, String sound, Location place) {
+        if (sound != null) player.play(sound);
+        State last = state;
+        State next = new State();
+        RouteFollower follower = now.follower;
+        next.phase = follower.isDone() ? "done" : follower.isLost() ? "lost" : follower.isOff() ? "off" : follower.isMatched() ? "on" : "waiting";
+        next.found = follower.isMatched() && !(follower.isLost() && follower.isOff());
+        next.alongM = follower.alongM();
+        RouteFollower.Cue cue = follower.nextCue();
+        next.nextKey = cue == null ? RouteFollower.END : cue.key;
+        next.nextM = Math.max(0, (cue == null ? follower.totalM() : cue.atM) - next.alongM);
+        // At the end the place is no longer needed, and this state stays for a screen that wakes later.
+        if (follower.isDone()) next.hasPlace = false;
+        else if (place != null) {
+            next.hasPlace = true;
+            next.lat = place.getLatitude();
+            next.lon = place.getLongitude();
+            next.accuracyM = place.hasAccuracy() ? place.getAccuracy() : 0;
+            if (place.hasBearing()) next.bearing = place.getBearing();
+        } else if (last != null) {
+            next.hasPlace = last.hasPlace;
+            next.lat = last.lat;
+            next.lon = last.lon;
+            next.accuracyM = last.accuracyM;
+            next.bearing = last.bearing;
+        }
+        state = next;
+        Listener to = listener;
+        if (to != null) to.onState(next);
+        show(now, next);
+        // The last sound may finish first.
+        // With the number of this run, so it cannot stop a next one.
+        int id = runId;
+        if (follower.isDone()) handler.postDelayed(() -> stopSelf(id), END_SOUND_MS);
+    }
+
+    private void show(Guide now, State state) {
+        String text;
+        if (state.phase.equals("on")) {
+            // Steps of 50 m: the notification is a glance, not a counter.
+            long metres = Math.max(50, Math.round(state.nextM / 50) * 50);
+            text = label(now, state.nextKey) + ", " + now.distance.replace("{m}", String.valueOf(metres));
+        } else if (state.phase.equals("waiting")) text = now.waiting;
+        else text = label(now, state.phase.equals("done") ? RouteFollower.END : state.phase);
+        if (text.equals(shown)) return;
+        shown = text;
+        ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFICATION, notification(text));
+    }
+
+    private static String label(Guide guide, String key) {
+        String label = guide.labels.get(key);
+        return label == null ? "" : label;
+    }
+
+    private Notification notification(String text) {
+        PendingIntent open = PendingIntent.getActivity(this, 0,
+            new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent stop = PendingIntent.getService(this, 1,
+            new Intent(this, RouteCueService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        return new NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_ascend)
+            .setContentTitle(text)
+            .setContentIntent(open)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setShowWhen(false)
+            .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .addAction(0, guide.stop, stop)
+            .build();
+    }
+
+    // Before Android 11 these have no body of their own, and a call without one stops the app.
+    @Override public void onProviderEnabled(String provider) { }
+    @Override public void onProviderDisabled(String provider) { }
+    @Override public void onStatusChanged(String provider, int status, Bundle extras) { }
+
+    @Override
+    public void onDestroy() {
+        end();
+        State last = state;
+        boolean done = last != null && (last.phase.equals("done") || last.phase.equals("stopped"));
+        if (!done) state = null;
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
+        Listener to = listener;
+        if (to != null && !done) to.onState(null);
+        super.onDestroy();
+    }
+
+    private synchronized void end() {
+        guide = null;
+        shown = "";
+        if (places != null) places.removeUpdates(this);
+        places = null;
+        if (handler != null) {
+            CuePlayer old = player;
+            HandlerThread worker = thread;
+            handler.removeCallbacksAndMessages(null);
+            handler.post(() -> {
+                if (old != null) old.release();
+                worker.quitSafely();
+            });
+        }
+        handler = null;
+        thread = null;
+        player = null;
+        if (wake != null && wake.isHeld()) wake.release();
+        wake = null;
+    }
+}

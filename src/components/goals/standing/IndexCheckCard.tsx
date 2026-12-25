@@ -1,0 +1,43 @@
+import type { IndexCheck } from '../../../engine/planning/learning';
+import { formatNumberNL } from '../../../utils/number';
+import { formatWeekdayDayMonthNL } from '../../../utils/dates';
+
+// The leg index against your own legs: what you said at the warm-up of a hard run or test, next to what the index
+// said that morning.
+
+const LEGS_WORD = { fris: 'fris', normaal: 'normaal', zwaar: 'zwaar' } as const;
+
+export function IndexCheckCard({ checks }: { checks: IndexCheck[] }) {
+  const agree = checks.filter((c) => c.agrees).length;
+  const tooLow = checks.filter((c) => c.indexTooLow).length;
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>
+        Je benen bij het inlopen naast wat de index die ochtend zei. De vraag komt na een harde loop of test.
+      </p>
+      {checks.length === 0 ? (
+        <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>
+          Nog geen metingen. Hier zie je straks hoe goed het getal bij jou klopt.
+        </p>
+      ) : (
+        <>
+          <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>
+            {agree} van {checks.length} keer {checks.length === 1 ? 'klopte' : 'klopten'} index en gevoel.
+            {tooLow > 0 && ` ${tooLow === 1 ? 'Eén keer voelden' : `${tooLow} keer voelden`} je benen zwaar terwijl de index fris zei. Vertrouw dan op je gevoel bij het inlopen.`}
+            {checks.length < 5 && ' Met meer metingen zegt dit meer.'}
+          </p>
+          <div className="flex flex-col gap-1">
+            {checks.slice(0, 5).map((c) => (
+              <div key={c.date + c.name} className="flex items-baseline justify-between gap-3 text-xs">
+                <span className="truncate" style={{ color: 'var(--color-ink)' }}>{c.name} <span style={{ color: 'var(--color-ink-dim)' }}>· {formatWeekdayDayMonthNL(c.date)}</span></span>
+                <span className="shrink-0 tabular-nums" style={{ color: c.agrees ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>
+                  index {formatNumberNL(c.index, 1)}, benen {LEGS_WORD[c.legs]}{c.agrees ? '' : ', wijkt af'}
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

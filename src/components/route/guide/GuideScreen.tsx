@@ -1,0 +1,180 @@
+// The full map of a guided run, from the start to the finish. It stands over the app like a navigation app of its own.
+// No sheetRef: you drag a map and a sheet here, so the screen itself does not close on a swipe.
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { RoutePoint } from '../../../models/route';
+import type { TurnLine } from '../../../models/turnCue';
+import { bearing, cumulative, metersBetween } from '../../../engine/route/routeGeometry';
+import { GUIDE_ATTRIBUTION, isDarkOutside } from '../../../engine/route/turns/guideMap';
+import { resolveCueChoice } from '../../../engine/route/turns/cueChoice';
+import { pointAt, terrainOf } from '../../../engine/route/turns/terrain';
+import { useAppData } from '../../../state/useAppData';
+import { guideText } from '../../../text/guide';
+import { useAppHold } from '../../../utils/useAppHold';
+import { useSheetClose } from '../../../utils/useSheetClose';
+import { useMotionMode } from '../../core/motion';
+import { Portal } from '../../core/Portal';
+import { CueChoiceView } from './CueChoiceView';
+import { metresText } from './guideLook';
+import { GuideMap } from './GuideMap';
+import type { GuideMapView } from './guideMapView';
+import { MapRound, RunButton } from './GuideParts';
+import { GuideSheet } from './GuideSheet';
+import { GuideStart } from './GuideStart';
+import { stopRun } from './stopRun';
+import { TurnStrip } from './TurnStrip';
+import { useGuidedRun } from './useGuidedRun';
+
+export function GuideScreen({ loop, running, onClose }: { loop: readonly RoutePoint[]; running: TurnLine | undefined; onClose: () => void }) {
+  const { settings, updateSettings } = useAppData();
+  const run = useGuidedRun(loop, running, settings.routeAvoidBigRoads !== false);
+  const { stage, state } = run;
+  const points = run.line?.points ?? loop;
+  const along = useMemo(() => cumulative([...points]), [points]);
+  const terrain = useMemo(() => terrainOf(points), [points]);
+  const [choice, setChoice] = useState(() => resolveCueChoice(settings.routeCues));
+  const [choosing, setChoosing] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [stopping, setStopping] = useState<'busy' | 'failed'>();
+  const [asking, setAsking] = useState(false);
+  const [tilted, setTilted] = useState(false);
+  const [free, setFree] = useState(false);
+  const [markM, setMarkM] = useState<number>();
+  const [failed, setFailed] = useState(false);
+  const [view, setView] = useState<GuideMapView>();
+  const [night, setNight] = useState(() => isDarkOutside(points[0], new Date()));
+  const top = useRef<HTMLDivElement>(null);
+  const bottom = useRef<HTMLDivElement>(null);
+  const still = useMotionMode() !== 'full';
+  const going = stage === 'running';
+  // During a run the back button asks first, as Stoppen does.
+  const { closing, requestClose } = useSheetClose(onClose, 200, () => {
+    if (choosing) {
+      setChoosing(false);
+      return false;
+    }
+    if (going && open) closeGraph();
+    else if (going) setAsking(!asking);
+    return !going && stage !== 'starting';
+  });
+  useAppHold(going || stage === 'starting');
+
+  async function stop() {
+    setStopping('busy');
+    if (await stopRun()) return onClose();
+    setStopping('failed');
+    setAsking(false);
+  }
+  function closeGraph() {
+    setOpen(false);
+    setMarkM(undefined);
+  }
+
+  useEffect(() => {
+    const timer = setInterval(() => setNight(isDarkOutside(points[0], new Date())), 60_000);
+    return () => clearInterval(timer);
+  }, [points]);
+
+  const ended = stage === 'done' && state.phase === 'done';
+  const alongM = ended ? terrain.totalM : going ? Math.min(terrain.totalM, state.alongM ?? 0) : 0;
+  const me = state.lat !== undefined && state.lon !== undefined ? { lat: state.lat, lon: state.lon } : undefined;
+  const found = going && state.found === true;
+  const off = going && state.phase === 'off';
+  const next = going && state.nextM !== undefined ? alongM + state.nextM : undefined;
+  const turnM = state.nextKey === 'end' ? undefined : next;
+
+  useEffect(() => {
+    view?.show({ alongM, me, heading: state.bearing, off, turnM, found, ended });
+    // The place itself, not the new object of every message.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, alongM, me?.lat, me?.lon, state.bearing, off, turnM, found, ended]);
+  useEffect(() => {
+    view?.camera(!found || open ? 'whole' : free ? 'free' : 'follow');
+  }, [view, found, open, free]);
+  useEffect(() => view?.tilt(tilted), [view, tilted]);
+  useEffect(() => view?.mark(markM), [view, markM]);
+
+  // The map keeps clear of what lies over it, once the sheet has come to rest.
+  useEffect(() => {
+    const measure = () => view?.insets(top.current?.offsetHeight ?? 0, bottom.current?.offsetHeight ?? 0);
+    const observer = new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(measure, 120);
+    });
+    let timer = setTimeout(measure, 0);
+    if (top.current) observer.observe(top.current);
+    if (bottom.current) observer.observe(bottom.current);
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [view, stage, choosing]);
+
+  const strip = () => {
+    if (state.phase === 'waiting') return <TurnStrip title={guideText.waiting} sub={guideText.waitingSub} />;
+    if (state.phase === 'lost') return <TurnStrip title={guideText.cues.lost} sub={guideText.lostSub} />;
+    if (off) {
+      const line = pointAt(points, along, alongM);
+      const far = me && metresText(metersBetween(me, line));
+      const back = far && { text: `${far.value} ${far.unit}`, turnDeg: bearing(me, line) - (state.bearing ?? bearing(me, line)) };
+      return <TurnStrip alert sign="off" title={guideText.cues.off} sub={back ? guideText.backOver(back.text) : guideText.offSub} turnDeg={back?.turnDeg} />;
+    }
+    const key = state.nextKey ?? 'end';
+    return <TurnStrip sign={key} metres={state.nextM} sub={key === 'end' ? guideText.finish : guideText.cues[key]} />;
+  };
+
+  return (
+    <Portal>
+      <div role="dialog" aria-label={guideText.screen} className={`fixed inset-0 z-[60] overflow-hidden ${closing ? 'animate-backdrop-out' : 'animate-backdrop-in'}`} style={{ background: 'var(--color-bg)', color: 'var(--color-ink)' }}>
+        <GuideMap points={points} night={night} still={still} onView={(next) => {
+          setView(next);
+          // A new map, after sunset, does not know where you had dragged the old one.
+          setFree(false);
+        }} onFree={() => setFree(true)} onFailed={setFailed} />
+        <div className="pointer-events-none absolute inset-x-0 top-0" style={{ height: 'calc(env(safe-area-inset-top, 0px) + 12px)', background: 'linear-gradient(var(--color-bg), transparent)' }} />
+        <div ref={top} className="absolute inset-x-0 top-0 px-3" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
+          {going ? strip() : <MapRound label={guideText.close} icon="sluiten" onClick={requestClose} />}
+          {going && stopping === 'failed' && <p role="alert" className="mt-2 rounded-xl px-4 py-3 text-sm leading-snug" style={{ background: 'var(--color-bg)', color: 'var(--color-warning)' }}>{guideText.stopFailed}</p>}
+          {failed && <p role="status" className="mt-2 rounded-xl px-4 py-3 text-sm leading-snug" style={{ background: 'var(--color-bg)', color: 'var(--color-ink)' }}>{guideText.mapFailed}</p>}
+        </div>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0">
+          <div className="flex items-end justify-between px-3 pb-3">
+            <span className="rounded px-1.5 text-xs" style={{ background: 'color-mix(in srgb, var(--color-bg) 78%, transparent)', color: 'var(--color-ink-dim)' }}>{GUIDE_ATTRIBUTION}</span>
+            {found && !open && (
+              <span className="flex flex-col gap-2">
+                {free && <MapRound label={guideText.recentre} onClick={() => setFree(false)}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="5.5" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4" /></svg></MapRound>}
+                <MapRound label={tilted ? guideText.flat : guideText.tilt} onClick={() => { setTilted(!tilted); setFree(false); }}>{tilted ? '2D' : '3D'}</MapRound>
+              </span>
+            )}
+          </div>
+          <div ref={bottom}>
+            {going ? (
+              <GuideSheet points={points} along={along} terrain={terrain} alongM={alongM} open={open} onOpen={setOpen} markM={markM} onMark={setMarkM} asking={asking} onAsk={setAsking} stopping={stopping === 'busy'} onStop={() => void stop()} />
+            ) : (
+              <div className="pointer-events-auto max-h-[78dvh] overflow-y-auto rounded-t-3xl border-t px-5 pt-5" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-card-border)', paddingBottom: 'max(var(--edge-bottom), 16px)' }}>
+                {stage === 'done' ? (
+                  <div className="flex flex-col gap-4">
+                    <h2 className="font-display text-[26px] leading-8">{ended ? guideText.cues.end : guideText.stopped}</h2>
+                    <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{state.phase === 'stopped' ? `${guideText.stoppedSub} ` : ''}{guideText.notRecorded}</p>
+                    <RunButton onClick={requestClose}>{guideText.done}</RunButton>
+                  </div>
+                ) : choosing ? (
+                  <CueChoiceView
+                    choice={choice}
+                    onBack={() => setChoosing(false)}
+                    onChange={(chosen) => {
+                      setChoice(chosen);
+                      void updateSettings({ routeCues: chosen }).catch(() => undefined);
+                    }}
+                  />
+                ) : (
+                  <GuideStart points={points} along={along} terrain={terrain} turns={run.cues.length} stage={stage} busy={run.busy} problem={run.problem} choice={choice} earbuds={run.earbuds} onStart={() => void run.start(choice)} onRetry={run.retry} onChoice={() => setChoosing(true)} />
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </Portal>
+  );
+}

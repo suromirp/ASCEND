@@ -1,0 +1,73 @@
+/* The moment after Gedaan: the contours appear, the ring and the tick are drawn, two contours are inked in, and then
+   the words rise, each 60 to 100 ms after the previous one. The global prefers-reduced-motion rule in index.css puts
+   every animation at its end state. */
+
+@keyframes completion-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes completion-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes completion-draw {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes completion-ink {
+  from { stroke-dasharray: 0 100; }
+  to { stroke-dasharray: var(--ink); }
+}
+
+@keyframes completion-flag {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.completion-in {
+  animation: completion-fade 0.24s ease-out both;
+}
+
+.completion-out {
+  animation: completion-fade 0.2s ease-in both reverse;
+}
+
+/* Each element has its own delay through --d. */
+.completion-appear {
+  animation: completion-fade 0.4s ease-out both;
+  animation-delay: var(--d, 0ms);
+}
+
+.completion-rise {
+  animation: completion-rise 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+.completion-draw {
+  stroke-dasharray: 100;
+  animation: completion-draw var(--t, 0.48s) cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+.completion-ink {
+  animation: completion-ink 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+.completion-flag {
+  animation: completion-flag 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* The quiet moment after "Hoe ging het?": the contours, the ring and the tick are at their end state at once and only
+   the words rise. */
+.completion-calm .completion-appear,
+.completion-calm .completion-draw,
+.completion-calm .completion-ink,
+.completion-calm .completion-flag {
+  animation-duration: 0s;
+  animation-delay: 0s;
+}

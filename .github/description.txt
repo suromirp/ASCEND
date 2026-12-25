@@ -1,0 +1,1 @@
+A personal training app that answers one question: what is my mission today? Strength, running and mountains in one plan.

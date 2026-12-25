@@ -1,0 +1,57 @@
+import type { WeekDescent } from '../../../engine/goals/standing';
+import { formatNumberNL } from '../../../utils/number';
+import { roundedTop } from './chartParts';
+import { formatDayMonthNL } from '../../../utils/dates';
+
+// Metres down per week. Going down is what makes legs sore on a mountain trip, and in the Netherlands there is little
+// of it, so this is mostly a reminder that the stairs and the hills count.
+
+const W = 320;
+const H = 96;
+const BOTTOM = 20;
+
+export function DescentBody({ weeks, routeDayDescent }: { weeks: WeekDescent[]; routeDayDescent?: number }) {
+  const max = Math.max(1, ...weeks.map((w) => w.metres));
+  const slot = W / weeks.length;
+  const barW = Math.min(22, slot * 0.55);
+  const plotH = H - BOTTOM - 14;
+  const biggest = Math.max(0, ...weeks.map((w) => w.biggestDay));
+  const last4 = weeks.slice(-4).reduce((n, w) => n + w.metres, 0);
+  // One line instead of an empty chart. The row that opens this is only there when your goal asks for descents
+  // (standingPage.ts#descentRowValue).
+  if (weeks.every((w) => w.metres <= 0)) {
+    return <p className="text-sm" style={{ color: 'var(--color-ink-dim)' }}>Nog geen dalingen gemeten. Je doel vraagt bergaf. Je lijn komt hier zodra een tocht of loop een daling meet.</p>;
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>
+        Meters bergaf per week. Bergaf geeft de meeste spierpijn op een bergtocht. Je benen wennen eraan door het te blijven doen.
+      </p>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Meters bergaf de laatste ${weeks.length} weken, samen ${formatNumberNL(weeks.reduce((n, w) => n + w.metres, 0), 0)}`}>
+        {weeks.map((w, i) => {
+          const h = (w.metres / max) * plotH;
+          const x = i * slot + (slot - barW) / 2;
+          return (
+            <g key={w.weekStart}>
+              {w.metres > 0 && <path d={roundedTop(x, 14 + plotH - h, barW, h, 4)} fill="var(--color-progress)" />}
+              {w.metres > 0 && h > 16 && <text x={x + barW / 2} y={14 + plotH - h - 3} textAnchor="middle" fontSize={12} fill="var(--color-ink-dim)">{formatNumberNL(w.metres, 0)}</text>}
+              {(slot >= 44 || (weeks.length - 1 - i) % 2 === 0) && (
+                <text x={i * slot + slot / 2} y={H - 5} textAnchor="middle" fontSize={12} fill="var(--color-ink-dim)">{i === weeks.length - 1 ? 'nu' : formatDayMonthNL(w.weekStart)}</text>
+              )}
+            </g>
+          );
+        })}
+        <line x1={0} x2={W} y1={14 + plotH} y2={14 + plotH} stroke="var(--color-card-border)" strokeWidth={1} />
+      </svg>
+      <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>
+        {last4 === 0
+          ? 'De laatste vier weken geen meters bergaf vastgelegd.'
+          : <>De laatste vier weken <span className="tabular-nums">{formatNumberNL(last4, 0)}</span> meter bergaf. Het meest op één dag: <span className="tabular-nums">{formatNumberNL(biggest, 0)}</span> meter.</>}
+        {routeDayDescent ? <> Een gewone dag van je hoofddoel gaat zo'n <span className="tabular-nums">{formatNumberNL(routeDayDescent, 0)}</span> meter omlaag.</> : null}
+      </p>
+      <p className="text-xs leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>
+        In Nederland is bergaf schaars. De trap, de training Heuvelsprints en afdalen en elke heuvel tellen mee. Op de loopband daal je niet.
+      </p>
+    </div>
+  );
+}

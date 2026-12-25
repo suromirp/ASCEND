@@ -1,0 +1,202 @@
+{
+ "explanation": "One line per document in docs/ (except docs/app-map/, docs/knowledge-index/ and pictures). state is holds (it is the rule), outdated (no longer true, with why) or background (a report). The decisions and reports have their own lines in ascend-admin, docs/knowledge-index/sources.json. After a change: npm run knowledge-index.",
+ "topics": [
+  "forge",
+  "integrations-and-data",
+  "running-and-tests",
+  "goals",
+  "planning",
+  "week",
+  "body-and-recovery",
+  "history-and-logs",
+  "controls-and-motion",
+  "way-of-working",
+  "general"
+ ],
+ "documents": {
+  "docs/android-app.md": {
+   "topics": [
+    "integrations-and-data"
+   ],
+   "core": "Installing and updating the Android app, bringing your data along, and the test build.",
+   "state": "holds"
+  },
+  "docs/android-signing-key.md": {
+   "topics": [
+    "integrations-and-data"
+   ],
+   "core": "The Android app is always signed with the same key, or a new version cannot install over the old one; this says how the workflow does that.",
+   "state": "holds"
+  },
+  "docs/architecture/controls-and-motion.md": {
+   "topics": [
+    "controls-and-motion"
+   ],
+   "core": "How the back button, scrolling, the tab bar, settings, haptics, transitions and the Android shell work, and why.",
+   "state": "holds"
+  },
+  "docs/architecture/code-standard.md": {
+   "topics": [
+    "way-of-working",
+    "general"
+   ],
+   "core": "The code standard: sixteen short rules for folders, size, names, layers, imports, types, errors, comments, React, tests, CSS, scripts and commits, each marked as guarded by a check or left to the reviewer.",
+   "state": "holds"
+  },
+  "docs/architecture/goals.md": {
+   "topics": [
+    "goals"
+   ],
+   "core": "How the Ascend tab, readiness, a race with a goal time, closing a goal, skills and a period without a goal work, and why.",
+   "state": "holds"
+  },
+  "docs/architecture/forge.md": {
+   "topics": [
+    "forge"
+   ],
+   "core": "How strength training works: comparing, the session, the prescription, the week per muscle, the strength block, swapping and the pictures.",
+   "state": "holds"
+  },
+  "docs/architecture/history-and-logs.md": {
+   "topics": [
+    "history-and-logs"
+   ],
+   "core": "Why a log is never rewritten, the eight exceptions at the request of the owner and the append-only pattern for additions.",
+   "state": "holds"
+  },
+  "docs/architecture/integrations-and-data.md": {
+   "topics": [
+    "integrations-and-data"
+   ],
+   "core": "How data from outside reaches ASCEND, what is stored and sent, the backup, routes and maps, and what the app learns from the watch.",
+   "state": "holds"
+  },
+  "docs/architecture/body-and-recovery.md": {
+   "topics": [
+    "body-and-recovery"
+   ],
+   "core": "How complaints, tired legs, nights, heart rate numbers, body weight and notes about your life reach the training.",
+   "state": "holds"
+  },
+  "docs/architecture/running-and-tests.md": {
+   "topics": [
+    "running-and-tests"
+   ],
+   "core": "How a run is read, how a test sets the paces, how climb is counted and how the route for a run is chosen.",
+   "state": "holds"
+  },
+  "docs/architecture/topics.md": {
+   "topics": [
+    "general"
+   ],
+   "core": "One entry per topic: the rule that never bends and the page that explains it.",
+   "state": "holds"
+  },
+  "docs/architecture/design-and-tokens.md": {
+   "topics": [
+    "controls-and-motion"
+   ],
+   "core": "The look of ASCEND: colours, type, buttons, icons, voice and motion, and the tokens that carry them.",
+   "state": "holds"
+  },
+  "docs/architecture/planning.md": {
+   "topics": [
+    "planning"
+   ],
+   "core": "How the planning works: main goal, scheduler, the planning run, who may touch a session, free days and treks, the return after a pause and no goal.",
+   "state": "holds"
+  },
+  "docs/architecture/week.md": {
+   "topics": [
+    "week"
+   ],
+   "core": "How the Week tab works: one picture of the week, warnings with proposals, moving by hand, holidays, missed trainings and undo.",
+   "state": "holds"
+  },
+  "docs/architecture/word-list.md": {
+   "topics": [
+    "way-of-working",
+    "general"
+   ],
+   "core": "The words for names in the code, Dutch to English: one word per concept, what the code already has, and which stored ids and values never change.",
+   "state": "holds"
+  },
+  "docs/work-briefs/README.md": {
+   "topics": [
+    "way-of-working"
+   ],
+   "core": "What a work brief is, its fixed form and how it is kept up to date.",
+   "state": "holds"
+  },
+  "docs/work-briefs/controls-and-motion.md": {
+   "topics": [
+    "controls-and-motion"
+   ],
+   "core": "Work brief: back button and sheets, scrolling and resuming, tab bar, settings, haptics, transitions and the Android shell.",
+   "state": "holds"
+  },
+  "docs/work-briefs/goals.md": {
+   "topics": [
+    "goals"
+   ],
+   "core": "Work brief: the Ascend tab, labels, conflicts, readiness, a race with a goal time and planning without a goal.",
+   "state": "holds"
+  },
+  "docs/work-briefs/forge.md": {
+   "topics": [
+    "forge"
+   ],
+   "core": "Work brief: the session with clock and draft, the prescription per exercise, adjusting, the course, the spotter and the pictures.",
+   "state": "holds"
+  },
+  "docs/work-briefs/history-and-logs.md": {
+   "topics": [
+    "history-and-logs"
+   ],
+   "core": "Work brief: history is never rewritten, the seven exceptions, the append-only pattern and the backup.",
+   "state": "holds"
+  },
+  "docs/work-briefs/integrations-and-data.md": {
+   "topics": [
+    "integrations-and-data"
+   ],
+   "core": "Work brief: intervals.icu, MacroFactor, Health Connect, weather, location, the Android shell and what ASCEND learns from that data.",
+   "state": "holds"
+  },
+  "docs/work-briefs/body-and-recovery.md": {
+   "topics": [
+    "body-and-recovery"
+   ],
+   "core": "Work brief: the body figure, how your body feels, a heavy leg day on tired legs, a short night and what was going on.",
+   "state": "holds"
+  },
+  "docs/work-briefs/running-and-tests.md": {
+   "topics": [
+    "running-and-tests"
+   ],
+   "core": "Work brief: heart rate on the watch, run in detail, the test run with the paces, climb, rest before a test and RPE at a test.",
+   "state": "holds"
+  },
+  "docs/work-briefs/navigatie.md": {
+   "topics": [
+    "running-and-tests"
+   ],
+   "core": "Work brief: a guided run, with cues at a turn, the full map, the height graph and the Android part.",
+   "state": "holds"
+  },
+  "docs/work-briefs/planning.md": {
+   "topics": [
+    "planning"
+   ],
+   "core": "Work brief: main goal, roles, scheduler, the planning run, free days, treks and planning without a goal.",
+   "state": "holds"
+  },
+  "docs/work-briefs/week.md": {
+   "topics": [
+    "week"
+   ],
+   "core": "Work brief: the Week tab with warnings, dragging, swapping, moving a missed training, holidays and the week in review.",
+   "state": "holds"
+  }
+ }
+}

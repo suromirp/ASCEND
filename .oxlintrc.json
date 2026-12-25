@@ -1,0 +1,172 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "react",
+    "typescript",
+    "oxc",
+    "import",
+    "vitest"
+  ],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": [
+      "error",
+      {
+        "allowConstantExport": true
+      }
+    ],
+    "import/no-cycle": "error",
+    "import/default": "off",
+    "max-lines": [
+      "error",
+      {
+        "max": 600
+      }
+    ],
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": [
+      "error",
+      {
+        "ts-expect-error": "allow-with-description",
+        "ts-ignore": true,
+        "ts-nocheck": true,
+        "minimumDescriptionLength": 3
+      }
+    ],
+    "eslint/eqeqeq": [
+      "error",
+      "always",
+      {
+        "null": "ignore"
+      }
+    ],
+    "eslint/no-var": "error",
+    "eslint/no-empty": "error",
+    "vitest/no-focused-tests": "error",
+    "vitest/no-disabled-tests": "error",
+    "vitest/no-identical-title": "error",
+    "vitest/expect-expect": "off",
+    "vitest/no-conditional-expect": "off",
+    "vitest/no-standalone-expect": "off",
+    "vitest/prefer-snapshot-hint": "off",
+    "vitest/require-mock-type-parameters": "off",
+    "vitest/require-to-throw-message": "off",
+    "vitest/valid-expect": "off",
+    "vitest/valid-title": "off",
+    "eslint/prefer-const": "error",
+    "import/no-mutable-exports": "error",
+    "import/no-default-export": "error",
+    "typescript/array-type": [
+      "error",
+      {
+        "default": "array"
+      }
+    ],
+    "eslint/no-console": [
+      "error",
+      {
+        "allow": [
+          "warn",
+          "error"
+        ]
+      }
+    ],
+    "eslint/no-warning-comments": [
+      "error",
+      {
+        "terms": [
+          "todo",
+          "fixme",
+          "hack"
+        ]
+      }
+    ],
+    "typescript/consistent-type-definitions": [
+      "error",
+      "interface"
+    ],
+    "typescript/consistent-type-imports": [
+      "error",
+      {
+        "disallowTypeAnnotations": false
+      }
+    ],
+    "import/no-duplicates": "error",
+    "import/first": "error"
+  },
+  "overrides": [
+    {
+      "files": [
+        "public/**"
+      ],
+      "rules": {
+        "eslint/no-var": "off"
+      }
+    },
+    {
+      "files": [
+        "src/App.tsx",
+        "src/components/forge/session/ForgeSessionHost.tsx",
+        "src/data/knowledge/**",
+        "*.config.ts"
+      ],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
+    {
+      "files": [
+        "scripts/**",
+        "android/**",
+        ".claude/**"
+      ],
+      "rules": {
+        "max-lines": "off",
+        "eslint/no-console": "off"
+      }
+    },
+    {
+      "files": [
+        "src/**/*.test.ts",
+        "src/**/*.test.tsx"
+      ],
+      "rules": {
+        "max-lines": "off",
+        "import/first": "off"
+      }
+    },
+    {
+      "files": [
+        "src/data/defaultProgram.ts",
+        "src/data/exerciseGuides.ts",
+        "src/data/exercises.ts",
+        "src/data/goalKinds.ts",
+        "src/data/researchSources.ts",
+        "src/data/trainingGuide.ts",
+        "src/data/trainingSpots.ts",
+        "src/engine/today/adviceCompute.ts"
+      ],
+      "rules": {
+        "max-lines": "off"
+      }
+    },
+    {
+      "files": [
+        "src/engine/goals/goalDraft.ts",
+        "src/engine/goals/goalList.ts",
+        "src/engine/goals/journeyAccess.ts",
+        "src/engine/route/routeClimbPlan.ts",
+        "src/engine/route/routeTarget.ts",
+        "src/engine/route/trainingPlace.ts",
+        "src/engine/route/trainingSpots.ts",
+        "src/engine/route/trekShelter.ts"
+      ],
+      "rules": {
+        "import/no-cycle": "off"
+      }
+    }
+  ]
+}

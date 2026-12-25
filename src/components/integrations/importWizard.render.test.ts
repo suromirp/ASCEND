@@ -1,0 +1,60 @@
+// @vitest-environment happy-dom
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The real folder function and the real picker: only the platform is made up.
+const fake = vi.hoisted(() => ({ platform: 'web' }));
+vi.mock('@capacitor/core', async (original) => ({
+  ...(await original<typeof import('@capacitor/core')>()),
+  Capacitor: { getPlatform: () => fake.platform, isNativePlatform: () => fake.platform !== 'web' },
+}));
+vi.mock('../../state/AppDataContext', () => ({
+  useAppData: () => ({ refresh: async () => undefined, program: null, plannedSessions: [], sessionLogs: [], trainingGoals: [] }),
+}));
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let root: Root;
+const closed = vi.fn();
+const text = () => document.body.textContent ?? '';
+const picker = () => document.querySelector<HTMLInputElement>('input[type="file"]');
+const cancel = async () => act(async () => { picker()!.dispatchEvent(new Event('cancel')); });
+const open = async (platform: string) => {
+  fake.platform = platform;
+  // The folder is remembered per start of the app.
+  vi.resetModules();
+  const { ImportWizard } = await import('./ImportWizard');
+  await act(async () => root.render(createElement(ImportWizard, { onClose: closed })));
+};
+
+beforeEach(() => {
+  closed.mockReset();
+  document.body.innerHTML = '<div id="root"></div>';
+  root = createRoot(document.getElementById('root')!);
+});
+afterEach(() => act(() => root.unmount()));
+
+describe('restoring a back-up', () => {
+  it('in the Android app first says where the files are, and opens the picker on the tap', async () => {
+    await open('android');
+    expect(text()).toContain('Documents, in de map ASCEND');
+    expect(picker()).toBeNull();
+    const button = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Bestand kiezen')!;
+    await act(async () => button.click());
+    expect(picker()).not.toBeNull();
+    // Closing the picker without a file leads back to the same line, not out of the wizard.
+    await cancel();
+    expect(picker()).toBeNull();
+    expect(text()).toContain('Documents, in de map ASCEND');
+    expect(closed).not.toHaveBeenCalled();
+  });
+
+  it.each(['web', 'ios'])('on %s opens the picker at once, and closing it closes the wizard', async (platform) => {
+    await open(platform);
+    expect(picker()).not.toBeNull();
+    expect(text()).not.toContain('in de map ASCEND');
+    await cancel();
+    await vi.waitFor(() => expect(closed).toHaveBeenCalled());
+  });
+});

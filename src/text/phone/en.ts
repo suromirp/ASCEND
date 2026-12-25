@@ -1,0 +1,31 @@
+import type { PhoneText } from './nl';
+
+export const en: PhoneText = {
+  homeScreenTitle: 'First put ASCEND on your Home Screen',
+  homeScreenShare: 'Tap Share. If you do not see it, tap the three dots first.',
+  homeScreenAdd: 'Tap Add to Home Screen.',
+  homeScreenOpen: 'Open ASCEND with that icon and start there.',
+  homeScreenWhy: 'What you fill in now in the browser will probably not travel to the icon.',
+  noVibration: 'This phone does not vibrate',
+  silentRest: 'No vibration here: you hear nothing',
+  cannotVibrate: 'This phone cannot vibrate',
+  cannotStayAwake: 'This phone cannot do that',
+  noBackButton: 'Not on an iPhone: it has no back button',
+  backupShared: 'Backup handed over.',
+  backupReady: 'Your backup is ready. Tap the button once more.',
+  backupReadyRow: 'Backup is ready',
+  backupUnread: 'Your backup was written, but ASCEND cannot check that it is whole. Make another one to be safe.',
+  backupUnreadRow: 'Backup not checked',
+  backupUnreadSub: 'The last one was written, not checked',
+  autoBackupUnread: 'The automatic backup was written, but ASCEND cannot check that it is whole. Make a backup yourself to be safe.',
+  backupWhere: 'ASCEND keeps your backups in Documents, in the folder ASCEND. The date is in the name.',
+  backupPick: 'Choose a file',
+  backupStays: {
+    own: 'Partly damaged in the backup. What you have stays.',
+    with: 'This belongs to a part that is damaged. What you have stays.',
+    alone: 'What you have stays, because this backup holds no planning.',
+  },
+  backupInFiles: (downloaded) => `${downloaded} Check in Files, folder Downloads, that it is there.`,
+  whereDownload: 'Downloaded, check in Files',
+  whereShared: 'Passed on through Share',
+};

@@ -1,0 +1,56 @@
+# Vandaag with a running training (Lange duurloop)
+
+Address: `#/`. Clock: 1 November 2026, 08:00. Width: 390 px.
+
+[link: ASCEND] (aria: ASCEND, naar Vandaag)
+[button: Lichaam: rekken en klachten]
+[link: Meer: instellingen, gegevens, koppelingen en gidsen]
+ZO 1 november
+Basis, week 1 van 4
+
+--- card 1 ---
+
+--- card 2 ---
+Vandaag · hardlopen
+Wennen, rustig tempo
+[button: Meer keuzes]
+[button: Lange duurloop] (aria: Briefing: Lange duurloop)
+50
+minuten
+[button: Weeg je even voor je begint]
+[button: Gedaan]
+[button: Verplaatsen]
+[button: Niet fit?]
+
+--- card 3 ---
+Goedemorgen
+Hoe voelen je benen?
+[button: Fris]
+[button: Wat stijf]
+[button: Spierpijn]
+[button: Flinke spierpijn]
+[button: Energie, slaap of pijn invullen]
+Je dag
+
+--- card 4 ---
+[button: Rekken, 6 oefeningenOchtend]
+[button: Rekken afvinken]
+[button: Gewicht bijwerkenGewicht]
+
+--- card 5 ---
+[button: MorgenRustdag, wandelen mag] (aria: Morgen: Rustdag, wandelen mag)
+[button: Loggen of plannen]
+
+--- card 6 ---
+Advies, gemist
+[button: nog 1]
+Testloop van do 29 oktober gemist
+Binnen 9 dagen is er geen dag met 72 uur rust na een zware dag.
+[button: Bekijk voorstel]
+
+--- card 7 ---
+[button: 13 trainingen alleen hierBack-up]
+
+--- card 8 ---
+Tip voor vandaag
+De langste loop van de week. Rustig, op vermoeide benen is precies de bedoeling; wandelen bergop mag.

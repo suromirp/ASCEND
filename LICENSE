@@ -1,0 +1,22 @@
+ASCEND
+Copyright (c) 2026 the owner of github.com/suromirp/ASCEND. All rights reserved.
+
+This is not an open source licence. The source code, texts, design and other
+files in this repository are public to read only.
+
+Without prior written permission of the owner you may not copy, change,
+publish, distribute, sell, host or otherwise use this repository or any part of
+it, in original or changed form, for any purpose, including building another
+product or training a machine learning model.
+
+Two things stand apart:
+
+1. Rights that the law or the GitHub Terms of Service give you, such as viewing
+   and forking this repository within GitHub, are not limited by this text.
+2. Material of others keeps its own licence. The exercise drawings in
+   public/exercise-art/ are under CC BY-SA 4.0 (see LICENSE.md in that folder),
+   route data and the training places in src/data/openPlaces/ from
+   OpenStreetMap are under the ODbL (heights: AHN, CC0), and packages from npm keep
+   the licence of their makers.
+
+The software is provided as is, without any warranty.

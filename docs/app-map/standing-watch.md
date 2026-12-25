@@ -1,0 +1,28 @@
+# Stand with watch data (row Slaap)
+
+Address: `#/stand`. Clock: 31 October 2026, 08:00. Width: 390 px.
+
+[link: ASCEND] (aria: ASCEND, naar Vandaag)
+[link: Meer: instellingen, gegevens, koppelingen en gidsen]
+Basis, week 1 van 4
+## Je stand
+
+--- card 1 ---
+[button: BenenFris1 training werkt nog door] (aria: Benen: Fris, 1 training werkt nog door. Open Benen.)
+[button: BelastingIn lijnwordt 424, gewoonlijk 541] (aria: Belasting: In lijn, wordt 424, gewoonlijk 541. Open Belasting.)
+[button: RitmeNog nietsna twee weken] (aria: Ritme: Nog niets, na twee weken. Open Ritme.)
+
+--- card 2 ---
+Tempo bij zone 2
+[button: Wat tempo bij zone 2 zegt]
+6:31 /km
+eerste schatting
+6:31
+10 aug
+deze week
+Of het verandert, zie je na 6 lopen, verspreid over minstens 4 weken, in minstens 3 daarvan.
+
+--- card 3 ---
+[button: Kracht1 oefening ging omhoog in 8 weken] (aria: Kracht: 1 oefening ging omhoog in 8 weken)
+[button: LopenTempo naast je test] (aria: Lopen: Tempo naast je test)
+[button: Slaapgemiddeld 7 u 7 in twee weken] (aria: Slaap: gemiddeld 7 u 7 in twee weken)

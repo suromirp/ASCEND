@@ -1,0 +1,73 @@
+// The words beside the numbers of Forge, calm and without a judgement: only progress gets the tone `up`, equal and
+// less are both `flat`.
+
+import type { Exercise } from '../../../models/exercise';
+import { formatNumberNL } from '../../../utils/number';
+import { kgLabel } from '../../../utils/kg';
+import { isRepsBased, type ExtraChange } from './forgeHistory';
+import type { ExerciseView } from '../program/strengthHistory';
+import type { OneRmView } from '../program/strengthSettings/strengthChoices';
+import { formatWeight } from '../program/strengthModel/prescription';
+
+export type DeltaTone = 'up' | 'flat';
+
+
+/** Less than 0.05 kg counts as equal. */
+export function signedKg(delta: number): string {
+  if (Math.abs(delta) < 0.05) return 'gelijk';
+  return `${delta > 0 ? '+' : '-'}${kgLabel(Math.abs(delta))}`;
+}
+
+export const deltaTone = (delta: number | undefined): DeltaTone => (delta !== undefined && delta >= 0.05 ? 'up' : 'flat');
+
+const reps = (n: number) => (n === 1 ? 'herhaling' : 'herhalingen');
+const whole = (n: number) => formatNumberNL(Math.round(n), 0);
+
+export function extraText(c: ExtraChange): string {
+  const sign = c.delta > 0 ? '+' : '-';
+  switch (c.kind) {
+    case 'reps_same_weight':
+      return c.delta === 0
+        ? `Evenveel herhalingen bij ${kgLabel(c.atKg ?? 0)}`
+        : `${sign}${Math.abs(c.delta)} ${reps(Math.abs(c.delta))} bij ${kgLabel(c.atKg ?? 0)}`;
+    case 'top_weight':
+      return `${sign}${kgLabel(Math.abs(c.delta))} in je zwaarste set`;
+    case 'total_reps':
+      return c.delta === 0 ? 'Evenveel herhalingen in totaal' : `${sign}${Math.abs(c.delta)} ${reps(Math.abs(c.delta))} in totaal`;
+    case 'volume':
+      return c.delta === 0 ? 'Gelijk volume per training' : `${sign}${whole(Math.abs(c.delta))} kg volume per training`;
+  }
+}
+
+export const extraTone = (c: ExtraChange): DeltaTone => (c.delta > 0 ? 'up' : 'flat');
+
+/**
+ * At the work weight of an assisted exercise the assistance is negative. With your body weight added it is what you
+ * lift yourself; without a known body weight the text names the assistance.
+ */
+export type ValueKind = OneRmView | 'reps';
+
+export const valueKind = (view: ExerciseView, mode: OneRmView): ValueKind => (isRepsBased(view) ? 'reps' : mode);
+
+export const repsLabel = (n: number): string => `${formatNumberNL(n, 0)} ${n === 1 ? 'herhaling' : 'herhalingen'}`;
+
+export function valueText(value: number, kind: ValueKind, exercise: Exercise | undefined, bodyKg: number | undefined, short = false): string {
+  if (kind === 'reps') return short ? `${formatNumberNL(value, 0)} herh.` : repsLabel(value);
+  if (kind === 'work_weight' && exercise?.resistance === 'assisted_bodyweight') {
+    return bodyKg ? kgLabel(bodyKg + value) : `hulp ${kgLabel(Math.abs(value))}`;
+  }
+  return kgLabel(value);
+}
+
+export const topSetText = (exercise: Exercise | undefined, weightKg: number | undefined, repCount: number | undefined): string | undefined =>
+  weightKg === undefined || repCount === undefined ? undefined : `${formatWeight(exercise, weightKg)} x ${repCount}`;
+
+/** For an assisted exercise without a known body weight, a higher number means less assistance. */
+export function deltaText(delta: number, kind: ValueKind, exercise: Exercise | undefined, bodyKg: number | undefined, short = false): string {
+  if (kind === 'reps') return Math.abs(delta) < 0.5 ? 'gelijk' : `${delta > 0 ? '+' : '-'}${Math.abs(Math.round(delta))} ${short ? 'herh.' : reps(Math.abs(Math.round(delta)))}`;
+  if (kind === 'work_weight' && exercise?.resistance === 'assisted_bodyweight' && !bodyKg && Math.abs(delta) >= 0.05) {
+    return `${kgLabel(Math.abs(delta))} ${delta > 0 ? 'minder' : 'meer'} hulp`;
+  }
+  return signedKg(delta);
+}
+

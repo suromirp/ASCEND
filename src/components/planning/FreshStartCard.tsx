@@ -1,0 +1,31 @@
+import { useAppData } from '../../state/AppDataContext';
+import type { FreshStartState } from './useFreshStart';
+import { ImportWizard } from '../integrations/ImportWizard';
+import { Card, Eyebrow, PrimaryButton, SecondaryButton } from '../core/ui';
+
+/**
+ * Offers to restore a backup in the first days after a start from an empty database. `quiet` outlines the restore
+ * button, for a screen where the mint button belongs to the mission.
+ */
+export function FreshStartCard({ state, quiet = false }: { state: FreshStartState; quiet?: boolean }) {
+  const { updateSettings } = useAppData();
+  const { shown, importing, setImporting } = state;
+  if (!shown) return null;
+
+  return (
+    <Card className="flex flex-col gap-2">
+      <Eyebrow>Nieuw begonnen</Eyebrow>
+      <p className="text-sm" style={{ color: 'var(--color-ink)' }}>
+        Je begint leeg op deze telefoon. Gebruikte je de app al eerder? Zet dan je back-up terug, dan komen je
+        trainingen, doel en instellingen terug.
+      </p>
+      <div className="mt-1 flex flex-wrap gap-3">
+        <SecondaryButton onClick={() => void updateSettings({ freshStartDismissedAt: new Date().toISOString() })} className="min-w-[148px] whitespace-nowrap">Nieuw beginnen</SecondaryButton>
+        {quiet
+          ? <SecondaryButton onClick={() => setImporting(true)} className="min-w-[120px]">Back-up terugzetten</SecondaryButton>
+          : <PrimaryButton onClick={() => setImporting(true)} fullWidth={false} className="min-w-[120px]">Back-up terugzetten</PrimaryButton>}
+      </div>
+      {importing && <ImportWizard onClose={() => setImporting(false)} />}
+    </Card>
+  );
+}

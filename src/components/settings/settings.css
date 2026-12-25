@@ -1,0 +1,253 @@
+/* Everything is on one grid of 4 px: 4, 8, 12, 16 and 24. The colours come from @theme in index.css; there is no hex
+   here. */
+
+:root {
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+  --row: 52px;
+  --row2: 68px;
+  --radius: 16px;
+  --chip-on: color-mix(in srgb, var(--color-action) 16%, transparent);
+}
+.st-page { padding: 0 var(--s4) var(--s6); }
+.st-page svg, .st-sheet-root svg { display: block; flex: none; }
+.st-num { font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
+
+.st-topbar { height: 56px; display: flex; align-items: center; }
+.st-back { display: inline-flex; align-items: center; gap: var(--s1); height: 44px; margin-left: -10px; padding: 0 var(--s3) 0 6px; color: var(--color-ink-dim); font-size: 15px; }
+.st-title { font: 400 30px/36px var(--font-display); margin: 0; color: var(--color-ink); }
+.sky-band .st-title { padding-bottom: var(--s1); }
+.sky-band .st-back { margin-left: -10px; }
+.st-eyebrow { margin: var(--s6) 0 var(--s2) var(--s4); }
+.st-eyebrow-gap { height: var(--s6); }
+
+.st-status { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: var(--s4); border-top: 1px solid var(--color-card-border); border-bottom: 1px solid var(--color-card-border); }
+.st-cell { position: relative; padding: var(--s3) 0 var(--s3) var(--s3); min-height: 76px; display: flex; flex-direction: column; justify-content: center; text-align: left; min-width: 0; }
+.st-cell:first-child { padding-left: 0; }
+.st-cell + .st-cell { border-left: 1px solid var(--color-card-border); }
+.st-cell .k { font-size: 12px; line-height: 16px; color: var(--color-ink-dim); }
+.st-cell .v { font-size: 17px; line-height: 24px; font-weight: 500; color: var(--color-ink); white-space: nowrap; }
+.st-cell .d { font-size: 12px; line-height: 16px; color: var(--color-ink-dim); white-space: nowrap; }
+.st-cell.attn .v, .st-cell.attn .d { color: var(--color-warning); }
+.st-cell.attn .d { display: flex; align-items: center; gap: var(--s1); }
+.st-cell.dim .v { color: var(--color-ink-dim); }
+
+.st-search { position: sticky; top: var(--edge-top); z-index: 5; background: var(--color-bg); padding: var(--s4) 0 0; }
+.st-search label { position: relative; display: block; }
+.st-search svg { position: absolute; left: var(--s3); top: 12px; color: var(--color-ink-dim); pointer-events: none; }
+.st-search input { width: 100%; height: 44px; border-radius: 12px; border: 1px solid var(--color-card-border); background: var(--color-charcoal); color: var(--color-ink); font-size: 16px; padding: 0 var(--s3) 0 40px; }
+.st-search input::placeholder { color: var(--color-ink-dim); }
+.st-sheet-root .st-search { position: static; padding-top: var(--s4); }
+
+.st-list { background: var(--color-card); border: 1px solid var(--color-card-border); border-radius: var(--radius); overflow: hidden; }
+.st-sheet-body .st-list { background: var(--color-card); }
+.st-row {
+  position: relative; display: grid; grid-template-columns: minmax(40%, 1fr) minmax(0, auto); grid-template-rows: auto; column-gap: var(--s3);
+  align-items: center; width: 100%; min-height: var(--row); padding: var(--s4) var(--s4); text-align: left;
+}
+.st-row.go { grid-template-columns: minmax(min-content, 1fr) fit-content(46%) 16px; }
+.st-row.two { min-height: var(--row2); padding: var(--s3) var(--s4); row-gap: var(--s1); }
+.st-row + .st-row::before, .st-row + .st-more::before, .st-more + .st-row::before, .st-row + .st-strip::before, .st-strip + .st-row::before {
+  content: ''; position: absolute; top: 0; left: var(--s4); right: 0; height: 1px; background: var(--color-card-border); pointer-events: none; }
+.st-hit { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; text-align: left; border-radius: 0; }
+.st-hit:focus-visible { outline-offset: -2px; }
+button.st-hit:not(:disabled):active { transform: none; }
+.st-row:has(.st-hit:active) { background: var(--color-surface); }
+.st-sheet-body .st-row:has(.st-hit:active) { background: var(--color-raised); }
+.st-row > :not(.st-hit) { position: relative; pointer-events: none; }
+.st-row .t { grid-column: 1; display: flex; align-items: center; gap: var(--s2); min-width: 0; font-size: 15px; line-height: 20px; color: var(--color-ink); }
+.st-row .t > .st-title-text { min-width: 0; }
+.st-row .s { grid-column: 1 / 3; grid-row: 2; font-size: 13px; line-height: 16px; color: var(--color-ink-dim); }
+.st-row.go .s { grid-column: 1 / 3; }
+.st-row .v { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: var(--s2); justify-self: end; white-space: nowrap; font-size: 15px; line-height: 20px; font-variant-numeric: tabular-nums; color: var(--color-ink-dim); }
+.st-row .v.dim { color: var(--color-ink-dim); }
+/* A long value (the name of a program) is cut off instead of running over the title. */
+/* A value that does not fit beside its tag goes to the line under it and is only then cut off. */
+.st-row .v { min-width: 0; max-width: 100%; overflow: hidden; flex-wrap: wrap; justify-content: flex-end; row-gap: var(--s1); }
+.st-row .v > .st-num { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-row .chev { grid-column: 3; grid-row: 1 / 3; color: var(--color-ink-dim); }
+.st-row .sw { grid-column: 2; grid-row: 1; justify-self: end; }
+.st-row.two .sw { grid-row: 1 / 3; }
+.st-row.toggle .s { grid-column: 1; }
+.st-row.toggle:not(.two) { padding-top: 14px; padding-bottom: 14px; }
+.st-row.field { padding-top: 4px; padding-bottom: 4px; }
+.st-row.field .v { pointer-events: auto; }
+/* A warning under a number field wraps inside the field's width instead of being cut off. */
+.st-row.field .v p { white-space: normal; text-align: right; }
+/* The focus ring of a number field is drawn outside the field. */
+.st-row.field .v { overflow: visible; }
+.st-row.field .t { pointer-events: none; }
+.st-row .info-slot { pointer-events: auto; position: relative; z-index: 1; display: inline-flex; flex: none; }
+.st-row.danger .t { color: var(--color-danger-text); }
+.st-row.off .t, .st-row.off .v { color: var(--color-ink-dim); }
+.st-row.flash { animation: st-flash 1.6s ease-out; }
+@keyframes st-flash { 0% { background: color-mix(in srgb, var(--color-action) 14%, transparent); } 100% { background: transparent; } }
+
+/* A search result: the title over the full width, below it the group on the left and the value on the right. */
+.st-row.result .t { grid-column: 1 / 3; }
+.st-row.result .s { grid-column: 1; grid-row: 2; }
+.st-row.result .v { grid-column: 2; grid-row: 2; font-size: 13px; line-height: 16px; }
+.st-row.result .chev { grid-row: 1 / 3; }
+
+.st-row.grp .t { font: 400 19px/24px var(--font-display); }
+.st-row.grp.two { min-height: 72px; }
+
+/* The label "auto": ASCEND keeps this itself. */
+.st-auto { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--color-card-border); color: var(--color-ink-dim); font-size: 12px; line-height: 1; font-weight: 500; letter-spacing: .02em; }
+.st-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; }
+.st-dot.ok { background: var(--color-success-text); }
+.st-dot.gold { background: var(--color-action); }
+.st-dot.no { background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-ink-dim); }
+.st-dot.warn { background: var(--color-warning); }
+
+/* The button itself is 44 by 44 px, because a measurement only sees real boxes. The visible circle of 20 px is in the
+   middle (::after), and the negative margin keeps the row its height. The box covers at most the end of the title,
+   not the middle of the row. */
+.st-info { position: relative; width: 44px; height: 44px; margin: -12px; color: var(--color-ink-dim); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.st-info::after { content: ''; position: absolute; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--color-control-border); box-sizing: border-box; }
+.st-info > svg { position: relative; z-index: 1; }
+
+.st-more { position: relative; display: grid; grid-template-columns: 1fr 16px; align-items: center; width: 100%; min-height: var(--row); padding: 0 var(--s4); color: var(--color-ink-dim); text-align: left; font-size: 15px; }
+.st-more svg { transition: transform .2s; }
+.st-more.plain { padding: 0; }
+.st-more-titles { margin: calc(var(--s2) * -1) 0 0; padding: 0 var(--s4) var(--s3); font-size: 12px; line-height: 16px; color: var(--color-ink-dim); }
+
+/* A switch that is on is muted mint, so the filled mint button stays the one accent. */
+.st-switch { position: relative; display: block; width: 44px; height: 24px; border-radius: 12px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-control-border); transition: background .15s, box-shadow .15s; }
+.st-switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--color-ink-dim); transition: transform .15s, background .15s; }
+.st-switch[data-on="true"] { background: var(--color-action-muted); box-shadow: inset 0 0 0 1px var(--color-action); }
+.st-switch[data-on="true"]::after { transform: translateX(20px); background: var(--color-ink); }
+
+.st-empty { padding: var(--s4); display: grid; gap: var(--s3); }
+.st-empty p { margin: 0; color: var(--color-ink-dim); font-size: 13px; line-height: 18px; }
+
+/* The week: seven bars. */
+.st-strip { position: relative; display: block; width: 100%; padding: var(--s3) var(--s4) var(--s4); text-align: left; }
+.st-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--s2); align-items: end; height: 44px; }
+.st-bars span { display: block; width: 20px; justify-self: center; border-radius: 3px 3px 1px 1px; background: var(--color-action-muted); }
+.st-bars span.l3 { background: var(--color-action); }
+.st-bars span.rest { width: 12px; height: 2px !important; background: var(--color-ink-dim); opacity: .6; }
+.st-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--s2); margin-top: var(--s2); }
+.st-days span { text-align: center; font-size: 12px; line-height: 16px; color: var(--color-ink-dim); }
+.st-days span.rest { color: var(--color-ink); }
+
+.st-foot { margin: var(--s8) 0 0; text-align: center; font-size: 12px; line-height: 20px; color: var(--color-ink-dim); }
+
+.st-sheet { --sheet-foot: var(--color-surface); width: 100%; max-width: 448px; max-height: 90vh; display: flex; flex-direction: column; background: var(--color-surface); border: 1px solid var(--color-card-border); border-bottom: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -12px 40px color-mix(in srgb, var(--color-shadow) 50%, transparent); }
+.st-sh { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s2); padding: var(--s6) var(--s2) 0 var(--s4); flex: none; }
+.st-sh .st-eyebrow { margin: var(--s2) 0 0; }
+.st-sh h2 { font: 400 24px/30px var(--font-display); margin: var(--s1) 0 0; color: var(--color-ink); }
+.st-sh p { grid-column: 1 / 3; margin: var(--s1) var(--s2) 0 0; color: var(--color-ink-dim); font-size: 14px; line-height: 20px; }
+.st-close { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--color-ink-dim); }
+.st-sheet-body { overflow-y: auto; padding: var(--s4) var(--s4) var(--s6); }
+.st-sheet-body .st-eyebrow { margin-left: var(--s4); }
+.st-sheet-body .st-eyebrow:first-child { margin-top: 0; }
+
+.st-opt { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 24px; column-gap: var(--s3); align-items: center; width: 100%; min-height: var(--row2); padding: var(--s3) var(--s4); text-align: left; }
+.st-opt.one { min-height: var(--row); }
+.st-opt + .st-opt::before { content: ''; position: absolute; top: 0; left: var(--s4); right: 0; height: 1px; background: var(--color-card-border); }
+.st-opt .l { display: flex; align-items: center; gap: var(--s2); font-size: 15px; line-height: 20px; color: var(--color-ink); }
+.st-opt .n { display: block; margin-top: var(--s1); font-size: 13px; line-height: 16px; color: var(--color-ink-dim); }
+.st-opt .ck { color: var(--color-action); }
+.st-opt[aria-checked="true"] .l { font-weight: 600; color: var(--color-action); }
+.st-opt[aria-checked="true"] { background: var(--chip-on); }
+/* A choice with a listen button next to it: the button is at least 44 by 44 px. */
+.st-listen { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
+.st-listen + .st-listen::before { content: ''; position: absolute; top: 0; left: var(--s4); right: 0; height: 1px; background: var(--color-card-border); z-index: 1; }
+.st-listen .st-listen-btn { padding: 0 var(--s4) 0 var(--s2); }
+.st-listen:has(> .st-opt[aria-checked="true"]) { background: var(--chip-on); }
+.st-listen > .st-opt[aria-checked="true"] { background: transparent; }
+.st-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 var(--s2); border-radius: 10px; color: var(--color-action); background: color-mix(in srgb, var(--color-action) 12%, transparent); font-size: 12px; font-weight: 500; line-height: 1; }
+
+.st-btns { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--s3); margin-top: var(--s4); }
+.st-btns.col { grid-auto-flow: row; }
+.st-btns.first { margin-top: 0; }
+.st-btn { min-height: 48px; border-radius: 12px; border: 1px solid var(--color-control-border); font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: var(--s2); text-align: center; padding: 0 var(--s3); color: var(--color-ink); }
+.st-btn:disabled { opacity: .4; }
+.st-btn.gold { border: 0; background: var(--color-action-fill); color: var(--color-on-action); font-weight: 600; }
+.st-btn.red { border: 0; background: var(--color-danger); color: var(--color-ink); font-weight: 600; }
+
+.st-chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.st-chip { min-height: 44px; min-width: 44px; padding: 0 var(--s4); border-radius: 22px; border: 1px solid var(--color-card-border); color: var(--color-ink-dim); display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.st-chip[aria-pressed="true"], .st-chip[aria-checked="true"] { border-color: var(--color-action); background: var(--chip-on); color: var(--color-ink); font-weight: 600; }
+.st-chip.dashed { border-style: dashed; border-color: var(--color-control-border); }
+.st-chip.quiet[aria-pressed="true"] { border-color: var(--color-control-border); background: var(--color-track); color: var(--color-ink); font-weight: 600; }
+.st-chip.quiet[aria-checked="true"] { border-color: var(--color-control-border); background: var(--color-track); color: var(--color-ink); font-weight: 600; }
+.st-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--s1); padding: var(--s1); border-radius: 12px; background: var(--color-charcoal); border: 1px solid var(--color-card-border); }
+.st-seg button { min-height: 36px; border-radius: 8px; text-align: center; font-size: 13px; line-height: 16px; color: var(--color-ink-dim); font-variant-numeric: tabular-nums; position: relative; }
+.st-seg.tall button { min-height: 44px; }
+.st-seg button[aria-pressed="true"] { background: var(--chip-on); color: var(--color-ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--color-action); }
+.st-seg button:disabled { opacity: .35; }
+/* The "Hoe ging het?" sheet: the save button is the only mint, so a chosen segment is quiet, like .st-chip.quiet. */
+.quiet-form .st-seg button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--color-control-border); background: var(--color-track); }
+.st-segrow { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; column-gap: var(--s3); }
+.st-segrow + .st-segrow { margin-top: var(--s2); }
+.st-segrow .d { font-size: 15px; color: var(--color-ink); }
+
+.st-lab { font-size: 12px; line-height: 16px; color: var(--color-ink-dim); margin: 0 0 var(--s2); }
+.st-stepper { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; height: 48px; border-radius: 12px; border: 1px solid var(--color-card-border); background: var(--color-charcoal); }
+.st-stepper button { height: 44px; display: flex; align-items: center; justify-content: center; color: var(--color-ink); }
+.st-stepper button:disabled { opacity: .3; }
+/* A row with minus and plus: the buttons always keep their place and the title gives way. */
+.st-row.step { grid-template-columns: minmax(0, 1fr) auto; }
+.st-row.step .v { overflow: visible; max-width: none; }
+.st-row.step .v > .st-num { overflow: visible; }
+/* Small plus and minus in a row, round and 44 by 44 px. */
+.st-step { flex: none; min-width: 44px; width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--color-ink); border: 1px solid var(--color-control-border); }
+.st-step:disabled { opacity: .3; }
+.st-stepper span { text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-ink); }
+.st-stepper small { font-size: 12px; font-weight: 400; color: var(--color-ink-dim); }
+.st-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+.st-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--s3); }
+
+.st-box { border-radius: 12px; border: 1px solid var(--color-card-border); background: var(--color-charcoal); padding: var(--s3) var(--s4); }
+.st-box .k { font-size: 12px; line-height: 16px; color: var(--color-ink-dim); }
+.st-box .b { margin-top: var(--s1); font-size: 15px; line-height: 22px; font-variant-numeric: tabular-nums; color: var(--color-ink); }
+.st-box .b i { font-style: normal; color: var(--color-ink-dim); }
+.st-hint { margin: var(--s3) var(--s4) 0; font-size: 13px; line-height: 18px; color: var(--color-ink-dim); }
+.st-sheet-body > .st-hint { margin-left: 0; margin-right: 0; }
+.st-hint.warn { color: var(--color-warning); }
+/* A confirmation at the top of a sheet, with space below it. */
+.st-sheet-body > .st-hint.st-hint-note, .st-hint.st-hint-note { margin: 0 0 var(--s4); color: var(--color-ink); }
+
+.st-hero { display: flex; align-items: baseline; gap: var(--s2); }
+.st-hero .n { font-size: 40px; line-height: 48px; font-weight: 500; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--color-ink); }
+.st-hero .n.dim { color: var(--color-ink-dim); }
+.st-hero .u { font-size: 17px; color: var(--color-ink-dim); }
+.st-src { display: flex; align-items: center; gap: var(--s2); margin-top: var(--s1); min-height: 24px; color: var(--color-ink-dim); font-size: 13px; }
+
+/* The body fat below the weight: two quiet lines and a source, under a hairline. */
+.st-fat { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--color-card-border); }
+.st-fat-line { display: flex; align-items: center; gap: var(--s2); min-height: 28px; font-size: 14px; line-height: 20px; color: var(--color-ink); }
+.st-fat-line.dim { color: var(--color-ink-dim); }
+.st-fat-note { margin: var(--s1) 0 0; font-size: 12px; line-height: 16px; color: var(--color-ink-dim); }
+
+.st-numin { width: 72px; height: 40px; border-radius: 10px; border: 1px solid var(--color-control-border); background: var(--color-charcoal); color: var(--color-ink); font-size: 16px; text-align: right; padding: 0 var(--s3); font-variant-numeric: tabular-nums; }
+.st-numin.wide { width: 96px; }
+.st-unit { color: var(--color-ink-dim); font-size: 13px; min-width: 28px; }
+
+.st-zones { display: grid; gap: var(--s2); }
+.st-zone { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; column-gap: var(--s3); font-size: 14px; line-height: 20px; color: var(--color-ink); }
+.st-zone i { width: 12px; height: 12px; border-radius: 3px; display: block; }
+.st-zone .r { font-variant-numeric: tabular-nums; }
+.st-zone .r small { color: var(--color-ink-dim); font-size: 12px; }
+
+.st-phases { display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; }
+.st-phases span { display: block; }
+.st-now { position: relative; height: 16px; margin-top: var(--s1); }
+.st-now b { position: absolute; top: 0; width: 2px; height: 8px; background: var(--color-ink); border-radius: 1px; }
+
+.st-lead { margin: 0; font-size: 16px; line-height: 24px; color: var(--color-ink); }
+.st-points { margin: var(--s4) 0 0; padding: 0; list-style: none; display: grid; gap: var(--s3); }
+.st-points li { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: var(--s3); font-size: 14px; line-height: 20px; color: var(--color-ink-dim); }
+.st-points li::before { content: ''; width: 6px; height: 6px; margin: 7px 0 0 5px; border-radius: 50%; background: var(--color-ink-dim); }
+.st-points b { font-weight: 500; color: var(--color-ink); }
+
+@media (prefers-reduced-motion: reduce) { .st-row.flash { animation: none; } }
+
+/* The sheet Hartslag: what the app knows first, the picture under it. */
+.st-heart-head { font: 400 24px/30px var(--font-display); color: var(--color-ink); margin: 0 0 var(--s1); }
+.st-heart-lead { font-size: 15px; line-height: 21px; color: var(--color-ink-dim); margin: 0 0 var(--s4); }
+.st-heart-value { display: inline-flex; align-items: baseline; gap: var(--s2); font-size: 13px; }
+.st-row:has(.st-heart-value) .v { grid-row: 1 / 3; align-self: center; }
+.st-row.go:has(.st-heart-value) .s { grid-column: 1; }
+.st-heart-value b { font-size: 22px; line-height: 28px; font-weight: 600; color: var(--color-ink); }

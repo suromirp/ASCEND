@@ -1,0 +1,31 @@
+// The answers of the start, kept on the phone until the plan stands: the phone can close the app halfway.
+
+import type { StartGoalKind } from '../week/weekShape';
+import { addDays } from '../../utils/dates';
+import { defaultAnswers, GOAL_OPTIONS, isDirectionKind, RACE_OPTIONS, startDateProblem, type StartAnswers, type StartStep } from './firstPlan';
+
+export const START_DRAFT_KEY = 'ascend.startconcept';
+const KEEP_DAYS = 14;
+
+export interface StartDraft {
+  answers: StartAnswers;
+  step: StartStep;
+  /** The day it was kept. */
+  day: string;
+  /** The kind of the goals there were already: with other goals the questions are others too. */
+  existing?: StartGoalKind;
+}
+
+/** The kept start, or nothing when it is old or cannot be read. A day that has passed meanwhile is asked again. */
+export function readStartDraft(raw: Partial<StartDraft> | undefined, today: string, existing?: StartGoalKind): StartDraft | undefined {
+  const { answers, step, day } = raw ?? {};
+  if (!answers || typeof answers !== 'object' || typeof step !== 'string' || typeof day !== 'string') return undefined;
+  if (day > today || day < addDays(today, -KEEP_DAYS)) return undefined;
+  if (raw?.existing !== existing || !RACE_OPTIONS.some((o) => o.id === answers.race)) return undefined;
+  if (answers.goal !== 'race' && !GOAL_OPTIONS.some((o) => o.id === answers.goal)) return undefined;
+  const whole: StartAnswers = { ...defaultAnswers(answers.goal), ...answers };
+  if (!Array.isArray(whole.allowedDays) || typeof whole.daysPerWeek !== 'number') return undefined;
+  // A goal that was there already keeps its own day.
+  const again = !existing && !isDirectionKind(whole.goal) && !!startDateProblem(whole, today);
+  return { answers: whole, step: again ? 'date' : step, day, ...(existing ? { existing } : {}) };
+}

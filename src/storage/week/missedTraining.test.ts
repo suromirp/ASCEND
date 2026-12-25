@@ -1,0 +1,146 @@
+import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { MetaRepo, PlannedSessionsRepo, SessionLogsRepo, wipeAllData } from '../core/database';
+import { linkLogNow, unlinkLogsNow } from './missedTraining';
+import { buildBackupEnvelope } from '../integrations/backupExport';
+import { normalizeBackupToCurrentModel } from '../integrations/backupNormalize';
+import { buildImportPreview } from '../integrations/backupPreview';
+import { createImportPlan, createPreImportSnapshot, applyImportPlan } from '../integrations/backupApply';
+import { defaultActionsForMode, defaultPlanPolicyForMode } from '../integrations/backupMerge';
+import type { PlannedSession, SessionLog } from '../../models/training';
+
+const planned = (id: string, over: Partial<PlannedSession> = {}): PlannedSession => ({ id, templateId: 'tpl_easy_run', scheduledDate: '2026-10-27', weekStartDate: '2026-10-26', status: 'planned', order: 0, ...over });
+const watchRun = (id: string, over: Partial<SessionLog> = {}): SessionLog => ({
+  id, templateId: 'tpl_easy_run', type: 'cardio', sport: 'running', completedDate: '2026-10-28', completedAt: '2026-10-28T08:00:00Z', variant: 'custom', durationMinutes: 42,
+  externalId: `intervals.icu:i-${id}`, source: 'garmin', ...over,
+} as SessionLog);
+
+async function importEnvelope(payload: unknown) {
+  const backup = normalizeBackupToCurrentModel(payload);
+  const selections = defaultActionsForMode('full_restore');
+  const policy = defaultPlanPolicyForMode('full_restore');
+  const preview = await buildImportPreview(backup, selections, policy);
+  const snapshot = await createPreImportSnapshot();
+  const plan = createImportPlan(backup, 'full_restore', selections, policy, preview.diffByCategory.flatMap((d) => d.conflicts), snapshot.id);
+  await applyImportPlan(backup, plan);
+}
+
+describe('linking writes: the second safety net', () => {
+  beforeEach(async () => {
+    await wipeAllData();
+  });
+
+  it('links a loose watch log to an open training, and Ongedaan maken only removes that', async () => {
+    await PlannedSessionsRepo.put(planned('easy'));
+    await SessionLogsRepo.put(watchRun('w1'));
+    expect(await linkLogNow('w1', 'easy', '2026-10-28T09:00:00Z')).toBe(true);
+    const linked = (await SessionLogsRepo.getAll())[0];
+    expect(linked).toMatchObject({ plannedSessionId: 'easy', linkedLater: { at: '2026-10-28T09:00:00Z' }, durationMinutes: 42 });
+    expect(await unlinkLogsNow(['w1'])).toBe(1);
+    expect((await SessionLogsRepo.getAll())[0]).toEqual(watchRun('w1'));
+  });
+
+  it('not when the training is no longer there or was skipped', async () => {
+    await SessionLogsRepo.put(watchRun('w1'));
+    expect(await linkLogNow('w1', 'weg', '2026-10-28T09:00:00Z')).toBe(false);
+    await PlannedSessionsRepo.put(planned('skip', { status: 'skipped' }));
+    expect(await linkLogNow('w1', 'skip', '2026-10-28T09:00:00Z')).toBe(false);
+    expect((await SessionLogsRepo.getAll())[0].plannedSessionId).toBeUndefined();
+  });
+
+  it('not with a log you filled in yourself', async () => {
+    await PlannedSessionsRepo.put(planned('easy'));
+    await SessionLogsRepo.put(watchRun('h1', { externalId: undefined, source: 'manual' }));
+    expect(await linkLogNow('h1', 'easy', '2026-10-28T09:00:00Z')).toBe(false);
+    expect((await SessionLogsRepo.getAll())[0].plannedSessionId).toBeUndefined();
+  });
+});
+
+// A write that fails halfway: the put with number n throws and the rest just runs.
+function failPutNumber(n: number) {
+  const proto = (globalThis as unknown as { IDBObjectStore: { prototype: { put: (...a: unknown[]) => unknown } } }).IDBObjectStore.prototype;
+  const original = proto.put;
+  let calls = 0;
+  return vi.spyOn(proto, 'put').mockImplementation(function (this: unknown, ...args: unknown[]) {
+    calls++;
+    if (calls === n) throw new Error('nagemaakte schrijffout');
+    return original.apply(this, args);
+  });
+}
+
+describe('linking and unlinking: all or nothing', () => {
+  beforeEach(async () => {
+    await wipeAllData();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('an error while writing leaves the log loose, and after that linking and Ongedaan maken simply work', async () => {
+    await PlannedSessionsRepo.put(planned('easy'));
+    await SessionLogsRepo.put(watchRun('w1'));
+    const spy = failPutNumber(1);
+    await expect(linkLogNow('w1', 'easy', '2026-10-28T09:00:00Z')).rejects.toThrow();
+    spy.mockRestore();
+    expect((await SessionLogsRepo.getAll())[0]).toEqual(watchRun('w1'));
+    expect(await linkLogNow('w1', 'easy', '2026-10-28T09:00:00Z')).toBe(true);
+    expect(await unlinkLogsNow(['w1'])).toBe(1);
+    expect((await SessionLogsRepo.getAll())[0]).toEqual(watchRun('w1'));
+  });
+
+  it('Ongedaan maken that fails halfway leaves both links; trying again removes them both', async () => {
+    await PlannedSessionsRepo.put(planned('a'));
+    await PlannedSessionsRepo.put(planned('b', { scheduledDate: '2026-10-29' }));
+    await SessionLogsRepo.put(watchRun('w1'));
+    await SessionLogsRepo.put(watchRun('w2'));
+    expect(await linkLogNow('w1', 'a', '2026-10-28T09:00:00Z')).toBe(true);
+    expect(await linkLogNow('w2', 'b', '2026-10-28T09:00:00Z')).toBe(true);
+    const spy = failPutNumber(2);
+    await expect(unlinkLogsNow(['w1', 'w2'])).rejects.toThrow();
+    spy.mockRestore();
+    const after = await SessionLogsRepo.getAll();
+    expect(after.map((l) => l.plannedSessionId).sort()).toEqual(['a', 'b']);
+    expect(await unlinkLogsNow(['w1', 'w2'])).toBe(2);
+    const undone = await SessionLogsRepo.getAll();
+    expect(undone.find((l) => l.id === 'w1')).toEqual(watchRun('w1'));
+    expect(undone.find((l) => l.id === 'w2')).toEqual(watchRun('w2'));
+  });
+
+  it('linking to the same training twice at once gives one link', async () => {
+    await PlannedSessionsRepo.put(planned('easy'));
+    await SessionLogsRepo.put(watchRun('w1'));
+    await SessionLogsRepo.put(watchRun('w2'));
+    const results = await Promise.all([linkLogNow('w1', 'easy', '2026-10-28T09:00:00Z'), linkLogNow('w2', 'easy', '2026-10-28T09:00:00Z')]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect((await SessionLogsRepo.getAll()).filter((l) => l.plannedSessionId === 'easy')).toHaveLength(1);
+  });
+});
+
+describe('the memory of Training die niet doorging in the backup', () => {
+  beforeEach(async () => {
+    await wipeAllData();
+  });
+
+  it('goes along on exporting and comes back on importing', async () => {
+    await MetaRepo.set('missedTraining', { notNow: ['a'], notNowOn: '2026-10-28', auto: ['b'], declined: ['w1|c'] });
+    const envelope = await buildBackupEnvelope();
+    expect(envelope.payload).toMatchObject({ missedTraining: { notNow: ['a'], auto: ['b'], declined: ['w1|c'] } });
+    await wipeAllData();
+    await importEnvelope(envelope);
+    expect(await MetaRepo.get('missedTraining')).toEqual({ notNow: ['a'], notNowOn: '2026-10-28', auto: ['b'], declined: ['w1|c'] });
+  });
+
+  it('is checked on importing: only what can be read stays', async () => {
+    const envelope = await buildBackupEnvelope();
+    const edited = { ...envelope, payload: { ...envelope.payload, missedTraining: { notNow: ['a', 7], auto: 'x', declined: [] } } };
+    await importEnvelope(edited);
+    expect(await MetaRepo.get('missedTraining')).toEqual({ notNow: ['a'], auto: [], declined: [] });
+  });
+
+  it('an old file without the field leaves the memory of the device', async () => {
+    const envelope = await buildBackupEnvelope();
+    expect('missedTraining' in envelope.payload).toBe(false);
+    await MetaRepo.set('missedTraining', { notNow: ['eigen'] });
+    await importEnvelope(envelope);
+    expect(await MetaRepo.get('missedTraining')).toEqual({ notNow: ['eigen'] });
+  });
+});

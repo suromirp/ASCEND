@@ -1,0 +1,60 @@
+import type { ShownReadiness } from '../../engine/goals/gr5Readiness';
+import { useSheetClose } from '../../utils/useSheetClose';
+import { Portal } from '../core/Portal';
+import { formatDayMonthNL } from '../../utils/dates';
+import { Card, Eyebrow, SheetGrip } from '../core/ui';
+
+/**
+ * The meters behind the percentage: your best of the last eight weeks next to what your goal asks. `milestone` is for
+ * a trek with a pack meter (goalReadinessFor.ts#usesMilestoneReadiness); only then does the text about the heavy pack
+ * belong here.
+ */
+
+export function Gr5ReadinessSheet({ readiness, title = 'Klaar voor je doel', milestone = true, onClose }: { readiness: ShownReadiness; title?: string; milestone?: boolean; onClose: () => void }) {
+  const { closing, requestClose, sheetRef } = useSheetClose(onClose);
+  return (
+    <Portal>
+      <div className={`fixed inset-0 z-50 flex items-end justify-center bg-black/60 ${closing ? 'animate-backdrop-out' : 'animate-backdrop-in'}`} onClick={requestClose}>
+        <div ref={sheetRef} className={`relative max-h-[90vh] w-full max-w-md overflow-y-auto ${closing ? 'animate-sheet-out' : 'animate-sheet-in'}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
+          <SheetGrip />
+          <Card className="rounded-b-none border-b-0 pb-8">
+            <Eyebrow>{title}</Eyebrow>
+            <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>
+              <span className="font-sans text-xl font-medium tabular-nums">{readiness.percent}%</span>
+              <span style={{ color: 'var(--color-ink-dim)' }}> is het gemiddelde van {readiness.meters.length === 1 ? 'deze meter' : `deze ${readiness.meters.length === 4 ? 'vier' : readiness.meters.length} meters`}. Elke meter stopt bij 100%.{milestone ? ' Een zware rugzak maakt een korte dag dus niet goed.' : ''}</span>
+            </p>
+
+            <div className="mt-4 flex flex-col">
+              {readiness.meters.map((m, i) => (
+                <div key={m.key} className={`flex flex-col gap-1.5 py-4 ${i === 0 ? 'pt-0' : 'border-t'}`} style={{ borderColor: 'var(--color-card-border)' }}>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-sm font-medium" style={{ color: 'var(--color-ink)' }}>{m.label}</span>
+                    <span className="text-sm tabular-nums" style={{ color: m.share >= 1 ? 'var(--color-action)' : 'var(--color-ink)' }}>{m.text}</span>
+                  </div>
+                  <div className="h-1.5 rounded-full" style={{ background: 'var(--color-charcoal)' }}>
+                    <div className="h-full rounded-full" style={{ width: `${Math.max(m.share * 100, m.share > 0 ? 3 : 0)}%`, background: m.share >= 1 ? 'var(--color-action)' : 'var(--color-action)' }} />
+                  </div>
+                  {m.parts.length > 1 && (
+                    <p className="text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
+                      {m.parts.map((p) => `${p.name} ${p.text}`).join(', ')}
+                    </p>
+                  )}
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>
+                    {m.why}
+                    {m.parts.length === 1 && m.key !== 'dagen' && m.parts[0].bestDate ? ` Je beste was op ${formatDayMonthNL(m.parts[0].bestDate)}.` : ''}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {milestone && <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>
+              Je hoeft er nu nog niet te zijn. De lange tochten in het voorjaar en de zomer maken het verschil, daar bouwt de planning naartoe. Het getal telt je beste van de laatste acht weken en zakt dus als je lange tochten ouder worden.
+            </p>}
+
+            <button onClick={requestClose} className="mt-4 min-h-[44px] w-full text-center text-sm" style={{ color: 'var(--color-ink-dim)' }}>Sluiten</button>
+          </Card>
+        </div>
+      </div>
+    </Portal>
+  );
+}

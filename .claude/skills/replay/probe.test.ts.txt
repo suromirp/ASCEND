@@ -1,0 +1,36 @@
+// Temporary probe: copy to src/storage/zzprobe.test.ts, run it, and remove it again at once.
+// Reads only the path in PROBE (a backup in the scratchpad), writes only to OUT (in the scratchpad).
+import { it, vi } from 'vitest';
+import { readFileSync, appendFileSync } from 'node:fs';
+import { wipeAllData, syncProgramHorizon } from './core/database';
+import { runWeeklyPrescriptionStep } from './planning/weeklyPrescriptionStep';
+import { runBootMigrations } from './core/bootMigrations';
+import { openBackupText } from './integrations/backupOpen';
+import { buildImportPreview } from './integrations/backupPreview';
+import { createImportPlan, createPreImportSnapshot, applyImportPlan } from './integrations/backupApply';
+import { defaultActionsForMode, defaultPlanPolicyForMode } from './integrations/backupMerge';
+import { primePlanningRegisters } from '../state/planningSync';
+
+const out = (t: string) => appendFileSync(process.env.OUT!, t + '\n');
+
+it('probe', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(process.env.WHEN ?? new Date().toISOString()));
+  await wipeAllData();
+  const backup = await openBackupText(readFileSync(process.env.PROBE!, 'utf8'));
+  const sel = { ...defaultActionsForMode('full_restore'), app_settings: 'replace' as const };
+  const pol = defaultPlanPolicyForMode('full_restore');
+  const preview = await buildImportPreview(backup, sel, pol);
+  const snap = await createPreImportSnapshot();
+  await applyImportPlan(backup, createImportPlan(backup, 'full_restore', sel, pol, preview.diffByCategory.flatMap((d) => d.conflicts), snap.id));
+  // Every round is one opening of the app: start-up steps, the registers as loadState sets them, the planning round.
+  for (let i = 0; i < 3; i++) {
+    if (i > 0) await runBootMigrations({ build: `probe-${i}` });
+    await primePlanningRegisters();
+    const r = await syncProgramHorizon();
+    out(`OPEN ${i}: ${JSON.stringify(r.repairs?.lines ?? null)}`);
+    const w = await runWeeklyPrescriptionStep();
+    out(`  prescription: ${w.kind}`);
+    // Your own question here: read a repository and write the answer with out(...).
+  }
+}, 120000);

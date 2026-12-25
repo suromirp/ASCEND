@@ -1,0 +1,24 @@
+import { expect, it } from 'vitest';
+import { resolveCueChoice } from '../engine/route/turns/cueChoice';
+import { cueAudio, cueSounds, wavOf } from './cueSounds';
+
+const fetchImpl = (async () => new Response(new Uint8Array(4))) as typeof fetch;
+const decode = async () => ({ numberOfChannels: 1, length: 2, getChannelData: () => new Float32Array([0, 2]) });
+
+it('makes a wav the phone can play: stereo, 16 bits, and never louder than it can be', () => {
+  const view = new DataView(wavOf(new Float32Array([0.5, -2]), new Float32Array([0, 2])).buffer);
+  expect([view.getUint16(20, true), view.getUint16(22, true), view.getUint32(24, true), view.getUint16(34, true), view.getUint32(40, true)]).toEqual([1, 2, 22_050, 16, 8]);
+  expect([view.getInt16(44, true), view.getInt16(46, true), view.getInt16(48, true), view.getInt16(50, true)]).toEqual([16_384, 0, -32_767, 32_767]);
+});
+
+it('gives a tone, a word in the ear of that side with the tone behind it, or nothing', async () => {
+  const options = { fetchImpl, decode };
+  expect(Object.keys(await cueAudio(resolveCueChoice({ kind: 'tone' }), 'left', options))).toEqual(['wav']);
+  expect(await cueAudio(resolveCueChoice({ kind: 'word' }), 'right-left', options)).toMatchObject({ say: 'Rechts, dan links', pan: 1, wav: expect.any(String) });
+  expect(await cueAudio(resolveCueChoice({ kind: 'silent' }), 'left', options)).toEqual({});
+  expect(Object.keys(await cueSounds(resolveCueChoice(undefined), options))).toHaveLength(12);
+});
+
+it('a missing file has no wav, so that the start can refuse it', async () => {
+  expect(await cueAudio(resolveCueChoice(undefined), 'left', { fetchImpl: async () => new Response('', { status: 404 }), decode })).toEqual({});
+});

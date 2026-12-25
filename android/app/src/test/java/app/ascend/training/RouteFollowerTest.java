@@ -1,0 +1,441 @@
+package app.ascend.training;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
+
+import org.junit.Test;
+
+// Runs over a made-up square of one kilometre in the sea, one place per second at 10 km/h.
+public class RouteFollowerTest {
+    private static final double LAT = 54;
+    private static final double LON = 4;
+    private static final double M_LAT = 1 / 111_195.0;
+    private static final double M_LON = M_LAT / Math.cos(Math.toRadians(LAT));
+    private static final double SPEED = 2.8;
+
+    private static final double[][] SQUARE = {{0, 0}, {0, 1000}, {1000, 1000}, {1000, 0}, {0, 0}};
+    private static final List<RouteFollower.Cue> RIGHTS = Arrays.asList(cue("right", 1000), cue("right", 2000), cue("right", 3000));
+
+    private static RouteFollower.Cue cue(String key, double at) { return new RouteFollower.Cue(key, at, at); }
+
+    private static RouteFollower follower(double[][] line, List<RouteFollower.Cue> cues) {
+        double[] lat = new double[line.length];
+        double[] lon = new double[line.length];
+        for (int i = 0; i < line.length; i++) {
+            lat[i] = LAT + line[i][1] * M_LAT;
+            lon[i] = LON + line[i][0] * M_LON;
+        }
+        return new RouteFollower(lat, lon, cues, 8);
+    }
+
+    // One run: what was heard, and where along the way.
+    private static final class Run {
+        final RouteFollower follower;
+        final List<String> heard = new ArrayList<>();
+        final List<Double> atM = new ArrayList<>();
+        long now;
+        double noise;
+        double accuracy = 8;
+        double step = SPEED;
+        boolean knowsSpeed = true;
+        final Random random = new Random(7);
+
+        Run(RouteFollower follower) { this.follower = follower; }
+
+        void take(String sound) {
+            if (sound == null) return;
+            heard.add(sound);
+            atM.add(follower.alongM());
+        }
+
+        Run stand(double x, double y, int seconds) {
+            for (int i = 0; i < seconds; i++) place(x, y, 0, Double.NaN);
+            return this;
+        }
+
+        Run to(double fromX, double fromY, double x, double y) {
+            double length = Math.hypot(x - fromX, y - fromY);
+            double bearing = (Math.toDegrees(Math.atan2(x - fromX, y - fromY)) + 360) % 360;
+            for (double d = 0; d < length; d += step) place(fromX + (x - fromX) * d / length, fromY + (y - fromY) * d / length, step, bearing);
+            return this;
+        }
+
+        Run along(double[]... corners) {
+            for (int i = 1; i < corners.length; i++) to(corners[i - 1][0], corners[i - 1][1], corners[i][0], corners[i][1]);
+            return this;
+        }
+
+        Run silence(int seconds) {
+            for (int i = 0; i < seconds; i++) take(follower.tick(now += 1000));
+            return this;
+        }
+
+        void place(double x, double y, double speed, double bearing) {
+            now += 1000;
+            double nx = x + random.nextGaussian() * noise;
+            double ny = y + random.nextGaussian() * noise;
+            take(follower.fix(LAT + ny * M_LAT, LON + nx * M_LON, accuracy, knowsSpeed ? speed : Double.NaN, knowsSpeed ? bearing : Double.NaN, now));
+        }
+    }
+
+    @Test
+    public void saysEachTurnOnceJustBeforeItAndThenTheEnd() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(SQUARE);
+        assertEquals(Arrays.asList("right", "right", "right", "end"), run.heard);
+        for (int i = 0; i < 3; i++) assertEquals((i + 1) * 1000 - 21, run.atM.get(i), 3);
+        assertTrue(run.follower.isDone());
+        assertNull(run.follower.nextCue());
+    }
+
+    @Test
+    public void staysTheSameWithANoisyPlaceAndWithoutASpeed() {
+        for (int seed = 0; seed < 200; seed++) {
+            Run run = new Run(follower(SQUARE, RIGHTS));
+            run.random.setSeed(seed);
+            run.noise = 6;
+            run.knowsSpeed = seed % 2 == 0;
+            run.along(SQUARE);
+            assertEquals("seed " + seed, Arrays.asList("right", "right", "right", "end"), run.heard);
+        }
+    }
+
+    @Test
+    public void saysOffOnceAfterAWhileAndOnWhenYouAreBack() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 500}, new double[] {-150, 500}, new double[] {-150, 700}, new double[] {0, 700});
+        assertEquals(Arrays.asList("off", "on"), run.heard);
+        run.along(new double[] {0, 700}, new double[] {0, 1000}, new double[] {1000, 1000});
+        assertEquals(Arrays.asList("off", "on", "right", "right"), run.heard);
+    }
+
+    @Test
+    public void aShortStepAsideIsNoMistake() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 500}, new double[] {-45, 500}, new double[] {0, 500}, new double[] {0, 900});
+        assertEquals(Collections.emptyList(), run.heard);
+    }
+
+    @Test
+    public void missingATurnSaysOff() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 1200});
+        assertEquals(Arrays.asList("right", "off"), run.heard);
+        assertTrue(run.follower.isOff());
+    }
+
+    @Test
+    public void theLoopTheOtherWayRoundIsOff() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {1000, 0}, new double[] {1000, 1000});
+        assertEquals(Collections.singletonList("off"), run.heard);
+    }
+
+    @Test
+    public void aCutCornerGoesOnWithoutASound() {
+        // Over the grass from 940 m to 60 m past the corner.
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 940}, new double[] {60, 1000}, new double[] {1000, 1000});
+        assertEquals("right", run.heard.get(run.heard.size() - 1));
+        assertFalse(run.heard.contains("off"));
+        assertEquals(1979, run.atM.get(run.atM.size() - 1), 4);
+    }
+
+    @Test
+    public void knowsTheWayBackFromTheWayOutOnTheSameRoad() {
+        double[][] line = {{0, 0}, {0, 800}, {0, 0.01}};
+        List<RouteFollower.Cue> cues = Arrays.asList(cue("around", 800), cue("left", 1200));
+        Run run = new Run(follower(line, cues));
+        run.noise = 4;
+        run.along(line);
+        assertEquals(Arrays.asList("around", "left", "end"), run.heard);
+        assertEquals(1179, run.atM.get(1), 8);
+    }
+
+    @Test
+    public void joinedTurnsAreFinishedBeforeTheNextCue() {
+        double[][] line = {{0, 0}, {0, 300}, {25, 300}, {25, 335}, {400, 335}};
+        List<RouteFollower.Cue> cues = Arrays.asList(new RouteFollower.Cue("right-left", 300, 325), cue("right", 360));
+        Run run = new Run(follower(line, cues)).along(line);
+        assertEquals(Arrays.asList("right-left", "right", "end"), run.heard);
+        assertTrue(run.atM.get(1) >= 325);
+    }
+
+    @Test
+    public void startingAtTheFinishOfALoopIsTheBeginning() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).stand(20, 0, 30);
+        assertEquals(Collections.emptyList(), run.heard);
+        assertEquals(0, run.follower.alongM(), 1);
+    }
+
+    @Test
+    public void saysOffOnceWhenYouNeverReachTheStart() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).stand(-300, -300, 200);
+        assertEquals(Collections.singletonList("off"), run.heard);
+        run.along(new double[] {-300, -300}, new double[] {0, 0}, new double[] {0, 300});
+        assertEquals(Arrays.asList("off", "on"), run.heard);
+    }
+
+    @Test
+    public void saysOnceThatThePlaceIsGoneAndGoesOnAfterwards() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 500}).silence(60);
+        assertEquals(Collections.singletonList("lost"), run.heard);
+        assertTrue(run.follower.isLost());
+        run.along(new double[] {0, 660}, new double[] {0, 1000});
+        assertEquals(Arrays.asList("lost", "right"), run.heard);
+    }
+
+    @Test
+    public void aVaguePlaceCountsAsNone() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 500});
+        run.accuracy = 80;
+        run.stand(300, 500, 25);
+        assertEquals(Collections.singletonList("lost"), run.heard);
+        assertFalse(run.follower.isOff());
+    }
+
+    @Test
+    public void goingBackToTheStartIsNoEnd() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 150}, new double[] {0, 0});
+        assertFalse(run.follower.isDone());
+        assertEquals(Collections.singletonList("off"), run.heard);
+        run.along(SQUARE);
+        assertEquals(Arrays.asList("off", "on", "right", "right", "right", "end"), run.heard);
+    }
+
+    @Test
+    public void walkingTheOtherWayRoundStaysOff() {
+        Run run = new Run(follower(SQUARE, RIGHTS));
+        run.step = 1.4;
+        run.along(new double[] {0, 0}, new double[] {1000, 0}, new double[] {1000, 1000}, new double[] {0, 1000}, new double[] {0, 0});
+        assertEquals(Collections.singletonList("off"), run.heard);
+    }
+
+    @Test
+    public void walkingGivesTheSameCues() {
+        Run run = new Run(follower(SQUARE, RIGHTS));
+        run.step = 1.4;
+        run.along(SQUARE);
+        assertEquals(Arrays.asList("right", "right", "right", "end"), run.heard);
+    }
+
+    @Test
+    public void standingStillJustBeforeTheEndIsTheEnd() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 1000}, new double[] {1000, 1000}, new double[] {1000, 0}, new double[] {25, 0});
+        assertFalse(run.follower.isDone());
+        run.stand(25, 0, 25);
+        assertEquals("end", run.heard.get(run.heard.size() - 1));
+    }
+
+    @Test
+    public void knowsHowLongYouStandStill() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 100}).stand(0, 100, 600);
+        // The smoothed place arrives a little later than you do.
+        assertTrue(run.follower.stillMs(run.now) >= 540_000);
+        assertEquals(Collections.emptyList(), run.heard);
+    }
+
+    // Two squares of 600 m around that share the start.
+    private static final double[][] EIGHT = {{0, 0}, {0, 150}, {150, 150}, {150, 0}, {0, 0}, {-150, 0}, {-150, -150}, {0, -150}, {0, 0}};
+
+    @Test
+    public void aFigureEightIsRunFromTheStartToTheEnd() {
+        for (int seed = 0; seed < 200; seed++) {
+            Run run = new Run(follower(EIGHT, Collections.singletonList(cue("left", 750))));
+            run.random.setSeed(seed);
+            run.noise = 6;
+            run.along(EIGHT);
+            assertEquals("seed " + seed, Arrays.asList("left", "end"), run.heard);
+        }
+    }
+
+    @Test
+    public void aRestBesideTheStartHalfwayAFigureEightIsNoEnd() {
+        for (int seed = 0; seed < 100; seed++) {
+            Run run = new Run(follower(EIGHT, Collections.emptyList()));
+            run.random.setSeed(seed);
+            run.noise = 6;
+            run.along(new double[] {0, 0}, new double[] {0, 150}, new double[] {150, 150}, new double[] {150, 0}, new double[] {0, 0}, new double[] {32, -32});
+            run.stand(32, -32, 100).to(32, -32, 0, 0).to(0, 0, -100, 0);
+            assertFalse("seed " + seed, run.follower.isDone());
+        }
+    }
+
+    @Test
+    public void standingForHoursIsSeenAndStaysQuiet() {
+        for (double beside : new double[] {0, 20, 35}) {
+            Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 500});
+            run.noise = 12;
+            run.stand(-beside, 500, 3 * 3600);
+            assertTrue("beside " + beside, run.follower.stillMs(run.now) > 2 * 3_600_000L);
+            assertTrue("beside " + beside + run.heard, run.heard.size() <= 4);
+        }
+    }
+
+    @Test
+    public void aCueDoesNotSoundAgainAfterAShortStepAside() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 982}, new double[] {-45, 982}, new double[] {0, 982}, new double[] {0, 1000}, new double[] {500, 1000});
+        assertEquals(Collections.singletonList("right"), run.heard);
+    }
+
+    @Test
+    public void knowsHowLongYouAreAway() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 100});
+        assertEquals(0, run.follower.awayMs(run.now));
+        run.stand(-300, 100, 90);
+        assertEquals(90_000, run.follower.awayMs(run.now));
+    }
+
+    @Test
+    public void theTurnYouHeardStaysTheNextOneUntilYouArePastIt() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 990});
+        assertEquals(Collections.singletonList("right"), run.heard);
+        assertEquals(1000, run.follower.nextCue().atM, 0);
+        run.along(new double[] {0, 990}, new double[] {0, 1000}, new double[] {20, 1000});
+        assertEquals(2000, run.follower.nextCue().atM, 0);
+    }
+
+    @Test
+    public void aSecondLossOfThePlaceIsSaidLater() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 100}).silence(30).stand(0, 100, 2).silence(60);
+        assertEquals(Collections.singletonList("lost"), run.heard);
+        run.silence(120);
+        assertEquals(Arrays.asList("lost", "lost"), run.heard);
+        assertEquals(2, run.silence(1800).heard.size());
+    }
+
+    @Test
+    public void upAndDownOneHillIsNotStandingStill() {
+        double[][] hill = new double[31][];
+        for (int i = 0; i < hill.length; i++) hill[i] = new double[] {0, i % 2 == 0 ? 0 : 100};
+        Run run = new Run(follower(hill, Collections.emptyList()));
+        run.noise = 4;
+        run.step = 1.4;
+        for (int i = 1; i < hill.length; i++) {
+            run.along(hill[i - 1], hill[i]);
+            assertTrue("piece " + i, run.follower.stillMs(run.now) < 5 * 60_000);
+        }
+    }
+
+    @Test
+    public void backBetweenTwoTurnsYouStillHearTheSecond() {
+        RouteFollower.Cue both = new RouteFollower.Cue("right-left", 500, 528);
+        double[][] line = {{0, 0}, {0, 500}, {28, 500}, {28, 1000}};
+        Run run = new Run(follower(line, Collections.singletonList(both))).along(new double[] {0, 0}, new double[] {0, 400});
+        run.stand(-80, 440, 15).stand(12, 500, 5).to(12, 500, 28, 500).to(28, 500, 28, 700);
+        assertEquals(Arrays.asList("off", "on", "left"), run.heard);
+    }
+
+    @Test
+    public void theNextTurnWaitsUntilYouAreClearlyPastTheOneBefore() {
+        double[][] line = {{0, 0}, {0, 500}, {48, 500}, {48, 1000}};
+        for (int seed = 0; seed < 300; seed++) {
+            Run run = new Run(follower(line, Arrays.asList(cue("right", 500), cue("left", 548))));
+            run.random.setSeed(seed);
+            run.noise = 4;
+            run.step = seed % 2 == 0 ? 3.5 : 2.8;
+            run.along(line[0], line[1]);
+            // A traffic light at the corner.
+            if (seed % 3 == 0) run.stand(0, 500, 15);
+            assertEquals("seed " + seed, Collections.singletonList("right"), run.heard);
+            run.along(line[1], line[2], line[3]);
+            assertEquals("seed " + seed, Arrays.asList("right", "left", "end"), run.heard);
+        }
+    }
+
+    @Test
+    public void backBeforeTwoTurnsYouHearBothAgain() {
+        RouteFollower.Cue both = new RouteFollower.Cue("right-left", 500, 528);
+        double[][] line = {{0, 0}, {0, 500}, {28, 500}, {28, 1000}};
+        Run run = new Run(follower(line, Collections.singletonList(both))).along(new double[] {0, 0}, new double[] {0, 400});
+        run.stand(-80, 440, 15).stand(12, 500, 5).stand(12, 420, 15).along(new double[] {0, 300}, new double[] {0, 500}, new double[] {28, 500}, new double[] {28, 700});
+        assertEquals(Arrays.asList("right-left"), run.heard.subList(run.heard.size() - 1, run.heard.size()));
+    }
+
+    @Test
+    public void betweenTwoJoinedTurnsTheScreenShowsTheSecond() {
+        double[][] line = {{0, 0}, {0, 500}, {40, 500}, {40, 1000}};
+        Run run = new Run(follower(line, Collections.singletonList(new RouteFollower.Cue("right-left", 500, 540)))).along(line[0], line[1]);
+        assertEquals("right-left", run.follower.nextCue().key);
+        run.along(line[1], new double[] {20, 500});
+        assertEquals("left", run.follower.nextCue().key);
+        assertEquals(540, run.follower.nextCue().atM, 0);
+    }
+
+    @Test
+    public void aLossAfterACueIsSaidAtOnce() {
+        Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {0, 0}, new double[] {0, 940}).silence(25).along(new double[] {0, 970}, new double[] {0, 990}).silence(25);
+        assertEquals(Arrays.asList("lost", "right", "lost"), run.heard);
+    }
+
+    @Test
+    public void aTurnInTheFirstMetresIsSaidWhileYouStandThere() {
+        double[][] line = {{0, 0}, {0, 5}, {600, 5}};
+        for (int seed = 0; seed < 200; seed++) {
+            Run run = new Run(follower(line, Collections.singletonList(cue("right", 5))));
+            run.random.setSeed(seed);
+            run.noise = 5;
+            run.stand(0, 0, 20);
+            assertEquals("seed " + seed, Collections.singletonList("right"), run.heard);
+        }
+    }
+
+    @Test
+    public void crossingALaterPieceWhileOffIsNotBack() {
+        // Straight on at 400 m, over a piece that comes back 1500 m later.
+        double[][] line = {{0, 0}, {0, 400}, {600, 400}, {600, 600}, {-600, 600}};
+        Run run = new Run(follower(line, Arrays.asList(cue("right", 400), cue("left", 1000), cue("left", 1200)))).along(new double[] {0, 0}, new double[] {0, 900});
+        assertEquals(Arrays.asList("right", "off"), run.heard);
+    }
+
+    @Test
+    public void aThirdTurnCloseByIsStillSaidBeforeIt() {
+        for (int gap : new int[] {8, 12, 15, 20}) {
+            double[][] line = {{0, 0}, {0, 300}, {20, 300}, {20, 300 + gap}, {400, 300 + gap}};
+            Run run = new Run(follower(line, Arrays.asList(new RouteFollower.Cue("right-left", 300, 320), cue("right", 320 + gap))));
+            run.step = 3.5;
+            run.along(line);
+            assertEquals("gap " + gap, Arrays.asList("right-left", "right", "end"), run.heard);
+            assertTrue("gap " + gap + " at " + run.atM.get(1), run.atM.get(1) < 320 + gap);
+        }
+    }
+
+    @Test
+    public void aTurnYouTookOnTheWayBackDoesNotSoundAgain() {
+        for (double noise : new double[] {3, 6, 8}) {
+            int again = 0;
+            for (int seed = 0; seed < 300; seed++) {
+                Run run = new Run(follower(SQUARE, RIGHTS));
+                run.random.setSeed(seed);
+                run.noise = noise;
+                run.along(new double[] {0, 0}, new double[] {0, 1150}, new double[] {0, 1000}, new double[] {300, 1000});
+                assertEquals("seed " + seed, "on", run.heard.get(2));
+                if (run.heard.size() > 3) again++;
+            }
+            // It was a quarter of the runs at 6 m. The rest is the price of never being silent before a turn.
+            assertTrue("noise " + noise + ": " + again, again <= 24);
+        }
+    }
+
+    @Test
+    public void comingBackAcrossTheRouteJustBeforeATurnIsNotSilent() {
+        double[][] line = {{0, 0}, {0, 400}, {600, 400}, {600, 0}};
+        for (double noise : new double[] {0, 3, 4, 8}) {
+            int silent = 0;
+            for (int seed = 0; seed < 1000; seed++) {
+                double before = new double[] {15, 20, 25, 30, 40}[seed % 5];
+                Run run = new Run(follower(line, Arrays.asList(cue("right", 400), cue("right", 1000))));
+                run.random.setSeed(seed);
+                run.noise = noise;
+                // Beside the route to the west, then across it the way the route goes after the turn.
+                run.along(new double[] {0, 0}, new double[] {0, 200}, new double[] {-120, 200}, new double[] {-120, 400 - before}, new double[] {0, 400 - before});
+                run.along(new double[] {0, 400 - before}, new double[] {0, 400}, new double[] {200, 400});
+                if (!run.heard.subList(run.heard.lastIndexOf("on") + 1, run.heard.size()).contains("right")) silent++;
+            }
+            // At 8 m the place itself lies past the corner now and then.
+            assertTrue("noise " + noise + ": " + silent, silent <= (noise < 8 ? 0 : 40));
+        }
+    }
+}

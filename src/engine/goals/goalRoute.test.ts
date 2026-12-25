@@ -1,0 +1,105 @@
+import { describe, it, expect } from 'vitest';
+import type { GoalRequirement } from '../../models/goals';
+import { goalTiming, typicalDayValue, averageDayValue, hasTrainingDay, routeDayParts, isMultiDayGoal, normalizeRouteRequirements, estimatedHikingMinutes, routeGoalComplete } from './goalRoute';
+
+const trip = (days?: number): GoalRequirement[] => [
+  { id: 'd', kind: 'distance', scope: 'TOTAL_EVENT', target: { amount: 600, unit: 'km' }, discipline: 'hiking' },
+  { id: 'g', kind: 'elevationGain', scope: 'TOTAL_EVENT', target: { amount: 30000, unit: 'm_elevation_gain' } },
+  { id: 'l', kind: 'elevationLoss', scope: 'TOTAL_EVENT', target: { amount: 30000, unit: 'm_elevation_loss' } },
+  { id: 'e', kind: 'eventDays', scope: 'TOTAL_EVENT', discipline: 'hiking', target: days === undefined ? undefined : { amount: days, unit: 'days' } },
+];
+
+describe('typicalDayValue', () => {
+  it('turns route totals into a typical day (600 km / 30.000 m over 35 days)', () => {
+    expect(typicalDayValue(trip(35), 'distance')).toEqual({ value: { amount: 17.1, unit: 'km' }, source: 'derived' });
+    expect(typicalDayValue(trip(35), 'elevationGain')).toEqual({ value: { amount: 860, unit: 'm_elevation_gain' }, source: 'derived' });
+  });
+
+  it('never falls back to the route total when the day count is still empty', () => {
+    expect(typicalDayValue(trip(), 'elevationGain')).toBeUndefined();
+  });
+
+  it('a per-day override wins over the derived value', () => {
+    const reqs: GoalRequirement[] = [...trip(35), { id: 'o', kind: 'elevationGain', scope: 'PER_DAY', target: { amount: 1100, unit: 'm_elevation_gain' } }];
+    expect(typicalDayValue(reqs, 'elevationGain')).toEqual({ value: { amount: 1100, unit: 'm_elevation_gain' }, source: 'override' });
+  });
+
+  it('a single-day goal (no day count) uses its value as-is', () => {
+    const race: GoalRequirement[] = [{ id: 'd', kind: 'distance', scope: 'SINGLE_EVENT', target: { amount: 42.2, unit: 'km' }, discipline: 'running' }];
+    expect(typicalDayValue(race, 'distance')?.source).toBe('single_day');
+    expect(isMultiDayGoal(race)).toBe(false);
+  });
+});
+
+describe('normalizeRouteRequirements', () => {
+  it('a continuous trip keeps its longest stretch equal to the whole trip', () => {
+    const normalized = normalizeRouteRequirements(trip(12), 'continuous');
+    expect(normalized.find((r) => r.kind === 'consecutiveDays')?.target?.amount).toBe(12);
+  });
+
+  it('a trip in stages keeps the longest stage the user entered', () => {
+    const reqs: GoalRequirement[] = [...trip(35), { id: 'c', kind: 'consecutiveDays', scope: 'CONSECUTIVE_DAYS', target: { amount: 7, unit: 'days' } }];
+    expect(normalizeRouteRequirements(reqs, 'stages')).toBe(reqs);
+  });
+});
+
+describe('routeGoalComplete', () => {
+  it('requires day count, distance and, for stages, a longest stage that fits', () => {
+    expect(routeGoalComplete({ execution: 'stages', requirements: trip() })).toBe(false);
+    expect(routeGoalComplete({ execution: 'continuous', requirements: trip(35) })).toBe(true);
+    const tooLong: GoalRequirement[] = [...trip(5), { id: 'c', kind: 'consecutiveDays', scope: 'CONSECUTIVE_DAYS', target: { amount: 7, unit: 'days' } }];
+    expect(routeGoalComplete({ execution: 'stages', requirements: tooLong })).toBe(false);
+  });
+});
+
+describe('estimatedHikingMinutes (DIN 33466)', () => {
+  it('uses the larger of horizontal/vertical time plus half the smaller', () => {
+    // 17 km is 4.25 h, and 860/300 + 860/500 is 4.59 h. So 4.59 + 2.125 = 6.72 h, about 405 minutes.
+    expect(estimatedHikingMinutes(17, 860, 860)).toBe(405);
+    expect(estimatedHikingMinutes(20)).toBe(300);
+  });
+});
+
+// The average day is calculated from the route and never overwritten. The training day is one you pick yourself.
+describe('average walking day vs. training day', () => {
+  const pack: GoalRequirement = { id: 'p', kind: 'packWeight', scope: 'SINGLE_EVENT', target: { amount: 12, unit: 'kg' } };
+  const trainingDay: GoalRequirement = { id: 'o', kind: 'elevationGain', scope: 'PER_DAY', target: { amount: 1400, unit: 'm_elevation_gain' } };
+
+  it('shows the average day with the rucksack: 600 km / 30.000 m over 30 days', () => {
+    expect(routeDayParts([...trip(30), pack], 'average')).toEqual(['20 km', '1.000 m D+', '1.000 m D−', '12 kg']);
+  });
+
+  it('a training day never changes the average, but is what training aims at', () => {
+    const reqs = [...trip(30), trainingDay];
+    expect(averageDayValue(reqs, 'elevationGain')?.value.amount).toBe(1000);
+    expect(typicalDayValue(reqs, 'elevationGain')?.value.amount).toBe(1400);
+    expect(hasTrainingDay(reqs)).toBe(true);
+    // Complete: what was set, and the rest from the average.
+    expect(routeDayParts(reqs, 'training', false)).toEqual(['20 km', '1.400 m D+', '1.000 m D−']);
+  });
+
+  it('without a training day there is nothing to show for it', () => {
+    expect(hasTrainingDay(trip(30))).toBe(false);
+    expect(routeDayParts(trip(30), 'training')).toEqual([]);
+  });
+});
+
+describe('goalTiming: before, during and after a goal', () => {
+  const goal = { targetDate: '2027-07-18', requirements: trip(30) };
+  it('counts down to the start', () => {
+    expect(goalTiming(goal, '2027-07-06')).toEqual({ state: 'ahead', weeksLeft: 2 });
+  });
+  it('is under way from the first day up to and including the last', () => {
+    expect(goalTiming(goal, '2027-07-18')).toEqual({ state: 'underway', day: 1, days: 30 });
+    expect(goalTiming(goal, '2027-07-19')).toEqual({ state: 'underway', day: 2, days: 30 });
+    expect(goalTiming(goal, '2027-08-16')).toEqual({ state: 'underway', day: 30, days: 30 });
+  });
+  it('is past afterwards, and a one-day race the day after', () => {
+    expect(goalTiming(goal, '2027-08-17')).toEqual({ state: 'past' });
+    expect(goalTiming({ targetDate: '2027-03-06', requirements: [] }, '2027-03-07')).toEqual({ state: 'past' });
+    expect(goalTiming({ targetDate: '2027-03-06', requirements: [] }, '2027-03-06')).toEqual({ state: 'underway', day: 1, days: 1 });
+  });
+  it('without date it does not count down', () => {
+    expect(goalTiming({ requirements: [] }, '2027-03-07')).toEqual({ state: 'undated' });
+  });
+});

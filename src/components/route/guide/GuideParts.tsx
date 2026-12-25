@@ -1,0 +1,57 @@
+import type { ReactNode } from 'react';
+import { groundMeters, STEEP_FROM, type Ground, type Terrain } from '../../../engine/route/turns/terrain';
+import { guideText } from '../../../text/guide';
+import { formatNumberNL } from '../../../utils/number';
+import { Icon, type IconName } from '../../core/icons';
+import { CLIMB_COLOR, GROUND_COLOR } from './guideLook';
+
+/** A round button on the map: 56 px, because you tap it while running. */
+export function MapRound({ label, onClick, icon, children }: { label: string; onClick: () => void; icon?: IconName; children?: ReactNode }) {
+  return (
+    <button type="button" aria-label={label} onClick={onClick} className="pointer-events-auto grid h-14 w-14 place-items-center rounded-full border text-[17px] font-bold" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-card-border)', color: 'var(--color-ink)' }}>
+      {icon ? <Icon name={icon} size={24} /> : children}
+    </button>
+  );
+}
+
+/** Neutral: the mint on this screen is the line you follow. */
+export function RunButton({ children, onClick, filled = false, disabled = false }: { children: ReactNode; onClick: () => void; filled?: boolean; disabled?: boolean }) {
+  return <button type="button" onClick={onClick} disabled={disabled} className="h-14 shrink-0 rounded-full border-[1.5px] px-5 text-[17px] font-semibold disabled:opacity-60" style={filled ? { background: 'var(--color-ink)', borderColor: 'var(--color-ink)', color: 'var(--color-bg)' } : { borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}>{children}</button>;
+}
+
+export function Fact({ label, value, unit }: { label: string; value: string | number; unit?: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="whitespace-nowrap text-[13px] leading-[18px]" style={{ color: 'var(--color-ink-dim)' }}>{label}</p>
+      <p className="whitespace-nowrap text-2xl font-semibold leading-7 tabular-nums tracking-tight">{value}{unit && <span className="ml-[3px] text-sm font-medium tracking-normal" style={{ color: 'var(--color-ink-dim)' }}>{unit}</span>}</p>
+    </div>
+  );
+}
+
+/** What the colours of the graph mean. */
+export function ClimbLegend() {
+  return (
+    <div className="ml-auto w-36">
+      <p className="text-[13px] leading-[18px]" style={{ color: 'var(--color-ink-dim)' }}>{guideText.steep}</p>
+      <div className="mt-1 flex h-2 overflow-hidden rounded-full">{CLIMB_COLOR.map((color) => <span key={color} className="flex-1" style={{ background: color }} />)}</div>
+      <div className="relative mt-0.5 h-4 text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
+        {STEEP_FROM.map((from, i) => <span key={from} className="absolute -translate-x-1/2" style={{ left: `${(i + 1) * 25}%` }}>{Math.round(from * 100)}{i === STEEP_FROM.length - 1 ? '%' : ''}</span>)}
+      </div>
+    </div>
+  );
+}
+
+/** What the colours of the band mean, with how far. */
+export function GroundLegend({ terrain, short = false }: { terrain: Terrain; /** On one line, under a scale in km. */ short?: boolean }) {
+  const meters = groundMeters(terrain);
+  return (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
+      {(Object.keys(meters) as Ground[]).filter((g) => meters[g] >= 50).map((g) => (
+        <li key={g} className="flex items-center gap-1.5">
+          <span className="h-3 w-3 rounded" style={{ background: GROUND_COLOR[g] }} />
+          {guideText.grounds[g]} {short ? formatNumberNL(meters[g] / 1000, 1) : guideText.km(formatNumberNL(meters[g] / 1000, 1))}
+        </li>
+      ))}
+    </ul>
+  );
+}

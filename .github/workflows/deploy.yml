@@ -1,0 +1,85 @@
+name: Deploy ASCEND to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - id: pages
+        uses: actions/configure-pages@v6
+
+      - run: npm ci
+
+      # A red lint or test stops the deploy before anything is built. The type check is in `npm run build` (`tsc -b`).
+      - name: Lint
+        run: npm run lint
+      - name: Dead code
+        run: npm run deadcode
+      # Two branches that each lowered a ceiling can leave a count below it; that must not stop a deploy.
+      - name: Conventions
+        run: npm run conventions -- --low-is-warning
+      - name: Tests
+        run: npm test
+
+      # One build time for the site and the Android zip.
+      - name: Build time
+        run: echo "ASCEND_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" >> "$GITHUB_ENV"
+
+      - run: npm run build
+        env:
+          # From the repo's Pages configuration, so it is right for a project page and for a root or custom domain
+          # (base_path is empty there).
+          ASCEND_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+
+      # The Android live update: the same code built as the app uses it (base "/", no service worker), zipped next to
+      # the site with app-versie.json. After the site build, writing only into dist/app and dist/app-versie.json; on
+      # failure the site still goes live without an app update.
+      - name: Web build for the app as a zip
+        continue-on-error: true
+        env:
+          ASCEND_BASE_PATH: /
+          ASCEND_TARGET: android
+          ASCEND_UPDATE_URL: ${{ steps.pages.outputs.base_url }}/
+          ASCEND_RELEASES_URL: ${{ github.server_url }}/${{ github.repository }}/releases/latest
+        run: |
+          npx vite build --outDir dist-app --emptyOutDir
+          mkdir -p dist/app
+          ZIP="dist/app/ascend-web-${GITHUB_SHA::7}.zip"
+          (cd dist-app && zip -qr "../$ZIP" .)
+          node scripts/app-version.mjs "$ZIP" dist
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

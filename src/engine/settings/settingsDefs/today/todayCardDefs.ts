@@ -1,0 +1,182 @@
+// The cards on Vandaag, the evening before and the questions.
+
+import { EVENING_HOURS } from '../../../today/eveningBefore';
+import { settingsText } from '../../../../text/settings';
+import { B, def } from '../parts';
+import type { SettingDef } from '../types';
+
+export const LEGS_AFTER_TEST_NOTE = 'De ochtend na een test of wedstrijd vraagt de ochtendkaart open hoe je benen voelen, zonder voorstel uit de beenindex.';
+
+export const TODAY_CARDS_CHOICES = {
+  lijfvraag: def({
+    group: settingsText.groups.body,
+    title: 'Hoe voelt je lijf?',
+    line: 'Een korte kaart op Vandaag over spierpijn, stijfheid of pijn.',
+    advice: 'reden' as 'reden' | 'elke-week' | 'uit',
+    help: 'lijfvraag',
+    options: [
+      { value: 'reden', label: 'Alleen als er reden is', note: 'Bij pijn, een zware week of na een tocht of wedstrijd', short: 'Bij reden' },
+      { value: 'elke-week', label: 'Elke week', note: 'Ook zonder reden, op de dag van de weekterugblik', short: 'Elke week' },
+      { value: 'uit', label: 'Uit', note: 'Geen kaart. Klachten melden kan altijd op Lichaam', short: 'Uit' },
+    ],
+  }),
+  reistaakVandaag: def({
+    group: settingsText.groups.goal,
+    title: 'Reistaak op Vandaag',
+    line: 'Wanneer de taak van je reis in Je dag staat. De reis zelf staat bij je doel op Ascend.',
+    advice: 'last-week' as 'last-week' | 'every-week' | 'never',
+    help: 'reistaakVandaag',
+    options: [
+      { value: 'last-week', label: 'Alleen in de laatste week', note: 'In de week dat de taak nog net kan', short: 'Laatste week' },
+      { value: 'every-week', label: 'Elke week', note: 'De taak van deze week staat elke week in Je dag', short: 'Elke week' },
+      { value: 'never', label: 'Nooit', note: 'Alleen bij je doel op Ascend', short: 'Nooit' },
+    ],
+  }),
+  vragenNaLoop: def({
+    group: settingsText.groups.body,
+    title: 'Vragen na je loop',
+    line: 'Wat Hoe ging het? vraagt na een training die je horloge afvinkte.',
+    advice: 'short' as 'short' | 'all',
+    help: 'vragenNaLoop',
+    options: [
+      { value: 'short', label: 'Kort', note: 'Gevoel, pijn en zwaarte; de rest achter Meer', short: 'Kort' },
+      { value: 'all', label: 'Alles', note: 'Ook je gewicht na, inkorten en de tekst voor Strava', short: 'Alles' },
+    ],
+  }),
+  bovenMissie: def({
+    group: settingsText.groups.app,
+    title: 'Kaarten boven de missie',
+    line: 'Hoeveel kaarten er boven je missie op Vandaag mogen staan. De rest staat onder Je dag.',
+    advice: 1 as 1 | 2,
+    help: 'bovenMissie',
+    options: [
+      { value: 1, label: 'Eén', note: 'De belangrijkste, je missie blijft in beeld', short: 'Eén' },
+      { value: 2, label: 'Twee', note: 'De twee belangrijkste', short: 'Twee' },
+    ],
+  }),
+  avondVanaf: def({
+    group: settingsText.groups.app,
+    title: 'Avond begint om',
+    line: 'Vanaf deze tijd kijkt Vandaag naar morgen en zet ASCEND niets nieuws meer op vandaag.',
+    advice: '20:00' as string,
+    help: 'avondErvoor',
+    time: EVENING_HOURS,
+    options: [],
+  }),
+  kaarten: def({
+    group: 'Laat zien en vraagt',
+    title: 'Kaarten op Vandaag',
+    line: 'Welke kaarten je op Vandaag ziet. Je training staat er altijd.',
+    advice: 'alles' as 'alles' | 'belangrijkst' | 'training',
+    help: 'kaarten',
+    options: [
+      { value: 'alles', label: 'Alles laten zien', note: 'Alle kaarten, zoals het advies', short: 'Alles' },
+      { value: 'belangrijkst', label: 'Belangrijkste kaarten', note: 'Je training, de ochtendcheck en het weer', short: 'Belangrijkste' },
+      { value: 'training', label: 'Alleen je training', note: 'Ook de ochtendcheck en het weer gaan uit', short: 'Alleen training' },
+    ],
+  }),
+} as const;
+
+export const TODAY_CARDS: SettingDef[] = [
+  {
+    id: 'kaarten',
+    page: 'laat-zien',
+    place: { row: true },
+    title: 'Kaarten op Vandaag',
+    note: 'Alles, alleen het belangrijkste of alleen je training.',
+    keywords: ['kaarten', 'profiel', 'rustig', 'minder', 'weinig', 'alleen training', 'vandaag', 'scherm', 'opruimen', 'ochtendcheck', 'weekterugblik', 'citaat', 'geluid'],
+    help: true,
+    choice: { key: 'kaarten', def: TODAY_CARDS_CHOICES.kaarten },
+  },
+  {
+    id: 'boven-missie',
+    page: 'laat-zien',
+    place: { in: 'kaarten' },
+    title: 'Kaarten boven de missie',
+    note: 'Hoeveel kaarten boven je missie staan: één of twee. De rest staat onder Je dag.',
+    keywords: ['boven', 'missie', 'missiekaart', 'volgorde', 'kaarten', 'bovenaan', 'vouw', 'in beeld', 'rustig', 'vandaag', 'ochtendkaart', 'back-up'],
+    help: true,
+    helpKey: 'bovenMissie',
+    choice: { key: 'bovenMissie', def: TODAY_CARDS_CHOICES.bovenMissie },
+  },
+  {
+    id: 'avond-ervoor',
+    page: 'laat-zien',
+    place: { row: true },
+    title: 'De avond ervoor',
+    note: 'Vanaf de avond een kaart onder je missie met wat je voor de training van morgen klaarlegt.',
+    keywords: ['avond', 'morgen', 'klaarleggen', 'lampje', 'rugzak', 'drinken', 'kleding', 'voorbereiden'],
+    help: true,
+    helpKey: 'avondErvoor',
+  },
+  {
+    id: 'avond-ervoor-tijd',
+    page: 'app',
+    place: { in: 'bundel-momenten' },
+    title: 'Avond begint om',
+    note: 'Vanaf hoe laat Vandaag naar morgen kijkt en ASCEND niets nieuws meer op vandaag zet.',
+    keywords: ['avond', 'tijd', 'morgen', 'omslag'],
+    choice: { key: 'avondVanaf', def: TODAY_CARDS_CHOICES.avondVanaf },
+  },
+  {
+    id: 'ochtendcheck',
+    page: 'laat-zien',
+    place: { row: true },
+    title: 'Ochtendcheck',
+    note: 'Een korte vraag over benen, energie en slaap, voor je training. Een pijnplek blijft altijd gevolgd.',
+    keywords: ['ochtend', 'check', 'slaap', 'benen', 'energie', 'moe', 'spierpijn', 'hrv', 'horloge'],
+    help: true,
+  },
+  {
+    id: 'benen-na-test',
+    page: 'laat-zien',
+    place: { row: true },
+    title: 'Benen vragen na een test',
+    note: LEGS_AFTER_TEST_NOTE,
+    keywords: ['test', 'testloop', 'wedstrijd', 'benen', 'ochtend', 'ochtendkaart', 'spierpijn', 'herstel', 'beenindex', 'rpe', 'zwaarte'],
+    help: true,
+    helpKey: 'benenNaTest',
+    showWhen: [B.morning],
+  },
+  {
+    id: 'vragen-na-loop',
+    page: 'lichaam',
+    place: { in: 'bundel-signalen' },
+    title: 'Vragen na je loop',
+    note: 'Wat Hoe ging het? vraagt na een training die je horloge afvinkte: kort of alles.',
+    keywords: ['hoe ging het', 'horloge', 'afgevinkt', 'vanzelf afvinken', 'zwaarte', 'rpe', 'gevoel', 'pijn', 'loop', 'je dag', 'garmin'],
+    help: true,
+    helpKey: 'vragenNaLoop',
+    choice: { key: 'vragenNaLoop', def: TODAY_CARDS_CHOICES.vragenNaLoop },
+  },
+  {
+    id: 'weekterugblik',
+    page: 'laat-zien',
+    place: { row: true },
+    title: 'Weekterugblik',
+    note: 'Een korte terugblik op je week, op Vandaag.',
+    keywords: ['terugblik', 'samenvatting', 'overzicht', 'week', 'review', 'evaluatie'],
+  },
+  {
+    id: 'lijfvraag',
+    page: 'lichaam',
+    place: { in: 'bundel-signalen' },
+    title: 'Hoe voelt je lijf?',
+    note: 'Een korte kaart op Vandaag over spierpijn, stijfheid of pijn. Alleen als er reden is, elke week of uit.',
+    keywords: ['lijf', 'klachten', 'pijn', 'spierpijn', 'stijf', 'blessure', 'vraag', 'kaart', 'lichaam', 'voel me fris', 'week'],
+    help: true,
+    choice: { key: 'lijfvraag', def: TODAY_CARDS_CHOICES.lijfvraag },
+  },
+  {
+    id: 'reistaak-vandaag',
+    page: 'doel',
+    place: { in: 'bundel-tochten' },
+    title: 'Reistaak op Vandaag',
+    note: 'Wanneer de taak van je reis in Je dag staat: in de laatste week, elke week of nooit.',
+    keywords: ['reis', 'reisplanner', 'taak', 'gr5', 'je dag', 'laatste week'],
+    help: true,
+    helpKey: 'reistaakVandaag',
+    choice: { key: 'reistaakVandaag', def: TODAY_CARDS_CHOICES.reistaakVandaag },
+    showWhen: [B.goalOrTrek],
+  },
+];
