@@ -432,9 +432,10 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       }),
     resetDemoData: async () => {
       // The coming trainings leave the intervals.icu calendar first.
-      await resetAllDataAndAgenda();
+      // Before the rest, so that a place that stays behind is not called erased.
+      if (!(await eraseRunLogs())) throw new Error('run logs');
       setTestMode(false);
-      await eraseRunLogs();
+      await resetAllDataAndAgenda();
       await migrateToGoalEngine();
       await syncGr5MilestoneDefinitions();
       await migrateStrengthProgramDefault();

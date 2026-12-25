@@ -36,7 +36,14 @@ const phone = () => {
 export const shareRunLog = (name: string): Promise<boolean> => done(phone()?.shareLog(name));
 export const eraseRunLog = (name: string): Promise<boolean> => done(phone()?.deleteLog(name));
 
-/** With all data of the app. */
-export async function eraseRunLogs(): Promise<void> {
-  for (const log of (await runLogs()) ?? []) await eraseRunLog(log.name);
+/** With all data of the app; a run that still goes on stops first. False when something may be left. */
+export async function eraseRunLogs(): Promise<boolean> {
+  for (let tries = 0; tries < 4; tries++) {
+    const logs = await runLogs();
+    if (logs?.length === 0) return true;
+    if (logs?.some((log) => log.open)) await done(phone()?.stop());
+    for (const log of logs ?? []) if (!log.open) await eraseRunLog(log.name);
+    if (logs?.some((log) => log.open)) await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  return false;
 }

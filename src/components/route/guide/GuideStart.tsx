@@ -64,7 +64,7 @@ export function GuideStart({ points, along, terrain, turns, stage, busy, problem
           <div className="flex min-h-[68px] items-center gap-3 px-4 py-2">
             <div className="min-w-0 flex-1">
               <p className="text-[15px] leading-snug">{guideText.testMode}</p>
-              <p className="mt-0.5 text-[13px] leading-snug" style={dim}>{canTest ? guideText.testModeSub : guideText.testModeNew}</p>
+              <p className="mt-0.5 text-[13px] leading-snug" style={dim}>{!canTest ? guideText.testModeNew : test ? guideText.testPrivacy : guideText.testModeSub}</p>
               {!canTest && __RELEASES_URL__ && <TextLink href={__RELEASES_URL__}>{guideText.getApp}</TextLink>}
             </div>
             {canTest && <Toggle checked={test} label={guideText.testMode} onChange={onTest} />}
@@ -72,9 +72,12 @@ export function GuideStart({ points, along, terrain, turns, stage, busy, problem
           {canTest && <SheetRow title={guideText.testRuns} onClick={() => onOpen('runs')} />}
         </SheetRows>
       )}
-      {line && <p role="status" className="text-sm leading-snug" style={{ color: problem || stage === 'ready' ? 'var(--color-warning)' : 'var(--color-ink-dim)' }}>{line}</p>}
-      <PrimaryButton onClick={stage === 'unread' ? onRetry : onStart} disabled={stage === 'reading' || stage === 'starting'}>{stage === 'unread' ? guideText.again : guideText.start}</PrimaryButton>
-      <p className="text-[13px] leading-snug" style={dim}>{canTest && test ? guideText.testPrivacy : guideText.privacy}</p>
+      {!(canTest && test) && <p className="text-[13px] leading-snug" style={dim}>{guideText.privacy}</p>}
+      {/* Start stays in sight, however long the rest is on a short phone. */}
+      <div className="sticky bottom-0 -mx-5 flex flex-col gap-3 px-5 pt-3" style={{ background: 'var(--color-bg)', marginBottom: 'calc(-1 * max(var(--edge-bottom), 16px))', paddingBottom: 'max(var(--edge-bottom), 16px)' }}>
+        {line && <p role="status" className="text-sm leading-snug" style={{ color: problem || stage === 'ready' ? 'var(--color-warning)' : 'var(--color-ink-dim)' }}>{line}</p>}
+        <PrimaryButton onClick={stage === 'unread' ? onRetry : onStart} disabled={stage === 'reading' || stage === 'starting'}>{stage === 'unread' ? guideText.again : guideText.start}</PrimaryButton>
+      </div>
     </div>
   );
 }

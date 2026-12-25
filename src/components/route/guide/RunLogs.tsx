@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { eraseRunLog, runLogs, shareRunLog } from '../../../integrations/runLogs';
 import type { RunLogFile } from '../../../integrations/routeCues';
+import { coreText } from '../../../text/core';
 import { guideText } from '../../../text/guide';
 import { locale } from '../../../text/language';
 import { PrimaryButton } from '../../core/ui';
@@ -67,7 +68,7 @@ export function RunLogList({ logs, onChanged }: { logs: readonly RunLogFile[]; o
             <li key={log.name} className="flex min-h-[60px] items-center gap-3 border-t first:border-t-0" style={{ borderColor: 'var(--color-card-border)' }}>
               <div className="min-w-0 flex-1">
                 <p className="text-[15px] leading-snug tabular-nums">{asking === log.name ? guideText.eraseAsk : run}</p>
-                {asking !== log.name && <p className="text-[13px] leading-snug tabular-nums" style={dim}>{guideText.minutes(Math.round(log.seconds / 60))}</p>}
+                {asking !== log.name && <p className="text-[13px] leading-snug tabular-nums" style={dim}>{coreText.minutes(Math.round(log.seconds / 60))}</p>}
               </div>
               {asking === log.name ? (
                 <>
@@ -76,7 +77,7 @@ export function RunLogList({ logs, onChanged }: { logs: readonly RunLogFile[]; o
                 </>
               ) : (
                 <>
-                  <TextButton tone="ink" aria-label={guideText.shareRun(run)} disabled={busy} onClick={() => void act(shareRunLog(log.name), guideText.shareFailed)}>{guideText.shareShort}</TextButton>
+                  <TextButton tone="ink" icon="buiten" aria-label={guideText.shareRun(run)} disabled={busy} onClick={() => void act(shareRunLog(log.name), guideText.shareFailed)}>{guideText.shareShort}</TextButton>
                   <TextButton tone="dim" aria-label={guideText.eraseRun(run)} disabled={busy} onClick={() => setAsking(log.name)}>{guideText.erase}</TextButton>
                 </>
               )}

@@ -53,6 +53,8 @@ public class RouteCuesPlugin extends Plugin {
     @Override
     public void load() {
         RouteCueService.listen(listener);
+        // Two weeks is two weeks, also when nobody opens the list.
+        new Thread(() -> RunLog.kept(logFolder(), System.currentTimeMillis())).start();
     }
 
     // The end may have come in between, also when the page itself never went away.

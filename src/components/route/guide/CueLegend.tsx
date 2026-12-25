@@ -49,7 +49,7 @@ export function CueLegend({ choice, onBack }: { choice: CueChoice; onBack: () =>
         <p className="min-w-0 flex-1 text-[15px] font-semibold leading-tight">{guideText.straight}</p>
         <p className="text-[15px]" style={dim}>{guideText.straightSound}</p>
       </div>
-      <p role="status" className="text-[13px] leading-snug" style={note ? { color: 'var(--color-warning)' } : dim}>{note ?? guideText.legendHow}</p>
+      <p role="status" className="text-[13px] leading-snug" style={note ? { color: 'var(--color-warning)' } : dim}>{note ?? (choice.kind === 'silent' ? guideText.legendFeel : choice.vibrate ? guideText.legendBoth : guideText.legendHow)}</p>
       <div className="grid grid-cols-2 gap-2">
         {IN_ORDER.map((key) => (
           <button

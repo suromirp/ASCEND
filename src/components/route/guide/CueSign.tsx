@@ -3,8 +3,9 @@ import type { CueSound } from '../../../models/turnCue';
 
 const RIGHT = 'M7 20v-7a4 4 0 0 1 4-4h8M14.5 4.5 19 9l-4.5 4.5';
 const RIGHT_LEFT = 'M6 20.5v-4a3.5 3.5 0 0 1 3.5-3.5h4a3.5 3.5 0 0 0 3.5-3.5V4M12.5 8.5 17 4l4.5 4.5';
-const RIGHT_RIGHT = 'M6 20V8.5A3.5 3.5 0 0 1 9.5 5H13a3.5 3.5 0 0 1 3.5 3.5V18M12 13.5l4.5 4.5 4.5-4.5';
-const AROUND = 'M17 20V9A5 5 0 0 0 7 9v9M2.5 13.5 7 18l4.5-4.5';
+// Two square corners, so that it does not look like turning around.
+const RIGHT_RIGHT = 'M4 20V6h13v12.5M12.5 14l4.5 4.5 4.5-4.5';
+const AROUND = 'M15.5 20V7.5a3.5 3.5 0 0 0-7 0V19M4.5 15l4 4 4-4';
 const STRAIGHT = 'M12 20V5M5.5 11.5 12 5l6.5 6.5';
 const FINISH = 'M6.5 21V4h11l-3 4 3 4h-11';
 

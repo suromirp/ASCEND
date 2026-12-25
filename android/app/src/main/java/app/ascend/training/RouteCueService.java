@@ -237,12 +237,12 @@ public class RouteCueService extends Service implements LocationListener {
             place.hasSpeed() ? place.getSpeed() : Double.NaN,
             place.hasBearing() ? place.getBearing() : Double.NaN,
             ms);
-        after(now, sound, place);
+        State made = after(now, sound, place);
         if (log != null) log.place(ms - startedMs, place.getLatitude(), place.getLongitude(),
             place.hasAccuracy() ? place.getAccuracy() : Float.NaN,
             place.hasSpeed() ? place.getSpeed() : Float.NaN,
             place.hasBearing() ? place.getBearing() : Float.NaN,
-            state.phase, now.follower.alongM(), sound);
+            made.phase, now.follower.alongM(), sound);
     }
 
     private synchronized void tick() {
@@ -266,14 +266,15 @@ public class RouteCueService extends Service implements LocationListener {
             return;
         }
         String sound = now.follower.tick(ms);
-        after(now, sound, null);
-        if (log != null) log.tick(ms - startedMs, state.phase, now.follower.alongM(), sound);
+        State made = after(now, sound, null);
+        if (log != null) log.tick(ms - startedMs, made.phase, now.follower.alongM(), sound);
         handler.postDelayed(tick, TICK_MS);
     }
 
-    private void after(Guide now, String sound, Location place) {
+    // Gives the state it made: the static field can be null a moment later, when you tap stop on the main thread.
+    private State after(Guide now, String sound, Location place) {
         RouteFollower follower = now.follower;
-        if (sound != null) player.play(sound, place == null ? 0 : SpokenMetres.of(follower.toTurnM(), place.hasSpeed() ? place.getSpeed() : 0, place.hasAccuracy() ? place.getAccuracy() : Double.NaN));
+        if (sound != null) player.play(sound, place == null ? 0 : SpokenMetres.of(follower.toTurnM(), place.hasSpeed() ? place.getSpeed() : 0, place.hasAccuracy() ? place.getAccuracy() : Double.NaN, player.voiceWaitSec()));
         State last = state;
         State next = new State();
         next.log = logState(now);
@@ -306,6 +307,7 @@ public class RouteCueService extends Service implements LocationListener {
         // With the number of this run, so it cannot stop a next one.
         int id = runId;
         if (follower.isDone()) handler.postDelayed(() -> stopSelf(id), END_SOUND_MS);
+        return next;
     }
 
     private void show(Guide now, State state) {

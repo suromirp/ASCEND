@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Locale;
 
 // The log of one run in the test mode: every place and every cue, one line of JSON each. Pure Java, so it is tested
-// without a phone (RunLogTest), and RunReplayTest runs such a file again. It holds real places, so it is made only when
+// without a phone (RunLogTest), and RunReplay runs such a file again. It holds real places, so it is made only when
 // you turned the test mode on, stays in the app's own folder (outside the backup, res/xml/backup_rules.xml) and leaves the
 // phone only when you share it.
 final class RunLog {

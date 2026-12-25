@@ -116,13 +116,14 @@ public class RunLogTest {
 
     @Test
     public void saysMetresOnlyWhenTheyAreSure() {
-        assertEquals(20, SpokenMetres.of(22.4, 2.8, 5));
-        assertEquals(40, SpokenMetres.of(45, 5.6, 12));
-        assertEquals(0, SpokenMetres.of(22.4, 2.8, 13));
-        assertEquals(0, SpokenMetres.of(22.4, 2.8, Double.NaN));
-        assertEquals(0, SpokenMetres.of(12, 2.8, 5));
-        assertEquals(0, SpokenMetres.of(-10, 2.8, 5));
-        assertEquals(0, SpokenMetres.of(Double.NaN, 2.8, 5));
+        assertEquals(20, SpokenMetres.of(22.4, 2.8, 5, 1));
+        assertEquals(40, SpokenMetres.of(45, 5.6, 12, 1));
+        assertEquals(0, SpokenMetres.of(22.4, 2.8, 13, 1));
+        assertEquals(0, SpokenMetres.of(22.4, 2.8, Double.NaN, 1));
+        assertEquals(0, SpokenMetres.of(12, 2.8, 5, 1));
+        assertEquals(0, SpokenMetres.of(-10, 2.8, 5, 1));
+        assertEquals(0, SpokenMetres.of(Double.NaN, 2.8, 5, 1));
+        assertEquals(0, SpokenMetres.of(22.4, 2.8, 5, 3.5));
         assertEquals("Links", new CuePlayer.Sound(null, "Links", "Over {m} meter links", -1).words(0));
         assertEquals("Over 20 meter links", new CuePlayer.Sound(null, "Links", "Over {m} meter links", -1).words(20));
         assertEquals("Links", new CuePlayer.Sound(null, "Links", null, -1).words(20));

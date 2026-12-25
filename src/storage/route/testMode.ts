@@ -1,5 +1,5 @@
-// Whether the test mode of a guided run is on: then the phone keeps the run with its cues (RunLog.java). Only on this
-// phone and never in the backup, just like the runs themselves.
+// Whether the test mode of a guided run is on: then the phone keeps the run with its cues (RunLog.java). Not in the
+// backup of ASCEND. Android's own backup takes this switch along to a new phone, but never the runs themselves.
 
 const KEY = 'ascend.testMode';
 

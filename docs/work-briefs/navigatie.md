@@ -69,6 +69,8 @@ Following a chosen loop on Android: short cues at a turn, and a full map of its 
 - MapLibre adds the space it already keeps to that of `fitBounds`, and its style sheet sets `position` on its own box.
 - An installed app from before the test mode leaves `testMode` and `spokenMetres` out of `check()`: then the switch is not
   there and the voice says only the turn. Everything else works as before.
+- `stop()` sets the static `state` of RouteCueService to null on the main thread, without the lock. On the thread of the
+  run use the State that `after` gives, never the static field again.
 - The file is closed some seconds after the finish, when the last sound is over: until then `open` is true and nobody
   shares it.
 - With the screen off the web part stands still: it asks for the status when it is back.

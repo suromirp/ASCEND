@@ -8,6 +8,7 @@ import android.media.AudioManager;
 import android.media.AudioTrack;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.speech.tts.TextToSpeech;
@@ -49,6 +50,7 @@ final class CuePlayer {
     private static final long SPEAK_LIMIT_MS = 4000;
     // Once it speaks it may finish: with the metres it is a longer sentence.
     private static final long FINISH_LIMIT_MS = 8000;
+    private static final double BEFORE_NUMBER_SEC = 0.3;
 
     private final Context context;
     private final Handler handler;
@@ -65,6 +67,8 @@ final class CuePlayer {
     private Heard to = (key, how, said) -> { };
     private String playing = "";
     private String saying;
+    private long askedMs;
+    private double waitSec = 1;
     private AudioTrack track;
     private Sound speaking;
     private int turn;
@@ -114,6 +118,9 @@ final class CuePlayer {
     boolean voiceKnown() { return voiceKnown; }
     boolean voiceReady() { return voiceReady; }
 
+    /** From the cue to the number, as long as it took the last time. */
+    double voiceWaitSec() { return waitSec; }
+
     /** `metres` to the turn, or 0 when that is not sure. */
     void play(String key, int metres) {
         if (released) return;
@@ -138,6 +145,7 @@ final class CuePlayer {
 
     private boolean speak(Sound sound, String words) {
         String id = String.valueOf(++turn);
+        askedMs = SystemClock.elapsedRealtime();
         Bundle params = new Bundle();
         params.putFloat(TextToSpeech.Engine.KEY_PARAM_PAN, sound.pan);
         voice.playSilentUtterance(WavSound.LEAD_IN_MS, TextToSpeech.QUEUE_FLUSH, null);
@@ -153,6 +161,7 @@ final class CuePlayer {
         if (released || speaking == null || !String.valueOf(turn).equals(id)) return;
         handler.removeCallbacks(silentVoice);
         handler.postDelayed(silentVoice, FINISH_LIMIT_MS);
+        waitSec = (SystemClock.elapsedRealtime() - askedMs) / 1000.0 + BEFORE_NUMBER_SEC;
         to.heard(playing, "voice", saying);
     }
 
