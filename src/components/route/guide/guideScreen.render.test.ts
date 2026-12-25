@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { GuidedState } from '../../../integrations/routeCues';
 
-const phone = vi.hoisted(() => ({ send: (() => undefined) as (s: unknown) => void, check: vi.fn(), start: vi.fn(), stop: vi.fn(), status: vi.fn(), preview: vi.fn(), place: 'granted', turns: vi.fn(), traced: vi.fn(), paths: vi.fn(), sounds: vi.fn() }));
+const phone = vi.hoisted(() => ({ send: (() => undefined) as (s: unknown) => void, check: vi.fn(), start: vi.fn(), stop: vi.fn(), status: vi.fn(), preview: vi.fn(), logs: vi.fn(), shareLog: vi.fn(), deleteLog: vi.fn(), place: 'granted', turns: vi.fn(), traced: vi.fn(), paths: vi.fn(), sounds: vi.fn() }));
 const updateSettings = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('../../../state/useAppData', () => ({ useAppData: () => ({ settings: {}, updateSettings }) }));
 vi.mock('../../../state/AppDataContext', () => ({ useAppData: () => ({ settings: {}, updateSettings }) }));
@@ -19,7 +19,7 @@ vi.mock('../../../integrations/notifications', () => ({ notificationPort: () => 
 vi.mock('../../../integrations/routeCues', () => ({ routeCues: () => ({ ...phone, onState: (l: (s: unknown) => void) => { phone.send = l; return () => undefined; } }) }));
 
 const { GuideScreen } = await import('./GuideScreen');
-const { CUE_SOUNDS } = await import('../../../engine/route/turns/cueChoice');
+const { CUE_SOUNDS, cueLabels } = await import('../../../engine/route/turns/cueChoice');
 const { runningLine } = await import('../../../state/guidedRun');
 
 const M = 1 / 111_195;
@@ -38,6 +38,9 @@ const render = (running?: object) => act(async () => root.render(createElement(S
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal('__RELEASES_URL__', 'https://example.org/releases');
+  vi.stubGlobal('__APP_VERSION__', 'test');
+  vi.stubGlobal('__BUILD_TIME__', 'test');
   localStorage.clear();
   onClose.mockClear();
   phone.place = 'granted';
@@ -48,6 +51,10 @@ beforeEach(() => {
   phone.start.mockReset().mockResolvedValue(true);
   phone.stop.mockReset().mockResolvedValue(undefined);
   phone.status.mockReset().mockResolvedValue({ phase: 'waiting' });
+  phone.preview.mockReset().mockResolvedValue(true);
+  phone.logs.mockReset().mockResolvedValue([]);
+  phone.shareLog.mockReset().mockResolvedValue(undefined);
+  phone.deleteLog.mockReset().mockResolvedValue(undefined);
   phone.sounds.mockReset().mockResolvedValue(ALL);
   root = createRoot(document.body.appendChild(document.createElement('div')));
 });
@@ -194,5 +201,111 @@ it('keeps a chosen tone', async () => {
   await tap('Lage trom');
   expect(updateSettings).toHaveBeenCalledWith({ routeCues: { kind: 'tone', tone: 'lage-trom', vibrate: true, moment: 'normal' } });
   await tap('Luister naar Diep hout');
-  expect(phone.preview).toHaveBeenCalledWith('left', { wav: 'x' }, { vibrate: true, language: 'nl-NL' });
+  expect(phone.preview).toHaveBeenCalledWith('left', { wav: 'x' }, { vibrate: true, language: 'nl-NL', metres: 20 });
+});
+
+const NEW_APP = { place: true, gps: true, notifications: true, earbuds: true, testMode: true, spokenMetres: true };
+const RUN = { name: 'ascend-loop-20270101-120000.txt', startedMs: Date.UTC(2027, 0, 1, 12), seconds: 1500, open: false };
+const row = (name: string) => act(async () => [...document.querySelectorAll('button')].find((b) => b.textContent?.startsWith(name))!.click());
+
+it('keeps a run only in the test mode, says so while running, and shares it afterwards', async () => {
+  phone.check.mockResolvedValue(NEW_APP);
+  await render();
+  await tap('Start');
+  expect(phone.start.mock.calls[0][0].log).toBeUndefined();
+  await tap('Stoppen');
+  await tap('Stoppen');
+  expect(onClose).toHaveBeenCalledOnce();
+  act(() => root.unmount());
+  onClose.mockClear();
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  await render();
+  await tap('Testmodus');
+  expect(text()).toContain('Niemand ziet hem tot jij hem deelt');
+  await tap('Start');
+  expect(phone.start.mock.calls[1][0].log).toMatchObject({ app: 'test', kind: 'tone' });
+  await send({ phase: 'waiting', log: 'on' });
+  expect(text()).toContain('je loop wordt bewaard');
+  phone.logs.mockResolvedValue([RUN]);
+  await tap('Stoppen');
+  await tap('Stoppen');
+  expect(onClose).not.toHaveBeenCalled();
+  await tap('Deel je testloop');
+  expect(phone.shareLog).toHaveBeenCalledWith(RUN.name);
+  expect(phone.start).toHaveBeenCalledTimes(2);
+});
+
+it('waits with sharing until the phone has closed the file', async () => {
+  phone.check.mockResolvedValue(NEW_APP);
+  await render({ points: loop, hints });
+  await send({ phase: 'on', found: true, alongM: 900, log: 'on' });
+  phone.logs.mockResolvedValue([{ ...RUN, open: true }]);
+  vi.useFakeTimers();
+  try {
+    await send({ phase: 'done', log: 'on' });
+    expect((button('Deel je testloop') as HTMLButtonElement).disabled).toBe(true);
+    phone.logs.mockResolvedValue([RUN]);
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    expect((button('Deel je testloop') as HTMLButtonElement).disabled).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('says when the run is not being kept', async () => {
+  await render({ points: loop, hints });
+  await send({ phase: 'on', found: true, alongM: 100, log: 'failed' });
+  expect(text()).toContain('Je loop wordt niet bewaard');
+});
+
+it('an app from before the test mode starts as before and says where the new one is', async () => {
+  localStorage.setItem('ascend.testMode', 'on');
+  await render();
+  expect(button('Testmodus')).toBeUndefined();
+  expect(text()).toContain('nieuwere versie van de app');
+  await tap('Start');
+  expect(phone.start.mock.calls[0][0].log).toBeUndefined();
+  expect(phone.start).toHaveBeenCalledOnce();
+});
+
+it('erases a run only after a question', async () => {
+  phone.check.mockResolvedValue(NEW_APP);
+  phone.logs.mockResolvedValue([RUN]);
+  await render();
+  await row('Testloopjes');
+  expect(text()).toContain('25 min');
+  await act(async () => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Wissen')!.click());
+  expect(phone.deleteLog).not.toHaveBeenCalled();
+  phone.logs.mockResolvedValue([]);
+  await tap('Wissen');
+  expect(phone.deleteLog).toHaveBeenCalledWith(RUN.name);
+  expect(text()).toContain('nog geen testloopjes');
+  await tap('Terug');
+  expect(button('Start')).toBeDefined();
+});
+
+it('lets you hear what every cue means, and goes back where you came from', async () => {
+  await render();
+  await row('Seintje');
+  await row('Wat elk seintje betekent');
+  expect(text()).toContain('RechtdoorStil');
+  for (const key of CUE_SOUNDS) await tap(cueLabels()[key]);
+  expect(phone.preview.mock.calls.map(([key]) => key)).toEqual([...CUE_SOUNDS]);
+  expect([...document.querySelectorAll('.grid-cols-2 button')]).toHaveLength(CUE_SOUNDS.length);
+  await tap('Terug');
+  await row('Stem');
+  expect(text()).toContain('“Links”');
+  phone.preview.mockResolvedValue(false);
+  await tap('Luister naar de stem');
+  expect(text()).toContain('geen Nederlandse stem');
+  await tap('Terug');
+  expect(button('Start')).toBeDefined();
+});
+
+it('says the metres when the installed app can', async () => {
+  phone.check.mockResolvedValue(NEW_APP);
+  await render();
+  await row('Seintje');
+  await row('Stem');
+  expect(text()).toContain('“Over 20 meter links”');
 });

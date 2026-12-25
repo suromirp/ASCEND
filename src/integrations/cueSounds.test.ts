@@ -14,7 +14,8 @@ it('makes a wav the phone can play: stereo, 16 bits, and never louder than it ca
 it('gives a tone, a word in the ear of that side with the tone behind it, or nothing', async () => {
   const options = { fetchImpl, decode };
   expect(Object.keys(await cueAudio(resolveCueChoice({ kind: 'tone' }), 'left', options))).toEqual(['wav']);
-  expect(await cueAudio(resolveCueChoice({ kind: 'word' }), 'right-left', options)).toMatchObject({ say: 'Rechts, dan links', pan: 1, wav: expect.any(String) });
+  expect(await cueAudio(resolveCueChoice({ kind: 'word' }), 'right-left', options)).toMatchObject({ say: 'Rechts, dan links', sayAt: 'Over {m} meter rechts, dan links', pan: 1, wav: expect.any(String) });
+  expect(await cueAudio(resolveCueChoice({ kind: 'word' }), 'off', options)).not.toHaveProperty('sayAt');
   expect(await cueAudio(resolveCueChoice({ kind: 'silent' }), 'left', options)).toEqual({});
   expect(Object.keys(await cueSounds(resolveCueChoice(undefined), options))).toHaveLength(12);
 });

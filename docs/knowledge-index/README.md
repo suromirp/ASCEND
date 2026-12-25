@@ -20,11 +20,13 @@ Not in the index: `docs/app-map/` (the text map of the app, `npm run app-map`), 
 - Work brief: [work-briefs/integrations-and-data.md](../work-briefs/integrations-and-data.md)
 - [android-app.md](../android-app.md): Installing and updating the Android app, bringing your data along, and the test build.
 - [android-signing-key.md](../android-signing-key.md): The Android app is always signed with the same key, or a new version cannot install over the old one; this says how the workflow does that.
+- [architecture/guided-run.md](../architecture/guided-run.md): The guided run in full: what the test mode keeps and how a log runs again on a computer, when the voice says metres, and how turns are found.
 - [architecture/integrations-and-data.md](../architecture/integrations-and-data.md): How data from outside reaches ASCEND, what is stored and sent, the backup, routes and maps, and what the app learns from the watch.
 
 ## Running and tests
 
 - Work brief: [work-briefs/running-and-tests.md](../work-briefs/running-and-tests.md)
+- [architecture/guided-run.md](../architecture/guided-run.md): The guided run in full: what the test mode keeps and how a log runs again on a computer, when the voice says metres, and how turns are found.
 - [architecture/running-and-tests.md](../architecture/running-and-tests.md): How a run is read, how a test sets the paces, how climb is counted and how the route for a run is chosen.
 - [work-briefs/navigatie.md](../work-briefs/navigatie.md): Work brief: a guided run, with cues at a turn, the full map, the height graph and the Android part.
 
