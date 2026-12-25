@@ -82,6 +82,10 @@ export function cleanPlanningSettings(s: Record<string, unknown>, skipped: Count
     delete s.raceBuildUp;
     skipped.n++;
   }
+  if ('calmGoalDays' in s && s.calmGoalDays !== 'agreed') {
+    delete s.calmGoalDays;
+    skipped.n++;
+  }
   if ('trekRoute' in s && s.trekRoute !== 'agreed') {
     delete s.trekRoute;
     skipped.n++;

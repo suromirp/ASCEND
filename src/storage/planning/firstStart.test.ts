@@ -129,7 +129,8 @@ describe('the first plan as a proposal with Akkoord', () => {
     const perWeek = async () => {
       const weeks = new Map<string, number>();
       for (const s of await PlannedSessionsRepo.getAll()) {
-        if (strength.has(s.templateId) && s.status !== 'skipped' && s.weekStartDate > TODAY) weeks.set(s.weekStartDate, (weeks.get(s.weekStartDate) ?? 0) + 1);
+        // A leg day that is a walk so close to the trek still has its place in the plan.
+        if (strength.has(s.raceEase?.templateId ?? s.templateId) && s.status !== 'skipped' && s.weekStartDate > TODAY) weeks.set(s.weekStartDate, (weeks.get(s.weekStartDate) ?? 0) + 1);
       }
       return [...weeks].sort().map(([, n]) => n);
     };

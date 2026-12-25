@@ -2,6 +2,7 @@
 // decides the sport, so a ride on a run day reads "FIETSEN".
 
 import { weekPositionLabel } from '../week/weekLabel';
+import { askedClimb } from '../running/ladderHikes';
 import type { Program } from '../../models/program';
 import type { SessionTemplate } from '../../models/training';
 import { SESSION_STYLE } from '../../data/sessionStyle';
@@ -109,7 +110,7 @@ export function buildSessionBrief(
         return [total, { value: 'Zone 2', label: 'rustig' }, d ? { value: `±${formatNumberNL(d, 0)} m`, label: 'omhoog als het kan' } : { value: 'Praten kan', label: 'hele zinnen' }];
       }
       case 'hike': {
-        const d = step?.elevationGainM ?? template.outdoorTarget?.targetElevationM;
+        const d = askedClimb(template.id, step?.elevationGainM ?? template.outdoorTarget?.targetElevationM, minutes);
         const kg = step?.backpackKg ?? template.outdoorTarget?.backpackWeightKg;
         return [total, { value: d ? `${formatNumberNL(d, 0)} m` : 'Heuvels', label: 'omhoog en omlaag' }, { value: kg ? kgLabel(kg) : 'Licht', label: 'rugzak' }];
       }

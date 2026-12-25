@@ -152,6 +152,12 @@ const isTaperRace = (raw: unknown): raw is TaperRace => {
     && typeof r.peakMinutes === 'number' && r.peakMinutes >= 0 && positive(r.easeDays) && positive(r.minutes) && positive(r.share) && r.share <= 1;
 };
 
+const isLongCap = (raw: unknown): raw is NonNullable<NonNullable<Program['runBuild']>['longCap']> => {
+  if (!raw || typeof raw !== 'object') return false;
+  const r = raw as Record<string, unknown>;
+  return positive(r.minutes) && typeof r.until === 'string' && (r.after === undefined || typeof r.after === 'string');
+};
+
 /** Read defensively for an old or damaged backup. Anything invalid falls back to the usual growth. */
 export function readRunBuild(raw: unknown): NonNullable<Program['runBuild']> | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
@@ -169,6 +175,7 @@ export function readRunBuild(raw: unknown): NonNullable<Program['runBuild']> | u
     ...(b.alternatePeak === false ? { alternatePeak: false } : {}),
     ...(b.taperOnly === true ? { taperOnly: true } : {}),
     ...(typeof limit === 'number' && Number.isFinite(limit) && limit > 1.1 && limit <= 1.2 ? { spikeLimit: limit } : {}),
+    ...(isLongCap(b.longCap) ? { longCap: b.longCap } : {}),
     ...(Array.isArray(b.races) ? { races: b.races.filter(isTaperRace) } : {}),
   };
 }
@@ -386,6 +393,13 @@ function plannedStep(template: SessionTemplate, program: Program | null | undefi
   // On its peak the long run alternates with a week at 80%, so the peak stands at most every other week.
   if (template.id === LONG_RUN_ID) minutes = raceTaperCap(program, dateIso, alternatePeak(template, program, dateIso, generic, minutes, raw.peak, raw.usual));
   return { step: repeatNote(raw.step, position), minutes, phaseSteps: generic };
+}
+
+/** The most minutes of the long run on this day, toward a race of up to 10 km (calmGoalDays.ts). */
+export function shortRaceLongCap(templateId: string, dateIso: string, program: Program | null | undefined): number | undefined {
+  const build = templateId === LONG_RUN_ID ? readRunBuild(program?.runBuild) : undefined;
+  const cap = build?.longCap;
+  return cap && dateIso < cap.until && !(cap.after && dateIso <= cap.after) ? cap.minutes : undefined;
 }
 
 // In minutes: the program's own peak, or more toward a race.

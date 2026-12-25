@@ -3,6 +3,7 @@
 // of a message each. Rest days are never trainings, and weeks before the program are not reviewed.
 
 import { isShortTraining } from '../today/shortTraining';
+import { askedClimb } from '../running/ladderHikes';
 import type { WeeklyHealthCheck } from '../../models/checkIn';
 import { significantPain } from '../body/pain';
 import { complaintPart, sameSpot } from '../body/painComplaint';
@@ -270,6 +271,8 @@ export function buildWeekReview(inputs: ReviewInputs): WeekReview | null {
     const key = weekKeySession(nextSessions, byId, keyFocus, program);
     const keyT = key ? byId.get(key.templateId) : undefined;
     const keyStep = keyT && key ? progressionTarget(keyT, program, key.scheduledDate)?.step : undefined;
+    const keyMinutes = keyT && key ? resolveEffectiveFullDuration(keyT, key.scheduledDate, program) : 0;
+    const keyClimb = keyT && askedClimb(keyT.id, keyStep?.elevationGainM, keyMinutes);
     const note = nextSessions.map((s) => byId.get(s.templateId)).map((t) => (t && progressionTarget(t, program, nextStart)?.step.note?.split(/, | \(/)[0])).find(Boolean);
     next = {
       title: weekTitle(program, nextStart),
@@ -278,7 +281,7 @@ export function buildWeekReview(inputs: ReviewInputs): WeekReview | null {
       note,
       minutes: nextMinutes,
       key: keyT && key
-        ? `${keyT.name}: ${durationLabel(resolveEffectiveFullDuration(keyT, key.scheduledDate, program))}${keyStep?.elevationGainM ? `, ${formatNumberNL(keyStep.elevationGainM, 0)} m omhoog` : ''}${keyStep?.backpackKg ? `, ${kgLabel(keyStep.backpackKg)} rugzak` : ''}`
+        ? `${keyT.name}: ${durationLabel(keyMinutes)}${keyClimb ? `, ${formatNumberNL(keyClimb, 0)} m omhoog` : ''}${keyStep?.backpackKg ? `, ${kgLabel(keyStep.backpackKg)} rugzak` : ''}`
         : undefined,
     };
   }

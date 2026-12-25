@@ -88,12 +88,6 @@ export const nl = {
     },
     // The day before the main trek.
     eve: (name: string) => `De dag voor ${name} wandel je kort, in plaats van een lange training.`,
-    eveOffer: {
-      title: 'Rustig aan voor je vertrek',
-      brief: 'De dag voor je tocht heb je nog een lange training.',
-      effect: 'Met Liever niet blijft je plan zoals het is en krijg je er geen vraag meer over.',
-      why: 'Zo vertrek je met verse benen. Er verandert pas iets na jouw Akkoord.',
-    },
     // Lines of the notice "Planning bijgewerkt".
     walkBefore: (training: string, minutes: number) => `${training} wordt ${minutes} minuten wandelen (dag voor je tocht)`,
     nothingAhead: 'Na je hoofddoel staat er niets meer gepland. Kies een nieuw doel bij Ascend.',

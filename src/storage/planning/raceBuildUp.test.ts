@@ -91,7 +91,7 @@ describe('two races in one build-up', () => {
   it('a plan from before it stays as it is until Akkoord, then settles at once, and undo brings it back', async () => {
     await startHalf();
     // The state of a plan from before the rules: both races, no consent.
-    await SettingsRepo.set({ raceBuildUp: undefined });
+    await SettingsRepo.set({ raceBuildUp: undefined, calmGoalDays: undefined });
     await TrainingGoalsRepo.put(tenK());
     await open(2);
     const was = await plan();
@@ -115,6 +115,7 @@ describe('two races in one build-up', () => {
       settingsBefore: result.restore.settings, createdAt: new Date().toISOString(),
     } as RecentPlanChange);
     expect((await SettingsRepo.get()).raceBuildUp).toBeUndefined();
+    expect((await SettingsRepo.get()).calmGoalDays).toBeUndefined();
     await open(3);
     expect(await plan()).toEqual(was);
   }, 30000);

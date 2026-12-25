@@ -6,8 +6,7 @@
 import type { GoalMilestone, GoalPriority, TrainingGoal } from '../../models/goals';
 import { addDays } from '../../utils/dates';
 import { MOUNTAIN_KINDS } from '../forge/muscles/mountainMuscles';
-import { eventDays } from '../goals/goalClosingState';
-import { effectivePriority, goalKindOf, goalRecoveryDays, isPlanned } from '../goals/goalLabels';
+import { effectivePriority, eventDays, goalKindOf, goalRecoveryDays, isPlanned } from '../goals/goalLabels';
 import { packWeightOf } from '../goals/gr5Profile';
 import { mainGoal, planPassed } from '../goals/mainGoal';
 import { planLayoutDay, programAnchorDate } from './programLayout';

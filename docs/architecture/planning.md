@@ -146,6 +146,17 @@ after a closing, and hard runs become easy and return afterwards. The week check
 touches only the system's own sessions. The closing proposal counts with the same rule
 (`ascend-admin/docs/decisions/2026-12-03-recovery-in-the-planner.md`).
 
+## The days around a race or a trek
+`engine/running/easeGoalDays.ts` keeps the days right around every race and trek calm, also without the accepted preparation: at
+most 30 minutes on the day before and the two days after, no hard run, hike or heavy legs close to it, a short hike and no
+run with descents in the last week. It is the last step of the race block, so the preparation and the ladder of a beginner go
+first; of that ladder it only takes out hikes, and shortens them before a trek. A row keeps what it was in `raceEase`, and easing never makes a training longer. `Program.calmBefore` holds the day of
+the main goal, which has no block. The same consent (`calmGoalDays`, `engine/running/calmGoalDays.ts`) holds the long run at 90
+minutes toward a race of up to 10 km, from the day after a longer race or a trek in between (`Program.runBuild.longCap`). An older plan gets it on a goal proposal or on one card on
+Vandaag (`calmGoalDaysOffer.ts`), which shows its rows first and rides along with the build-up and the preparation.
+The week check never moves a training over the day of a race or trek (`weekRepair.ts#crossesGoal`)
+(`ascend-admin/docs/decisions/2026-12-25-calm-days-around-a-goal.md`).
+
 ## The preparation of a race
 A race with a target time that steers the plan gets one proposal for all its runs up to and including the week after it
 (`engine/running/raceLeadInOffer.ts`, from fourteen days before race week). `engine/running/racePrep.ts` lies over the race

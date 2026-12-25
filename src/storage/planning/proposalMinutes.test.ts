@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TrainingGoal } from '../../models/goals';
 import { buildFirstPlan, defaultAnswers, type StartAnswers } from '../../engine/planning/firstPlan';
+import { isPlainWalk } from '../../engine/history/sports';
 import { entryMinutes, previewProposal } from '../../engine/planning/proposalPreview';
 import { withDurationScope } from '../../engine/planning/substitutions';
 import { weekRowMinutes } from '../../engine/week/weekRow';
@@ -42,7 +43,7 @@ async function week(): Promise<Map<string, { date: string; name: string; minutes
   const program = (await ProgramsRepo.getAll())[0];
   return new Map((await PlannedSessionsRepo.getAll()).flatMap((s) => {
     const t = templates.get(s.templateId)!;
-    return s.status === 'skipped' || t.type === 'recovery' ? [] : [[s.id, { date: s.scheduledDate, name: t.id, minutes: weekRowMinutes(s, t, program, undefined) }]];
+    return s.status === 'skipped' || (t.type === 'recovery' && !isPlainWalk(t)) ? [] : [[s.id, { date: s.scheduledDate, name: t.id, minutes: weekRowMinutes(s, t, program, undefined) }]];
   }));
 }
 
@@ -60,7 +61,7 @@ async function sheetAgainstWeek(plan: HorizonPlan) {
   const [rows, templates, programs, was] = await Promise.all([PlannedSessionsRepo.getAll(), SessionTemplatesRepo.getAll(), ProgramsRepo.getAll(), week()]);
   const program = plan.programAfter ?? programs[0];
   const data = withDurationScope(plan.registers, () => previewProposal(plan.proposal.changes, rows, templates, (s) => s, undefined, program));
-  const days = data.weeks.flatMap((w) => w.days.flatMap((d) => d.entries.filter((e) => e.type !== 'recovery').map((e) => ({
+  const days = data.weeks.flatMap((w) => w.days.flatMap((d) => d.entries.filter((e) => e.type !== 'recovery' || e.templateId === 'tpl_walk').map((e) => ({
     gone: e.change === 'weg' || e.change === 'vervalt', text: `${d.date} ${e.templateId} ${entryMinutes(data, e, d.date, { templates, program, programNow: programs[0], scope: plan.registers })}`,
   }))));
   await accept(plan);

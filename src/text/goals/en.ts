@@ -74,12 +74,6 @@ export const en: GoalsText = {
       why: 'You have not closed your main goal yet, so nothing is planned after it. Because this changes your planning, it only happens after your Akkoord.',
     },
     eve: (name) => `On the day before ${name} you take a short walk instead of a long training.`,
-    eveOffer: {
-      title: 'Take it easy before you leave',
-      brief: 'You still have a long training on the day before your trek.',
-      effect: 'If you say no, your plan stays as it is and you will not be asked again.',
-      why: 'That way you set off with fresh legs. Nothing changes until your Akkoord.',
-    },
     walkBefore: (training, minutes) => `${training} becomes ${minutes} minutes of walking (day before your trek)`,
     nothingAhead: 'Nothing is planned after your main goal. Choose a new goal on Ascend.',
     waits: (next) => `Your plan still stops at your main goal. Close it on Ascend and your plan goes on to ${next}.`,

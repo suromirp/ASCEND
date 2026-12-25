@@ -131,7 +131,7 @@ export function usePlanChangeActions(deps: {
     }
     // A rule of the planning on an existing plan: undo takes the consent away and brings the proposal back.
     if (response === 'accepted' && item.planUpdate) {
-      setRecentChange((prev) => (prev && ['availability_changed', 'goal_changed'].includes(prev.trigger) ? { ...prev, adviceId: item.id } : prev));
+      setRecentChange((prev) => (prev && ['availability_changed', 'goal_changed'].includes(prev.trigger) ? { ...prev, adviceId: item.id, alsoAnswered: alsoAnswered(item) } : prev));
     }
     // The lead-in to the race block: undo removes the register and brings the proposal back.
     if (response === 'accepted' && item.raceLeadIn) {

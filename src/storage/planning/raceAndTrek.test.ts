@@ -158,6 +158,8 @@ describe('a trek that is cancelled', () => {
 
   it('brings no second copy of what you moved or changed yourself', async () => {
     const cases = [
+      { race: 'half' as const, goalDate: '2027-06-20', daysPerWeek: 5 as const, trek: trekOn('2027-03-11', 2), id: 'tpl_upper_a', from: '2027-03-09', to: '2027-03-16', as: 'tpl_upper_a' },
+      // The day before the trek it is a walk, and you move that one.
       { race: 'half' as const, goalDate: '2027-06-20', daysPerWeek: 5 as const, trek: trekOn('2027-03-10', 2), id: 'tpl_upper_a', from: '2027-03-09', to: '2027-03-16', as: 'tpl_upper_a' },
       { race: '10k' as const, goalDate: '2027-05-30', daysPerWeek: 4 as const, trek: trekOn('2027-03-13', 3), id: 'tpl_easy_run', from: '2027-03-11', to: '2027-03-10', as: 'tpl_herstel' },
     ];
@@ -171,9 +173,9 @@ describe('a trek that is cancelled', () => {
         await open();
       };
       await put(c.trek);
-      const row = (await PlannedSessionsRepo.getAll()).find((r) => r.scheduledDate === c.from && r.templateId === c.id)!;
+      const row = (await PlannedSessionsRepo.getAll()).find((r) => r.scheduledDate === c.from && (r.raceEase?.templateId ?? r.templateId) === c.id)!;
       await PlannedSessionsRepo.put({
-        ...row, templateId: c.as, scheduledDate: c.to, status: 'moved', movedFromDate: c.from, lock: { by: 'user', at: `${TODAY}T08:00:00.000Z` },
+        ...row, templateId: c.as === c.id ? row.templateId : c.as, scheduledDate: c.to, status: 'moved', movedFromDate: c.from, lock: { by: 'user', at: `${TODAY}T08:00:00.000Z` },
         ...(c.as === c.id ? {} : { kindFrom: { templateId: c.id, at: `${TODAY}T08:00:00.000Z` } }),
       });
       await put({ ...c.trek, status: 'archived' });

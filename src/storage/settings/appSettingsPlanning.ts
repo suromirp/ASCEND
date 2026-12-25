@@ -155,6 +155,9 @@ export interface PlanningSettings {
   // Your Akkoord on the build-up around several races and the taper of a Top (engine/running/raceBuildUp.ts). Without it
   // a plan from before that stays as it is. Cleaned on import (cleanPlanningSettings.ts).
   raceBuildUp?: 'agreed';
+  // Your Akkoord on the calm days around a race (engine/running/calmGoalDays.ts). Without it a plan from before that
+  // keeps its trainings. Cleaned on import (cleanPlanningSettings.ts).
+  calmGoalDays?: 'agreed';
   // Your Akkoord on hikes that follow the route of your trek (engine/planning/trekRoute.ts). Without it a plan keeps its
   // written hikes. Cleaned on import (cleanPlanningSettings.ts).
   trekRoute?: 'agreed';

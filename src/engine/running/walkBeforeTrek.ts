@@ -16,7 +16,7 @@ export const daysBeforeTrek = (blocks: readonly RaceBlock[], program: Pick<Progr
   new Set([...blocks.flatMap((b) => (b.until ? [addDays(b.raceDate, -1)] : [])), ...(program?.walkBefore ? [program.walkBefore] : [])]);
 
 /** A row of the system that becomes the walk: a hike or a long training. */
-export const asksWalkBefore = (row: PlannedSession, byId: Map<string, SessionTemplate>): boolean =>
+const asksWalkBefore = (row: PlannedSession, byId: Map<string, SessionTemplate>): boolean =>
   free(row) && !row.raceEase && (isHike(row.templateId) || idHasRole(row.templateId, 'long', byId));
 
 /** A row that is that walk now. */

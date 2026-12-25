@@ -6,6 +6,8 @@ import { trekPhasesAgreed, trekPhasesOn } from '../../engine/planning/trekPhases
 import { trekRouteOn } from '../../engine/planning/trekRoute';
 import { bringsWalkBefore, mainTrekAhead, walkBeforeLines, walkBeforeMainConsent, walkBeforeMainOn } from '../../engine/planning/walkBeforeMain';
 import type { PlannedSession, SessionTemplate } from '../../models/training';
+import { calmGoalDaysConsent } from '../../engine/running/calmGoalDays';
+import { goalDayChanges } from '../../engine/running/calmGoalDaysOffer';
 import { raceBuildUpConsent, raceBuildUpOn } from '../../engine/running/raceBuildUp';
 import { raceBuildUpLines, raceChanges, type RacePlan } from '../../engine/running/raceBuildUpOffer';
 import { inDutch } from '../../text/language';
@@ -29,6 +31,8 @@ export async function goalConsentFor(input: HorizonChangeInput, today: string): 
   const was = trekPhasesOn(settings) ? trekPhaseLines({ settings, goals: stored, milestones: storedMilestones, today }) : [];
   const merged = { ...settings, ...input.settings, ...raceBuildUpConsent };
   const races = aboutGoal ? raceChanges(input.goals ?? [], stored, today) : raceBuildUpOn(input.settings);
+  // The calm days around a race or a trek too, also when that goal gets another day.
+  const calms = aboutGoal && goalDayChanges(input.goals ?? [], stored, today);
   const treks = now.length > 0 ? trekPhasesAgreed(settings, today) : {};
   const route = await routeConsentFor({ aboutGoal, settings: { ...settings, ...input.settings, ...treks }, stored: settings, goals, milestones, changed: input.goals ?? [], storedGoals: stored, today });
   // The walk on the day before the main trek goes the same way: with a trek that is new, becomes the main goal or moves.
@@ -36,7 +40,7 @@ export async function goalConsentFor(input: HorizonChangeInput, today: string): 
   const answers = await MetaRepo.get<Record<string, { response?: string }>>('adviceResponses');
   const walks = aboutGoal && !walkBeforeMainOn(settings) && bringsWalkBefore(ahead, input.firstPlan ? undefined : mainTrekAhead(stored, storedMilestones, today), (id) => answers?.[id]?.response === 'declined');
   return {
-    settings: { ...treks, ...route.settings, ...(walks ? walkBeforeMainConsent : {}), ...(races ? raceBuildUpConsent : {}) },
+    settings: { ...treks, ...route.settings, ...(walks ? walkBeforeMainConsent : {}), ...(races ? raceBuildUpConsent : {}), ...(races || calms ? calmGoalDaysConsent : {}) },
     trekLines: now.filter((line) => !was.includes(line)),
     routeLines: route.lines,
     // Also with an Akkoord from before: a trek that moves, or another trek that counts, can make the walk of a training.

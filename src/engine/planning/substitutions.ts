@@ -6,7 +6,7 @@ import type { Program } from '../../models/program';
 import { ambitionFactor, type Ambition } from '../goals/ambitionLevels';
 import { addDays, daysBetween, isoWeekday, mondayOfWeek } from '../../utils/dates';
 import { PHASE_WAVE_START, START_STAND_INS } from './programLayout';
-import { hikeMinutesOn, progressionTarget, readRunBuild, stepUp, type ProgressionTarget } from './programProgression';
+import { hikeMinutesOn, progressionTarget, readRunBuild, stepUp, type ProgressionTarget, shortRaceLongCap } from './programProgression';
 import { SHORT_HIKE_MINUTES } from '../../data/trekLadder';
 import { START_PLANNED_MINUTES } from '../../data/beginnerLadder';
 import { raceReturnOn, taperLongCap, type RaceReturn } from '../running/raceBuildUp';
@@ -82,6 +82,17 @@ export function exercisesForVariant(template: SessionTemplate, variant: SessionV
 let learnedDurations: Record<string, number> = {};
 export function setLearnedDurations(durations: Record<string, number>): void {
   learnedDurations = durations;
+}
+
+/** Reads the lengths of the plan itself, without what the logs taught. */
+export function withoutLearnedDurations<T>(fn: () => T): T {
+  const saved = learnedDurations;
+  learnedDurations = {};
+  try {
+    return fn();
+  } finally {
+    learnedDurations = saved;
+  }
 }
 
 function fullDuration(template: SessionTemplate): number {
@@ -449,7 +460,7 @@ export function resolveEffectiveFullDuration(
   // run without them.
   const raceLadder = fixed ? undefined : raceLadderMinutes(template.id, scheduledDate, (m) => afterStartStep(m, limit));
   if (!fixed) base = Math.min(base, steadyLongRun(template, program, scheduledDate, limit) ?? base);
-  if (!fixed) base = Math.min(base, racePrepLongCap(template.id, scheduledDate) ?? base);
+  if (!fixed) base = Math.min(base, racePrepLongCap(template.id, scheduledDate) ?? base, shortRaceLongCap(template.id, scheduledDate, program) ?? base);
   // The ladder counts per 5 minutes, so the runs right after it do too. The long run goes down, because it has an upper limit.
   if (!fixed && target && nearRaceLadder(scheduledDate)) {
     if (template.id === EASY_RUN_ID) base = Math.round(base / 5) * 5;

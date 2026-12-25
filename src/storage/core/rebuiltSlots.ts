@@ -11,6 +11,9 @@ import { patternSlotOf } from '../../engine/planning/programLayout';
 import { WEEK_SHAPE_STRENGTH } from '../../engine/history/sports';
 import { daysBetween, mondayOfWeek } from '../../utils/dates';
 
+// A leg day that is a walk so close to a race or trek is still that leg day, and comes back when the goal moves.
+const kindOf = (row: PlannedSession): string => row.raceEase?.templateId ?? row.templateId;
+
 interface Claim {
   id: string;
   templateId: string;
@@ -26,7 +29,7 @@ function claimOf(row: PlannedSession): Claim {
   return {
     id: row.id,
     // A changed kind keeps the place of the training it was.
-    templateId: row.kindFrom?.templateId ?? row.afterGoal?.templateId ?? row.templateId,
+    templateId: row.kindFrom?.templateId ?? row.afterGoal?.templateId ?? kindOf(row),
     from,
     letGo: row.status === 'skipped' && WEEK_SHAPE_STRENGTH.includes(row.templateId),
     // A training of an earlier week that you caught up comes on top of the week it was done in, and one that you moved
@@ -67,7 +70,7 @@ export function acceptedBlock(strategies: StrengthProgramStrategy[], plans: Reco
   const marked = block.generated || block.plannedEndDate || block.plannedBlockWeeks || plan?.acceptedAt || plan?.ramp;
   if (!marked && (shaped || isDefaultBlock(ids))) return undefined;
   return {
-    isRow: (row) => ids.has(row.templateId) && (!block.plannedEndDate || mondayOfWeek(row.scheduledDate) < block.plannedEndDate),
+    isRow: (row) => ids.has(kindOf(row)) && (!block.plannedEndDate || mondayOfWeek(row.scheduledDate) < block.plannedEndDate),
     unnamed: Math.max(0, Math.round(block.sessionsPerWeek) - ids.size) || 0,
   };
 }
@@ -142,11 +145,11 @@ export function openSlots(slots: PlannedSession[], staying: PlannedSession[], te
   // entry and follows the pattern. What "Minder" left out counts, because the planning run leaves it out again, and what
   // "Meer" added does not, because the run adds it again.
   const went = new Map<string, string[]>();
-  for (const row of staying) if (fromPattern(row) && !row.catchUp && isStrength(row.templateId)) went.set(homeWeek(row), []);
+  for (const row of staying) if (fromPattern(row) && !row.catchUp && isStrength(kindOf(row))) went.set(homeWeek(row), []);
   for (const row of agreed.gone) {
-    if (!fromPattern(row) || row.catchUp || !isStrength(row.templateId) || block?.isRow(row)) continue;
+    if (!fromPattern(row) || row.catchUp || !isStrength(kindOf(row)) || block?.isRow(row)) continue;
     const ids = went.get(homeWeek(row)) ?? [];
-    if (row.status !== 'skipped' || row.amount?.change === 'left_out') ids.push(patternSlotOf(row.templateId));
+    if (row.status !== 'skipped' || row.amount?.change === 'left_out') ids.push(patternSlotOf(kindOf(row)));
     went.set(homeWeek(row), ids);
   }
   const strength = open.filter((slot) => isStrength(slot.templateId) && went.has(slot.weekStartDate));
