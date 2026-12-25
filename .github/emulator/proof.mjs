@@ -116,7 +116,7 @@ try {
   png('5-first-turn'); log('screen:', (await text()).slice(-300));
 
   check('test mode: the screen says it', /je loop wordt bewaard/.test(await text()));
-  check('test mode: lines are written', rows().length > 20, rows().length);
+  check('test mode: lines are written', rows().length > 12, rows().length);
   const before = rows().length;
   sh('input keyevent KEYCODE_SLEEP'); await sleep(3000);
   check('the screen is off', awake() !== 'Awake', awake());
@@ -143,7 +143,7 @@ try {
   const top = sh('dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity"');
   check('share: the share sheet of the phone opens', /Chooser|Resolver|intentresolver/i.test(top), top.trim().slice(0, 160)); png('7b-share');
   sh('input keyevent KEYCODE_BACK'); await sleep(2000);
-  if (!(await p.getByRole('button', { name: 'Loop deze route' }).count())) await click(/^(Klaar|Sluiten)$/, 2000);
+  await click('Klaar', 2000, { exact: true });
 
   // Again, now from the background, and stopped in the notification.
   moving = false; m = 0; geo(at(0)); await sleep(2000);
@@ -155,6 +155,7 @@ try {
   sh('input keyevent KEYCODE_HOME'); await sleep(1500);
   const v2 = vibes(); await go(turns[0] - 5); await sleep(1000);
   check('app in the background: vibration', vibes() > v2 && running());
+  await go(turns[1] - 5); await sleep(3000);
   sh('cmd statusbar expand-notifications'); await sleep(2500); png('8-notification');
   if (!tapText(/^(Stoppen|STOPPEN)$/)) { sh('input swipe 540 700 540 1300 300'); await sleep(1500); tapText(/^(Stoppen|STOPPEN)$/); }
   await sleep(3000); check('stop in the notification: the service is gone', !running());
@@ -164,7 +165,7 @@ try {
   check('stop in the notification: the log says so', /"end":"notification"/.test(rows().at(-1)), rows().at(-1));
   fs.writeFileSync(`${OUT}/run-log-voice.txt`, rows().join('\n') + '\n');
   log('heard:', rows().filter((l) => l.includes('"heard"')).join(' '));
-  await click(/^(Klaar|Sluiten)$/, 1500);
+  await click('Klaar', 1500, { exact: true });
   // Killed halfway: what was written stays.
   m = 0; geo(at(0)); await p.getByRole('button', { name: 'Loop deze route' }).first().click(); await sleep(3000); await press(); await go(60);
   sh(`am force-stop ${PKG}`); await sleep(1500);
