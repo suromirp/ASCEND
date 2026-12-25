@@ -1,6 +1,6 @@
-// From a fixed time in the evening Vandaag looks at tomorrow: the training with at most four short lines of what to
-// lay ready. Only what the app really knows, and only text: it plans nothing. The clock is that of the device; after
-// midnight "morgen" has become today and the card is gone.
+// From a fixed time in the evening Vandaag looks at tomorrow: per training the facts the card draws and the sentences
+// behind a tap, and at most four short lines for the notice. Only what the app really knows; it plans nothing. The clock
+// is that of the device; after midnight "morgen" has become today and the card is gone.
 
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import type { Program } from '../../models/program';
@@ -10,17 +10,21 @@ import type { WeatherForecast } from '../../models/weather';
 import type { SweatEntry } from '../../models/sweat';
 import type { PaceRange } from '../running/racePaces';
 import type { WatchStatusKind } from '../integrations/watchStatus';
+import type { SessionRoute } from '../../models/sessionRoute';
+import type { RoutePoint } from '../../models/route';
 import type { ScheduledNotice, NoticeChannel } from '../core/deviceNotices';
-import { addDays, toISODate } from '../../utils/dates';
+import { addDays, mondayOfWeek, toISODate } from '../../utils/dates';
 import { cleanClock, clockMinutes, type HourRange } from '../../utils/clock';
 import { pad } from '../../utils/pad';
 import { kgLabel } from '../../utils/kg';
-import { deriveSessionStatus } from '../history/sessionStatus';
-import { resolveEffectiveFullDuration } from '../planning/substitutions';
+import { formatNumberNL } from '../../utils/number';
+import { plannedRowMinutes } from '../week/weekRow';
+import { weekPlan } from '../week/dayPlan';
 import { leaveDays } from '../week/leave';
 import { activeIllness, isIllnessDay } from '../body/illness';
-import { clockNL, isWeatherSensitive, usualStartHour, weatherForTraining, weatherLine } from '../weather/weather';
-import { clothingForTraining, clothingLinesWithWind } from '../weather/clothing';
+import { clockNL, isWeatherSensitive, rainPhrase, reasonWords, temperatureFacts, usualStartHour, weatherForTraining, weatherLine, windPhrase, type SessionWeather } from '../weather/weather';
+import { clothingForTraining, clothingLinesWithWind, type WearItem } from '../weather/clothing';
+import { summarizeDay, type DaySky } from '../weather/dayWeather';
 import { isNightAt, sunDay } from '../route/sun';
 import { progressionTarget } from '../planning/programProgression';
 import { templateSport } from '../history/sports';
@@ -28,11 +32,13 @@ import { sweatRateAt } from '../body/sweat';
 import { litersText } from '../route/stageWater';
 import type { AscentAsks } from '../running/ascentAsk';
 import { climbLimit } from '../running/flatVersion';
+import { askedAscent } from '../route/planner/planInput';
 import { routeTarget, runSizeText, walkShortText } from '../route/routeTarget';
 import { routeShownFor } from '../route/trainingPlace';
 import { placeWeatherFailed, placeWeatherLine } from '../weather/placeWeather';
-import { fuelEveningLine, fuelForTraining, fuelForTrekDay, trekEveningLine } from '../running/fuelOnTheGo';
+import { fuelEveningLine, fuelForTraining, fuelShortText, fuelForTrekDay, trekEveningLine } from '../running/fuelOnTheGo';
 import { weatherText } from '../../text/weather';
+import { eveningText } from '../../text/evening';
 
 // An "evening" before noon would show tomorrow all day.
 export const EVENING_HOURS: HourRange = { fromHour: 12, toHour: 23 };
@@ -119,14 +125,65 @@ export interface EveningInput {
   placeWeather?: { sessionId: string; name: string; state: 'shown'; forecast: WeatherForecast } | { sessionId: string; name: string; state: 'failed' };
   // The stored choice where to train per planned training, unparsed. On a treadmill or indoors there is no route.
   trainingPlaces?: Record<string, unknown>;
+  // The route you saved for a training; without one the card shows the length to look for.
+  routeOf?: (session: PlannedSession) => Pick<SessionRoute, 'points' | 'distanceM' | 'ascentM'> | undefined;
+}
+
+// What the weather strip draws. `warn` marks what the forecast asks you to watch.
+export interface EveningWeather {
+  sky?: DaySky;
+  // The sun is down for the whole training, so a sun would be wrong.
+  night: boolean;
+  tempC: number;
+  feelsC?: number;
+  wind?: { text: string; warn: boolean };
+  rain: { text: string; warn: boolean };
+  // Heat or cold in a word, only when it is a warning.
+  heat?: string;
+  // The place from the Briefing; `failed` means that this is the weather of home.
+  place?: { name: string; failed: boolean };
+}
+
+export interface EveningRoute {
+  // Only of a route you saved.
+  points?: readonly RoutePoint[];
+  km: number;
+  // Metres, absent when there is no climb to speak of.
+  ascentM?: number;
+}
+
+export interface EveningPart {
+  session: PlannedSession;
+  template: SessionTemplate;
+  minutes: number;
+  // Your usual hour; absent indoors, where the app knows none.
+  start?: string;
+  // It would start at the same hour as a training before it.
+  later: boolean;
+  // Absent when every training has the weather of the strip above them.
+  weather?: EveningWeather;
+  wear: WearItem[];
+  lamp?: LampTime;
+  packKg?: number;
+  watch?: WatchStatusKind;
+  drink?: { liters?: number };
+  fuel?: string;
+  route?: EveningRoute;
+  // The whole story in sentences, behind a tap.
+  lines: string[];
 }
 
 export interface EveningTrainingView {
   kind: 'training' | 'trek';
   date: string;
-  // "Morgen 07:00, Lange duurloop, 60 min"; with two trainings both.
+  // For the notice: "Morgen 07:00, Lange duurloop, 60 min"; with two trainings both.
   title: string;
+  // For the notice, and for the card of a trek day.
   lines: string[];
+  // For the card of a training day, in the order of the day.
+  parts?: EveningPart[];
+  // The weather all outdoor trainings share, so that it stands there once.
+  weather?: EveningWeather;
 }
 
 // Nothing before the chosen time, with the setting off, on a rest day, on vacation, when ill, when tomorrow is
@@ -155,50 +212,76 @@ export function tomorrowPrep(input: EveningInput): EveningTrainingView | undefin
     return { kind: 'trek', date, title: `Morgen: ${name}`, lines };
   }
 
-  const sessions = input.planned
-    .filter((s) => s.scheduledDate === date && s.status !== 'skipped')
-    .filter((s) => deriveSessionStatus(s, input.logs).status !== 'completed')
-    .sort((a, b) => a.order - b.order)
-    .map((s) => ({ session: s, template: input.templateById.get(s.templateId) }))
-    .filter((x): x is { session: PlannedSession; template: SessionTemplate } => !!x.template && x.template.type !== 'recovery');
-  if (sessions.length === 0) return undefined;
+  // The day plan of Vandaag and Week, so that every screen names the same trainings in the same order.
+  const day = weekPlan({ weekStart: mondayOfWeek(date), sessions: input.planned, logs: input.logs, templateById: input.templateById, today }).day(date);
+  const open = day.strip.filter((e) => !e.done);
+  if (open.length === 0) return undefined;
 
-  const parts = sessions.map((x) => trainingPrep(input, x.session, x.template, date));
-  const lines = dedupe(parts.flatMap((p) => p.lines)).slice(0, MAX_LINES);
-  if (lines.length === 0) return undefined;
-  const title = `Morgen ${parts.map((p) => p.label).join(' en ')}`;
-  return { kind: 'training', date, title, lines };
+  const preps = open.map((e) => trainingPrep(input, e.session, e.template, date));
+  const several = preps.length > 1;
+  const seen = new Set<string>();
+  for (const { part } of preps) {
+    if (!part.start) continue;
+    part.later = seen.has(part.start);
+    seen.add(part.start);
+  }
+  // Which one goes first and how long between them; the first training keeps its own story.
+  if (several && day.order) preps[1].part.lines.unshift(day.order.reason);
+
+  const lines = dedupe([
+    ...preps.flatMap((p) => (p.weatherLine ? [p.weatherLine] : [])),
+    // With two trainings the clothes can differ in the same weather, so each names its training.
+    ...preps.flatMap((p) => (p.clothingLine ? [several ? `${p.part.template.name}: ${lowerFirst(p.clothingLine)}` : p.clothingLine] : [])),
+    ...preps.flatMap((p) => p.rest),
+  ]);
+  // One training has its weather and clothes in one line, as the notice shows only the first when it is folded.
+  const [first] = preps;
+  const joined = !several && first.weatherLine && first.clothingLine ? [`${first.weatherLine} ${first.clothingLine}`, ...lines.slice(2)] : lines;
+  if (joined.length === 0) return undefined;
+
+  const outside = preps.filter((p) => p.part.weather);
+  const shared = outside.length > 0 && outside.every((p) => JSON.stringify(p.part.weather) === JSON.stringify(outside[0].part.weather)) ? outside[0].part.weather : undefined;
+  if (shared) for (const p of outside) delete p.part.weather;
+
+  const title = `Morgen ${preps.map(({ part }) => `${part.later ? 'later ' : part.start ? `${part.start}, ` : ''}${part.template.name}, ${part.minutes} min`).join(' en ')}`;
+  return { kind: 'training', date, title, lines: joined.slice(0, MAX_LINES), parts: preps.map((p) => p.part), ...(shared ? { weather: shared } : {}) };
 }
 
-interface Part {
-  label: string;
-  lines: string[];
+interface Prep {
+  part: EveningPart;
+  // The sentences of the notice, apart so that two trainings share what is the same.
+  weatherLine?: string;
+  clothingLine?: string;
+  // In order of importance; the notice takes the first MAX_LINES.
+  rest: string[];
 }
 
-function trainingPrep(input: EveningInput, session: PlannedSession, template: SessionTemplate, date: string): Part {
-  const minutes = session.plannedMinutes ?? resolveEffectiveFullDuration(template, date, input.program);
+function trainingPrep(input: EveningInput, session: PlannedSession, template: SessionTemplate, date: string): Prep {
+  const minutes = plannedRowMinutes(session, template, input.program);
   const outside = isWeatherSensitive(template);
   const startHour = usualStartHour(template, input.logs, date).hour;
-  const clock = `${pad(startHour)}:00`;
-  const label = outside ? `${clock}, ${template.name}, ${minutes} min` : `${template.name}, ${minutes} min`;
-  // In order of importance; the card takes the first MAX_LINES.
-  const lines: string[] = [];
+  const part: EveningPart = { session, template, minutes, ...(outside ? { start: `${pad(startHour)}:00` } : {}), later: false, wear: [], lines: [] };
+  const prep: Prep = { part, rest: [] };
 
   const at = input.placeWeather?.sessionId === session.id ? input.placeWeather : undefined;
   const forecast = at?.state === 'shown' ? at.forecast : input.forecast;
+  const w = outside && forecast ? weatherForTraining({ forecast, template, logs: input.logs, date, durationMinutes: minutes, now: input.now }) : undefined;
 
-  if (outside && forecast && (input.weatherOn || input.clothingOn)) {
-    const w = weatherForTraining({ forecast, template, logs: input.logs, date, durationMinutes: minutes, now: input.now });
-    if (w) {
-      const parts: string[] = [];
-      if (input.weatherOn) parts.push(`${capital(weatherLine({ ...w, daylight: undefined }))}.`);
-      if (input.clothingOn) {
-        const advice = clothingForTraining({ forecast, template, logs: input.logs, date, durationMinutes: minutes, adjustC: input.clothingAdjust?.(template), now: input.now });
-        if (advice?.lines[0]) parts.push(clothingLinesWithWind(advice, input.weatherOn)[0]);
-      }
-      const plain = parts.join(' ');
-      if (parts.length > 0) {
-        lines.push(at?.state === 'shown' ? placeWeatherLine(at.name, plain) : at?.state === 'failed' ? `${placeWeatherFailed(at.name)} ${weatherText.place.fromHome} ${lowerFirst(plain)}` : plain);
+  if (w && forecast) {
+    const place = (plain: string) => (at?.state === 'shown' ? placeWeatherLine(at.name, plain) : at?.state === 'failed' ? `${placeWeatherFailed(at.name)} ${weatherText.place.fromHome} ${lowerFirst(plain)}` : plain);
+    if (input.weatherOn) {
+      prep.weatherLine = place(`${capital(weatherLine({ ...w, daylight: undefined }))}.`);
+      part.weather = eveningWeather(w, forecast, at);
+      part.lines.push(prep.weatherLine);
+    }
+    if (input.clothingOn) {
+      const advice = clothingForTraining({ forecast, template, logs: input.logs, date, durationMinutes: minutes, adjustC: input.clothingAdjust?.(template), now: input.now });
+      if (advice?.lines[0]) {
+        const all = clothingLinesWithWind(advice, input.weatherOn);
+        prep.clothingLine = input.weatherOn ? all[0] : place(all[0]);
+        part.wear = advice.wear;
+        // The lamp has its own line below.
+        part.lines.push(prep.clothingLine, ...all.slice(1, advice.darkShown ? -1 : undefined), ...(advice.packLine ? [advice.packLine] : []));
       }
     }
   }
@@ -206,46 +289,90 @@ function trainingPrep(input: EveningInput, session: PlannedSession, template: Se
   // Start before sunrise or end after sunset. With a forecast the same times as the weather line on the mission;
   // without one calculated, so it also works without a network.
   if (outside) {
-    const daylight = forecast ? weatherForTraining({ forecast, template, logs: input.logs, date, durationMinutes: minutes, now: input.now })?.daylight : undefined;
-    const lamp = daylight
-      ? daylight.startsBeforeSunrise
-        ? lampText('tot', daylight.sunrise)
-        : daylight.endsAfterSunset
-          ? lampText('vanaf', daylight.sunset)
+    part.lamp = w?.daylight
+      ? w.daylight.startsBeforeSunrise
+        ? { word: 'tot', time: clockNL(w.daylight.sunrise) }
+        : w.daylight.endsAfterSunset
+          ? { word: 'vanaf', time: clockNL(w.daylight.sunset) }
           : undefined
-      : lampLine(date, startHour * 60, minutes, input.place);
-    if (lamp) lines.push(lamp);
+      : lampTime(date, startHour * 60, minutes, input.place);
+    if (part.lamp) prep.rest.push(lampSentence(part.lamp));
   }
 
   // The pack ladder, else the training itself.
   const kg = progressionTarget(template, input.program, date)?.step.backpackKg ?? template.outdoorTarget?.backpackWeightKg;
-  if (kg && kg > 0) lines.push(packLine(kg));
+  if (kg && kg > 0) {
+    part.packKg = kg;
+    prep.rest.push(packLine(kg));
+  }
 
   // A problem with the watch stands here; "Staat op je horloge." only reassures and comes last but the route.
   const watchKind = input.showWatchStatus ? input.watchStatus?.(session, template) : undefined;
   const watch = watchLine(watchKind);
-  if (watch && watchKind !== 'sent') lines.push(watch);
+  if (watch) part.watch = watchKind;
+  if (watch && watchKind !== 'sent') prep.rest.push(watch);
 
-  const drink = drinkLine({ template, minutes, forecast, logs: input.logs, date, now: input.now, sweatEntries: input.sweatEntries });
-  if (drink) lines.push(drink);
+  const drinkInput = { template, minutes, forecast, logs: input.logs, date, now: input.now, sweatEntries: input.sweatEntries };
+  const drink = drinkLine(drinkInput);
+  if (drink) {
+    part.drink = drinkAmount(drinkInput);
+    prep.rest.push(drink);
+  }
 
   if (input.fuelOn) {
     const fuel = fuelForTraining(template, minutes);
-    if (fuel) lines.push(fuelEveningLine(fuel));
+    if (fuel) {
+      part.fuel = fuelShortText(fuel);
+      prep.rest.push(fuelEveningLine(fuel));
+    }
   }
 
-  if (watch && watchKind === 'sent') lines.push(watch);
+  if (watch && watchKind === 'sent') prep.rest.push(watch);
 
-  // Without a button: the loop itself stands in the Briefing of tomorrow.
   if (input.routeOn && routeShownFor(template, input.trainingPlaces?.[session.id])) {
-    const lowered = climbLimit({ asks: input.ascentAsks, templateId: template.id, place: input.trainingPlaces?.[session.id], sessionId: session.id, date, today: toISODate(input.now) });
-    const target = routeTarget({ template, date, program: input.program, logs: input.logs, testPace: input.easyPace, bodyKg: input.bodyKg, runOver: input.runOver, ...(lowered !== undefined ? { loweredAscentM: lowered } : {}) });
-    // A walk reads as in the Briefing ("3 uur, ongeveer 8 km"); the pack already has its own line.
-    lines.push(`Route ${walkShortText(target) ?? runSizeText(target)}: je lus staat in de Briefing.`);
+    const saved = input.routeOf?.(session);
+    if (saved) {
+      const km = Math.round(saved.distanceM / 100) / 10;
+      const ascentM = Math.round(saved.ascentM / 10) * 10;
+      part.route = { points: saved.points, km, ...(ascentM >= SHOWN_ASCENT_M ? { ascentM } : {}) };
+      prep.rest.push(eveningText.routeSaved(formatNumberNL(km, 1)));
+    } else {
+      const lowered = climbLimit({ asks: input.ascentAsks, templateId: template.id, place: input.trainingPlaces?.[session.id], sessionId: session.id, date, today: toISODate(input.now) });
+      const target = routeTarget({ template, date, program: input.program, logs: input.logs, testPace: input.easyPace, bodyKg: input.bodyKg, runOver: input.runOver, ...(lowered !== undefined ? { loweredAscentM: lowered } : {}) });
+      const ascentM = Math.round(askedAscent(target) / 10) * 10;
+      part.route = { km: target.distanceKm, ...(ascentM >= SHOWN_ASCENT_M ? { ascentM } : {}) };
+      // A walk reads as in the Briefing ("3 uur, ongeveer 8 km"); the pack already has its own line.
+      prep.rest.push(`Route ${walkShortText(target) ?? runSizeText(target)}: je lus staat in de Briefing.`);
+    }
   }
 
-  return { label, lines };
+  part.lines.push(...prep.rest);
+  return prep;
 }
+
+// From this climb on `runSizeText` names it too.
+const SHOWN_ASCENT_M = 20;
+
+function eveningWeather(w: SessionWeather, forecast: WeatherForecast, at: EveningInput['placeWeather']): EveningWeather {
+  const { tempC, feelsC, breezeKmh } = temperatureFacts(w);
+  const hours = forecast.hours.filter((h) => h.time.slice(0, 10) === w.date && Number(h.time.slice(11, 13)) >= w.startHour && Number(h.time.slice(11, 13)) < w.endHour);
+  const sky = summarizeDay(hours, w.date)?.sky;
+  const strong = windPhrase(w);
+  const wind = strong ?? (breezeKmh !== undefined ? eveningText.wind(breezeKmh) : undefined);
+  const heat = reasonWords(w.reasons.filter((r) => r === 'warm' || r === 'koud' || r === 'extreme hitte' || r === 'strenge kou'))[0];
+  return {
+    ...(sky ? { sky } : {}),
+    night: !!w.daylight && (w.startHour * 60 >= (clockMinutes(w.daylight.sunset) ?? 1440) || w.endHour * 60 <= (clockMinutes(w.daylight.sunrise) ?? 0)),
+    tempC,
+    ...(feelsC !== undefined ? { feelsC } : {}),
+    ...(wind ? { wind: { text: wind, warn: !!strong } } : {}),
+    rain: { text: rainPhrase(w), warn: w.reasons.some((r) => WET_REASONS.has(r)) },
+    ...(heat ? { heat } : {}),
+    ...(at ? { place: { name: at.name, failed: at.state === 'failed' } } : {}),
+  };
+}
+
+const WET_REASONS = new Set<SessionWeather['reasons'][number]>(['onweer', 'ijzel', 'zware sneeuw', 'zware regen', 'regen', 'sneeuw', 'mist']);
 
 export interface DrinkInput {
   template: SessionTemplate;
@@ -302,18 +429,29 @@ function utcOffsetOn(date: string): number {
   return -new Date(y, m - 1, d, 12).getTimezoneOffset();
 }
 
-const lampText = (word: 'tot' | 'vanaf', hhmm: string) => `Donker ${word} ${clockNL(hhmm)}, neem een lampje mee.`;
+// Dark until or from that time; without a time it is dark all day.
+interface LampTime {
+  word: 'tot' | 'vanaf' | 'dag';
+  time?: string;
+}
+
+const lampSentence = (l: LampTime) => (l.time ? eveningText.lampSentence(l.word === 'tot', l.time) : eveningText.lampAllDay);
 
 const clockOf = (minute: number) => `${pad(Math.floor(minute / 60) % 24)}:${pad(minute % 60)}`;
 
 export function lampLine(date: string, startMinute: number, minutes: number, place: { lat: number; lon: number }): string | undefined {
+  const lamp = lampTime(date, startMinute, minutes, place);
+  return lamp && lampSentence(lamp);
+}
+
+function lampTime(date: string, startMinute: number, minutes: number, place: { lat: number; lon: number }): LampTime | undefined {
   const day = sunDay(date, place.lat, place.lon, utcOffsetOn(date));
   const end = startMinute + minutes;
-  if (typeof day === 'string') return day === 'always-night' ? 'Donker de hele dag, neem een lampje mee.' : undefined;
+  if (typeof day === 'string') return day === 'always-night' ? { word: 'dag' } : undefined;
   const startDark = isNightAt(day, startMinute);
   // A start before sunrise is dark until then. Otherwise the evening falls during or before the training.
-  if (startDark && startMinute < day.sunrise) return lampText('tot', clockOf(day.sunrise));
-  if (startDark || end >= 1440 || isNightAt(day, end)) return lampText('vanaf', clockOf(day.sunset));
+  if (startDark && startMinute < day.sunrise) return { word: 'tot', time: clockOf(day.sunrise) };
+  if (startDark || end >= 1440 || isNightAt(day, end)) return { word: 'vanaf', time: clockOf(day.sunset) };
   return undefined;
 }
 

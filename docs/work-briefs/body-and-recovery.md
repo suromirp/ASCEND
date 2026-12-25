@@ -91,7 +91,9 @@ The body figure, complaints, heavy leg days, sleep, signs of illness, heart rate
   (`components/goals/standing/WeightChart.tsx`).
 
 ### Other
-- The evening before is text only: the card and the notification read, plan nothing and never show an empty card.
+- The evening before (`engine/today/eveningBefore.ts`) only reads: the card draws per training the facts (`parts`), the
+  sentences stand behind a tap, the notification takes the first four lines. The trainings and their order come from
+  `weekPlan`, as in Je dag. It plans nothing and never shows an empty card; a route line is drawn only for a saved route.
 - Notification ids are 1001 rest, 2001 and up morning, 3001 week and 4001 evening. A new notification gets its own range.
 - Facts ASCEND knows itself (heat, a short night, illness) count by themselves and are never stored
   (`engine/planning/influence.ts#derivedFactEntries`).

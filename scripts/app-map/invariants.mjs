@@ -409,14 +409,15 @@ export const INVARIANTS = [
       if (mission < 0) out.push('today-evening: the mission card is not there');
       if (evening >= 0 && mission >= 0) {
         if (evening <= mission) out.push(`today-evening: De avond ervoor (card ${evening + 1}) is not below the mission (card ${mission + 1})`);
-        const title = list[evening].match(/^Morgen (\d{2}:\d{2}), (.+), (\d+) min$/m) ?? list[evening].match(/^Morgen (.+), (\d+) min$/m);
-        const tomorrow = list[mission].match(/^Morgen: (.+), (\d+) min$/m);
-        if (!title) out.push('today-evening: De avond ervoor names no training of tomorrow');
+        // Per training a row that opens its story: name, hour or "later", minutes.
+        const rows = [...list[evening].matchAll(/^\[button: (.+?)(?:(?:\d{2}:\d{2}|later) · )?(\d+) min/gm)];
+        const tomorrow = list[mission].match(/^Morgen: (.+?), (?:samen )?(\d+) min$/m);
+        if (rows.length === 0) out.push('today-evening: De avond ervoor names no training of tomorrow');
         else if (!tomorrow) out.push('today-evening: the mission card names no training of tomorrow, so the evening card cannot be checked');
         else {
-          const name = title.length === 4 ? title[2] : title[1];
-          const min = title.length === 4 ? title[3] : title[2];
-          if (name !== tomorrow[1] || min !== tomorrow[2]) out.push(`today-evening: the card says "${name}, ${min} min", the mission card "${tomorrow[1]}, ${tomorrow[2]} min"`);
+          const names = rows.map((r) => r[1]).join(', ').replace(/, ([^,]*)$/, ' en $1');
+          const min = rows.reduce((sum, r) => sum + Number(r[2]), 0);
+          if (names !== tomorrow[1] || min !== Number(tomorrow[2])) out.push(`today-evening: the card says "${names}, ${min} min", the mission card "${tomorrow[1]}, ${tomorrow[2]} min"`);
         }
       }
       for (const s of screens.filter((x) => x.startsWith('today') && x !== 'today-evening' && x !== 'today-run')) {

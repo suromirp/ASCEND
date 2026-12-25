@@ -1,21 +1,159 @@
-// Text only, no button and no accent: the mission of today stays the first thing you see and keeps the one mint.
+// Pictures and bare numbers; the sentences are behind a tap on a training. No accent: the mission of today stays the
+// first thing you see and keeps the one mint.
 
-import { Card, Eyebrow } from '../core/ui';
-import { EVENING_TEXT } from '../../engine/today/eveningBefore';
+import { useState, type ReactNode } from 'react';
+import type { PlannedSession } from '../../models/training';
+import { EVENING_TEXT, type EveningPart, type EveningRoute, type EveningWeather } from '../../engine/today/eveningBefore';
+import { kgLabel } from '../../utils/kg';
+import { formatNumberNL } from '../../utils/number';
+import { coreText } from '../../text/core';
+import { eveningText } from '../../text/evening';
+import { weatherText } from '../../text/weather';
+import { SportDisc } from '../history/SportDisc';
+import { RouteShape } from '../route/RouteShape';
+import { WearIcon } from '../weather/WearIcon';
+import { SKY_ICON } from '../weather/skyIcon';
+import { Icon, type IconName } from '../core/icons';
+import { Card, Eyebrow, SecondaryButton } from '../core/ui';
+import { TodaySheet } from './yourDay/TodaySheet';
 import { useEveningBefore } from './useEveningBefore';
 
-export function EveningBeforeCard() {
+const DIM = { color: 'var(--color-ink-dim)' };
+const INK = { color: 'var(--color-ink)' };
+const WARN = { color: 'var(--color-warning)' };
+
+export function EveningBeforeCard({ onOpenTraining }: { onOpenTraining: (session: PlannedSession) => void }) {
   const view = useEveningBefore();
+  const [open, setOpen] = useState<string | null>(null);
   if (!view) return null;
+  const parts = view.parts;
+  const story = parts?.find((p) => p.session.id === open);
   return (
-    <Card className="flex flex-col gap-2" aria-label={EVENING_TEXT.eyebrow} data-evening-before="">
+    <Card className="flex flex-col gap-3" aria-label={EVENING_TEXT.eyebrow} data-evening-before="">
       <Eyebrow>{EVENING_TEXT.eyebrow}</Eyebrow>
-      <p className="text-[15px] font-medium leading-snug" style={{ color: 'var(--color-ink)' }}>{view.title}</p>
-      <ul className="flex flex-col gap-1">
-        {view.lines.map((line) => (
-          <li key={line} className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{line}</li>
-        ))}
-      </ul>
+      {parts ? (
+        <>
+          {view.weather && <WeatherStrip weather={view.weather} />}
+          <ul className="-mb-2 flex flex-col">
+            {parts.map((p) => (
+              <li key={p.session.id} className="border-t" style={{ borderColor: 'var(--color-card-border)' }}>
+                <PartRow part={p} onOpen={() => (p.lines.length > 0 ? setOpen(p.session.id) : onOpenTraining(p.session))} />
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <>
+          <p className="text-[15px] font-medium leading-snug" style={INK}>{view.title}</p>
+          <ul className="flex flex-col gap-1">
+            {view.lines.map((line) => <li key={line} className="text-sm leading-snug" style={DIM}>{line}</li>)}
+          </ul>
+        </>
+      )}
+      {story && (
+        <TodaySheet eyebrow={eveningText.tomorrow} title={story.template.name} onClose={() => setOpen(null)}>
+          <div className="flex flex-col gap-3 text-[15px] leading-relaxed" style={INK}>
+            {story.lines.map((line) => <p key={line}>{line}</p>)}
+          </div>
+          <div className="mt-5 flex">
+            <SecondaryButton onClick={() => { setOpen(null); onOpenTraining(story.session); }}>{eveningText.toTraining}</SecondaryButton>
+          </div>
+        </TodaySheet>
+      )}
     </Card>
+  );
+}
+
+function PartRow({ part, onOpen }: { part: EveningPart; onOpen: () => void }) {
+  const when = part.later ? eveningText.later : part.start;
+  return (
+    <button type="button" onClick={onOpen} data-sheet-from="" className="flex w-full flex-col gap-2.5 py-3 text-left active:opacity-70">
+      <span className="flex w-full items-center gap-3">
+        <SportDisc template={part.template} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-medium leading-snug" style={INK}>{part.template.name}</span>
+          <span className="flex flex-wrap items-center gap-x-2 text-sm tabular-nums" style={DIM}>
+            <span>{[when, coreText.minutes(part.minutes)].filter(Boolean).join(' · ')}</span>
+            {part.watch === 'sent' && (
+              <span className="inline-flex items-center gap-0.5" role="img" aria-label={eveningText.watch.sent}>
+                <Icon name="horloge" size={18} />
+                <span style={{ color: 'var(--color-success)' }}><Icon name="vinkje" size={14} strokeWidth={2.6} /></span>
+              </span>
+            )}
+          </span>
+        </span>
+        {part.route && <RoutePicture route={part.route} />}
+        <span style={DIM}><Icon name="verder" size={16} className="shrink-0" /></span>
+      </span>
+      {part.weather && <WeatherStrip weather={part.weather} />}
+      <LayReady part={part} />
+    </button>
+  );
+}
+
+// What to lay ready: the clothes first, then the rest. The watch only when the training is not on it yet.
+function LayReady({ part }: { part: EveningPart }) {
+  const { wear, lamp, packKg, drink, fuel, watch } = part;
+  const waiting = watch === 'pending' || watch === 'stale' || watch === 'failed';
+  if (wear.length === 0 && !lamp && !packKg && !drink && !fuel && !waiting) return null;
+  return (
+    <span className="flex flex-wrap gap-x-3 gap-y-1.5">
+      {wear.map((item) => <Fact key={item} picture={<WearIcon item={item} />}>{weatherText.wear[item]}</Fact>)}
+      {lamp && <Fact icon="lampje">{!lamp.time ? eveningText.darkAllDay : lamp.word === 'tot' ? eveningText.darkUntil(lamp.time) : eveningText.darkFrom(lamp.time)}</Fact>}
+      {packKg && <Fact icon="rugzak">{kgLabel(packKg, 1)}</Fact>}
+      {drink && <Fact icon="weerDruppel">{drink.liters === undefined ? eveningText.drink : eveningText.litres(formatNumberNL(drink.liters, 1))}</Fact>}
+      {fuel && <Fact icon="eten">{fuel}</Fact>}
+      {waiting && <Fact icon="horloge" warn={watch === 'failed'}>{eveningText.watch[watch]}</Fact>}
+    </span>
+  );
+}
+
+function Fact({ icon, picture, warn = false, children }: { icon?: IconName; picture?: ReactNode; warn?: boolean; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-sm tabular-nums" style={warn ? WARN : INK}>
+      <span className="shrink-0" style={warn ? WARN : DIM}>{picture ?? (icon && <Icon name={icon} size={20} />)}</span>
+      <span>{children}</span>
+    </span>
+  );
+}
+
+// With a true minus sign, as in the strip with the weather of the day.
+const degrees = (c: number) => `${c < 0 ? '\u2212' : ''}${Math.abs(c)}°`;
+
+function WeatherStrip({ weather }: { weather: EveningWeather }) {
+  const clear = weather.sky === 'zon' || weather.sky === 'halfbewolkt';
+  const sky: IconName | undefined = weather.sky && (weather.night && clear ? 'weerMaan' : SKY_ICON[weather.sky]);
+  return (
+    <span className="flex flex-col gap-1">
+      {weather.place && (
+        <Fact icon="locatie" warn={weather.place.failed}>{weather.place.failed ? eveningText.homeWeather(weather.place.name) : weather.place.name}</Fact>
+      )}
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <Fact icon={sky}>
+          <span className="font-medium">{degrees(weather.tempC)}</span>
+          {weather.feelsC !== undefined && <span style={DIM}> {eveningText.feels(degrees(weather.feelsC))}</span>}
+        </Fact>
+        {weather.wind && <Fact icon="weerWind" warn={weather.wind.warn}>{weather.wind.text}</Fact>}
+        <Fact icon="weerDruppel" warn={weather.rain.warn}>{weather.rain.text}</Fact>
+        {weather.heat && <Fact icon="letOp" warn>{weather.heat}</Fact>}
+      </span>
+    </span>
+  );
+}
+
+// The line of the route you chose; without one an open dotted loop, so that no made-up shape looks like your route.
+function RoutePicture({ route }: { route: EveningRoute }) {
+  const km = formatNumberNL(route.km, 1);
+  const climb = route.ascentM === undefined ? '' : `, ${eveningText.climb(formatNumberNL(route.ascentM, 0))}`;
+  return (
+    <span className="flex shrink-0 flex-col items-center gap-0.5" role="img" aria-label={`${route.points ? eveningText.routeShape(km) : eveningText.routeOpen(km)}${climb}`}>
+      {route.points ? <RouteShape points={route.points} width={56} height={36} tone="var(--color-ink)" /> : (
+        <svg width="56" height="36" viewBox="0 0 56 36" aria-hidden className="rounded-lg" style={{ background: 'var(--color-raised)', ...DIM }}>
+          <path d="M14 26c-5-4-3-13 5-15 6-2 9 2 15 0s11 1 11 7-7 5-11 9-14 4-20-1Z" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeDasharray="0.1 4" />
+          <circle cx="14" cy="26" r="2.5" fill="currentColor" />
+        </svg>
+      )}
+      <span className="text-xs tabular-nums" style={DIM}>{km} km</span>
+    </span>
   );
 }
