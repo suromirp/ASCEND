@@ -32,6 +32,7 @@ export const en: RouteStartText = {
   },
   fromHome: 'From home',
   fromHere: 'From here',
+  home: 'Home',
   places: 'Where do you run',
   placeLabel: (name, travel, advised) => [name, travel, advised ? 'advice' : undefined].filter(Boolean).join(', '),
   travel: {

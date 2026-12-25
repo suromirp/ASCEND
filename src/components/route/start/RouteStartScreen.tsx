@@ -39,6 +39,8 @@ import { StartTray } from './StartTray';
 import { useGuideSpots } from '../useGuideSpots';
 import { useAppData } from '../../../state/AppDataContext';
 import { startOrigin, startPlaceCards, wayThere, type StartPlaceCard } from '../../../engine/route/startPlaces';
+import { resolveDriveLimit } from '../../../engine/route/routeClimbPlan';
+import { resolveRouteStart } from '../../../engine/route/routeStart';
 import { useMotionMode } from '../../core/motion';
 
 const dim = { color: 'var(--color-ink-dim)' };
@@ -133,7 +135,7 @@ function PlaceRow({ cards, onPick }: { cards: StartPlaceCard[]; onPick: (card: S
             {c.advised && <span className="shrink-0" style={{ color: 'var(--color-ink)' }}><Icon name="ster" size={16} /></span>}
           </span>
           <span className="flex items-center gap-3 text-xs tabular-nums" style={dim}>
-            {c.origin && <Icon name={c.home ? 'huis' : 'locatie'} size={16} />}
+            {(c.origin || c.home || c.locate) && <Icon name={c.home ? 'huis' : 'locatie'} size={16} />}
             {c.travel && <span className="flex items-center gap-1 whitespace-nowrap"><Icon name={TRAVEL_ICON[c.travel.mode]} size={16} />{text.minutesShort(c.travel.minutes)}</span>}
             {c.climbM !== undefined && <span className="flex items-center gap-1 whitespace-nowrap"><Icon name="omhoog" size={14} />{`${formatNumberNL(c.climbM, 0)} m`}</span>}
           </span>
@@ -154,11 +156,15 @@ function useStartPlaces(model: RouteSearchModel, templateId: string, advised: 'o
   if (!here && model.mePoint) setHere(model.mePoint);
   const home = model.homePoint;
   const origin = startOrigin({ ...(home ? { home } : {}), ...(here ? { here } : {}), ...(settings.homeLocation ? { town: settings.homeLocation } : {}), labels: { home: text.fromHome, here: text.fromHere } });
-  const all = startPlaceCards({ spots: guide.spots, origin, templateId, start: model.placeStart?.point ?? model.tapPoint ?? model.mapStartPoint, ...(advised ? { advised } : {}) });
+  const homeChip = model.startChips.find((c) => c.kind === 'home') ?? model.savedStarts.find((c) => c.kind === 'home');
+  const all = startPlaceCards({ spots: guide.spots, origin, templateId, start: model.placeStart?.point ?? model.tapPoint ?? model.mapStartPoint, ...(advised ? { advised } : {}), noDrive: resolveDriveLimit(settings.routeDriveMinutes) === 0, ...(home ? { home: { ...home, label: text.home } } : {}), ...(!model.mePoint && resolveRouteStart(settings.routeStart) === 'here' ? { locate: text.fromHere } : {}) });
   const pick = (card: StartPlaceCard) => {
     if (card.chosen) return;
-    if (!card.origin) return model.choosePlace?.({ name: card.name, lat: card.point.lat, lon: card.point.lon });
-    const chip = model.startChips.find((c) => c.kind === (home ? 'home' : 'here')) ?? model.savedStarts.find((c) => c.kind === 'home');
+    // Thuis goes through its own chip, so it stays Thuis and is not saved as another place.
+    if (card.home && !card.origin) return homeChip && model.pickStart(homeChip);
+    if (!card.origin && !card.locate) return model.choosePlace?.({ name: card.name, lat: card.point.lat, lon: card.point.lon });
+    // The first card is where the row counts from: Thuis when that is all the phone knows, else where you are.
+    const chip = card.origin && card.home ? homeChip : model.startChips.find((c) => c.kind === 'here');
     if (chip) model.pickStart(chip);
   };
   // Only where you are is no row: there is nothing to choose.

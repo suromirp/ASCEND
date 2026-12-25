@@ -32,6 +32,7 @@ export const nl = {
   },
   fromHome: 'Vanaf huis',
   fromHere: 'Vanaf hier',
+  home: 'Thuis',
   places: 'Waar loop je',
   placeLabel: (name: string, travel: string | undefined, advised: boolean) => [name, travel, advised ? 'advies' : undefined].filter(Boolean).join(', '),
   travel: {
