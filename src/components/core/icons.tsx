@@ -286,6 +286,16 @@ const PATHS = {
   schild: <path d="M12 3.5l7 2.5v5.5c0 4.2-2.9 7.4-7 9-4.1-1.6-7-4.8-7-9V6z" />,
   koppel: <path d="M10.5 13.5a3.8 3.8 0 0 0 5.4 0l2.9-2.9a3.8 3.8 0 0 0-5.4-5.4l-1.2 1.2M13.5 10.5a3.8 3.8 0 0 0-5.4 0l-2.9 2.9a3.8 3.8 0 0 0 5.4 5.4l1.2-1.2" />,
   ruilen: <path d="M5 8.5h13M14.5 5l3.5 3.5L14.5 12M19 15.5H6M9.5 12L6 15.5 9.5 19" />,
+  // The start screen of a route: where you are, what the app advises, and how you get to a place.
+  huis: <path d="M4.5 11.5 12 5l7.5 6.5M6.5 10v8.5h11V10" />,
+  ster: <path d="M12 4.5l2.3 4.8 5.2.7-3.8 3.6.9 5.2-4.6-2.5-4.6 2.5.9-5.2L4.5 10l5.2-.7Z" />,
+  auto: (
+    <>
+      <path d="M4.5 16.5v-3.2l1.8-4.6a1.5 1.5 0 0 1 1.4-1h8.6a1.5 1.5 0 0 1 1.4 1l1.8 4.6v3.2M4.5 13.3h15" />
+      <circle cx="7.8" cy="16.5" r="1.5" />
+      <circle cx="16.2" cy="16.5" r="1.5" />
+    </>
+  ),
   notitie: <path d="M9 3.5h6M10 3.5v5.5l-3 3.5h10l-3-3.5V3.5M12 12.5V20.5" />,
   // For a training with a heart rate that stands out.
   hartslag: <path d="M2.5 12.5h4l2.2-5 3.6 10 2.6-7 1.6 2H21.5" />,

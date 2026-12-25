@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import type { RouteProposal, RouteTarget } from '../../models/route';
+import { SWIPE_STEP_PX, steppedSize, swipedSize, tappedSize, trayFacts } from './startTray';
+
+const line = (ele: number[]) => ele.map((e, i) => ({ lat: 52 + i * 0.001, lon: 6, ele: e }));
+const proposal = (over: Partial<RouteProposal>): RouteProposal => ({ style: 'adventure', distanceM: 6000, ascentM: 0, points: line([10, 10, 10]), ...over } as RouteProposal);
+const target = (over: Partial<RouteTarget>): RouteTarget => ({ distanceKm: 6, ascentM: 0, ...over } as RouteTarget);
+
+describe('the sizes of the panel', () => {
+  it('steps one size and stops at the ends', () => {
+    expect(steppedSize('strip', 'larger')).toBe('half');
+    expect(steppedSize('half', 'larger')).toBe('open');
+    expect(steppedSize('open', 'larger')).toBe('open');
+    expect(steppedSize('strip', 'smaller')).toBe('strip');
+  });
+
+  it('takes a swipe up as larger and down as smaller, and ignores a small move', () => {
+    expect(swipedSize('half', -SWIPE_STEP_PX)).toBe('open');
+    expect(swipedSize('half', SWIPE_STEP_PX)).toBe('strip');
+    expect(swipedSize('half', SWIPE_STEP_PX - 1)).toBe('half');
+    expect(swipedSize('half', -(SWIPE_STEP_PX - 1))).toBe('half');
+  });
+
+  it('always changes on a tap, so the grip never looks dead', () => {
+    expect(tappedSize('strip')).toBe('half');
+    expect(tappedSize('half')).toBe('open');
+    expect(tappedSize('open')).toBe('strip');
+  });
+});
+
+describe('the numbers of the chosen route', () => {
+  const timed = target({ run: { paceSecKm: 400, flatKm: 6, minutes: 40 } });
+
+  it('gives the minutes of a run and says it fits when it is close to the training', () => {
+    const facts = trayFacts(proposal({}), timed);
+    expect(facts.minutes).toBe(40);
+    expect(facts.km).toBe(6);
+    expect(facts.fits).toBe(40);
+  });
+
+  it('does not say it fits when the route is clearly shorter', () => {
+    expect(trayFacts(proposal({ distanceM: 5000 }), timed).fits).toBeUndefined();
+  });
+
+  it('has no minutes for a walk, which has its own sum', () => {
+    const facts = trayFacts(proposal({}), target({}));
+    expect(facts.minutes).toBeUndefined();
+    expect(facts.fits).toBeUndefined();
+  });
+
+  it('marks the climb as short only when the training asks clearly more', () => {
+    const hilly = proposal({ ascentM: 60, points: line([10, 40, 70]) });
+    expect(trayFacts(hilly, target({ ascentM: 90 })).climb).toEqual({ m: 60, short: true });
+    expect(trayFacts(hilly, target({ ascentM: 70 })).climb).toEqual({ m: 60, short: false });
+    expect(trayFacts(hilly, target({ ascentM: 0 })).climb).toEqual({ m: 60, short: false });
+  });
+
+  it('leaves the climb out without measured heights', () => {
+    const bare = proposal({ ascentM: 60, points: [{ lat: 52, lon: 6 }, { lat: 52.01, lon: 6 }] });
+    expect(trayFacts(bare, target({ ascentM: 90 })).climb).toBeUndefined();
+  });
+});

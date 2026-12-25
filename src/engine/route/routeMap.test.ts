@@ -139,11 +139,12 @@ describe('stijlen', () => {
     const s = paintOpenFreeMap(ofm, colors, 'dark', overlay);
     const paint = (id: string) => (s.layers.find((l) => l.id === id) as { paint: Record<string, unknown> }).paint;
     expect(paint('background')['background-color']).toBe(MAP_TOKENS.bg);
-    expect(paint('water')['fill-color']).toBe(MAP_TOKENS.surface);
+    expect(paint('water')['fill-color']).toBe(MAP_TOKENS.mapWater);
     expect(paint('highway_path')['line-color']).toBe(MAP_TOKENS.control);
     expect(paint('highway_path')['line-dasharray']).toEqual([1.5, 1.5]);
     expect(paint('iets_nieuws')).toEqual({ a: 1 });
-    expect(paint('landcover_wood')).toEqual({ 'fill-color': MAP_TOKENS.charcoal, 'fill-opacity': 0.4 });
+    // Wood has its own colour and stays when you zoom in.
+    expect(paint('landcover_wood')).toEqual({ 'fill-color': MAP_TOKENS.mapGreen, 'fill-opacity': 1 });
     expect((s.layers.find((l) => l.id === 'place_city') as { layout: Record<string, unknown> }).layout['text-size']).toBe(12);
     expect(s.layers.at(-1)?.id).toBe('ascend-dots');
     expect(s.sources.openmaptiles).toBeDefined();
