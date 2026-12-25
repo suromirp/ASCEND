@@ -3,7 +3,7 @@
 
 import { useState, type ReactNode } from 'react';
 import type { PlannedSession } from '../../models/training';
-import { EVENING_TEXT, type EveningPart, type EveningRoute, type EveningWeather } from '../../engine/today/eveningBefore';
+import { EVENING_TEXT, type EveningPart, type EveningPlace, type EveningRoute, type EveningWeather } from '../../engine/today/eveningBefore';
 import { kgLabel } from '../../utils/kg';
 import { formatNumberNL } from '../../utils/number';
 import { coreText } from '../../text/core';
@@ -66,6 +66,7 @@ export function EveningBeforeCard({ onOpenTraining }: { onOpenTraining: (session
 
 function PartRow({ part, onOpen }: { part: EveningPart; onOpen: () => void }) {
   const when = part.later ? eveningText.later : part.start;
+  const waiting = part.watch === 'pending' || part.watch === 'stale' || part.watch === 'failed' ? part.watch : undefined;
   return (
     <button type="button" onClick={onOpen} data-sheet-from="" className="flex w-full flex-col gap-2.5 py-3 text-left active:opacity-70">
       <span className="flex w-full items-center gap-3">
@@ -80,30 +81,36 @@ function PartRow({ part, onOpen }: { part: EveningPart; onOpen: () => void }) {
                 <span style={{ color: 'var(--color-success)' }}><Icon name="vinkje" size={14} strokeWidth={2.6} /></span>
               </span>
             )}
+            {waiting && (
+              <span className="inline-flex items-center gap-1" style={part.watch === 'failed' ? WARN : undefined}>
+                <Icon name="horloge" size={18} />
+                <span>{eveningText.watch[waiting]}</span>
+              </span>
+            )}
           </span>
         </span>
         {part.route && <RoutePicture route={part.route} />}
         <span style={DIM}><Icon name="verder" size={16} className="shrink-0" /></span>
       </span>
       {part.weather && <WeatherStrip weather={part.weather} />}
+      {part.place && <PlaceFact place={part.place} />}
       <LayReady part={part} />
     </button>
   );
 }
 
-// What to lay ready: the clothes first, then the rest. The watch only when the training is not on it yet.
+// What to lay ready: the clothes first, then the rest.
 function LayReady({ part }: { part: EveningPart }) {
-  const { wear, lamp, packKg, drink, fuel, watch } = part;
-  const waiting = watch === 'pending' || watch === 'stale' || watch === 'failed';
-  if (wear.length === 0 && !lamp && !packKg && !drink && !fuel && !waiting) return null;
+  const { wear, coverSkin, lamp, packKg, drink, fuel } = part;
+  if (wear.length === 0 && !coverSkin && !lamp && !packKg && !drink && !fuel) return null;
   return (
     <span className="flex flex-wrap gap-x-3 gap-y-1.5">
       {wear.map((item) => <Fact key={item} picture={<WearIcon item={item} />}>{weatherText.wear[item]}</Fact>)}
+      {coverSkin && <Fact icon="letOp" warn>{eveningText.coverSkin}</Fact>}
       {lamp && <Fact icon="lampje">{!lamp.time ? eveningText.darkAllDay : lamp.word === 'tot' ? eveningText.darkUntil(lamp.time) : eveningText.darkFrom(lamp.time)}</Fact>}
       {packKg && <Fact icon="rugzak">{kgLabel(packKg, 1)}</Fact>}
-      {drink && <Fact icon="weerDruppel">{drink.liters === undefined ? eveningText.drink : eveningText.litres(formatNumberNL(drink.liters, 1))}</Fact>}
+      {drink && <Fact icon="bidon">{drink.liters === undefined ? eveningText.drink : eveningText.litres(formatNumberNL(drink.liters, 1))}</Fact>}
       {fuel && <Fact icon="eten">{fuel}</Fact>}
-      {waiting && <Fact icon="horloge" warn={watch === 'failed'}>{eveningText.watch[watch]}</Fact>}
     </span>
   );
 }
@@ -120,14 +127,16 @@ function Fact({ icon, picture, warn = false, children }: { icon?: IconName; pict
 // With a true minus sign, as in the strip with the weather of the day.
 const degrees = (c: number) => `${c < 0 ? '\u2212' : ''}${Math.abs(c)}°`;
 
+function PlaceFact({ place }: { place: EveningPlace }) {
+  return <Fact icon="locatie" warn={place.failed}>{place.failed ? eveningText.homeWeather(place.name) : place.name}</Fact>;
+}
+
 function WeatherStrip({ weather }: { weather: EveningWeather }) {
   const clear = weather.sky === 'zon' || weather.sky === 'halfbewolkt';
   const sky: IconName | undefined = weather.sky && (weather.night && clear ? 'weerMaan' : SKY_ICON[weather.sky]);
   return (
     <span className="flex flex-col gap-1">
-      {weather.place && (
-        <Fact icon="locatie" warn={weather.place.failed}>{weather.place.failed ? eveningText.homeWeather(weather.place.name) : weather.place.name}</Fact>
-      )}
+      {weather.place && <PlaceFact place={weather.place} />}
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <Fact icon={sky}>
           <span className="font-medium">{degrees(weather.tempC)}</span>
@@ -154,6 +163,9 @@ function RoutePicture({ route }: { route: EveningRoute }) {
         </svg>
       )}
       <span className="text-xs tabular-nums" style={DIM}>{km} km</span>
+      {route.ascentM !== undefined && (
+        <span className="inline-flex items-center text-xs tabular-nums" style={DIM}><Icon name="omhoog" size={12} />{formatNumberNL(route.ascentM, 0)} m</span>
+      )}
     </span>
   );
 }

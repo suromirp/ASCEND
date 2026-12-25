@@ -162,6 +162,8 @@ export type WearItem =
 export interface ClothingAdvice {
   // From the shirt outward. Empty when only the sentence says enough, as for a heat session.
   wear: WearItem[];
+  // Cold enough to harm bare skin; a warning, so a picture names it too.
+  coverSkin?: true;
   // At most four short lines, in fixed order: torso and legs, hands and head, outer layer and
   // feet, sun or dark.
   lines: string[];
@@ -289,10 +291,10 @@ export function clothingAdvice(input: ClothingInput): ClothingAdvice {
   const sunscreen = sunParts.includes('sunscreen');
   const sunscreenShown = sunscreen && lines.some((l) => l.slot === 'sun');
   // One jacket is enough: with one to run in, the one for the warm-up adds nothing.
-  if (warmUpJacket && !outerWear.includes('windJacket') && !outerWear.includes('rainJacket')) outerWear.push('warmUpJacket');
+  if (warmUpJacket && !body.includes('windproofLayer') && !outerWear.includes('windJacket') && !outerWear.includes('rainJacket')) outerWear.push('warmUpJacket');
   return {
-    // Over a rain jacket nobody wears a second outer layer.
-    wear: [...body.filter((item) => item !== 'windproofLayer' || !outerWear.includes('rainJacket')), ...outerWear, ...(headWear ? [headWear] as const : []), ...(handWear ? [handWear] as const : [])],
+    wear: [...body, ...outerWear, ...(headWear ? [headWear] as const : []), ...(handWear ? [handWear] as const : [])],
+    ...(skin ? { coverSkin: true as const } : {}),
     lines: lines.map((l) => l.text),
     packLine,
     darkShown: lines.some((l) => l.slot === 'dark'),

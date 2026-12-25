@@ -20,6 +20,7 @@ import { kgLabel } from '../../utils/kg';
 import { formatNumberNL } from '../../utils/number';
 import { plannedRowMinutes } from '../week/weekRow';
 import { weekPlan } from '../week/dayPlan';
+import type { DayOrderAdvice } from '../week/dayOrder';
 import { leaveDays } from '../week/leave';
 import { activeIllness, isIllnessDay } from '../body/illness';
 import { clockNL, isWeatherSensitive, rainPhrase, reasonWords, temperatureFacts, usualStartHour, weatherForTraining, weatherLine, windPhrase, type SessionWeather } from '../weather/weather';
@@ -34,7 +35,7 @@ import type { AscentAsks } from '../running/ascentAsk';
 import { climbLimit } from '../running/flatVersion';
 import { askedAscent } from '../route/planner/planInput';
 import { routeTarget, runSizeText, walkShortText } from '../route/routeTarget';
-import { routeShownFor } from '../route/trainingPlace';
+import { placeIsOutdoor, resolvePlace, routeShownFor } from '../route/trainingPlace';
 import { placeWeatherFailed, placeWeatherLine } from '../weather/placeWeather';
 import { fuelEveningLine, fuelForTraining, fuelShortText, fuelForTrekDay, trekEveningLine } from '../running/fuelOnTheGo';
 import { weatherText } from '../../text/weather';
@@ -129,6 +130,12 @@ export interface EveningInput {
   routeOf?: (session: PlannedSession) => Pick<SessionRoute, 'points' | 'distanceM' | 'ascentM'> | undefined;
 }
 
+// The place from the Briefing; `failed` means that its weather did not load and this is the weather of home.
+export interface EveningPlace {
+  name: string;
+  failed: boolean;
+}
+
 // What the weather strip draws. `warn` marks what the forecast asks you to watch.
 export interface EveningWeather {
   sky?: DaySky;
@@ -140,8 +147,7 @@ export interface EveningWeather {
   rain: { text: string; warn: boolean };
   // Heat or cold in a word, only when it is a warning.
   heat?: string;
-  // The place from the Briefing; `failed` means that this is the weather of home.
-  place?: { name: string; failed: boolean };
+  place?: EveningPlace;
 }
 
 export interface EveningRoute {
@@ -158,11 +164,15 @@ export interface EveningPart {
   minutes: number;
   // Your usual hour; absent indoors, where the app knows none.
   start?: string;
-  // It would start at the same hour as a training before it.
+  // Your usual hour for it is not after the one of the training before it.
   later: boolean;
   // Absent when every training has the weather of the strip above them.
   weather?: EveningWeather;
+  // Only with the weather off: the place the clothes are for, which otherwise stands with the weather.
+  place?: EveningPlace;
   wear: WearItem[];
+  // Cold enough to harm bare skin.
+  coverSkin: boolean;
   lamp?: LampTime;
   packKg?: number;
   watch?: WatchStatusKind;
@@ -219,24 +229,24 @@ export function tomorrowPrep(input: EveningInput): EveningTrainingView | undefin
 
   const preps = open.map((e) => trainingPrep(input, e.session, e.template, date));
   const several = preps.length > 1;
-  const seen = new Set<string>();
+  let latest = '';
   for (const { part } of preps) {
     if (!part.start) continue;
-    part.later = seen.has(part.start);
-    seen.add(part.start);
+    part.later = part.start <= latest;
+    if (!part.later) latest = part.start;
   }
-  // Which one goes first and how long between them; the first training keeps its own story.
-  if (several && day.order) preps[1].part.lines.unshift(day.order.reason);
+  // How long after the first one; the first training keeps its own story.
+  if (several && day.order) preps[1].part.lines.unshift(orderSentence(day.order, open[0].template.name));
 
+  const clothed = preps.filter((p): p is Prep & { clothingLine: string } => !!p.clothingLine);
   const lines = dedupe([
     ...preps.flatMap((p) => (p.weatherLine ? [p.weatherLine] : [])),
     // With two trainings the clothes can differ in the same weather, so each names its training.
-    ...preps.flatMap((p) => (p.clothingLine ? [several ? `${p.part.template.name}: ${lowerFirst(p.clothingLine)}` : p.clothingLine] : [])),
+    ...clothed.map((p) => (clothed.length > 1 ? `${p.part.template.name}${p.part.place?.failed === false ? ', ' : ': '}${lowerFirst(p.clothingLine)}` : p.clothingLine)),
     ...preps.flatMap((p) => p.rest),
   ]);
-  // One training has its weather and clothes in one line, as the notice shows only the first when it is folded.
-  const [first] = preps;
-  const joined = !several && first.weatherLine && first.clothingLine ? [`${first.weatherLine} ${first.clothingLine}`, ...lines.slice(2)] : lines;
+  // One weather and one set of clothes make one line, as the notice shows only the first when it is folded.
+  const joined = clothed.length === 1 && preps.filter((p) => p.weatherLine).length === 1 ? [`${lines[0]} ${lines[1]}`, ...lines.slice(2)] : lines;
   if (joined.length === 0) return undefined;
 
   const outside = preps.filter((p) => p.part.weather);
@@ -256,11 +266,20 @@ interface Prep {
   rest: string[];
 }
 
+// The advice of the day plan is written for the day itself, where "morgen" is the day after, so the evening before says
+// it in its own words.
+function orderSentence({ gapHours, avoid }: DayOrderAdvice, first: string): string {
+  const gap = gapHours === undefined ? undefined : eveningText.gap(first, gapHours);
+  if (avoid) return gap ? `${eveningText.tooMuch} ${eveningText.otherwise} ${lowerFirst(gap)}` : eveningText.tooMuch;
+  return gap ?? eveningText.after(first);
+}
+
 function trainingPrep(input: EveningInput, session: PlannedSession, template: SessionTemplate, date: string): Prep {
   const minutes = plannedRowMinutes(session, template, input.program);
-  const outside = isWeatherSensitive(template);
+  // On a treadmill there is no weather, lamp or start in the dark.
+  const outside = isWeatherSensitive(template) && placeIsOutdoor(template.id, resolvePlace(template, input.trainingPlaces?.[session.id]));
   const startHour = usualStartHour(template, input.logs, date).hour;
-  const part: EveningPart = { session, template, minutes, ...(outside ? { start: `${pad(startHour)}:00` } : {}), later: false, wear: [], lines: [] };
+  const part: EveningPart = { session, template, minutes, ...(outside ? { start: `${pad(startHour)}:00` } : {}), later: false, wear: [], coverSkin: false, lines: [] };
   const prep: Prep = { part, rest: [] };
 
   const at = input.placeWeather?.sessionId === session.id ? input.placeWeather : undefined;
@@ -280,6 +299,8 @@ function trainingPrep(input: EveningInput, session: PlannedSession, template: Se
         const all = clothingLinesWithWind(advice, input.weatherOn);
         prep.clothingLine = input.weatherOn ? all[0] : place(all[0]);
         part.wear = advice.wear;
+        part.coverSkin = !!advice.coverSkin;
+        if (at && !input.weatherOn) part.place = placeOf(at);
         // The lamp has its own line below.
         part.lines.push(prep.clothingLine, ...all.slice(1, advice.darkShown ? -1 : undefined), ...(advice.packLine ? [advice.packLine] : []));
       }
@@ -335,14 +356,14 @@ function trainingPrep(input: EveningInput, session: PlannedSession, template: Se
       const km = Math.round(saved.distanceM / 100) / 10;
       const ascentM = Math.round(saved.ascentM / 10) * 10;
       part.route = { points: saved.points, km, ...(ascentM >= SHOWN_ASCENT_M ? { ascentM } : {}) };
-      prep.rest.push(eveningText.routeSaved(formatNumberNL(km, 1)));
+      prep.rest.push(eveningText.routeSaved(formatNumberNL(km, 1), part.route.ascentM === undefined ? undefined : formatNumberNL(part.route.ascentM, 0)));
     } else {
       const lowered = climbLimit({ asks: input.ascentAsks, templateId: template.id, place: input.trainingPlaces?.[session.id], sessionId: session.id, date, today: toISODate(input.now) });
       const target = routeTarget({ template, date, program: input.program, logs: input.logs, testPace: input.easyPace, bodyKg: input.bodyKg, runOver: input.runOver, ...(lowered !== undefined ? { loweredAscentM: lowered } : {}) });
       const ascentM = Math.round(askedAscent(target) / 10) * 10;
       part.route = { km: target.distanceKm, ...(ascentM >= SHOWN_ASCENT_M ? { ascentM } : {}) };
       // A walk reads as in the Briefing ("3 uur, ongeveer 8 km"); the pack already has its own line.
-      prep.rest.push(`Route ${walkShortText(target) ?? runSizeText(target)}: je lus staat in de Briefing.`);
+      prep.rest.push(`Route ${walkShortText(target) ?? runSizeText(target)}: kies je lus in de Briefing.`);
     }
   }
 
@@ -353,10 +374,11 @@ function trainingPrep(input: EveningInput, session: PlannedSession, template: Se
 // From this climb on `runSizeText` names it too.
 const SHOWN_ASCENT_M = 20;
 
+const placeOf = (at: NonNullable<EveningInput['placeWeather']>): EveningPlace => ({ name: at.name, failed: at.state === 'failed' });
+
 function eveningWeather(w: SessionWeather, forecast: WeatherForecast, at: EveningInput['placeWeather']): EveningWeather {
   const { tempC, feelsC, breezeKmh } = temperatureFacts(w);
-  const hours = forecast.hours.filter((h) => h.time.slice(0, 10) === w.date && Number(h.time.slice(11, 13)) >= w.startHour && Number(h.time.slice(11, 13)) < w.endHour);
-  const sky = summarizeDay(hours, w.date)?.sky;
+  const sky = summarizeDay(forecast.hours, w.date, undefined, { from: w.startHour, to: w.endHour - 1 })?.sky;
   const strong = windPhrase(w);
   const wind = strong ?? (breezeKmh !== undefined ? eveningText.wind(breezeKmh) : undefined);
   const heat = reasonWords(w.reasons.filter((r) => r === 'warm' || r === 'koud' || r === 'extreme hitte' || r === 'strenge kou'))[0];
@@ -368,7 +390,7 @@ function eveningWeather(w: SessionWeather, forecast: WeatherForecast, at: Evenin
     ...(wind ? { wind: { text: wind, warn: !!strong } } : {}),
     rain: { text: rainPhrase(w), warn: w.reasons.some((r) => WET_REASONS.has(r)) },
     ...(heat ? { heat } : {}),
-    ...(at ? { place: { name: at.name, failed: at.state === 'failed' } } : {}),
+    ...(at ? { place: placeOf(at) } : {}),
   };
 }
 

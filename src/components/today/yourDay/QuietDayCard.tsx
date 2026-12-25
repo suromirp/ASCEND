@@ -43,7 +43,7 @@ export function QuietDayCard({
           {linkLabel && onLink ? (
             <button onClick={onLink} className="inline-flex min-h-[44px] items-center whitespace-nowrap text-sm font-medium" style={{ color: 'var(--color-ink-dim)' }}>{linkLabel}</button>
           ) : <span />}
-          {tomorrow && <span className="text-[13px]" style={{ color: 'var(--color-ink-dim)' }}>{tomorrow}</span>}
+          {tomorrow && <span className="text-balance text-[13px]" style={{ color: 'var(--color-ink-dim)' }}>{tomorrow}</span>}
         </div>
       )}
     </section>
@@ -64,7 +64,7 @@ export function DoneTodayCard({ title, line, tomorrow, children }: { title: stri
       <div className="min-w-0 flex-1">
         <h2 className="font-display text-xl leading-snug" style={{ color: 'var(--color-ink)' }}>{title}</h2>
         <p className="mt-0.5 text-sm" style={{ color: 'var(--color-ink-dim)' }}>{line}</p>
-        {tomorrow && <p className="mt-2 text-[13px]" style={{ color: 'var(--color-ink-dim)' }}>{tomorrow}</p>}
+        {tomorrow && <p className="mt-2 text-balance text-[13px]" style={{ color: 'var(--color-ink-dim)' }}>{tomorrow}</p>}
         {children}
       </div>
     </Card>

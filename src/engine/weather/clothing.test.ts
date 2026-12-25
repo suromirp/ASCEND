@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { outdoorSunSentence } from '../route/outdoorSun';
 import type { SessionTemplate } from '../../models/training';
 import type { WeatherForecast } from '../../models/weather';
+import { weatherText } from '../../text/weather';
 import { clothingAdvice, clothingForTraining, clothingLinesWithWind, weatherLineForTraining, clothingKind, isHeatSession, type ClothingInput } from './clothing';
 
 const base: ClothingInput = { kind: 'easy_run', minutes: 60, feelsC: 15, windKmh: 10, gustKmh: 15, precipMm: 0, dark: false };
@@ -362,5 +363,28 @@ describe('clothingLinesWithWind', () => {
   it('Weer on or no wind: the lines stay as they are', () => {
     expect(clothingLinesWithWind(advice, true)).toBe(advice.lines);
     expect(clothingLinesWithWind({ lines: advice.lines }, false)).toBe(advice.lines);
+  });
+});
+
+describe('the clothes as pictures', () => {
+  it('name the same clothes as the sentences, for every kind and weather', () => {
+    const kinds: ClothingInput['kind'][] = ['easy_run', 'long_run', 'intervals', 'race', 'ruck_walk', 'rest_walk', 'bike', 'mountain'];
+    const loose: string[] = [];
+    for (const kind of kinds) for (let feelsC = -14; feelsC <= 30; feelsC += 2) for (const wet of [false, true]) for (const windKmh of [5, 45]) {
+      const a = clothingAdvice({ kind, feelsC, minutes: 60, precipMm: wet ? 2 : 0, windKmh, gustKmh: windKmh, dark: false });
+      const said = a.lines.join(' ').toLowerCase();
+      const words = weatherText.clothes;
+      const outer = { windJacket: words.windJacketOn, warmUpJacket: 'jack aan', rainCap: words.rainCapOnly };
+      for (const item of a.wear) {
+        if (item === 'rainJacket') {
+          if (![words.rainThinJacket, words.rainJacketOn, words.rainBikeLong].some((w) => said.includes(w.toLowerCase()))) loose.push(`${kind} ${feelsC}: ${item}`);
+          continue;
+        }
+        const word = item in outer ? outer[item as keyof typeof outer] : words[item as Exclude<typeof item, keyof typeof outer | 'rainJacket'>];
+        if (!said.includes(word.toLowerCase())) loose.push(`${kind} ${feelsC} ${wet} ${windKmh}: ${item}`);
+      }
+    }
+    // On a pleasant day the sentence only says that anything goes.
+    expect(loose.filter((l) => !/shorts|shortSleeves|airyShirt|thinLongSleeves|longTights|longTrousers/.test(l))).toEqual([]);
   });
 });

@@ -343,6 +343,7 @@ const PATHS = {
   // The map at full height.
   groter: <path d="M14 4h6v6M20 4l-6.5 6.5M10 20H4v-6M4 20l6.5-6.5" />,
   eten: <path d="M5 6c.5 7.5 5 12.5 13.5 13 .9 0 1.3-1 .7-1.7C14 15 10.5 11.5 9 5.3 8.7 4 5 4.5 5 6zM9 5.3 8.5 3.5" />,
+  bidon: <path d="M10 3h4v3h-4zM9 6h6l1 3.5V19a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9.5zM8 13h8" />,
   // A light to take along in the dark.
   lampje: <path d="M9.5 18.5h5M10.5 21h3M12 3.5a5.8 5.8 0 0 0-3.4 10.5c.6.5.9 1.1.9 1.8h5c0-.7.3-1.3.9-1.8A5.8 5.8 0 0 0 12 3.5z" />,
   greep: (
