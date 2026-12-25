@@ -36,7 +36,7 @@ export const en: RouteStartText = {
   where: 'Where do you do this training',
   wayKind: { indoor: 'Indoors', flat: 'Without climb', outdoor: 'Outdoors' },
   done: 'Done',
-  keep: 'Keep this route for this training',
+  keptStays: 'Your kept route stays until you keep another one.',
   openWhere: 'Choose where you train',
   placeLabel: (name, travel, advised) => [name, travel, advised ? 'advice' : undefined].filter(Boolean).join(', '),
   travel: {

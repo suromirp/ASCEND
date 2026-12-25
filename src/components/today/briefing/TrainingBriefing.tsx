@@ -271,13 +271,14 @@ export function TrainingBriefing({
   const manual = due ? onManual : undefined;
   const picked = model.picked && model.pickedOutcome?.ok ? { style: model.picked, proposal: model.pickedOutcome.proposal } : undefined;
   const routeReady = view.footer.kind === 'route' && (showSaved || (!!picked && searchOn && showLoop));
-  async function keepLoop() {
+  async function keepLoop(onSaved?: () => void) {
     if (!session || !picked) return;
     setSaveState('busy');
     const ok = await saveSessionRoute(session, sessionRouteFrom(session.id, picked.proposal, today));
     setSaveState(ok ? undefined : 'failed');
     if (!ok) return;
     setChanging(false);
+    onSaved?.();
     // Also at the place where it starts. When that fails the route is still with the training, and the line stays
     // away.
     if (settings.routeAtPlace === false) return setPlaceNote(undefined);
@@ -308,6 +309,8 @@ export function TrainingBriefing({
   // In the Android app running the route is the main button and the watch the icon beside it; elsewhere sharing is.
   const cues = routeCues();
   const canRun = !!sendable && cues !== null && cues !== 'missing' && sendable.proposal.points.length >= 2;
+  // The bar at the bottom runs the route, so the button under the map would be the same one twice.
+  const runInBar = canRun && footerKind === 'route';
   const shareLabel = model.sender ? watchText.route.label : 'GPX downloaden';
   const footer = footerKind === 'route' && sendable
     ? canRun
@@ -327,8 +330,12 @@ export function TrainingBriefing({
   const treadmill = resultMode ? undefined : treadmillCard(workout, view.place, template.name);
   // The other ways to do this training, for the row in the start screen. Choosing one outdoors also starts the search.
   const ways = { ...startWays({ places, chosen: view.place, advised: advisedKey }), onPick: (key: string) => { choosePlace(key); if (placeIsOutdoor(template.id, key)) { setDeclined(false); setTapped(true); } } };
-  // Without a map to tap, one line opens the screen where you choose.
-  const whereLink = canAnother && !(view.map.kind === 'route' && !!picked && searchOn && showLoop && model.stage === 'plans');
+  // One line opens the screen where you choose. With a route to look for, opening it starts the search: a map that
+  // waits for a search that never starts is a dead end. A kept route stays, and the screen then only chooses the way.
+  const openWhere = () => {
+    if (routeMap && !showSaved) { setDeclined(false); setTapped(true); }
+    setSheet('route');
+  };
 
   return (
     <Portal>
@@ -401,12 +408,13 @@ export function TrainingBriefing({
               {showSaved && saved && session ? (
                 <>
                   <FlatSaved template={template} chosen={isFlatWay(view.place)} mismatch={savedRouteMismatch(saved, isFlatWay(view.place), routeMap?.target.ascentM ?? 0)} onUndo={backToAdvice} onOther={otherRoute} />
-                  <SavedRouteBlock route={saved} target={routeMap?.target} title={template.name} base={model.base} photo={model.photo} onOther={otherRoute} onRemove={() => { setPlaceNote(undefined); return removeSessionRoute(session); }} />
+                  <SavedRouteBlock route={saved} target={routeMap?.target} title={template.name} base={model.base} photo={model.photo} onOther={otherRoute} onRemove={() => { setPlaceNote(undefined); return removeSessionRoute(session); }} noRun={runInBar} />
                   {placeNote && <p role="status" className="mt-1 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{placeNote}</p>}
                 </>
               ) : (
-                <MapPlace view={view} model={model} searchOn={searchOn} declined={declined} onTap={() => { setDeclined(false); setTapped(true); }} onDecline={() => setDeclined(true)} onBigger={() => setSheet('route')} onPlace={() => toPage('/weer')} date={date} advice={{ line: adviceLine, onWhy: () => openOver('why'), showLoop, covered: !!adviceLine?.coversGoal, proposal: proposalBlock }} />
+                <MapPlace view={view} model={model} searchOn={searchOn} declined={declined} onTap={() => { setDeclined(false); setTapped(true); }} onDecline={() => setDeclined(true)} onBigger={() => setSheet('route')} onPlace={() => toPage('/weer')} date={date} noRun={runInBar} advice={{ line: adviceLine, onWhy: () => openOver('why'), showLoop, covered: !!adviceLine?.coversGoal, proposal: proposalBlock }} />
               )}
+              {canAnother && <TextButton tone="dim" icon="verder" data-sheet-from="" onClick={openWhere}>{routeStartText.openWhere}</TextButton>}
               {/* Without a loop (indoors chosen) only the line that says you chose it yourself. */}
               {!resultMode && view.map.kind !== 'route' && adviceLine && <PlaceAdviceLine view={adviceLine} onWhy={() => openOver('why')} />}
               {chosenPlace.failLine && <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{chosenPlace.failLine}</p>}
@@ -416,7 +424,6 @@ export function TrainingBriefing({
               {view.map.kind !== 'route' && adviceLine && proposalBlock}
               {/* One tap chooses it for this training, without a search. */}
               {!resultMode && adviceRoute && !showSaved && <SavedRouteChoice route={adviceRoute} disabled={saveState === 'busy'} onChoose={() => void chooseAdviceRoute()} />}
-              {whereLink && <TextButton tone="dim" icon="verder" data-sheet-from="" onClick={() => setSheet('route')}>{routeStartText.openWhere}</TextButton>}
               {/* With "Andere route", "Annuleren" can go back to the stored one. */}
               {((changing && !!saved) || saveState === 'failed') && (
                 <div className="flex flex-col items-start" data-keep-route="">
@@ -496,12 +503,11 @@ export function TrainingBriefing({
           <div className="flex flex-col gap-3 pt-2">
             {plan && <IntervalProfile plan={plan} />}
             {treadmill && <TreadmillCardView card={treadmill} flat />}
-            {view.placeLine && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{view.placeLine}</p>}
           </div>
         );
         const routeAdvice: RouteAdviceUi = { line: adviceLine ? <PlaceAdviceLine view={adviceLine} onWhy={() => openOver('why')} /> : undefined, covered: !!adviceLine?.coversGoal, onAnother: () => openOver('another') };
         return sheet === 'route'
-          ? <RouteStartScreen template={template} model={model} date={date} onClose={() => setSheet(undefined)} onDecline={() => setDeclined(true)} advice={routeAdvice} allOptions={() => setSheet('routeAll')} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme }} {...(canKeep ? { keep: { busy: saveState === 'busy', onKeep: () => void keepLoop().then(() => setSheet(undefined)) } } : {})} />
+          ? <RouteStartScreen template={template} model={model} date={date} onClose={() => setSheet(undefined)} onDecline={() => setDeclined(true)} advice={routeAdvice} allOptions={() => setSheet('routeAll')} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme, idle: showSaved }} {...(canKeep ? { keep: { busy: saveState === 'busy', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
           : <BigRouteSheet template={template} model={model} date={date} onClose={() => setSheet('route')} onDecline={() => setDeclined(true)} advice={routeAdvice} />;
       })()}
       {sheet === 'why' && adviceLine && (

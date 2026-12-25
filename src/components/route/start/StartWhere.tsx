@@ -1,6 +1,7 @@
 // The row "where do you do this training" of the start screen: the places a route can start at and the other ways to
 // train, as one row of tiles. It renders what the engine says (startPlaces.ts, startWays.ts).
 
+import { useEffect, useRef } from 'react';
 import { Icon } from '../../core/icons';
 import { useMotionMode } from '../../core/motion';
 import type { StartPlaceCard } from '../../../engine/route/startPlaces';
@@ -17,8 +18,14 @@ const dim = { color: 'var(--color-ink-dim)' };
 // start of the route there), then the other ways to do it. The star is the advice; the border is what is chosen.
 export function WhereRow({ cards, onPick, ways, onWay }: { cards: StartPlaceCard[]; onPick: (card: StartPlaceCard) => void; ways: StartWay[]; onWay: (key: string) => void }) {
   const motion = useMotionMode();
+  // What you chose is in sight, also when it is far down the row.
+  const box = useRef<HTMLDivElement>(null);
+  const chosenKey = ways.find((w) => w.chosen)?.key ?? cards.find((c) => c.chosen)?.key;
+  useEffect(() => {
+    box.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [chosenKey]);
   return (
-    <div role="group" aria-label={text.where} data-no-sheet-drag="" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+    <div ref={box} role="group" aria-label={text.where} data-no-sheet-drag="" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
       {cards.map((c) => (
         <button
           key={c.key}
@@ -26,7 +33,7 @@ export function WhereRow({ cards, onPick, ways, onWay }: { cards: StartPlaceCard
           aria-pressed={c.chosen}
           aria-label={text.placeLabel(c.name, c.travel ? text.travel[c.travel.mode](c.travel.minutes) : undefined, c.advised)}
           onClick={() => onPick(c)}
-          className="flex min-h-[64px] w-[136px] shrink-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left"
+          className="flex min-h-[64px] min-w-[136px] max-w-[200px] shrink-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left"
           style={{ borderColor: c.chosen ? 'var(--color-ink)' : 'var(--color-card-border)', background: c.chosen ? 'var(--color-raised)' : 'transparent', transition: pickTransition(motion) }}
         >
           <span className="flex items-start justify-between gap-1">
@@ -40,7 +47,9 @@ export function WhereRow({ cards, onPick, ways, onWay }: { cards: StartPlaceCard
           </span>
         </button>
       ))}
-      {/* The other ways to do this training: the same tile, with the kind of place where a place has its travel time. */}
+      {/* The other ways to do this training: the same tile, with the kind of place where a place has its travel time.
+          A thin line sets them apart from the places. */}
+      {cards.length > 0 && ways.length > 0 && <span aria-hidden className="my-2 w-px shrink-0" style={{ background: 'var(--color-card-border)' }} />}
       {ways.map((w) => (
         <button
           key={w.key}

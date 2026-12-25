@@ -37,7 +37,7 @@ interface MapAdvice {
   proposal?: ReactNode;
 }
 
-export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, onBigger, onPlace, date, advice }: {
+export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, onBigger, onPlace, date, advice, noRun = false }: {
   view: BriefingView;
   model: RouteSearchModel;
   searchOn: boolean;
@@ -50,6 +50,8 @@ export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, on
   // The day of the training, for the lines beside the loop.
   date?: string;
   advice?: MapAdvice;
+  // The Briefing's own main button already runs the route.
+  noRun?: boolean;
 }) {
   const dim = { color: 'var(--color-ink-dim)' };
   const map = view.map;
@@ -128,12 +130,12 @@ export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, on
   return (
     <div className="flex flex-col gap-2">
       {lead ?? <>{chips}{advice?.proposal}</>}
-      <LoopPlace model={model} onBigger={onBigger} date={date} covered={advice?.covered ?? false} />
+      <LoopPlace model={model} onBigger={onBigger} date={date} covered={advice?.covered ?? false} noRun={noRun} />
     </div>
   );
 }
 
-function LoopPlace({ model, onBigger, date, covered }: { model: RouteSearchModel; onBigger: () => void; date?: string; covered: boolean }) {
+function LoopPlace({ model, onBigger, date, covered, noRun }: { model: RouteSearchModel; onBigger: () => void; date?: string; covered: boolean; noRun: boolean }) {
   const dim = { color: 'var(--color-ink-dim)' };
   // The target of the search, Langer and Korter included, as in the sheet "Route".
   const { plans, order, okStyles, picked, pickedOutcome, target } = model;
@@ -182,7 +184,7 @@ function LoopPlace({ model, onBigger, date, covered }: { model: RouteSearchModel
           {around && <p className="text-sm leading-snug" style={dim}>{around}</p>}
         </div>
       )}
-      {proposal && <RunLoopButton points={proposal.points} />}
+      {proposal && !noRun && <RunLoopButton points={proposal.points} />}
       {date && proposal && <RouteInfo proposal={proposal} target={target} date={date} compact />}
       {/* A missing map of the area shows as an icon beside the distance; the explanation is in the sheet "Route". */}
     </div>

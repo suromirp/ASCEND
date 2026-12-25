@@ -36,7 +36,7 @@ export const nl = {
   where: 'Waar doe je deze training',
   wayKind: { indoor: 'Binnen', flat: 'Zonder klim', outdoor: 'Buiten' },
   done: 'Klaar',
-  keep: 'Bewaar deze route voor deze training',
+  keptStays: 'Je bewaarde route blijft staan tot je een andere bewaart.',
   openWhere: 'Kies waar je traint',
   placeLabel: (name: string, travel: string | undefined, advised: boolean) => [name, travel, advised ? 'advies' : undefined].filter(Boolean).join(', '),
   travel: {

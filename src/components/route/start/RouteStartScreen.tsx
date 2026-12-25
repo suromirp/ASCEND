@@ -21,7 +21,7 @@ import { TRAY_START, trayFacts, type TraySize } from '../../../engine/route/star
 import { elevationProfile } from '../../../engine/route/routeInfo';
 import { proposalNotes } from '../../../engine/route/planner/proposalText';
 import { splitLoopNotes } from '../../../engine/route/placeAdviceUi';
-import { ROUTE_STYLE_NAME } from '../../../engine/route/sessionRoute';
+import { ROUTE_STYLE_NAME, SAVED_ROUTE_TEXT } from '../../../engine/route/sessionRoute';
 import { LOOP_KINDS } from '../../../engine/route/routeOtherLoop';
 import { routeOutcomeLine } from '../../../engine/route/routeSheet';
 import { gpxCourseName, routeGpx } from '../../../engine/route/gpx';
@@ -36,7 +36,7 @@ import { guideText } from '../../../text/guide';
 import { watchText } from '../../../text/watch';
 import { routeStartText as text } from '../../../text/routeStart';
 import { StartTray } from './StartTray';
-import type { StartWays } from '../../../engine/route/startWays';
+import { whereTiles, type StartWays } from '../../../engine/route/startWays';
 import { WhereRow } from './StartWhere';
 import { TRAVEL_ICON, useStartPlaces } from './useStartPlaces';
 
@@ -151,8 +151,9 @@ function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined,
 }
 
 // `ways`: the other ways to do this training, as tiles in the same row as the places; `programme` is what the screen
-// shows in place of the map when the chosen way is indoors. `keep`: keep this route with the training.
-export interface StartWaysUi extends StartWays { onPick: (key: string) => void; programme?: ReactNode }
+// shows in place of the map when the chosen way is indoors. `idle`: nothing is searched (a kept route is shown), so the
+// screen only chooses the way. `keep`: keep this route with the training.
+export interface StartWaysUi extends StartWays { onPick: (key: string) => void; programme?: ReactNode; idle?: boolean }
 
 export function RouteStartScreen({ template, model, date, onClose, onDecline, advice, allOptions, advisedSpot, ways, keep }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; advice: RouteAdviceUi; allOptions: () => void; advisedSpot?: 'origin' | RoutePoint; ways?: StartWaysUi; keep?: { busy: boolean; onKeep: () => void } }) {
   // No sheetRef: a map is dragged, so this screen does not close on a swipe down. The back button works.
@@ -172,17 +173,19 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const proposal = pickedOutcome?.ok ? pickedOutcome.proposal : undefined;
   const actions = useRouteActions(model, picked, proposal, date);
   const places = useStartPlaces(model, template.id, advisedSpot);
-  const tiles = ways?.tiles ?? [];
   const indoor = !!ways?.indoor;
-  // With a way that is not the map chosen, no place card is: a tap on one goes back outside first.
-  const offMap = tiles.some((t) => t.chosen);
-  const cards = offMap ? places.cards.map((c) => ({ ...c, chosen: false })) : places.cards;
+  const idle = !!ways?.idle && !indoor;
+  // Indoors no place card is chosen, and a tap on one goes back outside first. The advice is one star: a way that
+  // has it takes it from the places. Without a search there are no places to start at.
+  const wayAdvised = !!ways?.tiles.some((t) => t.advised);
+  const cards = idle ? [] : places.cards.map((c) => ({ ...c, chosen: c.chosen && !indoor, advised: c.advised && !wayAdvised }));
+  const { tiles, show } = whereTiles(ways, cards.length);
   const pickCard = (card: (typeof cards)[number]) => {
-    if (offMap && ways?.routeKey) ways.onPick(ways.routeKey);
+    if (indoor && ways?.routeKey) ways.onPick(ways.routeKey);
     places.pick(places.cards.find((c) => c.key === card.key) ?? card);
   };
   // Where you do it is the first choice, so the row is there from the middle size on.
-  const placesNow = cards.length + tiles.length > 1 && size !== 'strip';
+  const placesNow = show && size !== 'strip';
   const away = places.away;
   const start = model.mapStartPoint;
   const onMap = !!start && (stage === 'plans' || stage === 'searching');
@@ -222,7 +225,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
           </button>
         )}
         {keep && (
-          <button type="button" aria-label={text.keep} title={text.keep} disabled={keep.busy} onClick={keep.onKeep} className={iconButton} style={iconStyle}>
+          <button type="button" aria-label={SAVED_ROUTE_TEXT.save} title={SAVED_ROUTE_TEXT.save} disabled={keep.busy} onClick={keep.onKeep} className={iconButton} style={iconStyle}>
             <Icon name="bewaar" size={20} />
           </button>
         )}
@@ -306,11 +309,11 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
           </button>
           <div className="min-w-0 flex-1 truncate pr-2 text-right"><Eyebrow tone="var(--color-ink-dim)">{template.name}</Eyebrow></div>
         </div>
-        {indoor ? (
+        {indoor || idle ? (
           // Indoors there is no map: what you do there, and the same row to choose another way or a place outside.
           <>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">{ways?.programme}</div>
-            <StartTray size={size} onSize={setSize} footer={<PrimaryButton onClick={requestClose}>{text.done}</PrimaryButton>}>{size !== 'strip' && row}</StartTray>
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">{indoor ? ways?.programme : <p className="pt-2 text-sm leading-snug" style={dim}>{text.keptStays}</p>}</div>
+            <StartTray size={size} onSize={setSize} footer={<PrimaryButton onClick={requestClose}>{text.done}</PrimaryButton>}>{size !== 'strip' && show && row}</StartTray>
           </>
         ) : onMap && start ? (
           <>
@@ -339,13 +342,13 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
         ) : (
           // Nothing to choose on a map yet: the questions and the reasons, as the route panel says them.
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">
-            {cards.length + tiles.length > 1 && row}
+            {show && row}
             <RoutePanelView model={model} date={date} onDecline={() => { onDecline(); requestClose(); }} advice={advice} />
           </div>
         )}
       </div>
       {/* "Via een punt" from the other choices: you point at it on the map of its own, and come back here. */}
-      {mounted && !indoor && onMap && other.choosing && <RouteMapFull model={model} onClose={other.cancelVia} />}
+      {mounted && !indoor && !idle && onMap && other.choosing && <RouteMapFull model={model} onClose={other.cancelVia} />}
     </Portal>
   );
 }
