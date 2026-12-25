@@ -1,0 +1,181 @@
+// Temporary: one guided run on an emulator with a made-up place. Goes away before the merge.
+import { _android as android } from 'playwright';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+const PKG = 'app.ascend.training.debug';
+const OUT = process.env.OUT ?? 'out';
+fs.mkdirSync(OUT, { recursive: true });
+const t0 = Date.now();
+const log = (...a) => { const l = `${((Date.now() - t0) / 1000).toFixed(1)}s ${a.join(' ')}`; process.stdout.write(l + '\n'); fs.appendFileSync(`${OUT}/log.txt`, l + '\n'); };
+const adb = (...a) => { try { return execFileSync('adb', a, { encoding: 'utf8', timeout: 30000, maxBuffer: 1 << 26 }); } catch (e) { return `ERR ${e.message.slice(0, 200)}`; } };
+const sh = (c) => adb('shell', c);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const START = { lat: 52.09, lon: 5.35 };
+let here = START;
+const geo = (p, mps = 0) => { here = p; adb('emu', 'geo', 'fix', String(p.lon), String(p.lat), '10', '10', (mps * 1.94384).toFixed(2)); };
+const results = [];
+const check = (name, ok, note = '') => { results.push([ok, name]); log(ok ? 'PASS' : 'FAIL', name, note); };
+const png = (n) => { try { fs.writeFileSync(`${OUT}/${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26, timeout: 30000 })); } catch { log('no screenshot', n); } };
+function tapText(re) {
+  sh('uiautomator dump /sdcard/u.xml');
+  const xml = sh('cat /sdcard/u.xml');
+  for (const m of xml.matchAll(/<node [^>]*>/g)) {
+    const text = /text="([^"]*)"/.exec(m[0])?.[1] ?? '';
+    if (!re.test(text)) continue;
+    const b = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(m[0]).slice(1).map(Number);
+    sh(`input tap ${(b[0] + b[2]) >> 1} ${(b[1] + b[3]) >> 1}`);
+    log('phone dialog:', text);
+    return text;
+  }
+}
+const [device] = await android.devices();
+log(device.model(), 'sdk', sh('getprop ro.build.version.sdk').trim(), sh('dumpsys package com.google.android.webview | grep versionName').trim().split('\n')[0]);
+device.setDefaultTimeout(60000);
+let p;
+const attach = async () => { const w = await device.webView({ pkg: PKG }); p = await w.page(); p.setDefaultTimeout(20000); p.on('pageerror', (e) => log('PAGEERROR', e.message.slice(0, 200))); };
+const text = () => p.evaluate(() => document.body.innerText.replace(/\n+/g, ' | ')).catch((e) => `no page ${e.message.slice(0, 80)}`);
+const click = async (name, wait = 900, opt = {}) => { try { await p.getByRole('button', { name, ...opt }).last().click({ timeout: 12000 }); } catch { log('no button', String(name), (await text()).slice(-400)); } await sleep(wait); };
+const running = () => /RouteCueService/.test(sh(`dumpsys activity services ${PKG}`));
+const notice = () => { const d = sh('dumpsys notification --noredact'); const i = d.indexOf(`pkg=${PKG}`); const m = /android\.title=\S+ \(([^)]*)\)/.exec(i < 0 ? '' : d.slice(i, i + 6000)); return m?.[1]; };
+const awake = () => /mWakefulness=(\w+)/.exec(sh('dumpsys power | grep mWakefulness='))?.[1];
+const uid = () => /userId=(\d+)|uid=(\d+)/.exec(sh(`dumpsys package ${PKG} | grep -m1 -E "userId=|uid="`))?.slice(1).find(Boolean);
+const vibes = () => (sh('dumpsys vibrator_manager').match(new RegExp(PKG.replaceAll('.', '\\.'), 'g')) ?? []).length;
+const focus = () => sh('dumpsys audio').split('\n').filter((l) => l.includes(PKG) && /requestAudioFocus/.test(l)).length;
+const players = () => { const u = uid(); return sh('dumpsys audio').split('\n').filter((l) => new RegExp(`u/pid:${u}/`).test(l) && /new player|state:started|event:started/.test(l)).length; };
+
+const logs = () => sh(`run-as ${PKG} ls files/run-log`).split('\n').map((l) => l.trim()).filter((l) => l.startsWith('ascend-loop'));
+const rows = () => { const last = logs().sort().at(-1); return last ? sh(`run-as ${PKG} cat files/run-log/${last}`).split('\n').map((l) => l.trim()).filter(Boolean) : []; };
+const feed = setInterval(() => { if (!moving) geo(here); }, 1000);
+let moving = false;
+try {
+  adb('logcat', '-c');
+  for (const r of ['COARSE', 'FINE']) sh(`pm grant ${PKG} android.permission.ACCESS_${r}_LOCATION`);
+  sh(`am start -W -n ${PKG}/app.ascend.training.MainActivity`);
+  await sleep(8000);
+  await attach();
+  await sleep(4000);
+  for (let i = 0; i < 10; i++) {
+    const v = p.getByRole('button', { name: /^(Verder|Overslaan|Niet nu|Begrepen|Later)$/ }).first();
+    if (!(await v.isVisible().catch(() => false))) break;
+    await v.click().catch(() => {}); await sleep(900);
+  }
+  log('start:', (await text()).slice(0, 600)); png('1-start');
+  const dialogs = async (n = 4) => { for (let i = 0; i < n; i++) { if (!tapText(/^(While using the app|Allow|Only this time)$/)) break; await sleep(1200); } };
+  await p.getByRole('link', { name: /Meer: inst/ }).click(); await sleep(1200); await click(/^De app/); await click(/^Plaats/);
+  await p.getByText('Volgt je locatie').last().click(); await sleep(2000); 
+  await p.getByPlaceholder('Een plaatsnaam').fill('Assen'); await p.keyboard.press('Enter'); await sleep(6000);
+  log('found:', (await text()).slice(-400)); await click(/^Assen/, 5000);
+  log('place:', (await text()).slice(-400)); png('1b-place');
+  await p.evaluate(() => (location.hash = '#/ascend')); await sleep(2000);
+  await click(/^Wandeling plannen/, 1500); await click(/^3 km/, 900); await click(/^Stel route voor/, 4000);
+  await dialogs(); await click(/^Waar je nu bent/, 3000); await dialogs(); await sleep(3000); png('2a-planning'); log('planning:', (await text()).slice(-500));
+  if (await p.getByRole('button', { name: /^Kies hier waar/ }).count()) { await click(/^Kies hier waar/); await click(/^Start hier/, 3000); }
+  for (let i = 0; i < 40 && !(await p.getByRole('button', { name: 'Loop deze route' }).count()); i++) {
+    tapText(/^(While using the app|Allow)$/);
+    if (await p.getByRole('button', { name: /^Opnieuw$/ }).count()) { log('no place yet, again'); await click(/^Opnieuw$/, 1000); }
+    await sleep(2500);
+  }
+  const open = p.getByRole('button', { name: 'Loop deze route' }).first();
+  await open.waitFor({ timeout: 120000 }).catch(() => {});
+  png('2-planner'); log('planner:', (await text()).slice(-700));
+  await open.click();
+  const start = p.getByRole('button', { name: 'Start', exact: true });
+  await start.waitFor({ timeout: 30000 });
+  await p.waitForFunction(() => /Afslagen/.test(document.body.innerText) || /Opnieuw proberen/.test(document.body.innerText), null, { timeout: 90000 }).catch(() => {});
+  await sleep(1500); png('3-start-screen'); log('screen:', (await text()).slice(-500));
+
+  const line = await p.evaluate(() => JSON.parse(localStorage.getItem('ascend.foundTurns') ?? 'null'));
+  const run = (Array.isArray(line) ? line[0] : line)?.line;
+  if (!run) throw new Error('no turns found');
+  const M = 111195; const dist = (a, b) => Math.hypot((b.lat - a.lat) * M, (b.lon - a.lon) * M * Math.cos((a.lat * Math.PI) / 180));
+  const along = [0]; for (let i = 1; i < run.points.length; i++) along.push(along[i - 1] + dist(run.points[i - 1], run.points[i]));
+  const total = along.at(-1);
+  const at = (m) => { let i = along.findIndex((a) => a >= m); if (i < 1) i = 1; const f = Math.min(1, (m - along[i - 1]) / (along[i] - along[i - 1] || 1)); const [a, b] = [run.points[i - 1], run.points[i]]; return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f }; };
+  const turns = run.hints.map((h) => Math.round(along[h.at]));
+  log('loop', Math.round(total), 'm, turns at', turns.join(','));
+  geo(at(0));
+
+  const press = async () => { await p.getByRole('button', { name: 'Start', exact: true }).click(); for (let i = 0; i < 6 && !running(); i++) { await sleep(1200); tapText(/^(While using the app|Allow|Precise)$/); } await sleep(2000); };
+  await p.getByRole('switch', { name: 'Testmodus' }).click(); await sleep(600); png('3b-test-mode');
+  await click(/^Wat elk seintje betekent/, 1200); png('3c-legend');
+  for (const b of ['Links', 'Rechts', 'Van de route']) await click(new RegExp(`^${b}$`), 1500);
+  await click('Terug', 800);
+  await press();
+  check('start: the service runs in the foreground', running() && /isForeground=true/.test(sh(`dumpsys activity services ${PKG}`)));
+  check('start: a notification stands there', !!notice(), notice());
+  png('4-running'); log('screen:', (await text()).slice(-300));
+
+  const SPEED = 4; let m = 0;
+  const go = async (to) => { moving = true; while (m < to) { const s = Date.now(); m = Math.min(to, m + SPEED); geo(at(m), SPEED); await sleep(Math.max(0, 1000 - (Date.now() - s))); } moving = false; };
+  const [v0, f0, s0] = [vibes(), focus(), players()];
+  await go(turns[0] - 5);
+  await sleep(1000);
+  log('vibrations', v0, vibes(), 'focus', f0, focus(), 'sounds', s0, players(), 'notice', notice());
+  check('cue with the screen on: vibration', vibes() > v0);
+  check('cue with the screen on: sound', players() > s0 || focus() > f0);
+  png('5-first-turn'); log('screen:', (await text()).slice(-300));
+
+  check('test mode: the screen says it', /je loop wordt bewaard/.test(await text()));
+  check('test mode: lines are written', rows().length > 20, rows().length);
+  const before = rows().length;
+  sh('input keyevent KEYCODE_SLEEP'); await sleep(3000);
+  check('the screen is off', awake() !== 'Awake', awake());
+  const [v1, f1, s1] = [vibes(), focus(), players()];
+  const target = turns.find((t) => t > turns[0] + 150) ?? turns[1]; const noticeBefore = notice();
+  await go(target - 5); await sleep(1000);
+  log('screen off, vibrations', v1, vibes(), 'focus', f1, focus(), 'sounds', s1, players(), 'notice', noticeBefore, '->', notice());
+  check('screen off: still running', running() && awake() !== 'Awake');
+  check('screen off: vibration', vibes() > v1);
+  check('screen off: sound', players() > s1 || focus() > f1);
+  const dark = rows().slice(before).map((l) => JSON.parse(l)).filter((l) => l.lat);
+  check('screen off: places are written, with the cue', dark.length > 20 && dark.some((l) => l.cue), dark.length);
+  sh('input keyevent KEYCODE_WAKEUP'); sh('wm dismiss-keyguard'); await sleep(4000); png('6-awake');
+  log('screen:', (await text()).slice(-300));
+  check('back on the screen: the map knows where you are', /Nog/.test(await text()));
+
+  await click('Stoppen', 1200, { exact: true }); await click('Stoppen', 3000, { exact: true });
+  check('stop in the app: the service is gone', !running());
+  check('stop in the app: the notification is gone', !notice());
+  png('7-stopped'); log('screen:', (await text()).slice(-300));
+  check('test mode: the log has its end', /"end":"app"/.test(rows().at(-1)), rows().at(-1));
+  fs.writeFileSync(`${OUT}/run-log.txt`, rows().join('\n') + '\n');
+  await click('Deel je testloop', 4000);
+  const top = sh('dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity"');
+  check('share: the share sheet of the phone opens', /Chooser|Resolver|intentresolver/i.test(top), top.trim().slice(0, 160)); png('7b-share');
+  sh('input keyevent KEYCODE_BACK'); await sleep(2000);
+  if (!(await p.getByRole('button', { name: 'Loop deze route' }).count())) await click(/^(Klaar|Sluiten)$/, 2000);
+
+  // Again, now from the background, and stopped in the notification.
+  moving = false; m = 0; geo(at(0)); await sleep(2000);
+  await p.getByRole('button', { name: 'Loop deze route' }).first().click(); await sleep(3000);
+  await click(/^Seintje/, 800); await click('Stem', 800, { exact: true }); await click('Luister naar de stem', 5000); png('7c-voice'); log('voice:', (await text()).slice(-400)); await click('Terug', 800);
+  await press();
+  check('second start works', running());
+  check('test mode: a new file for a new run', logs().length === 2, logs().join(' '));
+  sh('input keyevent KEYCODE_HOME'); await sleep(1500);
+  const v2 = vibes(); await go(turns[0] - 5); await sleep(1000);
+  check('app in the background: vibration', vibes() > v2 && running());
+  sh('cmd statusbar expand-notifications'); await sleep(2500); png('8-notification');
+  if (!tapText(/^(Stoppen|STOPPEN)$/)) { sh('input swipe 540 700 540 1300 300'); await sleep(1500); tapText(/^(Stoppen|STOPPEN)$/); }
+  await sleep(3000); check('stop in the notification: the service is gone', !running());
+  sh('cmd statusbar collapse'); sh(`am start -n ${PKG}/app.ascend.training.MainActivity`); await sleep(4000);
+  png('9-back'); log('screen:', (await text()).slice(-300));
+  check('back in the app: it says the cues stopped', /Seintjes gestopt|gestopt/.test(await text()));
+  check('stop in the notification: the log says so', /"end":"notification"/.test(rows().at(-1)), rows().at(-1));
+  fs.writeFileSync(`${OUT}/run-log-voice.txt`, rows().join('\n') + '\n');
+  log('heard:', rows().filter((l) => l.includes('"heard"')).join(' '));
+  await click(/^(Klaar|Sluiten)$/, 1500);
+  // Killed halfway: what was written stays.
+  m = 0; geo(at(0)); await p.getByRole('button', { name: 'Loop deze route' }).first().click(); await sleep(3000); await press(); await go(60);
+  sh(`am force-stop ${PKG}`); await sleep(1500);
+  check('app killed: the log is still there', logs().length === 3 && rows().length > 10 && !/"end"/.test(rows().at(-1)), rows().length);
+} catch (e) {
+  check('the walk came to its end', false, e.message.slice(0, 400)); png('x-error'); log((p ? await text() : '').slice(-600));
+}
+clearInterval(feed);
+fs.writeFileSync(`${OUT}/logcat.txt`, adb('logcat', '-d', '-v', 'time'));
+fs.writeFileSync(`${OUT}/audio.txt`, sh('dumpsys audio')); fs.writeFileSync(`${OUT}/vibrator.txt`, sh('dumpsys vibrator_manager')); fs.writeFileSync(`${OUT}/notice.txt`, sh('dumpsys notification --noredact').slice(0, 200000));
+const crash = fs.readFileSync(`${OUT}/logcat.txt`, 'utf8').split('\n').filter((l) => /FATAL EXCEPTION|ANR in/.test(l));
+check('no crash', !crash.length, crash.join(' '));
+log(results.filter(([ok]) => ok).length, 'of', results.length, 'passed');
+process.exit(results.every(([ok]) => ok) ? 0 : 1);
