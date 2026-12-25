@@ -19,7 +19,7 @@ stronger body, or a multi-day trek through the Alps with a pack on your back.
 - **Today.** One mission, with the briefing, the weather and the route that go with it.
 - **Week.** A plan that moves with your life. Missed a day? You get a proposal, never a silent change. With a race ahead, it shows the road to it: when the tempo starts, the race block, the taper.
 - **Forge.** Strength training with a target for every set, based on what you lifted before. Two exercises can go in turns as a superset. An exercise you left out comes back later that week. You correct the weights of your gym while you train.
-- **Running and mountains.** Paces from your own tests, routes with elevation that fit the time of your training, a flat version when no hill is near, short cues at each turn on Android, and a build-up in climbing and pack weight.
+- **Running and mountains.** Paces from your own tests, routes with elevation that fit the time of your training, a flat version when no hill is near, places near and further away with the way there in your maps app, short cues at each turn on Android, and a build-up in climbing and pack weight.
 - **Ascend.** Your goal, and an honest view of how ready you are for it.
 - **Stand** and **Logbook.** Where you are now, and everything you have done. A workout counts from your watch, typed in,
   or read from a `.fit` file of any app.

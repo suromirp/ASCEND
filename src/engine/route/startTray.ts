@@ -1,0 +1,57 @@
+// The panel under the map where you choose a route before the start, the pure part: its three sizes, what a swipe or
+// a tap on the grip does, and the few numbers it shows. Plans and stores nothing.
+
+import type { RouteProposal, RouteTarget } from '../../models/route';
+import { MIN_ASCENT_TARGET_M, SHORT_ASCENT } from './planner/planInput';
+import { closeOnTime, isTimedRun } from './planner/loopBand';
+import { askedRunMinutes, runMinutes } from './planner/runTime';
+import { routeFigures } from './routeAlternatives';
+
+/** `strip`: time, distance and the main button. `half`: the route and the buttons. `open`: everything. */
+export type TraySize = 'strip' | 'half' | 'open';
+const ORDER: readonly TraySize[] = ['strip', 'half', 'open'];
+/** The size the panel opens with: the route and the buttons, and the map keeps most of the screen. */
+export const TRAY_START: TraySize = 'half';
+/** A finger moves this far on the grip before the panel takes the next size. */
+export const SWIPE_STEP_PX = 22;
+
+/** One size larger or smaller, never past the ends. */
+export function steppedSize(size: TraySize, dir: 'larger' | 'smaller'): TraySize {
+  const at = ORDER.indexOf(size) + (dir === 'larger' ? 1 : -1);
+  return ORDER[Math.max(0, Math.min(ORDER.length - 1, at))];
+}
+
+/** A swipe on the grip: up makes the panel larger, down smaller; a small move is no swipe. */
+export function swipedSize(size: TraySize, dyPx: number): TraySize {
+  if (Math.abs(dyPx) < SWIPE_STEP_PX) return size;
+  return steppedSize(size, dyPx < 0 ? 'larger' : 'smaller');
+}
+
+/** A tap on the grip: always a visible change, larger until the panel is open and then round to the strip, so a tap or a key reaches every size. */
+export function tappedSize(size: TraySize): TraySize {
+  return size === 'open' ? 'strip' : steppedSize(size, 'larger');
+}
+
+export interface TrayFacts {
+  /** The expected minutes of this route for a run; absent for a walk or a fixed distance. */
+  minutes?: number;
+  km: number;
+  /** The climb, when the route has measured heights. `short`: the training asks clearly more than this route gives. */
+  climb?: { m: number; short: boolean };
+  /** The minutes of the training, when this route is that close to them that it simply fits. */
+  fits?: number;
+}
+
+/** The numbers of the chosen route as the panel shows them, rounded like the labels on the map. */
+export function trayFacts(proposal: RouteProposal, target: RouteTarget): TrayFacts {
+  const figures = routeFigures(proposal);
+  const minutes = runMinutes(proposal, target);
+  const asked = isTimedRun(target) ? askedRunMinutes(target) : undefined;
+  const asksClimb = target.ascentM >= MIN_ASCENT_TARGET_M;
+  return {
+    km: figures.km ?? Math.round(proposal.distanceM / 100) / 10,
+    ...(minutes !== undefined ? { minutes: Math.round(minutes) } : {}),
+    ...(figures.ascentM !== undefined ? { climb: { m: figures.ascentM, short: asksClimb && proposal.ascentM < target.ascentM * SHORT_ASCENT } } : {}),
+    ...(asked !== undefined && closeOnTime(proposal, target) ? { fits: asked } : {}),
+  };
+}

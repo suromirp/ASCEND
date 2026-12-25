@@ -1,0 +1,147 @@
+// The places beside the route on the start screen, for every training: where you are, and a few places from
+// Trainingsplekken that give this training something, near and further away. Pure and local: the sum sends nothing.
+// There is no fixed limit on the travel time; the minutes are on the card and the choice is yours.
+
+import type { TrainingSpot } from '../../data/trainingSpots';
+import type { RoutePoint } from '../../models/route';
+import { metersBetween } from './routeGeometry';
+import { NEAR_PLACE_M } from './places';
+import { driveMinutes, filterForTraining, roadKm, spotsForTraining, straightKm, walkMinutes, WALKABLE_ROAD_KM, type HomeLocation } from './trainingSpots';
+
+/** More cards than this beside "where you are" and the row is a list again. */
+export const START_PLACES_MAX = 3;
+// A next card is worth its place when it is clearly further away than the last one, so the row shows near and far.
+// In kilometres of road: minutes would mix up a bike ride and a drive.
+const FURTHER_KM = 10;
+
+/** How you get there, as the place advice counts it: on foot when it is close, else the drive. The maps app knows the bike and the train. */
+export interface StartTravel {
+  mode: 'walk' | 'drive';
+  minutes: number;
+  roadKm: number;
+}
+
+/** One way, estimated from the straight line. */
+function startTravel(from: { lat: number; lon: number }, to: { lat: number; lon: number }): StartTravel {
+  const straight = straightKm(from, to);
+  const km = roadKm(straight);
+  return km <= WALKABLE_ROAD_KM ? { mode: 'walk', minutes: walkMinutes(straight), roadKm: km } : { mode: 'drive', minutes: driveMinutes(straight), roadKm: km };
+}
+
+export interface StartPlaceCard {
+  /** `origin` for where you are, else the id of the spot. */
+  key: string;
+  name: string;
+  origin: boolean;
+  /** The first card is your saved home, not just where you are. */
+  home?: boolean;
+  /** The route on the map starts here. */
+  chosen: boolean;
+  /** What the app advises for this training. */
+  advised: boolean;
+  point: RoutePoint;
+  travel?: StartTravel;
+  /** One climb at this place, in metres, when the list knows it. */
+  climbM?: number;
+  /** "Stuwwal", "Duinen", "Trap". */
+  kind?: string;
+}
+
+const near = (a: RoutePoint, b: RoutePoint): boolean => metersBetween(a, b) <= NEAR_PLACE_M;
+// The nearest of the spots around a point, so two spots close together never light each other's card.
+const nearestTo = (point: RoutePoint | undefined, spots: readonly TrainingSpot[]): TrainingSpot | undefined =>
+  point ? spots.filter((s) => near(point, s)).sort((a, b) => metersBetween(point, a) - metersBetween(point, b))[0] : undefined;
+
+/**
+ * Where the row counts from: Thuis when you saved it, else where the phone says you are, else the town of the weather.
+ * Where you travel from is not where the route starts, so this is never read from the start of the route: that can be
+ * a place you chose or one the app remembered.
+ */
+export function startOrigin(i: { home?: RoutePoint; here?: RoutePoint; town?: RoutePoint; labels: { home: string; here: string } }): StartPlacesInput['origin'] {
+  if (i.home) return { name: i.labels.home, label: i.labels.home, lat: i.home.lat, lon: i.home.lon, home: true };
+  const point = i.here ?? i.town;
+  return point ? { name: i.labels.here, label: i.labels.here, lat: point.lat, lon: point.lon } : undefined;
+}
+
+// Near first, then each next one clearly further or with more climb than all before it; what is left fills the row.
+function spread(sorted: readonly TrainingSpot[], kmOf: (s: TrainingSpot) => number, max: number): TrainingSpot[] {
+  const picked: TrainingSpot[] = [];
+  for (const s of sorted) {
+    if (picked.length >= max) break;
+    const last = picked[picked.length - 1];
+    const further = !last || kmOf(s) >= kmOf(last) + FURTHER_KM;
+    const higher = (s.climbM ?? 0) > Math.max(0, ...picked.map((p) => p.climbM ?? 0));
+    if (further || higher) picked.push(s);
+  }
+  for (const s of sorted) {
+    if (picked.length >= max) break;
+    if (!picked.includes(s)) picked.push(s);
+  }
+  return picked;
+}
+
+export interface StartPlacesInput {
+  spots: readonly TrainingSpot[];
+  /** Where you are or live: the first card, and where the travel time counts from. Without it there is no row. */
+  origin: (HomeLocation & { label: string; home?: boolean }) | undefined;
+  templateId: string;
+  /** Where the route on the map starts now. */
+  start: RoutePoint | undefined;
+  /** What the advice says: stay where you are, or the place it names. Without advice no card has the star. */
+  advised?: 'origin' | RoutePoint;
+}
+
+export function startPlaceCards({ spots, origin, templateId, start, advised }: StartPlacesInput): StartPlaceCard[] {
+  if (!origin) return [];
+  const filter = filterForTraining(templateId);
+  // A place you can walk to in a few minutes is where you are.
+  const fitting = filter ? spotsForTraining([...spots], origin, filter).filter((s) => !near(origin, s)) : [];
+  const travels = new Map(fitting.map((s) => [s.id, startTravel(origin, s)]));
+  const kmOf = (s: TrainingSpot) => travels.get(s.id)?.roadKm ?? 0;
+  const advisedSpot = advised && advised !== 'origin' ? nearestTo(advised, fitting) : undefined;
+  const chosenSpot = nearestTo(start, fitting);
+  // The first card is lit only when the route really starts there: a start tapped on the map is neither.
+  const atOrigin = !chosenSpot && (!start || near(start, origin));
+  // The row stays the same while you look around: near and far first, and what the advice names or what you chose
+  // takes the place of the last card only when it is not in the row yet.
+  const row = spread(fitting, kmOf, START_PLACES_MAX);
+  for (const must of [advisedSpot, chosenSpot]) {
+    if (!must || row.includes(must)) continue;
+    const drop = [...row].reverse().find((s) => s !== advisedSpot && s !== chosenSpot);
+    if (drop) row.splice(row.indexOf(drop), 1, must);
+    else if (row.length < START_PLACES_MAX) row.push(must);
+  }
+  const shown = [...row].sort((a, b) => kmOf(a) - kmOf(b));
+  const cards: StartPlaceCard[] = shown.map((s) => {
+    const travel = travels.get(s.id);
+    return {
+      key: s.id,
+      name: s.name,
+      origin: false,
+      chosen: s === chosenSpot,
+      advised: s === advisedSpot,
+      point: { lat: s.lat, lon: s.lon },
+      ...(travel ? { travel } : {}),
+      ...(s.climbM !== undefined ? { climbM: s.climbM } : {}),
+      ...(s.kind ? { kind: s.kind } : {}),
+    };
+  });
+  return [{ key: 'origin', name: origin.label, origin: true, ...(origin.home ? { home: true } : {}), chosen: atOrigin, advised: advised === 'origin' && atOrigin, point: { lat: origin.lat, lon: origin.lon } }, ...cards];
+}
+
+/**
+ * The way to the place the route starts at, when that is somewhere else. Not when you are already there: `here` is
+ * your position when the phone knows it, and then getting there is done.
+ */
+export function wayThere(cards: readonly StartPlaceCard[], here: RoutePoint | undefined): { mode: StartTravel['mode']; url: string } | undefined {
+  const chosen = cards.find((c) => c.chosen && !c.origin);
+  if (!chosen?.travel || (here && near(here, chosen.point))) return undefined;
+  return { mode: chosen.travel.mode, url: travelUrl(chosen.point, chosen.travel.mode) };
+}
+
+const TRAVEL_MODE: Record<StartTravel['mode'], string> = { walk: 'walking', drive: 'driving' };
+
+/** The way there in the maps app of the phone, which also knows the way by public transport. Only the destination goes along. */
+function travelUrl(to: RoutePoint, mode: StartTravel['mode']): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${to.lat},${to.lon}&travelmode=${TRAVEL_MODE[mode]}`;
+}

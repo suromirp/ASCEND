@@ -112,6 +112,9 @@ export const MAP_TOKENS = {
   lightCard: '--color-light-card',
   routeOther: '--color-route-other',
   routeOtherOnLight: '--color-route-other-on-light',
+  mapGreen: '--color-map-green',
+  mapWater: '--color-map-water',
+  mapBuilt: '--color-map-built',
 } as const;
 export type MapColors = Record<keyof typeof MAP_TOKENS, string>;
 
@@ -295,12 +298,17 @@ export function aerialStyle(c: MapColors, aerial: AerialSource, overlay: Overlay
 export const baseSourcesOf = (stage: MapStage): string[] => (stage === 'vector' ? ['openmaptiles'] : stage === 'raster' ? ['osm-raster'] : stage === 'aerial' ? [AERIAL_SOURCE] : []);
 
 // The OpenFreeMap style in ASCEND colours, per layer by name and type. Paths stay visible
-// because you walk on them.
+// because you walk on them. The ground has its own colours, so you see at a glance where the wood, the water and the
+// houses are: a run through green reads differently from one through streets.
 function darkPaint(id: string, type: string, c: MapColors): Json | undefined {
   if (type === 'background') return { 'background-color': c.bg };
   if (type === 'symbol') return { 'text-color': c.inkDim, 'text-halo-color': c.bg, 'text-opacity': 0.75 };
   if (type === 'raster') return { 'raster-opacity': 0.25 };
-  if (id === 'water' || id === 'waterway') return type === 'fill' ? { 'fill-color': c.surface } : { 'line-color': c.surface };
+  if (id === 'water' || id === 'waterway') return type === 'fill' ? { 'fill-color': c.mapWater } : { 'line-color': c.mapWater };
+  // The source fades wood out when you zoom in; here it stays, because that is when you choose a path.
+  if (id === 'landcover_wood' || id === 'landuse_park') return { 'fill-color': c.mapGreen, 'fill-opacity': 1 };
+  // Not opaque: the style draws built-up ground over the water, and a pond in a town must stay visible.
+  if (id === 'landuse_residential') return { 'fill-color': c.mapBuilt, 'fill-opacity': 0.6 };
   if (/^(landcover|landuse)/.test(id)) return { 'fill-color': c.charcoal };
   if (id === 'building') return { 'fill-color': c.charcoal, 'fill-outline-color': c.surface };
   if (id === 'highway_path') return { 'line-color': c.control };

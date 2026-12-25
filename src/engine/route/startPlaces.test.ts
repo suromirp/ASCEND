@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import type { TrainingSpot } from '../../data/trainingSpots';
+import { START_PLACES_MAX, startOrigin, startPlaceCards, wayThere } from './startPlaces';
+
+// Made-up places on a line east of a made-up home; a degree of longitude is about 68 km here.
+const home = { name: 'Thuis', label: 'Thuis', lat: 52.4, lon: 6.9 };
+const spot = (id: string, km: number, over: Partial<TrainingSpot> = {}): TrainingSpot => ({
+  id, name: id, place: '', province: '', lat: 52.4, lon: 6.9 + km / 68, coordType: 'gebied', kind: 'Stuwwal', example: '', uses: ['heuvelintervallen', 'duurloop'], access: '', sources: [], ...over,
+});
+const cards = (spots: TrainingSpot[], over: Partial<Parameters<typeof startPlaceCards>[0]> = {}) => startPlaceCards({ spots, origin: home, templateId: 'tpl_hill_intervals', start: undefined, ...over });
+
+describe('the places beside the route', () => {
+  it('has no row without a place to count from', () => {
+    expect(startPlaceCards({ spots: [spot('a', 10)], origin: undefined, templateId: 'tpl_hill_intervals', start: undefined })).toEqual([]);
+  });
+
+  it('starts with where you are, chosen while nothing else is', () => {
+    const [first, ...rest] = cards([spot('a', 10)]);
+    expect(first).toMatchObject({ key: 'origin', origin: true, chosen: true, advised: false });
+    expect(rest.map((c) => c.key)).toEqual(['a']);
+  });
+
+  it('puts the star on where you are only when the advice says to stay', () => {
+    expect(cards([spot('a', 10)], { advised: 'origin' })[0].advised).toBe(true);
+    expect(cards([spot('a', 10)], { advised: 'origin' })[1].advised).toBe(false);
+  });
+
+  it('is there for a long run too, with the places that suit it', () => {
+    const long = cards([spot('hill', 10, { uses: ['heuvelintervallen'] }), spot('wood', 12, { uses: ['duurloop'] })], { templateId: 'tpl_long_run' });
+    expect(long.map((c) => c.key)).toEqual(['origin', 'wood']);
+  });
+
+  it('shows near and far, not three places around the corner', () => {
+    const row = cards([spot('a', 8), spot('b', 9), spot('c', 10), spot('d', 30), spot('e', 60)]);
+    expect(row.map((c) => c.key)).toEqual(['origin', 'a', 'd', 'e']);
+    expect(row[3].travel).toMatchObject({ mode: 'drive' });
+    expect(row[3].travel!.minutes).toBeGreaterThan(60);
+  });
+
+  it('keeps a place nearby that climbs more than the ones before it', () => {
+    const row = cards([spot('a', 8, { climbM: 20 }), spot('b', 9, { climbM: 60 }), spot('c', 10, { climbM: 30 }), spot('d', 40, { climbM: 40 })]);
+    expect(row.map((c) => c.key)).toEqual(['origin', 'a', 'b', 'd']);
+  });
+
+  it('never has more cards than fit beside where you are', () => {
+    const many = Array.from({ length: 12 }, (_, i) => spot(`s${i}`, 8 + i * 12));
+    expect(cards(many)).toHaveLength(START_PLACES_MAX + 1);
+  });
+
+  it('always gives the advised place and the chosen place a card', () => {
+    const spots = [spot('a', 8), spot('b', 20), spot('c', 40), spot('d', 60), spot('far', 90)];
+    const row = cards(spots, { advised: { lat: 52.4, lon: 6.9 + 90 / 68 }, start: { lat: 52.4, lon: 6.9 + 20 / 68 } });
+    expect(row.find((c) => c.key === 'far')).toMatchObject({ advised: true, chosen: false });
+    expect(row.find((c) => c.key === 'b')).toMatchObject({ chosen: true });
+    expect(row[0]).toMatchObject({ origin: true, chosen: false, advised: false });
+    expect(row).toHaveLength(START_PLACES_MAX + 1);
+  });
+
+  it('keeps the same row when you choose one of its cards', () => {
+    const spots = [spot('a', 8), spot('b', 9), spot('c', 10), spot('d', 30), spot('e', 60)];
+    const before = cards(spots).map((c) => c.key);
+    const after = cards(spots, { start: { lat: 52.4, lon: 6.9 + 30 / 68 } });
+    expect(after.map((c) => c.key)).toEqual(before);
+    expect(after.find((c) => c.chosen)?.key).toBe('d');
+  });
+
+  it('leaves out a place that is where you are', () => {
+    expect(cards([spot('door', 0.1), spot('a', 10)]).map((c) => c.key)).toEqual(['origin', 'a']);
+  });
+
+  it('says how you get there by the distance', () => {
+    const row = cards([spot('walk', 1.5), spot('near', 15), spot('far', 50)]);
+    expect(row.slice(1).map((c) => c.travel?.mode)).toEqual(['walk', 'drive', 'drive']);
+    expect(row.slice(1).map((c) => c.travel?.minutes)).toEqual([24, 18, 60]);
+  });
+});
+
+describe('where the row counts from', () => {
+  const labels = { home: 'Vanaf huis', here: 'Vanaf hier' };
+  it('is Thuis when you saved it, else where the search began, else the town', () => {
+    expect(startOrigin({ home: { lat: 1, lon: 2 }, here: { lat: 3, lon: 4 }, labels })).toMatchObject({ label: 'Vanaf huis', lat: 1, home: true });
+    expect(startOrigin({ here: { lat: 3, lon: 4 }, town: { lat: 5, lon: 6 }, labels })).toMatchObject({ label: 'Vanaf hier', lat: 3 });
+    expect(startOrigin({ here: { lat: 3, lon: 4 }, labels })?.home).toBeUndefined();
+    expect(startOrigin({ town: { lat: 5, lon: 6 }, labels })).toMatchObject({ label: 'Vanaf hier', lat: 5 });
+    expect(startOrigin({ labels })).toBeUndefined();
+  });
+});
+
+describe('a start that is neither where you are nor a place', () => {
+  it('lights no card, and the first card can be tapped to go back', () => {
+    const row = cards([spot('a', 10)], { start: { lat: 52.45, lon: 6.9 }, advised: 'origin' });
+    expect(row.some((c) => c.chosen)).toBe(false);
+    expect(row[0].advised).toBe(false);
+  });
+
+  it('lights the nearest of two places close together', () => {
+    const row = cards([spot('a', 10), spot('b', 10.2)], { start: { lat: 52.4, lon: 6.9 + 10.2 / 68 } });
+    expect(row.find((c) => c.chosen)?.key).toBe('b');
+  });
+});
+
+describe('the way there', () => {
+  const at = { lat: 52.4, lon: 6.9 + 30 / 68 };
+  const row = () => cards([spot('a', 8), spot('d', 30)], { start: at });
+
+  it('hands only the destination and the way of travel to the maps app', () => {
+    expect(wayThere(row(), undefined)).toEqual({ mode: 'drive', url: `https://www.google.com/maps/dir/?api=1&destination=${at.lat},${at.lon}&travelmode=driving` });
+    const close = cards([spot('w', 1.5)], { start: { lat: 52.4, lon: 6.9 + 1.5 / 68 } });
+    expect(wayThere(close, undefined)?.url).toContain('travelmode=walking');
+  });
+
+  it('is gone when you are already there, and when the route starts where you are', () => {
+    expect(wayThere(row(), at)).toBeUndefined();
+    expect(wayThere(row(), { lat: 52.4, lon: 6.9 })).toBeDefined();
+    expect(wayThere(cards([spot('a', 8)]), undefined)).toBeUndefined();
+  });
+});

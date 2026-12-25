@@ -51,6 +51,11 @@
      look like a road (roads are navy). Not action or status. Dark variant on the light map. */
   --color-route-other: #8c9dc4;
   --color-route-other-on-light: #61729a;
+  /* The ground of the dark route map: wood and park, water, and where houses stand. Muted, so the mint route stays
+     the one accent on the map. */
+  --color-map-green: #1f4f3e;
+  --color-map-water: #1d4d86;
+  --color-map-built: #202f57;
 
   /* The map of a guided run (engine/route/turns/guideMap.ts): a full navigation map, light by day and dark after sunset.
      Only there; the rest of the app stays dark. */
