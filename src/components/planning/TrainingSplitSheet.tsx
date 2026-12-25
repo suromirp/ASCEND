@@ -26,7 +26,7 @@ export function TrainingSplitSheet({ onClose }: { onClose: () => void }) {
           <Card className="rounded-b-none border-b-0 pb-8">
             <div className="-mt-2"><SheetHeader eyebrow="Trainingsverdeling" title={`Je week richting ${goal}`} onClose={requestClose} /></div>
             <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>
-              Hardlopen blijft in het schema. Het is een goede aerobe aanvulling en gaat niet ten koste van kracht.
+              Hardlopen blijft in het schema. Het houdt je conditie op peil, en je kunt er gewoon sterker naast worden.
               Hoe dichter {goal} komt, hoe meer bergwandelen.
             </p>
             <ul className="mt-3 flex flex-col gap-1.5 text-sm" style={{ color: 'var(--color-ink)' }}>

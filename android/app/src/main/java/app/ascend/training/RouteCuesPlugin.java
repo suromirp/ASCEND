@@ -1,17 +1,22 @@
 package app.ascend.training;
 
 import android.Manifest;
+import android.content.ClipData;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.location.LocationManager;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Base64;
 
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -24,6 +29,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -35,6 +41,7 @@ import java.util.Map;
 @CapacitorPlugin(name = "RouteCues")
 public class RouteCuesPlugin extends Plugin {
     private static final int MAX_POINTS = 50_000;
+    private static final long VOICE_WAIT_MS = 3000;
     private final Handler main = new Handler(Looper.getMainLooper());
     private CuePlayer preview;
     private boolean visible = true;
@@ -46,6 +53,8 @@ public class RouteCuesPlugin extends Plugin {
     @Override
     public void load() {
         RouteCueService.listen(listener);
+        // Two weeks is two weeks, also when nobody opens the list.
+        new Thread(() -> RunLog.kept(logFolder(), System.currentTimeMillis())).start();
     }
 
     // The end may have come in between, also when the page itself never went away.
@@ -68,6 +77,9 @@ public class RouteCuesPlugin extends Plugin {
         out.put("gps", places != null && places.isProviderEnabled(LocationManager.GPS_PROVIDER));
         out.put("notifications", NotificationManagerCompat.from(context).areNotificationsEnabled());
         out.put("earbuds", earbuds());
+        // What an app from before these parts leaves out.
+        out.put("testMode", true);
+        out.put("spokenMetres", true);
         call.resolve(out);
     }
 
@@ -123,16 +135,80 @@ public class RouteCuesPlugin extends Plugin {
         String key = call.getString("key", "left");
         boolean vibrate = Boolean.TRUE.equals(call.getBoolean("vibrate", false));
         String language = call.getString("language", "nl-NL");
+        int metres = call.getInt("metres", 0);
         main.post(() -> {
             if (preview != null) preview.release();
             CuePlayer player = new CuePlayer(getContext(), main, sounds, vibrate, language);
             preview = player;
             CuePlayer.Sound sound = sounds.get(key);
-            // The voice needs a moment to wake up.
-            main.postDelayed(() -> player.play(key), sound != null && sound.say != null ? 700 : 0);
-            player.releaseAfter(8000);
-            call.resolve();
+            boolean speaks = sound != null && sound.say != null;
+            hear(player, key, metres, speaks ? SystemClock.elapsedRealtime() + VOICE_WAIT_MS : 0, call);
         });
+    }
+
+    // The voice needs a moment to wake up, and a phone without one for this language plays the tone.
+    private void hear(CuePlayer player, String key, int metres, long untilMs, PluginCall call) {
+        if (player == preview && !player.voiceKnown() && SystemClock.elapsedRealtime() < untilMs) {
+            main.postDelayed(() -> hear(player, key, metres, untilMs, call), 100);
+            return;
+        }
+        player.play(key, metres);
+        player.releaseAfter(8000);
+        JSObject out = new JSObject();
+        if (untilMs > 0 && player == preview) out.put("voice", player.voiceReady());
+        call.resolve(out);
+    }
+
+    /** The logs of the test mode, newest first; `open` is the one that is still being written. */
+    @PluginMethod
+    public void logs(PluginCall call) {
+        JSArray logs = new JSArray();
+        for (File file : RunLog.kept(logFolder(), System.currentTimeMillis())) {
+            JSObject one = new JSObject();
+            long started = RunLog.startedMs(file.getName());
+            one.put("name", file.getName());
+            one.put("startedMs", started);
+            one.put("seconds", Math.max(0, (file.lastModified() - started) / 1000));
+            one.put("open", file.getName().equals(RouteCueService.openLog()));
+            logs.put(one);
+        }
+        JSObject out = new JSObject();
+        out.put("logs", logs);
+        call.resolve(out);
+    }
+
+    /** Opens the share sheet of the phone. The app itself sends nothing. */
+    @PluginMethod
+    public void shareLog(PluginCall call) {
+        File file = log(call);
+        if (file == null) {
+            call.reject("no log", "log");
+            return;
+        }
+        try {
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
+            Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            send.setClipData(ClipData.newRawUri(file.getName(), uri));
+            getActivity().startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+            call.resolve();
+        } catch (RuntimeException e) {
+            call.reject("not shared", "share");
+        }
+    }
+
+    @PluginMethod
+    public void deleteLog(PluginCall call) {
+        File file = log(call);
+        // Already gone is good too, but the log of a run that still goes on stays.
+        if (file == null ? RouteCueService.openLog() == null : file.delete()) call.resolve();
+        else call.reject("not deleted", "log");
+    }
+
+    private File logFolder() { return new File(getContext().getFilesDir(), RunLog.FOLDER); }
+
+    private File log(PluginCall call) {
+        String name = call.getString("name");
+        return name != null && name.equals(RouteCueService.openLog()) ? null : RunLog.named(logFolder(), name);
     }
 
     @Override
@@ -185,7 +261,14 @@ public class RouteCuesPlugin extends Plugin {
         JSObject texts = call.getObject("texts");
         if (texts == null) throw new IllegalArgumentException("texts");
         RouteCueService.Guide guide = new RouteCueService.Guide();
-        guide.follower = new RouteFollower(lat, lon, cues, call.getDouble("leadSec", 8.0));
+        guide.lat = lat;
+        guide.lon = lon;
+        guide.cues = cues;
+        guide.leadSec = call.getDouble("leadSec", 8.0);
+        guide.follower = new RouteFollower(lat, lon, cues, guide.leadSec);
+        JSObject log = call.getObject("log");
+        guide.log = log == null ? null : log.toString();
+        guide.logging = texts.optString("testMode", "");
         guide.sounds = sounds(call.getObject("sounds", new JSObject()));
         guide.vibrate = Boolean.TRUE.equals(call.getBoolean("vibrate", false));
         guide.language = call.getString("language", "nl-NL");
@@ -209,7 +292,7 @@ public class RouteCuesPlugin extends Plugin {
             JSONObject sound = given.getJSONObject(key);
             WavSound wav = sound.has("wav") ? WavSound.parse(Base64.decode(sound.getString("wav"), Base64.DEFAULT)) : null;
             if (sound.has("wav") && wav == null) throw new IllegalArgumentException("wav");
-            out.put(key, new CuePlayer.Sound(wav, sound.has("say") ? sound.getString("say") : null, (float) sound.optDouble("pan", 0)));
+            out.put(key, new CuePlayer.Sound(wav, sound.has("say") ? sound.getString("say") : null, sound.has("sayAt") ? sound.getString("sayAt") : null, (float) sound.optDouble("pan", 0)));
         }
         return out;
     }
@@ -220,6 +303,7 @@ public class RouteCuesPlugin extends Plugin {
         if (state == null) return out;
         out.put("found", state.found);
         out.put("alongM", state.alongM);
+        if (state.log != null) out.put("log", state.log);
         if (state.nextKey != null) {
             out.put("nextKey", state.nextKey);
             out.put("nextM", state.nextM);

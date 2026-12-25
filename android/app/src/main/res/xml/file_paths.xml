@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the app's cache folder; needed for a photo or file the webview passes on through the file chooser. -->
+<!-- The app's cache folder, for a photo or file the webview passes on through the file chooser, and the logs of the test
+     mode, which you share yourself (RouteCuesPlugin.java#shareLog). -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="my_cache_images" path="." />
+    <files-path name="run_log" path="run-log/" />
 </paths>
