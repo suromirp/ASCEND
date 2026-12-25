@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import type { LeavePeriod } from '../../models/leave';
+import { buildTemplates } from '../../data/defaultProgram';
 import { addDays } from '../../utils/dates';
 import { makeForecast } from '../../test/fixtures/weatherFixture';
 import { climbHikes } from '../../test/fixtures/climbLogs';
@@ -242,19 +243,22 @@ describe('the parts the card draws', () => {
     expect(view.lines.some((l) => l.startsWith('Rustige duurloop: dun shirt met lange mouwen en lange tight.'))).toBe(true);
   });
   it('the sentence behind the tap of the second run says how long to wait', () => {
-    expect(two().parts![1].lines[0]).toBe('Begin hier liefst 5 uur na Heuvelintervallen aan.');
+    expect(two().parts![1].lines[0]).toBe('Begin hier liefst 5 uur na Heuvelintervallen aan en houd het kort.');
   });
-  it('no sentence behind a tap says "morgen": there it would be the day after', () => {
-    const strength = [...byId.values()].filter((t) => t.type === 'strength').map((t) => t.id);
-    const runs = [...byId.values()].filter((t) => t.type === 'cardio').map((t) => t.id);
-    let seen = 0;
-    for (const a of [HILLS.id, ...runs]) for (const b of [...strength, ...runs]) {
-      const view = two({ planned: [plan('a', a, TOMORROW, 0), plan('b', b, TOMORROW, 1)] });
-      if (!view) continue;
-      seen++;
-      expect(view.parts!.flatMap((p) => p.lines).filter((l) => /morgen/i.test(l))).toEqual([]);
+  it('no sentence behind a tap says "morgen" or tells you to move the race', () => {
+    const all = buildTemplates();
+    const templateById = new Map(all.map((t) => [t.id, t]));
+    const dayAfter = addDays(TOMORROW, 1);
+    let advised = 0;
+    for (const hardAfter of [false, true]) for (const a of all) for (const b of all) {
+      const planned = [plan('a', a.id, TOMORROW, 0), plan('b', b.id, TOMORROW, 1), ...(hardAfter ? [plan('c', HILLS.id, dayAfter)] : [])];
+      const parts = two({ planned, templateById, forecast: undefined })?.parts;
+      if (parts?.length !== 2) continue;
+      const said = parts.flatMap((p) => p.lines);
+      if (said.some((l) => /^(Begin hier|Doe deze training na|Dit is te veel)/.test(l))) advised++;
+      expect(said.filter((l) => /morgen|vandaag|verplaats deze/i.test(l))).toEqual([]);
     }
-    expect(seen).toBeGreaterThan(5);
+    expect(advised).toBeGreaterThan(100);
   });
   it('a run before seven in the morning has a sky too', () => {
     const logs = ['2026-11-03', '2026-11-05', '2026-11-10'].map((d, i) => ({ id: `l${i}`, templateId: 'tpl_easy_run', type: 'cardio', variant: 'full', durationMinutes: 40, completedDate: d, completedAt: at(d, 6, 40).toISOString() }) as SessionLog);
@@ -285,6 +289,9 @@ describe('the parts the card draws', () => {
     expect(view.parts![1]).toMatchObject({ wear: [], later: false });
     expect(view.parts![1].start).toBeUndefined();
     expect(view.parts![1].lamp).toBeUndefined();
+    const long = two({ planned: [plan('p1', 'tpl_long_run')], trainingPlaces: { p1: 'long_run_treadmill' } });
+    expect(long.parts![0].drink).toEqual({});
+    expect(long.lines).toEqual(['Drinken mee voor 100 min.']);
   });
   it('the climb of a saved route stands on the card and in its sentence', () => {
     const points = [{ lat: 0, lon: 0 }, { lat: 0.01, lon: 0.01 }];

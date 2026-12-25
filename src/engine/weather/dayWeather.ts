@@ -43,7 +43,7 @@ interface DayWeatherApi {
   RULES: { DAY_FROM_HOUR: number; DAY_TO_HOUR: number; WET_MM: number; WET_SHARE_SKY: number; FROST_C: number; CLOTHING: Record<string, number>; NOTICE_MAX_AGE_HOURS: number; WEATHER_PARTS: string[] };
   usesWeather(overviews: unknown): boolean;
   localDate(now: Date): string;
-  summarizeDay(hours: readonly DayHour[], date: string, now?: Date, span?: { from: number; to: number }): DayWeatherSummary | undefined;
+  summarizeDay(hours: readonly DayHour[], date: string, now?: Date, hoursSpan?: { from: number; to: number }): DayWeatherSummary | undefined;
   skyWord(sky: DaySky, words?: DayWords): string;
   spanText(span: DaySpan, s: DayWeatherSummary, words?: DayWords): string;
   tempText(s: DayWeatherSummary, words?: DayWords): string;

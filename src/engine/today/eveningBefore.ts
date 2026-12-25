@@ -236,7 +236,7 @@ export function tomorrowPrep(input: EveningInput): EveningTrainingView | undefin
     if (!part.later) latest = part.start;
   }
   // How long after the first one; the first training keeps its own story.
-  if (several && day.order) preps[1].part.lines.unshift(orderSentence(day.order, open[0].template.name));
+  if (several && day.order) preps[1].part.lines.unshift(orderSentence(day.order, open[0].template, open[1].template));
 
   const clothed = preps.filter((p): p is Prep & { clothingLine: string } => !!p.clothingLine);
   const lines = dedupe([
@@ -267,11 +267,12 @@ interface Prep {
 }
 
 // The advice of the day plan is written for the day itself, where "morgen" is the day after, so the evening before says
-// it in its own words.
-function orderSentence({ gapHours, avoid }: DayOrderAdvice, first: string): string {
-  const gap = gapHours === undefined ? undefined : eveningText.gap(first, gapHours);
+// it in its own words. Which of the two should move is left open: the second one can be the race.
+function orderSentence({ gapHours, avoid }: DayOrderAdvice, first: SessionTemplate, second: SessionTemplate): string {
+  const twoRuns = templateSport(first) === 'running' && templateSport(second) === 'running';
+  const gap = gapHours === undefined ? undefined : eveningText.gap(first.name, gapHours, twoRuns);
   if (avoid) return gap ? `${eveningText.tooMuch} ${eveningText.otherwise} ${lowerFirst(gap)}` : eveningText.tooMuch;
-  return gap ?? eveningText.after(first);
+  return gap ?? eveningText.after(first.name);
 }
 
 function trainingPrep(input: EveningInput, session: PlannedSession, template: SessionTemplate, date: string): Prep {
@@ -333,7 +334,8 @@ function trainingPrep(input: EveningInput, session: PlannedSession, template: Se
   if (watch) part.watch = watchKind;
   if (watch && watchKind !== 'sent') prep.rest.push(watch);
 
-  const drinkInput = { template, minutes, forecast, logs: input.logs, date, now: input.now, sweatEntries: input.sweatEntries };
+  // Indoors the weather outside says nothing about how much you sweat, as in the Briefing.
+  const drinkInput = { template, minutes, forecast: outside ? forecast : undefined, logs: input.logs, date, now: input.now, sweatEntries: input.sweatEntries };
   const drink = drinkLine(drinkInput);
   if (drink) {
     part.drink = drinkAmount(drinkInput);

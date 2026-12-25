@@ -372,6 +372,8 @@ describe('the clothes as pictures', () => {
     const loose: string[] = [];
     for (const kind of kinds) for (let feelsC = -14; feelsC <= 30; feelsC += 2) for (const wet of [false, true]) for (const windKmh of [5, 45]) {
       const a = clothingAdvice({ kind, feelsC, minutes: 60, precipMm: wet ? 2 : 0, windKmh, gustKmh: windKmh, dark: false });
+      // On a pleasant day the sentence names no trousers.
+      if (a.lines[0] === weatherText.clothes.pleasant || a.lines[0] === weatherText.clothes.pleasantWalk) continue;
       const said = a.lines.join(' ').toLowerCase();
       const words = weatherText.clothes;
       const outer = { windJacket: words.windJacketOn, warmUpJacket: 'jack aan', rainCap: words.rainCapOnly };
@@ -384,7 +386,6 @@ describe('the clothes as pictures', () => {
         if (!said.includes(word.toLowerCase())) loose.push(`${kind} ${feelsC} ${wet} ${windKmh}: ${item}`);
       }
     }
-    // On a pleasant day the sentence only says that anything goes.
-    expect(loose.filter((l) => !/shorts|shortSleeves|airyShirt|thinLongSleeves|longTights|longTrousers/.test(l))).toEqual([]);
+    expect(loose).toEqual([]);
   });
 });
