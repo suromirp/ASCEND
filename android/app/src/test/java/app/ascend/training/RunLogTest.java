@@ -124,6 +124,7 @@ public class RunLogTest {
         assertEquals(0, SpokenMetres.of(-10, 2.8, 5, 1));
         assertEquals(0, SpokenMetres.of(Double.NaN, 2.8, 5, 1));
         assertEquals(0, SpokenMetres.of(22.4, 2.8, 5, 3.5));
+        assertEquals(0, SpokenMetres.of(22.4, 2.8, 5, Double.POSITIVE_INFINITY));
         assertEquals("Links", new CuePlayer.Sound(null, "Links", "Over {m} meter links", -1).words(0));
         assertEquals("Over 20 meter links", new CuePlayer.Sound(null, "Links", "Over {m} meter links", -1).words(20));
         assertEquals("Links", new CuePlayer.Sound(null, "Links", null, -1).words(20));

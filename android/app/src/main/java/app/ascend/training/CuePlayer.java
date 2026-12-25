@@ -68,7 +68,8 @@ final class CuePlayer {
     private String playing = "";
     private String saying;
     private long askedMs;
-    private double waitSec = 1;
+    // Unknown until it spoke once, and the first sentence is the slowest: so the first cue says no metres.
+    private double waitSec = Double.POSITIVE_INFINITY;
     private AudioTrack track;
     private Sound speaking;
     private int turn;

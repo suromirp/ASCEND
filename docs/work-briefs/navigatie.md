@@ -27,7 +27,8 @@ Following a chosen loop on Android: short cues at a turn, and a full map of its 
 - Guide along another round than the chosen loop: a wrong turn is worse than none. The answer of the route planner may cut a
   corner or take the other side of a canal (`sameLine`); you follow and see that answer, never the old line.
 - Raise the native level for this: it would stop web updates in the apps that are installed now.
-- Say a number of metres that is not sure: then only the turn (`SpokenMetres`).
+- Say a number of metres that is not sure: then only the turn (`SpokenMetres`). The first cue of a run never has one,
+  because the voice has not shown yet how fast it starts.
 - Let the log stop or delay the cues: when it fails the run goes on and the screen says so.
 - Speak for straight on or for a bend without a choice.
 - Leave the run on the back button without asking.
