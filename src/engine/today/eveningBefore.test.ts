@@ -244,6 +244,9 @@ describe('the parts the card draws', () => {
   });
   it('the sentence behind the tap of the second run says how long to wait', () => {
     expect(two().parts![1].lines[0]).toBe('Begin hier liefst 5 uur na Heuvelintervallen aan en houd het kort.');
+    const templateById = new Map(buildTemplates().map((t) => [t.id, t]));
+    const long = two({ planned: [plan('a', 'tpl_easy_run', TOMORROW, 0), plan('b', 'tpl_long_run', TOMORROW, 1)], templateById });
+    expect(long.parts![1].lines[0]).toMatch(/^Begin hier liefst 5 uur na .* aan\.$/);
   });
   it('no sentence behind a tap says "morgen" or tells you to move the race', () => {
     const all = buildTemplates();

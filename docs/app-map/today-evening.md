@@ -18,7 +18,7 @@ Morgen: Lange duurloop, 50 min
 
 --- card 3 ---
 De avond ervoor
-[button: Lange duurloop11:00 · 50 min6 km]
+[button: Lange duurloop11:00 · 50 min6 km300 m]
 Je dag
 
 --- card 4 ---

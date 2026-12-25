@@ -20,7 +20,7 @@ import { kgLabel } from '../../utils/kg';
 import { formatNumberNL } from '../../utils/number';
 import { plannedRowMinutes } from '../week/weekRow';
 import { weekPlan } from '../week/dayPlan';
-import type { DayOrderAdvice } from '../week/dayOrder';
+import { roleOf, type DayOrderAdvice } from '../week/dayOrder';
 import { leaveDays } from '../week/leave';
 import { activeIllness, isIllnessDay } from '../body/illness';
 import { clockNL, isWeatherSensitive, rainPhrase, reasonWords, temperatureFacts, usualStartHour, weatherForTraining, weatherLine, windPhrase, type SessionWeather } from '../weather/weather';
@@ -269,8 +269,8 @@ interface Prep {
 // The advice of the day plan is written for the day itself, where "morgen" is the day after, so the evening before says
 // it in its own words. Which of the two should move is left open: the second one can be the race.
 function orderSentence({ gapHours, avoid }: DayOrderAdvice, first: SessionTemplate, second: SessionTemplate): string {
-  const twoRuns = templateSport(first) === 'running' && templateSport(second) === 'running';
-  const gap = gapHours === undefined ? undefined : eveningText.gap(first.name, gapHours, twoRuns);
+  const short = templateSport(first) === 'running' && templateSport(second) === 'running' && roleOf(second) !== 'langeLoop';
+  const gap = gapHours === undefined ? undefined : eveningText.gap(first.name, gapHours, short);
   if (avoid) return gap ? `${eveningText.tooMuch} ${eveningText.otherwise} ${lowerFirst(gap)}` : eveningText.tooMuch;
   return gap ?? eveningText.after(first.name);
 }
