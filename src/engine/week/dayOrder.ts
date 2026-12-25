@@ -99,7 +99,7 @@ function rule(p: Pair, tomorrowHard: boolean): DayOrderAdvice | undefined {
   }
   if ((isHardRun(ra) && rb === 'benen') || (isHardRun(rb) && ra === 'benen')) {
     const x = pick(isHardRun);
-    return { order: [x.s.id, x.o.id], gapHours: 6, minGapHours: 3, headline: `Eerst ${x.t.name}, dan ${x.ot.name}`, reason: 'Liefst 6 uur later. De loop telt voor je doel en lijdt onder zware benen; de kracht verliest er op termijn niets door. Houd morgen rustig.', why: 'Loop eerst en 6 uur later kracht: de loopeconomie was de dag erna normaal, andersom niet. 6 uur gaf dezelfde krachtwinst als 24 uur.', evidence: 'matig', sources: [SRC.doma2013, SRC.robineau, SRC.schumann] };
+    return { order: [x.s.id, x.o.id], gapHours: 6, minGapHours: 3, headline: `Eerst ${x.t.name}, dan ${x.ot.name}`, reason: 'Liefst 6 uur later. De loop telt voor je doel en lijdt onder zware benen; je kracht houd je er gewoon bij. Houd morgen rustig.', why: 'Loop eerst en 6 uur later kracht: de loopeconomie was de dag erna normaal, andersom niet. 6 uur gaf dezelfde krachtwinst als 24 uur.', evidence: 'matig', sources: [SRC.doma2013, SRC.robineau, SRC.schumann] };
   }
   if ((isHardRun(ra) && rb === 'bovenlichaam') || (isHardRun(rb) && ra === 'bovenlichaam')) {
     const x = pick(isHardRun);
