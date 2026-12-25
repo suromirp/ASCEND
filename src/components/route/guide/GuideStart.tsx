@@ -74,7 +74,7 @@ export function GuideStart({ points, along, terrain, turns, stage, busy, problem
       )}
       {!(canTest && test) && <p className="text-[13px] leading-snug" style={dim}>{guideText.privacy}</p>}
       {/* Start stays in sight, however long the rest is on a short phone. */}
-      <div className="sticky bottom-0 -mx-5 flex flex-col gap-3 px-5 pt-3" style={{ background: 'var(--color-bg)', marginBottom: 'calc(-1 * max(var(--edge-bottom), 16px))', paddingBottom: 'max(var(--edge-bottom), 16px)' }}>
+      <div className="sticky -mx-5 flex flex-col gap-3 px-5 pt-3" style={{ background: 'var(--color-bg)', bottom: 'calc(-1 * max(var(--edge-bottom), 16px))', marginBottom: 'calc(-1 * max(var(--edge-bottom), 16px))', paddingBottom: 'max(var(--edge-bottom), 16px)' }}>
         {line && <p role="status" className="text-sm leading-snug" style={{ color: problem || stage === 'ready' ? 'var(--color-warning)' : 'var(--color-ink-dim)' }}>{line}</p>}
         <PrimaryButton onClick={stage === 'unread' ? onRetry : onStart} disabled={stage === 'reading' || stage === 'starting'}>{stage === 'unread' ? guideText.again : guideText.start}</PrimaryButton>
       </div>
