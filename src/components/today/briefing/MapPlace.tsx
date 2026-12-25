@@ -156,8 +156,9 @@ function LoopPlace({ model, onBigger, date, covered }: { model: RouteSearchModel
   const amber = proposal ? splitLoopNotes(proposal, target, notes, { covered }).amber : [];
   return (
     <div className="flex flex-col gap-2">
-      {fellBack && <p className="text-sm leading-snug" style={dim}>{fellBack}</p>}
-      {amber.map((note) => <p key={note} className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{note}</p>)}
+      {/* One sign: what the route misses, else that this is another kind of route. The screen behind the map has the
+          way out, another place or another way. */}
+      {amber[0] ? <p className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{amber[0]}</p> : fellBack ? <p className="text-sm leading-snug" style={dim}>{fellBack}</p> : null}
       {model.mapStartPoint && (
         // The still map: the chosen loop and the others, a tap on one of those chooses it. The map layers and the sources are behind the tap.
         <RouteMap

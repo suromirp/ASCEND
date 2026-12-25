@@ -13,11 +13,9 @@ import { briefing, footerNow, placeTransition } from '../../../engine/today/brie
 import { BRIEFING_TEXT } from '../../../engine/today/briefing/briefingText';
 import type { BriefingRow } from '../../../engine/today/briefing/briefingModel';
 import { isSportEnabled } from '../../../engine/history/sports';
-import { fuelCardLines, fuelForTraining, fuelOn } from '../../../engine/running/fuelOnTheGo';
-import { drinkLine } from '../../../engine/today/eveningBefore';
 import { resolveEffectiveFullDuration } from '../../../engine/planning/substitutions';
 import { buildWorkoutPlan } from '../../../engine/forge/session/workoutPlan';
-import { treadmillCard, treadmillHint } from '../../../engine/history/treadmillCard';
+import { treadmillCard } from '../../../engine/history/treadmillCard';
 import { TreadmillCardView } from '../../history/TreadmillCardView';
 import { isFlatWay, modalitySport } from '../../../data/modalities';
 import { footerRoom } from '../../../engine/route/routeSheet';
@@ -50,7 +48,6 @@ import { useShortTestManual } from '../../running/useShortTestManual';
 import { shortTestRunMinutes } from '../../../engine/running/shortTest';
 import { testReadyLine } from '../../../engine/running/testReadiness';
 import { TEST_TEMPLATE_ID } from '../../../engine/running/raceBlock';
-import type { WeatherForecast } from '../../../models/weather';
 import { briefingWeather, placeWeatherTarget, savedRouteWeatherPlace } from '../../../engine/weather/placeWeather';
 import { weatherPageLink } from '../../../engine/weather/weatherPageLink';
 import type { BriefingOrigin } from '../../../engine/today/briefingReturn';
@@ -80,6 +77,11 @@ import {
   usableAdvice,
 } from '../../../engine/route/placeAdviceUi';
 import { defaultPlace, placeIsOutdoor } from '../../../engine/route/trainingPlace';
+import { startWays } from '../../../engine/route/startWays';
+import { routeCues } from '../../../integrations/routeCues';
+import { openGuidedRun } from '../../../state/guidedRun';
+import { guideText } from '../../../text/guide';
+import { routeStartText } from '../../../text/routeStart';
 import type { SettingsPageId } from '../../../data/settingsLayout';
 import { jumpRoute } from '../../settings/jump';
 import { ZonesSheet } from '../yourDay/ZonesSheet';
@@ -87,7 +89,6 @@ import { ZONE_GUIDE_TEXT } from '../../../engine/body/zoneGuide';
 import { useRouteSearch } from '../../route/search/useRouteSearch';
 import type { RouteSearchModel } from '../../route/search/routeSearchModel';
 import { IntervalProfile, KeyNumbers, StepList } from '../../history/duration/DurationParts';
-import { StretchItems } from '../../forge/session/StretchList';
 import { ChevronGlyph, CheckGlyph } from '../yourDay/glyphs';
 import { StopSignals } from '../SessionHeader';
 import { ZONE_SENTENCE } from '../yourDay/zone';
@@ -104,6 +105,7 @@ import { removeSessionRoute, saveSessionRoute } from '../../../storage/route/ses
 import { useSendRoute } from './useSendRoute';
 import { useHeight } from './useHeight';
 import { MapPlace } from './MapPlace';
+import { FuelDetail, StretchDetail } from './BriefingDetails';
 
 // Keeping the route at the place may take this long at most; after that it stays only with the training.
 const PLACE_KEEP_LIMIT_MS = 3000;
@@ -303,8 +305,19 @@ export function TrainingBriefing({
   // Only with more than one way, or a loop with things to adjust.
   const canAnother = !resultMode && (places.length > 1 || (!!routeMap && !showSaved && !!picked && searchOn && showLoop));
   const canKeep = !showSaved && !!session && !!routeMap && !!picked && searchOn && showLoop;
+  // In the Android app running the route is the main button and the watch the icon beside it; elsewhere sharing is.
+  const cues = routeCues();
+  const canRun = !!sendable && cues !== null && cues !== 'missing' && sendable.proposal.points.length >= 2;
+  const shareLabel = model.sender ? watchText.route.label : 'GPX downloaden';
   const footer = footerKind === 'route' && sendable
-    ? <PrimaryButton disabled={send.busy} onClick={() => void send.go(sendable.style, sendable.proposal, false)}>{model.sender ? watchText.route.label : 'GPX downloaden'}</PrimaryButton>
+    ? canRun
+      ? (
+        <div className="flex items-stretch gap-2">
+          <PrimaryButton onClick={() => openGuidedRun(sendable.proposal.points)}>{guideText.open}</PrimaryButton>
+          <button type="button" aria-label={shareLabel} title={shareLabel} disabled={send.busy} onClick={() => void send.go(sendable.style, sendable.proposal, false)} className="flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border disabled:opacity-40" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}><Icon name="horloge" size={20} /></button>
+        </div>
+      )
+      : <PrimaryButton disabled={send.busy} onClick={() => void send.go(sendable.style, sendable.proposal, false)}>{shareLabel}</PrimaryButton>
     : footerKind === 'manual' && manual
       ? <PrimaryButton onClick={manual}><span className="inline-flex items-center justify-center gap-2"><CheckGlyph size={18} />{BRIEFING_TEXT.doneButton}</span></PrimaryButton>
       : null;
@@ -312,7 +325,10 @@ export function TrainingBriefing({
   // The steps as the chosen way names them; the watch sheet keeps the plan itself.
   const plan = heart.plan ?? workout;
   const treadmill = resultMode ? undefined : treadmillCard(workout, view.place, template.name);
-  const bandHint = resultMode ? undefined : treadmillHint(workout, view.place, canAnother, changing);
+  // The other ways to do this training, for the row in the start screen. Choosing one outdoors also starts the search.
+  const ways = { ...startWays({ places, chosen: view.place, advised: advisedKey }), onPick: (key: string) => { choosePlace(key); if (placeIsOutdoor(template.id, key)) { setDeclined(false); setTapped(true); } } };
+  // Without a map to tap, one line opens the screen where you choose.
+  const whereLink = canAnother && !(view.map.kind === 'route' && !!picked && searchOn && showLoop && model.stage === 'plans');
 
   return (
     <Portal>
@@ -400,17 +416,11 @@ export function TrainingBriefing({
               {view.map.kind !== 'route' && adviceLine && proposalBlock}
               {/* One tap chooses it for this training, without a search. */}
               {!resultMode && adviceRoute && !showSaved && <SavedRouteChoice route={adviceRoute} disabled={saveState === 'busy'} onChoose={() => void chooseAdviceRoute()} />}
-              {bandHint && (
-                <TextButton tone="dim" icon="verder" data-sheet-from="" onClick={() => openOver('another')}>{bandHint}</TextButton>
-              )}
+              {whereLink && <TextButton tone="dim" icon="verder" data-sheet-from="" onClick={() => setSheet('route')}>{routeStartText.openWhere}</TextButton>}
               {/* With "Andere route", "Annuleren" can go back to the stored one. */}
-              {(canAnother || canKeep || (changing && !!saved)) && (
+              {((changing && !!saved) || saveState === 'failed') && (
                 <div className="flex flex-col items-start" data-keep-route="">
-                  <div className="flex flex-wrap gap-x-4">
-                    {canAnother && <TextButton tone="dim" icon="verder" data-sheet-from="" onClick={() => openOver('another')}>{ADVICE_TEXT.another}</TextButton>}
-                    {canKeep && <TextButton tone="dim" icon="verder" disabled={saveState === 'busy'} onClick={() => void keepLoop()}>{SAVED_ROUTE_TEXT.save}</TextButton>}
-                    {changing && saved && <TextButton tone="dim" onClick={() => { setChanging(false); setSaveState(undefined); }}>Annuleren</TextButton>}
-                  </div>
+                  {changing && saved && <TextButton tone="dim" onClick={() => { setChanging(false); setSaveState(undefined); }}>Annuleren</TextButton>}
                   {saveState === 'failed' && <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{SAVED_ROUTE_TEXT.saveFailed}</p>}
                 </div>
               )}
@@ -481,9 +491,17 @@ export function TrainingBriefing({
       {(sheet === 'route' || sheet === 'routeAll') && (() => {
         // Where the advice puts the start: a place it names, or where you are when it says stay or the training asks no hill.
         const advisedStart = advice?.kind === 'advice' ? (advice.state !== 'home' && advice.spot ? advice.spot.point : 'origin' as const) : advice?.kind === 'none' && (advice.cause === 'fits' || advice.cause === 'flat') ? 'origin' as const : undefined;
+        // Indoors the screen shows what you do there in place of the map.
+        const programme = (
+          <div className="flex flex-col gap-3 pt-2">
+            {plan && <IntervalProfile plan={plan} />}
+            {treadmill && <TreadmillCardView card={treadmill} flat />}
+            {view.placeLine && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{view.placeLine}</p>}
+          </div>
+        );
         const routeAdvice: RouteAdviceUi = { line: adviceLine ? <PlaceAdviceLine view={adviceLine} onWhy={() => openOver('why')} /> : undefined, covered: !!adviceLine?.coversGoal, onAnother: () => openOver('another') };
         return sheet === 'route'
-          ? <RouteStartScreen template={template} model={model} date={date} onClose={() => setSheet(undefined)} onDecline={() => setDeclined(true)} advice={routeAdvice} allOptions={() => setSheet('routeAll')} {...(advisedStart ? { advisedSpot: advisedStart } : {})} />
+          ? <RouteStartScreen template={template} model={model} date={date} onClose={() => setSheet(undefined)} onDecline={() => setDeclined(true)} advice={routeAdvice} allOptions={() => setSheet('routeAll')} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme }} {...(canKeep ? { keep: { busy: saveState === 'busy', onKeep: () => void keepLoop().then(() => setSheet(undefined)) } } : {})} />
           : <BigRouteSheet template={template} model={model} date={date} onClose={() => setSheet('route')} onDecline={() => setDeclined(true)} advice={routeAdvice} />;
       })()}
       {sheet === 'why' && adviceLine && (
@@ -543,25 +561,6 @@ function BriefingRows({ rows, onOpen }: { rows: BriefingRow[]; onOpen: (row: Bri
   );
 }
 
-function StretchDetail({ template }: { template: SessionTemplate }) {
-  return (
-    <div className="flex flex-col gap-5">
-      {template.warmup && template.warmup.length > 0 && (
-        <div>
-          <Eyebrow tone="var(--color-ink-dim)">{BRIEFING_TEXT.warmup}</Eyebrow>
-          <StretchItems stretches={template.warmup} />
-        </div>
-      )}
-      {template.cooldown && template.cooldown.length > 0 && (
-        <div>
-          <Eyebrow tone="var(--color-ink-dim)">{BRIEFING_TEXT.cooldown}</Eyebrow>
-          <StretchItems stretches={template.cooldown} />
-        </div>
-      )}
-    </div>
-  );
-}
-
 // The sheet behind "Groter", with the control of the Briefing.
 function BigRouteSheet({ template, model, date, onClose, onDecline, advice }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; advice: RouteAdviceUi }) {
   const { closing, requestClose, sheetRef } = useSheetClose(() => {
@@ -581,20 +580,5 @@ function BigRouteSheet({ template, model, date, onClose, onDecline, advice }: { 
         </div>
       </div>
     </Portal>
-  );
-}
-
-// `forecast` is the one the list reads too: of home, or of the chosen place far away.
-function FuelDetail({ template, date, minutes, outdoor, forecast }: { template: SessionTemplate; date: string; minutes: number; outdoor: boolean; forecast: WeatherForecast | undefined }) {
-  const { settings, sessionLogs } = useAppData();
-  const drink = outdoor ? drinkLine({ template, minutes, forecast, logs: sessionLogs, date, now: new Date(), sweatEntries: settings.sweatEntries }) : undefined;
-  const fuel = fuelOn(settings) ? fuelForTraining(template, minutes) : undefined;
-  return (
-    <div className="flex flex-col gap-2">
-      {drink && <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>{drink}</p>}
-      {fuel && fuelCardLines(fuel).map((line, i) => (
-        <p key={line} className={i === 0 ? 'text-sm leading-relaxed' : 'text-xs leading-relaxed'} style={{ color: i === 0 ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}>{line}</p>
-      ))}
-    </div>
   );
 }

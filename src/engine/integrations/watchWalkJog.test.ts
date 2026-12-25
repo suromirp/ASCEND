@@ -10,7 +10,6 @@ import { addDays } from '../../utils/dates';
 import { layoutWaves } from '../planning/programLayout';
 import { setFixedSessionMinutes, setStartBuild } from '../planning/substitutions';
 import { buildWorkoutPlan } from '../forge/session/workoutPlan';
-import { treadmillHint } from '../history/treadmillCard';
 import { isEasyRun } from './activityFit';
 import { buildWatchWorkout } from './watchWorkout';
 
@@ -88,8 +87,7 @@ describe('walking and jogging on the watch', () => {
     expect(buildWorkoutPlan(tpl('tpl_walk_jog'), inWeek(1), program)!.items).toHaveLength(1);
   });
 
-  it('stays an easy run, and gets no treadmill hint meant for hard repeats', () => {
+  it('stays an easy run', () => {
     expect(isEasyRun(tpl('tpl_walk_jog'), inWeek(1), program)).toBe(true);
-    expect(treadmillHint(buildWorkoutPlan(tpl('tpl_walk_jog'), inWeek(1), program), undefined, true, false)).toBeUndefined();
   });
 });

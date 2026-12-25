@@ -31,7 +31,7 @@ Uitlopen · 10:00 · helling 0 tot 1% · tempo rustig, hele zinnen
 [notice]
 Je koos zelf: Hardlopen, loopband op helling.
 Ook goed. Zet de loopband op 4-5% helling. Loop 1 minuut hard, zet daarna helling en snelheid flink omlaag voor de 2 minuten rust. Niet aan de handgrepen hangen.
-[button: Anders kiezen]
+[button: Kies waar je traint]
 
 --- card 2 ---
 [button: HorlogeWorkout zelf instellen] (aria: Horloge: Workout zelf instellen)

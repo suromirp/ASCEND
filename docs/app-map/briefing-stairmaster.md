@@ -22,7 +22,7 @@ op de trap
 [notice]
 Je koos zelf: Traplopen, StairMaster.
 Als het niet anders kan. Alleen als er geen heuvel of loopband is: 1 minuut stevig traplopen, dan 2 minuten rustig doorstappen. Dit telt als wandelen, niet als hardlopen.
-[button: Anders kiezen]
+[button: Kies waar je traint]
 
 --- card 2 ---
 [button: HorlogeStart Stair Stepper zonder workout.] (aria: Horloge: Start Stair Stepper zonder workout.)

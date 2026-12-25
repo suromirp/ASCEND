@@ -22,7 +22,7 @@ Tempo uit je testloop van 10 oktober. Dat is ongeveer 6 km, op het tempo van je 
 [button: Z1Z2Z3Z4Z5Zone 2. Je moet nog hele zinnen kunnen praten.] (aria: Alle zones. Zone 2)
 Een lus begint bij je plaats. Die heb je nog niet gekozen.
 [button: Kies je plaats]
-[button: Anders kiezen]
+[button: Kies waar je traint]
 
 --- card 2 ---
 [button: HorlogeWorkout zelf instellen] (aria: Horloge: Workout zelf instellen)
