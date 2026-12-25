@@ -43,7 +43,7 @@ export const GR5_PACKING_SOURCES: MilestoneSource[] = [GR5_ALPES_EQUIPMENT, GR5_
 
 /** For the card with the division of training toward the GR5: running stays in the plan and does not cost strength. */
 export const GR5_TRAINING_SPLIT_SOURCES: MilestoneSource[] = [
-  { label: 'PubMed, concurrent kracht- en duurtraining, umbrella review', url: 'https://pubmed.ncbi.nlm.nih.gov/34757594/' },
+  { label: 'PubMed, kracht en duur samen, meta-analyse', url: 'https://pubmed.ncbi.nlm.nih.gov/34757594/' },
 ];
 
 export const GR5_MILESTONE_DETAILS: Record<number, MilestoneDetail> = {
