@@ -62,7 +62,7 @@ export const SESSION_STYLE: Record<string, SessionStyle> = {
   },
   tpl_intervals: {
     styleLabel: 'intervallen',
-    purpose: 'Lange blokken rond je 5 km-tempo: de training die je conditie het meest laat groeien, richting je wedstrijd.',
+    purpose: 'Lange blokken rond je 5 km-tempo. Ze maken je conditie sterker, richting je wedstrijd.',
     stopSignals: ['je het laatste blok duidelijk niet meer op tempo haalt: stop daar, de rest is uitlopen', 'je scherpe pijn voelt'],
     facts: 'vo2',
   },
