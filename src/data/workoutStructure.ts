@@ -124,7 +124,7 @@ export const WORKOUTS: Record<string, WorkoutSpec> = {
     ],
     garminSport: 'Hardlopen',
     builds: [
-      { why: 'Dit is het Noorse interval: blokken van 4 minuten op hoge hartslag met 3 minuten rust ertussen. Daar groeit je conditie meer van dan van alleen rustig lopen.' },
+      { why: 'Dit is het Noorse interval: blokken van 4 minuten op hoge hartslag met 3 minuten rust ertussen. Daarmee gaat je conditie meer vooruit dan met alleen rustig lopen.' },
       { why: 'Tempo houden als het zwaar wordt, precies wat een 10 km vraagt.' },
     ],
   },
