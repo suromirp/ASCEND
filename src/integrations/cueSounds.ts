@@ -1,8 +1,9 @@
 // The sounds of a guided run for the phone. They come with the web app, so a new one needs no new APK. The phone plays
 // plain wav, so a tone is unpacked here first.
 
-import type { CueSound } from '../models/turnCue';
+import type { CueKey, CueSound } from '../models/turnCue';
 import { CUE_SOUNDS, cueLabels, cueSide, type CueChoice, type CueTone } from '../engine/route/turns/cueChoice';
+import { guideText } from '../text/guide';
 import type { CueAudio, CueSounds } from './routeCues';
 
 const RATE = 22_050;
@@ -57,6 +58,8 @@ export async function toneWav(tone: CueTone, key: CueSound, { fetchImpl = fetch,
   }
 }
 
+const spokenAt = (key: CueSound) => (key in guideText.spoken ? { sayAt: guideText.spoken[key as CueKey] } : {});
+
 /** What the phone needs for one cue. A word keeps the tone behind it, for a phone without a voice. */
 export async function cueAudio(choice: CueChoice, key: CueSound, options?: Parameters<typeof toneWav>[2]): Promise<CueAudio> {
   if (choice.kind === 'silent') return {};
@@ -64,7 +67,7 @@ export async function cueAudio(choice: CueChoice, key: CueSound, options?: Param
   const side = cueSide(key);
   return {
     ...(wav ? { wav } : {}),
-    ...(choice.kind === 'word' ? { say: cueLabels()[key], pan: side === 'left' ? -1 : side === 'right' ? 1 : 0 } : {}),
+    ...(choice.kind === 'word' ? { say: cueLabels()[key], ...spokenAt(key), pan: side === 'left' ? -1 : side === 'right' ? 1 : 0 } : {}),
   };
 }
 

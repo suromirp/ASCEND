@@ -9,19 +9,23 @@ import { GUIDE_ATTRIBUTION, isDarkOutside } from '../../../engine/route/turns/gu
 import { resolveCueChoice } from '../../../engine/route/turns/cueChoice';
 import { pointAt, terrainOf } from '../../../engine/route/turns/terrain';
 import { useAppData } from '../../../state/useAppData';
+import { setTestMode, testModeOn } from '../../../storage/route/testMode';
 import { guideText } from '../../../text/guide';
 import { useAppHold } from '../../../utils/useAppHold';
 import { useSheetClose } from '../../../utils/useSheetClose';
 import { useMotionMode } from '../../core/motion';
 import { Portal } from '../../core/Portal';
 import { CueChoiceView } from './CueChoiceView';
+import { CueLegend } from './CueLegend';
 import { metresText } from './guideLook';
 import { GuideMap } from './GuideMap';
 import type { GuideMapView } from './guideMapView';
 import { MapRound, RunButton } from './GuideParts';
 import { GuideSheet } from './GuideSheet';
-import { GuideStart } from './GuideStart';
+import { GuideStart, type GuidePanel } from './GuideStart';
+import { ShareLastRun } from './RunLogs';
 import { stopRun } from './stopRun';
+import { TestRuns } from './TestRuns';
 import { TurnStrip } from './TurnStrip';
 import { useGuidedRun } from './useGuidedRun';
 
@@ -33,7 +37,9 @@ export function GuideScreen({ loop, running, onClose }: { loop: readonly RoutePo
   const along = useMemo(() => cumulative([...points]), [points]);
   const terrain = useMemo(() => terrainOf(points), [points]);
   const [choice, setChoice] = useState(() => resolveCueChoice(settings.routeCues));
-  const [choosing, setChoosing] = useState(false);
+  // Over the start: what you hear, what it means, and the runs of the test mode. Back goes to the one before.
+  const [panels, setPanels] = useState<GuidePanel[]>([]);
+  const [test, setTest] = useState(testModeOn);
   const [open, setOpen] = useState(false);
   const [stopping, setStopping] = useState<'busy' | 'failed'>();
   const [asking, setAsking] = useState(false);
@@ -49,8 +55,8 @@ export function GuideScreen({ loop, running, onClose }: { loop: readonly RoutePo
   const going = stage === 'running';
   // During a run the back button asks first, as Stoppen does.
   const { closing, requestClose } = useSheetClose(onClose, 200, () => {
-    if (choosing) {
-      setChoosing(false);
+    if (!going && panels.length > 0) {
+      back();
       return false;
     }
     if (going && open) closeGraph();
@@ -61,10 +67,12 @@ export function GuideScreen({ loop, running, onClose }: { loop: readonly RoutePo
 
   async function stop() {
     setStopping('busy');
-    if (await stopRun()) return onClose();
+    if (await stopRun()) return run.logged ? run.end() : onClose();
     setStopping('failed');
     setAsking(false);
   }
+  const show = (panel: GuidePanel) => setPanels((open) => [...open, panel]);
+  const back = () => setPanels((open) => open.slice(0, -1));
   function closeGraph() {
     setOpen(false);
     setMarkM(undefined);
@@ -75,6 +83,7 @@ export function GuideScreen({ loop, running, onClose }: { loop: readonly RoutePo
     return () => clearInterval(timer);
   }, [points]);
 
+  const panel = panels[panels.length - 1];
   const ended = stage === 'done' && state.phase === 'done';
   const alongM = ended ? terrain.totalM : going ? Math.min(terrain.totalM, state.alongM ?? 0) : 0;
   const me = state.lat !== undefined && state.lon !== undefined ? { lat: state.lat, lon: state.lon } : undefined;
@@ -108,7 +117,7 @@ export function GuideScreen({ loop, running, onClose }: { loop: readonly RoutePo
       clearTimeout(timer);
       observer.disconnect();
     };
-  }, [view, stage, choosing]);
+  }, [view, stage, panel]);
 
   const strip = () => {
     if (state.phase === 'waiting') return <TurnStrip title={guideText.waiting} sub={guideText.waitingSub} />;
@@ -134,6 +143,12 @@ export function GuideScreen({ loop, running, onClose }: { loop: readonly RoutePo
         <div className="pointer-events-none absolute inset-x-0 top-0" style={{ height: 'calc(env(safe-area-inset-top, 0px) + 12px)', background: 'linear-gradient(var(--color-bg), transparent)' }} />
         <div ref={top} className="absolute inset-x-0 top-0 px-3" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
           {going ? strip() : <MapRound label={guideText.close} icon="sluiten" onClick={requestClose} />}
+          {going && state.log && (
+            <p role="status" className="mt-2 flex w-fit max-w-full items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-medium leading-snug" style={{ background: 'var(--color-bg)', color: state.log === 'on' ? 'var(--color-ink)' : 'var(--color-warning)' }}>
+              <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: state.log === 'on' ? 'var(--color-ink)' : 'transparent', border: '2px solid currentColor' }} />
+              {state.log === 'on' ? guideText.testOn : guideText.testFailed}
+            </p>
+          )}
           {going && stopping === 'failed' && <p role="alert" className="mt-2 rounded-xl px-4 py-3 text-sm leading-snug" style={{ background: 'var(--color-bg)', color: 'var(--color-warning)' }}>{guideText.stopFailed}</p>}
           {failed && <p role="status" className="mt-2 rounded-xl px-4 py-3 text-sm leading-snug" style={{ background: 'var(--color-bg)', color: 'var(--color-ink)' }}>{guideText.mapFailed}</p>}
         </div>
@@ -156,19 +171,22 @@ export function GuideScreen({ loop, running, onClose }: { loop: readonly RoutePo
                   <div className="flex flex-col gap-4">
                     <h2 className="font-display text-[26px] leading-8">{ended ? guideText.cues.end : guideText.stopped}</h2>
                     <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{state.phase === 'stopped' ? `${guideText.stoppedSub} ` : ''}{guideText.notRecorded}</p>
+                    {run.logged && <ShareLastRun />}
                     <RunButton onClick={requestClose}>{guideText.done}</RunButton>
                   </div>
-                ) : choosing ? (
+                ) : panel === 'legend' ? <CueLegend choice={choice} onBack={back} /> : panel === 'runs' ? <TestRuns onBack={back} /> : panel === 'cue' ? (
                   <CueChoiceView
                     choice={choice}
-                    onBack={() => setChoosing(false)}
+                    metres={run.can?.spokenMetres === true}
+                    onLegend={() => show('legend')}
+                    onBack={back}
                     onChange={(chosen) => {
                       setChoice(chosen);
                       void updateSettings({ routeCues: chosen }).catch(() => undefined);
                     }}
                   />
                 ) : (
-                  <GuideStart points={points} along={along} terrain={terrain} turns={run.cues.length} stage={stage} busy={run.busy} problem={run.problem} choice={choice} earbuds={run.earbuds} onStart={() => void run.start(choice)} onRetry={run.retry} onChoice={() => setChoosing(true)} />
+                  <GuideStart points={points} along={along} terrain={terrain} turns={run.cues.length} stage={stage} busy={run.busy} problem={run.problem} choice={choice} earbuds={run.earbuds} canTest={run.can?.testMode} test={test} onTest={(on) => setTest(setTestMode(on) && on)} onStart={() => void run.start(choice, test && run.can?.testMode === true)} onRetry={run.retry} onOpen={show} />
                 )}
               </div>
             )}

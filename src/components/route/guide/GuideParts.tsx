@@ -14,6 +14,16 @@ export function MapRound({ label, onClick, icon, children }: { label: string; on
   );
 }
 
+/** The head of a view over the start of a run, with the way back. */
+export function ViewHead({ title, onBack }: { title: string; onBack: () => void }) {
+  return (
+    <div className="-ml-3 flex items-center">
+      <button type="button" onClick={onBack} aria-label={guideText.back} className="grid h-11 w-11 shrink-0 place-items-center"><Icon name="terug" size={22} /></button>
+      <h2 className="font-display text-[26px] leading-8">{title}</h2>
+    </div>
+  );
+}
+
 /** Neutral: the mint on this screen is the line you follow. */
 export function RunButton({ children, onClick, filled = false, disabled = false }: { children: ReactNode; onClick: () => void; filled?: boolean; disabled?: boolean }) {
   return <button type="button" onClick={onClick} disabled={disabled} className="h-14 shrink-0 rounded-full border-[1.5px] px-5 text-[17px] font-semibold disabled:opacity-60" style={filled ? { background: 'var(--color-ink)', borderColor: 'var(--color-ink)', color: 'var(--color-bg)' } : { borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}>{children}</button>;

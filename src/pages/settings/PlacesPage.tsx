@@ -15,10 +15,13 @@ import { clearRouteStartPoint } from '../../storage/route/routeStart';
 import { cleanPlaceName, newPlaceSaved, placesInOrder, ROUTE_WIPE_QUESTION, routeRunLine, wipeQuestion } from '../../engine/route/placesPage';
 import { routeRunDates } from '../../engine/route/places';
 import { routeFactsLine } from '../../engine/route/placeRoutes';
+import { RunLogList } from '../../components/route/guide/RunLogs';
+import { useRunLogs } from '../../components/route/guide/useRunLogs';
 import { RouteShape } from '../../components/route/RouteShape';
 import { useAppData } from '../../state/AppDataContext';
 import { formatDayMonthNL } from '../../utils/dates';
 import { settingsPageRoute } from '../../data/settingsLayout';
+import { guideText } from '../../text/guide';
 import { withTimeout } from '../../utils/withTimeout';
 import type { Place, SavedRoute } from '../../models/place';
 import '../../components/settings/settings.css';
@@ -139,6 +142,7 @@ export function PlacesPage() {
           />
         ))}
       </div>
+      <TestRunsCard />
       {adding && read.kind === 'ok' && (
         <PlacePickSheet
           places={read.places}
@@ -150,6 +154,19 @@ export function PlacesPage() {
         />
       )}
     </div>
+  );
+}
+
+// The runs of the test mode of a guided run hold where you were, so they can be erased here as well.
+function TestRunsCard() {
+  const { logs, load } = useRunLogs();
+  if (!Array.isArray(logs) || logs.length === 0) return null;
+  return (
+    <Card className="mt-3">
+      <p className="font-display text-xl" style={{ color: 'var(--color-ink)' }}>{guideText.testRuns}</p>
+      <p className="mb-1 text-sm" style={dim}>{guideText.testRunsSub}</p>
+      <RunLogList logs={logs} onChanged={() => void load()} />
+    </Card>
   );
 }
 

@@ -107,6 +107,7 @@ final class RouteFollower {
     private int next;
     private Cue heard;
     private long holdUntilMs;
+    private double toTurnM = Double.NaN;
     /** Of this cue the first turn is behind you without a word: only its second half may still sound. */
     private int half = -1;
     private long startMs = -1;
@@ -157,6 +158,8 @@ final class RouteFollower {
     boolean isOff() { return off; }
     boolean isLost() { return lost; }
     boolean isDone() { return done; }
+    /** How far the turn of the last sound still is; NaN when that sound was not about a turn. */
+    double toTurnM() { return toTurnM; }
 
     /** The turn you still have to take, or null. What you just heard stays until you are past it. */
     Cue nextCue() {
@@ -195,6 +198,7 @@ final class RouteFollower {
 
     /** A new place. `speedMs` and `bearing` are NaN when the phone does not know them. Gives the sound, or null. */
     String fix(double lat, double lon, double accuracyM, double speedMs, double bearing, long nowMs) {
+        toTurnM = Double.NaN;
         String sound = follow(lat, lon, accuracyM, speedMs, bearing, nowMs);
         // After any other sound you believe the place is there again, so a next loss is news.
         if (sound != null && !sound.equals(LOST)) lostSaidMs = nowMs - LOST_AGAIN_MS;
@@ -412,6 +416,7 @@ final class RouteFollower {
             if (alongM < before + Math.min(CLEAR_M, (ahead.atM - before) / 2)) return null;
         }
         if (ahead.atM - alongM > lead) return null;
+        toTurnM = ahead.atM - alongM;
         heard = cues.get(next++);
         return ahead.key;
     }
