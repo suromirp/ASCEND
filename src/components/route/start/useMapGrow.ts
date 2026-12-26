@@ -33,6 +33,11 @@ function look(screen: HTMLElement, spot: Box, p: number) {
   if (foot) foot.style.transform = down ? `translateY(${-down}px)` : '';
 }
 
+// Out of sight, while it stays to catch taps.
+function hide(screen: HTMLElement) {
+  screen.style.opacity = '0';
+}
+
 // Calls `frame` from 0 to 1 over `ms`; a slow frame counts for at most `step`. A frame that throws ends it through
 // `failed`. Returns how to stop.
 function drive(ms: number, step: number, frame: (p: number) => void, failed: () => void): () => void {
@@ -91,7 +96,7 @@ export function useMapGrow(share: MapShare | undefined, screen: RefObject<HTMLDi
       if (el && !full) {
         stop.current?.();
         share?.handBack();
-        el.style.opacity = '0';
+        hide(el);
         return;
       }
       const to = full && el ? share?.origin(viewport(), floor()) : undefined;
@@ -102,9 +107,9 @@ export function useMapGrow(share: MapShare | undefined, screen: RefObject<HTMLDi
         look(el, to, 1 - p);
         camera(p);
         // The quiet map has the map again: the page below shows at rest. The screen only still catches taps.
-        if (p >= 1) el.style.opacity = '0';
+        if (p >= 1) hide(el);
       }, () => {
-        el.style.opacity = '0';
+        hide(el);
       });
       setShrinking(true);
     } catch (err) {
