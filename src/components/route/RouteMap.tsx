@@ -14,6 +14,7 @@ import { ROUTE_MAP_HEIGHT, mapFallbackLine } from '../../engine/route/routeSheet
 import { hasWebGL2, loadMapLibre } from '../../integrations/mapLibre';
 import { AERIAL_SOURCES } from '../../integrations/aerialImagery';
 import { OSM_COPYRIGHT } from '../../integrations/overpass';
+import { MAPTERHORN_ATTRIBUTION } from '../../integrations/elevationTiles';
 import { createRouteMapView, QUIET_FIT_PADDING, whereAmI, type MapViewData, type MapViewEvents, type MapViewState, type RouteMapView } from './routeMapView';
 import type { MapShare } from './mapShare';
 import { RouteLabels } from './RouteLabels';
@@ -78,7 +79,7 @@ const GRIP_OVER_PX = 20;
 // The height a lone button above the panel takes.
 const LONE_ROW_PX = 46;
 
-export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe, spot, keepAs, sketch }: {
+export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe, spot, keepAs, sketch, heights = false }: {
   routes: MapRoute[];
   chosen: RouteStyle | undefined;
   // Where the loop begins, or where the panel searches while there is no loop. Without it the
@@ -109,6 +110,8 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   // "Kaart" or "Luchtfoto", from the setting; onPhoto saves a tap on the switch.
   photo?: MapPhoto;
   onPhoto?: (v: MapPhoto) => void;
+  // Heights of the loop came from the tiles of Mapterhorn: its licence stands beside the map credit.
+  heights?: boolean;
   // The quiet Briefing map: no buttons, a short attribution outside the loop; any tap opens the
   // large map.
   onOpen?: () => void;
@@ -443,7 +446,14 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   const under = covered ? (
     // The grip of the panel sticks out over the map (GRIP_OVER_PX): nothing to tap lies under it.
     <div ref={aboveBox} className="pointer-events-none absolute inset-x-0 flex flex-col" style={{ bottom: cover, paddingBottom: GRIP_OVER_PX }}>
-      <div className="pointer-events-auto self-end">{credit}</div>
+      <div className="pointer-events-auto flex items-end gap-1 self-end">
+        {heights && (
+          <a href={MAPTERHORN_ATTRIBUTION} target="_blank" rel="noopener noreferrer" data-on-map className="relative inline-flex min-h-[44px] min-w-[44px] items-end justify-end">
+            <span className="whitespace-nowrap rounded-md bg-bg/80 px-1.5 text-xs leading-5" style={dim}>© Mapterhorn</span>
+          </a>
+        )}
+        {credit}
+      </div>
       <div className={`pointer-events-auto mx-3 flex flex-col gap-1 rounded-xl border px-3 empty:hidden ${lone && !saving && !line ? 'self-start' : 'py-1'}`} style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}>{rows}</div>
     </div>
   ) : rows;

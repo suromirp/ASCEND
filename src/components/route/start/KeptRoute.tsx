@@ -9,6 +9,7 @@ import { ROUTE_STYLE_NAME, SAVED_ROUTE_TEXT } from '../../../engine/route/sessio
 import { TextButton } from '../../core/TextButton';
 import { Eyebrow } from '../../core/ui';
 import { routeStartText as text } from '../../../text/routeStart';
+import { useBackLine } from '../useBackLine';
 import { Facts } from './RouteBlock';
 
 const dim = { color: 'var(--color-ink-dim)' };
@@ -24,7 +25,8 @@ export interface KeptUi {
 }
 
 // `onRemove` here also closes the screen when it worked (RouteStartScreen.tsx).
-export function KeptBlock({ route, target, onOther, onRemove }: { route: SessionRoute; target: RouteTarget; onOther: () => void; onRemove: () => Promise<boolean> }) {
+export function KeptBlock({ route, target, date, onOther, onRemove }: { route: SessionRoute; target: RouteTarget; date: string; onOther: () => void; onRemove: () => Promise<boolean> }) {
+  const dark = useBackLine(route, target, date);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -45,6 +47,7 @@ export function KeptBlock({ route, target, onOther, onRemove }: { route: Session
         <Facts proposal={route} target={target} calm />
         {route.repeats && route.repeats > 1 ? <p className="text-sm leading-snug" style={dim}>{text.repeats(route.repeats)}</p> : null}
         {/* Where the loop starts and how you get there, as for a new loop. */}
+        {dark && <p className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{dark}</p>}
         {foot && <p className="text-sm leading-snug" style={dim}>{foot}</p>}
       </div>
       {asking ? (

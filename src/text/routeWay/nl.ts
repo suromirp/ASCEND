@@ -17,6 +17,7 @@ export const nl = {
     save: 'Bewaar voor deze training',
     saveFailed: 'Bewaren lukte niet. Je lus staat er nog.',
   },
+  backLine: (backAt: string, past: boolean, sunset: string) => `Je bent rond ${backAt} terug; de zon ${past ? 'ging' : 'gaat'} om ${sunset} onder.`,
   upAndDown: (times: number) => `${times} keer op en neer`,
   flat: 'vrijwel vlak',
   ascentFact: (m: string) => `${m} hoogtemeters`,

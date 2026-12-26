@@ -246,7 +246,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
       tray = (
         <div className="flex flex-col gap-2">
           {placeRow}
-          <KeptBlock route={kept.route} target={model.trainingTarget} onOther={kept.onOther} onRemove={remove} />
+          <KeptBlock route={kept.route} target={model.trainingTarget} date={date} onOther={kept.onOther} onRemove={remove} />
         </div>
       );
       foot = buttons;
@@ -323,7 +323,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     tray = (
       <div className="flex flex-col gap-2">
         {placeRow}
-        <RouteBlock model={model} style={picked} proposal={proposal} />
+        <RouteBlock model={model} style={picked} proposal={proposal} date={date} />
         {stays}
         {size === 'open' && (
           <div className="flex flex-col gap-1">
@@ -394,6 +394,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
                 {...(startHere ? { onMe: startHere } : {})}
                 {...(keepAs && !showKept ? { keepAs, ...(spot ? { spot } : {}) } : {})}
                 onMakeHome={showKept ? undefined : model.makeHome}
+                heights={!showKept && model.heightFromTiles}
               />
             </div>
             <div ref={trayBox} className="absolute inset-x-0 bottom-0" data-grow-tray=""><StartTray over size={size} onSize={setSize} footer={foot}>{tray}</StartTray></div>

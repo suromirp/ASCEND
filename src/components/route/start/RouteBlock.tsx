@@ -13,6 +13,7 @@ import { proposalNotes } from '../../../engine/route/planner/proposalText';
 import { splitLoopNotes } from '../../../engine/route/placeAdviceUi';
 import { ROUTE_STYLE_NAME } from '../../../engine/route/sessionRoute';
 import { formatNumberNL } from '../../../utils/number';
+import { useBackLine } from '../useBackLine';
 import { routeStartText as text } from '../../../text/routeStart';
 
 const dim = { color: 'var(--color-ink-dim)' };
@@ -67,12 +68,15 @@ function MiniProfile({ proposal }: { proposal: RouteProposal }) {
 
 // The chosen route in one block: which kind (a tap switches) with another loop beside it, the numbers, Korter and
 // Langer directly under them, the height line, and only the warnings as text.
-export function RouteBlock({ model, style, proposal }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal }) {
+export function RouteBlock({ model, style, proposal, date }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal; date: string }) {
   const { target, okStyles, order, other } = model;
   // What the route misses is in the numbers themselves (30 / 35 min, 70 / 110 m): only then its sentence goes. A
   // warning about the road itself, and a miss without a number, stay as a sentence.
   const facts = trayFacts(proposal, target);
   const warnings = splitLoopNotes(proposal, target, proposalNotes(proposal, target), { covered: facts.off !== undefined || !!facts.climb?.short }).amber;
+  // Safety in the card itself, so nobody needs "Alle opties" for it: back after dark, and no map of the area.
+  const dark = useBackLine(proposal, target, date);
+  const noMap = model.mapRetry;
   const styles = order.filter((s) => okStyles.includes(s));
   // Off the time: the one that brings the route closer to the training stands out.
   const lead = steerToTime(facts);
@@ -100,6 +104,13 @@ export function RouteBlock({ model, style, proposal }: { model: RouteSearchModel
         <MiniProfile proposal={proposal} />
       </div>
       {warnings.slice(0, 1).map((note) => <p key={note} className="text-sm leading-snug" style={amber}>{note}</p>)}
+      {dark && <p className="text-sm leading-snug" style={amber}>{dark}</p>}
+      {noMap && (
+        <div className="flex items-center justify-between gap-2">
+          <p role="status" className="min-w-0 text-sm leading-snug" style={amber}>{noMap.line}</p>
+          <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} disabled={noMap.busy} onClick={noMap.run}>{text.again}</TextButton>
+        </div>
+      )}
       {model.more && <p role="status" className="text-xs leading-snug" style={dim}>{text.stillSearching}</p>}
       {model.takeBetter && (
         <div className="flex items-center justify-between gap-2">

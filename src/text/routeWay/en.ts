@@ -17,6 +17,7 @@ export const en: RouteWayText = {
     save: 'Keep for this session',
     saveFailed: 'Keeping did not work. Your route is still on the screen.',
   },
+  backLine: (backAt: string, past: boolean, sunset: string) => `You are back around ${backAt}; the sun ${past ? 'set' : 'sets'} at ${sunset}.`,
   upAndDown: (times) => `up and down ${times} times`,
   flat: 'nearly flat',
   ascentFact: (m) => `${m} m of climb`,

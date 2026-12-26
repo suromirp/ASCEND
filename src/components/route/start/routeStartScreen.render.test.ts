@@ -142,3 +142,21 @@ describe('a kept route', () => {
     expect(onRemove).toHaveBeenCalledOnce();
   });
 });
+
+describe('safety on the screen itself', () => {
+  it('says that you are back after dark, amber, in the route card', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 28, 17, 30));
+    show(model({ target: { ...target, run: { paceSecKm: 360 } } }));
+    expect(said()).toMatch(/Je bent rond \d\d:\d\d terug; de zon g(aat|ing) om \d\d:\d\d onder\./);
+    vi.useRealTimers();
+  });
+  it('a missing map of the area with its retry, and the licence of the heights', () => {
+    const run = vi.fn();
+    show(model({ mapRetry: { line: 'De kaart van het gebied ontbreekt.', busy: false, run }, heightFromTiles: true }));
+    expect(said()).toContain('De kaart van het gebied ontbreekt.');
+    act(() => button('Opnieuw')!.click());
+    expect(run).toHaveBeenCalledOnce();
+    expect(mapProps.last?.heights).toBe(true);
+  });
+});
