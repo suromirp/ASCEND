@@ -116,7 +116,8 @@ moves a test reads the same rule, so dragging, swapping and the proposals agree.
 
 In a test week the easy run is the test. When that run stands one or two days after the long run, or the day after a hard run,
 the hard run of the week becomes the test instead (`testSlot.ts`, the row keeps `blockQuiet`), if its day is not right before
-the long run or beside heavy legs. A test that already stands in a plan keeps its place.
+the long run or beside heavy legs. A test that already stands in a plan keeps its place. Whatever stores
+or gives back a lighter row keeps the mark (`ladderRaceDays.ts#keepsSaturdayMark`), or the hard run never comes back.
 
 The race block keeps it itself (`engine/running/legSwaps.ts#swapLegsBeforeHardRuns`). The leg day swaps to an earlier day
 only when that gives the full rest; else it goes to a day after the test, and a Saturday session right after it becomes

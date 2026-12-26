@@ -11,7 +11,7 @@ import type { PlannedSession, SessionTemplate } from '../../models/training';
 import type { Program } from '../../models/program';
 import { addDays, daysBetween, mondayOfWeek, resolveProgramWeek } from '../../utils/dates';
 import { PHASE_BASE, PHASE_BUILD, PHASE_MAINTENANCE, waveWeek } from '../planning/programLayout';
-import { oneTestPerWeek } from './testSlot';
+import { oneTestPerWeek, tiredLegsOn } from './testSlot';
 import { templateSport } from '../history/sports';
 import { idHasRole } from '../planning/templateRoles';
 import { isLegHeavyTemplate } from '../planning/scheduler';
@@ -325,7 +325,7 @@ function raceBlockChanges(
   const near = (date: string, pick: (s: PlannedSession, daysBefore: number) => boolean) => everything.some((s) => s.status !== 'skipped' && pick(s, daysBetween(s.scheduledDate, date)));
   const testSlot = oneTestPerWeek(everything, decidable, TEST_TEMPLATE_ID, [EASY_TEMPLATE_ID, TEMPO_TEMPLATE_ID], (date) => !waits(date) && !inEasyDays(date, ladderRaces), {
     isHard: (s) => SATURDAY_FAMILY.includes(s.templateId) || (s.templateId === QUIET_TEMPLATE_ID && !!s.blockQuiet),
-    tired: (date) => near(date, (s, before) => (before === 1 || before === 2) && idHasRole(s.templateId, 'long', byId) || before === 1 && QUALITY_TEMPLATES.has(s.templateId)),
+    tired: (date) => tiredLegsOn(date, everything, byId),
     clear: (date) => !near(date, (s, before) => before === -1 && idHasRole(s.templateId, 'long', byId) || Math.abs(before) < 2 && isLegStrength(s)),
   });
 

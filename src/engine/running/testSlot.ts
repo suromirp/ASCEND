@@ -1,7 +1,18 @@
 // Which run of a test week is the test. A holiday or a catch-up can put a second run in that week, and it stays easy. Pure.
 
-import type { PlannedSession } from '../../models/training';
-import { mondayOfWeek } from '../../utils/dates';
+import type { PlannedSession, SessionTemplate } from '../../models/training';
+import { daysBetween, mondayOfWeek } from '../../utils/dates';
+import { idHasRole } from '../planning/templateRoles';
+
+const HARD_RUNS: ReadonlySet<string> = new Set(['tpl_tempo_run', 'tpl_test_run', 'tpl_intervals', 'tpl_hill_intervals', 'tpl_hills_descent']);
+
+/** Whether a test on this day is run on tired legs: one or two days after a long training, or the day after a hard run. */
+export function tiredLegsOn(date: string, rows: readonly PlannedSession[], byId: Map<string, SessionTemplate>): boolean {
+  return rows.some((s) => {
+    const before = daysBetween(s.scheduledDate, date);
+    return s.status !== 'skipped' && ((before === 1 || before === 2) && idHasRole(s.templateId, 'long', byId) || before === 1 && HARD_RUNS.has(s.templateId));
+  });
+}
 
 /** The hard run of the week as a second place for the test: `isHard` says which rows, `tired` on which days a test comes
  * right after a long or hard run, `clear` on which it leaves the long run and the leg day their rest. */
