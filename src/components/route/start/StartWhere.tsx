@@ -30,13 +30,21 @@ export function WhereRow({ cards, onPick, failed, ways, onWay, onSearch }: { car
   // already in sight stays where it is.
   useLayoutEffect(() => {
     const row = box.current;
-    const tile = row?.querySelector<HTMLElement>('[data-way][aria-pressed="true"]') ?? row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    // The first way is the plain one: then the place counts, so "Vanaf hier" is not scrolled away.
+    const way = row?.querySelector<HTMLElement>('[data-way][aria-pressed="true"]');
+    const place = row?.querySelector<HTMLElement>('[aria-pressed="true"]:not([data-way])');
+    const tile = way && way !== row?.querySelector('[data-way]') ? way : place ?? way;
     if (!row || !tile) return;
+    // A card that asks you for something is the first one, and stays in sight.
+    if (failed) {
+      row.scrollLeft = 0;
+      return;
+    }
     const frame = row.getBoundingClientRect();
     const at = tile.getBoundingClientRect();
     if (at.left >= frame.left && at.right <= frame.right) return;
     row.scrollLeft += at.left - frame.left - (frame.width - at.width) / 2;
-  }, [chosenKey, cards.length, ways.length]);
+  }, [chosenKey, cards.length, ways.length, failed]);
   return (
     <div ref={box} role="group" aria-label={text.where} data-no-sheet-drag="" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
       {cards.map((c) => {

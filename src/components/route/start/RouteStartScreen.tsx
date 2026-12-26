@@ -376,7 +376,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
           // Nothing to choose on a map yet: the questions and the reasons, as the route panel says them.
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">
             {rowThere && row}
-            <RoutePanelView model={model} date={date} onDecline={() => { onDecline(); requestClose(); }} advice={advice} />
+            <RoutePanelView model={model} date={date} startAbove={rowThere} reasonAbove={rowThere && !!places.failed && !!model.makeHome} onDecline={() => { onDecline(); requestClose(); }} advice={advice} />
           </div>
         )}
       </div>

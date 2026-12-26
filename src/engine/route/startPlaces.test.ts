@@ -177,6 +177,10 @@ describe('a place you kept', () => {
     const row = cards([spot('a', 10)], { own, start: { lat: own[0].lat, lon: own[0].lon } });
     expect(row.filter((c) => c.chosen).map((c) => c.key)).toEqual(['place_2']);
   });
+  it('has no way there when you are standing at it', () => {
+    const row = cards([spot('a', 10)], { own: [{ ...own[0], lon: 6.9 }] });
+    expect(row.find((c) => c.key === 'place_2')?.travel).toBeUndefined();
+  });
   it('takes the place of a suggestion at the same spot', () => {
     expect(cards([spot('same', 5), spot('a', 10)], { own }).map((c) => c.key)).toEqual(['origin', 'place_2', 'a']);
   });

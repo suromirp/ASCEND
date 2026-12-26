@@ -130,7 +130,7 @@ export function startPlaceCards({ spots, origin, templateId, start, atHere, advi
   const homeCard: StartPlaceCard[] = away
     ? [{ key: HOME_CARD, name: away.label, origin: false, home: true, chosen: !atOrigin && !chosenSpot && !startedOwn && !!start && near(start, away), advised: false, point: { lat: away.lat, lon: away.lon }, ...(origin.locate ? {} : { travel: startTravel(origin, away) }) }]
     : [];
-  const ownCards: StartPlaceCard[] = own.map((p) => ({ key: p.id, placeId: p.id, name: p.name, origin: false, chosen: p === startedOwn && !atOrigin, advised: false, point: { lat: p.lat, lon: p.lon }, travel: startTravel(origin, p) }));
+  const ownCards: StartPlaceCard[] = own.map((p) => ({ key: p.id, placeId: p.id, name: p.name, origin: false, chosen: p === startedOwn && !atOrigin, advised: false, point: { lat: p.lat, lon: p.lon }, ...(near(origin, p) ? {} : { travel: startTravel(origin, p) }) }));
   // The row stays the same while you look around: near and far first, and what the advice names or what you chose
   // takes the place of the last card only when it is not in the row yet.
   const row = spread(fitting, kmOf, START_PLACES_MAX);

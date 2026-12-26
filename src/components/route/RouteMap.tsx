@@ -75,6 +75,8 @@ export { MAKE_HOME_MOVE, MAKE_HOME_NEW };
 
 // How far the grip of a panel over the map reaches above that panel.
 const GRIP_OVER_PX = 20;
+// The height a lone button above the panel takes.
+const LONE_ROW_PX = 46;
 
 export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe, spot, keepAs, sketch }: {
   routes: MapRoute[];
@@ -261,10 +263,12 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
     return () => watch.disconnect();
   }, [full]);
 
+  // Only "Bewaar als plek" for where you stand: a small button, and the loop stays above it.
+  const lone = !!keepAs && !!spot && !pick && !tapped;
   // The panel over the map grew or shrank; also for a map that started again.
   useLayoutEffect(() => {
-    if (cover !== undefined) view.current?.setCover(cover);
-  }, [cover, base, restart]);
+    if (cover !== undefined) view.current?.setCover(cover + (lone ? LONE_ROW_PX : 0));
+  }, [cover, lone, base, restart]);
 
   // The same map with another base layer.
   useEffect(() => {
@@ -440,7 +444,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
     // The grip of the panel sticks out over the map (GRIP_OVER_PX): nothing to tap lies under it.
     <div ref={aboveBox} className="pointer-events-none absolute inset-x-0 flex flex-col" style={{ bottom: cover, paddingBottom: GRIP_OVER_PX }}>
       <div className="pointer-events-auto self-end">{credit}</div>
-      <div className="pointer-events-auto mx-3 flex flex-col gap-1 rounded-xl border px-3 py-1 empty:hidden" style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}>{rows}</div>
+      <div className={`pointer-events-auto mx-3 flex flex-col gap-1 rounded-xl border px-3 empty:hidden ${lone && !saving && !line ? 'self-start' : 'py-1'}`} style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}>{rows}</div>
     </div>
   ) : rows;
   return (

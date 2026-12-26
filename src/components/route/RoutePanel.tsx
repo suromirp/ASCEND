@@ -121,14 +121,15 @@ export function RouteFailure({ kind, onRetry, height, line, model }: { kind: 'of
 // Your position failed: the reason, "Opnieuw", and a map without loops where a tap sets the ring
 // and "Start hier" searches from there. The map centre is no start point. Never fall back to
 // "Thuis" silently. The map is still: a swipe scrolls the page.
-export function AskStart({ model, height, onFull }: { model: RouteSearchModel; height?: string; onFull?: () => void }) {
+// `said`: the card above already says why and carries "Opnieuw".
+export function AskStart({ model, height, onFull, said = false }: { model: RouteSearchModel; height?: string; onFull?: () => void; said?: boolean }) {
   if (!model.ask) return null;
   const line = <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{model.ask.line}</p>;
   // A plain text button in ink: this is the choice here, not the mint button below.
   const again = <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} onClick={model.retryHere}>{routeWayText.panel.again}</TextButton>;
   const center = model.askCenter;
   if (!center) {
-    return (
+    return said ? null : (
       <div className="flex w-full flex-col items-start justify-center gap-1 rounded-xl border px-5" style={{ height: ROUTE_MAP_HEIGHT, ...(height ? { height } : {}), borderColor: 'var(--color-card-border)', background: 'var(--color-charcoal)' }}>
         {line}
         {again}
@@ -137,8 +138,8 @@ export function AskStart({ model, height, onFull }: { model: RouteSearchModel; h
   }
   return (
     <div className="flex flex-col gap-1">
-      {line}
-      <div>{again}</div>
+      {!said && line}
+      {!said && <div>{again}</div>}
       <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{center.line}</p>
       <RouteMap routes={NO_ROUTES} chosen={undefined} center={center.kind === 'overview' ? undefined : center.point} base={model.base} onChoose={ignoreChoice} onStart={model.startOnMap} onNoMap={model.markNoMap} photo={model.photo} onPhoto={model.setPhoto} me={model.mePoint} tapped={model.tapPoint} hasHome={model.hasHome} onMakeHome={model.makeHome} still {...(onFull ? { onBigger: onFull } : {})} {...(height ? { height } : {})} />
     </div>
@@ -295,7 +296,7 @@ export interface RouteAdviceUi {
   onAnother: () => void;
 }
 
-export function RoutePanelView({ model, date, onDecline, startAbove = false, advice }: { model: RouteSearchModel; date: string; onDecline: () => void; startAbove?: boolean; advice?: RouteAdviceUi }) {
+export function RoutePanelView({ model, date, onDecline, startAbove = false, advice, reasonAbove = false }: { model: RouteSearchModel; date: string; onDecline: () => void; startAbove?: boolean; advice?: RouteAdviceUi; reasonAbove?: boolean }) {
   const motion = useMotionMode();
   const dim = { color: 'var(--color-ink-dim)' };
   const { stage, lat, lon, target, plans, order, okStyles, picked, pickedOutcome, sender, noMap } = model;
@@ -338,7 +339,7 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false, adv
       case 'searching':
         return <RouteSearching key={`${p}-${model.searchKey}`} steps={model.steps} current={model.currentStep} limitLine={model.limitLine} limitMs={model.limitMs} />;
       case 'ask':
-        return <AskStart key={p} model={model} onFull={() => setBigger(true)} />;
+        return <AskStart key={p} model={model} said={reasonAbove} onFull={() => setBigger(true)} />;
       case 'failure':
         return <RouteFailure key={p} kind={stage === 'offline' ? 'offline' : 'timeout'} onRetry={model.retry} line={model.failLine} model={model} />;
       case 'map':
