@@ -57,6 +57,14 @@
    "core": "How strength training works: comparing, the session, the prescription, the week per muscle, the strength block, swapping and the pictures.",
    "state": "holds"
   },
+  "docs/architecture/guided-run.md": {
+   "topics": [
+    "running-and-tests",
+    "integrations-and-data"
+   ],
+   "core": "The guided run in full: what the test mode keeps and how a log runs again on a computer, when the voice says metres, and how turns are found.",
+   "state": "holds"
+  },
   "docs/architecture/history-and-logs.md": {
    "topics": [
     "history-and-logs"

@@ -490,7 +490,7 @@ function TodayContent() {
       {placement.above.map(around)}
       <div className="contents" data-today-mission="" data-above-limit={String(aboveLimit)}>{missionCard}</div>
       {/* The evening before: from the chosen time tomorrow's training and what to lay out, right under the mission. */}
-      <EveningBeforeCard />
+      <EveningBeforeCard onOpenTraining={setActionSheetSession} />
       {/* Right under the mission: the morning question, then decisions and warnings about today. A decision here has an
          outlined button. */}
       {placement.underMission.map(around)}

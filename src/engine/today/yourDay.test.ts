@@ -15,8 +15,18 @@ describe('tomorrowEntry', () => {
   it('gives the training of tomorrow with its duration', () => {
     const e = tomorrowEntry('2026-11-04', [ps('a', 'tpl_upper_b', '2026-11-05')], byId, program);
     expect(e.kind).toBe('training');
-    expect(e.name).toBe('Bovenlichaam B');
+    expect(e.names).toEqual(['Bovenlichaam B']);
     expect(tomorrowText(e)).toMatch(/^Bovenlichaam B, \d+ min$/);
+  });
+
+  it('names every training of tomorrow, in the order of the day plan, with the minutes of all of them', () => {
+    const easy = ps('a', 'tpl_easy_run', '2026-11-05');
+    const hills = ps('b', 'tpl_hill_intervals', '2026-11-05', 'planned', 2);
+    const minutes = (s: PlannedSession) => tomorrowEntry('2026-11-04', [s], byId, program).minutes ?? 0;
+    const e = tomorrowEntry('2026-11-04', [easy, hills], byId, program);
+    // The hard run first, although it was planned second.
+    expect(e.names).toEqual(['Heuvelintervallen', 'Rustige duurloop']);
+    expect(tomorrowText(e)).toBe(`Heuvelintervallen en Rustige duurloop, samen ${minutes(easy) + minutes(hills)} min`);
   });
 
   it('a rest day is there only when there is nothing else', () => {
@@ -46,20 +56,20 @@ describe('tomorrowEntry from the day view', () => {
     expect(e.kind).toBe('none');
     expect(tomorrowText(e)).toBe('Niets gepland');
     // Without a log it simply stays tomorrow.
-    expect(tomorrowEntry('2026-11-04', [upper], byId, program, []).name).toBe('Bovenlichaam A');
+    expect(tomorrowEntry('2026-11-04', [upper], byId, program, []).names).toEqual(['Bovenlichaam A']);
   });
 
   it('with a second training tomorrow it names that one, and a rest day stays a rest day', () => {
     const upper = ps('a', 'tpl_upper_a', '2026-11-05');
     const run = ps('b', 'tpl_easy_run', '2026-11-05', 'planned', 1);
-    expect(tomorrowEntry('2026-11-04', [upper, run], byId, program, [logOn(upper, '2026-11-04')]).name).toBe(byId.get('tpl_easy_run')!.name);
+    expect(tomorrowEntry('2026-11-04', [upper, run], byId, program, [logOn(upper, '2026-11-04')]).names).toEqual([byId.get('tpl_easy_run')!.name]);
     const rest = ps('r', 'tpl_herstel', '2026-11-05', 'planned', 1);
     expect(tomorrowEntry('2026-11-04', [upper, rest], byId, program, [logOn(upper, '2026-11-04')]).kind).toBe('rest');
   });
 
   it('across the week boundary: Sunday looks at Monday, also what you already did on Sunday', () => {
     const monday = ps('m', 'tpl_upper_a', '2026-11-09');
-    expect(tomorrowEntry('2026-11-08', [monday], byId, program, []).name).toBe('Bovenlichaam A');
+    expect(tomorrowEntry('2026-11-08', [monday], byId, program, []).names).toEqual(['Bovenlichaam A']);
     expect(tomorrowEntry('2026-11-08', [monday], byId, program, [logOn(monday, '2026-11-08')]).kind).toBe('none');
   });
 });

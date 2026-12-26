@@ -18,8 +18,7 @@ Morgen: Lange duurloop, 50 min
 
 --- card 3 ---
 De avond ervoor
-Morgen 11:00, Lange duurloop, 50 min
-Route 6 km, 300 hoogtemeters: je lus staat in de Briefing.
+[button: Lange duurloop11:00 · 50 min6 km300 m]
 Je dag
 
 --- card 4 ---

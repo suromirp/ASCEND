@@ -38,6 +38,10 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
   const [problem, setProblem] = useState<string>();
   const [state, setState] = useState<GuidedState>({ phase: 'waiting' });
   const [earbuds, setEarbuds] = useState(true);
+  // What the installed app can do; an older one leaves both out.
+  const [can, setCan] = useState<{ testMode: boolean; spokenMetres: boolean }>();
+  // The phone kept this run, so there is something to share afterwards.
+  const [logged, setLogged] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const alive = useRef(true);
   const cues = useMemo(() => (line ? turnCues(line) : []), [line]);
@@ -79,9 +83,13 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
   }, [loop, known, attempt, quiet]);
 
   useEffect(() => {
-    if (stage !== 'ready') return;
+    if (stage !== 'ready' && stage !== 'reading') return;
     const phone = routeCues();
-    if (phone && phone !== 'missing') phone.check().then((c) => alive.current && setEarbuds(c.earbuds), () => undefined);
+    if (phone && phone !== 'missing') phone.check().then((c) => {
+      if (!alive.current) return;
+      setEarbuds(c.earbuds);
+      setCan({ testMode: c.testMode === true, spokenMetres: c.spokenMetres === true });
+    }, () => undefined);
   }, [stage]);
 
   useEffect(() => {
@@ -96,6 +104,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
         forgetRunningLine();
         setStage('done');
       }
+      if (next.log === 'on') setLogged(true);
       setState(next);
     };
     const ask = () => {
@@ -111,7 +120,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
     };
   }, [stage]);
 
-  const start = useCallback(async (choice: CueChoice) => {
+  const start = useCallback(async (choice: CueChoice, test: boolean) => {
     const phone = routeCues();
     if (!line || !phone || phone === 'missing') return;
     setStage('starting');
@@ -140,13 +149,15 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
           vibrate: choice.vibrate,
           leadSec: LEAD_SEC[choice.moment],
           language: locale(),
-          texts: { channel: guideText.channel, stop: guideText.stop, waiting: guideText.waiting, distance: guideText.overMetres, labels: { ...cueLabels() } },
+          ...(test ? { log: { app: __APP_VERSION__, built: __BUILD_TIME__, language: locale(), ...choice } } : {}),
+          texts: { testMode: guideText.testMode, channel: guideText.channel, stop: guideText.stop, waiting: guideText.waiting, distance: guideText.overMetres, labels: { ...cueLabels() } },
         }),
         START_MS,
       );
       if (!started) return refuse(guideText.refused);
       if (!alive.current) return void phone.stop().catch(() => undefined);
       keepRunningLine(line);
+      setLogged(false);
       setState({ phase: 'waiting' });
       setStage('running');
     } catch {
@@ -162,5 +173,11 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
     setAttempt((n) => n + 1);
   }, []);
 
-  return { line, cues, stage, busy, problem, state, earbuds, start, retry };
+  /** Stopped with the button; the screen stays for what comes after it. */
+  const end = useCallback(() => {
+    setState({ phase: 'none' });
+    setStage('done');
+  }, []);
+
+  return { line, cues, stage, busy, problem, state, earbuds, can, logged, start, retry, end };
 }

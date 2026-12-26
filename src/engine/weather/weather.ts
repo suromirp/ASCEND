@@ -254,7 +254,7 @@ export function weatherRuleRows(): { watch: WeatherRuleRow[]; bad: WeatherRuleRo
   };
 }
 
-function rainPhrase(w: SessionWeather): string {
+export function rainPhrase(w: SessionWeather): string {
   const said = (['onweer', 'ijzel', 'zware sneeuw', 'sneeuw', 'zware regen', 'regen', 'mist'] as const).find((r) => w.reasons.includes(r));
   if (said === 'regen' && w.precipMm < 2.5) return weatherText.lightRain;
   if (said) return weatherText.reason[said];
@@ -280,15 +280,21 @@ const LINE_WIND_KMH = 15;
 // Temperature, with felt temperature and a breeze under strong wind. Also the start of the
 // weather row in the Briefing.
 export function temperatureHead(w: SessionWeather): string {
-  const temp = Math.round(w.tempC);
-  const feels = Math.round(w.feelsC);
-  const wind = windPhrase(w);
+  const { tempC, feelsC, breezeKmh } = temperatureFacts(w);
+  const head = feelsC !== undefined ? weatherText.temperatureFeels(tempC, feelsC) : weatherText.temperature(tempC);
+  return breezeKmh !== undefined ? `${head}, ${weatherText.windSpeed(breezeKmh)}` : head;
+}
+
+// The numbers of that head, for a sentence and for a picture. `feelsC` and `breezeKmh` only when they matter.
+export function temperatureFacts(w: SessionWeather): { tempC: number; feelsC?: number; breezeKmh?: number } {
+  const tempC = Math.round(w.tempC);
+  const feelsC = Math.round(w.feelsC);
+  const wind = !!windPhrase(w);
   // Wind below strong still cools: from LINE_WIND_KMH it is named, and then a felt temperature
   // two degrees colder too.
-  const breeze = !wind && w.windKmh >= LINE_WIND_KMH ? weatherText.windSpeed(Math.round(w.windKmh)) : undefined;
-  const showFeels = Math.abs(feels - temp) >= 4 || ((breeze || wind) && temp - feels >= 2);
-  const head = showFeels ? weatherText.temperatureFeels(temp, feels) : weatherText.temperature(temp);
-  return breeze ? `${head}, ${breeze}` : head;
+  const breeze = !wind && w.windKmh >= LINE_WIND_KMH;
+  const showFeels = Math.abs(feelsC - tempC) >= 4 || ((breeze || wind) && tempC - feelsC >= 2);
+  return { tempC, ...(showFeels ? { feelsC } : {}), ...(breeze ? { breezeKmh: Math.round(w.windKmh) } : {}) };
 }
 
 // The wind alone, for the clothing sentence when the weather line is off.
