@@ -115,8 +115,9 @@ goal, an illness and a holiday name those lengths (`lengthChanges.ts`).
 
 In a plan with the smaller hiking weekends (`Program.weekendStep`) the Sunday of a weekend of two hiking days goes at most a
 fifth above the longest hike you logged in 30 days (`engine/planning/loggedHikes.ts`), and the Saturday keeps its share. A
-hike of 30 to 56 days ago counts without a step, never below the first hike of two hours, and whoever never logged a hike
-follows the plan.
+hike of 30 to 56 days ago counts without a step, never below the first hike of two hours, and a light week keeps its share.
+Whoever never logged a hike of an hour and a half follows the plan. When it does not bind, the limit is Infinity and not the
+bare plan, or it would cut "Meer" and the ambition.
 
 The time per training (`sessionCap`: 30, 45, 60, 75 or 90 minutes, or no limit) is the last register. It does not touch a
 race, a test, a calibration hike or a row with its own length. Forge takes the lowest of this limit and its own

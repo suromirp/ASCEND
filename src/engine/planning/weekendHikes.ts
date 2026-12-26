@@ -57,6 +57,8 @@ export interface WrittenHike {
 export interface SmallerHike {
   minutes: number;
   metres: number;
+  /** In a light week or the taper: the heavier hike this one is a share of. */
+  shareOf?: number;
 }
 
 /**
@@ -76,14 +78,15 @@ export function weekendHikes(weeks: readonly WrittenHike[], mark: WeekendStep, s
       continue;
     }
     const before = Math.max(level, knownHike(mark, w.monday));
+    const shareOf = w.light || w.kind === 'taper' ? Math.max(before, FIRST_HIKE) : undefined;
     let minutes: number;
-    if (w.light || w.kind === 'taper') minutes = Math.min(w.minutes, round5((Math.max(before, FIRST_HIKE) * w.minutes) / LONGEST_HIKE));
+    if (shareOf) minutes = Math.min(w.minutes, round5((shareOf * w.minutes) / LONGEST_HIKE));
     else {
       // Never less than the first hike of the plan: a short walk in the log must not ask less than no log at all.
       minutes = Math.min(w.minutes, Math.max(FIRST_HIKE, round5(before * WEEKEND_STEP)));
       level = Math.max(level, minutes);
     }
-    last = { minutes, metres: Math.min(w.metres, Math.floor((minutes * HIKE_METRES_PER_MINUTE.value) / METRES_STEP + 1e-9) * METRES_STEP) };
+    last = { minutes, metres: Math.min(w.metres, Math.floor((minutes * HIKE_METRES_PER_MINUTE.value) / METRES_STEP + 1e-9) * METRES_STEP), ...(shareOf ? { shareOf } : {}) };
     out.set(w.monday, last);
   }
   return out;

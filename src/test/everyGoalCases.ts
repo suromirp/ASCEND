@@ -118,6 +118,8 @@ export const BREAKS: readonly GoalCase[] = [
     { 'I-825 undo': 1, 'I-824 unasked': 3, 'I-875 sheet of a break': 1 }, {
     life: { ill: [{ from: 20, days: 4, kind: 'stomach' }], away: [{ from: 40, days: 9, kind: 'no_training' }], missed: [{ from: 60, days: 4 }], calm: true },
   }),
+  one('four days of huts with twenty-one missed days and a calmer return', 'average', form(trek('hut', 4, inWeek(24, SATURDAY))),
+    { 'I-825 undo': 1, 'I-824 unasked': 2 }, { life: { missed: [{ from: 105, days: 21 }], calm: true } }),
   one('four days of huts with two weeks without a gym', 'beginner', form(trek('hut', 4, inWeek(17, SATURDAY))),
     { 'I-825 undo': 1, 'I-823 second card': 1 }, { life: { away: [{ from: 33, days: 14, kind: 'no_gym' }] } }),
   one('stronger with a holiday of nine days', 'average', start({ goal: 'stronger' }),

@@ -3,10 +3,10 @@ import { buildDefaultProgramData } from '../../data/defaultProgram';
 import type { Program } from '../../models/program';
 import { addDays } from '../../utils/dates';
 import type { RunLog } from '../running/backToRunning';
-import { hikeMeasure, loggedHikeCap } from './loggedHikes';
+import { hikeMeasure, loggedHikeLimit } from './loggedHikes';
 import { layoutPhases } from './programLayout';
 import { progressionTarget } from './programProgression';
-import { recentSessionMaxima, resolveEffectiveFullDuration, setRecentSessionMaxima } from './substitutions';
+import { recentSessionMaxima, resolveEffectiveFullDuration, setKindAmounts, setRecentSessionMaxima } from './substitutions';
 
 // A made-up plan of sixteen weeks toward a trek, read in the week of its first weekend of two hiking days.
 const START = '2027-01-04';
@@ -24,7 +24,10 @@ const on = (program: Program, logs: RunLog[], date = sunday, t = day2) => {
 };
 const planned = (date = sunday, t = day2) => progressionTarget(t, agreed, date)!.minutes;
 
-afterEach(() => setRecentSessionMaxima({ asOf: '1970-01-01', minutesByTemplate: {} }));
+afterEach(() => {
+  setRecentSessionMaxima({ asOf: '1970-01-01', minutesByTemplate: {} });
+  setKindAmounts(undefined);
+});
 
 describe('a weekend of two hiking days', () => {
   it('grows from the hike you really did', () => {
@@ -49,7 +52,28 @@ describe('a weekend of two hiking days', () => {
   it('gives no step after a month without a hike, and never less than the first hike', () => {
     expect(on(agreed, [hike(40, 150)])).toBe(150);
     expect(on(agreed, [hike(90, 300)])).toBe(120);
-    expect(on(agreed, [hike(5, 30)])).toBe(120);
+  });
+
+  it('does not count a stroll', () => {
+    expect(on(agreed, [hike(5, 30)])).toBe(planned());
+    expect(on(agreed, [hike(5, 30), hike(14, 130)])).toBe(155);
+  });
+
+  it('keeps a light week light', () => {
+    const light = sundays.map((d) => [d, progressionTarget(day2, agreed, d)!] as const).find(([, t]) => t.weekend!.light)!;
+    const before = addDays(light[0], -7);
+    setRecentSessionMaxima(recentSessionMaxima([{ ...hike(0, 160), completedDate: before }], addDays(light[0], -2)));
+    const asked = resolveEffectiveFullDuration(day2, light[0], agreed);
+    expect(asked).toBeLessThan(120);
+    expect(asked).toBe(Math.floor((light[1].minutes * 160) / light[1].weekend!.heavy / 5) * 5);
+  });
+
+  it('leaves your own "Meer" as far as the hikes in your log reach', () => {
+    setKindAmounts({ long: 'more' });
+    const more = on(agreed, []);
+    expect(more).toBeGreaterThan(planned());
+    expect(on(agreed, [hike(7, 250)])).toBe(more);
+    expect(on(agreed, [hike(14, 130)])).toBe(155);
   });
 
   it('leaves a plan without the smaller weekends alone until you agree to them', () => {
@@ -61,7 +85,7 @@ describe('the measure of your hikes', () => {
   it('reads hikes only, up to that day', () => {
     const run: RunLog = { templateId: 'tpl_easy_run', completedDate: sunday, durationMinutes: 300, type: 'cardio', sport: 'running' };
     expect(hikeMeasure([run, hike(-1, 200)], sunday)).toBeUndefined();
-    expect(hikeMeasure([run, hike(3, 100), hike(40, 160), hike(70, 400)], sunday)).toEqual({ month: 100, longest: 160 });
-    expect(loggedHikeCap(240, 240, undefined)).toBe(240);
+    expect(hikeMeasure([run, hike(3, 100), hike(40, 160), hike(70, 400), hike(2, 60)], sunday)).toEqual({ month: 100, longest: 160 });
+    expect(loggedHikeLimit(240, { heavy: 240, light: false, saturday: false }, undefined)).toBe(Infinity);
   });
 });
