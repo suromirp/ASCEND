@@ -124,7 +124,7 @@ export function setPlanningRegisters(program: Program | null, tpls: SessionTempl
   // Your own leg index: the planner never computes below 1 (engine/body/legIndexLearning.ts#legIndexSafeFactor).
   setLegFactor(legFactorsOf(loadedSettings).safe);
   setFixedSessionMinutes(planned);
-  // After it a length more than two weeks away counts every training before it as done.
+  // With these a run on a day to come counts every run before it as done.
   setAheadTemplates(tpls);
   setLeftOutPain(injuries, todayISO());
   setAmbition(scope.ambition);

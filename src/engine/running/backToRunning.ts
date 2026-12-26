@@ -19,7 +19,7 @@ const LONG_HIKE = 90;
 export type RunMeasure = { longest: number } | { start: number };
 
 /** As little of a log as the lengths need. One without a kind counts for its own training only. */
-export type RunLog = Pick<SessionLog, 'templateId' | 'completedDate' | 'durationMinutes'> & Partial<Pick<SessionLog, 'cardioData' | 'outdoorData'>> & { type?: string; sport?: string };
+export type RunLog = Pick<SessionLog, 'templateId' | 'completedDate' | 'durationMinutes'> & Partial<Pick<SessionLog, 'cardioData' | 'outdoorData' | 'plannedSessionId'>> & { type?: string; sport?: string };
 
 const LONG_RUN_ID = 'tpl_long_run';
 

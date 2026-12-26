@@ -8,6 +8,8 @@ import {
   describePeriodCompact, describePeriodDates, isLeaveBlockedDay, isLeavePeriod, leaveDays, leaveLabelOn, lightDays, periodsInWeek, validateLeaveDraft,
 } from './leave';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
+import { plannedMinutesOf, recentSessionMaxima, setRecentSessionMaxima, withFixedMinutesOf } from '../planning/substitutions';
+import { setAheadTemplates } from '../planning/trainedAhead';
 import type { LeavePeriod } from '../../models/leave';
 import type { TrainingGoal } from '../../models/goals';
 import { raceBlocks } from '../running/raceBlock';
@@ -411,6 +413,38 @@ describe('as a proposal with Akkoord', () => {
     expect(p.proposal.changes.every((c) => c.leave && c.leave.periodId === holiday.id)).toBe(true);
     expect(p.proposal.changes.every((c) => !!c.reason)).toBe(true);
     expect(p.periodsAfter).toEqual([holiday]);
+  });
+
+  // A run after the holiday is measured against the runs before it, and those fall away.
+  it('names every run that keeps its day and gets another length, and no training twice: adding, changing and removing', () => {
+    const run = (n: number, minutes: number) => ({ id: `log-${n}`, templateId: 'tpl_long_run', type: 'cardio', sport: 'running', completedDate: addDays(TODAY, -n), durationMinutes: minutes, completed: true }) as unknown as SessionLog;
+    const logs = [run(60, 40), run(35, 40), run(25, 40)];
+    const program = context([]).program;
+    const lengths = (sessions: PlannedSession[]) => withFixedMinutesOf(sessions, () => new Map(sessions.filter((s) => s.status !== 'skipped' && s.scheduledDate >= TODAY).map((s) => [s.id, plannedMinutesOf(s, templates.find((t) => t.id === s.templateId)!, program)])));
+    setAheadTemplates(templates);
+    setRecentSessionMaxima(recentSessionMaxima(logs, TODAY));
+    try {
+      const away = period('no_training', '2026-10-12', '2026-11-01');
+      const shorter = { ...away, endDate: '2026-10-25' };
+      let sessions = plan;
+      let named = 0;
+      for (const [mode, p, existing, replaces] of [['add', away, [], undefined], ['add', shorter, [away], away], ['remove', shorter, [shorter], undefined]] as const) {
+        const change = planLeaveChange({ mode, period: p, existing: [...existing], replaces, sessions, logs, templates, today: TODAY, context: (periods) => context(periods, { logs, until: addDays(away.endDate, 21) }) });
+        const next = accept(change, sessions).sessions;
+        const [was, now] = [lengths(sessions), lengths(next)];
+        const listed = new Set(change.proposal.changes.map((c) => c.plannedSessionId));
+        const changed = next.filter((s) => was.has(s.id) && now.has(s.id) && was.get(s.id) !== now.get(s.id) && !listed.has(s.id));
+        const names = [...new Set(changed.map((s) => templates.find((t) => t.id === s.templateId)!.name))];
+        for (const name of names) expect(change.lengths.some((l) => l.startsWith(name)), `${mode} ${name}`).toBe(true);
+        expect(change.lengths.length > 0).toBe(changed.length > 0);
+        named += changed.length;
+        sessions = next;
+      }
+      expect(named).toBeGreaterThan(0);
+    } finally {
+      setAheadTemplates([]);
+      setRecentSessionMaxima({ asOf: '', minutesByTemplate: {} });
+    }
   });
 
   it('what the preview shows is what Akkoord gives, and the planning is quiet afterwards', () => {

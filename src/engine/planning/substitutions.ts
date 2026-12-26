@@ -1,5 +1,5 @@
-import { passedMinutes } from './passedLengths';
-import { currentAheadRows, growsAhead, logsBefore, setAheadRows } from './trainedAhead';
+import { currentPassedLengths, passedMinutes } from './passedLengths';
+import { currentAheadRows, growsAhead, lengthAhead, setAheadRows } from './trainedAhead';
 import type { SessionTemplate, ExercisePrescription, SessionVariant } from '../../models/training';
 import { scaledMinutes, trainingKindOf } from './trainingKind';
 import type { KindAmountMap } from '../../data/trainingKinds';
@@ -289,7 +289,7 @@ export function withDurationScope<T>(scope: DurationScope | undefined, fn: () =>
 
 // Sessions with a fixed length, by template and date, so every screen shows the same minutes. Set on every refresh.
 let fixedMinutes = new Map<string, number>();
-export function setFixedSessionMinutes(sessions: readonly { templateId: string; scheduledDate: string; plannedMinutes?: number; status?: string }[]): void {
+export function setFixedSessionMinutes(sessions: readonly { id?: string; templateId: string; scheduledDate: string; plannedMinutes?: number; status?: string }[]): void {
   setAheadRows(sessions);
   fixedMinutes = new Map(sessions.filter((s) => s.plannedMinutes && s.status !== 'skipped').map((s) => [`${s.templateId}|${s.scheduledDate}`, s.plannedMinutes!]));
 }
@@ -402,7 +402,7 @@ function onItsOwnDay(template: SessionTemplate, date: string, program: Program |
   if (!from || date <= asOf || !growsAhead(template)) return undefined;
   // A race ahead stands in the plan as a race. A run on that day is one, and a proposal may have moved the race away.
   const raceDates = new Set([...from.raceDates ?? []].filter((d) => d <= asOf));
-  const on = (day: string, logs: readonly RunLog[], t: SessionTemplate) => withRecentMaxima({ ...recentSessionMaxima(logs, day, raceDates), today: asOf }, () => {
+  const on = (t: SessionTemplate, day: string, logs: readonly RunLog[]) => withRecentMaxima({ ...recentSessionMaxima(logs, day, raceDates), today: asOf }, () => {
     const outer = taperLengths;
     taperLengths = undefined;
     try {
@@ -411,9 +411,8 @@ function onItsOwnDay(template: SessionTemplate, date: string, program: Program |
       taperLengths = outer;
     }
   });
-  const key = [recentMaxima, program, durationAdjustments, learnedDurations, kindAmounts, startBuild, currentAmbition, returning, currentCalmStart(), currentRaceLadder(), currentRaceLeadIn(), currentSessionCap(), extraMinutes];
-  const logs = logsBefore(date, key, from.logs, asOf, (t, row, done) => on(row.scheduledDate, done, t));
-  return logs && on(date, logs, template);
+  const key = [recentMaxima, program, durationAdjustments, learnedDurations, kindAmounts, startBuild, currentAmbition, returning, currentCalmStart(), currentRaceLadder(), currentRaceLeadIn(), currentSessionCap(), extraMinutes, currentPassedLengths()];
+  return lengthAhead(template, date, key, from.logs, asOf, on);
 }
 
 export function resolveEffectiveFullDuration(

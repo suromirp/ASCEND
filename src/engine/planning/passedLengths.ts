@@ -19,6 +19,7 @@ let kept: PassedLengths | undefined;
 export function setPassedLengths(lengths: PassedLengths | undefined): void {
   kept = lengths;
 }
+export const currentPassedLengths = (): PassedLengths | undefined => kept;
 export function passedMinutes(templateId: string, date: string): number | undefined {
   return kept?.minutes[`${templateId}|${date}`];
 }
