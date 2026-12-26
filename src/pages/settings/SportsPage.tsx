@@ -229,7 +229,7 @@ function SportRoleSheet({ sport, plan, startFixed = false, onClose }: { sport: A
                 label={`${def.label} per week`}
                 value={perWeek ?? 0}
                 options={[{ value: 0, label: 'Auto' }, ...[1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n}×` }))]}
-                onChange={(n) => void plan.setFrequency(planned, n === 0 ? undefined : n)}
+                onChange={(n) => { close(); void plan.setFrequency(planned, n === 0 ? undefined : n); }}
               />
               <p className="st-hint" style={{ marginLeft: 0 }}>{perWeek ? `${perWeek}× per week. De dagen worden voor je gekozen.` : 'Je weekschema bepaalt hoe vaak.'}</p>
             </>

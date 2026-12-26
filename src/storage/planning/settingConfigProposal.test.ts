@@ -77,6 +77,15 @@ describe('training time and two trainings a day as a proposal with Akkoord', () 
     expect(await rows()).toBe(after);
   }, 60_000);
 
+  it('a training you put beside another yourself stays, the other one gives way', async () => {
+    const all = await PlannedSessionsRepo.getAll();
+    const upper = all.find((s) => s.templateId === 'tpl_upper_a' && s.weekStartDate === '2026-11-02')!;
+    await PlannedSessionsRepo.put({ ...upper, lock: { by: 'user', at: '2026-10-21T08:00:00.000Z' } });
+    const plan = await computeHorizonPlan(await pairingOff());
+    expect(plan.proposal.changes.some((c) => c.plannedSessionId === upper.id)).toBe(false);
+    expect(plan.proposal.changes.length).toBeGreaterThan(0);
+  }, 60_000);
+
   it('undo puts the plan and the setting back', async () => {
     const before = await rows();
     const was = (await GoalEngineConfigRepo.get()).strategy;

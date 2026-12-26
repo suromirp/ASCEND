@@ -51,20 +51,21 @@ export function usePlanSettingChange(): {
   const frequency = settings.sportFrequency ?? {};
 
   // A setting with its own rows (`start`) and what the planning run then does, in one proposal. A training that finds no
-  // other day is named in the proposal, or after storing when nothing moves.
-  function proposeWithRows(title: string, change: { settings?: Partial<AppSettings>; engineConfig?: PlanningConfig }, start?: PlanChangeProposal) {
+  // other day, or a week that comes short, is always shown first (`warns`).
+  function proposeWithRows(title: string, change: { settings?: Partial<AppSettings>; engineConfig?: PlanningConfig }, rows?: { proposal: PlanChangeProposal; warns: boolean }) {
     setNote(null);
+    const start = rows?.proposal;
     const moves = !!start && start.changes.length > 0;
     return horizon.propose(
       () => planHorizonChange({
         title, trigger: start?.trigger ?? 'availability_changed', ...change,
         why: 'Volgt je instelling.',
         explanation: `Deze instelling bepaalt hoe je weken eruitzien. ${PROPOSAL_LINE} Wat je al deed en wat je zelf vastzette blijft staan.`,
-        ...(moves ? { startItems: start.changes, notes: [start.consequences] } : {}),
+        ...(moves ? { startItems: start.changes } : {}), ...(start && (moves || rows.warns) ? { notes: [start.consequences] } : {}),
       }),
       {
         eyebrow: 'Planning aanpassen', ask: 'setting', declined: 'Je instelling en je planning blijven zoals ze waren.', notesTitle: weekText.settingNotes,
-        ...(start && !moves ? { onStored: () => setNote(`Opgeslagen. ${start.consequences}`) } : {}),
+        ...(rows?.warns ? { alwaysAsk: true } : {}),
       },
     );
   }
@@ -72,7 +73,7 @@ export function usePlanSettingChange(): {
   function scheduleFitFor(settingLabel: string, dailyTimeBudget: typeof goalEngineConfig.availability.dailyTimeBudget, pairing: TrainingStrategyProfile['sameDayPairingPreference']) {
     return computeScheduleFit({
       plannedSessions, templates, sessionLogs, program, dailyTimeBudget, sameDayPairingPreference: pairing, asOf: todayISO(), settingLabel, restDay: settings.restDay,
-    }).proposal;
+    });
   }
 
   async function setPairing(value: TrainingStrategyProfile['sameDayPairingPreference']) {
@@ -100,12 +101,13 @@ export function usePlanSettingChange(): {
   }
 
   function frequencyPlan(sport: Sport, perWeek: number) {
-    return computeSportFrequencyPlan({
+    const plan = computeSportFrequencyPlan({
       sport, perWeek, plannedSessions, templates, sessionLogs, program,
       dailyTimeBudget: effectiveTimeBudget(goalEngineConfig.availability, settings.restDay),
       sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
       asOf: todayISO(), restDay: settings.restDay,
-    }).proposal;
+    });
+    return { proposal: plan.proposal, warns: plan.shortWeeks + plan.restKeptWeeks + plan.clashWeeks > 0 };
   }
 
   function changeSetting(title: string, patch: Partial<AppSettings>, why: string, opts: { alwaysAsk?: boolean; askLengths?: boolean; onStored?: () => void; notes?: string[]; notesTitle?: string; declined?: string; startItems?: PlanChangeItem[] } = {}) {
@@ -129,7 +131,7 @@ export function usePlanSettingChange(): {
     if (on) {
       const fixed = frequency[sport];
       const sportPattern = weeklyPatternTemplates(templates, { enabledSports: nextEnabled, weekShape: settings.weekShape }).filter((t) => templateSport(t) === sport);
-      if (fixed) start = frequencyPlan(sport, fixed);
+      if (fixed) start = frequencyPlan(sport, fixed).proposal;
       else if (sportPattern.length > 0) {
         start = computeSportEnableProposal(
           sportPattern, SPORT_LABEL[sport], plannedSessions, templates, program,

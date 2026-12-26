@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, createElement } from 'react';
+import { act, createElement, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
@@ -20,9 +20,10 @@ vi.mock('../goals/useHorizonChange', () => ({
 import { usePlanSettingChange } from './usePlanSettingChange';
 
 let root: Root;
-let hook: ReturnType<typeof usePlanSettingChange>;
+const seen: { hook?: ReturnType<typeof usePlanSettingChange> } = {};
 function Probe() {
-  hook = usePlanSettingChange();
+  const hook = usePlanSettingChange();
+  useEffect(() => { seen.hook = hook; });
   return null;
 }
 
@@ -48,11 +49,11 @@ afterEach(() => {
 
 describe('a setting that changes the planning', () => {
   it.each([
-    ['two trainings a day', () => hook.setPairing('never'), { engineConfig: { strategy: { sameDayPairingPreference: 'never' } } }],
-    ['the time per day', () => hook.saveBudget({ tue: { preferredMinutes: 45, softFlexMinutes: 15 } }), { engineConfig: { availability: { dailyTimeBudget: { tue: { preferredMinutes: 45, softFlexMinutes: 15 } } } } }],
-    ['counting that time', () => hook.setBudgetOn(false), { engineConfig: { availability: { dailyTimeBudgetEnabled: false } } }],
-    ['how often a sport', () => hook.setFrequency('running', 2), { settings: { sportFrequency: { running: 2 } } }],
-    ['a sport back on automatic', () => hook.setFrequency('running', undefined), { settings: { sportFrequency: { running: undefined } } }],
+    ['two trainings a day', () => seen.hook!.setPairing('never'), { engineConfig: { strategy: { sameDayPairingPreference: 'never' } } }],
+    ['the time per day', () => seen.hook!.saveBudget({ tue: { preferredMinutes: 45, softFlexMinutes: 15 } }), { engineConfig: { availability: { dailyTimeBudget: { tue: { preferredMinutes: 45, softFlexMinutes: 15 } } } } }],
+    ['counting that time', () => seen.hook!.setBudgetOn(false), { engineConfig: { availability: { dailyTimeBudgetEnabled: false } } }],
+    ['how often a sport', () => seen.hook!.setFrequency('running', 2), { settings: { sportFrequency: { running: 2 } } }],
+    ['a sport back on automatic', () => seen.hook!.setFrequency('running', undefined), { settings: { sportFrequency: { running: undefined } } }],
   ] as const)('%s is asked first and stored nowhere', async (_name, change, expected) => {
     await act(async () => change());
     expect(mocks.asked).toHaveLength(1);
@@ -62,7 +63,7 @@ describe('a setting that changes the planning', () => {
   });
 
   it('the same value asks nothing', async () => {
-    await act(async () => { await hook.setPairing(DEFAULT_GOAL_ENGINE_CONFIG.strategy.sameDayPairingPreference); await hook.setBudgetOn(true); await hook.setFrequency('running', 3); });
+    await act(async () => { await seen.hook!.setPairing(DEFAULT_GOAL_ENGINE_CONFIG.strategy.sameDayPairingPreference); await seen.hook!.setBudgetOn(true); await seen.hook!.setFrequency('running', 3); });
     expect(mocks.asked).toEqual([]);
   });
 });

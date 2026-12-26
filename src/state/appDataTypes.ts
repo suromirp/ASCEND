@@ -363,5 +363,4 @@ export interface LogSessionInput {
 // What undo must put back besides the planning.
 export interface UndoRestore {
   settings?: Partial<AppSettings>;
-  config?: Partial<GoalEngineConfig>;
 }

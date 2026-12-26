@@ -82,7 +82,7 @@ export function computeSportFrequencyPlan(inputs: SportFrequencyInputs): SportFr
 
     if (count > perWeek) {
       const removable = family
-        .filter((s) => !logged.has(s.id) && s.scheduledDate >= asOf)
+        .filter((s) => !logged.has(s.id) && s.scheduledDate >= asOf && s.lock?.by !== 'user')
         .sort((a, b) => loadRank(templateById.get(a.templateId)!) - loadRank(templateById.get(b.templateId)!) || b.scheduledDate.localeCompare(a.scheduledDate));
       for (const s of removable.slice(0, count - perWeek)) {
         items.push({ plannedSessionId: s.id, action: 'remove', reason: `${label}: ${perWeek}x per week ingesteld.`, generatedBy: ['engine/sportFrequency.ts'] });
