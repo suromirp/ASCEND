@@ -246,7 +246,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
         <>
           <div className="flex items-center justify-between gap-3">
             <Facts proposal={kept.route} target={model.trainingTarget} short calm />
-            <span className="flex min-w-0 shrink">{main}</span>
+            <span className="flex shrink-0 whitespace-nowrap">{main}</span>
           </div>
           {outcome}
         </>
@@ -270,7 +270,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
           </div>
           <div className="flex items-center justify-between gap-3">
             <Facts proposal={old.route} target={model.target} short />
-            <span className="flex min-w-0 shrink">{main}</span>
+            <span className="flex shrink-0 whitespace-nowrap">{main}</span>
           </div>
           {outcome}
         </>
@@ -327,7 +327,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
       <>
         <div className="flex items-center justify-between gap-3">
           <Facts proposal={proposal} target={model.target} short />
-          <span className="flex min-w-0 shrink">{main}</span>
+          <span className="flex shrink-0 whitespace-nowrap">{main}</span>
         </div>
         {outcome}
       </>
