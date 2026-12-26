@@ -138,6 +138,8 @@ export function TodayMissionCard({
   const runningSession = useSessionPill();
   const view = missionCardView({ briefingReach, briefingButton, quickComplete, inAppStrength, trainingRunning: !!runningSession });
   const [showBriefing, setShowBriefing] = useState(false);
+  // "Route voorstellen": the Briefing with the screen where you choose the route on top.
+  const [onRoute, setOnRoute] = useState(false);
   // Only when the Briefing can show the route (outside, with a Briefing).
   const sessionRoutes = useSessionRoutes();
   const savedRoute = session && (briefingButton || briefingReach) ? routeOfSession(session, sessionRoutes, plannedSessions) : undefined;
@@ -253,7 +255,7 @@ export function TodayMissionCard({
             <>
               <HillsNearbyLine template={template} date={todayISO()} className="mt-1" />
               {/* With a chosen route its line is below, so no route is proposed beside it. */}
-              {!routeLine && <>{!briefingButton && <RouteProposalLine template={template} date={todayISO()} />}</>}
+              {!routeLine && <>{!briefingButton && <RouteProposalLine template={template} date={todayISO()} {...(briefingReach ? { onOpen: () => { setOnRoute(true); setShowBriefing(true); } } : {})} />}</>}
               <ClothingAdvice template={template} date={todayISO()} minutes={fullDuration} className="mt-1.5" compact />
             </>
           )}
@@ -286,7 +288,8 @@ export function TodayMissionCard({
           session={session}
           date={todayISO()}
           program={program}
-          onClose={() => setShowBriefing(false)}
+          onRoute={onRoute}
+          onClose={() => { setShowBriefing(false); setOnRoute(false); }}
           // "Zelf invullen" lies on top of the Briefing; after saving both close.
           onManual={() => setShowManual(true)}
           origin="mission"

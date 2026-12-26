@@ -73,7 +73,8 @@ function RouteSheet({ template, date, place, onClose }: { template: SessionTempl
 // sheet and the training screen agree. The training screen passes its own choice as `place`
 // (null: none). Nothing shows until the choices are read, so never a route first for the
 // treadmill.
-export function RouteProposalLine({ template, date, className = '', row = false, place }: { template: SessionTemplate; date: string; className?: string; row?: boolean; place?: string | null }) {
+// `onOpen`: the screen around it has its own way to the route (Vandaag opens the start screen of the Briefing).
+export function RouteProposalLine({ template, date, className = '', row = false, place, onOpen }: { template: SessionTemplate; date: string; className?: string; row?: boolean; place?: string | null; onOpen?: () => void }) {
   const { settings, plannedSessions } = useAppData();
   const places = useTrainingPlaces();
   const [open, setOpen] = useState(false);
@@ -111,7 +112,7 @@ export function RouteProposalLine({ template, date, className = '', row = false,
   }
   return (
     <div className={className}>
-      <TextButton tone="dim" icon="verder" data-sheet-from onClick={() => setOpen(true)}>
+      <TextButton tone="dim" icon="verder" data-sheet-from onClick={onOpen ?? (() => setOpen(true))}>
         Route voorstellen
       </TextButton>
       {sheet}
