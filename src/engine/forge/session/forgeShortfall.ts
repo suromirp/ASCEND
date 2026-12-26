@@ -28,7 +28,7 @@ const EPS = 1e-9;
 // About 48 hours: a muscle that gets at least this many hard sets on a day next to it gets nothing extra.
 export const NEIGHBOUR_SETS = 1;
 
-type ShownSettings = Partial<Pick<AppSettings, 'strengthModel' | 'sessionDurationEstimates' | 'forgeCapStrength' | 'forgeCapLegs' | 'beginnerBuild' | 'beginnerLadder'>>;
+type ShownSettings = Partial<Pick<AppSettings, 'strengthModel' | 'sessionDurationEstimates' | 'reentryWeeks' | 'forgeCapStrength' | 'forgeCapLegs' | 'beginnerBuild' | 'beginnerLadder'>>;
 
 export interface TopUpContext {
   sessions: readonly PlannedSession[];

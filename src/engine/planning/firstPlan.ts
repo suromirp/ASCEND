@@ -332,7 +332,7 @@ export function buildFirstPlan(answers: StartAnswers, ordinary: SessionTemplate[
   // "Rustig aan" already stays short.
   const unknownRun = direction && direction !== 'easy' && !beginner ? ownRunUnknown(logs, today, startDate) : undefined;
   const ownRun = ownRunFor(running, startDate) ?? unknownRun;
-  const program: Program = { ...base, startDate, ...(ownRun ? { ownRun } : {}), ...(answers.goal === 'trek' ? { weekendStep: weekendStepFor(logs, today, startDate) } : {}), phases: layoutPhases(startDate, anchor, today, undefined, { free: !!direction, ...(direction ? { waveStart: startDate } : {}) }) };
+  const program: Program = { ...base, startDate, ...(ownRun ? { ownRun } : {}), ...(running === 'hour' ? { hourRunFrom: startDate } : {}), ...(answers.goal === 'trek' ? { weekendStep: weekendStepFor(logs, today, startDate) } : {}), phases: layoutPhases(startDate, anchor, today, undefined, { free: !!direction, ...(direction ? { waveStart: startDate } : {}) }) };
   // With a goal and "Ja" on the beginner question, the first weeks are calm.
   const calm = !direction && !existing && startsWalking({ beginner: answers.beginner, running });
   // With a goal the calm start is the whole ladder of walking and jogging, and toward a trek the hikes after it.

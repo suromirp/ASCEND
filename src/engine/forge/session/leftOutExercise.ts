@@ -7,7 +7,7 @@ import type { ForgeAdd, ForgeAddItem, ExercisePrescription, PlannedSession, Sess
 import type { Exercise, MuscleGroup } from '../../../models/exercise';
 import { addDays, mondayOfWeek } from '../../../utils/dates';
 import { isPausedFor, type PauseContext } from '../../history/sessionStatus';
-import { learnedMinutesPerSet, predictDuration } from '../../history/durationLearning';
+import { learnedMinutesPerSet, predictDuration, withoutReturnWeeks } from '../../history/durationLearning';
 import { validForgeAdd } from '../../history/sessionMerge';
 import { isGymStrengthTemplate } from '../../planning/templateRoles';
 import { BUDGET_ADVICE, sessionValue, TARGET_MUSCLES, type Budget } from '../muscles/muscleBudget';
@@ -176,7 +176,7 @@ function planIn(host: PlannedSession, hostTemplate: SessionTemplate, slot: Exerc
   const room = Math.floor(((setsOf(shown) - already) * resolveStrengthSettings(ctx.settings.strengthModel).topUpExtra) / 100 + EPS) - already;
   const limit = limitOf(hostTemplate, date, ctx);
   const perSet = minutesPerSet(hostTemplate, date, ctx);
-  const length = predictDuration(hostTemplate, [...ctx.logs], ctx.settings.sessionDurationEstimates?.[hostTemplate.id]).minutes;
+  const length = predictDuration(hostTemplate, withoutReturnWeeks(ctx.logs, ctx.settings.reentryWeeks), ctx.settings.sessionDurationEstimates?.[hostTemplate.id]).minutes;
   const soFar = host.forgeAdd?.kind === 'catchup' ? host.forgeAdd.add.reduce((n, i) => n + ('slot' in i ? i.minutes ?? 0 : 0), 0) : 0;
   const same = shown.find((s) => keyOf(s) === keyOf(slot));
   for (let sets = Math.min(most, room); sets >= MIN_SETS; sets--) {

@@ -94,6 +94,8 @@ export interface Program {
    * (engine/running/ownRunStart.ts). Absent: the runs start where the plan starts.
    */
   ownRun?: { from: string; longest: number };
+  /** The Monday the plan began when you said that an hour of running is no trouble. It changes nothing in the plan, but a run of long ago is then no limit. */
+  hourRunFrom?: string;
   /**
    * The weekends of two hiking days grow in small steps from the hikes before them (engine/planning/weekendHikes.ts).
    * `longest` is your longest logged hike in minutes when you agreed (`from`, a Monday), 0 without one. Absent: a plan

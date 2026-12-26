@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildTemplates } from '../../data/defaultProgram';
-import { answeredLongest, LONG_RUN_WAVE, ownRunFor, readOwnRun } from './ownRunStart';
+import { answeredLongest, answeredRun, LONG_RUN_WAVE, ownRunFor, readOwnRun, shortStartFor } from './ownRunStart';
+import type { Program } from '../../models/program';
+import type { TrainingGoal } from '../../models/goals';
+import type { SessionLog } from '../../models/training';
 
 const FROM = '2026-12-21';
 
@@ -19,11 +22,34 @@ describe('your longest run at the start', () => {
     expect(answeredLongest(program, 'tpl_easy_run', '2026-12-22')).toBe(0);
   });
 
+  it('an hour counts for the limit over all running, for thirty days', () => {
+    const program = { startDate: FROM, hourRunFrom: FROM };
+    expect(answeredRun(program, '2026-12-22')).toBe(60);
+    expect(answeredRun(program, '2027-01-21')).toBe(0);
+    expect(answeredLongest(program, 'tpl_long_run', '2026-12-22')).toBe(0);
+    expect(answeredRun({ startDate: FROM, ownRun: { from: FROM, longest: 90 } }, '2026-12-22')).toBe(90);
+    expect(answeredRun({ startDate: FROM, hourRunFrom: 7 } as never, '2026-12-22')).toBe(0);
+  });
+
   it('ends when the program starts again more than thirty days later', () => {
     const ownRun = { from: FROM, longest: 90 };
     expect(readOwnRun({ startDate: FROM, ownRun })).toEqual(ownRun);
     expect(readOwnRun({ startDate: '2026-12-28', ownRun })).toEqual(ownRun);
     expect(readOwnRun({ startDate: '2027-12-20', ownRun })).toBeUndefined();
+  });
+
+  it('a new race without a run in the log starts short, once, and not for a beginner', () => {
+    const today = '2027-02-10';
+    const race = { id: 'g', name: 'Wedstrijd', status: 'active', targetDate: '2027-06-05', createdAt: '', updatedAt: '', requirements: [{ id: 'r', kind: 'distance', scope: 'SINGLE_EVENT', target: { amount: 10, unit: 'km' }, discipline: 'running' }], details: { distanceKm: 10 } } as unknown as TrainingGoal;
+    const program = { startDate: '2026-11-02' } as Program;
+    const facts = { program, logs: [] as SessionLog[], today, ladder: false };
+    expect(shortStartFor(race, facts)).toEqual({ from: '2027-02-08', longest: 45 });
+    expect(shortStartFor(race, { ...facts, ladder: true })).toBeUndefined();
+    expect(shortStartFor({ ...race, targetDate: undefined } as unknown as TrainingGoal, facts)).toBeUndefined();
+    expect(shortStartFor(race, { ...facts, program: { ...program, ownRun: { from: '2027-01-25', longest: 30 } } })).toBeUndefined();
+    // A run of longer ago is the measure itself, also when that asks for less than 45 minutes.
+    const old = { id: 'l', templateId: 'tpl_long_run', type: 'cardio', completedDate: '2026-12-20', durationMinutes: 40 } as SessionLog;
+    expect(shortStartFor(race, { ...facts, logs: [old] })).toBeUndefined();
   });
 
   it('drops anything a back-up damaged', () => {

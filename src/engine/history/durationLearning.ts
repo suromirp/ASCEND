@@ -3,6 +3,7 @@
 // use it.
 
 import type { SessionLog, SessionTemplate } from '../../models/training';
+import { reentryAdjustments, reentryWeeksAround } from '../body/reentry';
 import { isWorkSet } from '../forge/session/workSets';
 import { median } from '../../utils/stats';
 
@@ -15,6 +16,15 @@ export interface DurationPrediction {
   source: 'learned' | 'estimate' | 'default';
   // Logs used; 0 when not learned.
   basedOn: number;
+}
+
+/**
+ * The short weeks of a long return teach no usual length. `weeks`: AppSettings.reentryWeeks. The one week of a short
+ * break holds too few trainings to teach one, and leaving it out would change the lengths of a plan nobody asked about.
+ */
+export function withoutReturnWeeks(logs: readonly SessionLog[], weeks: unknown): SessionLog[] {
+  const returns = reentryAdjustments(weeks).filter((w) => reentryWeeksAround(weeks, w.from).length > 1);
+  return logs.filter((l) => !returns.some((w) => w.from <= l.completedDate && w.until >= l.completedDate));
 }
 
 // A step of the light start has its own sets, so it only learns from its own trainings.

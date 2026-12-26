@@ -213,7 +213,7 @@ a pause and planning without a goal.
 - Protection around a race is one function (`engine/today/adviceShared.ts#raceWeekGuard`), never a window of your own.
 - Advice with equal priority sorts by id, and Vandaag shows only the first. A rule that must go first gets a tie-break in
   `computeAdvice`; a rule that must give way is not computed, so it does not count in the used sessions either.
-- Advice that is not computed protects nothing any more. The return therefore carries `heldCatchUpIds`, read by
+- Advice that is not computed protects nothing. The return carries `heldCatchUpIds`, read by
   `adviceShared.ts#adviceBusyIds`; otherwise missed sessions are skipped silently.
 - Advice that waits for another (`blockedBy`, in `waiting`) is not in the list but does protect its sessions. A reader of
   busy sessions goes through `adviceShared.ts#withWaiting`.
@@ -226,14 +226,14 @@ a pause and planning without a goal.
 - HARD-THEN-SPACE does not count a test or race. A test that needs a second proposal beside TEST-RETRY uses a loose hard
   run.
 - A rule that skips a kind of log picks the newest log first: test a skipped newest log.
-- The id of advice for the opening sheet belongs to the cause, or the sheet comes back every day.
+- An opening sheet takes its id from the cause, or it comes back every day.
 - Test the boundary day of the descent clock itself, with the training of the first proposal already planned. A sentence
   that promises a term uses the same constant as the id (`descentClock.ts#DECLINE_QUIET_DAYS`; the calibration hike has
   its own constant with that name).
 - A setting is visible once its proposal can come: it asks the same question as the advice (`descentClockContext`).
 - A calibration hike is linked only on its own day, or a walk near it becomes the measurement. A new place that links gets
   the exception of `plannedMatch.ts#candidatePlanned` and `engine/week/missedTraining.ts#linkCandidates`.
-- Compare like with like: moving time never against the duration of a log with breaks.
+- Never compare moving time with the duration of a log with breaks.
 - A new template of type recovery that is not recovery (`tpl_walk`, role `plain_walk`) reads as "Herstel" by default. Check
   `engine/history/sports.ts#sessionKindLabel`, the moment after "Gedaan", the facts, the Logboek and
   `engine/history/logbookMonth.ts#emptyMonthTitle`.
@@ -250,6 +250,7 @@ a pause and planning without a goal.
   differ. It also limits the recovery walk and the recovery run.
 - The limit after the beginner start has three branches: a log from the start, a log of your own, no log. Test a new rule on
   the week the first own log arrives and on the day the last log of the start leaves the 30 days.
+- Return weeks count from before the pause (`maximaBefore`).
 - `afterStartStep` adds at least 5, because 110% of 20 rounds back to 20.
 - Keep `tpl_walk_jog` and `tpl_walk_jog_long` apart, so `programLayout.ts#templateForPhase` puts back the right run after the
   start, and out of the weekly prescription (role `start_only`).

@@ -502,6 +502,7 @@ function computeAdviceInDutch(inputs: AdviceInputs): Advice[] {
   const usedIds = new Set(missed.flatMap((a) => a.proposal?.changes.map((c) => c.plannedSessionId).filter((id): id is string => !!id) ?? []));
   // The swap on the first day of the re-entry also uses its rest day, so REST-SWAP and REST-PULL leave it alone.
   for (const f of reentryOpen.map((a) => a.reentryFirstDay)) if (f) { usedIds.add(f.restId); usedIds.add(f.trainingId); }
+  for (const e of reentryOpen.flatMap((a) => a.reentryEasy ?? [])) usedIds.add(e.sessionId);
   for (const c of reentryOpen.map((a) => a.reentryCatchUp)) if (c) usedIds.add(c.sessionId);
   // One catch-up at a time over both rules. Two proposals that are each right can together put hard next to hard.
   const missedMoves = missed.some((a) => a.proposal?.changes.some((c) => c.action === 'move'));
