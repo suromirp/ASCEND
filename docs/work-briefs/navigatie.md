@@ -22,13 +22,13 @@ Following a loop on Android: cues at a turn and its own map. Decision:
   their turns for a month (`foundTurns.ts`); wiping the start point wipes those too.
 - Guide along another round than the chosen loop: a wrong turn is worse than none. The answer of the route planner may cut a
   corner or take the other side of a canal (`sameLine`); you follow and see that answer, never the old line.
-- Raise the native level for this: it would stop web updates in the apps that are installed now.
+- Raise the native level for this: installed apps would stop getting web updates.
 - Say metres that are not sure, or let the log stop a cue.
 - Speak for straight on or for a bend without a choice.
 - Leave the run on the back button without asking.
 
 ## Traps
-- The begin and the end of a loop are one place: finding the loop again may never jump to the end.
+- Begin and end of a loop are one place: finding it again may never jump to the end.
 - A figure eight passes its start halfway: test the first match there, and standing still for hours with 12 m of noise.
 - At walking pace the phone gives no direction: test every rule of the follower at 1.4 m/s too.
 - A point to pass that lies on a junction makes BRouter go there and back, and that sounds as "turn around": `viasAlong`
@@ -38,21 +38,20 @@ Following a loop on Android: cues at a turn and its own map. Decision:
   point, and test with `simplifyTrack`.
 - A hairpin is not turning back: only the very same path back is. A hint that makes no sound may never silence a bend.
 - Thinning flattens a corner: compare a named turn with its own angle, and know the limit of a path beside the street.
-- A cost for a wrong place also counts behind a turn of another part of the answer: test a fork on lap 2 with a turn of part 0 before it. Two laps can score the same:
-  the earliest wins with a margin, never by rounding.
+- A cost for a wrong place also counts behind a turn of another part: test a fork on lap 2 after a turn of part 0. Laps can tie:
+  the earliest wins by a margin, never by rounding.
 - The planner leaves stubs up to 30 m in a loop: test turning back at 12, 15 and 20 m past a junction too; on a thinned
   route a stub under 20 m can still fail.
 - A change in how turns are found raises `VERSION` in `foundTurns.ts`, or the old turns stay in use.
-- BRouter refuses with a 400 and its own words when it is crowded, and with a 403 after many requests: that is busy, not
-  "no turns". Never test against it in a loop.
+- BRouter refuses with a 400 (crowded) or a 403 (too many): busy, not "no turns". Never test against it in a loop.
 - The cue you heard is still the turn on the screen until you are past it.
 - Up and down one hill stays within 60 m of one place, and near the start: progress along the line is not standing still.
-- A sound that does not load: the run does not start (silence means straight on).
+- A sound that does not load: no run (silence means straight on).
 - Two turns 46 m apart: the second may not sound before you are clearly past the first corner; test it with noise and while
   waiting there. Joining (`JOIN_TURNS_M`) and the longest lead (`MAX_LEAD_M`) belong together.
 - The wait after a turn may never be longer than half the piece to the next one. After "on" just past a corner that corner
   may not sound again. The way you go does not prove that you took a turn: test coming back across the route just
-  before a corner, the same way as the piece after it. Coming straight in along that
+  before a corner, the way of the piece after it. Coming straight in along that
   piece sounds the turn once too many; that is chosen over silence. Test returns with drifting noise too.
 - Never overwrite a cue: after going wrong you can come back before it.
 - MapLibre adds the space it already keeps to that of `fitBounds`, and its style sheet sets `position` on its own box.
@@ -61,8 +60,7 @@ Following a loop on Android: cues at a turn and its own map. Decision:
   first card (`startPlaces.ts`). Ways: a switch above the places, list order (`startWays.ts`). A kept route: `route/start/KeptRoute.tsx`.
 - A search keeps a last route beside it as a `ghost` (`routeMap.ts#besideSearch`). The first loop shows early and is
   never swapped (`earlyLoop.ts`). Memory only; a test calls `forgetSearches()`.
-- A failed search hands a loop back only when it was asked from the marked start (`engine/route/lastShown.ts`), else no
-  loop and no run button: a loop from another place would run, send and export as this one.
+- A failed search gives a loop back only if asked from the marked start (`engine/route/lastShown.ts`), else no run button.
 - That map is the Briefing's, grown (`mapShare.ts`, `useMapGrow.ts`): one task per step, check frames, no picture in flow.
 
 ## Testing
