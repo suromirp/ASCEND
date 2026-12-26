@@ -14,7 +14,7 @@ Je eigen trainingen, zonder einddatum.
 
 --- card 2 ---
 #### Je week
-[label: maandag: Herstel, 45 minuten. dinsdag: Boven, 60 minuten. woensdag: Benen, 75 minuten. donderdag: Rustig, 40 minuten. vrijdag: rust. zaterdag: rust. zondag: Lang, 70 minuten]
+[label: maandag: Herstel, 45 minuten. dinsdag: Boven, 60 minuten. woensdag: Benen, 75 minuten. donderdag: Rustig, 40 minuten. vrijdag: rust. zaterdag: rust. zondag: Lang, 60 minuten]
 4 dagen training, 3 rust. Paars is kracht. Oranje zijn je loopjes. Groen is een herstelwandeling. Week van 9 november.
 [label: Keer per week]
 Keer per week

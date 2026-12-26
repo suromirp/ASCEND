@@ -15,12 +15,12 @@ Uit je testloop: 5 km in 27:30. Zo 10 januari 2027.
 
 --- card 2 ---
 #### Je langste loop per week
-[label: Je langste loop per week, van 56 minuten nu naar hoogstens 77 minuten voor je wedstrijd op zo 10 jan.]
+[label: Je langste loop per week, van 56 minuten nu naar hoogstens 75 minuten voor je wedstrijd op zo 10 jan.]
 De losse punten zijn je rustigere weken.
 
 --- card 3 ---
 Langste loop
-77min
+75min
 zo 13 dec
 
 --- card 4 ---
@@ -42,6 +42,6 @@ voor de wedstrijd
 Vanaf za 2 jan bouw je af naar 10 km wedstrijd, met een kortere lange loop.
 Alle trainingen
 [button: Bekijk]
-Na Akkoord veranderen 5 trainingen in de komende 2 weken en 20 daarna.
+Na Akkoord veranderen 5 trainingen in de komende 2 weken en 24 daarna.
 [button: Liever niet]
 [button: Akkoord]
