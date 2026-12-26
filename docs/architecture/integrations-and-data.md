@@ -266,3 +266,9 @@ tries a version again that failed at start, and asks for a new APK when the leve
 after a look that failed), and switches at the quiet moment of `utils/updatePolicy.ts`, never during a training. The page then starts at the bare address, so
 `App.tsx` brings you back to where you were. A reload loses what lives only in React state, such as a tapped answer or a
 notice with Ongedaan maken: hold the app with `utils/useAppHold.ts` as long as that stands there.
+
+"Zoeken naar update" in the sheet Versie looks at once, also with Automatisch bijwerken off
+(`integrations/liveUpdate.ts#search`, `components/settings/groups/AppUpdateSearch.tsx`). It shares a look that is already
+running, shows how much is in, and ends with one outcome above the button. "Nu gebruiken" restarts the app, never during a
+training; with only a notice with Ongedaan maken open it first says that you lose that. GitHub Pages keeps `app-versie.json` for up to ten minutes, so a version that has only just gone live
+can be missed. In the browser the button still asks the service worker (`utils/appUpdate.ts`).

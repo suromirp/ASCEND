@@ -25,7 +25,7 @@ Android shell and updating it, and what ASCEND learns from that data.
 - `today/briefing/briefing.ts` what the Briefing shows; `briefing/TrainingBriefing.tsx` only renders.
 - `engine/weather/placeWeather.ts` weather at the chosen place.
 - `integrations/aerialImagery.ts#aerialSourceFor` source of the aerial photo.
-- `utils/liveUpdateRun.ts`, `engine/core/liveUpdate.ts` a new web version, no new APK.
+- `utils/liveUpdateRun.ts`, `engine/core/liveUpdate.ts` a new web version, no new APK; `settings/groups/AppUpdateSearch.tsx` the search by hand.
 - `engine/settings/signalSettings.ts#SIGNAL_KEYS` the switches of the signals from your data.
 
 ## Never

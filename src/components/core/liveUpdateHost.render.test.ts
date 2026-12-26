@@ -10,7 +10,7 @@ vi.mock('../../state/AppDataContext', () => ({ useAppData: () => app }));
 
 const { LiveUpdateHost } = await import('./LiveUpdateHost');
 const check = vi.fn();
-const switchNow = vi.fn(async () => undefined);
+const switchNow = vi.fn(async () => true);
 let root: Root;
 let visibility = 'visible';
 
@@ -33,7 +33,7 @@ beforeEach(async () => {
   app.settings = {};
   check.mockReset().mockResolvedValue('none');
   switchNow.mockClear();
-  setLiveUpdatePort({ available: true, releasesUrl: '', ready: async () => ({ rolledBack: false }), check, switchNow });
+  setLiveUpdatePort({ available: true, releasesUrl: '', ready: async () => ({ rolledBack: false }), check, search: async () => ({ kind: 'latest' }), switchNow });
   root = createRoot(document.body.appendChild(document.createElement('div')));
 });
 afterEach(() => {
