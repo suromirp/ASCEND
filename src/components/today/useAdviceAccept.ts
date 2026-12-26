@@ -1,6 +1,6 @@
 import { useAppData } from '../../state/AppDataContext';
 import type { Advice } from '../../engine/today/adviceEngine';
-import { REENTRY_TITLE, REENTRY_WHY, reentryCatchUpItems, reentryFirstDayItems, reentryNote } from '../../engine/body/reentry';
+import { REENTRY_TITLE, REENTRY_WHY, reentryChange } from '../../engine/body/reentry';
 import { hasIdleWish } from '../../engine/goals/wishGoal';
 import { NO_GOAL_WAVES_TITLE, mountainStillPlanned, noGoalWavesLines, wavesConsentPatch } from '../../engine/goals/noGoalWaves';
 import { BEGINNER_LADDER_EXPLANATION, BEGINNER_LADDER_TITLE, beginnerLadderLinesOn, ladderConsentPatch } from '../../engine/forge/program/beginnerLadderOffer';
@@ -40,18 +40,14 @@ export function useAdviceAccept(advice: Advice) {
       return true;
     }
     if (advice.reentry) {
-      const week = advice.reentry;
+      const parts = { week: advice.reentry, later: advice.reentryLater, easy: advice.reentryEasy, forgeDays: advice.reentryForgeDays, firstDay: advice.reentryFirstDay, catchUp: advice.reentryCatchUp };
       await horizon.propose(
         () => planHorizonChange({
           title: REENTRY_TITLE,
           why: 'Rustiger instap na een pauze.',
           explanation: REENTRY_WHY,
           trigger: 'reentry_planned',
-          settings: { reentryWeeks: [...(settings.reentryWeeks ?? []).filter((w) => w.from !== week.from), week] },
-          notes: [reentryNote(week, advice.reentryForgeDays, advice.reentryFirstDay, advice.reentryCatchUp)],
-          ...(advice.reentryFirstDay || advice.reentryCatchUp
-            ? { startItems: [...(advice.reentryFirstDay ? reentryFirstDayItems(advice.reentryFirstDay) : []), ...(advice.reentryCatchUp ? reentryCatchUpItems(advice.reentryCatchUp) : [])] }
-            : {}),
+          ...reentryChange(parts, settings.reentryWeeks),
         }),
         {
           eyebrow: 'Rustiger instap',

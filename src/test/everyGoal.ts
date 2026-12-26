@@ -6,7 +6,7 @@ import { judge } from './goalReplayChecks';
 import { replay, type Replay } from './goalReplayKit';
 
 /** Replays every case; `also` is for what only this kind of goal has to show. */
-export function everyGoal(title: string, cases: readonly GoalCase[], also?: (r: Replay) => void): void {
+export function everyGoal(title: string, cases: readonly GoalCase[], also?: (r: Replay & { name: string }) => void): void {
   describe(title, () => {
     beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); });
     afterAll(() => { vi.useRealTimers(); });
@@ -20,7 +20,7 @@ export function everyGoal(title: string, cases: readonly GoalCase[], also?: (r: 
         known[check] = (known[check] ?? 0) + count;
       }
       expect(counts, `More than known: this plan got worse. Fewer: a fault is repaired, so take its line out of everyGoalCases.ts.\n${JSON.stringify(found, null, 2)}`).toEqual(known);
-      also?.(r);
+      also?.({ ...r, name: c.name });
     }, 180_000);
   });
 }

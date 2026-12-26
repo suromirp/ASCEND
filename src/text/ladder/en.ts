@@ -40,6 +40,7 @@ export const en: LadderText = {
     short: (first) => `Your long run starts at ${first} minutes and gets longer step by step.`,
     long: (first, third) => `Your long run starts at ${first} minutes and is ${third} minutes in week 3.`,
     unknown: (first) => `Your long run starts at ${first} minutes, because I see no runs of yours in the last month. It gets longer step by step, until you reach your weekly minutes.`,
+    unknownRace: 'Your long run starts short, because your log holds no run from the last month. After that it gets longer step by step.',
     unknownNow: 'Your long run starts short, because I see no runs of yours in the last month. It gets longer step by step, until you reach your weekly minutes.',
     oneStrength: 'You already run a lot: three days of running, and strength once for your whole body.',
     thirdRun: 'Three runs a week for your race, and strength once for your whole body. Rather have strength twice? Then choose five days.',
