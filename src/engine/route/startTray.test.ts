@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RouteProposal, RouteTarget } from '../../models/route';
-import { SWIPE_STEP_PX, steppedSize, swipedSize, tappedSize, trayFacts } from './startTray';
+import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts } from './startTray';
 
 const line = (ele: number[]) => ele.map((e, i) => ({ lat: 52 + i * 0.001, lon: 6, ele: e }));
 const proposal = (over: Partial<RouteProposal>): RouteProposal => ({ style: 'adventure', distanceM: 6000, ascentM: 0, points: line([10, 10, 10]), ...over } as RouteProposal);
@@ -66,5 +66,18 @@ describe('the numbers of the chosen route', () => {
   it('leaves the climb out without measured heights', () => {
     const bare = proposal({ ascentM: 60, points: [{ lat: 52, lon: 6 }, { lat: 52.01, lon: 6 }] });
     expect(trayFacts(bare, target({ ascentM: 90 })).climb).toBeUndefined();
+  });
+});
+
+describe('the way back to the time of the training', () => {
+  it('leads with Korter when the route takes clearly longer, with Langer when it is clearly shorter', () => {
+    expect(steerToTime({ km: 6, minutes: 47, off: 40 })).toBe('shorter');
+    expect(steerToTime({ km: 4, minutes: 31, off: 40 })).toBe('longer');
+  });
+
+  it('leads with neither when the route fits, is near or has no time', () => {
+    expect(steerToTime({ km: 6, minutes: 40, fits: 40 })).toBeUndefined();
+    expect(steerToTime({ km: 6, minutes: 43 })).toBeUndefined();
+    expect(steerToTime({ km: 6 })).toBeUndefined();
   });
 });

@@ -219,7 +219,7 @@ export function AdjustedTag({ hidden = false }: { hidden?: boolean }) {
 
 // A dashed chip is "Eigen gewicht" or "Anders". `tone="quiet"`: chosen without mint, for a row of choices on a screen
 // that has its mint accent somewhere else.
-export function Chip({ selected, onClick, children, dashed = false, label, tone }: { selected?: boolean; onClick: () => void; children: ReactNode; dashed?: boolean; label?: string; tone?: 'quiet' }) {
+export function Chip({ selected, onClick, children, dashed = false, label, tone }: { selected?: boolean; onClick: () => void; children: ReactNode; dashed?: boolean; label?: string; tone?: 'quiet' | 'lead' }) {
   return (
     <button
       type="button"
@@ -229,7 +229,7 @@ export function Chip({ selected, onClick, children, dashed = false, label, tone 
       }}
       aria-pressed={selected === undefined ? undefined : selected}
       aria-label={label}
-      className={`st-chip${dashed ? ' dashed' : ''}${tone === 'quiet' ? ' quiet' : ''}`}
+      className={`st-chip${dashed ? ' dashed' : ''}${tone ? ` ${tone}` : ''}`}
     >
       {children}
     </button>

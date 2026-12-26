@@ -17,6 +17,7 @@ export const nl = {
   profile: 'Hoogteprofiel van deze route',
   other: 'Andere route',
   kind: 'Soort route',
+  length: 'Lengte van de route',
   searching: 'Routes zoeken',
   retry: 'Opnieuw zoeken',
   searchingOther: 'Een andere route zoeken',

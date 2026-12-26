@@ -1,0 +1,100 @@
+// The chosen route in the panel of the start screen: its kind, its numbers, Korter and Langer beside them, its height
+// line and only the warnings as text.
+
+import type { RouteProposal, RouteStyle, RouteTarget } from '../../../models/route';
+import { Icon } from '../../core/icons';
+import { Chip, Eyebrow, Segmented } from '../../core/ui';
+import type { RouteSearchModel } from '../search/routeSearchModel';
+import { steerToTime, trayFacts } from '../../../engine/route/startTray';
+import { elevationProfile } from '../../../engine/route/routeInfo';
+import { proposalNotes } from '../../../engine/route/planner/proposalText';
+import { splitLoopNotes } from '../../../engine/route/placeAdviceUi';
+import { ROUTE_STYLE_NAME } from '../../../engine/route/sessionRoute';
+import { formatNumberNL } from '../../../utils/number';
+import { routeStartText as text } from '../../../text/routeStart';
+
+const dim = { color: 'var(--color-ink-dim)' };
+const amber = { color: 'var(--color-warning)' };
+
+// A number with its unit small behind it, the way the panel shows time, distance and climb.
+function Fact({ value, unit, big = false, warn = false }: { value: string; unit: string; big?: boolean; warn?: boolean }) {
+  return (
+    <span className="whitespace-nowrap tabular-nums" style={warn ? amber : { color: 'var(--color-ink)' }}>
+      <span className={big ? 'text-2xl font-semibold' : 'text-xl font-semibold'}>{value}</span>
+      <span className="ml-1 text-sm" style={warn ? amber : dim}>{unit}</span>
+    </span>
+  );
+}
+
+// Time, distance and climb on one line. `short`: the strip, where they share the line with the main button, so the
+// climb stays in the block. A check beside the minutes says the route fits the training; no second number for it.
+export function Facts({ proposal, target, short = false }: { proposal: RouteProposal; target: RouteTarget; short?: boolean }) {
+  const facts = trayFacts(proposal, target);
+  return (
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+      {facts.minutes !== undefined && (
+        <span className="flex items-baseline gap-1 whitespace-nowrap" {...(facts.off !== undefined ? { role: 'img', 'aria-label': text.offLabel(facts.minutes, facts.off) } : {})}>
+          <Fact big={!short} value={String(facts.minutes)} unit={facts.off !== undefined ? `/ ${facts.off} ${text.minutes}` : text.minutes} warn={facts.off !== undefined} />
+          {facts.fits !== undefined && <span className="self-center" style={{ color: 'var(--color-ink)' }}><Icon name="vinkje" size={16} label={text.fitsLabel(facts.fits)} /></span>}
+        </span>
+      )}
+      <Fact big={!short && facts.minutes === undefined} value={formatNumberNL(facts.km, 1)} unit={text.km} />
+      {!short && facts.climb && (
+        <span role="img" aria-label={facts.climb.asked !== undefined ? text.climbShort(formatNumberNL(facts.climb.m, 0), formatNumberNL(facts.climb.asked, 0)) : `${formatNumberNL(facts.climb.m, 0)} ${text.climb}`} className="flex items-baseline gap-1 whitespace-nowrap" style={facts.climb.short ? amber : dim}>
+          <span className="self-center"><Icon name="omhoog" size={16} /></span>
+          <Fact value={formatNumberNL(facts.climb.m, 0)} unit={facts.climb.asked !== undefined ? `/ ${formatNumberNL(facts.climb.asked, 0)} m` : 'm'} warn={facts.climb.short} />
+        </span>
+      )}
+    </span>
+  );
+}
+
+// The small height line of the route: ink with amber where it is steep, never mint, which is the route on the map.
+function MiniProfile({ proposal }: { proposal: RouteProposal }) {
+  const profile = elevationProfile(proposal);
+  if (profile?.kind !== 'profile') return null;
+  return (
+    <svg viewBox={`0 0 ${profile.width} ${profile.height}`} preserveAspectRatio="none" role="img" aria-label={`${text.profile}. ${profile.line}`} className="block h-8 w-20 shrink-0">
+      {profile.segments.map((s, i) => (
+        <line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke={s.steep ? 'var(--color-warning)' : 'var(--color-ink-dim)'} strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      ))}
+    </svg>
+  );
+}
+
+// The chosen route in one block: which kind (a tap switches) with another loop beside it, the numbers, Korter and
+// Langer directly under them, the height line, and only the warnings as text.
+export function RouteBlock({ model, style, proposal }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal }) {
+  const { target, okStyles, order, other } = model;
+  // What the route misses is in the numbers themselves (30 / 35 min, 70 / 110 m): only then its sentence goes. A
+  // warning about the road itself, and a miss without a number, stay as a sentence.
+  const facts = trayFacts(proposal, target);
+  const warnings = splitLoopNotes(proposal, target, proposalNotes(proposal, target), { covered: facts.off !== undefined || !!facts.climb?.short }).amber;
+  const styles = order.filter((s) => okStyles.includes(s));
+  // Off the time: the one that brings the route closer to the training stands out.
+  const lead = steerToTime(facts);
+  return (
+    <div className="flex flex-col gap-1 rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-raised)' }}>
+      <div className="flex min-h-[44px] items-center justify-between gap-2">
+        {styles.length > 1
+          ? <div className="min-w-0 flex-1"><Segmented tall label={text.kind} value={style} onChange={model.setChosen} options={styles.map((s) => ({ value: s, label: ROUTE_STYLE_NAME[s] }))} /></div>
+          : <Eyebrow tone="var(--color-ink-dim)">{ROUTE_STYLE_NAME[style]}</Eyebrow>}
+        {other.available && (
+          <button type="button" aria-label={text.other} title={text.other} disabled={other.busy} onClick={() => other.pick('otherSide')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border disabled:opacity-40" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}>
+            <Icon name="ruilen" size={20} />
+          </button>
+        )}
+      </div>
+      <Facts proposal={proposal} target={target} />
+      <div className="flex items-center justify-between gap-3">
+        <div role="group" aria-label={text.length} className="flex gap-2">
+          {(['shorter', 'longer'] as const).map((dir) => (
+            <Chip key={dir} tone={lead === dir ? 'lead' : 'quiet'} onClick={() => model.stepLength(dir)}>{text.wish[dir]}</Chip>
+          ))}
+        </div>
+        <MiniProfile proposal={proposal} />
+      </div>
+      {warnings.slice(0, 1).map((note) => <p key={note} className="text-sm leading-snug" style={amber}>{note}</p>)}
+    </div>
+  );
+}

@@ -17,6 +17,7 @@ export const en: RouteStartText = {
   profile: 'Height profile of this route',
   other: 'Another route',
   kind: 'Kind of route',
+  length: 'Length of the route',
   searching: 'Finding routes',
   retry: 'Search again',
   searchingOther: 'Finding another route',

@@ -169,6 +169,7 @@ button.st-hit:not(:disabled):active { transform: none; }
 .st-chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .st-chip { min-height: 44px; min-width: 44px; padding: 0 var(--s4); border-radius: 22px; border: 1px solid var(--color-card-border); color: var(--color-ink-dim); display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-variant-numeric: tabular-nums; }
 .st-chip[aria-pressed="true"], .st-chip[aria-checked="true"] { border-color: var(--color-action); background: var(--chip-on); color: var(--color-ink); font-weight: 600; }
+.st-chip.lead { border-color: var(--color-ink); color: var(--color-ink); font-weight: 600; }
 .st-chip.dashed { border-style: dashed; border-color: var(--color-control-border); }
 .st-chip.quiet[aria-pressed="true"] { border-color: var(--color-control-border); background: var(--color-track); color: var(--color-ink); font-weight: 600; }
 .st-chip.quiet[aria-checked="true"] { border-color: var(--color-control-border); background: var(--color-track); color: var(--color-ink); font-weight: 600; }

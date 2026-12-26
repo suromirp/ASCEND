@@ -5,12 +5,12 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { SessionTemplate } from '../../../models/training';
-import type { RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../../../models/route';
+import type { RoutePoint, RouteProposal, RouteStyle } from '../../../models/route';
 import { useSheetClose } from '../../../utils/useSheetClose';
 import { useFreeRotation } from '../../forge/session/useFreeRotation';
 import { Portal } from '../../core/Portal';
 import { Icon } from '../../core/icons';
-import { Chip, Eyebrow, PrimaryButton, SecondaryButton, Segmented } from '../../core/ui';
+import { Chip, Eyebrow, PrimaryButton, SecondaryButton } from '../../core/ui';
 import { TextButton } from '../../core/TextButton';
 import { RouteMap } from '../RouteMap';
 import { RouteSearching } from '../RouteSearching';
@@ -20,11 +20,8 @@ import type { MapShare } from '../mapShare';
 import { climbStretch } from '../../../engine/route/planner/lineClimbs';
 import { useMapGrow } from './useMapGrow';
 import type { RouteSearchModel } from '../search/routeSearchModel';
-import { TRAY_START, trayFacts, type TraySize } from '../../../engine/route/startTray';
-import { elevationProfile } from '../../../engine/route/routeInfo';
-import { proposalNotes } from '../../../engine/route/planner/proposalText';
-import { splitLoopNotes } from '../../../engine/route/placeAdviceUi';
-import { ROUTE_STYLE_NAME, SAVED_ROUTE_TEXT } from '../../../engine/route/sessionRoute';
+import { TRAY_START, type TraySize } from '../../../engine/route/startTray';
+import { SAVED_ROUTE_TEXT } from '../../../engine/route/sessionRoute';
 import { LOOP_KINDS } from '../../../engine/route/routeOtherLoop';
 import { routeOutcomeLine } from '../../../engine/route/routeSheet';
 import { gpxCourseName, routeGpx } from '../../../engine/route/gpx';
@@ -34,7 +31,6 @@ import { sendRouteGpx } from '../../../storage/route/routeSend';
 import { routeCues } from '../../../integrations/routeCues';
 import { openGuidedRun } from '../../../state/guidedRun';
 import { useWatchBrand } from '../../integrations/useWatchBrand';
-import { formatNumberNL } from '../../../utils/number';
 import { guideText } from '../../../text/guide';
 import { watchText } from '../../../text/watch';
 import { routeStartText as text } from '../../../text/routeStart';
@@ -42,78 +38,11 @@ import { StartTray } from './StartTray';
 import { whereTiles, type StartWays } from '../../../engine/route/startWays';
 import { WhereRow } from './StartWhere';
 import { useCover } from './useCover';
+import { Facts, RouteBlock } from './RouteBlock';
 import { TRAVEL_ICON, useStartPlaces } from './useStartPlaces';
 
 const dim = { color: 'var(--color-ink-dim)' };
 const amber = { color: 'var(--color-warning)' };
-
-// A number with its unit small behind it, the way the panel shows time, distance and climb.
-function Fact({ value, unit, big = false, warn = false }: { value: string; unit: string; big?: boolean; warn?: boolean }) {
-  return (
-    <span className="whitespace-nowrap tabular-nums" style={warn ? amber : { color: 'var(--color-ink)' }}>
-      <span className={big ? 'text-2xl font-semibold' : 'text-xl font-semibold'}>{value}</span>
-      <span className="ml-1 text-sm" style={warn ? amber : dim}>{unit}</span>
-    </span>
-  );
-}
-
-// Time, distance and climb on one line. `short`: the strip, where they share the line with the main button, so the
-// climb stays in the block. A check beside the minutes says the route fits the training; no second number for it.
-function Facts({ proposal, target, short = false }: { proposal: RouteProposal; target: RouteTarget; short?: boolean }) {
-  const facts = trayFacts(proposal, target);
-  return (
-    <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-      {facts.minutes !== undefined && (
-        <span className="flex items-baseline gap-1 whitespace-nowrap" {...(facts.off !== undefined ? { role: 'img', 'aria-label': text.offLabel(facts.minutes, facts.off) } : {})}>
-          <Fact big={!short} value={String(facts.minutes)} unit={facts.off !== undefined ? `/ ${facts.off} ${text.minutes}` : text.minutes} warn={facts.off !== undefined} />
-          {facts.fits !== undefined && <span className="self-center" style={{ color: 'var(--color-ink)' }}><Icon name="vinkje" size={16} label={text.fitsLabel(facts.fits)} /></span>}
-        </span>
-      )}
-      <Fact big={!short && facts.minutes === undefined} value={formatNumberNL(facts.km, 1)} unit={text.km} />
-      {!short && facts.climb && (
-        <span role="img" aria-label={facts.climb.asked !== undefined ? text.climbShort(formatNumberNL(facts.climb.m, 0), formatNumberNL(facts.climb.asked, 0)) : `${formatNumberNL(facts.climb.m, 0)} ${text.climb}`} className="flex items-baseline gap-1 whitespace-nowrap" style={facts.climb.short ? amber : dim}>
-          <span className="self-center"><Icon name="omhoog" size={16} /></span>
-          <Fact value={formatNumberNL(facts.climb.m, 0)} unit={facts.climb.asked !== undefined ? `/ ${formatNumberNL(facts.climb.asked, 0)} m` : 'm'} warn={facts.climb.short} />
-        </span>
-      )}
-    </span>
-  );
-}
-
-// The small height line of the route: ink with amber where it is steep, never mint, which is the route on the map.
-function MiniProfile({ proposal }: { proposal: RouteProposal }) {
-  const profile = elevationProfile(proposal);
-  if (profile?.kind !== 'profile') return null;
-  return (
-    <svg viewBox={`0 0 ${profile.width} ${profile.height}`} preserveAspectRatio="none" role="img" aria-label={`${text.profile}. ${profile.line}`} className="block h-8 w-20 shrink-0">
-      {profile.segments.map((s, i) => (
-        <line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke={s.steep ? 'var(--color-warning)' : 'var(--color-ink-dim)'} strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      ))}
-    </svg>
-  );
-}
-
-// The chosen route in one block: which kind (a tap switches), its height line, the numbers, and only the warnings as text.
-function RouteBlock({ model, style, proposal }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal }) {
-  const { target, okStyles, order } = model;
-  // What the route misses is in the numbers themselves (30 / 35 min, 70 / 110 m): only then its sentence goes. A
-  // warning about the road itself, and a miss without a number, stay as a sentence.
-  const facts = trayFacts(proposal, target);
-  const warnings = splitLoopNotes(proposal, target, proposalNotes(proposal, target), { covered: facts.off !== undefined || !!facts.climb?.short }).amber;
-  const styles = order.filter((s) => okStyles.includes(s));
-  return (
-    <div className="flex flex-col gap-1 rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-raised)' }}>
-      <div className="flex min-h-[44px] items-center justify-between gap-3">
-        {styles.length > 1
-          ? <div className="min-w-0 flex-1"><Segmented tall label={text.kind} value={style} onChange={model.setChosen} options={styles.map((s) => ({ value: s, label: ROUTE_STYLE_NAME[s] }))} /></div>
-          : <Eyebrow tone="var(--color-ink-dim)">{ROUTE_STYLE_NAME[style]}</Eyebrow>}
-        <MiniProfile proposal={proposal} />
-      </div>
-      <Facts proposal={proposal} target={target} />
-      {warnings.slice(0, 1).map((note) => <p key={note} className="text-sm leading-snug" style={amber}>{note}</p>)}
-    </div>
-  );
-}
 
 type Done = { send: RouteSendOutcome } | { file: RouteFileResult } | 'busy' | undefined;
 
@@ -224,11 +153,6 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const buttons = (
     <>
       <div className="flex items-stretch gap-2">
-        {other.available && (
-          <button type="button" aria-label={text.other} title={text.other} disabled={other.busy} onClick={() => other.pick('otherSide')} className={iconButton} style={iconStyle}>
-            <Icon name="ruilen" size={20} />
-          </button>
-        )}
         {main}
         {(actions.canRun || away) && (
           <button type="button" aria-label={text.share} title={text.share} disabled={actions.busy} onClick={() => void actions.share()} className={iconButton} style={iconStyle}>
@@ -290,8 +214,6 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
           <div className="flex flex-col gap-1">
             <div role="group" aria-label={text.wishes} className="flex flex-wrap gap-2">
               {other.available && LOOP_KINDS.map((k) => <span key={k} className="shrink-0 whitespace-nowrap"><Chip tone="quiet" onClick={() => other.pick(k)}>{text.wish[k]}</Chip></span>)}
-              <span className="shrink-0 whitespace-nowrap"><Chip tone="quiet" onClick={() => model.stepLength('longer')}>{text.wish.longer}</Chip></span>
-              <span className="shrink-0 whitespace-nowrap"><Chip tone="quiet" onClick={() => model.stepLength('shorter')}>{text.wish.shorter}</Chip></span>
               {model.canReverse && <span className="shrink-0 whitespace-nowrap"><Chip tone="quiet" onClick={model.reverse}>{text.wish.reverse}</Chip></span>}
             </div>
             <div className="flex flex-wrap gap-x-5">

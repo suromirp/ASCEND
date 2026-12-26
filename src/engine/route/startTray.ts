@@ -57,3 +57,9 @@ export function trayFacts(proposal: RouteProposal, target: RouteTarget): TrayFac
     ...(asked !== undefined && minutes !== undefined ? (closeOnTime(proposal, target) ? { fits: asked } : timeOffMatters(minutes, asked) ? { off: asked } : {}) : {}),
   };
 }
+
+/** Which of Korter and Langer brings a route that is clearly off the time closer to the training. */
+export function steerToTime(facts: TrayFacts): 'shorter' | 'longer' | undefined {
+  if (facts.off === undefined || facts.minutes === undefined) return undefined;
+  return facts.minutes > facts.off ? 'shorter' : 'longer';
+}
