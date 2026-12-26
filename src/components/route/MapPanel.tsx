@@ -1,0 +1,117 @@
+// A screen that is a map with a panel over it. The panel is ordinary scrolling content on top of a map that stays in
+// place, so it follows the finger by itself; the grip and a button to a block are the way without a swipe.
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref, useImperativeHandle } from 'react';
+import { PANEL_OVERLAP_PX, panelRest, raisedScroll } from '../../engine/today/briefing/panelRest';
+import { briefingText as text } from '../../text/briefing';
+import { haptics } from '../../utils/haptics';
+import { useMotionMode } from '../core/motion';
+
+// Below this the panel lies at rest.
+const REST_PX = 2;
+// Room above a block that a button scrolls to.
+const BLOCK_ROOM_PX = 24;
+
+export interface MapPanelHandle {
+  /** Down to rest, at once: the screen behind the map grows out of the whole map. */
+  rest(): void;
+  /** The block with this name (`data-panel-block`) in view, with the focus on it. */
+  show(block: string): void;
+}
+
+/**
+ * `behind`: what lies behind the panel and stays there. With `fits` it is as high as its own content instead of the
+ * rest of the screen, and it moves along with the panel. Without `behind` the content is a plain page.
+ */
+export function MapPanel({ behind, fits = false, children, ref }: { behind?: ReactNode; fits?: boolean; children: ReactNode; ref?: Ref<MapPanelHandle> }) {
+  const motion = useMotionMode();
+  const scroller = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const blocks = useRef<HTMLDivElement>(null);
+  // The room of the map and the panel, and the part of it the panel takes at rest.
+  const [size, setSize] = useState<{ room: number; rest: number }>();
+  const [raised, setRaised] = useState(false);
+  const pulls = !!behind && !fits;
+
+  const measure = useCallback(() => {
+    const box = scroller.current;
+    const inside = blocks.current;
+    // Never while the panel is up: the map and the words under the finger stay where they are.
+    if (!box || !inside || !panel.current || box.scrollTop >= REST_PX || box.clientHeight === 0) return;
+    const top = panel.current.getBoundingClientRect().top;
+    const ends = [...inside.children].map((el) => el.getBoundingClientRect()).filter((r) => r.height > 0).map((r) => r.bottom - top);
+    const next = { room: box.clientHeight, rest: panelRest(box.clientHeight, ends, inside.getBoundingClientRect().bottom - top) };
+    setSize((now) => (now && now.room === next.room && Math.abs(now.rest - next.rest) < 1 ? now : next));
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!pulls) return;
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(measure);
+    if (scroller.current) watch.observe(scroller.current);
+    if (blocks.current) watch.observe(blocks.current);
+    return () => watch.disconnect();
+  }, [pulls, measure]);
+
+  useEffect(() => {
+    const box = scroller.current;
+    if (!pulls || !box) return;
+    const onScroll = () => {
+      setRaised(box.scrollTop >= REST_PX);
+      measure();
+    };
+    box.addEventListener('scroll', onScroll, { passive: true });
+    return () => box.removeEventListener('scroll', onScroll);
+  }, [pulls, measure]);
+
+  const go = useCallback((top: number) => scroller.current?.scrollTo({ top, behavior: motion === 'full' ? 'smooth' : 'instant' }), [motion]);
+
+  useImperativeHandle(ref, () => ({
+    rest: () => scroller.current?.scrollTo({ top: 0, behavior: 'instant' }),
+    show: (name) => {
+      const box = scroller.current;
+      const block = blocks.current?.querySelector<HTMLElement>(`[data-panel-block="${name}"]`);
+      if (!box || !block) return;
+      go(box.scrollTop + block.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + BLOCK_ROOM_PX);
+      block.focus({ preventScroll: true });
+    },
+  // The same handle as long as nothing changes, or a screen that keeps it in its state would draw forever.
+  }), [go]);
+
+  const grip = () => {
+    const box = scroller.current;
+    if (!box || !size) return;
+    haptics.tap();
+    go(raised ? 0 : raisedScroll(size.rest, size.room, box.scrollHeight - box.clientHeight));
+  };
+
+  if (!behind) {
+    return (
+      <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div ref={blocks} className="mx-auto flex max-w-md flex-col gap-3 px-4 pb-6 pt-2">{children}</div>
+      </div>
+    );
+  }
+  return (
+    <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain" data-map-panel={raised ? 'up' : 'rest'}>
+      <div className={`flex min-h-full flex-col ${fits ? '' : 'relative'}`}>
+        <div
+          className={fits ? 'relative shrink-0' : 'sticky top-0 shrink-0 overflow-hidden'}
+          style={fits ? { paddingBottom: PANEL_OVERLAP_PX } : { height: size ? size.room - size.rest + PANEL_OVERLAP_PX : '50vh' }}
+        >
+          {behind}
+        </div>
+        <section ref={panel} aria-label={text.panel} className="relative z-10 flex-1 rounded-t-2xl border-t" style={{ marginTop: -PANEL_OVERLAP_PX, background: 'var(--color-surface)', borderColor: 'var(--color-card-border)' }}>
+          {!fits && (
+            // 44 px to hold; it runs over the edge of the panel, so it takes no room from the first block.
+            <button type="button" aria-expanded={raised} aria-label={raised ? text.gripDown : text.grip} onClick={grip} className="absolute left-1/2 top-[-18px] z-10 flex h-11 w-40 -translate-x-1/2 items-start justify-center pt-[27px]">
+              <span aria-hidden className="h-1 w-10 rounded-full" style={{ background: 'var(--color-control-border)' }} />
+            </button>
+          )}
+          <div ref={blocks} className="mx-auto flex max-w-md flex-col gap-3 px-4 pb-6 pt-6">{children}</div>
+        </section>
+      </div>
+    </div>
+  );
+}

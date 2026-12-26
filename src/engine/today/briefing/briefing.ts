@@ -40,6 +40,7 @@ import type {
 } from './briefingModel';
 import { BRIEFING_TEXT, oneSentence, kmText } from './briefingText';
 import { watchRow, weatherRow, fuelRow, stretchRow } from './briefingRows';
+import { briefingOutside } from './briefingOutside';
 
 // The route once the loop is there, else the fallback. "Gedaan" only when the screen has a way to the form.
 export function footerNow(footer: BriefingFooter, routeReady: boolean, canFill: boolean): 'route' | 'manual' | 'none' {
@@ -119,6 +120,7 @@ export function briefing(input: BriefingInput): BriefingView | undefined {
     rows.push({ id: 'spots', label: BRIEFING_TEXT.spots, line: BRIEFING_TEXT.spotsLine, opens: true });
   }
 
+  const outside = outdoor && !done ? briefingOutside(input, minutes) : undefined;
   // A training can only be ticked off on its own day or later.
   const due = input.date <= today;
   // With a loop the route to the watch is the main button, also when the user fills the training in.
@@ -135,6 +137,7 @@ export function briefing(input: BriefingInput): BriefingView | undefined {
     placeLine: done ? undefined : placeLineOf(template, place, brief.sportSwitch),
     map,
     rows,
+    ...(outside ? { outside } : {}),
     hills: outdoor && !done && !isFlatWay(place),
     stopSignals: modality?.environment === 'rest' ? [] : brief.stopSignals,
     footer,

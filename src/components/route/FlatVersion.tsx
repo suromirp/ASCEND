@@ -18,7 +18,9 @@ import { todayISO } from '../../utils/dates';
 import { withTimeout } from '../../utils/withTimeout';
 import { Icon } from '../core/icons';
 import { TextButton } from '../core/TextButton';
-import { RouteAscentAsk } from './RouteClimbRows';
+import { briefingText } from '../../text/briefing';
+import { formatNumberNL } from '../../utils/number';
+import { OfferTile, PanelCard } from '../today/briefing/PanelParts';
 import type { RouteSearchModel } from './search/routeSearchModel';
 
 // Saving waits at most this long, then shows an outcome.
@@ -61,7 +63,7 @@ function FlatChosen({ facts, onUndo, onRevealed }: { facts: FlatFacts; onUndo: (
     onRevealed();
   }, [onRevealed]);
   return (
-    <div ref={box} className="mt-2 flex flex-col gap-1" role="group" aria-label={text.title} data-flat-version="chosen">
+    <div ref={box} className="flex flex-col gap-1 rounded-2xl border p-4" role="group" aria-label={text.title} data-flat-version="chosen" style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}>
       <Facts facts={facts} />
       {facts.effort && <p className="text-sm leading-snug" style={dim}>{facts.effort}</p>}
       {facts.goal && <p className="text-sm leading-snug" style={dim}>{facts.goal}</p>}
@@ -80,7 +82,7 @@ export function FlatSaved({ template, chosen, mismatch, onUndo, onOther }: { tem
   );
 }
 
-export function FlatVersion({ template, sessionId, date, minutes, ownKey, advice, model, onRevealed, onAccept, onUndo }: {
+export function FlatVersion({ template, sessionId, date, minutes, ownKey, advice, model, onRevealed, onAccept, onUndo, onOther }: {
   template: SessionTemplate;
   // Without a planned training there is nothing to keep the choice with.
   sessionId: string | undefined;
@@ -94,6 +96,8 @@ export function FlatVersion({ template, sessionId, date, minutes, ownKey, advice
   onRevealed?: () => void;
   onAccept: (way: string) => void;
   onUndo: () => void;
+  // To the screen with the map and the places, for a place that does give the climb.
+  onOther: () => void;
 }) {
   const { settings, trainingGoals, goalMilestones, sessionLogs } = useAppData();
   const [busy, setBusy] = useState(false);
@@ -104,7 +108,7 @@ export function FlatVersion({ template, sessionId, date, minutes, ownKey, advice
   // advice above and in the route sheet.
   const pain = runningPain(sessionLogs, todayISO());
   const ascent = ownKey || (pain && model.ascent?.view.kind === 'offer') ? undefined : model.ascent;
-  if (ascent) return <div className="mb-3 mt-2"><RouteAscentAsk ascent={ascent.view.kind === 'offer' ? { ...ascent, view: { ...ascent.view, ways: [] } } : ascent} /></div>;
+  if (ascent) return <ClimbOffer ascent={ascent} onOther={onOther} />;
   const way = chosen
     ? undefined
     : flatOffer({ template, target: model.trainingTarget, advice, bestAscentM: model.bestAscentM, ownWay: !!ownKey, pain, ask: model.ascentChoice, enabled: settings.routeAscentAsk !== false });
@@ -121,13 +125,26 @@ export function FlatVersion({ template, sessionId, date, minutes, ownKey, advice
   }
   return (
     // One line and its two answers: what you keep and miss comes after Akkoord, and Vlak is a tile where you choose.
-    <div className="mb-2 mt-3 flex flex-col" role="group" aria-label={text.title} data-flat-version="offer">
-      <p className="text-sm leading-snug" style={ink}>{(hillNamed ? text.hillToo : text.question)(minutesText(minutes))}</p>
-      {failed && <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{text.failed}</p>}
-      <div className="flex gap-2">
-        <TextButton tone="ink" disabled={busy} onClick={() => onAccept(way)}>{text.accept}</TextButton>
-        <TextButton tone="dim" disabled={busy} onClick={() => void later(sessionId)}>{text.later}</TextButton>
-      </div>
-    </div>
+    <OfferTile name="vlakke-versie" icon="omhoog" title={hillNamed ? briefingText.flat.hillToo : briefingText.flat.title} decline={text.later} accept={text.accept} busy={busy} problem={failed ? text.failed : null} onDecline={() => void later(sessionId)} onAccept={() => onAccept(way)}>
+      <p>{briefingText.flat.line(minutesText(minutes))}</p>
+    </OfferTile>
+  );
+}
+
+// Less climb for this training because the area does not give more; after Akkoord the line with the way back.
+function ClimbOffer({ ascent, onOther }: { ascent: NonNullable<RouteSearchModel['ascent']>; onOther: () => void }) {
+  const { view } = ascent;
+  if (view.kind === 'lowered') {
+    return (
+      <PanelCard className="flex items-center justify-between gap-3">
+        <p role="status" className="min-w-0 text-sm leading-snug" style={dim}>{view.line}</p>
+        <TextButton tone="ink" onClick={ascent.undo}>{briefingText.climb.undo}</TextButton>
+      </PanelCard>
+    );
+  }
+  return (
+    <OfferTile name="hoogtemeters" icon="omhoog" title={briefingText.climb.title} decline={briefingText.climb.later} accept={briefingText.climb.accept} onDecline={ascent.later} onAccept={ascent.accept} link={<div className="-my-2"><TextButton tone="dim" icon="verder" data-sheet-from="" onClick={onOther}>{briefingText.climb.other}</TextButton></div>}>
+      <p>{briefingText.climb.question(formatNumberNL(view.to, 0), formatNumberNL(view.from, 0))}</p>
+    </OfferTile>
   );
 }

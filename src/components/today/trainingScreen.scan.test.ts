@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import briefingScreenMain from './briefing/TrainingBriefing.tsx?raw';
-import briefingScreenMap from './briefing/MapPlace.tsx?raw';
-import briefingScreenRows from './briefing/BriefingRows.tsx?raw';
+import panelParts from './briefing/PanelParts.tsx?raw';
 import actionSheet from './SessionActionSheet.tsx?raw';
 import missionCard from './TodayMissionCard.tsx?raw';
 
-const briefingScreen = briefingScreenMain + briefingScreenMap + briefingScreenRows;
+const briefingScreen = briefingScreenMain + panelParts;
 const nodeFs = (await import('node:' + 'fs')) as { readFileSync: (url: URL, encoding: string) => string };
 const css = nodeFs.readFileSync(new URL('../../index.css', import.meta.url), 'utf8');
 
@@ -22,41 +21,40 @@ describe('the one screen beforehand', () => {
     expect(missionCard).toMatch(/briefingReach && !briefingButton && \([\s\S]*?pick\(\(\) => setShowBriefing\(true\)\)[\s\S]*?BRIEFING_TEXT\.title/);
     expect(missionCard).toContain('|| briefingButton || briefingReach;');
   });
-  it('track 2: the heart card with the key numbers and the zone bar or the profile; no box Wat je loopt', () => {
-    expect(briefingScreen).toContain('<KeyNumbers facts={heart.facts} />');
-    expect(briefingScreen).toContain('<ZoneBar active={heart.zone}');
+  it('track 2: the key numbers first, and one card with the zone bar or the profile; no box Wat je loopt', () => {
+    expect(briefingScreen).toContain('const figures = panelFigures(heart.facts);');
+    expect(briefingScreen).toContain('<FiguresRow ');
+    expect(briefingScreen).toContain('<ZoneBar active={zone}');
     expect(briefingScreen).toContain('<IntervalProfile plan={plan} />');
     expect(briefingScreen).not.toContain('RunDetail');
-    // "Zone 2." is in normal ink, semi-bold: no mint word inside a sentence.
-    expect(briefingScreen).toContain('<span className="font-semibold">Zone {heart.zone}{heart.zones?.todayBpm');
+    // The zone is in normal ink: the only mint is the button in the bar.
+    expect(briefingScreen).not.toContain('--color-accent)');
   });
   it('track 7: the zone bar grows once and opens the sheet Zones; Vandaag stays without a tap', () => {
-    expect(briefingScreen).toContain('<ZoneBar active={heart.zone} label={`Zone ${heart.zone}`} grow />');
-    expect(briefingScreen).toContain("onClick={() => setSheet('zones')}");
+    expect(briefingScreen).toContain('<ZoneBar active={zone} label={zoneName} bare grow />');
+    expect(briefingScreen).toContain("onZones={() => setSheet('zones')}");
     expect(briefingScreen).toContain('<ZonesSheet ');
     expect(css).toMatch(/\.mx-zonebar \{\n  animation: mx-zonebar 0\.3s ease-out backwards;/);
     expect(css).toContain("html[data-motion='calm'] .mx-zonebar,");
     expect(missionCard).not.toContain('ZonesSheet');
     expect(missionCard).not.toMatch(/<ZoneBar[^>]*grow/);
   });
-  it('track 3: one list without heading, the bottom bar with at most one button and no button Horloge', () => {
-    expect(briefingScreen).toContain('<BriefingRows rows={rows} onOpen={openRow} />');
-    expect(briefingScreen).not.toContain('SecondaryButton');
+  it('track 3: the rest as tiles, and one bar at the bottom that never lies over the text', () => {
+    expect(briefingScreen).toContain('<TileGrid tiles={tiles} onOpen={openRow} />');
     expect(briefingScreen).not.toContain('StretchRow');
-    expect(briefingScreen).not.toContain('grid-cols-2');
-    expect(briefingScreen).toMatch(/\{footer && \(\s*<div className="fixed inset-x-0 bottom-0/);
+    expect(briefingScreen).toMatch(/\{footer && \(\s*<div className="relative z-10 shrink-0 border-t" data-briefing-bar/);
   });
-  it('track 3: every row is at least 44 px high; warm-up and stretching are in a sheet', () => {
-    expect(briefingScreen).toContain("const cls = 'flex min-h-[44px] w-full items-center gap-3 px-4 py-2.5 text-left';");
+  it('track 3: every tile is at least 44 px high; warm-up and stretching are in a sheet', () => {
+    expect(briefingScreen).toContain("${wide ? 'col-span-full min-h-[56px] items-center gap-3' : 'min-h-[88px] flex-col justify-between gap-2'}");
     expect(briefingScreen).toContain("{sheet === 'stretch' && (");
   });
-  it('track 4: the stop rules without card and without amber header; amber is only the dot', () => {
+  it('track 4: the stop rules whole, without an amber header; amber is only the dot', () => {
     expect(briefingScreen).not.toContain('<Eyebrow tone="var(--color-warning)"');
     expect(briefingScreen).toContain('<Eyebrow tone="var(--color-ink-dim)">{BRIEFING_TEXT.stop}</Eyebrow>');
-    expect(briefingScreen).toContain('<StopSignals signals={view.stopSignals} quiet />');
+    expect(briefingScreen).toContain('<StopSignals signals={signals} quiet />');
   });
   it('track 4: the line under the chips is only there if the engine gives it', () => {
-    expect(briefingScreen).toContain('{view.placeLine && <p');
+    expect(briefingScreen).toContain('{view.placeLine !== beltLine && say(view.placeLine)}');
   });
   it('every new sheet goes through TodaySheet (useSheetClose, grip): back closes layer by layer', () => {
     for (const s of ["sheet === 'steps'", "sheet === 'fuel'", "sheet === 'stretch'"]) {

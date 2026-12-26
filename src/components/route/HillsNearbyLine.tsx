@@ -11,8 +11,14 @@ import { terrainLine, terrainWishOn, type TerrainLine } from '../../engine/route
 import { getNearbyTerrain, grantTerrainConsent, hasTerrainConsent, refreshNearbyTerrain } from '../../storage/route/nearbyTerrain';
 import { TextButton } from '../core/TextButton';
 import { Icon } from '../core/icons';
+import { OfferTile } from '../today/briefing/PanelParts';
+import { TodaySheet } from '../today/yourDay/TodaySheet';
+import { briefingText } from '../../text/briefing';
 
-export function HillsNearbyLine({ template, date, className = '' }: { template: SessionTemplate; date: string; className?: string }) {
+const ASK = 'Zoeken naar een helling of trap in de buurt? Daarvoor gaat je plek, afgerond op ongeveer een kilometer, naar OpenStreetMap en naar Open-Meteo (hoogte van heuvels). ASCEND zoekt ook water en bos, voor een route. Er gaat geen naam of adres mee.';
+
+// `tile`: as a block of the panel of the Briefing, with the full list of what goes where behind the i.
+export function HillsNearbyLine({ template, date, className = '', tile = false }: { template: SessionTemplate; date: string; className?: string; tile?: boolean }) {
   const { settings, updateSettings } = useAppData();
   const place = settings.homeLocation;
   const lat = place?.lat;
@@ -21,6 +27,7 @@ export function HillsNearbyLine({ template, date, className = '' }: { template: 
   const wanted = showHillsNearby(settings.overviews) && lat !== undefined && lon !== undefined && wish !== undefined;
   const [consent, setConsent] = useState<boolean | undefined>();
   const [line, setLine] = useState<TerrainLine | undefined>();
+  const [more, setMore] = useState(false);
 
   useEffect(() => {
     if (!wanted) return;
@@ -49,15 +56,26 @@ export function HillsNearbyLine({ template, date, className = '' }: { template: 
 
   if (!wanted || consent === undefined) return null;
 
+  const grant = () => { void grantTerrainConsent().then(() => setConsent(true)); };
+  const refuse = () => void updateSettings({ overviews: { ...settings.overviews, hillsNearby: false } });
+  if (!consent && tile) {
+    const { hills } = briefingText;
+    return (
+      <>
+        <OfferTile name="helling" icon="locatie" title={hills.title} decline={hills.decline} accept={hills.accept} onDecline={refuse} onAccept={grant} onInfo={() => setMore(true)}><p>{hills.line}</p></OfferTile>
+        {more && <TodaySheet eyebrow={template.name} title={hills.title} onClose={() => setMore(false)}><p className="text-[15px] leading-relaxed" style={{ color: 'var(--color-ink)' }}>{ASK}</p></TodaySheet>}
+      </>
+    );
+  }
   if (!consent) {
     return (
       <div className={`flex flex-col ${className}`}>
         <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
-          Zoeken naar een helling of trap in de buurt? Daarvoor gaat je plek, afgerond op ongeveer een kilometer, naar OpenStreetMap en naar Open-Meteo (hoogte van heuvels). ASCEND zoekt ook water en bos, voor een route. Er gaat geen naam of adres mee.
+          {ASK}
         </p>
         <div className="flex flex-wrap gap-x-4">
-          <TextButton size="xs" onClick={() => { void grantTerrainConsent().then(() => setConsent(true)); }}>Ja, zoek</TextButton>
-          <TextButton size="xs" tone="dim" onClick={() => void updateSettings({ overviews: { ...settings.overviews, hillsNearby: false } })}>Liever niet</TextButton>
+          <TextButton size="xs" onClick={grant}>Ja, zoek</TextButton>
+          <TextButton size="xs" tone="dim" onClick={refuse}>Liever niet</TextButton>
         </div>
       </div>
     );
@@ -65,7 +83,7 @@ export function HillsNearbyLine({ template, date, className = '' }: { template: 
 
   if (!line) return null;
   return (
-    <p className={`text-xs leading-snug ${className}`} style={{ color: 'var(--color-ink-dim)' }}>
+    <p className={`${tile ? 'text-sm' : 'text-xs'} leading-snug ${className}`} style={{ color: 'var(--color-ink-dim)' }}>
       {line.text}{' '}
       <a href={line.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center underline underline-offset-2" style={{ color: 'var(--color-ink-dim)' }}>
         {line.linkLabel}<Icon name="buiten" size={14} className="ml-1 inline align-[-2px]" />

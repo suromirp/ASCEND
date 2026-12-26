@@ -119,7 +119,9 @@ async function briefingWith(page, training, way) {
   await tap(page, `button[data-sheet-from]:has-text("${training}")`);
   await tap(page, '[role=dialog] button:has-text("Briefing")');
   if (!way) return;
-  await tap(page, 'button:has-text("Kies waar je traint")');
+  // Behind the three dots, which are there for every way.
+  await tap(page, '[data-briefing] button[aria-label="Meer keuzes"]');
+  await tap(page, '[role=dialog] button:has-text("Kies waar je traint")');
   const tile = page.locator(`[data-ways] button[aria-label="${way}"], [data-ways] button[aria-label="${way}, advies"]`).first();
   if (!(await tile.count())) throw new Error('way not found in the start screen: ' + way);
   await tile.scrollIntoViewIfNeeded();

@@ -1,0 +1,113 @@
+// The Briefing: the map with the training as a panel over it.
+
+export const nl = {
+  back: 'Terug',
+  why: 'Waarom deze training',
+  more: 'Meer keuzes',
+  panel: 'Je training',
+  grip: 'Laat meer van je training zien',
+  gripDown: 'Laat meer van de kaart zien',
+  stopRules: 'Stopregels',
+  toStopRules: 'Naar de stopregels',
+  weather: (facts: string) => `Weer en kleding: ${facts}`,
+  darkFrom: (time: string) => `donker ${time}`,
+  darkUntil: (time: string) => `licht ${time}`,
+  homeWeather: 'weer van thuis',
+  indoors: 'Wat je instelt',
+  speed: 'km per uur',
+  minutes: 'minuten',
+  perKm: 'per km',
+  // The talk test in two or three words, beside the zone bar.
+  talk: { 1: 'praten gaat vanzelf', 2: 'praten kan', 3: 'korte zinnen', 4: 'praten lukt nauwelijks', 5: 'praten lukt niet' } as Record<1 | 2 | 3 | 4 | 5, string>,
+  range: (from: string, to: string) => `${from} tot ${to}`,
+  changeRoute: 'Route wijzigen',
+  openMap: 'Open de kaart en kies je route',
+  weatherPage: 'Weer en kleding',
+  steps: 'De stappen',
+  stepsLabel: 'De stappen van deze training',
+  tiles: 'Leg klaar',
+  drink: 'Drinken',
+  eat: 'Eten',
+  warmup: 'Opwarmen',
+  andStretch: 'en rekken',
+  stretch: 'Rekken',
+  about: 'Meer hierover',
+  climb: {
+    title: 'Hoogtemeters',
+    question: (here: string, asked: string) => `Hier haal je ongeveer ${here} m omhoog en je training vraagt ${asked} m. Wil je deze training op ${here} m zetten?`,
+    other: 'Zoek een plek met meer klim',
+    accept: 'Akkoord',
+    later: 'Niet nu',
+    undo: 'Terugzetten',
+  },
+  shortTest: {
+    title: 'Wil je elke week een korte test?',
+    line: (pace: string) => `Je begint je eerste rustige loop van de week met 4 minuten op ${pace} per km. Je zones veranderen er nooit door.`,
+  },
+  hills: {
+    title: 'Zoeken naar een helling in de buurt?',
+    line: 'Je plek gaat dan afgerond op een kilometer naar kaartdiensten buiten ASCEND, zonder naam of adres.',
+    accept: 'Ja, zoek',
+    decline: 'Liever niet',
+  },
+  flat: { title: 'Geen heuvel in de buurt?', hillToo: 'Wil je niet naar de heuvel?', line: (minutes: string) => `Je kunt deze ${minutes} ook vlak lopen.` },
+  longer: 'Langer voor de rit',
+  start: {
+    title: 'Waar begint je lus?',
+    walkTitle: 'Waar begint je wandeling?',
+    here: 'waar je nu bent',
+    home: 'je bewaarde punt',
+    approx: 'afgerond op 1 km',
+    line: 'Je plek gaat naar kaartdiensten buiten ASCEND, zonder naam of adres.',
+    details: 'Wat gaat waarheen',
+  },
+  exercises: (n: number) => `${n} ${n === 1 ? 'oefening' : 'oefeningen'}`,
+  sentSince: (day: string) => `Staat erop sinds ${day}`,
+  // The fixed words, also for Vandaag, Week and the sheets of the Briefing.
+  words: {
+    title: 'Briefing',
+    // The line under the row "Briefing" in Week when there is nothing else to say, and the name of the heart card for a
+    // screen reader.
+    run: 'Wat je loopt',
+    doing: 'Wat je doet',
+    watch: 'Horloge',
+    weather: 'Weer',
+    fuel: 'Mee',
+    stretch: 'Voor en na',
+    spots: 'Plekken',
+    spotsLine: 'Waar kun je dit doen?',
+    // The sheet behind the row "Mee".
+    fuelSheet: 'Eten en drinken',
+    // The sheet behind the row "Voor en na".
+    warmup: 'Opwarmen',
+    cooldown: 'Rekken',
+    watchSent: 'Staat erop',
+    watchStale: 'Wijziging nog niet erop',
+    watchPending: 'Nog niet erop',
+    watchLater: 'Gaat later erop',
+    watchFailed: 'Versturen lukte niet',
+    watchManual: 'Workout zelf instellen',
+    watchFields: 'Datavelden',
+    noWeather: 'Nog geen weer',
+    // Used when the amount to drink is unknown for lack of weather.
+    drink: 'drinken',
+    // In the row "Horloge": who ticks the training off.
+    watchTicks: 'Afvinken gaat vanzelf',
+    // On Vandaag under the button "Briefing": why there is no "Gedaan". Without "horloge" or "loop": it can be a hike,
+    // recorded by a phone.
+    missionTicks: 'Wordt na afloop vanzelf afgevinkt.',
+    manual: 'Zelf invullen',
+    testRun: 'Een testloop vul je zelf in.',
+    race: 'Een wedstrijd vul je zelf in.',
+    done: 'Deze training is al gedaan.',
+    result: 'Je uitslag.',
+    // The row in the sheet of a finished training that opens the Briefing with the result.
+    resultRow: 'Je uitslag',
+    doneButton: 'Gedaan',
+    stop: 'Stop of schakel terug als',
+  },
+  better: 'Er wordt nog een betere lus gezocht.',
+  search: { title: 'Nog geen lus gezocht' },
+};
+
+export type BriefingScreenText = typeof nl;
