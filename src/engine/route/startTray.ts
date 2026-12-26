@@ -87,6 +87,15 @@ export function rowScroll(starts: readonly number[], chosen: { start: number; en
 }
 
 /**
+ * How far the panel scrolls so that the route card does not end under the main button: `bottom` is the card's lower edge
+ * measured from the top of what the panel shows, `view` that height, `now` the scroll. A card that fits comes into sight
+ * to its last row; a taller one stays where it is, and the panel scrolls by hand.
+ */
+export function cardScroll(card: { height: number; bottom: number }, view: number, now: number): number {
+  return card.height > view || card.bottom <= view ? now : now + Math.ceil(card.bottom - view);
+}
+
+/**
  * The one quiet line of the route card beside the answer to a tap: why the other kind of route is not there, else where
  * the start deviates, else what was found around you, else an old map. `usual` are the start lines that only repeat
  * what the card of the chosen place already says.

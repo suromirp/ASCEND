@@ -8,7 +8,7 @@ import { Eyebrow, SecondaryButton, Segmented } from '../../core/ui';
 import { haptics } from '../../../utils/haptics';
 import { TextButton } from '../../core/TextButton';
 import type { RouteSearchModel } from '../search/routeSearchModel';
-import { keptFacts, steerToTime, trayFacts, type RouteLike } from '../../../engine/route/startTray';
+import { cardScroll, keptFacts, steerToTime, trayFacts, type RouteLike } from '../../../engine/route/startTray';
 import { elevationProfile } from '../../../engine/route/routeInfo';
 import { proposalNotes } from '../../../engine/route/planner/proposalText';
 import { splitLoopNotes } from '../../../engine/route/placeAdviceUi';
@@ -82,8 +82,24 @@ export function RouteBlock({ model, style, proposal, date, said, stays, rhythm, 
   // An answer to your tap comes into sight, also when you tapped further down the panel.
   const answered = useRef<HTMLDivElement>(null);
   const news = `${said?.line ?? ''}|${model.takeBetter ? 'better' : ''}`;
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const card = box.current;
+    // After the answer, the card as a whole: its last row, Korter and Langer included, never ends under the button.
+    const show = () => {
+      const panel = card?.closest<HTMLElement>('.overflow-y-auto');
+      if (!card || !panel) return;
+      const seen = panel.getBoundingClientRect();
+      const at = card.getBoundingClientRect();
+      const to = cardScroll({ height: at.height, bottom: at.bottom - seen.top }, panel.clientHeight, panel.scrollTop);
+      if (to !== panel.scrollTop) panel.scrollTop = to;
+    };
     if (news !== '|') answered.current?.scrollIntoView?.({ block: 'nearest' });
+    show();
+    if (!card || typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(show);
+    watch.observe(card);
+    return () => watch.disconnect();
   }, [news]);
   const { target, okStyles, order, other } = model;
   // What the route misses is in the numbers themselves (30 / 35 min, 70 / 110 m): only then its sentence goes. A
@@ -98,7 +114,7 @@ export function RouteBlock({ model, style, proposal, date, said, stays, rhythm, 
   const lead = steerToTime(facts);
   return (
     // As high as the steps of a search (RouteSearching compact), so the panel keeps its size.
-    <div className="flex min-h-[150px] shrink-0 flex-col gap-1 rounded-xl border px-3 py-2" data-route-card="" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-raised)' }}>
+    <div ref={box} className="flex min-h-[150px] shrink-0 flex-col gap-1 rounded-xl border px-3 py-2 [@media(max-height:700px)]:gap-0.5 [@media(max-height:700px)]:py-1" data-route-card="" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-raised)' }}>
       <div className="flex min-h-[44px] items-center justify-between gap-2">
         {styles.length > 1
           // Quiet, as the ways switch: the mint is the main button.

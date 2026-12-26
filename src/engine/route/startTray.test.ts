@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RouteProposal, RouteTarget } from '../../models/route';
-import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts , rowScroll, keptFacts, cardStatus } from './startTray';
+import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts , rowScroll, keptFacts, cardStatus, cardScroll } from './startTray';
 
 const line = (ele: number[]) => ele.map((e, i) => ({ lat: 52 + i * 0.001, lon: 6, ele: e }));
 const proposal = (over: Partial<RouteProposal>): RouteProposal => ({ style: 'adventure', distanceM: 6000, ascentM: 0, points: line([10, 10, 10]), ...over } as RouteProposal);
@@ -119,5 +119,15 @@ describe('the one quiet line of the route card', () => {
   it('says nothing about a start the chosen card already says', () => {
     expect(cardStatus({ ...none, startLine: 'De lus begint bij Thuis.' })).toBeUndefined();
     expect(cardStatus(none)).toBeUndefined();
+  });
+});
+
+describe('the route card stays clear of the main button', () => {
+  it('comes into sight to its last row when it fits the panel', () => {
+    expect(cardScroll({ height: 200, bottom: 303 }, 278, 0)).toBe(25);
+    expect(cardScroll({ height: 200, bottom: 260 }, 278, 40)).toBe(40);
+  });
+  it('stays put when it is taller than the panel', () => {
+    expect(cardScroll({ height: 340, bottom: 487 }, 278, 0)).toBe(0);
   });
 });
