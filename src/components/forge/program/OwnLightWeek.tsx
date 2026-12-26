@@ -149,6 +149,7 @@ function OwnLightWeekSheet({ blockId, onClose }: { blockId: string; onClose: () 
           eyebrow={`${T.block} · ${describePeriodDates(plan.period, true)}`}
           previewPass={previewPass}
           notes={plan.notes}
+          extraLines={plan.lengths}
           emptyText={T.empty}
           onRespond={async (response) => {
             if (response !== 'accepted') return;

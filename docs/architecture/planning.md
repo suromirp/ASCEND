@@ -102,8 +102,16 @@ A run also has a limit over all your running together (`engine/running/backToRun
 longest run of any kind in 30 days. It counts once the log holds a run of longer ago than those
 30 days, and your answer at the start counts beside it for its first 30 days. When those days hold no run it is half of the longest before the break, between 20 and
 45 minutes; a hike of an hour and a half or more in those days makes 45 minutes possible. The floor of 50 minutes never lifts
-a run above it. It counts for the next two weeks, like the 110%, and never for a race, a test or a length of your own. A race
+a run above it. It never counts for a race, a test or a length of your own. A race
 goal in a plan whose log never held a run starts at 50 minutes (`ownRunStart.ts#shortStartFor`).
+
+A run on a day to come is measured as on that day itself, with every run of the plan before it done at the length it shows
+(`engine/planning/trainedAhead.ts`, `substitutions.ts#onItsOwnDay`), so Week shows in March what that day in April asks. It
+walks the rows the reader passes with `withFixedMinutesOf`, so a preview has its own. The plan itself speaks for whoever
+never logged a run and past the last run of the plan. One gap is known: the steps back after a race of a half marathon or
+longer only count once the race is run, so the weeks after such a race ahead still show another number,
+mostly too much. Hikes and strength keep the old way: their logs count for the next two weeks and later weeks show the bare plan. The length depends on the rows you pass: pass the whole plan. A change early in the plan can therefore change runs far ahead; the proposals of a
+goal, an illness and a holiday name those lengths (`lengthChanges.ts`).
 
 The time per training (`sessionCap`: 30, 45, 60, 75 or 90 minutes, or no limit) is the last register. It does not touch a
 race, a test, a calibration hike or a row with its own length. Forge takes the lowest of this limit and its own
