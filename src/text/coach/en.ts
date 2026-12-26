@@ -10,6 +10,8 @@ export const en: CoachText = {
     ramp: (heavyFrom: string) => `Your trainings are shorter and easier now, about three quarters of normal. Hard training may come back from ${heavyFrom}, if you have no symptoms left by then.`,
     rampHeavy: (until: string) => `If you have no symptoms left, you may train hard again. Keep it shorter and lighter than normal up to and including ${until}.`,
     rampStop: 'Stop and call your doctor if you have chest pain, palpitations, dizziness or unusual shortness of breath. You do not have to catch up on what you missed.',
+    whyCold: 'After a cold you take it easy a little longer. You do not have to catch up on what you missed.',
+    whyFever: 'After a fever or stomach flu you build up calmly for at least three days, and longer if you were ill for longer. You do not have to catch up on what you missed.',
     stillIll: 'I still have symptoms',
     doctor: 'Call your doctor if you have a high fever, chest pain, palpitations, dizziness, shortness of breath or if you feel really unwell.',
   },

@@ -10,6 +10,8 @@ import type { DurationScope } from '../planning/substitutions';
 import { resolveEffectiveStressProfile } from './stressProfile';
 import { addDays, daysBetween, formatWeekdayDateNL } from '../../utils/dates';
 import { makeId } from '../../utils/id';
+import { coachText } from '../../text/coach';
+import { inDutch } from '../../text/language';
 
 export const ILLNESS_LABEL: Record<IllnessKind, string> = {
   above_neck: 'Neus of keel, zonder koorts',
@@ -188,7 +190,7 @@ export function planIllnessEnd(
       'Weer beter: rustig opbouwen',
       [...missedWhileIll, ...heavyInRamp],
       `Tot en met ${formatWeekdayDateNL(ramp.until)} bouw je rustig op: je trainingen zijn ongeveer een kwart korter en rustiger, zware trainingen pas weer vanaf ${formatWeekdayDateNL(ramp.heavyFrom)}. Daarna gaat je schema gewoon verder.`,
-      `${episode.kind === 'above_neck' ? 'Na een verkoudheid doe je nog even rustig aan.' : 'Na koorts of buikgriep bouw je minstens drie dagen rustig op, en langer als je langer ziek was.'} Wat je miste, hoef je niet in te halen.`,
+      inDutch(() => (episode.kind === 'above_neck' ? coachText.illness.whyCold : coachText.illness.whyFever)),
     ),
   };
 }
