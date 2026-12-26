@@ -98,6 +98,9 @@ export interface RouteMapView {
   // The box changed size: the map recalculates. It fits everything again after a turn of the phone, or as long as you
   // did not move the map yourself.
   resize(turned: boolean): void;
+  // A panel lies over the bottom of the map, this many pixels high: everything fits in the part above it. The map
+  // follows the panel as long as you did not move the map yourself.
+  setCover(px: number): void;
   goTo(point: RoutePoint): void;
   // A tap on the layer above the still map, in pixels, becomes a tap on the map.
   tapAt(x: number, y: number): void;
@@ -110,6 +113,8 @@ export interface RouteMapView {
 
 // The two round buttons sit on the right (44 px plus edge) and the map switch top right, so no
 // loop falls under them.
+// What a fit keeps free of the map above a panel that covers nearly all of it.
+const MIN_FIT_ROOM = 96;
 const FIT_PADDING = { top: 60, bottom: 36, left: 36, right: 60 };
 // The quiet Briefing map has no buttons, but the attribution strip at the bottom must never
 // cover the loop.
@@ -146,6 +151,21 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
   let tapPoint: RoutePoint | undefined;
   // You chose this view yourself, by hand or with "Naar mijn plek".
   let moved = false;
+  let cover = 0;
+  // The margin for a fit, with the covered strip at the bottom. A panel that leaves almost nothing free still leaves
+  // MIN_FIT_ROOM of map to fit in, or MapLibre refuses the fit.
+  function fitPadding() {
+    const p = deps.padding ?? FIT_PADDING;
+    if (cover <= 0) return p;
+    const high = container.clientHeight;
+    const most = high > 0 ? Math.max(0, high - p.top - MIN_FIT_ROOM) : cover + p.bottom;
+    return { ...p, bottom: Math.min(p.bottom + cover, Math.max(p.bottom, most)) };
+  }
+  // The middle of the part of the map that shows, against the middle of the box.
+  function coverOffset(): [number, number] {
+    const high = container.clientHeight;
+    return [0, -(high > 0 ? Math.min(cover, Math.max(0, high - MIN_FIT_ROOM)) : cover) / 2];
+  }
 
   const overlay = () => ({ routes: routeFeatures(latest.routes, latest.chosen), dots: dotFeatures(latest.dots), piece: pieceFeatures(latest.piece) });
   const allPoints = () => {
@@ -267,8 +287,8 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
     if (!b) return;
     const duration = animate ? cameraDuration(deps.motion()) : 0;
     try {
-      if (b[0][0] === b[1][0] && b[0][1] === b[1][1]) map.easeTo({ center: b[0], zoom: onlyCenter() ? CENTER_ZOOM : POINT_ZOOM, duration });
-      else map.fitBounds(b, { padding: deps.padding ?? FIT_PADDING, maxZoom: FIT_MAX_ZOOM, duration });
+      if (b[0][0] === b[1][0] && b[0][1] === b[1][1]) map.easeTo({ center: b[0], zoom: onlyCenter() ? CENTER_ZOOM : POINT_ZOOM, duration, ...(cover > 0 ? { offset: coverOffset() } : {}) });
+      else map.fitBounds(b, { padding: fitPadding(), maxZoom: FIT_MAX_ZOOM, duration });
     } catch {
       // A map without size (not visible yet): the next fit-all tap tries again.
     }
@@ -422,6 +442,12 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
       }
       if (turned || !moved) fit(false);
     },
+    setCover(px) {
+      const next = Math.max(0, Math.round(px));
+      if (next === cover) return;
+      cover = next;
+      if (map && !destroyed && !moved) fit(true);
+    },
     tapAt(x, y) {
       if (!map?.unproject) return;
       try {
@@ -448,7 +474,7 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
       if (!map) return;
       moved = true;
       try {
-        map.easeTo({ center: [point.lon, point.lat], zoom: POINT_ZOOM, duration: cameraDuration(deps.motion()) });
+        map.easeTo({ center: [point.lon, point.lat], zoom: POINT_ZOOM, duration: cameraDuration(deps.motion()), ...(cover > 0 ? { offset: coverOffset() } : {}) });
       } catch {
         // Without a size there is no movement.
       }

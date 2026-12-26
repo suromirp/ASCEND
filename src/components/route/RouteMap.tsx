@@ -68,7 +68,10 @@ function PhotoSwitch({ value, onPick }: { value: MapPhoto; onPick: (v: MapPhoto)
 // What happens on "Bewaar als plek", in one sentence.
 export { MAKE_HOME_MOVE, MAKE_HOME_NEW };
 
-export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick }: {
+// How far the grip of a panel over the map reaches above that panel.
+const GRIP_OVER_PX = 20;
+
+export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover }: {
   routes: MapRoute[];
   chosen: RouteStyle | undefined;
   // Where the loop begins, or where the panel searches while there is no loop. Without it the
@@ -112,6 +115,9 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   // The map without a loop inside the page: a swipe scrolls the page and a tap picks a point;
   // dragging and pinching only in the full map.
   still?: boolean;
+  // The full map with a panel over its bottom, this many pixels high: the map fills its box, everything fits in
+  // the part above the panel, and the attribution and the rows under the map lie just above it.
+  cover?: number;
   // Pick mode of "Via een punt": a tap sets a pin, "Lus erlangs" searches the loop. A tap does
   // no "Start hier" meanwhile.
   viaPick?: { onApply: (point: RoutePoint) => void; onCancel: () => void };
@@ -231,6 +237,11 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
     return () => watch.disconnect();
   }, [full]);
 
+  // The panel over the map grew or shrank; also for a map that started again.
+  useEffect(() => {
+    if (cover !== undefined) view.current?.setCover(cover);
+  }, [cover, base, restart]);
+
   // The same map with another base layer.
   useEffect(() => {
     if (photoShown.current === showPhoto) return;
@@ -344,14 +355,63 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
     onPhoto?.(v);
   };
 
+  const covered = cover !== undefined;
+  // Bottom right of the map, or the first line of what lies above the panel.
+  const creditPlace = covered ? 'relative' : 'absolute bottom-0 right-0';
+  const credit = state.kind === 'ready' && state.attribution && (state.aerial && !fullCredit ? (
+    // The full EOX attribution is three lines and would cover the loop, so it starts short
+    // and a tap shows it with the link, as MapLibre's own control does.
+    <button type="button" aria-label={`Naamsvermelding: ${state.attribution}`} onClick={() => (quiet ? onOpen?.() : setFullCredit(true))} data-on-map className={`${creditPlace} inline-flex min-h-[44px] min-w-[44px] items-end justify-end`}>
+      <span className="rounded-tl-md bg-bg/80 px-1.5 text-xs leading-5" style={dim}>© {AERIAL_SOURCES[state.aerial].short}</span>
+    </button>
+  ) : (
+    <a href={state.aerial ? AERIAL_SOURCES[state.aerial].href : OSM_COPYRIGHT} target="_blank" rel="noopener noreferrer" data-on-map className={`${creditPlace} inline-flex min-h-[44px] min-w-[44px] max-w-[85%] items-end justify-end`}>
+      <span className={`rounded-tl-md bg-bg/80 px-1.5 text-right text-xs leading-5 underline-offset-2 hover:underline${state.aerial ? '' : ' whitespace-nowrap'}`} style={dim}>{quietAttribution(state.attribution)}</span>
+    </a>
+  ));
+  const rows = (
+    <>
+      {!quiet && keepFound && (
+        <div className="flex flex-wrap gap-x-5">
+          <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void keepPlace()}>Bewaar als plek</TextButton>
+        </div>
+      )}
+      {!quiet && viaPick && (
+        <div className="flex flex-col gap-1">
+          <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{VIA_PICK_LINE}</p>
+          <div className="flex flex-wrap gap-x-5">
+            {pick && <TextButton tone="dim" onClick={() => viaPick.onApply(pick)}>Lus erlangs</TextButton>}
+            <TextButton tone="dim" onClick={viaPick.onCancel}>Annuleren</TextButton>
+          </div>
+        </div>
+      )}
+      {!quiet && !viaPick && !pinPick && (pick || (keepable && onMakeHome)) && (
+        <div className="flex flex-wrap gap-x-5">
+          {pick && !saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void startAt({ tap: pick })}>Start hier</TextButton>}
+          {keepable && onMakeHome && !saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => { setLine(''); setSaving(true); }}>Bewaar als plek</TextButton>}
+          {keepable && saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void makeHome(keepable)}>Maak dit Thuis</TextButton>}
+          {saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => setSaving(false)}>Annuleren</TextButton>}
+        </div>
+      )}
+      {status && <p role="status" className="text-xs leading-snug" style={dim}>{status}</p>}
+    </>
+  );
+  // Over the map the rows get a ground of their own, so they read on any map; nothing to say is no bar.
+  const under = covered ? (
+    // The grip of the panel sticks out over the map (GRIP_OVER_PX): nothing to tap lies under it.
+    <div className="pointer-events-none absolute inset-x-0 flex flex-col" style={{ bottom: cover, paddingBottom: GRIP_OVER_PX }}>
+      <div className="pointer-events-auto self-end">{credit}</div>
+      <div className="pointer-events-auto mx-3 flex flex-col gap-1 rounded-xl bg-bg/90 px-3 py-1 empty:hidden">{rows}</div>
+    </div>
+  ) : rows;
   return (
-    <div className={`flex flex-col gap-1${full ? ' h-full min-h-0' : ''}`}>
+    <div className={covered ? 'relative h-full min-h-0' : `flex flex-col gap-1${full ? ' h-full min-h-0' : ''}`}>
       {/* Dragging and pinching belong to the map, not to the sheet or page. A fixed height keeps
           the chosen loop and main button visible on 360 px. */}
-      <div data-no-sheet-drag="" className={`relative w-full overflow-hidden rounded-xl border${full ? ' min-h-0 flex-1' : ''}`} style={{ ...(full ? {} : { height: ROUTE_MAP_HEIGHT, ...(height ? { height } : {}) }), borderColor: 'var(--color-card-border)', background: 'var(--color-charcoal)', touchAction: quiet || still ? 'pan-y' : 'none', overscrollBehavior: quiet || still ? 'auto' : 'contain' }}>
+      <div data-no-sheet-drag="" className={covered ? 'absolute inset-0 overflow-hidden' : `relative w-full overflow-hidden rounded-xl border${full ? ' min-h-0 flex-1' : ''}`} style={{ ...(full ? {} : { height: ROUTE_MAP_HEIGHT, ...(height ? { height } : {}) }), borderColor: 'var(--color-card-border)', background: 'var(--color-charcoal)', touchAction: quiet || still ? 'pan-y' : 'none', overscrollBehavior: quiet || still ? 'auto' : 'contain' }}>
         {/* MapLibre sets position: relative on this box, hence full size instead of absolute. */}
         <div ref={box} style={{ width: '100%', height: '100%' }} />
-        {state.kind === 'loading' && <p role="status" className="absolute bottom-1 left-2 text-xs" style={dim}>De kaart wordt geladen.</p>}
+        {state.kind === 'loading' && <p role="status" className="absolute left-2 text-xs" style={{ ...dim, bottom: (cover ?? 0) + 4 }}>De kaart wordt geladen.</p>}
         {/* A layer over the map without a loop: a swipe goes to the page, a tap sets the ring,
             and with the keyboard the centre of the map. */}
         {still && !quiet && (
@@ -388,43 +448,11 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
             {onBigger && !full && <MapButton icon="groter" label="Hele kaart" onClick={onBigger} />}
           </div>
         )}
-        {state.kind === 'ready' && state.attribution && (state.aerial && !fullCredit ? (
-          // The full EOX attribution is three lines and would cover the loop, so it starts short
-          // and a tap shows it with the link, as MapLibre's own control does.
-          <button type="button" aria-label={`Naamsvermelding: ${state.attribution}`} onClick={() => (quiet ? onOpen?.() : setFullCredit(true))} data-on-map className="absolute bottom-0 right-0 inline-flex min-h-[44px] min-w-[44px] items-end justify-end">
-            <span className="rounded-tl-md bg-bg/80 px-1.5 text-xs leading-5" style={dim}>© {AERIAL_SOURCES[state.aerial].short}</span>
-          </button>
-        ) : (
-          <a href={state.aerial ? AERIAL_SOURCES[state.aerial].href : OSM_COPYRIGHT} target="_blank" rel="noopener noreferrer" data-on-map className="absolute bottom-0 right-0 inline-flex min-h-[44px] min-w-[44px] max-w-[85%] items-end justify-end">
-            <span className={`rounded-tl-md bg-bg/80 px-1.5 text-right text-xs leading-5 underline-offset-2 hover:underline${state.aerial ? '' : ' whitespace-nowrap'}`} style={dim}>{quietAttribution(state.attribution)}</span>
-          </a>
-        ))}
+        {!covered && credit}
       </div>
       {/* The explanation of the ring and "Start hier" is behind the info button of the sheet
           (MAP_HINT). */}
-      {!quiet && keepFound && (
-        <div className="flex flex-wrap gap-x-5">
-          <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void keepPlace()}>Bewaar als plek</TextButton>
-        </div>
-      )}
-      {!quiet && viaPick && (
-        <div className="flex flex-col gap-1">
-          <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{VIA_PICK_LINE}</p>
-          <div className="flex flex-wrap gap-x-5">
-            {pick && <TextButton tone="dim" onClick={() => viaPick.onApply(pick)}>Lus erlangs</TextButton>}
-            <TextButton tone="dim" onClick={viaPick.onCancel}>Annuleren</TextButton>
-          </div>
-        </div>
-      )}
-      {!quiet && !viaPick && !pinPick && (pick || (keepable && onMakeHome)) && (
-        <div className="flex flex-wrap gap-x-5">
-          {pick && !saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void startAt({ tap: pick })}>Start hier</TextButton>}
-          {keepable && onMakeHome && !saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => { setLine(''); setSaving(true); }}>Bewaar als plek</TextButton>}
-          {keepable && saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void makeHome(keepable)}>Maak dit Thuis</TextButton>}
-          {saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => setSaving(false)}>Annuleren</TextButton>}
-        </div>
-      )}
-      {status && <p role="status" className="text-xs leading-snug" style={dim}>{status}</p>}
+      {under}
     </div>
   );
 }
