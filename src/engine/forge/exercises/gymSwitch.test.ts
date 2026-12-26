@@ -144,6 +144,16 @@ describe('regymOpen: nothing ticked yet (I-512)', () => {
     const cal = { ...inGymA[0], rows: [...inGymA[0].rows, { ...inGymA[0].rows.at(-1)!, id: `${inGymA[0].slot}:aijk` }] };
     expect(regymOpen([cal, inGymA[1]], inGymB).kept).toEqual([]);
   });
+
+  it('a calibration set you are typing in keeps its weight', () => {
+    const added = withAutoCalibration([inGymA[0]])!;
+    const typed = { ...added.workout[0], rows: added.workout[0].rows.map((r) => (r.id === added.rowId ? { ...r, weightKg: 10, edited: true } : r)) };
+    const { workout, kept } = regymOpen([typed, inGymA[1]], inGymB);
+    expect(kept).toEqual([]);
+    expect(workout[0].rows.find((r) => r.id === added.rowId)).toMatchObject({ weightKg: 10, edited: true });
+    // The other sets follow the new gym.
+    expect(work({ rows: workout[0].rows.filter((r) => r.id !== added.rowId) }).map((r) => (r as { weightKg?: number }).weightKg)).toEqual(work(inGymB[0]).map((r) => (r as { weightKg?: number }).weightKg));
+  });
 });
 
 describe('a gym switch with a swap or a typed weight', () => {
