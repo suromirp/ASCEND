@@ -39,6 +39,8 @@ export interface StartPlaceCard {
   locate?: boolean;
   /** This card is your saved Thuis, or where you are when that is at Thuis. */
   home?: boolean;
+  /** A place of your own that you kept. */
+  placeId?: string;
   /** The route on the map starts here. */
   chosen: boolean;
   /** What the app advises for this training. */
@@ -104,13 +106,16 @@ export interface StartPlacesInput {
   noDrive?: boolean;
   /** Your saved Thuis, with its name. It gets a card of its own unless you are there. */
   home?: RoutePoint & { label: string };
+  /** Your own kept places, Thuis not among them: they come right after Thuis. */
+  own?: readonly (RoutePoint & { id: string; name: string })[];
 }
 
-export function startPlaceCards({ spots, origin, templateId, start, atHere, advised, noDrive, home }: StartPlacesInput): StartPlaceCard[] {
+export function startPlaceCards({ spots, origin, templateId, start, atHere, advised, noDrive, home, own = [] }: StartPlacesInput): StartPlaceCard[] {
   if (!origin) return [];
   const filter = filterForTraining(templateId);
-  // A place you can walk to in a few minutes is where you are.
-  const all = filter ? spotsForTraining([...spots], origin, filter).filter((s) => !near(origin, s)) : [];
+  // A place you can walk to in a few minutes is where you are, and one you kept has its own card.
+  const all = filter ? spotsForTraining([...spots], origin, filter).filter((s) => !near(origin, s) && !own.some((p) => near(p, s))) : [];
+  const startedOwn = atHere || !start ? undefined : own.filter((p) => near(start, p)).sort((a, b) => metersBetween(start, a) - metersBetween(start, b))[0];
   const started = atHere ? undefined : nearestTo(start, all);
   const fitting = noDrive ? all.filter((s) => s === started || startTravel(origin, s).mode === 'walk') : all;
   const travels = new Map(fitting.map((s) => [s.id, startTravel(origin, s)]));
@@ -119,12 +124,13 @@ export function startPlaceCards({ spots, origin, templateId, start, atHere, advi
   const chosenSpot = atHere ? undefined : nearestTo(start, fitting);
   // The first card is lit only when the route really starts there: a start tapped on the map is neither. Without a
   // position only `atHere` can say so, because the row then counts from somewhere you may not be.
-  const atOrigin = atHere ?? (!origin.locate && !chosenSpot && (!start || near(start, origin)));
+  const atOrigin = atHere ?? (!origin.locate && !chosenSpot && !startedOwn && (!start || near(start, origin)));
   // Thuis is a place like the others unless you are there.
   const away = home && !origin.home ? home : undefined;
   const homeCard: StartPlaceCard[] = away
-    ? [{ key: HOME_CARD, name: away.label, origin: false, home: true, chosen: !atOrigin && !chosenSpot && !!start && near(start, away), advised: false, point: { lat: away.lat, lon: away.lon }, ...(origin.locate ? {} : { travel: startTravel(origin, away) }) }]
+    ? [{ key: HOME_CARD, name: away.label, origin: false, home: true, chosen: !atOrigin && !chosenSpot && !startedOwn && !!start && near(start, away), advised: false, point: { lat: away.lat, lon: away.lon }, ...(origin.locate ? {} : { travel: startTravel(origin, away) }) }]
     : [];
+  const ownCards: StartPlaceCard[] = own.map((p) => ({ key: p.id, placeId: p.id, name: p.name, origin: false, chosen: p === startedOwn && !atOrigin, advised: false, point: { lat: p.lat, lon: p.lon }, travel: startTravel(origin, p) }));
   // The row stays the same while you look around: near and far first, and what the advice names or what you chose
   // takes the place of the last card only when it is not in the row yet.
   const row = spread(fitting, kmOf, START_PLACES_MAX);
@@ -150,7 +156,7 @@ export function startPlaceCards({ spots, origin, templateId, start, atHere, advi
     };
   });
   const first: StartPlaceCard = { key: 'origin', name: origin.label, origin: true, ...(origin.home ? { home: true } : {}), ...(origin.locate ? { locate: true } : {}), chosen: atOrigin, advised: advised === 'origin' && atOrigin, point: { lat: origin.lat, lon: origin.lon } };
-  return [first, ...homeCard, ...cards];
+  return [first, ...homeCard, ...ownCards, ...cards];
 }
 
 /**

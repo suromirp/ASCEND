@@ -2,7 +2,7 @@ import type { RoutePoint } from '../../../models/route';
 import { roundExact, startFailureReason, type resolveRouteStart, type StartPick } from '../../../engine/route/routeStart';
 import { saveRouteStartPoint, START_LOCATE_LIMIT_MS, startFromMap, type StartLocation } from '../../../storage/route/routeStart';
 import type { StartChip } from '../../../engine/route/places';
-import { placeLabel, placeToSave, savedAt, type FoundPlace } from '../../../engine/route/placeSearch';
+import { placeLabel, placeToSave, pointToSave, savedAt, type FoundPlace } from '../../../engine/route/placeSearch';
 import { savePlace } from '../../../storage/route/places';
 import type { Place } from '../../../models/place';
 import { makeId } from '../../../utils/id';
@@ -109,6 +109,14 @@ export function startActions({ locateStop, mounted, setStartPlace, setMapStart, 
     return true;
   }
 
+  // A point of your own as a place in the row, under your name. The route stays where it starts.
+  async function keepPoint(point: RoutePoint, name: string, source: 'here' | 'map'): Promise<boolean> {
+    const next = pointToSave(point, name, source, allPlaces, todayISO(), makeId('place'));
+    const ok = next.kind === 'same' || (await withTimeout(savePlace(next.place), START_LOCATE_LIMIT_MS).catch(() => false));
+    if (ok && mounted.current && next.kind === 'new') setPlaces((list) => [...list, next.place]);
+    return ok;
+  }
+
   // "Maak dit Thuis" moves "Thuis" (name and routes stay).
   async function makeHome(point: RoutePoint): Promise<boolean> {
     const ok = await withTimeout(saveRouteStartPoint(point, 'map'), START_LOCATE_LIMIT_MS).catch(() => false);
@@ -116,5 +124,5 @@ export function startActions({ locateStop, mounted, setStartPlace, setMapStart, 
     return ok;
   }
 
-  return { startOnMap, pickStart, choosePlace, keepPlace, makeHome };
+  return { startOnMap, pickStart, choosePlace, keepPlace, keepPoint, makeHome };
 }

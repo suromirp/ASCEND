@@ -26,7 +26,7 @@ export function useStartPlaces(model: RouteSearchModel, templateId: string, advi
   const origin = startOrigin({ ...(home ? { home } : {}), ...(here ? { here } : {}), ...(settings.homeLocation ? { town: settings.homeLocation } : {}), ...(approx ? { approx } : {}), label: text.fromHere });
   const homeChip = model.startChips.find((c) => c.kind === 'home') ?? model.savedStarts.find((c) => c.kind === 'home');
   const atHere = model.startChip === 'here' && !model.placeStart && !model.tapPoint;
-  const cards = startPlaceCards({ spots: guide.spots, origin, templateId, start: model.placeStart?.point ?? model.tapPoint ?? model.mapStartPoint, ...(atHere ? { atHere } : {}), ...(advised ? { advised } : {}), noDrive: resolveDriveLimit(settings.routeDriveMinutes) === 0, ...(home ? { home: { ...home, label: text.home } } : {}) });
+  const cards = startPlaceCards({ spots: guide.spots, origin, templateId, start: model.placeStart?.point ?? model.tapPoint ?? model.mapStartPoint, ...(atHere ? { atHere } : {}), ...(advised ? { advised } : {}), noDrive: resolveDriveLimit(settings.routeDriveMinutes) === 0, ...(home ? { home: { ...home, label: text.home } } : {}), own: (model.savedPlaces ?? []).filter((p) => !p.home) });
   // The phone did not give a position: the card says what to do and a tap asks once more.
   const failed = model.ask ? model.ask.reason : undefined;
   const pick = (card: StartPlaceCard) => {
@@ -34,6 +34,7 @@ export function useStartPlaces(model: RouteSearchModel, templateId: string, advi
     if (card.chosen) return;
     // Thuis goes through its own chip, so it stays Thuis and is not saved as another place.
     if (card.home && !card.origin) return homeChip && model.pickStart(homeChip);
+    if (card.placeId) return model.pickStart({ kind: 'place', label: card.name, placeId: card.placeId });
     if (!card.origin) return model.choosePlace?.({ name: card.name, lat: card.point.lat, lon: card.point.lon });
     // Where you are: at Thuis that is Thuis, else the position of the phone.
     const chip = card.home ? homeChip : model.startChips.find((c) => c.kind === 'here');

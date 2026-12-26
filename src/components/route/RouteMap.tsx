@@ -17,6 +17,7 @@ import { OSM_COPYRIGHT } from '../../integrations/overpass';
 import { createRouteMapView, QUIET_FIT_PADDING, whereAmI, type MapViewData, type MapViewEvents, type MapViewState, type RouteMapView } from './routeMapView';
 import type { MapShare } from './mapShare';
 import { RouteLabels } from './RouteLabels';
+import { KeepPlaceForm } from './KeepPlaceForm';
 import { useCover } from './start/useCover';
 import { VIA_PICK_LINE } from '../../engine/route/routeOtherLoop';
 import { onReturn } from '../../utils/onReturn';
@@ -75,7 +76,7 @@ export { MAKE_HOME_MOVE, MAKE_HOME_NEW };
 // How far the grip of a panel over the map reaches above that panel.
 const GRIP_OVER_PX = 20;
 
-export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe }: {
+export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe, spot, keepAs }: {
   routes: MapRoute[];
   chosen: RouteStyle | undefined;
   // Where the loop begins, or where the panel searches while there is no loop. Without it the
@@ -111,6 +112,9 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   onOpen?: () => void;
   // The piece chosen in "Per stuk": an outline around that part of the loop.
   piece?: RoutePoint[];
+  // Keeping a point as a place of your own: the tapped point, or `spot`, your position. Only a name is asked.
+  keepAs?: { suggested: string; save: (point: RoutePoint, name: string, source: 'here' | 'map') => Promise<boolean> };
+  spot?: RoutePoint;
   // The pin button starts the route where you are (the start screen). False: it only shows you on the map.
   onMe?: () => boolean;
   // The map at full height (RouteMapFull), only in the sheet and not when already large. Not
@@ -320,6 +324,17 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
     setLine(ok ? routeWayText.map.homeSet : routeWayText.map.homeFailed);
   }
 
+  async function keepAsPlace(name: string) {
+    const point = pick ?? tapped ?? spot;
+    if (!keepAs || !point) return;
+    setBusy('keep');
+    const ok = await keepAs.save(point, name, pick || tapped ? 'map' : 'here');
+    if (!alive.current) return;
+    setBusy(undefined);
+    if (ok) setSaving(false);
+    setLine(ok ? routeWayText.map.kept(name) : routeWayText.map.keepFailed);
+  }
+
   // "Bewaar als plek" on a searched place saves it in one tap under its name.
   const keepFound = !pick && !tapped && keepName !== undefined && onKeep !== undefined;
   // Another searched place: the line about the previous save no longer applies.
@@ -354,7 +369,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
 
   const photoFailed = state.kind === 'ready' && state.photoFailed === true;
   const online = typeof navigator === 'undefined' || navigator.onLine !== false;
-  const status = mapStatusLine({ busy, saving, hasHome, line, photoLine: groundLine({ stage: state.kind === 'ready' ? state.stage : undefined, base, photoFailed, online }) });
+  const status = mapStatusLine({ busy, saving: saving && !keepAs, hasHome, line, photoLine: groundLine({ stage: state.kind === 'ready' ? state.stage : undefined, base, photoFailed, online }) });
   // If the aerial photo failed the switch shows "Kaart" while the setting stays; tapping
   // "Luchtfoto" tries again.
   const switchValue: MapPhoto = showPhoto && !photoFailed ? 'photo' : 'map';
@@ -403,10 +418,14 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
           </div>
         </div>
       )}
-      {!quiet && !viaPick && !pinPick && (pick || (keepable && onMakeHome)) && (
+      {!quiet && !viaPick && !pinPick && keepAs && saving && (
+        <KeepPlaceForm suggested={keepAs.suggested} busy={busy !== undefined} onSave={(name) => void keepAsPlace(name)} onCancel={() => setSaving(false)}
+          extra={keepable && onMakeHome ? <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void makeHome(keepable)}>{routeWayText.map.makeHome}</TextButton> : undefined} />
+      )}
+      {!quiet && !viaPick && !pinPick && !(keepAs && saving) && (pick || (keepable && onMakeHome) || (keepAs && spot && !keepFound)) && (
         <div className="flex flex-wrap gap-x-5">
           {pick && !saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void startAt({ tap: pick })}>{routeWayText.map.startHere}</TextButton>}
-          {keepable && onMakeHome && !saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => { setLine(''); setSaving(true); }}>{routeWayText.map.keep}</TextButton>}
+          {((keepable && (onMakeHome || keepAs)) || (keepAs && spot)) && !saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => { setLine(''); setSaving(true); }}>{routeWayText.map.keep}</TextButton>}
           {keepable && saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void makeHome(keepable)}>{routeWayText.map.makeHome}</TextButton>}
           {saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => setSaving(false)}>{routeWayText.map.cancel}</TextButton>}
         </div>

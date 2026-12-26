@@ -308,7 +308,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   }, [closing, enabled, asked, ready, searchNeeded, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target, avoid, avoidBigRoads, key, advisedPriority, driveLimit, lengthFactor, ascentLean]);
 
 
-  const { startOnMap, pickStart, choosePlace, keepPlace, makeHome } = startActions({ locateStop, mounted, setStartPlace, setMapStart, setStartPicked, setAttempt, setPlaces, setSaved, remember, places, allPlaces, startPlace, hereFound, mode });
+  const { startOnMap, pickStart, choosePlace, keepPlace, keepPoint, makeHome } = startActions({ locateStop, mounted, setStartPlace, setMapStart, setStartPicked, setAttempt, setPlaces, setSaved, remember, places, allPlaces, startPlace, hereFound, mode });
 
 
   async function choose(next: RouteStartMode) {
@@ -465,6 +465,8 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     hasHome: !!saved,
     // "Thuis" not read: no "Bewaar als plek", or "Maak dit Thuis" could move an existing one.
     makeHome: homeUnread ? undefined : makeHome,
+    // With "Thuis" unread a new place could double it.
+    keepPoint: homeUnread ? undefined : keepPoint,
     tapPoint: mapStart,
     choose,
     order,

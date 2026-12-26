@@ -22,6 +22,7 @@ import { climbStretch } from '../../../engine/route/planner/lineClimbs';
 import { useMapGrow } from './useMapGrow';
 import type { RouteSearchModel } from '../search/routeSearchModel';
 import { TRAY_START, type TraySize } from '../../../engine/route/startTray';
+import { nextPlaceName, savedAt } from '../../../engine/route/placeSearch';
 import { SAVED_ROUTE_TEXT } from '../../../engine/route/sessionRoute';
 import { LOOP_KINDS } from '../../../engine/route/routeOtherLoop';
 import { routeOutcomeLine } from '../../../engine/route/routeSheet';
@@ -146,6 +147,10 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     pickCard(hereCard);
     return true;
   });
+  // Keeping the present spot as a place of your own: only when you stand somewhere that is not one yet.
+  const spot = !showKept && !indoor && hereCard?.chosen && !hereCard.home && model.mePoint && !savedAt(model.mePoint, model.savedPlaces ?? []) ? model.mePoint : undefined;
+  const keepPoint = model.keepPoint;
+  const keepAs = keepPoint && { suggested: nextPlaceName(model.savedPlaces ?? [], text.placeName), save: keepPoint };
   // Where you do it is the first choice, so the row is there from the middle size on.
   // Where you are is always in the row, also when there is nothing else to choose.
   const rowThere = show || cards.length > 0;
@@ -332,6 +337,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
                 tapped={showKept ? undefined : model.tapPoint}
                 hasHome={model.hasHome}
                 {...(startHere ? { onMe: startHere } : {})}
+                {...(keepAs && !showKept ? { keepAs, ...(spot ? { spot } : {}) } : {})}
                 onMakeHome={showKept ? undefined : model.makeHome}
               />
             </div>

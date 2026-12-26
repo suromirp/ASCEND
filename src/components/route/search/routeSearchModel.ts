@@ -50,6 +50,8 @@ export interface RouteSearchModel {
   // "Maak dit Thuis" at a tapped point: the only thing here that saves.
   hasHome: boolean;
   makeHome: ((point: RoutePoint) => Promise<boolean>) | undefined;
+  // A point of your own as a place in the row, under your name.
+  keepPoint?: (point: RoutePoint, name: string, source: 'here' | 'map') => Promise<boolean>;
   // The tapped point where the loop starts now, for "Bewaar als plek".
   tapPoint: RoutePoint | undefined;
   // The first question.

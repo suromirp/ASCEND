@@ -150,3 +150,19 @@ export function placeToSave(found: FoundPlace, places: readonly Place[], today: 
   const { lat, lon } = roundExact(found);
   return { kind: 'new', place: { id, name: placeLabel(found, places), lat, lon, source: 'search', createdAt: today } };
 }
+
+// The name filled in when you keep a point of your own: the next number that is free.
+export function nextPlaceName(places: readonly Pick<Place, 'name'>[], name: (n: number) => string): string {
+  for (let n = places.length + 1; ; n++) {
+    if (!places.some((p) => sameName(p.name, name(n)))) return name(n);
+  }
+}
+
+// A point of your own as a new place: the name you gave, cut to fit and made unique. A point that is already a place
+// stays that place.
+export function pointToSave(point: RoutePoint, name: string, source: 'here' | 'map', places: readonly Place[], today: string, id: string): { kind: 'same'; place: Place } | { kind: 'new'; place: Place } {
+  const existing = savedAt(point, places);
+  if (existing) return { kind: 'same', place: existing };
+  const { lat, lon } = roundExact(point);
+  return { kind: 'new', place: { id, name: placeLabel({ name, lat, lon }, places), lat, lon, source, createdAt: today } };
+}

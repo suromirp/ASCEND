@@ -37,6 +37,8 @@ export const nl = {
   locationOff: 'Zet locatie aan voor ASCEND.',
   locationLate: 'Je plek kwam niet binnen.',
   again: 'Opnieuw',
+  save: 'Bewaar',
+  placeName: (n: number) => `Plek ${n}`,
   home: 'Thuis',
   otherPlace: 'Andere plek',
   where: 'Waar doe je deze training',

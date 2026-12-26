@@ -164,3 +164,20 @@ describe('the way there', () => {
     expect(wayThere(cards([spot('a', 8)]), undefined)).toBeUndefined();
   });
 });
+
+describe('a place you kept', () => {
+  const own = [{ id: 'place_2', name: 'Plek 2', lat: 52.4, lon: 6.9 + 5 / 68 }];
+  const thuis = { lat: 52.4, lon: 6.9 + 20 / 68, label: 'Thuis' };
+  it('comes right after Thuis, before the suggested places, under its own name', () => {
+    const row = cards([spot('a', 10)], { home: thuis, own });
+    expect(row.map((c) => c.name)).toEqual(['Thuis', 'Thuis', 'Plek 2', 'a']);
+    expect(row[2]).toMatchObject({ placeId: 'place_2', chosen: false, travel: { mode: 'drive' } });
+  });
+  it('is lit when the route starts there', () => {
+    const row = cards([spot('a', 10)], { own, start: { lat: own[0].lat, lon: own[0].lon } });
+    expect(row.filter((c) => c.chosen).map((c) => c.key)).toEqual(['place_2']);
+  });
+  it('takes the place of a suggestion at the same spot', () => {
+    expect(cards([spot('same', 5), spot('a', 10)], { own }).map((c) => c.key)).toEqual(['origin', 'place_2', 'a']);
+  });
+});

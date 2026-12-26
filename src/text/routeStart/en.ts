@@ -37,6 +37,8 @@ export const en: RouteStartText = {
   locationOff: 'Turn on location for ASCEND.',
   locationLate: 'Your position did not arrive.',
   again: 'Again',
+  save: 'Save',
+  placeName: (n) => `Place ${n}`,
   home: 'Home',
   otherPlace: 'Another place',
   where: 'Where do you do this training',
