@@ -186,7 +186,7 @@ describe('Anders kiezen with an indoor way chosen', () => {
   it('shows nothing about an outdoor loop, although the last search is still there', () => {
     const html = sheet({ ...props, chosenPlace: 'run_treadmill', template: { ...template, id: 'tpl_easy_run' } }, m());
     expect(rowsOf(html)).toEqual(['place']);
-    for (const word of ['>Rondje<', 'Andere lus', 'Bijsturen', 'GPX downloaden', 'Een zin over de kaart.']) expect(html).not.toContain(word);
+    for (const word of ['>Rondje<', 'Andere route', 'Bijsturen', 'GPX downloaden', 'Een zin over de kaart.']) expect(html).not.toContain(word);
   });
   it('brings the rows back when you choose outside again', () => {
     const html = sheet({ ...props, template: { ...template, id: 'tpl_easy_run' } }, m());

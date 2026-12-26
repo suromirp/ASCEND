@@ -66,7 +66,7 @@ function OtherLoopSheet({ startKind, onPick, onVia, onClose }: { startKind: Rout
         <div ref={sheetRef} className={`relative w-full max-w-md ${closing ? 'animate-sheet-out' : 'animate-sheet-in'}`} onClick={(e) => e.stopPropagation()}>
           <SheetGrip />
           <Card className="flex flex-col gap-3 rounded-b-none border-b-0 pb-[max(var(--edge-bottom),32px)]">
-            <div className="-mt-2"><SheetHeader eyebrow="Route" title="Andere lus" onClose={requestClose} /></div>
+            <div className="-mt-2"><SheetHeader eyebrow="Route" title="Andere route" onClose={requestClose} /></div>
             <OtherLoopRows pick={pick} />
             <p className="text-xs leading-snug" style={dim}>{otherLoopSourcesLine(startKind)}</p>
           </Card>
@@ -84,10 +84,10 @@ export function OtherLoop({ model, onFull }: { model: RouteSearchModel; onFull?:
   if (!other.available) return null;
   return (
     <div className="flex flex-col items-start">
-      <TextButton tone="dim" icon="verder" disabled={other.busy} onClick={() => setOpen(true)}>Andere lus</TextButton>
+      <TextButton tone="dim" icon="verder" disabled={other.busy} onClick={() => setOpen(true)}>Andere route</TextButton>
       {other.viaActive && <TextButton tone="dim" disabled={other.busy} onClick={other.clearVia}>Zonder punt</TextButton>}
       {other.windLine && <p className="text-xs leading-snug" style={dim}>{other.windLine}</p>}
-      {other.busy && <p role="status" className="text-xs leading-snug" style={dim}>{`Een andere lus zoeken. ${searchLimitLine(undefined, PROPOSAL_LIMIT_MS)}`}</p>}
+      {other.busy && <p role="status" className="text-xs leading-snug" style={dim}>{`Een andere route zoeken. ${searchLimitLine(undefined, PROPOSAL_LIMIT_MS)}`}</p>}
       {!other.busy && other.failLine && (
         <>
           <p role="status" className="text-xs leading-snug" style={{ color: 'var(--color-ink)' }}>{other.failLine}</p>

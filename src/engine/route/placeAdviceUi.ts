@@ -23,7 +23,7 @@ export const ADVICE_TEXT = {
   tag: 'Advies',
   whereTrain: 'Waar train je?',
   startAt: 'Start bij',
-  here: 'Waar je nu bent',
+  here: 'Vanaf hier',
   home: 'Thuis',
   otherPlace: 'Andere plek',
   settingsDrive: 'Rijtijd naar heuvels',

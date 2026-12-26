@@ -112,9 +112,9 @@ export type OtherLoopResult = { ok: true; proposal: RouteProposal; note?: string
 const STAYS = 'De lus blijft zoals hij was.';
 
 export function otherLoopFailLine(reason: string): string {
-  if (reason === 'offline') return `Zonder netwerk kan er geen andere lus komen. ${STAYS}`;
+  if (reason === 'offline') return `Zonder netwerk kan er geen andere route komen. ${STAYS}`;
   if (reason === 'timeout') return `De routeplanner antwoordde niet op tijd. ${STAYS}`;
-  return `Er is geen andere lus gevonden. ${STAYS}`;
+  return `Er is geen andere route gevonden. ${STAYS}`;
 }
 
 const around = (deg: number, turn: number): number[] => [deg, deg + turn, deg - turn].map((d) => (d + 360) % 360);

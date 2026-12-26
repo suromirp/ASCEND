@@ -238,7 +238,7 @@ export const nl = {
     calibrated: (done: number, of: number) => `${done} van ${of} lopen geijkt`,
     firstWalk: 'Een lus zoeken voor deze wandeling? Kies waar de lus begint. Er gaat geen naam of adres mee.',
     firstTraining: 'Een lus zoeken voor deze training? Kies waar de lus begint. Er gaat geen naam of adres mee.',
-    here: 'Waar je nu bent',
+    here: 'Vanaf hier',
     hereNote: (sources: string) => `Bij elke zoektocht wordt je plek één keer gevraagd. Die gaat precies naar de routeplanner (BRouter, anders Valhalla van FOSSGIS); heuvels, paden, water en bos zoekt OpenStreetMap om je plek op ongeveer 100 m, en de hoogte van heuvels komt van Open-Meteo, om hetzelfde punt. De hoogte langs de lus komt uit hoogtetegels van Mapterhorn (een vak van ongeveer 3 km); in Nederland worden twee punten van de lus nagemeten bij PDOK. Na een loop met spoor haalt ASCEND ook de tegels van dat gebied, zonder je spoor. Je plek wordt niet als startpunt bewaard. De kaart haalt kaarttegels rond je plek op bij OpenFreeMap, anders bij OpenStreetMap. ${sources}`,
     home: 'Thuis',
     homeNote: 'Een punt dat je bewaart, zoals je deur: tik het op de kaart en kies Bewaar als plek. Het gaat precies naar de routeplanner, naar OpenStreetMap en naar Open-Meteo, net als hierboven, en wordt op dit toestel bewaard; het gaat mee in je back-up. Tot er een Thuis is, begint de lus waar je nu bent.',
