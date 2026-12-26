@@ -573,6 +573,9 @@ describe('rowSummary: data and backup', () => {
   it('the fixed folder is only there if the browser can do that', () => {
     expect(rowSummary('backupmap', facts({ folderSupported: false })).hidden).toBe(true);
     expect(rowSummary('backupmap', facts({ folderChosen: false }))).toEqual({ value: 'Niet gekozen', dim: true, hidden: false });
+    const chosen = (folder: string) => rowSummary('backupmap', facts({ autoBackup: { platform: 'app', folder } }));
+    expect(chosen('Interne opslag > Documenten > Back-up')).toEqual({ value: 'Back-up', sub: 'Interne opslag > Documenten > Back-up', hidden: false });
+    expect(chosen('ASCEND')).toEqual({ value: 'ASCEND', hidden: false });
   });
 
   it('storage and copies', () => {
@@ -1092,7 +1095,8 @@ describe('rowSummary: rows with a sheet', () => {
   });
 
   it('the sky names when it gets dark, only on automatic', () => {
-    expect(rowSummary('lucht', facts()).sub).toBe('Donker vanaf met de zon');
+    expect(rowSummary('lucht', facts()).sub).toBe('Donker na zonsondergang');
+    expect(rowSummary('lucht', withSettings({ skyNightFrom: '22:00' })).sub).toBe('Donker vanaf 22:00');
     expect(rowSummary('lucht', withSettings({ sky: 'day' })).sub).toBeUndefined();
   });
 

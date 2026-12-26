@@ -214,7 +214,7 @@ export function TodayGroup({ facts, reload, sheet, setSheet }: GroupProps) {
             rowShown('lucht-vanaf', facts) ? (
               <div style={{ marginTop: 16 }}>
                 <SettingsList>
-                  <SummaryRow id="lucht-vanaf" title="Donker vanaf" facts={facts} onClick={() => setInner('lucht-vanaf')} />
+                  <SummaryRow id="lucht-vanaf" title="Donker" facts={facts} onClick={() => setInner('lucht-vanaf')} />
                 </SettingsList>
               </div>
             ) : undefined

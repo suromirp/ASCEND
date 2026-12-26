@@ -16,7 +16,7 @@ Zo 1 november · Basis, week 1 van 4 · wennen
 minuten totaal
 6:55 tot 7:55
 per km
-Tempo uit je testloop van 10 oktober. Dat is ongeveer 6 km, op het tempo van je laatste rustige lopen.
+Tempo uit je testloop van 10 oktober. Met 300 m klimmen is dat ongeveer 6 km, op het tempo van je laatste rustige lopen.
 [button: Z1Z2Z3Z4Z5Zone 2. Je moet nog hele zinnen kunnen praten.] (aria: Alle zones. Zone 2)
 [button: Kies waar je traint]
 [notice]
