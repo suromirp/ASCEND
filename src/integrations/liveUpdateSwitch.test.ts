@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const BUILT_AT = '2026-11-01T10:00:00.000Z';
-const native = vi.hoisted(() => ({ downloaded: [] as string[], blocked: [] as string[], next: undefined as string | undefined, reloads: 0, reloadFails: false, downloads: 0, onProgress: undefined as undefined | ((e: { progress: number }) => void), slowDownload: undefined as undefined | Promise<void> }));
+const native = vi.hoisted(() => ({ downloaded: [] as string[], blocked: [] as string[], next: undefined as string | undefined, reloads: 0, reloadFails: false, downloads: 0, onProgress: undefined as undefined | ((e: { bundleId: string; progress: number }) => void), slowDownload: undefined as undefined | Promise<void> }));
 
 vi.mock('@capacitor/core', async (original) => ({ ...(await original<typeof import('@capacitor/core')>()), Capacitor: { getPlatform: () => 'android' } }));
 vi.mock('@capawesome/capacitor-live-update', async () => {
@@ -14,7 +14,10 @@ vi.mock('@capawesome/capacitor-live-update', async () => {
       getDownloadedBundles: () => ({ bundleIds: native.downloaded }),
       downloadBundle: async (o) => {
         native.downloads++;
-        for (const progress of [0.101, 0.102, 0.5, Number.NaN, -1]) native.onProgress?.({ progress });
+        // The phone answers later, never within the call itself.
+        await Promise.resolve();
+        for (const progress of [0.101, 0.102, 0.5, Number.NaN, -1]) native.onProgress?.({ bundleId: (o as { bundleId: string }).bundleId, progress });
+        native.onProgress?.({ bundleId: 'older', progress: 0.9 });
         await native.slowDownload;
         native.downloaded.push((o as { bundleId: string }).bundleId);
       },
@@ -155,6 +158,8 @@ describe('a search by hand', () => {
     await port.search(() => undefined);
     expect(await port.switchNow()).toBe(true);
     vi.stubGlobal('fetch', async () => { throw new TypeError('Failed to fetch'); });
+    expect((await port.search(() => undefined)).kind).toBe('ready');
+    manifest('2026-10-30T08:00:00.000Z');
     expect((await port.search(() => undefined)).kind).toBe('ready');
     expect(await port.switchNow()).toBe(false);
     expect(await port.switchNow(true)).toBe(true);

@@ -156,15 +156,18 @@ function androidPort(updateUrl: string, releasesUrl: string, builtAt: string): L
       let handle: Promise<{ remove(): Promise<void> }> | undefined;
       try {
         // Without the listener it only misses the bar.
-        handle = (await withTimeout(load(), FETCH_MS)).LiveUpdate.addListener('downloadBundleProgress', (e) => tell(e.progress));
+        handle = (await withTimeout(load(), FETCH_MS)).LiveUpdate.addListener('downloadBundleProgress', (e) => {
+          // One that went past its limit may still be coming in.
+          if (e.bundleId === download?.bundleId) tell(e.progress);
+        });
         handle.catch(() => undefined);
       } catch {
         // The look below says what is wrong.
       }
       try {
         const { found } = await look();
-        // What was fetched earlier stays ready when this look fails.
-        return staged && (found.kind === 'offline' || found.kind === 'slow' || found.kind === 'failed') ? { kind: 'ready', builtAt: staged.builtAt } : found;
+        // What was fetched earlier stays ready when this look fails, or still sees the older file of the site.
+        return staged && found.kind !== 'needs-app' && found.kind !== 'rejected' ? { kind: 'ready', builtAt: staged.builtAt } : found;
       } finally {
         watchers.delete(onProgress);
         void handle?.then((h) => h.remove()).catch(() => undefined);
@@ -180,9 +183,9 @@ function androidPort(updateUrl: string, releasesUrl: string, builtAt: string): L
         if (!byHand) return false;
       }
       try {
-        const p = (await load()).LiveUpdate;
+        const p = (await withTimeout(load(), FETCH_MS)).LiveUpdate;
         markJustUpdated(staged.builtAt);
-        await p.reload();
+        await withTimeout(p.reload(), FETCH_MS);
         return true;
       } catch {
         clearJustUpdated();

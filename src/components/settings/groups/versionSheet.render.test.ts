@@ -74,6 +74,16 @@ it.each([['latest', t.latest], ['rejected', t.rejected], ['offline', t.offline],
   expect(button(t.search)!.disabled).toBe(false);
 });
 
+it('says so when the phone never answers the restart', async () => {
+  search.mockResolvedValue(READY);
+  switchNow.mockReturnValue(new Promise(() => undefined));
+  await open();
+  await tap(t.search);
+  await tap(t.use);
+  await wait(SWITCH_LIMIT_MS);
+  expect(text()).toContain(t.switchFailed);
+});
+
 it('gives the link when another app is needed', async () => {
   search.mockResolvedValue({ kind: 'needs-app' });
   await open();

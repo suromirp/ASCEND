@@ -2,11 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { liveUpdatePort, type UpdateSearch } from '../../../integrations/liveUpdate';
 import { storageIsBusy } from '../../../storage/core/lifecycle';
 import { appUpdateText as t } from '../../../text/appUpdate';
-import { appHold, workIsRunning } from '../../../utils/appBusy';
+import { appHold, trackWork, workIsRunning } from '../../../utils/appBusy';
 import { buildLabel } from '../../../utils/buildLabel';
 import { runGuarded } from '../../../utils/guardedAction';
 import { Icon, type IconName } from '../../core/icons';
-import { TextLink } from '../../core/TextButton';
 import { Meter } from '../../core/ui';
 
 /** Longer than every step in integrations/liveUpdate.ts together; those give the outcome, this is the last resort. */
@@ -40,7 +39,7 @@ function lineOf(view: View): { text: string; icon?: IconName; tone?: 'good' | 'w
     case 'searching': return { text: view.share === undefined ? t.searching : t.fetching, icon: view.share === undefined ? 'zoeken' : 'gedaald' };
     case 'switching': return { text: t.switching, icon: 'gedaan', tone: 'good' };
     case 'latest': return { text: t.latest, icon: 'gedaan', tone: 'good' };
-    case 'ready': return { text: [t.ready(buildLabel(view.builtAt)), ...(appHold() === 'notice' ? [t.losesUndo] : [])].join(' '), icon: 'gedaan', tone: 'good' };
+    case 'ready': return { text: [t.ready(buildLabel(view.builtAt).replace(',', ' om')), ...(appHold() === 'notice' ? [t.losesUndo] : [])].join(' '), icon: 'gedaan', tone: 'good' };
     case 'held': return { text: t.held, icon: 'pauze' };
     case 'needs-app': return { text: t.needsApp, icon: 'gedaald' };
     default: return { text: t[view.kind], icon: 'minrond', tone: 'warn' };
@@ -68,7 +67,7 @@ export function AppUpdateSearch() {
   async function search() {
     setView({ kind: 'searching' });
     let done = false;
-    const out = await runGuarded(() => port.search((share) => { if (!done) show({ kind: 'searching', share }); }), { ms: SEARCH_LIMIT_MS, failText: t.failed, slowText: t.slow });
+    const out = await runGuarded(() => trackWork(port.search((share) => { if (!done) show({ kind: 'searching', share }); })), { ms: SEARCH_LIMIT_MS, failText: t.failed, slowText: t.slow });
     done = true;
     if (!out.ok) show({ kind: out.timedOut ? 'slow' : 'failed' });
     else show(out.value.kind === 'ready' && appHold() === 'work' ? { kind: 'held' } : out.value);
@@ -81,7 +80,8 @@ export function AppUpdateSearch() {
     if (!alive.current) return;
     if (appHold() === 'work') return show({ kind: 'held' });
     if (!free) return show({ kind: 'saving' });
-    if (await port.switchNow(true)) await pause(SWITCH_LIMIT_MS);
+    // The page goes away; whoever still stands here after the limit was not reloaded.
+    await Promise.race([port.switchNow(true).then((asked) => (asked ? pause(SWITCH_LIMIT_MS) : undefined)), pause(SWITCH_LIMIT_MS)]);
     show({ kind: 'switchFailed' });
   }
 
@@ -102,7 +102,7 @@ export function AppUpdateSearch() {
         {view.kind === 'ready' || view.kind === 'switching'
           ? <button type="button" className="st-btn gold" disabled={busy} onClick={() => void use()}>{t.use}</button>
           : view.kind === 'needs-app' && port.releasesUrl
-            ? <TextLink href={port.releasesUrl} className="justify-center">{t.download}</TextLink>
+            ? <a className="st-btn" href={port.releasesUrl} target="_blank" rel="noopener noreferrer">{t.download}<Icon name="buiten" size={16} /></a>
             : <button type="button" className="st-btn" disabled={busy} onClick={() => void search()}>{t.search}</button>}
       </div>
     </>

@@ -16,7 +16,7 @@ export const en: AppUpdateText = {
   rejected: 'The newest version did not start well on this phone. You keep this one until there is another.',
   needsApp: 'For the new version you have to download the app yourself. Install it over this one and everything stays.',
   offline: 'You have no connection. Look again once you are back online.',
-  slow: 'Your connection is too slow. Try again in a while.',
-  failed: 'Looking did not work. Try again in a while.',
+  slow: 'That took too long. Try again in a while.',
+  failed: 'Updating did not work. Try again in a while.',
   switchFailed: 'Restarting did not work. Close the app completely and open it again, then you have the new version.',
 };

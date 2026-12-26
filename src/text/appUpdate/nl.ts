@@ -16,9 +16,9 @@ export const nl = {
   rejected: 'De nieuwste versie startte niet goed op deze telefoon. Je houdt deze tot er weer een nieuwe is.',
   needsApp: 'Voor de nieuwe versie moet je de app zelf downloaden. Installeer hem over deze heen, dan blijft alles staan.',
   offline: 'Je hebt geen verbinding. Zoek opnieuw zodra je weer internet hebt.',
-  slow: 'Je verbinding is te traag. Probeer het straks nog eens.',
-  failed: 'Zoeken lukte niet. Probeer het straks nog eens.',
-  switchFailed: 'Opnieuw starten lukte niet. Sluit de app helemaal en open haar weer, dan heb je de nieuwe versie.',
+  slow: 'Het duurde te lang. Probeer het straks nog eens.',
+  failed: 'Bijwerken lukte niet. Probeer het straks nog eens.',
+  switchFailed: 'Opnieuw starten lukte niet. Sluit de app helemaal en open hem weer, dan heb je de nieuwe versie.',
 };
 
 export type AppUpdateText = typeof nl;
