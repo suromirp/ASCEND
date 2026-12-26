@@ -38,6 +38,7 @@ import { routeStartText as text } from '../../../text/routeStart';
 import { StartTray } from './StartTray';
 import { whereTiles, type StartWays } from '../../../engine/route/startWays';
 import { WhereRow } from './StartWhere';
+import { useCover } from './useCover';
 import { TRAVEL_ICON, useStartPlaces } from './useStartPlaces';
 
 const dim = { color: 'var(--color-ink-dim)' };
@@ -165,6 +166,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   });
   useFreeRotation();
   const [size, setSize] = useState<TraySize>(TRAY_START);
+  const { box: trayBox, cover } = useCover();
   // The map for "Via een punt" comes one step after this screen, so the back button of the phone closes that map first.
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
@@ -319,11 +321,12 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
             <StartTray size={size} onSize={setSize} footer={<PrimaryButton onClick={requestClose}>{text.done}</PrimaryButton>}>{size !== 'strip' && show && row}</StartTray>
           </>
         ) : onMap && start ? (
-          <>
-            {/* Room under the map for the grip of the panel, so it never lies over what the map shows below itself. */}
-            <div className="min-h-0 flex-1 pb-5">
+          // The map fills the screen and the panel lies over it: fold the panel in and the whole map is there.
+          <div className="relative min-h-0 flex-1">
+            <div className="absolute inset-0">
               <RouteMap
                 full
+                cover={cover}
                 routes={searching ? NO_ROUTES : model.mapRoutes}
                 chosen={searching ? undefined : picked}
                 start={start}
@@ -340,8 +343,8 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
                 onMakeHome={model.makeHome}
               />
             </div>
-            <StartTray size={size} onSize={setSize} footer={foot}>{tray}</StartTray>
-          </>
+            <div ref={trayBox} className="absolute inset-x-0 bottom-0"><StartTray over size={size} onSize={setSize} footer={foot}>{tray}</StartTray></div>
+          </div>
         ) : (
           // Nothing to choose on a map yet: the questions and the reasons, as the route panel says them.
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">
