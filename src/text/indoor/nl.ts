@@ -133,7 +133,7 @@ export const nl = {
     '5 km test': '5 km test',
     'Gelijkmatig: de laatste km mag het zwaarst voelen, niet de eerste': 'Gelijkmatig: de laatste km mag het zwaarst voelen, niet de eerste',
     'Met 3 tot 4 korte versnellingen van 20 seconden': 'Met 3 tot 4 korte versnellingen van 20 seconden',
-    'Eerste km iets rustiger dan je doeltempo': 'Eerste km iets rustiger dan je doeltempo',
+    'Eerste km rustig, op een tempo dat je volhoudt': 'Eerste km rustig, op een tempo dat je volhoudt',
     '8-15% helling, 4-5,5 km/u, RPE 4-5': '8 tot 15 procent helling en 4 tot 5,5 km/u',
     'Hard maar beheerst, je techniek blijft netjes': 'Hard maar beheerst, je techniek blijft netjes',
     'Wandelend of heel rustig joggend': 'Wandelend of heel rustig joggend',

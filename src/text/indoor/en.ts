@@ -132,7 +132,7 @@ export const en: IndoorText = {
     '5 km test': '5 km time trial',
     'Gelijkmatig: de laatste km mag het zwaarst voelen, niet de eerste': 'Even: the last km may feel hardest, not the first',
     'Met 3 tot 4 korte versnellingen van 20 seconden': 'With 3 to 4 short strides of 20 seconds',
-    'Eerste km iets rustiger dan je doeltempo': 'First km a bit easier than your goal pace',
+    'Eerste km rustig, op een tempo dat je volhoudt': 'First km easy, at a pace you can hold',
     '8-15% helling, 4-5,5 km/u, RPE 4-5': '8 to 15 percent incline and 4 to 5.5 km/h',
     'Hard maar beheerst, je techniek blijft netjes': 'Hard but controlled, your form stays tidy',
     'Wandelend of heel rustig joggend': 'Walking or very easy jogging',
