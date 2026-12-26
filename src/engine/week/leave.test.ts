@@ -416,7 +416,7 @@ describe('as a proposal with Akkoord', () => {
   });
 
   // A run after the holiday is measured against the runs before it, and those fall away.
-  it('names every run that keeps its day and gets another length, and no training twice: adding, changing and removing', () => {
+  it('names every run that keeps its day and gets another length: adding, changing and removing', () => {
     const run = (n: number, minutes: number) => ({ id: `log-${n}`, templateId: 'tpl_long_run', type: 'cardio', sport: 'running', completedDate: addDays(TODAY, -n), durationMinutes: minutes, completed: true }) as unknown as SessionLog;
     const logs = [run(60, 40), run(35, 40), run(25, 40)];
     const program = context([]).program;

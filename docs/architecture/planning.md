@@ -109,8 +109,8 @@ A run on a day to come is measured as on that day itself, with every run of the 
 (`engine/planning/trainedAhead.ts`, `substitutions.ts#onItsOwnDay`), so Week shows in March what that day in April asks. It
 walks the rows the reader passes with `withFixedMinutesOf`, so a preview has its own. The plan itself speaks for whoever
 never logged a run and past the last run of the plan. One gap is known: the steps back after a race of a half marathon or
-longer only count once the race is run, so the weeks after such a race ahead still show too much. Hikes and strength keep the old way: their logs count for the next two
-weeks and later weeks show the bare plan. The length depends on the rows you pass: pass the whole plan. A change early in the plan can therefore change runs far ahead; the proposals of a
+longer only count once the race is run, so the weeks after such a race ahead still show another number,
+mostly too much. Hikes and strength keep the old way: their logs count for the next two weeks and later weeks show the bare plan. The length depends on the rows you pass: pass the whole plan. A change early in the plan can therefore change runs far ahead; the proposals of a
 goal, an illness and a holiday name those lengths (`lengthChanges.ts`).
 
 The time per training (`sessionCap`: 30, 45, 60, 75 or 90 minutes, or no limit) is the last register. It does not touch a
