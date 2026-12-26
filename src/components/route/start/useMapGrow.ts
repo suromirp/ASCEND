@@ -35,6 +35,9 @@ function look(screen: HTMLElement, spot: Box, p: number) {
 
 // Out of sight, while it stays to catch taps.
 function hide(screen: HTMLElement) {
+  // With reduced motion every element has a tiny transition (index.css), which still paints one frame of the screen
+  // without its map.
+  screen.style.transition = 'none';
   screen.style.opacity = '0';
 }
 
