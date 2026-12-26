@@ -29,18 +29,18 @@ Je tempo's volgen je testtijd. Je doeltijd blijft staan. Elke nieuwe test past d
 [label: Week 1 van 4]
 Week 1 van 4
 Kracht, een rustige aerobe basis en het weekendblok met heuvels en een lange duurloop. Golven van vier weken: wennen, opbouw, zwaarste week, rustweek.
-Lange duurloop: 50 tot 70 min
+Lange duurloop: 50 tot 60 min
 Rustige duurloop: 35 tot 40 min
 [button: Week 1 · 26 oktoberNuWennen2 uur 20 minLange duurloop 50 min]
-[button: Week 2 · 2 novemberOpbouwweek3 uur 50 minLange duurloop 60 min]
-[button: Week 3 · 9 novemberZwaarste week4 uur 5 minLange duurloop 70 min]
+[button: Week 2 · 2 novemberOpbouwweek3 uur 45 minLange duurloop 55 min]
+[button: Week 3 · 9 novemberZwaarste week3 uur 55 minLange duurloop 60 min]
 [button: Week 4 · 16 novemberRustweek3 uur 27 minLange duurloop 45 min]
 
 --- card 4 ---
 
 --- card 5 ---
 [button: Aanloop23 november tot 17 januari 2027 · 8 weken]
-Lange duurloop: 66 tot 81 min
+Lange duurloop: 65 tot 81 min
 Rustige duurloop: 33 tot 44 min
 Wedstrijdblok vanaf 4 jan: tempoloop en intervallen (met drie loopjes per week één van de twee)
 Testloop 5 km: 31 dec

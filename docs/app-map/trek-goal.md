@@ -25,7 +25,7 @@ voorbeeldroute
 [button: Rugzak 14 kg]
 [button: Vertrek 3 apr]
 Grote stap
-Je langste training gaat van 1 uur 31 min naar 2 uur, een bergtocht in rustig tempo. Is dat te veel ineens, loop die dag dan korter.
+Je langste training gaat van 1 uur 25 min naar 2 uur, een bergtocht in rustig tempo. Is dat te veel ineens, loop die dag dan korter.
 Let op
 Ga je alleen? Zonder bereik is een satellietcommunicator je vangnet. Reken je water per dag uit met je eigen zweetverlies.
 
