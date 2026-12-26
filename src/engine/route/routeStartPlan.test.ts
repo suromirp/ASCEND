@@ -49,19 +49,19 @@ describe('location fails: never silently back to Thuis (decision geen-stille-thu
     expect(planStart({ mode: 'here', home, place: tap, found: fail('timeout') })).toMatchObject({ kind: 'place', point: tap });
   });
   it('the line: the reason briefly, then the question', () => {
-    expect(askStartLine('denied', true)).toBe('Geen toegang tot je locatie. Probeer het opnieuw, of kies hierboven Andere plek of Thuis.');
-    expect(askStartLine('timeout', false)).toBe('Je locatie kwam niet op tijd. Probeer het opnieuw, of kies hierboven Andere plek.');
+    expect(askStartLine('denied', true)).toBe('Geen toegang tot je locatie. Probeer het opnieuw, of kies Andere plek of Thuis.');
+    expect(askStartLine('timeout', false)).toBe('Je locatie kwam niet op tijd. Probeer het opnieuw, of kies Andere plek.');
   });
   it('too coarse (more than 50 m) has its own reason', () => {
     expect(startFailureReason('coarse')).toBe('Je plek is nog niet scherp genoeg. Probeer het buiten of bij een raam opnieuw.');
-    expect(askStartLine('coarse', true)).toBe('Je plek is nog niet scherp genoeg. Probeer het buiten of bij een raam opnieuw, of kies hierboven Andere plek of Thuis.');
+    expect(askStartLine('coarse', true)).toBe('Je plek is nog niet scherp genoeg. Probeer het buiten of bij een raam opnieuw, of kies Andere plek of Thuis.');
   });
   it('only approximate has its own reason, with what you have to turn on', () => {
     expect(startFailureReason('approximate')).toBe('Android geeft alleen je plek bij benadering. Zet Precieze locatie aan voor ASCEND in de instellingen van je telefoon.');
   });
   it('Thuis not read and your place too coarse: one retry in the line', () => {
     const p = planStart({ mode: 'here', home, homeUnread: true, found: fail('coarse') });
-    expect(p.line).toBe('Je plek is nog niet scherp genoeg. Thuis kon niet gelezen worden. Probeer het buiten of bij een raam opnieuw, of kies hierboven Andere plek.');
+    expect(p.line).toBe('Je plek is nog niet scherp genoeg. Thuis kon niet gelezen worden. Probeer het buiten of bij een raam opnieuw, of kies Andere plek.');
   });
 });
 
@@ -156,7 +156,7 @@ describe('the map without a loop: the middle', () => {
     expect(askMapCenter({ town })).toEqual({ kind: 'town', point: { lat: 52.09, lon: 5.12 }, line: ASK_MAP_HINT });
   });
   it('with nothing: an overview with the line', () => {
-    expect(askMapCenter({})).toEqual({ kind: 'overview', line: 'Tik op de kaart waar je wilt beginnen, of kies hierboven Andere plek.' });
+    expect(askMapCenter({})).toEqual({ kind: 'overview', line: 'Tik op de kaart waar je wilt beginnen, of kies Andere plek.' });
     expect(askMapCenter({ rough: { lat: 99, lon: 0 }, home: 'kapot' })).toMatchObject({ kind: 'overview' });
   });
   it('the middle is never a start point: the state stays ask, without a point, and nothing is searched', () => {

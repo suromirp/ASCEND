@@ -2,38 +2,16 @@
 // out. Everything comes from the loop itself and nothing leaves the phone. The profile is ink
 // with amber for steep parts, never mint: mint is the loop on the map.
 
-import { useState } from 'react';
 import type { RouteProposal, RouteTarget } from '../../models/route';
-import { useAppData } from '../../state/AppDataContext';
-import { backLine, bailLine, bailPoint, elevationProfile, surfaceLine } from '../../engine/route/routeInfo';
-import { loopMinutes } from '../../engine/route/planner/proposalText';
-import { roundStart } from '../../engine/route/routeTarget';
-import { todayISO } from '../../utils/dates';
+import { useBackLine } from './useBackLine';
+import { bailLine, bailPoint, elevationProfile, surfaceLine } from '../../engine/route/routeInfo';
 
 const dim = { color: 'var(--color-ink-dim)' };
-
-function utcOffsetOn(date: string): number {
-  const [y, m, d] = date.split('-').map(Number);
-  return -new Date(y, m - 1, d, 12).getTimezoneOffset();
-}
 
 // `compact` is the Briefing, with the map low so it stays above the fold: only the lines. The
 // bail point is then the number next to the distance.
 export function RouteInfo({ proposal, target, date, compact = false }: { proposal: RouteProposal; target: RouteTarget; date: string; compact?: boolean }) {
-  const { settings } = useAppData();
-  const [now] = useState(() => new Date());
-  const start = proposal.points[0];
-  const back = start
-    ? backLine({
-      date,
-      today: todayISO(),
-      nowMin: now.getHours() * 60 + now.getMinutes(),
-      durationMin: loopMinutes(proposal, target),
-      place: roundStart(start),
-      utcOffsetMin: utcOffsetOn(date),
-      enabled: settings.routeBackBeforeDark !== false,
-    })
-    : undefined;
+  const back = useBackLine(proposal, target, date);
   const profile = compact ? undefined : elevationProfile(proposal);
   const surface = compact ? undefined : surfaceLine(proposal.points);
   const bail = compact ? undefined : bailLine(bailPoint(proposal));

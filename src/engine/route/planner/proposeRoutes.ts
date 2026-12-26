@@ -17,14 +17,17 @@ export async function proposeRoutes(input: PlanInput, route: RouteFn): Promise<R
   const safe = (p: Promise<PlanOutcome>) => p.catch((): PlanOutcome => ({ ok: false, reason: 'error' }));
   const found = terrainFound(input.terrain);
   const noted = (o: PlanOutcome): PlanOutcome => notedOutcome(o, input.target, found);
-  const adventure = await safe(proposeAdventure(input, route));
+  // Every early loop carries the same notes as at the end.
+  const heard: PlanInput = input.onLoop ? { ...input, onLoop: (style, p, fits) => { const o = noted({ ok: true, proposal: p }); if (o.ok) input.onLoop?.(style, o.proposal, fits); } } : input;
+  const adventure = await safe(proposeAdventure(heard, route));
+  if (adventure.ok) heard.onLoop?.('adventure', adventure.proposal, true);
   // No path at the start point: out and back asks the same point and gets the same answer.
   const noStart = !adventure.ok && adventure.at === 'start';
   const spare: RoutedLine | undefined = adventure.ok ? { source: adventure.proposal.source, points: adventure.proposal.points, ...(adventure.proposal.height ? { height: adventure.proposal.height } : {}) } : undefined;
   const { loop } = input;
   const errorBoth = (): Record<LoopPriority, PlanOutcome> => ({ ascent: { ok: false, reason: 'error' }, distance: { ok: false, reason: 'error' } });
-  const choices = loop && !noStart ? await proposeSimpleChoices({ ...input, loop }, route, spare).catch(errorBoth) : undefined;
-  const simple = noStart ? adventure : choices && loop ? choices[loop.priority] : await safe(proposeSimple(input, route, spare));
+  const choices = loop && !noStart ? await proposeSimpleChoices({ ...heard, loop }, route, spare).catch(errorBoth) : undefined;
+  const simple = noStart ? adventure : choices && loop ? choices[loop.priority] : await safe(proposeSimple(heard, route, spare));
   const plans: RoutePlans = { simple: noted(simple), adventure: noted(adventure) };
   if (choices && loop) {
     plans.choices = { simple: { ascent: noted(choices.ascent), distance: noted(choices.distance) }, adventure: plans.adventure };

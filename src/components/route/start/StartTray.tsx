@@ -8,6 +8,9 @@ import { haptics } from '../../../utils/haptics';
 
 // `footer` stays under the part that scrolls, so the main button is always on the screen. `over`: the panel lies over
 // the map, as a sheet with round corners.
+// In rem, so it grows with large letters; never so high that the map is gone.
+const HEIGHT: Record<TraySize, string> = { strip: '', half: 'h-[min(28rem,58vh)]', open: 'h-[min(36rem,72vh)]' };
+
 export function StartTray({ size, onSize, children, footer, over = false }: { size: TraySize; onSize: (next: TraySize) => void; children?: ReactNode; footer?: ReactNode; over?: boolean }) {
   // Where the finger went down, and whether this touch already moved the panel: then lifting it is no tap.
   const drag = useRef<{ y: number; moved: boolean } | undefined>(undefined);
@@ -39,6 +42,7 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
   const cancel = () => {
     drag.current = undefined;
   };
+  const under = 'calc(var(--edge-bottom) + 12px)';
   return (
     <div className={`relative shrink-0 border-t${over ? ' rounded-t-2xl' : ''}`} style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }} data-tray-size={size}>
       <button
@@ -62,9 +66,11 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
         <span aria-hidden className="h-1 w-10 rounded-full" style={{ background: 'var(--color-control-border)' }} />
       </button>
       {/* The padding is inside the part that scrolls, so a row that runs to the edge of the screen is not cut off. */}
-      <div data-no-sheet-drag="" className="flex flex-col gap-2 pb-2 pt-6">
-        {children && <div className="max-h-[44vh] overflow-y-auto px-4">{children}</div>}
-        {footer && <div className="flex flex-col gap-2 px-4">{footer}</div>}
+      {/* Above the strip the panel has one height whatever it holds, so the switch at its top stays at one place. */}
+      <div data-no-sheet-drag="" className={`flex flex-col gap-2 pt-6 ${HEIGHT[size]}`} style={footer ? undefined : { paddingBottom: under }}>
+        {children && <div className={`overflow-y-auto px-4 pb-2 ${size === 'strip' ? '' : 'min-h-0 flex-1'}`}>{children}</div>}
+        {/* With its own ground: it stays in place while the panel comes up behind it (useMapGrow.ts). */}
+        {footer && <div data-grow-foot="" className="relative mt-auto flex shrink-0 flex-col gap-2 px-4" style={{ paddingBottom: under, background: 'var(--color-card)' }}>{footer}</div>}
       </div>
     </div>
   );

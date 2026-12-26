@@ -3,6 +3,7 @@
 // functions that own those rules. It searches no loop; the screen does that, and only when
 // `map.search` says so.
 
+import { routeStartText } from '../../../text/routeStart';
 import type { SessionLog, SessionTemplate } from '../../../models/training';
 import { isStaleHrTime, readHrTime, zoneResult, type ZoneResult } from '../../history/hrTime';
 import { testTotals } from '../../running/bestEffort';
@@ -219,6 +220,9 @@ function placeLineOf(template: SessionTemplate, place: string | undefined, sport
   const modality = getModality(template.id, place);
   const choice = placeChoices(template.id).find((p) => p.key === place);
   if (!modality || !choice) return undefined;
+  // Indoors: how to set the machine, in the app's own words and at most two sentences.
+  const belt = modality.environment === 'treadmill' || modality.environment === 'indoor' ? routeStartText.belt[place] : undefined;
+  if (belt) return sportSwitch ? `${belt.split(/(?<=\.) /)[0]} ${sportSwitch}` : belt;
   return [`${choice.roleLabel}.`, howWithoutSport(modality.how, sportSwitch), sportSwitch].filter(Boolean).join(' ');
 }
 

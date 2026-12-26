@@ -1,6 +1,6 @@
 // "Andere plek": the pure rules. All names and points are made up.
 import { describe, expect, it } from 'vitest';
-import { PLACE_NONE_LINE, PLACE_OFFLINE_LINE, PLACE_SHORT_LINE, PLACE_TIMEOUT_LINE, SAME_PLACE_M, clipName, mergeFound, placeLabel, placeQuery, placeSearchLine, placeToSave, placeWhere, savedAt, searchTerm, PLACE_PRIVACY_LINE, SAME_FOUND_M, type FoundPlace } from './placeSearch';
+import { PLACE_NONE_LINE, PLACE_OFFLINE_LINE, PLACE_SHORT_LINE, PLACE_TIMEOUT_LINE, SAME_PLACE_M, clipName, mergeFound, nextPlaceName, pointToSave, placeLabel, placeQuery, placeSearchLine, placeToSave, placeWhere, savedAt, searchTerm, PLACE_PRIVACY_LINE, SAME_FOUND_M, type FoundPlace } from './placeSearch';
 import { savePlace, readPlaceStore, type PlacesMeta } from '../../storage/route/places';
 import { metersBetween } from './routeGeometry';
 import type { Place } from '../../models/place';
@@ -117,5 +117,22 @@ describe('second source: address with a comma, type and duplicates', () => {
     expect(PLACE_PRIVACY_LINE).toBe('Je zoekwoord gaat naar Open-Meteo, en zo nodig naar Photon (OpenStreetMap). Van een adres gaat alleen het deel voor de komma mee.');
     expect(PLACE_NONE_LINE).toBe('Geen plek gevonden met die naam. Probeer een grotere plaats in de buurt.');
     expect(PLACE_OFFLINE_LINE).toBe('Geen verbinding. Controleer je internet en probeer het later opnieuw.');
+  });
+});
+
+describe('keeping a point of your own', () => {
+  const thuis = saved('place_home', 'Thuis', 52, 5.5, true);
+  const name = (n: number) => `Plek ${n}`;
+  it('fills in the next free number, counting Thuis', () => {
+    expect(nextPlaceName([], name)).toBe('Plek 1');
+    expect(nextPlaceName([thuis], name)).toBe('Plek 2');
+    expect(nextPlaceName([thuis, saved('a', 'Plek 3', 52.1, 5.5)], name)).toBe('Plek 4');
+  });
+  it('makes a place where you are and leaves Thuis alone', () => {
+    const next = pointToSave({ lat: 52.123456, lon: 5.5 }, 'Plek 2', 'here', [thuis], '2026-11-12', 'place_b');
+    expect(next).toEqual({ kind: 'new', place: { id: 'place_b', name: 'Plek 2', lat: 52.12346, lon: 5.5, source: 'here', createdAt: '2026-11-12' } });
+  });
+  it('keeps the place that is already there', () => {
+    expect(pointToSave({ lat: 52.0001, lon: 5.5 }, 'Plek 2', 'map', [thuis], '2026-11-12', 'place_b')).toEqual({ kind: 'same', place: thuis });
   });
 });

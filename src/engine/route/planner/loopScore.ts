@@ -1,3 +1,4 @@
+import { routeWayText } from '../../../text/routeWay';
 import type { RouteProposal, RouteTarget } from '../../../models/route';
 import { askedSize, loopSize } from './runTime';
 import { SHORT_LIMIT, type AscentLean, MIN_ASCENT_TARGET_M, ASCENT_LEAN_MAX, CLOSE_ENOUGH } from './planInput';
@@ -38,7 +39,7 @@ export function ascentMiss(off: number, lean: AscentLean): number {
 const FLAT_ASCENT_PER_KM = 40;
 
 // The word differs for a walk you plan yourself (engine/route/walkPlan.ts).
-export const aimWord = (target: Pick<RouteTarget, 'plannedWalk'> | undefined): string => (target?.plannedWalk ? 'je wandeling' : 'je training');
+export const aimWord = (target: Pick<RouteTarget, 'plannedWalk'> | undefined): string => (target?.plannedWalk ? routeWayText.proposal.aimWalk : routeWayText.proposal.aimTraining);
 
 export const tooShort = (p: Pick<RouteProposal, 'distanceM' | 'ascentM'>, target: RouteTarget): boolean => loopSize(p, target) < askedSize(target) * (1 - SHORT_LIMIT);
 // The distance fits: at most SHORT_LIMIT short and CLOSE_ENOUGH long. A run uses the setting for

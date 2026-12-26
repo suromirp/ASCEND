@@ -2,8 +2,10 @@
 // fill), MapLibre styles and GeoJSON. No DOM, no network, and no colour of its own: all come in
 // as `MapColors` from src/index.css.
 
+import { routeWayText } from '../../text/routeWay';
 import type { RoutePoint, RouteStyle } from '../../models/route';
 import type { AerialSource } from '../../integrations/aerialImagery';
+import { metersBetween } from './routeGeometry';
 
 export type MapBase = 'dark' | 'light' | 'none';
 export const resolveMapBase = (raw: unknown): MapBase => (raw === 'light' || raw === 'none' ? raw : 'dark');
@@ -44,12 +46,12 @@ export function stagesFor(base: MapBase, online: boolean, photo: boolean = false
 // Line shown when the aerial photo does not load and the map takes over.
 export function photoFallbackLine(photoFailed: boolean, online: boolean): string {
   if (!photoFailed) return '';
-  return online ? 'De luchtfoto laadt niet. Je ziet de kaart.' : 'Zonder netwerk is er geen luchtfoto.';
+  return online ? routeWayText.map.photoFailed : routeWayText.map.photoOffline;
 }
 
 // Line shown when there are no tiles; nothing for base map Geen.
 export function groundLine(i: { stage: MapStage | undefined; base: MapBase; photoFailed: boolean; online: boolean }): string {
-  if (i.stage === 'plain' && i.base !== 'none') return i.online ? 'De kaart laadt niet. Je ziet alleen de lus.' : 'Zonder netwerk laadt de kaart niet. Je ziet alleen de lus.';
+  if (i.stage === 'plain' && i.base !== 'none') return i.online ? routeWayText.map.plain : routeWayText.map.plainOffline;
   return photoFallbackLine(i.photoFailed, i.online);
 }
 
@@ -141,6 +143,14 @@ export interface MapRoute {
   // For the label of another loop, rounded as the line below the map shows them (routeAlternatives.ts#routeFigures).
   km?: number;
   ascentM?: number;
+  // The route that was on the map before the search that runs now: drawn quietly until the answer is there.
+  ghost?: true;
+}
+
+// The camera counts that old route only while the start is still on it: after another place it moves there at once.
+const GHOST_NEAR_M = 300;
+export function fitRoutes(routes: MapRoute[], start: RoutePoint | undefined): MapRoute[] {
+  return routes.filter((r) => !r.ghost || (!!start && r.points.some((p) => metersBetween(p, start) <= GHOST_NEAR_M)));
 }
 
 interface LineFeature { type: 'Feature'; properties: { style: RouteStyle; chosen: boolean; repeat?: true }; geometry: { type: 'LineString'; coordinates: [number, number][] } }
@@ -202,7 +212,7 @@ export interface StyleSpec extends Json {
   layers: Json[];
 }
 
-interface Overlay { routes: ReturnType<typeof routeFeatures>; dots: ReturnType<typeof dotFeatures>; piece?: ReturnType<typeof pieceFeatures> }
+interface Overlay { routes: ReturnType<typeof routeFeatures>; dots: ReturnType<typeof dotFeatures>; piece?: ReturnType<typeof pieceFeatures>; sketch?: ReturnType<typeof sketchFeatures> }
 
 // The segment picked in the per-segment list gets a light edge.
 export const PIECE_SOURCE = 'ascend-piece';
@@ -210,6 +220,25 @@ const PIECE_WIDTH = 14;
 export function pieceFeatures(points: RoutePoint[] | undefined): { type: 'FeatureCollection'; features: { type: 'Feature'; properties: Record<string, never>; geometry: { type: 'LineString'; coordinates: [number, number][] } }[] } {
   if (!points || points.length < 2) return { type: 'FeatureCollection', features: [] };
   return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: points.map((p) => [p.lon, p.lat]) } }] };
+}
+
+// What a running search knows: the points the next route aims for, joined by a faint dashed line, and the hills and
+// paths it found. Never a route.
+export const SKETCH_SOURCE = 'ascend-sketch';
+const SKETCH_DOTS = 150;
+export interface MapSketch {
+  aim?: RoutePoint[];
+  features?: { lat: number; lon: number; kind: string }[];
+}
+type SketchFeature =
+  | { type: 'Feature'; properties: { kind: 'aim' }; geometry: { type: 'LineString'; coordinates: [number, number][] } }
+  | { type: 'Feature'; properties: { kind: 'hill' | 'path' }; geometry: { type: 'Point'; coordinates: [number, number] } };
+export function sketchFeatures(sketch: MapSketch | undefined): { type: 'FeatureCollection'; features: SketchFeature[] } {
+  const dots = (sketch?.features ?? []).filter((f) => f.kind === 'hill' || f.kind === 'dirt_path').slice(0, SKETCH_DOTS)
+    .map((f): SketchFeature => ({ type: 'Feature', properties: { kind: f.kind === 'hill' ? 'hill' : 'path' }, geometry: { type: 'Point', coordinates: [f.lon, f.lat] } }));
+  const aim = sketch?.aim ?? [];
+  const line: SketchFeature[] = aim.length >= 2 ? [{ type: 'Feature', properties: { kind: 'aim' }, geometry: { type: 'LineString', coordinates: aim.map((p) => [p.lon, p.lat]) } }] : [];
+  return { type: 'FeatureCollection', features: [...dots, ...line] };
 }
 
 // The other loops: thinner than the chosen one and under it.
@@ -223,6 +252,9 @@ export function overlayLayers(colors: ReturnType<typeof overlayColors>): Json[] 
   const isChosen = ['all', ['==', ['get', 'chosen'], true], plain];
   const isOther = ['all', ['!=', ['get', 'chosen'], true], plain];
   return [
+    { id: 'ascend-sketch-path', type: 'circle', source: SKETCH_SOURCE, filter: ['==', ['get', 'kind'], 'path'], paint: { 'circle-radius': 2, 'circle-color': colors.other, 'circle-opacity': 0.8 } },
+    { id: 'ascend-sketch-hill', type: 'circle', source: SKETCH_SOURCE, filter: ['==', ['get', 'kind'], 'hill'], paint: { 'circle-radius': 4, 'circle-opacity': 0, 'circle-stroke-width': 1.5, 'circle-stroke-color': colors.other } },
+    { id: 'ascend-sketch-aim', type: 'line', source: SKETCH_SOURCE, filter: ['==', ['get', 'kind'], 'aim'], layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': colors.other, 'line-width': 2, 'line-dasharray': [2, 3], 'line-opacity': 0.8 } },
     { id: ROUTE_HIT_LAYER, type: 'line', source: ROUTE_SOURCE, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.casing, 'line-width': ROUTE_HIT_WIDTH, 'line-opacity': 0 } },
     { id: 'ascend-route-other-casing', type: 'line', source: ROUTE_SOURCE, filter: isOther, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.otherCasing, 'line-width': OTHER_CASING_WIDTH } },
     { id: 'ascend-route-other', type: 'line', source: ROUTE_SOURCE, filter: isOther, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.other, 'line-width': OTHER_WIDTH } },
@@ -248,7 +280,7 @@ export function overlayLayers(colors: ReturnType<typeof overlayColors>): Json[] 
 function withOverlay(style: StyleSpec, overlay: Overlay, colors: ReturnType<typeof overlayColors>): StyleSpec {
   return {
     ...style,
-    sources: { ...style.sources, [ROUTE_SOURCE]: { type: 'geojson', data: overlay.routes }, [DOT_SOURCE]: { type: 'geojson', data: overlay.dots }, [PIECE_SOURCE]: { type: 'geojson', data: overlay.piece ?? pieceFeatures(undefined) } },
+    sources: { ...style.sources, [ROUTE_SOURCE]: { type: 'geojson', data: overlay.routes }, [DOT_SOURCE]: { type: 'geojson', data: overlay.dots }, [PIECE_SOURCE]: { type: 'geojson', data: overlay.piece ?? pieceFeatures(undefined) }, [SKETCH_SOURCE]: { type: 'geojson', data: overlay.sketch ?? sketchFeatures(undefined) } },
     layers: [...style.layers, ...overlayLayers(colors)],
   };
 }
@@ -349,16 +381,21 @@ export function paintOpenFreeMap(style: StyleSpec, c: MapColors, base: MapBase, 
 }
 
 // What happens on "Bewaar als plek", in one sentence.
-export const MAKE_HOME_MOVE = 'Thuis verhuist naar dit punt. Je routes bij Thuis blijven.';
-export const MAKE_HOME_NEW = 'Dit punt wordt Thuis. Wissen kan bij Startpunt van je lus.';
+export const MAKE_HOME_MOVE = routeWayText.map.homeMove;
+export const MAKE_HOME_NEW = routeWayText.map.homeNew;
 
 // The one line under the map: what is running now (also while saving a tapped point as home),
 // else the save choice, the tap result or the aerial photo line.
 export function mapStatusLine(i: { busy?: 'me' | 'tap' | 'home' | 'keep'; saving: boolean; hasHome: boolean; line: string; photoLine: string }): string {
-  if (i.busy === 'me') return 'Je locatie wordt bepaald.';
-  if (i.busy === 'keep') return 'De plek wordt bewaard.';
-  if (i.busy === 'home') return 'Thuis wordt bewaard.';
-  if (i.busy === 'tap') return 'De lus wordt gezocht vanaf dit punt.';
+  if (i.busy === 'me') return routeWayText.map.locating;
+  if (i.busy === 'keep') return routeWayText.map.keeping;
+  if (i.busy === 'home') return routeWayText.map.keepingHome;
+  if (i.busy === 'tap') return routeWayText.map.searchingHere;
   if (i.saving) return i.hasHome ? MAKE_HOME_MOVE : MAKE_HOME_NEW;
   return i.line || i.photoLine;
 }
+
+// The loop you had stays on the map only while the search starts about there: a loop from elsewhere
+// would pull the camera so far out that nothing of the new search can be seen.
+const BESIDE_M = 1000;
+export const besideSearch = (old: RoutePoint | undefined, start: RoutePoint | undefined): boolean => !!old && !!start && metersBetween(old, start) <= BESIDE_M;

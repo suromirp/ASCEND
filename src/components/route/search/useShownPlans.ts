@@ -54,7 +54,7 @@ export function useShownPlans({ first, search, priority, target, template, sessi
   const keepsTap = chosen !== undefined && (chosen.here || !isTimedRun(target));
   // From the search as it came, so another loop, the other way round or a choice of climb never swaps the two.
   const lead = isTimedRun(target) && adjust.lead?.key === key ? adjust.lead.style : undefined;
-  const leads = searchedPlans ? lead ?? firstLoop(searchedPlans, chosen && !keepsTap ? chosen.style : first, target, ascentLean) : first;
+  const leads = searchedPlans ? lead ?? searchedPlans.shown ?? firstLoop(searchedPlans, chosen && !keepsTap ? chosen.style : first, target, ascentLean) : first;
   const order: RouteStyle[] = leads === 'simple' ? ['simple', 'adventure'] : ['adventure', 'simple'];
   // Height or distance: "Simpel" from the same search.
   const rawPlans = useMemo(() => (searchedPlans ? plansWithPriority(searchedPlans, priority, target) : undefined), [searchedPlans, priority, target]);

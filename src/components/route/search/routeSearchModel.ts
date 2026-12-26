@@ -5,12 +5,13 @@ import type { RoutePoint, RouteStyle, RouteTarget } from '../../../models/route'
 import type { LoopPriority, PlanOutcome } from '../../../engine/route/planner/planInput';
 import type { LoopChoiceRow, OutdoorPlus } from '../../../engine/route/routeClimbPlan';
 import type { RouteSheetPart, RouteSheetStage } from '../../../engine/route/routeSheet';
-import type { AskMapCenter, RouteStartMode, StartPlan } from '../../../engine/route/routeStart';
+import type { AskMapCenter, RouteStartMode, StartFailure, StartPlan } from '../../../engine/route/routeStart';
 import type { StartChip } from '../../../engine/route/places';
 import type { NearbyAsk } from '../NearbyPlaces';
 import type { FoundPlace } from '../../../engine/route/placeSearch';
 import type { AscentAsk, AscentAskView } from '../../../engine/running/ascentAsk';
 import type { Place } from '../../../models/place';
+import type { RouteSketch } from '../../../storage/route/routeProposal';
 import type { searchSteps, SearchStep } from '../../../engine/route/routeSearchSteps';
 import type { FileSender } from '../../../integrations/fileSender';
 import type { MapBase, MapPhoto, MapRoute } from '../../../engine/route/routeMap';
@@ -22,6 +23,14 @@ export type StartAnswer = { ok: true; point: RoutePoint } | { ok: false; line: s
 
 export interface RouteSearchModel {
   stage: RouteSheetStage;
+  // The first loop is there and the search goes on.
+  more?: boolean;
+  // Shows the loop that fits better than the one on the screen; absent when there is none.
+  takeBetter?: () => void;
+  // What the map shows while the search runs.
+  sketch?: RouteSketch;
+  // Your position is still being asked: there is no start point to show yet.
+  locating?: boolean;
   lat: number | undefined;
   lon: number | undefined;
   target: RouteTarget;
@@ -50,6 +59,8 @@ export interface RouteSearchModel {
   // "Maak dit Thuis" at a tapped point: the only thing here that saves.
   hasHome: boolean;
   makeHome: ((point: RoutePoint) => Promise<boolean>) | undefined;
+  // A point of your own as a place in the row, under your name.
+  keepPoint?: (point: RoutePoint, name: string, source: 'here' | 'map') => Promise<boolean>;
   // The tapped point where the loop starts now, for "Bewaar als plek".
   tapPoint: RoutePoint | undefined;
   // The first question.
@@ -67,6 +78,8 @@ export interface RouteSearchModel {
   // The map.
   mapRoutes: MapRoute[];
   mapStartPoint: RoutePoint | undefined;
+  // The start this search asks from; a loop may begin a little further on.
+  searchAt?: RoutePoint;
   base: MapBase;
   // "Kaart" or "Luchtfoto" from the setting; setPhoto saves the choice of the switch on the map.
   photo: MapPhoto;
@@ -97,7 +110,7 @@ export interface RouteSearchModel {
   retry: () => void;
   // Your position failed: the reason, and whether there is a "Thuis" to choose. No search until
   // a tap.
-  ask: { line: string; homeOffered: boolean } | undefined;
+  ask: { line: string; homeOffered: boolean; reason?: StartFailure } | undefined;
   // The centre of the map without a loop at the question; never a start point.
   askCenter?: AskMapCenter;
   // "Opnieuw": one new request for your position.
