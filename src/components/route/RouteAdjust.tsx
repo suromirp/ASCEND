@@ -22,6 +22,8 @@ export function RouteAdjust({ model, selected, onSelect, motion, piecesOpen = fa
   useEffect(() => {
     if (model.adjustFail) said.current?.scrollIntoView({ block: 'nearest' });
   }, [model.adjustFail]);
+  // A search for another route runs: a new search for the length would take its place.
+  const waiting = model.more || model.other.busy;
   const piece = selected === undefined ? undefined : model.pieces[selected];
   return (
     <div className="flex flex-col gap-2">
@@ -29,8 +31,8 @@ export function RouteAdjust({ model, selected, onSelect, motion, piecesOpen = fa
         <Eyebrow tone="var(--color-ink-dim)">Bijsturen</Eyebrow>
         <div className="flex flex-wrap gap-x-5">
           {model.canReverse && <TextButton tone="dim" disabled={model.more} onClick={model.reverse}>Andere kant op</TextButton>}
-          <TextButton tone="dim" disabled={model.more} onClick={() => model.stepLength('longer')}>Langer</TextButton>
-          <TextButton tone="dim" disabled={model.more} onClick={() => model.stepLength('shorter')}>Korter</TextButton>
+          <TextButton tone="dim" disabled={waiting} onClick={() => model.stepLength('longer')}>Langer</TextButton>
+          <TextButton tone="dim" disabled={waiting} onClick={() => model.stepLength('shorter')}>Korter</TextButton>
           {adjusted && <TextButton tone="dim" onClick={model.resetAdjust}>Terug naar het voorstel</TextButton>}
         </div>
         {line && <p ref={said} role="status" className="scroll-mb-24 text-xs leading-snug" style={model.adjustFail ? { color: 'var(--color-ink)' } : dim}>{line}</p>}
