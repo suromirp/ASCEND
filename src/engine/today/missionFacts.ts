@@ -1,6 +1,7 @@
 // With a test run the pace from that test replaces the general hint ("Praten kan"). Without a test the general fact
 // stays and no pace is made up.
 
+import { runRouteText } from '../../text/runRoute';
 import type { BriefFact, SessionBrief } from './sessionBrief';
 import { formatPace, paceForTemplate, type PaceRange, type RacePaces } from '../running/racePaces';
 import { formatDateNL } from '../../utils/dates';
@@ -56,8 +57,10 @@ export function distanceLine(minutes: number | undefined, range: PaceRange, from
   const near = Math.max(1, Math.round(kmWithClimb((minutes * 60) / range.slow, climbM)));
   const far = Math.round(kmWithClimb((minutes * 60) / range.fast, climbM));
   if (far <= 0) return undefined;
-  const tail = fromRuns === 1 ? ', op het tempo van je laatste rustige loop' : fromRuns ? ', op het tempo van je laatste rustige lopen' : '';
-  return near === far ? `Dat is ongeveer ${far} km${tail}.` : `Dat is ongeveer ${near} tot ${far} km${tail}.`;
+  const pace = fromRuns === 1 ? runRouteText.paceOfLastRun : fromRuns ? runRouteText.paceOfLastRuns : '';
+  const size = near === far ? String(far) : runRouteText.nearToFar(near, far);
+  // The climb is named, or minutes, pace and kilometres seem not to add up.
+  return climbM > 0 ? runRouteText.distanceWithClimb(Math.round(climbM), size, pace) : runRouteText.distance(size, pace);
 }
 
 // Without a test run only the distance from recent easy runs, if there are any; never a made-up pace.

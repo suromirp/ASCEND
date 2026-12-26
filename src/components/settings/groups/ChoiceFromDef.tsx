@@ -30,7 +30,7 @@ export function ChoiceFromDef<T extends string | number>({
   fromHour?: number;
 }) {
   if (def.time) {
-    // What is no time of day, such as "Met de zon", stands as a button below the wheels.
+    // What is no time of day, such as "Zonsondergang", stands as a button below the wheels.
     return (
       <TimePickerSheet
         eyebrow={def.group}

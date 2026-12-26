@@ -33,12 +33,12 @@ export const TODAY_OUTDOOR_CHOICES = {
   luchtVanaf: def({
     group: settingsText.groups.app,
     title: 'Donker vanaf',
-    line: 'Met de zon volgt de echte zonsondergang en zonsopkomst op je plek. Een vaste tijd wordt om 07:00 weer licht.',
+    line: 'Bij Zonsondergang volgt de lucht de echte zonsondergang en zonsopkomst op je plek. Een vaste tijd wordt om 07:00 weer licht.',
     advice: 'zon' as string,
     help: 'lucht',
     time: { ...SKY_NIGHT_HOURS, prefix: 'Vanaf ' },
     options: [
-      { value: 'zon', label: 'Met de zon', note: 'Donker na zonsondergang, licht bij zonsopkomst', short: 'Met de zon' },
+      { value: 'zon', label: 'Zonsondergang', note: 'Donker na zonsondergang, licht bij zonsopkomst', short: 'Zonsondergang' },
     ],
   }),
 } as const;
@@ -129,7 +129,7 @@ export const TODAY_OUTDOOR: SettingDef[] = [
     page: 'app',
     place: { in: 'lucht' },
     title: 'Donker vanaf',
-    note: 'Met de zon, of een vast uur waarop de lucht donker wordt.',
+    note: 'Zonsondergang, of een vast uur waarop de lucht donker wordt.',
     keywords: ['lucht', 'donker', 'nacht', 'avond', 'tijd', 'uur', 'vanaf', 'zon', 'zonsondergang', 'zonsopkomst', 'licht', 'lucht bovenaan'],
     choice: { key: 'luchtVanaf', def: TODAY_OUTDOOR_CHOICES.luchtVanaf },
     showWhen: [B.skyAuto],

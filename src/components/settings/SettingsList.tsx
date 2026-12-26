@@ -1,5 +1,5 @@
 import { settingsText } from '../../text/settings';
-import { useContext, useState, type ReactNode } from 'react';
+import { Fragment, useContext, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { settingsAdvancedRoute } from '../../data/settingsLayout';
 import { settingsAnchor } from '../../data/settingsAnchor';
@@ -12,6 +12,10 @@ import './settings.css';
 
 // The building blocks of the settings, without logic: the pages pass the values, which come from
 // engine/settings/settingsSummary.ts.
+
+// A word with a hyphen ("back-up") goes to the next line whole.
+const unbroken = (title: string): ReactNode =>
+  title.includes('-') ? title.split(' ').map((word, i) => <Fragment key={i}>{i > 0 && ' '}{word.includes('-') ? <span className="whitespace-nowrap">{word}</span> : word}</Fragment>) : title;
 
 export function SettingsList({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`st-list ${className}`}>{children}</div>;
@@ -123,7 +127,7 @@ export function SettingsRow(props: SettingsRowProps) {
         <button type="button" className="st-hit" aria-label={label} onClick={onClick} />
       ) : null}
       <span className="t">
-        <span className="st-title-text">{title}</span>
+        <span className="st-title-text">{unbroken(title)}</span>
         {info && (
           <span className="info-slot">
             <InfoButton compact label={`Uitleg: ${title}`} onClick={() => setHelp(true)} />
@@ -158,7 +162,7 @@ export function SettingsFieldRow({ id, title, info, children }: { id: string; ti
   return (
     <div className="st-row field" id={settingsAnchor(id)} data-row={id}>
       <span className="t">
-        <span className="st-title-text">{title}</span>
+        <span className="st-title-text">{unbroken(title)}</span>
         {info && (
           <span className="info-slot">
             <InfoButton compact label={`Uitleg: ${title}`} onClick={() => setHelp(true)} />

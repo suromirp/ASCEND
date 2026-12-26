@@ -306,7 +306,7 @@ function TodayContent() {
       word: rest ? REST_DAY_COPY[restMode].title : t.name,
       node: (
         <DayRow
-          label={done ? 'Gedaan' : 'Training'}
+          label={done ? 'Gedaan' : skipped ? skipWord(skipReasonOf(s, t)) : wasMoved ? 'Verplaatst' : 'Training'}
           template={t}
           state={trainingRowState(status, false)}
           onClick={() => setActionSheetSession(s)}
@@ -314,7 +314,6 @@ function TodayContent() {
           trailing={rest ? REST_DAY_COPY[restMode].badge : minutes !== undefined ? `${minutes} min` : undefined}
         >
           {rest ? REST_DAY_COPY[restMode].title : t.name}
-          {skipped ? <span> · {skipWord(skipReasonOf(s, t)).toLowerCase()}</span> : wasMoved && !done ? <span> · verplaatst</span> : null}
         </DayRow>
       ),
     });
