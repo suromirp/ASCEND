@@ -97,9 +97,9 @@ function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined,
 }
 
 // `ways`: the other ways to do this training, as tiles in the same row as the places; `programme` is what the screen
-// shows in place of the map when the chosen way is indoors. `kept`: the route that is kept with this training; it is
+// shows in place of the map when the chosen way is indoors and `how` under the ways switch. `kept`: the route that is kept with this training; it is
 // on the map and in the panel until you ask for another. `keep`: keep this route with the training.
-export interface StartWaysUi extends StartWays { onPick: (key: string) => void; programme?: ReactNode }
+export interface StartWaysUi extends StartWays { onPick: (key: string) => void; programme?: ReactNode; how?: ReactNode }
 
 export function RouteStartScreen({ template, model, date, onClose, onDecline, advice, allOptions, advisedSpot, ways, keep, share, kept: keptNow, again = false }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; advice: RouteAdviceUi; allOptions: () => void; advisedSpot?: 'origin' | RoutePoint; ways?: StartWaysUi; keep?: { busy: boolean; failed?: boolean; onKeep: () => void }; share?: MapShare; kept?: KeptUi; again?: boolean }) {
   const screenRef = useRef<HTMLDivElement>(null);
@@ -376,8 +376,8 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
         {indoor ? (
           // Indoors there is no map: what you do there, and the same row to choose another way or a place outside.
           <>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">{ways?.programme}</div>
-            <StartTray size={size} onSize={setSize} footer={<div className="flex"><SecondaryButton tall tone="ink" onClick={requestClose}>{text.done}</SecondaryButton></div>}>{waySwitch}</StartTray>
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-8 pt-1">{ways?.programme}</div>
+            <StartTray size={size} onSize={setSize} footer={<div className="flex"><SecondaryButton tall tone="ink" onClick={requestClose}>{text.done}</SecondaryButton></div>}>{size !== 'strip' && <div className="flex min-h-full flex-col gap-2">{waySwitch}{ways?.how}</div>}</StartTray>
           </>
         ) : onMap ? (
           // The map fills the screen and the panel lies over it: fold the panel in and the whole map is there.

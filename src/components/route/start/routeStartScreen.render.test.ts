@@ -168,6 +168,22 @@ describe('the row of places', () => {
   });
 });
 
+describe('the panel', () => {
+  const ways = { routeKey: 'out', indoor: false, onPick: vi.fn(), programme: null, all: [{ key: 'out', name: 'Buiten', label: 'Buiten', chosen: true, advised: false }, { key: 'band', name: 'Loopband', label: 'Loopband', chosen: false, advised: false }] };
+  const height = () => document.querySelector('[data-tray-size] > div:last-child')!.className.match(/h-\[[^\]]+\]/)?.[0];
+  it('has one height outdoors, searching, failed and indoors, so the ways switch stays at its place', () => {
+    show(model(), { ways });
+    const half = height();
+    expect(half).toBeDefined();
+    show(model({ stage: 'searching', picked: undefined, pickedOutcome: undefined, mapRoutes: [] }), { ways });
+    expect(height()).toBe(half);
+    show(model({ ...failed, searchAt: AWAY, mapStartPoint: AWAY }), { ways });
+    expect(height()).toBe(half);
+    show(model(), { ways: { ...ways, indoor: true } });
+    expect(height()).toBe(half);
+  });
+});
+
 describe('the switches', () => {
   it('"Rondje" or "Heen en weer" is as quiet as the ways: no mint', () => {
     show(model({ okStyles: ['adventure', 'simple'] }));
@@ -283,6 +299,12 @@ describe('indoors', () => {
     expect(button('Klaar')!.getAttribute('style')).not.toContain('action');
     act(() => button('Buiten')!.click());
     expect(ways.onPick).toHaveBeenCalledWith('out');
+  });
+  it('puts how you do it under the switch, where the route card stands outdoors', () => {
+    show(model(), { ways: { ...ways, programme: createElement('p', null, 'cijfers'), how: createElement('p', { 'data-how': '' }, 'zo') } });
+    const panel = document.querySelector('[data-tray-size]')!;
+    expect(panel.querySelector('[data-how]')).not.toBeNull();
+    expect(panel.textContent).not.toContain('cijfers');
   });
   it('outdoors the ways stand above the places, "Andere plek" last', () => {
     show(model(), { ways: { ...ways, indoor: false } });

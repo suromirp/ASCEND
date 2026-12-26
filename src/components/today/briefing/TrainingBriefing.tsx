@@ -107,7 +107,7 @@ import { MapPlace } from './MapPlace';
 import type { BriefingRow } from '../../../engine/today/briefing/briefingModel';
 import { BriefingRows } from './BriefingRows';
 import { BigRouteSheet } from './BigRouteSheet';
-import { IndoorProgramme } from './IndoorProgramme';
+import { IndoorHow, IndoorNumbers } from './IndoorProgramme';
 import { createMapShare } from '../../route/mapShare';
 import { FuelDetail, StretchDetail } from './BriefingDetails';
 
@@ -525,10 +525,11 @@ export function TrainingBriefing({
       )}
       {(sheet === 'route' || sheet === 'routeAll') && (() => {
         // Indoors the screen shows what you do there in place of the map.
-        const programme = <IndoorProgramme place={view.place} facts={heart.facts} plan={plan} treadmill={treadmill} />;
+        const programme = <IndoorNumbers facts={heart.facts} plan={plan} />;
+        const how = <IndoorHow place={view.place} plan={plan} treadmill={treadmill} />;
         const routeAdvice: RouteAdviceUi = { line: adviceLine ? <PlaceAdviceLine view={adviceLine} onWhy={() => openOver('why')} /> : undefined, covered: !!adviceLine?.coversGoal, onAnother: () => openOver('another') };
         return sheet === 'route'
-          ? <RouteStartScreen share={mapShare} again={again} template={template} model={model} date={date} onClose={closeRoute} onDecline={() => setDeclined(true)} advice={routeAdvice} allOptions={() => { setAgain(true); setSheet('routeAll'); }} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme }} {...(kept ? { kept } : {})} {...(canKeep ? { keep: { busy: saveState === 'busy', failed: saveState === 'failed', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
+          ? <RouteStartScreen share={mapShare} again={again} template={template} model={model} date={date} onClose={closeRoute} onDecline={() => setDeclined(true)} advice={routeAdvice} allOptions={() => { setAgain(true); setSheet('routeAll'); }} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme, how }} {...(kept ? { kept } : {})} {...(canKeep ? { keep: { busy: saveState === 'busy', failed: saveState === 'failed', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
           : <BigRouteSheet template={template} model={model} date={date} onClose={() => setSheet('route')} onDecline={() => setDeclined(true)} advice={routeAdvice} />;
       })()}
       {sheet === 'why' && adviceLine && (
