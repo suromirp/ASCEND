@@ -124,15 +124,18 @@ try {
   await p.waitForFunction(() => /Afslagen/.test(document.body.innerText) || /Opnieuw proberen/.test(document.body.innerText), null, { timeout: 90000 }).catch(() => {});
   await sleep(1500); png('3-start-screen'); log('screen:', (await text()).slice(-500));
 
-  const line = await p.evaluate(() => JSON.parse(localStorage.getItem('ascend.foundTurns') ?? 'null'));
-  const run = (Array.isArray(line) ? line[0] : line)?.line;
-  if (!run) throw new Error('no turns found');
   const M = 111195; const dist = (a, b) => Math.hypot((b.lat - a.lat) * M, (b.lon - a.lon) * M * Math.cos((a.lat * Math.PI) / 180));
-  const along = [0]; for (let i = 1; i < run.points.length; i++) along.push(along[i - 1] + dist(run.points[i - 1], run.points[i]));
-  const total = along.at(-1);
+  // The line that was found last, which is the one on the Start screen. A kept route asks its turns again and can get another line.
+  let run, along, turns;
+  const readLine = async () => {
+    run = (await p.evaluate(() => JSON.parse(localStorage.getItem('ascend.foundTurns') ?? 'null')))?.[0]?.line;
+    if (!run) throw new Error('no turns found');
+    along = [0]; for (let i = 1; i < run.points.length; i++) along.push(along[i - 1] + dist(run.points[i - 1], run.points[i]));
+    turns = run.hints.map((h) => Math.round(along[h.at]));
+    log('loop', Math.round(along.at(-1)), 'm, turns at', turns.join(','), run.hints.map((h) => h.kind).join(','));
+  };
+  await readLine();
   const at = (m) => { let i = along.findIndex((a) => a >= m); if (i < 1) i = 1; const f = Math.min(1, (m - along[i - 1]) / (along[i] - along[i - 1] || 1)); const [a, b] = [run.points[i - 1], run.points[i]]; return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f }; };
-  const turns = run.hints.map((h) => Math.round(along[h.at]));
-  log('loop', Math.round(total), 'm, turns at', turns.join(','));
   geo(at(0));
 
   const press = async () => { await p.getByRole('button', { name: 'Start', exact: true }).click(); for (let i = 0; i < 6 && !running(); i++) { await sleep(1200); tapText(/^(While using the app|Allow|Precise)$/); } await sleep(2000); };
@@ -225,13 +228,14 @@ try {
   }
   geo(at(0)); m = 0; await (old ? p.getByRole('button', { name: 'Loop deze route' }) : loop()).first().click(); await p.getByRole('button', { name: 'Start', exact: true }).waitFor({ timeout: 30000 });
   await p.waitForFunction(() => /Afslagen/.test(document.body.innerText), null, { timeout: 60000 }).catch(() => {});
-  await sleep(1000); await press();
+  await sleep(1000); await readLine(); geo(at(0)); await sleep(1500); await press();
   check('kept: start works', running(), notice());
   const v3 = vibes(); await go(turns[0] - 5); await sleep(1000); png('13-kept-running');
   check('kept: a cue at the first turn', vibes() > v3);
   await click('Stoppen', 1200, { exact: true }); await click('Stoppen', 3000, { exact: true });
   check('kept: stop works, with its log', !running() && logs().length === files + 1);
   await click('Klaar', 2000, { exact: true });
+  fs.writeFileSync(`${OUT}/run-log-kept.txt`, rows().join('\n') + '\n');
   // Killed halfway: what was written stays.
   m = 0; geo(at(0)); await click('Loop deze route', 3000); await press(); await go(60);
   sh(`am force-stop ${PKG}`); await sleep(1500);
