@@ -54,6 +54,8 @@ import { showPlaceWeather } from '../../../engine/settings/overviewSettings';
 import { useMotionMode } from '../../core/motion';
 import type { RouteAdviceUi } from '../../route/RoutePanel';
 import { RouteStartScreen } from '../../route/start/RouteStartScreen';
+import { AwayLink } from '../../route/start/AwayLink';
+import { useStartPlaces } from '../../route/start/useStartPlaces';
 import { PlaceAdviceLine, WhyAdviceSheet } from '../../route/PlaceAdviceLine';
 import { LongerForDriveBlock, LongerKeptLine } from '../../route/LongerForDriveBlock';
 import { longerForDriveOffer, longerForDriveText } from '../../../engine/route/longerForDrive';
@@ -231,6 +233,10 @@ export function TrainingBriefing({
   const send = useSendRoute(model, date);
   const [footerRef, footerHeight] = useHeight<HTMLDivElement>();
 
+  // Where the advice puts the start: a place it names, or where you are when it says stay or the training asks no hill.
+  const advisedStart = advice?.kind === 'advice' ? (advice.state !== 'home' && advice.spot ? advice.spot.point : 'origin' as const) : advice?.kind === 'none' && (advice.cause === 'fits' || advice.cause === 'flat') ? 'origin' as const : undefined;
+  // The same places as the start screen, so a place you travel to has the same main button here.
+  const { away: wayThere } = useStartPlaces(model, template.id, advisedStart);
   if (!view) return null;
 
   // Closing the screen leaves you with what is kept: a search for another route ends with it.
@@ -323,15 +329,21 @@ export function TrainingBriefing({
   // In the Android app running the route is the main button and the watch the icon beside it; elsewhere sharing is.
   const cues = routeCues();
   const canRun = !!sendable && cues !== null && cues !== 'missing' && sendable.proposal.points.length >= 2;
-  // The bar at the bottom runs the route, so the button under the map would be the same one twice.
-  const runInBar = canRun && footerKind === 'route';
+  // A place you travel to has its way there as the main button, as on the start screen.
+  const away = showSaved ? undefined : wayThere;
+  // The bar at the bottom runs the route, so the button under the map would be the same one twice. With the way there in
+  // the bar the start stays under the map: the phone does not always know you arrived.
+  const runInBar = canRun && footerKind === 'route' && !away;
   const shareLabel = model.sender ? watchText.route.label : routeStartText.gpx;
+  const watchIcon = sendable && <button type="button" aria-label={shareLabel} title={shareLabel} disabled={send.busy} onClick={() => void send.go(sendable.style, sendable.proposal, false)} className="flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border disabled:opacity-40" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}><Icon name="horloge" size={20} /></button>;
   const footer = footerKind === 'route' && sendable
-    ? canRun
+    ? away
+      ? <div className="flex items-stretch gap-2"><AwayLink away={away} />{watchIcon}</div>
+      : canRun
       ? (
         <div className="flex items-stretch gap-2">
           <PrimaryButton onClick={() => openGuidedRun(sendable.proposal.points)}>{guideText.open}</PrimaryButton>
-          <button type="button" aria-label={shareLabel} title={shareLabel} disabled={send.busy} onClick={() => void send.go(sendable.style, sendable.proposal, false)} className="flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border disabled:opacity-40" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}><Icon name="horloge" size={20} /></button>
+          {watchIcon}
         </div>
       )
       : <PrimaryButton disabled={send.busy} onClick={() => void send.go(sendable.style, sendable.proposal, false)}>{shareLabel}</PrimaryButton>
@@ -512,8 +524,6 @@ export function TrainingBriefing({
         </TodaySheet>
       )}
       {(sheet === 'route' || sheet === 'routeAll') && (() => {
-        // Where the advice puts the start: a place it names, or where you are when it says stay or the training asks no hill.
-        const advisedStart = advice?.kind === 'advice' ? (advice.state !== 'home' && advice.spot ? advice.spot.point : 'origin' as const) : advice?.kind === 'none' && (advice.cause === 'fits' || advice.cause === 'flat') ? 'origin' as const : undefined;
         // Indoors the screen shows what you do there in place of the map.
         const programme = <IndoorProgramme place={view.place} facts={heart.facts} plan={plan} treadmill={treadmill} />;
         const routeAdvice: RouteAdviceUi = { line: adviceLine ? <PlaceAdviceLine view={adviceLine} onWhy={() => openOver('why')} /> : undefined, covered: !!adviceLine?.coversGoal, onAnother: () => openOver('another') };

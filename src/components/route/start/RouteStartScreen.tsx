@@ -50,6 +50,7 @@ import { Facts, RouteBlock } from './RouteBlock';
 import { KeptBlock, KeptStays, type KeptUi } from './KeptRoute';
 import { FailedBlock } from './FailedBlock';
 import { TRAVEL_ICON, useStartPlaces } from './useStartPlaces';
+import { AwayLink } from './AwayLink';
 
 const dim = { color: 'var(--color-ink-dim)' };
 const amber = { color: 'var(--color-warning)' };
@@ -199,7 +200,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
 
   // A place you chose is somewhere else: getting there comes first, in the maps app of the phone.
   const main = away
-    ? <a href={away.url} target="_blank" rel="noopener noreferrer" className="mx-primary flex min-h-[52px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-3 text-base font-semibold active:opacity-80" style={{ background: 'var(--color-action-fill)', color: 'var(--color-on-action)' }}><Icon name={TRAVEL_ICON[away.mode]} size={20} />{text.go[away.mode]}</a>
+    ? <AwayLink away={away} />
     : (
       <PrimaryButton fullWidth={false} disabled={!actions.canRun && (actions.busy || !(showKept || proposal || old))} onClick={actions.canRun ? actions.run : () => void actions.share()}>
         {actions.canRun ? guideText.open : actions.shareLabel}
