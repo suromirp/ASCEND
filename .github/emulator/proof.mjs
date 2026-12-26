@@ -1,3 +1,4 @@
+// Run again with the panel over the map (9291718).
 // Temporary, on this branch only: the way from the Briefing to a guided run, with the web version that is online now.
 import { _android as android } from 'playwright';
 import { execFileSync } from 'node:child_process';
