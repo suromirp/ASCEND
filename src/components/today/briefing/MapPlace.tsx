@@ -1,5 +1,6 @@
 // The place of the map in the Briefing: the search, the question where to start and the chosen loop.
 
+import { routeStartText } from '../../../text/routeStart';
 import { routeWayText } from '../../../text/routeWay';
 import type { ReactNode } from 'react';
 import type { BriefingView } from '../../../engine/today/briefing/briefingModel';
@@ -184,6 +185,8 @@ function LoopPlace({ model, onBigger, date, covered, noRun, share }: { model: Ro
           <Eyebrow tone="var(--color-ink-dim)">{ROUTE_STYLE_NAME[picked]}</Eyebrow>
           <p className="text-sm tabular-nums leading-snug" style={{ color: 'var(--color-ink)' }}>{loopTitle(proposal, target, notes)} · {proposalFacts(proposal, target)}<LoopMark proposal={proposal} target={target} /><BriefingMark proposal={proposal} noMap={!!model.mapRetry} onNoMap={onBigger} /></p>
           {around && <p className="text-sm leading-snug" style={dim}>{around}</p>}
+          {/* The first loop is there; the search still runs. */}
+          {model.more && <p role="status" className="text-xs leading-snug" style={dim}>{routeStartText.stillSearching}</p>}
         </div>
       )}
       {proposal && !noRun && <RunLoopButton points={proposal.points} />}
