@@ -692,7 +692,7 @@ describe('rowSummary: what was added after the merge', () => {
 
   it('the sky is on time, dark from 20:00, and the start time disappears with a fixed choice', () => {
     expect(rowSummary('lucht', facts()).value).toBe('Op tijd');
-    expect(rowSummary('lucht-vanaf', facts()).value).toBe('Zonsondergang');
+    expect(rowSummary('lucht-vanaf', facts()).value).toBe('Na zonsondergang');
     expect(rowSummary('lucht-vanaf', withSettings({ skyNightFrom: '22:00' })).value).toBe('Vanaf 22:00');
     expect(rowSummary('lucht', withSettings({ sky: 'night' })).value).toBe('Altijd donker');
     expect(rowSummary('lucht-vanaf', withSettings({ sky: 'night' })).hidden).toBe(true);

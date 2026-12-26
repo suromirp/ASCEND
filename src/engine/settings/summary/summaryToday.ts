@@ -135,7 +135,7 @@ export function todayRow(rowId: string, f: SettingsFacts): RowSummary | undefine
       return { value: c.value, auto: false, dim: c.value === 'Standaard' };
     }
     case 'lucht':
-      return { value: choiceShort('lucht', resolveSky(s).sky), ...(resolveSky(s).sky === 'auto' ? { sub: resolveSky(s).nightFrom === 'zon' ? settingsText.darkAfterSunset : settingsText.darkFrom(lower(choiceShort('luchtVanaf', resolveSky(s).nightFrom))) } : {}) };
+      return { value: choiceShort('lucht', resolveSky(s).sky), ...(resolveSky(s).sky === 'auto' ? { sub: settingsText.darkFrom(lower(choiceShort('luchtVanaf', resolveSky(s).nightFrom))) } : {}) };
     case 'lucht-vanaf':
       return { value: choiceShort('luchtVanaf', resolveSky(s).nightFrom) };
     case 'dagcitaat':

@@ -74,7 +74,7 @@ export interface ChoiceDef<T extends string | number> {
   // The key of the explanation (helpKey ?? id of a definition).
   help?: string;
   // A time of day, chosen on the time picker instead of from a list. `options` then holds only what is no time, such
-  // as "Zonsondergang". `prefix` goes before the time in the row.
+  // as "Na zonsondergang". `prefix` goes before the time in the row.
   time?: HourRange & { prefix?: string };
   // `vibrates`: the choice does nothing without vibration and is then not offered.
   options: { value: T; label: string; note?: string; short?: string; vibrates?: true }[];

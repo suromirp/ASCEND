@@ -11,7 +11,6 @@ export const nl = {
     noBackup: 'Geen back-up',
   },
   aboveMissionPlan: { head: 'Boven als er plek is', text: 'een voorstel over je hele plan dat op je Akkoord wacht, als één regel.' },
-  darkAfterSunset: 'Donker na zonsondergang',
   darkFrom: (from: string) => `Donker ${from}`,
   languageIncomplete: 'Nog niet af: een deel van de app blijft in het Nederlands',
   shown: {
