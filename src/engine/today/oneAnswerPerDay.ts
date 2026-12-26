@@ -34,6 +34,10 @@ export function touchedKeys(a: Advice): Set<string> {
     session(a.reentryCatchUp.sessionId);
     day(a.reentryCatchUp.toDate);
   }
+  for (const e of a.reentryEasy ?? []) {
+    session(e.sessionId);
+    day(e.date);
+  }
   for (const id of a.heldCatchUpIds ?? []) session(id);
   return keys;
 }

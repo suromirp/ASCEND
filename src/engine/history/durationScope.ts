@@ -1,16 +1,16 @@
 // The duration registers for a set of settings, as one object. The app sets them after every refresh. A proposal
 // passes them to its planning round and leaves nothing behind on the module.
 
-import type { SessionLog, SessionTemplate } from '../../models/training';
+import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import type { Program } from '../../models/program';
 import type { TrainingGoal } from '../../models/goals';
 import type { IllnessEpisode } from '../../models/illness';
 import type { Ambition } from '../goals/ambitionLevels';
-import type { DurationScope } from '../planning/substitutions';
+import { plannedMinutesOf, withDurationScope, type DurationScope } from '../planning/substitutions';
 import { effectiveAmbition } from '../goals/ambition';
 import { recoveryDurationAdjustments } from '../body/illness';
 import { reentryAdjustments } from '../body/reentry';
-import { learnedStrengthDurations } from './durationLearning';
+import { learnedStrengthDurations, withoutReturnWeeks } from './durationLearning';
 import type { EnabledSports } from './sports';
 import { parseKindAmounts } from './kindAmount';
 import { resolveStartBuild } from '../planning/beginnerStart';
@@ -52,11 +52,11 @@ export interface DurationSettings {
 }
 
 /** The two registers the consent for the race build-up changes. */
-export function raceDurationScope(settings: Pick<DurationSettings, 'raceBuildUp' | 'sessionDurationEstimates'>, logs: readonly SessionLog[], templates: readonly SessionTemplate[], today: string, goals: readonly TrainingGoal[]): { learnedDurations: Record<string, number>; raceReturns: RaceReturn[] } {
+export function raceDurationScope(settings: Pick<DurationSettings, 'raceBuildUp' | 'sessionDurationEstimates' | 'reentryWeeks'>, logs: readonly SessionLog[], templates: readonly SessionTemplate[], today: string, goals: readonly TrainingGoal[]): { learnedDurations: Record<string, number>; raceReturns: RaceReturn[] } {
   const on = raceBuildUpOn(settings);
   return {
-    // Strength that is short for a race says nothing about how long the whole training takes.
-    learnedDurations: learnedStrengthDurations([...templates], logs.filter((l) => !on || !aroundRaceDay(l.completedDate, goals)), settings.sessionDurationEstimates),
+    // Strength that is short for a race or after a break says nothing about how long the whole training takes.
+    learnedDurations: learnedStrengthDurations([...templates], withoutReturnWeeks(logs, settings.reentryWeeks).filter((l) => !on || !aroundRaceDay(l.completedDate, goals)), settings.sessionDurationEstimates),
     raceReturns: on ? raceReturns(goals, logs, today) : [],
   };
 }
@@ -72,5 +72,16 @@ export function durationScopeFor(settings: DurationSettings, logs: SessionLog[],
     raceLadder: raceLadderOf(settings, goals, logs, today) ?? null,
     raceLeadIn: acceptedLeadIn(settings.raceLeadIn, goals, today) ?? null,
     sessionCap: parseSessionCap(settings.sessionCap) ?? 0,
+  };
+}
+
+/** Whether an accepted return makes this training shorter than it would be without. A run can already be that short by what you ran lately. A day that is over is not counted again. */
+export function returnShortens(settings: Pick<DurationSettings, 'illnessEpisodes'>, program: Program | null | undefined, templates: ReadonlyMap<string, SessionTemplate>, today: string): (s: PlannedSession) => boolean {
+  const durationAdjustments = recoveryDurationAdjustments(settings.illnessEpisodes);
+  return (s) => {
+    const t = templates.get(s.templateId);
+    if (!t || s.scheduledDate < today) return true;
+    const minutes = () => plannedMinutesOf(s, t, program);
+    return minutes() < withDurationScope({ durationAdjustments }, minutes);
   };
 }

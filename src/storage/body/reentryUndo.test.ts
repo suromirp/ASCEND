@@ -35,6 +35,26 @@ describe('restoring the gentler return in the log', () => {
     expect(log.some((p) => p.id === revert.revertsProposalId)).toBe(true);
   });
 
+  it('a return of three weeks stops from this week on, and what is over stays', async () => {
+    const week = (from: string, factor: number) => ({ from, until: addDays(from, 6), factor });
+    const older = week(addDays(TODAY, -60), 0.75);
+    const chain = [week(addDays(TODAY, -7), 0.5), week(TODAY, 0.5), week(addDays(TODAY, 7), 0.75)];
+    await SettingsRepo.set({ reentryWeeks: [older, ...chain] });
+    const out = await undoReentryNow(TODAY);
+    expect(out.settings.reentryWeeks).toEqual([older, chain[0]]);
+    expect(out.before).toEqual([older, ...chain]);
+  });
+
+  it('halfway a week: the days that are over keep their length', async () => {
+    const week = { from: addDays(TODAY, -3), until: addDays(TODAY, 3), factor: 0.5 };
+    await SettingsRepo.set({ reentryWeeks: [week] });
+    const out = await undoReentryNow(week.from);
+    expect(out.settings.reentryWeeks).toEqual([{ ...week, until: addDays(TODAY, -1) }]);
+    expect(out.record!.consequences).toMatch(/^Vanaf wo 21 oktober hebben je trainingen weer hun gewone duur\./);
+    // Nothing is left to undo.
+    expect((await undoReentryNow(week.from)).record).toBeUndefined();
+  });
+
   it('a return that is already gone: nothing in the log', async () => {
     const out = await undoReentryNow(TODAY);
     expect(out.record).toBeUndefined();
