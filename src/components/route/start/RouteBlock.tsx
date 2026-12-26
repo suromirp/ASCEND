@@ -70,7 +70,7 @@ function MiniProfile({ proposal }: { proposal: RouteProposal }) {
 // The chosen route in one block: which kind (a tap switches) with another loop beside it, the numbers, what there is to
 // say, Korter and Langer, the height line, and only the warnings as text. `said`: the answer to a wish of yours.
 // `stays`: the way back to the kept route.
-export function RouteBlock({ model, style, proposal, date, said, stays }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal; date: string; said?: { line: string; strong: boolean }; stays?: ReactNode }) {
+export function RouteBlock({ model, style, proposal, date, said, stays, rhythm }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal; date: string; said?: { line: string; strong: boolean }; stays?: ReactNode; rhythm?: string }) {
   // An answer to your tap comes into sight, also when you tapped further down the panel.
   const answered = useRef<HTMLDivElement>(null);
   const news = `${said?.line ?? ''}|${model.takeBetter ? 'better' : ''}`;
@@ -102,6 +102,7 @@ export function RouteBlock({ model, style, proposal, date, said, stays }: { mode
         )}
       </div>
       <Facts proposal={proposal} target={target} />
+      {rhythm && <p className="text-sm leading-snug" style={dim}>{rhythm}</p>}
       <div ref={answered} className="flex scroll-my-2 flex-col gap-1 empty:hidden" data-said="">
         {said?.line && <p role="status" className="text-sm leading-snug" style={{ color: said.strong ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}>{said.line}</p>}
         {noMap && (

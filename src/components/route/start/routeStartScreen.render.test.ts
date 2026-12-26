@@ -21,6 +21,7 @@ const mapProps = vi.hoisted(() => ({ last: undefined as Record<string, unknown> 
 vi.mock('../RouteMap', () => ({ RouteMap: (p: Record<string, unknown>) => { mapProps.last = p; return createElement('div', { 'data-map': '' }); } }));
 
 import { RouteStartScreen } from './RouteStartScreen';
+import { findModalityByKey } from '../../../data/modalities';
 
 const target: RouteTarget = { distanceKm: 7, ascentM: 0 };
 const HERE = { lat: 50, lon: 5 };
@@ -238,6 +239,16 @@ describe('one thing once', () => {
     expect(said()).toContain('Je bewaarde route blijft staan');
     act(() => button('Annuleren')!.click());
     expect(onStay).toHaveBeenCalledOnce();
+  });
+});
+
+describe('run and walk by turns', () => {
+  const ways = { routeKey: 'run_outdoor', indoor: false, onPick: vi.fn(), programme: null, all: [{ key: 'run_outdoor', name: 'Buiten', label: 'Buiten', chosen: false, advised: false }, { key: 'run_walk', name: 'Afwisselen', label: 'Afwisselen', chosen: true, advised: false }] };
+  it('says its rhythm in the route card, with the minutes of the way itself', () => {
+    const how = findModalityByKey('run_walk')!.how;
+    expect(how).toContain('4 min rustig lopen, 1 min wandelen');
+    show(model(), { ways });
+    expect(document.querySelector('[data-route-card]')!.textContent).toContain('Je loopt steeds 4 minuten rustig hard en wandelt dan 1 minuut.');
   });
 });
 

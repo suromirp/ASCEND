@@ -88,6 +88,7 @@ export const nl = {
   keptStays: 'Je bewaarde route blijft staan tot je een andere bewaart.',
   noStartHere: 'Kies Andere route om ergens anders te beginnen.',
   cancel: 'Annuleren',
+  rhythm: (run: number, walk: number) => `Je loopt steeds ${run} minuten rustig hard en wandelt dan ${walk} minuut.`,
   repeats: (times: number) => `${times} keer op en neer`,
   how: 'Hoe doe je deze training',
   openWhere: 'Kies waar je traint',

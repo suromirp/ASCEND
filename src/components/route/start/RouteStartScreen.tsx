@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { SessionTemplate } from '../../../models/training';
+import { findModalityByKey } from '../../../data/modalities';
 import type { RoutePoint, RouteProposal, RouteStyle } from '../../../models/route';
 import { useSheetClose } from '../../../utils/useSheetClose';
 import { useFreeRotation } from '../../forge/session/useFreeRotation';
@@ -145,6 +146,9 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const places = useStartPlaces(model, template.id, advisedSpot);
   // The switch holds the ways, the row the places. The advice is one star: a way that has it takes it from the places.
   const waysNow = switchWays(ways);
+  // A way that alternates says how, with the minutes of its own example.
+  const alternates = findModalityByKey(ways?.all.find((w) => w.chosen)?.key)?.rhythm;
+  const rhythm = alternates ? { rhythm: text.rhythm(alternates.runMin, alternates.walkMin) } : {};
   const wayAdvised = waysNow.some((w) => w.advised && w.key !== ways?.routeKey);
   const cards = showKept || indoor ? [] : places.cards.map((c) => ({ ...c, advised: c.advised && !wayAdvised }));
   const pickCard = (card: (typeof cards)[number]) => {
@@ -249,7 +253,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
       tray = (
         <div className="flex flex-col gap-2">
           {placeRow}
-          <KeptBlock route={kept.route} target={model.trainingTarget} date={date} onOther={kept.onOther} onRemove={remove} />
+          <KeptBlock route={kept.route} target={model.trainingTarget} date={date} onOther={kept.onOther} onRemove={remove} {...rhythm} />
         </div>
       );
       foot = buttons;
@@ -329,7 +333,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     tray = (
       <div className="flex flex-col gap-2">
         {placeRow}
-        <RouteBlock model={model} style={picked} proposal={proposal} date={date} said={{ line: said, strong: !!(model.adjustFail || other.failLine) || !other.busy }} stays={stays} />
+        <RouteBlock model={model} style={picked} proposal={proposal} date={date} said={{ line: said, strong: !!(model.adjustFail || other.failLine) || !other.busy }} stays={stays} {...rhythm} />
         {size === 'open' && (
           <div className="flex flex-col gap-1">
             <div role="group" aria-label={text.wishes} className="flex flex-wrap gap-2">

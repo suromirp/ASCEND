@@ -85,6 +85,7 @@ export const en: RouteStartText = {
   keptStays: 'Your kept route stays until you keep another one.',
   noStartHere: 'Choose Another route to start somewhere else.',
   cancel: 'Cancel',
+  rhythm: (run, walk) => `Each time you run easily for ${run} minutes and then walk for ${walk} minute.`,
   repeats: (times) => `Up and down ${times} times`,
   how: 'How you do this training',
   openWhere: 'Choose where you train',
