@@ -38,8 +38,10 @@ export function firstRaceDay(details: GoalDetails, today: string, others: readon
   const main = mainGoal([...others], milestoneGoalIds)?.id;
   const order = others.reduce((most, g, i) => Math.max(most, (g.order ?? i) + 1), 0);
   const fits = (date: string) => {
-    const goal = buildGoalDraft({ id: NEW_GOAL, now: today, tile: 'run_race', details, date, name: '', priority: suggestPriority(others, date, main, { tile: 'run_race', details }), order });
-    return !conflictsForGoals([...others, goal], milestoneGoalIds, today).some((c) => c.goalId === NEW_GOAL || c.otherGoalId === NEW_GOAL);
+    const priority = suggestPriority(others, date, main, { tile: 'run_race', details });
+    const goal = buildGoalDraft({ id: NEW_GOAL, now: today, tile: 'run_race', details, date, name: '', priority, order });
+    // Not on a day that leaves no room for a build-up.
+    return priority !== 'verkenning' && !conflictsForGoals([...others, goal], milestoneGoalIds, today).some((c) => c.goalId === NEW_GOAL || c.otherGoalId === NEW_GOAL);
   };
   return Array.from({ length: LATER_WEEKS + 1 }, (_, n) => addDays(first, 7 * n)).find(fits) ?? first;
 }

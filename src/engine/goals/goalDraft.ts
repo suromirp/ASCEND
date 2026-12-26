@@ -8,7 +8,7 @@ import { goalDateProblem } from './goalDate';
 import { requirementsFromDetails } from './goalReadiness';
 import type { PictogramName } from '../../components/core/pictograms';
 import { MARATHON_GOAL_NAME } from './mainGoal';
-import { goalDetailsOf, goalKindOf } from './goalLabels';
+import { effectivePriority, goalDetailsOf, goalKindOf } from './goalLabels';
 import { hasRoom } from './goalConflicts';
 import { MOUNTAIN_KINDS } from '../forge/muscles/mountainMuscles';
 import { isTrek } from '../planning/trekPhases';
@@ -109,8 +109,9 @@ export function questionsFor(id: AddTileId): Question[] {
 
 /**
  * The first goal is Top. A next goal is Voortop when it comes before your last Top. After it the goal gets the highest
- * label that leaves enough days, so it has a build-up of its own; Verkenning has none. A trek after a Top trek stays
- * Verkenning, because the phases count back from one trek at a time. Without a date it is Verkenning too.
+ * label that leaves enough days, so it has a build-up of its own; Verkenning has none. A trek beside another
+ * planned trek stays Verkenning there: the phases count back from one trek, and the first would lose its build-up.
+ * Without a date it is Verkenning too.
  * `mainGoalId` is the goal with the milestones, which is always Top, also when it never got a label.
  */
 export function suggestPriority(existing: readonly TrainingGoal[], date: string | undefined, mainGoalId: string | undefined, next: { tile: AddTileId; details: GoalDetails }): GoalPriority {
@@ -122,7 +123,7 @@ export function suggestPriority(existing: readonly TrainingGoal[], date: string 
   const lastTop = top.map((g) => g.targetDate as string).sort().at(-1) as string;
   if (date < lastTop) return 'voortop';
   const kind = kindOfTile(next.tile, next.details);
-  if (MOUNTAIN_KINDS.has(kind) && top.some(isTrek)) return 'verkenning';
+  if (MOUNTAIN_KINDS.has(kind) && live.some((g) => g.targetDate && isTrek(g) && effectivePriority(g, mainGoalId) !== 'verkenning')) return 'verkenning';
   const order = live.reduce((most, g, i) => Math.max(most, (g.order ?? i) + 1), 0);
   const as = (priority: GoalPriority) => buildGoalDraft({ id: '', now: '', tile: next.tile, details: next.details, date, name: '', priority, order });
   return (['top', 'voortop'] as const).find((label) => hasRoom(as(label), live, mainGoalId, '')) ?? 'verkenning';

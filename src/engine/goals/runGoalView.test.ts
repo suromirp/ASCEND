@@ -32,7 +32,9 @@ describe('the day a new goal opens on', () => {
     const own = (date: string) => ({ ...race(date), id: 'half', details: half, priority: suggestPriority([beside], date, undefined, { tile: 'run_race', details: half }) });
     expect(conflictsForGoals([beside, own(alone)], new Set(), TODAY)).toHaveLength(1);
     expect(conflictsForGoals([beside, own(day)], new Set(), TODAY)).toEqual([]);
-    expect(conflictsForGoals([beside, own(addDays(day, -7))], new Set(), TODAY)).toHaveLength(1);
+    // The week before has room only for a race without a build-up.
+    expect(own(addDays(day, -7)).priority).toBe('verkenning');
+    expect(own(day).priority).not.toBe('verkenning');
     // A race far away, or one already behind you, changes nothing.
     expect(firstRaceDay(half, TODAY, [race(addDays(alone, 200))])).toBe(alone);
     expect(firstRaceDay(half, TODAY, [race('2026-12-01')])).toBe(alone);

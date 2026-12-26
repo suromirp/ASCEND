@@ -108,7 +108,10 @@ describe('the label that is proposed', () => {
     // A race after a trek counts too.
     expect(suggestPriority([goal('2027-06-26', 'trek_hut')], '2027-09-04', undefined, race)).toBe('top');
   });
-  it('a trek after a Top trek stays Verkenning, also after the goal with the milestones', () => {
+  it('a trek beside another planned trek stays Verkenning, also after the goal with the milestones', () => {
+    // The first trek is Voortop here, and would lose its build-up to a Top trek after it.
+    expect(suggestPriority([goal('2027-06-26', 'run_race'), { ...goal('2027-05-01', 'trek_hut', 'voortop'), id: 'first' }], '2027-09-04', undefined, trek)).toBe('verkenning');
+    expect(suggestPriority([goal('2027-06-26', 'run_race'), { ...goal('2027-05-01', 'trek_hut', 'verkenning'), id: 'first' }], '2027-09-04', undefined, trek)).toBe('top');
     expect(suggestPriority([goal('2027-06-26', 'trek_hut')], '2027-09-04', undefined, trek)).toBe('verkenning');
     expect(suggestPriority([existing('gr5', '2027-06-26', undefined)], '2027-09-04', 'gr5', trek)).toBe('verkenning');
   });
