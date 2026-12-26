@@ -1,4 +1,5 @@
-import { passedMinutes } from './passedLengths';
+import { currentPassedLengths, passedMinutes } from './passedLengths';
+import { currentAheadRows, growsAhead, lengthAhead, setAheadRows } from './trainedAhead';
 import type { SessionTemplate, ExercisePrescription, SessionVariant } from '../../models/training';
 import { scaledMinutes, trainingKindOf } from './trainingKind';
 import type { KindAmountMap } from '../../data/trainingKinds';
@@ -19,8 +20,9 @@ import { easedLongMinutes } from '../running/easedLong';
 import { answeredLongest, answeredRun } from '../running/ownRunStart';
 import { ladderLongRunCap, ladderWalkAfterTrek } from '../running/ladderLongRun';
 import { racePrepLongCap } from '../running/racePrep';
-import { runMeasure, type RunLog, type RunMeasure } from '../running/backToRunning';
-import { idHasRole, isTestOrRace } from './templateRoles';
+import { type RunLog, type RunMeasure } from '../running/backToRunning';
+import { recentSessionMaxima, type RecentSessionMaxima } from './recentMaxima';
+import { isTestOrRace } from './templateRoles';
 import { templateSport } from '../history/sports';
 import { currentRaceLeadIn, setRaceLeadIn, type RaceLeadIn } from '../running/raceLeadIn';
 import { cappedMinutes, currentSessionCap, setSessionCap } from './sessionCap';
@@ -120,25 +122,7 @@ export function setDurationAdjustments(adjustments: DurationAdjustment[]): void 
   durationAdjustments = adjustments;
 }
 
-/**
- * The longest logged minutes per template in 30 days, set on every refresh. A session in the next two weeks never
- * asks more than 110% of it, because more than that raised the injury rate (Frandsen et al. 2025). Later weeks keep
- * their number, since newer logs will exist by then.
- */
-export interface RecentSessionMaxima {
-  asOf: string;
-  minutesByTemplate: Record<string, number>;
-  // The long run in the days after a race is at most half that race. The race itself never counts as the longest
-  // run.
-  afterRace?: { date: string; durationMinutes: number }[];
-  // The longest walking and jogging of the beginner's start, under the run whose place it had. The first run after
-  // the start grows from what was really done, not from nothing.
-  fromStart?: Record<string, number>;
-  // Your running as a whole: no run goes further than one step above it.
-  run?: RunMeasure;
-  // What this was read from, for the days before a return.
-  from?: { logs: readonly RunLog[]; raceDates?: ReadonlySet<string> };
-}
+export { recentSessionMaxima, type RecentSessionMaxima };
 let recentMaxima: RecentSessionMaxima = { asOf: '', minutesByTemplate: {} };
 export function setRecentSessionMaxima(maxima: RecentSessionMaxima): void {
   recentMaxima = maxima;
@@ -162,35 +146,6 @@ const SESSION_SPIKE_LIMIT = 1.1;
 const LONG_RUN_ID = 'tpl_long_run';
 const EASY_RUN_ID = 'tpl_easy_run';
 const SPIKE_CAP_DAYS = 13;
-
-/**
- * `raceDates` are the dates of running goals. A run on such a date is the race too, also when a watch logged it
- * under another template.
- */
-export function recentSessionMaxima(
-  logs: readonly RunLog[],
-  asOf: string,
-  raceDates?: ReadonlySet<string>,
-): RecentSessionMaxima {
-  const from = addDays(asOf, -30);
-  const minutesByTemplate: Record<string, number> = {};
-  const afterRace: { date: string; durationMinutes: number }[] = [];
-  const fromStart: Record<string, number> = {};
-  for (const l of logs) {
-    if (l.completedDate < from || l.completedDate > asOf || !(l.durationMinutes > 0)) continue;
-    // A race was run at race pace, so it is not the longest run to measure the next one against.
-    const onRaceDay = !!raceDates?.has(l.completedDate) && l.type !== 'strength' && (l.sport === undefined || l.sport === 'running');
-    if (idHasRole(l.templateId, 'race') || onRaceDay) {
-      afterRace.push({ date: l.completedDate, durationMinutes: l.durationMinutes });
-      continue;
-    }
-    minutesByTemplate[l.templateId] = Math.max(minutesByTemplate[l.templateId] ?? 0, l.durationMinutes);
-    const standInFor = START_STAND_INS[l.templateId];
-    if (standInFor) fromStart[standInFor] = Math.max(fromStart[standInFor] ?? 0, l.durationMinutes);
-  }
-  const run = runMeasure(logs, asOf, raceDates);
-  return { asOf, minutesByTemplate, from: { logs, raceDates }, ...(run ? { run } : {}), ...(afterRace.length > 0 ? { afterRace } : {}), ...(Object.keys(fromStart).length > 0 ? { fromStart } : {}) };
-}
 
 const beforeReturns = new WeakMap<RecentSessionMaxima, Map<string, RecentSessionMaxima>>();
 
@@ -334,7 +289,8 @@ export function withDurationScope<T>(scope: DurationScope | undefined, fn: () =>
 
 // Sessions with a fixed length, by template and date, so every screen shows the same minutes. Set on every refresh.
 let fixedMinutes = new Map<string, number>();
-export function setFixedSessionMinutes(sessions: readonly { templateId: string; scheduledDate: string; plannedMinutes?: number; status?: string }[]): void {
+export function setFixedSessionMinutes(sessions: readonly { id?: string; templateId: string; scheduledDate: string; plannedMinutes?: number; status?: string }[]): void {
+  setAheadRows(sessions);
   fixedMinutes = new Map(sessions.filter((s) => s.plannedMinutes && s.status !== 'skipped').map((s) => [`${s.templateId}|${s.scheduledDate}`, s.plannedMinutes!]));
 }
 
@@ -375,12 +331,13 @@ function aroundRaces(template: SessionTemplate, date: string, program: Program |
 
 /** Reads the lengths of another plan than the stored one: a row that lost its fixed length has none there. */
 export function withFixedMinutesOf<T>(sessions: Parameters<typeof setFixedSessionMinutes>[0], fn: () => T): T {
-  const saved = fixedMinutes;
+  const [saved, savedRows] = [fixedMinutes, currentAheadRows()];
   setFixedSessionMinutes(sessions);
   try {
     return fn();
   } finally {
     fixedMinutes = saved;
+    setAheadRows(savedRows);
   }
 }
 
@@ -439,6 +396,25 @@ function withKindAmount(template: SessionTemplate, minutes: number, longest?: nu
   return amount ? scaledMinutes(minutes, amount, longest) : minutes;
 }
 
+// A day to come is read as on that day itself, with every training before it done.
+function onItsOwnDay(template: SessionTemplate, date: string, program: Program | null | undefined): number | undefined {
+  const { asOf, from } = recentMaxima;
+  if (!from || date <= asOf || !growsAhead(template)) return undefined;
+  // A race ahead stands in the plan as a race. A run on that day is one, and a proposal may have moved the race away.
+  const raceDates = new Set([...from.raceDates ?? []].filter((d) => d <= asOf));
+  const on = (t: SessionTemplate, day: string, logs: readonly RunLog[]) => withRecentMaxima({ ...recentSessionMaxima(logs, day, raceDates), today: asOf }, () => {
+    const outer = taperLengths;
+    taperLengths = undefined;
+    try {
+      return resolveEffectiveFullDuration(t, day, program);
+    } finally {
+      taperLengths = outer;
+    }
+  });
+  const key = [recentMaxima, program, durationAdjustments, learnedDurations, kindAmounts, startBuild, currentAmbition, returning, currentCalmStart(), currentRaceLadder(), currentRaceLeadIn(), currentSessionCap(), extraMinutes, currentPassedLengths()];
+  return lengthAhead(template, date, key, from.logs, asOf, on);
+}
+
 export function resolveEffectiveFullDuration(
   template: SessionTemplate,
   scheduledDate: string,
@@ -451,6 +427,8 @@ export function resolveEffectiveFullDuration(
   // A training behind you keeps the length it had, whatever the program became.
   const passed = fixed ? undefined : passedMinutes(template.id, scheduledDate);
   if (passed !== undefined) return passed;
+  const later = fixed ? undefined : onItsOwnDay(template, scheduledDate, program);
+  if (later !== undefined) return later;
   const target = progressionTarget(template, program, scheduledDate);
   let base = fixed ?? target?.minutes ?? fullDuration(template);
   // Only for a session that follows the build-up. The cap of 110% below still applies.
@@ -481,7 +459,7 @@ export function resolveEffectiveFullDuration(
   const startPlanned = !fixed && target ? plannedAfterStart(template, scheduledDate, program, limit) : undefined;
   const calmPlanned = !fixed && target ? calmLongRunAfter(template.id, scheduledDate, (m) => afterStartStep(m, limit)) : undefined;
   const planned = startPlanned !== undefined && calmPlanned !== undefined ? Math.min(startPlanned, calmPlanned) : startPlanned ?? calmPlanned;
-  const back = !fixed && target && template.id === LONG_RUN_ID ? raceReturnOn(scheduledDate, returning, recentMaxima.asOf) : undefined;
+  const back = !fixed && target && template.id === LONG_RUN_ID ? raceReturnOn(scheduledDate, returning, recentMaxima.today ?? recentMaxima.asOf) : undefined;
   if (!fixed && target && longest && inWindow) {
     // Never below the first step of the build, because one short session must not pull the whole plan down. After a
     // start never above the measure of the plan either, or an unlogged start jumps to that floor.

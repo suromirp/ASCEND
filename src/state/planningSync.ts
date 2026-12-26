@@ -45,6 +45,7 @@ import { replacedItemsOf } from '../engine/forge/session/leftOutReplaced';
 import { setLeftOutLegDays, setLeftOutPain, setLeftOutReplaced } from '../engine/forge/session/leftOutPain';
 import { leftOutMinutes } from '../engine/history/sessionMerge';
 import { keepPassed } from '../storage/planning/passedLengths';
+import { setAheadTemplates } from '../engine/planning/trainedAhead';
 import { setDurationAdjustments, setRaceReturns, setRecentSessionMaxima, recentSessionMaxima, setLearnedDurations, setFixedSessionMinutes, setExtraSessionMinutes, setAmbition, setKindAmounts, setStartBuild, resolveVariantDuration } from '../engine/planning/substitutions';
 import { durationScopeFor } from '../engine/history/durationScope';
 import { programAnchorDate } from '../engine/planning/programLayout';
@@ -123,6 +124,8 @@ export function setPlanningRegisters(program: Program | null, tpls: SessionTempl
   // Your own leg index: the planner never computes below 1 (engine/body/legIndexLearning.ts#legIndexSafeFactor).
   setLegFactor(legFactorsOf(loadedSettings).safe);
   setFixedSessionMinutes(planned);
+  // With these a run on a day to come counts every run before it as done.
+  setAheadTemplates(tpls);
   setLeftOutPain(injuries, todayISO());
   setAmbition(scope.ambition);
   setKindAmounts(scope.kindAmounts);
