@@ -16,7 +16,7 @@ Zo 1 november · Basis, week 1 van 4 · wennen
 minuten totaal
 5 × 1 min
 hard bergop
-Hard
+RPE 8-9
 op de heuvel
 [button: Opwarmen5×Uitlopen035 minZ1heel rustigZ2rustigZ4-5hardDe stappen] (aria: De stappen van deze training)
 Een lus begint bij je plaats. Die heb je nog niet gekozen.

@@ -23,14 +23,12 @@ export interface RouteLabel {
   at: RoutePoint;
   // The middle of that loop: the label stands on the far side of `at`, so it does not cover the loop.
   middle: RoutePoint;
-  // The loop itself, thinned: a label stands only while all of it is on the map.
-  points: readonly RoutePoint[];
 }
 
 const signed = (value: number, decimals: number) => `${value < 0 ? '\u2212' : '+'}${formatNumberNL(Math.abs(value), decimals)}`;
 
 /** Length and climb as `proposalFacts` shows them, so a label is the difference between two numbers on the screen. */
-export function routeFigures(p: Pick<RouteProposal, 'distanceM' | 'ascentM' | 'points' | 'targetAscentM'>): Pick<MapRoute, 'km' | 'ascentM'> {
+export function routeFigures(p: RouteProposal): Pick<MapRoute, 'km' | 'ascentM'> {
   const km = Math.round(p.distanceM / 100) / 10;
   if (!p.points.some((q) => q.ele !== undefined)) return { km };
   // "Vrijwel vlak" is not a number, so it counts as none.
@@ -83,7 +81,7 @@ export function routeLabels(routes: readonly MapRoute[], chosen: RouteStyle | un
   if (!mine || mine.points.length < 2) return [];
   return routes.filter((r) => r !== mine && r.points.length >= 2).slice(0, MAX_ALTERNATIVES).flatMap((r) => {
     const spot = farthestApart(r.points, mine.points);
-    return spot && spot.meters >= MIN_APART_M ? [{ style: r.style, lines: differenceLines(mine, r), at: spot.at, middle: middleOf(sample(r.points)), points: sample(r.points) }] : [];
+    return spot && spot.meters >= MIN_APART_M ? [{ style: r.style, lines: differenceLines(mine, r), at: spot.at, middle: middleOf(sample(r.points)) }] : [];
   });
 }
 
@@ -132,16 +130,3 @@ export function labelSpot({ at, middle, box, label, taken = [] }: { at: Spot; mi
   }
   return best.spot;
 }
-
-/** A label that only says the other loop is as long is left out rather than laid over a button of the map. */
-export const dropsLabel = (label: Pick<RouteLabel, 'lines'>, spot: Zone, taken: readonly Zone[]): boolean =>
-  label.lines.length === 1 && label.lines[0] === text.sameSize && taken.some((t) => spot.x < t.x + t.w && t.x < spot.x + spot.w && spot.y < t.y + t.h && t.y < spot.y + spot.h);
-
-/**
- * The room at the top of a map with controls, which no label enters.
- */
-export const CONTROLS_ROOM_PX = 56;
-
-/** A loop that runs off the map is not the loop you see beside yours, so a number on it would read as yours. */
-export const runsOffMap = (points: readonly (Spot | undefined)[], box: { w: number; h: number }): boolean =>
-  points.some((p) => !p || p.x < 0 || p.y < 0 || p.x > box.w || p.y > box.h);

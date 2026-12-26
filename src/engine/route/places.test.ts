@@ -262,12 +262,12 @@ describe('startChoices', () => {
   const top = place('top', 'Heuveltop', north(14));
   it('chips and the choice follow Startpunt van je lus', () => {
     const c = startChoices('exact', [home, top], { place: top });
-    expect(c.chips.map((x) => x.label)).toEqual(['Vanaf hier', 'Thuis', 'Heuveltop', 'Andere plek']);
+    expect(c.chips.map((x) => x.label)).toEqual(['Waar je nu bent', 'Thuis', 'Heuveltop', 'Andere plek']);
     expect(c.chosen.kind).toBe('home');
     expect(startChoices('here', [home], undefined).chosen.kind).toBe('here');
     expect(startChoices('approx', [home], undefined).chosen.kind).toBe('here');
   });
-  it('no places: Vanaf hier and Andere plek, with Thuis as setting too', () => {
+  it('no places: Waar je nu bent and Andere plek, with Thuis as setting too', () => {
     const c = startChoices('exact', [], undefined);
     expect(c.chips.map((x) => x.kind)).toEqual(['here', 'other']);
     expect(c.chosen.kind).toBe('here');
@@ -359,7 +359,7 @@ describe('startChoices with saved places (Andere plek)', () => {
   });
   it('a searched place is shown with its name on Andere plek', () => {
     const ch = startChoices('here', [home], undefined, 'other', 'Heuvelrug');
-    expect(ch.chips.map((x) => x.label)).toEqual(['Vanaf hier', 'Thuis', 'Heuvelrug']);
+    expect(ch.chips.map((x) => x.label)).toEqual(['Waar je nu bent', 'Thuis', 'Heuvelrug']);
     expect(ch.chosen.kind).toBe('other');
   });
 });

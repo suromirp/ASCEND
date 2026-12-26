@@ -1,4 +1,4 @@
-// The fixed start chips "Vanaf hier", "Thuis" (if any) and "Andere plek", always with the
+// The fixed start chips "Waar je nu bent", "Thuis" (if any) and "Andere plek", always with the
 // same name in the same place. No scrolling row, so nothing drops off. Made-up names.
 import { describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
@@ -10,7 +10,7 @@ vi.mock('../core/motion', () => ({ useMotionMode: () => 'full' }));
 
 const model = (over: Partial<RouteSearchModel>) => ({
   startChips: [
-    { kind: 'here', label: 'Vanaf hier' },
+    { kind: 'here', label: 'Waar je nu bent' },
     { kind: 'home', label: 'Thuis', placeId: 'place_home' },
     { kind: 'place', label: 'Natuurgebied Noord', placeId: 'p1' },
     { kind: 'other', label: 'Andere plek' },
@@ -25,11 +25,11 @@ const model = (over: Partial<RouteSearchModel>) => ({
 const buttons = (html: string) => html.match(/<button[^>]*>.*?<\/button>/g) ?? [];
 
 describe('StartChips', () => {
-  it('three fixed chips, no scroll row: Vanaf hier, Thuis and Andere plek; your places are not chips', () => {
+  it('three fixed chips, no scroll row: Waar je nu bent, Thuis and Andere plek; your places are not chips', () => {
     const html = renderToStaticMarkup(createElement(StartChips, { model: model({}) }));
     expect(buttons(html)).toHaveLength(3);
     expect(html).not.toContain('overflow-x-auto');
-    expect(buttons(html)[0]).toContain('>Vanaf hier<');
+    expect(buttons(html)[0]).toContain('>Waar je nu bent<');
     expect(buttons(html)[1]).toContain('>Thuis<');
     expect(buttons(html)[2]).toContain('Andere plek');
     expect(html).not.toContain('Natuurgebied Noord');
@@ -37,7 +37,7 @@ describe('StartChips', () => {
   it('a chosen saved place: Andere plek selected, with its name in the label; the chips keep their name', () => {
     const html = renderToStaticMarkup(createElement(StartChips, { model: model({ startChip: 'p1' }) }));
     expect(html).toMatch(/aria-pressed="true"[^>]*aria-label="Andere plek: Natuurgebied Noord"/);
-    expect(html).toMatch(/aria-pressed="false"[^>]*>Vanaf hier</);
+    expect(html).toMatch(/aria-pressed="false"[^>]*>Waar je nu bent</);
     expect(buttons(html)[1]).toContain('>Thuis<');
   });
   it('Andere plek has a small arrow: it opens a sheet', () => {
@@ -51,7 +51,7 @@ describe('StartChips', () => {
     expect(buttons(html)[1]).toMatch(/aria-pressed="true"[^>]*>Thuis</);
   });
   it('a searched place: Andere plek selected with its name; without Thuis no chip Thuis', () => {
-    const html = renderToStaticMarkup(createElement(StartChips, { model: model({ startChip: 'other', startChips: [{ kind: 'here', label: 'Vanaf hier' }, { kind: 'other', label: 'Heuvelrug' }] }) }));
+    const html = renderToStaticMarkup(createElement(StartChips, { model: model({ startChip: 'other', startChips: [{ kind: 'here', label: 'Waar je nu bent' }, { kind: 'other', label: 'Heuvelrug' }] }) }));
     expect(html).toMatch(/aria-pressed="true"[^>]*aria-label="Andere plek: Heuvelrug"/);
     expect(html).not.toContain('>Thuis<');
     expect(buttons(html)).toHaveLength(2);

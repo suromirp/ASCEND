@@ -2,7 +2,6 @@
 // GPX file. The panel calculates and plans nothing. The first time it asks whether ASCEND may
 // search, with what leaves the phone. The map appears with the loops, so it can fit them all.
 
-import { routeWayText } from '../../text/routeWay';
 import { PHOTO_SOURCES_LINE } from '../../integrations/aerialImagery';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SessionTemplate } from '../../models/training';
@@ -48,7 +47,7 @@ import { RouteAscentAsk, RouteLoopChoice, RouteMapMissing, RouteOutdoorPlus } fr
 
 // Out and back without repeats is the same road both ways, not a slope.
 const styleLine = (style: RouteStyle, target: Pick<RouteTarget, 'hillRepeats'>): string =>
-  style === 'adventure' ? routeWayText.panel.adventure : target.hillRepeats === false ? routeWayText.panel.sameWay : routeWayText.panel.sameHill;
+  style === 'adventure' ? 'Eén lus langs verschillende hellingen en paden.' : target.hillRepeats === false ? 'Dezelfde weg heen en terug.' : 'Dezelfde helling op en af.';
 
 // The main button for the chosen loop, with only the outcome of a tap below it. `climbMarked`:
 // the slope is highlighted on the map (no piece chosen in "Per stuk").
@@ -87,9 +86,9 @@ export function ChosenLoop({ style, proposal, date, target, sender, climbMarked 
       <div>
         {sender
           ? <PrimaryButton disabled={done === 'busy'} onClick={() => void send()}>{watchText.route.label}</PrimaryButton>
-          : <PrimaryButton disabled={done === 'busy'} onClick={() => void download()}>{routeWayText.panel.gpx}</PrimaryButton>}
+          : <PrimaryButton disabled={done === 'busy'} onClick={() => void download()}>GPX downloaden</PrimaryButton>}
       </div>
-      {sender && <div><TextButton tone="dim" disabled={done === 'busy'} onClick={() => void download()}>{routeWayText.panel.gpx}</TextButton></div>}
+      {sender && <div><TextButton tone="dim" disabled={done === 'busy'} onClick={() => void download()}>GPX downloaden</TextButton></div>}
       {/* Empty and without height before a tap; after it room for three lines. */}
       <p role="status" className={`${line ? 'min-h-[50px] ' : ''}text-xs leading-snug`} style={{ color: line?.warn ? 'var(--color-warning)' : 'var(--color-ink-dim)' }}>{line?.text ?? ''}</p>
       {info.map((note) => (
@@ -108,8 +107,8 @@ export function RouteFailure({ kind, onRetry, height, line, model }: { kind: 'of
     <div className="flex w-full flex-col items-start justify-center gap-1 rounded-xl border px-5" style={{ height: ROUTE_MAP_HEIGHT, ...(height ? { height } : {}), borderColor: 'var(--color-card-border)', background: 'var(--color-charcoal)' }}>
       <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{line || (kind === 'offline' ? OFFLINE_LINE : TIMEOUT_LINE)}</p>
       <div className="flex flex-wrap gap-x-5">
-        <TextButton tone="dim" onClick={onRetry}>{routeWayText.panel.retry}</TextButton>
-        {kind === 'timeout' && model && <TextButton tone="dim" onClick={() => setOpen(true)}>{routeWayText.panel.otherPlace}</TextButton>}
+        <TextButton tone="dim" onClick={onRetry}>Opnieuw zoeken</TextButton>
+        {kind === 'timeout' && model && <TextButton tone="dim" onClick={() => setOpen(true)}>Andere plek</TextButton>}
       </div>
       {open && model && (
         <NewPlaceSheet saved={model.savedStarts} chosen={model.startChip} onPickSaved={(c) => model.pickStart(c)} onPick={model.choosePlace} nearby={model.nearby} onClose={() => setOpen(false)} />
@@ -121,15 +120,14 @@ export function RouteFailure({ kind, onRetry, height, line, model }: { kind: 'of
 // Your position failed: the reason, "Opnieuw", and a map without loops where a tap sets the ring
 // and "Start hier" searches from there. The map centre is no start point. Never fall back to
 // "Thuis" silently. The map is still: a swipe scrolls the page.
-// `said`: the card above already says why and carries "Opnieuw".
-export function AskStart({ model, height, onFull, said = false }: { model: RouteSearchModel; height?: string; onFull?: () => void; said?: boolean }) {
+export function AskStart({ model, height, onFull }: { model: RouteSearchModel; height?: string; onFull?: () => void }) {
   if (!model.ask) return null;
   const line = <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{model.ask.line}</p>;
   // A plain text button in ink: this is the choice here, not the mint button below.
-  const again = <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} onClick={model.retryHere}>{routeWayText.panel.again}</TextButton>;
+  const again = <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} onClick={model.retryHere}>Opnieuw</TextButton>;
   const center = model.askCenter;
   if (!center) {
-    return said ? null : (
+    return (
       <div className="flex w-full flex-col items-start justify-center gap-1 rounded-xl border px-5" style={{ height: ROUTE_MAP_HEIGHT, ...(height ? { height } : {}), borderColor: 'var(--color-card-border)', background: 'var(--color-charcoal)' }}>
         {line}
         {again}
@@ -138,8 +136,8 @@ export function AskStart({ model, height, onFull, said = false }: { model: Route
   }
   return (
     <div className="flex flex-col gap-1">
-      {!said && line}
-      {!said && <div>{again}</div>}
+      {line}
+      <div>{again}</div>
       <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{center.line}</p>
       <RouteMap routes={NO_ROUTES} chosen={undefined} center={center.kind === 'overview' ? undefined : center.point} base={model.base} onChoose={ignoreChoice} onStart={model.startOnMap} onNoMap={model.markNoMap} photo={model.photo} onPhoto={model.setPhoto} me={model.mePoint} tapped={model.tapPoint} hasHome={model.hasHome} onMakeHome={model.makeHome} still {...(onFull ? { onBigger: onFull } : {})} {...(height ? { height } : {})} />
     </div>
@@ -214,7 +212,7 @@ function AscentMarginMark({ ascentM, kind, pairs }: { ascentM: number; kind: Lin
     <>
       {` ± ${margin.marginM} m`}
       {learning && (
-        <span className="ml-2 inline-flex items-center gap-[3px] align-middle" role="img" aria-label={routeWayText.panel.calibrated(margin.pairs, CALIBRATION_PAIRS)}>
+        <span className="ml-2 inline-flex items-center gap-[3px] align-middle" role="img" aria-label={`${margin.pairs} van ${CALIBRATION_PAIRS} lopen geijkt`}>
           {Array.from({ length: CALIBRATION_PAIRS }, (_, i) => (
             <span key={i} className="inline-block h-[8px] w-[8px] rounded-full border" style={{ borderColor: i < margin.pairs ? 'var(--color-ink)' : 'var(--color-control-border)', background: i < margin.pairs ? 'var(--color-ink)' : 'transparent' }} />
           ))}
@@ -229,15 +227,21 @@ export function RouteFirstQuestion({ model, onDecline }: { model: RouteSearchMod
   const dim = { color: 'var(--color-ink-dim)' };
   return (
     <div className="flex flex-col">
-      <p className="text-sm leading-snug" style={dim}>{model.trainingTarget.plannedWalk ? routeWayText.panel.firstWalk : routeWayText.panel.firstTraining}</p>
-      <TextButton onClick={() => void model.choose('here')}>{routeWayText.panel.here}</TextButton>
-      <p className="text-xs leading-snug" style={dim}>{routeWayText.panel.hereNote(PHOTO_SOURCES_LINE)}</p>
-      <TextButton tone="dim" onClick={() => void model.choose('exact')}>{routeWayText.panel.home}</TextButton>
-      <p className="text-xs leading-snug" style={dim}>{routeWayText.panel.homeNote}</p>
-      <TextButton tone="dim" onClick={() => void model.choose('approx')}>{routeWayText.panel.approx}</TextButton>
-      <p className="text-xs leading-snug" style={dim}>{routeWayText.panel.approxNote}</p>
+      <p className="text-sm leading-snug" style={dim}>Een lus zoeken voor deze {model.trainingTarget.plannedWalk ? 'wandeling' : 'training'}? Kies waar de lus begint. Er gaat geen naam of adres mee.</p>
+      <TextButton onClick={() => void model.choose('here')}>Waar je nu bent</TextButton>
+      <p className="text-xs leading-snug" style={dim}>
+        Bij elke zoektocht wordt je plek één keer gevraagd. Die gaat precies naar de routeplanner (BRouter, anders Valhalla van FOSSGIS); heuvels, paden, water en bos zoekt OpenStreetMap om je plek op ongeveer 100 m, en de hoogte van heuvels komt van Open-Meteo, om hetzelfde punt. De hoogte langs de lus komt uit hoogtetegels van Mapterhorn (een vak van ongeveer 3 km); in Nederland worden twee punten van de lus nagemeten bij PDOK. Na een loop met spoor haalt ASCEND ook de tegels van dat gebied, zonder je spoor. Je plek wordt niet als startpunt bewaard. De kaart haalt kaarttegels rond je plek op bij OpenFreeMap, anders bij OpenStreetMap. {PHOTO_SOURCES_LINE}
+      </p>
+      <TextButton tone="dim" onClick={() => void model.choose('exact')}>Thuis</TextButton>
+      <p className="text-xs leading-snug" style={dim}>
+        Een punt dat je bewaart, zoals je deur: tik het op de kaart en kies Bewaar als plek. Het gaat precies naar de routeplanner, naar OpenStreetMap en naar Open-Meteo, net als hierboven, en wordt op dit toestel bewaard; het gaat mee in je back-up. Tot er een Thuis is, begint de lus waar je nu bent.
+      </p>
+      <TextButton tone="dim" onClick={() => void model.choose('approx')}>Ongeveer</TextButton>
+      <p className="text-xs leading-snug" style={dim}>
+        Je plek, afgerond op ongeveer een kilometer, gaat naar de routeplanner, naar OpenStreetMap en naar Open-Meteo. De lus begint dan tot ongeveer 700 m van je deur.
+      </p>
       <div className="flex flex-wrap gap-x-5">
-        <TextButton tone="dim" onClick={onDecline}>{routeWayText.panel.notNow}</TextButton>
+        <TextButton tone="dim" onClick={onDecline}>Liever niet</TextButton>
       </div>
     </div>
   );
@@ -252,13 +256,13 @@ export function StartChips({ model }: { model: RouteSearchModel }) {
   const here = model.startChips.find((c) => c.kind === 'here');
   return (
     <div className="flex flex-col gap-1">
-      <Eyebrow tone="var(--color-ink-dim)">{routeWayText.panel.startAt}</Eyebrow>
-      <div role="group" aria-label={routeWayText.panel.startAt} className="flex min-w-0 flex-wrap gap-2">
-        {here && <span className="shrink-0 whitespace-nowrap"><Chip tone="quiet" selected={trio.hereChosen} onClick={() => model.pickStart(here)}>{routeWayText.panel.here}</Chip></span>}
-        {trio.home && <span className="shrink-0 whitespace-nowrap"><Chip tone="quiet" selected={trio.home.chosen} onClick={() => model.pickStart(trio.home!.chip)}>{routeWayText.panel.home}</Chip></span>}
+      <Eyebrow tone="var(--color-ink-dim)">Start bij</Eyebrow>
+      <div role="group" aria-label="Start bij" className="flex min-w-0 flex-wrap gap-2">
+        {here && <span className="shrink-0 whitespace-nowrap"><Chip tone="quiet" selected={trio.hereChosen} onClick={() => model.pickStart(here)}>Waar je nu bent</Chip></span>}
+        {trio.home && <span className="shrink-0 whitespace-nowrap"><Chip tone="quiet" selected={trio.home.chosen} onClick={() => model.pickStart(trio.home!.chip)}>Thuis</Chip></span>}
         <span className="shrink-0 whitespace-nowrap">
-          <Chip tone="quiet" selected={trio.other.chosen} label={trio.other.name ? routeWayText.panel.otherNamed(trio.other.name) : undefined} onClick={() => setOpen(true)}>
-            {routeWayText.panel.otherPlace}
+          <Chip tone="quiet" selected={trio.other.chosen} label={trio.other.name ? `Andere plek: ${trio.other.name}` : undefined} onClick={() => setOpen(true)}>
+            Andere plek
             {/* A small arrow: this chip opens a sheet. */}
             <span aria-hidden className="shrink-0"><Icon name="verder" size={14} /></span>
           </Chip>
@@ -296,7 +300,7 @@ export interface RouteAdviceUi {
   onAnother: () => void;
 }
 
-export function RoutePanelView({ model, date, onDecline, startAbove = false, advice, reasonAbove = false }: { model: RouteSearchModel; date: string; onDecline: () => void; startAbove?: boolean; advice?: RouteAdviceUi; reasonAbove?: boolean }) {
+export function RoutePanelView({ model, date, onDecline, startAbove = false, advice }: { model: RouteSearchModel; date: string; onDecline: () => void; startAbove?: boolean; advice?: RouteAdviceUi }) {
   const motion = useMotionMode();
   const dim = { color: 'var(--color-ink-dim)' };
   const { stage, lat, lon, target, plans, order, okStyles, picked, pickedOutcome, sender, noMap } = model;
@@ -315,7 +319,7 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false, adv
   if (stage === 'reading') return <p role="status" className="min-h-[20px] text-sm" style={dim} />;
   if (stage === 'first-question') return <RouteFirstQuestion model={model} onDecline={onDecline} />;
 
-  const retry = <TextButton tone="dim" onClick={model.retry}>{routeWayText.panel.retry}</TextButton>;
+  const retry = <TextButton tone="dim" onClick={model.retry}>Opnieuw zoeken</TextButton>;
   // Advice first: this sheet's parts without the rows that sit in "Anders kiezen".
   const parts = advice && stage === 'plans' && plans
     ? routeSheetParts(stage, { anyOk: okStyles.length > 0, anyFailed: order.some((s) => !plans[s].ok), mapMissing: !!model.mapRetry, ascent: !!model.ascent, adviceFirst: true })
@@ -339,7 +343,7 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false, adv
       case 'searching':
         return <RouteSearching key={`${p}-${model.searchKey}`} steps={model.steps} current={model.currentStep} limitLine={model.limitLine} limitMs={model.limitMs} />;
       case 'ask':
-        return <AskStart key={p} model={model} said={reasonAbove} onFull={() => setBigger(true)} />;
+        return <AskStart key={p} model={model} onFull={() => setBigger(true)} />;
       case 'failure':
         return <RouteFailure key={p} kind={stage === 'offline' ? 'offline' : 'timeout'} onRetry={model.retry} line={model.failLine} model={model} />;
       case 'map':
@@ -381,9 +385,9 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false, adv
         return (
           <div key={p}>
             <p className="text-xs leading-snug" style={dim}>
-              {routeWayText.panel.osm(model.sources.join(routeWayText.panel.and), !!model.heightFromTiles)}
+              Kaartgegevens van OpenStreetMap{model.sources.length > 0 ? `. Route van ${model.sources.join(' en ')}.` : '.'}{model.heightFromTiles ? ' Hoogte van Mapterhorn.' : ''} Kijk zelf of een pad begaanbaar is.
             </p>
-            <a href={OSM_COPYRIGHT} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center text-xs underline underline-offset-2" style={dim}>{routeWayText.panel.licence}</a>
+            <a href={OSM_COPYRIGHT} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center text-xs underline underline-offset-2" style={dim}>Licentie van OpenStreetMap</a>
             {model.heightFromTiles && (
               <a href={MAPTERHORN_ATTRIBUTION} target="_blank" rel="noopener noreferrer" className="ml-4 inline-flex min-h-[44px] items-center text-xs underline underline-offset-2" style={dim}>© Mapterhorn</a>
             )}
@@ -397,7 +401,7 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false, adv
       {/* Where the loop starts shows in every state, also while searching, on failure and without
           a map: the chips, and the line only on a fallback or deviation. */}
       {!startAbove && (!advice || stage === 'ask') && <StartChips model={model} />}
-      <p className="text-sm leading-snug" style={dim}>{model.trainingTarget.plannedWalk ? walkPlanText(model.trainingTarget) : routeWayText.briefing.training(targetText(model.trainingTarget))}{model.startLine ? ` ${model.startLine}` : ''}</p>
+      <p className="text-sm leading-snug" style={dim}>{model.trainingTarget.plannedWalk ? walkPlanText(model.trainingTarget) : `Je training: ${targetText(model.trainingTarget)}.`}{model.startLine ? ` ${model.startLine}` : ''}</p>
       {parts.map(part)}
       {/* The large map sits outside the parts, so a new search does not close it. */}
       {(bigger || model.other.choosing) && <RouteMapFull model={model} piece={piecePoints} onClose={() => { setBigger(false); model.other.cancelVia(); }} />}

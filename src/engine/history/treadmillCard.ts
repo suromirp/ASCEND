@@ -5,7 +5,6 @@
 import type { PlanStep, WorkoutPlan } from '../forge/session/workoutPlan';
 import { formatClock } from '../forge/session/workoutPlan';
 import { INTENSITY } from '../../data/workoutStructure';
-import { indoorText, indoorWord } from '../../text/indoor';
 
 export interface TreadmillCard {
   title: string;
@@ -17,26 +16,23 @@ export interface TreadmillCard {
 
 // The incline of the hard and the easy step per way with a treadmill. The flat treadmill has none.
 const INCLINE: Record<string, { work?: string; easy?: string } | undefined> = {
-  incline_treadmill_intervals: { work: indoorText.belt.percent(4, 5), easy: indoorText.belt.percent(0, 1) },
+  incline_treadmill_intervals: { work: '4 tot 5%', easy: '0 tot 1%' },
   run_treadmill: {},
 };
 
 const EASY_PACE: Partial<Record<PlanStep['kind'], string>> = {
-  warmup: indoorText.belt.easyTalk,
-  cooldown: indoorText.belt.easyTalk,
-  recover: indoorText.belt.recover,
+  warmup: 'rustig, hele zinnen',
+  cooldown: 'rustig, hele zinnen',
+  recover: 'wandelen of heel rustig joggen',
 };
 
 function stepLine(step: PlanStep, incline: { work?: string; easy?: string }, indent: string): string {
   const work = step.kind === 'work' || step.intensity >= 4;
   const level = INTENSITY[step.intensity];
   const slope = work ? incline.work : incline.easy;
-  // In ordinary words, how it feels: a scale number means little on a treadmill.
-  const plain = `${indoorWord(level.label).toLowerCase()}, ${indoorWord(level.feel)}`;
-  const pace = work ? plain : EASY_PACE[step.kind] ?? plain;
-  const words = indoorText.belt;
-  const name = step.kind === 'recover' ? words.rest : step.kind === 'work' ? words.hard : step.kind === 'warmup' ? words.warmup : step.kind === 'cooldown' ? words.cooldown : indoorWord(step.label);
-  const parts = [name, formatClock(step.seconds), ...(slope ? [words.slope(slope)] : []), words.pace(pace)];
+  const pace = work ? `${level.label.toLowerCase()}, ${level.rpe}` : EASY_PACE[step.kind] ?? `${level.label.toLowerCase()}, ${level.rpe}`;
+  const name = step.kind === 'recover' ? 'Rust' : step.kind === 'work' ? 'Hard' : step.kind === 'warmup' ? 'Warming-up' : step.kind === 'cooldown' ? 'Uitlopen' : step.label;
+  const parts = [name, formatClock(step.seconds), ...(slope ? [`helling ${slope}`] : []), `tempo ${pace}`];
   return `${indent}${parts.join(' · ')}`;
 }
 
@@ -51,8 +47,8 @@ export function treadmillCard(plan: WorkoutPlan | undefined, placeKey: string | 
   const lines = plan.items.flatMap((it) =>
     'step' in it
       ? [stepLine(it.step, incline, '')]
-      : [indoorText.belt.repeat(it.repeat), ...it.steps.map((s) => stepLine(s, incline, '   '))],
+      : [`Herhaal ${it.repeat}×`, ...it.steps.map((s) => stepLine(s, incline, '   '))],
   );
-  const title = indoorText.belt.title(indoorWord(name));
+  const title = `${name}, op de loopband`;
   return { title, lines, text: [title, ...lines].join('\n') };
 }

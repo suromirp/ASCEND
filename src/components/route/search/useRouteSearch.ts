@@ -3,7 +3,6 @@
 // leaves the phone, not even a location request. Only "Maak dit Thuis" and "Bewaar als plek" save
 // a place. It plans nothing. `walk` searches for a self planned walk instead of a training.
 
-import { routeWayText } from '../../../text/routeWay';
 import { isFlatWay } from '../../../data/modalities';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { RoutePoint, RouteStyle, RouteTarget } from '../../../models/route';
@@ -16,7 +15,7 @@ import type { LoopPriority } from '../../../engine/route/planner/planInput';
 import { driveLimitMinutes, loopChoiceRows, outdoorPlus, ascentLengthFor, resolveAscentLean, resolveDriveLimit, resolveLoopPriority } from '../../../engine/route/routeClimbPlan';
 import { routeSheetParts, routeSheetStage, searchFailLine } from '../../../engine/route/routeSheet';
 import { spotsPageFor } from '../../../engine/route/trainingSpots';
-import { findOtherLoop, grantRouteConsent, hasRouteConsent, PROPOSAL_LIMIT_MS, type RouteSearch } from '../../../storage/route/routeProposal';
+import { findOtherLoop, findRoutes, grantRouteConsent, hasRouteConsent, PROPOSAL_LIMIT_MS, type RouteSearch, type RouteSearchStep } from '../../../storage/route/routeProposal';
 import { askMapCenter, locateAnswerCounts, locateNow, maySearch, planStart, startView, resolveRouteStart, roundHere, type RouteStartMode, type StartPick } from '../../../engine/route/routeStart';
 import { getRouteStartPoint, locateStartHere, START_LOCATE_LIMIT_MS, type StartLocation } from '../../../storage/route/routeStart';
 import { homeFromStartPoint, placeNeed, placeReachKm, savedStartChips, startChoices } from '../../../engine/route/places';
@@ -32,6 +31,7 @@ import type { Place } from '../../../models/place';
 import { makeId } from '../../../utils/id';
 import { todayISO } from '../../../utils/dates';
 import { searchLimitLine, searchSteps } from '../../../engine/route/routeSearchSteps';
+import { loadMapLibre } from '../../../integrations/mapLibre';
 import { isOffline } from '../../../integrations/routing';
 import { routeSender } from '../../../storage/route/routeSend';
 import { withTimeout } from '../../../utils/withTimeout';
@@ -48,7 +48,6 @@ import { startActions, type RememberedStart, type StartPlace } from './startActi
 import { useShownPlans, type ShownVariant } from './useShownPlans';
 import { useGuideSpots } from '../useGuideSpots';
 import { useMapRetry } from './useMapRetry';
-import { useSearchRun } from './useSearchRun';
 
 const CONSENT_LIMIT_MS = 3000;
 
@@ -85,6 +84,8 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const [stepped, setStepped] = useState<string | undefined>();
   // "Waar je nu bent": the position of this attempt (one request per search), or why it failed.
   const [here, setHere] = useState<{ attempt: number; found: StartLocation } | undefined>();
+  // The running step for RouteSearching; belongs to one search (the key).
+  const [step, setStep] = useState<{ key: string; step: RouteSearchStep } | undefined>();
   // The map could not draw this search, so rows do not name the colours of the lines.
   const [noMapKey, setNoMapKey] = useState<string | undefined>();
   // "Andere lus": the chosen variant (one search key), whether it is searching and the failure
@@ -221,7 +222,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const ready = start.ready;
   // A chosen other place shows its name in the fixed line under the chips, not in a line that
   // would jump.
-  const startLine = plan?.kind === 'place' && startPlace ? routeWayText.start.at(startPlace.name) : start.line;
+  const startLine = plan?.kind === 'place' && startPlace ? `Bij ${startPlace.name}.` : start.line;
   // The length of a run on time to 100 m, so a search is not repeated for a second per kilometre.
   const timeKey = trainingTarget.run?.flatKm?.toFixed(1) ?? '';
   // Adjustment belongs to this start point and training.
@@ -278,7 +279,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const priority = priorityPick ?? advisedPriority;
   const keyBase = `${attempt}|${lat}|${lon}|${exactLat}|${exactLon}|${terrainLat}|${terrainLon}|${trainingTarget.distanceKm}|${ascentM}|${timeKey}|${advisedPriority}|${driveLimit ?? 'free'}|${lengthFactor}|${ascentLean}`;
   const key = searchKey(keyBase, adjust);
-  const answer: RouteSearch | 'busy' = answerFor(searchState, key);
+  const search: RouteSearch | 'busy' = answerFor(searchState, key);
   const searchNeeded = needsSearch(searchState, key);
   // The current key, so a late answer does not count.
   const keyNow = useRef(key);
@@ -286,17 +287,27 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     keyNow.current = key;
   });
 
-  const running = useSearchRun({
-    may: maySearch({ closing, enabled, asked, ready, searchNeeded, hasPlace: lat !== undefined && lon !== undefined }),
-    key, keyNow, dispatch, attempt, choice: `${startPicked}|${startPlace?.key}|${mapStart?.lat}|${mapStart?.lon}`, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target, named: tap?.style ?? first,
-    question: JSON.stringify([target, advisedPriority, driveLimit ?? 'free', lengthFactor, ascentLean, avoidBigRoads, adjusted]),
-    options: { loop: { priority: advisedPriority, maxLengthFactor: lengthFactor, ascentLean, ...(driveLimit !== undefined ? { driveLimitMin: driveLimit } : {}) }, avoidBigRoads, ...(avoid.length > 0 ? { avoid } : {}) },
-  });
-  // The first loop stands in for the answer until the search is done.
-  const search: RouteSearch | 'busy' = answer === 'busy' && running.plans ? { kind: 'plans', plans: running.plans } : answer;
-  const more = answer === 'busy' && !!running.plans;
+  useEffect(() => {
+    if (!maySearch({ closing, enabled, asked, ready, searchNeeded, hasPlace: lat !== undefined && lon !== undefined }) || lat === undefined || lon === undefined) return;
+    const stop = new AbortController();
+    // Preload the map code so the map is there with the loops. The map reports errors itself.
+    void loadMapLibre().catch(() => undefined);
+    const onStep = (s: RouteSearchStep) => {
+      if (!stop.signal.aborted) setStep({ key, step: s });
+    };
+    const terrainPoint = terrainLat !== undefined && terrainLon !== undefined ? { lat: terrainLat, lon: terrainLon } : undefined;
+    // findRoutes has its own time limit and never throws, so the searching state cannot get
+    // stuck.
+    void findRoutes({ lat, lon }, target, { signal: stop.signal, onStep, terrainAt: terrainPoint, loop: { priority: advisedPriority, maxLengthFactor: lengthFactor, ascentLean, ...(driveLimit !== undefined ? { driveLimitMin: driveLimit } : {}) }, avoidBigRoads, ...(avoid.length > 0 ? { avoid } : {}) }, exactLat !== undefined && exactLon !== undefined ? { lat: exactLat, lon: exactLon } : undefined).then((result) => {
+      if (!stop.signal.aborted) dispatch({ type: 'answer', key, answer: result, currentKey: keyNow.current });
+    });
+    // Closing the panel or starting a new search sends no more calls for this one.
+    return () => stop.abort();
+    // The key contains the point; the dependencies are the same numbers.
+  }, [closing, enabled, asked, ready, searchNeeded, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target, avoid, avoidBigRoads, key, advisedPriority, driveLimit, lengthFactor, ascentLean]);
 
-  const { startOnMap, pickStart, choosePlace, keepPlace, keepPoint, makeHome } = startActions({ locateStop, mounted, setStartPlace, setMapStart, setStartPicked, setAttempt, setPlaces, setSaved, remember, places, allPlaces, startPlace, hereFound, mode });
+
+  const { startOnMap, pickStart, choosePlace, keepPlace, makeHome } = startActions({ locateStop, mounted, setStartPlace, setMapStart, setStartPicked, setAttempt, setPlaces, setSaved, remember, places, allPlaces, startPlace, hereFound, mode });
 
 
   async function choose(next: RouteStartMode) {
@@ -377,7 +388,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
 
   // "Andersom" costs no calls; every other choice is one search with the same sources and time
   // limit.
-  const otherStyle: RouteStyle | undefined = !more && picked === 'adventure' && pickedOutcome?.ok ? picked : undefined;
+  const otherStyle: RouteStyle | undefined = picked === 'adventure' && pickedOutcome?.ok ? picked : undefined;
   function pickOther(choice: OtherLoopChoice, via?: RoutePoint) {
     if (!otherStyle || !pickedOutcome?.ok || lat === undefined || lon === undefined) return;
     const previous = pickedOutcome.proposal;
@@ -408,14 +419,14 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   // foot of the hill.
   const yourPlace = exactPoint ?? (lat !== undefined && lon !== undefined ? roundStart({ lat, lon }) : undefined);
   const okProposals = plans ? okStyles.flatMap((s) => { const o = plans[s]; return o.ok ? [o.proposal] : []; }) : [];
-  const plusRow = plans && !more && yourPlace && guide.status !== 'loading'
+  const plusRow = plans && yourPlace && guide.status !== 'loading'
     ? outdoorPlus({ outdoor: [...okProposals].sort((x, y) => y.ascentM - x.ascentM)[0], target: trainingTarget, from: yourPlace, spots: guide.spots, spotsIncomplete: guide.status === 'failed', driveLimitMin: driveLimit })
     : undefined;
   const plus = plusRow ? { ...plusRow, href: template ? spotsPageFor(template.id) : '/plekken' } : undefined;
   // A proposal for less climb when the loops do not meet the demand.
-  const bestAscentM = !more && okProposals.length > 0 ? Math.max(...okProposals.map((p) => p.ascentM)) : undefined;
+  const bestAscentM = okProposals.length > 0 ? Math.max(...okProposals.map((p) => p.ascentM)) : undefined;
   // The flat version asks no climb, so there is nothing to lower.
-  const ascentView = plans && !more && sessionId && !isFlatWay(modalityKey)
+  const ascentView = plans && sessionId && !isFlatWay(modalityKey)
     ? ascentAsk({ target: trainingTarget, bestAscentM, found: rawPlans?.found, plus: plusRow, ask: ascentChoice, enabled: askOn })
     : undefined;
   const ascent = ascentView && sessionId
@@ -433,20 +444,8 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     ? { lat, lon, radiusKm: placeReachKm(need), needsClimb: need.kind === 'ascent', relief: settings.adventureRelief !== false, exclude: [...(guide.own ?? []).map((x) => x.name), ...allPlaces.map((x) => x.name)] }
     : undefined;
 
-  // A loop that fits better than the one you see is only offered, never put there.
-  const better = !more && search !== 'busy' && search.kind === 'plans' ? search.plans.better : undefined;
-  const takeIt = better && (better.proposal ?? picked !== better.style) ? () => {
-    setTap(better.proposal ? undefined : { base: tapBase, adjusted, style: better.style });
-    if (variant?.style === better.style) setVariant(undefined);
-    dispatch({ type: 'take', key });
-  } : undefined;
-
   return {
     stage,
-    more,
-    ...(takeIt ? { takeBetter: takeIt } : {}),
-    ...((stage === 'searching' || more) && running.sketch ? { sketch: running.sketch } : {}),
-    locating: locatingHere,
     lat,
     lon,
     target,
@@ -465,11 +464,9 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     hasHome: !!saved,
     // "Thuis" not read: no "Bewaar als plek", or "Maak dit Thuis" could move an existing one.
     makeHome: homeUnread ? undefined : makeHome,
-    // With "Thuis" unread a new place could double it.
-    keepPoint: homeUnread ? undefined : keepPoint,
     tapPoint: mapStart,
     choose,
-    order: more ? okStyles : order,
+    order,
     plans,
     okStyles,
     picked,
@@ -483,7 +480,6 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     },
     mapRoutes,
     mapStartPoint,
-    searchAt: yourPlace,
     base: resolveMapBase(settings.routeMapBase),
     photo: resolveMapPhoto(settings.routeMapPhoto),
     setPhoto: (v) => void updateSettings({ routeMapPhoto: v }).catch(() => undefined),
@@ -492,20 +488,20 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     markNoMap: () => setNoMapKey(key),
     startOnMap,
     steps: searchSteps(hereMode),
-    currentStep: locatingHere ? 'locate' : running.step ?? 'terrain',
+    currentStep: locatingHere ? 'locate' : step?.key === key ? step.step : 'terrain',
     limitLine: searchLimitLine(hereMode ? START_LOCATE_LIMIT_MS : undefined, PROPOSAL_LIMIT_MS),
     limitMs: (hereMode && hereFound === undefined ? START_LOCATE_LIMIT_MS : 0) + PROPOSAL_LIMIT_MS,
     // Per search of yours (attempt, chip, tapped point), not per step or fallback, so finding
     // your position does not restart the bar.
     searchKey: `${attempt}|${startPicked}|${startPlace?.key}|${startPlace?.point.lat}|${startPlace?.point.lon}|${mapStart?.lat}|${mapStart?.lon}|${adjustKey(adjust)}`,
-    foundLines: plans && !more ? searchLines(plans, target) : [],
+    foundLines: plans ? searchLines(plans, target) : [],
     // With a missing map the line on top already says so; only an old map is mentioned here.
-    mapLine: plans && !more && !showMapRetry ? mapAgeLine(plans) : '',
+    mapLine: plans && !showMapRetry ? mapAgeLine(plans) : '',
     sources,
     heightFromTiles,
     heightPairs,
     nearby,
-    parts: routeSheetParts(stage, plans ? { anyOk: okStyles.length > 0, anyFailed: !more && order.some((s) => !plans[s].ok), mapMissing: showMapRetry, priority: choiceRows.length > 0, ascent: !!ascent, plus: !!plus } : undefined),
+    parts: routeSheetParts(stage, plans ? { anyOk: okStyles.length > 0, anyFailed: order.some((s) => !plans[s].ok), mapMissing: showMapRetry, priority: choiceRows.length > 0, ascent: !!ascent, plus: !!plus } : undefined),
     retry: () => setAttempt((n) => n + 1),
     ask: start.ask,
     askCenter: start.ask ? askMapCenter({ rough: hereFound && !hereFound.ok ? hereFound.rough : undefined, home: saved, town: lat !== undefined && lon !== undefined ? { lat, lon } : undefined }) : undefined,
@@ -516,7 +512,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
       setStartPicked('here');
       setAttempt((n) => n + 1);
     },
-    failLine: search !== 'busy' && search.kind !== 'plans' ? searchFailLine(search.kind, running.step, !isOffline()) : '',
+    failLine: search !== 'busy' && search.kind !== 'plans' ? searchFailLine(search.kind, step?.key === key ? step.step : undefined, !isOffline()) : '',
     sender,
     trainingTarget,
     adjust,
@@ -552,6 +548,6 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     ...(ascent ? { ascent } : {}),
     ...(bestAscentM !== undefined ? { bestAscentM } : {}),
     ...(ascentChoice ? { ascentChoice } : {}),
-    mapRetry: more ? undefined : mapRetry,
+    mapRetry,
   };
 }

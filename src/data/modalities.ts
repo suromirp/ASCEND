@@ -43,8 +43,6 @@ export interface ModalityDefinition {
   environment: 'outdoor' | 'treadmill' | 'indoor' | 'rest';
   garminProfile?: string;
   how: string;
-  // The minutes of the example in `how`, for a way that alternates.
-  rhythm?: { runMin: number; walkMin: number };
   why: string;
   whenNotIdeal?: string[];
   garminNote?: string;
@@ -129,7 +127,6 @@ const TUESDAY_MODALITIES: ModalityDefinition[] = [
     environment: 'outdoor',
     garminProfile: 'Run',
     how: 'Bijvoorbeeld: 4 min rustig lopen, 1 min wandelen, herhalen tot de geplande duur, de exacte verhouding mag variëren.',
-    rhythm: { runMin: 4, walkMin: 1 },
     why: 'Behoudt een hardloop-specifieke prikkel maar verlaagt de continue impact en vermoeidheid.',
     whenNotIdeal: ['geen, dit is zelf al de lichtere optie'],
     fields: { distance: true },

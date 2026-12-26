@@ -27,7 +27,7 @@ const s = loop({ style: 'simple', distanceM: 7_000, ascentM: 0, hills: 0 });
 function model(over: Partial<RouteSearchModel> = {}): RouteSearchModel {
   return {
     stage: 'plans', lat: 52, lon: 5, target, startLine: '', choose: async () => undefined,
-    startChips: [{ kind: 'here', label: 'Vanaf hier' }, { kind: 'home', label: 'Thuis', placeId: 'h' }, { kind: 'other', label: 'Andere plek' }], startChip: 'here', savedStarts: [], pickStart: () => undefined,
+    startChips: [{ kind: 'here', label: 'Waar je nu bent' }, { kind: 'home', label: 'Thuis', placeId: 'h' }, { kind: 'other', label: 'Andere plek' }], startChip: 'here', savedStarts: [], pickStart: () => undefined,
     mePoint: { lat: 0.002, lon: 0.001 }, hasHome: true, makeHome: async () => false, tapPoint: undefined,
     order: ['adventure', 'simple'], plans: { adventure: { ok: true, proposal: a }, simple: { ok: true, proposal: s } }, okStyles: ['adventure', 'simple'], picked: 'adventure', pickedOutcome: { ok: true, proposal: a },
     setChosen: () => undefined, mapRoutes: [{ style: 'adventure', points: a.points }, { style: 'simple', points: s.points }], mapStartPoint: { lat: 0, lon: 0 }, base: 'dark', photo: 'map', setPhoto: () => undefined, hereMode: false, noMap: false, markNoMap: () => undefined,
@@ -55,23 +55,20 @@ describe('the block with the route in the Briefing', () => {
     // No "Groter" button: the map itself opens the sheet.
     expect(html).not.toContain('>Groter<');
   });
-  it('fixed chips at Start bij: Vanaf hier, Thuis (if it is there) and Andere plek, with fixed names', () => {
+  it('fixed chips at Start bij: Waar je nu bent, Thuis (if it is there) and Andere plek, with fixed names', () => {
     const chipsIn = (html: string) => {
       const group = html.slice(html.indexOf('aria-label="Start bij"'));
       return group.slice(0, group.indexOf('</div>'));
     };
-    // With a loop on the screen the start is chosen behind the map; the chips are only there as the question.
-    expect(render(model())).not.toContain('Start bij');
-    const asking = { stage: 'ask' as const, ask: { line: 'Je plek lukte niet.', homeOffered: true }, plans: undefined, okStyles: [], picked: undefined, pickedOutcome: undefined, mapRoutes: [] };
-    const withHome = chipsIn(render(model(asking)));
+    const withHome = chipsIn(render(model()));
     expect((withHome.match(/<button/g) ?? []).length).toBe(3);
-    expect(withHome.indexOf('Vanaf hier')).toBeLessThan(withHome.indexOf('>Thuis<'));
+    expect(withHome.indexOf('Waar je nu bent')).toBeLessThan(withHome.indexOf('>Thuis<'));
     expect(withHome.indexOf('>Thuis<')).toBeLessThan(withHome.indexOf('Andere plek'));
     // With "Thuis" chosen the names stay, only the choice moves.
-    const homeChosen = chipsIn(render(model({ ...asking, startChip: 'home' })));
+    const homeChosen = chipsIn(render(model({ startChip: 'home' })));
     expect(homeChosen.replace(/aria-pressed="[a-z]+"/g, '')).toBe(withHome.replace(/aria-pressed="[a-z]+"/g, ''));
     // Without "Thuis": two chips, "Andere plek" still last.
-    const noHome = chipsIn(render(model({ ...asking, startChips: [{ kind: 'here', label: 'Vanaf hier' }, { kind: 'other', label: 'Andere plek' }] })));
+    const noHome = chipsIn(render(model({ startChips: [{ kind: 'here', label: 'Waar je nu bent' }, { kind: 'other', label: 'Andere plek' }] })));
     expect((noHome.match(/<button/g) ?? []).length).toBe(2);
   });
   it('the other loop is no longer on the main page (it is in Anders kiezen)', () => {
@@ -107,7 +104,7 @@ describe('the block with the route in the Briefing', () => {
     expect(html).not.toContain(START_LINE_EXACT);
     expect(html).not.toContain('Groter: de kaart met je lus');
     // Without "Thuis": no "Thuis" button.
-    expect(render(model({ stage: 'ask', startChips: [{ kind: 'here', label: 'Vanaf hier' }, { kind: 'other', label: 'Andere plek' }], ask: { line: askStartLine('timeout', false), homeOffered: false }, plans: undefined, okStyles: [], picked: undefined, pickedOutcome: undefined, mapRoutes: [] }))).not.toContain('>Thuis<');
+    expect(render(model({ stage: 'ask', startChips: [{ kind: 'here', label: 'Waar je nu bent' }, { kind: 'other', label: 'Andere plek' }], ask: { line: askStartLine('timeout', false), homeOffered: false }, plans: undefined, okStyles: [], picked: undefined, pickedOutcome: undefined, mapRoutes: [] }))).not.toContain('>Thuis<');
     expect(START_LOCATE_LIMIT_MS).toBeLessThanOrEqual(15_000);
   });
   it('your place failed: still the map, without loop and without Groter; the line says that you can tap', () => {
@@ -148,13 +145,15 @@ describe('the block with the route in the Briefing', () => {
     expect(full).not.toMatch(/animation:|animate-/);
   });
   it('Groter is a sheet through useSheetClose with the grip: the back button closes only that sheet', async () => {
-    const big = (await import('../today/briefing/BigRouteSheet.tsx?raw')).default as string;
+    const src = (await import('../today/briefing/TrainingBriefing.tsx?raw')).default as string;
+    const big = src.slice(src.indexOf('function BigRouteSheet'), src.indexOf('function FuelDetail'));
     expect(big).toContain('useSheetClose(');
     expect(big).toContain('ref={sheetRef}');
     expect(big).toContain('<SheetGrip />');
   });
   it('Groter in the Briefing turns off choosing a via point on closing', async () => {
-    const big = (await import('../today/briefing/BigRouteSheet.tsx?raw')).default as string;
+    const src = (await import('../today/briefing/TrainingBriefing.tsx?raw')).default as string;
+    const big = src.slice(src.indexOf('function BigRouteSheet'), src.indexOf('function FuelDetail'));
     expect(big).toContain('model.other.cancelVia()');
   });
   it('choosing a via point belongs to one search key: a new search clears it', async () => {

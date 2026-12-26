@@ -17,7 +17,7 @@ const TODAY = todayISO();
 const session: PlannedSession = { id: 'p1', templateId: template.id, scheduledDate: TODAY, weekStartDate: TODAY, status: 'planned', order: 0 };
 const target = { distanceKm: 7, ascentM: 200 };
 const loop = (over: Partial<RouteProposal>): RouteProposal => ({ style: 'adventure', source: 'brouter', points: [{ lat: 0, lon: 0 }, { lat: 0.01, lon: 0 }], distanceM: 7_200, ascentM: 210, repeatedShare: 0, hills: 2, ...over });
-const fake = vi.hoisted(() => ({ tapped: undefined as string | undefined, away: false }));
+const fake = vi.hoisted(() => ({ tapped: undefined as string | undefined }));
 
 vi.mock('../../../state/AppDataContext', () => ({
   useAppData: () => ({ settings: {}, sessionLogs: [], plannedSessions: [session], templates, program, weather: {}, leavePeriods: [], injuryNotes: [], updateSettings: async () => undefined, goals: [], trainingGoals: [], goalMilestones: [], strengthExternal: [] }),
@@ -35,8 +35,7 @@ vi.mock('../../route/search/useRouteSearch', () => ({
       stage: 'plans', lat: 0, lon: 0, target, trainingTarget: target, startLine: '', startChips: [{ kind: 'here', label: 'Waar je nu bent' }], startChip: 'here', savedStarts: [], hasHome: true,
       order: ['adventure', 'simple'], plans, okStyles: ['adventure', 'simple'], picked, pickedOutcome: plans[picked as 'simple'], ...(fake.tapped ? { chosenByYou: picked } : {}),
       mapRoutes: [], mapStartPoint: { lat: 0, lon: 0 }, base: 'dark', photo: 'map', steps: ['terrain'], currentStep: 'terrain', limitLine: '', limitMs: 1, searchKey: 'k', foundLines: [], mapLine: '', sources: [], parts: [], sender: null,
-      adjust: { deltaKm: 0, avoid: [], reversed: [] }, adjustLine: '',
-      ...(fake.away ? { startChip: 'p1', placeStart: { name: 'Hut', point: { lat: 0.3, lon: 0.3 } }, savedPlaces: [{ id: 'p1', name: 'Hut', lat: 0.3, lon: 0.3 }], mePoint: { lat: 0, lon: 0 } } : {}), adjustFail: '', other: { available: false, windLine: '', busy: false, failLine: '', note: '' }, pieces: [], failLine: '',
+      adjust: { deltaKm: 0, avoid: [], reversed: [] }, adjustLine: '', adjustFail: '', other: { available: false, windLine: '', busy: false, failLine: '', note: '' }, pieces: [], failLine: '',
     };
   },
 }));
@@ -60,17 +59,5 @@ describe('the Briefing with advice for home', () => {
   });
   it('back to the advice forgets the tap as well', () => {
     expect(briefingSource).toContain('onBack={() => { model.setChosen(undefined); backToAdvice(); }}');
-  });
-});
-
-describe('the main button for a place you travel to', () => {
-  it('is the way there, as on the start screen, with the file beside it', () => {
-    fake.away = true;
-    const bar = render('simple').split('data-briefing-bar')[1];
-    fake.away = false;
-    expect(bar).toContain('google.com/maps');
-    expect(bar).toContain('Rijd erheen');
-    expect(bar).toContain('aria-label="GPX downloaden"');
-    expect(bar).not.toContain('>GPX downloaden<');
   });
 });

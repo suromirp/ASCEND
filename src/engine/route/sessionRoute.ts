@@ -1,11 +1,9 @@
 // The route belonging to one planned training: read, choose, delete and tidy a list, and the
 // quiet line for Week and Vandaag. A route never changes the minutes or day of a training.
 
-import { routeWayText } from '../../text/routeWay';
 import type { PlannedSession } from '../../models/training';
 import type { RouteProposal, RouteStyle, RouteTarget } from '../../models/route';
 import type { SessionRoute } from '../../models/sessionRoute';
-import { decimalSign } from '../../text/language';
 import { simplifyTrack } from './places';
 import { roundExact } from './routeStart';
 import { climbFact } from './elevation';
@@ -13,17 +11,17 @@ import { askedAscent, MIN_ASCENT_TARGET_M } from './planner/planInput';
 import { ROUTE_MAX_POINTS } from '../../models/place';
 
 // The words of the Route block with a saved route.
-export const SAVED_ROUTE_TEXT = routeWayText.saved;
+export const SAVED_ROUTE_TEXT = {
+  other: 'Andere route',
+  remove: 'Route verwijderen',
+  ask: 'Route verwijderen? De training blijft staan.',
+  confirm: 'Verwijderen',
+  removeFailed: 'Verwijderen lukte niet. Je route staat er nog.',
+  save: 'Bewaar voor deze training',
+  saveFailed: 'Bewaren lukte niet. Je lus staat er nog.',
+} as const;
 
-// Read on use, so that a text built inDutch is Dutch.
-export const ROUTE_STYLE_NAME: Record<RouteStyle, string> = {
-  get simple() {
-    return routeWayText.style.simple;
-  },
-  get adventure() {
-    return routeWayText.style.adventure;
-  },
-};
+export const ROUTE_STYLE_NAME: Record<RouteStyle, string> = { simple: 'Heen en weer', adventure: 'Rondje' };
 
 // The chosen loop as a saved route: track thinned to at most ROUTE_MAX_POINTS points, position
 // and height only.
@@ -103,7 +101,7 @@ export function mergeSessionRoutes(device: readonly SessionRoute[], incoming: re
   return [...device.filter((r) => !ids.has(r.plannedSessionId)), ...incoming];
 }
 
-const km = (m: number): string => (Math.round(m / 100) / 10).toFixed(1).replace('.', decimalSign());
+const km = (m: number): string => (Math.round(m / 100) / 10).toFixed(1).replace('.', ',');
 
 // The quiet line in Week and on Vandaag.
 export function sessionRouteLine(route: Pick<SessionRoute, 'style' | 'distanceM' | 'ascentM'>): string {
@@ -114,10 +112,5 @@ export function sessionRouteLine(route: Pick<SessionRoute, 'style' | 'distanceM'
 export function sessionRouteFacts(route: Pick<SessionRoute, 'distanceM' | 'ascentM' | 'repeats'>, target?: RouteTarget): string {
   const asks = !!target && askedAscent(target) >= MIN_ASCENT_TARGET_M;
   const base = `${km(route.distanceM)} km, ${climbFact(route.ascentM, asks)}`;
-  return route.repeats && route.repeats > 1 ? `${base}, ${routeWayText.upAndDown(route.repeats)}` : base;
-}
-
-// A found loop that is the kept one again: then "Andere route" has to show something else.
-export function sameAsKept(proposal: Pick<RouteProposal, 'style' | 'distanceM' | 'ascentM'>, kept: Pick<SessionRoute, 'style' | 'distanceM' | 'ascentM'>): boolean {
-  return proposal.style === kept.style && Math.abs(proposal.distanceM - kept.distanceM) < 1 && Math.abs(proposal.ascentM - kept.ascentM) < 1;
+  return route.repeats && route.repeats > 1 ? `${base}, ${route.repeats} keer op en neer` : base;
 }

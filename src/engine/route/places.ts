@@ -267,7 +267,7 @@ export interface StartChoices {
   chosen: StartChip;
 }
 
-const HERE_CHIP: StartChip = { kind: 'here', label: 'Vanaf hier' };
+const HERE_CHIP: StartChip = { kind: 'here', label: 'Waar je nu bent' };
 const OTHER_CHIP: StartChip = { kind: 'other', label: 'Andere plek' };
 
 // At most this many start chips.

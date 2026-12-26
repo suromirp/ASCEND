@@ -86,9 +86,9 @@ describe('the Briefing for a hill training: the advice line above one quiet card
     expect(html).toContain('min-height:2.75rem');
     expect(html).toContain('Lussen zoeken');
   });
-  it('without advice (flat, no starting point, no map or elevation): the loop with its map and no chips, never an empty screen', () => {
+  it('without advice (flat, no starting point, no map or elevation): the existing layout with Start bij, never an empty screen', () => {
     const html = render(undefined);
-    expect(html).not.toContain('aria-label="Start bij"');
+    expect(html).toContain('aria-label="Start bij"');
     expect(html).toContain('>Rondje<');
   });
   it('your place failed: the chips Start bij and the question stay on the main page, never a silent Thuis', () => {
@@ -98,7 +98,7 @@ describe('the Briefing for a hill training: the advice line above one quiet card
   });
   it('an own choice: the line says that you chose yourself, without i', () => {
     const html = render(drive, model(), { label: 'Hardlopen, buiten op een heuvel' });
-    expect(html).toContain('Je doet het deze keer zo: Hardlopen, buiten op een heuvel.');
+    expect(html).toContain('Je koos zelf: Hardlopen, buiten op een heuvel.');
     expect(html).not.toContain(`aria-label="${ADVICE_TEXT.why}"`);
   });
   it('the long place name: the main sentence runs over at most two lines and nothing has a fixed width', () => {
@@ -186,7 +186,7 @@ describe('Anders kiezen with an indoor way chosen', () => {
   it('shows nothing about an outdoor loop, although the last search is still there', () => {
     const html = sheet({ ...props, chosenPlace: 'run_treadmill', template: { ...template, id: 'tpl_easy_run' } }, m());
     expect(rowsOf(html)).toEqual(['place']);
-    for (const word of ['>Rondje<', 'Andere route', 'Bijsturen', 'GPX downloaden', 'Een zin over de kaart.']) expect(html).not.toContain(word);
+    for (const word of ['>Rondje<', 'Andere lus', 'Bijsturen', 'GPX downloaden', 'Een zin over de kaart.']) expect(html).not.toContain(word);
   });
   it('brings the rows back when you choose outside again', () => {
     const html = sheet({ ...props, template: { ...template, id: 'tpl_easy_run' } }, m());

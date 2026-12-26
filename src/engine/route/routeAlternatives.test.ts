@@ -4,7 +4,7 @@ import type { MapRoute } from './routeMap';
 import { offsetPoint } from './routeGeometry';
 import type { RouteProposal } from '../../models/route';
 import { proposalFacts } from './planner/proposalText';
-import { differenceLines, labelSpot, routeFigures, routeLabels, shownRoutes, dropsLabel } from './routeAlternatives';
+import { differenceLines, labelSpot, routeFigures, routeLabels, shownRoutes } from './routeAlternatives';
 
 const START = { lat: 50, lon: 6 };
 // A square loop of `side` metres that starts in the direction `turn`.
@@ -95,14 +95,5 @@ describe('the loops on the map', () => {
     expect(shownRoutes(many, 'adventure')).toHaveLength(3);
     expect(shownRoutes(many, 'adventure')).toContain(many[3]);
     expect(shownRoutes(many, undefined)).toHaveLength(4);
-  });
-});
-
-describe('a label over a button of the map', () => {
-  const button = { x: 200, y: 0, w: 100, h: 44 };
-  it('is left out when it only says "Even lang"', () => {
-    expect(dropsLabel({ lines: ['Even lang'] }, { x: 210, y: 10, w: 60, h: 24 }, [button])).toBe(true);
-    expect(dropsLabel({ lines: ['Even lang'] }, { x: 10, y: 100, w: 60, h: 24 }, [button])).toBe(false);
-    expect(dropsLabel({ lines: ['2 km langer'] }, { x: 210, y: 10, w: 60, h: 24 }, [button])).toBe(false);
   });
 });

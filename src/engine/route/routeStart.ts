@@ -3,7 +3,6 @@
 // rounded to two decimals, about a kilometre). With a precise point the OpenStreetMap search is
 // also around it. Pure; storage in storage/route/routeStart.ts.
 
-import { routeWayText } from '../../text/routeWay';
 import type { RoutePoint } from '../../models/route';
 
 export type RouteStartMode = 'here' | 'exact' | 'approx';
@@ -51,20 +50,20 @@ export type StartFailure = 'denied' | 'unavailable' | 'timeout' | 'unsupported' 
 function failureFact(reason: StartFailure): string {
   switch (reason) {
     case 'denied':
-      return routeWayText.start.denied;
+      return 'Geen toegang tot je locatie.';
     case 'timeout':
-      return routeWayText.start.timeout;
+      return 'Je locatie kwam niet op tijd.';
     case 'coarse':
-      return routeWayText.start.coarse;
+      return 'Je plek is nog niet scherp genoeg.';
     case 'approximate':
-      return routeWayText.start.approximate;
+      return 'Android geeft alleen je plek bij benadering. Zet Precieze locatie aan voor ASCEND in de instellingen van je telefoon.';
     default:
-      return routeWayText.start.unavailable;
+      return 'Je locatie is nu niet beschikbaar.';
   }
 }
 
 // A coarse location rarely improves indoors.
-const retryHint = (reason: StartFailure): string => (reason === 'coarse' ? routeWayText.start.retryOutside : routeWayText.start.retry);
+const retryHint = (reason: StartFailure): string => (reason === 'coarse' ? 'Probeer het buiten of bij een raam opnieuw' : 'Probeer het opnieuw');
 
 export function startFailureReason(reason: StartFailure): string {
   return reason === 'coarse' ? `${failureFact(reason)} ${retryHint(reason)}.` : failureFact(reason);
@@ -73,18 +72,18 @@ export function startFailureReason(reason: StartFailure): string {
 // When the location fails, never fall back silently to Thuis or Ongeveer: Thuis may be thousands
 // of kilometres away. The line says why and you choose.
 export const askStartLine = (reason: StartFailure, homeOffered: boolean): string =>
-  homeOffered ? routeWayText.start.askOtherOrHome(failureFact(reason), retryHint(reason)) : routeWayText.start.askOther(failureFact(reason), retryHint(reason));
+  `${failureFact(reason)} ${retryHint(reason)}, of kies hierboven ${homeOffered ? 'Andere plek of Thuis' : 'Andere plek'}.`;
 
 // Thuis unreadable and the location failed: the same line without Thuis.
 const askStartLineHomeUnread = (reason: StartFailure): string =>
-  routeWayText.start.homeUnread(failureFact(reason), retryHint(reason));
+  `${failureFact(reason)} Thuis kon niet gelezen worden. ${retryHint(reason)}, of kies hierboven Andere plek.`;
 
 // Only a guard in tests: this sentence never appears after a failed location.
-export const START_LINE_EXACT = routeWayText.start.exact;
-export const START_LINE_TAP = routeWayText.start.tap;
-export const START_LINE_NO_HOME = routeWayText.start.noHome;
-export const START_LINE_HOME_UNREAD = routeWayText.start.lineHomeUnread;
-export const START_LINE_APPROX = routeWayText.start.approx;
+export const START_LINE_EXACT = 'De lus begint bij Thuis.';
+export const START_LINE_TAP = 'De lus begint bij het punt dat je koos.';
+export const START_LINE_NO_HOME = 'Je hebt nog geen Thuis. De lus begint waar je nu bent.';
+export const START_LINE_HOME_UNREAD = 'Thuis kon niet gelezen worden. De lus begint waar je nu bent.';
+export const START_LINE_APPROX = 'De lus begint bij je plek, afgerond op ongeveer een kilometer.';
 
 // Hills and paths around your current place rounded to three decimals (about 100 m), so the same
 // spot reuses the cache and does not ask OpenStreetMap again.
@@ -158,12 +157,12 @@ export const startReady = (plan: StartPlan | undefined): boolean => plan !== und
 // whether the locate step shows (only while locating or with a fresh location).
 export interface StartView {
   ready: boolean;
-  ask: { line: string; homeOffered: boolean; reason?: StartFailure } | undefined;
+  ask: { line: string; homeOffered: boolean } | undefined;
   line: string;
   hereMode: boolean;
 }
 export function startView(plan: StartPlan | undefined): StartView {
-  const ask = plan?.kind === 'ask' ? { line: plan.line, homeOffered: plan.homeOffered, reason: plan.reason } : undefined;
+  const ask = plan?.kind === 'ask' ? { line: plan.line, homeOffered: plan.homeOffered } : undefined;
   return {
     ready: startReady(plan),
     ask,
@@ -187,8 +186,8 @@ export const locateAnswerCounts = (askedFor: number | undefined, answerFor: numb
 // "Start hier" searches from there. The map centre is never a start point. Order: this attempt's
 // last coarse location (three decimals), Thuis, the weather place (two decimals), else an
 // overview.
-export const ASK_MAP_HINT = routeWayText.start.askMap;
-const ASK_MAP_OVERVIEW = routeWayText.start.askOverview;
+export const ASK_MAP_HINT = 'Tik op de kaart waar je wilt beginnen.';
+const ASK_MAP_OVERVIEW = 'Tik op de kaart waar je wilt beginnen, of kies hierboven Andere plek.';
 
 export type AskMapCenter = { kind: 'device' | 'home' | 'town'; point: RoutePoint; line: string } | { kind: 'overview'; line: string };
 

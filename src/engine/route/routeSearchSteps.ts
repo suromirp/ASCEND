@@ -1,10 +1,14 @@
 // The steps shown while searching for routes: text and a share for the progress bar only.
 
-import { routeWayText } from '../../text/routeWay';
-
 export type SearchStep = 'locate' | 'terrain' | 'routes';
 
-export const searchStepText = (step: SearchStep): string => routeWayText.steps[step];
+const TEXT: Record<SearchStep, string> = {
+  locate: 'Je plek bepalen',
+  terrain: 'Heuvels en paden zoeken',
+  routes: 'Lussen berekenen',
+};
+
+export const searchStepText = (step: SearchStep): string => TEXT[step];
 
 // With "Waar je nu bent" the location comes first; else it starts with the hills.
 export const searchSteps = (locate: boolean): SearchStep[] => (locate ? ['locate', 'terrain', 'routes'] : ['terrain', 'routes']);
@@ -47,6 +51,6 @@ export function searchBarShare(elapsedMs: number, limitMs: number, floor: { from
 export function searchLimitLine(locateMs: number | undefined, searchMs: number): string {
   const s = (ms: number) => Math.round(ms / 1000);
   return locateMs === undefined
-    ? routeWayText.limit(s(searchMs))
-    : routeWayText.limitLocate(s(locateMs), s(searchMs));
+    ? `Dat duurt hoogstens ${s(searchMs)} seconden.`
+    : `Je plek duurt hoogstens ${s(locateMs)} seconden, het zoeken daarna hoogstens ${s(searchMs)}.`;
 }

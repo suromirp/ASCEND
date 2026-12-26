@@ -155,7 +155,7 @@ describe('loopband', () => {
   it('no map and no search: what you set on the treadmill is in the line under the chips', () => {
     expect(view?.place).toBe('run_treadmill');
     expect(view?.map.kind).toBe('place');
-    expect(view?.placeLine).toBe('Houd de helling laag en kies een snelheid waarbij je rustig loopt. Je kunt dan blijven praten.');
+    expect(view?.placeLine).toMatch(/^(Ook goed|Als het niet anders kan)\. /);
   });
   it('no weather and no route button; your watch still ticks off; no bottom bar', () => {
     expect(view?.rows.map((t) => t.id)).toEqual(['watch', 'stretch']);

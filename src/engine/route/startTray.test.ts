@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RouteProposal, RouteTarget } from '../../models/route';
-import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts , rowScroll, keptFacts } from './startTray';
+import { SWIPE_STEP_PX, steppedSize, swipedSize, tappedSize, trayFacts } from './startTray';
 
 const line = (ele: number[]) => ele.map((e, i) => ({ lat: 52 + i * 0.001, lon: 6, ele: e }));
 const proposal = (over: Partial<RouteProposal>): RouteProposal => ({ style: 'adventure', distanceM: 6000, ascentM: 0, points: line([10, 10, 10]), ...over } as RouteProposal);
@@ -66,44 +66,5 @@ describe('the numbers of the chosen route', () => {
   it('leaves the climb out without measured heights', () => {
     const bare = proposal({ ascentM: 60, points: [{ lat: 52, lon: 6 }, { lat: 52.01, lon: 6 }] });
     expect(trayFacts(bare, target({ ascentM: 90 })).climb).toBeUndefined();
-  });
-});
-
-describe('the way back to the time of the training', () => {
-  it('leads with Korter when the route takes clearly longer, with Langer when it is clearly shorter', () => {
-    expect(steerToTime({ km: 6, minutes: 47, off: 40 })).toBe('shorter');
-    expect(steerToTime({ km: 4, minutes: 31, off: 40 })).toBe('longer');
-  });
-
-  it('leads with neither when the route fits, is near or has no time', () => {
-    expect(steerToTime({ km: 6, minutes: 40, fits: 40 })).toBeUndefined();
-    expect(steerToTime({ km: 6, minutes: 43 })).toBeUndefined();
-    expect(steerToTime({ km: 6 })).toBeUndefined();
-  });
-});
-
-describe('where the row of places scrolls to', () => {
-  const starts = [16, 172, 328, 484];
-  const card = (i: number) => ({ start: starts[i], end: starts[i] + 148 });
-  it('stays at the start while the chosen card is in view', () => {
-    expect(rowScroll(starts, card(0), 0, 360, 16)).toBe(0);
-    expect(rowScroll(starts, card(1), 0, 360, 16)).toBe(0);
-  });
-  it('a card out of view comes in, with a whole card at the left edge', () => {
-    expect(rowScroll(starts, card(2), 0, 360, 16)).toBe(156);
-    expect(rowScroll(starts, card(3), 0, 360, 16)).toBe(312);
-    expect(rowScroll(starts, card(0), 312, 360, 16)).toBe(0);
-  });
-});
-
-describe('the numbers of a kept route', () => {
-  it('never say that it is off the time or short on climb', () => {
-    const route = { distanceM: 3_000, ascentM: 0, points: [{ lat: 0, lon: 0, ele: 1 }, { lat: 0.01, lon: 0, ele: 1 }] };
-    const target = { distanceKm: 7, ascentM: 200, run: { minutes: 40, flatKm: 7, paceSecPerKm: 360 } } as never;
-    expect(trayFacts(route, target).climb?.short).toBe(true);
-    const kept = keptFacts(route, target);
-    expect(kept.off).toBeUndefined();
-    expect(kept.climb?.short ?? false).toBe(false);
-    expect(kept.climb?.asked).toBeUndefined();
   });
 });

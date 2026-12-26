@@ -100,7 +100,7 @@ export const WORKOUTS: Record<string, WorkoutSpec> = {
   },
   tpl_easy_run: {
     summary: () => 'Rustig hardlopen. Je moet de hele tijd volledige zinnen kunnen praten.',
-    structure: [{ kind: 'run', label: 'Hardlopen', rest: true, intensity: 2, detail: 'Het tempo is geen doel, dus loop ontspannen.' }],
+    structure: [{ kind: 'run', label: 'Hardlopen', rest: true, intensity: 2, detail: 'Tempo is geen doel, ontspannen blijven' }],
     garminSport: 'Hardlopen',
     builds: [
       { why: 'Hoe lang je rustig kunt blijven bewegen: de motor onder elke lange dag.' },

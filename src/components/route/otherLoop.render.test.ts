@@ -11,10 +11,10 @@ vi.mock('../core/motion', () => ({ useMotionMode: () => 'full' }));
 const other = (over: Partial<RouteSearchModel['other']> = {}): RouteSearchModel => ({ other: { available: true, busy: false, failLine: '', note: '', pick: () => undefined, retry: undefined, ...over } }) as RouteSearchModel;
 const html = (m: RouteSearchModel) => renderToStaticMarkup(createElement(OtherLoop, { model: m }));
 
-describe('the button Andere route', () => {
+describe('the button Andere lus', () => {
   it('is there under a loop over paths, in sentence case and 44 px high', () => {
     const out = html(other());
-    expect(out).toContain('Andere route');
+    expect(out).toContain('Andere lus');
     expect(out).toContain('min-h-[44px]');
     expect(out).not.toContain('uppercase');
   });
@@ -25,7 +25,7 @@ describe('the button Andere route', () => {
 
   it('says while searching how long it takes at most and then cannot again', () => {
     const out = html(other({ busy: true }));
-    expect(out).toContain('Een andere route zoeken. Dat duurt hoogstens 30 seconden.');
+    expect(out).toContain('Een andere lus zoeken. Dat duurt hoogstens 30 seconden.');
     expect(out).toContain('disabled');
   });
 

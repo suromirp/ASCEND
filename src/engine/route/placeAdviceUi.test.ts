@@ -38,7 +38,7 @@ describe('the advice line in the Briefing', () => {
     expect(adviceLineView(undefined)).toBeUndefined();
   });
   it('an own choice: the line says so and no longer follows the advice', () => {
-    expect(adviceLineView(drive, { label: 'Hardlopen, buiten op een heuvel' })).toEqual({ line: 'Je doet het deze keer zo: Hardlopen, buiten op een heuvel.', searching: false });
+    expect(adviceLineView(drive, { label: 'Hardlopen, buiten op een heuvel' })).toEqual({ line: 'Je koos zelf: Hardlopen, buiten op een heuvel.', searching: false });
   });
   it('indoors the loop is not on the main page, unless you chose outdoors yourself', () => {
     expect(showsLoop(home, false)).toBe(false);

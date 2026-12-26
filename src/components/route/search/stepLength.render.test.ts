@@ -36,7 +36,6 @@ vi.mock('../../../storage/route/routeProposal', () => ({
 }));
 
 import { useRouteSearch } from './useRouteSearch';
-import { forgetSearches } from '../../../storage/route/searchMemory';
 
 // A square with one hill that is steeper on one side, so turned round it climbs a little differently.
 function loop(style: RouteStyle, share: number): RouteProposal {
@@ -69,7 +68,7 @@ async function open(loops: (asked: number) => Sizes) {
   expect(model.stage).toBe('plans');
 }
 
-beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); planner.climb = false; forgetSearches(); });
+beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); planner.climb = false; });
 afterEach(() => { act(() => root.unmount()); vi.unstubAllGlobals(); });
 
 describe('Langer and Korter in the route sheet', () => {

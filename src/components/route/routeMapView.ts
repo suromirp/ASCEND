@@ -5,20 +5,76 @@
 
 import {
   AERIAL_LIMIT_MS, aerialStyle, attributionFor, baseSourcesOf, boundsOf, cameraDuration, DOT_SOURCE, dotFeatures, DOUBLE_TAP_MS, MAP_LOAD_LIMIT_MS, MAP_RETRY_LATER_MS, MAP_RETRY_MAX, MAP_RETRY_MS, MAP_SOURCE_LIMIT_MS,
-  nextStage, OPENFREEMAP_STYLE, paintOpenFreeMap, PIECE_SOURCE, pieceFeatures, plainStyle, rasterStyle, ROUTE_HIT_LAYER, ROUTE_SOURCE, routeFeatures, fitRoutes, stagesFor,
-  sketchFeatures, SKETCH_SOURCE,
-  type MapBase, type MapColors, type MapStage, type StyleSpec,
+  nextStage, OPENFREEMAP_STYLE, paintOpenFreeMap, PIECE_SOURCE, pieceFeatures, plainStyle, rasterStyle, ROUTE_HIT_LAYER, ROUTE_SOURCE, routeFeatures, stagesFor,
+  type MapBase, type MapColors, type MapDot, type MapRoute, type MapStage, type StyleSpec,
 } from '../../engine/route/routeMap';
-import { fitLook, type Look, type Point } from '../../engine/route/mapGrow';
 import type { RoutePoint, RouteStyle } from '../../models/route';
-import { aerialSourceFor, type AerialSource } from '../../integrations/aerialImagery';
+import { aerialSourceFor, type AerialId, type AerialSource } from '../../integrations/aerialImagery';
 import { startFailureReason } from '../../engine/route/routeStart';
 import { locateMe, LocateError, type Position2 } from '../../utils/geolocation';
 import { onReturn } from '../../utils/onReturn';
 import { withTimeout } from '../../utils/withTimeout';
-import type { Listener, MapLike, MapLib, MapViewState, MapViewData, Padding, MapViewDeps } from './routeMapViewTypes';
 
-export type { MapLike, MapLib, MapViewState, MapViewData, Padding, MapViewDeps } from './routeMapViewTypes';
+// The part of MapLibre this uses.
+type Listener = (e: never) => void;
+export interface MapLike {
+  on(type: string, listener: Listener): unknown;
+  setStyle(style: StyleSpec, options?: { diff?: boolean }): unknown;
+  getSource(id: string): { setData?: (data: unknown) => unknown } | undefined;
+  fitBounds(bounds: [[number, number], [number, number]], options?: Record<string, unknown>): unknown;
+  easeTo(options: Record<string, unknown>): unknown;
+  queryRenderedFeatures(point: unknown, options: { layers: string[] }): { properties?: Record<string, unknown> | null }[];
+  remove(): void;
+  resize?(): unknown;
+  unproject?(point: [number, number]): { lat: number; lng: number; wrap?: () => { lat: number; lng: number } };
+  project?(lngLat: [number, number]): { x: number; y: number };
+  touchZoomRotate?: { disableRotation(): void };
+  keyboard?: { disableRotation(): void };
+}
+export interface MapLib {
+  Map: new (options: Record<string, unknown>) => MapLike;
+}
+
+export type MapViewState =
+  | { kind: 'loading' }
+  // `aerial` is the photo source (only at that stage). `photoFailed` means the photo was on but
+  // failed, so the map shows. Both are absent when they say nothing.
+  | { kind: 'ready'; stage: MapStage; attribution: string; aerial?: AerialId; photoFailed?: true }
+  // No WebGL, or MapLibre could not create a map.
+  | { kind: 'unsupported' }
+  // The separate MapLibre chunk did not arrive (no network, or too late).
+  | { kind: 'failed' };
+
+export interface MapViewData {
+  routes: MapRoute[];
+  chosen: RouteStyle | undefined;
+  dots: Partial<Record<MapDot, RoutePoint>>;
+  // The piece chosen in "Per stuk".
+  piece?: RoutePoint[];
+  // The centre without loop or start (your position failed): for the camera only, no ring or
+  // start point.
+  center?: RoutePoint;
+}
+
+export interface MapViewDeps {
+  load: () => Promise<MapLib>;
+  colors: () => MapColors;
+  online: () => boolean;
+  webgl: () => boolean;
+  motion: () => 'full' | 'calm' | 'off';
+  setTimer?: (fn: () => void, ms: number) => unknown;
+  clearTimer?: (id: unknown) => void;
+  // The margin around the loops when fitting; FIT_PADDING leaves room for the buttons top right.
+  padding?: { top: number; bottom: number; left: number; right: number };
+  // A still map in the page: no drag, pinch or double-tap zoom, so a swipe scrolls the page; a
+  // tap still picks a point.
+  still?: boolean;
+  // `fresh`: past the cache of the browser, to know whether the network is really there.
+  // The OpenFreeMap style file, by default via fetch. Throws on an error or abort.
+  fetchStyle?: (url: string, signal: AbortSignal, fresh?: boolean) => Promise<unknown>;
+  // Calls when the network is back or the app is in view again; returns how to stop.
+  onReturn?: (fn: () => void) => () => void;
+}
 
 async function fetchJson(url: string, signal: AbortSignal, fresh = false): Promise<unknown> {
   const res = await fetch(url, { signal, ...(fresh ? { cache: 'no-store' as const } : {}) });
@@ -38,20 +94,7 @@ export interface RouteMapView {
   update(data: MapViewData): void;
   // Switching between "Kaart" and "Luchtfoto" restarts the chain with the same camera.
   setPhoto(on: boolean): void;
-  fitAll(animate?: boolean): void;
-  // Moved to another box (mapShare.ts): that size and margin, without the panel and your own pan.
-  adopt(padding?: Padding): void;
-  // Draws now, a resized canvas is empty until it does.
-  redraw(): void;
-  // What the map shows now, in its middle.
-  look(): Look | undefined;
-  // Shows `look` without a movement, with its place at `at` (pixels of the map; the middle when absent).
-  place(look: Look, at?: Point): void;
-  // What a fit of `data` shows in a map of this size and margin; without them: this map above its panel.
-  fitted(data: MapViewData, size?: { width: number; height: number }, padding?: Padding): Look | undefined;
-  // No fit until `release`: the screen around the map moves the camera itself.
-  hold(): void;
-  release(): void;
+  fitAll(): void;
   // The box changed size: the map recalculates. It fits everything again after a turn of the phone, or as long as you
   // did not move the map yourself.
   resize(turned: boolean): void;
@@ -71,8 +114,6 @@ export interface RouteMapView {
 // The two round buttons sit on the right (44 px plus edge) and the map switch top right, so no
 // loop falls under them.
 const FIT_PADDING = { top: 60, bottom: 36, left: 36, right: 60 };
-// Over a panel the fit starts well under the switch and the buttons, so no ring or loop is crammed against them.
-const COVERED_FIT_TOP = 84;
 // The quiet Briefing map has no buttons, but the attribution strip at the bottom must never
 // cover the loop.
 // What a fit keeps free of the map above a panel that covers nearly all of it.
@@ -116,20 +157,11 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
   let moved = false;
   let cover = 0;
   let coverKnown = false;
-  let own = deps.padding;
-  let held = false;
-  const resizeNow = () => {
-    try {
-      map?.resize?.();
-    } catch {
-      // Without a size: next time.
-    }
-  };
   // The margin for a fit, with the covered strip at the bottom. A panel that leaves almost nothing free still leaves
   // MIN_FIT_ROOM of map to fit in, or MapLibre refuses the fit.
   function fitPadding() {
-    if (cover <= 0) return own ?? FIT_PADDING;
-    const p = own ?? { ...FIT_PADDING, top: COVERED_FIT_TOP };
+    const p = deps.padding ?? FIT_PADDING;
+    if (cover <= 0) return p;
     const want = cover + COVER_FIT_GAP;
     const high = container.clientHeight;
     if (!(high > 0) || high - p.top - want >= MIN_FIT_ROOM) return { ...p, bottom: want };
@@ -141,15 +173,12 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
     return [0, -(high > 0 ? Math.min(cover, Math.max(0, high - MIN_FIT_ROOM)) : cover) / 2];
   }
 
-  const overlay = () => ({ routes: routeFeatures(latest.routes, latest.chosen), dots: dotFeatures(latest.dots), piece: pieceFeatures(latest.piece), sketch: sketchFeatures(latest.sketch) });
-  const allPoints = (data = latest) => {
-    const loops = fitRoutes(data.routes, data.dots.start);
-    // While there is no loop yet, what the search aims for stays in view.
-    const aim = loops.length === 0 ? data.sketch?.aim ?? [] : [];
-    const points = [...loops.flatMap((r) => r.points), ...aim, ...Object.values(data.dots).filter((p): p is RoutePoint => !!p)];
-    return points.length === 0 && data.center ? [data.center] : points;
+  const overlay = () => ({ routes: routeFeatures(latest.routes, latest.chosen), dots: dotFeatures(latest.dots), piece: pieceFeatures(latest.piece) });
+  const allPoints = () => {
+    const points = [...latest.routes.flatMap((r) => r.points), ...Object.values(latest.dots).filter((p): p is RoutePoint => !!p)];
+    return points.length === 0 && latest.center ? [latest.center] : points;
   };
-  const onlyCenter = (data = latest) => data.routes.length === 0 && !data.sketch?.aim && !Object.values(data.dots).some(Boolean) && !!data.center;
+  const onlyCenter = () => latest.routes.length === 0 && !Object.values(latest.dots).some(Boolean) && !!latest.center;
   const report = (state: MapViewState) => {
     if (!destroyed) events.onState(state);
   };
@@ -258,15 +287,14 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
   }
 
   function fit(animate: boolean) {
-    if (held) return;
     moved = false;
     if (!map) return;
     const b = boundsOf(allPoints());
     if (!b) return;
-    const move = { duration: animate ? cameraDuration(deps.motion()) : 0 };
+    const duration = animate ? cameraDuration(deps.motion()) : 0;
     try {
-      if (b[0][0] === b[1][0] && b[0][1] === b[1][1]) map.easeTo({ center: b[0], zoom: onlyCenter() ? CENTER_ZOOM : POINT_ZOOM, ...move, ...(cover > 0 ? { offset: coverOffset() } : {}) });
-      else map.fitBounds(b, { padding: fitPadding(), maxZoom: FIT_MAX_ZOOM, ...move });
+      if (b[0][0] === b[1][0] && b[0][1] === b[1][1]) map.easeTo({ center: b[0], zoom: onlyCenter() ? CENTER_ZOOM : POINT_ZOOM, duration, ...(cover > 0 ? { offset: coverOffset() } : {}) });
+      else map.fitBounds(b, { padding: fitPadding(), maxZoom: FIT_MAX_ZOOM, duration });
     } catch {
       // A map without size (not visible yet): the next fit-all tap tries again.
     }
@@ -397,7 +425,6 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
         map.getSource(ROUTE_SOURCE)?.setData?.(o.routes);
         map.getSource(DOT_SOURCE)?.setData?.(o.dots);
         map.getSource(PIECE_SOURCE)?.setData?.(o.piece);
-        map.getSource(SKETCH_SOURCE)?.setData?.(o.sketch);
       } catch {
         // During a style change the new style picks up the latest loops itself.
       }
@@ -411,54 +438,14 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
       if (!map || destroyed) return;
       show(stages[0]);
     },
-    fitAll: (animate = true) => fit(animate),
-    adopt(padding) {
-      own = padding;
-      cover = 0;
-      coverKnown = false;
-      moved = false;
-      held = false;
-      // A tap that was waiting belongs to the box the map leaves.
-      if (tapTimer !== undefined) clearTimer(tapTimer);
-      tapTimer = undefined;
-      tapPoint = undefined;
-      if (destroyed) return;
-      resizeNow();
-    },
-    redraw() {
-      if (!destroyed) map?.redraw?.();
-    },
-    look() {
-      const c = map?.getCenter?.();
-      const zoom = map?.getZoom?.();
-      return c && zoom !== undefined ? { lon: c.lng, lat: c.lat, zoom } : undefined;
-    },
-    place(look, at) {
-      if (!map || destroyed) return;
-      const offset: [number, number] = at ? [at.x - container.clientWidth / 2, at.y - container.clientHeight / 2] : [0, 0];
-      try {
-        map.easeTo({ center: [look.lon, look.lat], zoom: look.zoom, offset, duration: 0 });
-      } catch {
-        // Without a size there is no movement.
-      }
-    },
-    fitted(data, size, padding) {
-      const b = boundsOf(allPoints(data));
-      if (!b) return undefined;
-      const room = size ?? { width: container.clientWidth, height: container.clientHeight };
-      return fitLook(b, room, size ? (padding ?? FIT_PADDING) : fitPadding(), FIT_MAX_ZOOM, onlyCenter(data) ? CENTER_ZOOM : POINT_ZOOM);
-    },
-    hold() {
-      held = true;
-    },
-    release() {
-      if (!held) return;
-      held = false;
-      fit(false);
-    },
+    fitAll: () => fit(true),
     resize(turned) {
       if (!map || destroyed) return;
-      resizeNow();
+      try {
+        map.resize?.();
+      } catch {
+        // Without a size: next time.
+      }
       if (turned || !moved) fit(false);
     },
     setCover(px) {

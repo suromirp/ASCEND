@@ -17,7 +17,6 @@ import { firstSentence, restAfterFirstSentence } from './text';
 import { StretchItems } from '../../forge/session/StretchList';
 import { Icon, type IconName } from '../../core/icons';
 import { splitPlaceLabel } from '../../../engine/route/trainingPlace';
-import { indoorText, indoorWord } from '../../../text/indoor';
 
 // The effort level in the colour of its zone. A step without a target (rest, a recovery walk) gets the empty track.
 // Between two jogs the walk is part of the training, so there it has a colour of its own.
@@ -41,21 +40,20 @@ function splitNumber(value: string): { value: string; unit: string } | undefined
 
 // The duration is large, any other number ("4 × 1 min") smaller, and a word ("Afdalen, beheerst") is a pill.
 export function KeyNumbers({ facts }: { facts: BriefFact[] }) {
-  // In the language of the app and in ordinary words (text/indoor).
-  const [first, ...rest] = facts.map((f) => ({ ...f, value: indoorWord(f.value), label: indoorWord(f.label) }));
+  const [first, ...rest] = facts;
   const hero = first ? splitNumber(first.value) : undefined;
   const numeric = rest.filter((f) => /^[±]?\d/.test(f.value));
   const words = [...(hero ? [] : facts.slice(0, 1)), ...rest.filter((f) => !/^[±]?\d/.test(f.value))];
   return (
     <div>
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-3" aria-label={indoorText.numbers}>
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3" aria-label="Kerngetallen">
         {hero && (
           <div className="flex flex-col gap-1">
             <span className="whitespace-nowrap font-sans text-[40px] font-semibold leading-none tracking-[-0.03em] tabular-nums" style={{ color: 'var(--color-ink)' }}>
               {hero.value}
               {hero.unit && hero.unit !== 'min' && <span className="ml-1 text-sm font-medium tracking-normal" style={{ color: 'var(--color-ink-dim)' }}>{hero.unit}</span>}
             </span>
-            <span className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{hero.unit === 'min' ? indoorText.minutes(first.label) : first.label}</span>
+            <span className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{hero.unit === 'min' ? `minuten ${first.label}` : first.label}</span>
           </div>
         )}
         {numeric.map((f) => (
@@ -66,7 +64,7 @@ export function KeyNumbers({ facts }: { facts: BriefFact[] }) {
         ))}
       </div>
       {words.length > 0 && (
-        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={indoorText.more}>
+        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Meer over de training">
           {words.map((f) => (
             <li key={f.label} className="inline-flex min-h-[28px] items-center rounded-full px-3 text-sm" style={{ boxShadow: 'inset 0 0 0 1px var(--color-card-border)', color: 'var(--color-ink)' }}>
               {f.value}<span className="ml-1" style={{ color: 'var(--color-ink-dim)' }}>{f.label}</span>
@@ -86,17 +84,17 @@ export function IntervalProfile({ plan }: { plan: WorkoutPlan }) {
   // The legend already names the walk and the jog, so there only the count stands under the bar.
   const parts = plan.items.map((it) =>
     'step' in it
-      ? { label: turns ? '' : indoorWord(it.step.label), seconds: it.step.seconds }
+      ? { label: turns ? '' : it.step.label, seconds: it.step.seconds }
       : { label: `${it.repeat}×`, seconds: it.repeat * it.steps.reduce((sum, s) => sum + s.seconds, 0) },
   );
   const used = [...new Map(plan.timeline.filter((s) => !s.noTarget).map((s) => [s.intensity, s])).keys()].sort() as Intensity[];
   // A zone would say that there is a heart rate target, so walking and jogging in turn is named in words.
   const legend = turns
-    ? [...new Map(plan.timeline.map((s) => [s.kind, s])).values()].map((s) => ({ color: stepColor(s, true), short: indoorWord(s.label), text: '' }))
-    : used.map((lvl) => ({ color: EFFORT_COLOR[lvl], short: ZONE_SHORT[lvl], text: indoorWord(INTENSITY[lvl].label).toLowerCase() }));
+    ? [...new Map(plan.timeline.map((s) => [s.kind, s])).values()].map((s) => ({ color: stepColor(s, true), short: s.label, text: '' }))
+    : used.map((lvl) => ({ color: EFFORT_COLOR[lvl], short: ZONE_SHORT[lvl], text: INTENSITY[lvl].label.toLowerCase() }));
   return (
     <div>
-      <div className="flex h-12 items-end gap-[2px]" role="img" aria-label={indoorText.profile(Math.round(total / 60))}>
+      <div className="flex h-12 items-end gap-[2px]" role="img" aria-label={`Verloop van de training, ${Math.round(total / 60)} minuten`}>
         {plan.timeline.map((step, i) => (
           <div
             key={i}

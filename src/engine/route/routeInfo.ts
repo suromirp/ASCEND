@@ -2,7 +2,6 @@
 // daylight, the elevation profile, the surface and the bail point. Pure: stores and plans
 // nothing.
 
-import { routeWayText } from '../../text/routeWay';
 import type { RoutePoint, RouteProposal } from '../../models/route';
 import { formatNumberNL } from '../../utils/number';
 import { isNearlyFlat } from './elevation';
@@ -44,7 +43,7 @@ export function backLine(i: BackLineInput): string | undefined {
   if (back < day.sunset - DARK_MARGIN_MIN) return undefined;
   const backAt = clock(Math.round(back / 5) * 5);
   const past = i.nowMin >= day.sunset || back >= day.sunset;
-  return routeWayText.backLine(backAt, past, clock(day.sunset));
+  return `Je bent rond ${backAt} terug; de zon ${past ? 'ging' : 'gaat'} om ${clock(day.sunset)} onder.`;
 }
 
 // Steeper than this (8 percent) is amber in the profile.

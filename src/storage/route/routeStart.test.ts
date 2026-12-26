@@ -7,7 +7,6 @@ import { createImportPlan, createPreImportSnapshot, applyImportPlan } from '../i
 import { defaultActionsForMode, defaultPlanPolicyForMode } from '../integrations/backupMerge';
 import { cleanSettings } from '../integrations/backupClean/cleanSettings';
 import { clearRouteStartPoint, getRouteStartPoint, saveRouteStartPoint, locateStartHere, startFromMap } from './routeStart';
-import { keepSearch, rememberedPlans } from './searchMemory';
 import { askStartLine, resolveRouteStart, startFailureReason } from '../../engine/route/routeStart';
 import type { LocateFailure, Position2, WatchFn } from '../../utils/geolocation';
 import { getNearbyTerrain, refreshNearbyTerrain } from './nearbyTerrain';
@@ -63,14 +62,6 @@ describe('your own starting point on the device', () => {
     expect(await getRouteStartPoint()).toBeUndefined();
     // Clearing without a point is fine too.
     expect(await clearRouteStartPoint()).toBe(true);
-  });
-
-  it('wiping the point forgets the loops of this visit, which start there', async () => {
-    const at = { lat: 52.12346, lon: 5.65432 };
-    keepSearch('q', at, { simple: { ok: false, reason: 'nothing' }, adventure: { ok: true, proposal: { style: 'adventure', source: 'brouter', points: [at], distanceM: 1, ascentM: 0, repeatedShare: 0 } }, shown: 'adventure' });
-    expect(rememberedPlans('q', at)).toBeDefined();
-    expect(await clearRouteStartPoint()).toBe(true);
-    expect(rememberedPlans('q', at)).toBeUndefined();
   });
 
   it('keeps no broken point and reads a broken value as no point', async () => {
@@ -240,7 +231,7 @@ describe('Waar je nu bent: follow until your place is sharp', () => {
     await vi.advanceTimersByTimeAsync(1_001);
     const out = await pending;
     expect(out).toMatchObject({ ok: false, reason: 'coarse' });
-    expect(askStartLine('coarse', false)).toBe('Je plek is nog niet scherp genoeg. Probeer het buiten of bij een raam opnieuw, of kies Andere plek.');
+    expect(askStartLine('coarse', false)).toBe('Je plek is nog niet scherp genoeg. Probeer het buiten of bij een raam opnieuw, of kies hierboven Andere plek.');
     expect(d.state.stopped).toBe(1);
   });
 
@@ -271,7 +262,7 @@ describe('Waar je nu bent: follow until your place is sharp', () => {
     const d = device();
     expect(await locateStartHere({ persist: false, askPermission: async () => 'approximate', watch: d.watch })).toEqual({ ok: false, reason: 'approximate' });
     expect(d.state.started).toBe(0);
-    expect(askStartLine('approximate', true)).toBe('Android geeft alleen je plek bij benadering. Zet Precieze locatie aan voor ASCEND in de instellingen van je telefoon. Probeer het opnieuw, of kies Andere plek of Thuis.');
+    expect(askStartLine('approximate', true)).toBe('Android geeft alleen je plek bij benadering. Zet Precieze locatie aan voor ASCEND in de instellingen van je telefoon. Probeer het opnieuw, of kies hierboven Andere plek of Thuis.');
   });
 
   it('the request for access throws: no coarse, the place is simply tried', async () => {
