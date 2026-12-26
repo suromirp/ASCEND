@@ -190,9 +190,9 @@ export const nl = {
     unavailable: 'Je locatie is nu niet beschikbaar.',
     retryOutside: 'Probeer het buiten of bij een raam opnieuw',
     retry: 'Probeer het opnieuw',
-    askOtherOrHome: (fact: string, hint: string) => `${fact} ${hint}, of kies hierboven Andere plek of Thuis.`,
-    askOther: (fact: string, hint: string) => `${fact} ${hint}, of kies hierboven Andere plek.`,
-    homeUnread: (fact: string, hint: string) => `${fact} Thuis kon niet gelezen worden. ${hint}, of kies hierboven Andere plek.`,
+    askOtherOrHome: (fact: string, hint: string) => `${fact} ${hint}, of kies Andere plek of Thuis.`,
+    askOther: (fact: string, hint: string) => `${fact} ${hint}, of kies Andere plek.`,
+    homeUnread: (fact: string, hint: string) => `${fact} Thuis kon niet gelezen worden. ${hint}, of kies Andere plek.`,
     exact: 'De lus begint bij Thuis.',
     tap: 'De lus begint bij het punt dat je koos.',
     noHome: 'Je hebt nog geen Thuis. De lus begint waar je nu bent.',
@@ -200,7 +200,7 @@ export const nl = {
     approx: 'De lus begint bij je plek, afgerond op ongeveer een kilometer.',
     at: (name: string) => `Bij ${name}.`,
     askMap: 'Tik op de kaart waar je wilt beginnen.',
-    askOverview: 'Tik op de kaart waar je wilt beginnen, of kies hierboven Andere plek.',
+    askOverview: 'Tik op de kaart waar je wilt beginnen, of kies Andere plek.',
   },
 
   briefing: {

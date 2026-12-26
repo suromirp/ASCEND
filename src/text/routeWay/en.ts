@@ -190,9 +190,9 @@ export const en: RouteWayText = {
     unavailable: 'Your location is not available now.',
     retryOutside: 'Try again outside or by a window',
     retry: 'Try again',
-    askOtherOrHome: (fact, hint) => `${fact} ${hint}, or choose Another place or Home above.`,
-    askOther: (fact, hint) => `${fact} ${hint}, or choose Another place above.`,
-    homeUnread: (fact, hint) => `${fact} Home could not be read. ${hint}, or choose Another place above.`,
+    askOtherOrHome: (fact, hint) => `${fact} ${hint}, or choose Another place or Home.`,
+    askOther: (fact, hint) => `${fact} ${hint}, or choose Another place.`,
+    homeUnread: (fact, hint) => `${fact} Home could not be read. ${hint}, or choose Another place.`,
     exact: 'Your route starts at Home.',
     tap: 'Your route starts at the point you chose.',
     noHome: 'You have no Home yet. Your route starts where you are.',
@@ -200,7 +200,7 @@ export const en: RouteWayText = {
     approx: 'Your route starts near you, rounded to about a kilometre.',
     at: (name) => `At ${name}.`,
     askMap: 'Tap the map where you want to start.',
-    askOverview: 'Tap the map where you want to start, or choose Another place above.',
+    askOverview: 'Tap the map where you want to start, or choose Another place.',
   },
 
   briefing: {

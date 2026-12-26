@@ -117,6 +117,11 @@ describe('a loop given back after a failure', () => {
 });
 
 describe('your position did not come', () => {
+  it('has "Andere plek" beside "Opnieuw", in sight without scrolling the places', () => {
+    show(model({ stage: 'ask', ask: { line: 'Geen toegang.', homeOffered: true }, mePoint: undefined, picked: undefined, pickedOutcome: undefined, mapRoutes: [] }));
+    const again = button('Opnieuw')!;
+    expect([...again.parentElement!.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Opnieuw', 'Andere plek']);
+  });
   it('keeps the map and the panel: the line and "Opnieuw" in the route card, the places to tap', () => {
     const retryHere = vi.fn();
     const pickStart = vi.fn();

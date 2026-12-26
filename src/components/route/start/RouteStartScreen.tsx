@@ -167,10 +167,14 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   // Each at its own fixed spot: the ways first, the places under them. Not in the strip.
   const waySwitch = size !== 'strip' && <WaySwitch ways={waysNow} onWay={(key) => ways?.onPick(key)} />;
   const placesNow = size !== 'strip' && cards.length > 0;
+  const [searchPlace, setSearchPlace] = useState(false);
+  // Only where a start is chosen: not indoors and not with a kept route.
+  const canSearchPlace = !indoor && !showKept && !!model.choosePlace;
   const goBack = failed ? cardToGoBack(places.cards, shown, asking) : undefined;
   const failLine = stage === 'timeout' ? text.noRouteInTime : model.failLine;
   const stays = kept?.changing && <KeptStays line={sameKept ? text.sameAsKept : text.keptStays} onStay={kept.onStay} />;
-  const failure = failed && <FailedBlock stays={stays} line={failLine} onRetry={model.retry} target={model.target} date={date} {...(old ? { old: old.route } : {})} {...(goBack ? { back: { name: goBack.origin ? text.backHere : text.backTo(goBack.name), go: () => places.pick(goBack) } } : {})} />;
+  const onOther = canSearchPlace ? { onOther: () => setSearchPlace(true) } : {};
+  const failure = failed && <FailedBlock {...onOther} stays={stays} line={failLine} onRetry={model.retry} target={model.target} date={date} {...(old ? { old: old.route } : {})} {...(goBack ? { back: { name: goBack.origin ? text.backHere : text.backTo(goBack.name), go: () => places.pick(goBack) } } : {})} />;
   // A loop given back keeps its way there.
   const away = showKept || (failed && !old) ? undefined : places.away;
   const start = showKept ? kept.route.points[0] : old?.points[0] ?? model.mapStartPoint;
@@ -190,9 +194,6 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   // What a tap gave back; how the search was steered is the app's own business. After "Andere route" the line and the
   // button under the card say it all.
   const said = kept?.changing ? '' : other.busy ? text.searchingOther : model.adjustFail || other.failLine || other.note;
-  const [searchPlace, setSearchPlace] = useState(false);
-  // Only where a start is chosen: not indoors and not with a kept route.
-  const canSearchPlace = !indoor && !showKept && !!model.choosePlace;
   const row = cards.length > 0 && <WhereRow cards={cards} onPick={pickCard} {...(canSearchPlace ? { onSearch: () => setSearchPlace(true) } : {})} />;
   const placeRow = <>{waySwitch}{placesNow && row}</>;
 
@@ -298,7 +299,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     // Your position did not come: the panel says so where the route would stand, and the places stay to choose from.
     tray = size === 'strip'
       ? <div className="flex min-h-[52px] items-center justify-between gap-3"><p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{model.ask?.line}</p><span className="flex shrink-0"><SecondaryButton onClick={model.retryHere}>{text.again}</SecondaryButton></span></div>
-      : <div className="flex flex-col gap-2 pb-3">{placeRow}<FailedBlock line={model.ask?.line ?? ''} onRetry={model.retryHere} target={model.target} more={allOptions} />{stays}</div>;
+      : <div className="flex flex-col gap-2 pb-3">{placeRow}<FailedBlock {...onOther} line={model.ask?.line ?? ''} onRetry={model.retryHere} target={model.target} more={allOptions} />{stays}</div>;
   } else if (failed) {
     // No loop from the marked place: none to run, only another try or the way back.
     tray = size === 'strip'
@@ -313,6 +314,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
         {size !== 'strip' && (
           <div className="flex flex-wrap gap-x-5">
             <TextButton tone="dim" onClick={model.retry}>{text.retry}</TextButton>
+            {canSearchPlace && <TextButton tone="dim" onClick={() => setSearchPlace(true)}>{text.otherPlace}</TextButton>}
             <TextButton tone="dim" icon="verder" onClick={allOptions}>{text.more}</TextButton>
           </div>
         )}
