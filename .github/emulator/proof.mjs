@@ -110,7 +110,7 @@ try {
   for (let i = 0; i < 40 && !(await ready()); i++) await sleep(2000);
   check('opened again: the route is there at once', await ready()); png('2g-again');
   // A place elsewhere first gives the way there, and still lets you run.
-  const place = p.locator('[aria-label="Waar doe je deze training"] button').filter({ hasNotText: /Vanaf hier|Thuis|Buiten|Binnen|Zonder klim|Andere plek|Hardlopen|Wandelen|Loopband|Vlak/ }).first();
+  const place = p.locator('[aria-label="Waar doe je deze training"] button').filter({ hasNotText: /Vanaf hier|Thuis|Buiten|Binnen|Zonder klim|Andere plek|Hardlopen|Wandelen|Loopband|Vlak|Afwisselen/ }).first();
   if (await place.count()) {
     await place.click(); await sleep(4000); for (let i = 0; i < 40 && /Routes zoeken|Lussen zoeken/.test(await text()); i++) await sleep(2000);
     await sleep(3000); png('2h-elsewhere'); log('elsewhere:', (await text()).slice(-400));
