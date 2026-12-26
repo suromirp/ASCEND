@@ -34,8 +34,6 @@ export const nl = {
     reverse: 'Andersom',
   },
   fromHere: 'Vanaf hier',
-  locationOff: 'Zet locatie aan voor ASCEND.',
-  locationLate: 'Je plek kwam niet binnen.',
   again: 'Opnieuw',
   noRouteInTime: 'Er kwam niet op tijd een route.',
   backHere: 'Terug naar waar je bent',

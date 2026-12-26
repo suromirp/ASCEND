@@ -78,3 +78,19 @@ describe('after a failed search', () => {
     expect(retry).toHaveBeenCalledOnce();
   });
 });
+
+describe('your position did not come', () => {
+  it('keeps the map and the panel: the line and "Opnieuw" in the route card, the places to tap', () => {
+    const retryHere = vi.fn();
+    const pickStart = vi.fn();
+    show(model({ stage: 'ask', ask: { line: 'Geen toegang tot je locatie.', homeOffered: true }, mePoint: undefined, picked: undefined, pickedOutcome: undefined, mapRoutes: [], retryHere, pickStart }));
+    expect(document.querySelector('[data-map]')).not.toBeNull();
+    expect(document.querySelector('[data-tray-size]')).not.toBeNull();
+    expect(mapProps.last?.start).toBeUndefined();
+    expect(said().match(/Geen toegang tot je locatie\./g)).toHaveLength(1);
+    act(() => button('Opnieuw')!.click());
+    expect(retryHere).toHaveBeenCalledOnce();
+    act(() => button('Thuis')!.click());
+    expect(pickStart).toHaveBeenCalled();
+  });
+});

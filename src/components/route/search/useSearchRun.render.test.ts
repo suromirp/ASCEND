@@ -1,0 +1,67 @@
+// @vitest-environment happy-dom
+// One run of the search: from memory without a call, "Opnieuw" past the memory for that search only, and nothing left
+// of a search that was abandoned.
+import { act, createElement, useEffect } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RoutePlans } from '../../../engine/route/planner/planInput';
+import type { SearchRunInput } from './useSearchRun';
+
+const net = vi.hoisted(() => ({ calls: [] as { lat: number; partial: (p: unknown) => void; done: (r: unknown) => void }[] }));
+vi.mock('../../../integrations/mapLibre', () => ({ loadMapLibre: async () => undefined }));
+vi.mock('../../../storage/route/routeProposal', () => ({
+  findRoutes: (at: { lat: number }, _t: unknown, o: { onPartial: (p: unknown) => void }) => new Promise((done) => { net.calls.push({ lat: at.lat, partial: o.onPartial, done }); }),
+}));
+
+import { useSearchRun } from './useSearchRun';
+import { forgetSearches, keepSearch } from '../../../storage/route/searchMemory';
+
+const plans = (name: string): RoutePlans => ({ simple: { ok: false, reason: 'nothing' }, adventure: { ok: true, proposal: { style: 'adventure', source: 'brouter', points: [{ lat: 0, lon: 0 }], distanceM: 1, ascentM: 0, repeatedShare: 0 } }, shown: 'adventure', ...{ name } });
+const dispatch = vi.fn();
+const base = (at: number, attempt = 0): SearchRunInput => ({ may: true, key: `${attempt}|${at}`, keyNow: { current: '' }, dispatch, attempt, question: 'q', lat: at, lon: 5, exactLat: undefined, exactLon: undefined, terrainLat: undefined, terrainLon: undefined, target: { distanceKm: 7, ascentM: 0 }, named: 'adventure', options: {} });
+
+let root: Root;
+let seen: ReturnType<typeof useSearchRun>;
+function Probe({ input }: { input: SearchRunInput }) {
+  const run = useSearchRun(input);
+  useEffect(() => { seen = run; });
+  return null;
+}
+const run = async (input: SearchRunInput) => { await act(async () => root.render(createElement(Probe, { input }))); };
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  net.calls = [];
+  dispatch.mockClear();
+  forgetSearches();
+  document.body.innerHTML = '<div id="root"></div>';
+  root = createRoot(document.getElementById('root')!);
+});
+afterEach(() => { act(() => root.unmount()); vi.unstubAllGlobals(); });
+
+describe('one run of the search', () => {
+  it('a place seen before answers without a call', async () => {
+    keepSearch('q', { lat: 50, lon: 5 }, plans('a'));
+    await run(base(50));
+    expect(net.calls).toHaveLength(0);
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'answer', key: '0|50' }));
+  });
+  it('"Opnieuw" asks again, and another place after it still comes from memory', async () => {
+    keepSearch('q', { lat: 50, lon: 5 }, plans('a'));
+    keepSearch('q', { lat: 51, lon: 5 }, plans('b'));
+    await run(base(50, 1));
+    expect(net.calls).toHaveLength(1);
+    await run(base(51, 1));
+    expect(net.calls).toHaveLength(1);
+    expect(dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ key: '1|51' }));
+  });
+  it('coming back to an abandoned search shows nothing of its early loop', async () => {
+    await run(base(50));
+    await act(async () => net.calls[0].partial(plans('early')));
+    expect(seen.plans).toBeDefined();
+    await run(base(51));
+    await run(base(50));
+    expect(seen.plans).toBeUndefined();
+    expect(net.calls).toHaveLength(3);
+  });
+});

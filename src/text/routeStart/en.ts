@@ -34,8 +34,6 @@ export const en: RouteStartText = {
     reverse: 'Reversed',
   },
   fromHere: 'From here',
-  locationOff: 'Turn on location for ASCEND.',
-  locationLate: 'Your position did not arrive.',
   again: 'Again',
   noRouteInTime: 'No route arrived in time.',
   backHere: 'Back to where you are',

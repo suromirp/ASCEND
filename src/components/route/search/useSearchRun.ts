@@ -47,7 +47,12 @@ export function useSearchRun(i: SearchRunInput) {
   });
   const exact = exactLat !== undefined && exactLon !== undefined ? { lat: exactLat, lon: exactLon } : undefined;
   const at: RoutePoint | undefined = exact ?? (lat !== undefined && lon !== undefined ? { lat, lon } : undefined);
-  const known = may && attempt === 0 && at ? rememberedPlans(question, at) : undefined;
+  // "Opnieuw" skips the memory for the search it asks again, and only for that one.
+  const [retried, setRetried] = useState<{ attempt: number; key?: string }>({ attempt: 0 });
+  if (retried.attempt !== attempt) setRetried({ attempt });
+  else if (attempt > 0 && may && retried.key === undefined) setRetried({ attempt, key });
+  const again = attempt > 0 && (retried.attempt !== attempt || retried.key === undefined || retried.key === key);
+  const known = may && !again && at ? rememberedPlans(question, at) : undefined;
 
   // Before the paint, so loops you have seen are there at once.
   useLayoutEffect(() => {
@@ -58,6 +63,7 @@ export function useSearchRun(i: SearchRunInput) {
   useEffect(() => {
     if (!search || lat === undefined || lon === undefined) return;
     const stop = new AbortController();
+    let answered = false;
     // Preload the map code so the map is there with the loops. The map reports errors itself.
     void loadMapLibre().catch(() => undefined);
     const tell = (news: Omit<Running, 'key'>) => {
@@ -69,11 +75,16 @@ export function useSearchRun(i: SearchRunInput) {
     // findRoutes has its own time limit and never throws, so the searching state cannot get stuck.
     void findRoutes({ lat, lon }, target, { ...options, signal: stop.signal, terrainAt, named, onStep: (step) => tell({ step }), onPartial: (plans) => tell({ plans }), onSketch: (sketch) => tell({ sketch }) }, from).then((result) => {
       if (stop.signal.aborted) return;
+      answered = true;
       if (result.kind === 'plans') keepSearch(latest.current.question, from ?? { lat, lon }, result.plans);
       latest.current.dispatch({ type: 'answer', key, answer: result, currentKey: latest.current.keyNow.current ?? key });
     });
     // Closing the panel or starting a new search sends no more calls for this one.
-    return () => stop.abort();
+    return () => {
+      stop.abort();
+      // What an abandoned search had shown is not kept for a later one with the same key.
+      if (!answered) setRunning((now) => (now.key === key ? { key: '' } : now));
+    };
     // The key contains the point, the training and the options.
   }, [search, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target, key]);
 

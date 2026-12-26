@@ -170,10 +170,13 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const failure = failed && <FailedBlock line={failLine} onRetry={model.retry} target={model.target} {...(old ? { old: old.route } : {})} {...(goBack ? { back: { name: goBack.origin ? text.backHere : text.backTo(goBack.name), go: () => places.pick(goBack) } } : {})} />;
   const away = showKept || failed ? undefined : places.away;
   const start = showKept ? kept.route.points[0] : old?.points[0] ?? model.mapStartPoint;
-  // While your position is asked there is no start point to show yet: the map stands around Thuis or the town.
+  // While your position is asked, or did not come, there is no start to show: the map stands around Thuis or the town.
   const locating = !showKept && stage === 'searching' && !!model.locating;
-  const around = locating ? model.homePoint ?? (model.lat !== undefined && model.lon !== undefined ? { lat: model.lat, lon: model.lon } : undefined) : undefined;
-  const onMap = !!start && (showKept || failed || stage === 'plans' || stage === 'searching');
+  const asks = !showKept && !indoor && stage === 'ask';
+  const town = model.lat !== undefined && model.lon !== undefined ? { lat: model.lat, lon: model.lon } : undefined;
+  const around = locating || asks ? (asks && model.askCenter && model.askCenter.kind !== 'overview' ? model.askCenter.point : undefined) ?? model.homePoint ?? town : undefined;
+  const noStart = locating || asks;
+  const onMap = asks || (!!start && (showKept || failed || stage === 'plans' || stage === 'searching'));
   const searching = stage === 'searching';
   const beside = searching && besideSearch(shown?.points[0], model.mapStartPoint);
   const ghost = useMemo(() => (beside && shown ? [{ ...shown, ghost: true as const }] : NO_ROUTES), [beside, shown]);
@@ -277,6 +280,11 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
           {stays}
         </div>
       );
+  } else if (asks) {
+    // Your position did not come: the panel says so where the route would stand, and the places stay to choose from.
+    tray = size === 'strip'
+      ? <div className="flex min-h-[52px] items-center justify-between gap-3"><p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{model.ask?.line}</p><span className="flex shrink-0"><SecondaryButton onClick={model.retryHere}>{text.again}</SecondaryButton></span></div>
+      : <div className="flex flex-col gap-2 pb-3">{placeRow}<FailedBlock line={model.ask?.line ?? ''} onRetry={model.retryHere} target={model.target} more={allOptions} />{stays}</div>;
   } else if (failed) {
     // No loop from the marked place: none to run, only another try or the way back.
     tray = size === 'strip'
@@ -341,7 +349,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
         className={`fixed inset-0 z-50 flex flex-col bg-bg ${grow.fade(closing)}`}
         // With the panel at the bottom it runs to the edge itself (StartTray.tsx), so the main button stands where the
         // bar of the Briefing has it.
-        style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: indoor || showKept || (onMap && start) ? 0 : 'max(var(--edge-bottom), 8px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: indoor || showKept || onMap ? 0 : 'max(var(--edge-bottom), 8px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}
       >
         <div className="flex h-11 shrink-0 items-center px-2">
           <button type="button" onClick={requestClose} aria-label={text.back} className="flex h-11 min-w-[44px] items-center gap-1 pr-2 text-sm font-medium" style={{ color: 'var(--color-ink)' }}>
@@ -356,16 +364,16 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">{ways?.programme}</div>
             <StartTray size={size} onSize={setSize} footer={<PrimaryButton onClick={requestClose}>{text.done}</PrimaryButton>}>{size !== 'strip' && rowThere && row}</StartTray>
           </>
-        ) : onMap && start ? (
+        ) : onMap ? (
           // The map fills the screen and the panel lies over it: fold the panel in and the whole map is there.
           <div className="relative min-h-0 flex-1">
             <div className="absolute inset-0">
               <RouteMap
                 full
                 cover={cover}
-                routes={keptRoutes ?? oldRoutes ?? (searching ? ghost : model.mapRoutes)}
-                chosen={showKept ? kept.route.style : old?.style ?? (searching ? undefined : picked)}
-                {...(locating ? { center: around } : { start })}
+                routes={keptRoutes ?? oldRoutes ?? (searching ? ghost : asks ? NO_ROUTES : model.mapRoutes)}
+                chosen={showKept ? kept.route.style : old?.style ?? (searching || asks ? undefined : picked)}
+                {...(noStart ? { center: around } : { start })}
                 base={model.base}
                 {...(!showKept && model.sketch ? { sketch: model.sketch } : {})}
                 onChoose={showKept || searching || old ? NO_CHOICE : model.setChosen}
