@@ -8,6 +8,7 @@ export const nl = {
   profile: (minutes: number) => `Verloop van de training, ${minutes} minuten`,
   repeat: (times: number) => `${times} keer herhalen`,
   ownChoice: (label: string) => `Je doet het deze keer zo: ${label}.`,
+  paceRange: (from: string, to: string) => `${from} tot ${to}`,
   indoorDefault: 'Je doet dit nu binnen.',
   letOp: 'let op',
   belt: {
@@ -101,7 +102,7 @@ export const nl = {
     'Joggen en wandelen': 'Joggen en wandelen',
     'Om de beurt, hele zinnen kunnen praten': 'Om de beurt, hele zinnen kunnen praten',
     'Hardlopen': 'Hardlopen',
-    'Tempo is geen doel, ontspannen blijven': 'Tempo is geen doel, ontspannen blijven',
+    'Het tempo is geen doel, dus loop ontspannen.': 'Het tempo is geen doel, dus loop ontspannen.',
     'Inlopen': 'Inlopen',
     'Met aan het eind 3 korte versnellingen': 'Met aan het eind 3 korte versnellingen',
     'Ongeveer je 5 km-tempo, alleen losse woorden': 'Ongeveer je 5 km-tempo, alleen losse woorden',

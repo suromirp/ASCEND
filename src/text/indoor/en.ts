@@ -7,6 +7,7 @@ export const en: IndoorText = {
   profile: (minutes: number) => `Course of the training, ${minutes} minutes`,
   repeat: (times: number) => `repeat ${times} times`,
   ownChoice: (label: string) => `This time you do it like this: ${label}.`,
+  paceRange: (from: string, to: string) => `${from} to ${to}`,
   indoorDefault: 'You are doing this indoors now.',
   letOp: 'watch out',
   belt: {
@@ -100,7 +101,7 @@ export const en: IndoorText = {
     'Joggen en wandelen': 'Jogging and walking',
     'Om de beurt, hele zinnen kunnen praten': 'In turn, you can talk in full sentences',
     'Hardlopen': 'Running',
-    'Tempo is geen doel, ontspannen blijven': 'Pace is no goal, stay relaxed',
+    'Het tempo is geen doel, dus loop ontspannen.': 'Pace is not the goal, so run relaxed.',
     'Inlopen': 'Warm up',
     'Met aan het eind 3 korte versnellingen': 'With 3 short strides at the end',
     'Ongeveer je 5 km-tempo, alleen losse woorden': 'About your 5 km pace, only single words',
