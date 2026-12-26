@@ -425,12 +425,12 @@ describe('taps and camera', () => {
     const m = t.map();
     const opts = () => (m.fits.at(-1) as unknown[])[1];
     // The first fit already knows the panel.
-    expect(opts()).toMatchObject({ padding: { top: 60, bottom: 348, left: 36, right: 60 } });
+    expect(opts()).toMatchObject({ padding: { top: 84, bottom: 348, left: 36, right: 60 } });
     const n = m.fits.length;
     t.view.setCover(300);
     expect(m.fits).toHaveLength(n);
     t.view.setCover(120);
-    expect(opts()).toMatchObject({ padding: { top: 60, bottom: 168, left: 36, right: 60 } });
+    expect(opts()).toMatchObject({ padding: { top: 84, bottom: 168, left: 36, right: 60 } });
     // A panel over nearly all of the map still leaves room to fit in.
     t.view.setCover(620);
     expect(opts()).toMatchObject({ padding: { top: 8, bottom: 536, left: 36, right: 60 } });

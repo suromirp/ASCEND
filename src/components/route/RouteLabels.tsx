@@ -3,12 +3,12 @@
 
 import { useEffect, useRef, type RefObject } from 'react';
 import type { RouteStyle } from '../../models/route';
-import { dropsLabel, labelSpot, type RouteLabel, type Zone } from '../../engine/route/routeAlternatives';
+import { dropsLabel, labelSpot, runsOffMap, type RouteLabel, type Zone } from '../../engine/route/routeAlternatives';
 import { ROUTE_STYLE_NAME } from '../../engine/route/sessionRoute';
 import { runRouteText as text } from '../../text/runRoute';
 import type { RouteMapView } from './routeMapView';
 
-export function RouteLabels({ labels, view, onChoose, onMoveRef, bottom = 0 }: {
+export function RouteLabels({ labels, view, onChoose, onMoveRef, bottom = 0, top = 0 }: {
   labels: RouteLabel[];
   view: RefObject<RouteMapView | undefined>;
   onChoose: (style: RouteStyle) => void;
@@ -16,6 +16,8 @@ export function RouteLabels({ labels, view, onChoose, onMoveRef, bottom = 0 }: {
   onMoveRef: RefObject<(() => void) | undefined>;
   // A panel covers this much of the bottom of the map: no label lies there.
   bottom?: number;
+  // The controls stand in this much of the top: no label there.
+  top?: number;
 }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -28,14 +30,16 @@ export function RouteLabels({ labels, view, onChoose, onMoveRef, bottom = 0 }: {
         const r = e.getBoundingClientRect();
         return { x: r.left - frame.left, y: r.top - frame.top, w: r.width, h: r.height };
       });
+      if (top > 0) taken.push({ x: 0, y: 0, w: el.clientWidth, h: top });
       labels.forEach((label, i) => {
         const button = el.children[i] as HTMLElement | undefined;
         if (!button) return;
         const p = view.current?.project(label.at);
         const { clientWidth: w, clientHeight: h } = el;
-        const inside = !!p && p.x >= 0 && p.y >= 0 && p.x <= w && p.y <= h;
+        const inside = !!p && !runsOffMap(label.points.map((q) => view.current?.project(q)), { w, h });
         button.style.visibility = inside ? 'visible' : 'hidden';
-        if (!inside) return;
+        // `p` is there when `inside`.
+        if (!inside || !p) return;
         const size = { w: button.offsetWidth, h: button.offsetHeight };
         const { x, y } = labelSpot({ at: p, middle: view.current?.project(label.middle) ?? p, box: { w, h }, label: size, taken });
         if (dropsLabel(label, { x, y, ...size }, taken)) {
@@ -51,7 +55,7 @@ export function RouteLabels({ labels, view, onChoose, onMoveRef, bottom = 0 }: {
     return () => {
       if (onMoveRef.current === place) onMoveRef.current = undefined;
     };
-  }, [labels, view, onMoveRef, bottom]);
+  }, [labels, view, onMoveRef, bottom, top]);
 
   return (
     <div ref={box} className="pointer-events-none absolute inset-x-0 top-0" style={{ bottom }} data-route-labels="">

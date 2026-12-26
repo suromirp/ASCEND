@@ -9,7 +9,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RoutePoint, RouteStyle } from '../../models/route';
 import { bailPoint } from '../../engine/route/routeInfo';
 import { groundLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, mapStatusLine, photoOffered, quietAttribution, readMapColors, type MapBase, type MapPhoto, type MapRoute, type MapSketch } from '../../engine/route/routeMap';
-import { routeLabels, shownRoutes } from '../../engine/route/routeAlternatives';
+import { CONTROLS_ROOM_PX, routeLabels, shownRoutes } from '../../engine/route/routeAlternatives';
 import { ROUTE_MAP_HEIGHT, mapFallbackLine } from '../../engine/route/routeSheet';
 import { hasWebGL2, loadMapLibre } from '../../integrations/mapLibre';
 import { AERIAL_SOURCES } from '../../integrations/aerialImagery';
@@ -492,7 +492,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
           if (other) onChoose(other);
           else onOpen?.();
         }} className="absolute inset-0 h-full w-full rounded-xl active:bg-ink/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-ink)] focus-visible:-outline-offset-2" />}
-        {!viaPick && !pinPick && labels.length > 0 && <RouteLabels labels={labels} view={view} onChoose={onChoose} onMoveRef={onMoveRef} bottom={covered ? cover + above : 0} />}
+        {!viaPick && !pinPick && labels.length > 0 && <RouteLabels labels={labels} view={view} onChoose={onChoose} onMoveRef={onMoveRef} bottom={covered ? cover + above : 0} top={quiet ? 0 : CONTROLS_ROOM_PX} />}
         {!quiet && photoOffered(base) && onPhoto && (
           <div data-on-map className="absolute right-[60px] top-2">
             <PhotoSwitch value={switchValue} onPick={pickPhoto} />

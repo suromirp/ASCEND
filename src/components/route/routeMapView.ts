@@ -71,6 +71,8 @@ export interface RouteMapView {
 // The two round buttons sit on the right (44 px plus edge) and the map switch top right, so no
 // loop falls under them.
 const FIT_PADDING = { top: 60, bottom: 36, left: 36, right: 60 };
+// Over a panel the fit starts well under the switch and the buttons, so no ring or loop is crammed against them.
+const COVERED_FIT_TOP = 84;
 // The quiet Briefing map has no buttons, but the attribution strip at the bottom must never
 // cover the loop.
 // What a fit keeps free of the map above a panel that covers nearly all of it.
@@ -126,8 +128,8 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
   // The margin for a fit, with the covered strip at the bottom. A panel that leaves almost nothing free still leaves
   // MIN_FIT_ROOM of map to fit in, or MapLibre refuses the fit.
   function fitPadding() {
-    const p = own ?? FIT_PADDING;
-    if (cover <= 0) return p;
+    if (cover <= 0) return own ?? FIT_PADDING;
+    const p = own ?? { ...FIT_PADDING, top: COVERED_FIT_TOP };
     const want = cover + COVER_FIT_GAP;
     const high = container.clientHeight;
     if (!(high > 0) || high - p.top - want >= MIN_FIT_ROOM) return { ...p, bottom: want };
