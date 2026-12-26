@@ -30,7 +30,7 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 ## Traps
 - Begin and end of a loop are one place: finding it again may never jump to the end.
 - A figure eight passes its start halfway: test the first match there, also hours of standing still with 12 m noise.
-- At walking pace the phone gives no direction: test every rule of the follower at 1.4 m/s too.
+- At walking pace the phone gives no direction: test each follower rule at 1.4 m/s too.
 - A point to pass that lies on a junction makes BRouter go there and back, and that sounds as "turn around": `viasAlong`
   stays off corners and `guidedLine` asks again without the wrong point.
 - Valhalla answers in parts and leaves turns out: the loop stays the line, and a change is tried on loops of the planner.
@@ -42,26 +42,28 @@ Following a loop on Android: cues at a turn and its own map. Decision:
   the earliest wins by a margin, never by rounding.
 - The planner leaves stubs up to 30 m in a loop: test turning back at 12, 15 and 20 m past a junction too; on a thinned
   route a stub under 20 m can still fail.
-- A change in how turns are found raises `VERSION` in `foundTurns.ts`, or the old turns stay in use.
+- A change in turn finding raises `VERSION` in `foundTurns.ts`, or old turns stay.
 - BRouter refuses with a 400 (crowded) or a 403 (too many): busy, not "no turns". Never test against it in a loop.
-- The cue you heard is still the turn on the screen until you are past it.
+- The heard cue stays the turn on screen until you pass it.
 - Up and down one hill stays within 60 m of one place, and near the start: progress along the line is not standing still.
-- A sound that does not load: no run (silence means straight on).
+- A sound that fails to load: no run (silence means on).
 - Two turns 46 m apart: the second may not sound before you are clearly past the first corner; test it with noise and while
   waiting there. Joining (`JOIN_TURNS_M`) and the longest lead (`MAX_LEAD_M`) belong together.
 - The wait after a turn may never be longer than half the piece to the next one. After "on" just past a corner that corner
   may not sound again. The way you go does not prove that you took a turn: test coming back across the route just
   before a corner, the way of the piece after it. Coming straight in along that
   piece sounds the turn once too many; that is chosen over silence. Test returns with drifting noise too.
-- Never overwrite a cue: after going wrong you can come back before it.
-- MapLibre adds the space it already keeps to that of `fitBounds`, and its style sheet sets `position` on its own box.
-- With the screen off the web part stands still and asks the status when back.
+- Never overwrite a cue: after going wrong you may return before it.
+- MapLibre adds its own padding to that of `fitBounds`; its style sheet sets `position` on its box.
+- With the screen off the web part stands still; back, it asks the status.
 - Before the start (`RouteStartScreen.tsx`): your position is never Thuis or a fallback to it; "Vanaf hier" is the
   first card (`startPlaces.ts`). Ways: a switch above the places, list order (`startWays.ts`). A kept route: `route/start/KeptRoute.tsx`.
-- A search keeps a last route beside it as a `ghost` (`routeMap.ts#besideSearch`). The first loop shows early and is
-  never swapped (`earlyLoop.ts`). Memory only; a test calls `forgetSearches()`.
-- A failed search gives a loop back only if asked from the marked start (`engine/route/lastShown.ts`), else no run button.
-  A loop shown again after a failure keeps its own duties: height licence and the back-after-dark line.
+- A search keeps the last route as a `ghost` (`routeMap.ts#besideSearch`). The first loop shows early, never swapped
+  (`earlyLoop.ts`). Memory only; a test calls `forgetSearches()`.
+- A failed search gives a loop back only from the marked start (`engine/route/lastShown.ts`), else no run button. A loop
+  shown again keeps its height licence and dark line.
+- That screen holds every choice, no second sheet: climb only on Akkoord (`ClimbChoice.tsx`), a map tap is one search,
+  no map before answering.
 - That map is the Briefing's, grown (`mapShare.ts`, `useMapGrow.ts`): one task per step, check frames, no picture in flow.
 
 ## Testing

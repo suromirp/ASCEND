@@ -157,7 +157,7 @@ Test runs and the paces they give, run in detail, zone 2, climb, the short test,
 
 ### Route and place
 - A line about the loop reads only what the loop has: no extra call.
-- With an indoor way the last search stays in the model: a row about a loop asks the chosen way first (`anotherRows`).
+- With an indoor way the last search stays in the model: the route screen asks the chosen way first and shows no loop.
 - Carry a new field of `RoutePoint` along in `cutAt`. `surface` belongs to the end of a piece and shifts one step in a
   turned loop, like `bigRoad`.
 - A run on time: `firstLoop.ts` picks the loop; `loopStep.ts` judges Langer and Korter on the loop shown.

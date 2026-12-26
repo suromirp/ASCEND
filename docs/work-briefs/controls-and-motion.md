@@ -64,7 +64,7 @@ The back button and sheets, scrolling, the tab bar and sky, settings, haptics, m
 - The quiet map in the Briefing (`onOpen` of `components/route/RouteMap.tsx`) has no buttons; new controls belong on the
   big map. The loop stays clear of the source credit (`components/route/routeMapView.ts#QUIET_FIT_PADDING`).
 - The Briefing has one advice line, one quiet map with one loop, and one row of text buttons. Everything else belongs in
-  the sheet with other choices (`engine/route/placeAdviceUi.ts#anotherRows`). At most five tap targets for place and route,
+  the route screen (`components/route/start/RouteStartScreen.tsx`). At most five tap targets for place and route,
   seven when the proposal to go longer and drive is there.
 
 ### Text
