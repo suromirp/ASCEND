@@ -17,6 +17,7 @@ import type { PlannedSession, SessionLog } from '../../models/training';
 import type { Program } from '../../models/program';
 import { PHASE_WAVE_START } from '../planning/programLayout';
 import { addDays, isoWeekday } from '../../utils/dates';
+import { openDaysWith, withOpenDays } from './openDays';
 
 const { templates } = buildDefaultProgramData();
 // A Wednesday.
@@ -596,4 +597,27 @@ describe('whatever periods you add', () => {
       expect(validateWeeks(check(first.sessions, periods, { logs, dailyTimeBudget: budgets })).filter((f) => f.level === 3 && f.rule !== 'TEST-FRESH' && f.rule !== 'ONE-LONG')).toEqual([]);
     });
   }
+});
+
+describe('a period that goes just after illness', () => {
+  // Fever until Monday the 12th: nothing heavy before Thursday the 15th. The holiday stood on the 13th up to the 14th.
+  const holiday: LeavePeriod = { id: 'h', kind: 'no_training', startDate: '2026-10-13', endDate: '2026-10-14' };
+  const calm = openDaysWith(undefined, [{ id: 'i', kind: 'below_neck', startDate: '2026-10-11', endDate: MONDAY }], MONDAY);
+  const stood = (templateId: string, over: Partial<PlannedSession>): PlannedSession =>
+    ({ id: 's', templateId, scheduledDate: '2026-10-16', weekStartDate: MONDAY, status: 'planned', order: 0, lock: { by: 'proposal', at: '2026-10-07T08:00:00Z' }, ...over });
+  const after = (row: PlannedSession) => withOpenDays(calm, () => planLeaveChange({
+    mode: 'remove', period: holiday, existing: [holiday], sessions: [row], logs: [], templates, today: MONDAY, context: (periods) => context(periods, { today: MONDAY }),
+  })).proposal.changes.map((c) => [c.action, c.toDate]);
+
+  it('brings nothing heavy back to a calm day, and an easy run does go back', () => {
+    const moved = { leave: { periodId: 'h', role: 'moved' as const, from: '2026-10-14' } };
+    const dropped = { status: 'skipped' as const, scheduledDate: '2026-10-14', leave: { periodId: 'h', role: 'dropped' as const, from: '2026-10-14' } };
+    expect(after(stood('tpl_upper_a', moved)).map(([, to]) => to)).not.toContain('2026-10-14');
+    expect(after(stood('tpl_upper_a', dropped)).map(([, to]) => to)).not.toContain('2026-10-14');
+    expect(after(stood('tpl_easy_run', moved)).map(([, to]) => to)).toContain('2026-10-14');
+    // Moved to a calm day and then skipped by Weer beter, or let go on a day of yours: neither comes back.
+    const onCalm = { scheduledDate: '2026-10-13', status: 'skipped' as const };
+    expect(after(stood('tpl_upper_a', { ...moved, ...onCalm }))).toEqual([]);
+    expect(after(stood('tpl_upper_a', { ...dropped, lock: { by: 'user', at: '2026-10-07T08:00:00Z' } }))).toEqual([]);
+  });
 });

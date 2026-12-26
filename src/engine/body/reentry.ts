@@ -11,7 +11,7 @@ import type { IllnessEpisode } from '../../models/illness';
 import type { LeavePeriod } from '../../models/leave';
 import type { DurationAdjustment } from '../planning/substitutions';
 import { dayRules, mayPropose } from '../week/dayRules';
-import { dayIsOpen } from '../week/openDays';
+import { dayIsOpen, dayTakes } from '../week/openDays';
 import { awayPeriods, isAwayDay, isOwnFreeDay } from '../week/leave';
 import { isHardRun, isLegHeavyTemplate, respectsHeavySpacing } from '../planning/scheduler';
 import { hasRole, isGymStrengthTemplate, isTestOrRace } from '../planning/templateRoles';
@@ -277,7 +277,7 @@ export function reentryCatchUp(input: {
       // Light: strength or an easy run. No test or race, hard run, long run, mountain trek or heavy leg day.
       if (!t || (t.type !== 'strength' && t.type !== 'cardio') || isTestOrRace(t) || isHardRun(t) || hasRole(t, 'hard_run') || hasRole(t, 'long') || isLegHeavyTemplate(t)) return false;
       // A day of holiday or trek is never missed, and without a gym a gym training is not either.
-      if (away(s.scheduledDate, t) || away(day, t)) return false;
+      if (away(s.scheduledDate, t) || away(day, t) || !dayTakes(day, t)) return false;
       // The rest day must fit what stands around it, by the same rule as the rest of the planning.
       return respectsHeavySpacing(day, t, around, byId, [...input.logs], s.id);
     })

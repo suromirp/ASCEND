@@ -16,7 +16,7 @@ import { addDays, daysBetween, formatWeekdayDateNL, isoWeekday, mondayOfWeek, we
 import { makeId } from '../../utils/id';
 import { formatNumberNL } from '../../utils/number';
 import { dayRules, mayPropose } from '../week/dayRules';
-import { dayIsOpen } from '../week/openDays';
+import { dayTakes } from '../week/openDays';
 import { descentClockContext, type DescentTrip } from './descentClock';
 import type { Ladder } from '../goals/mainGoal';
 import { isOnOwnNumbers } from '../running/runClimb';
@@ -128,7 +128,7 @@ export function findCalibrationDay(input: CalibrationAdviceInput, from: string, 
 
   const fits = (day: string): boolean => {
     if (busy(day)) return false;
-    if (!dayIsOpen(day) || (input.restDay && isoWeekday(day) === input.restDay)) return false;
+    if (!dayTakes(day, template) || (input.restDay && isoWeekday(day) === input.restDay)) return false;
     if (rules.holds(day, 'off', 'trek', 'light') || rules.ill(day)) return false;
     // Also no planned stairs or descent next to it, as with two proposals.
     if ([...templatesOn(addDays(day, -1)), ...templatesOn(addDays(day, 1))].some((t) => demanding(t) || hasRole(t, 'descent'))) return false;

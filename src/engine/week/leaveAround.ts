@@ -12,7 +12,7 @@ import { isHardRun, isHeavyBeforeTest, isLegHeavyTemplate, tooCloseBeforeTest } 
 import { templateSport } from '../history/sports';
 import { hasRole, idIsTestOrRace } from '../planning/templateRoles';
 import { LEAVE_SPACING_ROLES } from './leaveSpacing';
-import { dayIsOpen } from './openDays';
+import { dayIsOpen, tooEarlyFor } from './openDays';
 import { patternSlotOf } from '../planning/programLayout';
 
 export interface LeaveAroundInput {
@@ -179,7 +179,13 @@ export function planAroundLeave(all: PlannedSession[], input: LeaveAroundInput):
     const scoreTo = addDays(windowEnd, 4);
     const checkWeeks = new Set(Array.from({ length: weeks.length + 2 }, (_, i) => addDays(first, (i - 1) * 7)));
     const cache = new Map<string, number>();
+    // Nothing heavy goes to a day while you are ill or just after it. What stands there is not moved by this.
+    const tooEarly = (state: Map<string, string | null>) => parts.some((s) => {
+      const d = state.get(s.id);
+      return !!d && (d !== s.scheduledDate || s.status === 'skipped') && tooEarlyFor(d, byId.get(s.templateId));
+    });
     const score = (state: Map<string, string | null>): number => {
+      if (tooEarly(state)) return Infinity;
       const keyOf = parts.map((s) => `${s.id}=${state.get(s.id) ?? '-'}`).join('|');
       const hit = cache.get(keyOf);
       if (hit !== undefined) return hit;

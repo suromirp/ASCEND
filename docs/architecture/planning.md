@@ -286,7 +286,11 @@ Reporting illness and "Weer beter" are proposals when the planning changes (`eng
 period is stored only on Akkoord. When neither a training nor a length changes, the period is stored at once. Undo puts the
 periods back together with the planning (`ascend-admin/docs/decisions/2026-10-27-sickness-as-proposal.md`). The first day for something
 heavy comes from `engine/body/illness.ts#calmDays`; every step that looks for a day asks `openDays.ts#dayTakes`, which knows it
-(`ascend-admin/docs/decisions/2026-12-24-one-date-for-heavy-after-illness.md`).
+(`ascend-admin/docs/decisions/2026-12-24-one-date-for-heavy-after-illness.md`). Building back after fever or stomach flu lasts at
+least three days, so heavy never returns after one day; ill again while building back keeps the later of the two dates
+(`engine/body/illness.ts#recoveryRamp`). The card Weer opbouwen asks about complaints before heavy returns, names the signs for a doctor and
+reports ill again with one tap. `openDays.test.ts` holds the list of files that may ask `dayIsOpen` without a training. Removing
+a holiday or changing the rest day asks `tooEarlyFor` before it puts something back.
 
 ## Free days, holidays and treks
 Periods live in `AppSettings.leavePeriods` and stand on Week as "Vrije dagen en vakanties". There are four kinds

@@ -7,6 +7,14 @@ export const nl = {
     choose: 'Kies wat het meest past. Gaat er een training van je planning, dan zie je dat eerst.',
     recover: 'Zo bouw je rustig weer op.',
     nothingGoes: 'Al je trainingen blijven staan.',
+    // Building back. The check comes before heavy training returns, and the signs say when it is for a doctor.
+    ramp: (heavyFrom: string) => `Je traint nu korter en rustiger. Zwaar mag weer vanaf ${heavyFrom}, als je dan geen klachten meer hebt.`,
+    rampHeavy: (until?: string) => `Zonder klachten mag je weer zwaar trainen, ${until ? `tot en met ${until}` : 'vandaag'} nog korter en lichter dan normaal.`,
+    rampStop: 'Stop en bel je huisarts bij pijn op je borst, hartkloppingen, duizeligheid of als je ongewoon benauwd bent.',
+    whyCold: 'Na een verkoudheid doe je nog even rustig aan. Wat je miste, hoef je niet in te halen.',
+    whyFever: 'Na koorts of buikgriep bouw je minstens drie dagen rustig op, en langer als je langer ziek was. Wat je miste, hoef je niet in te halen.',
+    stillIll: 'Ik heb nog klachten',
+    doctor: 'Bel je huisarts bij hoge koorts, pijn op je borst, hartkloppingen, duizeligheid, benauwdheid of als je je echt slecht voelt.',
   },
   planWaiting: 'Voorstel wacht op je akkoord',
   floor: {
@@ -26,7 +34,8 @@ export const nl = {
     goes: 'De rest vervalt en telt niet als gemist.',
     past: 'Wat je eerder deze week miste, blijft gemist.',
     often: (weeks: number) => `Dit is je ${weeks}e week op rij met alleen het belangrijkste. Past je plan nog? Bij Instellingen, Planning, Hoeveel per soort kies je minder trainingen.`,
-    why: (strength: 'kept' | 'chosen' | 'gone', long: 'kept' | 'chosen' | 'gone', twoByPlan: boolean) => [
+    why: (strength: 'kept' | 'chosen' | 'gone', long: 'kept' | 'chosen' | 'gone', twoByPlan: boolean, key = false) => [
+      key ? 'Je sleuteltraining blijft staan, want die telt deze week het zwaarst.' : '',
       strength === 'kept' ? `Met één krachttraining per week op hetzelfde gewicht houd je kracht lang vast.${twoByPlan ? ' Je houdt er twee, omdat er in je plan drie of meer per week staan.' : ''}`
         : strength === 'chosen' ? 'Kracht vervalt, want jij koos voor geen kracht in zo\'n week.' : 'Er staat deze week geen krachttraining meer.',
       long === 'kept' ? 'Dat je lange training blijft, is een keuze en geen uitkomst van onderzoek.'
@@ -84,7 +93,7 @@ export const nl = {
       points: [
         { head: 'Aan', text: 'je lange training blijft. Dat is een keuze, geen uitkomst van onderzoek.' },
         { head: 'Uit', text: 'alleen je kracht blijft, en wat hieronder staat.' },
-        { head: 'Blijft altijd', text: 'een test, een wedstrijd, een vaste afspraak en wat je zelf neerzette of verplaatste.' },
+        { head: 'Blijft altijd', text: 'je sleuteltraining als dat een andere is dan je lange training, een test, een wedstrijd, een vaste afspraak en wat je zelf neerzette of verplaatste.' },
         { head: 'Wat vervalt', text: 'telt niet als gemist en schuift niet door naar volgende week.' },
       ],
     },
