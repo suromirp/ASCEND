@@ -8,18 +8,18 @@ Following a loop on Android: cues at a turn and its own map. Decision:
   `turnTrace.ts#tracedLine` from Valhalla, else another round after a wait; `turnCues.ts#turnCues` the few you hear
 - `engine/route/turns/terrain.ts#terrainOf` height, steepness and ground; `cueChoice.ts#resolveCueChoice` what you hear
 - `engine/route/turns/guideMap.ts#guideStyle` the look of the map; `guideCamera.ts#zoomFor` how close it stands
-- `components/route/guide/GuideScreen.tsx` the screen; `useGuidedRun.ts#useGuidedRun` its course; `guideMapView.ts` the map
+- `components/route/guide/`: `GuideScreen.tsx`, `useGuidedRun.ts#useGuidedRun`, `guideMapView.ts`
 - `storage/route/foundTurns.ts` the turns kept per loop
 - `state/guidedRun.ts` the line kept while you run; `components/route/guide/GuidedRunHost.tsx` brings the map back
 - `integrations/routeCues.ts` the bridge; `integrations/cueSounds.ts` the sounds
-- `storage/route/testMode.ts` test mode; `components/route/guide/CueLegend.tsx` the cues
-- In the folder of the Android app: RouteFollower (where you are on the loop), RouteCueService (screen off), CuePlayer, RunLog
+- `storage/route/testMode.ts`; `components/route/guide/CueLegend.tsx` the cues
+- Android app: RouteFollower (your place on the loop), RouteCueService (screen off), CuePlayer, RunLog
 
 ## Never
-- Store or send the place of the run, except in the test mode (off by default): a file on the phone, in no backup, that
-  leaves it only through the share sheet. Never a real one in the repository or a test.
-  The loop is kept until the run stops, the last five loops with
-  their turns for a month (`foundTurns.ts`); wiping the start point wipes those too.
+- Store or send the place of the run, except in test mode (off by default): a file on the phone, in no backup, that
+  leaves only through the share sheet. Never a real one in the repository or a test.
+  The loop is kept until the run stops; wiping the start point also
+  wipes the last five loops with their turns, kept a month (`foundTurns.ts`).
 - Guide along another round than the chosen loop: a wrong turn is worse than none. The answer of the route planner may cut a
   corner or take the other side of a canal (`sameLine`); you follow and see that answer, never the old line.
 - Raise the native level for this: installed apps would stop getting web updates.
@@ -29,7 +29,7 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 
 ## Traps
 - Begin and end of a loop are one place: finding it again may never jump to the end.
-- A figure eight passes its start halfway: test the first match there, and standing still for hours with 12 m of noise.
+- A figure eight passes its start halfway: test the first match there, also hours of standing still with 12 m noise.
 - At walking pace the phone gives no direction: test every rule of the follower at 1.4 m/s too.
 - A point to pass that lies on a junction makes BRouter go there and back, and that sounds as "turn around": `viasAlong`
   stays off corners and `guidedLine` asks again without the wrong point.
@@ -55,18 +55,19 @@ Following a loop on Android: cues at a turn and its own map. Decision:
   piece sounds the turn once too many; that is chosen over silence. Test returns with drifting noise too.
 - Never overwrite a cue: after going wrong you can come back before it.
 - MapLibre adds the space it already keeps to that of `fitBounds`, and its style sheet sets `position` on its own box.
-- With the screen off the web part stands still; it asks the status when back.
+- With the screen off the web part stands still and asks the status when back.
 - Before the start (`RouteStartScreen.tsx`): your position is never Thuis or a fallback to it; "Vanaf hier" is the
   first card (`startPlaces.ts`). Ways: a switch above the places, list order (`startWays.ts`). A kept route: `route/start/KeptRoute.tsx`.
 - A search keeps a last route beside it as a `ghost` (`routeMap.ts#besideSearch`). The first loop shows early and is
   never swapped (`earlyLoop.ts`). Memory only; a test calls `forgetSearches()`.
 - A failed search gives a loop back only if asked from the marked start (`engine/route/lastShown.ts`), else no run button.
+  A loop shown again after a failure keeps its own duties: height licence and the back-after-dark line.
 - That map is the Briefing's, grown (`mapShare.ts`, `useMapGrow.ts`): one task per step, check frames, no picture in flow.
 
 ## Testing
 - `npx vitest run src/engine/route/turns src/components/route/guide src/integrations/cueSounds src/integrations/brouterTurns src/integrations/valhallaTurns`
-- In `android/`: `./gradlew :app:testDebugUnitTest`. Sound, vibration and screen off only on a real phone. Replaying a real
-  log: see the architecture page.
+- In `android/`: `./gradlew :app:testDebugUnitTest`. Sound, vibration, screen off: real phone only.
+  Replaying a real log: see the architecture page.
 
 ## Read more
-- `docs/architecture/design-and-tokens.md` tokens; `public/sounds/SOURCES.md` sounds
+- `docs/architecture/design-and-tokens.md`; `public/sounds/SOURCES.md`

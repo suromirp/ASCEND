@@ -79,6 +79,42 @@ describe('after a failed search', () => {
   });
 });
 
+describe('a loop given back after a failure', () => {
+  const old = { show: () => { show(model({ heightFromTiles: true, target: { ...target, run: { paceSecKm: 360 } } })); show(model({ ...failed, heightFromTiles: false, target: { ...target, run: { paceSecKm: 360 } } })); } };
+  it('keeps the licence of its heights', () => {
+    old.show();
+    expect(mapProps.last?.heights).toBe(true);
+  });
+  it('keeps the line about the dark', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 28, 17, 30));
+    old.show();
+    expect(said()).toMatch(/de zon g(aat|ing) om \d\d:\d\d onder/);
+    vi.useRealTimers();
+  });
+  it('says in the strip that the search failed, with "Opnieuw"', () => {
+    const retry = vi.fn();
+    show(model());
+    show(model({ ...failed, retry }));
+    const grip = document.querySelector('[data-tray-size] > button') as HTMLButtonElement;
+    act(() => grip.click());
+    act(() => grip.click());
+    expect(document.querySelector('[data-tray-size]')!.getAttribute('data-tray-size')).toBe('strip');
+    expect(said()).toContain('Er kwam niet op tijd een route.');
+    act(() => button('Opnieuw')!.click());
+    expect(retry).toHaveBeenCalledOnce();
+  });
+  it('keeps the way there for a place you travel to', () => {
+    const at = { lat: 50.3, lon: 5.3 };
+    const own = [{ id: 'p1', name: 'Hut', lat: at.lat, lon: at.lon }] as never;
+    const there = { startChip: 'place', searchAt: at, mapStartPoint: at, savedPlaces: own, placeStart: { name: 'Hut', point: at } };
+    show(model(there));
+    expect(document.querySelector('a[href*="google"]')).not.toBeNull();
+    show(model({ ...there, ...failed }));
+    expect(document.querySelector('a[href*="google"]')).not.toBeNull();
+  });
+});
+
 describe('your position did not come', () => {
   it('keeps the map and the panel: the line and "Opnieuw" in the route card, the places to tap', () => {
     const retryHere = vi.fn();

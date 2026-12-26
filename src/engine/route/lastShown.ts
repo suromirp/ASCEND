@@ -18,6 +18,8 @@ export interface LastShown {
   style: RouteStyle;
   points: RouteLike['points'];
   route: RouteLike;
+  // Its heights came from the Mapterhorn tiles, so their licence stays beside the map.
+  heights?: boolean;
 }
 
 export function handedBack(last: LastShown | undefined, now: { scope: string; at: RoutePoint | undefined }): LastShown | undefined {

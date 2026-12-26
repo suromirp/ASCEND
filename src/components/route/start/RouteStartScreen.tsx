@@ -137,7 +137,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   // What was on the map stays there, quietly, while another search runs. A failed search gives it back only when it
   // still starts at the marked place and is of this training and way.
   const scope = JSON.stringify([template.id, ways?.all.find((w) => w.chosen)?.key ?? '', model.trainingTarget]);
-  const shown = useLastShown(showKept ? kept.route : proposal, showKept ? kept.route.style : picked, scope, showKept ? kept.route.points[0] : model.searchAt);
+  const shown = useLastShown(showKept ? kept.route : proposal, showKept ? kept.route.style : picked, scope, showKept ? kept.route.points[0] : model.searchAt, !showKept && !!model.heightFromTiles);
   const failed = !showKept && !indoor && (stage === 'timeout' || stage === 'offline');
   const asking = { scope, at: model.searchAt };
   const old = failed ? handedBack(shown, asking) : undefined;
@@ -165,8 +165,9 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const placesNow = size !== 'strip' && cards.length > 0;
   const goBack = failed ? cardToGoBack(places.cards, shown, asking) : undefined;
   const failLine = stage === 'timeout' ? text.noRouteInTime : model.failLine;
-  const failure = failed && <FailedBlock line={failLine} onRetry={model.retry} target={model.target} {...(old ? { old: old.route } : {})} {...(goBack ? { back: { name: goBack.origin ? text.backHere : text.backTo(goBack.name), go: () => places.pick(goBack) } } : {})} />;
-  const away = showKept || failed ? undefined : places.away;
+  const failure = failed && <FailedBlock line={failLine} onRetry={model.retry} target={model.target} date={date} {...(old ? { old: old.route } : {})} {...(goBack ? { back: { name: goBack.origin ? text.backHere : text.backTo(goBack.name), go: () => places.pick(goBack) } } : {})} />;
+  // A loop given back keeps its way there.
+  const away = showKept || (failed && !old) ? undefined : places.away;
   const start = showKept ? kept.route.points[0] : old?.points[0] ?? model.mapStartPoint;
   // While your position is asked, or did not come, there is no start to show: the map stands around Thuis or the town.
   const locating = !showKept && stage === 'searching' && !!model.locating;
@@ -258,6 +259,10 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     if (size === 'strip') {
       foot = (
         <>
+          <div className="flex items-center justify-between gap-3">
+            <p role="status" className="min-w-0 text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{failLine}</p>
+            <span className="flex shrink-0"><SecondaryButton tone="ink" onClick={model.retry}>{text.again}</SecondaryButton></span>
+          </div>
           <div className="flex items-center justify-between gap-3">
             <Facts proposal={old.route} target={model.target} short />
             <span className="flex min-w-0 shrink">{main}</span>
@@ -399,7 +404,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
                 noPin={placesNow && !!hereCard}
                 {...(keepAs && !showKept ? { keepAs, ...(spot ? { spot } : {}) } : {})}
                 onMakeHome={showKept ? undefined : model.makeHome}
-                heights={!showKept && model.heightFromTiles}
+                heights={!showKept && (old ? old.heights : model.heightFromTiles)}
               />
             </div>
             <div ref={trayBox} className="absolute inset-x-0 bottom-0" data-grow-tray=""><StartTray over size={size} onSize={setSize} footer={foot}>{tray}</StartTray></div>
