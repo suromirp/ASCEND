@@ -83,7 +83,7 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 // The OpenFreeMap style file, made up and small.
 const OFM_STYLE = { version: 8, sources: { openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } }, layers: [{ id: 'background', type: 'background', paint: {} }] };
 
-function setup(opts: { base?: MapBase; online?: boolean; webgl?: boolean; load?: () => Promise<MapLib>; routes?: number; fetchStyle?: MapViewDeps['fetchStyle']; photo?: boolean; points?: { lat: number; lon: number }[] } = {}) {
+function setup(opts: { base?: MapBase; online?: boolean; webgl?: boolean; load?: () => Promise<MapLib>; routes?: number; fetchStyle?: MapViewDeps['fetchStyle']; photo?: boolean; height?: number; points?: { lat: number; lon: number }[] } = {}) {
   FakeMap.made = [];
   const c = clock();
   const states: MapViewState[] = [];
@@ -106,7 +106,7 @@ function setup(opts: { base?: MapBase; online?: boolean; webgl?: boolean; load?:
   };
   const pts = opts.points ?? [A, B];
   const routes = [{ style: 'adventure' as const, points: pts }, { style: 'simple' as const, points: [...pts].reverse() }].slice(0, opts.routes ?? 2);
-  const view = createRouteMapView({} as HTMLElement, opts.base ?? 'dark', { routes, chosen: routes[0]?.style, dots: { start: pts[0] } }, {
+  const view = createRouteMapView({ clientHeight: opts.height } as HTMLElement, opts.base ?? 'dark', { routes, chosen: routes[0]?.style, dots: { start: pts[0] } }, {
     onState: (s) => states.push(s),
     onRouteTap: (s) => taps.route.push(s),
     onMapTap: (p) => taps.map.push(p),
@@ -416,6 +416,39 @@ describe('taps and camera', () => {
     expect(m.fits.at(-1)).toEqual([[[A.lon, A.lat], [B.lon, B.lat]], { padding: { top: 60, bottom: 36, left: 36, right: 60 }, maxZoom: 16, duration: 0 }]);
     t.view.goTo(B);
     expect(m.eases.at(-1)).toMatchObject({ center: [B.lon, B.lat], duration: 0 });
+  });
+
+  it('a panel over the bottom of the map: everything fits above it, and the map follows the panel until you move it yourself', async () => {
+    const t = setup({ height: 640 });
+    t.view.setCover(300);
+    await flush();
+    const m = t.map();
+    const opts = () => (m.fits.at(-1) as unknown[])[1];
+    // The first fit already knows the panel.
+    expect(opts()).toMatchObject({ padding: { top: 60, bottom: 348, left: 36, right: 60 } });
+    const n = m.fits.length;
+    t.view.setCover(300);
+    expect(m.fits).toHaveLength(n);
+    t.view.setCover(120);
+    expect(opts()).toMatchObject({ padding: { top: 60, bottom: 168, left: 36, right: 60 } });
+    // A panel over nearly all of the map still leaves room to fit in.
+    t.view.setCover(620);
+    expect(opts()).toMatchObject({ padding: { top: 8, bottom: 536, left: 36, right: 60 } });
+    t.view.goTo(B);
+    expect(m.eases.at(-1)).toMatchObject({ center: [B.lon, B.lat], offset: [0, -272] });
+    // You moved the map: the panel no longer moves it. Alles in beeld fits above the panel again.
+    const k = m.fits.length;
+    m.emit('movestart', { originalEvent: {} });
+    t.view.setCover(200);
+    expect(m.fits).toHaveLength(k);
+    t.view.fitAll();
+    expect(opts()).toMatchObject({ padding: { bottom: 248 } });
+    // Without a panel the map is as it was.
+    t.view.setCover(0);
+    t.view.fitAll();
+    expect(opts()).toEqual({ padding: { top: 60, bottom: 36, left: 36, right: 60 }, maxZoom: 16, duration: 0 });
+    t.view.goTo(B);
+    expect(m.eases.at(-1)).not.toHaveProperty('offset');
   });
 
   it('no loop and only a start: zoom in on that point', async () => {
