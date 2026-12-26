@@ -327,7 +327,7 @@ describe('the climb the loop cannot give', () => {
   it('is one line with Akkoord and Niet nu under the amber figure, and nothing changes without a tap', () => {
     const m = model(short({ ascent: offer }));
     show(m);
-    expect(said()).toContain('Wil je deze training op 100 m zetten in plaats van 200 m?');
+    expect(said()).toContain('Wil je deze training op 100\u00a0m zetten in plaats van 200\u00a0m?');
     expect(said()).not.toContain('Ernaartoe gaan.');
     expect([offer.accept, offer.later, offer.undo, m.pickStart].every((f) => (f as ReturnType<typeof vi.fn>).mock.calls.length === 0)).toBe(true);
     act(() => button('Niet nu')!.click());
@@ -339,7 +339,7 @@ describe('the climb the loop cannot give', () => {
   it('after Akkoord "Terugzetten" stands at the same spot', () => {
     const undo = vi.fn();
     show(model(short({ ascent: { view: { kind: 'lowered', from: 200, to: 100, line: 'l' }, accept: vi.fn(), later: vi.fn(), undo } })));
-    expect(document.querySelector('[data-climb-ask]')!.textContent).toContain('De training vraagt voor nu 100 m in plaats van 200 m.');
+    expect(document.querySelector('[data-climb-ask]')!.textContent).toContain('De training vraagt voor nu 100\u00a0m in plaats van 200\u00a0m.');
     act(() => button('Terugzetten')!.click());
     expect(undo).toHaveBeenCalledOnce();
   });
