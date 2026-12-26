@@ -136,7 +136,7 @@ describe('Stand and morgen', () => {
   const base = { legsWord: 'Fris', legsLevel: 0, loadJump: LOAD_JUMP };
 
   it('fresh: legs without dot, and morgen', () => {
-    const lines = standingLines({ ...base, tomorrow: { kind: 'training', name: 'Bovenlichaam B', minutes: 60 } });
+    const lines = standingLines({ ...base, tomorrow: { kind: 'training', names: ['Bovenlichaam B'], minutes: 60 } });
     expect(lines.map((l) => [l.label, l.value, l.warn, l.to])).toEqual([
       ['Benen', 'Fris', false, '/stand/benen'],
       ['Morgen', 'Bovenlichaam B, 60 min', false, '/week'],

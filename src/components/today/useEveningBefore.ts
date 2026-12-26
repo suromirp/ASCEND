@@ -10,6 +10,8 @@ import { sunPlace } from '../../engine/route/sun';
 import { fuelOn } from '../../engine/running/fuelOnTheGo';
 import { loadBodyKg } from '../../engine/body/weightTrend';
 import { useTrainingPlaces } from '../route/useTrainingPlaces';
+import { useSessionRoutes } from '../../state/useSessionRoutes';
+import { routeOfSession } from '../../engine/route/sessionRoute';
 import { useAscentAsks } from '../running/useAscentAsks';
 import { usePlaceWeather } from '../weather/usePlaceWeather';
 import { eveningPlaceTarget, type StartPlaceChoices } from '../../engine/route/startPlaceChoice';
@@ -81,6 +83,7 @@ function useEveningInput(now: Date, placeOn = true): EveningInput {
   const easyPace = useEasyPace();
   const placeWeather = useEveningPlaceWeather(now, placeOn && resolveEveningBefore(settings).on);
   const asks = useAscentAsks();
+  const routes = useSessionRoutes();
   return {
     placeWeather,
     now,
@@ -107,6 +110,7 @@ function useEveningInput(now: Date, placeOn = true): EveningInput {
     ...(asks ? { ascentAsks: asks } : {}),
     fuelOn: fuelOn(settings),
     trainingPlaces,
+    routeOf: (s) => routeOfSession(s, routes, plannedSessions),
   };
 }
 

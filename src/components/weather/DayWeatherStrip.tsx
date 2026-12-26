@@ -3,24 +3,15 @@
 
 import { useNavigate } from 'react-router-dom';
 import { useAppData } from '../../state/AppDataContext';
-import { dayWeatherView, daySkyWord, daySpanText, dayTempText, type DaySky } from '../../engine/weather/dayWeather';
+import { dayWeatherView, daySkyWord, daySpanText, dayTempText } from '../../engine/weather/dayWeather';
 import { showClothingAdvice, showDayWeather } from '../../engine/settings/overviewSettings';
 import { isForecastStale, updatedLabel } from '../../engine/weather/weather';
 import { resolveEffectiveFullDuration } from '../../engine/planning/substitutions';
 import { adjustFor } from '../../engine/weather/clothingFeedback';
 import { templateSport } from '../../engine/history/sports';
-import { Icon, type IconName } from '../core/icons';
+import { Icon } from '../core/icons';
+import { SKY_ICON } from './skyIcon';
 import { weatherText } from '../../text/weather';
-
-const SKY_ICON: Record<DaySky, IconName> = {
-  zon: 'weerZon',
-  halfbewolkt: 'weerHalf',
-  bewolkt: 'weerBewolkt',
-  mist: 'weerMist',
-  regen: 'weerRegen',
-  sneeuw: 'weerSneeuw',
-  onweer: 'weerOnweer',
-};
 
 export function DayWeatherStrip({ today }: { today: string }) {
   const { weather, settings, plannedSessions, sessionLogs, templateById, program } = useAppData();

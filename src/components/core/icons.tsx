@@ -333,6 +333,8 @@ const PATHS = {
       <path d="M12.5 14.5l-2 3.5h3l-2 3.5" />
     </>
   ),
+  weerWind: <path d="M3 9.5h10.5a2.75 2.75 0 1 0-2.6-3.6M3 13.5h15a2.75 2.75 0 1 1-2.6 3.6M3 17.5h7" />,
+  weerMaan: <path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z" />,
   weerMist: <path d="M4 9h16M6 13h12M4 17h16" />,
   weerVorst: <path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M10 4.5l2 2 2-2M10 19.5l2-2 2 2" />,
   weerDruppel: <path d="M12 3.5c3 4 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.5-6 5.5-10z" />,
@@ -340,6 +342,10 @@ const PATHS = {
   zonderKaart: <path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2ZM9 4.5v13M15 6.5v13M3 3l18 18" />,
   // The map at full height.
   groter: <path d="M14 4h6v6M20 4l-6.5 6.5M10 20H4v-6M4 20l6.5-6.5" />,
+  eten: <path d="M5 6c.5 7.5 5 12.5 13.5 13 .9 0 1.3-1 .7-1.7C14 15 10.5 11.5 9 5.3 8.7 4 5 4.5 5 6zM9 5.3 8.5 3.5" />,
+  bidon: <path d="M10 3h4v3h-4zM9 6h6l1 3.5V19a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9.5zM8 13h8" />,
+  // A light to take along in the dark.
+  lampje: <path d="M9.5 18.5h5M10.5 21h3M12 3.5a5.8 5.8 0 0 0-3.4 10.5c.6.5.9 1.1.9 1.8h5c0-.7.3-1.3.9-1.8A5.8 5.8 0 0 0 12 3.5z" />,
   greep: (
     <g fill="currentColor" stroke="none">
       <circle cx="9" cy="6.5" r="1.5" /><circle cx="15" cy="6.5" r="1.5" />
