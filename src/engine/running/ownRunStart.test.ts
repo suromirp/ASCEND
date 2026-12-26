@@ -47,6 +47,7 @@ describe('your longest run at the start', () => {
     expect(shortStartFor(race, { ...facts, ladder: true })).toBeUndefined();
     expect(shortStartFor({ ...race, targetDate: undefined } as unknown as TrainingGoal, facts)).toBeUndefined();
     expect(shortStartFor(race, { ...facts, program: { ...program, ownRun: { from: '2027-01-25', longest: 30 } } })).toBeUndefined();
+    expect(shortStartFor(race, { ...facts, program: { ...program, hourRunFrom: '2027-01-25' } })).toBeUndefined();
     // A run of longer ago is the measure itself, also when that asks for less than 45 minutes.
     const old = { id: 'l', templateId: 'tpl_long_run', type: 'cardio', completedDate: '2026-12-20', durationMinutes: 40 } as SessionLog;
     expect(shortStartFor(race, { ...facts, logs: [old] })).toBeUndefined();

@@ -45,7 +45,8 @@ export function ownRunUnknown(logs: readonly SessionLog[], today: string, monday
 export function shortStartFor(goal: TrainingGoal, facts: { program: Program | null | undefined; logs: readonly SessionLog[]; today: string; ladder: boolean }): OwnRun | undefined {
   const { program, logs, today, ladder } = facts;
   if (!program || ladder || !goal.targetDate || goalKindOf(goal) !== 'run_race') return undefined;
-  if (logs.some(isRunLog)) return undefined;
+  // What you said at the start still counts.
+  if (logs.some(isRunLog) || answeredRun(program, today) > 0) return undefined;
   const own = readOwnRun(program);
   return own && daysBetween(own.from, today) <= ANSWER_DAYS ? undefined : ownRunUnknown(logs, today, mondayOfWeek(today));
 }
