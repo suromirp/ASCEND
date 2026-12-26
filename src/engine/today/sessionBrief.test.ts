@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { buildSessionBrief, durationLabel } from './sessionBrief';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
 import { layoutPhasesForGoal } from '../planning/programLayout';
+import { recentSessionMaxima, resolveEffectiveFullDuration, withRecentMaxima } from '../planning/substitutions';
 import { addDays } from '../../utils/dates';
 import type { Program } from '../../models/program';
 
@@ -65,6 +66,15 @@ describe('buildSessionBrief', () => {
     const saturday = addDays(GR5, -28 + 5);
     const day1 = buildSessionBrief(tpl('tpl_hike_day_one'), saturday, program, { templates });
     expect(day1.tomorrow).toBe('Morgen: bergtocht van 5 uur, 1.000 m omhoog, 15 kg rugzak.');
+    // After a shorter hike it names the number of Week.
+    const logs = [{ templateId: 'tpl_mountain_hike', completedDate: addDays(saturday, -10), durationMinutes: 130, type: 'hiking', sport: 'hiking' }];
+    const smaller = { ...program, weekendStep: { from: START, longest: 0 } };
+    const shorter = withRecentMaxima(recentSessionMaxima(logs, saturday), () => [
+      buildSessionBrief(tpl('tpl_hike_day_one'), saturday, smaller, { templates }).tomorrow,
+      durationLabel(resolveEffectiveFullDuration(tpl('tpl_mountain_hike'), addDays(saturday, 1), smaller)),
+    ]);
+    expect(shorter[1]).toBe('2,5 uur');
+    expect(shorter[0]).toMatch(/^Morgen: bergtocht van 2,5 uur, 500 m omhoog/);
   });
 
   it('strength defers the effort to MacroFactor only when linked, recovery has no target', () => {

@@ -83,7 +83,7 @@ export const SEVERAL: readonly GoalCase[] = [
   one('10 km two weeks before a half marathon', 'trained', form(race('half', inWeek(13)), race('10k', inWeek(11))),
     { 'I-825 undo': 1 }),
   one('trek with a 10 km before it', 'average', form(trek('hut', 4, inWeek(24, SATURDAY)), race('10k', inWeek(12))),
-    { 'I-825 undo': 1, 'I-823 second card': 2, 'I-824 unasked': 4, 'I-876 hike jump': 1 }),
+    { 'I-825 undo': 1, 'I-823 second card': 2, 'I-824 unasked': 4 }),
   one('10 km and a trek added after it', 'average', form(race('10k', inWeek(12)), trek('hut', 4, inWeek(24, SATURDAY))),
     { 'I-825 undo': 1, 'I-823 second card': 3, 'I-824 unasked': 4 }),
   one('half marathon and a trek added after it', 'trained', form(race('half', inWeek(13)), trek('hut', 4, inWeek(26, SATURDAY))),
@@ -119,9 +119,11 @@ export const BREAKS: readonly GoalCase[] = [
   one('10 km with eighteen missed days and a calmer return', 'trained', form(race('10k', inWeek(16))),
     { 'I-825 undo': 1 }, { life: { missed: [{ from: 28, days: 18 }], calm: true } }),
   one('four days of huts with illness, a holiday and missed days', 'average', form(trek('hut', 4, inWeek(17, SATURDAY))),
-    { 'I-825 undo': 1, 'I-824 unasked': 3, 'I-875 sheet of a break': 1, 'I-876 hike jump': 1 }, {
+    { 'I-825 undo': 1, 'I-824 unasked': 3, 'I-875 sheet of a break': 1 }, {
     life: { ill: [{ from: 20, days: 4, kind: 'stomach' }], away: [{ from: 40, days: 9, kind: 'no_training' }], missed: [{ from: 60, days: 4 }], calm: true },
   }),
+  one('four days of huts with twenty-one missed days and a calmer return', 'average', form(trek('hut', 4, inWeek(24, SATURDAY))),
+    { 'I-825 undo': 1, 'I-824 unasked': 2 }, { life: { missed: [{ from: 105, days: 21 }], calm: true } }),
   one('four days of huts with two weeks without a gym', 'beginner', form(trek('hut', 4, inWeek(17, SATURDAY))),
     { 'I-825 undo': 1, 'I-823 second card': 1 }, { life: { away: [{ from: 33, days: 14, kind: 'no_gym' }] } }),
   one('stronger with a holiday of nine days', 'average', start({ goal: 'stronger' }),
