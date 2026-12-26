@@ -59,7 +59,8 @@ export function RouteLabels({ labels, view, onChoose, onMoveRef, bottom = 0 }: {
           aria-label={text.chooseLoop(ROUTE_STYLE_NAME[label.style], label.lines.join(', '))}
           onClick={() => onChoose(label.style)}
           className="pointer-events-auto absolute left-0 top-0 flex min-h-[44px] min-w-[44px] items-center justify-center"
-          style={{ visibility: 'hidden' }}
+          // It moves with the map: a transition on its place would let it fly there from the corner.
+          style={{ visibility: 'hidden', transition: 'none' }}
         >
           <span className="rounded-lg border px-2 py-1 text-center text-xs font-medium tabular-nums leading-tight" style={{ background: 'var(--color-card)', borderColor: 'var(--color-route-other)', color: 'var(--color-ink)' }}>
             {label.lines.map((line) => <span key={line} className="block whitespace-nowrap">{line}</span>)}
