@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RouteProposal, RouteTarget } from '../../models/route';
-import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts } from './startTray';
+import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts , rowScroll } from './startTray';
 
 const line = (ele: number[]) => ele.map((e, i) => ({ lat: 52 + i * 0.001, lon: 6, ele: e }));
 const proposal = (over: Partial<RouteProposal>): RouteProposal => ({ style: 'adventure', distanceM: 6000, ascentM: 0, points: line([10, 10, 10]), ...over } as RouteProposal);
@@ -79,5 +79,19 @@ describe('the way back to the time of the training', () => {
     expect(steerToTime({ km: 6, minutes: 40, fits: 40 })).toBeUndefined();
     expect(steerToTime({ km: 6, minutes: 43 })).toBeUndefined();
     expect(steerToTime({ km: 6 })).toBeUndefined();
+  });
+});
+
+describe('where the row of places scrolls to', () => {
+  const starts = [16, 172, 328, 484];
+  const card = (i: number) => ({ start: starts[i], end: starts[i] + 148 });
+  it('stays at the start while the chosen card is in view', () => {
+    expect(rowScroll(starts, card(0), 0, 360, 16)).toBe(0);
+    expect(rowScroll(starts, card(1), 0, 360, 16)).toBe(0);
+  });
+  it('a card out of view comes in, with a whole card at the left edge', () => {
+    expect(rowScroll(starts, card(2), 0, 360, 16)).toBe(156);
+    expect(rowScroll(starts, card(3), 0, 360, 16)).toBe(312);
+    expect(rowScroll(starts, card(0), 312, 360, 16)).toBe(0);
   });
 });

@@ -46,7 +46,6 @@ export const nl = {
   home: 'Thuis',
   otherPlace: 'Andere plek',
   where: 'Waar doe je deze training',
-  wayKind: { indoor: 'Binnen', flat: 'Zonder klim', outdoor: 'Buiten' },
   // Short names of the ways to train. Empty means the name of the way itself (data/modalities.ts, in Dutch).
   wayName: {
     bike_outdoor: '',
@@ -84,12 +83,12 @@ export const nl = {
     mountain_hike_treadmill_stairs: 'Loop met je rugzak op een helling van 10 tot 15 procent en neem voor het dalen de trap omlaag.',
     bike_indoor: 'Trap rustig en gelijkmatig door.',
   } as Partial<Record<string, string>>,
-  waySub: { run_outdoor: 'Hardlopen', long_run_outdoor: 'Hardlopen', run_walk: 'Ook wandelen' } as Partial<Record<string, string>>,
   done: 'Klaar',
   keptStays: 'Je bewaarde route blijft staan tot je een andere bewaart.',
   noStartHere: 'Kies Andere route om ergens anders te beginnen.',
   cancel: 'Annuleren',
   repeats: (times: number) => `${times} keer op en neer`,
+  how: 'Hoe doe je deze training',
   openWhere: 'Kies waar je traint',
   placeLabel: (name: string, travel: string | undefined, advised: boolean) => [name, travel, advised ? 'advies' : undefined].filter(Boolean).join(', '),
   travel: {

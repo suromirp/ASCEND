@@ -37,8 +37,8 @@ import { guideText } from '../../../text/guide';
 import { watchText } from '../../../text/watch';
 import { routeStartText as text } from '../../../text/routeStart';
 import { StartTray } from './StartTray';
-import { whereTiles, type StartWays } from '../../../engine/route/startWays';
-import { WhereRow } from './StartWhere';
+import { switchWays, type StartWays } from '../../../engine/route/startWays';
+import { WaySwitch, WhereRow } from './StartWhere';
 import { useCover } from './useCover';
 import { useAnotherThanKept } from './useAnotherThanKept';
 import { besideSearch } from '../../../engine/route/routeMap';
@@ -142,13 +142,11 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const old = failed ? handedBack(shown, asking) : undefined;
   const actions = useRouteActions(model, showKept ? kept.route.style : old?.style ?? picked, showKept ? kept.route : proposal ?? old?.route, date);
   const places = useStartPlaces(model, template.id, advisedSpot);
-  // Indoors no place card is chosen, and a tap on one goes back outside first. The advice is one star: a way that
-  // has it takes it from the places. Without a search there are no places to start at.
-  const { tiles, show } = whereTiles(ways, showKept ? 0 : places.cards.length);
-  const wayAdvised = tiles.some((t) => t.advised);
-  const cards = showKept ? [] : places.cards.map((c) => ({ ...c, chosen: c.chosen && !indoor, advised: c.advised && !wayAdvised }));
+  // The switch holds the ways, the row the places. The advice is one star: a way that has it takes it from the places.
+  const waysNow = switchWays(ways);
+  const wayAdvised = waysNow.some((w) => w.advised && w.key !== ways?.routeKey);
+  const cards = showKept || indoor ? [] : places.cards.map((c) => ({ ...c, advised: c.advised && !wayAdvised }));
   const pickCard = (card: (typeof cards)[number]) => {
-    if (indoor && ways?.routeKey) ways.onPick(ways.routeKey);
     places.pick(places.cards.find((c) => c.key === card.key) ?? card);
   };
   const hereCard = cards[0]?.origin ? cards[0] : undefined;
@@ -161,10 +159,9 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const spot = !showKept && !indoor && hereCard?.chosen && !hereCard.home && model.mePoint && !savedAt(model.mePoint, model.savedPlaces ?? []) ? model.mePoint : undefined;
   const keepPoint = model.keepPoint;
   const keepAs = keepPoint && { suggested: nextPlaceName(model.savedPlaces ?? [], text.placeName), save: keepPoint };
-  // Where you do it is the first choice, so the row is there from the middle size on.
-  // Where you are is always in the row, also when there is nothing else to choose.
-  const rowThere = show || cards.length > 0;
-  const placesNow = rowThere && size !== 'strip';
+  // Each at its own fixed spot: the ways first, the places under them. Not in the strip.
+  const waySwitch = size !== 'strip' && <WaySwitch ways={waysNow} onWay={(key) => ways?.onPick(key)} />;
+  const placesNow = size !== 'strip' && cards.length > 0;
   const goBack = failed ? cardToGoBack(places.cards, shown, asking) : undefined;
   const failLine = stage === 'timeout' ? text.noRouteInTime : model.failLine;
   const failure = failed && <FailedBlock line={failLine} onRetry={model.retry} target={model.target} {...(old ? { old: old.route } : {})} {...(goBack ? { back: { name: goBack.origin ? text.backHere : text.backTo(goBack.name), go: () => places.pick(goBack) } } : {})} />;
@@ -187,8 +184,8 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const [searchPlace, setSearchPlace] = useState(false);
   // Only where a start is chosen: not indoors and not with a kept route.
   const canSearchPlace = !indoor && !showKept && !!model.choosePlace;
-  const row = <WhereRow cards={cards} onPick={pickCard} {...(places.failed ? { failed: places.failed } : {})} ways={tiles} onWay={(key) => ways?.onPick(key)} {...(canSearchPlace ? { onSearch: () => setSearchPlace(true) } : {})} />;
-  const placeRow = placesNow && row;
+  const row = cards.length > 0 && <WhereRow cards={cards} onPick={pickCard} {...(canSearchPlace ? { onSearch: () => setSearchPlace(true) } : {})} />;
+  const placeRow = <>{waySwitch}{placesNow && row}</>;
 
   // A place you chose is somewhere else: getting there comes first, in the maps app of the phone.
   const main = away
@@ -362,7 +359,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
           // Indoors there is no map: what you do there, and the same row to choose another way or a place outside.
           <>
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">{ways?.programme}</div>
-            <StartTray size={size} onSize={setSize} footer={<PrimaryButton onClick={requestClose}>{text.done}</PrimaryButton>}>{size !== 'strip' && rowThere && row}</StartTray>
+            <StartTray size={size} onSize={setSize} footer={<PrimaryButton onClick={requestClose}>{text.done}</PrimaryButton>}>{waySwitch}</StartTray>
           </>
         ) : onMap ? (
           // The map fills the screen and the panel lies over it: fold the panel in and the whole map is there.
@@ -397,8 +394,9 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
         ) : (
           // Nothing to choose on a map yet: the questions and the reasons, as the route panel says them.
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">
-            {rowThere && row}
-            <RoutePanelView model={model} date={date} startAbove={rowThere} reasonAbove={rowThere && !!places.failed && !!model.makeHome} onDecline={() => { onDecline(); requestClose(); }} advice={advice} />
+            {waySwitch}
+            {row}
+            <RoutePanelView model={model} date={date} startAbove={!!row} reasonAbove={!!row && !!places.failed && !!model.makeHome} onDecline={() => { onDecline(); requestClose(); }} advice={advice} />
           </div>
         )}
       </div>

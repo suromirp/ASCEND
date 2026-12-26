@@ -46,7 +46,6 @@ export const en: RouteStartText = {
   home: 'Home',
   otherPlace: 'Another place',
   where: 'Where do you do this training',
-  wayKind: { indoor: 'Indoors', flat: 'Without climb', outdoor: 'Outdoors' },
   belt: {
     run_treadmill: 'Keep the incline low and pick a speed at which you run relaxed.',
     long_run_treadmill: 'Run as long on the treadmill as you would outside and keep it easy.',
@@ -81,12 +80,12 @@ export const en: RouteStartText = {
     mountain_hike_outdoor: 'Outdoors',
     mountain_hike_treadmill_stairs: 'Treadmill and stairs',
   },
-  waySub: { run_outdoor: 'Running', long_run_outdoor: 'Running', run_walk: 'Walking too' },
   done: 'Done',
   keptStays: 'Your kept route stays until you keep another one.',
   noStartHere: 'Choose Another route to start somewhere else.',
   cancel: 'Cancel',
   repeats: (times) => `Up and down ${times} times`,
+  how: 'How you do this training',
   openWhere: 'Choose where you train',
   placeLabel: (name, travel, advised) => [name, travel, advised ? 'advice' : undefined].filter(Boolean).join(', '),
   travel: {

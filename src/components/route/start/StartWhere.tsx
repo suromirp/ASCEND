@@ -1,50 +1,63 @@
-// The row "where do you do this training" of the start screen: the places a route can start at and the other ways to
-// train, as one row of tiles. It renders what the engine says (startPlaces.ts, startWays.ts).
+// The two choices of the start screen, each with its own fixed spot: the switch with the ways to do this training and
+// under it the row of places a route can start at. It renders what the engine says (startPlaces.ts, startWays.ts).
 
 import { useLayoutEffect, useRef } from 'react';
 import { Icon } from '../../core/icons';
 import { useMotionMode } from '../../core/motion';
+import { Segmented } from '../../core/ui';
 import type { StartPlaceCard } from '../../../engine/route/startPlaces';
 import { TRAVEL_ICON } from './useStartPlaces';
-import type { StartFailure } from '../../../engine/route/routeStart';
 import type { StartWay } from '../../../engine/route/startWays';
+import { rowScroll } from '../../../engine/route/startTray';
 import { pickTransition } from '../../../engine/route/routeSheet';
 import { formatNumberNL } from '../../../utils/number';
 import { routeStartText as text } from '../../../text/routeStart';
 
 const dim = { color: 'var(--color-ink-dim)' };
+// The space the row keeps at its sides (px-4).
+const PAD = 16;
 
+// The ways as one segmented switch, of the same family as "Heen en weer / Rondje" and as quiet: the mint is the button
+// below. The star is the advice.
+export function WaySwitch({ ways, onWay }: { ways: StartWay[]; onWay: (key: string) => void }) {
+  if (ways.length === 0) return null;
+  return (
+    <div className="quiet-form" data-ways="">
+      <Segmented tall label={text.how} value={ways.find((w) => w.chosen)?.key} onChange={(key) => { if (!ways.find((w) => w.key === key)?.chosen) onWay(key); }}
+        options={ways.map((w) => {
+          const name = text.wayName[w.key] || w.name;
+          return {
+            value: w.key,
+            aria: text.placeLabel(text.wayName[w.key] || w.label, undefined, w.advised),
+            label: <span className="flex items-center justify-center gap-1 whitespace-nowrap">{name}{w.advised && <span className="shrink-0"><Icon name="ster" size={12} /></span>}</span>,
+          };
+        })} />
+    </div>
+  );
+}
 
-// Where you do this training, in one row: where you are and a few places that give it something (a tap moves the
-// start of the route there), then the other ways to do it. The star is the advice; the border is what is chosen.
-export function WhereRow({ cards, onPick, failed, ways, onWay, onSearch }: { cards: StartPlaceCard[]; onPick: (card: StartPlaceCard) => void;
-  // Why the phone gave no position: the first card says what to do.
-  failed?: StartFailure; ways: StartWay[]; onWay: (key: string) => void;
+// Where you start, in one row: where you are and a few places that give the training something (a tap moves the start
+// of the route there), then "Andere plek". The star is the advice; the border is what is chosen.
+export function WhereRow({ cards, onPick, onSearch }: { cards: StartPlaceCard[]; onPick: (card: StartPlaceCard) => void;
   // "Andere plek": look for a place by name. Absent where no start is chosen.
   onSearch?: () => void }) {
   const motion = useMotionMode();
-  // What you chose is in sight, also when it is far down the row: at once, so no tile slides through another.
+  // What you chose is in sight, at once and with a whole card at the left edge (rowScroll).
   const box = useRef<HTMLDivElement>(null);
-  const chosenKey = ways.find((w) => w.chosen)?.key ?? cards.find((c) => c.chosen)?.key;
-  // Before the paint, and only the row itself: scrollIntoView would also move what is around it. A tile that is
-  // already in sight stays where it is.
+  const tail = useRef<HTMLSpanElement>(null);
+  const chosenKey = cards.find((c) => c.chosen)?.key;
   useLayoutEffect(() => {
     const row = box.current;
-    // The first way is the plain one: then the place counts, so "Vanaf hier" is not scrolled away.
-    const way = row?.querySelector<HTMLElement>('[data-way][aria-pressed="true"]');
-    const place = row?.querySelector<HTMLElement>('[aria-pressed="true"]:not([data-way])');
-    const tile = way && way !== row?.querySelector('[data-way]') ? way : place ?? way;
-    if (!row || !tile) return;
-    // A card that asks you for something is the first one, and stays in sight.
-    if (failed) {
-      row.scrollLeft = 0;
-      return;
-    }
-    const frame = row.getBoundingClientRect();
-    const at = tile.getBoundingClientRect();
-    if (at.left >= frame.left && at.right <= frame.right) return;
-    row.scrollLeft += at.left - frame.left - (frame.width - at.width) / 2;
-  }, [chosenKey, cards.length, ways.length, failed]);
+    const chosen = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!row || !chosen) return;
+    const zero = row.getBoundingClientRect().left - row.scrollLeft;
+    const edge = (el: HTMLElement) => el.getBoundingClientRect().left - zero;
+    const starts = [...row.querySelectorAll<HTMLElement>('button')].map(edge);
+    const to = rowScroll(starts, { start: edge(chosen), end: edge(chosen) + chosen.offsetWidth }, row.scrollLeft, row.clientWidth, PAD);
+    // Room behind the last card when the row would otherwise stop halfway through one.
+    if (tail.current) tail.current.style.width = `${Math.max(0, to - (row.scrollWidth - tail.current.offsetWidth - row.clientWidth))}px`;
+    row.scrollLeft = to;
+  }, [chosenKey, cards.length]);
   return (
     <div ref={box} role="group" aria-label={text.where} data-no-sheet-drag="" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
       {cards.map((c) => (
@@ -74,27 +87,7 @@ export function WhereRow({ cards, onPick, failed, ways, onWay, onSearch }: { car
           <span style={dim}><Icon name="verder" size={16} /></span>
         </button>
       )}
-      {/* The other ways to do this training: the same tile, with the kind of place where a place has its travel time.
-          A thin line sets them apart from the places. */}
-      {cards.length > 0 && ways.length > 0 && <span aria-hidden className="my-2 w-px shrink-0" style={{ background: 'var(--color-card-border)' }} />}
-      {ways.map((w) => ({ ...w, name: text.wayName[w.key] || w.name, label: text.wayName[w.key] || w.label })).map((w) => (
-        <button
-          key={w.key}
-          type="button"
-          aria-pressed={w.chosen}
-          aria-label={text.placeLabel(w.label, text.waySub[w.key] ?? text.wayKind[w.kind], w.advised)}
-          data-way={w.label}
-          onClick={() => !w.chosen && onWay(w.key)}
-          className="flex min-h-[64px] min-w-[104px] shrink-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left"
-          style={{ borderColor: w.chosen ? 'var(--color-ink)' : 'var(--color-card-border)', background: w.chosen ? 'var(--color-raised)' : 'transparent', transition: pickTransition(motion) }}
-        >
-          <span className="flex items-start justify-between gap-1">
-            <span className="min-h-[2.5em] whitespace-nowrap text-sm font-medium leading-tight" style={{ color: 'var(--color-ink)' }}>{w.name}</span>
-            {w.advised && <span className="shrink-0" style={{ color: 'var(--color-ink)' }}><Icon name="ster" size={16} /></span>}
-          </span>
-          <span className="whitespace-nowrap text-xs" style={dim}>{text.waySub[w.key] ?? text.wayKind[w.kind]}</span>
-        </button>
-      ))}
+      <span ref={tail} aria-hidden className="-ml-2 shrink-0" />
     </div>
   );
 }

@@ -66,3 +66,16 @@ export function steerToTime(facts: TrayFacts): 'shorter' | 'longer' | undefined 
   if (facts.off === undefined || facts.minutes === undefined) return undefined;
   return facts.minutes > facts.off ? 'shorter' : 'longer';
 }
+
+/**
+ * Where the row of places scrolls to on opening or after a choice: stay when the chosen card is in view, else so far
+ * that it is, with a card (never a piece of one) at the left edge. `starts` are the left edges of the cards, `pad` the
+ * space the row keeps at each side.
+ */
+export function rowScroll(starts: readonly number[], chosen: { start: number; end: number }, now: number, width: number, pad: number): number {
+  if (chosen.start >= now + pad && chosen.end <= now + width - pad) return now;
+  const least = chosen.end + pad - width;
+  if (least <= 0) return 0;
+  const at = starts.map((s) => s - pad).filter((s) => s >= least && s <= chosen.start - pad);
+  return at.length > 0 ? Math.min(...at) : chosen.start - pad;
+}

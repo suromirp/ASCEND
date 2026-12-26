@@ -58,7 +58,7 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - MapLibre adds the space it already keeps to that of `fitBounds`, and its style sheet sets `position` on its own box.
 - With the screen off the web part stands still; it asks the status when back.
 - Before the start (`RouteStartScreen.tsx`): your position is never Thuis or a fallback to it; "Vanaf hier" is the
-  first card (`startPlaces.ts`). Tiles: advice first (`startWays.ts`). A kept route: `route/start/KeptRoute.tsx`.
+  first card (`startPlaces.ts`). Ways: a switch above the places, list order (`startWays.ts`). A kept route: `route/start/KeptRoute.tsx`.
 - A search keeps a last route beside it as a `ghost` (`routeMap.ts#besideSearch`). The first loop shows early and is
   never swapped (`earlyLoop.ts`). Memory only; a test calls `forgetSearches()`.
 - A failed search hands a loop back only when it was asked from the marked start (`engine/route/lastShown.ts`), else no
