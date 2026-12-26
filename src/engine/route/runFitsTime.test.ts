@@ -129,14 +129,25 @@ describe('a loop is judged on its time', () => {
   it('never says a rounded time that contradicts itself', () => {
     const minutes = (m: number, loopBand?: number): RouteTarget => ({ distanceKm: m / 6, ascentM: 0, run: { paceSecKm: 360, flatKm: m / 6, minutes: m }, ...(loopBand ? { loopBand } : {}) });
     const simple = (m: number) => loop(m, 0, { style: 'simple' });
-    expect(proposalNotes(simple(2960), minutes(20))).toEqual(['Deze route duurt ongeveer 18 minuten, korter dan je training van 20 minuten.']);
-    expect(proposalNotes(simple(3700), minutes(20))).toEqual(['Deze route duurt ongeveer 22 minuten, langer dan je training van 20 minuten.']);
-    expect(proposalNotes(simple(6300), minutes(40, 0.05))).toEqual(['Deze route duurt ongeveer 38 minuten, korter dan je training van 40 minuten.']);
+    // A few minutes off is not worth a word: 3 minutes, or a tenth of a long run.
+    expect(proposalNotes(simple(2960), minutes(20))).toEqual([]);
+    expect(proposalNotes(simple(3700), minutes(20))).toEqual([]);
+    expect(proposalNotes(simple(6300), minutes(40, 0.05))).toEqual([]);
+    expect(proposalNotes(simple(5500), minutes(35, 0.05))).toEqual([]);
+    expect(proposalNotes(simple(2500), minutes(20))).toEqual(['Deze route duurt ongeveer 15 minuten, korter dan je training van 20 minuten.']);
+    expect(proposalNotes(simple(4200), minutes(20))).toEqual(['Deze route duurt ongeveer 25 minuten, langer dan je training van 20 minuten.']);
+    expect(proposalNotes(simple(5700), minutes(40, 0.05))).toEqual(['Deze route duurt ongeveer 34 minuten, korter dan je training van 40 minuten.']);
     // Every loop outside the band, at every length: the two times differ, in the direction the line says.
     const read = (s: string) => { const [, h, m] = /(?:(\d+) uur ?)?(\d+)?/.exec(s) as RegExpExecArray; return Number(h ?? 0) * 60 + Number(m ?? 0); };
     for (let asked = 15; asked <= 200; asked++) {
       for (const off of [0.7, 0.85, 0.89, 0.94, 1.06, 1.11, 1.2, 1.5]) {
         const [line] = proposalNotes(simple((asked / 6) * 1000 * off), minutes(asked, 0.05));
+        // Silent only where the difference is small; clearly off always has its line.
+        const clearly = Math.abs(off - 1) * asked > Math.max(3, asked * 0.1) + 1;
+        if (!line) {
+          expect(clearly, `${asked} minutes, ${off}`).toBe(false);
+          continue;
+        }
         const [, a, way, b] = /ongeveer (.*), (korter|langer) dan je training van (.*)\./.exec(line) as RegExpExecArray;
         expect(Math.sign(read(a) - read(b)), line).toBe(way === 'korter' ? -1 : 1);
       }

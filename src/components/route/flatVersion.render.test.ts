@@ -34,10 +34,13 @@ beforeEach(() => {
 });
 
 describe('the flat version in the Briefing', () => {
-  it('asks with Akkoord and Niet nu, and says what you keep and miss', () => {
+  it('asks in one line with Akkoord and Niet nu; what you keep and miss comes after Akkoord', () => {
     const html = offer();
     expect(html).toContain('Loop deze 35 minuten vlak.');
-    for (const word of ['Houd je', 'Hart en longen', 'Mis je', 'Klimkracht', '>Akkoord<', '>Niet nu<']) expect(html).toContain(word);
+    for (const word of ['>Akkoord<', '>Niet nu<']) expect(html).toContain(word);
+    for (const word of ['Houd je', 'Mis je', 'Vlakke versie<']) expect(html).not.toContain(word);
+    const chosen = offer({ ownKey: 'hill_blocks_flat' });
+    for (const word of ['Houd je', 'Hart en longen', 'Mis je', 'Klimkracht']) expect(chosen).toContain(word);
     expect(html).not.toMatch(/[\u2013\u2014]/);
   });
   it('gives way to a loop here with some climb, so there is one question at a time', () => {
