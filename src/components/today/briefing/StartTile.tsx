@@ -13,7 +13,6 @@ import { routeWayText } from '../../../text/routeWay';
 import { Icon, type IconName } from '../../core/icons';
 import { SecondaryButton } from '../../core/ui';
 import { TextButton } from '../../core/TextButton';
-import { RouteSearching } from '../../route/RouteSearching';
 import type { RouteSearchModel } from '../../route/search/routeSearchModel';
 import { TodaySheet } from '../yourDay/TodaySheet';
 import { PanelCard } from './PanelParts';
@@ -110,7 +109,8 @@ export function StartTile({ model, line, eyebrow, searchOn, declined, showLoop, 
     );
   }
   if (stage === 'first-question') return <WhereQuestion model={model} target={model.trainingTarget} onDecline={onDecline} eyebrow={eyebrow} />;
-  if (stage === 'searching') return <RouteSearching line key={model.searchKey} steps={model.steps} current={model.currentStep} limitLine={model.limitLine} limitMs={model.limitMs} />;
+  // The search itself is on the map.
+  if (stage === 'searching') return null;
   if (stage === 'ask') return model.ask ? <Failed lines={[model.ask.line]} again={panel.again} onAgain={model.retryHere} onPlace={onRoute} /> : null;
   if (stage === 'offline' || stage === 'timeout') return <Failed lines={[model.failLine || (stage === 'timeout' ? routeStartText.noRouteInTime : '')].filter(Boolean)} again={panel.again} onAgain={model.retry} onPlace={onRoute} />;
   if (!showLoop || !model.plans || model.okStyles.length > 0) return null;

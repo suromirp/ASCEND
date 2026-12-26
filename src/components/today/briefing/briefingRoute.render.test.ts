@@ -1,13 +1,16 @@
+// @vitest-environment happy-dom
 // The route in the Briefing, rendered: what lies behind the panel, what the panel says about it and the bar. The loops,
 // the places and the training are made up.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createElement, type ReactNode } from 'react';
+import { act, createElement, type ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { buildDefaultProgramData } from '../../../data/defaultProgram';
 import type { RouteProposal, RouteTarget } from '../../../models/route';
 import type { PlannedSession } from '../../../models/training';
 import type { PlaceAdvice } from '../../../engine/route/placeAdvice';
+import { buildSessionBrief } from '../../../engine/today/sessionBrief';
 import { ADVICE_TEXT } from '../../../engine/route/placeAdviceUi';
 import { askStartLine, planStart, START_LINE_EXACT } from '../../../engine/route/routeStart';
 import { START_LOCATE_LIMIT_MS } from '../../../storage/route/routeStart';
@@ -34,12 +37,13 @@ const drive = { kind: 'advice', state: 'drive', rule: '0', spot, reason: 'Reden 
 const nearer = { kind: 'advice', state: 'nearer', rule: '0', spot: { ...spot, minutes: 8, travel: 'walk' }, reason: 'Reden achter de i.' } as PlaceAdvice;
 const home = { kind: 'advice', state: 'home', rule: 'A', indoor: { main: 'treadmill', mainKey: 'incline_treadmill_intervals' }, miss: 'Je mist hoogtemeters.', reason: 'Reden achter de i.' } as PlaceAdvice;
 
-const fake = vi.hoisted(() => ({ model: {} as unknown, advice: undefined as unknown, motion: 'full', settings: {} as object }));
+const fake = vi.hoisted(() => ({ place: undefined as string | undefined, model: {} as unknown, advice: undefined as unknown, motion: 'full', settings: {} as object }));
 vi.mock('../../../state/AppDataContext', () => ({
   useAppData: () => ({ settings: fake.settings, sessionLogs: [], plannedSessions: [], templates, program, weather: {}, leavePeriods: [], injuryNotes: [], updateSettings: async () => undefined, goals: [], trainingGoals: [], goalMilestones: [], strengthExternal: [], strengthProgramStrategies: [] }),
 }));
 vi.mock('../../core/Portal', () => ({ Portal: ({ children }: { children: ReactNode }) => children }));
 vi.mock('../../core/motion', () => ({ useMotionMode: () => fake.motion }));
+vi.mock('../../../storage/route/trainingPlace', () => ({ peekTrainingPlaces: () => (fake.place ? { p1: fake.place } : {}), getTrainingPlace: async () => fake.place, getTrainingPlaces: async () => (fake.place ? { p1: fake.place } : {}), onTrainingPlaceChange: () => () => undefined }));
 vi.mock('../../route/usePlaceAdvice', () => ({ usePlaceAdvice: () => fake.advice }));
 vi.mock('../../route/search/useRouteSearch', () => ({ useRouteSearch: () => fake.model }));
 
@@ -95,7 +99,13 @@ describe('the map behind the panel', () => {
     expect(kindOfMap(html)).toBe('around');
     expect(html).not.toContain(LOOP_MAP);
     expect(html).toContain(`aria-label="${briefingText.openMap}"`);
-    expect(html).toContain('data-bar=');
+    expect(html.split('data-briefing-map')[1].split('Je training')[0]).toContain('data-bar=');
+    // On the map, so nothing in the panel moves when the search ends.
+    expect(html.split(`aria-label="${briefingText.panel}"`)[1]).not.toContain('data-bar=');
+  });
+  it('while your position is being read no map is asked around your exact home', () => {
+    const html = render(model({ stage: 'searching', locating: true, homePoint: { lat: 51.51234, lon: 4.51234 }, mapStartPoint: undefined, ...NO_LOOP }));
+    expect(kindOfMap(html)).toBe('none');
   });
   it('is at its end state right away in Rustig and Uit, with the same layout', () => {
     const full = render();
@@ -114,6 +124,27 @@ describe('before there is a loop', () => {
     expect(html).toContain(briefingText.start.line);
     expect(html).toContain(`>${routeWayText.panel.notNow}<`);
     expect(kindOfMap(html)).toBe('none');
+  });
+  it('the setting Na een tik: today too only the button, and no map', () => {
+    fake.settings = { routeSearch: 'tap' };
+    const html = render(model({ stage: 'searching', ...NO_LOOP }));
+    expect(html).toContain(`>${routeWayText.briefing.search}<`);
+    expect(kindOfMap(html)).toBe('none');
+  });
+  it('after Liever niet: one button to search after all, no question and no map', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    fake.model = model({ stage: 'first-question', ...NO_LOOP });
+    fake.advice = undefined;
+    const box = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(box);
+    await act(async () => root.render(createElement(MemoryRouter, null, createElement(TrainingBriefing, { template: HILLS, session: row(HILLS.id), date: TODAY, program, onClose: () => undefined }))));
+    const button = (word: string) => [...box.querySelectorAll('button')].find((b) => b.textContent === word);
+    await act(async () => button(routeWayText.panel.notNow)!.click());
+    expect(button(routeWayText.panel.notNow)).toBeUndefined();
+    expect(button(routeWayText.briefing.search)).toBeDefined();
+    expect(kindOfMap(box.innerHTML)).toBe('none');
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
   });
   it('later than tomorrow: no search by itself, but Zoek een lus, also when the first question was never answered', () => {
     for (const stage of ['searching', 'first-question'] as const) {
@@ -138,7 +169,7 @@ describe('before there is a loop', () => {
   });
   it('no permission for your location: the question with Opnieuw and Andere plek, no loop and no silent Thuis', () => {
     expect(planStart({ mode: 'here', home: { lat: 51.5, lon: 4.5 }, found: { ok: false, reason: 'denied' } }).kind).toBe('ask');
-    const html = render(model({ stage: 'ask', ask: { line: askStartLine('denied', true), homeOffered: true }, ...NO_LOOP }));
+    const html = render(model({ stage: 'ask', ask: { line: askStartLine('denied', true), homeOffered: true }, askCenter: { kind: 'town', point: { lat: 52.09, lon: 5.12 }, line: '' }, ...NO_LOOP }));
     expect(html).toContain(askStartLine('denied', true));
     expect(html).toContain(`>${routeWayText.panel.again}<`);
     expect(html).toContain(`>${routeStartText.otherPlace}<`);
@@ -186,9 +217,8 @@ describe('the advice for a training with climb', () => {
     expect(html).toContain('Doe het hier: je lus haalt 280 m, je training vraagt 300.');
     expect(html).toContain(LOOP_MAP);
   });
-  it('while searching there is no advice line yet: the bar says what happens', () => {
+  it('while searching the advice line keeps its place, and the bar says what happens', () => {
     const html = render(model({ stage: 'searching', ...NO_LOOP }), { advice: { kind: 'none', cause: 'searching' } as PlaceAdvice });
-    expect(html).not.toContain('data-advice-line');
     expect(html).toContain('data-bar=');
   });
   it('a long place name runs over at most two lines and nothing has a fixed width', () => {
@@ -210,6 +240,24 @@ describe('what the route misses', () => {
   it('is amber in the figures of the chosen loop; the other loop does not count', () => {
     expect(amberIn(render(model({ plans }), { template: EASY }))).toBe(0);
     expect(amberIn(render(model({ plans, picked: 'simple', pickedOutcome: { ok: true, proposal: short } }), { template: EASY }))).toBeGreaterThan(0);
+  });
+});
+
+describe('what the panel always keeps', () => {
+  it('every stop rule, word for word', () => {
+    for (const template of [HILLS, EASY]) {
+      const signals = buildSessionBrief(template, TODAY, program, {}).stopSignals;
+      expect(signals.length).toBeGreaterThan(0);
+      const html = render(model(), { template }).split('data-panel-block="stop"')[1];
+      for (const signal of signals) expect(html).toContain(signal);
+    }
+  });
+  it('the flat version you chose, with its way back, also when no search runs', () => {
+    fake.place = 'hill_blocks_flat';
+    const html = render(model({ stage: 'searching', ...NO_LOOP }), { date: addDays(TODAY, 4) });
+    fake.place = undefined;
+    expect(html).toContain('data-flat-version="chosen"');
+    expect(html).toContain('>Terugzetten<');
   });
 });
 

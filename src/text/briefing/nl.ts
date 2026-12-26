@@ -106,6 +106,7 @@ export const nl = {
     doneButton: 'Gedaan',
     stop: 'Stop of schakel terug als',
   },
+  bail: (distance: string) => `Wil je eerder stoppen, dan ben je bij het rondje op de kaart hemelsbreed ${distance} van je start.`,
   better: 'Er wordt nog een betere lus gezocht.',
   search: { title: 'Nog geen lus gezocht' },
 };

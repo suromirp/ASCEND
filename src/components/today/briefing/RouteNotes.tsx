@@ -4,9 +4,11 @@
 import type { SessionRoute } from '../../../models/sessionRoute';
 import type { RouteProposal } from '../../../models/route';
 import { easyAroundLine, proposalNotes } from '../../../engine/route/planner/proposalText';
+import { bailMark, bailPoint } from '../../../engine/route/routeInfo';
 import { fellBackLine, splitLoopNotes } from '../../../engine/route/placeAdviceUi';
 import { ROUTE_STYLE_NAME } from '../../../engine/route/sessionRoute';
 import { trayFacts } from '../../../engine/route/startTray';
+import { briefingText as text } from '../../../text/briefing';
 import { routeStartText } from '../../../text/routeStart';
 import { TextButton } from '../../core/TextButton';
 import type { RouteSearchModel } from '../../route/search/routeSearchModel';
@@ -34,7 +36,10 @@ export function RouteNotes({ model, route, kept, date, covered }: { model: Route
   // The numbers above say in amber what the route misses in minutes and metres.
   const facts = trayFacts(proposal, target);
   const [warning] = splitLoopNotes(proposal, target, proposalNotes(proposal, target), { covered: covered || facts.off !== undefined || !!facts.climb?.short }).amber;
+  // The ring on the map: where turning back is the shortest.
+  const bail = bailMark(bailPoint(proposal));
   const quiet = [
+    bail && text.bail(bail),
     fellBackLine(order[0], picked, plans[order[0]].ok, ROUTE_STYLE_NAME),
     easyAroundLine(proposal, target),
   ].filter((line): line is string => !!line);

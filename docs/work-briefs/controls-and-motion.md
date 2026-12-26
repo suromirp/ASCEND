@@ -65,7 +65,7 @@ The back button and sheets, scrolling, the tab bar and sky, settings, haptics, m
   big map. The loop stays clear of the source credit (`components/route/routeMapView.ts#QUIET_FIT_PADDING`).
 - The Briefing is a map with a panel over it (`route/MapPanel.tsx`): it scrolls, so it follows the
   finger; no own gesture. Rest height: `panelRest.ts`.
-- The stop rules stand whole, with "Stopregels" above the panel in every state. What comes
+- The stop rules stand whole, "Stopregels" above the panel at rest. What comes
   later goes below what you can tap. The bar holds at most two buttons.
 
 ### Text

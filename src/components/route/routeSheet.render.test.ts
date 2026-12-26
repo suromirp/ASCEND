@@ -3,7 +3,6 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { RouteProposal, RouteTarget } from '../../models/route';
 import { ChosenLoop, LoopFallback, LoopRow, RouteFailure } from './RoutePanel';
-import { BriefingMark } from './LoopMark';
 import { OFFLINE_LINE, ROUTE_MAP_HEIGHT, TIMEOUT_LINE } from '../../engine/route/routeSheet';
 
 vi.mock('../integrations/useWatchBrand', () => ({ useWatchBrand: () => 'garmin' }));
@@ -50,27 +49,6 @@ describe('the sheet Route, rendered', () => {
     expect(fallback(loop({ deadEnds: 1 }))).not.toContain('Hier ligt geen rondje');
     expect(fallback(loop({ deadEnds: 1 }))).toContain('Heen en weer');
     expect(fallback(loop())).toBe('');
-  });
-  it('the map in the Briefing: Zonder kaart is a pictogram in ice blue of 44 px, no sentence; otherwise the drop-off number', () => {
-    // A square of 2 km around a made-up point, a point every 100 m.
-    const sq: RouteProposal['points'] = [];
-    for (let i = 0; i < 5; i++) sq.push({ lat: 50 + i * 0.0009, lon: 5 });
-    for (let i = 1; i < 5; i++) sq.push({ lat: 50.0036, lon: 5 + i * 0.0014 });
-    for (let i = 1; i < 5; i++) sq.push({ lat: 50.0036 - i * 0.0009, lon: 5.0056 });
-    for (let i = 1; i <= 4; i++) sq.push({ lat: 50, lon: 5.0056 - i * 0.0014 });
-    const p = loop({ points: sq, distanceM: 1_600 });
-    const mark = (noMap: boolean) => renderToStaticMarkup(createElement(BriefingMark, { proposal: p, noMap, onNoMap: () => undefined }));
-    const off = mark(true);
-    expect(off).toMatch(/<button[^>]*aria-label="Zonder kaart"/);
-    expect(off).toContain('min-h-[44px]');
-    expect(off).toContain('min-w-[44px]');
-    expect(off).toContain('color:var(--color-status)');
-    expect(off).not.toMatch(/seconden|opgehaald|actuele kaart/);
-    const on = mark(false);
-    expect(on).toMatch(/\d+,\d km/);
-    // Ring and number stay together, also on 360 px.
-    expect(on).toMatch(/class="inline-flex[^"]*whitespace-nowrap/);
-    expect(on).not.toContain('afhaken:');
   });
   it('too little elevation gain: the notice of the loop in amber in the row', () => {
     const notice = 'Deze lus stijgt 60 m; de training vraagt 200 m.';

@@ -120,7 +120,7 @@ export function briefing(input: BriefingInput): BriefingView | undefined {
     rows.push({ id: 'spots', label: BRIEFING_TEXT.spots, line: BRIEFING_TEXT.spotsLine, opens: true });
   }
 
-  const outside = outdoor && !done ? briefingOutside(input, minutes) : undefined;
+  const outside = outdoor ? briefingOutside(input, minutes) : undefined;
   // A training can only be ticked off on its own day or later.
   const due = input.date <= today;
   // With a loop the route to the watch is the main button, also when the user fills the training in.

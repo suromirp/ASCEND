@@ -95,6 +95,7 @@ export const en: BriefingScreenText = {
     doneButton: 'Done',
     stop: 'Stop or ease off when',
   },
+  bail: (distance) => `If you want to stop early, the ring on the map is ${distance} from your start in a straight line.`,
   better: 'Still looking for a better loop.',
   search: { title: 'No loop yet' },
 };

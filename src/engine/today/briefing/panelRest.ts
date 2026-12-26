@@ -6,7 +6,7 @@ export const PANEL_OVERLAP_PX = 16;
 // The edge of the next tile that shows there is more.
 const PEEK_PX = 26;
 // The part of the screen the panel takes at rest, at least and at most.
-const LEAST = 0.4;
+const LEAST = 0.3;
 const MOST = 0.58;
 
 /**

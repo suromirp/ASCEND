@@ -27,7 +27,7 @@ const TILE_CHARS = 26;
 // Pictures of clothes beside each other in one tile.
 const WEAR_SHOWN = 2;
 
-/** `route`: the places nearby are on the route screen then, so they have no tile. */
+/** `route`: the places nearby are on the route screen then, so they have no tile. `done`: nothing left to set or look for. */
 export function briefingTiles(rows: readonly BriefingRow[], outside: BriefingOutside | undefined, { route, done = false }: { route: boolean; done?: boolean }): BriefingTile[] {
   const of = (id: BriefingRowId) => rows.find((r) => r.id === id);
   const tiles: BriefingTile[] = [];
@@ -39,7 +39,7 @@ export function briefingTiles(rows: readonly BriefingRow[], outside: BriefingOut
   }
   const fuel = of('fuel');
   if (fuel) tiles.push({ row: fuel, title: fuel.title ?? BRIEFING_TEXT.fuel, sub: fuel.line });
-  const watch = of('watch');
+  const watch = done ? undefined : of('watch');
   if (watch) {
     // Who ticks the training off is one line at the end of the panel.
     const line = watch.line.replace(`${BRIEFING_TEXT.watchTicks}.`, '').trim();

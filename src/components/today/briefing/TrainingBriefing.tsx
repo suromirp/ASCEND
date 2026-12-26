@@ -341,15 +341,17 @@ export function TrainingBriefing({
   const doneLabel = <span className="inline-flex items-center justify-center gap-2 whitespace-nowrap"><CheckGlyph size={18} />{BRIEFING_TEXT.doneButton}</span>;
   const doneBeside = byHand && <span className="flex shrink-0"><SecondaryButton tall tone="ink" onClick={byHand}>{doneLabel}</SecondaryButton></span>;
   // With "Gedaan" in the bar, sending the route is behind the three dots, or it would be three buttons on a small phone.
-  const shareInBar = !byHand && (canRun || !!away);
+  const shareInBar = !byHand && canRun !== !!away;
   const watchIcon = shareInBar && <button type="button" aria-label={shareLabel} title={shareLabel} disabled={send.busy} onClick={shareRoute} className="flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border disabled:opacity-40" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}><Icon name="horloge" size={20} /></button>;
+  // At the place itself you want to run it: that is the icon then, and sending is behind the three dots.
+  const runIcon = !byHand && !!away && canRun && sendable && <button type="button" aria-label={guideText.open} title={guideText.open} onClick={() => openGuidedRun(sendable.proposal.points)} className="flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}><Icon name="lopen" size={20} /></button>;
   const routeButton = away ? <AwayLink away={away} />
     : canRun && sendable ? <PrimaryButton fullWidth={false} onClick={() => openGuidedRun(sendable.proposal.points)}>{guideText.open}</PrimaryButton>
     : <PrimaryButton fullWidth={false} disabled={send.busy} onClick={shareRoute}>{shareLabel}</PrimaryButton>;
   // As long as a route can still come, "Gedaan" is the quiet button, also with nothing beside it.
   // While a search runs the button is there with its final word, so nothing jumps under the thumb.
   const searching = byRoute && searchOn && view.footer.kind === 'route' && model.stage === 'searching';
-  const footer: ReactNode = footerKind === 'route' && sendable ? <>{routeButton}{watchIcon}{doneBeside}</>
+  const footer: ReactNode = footerKind === 'route' && sendable ? <>{routeButton}{runIcon}{watchIcon}{doneBeside}</>
     : searching ? <><PrimaryButton fullWidth={false} disabled>{cues !== null && cues !== 'missing' ? guideText.open : shareLabel}</PrimaryButton>{doneBeside}</>
     : footerKind === 'manual' && manual ? byRoute ? <SecondaryButton tall tone="ink" onClick={manual}>{doneLabel}</SecondaryButton> : <PrimaryButton onClick={manual}>{doneLabel}</PrimaryButton>
     : null;
@@ -389,25 +391,24 @@ export function TrainingBriefing({
   const ground = byRoute
     ? <MapGround model={model} kept={showSaved ? saved : undefined} searchOn={searchOn} showLoop={showLoop} share={mapShare} onOpen={openWhere} weather={weather} {...(startChip ? { start: startChip } : {})} onStop={hasStop ? toStop : undefined} />
     : indoor ? <IndoorGround ways={switchWays(ways)} onWay={ways.onPick} figures={figures} place={view.place} plan={treadmill || stepsShown ? undefined : plan} onStop={hasStop ? toStop : undefined} />
-    : weather ? <PlainGround weather={weather} onStop={hasStop ? toStop : undefined} />
+    : weather || (hasStop && !resultMode) ? <PlainGround weather={weather} onStop={hasStop && !resultMode ? toStop : undefined} />
     : undefined;
-  const tiles = briefingTiles(rows, view.outside, { route: byRoute });
+  const tiles = briefingTiles(rows, view.outside, { route: byRoute, done: resultMode });
   const beltLine = indoor && view.place ? routeStartText.belt[view.place] : undefined;
   // What to set on the machine already stands in place of the map.
   const placeLine = beltLine ? view.placeLine?.replace(beltLine, '').trim() : view.placeLine;
   const watchTicks = rows.some((r) => r.id === 'watch' && r.line.includes(BRIEFING_TEXT.watchTicks));
   // The numbers indoors stand where the map was, so there the panel starts with the pace.
   const figuresRow = !indoor && <FiguresRow label={heart.label ?? BRIEFING_TEXT.run} figures={figures} {...(showRoute ? { route: <Facts proposal={showRoute} target={showSaved ? model.trainingTarget : model.target} calm={showSaved} /> } : {})} />;
-  const effort = <EffortCard heart={heart} figures={figures} plan={plan} onZones={() => setSheet('zones')} onSteps={() => setSheet('steps')} extra={(!heart.zones || stepsShown || resultMode) && heart.paceNote ? <p className="text-xs leading-snug" style={dim}>{heart.paceNote}</p> : undefined} />;
+  const effort = <EffortCard heart={heart} figures={figures} plan={plan} onZones={() => setSheet('zones')} onSteps={() => setSheet('steps')} extra={(!heart.zones || stepsShown || resultMode || (byRoute && !showRoute && !searching)) && heart.paceNote ? <p className="text-xs leading-snug" style={dim}>{heart.paceNote}</p> : undefined} />;
   const say = (line: ReactNode, tone = dim) => (line ? <p role="status" className="px-1 text-sm leading-snug" style={tone}>{line}</p> : null);
   // Where you train and why, and what is amiss with this route.
   const words = !resultMode && (
     <>
       {/* Indoors the switch above already says what you chose. */}
-      {adviceLine && !(indoor && ownKey) && !(byRoute && (showSaved || adviceLine.searching || model.stage === 'reading')) && <PanelCard><PlaceAdviceLine view={adviceLine} onWhy={() => openOver('why')} {...(byRoute && model.startLine ? { extra: model.startLine } : {})} /></PanelCard>}
+      {adviceLine && !(indoor && ownKey) && !(byRoute && (showSaved || model.stage === 'reading' || model.stage === 'first-question')) && <PanelCard><PlaceAdviceLine view={adviceLine} onWhy={() => openOver('why')} {...(byRoute && model.startLine ? { extra: model.startLine } : {})} /></PanelCard>}
       {byRoute && !adviceLine && !showSaved && say(note)}
       {byRoute && !adviceLine && searchOn && !showSaved && say(model.startLine)}
-      {showRoute && <RouteNotes model={model} route={showRoute} kept={showSaved} date={date} covered={!!adviceLine?.coversGoal} />}
       {showSaved && say(placeNote)}
       {say(chosenPlace.failLine, amber)}
       {indoorNote && say(ADVICE_TEXT.indoorDefault)}
@@ -417,14 +418,15 @@ export function TrainingBriefing({
       {saveState === 'failed' && <div data-keep-route="">{say(SAVED_ROUTE_TEXT.saveFailed, amber)}</div>}
     </>
   );
+  // What you chose keeps its way back, also without a search.
   // A question that changes this training stands before the rest; for blocks you see the blocks first.
   const question = showSaved && saved && session
     ? <FlatSaved template={template} chosen={isFlatWay(view.place)} mismatch={savedRouteMismatch(saved, isFlatWay(view.place), routeMap?.target.ascentM ?? 0)} onUndo={backToAdvice} onOther={() => { otherRoute(); openRoute(); }} />
-    : byRoute && !searchOn ? undefined : proposalBlock;
+    : byRoute && !searchOn && !isFlatWay(ownKey) && keptLonger === undefined ? undefined : proposalBlock;
   const menu: { key: string; title: string; run: () => void; sheet?: boolean }[] = [
     ...(canAnother ? [{ key: 'where', title: routeStartText.openWhere, run: openWhere, sheet: true }] : []),
     ...(sendable && footerKind === 'route' && !shareInBar && (canRun || away) ? [{ key: 'share', title: shareLabel, run: () => { setSheet(undefined); shareRoute(); } }] : []),
-    ...(away && canRun && sendable ? [{ key: 'run', title: guideText.open, run: () => { setSheet(undefined); openGuidedRun(sendable.proposal.points); } }] : []),
+    ...(byHand && away && canRun && sendable ? [{ key: 'run', title: guideText.open, run: () => { setSheet(undefined); openGuidedRun(sendable.proposal.points); } }] : []),
     ...(manual && !resultMode && !byHand ? [{ key: 'manual', title: view.state.kind === 'watch' ? view.state.manualLabel : BRIEFING_TEXT.manual, run: manual }] : []),
     ...(weatherRow ? [{ key: 'weather', title: text.weatherPage, run: () => openRow(weatherRow) }] : []),
   ];
@@ -437,7 +439,7 @@ export function TrainingBriefing({
             <Icon name="terug" size={24} />
           </button>
           <div className="min-w-0 flex-1">
-            <Eyebrow tone="var(--color-ink-dim)"><span className="block truncate">{[formatShortDayNL(date), head.eyebrow.split(' · ').pop()].filter(Boolean).join(' · ')}</span></Eyebrow>
+            <Eyebrow tone="var(--color-ink-dim)"><span className="block">{[formatShortDayNL(date), head.eyebrow.split(' · ').pop()].filter(Boolean).join(' · ')}</span></Eyebrow>
             <h1 className="line-clamp-2 break-words font-display text-xl leading-tight" style={ink}>{breakable(template.name)}</h1>
           </div>
           {guide && <div className="flex h-11 w-11 shrink-0 items-center justify-center" data-sheet-from=""><InfoButton label={text.why} onClick={() => setSheet('info')} /></div>}
@@ -452,7 +454,8 @@ export function TrainingBriefing({
           {words}
           <TileGrid tiles={tiles} onOpen={openRow} />
           {/* Under the tiles, so nothing moves under your finger when the search ends. */}
-          {showRoute && !showSaved && model.more && say(text.better)}
+          {showRoute && <RouteNotes model={model} route={showRoute} kept={showSaved} date={date} covered={!!adviceLine?.coversGoal} />}
+          {showRoute && !showSaved && model.more && !adviceLine?.searching && say(text.better)}
           {/* Only for running. */}
           <ShortTestBlock session={session} minutes={shortTestRunMinutes(session, workout)} place={view.place} />
           {/* Only outside, with the question about OpenStreetMap. */}

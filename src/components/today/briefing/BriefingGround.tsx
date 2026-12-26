@@ -3,7 +3,6 @@
 // rules. A tap on the map opens the screen where you choose a route.
 
 import { useMemo, type ReactNode } from 'react';
-import type { RoutePoint } from '../../../models/route';
 import type { SessionRoute } from '../../../models/sessionRoute';
 import type { BriefingRow } from '../../../engine/today/briefing/briefingModel';
 import type { BriefingOutside } from '../../../engine/today/briefing/briefingOutside';
@@ -20,6 +19,7 @@ import { Icon, type IconName } from '../../core/icons';
 import { IntervalProfile } from '../../history/duration/DurationParts';
 import type { MapShare } from '../../route/mapShare';
 import { RouteMap } from '../../route/RouteMap';
+import { RouteSearching } from '../../route/RouteSearching';
 import type { RouteSearchModel } from '../../route/search/routeSearchModel';
 import { WaySwitch } from '../../route/start/StartWhere';
 import { SKY_ICON } from '../../weather/skyIcon';
@@ -47,12 +47,12 @@ function weatherFacts(outside: BriefingOutside): Fact[] {
     : home ? [{ key: 'place', icon: 'huis', label: text.homeWeather }] : [];
   return [
     { key: 'temp', icon: w.sky ? (w.night && clear ? 'weerMaan' : SKY_ICON[w.sky]) : 'weerBewolkt', label: [degrees(w.tempC), w.feelsC === undefined ? '' : eveningText.feels(degrees(w.feelsC))].filter(Boolean).join(' ') },
+    ...(dark ? [{ key: 'dark', icon: 'lampje' as const, label: dark.until ? text.darkUntil(dark.time) : text.darkFrom(dark.time) }] : []),
+    ...place,
     ...(w.wind ? [{ key: 'wind', icon: 'weerWind' as const, label: w.wind.text, warn: w.wind.warn }] : []),
     { key: 'rain', icon: 'weerDruppel', label: w.rain.text, warn: w.rain.warn },
     ...(w.heat ? [{ key: 'heat', icon: 'letOp' as const, label: w.heat, warn: true }] : []),
-    ...(dark ? [{ key: 'dark', icon: 'lampje' as const, label: dark.until ? text.darkUntil(dark.time) : text.darkFrom(dark.time) }] : []),
     ...(uv ? [{ key: 'uv', icon: 'weerZon' as const, label: uv }] : []),
-    ...place,
   ];
 }
 
@@ -92,13 +92,12 @@ function mapOf(model: RouteSearchModel, kept: SessionRoute | undefined, searchOn
   if (kept) return { routes: undefined, start: kept.points[0], center: undefined, loops: false };
   // Until you asked for a loop nothing leaves the phone, so there is no map either.
   if (!searchOn || model.stage === 'no-place' || model.stage === 'reading' || model.stage === 'first-question' || model.stage === 'offline') return undefined;
-  if (model.stage === 'plans' && showLoop && model.okStyles.length > 0 && model.mapStartPoint) return { routes: model.mapRoutes, start: model.mapStartPoint, center: undefined, loops: true };
-  const town: RoutePoint | undefined = model.lat !== undefined && model.lon !== undefined ? { lat: model.lat, lon: model.lon } : undefined;
+  if (model.stage === 'plans' && showLoop && model.okStyles.length > 0 && model.mapStartPoint) return { routes: undefined, start: model.mapStartPoint, center: undefined, loops: true };
+  // Without your position only the rounded middle the engine gives: never your exact home to a map service unasked.
   const asked = model.stage === 'ask' && model.askCenter && model.askCenter.kind !== 'overview' ? model.askCenter.point : undefined;
   const unknown = model.locating || model.stage === 'ask';
-  const center = unknown ? asked ?? model.homePoint ?? town : undefined;
   const start = unknown ? undefined : model.mapStartPoint;
-  return center || start ? { routes: NO_ROUTES, start, center, loops: false } : undefined;
+  return asked || start ? { routes: NO_ROUTES, start, center: asked, loops: false } : undefined;
 }
 
 export function MapGround({ model, kept, searchOn, showLoop, share, onOpen, weather, start, onStop }: {
@@ -116,12 +115,14 @@ export function MapGround({ model, kept, searchOn, showLoop, share, onOpen, weat
   const map = mapOf(model, kept, searchOn, showLoop);
   const proposal = map?.loops && model.pickedOutcome?.ok ? model.pickedOutcome.proposal : undefined;
   const piece = useMemo(() => (proposal ? climbStretch(proposal) : undefined), [proposal]);
-  const keptRoutes = useMemo(() => (kept ? [{ style: kept.style, points: kept.points }] : NO_ROUTES), [kept]);
+  // One loop on this map, as large as it fits; the others are on the route screen.
+  const { mapRoutes, picked } = model;
+  const shown = useMemo(() => (kept ? [{ style: kept.style, points: kept.points }] : mapRoutes.filter((r) => r.style === picked).map(({ style, points }) => ({ style, points }))), [kept, mapRoutes, picked]);
   return (
     <div className="absolute inset-0" style={{ background: 'var(--color-charcoal)' }} data-briefing-map={map ? (map.loops || kept ? 'route' : 'around') : 'none'} {...(kept ? { 'data-saved-route': '' } : {})}>
       {map ? (
         <RouteMap
-          routes={map.routes ?? keptRoutes}
+          routes={map.routes ?? shown}
           chosen={kept ? kept.style : map.loops ? model.picked : undefined}
           {...(map.start ? { start: map.start } : { center: map.center })}
           base={model.base}
@@ -137,7 +138,11 @@ export function MapGround({ model, kept, searchOn, showLoop, share, onOpen, weat
           {...(map.loops || kept ? {} : { openLabel: text.openMap })}
         />
       ) : <div aria-hidden className="topo-texture absolute inset-0" />}
-      <div className="pointer-events-none absolute inset-x-0 top-2">{weather}</div>
+      <div className="pointer-events-none absolute inset-x-0 top-2 flex flex-col gap-2">
+        {weather}
+        {/* On the map and not in the panel, so nothing in the panel moves when the search ends. */}
+        {searchOn && !kept && model.stage === 'searching' && <div className="mx-auto w-full max-w-md px-4"><RouteSearching line key={model.searchKey} steps={model.steps} current={model.currentStep} limitLine={model.limitLine} limitMs={model.limitMs} /></div>}
+      </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-7"><Chips {...(start ? { start } : {})} onStart={onOpen} onStop={onStop} /></div>
     </div>
   );
