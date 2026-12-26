@@ -25,6 +25,8 @@ export const nl = {
     with: 'Dit hoort bij een deel dat beschadigd is. Wat je hebt, blijft staan.',
     alone: 'Wat je hebt, blijft staan, want in deze back-up zit geen planning.',
   },
+  backupLinks: 'De koppeling met je horloge zit niet in een back-up. Koppel opnieuw, anders komen je nieuwe trainingen niet vanzelf binnen.',
+  backupLinkButton: 'Opnieuw koppelen',
   backupInFiles: (downloaded: string) => `${downloaded} Kijk in Bestanden, map Downloads, of hij er staat.`,
   whereDownload: 'Gedownload, kijk in Bestanden',
   whereShared: 'Doorgegeven via Deel',

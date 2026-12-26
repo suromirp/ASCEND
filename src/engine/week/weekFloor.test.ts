@@ -87,6 +87,24 @@ describe('WEEK-FLOOR: what stays', () => {
     expect(ids(plan.lapses)).toEqual(['tpl_lower_a', 'tpl_easy_run', 'tpl_upper_b', 'tpl_hill_intervals']);
   });
 
+  it('the training Ascend calls the key training stays, beside the long one', () => {
+    const keyFocus = { goal: 'run_race', variant: '10k' } as const;
+    const plan = planWeekFloor(input(day(0), week(), { keyFocus }))!;
+    expect(ids(plan.stays)).toEqual(['tpl_upper_a', 'tpl_hill_intervals', 'tpl_long_run']);
+    expect(weekFloorAdvice(plan, templates).why).toContain('Je sleuteltraining blijft staan');
+    // Intervals go before hills for a 10 km, so the hills lapse then.
+    const both = [...week(), row('tpl_intervals', 3, { id: 'blocks' })];
+    expect(ids(planWeekFloor(input(day(0), both, { keyFocus }))!.stays)).toEqual(['tpl_upper_a', 'tpl_intervals', 'tpl_long_run']);
+    // Done this week: nothing more is asked.
+    const done = both.find((s) => s.id === 'blocks')!;
+    const after = planWeekFloor(input(day(4), both, { keyFocus, logs: [logOf(done)] }))!;
+    expect(ids(after.stays)).toEqual(['tpl_upper_b', 'tpl_long_run']);
+    expect(after.key).toBe(false);
+    // For a trek the long training is the key one, and whether it stays is your choice.
+    const trek = planWeekFloor(input(day(0), week(), { keyFocus: { goal: 'trek_hut' }, floor: resolveWeekFloor({ floorStrength: 1, floorLong: false }) }))!;
+    expect(ids(trek.stays)).toEqual(['tpl_upper_a']);
+  });
+
   it('follows the choice: two strength trainings, none, or without the long training', () => {
     const stays = (s: Parameters<typeof resolveWeekFloor>[0]) => ids(planWeekFloor(input(day(0), week(), { floor: resolveWeekFloor(s) }))!.stays);
     expect(stays({ floorStrength: 2 })).toEqual(['tpl_upper_a', 'tpl_lower_a', 'tpl_long_run']);

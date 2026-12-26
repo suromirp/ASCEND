@@ -10,6 +10,8 @@ import type { DurationScope } from '../planning/substitutions';
 import { resolveEffectiveStressProfile } from './stressProfile';
 import { addDays, daysBetween, formatWeekdayDateNL } from '../../utils/dates';
 import { makeId } from '../../utils/id';
+import { coachText } from '../../text/coach';
+import { inDutch } from '../../text/language';
 
 export const ILLNESS_LABEL: Record<IllnessKind, string> = {
   above_neck: 'Neus of keel, zonder koorts',
@@ -58,11 +60,15 @@ export function isHeavySession(template: SessionTemplate): boolean {
   return heavyAxes(template).length > 0 || p.intensity === 'high' || p.cardioLoad === 'heavy';
 }
 
+// The shortest build back after fever or stomach flu: three calm days with the day you are better, so nothing hard comes
+// back after one day. A choice of the app: research only says to step up on how you feel.
+const MIN_RAMP_AFTER_FEVER = 3;
+
 export function rampDays(episode: IllnessEpisode, endDate: string): number {
   // The day you report better is the first good day, not an ill one.
   const daysIll = Math.max(1, daysBetween(episode.startDate, endDate));
-  if (episode.kind === 'above_neck') return Math.min(2, daysIll);
-  return Math.min(14, Math.max(2, Math.round(daysIll * 1.5)));
+  if (episode.kind === 'above_neck') return 2;
+  return Math.min(14, Math.max(MIN_RAMP_AFTER_FEVER, Math.round(daysIll * 1.5)));
 }
 
 export interface RecoveryRamp {
@@ -80,10 +86,13 @@ function rampAfter(episode: IllnessEpisode, endDate: string, asOf: string): Reco
 }
 
 export function recoveryRamp(episodes: IllnessEpisode[] | undefined, asOf: string): RecoveryRamp | undefined {
-  const last = [...(episodes ?? [])].filter((e) => e.endDate).sort((a, b) => b.endDate!.localeCompare(a.endDate!))[0];
-  if (!last || activeIllness(episodes)) return undefined;
-  const ramp = rampAfter(last, last.endDate!, asOf);
-  return asOf > ramp.until ? undefined : ramp;
+  if (activeIllness(episodes)) return undefined;
+  // Ill again while building back: the later date counts, so a short second report never brings heavy forward.
+  const ramps = (episodes ?? []).filter((e) => e.endDate && e.endDate <= asOf).map((e) => rampAfter(e, e.endDate!, asOf)).filter((r) => asOf <= r.until);
+  if (ramps.length === 0) return undefined;
+  const latest = (pick: (r: RecoveryRamp) => string) => ramps.map(pick).sort()[ramps.length - 1];
+  const until = latest((r) => r.until);
+  return { until, heavyFrom: latest((r) => r.heavyFrom), daysLeft: daysBetween(asOf, until) + 1 };
 }
 
 /** The days from `from` up to `heavyFrom` take no heavy training: while you are ill today and tomorrow, after it the
@@ -158,10 +167,12 @@ export function planIllnessEnd(
   plannedSessions: PlannedSession[],
   templates: SessionTemplate[],
   logs: SessionLog[],
+  // Reports before this one: a build back that still runs can hold heavy training longer.
+  earlier: IllnessEpisode[] = [],
 ): { proposal: PlanChangeProposal; ramp: RecoveryRamp } {
   const templateById = new Map(templates.map((t) => [t.id, t]));
   const logged = new Set(logs.map((l) => l.plannedSessionId).filter(Boolean));
-  const ramp = rampAfter(episode, endDate, endDate);
+  const ramp = recoveryRamp([...earlier.filter((e) => e.endDate), { ...episode, endDate }], endDate) ?? rampAfter(episode, endDate, endDate);
   const open = plannedSessions.filter((s) => s.status !== 'skipped' && !logged.has(s.id));
 
   const missedWhileIll = open
@@ -179,7 +190,7 @@ export function planIllnessEnd(
       'Weer beter: rustig opbouwen',
       [...missedWhileIll, ...heavyInRamp],
       `Tot en met ${formatWeekdayDateNL(ramp.until)} bouw je rustig op: je trainingen zijn ongeveer een kwart korter en rustiger, zware trainingen pas weer vanaf ${formatWeekdayDateNL(ramp.heavyFrom)}. Daarna gaat je schema gewoon verder.`,
-      'Na ziekte bouw je in ongeveer 1 tot 2 dagen per zieke dag weer op. Gemiste trainingen worden niet ingehaald.',
+      inDutch(() => (episode.kind === 'above_neck' ? coachText.illness.whyCold : coachText.illness.whyFever)),
     ),
   };
 }
@@ -228,6 +239,6 @@ export function planIllnessChange(
   if (!active) return undefined;
   // The ended episode goes last, so that undo can reopen it.
   const episodesAfter = [...current.filter((e) => e.id !== active.id), { ...active, endDate: asOf }];
-  const { proposal } = planIllnessEnd(active, asOf, plannedSessions, templates, logs);
+  const { proposal } = planIllnessEnd(active, asOf, plannedSessions, templates, logs, current.filter((e) => e.id !== active.id));
   return { change, proposal, episodesBefore: current, episodesAfter, ...effects(proposal, episodesAfter), preview: proposal.consequences };
 }

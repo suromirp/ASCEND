@@ -79,11 +79,17 @@ export const TREKS: readonly GoalCase[] = [
 ];
 export const SEVERAL: readonly GoalCase[] = [
   one('5 km, 10 km and half marathon', 'average', form(race('5k', inWeek(8)), race('10k', inWeek(14)), race('half', inWeek(22))),
-    { 'I-825 undo': 1, 'I-823 second card': 2, 'I-821 not ready and not told': 1 }),
+    { 'I-825 undo': 1, 'I-823 second card': 2 }),
   one('10 km two weeks before a half marathon', 'trained', form(race('half', inWeek(13)), race('10k', inWeek(11))),
     { 'I-825 undo': 1 }),
   one('trek with a 10 km before it', 'average', form(trek('hut', 4, inWeek(24, SATURDAY)), race('10k', inWeek(12))),
     { 'I-825 undo': 1, 'I-823 second card': 2, 'I-824 unasked': 4 }),
+  one('10 km and a trek added after it', 'average', form(race('10k', inWeek(12)), trek('hut', 4, inWeek(24, SATURDAY))),
+    { 'I-825 undo': 1, 'I-823 second card': 3, 'I-824 unasked': 4 }),
+  one('half marathon and a trek added after it', 'trained', form(race('half', inWeek(13)), trek('hut', 4, inWeek(26, SATURDAY))),
+    { 'I-825 undo': 1, 'I-823 second card': 1, 'I-824 unasked': 3 }),
+  one('half marathon, a trek before it and one long after it', 'average', form(race('half', inWeek(20)), trek('hut', 4, inWeek(14, SATURDAY)), trek('tent', 5, inWeek(30, SATURDAY), 'Tweede tocht')),
+    { 'I-825 undo': 1, 'I-823 second card': 4, 'I-824 unasked': 1 }),
   one('two treks', 'beginner', form(trek('hut', 4, inWeek(17, SATURDAY)), trek('tent', 5, inWeek(30, SATURDAY), 'Tweede tocht')),
     { 'I-825 undo': 1, 'I-823 second card': 1 }),
   one('stronger with a 10 km before it', 'average', form({ tile: 'stronger', details: {}, date: inWeek(14) }, race('10k', inWeek(12))),

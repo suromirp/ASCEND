@@ -11,6 +11,9 @@ Basis, week 1 van 4
 --- card 1 ---
 
 --- card 2 ---
+[button: Drie loopjes per week voor je wedstrijdVoorstel wacht op je akkoord]
+
+--- card 3 ---
 Vandaag · hardlopen
 Wennen, rustig tempo
 [button: Meer keuzes]
@@ -22,7 +25,7 @@ minuten
 [button: Verplaatsen]
 [button: Niet fit?]
 
---- card 3 ---
+--- card 4 ---
 Goedemorgen
 Hoe voelen je benen?
 [button: Fris]
@@ -32,25 +35,24 @@ Hoe voelen je benen?
 [button: Energie, slaap of pijn invullen]
 Je dag
 
---- card 4 ---
+--- card 5 ---
 [button: Rekken, 6 oefeningenOchtend]
 [button: Rekken afvinken]
 [button: Gewicht bijwerkenGewicht]
 
---- card 5 ---
+--- card 6 ---
 [button: MorgenRustdag, wandelen mag] (aria: Morgen: Rustdag, wandelen mag)
 [button: Loggen of plannen]
 
---- card 6 ---
+--- card 7 ---
 Advies, gemist
-[button: nog 1]
 Testloop van do 29 oktober gemist
 Binnen 9 dagen is er geen dag met 72 uur rust na een zware dag.
 [button: Bekijk voorstel]
 
---- card 7 ---
+--- card 8 ---
 [button: 13 trainingen alleen hierBack-up]
 
---- card 8 ---
+--- card 9 ---
 Tip voor vandaag
 De langste loop van de week. Rustig, op vermoeide benen is precies de bedoeling; wandelen bergop mag.

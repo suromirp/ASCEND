@@ -42,10 +42,10 @@ Wekelijks
 Vaste map
 [button: Uitleg: Vaste map]
 Niet gekozen
-[button: Toestemmingen, 2 staan uit]
+[button: Toestemmingen, 3 staan uit]
 Toestemmingen
 [button: Uitleg: Toestemmingen]
-2 staan uit
+3 staan uit
 [button: Opslag en kopieën]
 Opslag en kopieën
 Ruimte, kopieën en reeksen

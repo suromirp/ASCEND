@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Advice } from './adviceShared';
 import {
   FIRST_SHEET_MAX_SNOOZES, FIRST_SHEET_RULES, firstSheetAdvice, mayShowFirstSheet, mergeFirstSheet, readFirstSheet,
-  pausedToday, forgetFirstSheetShown, rememberFirstSheetNotNow, rememberFirstSheetShown, type FirstSheetMap, type FirstSheetState,
+  pausedToday, planProposal, forgetFirstSheetShown, rememberFirstSheetNotNow, rememberFirstSheetShown, type FirstSheetMap, type FirstSheetState,
 } from './adviceFirst';
 import { oneAnswerPerDay } from './oneAnswerPerDay';
 
@@ -126,5 +126,17 @@ describe('together with one answer per day', () => {
     const list = oneAnswerPerDay([catchUp, withCatchUp]);
     expect(list.map((a) => a.id)).toEqual([reentry.id]);
     expect(firstSheetAdvice(list, state())?.waiting?.map((a) => a.id)).toEqual([catchUp.id]);
+  });
+});
+
+describe('planProposal', () => {
+  it('finds a proposal about the whole plan, not one about a single training', () => {
+    expect(planProposal([catchUp, reentry])?.id).toBe(reentry.id);
+    expect(planProposal([catchUp])).toBeUndefined();
+    expect(planProposal([])).toBeUndefined();
+  });
+
+  it('leaves out one that waits for another', () => {
+    expect(planProposal([{ ...reentry, blockedBy: 'iets' }])).toBeUndefined();
   });
 });

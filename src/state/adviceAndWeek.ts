@@ -310,7 +310,7 @@ export function useAdviceAndWeek(deps: {
   const weekFloor = useMemo(() => planWeekFloor({
     floor: resolveWeekFloor(settings), today: todayISO(), sessions: plannedSessions, logs: sessionLogs, templates, leave: settings.leavePeriods, illness: settings.illnessEpisodes,
     raceGoals: extraSessionContext.races, closingRecoveries: closingRecoveries(trainingGoals), openDraft: openDraftId,
-    keyFocus: keyFocusOf(trainingGoals, goalMilestones, todayISO(), { direction: settings.direction, goalWithoutDate: settings.goalWithoutDate }), planChangeLog, programStart: program?.startDate,
+    keyFocus: keyFocusOf(trainingGoals, goalMilestones, todayISO(), { direction: settings.direction, goalWithoutDate: settings.goalWithoutDate }), planChangeLog, program, programStart: program?.startDate,
   }), [settings, plannedSessions, sessionLogs, templates, extraSessionContext, trainingGoals, goalMilestones, openDraftId, planChangeLog, program]);
 
   // The week check over the shown week, with what is yours reported too (rule WEEK-CHECK). Two steps, so drawing

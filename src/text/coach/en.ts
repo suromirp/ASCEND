@@ -7,7 +7,15 @@ export const en: CoachText = {
     choose: 'Choose what fits best. If a training leaves your plan, you see that first.',
     recover: 'This is how you build up again.',
     nothingGoes: 'All your trainings stay.',
+    ramp: (heavyFrom: string) => `You train shorter and easier now. Hard training may come back from ${heavyFrom}, if you have no symptoms left by then.`,
+    rampHeavy: (until?: string) => `Without symptoms you may train hard again, still shorter and lighter than normal ${until ? `up to and including ${until}` : 'today'}.`,
+    rampStop: 'Stop and call your doctor if you have chest pain, palpitations, dizziness or unusual shortness of breath.',
+    whyCold: 'After a cold you take it easy a little longer. You do not have to catch up on what you missed.',
+    whyFever: 'After a fever or stomach flu you build up calmly for at least three days, and longer if you were ill for longer. You do not have to catch up on what you missed.',
+    stillIll: 'I still have symptoms',
+    doctor: 'Call your doctor if you have a high fever, chest pain, palpitations, dizziness, shortness of breath or if you feel really unwell.',
   },
+  planWaiting: 'A proposal waits for your Akkoord',
   floor: {
     title: 'Only what matters most',
     rowTitle: 'Only what matters most this week',
@@ -25,7 +33,8 @@ export const en: CoachText = {
     goes: 'The rest goes and does not count as missed.',
     past: 'What you missed earlier this week stays missed.',
     often: (weeks) => `This is week ${weeks} in a row with only what matters most. Does your plan still fit? In Settings, Planning, How much per kind you choose fewer sessions.`,
-    why: (strength, long, twoByPlan) => [
+    why: (strength, long, twoByPlan, key) => [
+      key ? 'Your key session stays, because it matters most this week.' : '',
       strength === 'kept' ? `One strength session a week at the same weight holds your strength for a long time.${twoByPlan ? ' You keep two, because your plan has three or more a week.' : ''}`
         : strength === 'chosen' ? 'Strength goes, because you chose no strength in such a week.' : 'There is no strength session left this week.',
       long === 'kept' ? 'Keeping the long session is a choice, not a research finding.'
@@ -83,7 +92,7 @@ export const en: CoachText = {
       points: [
         { head: 'On', text: 'your long session stays. That is a choice, not a research finding.' },
         { head: 'Off', text: 'only your strength stays, and what is listed below.' },
-        { head: 'Always stays', text: 'a test, a race, a fixed appointment and what you placed or moved yourself.' },
+        { head: 'Always stays', text: 'your key session if it is not your long session, a test, a race, a fixed appointment and what you placed or moved yourself.' },
         { head: 'What goes', text: 'does not count as missed and does not move to next week.' },
       ],
     },
@@ -101,4 +110,5 @@ export const en: CoachText = {
       ],
     },
   },
+  shorterCore: (core, rest, less) => `You do the core exercises${less ? ', with one set less each' : ''}: ${core}.${rest ? ` You leave out ${rest} today.` : ''}`,
 };

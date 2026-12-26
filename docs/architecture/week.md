@@ -69,7 +69,7 @@ anything of yours. It gives way to every other proposal for that week.
 ### Only what matters most
 
 The row "Alleen het belangrijkste deze week" brings the running week back to what you chose beforehand: a number of strength
-trainings (advice: two when the week holds three or more, otherwise one) and the long training. `engine/week/weekFloor.ts#planWeekFloor` counts what is done, keeps a test, a
+trainings (advice: two when the week holds three or more, otherwise one) and the long training. The key training that Ascend names stays as well when it is another run or hike and not done yet. `engine/week/weekFloor.ts#planWeekFloor` counts what is done, keeps a test, a
 race, the calibration walk, a training open in Forge and everything of yours, and lets the rest lapse after Akkoord. What
 lapses was taken away by the plan (trigger `week_floor`), so it reads Vervallen and is not missed; what is past stays as it
 was. In such a week nothing asks to catch up, to add or to repeat, Meer and Minder leave it alone, and it earns no extra run.
@@ -219,8 +219,11 @@ closes with the skipped and lapsed trainings, from the same rows as Week.
 - Being ill, a sign of illness and a weather warning are safety. They always stand above the mission and count toward the
   maximum.
 - The setting `cardsAboveMission` sets that maximum: one as advice, at most two.
-- The morning card stands directly under the mission. The advice, the missed training and the quiet lines never stand
-  above it.
+- A proposal about the whole plan that waits for Akkoord (`engine/today/adviceFirst.ts#planProposal`) may stand above the
+  mission, as one row that opens the proposal. It counts toward the maximum, after safety. The card further down leaves
+  that proposal out.
+- The morning card stands directly under the mission. Any other advice, the missed training and the quiet lines never
+  stand above it.
 - What does not fit goes under Je dag, in the order safety, decision, notice, tip.
 
 The mission itself never moves when a card appears. Whether a card exists comes from its own hook, so that Vandaag knows

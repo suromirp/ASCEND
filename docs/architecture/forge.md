@@ -221,6 +221,9 @@ After Akkoord one tap in the notice undoes the block, the choices that went alon
   (`strengthRamp.ts#withRampKept`, for every Akkoord on a block). `rampEntryOf` and `activeRampRow` do not see it.
   What waits for the start moves in one write with "Nu al laten ingaan": swaps, build-up and
   the light week of the block end (`strengthBlockWrite.ts#writePlacementRows`); a week of a return after a pause stays.
+- A number of sets you fixed stays when you adjust the block and its trainings stay the same
+  (`engine/forge/program/strengthRamp.ts#fixedSetsStay`). It lives in `rampRows` and in `rampKept.fixed`: who keeps the
+  row stores no `rampKept`, or Hervatten does nothing until the new trainings start.
 - Never promise more sets for a group without comparing the trainings (`strengthBlockDraft.ts#groupSetsPerWeek`): the rules
   keep the sets a group on Meer had, but it can still get no more than that.
 

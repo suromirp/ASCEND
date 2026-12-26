@@ -1,5 +1,5 @@
 // WEEK-FLOOR: a week that goes wrong goes back to what matters most. The user chose beforehand what stays: a number of
-// strength trainings and the long training. On request the rest of this week lapses, as a proposal with Akkoord, and
+// strength trainings and the long training. The key training of the goal stays as well. On request the rest of this week lapses, as a proposal with Akkoord, and
 // what lapses does not count as missed: it is a training the plan took away (`weekLogs.ts#leftOutOfCount`), recognised
 // by its own trigger. ASCEND never starts this itself, and what is past stays as it was.
 
@@ -7,10 +7,11 @@ import type { PlanChangeItem, PlanChangeProposal } from '../../models/planChange
 import type { LeavePeriod } from '../../models/leave';
 import type { IllnessEpisode } from '../../models/illness';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
+import type { Program } from '../../models/program';
 import { addDays, daysBetween, formatWeekdayDateNL, mondayOfWeek } from '../../utils/dates';
 import { makeId } from '../../utils/id';
 import { isLegHeavyTemplate } from '../planning/scheduler';
-import { keyRank, type KeyFocus } from '../planning/keySession';
+import { keyRank, weekKeySession, type KeyFocus } from '../planning/keySession';
 import { hasRole, isGymStrengthTemplate, isTestOrRace } from '../planning/templateRoles';
 import { isBeforeStart, isDraftOpen } from '../history/sessionStatus';
 import { isDone, raceWeekGuard, recoveryWeekGuard, type Advice } from '../today/adviceShared';
@@ -59,6 +60,7 @@ export interface WeekFloorInput {
   // The planned session with a draft open in Forge still runs.
   openDraft?: string;
   keyFocus?: KeyFocus;
+  program?: Program | null;
   planChangeLog: readonly PlanChangeProposal[];
   // What stands before the start of the program was never missed.
   programStart?: string;
@@ -69,6 +71,8 @@ export interface WeekFloorPlan {
   // Whether strength and the long training are still part of this week: done or kept, left out by choice, or gone.
   strength: FloorPart;
   long: FloorPart;
+  // The key training of the goal stays, and it is neither the long training nor strength.
+  key: boolean;
   // Exactly two strength trainings are done or stay, because the plan holds many, not because the user chose that number.
   twoByPlan: boolean;
   // Open trainings of this week from today on, by day.
@@ -146,6 +150,13 @@ export function planWeekFloor(input: WeekFloorInput): WeekFloorPlan | undefined 
     if (long) stays.add(long);
   }
 
+  // The training Ascend calls your key training is what matters most, so it never lapses here. One that is done
+  // this week counts. The long training and strength follow their own choice above and below.
+  const next = weekKeySession(open.filter((s) => !isFixedPoint(tpl(s))), byId, input.keyFocus, input.program);
+  const rankOf = (t: SessionTemplate | undefined) => (t && keyRank(t, input.keyFocus)) ?? 9;
+  const key = !!next && !isLong(tpl(next)) && (floor.long || tpl(next)?.type !== 'hiking') && !isStrength(tpl(next)) && !doneThisWeek.some((d) => rankOf(d.template) <= rankOf(tpl(next)));
+  if (key) stays.add(next);
+
   // Strength up to the number, the first of the week first. A training that also carries exercises of another one goes
   // before the rest, and a second heavy leg day within 48 hours only when there is nothing else.
   let left = wanted - doneThisWeek.filter((d) => d.type === 'strength').length - [...stays].filter((s) => isStrength(tpl(s))).length;
@@ -173,7 +184,7 @@ export function planWeekFloor(input: WeekFloorInput): WeekFloorPlan | undefined 
   // Everything that is done or still stands, also what a period placed.
   const strengthLeft = doneThisWeek.filter((d) => d.type === 'strength').length + week.filter((s) => s.scheduledDate >= today && isStrength(tpl(s)) && !lapses.includes(s)).length;
   const twoByPlan = floor.strength === 'plan' && wanted === 2 && strengthLeft === 2;
-  return { weekStart, twoByPlan, strength: part(strengthHeld, wanted > 0), long: part(held.some(isLong), floor.long), stays: open.filter((s) => stays.has(s)), lapses, also, missed, streak };
+  return { weekStart, key, twoByPlan, strength: part(strengthHeld, wanted > 0), long: part(held.some(isLong), floor.long), stays: open.filter((s) => stays.has(s)), lapses, also, missed, streak };
 }
 
 const lower = (s: string) => `${s.charAt(0).toLowerCase()}${s.slice(1)}`;
@@ -202,7 +213,7 @@ export function weekFloorAdvice(plan: WeekFloorPlan, templates: readonly Session
     const stays = names.length === 0 ? text.staysNone : text.stays([names.slice(0, -1).join(', '), ...names.slice(-1)].filter(Boolean).join(text.and));
     const effect = [stays, text.goes, ...(plan.missed > 0 ? [text.past] : []), ...(plan.streak >= FLOOR_STREAK ? [text.often(plan.streak)] : [])].join(' ');
     const title = plan.stays.length === 0 ? titleWithout(plan) : text.title;
-    const why = text.why(plan.strength, plan.long, plan.twoByPlan);
+    const why = text.why(plan.strength, plan.long, plan.twoByPlan, plan.key);
     const proposal: PlanChangeProposal = { id: makeId('planchange'), trigger: 'week_floor', issue: title, changes: items, alternatives: [], consequences: effect, explanation: why, createdAt: now.toISOString() };
     return { id: `floor:${plan.weekStart}`, trigger: 'plan_update', ruleId: WEEK_FLOOR_RULE, title, lead: stays, effect, why, priority: 2, proposal };
   });

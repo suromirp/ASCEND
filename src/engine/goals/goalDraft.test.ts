@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { TrainingGoal } from '../../models/goals';
+import type { GoalDetails, TrainingGoal } from '../../models/goals';
 import { ADD_TILES, applyGoalEdit, buildGoalDraft, defaultDetails, detailsFromGoal, draftProblems, limitText, paceText, questionsFor, suggestPriority, tileOfGoal } from './goalDraft';
 import { RACE_KM } from '../../data/goalKinds';
 import { isRaceGoal } from './goalLabels';
@@ -88,21 +88,35 @@ describe('the kinds in the add sheet', () => {
 });
 
 describe('the label that is proposed', () => {
+  const race = { tile: 'run_race' as const, details: { variant: 'half', distanceKm: 21.1 } as GoalDetails };
+  const trek = { tile: 'trek' as const, details: { shelter: 'hut', days: 4, distanceKm: 15, gainM: 700, lossM: 700 } as GoalDetails };
+  const goal = (date: string, kind: TrainingGoal['kind'], priority: TrainingGoal['priority'] = 'top') => ({ ...existing('top', date, priority), kind, details: kind === 'run_race' ? { variant: '10k', distanceKm: 10 } : trek.details });
+
   it('the first goal is Top', () => {
-    expect(suggestPriority([], '2027-02-28')).toBe('top');
+    expect(suggestPriority([], '2027-02-28', undefined, race)).toBe('top');
   });
-  it('a next goal is Voortop when it is before your Top and Verkenning when it is after it', () => {
-    const top = existing('top', '2027-06-26', 'top');
-    expect(suggestPriority([top], '2027-02-28')).toBe('voortop');
-    expect(suggestPriority([top], '2027-09-04')).toBe('verkenning');
+  it('a next goal is Voortop when it is before your Top', () => {
+    expect(suggestPriority([goal('2027-06-26', 'run_race')], '2027-02-28', undefined, race)).toBe('voortop');
+    expect(suggestPriority([goal('2027-06-26', 'trek_hut', undefined)], '2027-02-28', 'top', race)).toBe('voortop');
   });
-  it('the goal with the milestones counts as Top, also without label', () => {
-    const gr5 = existing('gr5', '2027-06-26', undefined);
-    expect(suggestPriority([gr5], '2027-02-28', 'gr5')).toBe('voortop');
-    expect(suggestPriority([gr5], '2027-09-04', 'gr5')).toBe('verkenning');
+  it('after your Top it gets the highest label that leaves enough days', () => {
+    const later = (date: string, next: typeof race | typeof trek = race) => suggestPriority([goal('2027-06-26', 'run_race')], date, undefined, next);
+    expect(later('2027-09-04')).toBe('top');
+    expect(later('2027-09-04', trek)).toBe('top');
+    expect(later('2027-07-20')).toBe('voortop');
+    expect(later('2027-06-28')).toBe('verkenning');
+    // A race after a trek counts too.
+    expect(suggestPriority([goal('2027-06-26', 'trek_hut')], '2027-09-04', undefined, race)).toBe('top');
+  });
+  it('a trek beside another planned trek stays Verkenning, also after the goal with the milestones', () => {
+    // The first trek is Voortop here, and would lose its build-up to a Top trek after it.
+    expect(suggestPriority([goal('2027-06-26', 'run_race'), { ...goal('2027-05-01', 'trek_hut', 'voortop'), id: 'first' }], '2027-09-04', undefined, trek)).toBe('verkenning');
+    expect(suggestPriority([goal('2027-06-26', 'run_race'), { ...goal('2027-05-01', 'trek_hut', 'verkenning'), id: 'first' }], '2027-09-04', undefined, trek)).toBe('top');
+    expect(suggestPriority([goal('2027-06-26', 'trek_hut')], '2027-09-04', undefined, trek)).toBe('verkenning');
+    expect(suggestPriority([existing('gr5', '2027-06-26', undefined)], '2027-09-04', 'gr5', trek)).toBe('verkenning');
   });
   it('without date it is Verkenning', () => {
-    expect(suggestPriority([existing('top', '2027-06-26', 'top')], undefined)).toBe('verkenning');
+    expect(suggestPriority([goal('2027-06-26', 'run_race')], undefined, undefined, race)).toBe('verkenning');
   });
 });
 

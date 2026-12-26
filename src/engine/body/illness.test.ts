@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { planIllnessChange, planIllnessStart, planIllnessEnd, recoveryRamp, isIllnessDay, activeIllness, rampDays, recoveryDurationAdjustments } from './illness';
 import { computeReadiness } from '../goals/readiness';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
+import { addDays, formatWeekdayDateNL } from '../../utils/dates';
 import type { PlannedSession, SessionLog } from '../../models/training';
 import type { IllnessEpisode } from '../../models/illness';
 
@@ -53,6 +54,29 @@ describe('better again', () => {
 
   it('a cold above the neck only gets a short build-back', () => {
     expect(rampDays({ ...episode, kind: 'above_neck' }, '2026-10-12')).toBe(2);
+  });
+
+  it('nothing heavy comes back after one day, and the first heavy day still falls in building back', () => {
+    for (const kind of ['above_neck', 'below_neck', 'stomach'] as const) {
+      for (const ill of [0, 1, 2, 3, 7, 20]) {
+        const from = { ...episode, kind, startDate: addDays('2026-10-08', -ill) };
+        const { ramp } = planIllnessEnd(from, '2026-10-08', [], templates, []);
+        expect(ramp.heavyFrom >= (kind === 'above_neck' ? '2026-10-10' : '2026-10-11')).toBe(true);
+        expect(ramp.heavyFrom <= ramp.until).toBe(true);
+      }
+    }
+  });
+
+  it('ill again while building back never brings heavy training forward', () => {
+    // Ten days of fever, better on the 8th: heavy from the 16th. Then a cold of one day.
+    const long: IllnessEpisode = { id: 'long', kind: 'below_neck', startDate: '2026-09-28', endDate: '2026-10-08' };
+    const cold: IllnessEpisode = { id: 'cold', kind: 'above_neck', startDate: '2026-10-10' };
+    const alone = recoveryRamp([long], '2026-10-11')!;
+    const plan = planIllnessChange({ action: 'recover' }, [long, cold], week, templates, [], '2026-10-11')!;
+    expect(recoveryRamp(plan.episodesAfter, '2026-10-11')).toEqual(alone);
+    expect(plan.preview).toContain(formatWeekdayDateNL(alone.heavyFrom));
+    // The hike of that Sunday is heavy and stays off the plan.
+    expect(plan.proposal.changes.map((c) => c.plannedSessionId)).toContain('long');
   });
 
   it('shows the build-back card until it is over', () => {

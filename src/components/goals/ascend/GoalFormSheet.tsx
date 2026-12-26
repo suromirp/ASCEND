@@ -86,7 +86,7 @@ export function GoalFormSheet({
   const live = existing.filter((g) => g.status !== 'archived');
   const tile = ADD_TILES.find((t) => t.id === tileId);
   const dateValue = date || undefined;
-  const priority = picked ?? suggestPriority(live, dateValue, mainGoalId);
+  const priority = picked ?? (tileId ? suggestPriority(live, dateValue, mainGoalId, { tile: tileId, details }) : 'verkenning');
   // Strength fields that you filled in without tapping "Doel toevoegen" come along with Volgende, or a sentence says
   // what is missing.
   const strengthOn = !!tileId && questionsFor(tileId).some((q) => q.key === 'strengthTargets');

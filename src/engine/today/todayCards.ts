@@ -1,8 +1,9 @@
 // Every card that can stand above the mission has a fixed place in one ranking. A safety card always stands above,
-// also over the maximum, and still counts, so no ordinary card joins it. Advice about the plan and a question about a
-// missed training never stand above: a sheet answers those, and Vandaag is about the mission.
+// also over the maximum, and still counts, so no ordinary card joins it. Advice about a day and a question about a
+// missed training never stand above: a sheet answers those, and Vandaag is about the mission. Only a proposal about the
+// whole plan does, as one row (`planWaiting`).
 
-export type TodayCardId = 'ill' | 'illnessSign' | 'weatherWarning' | 'morning' | 'ramp' | 'advice' | 'stagePosition' | 'missed' | 'sportAsk' | 'sportRest' | 'freshStart' | 'backup' | 'backupDue';
+export type TodayCardId = 'ill' | 'illnessSign' | 'weatherWarning' | 'morning' | 'planWaiting' | 'ramp' | 'advice' | 'stagePosition' | 'missed' | 'sportAsk' | 'sportRest' | 'freshStart' | 'backup' | 'backupDue';
 type TodayCardGroup = 'safety' | 'morning' | 'recovery' | 'today' | 'yesterday' | 'upkeep';
 // A decision is a card with an outlined button, a notice one row that opens a sheet, a tip text without a card. The
 // kind sets the form and the place, on top of the ranking.
@@ -29,6 +30,9 @@ export const TODAY_CARD_RANK: readonly TodayCardSpec[] = [
   // Thunder, storm, heat or avalanche danger on a trek or a long outdoor training: safety, so never behind a tap.
   { id: 'weatherWarning', group: 'safety', kind: 'melding', lead: true, always: true },
   { id: 'morning', group: 'morning', kind: 'beslissing', lead: true },
+  // A proposal about the whole plan waits for Akkoord: one row, so the mission stays in view. Without it the plan keeps
+  // its old form and nobody notices.
+  { id: 'planWaiting', group: 'recovery', kind: 'beslissing', lead: true },
   // Building up after illness: an explanation, no question.
   { id: 'ramp', group: 'recovery', kind: 'melding', lead: true },
   // The most important advice (CoachCard).

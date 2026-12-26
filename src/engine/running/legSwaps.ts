@@ -5,7 +5,7 @@ import type { PlannedSession, SessionTemplate } from '../../models/training';
 import { addDays, daysBetween, mondayOfWeek } from '../../utils/dates';
 import { isHardRun as isHardRunTemplate, isLegHeavyTemplate, testRestHours } from '../planning/scheduler';
 import { idHasRole } from '../planning/templateRoles';
-import { dayIsOpen, dayTakes } from '../week/openDays';
+import { dayTakes } from '../week/openDays';
 import { free } from './ladderRaceDays';
 import { QUIET_TEMPLATE_ID, SATURDAY_FAMILY, TEMPO_TEMPLATE_ID, TEST_TEMPLATE_ID } from './runKinds';
 
@@ -34,7 +34,7 @@ export function restoreLegSwaps(open: PlannedSession[], update: Map<string, Plan
     const partner = sessions
       .filter((s) => !s.raceBlock && free(s) && s.weekStartDate === legs.weekStartDate && s.scheduledDate > legs.scheduledDate && isStrength(s, false))
       .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate))[0];
-    if (!partner || !dayTakes(partner.scheduledDate, byId.get(legs.templateId))) continue;
+    if (!partner || !dayTakes(partner.scheduledDate, byId.get(legs.templateId)) || !dayTakes(legs.scheduledDate, byId.get(partner.templateId))) continue;
     const needed = runs.some((r) => { const d = daysBetween(partner.scheduledDate, r.scheduledDate); return d >= 0 && d < needFor(r); });
     if (needed) continue;
     // Before a test or race the week check makes the leg day short (rule TEST-FRESH), which looks like an old
@@ -105,7 +105,7 @@ export function swapLegsBeforeHardRuns(open: PlannedSession[], update: Map<strin
     const isTest = run.templateId === TEST_TEMPLATE_ID;
     for (const legs of now().filter((s) => isLegs(s) && daysBetween(s.scheduledDate, run.scheduledDate) >= 0 && daysBetween(s.scheduledDate, run.scheduledDate) < need)) {
       const partner = now()
-        .filter((s) => s.weekStartDate === legs.weekStartDate && s.scheduledDate < legs.scheduledDate && isUpper(s) && !justDone(s.scheduledDate) && dayTakes(s.scheduledDate, byId.get(legs.templateId)) && dayIsOpen(legs.scheduledDate))
+        .filter((s) => s.weekStartDate === legs.weekStartDate && s.scheduledDate < legs.scheduledDate && isUpper(s) && !justDone(s.scheduledDate) && dayTakes(s.scheduledDate, byId.get(legs.templateId)) && dayTakes(legs.scheduledDate, byId.get(s.templateId)))
         .sort((a, b) => b.scheduledDate.localeCompare(a.scheduledDate))[0];
       const pair = legs.raceBlock?.pair ?? legs.id;
       const from = legs.raceBlock?.from ?? legs.scheduledDate;
@@ -150,7 +150,7 @@ export function swapLegsBeforeHardRuns(open: PlannedSession[], update: Map<strin
     for (let d = addDays(test.scheduledDate, 1); d <= sunday; d = addDays(d, 1)) {
       if (!dayTakes(d, byId.get(legs.templateId))) continue;
       const there = week.filter((s) => s.scheduledDate === d && byId.get(s.templateId)?.type !== 'recovery');
-      if (there.length > 1 || (there.length === 1 && !(isUpper(there[0]) && free(there[0]) && dayIsOpen(legs.scheduledDate)))) continue;
+      if (there.length > 1 || (there.length === 1 && !(isUpper(there[0]) && free(there[0]) && dayTakes(legs.scheduledDate, byId.get(there[0].templateId))))) continue;
       const near = (day: string) => all().filter((s) => s.id !== legs.id && s.status !== 'skipped' && s.scheduledDate === day);
       if (near(addDays(d, -1)).some((s) => s.id !== test.id && (heavyNeighbour(s) || isLegs(s)))) continue;
       const after = near(addDays(d, 1)).filter((s) => heavyNeighbour(s) || isLegs(s));

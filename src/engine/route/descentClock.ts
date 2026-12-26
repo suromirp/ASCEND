@@ -15,7 +15,7 @@ import { addDays, daysBetween, formatWeekdayDateNL, isoWeekday, localDateOf, mon
 import { makeId } from '../../utils/id';
 import { goalKindOf } from '../goals/goalLabels';
 import { dayRules, mayPropose } from '../week/dayRules';
-import { dayIsOpen } from '../week/openDays';
+import { dayTakes } from '../week/openDays';
 import { mainGoal, type Ladder } from '../goals/mainGoal';
 import { MOUNTAIN_KINDS, hasMountainGoal } from '../forge/muscles/mountainMuscles';
 import { isKeyFor, type KeyFocus } from '../planning/keySession';
@@ -202,7 +202,7 @@ export function findDescentDay(input: DescentAdviceInput, from: string, until: s
     || (templateSport(t) === 'running' && !isHardRun(t) && !isLegHeavyTemplate(t) && !isTestOrRace(t) && !isKeyFor(t, input.keyFocus));
 
   const fits = (day: string, addOn = false): boolean => {
-    if (!dayIsOpen(day) || (input.restDay && isoWeekday(day) === input.restDay)) return false;
+    if (!dayTakes(day, stairs) || (input.restDay && isoWeekday(day) === input.restDay)) return false;
     if (rules.holds(day, 'off', 'trek', 'light') || rules.ill(day)) return false;
     const before = templatesOn(addDays(day, -1));
     const after = templatesOn(addDays(day, 1));
