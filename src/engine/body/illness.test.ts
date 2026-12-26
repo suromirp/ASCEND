@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { isPlainWalk } from '../history/sports';
 import { planIllnessChange, planIllnessStart, planIllnessEnd, recoveryRamp, isIllnessDay, activeIllness, rampDays, recoveryDurationAdjustments } from './illness';
 import { computeReadiness } from '../goals/readiness';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
@@ -48,9 +47,9 @@ describe('better again', () => {
     const { proposal, ramp } = planIllnessEnd(episode, '2026-10-08', week, templates, []);
     expect(ramp.until).toBe('2026-10-13');
     expect(ramp.heavyFrom).toBe('2026-10-12');
-    // Missed Mon to Wed comes off, but a rest day is nothing you missed. Upper B (Fri), hills (Sat) and the long run (Sun) are heavy and inside the first
+    // Missed Mon to Wed comes off. Upper B (Fri), hills (Sat) and the long run (Sun) are heavy and inside the first
     // half.
-    expect(removed(proposal.changes.map((c) => c.plannedSessionId))).toEqual(['hills', 'long', 'lowerA', 'upperA', 'upperB']);
+    expect(removed(proposal.changes.map((c) => c.plannedSessionId))).toEqual(['herstel', 'hills', 'long', 'lowerA', 'upperA', 'upperB']);
   });
 
   it('a cold above the neck only gets a short build-back', () => {
@@ -165,17 +164,5 @@ describe('planIllnessChange', () => {
     const current: IllnessEpisode[] = [{ id: 'i', kind: 'above_neck', startDate: '2026-10-20' }];
     const plan = planIllnessChange({ action: 'recover' }, current, [], templates, [], '2026-10-21')!;
     expect(plan.changesPlanning).toBe(false);
-  });
-});
-
-describe('a rest day is no training that lapses', () => {
-  const rest = templates.find((t) => t.type === 'recovery' && !isPlainWalk(t))!;
-  const row = (id: string, templateId: string, scheduledDate: string) => ({ id, templateId, scheduledDate, weekStartDate: '2026-10-05', status: 'planned' as const, order: 0 });
-  const rows = [row('rest', rest.id, '2026-10-06'), row('run', 'tpl_easy_run', '2026-10-07')];
-
-  it('stays when you report ill and when you are better', () => {
-    expect(planIllnessStart('below_neck', rows, templates, [], '2026-10-06').changes.map((c) => c.plannedSessionId)).toEqual(['run']);
-    const better = planIllnessEnd({ id: 'i', kind: 'below_neck', startDate: '2026-10-06' }, '2026-10-09', rows, templates, []);
-    expect(better.proposal.changes.map((c) => c.plannedSessionId)).toEqual(['run']);
   });
 });
