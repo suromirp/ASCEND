@@ -3,6 +3,7 @@
 // with amber for steep parts, never mint: mint is the loop on the map.
 
 import type { RouteProposal, RouteTarget } from '../../models/route';
+import { routeWayText } from '../../text/routeWay';
 import { useBackLine } from './useBackLine';
 import { bailLine, bailPoint, elevationProfile, surfaceLine } from '../../engine/route/routeInfo';
 
@@ -25,7 +26,7 @@ export function RouteInfo({ proposal, target, date, compact = false, noBack = fa
           viewBox={`0 0 ${profile.width} ${profile.height}`}
           preserveAspectRatio="none"
           role="img"
-          aria-label={`Hoogteprofiel van de lus. ${profile.line}`}
+          aria-label={routeWayText.details.profileAria(profile.line)}
           className="block w-full"
           style={{ height: profile.height }}
         >

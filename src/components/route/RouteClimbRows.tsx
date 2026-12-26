@@ -2,6 +2,7 @@
 // climbing elsewhere and the amber line for a missing area map. All sums come from the engine.
 
 import { Link } from 'react-router-dom';
+import { routeWayText } from '../../text/routeWay';
 import type { LoopPriority } from '../../engine/route/planner/planInput';
 import type { LoopChoiceRow, OutdoorPlus } from '../../engine/route/routeClimbPlan';
 import { pickTransition } from '../../engine/route/routeSheet';
@@ -49,7 +50,7 @@ export function RouteOutdoorPlus({ plus }: { plus: OutdoorPlus & { href: string 
         ? <p className="text-sm leading-snug" style={dim}>{plus.spotLine}</p>
         : <p className="text-sm leading-snug" style={dim}>{plus.noSpotLine}</p>}
       <p className="text-xs leading-snug" style={dim}>{plus.info}</p>
-      <Link to={plus.href} className="inline-flex min-h-[44px] items-center text-sm underline underline-offset-2" style={{ color: 'var(--color-ink)' }}>Trainingsplekken</Link>
+      <Link to={plus.href} className="inline-flex min-h-[44px] items-center text-sm underline underline-offset-2" style={{ color: 'var(--color-ink)' }}>{routeWayText.plus.spotsLink}</Link>
     </div>
   );
 }

@@ -68,8 +68,6 @@ export type ElevationProfile =
   | { kind: 'flat'; line: string }
   | { kind: 'profile'; width: number; height: number; segments: ProfileSegment[]; lowM: number; highM: number; steepM: number; line: string };
 
-const FLAT_PROFILE_LINE = 'Vrijwel vlak, dus geen profiel.';
-
 // Height at distance `at` along the line, between the two points with height around it.
 function heightAt(dist: number[], ele: number[], at: number): number {
   let hi = dist.findIndex((d) => d >= at);
@@ -89,7 +87,7 @@ export function elevationProfile(p: Pick<RouteProposal, 'points' | 'ascentM'>): 
   const cum = cumulative(p.points as RoutePoint[]);
   const total = cum[cum.length - 1];
   if (!(total > 0)) return undefined;
-  if (isNearlyFlat(p.ascentM)) return { kind: 'flat', line: FLAT_PROFILE_LINE };
+  if (isNearlyFlat(p.ascentM)) return { kind: 'flat', line: routeWayText.details.flat };
   const dist = withEle.map((x) => cum[x.i]);
   const ele = withEle.map((x) => x.pt.ele as number);
   const n = Math.min(60, Math.max(12, Math.round(total / SEGMENT_M)));
@@ -110,8 +108,8 @@ export function elevationProfile(p: Pick<RouteProposal, 'points' | 'ascentM'>): 
     if (steep) steepM += step;
     segments.push({ x1: x(k), y1: y(smooth[k]), x2: x(k + 1), y2: y(smooth[k + 1]), steep });
   }
-  const steepNote = steepM >= SEGMENT_M ? ` Steiler dan 8 %: ${km1(steepM)}.` : '';
-  const line = `Laagste punt ${formatNumberNL(Math.round(lowM), 0)} m, hoogste ${formatNumberNL(Math.round(highM), 0)} m.${steepNote}`;
+  const steepNote = steepM >= SEGMENT_M ? routeWayText.details.steep(km1(steepM)) : '';
+  const line = routeWayText.details.heights(formatNumberNL(Math.round(lowM), 0), formatNumberNL(Math.round(highM), 0), steepNote);
   return { kind: 'profile', width: PROFILE_WIDTH, height: PROFILE_HEIGHT, segments, lowM, highM, steepM, line };
 }
 
@@ -134,9 +132,9 @@ export function surfaceLine(points: readonly RoutePoint[]): string | undefined {
   const known = paved + unpaved;
   if (!(all > 0) || known / all < SURFACE_MIN_KNOWN) return undefined;
   const un = Math.round((unpaved / known) * 20) * 5;
-  if (un <= 0) return 'Vrijwel alles verhard.';
-  if (un >= 100) return 'Vrijwel alles onverhard.';
-  return `Ongeveer ${un} % onverhard, ${100 - un} % verhard.`;
+  if (un <= 0) return routeWayText.details.paved;
+  if (un >= 100) return routeWayText.details.unpaved;
+  return routeWayText.details.mixed(un, 100 - un);
 }
 
 const BAIL_FROM = 0.35;
@@ -176,5 +174,5 @@ export function bailMark(b: BailPoint | undefined): string | undefined {
 }
 
 export function bailLine(b: BailPoint | undefined): string | undefined {
-  return b ? `Onderweg kun je hier afhaken: ${km1(b.backM)} hemelsbreed terug.` : undefined;
+  return b ? routeWayText.details.bail(km1(b.backM)) : undefined;
 }
