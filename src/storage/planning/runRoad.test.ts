@@ -65,13 +65,28 @@ beforeEach(async () => {
 });
 afterEach(() => vi.useRealTimers());
 
-// Every Monday until the race the app opens, without a log. `ran` gets a race day that was run.
-async function weekByWeek(plan: Awaited<ReturnType<typeof apply>>, ran?: string): Promise<void> {
+// Every run of the week before `monday` done, at the length it showed on its own day.
+async function trainWeekBefore(monday: string): Promise<void> {
+  const templates = new Map((await SessionTemplatesRepo.getAll()).map((t) => [t.id, t]));
+  const program = (await ProgramsRepo.getAll())[0];
+  const runs = (await PlannedSessionsRepo.getAll()).filter((s) => s.status !== 'skipped' && s.templateId !== 'tpl_race' && s.scheduledDate >= todayISO() && s.scheduledDate < monday && templateSport(templates.get(s.templateId)!) === 'running');
+  const lengths = runs.map((s) => plannedMinutesOf(s, templates.get(s.templateId)!, program));
+  for (const [i, s] of runs.entries()) await SessionLogsRepo.put({ id: `log-${s.id}`, plannedSessionId: s.id, templateId: s.templateId, type: 'cardio', sport: 'running', completedDate: s.scheduledDate, durationMinutes: lengths[i], completed: true } as never);
+}
+
+// A log that goes back further than a month: from then on the runs you did are the measure.
+const ranBefore = async (): Promise<void> => {
+  for (const [i, days] of [45, 24, 17, 10, 3].entries()) await SessionLogsRepo.put({ id: `before-${i}`, templateId: 'tpl_long_run', type: 'cardio', sport: 'running', completedDate: addDays(TODAY, -days), durationMinutes: 50, completed: true } as never);
+};
+
+// Every Monday until the race the app opens, without a log, or with every run done. `ran` gets a race day that was run.
+async function weekByWeek(plan: Awaited<ReturnType<typeof apply>>, { ran, trains }: { ran?: string; trains?: true } = {}): Promise<void> {
   const road = plan.runRoad!;
   // Nothing is logged here, so of the week of today only what is still to come counts.
   const now = await stored(todayISO());
   for (const w of road.weeks.slice(0, road.planned)) expect([w.monday, w.minutes]).toEqual([w.monday, now.get(w.monday) ?? null]);
   for (const [i, week] of road.weeks.entries()) {
+    if (trains && i > 0) await trainWeekBefore(week.monday);
     setDay(week.monday);
     if (ran && ran < week.monday && ran >= addDays(week.monday, -7)) {
       const row = (await PlannedSessionsRepo.getAll()).find((s) => s.templateId === 'tpl_race' && s.scheduledDate === ran)!;
@@ -113,14 +128,22 @@ describe('the road to a running race', () => {
     await weekByWeek(plan);
   }, 60000);
 
+  it('for a runner with a log, who does every run', async () => {
+    await ranBefore();
+    await start();
+    const goal = race('half', 28);
+    await weekByWeek(await apply({ goals: [goal] }, goal.id), { trains: true });
+  }, 60000);
+
   it('with another race on the way that you run', async () => {
+    await ranBefore();
     await start();
     const first = race('10k', 20, { priority: 'voortop' });
     await apply({ goals: [first] });
     const goal = race('half', 30);
     const plan = await apply({ goals: [goal] }, goal.id);
     expect(plan.runRoad!.planned).toBeLessThan(20);
-    await weekByWeek(plan, first.targetDate);
+    await weekByWeek(plan, { ran: first.targetDate, trains: true });
   }, 60000);
 
   it('halfway a week, with a race inside the weeks of the plan', async () => {

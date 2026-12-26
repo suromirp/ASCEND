@@ -26,9 +26,9 @@ export interface Reach {
 // As far back as the limit on the longest training looks.
 const MONTH = 30;
 
-// The minutes of every training of this sport when you do them all. Week holds only the next two weeks to what you did
-// lately, so after a break its later weeks still show the old build-up. Here every training is measured on its own day.
-function asTrained({ program, templates, sessions, scope }: RoadPlan, sport: 'running' | 'hiking', logs: readonly SessionLog[]): number[] {
+// The minutes of every training of this sport when you do them all, each measured on its own day. Week does so for runs
+// only (planning/trainedAhead.ts), and shows whoever never logged one the plan itself.
+function asTrained({ program, templates, sessions, scope }: RoadPlan, sport: 'running' | 'hiking', logs: readonly SessionLog[], today: string): number[] {
   const ofSport = new Map(templates.filter((t) => templateSport(t) === sport && !hasRole(t, 'race')).map((t) => [t.id, t]));
   const done: { templateId: string; completedDate: string; durationMinutes: number }[] = logs.filter((l) => logSport(l) === sport);
   const rows = sessions.flatMap((s) => { const template = ofSport.get(s.templateId); return template ? [{ ...s, template }] : []; }).sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
@@ -36,7 +36,7 @@ function asTrained({ program, templates, sessions, scope }: RoadPlan, sport: 'ru
     // After a month without this training the last one before it still counts, or a longer break would look better than a short one.
     const last = done.filter((d) => d.templateId === s.templateId && d.completedDate < s.scheduledDate).sort((a, b) => a.completedDate.localeCompare(b.completedDate)).at(-1);
     const lately = last && last.completedDate < addDays(s.scheduledDate, -MONTH) ? [...done, { ...last, completedDate: s.scheduledDate }] : done;
-    const minutes = withRecentMaxima(recentSessionMaxima(lately, s.scheduledDate), () => plannedMinutesOf(s, s.template, program));
+    const minutes = withRecentMaxima({ ...recentSessionMaxima(lately, s.scheduledDate), today }, () => plannedMinutesOf(s, s.template, program));
     done.push({ templateId: s.templateId, completedDate: s.scheduledDate, durationMinutes: minutes });
     return minutes;
   })));
@@ -62,7 +62,7 @@ export function planReach(goal: TrainingGoal, plan: RoadPlan, logs: readonly Ses
   if (enough === undefined) return undefined;
   const sessions = plan.sessions.filter((s) => s.scheduledDate >= today && s.scheduledDate < date && s.status !== 'skipped');
   const sport = MOUNTAIN_KINDS.has(kind) ? 'hiking' : 'running';
-  const ahead = shown ? asShown({ ...plan, sessions }, sport) : asTrained({ ...plan, sessions }, sport, logs);
+  const ahead = shown ? asShown({ ...plan, sessions }, sport) : asTrained({ ...plan, sessions }, sport, logs, today);
   if (ahead.length === 0) return undefined;
   return { longest: Math.max(...ahead, lately?.minutes ?? 0), enough };
 }

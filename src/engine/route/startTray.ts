@@ -3,7 +3,7 @@
 
 import type { RouteProposal, RouteTarget } from '../../models/route';
 import { MIN_ASCENT_TARGET_M, SHORT_ASCENT } from './planner/planInput';
-import { closeOnTime, isTimedRun } from './planner/loopBand';
+import { closeOnTime, isTimedRun, timeOffMatters } from './planner/loopBand';
 import { askedRunMinutes, runMinutes } from './planner/runTime';
 import { routeFigures } from './routeAlternatives';
 
@@ -54,6 +54,6 @@ export function trayFacts(proposal: RouteProposal, target: RouteTarget): TrayFac
     km: figures.km ?? Math.round(proposal.distanceM / 100) / 10,
     ...(minutes !== undefined ? { minutes: Math.round(minutes) } : {}),
     ...(figures.ascentM !== undefined ? { climb: short ? { m: figures.ascentM, short, asked: Math.round(target.ascentM) } : { m: figures.ascentM, short } } : {}),
-    ...(asked !== undefined && minutes !== undefined ? (closeOnTime(proposal, target) ? { fits: asked } : { off: asked }) : {}),
+    ...(asked !== undefined && minutes !== undefined ? (closeOnTime(proposal, target) ? { fits: asked } : timeOffMatters(minutes, asked) ? { off: asked } : {}) : {}),
   };
 }

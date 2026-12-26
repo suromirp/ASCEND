@@ -113,9 +113,12 @@ export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewP
   const answer = sheetAnswer({ answerless, items: chosen?.changes ?? [], data, extraLines: extraLines?.length ?? 0 });
   const byId = useMemo(() => new Map(templates.map((t) => [t.id, t])), [templates]);
   const isNear = (m: PreviewMove) => !listUntil || (m.from ?? m.to ?? '') <= listUntil;
-  const listed = withOldLengths(data.moves, plannedSessions, templates, programNow).filter((m) => isNear(m) && !(trainingsOnly && m.rest && (m.action !== 'change' || m.newRest)));
+  // When nothing else is left, a length that stays the same is still named: the list is never empty beside "Akkoord".
+  const seen = withOldLengths(data.moves, plannedSessions, ctxTemplates, programNow);
+  const moves = seen.length > 0 || extraLines?.length ? seen : data.moves;
+  const listed = moves.filter((m) => isNear(m) && !(trainingsOnly && m.rest && (m.action !== 'change' || m.newRest)));
   // The first plan only counts what it adds, in the sentence above.
-  const rest = data.moves.filter((m) => !isNear(m));
+  const rest = moves.filter((m) => !isNear(m));
   const later = laterChanges(trainingsOnly && listed.length > 0 ? rest.filter((m) => m.action !== 'add') : rest, useRestCopy().title, extraLines !== undefined);
   const today = todayISO();
   const fatigueInputs = useLegFatigueInputs();

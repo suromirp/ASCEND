@@ -141,6 +141,7 @@ export function TrekGoalsCard() {
           previewPass={previewPass}
           leave={plan.periodsAfter}
           notes={plan.notes}
+          extraLines={plan.lengths}
           emptyText={plan.mode === 'add'
             ? 'Je planning hoeft niet te veranderen. Met Akkoord bewaar je de tocht en houden voorstellen er rekening mee.'
             : 'Je planning hoeft niet te veranderen. Met Akkoord verwijder je de tocht.'}

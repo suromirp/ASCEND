@@ -1,5 +1,5 @@
 // The flat version of a training with climb, under the advice line of the Briefing: the offer when the hills are not
-// here, and after Akkoord what you keep and miss with the way back. engine/running/flatVersion.ts decides and names.
+// here, as one small line, and after Akkoord what you keep and miss with the way back. engine/running/flatVersion.ts decides and names.
 
 import { useEffect, useRef, useState } from 'react';
 import type { SessionTemplate } from '../../models/training';
@@ -18,7 +18,6 @@ import { todayISO } from '../../utils/dates';
 import { withTimeout } from '../../utils/withTimeout';
 import { Icon } from '../core/icons';
 import { TextButton } from '../core/TextButton';
-import { Eyebrow } from '../core/ui';
 import { RouteAscentAsk } from './RouteClimbRows';
 import type { RouteSearchModel } from './search/routeSearchModel';
 
@@ -26,16 +25,6 @@ import type { RouteSearchModel } from './search/routeSearchModel';
 const SAVE_MS = 8000;
 const dim = { color: 'var(--color-ink-dim)' };
 const ink = { color: 'var(--color-ink)' };
-
-// The hill dashed, the flat path drawn: what changes, before you read it.
-function FlatSketch() {
-  return (
-    <svg viewBox="0 0 320 36" preserveAspectRatio="none" className="h-9 w-full" fill="none" aria-hidden="true">
-      <path d="M1 31C58 31 95 5 160 5s102 26 159 26" vectorEffect="non-scaling-stroke" stroke="var(--color-ink-dim)" strokeWidth="1.5" strokeDasharray="3 5" strokeLinecap="round" />
-      <path d="M1 31h318" vectorEffect="non-scaling-stroke" stroke="var(--color-ink)" strokeWidth="2.5" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 function FactColumn({ title, facts, kept }: { title: string; facts: string[]; kept: boolean }) {
   return (
@@ -74,6 +63,8 @@ function FlatChosen({ facts, onUndo, onRevealed }: { facts: FlatFacts; onUndo: (
   return (
     <div ref={box} className="mt-2 flex flex-col gap-1" role="group" aria-label={text.title} data-flat-version="chosen">
       <Facts facts={facts} />
+      {facts.effort && <p className="text-sm leading-snug" style={dim}>{facts.effort}</p>}
+      {facts.goal && <p className="text-sm leading-snug" style={dim}>{facts.goal}</p>}
       <div><TextButton tone="ink" onClick={onUndo}>{text.undo}</TextButton></div>
     </div>
   );
@@ -107,8 +98,8 @@ export function FlatVersion({ template, sessionId, date, minutes, ownKey, advice
   const { settings, trainingGoals, goalMilestones, sessionLogs } = useAppData();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  if (!sessionId) return null;
   const chosen = isFlatWay(ownKey);
+  if (!sessionId) return null;
   // A loop here with some climb comes first: less climb is still more than none. The ways to reach the rest are in the
   // advice above and in the route sheet.
   const pain = runningPain(sessionLogs, todayISO());
@@ -129,13 +120,9 @@ export function FlatVersion({ template, sessionId, date, minutes, ownKey, advice
     if (!ok) setFailed(true);
   }
   return (
-    <div className="mb-3 mt-2 flex flex-col gap-2 rounded-xl border px-3 pb-1 pt-3" style={{ borderColor: 'var(--color-card-border)' }} role="group" aria-label={text.title} data-flat-version="offer">
-      <Eyebrow tone="var(--color-ink-dim)">{text.title}</Eyebrow>
-      <FlatSketch />
-      <p className="text-balance text-base leading-snug" style={ink}>{(hillNamed ? text.hillToo : text.question)(minutesText(minutes))}</p>
-      <Facts facts={facts} />
-      {facts.effort && <p className="text-sm leading-snug" style={dim}>{facts.effort}</p>}
-      {facts.goal && <p className="text-sm leading-snug" style={dim}>{facts.goal}</p>}
+    // One line and its two answers: what you keep and miss comes after Akkoord, and Vlak is a tile where you choose.
+    <div className="mb-2 mt-3 flex flex-col" role="group" aria-label={text.title} data-flat-version="offer">
+      <p className="text-sm leading-snug" style={ink}>{(hillNamed ? text.hillToo : text.question)(minutesText(minutes))}</p>
       {failed && <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{text.failed}</p>}
       <div className="flex gap-2">
         <TextButton tone="ink" disabled={busy} onClick={() => onAccept(way)}>{text.accept}</TextButton>
