@@ -60,7 +60,7 @@ export function RouteSearching({ steps, current, limitLine, height, limitMs, com
       role="status"
       aria-live="polite"
       className={`flex w-full flex-col justify-center overflow-hidden rounded-xl border ${compact ? 'gap-1.5 px-3 py-2' : 'gap-2.5 px-5 py-3'}`}
-      style={{ height: ROUTE_MAP_HEIGHT, ...(height ? { height } : {}), borderColor: 'var(--color-card-border)', background: 'var(--color-charcoal)' }}
+      style={{ height: ROUTE_MAP_HEIGHT, ...(height ? { height: 'auto', minHeight: height } : {}), borderColor: 'var(--color-card-border)', background: 'var(--color-charcoal)' }}
     >
       <p className={`font-medium leading-snug ${compact ? 'text-sm' : 'text-base'}`} style={{ color: 'var(--color-ink)' }}>{routeWayText.searchingTitle}</p>
       <div className="h-1 w-full overflow-hidden rounded-full" style={{ background: 'var(--color-track)' }}>

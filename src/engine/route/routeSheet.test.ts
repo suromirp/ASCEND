@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RouteProposal, RouteTarget } from '../../models/route';
 import { proposalNotes } from './planner/proposalText';
 import { offsetPoint } from './routeGeometry';
-import { ROUTE_MAP_HEIGHT, loopFallback, loopIsClean, loopMark, loopTooFar, noLoopLine, repeatPercent, loopLines, mapFallbackLine, pickTransition, routeOutcomeLine, routeSheetParts, routeSheetStage, type StageInput } from './routeSheet';
+import { barlessFoot, ROUTE_MAP_HEIGHT, loopFallback, loopIsClean, loopMark, loopTooFar, noLoopLine, repeatPercent, loopLines, mapFallbackLine, pickTransition, routeOutcomeLine, routeSheetParts, routeSheetStage, type StageInput } from './routeSheet';
 import { SAVE_HINT, SEND_HINT } from './routeSend';
 
 const base: StageInput = { hasPlace: true, consent: true, asked: true, savedKnown: true, search: { kind: 'plans' } };
@@ -195,5 +195,12 @@ describe('the Route sheet: under the main button only the outcome', () => {
   it('an error stays an error, in amber', () => {
     expect(routeOutcomeLine(false, { file: { ok: false } })).toEqual({ text: 'Opslaan lukte niet. Probeer het nog eens.', warn: true });
     expect(routeOutcomeLine(true, { send: { kind: 'unavailable' } })?.warn).toBe(true);
+  });
+});
+
+describe('the foot of the Briefing', () => {
+  it('ends the screen above the navigation buttons when no bar does', () => {
+    expect(barlessFoot(false).borderBottom).toContain('var(--edge-bottom)');
+    expect(barlessFoot(true)).toEqual({});
   });
 });

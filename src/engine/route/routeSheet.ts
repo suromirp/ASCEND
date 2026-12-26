@@ -234,6 +234,9 @@ export function routeOutcomeLine(hasSender: boolean, done?: { send: RouteSendOut
 
 // Room below a page with a fixed button: its height plus margin; 128 px before the first
 // measure.
+// Without that bar the screen itself ends above the navigation buttons of the phone: a border does not scroll along, so
+// no line of the page, the searching block included, ever stands behind them.
+export const barlessFoot = (bar: boolean): { borderBottom?: string } => (bar ? {} : { borderBottom: 'var(--edge-bottom) solid var(--color-bg)' });
 export const footerRoom = (height: number | undefined): string => (height ? `${Math.ceil(height) + 16}px` : '128px');
 
 // A loop title beside its lines: when the amber there-and-back line is shown, the title does not

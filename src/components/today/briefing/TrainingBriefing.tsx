@@ -17,7 +17,7 @@ import { buildWorkoutPlan } from '../../../engine/forge/session/workoutPlan';
 import { treadmillCard } from '../../../engine/history/treadmillCard';
 import { TreadmillCardView } from '../../history/TreadmillCardView';
 import { isFlatWay, modalitySport } from '../../../data/modalities';
-import { footerRoom } from '../../../engine/route/routeSheet';
+import { barlessFoot, footerRoom } from '../../../engine/route/routeSheet';
 import { guideDayLabel } from '../../../data/trainingGuide';
 import { useTrainingGuide } from '../../../state/useTrainingGuide';
 import { useChosenPlace } from './useChosenPlace';
@@ -366,7 +366,7 @@ export function TrainingBriefing({
 
   return (
     <Portal>
-      <div className={`fixed inset-0 z-50 overflow-y-auto ${closing ? 'animate-fade-out' : 'animate-fade-in'}`} style={{ background: 'var(--color-bg)' }} data-bar-layer="">
+      <div className={`fixed inset-0 z-50 overflow-y-auto ${closing ? 'animate-fade-out' : 'animate-fade-in'}`} style={{ background: 'var(--color-bg)', ...barlessFoot(!!footer) }} data-bar-layer="">
         <StatusStrip />
         {/* With the fixed button at the bottom the page scrolls until the last line is fully above it. */}
         <div className={`mx-auto max-w-md px-4 ${footer ? '' : 'pb-12'}`} style={footer ? { paddingBottom: footerRoom(footerHeight) } : undefined}>
