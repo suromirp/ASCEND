@@ -101,7 +101,7 @@ export interface Climb {
 // Where the way goes up this much, a climb begins.
 const UP_GRADE = 0.02;
 // A flat piece up to here, without a drop of `DIP_M`, is part of the climb; after a longer one a new climb begins, or a
-// wall behind a long flat would count as gentle.
+// wall behind a long flat would count as gentle. Smoothing shortens the flat, so on the ground the limit is about 260 m.
 const REST_M = 200;
 const DIP_M = 5;
 // Lower than this, or gentler on average, is no climb you prepare for.
