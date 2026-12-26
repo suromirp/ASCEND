@@ -104,3 +104,13 @@ describe('Korter and Langer', () => {
     expect((button('Langer') as HTMLButtonElement).disabled).toBe(true);
   });
 });
+
+describe('the main button while a search runs', () => {
+  it('stands there inert with the word it keeps', () => {
+    show(model({ stage: 'searching', picked: undefined, pickedOutcome: undefined, mapRoutes: [] }));
+    const waiting = button('GPX downloaden') as HTMLButtonElement;
+    expect(waiting.disabled).toBe(true);
+    show(model());
+    expect((button('GPX downloaden') as HTMLButtonElement).disabled).toBe(false);
+  });
+});

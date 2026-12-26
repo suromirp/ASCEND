@@ -195,6 +195,12 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
         {actions.canRun ? guideText.open : actions.shareLabel}
       </PrimaryButton>
     );
+  // While a search runs the button is inert and already says its final word, so it never changes under the thumb.
+  const cuesThere = routeCues();
+  const finalWord = cuesThere !== null && cuesThere !== 'missing' ? guideText.open : actions.shareLabel;
+  const waiting = away
+    ? <PrimaryButton fullWidth={false} disabled><span className="flex items-center justify-center gap-2 whitespace-nowrap"><Icon name={TRAVEL_ICON[away.mode]} size={20} />{text.go[away.mode]}</span></PrimaryButton>
+    : <PrimaryButton fullWidth={false} disabled>{finalWord}</PrimaryButton>;
   const outcome = actions.line && <p role="status" className="pt-1 text-xs leading-snug" style={actions.line.warn ? amber : dim}>{actions.line.text}</p>;
   const iconButton = 'flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border disabled:opacity-40';
   const iconStyle = { borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' };
@@ -277,6 +283,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
           {stays}
         </div>
       );
+    foot = <div className="flex">{waiting}</div>;
   } else if (asks) {
     // Your position did not come: the panel says so where the route would stand, and the places stay to choose from.
     tray = size === 'strip'
