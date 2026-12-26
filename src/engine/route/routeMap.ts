@@ -394,3 +394,8 @@ export function mapStatusLine(i: { busy?: 'me' | 'tap' | 'home' | 'keep'; saving
   if (i.saving) return i.hasHome ? MAKE_HOME_MOVE : MAKE_HOME_NEW;
   return i.line || i.photoLine;
 }
+
+// The loop you had stays on the map only while the search starts about there: a loop from elsewhere
+// would pull the camera so far out that nothing of the new search can be seen.
+const BESIDE_M = 1000;
+export const besideSearch = (old: RoutePoint | undefined, start: RoutePoint | undefined): boolean => !!old && !!start && metersBetween(old, start) <= BESIDE_M;

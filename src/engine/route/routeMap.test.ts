@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attributionFor, boundsOf, cameraDuration, dotFeatures, MAP_TOKENS, nextStage, overlayLayers, overlayColors, paintOpenFreeMap, aerialStyle, photoFallbackLine, photoOffered, plainStyle, resolveMapPhoto, rasterStyle, readMapColors, resolveMapBase, ROUTE_HIT_LAYER, ROUTE_HIT_WIDTH, routeFeatures, stagesFor, type MapColors, type StyleSpec, mapStatusLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, groundLine, fitRoutes , sketchFeatures } from './routeMap';
+import { attributionFor, boundsOf, cameraDuration, dotFeatures, MAP_TOKENS, nextStage, overlayLayers, overlayColors, paintOpenFreeMap, aerialStyle, photoFallbackLine, photoOffered, plainStyle, resolveMapPhoto, rasterStyle, readMapColors, resolveMapBase, ROUTE_HIT_LAYER, ROUTE_HIT_WIDTH, routeFeatures, stagesFor, type MapColors, type StyleSpec, mapStatusLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, groundLine, fitRoutes , sketchFeatures, besideSearch } from './routeMap';
 import { AERIAL_SOURCES } from '../../integrations/aerialImagery';
 
 // Made-up points at the Drielandenpunt, a public place.
@@ -259,5 +259,17 @@ describe('the sketch of a running search', () => {
     expect(made.features.map((f) => f.properties.kind)).toEqual(['hill', 'path', 'aim']);
     expect(sketchFeatures(undefined).features).toEqual([]);
     expect(sketchFeatures({ aim: [at] }).features).toEqual([]);
+  });
+});
+
+describe('the loop that stays on the map while a new search runs', () => {
+  const at = { lat: 52.4, lon: 6.9 };
+  it('stays when it starts about where the search starts', () => {
+    expect(besideSearch(at, { lat: 52.404, lon: 6.9 })).toBe(true);
+  });
+  it('goes when the search is somewhere else, or nobody knows where yet', () => {
+    expect(besideSearch(at, { lat: 52.45, lon: 6.96 })).toBe(false);
+    expect(besideSearch(at, undefined)).toBe(false);
+    expect(besideSearch(undefined, at)).toBe(false);
   });
 });

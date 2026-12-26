@@ -41,6 +41,7 @@ import { whereTiles, type StartWays } from '../../../engine/route/startWays';
 import { WhereRow } from './StartWhere';
 import { useCover } from './useCover';
 import { useAnotherThanKept } from './useAnotherThanKept';
+import { besideSearch } from '../../../engine/route/routeMap';
 import { useLastShown } from './useLastShown';
 import { Facts, RouteBlock } from './RouteBlock';
 import { KeptBlock, KeptStays, type KeptUi } from './KeptRoute';
@@ -167,7 +168,8 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const around = locating ? model.homePoint ?? (model.lat !== undefined && model.lon !== undefined ? { lat: model.lat, lon: model.lon } : undefined) : undefined;
   const onMap = !!start && (showKept || failed || stage === 'plans' || stage === 'searching');
   const searching = stage === 'searching';
-  const ghost = useMemo(() => (searching && shown ? [{ ...shown, ghost: true as const }] : NO_ROUTES), [searching, shown]);
+  const beside = searching && besideSearch(shown?.points[0], model.mapStartPoint);
+  const ghost = useMemo(() => (beside && shown ? [{ ...shown, ghost: true as const }] : NO_ROUTES), [beside, shown]);
   const keptRoutes = useMemo(() => (showKept ? [{ style: kept.route.style, points: kept.route.points }] : undefined), [showKept, kept]);
   const oldRoutes = useMemo(() => (old ? [{ style: old.style, points: old.points }] : undefined), [old]);
   const adjusted = model.adjustLine !== '';
