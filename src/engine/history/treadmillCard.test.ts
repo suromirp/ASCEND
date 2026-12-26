@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { treadmillCard, treadmillHint, TREADMILL_HINT } from './treadmillCard';
+import { treadmillCard } from './treadmillCard';
 import { buildWorkoutPlan } from '../forge/session/workoutPlan';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
 import { addDays } from '../../utils/dates';
@@ -39,24 +39,5 @@ describe('treadmillCard', () => {
   it('no dashes in the text', () => {
     const t = treadmillCard(plan('tpl_hill_intervals'), 'incline_treadmill_intervals', 'Heuvelintervallen')!.text;
     expect(t).not.toMatch(/[–—]/);
-  });
-});
-
-describe('treadmillHint', () => {
-  const hill = () => plan('tpl_hill_intervals');
-  it('outdoors or undetermined, with repeats and Anders kiezen: the line', () => {
-    expect(treadmillHint(hill(), 'run_outdoor', true, false)).toBe(TREADMILL_HINT);
-    expect(treadmillHint(hill(), undefined, true, false)).toBe(TREADMILL_HINT);
-  });
-  it('a treadmill is already chosen: no line', () => {
-    expect(treadmillHint(hill(), 'incline_treadmill_intervals', true, false)).toBeUndefined();
-    expect(treadmillHint(plan('tpl_intervals'), 'run_treadmill', true, false)).toBeUndefined();
-  });
-  it('not if choosing is impossible, or you are already choosing a route', () => {
-    expect(treadmillHint(hill(), 'run_outdoor', false, false)).toBeUndefined();
-    expect(treadmillHint(hill(), 'run_outdoor', true, true)).toBeUndefined();
-  });
-  it('no repeats or no plan: no line', () => {
-    expect(treadmillHint(undefined, 'run_outdoor', true, false)).toBeUndefined();
   });
 });

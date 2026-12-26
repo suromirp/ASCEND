@@ -5,7 +5,6 @@
 import type { PlanStep, WorkoutPlan } from '../forge/session/workoutPlan';
 import { formatClock } from '../forge/session/workoutPlan';
 import { INTENSITY } from '../../data/workoutStructure';
-import { findModalityByKey } from '../../data/modalities';
 
 export interface TreadmillCard {
   title: string;
@@ -52,16 +51,4 @@ export function treadmillCard(plan: WorkoutPlan | undefined, placeKey: string | 
   );
   const title = `${name}, op de loopband`;
   return { title, lines, text: [title, ...lines].join('\n') };
-}
-
-export const TREADMILL_HINT = 'Op de band? Kies de band voor het kaartje.';
-
-// The one line that points at "Anders kiezen": only with repeats, only for a place outdoors or not chosen yet, and
-// only when choosing is possible and you are not choosing a route already.
-export function treadmillHint(plan: WorkoutPlan | undefined, placeKey: string | undefined, canAnother: boolean, choosingRoute: boolean): string | undefined {
-  if (!plan || !canAnother || choosingRoute) return undefined;
-  if (!hasBlocks(plan)) return undefined;
-  const env = findModalityByKey(placeKey)?.environment;
-  if (placeKey && env !== 'outdoor') return undefined;
-  return TREADMILL_HINT;
 }
