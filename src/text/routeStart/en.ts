@@ -81,6 +81,7 @@ export const en: RouteStartText = {
     mountain_hike_treadmill_stairs: 'Treadmill and stairs',
   },
   done: 'Done',
+  sameAsKept: 'This is the route you already saved.',
   keptStays: 'Your kept route stays until you keep another one.',
   noStartHere: 'Choose Another route to start somewhere else.',
   cancel: 'Cancel',

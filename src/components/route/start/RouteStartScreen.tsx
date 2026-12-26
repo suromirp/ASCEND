@@ -130,7 +130,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     else setRemoving(undefined);
     return ok;
   }
-  useAnotherThanKept(model, kept);
+  const sameKept = useAnotherThanKept(model, kept);
   // The same outline around the climb as on the map of the Briefing.
   const piece = useMemo(() => (proposal ? climbStretch(proposal) : undefined), [proposal]);
   // What was on the map stays there, quietly, while another search runs. A failed search gives it back only when it
@@ -180,7 +180,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const keptRoutes = useMemo(() => (showKept ? [{ style: kept.route.style, points: kept.route.points }] : undefined), [showKept, kept]);
   const oldRoutes = useMemo(() => (old ? [{ style: old.style, points: old.points }] : undefined), [old]);
   const adjusted = model.adjustLine !== '';
-  const said = other.busy ? text.searchingOther : model.adjustFail || other.failLine || model.adjustLine || other.note;
+  const said = other.busy ? text.searchingOther : model.adjustFail || other.failLine || (sameKept ? text.sameAsKept : '') || model.adjustLine || other.note;
   const [searchPlace, setSearchPlace] = useState(false);
   // Only where a start is chosen: not indoors and not with a kept route.
   const canSearchPlace = !indoor && !showKept && !!model.choosePlace;

@@ -1,24 +1,23 @@
-// After "Andere route" the search can answer with the loop you already keep. Then the screen shows another one at once:
-// the other kind of route, or else another loop of the same kind. Once per tap.
+// After "Andere route" the search can answer with the loop you already keep. The other kind of route then shows when it
+// is already there; else one line says this is the route you kept. No search runs that you did not tap.
 
 import { useEffect, useRef } from 'react';
 import { sameAsKept } from '../../../engine/route/sessionRoute';
 import type { RouteSearchModel } from '../search/routeSearchModel';
 import type { KeptUi } from './KeptRoute';
 
-export function useAnotherThanKept(model: RouteSearchModel, kept: KeptUi | undefined) {
+export function useAnotherThanKept(model: RouteSearchModel, kept: KeptUi | undefined): boolean {
   const moved = useRef(false);
+  const shown = model.pickedOutcome?.ok ? model.pickedOutcome.proposal : undefined;
+  const same = !!kept?.changing && model.stage === 'plans' && !model.more && !!shown && sameAsKept(shown, kept.route);
+  const next = same ? model.okStyles.find((s) => s !== model.picked) : undefined;
   useEffect(() => {
-    if (!kept?.changing) {
-      moved.current = false;
-      return;
+    if (!kept?.changing) moved.current = false;
+    // Once per "Andere route": after that the choice is yours.
+    else if (!moved.current && next) {
+      moved.current = true;
+      model.setChosen(next);
     }
-    const shown = model.pickedOutcome?.ok ? model.pickedOutcome.proposal : undefined;
-    if (moved.current || model.stage !== 'plans' || model.more || !shown) return;
-    moved.current = true;
-    if (!sameAsKept(shown, kept.route)) return;
-    const next = model.okStyles.find((s) => s !== model.picked);
-    if (next) model.setChosen(next);
-    else if (model.other.available) model.other.pick('otherSide');
   });
+  return same && !next;
 }

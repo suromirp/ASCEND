@@ -114,3 +114,31 @@ describe('the main button while a search runs', () => {
     expect((button('GPX downloaden') as HTMLButtonElement).disabled).toBe(false);
   });
 });
+
+describe('"Andere route" that answers with the kept one', () => {
+  const kept = { route: { style: 'adventure', points: loop.points, distanceM: loop.distanceM, ascentM: 0 }, changing: true, onOther: () => undefined, onStay: () => undefined, onRemove: async () => true };
+  it('says so and searches nothing without a tap', () => {
+    const m = model({ other: { available: true, busy: false, failLine: '', note: '', pick: vi.fn(), retry: undefined, choosing: false, cancelVia: vi.fn() } as never });
+    show(m, { kept });
+    expect(said()).toContain('Dit is de route die je al bewaarde.');
+    expect(m.other.pick).not.toHaveBeenCalled();
+  });
+  it('shows the other kind when it is there already', () => {
+    const setChosen = vi.fn();
+    show(model({ okStyles: ['adventure', 'simple'], setChosen }), { kept });
+    expect(setChosen).toHaveBeenCalledWith('simple');
+  });
+});
+
+describe('a kept route', () => {
+  const route = { style: 'adventure', points: loop.points, distanceM: loop.distanceM, ascentM: 0 };
+  it('"Route verwijderen" asks first', async () => {
+    const onRemove = vi.fn(async () => true);
+    show(model(), { kept: { route, changing: false, onOther: () => undefined, onStay: () => undefined, onRemove } });
+    act(() => button('Route verwijderen')!.click());
+    expect(onRemove).not.toHaveBeenCalled();
+    expect(said()).toContain('Route verwijderen? De training blijft staan.');
+    await act(async () => button('Verwijderen')!.click());
+    expect(onRemove).toHaveBeenCalledOnce();
+  });
+});

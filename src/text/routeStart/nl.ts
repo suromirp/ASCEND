@@ -84,6 +84,7 @@ export const nl = {
     bike_indoor: 'Trap rustig en gelijkmatig door.',
   } as Partial<Record<string, string>>,
   done: 'Klaar',
+  sameAsKept: 'Dit is de route die je al bewaarde.',
   keptStays: 'Je bewaarde route blijft staan tot je een andere bewaart.',
   noStartHere: 'Kies Andere route om ergens anders te beginnen.',
   cancel: 'Annuleren',
