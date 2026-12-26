@@ -17,15 +17,6 @@ zo 1 nov · TRAP
 --- card 1 ---
 35
 minuten
-[label: Verloop van de training, 35 minuten]
-0
-35 min
-Z1
-heel rustig
-Z2
-rustig
-Z4-5
-hard
 Stap een minuut stevig en daarna twee minuten rustig door.
 [button: Stopregels] (aria: Naar de stopregels)
 
@@ -34,7 +25,7 @@ Stap een minuut stevig en daarna twee minuten rustig door.
 Hard
 op de trap
 [notice]
-Stap een minuut stevig en daarna twee minuten rustig door. Dit telt als wandelen, niet als hardlopen.
+Dit telt als wandelen, niet als hardlopen.
 [label: Leg klaar]
 [button: Opwarmenen rekken] (aria: Opwarmen, en rekken)
 [button: HorlogeStart Stair Stepper zonder workout] (aria: Horloge, Start Stair Stepper zonder workout)

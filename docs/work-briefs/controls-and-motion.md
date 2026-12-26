@@ -63,10 +63,10 @@ The back button and sheets, scrolling, the tab bar and sky, settings, haptics, m
   sheet, or quiet. Sheets are checked by `components/core/oneMintPerLayer.scan.test.ts`.
 - The quiet map in the Briefing (`onOpen` of `components/route/RouteMap.tsx`) has no buttons; new controls belong on the
   big map. The loop stays clear of the source credit (`components/route/routeMapView.ts#QUIET_FIT_PADDING`).
-- The Briefing is a map with a panel over it (`components/route/MapPanel.tsx`): ordinary scrolling content, so it follows
-  the finger by itself; never move it with a gesture of your own. Its rest height is `today/briefing/panelRest.ts`.
-- The stop rules stand whole in the panel, with the button "Stopregels" above it in every state. A block that comes later
-  goes below what you can already tap. The bar holds at most two buttons.
+- The Briefing is a map with a panel over it (`route/MapPanel.tsx`): it scrolls, so it follows the
+  finger; no own gesture. Rest height: `panelRest.ts`.
+- The stop rules stand whole, with "Stopregels" above the panel in every state. What comes
+  later goes below what you can tap. The bar holds at most two buttons.
 
 ### Text
 - When you shorten text, never remove a sentence that explains what a number or line on the screen means.

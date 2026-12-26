@@ -23,7 +23,7 @@ export interface MapPanelHandle {
  * `behind`: what lies behind the panel and stays there. With `fits` it is as high as its own content instead of the
  * rest of the screen, and it moves along with the panel. Without `behind` the content is a plain page.
  */
-export function MapPanel({ behind, fits = false, children, ref }: { behind?: ReactNode; fits?: boolean; children: ReactNode; ref?: Ref<MapPanelHandle> }) {
+export function MapPanel({ behind, fits = false, children, ref }: { behind?: ReactNode; fits?: boolean; children?: ReactNode; ref?: Ref<MapPanelHandle> }) {
   const motion = useMotionMode();
   const scroller = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
