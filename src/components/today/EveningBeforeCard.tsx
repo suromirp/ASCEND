@@ -1,9 +1,9 @@
-// Pictures and bare numbers; the sentences are behind a tap on a training. No accent: the mission of today stays the
-// first thing you see and keeps the one mint.
+// Pictures and bare numbers. A tap on a training opens the training itself: the Briefing for one on foot, otherwise its
+// sheet. No accent: the mission of today stays the first thing you see and keeps the one mint.
 
 import { useState, type ReactNode } from 'react';
-import type { PlannedSession } from '../../models/training';
-import { EVENING_TEXT, type EveningPart, type EveningPlace, type EveningRoute, type EveningWeather } from '../../engine/today/eveningBefore';
+import type { PlannedSession, SessionTemplate } from '../../models/training';
+import { EVENING_TEXT, type EveningPart, type EveningPlace, type EveningRoute, type EveningTrainingView, type EveningWeather } from '../../engine/today/eveningBefore';
 import { kgLabel } from '../../utils/kg';
 import { formatNumberNL } from '../../utils/number';
 import { coreText } from '../../text/core';
@@ -14,8 +14,11 @@ import { RouteShape } from '../route/RouteShape';
 import { WearIcon } from '../weather/WearIcon';
 import { SKY_ICON } from '../weather/skyIcon';
 import { Icon, type IconName } from '../core/icons';
-import { Card, Eyebrow, SecondaryButton } from '../core/ui';
-import { TodaySheet } from './yourDay/TodaySheet';
+import { Card, Eyebrow } from '../core/ui';
+import { briefingEntry } from '../../engine/today/briefing/briefing';
+import { useAppData } from '../../state/AppDataContext';
+import { useBriefingReturn } from '../../utils/briefingReturn';
+import { TrainingBriefing } from './briefing/TrainingBriefing';
 import { useEveningBefore } from './useEveningBefore';
 
 const DIM = { color: 'var(--color-ink-dim)' };
@@ -24,10 +27,27 @@ const WARN = { color: 'var(--color-warning)' };
 
 export function EveningBeforeCard({ onOpenTraining }: { onOpenTraining: (session: PlannedSession) => void }) {
   const view = useEveningBefore();
-  const [open, setOpen] = useState<string | null>(null);
-  if (!view) return null;
+  const { program, plannedSessions, templateById } = useAppData();
+  // The training itself and not its row: the card can lose the row or go away while the Briefing is open, by a choice
+  // in that Briefing (a treadmill), midnight or a synchronisation.
+  const [open, setOpen] = useState<{ session: PlannedSession; template: SessionTemplate } | null>(null);
+  useBriefingReturn('evening', (m) => {
+    const session = plannedSessions.find((s) => s.id === m.sessionId);
+    const template = session && templateById.get(session.templateId);
+    if (session && template) setOpen({ session, template });
+  });
+  return (
+    <>
+      {view && <EveningCard view={view} onOpen={({ session, template }) => (briefingEntry(template) ? setOpen({ session, template }) : onOpenTraining(session))} />}
+      {open && (
+        <TrainingBriefing template={open.template} session={open.session} date={open.session.scheduledDate} program={program} onClose={() => setOpen(null)} origin="evening" />
+      )}
+    </>
+  );
+}
+
+function EveningCard({ view, onOpen }: { view: EveningTrainingView; onOpen: (part: EveningPart) => void }) {
   const parts = view.parts;
-  const story = parts?.find((p) => p.session.id === open);
   return (
     <Card className="flex flex-col gap-3" aria-label={EVENING_TEXT.eyebrow} data-evening-before="">
       <Eyebrow>{EVENING_TEXT.eyebrow}</Eyebrow>
@@ -35,9 +55,10 @@ export function EveningBeforeCard({ onOpenTraining }: { onOpenTraining: (session
         <>
           {view.weather && <WeatherStrip weather={view.weather} />}
           <ul className="-mb-2 flex flex-col">
-            {parts.map((p) => (
+            {parts.map((p, i) => (
               <li key={p.session.id} className="border-t" style={{ borderColor: 'var(--color-card-border)' }}>
-                <PartRow part={p} onOpen={() => (p.lines.length > 0 ? setOpen(p.session.id) : onOpenTraining(p.session))} />
+                {view.tooMuch && i === 0 && <div className="pt-3"><Fact icon="letOp" warn>{eveningText.tooMuch}</Fact></div>}
+                <PartRow part={p} onOpen={() => onOpen(p)} />
               </li>
             ))}
           </ul>
@@ -50,31 +71,23 @@ export function EveningBeforeCard({ onOpenTraining }: { onOpenTraining: (session
           </ul>
         </>
       )}
-      {story && (
-        <TodaySheet eyebrow={eveningText.tomorrow} title={story.template.name} onClose={() => setOpen(null)}>
-          <div className="flex flex-col gap-3 text-[15px] leading-relaxed" style={INK}>
-            {story.lines.map((line) => <p key={line}>{line}</p>)}
-          </div>
-          <div className="mt-5 flex">
-            <SecondaryButton onClick={() => { setOpen(null); onOpenTraining(story.session); }}>{eveningText.toTraining}</SecondaryButton>
-          </div>
-        </TodaySheet>
-      )}
     </Card>
   );
 }
 
 function PartRow({ part, onOpen }: { part: EveningPart; onOpen: () => void }) {
-  const when = part.later ? eveningText.later : part.start;
+  // A usual hour that falls too early says nothing; "later" only when the day plan gives no hours.
+  const gap = part.gapHours === undefined ? undefined : eveningText.hoursLater(part.gapHours);
+  const when = part.later ? [gap ?? eveningText.later] : [part.start, gap];
   const waiting = part.watch === 'pending' || part.watch === 'stale' || part.watch === 'failed' ? part.watch : undefined;
   return (
-    <button type="button" onClick={onOpen} data-sheet-from="" className="flex w-full flex-col gap-2.5 py-3 text-left active:opacity-70">
+    <button type="button" onClick={onOpen} className="flex w-full flex-col gap-2.5 py-3 text-left active:opacity-70">
       <span className="flex w-full items-center gap-3">
         <SportDisc template={part.template} />
         <span className="min-w-0 flex-1">
           <span className="block text-base font-medium leading-snug" style={INK}>{part.template.name}</span>
           <span className="flex flex-wrap items-center gap-x-2 text-sm tabular-nums" style={DIM}>
-            <span>{[when, coreText.minutes(part.minutes)].filter(Boolean).join(' · ')}</span>
+            <span>{[...when, coreText.minutes(part.minutes)].filter(Boolean).join(' · ')}</span>
             {part.watch === 'sent' && (
               <span className="inline-flex items-center gap-0.5" role="img" aria-label={eveningText.watch.sent}>
                 <Icon name="horloge" size={18} />

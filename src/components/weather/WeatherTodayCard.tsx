@@ -33,13 +33,13 @@ function dayLabel(date: string, today: string): string {
 // `refreshed` counts up after a manual refresh, so the card reads the new forecast of the place.
 export function WeatherTodayCard({ link: given, refreshed = 0 }: { link?: WeatherPageLink; refreshed?: number }) {
   const { plannedSessions, sessionLogs, templateById, weather, settings, program } = useAppData();
-  // If the training from the Briefing no longer exists there is no chosen place and the card
-  // shows home.
+  // If the training from the Briefing no longer exists the card shows the next one with the
+  // weather of home.
   const linked = given ? templateById.get(given.templateId) : undefined;
   const link = linked ? given : undefined;
   const view = weatherPageView(link, usePlaceWeather(link?.place, refreshed), weather.forecast);
   const storedPlaces = useTrainingPlaces();
-  if (!settings.homeLocation && !link) return null;
+  if (!settings.homeLocation && !link?.place) return null;
 
   const now = new Date();
   const today = todayISO();
@@ -79,7 +79,7 @@ export function WeatherTodayCard({ link: given, refreshed = 0 }: { link?: Weathe
       on: showUvAltitude(settings.overviews),
       outdoor,
       uvIndex: w.uvIndex,
-      elevationM: link && !view.place ? undefined : forecast?.elevationM,
+      elevationM: link?.place && !view.place ? undefined : forecast?.elevationM,
       sunscreenSaid: !!advice?.sunscreenShown,
       minutes: durationMinutes,
       full: true,
