@@ -1,5 +1,5 @@
-// Pictures and bare numbers; the sentences are behind a tap on a training. No accent: the mission of today stays the
-// first thing you see and keeps the one mint.
+// Pictures and bare numbers. A tap on a training opens the training itself: the Briefing for one on foot, otherwise its
+// sheet. No accent: the mission of today stays the first thing you see and keeps the one mint.
 
 import { useState, type ReactNode } from 'react';
 import type { PlannedSession } from '../../models/training';
@@ -14,8 +14,11 @@ import { RouteShape } from '../route/RouteShape';
 import { WearIcon } from '../weather/WearIcon';
 import { SKY_ICON } from '../weather/skyIcon';
 import { Icon, type IconName } from '../core/icons';
-import { Card, Eyebrow, SecondaryButton } from '../core/ui';
-import { TodaySheet } from './yourDay/TodaySheet';
+import { Card, Eyebrow } from '../core/ui';
+import { briefingEntry } from '../../engine/today/briefing/briefing';
+import { useAppData } from '../../state/AppDataContext';
+import { useBriefingReturn } from '../../utils/briefingReturn';
+import { TrainingBriefing } from './briefing/TrainingBriefing';
 import { useEveningBefore } from './useEveningBefore';
 
 const DIM = { color: 'var(--color-ink-dim)' };
@@ -24,20 +27,23 @@ const WARN = { color: 'var(--color-warning)' };
 
 export function EveningBeforeCard({ onOpenTraining }: { onOpenTraining: (session: PlannedSession) => void }) {
   const view = useEveningBefore();
-  const [open, setOpen] = useState<string | null>(null);
+  const { program } = useAppData();
+  const [openId, setOpenId] = useState<string | null>(null);
+  useBriefingReturn('evening', (m) => setOpenId(m.sessionId ?? null));
   if (!view) return null;
   const parts = view.parts;
-  const story = parts?.find((p) => p.session.id === open);
+  const open = parts?.find((p) => p.session.id === openId);
   return (
     <Card className="flex flex-col gap-3" aria-label={EVENING_TEXT.eyebrow} data-evening-before="">
       <Eyebrow>{EVENING_TEXT.eyebrow}</Eyebrow>
       {parts ? (
         <>
           {view.weather && <WeatherStrip weather={view.weather} />}
+          {view.tooMuch && <Fact icon="letOp" warn>{eveningText.tooMuch}</Fact>}
           <ul className="-mb-2 flex flex-col">
             {parts.map((p) => (
               <li key={p.session.id} className="border-t" style={{ borderColor: 'var(--color-card-border)' }}>
-                <PartRow part={p} onOpen={() => (p.lines.length > 0 ? setOpen(p.session.id) : onOpenTraining(p.session))} />
+                <PartRow part={p} onOpen={() => (briefingEntry(p.template) ? setOpenId(p.session.id) : onOpenTraining(p.session))} />
               </li>
             ))}
           </ul>
@@ -50,25 +56,18 @@ export function EveningBeforeCard({ onOpenTraining }: { onOpenTraining: (session
           </ul>
         </>
       )}
-      {story && (
-        <TodaySheet eyebrow={eveningText.tomorrow} title={story.template.name} onClose={() => setOpen(null)}>
-          <div className="flex flex-col gap-3 text-[15px] leading-relaxed" style={INK}>
-            {story.lines.map((line) => <p key={line}>{line}</p>)}
-          </div>
-          <div className="mt-5 flex">
-            <SecondaryButton onClick={() => { setOpen(null); onOpenTraining(story.session); }}>{eveningText.toTraining}</SecondaryButton>
-          </div>
-        </TodaySheet>
+      {open && (
+        <TrainingBriefing template={open.template} session={open.session} date={open.session.scheduledDate} program={program} onClose={() => setOpenId(null)} origin="evening" />
       )}
     </Card>
   );
 }
 
 function PartRow({ part, onOpen }: { part: EveningPart; onOpen: () => void }) {
-  const when = part.later ? eveningText.later : part.start;
+  const when = part.gapHours !== undefined ? eveningText.hoursLater(part.gapHours) : part.later ? eveningText.later : part.start;
   const waiting = part.watch === 'pending' || part.watch === 'stale' || part.watch === 'failed' ? part.watch : undefined;
   return (
-    <button type="button" onClick={onOpen} data-sheet-from="" className="flex w-full flex-col gap-2.5 py-3 text-left active:opacity-70">
+    <button type="button" onClick={onOpen} className="flex w-full flex-col gap-2.5 py-3 text-left active:opacity-70">
       <span className="flex w-full items-center gap-3">
         <SportDisc template={part.template} />
         <span className="min-w-0 flex-1">

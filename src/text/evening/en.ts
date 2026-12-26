@@ -1,14 +1,11 @@
 import type { EveningText } from './nl';
 
 export const en: EveningText = {
-  tomorrow: 'Tomorrow',
   lampSentence: (until: boolean, time: string) => `Dark ${until ? 'until' : 'from'} ${time}, take a light with you.`,
   lampAllDay: 'Dark all day, take a light with you.',
-  gap: (first, hours, short) => `Start this one preferably ${hours} hours after ${first}${short ? ' and keep it short' : ''}.`,
-  after: (first) => `Do this training after ${first}. The time between them does not matter.`,
-  tooMuch: 'This is too much for one day. Better move one of them to another day.',
-  otherwise: 'If you cannot,',
   coverSkin: 'cover your skin',
+  tooMuch: 'a lot for one day',
+  hoursLater: (hours) => `${hours} hours later`,
   later: 'later on',
   feels: (c) => `feels like ${c}`,
   wind: (kmh) => `${kmh} km/h`,
@@ -28,6 +25,5 @@ export const en: EveningText = {
     pending: 'not on your watch yet',
     failed: 'sending failed',
   },
-  toTraining: 'Go to this training',
   both: (names, minutes) => `${names}, ${minutes} min together`,
 };

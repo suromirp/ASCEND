@@ -1,14 +1,11 @@
 // The card "De avond ervoor" on Vandaag: bare labels beside its pictures.
 
 export const nl = {
-  tomorrow: 'Morgen',
   lampSentence: (until: boolean, time: string) => `Donker ${until ? 'tot' : 'vanaf'} ${time}, neem een lampje mee.`,
   lampAllDay: 'Donker de hele dag, neem een lampje mee.',
-  gap: (first: string, hours: number, short: boolean) => `Begin hier liefst ${hours} uur na ${first} aan${short ? ' en houd het kort' : ''}.`,
-  after: (first: string) => `Doe deze training na ${first}. Hoeveel tijd ertussen zit, maakt niet uit.`,
-  tooMuch: 'Dit is te veel voor één dag. Verplaats er liever één naar een andere dag.',
-  otherwise: 'Lukt dat niet,',
   coverSkin: 'bedek je huid',
+  tooMuch: 'veel voor één dag',
+  hoursLater: (hours: number) => `${hours} uur later`,
   later: 'later',
   feels: (c: string) => `voelt als ${c}`,
   wind: (kmh: number) => `${kmh} km/u`,
@@ -28,7 +25,6 @@ export const nl = {
     pending: 'nog niet op je horloge',
     failed: 'versturen mislukt',
   },
-  toTraining: 'Naar deze training',
   both: (names: string, minutes: number) => `${names}, samen ${minutes} min`,
 };
 
