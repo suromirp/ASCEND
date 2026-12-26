@@ -223,7 +223,7 @@ try {
     png('12-kept-other'); await click(/^Annuleren/, 2500);
     check('kept: after another route was looked for it is still there', (await ready()) && /Route verwijderen/.test(await text()));
   }
-  geo(at(0)); m = 0; await (old ? p.getByRole('button', { name: 'Loop deze route' }) : loop()).first().click(); await start.waitFor({ timeout: 30000 });
+  geo(at(0)); m = 0; await (old ? p.getByRole('button', { name: 'Loop deze route' }) : loop()).first().click(); await p.getByRole('button', { name: 'Start', exact: true }).waitFor({ timeout: 30000 });
   await p.waitForFunction(() => /Afslagen/.test(document.body.innerText), null, { timeout: 60000 }).catch(() => {});
   await sleep(1000); await press();
   check('kept: start works', running(), notice());
