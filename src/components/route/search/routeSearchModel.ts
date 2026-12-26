@@ -11,6 +11,7 @@ import type { NearbyAsk } from '../NearbyPlaces';
 import type { FoundPlace } from '../../../engine/route/placeSearch';
 import type { AscentAsk, AscentAskView } from '../../../engine/running/ascentAsk';
 import type { Place } from '../../../models/place';
+import type { RouteSketch } from '../../../storage/route/routeProposal';
 import type { searchSteps, SearchStep } from '../../../engine/route/routeSearchSteps';
 import type { FileSender } from '../../../integrations/fileSender';
 import type { MapBase, MapPhoto, MapRoute } from '../../../engine/route/routeMap';
@@ -22,6 +23,14 @@ export type StartAnswer = { ok: true; point: RoutePoint } | { ok: false; line: s
 
 export interface RouteSearchModel {
   stage: RouteSheetStage;
+  // The first loop is there and the search goes on.
+  more?: boolean;
+  // Shows the loop that fits better than the one on the screen; absent when there is none.
+  takeBetter?: () => void;
+  // What the map shows while the search runs.
+  sketch?: RouteSketch;
+  // Your position is still being asked: there is no start point to show yet.
+  locating?: boolean;
   lat: number | undefined;
   lon: number | undefined;
   target: RouteTarget;

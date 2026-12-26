@@ -10,11 +10,13 @@ import { valhallaRoute } from '../../integrations/valhalla';
 import { isOffline, routeWithFallback } from '../../integrations/routing';
 import { sharedTileHeights, withTileHeights } from '../../integrations/elevationTiles';
 import { proposeRoutes } from '../../engine/route/planner/proposeRoutes';
+import { partialPlans, settleShown } from '../../engine/route/earlyLoop';
+import { earlyShow } from './earlyShow';
 import type { LoopOptions, RoutePlans } from '../../engine/route/planner/planInput';
 import { roundStart } from '../../engine/route/routeTarget';
-import type { NearbyTerrain, TerrainFailure } from '../../models/nearbyTerrain';
+import type { NearbyTerrain, TerrainFailure, TerrainFeature } from '../../models/nearbyTerrain';
 import { otherLoopFailLine, proposeOtherLoop, type OtherLoopChoice, type OtherLoopResult } from '../../engine/route/routeOtherLoop';
-import type { AvoidArea, HeightFn, RouteAnswer, RouteFn, RoutePoint, RouteProposal, RouteTarget } from '../../models/route';
+import type { AvoidArea, HeightFn, RouteAnswer, RouteFn, RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../../models/route';
 import { TimeoutError, withTimeout } from '../../utils/withTimeout';
 
 const CONSENT_KEY = 'routeProposalAsked';
@@ -73,9 +75,19 @@ export interface RouteSearchDeps {
   // Height along a line from tiles, by default Mapterhorn with PDOK; null uses the router's
   // height. With an own `route` (tests) no tiles unless given.
   heights?: HeightFn | null;
+  // The loop that comes first: it is heard of as soon as the planner has it (onPartial).
+  named?: RouteStyle;
+  onPartial?: (plans: RoutePlans) => void;
+  // What the search knows so far, for the map while you wait: the points it aims for and the hills and paths.
+  onSketch?: (sketch: RouteSketch) => void;
 }
 
 export type RouteSearchStep = 'terrain' | 'routes';
+
+export interface RouteSketch {
+  aim?: RoutePoint[];
+  features?: TerrainFeature[];
+}
 
 // The search stopped waiting for the map after this many seconds (it may still arrive).
 export const gaveUpFailure = (ms: number, now = new Date()): TerrainFailure => ({ at: now.toISOString(), tries: [], gaveUpAfterS: Math.round(ms / 1000) });
@@ -93,7 +105,12 @@ export async function findRoutes(place: { lat: number; lon: number }, target: Ro
   const budget = searchBudget(limitMs);
   const began = Date.now();
   const guarded = guardedRoute(deps, began, budget.routesUntilMs);
-  const { route } = guarded;
+  const early = earlyShow(deps.named, target, deps.onPartial, guarded.stopped);
+  // The map shows where a call aims before its answer is there.
+  const route: RouteFn = (waypoints, options) => {
+    if (!guarded.stopped()) deps.onSketch?.({ aim: waypoints });
+    return guarded.route(waypoints, options);
+  };
   const terrainOf = deps.terrain ?? ((p, exact, needScenery) => refreshNearbyTerrain(p, { exact, ...(needScenery ? { needScenery } : {}) }).catch(() => getNearbyTerrain(p, exact)));
   const cachedOf = deps.cachedTerrain ?? getNearbyTerrain;
   const search = (async (): Promise<RouteSearch> => {
@@ -106,8 +123,12 @@ export async function findRoutes(place: { lat: number; lon: number }, target: Ro
       if (err instanceof TimeoutError) gaveUp = true;
       return withTimeout(cachedOf(terrainPlace, !!exactStart), budget.cacheMs).catch(() => undefined);
     });
-    if (!guarded.stopped()) deps.onStep?.('routes');
-    const plans = await proposeRoutes({ start, target, terrain, anchor: !!exactStart, ...(deps.avoid && deps.avoid.length > 0 ? { avoid: deps.avoid } : {}), ...(deps.loop ? { loop: deps.loop } : {}) }, route);
+    if (!guarded.stopped()) {
+      deps.onStep?.('routes');
+      if (terrain) deps.onSketch?.({ features: terrain.features });
+    }
+    const found = await proposeRoutes({ start, target, terrain, anchor: !!exactStart, onLoop: early.onLoop, ...(deps.avoid && deps.avoid.length > 0 ? { avoid: deps.avoid } : {}), ...(deps.loop ? { loop: deps.loop } : {}) }, route);
+    const plans = settleShown(found, early.shown(), target, deps.loop?.ascentLean);
     // Without a map add the reason, so the sheet can say it.
     if (plans.map === 'none') {
       const failure = gaveUp ? gaveUpFailure(budget.terrainMs) : failureSince(await withTimeout((deps.terrainFailure ?? getTerrainFailure)(terrainPlace, !!exactStart), budget.cacheMs).catch(() => undefined), began);
@@ -123,7 +144,14 @@ export async function findRoutes(place: { lat: number; lon: number }, target: Ro
     return await withTimeout(search, limitMs);
   } catch {
     guarded.stop();
-    return { kind: 'timeout' };
+    // Out of time with a loop on the screen: that loop stays.
+    const shown = early.shown();
+    if (!shown) return { kind: 'timeout' };
+    const { more: _more, ...plans } = partialPlans(shown.style, shown.proposal);
+    const other = shown.style === 'simple' ? 'adventure' : 'simple';
+    return { kind: 'plans', plans: { ...plans, [other]: { ok: false, reason: 'timeout' } } };
+  } finally {
+    early.done();
   }
 }
 

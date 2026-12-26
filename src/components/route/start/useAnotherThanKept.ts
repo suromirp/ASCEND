@@ -14,7 +14,7 @@ export function useAnotherThanKept(model: RouteSearchModel, kept: KeptUi | undef
       return;
     }
     const shown = model.pickedOutcome?.ok ? model.pickedOutcome.proposal : undefined;
-    if (moved.current || model.stage !== 'plans' || !shown) return;
+    if (moved.current || model.stage !== 'plans' || model.more || !shown) return;
     moved.current = true;
     if (!sameAsKept(shown, kept.route)) return;
     const next = model.okStyles.find((s) => s !== model.picked);

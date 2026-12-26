@@ -26,11 +26,11 @@ describe('Start bij in the direction and on the screen', () => {
   it('the direction searches only via maySearch, with the question from startView, and Opnieuw is a new attempt', () => {
     expect(search).toContain('const start = startView(plan);');
     expect(search).toContain('const ready = start.ready;');
-    expect(search).toContain('if (!maySearch({ closing, enabled, asked, ready, searchNeeded,');
+    expect(search).toContain('may: maySearch({ closing, enabled, asked, ready, searchNeeded,');
     expect(search).toContain('ask: start.ask !== undefined,');
     expect(search).toContain('ask: start.ask,');
     expect(search).toMatch(/retryHere: \(\) => \{[^}]*setStartPicked\('here'\);[^}]*setAttempt\(\(n\) => n \+ 1\);/);
-    expect(search).toContain("searchFailLine(search.kind, step?.key === key ? step.step : undefined, !isOffline())");
+    expect(search).toContain("searchFailLine(search.kind, running.step, !isOffline())");
     expect(searchParts.length).toBeGreaterThanOrEqual(5);
     for (const [file, text] of searchParts) expect(text, file).not.toMatch(/navigator\.onLine/);
   });

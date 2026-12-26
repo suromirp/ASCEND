@@ -7,6 +7,7 @@ import type { RouteStyle } from '../../models/route';
 import type { RoutePlans } from './planner/planInput';
 import { NO_ADJUST, adjustKey, settleAdjust, type AdjustAction, type LoopAdjust } from './routeAdjust';
 import { settleStep, type AdjustedFrom } from './loopStep';
+import { takeBetter } from './earlyLoop';
 
 export type SearchAnswer = { kind: 'plans'; plans: RoutePlans } | { kind: 'offline' } | { kind: 'timeout' };
 
@@ -69,6 +70,8 @@ export type SearchEvent =
   | { type: 'answer'; key: string; answer: SearchAnswer; currentKey: string }
   // A new adjustment with its key.
   | { type: 'adjust'; base: string; attempt: number; keyBase: string; next: LoopAdjust; action: AdjustAction; style: RouteStyle | undefined; from?: AdjustedFrom }
+  // You took the loop that fits better than the one on the screen (engine/route/earlyLoop.ts).
+  | { type: 'take'; key: string }
   // The other way round: no search.
   | { type: 'reverse'; base: string; style: RouteStyle }
   | { type: 'reset'; base: string }
@@ -105,6 +108,8 @@ export function searchReducer(s: SearchState, e: SearchEvent): SearchState {
       const known = s.memory.find((m) => m.key === key);
       return known ? settle(next, pending, { kind: 'plans', plans: known.plans }) : next;
     }
+    case 'take':
+      return { ...s, memory: s.memory.map((m) => (m.key === e.key ? { key: m.key, plans: takeBetter(m.plans) } : m)) };
     case 'reverse': {
       const a = currentAdjust(s, e.base);
       const on = a.reversed.includes(e.style);

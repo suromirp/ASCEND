@@ -27,7 +27,7 @@ export function usePlaceAdvice({ template, session, date, minutes, modalityKey, 
   const { settings, sessionLogs, trainingGoals, goalMilestones, plannedSessions, templates, program } = useAppData();
   const today = todayISO();
   const ascentM = model.pickedOutcome?.ok ? model.pickedOutcome.proposal.ascentM : undefined;
-  const loop = adviceLoopState({ stage: model.stage, okCount: model.okStyles.length, ascentM, mapMissing: !!model.mapRetry });
+  const loop = adviceLoopState({ stage: model.more ? 'searching' : model.stage, okCount: model.okStyles.length, ascentM, mapMissing: !!model.mapRetry });
   const tripDate = useMemo(
     () => descentClockContext(settings.descentClock, trainingGoals, new Set(goalMilestones.map((m) => m.goalId)), settings.leavePeriods, today)?.trips[0]?.date,
     [settings.descentClock, trainingGoals, goalMilestones, settings.leavePeriods, today],

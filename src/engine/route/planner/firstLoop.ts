@@ -24,7 +24,7 @@ export function firstLoop(plans: Pick<RoutePlans, 'simple' | 'adventure'>, named
   return beats(rival.proposal, mine.proposal, target, lean) ? other(named) : named;
 }
 
-function beats(rival: RouteProposal, mine: RouteProposal, target: RouteTarget, lean: AscentLean): boolean {
+export function beats(rival: RouteProposal, mine: RouteProposal, target: RouteTarget, lean: AscentLean): boolean {
   const climbOff = (p: RouteProposal) => (target.ascentM >= MIN_ASCENT_TARGET_M ? ascentMiss((p.ascentM - target.ascentM) / target.ascentM, lean) : 0);
   const moreClimb = climbOff(mine) - climbOff(rival) > CLEARLY_MORE_CLIMB;
   if (target.hillRepeats) {

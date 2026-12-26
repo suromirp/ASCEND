@@ -1,0 +1,81 @@
+// Runs the search for one key: from the loops of this visit without a call, else at the services. While it runs it
+// holds what is already known: the step, the first loop and what the map can show in the meantime.
+
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type RefObject } from 'react';
+import { findRoutes, type RouteSearchDeps, type RouteSearchStep, type RouteSketch } from '../../../storage/route/routeProposal';
+import { keepSearch, rememberedPlans } from '../../../storage/route/searchMemory';
+import type { SearchEvent } from '../../../engine/route/routeSearchState';
+import type { RoutePlans } from '../../../engine/route/planner/planInput';
+import type { RoutePoint, RouteStyle, RouteTarget } from '../../../models/route';
+import { loadMapLibre } from '../../../integrations/mapLibre';
+
+export interface SearchRunInput {
+  // Whether this key may be searched now.
+  may: boolean;
+  key: string;
+  keyNow: RefObject<string>;
+  dispatch: Dispatch<SearchEvent>;
+  // A new attempt is a tap on "Opnieuw": then nothing earlier counts.
+  attempt: number;
+  // Everything about the question but the start point.
+  question: string;
+  lat: number | undefined;
+  lon: number | undefined;
+  exactLat: number | undefined;
+  exactLon: number | undefined;
+  terrainLat: number | undefined;
+  terrainLon: number | undefined;
+  target: RouteTarget;
+  named: RouteStyle;
+  options: Pick<RouteSearchDeps, 'loop' | 'avoid' | 'avoidBigRoads'>;
+}
+
+interface Running {
+  key: string;
+  step?: RouteSearchStep;
+  plans?: RoutePlans;
+  sketch?: RouteSketch;
+}
+
+export function useSearchRun(i: SearchRunInput) {
+  const { may, key, attempt, question, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target } = i;
+  const [running, setRunning] = useState<Running>({ key: '' });
+  // What may change without a new search.
+  const latest = useRef(i);
+  useEffect(() => {
+    latest.current = i;
+  });
+  const exact = exactLat !== undefined && exactLon !== undefined ? { lat: exactLat, lon: exactLon } : undefined;
+  const at: RoutePoint | undefined = exact ?? (lat !== undefined && lon !== undefined ? { lat, lon } : undefined);
+  const known = may && attempt === 0 && at ? rememberedPlans(question, at) : undefined;
+
+  // Before the paint, so loops you have seen are there at once.
+  useLayoutEffect(() => {
+    if (known) latest.current.dispatch({ type: 'answer', key, answer: { kind: 'plans', plans: known }, currentKey: key });
+  }, [known, key]);
+
+  const search = may && !known;
+  useEffect(() => {
+    if (!search || lat === undefined || lon === undefined) return;
+    const stop = new AbortController();
+    // Preload the map code so the map is there with the loops. The map reports errors itself.
+    void loadMapLibre().catch(() => undefined);
+    const tell = (news: Omit<Running, 'key'>) => {
+      if (!stop.signal.aborted) setRunning((now) => (now.key === key ? { ...now, ...news, sketch: { ...now.sketch, ...news.sketch } } : { key, ...news }));
+    };
+    const { options, named } = latest.current;
+    const from = exactLat !== undefined && exactLon !== undefined ? { lat: exactLat, lon: exactLon } : undefined;
+    const terrainAt = terrainLat !== undefined && terrainLon !== undefined ? { lat: terrainLat, lon: terrainLon } : undefined;
+    // findRoutes has its own time limit and never throws, so the searching state cannot get stuck.
+    void findRoutes({ lat, lon }, target, { ...options, signal: stop.signal, terrainAt, named, onStep: (step) => tell({ step }), onPartial: (plans) => tell({ plans }), onSketch: (sketch) => tell({ sketch }) }, from).then((result) => {
+      if (stop.signal.aborted) return;
+      if (result.kind === 'plans') keepSearch(latest.current.question, from ?? { lat, lon }, result.plans);
+      latest.current.dispatch({ type: 'answer', key, answer: result, currentKey: latest.current.keyNow.current ?? key });
+    });
+    // Closing the panel or starting a new search sends no more calls for this one.
+    return () => stop.abort();
+    // The key contains the point, the training and the options.
+  }, [search, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target, key]);
+
+  return running.key === key ? running : { key };
+}

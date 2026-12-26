@@ -4,6 +4,7 @@
 import type { RouteProposal, RouteStyle, RouteTarget } from '../../../models/route';
 import { Icon } from '../../core/icons';
 import { Chip, Eyebrow, Segmented } from '../../core/ui';
+import { TextButton } from '../../core/TextButton';
 import type { RouteSearchModel } from '../search/routeSearchModel';
 import { steerToTime, trayFacts, type RouteLike } from '../../../engine/route/startTray';
 import { elevationProfile } from '../../../engine/route/routeInfo';
@@ -88,7 +89,8 @@ export function RouteBlock({ model, style, proposal }: { model: RouteSearchModel
       </div>
       <Facts proposal={proposal} target={target} />
       <div className="flex items-center justify-between gap-3">
-        <div role="group" aria-label={text.length} className="flex gap-2">
+        {/* Longer and shorter search again, so they wait until this search is done. */}
+        <div role="group" aria-label={text.length} inert={model.more} className={`flex gap-2 ${model.more ? 'opacity-40' : ''}`}>
           {(['shorter', 'longer'] as const).map((dir) => (
             <Chip key={dir} tone={lead === dir ? 'lead' : 'quiet'} onClick={() => model.stepLength(dir)}>{text.wish[dir]}</Chip>
           ))}
@@ -96,6 +98,13 @@ export function RouteBlock({ model, style, proposal }: { model: RouteSearchModel
         <MiniProfile proposal={proposal} />
       </div>
       {warnings.slice(0, 1).map((note) => <p key={note} className="text-sm leading-snug" style={amber}>{note}</p>)}
+      {model.more && <p role="status" className="text-xs leading-snug" style={dim}>{text.stillSearching}</p>}
+      {model.takeBetter && (
+        <div className="flex items-center justify-between gap-2">
+          <p role="status" className="text-xs leading-snug" style={{ color: 'var(--color-ink)' }}>{text.better}</p>
+          <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} onClick={model.takeBetter}>{text.see}</TextButton>
+        </div>
+      )}
     </div>
   );
 }

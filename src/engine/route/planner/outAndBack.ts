@@ -92,7 +92,10 @@ export async function proposeSimple(input: PlanInput, route: RouteFn, spare?: Ro
     const made = flat ? composeOutAndBack(line, input.target) : composeSimple(line, input.target);
     if (!made || !usable(input, made)) continue;
     if (anchored.gapM >= START_GAP_NOTE_M) made.startGapM = anchored.gapM;
-    if (better(made, best, input.target, score)) best = made;
+    if (better(made, best, input.target, score)) {
+      best = made;
+      input.onLoop?.('simple', made, fitsDistance(made, input.target) && score(made) <= overLimitOf(input.target) && extraDeadEnds(made) === 0);
+    }
     // A fitting loop close to the training ends the search. An extra dead end is no reason to
     // stop yet.
     if (best && fitsDistance(best, input.target) && score(best) <= overLimitOf(input.target) && extraDeadEnds(best) === 0) break;
@@ -183,7 +186,10 @@ export async function proposeSimpleChoices(input: PlanInput & { loop: LoopOption
     if (anchored.gapM >= START_GAP_NOTE_M) {
       for (const p of [both.ascent, both.distance]) if (p.footStartM === undefined) p.startGapM = anchored.gapM;
     }
-    if (betterHill(both.ascent, best?.ascent, input.target)) best = both;
+    if (betterHill(both.ascent, best?.ascent, input.target)) {
+      best = both;
+      input.onLoop?.('simple', both[input.loop.priority], reachesClimb(both.ascent, input.target));
+    }
     if (reachesClimb(best?.ascent ?? both.ascent, input.target)) break;
   }
   if (!best && spare) {

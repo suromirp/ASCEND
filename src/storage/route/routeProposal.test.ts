@@ -320,3 +320,43 @@ describe('findOtherLoop', () => {
     expect(route).not.toHaveBeenCalled();
   });
 });
+
+describe('the first loop while the search runs', () => {
+  const deps = { terrain: async () => undefined, offline: () => false };
+
+  it('is told once, before the end, and stays the loop of the end', async () => {
+    const heard: unknown[] = [];
+    const calls: number[] = [];
+    const sketches: number[] = [];
+    let n = 0;
+    const route: RouteFn = async (w) => { n++; return straight(w); };
+    const found = await findRoutes(place, { distanceKm: 6, ascentM: 0 }, { ...deps, route, named: 'adventure', onPartial: (p) => { heard.push(p); calls.push(n); }, onSketch: (s) => sketches.push(s.aim?.length ?? 0) });
+    expect(found.kind).toBe('plans');
+    if (found.kind !== 'plans') return;
+    expect(heard).toHaveLength(1);
+    expect(calls[0]).toBeLessThan(n);
+    expect(heard[0]).toMatchObject({ more: true, shown: 'adventure' });
+    expect(found.plans.more).toBeUndefined();
+    expect(found.plans.shown).toBe('adventure');
+    expect((heard[0] as { adventure: unknown }).adventure).toEqual(found.plans.adventure);
+    expect(sketches).toHaveLength(n);
+    expect(sketches.every((len) => len >= 2)).toBe(true);
+  });
+
+  it('asks no call more or less than without listening', async () => {
+    const count = async (extra: object) => {
+      let n = 0;
+      await findRoutes(place, target, { ...deps, ...extra, route: async (w) => { n++; return straight(w); } });
+      return n;
+    };
+    expect(await count({ named: 'adventure', onPartial: () => undefined })).toBe(await count({}));
+  });
+
+  it('stays when the rest runs out of time', async () => {
+    let n = 0;
+    const route: RouteFn = async (w) => (++n === 1 ? straight(w) : new Promise(() => undefined));
+    const found = await findRoutes(place, { distanceKm: 6, ascentM: 0 }, { ...deps, route, named: 'adventure', onPartial: () => undefined, limitMs: 200 });
+    expect(found.kind).toBe('plans');
+    if (found.kind === 'plans') expect(found.plans.adventure.ok).toBe(true);
+  });
+});
