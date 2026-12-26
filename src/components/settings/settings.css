@@ -209,6 +209,11 @@ button.st-hit:not(:disabled):active { transform: none; }
 /* A confirmation at the top of a sheet, with space below it. */
 .st-sheet-body > .st-hint.st-hint-note, .st-hint.st-hint-note { margin: 0 0 var(--s4); color: var(--color-ink); }
 
+/* The search for a new version: an icon, one line, and a bar while it is being fetched. */
+.st-update { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: var(--s3); align-items: start; font-size: 15px; line-height: 20px; color: var(--color-ink); }
+.st-update p { margin: 0; }
+.st-update .bar { grid-column: 1 / -1; margin-top: var(--s3); }
+
 .st-hero { display: flex; align-items: baseline; gap: var(--s2); }
 .st-hero .n { font-size: 40px; line-height: 48px; font-weight: 500; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--color-ink); }
 .st-hero .n.dim { color: var(--color-ink-dim); }
