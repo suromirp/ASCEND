@@ -46,7 +46,7 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - BRouter refuses with a 400 (crowded) or a 403 (too many): busy, not "no turns". Never test against it in a loop.
 - The heard cue stays the turn on screen until you pass it.
 - Up and down one hill stays within 60 m of one place, and near the start: progress along the line is not standing still.
-- A sound that fails to load: no run (silence means on).
+- A missing sound: no run (silence means go on).
 - Two turns 46 m apart: the second may not sound before you are clearly past the first corner; test it with noise and while
   waiting there. Joining (`JOIN_TURNS_M`) and the longest lead (`MAX_LEAD_M`) belong together.
 - The wait after a turn may never be longer than half the piece to the next one. After "on" just past a corner that corner
@@ -63,7 +63,7 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - A failed search gives a loop back only from the marked start (`engine/route/lastShown.ts`), else no run button. A loop
   shown again keeps its height licence and dark line.
 - That screen holds every choice, no second sheet: climb only on Akkoord (`ClimbChoice.tsx`), a map tap is one search,
-  no map before answering.
+  no map before consent.
 - That map is the Briefing's, grown (`mapShare.ts`, `useMapGrow.ts`): one task per step, check frames, no picture in flow.
 
 ## Testing
