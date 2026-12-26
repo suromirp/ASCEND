@@ -8,9 +8,9 @@ export const nl = {
     recover: 'Zo bouw je rustig weer op.',
     nothingGoes: 'Al je trainingen blijven staan.',
     // Building back. The check comes before heavy training returns, and the signs say when it is for a doctor.
-    ramp: (heavyFrom: string) => `Je trainingen zijn nu korter en rustiger, ongeveer driekwart van normaal. Zware trainingen mogen weer vanaf ${heavyFrom}, als je dan geen klachten meer hebt.`,
-    rampHeavy: (until: string) => `Heb je geen klachten meer, dan mag je weer zwaar trainen. Houd het tot en met ${until} korter en lichter dan normaal.`,
-    rampStop: 'Stop en bel je huisarts bij pijn op je borst, hartkloppingen, duizeligheid of als je ongewoon benauwd bent. Wat je miste, hoef je niet in te halen.',
+    ramp: (heavyFrom: string) => `Je traint nu korter en rustiger. Zwaar mag weer vanaf ${heavyFrom}, als je dan geen klachten meer hebt.`,
+    rampHeavy: (until?: string) => `Zonder klachten mag je weer zwaar trainen, ${until ? `tot en met ${until}` : 'vandaag'} nog korter en lichter dan normaal.`,
+    rampStop: 'Stop en bel je huisarts bij pijn op je borst, hartkloppingen, duizeligheid of als je ongewoon benauwd bent.',
     whyCold: 'Na een verkoudheid doe je nog even rustig aan. Wat je miste, hoef je niet in te halen.',
     whyFever: 'Na koorts of buikgriep bouw je minstens drie dagen rustig op, en langer als je langer ziek was. Wat je miste, hoef je niet in te halen.',
     stillIll: 'Ik heb nog klachten',

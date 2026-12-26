@@ -133,7 +133,7 @@ export function IllnessStatusCard({ quiet = false }: { quiet?: boolean }) {
       <Card className="flex flex-col gap-1.5">
         <Eyebrow>Weer opbouwen</Eyebrow>
         <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>
-          {heavyBack ? coachText.illness.rampHeavy(day(ramp.until)) : coachText.illness.ramp(day(ramp.heavyFrom))}
+          {heavyBack ? coachText.illness.rampHeavy(ramp.until > todayISO() ? day(ramp.until) : undefined) : coachText.illness.ramp(day(ramp.heavyFrom))}
         </p>
         <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{coachText.illness.rampStop}</p>
         <TextButton disabled={busy} onClick={() => setAgain(true)} className="self-start text-left">{busy ? 'Even bewaren…' : coachText.illness.stillIll}</TextButton>
