@@ -29,9 +29,12 @@ export interface MapShare {
   origin(viewport: { width: number; height: number }, floor?: number): Box | undefined;
   // The camera of the screen from the quiet view (0) to its own fit (1). No fit of its own until `release`.
   opening(): (p: number) => void;
-  // The camera from where it is (0) to the quiet view at `spot` (1).
+  // The camera from where it is (0) to the quiet view at `spot` (1). At 1 the quiet map has the map again, at rest,
+  // without waiting for the screen to be taken down. Both do nothing once the screen no longer holds the map.
   closing(spot: Box): (p: number) => void;
   release(): void;
+  // The quiet map has the map again, at rest, before the screen is taken down.
+  handBack(): void;
 }
 
 interface Member extends ShareUser {
@@ -117,6 +120,7 @@ export function createMapShare(): MapShare {
 
   function drop(e: Entry) {
     if (entry === e) entry = undefined;
+    e.taken?.still?.remove();
     e.view.destroy();
     e.host.remove();
   }
@@ -182,9 +186,18 @@ export function createMapShare(): MapShare {
       if (look) e.view.place(look);
       else e.view.fitAll(false);
     } else if (up && e.taken) e.view.place(e.taken.look, within(e, e.taken.box));
+    // What `origin` saw holds for one way up only.
+    if (next.level === 0) grows = false;
     moved = e.host;
     drawSoon(e.view);
     next.events.onMove?.();
+  }
+
+  // The screen gives the map up; its own `leave` then finds nothing to do.
+  function handBack(e: Entry) {
+    if (e.holder?.level !== 1 || !quietOf(e)) return;
+    e.members.splice(e.members.indexOf(e.holder), 1);
+    hand(e);
   }
 
   function proxy(e: Entry, m: Member): RouteMapView {
@@ -279,7 +292,7 @@ export function createMapShare(): MapShare {
       e?.view.hold();
       return (p) => {
         const t = e?.taken;
-        if (!e || entry !== e || !t || !e.holder) return;
+        if (!e || entry !== e || !t || e.holder?.level !== 1) return;
         const host = rectOf(e.host);
         const to = e.view.fitted(e.holder.data);
         if (!to) return;
@@ -299,12 +312,16 @@ export function createMapShare(): MapShare {
       const start = { look: from, at: { x: host.width / 2, y: host.height / 2 } };
       const end = { look: to, at: within(e, spot) };
       return (p) => {
-        if (entry !== e) return;
+        if (entry !== e || e.holder?.level !== 1) return;
         const next = mixLook(start, end, p);
         e.view.place(next.look, next.at);
         draw(e.view);
+        if (p >= 1) handBack(e);
       };
     },
     release: () => entry?.view.release(),
+    handBack: () => {
+      if (entry) handBack(entry);
+    },
   };
 }

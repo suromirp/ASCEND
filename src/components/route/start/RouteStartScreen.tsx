@@ -312,6 +312,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
         ref={screenRef}
         role="dialog"
         aria-label={text.screen}
+        inert={closing}
         className={`fixed inset-0 z-50 flex flex-col bg-bg ${grow.fade(closing)}`}
         // With the panel at the bottom it runs to the edge itself (StartTray.tsx), so the main button stands where the
         // bar of the Briefing has it.
@@ -365,6 +366,10 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
           </div>
         )}
       </div>
+      {/* While it closes nothing acts: not the screen (inert) and not the page below, or a double tap would hit the
+          main button or "Terug" of the Briefing. A tap meant for that page in this short moment is lost, which is the
+          lesser evil. A layer of its own, because the clip of the screen also clips where it catches taps. */}
+      {closing && <div aria-hidden="true" data-closing="" className="fixed inset-0 z-50" />}
       {/* "Via een punt" from the other choices: you point at it on the map of its own, and come back here. */}
       {mounted && !indoor && !idle && onMap && other.choosing && <RouteMapFull model={model} onClose={other.cancelVia} />}
     </Portal>

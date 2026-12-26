@@ -39,6 +39,7 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
   const cancel = () => {
     drag.current = undefined;
   };
+  const under = 'calc(var(--edge-bottom) + 12px)';
   return (
     <div className={`relative shrink-0 border-t${over ? ' rounded-t-2xl' : ''}`} style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }} data-tray-size={size}>
       <button
@@ -62,9 +63,10 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
         <span aria-hidden className="h-1 w-10 rounded-full" style={{ background: 'var(--color-control-border)' }} />
       </button>
       {/* The padding is inside the part that scrolls, so a row that runs to the edge of the screen is not cut off. */}
-      <div data-no-sheet-drag="" className="flex flex-col gap-2 pt-6" style={{ paddingBottom: 'calc(var(--edge-bottom) + 12px)' }}>
+      <div data-no-sheet-drag="" className="flex flex-col gap-2 pt-6" style={footer ? undefined : { paddingBottom: under }}>
         {children && <div className="max-h-[44vh] overflow-y-auto px-4">{children}</div>}
-        {footer && <div className="flex flex-col gap-2 px-4">{footer}</div>}
+        {/* With its own ground: it stays in place while the panel comes up behind it (useMapGrow.ts). */}
+        {footer && <div data-grow-foot="" className="relative flex flex-col gap-2 px-4" style={{ paddingBottom: under, background: 'var(--color-card)' }}>{footer}</div>}
       </div>
     </div>
   );
