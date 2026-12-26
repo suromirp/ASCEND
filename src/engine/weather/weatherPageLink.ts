@@ -1,5 +1,5 @@
-// The chosen place travels from the Briefing to the Weather page in the router state, not in the
-// address or storage: the choice holds for this training only.
+// The training, and the place chosen for it, travel from the Briefing to the Weather page in the
+// router state, not in the address or storage: they hold for this visit only.
 
 import type { WeatherForecast, WeatherPlace } from '../../models/weather';
 import type { PlaceWeatherState } from './placeWeather';
@@ -7,7 +7,8 @@ import { validStartPoint } from '../route/routeStart';
 import { weatherText } from '../../text/weather';
 
 export interface WeatherPageLink {
-  place: WeatherPlace;
+  // Absent: the weather of home.
+  place?: WeatherPlace;
   templateId: string;
   date: string;
   // The duration the weather row uses (an adjusted one wins), so the page shows the same hour.
@@ -20,10 +21,10 @@ export interface WeatherPageState {
   weatherPlace: WeatherPageLink;
 }
 
-// Without a target nothing travels and the page shows home.
-export function weatherPageLink(place: WeatherPlace | undefined, templateId: string, date: string, minutes?: number): WeatherPageState | undefined {
-  if (!place) return undefined;
-  return { weatherPlace: { place: { name: place.name, lat: place.lat, lon: place.lon }, templateId, date, ...(validMinutes(minutes) ? { minutes } : {}) } };
+// The training always travels: the page would otherwise take the next outdoor one, and with two on a day that can be
+// the other one.
+export function weatherPageLink(place: WeatherPlace | undefined, templateId: string, date: string, minutes?: number): WeatherPageState {
+  return { weatherPlace: { ...(place ? { place: { name: place.name, lat: place.lat, lon: place.lon } } : {}), templateId, date, ...(validMinutes(minutes) ? { minutes } : {}) } };
 }
 
 // A whole number of minutes between 1 and a day.
@@ -46,13 +47,13 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 export function readWeatherPageLink(raw: unknown, today: string): WeatherPageLink | undefined {
   const link = (raw as { weatherPlace?: unknown } | null | undefined)?.weatherPlace as Partial<Record<keyof WeatherPageLink, unknown>> | null | undefined;
   if (!link || typeof link !== 'object') return undefined;
-  const point = validStartPoint(link.place);
-  if (!point) return undefined;
+  const point = link.place === undefined ? undefined : validStartPoint(link.place);
+  if (link.place !== undefined && !point) return undefined;
   if (typeof link.templateId !== 'string' || !link.templateId) return undefined;
   if (typeof link.date !== 'string' || !ISO_DAY.test(link.date) || link.date < today) return undefined;
-  const name = (link.place as { name?: unknown }).name;
+  const name = (link.place as { name?: unknown } | undefined)?.name;
   return {
-    place: { name: typeof name === 'string' ? name.trim() : '', lat: round2(point.lat), lon: round2(point.lon) },
+    ...(point ? { place: { name: typeof name === 'string' ? name.trim() : '', lat: round2(point.lat), lon: round2(point.lon) } } : {}),
     templateId: link.templateId,
     date: link.date,
     ...(validMinutes(link.minutes) ? { minutes: link.minutes } : {}),
@@ -90,7 +91,7 @@ export interface WeatherPageView {
 // With a place there are no home numbers while loading (they would jump), then the named place,
 // or home with one honest line when it failed.
 export function weatherPageView(link: WeatherPageLink | undefined, state: PlaceWeatherState | undefined, home: WeatherForecast | undefined): WeatherPageView {
-  if (!link) return { forecast: home, loading: false };
+  if (!link?.place) return { forecast: home, loading: false };
   const name = link.place.name;
   if (!state || state.status === 'loading') return { forecast: undefined, loading: true, note: weatherPageNote.loading(name) };
   if (state.status === 'ok') return { forecast: state.forecast, loading: false, note: weatherPageNote.shown(name), place: true };

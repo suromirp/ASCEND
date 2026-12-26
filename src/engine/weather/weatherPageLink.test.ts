@@ -11,9 +11,9 @@ describe('weatherPageLink: what the Briefing passes on to the page Weer', () => 
   it('a chosen place goes along with the training and the day', () => {
     expect(weatherPageLink(PLACE, 'tpl-run', TODAY)).toEqual({ weatherPlace: { place: PLACE, templateId: 'tpl-run', date: TODAY } });
   });
-  it('no place chosen: nothing goes along, the page shows home', () => {
-    expect(weatherPageLink(undefined, 'tpl-run', TODAY)).toBeUndefined();
-    expect(readWeatherPageLink(weatherPageLink(undefined, 'tpl-run', TODAY), TODAY)).toBeUndefined();
+  it('no place chosen: the training and the day still go along, so the page shows this training with the weather of home', () => {
+    expect(weatherPageLink(undefined, 'tpl-run', TODAY)).toEqual({ weatherPlace: { templateId: 'tpl-run', date: TODAY } });
+    expect(readWeatherPageLink(weatherPageLink(undefined, 'tpl-run', TODAY, 45), TODAY)).toEqual({ templateId: 'tpl-run', date: TODAY, minutes: 45 });
   });
   it('there and back: the page reads exactly what the Briefing passed along', () => {
     expect(readWeatherPageLink(weatherPageLink(PLACE, 'tpl-run', TODAY), TODAY)).toEqual({ place: PLACE, templateId: 'tpl-run', date: TODAY });
@@ -31,7 +31,7 @@ describe('readWeatherPageLink: an unknown or broken place is home, without an er
     expect(readWeatherPageLink(link({ place: { name: 'Kapot', lat: Number.NaN, lon: 4 } }), TODAY)).toBeUndefined();
     expect(readWeatherPageLink(link({ place: { name: 'Buiten de aarde', lat: 95, lon: 4 } }), TODAY)).toBeUndefined();
     expect(readWeatherPageLink(link({ place: { name: 'Tekst', lat: '50', lon: '4' } }), TODAY)).toBeUndefined();
-    expect(readWeatherPageLink(link({ place: undefined }), TODAY)).toBeUndefined();
+    expect(readWeatherPageLink(link({ place: null }), TODAY)).toBeUndefined();
   });
   it('no training or no valid day: home', () => {
     expect(readWeatherPageLink(link({ templateId: '' }), TODAY)).toBeUndefined();
@@ -46,7 +46,7 @@ describe('readWeatherPageLink: an unknown or broken place is home, without an er
   });
   it('a name that is not text becomes a place without a name; the coordinates go to two decimals', () => {
     expect(readWeatherPageLink(link({ place: { name: 12, lat: 50.87654, lon: 4.12345 } }), TODAY)?.place).toEqual({ name: '', lat: 50.88, lon: 4.12 });
-    expect(readWeatherPageLink(link({ place: { name: '  Verwegdal ', lat: 50.72, lon: 4.1 } }), TODAY)?.place.name).toBe('Verwegdal');
+    expect(readWeatherPageLink(link({ place: { name: '  Verwegdal ', lat: 50.72, lon: 4.1 } }), TODAY)?.place?.name).toBe('Verwegdal');
   });
 });
 
@@ -57,6 +57,9 @@ describe('weatherPageView: which forecast the card reads and what goes with it',
 
   it('no place: the weather of home, without a line', () => {
     expect(weatherPageView(undefined, undefined, home)).toEqual({ forecast: home, loading: false });
+  });
+  it('a training without a place: the same as home', () => {
+    expect(weatherPageView({ templateId: 'tpl-run', date: TODAY }, undefined, home)).toEqual({ forecast: home, loading: false });
   });
   it('the place is still loading: no numbers of home, but a line', () => {
     const v = weatherPageView(link, { status: 'loading' }, home);
@@ -95,7 +98,7 @@ describe('the duration: the page calculates with the same minutes as the row Wee
     expect(readWeatherPageLink(weatherPageLink(PLACE, 'tpl-run', TODAY, 45), TODAY)?.minutes).toBe(45);
   });
   it('a duration that cannot be a training does not go along and is not read', () => {
-    for (const bad of [0, -5, 12.5, 24 * 60 + 1, Number.NaN]) expect(weatherPageLink(PLACE, 'tpl-run', TODAY, bad)?.weatherPlace.minutes).toBeUndefined();
+    for (const bad of [0, -5, 12.5, 24 * 60 + 1, Number.NaN]) expect(weatherPageLink(PLACE, 'tpl-run', TODAY, bad).weatherPlace.minutes).toBeUndefined();
     const raw = { weatherPlace: { place: PLACE, templateId: 'tpl-run', date: TODAY, minutes: '45' } };
     expect(readWeatherPageLink(raw, TODAY)).toEqual({ place: PLACE, templateId: 'tpl-run', date: TODAY });
   });
