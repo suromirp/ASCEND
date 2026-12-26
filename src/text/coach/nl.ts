@@ -26,7 +26,8 @@ export const nl = {
     goes: 'De rest vervalt en telt niet als gemist.',
     past: 'Wat je eerder deze week miste, blijft gemist.',
     often: (weeks: number) => `Dit is je ${weeks}e week op rij met alleen het belangrijkste. Past je plan nog? Bij Instellingen, Planning, Hoeveel per soort kies je minder trainingen.`,
-    why: (strength: 'kept' | 'chosen' | 'gone', long: 'kept' | 'chosen' | 'gone', twoByPlan: boolean) => [
+    why: (strength: 'kept' | 'chosen' | 'gone', long: 'kept' | 'chosen' | 'gone', twoByPlan: boolean, key = false) => [
+      key ? 'Je sleuteltraining blijft staan, want die helpt je doel het meest.' : '',
       strength === 'kept' ? `Met één krachttraining per week op hetzelfde gewicht houd je kracht lang vast.${twoByPlan ? ' Je houdt er twee, omdat er in je plan drie of meer per week staan.' : ''}`
         : strength === 'chosen' ? 'Kracht vervalt, want jij koos voor geen kracht in zo\'n week.' : 'Er staat deze week geen krachttraining meer.',
       long === 'kept' ? 'Dat je lange training blijft, is een keuze en geen uitkomst van onderzoek.'
@@ -84,7 +85,7 @@ export const nl = {
       points: [
         { head: 'Aan', text: 'je lange training blijft. Dat is een keuze, geen uitkomst van onderzoek.' },
         { head: 'Uit', text: 'alleen je kracht blijft, en wat hieronder staat.' },
-        { head: 'Blijft altijd', text: 'een test, een wedstrijd, een vaste afspraak en wat je zelf neerzette of verplaatste.' },
+        { head: 'Blijft altijd', text: 'de sleuteltraining van je doel als dat een andere loop is, een test, een wedstrijd, een vaste afspraak en wat je zelf neerzette of verplaatste.' },
         { head: 'Wat vervalt', text: 'telt niet als gemist en schuift niet door naar volgende week.' },
       ],
     },

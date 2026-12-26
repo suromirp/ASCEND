@@ -69,7 +69,7 @@ anything of yours. It gives way to every other proposal for that week.
 ### Only what matters most
 
 The row "Alleen het belangrijkste deze week" brings the running week back to what you chose beforehand: a number of strength
-trainings (advice: two when the week holds three or more, otherwise one) and the long training. `engine/week/weekFloor.ts#planWeekFloor` counts what is done, keeps a test, a
+trainings (advice: two when the week holds three or more, otherwise one) and the long training. The key training that Ascend names stays as well when it is another run or hike and not done yet. `engine/week/weekFloor.ts#planWeekFloor` counts what is done, keeps a test, a
 race, the calibration walk, a training open in Forge and everything of yours, and lets the rest lapse after Akkoord. What
 lapses was taken away by the plan (trigger `week_floor`), so it reads Vervallen and is not missed; what is past stays as it
 was. In such a week nothing asks to catch up, to add or to repeat, Meer and Minder leave it alone, and it earns no extra run.

@@ -26,7 +26,8 @@ export const en: CoachText = {
     goes: 'The rest goes and does not count as missed.',
     past: 'What you missed earlier this week stays missed.',
     often: (weeks) => `This is week ${weeks} in a row with only what matters most. Does your plan still fit? In Settings, Planning, How much per kind you choose fewer sessions.`,
-    why: (strength, long, twoByPlan) => [
+    why: (strength, long, twoByPlan, key) => [
+      key ? 'Your key session stays, because it helps your goal the most.' : '',
       strength === 'kept' ? `One strength session a week at the same weight holds your strength for a long time.${twoByPlan ? ' You keep two, because your plan has three or more a week.' : ''}`
         : strength === 'chosen' ? 'Strength goes, because you chose no strength in such a week.' : 'There is no strength session left this week.',
       long === 'kept' ? 'Keeping the long session is a choice, not a research finding.'
@@ -84,7 +85,7 @@ export const en: CoachText = {
       points: [
         { head: 'On', text: 'your long session stays. That is a choice, not a research finding.' },
         { head: 'Off', text: 'only your strength stays, and what is listed below.' },
-        { head: 'Always stays', text: 'a test, a race, a fixed appointment and what you placed or moved yourself.' },
+        { head: 'Always stays', text: 'the key session of your goal if that is another run, a test, a race, a fixed appointment and what you placed or moved yourself.' },
         { head: 'What goes', text: 'does not count as missed and does not move to next week.' },
       ],
     },
