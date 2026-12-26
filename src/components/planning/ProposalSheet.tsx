@@ -323,7 +323,7 @@ function MoveLine({ move }: { move: PreviewMove }) {
             <span style={{ color: 'var(--color-ink-dim)' }}>{short(move.to!)} · weer zoals het plan</span>
           ) : move.action === 'length' ? (
             <>
-              <span style={{ color: 'var(--color-ink-dim)' }}>{short(move.to!)} · {move.wasMinutes !== undefined && `${move.wasMinutes} min, wordt `}</span>
+              <span style={{ color: 'var(--color-ink-dim)' }}>{short(move.to!)} · {move.wasMinutes !== undefined && inDutch(() => weekText.later.wasLength(move.wasMinutes ?? 0))}</span>
               <span style={{ color: 'var(--color-ink)' }}>{move.minutes !== undefined ? `${move.minutes} minuten` : 'de gewone lengte'}</span>
             </>
           ) : move.action === 'mark' ? (
