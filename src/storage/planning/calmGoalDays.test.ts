@@ -4,6 +4,8 @@ import type { RecentPlanChange } from '../../models/planChange';
 import type { SessionLog, SessionTemplate } from '../../models/training';
 import { buildGoalDraft } from '../../engine/goals/goalDraft';
 import { buildFirstPlan, defaultAnswers, type StartAnswers } from '../../engine/planning/firstPlan';
+import { otherLengthOnly } from '../../engine/planning/changeCounts';
+import { previewProposal, withOldLengths } from '../../engine/planning/proposalPreview';
 import { progressionTarget } from '../../engine/planning/programProgression';
 import { planUpdateAdvice, planUpdateChange, planUpdateProposal } from '../../engine/planning/planUpdateOffer';
 import { isHardRun, isLegHeavyTemplate } from '../../engine/planning/scheduler';
@@ -352,6 +354,24 @@ describe('a plan from before the calm days', () => {
     expect(offerFor([3], usual!.moves[1].minutes)).toBeUndefined();
     expect(offerFor([-1])?.lines).toEqual([before]);
     expect(offerFor([-1, 1])?.lines).toEqual([before, after]);
+  }, 60000);
+
+  it('counts in its sentence the trainings that its list names, also when a fixed length goes', async () => {
+    await start('race', { race: 'half', goalDate: dayOf(28, SUNDAY) });
+    const race = raceOn(dayOf(11, SATURDAY));
+    await apply({ goals: [race] });
+    const templates = await SessionTemplatesRepo.getAll();
+    await SettingsRepo.set({ sessionDurationEstimates: Object.fromEntries(templates.filter((t) => t.type === 'strength' && !isLegHeavyTemplate(t)).map((t) => [t.id, 45])) });
+    await open(3);
+    const planned = await PlannedSessionsRepo.getAll();
+    const now = (await ProgramsRepo.getAll())[0];
+    const gone = await computeHorizonPlan({ title: 'Test', why: 'Test.', explanation: 'Test.', trigger: 'goal_changed', goals: [{ ...race, status: 'archived' }] });
+    const { moves } = withDurationScope(gone.registers, () => previewProposal(gone.proposal.changes, planned, templates, undefined, undefined, gone.programAfter));
+    const listed = withOldLengths(moves, planned, templates, now);
+    const named = listed.filter((m) => (m.action === 'move' && !m.newName) || m.action === 'length' || m.action === 'reset').length + otherLengthOnly(gone.proposal.changes, gone.lengthRows ?? []);
+    expect(gone.unseen?.length).toBeGreaterThan(0);
+    expect(listed.length).toBe(moves.length - gone.unseen!.length);
+    expect(Number(/(\d+) train\w+ (?:verschui|krijg)/.exec(gone.proposal.consequences)?.[1])).toBe(named);
   }, 60000);
 
   it('is not asked again after Liever niet, nor without a goal ahead', async () => {

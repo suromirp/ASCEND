@@ -162,7 +162,7 @@ export function useGoalScreen<Row extends string = never>(props: GoalScreenProps
     }
   }
 
-  const line = problems[0] ?? (!fresh || !plan ? bar.working : waitsForRaces ? bar.races : unchanged ? (staysPast ? bar.newDay : bar.same) : waitsForClash ? bar.clash : afterAgreeLine(changeCounts(plan.proposal.changes, [...(plan.lengthRows ?? []), ...otherRows], today), { lengths: plan.lengths.length > 0 || !!plan.hikes, hikes: otherRows.length === 0 ? undefined : onlyHikes ? 'only' : 'too' }));
+  const line = problems[0] ?? (!fresh || !plan ? bar.working : waitsForRaces ? bar.races : unchanged ? (staysPast ? bar.newDay : bar.same) : waitsForClash ? bar.clash : afterAgreeLine(changeCounts(plan.proposal.changes.filter((c) => !plan.unseen?.includes(c.plannedSessionId ?? '')), [...(plan.lengthRows ?? []), ...otherRows], today), { lengths: plan.lengths.length > 0 || !!plan.hikes, hikes: otherRows.length === 0 ? undefined : onlyHikes ? 'only' : 'too' }));
 
   return {
     goal, id, today, details, draft, stored, plan, fresh, shown, notes, moves, clash, conflicts, clashOpen, answeredClash, questionId, closing, saving, line, isPast,

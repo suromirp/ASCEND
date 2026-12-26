@@ -15,6 +15,7 @@ import { addDays, isoWeekday, mondayOfWeek, todayISO } from '../../utils/dates';
 import { firstPlanLines, type FirstWeekRow } from '../../engine/planning/firstPlan';
 import { plannedMinutesOf, resolveVariantDuration, withDurationScope, withFixedMinutesOf, type DurationScope } from '../../engine/planning/substitutions';
 import { currentRaceLadder, hikeChangeLine } from '../../engine/today/calmStart';
+import { lengthKnown } from '../../engine/planning/passedLengths';
 import { capsTemplate, currentSessionCap, sessionCapLine, type CapCut } from '../../engine/planning/sessionCap';
 import { withWavesConsent } from '../../engine/goals/noGoalWaves';
 import { withEaseBack, withoutTooClose } from '../../engine/running/easeBack';
@@ -27,7 +28,7 @@ import { growsFurther, hikesAhead } from '../../engine/planning/trekRoute';
 import { planReachNotes } from './planReachNotes';
 import { roadPlan } from './roadPlan';
 import { listedUntil } from '../../engine/planning/changeImpact';
-import { otherLengthOnly, sameLengthOnly } from '../../engine/planning/changeCounts';
+import { otherLengthOnly, sameLengthIds } from '../../engine/planning/changeCounts';
 import { lengthChanges } from '../../engine/planning/lengthChanges';
 import { changedByYou } from '../../engine/planning/yourMoves';
 import { goalKindOf } from '../../engine/goals/goalLabels';
@@ -174,21 +175,25 @@ export async function computeHorizonPlan(asked: HorizonChangeInput, deps: Horizo
   const hikes = hikeNote(input, stored, done.run.after, templates, { was: programs[0], now: done.run.program }, registers, today, new Set(diff.items.map((i) => i.plannedSessionId)));
   const changed = lengthChanges({ sessions: stored, templates: templatesNow, program: programs[0] }, { sessions: done.run.after, templates, program: done.run.program, scope: registers }, { today, listedUntil: listedUntil(diff.items, today), logged: new Set(logs.map((l) => l.plannedSessionId)), told: new Set(hikes ? ['tpl_mountain_hike'] : []), named: new Set(input.lengthIds) });
   const lengths = [...(input.lengths ?? []), ...changed.lines];
-  const counted = new Set([...changed.rows.map((r) => r.id), ...diff.items.map((i) => i.plannedSessionId)]);
-  const loads = (input.lengthIds ?? []).filter((id) => !counted.has(id)).length;
-  const minutesNow = (id: string) => {
-    const row = stored.find((s) => s.id === id);
-    const t = row && templatesNow.find((x) => x.id === row.templateId);
-    return row && t ? plannedMinutesOf(row, t, programs[0]) : undefined;
+  const minutesIn = (rows: readonly PlannedSession[], of: readonly SessionTemplate[], program: Program | null | undefined) => (id: string) => {
+    const row = rows.find((s) => s.id === id);
+    const t = row && of.find((x) => x.id === row.templateId);
+    return row && t && t.type !== 'recovery' && lengthKnown(row) ? plannedMinutesOf(row, t, program) : undefined;
   };
-  const seen = { ...diff.counts, moved: diff.counts.moved - sameLengthOnly(diff.items, minutesNow) };
+  const minutesNow = minutesIn(stored, templatesNow, programs[0]);
+  const minutesAfter: typeof minutesNow = (id) => withDurationScope(registers, () => withFixedMinutesOf(done.run.after, () => minutesIn(done.run.after, templates, done.run.program)(id)));
+  // With nothing else to name, the sheet still lists them (ProposalSheet.tsx), so they count too.
+  const found = sameLengthIds(diff.items, minutesNow, minutesAfter);
+  const unseen = found.length === diff.items.length && lengths.length === 0 ? [] : found;
+  const counted = new Set([...changed.rows.map((r) => r.id), ...diff.items.map((i) => i.plannedSessionId)].filter((id) => !unseen.includes(id ?? '')));
+  const loads = (input.lengthIds ?? []).filter((id) => !counted.has(id)).length;
   const proposal: PlanChangeProposal = {
     id: makeId('planchange'),
     trigger: input.trigger,
     issue: input.title,
     changes: diff.items,
     alternatives: [],
-    consequences: (input.firstPlan && firstPlanSummary(diff, templates)) || describeCounts(seen, otherLengthOnly(diff.items, changed.rows), loads),
+    consequences: (input.firstPlan && firstPlanSummary(diff, templates)) || describeCounts({ ...diff.counts, moved: diff.counts.moved - unseen.length }, otherLengthOnly(diff.items, changed.rows), loads),
     explanation: input.explanation,
     createdAt: new Date().toISOString(),
   };
@@ -227,7 +232,7 @@ export async function computeHorizonPlan(asked: HorizonChangeInput, deps: Horizo
   const walkLines = consent.walkLines(stored, done.run.after, templates);
   const sameDays = routeLines.length > 0 ? sameDaysHikes() : weekends.length > 0 ? sameDaysLine() : undefined;
   return {
-    input: sameDays ? { ...input, sameDays: input.sameDays ?? sameDays } : input, proposal, notes: [...lines, ...reachLines, ...consent.trekLines, ...walkLines, ...routeLines, ...weekends.filter((line) => !lines.some((l) => l.split('. ')[0] === line.split('. ')[0])), ...(step ? [step.line] : []), ...leadInLines, ...raceLines, ...(capNote ? [capNote] : []), ...conflictNotes, ...fixedRaces.notes, ...diff.notes], lengths, lengthRows: changed.rows, counts: diff.counts,
+    input: sameDays ? { ...input, sameDays: input.sameDays ?? sameDays } : input, proposal, notes: [...lines, ...reachLines, ...consent.trekLines, ...walkLines, ...routeLines, ...weekends.filter((line) => !lines.some((l) => l.split('. ')[0] === line.split('. ')[0])), ...(step ? [step.line] : []), ...leadInLines, ...raceLines, ...(capNote ? [capNote] : []), ...conflictNotes, ...fixedRaces.notes, ...diff.notes], lengths, lengthRows: changed.rows, counts: diff.counts, ...(unseen.length > 0 ? { unseen } : {}),
     ...(sameDays ? { weekendsAdded: own !== given, alwaysAsk: true as const } : {}),
     ...(routeLines.length > 0 ? { hikesChange: true as const } : {}),
     ...(yours.size > 0 && diff.items.length > 0 ? { besideYours: true as const } : {}),

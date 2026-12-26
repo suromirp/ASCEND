@@ -114,8 +114,8 @@ export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewP
   const byId = useMemo(() => new Map(templates.map((t) => [t.id, t])), [templates]);
   const isNear = (m: PreviewMove) => !listUntil || (m.from ?? m.to ?? '') <= listUntil;
   // When nothing else is left, a length that stays the same is still named: the list is never empty beside "Akkoord".
-  const seen = withOldLengths(data.moves, plannedSessions, templates, programNow);
-  const moves = seen.length > 0 ? seen : data.moves;
+  const seen = withOldLengths(data.moves, plannedSessions, ctxTemplates, programNow);
+  const moves = seen.length > 0 || extraLines?.length ? seen : data.moves;
   const listed = moves.filter((m) => isNear(m) && !(trainingsOnly && m.rest && (m.action !== 'change' || m.newRest)));
   // The first plan only counts what it adds, in the sentence above.
   const rest = moves.filter((m) => !isNear(m));
