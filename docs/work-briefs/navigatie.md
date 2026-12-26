@@ -1,7 +1,7 @@
 # Work brief: a guided run
 
 Following a loop on Android: cues at a turn and its own map. Decision:
-`2026-12-24-turn-cues-while-running.md`. Test mode, voice and turn finding in full: `docs/architecture/guided-run.md`.
+`2026-12-24-turn-cues-while-running.md`. In full: `docs/architecture/guided-run.md`.
 
 ## Files
 - `engine/route/turns/turnRequest.ts#findTurns` the loop with its turns: `guidedLine` from BRouter, else
@@ -47,12 +47,11 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - The heard cue stays the turn on screen until you pass it.
 - Up and down one hill stays within 60 m of one place, and near the start: progress along the line is not standing still.
 - A missing sound: no run (silence means go on).
-- Two turns 46 m apart: the second may not sound before you are clearly past the first corner; test it with noise and while
-  waiting there. Joining (`JOIN_TURNS_M`) and the longest lead (`MAX_LEAD_M`) belong together.
+- Two turns 46 m apart: the second sounds only clearly past the first corner; test with noise and waiting. Joining (`JOIN_TURNS_M`) and the longest lead (`MAX_LEAD_M`) belong together.
 - The wait after a turn may never be longer than half the piece to the next one. After "on" just past a corner that corner
   may not sound again. The way you go does not prove that you took a turn: test coming back across the route just
   before a corner, the way of the piece after it. Coming straight in along that
-  piece sounds the turn once too many; that is chosen over silence. Test returns with drifting noise too.
+  piece sounds the turn once too many; that is chosen over silence. Also with drifting noise.
 - Never overwrite a cue: after going wrong you may return before it.
 - MapLibre adds its own padding to that of `fitBounds`; its style sheet sets `position` on its box.
 - With the screen off the web part stands still; back, it asks the status.
@@ -64,12 +63,12 @@ Following a loop on Android: cues at a turn and its own map. Decision:
   shown again keeps its height licence and dark line.
 - That screen holds every choice, no second sheet: climb only on Akkoord (`ClimbChoice.tsx`), a map tap is one search,
   no map before consent.
+- Korter, Langer: clearly so, else the old loop (`isClearStep`). Climb short: a real hill too (`placesWithClimb`).
 - That map is the Briefing's, grown (`mapShare.ts`, `useMapGrow.ts`): one task per step, check frames, no picture in flow.
 
 ## Testing
 - `npx vitest run src/engine/route/turns src/components/route/guide src/integrations/cueSounds src/integrations/brouterTurns src/integrations/valhallaTurns`
-- In `android/`: `./gradlew :app:testDebugUnitTest`. Sound, vibration, screen off: real phone only.
-  Replaying a real log: see the architecture page.
+- In `android/`: `./gradlew :app:testDebugUnitTest`. Sound, screen off, a real log: phone, architecture page.
 
 ## Read more
 - `docs/architecture/design-and-tokens.md`; `public/sounds/SOURCES.md`

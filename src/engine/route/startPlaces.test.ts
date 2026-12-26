@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TrainingSpot } from '../../data/trainingSpots';
-import { START_PLACES_MAX, startOrigin, startPlaceCards, wayThere } from './startPlaces';
+import { START_PLACES_MAX, placesWithClimb, startOrigin, startPlaceCards, wayThere } from './startPlaces';
 
 // Made-up places on a line east of a made-up home; a degree of longitude is about 68 km here.
 const home = { name: 'Thuis', label: 'Thuis', lat: 52.4, lon: 6.9 };
@@ -183,5 +183,29 @@ describe('a place you kept', () => {
   });
   it('takes the place of a suggestion at the same spot', () => {
     expect(cards([spot('same', 5), spot('a', 10)], { own }).map((c) => c.key)).toEqual(['origin', 'place_2', 'a']);
+  });
+});
+
+describe('a place that does have the climb', () => {
+  const hills = (spots: TrainingSpot[], over: Partial<Parameters<typeof placesWithClimb>[0]> = {}) => placesWithClimb({ spots, origin: home, start: home, askedM: 300, driveLimitMin: 30, ...over }).map((c) => c.key);
+  const all = [spot('small', 2, { climbM: 12 }), spot('stairs', 3, { climbM: 40, stairs: true }), spot('low', 4, { climbM: 29 }), spot('near', 12, { climbM: 35 }), spot('next', 16, { climbM: 60 }), spot('third', 18, { climbM: 40 }), spot('far', 60, { climbM: 90 })];
+
+  it('offers at most two real hills within the drive, the nearest first', () => {
+    expect(hills(all)).toEqual(['near', 'next']);
+  });
+  it('asks a hill that gives the climb in at most ten times up', () => {
+    expect(hills(all, { askedM: 500 })).toEqual(['next']);
+    expect(hills(all, { askedM: 700 })).toEqual([]);
+  });
+  it('keeps to the drive limit, and to walking distance when you never drive', () => {
+    expect(hills(all, { askedM: 700, driveLimitMin: undefined })).toEqual(['far']);
+    expect(hills(all, { driveLimitMin: 0 })).toEqual([]);
+    expect(hills([spot('walk', 1, { climbM: 40 }), ...all], { driveLimitMin: 0 })).toEqual(['walk']);
+  });
+  it('does not offer the place you start at, and shows that place in the row once chosen', () => {
+    const at = { lat: 52.4, lon: 6.9 + 12 / 68 };
+    expect(hills(all, { start: at })).toEqual(['next', 'third']);
+    const row = cards([spot('hill', 12, { climbM: 35, uses: ['bergop'] })], { templateId: 'tpl_long_run', start: at });
+    expect(row.find((c) => c.chosen)?.key).toBe('hill');
   });
 });

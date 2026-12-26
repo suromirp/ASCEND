@@ -379,7 +379,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
       <div className="flex flex-col gap-2">
         {placeRow}
         <RouteBlock model={model} style={picked} proposal={proposal} date={date} said={{ line: said, strong: !!(model.adjustFail || other.failLine) || !other.busy }} stays={stays} {...rhythm} {...(status ? { status } : {})} details={detailsOpen} onDetails={openDetails}
-          climb={<ClimbChoice model={model} style={picked} proposal={proposal} onPlus={openDetails} />} />
+          climb={<ClimbChoice model={model} style={picked} proposal={proposal} onPlus={openDetails} hills={places.hills} onPlace={pickCard} />} />
         {detailsOpen && <RouteDetails model={model} proposal={proposal} date={date} />}
         {size === 'open' && (
           <div className="flex flex-col gap-1">

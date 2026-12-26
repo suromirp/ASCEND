@@ -103,6 +103,8 @@ export const en: RouteStartText = {
   later: 'Not now',
   undo: 'Put back',
   climbOrDistance: 'Climb or distance',
+  climbElsewhere: 'Or pick a place where you do get that climb.',
+  climbPlace: (name, m, min, mode) => `${name}, ${m}\u00a0m per climb, ${min}\u00a0min ${mode === 'drive' ? 'by car' : 'on foot'}`,
   via: 'Go past here',
   avoid: 'Avoid this part',
   noVia: 'Without the point',

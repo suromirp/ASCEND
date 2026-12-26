@@ -116,6 +116,11 @@ export function startPlaceCards({ spots, origin, templateId, start, atHere, advi
   // A place you can walk to in a few minutes is where you are, and one you kept has its own card.
   const all = filter ? spotsForTraining([...spots], origin, filter).filter((s) => !near(origin, s) && !own.some((p) => near(p, s))) : [];
   const startedOwn = atHere || !start ? undefined : own.filter((p) => near(start, p)).sort((a, b) => metersBetween(start, a) - metersBetween(start, b))[0];
+  // A hill you chose for its climb stands in the row, also when it is not one for this kind of training.
+  if (!atHere && !startedOwn && !nearestTo(start, all)) {
+    const hill = nearestTo(start, spots.filter((s) => s.climbM !== undefined && !near(origin, s)));
+    if (hill) all.push(hill);
+  }
   const started = atHere ? undefined : nearestTo(start, all);
   const fitting = noDrive ? all.filter((s) => s === started || startTravel(origin, s).mode === 'walk') : all;
   const travels = new Map(fitting.map((s) => [s.id, startTravel(origin, s)]));
@@ -157,6 +162,34 @@ export function startPlaceCards({ spots, origin, templateId, start, atHere, advi
   });
   const first: StartPlaceCard = { key: 'origin', name: origin.label, origin: true, ...(origin.home ? { home: true } : {}), ...(origin.locate ? { locate: true } : {}), chosen: atOrigin, advised: advised === 'origin' && atOrigin, point: { lat: origin.lat, lon: origin.lon } };
   return [first, ...homeCard, ...ownCards, ...cards];
+}
+
+// A real hill, and no more climbs than this to get what the training asks: else it is the same little hill again and
+// again.
+export const CLIMB_PLACE_MIN_M = 30;
+export const CLIMB_PLACE_TIMES = 10;
+export const CLIMB_PLACES_MAX = 2;
+
+/**
+ * Places where the climb the loop near you cannot give is there: real hills (no stairs) within your drive limit, the
+ * nearest first. `driveLimitMin` 0 means you do not drive, so only walking distance; undefined is no limit. The one the
+ * route starts at is no offer. It chooses nothing and changes no training.
+ */
+export function placesWithClimb(i: { spots: readonly TrainingSpot[]; origin: Origin | undefined; start: RoutePoint | undefined; askedM: number; driveLimitMin: number | undefined }): StartPlaceCard[] {
+  const { origin, start, askedM, driveLimitMin } = i;
+  if (!origin) return [];
+  const found = i.spots
+    .filter((s) => !s.stairs && (s.climbM ?? 0) >= CLIMB_PLACE_MIN_M && (s.climbM ?? 0) * CLIMB_PLACE_TIMES >= askedM && !near(origin, s) && !(start && near(start, s)))
+    .map((spot) => ({ spot, travel: startTravel(origin, spot) }))
+    .filter(({ travel }) => travel.mode === 'walk' || driveLimitMin === undefined || (driveLimitMin > 0 && travel.minutes <= driveLimitMin))
+    .sort((a, b) => a.travel.roadKm - b.travel.roadKm || (b.spot.climbM ?? 0) - (a.spot.climbM ?? 0) || a.spot.id.localeCompare(b.spot.id));
+  const picked: typeof found = [];
+  for (const next of found) {
+    if (picked.length >= CLIMB_PLACES_MAX) break;
+    // Two climbs of one hill are one place to go to.
+    if (!picked.some((p) => p.spot.name === next.spot.name || near(p.spot, next.spot))) picked.push(next);
+  }
+  return picked.map(({ spot, travel }) => ({ key: spot.id, name: spot.name, origin: false, chosen: false, advised: false, point: { lat: spot.lat, lon: spot.lon }, travel, climbM: spot.climbM ?? 0, ...(spot.kind ? { kind: spot.kind } : {}) }));
 }
 
 /**
