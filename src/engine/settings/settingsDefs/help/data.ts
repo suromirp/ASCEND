@@ -111,7 +111,7 @@ export const DATA_HELP: Record<string, SettingsHelp> = {
     points: [
       { head: 'Wat er naar buiten gaat', text: 'niets van jou. Alleen een klein versiebestand en de nieuwe versie komen van de site van ASCEND.' },
       { head: 'Gaat het mis', text: 'start een nieuwe versie niet goed, dan valt de app terug op de versie die je installeerde. Vraagt een versie een nieuwe toestemming, dan zegt de app dat er een nieuwe klaarstaat om te installeren.' },
-      { head: 'Uit', text: 'de app blijft zoals hij is tot je zelf een nieuwe installeert.' },
+      { head: 'Uit', text: 'de app blijft zoals hij is tot je bij Versie zelf naar een update zoekt.' },
     ],
   },
   'voorstellen-opruimen': {

@@ -10,8 +10,8 @@ import type { PlanChangeItem } from '../../models/planChange';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import { racePrepText } from '../../text/racePrep';
 import { inDutch } from '../../text/language';
-import { daysBetween, formatWeekdayDayMonthNL } from '../../utils/dates';
-import { effectivePriority, goalTaperDays } from '../goals/goalLabels';
+import { addDays, daysBetween, formatWeekdayDayMonthNL } from '../../utils/dates';
+import { effectivePriority, eventDays, goalTaperDays } from '../goals/goalLabels';
 import { isLegHeavyTemplate, respectsHeavySpacing } from '../planning/scheduler';
 import { hasRole } from '../planning/templateRoles';
 import { dayRules } from '../week/dayRules';
@@ -35,16 +35,17 @@ const counts = (g: TrainingGoal) => (g.status === 'active' || g.status === 'comp
 /** Whether this day belongs to the days before or after the day of this goal. */
 function near(date: string, goal: TrainingGoal): boolean {
   if (!goal.targetDate) return false;
-  const after = daysBetween(goal.targetDate, date);
-  return after <= LADDER_EASY_DAYS.value && after >= -Math.max(LADDER_TAPER_DAYS.value, goalTaperDays(goal, effectivePriority(goal, undefined)));
+  const after = daysBetween(addDays(goal.targetDate, eventDays(goal) - 1), date);
+  return after <= LADDER_EASY_DAYS.value && daysBetween(goal.targetDate, date) >= -Math.max(LADDER_TAPER_DAYS.value, goalTaperDays(goal, effectivePriority(goal, undefined)));
 }
 
 // Only what a race that moved or went had made lighter. A race that is still there, one you ran and a preparation you
 // accepted for another race keep their days as they are.
-function causeGone(date: string, { goalsBefore, goalsAfter, logs, settings }: EaseBackFacts): boolean {
+function causeGone({ scheduledDate: date, movedFromDate }: PlannedSession, { goalsBefore, goalsAfter, logs, settings }: EaseBackFacts): boolean {
   const still = goalsAfter.filter(counts);
   const gone = goalsBefore.filter((g) => counts(g) && !still.some((a) => a.targetDate === g.targetDate));
-  if (!gone.some((g) => near(date, g)) || still.some((g) => near(date, g))) return false;
+  // You can have moved it well away from that race yourself.
+  if (!gone.some((g) => near(date, g) || (!!movedFromDate && near(movedFromDate, g))) || still.some((g) => near(date, g))) return false;
   if (logs.some((l) => l.templateId === RACE_TEMPLATE_ID && daysBetween(l.completedDate, date) >= 0 && daysBetween(l.completedDate, date) <= LADDER_EASY_DAYS.value)) return false;
   const lead = parseRaceLeadIn(settings.raceLeadIn);
   return !(lead && still.some((g) => g.id === lead.goalId && g.targetDate === lead.raceDate) && date >= lead.from && date <= lead.raceDate);
@@ -63,7 +64,7 @@ function easeBack(facts: EaseBackFacts): { items: PlanChangeItem[]; notes: strin
   let rows = facts.sessions.filter((s) => s.status !== 'skipped');
   for (const s of [...rows].sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate))) {
     // With "Andere soort" you chose what it is.
-    if (!s.raceEase || !s.lock || s.kindFrom || s.scheduledDate < today || logged.has(s.id) || !causeGone(s.scheduledDate, facts)) continue;
+    if (!s.raceEase || !s.lock || s.kindFrom || s.scheduledDate < today || logged.has(s.id) || !causeGone(s, facts)) continue;
     const back = beforeEase(s, known);
     const was = byId.get(back.templateId);
     // A length alone that is fixed by a proposal can be one you agreed to later.

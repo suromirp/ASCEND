@@ -54,6 +54,17 @@ export const nl = {
     week: (name: string) => `De week waarin je herstelt van ${name} blijft tot en met zondag rustig.`,
     strength: 'Korte krachttraining rond een wedstrijd telt niet meer mee voor hoelang je krachttraining duurt.',
   },
+  // The calm days around a race or trek (engine/running/calmGoalDays.ts), for a plan from before them.
+  goalDays: {
+    offer: {
+      title: 'Rustige dagen rond je doel',
+      brief: 'Vlak voor of na je wedstrijd of tocht is je plan nog te zwaar.',
+      effect: 'Met Liever niet blijft je plan zoals het is en krijg je er geen vraag meer over.',
+      why: 'Zo begin je uitgerust en krijgen je benen erna de tijd om te herstellen. Er verandert pas iets na jouw Akkoord.',
+    },
+    days: 'In de week voor je wedstrijd of tocht train je korter en lichter. De dag ervoor en de twee dagen erna duurt je training hooguit een half uur.',
+    longest: (minutes: number) => `Je lange loop duurt hooguit ${minutes} minuten, want meer heb je voor een wedstrijd tot 10 km niet nodig.`,
+  },
   setting: {
     title: 'Voorbereiding op een wedstrijd',
     line: 'Een voorstel voor je loopjes voor, in en na de wedstrijdweek.',

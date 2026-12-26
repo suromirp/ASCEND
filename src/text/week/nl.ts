@@ -35,6 +35,7 @@ export const nl = {
     comes: 'komt erbij',
     length: (minutes: number) => `wordt ${minutes} minuten`,
     usualLength: 'krijgt de gewone lengte',
+    wasLength: (minutes: number) => `${minutes} min, wordt `,
     fromTo: (from: string, to: string) => `${from} naar ${to}`,
     span: (count: number, first: string, last: string) => `${count} keer, van ${first} tot en met ${last}`,
     moved: (count: number) => (count === 1 ? '1 training krijgt een andere dag.' : `${count} trainingen krijgen een andere dag.`),

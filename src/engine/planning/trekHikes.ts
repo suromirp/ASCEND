@@ -29,7 +29,9 @@ const NOTE = inDutch(() => ({ ...ladderText.hikeNotes }));
 
 const round5 = (minutes: number) => Math.round(minutes / 5) * 5;
 const floorMetres = (metres: number) => Math.max(METRES_STEP, Math.floor(metres / METRES_STEP + 1e-9) * METRES_STEP);
-const metresFor = (minutes: number) => floorMetres(minutes * HIKE_METRES_PER_MINUTE.value);
+/** The most a hike of this length climbs. */
+export const metresFor = (minutes: number) => floorMetres(minutes * HIKE_METRES_PER_MINUTE.value);
+
 
 /** Undefined for anything a back-up damaged. */
 export function readTrekDay(program: Pick<Program, 'trekDay'> | null | undefined): TrekDay | undefined {

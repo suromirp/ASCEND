@@ -14,15 +14,16 @@ export const fixedLengthOf = (s: PlannedSession): number | undefined => {
 };
 
 /** The session in its short version because of what stands on the day `cause`, with what it was. */
-export function makeShort(s: PlannedSession, minutes: number, cause: string): PlannedSession {
+export function makeShort(s: PlannedSession, minutes: number, cause: string, fresh = false): PlannedSession {
   const was = fixedLengthOf(s);
-  return { ...s, plannedMinutes: minutes, madeShort: { minutes, for: cause, ...(was !== undefined ? { was } : {}) } };
+  return { ...s, plannedMinutes: minutes, madeShort: { minutes, for: cause, ...(was !== undefined ? { was } : {}), ...(fresh ? { fresh: true as const } : {}) } };
 }
 
-/** The session at its own length. A length that something else gave it since stays, and so does what you fixed. */
-export function ownLength(s: PlannedSession, today: string): PlannedSession {
+/** The session at its own length. A length that something else gave it since stays, and so does what you fixed. `stands`:
+ * whether a test or race is still on that day. */
+export function ownLength(s: PlannedSession, today: string, stands: (date: string) => boolean = () => false): PlannedSession {
   if (!s.madeShort || s.status !== 'planned' || s.lock || s.leave?.shortened || s.raceBlock?.short) return s;
-  if (stillShort(s) && s.madeShort.for < today) return s;
+  if (stillShort(s) && (s.madeShort.for < today || (s.madeShort.fresh && s.scheduledDate < s.madeShort.for && stands(s.madeShort.for)))) return s;
   const was = fixedLengthOf(s);
   const { madeShort: _mark, plannedMinutes: _minutes, ...rest } = s;
   void _mark; void _minutes;

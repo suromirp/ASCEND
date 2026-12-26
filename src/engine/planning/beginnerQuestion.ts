@@ -141,7 +141,7 @@ function planOnceStored({ settings, goals, today, milestones, program, route }: 
   const { trekDay } = routeOfPlan(goals, milestones, agreed);
   return {
     ...program, trekDay, phases: layoutPhases(program.startDate, layout?.day, day, settings.programPhaseOverrides, { runsOn: layout?.runsOn }),
-    runBuild: programRunBuild([...goals], undefined, today, settings.longRunGrowth, true),
+    runBuild: programRunBuild([...goals], undefined, today, settings.longRunGrowth, true, true),
   };
 }
 
