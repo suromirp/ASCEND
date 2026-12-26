@@ -21,7 +21,7 @@ const card = (more: Partial<Advice> = {}): Advice => ({ id: 'opbouw:ten:2027-03-
 
 const show = (app: Record<string, unknown>, propose: unknown) => { seen.app = app; seen.propose = propose; };
 
-function useAnswer(advice: Advice, answer: 'accepted' | 'declined') {
+function useAnswer(advice: Advice, answer: 'accepted' | 'declined', settings: Record<string, unknown> = {}) {
   const box: { change: RecentPlanChange | null } = { change: { trigger: 'availability_changed' } as RecentPlanChange };
   const { respondToAdvice } = usePlanChangeActions({
     setGoalEngineConfig: () => undefined, setSettings: () => undefined, recentChange: null, setAdviceResponses: () => undefined, refresh: async () => undefined,
@@ -29,7 +29,7 @@ function useAnswer(advice: Advice, answer: 'accepted' | 'declined') {
   });
   const asked: { input?: HorizonChangeInput; options?: HorizonProposeOptions } = {};
   const answers: Promise<unknown>[] = [];
-  show({ settings: {}, trainingGoals: [], goalMilestones: [], plannedSessions: [], templates: [], sessionLogs: [], answeredAdviceIds: new Set(),
+  show({ settings, trainingGoals: [], goalMilestones: [], plannedSessions: [], templates: [], sessionLogs: [], answeredAdviceIds: new Set(),
     respondToAdvice: (...a: Parameters<typeof respondToAdvice>) => { const p = respondToAdvice(...a); answers.push(p); return p; },
     planHorizonChange: async (input: HorizonChangeInput) => { asked.input = input; return null; } }, async (make: () => Promise<unknown>, options: HorizonProposeOptions) => { await make(); asked.options = options; (answer === 'accepted' ? options.onStored : options.onDeclined)?.(); });
   const { accept } = useAdviceAccept(advice);
@@ -44,22 +44,26 @@ function useAnswer(advice: Advice, answer: 'accepted' | 'declined') {
 describe('the shared question about a race', () => {
   beforeEach(async () => { await wipeAllData(); });
 
-  it('asks for both consents, shows the proposal first and undo knows both answers', async () => {
+  it('asks for every consent, shows the proposal first and undo knows both answers', async () => {
     const { input, options, change, stored } = await useAnswer(card({ raceBuildUpToo: true }), 'accepted')();
-    expect(input).toMatchObject({ settings: { raceLeadIn: lead, raceBuildUp: 'agreed' }, leadIn: lead });
+    expect(input).toMatchObject({ settings: { raceLeadIn: lead, raceBuildUp: 'agreed', calmGoalDays: 'agreed' }, leadIn: lead });
     expect(options?.direct).toBe(false);
-    expect(stored).toEqual({ 'opbouw:ten:2027-03-28': 'accepted', 'race-build-up': 'accepted' });
-    expect(change).toMatchObject({ adviceId: 'opbouw:ten:2027-03-28', alsoAnswered: ['race-build-up'] });
+    expect(stored).toEqual({ 'opbouw:ten:2027-03-28': 'accepted', 'race-build-up': 'accepted', 'goal-days': 'accepted' });
+    expect(change).toMatchObject({ adviceId: 'opbouw:ten:2027-03-28', alsoAnswered: ['race-build-up', 'goal-days'] });
   });
 
-  it('takes Liever niet for both', async () => {
-    expect((await useAnswer(card({ raceBuildUpToo: true }), 'declined')()).stored).toEqual({ 'opbouw:ten:2027-03-28': 'declined', 'race-build-up': 'declined' });
+  it('takes Liever niet for all of them', async () => {
+    expect((await useAnswer(card({ raceBuildUpToo: true }), 'declined')()).stored).toEqual({ 'opbouw:ten:2027-03-28': 'declined', 'race-build-up': 'declined', 'goal-days': 'declined' });
   });
 
-  it('asks and answers only the preparation when that one stands alone', async () => {
-    const { input, options, stored } = await useAnswer(card(), 'accepted')();
-    expect(input?.settings).toEqual({ raceLeadIn: lead });
+  it('shows the proposal of the preparation first while the calm days around your goals come with it', async () => {
+    expect((await useAnswer(card(), 'accepted')()).options?.direct).toBe(false);
+  });
+
+  it('stores the preparation at once when it stands alone', async () => {
+    const { input, options, stored } = await useAnswer(card(), 'accepted', { calmGoalDays: 'agreed' })();
+    expect(input?.settings).toEqual({ raceLeadIn: lead, calmGoalDays: 'agreed' });
     expect(options?.direct).toBe(true);
-    expect(stored).toEqual({ 'opbouw:ten:2027-03-28': 'accepted' });
+    expect(stored).toEqual({ 'opbouw:ten:2027-03-28': 'accepted', 'goal-days': 'accepted' });
   });
 });

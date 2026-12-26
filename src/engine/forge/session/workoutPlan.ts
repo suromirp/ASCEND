@@ -3,6 +3,7 @@
 // in Garmin Connect.
 
 import type { SessionTemplate } from '../../../models/training';
+import { askedClimb } from '../../running/ladderHikes';
 import type { Program } from '../../../models/program';
 import { WORKOUTS, type Intensity, type StepKind, type StepSpec, type StructureSpec, type RepeatSpec } from '../../../data/workoutStructure';
 import { resolveEffectiveFullDuration, walkJogOn } from '../../planning/substitutions';
@@ -162,8 +163,9 @@ export function buildWorkoutPlan(template: SessionTemplate, dateIso: string | un
   }));
 
   const step = target?.step;
+  const climb = askedClimb(template.id, step?.elevationGainM, totalMinutes);
   const targets = [
-    step?.elevationGainM ? `${formatNumberNL(step.elevationGainM, 0)} m omhoog en omlaag` : undefined,
+    climb ? `${formatNumberNL(climb, 0)} m omhoog en omlaag` : undefined,
     step?.backpackKg ? `Rugzak ${kgLabel(step.backpackKg)}` : undefined,
   ].filter((t): t is string => !!t);
 

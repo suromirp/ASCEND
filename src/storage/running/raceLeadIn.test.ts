@@ -13,6 +13,7 @@ import { primePlanningRegisters } from '../../state/planningSync';
 import { addDays, daysBetween, mondayOfWeek } from '../../utils/dates';
 import { plannedMinutesOf } from '../../engine/planning/substitutions';
 import { isLegHeavyTemplate } from '../../engine/planning/scheduler';
+import type { PlannedSession } from '../../models/training';
 import type { TrainingGoal } from '../../models/goals';
 import type { RecentPlanChange } from '../../models/planChange';
 
@@ -65,6 +66,9 @@ const race = (over: Partial<StartAnswers> = {}): StartAnswers => ({ ...defaultAn
 const HARD = ['tpl_tempo_run', 'tpl_intervals', 'tpl_hill_intervals', 'tpl_hills_descent', 'tpl_test_run'];
 const planned = async () => (await PlannedSessionsRepo.getAll()).filter((s) => s.status !== 'skipped').sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
 const legIds = async () => new Set((await SessionTemplatesRepo.getAll()).filter((t) => t.type === 'strength' && isLegHeavyTemplate(t)).map((t) => t.id));
+
+// What the lapsed preparation left. The days close to the race are calm by a rule of their own (easeGoalDays.ts).
+const easedFarFrom = (rows: PlannedSession[], raceDate: string) => rows.filter((s) => s.raceEase && (s.scheduledDate < addDays(raceDate, -7) || s.scheduledDate > addDays(raceDate, 7)));
 
 describe('the preparation of a race, with Akkoord', () => {
   beforeEach(async () => {
@@ -183,7 +187,7 @@ describe('the preparation of a race, with Akkoord', () => {
       if (result.status !== 'applied') throw new Error(result.status);
       await sync();
       const after = await PlannedSessionsRepo.getAll();
-      expect(after.filter((s) => s.raceEase)).toEqual([]);
+      expect(easedFarFrom(after, next.targetDate!)).toEqual([]);
       expect(after.filter((s) => { const b = before.get(s.id); return b && (b.templateId !== s.templateId || b.scheduledDate !== s.scheduledDate) && !named.has(s.id); }).map((s) => `${s.scheduledDate} ${s.templateId}`)).toEqual([]);
       // Back to the accepted plan for the next change.
       await TrainingGoalsRepo.put(goal);
@@ -244,7 +248,7 @@ describe('the preparation of a race, with Akkoord', () => {
     const [goal] = await TrainingGoalsRepo.getAll();
     await TrainingGoalsRepo.put({ ...goal, targetDate: '2027-03-27' } as TrainingGoal);
     await sync(3);
-    expect((await planned()).filter((s) => s.raceEase)).toEqual([]);
+    expect(easedFarFrom(await planned(), '2027-03-27')).toEqual([]);
     expect((await offerNow())[0]?.raceLeadIn?.raceDate).toBe('2027-03-27');
   });
 

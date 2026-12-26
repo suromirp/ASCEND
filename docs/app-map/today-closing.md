@@ -37,7 +37,7 @@ Je dag
 
 --- card 5 ---
 Advies, gemist
-[button: nog 1]
+[button: nog 2]
 Testloop van do 29 oktober gemist
 Binnen 9 dagen is er geen dag met 72 uur rust na een zware dag.
 [button: Bekijk voorstel]

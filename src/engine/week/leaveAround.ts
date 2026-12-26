@@ -34,6 +34,8 @@ export interface LeaveAroundResult {
 // weigh most.
 const W_FINDING = 1000;
 const W_HEAVY_NEXT = 1000;
+// Two hard runs on one day or on two days in a row, also when one of them is hills.
+const W_HARD_NEXT = 1000;
 const W_DROP = 100;
 // The training that shapes the week (the long run, hills, a hard run, blocks) is let go last.
 const W_DROP_KEY = 130;
@@ -200,6 +202,12 @@ export function planAroundLeave(all: PlannedSession[], input: LeaveAroundInput):
       const taxing = live.filter((s) => { const t = byId.get(s.templateId); return partIds.has(s.id) && !!t && (isHeavyBeforeTest(t) || isHardRun(t)); });
       for (const test of live.filter((s) => idIsTestOrRace(s.templateId, byId))) {
         total += taxing.filter((s) => tooCloseBeforeTest(s.scheduledDate, test.scheduledDate) || s.scheduledDate === addDays(test.scheduledDate, 1)).length * W_HEAVY_NEXT;
+      }
+      const hard = live.filter((s) => { const t = byId.get(s.templateId); return !!t && isHardRun(t); });
+      for (let i = 0; i < hard.length; i++) {
+        for (let j = i + 1; j < hard.length; j++) {
+          if ((partIds.has(hard[i].id) || partIds.has(hard[j].id)) && Math.abs(daysBetween(hard[i].scheduledDate, hard[j].scheduledDate)) < 2) total += W_HARD_NEXT;
+        }
       }
       // Only the long run itself counts here: not a mountain hike, which has the same role, not a short version and not
       // a day in a trek. This matches ONE-LONG.

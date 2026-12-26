@@ -11,6 +11,7 @@ import { fixedLengthOf } from '../week/madeShort';
 import { isSteadyKind } from '../week/kindChoice';
 import { idHasRole } from '../planning/templateRoles';
 import { calmWeekOf, currentCalmStart, currentRaceLadder, LADDER_SATURDAY } from '../today/calmStart';
+import { LONG_CAP_SHORT_RACE, SHORT_RACE_KM } from './calmGoalDays';
 import { free, RACE_TEMPLATE_ID } from './ladderRaceDays';
 import { currentRaceLeadIn, isRunTemplate, leadInWaveOn, RACE_LEAD_IN_MIN_RUNS, type RaceLeadIn } from './raceLeadIn';
 
@@ -42,10 +43,7 @@ export const PREP_DAYS_BEFORE = 7;
 const AFTER = { noRun: 2, noLegs: 6 };
 export const PREP_DAYS_AFTER = 8;
 const WALK_MINUTES = 30;
-// The long run up to a 10 km serves the easy base and not the distance, and in the week before the race it goes down
-// for every distance. The numbers are coaching judgement, not measured.
-const SHORT_RACE_KM = 10;
-const LONG_CAP_SHORT_RACE = 90;
+// In the week before the race the long run goes down for every distance. The number is coaching judgement, not measured.
 const LONG_CAP_LAST_WEEK = 60;
 
 /** The accepted preparation, unless a beginner's ladder runs the plan. */

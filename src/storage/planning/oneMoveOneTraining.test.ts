@@ -194,10 +194,12 @@ describe('several in a row, over days', () => {
 describe('taking back what the week check did', () => {
   it.each(['race', 'trek'] as const)('%s: every row is as it was, also after the next openings, and no row counts as your choice', async (kind) => {
     await start(kind, { race: '10k', goalDate: '2027-05-01' });
-    // Twelve weeks with a leg day that stands too close to the long training.
+    // Weeks with a leg day that stands too close to the long training. Not in the week before the goal: there a leg day
+    // gets its short version from the goal and not from the week check.
+    const calm = addDays('2027-05-01', -7);
     const days = new Map((await PlannedSessionsRepo.getAll()).filter((s) => /long_run|hike|trek/.test(s.templateId)).map((s) => [mondayOfWeek(s.scheduledDate), s.scheduledDate]));
     const close = (await PlannedSessionsRepo.getAll()).filter((s) => s.templateId.startsWith('tpl_lower') && s.scheduledDate > addDays(TODAY, 7))
-      .flatMap((s) => { const long = days.get(mondayOfWeek(s.scheduledDate)); return long ? [{ ...s, scheduledDate: addDays(long, -1) }] : []; });
+      .flatMap((s) => { const long = days.get(mondayOfWeek(s.scheduledDate)); return long && long <= calm ? [{ ...s, scheduledDate: addDays(long, -1) }] : []; });
     await writeRows(close);
     const before = await all();
     const { repairs } = await open();

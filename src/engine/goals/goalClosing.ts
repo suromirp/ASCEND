@@ -8,9 +8,9 @@ import type { GoalClosing, GoalClosingNext, GoalClosingOutcome, GoalDetails, Tra
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import { GOAL_KINDS, recoveryDaysFor } from '../../data/goalKinds';
 import { addDays, daysBetween, formatDateNL, mondayOfWeek, weekdayLongNL } from '../../utils/dates';
-import { goalDetailsOf, goalKindOf } from './goalLabels';
+import { eventDays, goalDetailsOf, goalKindOf } from './goalLabels';
 import { goalTiming, weeksUntil } from './goalRoute';
-import { OUTCOMES, awaitsClosing, eventDays, goalEndDay, isTrekClosing, readGoalClosing } from './goalClosingState';
+import { OUTCOMES, awaitsClosing, goalEndDay, isTrekClosing, readGoalClosing } from './goalClosingState';
 import { raceLogFor, raceTimeOf, type RaceTime } from './raceDay';
 import { recoveryRestAllows } from '../week/dayRules';
 import { isLegHeavyTemplate } from '../planning/scheduler';

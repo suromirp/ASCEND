@@ -8,7 +8,6 @@ import { addDays, daysBetween, formatDateNL, isoWeekday, mondayOfWeek, resolvePr
 import { activeSwaps, directionSwaps, layoutPhases, patternForWeek, patternSlotOf, PHASE_WAVE, planEndDay, programEndDate, templateForPhase, type PatternSwap, type PhaseLengthOverrides } from '../../engine/planning/programLayout';
 import { phaseDay, phaseTrek, phaseTrekPack } from '../../engine/planning/trekPhases';
 import { routeOfPlan } from '../../engine/planning/trekRoute';
-import { withWalkBefore } from '../../engine/planning/walkBeforeMain';
 import { planDirection } from '../../engine/goals/direction';
 import { wavesConsentSpent } from '../../engine/goals/noGoalWaves';
 import { withCountingSports } from '../../engine/history/sportTemplate';
@@ -41,8 +40,8 @@ import { makeId } from '../../utils/id';
 import { goalsAsStored } from '../../engine/goals/goalsAfter';
 import { mainGoal } from '../../engine/goals/mainGoal';
 import { idHasRole, isGymStrengthTemplate } from '../../engine/planning/templateRoles';
-import { raceBuildUpOn } from '../../engine/running/raceBuildUp';
-import { programRunBuild } from '../../engine/running/runGrowth';
+import { withQuietDays } from '../../engine/running/calmBeforeMain';
+import { agreedRunBuild } from '../../engine/running/runGrowth';
 import { plansHikes } from '../../engine/forge/muscles/mountainMuscles';
 import { pinGoalWithoutDate } from '../../engine/goals/wishGoal';
 import { SettingsRepo, type AppSettings } from '../settings/databaseSettings';
@@ -145,7 +144,7 @@ export async function patternContext(
     overrides: settings.programPhaseOverrides,
     trekDay: route.trekDay,
     packTarget: route.packKg ?? programPackTarget(goals, milestones) ?? phaseTrekPack(phaseTrek(goals, milestones, settings)),
-    runBuild: programRunBuild(goals, mainGoal(goals, new Set(milestones.map((m) => m.goalId)))?.id, todayISO(), settings.longRunGrowth, raceBuildUpOn(settings)),
+    runBuild: agreedRunBuild(goals, mainGoal(goals, new Set(milestones.map((m) => m.goalId)))?.id, todayISO(), settings),
   };
 }
 
@@ -322,10 +321,10 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
   const movedEnd = oldEnd && !Number.isNaN(Date.parse(oldEnd)) && oldEnd > today && (!ctx.anchor || ctx.anchor > oldEnd) ? oldEnd : undefined;
   const releases = !!overrides.releaseAnchors;
   const phasesOn = (day: string) => layoutPhases(program.startDate, ctx.layoutAnchor, day, ctx.overrides, { free: ctx.free, waveStart: ctx.waveStart, beginnerWeeks: ctx.beginnerWeeks, wave: ctx.wave, runsOn: ctx.runsOn });
-  const next: Program = withPackTarget({ ...withWalkBefore(program, goals, milestones, settings, today), phases: phasesOn(dryRun && overrides.through && overrides.through > today ? overrides.through : today) }, ctx.packTarget, ctx.runBuild, ctx.direction, trekDays, movedEnd && !releases ? movedEnd : ctx.anchor, ctx.trekDay);
+  const next: Program = withPackTarget({ ...withQuietDays(program, goals, milestones, mainGoalId, settings, today), phases: phasesOn(dryRun && overrides.through && overrides.through > today ? overrides.through : today) }, ctx.packTarget, ctx.runBuild, ctx.direction, trekDays, movedEnd && !releases ? movedEnd : ctx.anchor, ctx.trekDay);
   const phasesChanged = JSON.stringify(program.phases) !== JSON.stringify(next.phases);
   // The hikes read the pack target from the program, so it is stored along with the phases.
-  if (!dryRun && (phasesChanged || program.packTargetKg !== next.packTargetKg || JSON.stringify(program.runBuild) !== JSON.stringify(next.runBuild) || JSON.stringify(program.direction) !== JSON.stringify(next.direction) || JSON.stringify(program.trekDays) !== JSON.stringify(next.trekDays) || JSON.stringify(program.trekDay) !== JSON.stringify(next.trekDay) || program.planEnd !== next.planEnd || program.walkBefore !== next.walkBefore)) await ProgramsRepo.put(next);
+  if (!dryRun && (phasesChanged || program.packTargetKg !== next.packTargetKg || JSON.stringify(program.runBuild) !== JSON.stringify(next.runBuild) || JSON.stringify(program.direction) !== JSON.stringify(next.direction) || JSON.stringify(program.trekDays) !== JSON.stringify(next.trekDays) || JSON.stringify(program.trekDay) !== JSON.stringify(next.trekDay) || program.planEnd !== next.planEnd || program.walkBefore !== next.walkBefore || program.calmBefore !== next.calmBefore)) await ProgramsRepo.put(next);
 
   const logged = new Set(logs.map((l) => l.plannedSessionId).filter(Boolean));
   // A fixed race day stays when its goal goes, except when you said that it may go, or when its day became the day of

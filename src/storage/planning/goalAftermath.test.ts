@@ -68,6 +68,16 @@ async function change(goals: TrainingGoal[]) {
   return plan;
 }
 
+// A plan from before the calm days around a goal (calmGoalDays.ts): the goals stand in it without that Akkoord. With it
+// the same trainings are lighter still.
+const WITH_AND_WITHOUT = [['a plan from before the calm days', false], ['the calm days', true]] as const;
+async function goalsIn(goals: TrainingGoal[], calm: boolean): Promise<void> {
+  await change(goals);
+  if (calm) return;
+  await SettingsRepo.set({ calmGoalDays: undefined });
+  await open(3);
+}
+
 async function rows(from: string, until: string) {
   const byId = new Map((await SessionTemplatesRepo.getAll()).map((t) => [t.id, t]));
   const program = (await ProgramsRepo.getAll())[0];
@@ -231,18 +241,24 @@ describe('what a goal leaves in the plan', () => {
     await expectStill();
   }, 30000);
 
-  it('the short trainings after a trek get their own length back when it goes', async () => {
+  it.each(WITH_AND_WITHOUT)('the short trainings after a trek get their own length back when it goes: %s', async (_name, calm) => {
     const day = dayOf(8, 2);
     await start('race', { race: '10k', goalDate: dayOf(30, 6) });
     const without = await rows(day, addDays(day, 40));
-    await change([trekOn(day, 10)]);
-    const cut = (await rows(addDays(day, 10), addDays(day, 40))).filter((r) => r.row.madeShort);
+    await goalsIn([trekOn(day, 10)], calm);
+    const cut = (await rows(addDays(day, 10), addDays(day, 40))).filter((r) => (calm ? r.row.raceEase : r.row.madeShort))
+      .map((r) => ({ ...r, tpl: r.row.raceEase?.templateId ?? r.tpl }));
     expect(cut.map((r) => r.tpl)).toContain('tpl_long_run');
     await expectStill();
-    await change([{ ...(await goalNow('trek')), status: 'archived' }]);
+    await goalsIn([{ ...(await goalNow('trek')), status: 'archived' }], calm);
     const after = await rows(day, addDays(day, 40));
     expect(after.filter((r) => r.row.plannedMinutes !== undefined)).toEqual([]);
-    for (const r of cut) expect(after.find((a) => a.date === r.date && a.tpl === r.tpl)?.minutes).toBe(without.find((w) => w.date === r.date && w.tpl === r.tpl)?.minutes);
+    expect(cut.some((r) => r.tpl === 'tpl_long_run' && without.some((w) => w.date === r.date && w.tpl === r.tpl))).toBe(true);
+    for (const r of cut) {
+      const was = without.find((w) => w.date === r.date && w.tpl === r.tpl)?.minutes;
+      if (was !== undefined) expect(after.find((a) => a.date === r.date && a.tpl === r.tpl)?.minutes, `${r.date} ${r.tpl}`).toBe(was);
+    }
+    expect(after.filter((r) => r.row.raceEase || r.row.madeShort)).toEqual([]);
     await expectStill();
   }, 60000);
 
@@ -257,14 +273,14 @@ describe('what a goal leaves in the plan', () => {
     await expectStill();
   }, 30000);
 
-  it('the long training after a race stays short on race day and the day after', async () => {
+  it.each(WITH_AND_WITHOUT)('the long training after a race stays light on race day and the day after: %s', async (_name, calm) => {
     const race = dayOf(12, 5);
     const sunday = addDays(race, 1);
     await start('race', { race: '10k', goalDate: dayOf(30, 6) });
-    await change([raceOn(race)]);
-    const long = async () => (await rows(sunday, sunday)).filter((r) => r.row.madeShort).map((r) => `${r.tpl} ${r.minutes}`);
+    await goalsIn([raceOn(race)], calm);
+    const long = async () => (await rows(sunday, sunday)).filter((r) => r.row.madeShort || r.row.raceEase).map((r) => `${r.tpl} ${r.minutes}`);
     const cut = await long();
-    expect(cut.length).toBe(1);
+    expect(cut).toEqual([calm ? 'tpl_walk 30' : expect.stringContaining('tpl_long_run')]);
     for (const today of [race, sunday]) {
       at(today);
       expect((await open(1))?.repairs?.lines ?? []).toEqual([]);
@@ -361,25 +377,25 @@ describe('what a goal leaves in the plan', () => {
     await expectStill();
   }, 60000);
 
-  it('between two races a training is short for the first, also when the second goes', async () => {
+  it.each(WITH_AND_WITHOUT)('between two races a training is light for the first, also when the second goes: %s', async (_name, calm) => {
     const first = dayOf(12, 5);
     const sunday = addDays(first, 1);
     await start('race', { race: '10k', goalDate: dayOf(30, 6) });
-    await change([raceOn(first, 10, 'b'), { ...raceOn(addDays(first, 3), 21.1, 'a'), priority: 'top' }]);
+    await goalsIn([raceOn(first, 10, 'b'), { ...raceOn(addDays(first, 3), 21.1, 'a'), priority: 'top' }], calm);
     const long = async () => (await rows(sunday, sunday)).map((r) => `${r.tpl} ${r.minutes} ${r.row.madeShort?.for}`);
     const was = await long();
-    expect(was).toEqual([expect.stringContaining(` ${first}`)]);
+    expect(was).toEqual([calm ? 'tpl_walk 30 undefined' : expect.stringContaining(` ${first}`)]);
     at(sunday);
     await open();
-    await change([{ ...(await goalNow('a')), status: 'archived' }]);
+    await goalsIn([{ ...(await goalNow('a')), status: 'archived' }], calm);
     expect(await long()).toEqual(was);
   }, 60000);
 
-  it('a leg day between two races close together keeps one length over the openings', async () => {
+  it.each(WITH_AND_WITHOUT)('a leg day between two races close together keeps one length over the openings: %s', async (_name, calm) => {
     await start('race', { race: '10k', goalDate: dayOf(30, 6) });
     const monday = dayOf(7, 0);
-    await change([raceOn(monday, 10, 'a'), raceOn(addDays(monday, 5), 10, 'b')].map((g) => ({ ...g, priority: 'verkenning' as const, priorityChosen: true })));
-    expect((await rows(addDays(monday, 1), addDays(monday, 4))).some((r) => r.row.madeShort)).toBe(true);
+    await goalsIn([raceOn(monday, 10, 'a'), raceOn(addDays(monday, 5), 10, 'b')].map((g) => ({ ...g, priority: 'verkenning' as const, priorityChosen: true })), calm);
+    expect((await rows(addDays(monday, 1), addDays(monday, 4))).some((r) => (calm ? r.row.raceEase : r.row.madeShort))).toBe(true);
     await expectStill();
   }, 60000);
 });

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TrainingGoal } from '../../models/goals';
-import type { PlannedSession } from '../../models/training';
+import { isPlainWalk } from '../../engine/history/sports';
+import type { PlannedSession, SessionTemplate } from '../../models/training';
 import { buildFirstPlan, defaultAnswers } from '../../engine/planning/firstPlan';
 import { listedUntil } from '../../engine/planning/changeImpact';
 import { laterChanges } from '../../engine/planning/laterChanges';
@@ -26,10 +27,13 @@ const trek = (id: string, targetDate: string): TrainingGoal => ({
   id, name: `Tocht ${id}`, kind: 'trek_hut', status: 'active', targetDate, createdAt: TODAY, updatedAt: TODAY, details: { days: 4 }, requirements: [],
 }) as unknown as TrainingGoal;
 
+// A walk counts too, because a training close to a race can become one.
+const isTraining = (t: SessionTemplate | undefined) => !!t && (t.type !== 'recovery' || isPlainWalk(t));
+
 async function minutesNow(): Promise<Map<string, { row: PlannedSession; minutes: number }>> {
   const byId = new Map((await SessionTemplatesRepo.getAll()).map((t) => [t.id, t]));
   const program = (await ProgramsRepo.getAll())[0];
-  return new Map((await PlannedSessionsRepo.getAll()).filter((s) => s.status !== 'skipped' && byId.get(s.templateId)?.type !== 'recovery' && s.scheduledDate >= TODAY)
+  return new Map((await PlannedSessionsRepo.getAll()).filter((s) => s.status !== 'skipped' && isTraining(byId.get(s.templateId)) && s.scheduledDate >= TODAY)
     .map((row) => [row.id, { row, minutes: plannedMinutesOf(row, byId.get(row.templateId)!, program) }]));
 }
 async function apply(input: Partial<HorizonChangeInput>): Promise<HorizonPlan> {

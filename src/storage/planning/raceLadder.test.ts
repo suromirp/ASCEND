@@ -334,7 +334,9 @@ describe('a race for somebody who starts from nothing', () => {
     await SettingsRepo.set({ calmStart: undefined, calmLadder: undefined });
     await open(2);
     const all = await rows();
-    expect(all.some((r) => /walk_jog|tpl_walk$/.test(r.tpl))).toBe(false);
+    // A walk only stands right around the race.
+    expect(all.filter((r) => /walk_jog|tpl_walk$/.test(r.tpl) && Math.abs(daysBetween(r.date, RACE)) > 7)).toEqual([]);
+    expect(all.some((r) => /walk_jog/.test(r.tpl))).toBe(false);
     expect(all.some((r) => r.tpl === 'tpl_tempo_run')).toBe(true);
   });
 });

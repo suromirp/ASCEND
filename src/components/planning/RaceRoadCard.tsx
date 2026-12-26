@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import type { Advice } from '../../engine/today/adviceShared';
 import { planEndDay } from '../../engine/planning/programLayout';
+import { afterGoalWindows } from '../../engine/running/afterGoalWindows';
 import { raceBlocks } from '../../engine/running/raceBlock';
 import { acceptedLeadIn, resolveRaceLeadInMode } from '../../engine/running/raceLeadIn';
 import { raceCard } from '../../engine/planning/planUpdateOffer';
@@ -54,8 +55,9 @@ function useLeadInOffer(road: RaceRoad): Advice | null {
     if (!mayPropose(today, settings.illnessEpisodes) || advice.some((a) => a.planUpdate === 'run')) return null;
     const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal, settings);
     const [offer] = raceLeadInAdvice({
-      blocks: raceBlocks(trainingGoals, undefined, anchor, today, { raceBuildUp: settings.raceBuildUp }), anchor, today,
+      blocks: raceBlocks(trainingGoals, undefined, anchor, today, { raceBuildUp: settings.raceBuildUp, calmGoalDays: settings.calmGoalDays }), anchor, today,
       mode: resolveRaceLeadInMode(settings.raceLeadInMode), register: acceptedLeadIn(settings.raceLeadIn, trainingGoals, today), planned: plannedSessions, templates,
+      after: afterGoalWindows(trainingGoals, undefined, anchor, today, settings),
     });
     if (!offer || offer.raceLeadIn?.goalId !== road.block.goalId || advice.some((a) => a.id === offer.id)) return null;
     // The build-up rides along again, unless you answered that one by itself.

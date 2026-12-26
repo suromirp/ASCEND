@@ -4,6 +4,7 @@
 // every 24 hours, muscle damage stays the first day and then halves every 36 hours.
 
 import { flatChoice, isFlatWay } from '../../data/modalities';
+import { askedClimb } from '../running/ladderHikes';
 import { significantPain } from './pain';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import type { Program } from '../../models/program';
@@ -176,14 +177,15 @@ export function fatigueEvents(inputs: Pick<LegFatigueInputs, 'logs' | 'plannedSe
     if (s.status === 'skipped' || loggedIds.has(s.id) || s.scheduledDate < inputs.today) continue;
     const t = byId.get(s.templateId);
     if (!t || t.type === 'recovery') continue;
-    const minutes = s.plannedMinutes ?? inputs.minutesOf?.(s, t) ?? t.durationVariants.full;
+    const known = s.plannedMinutes ?? inputs.minutesOf?.(s, t);
+    const minutes = known ?? t.durationVariants.full;
     // The week target of the phase goes first: a few shorter hikes in the log must not make the heaviest week look
     // light. Otherwise your own recent climbing, because a long run in flat country has far less than its target.
     const step = inputs.program ? progressionTarget(t, inputs.program, s.scheduledDate)?.step : undefined;
     const own = ownElevation.get(t.id);
     // The flat version you chose goes before all of these: it asks no climb, so there is nothing to descend.
     const flat = !!flatChoice(t.id, inputs.places?.[s.id]);
-    const target = flat ? 0 : step?.elevationGainM ?? own ?? t.outdoorTarget?.targetElevationM ?? DEFAULT_DESCENT_M[t.id];
+    const target = flat ? 0 : (known === undefined ? step?.elevationGainM : askedClimb(t.id, step?.elevationGainM, known)) ?? own ?? t.outdoorTarget?.targetElevationM ?? DEFAULT_DESCENT_M[t.id];
     const packKg = step?.backpackKg ?? t.outdoorTarget?.backpackWeightKg;
     events.push({ id: s.id, templateId: s.templateId, date: s.scheduledDate, minutes, descentM: target, climbM: target, packKg, poles: s.poles ?? habitPoles.get(t.id), logged: false });
   }

@@ -17,6 +17,8 @@ import { goalTiming } from '../goals/goalRoute';
 import { isPlanned } from '../goals/goalLabels';
 import { mainGoal } from '../goals/mainGoal';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
+import { calmGoalDaysConsent } from '../running/calmGoalDays';
+import { GOAL_DAYS_ID, goalDaysOffer } from '../running/calmGoalDaysOffer';
 import { raceBuildUpConsent } from '../running/raceBuildUp';
 import { RACE_BUILD_UP_ID } from '../running/raceLeadInOffer';
 import { raceBuildUpOffer, racesAhead, type RacePlan } from '../running/raceBuildUpOffer';
@@ -29,10 +31,9 @@ import { parseSessionCap } from './sessionCap';
 import { beginnerStart, isUnderWay, trainsRegularly, weekTrainings, type PlanSettings } from './beginnerQuestion';
 import { weekendOffer, weekendStepLines, withWeekendStep } from './weekendStepOffer';
 import { routeOfferId, routeOfPlan, routeTrek, trekRouteConsent, trekRouteLines, trekRouteOn, withoutFirstDays } from './trekRoute';
-import { walkBeforeMainConsent, walkBeforeMoves, walkBeforeOffer, walkBeforeOfferId } from './walkBeforeMain';
 import { phaseTrek, plannedTreks, trekEnd, trekPhasesAgreed, trekPhasesConsent, trekPhasesOn, type DatedGoal } from './trekPhases';
 
-export type PlanUpdate = 'pastMain' | 'trek' | 'nextTrek' | 'races' | 'ladder' | 'start' | 'route' | 'dayBefore' | 'weekend' | 'run' | 'strength';
+export type PlanUpdate = 'pastMain' | 'trek' | 'nextTrek' | 'races' | 'goalDays' | 'ladder' | 'start' | 'route' | 'weekend' | 'run' | 'strength';
 
 interface Facts {
   settings: PlanSettings & RacePlan['settings'] & ThirdRunFacts['settings'] & { trekRoute?: unknown; walkBeforeMain?: unknown; sessionCap?: unknown };
@@ -52,7 +53,7 @@ interface ProposalFacts extends Facts {
 
 /** The Akkoord, as it goes into the settings. */
 export const planUpdateConsent = (update: Exclude<PlanUpdate, 'weekend' | 'pastMain' | 'run' | 'strength'>, today: string) =>
-  (update === 'races' ? raceBuildUpConsent : update === 'route' ? trekRouteConsent : update === 'dayBefore' ? walkBeforeMainConsent
+  (update === 'races' ? { ...raceBuildUpConsent, ...calmGoalDaysConsent } : update === 'goalDays' ? calmGoalDaysConsent : update === 'route' ? trekRouteConsent
     : update === 'trek' || update === 'nextTrek' ? { ...trekPhasesConsent, trekPhasesFrom: today, ...(update === 'trek' ? trekRouteConsent : {}) }
       : { ...(update === 'start' ? { calmStart: mondayOfWeek(today) } : {}), calmLadder: 'gentle' as const });
 
@@ -151,7 +152,7 @@ const keepsGoing = ({ settings }: Pick<Facts, 'settings'>) => settings.afterMain
 const offerText = (update: Exclude<PlanUpdate, 'races'>, steady: boolean, kept = false) => {
   if (update === 'pastMain') return kept ? goalsText.trek.offerPastKept : goalsText.trek.offerPast;
   if (update === 'route') return goalsText.trek.route.offer;
-  if (update === 'dayBefore') return goalsText.trek.eveOffer;
+  if (update === 'goalDays') return racePrepText.goalDays.offer;
   if (update === 'trek') return goalsText.trek.offer;
   if (update === 'nextTrek') return goalsText.trek.offerNext;
   if (update === 'run') return racePrepText.thirdRun.offer;
@@ -166,8 +167,8 @@ function offerNotes(update: PlanUpdate, facts: ProposalFacts): string[] {
     case 'pastMain': { const past = pastMain(facts); return past ? [(keepsGoing(facts) ? goalsText.trek.goesOnKept : goalsText.trek.goesOn)(past.main.name, past.next.name)] : []; }
     case 'trek': return trekPhaseLines(facts);
     case 'nextTrek': { const next = nextTrek(facts)?.next; return next ? [goalsText.trek.phases(next.name)] : []; }
-    case 'dayBefore': { const trek = walkBeforeOffer(facts); return trek ? [goalsText.trek.eve(trek.name)] : []; }
-    case 'races':
+    case 'goalDays':
+    case 'races': return goalDaysOffer(facts)?.lines ?? [];
     case 'route': return [];
     case 'start': return beginnerStart(facts).lines;
     case 'weekend': return weekendStepLines({ ...facts, withNow: true }, withWeekendStep(facts));
@@ -195,6 +196,12 @@ export function raceCard(facts: ProposalFacts): Advice[] {
   });
 }
 
+/** The offer of the calm days around your races and treks. The build-up brings them along, so while that one is open this one waits. */
+function goalDaysCard(facts: ProposalFacts): Advice[] {
+  const offer = goalDaysOffer(facts);
+  return offer ? [{ ...card('goalDays', GOAL_DAYS_ID), moves: offer.moves }] : [];
+}
+
 // Only when it changes a hike ahead. The smaller weekends ride along, so that your route can also ask more than the
 // written plan, except after your no to them.
 function routeOffer(facts: ProposalFacts & { declined: (id: string) => boolean }): string | undefined {
@@ -218,7 +225,8 @@ export function planUpdateAdvice(facts: ProposalFacts & { responded: (id: string
   // Closing the trek that is over does the same and says how it went, so that question goes first.
   const after = nextTrek(facts);
   if (after && !closingVisibleOnToday(after.over, facts.today, responded(closingAdviceId(after.over.id)))) out.push(card('nextTrek', `trek-next:${after.over.id}:${after.next.id}`));
-  out.push(...raceCard(facts));
+  const races = raceCard(facts).filter((a) => !responded(a.id));
+  out.push(...(races.length > 0 ? races : goalDaysCard(facts)));
   const start = parseCalmStart(settings.calmStart);
   const steady = isSteadyLadder(settings.calmLadder);
   if (startsTooSoon(facts)) out.push(card('start', `ladder-start:${start}`));
@@ -230,8 +238,6 @@ export function planUpdateAdvice(facts: ProposalFacts & { responded: (id: string
   const weekend = { ...facts, declined: responded };
   const route = routeOffer(weekend);
   if (route) out.push(card('route', route));
-  const eve = walkBeforeOffer(facts);
-  if (eve) out.push({ ...card('dayBefore', walkBeforeOfferId(eve.id)), moves: walkBeforeMoves(eve, facts) });
   const id = weekendOffer(weekend);
   if (id && weekendStepLines(facts, withWeekendStep(weekend), raceLadderOf(settings, facts.goals, facts.logs, facts.today)).length > 0) out.push(card('weekend', id));
   return out.filter((a) => !responded(a.id)).slice(0, 1);

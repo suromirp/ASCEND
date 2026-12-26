@@ -10,12 +10,12 @@ Een dag van je tocht
 5:35
 uur lopen
 700 m omhoog
-[label: Nu 56 min, 13 weken hardlopen. Eerste bergtocht, 2:00 uur, grote stap. 4:10 uur, langste bergtocht. Vertrek 3 apr, voorbeeldroute]
+[label: Nu 56 min, 13 weken hardlopen. Eerste bergtocht, 2:00 uur, grote stap. 4:00 uur, langste bergtocht. Vertrek 3 apr, voorbeeldroute]
 Nu 56 min
 13 weken hardlopen
 Eerste bergtocht
 2:00 uur, grote stap
-4:10 uur
+4:00 uur
 langste bergtocht
 Vertrek 3 apr
 voorbeeldroute
@@ -33,21 +33,21 @@ Ga je alleen? Zonder bereik is een satellietcommunicator je vangnet. Reken je wa
 #### Wat er verandert
 Je weken tellen terug vanaf Trektocht. Vlak voor vertrek worden ze lichter.
 Tijdens Trektocht staat er geen training in je planning.
-[button: Nog 4 regels]
+[button: Nog 3 regels]
 Alle trainingen
 [button: Bekijk]
 [button: Minder laten zien]
 
 --- card 2 ---
 #### Je langste training per week
-[label: Je langste training per week, van 56 min nu naar hoogstens 4:10 uur voor je vertrek op za 3 apr.]
+[label: Je langste training per week, van 56 min nu naar hoogstens 4:00 uur voor je vertrek op za 3 apr.]
 De eerste 13 weken loop je hard, daarna komen je bergtochten. De losse punten zijn je rustigere weken.
 
 --- card 3 ---
 #### Zo zwaar train je
 Langste bergtocht
 Je tocht: 5:35 uur
-4:10uur
+4:00uur
 Meeste klimmen
 Je tocht: 700 m
 700m
