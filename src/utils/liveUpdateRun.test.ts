@@ -7,7 +7,7 @@ type Outcome = Awaited<ReturnType<Parameters<typeof createLiveUpdateRun>[0]['por
 function setup() {
   const s = { now: 1_000_000, enabled: true, busy: false, visible: true, online: true, outcome: 'none' as Outcome };
   const check = vi.fn(async () => s.outcome);
-  const switchNow = vi.fn(async () => undefined);
+  const switchNow = vi.fn(async () => true);
   const onNeedsApp = vi.fn();
   const run = createLiveUpdateRun({
     port: { check, switchNow },
