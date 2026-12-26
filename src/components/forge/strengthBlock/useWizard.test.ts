@@ -232,6 +232,8 @@ describe('adjusting a block with a fixed number of sets', () => {
     const after = app.state.model!.forgePlan![block.id];
     expect(activeRampRow(after, 'vast')).toMatchObject({ sets: 9 });
     expect(after.ramp).toEqual(before.ramp);
+    // Kept beside the row, the number would hold on after Hervatten.
+    expect(after.rampKept).toBeUndefined();
   });
 
   it('other trainings bring their own build-up', async () => {

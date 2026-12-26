@@ -14,6 +14,8 @@ import { createImportPlan, createPreImportSnapshot, applyImportPlan, restoreSnap
 import { defaultActionsForMode, defaultPlanPolicyForMode, CATEGORY_SUPPORTED_ACTIONS } from '../../storage/integrations/backupMerge';
 import { getConnection } from '../../storage/integrations/externalActivities';
 import { getHealthConnectState } from '../../storage/integrations/healthConnect';
+import { INTERVALS_ADAPTER_ID } from '../../integrations/intervals/connection';
+import { HEALTH_CONNECT_ADAPTER_ID } from '../../integrations/healthConnect';
 import { appBackupFolder } from '../../integrations/backupFolder';
 import { phoneText } from '../../text/phone';
 import { backupErrorText } from '../../storage/integrations/backupMessage';
@@ -58,6 +60,9 @@ const ACTION_LABEL: Record<CategoryAction, string> = {
   replace: 'Vervangen door back-up',
   ignore: 'Negeren',
 };
+
+// The sources that bring trainings in by themselves; a file you read in needs no link.
+const WATCH_SOURCES = [INTERVALS_ADAPTER_ID, HEALTH_CONNECT_ADAPTER_ID];
 
 /** No source brings trainings in on this phone. Not readable counts as linked, so that nothing asks for nothing. */
 async function noSourceLinked(): Promise<boolean> {
@@ -135,7 +140,7 @@ export function ImportWizard({ onClose }: { onClose: () => void }) {
       const plan = createImportPlan(backup, mode, categorySelections, planPolicy, conflicts, snapshot.id);
       await applyImportPlan(backup, plan);
       await refresh();
-      setStep({ kind: 'done', snapshotId: snapshot.id, unlinked: mode !== 'custom' && backup.sessionLogs.some((l) => l.externalId) && await noSourceLinked() });
+      setStep({ kind: 'done', snapshotId: snapshot.id, unlinked: mode !== 'custom' && backup.sessionLogs.some((l) => WATCH_SOURCES.some((id) => l.externalId?.startsWith(`${id}:`))) && await noSourceLinked() });
     } catch (err) {
       setStep({ kind: 'error', message: backupErrorText(err, 'Importeren is mislukt. Er is niets gewijzigd.') });
     }

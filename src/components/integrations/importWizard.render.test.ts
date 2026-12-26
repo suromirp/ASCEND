@@ -22,7 +22,7 @@ vi.mock('../../storage/integrations/healthConnect', async (original) => ({
   ...(await original<typeof import('../../storage/integrations/healthConnect')>()),
   getHealthConnectState: async () => ({ enabled: link.health, granted: [], activities: [] }),
 }));
-vi.mock('../../storage/integrations/backupOpen', () => ({ openBackupText: async () => ({ createdAt: '2026-11-01T08:00:00.000Z', plannedSessions: [], sessionLogs: link.fromSource ? [{ id: 'l', externalId: 'intervals.icu:1' }] : [{ id: 'l' }] }) }));
+vi.mock('../../storage/integrations/backupOpen', () => ({ openBackupText: async () => ({ createdAt: '2026-11-01T08:00:00.000Z', plannedSessions: [], sessionLogs: link.fromSource ? [{ id: 'l', externalId: 'intervals.icu:1' }] : [{ id: 'l' }, { id: 'm', externalId: 'macrofactor:1' }] }) }));
 vi.mock('../../storage/integrations/backupPreview', () => ({ buildImportPreview: async () => ({ diffByCategory: [], backupMeta: { logsSinceBackup: 0, skippedInvalid: 0, skippedStreams: 0 } }) }));
 vi.mock('../../storage/integrations/backupApply', () => ({
   createPreImportSnapshot: async () => ({ id: 'snap' }), createImportPlan: () => ({}), applyImportPlan: async () => undefined, restoreSnapshot: async () => undefined,

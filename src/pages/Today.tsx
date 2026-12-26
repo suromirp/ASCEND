@@ -331,9 +331,12 @@ function TodayContent() {
     setShorter({ advice: shorterAdvice({ session, template, plan, now: new Date().toISOString() }), lines: plan.lines });
   }
 
+  // On a rest day a loose training is what you did; a planned walk is still to do.
+  const looseDone = looseTrainingDone(doneToday, templateById) && !illness && mainTiming?.state !== 'underway';
+
   // One filled mint button on Vandaag. When the mission has it, other cards are outlined; a decision is always
   // outlined. Decision: 2026-11-12-mission-card.md.
-  const missionMint = !!(primary && primaryTemplate && mission) || (!!restToday && !allTodayDone && (restMode === 'active' || !!walk));
+  const missionMint = !!(primary && primaryTemplate && mission) || (!!restToday && !allTodayDone && (!!walk || (restMode === 'active' && !looseDone)));
 
   // The coach line is not in the mission card but on "Tip voor vandaag".
   const coachLine = primary && primaryTemplate && mission ? coachLineForToday({
@@ -345,9 +348,6 @@ function TodayContent() {
     templateById, flat: !!flatChoice(primary.templateId, trainingPlaces?.[primary.id]),
   }) : undefined;
   const tipText = concurrentTrainingTip?.reason ?? coachLine;
-
-  // On a rest day a loose training is what you did; a planned walk is still to do.
-  const looseDone = looseTrainingDone(doneToday, templateById) && !illness && mainTiming?.state !== 'underway';
 
   // The mission: today's training, or the calm card of a day without one.
   const missionCard: ReactNode = primary && primaryTemplate && mission ? (

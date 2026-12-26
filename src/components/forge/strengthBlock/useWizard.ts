@@ -168,7 +168,8 @@ export function useWizard() {
     });
     const now = new Date().toISOString();
     const chosen = draftStrengthModel(model, draft, block.id, today, keepFixed ? undefined : ramp && rampChoice === 'opbouw' ? { ...ramp.entry, from: mondayOfWeek(start) } : null, ctx.blockLevel, keepFixed ? undefined : now, preview.week.r);
-    const strengthModel = withRampKept({ model: chosen, before: model, from: strategy?.id, to: block.id, same: false, start, weeks, today, now });
+    // The row and the build-up stay as they are, so nothing is kept beside them: Hervatten would not reach that.
+    const strengthModel = keepFixed ? chosen : withRampKept({ model: chosen, before: model, from: strategy?.id, to: block.id, same: false, start, weeks, today, now });
     return { templates: made, strategy: block, strengthModel };
   }, [draft, preview, asNew, newId, strategy, templates, ctx, today, model, ramp, keepFixed, rampChoice, plannedSessions, weeks]);
 
