@@ -58,6 +58,9 @@ export interface GoalEngineConfig {
   updatedAt?: string;
 }
 
+/** The parts the planning run reads. */
+export type PlanningConfig = Partial<Pick<GoalEngineConfig, 'availability' | 'strategy'>>;
+
 export const DEFAULT_GOAL_ENGINE_CONFIG: GoalEngineConfig = {
   strategy: {
     progressionStyle: 'balanced',

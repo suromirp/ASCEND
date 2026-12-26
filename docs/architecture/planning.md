@@ -35,6 +35,10 @@ Three settings change the rule:
 The run repairs only what the system planned. When you put the weekend block outside its own days, Week reports it and the
 run leaves it (`ascend-admin/docs/decisions/2026-11-02-48-hours-around-long-run.md`). After a changed setting
 `engine/planning/scheduleFit.ts#computeScheduleFit` looks for another free day first and for the rest day last.
+Training time per day and two trainings a day are read by every planning run, how often a sport by the weekly prescription.
+`components/settings/usePlanSettingChange.tsx` stores all three with Akkoord only (`engineConfig` in
+`storage/planning/horizonTypes.ts`): stored earlier, the next opening would move trainings nobody saw. What you put on its
+day yourself stays there.
 
 ## Who may touch a planned session
 `engine/week/weekValidator.ts#lockLevel` gives four levels:

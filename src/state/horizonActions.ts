@@ -4,8 +4,7 @@ import { useCallback } from 'react';
 import type { PlannedSession } from '../models/training';
 import type { TrainingGoal, GoalPriority } from '../models/goals';
 import { GOAL_CLOSING_TEXT, closingName } from '../engine/goals/goalClosing';
-import type { GoalEngineConfig } from '../models/goalEngineConfig';
-import { SessionTemplatesRepo, TrainingGoalsRepo, PlanChangeProposalsRepo, GoalEngineConfigRepo, SettingsRepo } from '../storage/core/database';
+import { SessionTemplatesRepo, TrainingGoalsRepo, PlanChangeProposalsRepo, SettingsRepo } from '../storage/core/database';
 import { weekLoadInput, type WeekLoadKind } from '../storage/week/weekLoadPlan';
 import { buildMarathonGoal } from '../engine/goals/goalMigration';
 import { PRIORITY_RULE } from '../engine/goals/goalList';
@@ -23,18 +22,11 @@ import type { Dispatch, SetStateAction } from 'react';
 import { PROPOSAL_LINE } from '../data/proposalLine';
 
 export function useHorizonActions(deps: {
-  setGoalEngineConfig: Dispatch<SetStateAction<GoalEngineConfig>>;
   setRecentChange: Dispatch<SetStateAction<RecentPlanChange | null>>;
   setStorageNotice: Dispatch<SetStateAction<string | null>>;
   refresh: (fromOtherWindow?: boolean) => Promise<void>;
 }) {
-  const { setGoalEngineConfig, setRecentChange, setStorageNotice, refresh } = deps;
-  const updateGoalEngineConfig = useCallback(async (patch: Partial<GoalEngineConfig>): Promise<GoalEngineConfig> => {
-    const next = await GoalEngineConfigRepo.set(patch);
-    setGoalEngineConfig(next);
-    return next;
-  }, [setGoalEngineConfig]);
-
+  const { setRecentChange, setStorageNotice, refresh } = deps;
   // A goal or planning setting as a proposal, in the planning sync queue, so two rounds never run at once.
   const planHorizonChangeImpl = useCallback(async (input: HorizonChangeInput, draw?: { roadTo: string }): Promise<HorizonPlan> => {
     const plan = await horizonQueue.run(async () => {
@@ -75,6 +67,7 @@ export function useHorizonActions(deps: {
       addedIds: result.addedIds,
       written: await snapshotWritten(result.before, result.addedIds),
       settingsBefore: result.restore.settings,
+      ...(result.restore.config ? { configBefore: result.restore.config } : {}),
       goalsBefore: result.restore.goals,
       goalsAdded: result.restore.newGoalIds,
       ...(result.restore.program ? { programBefore: result.restore.program, ...(result.restore.programAfter ? { programAfter: result.restore.programAfter } : {}) } : {}),
@@ -264,5 +257,5 @@ export function useHorizonActions(deps: {
     });
   }, [planHorizonChangeImpl]);
 
-  return { updateGoalEngineConfig, planHorizonChangeImpl, applyHorizonPlanImpl, planWeekLoadChange, planGoalChange, planGoalRole, planGoalPriority, setGoalOrder, planMarathonGoal };
+  return { planHorizonChangeImpl, applyHorizonPlanImpl, planWeekLoadChange, planGoalChange, planGoalRole, planGoalPriority, setGoalOrder, planMarathonGoal };
 }

@@ -77,11 +77,16 @@ was. In such a week nothing asks to catch up, to add or to repeat, Meer and Mind
 accepted Week opnieuw plannen end it, which also returns lapsed trainings of the strength block to their own day. On Vandaag "Druk of moe" under "Niet fit?" opens the same proposal. The row is absent when nothing
 would lapse, while you are ill, in the week before a race and in the recovery after a goal. ASCEND never starts it itself.
 
+Week opnieuw plannen (`storage/week/weekReplan.ts`, `engine/week/replanWeek.ts`) lays the pattern of the week again. In the test week
+of a race the test is the easy run of the pattern, so that run does not come back beside it. A week nobody touched stays as it
+stands, and a test only goes to another day for a problem of its own, such as another run on its day.
+
 ## Moving and dragging
 
 The handle in the row moves a training to another day of the shown week. It is a faster hand and no new rule: letting go
 follows the same road as Verplaatsen in the action sheet, with your lock, `movedFromDate` and "Ongedaan maken". Back on
-its own day the row belongs to the plan again.
+its own day the row belongs to the plan again. A run the race block gave the Saturday (`blockQuiet`) has the place of the hills,
+also when it is done, skipped or carries `raceEase` as well. A week that misses a training is not an untouched week.
 
 A clean move is applied at once. A clash, a second training that has to shift, your rest day, a day without enough time,
 a day without a gym, any test and any training of a holiday ask first. Two heavy leg days in a row ask "Twee zware
