@@ -35,6 +35,7 @@ import { openGuidedRun } from '../../../state/guidedRun';
 import { useWatchBrand } from '../../integrations/useWatchBrand';
 import { guideText } from '../../../text/guide';
 import { watchText } from '../../../text/watch';
+import { indoorWord } from '../../../text/indoor';
 import { routeStartText as text } from '../../../text/routeStart';
 import { StartTray } from './StartTray';
 import { switchWays, type StartWays } from '../../../engine/route/startWays';
@@ -362,7 +363,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
             <Icon name="terug" size={20} />
             {text.back}
           </button>
-          <div className="min-w-0 flex-1 truncate pr-2 text-right"><Eyebrow tone="var(--color-ink-dim)">{template.name}</Eyebrow></div>
+          <div className="min-w-0 flex-1 truncate pr-2 text-right"><Eyebrow tone="var(--color-ink-dim)">{indoorWord(template.name)}</Eyebrow></div>
         </div>
         {indoor ? (
           // Indoors there is no map: what you do there, and the same row to choose another way or a place outside.

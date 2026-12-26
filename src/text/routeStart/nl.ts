@@ -74,14 +74,14 @@ export const nl = {
   // A way that would read the same as another says what it is, under its name.
   // How to set the machine, one sentence per way indoors (data/modalities.ts).
   belt: {
-    run_treadmill: 'Houd de helling laag en kies een snelheid waarbij je ontspannen loopt.',
-    long_run_treadmill: 'Loop op de band even lang als buiten en houd het rustig.',
-    incline_treadmill: 'Kies een helling van 8 tot 15 procent en een snelheid van 4 tot 5,5 km/u die je de hele tijd volhoudt.',
-    incline_treadmill_intervals: 'Zet de helling voor de harde minuten op 4 tot 5 procent en zet hem in de rust weer omlaag.',
-    stairmaster: 'Stap rustig en gelijkmatig door en leun niet op de handvatten.',
+    run_treadmill: 'Houd de helling laag en kies een snelheid waarbij je rustig loopt. Je kunt dan blijven praten.',
+    long_run_treadmill: 'Loop op de band even lang als buiten en houd de helling laag. Je loopt rustig, je kunt blijven praten.',
+    incline_treadmill: 'Kies een helling van 8 tot 15 procent en een snelheid van 4 tot 5,5 km/u. Je houdt dat de hele tijd vol en kunt nog in korte zinnen praten.',
+    incline_treadmill_intervals: 'Zet de helling voor de harde minuten op 4 tot 5 procent. In de rust zet je hem weer omlaag.',
+    stairmaster: 'Stap rustig en gelijkmatig door en leun niet op de handvatten. Je kunt nog in korte zinnen praten.',
     stairmaster_intervals: 'Stap een minuut stevig en daarna twee minuten rustig door.',
-    mountain_hike_treadmill_stairs: 'Loop met je rugzak op een helling van 10 tot 15 procent en neem voor het dalen de trap omlaag.',
-    bike_indoor: 'Trap rustig en gelijkmatig door.',
+    mountain_hike_treadmill_stairs: 'Loop met je rugzak op een helling van 10 tot 15 procent. Voor het dalen neem je de trap omlaag.',
+    bike_indoor: 'Trap rustig en gelijkmatig door. Je kunt blijven praten.',
   } as Partial<Record<string, string>>,
   done: 'Klaar',
   sameAsKept: 'Dit is de route die je al bewaarde.',

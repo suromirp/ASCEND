@@ -2,6 +2,7 @@
 
 import { Fragment } from 'react';
 import type { BriefingRow } from '../../../engine/today/briefing/briefingModel';
+import { indoorText } from '../../../text/indoor';
 import { ChevronGlyph } from '../yourDay/glyphs';
 
 // "Let op" is an amber dot before the fixed word, never an amber word.
@@ -26,7 +27,7 @@ export function BriefingRows({ rows, onOpen }: { rows: BriefingRow[]; onOpen: (r
         return (
           <li key={row.id} className="border-t first:border-t-0" style={{ borderColor: 'var(--color-card-border)' }} data-briefing-row={row.id}>
             {row.opens ? (
-              <button type="button" onClick={() => onOpen(row)} data-sheet-from={row.id === 'weather' || row.id === 'spots' ? undefined : ''} aria-label={`${row.label}: ${row.line}${row.tone === 'warn' ? ', let op' : ''}`} className={cls}>{inner}</button>
+              <button type="button" onClick={() => onOpen(row)} data-sheet-from={row.id === 'weather' || row.id === 'spots' ? undefined : ''} aria-label={`${row.label}: ${row.line}${row.tone === 'warn' ? `, ${indoorText.letOp}` : ''}`} className={cls}>{inner}</button>
             ) : (
               <div className={cls}>{inner}</div>
             )}
