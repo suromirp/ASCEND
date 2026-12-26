@@ -311,7 +311,8 @@ moved, let go or placed carries a mark, so removing the period can put it back. 
 returns a session on its own row, so nothing is doubled. What is logged, past, locked by you, or a test or race stays, and
 the proposal says so.
 
-Around a holiday `engine/week/leaveAround.ts#planAroundLeave` looks for the best arrangement, also across the week boundary.
+Around a holiday `engine/week/leaveAround.ts#planAroundLeave` looks for the best arrangement, also across the week boundary. It never
+puts three trainings on a day, and gives a week at most one training more than your weeks usually have; what does not fit is let go.
 It rearranges only when you add a period without training or without a gym
 (`ascend-admin/docs/decisions/2026-11-09-planner-around-holiday.md`).
 
