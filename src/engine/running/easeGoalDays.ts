@@ -6,6 +6,7 @@ import type { Program } from '../../models/program';
 import type { PlannedSession, SessionTemplate } from '../../models/training';
 import { daysBetween } from '../../utils/dates';
 import { isHardRun, isLegHeavyTemplate } from '../planning/scheduler';
+import { progressionTarget } from '../planning/programProgression';
 import { cappedMinutes } from '../planning/sessionCap';
 import { plannedMinutesOf, withFixedMinutesOf, withoutLearnedDurations } from '../planning/substitutions';
 import { currentRaceLadder, LADDER_SATURDAY } from '../today/calmStart';
@@ -32,6 +33,8 @@ const NO_HARD_RUN_DAYS = 3;
 // new muscle damage takes days (2026-12-25-schedule-rules-against-research.md). For a goal you follow only, in the last days.
 const NO_DESCENT_DAYS = 7;
 const HIKE_MINUTES = 60;
+// A hike longer ago than this no longer says what the next one can be.
+const HIKE_GAP_DAYS = 35;
 
 interface Rows {
   open: readonly PlannedSession[];
@@ -119,5 +122,32 @@ export function easeGoalDays({ open, blocks, mainDay, program, after, update, st
     void _minutes; void _short;
     const was = fixedLengthOf(row);
     update.set(s.id, { ...rest, templateId, plannedMinutes: Math.min(minutes, usual), raceEase: row.raceEase ?? { templateId: row.templateId, ...(was !== undefined ? { plannedMinutes: was } : {}) } });
+  }
+  if (!ladder?.hikes) growOnFromEased({ open, program, update, stored, byId }, gone);
+}
+
+// The weeks of the plan go on while the hikes are short for a race, so the next one would grow by several steps at once. It
+// gets the first step the race took away, and so on. Read from the plan and never from what is still ahead, so the length
+// stays the same once the race is behind you.
+function growOnFromEased({ open, program, update, stored, byId }: Pick<Rows, 'open' | 'program' | 'update' | 'stored' | 'byId'>, gone: ReadonlySet<string>): void {
+  const all = new Map([...(stored ?? new Map<string, PlannedSession>()), ...open.map((s): [string, PlannedSession] => [s.id, s]), ...update]);
+  const kindOf = (s: PlannedSession) => s.raceEase?.templateId ?? s.templateId;
+  const hikes = [...all.values()].filter((s) => !gone.has(s.id) && s.status !== 'skipped' && isHike(kindOf(s))).sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
+  const isOpen = new Set(open.map((s) => s.id));
+  const seen = new Map<string, { date: string; minutes: number; missed?: number }[]>();
+  for (const s of hikes) {
+    const kind = kindOf(s);
+    const t = byId.get(kind);
+    const step = t && progressionTarget(t, program, s.scheduledDate)?.minutes;
+    if (!t || !step) continue;
+    const recent = (seen.get(kind) ?? []).filter((h) => daysBetween(h.date, s.scheduledDate) <= HIKE_GAP_DAYS);
+    const reached = Math.max(0, ...recent.filter((h) => h.missed === undefined).map((h) => h.minutes));
+    const next = Math.min(...recent.flatMap((h) => (h.missed !== undefined && h.missed > reached ? [h.missed] : [])));
+    let minutes = s.templateId === kind ? s.plannedMinutes ?? step : 0;
+    if (reached > 0 && next < step && isOpen.has(s.id) && free(s) && !s.raceEase && s.plannedMinutes === undefined && ownMinutes(s, t, program) > next) {
+      minutes = next;
+      update.set(s.id, { ...s, plannedMinutes: next, raceEase: { templateId: s.templateId } });
+    }
+    seen.set(kind, [...recent, { date: s.scheduledDate, minutes, ...(s.raceEase && minutes <= reached && step > minutes ? { missed: step } : {}) }]);
   }
 }

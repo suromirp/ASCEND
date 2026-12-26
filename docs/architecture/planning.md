@@ -154,6 +154,7 @@ first; of that ladder it only takes out hikes, and shortens them before a trek. 
 the main goal, which has no block. The same consent (`calmGoalDays`, `engine/running/calmGoalDays.ts`) holds the long run at 90
 minutes toward a race of up to 10 km, from the day after a longer race or a trek in between (`Program.runBuild.longCap`). An older plan gets it on a goal proposal or on one card on
 Vandaag (`calmGoalDaysOffer.ts`), which shows its rows first and rides along with the build-up and the preparation.
+After a race the hikes toward a trek go on from the first step the race took away (`growOnFromEased`).
 The week check never moves a training over the day of a race or trek (`weekRepair.ts#crossesGoal`)
 (`ascend-admin/docs/decisions/2026-12-25-calm-days-around-a-goal.md`).
 

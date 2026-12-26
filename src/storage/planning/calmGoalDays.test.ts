@@ -4,6 +4,7 @@ import type { RecentPlanChange } from '../../models/planChange';
 import type { SessionLog, SessionTemplate } from '../../models/training';
 import { buildGoalDraft } from '../../engine/goals/goalDraft';
 import { buildFirstPlan, defaultAnswers, type StartAnswers } from '../../engine/planning/firstPlan';
+import { progressionTarget } from '../../engine/planning/programProgression';
 import { planUpdateAdvice, planUpdateChange, planUpdateProposal } from '../../engine/planning/planUpdateOffer';
 import { isHardRun, isLegHeavyTemplate } from '../../engine/planning/scheduler';
 import { plannedMinutesOf } from '../../engine/planning/substitutions';
@@ -199,6 +200,31 @@ describe('the hikes of a beginner', () => {
     // Before the race only the last days: a short hike there makes the first one after its easy weeks a jump.
     expect((await rows()).filter((r) => isHike(r.t.id) && r.date < race && r.date >= addDays(race, -3)).map(line)).toEqual([]);
     expect(await open(3)).toEqual([]);
+  }, 60000);
+});
+
+describe('the hikes toward a trek with a race just before it', () => {
+  it('go on from the hike that the race made short, also once the race is behind you', async () => {
+    const race = dayOf(18, SATURDAY);
+    await start('race', { race: '10k', goalDate: race });
+    await apply({ goals: [trekOn(dayOf(22, SATURDAY), 5)] });
+    const seenOn = new Map<string, number>();
+    const planned = new Map<string, number>();
+    for (let now = addDays(race, -13); now <= addDays(race, 12); now = addDays(now, 1)) {
+      vi.setSystemTime(new Date(`${now}T08:00:00`));
+      await open();
+      const program = (await ProgramsRepo.getAll())[0];
+      for (const r of (await rows()).filter((x) => x.t.id === 'tpl_mountain_hike' && x.date >= now && x.date <= addDays(race, 14))) {
+        if (seenOn.has(r.id)) expect(r.minutes, `${now}: ${line(r)}`).toBe(seenOn.get(r.id));
+        seenOn.set(r.id, r.minutes);
+        planned.set(r.date, progressionTarget(r.t, program, r.date)!.minutes);
+      }
+    }
+    const minutes = new Map((await rows()).filter((r) => r.t.id === 'tpl_mountain_hike').map((r) => [r.date, r.minutes]));
+    const [before, after] = [addDays(race, -6), addDays(race, 8)];
+    expect(minutes.get(before)).toBe(60);
+    expect(planned.get(after)).toBeGreaterThan(planned.get(before)!);
+    expect(minutes.get(after)).toBe(planned.get(before));
   }, 60000);
 });
 
