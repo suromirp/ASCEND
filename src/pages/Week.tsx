@@ -46,6 +46,7 @@ import { LeavePeriodsRow } from '../components/week/LeavePeriods';
 import { useEasyPace } from '../state/useEasyPace';
 import { usePublicHolidays } from '../state/usePublicHolidays';
 import { quietHolidays } from '../engine/week/publicHolidays';
+import { returnShortens } from '../engine/history/durationScope';
 import { adjustedIdsOf, weekAdjustments } from '../engine/history/changeLog';
 import { placeReason } from '../engine/route/placeReason';
 import { patternDays } from '../engine/planning/planPass';
@@ -214,7 +215,7 @@ export function WeekPage() {
   const floorPlan = current && program ? weekFloor : undefined;
   const floorRow = floorPlan && <WeekFloorRow plan={floorPlan} templates={templates} />;
   // "Aangepast door ASCEND": one outcome for the row, the sheet and the word on the day row.
-  const adjustments = useMemo(() => weekAdjustments(planChangeLog, plannedSessions, templates, weekStart, today, settings.reentryWeeks), [planChangeLog, plannedSessions, templates, weekStart, today, settings.reentryWeeks]);
+  const adjustments = useMemo(() => weekAdjustments(planChangeLog, plannedSessions, templates, weekStart, today, settings.reentryWeeks, returnShortens(settings, program, templateById, today)), [planChangeLog, plannedSessions, templates, weekStart, today, settings, program, templateById]);
   const adjustedIds = useMemo(() => adjustedIdsOf(adjustments), [adjustments]);
 
   // A completed session is still selectable: the sheet shows undo instead of start, move or skip.

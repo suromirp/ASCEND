@@ -6,7 +6,7 @@
 import { isPlainWalk, isRestTemplate } from '../history/sports';
 import { mergedGuestIds, toppedUpIds } from '../history/sessionMerge';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
-import type { Program } from '../../models/program';
+import { PHASE_TAPER, type Program } from '../../models/program';
 import type { IllnessEpisode } from '../../models/illness';
 import type { LeavePeriod } from '../../models/leave';
 import type { DurationAdjustment } from '../planning/substitutions';
@@ -18,7 +18,10 @@ import { hasRole, isGymStrengthTemplate, isTestOrRace } from '../planning/templa
 import { raceWeekGuard } from '../today/adviceShared';
 import type { RaceBlock } from '../running/raceBlock';
 import type { PlanChangeItem, PlanChangeProposal } from '../../models/planChange';
-import { addDays, daysBetween, formatWeekdayDateNL, mondayOfWeek } from '../../utils/dates';
+import { bodyText } from '../../text/body';
+import { inDutch } from '../../text/language';
+import { EASY_ONLY_DAYS, byDayOrder, easySentence, easyShort, openOn, reentryEasyItems, reentryEasyRuns, reentrySteps, stepsSentence, yours, type ReentryEasy } from './reentryLong';
+import { addDays, daysBetween, formatWeekdayDateNL, mondayOfWeek, resolveProgramWeek } from '../../utils/dates';
 
 export type ReentryChoice = 'three_quarters' | 'half' | 'off';
 export const REENTRY_ADVICE: ReentryChoice = 'three_quarters';
@@ -88,6 +91,10 @@ type ReentryCause = 'ill' | 'away' | 'ill_away' | 'quiet';
 export interface ReentryProposal {
   id: string;
   week: ReentryWeek;
+  // The weeks right after it, when the pause was long.
+  later?: ReentryWeek[];
+  // The hard runs of the first week and the test runs of all of them: they become easy runs.
+  easy?: ReentryEasy[];
   cause: ReentryCause;
   // Trainings logged in the two weeks before.
   done: number;
@@ -119,6 +126,16 @@ export interface ReentryFirstDay {
   trainingDate: string;
 }
 
+/** What goes along with Akkoord on the return. */
+export interface ReentryParts {
+  week: ReentryWeek;
+  later?: ReentryWeek[];
+  easy?: ReentryEasy[];
+  forgeDays?: number;
+  firstDay?: ReentryFirstDay;
+  catchUp?: ReentryCatchUp;
+}
+
 const reentryId = (from: string) => `reentry:${from}`;
 
 // The day you are back: the day of "weer beter", or the day after a holiday, trek or period without a gym, also one
@@ -139,7 +156,7 @@ function returnDay(today: string, illness: IllnessEpisode[] | undefined, leave: 
 function askedRecently(today: string, respondedIds: ReadonlySet<string>, weeks: unknown): boolean {
   const recent = (d: string) => d <= today && daysBetween(d, today) < QUIET_EVERY_DAYS;
   return [...respondedIds].some((id) => id.startsWith('reentry:') && recent(id.slice('reentry:'.length)))
-    || reentryAdjustments(weeks).some((w) => recent(w.from));
+    || reentryAdjustments(weeks).some((w, _, all) => recent(w.from) && !all.some((b) => addDays(b.until, 1) === w.from && b.factor <= w.factor));
 }
 
 // A log that counts as training: everything except recovery.
@@ -152,13 +169,6 @@ function realTrainingDates(logs: readonly SessionLog[], byId: Map<string, Sessio
     .map((l) => l.completedDate)
     .sort();
 }
-
-// Not skipped, not of a period and without a log. Done is never a flag (sessionStatus.ts).
-function openOn(s: PlannedSession, logged: ReadonlySet<string>): boolean {
-  return s.status !== 'skipped' && !logged.has(s.id) && !s.leave;
-}
-
-const byDayOrder = (a: PlannedSession, b: PlannedSession) => a.scheduledDate.localeCompare(b.scheduledDate) || a.order - b.order || a.id.localeCompare(b.id);
 
 // Only when the first day has nothing but recovery. Never a test or race. Deterministic: the earliest day, then the
 // order on the day, then the id.
@@ -214,9 +224,6 @@ export interface ReentryCatchUp {
   // Only when the row had a fixed length: that length times the factor of the return.
   plannedMinutes?: number;
 }
-
-// A lock of the user, or a row they moved themselves (weekValidator.ts#lockLevel).
-const yours = (s: PlannedSession) => s.lock?.by === 'user' || (s.status === 'moved' && !s.lock);
 
 export function reentryCatchUp(input: {
   week: ReentryWeek;
@@ -293,6 +300,14 @@ export function reentryCatchUpItems(c: ReentryCatchUp): PlanChangeItem[] {
   }];
 }
 
+/** The settings, the rows and the lines of the return, for the proposal. `stored`: the weeks you accepted before. */
+export function reentryChange(p: ReentryParts, stored: readonly ReentryWeek[] = []): { settings: { reentryWeeks: ReentryWeek[] }; notes: string[]; startItems?: PlanChangeItem[] } {
+  const weeks = [p.week, ...(p.later ?? [])];
+  const from = new Set(weeks.map((w) => w.from));
+  const startItems = [...(p.firstDay ? reentryFirstDayItems(p.firstDay) : []), ...reentryEasyItems(p.easy ?? []), ...(p.catchUp ? reentryCatchUpItems(p.catchUp) : [])];
+  return { settings: { reentryWeeks: [...stored.filter((w) => !from.has(w.from)), ...weeks] }, notes: [reentryNote(p.week, p.forgeDays, p.firstDay, p.catchUp, p)], ...(startItems.length > 0 ? { startItems } : {}) };
+}
+
 export function proposeReentry(inputs: ReentryInputs): ReentryProposal | undefined {
   const { program, today, illnessEpisodes: illness, leavePeriods: leave } = inputs;
   if (!program || inputs.choice === 'off') return undefined;
@@ -318,8 +333,6 @@ export function proposeReentry(inputs: ReentryInputs): ReentryProposal | undefin
   if (reentryAdjustments(inputs.weeks).some((w) => w.from <= until && w.until >= from)) return undefined;
 
   const ahead = inputs.plannedSessions.filter((s) => s.status !== 'skipped' && s.scheduledDate >= from && s.scheduledDate <= until);
-  // A test or race in those days: the taper and the test go first, and those may not get shorter.
-  if (ahead.some((s) => { const t = byId.get(s.templateId); return !!t && isTestOrRace(t); })) return undefined;
   // The same protection as for catching up: a race or a goal in between within seven days from the window.
   if (raceWeekGuard({ asOf: from, plannedSessions: [...inputs.plannedSessions], templates: [...inputs.templates], raceGoals: inputs.raceGoals })) return undefined;
   const usual = ahead.filter((s) => byId.get(s.templateId)?.type !== 'recovery').length;
@@ -328,6 +341,11 @@ export function proposeReentry(inputs: ReentryInputs): ReentryProposal | undefin
 
   const lastTraining = trained.filter((d) => d < back.day).at(-1);
   const pauseDays = lastTraining ? daysBetween(lastTraining, firstAfter ?? today) : undefined;
+  const long = pauseDays !== undefined && pauseDays > EASY_ONLY_DAYS;
+  // A test or race in those days: the taper and the test go first, and those may not get shorter. After a long pause a
+  // test run says nothing about you yet and is too hard, so it becomes an easy run.
+  const fixedDay = (s: PlannedSession) => { const t = byId.get(s.templateId); return !!t && isTestOrRace(t) && !(long && !yours(s) && hasRole(t, 'test')); };
+  if (ahead.some(fixedDay)) return undefined;
   // One question per pause: an earlier answer for a return within the same pause also holds now. A period that was
   // made longer or recorded afterwards gives a later day of return.
   const pauseFrom = lastTraining ?? lookFrom;
@@ -345,7 +363,18 @@ export function proposeReentry(inputs: ReentryInputs): ReentryProposal | undefin
   // never within three weeks of an earlier proposal.
   if (!back.paused && askedRecently(today, inputs.respondedIds, inputs.weeks)) return undefined;
   if (cause === 'quiet' && back.paused) return undefined;
-  const factor = REENTRY_FACTOR[inputs.choice];
+  const [factor, ...rest] = reentrySteps(pauseDays, REENTRY_FACTOR[inputs.choice]);
+  const later: ReentryWeek[] = [];
+  for (const f of rest) {
+    const start = addDays((later.at(-1)?.until ?? until), 1);
+    const w = { from: start, until: addDays(start, WINDOW_DAYS - 1), factor: f };
+    // In the taper and in the week before a race the return stops: those weeks have a length of their own.
+    const guarded = [w.from, w.until].some((asOf) => raceWeekGuard({ asOf, plannedSessions: [...inputs.plannedSessions], templates: [...inputs.templates], raceGoals: inputs.raceGoals })
+      || resolveProgramWeek(program, asOf)?.phase.id === PHASE_TAPER);
+    if (guarded || inputs.plannedSessions.some((s) => s.status !== 'skipped' && s.scheduledDate >= w.from && s.scheduledDate <= w.until && fixedDay(s))
+      || reentryAdjustments(inputs.weeks).some((x) => x.from <= w.until && x.until >= w.from)) break;
+    later.push(w);
+  }
   // Forge only starts lighter with Akkoord on this return.
   const lastStrength = realTrainingDates(inputs.logs, byId, 'strength').filter((d) => d < today).at(-1);
   const forgeDays = lastStrength ? daysBetween(lastStrength, today) : undefined;
@@ -354,13 +383,17 @@ export function proposeReentry(inputs: ReentryInputs): ReentryProposal | undefin
   // Only without training since the return: after a training there is something to recover from.
   const firstDay = firstAfter ? undefined : reentryFirstDay({ from, until }, inputs.plannedSessions, inputs.logs, inputs.templates);
   // After illness the rest day stays.
-  const catchUp = inputs.catchUp === false || cause === 'ill' || cause === 'ill_away' ? undefined : reentryCatchUp({
+  const easy = long ? reentryEasyRuns({ from, until }, later.at(-1)?.until ?? until, inputs.plannedSessions, inputs.logs, byId, firstDay) : [];
+  // Nor after a long pause: the first week is short on purpose.
+  const catchUp = inputs.catchUp === false || long || cause === 'ill' || cause === 'ill_away' ? undefined : reentryCatchUp({
     week: { from, until, factor }, pauseFrom: lastTraining ? addDays(lastTraining, 1) : lookFrom, today, plannedSessions: inputs.plannedSessions,
     logs: inputs.logs, templates: inputs.templates, leave, firstDay,
   });
   return {
     id, week: { from, until, factor }, cause, done, usual,
     ...(lastTraining && pauseDays !== undefined ? { lastTraining, pauseDays, trainedSince: !!firstAfter } : {}),
+    ...(later.length > 0 ? { later } : {}),
+    ...(easy.length > 0 ? { easy } : {}),
     ...(forge ? { forgeDays } : {}),
     ...(firstDay ? { firstDay } : {}),
     ...(catchUp ? { catchUp } : {}),
@@ -390,7 +423,7 @@ const count = (n: number) => `${n} ${n === 1 ? 'training' : 'trainingen'}`;
 const days = (n: number) => `${n} ${n === 1 ? 'dag' : 'dagen'}`;
 const share = (factor: number) => (factor <= 0.5 ? 'de helft' : 'driekwart');
 
-export const REENTRY_TITLE = 'Rustiger instap de eerste week terug?';
+export const REENTRY_TITLE = 'Rustiger instap na je pauze?';
 
 // The dry fact first, in one sentence: how long you did not train. Without a long pause or an earlier training it is
 // the two weeks.
@@ -428,23 +461,25 @@ export function reentryLines(p: ReentryProposal, today?: string): [string, strin
   const span = today && p.week.from === today ? 'Vanaf vandaag tot en met' : 'Tot en met';
   const forge = p.forgeDays !== undefined ? ' Je eerste krachttraining begint 5% lichter.' : '';
   const moves = [
+    p.easy ? easyShort(p.easy) : '',
     p.firstDay ? `${p.firstDay.trainingName} komt naar ${when(p.firstDay.date)}, de ${p.firstDay.restName} naar ${when(p.firstDay.trainingDate)}.` : '',
     p.catchUp ? `${p.catchUp.name} van ${formatWeekdayDateNL(p.catchUp.fromDate)} haal je ${today && p.catchUp.toDate === today ? 'vandaag' : `op ${formatWeekdayDateNL(p.catchUp.toDate)}`} in.` : '',
   ].filter(Boolean);
   return [
     pauseFact(p),
-    `${span} ${formatWeekdayDateNL(p.week.until)} duren je trainingen ${share(p.week.factor)} van de gewone tijd.${forge}`,
+    `${p.later ? stepsSentence([p.week, ...p.later]) : `${span} ${formatWeekdayDateNL(p.week.until)} duren je trainingen ${share(p.week.factor)} van de gewone tijd.`}${forge}`,
     moves.length > 0 ? moves.join(' ') : 'Welke trainingen er staan en je doeldatum blijven zoals ze zijn.',
   ];
 }
 
 export const reentryEffect = (p: ReentryProposal, today?: string): string => reentryLines(p, today).join(' ');
 
-export const REENTRY_WHY = 'Na een pauze zakt je conditie wat terug. Meteen vol oppakken geeft de grootste kans op een blessure, dus in de eerste week duren je trainingen de helft tot driekwart. De duur gaat omlaag, alleen deze zeven dagen. Je doeldatum blijft staan. Driekwart of de helft kies je in Instellingen, Lijf en horloge.';
+export const REENTRY_WHY = 'In een pauze zakt je conditie, en hoe langer de pauze, hoe meer. Daarom begin je korter en duurt de opbouw langer als je langer weg was. Je doeldatum blijft staan. Driekwart of de helft kies je in Instellingen, Lijf en horloge.';
 
 /** The line in the proposal of the planning round. */
-export function reentryNote(week: ReentryWeek, forgeDays?: number, firstDay?: ReentryFirstDay, catchUp?: ReentryCatchUp): string {
-  return `Van ${formatWeekdayDateNL(week.from)} tot en met ${formatWeekdayDateNL(week.until)} duren je trainingen ${share(week.factor)} van de gewone tijd.${forgeDays !== undefined ? ` ${reentryForgeLine(forgeDays)}` : ''}${firstDay ? ` ${reentryFirstDayLine(firstDay)}` : ''}${catchUp ? ` ${reentryCatchUpLine(catchUp)}` : ''} Daarna gaat je schema gewoon verder.`;
+export function reentryNote(week: ReentryWeek, forgeDays?: number, firstDay?: ReentryFirstDay, catchUp?: ReentryCatchUp, { later, easy }: Pick<ReentryParts, 'later' | 'easy'> = {}): string {
+  const span = later ? stepsSentence([week, ...later]) : `Van ${formatWeekdayDateNL(week.from)} tot en met ${formatWeekdayDateNL(week.until)} duren je trainingen ${share(week.factor)} van de gewone tijd.`;
+  return `${span}${easy ? ` ${easySentence(easy)}` : ''}${forgeDays !== undefined ? ` ${reentryForgeLine(forgeDays)}` : ''}${firstDay ? ` ${reentryFirstDayLine(firstDay)}` : ''}${catchUp ? ` ${reentryCatchUpLine(catchUp)}` : ''} ${inDutch(() => bodyText.reentry.thenUsual)}`;
 }
 
 /**
@@ -479,21 +514,44 @@ export function pauseRestDayLine(input: {
  * notice points at it (revertsProposalId).
  */
 export const REENTRY_UNDONE_TITLE = 'Rustiger instap teruggezet';
-export const REENTRY_UNDONE_LINE = 'Je trainingen hebben weer hun gewone duur.';
+/** `from`: the first day with the usual length, today or later. */
+export const reentryUndoneLine = (from: string): string => inDutch(() => bodyText.reentry.usualFrom(formatWeekdayDateNL(from)));
 
-export function reentryUndoneRecord(id: string, week: ReentryWeek, at: string): PlanChangeProposal {
+export function reentryUndoneRecord(id: string, week: Pick<ReentryWeek, 'from' | 'until'>, at: string): PlanChangeProposal {
   return {
     id,
     trigger: 'reentry_planned',
     issue: REENTRY_UNDONE_TITLE,
     changes: [],
     alternatives: [],
-    consequences: `${REENTRY_UNDONE_LINE} De instap van ${formatWeekdayDateNL(week.from)} tot en met ${formatWeekdayDateNL(week.until)} is weg.`,
+    consequences: `${reentryUndoneLine(week.from)} De instap van ${formatWeekdayDateNL(week.from)} tot en met ${formatWeekdayDateNL(week.until)} is weg.`,
     explanation: 'Door jou teruggezet in Aangepast door ASCEND.',
     createdAt: at,
     resolvedAt: at,
     resolution: 'accepted',
   };
+}
+
+// A shorter week right after a longer one is a new return.
+const joined = (a: ReentryWeek, b: ReentryWeek) => addDays(a.until, 1) === b.from && a.factor <= b.factor;
+
+/** All the weeks of the return this day belongs to: they follow each other without a gap. */
+export function reentryWeeksAround(weeks: unknown, from: string): ReentryWeek[] {
+  const all = reentryAdjustments(weeks).sort((a, b) => a.from.localeCompare(b.from));
+  let i = all.findIndex((w) => w.from === from);
+  if (i < 0) return [];
+  let end = i;
+  while (i > 0 && joined(all[i - 1], all[i])) i--;
+  while (end + 1 < all.length && joined(all[end], all[end + 1])) end++;
+  return all.slice(i, end + 1);
+}
+
+/** The reason beside one training of an accepted return: this week, and what comes after it. */
+export function reentryWeekNote(week: ReentryWeek, weeks: unknown): string {
+  const next = reentryWeeksAround(weeks, week.from).find((w) => w.from > week.from);
+  if (!next) return reentryNote(week);
+  const [line] = reentryNote(week).split(` ${inDutch(() => bodyText.reentry.thenUsual)}`);
+  return next.factor === week.factor ? line : `${line} ${inDutch(() => bodyText.reentry.thenThreeQuarters)}`;
 }
 
 /** The accepted return that runs today, for the card Weer opbouwen. */
@@ -502,6 +560,8 @@ export function activeReentry(weeks: unknown, today: string): ReentryWeek | unde
 }
 
 /** "Rustiger instap tot en met zo 13 december: je trainingen duren driekwart van de gewone tijd." */
-export function reentryTodayLine(week: ReentryWeek): string {
-  return `Rustiger instap tot en met ${formatWeekdayDateNL(week.until)}: je trainingen duren ${share(week.factor)} van de gewone tijd. Daarna gaat je schema gewoon verder.`;
+export function reentryTodayLine(week: ReentryWeek, weeks?: unknown): string {
+  const next = reentryWeeksAround(weeks, week.from).find((w) => w.from > week.from && w.factor !== week.factor);
+  const last = next ? addDays(next.from, -1) : reentryWeeksAround(weeks, week.from).at(-1)?.until ?? week.until;
+  return `Rustiger instap tot en met ${formatWeekdayDateNL(last)}: je trainingen duren ${share(week.factor)} van de gewone tijd. ${next ? inDutch(() => bodyText.reentry.thenThreeQuarters) : inDutch(() => bodyText.reentry.thenUsual)}`;
 }

@@ -8,7 +8,10 @@ import { goalCreatedExplanation } from '../../../engine/goals/raceGoalText';
 import { WISH_ADD_LINE } from '../../../engine/goals/wishGoal';
 import { beginnerStart, goalNeedsAnswer, hikesJoin } from '../../../engine/planning/beginnerQuestion';
 import { hasOwnDay, raceLadderOf } from '../../../engine/running/ladderRaces';
+import { shortStartFor } from '../../../engine/running/ownRunStart';
 import { goalsText } from '../../../text/goals';
+import { inDutch } from '../../../text/language';
+import { ladderText } from '../../../text/ladder';
 import { wishLine } from './goalText';
 
 /** What a new or a changed goal asks of the planning, the same for the form and for the screen of a race. */
@@ -25,13 +28,16 @@ export function useGoalInputs(today: string) {
   const newGoalInput = (draft: TrainingGoal, beginner: boolean | undefined): HorizonChangeInput => {
     const calm = calmFor(draft, beginner);
     const after = { ...settings, ...calm?.settings };
+    const ownRun = shortStartFor(draft, { program, logs: sessionLogs, today, ladder: !!raceLadderOf(after, [...trainingGoals, draft], sessionLogs, today) });
     return {
       title: goalsText.change.title(draft.name),
       why: goalsText.change.whyNew,
       explanation: `${wishLine(draft, settings) ? `${WISH_ADD_LINE} ` : ''}${goalCreatedExplanation(draft, trainingGoals, goalMilestones, today, raceLadderOf(after, [...trainingGoals, draft], sessionLogs, today), hasOwnDay(goalKindOf(draft), after))}`,
       trigger: 'goal_created',
       goals: [draft],
-      ...(calm ? { settings: calm.settings, notes: calm.lines } : {}),
+      ...(ownRun && program ? { program: { ...program, ownRun } } : {}),
+      ...(calm ? { settings: calm.settings } : {}),
+      ...(calm || ownRun ? { notes: [...(calm?.lines ?? []), ...(ownRun ? inDutch(() => [ladderText.running.unknownRace]) : [])] } : {}),
     };
   };
   const changedGoalInput = (was: TrainingGoal, next: TrainingGoal, beginner: boolean | undefined): HorizonChangeInput => {

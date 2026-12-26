@@ -4,7 +4,7 @@
 import type { IllnessKind } from '../models/illness';
 import type { LeaveKind, LeavePeriod } from '../models/leave';
 import type { PlanChangeProposal, RecentPlanChange } from '../models/planChange';
-import { REENTRY_ADVICE, REENTRY_TITLE, REENTRY_WHY, proposeReentry, reentryCatchUpItems, reentryFirstDayItems, reentryNote } from '../engine/body/reentry';
+import { REENTRY_ADVICE, REENTRY_TITLE, REENTRY_WHY, proposeReentry, reentryChange } from '../engine/body/reentry';
 import { planIllnessChange } from '../engine/body/illness';
 import { mainGoal } from '../engine/goals/mainGoal';
 import { mainGoalIsMountain } from '../engine/forge/muscles/mountainMuscles';
@@ -121,14 +121,11 @@ export async function returnOffer(today: string, answered: ReadonlySet<string>):
     respondedIds: answered, raceGoals: raceBlocks(goals, mainGoal(goals, new Set(milestones.map((m) => m.goalId)))?.id, anchor, today, settings), forgeLighter: true,
   });
   if (!offer) return undefined;
-  const { week, forgeDays, firstDay, catchUp } = offer;
   return {
     id: offer.id,
     input: {
       title: REENTRY_TITLE, why: 'Rustiger instap na een pauze.', explanation: REENTRY_WHY, trigger: 'reentry_planned',
-      settings: { reentryWeeks: [...((await SettingsRepo.get()).reentryWeeks ?? []).filter((w) => w.from !== week.from), week] },
-      notes: [reentryNote(week, forgeDays, firstDay, catchUp)],
-      ...(firstDay || catchUp ? { startItems: [...(firstDay ? reentryFirstDayItems(firstDay) : []), ...(catchUp ? reentryCatchUpItems(catchUp) : [])] } : {}),
+      ...reentryChange(offer, (await SettingsRepo.get()).reentryWeeks),
     },
   };
 }

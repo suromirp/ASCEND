@@ -70,7 +70,7 @@ const saysTooSoon = (a: Added): boolean => !!a.warning || a.sheet.notes.some((n)
 
 interface Event { goal: TrainingGoal; start: string; end: string; race: boolean; trek: boolean }
 
-export function judge(r: Pick<Replay, 'added' | 'day' | 'closed' | 'life' | 'offered' | 'breaks' | 'asked' | 'changes' | 'before' | 'done' | 'goals'>, templates: Map<string, SessionTemplate>, level: Level): Findings {
+export function judge(r: Pick<Replay, 'added' | 'day' | 'closed' | 'life' | 'offered' | 'breaks' | 'asked' | 'changes' | 'before' | 'done' | 'goals' | 'said'>, templates: Map<string, SessionTemplate>, level: Level): Findings {
   const out: Findings = {};
   const add = (check: string, line: string) => { (out[check] ??= []).push(line); };
   const t = (row: Row) => templates.get(row.template)!;
@@ -139,6 +139,16 @@ export function judge(r: Pick<Replay, 'added' | 'day' | 'closed' | 'life' | 'off
     const busiest = Math.max(...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => sum(all.filter((x) => x.date >= addDays(w, -7 * n) && x.date <= addDays(w, -7 * n + 6)))));
     if (i > 1 && sum(rows) > busiest * 1.3 && sum(rows) - busiest > 60) add('week jump', `${w} ${busiest} to ${sum(rows)}`);
   });
+  // Never more than a step above the longest run of the past 30 days, and short when those days hold none.
+  // The first month is measured against what you said at the start, and hours of hiking make 45 minutes no leap.
+  const all = [...r.before, ...r.done];
+  const runs = all.filter(isRun);
+  for (const row of done.filter((x) => isRun(x) && x.template !== 'tpl_test_run' && !x.template.startsWith('tpl_walk'))) {
+    const earlier = runs.filter((x) => x.date < row.date);
+    const month = Math.max(longest(earlier.filter((x) => x.date >= addDays(row.date, -30))), row.date <= addDays(r.day, 30) ? r.said ?? 0 : 0);
+    if (!earlier.some((x) => x.date < addDays(row.date, -30)) || (row.minutes <= 50 && all.some((x) => isHike(x.template) && x.minutes >= 90 && x.date >= addDays(row.date, -30) && x.date < row.date))) continue;
+    if (row.minutes > (month > 0 ? Math.max(month * 1.1 + 2.5, month + 5) : 45)) add('run past the month', `${row.date} ${short(row.template)} ${month} to ${row.minutes}`);
+  }
   for (const row of done) {
     const next = on(addDays(row.date, 1)).filter((x) => !during(x.date));
     const same = done.filter((x) => x.date === row.date && x.id !== row.id);

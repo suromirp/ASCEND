@@ -63,6 +63,8 @@ export function reentryAdvice(inputs: AdviceInputs): Advice[] {
   const lines = reentryLines(found, inputs.asOf);
   return [{
     id: found.id, trigger: 'plan_update', ruleId: 'REENTRY', title: REENTRY_TITLE, effect: lines.join(' '), lines, why: REENTRY_WHY, priority: 3, reentry: found.week,
+    ...(found.later ? { reentryLater: found.later } : {}),
+    ...(found.easy ? { reentryEasy: found.easy } : {}),
     ...(found.forgeDays !== undefined ? { reentryForgeDays: found.forgeDays } : {}),
     ...(found.firstDay ? { reentryFirstDay: found.firstDay } : {}),
     ...(found.catchUp ? { reentryCatchUp: found.catchUp } : {}),

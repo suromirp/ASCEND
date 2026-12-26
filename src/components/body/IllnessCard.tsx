@@ -147,7 +147,7 @@ export function IllnessStatusCard({ quiet = false }: { quiet?: boolean }) {
       {sheet}
       <Card className="flex flex-col gap-1.5">
         <Eyebrow>Rustiger instap</Eyebrow>
-        <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>{reentryTodayLine(reentry)}</p>
+        <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>{reentryTodayLine(reentry, settings.reentryWeeks)}</p>
       </Card>
       </>
     );
