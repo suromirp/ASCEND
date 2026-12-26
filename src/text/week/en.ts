@@ -1,6 +1,7 @@
 import type { WeekText } from './nl';
 
 export const en: WeekText = {
+  sportKeptYours: (n: number) => `${n} ${n === 1 ? 'week has' : 'weeks have'} more than that, because you fixed those trainings yourself.`,
   settingNotes: 'Good to know',
   allDone: (n) => (n === 1 ? 'Your week is complete: your training is done.' : `Your week is complete: all ${n} trainings done.`),
   year: { title: 'Year overview', toGoal: 'All the weeks to your goal', all: 'All your weeks in a row' },

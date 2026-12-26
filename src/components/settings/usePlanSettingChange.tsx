@@ -64,7 +64,7 @@ export function usePlanSettingChange(): {
         ...(moves ? { startItems: start.changes } : {}), ...(start && (moves || rows.warns) ? { notes: [start.consequences] } : {}),
       }),
       {
-        eyebrow: 'Planning aanpassen', ask: 'setting', declined: 'Je instelling en je planning blijven zoals ze waren.', notesTitle: weekText.settingNotes,
+        eyebrow: 'Planning aanpassen', ask: rows?.warns ? 'always' : 'setting', declined: 'Je instelling en je planning blijven zoals ze waren.', notesTitle: weekText.settingNotes,
         ...(rows?.warns ? { alwaysAsk: true } : {}),
       },
     );
@@ -107,7 +107,7 @@ export function usePlanSettingChange(): {
       sameDayPairingPreference: goalEngineConfig.strategy.sameDayPairingPreference,
       asOf: todayISO(), restDay: settings.restDay,
     });
-    return { proposal: plan.proposal, warns: plan.shortWeeks + plan.restKeptWeeks + plan.clashWeeks > 0 };
+    return { proposal: plan.proposal, warns: plan.shortWeeks + plan.restKeptWeeks + plan.clashWeeks + plan.yoursWeeks > 0 };
   }
 
   function changeSetting(title: string, patch: Partial<AppSettings>, why: string, opts: { alwaysAsk?: boolean; askLengths?: boolean; onStored?: () => void; notes?: string[]; notesTitle?: string; declined?: string; startItems?: PlanChangeItem[] } = {}) {

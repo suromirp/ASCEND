@@ -14,6 +14,8 @@ import { resolveEffectiveStressProfile } from '../body/stressProfile';
 import { templateSport, SPORT_LABEL, type Sport } from './sports';
 import { weekDates, formatWeekdayDateNL } from '../../utils/dates';
 import { makeId } from '../../utils/id';
+import { weekText } from '../../text/week';
+import { inDutch } from '../../text/language';
 import { restDatesOfWeek, searchRestDayLast } from '../planning/scheduleFit';
 
 const LOAD_RANK: Record<string, number> = { none: 0, light: 1, moderate: 2, heavy: 3 };
@@ -50,6 +52,8 @@ export interface SportFrequencyResult {
   shortWeeks: number;
   // Weeks kept one short, so that a day without training remains.
   restKeptWeeks: number;
+  // Weeks that keep more than you asked, because you fixed those trainings yourself.
+  yoursWeeks: number;
   // Weeks where it only fitted next to other leg load.
   clashWeeks: number;
 }
@@ -70,6 +74,7 @@ export function computeSportFrequencyPlan(inputs: SportFrequencyInputs): SportFr
   const items: PlanChangeItem[] = [];
   let shortWeeks = 0;
   let clashWeeks = 0;
+  let yoursWeeks = 0;
   let firstShortWeek: string | undefined;
   let restKeptWeeks = 0;
   let firstRestKeptWeek: string | undefined;
@@ -84,6 +89,8 @@ export function computeSportFrequencyPlan(inputs: SportFrequencyInputs): SportFr
       const removable = family
         .filter((s) => !logged.has(s.id) && s.scheduledDate >= asOf && s.lock?.by !== 'user')
         .sort((a, b) => loadRank(templateById.get(a.templateId)!) - loadRank(templateById.get(b.templateId)!) || b.scheduledDate.localeCompare(a.scheduledDate));
+      const fixed = family.filter((s) => !logged.has(s.id) && s.scheduledDate >= asOf && s.lock?.by === 'user').length;
+      if (fixed > 0 && removable.length < count - perWeek) yoursWeeks++;
       for (const s of removable.slice(0, count - perWeek)) {
         items.push({ plannedSessionId: s.id, action: 'remove', reason: `${label}: ${perWeek}x per week ingesteld.`, generatedBy: ['engine/sportFrequency.ts'] });
       }
@@ -151,11 +158,13 @@ export function computeSportFrequencyPlan(inputs: SportFrequencyInputs): SportFr
   if (clashWeeks > 0) {
     warnings.push(`In ${clashWeeks} ${clashWeeks === 1 ? 'week' : 'weken'} kon het alleen dicht op een andere zware training.`);
   }
+  if (yoursWeeks > 0) warnings.push(inDutch(() => weekText.sportKeptYours(yoursWeeks)));
   const changed = items.length > 0;
   return {
     shortWeeks,
     restKeptWeeks,
     clashWeeks,
+    yoursWeeks,
     proposal: {
       id: makeId('planchange'),
       trigger: 'strategy_changed',
@@ -165,7 +174,7 @@ export function computeSportFrequencyPlan(inputs: SportFrequencyInputs): SportFr
       consequences: [
         changed
           ? `Elke komende week krijgt ${perWeek}x ${label.toLowerCase()}, waar het past.`
-          : shortWeeks === 0 && restKeptWeeks === 0 ? `Je planning heeft al ${perWeek}x ${label.toLowerCase()} per week.` : '',
+          : shortWeeks === 0 && restKeptWeeks === 0 && yoursWeeks === 0 ? `Je planning heeft al ${perWeek}x ${label.toLowerCase()} per week.` : '',
         ...warnings,
       ].filter(Boolean).join(' '),
       explanation: `${label} op ${perWeek}x per week gezet in Instellingen, Mijn week.`,

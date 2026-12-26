@@ -1,6 +1,7 @@
 // Vandaag and Week: what a failed tap says, and a planned walk.
 
 export const nl = {
+  sportKeptYours: (n: number) => `In ${n} ${n === 1 ? 'week' : 'weken'} staat er een training meer, omdat je die zelf vastzette.`,
   settingNotes: 'Goed om te weten',
   allDone: (n: number) => (n === 1 ? 'Je week is rond: je training is gedaan.' : `Je week is rond: alle ${n} trainingen gedaan.`),
   failed: 'Dat lukte niet.',

@@ -8,15 +8,17 @@ import type { HorizonChangeInput } from '../../storage/planning/horizonPlan';
 
 // Every setting that the planning run reads goes to the proposal; the hook itself stores nothing.
 
-const mocks = vi.hoisted(() => ({ app: {} as Record<string, unknown>, asked: [] as unknown[], declined: [] as (string | undefined)[], updateSettings: vi.fn(async () => undefined) }));
+const mocks = vi.hoisted(() => ({ app: {} as Record<string, unknown>, asked: [] as unknown[], declined: [] as (string | undefined)[], options: [] as unknown[], updateSettings: vi.fn(async () => undefined) }));
 vi.mock('../../state/AppDataContext', () => ({ useAppData: () => mocks.app }));
 vi.mock('../goals/useHorizonChange', () => ({
   useHorizonChange: () => ({
     busy: false, note: null, clearNote: () => undefined, sheet: null,
-    propose: async (make: () => Promise<unknown>, options: { declined?: string }) => { mocks.declined.push(options.declined); await make(); },
+    propose: async (make: () => Promise<unknown>, options: { declined?: string }) => { mocks.declined.push(options.declined); mocks.options.push(options); await make(); },
   }),
 }));
 
+import { horizonAsk } from '../goals/horizonAsk';
+import { addDays, mondayOfWeek, todayISO } from '../../utils/dates';
 import { usePlanSettingChange } from './usePlanSettingChange';
 
 let root: Root;
@@ -31,6 +33,7 @@ beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   mocks.asked.length = 0;
   mocks.declined.length = 0;
+  mocks.options.length = 0;
   vi.clearAllMocks();
   const { templates, program } = buildDefaultProgramData();
   mocks.app = {
@@ -60,6 +63,16 @@ describe('a setting that changes the planning', () => {
     expect(mocks.asked[0]).toMatchObject(expected);
     expect(mocks.updateSettings).not.toHaveBeenCalled();
     expect(mocks.declined).toEqual(['Je instelling en je planning blijven zoals ze waren.']);
+  });
+
+  it('a week that comes short is shown first, also when nothing moves and small changes go by themselves', async () => {
+    const week = addDays(mondayOfWeek(todayISO()), 14);
+    mocks.app.plannedSessions = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ id: `p${d}`, templateId: 'tpl_mountain_hike', scheduledDate: addDays(week, d), weekStartDate: week, status: 'planned', order: 0 }));
+    await act(async () => root.render(createElement(Probe)));
+    await act(async () => { await seen.hook!.setFrequency('running', 4); });
+    expect((mocks.asked[0] as HorizonChangeInput).notes?.[0]).toContain('Past eigenlijk niet');
+    const options = mocks.options[0] as { ask: 'always' | 'setting'; alwaysAsk?: boolean };
+    expect(horizonAsk({ items: 0, lengths: 0, ...options, settingAsks: () => false })).toBe(true);
   });
 
   it('the same value asks nothing', async () => {
