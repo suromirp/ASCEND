@@ -9,7 +9,7 @@ import { driveMinutes, roadKm, walkMinutes, WALKABLE_ROAD_KM } from '../training
 import { CLOSE_ENOUGH, askedAscent, MIN_ASCENT_TARGET_M, SHORT_LIMIT } from './planInput';
 import { runRouteText } from '../../../text/runRoute';
 import { aboutMinutesText, askedRunMinutes, minutesText, runMinutes } from './runTime';
-import { withinLoopBand } from './loopBand';
+import { timeOffMatters, withinLoopBand } from './loopBand';
 import { aimWord, tooShort, overLimitOf } from './loopScore';
 import { climbStretch } from './lineClimbs';
 import { ascentRepeatsLine, ascentCappedLine } from './hillRepeats';
@@ -74,7 +74,7 @@ function runTimeLine(p: RouteProposal, target: RouteTarget): string | undefined 
   const loop = runMinutes(p, target);
   if (asked === undefined || loop === undefined || withinLoopBand(p, target) || easyAroundLine(p, target)) return undefined;
   // The length searched has a floor and a ceiling (routeTarget.ts), the minutes have not: equal texts say nothing.
-  if (aboutMinutesText(loop) === minutesText(asked)) return undefined;
+  if (aboutMinutesText(loop) === minutesText(asked) || !timeOffMatters(loop, asked)) return undefined;
   if (target.run?.moved) return runRouteText[loop < asked ? 'shorterThanAsked' : 'longerThanAsked'](aboutMinutesText(loop));
   return runRouteText[loop < asked ? 'shorter' : 'longer'](aboutMinutesText(loop), minutesText(asked));
 }

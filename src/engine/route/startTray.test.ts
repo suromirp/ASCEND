@@ -42,6 +42,13 @@ describe('the numbers of the chosen route', () => {
     expect(trayFacts(proposal({ distanceM: 5000 }), timed).fits).toBeUndefined();
     expect(trayFacts(proposal({ distanceM: 5000 }), timed).off).toBe(40);
   });
+  it('a few minutes off is neither: no check mark and no amber', () => {
+    // 5.6 km at this pace is about 37 minutes of 40.
+    const facts = trayFacts(proposal({ distanceM: 5600 }), timed);
+    expect(facts.minutes).toBe(37);
+    expect(facts.fits).toBeUndefined();
+    expect(facts.off).toBeUndefined();
+  });
 
   it('has no minutes for a walk, which has its own sum', () => {
     const facts = trayFacts(proposal({}), target({}));

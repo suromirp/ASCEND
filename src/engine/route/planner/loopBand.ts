@@ -27,6 +27,10 @@ export const lengthOff = (p: Pick<RouteProposal, 'distanceM' | 'ascentM'>, targe
 // between loops this close does something else than time decide.
 export const TIME_CLOSE = 0.05;
 export const closeOnTime = (p: Pick<RouteProposal, 'distanceM' | 'ascentM'>, target: RouteTarget): boolean => lengthOff(p, target) <= TIME_CLOSE + 1e-9;
+// A loop this little off the time of the training is not worth an amber word: 3 minutes, or a tenth of a long run.
+const TIME_QUIET_MIN = 3;
+const TIME_QUIET_SHARE = 0.1;
+export const timeOffMatters = (loopMinutes: number, askedMinutes: number): boolean => Math.abs(loopMinutes - askedMinutes) > Math.max(TIME_QUIET_MIN, askedMinutes * TIME_QUIET_SHARE);
 /** A run that is planned in minutes; a walk has its own norm and a fixed distance is no time. */
 export const isTimedRun = (target: Pick<RouteTarget, 'minutes' | 'run'>): boolean => target.minutes === undefined && target.run?.flatKm !== undefined;
 
