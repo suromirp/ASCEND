@@ -68,8 +68,10 @@ function PhotoSwitch({ value, onPick }: { value: MapPhoto; onPick: (v: MapPhoto)
 // What happens on "Bewaar als plek", in one sentence.
 export { MAKE_HOME_MOVE, MAKE_HOME_NEW };
 
-// How far the grip of a panel over the map reaches above that panel.
+// How far the grip of a panel over the map reaches above that panel, and with the attribution on top of it: no label
+// of another loop lies there.
 const GRIP_OVER_PX = 20;
+const ABOVE_PANEL_PX = GRIP_OVER_PX + 24;
 
 export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover }: {
   routes: MapRoute[];
@@ -401,7 +403,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
     // The grip of the panel sticks out over the map (GRIP_OVER_PX): nothing to tap lies under it.
     <div className="pointer-events-none absolute inset-x-0 flex flex-col" style={{ bottom: cover, paddingBottom: GRIP_OVER_PX }}>
       <div className="pointer-events-auto self-end">{credit}</div>
-      <div className="pointer-events-auto mx-3 flex flex-col gap-1 rounded-xl bg-bg/90 px-3 py-1 empty:hidden">{rows}</div>
+      <div className="pointer-events-auto mx-3 flex flex-col gap-1 rounded-xl border px-3 py-1 empty:hidden" style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}>{rows}</div>
     </div>
   ) : rows;
   return (
@@ -435,7 +437,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
           if (other) onChoose(other);
           else onOpen?.();
         }} className="absolute inset-0 h-full w-full rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-ink)] focus-visible:-outline-offset-2" />}
-        {!viaPick && !pinPick && labels.length > 0 && <RouteLabels labels={labels} view={view} onChoose={onChoose} onMoveRef={onMoveRef} />}
+        {!viaPick && !pinPick && labels.length > 0 && <RouteLabels labels={labels} view={view} onChoose={onChoose} onMoveRef={onMoveRef} bottom={covered ? cover + ABOVE_PANEL_PX : 0} />}
         {!quiet && photoOffered(base) && onPhoto && (
           <div data-on-map className="absolute right-[60px] top-2">
             <PhotoSwitch value={switchValue} onPick={pickPhoto} />

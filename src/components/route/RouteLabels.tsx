@@ -8,12 +8,14 @@ import { ROUTE_STYLE_NAME } from '../../engine/route/sessionRoute';
 import { runRouteText as text } from '../../text/runRoute';
 import type { RouteMapView } from './routeMapView';
 
-export function RouteLabels({ labels, view, onChoose, onMoveRef }: {
+export function RouteLabels({ labels, view, onChoose, onMoveRef, bottom = 0 }: {
   labels: RouteLabel[];
   view: RefObject<RouteMapView | undefined>;
   onChoose: (style: RouteStyle) => void;
   // The map calls this on every move, outside React.
   onMoveRef: RefObject<(() => void) | undefined>;
+  // A panel covers this much of the bottom of the map: no label lies there.
+  bottom?: number;
 }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -45,10 +47,10 @@ export function RouteLabels({ labels, view, onChoose, onMoveRef }: {
     return () => {
       if (onMoveRef.current === place) onMoveRef.current = undefined;
     };
-  }, [labels, view, onMoveRef]);
+  }, [labels, view, onMoveRef, bottom]);
 
   return (
-    <div ref={box} className="pointer-events-none absolute inset-0" data-route-labels="">
+    <div ref={box} className="pointer-events-none absolute inset-x-0 top-0" style={{ bottom }} data-route-labels="">
       {/* The place in the row is the key: after a choice the same button names the other loop and keeps the focus. */}
       {labels.map((label, i) => (
         <button

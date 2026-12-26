@@ -113,11 +113,15 @@ export interface RouteMapView {
 
 // The two round buttons sit on the right (44 px plus edge) and the map switch top right, so no
 // loop falls under them.
-// What a fit keeps free of the map above a panel that covers nearly all of it.
-const MIN_FIT_ROOM = 96;
 const FIT_PADDING = { top: 60, bottom: 36, left: 36, right: 60 };
 // The quiet Briefing map has no buttons, but the attribution strip at the bottom must never
 // cover the loop.
+// What a fit keeps free of the map above a panel that covers nearly all of it.
+const MIN_FIT_ROOM = 96;
+// Above a panel: its grip and the attribution lie there, and no loop runs under them.
+const COVER_FIT_GAP = 48;
+// The top margin on a screen too low for the buttons and the panel both: the loop rather runs under a button.
+const TIGHT_FIT_TOP = 8;
 export const QUIET_FIT_PADDING = { top: 24, bottom: 40, left: 24, right: 24 };
 const FIT_MAX_ZOOM = 16;
 const POINT_ZOOM = 15;
@@ -152,14 +156,16 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
   // You chose this view yourself, by hand or with "Naar mijn plek".
   let moved = false;
   let cover = 0;
+  let coverKnown = false;
   // The margin for a fit, with the covered strip at the bottom. A panel that leaves almost nothing free still leaves
   // MIN_FIT_ROOM of map to fit in, or MapLibre refuses the fit.
   function fitPadding() {
     const p = deps.padding ?? FIT_PADDING;
     if (cover <= 0) return p;
+    const want = cover + COVER_FIT_GAP;
     const high = container.clientHeight;
-    const most = high > 0 ? Math.max(0, high - p.top - MIN_FIT_ROOM) : cover + p.bottom;
-    return { ...p, bottom: Math.min(p.bottom + cover, Math.max(p.bottom, most)) };
+    if (!(high > 0) || high - p.top - want >= MIN_FIT_ROOM) return { ...p, bottom: want };
+    return { ...p, top: TIGHT_FIT_TOP, bottom: Math.min(want, Math.max(p.bottom, high - TIGHT_FIT_TOP - MIN_FIT_ROOM)) };
   }
   // The middle of the part of the map that shows, against the middle of the box.
   function coverOffset(): [number, number] {
@@ -445,8 +451,11 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
     setCover(px) {
       const next = Math.max(0, Math.round(px));
       if (next === cover) return;
+      // The first height of the panel is how the screen opens, not a movement.
+      const first = !coverKnown;
+      coverKnown = true;
       cover = next;
-      if (map && !destroyed && !moved) fit(true);
+      if (map && !destroyed && !moved) fit(!first);
     },
     tapAt(x, y) {
       if (!map?.unproject) return;
