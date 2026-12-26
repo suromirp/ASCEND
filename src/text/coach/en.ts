@@ -102,4 +102,5 @@ export const en: CoachText = {
       ],
     },
   },
+  shorterCore: (core, rest, less) => `You do the core exercises${less ? ', with one set less each' : ''}: ${core}.${rest ? ` You leave out ${rest} today.` : ''}`,
 };

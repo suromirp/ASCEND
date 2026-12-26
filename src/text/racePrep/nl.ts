@@ -66,6 +66,8 @@ export const nl = {
     after: 'Na je wedstrijd of tocht train je eerst korter en lichter, en de eerste twee dagen hooguit een half uur.',
     longest: (minutes: number) => `Je lange loop duurt hooguit ${minutes} minuten, want meer heb je voor een wedstrijd tot 10 km niet nodig.`,
   },
+  // On race day, when the goal time is out of reach for now.
+  startCalmer: 'Loop de eerste helft op je verwachte tempo en versnel daarna als het goed gaat.',
   setting: {
     title: 'Voorbereiding op een wedstrijd',
     line: 'Een voorstel voor je loopjes voor, in en na de wedstrijdweek.',

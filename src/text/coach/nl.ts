@@ -102,6 +102,8 @@ export const nl = {
       ],
     },
   },
+  // A strength training with less time: `less` when even the core does not fit.
+  shorterCore: (core: string, rest: string | undefined, less: boolean) => `Je doet de kernoefeningen${less ? ', met een set minder per oefening' : ''}: ${core}.${rest ? ` ${rest} laat je vandaag liggen.` : ''}`,
 };
 
 export type CoachText = typeof nl;

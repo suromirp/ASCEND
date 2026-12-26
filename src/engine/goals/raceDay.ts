@@ -3,6 +3,7 @@
 // so that this sheet and the goal card never name a different number.
 
 import { ladderText } from '../../text/ladder';
+import { racePrepText } from '../../text/racePrep';
 import { inDutch } from '../../text/language';
 import type { TrainingGoal } from '../../models/goals';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
@@ -183,7 +184,6 @@ export const RACE_DAY_TEXT = {
   noTarget: 'Geen doeltijd. Vul er een in bij je doel voor een tempo per km.',
   noExpected: 'Geen verwachte tijd: er telt nog geen testloop mee.',
   firstKm: (at: 'target' | 'expected') => `Loop de eerste kilometer niet sneller dan je ${at === 'target' ? 'doeltempo' : 'verwachte tempo'}.`,
-  startCalmer: 'Loop de eerste helft op je verwachte tempo en versnel daarna als het goed gaat.',
   noLog: 'Nog geen log van je race. Komt hij binnen, dan staat je tijd hier.',
   looseRun: 'Je loop van die dag hangt nog niet aan je race. Koppel hem op Vandaag of in je Logboek voor de terugblik.',
   textOnly: 'Alleen tekst: je planning verandert niet.',
@@ -217,7 +217,7 @@ function paceSection(km: number, targetMinutes: number | undefined, expectedMinu
   // Starting at a goal pace you cannot hold yet spoils the race. The line judges nothing: whether the goal time fits is
   // for the goal card, with the same measure.
   const tooFast = targetMinutes !== undefined && expectedMinutes !== undefined && !raceOutlook(expectedMinutes, targetMinutes, daysLeft / 7).holds;
-  if (tooFast) lines.push(RACE_DAY_TEXT.startCalmer);
+  if (tooFast) lines.push(inDutch(() => racePrepText.startCalmer));
   else if (targetMinutes || expectedMinutes) lines.push(RACE_DAY_TEXT.firstKm(targetMinutes ? 'target' : 'expected'));
   return { label: 'Tempo per km', lines };
 }
