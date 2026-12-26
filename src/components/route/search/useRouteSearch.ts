@@ -288,7 +288,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
 
   const running = useSearchRun({
     may: maySearch({ closing, enabled, asked, ready, searchNeeded, hasPlace: lat !== undefined && lon !== undefined }),
-    key, keyNow, dispatch, attempt, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target, named: tap?.style ?? first,
+    key, keyNow, dispatch, attempt, choice: `${startPicked}|${startPlace?.key}|${mapStart?.lat}|${mapStart?.lon}`, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target, named: tap?.style ?? first,
     question: JSON.stringify([target, advisedPriority, driveLimit ?? 'free', lengthFactor, ascentLean, avoidBigRoads, adjusted]),
     options: { loop: { priority: advisedPriority, maxLengthFactor: lengthFactor, ascentLean, ...(driveLimit !== undefined ? { driveLimitMin: driveLimit } : {}) }, avoidBigRoads, ...(avoid.length > 0 ? { avoid } : {}) },
   });

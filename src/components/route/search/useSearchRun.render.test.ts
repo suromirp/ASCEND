@@ -18,7 +18,7 @@ import { forgetSearches, keepSearch } from '../../../storage/route/searchMemory'
 
 const plans = (name: string): RoutePlans => ({ simple: { ok: false, reason: 'nothing' }, adventure: { ok: true, proposal: { style: 'adventure', source: 'brouter', points: [{ lat: 0, lon: 0 }], distanceM: 1, ascentM: 0, repeatedShare: 0 } }, shown: 'adventure', ...{ name } });
 const dispatch = vi.fn();
-const base = (at: number, attempt = 0): SearchRunInput => ({ may: true, key: `${attempt}|${at}`, keyNow: { current: '' }, dispatch, attempt, question: 'q', lat: at, lon: 5, exactLat: undefined, exactLon: undefined, terrainLat: undefined, terrainLon: undefined, target: { distanceKm: 7, ascentM: 0 }, named: 'adventure', options: {} });
+const base = (at: number, attempt = 0): SearchRunInput => ({ may: true, key: `${attempt}|${at}`, keyNow: { current: '' }, dispatch, attempt, choice: 'here', question: 'q', lat: at, lon: 5, exactLat: undefined, exactLon: undefined, terrainLat: undefined, terrainLon: undefined, target: { distanceKm: 7, ascentM: 0 }, named: 'adventure', options: {} });
 
 let root: Root;
 let seen: ReturnType<typeof useSearchRun>;
@@ -54,6 +54,13 @@ describe('one run of the search', () => {
     await run(base(51, 1));
     expect(net.calls).toHaveLength(1);
     expect(dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ key: '1|51' }));
+  });
+  it('a retry of your position that another choice overtakes does not ask that place anew', async () => {
+    keepSearch('q', { lat: 51, lon: 5 }, plans('b'));
+    // "Opnieuw" for the position: nothing may be searched yet. Then a tap on another place.
+    await run({ ...base(50, 1), may: false });
+    await run({ ...base(51, 1), choice: 'home' });
+    expect(net.calls).toHaveLength(0);
   });
   it('coming back to an abandoned search shows nothing of its early loop', async () => {
     await run(base(50));

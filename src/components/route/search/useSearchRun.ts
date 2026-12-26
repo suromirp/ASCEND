@@ -17,6 +17,8 @@ export interface SearchRunInput {
   dispatch: Dispatch<SearchEvent>;
   // A new attempt is a tap on "Opnieuw": then nothing earlier counts.
   attempt: number;
+  // Which start you chose. A retry belongs to it: another choice is a normal search again.
+  choice: string;
   // Everything about the question but the start point.
   question: string;
   lat: number | undefined;
@@ -38,7 +40,7 @@ interface Running {
 }
 
 export function useSearchRun(i: SearchRunInput) {
-  const { may, key, attempt, question, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target } = i;
+  const { may, key, attempt, choice, question, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target } = i;
   const [running, setRunning] = useState<Running>({ key: '' });
   // What may change without a new search.
   const latest = useRef(i);
@@ -48,10 +50,12 @@ export function useSearchRun(i: SearchRunInput) {
   const exact = exactLat !== undefined && exactLon !== undefined ? { lat: exactLat, lon: exactLon } : undefined;
   const at: RoutePoint | undefined = exact ?? (lat !== undefined && lon !== undefined ? { lat, lon } : undefined);
   // "Opnieuw" skips the memory for the search it asks again, and only for that one.
-  const [retried, setRetried] = useState<{ attempt: number; key?: string }>({ attempt: 0 });
-  if (retried.attempt !== attempt) setRetried({ attempt });
-  else if (attempt > 0 && may && retried.key === undefined) setRetried({ attempt, key });
-  const again = attempt > 0 && (retried.attempt !== attempt || retried.key === undefined || retried.key === key);
+  const [retried, setRetried] = useState<{ attempt: number; choice: string; key?: string }>({ attempt: 0, choice });
+  if (retried.attempt !== attempt) setRetried({ attempt, choice });
+  // Another choice before the retried search started, for example after the position did not come: the retry is spent.
+  else if (attempt > 0 && retried.key === undefined && retried.choice !== choice) setRetried({ ...retried, key: '' });
+  else if (attempt > 0 && may && retried.key === undefined) setRetried({ ...retried, key });
+  const again = attempt > 0 && (retried.attempt !== attempt || (retried.key === undefined ? retried.choice === choice : retried.key === key));
   const known = may && !again && at ? rememberedPlans(question, at) : undefined;
 
   // Before the paint, so loops you have seen are there at once.
