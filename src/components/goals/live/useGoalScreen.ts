@@ -86,10 +86,14 @@ export function useGoalScreen<Row extends string = never>(props: GoalScreenProps
   // While Akkoord is stored the goal is already among the others. Its own place and label then stay what you saw.
   const [heldAsks, setHeldAsks] = useState<boolean | undefined>();
   const live = trainingGoals.filter((g) => g.status !== 'archived' && g.id !== id);
-  const suggested = (day: string | undefined) => suggestPriority(live, day, mainGoalId);
+  const suggested = (day: string | undefined) => suggestPriority(live, day, mainGoalId, { tile, details });
   const newGoal = (day: string | undefined, now: string, label: GoalPriority) => buildGoalDraft({ id, now, tile, details, date: day, name, priority: label, order: live.reduce((m, g, i) => Math.max(m, (g.order ?? i) + 1), 0) });
   // With the suggested label, so that choosing another one never moves the day.
-  const date = pickedDate ?? firstDay(details, today, (day) => hasRoom(newGoal(day, '', suggested(day)), live, mainGoalId, today));
+  const hasRoomOn = (day: string) => hasRoom(newGoal(day, '', suggested(day)), live, mainGoalId, today);
+  // First a day with room for a build-up. A trek beside another one never has it, and then any free day will do.
+  const builds = (day: string) => suggested(day) !== 'verkenning' && hasRoomOn(day);
+  const opensOn = () => { const day = firstDay(details, today, builds); return builds(day) ? day : firstDay(details, today, hasRoomOn); };
+  const date = pickedDate ?? opensOn();
   const dateValue = date || undefined;
   const priority = picked ?? suggested(dateValue);
   // A goal behind you that keeps its date brings no training.
