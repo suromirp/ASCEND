@@ -65,7 +65,8 @@ export function travelAdvice(home: HomeLocation, spot: TrainingSpot): TravelAdvi
 export function spotsByDistance(spots: TrainingSpot[], home: HomeLocation | undefined, use?: SpotUse): TrainingSpot[] {
   const filtered = use ? spots.filter((s) => s.uses.includes(use)) : spots;
   if (!home) return [...filtered].sort((a, b) => a.name.localeCompare(b.name, 'nl'));
-  return [...filtered].sort((a, b) => straightKm(home, a) - straightKm(home, b));
+  // Once per place: the start screen sorts the whole list while it opens.
+  return filtered.map((spot) => ({ spot, km: straightKm(home, spot) })).sort((a, b) => a.km - b.km).map((x) => x.spot);
 }
 
 // Spots researched in detail list their trainings with a "how"; the others derive them from what
