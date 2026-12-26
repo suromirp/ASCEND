@@ -7,7 +7,7 @@ import { buildFirstPlan, defaultAnswers, type StartAnswers } from '../../engine/
 import { progressionTarget } from '../../engine/planning/programProgression';
 import { planUpdateAdvice, planUpdateChange, planUpdateProposal } from '../../engine/planning/planUpdateOffer';
 import { isHardRun, isLegHeavyTemplate } from '../../engine/planning/scheduler';
-import { plannedMinutesOf } from '../../engine/planning/substitutions';
+import { plannedMinutesOf, withDurationScope } from '../../engine/planning/substitutions';
 import { GOAL_DAYS_ID, goalDaysOffer } from '../../engine/running/calmGoalDaysOffer';
 import { askedClimb, isHike } from '../../engine/running/ladderHikes';
 import type { StartGoalKind } from '../../engine/week/weekShape';
@@ -335,15 +335,14 @@ describe('a plan from before the calm days', () => {
     await asBefore();
     const now = await facts();
     const { before, after } = racePrepText.goalDays;
-    // A strength training after the race, once with its usual length and once as short as the calm days make it.
+    // A strength training after the race, once with its usual length and once when it already takes you as long as the calm days allow.
     const [row] = now.planned.filter((s) => s.status !== 'skipped' && now.templates.find((t) => t.id === s.templateId)?.type === 'strength' && s.scheduledDate > addDays(sat, 2));
     const template = now.templates.find((t) => t.id === 'tpl_upper_a')!;
     const own = { ...row, templateId: template.id, plannedMinutes: undefined, raceEase: undefined, madeShort: undefined };
-    const offerFor = (days: number[], minutes?: number) => goalDaysOffer({
-      ...now,
-      planned: days.map((n) => ({ ...own, id: `s${n}`, scheduledDate: addDays(sat, n), weekStartDate: mondayOfWeek(addDays(sat, n)) })),
-      templates: now.templates.map((t) => (minutes && t.id === template.id ? { ...t, durationVariants: { short: minutes, normal: minutes, full: minutes }, weeklyProgression: undefined } : t)),
-    });
+    // `learned` is how long this training really takes you, by your logs.
+    const offerFor = (days: number[], learned?: number) => withDurationScope(learned ? { learnedDurations: { [template.id]: learned } } : {}, () => goalDaysOffer({
+      ...now, planned: days.map((n) => ({ ...own, id: `s${n}`, scheduledDate: addDays(sat, n), weekStartDate: mondayOfWeek(addDays(sat, n)) })),
+    }));
     const usual = offerFor([1, 3]);
     expect(usual?.moves.map((m) => [m.sessionId, m.action])).toEqual([['s1', 'change'], ['s3', 'length']]);
     expect(usual?.moves.every((m) => m.wasMinutes! > m.minutes!)).toBe(true);

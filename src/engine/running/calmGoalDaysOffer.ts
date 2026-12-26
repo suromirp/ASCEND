@@ -29,7 +29,7 @@ export function goalDayChanges(changed: readonly TrainingGoal[], stored: readonl
 
 /** The sentences about the days that change: before a goal, after it, or both. In the first two days after one it is after. */
 function dayLines(moves: readonly PreviewMove[], goals: readonly TrainingGoal[]): string[] {
-  const days = goals.filter((g) => g.status === 'active' && !!g.targetDate && (isRaceGoal(g) || isMountainGoal(g))).map((g) => ({ first: g.targetDate!, last: addDays(g.targetDate!, eventDays(g) - 1) }));
+  const days = goals.flatMap((g) => (g.status === 'active' && g.targetDate && (isRaceGoal(g) || isMountainGoal(g)) ? [{ first: g.targetDate, last: addDays(g.targetDate, eventDays(g) - 1) }] : []));
   const isAfter = (day: string) => days.some((g) => day > g.last && day <= addDays(g.last, 2)) || !days.some((g) => day <= g.first && day >= addDays(g.first, -7));
   const after = moves.map((m) => isAfter(m.to ?? m.from ?? ''));
   return [...(after.includes(false) ? [racePrepText.goalDays.before] : []), ...(after.includes(true) ? [racePrepText.goalDays.after] : [])];
