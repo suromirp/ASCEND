@@ -12,6 +12,8 @@ export const en: RouteStartText = {
   km: 'km',
   climb: 'm up',
   fitsLabel: (minutes) => `Fits your session of ${minutes} minutes`,
+  offLabel: (minutes, asked) => `This route takes about ${minutes} minutes, your session asks ${asked}`,
+  climbShort: (m, asked) => `${m} m up, your session asks ${asked}`,
   profile: 'Height profile of this route',
   other: 'Another route',
   kind: 'Kind of route',

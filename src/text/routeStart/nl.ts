@@ -12,6 +12,8 @@ export const nl = {
   km: 'km',
   climb: 'm omhoog',
   fitsLabel: (minutes: number) => `Past bij je training van ${minutes} minuten`,
+  offLabel: (minutes: number, asked: number) => `Deze route duurt ongeveer ${minutes} minuten, je training vraagt ${asked}`,
+  climbShort: (m: string, asked: string) => `${m} m omhoog, je training vraagt ${asked}`,
   profile: 'Hoogteprofiel van deze route',
   other: 'Andere route',
   kind: 'Soort route',

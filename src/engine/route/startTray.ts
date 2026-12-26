@@ -37,9 +37,11 @@ export interface TrayFacts {
   minutes?: number;
   km: number;
   /** The climb, when the route has measured heights. `short`: the training asks clearly more than this route gives. */
-  climb?: { m: number; short: boolean };
+  climb?: { m: number; short: boolean; asked?: number };
   /** The minutes of the training, when this route is that close to them that it simply fits. */
   fits?: number;
+  /** The minutes of the training, when this route is clearly off them: the panel shows both numbers. */
+  off?: number;
 }
 
 /** The numbers of the chosen route as the panel shows them, rounded like the labels on the map. */
@@ -47,11 +49,11 @@ export function trayFacts(proposal: RouteProposal, target: RouteTarget): TrayFac
   const figures = routeFigures(proposal);
   const minutes = runMinutes(proposal, target);
   const asked = isTimedRun(target) ? askedRunMinutes(target) : undefined;
-  const asksClimb = target.ascentM >= MIN_ASCENT_TARGET_M;
+  const short = target.ascentM >= MIN_ASCENT_TARGET_M && proposal.ascentM < target.ascentM * SHORT_ASCENT;
   return {
     km: figures.km ?? Math.round(proposal.distanceM / 100) / 10,
     ...(minutes !== undefined ? { minutes: Math.round(minutes) } : {}),
-    ...(figures.ascentM !== undefined ? { climb: { m: figures.ascentM, short: asksClimb && proposal.ascentM < target.ascentM * SHORT_ASCENT } } : {}),
-    ...(asked !== undefined && closeOnTime(proposal, target) ? { fits: asked } : {}),
+    ...(figures.ascentM !== undefined ? { climb: short ? { m: figures.ascentM, short, asked: Math.round(target.ascentM) } : { m: figures.ascentM, short } } : {}),
+    ...(asked !== undefined && minutes !== undefined ? (closeOnTime(proposal, target) ? { fits: asked } : { off: asked }) : {}),
   };
 }

@@ -33,14 +33,14 @@ export function WhereRow({ cards, onPick, ways, onWay }: { cards: StartPlaceCard
           aria-pressed={c.chosen}
           aria-label={text.placeLabel(c.name, c.travel ? text.travel[c.travel.mode](c.travel.minutes) : undefined, c.advised)}
           onClick={() => onPick(c)}
-          className="flex min-h-[64px] min-w-[136px] max-w-[200px] shrink-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left"
+          className="flex min-h-[64px] w-[148px] shrink-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left"
           style={{ borderColor: c.chosen ? 'var(--color-ink)' : 'var(--color-card-border)', background: c.chosen ? 'var(--color-raised)' : 'transparent', transition: pickTransition(motion) }}
         >
           <span className="flex items-start justify-between gap-1">
-            <span className="min-w-0 truncate text-sm font-medium" style={{ color: 'var(--color-ink)' }}>{c.name}</span>
+            <span className="line-clamp-2 min-h-[2.5em] min-w-0 break-words text-sm font-medium leading-tight" style={{ color: 'var(--color-ink)' }}>{c.name}</span>
             {c.advised && <span className="shrink-0" style={{ color: 'var(--color-ink)' }}><Icon name="ster" size={16} /></span>}
           </span>
-          <span className="flex items-center gap-3 text-xs tabular-nums" style={dim}>
+          <span className="flex flex-wrap items-center gap-x-2 text-xs tabular-nums" style={dim}>
             {(c.origin || c.home || c.locate) && <Icon name={c.home ? 'huis' : 'locatie'} size={16} />}
             {c.travel && <span className="flex items-center gap-1 whitespace-nowrap"><Icon name={TRAVEL_ICON[c.travel.mode]} size={16} />{text.minutesShort(c.travel.minutes)}</span>}
             {c.climbM !== undefined && <span className="flex items-center gap-1 whitespace-nowrap"><Icon name="omhoog" size={14} />{`${formatNumberNL(c.climbM, 0)} m`}</span>}
@@ -62,7 +62,7 @@ export function WhereRow({ cards, onPick, ways, onWay }: { cards: StartPlaceCard
           style={{ borderColor: w.chosen ? 'var(--color-ink)' : 'var(--color-card-border)', background: w.chosen ? 'var(--color-raised)' : 'transparent', transition: pickTransition(motion) }}
         >
           <span className="flex items-start justify-between gap-1">
-            <span className="whitespace-nowrap text-sm font-medium" style={{ color: 'var(--color-ink)' }}>{w.name}</span>
+            <span className="min-h-[2.5em] whitespace-nowrap text-sm font-medium leading-tight" style={{ color: 'var(--color-ink)' }}>{w.name}</span>
             {w.advised && <span className="shrink-0" style={{ color: 'var(--color-ink)' }}><Icon name="ster" size={16} /></span>}
           </span>
           <span className="whitespace-nowrap text-xs" style={dim}>{text.wayKind[w.kind]}</span>

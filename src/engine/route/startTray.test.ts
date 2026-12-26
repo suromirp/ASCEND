@@ -40,6 +40,7 @@ describe('the numbers of the chosen route', () => {
 
   it('does not say it fits when the route is clearly shorter', () => {
     expect(trayFacts(proposal({ distanceM: 5000 }), timed).fits).toBeUndefined();
+    expect(trayFacts(proposal({ distanceM: 5000 }), timed).off).toBe(40);
   });
 
   it('has no minutes for a walk, which has its own sum', () => {
@@ -50,7 +51,7 @@ describe('the numbers of the chosen route', () => {
 
   it('marks the climb as short only when the training asks clearly more', () => {
     const hilly = proposal({ ascentM: 60, points: line([10, 40, 70]) });
-    expect(trayFacts(hilly, target({ ascentM: 90 })).climb).toEqual({ m: 60, short: true });
+    expect(trayFacts(hilly, target({ ascentM: 90 })).climb).toEqual({ m: 60, short: true, asked: 90 });
     expect(trayFacts(hilly, target({ ascentM: 70 })).climb).toEqual({ m: 60, short: false });
     expect(trayFacts(hilly, target({ ascentM: 0 })).climb).toEqual({ m: 60, short: false });
   });

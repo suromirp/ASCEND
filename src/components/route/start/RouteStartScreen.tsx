@@ -58,18 +58,18 @@ function Fact({ value, unit, big = false, warn = false }: { value: string; unit:
 function Facts({ proposal, target, short = false }: { proposal: RouteProposal; target: RouteTarget; short?: boolean }) {
   const facts = trayFacts(proposal, target);
   return (
-    <span className="flex min-w-0 items-baseline gap-x-3">
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
       {facts.minutes !== undefined && (
-        <span className="flex items-baseline gap-1 whitespace-nowrap">
-          <Fact big={!short} value={String(facts.minutes)} unit={text.minutes} />
+        <span className="flex items-baseline gap-1 whitespace-nowrap" {...(facts.off !== undefined ? { role: 'img', 'aria-label': text.offLabel(facts.minutes, facts.off) } : {})}>
+          <Fact big={!short} value={String(facts.minutes)} unit={facts.off !== undefined ? `/ ${facts.off} ${text.minutes}` : text.minutes} warn={facts.off !== undefined} />
           {facts.fits !== undefined && <span className="self-center" style={{ color: 'var(--color-ink)' }}><Icon name="vinkje" size={16} label={text.fitsLabel(facts.fits)} /></span>}
         </span>
       )}
       <Fact big={!short && facts.minutes === undefined} value={formatNumberNL(facts.km, 1)} unit={text.km} />
       {!short && facts.climb && (
-        <span role="img" aria-label={`${formatNumberNL(facts.climb.m, 0)} ${text.climb}`} className="flex items-baseline gap-1 whitespace-nowrap" style={facts.climb.short ? amber : dim}>
+        <span role="img" aria-label={facts.climb.asked !== undefined ? text.climbShort(formatNumberNL(facts.climb.m, 0), formatNumberNL(facts.climb.asked, 0)) : `${formatNumberNL(facts.climb.m, 0)} ${text.climb}`} className="flex items-baseline gap-1 whitespace-nowrap" style={facts.climb.short ? amber : dim}>
           <span className="self-center"><Icon name="omhoog" size={16} /></span>
-          <Fact value={formatNumberNL(facts.climb.m, 0)} unit="m" warn={facts.climb.short} />
+          <Fact value={formatNumberNL(facts.climb.m, 0)} unit={facts.climb.asked !== undefined ? `/ ${formatNumberNL(facts.climb.asked, 0)} m` : 'm'} warn={facts.climb.short} />
         </span>
       )}
     </span>
@@ -90,9 +90,11 @@ function MiniProfile({ proposal }: { proposal: RouteProposal }) {
 }
 
 // The chosen route in one block: which kind (a tap switches), its height line, the numbers, and only the warnings as text.
-function RouteBlock({ model, style, proposal, covered, all }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal; covered: boolean; all: boolean }) {
+function RouteBlock({ model, style, proposal }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal }) {
   const { target, okStyles, order } = model;
-  const warnings = splitLoopNotes(proposal, target, proposalNotes(proposal, target), { covered, reserved: model.mapRetry ? 1 : 0 }).amber;
+  // What the route misses is in the numbers themselves (30 / 35 min, 70 / 110 m), so only a warning about the road
+  // itself stays as a sentence.
+  const warnings = splitLoopNotes(proposal, target, proposalNotes(proposal, target), { covered: true }).amber;
   const styles = order.filter((s) => okStyles.includes(s));
   return (
     <div className="flex flex-col gap-1 rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-raised)' }}>
@@ -103,8 +105,7 @@ function RouteBlock({ model, style, proposal, covered, all }: { model: RouteSear
         <MiniProfile proposal={proposal} />
       </div>
       <Facts proposal={proposal} target={target} />
-      {/* Half shows the first warning; open shows them all. */}
-      {(all ? warnings : warnings.slice(0, 1)).map((note) => <p key={note} className="text-sm leading-snug" style={amber}>{note}</p>)}
+      {warnings.slice(0, 1).map((note) => <p key={note} className="text-sm leading-snug" style={amber}>{note}</p>)}
     </div>
   );
 }
@@ -273,7 +274,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     tray = (
       <div className="flex flex-col gap-2">
         {placeRow}
-        <RouteBlock model={model} style={picked} proposal={proposal} covered={advice.covered} all={size === 'open'} />
+        <RouteBlock model={model} style={picked} proposal={proposal} />
         {size === 'open' && (
           <div className="flex flex-col gap-1">
             <div role="group" aria-label={text.wishes} className="flex flex-wrap gap-2">
