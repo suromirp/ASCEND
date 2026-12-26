@@ -40,6 +40,7 @@ import { whereTiles, type StartWays } from '../../../engine/route/startWays';
 import { WhereRow } from './StartWhere';
 import { useCover } from './useCover';
 import { useAnotherThanKept } from './useAnotherThanKept';
+import { useLastShown } from './useLastShown';
 import { Facts, RouteBlock } from './RouteBlock';
 import { KeptBlock, KeptStays, type KeptUi } from './KeptRoute';
 import { TRAVEL_ICON, useStartPlaces } from './useStartPlaces';
@@ -144,8 +145,11 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const away = showKept ? undefined : places.away;
   const start = showKept ? kept.route.points[0] : model.mapStartPoint;
   const onMap = !!start && (showKept || stage === 'plans' || stage === 'searching');
-  const keptRoutes = useMemo(() => (showKept ? [{ style: kept.route.style, points: kept.route.points }] : undefined), [showKept, kept]);
   const searching = stage === 'searching';
+  // What was on the map stays there, quietly, while another search runs.
+  const shown = useLastShown(showKept ? kept.route : proposal, showKept ? kept.route.style : picked);
+  const ghost = useMemo(() => (searching && shown ? [{ ...shown, ghost: true as const }] : NO_ROUTES), [searching, shown]);
+  const keptRoutes = useMemo(() => (showKept ? [{ style: kept.route.style, points: kept.route.points }] : undefined), [showKept, kept]);
   const adjusted = model.adjustLine !== '';
   const said = other.busy ? text.searchingOther : model.adjustFail || other.failLine || model.adjustLine || other.note;
   const [searchPlace, setSearchPlace] = useState(false);
@@ -219,7 +223,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
       : (
         <div className="flex flex-col gap-2">
           {placeRow}
-          <RouteSearching key={model.searchKey} steps={model.steps} current={model.currentStep} limitLine={model.limitLine} limitMs={model.limitMs} height="180px" />
+          <RouteSearching compact key={model.searchKey} steps={model.steps} current={model.currentStep} limitLine={model.limitLine} limitMs={model.limitMs} height="150px" />
           {stays}
         </div>
       );
@@ -304,11 +308,11 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
               <RouteMap
                 full
                 cover={cover}
-                routes={keptRoutes ?? (searching ? NO_ROUTES : model.mapRoutes)}
+                routes={keptRoutes ?? (searching ? ghost : model.mapRoutes)}
                 chosen={showKept ? kept.route.style : searching ? undefined : picked}
                 start={start}
                 base={model.base}
-                onChoose={showKept ? NO_CHOICE : model.setChosen}
+                onChoose={showKept || searching ? NO_CHOICE : model.setChosen}
                 onStart={showKept ? noStartHere : model.startOnMap}
                 onNoMap={model.markNoMap}
                 photo={model.photo}

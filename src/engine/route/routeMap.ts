@@ -4,6 +4,7 @@
 
 import type { RoutePoint, RouteStyle } from '../../models/route';
 import type { AerialSource } from '../../integrations/aerialImagery';
+import { metersBetween } from './routeGeometry';
 
 export type MapBase = 'dark' | 'light' | 'none';
 export const resolveMapBase = (raw: unknown): MapBase => (raw === 'light' || raw === 'none' ? raw : 'dark');
@@ -141,6 +142,14 @@ export interface MapRoute {
   // For the label of another loop, rounded as the line below the map shows them (routeAlternatives.ts#routeFigures).
   km?: number;
   ascentM?: number;
+  // The route that was on the map before the search that runs now: drawn quietly until the answer is there.
+  ghost?: true;
+}
+
+// The camera counts that old route only while the start is still on it: after another place it moves there at once.
+const GHOST_NEAR_M = 300;
+export function fitRoutes(routes: MapRoute[], start: RoutePoint | undefined): MapRoute[] {
+  return routes.filter((r) => !r.ghost || (!!start && r.points.some((p) => metersBetween(p, start) <= GHOST_NEAR_M)));
 }
 
 interface LineFeature { type: 'Feature'; properties: { style: RouteStyle; chosen: boolean; repeat?: true }; geometry: { type: 'LineString'; coordinates: [number, number][] } }

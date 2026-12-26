@@ -45,7 +45,9 @@ function useTimedBar(on: boolean, limitMs: number, floor: number) {
 
 // `height` is a lower fixed height (the Briefing). `limitMs` is the limit of the whole search
 // (position and searching), for the timed bar.
-export function RouteSearching({ steps, current, limitLine, height, limitMs }: { steps: SearchStep[]; current: SearchStep; limitLine: string; height?: string; limitMs: number }) {
+export function RouteSearching({ steps, current, limitLine, height, limitMs, compact = false }: { steps: SearchStep[]; current: SearchStep; limitLine: string; height?: string; limitMs: number;
+  // In the panel of the start screen: smaller, so the panel keeps the size it has with a route.
+  compact?: boolean }) {
   const motion = useMotionMode();
   const at = steps.indexOf(current);
   const timed = motion === 'full';
@@ -56,10 +58,10 @@ export function RouteSearching({ steps, current, limitLine, height, limitMs }: {
     <div
       role="status"
       aria-live="polite"
-      className="flex w-full flex-col justify-center gap-2.5 overflow-hidden rounded-xl border px-5 py-3"
+      className={`flex w-full flex-col justify-center overflow-hidden rounded-xl border ${compact ? 'gap-1.5 px-3 py-2' : 'gap-2.5 px-5 py-3'}`}
       style={{ height: ROUTE_MAP_HEIGHT, ...(height ? { height } : {}), borderColor: 'var(--color-card-border)', background: 'var(--color-charcoal)' }}
     >
-      <p className="text-base font-medium leading-snug" style={{ color: 'var(--color-ink)' }}>Lussen zoeken…</p>
+      <p className={`font-medium leading-snug ${compact ? 'text-sm' : 'text-base'}`} style={{ color: 'var(--color-ink)' }}>Lussen zoeken…</p>
       <div className="h-1 w-full overflow-hidden rounded-full" style={{ background: 'var(--color-track)' }}>
         <div
           ref={bar}
@@ -70,12 +72,12 @@ export function RouteSearching({ steps, current, limitLine, height, limitMs }: {
           style={{ width: timed ? '0%' : `${Math.round(searchStepShare(steps, current) * 100)}%`, background: 'var(--color-status)', transition: 'none' }}
         />
       </div>
-      <ol className="flex flex-col gap-1.5">
+      <ol className={`flex flex-col ${compact ? 'gap-0.5' : 'gap-1.5'}`}>
         {steps.map((step, i) => {
           const done = i < at;
           const now = i === at;
           return (
-            <li key={step} className="flex items-center gap-2 text-sm leading-snug" style={{ color: now ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}>
+            <li key={step} className={`flex items-center gap-2 leading-snug ${compact ? 'text-xs' : 'text-sm'}`} style={{ color: now ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}>
               <span className="flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden>
                 {done ? <Icon name="vinkje" size={16} /> : <span className="h-1.5 w-1.5 rounded-full" style={{ background: now ? 'var(--color-ink)' : 'var(--color-track)' }} />}
               </span>

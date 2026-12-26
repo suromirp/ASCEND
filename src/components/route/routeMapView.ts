@@ -5,7 +5,7 @@
 
 import {
   AERIAL_LIMIT_MS, aerialStyle, attributionFor, baseSourcesOf, boundsOf, cameraDuration, DOT_SOURCE, dotFeatures, DOUBLE_TAP_MS, MAP_LOAD_LIMIT_MS, MAP_RETRY_LATER_MS, MAP_RETRY_MAX, MAP_RETRY_MS, MAP_SOURCE_LIMIT_MS,
-  nextStage, OPENFREEMAP_STYLE, paintOpenFreeMap, PIECE_SOURCE, pieceFeatures, plainStyle, rasterStyle, ROUTE_HIT_LAYER, ROUTE_SOURCE, routeFeatures, stagesFor,
+  nextStage, OPENFREEMAP_STYLE, paintOpenFreeMap, PIECE_SOURCE, pieceFeatures, plainStyle, rasterStyle, ROUTE_HIT_LAYER, ROUTE_SOURCE, routeFeatures, fitRoutes, stagesFor,
   type MapBase, type MapColors, type MapDot, type MapRoute, type MapStage, type StyleSpec,
 } from '../../engine/route/routeMap';
 import { fitLook, type Look, type Point } from '../../engine/route/mapGrow';
@@ -203,7 +203,7 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
 
   const overlay = () => ({ routes: routeFeatures(latest.routes, latest.chosen), dots: dotFeatures(latest.dots), piece: pieceFeatures(latest.piece) });
   const allPoints = (data = latest) => {
-    const points = [...data.routes.flatMap((r) => r.points), ...Object.values(data.dots).filter((p): p is RoutePoint => !!p)];
+    const points = [...fitRoutes(data.routes, data.dots.start).flatMap((r) => r.points), ...Object.values(data.dots).filter((p): p is RoutePoint => !!p)];
     return points.length === 0 && data.center ? [data.center] : points;
   };
   const onlyCenter = (data = latest) => data.routes.length === 0 && !Object.values(data.dots).some(Boolean) && !!data.center;

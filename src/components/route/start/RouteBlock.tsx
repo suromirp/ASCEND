@@ -74,7 +74,8 @@ export function RouteBlock({ model, style, proposal }: { model: RouteSearchModel
   // Off the time: the one that brings the route closer to the training stands out.
   const lead = steerToTime(facts);
   return (
-    <div className="flex flex-col gap-1 rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-raised)' }}>
+    // As high as the steps of a search (RouteSearching compact), so the panel keeps its size.
+    <div className="flex min-h-[150px] flex-col gap-1 rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-raised)' }}>
       <div className="flex min-h-[44px] items-center justify-between gap-2">
         {styles.length > 1
           ? <div className="min-w-0 flex-1"><Segmented tall label={text.kind} value={style} onChange={model.setChosen} options={styles.map((s) => ({ value: s, label: ROUTE_STYLE_NAME[s] }))} /></div>

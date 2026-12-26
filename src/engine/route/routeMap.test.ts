@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attributionFor, boundsOf, cameraDuration, dotFeatures, MAP_TOKENS, nextStage, overlayLayers, overlayColors, paintOpenFreeMap, aerialStyle, photoFallbackLine, photoOffered, plainStyle, resolveMapPhoto, rasterStyle, readMapColors, resolveMapBase, ROUTE_HIT_LAYER, ROUTE_HIT_WIDTH, routeFeatures, stagesFor, type MapColors, type StyleSpec, mapStatusLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, groundLine } from './routeMap';
+import { attributionFor, boundsOf, cameraDuration, dotFeatures, MAP_TOKENS, nextStage, overlayLayers, overlayColors, paintOpenFreeMap, aerialStyle, photoFallbackLine, photoOffered, plainStyle, resolveMapPhoto, rasterStyle, readMapColors, resolveMapBase, ROUTE_HIT_LAYER, ROUTE_HIT_WIDTH, routeFeatures, stagesFor, type MapColors, type StyleSpec, mapStatusLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, groundLine, fitRoutes } from './routeMap';
 import { AERIAL_SOURCES } from '../../integrations/aerialImagery';
 
 // Made-up points at the Drielandenpunt, a public place.
@@ -231,5 +231,23 @@ describe('the line under the map', () => {
     expect(groundLine({ stage: 'vector', base: 'dark', photoFailed: true, online: false })).toBe('Zonder netwerk is er geen luchtfoto.');
     // Base map Geen: the plain fill is a choice, not an error.
     expect(groundLine({ stage: 'plain', base: 'none', photoFailed: false, online: false })).toBe('');
+  });
+});
+
+describe('the camera beside the route that was on the map', () => {
+  const old = { style: 'simple' as const, ghost: true as const, points: [{ lat: 52, lon: 6 }, { lat: 52.01, lon: 6 }] };
+  const found = { style: 'simple' as const, points: [{ lat: 52, lon: 6 }, { lat: 52.02, lon: 6 }] };
+
+  it('keeps that route in view when the start is still on it, so nothing jumps', () => {
+    expect(fitRoutes([old], { lat: 52.001, lon: 6.001 })).toEqual([old]);
+  });
+
+  it('leaves it out of the fit when the start moved away, so the map goes there at once', () => {
+    expect(fitRoutes([old], { lat: 52, lon: 6.05 })).toEqual([]);
+    expect(fitRoutes([old], undefined)).toEqual([]);
+  });
+
+  it('always fits the loops themselves', () => {
+    expect(fitRoutes([found], { lat: 53, lon: 7 })).toEqual([found]);
   });
 });
