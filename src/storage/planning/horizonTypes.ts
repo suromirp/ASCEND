@@ -83,6 +83,8 @@ export interface HorizonPlan extends WeekendPart, RoadPart {
   lengths: string[];
   // The trainings behind those lines, to count them (changeCounts.ts).
   lengthRows?: LengthRow[];
+  // Of `proposal.changes`, the trainings whose minutes stay as you see them now (changeCounts.ts#sameLengthIds).
+  unseen?: string[];
   counts: HorizonDiff['counts'];
   // Goals that come too close together because of this change. `withAcceptedConflicts` keeps both and
   // `withResolvedConflicts` takes the suggestion; each gives a new input for `computeHorizonPlan`.

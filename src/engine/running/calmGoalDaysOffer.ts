@@ -4,7 +4,8 @@
 import type { TrainingGoal } from '../../models/goals';
 import type { PlannedSession } from '../../models/training';
 import { racePrepText } from '../../text/racePrep';
-import { isRaceGoal } from '../goals/goalLabels';
+import { eventDays, isRaceGoal } from '../goals/goalLabels';
+import { addDays } from '../../utils/dates';
 import { mainGoal } from '../goals/mainGoal';
 import { planEndDay } from '../planning/programLayout';
 import { previewBetween, withOldLengths, type PreviewMove } from '../planning/proposalPreview';
@@ -24,6 +25,15 @@ type Plan = Omit<RacePlan, 'sessions'> & { planned: readonly PlannedSession[] };
 export function goalDayChanges(changed: readonly TrainingGoal[], stored: readonly TrainingGoal[], today: string): boolean {
   const key = (g: TrainingGoal | undefined) => JSON.stringify([g?.targetDate, g?.status, g?.kind, g?.priority, g?.details]);
   return changed.some((g) => g.status === 'active' && !!g.targetDate && g.targetDate >= today && (isRaceGoal(g) || isMountainGoal(g)) && key(g) !== key(stored.find((s) => s.id === g.id)));
+}
+
+/** The sentences about the days that change: before a goal, after it, or both. In the first two days after one it is
+ * after. A goal that is closed changes no training here, so only the active ones count. */
+function dayLines(moves: readonly PreviewMove[], goals: readonly TrainingGoal[]): string[] {
+  const days = goals.flatMap((g) => (g.status === 'active' && g.targetDate && (isRaceGoal(g) || isMountainGoal(g)) ? [{ first: g.targetDate, last: addDays(g.targetDate, eventDays(g) - 1) }] : []));
+  const isAfter = (day: string) => days.some((g) => day > g.last && day <= addDays(g.last, 2)) || !days.some((g) => day <= g.first && day >= addDays(g.first, -7));
+  const after = moves.map((m) => isAfter(m.to ?? m.from ?? ''));
+  return [...(after.includes(false) ? [racePrepText.goalDays.before] : []), ...(after.includes(true) ? [racePrepText.goalDays.after] : [])];
 }
 
 /** What the consent changes: the trainings around your races and treks, and whether a long run gets shorter. Undefined when nothing does. */
@@ -48,6 +58,6 @@ export function goalDaysOffer({ settings, goals, milestones, today, program, tem
     const t = byId.get(s.templateId);
     return !!t && t.id === 'tpl_long_run' && s.scheduledDate < limit.until && s.scheduledDate > (limit.after ?? '') && s.plannedMinutes === undefined && plannedMinutesOf(s, t, program) > LONG_CAP_SHORT_RACE;
   });
-  const lines = [...(moves.length > 0 ? [racePrepText.goalDays.days] : []), ...(longer ? [racePrepText.goalDays.longest(LONG_CAP_SHORT_RACE)] : [])];
+  const lines = [...dayLines(moves, goals), ...(longer ? [racePrepText.goalDays.longest(LONG_CAP_SHORT_RACE)] : [])];
   return lines.length > 0 ? { moves, lines } : undefined;
 }

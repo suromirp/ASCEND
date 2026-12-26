@@ -479,7 +479,7 @@ describe('the day before the main trek', () => {
       const before = seen(await rows(TODAY, addDays(day, -8)));
       const now = await facts(TODAY);
       const plan = await computeHorizonPlan({ ...planUpdateProposal('goalDays', now), trigger: 'availability_changed', ...planUpdateChange('goalDays', now) });
-      expect(plan.notes.join(' ')).toContain('In de week voor je wedstrijd of tocht train je korter en lichter. De dag ervoor en de twee dagen erna duurt je training hooguit een half uur.');
+      expect(plan.notes.join(' ')).toContain('In de week voor je wedstrijd of tocht train je korter en lichter, en de dag ervoor hooguit een half uur.');
       expect(plan.proposal.changes.length).toBeGreaterThan(0);
       // The card already shows which training goes, how long it was and what comes in its place.
       const moves = planUpdateAdvice({ ...now, responded: () => false })[0].moves ?? [];

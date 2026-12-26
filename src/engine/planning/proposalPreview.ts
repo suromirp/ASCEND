@@ -125,15 +125,16 @@ export function entryMinutes(data: Pick<ProposalPreviewData, 'after'>, e: Previe
   return data.after ? withFixedMinutesOf(data.after, read) : read();
 }
 
-/** The moves with how long the training was, where that length or kind changes. `sessions` and `program` are those of now. */
+/** The moves with how long the training was, where that length or kind changes. A fixed length that equals the length of
+ * now changes nothing you can see, so its line goes. `sessions` and `program` are those of now. */
 export function withOldLengths(moves: readonly PreviewMove[], sessions: readonly PlannedSession[], templates: readonly SessionTemplate[], program: Program | null | undefined): PreviewMove[] {
-  return moves.map((m) => {
+  return moves.flatMap((m) => {
     if (m.wasMinutes !== undefined || m.minutes === undefined || (m.action !== 'length' && m.action !== 'change')) return m;
     const row = sessions.find((s) => s.id === m.sessionId);
     const t = row && templates.find((x) => x.id === row.templateId);
     if (!row || !t || t.type === 'recovery' || !lengthKnown(row)) return m;
     const wasMinutes = plannedMinutesOf(row, t, program);
-    return m.action === 'length' && wasMinutes === m.minutes ? m : { ...m, wasMinutes };
+    return m.action === 'length' && wasMinutes === m.minutes ? [] : { ...m, wasMinutes };
   });
 }
 
