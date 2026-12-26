@@ -38,6 +38,7 @@ import { guideText } from '../../../text/guide';
 import { watchText } from '../../../text/watch';
 import { indoorWord } from '../../../text/indoor';
 import { routeStartText as text } from '../../../text/routeStart';
+import { waitMapCenter } from '../../../engine/route/routeStart';
 import { StartTray } from './StartTray';
 import { switchWays, type StartWays } from '../../../engine/route/startWays';
 import { WaySwitch, WhereRow } from './StartWhere';
@@ -182,10 +183,11 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const away = showKept || (failed && !old) ? undefined : places.away;
   const start = showKept ? kept.route.points[0] : old?.points[0] ?? model.mapStartPoint;
   // While your position is asked, or did not come, there is no start to show: the map stands around Thuis or the town.
+  // Thuis rounded (about 100 m), or the centre of the tiles asked is your door.
   const locating = !showKept && stage === 'searching' && !!model.locating;
   const asks = !showKept && !indoor && stage === 'ask';
   const town = model.lat !== undefined && model.lon !== undefined ? { lat: model.lat, lon: model.lon } : undefined;
-  const around = locating || asks ? (asks && model.askCenter && model.askCenter.kind !== 'overview' ? model.askCenter.point : undefined) ?? model.homePoint ?? town : undefined;
+  const around = locating || asks ? waitMapCenter({ ...(asks && model.askCenter ? { ask: model.askCenter } : {}), ...(model.homePoint ? { home: model.homePoint } : {}), ...(town ? { town } : {}) }) : undefined;
   const noStart = locating || asks;
   const onMap = asks || (!!start && (showKept || failed || stage === 'plans' || stage === 'searching'));
   const searching = stage === 'searching';
