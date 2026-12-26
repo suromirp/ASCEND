@@ -265,7 +265,8 @@ tries a version again that failed at start, and asks for a new APK when the leve
 `utils/liveUpdateRun.ts` picks the moments: it looks at a start and on a return, at most once an hour (five minutes
 after a look that failed), and switches at the quiet moment of `utils/updatePolicy.ts`, never during a training. The page then starts at the bare address, so
 `App.tsx` brings you back to where you were. A reload loses what lives only in React state, such as a tapped answer or a
-notice with Ongedaan maken: hold the app with `utils/useAppHold.ts` as long as that stands there.
+notice with Ongedaan maken: hold the app with `utils/useAppHold.ts` as long as that stands there. The same for what
+goes on in the phone, on every screen that shows it, also the bar without a map (`route/guide/GuidedRunHost.tsx`).
 
 "Zoeken naar update" in the sheet Versie looks at once, also with Automatisch bijwerken off
 (`integrations/liveUpdate.ts#search`, `components/settings/groups/AppUpdateSearch.tsx`). It shares a look that is already

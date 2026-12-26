@@ -25,7 +25,7 @@ Android shell and updating it, and what ASCEND learns from that data.
 - `today/briefing/briefing.ts` what the Briefing shows; `briefing/TrainingBriefing.tsx` only renders.
 - `engine/weather/placeWeather.ts` weather at the chosen place.
 - `integrations/aerialImagery.ts#aerialSourceFor` source of the aerial photo.
-- `utils/liveUpdateRun.ts`, `engine/core/liveUpdate.ts` a new web version, no new APK; `settings/groups/AppUpdateSearch.tsx` the search by hand.
+- `utils/liveUpdateRun.ts`, `engine/core/liveUpdate.ts` a new web version, no new APK.
 - `engine/settings/signalSettings.ts#SIGNAL_KEYS` the switches of the signals from your data.
 
 ## Never
@@ -249,8 +249,6 @@ Android shell and updating it, and what ASCEND learns from that data.
 - The APK is built only for a native change (`scripts/android-needed.mjs`): try one on a pull request first.
 - The Android web view cannot share from the browser and Chrome refuses an unknown type: ask `canShare` and keep the GPX
   download next to it. Closing the chooser is no error, and after the limit it does not open any more.
-- A reload by hand asks `utils/appBusy.ts#appHold`, which only knows what calls `useAppHold`: whatever goes on in the phone
-  holds the app on every screen that shows it, also the bar without a map (`route/guide/GuidedRunHost.tsx`).
 
 ## Testing
 
