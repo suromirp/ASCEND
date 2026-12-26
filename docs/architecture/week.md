@@ -69,7 +69,7 @@ anything of yours. It gives way to every other proposal for that week.
 ### Only what matters most
 
 The row "Alleen het belangrijkste deze week" brings the running week back to what you chose beforehand: a number of strength
-trainings (advice: two when the week holds three or more, otherwise one) and the long training. `engine/week/weekFloor.ts#planWeekFloor` counts what is done, keeps a test, a
+trainings (advice: two when the week holds three or more, otherwise one) and the long training. The key training that Ascend names stays as well when it is another run or hike and not done yet. `engine/week/weekFloor.ts#planWeekFloor` counts what is done, keeps a test, a
 race, the calibration walk, a training open in Forge and everything of yours, and lets the rest lapse after Akkoord. What
 lapses was taken away by the plan (trigger `week_floor`), so it reads Vervallen and is not missed; what is past stays as it
 was. In such a week nothing asks to catch up, to add or to repeat, Meer and Minder leave it alone, and it earns no extra run.
@@ -77,11 +77,16 @@ was. In such a week nothing asks to catch up, to add or to repeat, Meer and Mind
 accepted Week opnieuw plannen end it, which also returns lapsed trainings of the strength block to their own day. On Vandaag "Druk of moe" under "Niet fit?" opens the same proposal. The row is absent when nothing
 would lapse, while you are ill, in the week before a race and in the recovery after a goal. ASCEND never starts it itself.
 
+Week opnieuw plannen (`storage/week/weekReplan.ts`, `engine/week/replanWeek.ts`) lays the pattern of the week again. In the test week
+of a race the test is the easy run of the pattern, so that run does not come back beside it. A week nobody touched stays as it
+stands, and a test only goes to another day for a problem of its own, such as another run on its day.
+
 ## Moving and dragging
 
 The handle in the row moves a training to another day of the shown week. It is a faster hand and no new rule: letting go
 follows the same road as Verplaatsen in the action sheet, with your lock, `movedFromDate` and "Ongedaan maken". Back on
-its own day the row belongs to the plan again.
+its own day the row belongs to the plan again. A run the race block gave the Saturday (`blockQuiet`) has the place of the hills,
+also when it is done, skipped or carries `raceEase` as well. A week that misses a training is not an untouched week.
 
 A clean move is applied at once. A clash, a second training that has to shift, your rest day, a day without enough time,
 a day without a gym, any test and any training of a holiday ask first. Two heavy leg days in a row ask "Twee zware
@@ -219,8 +224,11 @@ closes with the skipped and lapsed trainings, from the same rows as Week.
 - Being ill, a sign of illness and a weather warning are safety. They always stand above the mission and count toward the
   maximum.
 - The setting `cardsAboveMission` sets that maximum: one as advice, at most two.
-- The morning card stands directly under the mission. The advice, the missed training and the quiet lines never stand
-  above it.
+- A proposal about the whole plan that waits for Akkoord (`engine/today/adviceFirst.ts#planProposal`) may stand above the
+  mission, as one row that opens the proposal. It counts toward the maximum, after safety. The card further down leaves
+  that proposal out.
+- The morning card stands directly under the mission. Any other advice, the missed training and the quiet lines never
+  stand above it.
 - What does not fit goes under Je dag, in the order safety, decision, notice, tip.
 
 The mission itself never moves when a card appears. Whether a card exists comes from its own hook, so that Vandaag knows

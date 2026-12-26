@@ -10,6 +10,8 @@ export const nl = {
     advanced: 'Fijn afstellen',
     noBackup: 'Geen back-up',
   },
+  aboveMissionPlan: { head: 'Boven als er plek is', text: 'een voorstel over je hele plan dat op je Akkoord wacht, als één regel.' },
+  languageIncomplete: 'Nog niet af: een deel van de app blijft in het Nederlands',
   shown: {
     title: 'Laat zien en vraagt',
     line: 'Kaarten, vragen en voorstellen',

@@ -1,6 +1,8 @@
 // Vandaag and Week: what a failed tap says, and a planned walk.
 
 export const nl = {
+  sportKeptYours: (n: number) => `In ${n} ${n === 1 ? 'week' : 'weken'} staat er een training meer, omdat je die zelf vastzette.`,
+  settingNotes: 'Goed om te weten',
   allDone: (n: number) => (n === 1 ? 'Je week is rond: je training is gedaan.' : `Je week is rond: alle ${n} trainingen gedaan.`),
   failed: 'Dat lukte niet.',
   year: { title: 'Jaaroverzicht', toGoal: 'Alle weken tot je doel', all: 'Al je weken op een rij' },
@@ -9,7 +11,6 @@ export const nl = {
   changedMeanwhile: 'Je week is intussen veranderd. Kijk wat er nu staat.',
   tryAgain: 'Er ging iets mis bij het opslaan. Probeer het zo nog eens.',
   answerNotSaved: 'Je antwoord is niet bewaard. Probeer het zo nog eens.',
-  settingOnly: 'Je instelling is opgeslagen, maar je planning is niet aangepast. Kijk in je week wat er nu staat.',
   stayed: 'Beide trainingen staan nog op hun eigen dag.',
   walk: (minutes: number) => `Wandelen op je eigen tempo, ${minutes} min.`,
   walkName: 'Wandeling',

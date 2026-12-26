@@ -6,7 +6,6 @@ import type { PlannedSession } from '../../models/training';
 import type { Program } from '../../models/program';
 import type { TrainingGoal, GoalMilestone } from '../../models/goals';
 import type { StrengthProgramStrategy } from '../../models/strengthProgram';
-import type { GoalEngineConfig } from '../../models/goalEngineConfig';
 import {
   GoalEngineConfigRepo, GoalMilestonesRepo, MetaRepo, PlannedSessionsRepo, ProgramsRepo, SettingsRepo, StrengthProgramStrategiesRepo, TrainingGoalsRepo, syncProgramHorizon, type AppSettings,
 } from '../core/database';
@@ -26,30 +25,32 @@ export function horizonLogWorthy(plan: Pick<HorizonPlan, 'lengths'>, result: { s
 interface Snapshot {
   sessions: PlannedSession[];
   settingsRaw: unknown;
+  configRaw: unknown;
   restore: HorizonRestore;
   programs: Program[];
   milestones: GoalMilestone[];
   appliedRestDay: unknown;
   // Only for a first plan or a change of the strength block.
-  extras?: { config: GoalEngineConfig; strategies: StrengthProgramStrategy[]; strategyFlag: unknown };
+  extras?: { strategies: StrengthProgramStrategy[]; strategyFlag: unknown };
 }
 
 async function takeSnapshot(input: HorizonChangeInput, sessions: PlannedSession[]): Promise<Snapshot> {
-  const [settingsRaw, settings, goals, programs, milestones, appliedRestDay] = await Promise.all([
-    MetaRepo.get('settings'), SettingsRepo.get(), TrainingGoalsRepo.getAll(), ProgramsRepo.getAll(), GoalMilestonesRepo.getAll(), MetaRepo.get('appliedRestDay'),
+  const [settingsRaw, configRaw, config, settings, goals, programs, milestones, appliedRestDay] = await Promise.all([
+    MetaRepo.get('settings'), MetaRepo.get('goalEngineConfig'), GoalEngineConfigRepo.get(), SettingsRepo.get(), TrainingGoalsRepo.getAll(), ProgramsRepo.getAll(), GoalMilestonesRepo.getAll(), MetaRepo.get('appliedRestDay'),
   ]);
   const storedGoals = new Map(goals.map((g) => [g.id, g]));
   const restore: HorizonRestore = {
     ...(input.settings ? { settings: Object.fromEntries(Object.keys(input.settings).map((k) => [k, settings[k as keyof AppSettings]])) as Partial<AppSettings> } : {}),
+    ...(input.engineConfig ? { config: { ...(input.engineConfig.availability ? { availability: config.availability } : {}), ...(input.engineConfig.strategy ? { strategy: config.strategy } : {}) } } : {}),
     goals: (input.goals ?? []).map((g) => storedGoals.get(g.id)).filter((g): g is TrainingGoal => !!g),
     newGoalIds: (input.goals ?? []).filter((g) => !storedGoals.has(g.id)).map((g) => g.id),
     ...(input.program && programs[0] ? { program: programs[0] } : {}),
   };
   if (input.strengthBlock) restore.strategies = (await StrengthProgramStrategiesRepo.getAll()).filter((st) => st.status === 'active' || st.status === 'ending');
   const extras = input.firstPlan || input.strengthBlock
-    ? { config: await GoalEngineConfigRepo.get(), strategies: await StrengthProgramStrategiesRepo.getAll(), strategyFlag: await MetaRepo.get('strengthProgramDefaultSeeded') }
+    ? { strategies: await StrengthProgramStrategiesRepo.getAll(), strategyFlag: await MetaRepo.get('strengthProgramDefaultSeeded') }
     : undefined;
-  return { sessions, settingsRaw, restore, programs, milestones, appliedRestDay, ...(extras ? { extras } : {}) };
+  return { sessions, settingsRaw, configRaw, restore, programs, milestones, appliedRestDay, ...(extras ? { extras } : {}) };
 }
 
 async function rollback(snap: Snapshot): Promise<void> {
@@ -59,6 +60,7 @@ async function rollback(snap: Snapshot): Promise<void> {
   const nowById = new Map(now.map((s) => [s.id, s]));
   for (const s of snap.sessions) if (JSON.stringify(nowById.get(s.id)) !== JSON.stringify(s)) await PlannedSessionsRepo.put(s);
   await MetaRepo.set('settings', snap.settingsRaw);
+  await MetaRepo.set('goalEngineConfig', snap.configRaw);
   for (const g of snap.restore.goals) await TrainingGoalsRepo.put(g);
   for (const id of snap.restore.newGoalIds) await TrainingGoalsRepo.delete(id);
   // A program that was not there before goes away again.
@@ -73,7 +75,6 @@ async function rollback(snap: Snapshot): Promise<void> {
     const strategiesNow = await StrengthProgramStrategiesRepo.getAll();
     for (const st of strategiesNow) if (!snap.extras.strategies.some((o) => o.id === st.id)) await StrengthProgramStrategiesRepo.delete(st.id);
     for (const st of snap.extras.strategies) await StrengthProgramStrategiesRepo.put(st);
-    await GoalEngineConfigRepo.set({ availability: snap.extras.config.availability });
     await MetaRepo.set('strengthProgramDefaultSeeded', snap.extras.strategyFlag);
   }
 }
@@ -115,6 +116,7 @@ export async function applyHorizonPlanNow(plan: HorizonPlan, deps: HorizonDeps =
     await storeKeptRaces(input.keepRaces);
     if (input.program) await ProgramsRepo.put(input.program);
     if (input.settings) await SettingsRepo.set(input.settings);
+    if (input.engineConfig) await GoalEngineConfigRepo.set(input.engineConfig);
     const first = input.firstPlan;
     if (first) {
       for (const m of first.milestones) await GoalMilestonesRepo.put(m);

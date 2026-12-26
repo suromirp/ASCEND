@@ -48,7 +48,7 @@ export async function diffFor(input: HorizonChangeInput, registers?: DurationSco
     : (base !== stored ? base : undefined);
   // The first opening after "Akkoord" lets a goal without a date steer the plan (wishGoal.ts), so the proposal does too.
   const wish = input.firstPlan ? pinGoalWithoutDate(input.goals ?? [], await SettingsRepo.get(), true) : undefined;
-  const overrides: HorizonOverrides = { settings: wish ? { goalWithoutDate: wish, ...input.settings } : input.settings, goals: input.goals, sessions: start, registers, program: input.program, milestones: input.firstPlan?.milestones, dropRaces: input.dropRaces, ...(input.firstPlan ? { openDays: { allowedDays: input.firstPlan.allowedDays, temporaryExceptions: [] } } : {}) };
+  const overrides: HorizonOverrides = { settings: wish ? { goalWithoutDate: wish, ...input.settings } : input.settings, engineConfig: input.engineConfig, goals: input.goals, sessions: start, registers, program: input.program, milestones: input.firstPlan?.milestones, dropRaces: input.dropRaces, ...(input.firstPlan ? { openDays: { allowedDays: input.firstPlan.allowedDays, temporaryExceptions: [] } } : {}) };
   const run = await settledPreview(overrides);
   const diff = diffHorizon({ before: base, after: run.after, logs, templates, today: todayISO(), goalDay: run.anchor, reason: input.why, ...(run.rollEnd ? { rollEnd: run.rollEnd } : {}) });
   // The items of the proposal itself keep their own reason.

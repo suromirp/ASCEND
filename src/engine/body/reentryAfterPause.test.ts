@@ -70,9 +70,9 @@ describe('the story: back after a period without a gym with sickness', () => {
   });
 
   it('the whole first week after returning; D+15 only if you have not trained since', () => {
-    // D+8 is the last day of building back after two days ill: that schedule already does it then.
-    expect(proposeReentry(input({ today: day(8) }))).toBeUndefined();
-    expect(proposeReentry(input({ today: day(9) }))?.week).toMatchObject({ from: day(9), until: day(15) });
+    // D+9 is the last day of building back after the fever: that schedule already does it then.
+    expect(proposeReentry(input({ today: day(9) }))).toBeUndefined();
+    expect(proposeReentry(input({ today: day(10) }))?.week).toMatchObject({ from: day(10), until: day(16) });
     expect(proposeReentry(input({ today: day(14) }))?.week).toMatchObject({ from: day(14), until: day(20) });
     // Trained after the return: the return is over. Nothing done yet: the same pause, and the proposal stays.
     const back = [...logs, { ...done(ps('tpl_easy_run', day(10))), id: 'terug' } as SessionLog];
@@ -106,12 +106,12 @@ describe('the story: back after a period without a gym with sickness', () => {
   });
 
   it('a short pause with a full week before it: no proposal (the pause is not longer than seven days)', () => {
-    // Last training on D+2 (an extra run) and today is D+9: seven days, no pause.
-    const extra = { ...done(ps('tpl_easy_run', day(2))), id: 'extra' } as SessionLog;
-    expect(proposeReentry(input({ logs: [...logs, extra], today: day(9) }))).toBeUndefined();
+    // Last training on D+3 (an extra run) and today is D+10: seven days, no pause.
+    const extra = { ...done(ps('tpl_easy_run', day(3))), id: 'extra' } as SessionLog;
+    expect(proposeReentry(input({ logs: [...logs, extra], today: day(10) }))).toBeUndefined();
     // Trained one day earlier: eight days, so it is a pause.
-    const earlier = { ...extra, completedDate: day(1) } as SessionLog;
-    expect(proposeReentry(input({ logs: [...logs, earlier], today: day(9) }))).toMatchObject({ pauseDays: 8 });
+    const earlier = { ...extra, completedDate: day(2) } as SessionLog;
+    expect(proposeReentry(input({ logs: [...logs, earlier], today: day(10) }))).toMatchObject({ pauseDays: 8 });
   });
 });
 
@@ -202,7 +202,7 @@ describe('recording or extending a period afterwards', () => {
 
 describe('Liever niet applies to the whole pause', () => {
   it('after Liever niet and then an extended period no new proposal comes', () => {
-    const declined = new Set([proposeReentry(input({ today: day(9) }))!.id]);
+    const declined = new Set([proposeReentry(input({ today: day(10) }))!.id]);
     // The period without a gym now runs to D+10: the day of return becomes D+11, a new id, the same pause.
     const longer: LeavePeriod = { ...noGym, endDate: day(10) };
     expect(proposeReentry(input({ today: day(12), leavePeriods: [longer] }))?.id).toBe(`reentry:${day(11)}`);

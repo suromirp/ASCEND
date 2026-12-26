@@ -145,7 +145,6 @@ export function useGoalActions(deps: {
       addedIds: [],
       written: [],
       settingsBefore: restore?.settings,
-      configBefore: restore?.config,
       createdAt: new Date().toISOString(),
     });
     await rereadStored(refresh);

@@ -35,6 +35,18 @@ describe('computeSportFrequencyPlan', () => {
     expect(proposal.changes).toEqual([expect.objectContaining({ plannedSessionId: 'e2', action: 'remove' })]);
   });
 
+  it('leaves the trainings you fixed yourself, and says that a week keeps more', () => {
+    const yours = { lock: { by: 'user' as const, at: '2026-10-11T08:00:00Z' } };
+    const planned = [{ ...ps('e', 'easy', '2026-10-13'), ...yours }, { ...ps('e2', 'easy', '2026-10-15'), ...yours }, ps('h', 'hill', '2026-10-17')];
+    const two = computeSportFrequencyPlan({ ...base, sport: 'running', perWeek: 2, plannedSessions: planned });
+    expect(two.proposal.changes).toEqual([expect.objectContaining({ plannedSessionId: 'h', action: 'remove' })]);
+    expect(two.yoursWeeks).toBe(0);
+    const one = computeSportFrequencyPlan({ ...base, sport: 'running', perWeek: 1, plannedSessions: planned });
+    expect(one.proposal.changes).toHaveLength(1);
+    expect(one.yoursWeeks).toBe(1);
+    expect(one.proposal.consequences).toContain('omdat je die zelf vastzette');
+  });
+
   it('says plainly when it doesn’t fit instead of forcing a second session on a full day', () => {
     const full = ['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16', '2026-10-17', '2026-10-18'].map((d, i) => ps(`u${i}`, 'upper', d));
     const { proposal, shortWeeks } = computeSportFrequencyPlan({ ...base, sport: 'cycling', perWeek: 1, plannedSessions: full });

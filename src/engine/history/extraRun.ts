@@ -20,7 +20,7 @@ import { plannedRpeTop } from '../today/coach';
 import { isLegHeavyTemplate, respectsHeavySpacing } from '../planning/scheduler';
 import { templateSport } from './sports';
 import { dayRules, mayPropose } from '../week/dayRules';
-import { dayIsOpen } from '../week/openDays';
+import { dayTakes } from '../week/openDays';
 import type { LeavePeriod } from '../../models/leave';
 import { idHasRole } from '../planning/templateRoles';
 import { fullWithExtra } from '../week/fullWeek';
@@ -122,7 +122,7 @@ function extraRunDay(weekStart: string, weekSessions: PlannedSession[], byId: Ma
   for (let d = 0; d < 7; d++) {
     const date = addDays(weekStart, d);
     if (date < opts.from || (opts.anchor && date >= opts.anchor)) continue;
-    if (isoWeekday(date) === (opts.restDay ?? 1) || !dayIsOpen(date)) continue;
+    if (isoWeekday(date) === (opts.restDay ?? 1) || !dayTakes(date, opts.template)) continue;
     if (!rules.ok({ date, step: 'add', template: opts.template })) continue;
     const here = on(date);
     if (here.some((t) => !!t && (isRun(t) || t.type === 'hiking' || isLegHeavyTemplate(t)))) continue;

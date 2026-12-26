@@ -11,32 +11,35 @@ Basis, week 1 van 4
 --- card 1 ---
 
 --- card 2 ---
+[button: Drie loopjes per week voor je wedstrijdVoorstel wacht op je akkoord]
+
+--- card 3 ---
 Vandaag
 ### Rust of vrije dag
 Vandaag staat er niets gepland.
 Morgen: Lange duurloop, 50 min
 
---- card 3 ---
+--- card 4 ---
 Hoe voelen je benen?
 [button: Klopt: fris]
 [button: Anders]
 Je dag
 
---- card 4 ---
+--- card 5 ---
 [button: Rekken, 6 oefeningenOchtend]
 [button: Rekken afvinken]
 [button: Gewicht bijwerkenGewicht]
 [button: Loggen of plannen]
 [button: Niet fit?]
 
---- card 5 ---
+--- card 6 ---
 Advies, gemist
-[button: nog 2]
+[button: nog 1]
 Testloop van do 29 oktober gemist
 Binnen 9 dagen is er geen dag met 72 uur rust na een zware dag.
 [button: Bekijk voorstel]
 
---- card 6 ---
+--- card 7 ---
 [button: 13 trainingen alleen hierBack-up]
 [button: “Houd vol en spaar jezelf voor betere tijden.”“Durate, et vosmet rebus servate secundis.”] (aria: “Houd vol en spaar jezelf voor betere tijden.” Origineel tonen)
 [button: Vergilius · Aeneis 1.207]

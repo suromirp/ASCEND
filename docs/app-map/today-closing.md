@@ -11,12 +11,15 @@ Wedstrijdblok, week 1 van 4
 --- card 1 ---
 
 --- card 2 ---
+[button: Rustige dagen rond je doelVoorstel wacht op je akkoord]
+
+--- card 3 ---
 Vandaag
 ### Rust of vrije dag
 Vandaag staat er niets gepland.
 Morgen: Lange duurloop, 30 min
 
---- card 3 ---
+--- card 4 ---
 Goedemorgen
 Hoe voelen je benen?
 Gisteren liep je je wedstrijd. Wat je benen vanochtend zeggen, telt meer dan de beenindex.
@@ -28,21 +31,21 @@ Gisteren liep je je wedstrijd. Wat je benen vanochtend zeggen, telt meer dan de 
 [button: VoorbijJe 10 kmGisteren, 49 minuten. Tot je afsluit blijft je plan zoals het is.] (aria: Voorbij: Je 10 km, Gisteren, 49 minuten. Tot je afsluit blijft je plan zoals het is.)
 Je dag
 
---- card 4 ---
+--- card 5 ---
 [button: Rekken, 6 oefeningenOchtend]
 [button: Rekken afvinken]
 [button: Gewicht bijwerkenGewicht]
 [button: Loggen of plannen]
 [button: Niet fit?]
 
---- card 5 ---
+--- card 6 ---
 Advies, gemist
-[button: nog 2]
+[button: nog 1]
 Testloop van do 29 oktober gemist
 Binnen 9 dagen is er geen dag met 72 uur rust na een zware dag.
 [button: Bekijk voorstel]
 
---- card 6 ---
+--- card 7 ---
 [button: 14 trainingen alleen hierBack-up]
 [button: “Houd vol en spaar jezelf voor betere tijden.”“Durate, et vosmet rebus servate secundis.”] (aria: “Houd vol en spaar jezelf voor betere tijden.” Origineel tonen)
 [button: Vergilius · Aeneis 1.207]

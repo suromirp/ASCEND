@@ -1,6 +1,8 @@
 // What the rows of data and guides say.
 
+import { LANGUAGE_LIST } from '../../../text/language';
 import { phoneText } from '../../../text/phone';
+import { settingsText } from '../../../text/settings';
 import { locationSummary } from '../locationSetting';
 import { choiceShort } from '../../../data/settingsChoices';
 import { resolveLanguage } from '../languageSettings';
@@ -22,7 +24,8 @@ function permissionsRow(f: SettingsFacts): RowSummary {
   const d = deviceOf(f);
   if (!d) return { value: 'Even kijken', dim: true };
   const rows = permissionRows(d, noticesNeed(f.settings, d));
-  const sum = permissionsSummary(rows, !d.timed && f.storage === 'not_protected' ? 1 : 0);
+  // Your location stands in the same sheet, so "Alles aan" counts it too.
+  const sum = permissionsSummary(rows, (!d.timed && f.storage === 'not_protected' ? 1 : 0) + (locationSummary(f.settings).checked ? 0 : 1));
   const warn = rows.find((r) => r.warn);
   return { value: sum.value, ...(!sum.warn && sum.value !== 'Alles aan' ? { dim: true } : {}), ...(sum.warn ? { dot: 'warn' as const, sub: `${warn?.id === 'wekker' ? 'Exacte wekker' : 'Toestemming voor meldingen'} staat uit` } : {}) };
 }
@@ -101,7 +104,7 @@ export function dataRow(rowId: string, f: SettingsFacts): RowSummary | undefined
       return { value: String(n), hidden: false, sub: n === 1 ? '1 keuze anders dan het advies' : `${n} keuzes anders dan het advies` };
     }
     case 'taal':
-      return { value: choiceShort('taal', resolveLanguage(s)) };
+      return { value: choiceShort('taal', resolveLanguage(s)), ...(LANGUAGE_LIST.some((l) => l.code === resolveLanguage(s) && 'incomplete' in l) ? { sub: settingsText.languageIncomplete } : {}) };
     case 'versie':
       return { value: f.buildLabel };
     case 'startniveau':

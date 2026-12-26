@@ -19,6 +19,7 @@ import { settledPass, type PlanPassContext } from '../planning/planPass';
 import { marksOf } from '../planning/rowMarks';
 import { lengthChanges } from '../planning/lengthChanges';
 import { fixedInLeave, fixedKeptInNoGym, fixedLeaveNote, fixedNoGymNote } from './fixedSports';
+import { tooEarlyFor } from './openDays';
 import { lockLevel, type Finding } from './weekValidator';
 import { REPAIR_REASON } from './weekRepair';
 import { isNoGymRun, isNoGymStrength } from '../forge/exercises/noGym';
@@ -348,6 +349,7 @@ function putBack(sessions: PlannedSession[], periodId: string, { today, from, kn
       // the changed period still has no gym on that day, it stays let go with the new mark. This holds only for a row
       // that was let go on the day you put it, which is the day in the mark; one you moved since only loses its mark.
       if (mark.role === 'dropped' && s.status === 'skipped' && mark.from === s.scheduledDate) {
+        if (tooEarlyFor(s.scheduledDate, t)) { out.push(s); continue; }
         if (change?.stillShort(s)) { out.push({ ...s, leave: { ...mark, periodId: change.periodId } }); continue; }
         yours.status = s.movedFromDate ? 'moved' : 'planned';
       }
@@ -355,7 +357,11 @@ function putBack(sessions: PlannedSession[], periodId: string, { today, from, kn
       continue;
     }
     if (!mark.from || mark.from < from) { out.push(s); continue; }
-    const back: PlannedSession = { ...s, status: 'planned', scheduledDate: mark.from, weekStartDate: mondayOfWeek(mark.from) };
+    // Just after illness its own day is too early for something heavy. What was let go or skipped since stays so, and what
+    // moved keeps its later day.
+    const early = tooEarlyFor(mark.from, t);
+    if (early && s.status === 'skipped') { out.push(s); continue; }
+    const back: PlannedSession = { ...s, status: 'planned', ...(early ? {} : { scheduledDate: mark.from, weekStartDate: mondayOfWeek(mark.from) }) };
     delete back.lock;
     delete back.leave;
     delete back.movedFromDate;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { standingLines, tomorrowEntry, tomorrowText, trainingRowState } from './yourDay';
+import { looseTrainingDone, standingLines, tomorrowEntry, tomorrowText, trainingRowState } from './yourDay';
 import { deriveSessionStatus } from '../history/sessionStatus';
 import { todayISO } from '../../utils/dates';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
@@ -97,5 +97,22 @@ describe('standingLines', () => {
     expect(standingLines({ ...input, legsElsewhere: true })).toEqual([]);
     expect(standingLines({ ...input, legsLevel: 2, legsElsewhere: true })).toEqual([]);
     expect(standingLines({ ...input, legsLevel: 2, legsElsewhere: true, trainedSinceAnswer: true }).map((l) => l.warn)).toEqual([true]);
+  });
+});
+
+describe('looseTrainingDone', () => {
+  const log = (templateId: string, over: Partial<SessionLog> = {}) => ({ id: 'l', templateId, completedDate: '2026-11-04', durationMinutes: 30, ...over }) as SessionLog;
+
+  it('a training that hangs on nothing in the plan counts as done today', () => {
+    expect(looseTrainingDone([log('tpl_easy_run')], byId)).toBe(true);
+    expect(looseTrainingDone([log('tpl_upper_b')], byId)).toBe(true);
+  });
+
+  it('a linked training, a walk and recovery do not', () => {
+    expect(looseTrainingDone([log('tpl_easy_run', { plannedSessionId: 'p' })], byId)).toBe(false);
+    const other = templates.filter((t) => t.type === 'recovery');
+    expect(other.length).toBeGreaterThan(0);
+    for (const t of other) expect(looseTrainingDone([log(t.id)], byId), t.id).toBe(false);
+    expect(looseTrainingDone([], byId)).toBe(false);
   });
 });

@@ -190,8 +190,8 @@ export interface ProgramHorizonResult {
 
 // A change that is not stored yet, to preview the plan as it would be with it.
 export interface HorizonOverrides {
-  // Merged over the stored settings.
-  settings?: Partial<AppSettings>;
+  settings?: Partial<AppSettings>; // Merged over the stored settings.
+  engineConfig?: Partial<HorizonStore['engineConfig']>; // The same.
   // These rows replace the stored goals with the same id.
   goals?: TrainingGoal[];
   // The plan to start from instead of the stored one.
@@ -412,7 +412,7 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
   if (appliedRestDay !== wantedRestDay) {
     const swappedById = new Map(swapped.map((x) => [x.id, x]));
     const current = sessions.filter((s) => !removedIds.has(s.id)).map((s) => swappedById.get(s.id) ?? s);
-    for (const fresh of relayoutForRestDay(current, { today, placeFrom, anchor: ctx.anchor, logged, slotDays: patternDays(templates, settings, wantedRestDay) })) swappedById.set(fresh.id, fresh);
+    for (const fresh of relayoutForRestDay(current, { today, placeFrom, anchor: ctx.anchor, logged, slotDays: patternDays(templates, settings, wantedRestDay), templates })) swappedById.set(fresh.id, fresh);
     swapped.splice(0, swapped.length, ...swappedById.values());
     if (!dryRun) await MetaRepo.set('appliedRestDay', wantedRestDay);
   }
@@ -487,7 +487,7 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
   }
 
   // What this run makes comes on the days you train on. A row without room on them is not made.
-  const engineConfig = given ? given.engineConfig : await GoalEngineConfigRepo.get();
+  const engineConfig = { ...(given ? given.engineConfig : await GoalEngineConfigRepo.get()), ...overrides.engineConfig };
   const openDays = openDaysWith(overrides.openDays ?? engineConfig.availability, settings.illnessEpisodes, today);
   added.splice(0, added.length, ...withOpenDays(openDays, () => madeOnOpenDays(added, sessions.filter((s) => !removedIds.has(s.id)), {
     templates, logs, availability: { ...engineConfig.availability, ...openDays }, asOf: placeFrom,
