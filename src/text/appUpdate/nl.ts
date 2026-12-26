@@ -9,7 +9,7 @@ export const nl = {
   switching: 'De app start zo opnieuw',
   download: 'Downloaden',
   latest: 'Je hebt de nieuwste versie.',
-  ready: (built: string) => `De versie van ${built} staat klaar.`,
+  ready: (built: string) => `De versie van ${built.replace(',', ' om')} staat klaar.`,
   losesUndo: 'Wat je net hebt gewijzigd, kun je daarna niet meer ongedaan maken.',
   held: 'De nieuwe versie staat klaar. Rond eerst je training af en zoek dan opnieuw.',
   saving: 'De app is nog iets aan het opslaan. Zoek over een minuut opnieuw.',
