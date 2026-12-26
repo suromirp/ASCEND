@@ -165,7 +165,8 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const placesNow = size !== 'strip' && cards.length > 0;
   const goBack = failed ? cardToGoBack(places.cards, shown, asking) : undefined;
   const failLine = stage === 'timeout' ? text.noRouteInTime : model.failLine;
-  const failure = failed && <FailedBlock line={failLine} onRetry={model.retry} target={model.target} date={date} {...(old ? { old: old.route } : {})} {...(goBack ? { back: { name: goBack.origin ? text.backHere : text.backTo(goBack.name), go: () => places.pick(goBack) } } : {})} />;
+  const stays = kept?.changing && <KeptStays line={sameKept ? text.sameAsKept : text.keptStays} onStay={kept.onStay} />;
+  const failure = failed && <FailedBlock stays={stays} line={failLine} onRetry={model.retry} target={model.target} date={date} {...(old ? { old: old.route } : {})} {...(goBack ? { back: { name: goBack.origin ? text.backHere : text.backTo(goBack.name), go: () => places.pick(goBack) } } : {})} />;
   // A loop given back keeps its way there.
   const away = showKept || (failed && !old) ? undefined : places.away;
   const start = showKept ? kept.route.points[0] : old?.points[0] ?? model.mapStartPoint;
@@ -208,8 +209,6 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const outcome = actions.line && <p role="status" className="pt-1 text-xs leading-snug" style={actions.line.warn ? amber : dim}>{actions.line.text}</p>;
   const iconButton = 'flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border disabled:opacity-40';
   const iconStyle = { borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' };
-
-  const stays = kept?.changing && <KeptStays line={sameKept ? text.sameAsKept : text.keptStays} onStay={kept.onStay} />;
 
   // What scrolls and what stays: the main button never leaves the screen.
   let tray: ReactNode;
@@ -275,7 +274,6 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
         <div className="flex flex-col gap-2">
           {placeRow}
           {failure}
-          {stays}
         </div>
       );
       foot = buttons;
@@ -301,7 +299,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     // No loop from the marked place: none to run, only another try or the way back.
     tray = size === 'strip'
       ? <div className="flex min-h-[52px] items-center justify-between gap-3"><p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{failLine}</p><span className="flex shrink-0"><SecondaryButton onClick={model.retry}>{text.again}</SecondaryButton></span></div>
-      : <div className="flex flex-col gap-2 pb-3">{placeRow}{failure}{stays}</div>;
+      : <div className="flex flex-col gap-2 pb-3">{placeRow}{failure}</div>;
   } else if (!proposal || !picked) {
     // No route here: the way back to another place, another try, and every other choice. The strip keeps one line.
     tray = (
@@ -331,8 +329,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     tray = (
       <div className="flex flex-col gap-2">
         {placeRow}
-        <RouteBlock model={model} style={picked} proposal={proposal} date={date} />
-        {stays}
+        <RouteBlock model={model} style={picked} proposal={proposal} date={date} said={{ line: said, strong: !!(model.adjustFail || other.failLine) || !other.busy }} stays={stays} />
         {size === 'open' && (
           <div className="flex flex-col gap-1">
             <div role="group" aria-label={text.wishes} className="flex flex-wrap gap-2">
@@ -345,7 +342,6 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
             </div>
           </div>
         )}
-        {said && <p role="status" className="text-xs leading-snug" style={model.adjustFail || other.failLine ? { color: 'var(--color-ink)' } : dim}>{said}</p>}
       </div>
     );
     foot = buttons;

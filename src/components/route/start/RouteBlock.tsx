@@ -1,6 +1,7 @@
-// The chosen route in the panel of the start screen: its kind, its numbers, Korter and Langer beside them, its height
-// line and only the warnings as text.
+// The chosen route in the panel of the start screen: its kind, its numbers, every answer and status line directly under
+// them, Korter and Langer, its height line and only the warnings as text.
 
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { RouteProposal, RouteStyle, RouteTarget } from '../../../models/route';
 import { Icon } from '../../core/icons';
 import { Eyebrow, SecondaryButton, Segmented } from '../../core/ui';
@@ -66,9 +67,16 @@ function MiniProfile({ proposal }: { proposal: RouteProposal }) {
   );
 }
 
-// The chosen route in one block: which kind (a tap switches) with another loop beside it, the numbers, Korter and
-// Langer directly under them, the height line, and only the warnings as text.
-export function RouteBlock({ model, style, proposal, date }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal; date: string }) {
+// The chosen route in one block: which kind (a tap switches) with another loop beside it, the numbers, what there is to
+// say, Korter and Langer, the height line, and only the warnings as text. `said`: the answer to a wish of yours.
+// `stays`: the way back to the kept route.
+export function RouteBlock({ model, style, proposal, date, said, stays }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal; date: string; said?: { line: string; strong: boolean }; stays?: ReactNode }) {
+  // An answer to your tap comes into sight, also when you tapped further down the panel.
+  const answered = useRef<HTMLDivElement>(null);
+  const news = `${said?.line ?? ''}|${model.takeBetter ? 'better' : ''}`;
+  useEffect(() => {
+    if (news !== '|') answered.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [news]);
   const { target, okStyles, order, other } = model;
   // What the route misses is in the numbers themselves (30 / 35 min, 70 / 110 m): only then its sentence goes. A
   // warning about the road itself, and a miss without a number, stay as a sentence.
@@ -82,7 +90,7 @@ export function RouteBlock({ model, style, proposal, date }: { model: RouteSearc
   const lead = steerToTime(facts);
   return (
     // As high as the steps of a search (RouteSearching compact), so the panel keeps its size.
-    <div className="flex min-h-[150px] flex-col gap-1 rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-raised)' }}>
+    <div className="flex min-h-[150px] shrink-0 flex-col gap-1 rounded-xl border px-3 py-2" data-route-card="" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-raised)' }}>
       <div className="flex min-h-[44px] items-center justify-between gap-2">
         {styles.length > 1
           ? <div className="min-w-0 flex-1"><Segmented tall label={text.kind} value={style} onChange={model.setChosen} options={styles.map((s) => ({ value: s, label: ROUTE_STYLE_NAME[s] }))} /></div>
@@ -94,6 +102,23 @@ export function RouteBlock({ model, style, proposal, date }: { model: RouteSearc
         )}
       </div>
       <Facts proposal={proposal} target={target} />
+      <div ref={answered} className="flex scroll-my-2 flex-col gap-1 empty:hidden" data-said="">
+        {said?.line && <p role="status" className="text-sm leading-snug" style={{ color: said.strong ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}>{said.line}</p>}
+        {noMap && (
+          <div className="flex items-center justify-between gap-2">
+            <p role="status" className="min-w-0 text-sm leading-snug" style={amber}>{noMap.line}</p>
+            <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} disabled={noMap.busy} onClick={noMap.run}>{text.again}</TextButton>
+          </div>
+        )}
+        {model.more && <p role="status" className="text-sm leading-snug" style={dim}>{text.stillSearching}</p>}
+        {model.takeBetter && (
+          <div className="flex items-center justify-between gap-2">
+            <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{text.better}</p>
+            <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} onClick={model.takeBetter}>{text.see}</TextButton>
+          </div>
+        )}
+        {stays}
+      </div>
       <div className="flex items-center justify-between gap-3">
         {/* Longer and shorter search again, so they wait until this search is done. */}
         <div role="group" aria-label={text.length} className="flex gap-2">
@@ -105,19 +130,6 @@ export function RouteBlock({ model, style, proposal, date }: { model: RouteSearc
       </div>
       {warnings.slice(0, 1).map((note) => <p key={note} className="text-sm leading-snug" style={amber}>{note}</p>)}
       {dark && <p className="text-sm leading-snug" style={amber}>{dark}</p>}
-      {noMap && (
-        <div className="flex items-center justify-between gap-2">
-          <p role="status" className="min-w-0 text-sm leading-snug" style={amber}>{noMap.line}</p>
-          <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} disabled={noMap.busy} onClick={noMap.run}>{text.again}</TextButton>
-        </div>
-      )}
-      {model.more && <p role="status" className="text-xs leading-snug" style={dim}>{text.stillSearching}</p>}
-      {model.takeBetter && (
-        <div className="flex items-center justify-between gap-2">
-          <p role="status" className="text-xs leading-snug" style={{ color: 'var(--color-ink)' }}>{text.better}</p>
-          <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} onClick={model.takeBetter}>{text.see}</TextButton>
-        </div>
-      )}
     </div>
   );
 }

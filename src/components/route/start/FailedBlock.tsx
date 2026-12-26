@@ -1,6 +1,7 @@
 // A search that failed, or a position that did not come, in the panel where the route stands: one line, "Opnieuw", the way back to the place that had
 // a route, and the numbers of the route you still have here.
 
+import type { ReactNode } from 'react';
 import type { RouteTarget } from '../../../models/route';
 import { TextButton } from '../../core/TextButton';
 import { SecondaryButton } from '../../core/ui';
@@ -9,7 +10,7 @@ import { routeStartText as text } from '../../../text/routeStart';
 import { Facts } from './RouteBlock';
 import { useBackLine } from '../useBackLine';
 
-export function FailedBlock({ line, old, back, target, date, onRetry, more }: { line: string; old?: RouteLike; back?: { name: string; go: () => void }; target: RouteTarget; date?: string; onRetry: () => void; more?: () => void }) {
+export function FailedBlock({ line, old, back, target, date, onRetry, more, stays }: { line: string; old?: RouteLike; back?: { name: string; go: () => void }; target: RouteTarget; date?: string; onRetry: () => void; more?: () => void; stays?: ReactNode }) {
   // A loop shown again keeps its safety line.
   const dark = useBackLine(old, target, date ?? '');
   return (
@@ -19,6 +20,7 @@ export function FailedBlock({ line, old, back, target, date, onRetry, more }: { 
       {back && <div><TextButton tone="dim" onClick={back.go}>{back.name}</TextButton></div>}
       {more && <div><TextButton tone="dim" icon="verder" onClick={more}>{text.more}</TextButton></div>}
       {old && <Facts proposal={old} target={target} />}
+      {stays}
       {dark && <p className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{dark}</p>}
     </div>
   );

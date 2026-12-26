@@ -131,6 +131,27 @@ describe('your position did not come', () => {
   });
 });
 
+describe('an answer to a wish', () => {
+  const answering = { available: true, busy: false, failLine: '', note: 'Binnen 1,4 km ligt geen bos of park.', pick: vi.fn(), retry: undefined, choosing: false, cancelVia: vi.fn() };
+  const before = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  it('stands in the route card under the numbers, above Korter and Langer', () => {
+    show(model({ other: answering as never, takeBetter: vi.fn() }));
+    const card = document.querySelector('[data-route-card]')!;
+    const said = card.querySelector('[data-said]')!;
+    expect(said.textContent).toContain('geen bos of park');
+    expect(said.textContent).toContain('Bekijk');
+    expect(before(said, button('Korter')!)).toBe(true);
+  });
+  it('comes into sight', () => {
+    const into = vi.fn();
+    HTMLElement.prototype.scrollIntoView = into;
+    show(model());
+    expect(into).not.toHaveBeenCalled();
+    show(model({ other: answering as never }));
+    expect(into).toHaveBeenCalledOnce();
+  });
+});
+
 describe('Korter and Langer', () => {
   it('are buttons in ink, inert while the search runs on', () => {
     show(model({ more: true }));
