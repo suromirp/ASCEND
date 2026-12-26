@@ -39,11 +39,11 @@ export function searchFailLine(kind: 'offline' | 'timeout', step: 'terrain' | 'r
   return SEARCH_TIMEOUT_LINE;
 }
 // Behind the i: how the map works.
-export const MAP_HINT = 'De ring is de start. Tik op de kaart voor een ander startpunt: Start hier geldt alleen voor deze zoektocht. Bewaar als plek maakt er Thuis van; je routes bij Thuis blijven.';
+export const MAP_HINT = routeWayText.hints.map;
 export const PICK_HINT = routeWayText.sheet.pickHint;
 
 // Behind the i: adjusting, per segment and the bigger map.
-export const ADJUST_HINT = 'Bijsturen geldt alleen voor deze lus; lukt het niet, dan blijft de lus zoals hij was.';
+export const ADJUST_HINT = routeWayText.hints.adjust;
 
 export const NO_PLACE_LINE = routeWayText.sheet.noPlace;
 
