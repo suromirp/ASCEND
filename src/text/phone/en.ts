@@ -25,6 +25,8 @@ export const en: PhoneText = {
     with: 'This belongs to a part that is damaged. What you have stays.',
     alone: 'What you have stays, because this backup holds no planning.',
   },
+  backupLinks: 'The link with your watch is not part of a backup. Link again, or your new trainings will not come in by themselves.',
+  backupLinkButton: 'Link again',
   backupInFiles: (downloaded) => `${downloaded} Check in Files, folder Downloads, that it is there.`,
   whereDownload: 'Downloaded, check in Files',
   whereShared: 'Passed on through Share',

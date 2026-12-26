@@ -10,6 +10,7 @@ export const en: SettingsText = {
     advanced: 'Fine tuning',
     noBackup: 'No backup',
   },
+  languageIncomplete: 'Not complete yet: part of the app is still in Dutch',
   shown: {
     title: 'Shows and asks',
     line: 'Cards, questions and proposals',

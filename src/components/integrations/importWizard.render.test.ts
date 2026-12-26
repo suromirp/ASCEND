@@ -24,8 +24,9 @@ const open = async (platform: string) => {
   fake.platform = platform;
   // The folder is remembered per start of the app.
   vi.resetModules();
+  const { MemoryRouter } = await import('react-router-dom');
   const { ImportWizard } = await import('./ImportWizard');
-  await act(async () => root.render(createElement(ImportWizard, { onClose: closed })));
+  await act(async () => root.render(createElement(MemoryRouter, null, createElement(ImportWizard, { onClose: closed }))));
 };
 
 beforeEach(() => {

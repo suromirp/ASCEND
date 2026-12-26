@@ -32,19 +32,27 @@ function facts(over: Partial<SettingsFacts> = {}): SettingsFacts {
 const app = { timed: true, notifications: 'granted', exactAlarm: 'granted', healthConnect: 'soon' } as const;
 const browser = { timed: false, notifications: 'prompt', exactAlarm: 'unavailable', healthConnect: 'unavailable' } as const;
 
+// "Je locatie" stands in the same sheet and counts too.
+const located = { strengthTrackedExternally: false, introSoundEnabled: true, locationOn: true };
+
 describe('Toestemmingen in Instellingen', () => {
   it('just looking as long as the phone said nothing, unknown if it failed', () => {
     expect(rowSummary('toestemmingen', facts())).toMatchObject({ value: 'Even kijken', dim: true });
     expect(rowSummary('toestemmingen', facts({ device: 'unknown' }))).toMatchObject({ value: 'Onbekend', dim: true });
   });
   it('everything on in the app', () => {
-    expect(rowSummary('toestemmingen', facts({ device: app }))).toMatchObject({ value: 'Alles aan' });
+    expect(rowSummary('toestemmingen', facts({ device: app, settings: located }))).toMatchObject({ value: 'Alles aan' });
+  });
+  it('not everything on when your location is off, without a dot', () => {
+    const r = rowSummary('toestemmingen', facts({ device: app }));
+    expect(r).toMatchObject({ value: '1 staat uit', dim: true });
+    expect(r.dot).toBeUndefined();
   });
   it('an amber dot if the exact alarm is off and the end of the rest is on', () => {
-    expect(rowSummary('toestemmingen', facts({ device: { ...app, exactAlarm: 'denied' } }))).toMatchObject({ value: '1 staat uit', dot: 'warn', sub: 'Exacte wekker staat uit' });
+    expect(rowSummary('toestemmingen', facts({ device: { ...app, exactAlarm: 'denied' }, settings: located }))).toMatchObject({ value: '1 staat uit', dot: 'warn', sub: 'Exacte wekker staat uit' });
   });
   it('in the browser dimmed without a dot if nothing that is on needs it', () => {
-    const r = rowSummary('toestemmingen', facts({ device: browser, storage: 'not_protected' }));
+    const r = rowSummary('toestemmingen', facts({ device: browser, storage: 'not_protected', settings: located }));
     expect(r).toMatchObject({ value: '2 staan uit', dim: true });
     expect(r.dot).toBeUndefined();
   });
