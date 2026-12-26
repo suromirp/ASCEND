@@ -154,6 +154,7 @@ export function judge(r: Pick<Replay, 'added' | 'day' | 'closed' | 'life' | 'off
     const same = done.filter((x) => x.date === row.date && x.id !== row.id);
     if (legs(row)) for (const x of [...next, ...same]) if (legs(x) || hard(x)) add('heavy legs close', `${row.date} ${short(row.template)} then ${short(x.template)}`);
     if (row.template === 'tpl_long_run' && row.minutes >= 60) for (const x of next) if (hard(x)) add('hard run after long run', `${row.date} ${row.minutes} then ${short(x.template)}`);
+    if (row.template === 'tpl_long_run') for (const x of next) if (x.template === 'tpl_test_run') add('test after long run', `${row.date} ${row.minutes}`);
     if (hard(row)) for (const x of next) if (hard(x)) add('hard runs in a row', `${row.date} ${short(row.template)} then ${short(x.template)}`);
   }
 

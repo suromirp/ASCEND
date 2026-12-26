@@ -14,6 +14,7 @@ import { PHASE_BASE, PHASE_BUILD, PHASE_MAINTENANCE, waveWeek } from '../plannin
 import { oneTestPerWeek } from './testSlot';
 import { templateSport } from '../history/sports';
 import { idHasRole } from '../planning/templateRoles';
+import { isLegHeavyTemplate } from '../planning/scheduler';
 import { cappedMinutes } from '../planning/sessionCap';
 import { effectivePriority, isPlanned, goalDetailsOf, goalKindOf, goalRecoveryDays, goalTaperDays, goalPlanRole, isRaceGoal, type GoalPlanRole } from '../goals/goalLabels';
 import { calmLongRunCap, calmTemplateFor, calmWeekOf, currentCalmStart, currentRaceLadder, LADDER_SATURDAY, raceLadderRamp, raceLadderTemplate, raceLadderWeekOn } from '../today/calmStart';
@@ -319,7 +320,14 @@ function raceBlockChanges(
   const trekDays = currentRaceLadder()?.hikes?.trekDays ?? [];
 
   const waits = (date: string) => !!after?.some((w) => w.blockWaits && date > w.date && date <= addDays(w.date, w.days));
-  const testSlot = oneTestPerWeek(everything, decidable, TEST_TEMPLATE_ID, [EASY_TEMPLATE_ID, TEMPO_TEMPLATE_ID], (date) => !waits(date) && !inEasyDays(date, ladderRaces));
+  const testWeeks = testWeeksOf(blocks, after);
+  const isLegStrength = (s: PlannedSession) => { const t = byId.get(s.templateId); return t?.type === 'strength' && isLegHeavyTemplate(t); };
+  const near = (date: string, pick: (s: PlannedSession, daysBefore: number) => boolean) => everything.some((s) => s.status !== 'skipped' && pick(s, daysBetween(s.scheduledDate, date)));
+  const testSlot = oneTestPerWeek(everything, decidable, TEST_TEMPLATE_ID, [EASY_TEMPLATE_ID, TEMPO_TEMPLATE_ID], (date) => !waits(date) && !inEasyDays(date, ladderRaces), {
+    isHard: (s) => SATURDAY_FAMILY.includes(s.templateId) || (s.templateId === QUIET_TEMPLATE_ID && !!s.blockQuiet),
+    tired: (date) => near(date, (s, before) => (before === 1 || before === 2) && idHasRole(s.templateId, 'long', byId) || before === 1 && QUALITY_TEMPLATES.has(s.templateId)),
+    clear: (date) => !near(date, (s, before) => before === -1 && idHasRole(s.templateId, 'long', byId) || Math.abs(before) < 2 && isLegStrength(s)),
+  });
 
   for (const s of open) {
     // A race whose goal moved or went leaves the plan. One you fixed stays until you say that it may go.
@@ -330,7 +338,7 @@ function raceBlockChanges(
     if (!decides(s)) continue;
     // A quiet Saturday run is judged as the Saturday session, so it goes back when the week has room again or
     // the block is gone.
-    const asSaturday = (s.templateId === QUIET_TEMPLATE_ID || s.templateId === LADDER_SATURDAY) && s.blockQuiet;
+    const asSaturday = (s.templateId === QUIET_TEMPLATE_ID || s.templateId === LADDER_SATURDAY || s.templateId === TEST_TEMPLATE_ID) && s.blockQuiet;
     // The ladder toward a race (calmStart.ts), and the days after that race: nothing hard. The lengths of the ladder
     // are derived (substitutions.ts), so nothing is stored on the row.
     const ladderWeek = raceLadderWeekOn(s.scheduledDate);
@@ -374,12 +382,15 @@ function raceBlockChanges(
     // In the lead-in only one run of the week carries the threshold work.
     if (target === TEMPO_TEMPLATE_ID && currentRaceLeadIn() && leadInKindOn(s.scheduledDate, blocks) && leadInSlot.get(mondayOfWeek(s.scheduledDate)) !== s.id) target = EASY_TEMPLATE_ID;
     if (target === TEST_TEMPLATE_ID && testSlot(s.scheduledDate) !== s.id) target = EASY_TEMPLATE_ID;
+    // The hard run of the week takes the test when the easy run stands right after the long one.
+    const hardAsTest = (asSaturday || SATURDAY_FAMILY.includes(s.templateId)) && !waits(s.scheduledDate) && testWeeks.has(mondayOfWeek(s.scheduledDate)) && testSlot(s.scheduledDate) === s.id;
+    if (hardAsTest) target = TEST_TEMPLATE_ID;
     // The weeks after the ladder: one short hard session at most, on the place of the easy run, and no test yet.
     if (ramp === 'one') target = asSaturday || SATURDAY_FAMILY.includes(s.templateId) ? QUIET_TEMPLATE_ID : target === TEST_TEMPLATE_ID ? EASY_TEMPLATE_ID : target;
     if (target !== s.templateId && known(target)) {
       const { blockQuiet: _quiet, ...rest } = s;
       void _quiet;
-      update.set(s.id, target === QUIET_TEMPLATE_ID ? { ...rest, templateId: target, blockQuiet: true } : { ...rest, templateId: target });
+      update.set(s.id, target === QUIET_TEMPLATE_ID || hardAsTest ? { ...rest, templateId: target, blockQuiet: true } : { ...rest, templateId: target });
     }
   }
 

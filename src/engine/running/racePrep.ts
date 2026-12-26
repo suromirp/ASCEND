@@ -175,7 +175,7 @@ export function applyRacePrep({ open, everything, update, remove, byId }: Sessio
       const kind = given.get(s.id);
       if (kind) become(s, kind);
       // The run that gives its hard work away: with strides when it was the Saturday, otherwise easy.
-      else if (HARD.has(s.templateId)) become(s, s.templateId === TEMPO || s.templateId === TEST ? EASY : STRIDES);
+      else if (HARD.has(s.templateId)) become(s, s.templateId === TEMPO || (s.templateId === TEST && !s.blockQuiet) ? EASY : STRIDES);
     }
   }
 
