@@ -54,6 +54,10 @@ const W_CROWD = 40;
 // The same task two days apart or closer.
 const CROWD_GAP_DAYS = 3;
 const W_DOUBLE = 30;
+// A third training on a day never: letting one go costs less.
+const W_THIRD = 1000;
+// One training more in a week than your week usually has is fine. Every next one costs more than letting it go.
+const W_FULL_WEEK = 200;
 const W_DAY = 1;
 // Only a tie-break, together less than one point: of equal arrangements, the one closest to where things stand wins.
 const W_STAY = 0.001;
@@ -179,6 +183,19 @@ export function planAroundLeave(all: PlannedSession[], input: LeaveAroundInput):
     const scoreTo = addDays(windowEnd, 4);
     const checkWeeks = new Set(Array.from({ length: weeks.length + 2 }, (_, i) => addDays(first, (i - 1) * 7)));
     const cache = new Map<string, number>();
+    // How many trainings a week holds. What your weeks usually hold is read from the weeks this search cannot touch, so a
+    // second run finds the same number; without any, from the weeks here.
+    const perWeek = (rows: PlannedSession[], touched = true) => {
+      const count = new Map<string, number>();
+      for (const s of rows) {
+        const monday = mondayOfWeek(s.scheduledDate);
+        if (s.status === 'skipped' || byId.get(s.templateId)?.type === 'recovery' || monday < addDays(first, -28) || monday > addDays(last, 28)) continue;
+        if (touched !== (monday >= addDays(first, -7) && monday <= addDays(last, 7))) continue;
+        count.set(monday, (count.get(monday) ?? 0) + 1);
+      }
+      return [...count.values()];
+    };
+    const usual = Math.max(...perWeek(list, false), 0) || Math.max(...perWeek(list), 0);
     // Nothing heavy goes to a day while you are ill or just after it. What stands there is not moved by this.
     const tooEarly = (state: Map<string, string | null>) => parts.some((s) => {
       const d = state.get(s.id);
@@ -259,7 +276,8 @@ export function planAroundLeave(all: PlannedSession[], input: LeaveAroundInput):
         if (s.status === 'skipped' || byId.get(s.templateId)?.type === 'recovery' || !inCluster(s.scheduledDate)) continue;
         perDay.set(s.scheduledDate, (perDay.get(s.scheduledDate) ?? 0) + 1);
       }
-      for (const n of perDay.values()) if (n > 1) total += (n - 1) * W_DOUBLE;
+      for (const n of perDay.values()) if (n > 1) total += (n - 1) * W_DOUBLE + (n - 2) * W_THIRD;
+      for (const n of perWeek(built)) if (n > usual + 1) total += (n - usual - 1) * W_FULL_WEEK;
       for (const s of parts) {
         const d = state.get(s.id);
         if (!d) { total += keyTask(byId.get(s.templateId)) ? W_DROP_KEY : hasOwnPlace(s) ? W_DROP : W_DROP_SPARE; continue; }

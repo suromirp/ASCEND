@@ -9,7 +9,7 @@ import { hasRole } from './templateRoles';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
 import type { LeavePeriod } from '../../models/leave';
 import type { PlannedSession, SessionLog } from '../../models/training';
-import { addDays, daysBetween } from '../../utils/dates';
+import { addDays, daysBetween, mondayOfWeek } from '../../utils/dates';
 
 // Made up: a holiday in the weekend and another from Monday to Wednesday right after it, and then an ordinary week.
 // The long run of the Sunday before is logged.
@@ -112,6 +112,21 @@ describe('planning around two holidays', () => {
 
   it('puts two trainings on one day only when no workable day is empty', () => {
     expect(workableEmpty(wide.sessions).length === 0 || doubleDays(wide.sessions).length === 0).toBe(true);
+  });
+
+  it('fills no day with three trainings and no week with more than one training extra; what does not fit goes', () => {
+    const four: [number, string][] = [[1, 'tpl_upper_a'], [2, 'tpl_lower_a'], [3, 'tpl_easy_run'], [4, 'tpl_upper_b']];
+    const race: [number, string][] = [[1, 'tpl_upper_a'], [2, 'tpl_lower_a'], [3, 'tpl_easy_run'], [6, 'tpl_long_run']];
+    for (const week of [four, race]) for (const days of [9, 16]) for (const start of [5, 12, 14]) {
+      const weeks = Array.from({ length: 8 }, (_, i) => mk(addDays(TODAY, (i - 1) * 7), week)).flat();
+      const away: LeavePeriod = { id: 'away', kind: 'no_training', startDate: addDays(TODAY, start), endDate: addDays(TODAY, start + days - 1) };
+      const ctx = context([away], { leaveReshuffle: true, logs: weeks.filter((s) => s.scheduledDate < TODAY).map((s) => ({ ...log, id: s.id, plannedSessionId: s.id, templateId: s.templateId, completedDate: s.scheduledDate })) });
+      const result = planPass(weeks, ctx);
+      const count = (of: (s: PlannedSession) => string) => training(result.sessions).reduce((m, s) => m.set(of(s), (m.get(of(s)) ?? 0) + 1), new Map<string, number>());
+      expect(Math.max(...count((s) => s.scheduledDate).values()), `${days} days from ${away.startDate}`).toBeLessThanOrEqual(2);
+      expect(Math.max(...count((s) => mondayOfWeek(s.scheduledDate)).values()), `${days} days from ${away.startDate}`).toBeLessThanOrEqual(week.length + 1);
+      expect(planPass(result.sessions, ctx).sessions).toEqual(result.sessions);
+    }
   });
 
   it('says in one sentence what drops', () => {
