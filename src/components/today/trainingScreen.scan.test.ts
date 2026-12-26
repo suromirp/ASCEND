@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import briefingScreenMain from './briefing/TrainingBriefing.tsx?raw';
 import briefingScreenMap from './briefing/MapPlace.tsx?raw';
+import briefingScreenRows from './briefing/BriefingRows.tsx?raw';
 import actionSheet from './SessionActionSheet.tsx?raw';
 import missionCard from './TodayMissionCard.tsx?raw';
 
-const briefingScreen = briefingScreenMain + briefingScreenMap;
+const briefingScreen = briefingScreenMain + briefingScreenMap + briefingScreenRows;
 const nodeFs = (await import('node:' + 'fs')) as { readFileSync: (url: URL, encoding: string) => string };
 const css = nodeFs.readFileSync(new URL('../../index.css', import.meta.url), 'utf8');
 

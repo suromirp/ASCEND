@@ -4,14 +4,13 @@
 // "Buiten" or closing the screen.
 
 import { walkHrFromSettings } from '../../../engine/body/walkHeartRate';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { PlannedSession, SessionTemplate } from '../../../models/training';
 import type { Program } from '../../../models/program';
 import { useAppData } from '../../../state/AppDataContext';
 import { briefing, footerNow, placeTransition } from '../../../engine/today/briefing/briefing';
 import { BRIEFING_TEXT } from '../../../engine/today/briefing/briefingText';
-import type { BriefingRow } from '../../../engine/today/briefing/briefingModel';
 import { isSportEnabled } from '../../../engine/history/sports';
 import { resolveEffectiveFullDuration } from '../../../engine/planning/substitutions';
 import { buildWorkoutPlan } from '../../../engine/forge/session/workoutPlan';
@@ -29,10 +28,9 @@ import { Portal } from '../../core/Portal';
 import { breakable } from '../../../utils/breakable';
 import { SkyBand } from '../../core/SkyBand';
 import { StatusStrip } from '../../core/StatusStrip';
-import { Card, Eyebrow, InfoButton, PrimaryButton, SheetGrip, ZoneBar } from '../../core/ui';
+import { Card, Eyebrow, InfoButton, PrimaryButton, ZoneBar } from '../../core/ui';
 import { TextButton } from '../../core/TextButton';
 import { Icon } from '../../core/icons';
-import { SheetHeader } from '../../core/SheetHeader';
 import { TodaySheet } from '../yourDay/TodaySheet';
 import { TrainingGuideSheet } from '../TrainingGuideSheet';
 import { spotsPageFor } from '../../../engine/route/trainingSpots';
@@ -54,7 +52,7 @@ import type { BriefingOrigin } from '../../../engine/today/briefingReturn';
 import { markBriefingReturn } from '../../../utils/briefingReturn';
 import { showPlaceWeather } from '../../../engine/settings/overviewSettings';
 import { useMotionMode } from '../../core/motion';
-import { RoutePanelView, type RouteAdviceUi } from '../../route/RoutePanel';
+import type { RouteAdviceUi } from '../../route/RoutePanel';
 import { RouteStartScreen } from '../../route/start/RouteStartScreen';
 import { PlaceAdviceLine, WhyAdviceSheet } from '../../route/PlaceAdviceLine';
 import { LongerForDriveBlock, LongerKeptLine } from '../../route/LongerForDriveBlock';
@@ -87,9 +85,8 @@ import { jumpRoute } from '../../settings/jump';
 import { ZonesSheet } from '../yourDay/ZonesSheet';
 import { ZONE_GUIDE_TEXT } from '../../../engine/body/zoneGuide';
 import { useRouteSearch } from '../../route/search/useRouteSearch';
-import type { RouteSearchModel } from '../../route/search/routeSearchModel';
 import { IntervalProfile, KeyNumbers, StepList } from '../../history/duration/DurationParts';
-import { ChevronGlyph, CheckGlyph } from '../yourDay/glyphs';
+import { CheckGlyph } from '../yourDay/glyphs';
 import { StopSignals } from '../SessionHeader';
 import { ZONE_SENTENCE } from '../yourDay/zone';
 import { KeptRoute } from './KeptRoute';
@@ -105,6 +102,9 @@ import { removeSessionRoute, saveSessionRoute } from '../../../storage/route/ses
 import { useSendRoute } from './useSendRoute';
 import { useHeight } from './useHeight';
 import { MapPlace } from './MapPlace';
+import type { BriefingRow } from '../../../engine/today/briefing/briefingModel';
+import { BriefingRows } from './BriefingRows';
+import { BigRouteSheet } from './BigRouteSheet';
 import { createMapShare } from '../../route/mapShare';
 import { FuelDetail, StretchDetail } from './BriefingDetails';
 
@@ -545,61 +545,6 @@ export function TrainingBriefing({
           onClose={() => setSheet(sheetBack)}
         />
       )}
-    </Portal>
-  );
-}
-
-// "Let op" is an amber dot before the fixed word, never an amber word.
-function BriefingRows({ rows, onOpen }: { rows: BriefingRow[]; onOpen: (row: BriefingRow) => void }) {
-  return (
-    <ul className="overflow-hidden rounded-2xl border" style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}>
-      {rows.map((row) => {
-        const inner = (
-          <>
-            <span className="flex w-[88px] shrink-0 items-center gap-2 text-sm" style={{ color: 'var(--color-ink-dim)' }}>
-              {row.tone === 'warn' && <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: 'var(--color-warning)' }} />}
-              {row.label}
-            </span>
-            <span className="min-w-0 flex-1 text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>
-              {/* The watch row holds two sentences: each wraps as a whole, never halfway into the next. */}
-              {row.id === 'watch' ? row.line.split(/(?<=\.) /).map((s, i) => <Fragment key={s}>{i > 0 && ' '}<span className="inline-block">{s}</span></Fragment>) : row.line}
-            </span>
-            {row.opens && <span className="shrink-0" style={{ color: 'var(--color-ink-dim)' }}><ChevronGlyph /></span>}
-          </>
-        );
-        const cls = 'flex min-h-[44px] w-full items-center gap-3 px-4 py-2.5 text-left';
-        return (
-          <li key={row.id} className="border-t first:border-t-0" style={{ borderColor: 'var(--color-card-border)' }} data-briefing-row={row.id}>
-            {row.opens ? (
-              <button type="button" onClick={() => onOpen(row)} data-sheet-from={row.id === 'weather' || row.id === 'spots' ? undefined : ''} aria-label={`${row.label}: ${row.line}${row.tone === 'warn' ? ', let op' : ''}`} className={cls}>{inner}</button>
-            ) : (
-              <div className={cls}>{inner}</div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-// The sheet behind "Groter", with the control of the Briefing.
-function BigRouteSheet({ template, model, date, onClose, onDecline, advice }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; advice: RouteAdviceUi }) {
-  const { closing, requestClose, sheetRef } = useSheetClose(() => {
-    // Closing the sheet while choosing a point must not leave "Andere lus" half open.
-    model.other.cancelVia();
-    onClose();
-  });
-  return (
-    <Portal>
-      <div className={`fixed inset-0 z-50 flex items-end justify-center bg-black/60 ${closing ? 'animate-backdrop-out' : 'animate-backdrop-in'}`} onClick={requestClose}>
-        <div ref={sheetRef} className={`relative h-[90vh] w-full max-w-md overflow-y-auto ${closing ? 'animate-sheet-out' : 'animate-sheet-in'}`} onClick={(e) => e.stopPropagation()}>
-          <SheetGrip />
-          <Card className="flex min-h-full flex-col gap-3 rounded-b-none border-b-0 pb-[max(var(--edge-bottom),32px)]">
-            <div className="-mt-2"><SheetHeader eyebrow={template.name} title="Route" onClose={requestClose} /></div>
-            <RoutePanelView model={model} date={date} onDecline={() => { onDecline(); requestClose(); }} advice={advice} />
-          </Card>
-        </div>
-      </div>
     </Portal>
   );
 }

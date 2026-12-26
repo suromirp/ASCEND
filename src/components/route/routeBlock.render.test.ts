@@ -148,15 +148,13 @@ describe('the block with the route in the Briefing', () => {
     expect(full).not.toMatch(/animation:|animate-/);
   });
   it('Groter is a sheet through useSheetClose with the grip: the back button closes only that sheet', async () => {
-    const src = (await import('../today/briefing/TrainingBriefing.tsx?raw')).default as string;
-    const big = src.slice(src.indexOf('function BigRouteSheet'), src.indexOf('function FuelDetail'));
+    const big = (await import('../today/briefing/BigRouteSheet.tsx?raw')).default as string;
     expect(big).toContain('useSheetClose(');
     expect(big).toContain('ref={sheetRef}');
     expect(big).toContain('<SheetGrip />');
   });
   it('Groter in the Briefing turns off choosing a via point on closing', async () => {
-    const src = (await import('../today/briefing/TrainingBriefing.tsx?raw')).default as string;
-    const big = src.slice(src.indexOf('function BigRouteSheet'), src.indexOf('function FuelDetail'));
+    const big = (await import('../today/briefing/BigRouteSheet.tsx?raw')).default as string;
     expect(big).toContain('model.other.cancelVia()');
   });
   it('choosing a via point belongs to one search key: a new search clears it', async () => {
