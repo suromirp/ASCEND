@@ -39,6 +39,7 @@ export const en: RouteStartText = {
   otherPlace: 'Another place',
   where: 'Where do you do this training',
   wayKind: { indoor: 'Indoors', flat: 'Without climb', outdoor: 'Outdoors' },
+  waySub: { run_walk: 'Walking too' },
   done: 'Done',
   keptStays: 'Your kept route stays until you keep another one.',
   noStartHere: 'Choose Another route to start somewhere else.',

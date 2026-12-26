@@ -43,7 +43,18 @@ describe('startWays', () => {
 
   it('two ways outdoors: the chosen one stays in the row as a chosen tile', () => {
     const two = [way('a', 'Wandelen met hoogteverschil, buiten', 'outdoor'), way('b', 'Wandelen op oneffen paden', 'outdoor')];
-    expect(whereTiles(startWays({ places: two, chosen: 'b' }), 2).tiles.map((t) => [t.key, t.chosen])).toEqual([['b', true], ['a', false]]);
+    expect(whereTiles(startWays({ places: two, chosen: 'b' }), 2).tiles.map((t) => [t.key, t.chosen])).toEqual([['a', false], ['b', true]]);
+  });
+
+  it('the tiles keep one order, the advice first, whatever is chosen', () => {
+    const three = [way('a', 'Hardlopen, buiten', 'outdoor'), way('band', 'Hardlopen, loopband', 'treadmill'), way('b', 'Hardlopen en wandelen afgewisseld', 'outdoor')];
+    const order = (chosen: string | undefined) => whereTiles(startWays({ places: three, chosen, advised: 'a' }), 3).tiles.map((t) => t.key);
+    expect(order('a')).toEqual(['a', 'band', 'b']);
+    expect(order('b')).toEqual(['a', 'band', 'b']);
+    expect(order('band')).toEqual(['a', 'band', 'b']);
+    expect(order(undefined)).toEqual(['a', 'band', 'b']);
+    // Another advice comes first; the rest keeps the order of the list.
+    expect(whereTiles(startWays({ places: three, chosen: 'a', advised: 'band' }), 3).tiles.map((t) => t.key)).toEqual(['band', 'a', 'b']);
   });
 
   it('a locked way is never a tile', () => {

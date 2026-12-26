@@ -26,6 +26,8 @@ export interface StartWays {
   // How many ways are outdoors with a map.
   outdoor: number;
   tiles: StartWay[];
+  // Every way, the one of the map too, in the one order of the row: the advice first, the rest as the list has them.
+  all: StartWay[];
   // The chosen way has no map: the screen shows what to do there.
   indoor: boolean;
 }
@@ -44,15 +46,17 @@ export function startWays({ places, chosen, advised }: { places: readonly PlaceC
   const tiles = all.filter((t) => t.key !== route?.key);
   const own = all.find((t) => t.key === route?.key);
   // Without a choice you train the first way, which is the map.
-  return { routeKey: route?.key, route: own && { ...own, chosen: !tiles.some((t) => t.chosen) }, outdoor: outdoor.length, tiles, indoor: !!now && kindOf(now) === 'indoor' };
+  const mapWay = own && { ...own, chosen: !tiles.some((t) => t.chosen) };
+  const ordered = [...all].sort((a, b) => Number(b.advised) - Number(a.advised)).map((t) => (t.key === mapWay?.key ? mapWay : t));
+  return { routeKey: route?.key, route: mapWay, outdoor: outdoor.length, tiles, all: ordered, indoor: !!now && kindOf(now) === 'indoor' };
 }
 
 // The tiles the row shows beside `cards` place cards. The way of the map is a tile when no place card stands for it,
 // or when there is more than one way outdoors, so what you chose is always in the row and there is always a way back
 // outside. The row is there when it holds a choice.
-export function whereTiles(ways: Pick<StartWays, 'route' | 'outdoor' | 'tiles'> | undefined, cards: number): { tiles: StartWay[]; show: boolean } {
+export function whereTiles(ways: Pick<StartWays, 'route' | 'outdoor' | 'all'> | undefined, cards: number): { tiles: StartWay[]; show: boolean } {
   if (!ways) return { tiles: [], show: cards > 1 };
-  const own = ways.route && (cards === 0 || ways.outdoor > 1) ? [ways.route] : [];
-  const tiles = [...own, ...ways.tiles];
+  // A place card stands for the only way outdoors; with none, or more than one way, it is a tile.
+  const tiles = cards === 0 || ways.outdoor > 1 ? ways.all : ways.all.filter((t) => t.key !== ways.route?.key);
   return { tiles, show: cards + tiles.length > 1 };
 }

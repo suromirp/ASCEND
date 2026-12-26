@@ -39,6 +39,8 @@ export const nl = {
   otherPlace: 'Andere plek',
   where: 'Waar doe je deze training',
   wayKind: { indoor: 'Binnen', flat: 'Zonder klim', outdoor: 'Buiten' },
+  // A way that would read the same as another says what it is, under its name.
+  waySub: { run_walk: 'Ook wandelen' } as Partial<Record<string, string>>,
   done: 'Klaar',
   keptStays: 'Je bewaarde route blijft staan tot je een andere bewaart.',
   noStartHere: 'Kies Andere route om ergens anders te beginnen.',

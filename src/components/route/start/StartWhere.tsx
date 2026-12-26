@@ -1,7 +1,7 @@
 // The row "where do you do this training" of the start screen: the places a route can start at and the other ways to
 // train, as one row of tiles. It renders what the engine says (startPlaces.ts, startWays.ts).
 
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Icon } from '../../core/icons';
 import { useMotionMode } from '../../core/motion';
 import type { StartPlaceCard } from '../../../engine/route/startPlaces';
@@ -20,12 +20,20 @@ export function WhereRow({ cards, onPick, ways, onWay, onSearch }: { cards: Star
   // "Andere plek": look for a place by name. Absent where no start is chosen.
   onSearch?: () => void }) {
   const motion = useMotionMode();
-  // What you chose is in sight, also when it is far down the row.
+  // What you chose is in sight, also when it is far down the row: at once, so no tile slides through another.
   const box = useRef<HTMLDivElement>(null);
   const chosenKey = ways.find((w) => w.chosen)?.key ?? cards.find((c) => c.chosen)?.key;
-  useEffect(() => {
-    (box.current?.querySelector<HTMLElement>('[data-way][aria-pressed="true"]') ?? box.current?.querySelector<HTMLElement>('[aria-pressed="true"]'))?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
-  }, [chosenKey]);
+  // Before the paint, and only the row itself: scrollIntoView would also move what is around it. A tile that is
+  // already in sight stays where it is.
+  useLayoutEffect(() => {
+    const row = box.current;
+    const tile = row?.querySelector<HTMLElement>('[data-way][aria-pressed="true"]') ?? row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!row || !tile) return;
+    const frame = row.getBoundingClientRect();
+    const at = tile.getBoundingClientRect();
+    if (at.left >= frame.left && at.right <= frame.right) return;
+    row.scrollLeft += at.left - frame.left - (frame.width - at.width) / 2;
+  }, [chosenKey, cards.length, ways.length]);
   return (
     <div ref={box} role="group" aria-label={text.where} data-no-sheet-drag="" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
       {cards.map((c) => (
@@ -63,7 +71,7 @@ export function WhereRow({ cards, onPick, ways, onWay, onSearch }: { cards: Star
           key={w.key}
           type="button"
           aria-pressed={w.chosen}
-          aria-label={text.placeLabel(w.label, text.wayKind[w.kind], w.advised)}
+          aria-label={text.placeLabel(w.label, text.waySub[w.key] ?? text.wayKind[w.kind], w.advised)}
           data-way={w.label}
           onClick={() => !w.chosen && onWay(w.key)}
           className="flex min-h-[64px] min-w-[104px] shrink-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left"
@@ -73,7 +81,7 @@ export function WhereRow({ cards, onPick, ways, onWay, onSearch }: { cards: Star
             <span className="min-h-[2.5em] whitespace-nowrap text-sm font-medium leading-tight" style={{ color: 'var(--color-ink)' }}>{w.name}</span>
             {w.advised && <span className="shrink-0" style={{ color: 'var(--color-ink)' }}><Icon name="ster" size={16} /></span>}
           </span>
-          <span className="whitespace-nowrap text-xs" style={dim}>{text.wayKind[w.kind]}</span>
+          <span className="whitespace-nowrap text-xs" style={dim}>{text.waySub[w.key] ?? text.wayKind[w.kind]}</span>
         </button>
       ))}
     </div>
