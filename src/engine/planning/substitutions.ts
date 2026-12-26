@@ -9,6 +9,7 @@ import { addDays, daysBetween, isoWeekday, mondayOfWeek } from '../../utils/date
 import { PHASE_WAVE_START, START_STAND_INS } from './programLayout';
 import { hikeMinutesOn, progressionTarget, readRunBuild, stepUp, type ProgressionTarget, shortRaceLongCap } from './programProgression';
 import { SHORT_HIKE_MINUTES } from '../../data/trekLadder';
+import { loggedHikeLimit } from './loggedHikes';
 import { START_PLANNED_MINUTES } from '../../data/beginnerLadder';
 import { raceReturnOn, taperLongCap, type RaceReturn } from '../running/raceBuildUp';
 import { longRunCapAfterRace } from '../running/runGrowth';
@@ -496,6 +497,7 @@ export function resolveEffectiveFullDuration(
   const ceiling = (run: RunMeasure | undefined) => (measuredRun ? Math.max(runCeiling(run, answered, limit), back?.lifts ? back.minutes : 0) : Infinity);
   if (adjustment) base = Math.min(base, ceiling(measured.run));
   if (raceLadder) base = 'set' in raceLadder ? walkAfterTrek(template, program, scheduledDate, raceLadder.set, (m) => afterStartStep(m, limit)) : Math.min(base, raceLadder.cap);
+  if (!fixed && target?.weekend && inWindow) base = Math.min(base, loggedHikeLimit(target.minutes, target.weekend, recentMaxima.hike));
   // The hike of a beginner has its upper limit in the build-up itself, also with "Meer" or a high ambition.
   if (!fixed && target?.limit) base = Math.min(base, target.minutes);
   // Rounded to 5 minutes and never below 15.

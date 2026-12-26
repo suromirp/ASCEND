@@ -180,8 +180,11 @@ export function buildSessionBrief(
   if (template.id === 'tpl_hike_day_one' && dateIso && options.templates) {
     const hike = options.templates.find((t) => t.id === 'tpl_mountain_hike');
     const next = hike ? progressionTarget(hike, program, addDays(dateIso, 1)) : undefined;
-    if (next) {
-      const parts = [durationLabel(next.minutes), next.step.elevationGainM ? `${formatNumberNL(next.step.elevationGainM, 0)} m omhoog` : undefined, next.step.backpackKg ? `${kgLabel(next.step.backpackKg)} rugzak` : undefined].filter(Boolean);
+    if (hike && next) {
+      // The number of Week: what you hiked lately can make it shorter than the plan.
+      const minutes = resolveEffectiveFullDuration(hike, addDays(dateIso, 1), program);
+      const climb = askedClimb(hike.id, next.step.elevationGainM, minutes);
+      const parts = [durationLabel(minutes), climb ? `${formatNumberNL(climb, 0)} m omhoog` : undefined, next.step.backpackKg ? `${kgLabel(next.step.backpackKg)} rugzak` : undefined].filter(Boolean);
       tomorrow = `Morgen: bergtocht van ${parts.join(', ')}.`;
     }
   }

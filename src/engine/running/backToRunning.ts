@@ -32,6 +32,7 @@ function sportOf(l: RunLog): ReturnType<typeof logSport> {
 }
 
 export const isRunLog = (l: RunLog): boolean => sportOf(l) === 'running';
+export const isHikeLog = (l: RunLog): boolean => sportOf(l) === 'hiking';
 
 /**
  * Undefined when no run was ever logged, when the first one is less than a month old, or when the month holds only a race:

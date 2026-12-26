@@ -1,6 +1,7 @@
 // What you did in the past 30 days, as the measure for the lengths of the trainings to come. Pure.
 
 import { START_STAND_INS } from './programLayout';
+import { hikeMeasure, type HikeMeasure } from './loggedHikes';
 import { runMeasure, type RunLog, type RunMeasure } from '../running/backToRunning';
 import { idHasRole } from './templateRoles';
 import { addDays } from '../../utils/dates';
@@ -23,6 +24,8 @@ export interface RecentSessionMaxima {
   fromStart?: Record<string, number>;
   // Your running as a whole: no run goes further than one step above it.
   run?: RunMeasure;
+  // Your hikes, for the weekends of two hiking days.
+  hike?: HikeMeasure;
   // What this was read from, for the days before a return.
   from?: { logs: readonly RunLog[]; raceDates?: ReadonlySet<string> };
 }
@@ -53,5 +56,6 @@ export function recentSessionMaxima(
     if (standInFor) fromStart[standInFor] = Math.max(fromStart[standInFor] ?? 0, l.durationMinutes);
   }
   const run = runMeasure(logs, asOf, raceDates);
-  return { asOf, minutesByTemplate, from: { logs, raceDates }, ...(run ? { run } : {}), ...(afterRace.length > 0 ? { afterRace } : {}), ...(Object.keys(fromStart).length > 0 ? { fromStart } : {}) };
+  const hike = hikeMeasure(logs, asOf);
+  return { asOf, minutesByTemplate, from: { logs, raceDates }, ...(run ? { run } : {}), ...(hike ? { hike } : {}), ...(afterRace.length > 0 ? { afterRace } : {}), ...(Object.keys(fromStart).length > 0 ? { fromStart } : {}) };
 }
