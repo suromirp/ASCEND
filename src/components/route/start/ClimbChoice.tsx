@@ -40,7 +40,7 @@ export function ClimbChoice({ model, style, proposal, onPlus, hills, onPlace }: 
               <p className="text-sm leading-snug" style={ink}>{text.climbElsewhere}</p>
               {places.map((c) => (
                 <div key={c.key}>
-                  <TextButton tone="ink" icon="verder" onClick={() => onPlace?.(c)}>{text.climbPlace(c.name, formatNumberNL(c.climbM ?? 0, 0), formatNumberNL(c.travel?.minutes ?? 0, 0), c.travel?.mode ?? 'drive')}</TextButton>
+                  <TextButton tone="ink" icon="verder" className="justify-start text-left" onClick={() => onPlace?.(c)}>{text.climbPlace(c.name, formatNumberNL(c.climbM ?? 0, 0), formatNumberNL(c.travel?.minutes ?? 0, 0), c.travel?.mode ?? 'drive')}</TextButton>
                 </div>
               ))}
             </div>

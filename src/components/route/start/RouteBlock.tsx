@@ -79,8 +79,9 @@ export function RouteBlock({ model, style, proposal, date, said, stays, rhythm, 
   status?: string; climb?: ReactNode;
   // Whether the details under the card are open; a tap on the height line opens them.
   details: boolean; onDetails: () => void }) {
-  // An answer to your tap comes into sight, also when you tapped further down the panel.
-  const answered = useRef<HTMLDivElement>(null);
+  // An answer to your tap comes into sight, also when you tapped further down the panel: the row under it, Korter and
+  // Langer, so the answer stands right above them and neither is cut.
+  const steering = useRef<HTMLDivElement>(null);
   const news = `${said?.line ?? ''}|${model.takeBetter ? 'better' : ''}`;
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -94,7 +95,7 @@ export function RouteBlock({ model, style, proposal, date, said, stays, rhythm, 
       const to = cardScroll({ height: at.height, bottom: at.bottom - seen.top }, panel.clientHeight, panel.scrollTop);
       if (to !== panel.scrollTop) panel.scrollTop = to;
     };
-    if (news !== '|') answered.current?.scrollIntoView?.({ block: 'nearest' });
+    if (news !== '|') steering.current?.scrollIntoView?.({ block: 'nearest' });
     show();
     if (!card || typeof ResizeObserver === 'undefined') return;
     const watch = new ResizeObserver(show);
@@ -129,7 +130,7 @@ export function RouteBlock({ model, style, proposal, date, said, stays, rhythm, 
       <Facts proposal={proposal} target={target} />
       {climb}
       {rhythm && <p className="text-sm leading-snug" style={dim}>{rhythm}</p>}
-      <div ref={answered} className="flex scroll-my-2 flex-col gap-1 empty:hidden" data-said="">
+      <div className="flex flex-col gap-1 empty:hidden" data-said="">
         {said?.line && <p role="status" className="text-sm leading-snug" style={{ color: said.strong ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}>{said.line}</p>}
         {other.retry && !!other.failLine && <div><TextButton tone="dim" style={{ color: 'var(--color-ink)' }} disabled={other.busy} onClick={other.retry}>{text.again}</TextButton></div>}
         {status && !said?.line && <p role="status" className="text-sm leading-snug" style={dim}>{status}</p>}
@@ -148,7 +149,7 @@ export function RouteBlock({ model, style, proposal, date, said, stays, rhythm, 
         )}
         {stays}
       </div>
-      <div className="flex items-center justify-between gap-3">
+      <div ref={steering} className="flex scroll-my-2 items-center justify-between gap-3">
         {/* Longer and shorter search again, so they wait until this search is done. */}
         <div role="group" aria-label={text.length} className="flex gap-2">
           {(['shorter', 'longer'] as const).map((dir) => (
