@@ -223,7 +223,10 @@ export function TrainingBriefing({
   const [sheet, setSheet] = useState<'info' | 'watch' | 'steps' | 'zones' | 'fuel' | 'stretch' | 'route' | 'routeAll' | 'why' | 'another' | undefined>();
   // A sheet opened from the route screen closes back to it, not to the Briefing.
   const [sheetBack, setSheetBack] = useState<'route' | 'routeAll'>();
-  const openOver = (next: 'why' | 'another') => { setSheetBack(sheet === 'route' || sheet === 'routeAll' ? sheet : undefined); setSheet(next); };
+  // Back on the route screen from a sheet over it: it stands there, it does not grow again.
+  const [again, setAgain] = useState(false);
+  const openRoute = () => { setAgain(false); setSheet('route'); };
+  const openOver = (next: 'why' | 'another') => { setAgain(true); setSheetBack(sheet === 'route' || sheet === 'routeAll' ? sheet : undefined); setSheet(next); };
   const send = useSendRoute(model, date);
   const [footerRef, footerHeight] = useHeight<HTMLDivElement>();
 
@@ -337,7 +340,7 @@ export function TrainingBriefing({
   // waits for a search that never starts is a dead end. A kept route stays, and the screen then only chooses the way.
   const openWhere = () => {
     if (routeMap && !showSaved) { setDeclined(false); setTapped(true); }
-    setSheet('route');
+    openRoute();
   };
 
   return (
@@ -415,7 +418,7 @@ export function TrainingBriefing({
                   {placeNote && <p role="status" className="mt-1 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{placeNote}</p>}
                 </>
               ) : (
-                <MapPlace view={view} model={model} searchOn={searchOn} declined={declined} onTap={() => { setDeclined(false); setTapped(true); }} onDecline={() => setDeclined(true)} onBigger={() => setSheet('route')} onPlace={() => toPage('/weer')} date={date} noRun={runInBar} share={mapShare} advice={{ line: adviceLine, onWhy: () => openOver('why'), showLoop, covered: !!adviceLine?.coversGoal, proposal: proposalBlock }} />
+                <MapPlace view={view} model={model} searchOn={searchOn} declined={declined} onTap={() => { setDeclined(false); setTapped(true); }} onDecline={() => setDeclined(true)} onBigger={openRoute} onPlace={() => toPage('/weer')} date={date} noRun={runInBar} share={mapShare} advice={{ line: adviceLine, onWhy: () => openOver('why'), showLoop, covered: !!adviceLine?.coversGoal, proposal: proposalBlock }} />
               )}
               {canAnother && <TextButton tone="dim" icon="verder" data-sheet-from="" onClick={openWhere}>{routeStartText.openWhere}</TextButton>}
               {/* Without a loop (indoors chosen) only the line that says you chose it yourself. */}
@@ -463,7 +466,7 @@ export function TrainingBriefing({
         </div>
 
         {footer && (
-          <div className="fixed inset-x-0 bottom-0 z-10 border-t" ref={footerRef} style={{ background: 'var(--color-surface)', borderColor: 'var(--color-card-border)' }}>
+          <div className="fixed inset-x-0 bottom-0 z-10 border-t" ref={footerRef} data-briefing-bar="" style={{ background: 'var(--color-surface)', borderColor: 'var(--color-card-border)' }}>
             <div className="mx-auto max-w-md px-4 pt-3" style={{ paddingBottom: 'calc(var(--edge-bottom) + 12px)' }}>
               {footerKind === 'route' && send.line && (
                 <p role="status" className="mb-2 text-xs leading-snug" style={{ color: send.line.warn ? 'var(--color-warning)' : 'var(--color-ink-dim)' }}>{send.line.text}</p>
@@ -510,7 +513,7 @@ export function TrainingBriefing({
         );
         const routeAdvice: RouteAdviceUi = { line: adviceLine ? <PlaceAdviceLine view={adviceLine} onWhy={() => openOver('why')} /> : undefined, covered: !!adviceLine?.coversGoal, onAnother: () => openOver('another') };
         return sheet === 'route'
-          ? <RouteStartScreen share={mapShare} template={template} model={model} date={date} onClose={() => setSheet(undefined)} onDecline={() => setDeclined(true)} advice={routeAdvice} allOptions={() => setSheet('routeAll')} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme, idle: showSaved }} {...(canKeep ? { keep: { busy: saveState === 'busy', failed: saveState === 'failed', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
+          ? <RouteStartScreen share={mapShare} again={again} template={template} model={model} date={date} onClose={() => setSheet((now) => (now === 'route' ? undefined : now))} onDecline={() => setDeclined(true)} advice={routeAdvice} allOptions={() => { setAgain(true); setSheet('routeAll'); }} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme, idle: showSaved }} {...(canKeep ? { keep: { busy: saveState === 'busy', failed: saveState === 'failed', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
           : <BigRouteSheet template={template} model={model} date={date} onClose={() => setSheet('route')} onDecline={() => setDeclined(true)} advice={routeAdvice} />;
       })()}
       {sheet === 'why' && adviceLine && (

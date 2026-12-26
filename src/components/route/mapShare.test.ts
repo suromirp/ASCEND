@@ -9,7 +9,7 @@ const A = { lat: 51.0548, lon: 5.0207 };
 function fakeView() {
   return {
     update: vi.fn(), setPhoto: vi.fn(), setCover: vi.fn(), fitAll: vi.fn(), resize: vi.fn(), goTo: vi.fn(), tapAt: vi.fn(),
-    project: vi.fn(), otherAt: vi.fn(), adopt: vi.fn(), redraw: vi.fn(), frame: vi.fn(), hold: vi.fn(), enter: vi.fn(), destroy: vi.fn(),
+    project: vi.fn(), otherAt: vi.fn(), adopt: vi.fn(), redraw: vi.fn(), look: vi.fn(), place: vi.fn(), fitted: vi.fn(), hold: vi.fn(), release: vi.fn(), destroy: vi.fn(),
   } satisfies RouteMapView;
 }
 
@@ -96,6 +96,27 @@ describe('the shared map', () => {
     vi.useRealTimers();
   });
 
+  it('takes the quiet view over where it was and gives it back, or a new fit when the loops changed', () => {
+    const s = setup();
+    const look = { lon: 5.02, lat: 51.05, zoom: 12 };
+    const fit = { lon: 5.03, lat: 51.05, zoom: 12 };
+    s.view.look.mockReturnValue(look);
+    s.view.fitted.mockReturnValue(fit);
+    const quiet = s.user(0);
+    quiet.box.getBoundingClientRect = () => ({ left: 17, top: 300, width: 378, height: 210 }) as DOMRect;
+    s.share.join(quiet, s.create);
+    const over = s.share.join(s.user(1), s.create);
+    // The middle of the quiet map, in pixels of the map in the screen.
+    expect(s.view.place).toHaveBeenLastCalledWith(look, { x: 206, y: 405 });
+    over.leave();
+    expect(s.view.place).toHaveBeenLastCalledWith(look);
+    const next = s.share.join(s.user(1), s.create);
+    const other = { lon: 5.1, lat: 51.1, zoom: 11 };
+    s.view.fitted.mockReturnValue(other);
+    next.leave();
+    expect(s.view.place).toHaveBeenLastCalledWith(other);
+  });
+
   it('gives the quiet map to grow from only when it is ready and in view', () => {
     const s = setup();
     const quiet = s.user(0);
@@ -106,5 +127,6 @@ describe('the shared map', () => {
     s.events().onState({ kind: 'ready', stage: 'vector', attribution: 'x' });
     expect(s.share.origin(viewport)).toEqual({ left: 17, top: 300, width: 378, height: 210 });
     expect(s.share.origin({ width: 412, height: 310 })).toBeUndefined();
+    expect(s.share.origin(viewport, 480)).toBeUndefined();
   });
 });

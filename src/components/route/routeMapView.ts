@@ -8,7 +8,7 @@ import {
   nextStage, OPENFREEMAP_STYLE, paintOpenFreeMap, PIECE_SOURCE, pieceFeatures, plainStyle, rasterStyle, ROUTE_HIT_LAYER, ROUTE_SOURCE, routeFeatures, stagesFor,
   type MapBase, type MapColors, type MapDot, type MapRoute, type MapStage, type StyleSpec,
 } from '../../engine/route/routeMap';
-import { aroundBox, growEase, type Box } from '../../engine/route/mapGrow';
+import { fitLook, type Look, type Point } from '../../engine/route/mapGrow';
 import type { RoutePoint, RouteStyle } from '../../models/route';
 import { aerialSourceFor, type AerialId, type AerialSource } from '../../integrations/aerialImagery';
 import { startFailureReason } from '../../engine/route/routeStart';
@@ -27,6 +27,8 @@ export interface MapLike {
   queryRenderedFeatures(point: unknown, options: { layers: string[] }): { properties?: Record<string, unknown> | null }[];
   remove(): void;
   resize?(): unknown;
+  getCenter?(): { lng: number; lat: number };
+  getZoom?(): number;
   redraw?(): unknown;
   unproject?(point: [number, number]): { lat: number; lng: number; wrap?: () => { lat: number; lng: number } };
   project?(lngLat: [number, number]): { x: number; y: number };
@@ -101,14 +103,17 @@ export interface RouteMapView {
   fitAll(animate?: boolean): void;
   // Moved to another box (mapShare.ts): that size and margin, without the panel and your own pan.
   adopt(padding?: Padding): void;
-  // Draws at once, a resized canvas is empty until it does.
+  // Draws now, a resized canvas is empty until it does.
   redraw(): void;
-  // The loops as the quiet map shows them, in that part of this map (`spot` in its pixels), for growing and shrinking.
-  frame(spot: Box, padding: Padding | undefined, ms: number): void;
-  // No fit until `enter`: the screen around the map has not been painted yet.
+  // What the map shows now, in its middle.
+  look(): Look | undefined;
+  // Shows `look` without a movement, with its place at `at` (pixels of the map; the middle when absent).
+  place(look: Look, at?: Point): void;
+  // What a fit of `data` shows in a map of this size and margin; without them: this map above its panel.
+  fitted(data: MapViewData, size?: { width: number; height: number }, padding?: Padding): Look | undefined;
+  // No fit until `release`: the screen around the map moves the camera itself.
   hold(): void;
-  // Fits the screen, and for this long every fit moves with the screen that grows.
-  enter(ms: number): void;
+  release(): void;
   // The box changed size: the map recalculates. It fits everything again after a turn of the phone, or as long as you
   // did not move the map yourself.
   resize(turned: boolean): void;
@@ -172,11 +177,7 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
   let cover = 0;
   let coverKnown = false;
   let own = deps.padding;
-  let entering = 0; // above 0 while the screen around the map grows
-  let enterTimer: unknown;
   let held = false;
-  // A linear move, not a flight, on the curve of the screen around the map.
-  const along = (ms: number) => ({ duration: ms, ...(ms > 0 ? { linear: true, easing: growEase } : {}) });
   const resizeNow = () => {
     try {
       map?.resize?.();
@@ -201,11 +202,11 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
   }
 
   const overlay = () => ({ routes: routeFeatures(latest.routes, latest.chosen), dots: dotFeatures(latest.dots), piece: pieceFeatures(latest.piece) });
-  const allPoints = () => {
-    const points = [...latest.routes.flatMap((r) => r.points), ...Object.values(latest.dots).filter((p): p is RoutePoint => !!p)];
-    return points.length === 0 && latest.center ? [latest.center] : points;
+  const allPoints = (data = latest) => {
+    const points = [...data.routes.flatMap((r) => r.points), ...Object.values(data.dots).filter((p): p is RoutePoint => !!p)];
+    return points.length === 0 && data.center ? [data.center] : points;
   };
-  const onlyCenter = () => latest.routes.length === 0 && !Object.values(latest.dots).some(Boolean) && !!latest.center;
+  const onlyCenter = (data = latest) => data.routes.length === 0 && !Object.values(data.dots).some(Boolean) && !!data.center;
   const report = (state: MapViewState) => {
     if (!destroyed) events.onState(state);
   };
@@ -319,7 +320,7 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
     if (!map) return;
     const b = boundsOf(allPoints());
     if (!b) return;
-    const move = entering > 0 ? along(entering) : { duration: animate ? cameraDuration(deps.motion()) : 0 };
+    const move = { duration: animate ? cameraDuration(deps.motion()) : 0 };
     try {
       if (b[0][0] === b[1][0] && b[0][1] === b[1][1]) map.easeTo({ center: b[0], zoom: onlyCenter() ? CENTER_ZOOM : POINT_ZOOM, ...move, ...(cover > 0 ? { offset: coverOffset() } : {}) });
       else map.fitBounds(b, { padding: fitPadding(), maxZoom: FIT_MAX_ZOOM, ...move });
@@ -472,46 +473,44 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
       cover = 0;
       coverKnown = false;
       moved = false;
-      entering = 0;
       held = false;
+      // A tap that was waiting belongs to the box the map leaves.
+      if (tapTimer !== undefined) clearTimer(tapTimer);
+      tapTimer = undefined;
+      tapPoint = undefined;
       if (destroyed) return;
       resizeNow();
     },
     redraw() {
       if (!destroyed) map?.redraw?.();
     },
-    hold() {
-      held = true;
+    look() {
+      const c = map?.getCenter?.();
+      const zoom = map?.getZoom?.();
+      return c && zoom !== undefined ? { lon: c.lng, lat: c.lat, zoom } : undefined;
     },
-    frame(spot, padding, ms) {
+    place(look, at) {
       if (!map || destroyed) return;
-      const b = boundsOf(allPoints());
-      if (!b) return;
-      const p = padding ?? FIT_PADDING;
-      const wide = container.clientWidth;
-      const high = container.clientHeight;
-      // Later fits of the panel leave this view alone.
-      moved = true;
+      const offset: [number, number] = at ? [at.x - container.clientWidth / 2, at.y - container.clientHeight / 2] : [0, 0];
       try {
-        if (b[0][0] === b[1][0] && b[0][1] === b[1][1]) {
-          map.easeTo({ center: b[0], zoom: onlyCenter() ? CENTER_ZOOM : POINT_ZOOM, ...along(ms), offset: [spot.left + spot.width / 2 - wide / 2, spot.top + spot.height / 2 - high / 2] });
-        } else {
-          map.fitBounds(b, { padding: aroundBox(spot, p, wide, high), maxZoom: FIT_MAX_ZOOM, ...along(ms) });
-        }
-        if (ms === 0) map.redraw?.();
+        map.easeTo({ center: [look.lon, look.lat], zoom: look.zoom, offset, duration: 0 });
       } catch {
         // Without a size there is no movement.
       }
     },
-    enter(ms) {
-      if (enterTimer !== undefined) clearTimer(enterTimer);
-      entering = ms;
+    fitted(data, size, padding) {
+      const b = boundsOf(allPoints(data));
+      if (!b) return undefined;
+      const room = size ?? { width: container.clientWidth, height: container.clientHeight };
+      return fitLook(b, room, size ? (padding ?? FIT_PADDING) : fitPadding(), FIT_MAX_ZOOM, onlyCenter(data) ? CENTER_ZOOM : POINT_ZOOM);
+    },
+    hold() {
+      held = true;
+    },
+    release() {
+      if (!held) return;
       held = false;
-      enterTimer = setTimer(() => {
-        entering = 0;
-        enterTimer = undefined;
-      }, ms);
-      fit(true);
+      fit(false);
     },
     resize(turned) {
       if (!map || destroyed) return;
@@ -564,7 +563,6 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
       stopStyleFetch();
       stopRetry();
       stopListening();
-      if (enterTimer !== undefined) clearTimer(enterTimer);
       if (tapTimer !== undefined) clearTimer(tapTimer);
       if (loadTimer !== undefined) clearTimer(loadTimer);
       loadTimer = undefined;

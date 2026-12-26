@@ -699,7 +699,7 @@ describe('what lies over the map', () => {
 });
 
 describe('growing into another box', () => {
-  it('waits with fitting until the screen is painted, then moves on the curve of the screen', async () => {
+  it('waits with fitting until the screen lets go', async () => {
     const s = setup();
     await flush();
     const map = FakeMap.made[0]!;
@@ -708,21 +708,25 @@ describe('growing into another box', () => {
     s.view.fitAll();
     s.view.setCover(200);
     expect(map.fits.length).toBe(before);
-    s.view.enter(280);
-    expect(map.fits.at(-1)).toEqual([expect.anything(), expect.objectContaining({ duration: 280, linear: true })]);
-    s.c.advance(280);
-    s.view.fitAll();
-    expect(map.fits.at(-1)).toEqual([expect.anything(), expect.objectContaining({ duration: 0 })]);
+    s.view.release();
+    expect(map.fits.length).toBe(before + 1);
   });
 
-  it('frames the loops in the part of the map where the quiet map lies, and leaves them there', async () => {
-    const s = setup({ height: 700 });
+  it('shows a given view at once, at a place of the map', async () => {
+    const s = setup();
     await flush();
     const map = FakeMap.made[0]!;
-    s.view.frame({ left: 17, top: 290, width: 378, height: 210 }, { top: 24, bottom: 40, left: 24, right: 24 }, 0);
-    expect(map.fits.at(-1)).toEqual([expect.anything(), expect.objectContaining({ padding: expect.objectContaining({ top: 314, left: 41, bottom: 240 }) })]);
-    const framed = map.fits.length;
-    s.view.setCover(300);
-    expect(map.fits.length).toBe(framed);
+    s.view.place({ lon: 5.02, lat: 51.05, zoom: 12 }, { x: 10, y: 20 });
+    expect(map.eases.at(-1)).toMatchObject({ center: [5.02, 51.05], zoom: 12, duration: 0 });
+  });
+
+  it('drops a waiting tap when the map goes to another box', async () => {
+    const t = setup();
+    await flush();
+    const map = FakeMap.made[0]!;
+    map.emit('click', { point: {}, lngLat: { lat: 51.05, lng: 5.02 } });
+    t.view.adopt();
+    t.c.advance(DOUBLE_TAP_MS);
+    expect(t.taps.map).toEqual([]);
   });
 });

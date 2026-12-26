@@ -252,7 +252,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   }, [full]);
 
   // The panel over the map grew or shrank; also for a map that started again.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (cover !== undefined) view.current?.setCover(cover);
   }, [cover, base, restart]);
 
