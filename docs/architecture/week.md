@@ -219,8 +219,11 @@ closes with the skipped and lapsed trainings, from the same rows as Week.
 - Being ill, a sign of illness and a weather warning are safety. They always stand above the mission and count toward the
   maximum.
 - The setting `cardsAboveMission` sets that maximum: one as advice, at most two.
-- The morning card stands directly under the mission. The advice, the missed training and the quiet lines never stand
-  above it.
+- A proposal about the whole plan that waits for Akkoord (`engine/today/adviceFirst.ts#planProposal`) may stand above the
+  mission, as one row that opens the proposal. It counts toward the maximum, after safety. The card further down leaves
+  that proposal out.
+- The morning card stands directly under the mission. Any other advice, the missed training and the quiet lines never
+  stand above it.
 - What does not fit goes under Je dag, in the order safety, decision, notice, tip.
 
 The mission itself never moves when a card appears. Whether a card exists comes from its own hook, so that Vandaag knows
