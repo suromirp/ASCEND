@@ -76,7 +76,7 @@ export const nl = {
     mountain_hike_treadmill_stairs: 'Loop met je rugzak op een helling van 10 tot 15 procent en neem voor het dalen de trap omlaag.',
     bike_indoor: 'Trap rustig en gelijkmatig door.',
   } as Partial<Record<string, string>>,
-  waySub: { run_walk: 'Ook wandelen' } as Partial<Record<string, string>>,
+  waySub: { run_outdoor: 'Hardlopen', long_run_outdoor: 'Hardlopen', run_walk: 'Ook wandelen' } as Partial<Record<string, string>>,
   done: 'Klaar',
   keptStays: 'Je bewaarde route blijft staan tot je een andere bewaart.',
   noStartHere: 'Kies Andere route om ergens anders te beginnen.',

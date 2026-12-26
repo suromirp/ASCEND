@@ -73,7 +73,7 @@ export const en: RouteStartText = {
     mountain_hike_outdoor: 'Outdoors',
     mountain_hike_treadmill_stairs: 'Treadmill and stairs',
   },
-  waySub: { run_walk: 'Walking too' },
+  waySub: { run_outdoor: 'Running', long_run_outdoor: 'Running', run_walk: 'Walking too' },
   done: 'Done',
   keptStays: 'Your kept route stays until you keep another one.',
   noStartHere: 'Choose Another route to start somewhere else.',
