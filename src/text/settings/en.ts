@@ -10,6 +10,8 @@ export const en: SettingsText = {
     advanced: 'Fine tuning',
     noBackup: 'No backup',
   },
+  aboveMissionPlan: { head: 'Above when there is room', text: 'a proposal about your whole plan that waits for your Akkoord, as one row.' },
+  languageIncomplete: 'Not complete yet: part of the app is still in Dutch',
   shown: {
     title: 'Shows and asks',
     line: 'Cards, questions and proposals',

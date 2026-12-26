@@ -6,6 +6,7 @@ import { joinNL } from '../../utils/joinNL';
 import { eveningText } from '../../text/evening';
 import { addDays, mondayOfWeek } from '../../utils/dates';
 import { weekPlan, type PlanDay } from '../week/dayPlan';
+import { isPlainWalk } from '../history/sports';
 
 export interface TomorrowEntry {
   kind: 'training' | 'walk' | 'rest' | 'none';
@@ -45,6 +46,15 @@ export function tomorrowText(entry: TomorrowEntry): string {
   if (entry.kind === 'rest') return 'Rustdag, wandelen mag';
   if (entry.kind === 'walk') return weekText.walkName;
   return 'Niets gepland';
+}
+
+// A training of today that hangs on nothing in the plan, such as one you logged by hand or a run from your watch. On a
+// day whose own training was dropped it is still what you did. A walk is no training.
+export function looseTrainingDone(doneToday: readonly SessionLog[], templateById: ReadonlyMap<string, SessionTemplate>): boolean {
+  return doneToday.some((l) => {
+    const template = templateById.get(l.templateId);
+    return l.plannedSessionId === undefined && !!template && template.type !== 'recovery' && !isPlainWalk(template);
+  });
 }
 
 // 'skipped' shows dimmed, so that it does not look like something still to do.

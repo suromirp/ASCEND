@@ -586,7 +586,7 @@ export function buildTemplates(): SessionTemplate[] {
       focus: 'Je tussendoel',
       durationVariants: { full: 60 },
       notes:
-        'Goed inlopen met een paar korte versnellingen. Start iets rustiger dan je doeltempo en versnel in de tweede helft als het gaat. Genieten: dit is waar je voor trainde.',
+        'Goed inlopen met een paar korte versnellingen. Start rustig, op een tempo dat je volhoudt, en versnel in de tweede helft als het gaat. Genieten: dit is waar je voor trainde.',
       warmup: DYNAMIC_WARMUP,
       cooldown: COOLDOWN_RUN,
       baseStressProfile: { lowerBodyLoad: 'heavy', impact: 'heavy', eccentricLoad: 'moderate', intensity: 'high', upperBodyLoad: 'none', cardioLoad: 'heavy' },

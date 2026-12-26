@@ -5,8 +5,8 @@ const ALL: TodayCardId[] = ['backup', 'missed', 'advice', 'freshStart', 'ramp', 
 
 describe('arrangeToday', () => {
   it('gives every card a fixed place: safety, morning, build up, today, yesterday, upkeep', () => {
-    expect(TODAY_CARD_RANK.map((c) => c.id)).toEqual(['ill', 'illnessSign', 'weatherWarning', 'morning', 'ramp', 'advice', 'stagePosition', 'missed', 'sportAsk', 'sportRest', 'freshStart', 'backup', 'backupDue']);
-    expect(TODAY_CARD_RANK.map((c) => c.group)).toEqual(['safety', 'safety', 'safety', 'morning', 'recovery', 'today', 'today', 'yesterday', 'yesterday', 'yesterday', 'upkeep', 'upkeep', 'upkeep']);
+    expect(TODAY_CARD_RANK.map((c) => c.id)).toEqual(['ill', 'illnessSign', 'weatherWarning', 'morning', 'planWaiting', 'ramp', 'advice', 'stagePosition', 'missed', 'sportAsk', 'sportRest', 'freshStart', 'backup', 'backupDue']);
+    expect(TODAY_CARD_RANK.map((c) => c.group)).toEqual(['safety', 'safety', 'safety', 'morning', 'recovery', 'recovery', 'today', 'today', 'yesterday', 'yesterday', 'yesterday', 'upkeep', 'upkeep', 'upkeep']);
   });
 
   it('with the advice leaves one card above the mission, the rest under it in the same order', () => {
@@ -38,6 +38,12 @@ describe('arrangeToday', () => {
   it('an advice or a question about yesterday never comes above the mission, also when it is alone', () => {
     expect(arrangeToday(['advice'], 1)).toEqual({ above: [], below: ['advice'] });
     expect(arrangeToday(['missed', 'advice'], 'all')).toEqual({ above: [], below: ['advice', 'missed'] });
+  });
+
+  it('a proposal about the whole plan stands above the mission, after safety and the morning question', () => {
+    expect(arrangeToday(['planWaiting', 'advice', 'backup'], 1)).toEqual({ above: ['planWaiting'], below: ['advice', 'backup'] });
+    expect(arrangeToday(['planWaiting', 'morning', 'ill'], 1)).toEqual({ above: ['ill'], below: ['morning', 'planWaiting'] });
+    expect(arrangeToday(['planWaiting', 'morning', 'ramp'], 2)).toEqual({ above: ['morning', 'planWaiting'], below: ['ramp'] });
   });
 
   it('the backup may go on top when nothing goes before it that may go on top', () => {

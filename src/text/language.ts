@@ -19,13 +19,15 @@ interface LanguageEntry {
   /** The sign before the decimals; the other one of comma and point groups thousands. */
   decimal: ',' | '.';
   retry: RetryText;
+  /** Part of the app is still in Dutch, and the choice says so. Goes when every text has its translation. */
+  incomplete?: true;
 }
 
 /** The first entry is the source: its texts are in the start, the others load when they are chosen. */
 export const LANGUAGE_LIST = [
   { code: 'nl', name: 'Nederlands', locale: 'nl-NL', decimal: ',', retry: { title: 'ASCEND kon niet laden', line: 'Je gegevens staan veilig op je telefoon. Kijk of je verbinding hebt en probeer het opnieuw.', button: 'Opnieuw proberen' } },
   // British English: 12.5, and the day before the month.
-  { code: 'en', name: 'English', locale: 'en-GB', decimal: '.', retry: { title: 'ASCEND could not load', line: 'Your data is safe on your phone. Check your connection and try again.', button: 'Try again' } },
+  { code: 'en', name: 'English', locale: 'en-GB', decimal: '.', incomplete: true, retry: { title: 'ASCEND could not load', line: 'Your data is safe on your phone. Check your connection and try again.', button: 'Try again' } },
 ] as const satisfies readonly LanguageEntry[];
 
 export type Language = (typeof LANGUAGE_LIST)[number]['code'];

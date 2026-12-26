@@ -7,6 +7,8 @@ import type { PlannedSession, SessionTemplate } from '../../models/training';
 import type { PlanChangeProposal } from '../../models/planChange';
 import type { Advice } from './adviceEngine';
 import { hasRole, isTestOrRace } from '../planning/templateRoles';
+import { coachText } from '../../text/coach';
+import { inDutch } from '../../text/language';
 import { joinNL } from '../../utils/joinNL';
 
 export type ShorterHow = 'kern' | 'volume';
@@ -18,7 +20,7 @@ const SHORTER_ADVICE: ShorterSetting = 'kern';
 
 export const TEST_NOT_SHORTER = 'Een test kan niet korter: dan meet hij iets anders. Verplaatsen kan wel, dan zie je eerst wat er verschuift.';
 
-export const VOLUME_STRENGTH = 'Alle oefeningen blijven, met een set minder per oefening.';
+const VOLUME_STRENGTH = 'Alle oefeningen blijven, met een set minder per oefening.';
 export const FORGE_NOTE = 'In Forge staan alle oefeningen; je slaat zelf over wat vandaag niet past.';
 
 export function resolveShorterToday(value: unknown): ShorterSetting {
@@ -45,13 +47,13 @@ export function planShorter(args: { template: SessionTemplate; shown?: { model: 
   if (template.type === 'strength') {
     const exercises = template.exercises ?? [];
     const core = exercises.filter((e) => e.priority === 'core');
-    // The core is measured by its share of the sets. When it does not fit in the chosen minutes, everything gets
-    // less.
+    // The core is measured by its share of the sets. When it does not fit in the chosen minutes, the core itself gets
+    // less: fewer minutes never ask more exercises than more minutes do.
     const sets = (list: typeof exercises) => list.reduce((n, e) => n + Math.max(0, e.sets), 0);
     const coreFits = sets(exercises) > 0 && (sets(core) / sets(exercises)) * fullMinutes <= available;
-    if (how === 'kern' && core.length > 0 && coreFits) {
+    if (how === 'kern' && core.length > 0) {
       const rest = exercises.filter((e) => e.priority !== 'core').map((e) => e.exerciseName);
-      lines.push(`Je doet de kernoefeningen: ${joinNL(core.map((e) => e.exerciseName))}.${rest.length > 0 ? ` ${joinNL(rest)} laat je vandaag liggen.` : ''}`);
+      lines.push(inDutch(() => coachText.shorterCore(joinNL(core.map((e) => e.exerciseName)), rest.length > 0 ? joinNL(rest) : undefined, !coreFits)));
     } else {
       how = 'volume';
       lines.push(VOLUME_STRENGTH);

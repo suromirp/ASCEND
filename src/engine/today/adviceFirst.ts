@@ -22,6 +22,14 @@ interface FirstSheetMemory {
 }
 export type FirstSheetMap = Record<string, FirstSheetMemory>;
 
+/**
+ * The first proposal that changes the whole plan and waits for an answer. Vandaag shows it above the mission, because
+ * lower down nobody finds it and the plan keeps its old form. A proposal about one day or one week stays in the card.
+ */
+export function planProposal(advice: readonly Advice[]): Advice | undefined {
+  return advice.find((a) => !a.blockedBy && (!!a.planUpdate || !!a.raceLeadIn || !!a.reentry || !!a.beginnerLadder || !!a.noGoalWaves));
+}
+
 // A rule outside the class comes after every rule inside it.
 export function firstSheetRank(ruleId: string): number {
   const i = FIRST_SHEET_RULES.indexOf(ruleId);

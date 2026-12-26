@@ -323,7 +323,7 @@ export const TRAINING_GUIDES: Record<string, TrainingDayGuide> = {
         items: [
           'Eet zoals je gewend bent, niets nieuws.',
           'Goed inlopen: 10 tot 15 minuten rustig met 3 tot 4 korte versnellingen.',
-          'Start de eerste kilometer iets rustiger dan je doeltempo.',
+          'Start de eerste kilometer rustig, op een tempo dat je tot het einde volhoudt.',
           'Voelt het halverwege goed, versnel dan geleidelijk.',
         ],
       },

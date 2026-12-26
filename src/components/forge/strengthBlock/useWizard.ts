@@ -26,7 +26,7 @@ import { applyPlanChangeItems } from '../../../engine/planning/proposalEngine';
 import { currentTrainingSets, weekValue } from '../../../engine/forge/muscles/muscleBudget';
 import { setsOf } from '../../../engine/forge/program/prescribedSets';
 import { muscleVolumeByWeek } from '../../../engine/forge/muscles/muscleVolume';
-import { rampEntryFor, rampPreview, withRampKept } from '../../../engine/forge/program/strengthRamp';
+import { fixedSetsStay, rampEntryFor, rampPreview, withRampKept } from '../../../engine/forge/program/strengthRamp';
 import { planningAvailability } from '../../../engine/week/timeBudget';
 import { useDraftContext } from './useDraftContext';
 
@@ -139,8 +139,10 @@ export function useWizard() {
   const [rampChoice, setRampChoice] = useState<'opbouw' | 'vol'>('opbouw');
   const weeks = useMemo(() => muscleVolumeByWeek(sessionLogs), [sessionLogs]);
   const attendance = useMemo(() => strengthAttendance(sessionLogs, today), [sessionLogs, today]);
+  // With a number of sets you fixed there is no other build-up to choose.
+  const keepFixed = Boolean(draft && strategy && fixedSetsStay(model?.forgePlan?.[strategy.id], { asNew, sameTrainings: !otherWeek(draft, ctx) }));
   const ramp = useMemo(() => {
-    if (!draft || !preview || !settingsNow.rampOn) return undefined;
+    if (!draft || !preview || !settingsNow.rampOn || keepFixed) return undefined;
     const byId = new Map(templates.map((t) => [t.id, t]));
     const slots = draft.layout === 'keep' && strategy
       ? strategy.sessionTemplateIds.slice(0, Math.round(strategy.sessionsPerWeek)).map((id) => byId.get(id)?.exercises ?? [])
@@ -149,7 +151,7 @@ export function useWizard() {
     const trainingStart = currentTrainingSets(sessionLogs, today);
     const entry = rampEntryFor({ weeks, today, full: weekValue(slots), at: new Date().toISOString(), ...(trainingStart !== undefined ? { trainingStart } : {}) });
     return entry ? { entry, ...rampPreview(entry, settingsNow.rampStep, slots.map(setsOf)), step: settingsNow.rampStep } : undefined;
-  }, [draft, preview, settingsNow.rampOn, settingsNow.rampStep, templates, strategy, weeks, today, sessionLogs]);
+  }, [draft, preview, keepFixed, settingsNow.rampOn, settingsNow.rampStep, templates, strategy, weeks, today, sessionLogs]);
 
   // The block as Akkoord stores it: the generated trainings, the block with the resolved layout and the settings.
   const proposal = useMemo(() => {
@@ -165,10 +167,11 @@ export function useWizard() {
       start,
     });
     const now = new Date().toISOString();
-    const chosen = draftStrengthModel(model, draft, block.id, today, ramp && rampChoice === 'opbouw' ? { ...ramp.entry, from: mondayOfWeek(start) } : null, ctx.blockLevel, now, preview.week.r);
-    const strengthModel = withRampKept({ model: chosen, before: model, from: strategy?.id, to: block.id, same: false, start, weeks, today, now });
+    const chosen = draftStrengthModel(model, draft, block.id, today, keepFixed ? undefined : ramp && rampChoice === 'opbouw' ? { ...ramp.entry, from: mondayOfWeek(start) } : null, ctx.blockLevel, keepFixed ? undefined : now, preview.week.r);
+    // The row and the build-up stay as they are, so nothing is kept beside them: Hervatten would not reach that.
+    const strengthModel = keepFixed ? chosen : withRampKept({ model: chosen, before: model, from: strategy?.id, to: block.id, same: false, start, weeks, today, now });
     return { templates: made, strategy: block, strengthModel };
-  }, [draft, preview, asNew, newId, strategy, templates, ctx, today, model, ramp, rampChoice, plannedSessions, weeks]);
+  }, [draft, preview, asNew, newId, strategy, templates, ctx, today, model, ramp, keepFixed, rampChoice, plannedSessions, weeks]);
 
   // Without a block, or with one that is over, it is always a new block. When putting back after a failed Akkoord did
   // not fully work, Akkoord stays off until the page opens again.

@@ -62,6 +62,7 @@ export const en: RacePrepText = {
     after: 'After your race or trek you train shorter and lighter at first, and on the first two days for half an hour at most.',
     longest: (minutes) => `Your long run takes ${minutes} minutes at most, because a race of up to 10 km does not need more.`,
   },
+  startCalmer: 'Run the first half at your expected pace, then speed up if it goes well.',
   setting: {
     title: 'Preparing for a race',
     line: 'A proposal for your runs before, in and after race week.',

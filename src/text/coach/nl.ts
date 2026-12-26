@@ -8,6 +8,7 @@ export const nl = {
     recover: 'Zo bouw je rustig weer op.',
     nothingGoes: 'Al je trainingen blijven staan.',
   },
+  planWaiting: 'Voorstel wacht op je akkoord',
   floor: {
     title: 'Alleen het belangrijkste',
     rowTitle: 'Alleen het belangrijkste deze week',
@@ -101,6 +102,8 @@ export const nl = {
       ],
     },
   },
+  // A strength training with less time: `less` when even the core does not fit.
+  shorterCore: (core: string, rest: string | undefined, less: boolean) => `Je doet de kernoefeningen${less ? ', met een set minder per oefening' : ''}: ${core}.${rest ? ` ${rest} laat je vandaag liggen.` : ''}`,
 };
 
 export type CoachText = typeof nl;

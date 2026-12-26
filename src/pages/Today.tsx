@@ -69,7 +69,7 @@ import { JourneyWeekCard } from '../components/goals/JourneyWeekCard';
 import { reviewWeekToShow, morningCheckInMode } from '../engine/settings/overviewSettings';
 import { leaveLabelOn } from '../engine/week/leave';
 import { coachLineForToday } from '../engine/today/coach';
-import { CoachCard } from '../components/today/CoachCard';
+import { CoachCard, PlanWaitingRow } from '../components/today/CoachCard';
 import { LegEaseCard } from '../components/body/LegEaseCard';
 import { InfluenceMoveCard } from '../components/planning/influence/InfluenceMoveCard';
 import { MorningProposalCard } from '../components/body/MorningProposalCard';
@@ -79,7 +79,7 @@ import { Card, Eyebrow } from '../components/core/ui';
 import { DayRow, CreatineRow, YourDay, type YourDayEntry } from '../components/today/yourDay/DayRow';
 import { DoneTodayCard, QuietDayCard } from '../components/today/yourDay/QuietDayCard';
 import { todayMission } from '../engine/today/todayMission';
-import { standingTomorrow, tomorrowEntryOf, tomorrowText, trainingRowState, trainingRowsForYourDay } from '../engine/today/yourDay';
+import { looseTrainingDone, standingTomorrow, tomorrowEntryOf, tomorrowText, trainingRowState, trainingRowsForYourDay } from '../engine/today/yourDay';
 import { flatChoice } from '../data/modalities';
 import { climbLimit } from '../engine/running/flatVersion';
 import { useTrainingPlaces } from '../components/route/useTrainingPlaces';
@@ -103,6 +103,7 @@ import { DayWeatherStrip } from '../components/weather/DayWeatherStrip';
 import { zoneOfTemplate } from '../components/today/yourDay/zone';
 import { logDay, plannedByIdOf } from '../engine/history/logDay';
 import { mainGoal as findMainGoal } from '../engine/goals/mainGoal';
+import { planProposal } from '../engine/today/adviceFirst';
 import { planShorter, resolveShorterToday, shorterAdvice } from '../engine/today/shorterToday';
 import type { Advice } from '../engine/today/adviceEngine';
 import { RaceDayLine } from '../components/goals/RaceDay';
@@ -330,9 +331,12 @@ function TodayContent() {
     setShorter({ advice: shorterAdvice({ session, template, plan, now: new Date().toISOString() }), lines: plan.lines });
   }
 
+  // On a rest day a loose training is what you did; a planned walk is still to do.
+  const looseDone = looseTrainingDone(doneToday, templateById) && !illness && mainTiming?.state !== 'underway';
+
   // One filled mint button on Vandaag. When the mission has it, other cards are outlined; a decision is always
   // outlined. Decision: 2026-11-12-mission-card.md.
-  const missionMint = !!(primary && primaryTemplate && mission) || (!!restToday && !allTodayDone && (restMode === 'active' || !!walk));
+  const missionMint = !!(primary && primaryTemplate && mission) || (!!restToday && !allTodayDone && (!!walk || (restMode === 'active' && !looseDone)));
 
   // The coach line is not in the mission card but on "Tip voor vandaag".
   const coachLine = primary && primaryTemplate && mission ? coachLineForToday({
@@ -366,7 +370,7 @@ function TodayContent() {
       originalDate={primary.movedFromDate}
       onShorter={shorterSetting === 'off' ? undefined : (minutes) => proposeShorter(primary, primaryTemplate, minutes)}
     />
-  ) : restToday && !allTodayDone ? (
+  ) : restToday && !allTodayDone && !(looseDone && !walk) ? (
     <QuietDayCard
       title={walk ? walk.name : REST_DAY_COPY[restMode].title}
       body={walk ? weekText.walk(plannedRowMinutes(restToday, walk, program)) : pauseRestDayLine({ logs: sessionLogs, templates, today, leave: leavePeriods, illness: settings.illnessEpisodes, mode: restMode, told: advice[0]?.ruleId === 'REENTRY' }) ?? REST_DAY_COPY[restMode].valley}
@@ -377,7 +381,7 @@ function TodayContent() {
       onLink={() => { const t = templateById.get(restToday.templateId); if (t) startSession(restToday, t, 'full'); }}
       tomorrow={quietTomorrow}
     />
-  ) : allTodayDone && anyDoneToday ? (
+  ) : (allTodayDone && anyDoneToday) || looseDone ? (
     <DoneTodayCard
       title="Vandaag zit erop"
       line={`${doneToday.map((l) => templateById.get(l.templateId)?.name).filter(Boolean).join(' en ')} gedaan${doneMinutes > 0 ? `, ${doneMinutes} min` : ''}`}
@@ -400,6 +404,8 @@ function TodayContent() {
     />
   );
 
+  // A proposal about the whole plan gets its own row above the mission.
+  const waitingPlan = planProposal(advice);
   // The cards competing with the mission for the top, and where they are now.
   const presentCards: TodayCardId[] = [
     ...(illness ? (['ill'] as const) : []),
@@ -407,6 +413,7 @@ function TodayContent() {
     ...(weatherWarnings.shown ? (['weatherWarning'] as const) : []),
     ...(morningCardVisible ? (['morning'] as const) : []),
     ...(!illness && (recoveryRamp(settings.illnessEpisodes, today) || activeReentry(settings.reentryWeeks, today)) ? (['ramp'] as const) : []),
+    ...(waitingPlan ? (['planWaiting'] as const) : []),
     ...(advice.length > 0 ? (['advice'] as const) : []),
     ...(missed.item || missed.lapsed ? (['missed'] as const) : []),
     ...(freshStart.shown ? (['freshStart'] as const) : []),
@@ -419,6 +426,9 @@ function TodayContent() {
   // (engine/today/todayCards.ts#placeTodayCards).
   const aboveLimit = capAboveMission(resolveAboveMission(settings.cardsAboveMission));
   const placement = placeTodayCards(presentCards, aboveLimit);
+  // Without room above the mission it stays in the advice card.
+  const planRowShown = placement.above.includes('planWaiting');
+  const underDay = placement.underDay.filter((id) => id !== 'planWaiting' && !(id === 'advice' && planRowShown && advice.length === 1));
   // Each card in a box-less wrapper (`contents`) so the text map can count what is above the mission
   // (scripts/app-map/map.mjs).
   const around = (id: TodayCardId) => (
@@ -436,7 +446,8 @@ function TodayContent() {
     weatherWarning: <WeatherWarningCard state={weatherWarnings} />,
     // The morning question: your answer can change the day.
     morning: <MorningCard />,
-    advice: <CoachCard />,
+    planWaiting: waitingPlan ? <PlanWaitingRow key={waitingPlan.id} advice={waitingPlan} /> : null,
+    advice: <CoachCard skipId={planRowShown ? waitingPlan?.id : undefined} />,
     // A missed training: one question or link proposal, oldest first.
     missed: <MissedTrainingCard state={missed} onLogNow={setActionSheetSession} />,
     freshStart: <FreshStartCard state={freshStart} quiet={missionMint || !!illness} />,
@@ -544,7 +555,7 @@ function TodayContent() {
 
       {/* Under "Je dag": what is not about today or asks nothing: cards that did not fit above the mission, notices and
          tips, in the fixed order. */}
-      {placement.underDay.map(around)}
+      {underDay.map(around)}
       {/* The shortcut to the morning question: only a sheet, no card. */}
       <MorningDeepLink />
       {/* A slow test waiting for your answer: a quiet line until you choose. */}

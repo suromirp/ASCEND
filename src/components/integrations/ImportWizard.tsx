@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAppData } from '../../state/AppDataContext';
 import { Card, PrimaryButton, SecondaryButton, Eyebrow, SheetGrip } from '../core/ui';
 import { Portal } from '../core/Portal';
@@ -11,6 +12,10 @@ import { openBackupText } from '../../storage/integrations/backupOpen';
 import { buildImportPreview } from '../../storage/integrations/backupPreview';
 import { createImportPlan, createPreImportSnapshot, applyImportPlan, restoreSnapshot } from '../../storage/integrations/backupApply';
 import { defaultActionsForMode, defaultPlanPolicyForMode, CATEGORY_SUPPORTED_ACTIONS } from '../../storage/integrations/backupMerge';
+import { getConnection } from '../../storage/integrations/externalActivities';
+import { getHealthConnectState } from '../../storage/integrations/healthConnect';
+import { INTERVALS_ADAPTER_ID } from '../../integrations/intervals/connection';
+import { HEALTH_CONNECT_ADAPTER_ID } from '../../integrations/healthConnect';
 import { appBackupFolder } from '../../integrations/backupFolder';
 import { phoneText } from '../../text/phone';
 import { backupErrorText } from '../../storage/integrations/backupMessage';
@@ -32,7 +37,7 @@ type Step =
   | { kind: 'options'; backup: NormalizedBackupData; categorySelections: Partial<Record<BackupDataCategory, CategoryAction>>; planPolicy: PlanPolicy }
   | { kind: 'preview'; backup: NormalizedBackupData; mode: ImportMode; categorySelections: Partial<Record<BackupDataCategory, CategoryAction>>; planPolicy: PlanPolicy; preview: ImportPreview }
   | { kind: 'applying' }
-  | { kind: 'done'; snapshotId: string }
+  | { kind: 'done'; snapshotId: string; unlinked: boolean }
   | { kind: 'undoing' }
   | { kind: 'undone' }
   | { kind: 'error'; message: string };
@@ -56,7 +61,21 @@ const ACTION_LABEL: Record<CategoryAction, string> = {
   ignore: 'Negeren',
 };
 
+// The sources that bring trainings in by themselves; a file you read in needs no link.
+const WATCH_SOURCES = [INTERVALS_ADAPTER_ID, HEALTH_CONNECT_ADAPTER_ID];
+
+/** No source brings trainings in on this phone. Not readable counts as linked, so that nothing asks for nothing. */
+async function noSourceLinked(): Promise<boolean> {
+  try {
+    const [intervals, health] = await Promise.all([getConnection(), getHealthConnectState()]);
+    return !intervals && !health.enabled;
+  } catch {
+    return false;
+  }
+}
+
 export function ImportWizard({ onClose }: { onClose: () => void }) {
+  const navigate = useNavigate();
   const { refresh, program, plannedSessions, sessionLogs, trainingGoals } = useAppData();
   // Asked once, when the wizard opens: an empty app has nothing that can disappear.
   const [deviceEmpty] = useState(() => isEmptyStart({ programs: program ? 1 : 0, plannedSessions: plannedSessions.length, sessionLogs: sessionLogs.length, trainingGoals: trainingGoals.length }));
@@ -121,7 +140,7 @@ export function ImportWizard({ onClose }: { onClose: () => void }) {
       const plan = createImportPlan(backup, mode, categorySelections, planPolicy, conflicts, snapshot.id);
       await applyImportPlan(backup, plan);
       await refresh();
-      setStep({ kind: 'done', snapshotId: snapshot.id });
+      setStep({ kind: 'done', snapshotId: snapshot.id, unlinked: mode !== 'custom' && backup.sessionLogs.some((l) => WATCH_SOURCES.some((id) => l.externalId?.startsWith(`${id}:`))) && await noSourceLinked() });
     } catch (err) {
       setStep({ kind: 'error', message: backupErrorText(err, 'Importeren is mislukt. Er is niets gewijzigd.') });
     }
@@ -217,6 +236,12 @@ export function ImportWizard({ onClose }: { onClose: () => void }) {
             {step.kind === 'done' && (
               <div className="mt-4 flex flex-col gap-4">
                 <p className="text-sm" style={{ color: 'var(--color-success-text)' }}>Import gelukt.</p>
+                {step.unlinked && (
+                  <>
+                    <p className="text-sm" style={{ color: 'var(--color-ink)' }}>{phoneText.backupLinks}</p>
+                    <SecondaryButton onClick={() => { requestClose(); window.setTimeout(() => navigate('/koppelen/horloge'), 280); }}>{phoneText.backupLinkButton}</SecondaryButton>
+                  </>
+                )}
                 <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>
                   Klopt er iets niet? Je kunt de import ongedaan maken. Dat kan later ook via Instellingen, De app.
                 </p>

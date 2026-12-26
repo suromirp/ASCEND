@@ -122,14 +122,14 @@ export function regymWorkout(current: readonly WorkoutExercise[], fresh: readonl
 /**
  * The same as `regymWorkout`, with nothing ticked yet, for another gym or another setup of a machine: every exercise you did not touch
  * gets the new plan, and sets you changed, added or removed stay. The calibration set is left out, because
- * `syncCalibrationFor` puts it back.
+ * `syncCalibrationFor` puts it back, except when you typed in it: a fresh one would lose what you are typing.
  */
 export function regymOpen(current: readonly WorkoutExercise[], fresh: readonly WorkoutExercise[], removed: readonly string[] = [], reckon?: ReckonContext): Regym {
   const kept: string[] = [];
   const workout = fresh.map((f) => {
     const c = current.find((x) => x.slot === f.slot);
     if (!c || !yoursAtSwitch(c, f, removed)) return f;
-    const one = regymWorkout([{ ...c, rows: c.rows.filter((r) => !isCalibrationRow(r)) }], [f], removed, reckon);
+    const one = regymWorkout([{ ...c, rows: c.rows.filter((r) => !isCalibrationRow(r) || r.edited) }], [f], removed, reckon);
     kept.push(...one.kept);
     return one.workout[0];
   });
