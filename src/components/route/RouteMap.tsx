@@ -441,10 +441,10 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
       )}
       {!quiet && !viaPick && !pinPick && !(keepAs && saving) && (pick || (keepable && onMakeHome) || (keepAs && spot && !keepFound)) && (
         // Two real buttons for a tapped point; once "Bewaar als plek" is open the rest is text.
-        <div className={saving ? 'flex flex-wrap gap-x-5' : 'flex flex-wrap gap-2 py-1'}>
-          {pick && !saving && <SecondaryButton tone="ink" disabled={busy !== undefined} onClick={() => void startAt({ tap: pick })}>{routeWayText.map.startHere}</SecondaryButton>}
-          {((keepable && (onMakeHome || keepAs)) || (keepAs && spot)) && !saving && <SecondaryButton tone="ink" disabled={busy !== undefined} onClick={() => { setLine(''); setSaving(true); }}>{routeWayText.map.keep}</SecondaryButton>}
-          {pick && !saving && tapActions?.(pick).map((a) => <SecondaryButton key={a.label} tone="ink" disabled={busy !== undefined} onClick={() => { setPick(undefined); setLine(''); a.run(); }}>{a.label}</SecondaryButton>)}
+        <div className={saving ? 'flex flex-wrap gap-x-5' : pick && tapActions ? 'grid grid-cols-2 gap-2 py-1' : 'flex flex-wrap gap-2 py-1'}>
+          {pick && !saving && <SecondaryButton tone="ink" disabled={busy !== undefined} onClick={() => void startAt({ tap: pick })}><span className="whitespace-nowrap">{routeWayText.map.startHere}</span></SecondaryButton>}
+          {((keepable && (onMakeHome || keepAs)) || (keepAs && spot)) && !saving && <SecondaryButton tone="ink" disabled={busy !== undefined} onClick={() => { setLine(''); setSaving(true); }}><span className="whitespace-nowrap">{routeWayText.map.keep}</span></SecondaryButton>}
+          {pick && !saving && tapActions?.(pick).map((a) => <SecondaryButton key={a.label} tone="ink" disabled={busy !== undefined} onClick={() => { setPick(undefined); setLine(''); a.run(); }}><span className="whitespace-nowrap">{a.label}</span></SecondaryButton>)}
           {keepable && saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void makeHome(keepable)}>{routeWayText.map.makeHome}</TextButton>}
           {saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => setSaving(false)}>{routeWayText.map.cancel}</TextButton>}
         </div>

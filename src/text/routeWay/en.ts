@@ -270,7 +270,7 @@ export const en: RouteWayText = {
       approx: 'Only your place, rounded to about a kilometre, goes to the route planner, OpenStreetMap and Open-Meteo (height of hills).',
     },
     sourcesStart: 'A new loop asks the same route planner and the same map data as the first.',
-    sourcesVia: 'If you pick Via a point, that point goes to the route planner too.',
+    sourcesVia: 'A point you mark on the map to go past goes to the route planner as well.',
     where: { north: 'the north', east: 'the east', south: 'the south', west: 'the west' },
     compass: ['the north', 'the north east', 'the east', 'the south east', 'the south', 'the south west', 'the west', 'the north west'],
     stays: 'The loop stays as it was.',

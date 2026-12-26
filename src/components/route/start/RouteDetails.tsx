@@ -6,6 +6,7 @@ import type { RouteProposal } from '../../../models/route';
 import { proposalNotes } from '../../../engine/route/planner/proposalText';
 import { loopTitle } from '../../../engine/route/routeSheet';
 import { splitLoopNotes } from '../../../engine/route/placeAdviceUi';
+import { trayFacts } from '../../../engine/route/startTray';
 import { routeCues } from '../../../integrations/routeCues';
 import { RunLoopButton } from '../guide/RunLoopButton';
 import { LoopMark } from '../LoopMark';
@@ -16,16 +17,20 @@ import type { RouteSearchModel } from '../search/routeSearchModel';
 const dim = { color: 'var(--color-ink-dim)' };
 
 // `proposal`: absent when there is no loop, and then only the climbing elsewhere shows.
-export function RouteDetails({ model, proposal, date, shownWarning }: { model: RouteSearchModel; proposal?: RouteProposal; date: string; shownWarning?: string }) {
+export function RouteDetails({ model, proposal, date }: { model: RouteSearchModel; proposal?: RouteProposal; date: string }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     box.current?.scrollIntoView?.({ block: 'nearest' });
   }, []);
   const { target } = model;
   const notes = proposal ? proposalNotes(proposal, target) : [];
-  const split = proposal ? splitLoopNotes(proposal, target, notes) : { amber: [], quiet: [] };
-  const amber = split.amber.filter((n) => n !== shownWarning);
-  const plain = notes.filter((n) => !split.amber.includes(n) && !split.quiet.includes(n));
+  // The warning the card already shows is not said again.
+  const facts = proposal ? trayFacts(proposal, target) : undefined;
+  const shown = proposal ? splitLoopNotes(proposal, target, notes, { covered: facts?.off !== undefined || !!facts?.climb?.short }).amber[0] : undefined;
+  // Amber here only for the road: a missed goal already stands in amber in the numbers, so its sentence is plain.
+  const split = proposal ? splitLoopNotes(proposal, target, notes, { covered: true }) : { amber: [], quiet: [] };
+  const amber = split.amber.filter((n) => n !== shown);
+  const plain = notes.filter((n) => !split.amber.includes(n) && !split.quiet.includes(n) && n !== shown);
   const lines = [...split.quiet, ...plain, model.other.windLine, ...model.foundLines, model.mapLine].filter(Boolean);
   return (
     <div ref={box} className="flex flex-col gap-2 rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-card-border)' }} data-route-details="">

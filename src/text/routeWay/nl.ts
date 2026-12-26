@@ -270,7 +270,7 @@ export const nl = {
       approx: 'Alleen je plek, afgerond op ongeveer een kilometer, gaat naar de routeplanner, OpenStreetMap en Open-Meteo (hoogte van heuvels).',
     },
     sourcesStart: 'Een nieuwe lus vraagt dezelfde routeplanner en dezelfde kaartgegevens als de eerste.',
-    sourcesVia: 'Kies je Via een punt, dan gaat dat punt ook naar de routeplanner.',
+    sourcesVia: 'Een punt dat je op de kaart aanwijst om erlangs te gaan, gaat ook naar de routeplanner.',
     where: { north: 'het noorden', east: 'het oosten', south: 'het zuiden', west: 'het westen' },
     compass: ['het noorden', 'het noordoosten', 'het oosten', 'het zuidoosten', 'het zuiden', 'het zuidwesten', 'het westen', 'het noordwesten'],
     stays: 'De lus blijft zoals hij was.',
