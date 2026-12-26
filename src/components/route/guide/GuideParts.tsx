@@ -52,14 +52,14 @@ export function ClimbLegend() {
 }
 
 /** What the colours of the band mean, with how far. */
-export function GroundLegend({ terrain, short = false }: { terrain: Terrain; /** On one line, under a scale in km. */ short?: boolean }) {
+export function GroundLegend({ terrain }: { terrain: Terrain }) {
   const meters = groundMeters(terrain);
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
       {(Object.keys(meters) as Ground[]).filter((g) => meters[g] >= 50).map((g) => (
         <li key={g} className="flex items-center gap-1.5">
           <span className="h-3 w-3 rounded" style={{ background: GROUND_COLOR[g] }} />
-          {guideText.grounds[g]} {short ? formatNumberNL(meters[g] / 1000, 1) : guideText.km(formatNumberNL(meters[g] / 1000, 1))}
+          {guideText.grounds[g]} {guideText.km(formatNumberNL(meters[g] / 1000, 1))}
         </li>
       ))}
     </ul>
