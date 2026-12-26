@@ -39,7 +39,10 @@ function lineOf(view: View): { text: string; icon?: IconName; tone?: 'good' | 'w
     case 'searching': return { text: view.share === undefined ? t.searching : t.fetching, icon: view.share === undefined ? 'zoeken' : 'gedaald' };
     case 'switching': return { text: t.switching, icon: 'gedaan', tone: 'good' };
     case 'latest': return { text: t.latest, icon: 'gedaan', tone: 'good' };
-    case 'ready': return { text: [t.ready(buildLabel(view.builtAt)), ...(appHold() === 'notice' ? [t.losesUndo] : [])].join(' '), icon: 'gedaan', tone: 'good' };
+    case 'ready': {
+      const [day, time] = buildLabel(view.builtAt).split(', ');
+      return { text: [t.ready(day, time), ...(appHold() === 'notice' ? [t.losesUndo] : [])].join(' '), icon: 'gedaan', tone: 'good' };
+    }
     case 'held': return { text: t.held, icon: 'pauze' };
     case 'needs-app': return { text: t.needsApp, icon: 'gedaald' };
     default: return { text: t[view.kind], icon: 'minrond', tone: 'warn' };

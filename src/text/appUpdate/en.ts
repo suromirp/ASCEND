@@ -9,7 +9,7 @@ export const en: AppUpdateText = {
   switching: 'The app is about to restart',
   download: 'Download',
   latest: 'You have the newest version.',
-  ready: (built) => `The version of ${built} is ready.`,
+  ready: (day, time) => `The version of ${day} at ${time} is ready.`,
   losesUndo: 'After that you can no longer undo what you just changed.',
   held: 'The new version is ready. Finish your training first, then look again.',
   saving: 'The app is still saving something. Look again in a minute.',
