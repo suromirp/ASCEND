@@ -214,10 +214,6 @@ export interface AppData {
   updateSettings: (patch: Partial<AppSettings>, write?: SettingsWrite) => Promise<AppSettings>;
   // Undoes an easier restart, refreshes the planning and leaves a notice with "Ongedaan maken".
   undoReentry: (from: string) => Promise<void>;
-  // The only settings write path to TrainingAvailability and TrainingStrategyProfile. A top-level patch key (e.g.
-  // `availability`) replaces that whole sub-object (GoalEngineConfigRepo.set merges shallowly), so to change one
-  // weekday's budget, spread the existing `goalEngineConfig.availability` yourself.
-  updateGoalEngineConfig: (patch: Partial<GoalEngineConfig>) => Promise<GoalEngineConfig>;
   // Keeps the migrated marathon TrainingGoal in step with the marathon fields of AppSettings; without it the goal
   // engines would read stale requirements and targetDate. Another date or race type changes the planning, so a
   // proposal first, stored with applyHorizonPlan after Akkoord.

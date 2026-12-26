@@ -1,27 +1,22 @@
 import { useState, type ReactNode } from 'react';
-import { useAppData, type UndoRestore } from '../../state/AppDataContext';
-import { ImpactSheet } from '../planning/ImpactSheet';
-import type { Weekday, DailyTimeBudget, TrainingStrategyProfile } from '../../models/goalEngineConfig';
+import { useAppData } from '../../state/AppDataContext';
+import type { DailyTimeBudget, PlanningConfig, TrainingAvailability, TrainingStrategyProfile, Weekday } from '../../models/goalEngineConfig';
 import type { PlanChangeItem, PlanChangeProposal } from '../../models/planChange';
 import { isStrengthTemplate, STRENGTH_OFF_WARNING, strengthTrainingOn } from '../../engine/forge/program/strengthTraining';
-import { classifyChangeImpact, describeChanges, needsConfirmation, type ChangeApplyMode } from '../../engine/planning/changeImpact';
+import type { ChangeApplyMode } from '../../engine/planning/changeImpact';
 import { computeScheduleFit, computeSportDisableProposal, computeSportEnableProposal } from '../../engine/planning/scheduleFit';
 import { DEFAULT_ENABLED_SPORTS, SPORT_LABEL, templateSport, weeklyPatternTemplates, type Sport } from '../../engine/history/sports';
 import { computeSportFrequencyPlan } from '../../engine/history/sportFrequency';
 import { todayISO } from '../../utils/dates';
 import { effectiveTimeBudget } from '../../engine/week/timeBudget';
 import { useHorizonChange } from '../goals/useHorizonChange';
-import { APPLIED_NOTE } from '../goals/horizonOutcome';
 import { weekText } from '../../text/week';
 import type { AppSettings } from '../../storage/core/database';
 import { PROPOSAL_LINE } from '../../data/proposalLine';
 
-interface PendingImpact { title: string; proposal: PlanChangeProposal; lines: string[]; restore?: UndoRestore }
-
-// The one route for everything that changes the planning. With nothing to change it says so. A change your choice at
-// Wijzigingen allows goes through with a notice and undo; otherwise it asks first.
-// A setting that makes the planning run itself differently is only stored after Akkoord, because otherwise the next
-// run would still change your planning silently. The proposal shows that whole run
+// The one route for everything that changes the planning. A change your choice at Wijzigingen allows goes through with
+// a notice and undo; otherwise it asks first. The setting is only stored with Akkoord, because otherwise the next
+// planning run would still change your planning silently. The proposal shows that whole run
 // (components/goals/useHorizonChange.tsx).
 export function usePlanSettingChange(): {
   applyMode: ChangeApplyMode;
@@ -46,39 +41,32 @@ export function usePlanSettingChange(): {
   busy: boolean;
 } {
   const {
-    settings, updateSettings, goalEngineConfig, updateGoalEngineConfig, plannedSessions, templates, sessionLogs, program,
-    commitPlanChange, templateById, planHorizonChange,
+    settings, goalEngineConfig, plannedSessions, templates, sessionLogs, program,
+    templateById, planHorizonChange,
   } = useAppData();
   const horizon = useHorizonChange();
   const [note, setNote] = useState<string | null>(null);
-  const [pending, setPending] = useState<PendingImpact | null>(null);
-  const [applying, setApplying] = useState(false);
   const applyMode: ChangeApplyMode = settings.changeApplyMode ?? 'auto_small';
   const enabledSports = { ...DEFAULT_ENABLED_SPORTS, ...settings.enabledSports };
   const frequency = settings.sportFrequency ?? {};
 
-  // The setting itself is stored already, so a plan that could not be written says exactly that.
-  async function commit(proposal: PlanChangeProposal, title: string, restore?: UndoRestore) {
-    const done = await commitPlanChange(proposal, title, restore).catch((err: unknown) => {
-      console.error('Planning aanpassen na een instelling mislukt:', err);
-      return false;
-    });
-    setNote(done ? APPLIED_NOTE : weekText.settingOnly);
-  }
-
-  async function route(title: string, proposal: PlanChangeProposal, restore?: UndoRestore) {
-    const asOf = todayISO();
-    const level = classifyChangeImpact(proposal.changes, plannedSessions, asOf);
-    if (level === 'hint') {
-      setNote(`Opgeslagen. ${proposal.consequences}`);
-      return;
-    }
-    const lines = describeChanges(proposal.changes, plannedSessions, templates);
-    if (needsConfirmation(level, applyMode)) {
-      setPending({ title, proposal, lines, restore });
-      return;
-    }
-    await commit(proposal, title, restore);
+  // A setting with its own rows (`start`) and what the planning run then does, in one proposal. A training that finds no
+  // other day is named in the proposal, or after storing when nothing moves.
+  function proposeWithRows(title: string, change: { settings?: Partial<AppSettings>; engineConfig?: PlanningConfig }, start?: PlanChangeProposal) {
+    setNote(null);
+    const moves = !!start && start.changes.length > 0;
+    return horizon.propose(
+      () => planHorizonChange({
+        title, trigger: start?.trigger ?? 'availability_changed', ...change,
+        why: 'Volgt je instelling.',
+        explanation: `Deze instelling bepaalt hoe je weken eruitzien. ${PROPOSAL_LINE} Wat je al deed en wat je zelf vastzette blijft staan.`,
+        ...(moves ? { startItems: start.changes, notes: [start.consequences] } : {}),
+      }),
+      {
+        eyebrow: 'Planning aanpassen', ask: 'setting', declined: 'Je instelling en je planning blijven zoals ze waren.', notesTitle: weekText.settingNotes,
+        ...(start && !moves ? { onStored: () => setNote(`Opgeslagen. ${start.consequences}`) } : {}),
+      },
+    );
   }
 
   function scheduleFitFor(settingLabel: string, dailyTimeBudget: typeof goalEngineConfig.availability.dailyTimeBudget, pairing: TrainingStrategyProfile['sameDayPairingPreference']) {
@@ -89,24 +77,22 @@ export function usePlanSettingChange(): {
 
   async function setPairing(value: TrainingStrategyProfile['sameDayPairingPreference']) {
     if (value === goalEngineConfig.strategy.sameDayPairingPreference) return;
-    await updateGoalEngineConfig({ strategy: { ...goalEngineConfig.strategy, sameDayPairingPreference: value } });
     const label = 'Twee trainingen per dag';
-    await route(label, scheduleFitFor(label, effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), value), { config: { strategy: goalEngineConfig.strategy } });
+    await proposeWithRows(label, { engineConfig: { strategy: { ...goalEngineConfig.strategy, sameDayPairingPreference: value } } }, scheduleFitFor(label, effectiveTimeBudget(goalEngineConfig.availability, settings.restDay), value));
+  }
+
+  async function proposeAvailability(label: string, patch: Partial<TrainingAvailability>) {
+    const next = { ...goalEngineConfig.availability, ...patch };
+    await proposeWithRows(label, { engineConfig: { availability: next } }, scheduleFitFor(label, effectiveTimeBudget(next, settings.restDay), goalEngineConfig.strategy.sameDayPairingPreference));
   }
 
   async function saveBudget(nextBudget: Partial<Record<Weekday, DailyTimeBudget>>) {
-    const next = { ...goalEngineConfig.availability, dailyTimeBudget: nextBudget };
-    await updateGoalEngineConfig({ availability: next });
-    const label = 'Trainingstijd per dag';
-    await route(label, scheduleFitFor(label, effectiveTimeBudget(next, settings.restDay), goalEngineConfig.strategy.sameDayPairingPreference), { config: { availability: goalEngineConfig.availability } });
+    await proposeAvailability('Trainingstijd per dag', { dailyTimeBudget: nextBudget });
   }
 
   async function setBudgetOn(on: boolean) {
     if (on === (goalEngineConfig.availability.dailyTimeBudgetEnabled !== false)) return;
-    const next = { ...goalEngineConfig.availability, dailyTimeBudgetEnabled: on };
-    await updateGoalEngineConfig({ availability: next });
-    const label = 'Trainingstijd per dag meetellen';
-    await route(label, scheduleFitFor(label, effectiveTimeBudget(next, settings.restDay), goalEngineConfig.strategy.sameDayPairingPreference), { config: { availability: goalEngineConfig.availability } });
+    await proposeAvailability('Trainingstijd per dag meetellen', { dailyTimeBudgetEnabled: on });
   }
 
   function isSportSession(sport: Sport) {
@@ -209,50 +195,16 @@ export function usePlanSettingChange(): {
   }
 
   async function setFrequency(sport: Sport, perWeek: number | undefined) {
-    const restore: UndoRestore = { settings: { sportFrequency: frequency } };
-    await updateSettings({ sportFrequency: { ...frequency, [sport]: perWeek } });
-    if (perWeek === undefined) {
-      setNote(`${SPORT_LABEL[sport]} staat op Automatisch. Je huidige planning blijft staan. Voortaan bepaalt je weekschema hoe vaak.`);
-      return;
-    }
-    await route(`${SPORT_LABEL[sport]}: ${perWeek}x per week`, frequencyPlan(sport, perWeek), restore);
+    if (perWeek === frequency[sport]) return;
+    const title = `${SPORT_LABEL[sport]}: ${perWeek === undefined ? 'automatisch' : `${perWeek}x per week`}`;
+    await proposeWithRows(title, { settings: { sportFrequency: { ...frequency, [sport]: perWeek } } }, perWeek === undefined ? undefined : frequencyPlan(sport, perWeek));
   }
-
-  async function applyPending() {
-    if (!pending) return;
-    setApplying(true);
-    await commit(pending.proposal, pending.title, pending.restore);
-    setApplying(false);
-    setPending(null);
-  }
-
-  function keepForNewPlanning() {
-    if (!pending) return;
-    setNote('Opgeslagen. Je bestaande planning blijft zoals ze is, nieuwe planning gebruikt de nieuwe instelling.');
-    setPending(null);
-  }
-
-  const impact = pending ? (
-    <ImpactSheet
-      eyebrow="Planning aanpassen?"
-      title={pending.title}
-      lines={pending.lines}
-      why={pending.proposal.consequences}
-      primaryLabel="Akkoord"
-      secondaryLabel="Liever niet"
-      note="Met Liever niet blijft je bestaande planning zoals ze is. Alleen nieuwe planning gebruikt de nieuwe instelling."
-      onPrimary={() => void applyPending()}
-      onSecondary={keepForNewPlanning}
-      onClose={keepForNewPlanning}
-      busy={applying}
-    />
-  ) : null;
 
   return {
     applyMode,
     note: note ?? horizon.note,
     clearNote: () => { setNote(null); horizon.clearNote(); },
-    impact: <>{impact}{horizon.sheet}</>,
+    impact: horizon.sheet,
     toggleSport, setFrequency, setPairing, saveBudget, setBudgetOn, changeSetting, toggleStrength, strengthItems, busy: horizon.busy,
   };
 }

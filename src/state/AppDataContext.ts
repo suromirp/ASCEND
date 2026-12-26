@@ -3,4 +3,4 @@
 
 export { AppDataProvider } from './AppDataProvider';
 export { useAppData } from './useAppData';
-export type { LogSessionInput, UndoRestore } from './appDataTypes';
+export type { LogSessionInput } from './appDataTypes';
