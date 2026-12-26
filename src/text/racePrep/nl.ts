@@ -62,7 +62,8 @@ export const nl = {
       effect: 'Met Liever niet blijft je plan zoals het is en krijg je er geen vraag meer over.',
       why: 'Zo begin je uitgerust en krijgen je benen erna de tijd om te herstellen. Er verandert pas iets na jouw Akkoord.',
     },
-    days: 'In de week voor je wedstrijd of tocht train je korter en lichter. De dag ervoor en de twee dagen erna duurt je training hooguit een half uur.',
+    before: 'In de week voor je wedstrijd of tocht train je korter en lichter, en de dag ervoor hooguit een half uur.',
+    after: 'Na je wedstrijd of tocht train je eerst korter en lichter, en de eerste twee dagen hooguit een half uur.',
     longest: (minutes: number) => `Je lange loop duurt hooguit ${minutes} minuten, want meer heb je voor een wedstrijd tot 10 km niet nodig.`,
   },
   setting: {

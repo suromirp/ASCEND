@@ -8,11 +8,12 @@ import { progressionTarget } from '../../engine/planning/programProgression';
 import { planUpdateAdvice, planUpdateChange, planUpdateProposal } from '../../engine/planning/planUpdateOffer';
 import { isHardRun, isLegHeavyTemplate } from '../../engine/planning/scheduler';
 import { plannedMinutesOf } from '../../engine/planning/substitutions';
-import { GOAL_DAYS_ID } from '../../engine/running/calmGoalDaysOffer';
+import { GOAL_DAYS_ID, goalDaysOffer } from '../../engine/running/calmGoalDaysOffer';
 import { askedClimb, isHike } from '../../engine/running/ladderHikes';
 import type { StartGoalKind } from '../../engine/week/weekShape';
 import { primePlanningRegisters } from '../../state/planningSync';
-import { addDays, daysBetween } from '../../utils/dates';
+import { racePrepText } from '../../text/racePrep';
+import { addDays, daysBetween, mondayOfWeek } from '../../utils/dates';
 import { runBootMigrations } from '../core/bootMigrations';
 import { GoalMilestonesRepo, PlannedSessionsRepo, ProgramsRepo, SessionLogsRepo, SessionTemplatesRepo, SettingsRepo, syncProgramHorizon, TrainingGoalsRepo, wipeAllData } from '../core/database';
 import { undoPlanChangeNow } from '../history/undoPlanChange';
@@ -325,6 +326,33 @@ describe('a plan from before the calm days', () => {
     expect((await SettingsRepo.get()).calmGoalDays).toBeUndefined();
     await open(3);
     expect(await plan()).toEqual(was);
+  }, 60000);
+
+  it('names only the trainings that change, and only the side of the race where they stand', async () => {
+    const sat = dayOf(11, SATURDAY);
+    await start('race', { race: 'half', goalDate: dayOf(28, SUNDAY) });
+    await apply({ goals: [raceOn(sat)] });
+    await asBefore();
+    const now = await facts();
+    const { before, after } = racePrepText.goalDays;
+    // A strength training after the race, once with its usual length and once as short as the calm days make it.
+    const [row] = now.planned.filter((s) => s.status !== 'skipped' && now.templates.find((t) => t.id === s.templateId)?.type === 'strength' && s.scheduledDate > addDays(sat, 2));
+    const template = now.templates.find((t) => t.id === 'tpl_upper_a')!;
+    const own = { ...row, templateId: template.id, plannedMinutes: undefined, raceEase: undefined, madeShort: undefined };
+    const offerFor = (days: number[], minutes?: number) => goalDaysOffer({
+      ...now,
+      planned: days.map((n) => ({ ...own, id: `s${n}`, scheduledDate: addDays(sat, n), weekStartDate: mondayOfWeek(addDays(sat, n)) })),
+      templates: now.templates.map((t) => (minutes && t.id === template.id ? { ...t, durationVariants: { short: minutes, normal: minutes, full: minutes }, weeklyProgression: undefined } : t)),
+    });
+    const usual = offerFor([1, 3]);
+    expect(usual?.moves.map((m) => [m.sessionId, m.action])).toEqual([['s1', 'change'], ['s3', 'length']]);
+    expect(usual?.moves.every((m) => m.wasMinutes! > m.minutes!)).toBe(true);
+    const short = offerFor([1, 3], usual!.moves[1].minutes);
+    expect(short?.moves.map((m) => m.sessionId)).toEqual(['s1']);
+    expect(short?.lines).toEqual([after]);
+    expect(offerFor([3], usual!.moves[1].minutes)).toBeUndefined();
+    expect(offerFor([-1])?.lines).toEqual([before]);
+    expect(offerFor([-1, 1])?.lines).toEqual([before, after]);
   }, 60000);
 
   it('is not asked again after Liever niet, nor without a goal ahead', async () => {

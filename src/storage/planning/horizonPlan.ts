@@ -27,7 +27,7 @@ import { growsFurther, hikesAhead } from '../../engine/planning/trekRoute';
 import { planReachNotes } from './planReachNotes';
 import { roadPlan } from './roadPlan';
 import { listedUntil } from '../../engine/planning/changeImpact';
-import { otherLengthOnly } from '../../engine/planning/changeCounts';
+import { otherLengthOnly, sameLengthOnly } from '../../engine/planning/changeCounts';
 import { lengthChanges } from '../../engine/planning/lengthChanges';
 import { changedByYou } from '../../engine/planning/yourMoves';
 import { goalKindOf } from '../../engine/goals/goalLabels';
@@ -176,13 +176,19 @@ export async function computeHorizonPlan(asked: HorizonChangeInput, deps: Horizo
   const lengths = [...(input.lengths ?? []), ...changed.lines];
   const counted = new Set([...changed.rows.map((r) => r.id), ...diff.items.map((i) => i.plannedSessionId)]);
   const loads = (input.lengthIds ?? []).filter((id) => !counted.has(id)).length;
+  const minutesNow = (id: string) => {
+    const row = stored.find((s) => s.id === id);
+    const t = row && templatesNow.find((x) => x.id === row.templateId);
+    return row && t ? plannedMinutesOf(row, t, programs[0]) : undefined;
+  };
+  const seen = { ...diff.counts, moved: diff.counts.moved - sameLengthOnly(diff.items, minutesNow) };
   const proposal: PlanChangeProposal = {
     id: makeId('planchange'),
     trigger: input.trigger,
     issue: input.title,
     changes: diff.items,
     alternatives: [],
-    consequences: (input.firstPlan && firstPlanSummary(diff, templates)) || describeCounts(diff.counts, otherLengthOnly(diff.items, changed.rows), loads),
+    consequences: (input.firstPlan && firstPlanSummary(diff, templates)) || describeCounts(seen, otherLengthOnly(diff.items, changed.rows), loads),
     explanation: input.explanation,
     createdAt: new Date().toISOString(),
   };

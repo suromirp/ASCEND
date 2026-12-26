@@ -27,6 +27,10 @@ const besides = (items: readonly PlanChangeItem[], lengths: readonly LengthRow[]
 };
 export const otherLengthOnly = (items: readonly PlanChangeItem[], lengths: readonly LengthRow[]): number => besides(items, lengths).length;
 
+/** How many trainings only get a fixed length that equals the one they have: nobody sees that change, so no sentence counts it. */
+export const sameLengthOnly = (items: readonly PlanChangeItem[], minutesNow: (id: string) => number | undefined): number =>
+  items.filter((i) => i.action === 'move' && i.fromDate === i.toDate && !i.templateId && i.plannedMinutes !== undefined && minutesNow(i.plannedSessionId ?? '') === i.plannedMinutes).length;
+
 /** A training that gets both another day and another length counts once. */
 export function changeCounts(items: readonly PlanChangeItem[], lengths: readonly LengthRow[], today: string): ChangeCounts {
   const until = addDays(today, NEAR_DAYS);
