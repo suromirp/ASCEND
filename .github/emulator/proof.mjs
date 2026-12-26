@@ -214,11 +214,16 @@ try {
   await click(/^Briefing: Lange duurloop/, 3000);
   check('kept: the Briefing still has the route after a restart', !!(await p.getByRole('button', { name: 'Loop deze route' }).count()));
   await click(/^Kies waar je traint/, 4000); png('11-kept-screen'); log('kept, screen:', (await text()).slice(-300));
-  check('kept: the route screen opens with it', (await ready()) && /Route verwijderen/.test(await text()));
-  await click(/^Andere route/, 5000); for (let i = 0; i < 30 && !(await ready()); i++) await sleep(2000);
-  png('12-kept-other'); await click(/^Annuleren/, 2500);
-  check('kept: after another route was looked for it is still there', (await ready()) && /Route verwijderen/.test(await text()));
-  geo(at(0)); m = 0; await loop().first().click(); await start.waitFor({ timeout: 30000 });
+  // The screen before the new one shows only where you train, with Klaar: then the Briefing runs the route.
+  const old = !!(await p.getByRole('dialog', { name: 'Route kiezen op de kaart' }).getByRole('button', { name: 'Klaar', exact: true }).count());
+  if (old) { log('kept: the old route screen'); await click('Klaar', 2500, { exact: true }); }
+  else {
+    check('kept: the route screen opens with it', (await ready()) && /Route verwijderen/.test(await text()));
+    await click(/^Andere route/, 5000); for (let i = 0; i < 30 && !(await ready()); i++) await sleep(2000);
+    png('12-kept-other'); await click(/^Annuleren/, 2500);
+    check('kept: after another route was looked for it is still there', (await ready()) && /Route verwijderen/.test(await text()));
+  }
+  geo(at(0)); m = 0; await (old ? p.getByRole('button', { name: 'Loop deze route' }) : loop()).first().click(); await start.waitFor({ timeout: 30000 });
   await p.waitForFunction(() => /Afslagen/.test(document.body.innerText), null, { timeout: 60000 }).catch(() => {});
   await sleep(1000); await press();
   check('kept: start works', running(), notice());
