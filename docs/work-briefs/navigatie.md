@@ -23,7 +23,7 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - Guide along another round than the chosen loop: a wrong turn is worse than none. The answer of the route planner may cut a
   corner or take the other side of a canal (`sameLine`); you follow and see that answer, never the old line.
 - Raise the native level for this: installed apps would stop getting web updates.
-- Say metres that are not sure, or let the log stop a cue.
+- Say unsure metres, or let the log stop a cue.
 - Speak for straight on or for a bend without a choice.
 - Leave the run on the back button without asking.
 
