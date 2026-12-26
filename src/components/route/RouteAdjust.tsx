@@ -28,9 +28,9 @@ export function RouteAdjust({ model, selected, onSelect, motion, piecesOpen = fa
       <div className="flex flex-col">
         <Eyebrow tone="var(--color-ink-dim)">Bijsturen</Eyebrow>
         <div className="flex flex-wrap gap-x-5">
-          {model.canReverse && <TextButton tone="dim" onClick={model.reverse}>Andere kant op</TextButton>}
-          <TextButton tone="dim" onClick={() => model.stepLength('longer')}>Langer</TextButton>
-          <TextButton tone="dim" onClick={() => model.stepLength('shorter')}>Korter</TextButton>
+          {model.canReverse && <TextButton tone="dim" disabled={model.more} onClick={model.reverse}>Andere kant op</TextButton>}
+          <TextButton tone="dim" disabled={model.more} onClick={() => model.stepLength('longer')}>Langer</TextButton>
+          <TextButton tone="dim" disabled={model.more} onClick={() => model.stepLength('shorter')}>Korter</TextButton>
           {adjusted && <TextButton tone="dim" onClick={model.resetAdjust}>Terug naar het voorstel</TextButton>}
         </div>
         {line && <p ref={said} role="status" className="scroll-mb-24 text-xs leading-snug" style={model.adjustFail ? { color: 'var(--color-ink)' } : dim}>{line}</p>}

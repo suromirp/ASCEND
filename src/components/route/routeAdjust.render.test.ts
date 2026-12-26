@@ -55,3 +55,10 @@ describe('Bijsturen and Per stuk in the sheet Route', () => {
     expect(html).not.toContain('Km 0 tot 1');
   });
 });
+
+describe('Korter and Langer while a search runs', () => {
+  it('are inert', () => {
+    const html = renderToStaticMarkup(createElement(RouteAdjust, { model: { more: true, adjustLine: '', adjustFail: '', canReverse: true, pieces: [] } as never, selected: undefined, onSelect: () => undefined, motion: 'off' }));
+    expect(html.match(/<button[^>]*disabled=""/g)).toHaveLength(3);
+  });
+});

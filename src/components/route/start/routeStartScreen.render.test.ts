@@ -94,3 +94,13 @@ describe('your position did not come', () => {
     expect(pickStart).toHaveBeenCalled();
   });
 });
+
+describe('Korter and Langer', () => {
+  it('are buttons in ink, inert while the search runs on', () => {
+    show(model({ more: true }));
+    const korter = button('Korter') as HTMLButtonElement;
+    expect(korter.disabled).toBe(true);
+    expect(korter.getAttribute('style')).toContain('var(--color-control-border)');
+    expect((button('Langer') as HTMLButtonElement).disabled).toBe(true);
+  });
+});

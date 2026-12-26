@@ -58,25 +58,32 @@ export function PrimaryButton({
 }
 
 // A normal button beside the main one. `tall`: as high as the main button, for two equal buttons side by side.
+// `ink`: without mint, on a screen that has its mint already; `strong` marks the one that helps most.
 export function SecondaryButton({
   children,
   onClick,
   disabled,
   className = '',
   tall = false,
+  tone,
+  strong = false,
 }: {
   children: ReactNode;
   onClick?: () => void;
   disabled?: boolean;
   className?: string;
   tall?: boolean;
+  tone?: 'ink';
+  strong?: boolean;
 }) {
   return (
     <button
       onClick={onClick}
       disabled={disabled}
       className={`flex-1 ${tall ? 'min-h-[52px] text-base font-semibold' : 'min-h-[44px] text-sm font-medium'} rounded-xl px-3 py-2 active:opacity-70 disabled:opacity-40 ${className}`}
-      style={{ border: '1.5px solid color-mix(in srgb, var(--color-action) 75%, transparent)', color: 'var(--color-action)' }}
+      style={tone === 'ink'
+        ? { border: `1.5px solid var(--color-${strong ? 'ink' : 'control-border'})`, color: 'var(--color-ink)', fontWeight: strong ? 600 : undefined }
+        : { border: '1.5px solid color-mix(in srgb, var(--color-action) 75%, transparent)', color: 'var(--color-action)' }}
     >
       {children}
     </button>

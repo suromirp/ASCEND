@@ -3,7 +3,8 @@
 
 import type { RouteProposal, RouteStyle, RouteTarget } from '../../../models/route';
 import { Icon } from '../../core/icons';
-import { Chip, Eyebrow, Segmented } from '../../core/ui';
+import { Eyebrow, SecondaryButton, Segmented } from '../../core/ui';
+import { haptics } from '../../../utils/haptics';
 import { TextButton } from '../../core/TextButton';
 import type { RouteSearchModel } from '../search/routeSearchModel';
 import { steerToTime, trayFacts, type RouteLike } from '../../../engine/route/startTray';
@@ -90,9 +91,9 @@ export function RouteBlock({ model, style, proposal }: { model: RouteSearchModel
       <Facts proposal={proposal} target={target} />
       <div className="flex items-center justify-between gap-3">
         {/* Longer and shorter search again, so they wait until this search is done. */}
-        <div role="group" aria-label={text.length} inert={model.more} className={`flex gap-2 ${model.more ? 'opacity-40' : ''}`}>
+        <div role="group" aria-label={text.length} className="flex gap-2">
           {(['shorter', 'longer'] as const).map((dir) => (
-            <Chip key={dir} tone={lead === dir ? 'lead' : 'quiet'} onClick={() => model.stepLength(dir)}>{text.wish[dir]}</Chip>
+            <SecondaryButton key={dir} tone="ink" strong={lead === dir} disabled={model.more || other.busy} onClick={() => { haptics.tap(); model.stepLength(dir); }}>{text.wish[dir]}</SecondaryButton>
           ))}
         </div>
         <MiniProfile proposal={proposal} />
