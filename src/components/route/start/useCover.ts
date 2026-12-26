@@ -1,4 +1,5 @@
-// How high the panel over the map is, so the map keeps its route and its buttons in the part that shows.
+// How high something over the map is (the panel, the rows above it), so the map keeps its route, its buttons and
+// its labels in the part that shows.
 
 import { useEffect, useState } from 'react';
 
