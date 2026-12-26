@@ -308,7 +308,7 @@ describe('findOtherLoop', () => {
     const terrain = vi.fn(async () => undefined);
     const route = vi.fn(straight);
     const out = await findOtherLoop(place, target, 'east', previous, { route, terrain, cachedTerrain: async () => undefined, offline: () => true });
-    expect(out).toEqual({ ok: false, line: 'Zonder netwerk kan er geen andere lus komen. De lus blijft zoals hij was.' });
+    expect(out).toEqual({ ok: false, line: 'Zonder netwerk kan er geen andere route komen. De lus blijft zoals hij was.' });
     expect(terrain).not.toHaveBeenCalled();
     expect(route).not.toHaveBeenCalled();
   });

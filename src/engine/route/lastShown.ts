@@ -6,7 +6,7 @@ import { metersBetween } from './routeGeometry';
 import type { RouteLike } from './startTray';
 
 /** The phone never says the same spot twice. */
-export const SAME_ASK_M = 150;
+const SAME_ASK_M = 150;
 // A card belongs to a loop when the loop was asked from this close to it.
 const BY_CARD_M = 150;
 
