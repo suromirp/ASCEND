@@ -6,6 +6,7 @@ import { formatPace, paceForTemplate, type PaceRange, type RacePaces } from '../
 import { formatDateNL } from '../../utils/dates';
 import { kmWithClimb } from '../route/planner/runTime';
 import { idHasRole } from '../planning/templateRoles';
+import { indoorText } from '../../text/indoor';
 
 // 'duur' and 'kern' stand on the card of every training; the others only on a card without a Briefing.
 type MissionChipKind = 'duur' | 'kern' | 'zone' | 'tempo' | 'overig';
@@ -73,9 +74,9 @@ export function trainingPace(templateId: string, paces: RacePaces | undefined, m
   return { range, note: `Tempo uit je testloop van ${formatDateNL(paces.test.date)}.${km ? ` ${km}` : ''}` };
 }
 
-// "6:45 tot 7:40", without a unit.
+// "6:45 tot 7:40", without a unit, in the language of the app.
 export function paceRangeText(range: PaceRange): string {
-  return `${formatPace(range.fast)} tot ${formatPace(range.slow)}`;
+  return indoorText.paceRange(formatPace(range.fast), formatPace(range.slow));
 }
 
 export function missionFacts(templateId: string, brief: SessionBrief, paces: RacePaces | undefined, minutes?: number, recentPace?: PaceRange, recentRuns?: number, climbM = 0): MissionFacts {

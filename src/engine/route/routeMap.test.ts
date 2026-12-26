@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attributionFor, boundsOf, cameraDuration, dotFeatures, MAP_TOKENS, nextStage, overlayLayers, overlayColors, paintOpenFreeMap, aerialStyle, photoFallbackLine, photoOffered, plainStyle, resolveMapPhoto, rasterStyle, readMapColors, resolveMapBase, ROUTE_HIT_LAYER, ROUTE_HIT_WIDTH, routeFeatures, stagesFor, type MapColors, type StyleSpec, mapStatusLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, groundLine } from './routeMap';
+import { attributionFor, boundsOf, cameraDuration, dotFeatures, MAP_TOKENS, nextStage, overlayLayers, overlayColors, paintOpenFreeMap, aerialStyle, photoFallbackLine, photoOffered, plainStyle, resolveMapPhoto, rasterStyle, readMapColors, resolveMapBase, ROUTE_HIT_LAYER, ROUTE_HIT_WIDTH, routeFeatures, stagesFor, type MapColors, type StyleSpec, mapStatusLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, groundLine, fitRoutes , sketchFeatures, besideSearch } from './routeMap';
 import { AERIAL_SOURCES } from '../../integrations/aerialImagery';
 
 // Made-up points at the Drielandenpunt, a public place.
@@ -107,7 +107,7 @@ describe('stijlen', () => {
 
   it('plain surface: no outside source, loops on it', () => {
     const s = plainStyle(colors, overlay);
-    expect(Object.keys(s.sources)).toEqual(['ascend-routes', 'ascend-dots', 'ascend-piece']);
+    expect(Object.keys(s.sources)).toEqual(['ascend-routes', 'ascend-dots', 'ascend-piece', 'ascend-sketch']);
     expect(JSON.stringify(s)).not.toContain('http');
     tokenOnly(s);
   });
@@ -231,5 +231,45 @@ describe('the line under the map', () => {
     expect(groundLine({ stage: 'vector', base: 'dark', photoFailed: true, online: false })).toBe('Zonder netwerk is er geen luchtfoto.');
     // Base map Geen: the plain fill is a choice, not an error.
     expect(groundLine({ stage: 'plain', base: 'none', photoFailed: false, online: false })).toBe('');
+  });
+});
+
+describe('the camera beside the route that was on the map', () => {
+  const old = { style: 'simple' as const, ghost: true as const, points: [{ lat: 52, lon: 6 }, { lat: 52.01, lon: 6 }] };
+  const found = { style: 'simple' as const, points: [{ lat: 52, lon: 6 }, { lat: 52.02, lon: 6 }] };
+
+  it('keeps that route in view when the start is still on it, so nothing jumps', () => {
+    expect(fitRoutes([old], { lat: 52.001, lon: 6.001 })).toEqual([old]);
+  });
+
+  it('leaves it out of the fit when the start moved away, so the map goes there at once', () => {
+    expect(fitRoutes([old], { lat: 52, lon: 6.05 })).toEqual([]);
+    expect(fitRoutes([old], undefined)).toEqual([]);
+  });
+
+  it('always fits the loops themselves', () => {
+    expect(fitRoutes([found], { lat: 53, lon: 7 })).toEqual([found]);
+  });
+});
+
+describe('the sketch of a running search', () => {
+  it('draws the aim as a line and only hills and paths as dots', () => {
+    const at = { lat: 52, lon: 5 };
+    const made = sketchFeatures({ aim: [at, { lat: 52.01, lon: 5 }, at], features: [{ ...at, kind: 'hill' }, { ...at, kind: 'dirt_path' }, { ...at, kind: 'water' }] });
+    expect(made.features.map((f) => f.properties.kind)).toEqual(['hill', 'path', 'aim']);
+    expect(sketchFeatures(undefined).features).toEqual([]);
+    expect(sketchFeatures({ aim: [at] }).features).toEqual([]);
+  });
+});
+
+describe('the loop that stays on the map while a new search runs', () => {
+  const at = { lat: 52.4, lon: 6.9 };
+  it('stays when it starts about where the search starts', () => {
+    expect(besideSearch(at, { lat: 52.404, lon: 6.9 })).toBe(true);
+  });
+  it('goes when the search is somewhere else, or nobody knows where yet', () => {
+    expect(besideSearch(at, { lat: 52.45, lon: 6.96 })).toBe(false);
+    expect(besideSearch(at, undefined)).toBe(false);
+    expect(besideSearch(undefined, at)).toBe(false);
   });
 });

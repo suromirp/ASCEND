@@ -3,6 +3,7 @@
 // lives while the sheet is open.
 
 import type { RoutePoint, RouteFn, RouteProposal } from '../../models/route';
+import { routeWayText } from '../../text/routeWay';
 import { runRouteText } from '../../text/runRoute';
 import { formatNumberNL } from '../../utils/number';
 import { insideAny, reverseProposal } from './routeAdjust';
@@ -14,57 +15,45 @@ import { notedOutcome, terrainFound } from './planner/outcomeNotes';
 import { proposeAdventure } from './planner/roundLoop';
 import type { PlanInput } from './planner/planInput';
 
-const DIRECTION_LINE = 'Een nieuwe lus die die kant op gaat. Ligt daar niets, dan staat dat erbij.';
+const words = routeWayText.other;
 
 export type OtherLoopChoice = 'reverse' | 'otherSide' | 'north' | 'east' | 'south' | 'west' | LoopKind | 'via';
 
 // The choices in the sheet, one explanation line per row; the four directions share
 // `DIRECTION_LINE`.
 export const OTHER_LOOP_CHOICES: { choice: OtherLoopChoice; label: string; line: string }[] = [
-  { choice: 'reverse', label: 'Andersom', line: 'Dezelfde lus achterstevoren. Geen nieuwe zoektocht.' },
-  { choice: 'otherSide', label: 'Een andere kant op', line: 'Een nieuwe lus die de kant van deze lus overslaat.' },
-  { choice: 'north', label: 'Noord', line: DIRECTION_LINE },
-  { choice: 'east', label: 'Oost', line: DIRECTION_LINE },
-  { choice: 'south', label: 'Zuid', line: DIRECTION_LINE },
-  { choice: 'west', label: 'West', line: DIRECTION_LINE },
-  { choice: 'water', label: 'Langs water', line: 'Een nieuwe lus langs rivieren, kanalen en plassen.' },
-  { choice: 'wood', label: 'Door bos of groen', line: 'Een nieuwe lus langs bos en parken.' },
-  { choice: 'unpaved', label: 'Meer onverhard', line: 'Een nieuwe lus over zoveel mogelijk onverharde paden.' },
-  { choice: 'via', label: 'Via een punt', line: 'Je tikt op de kaart waar de lus langs moet. Hij komt terug bij de start.' },
+  { choice: 'reverse', ...words.reverse },
+  { choice: 'otherSide', ...words.otherSide },
+  { choice: 'north', label: words.north, line: words.directionLine },
+  { choice: 'east', label: words.east, line: words.directionLine },
+  { choice: 'south', label: words.south, line: words.directionLine },
+  { choice: 'west', label: words.west, line: words.directionLine },
+  { choice: 'water', ...words.water },
+  { choice: 'wood', ...words.wood },
+  { choice: 'unpaved', ...words.unpaved },
+  { choice: 'via', ...words.via },
 ];
 
 export const LOOP_KINDS: LoopKind[] = ['water', 'wood', 'unpaved'];
 const isLoopKind = (c: OtherLoopChoice): c is LoopKind => c === 'water' || c === 'wood' || c === 'unpaved';
 
 // Picking mode for "Via een punt": the line above the map and the buttons.
-export const VIA_PICK_LINE = 'Tik waar de lus langs moet';
-const VIA_NOTE = 'Deze lus gaat langs het punt dat je koos.';
-const NOTHING_OF_KIND: Record<LoopKind, string> = {
-  water: 'ligt geen water',
-  wood: 'ligt geen bos of park',
-  unpaved: 'liggen geen onverharde paden',
-};
+export const VIA_PICK_LINE = words.viaPick;
+const VIA_NOTE = words.viaNote;
+const NOTHING_OF_KIND: Record<LoopKind, string> = words.none;
 
 // What a new search sends, per start. The precision follows `findRoutes`: the route planner gets a precise start as it
 // is and OpenStreetMap, with Open-Meteo for the hills, about 100 m for your current place; "Ongeveer" stays rounded for all.
-const START_SENT: Record<StartPlan['kind'], string> = {
-  here: 'Je plek van nu gaat precies naar de routeplanner, en op ongeveer 100 m naar OpenStreetMap en Open-Meteo (hoogte van heuvels).',
-  home: 'Het punt van Thuis gaat precies naar de routeplanner, en bijna precies naar OpenStreetMap en Open-Meteo (hoogte van heuvels).',
-  tap: 'Het punt dat je op de kaart koos gaat precies naar de routeplanner, en bijna precies naar OpenStreetMap en Open-Meteo (hoogte van heuvels).',
-  place: 'De plek die je koos gaat precies naar de routeplanner, en bijna precies naar OpenStreetMap en Open-Meteo (hoogte van heuvels).',
-  approx: 'Alleen je plek, afgerond op ongeveer een kilometer, gaat naar de routeplanner, OpenStreetMap en Open-Meteo (hoogte van heuvels).',
-  locate: '',
-  ask: '',
-};
+const START_SENT: Record<StartPlan['kind'], string> = { ...words.sent, locate: '', ask: '' };
 
 export const otherLoopSourcesLine = (start: StartPlan['kind'] | undefined): string =>
-  ['Een nieuwe lus vraagt dezelfde routeplanner en dezelfde kaartgegevens als de eerste.', start ? START_SENT[start] : '', 'Kies je Via een punt, dan gaat dat punt ook naar de routeplanner.'].filter(Boolean).join(' ');
+  [words.sourcesStart, start ? START_SENT[start] : '', words.sourcesVia].filter(Boolean).join(' ');
 
 const DIRECTION: Record<'north' | 'east' | 'south' | 'west', { deg: number; where: string }> = {
-  north: { deg: 0, where: 'het noorden' },
-  east: { deg: 90, where: 'het oosten' },
-  south: { deg: 180, where: 'het zuiden' },
-  west: { deg: 270, where: 'het westen' },
+  north: { deg: 0, where: words.where.north },
+  east: { deg: 90, where: words.where.east },
+  south: { deg: 180, where: words.where.south },
+  west: { deg: 270, where: words.where.west },
 };
 
 // A direction keeps points within this many degrees of it.
@@ -97,7 +86,7 @@ export function loopHeading(points: readonly RoutePoint[], start: RoutePoint): n
   return far ? bearing(start, far) : undefined;
 }
 
-const COMPASS = ['het noorden', 'het noordoosten', 'het oosten', 'het zuidoosten', 'het zuiden', 'het zuidwesten', 'het westen', 'het noordwesten'];
+const COMPASS = words.compass;
 const compassWord = (deg: number): string => COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 
 const km = (m: number) => {
@@ -109,12 +98,12 @@ export type OtherLoopResult = { ok: true; proposal: RouteProposal; note?: string
   // `final`: the same question gives the same answer, so there is nothing to try again.
   | { ok: false; line: string; final?: true };
 
-const STAYS = 'De lus blijft zoals hij was.';
+const STAYS = words.stays;
 
 export function otherLoopFailLine(reason: string): string {
-  if (reason === 'offline') return `Zonder netwerk kan er geen andere lus komen. ${STAYS}`;
-  if (reason === 'timeout') return `De routeplanner antwoordde niet op tijd. ${STAYS}`;
-  return `Er is geen andere lus gevonden. ${STAYS}`;
+  if (reason === 'offline') return `${words.offline} ${STAYS}`;
+  if (reason === 'timeout') return `${words.slow} ${STAYS}`;
+  return `${words.notFound} ${STAYS}`;
 }
 
 const around = (deg: number, turn: number): number[] => [deg, deg + turn, deg - turn].map((d) => (d + 360) % 360);
@@ -140,18 +129,18 @@ export async function proposeOtherLoop(input: PlanInput, route: RouteFn, choice:
 
   if (choice === 'via') {
     if (!via) return { ok: false, line: otherLoopFailLine('error') };
-    if (insideAny(via, input.avoid)) return { ok: false, line: `Dat punt ligt in een stuk dat je vermijdt. ${STAYS}` };
+    if (insideAny(via, input.avoid)) return { ok: false, line: `${words.avoided} ${STAYS}` };
     const out = await proposeAdventure(input, route, { via });
-    if (!out.ok && (out.reason === 'unmapped' || out.reason === 'nothing')) return { ok: false, line: `Bij dat punt ligt geen pad dat de routeplanner kent. ${STAYS}` };
+    if (!out.ok && (out.reason === 'unmapped' || out.reason === 'nothing')) return { ok: false, line: `${words.noPath} ${STAYS}` };
     return finish(out, VIA_NOTE);
   }
 
   if (isLoopKind(choice)) {
     // A saved place from before water and forest does not know them: say they are unknown, not
     // that there are none.
-    if (!input.terrain || (choice !== 'unpaved' && input.terrain.scenery !== true)) return { ok: false, line: `Water en bos rond deze plek zijn nog niet opgehaald. ${STAYS}` };
+    if (!input.terrain || (choice !== 'unpaved' && input.terrain.scenery !== true)) return { ok: false, line: `${words.unfetched} ${STAYS}` };
     const radius = km(input.target.distanceKm * 1000 * FIRST_REACH);
-    if (adventureVias(input, FIRST_REACH, undefined, choice).every((v) => v.pad)) return { ok: false, line: `Binnen ${radius} ${NOTHING_OF_KIND[choice]}. ${STAYS}` };
+    if (adventureVias(input, FIRST_REACH, undefined, choice).every((v) => v.pad)) return { ok: false, line: `${words.nothing(radius, NOTHING_OF_KIND[choice])} ${STAYS}` };
     return finish(await proposeAdventure(input, route, { kind: choice }));
   }
 
@@ -168,8 +157,8 @@ export async function proposeOtherLoop(input: PlanInput, route: RouteFn, choice:
     // without a direction would give the same loop, so nothing leaves the phone.
     const radius = km(input.target.distanceKm * 1000 * FIRST_REACH);
     const heading = loopHeading(previous.points, input.start);
-    const differs = heading === undefined ? '' : ` De lus die er is gaat naar ${compassWord(heading)}.`;
-    return finish({ ok: true, proposal: previous }, `Naar ${where} liggen binnen ${radius} geen paden of hellingen.${differs}`);
+    const differs = heading === undefined ? '' : ` ${words.goes(compassWord(heading))}`;
+    return finish({ ok: true, proposal: previous }, `${words.nothingThere(where, radius)}${differs}`);
   }
   // A circle and not a fan of points: a fan comes back over the road it went out on.
   return round(await proposeAdventure(input, route, { headings: around(deg, DIRECTION_TURN) }), choice);

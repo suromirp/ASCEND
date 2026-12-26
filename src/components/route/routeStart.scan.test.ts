@@ -26,11 +26,11 @@ describe('Start bij in the direction and on the screen', () => {
   it('the direction searches only via maySearch, with the question from startView, and Opnieuw is a new attempt', () => {
     expect(search).toContain('const start = startView(plan);');
     expect(search).toContain('const ready = start.ready;');
-    expect(search).toContain('if (!maySearch({ closing, enabled, asked, ready, searchNeeded,');
+    expect(search).toContain('may: maySearch({ closing, enabled, asked, ready, searchNeeded,');
     expect(search).toContain('ask: start.ask !== undefined,');
     expect(search).toContain('ask: start.ask,');
     expect(search).toMatch(/retryHere: \(\) => \{[^}]*setStartPicked\('here'\);[^}]*setAttempt\(\(n\) => n \+ 1\);/);
-    expect(search).toContain("searchFailLine(search.kind, step?.key === key ? step.step : undefined, !isOffline())");
+    expect(search).toContain("searchFailLine(search.kind, running.step, !isOffline())");
     expect(searchParts.length).toBeGreaterThanOrEqual(5);
     for (const [file, text] of searchParts) expect(text, file).not.toMatch(/navigator\.onLine/);
   });
@@ -49,11 +49,11 @@ describe('Start bij in the direction and on the screen', () => {
     expect(briefing).not.toContain('<Chip tone="quiet" selected={p.key === view.place}');
     expect(css).toMatch(/\.st-chip\.quiet\[aria-pressed="true"\] \{ border-color: var\(--color-control-border\); background: var\(--color-track\); color: var\(--color-ink\); font-weight: 600; \}/);
   });
-  it('during searching the advice line has a fixed height of two lines, and the fallback line is with the chips', async () => {
+  it('during searching the advice line has a fixed height of two lines, and the fallback line stays under it', async () => {
     const line = (await import('./PlaceAdviceLine.tsx?raw')).default as string;
     expect(line).toContain("const TWO_LINES = '2.75rem';");
     expect(line).toContain('minHeight: TWO_LINES');
-    expect(briefing).toContain('{model.startLine ? <p role="status" className="text-sm leading-snug" style={dim}>{model.startLine}</p> : null}');
+    expect(briefing).toContain('const startLine = model.startLine ? <p role="status" className="text-sm leading-snug" style={dim}>{model.startLine}</p> : null;');
   });
   it('the bar stops its frames after twice the limit', () => {
     expect(searching).toContain('BAR_STOP_FACTOR * limitMs) frame = requestAnimationFrame(tick)');

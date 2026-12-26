@@ -2,6 +2,7 @@
 // climb counts once it reaches the threshold, then from the real valley to the real top, so no
 // threshold is lost per climb. Movement below the threshold is noise.
 
+import { routeWayText } from '../../text/routeWay';
 import { isNum } from '../../utils/guards';
 import { formatNumberNL } from '../../utils/number';
 
@@ -86,7 +87,7 @@ export const isNearlyFlat = (ascentM: number): boolean => !(ascentM >= NEARLY_FL
 // The climb of a loop in words, the same for a proposal and a saved route. Below about 40 m the
 // figure is unreliable, so no number, unless the training asks climb.
 export const climbFact = (ascentM: number, asksClimb: boolean): string =>
-  !asksClimb && isNearlyFlat(ascentM) ? 'vrijwel vlak' : `${formatNumberNL(Math.round(ascentM / 10) * 10, 0)} hoogtemeters`;
+  !asksClimb && isNearlyFlat(ascentM) ? routeWayText.flat : routeWayText.ascentFact(formatNumberNL(Math.round(ascentM / 10) * 10, 0));
 
 // A leg counts only once it moves at least `threshold` against the previous one. The first
 // turning point is where the first leg began, the last the extreme of the last leg.

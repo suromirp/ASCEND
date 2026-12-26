@@ -32,6 +32,9 @@ export function tappedSize(size: TraySize): TraySize {
   return size === 'open' ? 'strip' : steppedSize(size, 'larger');
 }
 
+/** What the numbers read of a route: a proposal, or a route that is kept with a training. */
+export type RouteLike = Pick<RouteProposal, 'distanceM' | 'ascentM' | 'points' | 'targetAscentM'>;
+
 export interface TrayFacts {
   /** The expected minutes of this route for a run; absent for a walk or a fixed distance. */
   minutes?: number;
@@ -45,7 +48,7 @@ export interface TrayFacts {
 }
 
 /** The numbers of the chosen route as the panel shows them, rounded like the labels on the map. */
-export function trayFacts(proposal: RouteProposal, target: RouteTarget): TrayFacts {
+export function trayFacts(proposal: RouteLike, target: RouteTarget): TrayFacts {
   const figures = routeFigures(proposal);
   const minutes = runMinutes(proposal, target);
   const asked = isTimedRun(target) ? askedRunMinutes(target) : undefined;
@@ -56,4 +59,29 @@ export function trayFacts(proposal: RouteProposal, target: RouteTarget): TrayFac
     ...(figures.ascentM !== undefined ? { climb: short ? { m: figures.ascentM, short, asked: Math.round(target.ascentM) } : { m: figures.ascentM, short } } : {}),
     ...(asked !== undefined && minutes !== undefined ? (closeOnTime(proposal, target) ? { fits: asked } : timeOffMatters(minutes, asked) ? { off: asked } : {}) : {}),
   };
+}
+
+/** The numbers of a route you kept: the same, without how it falls short of the training. */
+export function keptFacts(route: RouteLike, target: RouteTarget): TrayFacts {
+  const { off: _off, climb, ...facts } = trayFacts(route, target);
+  return { ...facts, ...(climb ? { climb: { m: climb.m, short: false } } : {}) };
+}
+
+/** Which of Korter and Langer brings a route that is clearly off the time closer to the training. */
+export function steerToTime(facts: TrayFacts): 'shorter' | 'longer' | undefined {
+  if (facts.off === undefined || facts.minutes === undefined) return undefined;
+  return facts.minutes > facts.off ? 'shorter' : 'longer';
+}
+
+/**
+ * Where the row of places scrolls to on opening or after a choice: stay when the chosen card is in view, else so far
+ * that it is, with a card (never a piece of one) at the left edge. `starts` are the left edges of the cards, `pad` the
+ * space the row keeps at each side.
+ */
+export function rowScroll(starts: readonly number[], chosen: { start: number; end: number }, now: number, width: number, pad: number): number {
+  if (chosen.start >= now + pad && chosen.end <= now + width - pad) return now;
+  const least = chosen.end + pad - width;
+  if (least <= 0) return 0;
+  const at = starts.map((s) => s - pad).filter((s) => s >= least && s <= chosen.start - pad);
+  return at.length > 0 ? Math.min(...at) : chosen.start - pad;
 }

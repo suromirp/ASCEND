@@ -7,7 +7,8 @@ import type { RouteLabel } from '../../engine/route/routeAlternatives';
 import { RouteLabels } from './RouteLabels';
 import type { RouteMapView } from './routeMapView';
 
-const labels: RouteLabel[] = [{ style: 'simple', lines: ['+0,8 km', '\u221240 m klimmen'], at: { lat: 50, lon: 6 }, middle: { lat: 50, lon: 6 } }];
+const labels: RouteLabel[] = [{ style: 'simple', lines: ['+0,8 km', '\u221240 m klimmen'], at: { lat: 50, lon: 6 }, middle: { lat: 50, lon: 6 }, points: [{ lat: 50, lon: 6 }, { lat: 51, lon: 6 }] }];
+let far: { x: number; y: number } | undefined;
 let root: Root;
 let spot: { x: number; y: number } | undefined;
 const onMoveRef = createRef<() => void>() as { current: (() => void) | undefined };
@@ -22,9 +23,10 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100);
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(44);
   spot = { x: 150, y: 100 };
+  far = undefined;
   onChoose.mockReset();
   root = createRoot(document.getElementById('root')!);
-  const view = { current: { project: () => spot } as unknown as RouteMapView };
+  const view = { current: { project: (q: { lat: number }) => (q.lat === 51 && far ? far : spot) } as unknown as RouteMapView };
   act(() => root.render(createElement(RouteLabels, { labels, view, onChoose, onMoveRef })));
 });
 afterEach(() => {
@@ -56,6 +58,16 @@ describe('a label on the map', () => {
     spot = undefined;
     onMoveRef.current!();
     expect(button().style.visibility).toBe('hidden');
+  });
+  it('is left out while the loop it labels runs off the map', () => {
+    far = { x: 150, y: -40 };
+    onMoveRef.current!();
+    expect(button().style.visibility).toBe('hidden');
+  });
+  it('stays under the room of the controls at the top', () => {
+    const view = { current: { project: () => ({ x: 150, y: 10 }) } as unknown as RouteMapView };
+    act(() => root.render(createElement(RouteLabels, { labels, view, onChoose, onMoveRef, top: 56 })));
+    expect(Number(button().style.transform.match(/-?\d+/g)![1])).toBeGreaterThanOrEqual(56);
   });
   it('chooses its loop and says what it is', () => {
     expect(button().getAttribute('aria-label')).toContain('+0,8 km, \u221240 m klimmen');

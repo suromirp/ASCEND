@@ -14,7 +14,7 @@ describe('treadmillCard', () => {
     const card = treadmillCard(plan('tpl_hill_intervals'), 'incline_treadmill_intervals', 'Heuvelintervallen')!;
     expect(card.title).toBe('Heuvelintervallen, op de loopband');
     expect(card.lines).toContain('Herhaal 5×');
-    expect(card.lines).toContain('   Hard · 1:00 · helling 4 tot 5% · tempo hard, RPE 8-9');
+    expect(card.lines).toContain('   Hard · 1:00 · helling 4 tot 5% · tempo hard, alleen losse woorden');
     expect(card.lines).toContain('   Rust · 2:00 · helling 0 tot 1% · tempo wandelen of heel rustig joggen');
     expect(card.text.split('\n')[0]).toBe(card.title);
   });

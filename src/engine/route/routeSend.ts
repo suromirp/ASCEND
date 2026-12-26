@@ -1,17 +1,18 @@
 // Texts for the button that shares a proposed loop. Pure. ASCEND sends nothing itself: the phone
 // shows its list of apps and the user picks one, so the button names no app.
 
+import { routeWayText } from '../../text/routeWay';
 import { watchText } from '../../text/watch';
 import type { WatchBrand } from '../integrations/watchBrand';
 
 export const GPX_MIME = 'application/gpx+xml';
 
 // Title of the Android chooser and the share sheet.
-export const SEND_TITLE = 'Route openen met';
+export const SEND_TITLE = routeWayText.send.title;
 // What happens after a tap, and which app puts it on a Garmin.
-export const SEND_HINT = 'Tik op Route delen, kies Garmin Connect in de lijst met apps en sla de route op als koers.';
+export const SEND_HINT = routeWayText.send.hint;
 // Where sharing is not possible: open the file.
-export const SAVE_HINT = 'Open het bestand met Garmin Connect en sla de lus op als koers.';
+export const SAVE_HINT = routeWayText.send.saveHint;
 
 export type RouteSendOutcome =
   // The sheet was open; ASCEND does not know what was chosen.
@@ -39,27 +40,27 @@ export function sendLine(outcome: RouteSendOutcome, brand: WatchBrand = 'garmin'
   switch (outcome.kind) {
     case 'offered':
     case 'waiting':
-      return { text: 'De lijst met apps is geopend. Voor je horloge kies je Garmin Connect; staat die er niet bij, download dan het GPX-bestand.', warn: false };
+      return { text: routeWayText.send.offered, warn: false };
     case 'shared':
-      return { text: 'Gedeeld. Koos je Garmin Connect, sla de lus daar dan op als koers.', warn: false };
+      return { text: routeWayText.send.shared, warn: false };
     case 'cancelled':
-      return { text: 'Niets gedeeld.', warn: false };
+      return { text: routeWayText.send.cancelled, warn: false };
     case 'unavailable':
-      return { text: 'Delen kan hier niet. Kies GPX downloaden.', warn: true };
+      return { text: routeWayText.send.unavailable, warn: true };
     case 'failed':
-      if (outcome.step === 'file') return { text: 'Het bestand klaarzetten lukte niet. Probeer het nog eens.', warn: true };
-      if (outcome.step === 'slow') return { text: 'Het duurde te lang. Probeer het nog eens of kies GPX downloaden.', warn: true };
-      return { text: 'Het venster openen lukte niet. Kies GPX downloaden.', warn: true };
+      if (outcome.step === 'file') return { text: routeWayText.send.fileFailed, warn: true };
+      if (outcome.step === 'slow') return { text: routeWayText.send.slow, warn: true };
+      return { text: routeWayText.send.openFailed, warn: true };
   }
 }
 
 // From Garmin Connect to the watch. Names in Garmin Connect can differ by version, so this says
 // what you do rather than every button.
-export const WATCH_STEPS_TITLE = 'Zo komt hij op je horloge';
+export const WATCH_STEPS_TITLE = routeWayText.send.stepsTitle;
 export const WATCH_STEPS: string[] = [
-  'Sla de lus in Garmin Connect op als koers. Dat vraagt internet.',
-  'Stuur de koers in Garmin Connect naar je horloge en synchroniseer.',
-  'Op je horloge: kies Hardlopen, dan Navigatie, Koersen.',
+  routeWayText.send.stepSave,
+  routeWayText.send.stepSync,
+  routeWayText.send.stepWatch,
 ];
 
 // What a saved file returns (storage/route/routeFile.ts): in a folder, downloaded, or not.
@@ -70,8 +71,8 @@ export type RouteFileLine = { ok: true; where: 'download' | 'folder'; name: stri
 export function routeActionLine(hasSender: boolean, done?: { send: RouteSendOutcome } | { file: RouteFileLine }, brand?: WatchBrand): SendLine {
   if (!done) return { text: hasSender ? SEND_HINT : SAVE_HINT, warn: false };
   if ('send' in done) return sendLine(done.send, brand);
-  if (!done.file.ok) return { text: 'Opslaan lukte niet. Probeer het nog eens.', warn: true };
-  const saved = done.file.where === 'folder' ? `Opgeslagen als ${done.file.name} in ${done.file.label}.` : `Gedownload als ${done.file.name}.`;
+  if (!done.file.ok) return { text: routeWayText.send.saveLost, warn: true };
+  const saved = done.file.where === 'folder' ? routeWayText.send.inFolder(done.file.name, done.file.label ?? '') : routeWayText.send.downloaded(done.file.name);
   return { text: `${saved} ${SAVE_HINT}`, warn: false };
 }
 
@@ -80,5 +81,5 @@ export function routeActionLine(hasSender: boolean, done?: { send: RouteSendOutc
  * appears once.
  */
 export function watchSteps(hasSender: boolean): string[] {
-  return [`${hasSender ? SEND_HINT : SAVE_HINT} Dat vraagt internet.`, ...WATCH_STEPS.slice(1)];
+  return [`${hasSender ? SEND_HINT : SAVE_HINT} ${routeWayText.send.needsNet}`, ...WATCH_STEPS.slice(1)];
 }

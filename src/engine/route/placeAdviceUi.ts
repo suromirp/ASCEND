@@ -2,6 +2,7 @@
 // rows "Anders kiezen" has and in what order, and which loop notes stay amber. Plans and stores
 // nothing. (Not engine/today/adviceFirst.ts, which is the first advice round.)
 
+import { indoorText } from '../../text/indoor';
 import { plural } from '../../text/plural';
 import type { RouteProposal, RouteStyle, RouteTarget } from '../../models/route';
 import type { TrainingGoal } from '../../models/goals';
@@ -23,16 +24,16 @@ export const ADVICE_TEXT = {
   tag: 'Advies',
   whereTrain: 'Waar train je?',
   startAt: 'Start bij',
-  here: 'Waar je nu bent',
+  here: 'Vanaf hier',
   home: 'Thuis',
   otherPlace: 'Andere plek',
   settingsDrive: 'Rijtijd naar heuvels',
   settingsWhen: 'Wanneer adviseert de app de rit',
   settingsLonger: 'Langer maken voor de rit',
   foundTitle: 'Op de kaart lag',
-  ownChoice: (label: string) => `Je koos zelf: ${label}.`,
+  ownChoice: indoorText.ownChoice,
   // The default way is indoors and you did not choose: there is no loop to base advice on.
-  indoorDefault: 'Je doet dit nu binnen.',
+  indoorDefault: indoorText.indoorDefault,
   loopFellBack: (first: string, got: string) => `${first} lukte niet, dit is een ${got}.`,
 } as const;
 
