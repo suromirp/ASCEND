@@ -1,4 +1,4 @@
-// Run with the heights and slopes at the profile (0162c12).
+// The new route screen, also with a kept route.
 // Temporary, on this branch only: the way from the Briefing to a guided run, with the web version that is online now.
 import { _android as android } from 'playwright';
 import { execFileSync } from 'node:child_process';
@@ -89,32 +89,34 @@ try {
   await click(/^Briefing: Lange duurloop/, 2500); png('2-briefing'); log('briefing:', (await text()).slice(-700));
   await click(/^Kies waar je traint/, 2500); png('2a-start-screen'); log('start screen:', (await text()).slice(-700));
   const loop = () => p.getByRole('dialog', { name: 'Route kiezen op de kaart' }).getByRole('button', { name: 'Loop deze route' });
-  if (!(await loop().count())) { await click(/^Waar je nu bent/, 3000); await dialogs(); }
-  for (let i = 0; i < 60 && !(await loop().count()); i++) {
+  // A route is there when its button can be tapped, not when it only stands there during a search.
+  const ready = async () => { const b = loop(); return (await b.count()) > 0 && (await b.first().isEnabled().catch(() => false)); };
+  if (!(await loop().count())) { await click(/^(Waar je nu bent|Vanaf hier)$/, 3000); await dialogs(); }
+  for (let i = 0; i < 60 && !(await ready()); i++) {
     tapText(/^(While using the app|Allow)$/);
     if (await p.getByRole('button', { name: /^Opnieuw$/ }).count()) { log('no place yet, again'); await click(/^Opnieuw$/, 1000); }
     if (i === 6) png('2b-searching');
     await sleep(2500);
   }
-  check('the start screen gives a route to run', !!(await loop().count()), (await text()).slice(-300));
+  check('the start screen gives a route to run', await ready(), (await text()).slice(-300));
   await sleep(3000); png('2c-route'); log('route:', (await text()).slice(-600));
   await click(/^Paneel helemaal openen/, 1200); png('2d-panel-open'); await click(/^Paneel kleiner maken/, 1200); png('2e-panel-small'); log('panel small:', (await text()).slice(-200));
-  check('the button stays with a small panel', !!(await loop().count()));
+  check('the button stays with a small panel', await ready());
   await click(/^Paneel groter maken/, 1200);
   // The Briefing and back: the choice stays.
   await p.getByRole('dialog', { name: 'Route kiezen op de kaart' }).getByRole('button', { name: 'Terug' }).click(); await sleep(2500); png('2f-briefing-route'); log('briefing with route:', (await text()).slice(-600));
   check('the Briefing itself runs the route too', !!(await p.getByRole('button', { name: 'Loop deze route' }).count()));
   await click(/^Kies waar je traint/, 4000);
-  for (let i = 0; i < 40 && !(await loop().count()); i++) await sleep(2000);
-  check('opened again: the route is there at once', !!(await loop().count())); png('2g-again');
+  for (let i = 0; i < 40 && !(await ready()); i++) await sleep(2000);
+  check('opened again: the route is there at once', await ready()); png('2g-again');
   // A place elsewhere first gives the way there, and still lets you run.
-  const place = p.locator('[aria-label="Waar doe je deze training"] button').filter({ hasNotText: /Vanaf hier|Thuis|Buiten|Binnen|Zonder klim/ }).first();
+  const place = p.locator('[aria-label="Waar doe je deze training"] button').filter({ hasNotText: /Vanaf hier|Thuis|Buiten|Binnen|Zonder klim|Andere plek|Hardlopen|Wandelen|Loopband|Vlak/ }).first();
   if (await place.count()) {
-    await place.click(); await sleep(4000); for (let i = 0; i < 40 && /Routes zoeken/.test(await text()); i++) await sleep(2000);
+    await place.click(); await sleep(4000); for (let i = 0; i < 40 && /Routes zoeken|Lussen zoeken/.test(await text()); i++) await sleep(2000);
     await sleep(3000); png('2h-elsewhere'); log('elsewhere:', (await text()).slice(-400));
-    await p.getByRole('button', { name: /^Vanaf hier/ }).first().click(); await sleep(4000);
-    for (let i = 0; i < 40 && !(await loop().count()); i++) await sleep(2000);
-    check('back to where you are: a route again', !!(await loop().count())); png('2i-here');
+    await p.locator('[aria-label="Waar doe je deze training"]').getByRole('button', { name: /^Vanaf hier/ }).first().click(); await sleep(4000);
+    for (let i = 0; i < 40 && !(await ready()); i++) await sleep(2000);
+    check('back to where you are: a route again', await ready()); png('2i-here');
   }
   await loop().first().click();
   const start = p.getByRole('button', { name: 'Start', exact: true });
@@ -205,10 +207,30 @@ try {
   fs.writeFileSync(`${OUT}/run-log-voice.txt`, rows().join('\n') + '\n');
   log('heard:', rows().filter((l) => l.includes('"heard"')).join(' '));
   await click('Klaar', 1500, { exact: true });
+  // A route kept with the training: still there after the app was closed, and it runs too.
+  const files = logs().length;
+  await click(/^Bewaar voor deze training/, 4000); png('10-kept'); log('kept:', (await text()).slice(-300));
+  await again(); await quiet(); log('today with a kept route:', (await text()).slice(0, 500));
+  await click(/^Briefing: Lange duurloop/, 3000);
+  check('kept: the Briefing still has the route after a restart', !!(await p.getByRole('button', { name: 'Loop deze route' }).count()));
+  await click(/^Kies waar je traint/, 4000); png('11-kept-screen'); log('kept, screen:', (await text()).slice(-300));
+  check('kept: the route screen opens with it', (await ready()) && /Route verwijderen/.test(await text()));
+  await click(/^Andere route/, 5000); for (let i = 0; i < 30 && !(await ready()); i++) await sleep(2000);
+  png('12-kept-other'); await click(/^Annuleren/, 2500);
+  check('kept: after another route was looked for it is still there', (await ready()) && /Route verwijderen/.test(await text()));
+  geo(at(0)); m = 0; await loop().first().click(); await start.waitFor({ timeout: 30000 });
+  await p.waitForFunction(() => /Afslagen/.test(document.body.innerText), null, { timeout: 60000 }).catch(() => {});
+  await sleep(1000); await press();
+  check('kept: start works', running(), notice());
+  const v3 = vibes(); await go(turns[0] - 5); await sleep(1000); png('13-kept-running');
+  check('kept: a cue at the first turn', vibes() > v3);
+  await click('Stoppen', 1200, { exact: true }); await click('Stoppen', 3000, { exact: true });
+  check('kept: stop works, with its log', !running() && logs().length === files + 1);
+  await click('Klaar', 2000, { exact: true });
   // Killed halfway: what was written stays.
   m = 0; geo(at(0)); await click('Loop deze route', 3000); await press(); await go(60);
   sh(`am force-stop ${PKG}`); await sleep(1500);
-  check('app killed: the log is still there', logs().length === 3 && rows().length > 10 && !/"end"/.test(rows().at(-1)), rows().length);
+  check('app killed: the log is still there', logs().length === files + 2 && rows().length > 10 && !/"end"/.test(rows().at(-1)), rows().length);
 } catch (e) {
   check('the walk came to its end', false, e.message.slice(0, 400)); png('x-error'); log((p ? await text() : '').slice(-600));
 }
