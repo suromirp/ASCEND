@@ -406,7 +406,7 @@ export function TrainingBriefing({
   const words = !resultMode && (
     <>
       {/* Indoors the switch above already says what you chose. */}
-      {adviceLine && !(indoor && ownKey) && !(byRoute && (showSaved || model.stage === 'reading' || model.stage === 'first-question')) && <PanelCard><PlaceAdviceLine view={adviceLine} onWhy={() => openOver('why')} {...(byRoute && model.startLine ? { extra: model.startLine } : {})} /></PanelCard>}
+      {adviceLine && !(indoor && ownKey) && !(byRoute && (showSaved || (adviceLine.searching && !!showRoute) || model.stage === 'reading' || model.stage === 'first-question')) && <PanelCard><PlaceAdviceLine view={adviceLine} onWhy={() => openOver('why')} {...(byRoute && model.startLine ? { extra: model.startLine } : {})} /></PanelCard>}
       {byRoute && !adviceLine && !showSaved && say(note)}
       {byRoute && !adviceLine && searchOn && !showSaved && say(model.startLine)}
       {showSaved && say(placeNote)}
@@ -455,7 +455,7 @@ export function TrainingBriefing({
           <TileGrid tiles={tiles} onOpen={openRow} />
           {/* Under the tiles, so nothing moves under your finger when the search ends. */}
           {showRoute && <RouteNotes model={model} route={showRoute} kept={showSaved} date={date} covered={!!adviceLine?.coversGoal} />}
-          {showRoute && !showSaved && model.more && !adviceLine?.searching && say(text.better)}
+          {showRoute && !showSaved && model.more && say(text.better)}
           {/* Only for running. */}
           <ShortTestBlock session={session} minutes={shortTestRunMinutes(session, workout)} place={view.place} />
           {/* Only outside, with the question about OpenStreetMap. */}

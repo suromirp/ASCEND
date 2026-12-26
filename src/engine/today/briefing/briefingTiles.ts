@@ -32,12 +32,12 @@ export function briefingTiles(rows: readonly BriefingRow[], outside: BriefingOut
   const of = (id: BriefingRowId) => rows.find((r) => r.id === id);
   const tiles: BriefingTile[] = [];
   const weather = of('weather');
-  if (weather && outside && (outside.wear.length > 0 || outside.coverSkin)) {
+  if (weather && !done && outside && (outside.wear.length > 0 || outside.coverSkin)) {
     const [first, ...rest] = outside.wear.map((item) => weatherText.wear[item]);
     const sub = [...rest, ...(outside.coverSkin ? [eveningText.coverSkin] : [])].join(', ');
     tiles.push({ row: weather, title: capitalize(first ?? eveningText.coverSkin), sub: first ? sub : '', wear: outside.wear.slice(0, WEAR_SHOWN), ...(outside.coverSkin ? { warn: true } : {}) });
   }
-  const fuel = of('fuel');
+  const fuel = done ? undefined : of('fuel');
   if (fuel) tiles.push({ row: fuel, title: fuel.title ?? BRIEFING_TEXT.fuel, sub: fuel.line });
   const watch = done ? undefined : of('watch');
   if (watch) {

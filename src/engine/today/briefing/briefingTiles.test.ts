@@ -28,6 +28,10 @@ describe('briefingTiles', () => {
     expect(tile.warn).toBe(true);
     expect(tile.title.length).toBeGreaterThan(0);
   });
+  it('lays nothing ready for a training that is done, only the stretching stays', () => {
+    const rows = [row('weather', '12°'), row('fuel', '0,5 l'), row('watch', 'Staat erop'), row('stretch', '4 oefeningen'), row('spots', 'Waar?')];
+    expect(briefingTiles(rows, outside, { route: false, done: true }).map((t) => t.row.id)).toEqual(['stretch']);
+  });
   it('leaves who ticks it off to the line at the end, and keeps the state of the watch', () => {
     const [tile] = briefingTiles([row('watch', `${BRIEFING_TEXT.watchSent}. ${BRIEFING_TEXT.watchTicks}.`)], undefined, { route: true });
     expect(tile.sub).toBe(BRIEFING_TEXT.watchSent);

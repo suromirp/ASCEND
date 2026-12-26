@@ -117,7 +117,7 @@ export function MapGround({ model, kept, searchOn, showLoop, share, onOpen, weat
   const piece = useMemo(() => (proposal ? climbStretch(proposal) : undefined), [proposal]);
   // One loop on this map, as large as it fits; the others are on the route screen.
   const { mapRoutes, picked } = model;
-  const shown = useMemo(() => (kept ? [{ style: kept.style, points: kept.points }] : mapRoutes.filter((r) => r.style === picked).map(({ style, points }) => ({ style, points }))), [kept, mapRoutes, picked]);
+  const shown = useMemo(() => (kept ? [{ style: kept.style, points: kept.points }] : mapRoutes.filter((r) => r.style === picked).map(({ style, points, repeat }) => ({ style, points, ...(repeat ? { repeat } : {}) }))), [kept, mapRoutes, picked]);
   return (
     <div className="absolute inset-0" style={{ background: 'var(--color-charcoal)' }} data-briefing-map={map ? (map.loops || kept ? 'route' : 'around') : 'none'} {...(kept ? { 'data-saved-route': '' } : {})}>
       {map ? (
