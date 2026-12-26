@@ -90,6 +90,73 @@ export function gradeAt(t: Terrain, m: number): number {
 
 export const steepnessOf = (grade: number): Steepness => STEEP_FROM.filter((limit) => grade >= limit).length as Steepness;
 
+export interface Climb {
+  fromM: number;
+  toM: number;
+  /** The average over the climb, as a share. */
+  grade: number;
+  riseM: number;
+}
+
+// Where the way goes up this much, a climb begins.
+const UP_GRADE = 0.02;
+// A flat piece up to here, without a drop of `DIP_M`, is part of the climb; after a longer one a new climb begins, or a
+// wall behind a long flat would count as gentle. Smoothing shortens the flat, so on the ground the limit is about 260 m.
+const REST_M = 200;
+const DIP_M = 5;
+// Lower than this, or gentler on average, is no climb you prepare for.
+const LEAST_RISE_M = 8;
+const LEAST_GRADE = 0.025;
+// The gentle run-up and the round top do not count, or a short steep climb would sound gentle: at both ends goes what is
+// under this share of the average, again with the average that gives.
+const FOOT_SHARE = 0.65;
+
+/** The climbs of the loop, in the order you run them. */
+export function climbsOf(t: Terrain): Climb[] {
+  const h = t.heights;
+  const grades = h.slice(1).map((_, i) => gradeAt(t, (i + 0.5) * t.stepM));
+  const pieces: { from: number; to: number }[] = [];
+  grades.forEach((grade, i) => {
+    if (grade < UP_GRADE) return;
+    const last = pieces[pieces.length - 1];
+    const goesOn = last && (i - last.to) * t.stepM <= REST_M && h[last.to] - Math.min(...h.slice(last.to, i + 1)) < DIP_M;
+    if (goesOn) last.to = i + 1;
+    else pieces.push({ from: i, to: i + 1 });
+  });
+  return pieces.flatMap((piece) => {
+    let { from, to } = piece;
+    const average = () => (to > from ? (h[to] - h[from]) / ((to - from) * t.stepM) : 0);
+    for (let round = 0; round < 3; round++) {
+      const least = average() * FOOT_SHARE;
+      while (from < to && grades[from] < least) from++;
+      while (to > from && grades[to - 1] < least) to--;
+    }
+    const [riseM, grade] = [h[to] - h[from], average()];
+    return riseM >= LEAST_RISE_M && grade >= LEAST_GRADE ? [{ fromM: from * t.stepM, toM: to * t.stepM, grade, riseM }] : [];
+  });
+}
+
+// Closer than this a climb is what you want to know; further away the graph shows it.
+const AHEAD_M = 500;
+
+/** The slope to show while you run: where you are, or on the flat that of a climb close by, with how far it still is. */
+export function slopeNow(t: Terrain, climbs: readonly Climb[], alongM: number): { grade: number; inM?: number } {
+  const here = gradeAt(t, alongM);
+  const next = climbs.find((c) => alongM < c.toM);
+  const inM = next ? next.fromM - alongM : 0;
+  return next && inM > 0 && inM <= AHEAD_M && Math.abs(here) < UP_GRADE ? { grade: next.grade, inM } : { grade: here };
+}
+
+/** Which climbs get their number above their top, and where (a share of the loop), when each number needs `apart`: the highest first. */
+export function namedClimbs(t: Terrain, climbs: readonly Climb[], apart: number): (Climb & { at: number })[] {
+  const kept: (Climb & { at: number })[] = [];
+  for (const c of [...climbs].sort((a, b) => b.riseM - a.riseM)) {
+    const at = Math.max(apart / 2, Math.min(1 - apart / 2, c.toM / t.totalM));
+    if (kept.every((k) => Math.abs(k.at - at) >= apart)) kept.push({ ...c, at });
+  }
+  return kept.sort((a, b) => a.fromM - b.fromM);
+}
+
 export const groundAt = (t: Terrain, m: number): Ground | undefined => t.ground.find((g) => m <= g.toM)?.kind;
 
 export function groundMeters(t: Terrain): Record<Ground, number> {
