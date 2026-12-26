@@ -56,9 +56,9 @@ describe('the sheet Route', () => {
   it('your place as start is the chip Waar je nu bent: the row Zet mijn plek als start is gone', () => {
     expect(map).not.toContain('>Zet mijn plek als start<');
     expect(map).not.toContain('>Gebruik waar ik nu ben<');
-    expect(map).toContain('>Start hier<');
-    expect(map).toContain('>Bewaar als plek<');
-    expect(map).toContain('>Maak dit Thuis<');
+    expect(map).toContain('>{routeWayText.map.startHere}<');
+    expect(map).toContain('>{routeWayText.map.keep}<');
+    expect(map).toContain('>{routeWayText.map.makeHome}<');
   });
   it('the help after the button is behind the i, not under the button', () => {
     expect(panel).toContain('routeOutcomeLine(');

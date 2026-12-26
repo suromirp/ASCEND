@@ -1,5 +1,6 @@
 // The place of the map in the Briefing: the search, the question where to start and the chosen loop.
 
+import { routeWayText } from '../../../text/routeWay';
 import type { ReactNode } from 'react';
 import type { BriefingView } from '../../../engine/today/briefing/briefingModel';
 import { climbStretch } from '../../../engine/route/planner/lineClimbs';
@@ -21,11 +22,11 @@ import type { RouteSearchModel } from '../../route/search/routeSearchModel';
 import { ROUTE_STYLE_NAME } from '../../../engine/route/sessionRoute';
 
 // Opens the sheet "Route" with the full map and the long text.
-const BIGGER = 'Groter';
-const SEARCH_LOOP = 'Zoek een lus';
+const BIGGER = routeWayText.briefing.bigger;
+const SEARCH_LOOP = routeWayText.briefing.search;
 // Without a home place there is no dead end, but the way to choosing one on the weather page.
-export const NO_PLACE_BRIEFING = 'Een lus begint bij je plaats. Die heb je nog niet gekozen.';
-export const CHOOSE_PLACE = 'Kies je plaats';
+export const NO_PLACE_BRIEFING = routeWayText.briefing.noPlace;
+export const CHOOSE_PLACE = routeWayText.briefing.choosePlace;
 
 // `covered`: the advice line already says that the target was not reached. `showLoop` is off when the advice is
 // indoors. Without `line` the layout without advice is used.
@@ -62,7 +63,7 @@ export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, on
   if (map.kind !== 'route') return null;
 
   // Also without a loop you know what you are looking for.
-  const targetLine = <p className="text-sm leading-snug" style={dim}>Je training: {map.line}.</p>;
+  const targetLine = <p className="text-sm leading-snug" style={dim}>{routeWayText.briefing.training(map.line)}</p>;
   const searchRow = (
     <div className="flex flex-col items-start">
       {/* A choice of yours keeps its way back, also without a search. */}
@@ -146,7 +147,7 @@ function LoopPlace({ model, onBigger, date, covered, noRun, share }: { model: Ro
         {loopFailures(plans, order, target.ascentM < MIN_ASCENT_TARGET_M, target).map((f) => (
           <p key={f.style ?? 'search'} className="text-sm leading-snug" style={dim}>{f.style ? `${ROUTE_STYLE_NAME[f.style]}: ${f.text}` : f.text}</p>
         ))}
-        <TextButton tone="dim" onClick={model.retry}>Opnieuw zoeken</TextButton>
+        <TextButton tone="dim" onClick={model.retry}>{routeWayText.briefing.retry}</TextButton>
       </div>
     );
   }

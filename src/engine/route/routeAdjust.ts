@@ -2,6 +2,7 @@
 // longer or shorter (a new search, never below 1 km), avoiding a piece, and the loop in pieces.
 // It plans and saves nothing and holds while the sheet is open.
 
+import { routeWayText } from '../../text/routeWay';
 import type { AvoidArea, LineHeightKind, RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../../models/route';
 import { hysteresisLine, lineThresholdM } from './elevation';
 import { isTimedRun } from './planner/loopBand';
@@ -52,8 +53,8 @@ export function stepDistance(trainingKm: number, deltaKm: number, dir: 'longer' 
 /** The length itself against the shortest and longest loop, for a step of any size. */
 export function withinLengths(trainingKm: number, next: number, dir: 'longer' | 'shorter', plannedWalk = false): { ok: true; deltaKm: number } | { ok: false; line: string } {
   const total = Math.round((trainingKm + next) * 10) / 10;
-  if (dir === 'shorter' && !(total >= MIN_LOOP_KM)) return { ok: false, line: `Korter dan ${formatNumberNL(MIN_LOOP_KM, 0)} km: geen lus.` };
-  if (dir === 'longer' && !(total <= maxLoopKm(trainingKm))) return { ok: false, line: `Langer dan ${kmText(maxLoopKm(trainingKm))}: niet bij deze ${plannedWalk ? 'wandeling' : 'training'}.` };
+  if (dir === 'shorter' && !(total >= MIN_LOOP_KM)) return { ok: false, line: routeWayText.adjust.tooShort(formatNumberNL(MIN_LOOP_KM, 0)) };
+  if (dir === 'longer' && !(total <= maxLoopKm(trainingKm))) return { ok: false, line: plannedWalk ? routeWayText.adjust.tooLongWalk(kmText(maxLoopKm(trainingKm))) : routeWayText.adjust.tooLong(kmText(maxLoopKm(trainingKm))) };
   return { ok: true, deltaKm: next };
 }
 
@@ -154,8 +155,8 @@ export function loopPieces(points: RoutePoint[], kind?: LineHeightKind): LoopPie
 export function pieceLine(p: LoopPiece): string {
   const from = formatNumberNL(Math.round(p.fromM / 100) / 10, 1);
   const to = formatNumberNL(Math.round(p.toM / 100) / 10, 1);
-  const up = p.ascentM === undefined ? 'hoogte onbekend' : `${formatNumberNL(Math.round(p.ascentM), 0)} m omhoog`;
-  return `Km ${from} tot ${to} · ${kmText(p.distanceM / 1000)} · ${up}`;
+  const up = p.ascentM === undefined ? routeWayText.adjust.unknownHeight : routeWayText.adjust.up(formatNumberNL(Math.round(p.ascentM), 0));
+  return routeWayText.adjust.piece(from, to, kmText(p.distanceM / 1000), up);
 }
 
 // Metres from p to segment a-b, flat around p (accurate to a metre at this scale).
@@ -184,11 +185,11 @@ export const insideAny = (p: RoutePoint, areas: readonly AvoidArea[] | undefined
 
 // A circle around the middle of the piece, or why it cannot.
 export function avoidPiece(piece: LoopPiece, start: RoutePoint, avoided: readonly AvoidArea[]): { ok: true; area: AvoidArea } | { ok: false; line: string } {
-  if (avoided.length >= MAX_AVOID) return { ok: false, line: `Hoogstens ${MAX_AVOID} stukken vermijden. Kies Terug naar het voorstel om alles terug te zetten.` };
+  if (avoided.length >= MAX_AVOID) return { ok: false, line: routeWayText.adjust.maxAvoid(MAX_AVOID) };
   const cum = cumulative(piece.points);
   const mid = pointAt(piece.points, cum, cum[cum.length - 1] / 2);
   const radiusM = Math.round(Math.max(AVOID_MIN_M, Math.min(AVOID_MAX_M, piece.distanceM / 4)));
-  if (metersBetween(mid, start) <= radiusM + AVOID_START_M) return { ok: false, line: 'Dit stuk ligt bij je start en kan niet weg.' };
+  if (metersBetween(mid, start) <= radiusM + AVOID_START_M) return { ok: false, line: routeWayText.adjust.atStart };
   return { ok: true, area: { lat: mid.lat, lon: mid.lon, radiusM } };
 }
 
@@ -209,22 +210,22 @@ export function adjustSummary(a: LoopAdjust, training: RouteTarget, style: Route
   const parts: string[] = [];
   // A run on time says the time: its steps count from the loop you saw, so longer than that can be shorter than the training.
   if (a.deltaKm !== 0 && isTimedRun(training)) parts.push(runRouteText.searchedFor(minutesText(askedRunMinutes(searchTarget(training, a.deltaKm)) ?? 0)));
-  else if (a.deltaKm !== 0) parts.push(`${a.deltaKm > 0 ? 'langer' : 'korter'}, gezocht op ${kmText(training.distanceKm + a.deltaKm)}`);
-  if (a.avoid.length > 0) parts.push(a.avoid.length === 1 ? '1 stuk vermeden' : `${a.avoid.length} stukken vermeden`);
-  if (style && a.reversed.includes(style)) parts.push('andere kant op');
+  else if (a.deltaKm !== 0) parts.push(routeWayText.adjust[a.deltaKm > 0 ? 'longer' : 'shorter'](kmText(training.distanceKm + a.deltaKm)));
+  if (a.avoid.length > 0) parts.push(routeWayText.adjust.avoided(a.avoid.length));
+  if (style && a.reversed.includes(style)) parts.push(routeWayText.adjust.otherWay);
   if (parts.length === 0) return '';
   const text = parts.join(', ');
-  return `Bijgestuurd: ${text}.`;
+  return routeWayText.adjust.summary(text);
 }
 
 export type AdjustAction = 'longer' | 'shorter' | 'avoid';
 
 // The line when adjusting failed and the loop stays.
 export function adjustFailLine(action: AdjustAction, kind: 'offline' | 'timeout' | 'failed'): string {
-  if (kind === 'offline') return 'Zonder netwerk kan de lus niet bijgestuurd worden. De lus blijft zoals hij was.';
-  if (kind === 'timeout') return 'De routeplanner antwoordde niet op tijd. De lus blijft zoals hij was.';
-  if (action === 'avoid') return 'Om dit stuk ligt geen andere weg. De lus blijft zoals hij was.';
-  return action === 'longer' ? 'Geen langere lus gevonden. De lus blijft zoals hij was.' : 'Geen kortere lus gevonden. De lus blijft zoals hij was.';
+  if (kind === 'offline') return routeWayText.adjust.offline;
+  if (kind === 'timeout') return routeWayText.adjust.late;
+  if (action === 'avoid') return routeWayText.adjust.noWayAround;
+  return action === 'longer' ? routeWayText.adjust.noLonger : routeWayText.adjust.noShorter;
 }
 
 // A loop under MIN_LOOP_KM after adjusting counts as failed.

@@ -1,6 +1,8 @@
 // The pure part of the route sheet: state, order of parts, which loop lines are warnings
 // (amber), and fixed map heights. No React or network; plans and stores nothing.
 
+import { decimalSign } from '../../text/language';
+import { routeWayText } from '../../text/routeWay';
 import type { RoutePoint, RouteProposal, RouteTarget } from '../../models/route';
 import { loopRepeatedPieces, loopRepeatedShare } from './routeGeometry';
 import type { TerrainFailure, TerrainServerFailure } from '../../models/nearbyTerrain';
@@ -23,10 +25,10 @@ export const ROUTE_MAP_HEIGHT = 'clamp(180px, 34vh, 340px)';
 export const BRIEFING_MAP_HEIGHT = 'clamp(150px, 28vh, 240px)';
 
 // Without a connection the line says so, not "try later".
-export const OFFLINE_LINE = 'Je hebt geen verbinding. Zonder netwerk is er geen route.';
-export const TIMEOUT_LINE = 'De routeplanner antwoordde niet op tijd. Probeer het later nog eens.';
-export const TERRAIN_TIMEOUT_LINE = 'Heuvels en paden zoeken duurde te lang. Probeer het later nog eens.';
-export const SEARCH_TIMEOUT_LINE = 'Lussen zoeken duurde te lang. Probeer het later nog eens.';
+export const OFFLINE_LINE = routeWayText.sheet.offline;
+export const TIMEOUT_LINE = routeWayText.sheet.timeout;
+export const TERRAIN_TIMEOUT_LINE = routeWayText.sheet.terrainTimeout;
+export const SEARCH_TIMEOUT_LINE = routeWayText.sheet.searchTimeout;
 
 // The line when a search failed: offline, or which step was too slow. A location that was too
 // slow is the question (`ask`).
@@ -38,12 +40,12 @@ export function searchFailLine(kind: 'offline' | 'timeout', step: 'terrain' | 'r
 }
 // Behind the i: how the map works.
 export const MAP_HINT = 'De ring is de start. Tik op de kaart voor een ander startpunt: Start hier geldt alleen voor deze zoektocht. Bewaar als plek maakt er Thuis van; je routes bij Thuis blijven.';
-export const PICK_HINT = 'De gekozen lus is groen, de andere blauwgrijs. Bij die lus staat wat er anders is. Tik erop om hem te kiezen.';
+export const PICK_HINT = routeWayText.sheet.pickHint;
 
 // Behind the i: adjusting, per segment and the bigger map.
 export const ADJUST_HINT = 'Bijsturen geldt alleen voor deze lus; lukt het niet, dan blijft de lus zoals hij was.';
 
-export const NO_PLACE_LINE = 'Kies eerst een plaats bij Instellingen, De app, Plaats. Daar begint de lus.';
+export const NO_PLACE_LINE = routeWayText.sheet.noPlace;
 
 export type RouteSheetStage =
   // No place set.
@@ -116,53 +118,52 @@ export function routeSheetParts(stage: RouteSheetStage, plans?: { anyOk: boolean
 
 // A missing area map (OpenStreetMap hills and paths) is amber on top with retry, which fetches
 // only the map and searches again. "Opnieuw zoeken" stays the word for the loops.
-export const MAP_MISSING_LINE = 'Er is geen actuele kaart van de omgeving, dus de lussen zijn zonder heuvels gezocht. Probeer het opnieuw voor je een route kiest.';
-export const MAP_FETCHING_LINE = 'De kaart ophalen.';
-export const MAP_FAILED_LINE = 'De kaart kwam niet binnen. Probeer het later nog eens.';
+export const MAP_MISSING_LINE = routeWayText.sheet.mapMissing;
+export const MAP_FETCHING_LINE = routeWayText.sheet.mapFetching;
+export const MAP_FAILED_LINE = routeWayText.sheet.mapFailed;
 export type MapRetryState = 'idle' | 'busy' | 'failed';
 
 // Why the map did not arrive, per server tried, so the phone is the measurement.
-const SERVER_WORD: Record<TerrainServerFailure['server'], string> = { main: 'kaartserver', spare: 'reserveserver' };
-const seconds = (ms: number) => `${Math.max(1, Math.round(ms / 1000))} seconden`;
+const seconds = (ms: number) => routeWayText.sheet.seconds(Math.max(1, Math.round(ms / 1000)));
 function tryText(t: TerrainServerFailure): string {
-  if (t.kind === 'timeout') return `antwoordde niet binnen ${seconds(t.ms)}`;
-  if (t.kind === 'network' || t.kind === 'offline') return 'was niet te bereiken';
-  if (t.kind === 'unreadable') return 'gaf een onleesbaar antwoord';
-  if (t.status === 429) return 'weigerde de vraag (status 429, te veel vragen)';
-  if (t.status === 504) return 'weigerde de vraag (status 504, te druk)';
-  return t.status !== undefined ? `weigerde de vraag (status ${t.status})` : 'weigerde de vraag';
+  if (t.kind === 'timeout') return routeWayText.sheet.slow(seconds(t.ms));
+  if (t.kind === 'network' || t.kind === 'offline') return routeWayText.sheet.unreachable;
+  if (t.kind === 'unreadable') return routeWayText.sheet.unreadable;
+  if (t.status === 429) return routeWayText.sheet.tooMany;
+  if (t.status === 504) return routeWayText.sheet.tooBusy;
+  return t.status !== undefined ? routeWayText.sheet.refusedStatus(t.status) : routeWayText.sheet.refused;
 }
 function mapFailureLine(failure: TerrainFailure | undefined): string {
   if (!failure) return '';
-  if (failure.gaveUpAfterS !== undefined) return `De kaart was er niet binnen ${failure.gaveUpAfterS} seconden en wordt nog opgehaald.`;
+  if (failure.gaveUpAfterS !== undefined) return routeWayText.sheet.gaveUp(failure.gaveUpAfterS);
   if (failure.tries.length === 0) return '';
-  if (failure.tries.some((t) => t.kind === 'offline')) return 'Je telefoon had geen netwerk.';
-  const text = failure.tries.map((t) => `de ${SERVER_WORD[t.server]} ${tryText(t)}`).join(', ');
+  if (failure.tries.some((t) => t.kind === 'offline')) return routeWayText.sheet.noNetwork;
+  const text = failure.tries.map((t) => `${t.server === 'main' ? routeWayText.sheet.mainServer : routeWayText.sheet.spareServer} ${tryText(t)}`).join(', ');
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }
 
 // `tries`: the attempt number. A second failure gives a different sentence so each retry visibly
 // changes something.
-const mapFailedAgainLine = (tries: number, reason = ''): string => `De kaart kwam weer niet binnen (poging ${tries}).${reason ? ` ${reason}` : ''} Probeer het later nog eens.`;
+const mapFailedAgainLine = (tries: number, reason = ''): string => routeWayText.sheet.mapFailedAgain(tries, reason);
 export function mapRetryLine(state: MapRetryState, tries = 1, failure?: TerrainFailure): string {
   const reason = mapFailureLine(failure);
   if (state === 'busy') return MAP_FETCHING_LINE;
-  if (state === 'failed') return tries > 1 ? mapFailedAgainLine(tries, reason) : reason ? `De kaart kwam niet binnen. ${reason} Probeer het later nog eens.` : MAP_FAILED_LINE;
-  return reason ? `Er is geen actuele kaart van de omgeving, dus de lussen zijn zonder heuvels gezocht. ${reason} Probeer het opnieuw voor je een route kiest.` : MAP_MISSING_LINE;
+  if (state === 'failed') return tries > 1 ? mapFailedAgainLine(tries, reason) : reason ? routeWayText.sheet.mapFailedWhy(reason) : MAP_FAILED_LINE;
+  return reason ? routeWayText.sheet.mapMissingWhy(reason) : MAP_MISSING_LINE;
 }
 // Only when the area map is really missing, not merely old.
 export const mapMissing = (plans: { map?: 'none' | 'old' } | undefined): boolean => plans?.map === 'none';
 
 // Shown when the phone cannot draw the map; loops are then text in the rows.
 export function mapFallbackLine(kind: 'unsupported' | 'failed', hasRoutes: boolean): string {
-  const first = kind === 'unsupported' ? 'Deze telefoon kan de kaart niet tekenen.' : 'De kaart kon niet laden.';
-  return hasRoutes ? `${first} De lussen staan hieronder.` : first;
+  const first = kind === 'unsupported' ? routeWayText.map.cannotDraw : routeWayText.map.notLoaded;
+  return hasRoutes ? routeWayText.map.loopsBelow(first) : first;
 }
 
 // A loop's lines split into warnings (amber) and explanation. The sentences come from
 // planner/proposalText.ts.
 export function loopLines(p: RouteProposal, target: RouteTarget, notes: string[]): { warn: string[]; info: string[] } {
-  const short = tooShort(p, target) ? `${formatNumberNL(Math.round(p.distanceM / 100) / 10, 1)} km, korter dan` : undefined;
+  const short = tooShort(p, target) ? routeWayText.sheet.shortStart(formatNumberNL(Math.round(p.distanceM / 100) / 10, 1)) : undefined;
   const high = ascentOverLine(p, target) ? ascentOverLead(p) : undefined;
   const spur = deadEndLine(p);
   const warn: string[] = [];
@@ -201,13 +202,13 @@ export const repeatPercent = (p: Pick<RouteProposal, 'style' | 'points'>): numbe
 export function loopMark(p: RouteProposal, target: RouteTarget): { kind: 'repeat' | 'length'; text: string } | undefined {
   if (p.style !== 'adventure') return undefined;
   const share = repeatPercent(p);
-  if (share >= 1) return { kind: 'repeat', text: `${formatNumberNL(share, 0)}% dubbel` };
+  if (share >= 1) return { kind: 'repeat', text: routeWayText.sheet.double(formatNumberNL(share, 0)) };
   if (target.minutes !== undefined || askedRunMinutes(target) !== undefined || withinLoopBand(p, target)) return undefined;
   const diff = p.distanceM - target.distanceKm * 1000;
   const size = Math.round(Math.abs(diff) / 100) / 10;
   if (size === 0) return undefined;
   // A real minus sign (U+2212), not a dash.
-  return { kind: 'length', text: `${diff > 0 ? '+' : '\u2212'}${size.toFixed(1).replace('.', ',')} km` };
+  return { kind: 'length', text: `${diff > 0 ? '+' : '\u2212'}${size.toFixed(1).replace('.', decimalSign())} km` };
 }
 
 // A round loop is clean without a branch and within the repeat setting.
@@ -236,7 +237,7 @@ export const pickTransition = (motion: 'full' | 'calm' | 'off'): string =>
 export function routeOutcomeLine(hasSender: boolean, done?: { send: RouteSendOutcome } | { file: RouteFileLine }, brand?: WatchBrand): SendLine | undefined {
   if (!done) return undefined;
   if ('file' in done && done.file.ok) {
-    return { text: done.file.where === 'folder' ? `Opgeslagen als ${done.file.name} in ${done.file.label}.` : `Gedownload als ${done.file.name}.`, warn: false };
+    return { text: done.file.where === 'folder' ? routeWayText.sheet.savedAs(done.file.name, done.file.label ?? '') : routeWayText.sheet.downloaded(done.file.name), warn: false };
   }
   return routeActionLine(hasSender, done, brand);
 }

@@ -1,6 +1,6 @@
 // The lines that describe one proposed loop.
 
-import { plural } from '../../../text/plural';
+import { routeWayText } from '../../../text/routeWay';
 import type { RouteProposal, RouteTarget, WalkRates } from '../../../models/route';
 import { climbFact } from '../elevation';
 import { formatNumberNL } from '../../../utils/number';
@@ -17,25 +17,23 @@ import { ascentRepeatsLine, ascentCappedLine } from './hillRepeats';
 const km = (meters: number) => `${formatNumberNL(Math.round(meters / 100) / 10, 1)} km`;
 export const round10 = (m: number) => Math.round(m / 10) * 10;
 
-const COUNT_WORD: Record<number, string> = { 2: 'twee', 3: 'drie', 4: 'vier' };
-const countWord = (n: number) => COUNT_WORD[n] ?? String(n);
+const countWord = (n: number) => routeWayText.proposal.counts[n] ?? String(n);
 
 // The name says the shape: "Eén lus" only without a dead end. `spurWarned`: the amber line about
 // there and back is already shown, so the title does not repeat it.
 export function proposalTitle(p: RouteProposal, spurWarned = false): string {
   const ends = p.deadEnds ?? 0;
   if (p.style === 'simple') {
-    const branches = ends > 1 ? ` over ${countWord(ends)} takken` : '';
-    if (p.repeats) return `${p.repeats} × de helling op en af${branches ? `,${branches}` : ''}`;
-    return branches ? `Heen en terug${branches}` : 'Heen en terug over hetzelfde pad';
+    const branches = ends > 1 ? routeWayText.proposal.branches(countWord(ends)) : '';
+    return p.repeats ? routeWayText.proposal.repeats(p.repeats, branches) : routeWayText.proposal.thereAndBack(branches);
   }
   if (ends > 0) {
-    const base = !p.hills ? 'Lus' : p.hills === 1 ? 'Lus langs een helling' : `Lus langs ${p.hills} hellingen`;
+    const base = !p.hills ? routeWayText.proposal.loop : p.hills === 1 ? routeWayText.proposal.loopOneHill : routeWayText.proposal.loopHills(p.hills);
     if (spurWarned && deadEndLine(p)) return base;
-    return `${base} met ${ends === 1 ? 'een stuk' : `${countWord(ends)} stukken`} heen en terug`;
+    return routeWayText.proposal.withStretches(base, ends, countWord(ends));
   }
-  if (!p.hills) return 'Eén lus';
-  return p.hills === 1 ? 'Eén lus langs een helling' : `Eén lus langs ${p.hills} hellingen`;
+  if (!p.hills) return routeWayText.proposal.oneLoop;
+  return p.hills === 1 ? routeWayText.proposal.oneLoopOneHill : routeWayText.proposal.oneLoopHills(p.hills);
 }
 
 // The expected time of a loop on its real distance and ascent, without breaks: a walk on the walking norm or your own
@@ -49,13 +47,13 @@ export function loopMinutes(p: Pick<RouteProposal, 'distanceM' | 'ascentM'>, tar
 export function proposalFacts(p: RouteProposal, target?: RouteTarget): string {
   const facts = `${km(p.distanceM)} · ${climbFact(p.ascentM, p.targetAscentM !== undefined)}`;
   const minutes = loopMinutes(p, target);
-  return minutes === undefined ? facts : `${facts} · ${target?.run ? runRouteText.about(aboutMinutesText(minutes)) : `ongeveer ${walkTimeText(minutes)}`}`;
+  return minutes === undefined ? facts : `${facts} · ${target?.run ? runRouteText.about(aboutMinutesText(minutes)) : routeWayText.proposal.about(walkTimeText(minutes))}`;
 }
 
 // routeSheet.ts#loopLines recognises the amber line of a too long walk by this start: change
 // them together.
-export const LONGER_WALK_LEAD = 'Deze lus duurt ongeveer';
-export const longerWalkLine = (loop: number, training: number): string => `${LONGER_WALK_LEAD} ${walkTimeText(loop)}, langer dan de ${walkTimeText(training)} van je training.`;
+export const LONGER_WALK_LEAD = routeWayText.proposal.longerWalkLead;
+export const longerWalkLine = (loop: number, training: number): string => routeWayText.proposal.longerWalk(LONGER_WALK_LEAD, walkTimeText(loop), walkTimeText(training));
 
 // Repeats on a slope stop at the climb the training asks. What is left, up to this share, is the easy running before and
 // after, which is part of the training: said as a plain line, not as a loop that is too short.
@@ -98,11 +96,10 @@ export function walkTooLong(p: Pick<RouteProposal, 'distanceM' | 'ascentM'>, tar
 // What a walk's time rests on, in one muted line.
 export function walkBasisLine(rates: WalkRates | undefined): string {
   if (!rates || rates.basis === 'norm') {
-    return `Gerekend op de wandelnorm: ${formatNumberNL(NORM_WALK_RATES.flatKmh, 0)} km per uur, ${formatNumberNL(NORM_WALK_RATES.upMph, 0)} m per uur omhoog en ${formatNumberNL(NORM_WALK_RATES.downMph, 0)} omlaag. Zonder pauzes en zonder rugzak.`;
+    return routeWayText.proposal.normBasis(formatNumberNL(NORM_WALK_RATES.flatKmh, 0), formatNumberNL(NORM_WALK_RATES.upMph, 0), formatNumberNL(NORM_WALK_RATES.downMph, 0));
   }
-  const up = `${formatNumberNL(round10(rates.upMph), 0)} m per uur omhoog`;
-  const pack = rates.packKg !== undefined ? `, met ${formatNumberNL(rates.packKg, 1)} kg rugzak` : '';
-  return `Op je eigen klimtempo: ${up}${pack}. Zonder pauzes.`;
+  const up = formatNumberNL(round10(rates.upMph), 0);
+  return rates.packKg !== undefined ? routeWayText.proposal.ownBasisPack(up, formatNumberNL(rates.packKg, 1)) : routeWayText.proposal.ownBasis(up);
 }
 
 // When the asked ascent does not fit the duration (duration wins), one line with what it costs
@@ -111,12 +108,12 @@ export function walkFitLine(target: RouteTarget): string | undefined {
   const asked = askedAscent(target);
   if (target.minutes === undefined || !(asked > target.ascentM) || asked < MIN_ASCENT_TARGET_M) return undefined;
   const cost = hikeMinutes({ km: 0, up: asked, down: asked }, target.rates);
-  const on = target.rates?.basis === 'own' ? 'op je eigen klimtempo' : 'op de wandelnorm';
-  return `${formatNumberNL(asked, 0)} m op en af kost ${on} ${walkTimeText(cost)}. In ${walkTimeText(target.minutes)} past ${formatNumberNL(target.ascentM, 0)} m.`;
+  const on = target.rates?.basis === 'own' ? routeWayText.proposal.ownPace : routeWayText.proposal.normPace;
+  return routeWayText.proposal.fit(formatNumberNL(asked, 0), on, walkTimeText(cost), walkTimeText(target.minutes), formatNumberNL(target.ascentM, 0));
 }
 
 // The notice for a loop more than SHORT_LIMIT short (routeSheet.ts#loopLines recognises it).
-export const shortLine = (p: Pick<RouteProposal, 'distanceM'>, target: RouteTarget): string => `${km(p.distanceM)}, korter dan de ${formatNumberNL(target.distanceKm, 1)} km van ${aimWord(target)}.`;
+export const shortLine = (p: Pick<RouteProposal, 'distanceM'>, target: RouteTarget): string => routeWayText.proposal.short(km(p.distanceM), formatNumberNL(target.distanceKm, 1), aimWord(target));
 
 // A loop's ascent is out of bounds when more than double what was asked, or with flat over
 // FLAT_ASCENT_NOTE_M (too little is covered by ascentNotice).
@@ -124,28 +121,28 @@ export const ASCENT_OVER_FACTOR = 2;
 export const FLAT_ASCENT_NOTE_M = 100;
 // Same shape as shortLine; routeSheet.ts#loopLines recognises it by its start, so change them
 // together via ascentOverLead.
-export const ascentOverLead = (p: Pick<RouteProposal, 'ascentM'>): string => `${formatNumberNL(round10(p.ascentM), 0)} hoogtemeters,`;
+export const ascentOverLead = (p: Pick<RouteProposal, 'ascentM'>): string => routeWayText.proposal.ascentLead(formatNumberNL(round10(p.ascentM), 0));
 export function ascentOverLine(p: Pick<RouteProposal, 'ascentM'>, target: RouteTarget): string | undefined {
   const asked = askedAscent(target);
   if (asked >= MIN_ASCENT_TARGET_M) {
     if (!(p.ascentM > asked * ASCENT_OVER_FACTOR) || round10(p.ascentM) <= asked) return undefined;
-    return `${ascentOverLead(p)} meer dan de ${formatNumberNL(asked, 0)} van ${aimWord(target)}.`;
+    return routeWayText.proposal.ascentOver(ascentOverLead(p), formatNumberNL(asked, 0), aimWord(target));
   }
-  if (target.flat && p.ascentM > FLAT_ASCENT_NOTE_M) return `${ascentOverLead(p)} terwijl je een vlakke wandeling vroeg.`;
+  if (target.flat && p.ascentM > FLAT_ASCENT_NOTE_M) return routeWayText.proposal.ascentFlat(ascentOverLead(p));
   return undefined;
 }
 
 // A loop with a there-and-back stretch (approach excluded) is amber. routeSheet.ts#loopLines
 // recognises this start.
-const DEAD_END_LEAD = 'Deze lus heeft';
+const DEAD_END_LEAD = routeWayText.proposal.deadEndLead;
 export const deadEndLine = (p: Pick<RouteProposal, 'style' | 'deadEnds'>): string | undefined =>
-  p.style === 'adventure' && (p.deadEnds ?? 0) > 0 ? `${DEAD_END_LEAD} ${p.deadEnds === 1 ? 'een stuk' : `${countWord(p.deadEnds as number)} stukken`} heen en terug.` : undefined;
+  p.style === 'adventure' && (p.deadEnds ?? 0) > 0 ? routeWayText.proposal.deadEnd(DEAD_END_LEAD, p.deadEnds as number, countWord(p.deadEnds as number)) : undefined;
 
 // From this length along a big road the loop says so: the request already avoids them.
 export const BIG_ROAD_NOTE_M = 300;
 // routeSheet.ts#loopLines recognises the line by this start: change them together through this
 // constant.
-export const BIG_ROAD_LEAD = 'Langs een grote weg:';
+export const BIG_ROAD_LEAD = routeWayText.proposal.bigRoadLead;
 export const bigRoadLine = (meters: number): string => `${BIG_ROAD_LEAD} ${km(meters)}.`;
 
 // When out and back starts at the foot, one line says how to get there: walking or driving,
@@ -156,9 +153,9 @@ export function footStartLine(p: Pick<RouteProposal, 'footStartM'>): string | un
   const drive = Math.max(1, driveMinutes(straight));
   if (roadKm(straight) <= WALKABLE_ROAD_KM) {
     const walk = Math.max(1, walkMinutes(straight));
-    return `Begint bij de voet van de helling, ${km(p.footStartM)} van je plek: ${walk} ${plural(walk, 'minuut', 'minuten')} lopen of ${drive} ${plural(drive, 'minuut', 'minuten')} rijden.`;
+    return routeWayText.proposal.footWalk(km(p.footStartM), walk, drive);
   }
-  return `Begint bij de voet van de helling, ${drive} ${plural(drive, 'minuut', 'minuten')} rijden van je plek.`;
+  return routeWayText.proposal.footDrive(drive);
 }
 
 // What to know about the loop besides the numbers, in short sentences. `climbMarked`: the hill
@@ -168,13 +165,13 @@ export function proposalNotes(p: RouteProposal, target: RouteTarget, climbMarked
   const foot = footStartLine(p);
   if (foot) notes.push(foot);
   if (p.style === 'simple' && p.climbM && p.climbLengthM) {
-    const climb = `${formatNumberNL(Math.round(p.climbM), 0)} m omhoog over ${formatNumberNL(Math.round(p.climbLengthM / 10) * 10, 0)} m`;
+    const climb = routeWayText.proposal.climb(formatNumberNL(Math.round(p.climbM), 0), formatNumberNL(Math.round(p.climbLengthM / 10) * 10, 0));
     // Repeats: the hill is marked on the map, the line says what you do there.
-    const repeats = (p.repeats ?? 0) > 1 ? `hier ${p.repeats} keer op, ` : '';
-    notes.push(climbMarked && climbStretch(p) ? `Gemarkeerd op de kaart: ${repeats}${climb}.` : `De helling: ${repeats}${climb}.`);
+    const repeats = (p.repeats ?? 0) > 1 ? routeWayText.proposal.timesHere(p.repeats as number) : '';
+    notes.push(climbMarked && climbStretch(p) ? routeWayText.proposal.markedClimb(repeats, climb) : routeWayText.proposal.theClimb(repeats, climb));
   }
-  if (p.style === 'simple' && (p.repeats ?? 0) > 1) notes.push('Op dezelfde helling kan je horloge naar het verkeerde stuk springen.');
-  if (p.startGapM !== undefined) notes.push(`Het dichtstbijzijnde pad ligt ${formatNumberNL(round10(p.startGapM), 0)} m van je startpunt; dat stuk is een rechte lijn.`);
+  if (p.style === 'simple' && (p.repeats ?? 0) > 1) notes.push(routeWayText.proposal.sameHill);
+  if (p.startGapM !== undefined) notes.push(routeWayText.proposal.startGap(formatNumberNL(round10(p.startGapM), 0)));
   const d = target.distanceKm * 1000;
   // Compare on the numbers shown (100 m): equal figures are not shorter.
   const shortBy = Math.round(d / 100) - Math.round(p.distanceM / 100);
@@ -189,8 +186,8 @@ export function proposalNotes(p: RouteProposal, target: RouteTarget, climbMarked
   } else if (!loopNumber && tooShort(p, target)) notes.push(shortLine(p, target));
   // A walk is a duration: too long is said in time, in amber, not in kilometres.
   else if (walk && walkTooLong(p, target)) notes.push(longerWalkLine(loopMinutes(p, target) as number, target.minutes as number));
-  else if (!loopNumber && shortBy > 0) notes.push(`${km(shortBy * 100)} korter dan ${aimWord(target)}. Tot ${formatNumberNL(Math.round(SHORT_LIMIT * 100), 0)} procent korter is goed genoeg.`);
-  else if (!loopNumber && !walk && p.distanceM > d * (1 + overLimitOf(target))) notes.push(`Langer dan de ${formatNumberNL(target.distanceKm, 1)} km van ${aimWord(target)}.`);
+  else if (!loopNumber && shortBy > 0) notes.push(routeWayText.proposal.shortBy(km(shortBy * 100), aimWord(target), formatNumberNL(Math.round(SHORT_LIMIT * 100), 0)));
+  else if (!loopNumber && !walk && p.distanceM > d * (1 + overLimitOf(target))) notes.push(routeWayText.proposal.longerThan(formatNumberNL(target.distanceKm, 1), aimWord(target)));
   const over = ascentOverLine(p, target);
   if (over) notes.push(over);
   if (p.ascentCapped) notes.push(p.ascentCapRepeats ? ascentRepeatsLine(target) : ascentCappedLine(target, p.ascentCapFactor));

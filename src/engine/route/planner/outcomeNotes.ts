@@ -1,5 +1,6 @@
 // What a search says besides the loop: missing height, a failure, an old map.
 
+import { routeWayText } from '../../../text/routeWay';
 import type { NearbyTerrain } from '../../../models/nearbyTerrain';
 import type { RouteProposal, RouteTarget } from '../../../models/route';
 import { formatNumberNL } from '../../../utils/number';
@@ -17,7 +18,7 @@ export function terrainFound(terrain: NearbyTerrain | undefined): TerrainFound |
   return heights.length > 0 ? { ...base, tallestM: Math.max(...heights) } : base;
 }
 
-export const NO_PATH_AT_START = 'Bij je startpunt ligt geen pad of weg die de routeplanner kent. Kies een startpunt aan een weg.';
+export const NO_PATH_AT_START = routeWayText.outcome.noPathAtStart;
 
 // A loop with its ascent notice and the number the training asks.
 export function notedOutcome(o: PlanOutcome, target: RouteTarget, found?: TerrainFound): PlanOutcome {
@@ -53,8 +54,8 @@ export function mapAge(terrain: NearbyTerrain | undefined, now: Date): 'none' | 
 export function mapAgeLine(plans: RoutePlans): string {
   if (!plans.map || ![plans.simple, plans.adventure].some((o) => o.ok)) return '';
   return plans.map === 'none'
-    ? 'Er is geen actuele kaart van de omgeving, dus de lus is zonder heuvels, paden, water en bos gezocht.'
-    : 'De kaart van de omgeving is een oude kaart, dus heuvels, paden, water en bos kunnen veranderd zijn.';
+    ? routeWayText.outcome.mapNone
+    : routeWayText.outcome.mapOld;
 }
 
 const radiusText = (radiusM: number) => `${formatNumberNL(Math.round(radiusM / 100) / 10, 1)} km`;
@@ -62,10 +63,9 @@ const radiusText = (radiusM: number) => `${formatNumberNL(Math.round(radiusM / 1
 // "Geen heuvels" only when the map had none at all: someone living on a hill has slopes below
 // them.
 function noHillLine(found: TerrainFound): string {
-  const within = `binnen ${radiusText(found.radiusM)}`;
-  if (found.lower > 0) return `Geen helling dichtbij die ${MIN_CLIMB_M} m of meer boven je plek ligt.`;
-  if (found.unknown > 0) return `Geen helling met een bekende hoogte ${within}.`;
-  return `Geen heuvels ${within}.`;
+  if (found.lower > 0) return routeWayText.outcome.noneAbove(MIN_CLIMB_M);
+  if (found.unknown > 0) return routeWayText.outcome.noneKnown(radiusText(found.radiusM));
+  return routeWayText.outcome.noHills(radiusText(found.radiusM));
 }
 
 // Notice for a loop under SHORT_ASCENT: what the area offers when the map answered, and what
@@ -75,9 +75,9 @@ export function ascentNotice(p: Pick<RouteProposal, 'ascentM'>, target: RouteTar
   const asked = askedAscent(target);
   if (asked < MIN_ASCENT_TARGET_M || p.ascentM >= asked * SHORT_ASCENT) return undefined;
   const m = (v: number) => `${formatNumberNL(round10(v), 0)} m`;
-  const loop = target.plannedWalk ? `Deze lus stijgt ${m(p.ascentM)}; je vroeg ${m(asked)}.` : `Deze lus stijgt ${m(p.ascentM)}; de training vraagt ${m(asked)}.`;
+  const loop = target.plannedWalk ? routeWayText.outcome.climbsWalk(m(p.ascentM), m(asked)) : routeWayText.outcome.climbsTraining(m(p.ascentM), m(asked));
   if (!found) return loop;
-  if (found.hills > 0 && found.tallestM !== undefined) return `De hoogste helling dichtbij ligt ${formatNumberNL(Math.round(found.tallestM), 0)} m boven je plek. ${loop}`;
+  if (found.hills > 0 && found.tallestM !== undefined) return routeWayText.outcome.highest(formatNumberNL(Math.round(found.tallestM), 0), loop);
   // A walk without a hill nearby also says where to get the metres, in the same line, so there
   // are at most two amber lines.
   return target.minutes !== undefined ? `${noHillLine(found)} ${loop} ${SUBSTITUTE_LINE}` : `${noHillLine(found)} ${loop}`;
@@ -88,16 +88,16 @@ export function ascentNotice(p: Pick<RouteProposal, 'ascentM'>, target: RouteTar
 export function failureLine(style: RouteProposal['style'], outcome: Extract<PlanOutcome, { ok: false }>, plainFlat: boolean, target?: Pick<RouteTarget, 'plannedWalk' | 'hillRepeats'>): string {
   // Out and back without a hill (no hill training) searched a path, not a hill.
   const flat = plainFlat || target?.hillRepeats === false;
-  if (outcome.at === 'start') return 'Geen lus zonder pad bij je startpunt.';
-  if (outcome.farOff) return `Geen tweede voorstel dat bij ${aimWord(target)} past.`;
-  if (outcome.reason === 'noElevation') return 'De route geeft geen hoogte door, dus de app vindt geen helling.';
-  if (outcome.reason === 'nothing' || outcome.reason === 'unmapped') return style === 'simple' ? (flat ? 'Geen pad gevonden vanaf je plek.' : `Geen helling gevonden die bij ${aimWord(target)} past.`) : 'Geen lus gevonden vanaf je plek.';
+  if (outcome.at === 'start') return routeWayText.outcome.noLoopAtStart;
+  if (outcome.farOff) return routeWayText.outcome.noSecond(aimWord(target));
+  if (outcome.reason === 'noElevation') return routeWayText.outcome.noElevation;
+  if (outcome.reason === 'nothing' || outcome.reason === 'unmapped') return style === 'simple' ? (flat ? routeWayText.outcome.noPath : routeWayText.outcome.noHillFits(aimWord(target))) : routeWayText.outcome.noLoop;
   // With weak signal the search stops just before its limit and shows what it has.
-  if (outcome.reason === 'timeout') return 'De routeplanner antwoordde niet op tijd.';
-  return 'De routeplanner antwoordde niet.';
+  if (outcome.reason === 'timeout') return routeWayText.outcome.late;
+  return routeWayText.outcome.silent;
 }
 
-export const SUBSTITUTE_LINE = 'Hoogtemeters bergop haal je ook op een trap, een brug of de loopband op helling.';
+export const SUBSTITUTE_LINE = routeWayText.outcome.substitute;
 
 // What was found nearby in one line, and where else to get the height. Only for a training with
 // ascent; no map, no count. Text only.
@@ -114,9 +114,9 @@ export function searchLines(plans: RoutePlans, target: RouteTarget): string[] {
   // When a loop already says what is nearby, do not count again.
   if (f && !made.some((p) => p.notice)) {
     const tallest = f.tallestM === undefined ? undefined : `${formatNumberNL(Math.round(f.tallestM), 0)} m`;
-    if (f.hills === 0) lines.push(f.lower > 0 ? noHillLine(f) : f.unknown > 0 ? 'Geen helling met een bekende hoogte in de buurt op de kaart.' : 'Geen helling in de buurt op de kaart.');
-    else if (f.hills === 1) lines.push(tallest ? `Eén helling in de buurt op de kaart, ${tallest} boven je plek.` : 'Eén helling in de buurt op de kaart.');
-    else lines.push(tallest ? `${f.hills} hellingen in de buurt op de kaart, de hoogste ${tallest} boven je plek.` : `${f.hills} hellingen in de buurt op de kaart.`);
+    if (f.hills === 0) lines.push(f.lower > 0 ? noHillLine(f) : f.unknown > 0 ? routeWayText.outcome.unknownNearby : routeWayText.outcome.noneNearby);
+    else if (f.hills === 1) lines.push(tallest ? routeWayText.outcome.oneNearby(tallest) : routeWayText.outcome.oneNearbyPlain);
+    else lines.push(tallest ? routeWayText.outcome.someNearby(f.hills, tallest) : routeWayText.outcome.someNearbyPlain(f.hills));
   }
   // What the training asks, without repeating a substitute. No stairs or treadmill advice for a
   // walk you plan yourself.

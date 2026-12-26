@@ -2,6 +2,7 @@
 // full motion the bar runs on time: one slowing movement to about 90 percent of the limit, and
 // 300 ms ease-out to each new step. In calm and off it stands still at the step.
 
+import { routeWayText } from '../../text/routeWay';
 import { useEffect, useRef, useState } from 'react';
 import { BAR_STOP_FACTOR, searchBarShare, searchStepFloor, searchStepShare, searchStepText, STEP_SLIDE_MS, type SearchStep } from '../../engine/route/routeSearchSteps';
 import { ROUTE_MAP_HEIGHT } from '../../engine/route/routeSheet';
@@ -61,7 +62,7 @@ export function RouteSearching({ steps, current, limitLine, height, limitMs, com
       className={`flex w-full flex-col justify-center overflow-hidden rounded-xl border ${compact ? 'gap-1.5 px-3 py-2' : 'gap-2.5 px-5 py-3'}`}
       style={{ height: ROUTE_MAP_HEIGHT, ...(height ? { height } : {}), borderColor: 'var(--color-card-border)', background: 'var(--color-charcoal)' }}
     >
-      <p className={`font-medium leading-snug ${compact ? 'text-sm' : 'text-base'}`} style={{ color: 'var(--color-ink)' }}>Lussen zoeken…</p>
+      <p className={`font-medium leading-snug ${compact ? 'text-sm' : 'text-base'}`} style={{ color: 'var(--color-ink)' }}>{routeWayText.searchingTitle}</p>
       <div className="h-1 w-full overflow-hidden rounded-full" style={{ background: 'var(--color-track)' }}>
         <div
           ref={bar}

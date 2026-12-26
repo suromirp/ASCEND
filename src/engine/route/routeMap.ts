@@ -2,6 +2,7 @@
 // fill), MapLibre styles and GeoJSON. No DOM, no network, and no colour of its own: all come in
 // as `MapColors` from src/index.css.
 
+import { routeWayText } from '../../text/routeWay';
 import type { RoutePoint, RouteStyle } from '../../models/route';
 import type { AerialSource } from '../../integrations/aerialImagery';
 import { metersBetween } from './routeGeometry';
@@ -45,12 +46,12 @@ export function stagesFor(base: MapBase, online: boolean, photo: boolean = false
 // Line shown when the aerial photo does not load and the map takes over.
 export function photoFallbackLine(photoFailed: boolean, online: boolean): string {
   if (!photoFailed) return '';
-  return online ? 'De luchtfoto laadt niet. Je ziet de kaart.' : 'Zonder netwerk is er geen luchtfoto.';
+  return online ? routeWayText.map.photoFailed : routeWayText.map.photoOffline;
 }
 
 // Line shown when there are no tiles; nothing for base map Geen.
 export function groundLine(i: { stage: MapStage | undefined; base: MapBase; photoFailed: boolean; online: boolean }): string {
-  if (i.stage === 'plain' && i.base !== 'none') return i.online ? 'De kaart laadt niet. Je ziet alleen de lus.' : 'Zonder netwerk laadt de kaart niet. Je ziet alleen de lus.';
+  if (i.stage === 'plain' && i.base !== 'none') return i.online ? routeWayText.map.plain : routeWayText.map.plainOffline;
   return photoFallbackLine(i.photoFailed, i.online);
 }
 
@@ -358,16 +359,16 @@ export function paintOpenFreeMap(style: StyleSpec, c: MapColors, base: MapBase, 
 }
 
 // What happens on "Bewaar als plek", in one sentence.
-export const MAKE_HOME_MOVE = 'Thuis verhuist naar dit punt. Je routes bij Thuis blijven.';
-export const MAKE_HOME_NEW = 'Dit punt wordt Thuis. Wissen kan bij Startpunt van je lus.';
+export const MAKE_HOME_MOVE = routeWayText.map.homeMove;
+export const MAKE_HOME_NEW = routeWayText.map.homeNew;
 
 // The one line under the map: what is running now (also while saving a tapped point as home),
 // else the save choice, the tap result or the aerial photo line.
 export function mapStatusLine(i: { busy?: 'me' | 'tap' | 'home' | 'keep'; saving: boolean; hasHome: boolean; line: string; photoLine: string }): string {
-  if (i.busy === 'me') return 'Je locatie wordt bepaald.';
-  if (i.busy === 'keep') return 'De plek wordt bewaard.';
-  if (i.busy === 'home') return 'Thuis wordt bewaard.';
-  if (i.busy === 'tap') return 'De lus wordt gezocht vanaf dit punt.';
+  if (i.busy === 'me') return routeWayText.map.locating;
+  if (i.busy === 'keep') return routeWayText.map.keeping;
+  if (i.busy === 'home') return routeWayText.map.keepingHome;
+  if (i.busy === 'tap') return routeWayText.map.searchingHere;
   if (i.saving) return i.hasHome ? MAKE_HOME_MOVE : MAKE_HOME_NEW;
   return i.line || i.photoLine;
 }

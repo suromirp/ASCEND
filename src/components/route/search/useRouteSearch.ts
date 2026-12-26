@@ -3,6 +3,7 @@
 // leaves the phone, not even a location request. Only "Maak dit Thuis" and "Bewaar als plek" save
 // a place. It plans nothing. `walk` searches for a self planned walk instead of a training.
 
+import { routeWayText } from '../../../text/routeWay';
 import { isFlatWay } from '../../../data/modalities';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { RoutePoint, RouteStyle, RouteTarget } from '../../../models/route';
@@ -222,7 +223,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const ready = start.ready;
   // A chosen other place shows its name in the fixed line under the chips, not in a line that
   // would jump.
-  const startLine = plan?.kind === 'place' && startPlace ? `Bij ${startPlace.name}.` : start.line;
+  const startLine = plan?.kind === 'place' && startPlace ? routeWayText.start.at(startPlace.name) : start.line;
   // The length of a run on time to 100 m, so a search is not repeated for a second per kilometre.
   const timeKey = trainingTarget.run?.flatKm?.toFixed(1) ?? '';
   // Adjustment belongs to this start point and training.

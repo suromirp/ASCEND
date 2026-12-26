@@ -3,6 +3,7 @@
 // saves that point. The control of the map is in routeMapView.ts. In the Briefing the map is
 // quiet (onOpen) and a tap opens the large one.
 
+import { routeWayText } from '../../text/routeWay';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RoutePoint, RouteStyle } from '../../models/route';
 import { bailPoint } from '../../engine/route/routeInfo';
@@ -45,9 +46,9 @@ function MapButton({ icon, label, onClick, disabled }: { icon: 'locatie' | 'inbe
 // "Kaart" or "Luchtfoto" in one strip on the map, the same exception. No mint, which belongs to
 // the loop.
 function PhotoSwitch({ value, onPick }: { value: MapPhoto; onPick: (v: MapPhoto) => void }) {
-  const options: { v: MapPhoto; label: string }[] = [{ v: 'map', label: 'Kaart' }, { v: 'photo', label: 'Luchtfoto' }];
+  const options: { v: MapPhoto; label: string }[] = [{ v: 'map', label: routeWayText.map.map }, { v: 'photo', label: routeWayText.map.photo }];
   return (
-    <div role="group" aria-label="Kaart of luchtfoto" className="flex overflow-hidden rounded-full border" style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}>
+    <div role="group" aria-label={routeWayText.map.ground} className="flex overflow-hidden rounded-full border" style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}>
       {options.map((o) => {
         const on = o.v === value;
         return (
@@ -313,7 +314,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
     if (!alive.current) return;
     setBusy(undefined);
     setSaving(false);
-    setLine(ok ? 'Thuis staat nu op dit punt.' : 'Thuis kon niet bewaard worden. Probeer het nog eens.');
+    setLine(ok ? routeWayText.map.homeSet : routeWayText.map.homeFailed);
   }
 
   // "Bewaar als plek" on a searched place saves it in one tap under its name.
@@ -331,7 +332,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
     const ok = await onKeep();
     if (!alive.current) return;
     setBusy(undefined);
-    setLine(ok ? `${name} staat nu bij je plekken.` : 'De plek kon niet bewaard worden. Probeer het nog eens.');
+    setLine(ok ? routeWayText.map.kept(name) : routeWayText.map.keepFailed);
   }
 
   const noMap = state.kind === 'unsupported' || state.kind === 'failed';
@@ -375,7 +376,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   const credit = state.kind === 'ready' && state.attribution && (state.aerial && !fullCredit ? (
     // The full EOX attribution is three lines and would cover the loop, so it starts short
     // and a tap shows it with the link, as MapLibre's own control does.
-    <button type="button" aria-label={`Naamsvermelding: ${state.attribution}`} onClick={() => (quiet ? onOpen?.() : setFullCredit(true))} data-on-map className={`${creditPlace} inline-flex min-h-[44px] min-w-[44px] items-end justify-end`}>
+    <button type="button" aria-label={routeWayText.map.credit(state.attribution)} onClick={() => (quiet ? onOpen?.() : setFullCredit(true))} data-on-map className={`${creditPlace} inline-flex min-h-[44px] min-w-[44px] items-end justify-end`}>
       <span className="rounded-tl-md bg-bg/80 px-1.5 text-xs leading-5" style={dim}>© {AERIAL_SOURCES[state.aerial].short}</span>
     </button>
   ) : (
@@ -387,24 +388,24 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
     <>
       {!quiet && keepFound && (
         <div className="flex flex-wrap gap-x-5">
-          <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void keepPlace()}>Bewaar als plek</TextButton>
+          <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void keepPlace()}>{routeWayText.map.keep}</TextButton>
         </div>
       )}
       {!quiet && viaPick && (
         <div className="flex flex-col gap-1">
           <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{VIA_PICK_LINE}</p>
           <div className="flex flex-wrap gap-x-5">
-            {pick && <TextButton tone="dim" onClick={() => viaPick.onApply(pick)}>Lus erlangs</TextButton>}
-            <TextButton tone="dim" onClick={viaPick.onCancel}>Annuleren</TextButton>
+            {pick && <TextButton tone="dim" onClick={() => viaPick.onApply(pick)}>{routeWayText.map.via}</TextButton>}
+            <TextButton tone="dim" onClick={viaPick.onCancel}>{routeWayText.map.cancel}</TextButton>
           </div>
         </div>
       )}
       {!quiet && !viaPick && !pinPick && (pick || (keepable && onMakeHome)) && (
         <div className="flex flex-wrap gap-x-5">
-          {pick && !saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void startAt({ tap: pick })}>Start hier</TextButton>}
-          {keepable && onMakeHome && !saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => { setLine(''); setSaving(true); }}>Bewaar als plek</TextButton>}
-          {keepable && saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void makeHome(keepable)}>Maak dit Thuis</TextButton>}
-          {saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => setSaving(false)}>Annuleren</TextButton>}
+          {pick && !saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void startAt({ tap: pick })}>{routeWayText.map.startHere}</TextButton>}
+          {keepable && onMakeHome && !saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => { setLine(''); setSaving(true); }}>{routeWayText.map.keep}</TextButton>}
+          {keepable && saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void makeHome(keepable)}>{routeWayText.map.makeHome}</TextButton>}
+          {saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => setSaving(false)}>{routeWayText.map.cancel}</TextButton>}
         </div>
       )}
       {status && <p role="status" className="text-xs leading-snug" style={dim}>{status}</p>}
@@ -425,13 +426,13 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
       <div data-no-sheet-drag="" className={covered ? 'absolute inset-0 overflow-hidden' : `relative w-full overflow-hidden rounded-xl border${full ? ' min-h-0 flex-1' : ''}`} style={{ ...(full ? {} : { height: ROUTE_MAP_HEIGHT, ...(height ? { height } : {}) }), borderColor: 'var(--color-card-border)', background: 'var(--color-charcoal)', touchAction: quiet || still ? 'pan-y' : 'none', overscrollBehavior: quiet || still ? 'auto' : 'contain' }}>
         {/* MapLibre sets position: relative on this box, hence full size instead of absolute. */}
         <div ref={box} style={{ width: '100%', height: '100%' }} />
-        {state.kind === 'loading' && <p role="status" className="absolute left-2 text-xs" style={{ ...dim, bottom: (cover ?? 0) + 4 }}>De kaart wordt geladen.</p>}
+        {state.kind === 'loading' && <p role="status" className="absolute left-2 text-xs" style={{ ...dim, bottom: (cover ?? 0) + 4 }}>{routeWayText.map.loading}</p>}
         {/* A layer over the map without a loop: a swipe goes to the page, a tap sets the ring,
             and with the keyboard the centre of the map. */}
         {still && !quiet && (
           <button
             type="button"
-            aria-label="Kies hier waar je begint"
+            aria-label={routeWayText.map.pickStart}
             onClick={(e) => {
               const r = e.currentTarget.getBoundingClientRect();
               const keyboard = e.detail === 0;
@@ -442,7 +443,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
           />
         )}
         {/* The quiet map is one button to the large map; the page scrolls straight over it. */}
-        {quiet && <button type="button" aria-label="Groter: de kaart met je lus" data-sheet-from="" onClick={(e) => {
+        {quiet && <button type="button" aria-label={routeWayText.map.bigger} data-sheet-from="" onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           // A tap on another loop chooses it; with the keyboard there is no place, so the large map opens.
           const other = e.detail === 0 ? undefined : view.current?.otherAt(e.clientX - r.left, e.clientY - r.top);
@@ -457,9 +458,9 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
         )}
         {!quiet && (
           <div data-on-map className="absolute right-2 top-2 flex flex-col gap-2">
-            <MapButton icon="locatie" label="Naar mijn plek" disabled={busy !== undefined} onClick={() => void goToMe()} />
-            <MapButton icon="inbeeld" label="Alles in beeld" onClick={() => view.current?.fitAll()} />
-            {onBigger && !full && <MapButton icon="groter" label="Hele kaart" onClick={onBigger} />}
+            <MapButton icon="locatie" label={routeWayText.map.toMe} disabled={busy !== undefined} onClick={() => void goToMe()} />
+            <MapButton icon="inbeeld" label={routeWayText.map.all} onClick={() => view.current?.fitAll()} />
+            {onBigger && !full && <MapButton icon="groter" label={routeWayText.map.whole} onClick={onBigger} />}
           </div>
         )}
         {!covered && credit}
