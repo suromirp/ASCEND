@@ -9,6 +9,7 @@ export const en: BriefingScreenText = {
   gripDown: 'Show more of the map',
   stopRules: 'Stop rules',
   toStopRules: 'Go to the stop rules',
+  toQuestion: 'To the question about this training',
   weather: (facts) => `Weather and clothing: ${facts}`,
   darkFrom: (time) => `dark ${time}`,
   darkUntil: (time) => `light ${time}`,

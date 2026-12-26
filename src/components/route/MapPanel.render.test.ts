@@ -62,3 +62,48 @@ describe('the panel over the map', () => {
     expect(mount(true).querySelector('button[aria-expanded]')).toBeNull();
   });
 });
+
+describe('the height of the panel', () => {
+  // happy-dom lays nothing out: every element with `data-h` is that high, under the ones before it in its box.
+  const heightOf = (el: Element): number => (el instanceof HTMLElement && el.dataset.h ? Number(el.dataset.h) : [...el.children].reduce((sum, c) => sum + heightOf(c), 0));
+  const topOf = (el: Element): number => {
+    let top = 0;
+    for (let e = el.previousElementSibling; e; e = e.previousElementSibling) top += heightOf(e);
+    return el.parentElement?.closest('section') ? top + topOf(el.parentElement) : 0;
+  };
+  const blocksOf = (heights: number[]) => heights.map((h, i) => createElement('div', { key: i, 'data-h': h }));
+  const draw = (moment: string, heights: number[], lead?: number) => act(() => root!.render(createElement(MapPanel, { behind: 'kaart', moment, ...(lead ? { lead: createElement('div', { 'data-h': lead }) } : {}) }, blocksOf(heights))));
+  const map = (box: HTMLElement) => Number.parseInt(box.querySelector<HTMLElement>('.sticky')!.style.height, 10);
+  let now = 0;
+  const start = () => {
+    now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(700);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return new DOMRect(0, topOf(this), 300, heightOf(this)); });
+    const box = document.body.appendChild(document.createElement('div'));
+    root = createRoot(box);
+    return box;
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it('stays while a search brings blocks, and is chosen again after something you did', () => {
+    const box = start();
+    draw('zoeken', [80, 140, 400]);
+    const first = map(box);
+    now += 5000;
+    draw('zoeken', [80, 140, 60, 60, 400]);
+    expect(map(box)).toBe(first);
+    draw('andere keuze', [80, 140, 60, 60, 400]);
+    expect(map(box)).toBeLessThan(first);
+  });
+  it('a block that comes above the numbers takes its room from the map', () => {
+    const box = start();
+    draw('zoeken', [80, 140, 400]);
+    const first = map(box);
+    now += 5000;
+    draw('zoeken', [80, 140, 400], 100);
+    expect(map(box)).toBe(first - 112);
+    draw('zoeken', [80, 140, 400]);
+    expect(map(box)).toBe(first);
+  });
+});

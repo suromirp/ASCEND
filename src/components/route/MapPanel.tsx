@@ -2,15 +2,19 @@
 // place, so it follows the finger by itself; the grip and a button to a block are the way without a swipe.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref, useImperativeHandle } from 'react';
-import { PANEL_OVERLAP_PX, panelRest, raisedScroll } from '../../engine/today/briefing/panelRest';
+import { PANEL_OVERLAP_PX, mapAbove, panelRest, raisedScroll } from '../../engine/today/briefing/panelRest';
 import { briefingText as text } from '../../text/briefing';
 import { haptics } from '../../utils/haptics';
 import { useMotionMode } from '../core/motion';
 
 // Below this the panel lies at rest.
 const REST_PX = 2;
+// While the screen opens, what the phone already knows (the weather, the watch) still comes in.
+const OPENING_MS = 500;
 // Room above a block that a button scrolls to.
 const BLOCK_ROOM_PX = 24;
+// `gap-3` between the blocks.
+const BLOCK_GAP_PX = 12;
 
 export interface MapPanelHandle {
   /** Down to rest, at once: the screen behind the map grows out of the whole map. */
@@ -22,37 +26,69 @@ export interface MapPanelHandle {
 /**
  * `behind`: what lies behind the panel and stays there. With `fits` it is as high as its own content instead of the
  * rest of the screen, and it moves along with the panel. Without `behind` the content is a plain page.
+ * `lead`: a block above the rest that comes and goes; it takes its room from the map, so what is below it stays.
+ * `moment`: the panel gets its height once for each moment, and changes only after something you did. What a search
+ * brings in the meantime moves nothing.
  */
-export function MapPanel({ behind, fits = false, children, ref }: { behind?: ReactNode; fits?: boolean; children?: ReactNode; ref?: Ref<MapPanelHandle> }) {
+export function MapPanel({ behind, fits = false, lead, moment = '', children, ref }: { behind?: ReactNode; fits?: boolean; lead?: ReactNode; moment?: string; children?: ReactNode; ref?: Ref<MapPanelHandle> }) {
   const motion = useMotionMode();
   const scroller = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const blocks = useRef<HTMLDivElement>(null);
-  // The room of the map and the panel, and the part of it the panel takes at rest.
-  const [size, setSize] = useState<{ room: number; rest: number }>();
+  const above = useRef<HTMLDivElement>(null);
+  // The height of the map without and with the block above the rest.
+  const [size, setSize] = useState<{ whole: number; map: number }>();
+  // The panel may still get another height: while the screen opens, and once after something you did.
+  const free = useRef({ until: 0, once: true });
   const [raised, setRaised] = useState(false);
   const pulls = !!behind && !fits;
 
   const measure = useCallback(() => {
     const box = scroller.current;
     const inside = blocks.current;
-    // Never while the panel is up: the map and the words under the finger stay where they are.
-    if (!box || !inside || !panel.current || box.scrollTop >= REST_PX || box.clientHeight === 0) return;
+    if (!box || !inside || !panel.current || box.clientHeight === 0) return;
     const top = panel.current.getBoundingClientRect().top;
-    const ends = [...inside.children].map((el) => el.getBoundingClientRect()).filter((r) => r.height > 0).map((r) => r.bottom - top);
-    const next = { room: box.clientHeight, rest: panelRest(box.clientHeight, ends, inside.getBoundingClientRect().bottom - top) };
-    setSize((now) => (now && now.room === next.room && Math.abs(now.rest - next.rest) < 1 ? now : next));
+    const height = above.current?.getBoundingClientRect().height ?? 0;
+    const taken = height > 0 ? Math.round(height) + BLOCK_GAP_PX : 0;
+    // Never while the panel is up: the map and the words under the finger stay where they are.
+    const fresh = box.scrollTop < REST_PX && (free.current.once || performance.now() < free.current.until);
+    let whole: number | undefined;
+    if (fresh) {
+      free.current.once = false;
+      const ends = [...inside.children].map((el) => el.getBoundingClientRect()).filter((r) => r.height > 0).map((r) => r.bottom - top);
+      whole = box.clientHeight - panelRest(box.clientHeight, ends, inside.getBoundingClientRect().bottom - top) + PANEL_OVERLAP_PX + taken;
+    }
+    setSize((now) => {
+      const base = whole ?? now?.whole;
+      if (base === undefined) return now;
+      const next = { whole: base, map: mapAbove(base, taken) };
+      return now && Math.abs(now.whole - next.whole) < 1 && Math.abs(now.map - next.map) < 1 ? now : next;
+    });
   }, []);
+
+  useLayoutEffect(() => { free.current.until = performance.now() + OPENING_MS; }, []);
+
+  // Something you did, or a screen of another size (turned, unfolded): the height is chosen again.
+  useLayoutEffect(() => {
+    if (!pulls) return;
+    free.current.once = true;
+    measure();
+    const again = () => { free.current.once = true; measure(); };
+    window.addEventListener('resize', again);
+    return () => window.removeEventListener('resize', again);
+  }, [pulls, moment, measure]);
 
   useLayoutEffect(() => {
     if (!pulls) return;
-    measure();
     if (typeof ResizeObserver === 'undefined') return;
     const watch = new ResizeObserver(measure);
     if (scroller.current) watch.observe(scroller.current);
     if (blocks.current) watch.observe(blocks.current);
     return () => watch.disconnect();
   }, [pulls, measure]);
+
+  // Before the screen shows it: a block that came above the numbers has taken its room from the map by then.
+  useLayoutEffect(() => { if (pulls) measure(); });
 
   useEffect(() => {
     const box = scroller.current;
@@ -83,13 +119,13 @@ export function MapPanel({ behind, fits = false, children, ref }: { behind?: Rea
     const box = scroller.current;
     if (!box || !size) return;
     haptics.tap();
-    go(raised ? 0 : raisedScroll(size.rest, size.room, box.scrollHeight - box.clientHeight));
+    go(raised ? 0 : raisedScroll(box.clientHeight - size.map + PANEL_OVERLAP_PX, box.clientHeight, box.scrollHeight - box.clientHeight));
   };
 
   if (!behind) {
     return (
       <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div ref={blocks} className="mx-auto flex max-w-md flex-col gap-3 px-4 pb-6 pt-2">{children}</div>
+        <div ref={blocks} className="mx-auto flex max-w-md flex-col gap-3 px-4 pb-6 pt-2">{lead}{children}</div>
       </div>
     );
   }
@@ -98,7 +134,7 @@ export function MapPanel({ behind, fits = false, children, ref }: { behind?: Rea
       <div className={`flex min-h-full flex-col ${fits ? '' : 'relative'}`}>
         <div
           className={fits ? 'relative shrink-0' : 'sticky top-0 shrink-0 overflow-hidden'}
-          style={fits ? { paddingBottom: PANEL_OVERLAP_PX } : { height: size ? size.room - size.rest + PANEL_OVERLAP_PX : '50vh' }}
+          style={fits ? { paddingBottom: PANEL_OVERLAP_PX } : { height: size ? size.map : '50vh' }}
         >
           {behind}
         </div>
@@ -109,7 +145,7 @@ export function MapPanel({ behind, fits = false, children, ref }: { behind?: Rea
               <span aria-hidden className="h-1 w-10 rounded-full" style={{ background: 'var(--color-control-border)' }} />
             </button>
           )}
-          <div ref={blocks} className="mx-auto flex max-w-md flex-col gap-3 px-4 pb-6 pt-6">{children}</div>
+          <div ref={blocks} className="mx-auto flex max-w-md flex-col gap-3 px-4 pb-6 pt-6"><div ref={above} className="empty:hidden">{lead}</div>{children}</div>
         </section>
       </div>
     </div>

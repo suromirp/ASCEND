@@ -48,14 +48,22 @@ function Figure({ fact, big = false, climb = false }: { fact: BriefFact; big?: b
   );
 }
 
-/** The first row: how long, how far and how much climb. `route`: the numbers of the route on the map instead. */
-export function FiguresRow({ figures, route, label }: { figures: PanelFigures; route?: ReactNode; label: string }) {
+/**
+ * The first row: how long, how far and how much climb. `route`: the numbers of the route on the map instead. `onAsk`:
+ * there is a question about these numbers further down; a tap on them goes there, without anything moving.
+ * `ownRow`: the numbers of a route are wider, so the row for them is there before the route is.
+ */
+export function FiguresRow({ figures, route, label, onAsk, ownRow = false }: { figures: PanelFigures; route?: ReactNode; label: string; onAsk?: () => void; ownRow?: boolean }) {
   const { main, climb, numbers } = figures;
   if (!route && !main && !climb && numbers.length === 0) return null;
   return (
-    <div role="group" aria-label={label} data-figures="" className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-1">
-      {route ?? <>{main && <Figure fact={main} big />}{climb && <Figure fact={climb} climb />}</>}
+    <div role="group" aria-label={label} data-figures="" className="relative flex flex-wrap items-baseline gap-x-4 gap-y-1 px-1">
+      <div className={`flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1 empty:hidden ${ownRow ? 'basis-full' : ''}`}>
+        {route ?? <>{main && <Figure fact={main} big />}{climb && <Figure fact={climb} climb />}</>}
+      </div>
       {numbers.map((f) => <Figure key={f.label} fact={f} />)}
+      {/* Over the row and not in it, so it takes no room when the search ends. */}
+      {onAsk && <button type="button" onClick={onAsk} aria-label={text.toQuestion} className="absolute inset-x-0 top-[-6px] flex h-11 items-center justify-end" style={amber}><Icon name="omlaag" size={18} /></button>}
     </div>
   );
 }

@@ -20,6 +20,17 @@ export function panelRest(room: number, ends: readonly number[], whole: number):
   return fits.length > 0 ? Math.round(Math.max(...fits)) + PEEK_PX : most;
 }
 
+// The map never gets lower than this: the weather, the start and the stop rules stand on it.
+const LEAST_MAP_PX = 120;
+
+/**
+ * The height of the map with `lead` pixels of block above the numbers. The numbers stay where they are: a line that
+ * comes above them takes its room from the map. `whole`: the height of the map with nothing above the numbers.
+ */
+export function mapAbove(whole: number, lead: number): number {
+  return Math.max(LEAST_MAP_PX, whole - lead);
+}
+
 /** Where a tap on the grip brings the panel: up so far that a strip of map stays, or all the way when it is short. */
 export function raisedScroll(rest: number, room: number, longest: number): number {
   return Math.max(0, Math.min(longest, room - rest - KEPT_MAP_PX));

@@ -243,6 +243,59 @@ describe('what the route misses', () => {
   });
 });
 
+describe('while a search runs nothing you can tap moves', () => {
+  const offer = { ascent: { view: { kind: 'offer', from: 110, to: 50 }, accept: () => undefined, later: () => undefined, undo: () => undefined } } as unknown as Partial<RouteSearchModel>;
+  const taps = (html: string) => [...html.split(`aria-label="${briefingText.panel}"`)[1].split('data-briefing-bar')[0].matchAll(/<(?:button|a) [^>]*?(?:aria-label="([^"]*)")?[^>]*>([^<]*)/g)].map((m) => m[1] ?? m[2]);
+  it('the question about the climb comes under the tiles, and only when the search is done', () => {
+    const busy = render(model({ ...offer, more: true }));
+    const done = render(model(offer));
+    expect(busy).not.toContain('data-offer="hoogtemeters"');
+    expect(done.indexOf('data-offer="hoogtemeters"')).toBeGreaterThan(done.lastIndexOf('data-briefing-row'));
+    expect(done.indexOf('data-offer="hoogtemeters"')).toBeLessThan(done.indexOf('data-panel-block="stop"'));
+  });
+  it('what you could tap while it ran stands in the same order when it is done', () => {
+    const before = taps(render(model({ stage: 'searching', ...NO_LOOP })));
+    const after = taps(render(model(offer))).filter((name) => name !== briefingText.toQuestion);
+    expect(before.length).toBeGreaterThan(3);
+    expect(after.slice(0, before.length)).toEqual(before);
+  });
+  it('the numbers lead to the question, and only when there is one', () => {
+    expect(render(model(offer))).toContain(`aria-label="${briefingText.toQuestion}"`);
+    expect(render(model())).not.toContain(`aria-label="${briefingText.toQuestion}"`);
+  });
+  it('when the search itself puts the programme indoors there, a tap on its way does nothing', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    let now = 1000;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    fake.model = model();
+    fake.advice = undefined;
+    const manual = vi.fn();
+    const box = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(box);
+    const draw = () => act(async () => root.render(createElement(MemoryRouter, null, createElement(TrainingBriefing, { template: HILLS, session: row(HILLS.id), date: TODAY, program, onClose: () => undefined, onManual: manual }))));
+    const done = () => act(async () => [...box.querySelectorAll('button')].find((b) => b.textContent === 'Gedaan')!.click());
+    await draw();
+    fake.advice = home;
+    await draw();
+    expect(box.innerHTML).toContain('data-indoor');
+    await done();
+    expect(manual).not.toHaveBeenCalled();
+    now += 700;
+    await done();
+    expect(manual).toHaveBeenCalledTimes(1);
+    await act(async () => root.unmount());
+    fake.advice = undefined;
+    clock.mockRestore();
+    vi.unstubAllGlobals();
+  });
+  it('without a loop Gedaan keeps its place beside the route button', () => {
+    const fail = { ok: false as const, reason: 'nothing' as const };
+    const html = bar(render(model({ ...NO_LOOP, plans: { adventure: fail, simple: fail } })));
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>GPX downloaden/);
+    expect(html).toContain('Gedaan');
+  });
+});
+
 describe('what the panel always keeps', () => {
   it('every stop rule, word for word', () => {
     for (const template of [HILLS, EASY]) {

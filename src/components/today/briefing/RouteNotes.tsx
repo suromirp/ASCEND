@@ -27,8 +27,8 @@ function Ask({ line, label, onTap, disabled, tone }: { line: string; label: stri
   );
 }
 
-/** `kept`: a route you saved with the training; then only the safety line is left. `covered`: the advice above already says that the climb is missed. */
-export function RouteNotes({ model, route, kept, date, covered }: { model: RouteSearchModel; route: RouteProposal | SessionRoute; kept: boolean; date: string; covered: boolean }) {
+/** `kept`: a route you saved with the training; then only the safety line is left. `covered`: the advice above already says that the climb is missed. `asks`: the search is done, so a line with a button no longer moves. */
+export function RouteNotes({ model, route, kept, date, covered, asks }: { model: RouteSearchModel; route: RouteProposal | SessionRoute; kept: boolean; date: string; covered: boolean; asks: boolean }) {
   const { target, picked, plans, order } = model;
   const dark = useBackLine(route, kept ? model.trainingTarget : target, date);
   const proposal = !kept && model.pickedOutcome?.ok ? model.pickedOutcome.proposal : undefined;
@@ -47,8 +47,8 @@ export function RouteNotes({ model, route, kept, date, covered }: { model: Route
     <>
       {warning && <p className={LINE} style={amber}>{warning}</p>}
       {dark && <p className={LINE} style={amber}>{dark}</p>}
-      {model.mapRetry && <Ask line={model.mapRetry.line} label={routeStartText.again} onTap={model.mapRetry.run} disabled={model.mapRetry.busy} tone={amber} />}
-      {model.takeBetter && <Ask line={routeStartText.better} label={routeStartText.see} onTap={model.takeBetter} tone={{ color: 'var(--color-ink)' }} />}
+      {asks && model.mapRetry && <Ask line={model.mapRetry.line} label={routeStartText.again} onTap={model.mapRetry.run} disabled={model.mapRetry.busy} tone={amber} />}
+      {asks && model.takeBetter && <Ask line={routeStartText.better} label={routeStartText.see} onTap={model.takeBetter} tone={{ color: 'var(--color-ink)' }} />}
       {quiet.map((line) => <p key={line} role="status" className={LINE} style={dim}>{line}</p>)}
     </>
   );

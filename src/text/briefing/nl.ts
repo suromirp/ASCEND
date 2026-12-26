@@ -9,6 +9,7 @@ export const nl = {
   gripDown: 'Laat meer van de kaart zien',
   stopRules: 'Stopregels',
   toStopRules: 'Naar de stopregels',
+  toQuestion: 'Naar de vraag over deze training',
   weather: (facts: string) => `Weer en kleding: ${facts}`,
   darkFrom: (time: string) => `donker ${time}`,
   darkUntil: (time: string) => `licht ${time}`,

@@ -4,7 +4,7 @@
 // a tap, and stops on leaving "Buiten" or closing the screen.
 
 import { walkHrFromSettings } from '../../../engine/body/walkHeartRate';
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { PlannedSession, SessionTemplate } from '../../../models/training';
 import type { Program } from '../../../models/program';
@@ -59,6 +59,7 @@ import { savedRouteMismatch } from '../../../engine/running/flatVersion';
 import { FlatSaved, FlatVersion } from '../../route/FlatVersion';
 import { AnotherChoiceSheet } from '../../planning/AnotherChoiceSheet';
 import { usePlaceAdvice } from '../../route/usePlaceAdvice';
+import { runningPain } from '../../../engine/route/placeAdvice';
 import {
   ADVICE_TEXT,
   adviceLineView,
@@ -111,6 +112,8 @@ import { FuelDetail, StretchDetail } from './BriefingDetails';
 
 // Keeping the route at the place may take this long at most; after that it stays only with the training.
 const PLACE_KEEP_LIMIT_MS = 3000;
+// Taps do nothing this long after the search itself changed the screen.
+const CHANGED_SCREEN_MS = 600;
 const dim = { color: 'var(--color-ink-dim)' };
 const ink = { color: 'var(--color-ink)' };
 const amber = { color: 'var(--color-warning)' };
@@ -207,6 +210,15 @@ export function TrainingBriefing({
   // With advice for home and no choice of your own, the map, the place line, the watch and the main button follow the
   // indoor way.
   const advisedIndoor = !ownKey && advice?.kind === 'advice' && advice.state === 'home' ? advice.indoor?.mainKey : undefined;
+  // That advice comes from the search and not from you, and it changes the whole screen: a tap that was already on its way
+  // was meant for what stood there before.
+  const calmUntil = useRef(0);
+  const indoorBefore = useRef(advisedIndoor);
+  useLayoutEffect(() => {
+    if (indoorBefore.current !== advisedIndoor) calmUntil.current = performance.now() + CHANGED_SCREEN_MS;
+    indoorBefore.current = advisedIndoor;
+  }, [advisedIndoor]);
+  const holdTap = (e: MouseEvent) => { if (performance.now() < calmUntil.current) { e.preventDefault(); e.stopPropagation(); } };
   const shownStored = advisedIndoor ?? stored;
   const shownInput = advisedIndoor ? { ...input, storedPlace: advisedIndoor } : input;
   const shownHome = advisedIndoor ? briefing(shownInput) : homeView;
@@ -351,8 +363,10 @@ export function TrainingBriefing({
   // As long as a route can still come, "Gedaan" is the quiet button, also with nothing beside it.
   // While a search runs the button is there with its final word, so nothing jumps under the thumb.
   const searching = byRoute && searchOn && view.footer.kind === 'route' && model.stage === 'searching';
+  // Without a loop "Gedaan" keeps its place too, so it never lands where your thumb aimed at the route.
+  const noLoop = byRoute && searchOn && view.footer.kind === 'route' && !!byHand && model.stage !== 'first-question';
   const footer: ReactNode = footerKind === 'route' && sendable ? <>{routeButton}{runIcon}{watchIcon}{doneBeside}</>
-    : searching ? <><PrimaryButton fullWidth={false} disabled>{cues !== null && cues !== 'missing' ? guideText.open : shareLabel}</PrimaryButton>{doneBeside}</>
+    : searching || noLoop ? <><PrimaryButton fullWidth={false} disabled>{cues !== null && cues !== 'missing' ? guideText.open : shareLabel}</PrimaryButton>{doneBeside}</>
     : footerKind === 'manual' && manual ? byRoute ? <SecondaryButton tall tone="ink" onClick={manual}>{doneLabel}</SecondaryButton> : <PrimaryButton onClick={manual}>{doneLabel}</PrimaryButton>
     : null;
   const { head, heart } = view;
@@ -398,15 +412,15 @@ export function TrainingBriefing({
   // What to set on the machine already stands in place of the map.
   const placeLine = beltLine ? view.placeLine?.replace(beltLine, '').trim() : view.placeLine;
   const watchTicks = rows.some((r) => r.id === 'watch' && r.line.includes(BRIEFING_TEXT.watchTicks));
-  // The numbers indoors stand where the map was, so there the panel starts with the pace.
-  const figuresRow = !indoor && <FiguresRow label={heart.label ?? BRIEFING_TEXT.run} figures={figures} {...(showRoute ? { route: <Facts proposal={showRoute} target={showSaved ? model.trainingTarget : model.target} calm={showSaved} /> } : {})} />;
-  const effort = <EffortCard heart={heart} figures={figures} plan={plan} onZones={() => setSheet('zones')} onSteps={() => setSheet('steps')} extra={(!heart.zones || stepsShown || resultMode || (byRoute && !showRoute && !searching)) && heart.paceNote ? <p className="text-xs leading-snug" style={dim}>{heart.paceNote}</p> : undefined} />;
+  // What a search brings comes in one time when it is done, under everything you could already tap.
+  const searchDone = !byRoute || !searchOn || !(searching || model.stage === 'reading' || model.more || adviceLine?.searching);
+  const effort = <EffortCard heart={heart} figures={figures} plan={plan} onZones={() => setSheet('zones')} onSteps={() => setSheet('steps')} extra={(!heart.zones || stepsShown || resultMode || (byRoute && !searchOn && !showSaved)) && heart.paceNote ? <p className="text-xs leading-snug" style={dim}>{heart.paceNote}</p> : undefined} />;
   const say = (line: ReactNode, tone = dim) => (line ? <p role="status" className="px-1 text-sm leading-snug" style={tone}>{line}</p> : null);
   // Where you train and why, and what is amiss with this route.
   const words = !resultMode && (
     <>
       {/* Indoors the switch above already says what you chose. */}
-      {adviceLine && !(indoor && ownKey) && !(byRoute && (showSaved || (adviceLine.searching && !!showRoute) || model.stage === 'reading' || model.stage === 'first-question')) && <PanelCard><PlaceAdviceLine view={adviceLine} onWhy={() => openOver('why')} {...(byRoute && model.startLine ? { extra: model.startLine } : {})} /></PanelCard>}
+      {adviceLine && !(indoor && ownKey) && !(byRoute && (showSaved || !searchDone || model.stage === 'first-question')) && <PanelCard><PlaceAdviceLine view={adviceLine} onWhy={() => openOver('why')} {...(byRoute && model.startLine ? { extra: model.startLine } : {})} /></PanelCard>}
       {byRoute && !adviceLine && !showSaved && say(note)}
       {byRoute && !adviceLine && searchOn && !showSaved && say(model.startLine)}
       {showSaved && say(placeNote)}
@@ -422,7 +436,13 @@ export function TrainingBriefing({
   // A question that changes this training stands before the rest; for blocks you see the blocks first.
   const question = showSaved && saved && session
     ? <FlatSaved template={template} chosen={isFlatWay(view.place)} mismatch={savedRouteMismatch(saved, isFlatWay(view.place), routeMap?.target.ascentM ?? 0)} onUndo={backToAdvice} onOther={() => { otherRoute(); openRoute(); }} />
-    : byRoute && !searchOn && !isFlatWay(ownKey) && keptLonger === undefined ? undefined : proposalBlock;
+    : (byRoute && !searchOn && !isFlatWay(ownKey) && keptLonger === undefined) ? undefined : proposalBlock;
+  // Its answers change the training, so with a search it comes under the tiles, and only once: nothing moves for it.
+  const late = byRoute && !showSaved;
+  const heldBack = late && !searchDone && !isFlatWay(ownKey) && keptLonger === undefined;
+  const asks = late && !heldBack && !ownKey && keptLonger === undefined && (!!longer || (model.ascent?.view.kind === 'offer' && !runningPain(sessionLogs, today)));
+  // The numbers indoors stand where the map was, so there the panel starts with the pace.
+  const figuresRow = !indoor && <FiguresRow label={heart.label ?? BRIEFING_TEXT.run} figures={figures} ownRow={byRoute} {...(showRoute && asks ? { onAsk: () => panel?.show('question') } : {})} {...(showRoute ? { route: <Facts proposal={showRoute} target={showSaved ? model.trainingTarget : model.target} calm={showSaved} /> } : {})} />;
   const menu: { key: string; title: string; run: () => void; sheet?: boolean }[] = [
     ...(canAnother ? [{ key: 'where', title: routeStartText.openWhere, run: openWhere, sheet: true }] : []),
     ...(sendable && footerKind === 'route' && !shareInBar && (canRun || away) ? [{ key: 'share', title: shareLabel, run: () => { setSheet(undefined); shareRoute(); } }] : []),
@@ -433,7 +453,7 @@ export function TrainingBriefing({
 
   return (
     <Portal>
-      <div className={`fixed inset-0 z-50 flex flex-col ${closing ? 'animate-fade-out' : 'animate-fade-in'}`} style={{ background: 'var(--color-bg)', paddingTop: 'var(--edge-top)' }} data-bar-layer="" data-briefing="">
+      <div className={`fixed inset-0 z-50 flex flex-col ${closing ? 'animate-fade-out' : 'animate-fade-in'}`} style={{ background: 'var(--color-bg)', paddingTop: 'var(--edge-top)' }} data-bar-layer="" data-briefing="" onClickCapture={holdTap}>
         <header className="mx-auto flex w-full max-w-md shrink-0 items-center gap-1 px-1 py-1">
           <button type="button" onClick={requestClose} aria-label={text.back} className="flex h-11 w-11 shrink-0 items-center justify-center" style={dim}>
             <Icon name="terug" size={24} />
@@ -446,20 +466,30 @@ export function TrainingBriefing({
           {menu.length > 0 && <button type="button" data-sheet-from="" onClick={() => setSheet('menu')} aria-label={text.more} className="flex h-11 w-11 shrink-0 items-center justify-center" style={dim}><Icon name="meer" size={22} /></button>}
         </header>
 
-        <MapPanel ref={setPanel} behind={ground} fits={!byRoute}>
-          {byRoute && !showSaved && <StartTile model={model} line={routeMap.line} eyebrow={template.name} searchOn={searchOn} declined={declined} showLoop={showLoop} onSearch={() => { setDeclined(false); setTapped(true); }} onDecline={() => setDeclined(true)} onPlace={() => toPage('/weer')} onRoute={openRoute} />}
+        <MapPanel
+          ref={setPanel}
+          behind={ground}
+          fits={!byRoute}
+          moment={[view.place, searchOn, showSaved, model.stage === 'first-question'].join()}
+          lead={byRoute && !showSaved && <StartTile model={model} line={routeMap.line} eyebrow={template.name} searchOn={searchOn} declined={declined} showLoop={showLoop} onSearch={() => { setDeclined(false); setTapped(true); }} onDecline={() => setDeclined(true)} onPlace={() => toPage('/weer')} onRoute={openRoute} />}
+        >
           {figuresRow}
-          {stepsShown ? <>{effort}{question}</> : <>{question}{effort}</>}
+          {stepsShown || late ? effort : <>{question}{effort}</>}
+          {stepsShown && !late && question}
           {stepsShown && treadmill && <PanelCard><TreadmillCardView card={treadmill} flat /></PanelCard>}
-          {words}
+          {!late && words}
           <TileGrid tiles={tiles} onOpen={openRow} />
-          {/* Under the tiles, so nothing moves under your finger when the search ends. */}
-          {showRoute && <RouteNotes model={model} route={showRoute} kept={showSaved} date={date} covered={!!adviceLine?.coversGoal} />}
-          {showRoute && !showSaved && model.more && say(text.better)}
           {/* Only for running. */}
           <ShortTestBlock session={session} minutes={shortTestRunMinutes(session, workout)} place={view.place} />
+          {/* From here on what a search brings: under everything you can tap, so nothing moves under your finger. */}
+          {late && !heldBack && question && <div data-panel-block="question" tabIndex={-1} className="outline-none empty:hidden">{question}</div>}
+          {late && words}
+          {/* The pace belongs to the training as long as there is no loop with numbers of its own. */}
+          {late && searchOn && !showRoute && !searching && heart.zones && !stepsShown && say(heart.paceNote)}
+          {showRoute && <RouteNotes model={model} route={showRoute} kept={showSaved} date={date} covered={!!adviceLine?.coversGoal} asks={searchDone} />}
+          {showRoute && !showSaved && model.more && say(text.better)}
           {/* Only outside, with the question about OpenStreetMap. */}
-          {view.hills && !spotNamed && <HillsNearbyLine tile template={template} date={date} className="px-1" />}
+          {view.hills && !spotNamed && searchDone && <HillsNearbyLine tile template={template} date={date} className="px-1" />}
           <StopTile signals={view.stopSignals} />
           {!guide && head.purpose && say(head.purpose)}
           {watchTicks && say(`${BRIEFING_TEXT.watchTicks}.`)}
