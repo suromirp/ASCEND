@@ -205,8 +205,8 @@ export function activeRampRow(plan: ForgePlanEntry | undefined, kind: RampRowKin
  * same trainings nothing about it was asked. Then the build-up and the moment of the Akkoord stay as they are, because
  * a later moment would end the row.
  */
-export function fixedSetsStay(plan: ForgePlanEntry | undefined, choice: { asNew: boolean; layout: string }): boolean {
-  return !choice.asNew && choice.layout === 'keep' && activeRampRow(plan, 'vast') !== undefined && rampEntryOf(plan) !== undefined;
+export function fixedSetsStay(plan: ForgePlanEntry | undefined, choice: { asNew: boolean; sameTrainings: boolean }): boolean {
+  return !choice.asNew && choice.sameTrainings && activeRampRow(plan, 'vast') !== undefined && rampEntryOf(plan) !== undefined;
 }
 
 /** The build-up of the Akkoord, else that of an accepted proposal to start one that was not stopped. */

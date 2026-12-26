@@ -140,7 +140,7 @@ export function useWizard() {
   const weeks = useMemo(() => muscleVolumeByWeek(sessionLogs), [sessionLogs]);
   const attendance = useMemo(() => strengthAttendance(sessionLogs, today), [sessionLogs, today]);
   // With a number of sets you fixed there is no other build-up to choose.
-  const keepFixed = Boolean(draft && strategy && fixedSetsStay(model?.forgePlan?.[strategy.id], { asNew, layout: draft.layout }));
+  const keepFixed = Boolean(draft && strategy && fixedSetsStay(model?.forgePlan?.[strategy.id], { asNew, sameTrainings: !otherWeek(draft, ctx) }));
   const ramp = useMemo(() => {
     if (!draft || !preview || !settingsNow.rampOn || keepFixed) return undefined;
     const byId = new Map(templates.map((t) => [t.id, t]));

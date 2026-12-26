@@ -10,7 +10,7 @@ vi.mock('@capacitor/core', async (original) => ({
   Capacitor: { getPlatform: () => fake.platform, isNativePlatform: () => fake.platform !== 'web' },
 }));
 // Of the storage only the outcome matters here; the restoring itself has its own tests.
-const link = vi.hoisted(() => ({ intervals: null as object | null, health: false, broken: false }));
+const link = vi.hoisted(() => ({ intervals: null as object | null, health: false, broken: false, fromSource: true }));
 vi.mock('../../storage/integrations/externalActivities', async (original) => ({
   ...(await original<typeof import('../../storage/integrations/externalActivities')>()),
   getConnection: async () => {
@@ -22,7 +22,7 @@ vi.mock('../../storage/integrations/healthConnect', async (original) => ({
   ...(await original<typeof import('../../storage/integrations/healthConnect')>()),
   getHealthConnectState: async () => ({ enabled: link.health, granted: [], activities: [] }),
 }));
-vi.mock('../../storage/integrations/backupOpen', () => ({ openBackupText: async () => ({ createdAt: '2026-11-01T08:00:00.000Z', plannedSessions: [] }) }));
+vi.mock('../../storage/integrations/backupOpen', () => ({ openBackupText: async () => ({ createdAt: '2026-11-01T08:00:00.000Z', plannedSessions: [], sessionLogs: link.fromSource ? [{ id: 'l', externalId: 'intervals.icu:1' }] : [{ id: 'l' }] }) }));
 vi.mock('../../storage/integrations/backupPreview', () => ({ buildImportPreview: async () => ({ diffByCategory: [], backupMeta: { logsSinceBackup: 0, skippedInvalid: 0, skippedStreams: 0 } }) }));
 vi.mock('../../storage/integrations/backupApply', () => ({
   createPreImportSnapshot: async () => ({ id: 'snap' }), createImportPlan: () => ({}), applyImportPlan: async () => undefined, restoreSnapshot: async () => undefined,
@@ -78,10 +78,11 @@ describe('restoring a back-up', () => {
   });
 
   it.each([
-    ['nothing linked: says so, with a button', { intervals: null, health: false, broken: false }, true],
-    ['intervals.icu linked: silent', { intervals: { athleteId: 'i1', apiKey: 'x' }, health: false, broken: false }, false],
-    ['Health Connect on: silent', { intervals: null, health: true, broken: false }, false],
-    ['not readable: silent, and the import counts', { intervals: null, health: false, broken: true }, false],
+    ['nothing linked: says so, with a button', { intervals: null, health: false, broken: false, fromSource: true }, true],
+    ['a backup without trainings from a watch: silent', { intervals: null, health: false, broken: false, fromSource: false }, false],
+    ['intervals.icu linked: silent', { intervals: { athleteId: 'i1', apiKey: 'x' }, health: false, broken: false, fromSource: true }, false],
+    ['Health Connect on: silent', { intervals: null, health: true, broken: false, fromSource: true }, false],
+    ['not readable: silent, and the import counts', { intervals: null, health: false, broken: true, fromSource: true }, false],
   ])('after a restore, %s', async (_name, state, asks) => {
     Object.assign(link, state);
     await open('web');

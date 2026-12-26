@@ -135,7 +135,7 @@ export function ImportWizard({ onClose }: { onClose: () => void }) {
       const plan = createImportPlan(backup, mode, categorySelections, planPolicy, conflicts, snapshot.id);
       await applyImportPlan(backup, plan);
       await refresh();
-      setStep({ kind: 'done', snapshotId: snapshot.id, unlinked: await noSourceLinked() });
+      setStep({ kind: 'done', snapshotId: snapshot.id, unlinked: mode !== 'custom' && backup.sessionLogs.some((l) => l.externalId) && await noSourceLinked() });
     } catch (err) {
       setStep({ kind: 'error', message: backupErrorText(err, 'Importeren is mislukt. Er is niets gewijzigd.') });
     }

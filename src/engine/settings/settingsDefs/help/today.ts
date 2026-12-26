@@ -24,8 +24,9 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
     lead: 'Je missie staat binnen twee seconden in beeld. Daarom staat er normaal hoogstens één kaart boven, en nooit meer dan twee.',
     points: [
       { head: 'Altijd boven', text: 'ziek gemeld, de vraag of je ziek wordt en een weerwaarschuwing.' },
+      { head: 'Boven als er plek is', text: 'een voorstel over je hele plan dat op je Akkoord wacht, als één regel.' },
       { head: 'Direct onder de missie', text: 'de ochtendvraag: een vraag is een taak van vandaag.' },
-      { head: 'Onder Je dag', text: 'een advies over je planning, de vraag Niet gedaan?, de back-up en wat er boven geen plek had, in vaste volgorde.' },
+      { head: 'Onder Je dag', text: 'elk ander advies over je planning, de vraag Niet gedaan?, de back-up en wat er boven geen plek had, in vaste volgorde.' },
     ],
   },
   'avond-ervoor': {
@@ -132,7 +133,7 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
     title: 'Minder tijd vandaag',
     lead: 'Minder tijd vandaag? Kies in het menu van je missie 30, 45 of 60 minuten. Je krijgt dezelfde training korter als voorstel.',
     points: [
-      { head: 'Kernsets', text: 'bij kracht alleen de kernoefeningen. Past de kern niet in je tijd, dan wordt het minder van alles. In Forge sla je de rest zelf over. Bij een tempoloop of intervallen worden inlopen en uitlopen korter.' },
+      { head: 'Kernsets', text: 'bij kracht alleen de kernoefeningen. Past de kern niet in je tijd, dan doe je per kernoefening een set minder. In Forge sla je de rest zelf over. Bij een tempoloop of intervallen worden inlopen en uitlopen korter.' },
       { head: 'Minder van alles', text: 'bij kracht een set minder per oefening. Bij een loop met blokken minder herhalingen in hetzelfde tempo.' },
       { head: 'Altijd', text: 'eerst een voorstel, pas na Akkoord verandert er iets. Ongedaan maken zet het terug. Een test of wedstrijd kan niet korter.' },
     ],

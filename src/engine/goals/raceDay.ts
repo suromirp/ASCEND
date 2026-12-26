@@ -10,6 +10,7 @@ import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/t
 import type { WeatherForecast } from '../../models/weather';
 import { daysBetween, formatDateNL, weekdayLongNL } from '../../utils/dates';
 import { GOAL_KINDS } from '../../data/goalKinds';
+import type { GrowthChoice } from '../../data/goalGrowth';
 import { clothingAdvice } from '../weather/clothing';
 import { goalDetailsOf, goalKindOf } from './goalLabels';
 import { awaitsClosing, readGoalClosing } from './goalClosingState';
@@ -150,6 +151,8 @@ export interface RaceDayInput {
   forecast?: WeatherForecast;
   /** False means that no place for the weather was chosen, so there is no forecast to load. */
   weatherPlace?: boolean;
+  /** How fast you want to count on growing, as the goal card does. */
+  growth?: GrowthChoice;
   startHour?: number;
   /** Still building up from walking and jogging. */
   gentle?: boolean;
@@ -210,13 +213,13 @@ function weatherSection(input: RaceDayInput, hour: number, minutes: number): Rac
   return { label, lines: [`${capital(w.line)}.`, ...clothes.lines] };
 }
 
-function paceSection(km: number, targetMinutes: number | undefined, expectedMinutes: number | undefined, daysLeft: number): RaceDaySection {
+function paceSection(km: number, targetMinutes: number | undefined, expectedMinutes: number | undefined, daysLeft: number, growth: GrowthChoice | undefined): RaceDaySection {
   const lines: string[] = [];
   lines.push(targetMinutes ? `Doeltijd ${formatRaceTime(targetMinutes)}: ${exactPace(targetMinutes, km)} per km.` : RACE_DAY_TEXT.noTarget);
   lines.push(expectedMinutes ? `Verwacht ${formatRaceTime(expectedMinutes)}: ongeveer ${formatPace((expectedMinutes * 60) / km)} per km.` : RACE_DAY_TEXT.noExpected);
   // Starting at a goal pace you cannot hold yet spoils the race. The line judges nothing: whether the goal time fits is
   // for the goal card, with the same measure.
-  const tooFast = targetMinutes !== undefined && expectedMinutes !== undefined && !raceOutlook(expectedMinutes, targetMinutes, daysLeft / 7).holds;
+  const tooFast = targetMinutes !== undefined && expectedMinutes !== undefined && !raceOutlook(expectedMinutes, targetMinutes, daysLeft / 7, growth).holds;
   if (tooFast) lines.push(inDutch(() => racePrepText.startCalmer));
   else if (targetMinutes || expectedMinutes) lines.push(RACE_DAY_TEXT.firstKm(targetMinutes ? 'target' : 'expected'));
   return { label: 'Tempo per km', lines };
@@ -264,7 +267,7 @@ export function raceDayView(input: RaceDayInput): RaceDayView {
     weatherSection(input, hour, minutes),
     { label: 'Inlopen', lines: [...(gentle?.warmup ?? RACE_DAY_TEXT.warmup), `Begin rond ${hhmm(hour * 60 - (gentle ? GENTLE_WARMUP_BEFORE_MIN : WARMUP_START_BEFORE_MIN))}, klaar 5 tot 10 minuten voor de start.`] },
     ...(gentle ? [{ label: gentle.onTheWay, lines: [gentle.walk] }] : []),
-    paceSection(km, target, expected, moment.days),
+    paceSection(km, target, expected, moment.days, input.growth),
   ];
   return {
     phase: moment.phase,
@@ -288,6 +291,7 @@ export interface RaceDayAppInput {
   /** Whether the plan still builds up from walking and jogging on that day. */
   gentleOn?: (raceDate: string) => boolean;
   /** The expected time over `km` on `today`. */
+  growth?: GrowthChoice;
   expectedMinutes: (km: number) => number | undefined;
 }
 
@@ -300,6 +304,7 @@ export function raceDayForApp(i: RaceDayAppInput): RaceDayView | undefined {
   return raceDayView({
     moment,
     expectedMinutes: moment.phase === 'after' ? undefined : i.expectedMinutes(km),
+    growth: i.growth,
     forecast: i.forecast,
     weatherPlace: i.weatherPlace,
     startHour: raceStartHour(i.planned, i.templates, i.logs, moment.raceDate),

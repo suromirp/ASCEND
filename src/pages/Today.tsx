@@ -346,6 +346,9 @@ function TodayContent() {
   }) : undefined;
   const tipText = concurrentTrainingTip?.reason ?? coachLine;
 
+  // On a rest day a loose training is what you did; a planned walk is still to do.
+  const looseDone = looseTrainingDone(doneToday, templateById) && !illness && mainTiming?.state !== 'underway';
+
   // The mission: today's training, or the calm card of a day without one.
   const missionCard: ReactNode = primary && primaryTemplate && mission ? (
     <TodayMissionCard
@@ -367,7 +370,7 @@ function TodayContent() {
       originalDate={primary.movedFromDate}
       onShorter={shorterSetting === 'off' ? undefined : (minutes) => proposeShorter(primary, primaryTemplate, minutes)}
     />
-  ) : restToday && !allTodayDone ? (
+  ) : restToday && !allTodayDone && !(looseDone && !walk) ? (
     <QuietDayCard
       title={walk ? walk.name : REST_DAY_COPY[restMode].title}
       body={walk ? weekText.walk(plannedRowMinutes(restToday, walk, program)) : pauseRestDayLine({ logs: sessionLogs, templates, today, leave: leavePeriods, illness: settings.illnessEpisodes, mode: restMode, told: advice[0]?.ruleId === 'REENTRY' }) ?? REST_DAY_COPY[restMode].valley}
@@ -378,7 +381,7 @@ function TodayContent() {
       onLink={() => { const t = templateById.get(restToday.templateId); if (t) startSession(restToday, t, 'full'); }}
       tomorrow={quietTomorrow}
     />
-  ) : (allTodayDone && anyDoneToday) || (looseTrainingDone(doneToday, templateById) && !illness && mainTiming?.state !== 'underway') ? (
+  ) : (allTodayDone && anyDoneToday) || looseDone ? (
     <DoneTodayCard
       title="Vandaag zit erop"
       line={`${doneToday.map((l) => templateById.get(l.templateId)?.name).filter(Boolean).join(' en ')} gedaan${doneMinutes > 0 ? `, ${doneMinutes} min` : ''}`}
