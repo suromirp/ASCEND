@@ -11,6 +11,7 @@ export const en: SettingsText = {
     noBackup: 'No backup',
   },
   aboveMissionPlan: { head: 'Above when there is room', text: 'a proposal about your whole plan that waits for your Akkoord, as one row.' },
+  darkAfterSunset: 'Dark after sunset',
   darkFrom: (from) => `Dark ${from}`,
   languageIncomplete: 'Not complete yet: part of the app is still in Dutch',
   shown: {
