@@ -6,7 +6,7 @@ import { metersBetween } from './routeGeometry';
 import type { RoutePlans } from './planner/planInput';
 
 // The phone never says the same spot twice.
-export const SAME_START_M = 40;
+const SAME_START_M = 40;
 export const REMEMBERED_MAX = 12;
 
 export interface RememberedSearch {
