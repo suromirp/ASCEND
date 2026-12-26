@@ -200,6 +200,15 @@ export function activeRampRow(plan: ForgePlanEntry | undefined, kind: RampRowKin
   return currentRampRows(plan).filter((r) => r.kind === kind && !r.undoneAt).at(-1);
 }
 
+/**
+ * Whether an Akkoord on the running block leaves its fixed number of sets alone: you fixed it yourself, and with the
+ * same trainings nothing about it was asked. Then the build-up and the moment of the Akkoord stay as they are, because
+ * a later moment would end the row.
+ */
+export function fixedSetsStay(plan: ForgePlanEntry | undefined, choice: { asNew: boolean; layout: string }): boolean {
+  return !choice.asNew && choice.layout === 'keep' && activeRampRow(plan, 'vast') !== undefined && rampEntryOf(plan) !== undefined;
+}
+
 /** The build-up of the Akkoord, else that of an accepted proposal to start one that was not stopped. */
 export function rampEntryOf(plan: ForgePlanEntry | undefined): RampEntry | undefined {
   return plan?.ramp ?? activeRampRow(plan, 'start')?.ramp;

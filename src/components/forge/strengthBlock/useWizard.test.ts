@@ -10,6 +10,7 @@ import { DEFAULT_SETTINGS } from '../../../storage/settings/databaseSettings';
 import type { StrengthSettings } from '../../../engine/forge/program/strengthSettings/strengthSettingsShape';
 import { draftPreview, draftStrategy, draftStrengthModel, draftTemplates, resolveLayout, type StrengthBlockDraft } from '../../../engine/forge/program/strengthBlockDraft';
 import type { StrengthBlockAcceptInput } from '../../../storage/forge/strengthBlockAccept';
+import { activeRampRow } from '../../../engine/forge/program/strengthRamp';
 import { strengthBlockText } from '../../../text/strengthBlock';
 import { addDays } from '../../../utils/dates';
 import { CONCEPT_KEY, conceptBase, hasConcept, saveConcept } from '../../../utils/strengthBlockConcept';
@@ -199,6 +200,44 @@ describe('useWizard after Akkoord (back button to step 5)', () => {
     expect(result.current.canAccept).toBe(true);
     act(() => result.current.set({ ...(result.current.draft as StrengthBlockDraft), days: 4 }));
     expect(result.current.concept?.notes).not.toContain(line);
+  });
+});
+
+describe('adjusting a block with a fixed number of sets', () => {
+  const fixedRow = { kind: 'vast' as const, weekStart: '2026-12-07', at: `${TODAY}T09:00:00.000Z`, sets: 9 };
+  const fix = () => {
+    const block = startWith(DRAFT);
+    // Trainings of your own: only those stay the same when you adjust the block.
+    const ids = app.state.templates.map((_, i) => `own_${i + 1}`);
+    app.state.templates = app.state.templates.map((t, i) => ({ ...t, id: ids[i] }));
+    app.state.strategies = app.state.strategies.map((x) => ({ ...x, sessionTemplateIds: ids, generated: false }));
+    const plan = app.state.model!.forgePlan![block.id];
+    const ramp = { from: '2026-12-07', start: { chest: 6 }, full: { chest: 12 }, at: `${TODAY}T08:00:00.000Z` };
+    app.state = { ...app.state, model: { ...app.state.model, forgePlan: { ...app.state.model!.forgePlan, [block.id]: { ...plan, acceptedAt: `${TODAY}T08:00:00.000Z`, ramp, rampRows: [fixedRow] } } } as StrengthSettings };
+    return { block, before: app.state.model!.forgePlan![block.id] };
+  };
+  const adjust = async (over: Partial<StrengthBlockDraft>, how: 'adjust' | 'new' = 'adjust') => {
+    const { result } = renderHook(() => useWizard());
+    act(() => result.current.set({ ...(result.current.draft as StrengthBlockDraft), ...over }, how));
+    const offered = result.current.ramp;
+    await act(async () => { await result.current.accept(); });
+    return offered;
+  };
+
+  it('the same trainings: the fixed number stays, and no other build-up is offered', async () => {
+    const { block, before } = fix();
+    expect(activeRampRow(before, 'vast')).toBeDefined();
+    const offered = await adjust({ weeks: 10, layout: 'keep' });
+    expect(offered).toBeUndefined();
+    const after = app.state.model!.forgePlan![block.id];
+    expect(activeRampRow(after, 'vast')).toMatchObject({ sets: 9 });
+    expect(after.ramp).toEqual(before.ramp);
+  });
+
+  it('a new block has no fixed number and asks for its build-up', async () => {
+    fix();
+    expect(await adjust({ weeks: 10 }, 'new')).toBeDefined();
+    expect(Object.values(app.state.model!.forgePlan!).at(-1)?.rampRows).toBeUndefined();
   });
 });
 
