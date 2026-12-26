@@ -28,7 +28,7 @@ export interface RouteLabel {
 const signed = (value: number, decimals: number) => `${value < 0 ? '\u2212' : '+'}${formatNumberNL(Math.abs(value), decimals)}`;
 
 /** Length and climb as `proposalFacts` shows them, so a label is the difference between two numbers on the screen. */
-export function routeFigures(p: RouteProposal): Pick<MapRoute, 'km' | 'ascentM'> {
+export function routeFigures(p: Pick<RouteProposal, 'distanceM' | 'ascentM' | 'points' | 'targetAscentM'>): Pick<MapRoute, 'km' | 'ascentM'> {
   const km = Math.round(p.distanceM / 100) / 10;
   if (!p.points.some((q) => q.ele !== undefined)) return { km };
   // "Vrijwel vlak" is not a number, so it counts as none.

@@ -86,9 +86,9 @@ describe('the Briefing for a hill training: the advice line above one quiet card
     expect(html).toContain('min-height:2.75rem');
     expect(html).toContain('Lussen zoeken');
   });
-  it('without advice (flat, no starting point, no map or elevation): the existing layout with Start bij, never an empty screen', () => {
+  it('without advice (flat, no starting point, no map or elevation): the loop with its map and no chips, never an empty screen', () => {
     const html = render(undefined);
-    expect(html).toContain('aria-label="Start bij"');
+    expect(html).not.toContain('aria-label="Start bij"');
     expect(html).toContain('>Rondje<');
   });
   it('your place failed: the chips Start bij and the question stay on the main page, never a silent Thuis', () => {

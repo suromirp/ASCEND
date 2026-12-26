@@ -88,18 +88,14 @@ export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, on
   // chips with the start place. It is never empty and never falls back to home silently.
   const line = advice?.line;
   const lead = line && advice ? <><PlaceAdviceLine view={line} onWhy={advice.onWhy} extra={model.startLine || undefined} />{advice.proposal}</> : null;
-  const chips = (
-    <>
-      <StartChips model={model} />
-      {model.startLine ? <p role="status" className="text-sm leading-snug" style={dim}>{model.startLine}</p> : null}
-    </>
-  );
+  // Where the loop starts is chosen in the screen behind the map; here only a deviation says so.
+  const startLine = model.startLine ? <p role="status" className="text-sm leading-snug" style={dim}>{model.startLine}</p> : null;
   // A fixed height while reading, so that nothing jumps when the line appears.
   if (stage === 'reading') return <div className="min-h-[44px]" />;
   if (stage === 'searching') {
     return (
       <div className="flex flex-col gap-2">
-        {lead ?? <>{chips}{advice?.proposal}</>}
+        {lead ?? <>{startLine}{advice?.proposal}</>}
         <RouteSearching key={model.searchKey} steps={model.steps} current={model.currentStep} limitLine={model.limitLine} limitMs={model.limitMs} height={BRIEFING_MAP_HEIGHT} />
         <div className="min-h-[64px]">{targetLine}</div>
       </div>
@@ -111,7 +107,8 @@ export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, on
     return (
       <div className="flex flex-col gap-2">
         {lead ?? advice?.proposal}
-        {chips}
+        <StartChips model={model} />
+        {startLine}
         <AskStart model={model} height={BRIEFING_MAP_HEIGHT} />
         {/* The map here is still, because a swipe scrolls the page; dragging and pinching work in the sheet. */}
         {model.askCenter && <div><TextButton tone="dim" icon="verder" onClick={onBigger} data-sheet-from="">{BIGGER}</TextButton></div>}
@@ -132,7 +129,7 @@ export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, on
   if (advice && !advice.showLoop) return <div className="flex flex-col gap-2">{lead}</div>;
   return (
     <div className="flex flex-col gap-2">
-      {lead ?? <>{chips}{advice?.proposal}</>}
+      {lead ?? <>{startLine}{advice?.proposal}</>}
       <LoopPlace model={model} onBigger={onBigger} date={date} covered={advice?.covered ?? false} noRun={noRun} share={share} />
     </div>
   );

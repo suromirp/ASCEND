@@ -16,7 +16,9 @@ const dim = { color: 'var(--color-ink-dim)' };
 
 // Where you do this training, in one row: where you are and a few places that give it something (a tap moves the
 // start of the route there), then the other ways to do it. The star is the advice; the border is what is chosen.
-export function WhereRow({ cards, onPick, ways, onWay }: { cards: StartPlaceCard[]; onPick: (card: StartPlaceCard) => void; ways: StartWay[]; onWay: (key: string) => void }) {
+export function WhereRow({ cards, onPick, ways, onWay, onSearch }: { cards: StartPlaceCard[]; onPick: (card: StartPlaceCard) => void; ways: StartWay[]; onWay: (key: string) => void;
+  // "Andere plek": look for a place by name. Absent where no start is chosen.
+  onSearch?: () => void }) {
   const motion = useMotionMode();
   // What you chose is in sight, also when it is far down the row.
   const box = useRef<HTMLDivElement>(null);
@@ -47,6 +49,12 @@ export function WhereRow({ cards, onPick, ways, onWay }: { cards: StartPlaceCard
           </span>
         </button>
       ))}
+      {onSearch && (
+        <button type="button" onClick={onSearch} data-sheet-from="" className="flex min-h-[64px] min-w-[104px] shrink-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left" style={{ borderColor: 'var(--color-card-border)' }}>
+          <span className="min-h-[2.5em] whitespace-nowrap text-sm font-medium leading-tight" style={{ color: 'var(--color-ink)' }}>{text.otherPlace}</span>
+          <span style={dim}><Icon name="verder" size={16} /></span>
+        </button>
+      )}
       {/* The other ways to do this training: the same tile, with the kind of place where a place has its travel time.
           A thin line sets them apart from the places. */}
       {cards.length > 0 && ways.length > 0 && <span aria-hidden className="my-2 w-px shrink-0" style={{ background: 'var(--color-card-border)' }} />}

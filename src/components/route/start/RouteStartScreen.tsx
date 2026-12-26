@@ -16,6 +16,7 @@ import { RouteMap } from '../RouteMap';
 import { RouteSearching } from '../RouteSearching';
 import { RoutePanelView, type RouteAdviceUi } from '../RoutePanel';
 import { RouteMapFull } from '../RouteMapFull';
+import { NewPlaceSheet } from '../NewPlaceSheet';
 import type { MapShare } from '../mapShare';
 import { climbStretch } from '../../../engine/route/planner/lineClimbs';
 import { useMapGrow } from './useMapGrow';
@@ -38,7 +39,9 @@ import { StartTray } from './StartTray';
 import { whereTiles, type StartWays } from '../../../engine/route/startWays';
 import { WhereRow } from './StartWhere';
 import { useCover } from './useCover';
+import { useAnotherThanKept } from './useAnotherThanKept';
 import { Facts, RouteBlock } from './RouteBlock';
+import { KeptBlock, KeptStays, type KeptUi } from './KeptRoute';
 import { TRAVEL_ICON, useStartPlaces } from './useStartPlaces';
 
 const dim = { color: 'var(--color-ink-dim)' };
@@ -48,7 +51,7 @@ type Done = { send: RouteSendOutcome } | { file: RouteFileResult } | 'busy' | un
 
 // What the main button does with this route, and the outcome of the last tap. In the Android app you run the route
 // with cues and the watch is the button beside it; elsewhere sharing the route is the main button.
-function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined, proposal: RouteProposal | undefined, date: string) {
+function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined, proposal: Pick<RouteProposal, 'points' | 'distanceM'> | undefined, date: string) {
   const brand = useWatchBrand();
   const [done, setDone] = useState<Done>();
   const mounted = useRef(true);
@@ -86,11 +89,11 @@ function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined,
 }
 
 // `ways`: the other ways to do this training, as tiles in the same row as the places; `programme` is what the screen
-// shows in place of the map when the chosen way is indoors. `idle`: nothing is searched (a kept route is shown), so the
-// screen only chooses the way. `keep`: keep this route with the training.
-export interface StartWaysUi extends StartWays { onPick: (key: string) => void; programme?: ReactNode; idle?: boolean }
+// shows in place of the map when the chosen way is indoors. `kept`: the route that is kept with this training; it is
+// on the map and in the panel until you ask for another. `keep`: keep this route with the training.
+export interface StartWaysUi extends StartWays { onPick: (key: string) => void; programme?: ReactNode }
 
-export function RouteStartScreen({ template, model, date, onClose, onDecline, advice, allOptions, advisedSpot, ways, keep, share, again = false }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; advice: RouteAdviceUi; allOptions: () => void; advisedSpot?: 'origin' | RoutePoint; ways?: StartWaysUi; keep?: { busy: boolean; failed?: boolean; onKeep: () => void }; share?: MapShare; again?: boolean }) {
+export function RouteStartScreen({ template, model, date, onClose, onDecline, advice, allOptions, advisedSpot, ways, keep, share, kept: keptNow, again = false }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; advice: RouteAdviceUi; allOptions: () => void; advisedSpot?: 'origin' | RoutePoint; ways?: StartWaysUi; keep?: { busy: boolean; failed?: boolean; onKeep: () => void }; share?: MapShare; kept?: KeptUi; again?: boolean }) {
   const screenRef = useRef<HTMLDivElement>(null);
   const grow = useMapGrow(share, screenRef, again);
   // No sheetRef: a map is dragged, so this screen does not close on a swipe down. The back button works.
@@ -109,43 +112,61 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   }, []);
   const { stage, picked, pickedOutcome, other } = model;
   const proposal = pickedOutcome?.ok ? pickedOutcome.proposal : undefined;
+  // While a kept route is being removed it stays on the screen, so nothing changes under your finger as it closes.
+  const [removing, setRemoving] = useState<KeptUi>();
+  const kept = removing ?? keptNow;
+  const indoor = !!ways?.indoor;
+  const showKept = !!kept && !kept.changing && !indoor;
+  async function remove() {
+    if (!kept) return false;
+    setRemoving(kept);
+    const ok = await kept.onRemove().catch(() => false);
+    if (ok) requestClose();
+    else setRemoving(undefined);
+    return ok;
+  }
+  useAnotherThanKept(model, kept);
   // The same outline around the climb as on the map of the Briefing.
   const piece = useMemo(() => (proposal ? climbStretch(proposal) : undefined), [proposal]);
-  const actions = useRouteActions(model, picked, proposal, date);
+  const actions = useRouteActions(model, showKept ? kept.route.style : picked, showKept ? kept.route : proposal, date);
   const places = useStartPlaces(model, template.id, advisedSpot);
-  const indoor = !!ways?.indoor;
-  const idle = !!ways?.idle && !indoor;
   // Indoors no place card is chosen, and a tap on one goes back outside first. The advice is one star: a way that
   // has it takes it from the places. Without a search there are no places to start at.
-  const { tiles, show } = whereTiles(ways, idle ? 0 : places.cards.length);
+  const { tiles, show } = whereTiles(ways, showKept ? 0 : places.cards.length);
   const wayAdvised = tiles.some((t) => t.advised);
-  const cards = idle ? [] : places.cards.map((c) => ({ ...c, chosen: c.chosen && !indoor, advised: c.advised && !wayAdvised }));
+  const cards = showKept ? [] : places.cards.map((c) => ({ ...c, chosen: c.chosen && !indoor, advised: c.advised && !wayAdvised }));
   const pickCard = (card: (typeof cards)[number]) => {
     if (indoor && ways?.routeKey) ways.onPick(ways.routeKey);
     places.pick(places.cards.find((c) => c.key === card.key) ?? card);
   };
   // Where you do it is the first choice, so the row is there from the middle size on.
   const placesNow = show && size !== 'strip';
-  const away = places.away;
-  const start = model.mapStartPoint;
-  const onMap = !!start && (stage === 'plans' || stage === 'searching');
+  const away = showKept ? undefined : places.away;
+  const start = showKept ? kept.route.points[0] : model.mapStartPoint;
+  const onMap = !!start && (showKept || stage === 'plans' || stage === 'searching');
+  const keptRoutes = useMemo(() => (showKept ? [{ style: kept.route.style, points: kept.route.points }] : undefined), [showKept, kept]);
   const searching = stage === 'searching';
   const adjusted = model.adjustLine !== '';
   const said = other.busy ? text.searchingOther : model.adjustFail || other.failLine || model.adjustLine || other.note;
-  const row = <WhereRow cards={cards} onPick={pickCard} ways={tiles} onWay={(key) => ways?.onPick(key)} />;
+  const [searchPlace, setSearchPlace] = useState(false);
+  // Only where a start is chosen: not indoors and not with a kept route.
+  const canSearchPlace = !indoor && !showKept && !!model.choosePlace;
+  const row = <WhereRow cards={cards} onPick={pickCard} ways={tiles} onWay={(key) => ways?.onPick(key)} {...(canSearchPlace ? { onSearch: () => setSearchPlace(true) } : {})} />;
   const placeRow = placesNow && row;
 
   // A place you chose is somewhere else: getting there comes first, in the maps app of the phone.
   const main = away
     ? <a href={away.url} target="_blank" rel="noopener noreferrer" className="mx-primary flex min-h-[52px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-3 text-base font-semibold active:opacity-80" style={{ background: 'var(--color-action-fill)', color: 'var(--color-on-action)' }}><Icon name={TRAVEL_ICON[away.mode]} size={20} />{text.go[away.mode]}</a>
     : (
-      <PrimaryButton fullWidth={false} disabled={!actions.canRun && (actions.busy || !proposal)} onClick={actions.canRun ? actions.run : () => void actions.share()}>
+      <PrimaryButton fullWidth={false} disabled={!actions.canRun && (actions.busy || !(showKept || proposal))} onClick={actions.canRun ? actions.run : () => void actions.share()}>
         {actions.canRun ? guideText.open : actions.shareLabel}
       </PrimaryButton>
     );
   const outcome = actions.line && <p role="status" className="pt-1 text-xs leading-snug" style={actions.line.warn ? amber : dim}>{actions.line.text}</p>;
   const iconButton = 'flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border disabled:opacity-40';
   const iconStyle = { borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' };
+
+  const stays = kept?.changing && <KeptStays onStay={kept.onStay} />;
 
   // What scrolls and what stays: the main button never leaves the screen.
   let tray: ReactNode;
@@ -159,7 +180,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
             <Icon name="horloge" size={20} />
           </button>
         )}
-        {keep && (
+        {keep && !showKept && (
           <button type="button" aria-label={SAVED_ROUTE_TEXT.save} title={SAVED_ROUTE_TEXT.save} disabled={keep.busy} onClick={keep.onKeep} className={iconButton} style={iconStyle}>
             <Icon name="bewaar" size={20} />
           </button>
@@ -168,10 +189,30 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
       {/* The way there is the main button, and the start stays beside it: the phone does not always know you arrived. */}
       {away && actions.canRun && <SecondaryButton onClick={actions.run}>{guideText.open}</SecondaryButton>}
       {outcome}
-      {keep?.failed && <p role="status" className="text-xs leading-snug" style={amber}>{SAVED_ROUTE_TEXT.saveFailed}</p>}
+      {keep?.failed && !showKept && <p role="status" className="text-xs leading-snug" style={amber}>{SAVED_ROUTE_TEXT.saveFailed}</p>}
     </>
   );
-  if (searching) {
+  if (showKept) {
+    if (size === 'strip') {
+      foot = (
+        <>
+          <div className="flex items-center justify-between gap-3">
+            <Facts proposal={kept.route} target={model.trainingTarget} short />
+            <span className="flex min-w-0 shrink">{main}</span>
+          </div>
+          {outcome}
+        </>
+      );
+    } else {
+      tray = (
+        <div className="flex flex-col gap-2">
+          {placeRow}
+          <KeptBlock route={kept.route} target={model.trainingTarget} onOther={kept.onOther} onRemove={remove} />
+        </div>
+      );
+      foot = buttons;
+    }
+  } else if (searching) {
     // The strip stays a strip: one line says what happens, the steps show from the middle size on.
     tray = size === 'strip'
       ? <p role="status" className="flex min-h-[52px] items-center text-sm" style={dim}>{text.searching}</p>
@@ -179,6 +220,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
         <div className="flex flex-col gap-2">
           {placeRow}
           <RouteSearching key={model.searchKey} steps={model.steps} current={model.currentStep} limitLine={model.limitLine} limitMs={model.limitMs} height="180px" />
+          {stays}
         </div>
       );
   } else if (!proposal || !picked) {
@@ -193,6 +235,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
             <TextButton tone="dim" icon="verder" onClick={allOptions}>{text.more}</TextButton>
           </div>
         )}
+        {size !== 'strip' && stays}
       </div>
     );
   } else if (size === 'strip') {
@@ -210,6 +253,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
       <div className="flex flex-col gap-2">
         {placeRow}
         <RouteBlock model={model} style={picked} proposal={proposal} />
+        {stays}
         {size === 'open' && (
           <div className="flex flex-col gap-1">
             <div role="group" aria-label={text.wishes} className="flex flex-wrap gap-2">
@@ -238,7 +282,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
         className={`fixed inset-0 z-50 flex flex-col bg-bg ${grow.fade(closing)}`}
         // With the panel at the bottom it runs to the edge itself (StartTray.tsx), so the main button stands where the
         // bar of the Briefing has it.
-        style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: indoor || idle || (onMap && start) ? 0 : 'max(var(--edge-bottom), 8px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: indoor || showKept || (onMap && start) ? 0 : 'max(var(--edge-bottom), 8px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}
       >
         <div className="flex h-11 shrink-0 items-center px-2">
           <button type="button" onClick={requestClose} aria-label={text.back} className="flex h-11 min-w-[44px] items-center gap-1 pr-2 text-sm font-medium" style={{ color: 'var(--color-ink)' }}>
@@ -247,10 +291,10 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
           </button>
           <div className="min-w-0 flex-1 truncate pr-2 text-right"><Eyebrow tone="var(--color-ink-dim)">{template.name}</Eyebrow></div>
         </div>
-        {indoor || idle ? (
+        {indoor ? (
           // Indoors there is no map: what you do there, and the same row to choose another way or a place outside.
           <>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">{indoor ? ways?.programme : <p className="pt-2 text-sm leading-snug" style={dim}>{text.keptStays}</p>}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">{ways?.programme}</div>
             <StartTray size={size} onSize={setSize} footer={<PrimaryButton onClick={requestClose}>{text.done}</PrimaryButton>}>{size !== 'strip' && show && row}</StartTray>
           </>
         ) : onMap && start ? (
@@ -260,22 +304,22 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
               <RouteMap
                 full
                 cover={cover}
-                routes={searching ? NO_ROUTES : model.mapRoutes}
-                chosen={searching ? undefined : picked}
+                routes={keptRoutes ?? (searching ? NO_ROUTES : model.mapRoutes)}
+                chosen={showKept ? kept.route.style : searching ? undefined : picked}
                 start={start}
                 base={model.base}
-                onChoose={model.setChosen}
-                onStart={model.startOnMap}
+                onChoose={showKept ? NO_CHOICE : model.setChosen}
+                onStart={showKept ? noStartHere : model.startOnMap}
                 onNoMap={model.markNoMap}
                 photo={model.photo}
                 onPhoto={model.setPhoto}
                 // At a place you travel to, where you are now is far off the map of the route.
                 me={away ? undefined : model.mePoint}
-                piece={searching ? undefined : piece}
+                piece={searching || showKept ? undefined : piece}
                 share={share}
-                tapped={model.tapPoint}
+                tapped={showKept ? undefined : model.tapPoint}
                 hasHome={model.hasHome}
-                onMakeHome={model.makeHome}
+                onMakeHome={showKept ? undefined : model.makeHome}
               />
             </div>
             <div ref={trayBox} className="absolute inset-x-0 bottom-0" data-grow-tray=""><StartTray over size={size} onSize={setSize} footer={foot}>{tray}</StartTray></div>
@@ -288,14 +332,18 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
           </div>
         )}
       </div>
+      {searchPlace && <NewPlaceSheet saved={model.savedStarts} chosen={model.startChip} onPickSaved={(c) => model.pickStart(c)} onPick={model.choosePlace} nearby={model.nearby} onClose={() => setSearchPlace(false)} />}
       {/* While it closes nothing acts: not the screen (inert) and not the page below, or a double tap would hit the
           main button or "Terug" of the Briefing. A tap meant for that page in this short moment is lost, which is the
           lesser evil. A layer of its own, because the clip of the screen also clips where it catches taps. */}
       {closing && <div aria-hidden="true" data-closing="" className="fixed inset-0 z-50" />}
       {/* "Via een punt" from the other choices: you point at it on the map of its own, and come back here. */}
-      {mounted && !indoor && !idle && onMap && other.choosing && <RouteMapFull model={model} onClose={other.cancelVia} />}
+      {mounted && !indoor && !showKept && onMap && other.choosing && <RouteMapFull model={model} onClose={other.cancelVia} />}
     </Portal>
   );
 }
 
 const NO_ROUTES: RouteSearchModel['mapRoutes'] = [];
+const NO_CHOICE = () => undefined;
+// On a kept route a tap on the map starts nothing: it says where the choice is.
+const noStartHere = async () => ({ ok: false as const, line: text.noStartHere });

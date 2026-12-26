@@ -32,6 +32,9 @@ export function tappedSize(size: TraySize): TraySize {
   return size === 'open' ? 'strip' : steppedSize(size, 'larger');
 }
 
+/** What the numbers read of a route: a proposal, or a route that is kept with a training. */
+export type RouteLike = Pick<RouteProposal, 'distanceM' | 'ascentM' | 'points' | 'targetAscentM'>;
+
 export interface TrayFacts {
   /** The expected minutes of this route for a run; absent for a walk or a fixed distance. */
   minutes?: number;
@@ -45,7 +48,7 @@ export interface TrayFacts {
 }
 
 /** The numbers of the chosen route as the panel shows them, rounded like the labels on the map. */
-export function trayFacts(proposal: RouteProposal, target: RouteTarget): TrayFacts {
+export function trayFacts(proposal: RouteLike, target: RouteTarget): TrayFacts {
   const figures = routeFigures(proposal);
   const minutes = runMinutes(proposal, target);
   const asked = isTimedRun(target) ? askedRunMinutes(target) : undefined;

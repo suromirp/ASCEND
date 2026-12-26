@@ -92,7 +92,7 @@ import { IntervalProfile, KeyNumbers, StepList } from '../../history/duration/Du
 import { ChevronGlyph, CheckGlyph } from '../yourDay/glyphs';
 import { StopSignals } from '../SessionHeader';
 import { ZONE_SENTENCE } from '../yourDay/zone';
-import { SavedRouteBlock } from '../../route/SavedRouteBlock';
+import { KeptRoute } from './KeptRoute';
 import { SavedRouteChoice } from '../../route/SavedRouteChoice';
 import { usePlaceStore } from '../../route/usePlaceStore';
 import { chooseSavedRoute, keepRouteAtPlace } from '../../../storage/route/places';
@@ -232,6 +232,13 @@ export function TrainingBriefing({
 
   if (!view) return null;
 
+  // Closing the screen leaves you with what is kept: a search for another route ends with it.
+  function closeRoute() {
+    setSheet((now) => (now === 'route' ? undefined : now));
+    setChanging(false);
+    setSaveState(undefined);
+  }
+
   function choosePlace(key: string) {
     // Choosing the advice is not a choice of your own: the advice applies again.
     if (key === advisedKey) backToAdvice();
@@ -310,7 +317,7 @@ export function TrainingBriefing({
   const footerKind = footerNow(view.footer, routeReady, !!manual);
   const sendable = showSaved && saved ? { style: saved.style, proposal: saved } : picked;
   // Only with more than one way, or a loop with things to adjust.
-  const canAnother = !resultMode && (places.length > 1 || (!!routeMap && !showSaved && !!picked && searchOn && showLoop));
+  const canAnother = !resultMode && (places.length > 1 || (!!routeMap && (showSaved || (!!picked && searchOn && showLoop))));
   const canKeep = !showSaved && !!session && !!routeMap && !!picked && searchOn && showLoop;
   // In the Android app running the route is the main button and the watch the icon beside it; elsewhere sharing is.
   const cues = routeCues();
@@ -336,6 +343,14 @@ export function TrainingBriefing({
   const treadmill = resultMode ? undefined : treadmillCard(workout, view.place, template.name);
   // The other ways to do this training, for the row in the start screen. Choosing one outdoors also starts the search.
   const ways = { ...startWays({ places, chosen: view.place, advised: advisedPlaceKey(advice, defaultPlace(template)) }), onPick: (key: string) => { choosePlace(key); if (placeIsOutdoor(template.id, key)) { setDeclined(false); setTapped(true); } } };
+  // The route that is kept with this training, for the start screen: also while another one is looked for.
+  const kept = saved && session ? {
+    route: saved,
+    changing,
+    onOther: otherRoute,
+    onStay: () => { setChanging(false); setSaveState(undefined); },
+    onRemove: () => { setPlaceNote(undefined); return removeSessionRoute(session); },
+  } : undefined;
   // One line opens the screen where you choose. With a route to look for, opening it starts the search: a map that
   // waits for a search that never starts is a dead end. A kept route stays, and the screen then only chooses the way.
   const openWhere = () => {
@@ -413,8 +428,8 @@ export function TrainingBriefing({
               {note && !adviceLine && view.map.kind === 'route' && !showSaved && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{note}</p>}
               {showSaved && saved && session ? (
                 <>
-                  <FlatSaved template={template} chosen={isFlatWay(view.place)} mismatch={savedRouteMismatch(saved, isFlatWay(view.place), routeMap?.target.ascentM ?? 0)} onUndo={backToAdvice} onOther={otherRoute} />
-                  <SavedRouteBlock route={saved} target={routeMap?.target} title={template.name} base={model.base} photo={model.photo} onOther={otherRoute} onRemove={() => { setPlaceNote(undefined); return removeSessionRoute(session); }} noRun={runInBar} />
+                  <FlatSaved template={template} chosen={isFlatWay(view.place)} mismatch={savedRouteMismatch(saved, isFlatWay(view.place), routeMap?.target.ascentM ?? 0)} onUndo={backToAdvice} onOther={() => { otherRoute(); openRoute(); }} />
+                  <KeptRoute route={saved} target={routeMap?.target} base={model.base} photo={model.photo} onOpen={openWhere} share={mapShare} noRun={runInBar} />
                   {placeNote && <p role="status" className="mt-1 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{placeNote}</p>}
                 </>
               ) : (
@@ -430,13 +445,7 @@ export function TrainingBriefing({
               {view.map.kind !== 'route' && adviceLine && proposalBlock}
               {/* One tap chooses it for this training, without a search. */}
               {!resultMode && adviceRoute && !showSaved && <SavedRouteChoice route={adviceRoute} disabled={saveState === 'busy'} onChoose={() => void chooseAdviceRoute()} />}
-              {/* With "Andere route", "Annuleren" can go back to the stored one. */}
-              {((changing && !!saved) || saveState === 'failed') && (
-                <div className="flex flex-col items-start" data-keep-route="">
-                  {changing && saved && <TextButton tone="dim" onClick={() => { setChanging(false); setSaveState(undefined); }}>Annuleren</TextButton>}
-                  {saveState === 'failed' && <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{SAVED_ROUTE_TEXT.saveFailed}</p>}
-                </div>
-              )}
+              {saveState === 'failed' && <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }} data-keep-route="">{SAVED_ROUTE_TEXT.saveFailed}</p>}
             </div>
 
             {rows.length > 0 && <BriefingRows rows={rows} onOpen={openRow} />}
@@ -513,7 +522,7 @@ export function TrainingBriefing({
         );
         const routeAdvice: RouteAdviceUi = { line: adviceLine ? <PlaceAdviceLine view={adviceLine} onWhy={() => openOver('why')} /> : undefined, covered: !!adviceLine?.coversGoal, onAnother: () => openOver('another') };
         return sheet === 'route'
-          ? <RouteStartScreen share={mapShare} again={again} template={template} model={model} date={date} onClose={() => setSheet((now) => (now === 'route' ? undefined : now))} onDecline={() => setDeclined(true)} advice={routeAdvice} allOptions={() => { setAgain(true); setSheet('routeAll'); }} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme, idle: showSaved }} {...(canKeep ? { keep: { busy: saveState === 'busy', failed: saveState === 'failed', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
+          ? <RouteStartScreen share={mapShare} again={again} template={template} model={model} date={date} onClose={closeRoute} onDecline={() => setDeclined(true)} advice={routeAdvice} allOptions={() => { setAgain(true); setSheet('routeAll'); }} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme }} {...(kept ? { kept } : {})} {...(canKeep ? { keep: { busy: saveState === 'busy', failed: saveState === 'failed', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
           : <BigRouteSheet template={template} model={model} date={date} onClose={() => setSheet('route')} onDecline={() => setDeclined(true)} advice={routeAdvice} />;
       })()}
       {sheet === 'why' && adviceLine && (

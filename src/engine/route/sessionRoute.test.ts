@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlannedSession } from '../../models/training';
 import type { RoutePoint } from '../../models/route';
-import { mergeSessionRoutes, routeOfSession, routesOfSessions, sessionRouteFacts, sessionRouteFrom, sessionRouteLine, withoutSessionRoute, withSessionRoute } from './sessionRoute';
+import { mergeSessionRoutes, routeOfSession, routesOfSessions, sessionRouteFacts, sessionRouteFrom, sessionRouteLine, withoutSessionRoute, withSessionRoute, sameAsKept } from './sessionRoute';
 import { applyPlanChangeItems } from '../planning/proposalEngine';
 import { footStartLine } from './planner/proposalText';
 import { readSessionRoute } from '../../storage/core/migrationsSessionRoutes';
@@ -194,5 +194,19 @@ describe('the climb of a saved route', () => {
   it('shows the number, rounded like the proposal, when the training asks climb', () => {
     expect(sessionRouteFacts(route, { distanceKm: 5, ascentM: 200 })).toBe('5,0 km, 30 hoogtemeters');
     expect(sessionRouteFacts({ distanceM: 5000, ascentM: 312 })).toBe('5,0 km, 310 hoogtemeters');
+  });
+});
+
+describe('a found loop against the kept one', () => {
+  const kept = { style: 'adventure' as const, distanceM: 6400, ascentM: 40 };
+
+  it('is the same when kind, length and climb are, as they were rounded when it was kept', () => {
+    expect(sameAsKept({ style: 'adventure', distanceM: 6400.4, ascentM: 39.6 }, kept)).toBe(true);
+  });
+
+  it('is another one with another kind, length or climb', () => {
+    expect(sameAsKept({ ...kept, style: 'simple' }, kept)).toBe(false);
+    expect(sameAsKept({ ...kept, distanceM: 6500 }, kept)).toBe(false);
+    expect(sameAsKept({ ...kept, ascentM: 60 }, kept)).toBe(false);
   });
 });

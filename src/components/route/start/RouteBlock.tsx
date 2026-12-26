@@ -5,7 +5,7 @@ import type { RouteProposal, RouteStyle, RouteTarget } from '../../../models/rou
 import { Icon } from '../../core/icons';
 import { Chip, Eyebrow, Segmented } from '../../core/ui';
 import type { RouteSearchModel } from '../search/routeSearchModel';
-import { steerToTime, trayFacts } from '../../../engine/route/startTray';
+import { steerToTime, trayFacts, type RouteLike } from '../../../engine/route/startTray';
 import { elevationProfile } from '../../../engine/route/routeInfo';
 import { proposalNotes } from '../../../engine/route/planner/proposalText';
 import { splitLoopNotes } from '../../../engine/route/placeAdviceUi';
@@ -28,7 +28,7 @@ function Fact({ value, unit, big = false, warn = false }: { value: string; unit:
 
 // Time, distance and climb on one line. `short`: the strip, where they share the line with the main button, so the
 // climb stays in the block. A check beside the minutes says the route fits the training; no second number for it.
-export function Facts({ proposal, target, short = false }: { proposal: RouteProposal; target: RouteTarget; short?: boolean }) {
+export function Facts({ proposal, target, short = false }: { proposal: RouteLike; target: RouteTarget; short?: boolean }) {
   const facts = trayFacts(proposal, target);
   return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">

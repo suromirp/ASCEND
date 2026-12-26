@@ -114,3 +114,8 @@ export function sessionRouteFacts(route: Pick<SessionRoute, 'distanceM' | 'ascen
   const base = `${km(route.distanceM)} km, ${climbFact(route.ascentM, asks)}`;
   return route.repeats && route.repeats > 1 ? `${base}, ${route.repeats} keer op en neer` : base;
 }
+
+// A found loop that is the kept one again: then "Andere route" has to show something else.
+export function sameAsKept(proposal: Pick<RouteProposal, 'style' | 'distanceM' | 'ascentM'>, kept: Pick<SessionRoute, 'style' | 'distanceM' | 'ascentM'>): boolean {
+  return proposal.style === kept.style && Math.abs(proposal.distanceM - kept.distanceM) < 1 && Math.abs(proposal.ascentM - kept.ascentM) < 1;
+}

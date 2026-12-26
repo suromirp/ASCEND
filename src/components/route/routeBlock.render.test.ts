@@ -60,15 +60,18 @@ describe('the block with the route in the Briefing', () => {
       const group = html.slice(html.indexOf('aria-label="Start bij"'));
       return group.slice(0, group.indexOf('</div>'));
     };
-    const withHome = chipsIn(render(model()));
+    // With a loop on the screen the start is chosen behind the map; the chips are only there as the question.
+    expect(render(model())).not.toContain('Start bij');
+    const asking = { stage: 'ask' as const, ask: { line: 'Je plek lukte niet.', homeOffered: true }, plans: undefined, okStyles: [], picked: undefined, pickedOutcome: undefined, mapRoutes: [] };
+    const withHome = chipsIn(render(model(asking)));
     expect((withHome.match(/<button/g) ?? []).length).toBe(3);
     expect(withHome.indexOf('Waar je nu bent')).toBeLessThan(withHome.indexOf('>Thuis<'));
     expect(withHome.indexOf('>Thuis<')).toBeLessThan(withHome.indexOf('Andere plek'));
     // With "Thuis" chosen the names stay, only the choice moves.
-    const homeChosen = chipsIn(render(model({ startChip: 'home' })));
+    const homeChosen = chipsIn(render(model({ ...asking, startChip: 'home' })));
     expect(homeChosen.replace(/aria-pressed="[a-z]+"/g, '')).toBe(withHome.replace(/aria-pressed="[a-z]+"/g, ''));
     // Without "Thuis": two chips, "Andere plek" still last.
-    const noHome = chipsIn(render(model({ startChips: [{ kind: 'here', label: 'Waar je nu bent' }, { kind: 'other', label: 'Andere plek' }] })));
+    const noHome = chipsIn(render(model({ ...asking, startChips: [{ kind: 'here', label: 'Waar je nu bent' }, { kind: 'other', label: 'Andere plek' }] })));
     expect((noHome.match(/<button/g) ?? []).length).toBe(2);
   });
   it('the other loop is no longer on the main page (it is in Anders kiezen)', () => {
