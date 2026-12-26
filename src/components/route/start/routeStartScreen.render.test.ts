@@ -286,7 +286,7 @@ describe('run and walk by turns', () => {
     const how = findModalityByKey('run_walk')!.how;
     expect(how).toContain('4 min rustig lopen, 1 min wandelen');
     show(model(), { ways });
-    expect(document.querySelector('[data-route-card]')!.textContent).toContain('Je loopt steeds 4 minuten rustig hard en wandelt dan 1 minuut.');
+    expect(document.querySelector('[data-route-card]')!.textContent).toContain('Je loopt bijvoorbeeld steeds 4 minuten rustig en wandelt dan 1 minuut.');
   });
 });
 

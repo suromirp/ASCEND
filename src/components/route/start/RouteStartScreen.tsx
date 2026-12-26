@@ -96,7 +96,7 @@ function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined,
   return { canRun, busy: done === 'busy', share, line, shareLabel: model.sender ? watchText.route.label : text.gpx, run: () => proposal && openGuidedRun(proposal.points) };
 }
 
-// `ways`: the other ways to do this training, as tiles in the same row as the places; `programme` is what the screen
+// `ways`: the other ways to do this training, as a switch above the row of places; `programme` is what the screen
 // shows in place of the map when the chosen way is indoors and `how` under the ways switch. `kept`: the route that is kept with this training; it is
 // on the map and in the panel until you ask for another. `keep`: keep this route with the training.
 export interface StartWaysUi extends StartWays { onPick: (key: string) => void; programme?: ReactNode; how?: ReactNode }
