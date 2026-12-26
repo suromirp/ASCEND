@@ -165,6 +165,8 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   const [saving, setSaving] = useState(false);
   const [line, setLine] = useState('');
   const [fullCredit, setFullCredit] = useState(false);
+  // What lies above the panel (the attribution, the rows) is as high as it is now: no label of another loop under it.
+  const { box: aboveBox, cover: above } = useCover();
   const alive = useRef(true);
   // What the map needs, also inside its own callbacks.
   const latest = useRef({ routes, chosen, dots: { start, me, pick, bail }, piece, center, motion, onChoose, photo });
@@ -357,8 +359,6 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   };
 
   const covered = cover !== undefined;
-  // What lies above the panel (the attribution, the rows) is as high as it is now: no label of another loop under it.
-  const { box: aboveBox, cover: above } = useCover();
   // Bottom right of the map, or the first line of what lies above the panel.
   const creditPlace = covered ? 'relative' : 'absolute bottom-0 right-0';
   const credit = state.kind === 'ready' && state.attribution && (state.aerial && !fullCredit ? (
