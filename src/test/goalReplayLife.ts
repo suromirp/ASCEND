@@ -57,11 +57,11 @@ export const breaksOf = (life: Life | undefined, start: string): Break[] => {
 const plan = async () => JSON.stringify((await PlannedSessionsRepo.getAll()).sort((a, b) => a.id.localeCompare(b.id)));
 
 /** Shows the proposal, says Akkoord, undoes it and says Akkoord again. */
-async function agree(day: string, proposal: PlanChangeProposal, notes: string[], settings: NonNullable<PlanChangeExtra['settings']>): Promise<Added> {
+async function agree(day: string, proposal: PlanChangeProposal, notes: string[], settings: NonNullable<PlanChangeExtra['settings']>, lengths: string[] = []): Promise<Added> {
   await primePlanningRegisters();
   const [before, f, was] = [await weekRows(day), await facts(), await plan()];
   const { moves } = previewProposal(proposal.changes, f.planned, f.templates, undefined, settings.leavePeriods ?? f.settings.leavePeriods, f.program);
-  const sheet: Sheet = { notes, lengths: [], near: moves, later: [], counts: '', issue: proposal.issue, consequences: proposal.consequences, conflicts: 0, explanation: proposal.explanation };
+  const sheet: Sheet = { notes, lengths, near: moves, later: [], counts: '', issue: proposal.issue, consequences: proposal.consequences, conflicts: 0, explanation: proposal.explanation };
   const real = proposal.changes.some((c) => c.action !== 'keep' || c.leave === null || c.plannedMinutes !== undefined);
   const undone: string[] = [];
   let status = 'unchanged';
@@ -102,7 +102,7 @@ export async function goAway(a: NonNullable<Life['away']>[number], start: string
       hikingEnabled: true, trekRest: settings.trekLegRest, leaveCrowding: settings.leaveCrowding, leaveAround: settings.leaveAround ?? 'wide', fixedSports: settings.sportHandling ?? null, kindAmounts: null,
     }),
   });
-  return agree(today, change.proposal, change.notes, { leavePeriods: change.periodsAfter });
+  return agree(today, change.proposal, change.notes, { leavePeriods: change.periodsAfter }, change.lengths);
 }
 
 export async function reportIll(i: NonNullable<Life['ill']>[number], better: boolean): Promise<Added> {

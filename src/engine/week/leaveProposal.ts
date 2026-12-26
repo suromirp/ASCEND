@@ -17,6 +17,7 @@ import { trekLightDaysBefore } from '../goals/trekTaper';
 import { dayRules } from './dayRules';
 import { settledPass, type PlanPassContext } from '../planning/planPass';
 import { marksOf } from '../planning/rowMarks';
+import { lengthChanges } from '../planning/lengthChanges';
 import { fixedInLeave, fixedKeptInNoGym, fixedLeaveNote, fixedNoGymNote } from './fixedSports';
 import { lockLevel, type Finding } from './weekValidator';
 import { REPAIR_REASON } from './weekRepair';
@@ -59,6 +60,8 @@ export interface LeavePlan {
   proposal: PlanChangeProposal;
   // Sentences about what stays as it is: yours, a test or a race.
   notes: string[];
+  // Trainings that stay on their day and get another length: a run after the period grows from what comes before it.
+  lengths: string[];
 }
 
 const dayText = (iso: string) => describePeriodDates({ startDate: iso, endDate: iso });
@@ -275,7 +278,8 @@ export function planLeaveChange(input: LeavePlanInput): LeavePlan {
   }
   const program = passContext.program;
   notes.push(...(input.goals ?? []).filter((g) => g.planRole !== 'track').flatMap((g) => reachLostLine(g, planReach(g, { program, templates, sessions }, logs, today), planReach(g, { program, templates, sessions: result.sessions }, logs, today))));
-  return { mode, period, ...(replaces ? { replaces } : {}), periodsAfter, proposal, notes: [...new Set(notes)] };
+  const { lines: lengths } = lengthChanges({ sessions, templates, program }, { sessions: result.sessions, templates, program }, { today, listedUntil: windowEnd, logged, named: new Set(items.map((i) => i.plannedSessionId ?? '')) });
+  return { mode, period, ...(replaces ? { replaces } : {}), periodsAfter, proposal, notes: [...new Set(notes)], lengths };
 }
 
 function explain(mode: 'add' | 'remove', period: LeavePeriod, count: number, changed = false): string {

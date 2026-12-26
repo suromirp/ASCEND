@@ -161,6 +161,7 @@ export function LeavePeriodsRow({ openId, onOpenHandled, holidays }: { openId?: 
           previewPass={previewPass}
           leave={plan.periodsAfter}
           notes={plan.notes}
+          extraLines={plan.lengths}
           {...(holidayPlan ? { summary: HOLIDAY_OFFER_LINE } : {})}
           emptyText={holidayPlan ? HOLIDAY_OFFER_EMPTY : plan.mode === 'remove'
             ? 'Je planning hoeft niet te veranderen. Met Akkoord verwijder je de periode.'
