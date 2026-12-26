@@ -6,8 +6,9 @@ import { SWIPE_STEP_PX, swipedSize, tappedSize, type TraySize } from '../../../e
 import { routeStartText as text } from '../../../text/routeStart';
 import { haptics } from '../../../utils/haptics';
 
-// `footer` stays under the part that scrolls, so the main button is always on the screen.
-export function StartTray({ size, onSize, children, footer }: { size: TraySize; onSize: (next: TraySize) => void; children?: ReactNode; footer?: ReactNode }) {
+// `footer` stays under the part that scrolls, so the main button is always on the screen. `over`: the panel lies over
+// the map, as a sheet with round corners.
+export function StartTray({ size, onSize, children, footer, over = false }: { size: TraySize; onSize: (next: TraySize) => void; children?: ReactNode; footer?: ReactNode; over?: boolean }) {
   // Where the finger went down, and whether this touch already moved the panel: then lifting it is no tap.
   const drag = useRef<{ y: number; moved: boolean } | undefined>(undefined);
   const down = (e: PointerEvent<HTMLButtonElement>) => {
@@ -39,7 +40,7 @@ export function StartTray({ size, onSize, children, footer }: { size: TraySize; 
     drag.current = undefined;
   };
   return (
-    <div className="relative shrink-0 border-t" style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }} data-tray-size={size}>
+    <div className={`relative shrink-0 border-t${over ? ' rounded-t-2xl' : ''}`} style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }} data-tray-size={size}>
       <button
         type="button"
         aria-label={text.grip[size]}

@@ -58,7 +58,8 @@ export const en: RacePrepText = {
       effect: 'With Rather not your plan stays as it is and you will not be asked again.',
       why: 'This way you start rested and your legs get time to recover afterwards. Nothing changes until you agree.',
     },
-    days: 'In the week before your race or trek you train shorter and lighter. On the day before it and the two days after it a training takes half an hour at most.',
+    before: 'In the week before your race or trek you train shorter and lighter, and on the day before it for half an hour at most.',
+    after: 'After your race or trek you train shorter and lighter at first, and on the first two days for half an hour at most.',
     longest: (minutes) => `Your long run takes ${minutes} minutes at most, because a race of up to 10 km does not need more.`,
   },
   setting: {
