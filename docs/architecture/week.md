@@ -77,6 +77,10 @@ was. In such a week nothing asks to catch up, to add or to repeat, Meer and Mind
 accepted Week opnieuw plannen end it, which also returns lapsed trainings of the strength block to their own day. On Vandaag "Druk of moe" under "Niet fit?" opens the same proposal. The row is absent when nothing
 would lapse, while you are ill, in the week before a race and in the recovery after a goal. ASCEND never starts it itself.
 
+Week opnieuw plannen (`storage/week/weekReplan.ts`, `engine/week/replanWeek.ts`) lays the pattern of the week again. In the test week
+of a race the test is the easy run of the pattern, so that run does not come back beside it. A week nobody touched stays as it
+stands, and a test only goes to another day for a problem of its own, such as another run on its day.
+
 ## Moving and dragging
 
 The handle in the row moves a training to another day of the shown week. It is a faster hand and no new rule: letting go

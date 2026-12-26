@@ -7,13 +7,17 @@ import type { PlannedSession, SessionTemplate } from '../../models/training';
 import type { PlanChangeItem, PlanChangeProposal } from '../../models/planChange';
 import { makeId } from '../../utils/id';
 import { addDays, mondayOfWeek, todayISO } from '../../utils/dates';
-import { betterTestDay, illnessHeld, replanWeek, weekDiff, type WeekDiff } from '../../engine/week/replanWeek';
+import { betterTestDay, byPlanner, illnessHeld, replanWeek, weekDiff, type WeekDiff } from '../../engine/week/replanWeek';
 import { placementStartDate, resolveEveningBefore } from '../../engine/today/eveningBefore';
 import { lapsedByFloor } from '../../engine/week/floorWeeks';
 import { dayIsOpen } from '../../engine/week/openDays';
 import { idHasRole } from '../../engine/planning/templateRoles';
+import { mainGoal } from '../../engine/goals/mainGoal';
+import { afterGoalWindows } from '../../engine/running/afterGoalWindows';
+import { raceBlocks, testWeeksOf } from '../../engine/running/raceBlock';
+import { isRunTemplate } from '../../engine/running/raceLeadIn';
 import { getDB } from '../core/databaseSchema';
-import { PlanChangeProposalsRepo, PlannedSessionsRepo, ProgramsRepo, SessionLogsRepo, SessionTemplatesRepo, StrengthProgramStrategiesRepo } from '../core/databaseRepos';
+import { GoalMilestonesRepo, PlanChangeProposalsRepo, PlannedSessionsRepo, ProgramsRepo, SessionLogsRepo, SessionTemplatesRepo, StrengthProgramStrategiesRepo, TrainingGoalsRepo } from '../core/databaseRepos';
 import { activeStrengthStrategy } from '../../engine/forge/program/strengthProgram';
 import { SettingsRepo } from '../settings/databaseSettings';
 import { patternContext, patternSessions, previewProgramHorizon } from '../core/databaseHorizon';
@@ -85,8 +89,8 @@ export async function planWeekReplan(weekStartIn: string, opts: { keepIds?: Read
   const weekStart = mondayOfWeek(weekStartIn);
   const today = todayISO();
   if (addDays(weekStart, 6) < today) return null;
-  const [programs, stored, logs, templates, settings, strategies, planChangeLog] = await Promise.all([
-    ProgramsRepo.getAll(), PlannedSessionsRepo.getAll(), SessionLogsRepo.getAll(), SessionTemplatesRepo.getAll(), SettingsRepo.get(), StrengthProgramStrategiesRepo.getAll(), PlanChangeProposalsRepo.getAll(),
+  const [programs, stored, logs, templates, settings, strategies, planChangeLog, goals, milestones] = await Promise.all([
+    ProgramsRepo.getAll(), PlannedSessionsRepo.getAll(), SessionLogsRepo.getAll(), SessionTemplatesRepo.getAll(), SettingsRepo.get(), StrengthProgramStrategiesRepo.getAll(), PlanChangeProposalsRepo.getAll(), TrainingGoalsRepo.getAll(), GoalMilestonesRepo.getAll(),
   ]);
   const placeFrom = placementStartDate(today, new Date(), resolveEveningBefore(settings).time);
   const program = programs[0];
@@ -105,24 +109,41 @@ export async function planWeekReplan(weekStartIn: string, opts: { keepIds?: Read
   const logged = new Set(logs.map((l) => l.plannedSessionId).filter(Boolean));
   const held = illnessHeld(settings.illnessEpisodes, today, templates);
   const lapsedIds = new Set(lapsedByFloor(planChangeLog, stored).map((s) => s.id));
-  const laid = replanWeek({ sessions: stored, fresh, weekStart, today, placeFrom, logs, templates, held, keepIds: opts.keepIds, blockTemplateIds, lapsedIds });
+  const mainGoalId = mainGoal(goals, new Set(milestones.map((m) => m.goalId)))?.id;
+  const blockTest = testWeeksOf(raceBlocks(goals, mainGoalId, ctx.anchor, today, settings), afterGoalWindows(goals, mainGoalId, ctx.anchor, today, settings)).has(weekStart);
+  const layOut = (asItStands: boolean) => replanWeek({ sessions: stored, fresh, weekStart, today, placeFrom, logs, templates, held, keepIds: opts.keepIds, blockTemplateIds, lapsedIds, blockTest, asItStands });
+  const laid = layOut(false);
 
+  const byId = new Map(templates.map((t) => [t.id, t]));
   // The same planning run as the sync, without writing.
   const settle = async (sessions: PlannedSession[]) => {
     const run = await previewProgramHorizon({ sessions, releaseAnchors: false });
-    const problems = (run.toDecide ?? []).filter((f) => inSpan(f.date, weekStart)).length;
-    return { after: run.after, problems };
+    const found = (run.toDecide ?? []).filter((f) => inSpan(f.date, weekStart));
+    // A test beside another run is run on tired legs, which the week check does not count.
+    const shared = new Set(laid.testIds.filter((id) => {
+      const test = run.after.find((s) => s.id === id);
+      return !!test && run.after.some((s) => s.id !== id && s.scheduledDate === test.scheduledDate && s.status !== 'skipped' && isRunTemplate(byId.get(s.templateId)));
+    }));
+    return { after: run.after, problems: found.length + shared.size, about: (id: string) => shared.has(id) || found.some((f) => f.sessionIds.includes(id)) };
   };
   let plan = laid.sessions;
   let settled = await settle(plan);
+  // The planner sometimes put a training beside its place, for a test for instance, and that can leave fewer problems than
+  // the bare pattern. A week nobody touched is as the planner made it already.
+  const untouched = stored.filter((s) => inWeek(s.scheduledDate, weekStart)).every((s) => byPlanner(s) || logged.has(s.id));
+  if (settled.problems > 0 || untouched) {
+    const standing = layOut(true).sessions;
+    const other = await settle(standing);
+    if (other.problems < settled.problems || (untouched && other.problems === settled.problems)) { plan = standing; settled = other; }
+  }
   let testMove: WeekReplanPlan['testMove'];
-  const byId = new Map(templates.map((t) => [t.id, t]));
-  // A test that still has to come stays in the week, and only goes to a day where the week has fewer problems.
+  // A test that still has to come stays in the week. It only goes to another day for a problem of its own, and only where
+  // the week has fewer problems.
   for (const testId of laid.testIds) {
     const test = plan.find((s) => s.id === testId);
-    if (!test || settled.problems === 0) continue;
+    if (!test || !settled.about(testId)) continue;
     const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).filter((d) => d >= placeFrom && dayIsOpen(d) && !held(d, test.templateId) && (!ctx.anchor || d < ctx.anchor));
-    const scores = new Map<string, { after: PlannedSession[]; problems: number; plan: PlannedSession[] }>();
+    const scores = new Map<string, Awaited<ReturnType<typeof settle>> & { plan: PlannedSession[] }>();
     scores.set(test.scheduledDate, { ...settled, plan });
     for (const d of days) {
       if (d === test.scheduledDate) continue;
@@ -134,7 +155,7 @@ export async function planWeekReplan(weekStartIn: string, opts: { keepIds?: Read
       testMove = { name: byId.get(test.templateId)?.name ?? 'Testloop', from: test.scheduledDate, to: best };
       const chosen = scores.get(best)!;
       plan = chosen.plan;
-      settled = { after: chosen.after, problems: chosen.problems };
+      settled = chosen;
     }
   }
 

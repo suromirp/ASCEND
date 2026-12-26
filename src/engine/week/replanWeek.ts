@@ -9,6 +9,7 @@ import { addDays, daysBetween, mondayOfWeek } from '../../utils/dates';
 import { idHasRole } from '../planning/templateRoles';
 import { dayRules } from './dayRules';
 import { patternSlotOf } from '../planning/programLayout';
+import { EASY_TEMPLATE_ID, HILLS_TEMPLATE_ID } from '../running/runKinds';
 import { validCatchUp } from './catchUp';
 import { MOVE_ORDER, previewBetween, type PreviewMove, type ProposalPreviewData } from '../planning/proposalPreview';
 
@@ -32,6 +33,10 @@ export interface ReplanWeekInput {
   blockTemplateIds?: ReadonlySet<string>;
   // What lapsed in a week with only what matters most. A block training among them returns to its own day.
   lapsedIds?: ReadonlySet<string>;
+  // The race block tests in this week: that test is the easy run of the pattern, not an extra hard run.
+  blockTest?: boolean;
+  // What the planner placed itself stays where it stands, and only the rest goes back to the pattern.
+  asItStands?: boolean;
 }
 
 export interface ReplanWeekResult {
@@ -64,6 +69,14 @@ export function illnessHeld(episodes: IllnessEpisode[] | undefined, today: strin
   };
 }
 
+// A run that the race block or the preparation gave another kind for its week, such as strides in a test week, still is
+// the training of its place. A kind you chose yourself is not: that goes back to the plan.
+const placeOf = (row: PlannedSession): string | undefined =>
+  (row.kindFrom || row.status === 'skipped' ? undefined : patternSlotOf(row.raceEase?.templateId ?? (row.blockQuiet ? HILLS_TEMPLATE_ID : row.templateId)));
+
+/** On the plan as the planner made it: nothing of yours, and no proposal, touched it. */
+export const byPlanner = (row: PlannedSession): boolean => !row.lock && row.status === 'planned' && !row.catchUp && !row.amount && !row.kindFrom && !row.leave && !row.fixed;
+
 export function replanWeek(input: ReplanWeekInput): ReplanWeekResult {
   const { weekStart, templates } = input;
   const from = input.placeFrom ?? input.today;
@@ -85,8 +98,8 @@ export function replanWeek(input: ReplanWeekInput): ReplanWeekResult {
 
   // What stays takes its place in the pattern: the same training first, on the nearest day. A variant that is not in
   // the pattern itself takes the place of its training (`patternSlotOf`). A training that is in the pattern never takes
-  // the place of another one, although easy, tempo and walk-run share one slot. A test takes the place of a hard run
-  // when the pattern has no test. A catch-up of an earlier week belongs to that week and takes no place here.
+  // the place of another one, although easy, tempo and walk-run share one slot. A test takes the place of the easy run it was
+  // made from in the test week of a race, and otherwise of a hard run, when the pattern has no test. A catch-up of an earlier week belongs to that week and takes no place here.
   const slots = [...input.fresh].sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate) || a.order - b.order);
   const taken = new Set<PlannedSession>();
   const nearest = (date: string, match: (slot: PlannedSession) => boolean) => slots
@@ -97,7 +110,7 @@ export function replanWeek(input: ReplanWeekInput): ReplanWeekResult {
     if (validCatchUp(row.catchUp) && row.catchUp.fromDate < weekStart) continue;
     const slot = nearest(row.scheduledDate, (x) => x.templateId === row.templateId)
       ?? (isTest(row.templateId)
-        ? nearest(row.scheduledDate, (x) => idHasRole(x.templateId, 'hard_run', templates))
+        ? (input.blockTest ? nearest(row.scheduledDate, (x) => patternSlotOf(x.templateId) === EASY_TEMPLATE_ID) : undefined) ?? nearest(row.scheduledDate, (x) => idHasRole(x.templateId, 'hard_run', templates))
         : slots.some((x) => x.templateId === row.templateId) ? undefined
           : nearest(row.scheduledDate, (x) => patternSlotOf(x.templateId) === patternSlotOf(row.templateId)));
     if (slot) taken.add(slot);
@@ -112,11 +125,30 @@ export function replanWeek(input: ReplanWeekInput): ReplanWeekResult {
     .sort((a, b) => Number(a.status === 'skipped') - Number(b.status === 'skipped')
       || Math.abs(daysBetween(slot.scheduledDate, a.scheduledDate)) - Math.abs(daysBetween(slot.scheduledDate, b.scheduledDate))
       || a.id.localeCompare(b.id))[0];
+  const sameKind = new Set(slots.map((x) => x.templateId));
+  const nearestFree = (slot: PlannedSession, match: (r: PlannedSession) => boolean) => free
+    .filter((r) => !used.has(r.id) && match(r) && placeOf(r) === patternSlotOf(slot.templateId))
+    .sort((a, b) => Math.abs(daysBetween(slot.scheduledDate, a.scheduledDate)) - Math.abs(daysBetween(slot.scheduledDate, b.scheduledDate)) || a.id.localeCompare(b.id))[0];
+  const backWithKind = (row: PlannedSession, slot: PlannedSession): PlannedSession => (row.scheduledDate === slot.scheduledDate && !row.lock ? row : {
+    ...backToPlan(row, { ...slot, templateId: row.templateId }), ...(row.raceEase ? { raceEase: row.raceEase } : {}), ...(row.blockQuiet ? { blockQuiet: true as const } : {}),
+  });
   const missedTemplates = new Set<string>();
   for (const slot of slots) {
     if (taken.has(slot)) continue;
     if (slot.scheduledDate < from) { missedTemplates.add(slot.templateId); continue; }
     if (held(slot.scheduledDate, slot.templateId)) continue;
+    const standing = input.asItStands ? nearestFree(slot, byPlanner) : undefined;
+    if (standing) {
+      used.add(standing.id);
+      out.push(standing);
+      continue;
+    }
+    const kind = pick(slot) ? undefined : nearestFree(slot, (r) => !sameKind.has(r.templateId));
+    if (kind) {
+      used.add(kind.id);
+      out.push(backWithKind(kind, slot));
+      continue;
+    }
     const row = pick(slot);
     if (row) used.add(row.id);
     out.push(row ? backToPlan(row, slot) : { ...slot });
@@ -127,6 +159,7 @@ export function replanWeek(input: ReplanWeekInput): ReplanWeekResult {
   // skipped. Anything else does not belong to the plan of this week and goes.
   for (const row of free) {
     if (used.has(row.id)) continue;
+    if (input.asItStands && byPlanner(row)) { out.push(row); continue; }
     if (blockBack(row)) { out.push(backToPlan(row, row)); continue; }
     if (row.status === 'skipped') { out.push(row); continue; }
     if (missedTemplates.has(row.templateId)) {
