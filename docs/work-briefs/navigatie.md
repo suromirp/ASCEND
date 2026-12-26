@@ -61,6 +61,8 @@ Following a loop on Android: cues at a turn and its own map. Decision:
   first card (`startPlaces.ts`). Tiles: advice first (`startWays.ts`). A kept route: `route/start/KeptRoute.tsx`.
 - A search keeps a last route beside it as a `ghost` (`routeMap.ts#besideSearch`). The first loop shows early and is
   never swapped (`earlyLoop.ts`). Memory only; a test calls `forgetSearches()`.
+- A failed search hands a loop back only when it was asked from the marked start (`engine/route/lastShown.ts`), else no
+  loop and no run button: a loop from another place would run, send and export as this one.
 - That map is the Briefing's, grown (`mapShare.ts`, `useMapGrow.ts`): one task per step, check frames, no picture in flow.
 
 ## Testing

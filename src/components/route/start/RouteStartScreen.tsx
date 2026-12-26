@@ -43,6 +43,7 @@ import { useCover } from './useCover';
 import { useAnotherThanKept } from './useAnotherThanKept';
 import { besideSearch } from '../../../engine/route/routeMap';
 import { useLastShown } from './useLastShown';
+import { cardToGoBack, handedBack } from '../../../engine/route/lastShown';
 import { Facts, RouteBlock } from './RouteBlock';
 import { KeptBlock, KeptStays, type KeptUi } from './KeptRoute';
 import { FailedBlock } from './FailedBlock';
@@ -132,10 +133,13 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   useAnotherThanKept(model, kept);
   // The same outline around the climb as on the map of the Briefing.
   const piece = useMemo(() => (proposal ? climbStretch(proposal) : undefined), [proposal]);
-  // What was on the map stays there, quietly, while another search runs, and comes back when that one fails.
-  const shown = useLastShown(showKept ? kept.route : proposal, showKept ? kept.route.style : picked);
+  // What was on the map stays there, quietly, while another search runs. A failed search gives it back only when it
+  // still starts at the marked place and is of this training and way.
+  const scope = JSON.stringify([template.id, ways?.all.find((w) => w.chosen)?.key ?? '', model.trainingTarget]);
+  const shown = useLastShown(showKept ? kept.route : proposal, showKept ? kept.route.style : picked, scope, showKept ? kept.route.points[0] : model.searchAt);
   const failed = !showKept && !indoor && (stage === 'timeout' || stage === 'offline');
-  const old = failed ? shown : undefined;
+  const asking = { scope, at: model.searchAt };
+  const old = failed ? handedBack(shown, asking) : undefined;
   const actions = useRouteActions(model, showKept ? kept.route.style : old?.style ?? picked, showKept ? kept.route : proposal ?? old?.route, date);
   const places = useStartPlaces(model, template.id, advisedSpot);
   // Indoors no place card is chosen, and a tap on one goes back outside first. The advice is one star: a way that
@@ -161,7 +165,10 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   // Where you are is always in the row, also when there is nothing else to choose.
   const rowThere = show || cards.length > 0;
   const placesNow = rowThere && size !== 'strip';
-  const away = showKept || old ? undefined : places.away;
+  const goBack = failed ? cardToGoBack(places.cards, shown, asking) : undefined;
+  const failLine = stage === 'timeout' ? text.noRouteInTime : model.failLine;
+  const failure = failed && <FailedBlock line={failLine} onRetry={model.retry} target={model.target} {...(old ? { old: old.route } : {})} {...(goBack ? { back: { name: goBack.origin ? text.backHere : text.backTo(goBack.name), go: () => places.pick(goBack) } } : {})} />;
+  const away = showKept || failed ? undefined : places.away;
   const start = showKept ? kept.route.points[0] : old?.points[0] ?? model.mapStartPoint;
   // While your position is asked there is no start point to show yet: the map stands around Thuis or the town.
   const locating = !showKept && stage === 'searching' && !!model.locating;
@@ -253,7 +260,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
       tray = (
         <div className="flex flex-col gap-2">
           {placeRow}
-          <FailedBlock line={model.failLine} route={old.route} target={model.target} onRetry={model.retry} />
+          {failure}
           {stays}
         </div>
       );
@@ -270,15 +277,20 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
           {stays}
         </div>
       );
+  } else if (failed) {
+    // No loop from the marked place: none to run, only another try or the way back.
+    tray = size === 'strip'
+      ? <div className="flex min-h-[52px] items-center justify-between gap-3"><p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{failLine}</p><span className="flex shrink-0"><SecondaryButton onClick={model.retry}>{text.again}</SecondaryButton></span></div>
+      : <div className="flex flex-col gap-2 pb-3">{placeRow}{failure}{stays}</div>;
   } else if (!proposal || !picked) {
     // No route here: the way back to another place, another try, and every other choice. The strip keeps one line.
     tray = (
       <div className="flex flex-col gap-2">
         {placeRow}
-        <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{failed ? model.failLine : text.noRoute}</p>
+        <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{text.noRoute}</p>
         {size !== 'strip' && (
           <div className="flex flex-wrap gap-x-5">
-            <TextButton tone="dim" onClick={model.retry}>{failed ? text.again : text.retry}</TextButton>
+            <TextButton tone="dim" onClick={model.retry}>{text.retry}</TextButton>
             <TextButton tone="dim" icon="verder" onClick={allOptions}>{text.more}</TextButton>
           </div>
         )}

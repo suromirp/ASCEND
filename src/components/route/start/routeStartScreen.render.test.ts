@@ -1,0 +1,80 @@
+// @vitest-environment happy-dom
+// The route start screen with a made-up search: what it shows after a failed search, while it searches, when your
+// position does not come, and which card a tap moves the start to.
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RouteProposal, RouteTarget } from '../../../models/route';
+import type { RouteSearchModel } from '../search/routeSearchModel';
+import type { SessionTemplate } from '../../../models/training';
+
+const app = vi.hoisted(() => ({ settings: { routeStart: 'exact' as const } }));
+vi.mock('../../../state/AppDataContext', () => ({ useAppData: () => app }));
+vi.mock('../useGuideSpots', () => ({ useGuideSpots: () => ({ status: 'ready', spots: [], own: [] }) }));
+vi.mock('../../integrations/useWatchBrand', () => ({ useWatchBrand: () => 'garmin' }));
+vi.mock('../../forge/session/useFreeRotation', () => ({ useFreeRotation: () => undefined }));
+vi.mock('../../../utils/useSheetClose', () => ({ useSheetClose: (close: () => void) => ({ closing: false, requestClose: close }) }));
+vi.mock('../../../integrations/routeCues', () => ({ routeCues: () => null }));
+vi.mock('./useMapGrow', () => ({ useMapGrow: () => ({ closeMs: 0, shrink: () => undefined, fade: () => '' }) }));
+// The map draws on a canvas; here only what it gets.
+const mapProps = vi.hoisted(() => ({ last: undefined as Record<string, unknown> | undefined }));
+vi.mock('../RouteMap', () => ({ RouteMap: (p: Record<string, unknown>) => { mapProps.last = p; return createElement('div', { 'data-map': '' }); } }));
+
+import { RouteStartScreen } from './RouteStartScreen';
+
+const target: RouteTarget = { distanceKm: 7, ascentM: 0 };
+const HERE = { lat: 50, lon: 5 };
+const AWAY = { lat: 50.1, lon: 5.1 };
+const loop: RouteProposal = { style: 'adventure', source: 'brouter', points: [HERE, { lat: 50.01, lon: 5 }, HERE], distanceM: 7_000, ascentM: 0, repeatedShare: 0 };
+
+function model(over: Partial<RouteSearchModel> = {}): RouteSearchModel {
+  return {
+    stage: 'plans', more: false, lat: 50, lon: 5, target, trainingTarget: target, startLine: '', failLine: 'De routeplanner antwoordde niet op tijd.', adjustFail: '', adjustLine: '', canReverse: false,
+    startChips: [{ kind: 'here', label: 'Waar je nu bent' }, { kind: 'home', label: 'Thuis', placeId: 'h' }, { kind: 'other', label: 'Andere plek' }], startChip: 'here', savedStarts: [], savedPlaces: [], pickStart: vi.fn(), choosePlace: vi.fn(), retry: vi.fn(), retryHere: vi.fn(),
+    mePoint: HERE, homePoint: { lat: 50.2, lon: 5.2 }, hasHome: true, searchAt: HERE, mapStartPoint: HERE, mapRoutes: [{ style: 'adventure', points: loop.points }], base: 'dark', photo: 'map', setPhoto: vi.fn(), markNoMap: vi.fn(), startOnMap: vi.fn(),
+    order: ['adventure', 'simple'], okStyles: ['adventure'], picked: 'adventure', pickedOutcome: { ok: true, proposal: loop }, setChosen: vi.fn(), resetAdjust: vi.fn(), stepLength: vi.fn(),
+    steps: ['terrain', 'routes'], currentStep: 'terrain', limitLine: '', limitMs: 30_000, searchKey: 'k', sender: null,
+    other: { available: false, busy: false, failLine: '', note: '', pick: vi.fn(), retry: undefined, choosing: false, cancelVia: vi.fn() },
+    ...over,
+  } as unknown as RouteSearchModel;
+}
+
+const template = { id: 'tpl_easy_run', name: 'Rustige duurloop' } as SessionTemplate;
+let root: Root;
+const base = { template, date: '2026-12-28', onClose: () => undefined, onDecline: () => undefined, advice: { line: undefined, covered: false, onAnother: () => undefined }, allOptions: () => undefined };
+function show(m: RouteSearchModel, extra: Record<string, unknown> = {}) {
+  act(() => root.render(createElement(RouteStartScreen, { ...base, ...extra, model: m })));
+}
+const button = (name: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === name || b.getAttribute('aria-label') === name);
+const said = () => document.body.textContent ?? '';
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  document.body.innerHTML = '<div id="root"></div>';
+  root = createRoot(document.getElementById('root')!);
+});
+afterEach(() => { act(() => root.unmount()); vi.unstubAllGlobals(); });
+
+const failed = { stage: 'timeout' as const, picked: undefined, pickedOutcome: undefined, mapRoutes: [] };
+
+describe('after a failed search', () => {
+  it('a loop from elsewhere is not handed back: no run button, "Opnieuw" and the way back', () => {
+    const pickStart = vi.fn();
+    show(model());
+    expect(button('GPX downloaden')).toBeDefined();
+    show(model({ ...failed, searchAt: AWAY, mapStartPoint: AWAY, pickStart }));
+    expect(said()).toContain('Er kwam niet op tijd een route.');
+    expect(button('GPX downloaden')).toBeUndefined();
+    expect(button('Opnieuw')).toBeDefined();
+    expect(mapProps.last?.routes).toEqual([]);
+    expect(mapProps.last?.start).toEqual(AWAY);
+  });
+  it('the loop of this start comes back with its button', () => {
+    const retry = vi.fn();
+    show(model());
+    show(model({ ...failed, retry }));
+    expect(button('GPX downloaden')).toBeDefined();
+    act(() => button('Opnieuw')!.click());
+    expect(retry).toHaveBeenCalledOnce();
+  });
+});

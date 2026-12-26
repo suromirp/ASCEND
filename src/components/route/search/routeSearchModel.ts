@@ -78,6 +78,8 @@ export interface RouteSearchModel {
   // The map.
   mapRoutes: MapRoute[];
   mapStartPoint: RoutePoint | undefined;
+  // The start this search asks from; a loop may begin a little further on.
+  searchAt?: RoutePoint;
   base: MapBase;
   // "Kaart" or "Luchtfoto" from the setting; setPhoto saves the choice of the switch on the map.
   photo: MapPhoto;

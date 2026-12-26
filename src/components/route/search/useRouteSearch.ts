@@ -483,6 +483,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     },
     mapRoutes,
     mapStartPoint,
+    searchAt: yourPlace,
     base: resolveMapBase(settings.routeMapBase),
     photo: resolveMapPhoto(settings.routeMapPhoto),
     setPhoto: (v) => void updateSettings({ routeMapPhoto: v }).catch(() => undefined),
