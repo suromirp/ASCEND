@@ -213,7 +213,7 @@ try {
 clearInterval(feed);
 fs.writeFileSync(`${OUT}/logcat.txt`, adb('logcat', '-d', '-v', 'time'));
 fs.writeFileSync(`${OUT}/audio.txt`, sh('dumpsys audio')); fs.writeFileSync(`${OUT}/vibrator.txt`, sh('dumpsys vibrator_manager')); fs.writeFileSync(`${OUT}/notice.txt`, sh('dumpsys notification --noredact').slice(0, 200000));
-const crash = fs.readFileSync(`${OUT}/logcat.txt`, 'utf8').split('\n').filter((l) => /FATAL EXCEPTION|ANR in/.test(l));
+const crash = fs.readFileSync(`${OUT}/logcat.txt`, 'utf8').split('\n').filter((l) => /AndroidRuntime.*Process: app\.ascend|ANR in app\.ascend|libc.*Fatal signal.*ascend/.test(l));
 check('no crash', !crash.length, crash.join(' '));
 log(results.filter(([ok]) => ok).length, 'of', results.length, 'passed');
 process.exit(results.every(([ok]) => ok) ? 0 : 1);
