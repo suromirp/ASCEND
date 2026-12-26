@@ -44,6 +44,7 @@ import { useAnotherThanKept } from './useAnotherThanKept';
 import { useLastShown } from './useLastShown';
 import { Facts, RouteBlock } from './RouteBlock';
 import { KeptBlock, KeptStays, type KeptUi } from './KeptRoute';
+import { FailedBlock } from './FailedBlock';
 import { TRAVEL_ICON, useStartPlaces } from './useStartPlaces';
 
 const dim = { color: 'var(--color-ink-dim)' };
@@ -130,7 +131,11 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   useAnotherThanKept(model, kept);
   // The same outline around the climb as on the map of the Briefing.
   const piece = useMemo(() => (proposal ? climbStretch(proposal) : undefined), [proposal]);
-  const actions = useRouteActions(model, showKept ? kept.route.style : picked, showKept ? kept.route : proposal, date);
+  // What was on the map stays there, quietly, while another search runs, and comes back when that one fails.
+  const shown = useLastShown(showKept ? kept.route : proposal, showKept ? kept.route.style : picked);
+  const failed = !showKept && !indoor && (stage === 'timeout' || stage === 'offline');
+  const old = failed ? shown : undefined;
+  const actions = useRouteActions(model, showKept ? kept.route.style : old?.style ?? picked, showKept ? kept.route : proposal ?? old?.route, date);
   const places = useStartPlaces(model, template.id, advisedSpot);
   // Indoors no place card is chosen, and a tap on one goes back outside first. The advice is one star: a way that
   // has it takes it from the places. Without a search there are no places to start at.
@@ -155,17 +160,16 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   // Where you are is always in the row, also when there is nothing else to choose.
   const rowThere = show || cards.length > 0;
   const placesNow = rowThere && size !== 'strip';
-  const away = showKept ? undefined : places.away;
-  const start = showKept ? kept.route.points[0] : model.mapStartPoint;
+  const away = showKept || old ? undefined : places.away;
+  const start = showKept ? kept.route.points[0] : old?.points[0] ?? model.mapStartPoint;
   // While your position is asked there is no start point to show yet: the map stands around Thuis or the town.
   const locating = !showKept && stage === 'searching' && !!model.locating;
   const around = locating ? model.homePoint ?? (model.lat !== undefined && model.lon !== undefined ? { lat: model.lat, lon: model.lon } : undefined) : undefined;
-  const onMap = !!start && (showKept || stage === 'plans' || stage === 'searching');
+  const onMap = !!start && (showKept || failed || stage === 'plans' || stage === 'searching');
   const searching = stage === 'searching';
-  // What was on the map stays there, quietly, while another search runs.
-  const shown = useLastShown(showKept ? kept.route : proposal, showKept ? kept.route.style : picked);
   const ghost = useMemo(() => (searching && shown ? [{ ...shown, ghost: true as const }] : NO_ROUTES), [searching, shown]);
   const keptRoutes = useMemo(() => (showKept ? [{ style: kept.route.style, points: kept.route.points }] : undefined), [showKept, kept]);
+  const oldRoutes = useMemo(() => (old ? [{ style: old.style, points: old.points }] : undefined), [old]);
   const adjusted = model.adjustLine !== '';
   const said = other.busy ? text.searchingOther : model.adjustFail || other.failLine || model.adjustLine || other.note;
   const [searchPlace, setSearchPlace] = useState(false);
@@ -178,7 +182,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const main = away
     ? <a href={away.url} target="_blank" rel="noopener noreferrer" className="mx-primary flex min-h-[52px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-3 text-base font-semibold active:opacity-80" style={{ background: 'var(--color-action-fill)', color: 'var(--color-on-action)' }}><Icon name={TRAVEL_ICON[away.mode]} size={20} />{text.go[away.mode]}</a>
     : (
-      <PrimaryButton fullWidth={false} disabled={!actions.canRun && (actions.busy || !(showKept || proposal))} onClick={actions.canRun ? actions.run : () => void actions.share()}>
+      <PrimaryButton fullWidth={false} disabled={!actions.canRun && (actions.busy || !(showKept || proposal || old))} onClick={actions.canRun ? actions.run : () => void actions.share()}>
         {actions.canRun ? guideText.open : actions.shareLabel}
       </PrimaryButton>
     );
@@ -200,7 +204,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
             <Icon name="horloge" size={20} />
           </button>
         )}
-        {keep && !showKept && (
+        {keep && !showKept && !old && (
           <button type="button" aria-label={SAVED_ROUTE_TEXT.save} title={SAVED_ROUTE_TEXT.save} disabled={keep.busy} onClick={keep.onKeep} className={iconButton} style={iconStyle}>
             <Icon name="bewaar" size={20} />
           </button>
@@ -232,6 +236,27 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
       );
       foot = buttons;
     }
+  } else if (old) {
+    if (size === 'strip') {
+      foot = (
+        <>
+          <div className="flex items-center justify-between gap-3">
+            <Facts proposal={old.route} target={model.target} short />
+            <span className="flex min-w-0 shrink">{main}</span>
+          </div>
+          {outcome}
+        </>
+      );
+    } else {
+      tray = (
+        <div className="flex flex-col gap-2">
+          {placeRow}
+          <FailedBlock line={model.failLine} route={old.route} target={model.target} onRetry={model.retry} />
+          {stays}
+        </div>
+      );
+      foot = buttons;
+    }
   } else if (searching) {
     // The strip stays a strip: one line says what happens, the steps show from the middle size on.
     tray = size === 'strip'
@@ -248,10 +273,10 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     tray = (
       <div className="flex flex-col gap-2">
         {placeRow}
-        <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{text.noRoute}</p>
+        <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{failed ? model.failLine : text.noRoute}</p>
         {size !== 'strip' && (
           <div className="flex flex-wrap gap-x-5">
-            <TextButton tone="dim" onClick={model.retry}>{text.retry}</TextButton>
+            <TextButton tone="dim" onClick={model.retry}>{failed ? text.again : text.retry}</TextButton>
             <TextButton tone="dim" icon="verder" onClick={allOptions}>{text.more}</TextButton>
           </div>
         )}
@@ -324,19 +349,19 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
               <RouteMap
                 full
                 cover={cover}
-                routes={keptRoutes ?? (searching ? ghost : model.mapRoutes)}
-                chosen={showKept ? kept.route.style : searching ? undefined : picked}
+                routes={keptRoutes ?? oldRoutes ?? (searching ? ghost : model.mapRoutes)}
+                chosen={showKept ? kept.route.style : old?.style ?? (searching ? undefined : picked)}
                 {...(locating ? { center: around } : { start })}
                 base={model.base}
                 {...(!showKept && model.sketch ? { sketch: model.sketch } : {})}
-                onChoose={showKept || searching ? NO_CHOICE : model.setChosen}
+                onChoose={showKept || searching || old ? NO_CHOICE : model.setChosen}
                 onStart={showKept ? noStartHere : model.startOnMap}
                 onNoMap={model.markNoMap}
                 photo={model.photo}
                 onPhoto={model.setPhoto}
                 // At a place you travel to, where you are now is far off the map of the route.
                 me={away ? undefined : model.mePoint}
-                piece={searching || showKept ? undefined : piece}
+                piece={searching || showKept || old ? undefined : piece}
                 share={share}
                 tapped={showKept ? undefined : model.tapPoint}
                 hasHome={model.hasHome}
