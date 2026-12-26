@@ -158,6 +158,16 @@ describe('an answer to a wish', () => {
   });
 });
 
+describe('the row of places', () => {
+  // Two whole cards and the padding of the third: 16 + 2 * (w + 8) + 12 = the width of the row (measured in the walk).
+  it('gives every card, "Andere plek" too, the same width from the row, so no word is cut', () => {
+    show(model());
+    const cards = [...document.querySelectorAll('[aria-label="Waar doe je deze training"] button')];
+    expect(cards.length).toBeGreaterThan(1);
+    expect(cards.every((c) => c.className.includes('w-[calc((100%-12px)/2)]'))).toBe(true);
+  });
+});
+
 describe('the switches', () => {
   it('"Rondje" or "Heen en weer" is as quiet as the ways: no mint', () => {
     show(model({ okStyles: ['adventure', 'simple'] }));

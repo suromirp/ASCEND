@@ -16,6 +16,8 @@ import { routeStartText as text } from '../../../text/routeStart';
 const dim = { color: 'var(--color-ink-dim)' };
 // The space the row keeps at its sides (px-4).
 const PAD = 16;
+// Two whole cards, and of the third only its left padding (12 px): a word is never cut. In CSS, so it follows the phone.
+const CARD_WIDTH = 'w-[calc((100%-12px)/2)] shrink-0 snap-start';
 
 // The ways as one segmented switch, of the same family as "Heen en weer / Rondje" and as quiet: the mint is the button
 // below. The star is the advice.
@@ -59,7 +61,7 @@ export function WhereRow({ cards, onPick, onSearch }: { cards: StartPlaceCard[];
     row.scrollLeft = to;
   }, [chosenKey, cards.length]);
   return (
-    <div ref={box} role="group" aria-label={text.where} data-no-sheet-drag="" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+    <div ref={box} role="group" aria-label={text.where} data-no-sheet-drag="" className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 pb-1">
       {cards.map((c) => (
         <button
           key={c.key}
@@ -67,7 +69,7 @@ export function WhereRow({ cards, onPick, onSearch }: { cards: StartPlaceCard[];
           aria-pressed={c.chosen}
           aria-label={text.placeLabel(c.name, c.travel ? text.travel[c.travel.mode](c.travel.minutes) : undefined, c.advised)}
           onClick={() => onPick(c)}
-          className="flex min-h-[64px] w-[148px] shrink-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left"
+          className={`flex min-h-[64px] ${CARD_WIDTH} flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left`}
           style={{ borderColor: c.chosen ? 'var(--color-ink)' : 'var(--color-card-border)', background: c.chosen ? 'var(--color-raised)' : 'transparent', transition: pickTransition(motion) }}
         >
           <span className="flex items-start justify-between gap-1">
@@ -82,7 +84,7 @@ export function WhereRow({ cards, onPick, onSearch }: { cards: StartPlaceCard[];
         </button>
       ))}
       {onSearch && (
-        <button type="button" onClick={onSearch} data-sheet-from="" className="flex min-h-[64px] min-w-[104px] shrink-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left" style={{ borderColor: 'var(--color-card-border)' }}>
+        <button type="button" onClick={onSearch} data-sheet-from="" className={`flex min-h-[64px] ${CARD_WIDTH} flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left`} style={{ borderColor: 'var(--color-card-border)' }}>
           <span className="min-h-[2.5em] whitespace-nowrap text-sm font-medium leading-tight" style={{ color: 'var(--color-ink)' }}>{text.otherPlace}</span>
           <span style={dim}><Icon name="verder" size={16} /></span>
         </button>
