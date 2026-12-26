@@ -136,11 +136,17 @@ describe('planning around two holidays', () => {
     const first = planPass(thin, context([nine], { leaveReshuffle: true, logs: [], goalDay: '2026-12-06' }));
     expect(training(first.sessions).filter((s) => s.scheduledDate <= '2026-11-13').length).toBeGreaterThanOrEqual(4);
 
+    // A week of yours that really holds more counts as it is with a first holiday.
+    const uneven = [0, 1, 2, 3, 4].flatMap((i) => mk(addDays(TODAY, i * 7), i === 1 ? [...four, [6, 'tpl_long_run']] : four));
+    const week: LeavePeriod = { id: 'week', kind: 'no_training', startDate: '2026-11-16', endDate: '2026-11-22' };
+    expect(training(planPass(uneven, context([week], { leaveReshuffle: true, logs: [] })).sessions).length).toBeGreaterThanOrEqual(20);
+
     const far = [['a', '2026-11-16', '2026-11-22'], ['b', '2026-12-07', '2026-12-13'], ['c', '2026-12-28', '2027-01-03']];
     const near = [['a', '2026-11-16', '2026-11-22'], ['b', '2026-11-30', '2026-12-06'], ['c', '2026-12-14', '2026-12-20']];
     let rows: PlannedSession[] = [];
     let periods: LeavePeriod[] = [];
-    for (const [id, startDate, endDate] of [...far, ...near]) {
+    const back = [['a', '2026-11-30', '2026-12-06'], ['b', '2026-11-23', '2026-11-29'], ['c', '2026-11-16', '2026-11-22']];
+    for (const [id, startDate, endDate] of [...far, ...near, ...back]) {
       if (id === 'a') { rows = Array.from({ length: 12 }, (_, i) => mk(addDays(TODAY, i * 7), four)).flat(); periods = []; }
       const period: LeavePeriod = { id, kind: 'no_training', startDate, endDate };
       const { proposal } = planLeaveChange({ mode: 'add', period, existing: [...periods], sessions: rows, logs: [], templates, today: TODAY, context: (p) => context(p, { logs: [] }) });

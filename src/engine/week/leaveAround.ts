@@ -202,10 +202,10 @@ export function planAroundLeave(all: PlannedSession[], input: LeaveAroundInput):
       const own = input.ownDays?.get(s.id) ?? s.leave?.from;
       return own ?? (s.status === 'skipped' ? undefined : s.scheduledDate);
     };
-    // Two holidays that move the same training leave no trace of its first day. So one week that stands one training
-    // above all others is a filled one and not the usual.
+    // Two holidays that move the same training leave no trace of its first day, so after an earlier one the fullest week
+    // can be a filled one.
     const [fullest = 0, second = 0] = perWeek(list, ownDay).sort((a, b) => b - a);
-    const usual = fullest - second === 1 ? second : fullest;
+    const usual = list.some((s) => !!s.leave) && second > 0 ? second : fullest;
     // Nothing heavy goes to a day while you are ill or just after it. What stands there is not moved by this.
     const tooEarly = (state: Map<string, string | null>) => parts.some((s) => {
       const d = state.get(s.id);
