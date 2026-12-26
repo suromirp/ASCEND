@@ -459,3 +459,38 @@ describe('the label of the goal in the race block', () => {
     expect(second.update.length).toBeGreaterThan(0);
   });
 });
+
+describe('a test on tired legs', () => {
+  // Easy on Monday, full body on Wednesday, the hard run on Friday and the long run on Sunday.
+  const days = (monday: string): PlannedSession[] => ([['tpl_easy_run', 0], ['tpl_full_body', 2], ['tpl_hill_intervals', 4], ['tpl_long_run', 6]] as const)
+    .map(([templateId, i]) => ({ id: `${monday}-${templateId}`, templateId, scheduledDate: addDays(monday, i), weekStartDate: monday, status: 'planned' as const, order: i }));
+  const TEST_WEEK = '2027-02-01';
+  const around = () => ['2027-01-25', TEST_WEEK, '2027-02-08'].flatMap(days);
+  const apply = (rows: PlannedSession[]) => {
+    const update = new Map(applyRaceBlocks(rows, blocks, templates, newId, null, rows).update.map((u) => [u.id, u]));
+    return rows.map((s) => update.get(s.id) ?? s);
+  };
+  const kinds = (rows: PlannedSession[]) => rows.filter((s) => s.weekStartDate === TEST_WEEK).map((s) => s.templateId);
+
+  it('the day after the long run the easy run stays easy, and the hard run of the week is the test', () => {
+    const after = apply(around());
+    expect(kinds(after)).toEqual(['tpl_easy_run', 'tpl_full_body', 'tpl_test_run', 'tpl_long_run']);
+    expect(after.filter((s) => s.templateId === 'tpl_test_run')).toHaveLength(1);
+    // A second run changes nothing, and without the race the hard run is the Saturday run again.
+    expect(apply(after)).toEqual(after);
+    const back = applyRaceBlocks(after, [], templates, newId, null, after).update.find((u) => u.id === `${TEST_WEEK}-tpl_hill_intervals`);
+    expect(back?.templateId).toBe('tpl_hill_intervals');
+    expect(back?.blockQuiet).toBeUndefined();
+  });
+
+  it('a test that stands in your plan keeps its place', () => {
+    const rows = around().map((s) => (s.id === `${TEST_WEEK}-tpl_easy_run` ? { ...s, templateId: 'tpl_test_run' } : s));
+    expect(kinds(apply(rows))[0]).toBe('tpl_test_run');
+  });
+
+  it('not when the hard run stands right before the long run, or beside heavy legs', () => {
+    const to = (templateId: string, i: number) => around().map((s) => (s.templateId === templateId ? { ...s, scheduledDate: addDays(s.weekStartDate!, i) } : s));
+    expect(kinds(apply(to('tpl_hill_intervals', 5)))[0]).toBe('tpl_test_run');
+    expect(kinds(apply(to('tpl_full_body', 3)))[0]).toBe('tpl_test_run');
+  });
+});

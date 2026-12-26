@@ -39,6 +39,8 @@ export const RACES: readonly GoalCase[] = [
   one('10 km on a Wednesday from the start', 'average', start({ goal: 'race', race: '10k', goalDate: inWeek(11, WEDNESDAY) }),
     { 'I-823 second card': 1, 'I-824 unasked': 2 }),
   one('10 km on a Friday from the start', 'trained', start({ goal: 'race', race: '10k', goalDate: inWeek(11, FRIDAY) })),
+  one('10 km from the start, a run on the day after the long one', 'average', start({ goal: 'race', race: '10k', goalDate: inWeek(12), allowedDays: [1, 3, 5, 7], daysPerWeek: 4 }),
+    { 'I-958 hard run after long run': 2 }),
   one('10 km without a date from the start', 'average', start({ goal: 'race', race: '10k' }),
     { 'I-824 unasked': 3 }),
 ];

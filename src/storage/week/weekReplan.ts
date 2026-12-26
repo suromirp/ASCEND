@@ -15,6 +15,7 @@ import { idHasRole } from '../../engine/planning/templateRoles';
 import { mainGoal } from '../../engine/goals/mainGoal';
 import { afterGoalWindows } from '../../engine/running/afterGoalWindows';
 import { raceBlocks, testWeeksOf } from '../../engine/running/raceBlock';
+import { tiredLegsOn } from '../../engine/running/testSlot';
 import { isRunTemplate } from '../../engine/running/raceLeadIn';
 import { getDB } from '../core/databaseSchema';
 import { GoalMilestonesRepo, PlanChangeProposalsRepo, PlannedSessionsRepo, ProgramsRepo, SessionLogsRepo, SessionTemplatesRepo, StrengthProgramStrategiesRepo, TrainingGoalsRepo } from '../core/databaseRepos';
@@ -142,12 +143,16 @@ export async function planWeekReplan(weekStartIn: string, opts: { keepIds?: Read
   // the week has fewer problems.
   for (const testId of laid.testIds) {
     const test = plan.find((s) => s.id === testId);
-    if (!test || !settled.about(testId)) continue;
+    // In a week nobody touched the hard run took the test because its day was the better one.
+    if (!test || (untouched && test.blockQuiet) || !settled.about(testId)) continue;
     const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).filter((d) => d >= placeFrom && dayIsOpen(d) && !held(d, test.templateId) && (!ctx.anchor || d < ctx.anchor));
+    const others = plan.filter((s) => s.id !== testId);
+    const rested = !tiredLegsOn(test.scheduledDate, others, byId);
     const scores = new Map<string, Awaited<ReturnType<typeof settle>> & { plan: PlannedSession[] }>();
     scores.set(test.scheduledDate, { ...settled, plan });
     for (const d of days) {
-      if (d === test.scheduledDate) continue;
+      // Never from a day with fresh legs to one right after the long or a hard run.
+      if (d === test.scheduledDate || (rested && tiredLegsOn(d, others, byId))) continue;
       const moved = plan.map((s) => (s.id === testId ? { ...s, scheduledDate: d } : s));
       scores.set(d, { ...(await settle(moved)), plan: moved });
     }

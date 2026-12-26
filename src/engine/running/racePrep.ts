@@ -160,6 +160,9 @@ export function applyRacePrep({ open, everything, update, remove, byId }: Sessio
     if (planned && fixed.length === 0) {
       let kind: string = planned;
       let key = best(kind);
+      // The hard run that already took the test, away from the long run, keeps it.
+      const own = kind === TEST ? slots.find((s) => s.templateId === TEST && s.blockQuiet) : undefined;
+      if (own && cost(own, TEST, slotIds) < POOR) key = { s: own, cost: 0 };
       // Beside heavy legs a tempo run, because only for that the leg day makes room.
       if (key && key.cost > POOR && kind === INTERVALS) { kind = TEMPO; key = best(kind); }
       if (key && key.cost < NEVER) given.set(key.s.id, kind === INTERVALS && testSoonAfter(key.s) ? STRIDES : kind);
@@ -175,7 +178,7 @@ export function applyRacePrep({ open, everything, update, remove, byId }: Sessio
       const kind = given.get(s.id);
       if (kind) become(s, kind);
       // The run that gives its hard work away: with strides when it was the Saturday, otherwise easy.
-      else if (HARD.has(s.templateId)) become(s, s.templateId === TEMPO || s.templateId === TEST ? EASY : STRIDES);
+      else if (HARD.has(s.templateId)) become(s, s.templateId === TEMPO || (s.templateId === TEST && !s.blockQuiet) ? EASY : STRIDES);
     }
   }
 
