@@ -11,7 +11,7 @@ import { RouteMap } from '../../route/RouteMap';
 import { RunLoopButton } from '../../route/guide/RunLoopButton';
 import type { MapShare } from '../../route/mapShare';
 
-export function KeptRoute({ route, target, base, photo, onOpen, share, noRun }: {
+export function BriefingKeptRoute({ route, target, base, photo, onOpen, share, noRun }: {
   route: SessionRoute;
   // What the training asks of a loop, for the words about the climb.
   target?: RouteTarget;

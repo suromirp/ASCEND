@@ -89,7 +89,7 @@ import { IntervalProfile, KeyNumbers, StepList } from '../../history/duration/Du
 import { CheckGlyph } from '../yourDay/glyphs';
 import { StopSignals } from '../SessionHeader';
 import { ZONE_SENTENCE } from '../yourDay/zone';
-import { KeptRoute } from './KeptRoute';
+import { BriefingKeptRoute } from './BriefingKeptRoute';
 import { SavedRouteChoice } from '../../route/SavedRouteChoice';
 import { usePlaceStore } from '../../route/usePlaceStore';
 import { chooseSavedRoute, keepRouteAtPlace } from '../../../storage/route/places';
@@ -430,7 +430,7 @@ export function TrainingBriefing({
               {showSaved && saved && session ? (
                 <>
                   <FlatSaved template={template} chosen={isFlatWay(view.place)} mismatch={savedRouteMismatch(saved, isFlatWay(view.place), routeMap?.target.ascentM ?? 0)} onUndo={backToAdvice} onOther={() => { otherRoute(); openRoute(); }} />
-                  <KeptRoute route={saved} target={routeMap?.target} base={model.base} photo={model.photo} onOpen={openWhere} share={mapShare} noRun={runInBar} />
+                  <BriefingKeptRoute route={saved} target={routeMap?.target} base={model.base} photo={model.photo} onOpen={openWhere} share={mapShare} noRun={runInBar} />
                   {placeNote && <p role="status" className="mt-1 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{placeNote}</p>}
                 </>
               ) : (
