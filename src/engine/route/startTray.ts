@@ -61,6 +61,12 @@ export function trayFacts(proposal: RouteLike, target: RouteTarget): TrayFacts {
   };
 }
 
+/** The numbers of a route you kept: the same, without how it falls short of the training. */
+export function keptFacts(route: RouteLike, target: RouteTarget): TrayFacts {
+  const { off: _off, climb, ...facts } = trayFacts(route, target);
+  return { ...facts, ...(climb ? { climb: { m: climb.m, short: false } } : {}) };
+}
+
 /** Which of Korter and Langer brings a route that is clearly off the time closer to the training. */
 export function steerToTime(facts: TrayFacts): 'shorter' | 'longer' | undefined {
   if (facts.off === undefined || facts.minutes === undefined) return undefined;

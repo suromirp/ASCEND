@@ -7,7 +7,7 @@ import { Eyebrow, SecondaryButton, Segmented } from '../../core/ui';
 import { haptics } from '../../../utils/haptics';
 import { TextButton } from '../../core/TextButton';
 import type { RouteSearchModel } from '../search/routeSearchModel';
-import { steerToTime, trayFacts, type RouteLike } from '../../../engine/route/startTray';
+import { keptFacts, steerToTime, trayFacts, type RouteLike } from '../../../engine/route/startTray';
 import { elevationProfile } from '../../../engine/route/routeInfo';
 import { proposalNotes } from '../../../engine/route/planner/proposalText';
 import { splitLoopNotes } from '../../../engine/route/placeAdviceUi';
@@ -30,8 +30,9 @@ function Fact({ value, unit, big = false, warn = false }: { value: string; unit:
 
 // Time, distance and climb on one line. `short`: the strip, where they share the line with the main button, so the
 // climb stays in the block. A check beside the minutes says the route fits the training; no second number for it.
-export function Facts({ proposal, target, short = false }: { proposal: RouteLike; target: RouteTarget; short?: boolean }) {
-  const facts = trayFacts(proposal, target);
+// `calm`: a route you kept is your choice, so nothing of it is amber against the training.
+export function Facts({ proposal, target, short = false, calm = false }: { proposal: RouteLike; target: RouteTarget; short?: boolean; calm?: boolean }) {
+  const facts = calm ? keptFacts(proposal, target) : trayFacts(proposal, target);
   return (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
       {facts.minutes !== undefined && (

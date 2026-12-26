@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RouteProposal, RouteTarget } from '../../models/route';
-import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts , rowScroll } from './startTray';
+import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts , rowScroll, keptFacts } from './startTray';
 
 const line = (ele: number[]) => ele.map((e, i) => ({ lat: 52 + i * 0.001, lon: 6, ele: e }));
 const proposal = (over: Partial<RouteProposal>): RouteProposal => ({ style: 'adventure', distanceM: 6000, ascentM: 0, points: line([10, 10, 10]), ...over } as RouteProposal);
@@ -93,5 +93,17 @@ describe('where the row of places scrolls to', () => {
     expect(rowScroll(starts, card(2), 0, 360, 16)).toBe(156);
     expect(rowScroll(starts, card(3), 0, 360, 16)).toBe(312);
     expect(rowScroll(starts, card(0), 312, 360, 16)).toBe(0);
+  });
+});
+
+describe('the numbers of a kept route', () => {
+  it('never say that it is off the time or short on climb', () => {
+    const route = { distanceM: 3_000, ascentM: 0, points: [{ lat: 0, lon: 0, ele: 1 }, { lat: 0.01, lon: 0, ele: 1 }] };
+    const target = { distanceKm: 7, ascentM: 200, run: { minutes: 40, flatKm: 7, paceSecPerKm: 360 } } as never;
+    expect(trayFacts(route, target).climb?.short).toBe(true);
+    const kept = keptFacts(route, target);
+    expect(kept.off).toBeUndefined();
+    expect(kept.climb?.short ?? false).toBe(false);
+    expect(kept.climb?.asked).toBeUndefined();
   });
 });

@@ -230,7 +230,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
       foot = (
         <>
           <div className="flex items-center justify-between gap-3">
-            <Facts proposal={kept.route} target={model.trainingTarget} short />
+            <Facts proposal={kept.route} target={model.trainingTarget} short calm />
             <span className="flex min-w-0 shrink">{main}</span>
           </div>
           {outcome}
