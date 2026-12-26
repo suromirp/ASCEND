@@ -4,6 +4,7 @@
 // quiet (onOpen) and a tap opens the large one.
 
 import { routeWayText } from '../../text/routeWay';
+import { routeStartText } from '../../text/routeStart';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RoutePoint, RouteStyle } from '../../models/route';
 import { bailPoint } from '../../engine/route/routeInfo';
@@ -74,7 +75,7 @@ export { MAKE_HOME_MOVE, MAKE_HOME_NEW };
 // How far the grip of a panel over the map reaches above that panel.
 const GRIP_OVER_PX = 20;
 
-export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover, share }: {
+export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe }: {
   routes: MapRoute[];
   chosen: RouteStyle | undefined;
   // Where the loop begins, or where the panel searches while there is no loop. Without it the
@@ -110,6 +111,8 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   onOpen?: () => void;
   // The piece chosen in "Per stuk": an outline around that part of the loop.
   piece?: RoutePoint[];
+  // The pin button starts the route where you are (the start screen). False: it only shows you on the map.
+  onMe?: () => boolean;
   // The map at full height (RouteMapFull), only in the sheet and not when already large. Not
   // called "Groter": that is the Briefing button that opens this sheet.
   onBigger?: () => void;
@@ -458,7 +461,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
         )}
         {!quiet && (
           <div data-on-map className="absolute right-2 top-2 flex flex-col gap-2">
-            <MapButton icon="locatie" label={routeWayText.map.toMe} disabled={busy !== undefined} onClick={() => void goToMe()} />
+            <MapButton icon="locatie" label={onMe ? routeStartText.fromHere : routeWayText.map.toMe} disabled={busy !== undefined} onClick={() => { if (!onMe?.()) void goToMe(); }} />
             <MapButton icon="inbeeld" label={routeWayText.map.all} onClick={() => view.current?.fitAll()} />
             {onBigger && !full && <MapButton icon="groter" label={routeWayText.map.whole} onClick={onBigger} />}
           </div>

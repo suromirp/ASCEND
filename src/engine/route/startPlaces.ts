@@ -12,7 +12,6 @@ import { driveMinutes, filterForTraining, roadKm, spotsForTraining, straightKm, 
 export const START_PLACES_MAX = 3;
 // The key of the card for your saved Thuis when you are somewhere else.
 const HOME_CARD = 'home';
-const HERE_CARD = 'here';
 // A next card is worth its place when it is clearly further away than the last one, so the row shows near and far.
 // In kilometres of road: minutes would mix up a bike ride and a drive.
 const FURTHER_KM = 10;
@@ -36,9 +35,9 @@ export interface StartPlaceCard {
   key: string;
   name: string;
   origin: boolean;
-  /** This card asks the phone where you are: the row could only count from Thuis. */
+  /** Where you are is not known yet: a tap on this card asks the phone. */
   locate?: boolean;
-  /** This card is your saved Thuis. */
+  /** This card is your saved Thuis, or where you are when that is at Thuis. */
   home?: boolean;
   /** The route on the map starts here. */
   chosen: boolean;
@@ -57,16 +56,20 @@ const near = (a: RoutePoint, b: RoutePoint): boolean => metersBetween(a, b) <= N
 const nearestTo = (point: RoutePoint | undefined, spots: readonly TrainingSpot[]): TrainingSpot | undefined =>
   point ? spots.filter((s) => near(point, s)).sort((a, b) => metersBetween(point, a) - metersBetween(point, b))[0] : undefined;
 
+type Origin = HomeLocation & { label: string; home?: boolean; locate?: boolean };
+
 /**
- * Where the row counts from: where the phone says you are. That is Thuis only when you are there, or when the phone
- * gave no position; without either it is the town of the weather. Where you travel from is not where the route starts,
- * so this is never read from the start of the route: that can be a place you chose or one the app remembered.
+ * Where you are, for the first card, and where the travel time counts from. It is never read from the start of the
+ * route: that can be a place you chose or one the app remembered. Without a position the card stays and `locate` says
+ * that a tap asks for it; the row then counts from Thuis, or from the town of the weather. With "Ongeveer" (`approx`)
+ * the phone is never asked and the town is where you are.
  */
-export function startOrigin(i: { home?: RoutePoint; here?: RoutePoint; town?: RoutePoint; labels: { home: string; here: string } }): StartPlacesInput['origin'] {
-  const atHome = i.home && (!i.here || near(i.here, i.home));
-  if (i.home && atHome) return { name: i.labels.home, label: i.labels.home, lat: i.home.lat, lon: i.home.lon, home: true };
-  const point = i.here ?? i.town;
-  return point ? { name: i.labels.here, label: i.labels.here, lat: point.lat, lon: point.lon } : undefined;
+export function startOrigin(i: { home?: RoutePoint; here?: RoutePoint; town?: RoutePoint; approx?: boolean; label: string }): Origin | undefined {
+  const point = i.here ?? (i.approx ? (i.town ?? i.home) : (i.home ?? i.town));
+  if (!point) return undefined;
+  const at = { name: i.label, label: i.label, lat: point.lat, lon: point.lon };
+  if (i.here && i.home && near(i.here, i.home)) return { ...at, home: true };
+  return !i.here && !i.approx ? { ...at, locate: true } : at;
 }
 
 // Near first, then each next one clearly further or with more climb than all before it; what is left fills the row.
@@ -88,8 +91,10 @@ function spread(sorted: readonly TrainingSpot[], kmOf: (s: TrainingSpot) => numb
 
 export interface StartPlacesInput {
   spots: readonly TrainingSpot[];
-  /** Where you are or live: the first card, and where the travel time counts from. Without it there is no row. */
-  origin: (HomeLocation & { label: string; home?: boolean }) | undefined;
+  /** Where you are (startOrigin). Without it there is no row. */
+  origin: Origin | undefined;
+  /** The route starts where you are, as far as the app knows: no place and no point on the map is chosen. */
+  atHere?: boolean;
   templateId: string;
   /** Where the route on the map starts now. */
   start: RoutePoint | undefined;
@@ -97,33 +102,28 @@ export interface StartPlacesInput {
   advised?: 'origin' | RoutePoint;
   /** You set that you never drive to a training: only places you can walk to, and the one the route already starts at. */
   noDrive?: boolean;
-  /** Your saved Thuis, with its name. It gets a card of its own when you are somewhere else. */
+  /** Your saved Thuis, with its name. It gets a card of its own unless you are there. */
   home?: RoutePoint & { label: string };
-  /**
-   * The phone was not asked where you are (a chosen or remembered place asks no position), so the row counts from
-   * Thuis. No position is not the same as at home: a card with this name asks it.
-   */
-  locate?: string;
 }
 
-export function startPlaceCards({ spots, origin, templateId, start, advised, noDrive, home, locate }: StartPlacesInput): StartPlaceCard[] {
+export function startPlaceCards({ spots, origin, templateId, start, atHere, advised, noDrive, home }: StartPlacesInput): StartPlaceCard[] {
   if (!origin) return [];
   const filter = filterForTraining(templateId);
   // A place you can walk to in a few minutes is where you are.
   const all = filter ? spotsForTraining([...spots], origin, filter).filter((s) => !near(origin, s)) : [];
-  const started = nearestTo(start, all);
+  const started = atHere ? undefined : nearestTo(start, all);
   const fitting = noDrive ? all.filter((s) => s === started || startTravel(origin, s).mode === 'walk') : all;
   const travels = new Map(fitting.map((s) => [s.id, startTravel(origin, s)]));
   const kmOf = (s: TrainingSpot) => travels.get(s.id)?.roadKm ?? 0;
   const advisedSpot = advised && advised !== 'origin' ? nearestTo(advised, fitting) : undefined;
-  const chosenSpot = nearestTo(start, fitting);
-  // The first card is lit only when the route really starts there: a start tapped on the map is neither.
-  const atOrigin = !chosenSpot && (!start || near(start, origin));
-  // Thuis is a place like the others when you are not there: the route starts where you are, not at home.
-  const away = home && !origin.home && !near(origin, home) ? home : undefined;
-  const hereCard: StartPlaceCard[] = locate && origin.home ? [{ key: HERE_CARD, name: locate, origin: false, locate: true, chosen: false, advised: false, point: { lat: origin.lat, lon: origin.lon } }] : [];
+  const chosenSpot = atHere ? undefined : nearestTo(start, fitting);
+  // The first card is lit only when the route really starts there: a start tapped on the map is neither. Without a
+  // position only `atHere` can say so, because the row then counts from somewhere you may not be.
+  const atOrigin = atHere ?? (!origin.locate && !chosenSpot && (!start || near(start, origin)));
+  // Thuis is a place like the others unless you are there.
+  const away = home && !origin.home ? home : undefined;
   const homeCard: StartPlaceCard[] = away
-    ? [{ key: HOME_CARD, name: away.label, origin: false, home: true, chosen: !chosenSpot && !!start && near(start, away), advised: false, point: { lat: away.lat, lon: away.lon }, travel: startTravel(origin, away) }]
+    ? [{ key: HOME_CARD, name: away.label, origin: false, home: true, chosen: !atOrigin && !chosenSpot && !!start && near(start, away), advised: false, point: { lat: away.lat, lon: away.lon }, ...(origin.locate ? {} : { travel: startTravel(origin, away) }) }]
     : [];
   // The row stays the same while you look around: near and far first, and what the advice names or what you chose
   // takes the place of the last card only when it is not in the row yet.
@@ -149,7 +149,8 @@ export function startPlaceCards({ spots, origin, templateId, start, advised, noD
       ...(s.kind ? { kind: s.kind } : {}),
     };
   });
-  return [{ key: 'origin', name: origin.label, origin: true, ...(origin.home ? { home: true } : {}), chosen: atOrigin, advised: advised === 'origin' && atOrigin, point: { lat: origin.lat, lon: origin.lon } }, ...hereCard, ...homeCard, ...cards];
+  const first: StartPlaceCard = { key: 'origin', name: origin.label, origin: true, ...(origin.home ? { home: true } : {}), ...(origin.locate ? { locate: true } : {}), chosen: atOrigin, advised: advised === 'origin' && atOrigin, point: { lat: origin.lat, lon: origin.lon } };
+  return [first, ...homeCard, ...cards];
 }
 
 /**

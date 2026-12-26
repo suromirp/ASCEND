@@ -6,6 +6,7 @@ import { Icon } from '../../core/icons';
 import { useMotionMode } from '../../core/motion';
 import type { StartPlaceCard } from '../../../engine/route/startPlaces';
 import { TRAVEL_ICON } from './useStartPlaces';
+import type { StartFailure } from '../../../engine/route/routeStart';
 import type { StartWay } from '../../../engine/route/startWays';
 import { pickTransition } from '../../../engine/route/routeSheet';
 import { formatNumberNL } from '../../../utils/number';
@@ -16,7 +17,9 @@ const dim = { color: 'var(--color-ink-dim)' };
 
 // Where you do this training, in one row: where you are and a few places that give it something (a tap moves the
 // start of the route there), then the other ways to do it. The star is the advice; the border is what is chosen.
-export function WhereRow({ cards, onPick, ways, onWay, onSearch }: { cards: StartPlaceCard[]; onPick: (card: StartPlaceCard) => void; ways: StartWay[]; onWay: (key: string) => void;
+export function WhereRow({ cards, onPick, failed, ways, onWay, onSearch }: { cards: StartPlaceCard[]; onPick: (card: StartPlaceCard) => void;
+  // Why the phone gave no position: the first card says what to do.
+  failed?: StartFailure; ways: StartWay[]; onWay: (key: string) => void;
   // "Andere plek": look for a place by name. Absent where no start is chosen.
   onSearch?: () => void }) {
   const motion = useMotionMode();
@@ -36,27 +39,32 @@ export function WhereRow({ cards, onPick, ways, onWay, onSearch }: { cards: Star
   }, [chosenKey, cards.length, ways.length]);
   return (
     <div ref={box} role="group" aria-label={text.where} data-no-sheet-drag="" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-      {cards.map((c) => (
+      {cards.map((c) => {
+        const off = c.locate && failed ? (failed === 'timeout' || failed === 'coarse' ? text.locationLate : text.locationOff) : undefined;
+        return (
         <button
           key={c.key}
           type="button"
           aria-pressed={c.chosen}
-          aria-label={text.placeLabel(c.name, c.travel ? text.travel[c.travel.mode](c.travel.minutes) : undefined, c.advised)}
+          aria-label={off ? `${c.name}. ${off} ${text.again}` : text.placeLabel(c.name, c.travel ? text.travel[c.travel.mode](c.travel.minutes) : undefined, c.advised)}
           onClick={() => onPick(c)}
-          className="flex min-h-[64px] w-[148px] shrink-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left"
+          className={`flex min-h-[64px] shrink-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left ${off ? 'w-[208px]' : 'w-[148px]'}`}
           style={{ borderColor: c.chosen ? 'var(--color-ink)' : 'var(--color-card-border)', background: c.chosen ? 'var(--color-raised)' : 'transparent', transition: pickTransition(motion) }}
         >
           <span className="flex items-start justify-between gap-1">
             <span className="line-clamp-2 min-h-[2.5em] min-w-0 break-words text-sm font-medium leading-tight" style={{ color: 'var(--color-ink)' }}>{c.name}</span>
             {c.advised && <span className="shrink-0" style={{ color: 'var(--color-ink)' }}><Icon name="ster" size={16} /></span>}
           </span>
+          {off && <span className="text-xs leading-snug" style={{ color: 'var(--color-warning)' }}>{off}</span>}
           <span className="flex flex-wrap items-center gap-x-2 text-xs tabular-nums" style={dim}>
-            {(c.origin || c.home || c.locate) && <Icon name={c.home ? 'huis' : 'locatie'} size={16} />}
+            {off && <span className="whitespace-nowrap font-semibold" style={{ color: 'var(--color-ink)' }}>{text.again}</span>}
+            {!off && (c.origin || c.home) && <Icon name={c.home ? 'huis' : 'locatie'} size={16} />}
             {c.travel && <span className="flex items-center gap-1 whitespace-nowrap"><Icon name={TRAVEL_ICON[c.travel.mode]} size={16} />{text.minutesShort(c.travel.minutes)}</span>}
             {c.climbM !== undefined && <span className="flex items-center gap-1 whitespace-nowrap"><Icon name="omhoog" size={14} />{`${formatNumberNL(c.climbM, 0)} m`}</span>}
           </span>
         </button>
-      ))}
+      );
+      })}
       {onSearch && (
         <button type="button" onClick={onSearch} data-sheet-from="" className="flex min-h-[64px] min-w-[104px] shrink-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left" style={{ borderColor: 'var(--color-card-border)' }}>
           <span className="min-h-[2.5em] whitespace-nowrap text-sm font-medium leading-tight" style={{ color: 'var(--color-ink)' }}>{text.otherPlace}</span>

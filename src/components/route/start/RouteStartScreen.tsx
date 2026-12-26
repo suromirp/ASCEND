@@ -140,8 +140,16 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     if (indoor && ways?.routeKey) ways.onPick(ways.routeKey);
     places.pick(places.cards.find((c) => c.key === card.key) ?? card);
   };
+  const hereCard = cards[0]?.origin ? cards[0] : undefined;
+  const startHere = hereCard && (() => {
+    if (hereCard.chosen && !places.failed) return false;
+    pickCard(hereCard);
+    return true;
+  });
   // Where you do it is the first choice, so the row is there from the middle size on.
-  const placesNow = show && size !== 'strip';
+  // Where you are is always in the row, also when there is nothing else to choose.
+  const rowThere = show || cards.length > 0;
+  const placesNow = rowThere && size !== 'strip';
   const away = showKept ? undefined : places.away;
   const start = showKept ? kept.route.points[0] : model.mapStartPoint;
   const onMap = !!start && (showKept || stage === 'plans' || stage === 'searching');
@@ -155,7 +163,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const [searchPlace, setSearchPlace] = useState(false);
   // Only where a start is chosen: not indoors and not with a kept route.
   const canSearchPlace = !indoor && !showKept && !!model.choosePlace;
-  const row = <WhereRow cards={cards} onPick={pickCard} ways={tiles} onWay={(key) => ways?.onPick(key)} {...(canSearchPlace ? { onSearch: () => setSearchPlace(true) } : {})} />;
+  const row = <WhereRow cards={cards} onPick={pickCard} {...(places.failed ? { failed: places.failed } : {})} ways={tiles} onWay={(key) => ways?.onPick(key)} {...(canSearchPlace ? { onSearch: () => setSearchPlace(true) } : {})} />;
   const placeRow = placesNow && row;
 
   // A place you chose is somewhere else: getting there comes first, in the maps app of the phone.
@@ -299,7 +307,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
           // Indoors there is no map: what you do there, and the same row to choose another way or a place outside.
           <>
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">{ways?.programme}</div>
-            <StartTray size={size} onSize={setSize} footer={<PrimaryButton onClick={requestClose}>{text.done}</PrimaryButton>}>{size !== 'strip' && show && row}</StartTray>
+            <StartTray size={size} onSize={setSize} footer={<PrimaryButton onClick={requestClose}>{text.done}</PrimaryButton>}>{size !== 'strip' && rowThere && row}</StartTray>
           </>
         ) : onMap && start ? (
           // The map fills the screen and the panel lies over it: fold the panel in and the whole map is there.
@@ -323,6 +331,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
                 share={share}
                 tapped={showKept ? undefined : model.tapPoint}
                 hasHome={model.hasHome}
+                {...(startHere ? { onMe: startHere } : {})}
                 onMakeHome={showKept ? undefined : model.makeHome}
               />
             </div>
@@ -331,7 +340,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
         ) : (
           // Nothing to choose on a map yet: the questions and the reasons, as the route panel says them.
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">
-            {show && row}
+            {rowThere && row}
             <RoutePanelView model={model} date={date} onDecline={() => { onDecline(); requestClose(); }} advice={advice} />
           </div>
         )}

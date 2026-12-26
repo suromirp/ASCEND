@@ -158,12 +158,12 @@ export const startReady = (plan: StartPlan | undefined): boolean => plan !== und
 // whether the locate step shows (only while locating or with a fresh location).
 export interface StartView {
   ready: boolean;
-  ask: { line: string; homeOffered: boolean } | undefined;
+  ask: { line: string; homeOffered: boolean; reason?: StartFailure } | undefined;
   line: string;
   hereMode: boolean;
 }
 export function startView(plan: StartPlan | undefined): StartView {
-  const ask = plan?.kind === 'ask' ? { line: plan.line, homeOffered: plan.homeOffered } : undefined;
+  const ask = plan?.kind === 'ask' ? { line: plan.line, homeOffered: plan.homeOffered, reason: plan.reason } : undefined;
   return {
     ready: startReady(plan),
     ask,

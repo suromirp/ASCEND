@@ -84,17 +84,20 @@ describe('the places beside the route', () => {
   });
 });
 
-describe('where the row counts from', () => {
-  const labels = { home: 'Vanaf huis', here: 'Vanaf hier' };
-  it('is where you are; Thuis only when you are there or the phone gave no position; else the town', () => {
-    expect(startOrigin({ home: { lat: 1, lon: 2 }, here: { lat: 3, lon: 4 }, labels })).toMatchObject({ label: 'Vanaf hier', lat: 3 });
-    expect(startOrigin({ home: { lat: 1, lon: 2 }, here: { lat: 3, lon: 4 }, labels })?.home).toBeUndefined();
-    expect(startOrigin({ home: { lat: 1, lon: 2 }, here: { lat: 1.001, lon: 2 }, labels })).toMatchObject({ label: 'Vanaf huis', lat: 1, home: true });
-    expect(startOrigin({ home: { lat: 1, lon: 2 }, labels })).toMatchObject({ label: 'Vanaf huis', home: true });
-    expect(startOrigin({ here: { lat: 3, lon: 4 }, town: { lat: 5, lon: 6 }, labels })).toMatchObject({ label: 'Vanaf hier', lat: 3 });
-    expect(startOrigin({ here: { lat: 3, lon: 4 }, labels })?.home).toBeUndefined();
-    expect(startOrigin({ town: { lat: 5, lon: 6 }, labels })).toMatchObject({ label: 'Vanaf hier', lat: 5 });
-    expect(startOrigin({ labels })).toBeUndefined();
+describe('the first card is always where you are', () => {
+  const label = 'Vanaf hier';
+  const thuis = { lat: 1, lon: 2 };
+  it('is your position when the phone gave one, with a house mark at Thuis', () => {
+    expect(startOrigin({ home: thuis, here: { lat: 3, lon: 4 }, label })).toEqual({ name: label, label, lat: 3, lon: 4 });
+    expect(startOrigin({ home: thuis, here: { lat: 1.001, lon: 2 }, label })).toMatchObject({ label, lat: 1.001, home: true });
+  });
+  it('is still there without a position, counting from Thuis or the town, and asks on a tap', () => {
+    expect(startOrigin({ home: thuis, town: { lat: 5, lon: 6 }, label })).toEqual({ name: label, label, lat: 1, lon: 2, locate: true });
+    expect(startOrigin({ town: { lat: 5, lon: 6 }, label })).toMatchObject({ lat: 5, locate: true });
+    expect(startOrigin({ label })).toBeUndefined();
+  });
+  it('never asks with "Ongeveer": the town is where you are', () => {
+    expect(startOrigin({ home: thuis, town: { lat: 5, lon: 6 }, approx: true, label })).toEqual({ name: label, label, lat: 5, lon: 6 });
   });
 });
 
@@ -113,12 +116,18 @@ describe('Thuis when you are somewhere else', () => {
     expect(row.find((c) => c.chosen)?.key).toBe('home');
     expect(wayThere(row, { lat: 52.4, lon: 6.9 })?.mode).toBe('drive');
   });
-  it('offers where you are when the phone was not asked, because no position is not at home', () => {
-    const row = startPlaceCards({ spots: [spot('a', 10)], origin: { ...here, label: 'Vanaf huis', home: true }, locate: 'Vanaf hier', templateId: 'tpl_hill_intervals', start: { lat: 52.4, lon: 6.9 + 10 / 68 } });
-    expect(row.map((c) => c.key)).toEqual(['origin', 'here', 'a']);
-    expect(row[1]).toMatchObject({ name: 'Vanaf hier', locate: true, chosen: false, origin: false });
+  it('comes after where you are when the phone gave no position yet, without a way there', () => {
+    const unknown = { ...here, home: false, locate: true };
+    const row = startPlaceCards({ spots: [spot('a', 10)], origin: unknown, home: { lat: 52.4, lon: 6.9, label: 'Thuis' }, atHere: false, templateId: 'tpl_hill_intervals', start: { lat: 52.4, lon: 6.9 } });
+    expect(row.map((c) => c.key)).toEqual(['origin', 'home', 'a']);
+    expect(row[0]).toMatchObject({ locate: true, chosen: false });
+    expect(row[1]).toMatchObject({ home: true, chosen: true });
     expect(row[1].travel).toBeUndefined();
-    expect(startPlaceCards({ spots: [spot('a', 10)], origin: here, locate: 'Vanaf hier', templateId: 'tpl_hill_intervals', start: undefined }).map((c) => c.key)).toEqual(['origin', 'a']);
+  });
+  it('lights where you are while the phone is asked or refused, never Thuis', () => {
+    const unknown = { ...here, locate: true };
+    const row = startPlaceCards({ spots: [spot('a', 10)], origin: unknown, home: { lat: 52.4, lon: 6.9, label: 'Thuis' }, atHere: true, templateId: 'tpl_hill_intervals', start: { lat: 52.4, lon: 6.9 } });
+    expect(row.filter((c) => c.chosen).map((c) => c.key)).toEqual(['origin']);
   });
   it('has no second card when you are at home', () => {
     const row = startPlaceCards({ spots: [spot('a', 10)], origin: { ...here, home: true }, home: { lat: 52.4, lon: 6.9, label: 'Thuis' }, templateId: 'tpl_hill_intervals', start: undefined });

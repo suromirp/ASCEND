@@ -5,7 +5,7 @@ import type { RoutePoint, RouteStyle, RouteTarget } from '../../../models/route'
 import type { LoopPriority, PlanOutcome } from '../../../engine/route/planner/planInput';
 import type { LoopChoiceRow, OutdoorPlus } from '../../../engine/route/routeClimbPlan';
 import type { RouteSheetPart, RouteSheetStage } from '../../../engine/route/routeSheet';
-import type { AskMapCenter, RouteStartMode, StartPlan } from '../../../engine/route/routeStart';
+import type { AskMapCenter, RouteStartMode, StartFailure, StartPlan } from '../../../engine/route/routeStart';
 import type { StartChip } from '../../../engine/route/places';
 import type { NearbyAsk } from '../NearbyPlaces';
 import type { FoundPlace } from '../../../engine/route/placeSearch';
@@ -97,7 +97,7 @@ export interface RouteSearchModel {
   retry: () => void;
   // Your position failed: the reason, and whether there is a "Thuis" to choose. No search until
   // a tap.
-  ask: { line: string; homeOffered: boolean } | undefined;
+  ask: { line: string; homeOffered: boolean; reason?: StartFailure } | undefined;
   // The centre of the map without a loop at the question; never a start point.
   askCenter?: AskMapCenter;
   // "Opnieuw": one new request for your position.
