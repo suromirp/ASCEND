@@ -67,7 +67,11 @@ export function dataRow(rowId: string, f: SettingsFacts): RowSummary | undefined
     case 'auto-backup':
       return autoBackupRow(f);
     case 'backupmap':
-      if (f.autoBackup?.platform === 'app' && f.autoBackup.folder) return { value: f.autoBackup.folder };
+      if (f.autoBackup?.platform === 'app' && f.autoBackup.folder) {
+        // The row has room for the last folder, the line below it for the whole way.
+        const path = f.autoBackup.folder.split(' > ');
+        return { value: path[path.length - 1], ...(path.length > 1 ? { sub: f.autoBackup.folder } : {}) };
+      }
       return f.folderSupported ? { value: f.folderChosen ? 'Gekozen' : 'Niet gekozen', dim: !f.folderChosen } : {};
     case 'opslag':
       if (f.storage === 'protected') return { value: 'Ja' };

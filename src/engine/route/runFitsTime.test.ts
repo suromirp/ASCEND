@@ -193,7 +193,7 @@ describe('a loop is judged on its time', () => {
   });
 
   it('Vandaag names the same distance as the route, also before your first long run', () => {
-    expect(distanceLine(60, { fast: 360, slow: 360 }, false, 300)).toBe('Dat is ongeveer 9 km.');
+    expect(distanceLine(60, { fast: 360, slow: 360 }, false, 300)).toBe('Met 300 m klimmen is dat ongeveer 9 km.');
     const logs = [log('tpl_easy_run', '2026-11-05', 7.5, 60)];
     const paces = { easy: { fast: 330, slow: 350 }, test: { date: '2026-10-10' } } as never;
     const t = routeTarget({ template: long, date: DATE, logs, testPace: { fast: 330, slow: 350 }, loweredAscentM: 0 });
