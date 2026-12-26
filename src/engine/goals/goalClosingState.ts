@@ -2,7 +2,7 @@
 
 import type { GoalClosing, GoalClosingNext, GoalClosingOutcome, GoalKindId, TrainingGoal } from '../../models/goals';
 import { addDays } from '../../utils/dates';
-import { goalDetailsOf, goalKindOf } from './goalLabels';
+import { goalKindOf } from './goalLabels';
 import { goalTiming } from './goalRoute';
 
 export const OUTCOMES: readonly GoalClosingOutcome[] = ['done', 'cut_short', 'not_started'];
@@ -43,15 +43,6 @@ export function isClosable(goal: TrainingGoal): boolean {
 export function isTrekClosing(goal: TrainingGoal): boolean {
   const kind = goalKindOf(goal);
   return !!kind && TREK_KINDS.has(kind);
-}
-
-/** The day count from the requirement, otherwise from the details, otherwise one day. */
-export function eventDays(goal: TrainingGoal): number {
-  const req = goal.requirements.find((r) => r.kind === 'eventDays');
-  const n = req?.target?.amount;
-  if (typeof n === 'number' && n >= 1) return Math.round(n);
-  const fromDetails = goalDetailsOf(goal).days;
-  return typeof fromDetails === 'number' && fromDetails >= 1 ? Math.round(fromDetails) : 1;
 }
 
 /** Race day, or the last day of the trek. */

@@ -22,7 +22,7 @@ import { plannedRaceMinutes } from './raceMinutes';
 import type { AfterGoalWindow, BlockSettings } from './afterGoalWindows';
 import { easeLegsBeforeTop } from './topTaperLegs';
 import { walkBeforeTrek } from './walkBeforeTrek';
-import { cameWithPeriod } from '../planning/rowMarks';
+import { cameWithPeriod, caughtUp } from '../planning/rowMarks';
 import { makeShort } from '../week/madeShort';
 import { plannedTreks, trekEnd, trekPhasesOn, type DatedGoal } from '../planning/trekPhases';
 import { isHike, ladderHikeSlot } from './ladderHikes';
@@ -30,6 +30,8 @@ import { easeAroundRaces, free, inEasyDays, RACE_TEMPLATE_ID, withoutEase } from
 import { applyRacePrep } from './racePrep';
 import { raceBuildUpOn, racePause, raceRecoveryDays, raceTestWeeks, topTaper, type RaceDays } from './raceBuildUp';
 import { shortenRecovery } from './recoveryShort';
+import { calmGoalDaysOn } from './calmGoalDays';
+import { easeGoalDays } from './easeGoalDays';
 import { restoreLegSwaps, swapLegsBeforeHardRuns } from './legSwaps';
 import { EASY_TEMPLATE_ID, HILLS_DESCENT_TEMPLATE_ID, HILLS_TEMPLATE_ID, INTERVALS_TEMPLATE_ID, QUIET_TEMPLATE_ID, SATURDAY_FAMILY, TEMPO_TEMPLATE_ID, TEST_TEMPLATE_ID } from './runKinds';
 import { RACE_LEAD_IN_MIN_RUNS, currentRaceLeadIn, leadInKindOn, type LeadInKind } from './raceLeadIn';
@@ -67,6 +69,8 @@ export interface RaceBlock {
   easeFrom?: string;
   /** The rules of raceBuildUp.ts hold, with your Akkoord. */
   careful?: true;
+  /** The rules of easeGoalDays.ts hold, with your Akkoord. For a goal you follow only (Verkenning) just hikes, descents and long runs go. */
+  calmDays?: 'all' | 'long';
   /** Only the day itself and calm days around it, no training toward it: a trail run or triathlon of a beginner. */
   dayOnly?: true;
   /** The last day of a trek. It has no session of its own, and on its days nothing else stands either. */
@@ -89,14 +93,16 @@ const trainingBlocks = (blocks: RaceBlock[]) => (blocks.every(hasBlock) ? blocks
  * (recoveryDaysFor), never the label. With `settings` also what only a planning run needs: the days of a trek, and
  * the trail run or triathlon of a beginner. Without them a race has the rules from before raceBuildUp.ts. */
 export function raceBlocks(goals: TrainingGoal[], mainGoalId: string | undefined, anchor: string | undefined, today: string, settings?: BlockSettings): RaceBlock[] {
-  return [...runningBlocks(goals, mainGoalId, anchor, today, raceBuildUpOn(settings)), ...dayBlocks(goals, mainGoalId, anchor, today, settings)];
+  return [...runningBlocks(goals, mainGoalId, anchor, today, raceBuildUpOn(settings), calmGoalDaysOn(settings)), ...dayBlocks(goals, mainGoalId, anchor, today, settings)];
 }
+
+const calmDaysFor = (priority: RaceBlock['priority']) => (priority === 'verkenning' ? 'long' as const : 'all' as const);
 
 function dayBlocks(goals: TrainingGoal[], mainGoalId: string | undefined, anchor: string | undefined, today: string, settings: BlockSettings | undefined): RaceBlock[] {
   const from = otherRacesFrom(settings);
   const block = (g: DatedGoal): RaceBlock => {
     const raceWeek = mondayOfWeek(g.targetDate);
-    return { goalId: g.id, name: g.name, raceDate: g.targetDate, raceWeek, blockStart: raceWeek, priority: effectivePriority(g, mainGoalId), taperStart: g.targetDate, recoveryDays: goalRecoveryDays(g) };
+    return { goalId: g.id, name: g.name, raceDate: g.targetDate, raceWeek, blockStart: raceWeek, priority: effectivePriority(g, mainGoalId), taperStart: g.targetDate, recoveryDays: goalRecoveryDays(g), ...(calmGoalDaysOn(settings) ? { calmDays: calmDaysFor(effectivePriority(g, mainGoalId)) } : {}) };
   };
   const dated = goals.filter((g): g is DatedGoal => g.status === 'active' && !!g.targetDate && (!anchor || g.targetDate < anchor) && g.id !== mainGoalId);
   return [
@@ -107,7 +113,7 @@ function dayBlocks(goals: TrainingGoal[], mainGoalId: string | undefined, anchor
   ];
 }
 
-function runningBlocks(goals: TrainingGoal[], mainGoalId: string | undefined, anchor: string | undefined, today: string, careful: boolean): RaceBlock[] {
+function runningBlocks(goals: TrainingGoal[], mainGoalId: string | undefined, anchor: string | undefined, today: string, careful: boolean, calm: boolean): RaceBlock[] {
   return goals
     .filter((g): g is TrainingGoal & { targetDate: string } => g.status === 'active' && !!g.targetDate && g.targetDate >= today && (!anchor || g.targetDate < anchor))
     .filter((g) => isRaceGoal(g) && g.id !== mainGoalId && goalPlanRole(g, mainGoalId) !== 'main')
@@ -126,6 +132,7 @@ function runningBlocks(goals: TrainingGoal[], mainGoalId: string | undefined, an
         distanceKm: details.distanceKm, targetMinutes: details.targetMinutes,
         priority, taperStart, recoveryDays: raceRecoveryDays(g, careful),
         ...(full ? { easeFrom: full.easeFrom } : {}), ...(careful ? { careful: true as const } : {}),
+        ...(calm ? { calmDays: calmDaysFor(priority) } : {}),
       };
     });
 }
@@ -291,7 +298,7 @@ function raceBlockChanges(
       const week = everything.filter((s) => mondayOfWeek(s.scheduledDate) === monday && s.status !== 'skipped');
       const isRun = (s: PlannedSession) => { const t = byId.get(s.templateId); return !!t && t.type !== 'strength' && t.type !== 'recovery' && templateSport(t) === 'running'; };
       // A heavy kind you chose ("Andere soort", kindChoice.ts) counts as the quality session of the week.
-      q = { runs: week.filter(isRun).length, ownRuns: week.filter((s) => isRun(s) && !cameWithPeriod(s, kept?.get(s.id))).length, fixed: week.some((s) => (QUALITY_TEMPLATES.has(s.templateId) || (!!s.kindFrom && isSteadyKind(s.templateId))) && !decidable.has(s.id)) };
+      q = { runs: week.filter(isRun).length, ownRuns: week.filter((s) => isRun(s) && !cameWithPeriod(s, kept?.get(s.id)) && !caughtUp(s)).length, fixed: week.some((s) => (QUALITY_TEMPLATES.has(s.templateId) || (!!s.kindFrom && isSteadyKind(s.templateId))) && !decidable.has(s.id)) };
       qualityCache.set(monday, q);
     }
     return q;
@@ -423,6 +430,7 @@ function raceBlockChanges(
   shortenRecovery(open, after ?? [], update, remove, byId);
   easeLegsBeforeTop(open, blocks, update, remove, byId);
   walkBeforeTrek(open, blocks, program, update, remove, byId);
+  easeGoalDays({ open, blocks, mainDay: program?.calmBefore, program, after: after ?? [], update, stored: new Map(everything.map((s) => [s.id, s])), remove, byId });
   const gone = new Set(remove.map((r) => r.id));
   // A hard run that is done or past still holds the leg day that made room for it: otherwise that goes back to a day
   // that is over, and today's training is gone.

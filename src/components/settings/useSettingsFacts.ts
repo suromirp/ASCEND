@@ -11,7 +11,7 @@ import { hasIdleWish, steeringGoals } from '../../engine/goals/wishGoal';
 import { hasBodyFat } from '../../engine/body/bodyFat';
 import { weightsInUse } from '../../engine/body/bodyWeight';
 import { weightShown } from '../../engine/body/weightTrend';
-import { predictDuration } from '../../engine/history/durationLearning';
+import { predictDuration, withoutReturnWeeks } from '../../engine/history/durationLearning';
 import { usableSweatEntries } from '../../engine/body/sweat';
 import { journeyProgress, tasksForShelter, normalizeJourneyState, withBootsDone, withDerivedDone } from '../../engine/goals/journey';
 import { bootBreakInStatus, bootGoalKm, breakInTotals } from '../../engine/body/bootBreakIn';
@@ -76,6 +76,7 @@ export function useSettingsFacts(): { facts: SettingsFacts; reload: () => void }
     const shown = weightShown(weightsInUse(settings.weightEntries, settings.weightFromMacroFactor, settings.weightFromHealthConnect), settings.weightTrend);
     const w = shown?.latest;
     const estimates = settings.sessionDurationEstimates ?? {};
+    const usualLogs = withoutReturnWeeks(sessionLogs, settings.reentryWeeks);
     const strength = templates.filter(
       (t) => t.type === 'strength' && !t.weeklyProgression && (t.defaultDayOfWeek || plannedSessions.some((s) => s.templateId === t.id && s.scheduledDate >= today)),
     );
@@ -108,7 +109,7 @@ export function useSettingsFacts(): { facts: SettingsFacts; reload: () => void }
         ? { linked: loaded.linked, syncedAt: loaded.watch.fetchedAt, use, autoTick: loaded.watch.autoTick, leads: loaded.watch.watchLeads, corrections: loaded.watch.takeCorrections, sendEnabled: loaded.sendEnabled, hrBasis: loaded.hrBasis }
         : null,
       strengthDurations: strength.map((t) => {
-        const p = predictDuration(t, sessionLogs, estimates[t.id]);
+        const p = predictDuration(t, usualLogs, estimates[t.id]);
         return { name: t.name, minutes: p.minutes, source: p.source, basedOn: p.basedOn };
       }),
       bootKm: journeyState?.boots ? breakInTotals(sessionLogs, journeyState.boots.since).km : undefined,

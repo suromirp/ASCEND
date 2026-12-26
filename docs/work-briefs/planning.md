@@ -48,11 +48,10 @@ a pause and planning without a goal.
 ### Reproducing and testing
 - An error only with real data needs `state/planningSync.ts#primePlanningRegisters` and
   `TZ=Europe/Amsterdam` (skill `replay`). Without the registers the planning uses other durations than the app.
-- A test that plays several starts in one file keeps the registers of the previous start. Call `primePlanningRegisters`
-  again, or give `prime` to `applyHorizonPlanNow`.
+- Several starts in one test file share registers: call `primePlanningRegisters` again, or give `applyHorizonPlanNow` `prime`.
 - A new rule can undo itself in the next run. Test `planPass` twice and three openings in a row
   (`storage/planning/openingPingPong.test.ts`); test an Akkoord with three openings after it.
-- A fix for such an error can already exist, or miss the cause. Replay it, compare dates.
+- A fix can already exist, or miss the cause. Replay it, compare dates.
 - A test on the kind of a tempo run or intervals outside a block proves nothing: the race block converts them.
 - A fixture without logs sees two silent weeks and gets the calmer return. To test catching up, set
   `reentry: { choice: 'off' }`.
@@ -66,8 +65,7 @@ a pause and planning without a goal.
 ### The planning run
 - The route per training is left out of `horizonKey` on purpose. It is a list by the id of the planned session
   (`storage/route/sessionRoutes.ts`), not a field on it.
-- A new check on a day goes through `dayRules`, or `engine/week/dayRulesScan.test.ts` fails. That scan sees names only,
-  not your own period check.
+- A new check on a day goes through `dayRules` (`dayRulesScan.test.ts`). That scan sees names only, not your period check.
 - The week check can move a row and put it back in one run. Report the net change (`databaseHorizon.ts#changedNet`).
 - A change by hand is alone (`yourMoves.ts`).
 - The race block runs again in every turn. A rule there that reverses the week check makes them shift in turns; let the
@@ -79,7 +77,7 @@ a pause and planning without a goal.
   (`weekValidator.ts#Finding`, field `sport`). On "Eerst een voorstel" the run does nothing and Week makes the proposal.
 - What the run changes in kind or minutes goes in `engine/forge/program/repairAudit.ts`.
 - `horizonKey` decides whether the run happens. A new setting or register that the planning reads belongs in it.
-- Days freed by a goal that moves fill up once, from `Program.trekDays`, `planEnd` and the race row.
+- Days freed by a goal that moves fill once, from `Program.trekDays`, `planEnd`, the race row.
 - Boot work never waits for the sync. What changes the planning does wait for the queue, and then reads the stored plan.
 - A rebuild (`databaseSeed.ts#layOutAgain`) compares rows with the stored templates, never `buildDefaultProgramData()`.
 - It gives no planned week more strength (`rebuiltSlots.ts#openSlots`).
@@ -95,7 +93,7 @@ a pause and planning without a goal.
   addition must drop that removal too (`weeklyPrescriptionDiff.ts#withoutOrphanedRemovals`), or the week loses a training.
 - The reverse holds too: a pair of removal and addition falls away on both sides (`withoutOrphanedAdds`), and the
   recount goes on until the run removes nothing more (`settleWithRound`).
-- A safety net that reads the logbook can silently hold back a rightful training. Test that too.
+- A safety net that reads the logbook can hold back a rightful training. Test that too.
 - A new prescription (`replace`, `reduce`) is no change while the row stays equal: no notice and no logbook line
   (`weeklyPrescriptionDiff.ts#realPlanChanges`). If a screen starts to show the prescription, it is.
 - A new template without a fixed day becomes a candidate by itself (`weeklyPrescriptionBuilder.ts#rankCandidateTemplates`)
@@ -215,7 +213,7 @@ a pause and planning without a goal.
 - Protection around a race is one function (`engine/today/adviceShared.ts#raceWeekGuard`), never a window of your own.
 - Advice with equal priority sorts by id, and Vandaag shows only the first. A rule that must go first gets a tie-break in
   `computeAdvice`; a rule that must give way is not computed, so it does not count in the used sessions either.
-- Advice that is not computed protects nothing any more. The return therefore carries `heldCatchUpIds`, read by
+- Advice that is not computed protects nothing. The return carries `heldCatchUpIds`, read by
   `adviceShared.ts#adviceBusyIds`; otherwise missed sessions are skipped silently.
 - Advice that waits for another (`blockedBy`, in `waiting`) is not in the list but does protect its sessions. A reader of
   busy sessions goes through `adviceShared.ts#withWaiting`.
@@ -227,16 +225,15 @@ a pause and planning without a goal.
   gets a place in `VOICE_RANK`.
 - HARD-THEN-SPACE does not count a test or race. A test that needs a second proposal beside TEST-RETRY uses a loose hard
   run.
-- A rule that skips a kind of log first picks the newest log and then skips. Test with the skipped log as the newest.
-- The id of advice for the opening sheet belongs to the cause. A new id every day brings the sheet back every day.
+- A rule that skips a kind of log picks the newest log first: test a skipped newest log.
+- An opening sheet takes its id from the cause, or it comes back every day.
 - Test the boundary day of the descent clock itself, with the training of the first proposal already planned. A sentence
   that promises a term uses the same constant as the id (`descentClock.ts#DECLINE_QUIET_DAYS`; the calibration hike has
   its own constant with that name).
-- A setting is visible once its proposal can come: visibility asks the same question as the advice
-  (`descentClockContext`), not only the main goal.
-- A calibration hike is linked only on its own day, or an ordinary walk near it becomes the measurement. Any new place that
-  links gets the exception of `plannedMatch.ts#candidatePlanned` and `engine/week/missedTraining.ts#linkCandidates`.
-- Compare per hour like with like: moving time never against the duration of a log with breaks.
+- A setting is visible once its proposal can come: it asks the same question as the advice (`descentClockContext`).
+- A calibration hike is linked only on its own day, or a walk near it becomes the measurement. A new place that links gets
+  the exception of `plannedMatch.ts#candidatePlanned` and `engine/week/missedTraining.ts#linkCandidates`.
+- Never compare moving time with the duration of a log with breaks.
 - A new template of type recovery that is not recovery (`tpl_walk`, role `plain_walk`) reads as "Herstel" by default. Check
   `engine/history/sports.ts#sessionKindLabel`, the moment after "Gedaan", the facts, the Logboek and
   `engine/history/logbookMonth.ts#emptyMonthTitle`.
@@ -244,18 +241,19 @@ a pause and planning without a goal.
 ### Numbers in a proposal
 - Minutes of a planned training in a sentence come from `substitutions.ts#plannedMinutesOf`, never `progressionTarget`: that
   is the bare step. When the number stays equal, name one (`engine/week/repeatWeek.ts#costSentence`).
-- The first proposal names the week of the preview, not the shape the questions chose. A new sentence about the week goes
+- The first proposal names the week of the preview, not the chosen shape. A new sentence about the week goes
   in `firstPlan.ts#firstPlanLines`, not in `buildFirstPlan`; `beginnerWeekOneLine` also reads the planned week.
-- A name in the day line can hold brackets ("Benen A (zwaar)"). Do not match the list with `[^)]`.
+- A name in the day line can hold brackets ("Benen A (zwaar)"): never match with `[^)]`.
 
 ### Durations and the start
 - The beginner ladder comes after the amount per kind in `resolveEffectiveFullDuration`, or Week and the proposal
   differ. It also limits the recovery walk and the recovery run.
 - The limit after the beginner start has three branches: a log from the start, a log of your own, no log. Test a new rule on
   the week the first own log arrives and on the day the last log of the start leaves the 30 days.
-- `afterStartStep` rounds 82.5 to 85 and adds at least 5, because 110% of 20 rounds back to 20.
-- Walk and jog uses two templates (`tpl_walk_jog`, `tpl_walk_jog_long`), so `programLayout.ts#templateForPhase` can put back
-  the right run after the start. Keep them apart and out of the weekly prescription (role `start_only`).
+- Return weeks count from before the pause (`maximaBefore`).
+- `afterStartStep` adds at least 5, because 110% of 20 rounds back to 20.
+- Keep `tpl_walk_jog` and `tpl_walk_jog_long` apart, so `programLayout.ts#templateForPhase` puts back the right run after the
+  start, and out of the weekly prescription (role `start_only`).
 - The swap of hills to a recovery run belongs to every beginner start; only walk and jog (`BEGINNER_ONLY_SWAPS`) belongs to
   the very light build. `directionSwaps` keeps them apart.
 - `PATTERN_SWAPS` act only with a mountain or trek goal (`engine/forge/muscles/mountainMuscles.ts#plansHikes`). A running
@@ -265,10 +263,13 @@ a pause and planning without a goal.
 - Never remove a row around a race (`raceEase`). A race that becomes a trek asks the beginner question again.
 - Test per week, race 32 and 52 weeks away: after the ladder, after a race, a beginner's hikes (`beginnerHikes.ts`).
 - Several races: `raceBuildUp.ts`.
+- Around a goal: `easeGoalDays.ts`. Test Wednesday, Friday, Saturday and Sunday, as main goal and added. No `noun` in
+  `afterGoalWindows.ts` is a running race. `calmGoalDays.ts` imports only `goalLabels.ts`, or the start breaks.
+- A limit counts from the day of the training, never from the goals still ahead: test daily openings over a goal.
 - `thirdRun.ts` and its way back leave rows free; `raceEase` survives Andere soort.
 - A trek (`trekPhases.ts`, `trekRoute.ts`): test days, closing, moving, renaming, a no for a past one.
 - A proposal that runs the pass itself: `settledPass`, `rowMarks`, four openings. `walkBeforeMain.ts`: own consent.
-- Made short stays so (`madeShort.ts`); past goal: `planPassed`.
+- Made short stays (`madeShort.ts`); past goal: `planPassed`.
 - An addition is asked; Liever niet holds per kind (`plannerCard.ts`).
 - The time per training (`sessionCap.ts`) never stretches silently (`sessionCapLine`).
 - A swapped leg day keeps its quiet Saturday by its own mark (`raceBlock`): the test can go.

@@ -4,6 +4,7 @@
 // engine/goals/hikeTarget.ts. Pure; never changes the planning.
 
 import type { SessionLog, SessionTemplate, TemplateRole } from '../../models/training';
+import { askedClimb } from '../running/ladderHikes';
 import type { Program } from '../../models/program';
 import type { RoutePoint, RouteStyle, RouteTarget } from '../../models/route';
 import type { PaceRange } from '../running/racePaces';
@@ -187,7 +188,7 @@ export function routeTarget(input: RouteTargetInput): RouteTarget {
 function walkRouteTarget({ template, date, program, logs = [], bodyKg, climb, walkPace, walkClash, modalityKey }: RouteTargetInput): RouteTarget {
   const step = progressionTarget(template, program, date);
   const minutes = resolveEffectiveFullDuration(template, date, program);
-  const asked = step?.step.elevationGainM ?? template.outdoorTarget?.targetElevationM;
+  const asked = askedClimb(template.id, step?.step.elevationGainM ?? template.outdoorTarget?.targetElevationM, minutes);
   const pack = step?.step.backpackKg ?? template.outdoorTarget?.backpackWeightKg;
   const packKg = typeof pack === 'number' && Number.isFinite(pack) && pack > 0 ? pack : undefined;
   const rates = walkRates(climb ?? climbPace(logs, date), { packKg, bodyKg, pace: walkPace });

@@ -2,9 +2,10 @@
 // after it: fewer findings and no new ones. A test or race (level 2) is never moved here, because where it goes is a
 // trade-off for a proposal. For a fresh test only strength before it may change.
 
+import { hardRunApart } from '../running/hardRunApart';
 import { isHike } from '../running/ladderHikes';
 import { makeShort } from './madeShort';
-import type { PlannedSession } from '../../models/training';
+import type { PlannedSession, SessionTemplate } from '../../models/training';
 import { addDays, daysBetween, isoWeekday, mondayOfWeek, weekdayOf } from '../../utils/dates';
 import { freshnessAt, hidesFlatWay, isHardRun, isLegHeavyTemplate, isWeekendBlockOn, isWeekendBlockPair, withWaysAsChosen } from '../planning/scheduler';
 import { patternSlotOf } from '../planning/programLayout';
@@ -144,6 +145,7 @@ export function repairWeeks(input: CheckInput): RepairResult {
   const strengthOn = (d: string, exceptId: string) =>
     input.logs.some((l) => l.completedDate === d && byId.get(l.templateId)?.type === 'strength') ||
     sessions.some((o) => o.id !== exceptId && o.scheduledDate === d && o.status !== 'skipped' && byId.get(o.templateId)?.type === 'strength');
+  const crossesGoal = (t: SessionTemplate, from: string, to: string) => t.type !== 'recovery' && (input.afterGoals ?? []).some(({ date, noun }) => noun !== 'doel' && ((from > date && to < date) || (from < date && to > date)));
   const relocate = (subject: PlannedSession, rule: CheckRule, alsoCheck: string[] = [], plannedMinutes?: number): boolean => {
     const t = byId.get(subject.templateId);
     if (!t) return false;
@@ -159,6 +161,11 @@ export function repairWeeks(input: CheckInput): RepairResult {
       // Never heavy leg strength to the two days after a race or a trek. The check itself leaves the first of them to the
       // rule after a test, and that one knows only runs and hikes.
       .filter((d) => !(t.type === 'strength' && isLegHeavyTemplate(t)) || !(input.afterGoals ?? []).some((g) => daysBetween(g.date, d) >= 1 && daysBetween(g.date, d) <= 2))
+      // Nothing at all across the day of a race or trek: a training of the days
+      // after it does not make the days before it heavier, and the other way round.
+      .filter((d) => !crossesGoal(t, subject.scheduledDate, d))
+      // A holiday never brings a hard run beside another one.
+      .filter((d) => rule !== 'LEAVE-OFF' && rule !== 'LEAVE-LIGHT' || hardRunApart(d, subject, t, { plannedSessions: sessions, logs: input.logs, asOf: input.today }, byId))
       // Nor a long training closer to the race or trek it still recovers from.
       .filter((d) => !(hasRole(t, 'long') || isHike(t.id)) || d > subject.scheduledDate || !(input.afterGoals ?? []).some((g) => daysBetween(g.date, d) >= 1 && daysBetween(g.date, d) <= g.days))
       // Never a heavy or long training to a day on which you already trained, because what is done counts. An easy run
@@ -170,13 +177,15 @@ export function repairWeeks(input: CheckInput): RepairResult {
     // Its own place in the week first. A test goes where the easy run is.
     const slotDay = input.slotDays?.get(patternSlotOf(subject.templateId));
     if (slotDay) candidates.sort((a, b) => Number(isoWeekday(b) === slotDay) - Number(isoWeekday(a) === slotDay));
+    // Short for the test or race of `alsoCheck`, so it gets its own length back when that goes.
+    const shorter = (s: PlannedSession) => (!plannedMinutes ? s : rule === 'TEST-FRESH' && alsoCheck[0] ? makeShort(s, plannedMinutes, alsoCheck[0], true) : { ...s, plannedMinutes });
     const better = judge([subject.scheduledDate, ...alsoCheck]);
     // Never the last free day of the week: when something of yours is on your rest day, that day is the rest the week
     // still has. Not in a week with a holiday, free days or a trek, where those days are the rest.
     const leaveWeek = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).some((d) => leave.days.has(d) || leave.light.has(d));
     const hadFree = !leaveWeek && freeDaysOfWeek(monday, sessions, input.logs, byId).length > 0;
     for (const d of candidates) {
-      const moved = sessions.map((s) => (s.id === subject.id ? { ...s, scheduledDate: d, weekStartDate: monday, ...(plannedMinutes ? { plannedMinutes } : {}) } : s));
+      const moved = sessions.map((s) => (s.id === subject.id ? shorter({ ...s, scheduledDate: d, weekStartDate: monday }) : s));
       if (hadFree && t.type !== 'recovery' && freeDaysOfWeek(monday, moved, input.logs, byId).length === 0) continue;
       if (!better(moved)) continue;
       sessions = moved;
@@ -320,7 +329,8 @@ export function repairWeeks(input: CheckInput): RepairResult {
         if (!s || !ct || c.logged || !movable(s) || ct.type !== 'strength') continue;
         const short = ct.durationVariants.short;
         if (isLegHeavyTemplate(ct) && short && s.plannedMinutes !== short) {
-          const shortened = sessions.map((x) => (x.id === s.id ? { ...x, plannedMinutes: short } : x));
+          // Marked, so it gets its own length back when the race or test goes.
+          const shortened = sessions.map((x) => (x.id === s.id ? makeShort(x, short, subject.scheduledDate, true) : x));
           if (judge([s.scheduledDate, subject.scheduledDate])(shortened)) {
             sessions = shortened;
             repairs.push({ sessionId: s.id, rule: 'TEST-FRESH', from: s.scheduledDate, to: s.scheduledDate, plannedMinutes: short });

@@ -70,6 +70,8 @@ export interface Program {
     stepPercent?: number; alternatePeak?: boolean; spikeLimit?: number;
     /** "Heel rustig": only the taper before the race, no gradual growth. */
     taperOnly?: boolean;
+    /** The most minutes of the long run between those days, with your Akkoord on engine/running/calmGoalDays.ts. */
+    longCap?: { minutes: number; after?: string; until: string };
     /**
      * Every race ahead the long run tapers for, with your Akkoord on engine/running/raceBuildUp.ts. `raceDate` is then
      * the longest of them, so a shorter race on the way does not end the build-up. Absent: only `raceDate`.
@@ -92,6 +94,8 @@ export interface Program {
    * (engine/running/ownRunStart.ts). Absent: the runs start where the plan starts.
    */
   ownRun?: { from: string; longest: number };
+  /** The Monday the plan began when you said that an hour of running is no trouble. It changes nothing in the plan, but a run of long ago is then no limit. */
+  hourRunFrom?: string;
   /**
    * The weekends of two hiking days grow in small steps from the hikes before them (engine/planning/weekendHikes.ts).
    * `longest` is your longest logged hike in minutes when you agreed (`from`, a Monday), 0 without one. Absent: a plan
@@ -108,6 +112,8 @@ export interface Program {
    * your Akkoord (AppSettings.walkBeforeMain). Absent: the training of that day stays.
    */
   walkBefore?: string;
+  /** The day of your main goal, with your Akkoord on engine/running/calmGoalDays.ts: the days before it are calm. */
+  calmBefore?: string;
   /**
    * The direction the plan follows when you have no goal, copied from the settings by `syncProgramHorizon` at every
    * round.

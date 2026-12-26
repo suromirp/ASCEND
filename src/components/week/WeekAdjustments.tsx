@@ -3,7 +3,9 @@
 
 import { useState } from 'react';
 import { adjustmentsSub, decidedLine, type WeekAdjustment } from '../../engine/history/changeLog';
-import { formatDateNL } from '../../utils/dates';
+import { reentryUndoneLine } from '../../engine/body/reentry';
+import { bodyText } from '../../text/body';
+import { formatDateNL, formatWeekdayDateNL, todayISO } from '../../utils/dates';
 import { capitalize } from '../../utils/capitalize';
 import { useSheetClose } from '../../utils/useSheetClose';
 import { useBackToClose } from '../../utils/useBackToClose';
@@ -35,13 +37,13 @@ function WeekAdjustmentsSheet({ adjustments, weekStart, onClose }: { adjustments
   const { undoReentry } = useAppData();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  // Undoes the whole calmer return. ASCEND does not ask again for the same return.
+  // Undoes the calmer return from this week on. ASCEND does not ask again for the same return.
   const undoNow = (from: string) => {
     setBusy(true);
     setNote(null);
     // The outcome also goes to the notice bar, which stays when this sheet closes.
     void withTimeout(undoReentry(from), UNDO_LIMIT_MS, 'Ongedaan maken')
-      .then(() => { setNote('Teruggezet. Je trainingen hebben weer hun gewone duur.'); setPicked(null); })
+      .then(() => { setNote(reentryUndoneLine(from > todayISO() ? from : todayISO())); setPicked(null); })
       .catch(() => setNote('Dat duurde te lang. Er is niets veranderd; probeer het zo nog eens.'))
       .finally(() => setBusy(false));
   };
@@ -62,9 +64,9 @@ function WeekAdjustmentsSheet({ adjustments, weekStart, onClose }: { adjustments
                   <p className="text-sm" style={{ color: 'var(--color-ink)' }}>{capitalize(picked.what)}</p>
                   <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>{picked.reason}</p>
                   <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{decidedLine(picked)}</p>
-                  {picked.reentry && (
+                  {picked.reentry && picked.reentry.until >= todayISO() && (
                     <>
-                      <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Ongedaan maken zet de hele rustiger instap terug.</p>
+                      <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{bodyText.reentry.undoFrom(formatWeekdayDateNL(picked.reentry.from > todayISO() ? picked.reentry.from : todayISO()))}</p>
                       <SecondaryButton disabled={busy} onClick={() => undoNow(picked.reentry!.from)}>{busy ? 'Bezig…' : 'Ongedaan maken'}</SecondaryButton>
                     </>
                   )}

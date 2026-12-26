@@ -17,7 +17,7 @@ import { todayISO } from '../utils/dates';
 import { makeId } from '../utils/id';
 import { bumpPlanRevision, rereadStored } from './planningSync';
 import { undoReentryNow } from '../storage/body/reentryUndo';
-import { REENTRY_UNDONE_LINE, REENTRY_UNDONE_TITLE } from '../engine/body/reentry';
+import { REENTRY_UNDONE_TITLE, reentryUndoneLine } from '../engine/body/reentry';
 import { isMarathonGoal } from '../engine/goals/mainGoal';
 import type { UndoRestore } from './appDataTypes';
 import type { Dispatch, SetStateAction } from 'react';
@@ -165,7 +165,7 @@ export function useGoalActions(deps: {
       id: record.id,
       trigger: 'reentry_planned',
       title: REENTRY_UNDONE_TITLE,
-      lines: [REENTRY_UNDONE_LINE],
+      lines: [reentryUndoneLine(from > todayISO() ? from : todayISO())],
       why: 'Je zette de rustiger instap terug in Aangepast door ASCEND.',
       before: [],
       addedIds: [],

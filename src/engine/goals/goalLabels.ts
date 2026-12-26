@@ -90,3 +90,11 @@ export function goalRecoveryDays(goal: TrainingGoal): number {
   const kind = goalKindOf(goal);
   return kind ? recoveryDaysFor(kind, goalDetailsOf(goal)).value : 0;
 }
+
+/** The day count from the requirement, otherwise from the details, otherwise one day. */
+export function eventDays(goal: TrainingGoal): number {
+  const n = goal.requirements.find((r) => r.kind === 'eventDays')?.target?.amount;
+  if (typeof n === 'number' && n >= 1) return Math.round(n);
+  const fromDetails = goalDetailsOf(goal).days;
+  return typeof fromDetails === 'number' && fromDetails >= 1 ? Math.round(fromDetails) : 1;
+}

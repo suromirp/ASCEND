@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode 
 import { routeCues, type GuidedState } from '../../../integrations/routeCues';
 import { closeGuidedRun, forgetRunningLine, reopenGuidedRun, runningLine, useGuidedLoop } from '../../../state/guidedRun';
 import { guideText } from '../../../text/guide';
+import { useAppHold } from '../../../utils/useAppHold';
 import { SecondaryButton } from '../../core/ui';
 import { stopRun } from './stopRun';
 
@@ -12,6 +13,8 @@ const over = (phase: GuidedState['phase']) => phase === 'none' || phase === 'don
 /** The cues go on without a map: this is then the only way to stop them in the app. */
 function OnlyStop({ onStopped }: { onStopped: () => void }) {
   const [state, setState] = useState<'busy' | 'failed'>();
+  // The phone is still guiding, so the app does not reload itself.
+  useAppHold(true);
   const ended = useRef(onStopped);
   useEffect(() => {
     ended.current = onStopped;

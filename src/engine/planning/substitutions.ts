@@ -6,20 +6,22 @@ import type { Program } from '../../models/program';
 import { ambitionFactor, type Ambition } from '../goals/ambitionLevels';
 import { addDays, daysBetween, isoWeekday, mondayOfWeek } from '../../utils/dates';
 import { PHASE_WAVE_START, START_STAND_INS } from './programLayout';
-import { hikeMinutesOn, progressionTarget, readRunBuild, stepUp, type ProgressionTarget } from './programProgression';
+import { hikeMinutesOn, progressionTarget, readRunBuild, stepUp, type ProgressionTarget, shortRaceLongCap } from './programProgression';
 import { SHORT_HIKE_MINUTES } from '../../data/trekLadder';
 import { START_PLANNED_MINUTES } from '../../data/beginnerLadder';
 import { raceReturnOn, taperLongCap, type RaceReturn } from '../running/raceBuildUp';
 import { longRunCapAfterRace } from '../running/runGrowth';
-import { idHasRole } from './templateRoles';
 import { applyStartLadder, lastRung, startLadderMinutes, startLadderWalkJog, walkJogMinutes } from './beginnerPlan';
 import type { WalkJog } from '../../data/beginnerLadder';
 import type { StartBuild } from './beginnerStart';
 import { calmLongRunAfter, calmStrengthCap, currentCalmStart, currentRaceLadder, nearRaceLadder, raceLadderMinutes, raceLadderWalkJog, setCalmStart, type RaceLadder } from '../today/calmStart';
 import { easedLongMinutes } from '../running/easedLong';
-import { answeredLongest } from '../running/ownRunStart';
+import { answeredLongest, answeredRun } from '../running/ownRunStart';
 import { ladderLongRunCap, ladderWalkAfterTrek } from '../running/ladderLongRun';
 import { racePrepLongCap } from '../running/racePrep';
+import { runMeasure, type RunLog, type RunMeasure } from '../running/backToRunning';
+import { idHasRole, isTestOrRace } from './templateRoles';
+import { templateSport } from '../history/sports';
 import { currentRaceLeadIn, setRaceLeadIn, type RaceLeadIn } from '../running/raceLeadIn';
 import { cappedMinutes, currentSessionCap, setSessionCap } from './sessionCap';
 import { setsOf, type CapBudget } from '../forge/session/forgeTimeCap';
@@ -84,6 +86,17 @@ export function setLearnedDurations(durations: Record<string, number>): void {
   learnedDurations = durations;
 }
 
+/** Reads the lengths of the plan itself, without what the logs taught. */
+export function withoutLearnedDurations<T>(fn: () => T): T {
+  const saved = learnedDurations;
+  learnedDurations = {};
+  try {
+    return fn();
+  } finally {
+    learnedDurations = saved;
+  }
+}
+
 function fullDuration(template: SessionTemplate): number {
   return learnedDurations[template.id] ?? template.durationVariants.full;
 }
@@ -121,6 +134,10 @@ export interface RecentSessionMaxima {
   // The longest walking and jogging of the beginner's start, under the run whose place it had. The first run after
   // the start grows from what was really done, not from nothing.
   fromStart?: Record<string, number>;
+  // Your running as a whole: no run goes further than one step above it.
+  run?: RunMeasure;
+  // What this was read from, for the days before a return.
+  from?: { logs: readonly RunLog[]; raceDates?: ReadonlySet<string> };
 }
 let recentMaxima: RecentSessionMaxima = { asOf: '', minutesByTemplate: {} };
 export function setRecentSessionMaxima(maxima: RecentSessionMaxima): void {
@@ -151,7 +168,7 @@ const SPIKE_CAP_DAYS = 13;
  * under another template.
  */
 export function recentSessionMaxima(
-  logs: { templateId: string; completedDate: string; durationMinutes: number; type?: string; sport?: string }[],
+  logs: readonly RunLog[],
   asOf: string,
   raceDates?: ReadonlySet<string>,
 ): RecentSessionMaxima {
@@ -171,8 +188,46 @@ export function recentSessionMaxima(
     const standInFor = START_STAND_INS[l.templateId];
     if (standInFor) fromStart[standInFor] = Math.max(fromStart[standInFor] ?? 0, l.durationMinutes);
   }
-  return { asOf, minutesByTemplate, ...(afterRace.length > 0 ? { afterRace } : {}), ...(Object.keys(fromStart).length > 0 ? { fromStart } : {}) };
+  const run = runMeasure(logs, asOf, raceDates);
+  return { asOf, minutesByTemplate, from: { logs, raceDates }, ...(run ? { run } : {}), ...(afterRace.length > 0 ? { afterRace } : {}), ...(Object.keys(fromStart).length > 0 ? { fromStart } : {}) };
 }
+
+const beforeReturns = new WeakMap<RecentSessionMaxima, Map<string, RecentSessionMaxima>>();
+
+// The short weeks of a return are a share of what you did before the pause. Measured against the short runs of the
+// return itself every week would be a share of a share.
+function maximaBefore(day: string): RecentSessionMaxima {
+  const { from } = recentMaxima;
+  if (!from) return recentMaxima;
+  let known = beforeReturns.get(recentMaxima);
+  if (!known) beforeReturns.set(recentMaxima, known = new Map());
+  let found = known.get(day);
+  if (!found) {
+    const logs = from.logs.filter((l) => l.completedDate < day);
+    // The last real training: a recovery walk during the break is no end of it.
+    const last = logs.reduce((d, l) => (l.type !== 'recovery' && l.completedDate > d ? l.completedDate : d), '');
+    found = last ? recentSessionMaxima(logs, last, from.raceDates) : recentMaxima;
+    known.set(day, found);
+  }
+  return found;
+}
+
+// The first day of the return an adjusted day belongs to: its weeks follow each other without a gap.
+function returnStart(adjustment: DurationAdjustment): string {
+  let { from } = adjustment;
+  for (let before = adjustment as DurationAdjustment | undefined; before;) {
+    const day = addDays(from, -1);
+    // A shorter week after a longer one is a new return.
+    const { factor }: DurationAdjustment = before;
+    before = durationAdjustments.find((a) => a.until === day && a.from < from && a.factor <= factor);
+    if (before) from = before.from;
+  }
+  return from;
+}
+
+// The most minutes a run may ask by your running as a whole.
+const runCeiling = (run: RunMeasure | undefined, answered: number, limit: number): number =>
+  (run && 'longest' in run ? afterStartStep(Math.max(run.longest, answered), limit) : run ? (answered > 0 ? afterStartStep(answered, limit) : run.start) : Infinity);
 
 // The build of the beginner's start. After the start it also says what the last week planned, for a run without
 // logs. Set on every refresh; a proposal passes its own.
@@ -400,8 +455,10 @@ export function resolveEffectiveFullDuration(
   let base = fixed ?? target?.minutes ?? fullDuration(template);
   // Only for a session that follows the build-up. The cap of 110% below still applies.
   if (!fixed && target) base = withAmbition(base, target);
-  const own = recentMaxima.minutesByTemplate[template.id];
-  const start = recentMaxima.fromStart?.[template.id];
+  const adjustment = durationAdjustments.filter((a) => scheduledDate >= a.from && scheduledDate <= a.until).sort((a, b) => a.factor - b.factor)[0];
+  const measured = adjustment ? maximaBefore(returnStart(adjustment)) : recentMaxima;
+  const own = measured.minutesByTemplate[template.id];
+  const start = measured.fromStart?.[template.id];
   const logged = Math.max(own ?? 0, start ?? 0) || undefined;
   // What you said at the start you ran before it stands beside the logs, which begin at the start.
   const longest = logged && Math.max(logged, answeredLongest(program, template.id, recentMaxima.asOf));
@@ -449,18 +506,23 @@ export function resolveEffectiveFullDuration(
   // run without them.
   const raceLadder = fixed ? undefined : raceLadderMinutes(template.id, scheduledDate, (m) => afterStartStep(m, limit));
   if (!fixed) base = Math.min(base, steadyLongRun(template, program, scheduledDate, limit) ?? base);
-  if (!fixed) base = Math.min(base, racePrepLongCap(template.id, scheduledDate) ?? base);
+  if (!fixed) base = Math.min(base, racePrepLongCap(template.id, scheduledDate) ?? base, shortRaceLongCap(template.id, scheduledDate, program) ?? base);
   // The ladder counts per 5 minutes, so the runs right after it do too. The long run goes down, because it has an upper limit.
   if (!fixed && target && nearRaceLadder(scheduledDate)) {
     if (template.id === EASY_RUN_ID) base = Math.round(base / 5) * 5;
     else if (template.id === LONG_RUN_ID && !target.limit) base = Math.floor(base / 5) * 5;
   }
+  // The floor above holds against one short training, never against all your running together.
+  const measuredRun = !fixed && inWindow && !(raceLadder && 'set' in raceLadder) && templateSport(template) === 'running' && !isTestOrRace(template);
+  const answered = measuredRun ? answeredRun(program, recentMaxima.asOf) : 0;
+  const ceiling = (run: RunMeasure | undefined) => (measuredRun ? Math.max(runCeiling(run, answered, limit), back?.lifts ? back.minutes : 0) : Infinity);
+  if (adjustment) base = Math.min(base, ceiling(measured.run));
   if (raceLadder) base = 'set' in raceLadder ? walkAfterTrek(template, program, scheduledDate, raceLadder.set, (m) => afterStartStep(m, limit)) : Math.min(base, raceLadder.cap);
   // The hike of a beginner has its upper limit in the build-up itself, also with "Meer" or a high ambition.
   if (!fixed && target?.limit) base = Math.min(base, target.minutes);
-  const adjustment = durationAdjustments.find((a) => scheduledDate >= a.from && scheduledDate <= a.until);
   // Rounded to 5 minutes and never below 15.
-  const adjusted = adjustment ? Math.max(15, Math.round((base * adjustment.factor) / 5) * 5) : base;
+  const eased = adjustment ? Math.max(15, Math.round((base * adjustment.factor) / 5) * 5) : base;
+  const adjusted = Math.min(eased, ceiling(recentMaxima.run));
   // A fixed length of your own is your choice, so the limit does not touch it.
   return fixed ? adjusted : cappedMinutes(adjusted, template) + (extraMinutes.get(`${template.id}|${scheduledDate}`) ?? 0);
 }

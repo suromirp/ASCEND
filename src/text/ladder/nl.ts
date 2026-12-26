@@ -44,6 +44,7 @@ export const nl = {
     // A plan without a goal, for who logged no run lately.
     unknown: (first: number) => `Je lange loop begint met ${first} minuten, want ik zie de laatste maand geen loopjes van je. Hij wordt stap voor stap langer, tot je aan je weekminuten zit.`,
     // For another direction: the plan can be in the middle of a wave, so without a number.
+    unknownRace: 'Je lange duurloop begint kort, omdat er de laatste maand geen loopje in je logboek staat. Daarna wordt hij stap voor stap langer.',
     unknownNow: 'Je lange loop begint kort, want ik zie de laatste maand geen loopjes van je. Hij wordt stap voor stap langer, tot je aan je weekminuten zit.',
     oneStrength: 'Je loopt al veel: drie loopdagen, en één keer kracht voor je hele lichaam.',
     thirdRun: 'Drie loopjes per week voor je wedstrijd, en één keer kracht voor je hele lichaam. Liever twee keer kracht? Kies dan vijf dagen.',

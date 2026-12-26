@@ -2,6 +2,7 @@
 // Distance, heart rate and effort stay empty, because nobody measured them.
 
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
+import { askedClimb } from '../running/ladderHikes';
 import type { Program } from '../../models/program';
 import { resolveEffectiveFullDuration } from '../planning/substitutions';
 import { progressionTarget } from '../planning/programProgression';
@@ -42,7 +43,7 @@ export function asPlannedLog(session: PlannedSession, template: SessionTemplate,
     outdoorData: template.type === 'hiking'
       ? {
           durationMinutes,
-          elevationGainM: flat ? undefined : step?.elevationGainM,
+          elevationGainM: flat ? undefined : askedClimb(template.id, step?.elevationGainM, durationMinutes),
           backpackWeightKg: step?.backpackKg,
           ...(flat ? { modality: flat } : {}),
           source: 'manual',

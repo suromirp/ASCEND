@@ -51,6 +51,16 @@ export const en: RacePrepText = {
     week: (name) => `The week in which you recover from ${name} stays easy through Sunday.`,
     strength: 'Short strength training around a race no longer counts toward how long your strength training takes.',
   },
+  goalDays: {
+    offer: {
+      title: 'Quiet days around your goal',
+      brief: 'Right before or after your race or trek your plan is still too hard.',
+      effect: 'With Rather not your plan stays as it is and you will not be asked again.',
+      why: 'This way you start rested and your legs get time to recover afterwards. Nothing changes until you agree.',
+    },
+    days: 'In the week before your race or trek you train shorter and lighter. On the day before it and the two days after it a training takes half an hour at most.',
+    longest: (minutes) => `Your long run takes ${minutes} minutes at most, because a race of up to 10 km does not need more.`,
+  },
   setting: {
     title: 'Preparing for a race',
     line: 'A proposal for your runs before, in and after race week.',

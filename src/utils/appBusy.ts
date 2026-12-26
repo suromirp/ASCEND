@@ -41,6 +41,19 @@ export function holdAppBusy(until = Number.POSITIVE_INFINITY): () => void {
   return () => void holds.delete(hold);
 }
 
+/**
+ * What a reload would lose: 'work' until it is let go, such as a training, or only a 'notice' with Ongedaan maken, which
+ * holds for a limited time.
+ */
+export function appHold(now: number = Date.now()): 'work' | 'notice' | null {
+  let found: 'notice' | null = null;
+  for (const hold of holds) {
+    if (hold.until === Number.POSITIVE_INFINITY) return 'work';
+    if (now < hold.until) found = 'notice';
+  }
+  return found;
+}
+
 let work = 0;
 
 /** Counts work in the background, such as a sync, that is better not cut off halfway. */
@@ -56,7 +69,7 @@ export function workIsRunning(): boolean {
 
 export function isAppBusy(now: number = Date.now(), doc: Document | undefined = typeof document === 'undefined' ? undefined : document): boolean {
   if (!doc) return false;
-  for (const hold of holds) if (now < hold.until) return true;
+  if (appHold(now)) return true;
   if (doc.querySelector(OVERLAY_SELECTOR)) return true;
   const active = doc.activeElement;
   if (active && active !== doc.body && active.matches(EDITABLE_SELECTOR)) return true;

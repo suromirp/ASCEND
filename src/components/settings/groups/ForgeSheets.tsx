@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAppData } from '../../../state/AppDataContext';
-import { MIN_LOGS_TO_LEARN, predictDuration, usableLogCount } from '../../../engine/history/durationLearning';
+import { MIN_LOGS_TO_LEARN, predictDuration, usableLogCount, withoutReturnWeeks } from '../../../engine/history/durationLearning';
 import { smallestBarJump } from '../../../engine/forge/exercises/gymProfileEdit';
 import { normalizeStrengthSettings, resolveStrengthSettings } from '../../../engine/forge/program/strengthSettings/strengthSettings';
 import { withProfile } from '../../../engine/forge/program/strengthSettings/strengthSettingsChange';
@@ -82,6 +82,7 @@ export function DurationSheet({ onClose }: { onClose: () => void }) {
   );
   const estimates = settings.sessionDurationEstimates ?? {};
 
+  const usualLogs = withoutReturnWeeks(sessionLogs, settings.reentryWeeks);
   async function setEstimate(templateId: string, minutes: number | undefined) {
     const next = { ...estimates };
     if (minutes && minutes > 0) next[templateId] = Math.round(minutes);
@@ -94,11 +95,11 @@ export function DurationSheet({ onClose }: { onClose: () => void }) {
     <Sheet eyebrow="Kracht" title="Trainingsduur" line={`Geleerd uit je trainingen, na ${MIN_LOGS_TO_LEARN} keer.`} onClose={onClose}>
       <div className="st-list">
         {strength.map((t) => {
-          const p = predictDuration(t, sessionLogs, estimates[t.id]);
+          const p = predictDuration(t, usualLogs, estimates[t.id]);
           return (
             <div key={t.id} className="st-row two">
               <span className="t"><span className="st-title-text">{t.name}</span></span>
-              <span className="s st-num">{durationNote(p.source, p.basedOn, usableLogCount(t, sessionLogs))}</span>
+              <span className="s st-num">{durationNote(p.source, p.basedOn, usableLogCount(t, usualLogs))}</span>
               <span className="v"><span className="st-num">{p.minutes} min</span></span>
             </div>
           );

@@ -231,6 +231,8 @@ export async function horizonKey(): Promise<string> {
       settings.walkBeforeMain,
       // Your Akkoord on the build-up around several races.
       settings.raceBuildUp,
+      // Your Akkoord on the calm days around a race.
+      settings.calmGoalDays,
       settings.trekPhasesFrom,
       // Whether a goal without a date steers the plan.
       settings.goalWithoutDate,

@@ -21,10 +21,13 @@ import { planUpdateAdvice, planUpdateChange, planUpdateProposal, raceCard } from
 import { previewProposal, type PreviewMove } from '../engine/planning/proposalPreview';
 import { withDurationScope } from '../engine/planning/substitutions';
 import { racesAhead } from '../engine/running/raceBuildUpOffer';
+import { afterGoalWindows } from '../engine/running/afterGoalWindows';
 import { raceBlocks } from '../engine/running/raceBlock';
 import { acceptedLeadIn, resolveRaceLeadInMode } from '../engine/running/raceLeadIn';
 import { oneRaceQuestion, raceAdviceChange, raceLeadInAdvice } from '../engine/running/raceLeadInOffer';
-import { hasOwnDay } from '../engine/running/ladderRaces';
+import { RUN_NOW_MINUTES, shortStartFor } from '../engine/running/ownRunStart';
+import { ladderText } from '../text/ladder';
+import { hasOwnDay, raceLadderOf } from '../engine/running/ladderRaces';
 import { templateSport } from '../engine/history/sports';
 import type { Advice } from '../engine/today/adviceShared';
 import { knownAtStart, startSettingsPatch } from '../engine/settings/startPlanSettings';
@@ -58,7 +61,7 @@ const LEVEL_ANSWERS: Record<Level, Partial<StartAnswers>> = {
 export interface Sheet { notes: string[]; lengths: string[]; near: PreviewMove[]; later: { name: string; lines: string[] }[]; counts: string; issue: string; consequences: string; conflicts: number; explanation: string }
 interface Asked { day: string; id: string; title: string; rule: string }
 export interface Added { before: Row[]; after: Row[]; sheet: Sheet; status: string; warning?: string; noBuildUp?: string; /** The longest training the log holds, for this kind of goal. */ longest?: number; undone: string[]; cards: Asked[]; goal?: TrainingGoal }
-export interface Replay { /** The day of Akkoord. */ day: string; added: Added[]; closed: Added[]; /** Every proposal about a holiday, an illness or the return after it. */ life: Added[]; /** The days on which Vandaag offers a calmer return. */ offered: string[]; breaks: Break[]; changes: Change[]; asked: Asked[]; notices: { day: string; lines: string[] }[]; /** What was trained before the goal came. */ before: Row[]; done: Row[]; templates: Map<string, SessionTemplate>; goals: TrainingGoal[] }
+export interface Replay { /** The day of Akkoord. */ day: string; added: Added[]; closed: Added[]; /** Every proposal about a holiday, an illness or the return after it. */ life: Added[]; /** The days on which Vandaag offers a calmer return. */ offered: string[]; breaks: Break[]; changes: Change[]; asked: Asked[]; notices: { day: string; lines: string[] }[]; /** The longest run you named at the start. */ said?: number; /** What was trained before the goal came. */ before: Row[]; done: Row[]; templates: Map<string, SessionTemplate>; goals: TrainingGoal[] }
 
 const at = (day: string, time = '08:00') => vi.setSystemTime(new Date(`${day}T${time}:00`));
 
@@ -97,8 +100,8 @@ async function questions(today: string): Promise<Advice[]> {
   const anchor = planEndDay(goals, milestones, today, settings.afterMainGoal, { directionStart: settings.directionStart, goalWithoutDate: settings.goalWithoutDate });
   const mainId = mainGoal(goals, new Set(milestones.map((m) => m.goalId)))?.id;
   const leadIn = updates.some((a) => a.planUpdate === 'run') ? [] : raceLeadInAdvice({
-    blocks: raceBlocks(goals, mainId, anchor, today, { raceBuildUp: settings.raceBuildUp }), anchor, today, mode: resolveRaceLeadInMode(settings.raceLeadInMode),
-    register: acceptedLeadIn(settings.raceLeadIn, goals, today), planned, templates,
+    blocks: raceBlocks(goals, mainId, anchor, today, { raceBuildUp: settings.raceBuildUp, calmGoalDays: settings.calmGoalDays }), anchor, today, mode: resolveRaceLeadInMode(settings.raceLeadInMode),
+    register: acceptedLeadIn(settings.raceLeadIn, goals, today), planned, templates, after: afterGoalWindows(goals, mainId, anchor, today, settings),
   });
   const one = oneRaceQuestion({ updates, leadIn, ill: false, races: racesAhead(all as never).length, buildUp: () => raceCard(all as never)[0] });
   return [...one.updates, ...one.leadIn];
@@ -227,9 +230,11 @@ async function addGoal(ask: GoalAsk, order: number, level: Level, today: string)
   const route = { changed: [goal], stored: f.goals, declined: () => false };
   const asksBeginner = goalNeedsAnswer({ ...plan, kind, dated: !!ask.date });
   const calm = asksBeginner && level === 'beginner' ? beginnerStart({ ...plan, route, goals: [...f.goals, goal] }) : hikesJoin({ ...plan, route, goal });
+  const ownRun = shortStartFor(goal, { program: f.program, logs: f.logs, today, ladder: !!raceLadderOf({ ...f.settings, ...calm?.settings }, [...f.goals, goal], f.logs, today) });
   const runway = goalRunway({ kind, details: goal.details, date: ask.date, today, longest: longestFor(kind, f.logs, today) });
   const added = await say({
-    title: `${goal.name}: zo verandert je planning`, why: 'Volgt je nieuwe doel.', explanation: 'Test.', trigger: 'goal_created', goals: [goal], ...(calm ? { settings: calm.settings, notes: calm.lines } : {}),
+    title: `${goal.name}: zo verandert je planning`, why: 'Volgt je nieuwe doel.', explanation: 'Test.', trigger: 'goal_created', goals: [goal], ...(ownRun && f.program ? { program: { ...f.program, ownRun } } : {}),
+    ...(calm ? { settings: calm.settings } : {}), ...(calm || ownRun ? { notes: [...(calm?.lines ?? []), ...(ownRun ? [ladderText.running.unknownRace] : [])] } : {}),
   }, today, true);
   return { ...added, goal, longest: longestFor(kind, f.logs, today)?.minutes, ...(runway ? { warning: goalRunwayText(runway) } : {}), noBuildUp: noBuildUpText(kind, hasOwnDay(kind, { ...f.settings, ...calm?.settings })) };
 }
@@ -257,7 +262,7 @@ async function trainedBefore(today: string): Promise<Row[]> {
   return (await SessionLogsRepo.getAll()).filter((l) => l.completedDate < today).map((l) => ({ id: l.id, date: l.completedDate, template: l.templateId, minutes: l.durationMinutes, rest: false })).sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export interface Scenario { name: string; level: Level; route: Route; today?: string; time?: string; /** Days after the last goal that the replay goes on. */ after?: number; /** Says yes to every question about the plan. */ accepts?: boolean; /** Closes every goal on the day after it. */ closes?: boolean; /** What comes in between, in days from the first. */ life?: Life }
+export interface Scenario { name: string; level: Level; route: Route; today?: string; time?: string; /** Days after the last goal that the replay goes on. */ after?: number; /** Says yes to every question about the plan. */ accepts?: boolean; /** Closes every goal on the day after it. */ closes?: boolean; /** What comes in between, in days from the first. */ life?: Life; /** Minutes of the only run before the start, 90 days ago. */ oldRun?: number }
 
 export async function replay(s: Scenario): Promise<Replay> {
   const today = s.today ?? REPLAY_START;
@@ -266,6 +271,8 @@ export async function replay(s: Scenario): Promise<Replay> {
     at(today, s.time);
     await wipeAllData();
     await runBootMigrations({ build: 'test-replay' });
+    const long = addDays(today, -90);
+    if (s.oldRun) await SessionLogsRepo.put({ id: 'old-run', templateId: 'tpl_easy_run', type: 'cardio', sport: 'running', completedDate: long, completedAt: `${long}T18:00:00.000Z`, variant: 'full', durationMinutes: s.oldRun, source: 'manual' } as SessionLog);
     await primePlanningRegisters();
     added.push(await startPlan({ ...defaultAnswers(s.route.answers.goal), ...LEVEL_ANSWERS[s.level], ...s.route.answers }, today));
   } else {
@@ -278,7 +285,8 @@ export async function replay(s: Scenario): Promise<Replay> {
   const ends = added.flatMap((a) => (a.goal?.targetDate ? [addDays(a.goal.targetDate, (a.goal.details?.days ?? 1) - 1)] : [])).sort();
   const until = ends.length > 0 ? addDays(ends.at(-1)!, s.after ?? 21) : addDays(today, 84);
   const answered = new Set<string>();
-  const out: Replay = { day: today, life: [], offered: [], breaks: breaksOf(s.life, today), added, closed: [], changes: [], asked: [], notices: [], before: await trainedBefore(today), done: [], templates: new Map((await facts()).templates.map((t) => [t.id, t])), goals: await TrainingGoalsRepo.getAll() };
+  const said = s.route.kind === 'wizard' ? RUN_NOW_MINUTES[{ ...LEVEL_ANSWERS[s.level], ...s.route.answers }.running ?? 'none'] : undefined;
+  const out: Replay = { day: today, ...(said ? { said } : {}), life: [], offered: [], breaks: breaksOf(s.life, today), added, closed: [], changes: [], asked: [], notices: [], before: await trainedBefore(today), done: [], templates: new Map((await facts()).templates.map((t) => [t.id, t])), goals: await TrainingGoalsRepo.getAll() };
   for (let day = today; day <= until; day = addDays(day, 1)) {
     at(day, day === today ? s.time : undefined);
     const n = daysBetween(today, day);

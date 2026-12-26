@@ -13,6 +13,7 @@ import { applyLeaveBlocks } from '../week/leaveBlock';
 import { planAroundLeave } from '../week/leaveAround';
 import type { Finding } from '../week/weekValidator';
 import { findingsLeft, repairWeeks, type Repair } from '../week/weekRepair';
+import { idHasRole } from './templateRoles';
 import { ownLength, settleShort } from '../week/madeShort';
 import { arrangeWeekForRestDay, type RestWeekday } from '../week/restDay';
 import { DEFAULT_ENABLED_SPORTS, parseWeekShape, weeklyPatternTemplates, type PatternSettings } from '../history/sports';
@@ -152,7 +153,11 @@ export function settledPass(all: PlannedSession[], ctx: PlanPassContext): PlanPa
 function withOwnLengths(all: PlannedSession[], ctx: PlanPassContext): PlanPassResult {
   const logged = new Set(ctx.logs.map((l) => l.plannedSessionId).filter(Boolean));
   const past = (s: PlannedSession) => s.scheduledDate < ctx.today || logged.has(s.id) || (!!ctx.until && s.scheduledDate > ctx.until);
-  const own = all.map((s) => (past(s) ? s : ownLength(s, ctx.today)));
+  const byId = new Map(ctx.templates.map((t) => [t.id, t]));
+  // The row of a race whose goal is gone still stands here, so a race counts by its goal or by a lock of yours.
+  const stands = (date: string) => date === ctx.goalDay || ctx.blocks.some((b) => b.raceDate === date)
+    || all.some((s) => s.scheduledDate === date && s.status !== 'skipped' && (idHasRole(s.templateId, 'test', byId) || (idHasRole(s.templateId, 'race', byId) && !!s.lock)));
+  const own = all.map((s) => (past(s) ? s : ownLength(s, ctx.today, stands)));
   return own.some((s, i) => s !== all[i]) ? withFixedMinutesOf(own, () => onePass(all, own, ctx)) : onePass(all, all, ctx);
 }
 

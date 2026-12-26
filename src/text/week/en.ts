@@ -33,6 +33,7 @@ export const en: WeekText = {
     comes: 'is added',
     length: (minutes) => `becomes ${minutes} minutes`,
     usualLength: 'gets its usual length',
+    wasLength: (minutes) => `${minutes} min, becomes `,
     fromTo: (from, to) => `${from} to ${to}`,
     span: (count, first, last) => `${count} times, from ${first} to ${last}`,
     moved: (count) => (count === 1 ? '1 training gets another day.' : `${count} trainings get another day.`),

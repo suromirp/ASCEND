@@ -4,8 +4,11 @@
 import type { Advice } from '../today/adviceShared';
 import type { StoredResponse } from '../planning/learning';
 import { currentRaceLadder } from '../today/calmStart';
+import type { AfterGoalWindow } from './afterGoalWindows';
 import { applyRaceBlocks, type RaceBlock } from './raceBlock';
 import { isRunTemplate, RACE_LEAD_IN_MIN_RUNS, withRaceLeadIn, type RaceLeadIn, type RaceLeadInMode } from './raceLeadIn';
+import { calmGoalDaysConsent } from './calmGoalDays';
+import { GOAL_DAYS_ID } from './calmGoalDaysOffer';
 import { raceBuildUpConsent } from './raceBuildUp';
 import { PREP_DAYS_AFTER, PREP_DAYS_BEFORE } from './racePrep';
 import { idHasRole } from '../planning/templateRoles';
@@ -25,13 +28,13 @@ const HARD: ReadonlySet<string> = new Set(['tpl_tempo_run', 'tpl_intervals', 'tp
 const TEMPO = 'tpl_tempo_run';
 const upcoming = (s: PlannedSession) => s.status === 'planned' || s.status === 'moved';
 
-function afterRound(entry: RaceLeadIn, blocks: readonly RaceBlock[], planned: readonly PlannedSession[], templates: readonly SessionTemplate[], today: string): PlannedSession[] {
+function afterRound(entry: RaceLeadIn, blocks: readonly RaceBlock[], planned: readonly PlannedSession[], templates: readonly SessionTemplate[], today: string, windows?: readonly AfterGoalWindow[]): PlannedSession[] {
   return withRaceLeadIn(entry, () => {
     let n = 0;
     let current = [...planned];
     for (let round = 0; round < 4; round++) {
       const open = current.filter((s) => s.scheduledDate >= today && s.status !== 'skipped');
-      const c = applyRaceBlocks(open, [...blocks], [...templates], () => `sim${++n}`, null, current, undefined, today);
+      const c = applyRaceBlocks(open, [...blocks], [...templates], () => `sim${++n}`, null, current, windows, today);
       if (c.update.length + c.add.length + c.remove.length === 0) break;
       const upd = new Map(c.update.map((u) => [u.id, u]));
       const gone = new Set(c.remove.map((r) => r.id));
@@ -106,11 +109,14 @@ function startOf(block: RaceBlock, planned: readonly PlannedSession[], templates
 // The answer to the build-up around races (planUpdateOffer.ts) counts for every race ahead.
 export const RACE_BUILD_UP_ID = 'race-build-up';
 
-/** The other questions that the answer to this advice settles. */
-export const alsoAnswered = (advice: Pick<Advice, 'raceBuildUpToo'>): string[] => (advice.raceBuildUpToo ? [RACE_BUILD_UP_ID] : []);
+/** The other questions that the answer to this advice settles. The calm days around a race ride along with both the
+ * build-up and the preparation, so one race asks one question. */
+export const alsoAnswered = (advice: Pick<Advice, 'raceBuildUpToo' | 'raceLeadIn' | 'planUpdate'>): string[] => [
+  ...(advice.raceBuildUpToo ? [RACE_BUILD_UP_ID] : []), ...(advice.raceLeadIn || advice.planUpdate === 'races' ? [GOAL_DAYS_ID] : []),
+];
 
 /** The stored answers with this one, under every question it settles. Only its own kind of advice learns from it. */
-export const withAnswer = <T extends StoredResponse>(stored: Record<string, T>, advice: Pick<Advice, 'id' | 'raceBuildUpToo'>, answer: T): Record<string, T | StoredResponse> => ({
+export const withAnswer = <T extends StoredResponse>(stored: Record<string, T>, advice: Pick<Advice, 'id' | 'raceBuildUpToo' | 'raceLeadIn' | 'planUpdate'>, answer: T): Record<string, T | StoredResponse> => ({
   ...stored, [advice.id]: answer, ...Object.fromEntries(alsoAnswered(advice).map((id) => [id, { response: answer.response, at: answer.at, with: advice.id }])),
 });
 
@@ -124,16 +130,17 @@ export function withRaceBuildUp(leadIn: Advice, races: number): Advice {
 
 /** What Akkoord on the preparation asks of the planning run, with the consent for the build-up when it rides along. */
 export const raceAdviceChange = (advice: Pick<Advice, 'raceBuildUpToo'>, leadIn: RaceLeadIn) => ({
-  settings: { raceLeadIn: leadIn, ...(advice.raceBuildUpToo ? raceBuildUpConsent : {}) }, leadIn,
+  settings: { raceLeadIn: leadIn, ...calmGoalDaysConsent, ...(advice.raceBuildUpToo ? raceBuildUpConsent : {}) }, leadIn,
 });
 
 /** One question per race on Vandaag: the build-up around your races goes into the preparation when both are open. While
  * you are ill the build-up waits like the preparation, or it would ask alone what is one question once you are better. */
 export function oneRaceQuestion(input: { updates: Advice[]; leadIn: Advice[]; buildUp: () => Advice | undefined; races: number; ill: boolean }): { updates: Advice[]; leadIn: Advice[] } {
   const { updates, leadIn, races, ill } = input;
-  const without = updates.filter((a) => a.planUpdate !== 'races');
+  const without = updates.filter((a) => a.planUpdate !== 'races' && a.planUpdate !== 'goalDays');
   if (ill) return { updates: without, leadIn };
-  if (leadIn.length === 0 || !input.buildUp()) return { updates, leadIn };
+  if (leadIn.length === 0) return { updates, leadIn };
+  if (!input.buildUp()) return { updates: without, leadIn };
   return { updates: without, leadIn: leadIn.map((a) => withRaceBuildUp(a, races)) };
 }
 
@@ -148,6 +155,8 @@ export function raceLeadInAdvice(input: {
   planned: readonly PlannedSession[];
   templates: readonly SessionTemplate[];
   responded?: (id: string) => boolean;
+  /** The recovery after your races (afterGoalWindows.ts), as the planning round has it. */
+  after?: readonly AfterGoalWindow[];
 }): Advice[] {
   if (input.mode === 'plan' || input.anchor || currentRaceLadder()) return [];
   const block = input.blocks
@@ -166,7 +175,7 @@ export function raceLeadInAdvice(input: {
     goalId: block.goalId, raceDate: block.raceDate, from: startOf(block, input.planned, input.templates, input.today), choice: 'opbouw',
     ...(block.distanceKm !== undefined ? { km: block.distanceKm } : {}),
   };
-  const after = afterRound(entry, input.blocks, input.planned, input.templates, input.today);
+  const after = afterRound(entry, input.blocks, input.planned, input.templates, input.today, input.after);
   // A proposal is Dutch in the English app too, so it never holds two languages.
   const lines = inDutch(() => racePrepLines(entry, block.name, input.planned, after, input.templates));
   if (lines.length === 0) return [];

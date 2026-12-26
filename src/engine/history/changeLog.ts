@@ -2,7 +2,7 @@
 // reads; nothing is stored or rewritten.
 
 import { isWeekReplan } from '../week/weekReplanMark';
-import { REENTRY_UNDONE_TITLE, reentryAdjustments, reentryNote, type ReentryWeek } from '../body/reentry';
+import { REENTRY_UNDONE_TITLE, reentryAdjustments, reentryWeekNote, type ReentryWeek } from '../body/reentry';
 import type { PlanChangeItem, PlanChangeProposal, EngineEvent } from '../../models/planChange';
 import type { PlannedSession, SessionTemplate } from '../../models/training';
 import { caughtUpMap } from '../week/catchUp';
@@ -78,6 +78,8 @@ export function weekAdjustments(
   // The gentler returns you accepted (AppSettings.reentryWeeks). They change no row, so the changes of a proposal do
   // not hold them.
   reentryWeeks?: unknown,
+  // Whether the return really made this row shorter: a run can be held back further by what you ran lately.
+  shorter: (s: PlannedSession) => boolean = () => true,
 ): WeekAdjustment[] {
   const since = addDays(asOf, -ADJUST_WINDOW_DAYS);
   const weekEnd = addDays(weekStart, 6);
@@ -202,14 +204,14 @@ export function weekAdjustments(
   for (const w of reentryAdjustments(reentryWeeks)) {
     if (w.until < weekStart || w.from > weekEnd) continue;
     for (const s of sessions) {
-      if (s.status === 'skipped' || s.scheduledDate < w.from || s.scheduledDate > w.until || latest.has(s.id)) continue;
+      if (s.status === 'skipped' || s.scheduledDate < w.from || s.scheduledDate > w.until || latest.has(s.id) || !shorter(s)) continue;
       if (templateById.get(s.templateId)?.type === 'recovery') continue;
       latest.set(s.id, {
         sessionId: s.id,
         name: templateById.get(s.templateId)?.name ?? 'Training',
         what: `korter op ${dayShort(s.scheduledDate)}`,
         date: s.scheduledDate,
-        reason: reentryNote(w),
+        reason: reentryWeekNote(w, reentryWeeks),
         at: reentryAt(w.from) ?? `${w.from}T00:00:00`,
         how: 'akkoord',
         reentry: w,

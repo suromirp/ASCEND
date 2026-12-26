@@ -29,6 +29,7 @@ import type { LeavePeriod } from '../../models/leave';
 import { isAwayFor, isPauseDay } from '../week/leave';
 import type { MarginInput } from '../body/thresholdMargin';
 import type { ReentryCatchUp, ReentryChoice, ReentryFirstDay, ReentryWeek } from '../body/reentry';
+import type { ReentryEasy } from '../body/reentryLong';
 import { idHasRole } from '../planning/templateRoles';
 import { RACE_GUARD_DAYS, afterRaceGuard, inClosingRecovery, raceDatesOf } from '../goals/raceWindow';
 import type { RecoveryRange } from '../week/dayRules';
@@ -86,6 +87,9 @@ export interface Advice {
   raceBuildUpToo?: true;
   // Rule REENTRY: a calmer re-entry after a break, first with a proposal of the planning run.
   reentry?: ReentryWeek;
+  // After a long break: the weeks right after it, and the hard runs of the first week that become easy, with the same consent.
+  reentryLater?: ReentryWeek[];
+  reentryEasy?: ReentryEasy[];
   // Days since the last strength training, when Forge also starts a little lighter in that re-entry.
   reentryForgeDays?: number;
   // The first day of the re-entry: recovery and the first light training swap days, with the same consent.

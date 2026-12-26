@@ -98,6 +98,13 @@ the fixed length of the row, then ambition, amount per kind, the ladder of the s
 session in 30 days. The settings behind it are registers. `state/planningSync.ts` sets them, and a proposal passes its own
 values in a scope (`substitutions.ts#withDurationScope`), so preview and planning count with the same numbers.
 
+A run also has a limit over all your running together (`engine/running/backToRunning.ts#runMeasure`): one step above the
+longest run of any kind in 30 days. It counts once the log holds a run of longer ago than those
+30 days, and your answer at the start counts beside it for its first 30 days. When those days hold no run it is half of the longest before the break, between 20 and
+45 minutes; a hike of an hour and a half or more in those days makes 45 minutes possible. The floor of 50 minutes never lifts
+a run above it. It counts for the next two weeks, like the 110%, and never for a race, a test or a length of your own. A race
+goal in a plan whose log never held a run starts at 50 minutes (`ownRunStart.ts#shortStartFor`).
+
 The time per training (`sessionCap`: 30, 45, 60, 75 or 90 minutes, or no limit) is the last register. It does not touch a
 race, a test, a calibration hike or a row with its own length. Forge takes the lowest of this limit and its own
 (`engine/forge/session/forgeTimeCap.ts#capForTemplate`).
@@ -145,6 +152,18 @@ only recovery or a walk, then easy and short, then back to the plan. Heavy leg s
 after a closing, and hard runs become easy and return afterwards. The week check does this with the rule AFTER-GOAL and
 touches only the system's own sessions. The closing proposal counts with the same rule
 (`ascend-admin/docs/decisions/2026-12-03-recovery-in-the-planner.md`).
+
+## The days around a race or a trek
+`engine/running/easeGoalDays.ts` keeps the days right around every race and trek calm, also without the accepted preparation: at
+most 30 minutes on the day before and the two days after, no hard run, hike or heavy legs close to it, a short hike and no
+run with descents in the last week. It is the last step of the race block, so the preparation and the ladder of a beginner go
+first; of that ladder it only takes out hikes, and shortens them before a trek. A row keeps what it was in `raceEase`, and easing never makes a training longer. `Program.calmBefore` holds the day of
+the main goal, which has no block. The same consent (`calmGoalDays`, `engine/running/calmGoalDays.ts`) holds the long run at 90
+minutes toward a race of up to 10 km, from the day after a longer race or a trek in between (`Program.runBuild.longCap`). An older plan gets it on a goal proposal or on one card on
+Vandaag (`calmGoalDaysOffer.ts`), which shows its rows first and rides along with the build-up and the preparation.
+After a race the hikes toward a trek go on from the first step the race took away (`growOnFromEased`).
+The week check never moves a training over the day of a race or trek (`weekRepair.ts#crossesGoal`)
+(`ascend-admin/docs/decisions/2026-12-25-calm-days-around-a-goal.md`).
 
 ## The preparation of a race
 A race with a target time that steers the plan gets one proposal for all its runs up to and including the week after it
@@ -297,8 +316,14 @@ when there is none to change, one easy hill run joins on a free day, 48 hours fr
 reports NO-GYM with a fix (`ascend-admin/docs/decisions/2026-11-15-gym-training-moved-into-no-gym-period.md`).
 
 ## Return after a pause
-After a pause of more than seven days the app proposes seven days at three quarters or half
-(`engine/body/reentry.ts#proposeReentry`), from the day you choose. The pause counts from your last real training. The
+After a pause of more than seven days the app proposes shorter trainings (`engine/body/reentry.ts#proposeReentry`), from the
+day you choose. How long follows the pause (`engine/body/reentryLong.ts`): up to 14 days one week at three quarters (or the
+half you chose), over 14 days a week at half and one at three quarters, over 28 days two weeks at half and one at three
+quarters. Those weeks are a share of what you did before the pause. After more than 14 days the hard runs of the first week
+and the test runs of all of them become easy runs, there is no catching up, and the later weeks stop before the taper and
+the week of a race. The strength of a return of several weeks
+teaches no new usual length (`durationLearning.ts#withoutReturnWeeks`). An easy
+run of that week goes along as `keep`, or the preparation of a race gives it the hard part. The pause counts from your last real training. The
 proposal comes in the first week after the return, and longer while you have not trained, once per pause. Three things belong
 to the same Akkoord:
 - when the first day holds only recovery, it swaps with the first strength or run (`reentry.ts#reentryFirstDay`);
@@ -307,7 +332,8 @@ to the same Akkoord:
 
 Without Akkoord the rest day shows an honest line. While the proposal is open there is no advice to catch up or to repeat a
 test: calm first, then catching up (`ascend-admin/docs/decisions/2026-11-23-return-after-break.md`,
-`ascend-admin/docs/decisions/2026-11-23-return-before-catch-up.md`).
+`ascend-admin/docs/decisions/2026-11-23-return-before-catch-up.md`,
+`ascend-admin/docs/decisions/2026-12-26-return-by-the-length-of-the-break.md`).
 
 ## Extra proposals of the app
 - Extra training (`engine/history/extraRun.ts#proposeExtraSession`): not in a week that lost something and would be full

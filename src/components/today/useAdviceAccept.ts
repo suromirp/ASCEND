@@ -1,11 +1,12 @@
 import { useAppData } from '../../state/AppDataContext';
 import type { Advice } from '../../engine/today/adviceEngine';
-import { REENTRY_TITLE, REENTRY_WHY, reentryCatchUpItems, reentryFirstDayItems, reentryNote } from '../../engine/body/reentry';
+import { REENTRY_TITLE, REENTRY_WHY, reentryChange } from '../../engine/body/reentry';
 import { hasIdleWish } from '../../engine/goals/wishGoal';
 import { NO_GOAL_WAVES_TITLE, mountainStillPlanned, noGoalWavesLines, wavesConsentPatch } from '../../engine/goals/noGoalWaves';
 import { BEGINNER_LADDER_EXPLANATION, BEGINNER_LADDER_TITLE, beginnerLadderLinesOn, ladderConsentPatch } from '../../engine/forge/program/beginnerLadderOffer';
 import { ladderText } from '../../text/ladder';
 import { planUpdateChange, planUpdateProposal } from '../../engine/planning/planUpdateOffer';
+import { calmGoalDaysOn } from '../../engine/running/calmGoalDays';
 import { raceAdviceChange, raceLeadInExplanation } from '../../engine/running/raceLeadInOffer';
 import { inDutch } from '../../text/language';
 import { racePrepText } from '../../text/racePrep';
@@ -39,18 +40,14 @@ export function useAdviceAccept(advice: Advice) {
       return true;
     }
     if (advice.reentry) {
-      const week = advice.reentry;
+      const parts = { week: advice.reentry, later: advice.reentryLater, easy: advice.reentryEasy, forgeDays: advice.reentryForgeDays, firstDay: advice.reentryFirstDay, catchUp: advice.reentryCatchUp };
       await horizon.propose(
         () => planHorizonChange({
           title: REENTRY_TITLE,
           why: 'Rustiger instap na een pauze.',
           explanation: REENTRY_WHY,
           trigger: 'reentry_planned',
-          settings: { reentryWeeks: [...(settings.reentryWeeks ?? []).filter((w) => w.from !== week.from), week] },
-          notes: [reentryNote(week, advice.reentryForgeDays, advice.reentryFirstDay, advice.reentryCatchUp)],
-          ...(advice.reentryFirstDay || advice.reentryCatchUp
-            ? { startItems: [...(advice.reentryFirstDay ? reentryFirstDayItems(advice.reentryFirstDay) : []), ...(advice.reentryCatchUp ? reentryCatchUpItems(advice.reentryCatchUp) : [])] }
-            : {}),
+          ...reentryChange(parts, settings.reentryWeeks),
         }),
         {
           eyebrow: 'Rustiger instap',
@@ -99,7 +96,7 @@ export function useAdviceAccept(advice: Advice) {
           ask: 'always',
           alwaysAsk: true,
           // What the races, the route of a trek and a third run change is only known in the proposal, so it always comes first.
-          direct: direct && !['races', 'route', 'trek', 'run', 'strength'].includes(update),
+          direct: direct && !['races', 'goalDays', 'route', 'trek', 'run', 'strength'].includes(update),
           notesTitle: ladderText.planUpdate.notesTitle,
           declined: ladderText.planUpdate.declined,
           onStored: stored,
@@ -125,8 +122,8 @@ export function useAdviceAccept(advice: Advice) {
           extraTitle: racePrepText.extraTitle,
           ask: 'always',
           alwaysAsk: true,
-          // What the build-up changes is only known in the proposal, so it always comes first.
-          direct: direct && !both,
+          // What the build-up and the calm days around your goals change is only known in the proposal, so it always comes first.
+          direct: direct && !both && calmGoalDaysOn(settings),
           notesTitle: racePrepText.notesTitle,
           declined: racePrepText.declined,
           onStored: stored,
