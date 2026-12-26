@@ -14,7 +14,7 @@ import { logSport } from '../history/sports';
 export type WeekendStep = NonNullable<Program['weekendStep']>;
 
 /** A hike of longer ago no longer says what your legs are used to; the same window as the meters of a trek. */
-const HIKE_DAYS = 56;
+export const HIKE_DAYS = 56;
 // Derived: between the 10% of a run and the 65% of the written plan. A hike at an easy pace loads less than a run.
 export const WEEKEND_STEP = 1.2;
 export const FIRST_HIKE = MOUNTAIN_HIKE_LADDER[0].targetMinutes;

@@ -186,6 +186,8 @@ export interface ProgressionTarget {
   phaseSteps: WeeklyProgressionStep[];
   /** A hike of a beginner: nothing makes it longer than `minutes`. */
   limit?: true;
+  /** In a weekend of two hiking days with the smaller steps: what the plan asks of the Sunday. */
+  sunday?: number;
 }
 
 // In a phase longer than its written ladder the last written wave repeats, instead of starting over at the first
@@ -273,7 +275,7 @@ function trekHikeOn(templateId: string, program: Program, dateIso: string, targe
   const note = sunday.note ?? ((packs.at(-1) ?? 0) > Math.max(0, ...packs.slice(0, -1)) ? HIKE_NOTE.heavier : HIKE_NOTE.same);
   const step = repeatNote({ ...target.step, targetMinutes: hike.minutes, elevationGainM: hike.metres, note }, position);
   // With the smaller steps the weekends grow from your own hikes already, so no first step of the phase stands under them.
-  if (position.phase.id === PHASE_EXPEDITION && readWeekendStep(program)) return { step, minutes: hike.minutes, phaseSteps: [step] };
+  if (position.phase.id === PHASE_EXPEDITION && readWeekendStep(program)) return { step, minutes: hike.minutes, phaseSteps: [step], sunday: sunday.minutes };
   const phaseSteps = target.phaseSteps.map((s) => {
     if (s.weekInPhase === step.weekInPhase) return step;
     const within = withinTrekDay({ minutes: s.targetMinutes, metres: s.elevationGainM ?? 0 }, day);
@@ -289,9 +291,9 @@ function smallerHikeOn(templateId: string, program: Program, dateIso: string, ta
   const { step } = target;
   const asked = { minutes: target.minutes, metres: step.elevationGainM ?? 0 };
   const hike = templateId === 'tpl_mountain_hike' ? sunday : beginnerDayOne({ ...sunday, kg: 0, note: '' }, asked);
-  if (hike.minutes >= asked.minutes) return undefined;
+  if (hike.minutes >= asked.minutes) return { ...target, sunday: sunday.minutes };
   const smaller = { ...step, targetMinutes: hike.minutes, elevationGainM: Math.min(hike.metres, asked.metres) };
-  return { step: smaller, minutes: hike.minutes, phaseSteps: [smaller] };
+  return { step: smaller, minutes: hike.minutes, phaseSteps: [smaller], sunday: sunday.minutes };
 }
 
 // A step of 110%, rounded to 5 minutes and at least 5 more, because 110% of 20 rounds back to 20.
