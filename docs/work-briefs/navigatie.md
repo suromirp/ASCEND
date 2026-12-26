@@ -1,6 +1,6 @@
 # Work brief: a guided run
 
-Following a chosen loop on Android: short cues at a turn, and a full map of its own. Decision:
+Following a loop on Android: cues at a turn and its own map. Decision:
 `2026-12-24-turn-cues-while-running.md`. Test mode, voice and turn finding in full: `docs/architecture/guided-run.md`.
 
 ## Files
@@ -17,8 +17,8 @@ Following a chosen loop on Android: short cues at a turn, and a full map of its 
 
 ## Never
 - Store or send the place of the run, except in the test mode (off by default): a file on the phone, in no backup, that
-  leaves it only through the share sheet. Never a real one in this repository, a test, a commit or a pull request.
-  The loop is kept until the run stops, and the last five loops with
+  leaves it only through the share sheet. Never a real one in the repository or a test.
+  The loop is kept until the run stops, the last five loops with
   their turns for a month (`foundTurns.ts`); wiping the start point wipes those too.
 - Guide along another round than the chosen loop: a wrong turn is worse than none. The answer of the route planner may cut a
   corner or take the other side of a canal (`sameLine`); you follow and see that answer, never the old line.
@@ -47,7 +47,7 @@ Following a chosen loop on Android: short cues at a turn, and a full map of its 
   "no turns". Never test against it in a loop.
 - The cue you heard is still the turn on the screen until you are past it.
 - Up and down one hill stays within 60 m of one place, and near the start: progress along the line is not standing still.
-- A sound that does not load is a wrong turn (silence is straight on): then the run does not start.
+- A sound that does not load: the run does not start (silence means straight on).
 - Two turns 46 m apart: the second may not sound before you are clearly past the first corner; test it with noise and while
   waiting there. Joining (`JOIN_TURNS_M`) and the longest lead (`MAX_LEAD_M`) belong together.
 - The wait after a turn may never be longer than half the piece to the next one. After "on" just past a corner that corner
@@ -57,9 +57,10 @@ Following a chosen loop on Android: short cues at a turn, and a full map of its 
 - Never overwrite a cue: after going wrong you can come back before it.
 - MapLibre adds the space it already keeps to that of `fitBounds`, and its style sheet sets `position` on its own box.
 - With the screen off the web part stands still; it asks the status when back.
-- Before the start (`RouteStartScreen.tsx`): your position is never the start or Thuis; a remembered place asks none.
-  Tiles: one order, advice first (`startWays.ts`). A kept route lives there (`route/start/KeptRoute.tsx`).
-- A search keeps the last route as a `ghost` (`routeMap.ts#fitRoutes`) and the panel's size.
+- Before the start (`RouteStartScreen.tsx`): your position is never Thuis or a fallback to it; "Vanaf hier" is the
+  first card (`startPlaces.ts`). Tiles: advice first (`startWays.ts`). A kept route: `route/start/KeptRoute.tsx`.
+- A search keeps a last route beside it as a `ghost` (`routeMap.ts#besideSearch`). The first loop shows early and is
+  never swapped (`earlyLoop.ts`). Memory only; a test calls `forgetSearches()`.
 - That map is the Briefing's, grown (`mapShare.ts`, `useMapGrow.ts`): one task per step, check frames, no picture in flow.
 
 ## Testing
