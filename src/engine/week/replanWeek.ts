@@ -71,8 +71,8 @@ export function illnessHeld(episodes: IllnessEpisode[] | undefined, today: strin
 
 // A run that the race block or the preparation gave another kind for its week, such as strides in a test week, still is
 // the training of its place. A kind you chose yourself is not: that goes back to the plan.
-const placeOf = (row: PlannedSession): string | undefined =>
-  (row.kindFrom || row.status === 'skipped' ? undefined : patternSlotOf(row.raceEase?.templateId ?? (row.blockQuiet ? HILLS_TEMPLATE_ID : row.templateId)));
+const madeFrom = (row: PlannedSession): string => row.raceEase?.templateId ?? (row.blockQuiet ? HILLS_TEMPLATE_ID : row.templateId);
+const placeOf = (row: PlannedSession): string | undefined => (row.kindFrom || row.status === 'skipped' ? undefined : patternSlotOf(madeFrom(row)));
 
 /** On the plan as the planner made it: nothing of yours, and no proposal, touched it. */
 export const byPlanner = (row: PlannedSession): boolean => !row.lock && row.status === 'planned' && !row.catchUp && !row.amount && !row.kindFrom && !row.leave && !row.fixed;
@@ -108,11 +108,12 @@ export function replanWeek(input: ReplanWeekInput): ReplanWeekResult {
   const keptOrdered = [...kept].sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate) || a.id.localeCompare(b.id));
   for (const row of keptOrdered) {
     if (validCatchUp(row.catchUp) && row.catchUp.fromDate < weekStart) continue;
-    const slot = nearest(row.scheduledDate, (x) => x.templateId === row.templateId)
+    const kind = madeFrom(row);
+    const slot = nearest(row.scheduledDate, (x) => x.templateId === kind)
       ?? (isTest(row.templateId)
         ? (input.blockTest ? nearest(row.scheduledDate, (x) => patternSlotOf(x.templateId) === EASY_TEMPLATE_ID) : undefined) ?? nearest(row.scheduledDate, (x) => idHasRole(x.templateId, 'hard_run', templates))
-        : slots.some((x) => x.templateId === row.templateId) ? undefined
-          : nearest(row.scheduledDate, (x) => patternSlotOf(x.templateId) === patternSlotOf(row.templateId)));
+        : slots.some((x) => x.templateId === kind) ? undefined
+          : nearest(row.scheduledDate, (x) => patternSlotOf(x.templateId) === patternSlotOf(kind)));
     if (slot) taken.add(slot);
   }
 

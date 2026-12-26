@@ -129,12 +129,13 @@ export async function planWeekReplan(weekStartIn: string, opts: { keepIds?: Read
   let plan = laid.sessions;
   let settled = await settle(plan);
   // The planner sometimes put a training beside its place, for a test for instance, and that can leave fewer problems than
-  // the bare pattern. A week nobody touched is as the planner made it already.
+  // the bare pattern. A week nobody touched is as the planner made it already, unless a training left it.
   const untouched = stored.filter((s) => inWeek(s.scheduledDate, weekStart)).every((s) => byPlanner(s) || logged.has(s.id));
   if (settled.problems > 0 || untouched) {
+    const storedIds = new Set(stored.map((s) => s.id));
     const standing = layOut(true).sessions;
     const other = await settle(standing);
-    if (other.problems < settled.problems || (untouched && other.problems === settled.problems)) { plan = standing; settled = other; }
+    if (other.problems < settled.problems || (untouched && other.problems === settled.problems && standing.every((s) => storedIds.has(s.id)))) { plan = standing; settled = other; }
   }
   let testMove: WeekReplanPlan['testMove'];
   // A test that still has to come stays in the week. It only goes to another day for a problem of its own, and only where

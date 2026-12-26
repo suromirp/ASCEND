@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runBootMigrations } from '../core/bootMigrations';
-import { wipeAllData, seedIfEmpty, syncProgramHorizon, PlannedSessionsRepo, SessionTemplatesRepo, TrainingGoalsRepo } from '../core/database';
+import { wipeAllData, seedIfEmpty, syncProgramHorizon, PlannedSessionsRepo, SessionLogsRepo, SessionTemplatesRepo, TrainingGoalsRepo } from '../core/database';
 import { buildGoalDraft } from '../../engine/goals/goalDraft';
 import { isRunTemplate } from '../../engine/running/raceLeadIn';
 import { primePlanningRegisters } from '../../state/planningSync';
 import { planWeekReplan } from './weekReplan';
 import { addDays, mondayOfWeek } from '../../utils/dates';
-import type { PlannedSession } from '../../models/training';
+import type { PlannedSession, SessionLog } from '../../models/training';
 import type { GoalDetails } from '../../models/goals';
 
 // Week opnieuw plannen in a week with a 5 km test. The test was made from the easy run, so that run does not come back
@@ -47,6 +47,32 @@ describe('planning a week with a test again', () => {
     expect(shape(before).some((s) => s.endsWith('tpl_test_run'))).toBe(true);
     at(addDays(monday, day), time);
     expect(shape((await planWeekReplan(monday))!.after)).toEqual(shape(before));
+  }, 60_000);
+
+  it('strides you already did or skipped keep the place of the Saturday run: no extra run comes', async () => {
+    const before = await PlannedSessionsRepo.getAll();
+    const strides = weekOf(before).find((s) => s.templateId === 'tpl_strides_run')!;
+    const tuesday = addDays(monday, 1);
+    await PlannedSessionsRepo.put({ ...strides, scheduledDate: tuesday, status: 'moved', movedFromDate: strides.scheduledDate, lock: { by: 'user', at: `${monday}T07:00:00.000Z` } });
+    await SessionLogsRepo.put({ id: 'done', plannedSessionId: strides.id, templateId: strides.templateId, type: 'cardio', completedDate: tuesday, completedAt: `${tuesday}T18:00:00.000Z`, variant: 'full', durationMinutes: 30, source: 'manual' } as SessionLog);
+    at(addDays(monday, 2), '08:00');
+    expect(runDays((await planWeekReplan(monday))!.after)).toHaveLength(runDays(before).length);
+    await SessionLogsRepo.delete('done');
+    await PlannedSessionsRepo.put({ ...strides, status: 'skipped', lock: { by: 'user', at: `${monday}T07:00:00.000Z` } });
+    at(monday, '08:00');
+    const after = (await planWeekReplan(monday))!.after;
+    expect(runDays(after)).toHaveLength(runDays(before).length - 1);
+    expect(shape(after).find((s) => s.endsWith('tpl_test_run'))).toBe(shape(before).find((s) => s.endsWith('tpl_test_run')));
+  }, 60_000);
+
+  it('an ordinary week that lost a training to the next one is laid again as the pattern has it', async () => {
+    const all = await PlannedSessionsRepo.getAll();
+    monday = addDays(monday, -14);
+    at(monday, '08:00');
+    const before = shape(all);
+    const legs = weekOf(all).find((s) => s.templateId === 'tpl_lower_a')!;
+    await PlannedSessionsRepo.put({ ...legs, scheduledDate: addDays(monday, 8), status: 'moved', movedFromDate: legs.scheduledDate, lock: { by: 'user', at: `${monday}T07:00:00.000Z` } });
+    expect(shape((await planWeekReplan(monday))!.after)).toEqual(before);
   }, 60_000);
 
   it('after a move of yours the test keeps a day to itself and no run goes', async () => {
