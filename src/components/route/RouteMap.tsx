@@ -79,7 +79,7 @@ const GRIP_OVER_PX = 20;
 // The height a lone button above the panel takes.
 const LONE_ROW_PX = 46;
 
-export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe, spot, keepAs, sketch, heights = false }: {
+export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe, spot, keepAs, sketch, heights = false, noPin = false }: {
   routes: MapRoute[];
   chosen: RouteStyle | undefined;
   // Where the loop begins, or where the panel searches while there is no loop. Without it the
@@ -124,6 +124,8 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   spot?: RoutePoint;
   // The pin button starts the route where you are (the start screen). False: it only shows you on the map.
   onMe?: () => boolean;
+  // No pin button: the screen has another way to start where you are.
+  noPin?: boolean;
   // The map at full height (RouteMapFull), only in the sheet and not when already large. Not
   // called "Groter": that is the Briefing button that opens this sheet.
   onBigger?: () => void;
@@ -496,7 +498,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
         )}
         {!quiet && (
           <div data-on-map className="absolute right-2 top-2 flex flex-col gap-2">
-            <MapButton icon="locatie" label={onMe ? routeStartText.fromHere : routeWayText.map.toMe} disabled={busy !== undefined} onClick={() => { if (!onMe?.()) void goToMe(); }} />
+            {!noPin && <MapButton icon="locatie" label={onMe ? routeStartText.fromHere : routeWayText.map.toMe} disabled={busy !== undefined} onClick={() => { if (!onMe?.()) void goToMe(); }} />}
             <MapButton icon="inbeeld" label={routeWayText.map.all} onClick={() => view.current?.fitAll()} />
             {onBigger && !full && <MapButton icon="groter" label={routeWayText.map.whole} onClick={onBigger} />}
           </div>

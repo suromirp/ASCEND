@@ -130,3 +130,7 @@ export function labelSpot({ at, middle, box, label, taken = [] }: { at: Spot; mi
   }
   return best.spot;
 }
+
+/** A label that only says the other loop is as long is left out rather than laid over a button of the map. */
+export const dropsLabel = (label: Pick<RouteLabel, 'lines'>, spot: Zone, taken: readonly Zone[]): boolean =>
+  label.lines.length === 1 && label.lines[0] === text.sameSize && taken.some((t) => spot.x < t.x + t.w && t.x < spot.x + spot.w && spot.y < t.y + t.h && t.y < spot.y + spot.h);

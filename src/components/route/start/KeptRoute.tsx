@@ -69,12 +69,12 @@ export function KeptBlock({ route, target, date, onOther, onRemove }: { route: S
   );
 }
 
-// Under the panel while another route is looked for: the kept one is still yours, and one tap goes back to it.
-export function KeptStays({ onStay }: { onStay: () => void }) {
+// Under the panel while another route is looked for: one line and one button back to the kept one.
+export function KeptStays({ line, onStay }: { line: string; onStay: () => void }) {
   return (
-    <div className="flex flex-col items-start">
-      <p className="text-xs leading-snug" style={dim}>{text.keptStays}</p>
-      <TextButton tone="dim" onClick={onStay}>{text.cancel}</TextButton>
+    <div className="flex items-center justify-between gap-3">
+      <p role="status" className="min-w-0 text-xs leading-snug" style={dim}>{line}</p>
+      <TextButton tone="dim" className="shrink-0" onClick={onStay}>{text.cancel}</TextButton>
     </div>
   );
 }

@@ -160,3 +160,26 @@ describe('safety on the screen itself', () => {
     expect(mapProps.last?.heights).toBe(true);
   });
 });
+
+describe('one thing once', () => {
+  it('no line about how the search was steered', () => {
+    show(model({ adjustLine: 'Bijgestuurd: gezocht op 45 minuten.' }));
+    expect(said()).not.toContain('Bijgestuurd');
+  });
+  it('the pin button goes when the card "Vanaf hier" is there, and no second "Bewaar als plek" beside the bookmark', () => {
+    show(model({ keepPoint: vi.fn() }), { keep: { busy: false, onKeep: () => undefined } });
+    expect(mapProps.last?.noPin).toBe(true);
+    expect(mapProps.last?.spot).toBeUndefined();
+    show(model({ keepPoint: vi.fn() }));
+    expect(mapProps.last?.spot).toEqual(HERE);
+  });
+  it('after "Andere route" one line and one button', () => {
+    const onStay = vi.fn();
+    const kept = { route: { style: 'adventure', points: [{ lat: 1, lon: 1 }, { lat: 1.1, lon: 1 }], distanceM: 3000, ascentM: 0 }, changing: true, onOther: () => undefined, onStay, onRemove: async () => true };
+    show(model({ adjustFail: 'Geen kortere lus gevonden.' }), { kept });
+    expect(said()).not.toContain('Geen kortere lus gevonden.');
+    expect(said()).toContain('Je bewaarde route blijft staan');
+    act(() => button('Annuleren')!.click());
+    expect(onStay).toHaveBeenCalledOnce();
+  });
+});

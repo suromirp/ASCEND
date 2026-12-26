@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, type RefObject } from 'react';
 import type { RouteStyle } from '../../models/route';
-import { labelSpot, type RouteLabel, type Zone } from '../../engine/route/routeAlternatives';
+import { dropsLabel, labelSpot, type RouteLabel, type Zone } from '../../engine/route/routeAlternatives';
 import { ROUTE_STYLE_NAME } from '../../engine/route/sessionRoute';
 import { runRouteText as text } from '../../text/runRoute';
 import type { RouteMapView } from './routeMapView';
@@ -38,6 +38,10 @@ export function RouteLabels({ labels, view, onChoose, onMoveRef, bottom = 0 }: {
         if (!inside) return;
         const size = { w: button.offsetWidth, h: button.offsetHeight };
         const { x, y } = labelSpot({ at: p, middle: view.current?.project(label.middle) ?? p, box: { w, h }, label: size, taken });
+        if (dropsLabel(label, { x, y, ...size }, taken)) {
+          button.style.visibility = 'hidden';
+          return;
+        }
         taken.push({ x, y, ...size });
         button.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
       });

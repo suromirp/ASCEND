@@ -156,7 +156,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     return true;
   });
   // Keeping the present spot as a place of your own: only when you stand somewhere that is not one yet.
-  const spot = !showKept && !indoor && hereCard?.chosen && !hereCard.home && model.mePoint && !savedAt(model.mePoint, model.savedPlaces ?? []) ? model.mePoint : undefined;
+  const spot = !keep && !showKept && !indoor && hereCard?.chosen && !hereCard.home && model.mePoint && !savedAt(model.mePoint, model.savedPlaces ?? []) ? model.mePoint : undefined;
   const keepPoint = model.keepPoint;
   const keepAs = keepPoint && { suggested: nextPlaceName(model.savedPlaces ?? [], text.placeName), save: keepPoint };
   // Each at its own fixed spot: the ways first, the places under them. Not in the strip.
@@ -180,7 +180,9 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const keptRoutes = useMemo(() => (showKept ? [{ style: kept.route.style, points: kept.route.points }] : undefined), [showKept, kept]);
   const oldRoutes = useMemo(() => (old ? [{ style: old.style, points: old.points }] : undefined), [old]);
   const adjusted = model.adjustLine !== '';
-  const said = other.busy ? text.searchingOther : model.adjustFail || other.failLine || (sameKept ? text.sameAsKept : '') || model.adjustLine || other.note;
+  // What a tap gave back; how the search was steered is the app's own business. After "Andere route" the line and the
+  // button under the card say it all.
+  const said = kept?.changing ? '' : other.busy ? text.searchingOther : model.adjustFail || other.failLine || other.note;
   const [searchPlace, setSearchPlace] = useState(false);
   // Only where a start is chosen: not indoors and not with a kept route.
   const canSearchPlace = !indoor && !showKept && !!model.choosePlace;
@@ -205,7 +207,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const iconButton = 'flex min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border disabled:opacity-40';
   const iconStyle = { borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' };
 
-  const stays = kept?.changing && <KeptStays onStay={kept.onStay} />;
+  const stays = kept?.changing && <KeptStays line={sameKept ? text.sameAsKept : text.keptStays} onStay={kept.onStay} />;
 
   // What scrolls and what stays: the main button never leaves the screen.
   let tray: ReactNode;
@@ -392,6 +394,8 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
                 tapped={showKept ? undefined : model.tapPoint}
                 hasHome={model.hasHome}
                 {...(startHere ? { onMe: startHere } : {})}
+                // The pin button does what the card "Vanaf hier" does, so only without that card.
+                noPin={placesNow && !!hereCard}
                 {...(keepAs && !showKept ? { keepAs, ...(spot ? { spot } : {}) } : {})}
                 onMakeHome={showKept ? undefined : model.makeHome}
                 heights={!showKept && model.heightFromTiles}
