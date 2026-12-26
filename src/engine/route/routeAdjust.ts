@@ -183,6 +183,34 @@ export function crossesArea(points: readonly RoutePoint[], area: AvoidArea): boo
 export const crossesAny = (points: readonly RoutePoint[], areas: readonly AvoidArea[] | undefined): boolean => (areas ?? []).some((a) => crossesArea(points, a));
 export const insideAny = (p: RoutePoint, areas: readonly AvoidArea[] | undefined): boolean => (areas ?? []).some((a) => metersBetween(p, a) <= a.radiusM);
 
+// A tap this close to the loop means that part of it: about a finger at the zoom a loop fills.
+const TAP_ON_LOOP_M = 120;
+// The stretch around the tap that "Vermijd dit stuk" avoids, in metres on each side.
+const AROUND_TAP_M = 300;
+
+// The stretch of the loop around a tapped point; undefined when the tap is not on the loop.
+export function pieceAround(points: RoutePoint[], tap: RoutePoint): LoopPiece | undefined {
+  if (points.length < 2) return undefined;
+  const cum = cumulative(points);
+  let best = { away: Infinity, at: 0 };
+  for (let i = 1; i < points.length; i++) {
+    const away = toSegmentM(tap, points[i - 1], points[i]);
+    if (away >= best.away) continue;
+    // Where on this step the tap lies nearest, flat around the tap.
+    const k = Math.cos((tap.lat * Math.PI) / 180);
+    const [ax, ay] = [(points[i - 1].lon - tap.lon) * k, points[i - 1].lat - tap.lat];
+    const [dx, dy] = [(points[i].lon - points[i - 1].lon) * k, points[i].lat - points[i - 1].lat];
+    const along = dx || dy ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy))) : 0;
+    best = { away, at: cum[i - 1] + (cum[i] - cum[i - 1]) * along };
+  }
+  if (!(best.away <= TAP_ON_LOOP_M)) return undefined;
+  const total = cum[cum.length - 1];
+  const fromM = Math.max(0, best.at - AROUND_TAP_M);
+  const toM = Math.min(total, best.at + AROUND_TAP_M);
+  const inner = points.filter((_, i) => cum[i] > fromM && cum[i] < toM);
+  return { index: 0, fromM, toM, distanceM: toM - fromM, ascentM: undefined, points: [pointAt(points, cum, fromM), ...inner, pointAt(points, cum, toM)] };
+}
+
 // A circle around the middle of the piece, or why it cannot.
 export function avoidPiece(piece: LoopPiece, start: RoutePoint, avoided: readonly AvoidArea[]): { ok: true; area: AvoidArea } | { ok: false; line: string } {
   if (avoided.length >= MAX_AVOID) return { ok: false, line: routeWayText.adjust.maxAvoid(MAX_AVOID) };

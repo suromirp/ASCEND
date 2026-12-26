@@ -9,7 +9,7 @@ import { proposeSimple } from './planner/outAndBack';
 import {
   AVOID_MAX_M, MAX_AVOID, MIN_LOOP_KM, adjustFailLine, adjustSummary, avoidPiece, canReverse, crossesArea, isAdjusted, loopPieces, maxLoopKm, pieceLengthM, pieceLine,
   reverseProposal, settleAdjust, stepDistance, tooTiny, NO_ADJUST,
-  searchTarget } from './routeAdjust';
+  searchTarget, pieceAround } from './routeAdjust';
 
 // Everything is made up: a start that is nowhere.
 const START: RoutePoint = { lat: 52.1, lon: 5.9 };
@@ -200,5 +200,23 @@ describe('searchTarget: the target of the search', () => {
     expect(searchTarget(hike, 1)).toStrictEqual({ ...hike, distanceKm: 9 });
     expect(searchTarget(hike, -1.5)).toStrictEqual({ ...hike, distanceKm: 6.5 });
     expect(searchTarget({ distanceKm: 6, ascentM: 0 }, 0.5)).toStrictEqual({ distanceKm: 6.5, ascentM: 0 });
+  });
+});
+
+describe('the stretch around a tap on the loop', () => {
+  // A straight made-up line of 3 km to the north, a point every 100 m.
+  const line = Array.from({ length: 31 }, (_, i) => ({ lat: 52.5 + i * 0.0009, lon: 5.5 }));
+  it('is about 600 m around the tapped spot, so the avoided circle lies there', () => {
+    const piece = pieceAround(line, { lat: line[15].lat, lon: 5.5005 })!;
+    expect(Math.round(piece.distanceM / 10) * 10).toBe(600);
+    const area = avoidPiece(piece, line[0], []);
+    expect(area.ok).toBe(true);
+    if (area.ok) expect(metersBetween(area.area, line[15])).toBeLessThan(20);
+  });
+  it('is nothing for a tap away from the loop', () => {
+    expect(pieceAround(line, { lat: line[15].lat, lon: 5.51 })).toBeUndefined();
+  });
+  it('at the start it cannot be avoided', () => {
+    expect(avoidPiece(pieceAround(line, line[0])!, line[0], []).ok).toBe(false);
   });
 });

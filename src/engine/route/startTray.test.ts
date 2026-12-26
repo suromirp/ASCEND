@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RouteProposal, RouteTarget } from '../../models/route';
-import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts , rowScroll, keptFacts } from './startTray';
+import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts , rowScroll, keptFacts, cardStatus } from './startTray';
 
 const line = (ele: number[]) => ele.map((e, i) => ({ lat: 52 + i * 0.001, lon: 6, ele: e }));
 const proposal = (over: Partial<RouteProposal>): RouteProposal => ({ style: 'adventure', distanceM: 6000, ascentM: 0, points: line([10, 10, 10]), ...over } as RouteProposal);
@@ -105,5 +105,19 @@ describe('the numbers of a kept route', () => {
     expect(kept.off).toBeUndefined();
     expect(kept.climb?.short ?? false).toBe(false);
     expect(kept.climb?.asked).toBeUndefined();
+  });
+});
+
+describe('the one quiet line of the route card', () => {
+  const none = { startLine: '', usual: ['De lus begint bij Thuis.'], found: [], mapLine: '' };
+  it('is the missing kind first, then a start that deviates, then what was found, then an old map', () => {
+    expect(cardStatus({ ...none, failed: 'Heen en weer: niets.', startLine: 'Thuis kon niet gelezen worden.', found: ['a'] })).toBe('Heen en weer: niets.');
+    expect(cardStatus({ ...none, startLine: 'Thuis kon niet gelezen worden.', found: ['a'] })).toBe('Thuis kon niet gelezen worden.');
+    expect(cardStatus({ ...none, found: ['a', 'b'], mapLine: 'oud' })).toBe('a');
+    expect(cardStatus({ ...none, mapLine: 'oud' })).toBe('oud');
+  });
+  it('says nothing about a start the chosen card already says', () => {
+    expect(cardStatus({ ...none, startLine: 'De lus begint bij Thuis.' })).toBeUndefined();
+    expect(cardStatus(none)).toBeUndefined();
   });
 });

@@ -85,3 +85,13 @@ export function rowScroll(starts: readonly number[], chosen: { start: number; en
   const at = starts.map((s) => s - pad).filter((s) => s >= least && s <= chosen.start - pad);
   return at.length > 0 ? Math.min(...at) : chosen.start - pad;
 }
+
+/**
+ * The one quiet line of the route card beside the answer to a tap: why the other kind of route is not there, else where
+ * the start deviates, else what was found around you, else an old map. `usual` are the start lines that only repeat
+ * what the card of the chosen place already says.
+ */
+export function cardStatus(i: { failed?: string; startLine: string; usual: readonly string[]; found: readonly string[]; mapLine: string }): string | undefined {
+  const start = i.startLine && !i.usual.includes(i.startLine) ? i.startLine : undefined;
+  return i.failed || start || i.found[0] || i.mapLine || undefined;
+}
