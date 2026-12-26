@@ -22,7 +22,7 @@ export function WhereRow({ cards, onPick, ways, onWay }: { cards: StartPlaceCard
   const box = useRef<HTMLDivElement>(null);
   const chosenKey = ways.find((w) => w.chosen)?.key ?? cards.find((c) => c.chosen)?.key;
   useEffect(() => {
-    box.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+    (box.current?.querySelector<HTMLElement>('[data-way][aria-pressed="true"]') ?? box.current?.querySelector<HTMLElement>('[aria-pressed="true"]'))?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
   }, [chosenKey]);
   return (
     <div ref={box} role="group" aria-label={text.where} data-no-sheet-drag="" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">

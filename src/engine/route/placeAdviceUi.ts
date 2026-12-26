@@ -32,7 +32,7 @@ export const ADVICE_TEXT = {
   foundTitle: 'Op de kaart lag',
   ownChoice: (label: string) => `Je koos zelf: ${label}.`,
   // The default way is indoors and you did not choose: there is no loop to base advice on.
-  indoorDefault: 'Je doet dit nu binnen. Wil je buiten, kies dat via Kies waar je traint.',
+  indoorDefault: 'Je doet dit nu binnen.',
   loopFellBack: (first: string, got: string) => `${first} lukte niet, dit is een ${got}.`,
 } as const;
 

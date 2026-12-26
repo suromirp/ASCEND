@@ -329,7 +329,7 @@ export function TrainingBriefing({
   const plan = heart.plan ?? workout;
   const treadmill = resultMode ? undefined : treadmillCard(workout, view.place, template.name);
   // The other ways to do this training, for the row in the start screen. Choosing one outdoors also starts the search.
-  const ways = { ...startWays({ places, chosen: view.place, advised: advisedKey }), onPick: (key: string) => { choosePlace(key); if (placeIsOutdoor(template.id, key)) { setDeclined(false); setTapped(true); } } };
+  const ways = { ...startWays({ places, chosen: view.place, advised: advisedPlaceKey(advice, defaultPlace(template)) }), onPick: (key: string) => { choosePlace(key); if (placeIsOutdoor(template.id, key)) { setDeclined(false); setTapped(true); } } };
   // One line opens the screen where you choose. With a route to look for, opening it starts the search: a map that
   // waits for a search that never starts is a dead end. A kept route stays, and the screen then only chooses the way.
   const openWhere = () => {
@@ -507,7 +507,7 @@ export function TrainingBriefing({
         );
         const routeAdvice: RouteAdviceUi = { line: adviceLine ? <PlaceAdviceLine view={adviceLine} onWhy={() => openOver('why')} /> : undefined, covered: !!adviceLine?.coversGoal, onAnother: () => openOver('another') };
         return sheet === 'route'
-          ? <RouteStartScreen template={template} model={model} date={date} onClose={() => setSheet(undefined)} onDecline={() => setDeclined(true)} advice={routeAdvice} allOptions={() => setSheet('routeAll')} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme, idle: showSaved }} {...(canKeep ? { keep: { busy: saveState === 'busy', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
+          ? <RouteStartScreen template={template} model={model} date={date} onClose={() => setSheet(undefined)} onDecline={() => setDeclined(true)} advice={routeAdvice} allOptions={() => setSheet('routeAll')} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme, idle: showSaved }} {...(canKeep ? { keep: { busy: saveState === 'busy', failed: saveState === 'failed', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
           : <BigRouteSheet template={template} model={model} date={date} onClose={() => setSheet('route')} onDecline={() => setDeclined(true)} advice={routeAdvice} />;
       })()}
       {sheet === 'why' && adviceLine && (

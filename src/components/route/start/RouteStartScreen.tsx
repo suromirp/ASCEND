@@ -92,9 +92,10 @@ function MiniProfile({ proposal }: { proposal: RouteProposal }) {
 // The chosen route in one block: which kind (a tap switches), its height line, the numbers, and only the warnings as text.
 function RouteBlock({ model, style, proposal }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal }) {
   const { target, okStyles, order } = model;
-  // What the route misses is in the numbers themselves (30 / 35 min, 70 / 110 m), so only a warning about the road
-  // itself stays as a sentence.
-  const warnings = splitLoopNotes(proposal, target, proposalNotes(proposal, target), { covered: true }).amber;
+  // What the route misses is in the numbers themselves (30 / 35 min, 70 / 110 m): only then its sentence goes. A
+  // warning about the road itself, and a miss without a number, stay as a sentence.
+  const facts = trayFacts(proposal, target);
+  const warnings = splitLoopNotes(proposal, target, proposalNotes(proposal, target), { covered: facts.off !== undefined || !!facts.climb?.short }).amber;
   const styles = order.filter((s) => okStyles.includes(s));
   return (
     <div className="flex flex-col gap-1 rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-raised)' }}>
@@ -156,7 +157,7 @@ function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined,
 // screen only chooses the way. `keep`: keep this route with the training.
 export interface StartWaysUi extends StartWays { onPick: (key: string) => void; programme?: ReactNode; idle?: boolean }
 
-export function RouteStartScreen({ template, model, date, onClose, onDecline, advice, allOptions, advisedSpot, ways, keep }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; advice: RouteAdviceUi; allOptions: () => void; advisedSpot?: 'origin' | RoutePoint; ways?: StartWaysUi; keep?: { busy: boolean; onKeep: () => void } }) {
+export function RouteStartScreen({ template, model, date, onClose, onDecline, advice, allOptions, advisedSpot, ways, keep }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; advice: RouteAdviceUi; allOptions: () => void; advisedSpot?: 'origin' | RoutePoint; ways?: StartWaysUi; keep?: { busy: boolean; failed?: boolean; onKeep: () => void } }) {
   // No sheetRef: a map is dragged, so this screen does not close on a swipe down. The back button works.
   const { closing, requestClose } = useSheetClose(() => {
     model.other.cancelVia();
@@ -178,9 +179,9 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const idle = !!ways?.idle && !indoor;
   // Indoors no place card is chosen, and a tap on one goes back outside first. The advice is one star: a way that
   // has it takes it from the places. Without a search there are no places to start at.
-  const wayAdvised = !!ways?.tiles.some((t) => t.advised);
+  const { tiles, show } = whereTiles(ways, idle ? 0 : places.cards.length);
+  const wayAdvised = tiles.some((t) => t.advised);
   const cards = idle ? [] : places.cards.map((c) => ({ ...c, chosen: c.chosen && !indoor, advised: c.advised && !wayAdvised }));
-  const { tiles, show } = whereTiles(ways, cards.length);
   const pickCard = (card: (typeof cards)[number]) => {
     if (indoor && ways?.routeKey) ways.onPick(ways.routeKey);
     places.pick(places.cards.find((c) => c.key === card.key) ?? card);
@@ -234,6 +235,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
       {/* The way there is the main button, and the start stays beside it: the phone does not always know you arrived. */}
       {away && actions.canRun && <SecondaryButton onClick={actions.run}>{guideText.open}</SecondaryButton>}
       {outcome}
+      {keep?.failed && <p role="status" className="text-xs leading-snug" style={amber}>{SAVED_ROUTE_TEXT.saveFailed}</p>}
     </>
   );
   if (searching) {
