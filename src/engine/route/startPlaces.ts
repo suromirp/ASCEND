@@ -166,9 +166,9 @@ export function startPlaceCards({ spots, origin, templateId, start, atHere, advi
 
 // A real hill, and no more climbs than this to get what the training asks: else it is the same little hill again and
 // again.
-export const CLIMB_PLACE_MIN_M = 30;
-export const CLIMB_PLACE_TIMES = 10;
-export const CLIMB_PLACES_MAX = 2;
+const CLIMB_PLACE_MIN_M = 30;
+const CLIMB_PLACE_TIMES = 10;
+const CLIMB_PLACES_MAX = 2;
 
 /**
  * Places where the climb the loop near you cannot give is there: real hills (no stairs) within your drive limit, the
