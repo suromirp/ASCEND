@@ -29,7 +29,7 @@ describe('the day a new goal opens on', () => {
     const day = firstRaceDay(half, TODAY, [beside]);
     expect(day > alone).toBe(true);
     expect(isoWeekday(day)).toBe(7);
-    const own = (date: string) => ({ ...race(date), id: 'half', details: half, priority: suggestPriority([beside], date) });
+    const own = (date: string) => ({ ...race(date), id: 'half', details: half, priority: suggestPriority([beside], date, undefined, { tile: 'run_race', details: half }) });
     expect(conflictsForGoals([beside, own(alone)], new Set(), TODAY)).toHaveLength(1);
     expect(conflictsForGoals([beside, own(day)], new Set(), TODAY)).toEqual([]);
     expect(conflictsForGoals([beside, own(addDays(day, -7))], new Set(), TODAY)).toHaveLength(1);
