@@ -508,7 +508,7 @@ describe('hikes that get another length', () => {
   it('are not told a second time when the list of changes already names them', async () => {
     await start({ daysPerWeek: 5 });
     const goal = (await TrainingGoalsRepo.getAll())[0];
-    const plan = await computeHorizonPlan({ title: 'Doel', why: 'Test.', explanation: 'Test.', trigger: 'goal_changed', goals: [{ ...goal, targetDate: addDays(saturday(31), 1) }] });
+    const plan = await computeHorizonPlan({ title: 'Doel', why: 'Test.', explanation: 'Test.', trigger: 'goal_changed', goals: [{ ...goal, targetDate: addDays(saturday(31), 2) }] });
     expect(plan.proposal.consequences).toContain('krijgt een andere lengte');
     expect(plan.hikes).toBeUndefined();
   });

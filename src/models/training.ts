@@ -194,7 +194,11 @@ export interface SessionTemplate {
 
 type PlannedSessionStatus = 'planned' | 'moved' | 'skipped' | 'optional';
 
-export interface MadeShort { minutes: number; for: string; was?: number }
+export interface MadeShort {
+  minutes: number; for: string; was?: number;
+  /** Fresh legs for a test or race: that measure differs per day, so it stays short as long as that test or race stands. */
+  fresh?: true;
+}
 
 /**
  * A template on a date. Done is not stored: it follows from a SessionLog with this id, so plan and history cannot

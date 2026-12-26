@@ -52,7 +52,7 @@ export interface PreviewMove {
   sessionId?: string;
   isNew?: true;
   minutes?: number;
-  // Only with 'change': how long the old training was.
+  // Only with 'change' and 'length': how long the training was (withOldLengths).
   wasMinutes?: number;
   // A fixed length that goes, where the usual one is not known here.
   usualLength?: true;
@@ -123,6 +123,18 @@ export function entryMinutes(data: Pick<ProposalPreviewData, 'after'>, e: Previe
   if (e.change === 'weg' || e.change === 'vervalt') return plannedMinutesOf(row, t, programNow);
   const read = () => withDurationScope(scope, () => plannedMinutesOf(row, t, program));
   return data.after ? withFixedMinutesOf(data.after, read) : read();
+}
+
+/** The moves with how long the training was, where that length or kind changes. `sessions` and `program` are those of now. */
+export function withOldLengths(moves: readonly PreviewMove[], sessions: readonly PlannedSession[], templates: readonly SessionTemplate[], program: Program | null | undefined): PreviewMove[] {
+  return moves.map((m) => {
+    if (m.wasMinutes !== undefined || m.minutes === undefined || (m.action !== 'length' && m.action !== 'change')) return m;
+    const row = sessions.find((s) => s.id === m.sessionId);
+    const t = row && templates.find((x) => x.id === row.templateId);
+    if (!row || !t || t.type === 'recovery' || !lengthKnown(row)) return m;
+    const wasMinutes = plannedMinutesOf(row, t, program);
+    return m.action === 'length' && wasMinutes === m.minutes ? m : { ...m, wasMinutes };
+  });
 }
 
 /** The difference between two plans, day by day. `alsoWeeks` are weeks to show even when nothing in them changes. */

@@ -450,8 +450,8 @@ describe('the day before the main trek', () => {
   const longOn = async (day: string) => (await rows(day, day)).filter((s) => isHike(s.templateId) || s.templateId === 'tpl_long_run').map((s) => s.templateId);
   // The day after the hiking day and after the long run.
   const DAYS = [6, 7];
-  // A plan from before the walk: the consent is not there, so the training of that day stands.
-  const asBefore = async () => { await SettingsRepo.set({ walkBeforeMain: undefined }); await open(); };
+  // A plan from before the walk and the calm days: neither consent is there, so the training of that day stands.
+  const asBefore = async () => { await SettingsRepo.set({ walkBeforeMain: undefined, calmGoalDays: undefined }); await open(); };
 
   it('has a walk in a new plan, whatever day you leave', async () => {
     for (const weekday of [0, 1, 2, 3, 4, 5, 6]) {
@@ -473,25 +473,26 @@ describe('the day before the main trek', () => {
       if ((await longOn(eve)).length === 0) continue;
       found += 1;
       await expectQuiet(TODAY);
-      expect(await offers(TODAY)).toEqual(['dayBefore']);
-      expect(await offers(TODAY, [`walk-before:${(await main()).id}`])).toEqual([]);
+      expect(await offers(TODAY)).toEqual(['goalDays']);
+      expect(await offers(TODAY, ['goal-days'])).toEqual([]);
       at(TODAY);
-      const before = seen(await rows(TODAY, addDays(day, -2)));
+      const before = seen(await rows(TODAY, addDays(day, -8)));
       const now = await facts(TODAY);
-      const plan = await computeHorizonPlan({ ...planUpdateProposal('dayBefore', now), trigger: 'availability_changed', ...planUpdateChange('dayBefore', now) });
-      expect(plan.notes.join(' ')).toContain('wandel je kort');
+      const plan = await computeHorizonPlan({ ...planUpdateProposal('goalDays', now), trigger: 'availability_changed', ...planUpdateChange('goalDays', now) });
+      expect(plan.notes.join(' ')).toContain('In de week voor je wedstrijd of tocht train je korter en lichter. De dag ervoor en de twee dagen erna duurt je training hooguit een half uur.');
       expect(plan.proposal.changes.length).toBeGreaterThan(0);
       // The card already shows which training goes, how long it was and what comes in its place.
-      const [shown, ...more] = planUpdateAdvice({ ...now, responded: () => false })[0].moves ?? [];
+      const moves = planUpdateAdvice({ ...now, responded: () => false })[0].moves ?? [];
+      const shown = moves.find((m) => m.to === eve)!;
       const [was] = now.planned.filter((s) => s.id === shown.sessionId);
       const templateOf = (id: string) => now.templates.find((t) => t.id === id);
-      expect(more).toEqual([]);
-      expect(shown).toMatchObject({ action: 'change', to: eve, name: templateOf(was.templateId)?.name, newName: 'Wandeling', minutes: 20 });
-      expect(shown.wasMinutes).toBeGreaterThan(20);
+      expect(moves.filter((m) => !m.to || m.to < addDays(day, -7))).toEqual([]);
+      expect(shown).toMatchObject({ action: 'change', to: eve, name: templateOf(was.templateId)?.name, newName: 'Wandeling', minutes: 30 });
+      expect(shown.wasMinutes).toBeGreaterThan(30);
       expect((await applyHorizonPlanNow(plan, { prime: primePlanningRegisters })).status).toBe('applied');
       expect(await rows(eve, eve)).toContainEqual(expect.objectContaining({ id: shown.sessionId, templateId: LADDER_SATURDAY, plannedMinutes: shown.minutes }));
       expect(await longOn(eve)).toEqual([]);
-      expect(seen(await rows(TODAY, addDays(day, -2)))).toEqual(before);
+      expect(seen(await rows(TODAY, addDays(day, -8)))).toEqual(before);
       expect(await offers(TODAY)).toEqual([]);
       await expectQuiet(TODAY);
     }
@@ -549,11 +550,14 @@ describe('the day before the main trek', () => {
     await start('trek', { goalDate: day });
     await asBefore();
     const trek = await main();
+    const [kept] = (await rows(addDays(day, -1), addDays(day, -1))).filter((s) => isHike(s.templateId) || s.templateId === 'tpl_long_run');
     const renamed = await change([{ ...trek, name: 'Andere naam' }], false);
     expect(renamed.input.settings?.walkBeforeMain).toBeUndefined();
     const race = await change([raceOn(dayOf(6, 6))]);
     expect(race.input.settings?.walkBeforeMain).toBeUndefined();
-    expect(await longOn(addDays(day, -1))).not.toEqual([]);
+    // A new race brings the calm days around every goal, so the proposal names the training of that day.
+    expect(race.input.settings?.calmGoalDays).toBe('agreed');
+    expect(race.proposal.changes.map((c) => c.plannedSessionId)).toContain(kept.id);
   }, 60000);
 });
 

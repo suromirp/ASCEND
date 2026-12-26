@@ -113,26 +113,23 @@ async function stableText(page) {
   return previous;
 }
 
-// The Briefing with another way chosen: through the "Anders kiezen" sheet, which then closes.
+// The Briefing with another way chosen: through the row "where do you do this training" of the start screen, which
+// then closes.
 async function briefingWith(page, training, way) {
   await tap(page, `button[data-sheet-from]:has-text("${training}")`);
   await tap(page, '[role=dialog] button:has-text("Briefing")');
   if (!way) return;
-  await tap(page, 'button:has-text("Anders kiezen")');
-  const rows = page.locator('[data-another-rows] button[aria-pressed]');
-  const n = await rows.count();
-  for (let i = 0; i < n; i++) {
-    const name = await rows.nth(i).locator('span span').first().evaluate((e) => e.firstChild?.textContent ?? '');
-    if (name === way) {
-      await rows.nth(i).tap();
-      await page.waitForTimeout(1200);
-      // "Anders kiezen" lies on the week's sheet: close the top one.
-      await page.locator('button[aria-label="Sluiten"]').last().tap();
-      await page.waitForTimeout(1200);
-      return;
-    }
-  }
-  throw new Error('way not found in Anders kiezen: ' + way);
+  await tap(page, 'button:has-text("Kies waar je traint")');
+  const tile = page.locator(`[data-way="${way}"]`).first();
+  if (!(await tile.count())) throw new Error('way not found in the start screen: ' + way);
+  await tile.scrollIntoViewIfNeeded();
+  await tile.tap();
+  await page.waitForTimeout(1200);
+  // Indoors the screen closes with its main button, outdoors with the way back.
+  const done = page.locator('[role=dialog] button:has-text("Klaar")').last();
+  if (await done.count()) await done.tap();
+  else await page.locator('[role=dialog] button:has-text("Terug")').last().tap();
+  await page.waitForTimeout(1200);
 }
 
 // A part of a screen can come after the first text of it, so a tap waits for its button.

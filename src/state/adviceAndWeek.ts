@@ -207,10 +207,10 @@ export function useAdviceAndWeek(deps: {
     const anchor = planEndDay(trainingGoals, goalMilestones, today, settings.afterMainGoal, { directionStart: settings.directionStart, goalWithoutDate: settings.goalWithoutDate });
     const mainGoalId = mainGoal(trainingGoals, new Set(goalMilestones.map((m) => m.goalId)))?.id;
     return raceLeadInAdvice({
-      blocks: raceBlocks(trainingGoals, mainGoalId, anchor, today, { raceBuildUp: settings.raceBuildUp }), anchor, today, mode: resolveRaceLeadInMode(settings.raceLeadInMode),
-      register: acceptedLeadIn(settings.raceLeadIn, trainingGoals, today), planned: plannedSessions, templates, responded: (id) => adviceResponses[id]?.response === 'declined',
+      blocks: raceBlocks(trainingGoals, mainGoalId, anchor, today, { raceBuildUp: settings.raceBuildUp, calmGoalDays: settings.calmGoalDays }), anchor, today, mode: resolveRaceLeadInMode(settings.raceLeadInMode),
+      register: acceptedLeadIn(settings.raceLeadIn, trainingGoals, today), planned: plannedSessions, templates, after: afterGoalWindows(trainingGoals, mainGoalId, anchor, today, settings), responded: (id) => adviceResponses[id]?.response === 'declined',
     });
-  }, [trainingGoals, goalMilestones, settings.afterMainGoal, settings.directionStart, settings.goalWithoutDate, settings.raceLeadInMode, settings.raceLeadIn, settings.raceBuildUp, settings.illnessEpisodes, plannedSessions, templates, adviceResponses, addsRun]);
+  }, [trainingGoals, goalMilestones, settings, plannedSessions, templates, adviceResponses, addsRun]);
   // One question per race: the build-up around your races goes into the preparation.
   const { updates: updateOffer, leadIn: leadInOffer } = useMemo(() => oneRaceQuestion({
     updates: planUpdates, leadIn: preparation, ill: !mayPropose(todayISO(), settings.illnessEpisodes), races: racesAhead(updateFacts).length,

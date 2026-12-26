@@ -9,7 +9,8 @@ import type { TrainingGoal } from '../../models/goals';
 import { effectivePriority, goalDetailsOf, isRaceGoal } from '../goals/goalLabels';
 import { daysBetween } from '../../utils/dates';
 import { plannedRaceMinutes } from './raceMinutes';
-import { taperRaceOf } from './raceBuildUp';
+import { calmGoalDaysOn, LONG_CAP_SHORT_RACE, shortRaceDays } from './calmGoalDays';
+import { raceBuildUpOn, taperRaceOf } from './raceBuildUp';
 
 // Setting AppSettings.longRunGrowth. wave: per four week block. biweekly: at most 10% per two weeks.
 // weekly (advice): 10% a week with the lighter week, peak every other week (Frandsen 2025; Nielsen 2014,
@@ -43,11 +44,15 @@ function longRunPeakMinutes(variant: string | undefined): number {
   return (variant && PEAK_BY_VARIANT[variant]) || 0;
 }
 
+/** The build with what you agreed to. */
+export const agreedRunBuild = (goals: TrainingGoal[], mainGoalId: string | undefined, today: string, settings: { longRunGrowth?: unknown; raceBuildUp?: unknown; calmGoalDays?: unknown }) =>
+  programRunBuild(goals, mainGoalId, today, settings.longRunGrowth, raceBuildUpOn(settings), calmGoalDaysOn(settings));
+
 /** The build of the program to the next Top or Voortop running race, also in a program to a trek: within
  * the 110% brake, the peak the larger of race and program peak. With `careful` (raceBuildUp.ts) it builds to the
  * longest race ahead, and every race on the way has its own taper. "Heel rustig" keeps the four week growth
- * but still tapers (taperOnly). */
-export function programRunBuild(goals: TrainingGoal[], mainGoalId: string | undefined, today: string, growth: unknown = LONG_RUN_GROWTH_ADVICE, careful = false): NonNullable<Program['runBuild']> | undefined {
+ * but still tapers (taperOnly). With `calm` (calmGoalDays.ts) the long run toward a race of up to 10 km has a limit. */
+export function programRunBuild(goals: TrainingGoal[], mainGoalId: string | undefined, today: string, growth: unknown = LONG_RUN_GROWTH_ADVICE, careful = false, calm = false): NonNullable<Program['runBuild']> | undefined {
   const choice = resolveLongRunGrowth(growth);
   // Without a race only the peak alternation reads the mark; the empty date makes readRunBuild ignore it.
   const ahead = goals
@@ -60,9 +65,11 @@ export function programRunBuild(goals: TrainingGoal[], mainGoalId: string | unde
   if (!next) return choice === 'weekly' || choice === 'biweekly' ? undefined : WAVE_NO_ALTERNATION;
   const peakMinutes = peakOf(next);
   const races = careful ? { races: ahead.map((g) => taperRaceOf(g, effectivePriority(g, mainGoalId) === 'top', peakOf(g), plannedRaceMinutes(goalDetailsOf(g)))) } : {};
+  const short = calm ? shortRaceDays(goals, mainGoalId, today) : undefined;
+  const cap = short ? { longCap: { minutes: LONG_CAP_SHORT_RACE, ...short } } : {};
   // Heel rustig: no gradual growth or peak alternation, but the taper before the race.
-  if (choice === 'wave') return { ...WAVE_NO_ALTERNATION, raceDate: next.targetDate, peakMinutes, taperOnly: true, ...races };
-  return { ...GROWTH_SPEC[choice], raceDate: next.targetDate, peakMinutes, ...races };
+  if (choice === 'wave') return { ...WAVE_NO_ALTERNATION, raceDate: next.targetDate, peakMinutes, taperOnly: true, ...races, ...cap };
+  return { ...GROWTH_SPEC[choice], raceDate: next.targetDate, peakMinutes, ...races, ...cap };
 }
 
 // After a race.

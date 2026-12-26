@@ -6,6 +6,7 @@ import { NO_GOAL_WAVES_TITLE, mountainStillPlanned, noGoalWavesLines, wavesConse
 import { BEGINNER_LADDER_EXPLANATION, BEGINNER_LADDER_TITLE, beginnerLadderLinesOn, ladderConsentPatch } from '../../engine/forge/program/beginnerLadderOffer';
 import { ladderText } from '../../text/ladder';
 import { planUpdateChange, planUpdateProposal } from '../../engine/planning/planUpdateOffer';
+import { calmGoalDaysOn } from '../../engine/running/calmGoalDays';
 import { raceAdviceChange, raceLeadInExplanation } from '../../engine/running/raceLeadInOffer';
 import { inDutch } from '../../text/language';
 import { racePrepText } from '../../text/racePrep';
@@ -99,7 +100,7 @@ export function useAdviceAccept(advice: Advice) {
           ask: 'always',
           alwaysAsk: true,
           // What the races, the route of a trek and a third run change is only known in the proposal, so it always comes first.
-          direct: direct && !['races', 'route', 'trek', 'run', 'strength'].includes(update),
+          direct: direct && !['races', 'goalDays', 'route', 'trek', 'run', 'strength'].includes(update),
           notesTitle: ladderText.planUpdate.notesTitle,
           declined: ladderText.planUpdate.declined,
           onStored: stored,
@@ -125,8 +126,8 @@ export function useAdviceAccept(advice: Advice) {
           extraTitle: racePrepText.extraTitle,
           ask: 'always',
           alwaysAsk: true,
-          // What the build-up changes is only known in the proposal, so it always comes first.
-          direct: direct && !both,
+          // What the build-up and the calm days around your goals change is only known in the proposal, so it always comes first.
+          direct: direct && !both && calmGoalDaysOn(settings),
           notesTitle: racePrepText.notesTitle,
           declined: racePrepText.declined,
           onStored: stored,

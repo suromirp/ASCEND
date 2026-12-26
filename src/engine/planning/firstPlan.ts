@@ -346,7 +346,7 @@ export function buildFirstPlan(answers: StartAnswers, ordinary: SessionTemplate[
     : [];
   const race = ladder ? goals.map((g) => ladderRaceOf(g)).find((r) => r) : undefined;
   const longest = race
-    ? longestBeforeRace({ ladder: { start: startDate, races: [race], steady: true, gentle: true }, program: { ...program, phases: layoutPhases(startDate, anchor, race.date), runBuild: programRunBuild(goals, undefined, today, undefined, true) }, templates, days: new Map(week.kept.map((id) => [id, week.shape.days[id] ?? 1])), race, goals, today })
+    ? longestBeforeRace({ ladder: { start: startDate, races: [race], steady: true, gentle: true }, program: { ...program, phases: layoutPhases(startDate, anchor, race.date), runBuild: programRunBuild(goals, undefined, today, undefined, true, true) }, templates, days: new Map(week.kept.map((id) => [id, week.shape.days[id] ?? 1])), race, goals, today })
     : 0;
   // The lines of the ladder. What a race or a trek too early for it means is a warning, and goes to the top.
   const [ladderLines, warnings] = !ladder ? [[], []]

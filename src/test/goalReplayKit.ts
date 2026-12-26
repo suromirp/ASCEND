@@ -21,6 +21,7 @@ import { planUpdateAdvice, planUpdateChange, planUpdateProposal, raceCard } from
 import { previewProposal, type PreviewMove } from '../engine/planning/proposalPreview';
 import { withDurationScope } from '../engine/planning/substitutions';
 import { racesAhead } from '../engine/running/raceBuildUpOffer';
+import { afterGoalWindows } from '../engine/running/afterGoalWindows';
 import { raceBlocks } from '../engine/running/raceBlock';
 import { acceptedLeadIn, resolveRaceLeadInMode } from '../engine/running/raceLeadIn';
 import { oneRaceQuestion, raceAdviceChange, raceLeadInAdvice } from '../engine/running/raceLeadInOffer';
@@ -97,8 +98,8 @@ async function questions(today: string): Promise<Advice[]> {
   const anchor = planEndDay(goals, milestones, today, settings.afterMainGoal, { directionStart: settings.directionStart, goalWithoutDate: settings.goalWithoutDate });
   const mainId = mainGoal(goals, new Set(milestones.map((m) => m.goalId)))?.id;
   const leadIn = updates.some((a) => a.planUpdate === 'run') ? [] : raceLeadInAdvice({
-    blocks: raceBlocks(goals, mainId, anchor, today, { raceBuildUp: settings.raceBuildUp }), anchor, today, mode: resolveRaceLeadInMode(settings.raceLeadInMode),
-    register: acceptedLeadIn(settings.raceLeadIn, goals, today), planned, templates,
+    blocks: raceBlocks(goals, mainId, anchor, today, { raceBuildUp: settings.raceBuildUp, calmGoalDays: settings.calmGoalDays }), anchor, today, mode: resolveRaceLeadInMode(settings.raceLeadInMode),
+    register: acceptedLeadIn(settings.raceLeadIn, goals, today), planned, templates, after: afterGoalWindows(goals, mainId, anchor, today, settings),
   });
   const one = oneRaceQuestion({ updates, leadIn, ill: false, races: racesAhead(all as never).length, buildUp: () => raceCard(all as never)[0] });
   return [...one.updates, ...one.leadIn];

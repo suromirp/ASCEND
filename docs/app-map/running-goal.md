@@ -39,7 +39,7 @@ voor de wedstrijd
 
 --- card 6 ---
 #### Wat er verandert
-Vanaf za 2 jan bouw je af naar 10 km wedstrijd, met een kortere lange loop en korte beentraining.
+Vanaf za 2 jan bouw je af naar 10 km wedstrijd, met een kortere lange loop.
 Alle trainingen
 [button: Bekijk]
 Na Akkoord veranderen 5 trainingen in de komende 2 weken en 20 daarna.

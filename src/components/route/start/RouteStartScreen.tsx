@@ -9,7 +9,7 @@ import type { RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../../.
 import { useSheetClose } from '../../../utils/useSheetClose';
 import { useFreeRotation } from '../../forge/session/useFreeRotation';
 import { Portal } from '../../core/Portal';
-import { Icon, type IconName } from '../../core/icons';
+import { Icon } from '../../core/icons';
 import { Chip, Eyebrow, PrimaryButton, SecondaryButton, Segmented } from '../../core/ui';
 import { TextButton } from '../../core/TextButton';
 import { RouteMap } from '../RouteMap';
@@ -21,9 +21,9 @@ import { TRAY_START, trayFacts, type TraySize } from '../../../engine/route/star
 import { elevationProfile } from '../../../engine/route/routeInfo';
 import { proposalNotes } from '../../../engine/route/planner/proposalText';
 import { splitLoopNotes } from '../../../engine/route/placeAdviceUi';
-import { ROUTE_STYLE_NAME } from '../../../engine/route/sessionRoute';
+import { ROUTE_STYLE_NAME, SAVED_ROUTE_TEXT } from '../../../engine/route/sessionRoute';
 import { LOOP_KINDS } from '../../../engine/route/routeOtherLoop';
-import { pickTransition, routeOutcomeLine } from '../../../engine/route/routeSheet';
+import { routeOutcomeLine } from '../../../engine/route/routeSheet';
 import { gpxCourseName, routeGpx } from '../../../engine/route/gpx';
 import type { RouteSendOutcome } from '../../../engine/route/routeSend';
 import { saveRouteGpx, type RouteFileResult } from '../../../storage/route/routeFile';
@@ -36,10 +36,9 @@ import { guideText } from '../../../text/guide';
 import { watchText } from '../../../text/watch';
 import { routeStartText as text } from '../../../text/routeStart';
 import { StartTray } from './StartTray';
-import { useGuideSpots } from '../useGuideSpots';
-import { useAppData } from '../../../state/AppDataContext';
-import { startOrigin, startPlaceCards, wayThere, type StartPlaceCard } from '../../../engine/route/startPlaces';
-import { useMotionMode } from '../../core/motion';
+import { whereTiles, type StartWays } from '../../../engine/route/startWays';
+import { WhereRow } from './StartWhere';
+import { TRAVEL_ICON, useStartPlaces } from './useStartPlaces';
 
 const dim = { color: 'var(--color-ink-dim)' };
 const amber = { color: 'var(--color-warning)' };
@@ -59,18 +58,18 @@ function Fact({ value, unit, big = false, warn = false }: { value: string; unit:
 function Facts({ proposal, target, short = false }: { proposal: RouteProposal; target: RouteTarget; short?: boolean }) {
   const facts = trayFacts(proposal, target);
   return (
-    <span className="flex min-w-0 items-baseline gap-x-3">
+    <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
       {facts.minutes !== undefined && (
-        <span className="flex items-baseline gap-1 whitespace-nowrap">
-          <Fact big={!short} value={String(facts.minutes)} unit={text.minutes} />
+        <span className="flex items-baseline gap-1 whitespace-nowrap" {...(facts.off !== undefined ? { role: 'img', 'aria-label': text.offLabel(facts.minutes, facts.off) } : {})}>
+          <Fact big={!short} value={String(facts.minutes)} unit={facts.off !== undefined ? `/ ${facts.off} ${text.minutes}` : text.minutes} warn={facts.off !== undefined} />
           {facts.fits !== undefined && <span className="self-center" style={{ color: 'var(--color-ink)' }}><Icon name="vinkje" size={16} label={text.fitsLabel(facts.fits)} /></span>}
         </span>
       )}
       <Fact big={!short && facts.minutes === undefined} value={formatNumberNL(facts.km, 1)} unit={text.km} />
       {!short && facts.climb && (
-        <span role="img" aria-label={`${formatNumberNL(facts.climb.m, 0)} ${text.climb}`} className="flex items-baseline gap-1 whitespace-nowrap" style={facts.climb.short ? amber : dim}>
+        <span role="img" aria-label={facts.climb.asked !== undefined ? text.climbShort(formatNumberNL(facts.climb.m, 0), formatNumberNL(facts.climb.asked, 0)) : `${formatNumberNL(facts.climb.m, 0)} ${text.climb}`} className="flex items-baseline gap-1 whitespace-nowrap" style={facts.climb.short ? amber : dim}>
           <span className="self-center"><Icon name="omhoog" size={16} /></span>
-          <Fact value={formatNumberNL(facts.climb.m, 0)} unit="m" warn={facts.climb.short} />
+          <Fact value={formatNumberNL(facts.climb.m, 0)} unit={facts.climb.asked !== undefined ? `/ ${formatNumberNL(facts.climb.asked, 0)} m` : 'm'} warn={facts.climb.short} />
         </span>
       )}
     </span>
@@ -91,9 +90,12 @@ function MiniProfile({ proposal }: { proposal: RouteProposal }) {
 }
 
 // The chosen route in one block: which kind (a tap switches), its height line, the numbers, and only the warnings as text.
-function RouteBlock({ model, style, proposal, covered, all }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal; covered: boolean; all: boolean }) {
+function RouteBlock({ model, style, proposal }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal }) {
   const { target, okStyles, order } = model;
-  const warnings = splitLoopNotes(proposal, target, proposalNotes(proposal, target), { covered, reserved: model.mapRetry ? 1 : 0 }).amber;
+  // What the route misses is in the numbers themselves (30 / 35 min, 70 / 110 m): only then its sentence goes. A
+  // warning about the road itself, and a miss without a number, stay as a sentence.
+  const facts = trayFacts(proposal, target);
+  const warnings = splitLoopNotes(proposal, target, proposalNotes(proposal, target), { covered: facts.off !== undefined || !!facts.climb?.short }).amber;
   const styles = order.filter((s) => okStyles.includes(s));
   return (
     <div className="flex flex-col gap-1 rounded-xl border px-3 py-2" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-raised)' }}>
@@ -104,65 +106,9 @@ function RouteBlock({ model, style, proposal, covered, all }: { model: RouteSear
         <MiniProfile proposal={proposal} />
       </div>
       <Facts proposal={proposal} target={target} />
-      {/* Half shows the first warning; open shows them all. */}
-      {(all ? warnings : warnings.slice(0, 1)).map((note) => <p key={note} className="text-sm leading-snug" style={amber}>{note}</p>)}
+      {warnings.slice(0, 1).map((note) => <p key={note} className="text-sm leading-snug" style={amber}>{note}</p>)}
     </div>
   );
-}
-
-const TRAVEL_ICON: Record<NonNullable<StartPlaceCard['travel']>['mode'], IconName> = { walk: 'lopen', drive: 'auto' };
-
-// Where you are and a few places that give this training something: a tap moves the start of the route there. The
-// star is the advice; the border is where the route on the map starts.
-function PlaceRow({ cards, onPick }: { cards: StartPlaceCard[]; onPick: (card: StartPlaceCard) => void }) {
-  const motion = useMotionMode();
-  return (
-    <div role="group" aria-label={text.places} data-no-sheet-drag="" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-      {cards.map((c) => (
-        <button
-          key={c.key}
-          type="button"
-          aria-pressed={c.chosen}
-          aria-label={text.placeLabel(c.name, c.travel ? text.travel[c.travel.mode](c.travel.minutes) : undefined, c.advised)}
-          onClick={() => onPick(c)}
-          className="flex min-h-[64px] w-[136px] shrink-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left"
-          style={{ borderColor: c.chosen ? 'var(--color-ink)' : 'var(--color-card-border)', background: c.chosen ? 'var(--color-raised)' : 'transparent', transition: pickTransition(motion) }}
-        >
-          <span className="flex items-start justify-between gap-1">
-            <span className="min-w-0 truncate text-sm font-medium" style={{ color: 'var(--color-ink)' }}>{c.name}</span>
-            {c.advised && <span className="shrink-0" style={{ color: 'var(--color-ink)' }}><Icon name="ster" size={16} /></span>}
-          </span>
-          <span className="flex items-center gap-3 text-xs tabular-nums" style={dim}>
-            {c.origin && <Icon name={c.home ? 'huis' : 'locatie'} size={16} />}
-            {c.travel && <span className="flex items-center gap-1 whitespace-nowrap"><Icon name={TRAVEL_ICON[c.travel.mode]} size={16} />{text.minutesShort(c.travel.minutes)}</span>}
-            {c.climbM !== undefined && <span className="flex items-center gap-1 whitespace-nowrap"><Icon name="omhoog" size={14} />{`${formatNumberNL(c.climbM, 0)} m`}</span>}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-// The places for this training. Where the row counts from is fixed when the screen opens (engine: startOrigin), so it
-// stays the first card while you look at others.
-function useStartPlaces(model: RouteSearchModel, templateId: string, advised: 'origin' | RoutePoint | undefined) {
-  const { settings } = useAppData();
-  const guide = useGuideSpots();
-  // Where the phone first said you are: it stays the first card while you look around, and is never the start of the
-  // route, which can be a place you chose before.
-  const [here, setHere] = useState(model.mePoint);
-  if (!here && model.mePoint) setHere(model.mePoint);
-  const home = model.homePoint;
-  const origin = startOrigin({ ...(home ? { home } : {}), ...(here ? { here } : {}), ...(settings.homeLocation ? { town: settings.homeLocation } : {}), labels: { home: text.fromHome, here: text.fromHere } });
-  const all = startPlaceCards({ spots: guide.spots, origin, templateId, start: model.placeStart?.point ?? model.tapPoint ?? model.mapStartPoint, ...(advised ? { advised } : {}) });
-  const pick = (card: StartPlaceCard) => {
-    if (card.chosen) return;
-    if (!card.origin) return model.choosePlace?.({ name: card.name, lat: card.point.lat, lon: card.point.lon });
-    const chip = model.startChips.find((c) => c.kind === (home ? 'home' : 'here')) ?? model.savedStarts.find((c) => c.kind === 'home');
-    if (chip) model.pickStart(chip);
-  };
-  // Only where you are is no row: there is nothing to choose.
-  return { cards: all.length > 1 ? all : [], pick, away: wayThere(all, model.mePoint) };
 }
 
 type Done = { send: RouteSendOutcome } | { file: RouteFileResult } | 'busy' | undefined;
@@ -206,7 +152,12 @@ function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined,
   return { canRun, busy: done === 'busy', share, line, shareLabel: model.sender ? watchText.route.label : text.gpx, run: () => proposal && openGuidedRun(proposal.points) };
 }
 
-export function RouteStartScreen({ template, model, date, onClose, onDecline, advice, allOptions, advisedSpot }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; advice: RouteAdviceUi; allOptions: () => void; advisedSpot?: 'origin' | RoutePoint }) {
+// `ways`: the other ways to do this training, as tiles in the same row as the places; `programme` is what the screen
+// shows in place of the map when the chosen way is indoors. `idle`: nothing is searched (a kept route is shown), so the
+// screen only chooses the way. `keep`: keep this route with the training.
+export interface StartWaysUi extends StartWays { onPick: (key: string) => void; programme?: ReactNode; idle?: boolean }
+
+export function RouteStartScreen({ template, model, date, onClose, onDecline, advice, allOptions, advisedSpot, ways, keep }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; advice: RouteAdviceUi; allOptions: () => void; advisedSpot?: 'origin' | RoutePoint; ways?: StartWaysUi; keep?: { busy: boolean; failed?: boolean; onKeep: () => void } }) {
   // No sheetRef: a map is dragged, so this screen does not close on a swipe down. The back button works.
   const { closing, requestClose } = useSheetClose(() => {
     model.other.cancelVia();
@@ -224,15 +175,27 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const proposal = pickedOutcome?.ok ? pickedOutcome.proposal : undefined;
   const actions = useRouteActions(model, picked, proposal, date);
   const places = useStartPlaces(model, template.id, advisedSpot);
-  // In the middle size the places join only when they matter now: the advice names one, or you chose one.
-  const placesNow = places.cards.length > 0 && (size === 'open' || (size === 'half' && places.cards.some((c) => !c.origin && (c.advised || c.chosen))));
+  const indoor = !!ways?.indoor;
+  const idle = !!ways?.idle && !indoor;
+  // Indoors no place card is chosen, and a tap on one goes back outside first. The advice is one star: a way that
+  // has it takes it from the places. Without a search there are no places to start at.
+  const { tiles, show } = whereTiles(ways, idle ? 0 : places.cards.length);
+  const wayAdvised = tiles.some((t) => t.advised);
+  const cards = idle ? [] : places.cards.map((c) => ({ ...c, chosen: c.chosen && !indoor, advised: c.advised && !wayAdvised }));
+  const pickCard = (card: (typeof cards)[number]) => {
+    if (indoor && ways?.routeKey) ways.onPick(ways.routeKey);
+    places.pick(places.cards.find((c) => c.key === card.key) ?? card);
+  };
+  // Where you do it is the first choice, so the row is there from the middle size on.
+  const placesNow = show && size !== 'strip';
   const away = places.away;
   const start = model.mapStartPoint;
   const onMap = !!start && (stage === 'plans' || stage === 'searching');
   const searching = stage === 'searching';
   const adjusted = model.adjustLine !== '';
   const said = other.busy ? text.searchingOther : model.adjustFail || other.failLine || model.adjustLine || other.note;
-  const placeRow = placesNow && <PlaceRow cards={places.cards} onPick={places.pick} />;
+  const row = <WhereRow cards={cards} onPick={pickCard} ways={tiles} onWay={(key) => ways?.onPick(key)} />;
+  const placeRow = placesNow && row;
 
   // A place you chose is somewhere else: getting there comes first, in the maps app of the phone.
   const main = away
@@ -263,10 +226,16 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
             <Icon name="horloge" size={20} />
           </button>
         )}
+        {keep && (
+          <button type="button" aria-label={SAVED_ROUTE_TEXT.save} title={SAVED_ROUTE_TEXT.save} disabled={keep.busy} onClick={keep.onKeep} className={iconButton} style={iconStyle}>
+            <Icon name="bewaar" size={20} />
+          </button>
+        )}
       </div>
       {/* The way there is the main button, and the start stays beside it: the phone does not always know you arrived. */}
       {away && actions.canRun && <SecondaryButton onClick={actions.run}>{guideText.open}</SecondaryButton>}
       {outcome}
+      {keep?.failed && <p role="status" className="text-xs leading-snug" style={amber}>{SAVED_ROUTE_TEXT.saveFailed}</p>}
     </>
   );
   if (searching) {
@@ -283,7 +252,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     // No route here: the way back to another place, another try, and every other choice. The strip keeps one line.
     tray = (
       <div className="flex flex-col gap-2">
-        {size !== 'strip' && places.cards.length > 0 && <PlaceRow cards={places.cards} onPick={places.pick} />}
+        {placeRow}
         <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{text.noRoute}</p>
         {size !== 'strip' && (
           <div className="flex flex-wrap gap-x-5">
@@ -307,7 +276,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     tray = (
       <div className="flex flex-col gap-2">
         {placeRow}
-        <RouteBlock model={model} style={picked} proposal={proposal} covered={advice.covered} all={size === 'open'} />
+        <RouteBlock model={model} style={picked} proposal={proposal} />
         {size === 'open' && (
           <div className="flex flex-col gap-1">
             <div role="group" aria-label={text.wishes} className="flex flex-wrap gap-2">
@@ -343,7 +312,13 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
           </button>
           <div className="min-w-0 flex-1 truncate pr-2 text-right"><Eyebrow tone="var(--color-ink-dim)">{template.name}</Eyebrow></div>
         </div>
-        {onMap && start ? (
+        {indoor || idle ? (
+          // Indoors there is no map: what you do there, and the same row to choose another way or a place outside.
+          <>
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">{indoor ? ways?.programme : <p className="pt-2 text-sm leading-snug" style={dim}>{text.keptStays}</p>}</div>
+            <StartTray size={size} onSize={setSize} footer={<PrimaryButton onClick={requestClose}>{text.done}</PrimaryButton>}>{size !== 'strip' && show && row}</StartTray>
+          </>
+        ) : onMap && start ? (
           <>
             {/* Room under the map for the grip of the panel, so it never lies over what the map shows below itself. */}
             <div className="min-h-0 flex-1 pb-5">
@@ -369,13 +344,14 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
           </>
         ) : (
           // Nothing to choose on a map yet: the questions and the reasons, as the route panel says them.
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">
+            {show && row}
             <RoutePanelView model={model} date={date} onDecline={() => { onDecline(); requestClose(); }} advice={advice} />
           </div>
         )}
       </div>
       {/* "Via een punt" from the other choices: you point at it on the map of its own, and come back here. */}
-      {mounted && onMap && other.choosing && <RouteMapFull model={model} onClose={other.cancelVia} />}
+      {mounted && !indoor && !idle && onMap && other.choosing && <RouteMapFull model={model} onClose={other.cancelVia} />}
     </Portal>
   );
 }

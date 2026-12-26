@@ -25,3 +25,7 @@ export function cameWithPeriod(s: PlannedSession, movedFrom?: string): boolean {
   const from = movedFrom ?? (s.leave?.role === 'moved' ? s.leave.from : undefined);
   return !!from && mondayOfWeek(from) !== mondayOfWeek(s.scheduledDate);
 }
+
+/** Whether a proposal you accepted brought this row here from another week, as a missed training that comes back after a break. */
+export const caughtUp = (s: PlannedSession): boolean =>
+  s.lock?.by === 'proposal' && !!s.movedFromDate && mondayOfWeek(s.movedFromDate) !== mondayOfWeek(s.scheduledDate);

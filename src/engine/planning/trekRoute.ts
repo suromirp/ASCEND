@@ -15,6 +15,7 @@ import { mainGoal } from '../goals/mainGoal';
 import { effectivePriority, goalDetailsOf, goalKindOf } from '../goals/goalLabels';
 import { packWeightOf, TENT_PACK_KG } from '../goals/gr5Profile';
 import { dayPackKg, trekDemandOf, type TrekDemand } from '../goals/trekDay';
+import { askedClimb } from '../running/ladderHikes';
 import { progressionTarget } from './programProgression';
 import { plannedMinutesOf, withDurationScope, type DurationScope } from './substitutions';
 import { parseTrekPhasesFrom, phaseTrek, plannedTreks, trekEnd, type PhaseSettings } from './trekPhases';
@@ -125,9 +126,10 @@ export function hikesAhead({ program, templates, sessions, scope }: RoutePlan, t
     const t = byId.get(s.templateId);
     if (!t || s.status !== 'planned' || s.scheduledDate < today) return [];
     const step = progressionTarget(t, program, s.scheduledDate)?.step;
+    const minutes = plannedMinutesOf(s, t, program);
     return [{
-      id: s.id, date: s.scheduledDate, first: t.id === DAY_ONE, minutes: plannedMinutesOf(s, t, program),
-      metres: step?.elevationGainM ?? t.outdoorTarget?.targetElevationM ?? 0, kg: step?.backpackKg ?? t.outdoorTarget?.backpackWeightKg ?? 0,
+      id: s.id, date: s.scheduledDate, first: t.id === DAY_ONE, minutes,
+      metres: askedClimb(t.id, step?.elevationGainM ?? t.outdoorTarget?.targetElevationM, minutes) ?? 0, kg: step?.backpackKg ?? t.outdoorTarget?.backpackWeightKg ?? 0,
     }];
   })).sort((a, b) => a.date.localeCompare(b.date));
 }

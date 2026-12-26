@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import type { Program } from '../../models/program';
 import { withSportNames } from '../../engine/history/sportTemplate';
 import { useAppData } from '../../state/AppDataContext';
-import { entryMinutes, previewProposal, sheetAnswer, type PreviewEntry, type PreviewMove, type ProposalPreviewData } from '../../engine/planning/proposalPreview';
+import { withOldLengths, entryMinutes, previewProposal, sheetAnswer, type PreviewEntry, type PreviewMove, type ProposalPreviewData } from '../../engine/planning/proposalPreview';
 import { laterChanges, type LaterChange } from '../../engine/planning/laterChanges';
 import { withDurationScope, type DurationScope } from '../../engine/planning/substitutions';
 import type { Advice } from '../../engine/today/adviceEngine';
@@ -113,7 +113,7 @@ export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewP
   const answer = sheetAnswer({ answerless, items: chosen?.changes ?? [], data, extraLines: extraLines?.length ?? 0 });
   const byId = useMemo(() => new Map(templates.map((t) => [t.id, t])), [templates]);
   const isNear = (m: PreviewMove) => !listUntil || (m.from ?? m.to ?? '') <= listUntil;
-  const listed = data.moves.filter((m) => isNear(m) && !(trainingsOnly && m.rest && (m.action !== 'change' || m.newRest)));
+  const listed = withOldLengths(data.moves, plannedSessions, templates, programNow).filter((m) => isNear(m) && !(trainingsOnly && m.rest && (m.action !== 'change' || m.newRest)));
   // The first plan only counts what it adds, in the sentence above.
   const rest = data.moves.filter((m) => !isNear(m));
   const later = laterChanges(trainingsOnly && listed.length > 0 ? rest.filter((m) => m.action !== 'add') : rest, useRestCopy().title, extraLines !== undefined);
@@ -323,7 +323,7 @@ function MoveLine({ move }: { move: PreviewMove }) {
             <span style={{ color: 'var(--color-ink-dim)' }}>{short(move.to!)} · weer zoals het plan</span>
           ) : move.action === 'length' ? (
             <>
-              <span style={{ color: 'var(--color-ink-dim)' }}>{short(move.to!)} · </span>
+              <span style={{ color: 'var(--color-ink-dim)' }}>{short(move.to!)} · {move.wasMinutes !== undefined && inDutch(() => weekText.later.wasLength(move.wasMinutes ?? 0))}</span>
               <span style={{ color: 'var(--color-ink)' }}>{move.minutes !== undefined ? `${move.minutes} minuten` : 'de gewone lengte'}</span>
             </>
           ) : move.action === 'mark' ? (

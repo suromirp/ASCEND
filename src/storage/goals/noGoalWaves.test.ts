@@ -121,7 +121,7 @@ describe('existing user without a goal: waves only after Akkoord', () => {
   it('a proposal that stays with a goal takes no Akkoord on waves along', async () => {
     const [goal] = await TrainingGoalsRepo.getAll();
     const plan = await computeHorizonPlan({ title: 'Datum', why: 'Test.', explanation: 'Test.', trigger: 'goal_changed', goals: [{ ...goal, status: 'active', targetDate: '2027-07-25' } as TrainingGoal] });
-    // The goal is a main trek with a new day, so only the walk on the day before it comes along.
-    expect(plan.input.settings).toEqual({ walkBeforeMain: 'agreed' });
+    // The goal is a main trek with a new day, so only the walk on the day before it and the calm days come along.
+    expect(plan.input.settings).toEqual({ walkBeforeMain: 'agreed', calmGoalDays: 'agreed' });
   });
 });
