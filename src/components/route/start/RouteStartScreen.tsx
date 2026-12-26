@@ -157,7 +157,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     return true;
   });
   // Keeping the present spot as a place of your own: only when you stand somewhere that is not one yet.
-  const spot = !keep && !showKept && !indoor && hereCard?.chosen && !hereCard.home && model.mePoint && !savedAt(model.mePoint, model.savedPlaces ?? []) ? model.mePoint : undefined;
+  const spot = !keep && stage !== 'searching' && !showKept && !indoor && hereCard?.chosen && !hereCard.home && model.mePoint && !savedAt(model.mePoint, model.savedPlaces ?? []) ? model.mePoint : undefined;
   const keepPoint = model.keepPoint;
   const keepAs = keepPoint && { suggested: nextPlaceName(model.savedPlaces ?? [], text.placeName), save: keepPoint };
   // Each at its own fixed spot: the ways first, the places under them. Not in the strip.

@@ -8,7 +8,7 @@ import { Card, SheetGrip } from '../../core/ui';
 import { RoutePanelView, type RouteAdviceUi } from '../../route/RoutePanel';
 import type { RouteSearchModel } from '../../route/search/routeSearchModel';
 
-export function BigRouteSheet({ template, model, date, onClose, onDecline, advice }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; advice: RouteAdviceUi }) {
+export function BigRouteSheet({ template, model, date, onClose, onDecline, advice }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; advice?: RouteAdviceUi }) {
   const { closing, requestClose, sheetRef } = useSheetClose(() => {
     // Closing the sheet while choosing a point must not leave "Andere lus" half open.
     model.other.cancelVia();

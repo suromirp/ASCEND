@@ -4,7 +4,7 @@
 // "Buiten" or closing the screen.
 
 import { walkHrFromSettings } from '../../../engine/body/walkHeartRate';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { PlannedSession, SessionTemplate } from '../../../models/training';
 import type { Program } from '../../../models/program';
@@ -121,7 +121,6 @@ export function TrainingBriefing({
   onManual,
   onLeave,
   origin,
-  onRoute = false,
 }: {
   template: SessionTemplate;
   session?: PlannedSession;
@@ -134,8 +133,6 @@ export function TrainingBriefing({
   onLeave?: () => void;
   // The layer that opened this Briefing, so that coming back from a page ends here again.
   origin?: BriefingOrigin;
-  // Opened for the route: the screen where you choose it lies on top at once.
-  onRoute?: boolean;
 }) {
   const { settings, plannedSessions, sessionLogs } = useAppData();
   const readiness = useTestReadiness(template.id === TEST_TEMPLATE_ID && settings.testReadyLine !== false);
@@ -160,7 +157,7 @@ export function TrainingBriefing({
   const homeView = briefing(input);
 
   // Only outside with a route; "Liever niet" stops the search.
-  const [tapped, setTapped] = useState(onRoute);
+  const [tapped, setTapped] = useState(false);
   const [declined, setDeclined] = useState(false);
   const routeMap = homeView?.map.kind === 'route' ? homeView.map : undefined;
   // With a route already chosen for this training nothing is searched, until "Andere route".
@@ -233,13 +230,6 @@ export function TrainingBriefing({
   const openOver = (next: 'why' | 'another') => { setAgain(true); setSheetBack(sheet === 'route' || sheet === 'routeAll' ? sheet : undefined); setSheet(next); };
   const send = useSendRoute(model, date);
   const [footerRef, footerHeight] = useHeight<HTMLDivElement>();
-  // One frame after this screen, so that the back button closes the route screen first. It does not grow out of a map
-  // that was never seen.
-  useEffect(() => {
-    if (!onRoute) return;
-    const frame = requestAnimationFrame(() => { setAgain(true); setSheet('route'); });
-    return () => cancelAnimationFrame(frame);
-  }, [onRoute]);
 
   if (!view) return null;
 

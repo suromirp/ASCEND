@@ -42,6 +42,7 @@ import type { MissionChip } from '../../engine/today/missionFacts';
 import { WeatherLine } from '../weather/WeatherLine';
 import { HillsNearbyLine } from '../route/HillsNearbyLine';
 import { RouteProposalLine } from '../route/RouteProposalLine';
+import { MissionRoute } from './MissionRoute';
 import { ClothingAdvice } from '../weather/ClothingAdvice';
 import { WatchStatusRow } from '../integrations/WatchStatusRow';
 import { BootReminderLine } from '../route/journey/BootReminderLine';
@@ -138,8 +139,8 @@ export function TodayMissionCard({
   const runningSession = useSessionPill();
   const view = missionCardView({ briefingReach, briefingButton, quickComplete, inAppStrength, trainingRunning: !!runningSession });
   const [showBriefing, setShowBriefing] = useState(false);
-  // "Route voorstellen": the Briefing with the screen where you choose the route on top.
-  const [onRoute, setOnRoute] = useState(false);
+  // "Route voorstellen": the screen where you choose the route, for a training without a Briefing.
+  const [route, setRoute] = useState<{ way?: string }>();
   // Only when the Briefing can show the route (outside, with a Briefing).
   const sessionRoutes = useSessionRoutes();
   const savedRoute = session && (briefingButton || briefingReach) ? routeOfSession(session, sessionRoutes, plannedSessions) : undefined;
@@ -255,7 +256,7 @@ export function TodayMissionCard({
             <>
               <HillsNearbyLine template={template} date={todayISO()} className="mt-1" />
               {/* With a chosen route its line is below, so no route is proposed beside it. */}
-              {!routeLine && <>{!briefingButton && <RouteProposalLine template={template} date={todayISO()} {...(briefingReach ? { onOpen: () => { setOnRoute(true); setShowBriefing(true); } } : {})} />}</>}
+              {!routeLine && <>{!briefingButton && <RouteProposalLine template={template} date={todayISO()} onOpen={(way) => setRoute(way ? { way } : {})} />}</>}
               <ClothingAdvice template={template} date={todayISO()} minutes={fullDuration} className="mt-1.5" compact />
             </>
           )}
@@ -288,13 +289,13 @@ export function TodayMissionCard({
           session={session}
           date={todayISO()}
           program={program}
-          onRoute={onRoute}
-          onClose={() => { setShowBriefing(false); setOnRoute(false); }}
+          onClose={() => setShowBriefing(false)}
           // "Zelf invullen" lies on top of the Briefing; after saving both close.
           onManual={() => setShowManual(true)}
           origin="mission"
         />
       )}
+      {route && <MissionRoute template={template} date={todayISO()} {...(session ? { sessionId: session.id } : {})} {...(route.way ? { modalityKey: route.way } : {})} onClose={() => setRoute(undefined)} />}
       {showBriefing && showManual && (
         <HowDidItGoSheet template={template} plannedSessionId={session?.id} scheduledDate={session?.scheduledDate ?? todayISO()} program={program} onClose={() => setShowManual(false)} onSaved={() => setShowBriefing(false)} />
       )}
