@@ -8,7 +8,7 @@ import { routeStartText } from '../../text/routeStart';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RoutePoint, RouteStyle } from '../../models/route';
 import { bailPoint } from '../../engine/route/routeInfo';
-import { groundLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, mapStatusLine, photoOffered, quietAttribution, readMapColors, type MapBase, type MapPhoto, type MapRoute } from '../../engine/route/routeMap';
+import { groundLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, mapStatusLine, photoOffered, quietAttribution, readMapColors, type MapBase, type MapPhoto, type MapRoute, type MapSketch } from '../../engine/route/routeMap';
 import { routeLabels, shownRoutes } from '../../engine/route/routeAlternatives';
 import { ROUTE_MAP_HEIGHT, mapFallbackLine } from '../../engine/route/routeSheet';
 import { hasWebGL2, loadMapLibre } from '../../integrations/mapLibre';
@@ -76,7 +76,7 @@ export { MAKE_HOME_MOVE, MAKE_HOME_NEW };
 // How far the grip of a panel over the map reaches above that panel.
 const GRIP_OVER_PX = 20;
 
-export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe, spot, keepAs }: {
+export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe, spot, keepAs, sketch }: {
   routes: MapRoute[];
   chosen: RouteStyle | undefined;
   // Where the loop begins, or where the panel searches while there is no loop. Without it the
@@ -112,6 +112,8 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   onOpen?: () => void;
   // The piece chosen in "Per stuk": an outline around that part of the loop.
   piece?: RoutePoint[];
+  // What a running search knows: faint, and gone with its answer.
+  sketch?: MapSketch;
   // Keeping a point as a place of your own: the tapped point, or `spot`, your position. Only a name is asked.
   keepAs?: { suggested: string; save: (point: RoutePoint, name: string, source: 'here' | 'map') => Promise<boolean> };
   spot?: RoutePoint;
@@ -180,9 +182,9 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   const { box: aboveBox, cover: above } = useCover();
   const alive = useRef(true);
   // What the map needs, also inside its own callbacks.
-  const latest = useRef({ routes, chosen, dots: { start, me, pick, bail }, piece, center, motion, onChoose, photo });
+  const latest = useRef({ routes, chosen, dots: { start, me, pick, bail }, piece, sketch, center, motion, onChoose, photo });
   useEffect(() => {
-    latest.current = { routes, chosen, dots: { start, me, pick, bail }, piece, center, motion, onChoose, photo };
+    latest.current = { routes, chosen, dots: { start, me, pick, bail }, piece, sketch, center, motion, onChoose, photo };
   });
   // The choice shows at once; saving (onPhoto) follows, and if it fails the map switches anyway.
   const [picked, setPicked] = useState<MapPhoto>(photo);
@@ -239,8 +241,8 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   }, [base, restart, share]);
 
   useEffect(() => {
-    view.current?.update({ routes, chosen, dots: { start, me, pick, bail }, piece, center });
-  }, [routes, chosen, start, me, pick, bail, piece, center]);
+    view.current?.update({ routes, chosen, dots: { start, me, pick, bail }, piece, sketch, center });
+  }, [routes, chosen, start, me, pick, bail, piece, sketch, center]);
 
   // Rotating or resizing the enlarged map recalculates it and brings the loop back into view.
   useEffect(() => {
@@ -277,7 +279,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   }, [state, fullCredit]);
 
   // New loops or a new start point: fit everything once.
-  const fitKey = `${routes.map((r) => `${r.style}:${r.points.length}`).join(',')}|${start?.lat}|${start?.lon}|${start ? '' : `${center?.lat}|${center?.lon}`}`;
+  const fitKey = `${routes.map((r) => `${r.style}:${r.points.length}`).join(',')}|${sketch?.aim ? 'aim' : ''}|${start?.lat}|${start?.lon}|${start ? '' : `${center?.lat}|${center?.lon}`}`;
   const ready = state.kind === 'ready';
   useEffect(() => {
     if (ready) view.current?.fitAll();

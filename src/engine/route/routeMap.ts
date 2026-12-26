@@ -212,7 +212,7 @@ export interface StyleSpec extends Json {
   layers: Json[];
 }
 
-interface Overlay { routes: ReturnType<typeof routeFeatures>; dots: ReturnType<typeof dotFeatures>; piece?: ReturnType<typeof pieceFeatures> }
+interface Overlay { routes: ReturnType<typeof routeFeatures>; dots: ReturnType<typeof dotFeatures>; piece?: ReturnType<typeof pieceFeatures>; sketch?: ReturnType<typeof sketchFeatures> }
 
 // The segment picked in the per-segment list gets a light edge.
 export const PIECE_SOURCE = 'ascend-piece';
@@ -220,6 +220,25 @@ const PIECE_WIDTH = 14;
 export function pieceFeatures(points: RoutePoint[] | undefined): { type: 'FeatureCollection'; features: { type: 'Feature'; properties: Record<string, never>; geometry: { type: 'LineString'; coordinates: [number, number][] } }[] } {
   if (!points || points.length < 2) return { type: 'FeatureCollection', features: [] };
   return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: points.map((p) => [p.lon, p.lat]) } }] };
+}
+
+// What a running search knows: the points the next route aims for, joined by a faint dashed line, and the hills and
+// paths it found. Never a route.
+export const SKETCH_SOURCE = 'ascend-sketch';
+const SKETCH_DOTS = 150;
+export interface MapSketch {
+  aim?: RoutePoint[];
+  features?: { lat: number; lon: number; kind: string }[];
+}
+type SketchFeature =
+  | { type: 'Feature'; properties: { kind: 'aim' }; geometry: { type: 'LineString'; coordinates: [number, number][] } }
+  | { type: 'Feature'; properties: { kind: 'hill' | 'path' }; geometry: { type: 'Point'; coordinates: [number, number] } };
+export function sketchFeatures(sketch: MapSketch | undefined): { type: 'FeatureCollection'; features: SketchFeature[] } {
+  const dots = (sketch?.features ?? []).filter((f) => f.kind === 'hill' || f.kind === 'dirt_path').slice(0, SKETCH_DOTS)
+    .map((f): SketchFeature => ({ type: 'Feature', properties: { kind: f.kind === 'hill' ? 'hill' : 'path' }, geometry: { type: 'Point', coordinates: [f.lon, f.lat] } }));
+  const aim = sketch?.aim ?? [];
+  const line: SketchFeature[] = aim.length >= 2 ? [{ type: 'Feature', properties: { kind: 'aim' }, geometry: { type: 'LineString', coordinates: aim.map((p) => [p.lon, p.lat]) } }] : [];
+  return { type: 'FeatureCollection', features: [...dots, ...line] };
 }
 
 // The other loops: thinner than the chosen one and under it.
@@ -233,6 +252,9 @@ export function overlayLayers(colors: ReturnType<typeof overlayColors>): Json[] 
   const isChosen = ['all', ['==', ['get', 'chosen'], true], plain];
   const isOther = ['all', ['!=', ['get', 'chosen'], true], plain];
   return [
+    { id: 'ascend-sketch-path', type: 'circle', source: SKETCH_SOURCE, filter: ['==', ['get', 'kind'], 'path'], paint: { 'circle-radius': 2, 'circle-color': colors.other, 'circle-opacity': 0.8 } },
+    { id: 'ascend-sketch-hill', type: 'circle', source: SKETCH_SOURCE, filter: ['==', ['get', 'kind'], 'hill'], paint: { 'circle-radius': 4, 'circle-opacity': 0, 'circle-stroke-width': 1.5, 'circle-stroke-color': colors.other } },
+    { id: 'ascend-sketch-aim', type: 'line', source: SKETCH_SOURCE, filter: ['==', ['get', 'kind'], 'aim'], layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': colors.other, 'line-width': 2, 'line-dasharray': [2, 3], 'line-opacity': 0.8 } },
     { id: ROUTE_HIT_LAYER, type: 'line', source: ROUTE_SOURCE, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.casing, 'line-width': ROUTE_HIT_WIDTH, 'line-opacity': 0 } },
     { id: 'ascend-route-other-casing', type: 'line', source: ROUTE_SOURCE, filter: isOther, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.otherCasing, 'line-width': OTHER_CASING_WIDTH } },
     { id: 'ascend-route-other', type: 'line', source: ROUTE_SOURCE, filter: isOther, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': colors.other, 'line-width': OTHER_WIDTH } },
@@ -258,7 +280,7 @@ export function overlayLayers(colors: ReturnType<typeof overlayColors>): Json[] 
 function withOverlay(style: StyleSpec, overlay: Overlay, colors: ReturnType<typeof overlayColors>): StyleSpec {
   return {
     ...style,
-    sources: { ...style.sources, [ROUTE_SOURCE]: { type: 'geojson', data: overlay.routes }, [DOT_SOURCE]: { type: 'geojson', data: overlay.dots }, [PIECE_SOURCE]: { type: 'geojson', data: overlay.piece ?? pieceFeatures(undefined) } },
+    sources: { ...style.sources, [ROUTE_SOURCE]: { type: 'geojson', data: overlay.routes }, [DOT_SOURCE]: { type: 'geojson', data: overlay.dots }, [PIECE_SOURCE]: { type: 'geojson', data: overlay.piece ?? pieceFeatures(undefined) }, [SKETCH_SOURCE]: { type: 'geojson', data: overlay.sketch ?? sketchFeatures(undefined) } },
     layers: [...style.layers, ...overlayLayers(colors)],
   };
 }

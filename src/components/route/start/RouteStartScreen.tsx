@@ -157,6 +157,9 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const placesNow = rowThere && size !== 'strip';
   const away = showKept ? undefined : places.away;
   const start = showKept ? kept.route.points[0] : model.mapStartPoint;
+  // While your position is asked there is no start point to show yet: the map stands around Thuis or the town.
+  const locating = !showKept && stage === 'searching' && !!model.locating;
+  const around = locating ? model.homePoint ?? (model.lat !== undefined && model.lon !== undefined ? { lat: model.lat, lon: model.lon } : undefined) : undefined;
   const onMap = !!start && (showKept || stage === 'plans' || stage === 'searching');
   const searching = stage === 'searching';
   // What was on the map stays there, quietly, while another search runs.
@@ -323,8 +326,9 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
                 cover={cover}
                 routes={keptRoutes ?? (searching ? ghost : model.mapRoutes)}
                 chosen={showKept ? kept.route.style : searching ? undefined : picked}
-                start={start}
+                {...(locating ? { center: around } : { start })}
                 base={model.base}
+                {...(!showKept && model.sketch ? { sketch: model.sketch } : {})}
                 onChoose={showKept || searching ? NO_CHOICE : model.setChosen}
                 onStart={showKept ? noStartHere : model.startOnMap}
                 onNoMap={model.markNoMap}

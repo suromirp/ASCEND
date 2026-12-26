@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attributionFor, boundsOf, cameraDuration, dotFeatures, MAP_TOKENS, nextStage, overlayLayers, overlayColors, paintOpenFreeMap, aerialStyle, photoFallbackLine, photoOffered, plainStyle, resolveMapPhoto, rasterStyle, readMapColors, resolveMapBase, ROUTE_HIT_LAYER, ROUTE_HIT_WIDTH, routeFeatures, stagesFor, type MapColors, type StyleSpec, mapStatusLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, groundLine, fitRoutes } from './routeMap';
+import { attributionFor, boundsOf, cameraDuration, dotFeatures, MAP_TOKENS, nextStage, overlayLayers, overlayColors, paintOpenFreeMap, aerialStyle, photoFallbackLine, photoOffered, plainStyle, resolveMapPhoto, rasterStyle, readMapColors, resolveMapBase, ROUTE_HIT_LAYER, ROUTE_HIT_WIDTH, routeFeatures, stagesFor, type MapColors, type StyleSpec, mapStatusLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, groundLine, fitRoutes , sketchFeatures } from './routeMap';
 import { AERIAL_SOURCES } from '../../integrations/aerialImagery';
 
 // Made-up points at the Drielandenpunt, a public place.
@@ -107,7 +107,7 @@ describe('stijlen', () => {
 
   it('plain surface: no outside source, loops on it', () => {
     const s = plainStyle(colors, overlay);
-    expect(Object.keys(s.sources)).toEqual(['ascend-routes', 'ascend-dots', 'ascend-piece']);
+    expect(Object.keys(s.sources)).toEqual(['ascend-routes', 'ascend-dots', 'ascend-piece', 'ascend-sketch']);
     expect(JSON.stringify(s)).not.toContain('http');
     tokenOnly(s);
   });
@@ -249,5 +249,15 @@ describe('the camera beside the route that was on the map', () => {
 
   it('always fits the loops themselves', () => {
     expect(fitRoutes([found], { lat: 53, lon: 7 })).toEqual([found]);
+  });
+});
+
+describe('the sketch of a running search', () => {
+  it('draws the aim as a line and only hills and paths as dots', () => {
+    const at = { lat: 52, lon: 5 };
+    const made = sketchFeatures({ aim: [at, { lat: 52.01, lon: 5 }, at], features: [{ ...at, kind: 'hill' }, { ...at, kind: 'dirt_path' }, { ...at, kind: 'water' }] });
+    expect(made.features.map((f) => f.properties.kind)).toEqual(['hill', 'path', 'aim']);
+    expect(sketchFeatures(undefined).features).toEqual([]);
+    expect(sketchFeatures({ aim: [at] }).features).toEqual([]);
   });
 });

@@ -6,81 +6,19 @@
 import {
   AERIAL_LIMIT_MS, aerialStyle, attributionFor, baseSourcesOf, boundsOf, cameraDuration, DOT_SOURCE, dotFeatures, DOUBLE_TAP_MS, MAP_LOAD_LIMIT_MS, MAP_RETRY_LATER_MS, MAP_RETRY_MAX, MAP_RETRY_MS, MAP_SOURCE_LIMIT_MS,
   nextStage, OPENFREEMAP_STYLE, paintOpenFreeMap, PIECE_SOURCE, pieceFeatures, plainStyle, rasterStyle, ROUTE_HIT_LAYER, ROUTE_SOURCE, routeFeatures, fitRoutes, stagesFor,
-  type MapBase, type MapColors, type MapDot, type MapRoute, type MapStage, type StyleSpec,
+  sketchFeatures, SKETCH_SOURCE,
+  type MapBase, type MapColors, type MapStage, type StyleSpec,
 } from '../../engine/route/routeMap';
 import { fitLook, type Look, type Point } from '../../engine/route/mapGrow';
 import type { RoutePoint, RouteStyle } from '../../models/route';
-import { aerialSourceFor, type AerialId, type AerialSource } from '../../integrations/aerialImagery';
+import { aerialSourceFor, type AerialSource } from '../../integrations/aerialImagery';
 import { startFailureReason } from '../../engine/route/routeStart';
 import { locateMe, LocateError, type Position2 } from '../../utils/geolocation';
 import { onReturn } from '../../utils/onReturn';
 import { withTimeout } from '../../utils/withTimeout';
+import type { Listener, MapLike, MapLib, MapViewState, MapViewData, Padding, MapViewDeps } from './routeMapViewTypes';
 
-// The part of MapLibre this uses.
-type Listener = (e: never) => void;
-export interface MapLike {
-  on(type: string, listener: Listener): unknown;
-  setStyle(style: StyleSpec, options?: { diff?: boolean }): unknown;
-  getSource(id: string): { setData?: (data: unknown) => unknown } | undefined;
-  fitBounds(bounds: [[number, number], [number, number]], options?: Record<string, unknown>): unknown;
-  easeTo(options: Record<string, unknown>): unknown;
-  queryRenderedFeatures(point: unknown, options: { layers: string[] }): { properties?: Record<string, unknown> | null }[];
-  remove(): void;
-  resize?(): unknown;
-  getCenter?(): { lng: number; lat: number };
-  getZoom?(): number;
-  redraw?(): unknown;
-  unproject?(point: [number, number]): { lat: number; lng: number; wrap?: () => { lat: number; lng: number } };
-  project?(lngLat: [number, number]): { x: number; y: number };
-  touchZoomRotate?: { disableRotation(): void };
-  keyboard?: { disableRotation(): void };
-}
-export interface MapLib {
-  Map: new (options: Record<string, unknown>) => MapLike;
-}
-
-export type MapViewState =
-  | { kind: 'loading' }
-  // `aerial` is the photo source (only at that stage). `photoFailed` means the photo was on but
-  // failed, so the map shows. Both are absent when they say nothing.
-  | { kind: 'ready'; stage: MapStage; attribution: string; aerial?: AerialId; photoFailed?: true }
-  // No WebGL, or MapLibre could not create a map.
-  | { kind: 'unsupported' }
-  // The separate MapLibre chunk did not arrive (no network, or too late).
-  | { kind: 'failed' };
-
-export interface MapViewData {
-  routes: MapRoute[];
-  chosen: RouteStyle | undefined;
-  dots: Partial<Record<MapDot, RoutePoint>>;
-  // The piece chosen in "Per stuk".
-  piece?: RoutePoint[];
-  // The centre without loop or start (your position failed): for the camera only, no ring or
-  // start point.
-  center?: RoutePoint;
-}
-
-export type Padding = Record<'top' | 'bottom' | 'left' | 'right', number>;
-
-export interface MapViewDeps {
-  load: () => Promise<MapLib>;
-  colors: () => MapColors;
-  online: () => boolean;
-  webgl: () => boolean;
-  motion: () => 'full' | 'calm' | 'off';
-  setTimer?: (fn: () => void, ms: number) => unknown;
-  clearTimer?: (id: unknown) => void;
-  // The margin around the loops when fitting; FIT_PADDING leaves room for the buttons top right.
-  padding?: Padding;
-  // A still map in the page: no drag, pinch or double-tap zoom, so a swipe scrolls the page; a
-  // tap still picks a point.
-  still?: boolean;
-  // `fresh`: past the cache of the browser, to know whether the network is really there.
-  // The OpenFreeMap style file, by default via fetch. Throws on an error or abort.
-  fetchStyle?: (url: string, signal: AbortSignal, fresh?: boolean) => Promise<unknown>;
-  // Calls when the network is back or the app is in view again; returns how to stop.
-  onReturn?: (fn: () => void) => () => void;
-}
+export type { MapLike, MapLib, MapViewState, MapViewData, Padding, MapViewDeps } from './routeMapViewTypes';
 
 async function fetchJson(url: string, signal: AbortSignal, fresh = false): Promise<unknown> {
   const res = await fetch(url, { signal, ...(fresh ? { cache: 'no-store' as const } : {}) });
@@ -201,12 +139,15 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
     return [0, -(high > 0 ? Math.min(cover, Math.max(0, high - MIN_FIT_ROOM)) : cover) / 2];
   }
 
-  const overlay = () => ({ routes: routeFeatures(latest.routes, latest.chosen), dots: dotFeatures(latest.dots), piece: pieceFeatures(latest.piece) });
+  const overlay = () => ({ routes: routeFeatures(latest.routes, latest.chosen), dots: dotFeatures(latest.dots), piece: pieceFeatures(latest.piece), sketch: sketchFeatures(latest.sketch) });
   const allPoints = (data = latest) => {
-    const points = [...fitRoutes(data.routes, data.dots.start).flatMap((r) => r.points), ...Object.values(data.dots).filter((p): p is RoutePoint => !!p)];
+    const loops = fitRoutes(data.routes, data.dots.start);
+    // While there is no loop yet, what the search aims for stays in view.
+    const aim = loops.length === 0 ? data.sketch?.aim ?? [] : [];
+    const points = [...loops.flatMap((r) => r.points), ...aim, ...Object.values(data.dots).filter((p): p is RoutePoint => !!p)];
     return points.length === 0 && data.center ? [data.center] : points;
   };
-  const onlyCenter = (data = latest) => data.routes.length === 0 && !Object.values(data.dots).some(Boolean) && !!data.center;
+  const onlyCenter = (data = latest) => data.routes.length === 0 && !data.sketch?.aim && !Object.values(data.dots).some(Boolean) && !!data.center;
   const report = (state: MapViewState) => {
     if (!destroyed) events.onState(state);
   };
@@ -454,6 +395,7 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
         map.getSource(ROUTE_SOURCE)?.setData?.(o.routes);
         map.getSource(DOT_SOURCE)?.setData?.(o.dots);
         map.getSource(PIECE_SOURCE)?.setData?.(o.piece);
+        map.getSource(SKETCH_SOURCE)?.setData?.(o.sketch);
       } catch {
         // During a style change the new style picks up the latest loops itself.
       }
