@@ -136,16 +136,19 @@ describe('planning around two holidays', () => {
     const first = planPass(thin, context([nine], { leaveReshuffle: true, logs: [], goalDay: '2026-12-06' }));
     expect(training(first.sessions).filter((s) => s.scheduledDate <= '2026-11-13').length).toBeGreaterThanOrEqual(4);
 
-    let rows = Array.from({ length: 12 }, (_, i) => mk(addDays(TODAY, i * 7), four)).flat();
-    const periods: LeavePeriod[] = [];
-    for (const [id, startDate, endDate] of [['a', '2026-11-16', '2026-11-22'], ['b', '2026-12-07', '2026-12-13'], ['c', '2026-12-28', '2027-01-03']]) {
+    const far = [['a', '2026-11-16', '2026-11-22'], ['b', '2026-12-07', '2026-12-13'], ['c', '2026-12-28', '2027-01-03']];
+    const near = [['a', '2026-11-16', '2026-11-22'], ['b', '2026-11-30', '2026-12-06'], ['c', '2026-12-14', '2026-12-20']];
+    let rows: PlannedSession[] = [];
+    let periods: LeavePeriod[] = [];
+    for (const [id, startDate, endDate] of [...far, ...near]) {
+      if (id === 'a') { rows = Array.from({ length: 12 }, (_, i) => mk(addDays(TODAY, i * 7), four)).flat(); periods = []; }
       const period: LeavePeriod = { id, kind: 'no_training', startDate, endDate };
       const { proposal } = planLeaveChange({ mode: 'add', period, existing: [...periods], sessions: rows, logs: [], templates, today: TODAY, context: (p) => context(p, { logs: [] }) });
       rows = applyPlanChangeItems(proposal.changes, rows, undefined, { by: 'proposal', proposalId: `p-${id}`, at: `${TODAY}T08:00:00.000Z` }).sessions;
       periods.push(period);
       const count = (of: (s: PlannedSession) => string) => Math.max(...training(rows).reduce((m, s) => m.set(of(s), (m.get(of(s)) ?? 0) + 1), new Map<string, number>()).values());
-      expect(count((s) => s.scheduledDate), id).toBeLessThanOrEqual(2);
-      expect(count((s) => mondayOfWeek(s.scheduledDate)), id).toBeLessThanOrEqual(5);
+      expect(count((s) => s.scheduledDate), startDate).toBeLessThanOrEqual(2);
+      expect(count((s) => mondayOfWeek(s.scheduledDate)), startDate).toBeLessThanOrEqual(5);
     }
   });
 
