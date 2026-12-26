@@ -60,6 +60,10 @@ describe('the sheet Route', () => {
     expect(map).toContain('>{routeWayText.map.keep}<');
     expect(map).toContain('>{routeWayText.map.makeHome}<');
   });
+  it('a tapped point has two real buttons, not loose text', () => {
+    expect(map).toContain("<SecondaryButton tone=\"ink\" disabled={busy !== undefined} onClick={() => void startAt({ tap: pick })}>");
+    expect(map).toContain("<SecondaryButton tone=\"ink\" disabled={busy !== undefined} onClick={() => { setLine(''); setSaving(true); }}>");
+  });
   it('the help after the button is behind the i, not under the button', () => {
     expect(panel).toContain('routeOutcomeLine(');
     expect(panel).not.toContain('routeActionLine(');

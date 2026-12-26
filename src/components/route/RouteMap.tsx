@@ -24,6 +24,7 @@ import { VIA_PICK_LINE } from '../../engine/route/routeOtherLoop';
 import { onReturn } from '../../utils/onReturn';
 import { useMotionMode } from '../core/motion';
 import { TextButton } from '../core/TextButton';
+import { SecondaryButton } from '../core/ui';
 import { Icon } from '../core/icons';
 
 type StartAnswer = { ok: true; point: RoutePoint } | { ok: false; line: string };
@@ -77,7 +78,7 @@ export { MAKE_HOME_MOVE, MAKE_HOME_NEW };
 // How far the grip of a panel over the map reaches above that panel.
 const GRIP_OVER_PX = 20;
 // The height a lone button above the panel takes.
-const LONE_ROW_PX = 46;
+const LONE_ROW_PX = 54;
 
 export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe, spot, keepAs, sketch, heights = false, noPin = false }: {
   routes: MapRoute[];
@@ -416,8 +417,8 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   const rows = (
     <>
       {!quiet && keepFound && (
-        <div className="flex flex-wrap gap-x-5">
-          <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void keepPlace()}>{routeWayText.map.keep}</TextButton>
+        <div className="flex gap-2 py-1">
+          <SecondaryButton tone="ink" disabled={busy !== undefined} onClick={() => void keepPlace()}>{routeWayText.map.keep}</SecondaryButton>
         </div>
       )}
       {!quiet && viaPick && (
@@ -434,9 +435,10 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
           extra={keepable && onMakeHome ? <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void makeHome(keepable)}>{routeWayText.map.makeHome}</TextButton> : undefined} />
       )}
       {!quiet && !viaPick && !pinPick && !(keepAs && saving) && (pick || (keepable && onMakeHome) || (keepAs && spot && !keepFound)) && (
-        <div className="flex flex-wrap gap-x-5">
-          {pick && !saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void startAt({ tap: pick })}>{routeWayText.map.startHere}</TextButton>}
-          {((keepable && (onMakeHome || keepAs)) || (keepAs && spot)) && !saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => { setLine(''); setSaving(true); }}>{routeWayText.map.keep}</TextButton>}
+        // Two real buttons for a tapped point; once "Bewaar als plek" is open the rest is text.
+        <div className={saving ? 'flex flex-wrap gap-x-5' : 'flex gap-2 py-1'}>
+          {pick && !saving && <SecondaryButton tone="ink" disabled={busy !== undefined} onClick={() => void startAt({ tap: pick })}>{routeWayText.map.startHere}</SecondaryButton>}
+          {((keepable && (onMakeHome || keepAs)) || (keepAs && spot)) && !saving && <SecondaryButton tone="ink" disabled={busy !== undefined} onClick={() => { setLine(''); setSaving(true); }}>{routeWayText.map.keep}</SecondaryButton>}
           {keepable && saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void makeHome(keepable)}>{routeWayText.map.makeHome}</TextButton>}
           {saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => setSaving(false)}>{routeWayText.map.cancel}</TextButton>}
         </div>
