@@ -23,6 +23,8 @@ export interface LeaveAroundInput {
   reshuffle?: boolean;
   // The last day the arrangement may touch, so that a proposal shows the whole result. Absent means no limit.
   limit?: string;
+  // The own day of each training on the plan before the holiday that is added now: its rows carry no mark yet.
+  ownDays?: ReadonlyMap<string, string>;
 }
 
 export interface LeaveAroundResult {
@@ -54,6 +56,10 @@ const W_CROWD = 40;
 // The same task two days apart or closer.
 const CROWD_GAP_DAYS = 3;
 const W_DOUBLE = 30;
+// A third training on a day never: letting one go costs less.
+const W_THIRD = 1000;
+// One training more in a week than your week usually has is fine. Every next one costs more than letting it go.
+const W_FULL_WEEK = 200;
 const W_DAY = 1;
 // Only a tie-break, together less than one point: of equal arrangements, the one closest to where things stand wins.
 const W_STAY = 0.001;
@@ -179,6 +185,27 @@ export function planAroundLeave(all: PlannedSession[], input: LeaveAroundInput):
     const scoreTo = addDays(windowEnd, 4);
     const checkWeeks = new Set(Array.from({ length: weeks.length + 2 }, (_, i) => addDays(first, (i - 1) * 7)));
     const cache = new Map<string, number>();
+    // How many trainings a week holds, and the most your weeks usually hold: each training on its own day, never where a
+    // holiday put it, or the next holiday would take a week that was filled up as the usual one.
+    const perWeek = (rows: PlannedSession[], dayOf: (s: PlannedSession) => string | undefined) => {
+      const count = new Map<string, number>();
+      for (const s of rows) {
+        const day = dayOf(s);
+        const monday = day && mondayOfWeek(day);
+        if (!monday || byId.get(s.templateId)?.type === 'recovery' || monday < addDays(first, -28) || monday > addDays(last, 28)) continue;
+        count.set(monday, (count.get(monday) ?? 0) + 1);
+      }
+      return [...count.values()];
+    };
+    const ownDay = (s: PlannedSession) => {
+      if (s.leave?.role === 'placed') return undefined;
+      const own = input.ownDays?.get(s.id) ?? s.leave?.from;
+      return own ?? (s.status === 'skipped' ? undefined : s.scheduledDate);
+    };
+    // Two holidays that move the same training leave no trace of its first day, so after an earlier one the fullest week
+    // can be a filled one.
+    const [fullest = 0, second = 0] = perWeek(list, ownDay).sort((a, b) => b - a);
+    const usual = list.some((s) => !!s.leave) && second > 0 ? second : fullest;
     // Nothing heavy goes to a day while you are ill or just after it. What stands there is not moved by this.
     const tooEarly = (state: Map<string, string | null>) => parts.some((s) => {
       const d = state.get(s.id);
@@ -256,10 +283,11 @@ export function planAroundLeave(all: PlannedSession[], input: LeaveAroundInput):
       // Dropped trainings, double days and shifting.
       const perDay = new Map<string, number>();
       for (const s of list2) {
-        if (s.status === 'skipped' || byId.get(s.templateId)?.type === 'recovery' || !inCluster(s.scheduledDate)) continue;
+        if (s.status === 'skipped' || byId.get(s.templateId)?.type === 'recovery' || s.scheduledDate < today) continue;
         perDay.set(s.scheduledDate, (perDay.get(s.scheduledDate) ?? 0) + 1);
       }
-      for (const n of perDay.values()) if (n > 1) total += (n - 1) * W_DOUBLE;
+      for (const n of perDay.values()) if (n > 1) total += (n - 1) * W_DOUBLE + (n - 2) * W_THIRD;
+      for (const n of perWeek(built, (s) => (s.status === 'skipped' ? undefined : s.scheduledDate))) if (n > usual + 1) total += (n - usual - 1) * W_FULL_WEEK;
       for (const s of parts) {
         const d = state.get(s.id);
         if (!d) { total += keyTask(byId.get(s.templateId)) ? W_DROP_KEY : hasOwnPlace(s) ? W_DROP : W_DROP_SPARE; continue; }

@@ -74,7 +74,6 @@ export function usePlanChangeActions(deps: {
       addedIds: done.addedIds,
       written: done.written,
       settingsBefore: restore?.settings,
-      configBefore: restore?.config,
       createdAt: new Date().toISOString(),
       ...(extra?.answer ? { adviceId: extra.answer.adviceId } : {}),
     });

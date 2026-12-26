@@ -135,6 +135,14 @@ describe('replanWeek', () => {
     expect(result.sessions.filter((x) => ['tpl_tempo_run', 'tpl_hill_intervals'].includes(x.templateId) && x.status !== 'skipped').map((x) => x.templateId)).toEqual(['tpl_tempo_run']);
   });
 
+  it('a hard Saturday run that the preparation of a race made from strides keeps the place of the hills', () => {
+    const intervals = (extra: Partial<PlannedSession> = {}) => s('quality', 'tpl_intervals', d(0), { raceEase: { templateId: 'tpl_strides_run' }, blockQuiet: true, ...extra });
+    const rest = messy().filter((x) => x.id !== 'hills');
+    const hills = (out: PlannedSession[]) => out.filter((x) => x.templateId === 'tpl_hill_intervals' && x.status !== 'skipped');
+    expect(hills(run([...rest, intervals()], { logs: [...doneLogs, log('quality', 'tpl_intervals', d(0))] }).sessions)).toEqual([]);
+    expect(hills(run([...rest, intervals({ scheduledDate: d(5), status: 'skipped', lock: yours })]).sessions)).toEqual([]);
+  });
+
   it('sick: today and tomorrow stay as they are', () => {
     const held = illnessHeld([{ id: 'z1', kind: 'below_neck', startDate: TODAY }], TODAY, templates);
     const rows = [...messy(), s('tempoSkip', 'tpl_tempo_run', TODAY, { status: 'skipped', lock: byProposal })].filter((x) => x.id !== 'tempo');

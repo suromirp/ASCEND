@@ -6,7 +6,7 @@ import type { PlannedSession } from '../../models/training';
 import type { Program } from '../../models/program';
 import type { TrainingGoal, GoalMilestone } from '../../models/goals';
 import type { StrengthProgramStrategy } from '../../models/strengthProgram';
-import type { Weekday } from '../../models/goalEngineConfig';
+import type { PlanningConfig, Weekday } from '../../models/goalEngineConfig';
 import type { syncProgramHorizon, AppSettings } from '../core/database';
 import type { FixedRaceDay } from '../../engine/goals/fixedRaceDays';
 import type { HorizonDiff } from '../../engine/goals/horizonChange';
@@ -28,6 +28,8 @@ export interface HorizonChangeInput {
   // The heading when no training moves and only lengths change, instead of "hoeft niet te veranderen".
   sameDays?: string;
   settings?: Partial<AppSettings>;
+  // Your training time per day and two trainings a day, which the planning run reads too.
+  engineConfig?: PlanningConfig;
   // The goals as they would be.
   goals?: TrainingGoal[];
   // Items of the proposal itself, such as a sport that is switched off. They are applied first, with their lock,
@@ -106,6 +108,7 @@ export interface HorizonPlan extends WeekendPart, RoadPart {
 // What undo puts back, read right before the write and not at the preview.
 export interface HorizonRestore {
   settings?: Partial<AppSettings>;
+  config?: PlanningConfig;
   goals: TrainingGoal[];
   newGoalIds: string[];
   program?: Program;

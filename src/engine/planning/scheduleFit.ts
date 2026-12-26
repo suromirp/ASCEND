@@ -35,6 +35,8 @@ export interface ScheduleFitResult {
   proposal: PlanChangeProposal;
   // Names of the templates that no longer fit anywhere in their week.
   stuck: string[];
+  // Something in the text you have to see before you agree: a training without a day, or one on your rest day.
+  warns: boolean;
 }
 
 /**
@@ -66,7 +68,8 @@ export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult
   const { plannedSessions, templates, sessionLogs, program, dailyTimeBudget, sameDayPairingPreference, asOf, settingLabel, restDay } = inputs;
   const templateById = new Map(templates.map((t) => [t.id, t]));
   const logged = new Set(sessionLogs.map((l) => l.plannedSessionId).filter(Boolean));
-  const movable = (s: PlannedSession) => s.status !== 'skipped' && s.scheduledDate >= asOf && !logged.has(s.id);
+  // What you put on its day yourself stays there; the other training of that day gives way.
+  const movable = (s: PlannedSession) => s.status !== 'skipped' && s.scheduledDate >= asOf && !logged.has(s.id) && s.lock?.by !== 'user';
 
   const items: PlanChangeItem[] = [];
   const stuck: string[] = [];
@@ -201,6 +204,7 @@ export function computeScheduleFit(inputs: ScheduleFitInputs): ScheduleFitResult
   const restDayNote = restDayNotes.length > 0 ? ` ${restDayNotes.join(' ')}` : '';
   return {
     stuck,
+    warns: stuck.length > 0 || restDayNotes.length > 0,
     proposal: {
       id: makeId('planchange'),
       trigger: 'availability_changed',

@@ -71,6 +71,8 @@ export interface PlanPassContext {
   noGymLegComplaint?: boolean;
   // For a proposal whose moved rows are fixed at "Akkoord": the day each row stood on. One on another day keeps its kind.
   stoodOn?: ReadonlyMap<string, string>;
+  // The same, only for what was on the plan or let go by a period: how full your weeks usually are.
+  ownDays?: ReadonlyMap<string, string>;
   // The last day the arrangement may touch.
   leaveLimit?: string;
   // Absent leaves the fixed rows as they are.
@@ -219,7 +221,7 @@ function onePass(all: PlannedSession[], own: PlannedSession[], ctx: PlanPassCont
     const placed = applyLeaveBlocks(afterRace, { check: checkInput, newId: ctx.newId, hikingEnabled: ctx.hikingEnabled, legComplaint: ctx.noGymLegComplaint });
     beforeCheck ??= placed.sessions;
     // Before the week check, which then repairs what is left.
-    const around = ctx.leaveAround === 'wide' && turn === 0 ? planAroundLeave(placed.sessions, { check: checkInput, reshuffle: ctx.leaveReshuffle, limit: ctx.leaveLimit }) : { sessions: placed.sessions, repairs: [] };
+    const around = ctx.leaveAround === 'wide' && turn === 0 ? planAroundLeave(placed.sessions, { check: checkInput, reshuffle: ctx.leaveReshuffle, limit: ctx.leaveLimit, ownDays: ctx.ownDays }) : { sessions: placed.sessions, repairs: [] };
     const check = repairWeeks({ ...checkInput, sessions: around.sessions });
     repairs.push(...placed.repairs, ...around.repairs, ...check.repairs);
     left = { remaining: check.remaining, toDecide: check.toDecide };

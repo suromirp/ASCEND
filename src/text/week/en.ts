@@ -1,6 +1,8 @@
 import type { WeekText } from './nl';
 
 export const en: WeekText = {
+  sportKeptYours: (n: number) => `${n} ${n === 1 ? 'week has' : 'weeks have'} more than that, because you fixed those trainings yourself.`,
+  settingNotes: 'Good to know',
   allDone: (n) => (n === 1 ? 'Your week is complete: your training is done.' : `Your week is complete: all ${n} trainings done.`),
   year: { title: 'Year overview', toGoal: 'All the weeks to your goal', all: 'All your weeks in a row' },
   failed: 'That did not work.',
@@ -9,7 +11,6 @@ export const en: WeekText = {
   changedMeanwhile: 'Your week changed in the meantime. Check what is there now.',
   tryAgain: 'Something went wrong while saving. Try again in a moment.',
   answerNotSaved: 'Your answer was not saved. Try again in a moment.',
-  settingOnly: 'Your setting is saved, but your plan did not change. Check your week to see what is there now.',
   stayed: 'Both trainings are still on their own day.',
   walk: (minutes) => `Walk at your own pace, ${minutes} min.`,
   walkName: 'Walk',
