@@ -12,7 +12,7 @@ The order lives in `order` of `TrainingGoal`. One sort key, `goalLabels.ts#sorte
 the conflicts. A move gives every goal in the visible list its place and writes the numbers that changed.
 A new goal before your last Top is proposed as Voortop. After it the goal gets the highest label that leaves enough days
 (`goalDraft.ts#suggestPriority`), so it has a build-up of its own. A trek after your last Top stays
-Verkenning while another planned trek stands, of any label, because the phases count back from one trek.
+Verkenning while another trek stands that is Top or Voortop, because the phases count back from one trek.
 Moving up takes the label of the goal below, moving down that of the goal above, and the main goal stays among the Tops.
 `goalList.ts#moveOutcome` decides what a move is: only a label, nothing, a direct save, or a proposal. A new label, a goal
 added or changed, a change of shelter and an order that shifts a conflict are always a proposal with Akkoord.
