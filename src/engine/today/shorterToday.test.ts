@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlannedSession, SessionTemplate } from '../../models/training';
 import { applyPlanChangeItems } from '../planning/proposalEngine';
-import { FORGE_NOTE, planShorter, resolveShorterToday, SHORTER_RULE, shorterAdvice, shorterChoices, TEST_NOT_SHORTER, VOLUME_STRENGTH } from './shorterToday';
+import { FORGE_NOTE, planShorter, resolveShorterToday, SHORTER_RULE, shorterAdvice, shorterChoices, TEST_NOT_SHORTER } from './shorterToday';
 
 const easy: SessionTemplate = { id: 'tpl_easy_run', name: 'Rustige duurloop', type: 'cardio', roles: ['easy_pace'], durationVariants: { full: 50 } };
 const tempo: SessionTemplate = { id: 'tpl_tempo_run', name: 'Tempoloop', type: 'cardio', roles: ['blocks', 'hard_run'], durationVariants: { full: 60 } };
@@ -57,11 +57,26 @@ describe('less time today', () => {
     expect(r.kind === 'ok' && r.lines[1]).toBe('Alle oefeningen blijven, met een set minder per oefening.');
   });
 
-  it('when the core does not fit in the chosen minutes, then less of everything', () => {
+  it('when the core does not fit in the chosen minutes, the core with a set less', () => {
     // The core is 8 of 14 sets, about 42 of 75 minutes, so it does not fit in 30.
     const r = planShorter({ template: strength, fullMinutes: 75, available: 30, how: 'kern' });
-    expect(r.kind === 'ok' && r.how).toBe('volume');
-    expect(r.kind === 'ok' && r.lines[1]).toBe(VOLUME_STRENGTH);
+    expect(r.kind === 'ok' && r.how).toBe('kern');
+    expect(r.kind === 'ok' && r.lines[1]).toBe('Je doet de kernoefeningen, met een set minder per oefening: Bankdrukken en Roeien. Schouderdrukken en Biceps laat je vandaag liggen.');
+  });
+
+  it('a shorter choice never asks more sets than a longer one', () => {
+    const asked = (template: SessionTemplate, available: number, how: 'kern' | 'volume') => {
+      const r = planShorter({ template, fullMinutes: 75, available, how });
+      if (r.kind !== 'ok') throw new Error(r.kind);
+      const less = r.lines[1].includes('een set minder') ? 1 : 0;
+      return template.exercises!.filter((e) => r.how === 'volume' || e.priority === 'core').reduce((n, e) => n + e.sets - less, 0);
+    };
+    const sets = [1, 2, 3, 4, 5];
+    for (const core of sets) for (const rest of sets) for (const how of ['kern', 'volume'] as const) {
+      const template = { ...strength, exercises: strength.exercises!.map((e) => ({ ...e, sets: e.priority === 'core' ? core : rest })) };
+      const row = shorterChoices(75).map((m) => asked(template, m, how));
+      expect(row, `${core} ${rest} ${how}`).toEqual([...row].sort((a, b) => a - b));
+    }
   });
 
   it('strength without core exercises falls back to less volume', () => {
