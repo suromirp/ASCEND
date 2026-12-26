@@ -1,6 +1,7 @@
 // "Andere plek", the pure part: what happens with a query, which line shows, what a hit is
 // called and when it is already saved. The call is in integrations/placeSearchSession.ts.
 
+import { routeWayText } from '../../text/routeWay';
 import { metersBetween } from './routeGeometry';
 import { roundExact } from './routeStart';
 import { PLACE_NAME_MAX, type Place } from '../../models/place';
@@ -20,7 +21,7 @@ export const SAME_FOUND_M = 300;
 
 // The kind of a hit when the service knows it (Photon does, Open-Meteo does not).
 export type PlaceKind = 'peak' | 'nature' | 'place';
-const PLACE_KIND_LABEL: Record<PlaceKind, string> = { peak: 'Top', nature: 'Natuurgebied', place: 'Plaats' };
+const PLACE_KIND_LABEL: Record<PlaceKind, string> = { get peak() { return routeWayText.place.peak; }, get nature() { return routeWayText.place.nature; }, get place() { return routeWayText.place.town; } };
 
 // A hit of the search service; `kind` is never stored.
 export interface FoundPlace {
@@ -58,17 +59,17 @@ export type PlaceSearchView =
   | { kind: 'timeout' }
   | { kind: 'error'; message: string };
 
-export const PLACE_SHORT_LINE = 'Typ minstens twee letters van de plaats.';
-export const PLACE_NONE_LINE = 'Geen plek gevonden met die naam. Probeer een grotere plaats in de buurt.';
-export const PLACE_OFFLINE_LINE = 'Geen verbinding. Controleer je internet en probeer het later opnieuw.';
+export const PLACE_SHORT_LINE = routeWayText.place.tooShort;
+export const PLACE_NONE_LINE = routeWayText.place.none;
+export const PLACE_OFFLINE_LINE = routeWayText.place.offline;
 // The first service found nothing and the second did not answer: that is no "no".
-export const PLACE_FAILED_LINE = 'Zoeken lukte niet. Probeer het zo nog eens.';
+export const PLACE_FAILED_LINE = routeWayText.place.failed;
 // Below this many hits the second service is asked too, or a peak named like a village never
 // shows.
 export const SECOND_SOURCE_BELOW = 3;
-export const PLACE_TIMEOUT_LINE = 'Zoeken duurde te lang. Probeer het zo nog eens.';
+export const PLACE_TIMEOUT_LINE = routeWayText.place.timeout;
 // Says who receives your query.
-export const PLACE_PRIVACY_LINE = 'Je zoekwoord gaat naar Open-Meteo, en zo nodig naar Photon (OpenStreetMap). Van een adres gaat alleen het deel voor de komma mee.';
+export const PLACE_PRIVACY_LINE = routeWayText.place.privacy;
 
 // The line under the search field; empty with nothing typed or with hits.
 export function placeSearchLine(view: PlaceSearchView): string {
@@ -79,7 +80,7 @@ export function placeSearchLine(view: PlaceSearchView): string {
     case 'short':
       return PLACE_SHORT_LINE;
     case 'busy':
-      return `Zoeken naar ${view.query}`;
+      return `${routeWayText.place.searching(view.query)}`;
     case 'none':
       return PLACE_NONE_LINE;
     case 'offline':

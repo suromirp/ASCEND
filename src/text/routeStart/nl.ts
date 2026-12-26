@@ -39,6 +39,31 @@ export const nl = {
   otherPlace: 'Andere plek',
   where: 'Waar doe je deze training',
   wayKind: { indoor: 'Binnen', flat: 'Zonder klim', outdoor: 'Buiten' },
+  // Short names of the ways to train. Empty means the name of the way itself (data/modalities.ts, in Dutch).
+  wayName: {
+    bike_outdoor: '',
+    bike_indoor: '',
+    run_outdoor: '',
+    run_treadmill: '',
+    run_walk: '',
+    hill_repeats_outdoor: '',
+    incline_treadmill_intervals: '',
+    hill_blocks_flat: '',
+    incline_treadmill: '',
+    outdoor_stairs: '',
+    loaded_hike: '',
+    hill_hike: '',
+    trail_hike: '',
+    walking_hill_repeats: '',
+    bike_easy_friday: '',
+    recovery_walk: '',
+    long_run_outdoor: '',
+    long_hike_outdoor: '',
+    long_run_treadmill: '',
+    long_run_flat: '',
+    mountain_hike_outdoor: '',
+    mountain_hike_treadmill_stairs: '',
+  } as Record<string, string | undefined>,
   // A way that would read the same as another says what it is, under its name.
   // How to set the machine, one sentence per way indoors (data/modalities.ts).
   belt: {

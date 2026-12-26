@@ -2,6 +2,7 @@
 // tap moves the start of this training there and saves nothing; closing stops the search. The
 // field gets focus only without saved places, or the keyboard would cover them.
 
+import { routeWayText } from '../../text/routeWay';
 import { useEffect, useRef, useState } from 'react';
 import { useSheetClose } from '../../utils/useSheetClose';
 import { Portal } from '../core/Portal';
@@ -60,7 +61,7 @@ export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved
         <div ref={sheetRef} className={`relative flex h-[80dvh] w-full max-w-md flex-col ${closing ? 'animate-sheet-out' : 'animate-sheet-in'}`} onClick={(e) => e.stopPropagation()}>
           <SheetGrip />
           <Card className="flex min-h-0 flex-1 flex-col gap-3 rounded-b-none border-b-0 pb-8">
-            <div className="-mt-2"><SheetHeader eyebrow="Start bij" title="Andere plek" onClose={requestClose} /></div>
+            <div className="-mt-2"><SheetHeader eyebrow={routeWayText.panel.startAt} title={routeWayText.panel.otherPlace} onClose={requestClose} /></div>
             {onPick && <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -75,8 +76,8 @@ export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved
                 autoComplete="off"
                 autoCorrect="off"
                 spellCheck={false}
-                aria-label="Plaatsnaam"
-                placeholder="Plaatsnaam"
+                aria-label={routeWayText.place.name}
+                placeholder={routeWayText.place.name}
                 value={text}
                 onChange={(e) => {
                   setText(e.target.value);
@@ -89,7 +90,7 @@ export function NewPlaceSheet({ onPick, onClose, saved = [], chosen, onPickSaved
             {onPick && <p className="text-xs leading-snug" style={dim}>{PLACE_PRIVACY_LINE}</p>}
             {onPick && (typing || !hasSaved) && <p role="status" className="min-h-[20px] text-sm leading-snug" style={{ color: view.kind === 'busy' ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>{line}</p>}
             {hasSaved && !typing && (
-              <ul data-no-sheet-drag="" aria-label="Je plekken" className={`-mx-1 flex min-h-0 ${nearby ? '' : 'flex-1 '}flex-col gap-2 overflow-y-auto overscroll-contain px-1 pb-2`}>
+              <ul data-no-sheet-drag="" aria-label={routeWayText.place.yours} className={`-mx-1 flex min-h-0 ${nearby ? '' : 'flex-1 '}flex-col gap-2 overflow-y-auto overscroll-contain px-1 pb-2`}>
                 {saved.map((c) => {
                   const on = startChipKey(c) === chosen;
                   return (

@@ -211,6 +211,21 @@ export const en: RouteWayText = {
     bigger: 'Larger',
   },
 
+  place: {
+    name: 'Name of a place',
+    yours: 'Your places',
+    peak: 'Summit',
+    nature: 'Nature area',
+    town: 'Town',
+    tooShort: 'Type at least two letters of the place.',
+    none: 'No place found with that name. Try a bigger place nearby.',
+    offline: 'No connection. Check your internet and try again later.',
+    failed: 'Searching did not work. Try again in a moment.',
+    timeout: 'Searching took too long. Try again in a moment.',
+    privacy: 'What you type goes to Open-Meteo, and if needed to Photon (OpenStreetMap). Of an address only the part before the comma is sent.',
+    searching: (query) => `Searching for ${query}`,
+  },
+
   panel: {
     adventure: 'One loop past different hills and paths.',
     sameWay: 'The same way there and back.',

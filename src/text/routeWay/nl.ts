@@ -211,6 +211,21 @@ export const nl = {
     bigger: 'Groter',
   },
 
+  place: {
+    name: 'Plaatsnaam',
+    yours: 'Je plekken',
+    peak: 'Top',
+    nature: 'Natuurgebied',
+    town: 'Plaats',
+    tooShort: 'Typ minstens twee letters van de plaats.',
+    none: 'Geen plek gevonden met die naam. Probeer een grotere plaats in de buurt.',
+    offline: 'Geen verbinding. Controleer je internet en probeer het later opnieuw.',
+    failed: 'Zoeken lukte niet. Probeer het zo nog eens.',
+    timeout: 'Zoeken duurde te lang. Probeer het zo nog eens.',
+    privacy: 'Je zoekwoord gaat naar Open-Meteo, en zo nodig naar Photon (OpenStreetMap). Van een adres gaat alleen het deel voor de komma mee.',
+    searching: (query: string) => `Zoeken naar ${query}`,
+  },
+
   panel: {
     adventure: 'Eén lus langs verschillende hellingen en paden.',
     sameWay: 'Dezelfde weg heen en terug.',

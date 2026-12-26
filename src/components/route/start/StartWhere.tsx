@@ -66,7 +66,7 @@ export function WhereRow({ cards, onPick, ways, onWay, onSearch }: { cards: Star
       {/* The other ways to do this training: the same tile, with the kind of place where a place has its travel time.
           A thin line sets them apart from the places. */}
       {cards.length > 0 && ways.length > 0 && <span aria-hidden className="my-2 w-px shrink-0" style={{ background: 'var(--color-card-border)' }} />}
-      {ways.map((w) => (
+      {ways.map((w) => ({ ...w, name: text.wayName[w.key] || w.name, label: text.wayName[w.key] || w.label })).map((w) => (
         <button
           key={w.key}
           type="button"

@@ -325,7 +325,7 @@ export function TrainingBriefing({
   const canRun = !!sendable && cues !== null && cues !== 'missing' && sendable.proposal.points.length >= 2;
   // The bar at the bottom runs the route, so the button under the map would be the same one twice.
   const runInBar = canRun && footerKind === 'route';
-  const shareLabel = model.sender ? watchText.route.label : 'GPX downloaden';
+  const shareLabel = model.sender ? watchText.route.label : routeStartText.gpx;
   const footer = footerKind === 'route' && sendable
     ? canRun
       ? (
