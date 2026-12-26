@@ -60,6 +60,8 @@ Following a chosen loop on Android: short cues at a turn, and a full map of its 
 - Before the start (`RouteStartScreen.tsx`): your position is never the start or Thuis; a remembered place asks no
   position. Ways to train are tiles there (`startWays.ts`); the map fits above the panel (`setCover`).
 - That map is the Briefing's, grown (`mapShare.ts`, `useMapGrow.ts`): move camera and canvas in one task, check frames.
+  A picture left in a box stays out of the flow (else scroll anchoring jumps the page); the map goes back at the last
+  step of the shrink, not at unmount; a clip-path also clips taps, so the closing screen has its own catching layer.
 
 ## Testing
 - `npx vitest run src/engine/route/turns src/components/route/guide src/integrations/cueSounds src/integrations/brouterTurns src/integrations/valhallaTurns`
