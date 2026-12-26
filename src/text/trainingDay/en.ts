@@ -8,7 +8,7 @@ export const en: TrainingDayText = {
   changeAria: (day) => `Change the day, now ${day}`,
   was: (day) => `Moved from ${day}`,
   title: 'On which day?',
-  line: 'Your sets and numbers stay as they are.',
+  line: 'Only the day changes, the rest of your training stays as it is.',
   days: 'Days',
   now: 'Now on this day',
   planned: 'planned',

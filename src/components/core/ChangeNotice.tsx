@@ -133,25 +133,28 @@ export function ChangeNotice() {
         style={{ background: 'var(--color-surface)', borderColor: 'var(--color-card-border)' }}
         role="status"
       >
-        <div className="flex items-center gap-1">
-          <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="min-h-[44px] min-w-0 flex-1 py-1.5 text-left">
+        {/* With large letters the words keep the whole width and the buttons go below them. */}
+        <div className="flex flex-wrap items-center justify-end gap-x-1">
+          <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="min-h-[44px] min-w-0 flex-1 basis-[12ch] py-1.5 text-left">
             <Eyebrow warn={recentChange.failed}>{recentChange.failed ? 'Niet gelukt' : 'Aangepast'}</Eyebrow>
-            <p className="mt-0.5 line-clamp-2 text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{recentChange.title}</p>
+            <p className={`mt-0.5 ${open ? '' : 'line-clamp-3'} text-sm leading-snug`} style={{ color: 'var(--color-ink)' }}>{recentChange.title}</p>
             {!open && <p className="line-clamp-3 text-xs" style={{ color: 'var(--color-ink-dim)' }}>{summary}{recentChange.why ? ' · waarom' : ''}</p>}
           </button>
-          {!recentChange.failed && (
-            <TextButton onClick={handleUndo} disabled={undoing} className="shrink-0 px-2">
-              {undoing ? 'Bezig…' : 'Ongedaan maken'}
-            </TextButton>
-          )}
-          <button
-            onClick={dismiss}
-            aria-label="Melding sluiten"
-            className="flex h-11 w-11 shrink-0 items-center justify-center text-lg"
-            style={{ color: 'var(--color-ink-dim)' }}
-          >
-            <Icon name="sluiten" size={20} />
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            {!recentChange.failed && (
+              <TextButton onClick={handleUndo} disabled={undoing} className="shrink-0 px-2">
+                {undoing ? 'Bezig…' : 'Ongedaan maken'}
+              </TextButton>
+            )}
+            <button
+              onClick={dismiss}
+              aria-label="Melding sluiten"
+              className="flex h-11 w-11 shrink-0 items-center justify-center text-lg"
+              style={{ color: 'var(--color-ink-dim)' }}
+            >
+              <Icon name="sluiten" size={20} />
+            </button>
+          </div>
         </div>
         {open && (
           <div className="mb-3 mr-3 flex max-h-[40vh] flex-col gap-1 overflow-y-auto text-xs" style={{ color: 'var(--color-ink-dim)' }}>
