@@ -7,6 +7,7 @@ import { createImportPlan, createPreImportSnapshot, applyImportPlan } from '../i
 import { defaultActionsForMode, defaultPlanPolicyForMode } from '../integrations/backupMerge';
 import { cleanSettings } from '../integrations/backupClean/cleanSettings';
 import { clearRouteStartPoint, getRouteStartPoint, saveRouteStartPoint, locateStartHere, startFromMap } from './routeStart';
+import { keepSearch, rememberedPlans } from './searchMemory';
 import { askStartLine, resolveRouteStart, startFailureReason } from '../../engine/route/routeStart';
 import type { LocateFailure, Position2, WatchFn } from '../../utils/geolocation';
 import { getNearbyTerrain, refreshNearbyTerrain } from './nearbyTerrain';
@@ -62,6 +63,14 @@ describe('your own starting point on the device', () => {
     expect(await getRouteStartPoint()).toBeUndefined();
     // Clearing without a point is fine too.
     expect(await clearRouteStartPoint()).toBe(true);
+  });
+
+  it('wiping the point forgets the loops of this visit, which start there', async () => {
+    const at = { lat: 52.12346, lon: 5.65432 };
+    keepSearch('q', at, { simple: { ok: false, reason: 'nothing' }, adventure: { ok: true, proposal: { style: 'adventure', source: 'brouter', points: [at], distanceM: 1, ascentM: 0, repeatedShare: 0 } }, shown: 'adventure' });
+    expect(rememberedPlans('q', at)).toBeDefined();
+    expect(await clearRouteStartPoint()).toBe(true);
+    expect(rememberedPlans('q', at)).toBeUndefined();
   });
 
   it('keeps no broken point and reads a broken value as no point', async () => {
