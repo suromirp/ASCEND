@@ -71,7 +71,7 @@ export function illnessHeld(episodes: IllnessEpisode[] | undefined, today: strin
 
 // A run that the race block or the preparation gave another kind for its week, such as strides in a test week, still is
 // the training of its place. A kind you chose yourself is not: that goes back to the plan.
-const madeFrom = (row: PlannedSession): string => row.raceEase?.templateId ?? (row.blockQuiet ? HILLS_TEMPLATE_ID : row.templateId);
+const madeFrom = (row: PlannedSession): string => row.blockQuiet ? HILLS_TEMPLATE_ID : row.raceEase?.templateId ?? row.templateId;
 const placeOf = (row: PlannedSession): string | undefined => (row.kindFrom || row.status === 'skipped' ? undefined : patternSlotOf(madeFrom(row)));
 
 /** On the plan as the planner made it: nothing of yours, and no proposal, touched it. */

@@ -85,7 +85,8 @@ stands, and a test only goes to another day for a problem of its own, such as an
 
 The handle in the row moves a training to another day of the shown week. It is a faster hand and no new rule: letting go
 follows the same road as Verplaatsen in the action sheet, with your lock, `movedFromDate` and "Ongedaan maken". Back on
-its own day the row belongs to the plan again.
+its own day the row belongs to the plan again. A run the race block gave the Saturday (`blockQuiet`) has the place of the hills,
+also when it is done, skipped or carries `raceEase` as well. A week that misses a training is not an untouched week.
 
 A clean move is applied at once. A clash, a second training that has to shift, your rest day, a day without enough time,
 a day without a gym, any test and any training of a holiday ask first. Two heavy leg days in a row ask "Twee zware

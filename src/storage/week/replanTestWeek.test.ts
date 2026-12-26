@@ -67,7 +67,7 @@ describe('planning a week with a test again', () => {
 
   it('an ordinary week that lost a training to the next one is laid again as the pattern has it', async () => {
     const all = await PlannedSessionsRepo.getAll();
-    monday = addDays(monday, -14);
+    monday = addDays(monday, -21);
     at(monday, '08:00');
     const before = shape(all);
     const legs = weekOf(all).find((s) => s.templateId === 'tpl_lower_a')!;
