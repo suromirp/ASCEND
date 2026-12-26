@@ -109,7 +109,8 @@ export function IntervalProfile({ plan }: { plan: WorkoutPlan }) {
         <div className="mt-1.5 flex gap-[2px]" aria-hidden="true">
           {parts.map((p, i) => (
             <div key={i} className={`min-w-0 pt-1 text-center ${p.label ? 'border-t' : ''}`} style={{ flexGrow: p.seconds, flexBasis: 0, borderColor: 'var(--color-card-border)' }}>
-              {p.label && p.seconds / total >= 0.12 && <span className="block truncate px-0.5 text-xs" style={{ color: 'var(--color-ink-dim)' }}>{p.label}</span>}
+              {/* A word is never cut: the outer ones run towards the middle when their piece is narrow. */}
+              {p.label && p.seconds / total >= 0.12 && <span className={`flex whitespace-nowrap px-0.5 text-xs ${i === 0 ? 'justify-start' : i === parts.length - 1 ? 'justify-end' : 'justify-center'}`} style={{ color: 'var(--color-ink-dim)' }}>{p.label}</span>}
             </div>
           ))}
         </div>

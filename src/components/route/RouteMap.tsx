@@ -505,7 +505,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
         }} className="absolute inset-0 h-full w-full rounded-xl active:bg-ink/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-ink)] focus-visible:-outline-offset-2" />}
         {!viaPick && !pinPick && labels.length > 0 && <RouteLabels ends={ends} labels={labels} view={view} onChoose={onChoose} onMoveRef={onMoveRef} bottom={covered ? cover + above : 0} top={quiet ? 0 : CONTROLS_ROOM_PX} />}
         {!quiet && photoOffered(base) && onPhoto && (
-          <div data-on-map className="absolute right-[60px] top-2">
+          <div data-on-map className="absolute right-[calc(3.25rem+8px)] top-2">
             <PhotoSwitch value={switchValue} onPick={pickPhoto} />
           </div>
         )}
