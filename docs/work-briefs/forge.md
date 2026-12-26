@@ -65,6 +65,7 @@ Strength training: the session, the prescription per exercise, adjusting, the co
 - That moment reads only ticked rows; a set ticked again counts the first time (`firstDoneAt`, draft only).
   With a chosen day the time is the last set of that day (`lastWorkMomentOn`), and 12:00 only without a set that day.
 - The choice sheet of the pill keeps the session it opened for (`engine/forge/session/forgeSession.ts#pillSlot`).
+- A wizard test asserts that Akkoord saved: a length outside 4, 6 and 8 settles back silently and Akkoord does nothing.
 - What Forge freezes in an open session (steps, additions, the accepted calibration set) also goes into the draft,
   or `mergeDraft` swaps an untouched exercise after a reload. "Uit deze training halen" removes it from the draft too.
 - What Forge puts in at opening must survive a new plan (Lichter on or off, a replanned draft). A row of

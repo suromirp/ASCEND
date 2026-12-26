@@ -1,6 +1,7 @@
 // Only loads in the settings or when you tap the i (data/settingsHelpKeys.ts), so it is no part of the start of the
 // app.
 
+import { settingsText } from '../../../../text/settings';
 import { creatineText } from '../../../../text/creatine';
 import { AERIAL_CACHE, PHOTO_SOURCES_LINE } from '../../../../integrations/aerialImagery';
 import { AERIAL_LIMIT_MS, MAP_SOURCE_LIMIT_MS } from '../../../route/routeMap';
@@ -24,7 +25,7 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
     lead: 'Je missie staat binnen twee seconden in beeld. Daarom staat er normaal hoogstens één kaart boven, en nooit meer dan twee.',
     points: [
       { head: 'Altijd boven', text: 'ziek gemeld, de vraag of je ziek wordt en een weerwaarschuwing.' },
-      { head: 'Boven als er plek is', text: 'een voorstel over je hele plan dat op je Akkoord wacht, als één regel.' },
+      settingsText.aboveMissionPlan,
       { head: 'Direct onder de missie', text: 'de ochtendvraag: een vraag is een taak van vandaag.' },
       { head: 'Onder Je dag', text: 'elk ander advies over je planning, de vraag Niet gedaan?, de back-up en wat er boven geen plek had, in vaste volgorde.' },
     ],
