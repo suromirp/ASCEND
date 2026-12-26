@@ -246,6 +246,9 @@ Decisions: `ascend-admin/docs/decisions/2026-11-18-short-test.md`,
 - The flat version (`engine/running/flatVersion.ts`) is a way of training you choose for one session, offered in the
   Briefing when the hills are not here. It asks no climb and keeps the minutes. Every screen reads the climb through
   `climbLimit`, and the leg index ahead counts no descent for it. A new training gets one with a way in `data/modalities.ts#isFlatWay`.
+  The offer is one line with Akkoord and Niet nu; what you keep and miss shows after Akkoord.
+- A run on time within 3 minutes or a tenth of the training gets no amber line, row mark or amber minutes
+  (`engine/route/planner/loopBand.ts#timeOffMatters`); words only, the search still uses `closeOnTime` and `withinLoopBand`.
 - The route of a session is stored per planned session. Routes of sessions that are gone are not shown, and the next
   write removes them from storage.
 

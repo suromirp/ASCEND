@@ -64,6 +64,7 @@ function FlatChosen({ facts, onUndo, onRevealed }: { facts: FlatFacts; onUndo: (
     <div ref={box} className="mt-2 flex flex-col gap-1" role="group" aria-label={text.title} data-flat-version="chosen">
       <Facts facts={facts} />
       {facts.effort && <p className="text-sm leading-snug" style={dim}>{facts.effort}</p>}
+      {facts.goal && <p className="text-sm leading-snug" style={dim}>{facts.goal}</p>}
       <div><TextButton tone="ink" onClick={onUndo}>{text.undo}</TextButton></div>
     </div>
   );
@@ -97,8 +98,15 @@ export function FlatVersion({ template, sessionId, date, minutes, ownKey, advice
   const { settings, trainingGoals, goalMilestones, sessionLogs } = useAppData();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  if (!sessionId) return null;
   const chosen = isFlatWay(ownKey);
+  // After "Terugzetten" the parts above change and the question would come back out of view: it shows itself, once.
+  const offerBox = useRef<HTMLDivElement>(null);
+  const wasChosen = useRef(chosen);
+  useEffect(() => {
+    if (wasChosen.current && !chosen) offerBox.current?.scrollIntoView({ block: 'center' });
+    wasChosen.current = chosen;
+  }, [chosen]);
+  if (!sessionId) return null;
   // A loop here with some climb comes first: less climb is still more than none. The ways to reach the rest are in the
   // advice above and in the route sheet.
   const pain = runningPain(sessionLogs, todayISO());
@@ -120,8 +128,8 @@ export function FlatVersion({ template, sessionId, date, minutes, ownKey, advice
   }
   return (
     // One line and its two answers: what you keep and miss comes after Akkoord, and Vlak is a tile where you choose.
-    <div className="mb-2 mt-1 flex flex-col" role="group" aria-label={text.title} data-flat-version="offer">
-      <p className="text-sm leading-snug" style={dim}>{(hillNamed ? text.hillToo : text.question)(minutesText(minutes))}</p>
+    <div ref={offerBox} className="mb-2 mt-3 flex flex-col" role="group" aria-label={text.title} data-flat-version="offer">
+      <p className="text-sm leading-snug" style={ink}>{(hillNamed ? text.hillToo : text.question)(minutesText(minutes))}</p>
       {failed && <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{text.failed}</p>}
       <div className="flex gap-2">
         <TextButton tone="ink" disabled={busy} onClick={() => onAccept(way)}>{text.accept}</TextButton>

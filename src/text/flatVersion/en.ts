@@ -12,7 +12,7 @@ export const en: FlatVersionText = {
   climbStrength: 'Climbing strength',
   descending: 'Descending',
   byFeel: 'Run the blocks by feel, no sprinting: on the flat your legs take harder landings.',
-  goal: 'Your goal does ask climbing and descending. Flat running does not build that.',
+  goal: 'Your goal does ask climbing and descending, and flat running does not build that.',
   accept: 'Accept',
   later: 'Not now',
   undo: 'Put back',

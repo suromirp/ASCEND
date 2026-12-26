@@ -142,12 +142,10 @@ describe('a loop is judged on its time', () => {
     for (let asked = 15; asked <= 200; asked++) {
       for (const off of [0.7, 0.85, 0.89, 0.94, 1.06, 1.11, 1.2, 1.5]) {
         const [line] = proposalNotes(simple((asked / 6) * 1000 * off), minutes(asked, 0.05));
-        // Silent only where the difference is small; clearly off always has its line.
-        const clearly = Math.abs(off - 1) * asked > Math.max(3, asked * 0.1) + 1;
-        if (!line) {
-          expect(clearly, `${asked} minutes, ${off}`).toBe(false);
-          continue;
-        }
+        // A line exactly where the difference is past the quiet band, and silence inside it.
+        const gap = Math.abs(off - 1) * asked - Math.max(3, asked * 0.1);
+        if (Math.abs(gap) > 0.01) expect(!!line, `${asked} minutes, ${off}`).toBe(gap > 0);
+        if (!line) continue;
         const [, a, way, b] = /ongeveer (.*), (korter|langer) dan je training van (.*)\./.exec(line) as RegExpExecArray;
         expect(Math.sign(read(a) - read(b)), line).toBe(way === 'korter' ? -1 : 1);
       }

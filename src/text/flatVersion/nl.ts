@@ -14,7 +14,7 @@ export const nl = {
   descending: 'Dalen',
   // Hard running on the flat lands harder than uphill, so effort leads and not speed.
   byFeel: 'Loop de blokken op gevoel, niet sprinten: vlak vangen je benen meer klappen op.',
-  goal: 'Je doel vraagt wel klimmen en dalen. Dat bouw je vlak niet op.',
+  goal: 'Je doel vraagt wel klimmen en dalen, en dat bouw je vlak niet op.',
   accept: 'Akkoord',
   later: 'Niet nu',
   undo: 'Terugzetten',
