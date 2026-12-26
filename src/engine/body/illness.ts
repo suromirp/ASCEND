@@ -6,6 +6,7 @@ import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/t
 import type { IllnessEpisode, IllnessKind } from '../../models/illness';
 import type { PlanChangeItem, PlanChangeProposal } from '../../models/planChange';
 import { heavyAxes } from '../planning/scheduler';
+import { isPlainWalk } from '../history/sports';
 import type { DurationScope } from '../planning/substitutions';
 import { resolveEffectiveStressProfile } from './stressProfile';
 import { addDays, daysBetween, formatWeekdayDateNL } from '../../utils/dates';
@@ -123,6 +124,9 @@ function proposal(trigger: PlanChangeProposal['trigger'], issue: string, changes
 
 const SOURCE = ['engine/illness.ts'];
 
+// A rest day is no training that can lapse. A planned walk is one.
+const isRestDay = (t: SessionTemplate | undefined): boolean => t?.type === 'recovery' && !isPlainWalk(t);
+
 /** Clears today and tomorrow: all sessions, or only the heavy ones for a cold above the neck. */
 export function planIllnessStart(
   kind: IllnessKind,
@@ -138,7 +142,7 @@ export function planIllnessStart(
     .filter((s) => s.status !== 'skipped' && !logged.has(s.id) && s.scheduledDate >= asOf && s.scheduledDate <= tomorrow)
     .filter((s) => {
       const t = templateById.get(s.templateId);
-      return !!t && (kind !== 'above_neck' || isHeavySession(t));
+      return !!t && !isRestDay(t) && (kind !== 'above_neck' || isHeavySession(t));
     })
     .map((s) => ({
       plannedSessionId: s.id,
@@ -176,7 +180,7 @@ export function planIllnessEnd(
   const open = plannedSessions.filter((s) => s.status !== 'skipped' && !logged.has(s.id));
 
   const missedWhileIll = open
-    .filter((s) => s.scheduledDate >= episode.startDate && s.scheduledDate < endDate)
+    .filter((s) => s.scheduledDate >= episode.startDate && s.scheduledDate < endDate && !isRestDay(templateById.get(s.templateId)))
     .map((s): PlanChangeItem => ({ plannedSessionId: s.id, action: 'remove', reason: `Niet gedaan tijdens ziekte (${formatWeekdayDateNL(s.scheduledDate)}), niet inhalen.`, generatedBy: SOURCE }));
   const heavyInRamp = open
     .filter((s) => s.scheduledDate >= endDate && s.scheduledDate < ramp.heavyFrom)

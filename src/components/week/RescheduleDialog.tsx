@@ -1,5 +1,5 @@
 import type { ScheduleProposal } from '../../engine/planning/scheduleProposals';
-import { formatDateNL } from '../../utils/dates';
+import { formatWeekdayDayMonthNL } from '../../utils/dates';
 import { useSheetClose } from '../../utils/useSheetClose';
 import { haptics } from '../../utils/haptics';
 import { Portal } from '../core/Portal';
@@ -31,17 +31,17 @@ export function RescheduleDialog({
           <SheetGrip />
           <Card className="rounded-b-none border-b-0 pb-6">
             <div className="-mt-2"><SheetHeader eyebrow={proposal.swap ? 'Ruilen' : 'Schema-aanpassing'} onClose={requestClose} /></div>
-            <div className="mt-3 flex flex-col gap-2">
+            <div className="mt-3 flex flex-col gap-3">
               {proposal.changes.map((c) => (
-                <div key={c.sessionId} className="flex items-center justify-between text-sm">
-                  <span style={{ color: 'var(--color-ink)' }}>{c.templateName}</span>
+                <div key={c.sessionId} className="flex flex-col gap-0.5 text-sm">
+                  <span className="font-medium" style={{ color: 'var(--color-ink)' }}>{c.templateName}</span>
                   {c.restore ? (
-                    <span style={{ color: 'var(--color-ink-dim)' }}>weer op <span style={{ color: 'var(--color-ink)' }}>{formatDateNL(c.toDate)}</span></span>
+                    <span style={{ color: 'var(--color-ink-dim)' }}>weer op <span style={{ color: 'var(--color-ink)' }}>{formatWeekdayDayMonthNL(c.toDate)}</span></span>
                   ) : c.toDate === c.fromDate ? (
-                    <span style={{ color: 'var(--color-danger-text)' }}>wordt overgeslagen</span>
+                    <span style={{ color: 'var(--color-ink-dim)' }}>{formatWeekdayDayMonthNL(c.fromDate)} <span style={{ color: 'var(--color-danger-text)' }}>wordt overgeslagen</span></span>
                   ) : (
                     <span style={{ color: 'var(--color-ink-dim)' }}>
-                      {formatDateNL(c.fromDate)} <Icon name="verder" size={14} className="inline align-[-2px]" /> <span style={{ color: 'var(--color-ink)' }}>{formatDateNL(c.toDate)}</span>
+                      {formatWeekdayDayMonthNL(c.fromDate)} <Icon name="verder" size={14} className="inline align-[-2px]" /> <span style={{ color: 'var(--color-ink)' }}>{formatWeekdayDayMonthNL(c.toDate)}</span>
                     </span>
                   )}
                 </div>

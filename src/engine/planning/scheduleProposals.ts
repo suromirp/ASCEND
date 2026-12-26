@@ -272,7 +272,7 @@ export function proposeSkip(session: PlannedSession, templates: SessionTemplate[
       fromDate: session.scheduledDate,
       toDate: session.scheduledDate,
     }],
-    reason: 'Sessie wordt overgeslagen.',
+    reason: 'De rest van je week blijft staan.',
     resolved: true,
   };
 }
