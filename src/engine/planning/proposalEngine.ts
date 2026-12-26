@@ -4,6 +4,7 @@
 import type { PlanLock, PlannedSession } from '../../models/training';
 import type { PlanChangeItem } from '../../models/planChange';
 import { withMarks } from './rowMarks';
+import { keepsSaturdayMark } from '../running/ladderRaceDays';
 import { staysFixed } from '../running/testMoveRestore';
 import { makeId } from '../../utils/id';
 import { mondayOfWeek } from '../../utils/dates';
@@ -28,8 +29,9 @@ function withTemplate(session: PlannedSession, item: PlanChangeItem): PlannedSes
 // What a training was before a race made it lighter (running/easeBack.ts), on the same day and with the same lock.
 function easedBack(session: PlannedSession, item: PlanChangeItem): PlannedSession {
   if (!session.raceEase || !item.templateId) return session;
-  const { raceEase: _ease, plannedMinutes: _minutes, blockQuiet: _quiet, ...rest } = session;
-  void _ease; void _minutes; void _quiet;
+  const { raceEase: _ease, plannedMinutes: _minutes, ...rest } = session;
+  void _ease; void _minutes;
+  if (!keepsSaturdayMark(item.templateId)) delete rest.blockQuiet;
   return { ...rest, templateId: item.templateId, ...(item.plannedMinutes !== undefined ? { plannedMinutes: item.plannedMinutes } : {}) };
 }
 
