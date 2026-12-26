@@ -132,7 +132,8 @@ export function withOldLengths(moves: readonly PreviewMove[], sessions: readonly
     const row = sessions.find((s) => s.id === m.sessionId);
     const t = row && templates.find((x) => x.id === row.templateId);
     if (!row || !t || t.type === 'recovery' || !lengthKnown(row)) return m;
-    return { ...m, wasMinutes: plannedMinutesOf(row, t, program) };
+    const wasMinutes = plannedMinutesOf(row, t, program);
+    return m.action === 'length' && wasMinutes === m.minutes ? m : { ...m, wasMinutes };
   });
 }
 

@@ -225,6 +225,12 @@ describe('the hikes toward a trek with a race just before it', () => {
     expect(minutes.get(before)).toBe(60);
     expect(planned.get(after)).toBeGreaterThan(planned.get(before)!);
     expect(minutes.get(after)).toBe(planned.get(before));
+    // Skipping the short one never earns a longer one.
+    vi.setSystemTime(new Date(`${addDays(race, 1)}T08:00:00`));
+    const eased = (await PlannedSessionsRepo.getAll()).find((s) => s.scheduledDate === before && s.raceEase)!;
+    await PlannedSessionsRepo.put({ ...eased, status: 'skipped' });
+    await open(3);
+    expect((await rows()).find((r) => r.t.id === 'tpl_mountain_hike' && r.date === after)?.minutes).toBe(planned.get(before));
   }, 60000);
 });
 

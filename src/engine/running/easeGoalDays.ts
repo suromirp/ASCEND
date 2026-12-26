@@ -127,12 +127,13 @@ export function easeGoalDays({ open, blocks, mainDay, program, after, update, st
 }
 
 // The weeks of the plan go on while the hikes are short for a race, so the next one would grow by several steps at once. It
-// gets the first step the race took away, and so on. Read from the plan and never from what is still ahead, so the length
+// gets the first step the race took away; after it the plan goes on, so the peak still comes before the trek. An eased hike
+// that you skip counts too, or skipping would make the next one longer. Read from the plan and never from what is still ahead, so the length
 // stays the same once the race is behind you.
 function growOnFromEased({ open, program, update, stored, byId }: Pick<Rows, 'open' | 'program' | 'update' | 'stored' | 'byId'>, gone: ReadonlySet<string>): void {
   const all = new Map([...(stored ?? new Map<string, PlannedSession>()), ...open.map((s): [string, PlannedSession] => [s.id, s]), ...update]);
   const kindOf = (s: PlannedSession) => s.raceEase?.templateId ?? s.templateId;
-  const hikes = [...all.values()].filter((s) => !gone.has(s.id) && s.status !== 'skipped' && isHike(kindOf(s))).sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
+  const hikes = [...all.values()].filter((s) => !gone.has(s.id) && (s.status !== 'skipped' || !!s.raceEase) && isHike(kindOf(s))).sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
   const isOpen = new Set(open.map((s) => s.id));
   const seen = new Map<string, { date: string; minutes: number; missed?: number }[]>();
   for (const s of hikes) {
@@ -143,7 +144,7 @@ function growOnFromEased({ open, program, update, stored, byId }: Pick<Rows, 'op
     const recent = (seen.get(kind) ?? []).filter((h) => daysBetween(h.date, s.scheduledDate) <= HIKE_GAP_DAYS);
     const reached = Math.max(0, ...recent.filter((h) => h.missed === undefined).map((h) => h.minutes));
     const next = Math.min(...recent.flatMap((h) => (h.missed !== undefined && h.missed > reached ? [h.missed] : [])));
-    let minutes = s.templateId === kind ? s.plannedMinutes ?? step : 0;
+    let minutes = s.templateId === kind && s.status !== 'skipped' ? s.plannedMinutes ?? step : 0;
     if (reached > 0 && next < step && isOpen.has(s.id) && free(s) && !s.raceEase && s.plannedMinutes === undefined && ownMinutes(s, t, program) > next) {
       minutes = next;
       update.set(s.id, { ...s, plannedMinutes: next, raceEase: { templateId: s.templateId } });
