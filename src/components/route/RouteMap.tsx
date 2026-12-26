@@ -3,7 +3,7 @@
 // saves that point. The control of the map is in routeMapView.ts. In the Briefing the map is
 // quiet (onOpen) and a tap opens the large one.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RoutePoint, RouteStyle } from '../../models/route';
 import { bailPoint } from '../../engine/route/routeInfo';
 import { groundLine, MAKE_HOME_MOVE, MAKE_HOME_NEW, mapStatusLine, photoOffered, quietAttribution, readMapColors, type MapBase, type MapPhoto, type MapRoute } from '../../engine/route/routeMap';
@@ -12,7 +12,8 @@ import { ROUTE_MAP_HEIGHT, mapFallbackLine } from '../../engine/route/routeSheet
 import { hasWebGL2, loadMapLibre } from '../../integrations/mapLibre';
 import { AERIAL_SOURCES } from '../../integrations/aerialImagery';
 import { OSM_COPYRIGHT } from '../../integrations/overpass';
-import { createRouteMapView, QUIET_FIT_PADDING, whereAmI, type MapViewState, type RouteMapView } from './routeMapView';
+import { createRouteMapView, QUIET_FIT_PADDING, whereAmI, type MapViewData, type MapViewEvents, type MapViewState, type RouteMapView } from './routeMapView';
+import type { MapShare } from './mapShare';
 import { RouteLabels } from './RouteLabels';
 import { useCover } from './start/useCover';
 import { VIA_PICK_LINE } from '../../engine/route/routeOtherLoop';
@@ -72,7 +73,7 @@ export { MAKE_HOME_MOVE, MAKE_HOME_NEW };
 // How far the grip of a panel over the map reaches above that panel.
 const GRIP_OVER_PX = 20;
 
-export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover }: {
+export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover, share }: {
   routes: MapRoute[];
   chosen: RouteStyle | undefined;
   // Where the loop begins, or where the panel searches while there is no loop. Without it the
@@ -125,6 +126,8 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   // Only a pin ("Nieuwe plek"): the ring is where `pin` says and a tap reports the point. No
   // "Start hier" and no "Bewaar als plek"; the map does not jump on each tap.
   pinPick?: { pin?: RoutePoint; onPin: (point: RoutePoint) => void };
+  // The quiet map and the screen it grows into share one map (mapShare.ts); not for a still map.
+  share?: MapShare;
 }) {
   const quiet = onOpen !== undefined;
   // The centre by its numbers: a new object with the same position does not set the map again.
@@ -185,11 +188,12 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   const quietAtStart = useRef(quiet);
   const stillAtStart = useRef(still);
 
-  useEffect(() => {
+  // Before the screen paints: a shared map must be in its new box in the first frame.
+  useLayoutEffect(() => {
     alive.current = true;
     const el = box.current;
     if (!el) return;
-    const v = createRouteMapView(el, base, latest.current, {
+    const events: MapViewEvents = {
       onState: (s) => setState(s),
       onRouteTap: (style) => {
         setPick(undefined);
@@ -202,7 +206,8 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
         setLine('');
         setSaving(false);
       },
-    }, {
+    };
+    const create = (host: HTMLElement, on: MapViewEvents, data: MapViewData) => createRouteMapView(host, base, data, on, {
       load: loadMapLibre,
       colors: () => readMapColors((token) => getComputedStyle(document.documentElement).getPropertyValue(token)),
       online: () => typeof navigator === 'undefined' || navigator.onLine !== false,
@@ -211,13 +216,19 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
       ...(quietAtStart.current ? { padding: QUIET_FIT_PADDING } : {}),
       ...(stillAtStart.current ? { still: true } : {}),
     }, photoShown.current);
+    const lease = share?.join(
+      { box: el, level: quietAtStart.current ? 0 : 1, base, data: latest.current, photo: photoShown.current, events, ...(quietAtStart.current ? { padding: QUIET_FIT_PADDING } : {}) },
+      (host, on) => create(host, on, latest.current),
+    );
+    const v = lease?.view ?? create(el, events, latest.current);
     view.current = v;
     return () => {
       alive.current = false;
       view.current = undefined;
-      v.destroy();
+      if (lease) lease.leave();
+      else v.destroy();
     };
-  }, [base, restart]);
+  }, [base, restart, share]);
 
   useEffect(() => {
     view.current?.update({ routes, chosen, dots: { start, me, pick, bail }, piece, center });

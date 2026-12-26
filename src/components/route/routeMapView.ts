@@ -8,6 +8,7 @@ import {
   nextStage, OPENFREEMAP_STYLE, paintOpenFreeMap, PIECE_SOURCE, pieceFeatures, plainStyle, rasterStyle, ROUTE_HIT_LAYER, ROUTE_SOURCE, routeFeatures, stagesFor,
   type MapBase, type MapColors, type MapDot, type MapRoute, type MapStage, type StyleSpec,
 } from '../../engine/route/routeMap';
+import { aroundBox, growEase, type Box } from '../../engine/route/mapGrow';
 import type { RoutePoint, RouteStyle } from '../../models/route';
 import { aerialSourceFor, type AerialId, type AerialSource } from '../../integrations/aerialImagery';
 import { startFailureReason } from '../../engine/route/routeStart';
@@ -26,6 +27,7 @@ export interface MapLike {
   queryRenderedFeatures(point: unknown, options: { layers: string[] }): { properties?: Record<string, unknown> | null }[];
   remove(): void;
   resize?(): unknown;
+  redraw?(): unknown;
   unproject?(point: [number, number]): { lat: number; lng: number; wrap?: () => { lat: number; lng: number } };
   project?(lngLat: [number, number]): { x: number; y: number };
   touchZoomRotate?: { disableRotation(): void };
@@ -56,6 +58,8 @@ export interface MapViewData {
   center?: RoutePoint;
 }
 
+export type Padding = Record<'top' | 'bottom' | 'left' | 'right', number>;
+
 export interface MapViewDeps {
   load: () => Promise<MapLib>;
   colors: () => MapColors;
@@ -65,7 +69,7 @@ export interface MapViewDeps {
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (id: unknown) => void;
   // The margin around the loops when fitting; FIT_PADDING leaves room for the buttons top right.
-  padding?: { top: number; bottom: number; left: number; right: number };
+  padding?: Padding;
   // A still map in the page: no drag, pinch or double-tap zoom, so a swipe scrolls the page; a
   // tap still picks a point.
   still?: boolean;
@@ -94,7 +98,17 @@ export interface RouteMapView {
   update(data: MapViewData): void;
   // Switching between "Kaart" and "Luchtfoto" restarts the chain with the same camera.
   setPhoto(on: boolean): void;
-  fitAll(): void;
+  fitAll(animate?: boolean): void;
+  // Moved to another box (mapShare.ts): that size and margin, without the panel and your own pan.
+  adopt(padding?: Padding): void;
+  // Draws at once, a resized canvas is empty until it does.
+  redraw(): void;
+  // The loops as the quiet map shows them, in that part of this map (`spot` in its pixels), for growing and shrinking.
+  frame(spot: Box, padding: Padding | undefined, ms: number): void;
+  // No fit until `enter`: the screen around the map has not been painted yet.
+  hold(): void;
+  // Fits the screen, and for this long every fit moves with the screen that grows.
+  enter(ms: number): void;
   // The box changed size: the map recalculates. It fits everything again after a turn of the phone, or as long as you
   // did not move the map yourself.
   resize(turned: boolean): void;
@@ -157,10 +171,23 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
   let moved = false;
   let cover = 0;
   let coverKnown = false;
+  let own = deps.padding;
+  let entering = 0; // above 0 while the screen around the map grows
+  let enterTimer: unknown;
+  let held = false;
+  // A linear move, not a flight, on the curve of the screen around the map.
+  const along = (ms: number) => ({ duration: ms, ...(ms > 0 ? { linear: true, easing: growEase } : {}) });
+  const resizeNow = () => {
+    try {
+      map?.resize?.();
+    } catch {
+      // Without a size: next time.
+    }
+  };
   // The margin for a fit, with the covered strip at the bottom. A panel that leaves almost nothing free still leaves
   // MIN_FIT_ROOM of map to fit in, or MapLibre refuses the fit.
   function fitPadding() {
-    const p = deps.padding ?? FIT_PADDING;
+    const p = own ?? FIT_PADDING;
     if (cover <= 0) return p;
     const want = cover + COVER_FIT_GAP;
     const high = container.clientHeight;
@@ -287,14 +314,15 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
   }
 
   function fit(animate: boolean) {
+    if (held) return;
     moved = false;
     if (!map) return;
     const b = boundsOf(allPoints());
     if (!b) return;
-    const duration = animate ? cameraDuration(deps.motion()) : 0;
+    const move = entering > 0 ? along(entering) : { duration: animate ? cameraDuration(deps.motion()) : 0 };
     try {
-      if (b[0][0] === b[1][0] && b[0][1] === b[1][1]) map.easeTo({ center: b[0], zoom: onlyCenter() ? CENTER_ZOOM : POINT_ZOOM, duration, ...(cover > 0 ? { offset: coverOffset() } : {}) });
-      else map.fitBounds(b, { padding: fitPadding(), maxZoom: FIT_MAX_ZOOM, duration });
+      if (b[0][0] === b[1][0] && b[0][1] === b[1][1]) map.easeTo({ center: b[0], zoom: onlyCenter() ? CENTER_ZOOM : POINT_ZOOM, ...move, ...(cover > 0 ? { offset: coverOffset() } : {}) });
+      else map.fitBounds(b, { padding: fitPadding(), maxZoom: FIT_MAX_ZOOM, ...move });
     } catch {
       // A map without size (not visible yet): the next fit-all tap tries again.
     }
@@ -438,14 +466,56 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
       if (!map || destroyed) return;
       show(stages[0]);
     },
-    fitAll: () => fit(true),
+    fitAll: (animate = true) => fit(animate),
+    adopt(padding) {
+      own = padding;
+      cover = 0;
+      coverKnown = false;
+      moved = false;
+      entering = 0;
+      held = false;
+      if (destroyed) return;
+      resizeNow();
+    },
+    redraw() {
+      if (!destroyed) map?.redraw?.();
+    },
+    hold() {
+      held = true;
+    },
+    frame(spot, padding, ms) {
+      if (!map || destroyed) return;
+      const b = boundsOf(allPoints());
+      if (!b) return;
+      const p = padding ?? FIT_PADDING;
+      const wide = container.clientWidth;
+      const high = container.clientHeight;
+      // Later fits of the panel leave this view alone.
+      moved = true;
+      try {
+        if (b[0][0] === b[1][0] && b[0][1] === b[1][1]) {
+          map.easeTo({ center: b[0], zoom: onlyCenter() ? CENTER_ZOOM : POINT_ZOOM, ...along(ms), offset: [spot.left + spot.width / 2 - wide / 2, spot.top + spot.height / 2 - high / 2] });
+        } else {
+          map.fitBounds(b, { padding: aroundBox(spot, p, wide, high), maxZoom: FIT_MAX_ZOOM, ...along(ms) });
+        }
+        if (ms === 0) map.redraw?.();
+      } catch {
+        // Without a size there is no movement.
+      }
+    },
+    enter(ms) {
+      if (enterTimer !== undefined) clearTimer(enterTimer);
+      entering = ms;
+      held = false;
+      enterTimer = setTimer(() => {
+        entering = 0;
+        enterTimer = undefined;
+      }, ms);
+      fit(true);
+    },
     resize(turned) {
       if (!map || destroyed) return;
-      try {
-        map.resize?.();
-      } catch {
-        // Without a size: next time.
-      }
+      resizeNow();
       if (turned || !moved) fit(false);
     },
     setCover(px) {
@@ -494,6 +564,7 @@ export function createRouteMapView(container: HTMLElement, base: MapBase, data: 
       stopStyleFetch();
       stopRetry();
       stopListening();
+      if (enterTimer !== undefined) clearTimer(enterTimer);
       if (tapTimer !== undefined) clearTimer(tapTimer);
       if (loadTimer !== undefined) clearTimer(loadTimer);
       loadTimer = undefined;

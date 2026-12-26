@@ -43,7 +43,8 @@ The back button and sheets, scrolling, the tab bar and sky, settings, haptics, m
 - A new row that opens a sheet gets `data-sheet-from`.
 
 ### Motion
-- A new animation must stand in its end state in Rustig, in Uit and with `prefers-reduced-motion` (`data-motion` on `<html>`).
+- A new animation stands at its end state in Rustig, Uit and `prefers-reduced-motion` (`data-motion`). A heavy new
+  screen eats one begun at mount: play later.
 - Never put a CSS transition on a value that changes with every pointer move: the element lags behind the finger and springs
   back. Only for a value that jumps per step, such as `engine/week/weekDrag.ts#ghostTop`.
 

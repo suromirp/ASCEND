@@ -58,7 +58,8 @@ Following a chosen loop on Android: short cues at a turn, and a full map of its 
 - MapLibre adds the space it already keeps to that of `fitBounds`, and its style sheet sets `position` on its own box.
 - With the screen off the web part stands still: it asks for the status when it is back.
 - Before the start (`RouteStartScreen.tsx`): where you are is never the route's start or Thuis; a remembered place
-  asks no position. The ways to train are tiles in the same row (`startWays.ts`). The panel lies over the map, which fits above it (`setCover`) and stays after your own pan. z-50, so its sheets show.
+  asks no position. Ways to train are tiles in that row (`startWays.ts`). The map fits above the panel (`setCover`).
+  It is the Briefing's own map, grown (`mapShare.ts`, `useMapGrow.ts`): never a second map there.
 
 ## Testing
 - `npx vitest run src/engine/route/turns src/components/route/guide src/integrations/cueSounds src/integrations/brouterTurns src/integrations/valhallaTurns`

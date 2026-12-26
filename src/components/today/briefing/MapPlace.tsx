@@ -10,6 +10,7 @@ import { BRIEFING_MAP_HEIGHT, loopTitle } from '../../../engine/route/routeSheet
 import { Eyebrow } from '../../core/ui';
 import { TextButton } from '../../core/TextButton';
 import { RouteMap } from '../../route/RouteMap';
+import type { MapShare } from '../../route/mapShare';
 import { RouteSearching } from '../../route/RouteSearching';
 import { RunLoopButton } from '../../route/guide/RunLoopButton';
 import { RouteInfo } from '../../route/RouteInfo';
@@ -37,7 +38,7 @@ interface MapAdvice {
   proposal?: ReactNode;
 }
 
-export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, onBigger, onPlace, date, advice, noRun = false }: {
+export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, onBigger, onPlace, date, advice, noRun = false, share }: {
   view: BriefingView;
   model: RouteSearchModel;
   searchOn: boolean;
@@ -52,6 +53,8 @@ export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, on
   advice?: MapAdvice;
   // The Briefing's own main button already runs the route.
   noRun?: boolean;
+  // One map with the screen behind "Groter" (route/mapShare.ts).
+  share?: MapShare;
 }) {
   const dim = { color: 'var(--color-ink-dim)' };
   const map = view.map;
@@ -130,12 +133,12 @@ export function MapPlace({ view, model, searchOn, declined, onTap, onDecline, on
   return (
     <div className="flex flex-col gap-2">
       {lead ?? <>{chips}{advice?.proposal}</>}
-      <LoopPlace model={model} onBigger={onBigger} date={date} covered={advice?.covered ?? false} noRun={noRun} />
+      <LoopPlace model={model} onBigger={onBigger} date={date} covered={advice?.covered ?? false} noRun={noRun} share={share} />
     </div>
   );
 }
 
-function LoopPlace({ model, onBigger, date, covered, noRun }: { model: RouteSearchModel; onBigger: () => void; date?: string; covered: boolean; noRun: boolean }) {
+function LoopPlace({ model, onBigger, date, covered, noRun, share }: { model: RouteSearchModel; onBigger: () => void; date?: string; covered: boolean; noRun: boolean; share?: MapShare }) {
   const dim = { color: 'var(--color-ink-dim)' };
   // The target of the search, Langer and Korter included, as in the sheet "Route".
   const { plans, order, okStyles, picked, pickedOutcome, target } = model;
@@ -175,6 +178,7 @@ function LoopPlace({ model, onBigger, date, covered, noRun }: { model: RouteSear
           photo={model.photo}
           piece={proposal ? climbStretch(proposal) : undefined}
           onOpen={onBigger}
+          share={share}
         />
       )}
       {proposal && picked && (

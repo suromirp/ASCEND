@@ -62,7 +62,7 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
         <span aria-hidden className="h-1 w-10 rounded-full" style={{ background: 'var(--color-control-border)' }} />
       </button>
       {/* The padding is inside the part that scrolls, so a row that runs to the edge of the screen is not cut off. */}
-      <div data-no-sheet-drag="" className="flex flex-col gap-2 pb-2 pt-6">
+      <div data-no-sheet-drag="" className="flex flex-col gap-2 pt-6" style={{ paddingBottom: 'calc(var(--edge-bottom) + 12px)' }}>
         {children && <div className="max-h-[44vh] overflow-y-auto px-4">{children}</div>}
         {footer && <div className="flex flex-col gap-2 px-4">{footer}</div>}
       </div>

@@ -3,7 +3,7 @@
 // stores nothing. While there is no route to choose (the first question, no position, no network) it shows the
 // route panel as it was.
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { SessionTemplate } from '../../../models/training';
 import type { RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../../../models/route';
 import { useSheetClose } from '../../../utils/useSheetClose';
@@ -16,6 +16,9 @@ import { RouteMap } from '../RouteMap';
 import { RouteSearching } from '../RouteSearching';
 import { RoutePanelView, type RouteAdviceUi } from '../RoutePanel';
 import { RouteMapFull } from '../RouteMapFull';
+import type { MapShare } from '../mapShare';
+import { climbStretch } from '../../../engine/route/planner/lineClimbs';
+import { useMapGrow } from './useMapGrow';
 import type { RouteSearchModel } from '../search/routeSearchModel';
 import { TRAY_START, trayFacts, type TraySize } from '../../../engine/route/startTray';
 import { elevationProfile } from '../../../engine/route/routeInfo';
@@ -158,12 +161,14 @@ function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined,
 // screen only chooses the way. `keep`: keep this route with the training.
 export interface StartWaysUi extends StartWays { onPick: (key: string) => void; programme?: ReactNode; idle?: boolean }
 
-export function RouteStartScreen({ template, model, date, onClose, onDecline, advice, allOptions, advisedSpot, ways, keep }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; advice: RouteAdviceUi; allOptions: () => void; advisedSpot?: 'origin' | RoutePoint; ways?: StartWaysUi; keep?: { busy: boolean; failed?: boolean; onKeep: () => void } }) {
+export function RouteStartScreen({ template, model, date, onClose, onDecline, advice, allOptions, advisedSpot, ways, keep, share }: { template: SessionTemplate; model: RouteSearchModel; date: string; onClose: () => void; onDecline: () => void; advice: RouteAdviceUi; allOptions: () => void; advisedSpot?: 'origin' | RoutePoint; ways?: StartWaysUi; keep?: { busy: boolean; failed?: boolean; onKeep: () => void }; share?: MapShare }) {
+  const screenRef = useRef<HTMLDivElement>(null);
+  const grow = useMapGrow(share, screenRef);
   // No sheetRef: a map is dragged, so this screen does not close on a swipe down. The back button works.
   const { closing, requestClose } = useSheetClose(() => {
     model.other.cancelVia();
     onClose();
-  });
+  }, grow.closeMs, undefined, grow.shrink);
   useFreeRotation();
   const [size, setSize] = useState<TraySize>(TRAY_START);
   const { box: trayBox, cover } = useCover();
@@ -175,6 +180,8 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   }, []);
   const { stage, picked, pickedOutcome, other } = model;
   const proposal = pickedOutcome?.ok ? pickedOutcome.proposal : undefined;
+  // The same outline around the climb as on the map of the Briefing.
+  const piece = useMemo(() => (proposal ? climbStretch(proposal) : undefined), [proposal]);
   const actions = useRouteActions(model, picked, proposal, date);
   const places = useStartPlaces(model, template.id, advisedSpot);
   const indoor = !!ways?.indoor;
@@ -302,10 +309,13 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   return (
     <Portal>
       <div
+        ref={screenRef}
         role="dialog"
         aria-label={text.screen}
-        className={`fixed inset-0 z-50 flex flex-col bg-bg ${closing ? 'animate-backdrop-out' : 'animate-backdrop-in'}`}
-        style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'max(var(--edge-bottom), 8px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}
+        className={`fixed inset-0 z-50 flex flex-col bg-bg ${grow.fade(closing)}`}
+        // With the panel at the bottom it runs to the edge itself (StartTray.tsx), so the main button stands where the
+        // bar of the Briefing has it.
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: indoor || idle || (onMap && start) ? 0 : 'max(var(--edge-bottom), 8px)', paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}
       >
         <div className="flex h-11 shrink-0 items-center px-2">
           <button type="button" onClick={requestClose} aria-label={text.back} className="flex h-11 min-w-[44px] items-center gap-1 pr-2 text-sm font-medium" style={{ color: 'var(--color-ink)' }}>
@@ -338,12 +348,14 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
                 onPhoto={model.setPhoto}
                 // At a place you travel to, where you are now is far off the map of the route.
                 me={away ? undefined : model.mePoint}
+                piece={searching ? undefined : piece}
+                share={share}
                 tapped={model.tapPoint}
                 hasHome={model.hasHome}
                 onMakeHome={model.makeHome}
               />
             </div>
-            <div ref={trayBox} className="absolute inset-x-0 bottom-0"><StartTray over size={size} onSize={setSize} footer={foot}>{tray}</StartTray></div>
+            <div ref={trayBox} className="absolute inset-x-0 bottom-0" data-grow-tray=""><StartTray over size={size} onSize={setSize} footer={foot}>{tray}</StartTray></div>
           </div>
         ) : (
           // Nothing to choose on a map yet: the questions and the reasons, as the route panel says them.

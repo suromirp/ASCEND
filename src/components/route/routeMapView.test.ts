@@ -697,3 +697,32 @@ describe('what lies over the map', () => {
     expect(t.view.otherAt(1, 1)).toBeUndefined();
   });
 });
+
+describe('growing into another box', () => {
+  it('waits with fitting until the screen is painted, then moves on the curve of the screen', async () => {
+    const s = setup();
+    await flush();
+    const map = FakeMap.made[0]!;
+    s.view.hold();
+    const before = map.fits.length;
+    s.view.fitAll();
+    s.view.setCover(200);
+    expect(map.fits.length).toBe(before);
+    s.view.enter(280);
+    expect(map.fits.at(-1)).toEqual([expect.anything(), expect.objectContaining({ duration: 280, linear: true })]);
+    s.c.advance(280);
+    s.view.fitAll();
+    expect(map.fits.at(-1)).toEqual([expect.anything(), expect.objectContaining({ duration: 0 })]);
+  });
+
+  it('frames the loops in the part of the map where the quiet map lies, and leaves them there', async () => {
+    const s = setup({ height: 700 });
+    await flush();
+    const map = FakeMap.made[0]!;
+    s.view.frame({ left: 17, top: 290, width: 378, height: 210 }, { top: 24, bottom: 40, left: 24, right: 24 }, 0);
+    expect(map.fits.at(-1)).toEqual([expect.anything(), expect.objectContaining({ padding: expect.objectContaining({ top: 314, left: 41, bottom: 240 }) })]);
+    const framed = map.fits.length;
+    s.view.setCover(300);
+    expect(map.fits.length).toBe(framed);
+  });
+});
