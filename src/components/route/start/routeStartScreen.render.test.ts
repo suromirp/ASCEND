@@ -158,6 +158,13 @@ describe('an answer to a wish', () => {
   });
 });
 
+describe('the switches', () => {
+  it('"Rondje" or "Heen en weer" is as quiet as the ways: no mint', () => {
+    show(model({ okStyles: ['adventure', 'simple'] }));
+    expect(document.querySelector('[data-route-card] .st-seg')!.closest('.quiet-form')).not.toBeNull();
+  });
+});
+
 describe('Korter and Langer', () => {
   it('are buttons in ink, inert while the search runs on', () => {
     show(model({ more: true }));

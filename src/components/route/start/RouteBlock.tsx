@@ -93,7 +93,8 @@ export function RouteBlock({ model, style, proposal, date, said, stays, rhythm }
     <div className="flex min-h-[150px] shrink-0 flex-col gap-1 rounded-xl border px-3 py-2" data-route-card="" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-raised)' }}>
       <div className="flex min-h-[44px] items-center justify-between gap-2">
         {styles.length > 1
-          ? <div className="min-w-0 flex-1"><Segmented tall label={text.kind} value={style} onChange={model.setChosen} options={styles.map((s) => ({ value: s, label: ROUTE_STYLE_NAME[s] }))} /></div>
+          // Quiet, as the ways switch: the mint is the main button.
+          ? <div className="quiet-form min-w-0 flex-1"><Segmented tall label={text.kind} value={style} onChange={model.setChosen} options={styles.map((s) => ({ value: s, label: ROUTE_STYLE_NAME[s] }))} /></div>
           : <Eyebrow tone="var(--color-ink-dim)">{ROUTE_STYLE_NAME[style]}</Eyebrow>}
         {other.available && (
           <button type="button" aria-label={text.other} title={text.other} disabled={other.busy} onClick={() => other.pick('otherSide')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border disabled:opacity-40" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}>

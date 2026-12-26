@@ -61,7 +61,7 @@ function PhotoSwitch({ value, onPick }: { value: MapPhoto; onPick: (v: MapPhoto)
             aria-pressed={on}
             onClick={() => onPick(o.v)}
             className={`h-11 min-w-[44px] px-3 text-sm ${on ? 'font-semibold' : ''}`}
-            style={on ? { background: 'var(--color-raised)', color: 'var(--color-ink)' } : { color: 'var(--color-ink-dim)' }}
+            style={on ? { background: 'var(--color-track)', boxShadow: 'inset 0 0 0 1px var(--color-control-border)', color: 'var(--color-ink)' } : { color: 'var(--color-ink-dim)' }}
           >
             {o.label}
           </button>
