@@ -8,6 +8,7 @@ export const en: CoachText = {
     recover: 'This is how you build up again.',
     nothingGoes: 'All your trainings stay.',
   },
+  planWaiting: 'A proposal waits for your Akkoord',
   floor: {
     title: 'Only what matters most',
     rowTitle: 'Only what matters most this week',
@@ -101,4 +102,5 @@ export const en: CoachText = {
       ],
     },
   },
+  shorterCore: (core, rest, less) => `You do the core exercises${less ? ', with one set less each' : ''}: ${core}.${rest ? ` You leave out ${rest} today.` : ''}`,
 };

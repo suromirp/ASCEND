@@ -1,7 +1,7 @@
 import { settingsText } from '../../../text/settings';
 import { B, def } from './parts';
 import type { SettingDef } from './types';
-import { DEFAULT_LANGUAGE, LANGUAGE_LIST, type Language } from '../../../text/language';
+import { LANGUAGE_LIST, type Language } from '../../../text/language';
 
 export const DATA_CHOICES = {
   reeksenBackup: def({
@@ -60,8 +60,8 @@ export const DATA_CHOICES = {
     title: 'Taal',
     line: 'De taal van de app. Na je keuze opent ASCEND opnieuw op deze plek.',
     advice: 'nl' as Language,
-    // Every language of the list, in its own name. Only Dutch is complete for now.
-    options: LANGUAGE_LIST.map((l) => ({ value: l.code, label: l.name, ...(l.code === DEFAULT_LANGUAGE ? {} : { note: 'Nog niet alles is vertaald' }), short: l.name })),
+    // Every language of the list, in its own name.
+    options: LANGUAGE_LIST.map((l) => ({ value: l.code, label: l.name, ...('incomplete' in l ? { note: settingsText.languageIncomplete } : {}), short: l.name })),
   }),
 } as const;
 
