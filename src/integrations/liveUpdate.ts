@@ -6,7 +6,14 @@
 import { Capacitor } from '@capacitor/core';
 import { isTrustedUpdateUrl, nativeLevelFromVersionName, parseAppVersion, readyOutcome, updateDecision, type UpdateDecision } from '../engine/core/liveUpdate';
 import { clearJustUpdated, markJustUpdated } from '../utils/updateFlag';
-import { withTimeout } from '../utils/withTimeout';
+import { TimeoutError, withTimeout } from '../utils/withTimeout';
+
+/** What a search by hand ends with. */
+export type UpdateSearch =
+  // Fetched; it starts at the next start or with switchNow. `builtAt` is its build time.
+  | { kind: 'ready'; builtAt: string }
+  // `rejected`: there is a newer version, but it went wrong at a start on this phone.
+  | { kind: 'latest' | 'rejected' | 'needs-app' | 'offline' | 'slow' | 'failed' };
 
 export interface LiveUpdatePort {
   readonly available: boolean;
@@ -16,8 +23,11 @@ export interface LiveUpdatePort {
   ready(): Promise<{ rolledBack: boolean }>;
   // Looks silently for a newer web version and fetches it for the next start.
   check(enabled: boolean): Promise<UpdateDecision['kind'] | 'failed'>;
-  // Loads the fetched version now instead of at the next start. The page reloads; the same fallback holds.
-  switchNow(): Promise<void>;
+  // The same look, at the request of the user: it tells how it ended, and how much is in (0 to 1) once it fetches.
+  search(onProgress: (share: number) => void): Promise<UpdateSearch>;
+  // Loads the fetched version now instead of at the next start. The page reloads; the same fallback holds. `byHand`
+  // also tries a version again that it already switched to. False when nothing was asked of the phone.
+  switchNow(byHand?: boolean): Promise<boolean>;
 }
 
 const FETCH_MS = 8000;
@@ -35,8 +45,19 @@ const browserPort: LiveUpdatePort = {
   async check() {
     return 'none';
   },
-  async switchNow() {},
+  async search() {
+    return { kind: 'failed' };
+  },
+  async switchNow() {
+    return false;
+  },
 };
+
+interface Look {
+  decision: UpdateDecision['kind'] | 'failed';
+  found: UpdateSearch;
+}
+const failed = (kind: 'offline' | 'slow' | 'failed'): Look => ({ decision: 'failed', found: { kind } });
 
 type LiveUpdateModule = typeof import('@capawesome/capacitor-live-update');
 
@@ -47,6 +68,74 @@ function androidPort(updateUrl: string, releasesUrl: string, builtAt: string): L
   // What stands ready for the next start.
   let staged: { bundleId: string; builtAt: string } | undefined;
   const base = updateUrl.endsWith('/') ? updateUrl : `${updateUrl}/`;
+  const watchers = new Set<(share: number) => void>();
+  let told = -1;
+  // The phone reports every few kilobytes; only a new whole percent goes on.
+  const tell = (share: number) => {
+    const percent = Math.round(share * 100);
+    if (!Number.isFinite(share) || share < 0 || share > 1 || percent === told) return;
+    told = percent;
+    watchers.forEach((fn) => fn(share));
+  };
+
+  // A download goes on in the phone after the time limit here; a next look waits for that one instead of starting a second.
+  let download: { bundleId: string; done: Promise<void> } | undefined;
+  const fetchBundle = (p: LiveUpdateModule['LiveUpdate'], bundleId: string, url: string, checksum: string): Promise<void> => {
+    if (download?.bundleId !== bundleId) {
+      const mine = { bundleId, done: p.downloadBundle({ bundleId, url, checksum, artifactType: 'zip' }) };
+      const clear = () => {
+        if (download === mine) download = undefined;
+      };
+      mine.done.then(clear, clear);
+      download = mine;
+    }
+    return download.done;
+  };
+
+  async function lookOnce(): Promise<Look> {
+    try {
+      const p = (await withTimeout(load(), FETCH_MS)).LiveUpdate;
+      // Only this one file, with nothing of the user, and never from a cache.
+      const request = fetch(`${base}app-versie.json`, { cache: 'no-store', credentials: 'omit' }).catch(() => undefined);
+      const response = await withTimeout(request, FETCH_MS);
+      // No answer at all: there is no connection, whatever the phone says.
+      if (!response) return failed('offline');
+      if (!response.ok) return failed('failed');
+      const manifest = parseAppVersion(await withTimeout(response.json(), FETCH_MS));
+      if (!manifest) return failed('failed');
+      const [version, blocked, downloaded] = await withTimeout(Promise.all([p.getVersionName(), p.getBlockedBundles(), p.getDownloadedBundles()]), FETCH_MS);
+      const decision = updateDecision({
+        manifest,
+        currentBuiltAt: builtAt,
+        nativeLevel: nativeLevelFromVersionName(version.versionName),
+        enabled: true,
+        blocked: blocked.bundleIds,
+        downloaded: downloaded.bundleIds,
+        baseUrl: base,
+        now: Date.now(),
+      });
+      if (decision.kind === 'none') {
+        const newer = manifest.builtAt > builtAt;
+        return { decision: 'none', found: { kind: !newer ? 'latest' : blocked.bundleIds.includes(manifest.version) ? 'rejected' : 'failed' } };
+      }
+      if (decision.kind === 'needs-app') return { decision: 'needs-app', found: { kind: 'needs-app' } };
+      if (decision.kind === 'download') {
+        told = -1;
+        tell(0);
+        await withTimeout(fetchBundle(p, decision.bundleId, decision.url, decision.checksum), DOWNLOAD_MS);
+      }
+      await withTimeout(p.setNextBundle({ bundleId: decision.bundleId }), FETCH_MS);
+      staged = { bundleId: decision.bundleId, builtAt: manifest.builtAt };
+      return { decision: decision.kind, found: { kind: 'ready', builtAt: manifest.builtAt } };
+    } catch (err) {
+      return failed(!navigator.onLine ? 'offline' : err instanceof TimeoutError ? 'slow' : 'failed');
+    }
+  }
+
+  // The look at a start and a tap on the button can fall together; then they share one.
+  let looking: Promise<Look> | undefined;
+  const look = () => (looking ??= lookOnce().finally(() => (looking = undefined)));
+
   return {
     available: true,
     releasesUrl,
@@ -59,52 +148,48 @@ function androidPort(updateUrl: string, releasesUrl: string, builtAt: string): L
       }
     },
     async check(enabled) {
-      if (!enabled) return 'none';
+      return enabled ? (await look()).decision : 'none';
+    },
+    async search(onProgress) {
+      if (!navigator.onLine) return staged ? { kind: 'ready', builtAt: staged.builtAt } : { kind: 'offline' };
+      watchers.add(onProgress);
+      let handle: Promise<{ remove(): Promise<void> }> | undefined;
       try {
-        const p = (await load()).LiveUpdate;
-        // Only this one file, with nothing of the user, and never from a cache.
-        const response = await withTimeout(fetch(`${base}app-versie.json`, { cache: 'no-store', credentials: 'omit' }), FETCH_MS);
-        if (!response.ok) return 'failed';
-        const manifest = parseAppVersion(await withTimeout(response.json(), FETCH_MS));
-        if (!manifest) return 'failed';
-        const [version, blocked, downloaded] = await withTimeout(Promise.all([p.getVersionName(), p.getBlockedBundles(), p.getDownloadedBundles()]), FETCH_MS);
-        const decision = updateDecision({
-          manifest,
-          currentBuiltAt: builtAt,
-          nativeLevel: nativeLevelFromVersionName(version.versionName),
-          enabled,
-          blocked: blocked.bundleIds,
-          downloaded: downloaded.bundleIds,
-          baseUrl: base,
-          now: Date.now(),
+        // Without the listener it only misses the bar.
+        handle = (await withTimeout(load(), FETCH_MS)).LiveUpdate.addListener('downloadBundleProgress', (e) => {
+          // One that went past its limit may still be coming in.
+          if (e.bundleId === download?.bundleId) tell(e.progress);
         });
-        if (decision.kind === 'download') {
-          await withTimeout(p.downloadBundle({ bundleId: decision.bundleId, url: decision.url, checksum: decision.checksum, artifactType: 'zip' }), DOWNLOAD_MS);
-        }
-        if (decision.kind === 'download' || decision.kind === 'ready') {
-          await withTimeout(p.setNextBundle({ bundleId: decision.bundleId }), FETCH_MS);
-          staged = { bundleId: decision.bundleId, builtAt: manifest.builtAt };
-        }
-        return decision.kind;
+        handle.catch(() => undefined);
       } catch {
-        return 'failed';
+        // The look below says what is wrong.
+      }
+      try {
+        const { found } = await look();
+        // What was fetched earlier stays ready when this look fails, or still sees the older file of the site.
+        return staged && found.kind !== 'needs-app' && found.kind !== 'rejected' ? { kind: 'ready', builtAt: staged.builtAt } : found;
+      } finally {
+        watchers.delete(onProgress);
+        void handle?.then((h) => h.remove()).catch(() => undefined);
       }
     },
-    async switchNow() {
-      if (!staged) return;
+    async switchNow(byHand = false) {
+      if (!staged) return false;
       try {
-        if (sessionStorage.getItem(TRIED_KEY) === staged.bundleId) return;
+        if (!byHand && sessionStorage.getItem(TRIED_KEY) === staged.bundleId) return false;
         sessionStorage.setItem(TRIED_KEY, staged.bundleId);
       } catch {
-        // Without the mark it could go round in circles, so it waits for the next start.
-        return;
+        // Without the mark it could go round in circles, so it waits for the next start. A tap cannot.
+        if (!byHand) return false;
       }
       try {
-        const p = (await load()).LiveUpdate;
+        const p = (await withTimeout(load(), FETCH_MS)).LiveUpdate;
         markJustUpdated(staged.builtAt);
-        await p.reload();
+        await withTimeout(p.reload(), FETCH_MS);
+        return true;
       } catch {
         clearJustUpdated();
+        return false;
       }
     },
   };

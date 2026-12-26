@@ -14,6 +14,7 @@ vi.mock('./GuideScreen', () => ({
 
 const { GuidedRunHost } = await import('./GuidedRunHost');
 const { closeGuidedRun, keepRunningLine, runningLine } = await import('../../../state/guidedRun');
+const { appHold } = await import('../../../utils/appBusy');
 
 const LINE = { points: [{ lat: 52, lon: 5 }, { lat: 52.01, lon: 5 }], hints: [] };
 let root: Root;
@@ -54,9 +55,12 @@ it('shows nothing and forgets the line when the run is over', async () => {
 it('without a kept line there is still a way to stop', async () => {
   await render();
   expect(text()).toContain('De seintjes gaan door');
+  // The app does not reload itself during the run.
+  expect(appHold()).toBe('work');
   await tapStop();
   expect(phone.stop).toHaveBeenCalledOnce();
   expect(text()).toBe('');
+  expect(appHold()).toBeNull();
 });
 
 it('without a map the line goes away when the run ends by itself', async () => {
