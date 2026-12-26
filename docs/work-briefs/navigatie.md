@@ -9,10 +9,10 @@ Following a chosen loop on Android: short cues at a turn, and a full map of its 
 - `engine/route/turns/terrain.ts#terrainOf` height, steepness and ground; `cueChoice.ts#resolveCueChoice` what you hear
 - `engine/route/turns/guideMap.ts#guideStyle` the look of the map; `guideCamera.ts#zoomFor` how close it stands
 - `components/route/guide/GuideScreen.tsx` the screen; `useGuidedRun.ts#useGuidedRun` its course; `guideMapView.ts` the map
-- `storage/route/foundTurns.ts` the turns kept per loop, so a second start asks nobody
+- `storage/route/foundTurns.ts` the turns kept per loop
 - `state/guidedRun.ts` the line kept while you run; `components/route/guide/GuidedRunHost.tsx` brings the map back
-- `integrations/routeCues.ts#routeCues` the bridge; `integrations/cueSounds.ts#cueSounds` the sounds
-- `storage/route/testMode.ts` the test mode; `components/route/guide/CueLegend.tsx` what each cue means
+- `integrations/routeCues.ts` the bridge; `integrations/cueSounds.ts` the sounds
+- `storage/route/testMode.ts` test mode; `components/route/guide/CueLegend.tsx` the cues
 - In the folder of the Android app: RouteFollower (where you are on the loop), RouteCueService (screen off), CuePlayer, RunLog
 
 ## Never
@@ -47,7 +47,7 @@ Following a chosen loop on Android: short cues at a turn, and a full map of its 
   "no turns". Never test against it in a loop.
 - The cue you heard is still the turn on the screen until you are past it.
 - Up and down one hill stays within 60 m of one place, and near the start: progress along the line is not standing still.
-- A sound that does not load is a wrong turn, because silence means straight on: then the run does not start.
+- A sound that does not load is a wrong turn (silence is straight on): then the run does not start.
 - Two turns 46 m apart: the second may not sound before you are clearly past the first corner; test it with noise and while
   waiting there. Joining (`JOIN_TURNS_M`) and the longest lead (`MAX_LEAD_M`) belong together.
 - The wait after a turn may never be longer than half the piece to the next one. After "on" just past a corner that corner
@@ -56,15 +56,16 @@ Following a chosen loop on Android: short cues at a turn, and a full map of its 
   piece sounds the turn once too many; that is chosen over silence. Test returns with drifting noise too.
 - Never overwrite a cue: after going wrong you can come back before it.
 - MapLibre adds the space it already keeps to that of `fitBounds`, and its style sheet sets `position` on its own box.
-- With the screen off the web part stands still: it asks for the status when it is back.
-- Before the start (`RouteStartScreen.tsx`): your position is never the start or Thuis; a remembered place asks no
-  position. Ways to train are tiles there (`startWays.ts`); the map fits above the panel (`setCover`).
+- With the screen off the web part stands still; it asks the status when back.
+- Before the start (`RouteStartScreen.tsx`): your position is never the start or Thuis; a remembered place asks none.
+  Tiles: one order, advice first (`startWays.ts`). A kept route lives there (`route/start/KeptRoute.tsx`).
+- A search keeps the last route as a `ghost` (`routeMap.ts#fitRoutes`) and the panel's size.
 - That map is the Briefing's, grown (`mapShare.ts`, `useMapGrow.ts`): one task per step, check frames, no picture in flow.
 
 ## Testing
 - `npx vitest run src/engine/route/turns src/components/route/guide src/integrations/cueSounds src/integrations/brouterTurns src/integrations/valhallaTurns`
-- In `android/`: `./gradlew :app:testDebugUnitTest`. Sound, vibration and the screen off only on a real phone. A real log runs
-  again on a computer: the architecture page says how.
+- In `android/`: `./gradlew :app:testDebugUnitTest`. Sound, vibration and screen off only on a real phone. Replaying a real
+  log: see the architecture page.
 
 ## Read more
-- `docs/architecture/design-and-tokens.md` for the tokens; `public/sounds/SOURCES.md` for the sounds
+- `docs/architecture/design-and-tokens.md` tokens; `public/sounds/SOURCES.md` sounds
