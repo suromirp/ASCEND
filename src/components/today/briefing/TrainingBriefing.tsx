@@ -105,6 +105,7 @@ import { MapPlace } from './MapPlace';
 import type { BriefingRow } from '../../../engine/today/briefing/briefingModel';
 import { BriefingRows } from './BriefingRows';
 import { BigRouteSheet } from './BigRouteSheet';
+import { IndoorProgramme } from './IndoorProgramme';
 import { createMapShare } from '../../route/mapShare';
 import { FuelDetail, StretchDetail } from './BriefingDetails';
 
@@ -514,12 +515,7 @@ export function TrainingBriefing({
         // Where the advice puts the start: a place it names, or where you are when it says stay or the training asks no hill.
         const advisedStart = advice?.kind === 'advice' ? (advice.state !== 'home' && advice.spot ? advice.spot.point : 'origin' as const) : advice?.kind === 'none' && (advice.cause === 'fits' || advice.cause === 'flat') ? 'origin' as const : undefined;
         // Indoors the screen shows what you do there in place of the map.
-        const programme = (
-          <div className="flex flex-col gap-3 pt-2">
-            {plan && <IntervalProfile plan={plan} />}
-            {treadmill && <TreadmillCardView card={treadmill} flat />}
-          </div>
-        );
+        const programme = <IndoorProgramme place={view.place} facts={heart.facts} plan={plan} treadmill={treadmill} />;
         const routeAdvice: RouteAdviceUi = { line: adviceLine ? <PlaceAdviceLine view={adviceLine} onWhy={() => openOver('why')} /> : undefined, covered: !!adviceLine?.coversGoal, onAnother: () => openOver('another') };
         return sheet === 'route'
           ? <RouteStartScreen share={mapShare} again={again} template={template} model={model} date={date} onClose={closeRoute} onDecline={() => setDeclined(true)} advice={routeAdvice} allOptions={() => { setAgain(true); setSheet('routeAll'); }} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme }} {...(kept ? { kept } : {})} {...(canKeep ? { keep: { busy: saveState === 'busy', failed: saveState === 'failed', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
