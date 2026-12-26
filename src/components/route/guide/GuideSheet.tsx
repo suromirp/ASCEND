@@ -6,7 +6,7 @@ import { climbLeft, climbsOf, groundAt, slopeNow, type Terrain } from '../../../
 import type { RoutePoint } from '../../../models/route';
 import { guideText } from '../../../text/guide';
 import { formatNumberNL } from '../../../utils/number';
-import { percentText } from './guideLook';
+import { metresText, percentText } from './guideLook';
 import { ClimbLegend, Fact, GroundLegend, RunButton } from './GuideParts';
 import { GroundBand, TerrainGraph } from './TerrainGraph';
 
@@ -85,6 +85,7 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
   const climb = climbLeft(points, along, alongM);
   const climbs = useMemo(() => climbsOf(terrain), [terrain]);
   const slope = slopeNow(terrain, climbs, alongM);
+  const far = slope.inM === undefined ? undefined : metresText(slope.inM);
   return (
     <div
       ref={sheet}
@@ -118,7 +119,7 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
         <div className="mt-1 pb-1">
           <div className="flex items-start gap-3">
             <div className="w-[72px] shrink-0 pt-4">
-              <p className="text-[13px] leading-[18px]" style={{ color: 'var(--color-ink-dim)' }}>{slope.ahead ? guideText.slopeSoon : guideText.slopeNow}</p>
+              <p className="whitespace-nowrap text-[13px] leading-[18px]" style={{ color: 'var(--color-ink-dim)' }}>{far ? guideText.slopeIn(`${far.value} ${far.unit}`) : guideText.slopeNow}</p>
               <p className="whitespace-nowrap text-[32px] font-bold leading-10 tabular-nums tracking-tight">{percentText(slope.grade)}<span className="ml-0.5 text-xl">%</span></p>
             </div>
             <div className="min-w-0 flex-1">
@@ -135,7 +136,7 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
               {ground && <Fact label={guideText.ground} value={guideText.grounds[ground]} />}
               <ClimbLegend />
             </div>
-            <div className="mt-1.5"><GroundLegend terrain={terrain} short /></div>
+            <div className="mt-1.5"><GroundLegend terrain={terrain} /></div>
           </div>
         </div>
       )}

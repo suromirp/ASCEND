@@ -5,7 +5,7 @@ import { useMemo, useRef, type CSSProperties, type PointerEvent, type ReactNode 
 import { climbsOf, gradeAt, heightAt, namedClimbs, steepnessOf, type Terrain } from '../../../engine/route/turns/terrain';
 import { guideText } from '../../../text/guide';
 import { formatNumberNL } from '../../../utils/number';
-import { CLIMB_COLOR, GROUND_COLOR, percentText } from './guideLook';
+import { CLIMB_COLOR, GROUND_COLOR, percentText, wholeText } from './guideLook';
 
 // Flat ground stays flat in the picture: a loop with three metres of difference is no mountain range.
 const LEAST_SPAN_M = 25;
@@ -48,7 +48,7 @@ export function TerrainGraph({ terrain, alongM, markM, onMark, height, children 
   }, [terrain, heights, lowM, span, stepM]);
   const climbs = useMemo(() => namedClimbs(terrain, climbsOf(terrain), NUMBER_SHARE), [terrain]);
 
-  if (heights.length < 2) return null;
+  if (heights.length < 2) return children;
 
   const markAt = (e: PointerEvent) => {
     const rect = box.current?.getBoundingClientRect();
@@ -69,7 +69,7 @@ export function TerrainGraph({ terrain, alongM, markM, onMark, height, children 
       <div className="min-w-0 flex-1">
         <div className="relative h-5 text-[13px] font-semibold leading-5 tabular-nums" aria-hidden={markM !== undefined}>
           {markM === undefined && climbs.map((c) => (
-            <span key={c.fromM} className="absolute -translate-x-1/2" style={{ left: percent(Math.max(0.06, Math.min(0.94, (c.fromM + c.toM) / 2 / totalM))), color: alongM !== undefined && alongM >= c.toM ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>
+            <span key={c.fromM} className="absolute -translate-x-1/2" style={{ left: percent(c.at), color: alongM !== undefined && alongM >= c.toM ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>
               {percentText(c.grade)}%
             </span>
           ))}
@@ -102,17 +102,19 @@ export function TerrainGraph({ terrain, alongM, markM, onMark, height, children 
                 // Slides along its own width, so it never leaves the graph.
                 style={{ left: percent(share), transform: `translateX(-${percent(share)})`, background: 'var(--color-ink)', color: 'var(--color-bg)' }}
               >
-                {guideText.marked(formatNumberNL(markM / 1000, 1), Math.round(heightAt(terrain, markM) ?? 0), percentText(gradeAt(terrain, markM)))}
+                {guideText.marked(formatNumberNL(markM / 1000, 1), wholeText(heightAt(terrain, markM) ?? 0), percentText(gradeAt(terrain, markM)))}
               </span>
             </>
           )}
         </div>
         {children}
       </div>
-      <div className="w-10 shrink-0 pt-5 text-[13px] leading-4 tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
+      <div className="shrink-0 pt-5 text-[13px] leading-4 tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
         <div className="guide-size relative" style={{ height }}>
-          {levels.map((m) => <span key={m} className="absolute left-0 -translate-y-1/2 whitespace-nowrap" style={{ top: percent(yFrom(m)) }}>{formatNumberNL(Math.round(m) || 0, 0)} m</span>)}
+          {levels.map((m) => <span key={m} className="absolute left-0 -translate-y-1/2 whitespace-nowrap" style={{ top: percent(yFrom(m)) }}>{wholeText(m)} m</span>)}
         </div>
+        {/* Keeps the column as wide as its widest number. */}
+        {levels.map((m) => <span key={m} aria-hidden="true" className="block h-0 overflow-hidden whitespace-nowrap">{wholeText(m)} m</span>)}
       </div>
     </div>
   );

@@ -98,7 +98,11 @@ export interface Climb {
   riseM: number;
 }
 
-// A climb ends when the way drops this much: a dip on the way up is still one climb.
+// Where the way goes up this much, a climb begins.
+const UP_GRADE = 0.02;
+// A flat piece up to here, without a drop of `DIP_M`, is part of the climb; after a longer one a new climb begins, or a
+// wall behind a long flat would count as gentle.
+const REST_M = 200;
 const DIP_M = 5;
 // Lower than this, or gentler on average, is no climb you prepare for.
 const LEAST_RISE_M = 8;
@@ -110,45 +114,46 @@ const FOOT_SHARE = 0.65;
 /** The climbs of the loop, in the order you run them. */
 export function climbsOf(t: Terrain): Climb[] {
   const h = t.heights;
-  const out: Climb[] = [];
-  const add = (low: number, top: number) => {
-    let [from, to] = [low, top];
+  const grades = h.slice(1).map((_, i) => gradeAt(t, (i + 0.5) * t.stepM));
+  const pieces: { from: number; to: number }[] = [];
+  grades.forEach((grade, i) => {
+    if (grade < UP_GRADE) return;
+    const last = pieces[pieces.length - 1];
+    const goesOn = last && (i - last.to) * t.stepM <= REST_M && h[last.to] - Math.min(...h.slice(last.to, i + 1)) < DIP_M;
+    if (goesOn) last.to = i + 1;
+    else pieces.push({ from: i, to: i + 1 });
+  });
+  return pieces.flatMap((piece) => {
+    let { from, to } = piece;
     const average = () => (to > from ? (h[to] - h[from]) / ((to - from) * t.stepM) : 0);
     for (let round = 0; round < 3; round++) {
       const least = average() * FOOT_SHARE;
-      while (from < to && gradeAt(t, (from + 0.5) * t.stepM) < least) from++;
-      while (to > from && gradeAt(t, (to - 0.5) * t.stepM) < least) to--;
+      while (from < to && grades[from] < least) from++;
+      while (to > from && grades[to - 1] < least) to--;
     }
-    const riseM = h[to] - h[from];
-    if (riseM >= LEAST_RISE_M && average() >= LEAST_GRADE) out.push({ fromM: from * t.stepM, toM: to * t.stepM, grade: average(), riseM });
-  };
-  let [low, top] = [0, 0];
-  for (let i = 1; i < h.length; i++) {
-    if (h[i] > h[top]) top = i;
-    else if (h[top] - h[i] >= DIP_M || h[i] < h[low]) {
-      add(low, top);
-      [low, top] = [i, i];
-    }
-  }
-  if (h.length > 0) add(low, top);
-  return out;
+    const [riseM, grade] = [h[to] - h[from], average()];
+    return riseM >= LEAST_RISE_M && grade >= LEAST_GRADE ? [{ fromM: from * t.stepM, toM: to * t.stepM, grade, riseM }] : [];
+  });
 }
 
 // Closer than this a climb is what you want to know; further away the graph shows it.
 const AHEAD_M = 500;
 
-/** The slope to show while you run: where you are, or of the climb that is about to come (`ahead`). */
-export function slopeNow(t: Terrain, climbs: readonly Climb[], alongM: number): { grade: number; ahead: boolean } {
+/** The slope to show while you run: where you are, or on the flat that of a climb close by, with how far it still is. */
+export function slopeNow(t: Terrain, climbs: readonly Climb[], alongM: number): { grade: number; inM?: number } {
+  const here = gradeAt(t, alongM);
   const next = climbs.find((c) => alongM < c.toM);
-  const ahead = next !== undefined && alongM < next.fromM && next.fromM - alongM <= AHEAD_M;
-  return { grade: ahead ? next.grade : gradeAt(t, alongM), ahead };
+  const inM = next ? next.fromM - alongM : 0;
+  return next && inM > 0 && inM <= AHEAD_M && Math.abs(here) < UP_GRADE ? { grade: next.grade, inM } : { grade: here };
 }
 
-/** Which climbs get their number at the graph when there is room for one per `apart` (a share of the loop): the highest first. */
-export function namedClimbs(t: Terrain, climbs: readonly Climb[], apart: number): Climb[] {
-  const middle = (c: Climb) => (c.fromM + c.toM) / 2 / t.totalM;
-  const kept: Climb[] = [];
-  for (const c of [...climbs].sort((a, b) => b.riseM - a.riseM)) if (kept.every((k) => Math.abs(middle(k) - middle(c)) >= apart)) kept.push(c);
+/** Which climbs get their number above their top, and where (a share of the loop), when each number needs `apart`: the highest first. */
+export function namedClimbs(t: Terrain, climbs: readonly Climb[], apart: number): (Climb & { at: number })[] {
+  const kept: (Climb & { at: number })[] = [];
+  for (const c of [...climbs].sort((a, b) => b.riseM - a.riseM)) {
+    const at = Math.max(apart / 2, Math.min(1 - apart / 2, c.toM / t.totalM));
+    if (kept.every((k) => Math.abs(k.at - at) >= apart)) kept.push({ ...c, at });
+  }
   return kept.sort((a, b) => a.fromM - b.fromM);
 }
 

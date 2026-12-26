@@ -6,7 +6,9 @@ export const CLIMB_COLOR = ['var(--color-climb-0)', 'var(--color-climb-1)', 'var
 export const GROUND_COLOR: Record<Ground, string> = { paved: 'var(--color-ground-paved)', gravel: 'var(--color-ground-gravel)', path: 'var(--color-ground-path)' };
 
 /** Whole per cents: against the Dutch height survey nine of ten slopes were right within one. */
-export const percentText = (grade: number): string => formatNumberNL(Math.round(grade * 100) || 0, 0).replace('-', '\u2212');
+export const percentText = (grade: number): string => wholeText(grade * 100);
+
+export const wholeText = (n: number): string => String(Math.round(n) || 0).replace('-', '\u2212');
 
 /** In steps you can see while running: 40 m, 350 m, 1,2 km. */
 export function metresText(m: number): { value: string; unit: 'm' | 'km' } {

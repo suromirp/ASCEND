@@ -92,15 +92,25 @@ it('stops only after a second tap, and forgets the line', async () => {
   expect(runningLine()).toBeUndefined();
 });
 
+const profile = () => document.querySelector('[role=img]')!.parentElement!.parentElement!.textContent ?? '';
 it('says the lowest and highest point and the slope of the climb', async () => {
-  const hill = loop.map((p, i) => ({ ...p, ele: i < 8 ? 10 : Math.min(40, 10 + (i - 8) * 4) }));
+  const hill = loop.map((p, i) => ({ ...p, ele: i < 8 ? -2 : Math.min(28, -2 + (i - 8) * 4) }));
   await render({ points: hill, hints });
   await send({ phase: 'on', found: true, alongM: 100, nextKey: 'left', nextM: 400, lat: 52, lon: 5 });
-  expect(text()).toContain('10 m');
-  expect(text()).toContain('40 m');
-  expect(text()).toMatch(/Straks[78]%/);
+  expect(profile()).toMatch(/^[78]%/);
+  expect(profile()).toContain('28 m\u22122 m');
+  expect(text()).toMatch(/Over 3\d0 m[78]%/);
   await send({ phase: 'on', found: true, alongM: 600, nextKey: 'left', nextM: 100, lat: 52, lon: 5 });
   expect(text()).toContain('Helling8%');
+});
+
+it('keeps the band of the ground for a loop without heights', async () => {
+  const bare = loop.map(({ lat, lon, surface }) => ({ lat, lon, surface }));
+  phone.turns.mockResolvedValue({ ok: true, line: { points: bare, hints } });
+  await act(async () => root.render(createElement(GuideScreen, { loop: bare, onClose } as never)));
+  expect(document.querySelector('[role=img]')).toBeNull();
+  expect(document.body.innerHTML).toContain('--color-ground-paved');
+  expect(document.querySelectorAll('.guide-size span')).toHaveLength(1);
 });
 
 it('ends at the finish', async () => {

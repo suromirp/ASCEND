@@ -70,16 +70,31 @@ describe('climbs of a guided run', () => {
   it('ends a climb at the end of the loop', () => {
     expect(climbsOf(hills([...ramp(5, 5, 10), ...ramp(5, 45, 20)]))).toHaveLength(1);
   });
-  it('shows the slope where you are, and of a climb that is about to come', () => {
-    expect(slopeNow(t, climbs, 100)).toEqual({ grade: climbs[0].grade, ahead: true });
-    expect(slopeNow(t, climbs, 600)).toEqual({ grade: gradeAt(t, 600), ahead: false });
-    expect(slopeNow(t, climbs, 900)).toEqual({ grade: gradeAt(t, 900), ahead: false });
-    expect(slopeNow(t, climbs, 1300)).toEqual({ grade: climbs[1].grade, ahead: true });
-    expect(slopeNow(t, climbs, 1950).ahead).toBe(false);
-    expect(slopeNow(t, climbs, 1950).grade).toBeLessThan(0);
+  it('is not fooled by a bump or a long flat', () => {
+    const flat = (m: number, steps: number) => ramp(m, m, steps);
+    // The heights are smoothed, so a wall of 200 m at 10% shows as 8 or 9%.
+    const walls = (heights: number[]) => climbsOf(hills(heights)).map((c) => c.grade > 0.075 && c.grade <= 0.1);
+    // A wall of 200 m at 10%, with a bump of 4 m far after it and far before it.
+    expect(walls([...flat(0, 20), ...ramp(0, 20, 10), ...flat(20, 30), ...ramp(20, 24, 5), ...ramp(24, 0, 20)])).toEqual([true]);
+    expect(walls([...flat(0, 10), ...ramp(0, 4, 5), ...flat(4, 40), ...ramp(4, 24, 10), ...flat(24, 10)])).toEqual([true]);
+    // Two walls with 1 km and with 400 m of flat between them.
+    for (const gap of [50, 20]) expect(walls([...flat(0, 10), ...ramp(0, 20, 10), ...flat(20, gap), ...ramp(20, 40, 10), ...flat(40, 10)])).toEqual([true, true]);
   });
-  it('leaves out the lower of two numbers that would stand on each other', () => {
+  it('shows the slope where you are, and on the flat that of a climb close by with its distance', () => {
+    expect(slopeNow(t, climbs, 100)).toEqual({ grade: climbs[0].grade, inM: climbs[0].fromM - 100 });
+    for (const m of [600, 820, 1000, 1500, 1950]) expect(slopeNow(t, climbs, m).inM === undefined || Math.abs(gradeAt(t, m)) < 0.02).toBe(true);
+    // Down with a climb ahead: the way down.
+    expect(slopeNow(t, climbs, 1050)).toEqual({ grade: gradeAt(t, 1050) });
+    expect(gradeAt(t, 1050)).toBeLessThan(-0.04);
+    expect(slopeNow(t, climbs, 1950).grade).toBeLessThan(0);
+    // Too far away: the slope here.
+    expect(slopeNow(t, [{ fromM: 700, toM: 900, grade: 0.1, riseM: 20 }], 100)).toEqual({ grade: gradeAt(t, 100) });
+  });
+  it('leaves out the lower of two numbers that would stand on each other, and keeps them inside the graph', () => {
     expect(namedClimbs(t, climbs, 0.1)).toHaveLength(2);
-    expect(namedClimbs(t, [{ ...climbs[0], riseM: 9 }, climbs[1]], 0.9)).toEqual([climbs[1]]);
+    expect(namedClimbs(t, [{ ...climbs[0], riseM: 9 }, climbs[1]], 0.9)).toMatchObject([climbs[1]]);
+    const near = [{ fromM: 0, toM: 0.02 * t.totalM, grade: 0.1, riseM: 9 }, { fromM: 0.1 * t.totalM, toM: 0.2 * t.totalM, grade: 0.1, riseM: 10 }];
+    expect(namedClimbs(t, near, 0.16).map((c) => c.at)).toEqual([0.2]);
+    expect(namedClimbs(t, [near[0]], 0.16)[0].at).toBe(0.08);
   });
 });
