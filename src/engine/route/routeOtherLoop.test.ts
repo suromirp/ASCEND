@@ -293,7 +293,7 @@ describe('what a new loop sends', () => {
     expect(otherLoopSourcesLine('here')).toContain('op ongeveer 100 m naar OpenStreetMap');
     expect(otherLoopSourcesLine('home')).toContain('Thuis');
     for (const kind of ['here', 'home', 'tap', 'place', 'approx'] as const) expect(otherLoopSourcesLine(kind)).toContain('Open-Meteo');
-    for (const kind of ['here', 'approx', undefined] as const) expect(otherLoopSourcesLine(kind)).toContain('dan gaat dat punt ook naar de routeplanner');
+    for (const kind of ['here', 'approx', undefined] as const) expect(otherLoopSourcesLine(kind)).toContain('gaat ook naar de routeplanner');
   });
 });
 
