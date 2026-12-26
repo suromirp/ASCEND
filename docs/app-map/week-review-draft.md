@@ -16,8 +16,8 @@ Testloop 5 km. Laat het los; dubbel doen helpt niet. De rest van je week zet Wee
 
 --- card 3 ---
 Volgende week
-Basis, week 2 van 4 · 3:50 uur
-Belangrijkste: lange duurloop, 60 min
+Basis, week 2 van 4 · 3:45 uur
+Belangrijkste: lange duurloop, 55 min
 
 --- card 4 ---
 [button: Je trainingen1 training]
