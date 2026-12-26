@@ -615,5 +615,9 @@ describe('a period that goes just after illness', () => {
     expect(after(stood('tpl_upper_a', moved)).map(([, to]) => to)).not.toContain('2026-10-14');
     expect(after(stood('tpl_upper_a', dropped)).map(([, to]) => to)).not.toContain('2026-10-14');
     expect(after(stood('tpl_easy_run', moved)).map(([, to]) => to)).toContain('2026-10-14');
+    // Moved to a calm day and then skipped by Weer beter, or let go on a day of yours: neither comes back.
+    const onCalm = { scheduledDate: '2026-10-13', status: 'skipped' as const };
+    expect(after(stood('tpl_upper_a', { ...moved, ...onCalm }))).toEqual([]);
+    expect(after(stood('tpl_upper_a', { ...dropped, lock: { by: 'user', at: '2026-10-07T08:00:00Z' } }))).toEqual([]);
   });
 });

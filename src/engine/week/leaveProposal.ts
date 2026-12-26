@@ -349,6 +349,7 @@ function putBack(sessions: PlannedSession[], periodId: string, { today, from, kn
       // the changed period still has no gym on that day, it stays let go with the new mark. This holds only for a row
       // that was let go on the day you put it, which is the day in the mark; one you moved since only loses its mark.
       if (mark.role === 'dropped' && s.status === 'skipped' && mark.from === s.scheduledDate) {
+        if (tooEarlyFor(s.scheduledDate, t)) { out.push(s); continue; }
         if (change?.stillShort(s)) { out.push({ ...s, leave: { ...mark, periodId: change.periodId } }); continue; }
         yours.status = s.movedFromDate ? 'moved' : 'planned';
       }
@@ -356,10 +357,10 @@ function putBack(sessions: PlannedSession[], periodId: string, { today, from, kn
       continue;
     }
     if (!mark.from || mark.from < from) { out.push(s); continue; }
-    // Just after illness its own day is too early for something heavy. What was let go stays so, and what moved keeps its
-    // later day and belongs to the plan again.
+    // Just after illness its own day is too early for something heavy. What was let go or skipped since stays so, and what
+    // moved keeps its later day.
     const early = tooEarlyFor(mark.from, t);
-    if (early && mark.role === 'dropped') { out.push(s); continue; }
+    if (early && s.status === 'skipped') { out.push(s); continue; }
     const back: PlannedSession = { ...s, status: 'planned', ...(early ? {} : { scheduledDate: mark.from, weekStartDate: mondayOfWeek(mark.from) }) };
     delete back.lock;
     delete back.leave;
