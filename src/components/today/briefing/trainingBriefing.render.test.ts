@@ -8,6 +8,7 @@ import type { PlannedSession, SessionLog } from '../../../models/training';
 import { ADVICE_TEXT } from '../../../engine/route/placeAdviceUi';
 import { todayISO } from '../../../utils/dates';
 import { TrainingBriefing } from './TrainingBriefing';
+import { routeStartText } from '../../../text/routeStart';
 
 const { templates, program } = buildDefaultProgramData();
 const template = templates.find((t) => t.id === 'tpl_intervals')!;
@@ -42,7 +43,7 @@ describe('the Briefing of a training', () => {
   it('done outdoors: no treadmill card, no Anders kiezen and no indoor sentence', () => {
     const html = render([log]);
     expect(html).not.toContain('Voor de band');
-    expect(html).not.toContain('Op de band?');
+    expect(html).not.toContain(routeStartText.openWhere);
     expect(html).not.toContain(`>${ADVICE_TEXT.another}<`);
     expect(html).not.toContain(ADVICE_TEXT.indoorDefault);
     expect(html).toContain('Deze training is al gedaan.');

@@ -21,8 +21,7 @@ op de heuvel
 [button: Opwarmen5×Uitlopen035 minZ1heel rustigZ2rustigZ4-5hardDe stappen] (aria: De stappen van deze training)
 Een lus begint bij je plaats. Die heb je nog niet gekozen.
 [button: Kies je plaats]
-[button: Op de band? Kies de band voor het kaartje.]
-[button: Anders kiezen]
+[button: Kies waar je traint]
 
 --- card 2 ---
 [button: HorlogeWorkout zelf instellen] (aria: Horloge: Workout zelf instellen)

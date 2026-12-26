@@ -1,0 +1,73 @@
+// The row "where do you do this training" of the start screen: the places a route can start at and the other ways to
+// train, as one row of tiles. It renders what the engine says (startPlaces.ts, startWays.ts).
+
+import { useEffect, useRef } from 'react';
+import { Icon } from '../../core/icons';
+import { useMotionMode } from '../../core/motion';
+import type { StartPlaceCard } from '../../../engine/route/startPlaces';
+import { TRAVEL_ICON } from './useStartPlaces';
+import type { StartWay } from '../../../engine/route/startWays';
+import { pickTransition } from '../../../engine/route/routeSheet';
+import { formatNumberNL } from '../../../utils/number';
+import { routeStartText as text } from '../../../text/routeStart';
+
+const dim = { color: 'var(--color-ink-dim)' };
+
+
+// Where you do this training, in one row: where you are and a few places that give it something (a tap moves the
+// start of the route there), then the other ways to do it. The star is the advice; the border is what is chosen.
+export function WhereRow({ cards, onPick, ways, onWay }: { cards: StartPlaceCard[]; onPick: (card: StartPlaceCard) => void; ways: StartWay[]; onWay: (key: string) => void }) {
+  const motion = useMotionMode();
+  // What you chose is in sight, also when it is far down the row.
+  const box = useRef<HTMLDivElement>(null);
+  const chosenKey = ways.find((w) => w.chosen)?.key ?? cards.find((c) => c.chosen)?.key;
+  useEffect(() => {
+    (box.current?.querySelector<HTMLElement>('[data-way][aria-pressed="true"]') ?? box.current?.querySelector<HTMLElement>('[aria-pressed="true"]'))?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [chosenKey]);
+  return (
+    <div ref={box} role="group" aria-label={text.where} data-no-sheet-drag="" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      {cards.map((c) => (
+        <button
+          key={c.key}
+          type="button"
+          aria-pressed={c.chosen}
+          aria-label={text.placeLabel(c.name, c.travel ? text.travel[c.travel.mode](c.travel.minutes) : undefined, c.advised)}
+          onClick={() => onPick(c)}
+          className="flex min-h-[64px] w-[148px] shrink-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left"
+          style={{ borderColor: c.chosen ? 'var(--color-ink)' : 'var(--color-card-border)', background: c.chosen ? 'var(--color-raised)' : 'transparent', transition: pickTransition(motion) }}
+        >
+          <span className="flex items-start justify-between gap-1">
+            <span className="line-clamp-2 min-h-[2.5em] min-w-0 break-words text-sm font-medium leading-tight" style={{ color: 'var(--color-ink)' }}>{c.name}</span>
+            {c.advised && <span className="shrink-0" style={{ color: 'var(--color-ink)' }}><Icon name="ster" size={16} /></span>}
+          </span>
+          <span className="flex flex-wrap items-center gap-x-2 text-xs tabular-nums" style={dim}>
+            {(c.origin || c.home || c.locate) && <Icon name={c.home ? 'huis' : 'locatie'} size={16} />}
+            {c.travel && <span className="flex items-center gap-1 whitespace-nowrap"><Icon name={TRAVEL_ICON[c.travel.mode]} size={16} />{text.minutesShort(c.travel.minutes)}</span>}
+            {c.climbM !== undefined && <span className="flex items-center gap-1 whitespace-nowrap"><Icon name="omhoog" size={14} />{`${formatNumberNL(c.climbM, 0)} m`}</span>}
+          </span>
+        </button>
+      ))}
+      {/* The other ways to do this training: the same tile, with the kind of place where a place has its travel time.
+          A thin line sets them apart from the places. */}
+      {cards.length > 0 && ways.length > 0 && <span aria-hidden className="my-2 w-px shrink-0" style={{ background: 'var(--color-card-border)' }} />}
+      {ways.map((w) => (
+        <button
+          key={w.key}
+          type="button"
+          aria-pressed={w.chosen}
+          aria-label={text.placeLabel(w.label, text.wayKind[w.kind], w.advised)}
+          data-way={w.label}
+          onClick={() => !w.chosen && onWay(w.key)}
+          className="flex min-h-[64px] min-w-[104px] shrink-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left"
+          style={{ borderColor: w.chosen ? 'var(--color-ink)' : 'var(--color-card-border)', background: w.chosen ? 'var(--color-raised)' : 'transparent', transition: pickTransition(motion) }}
+        >
+          <span className="flex items-start justify-between gap-1">
+            <span className="min-h-[2.5em] whitespace-nowrap text-sm font-medium leading-tight" style={{ color: 'var(--color-ink)' }}>{w.name}</span>
+            {w.advised && <span className="shrink-0" style={{ color: 'var(--color-ink)' }}><Icon name="ster" size={16} /></span>}
+          </span>
+          <span className="whitespace-nowrap text-xs" style={dim}>{text.wayKind[w.kind]}</span>
+        </button>
+      ))}
+    </div>
+  );
+}

@@ -21,7 +21,9 @@ import { Card, Eyebrow, SheetGrip } from '../core/ui';
 // A tap on the Briefing map shows just the loop, large; "Start hier" belongs to searching.
 const NO_START_HERE = 'Kies Andere route om ergens anders te beginnen.';
 
-export function SavedRouteBlock({ route, target, title, base, photo, onOther, onRemove }: {
+export function SavedRouteBlock({ route, target, title, base, photo, onOther, onRemove, noRun = false }: {
+  // The screen's own main button already runs the route.
+  noRun?: boolean;
   route: SessionRoute;
   // What the training asks of a loop, for the words about the climb.
   target?: RouteTarget;
@@ -68,7 +70,7 @@ export function SavedRouteBlock({ route, target, title, base, photo, onOther, on
         {/* Where the loop starts and how you get there, as for a new loop. */}
         {footStartLine(route) && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{footStartLine(route)}</p>}
       </div>
-      <RunLoopButton points={route.points} />
+      {!noRun && <RunLoopButton points={route.points} />}
       {asking ? (
         <div className="flex flex-col items-start">
           <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{SAVED_ROUTE_TEXT.ask}</p>
