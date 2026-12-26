@@ -224,7 +224,7 @@ async function startPlan(answers: StartAnswers, today: string): Promise<Added> {
 async function addGoal(ask: GoalAsk, order: number, level: Level, today: string): Promise<Added> {
   const f = await facts();
   const mainId = mainGoal(f.goals, new Set(f.milestones.map((m) => m.goalId)))?.id;
-  const goal = buildGoalDraft({ id: `goal-${order}`, now: new Date().toISOString(), tile: ask.tile, details: ask.details, date: ask.date, name: ask.name ?? '', priority: suggestPriority(f.goals, ask.date, mainId), order });
+  const goal = buildGoalDraft({ id: `goal-${order}`, now: new Date().toISOString(), tile: ask.tile, details: ask.details, date: ask.date, name: ask.name ?? '', priority: suggestPriority(f.goals, ask.date, mainId, { tile: ask.tile, details: ask.details }), order });
   const kind = goalKindOf(goal)!;
   const plan = { ...f, today };
   const route = { changed: [goal], stored: f.goals, declined: () => false };

@@ -84,7 +84,7 @@ export function trekHikes(weeks: readonly TrekWeek[], day: TrekDay, mark: Weeken
     const from = w.kind !== 'single' && mark ? Math.min(most.minutes, Math.max(level, knownHike(mark, w.monday), FIRST_HIKE)) : top.minutes || Math.min(w.minutes, most.minutes);
     const base = { minutes: w.kind !== 'single' && mark ? LONGEST : written.minutes || w.minutes, metres: written.metres || w.metres };
     const minutes = Math.min(w.minutes, most.minutes, round5((from * w.minutes) / base.minutes));
-    return { minutes, metres: Math.min(w.metres, metresFor(minutes), floorMetres(((top.metres || Math.min(w.metres, most.metres)) * w.metres) / base.metres)) };
+    return { minutes, metres: Math.min(w.metres, metresFor(minutes), floorMetres(((top.metres || Math.min(w.metres, most.metres)) * w.metres) / base.metres)), shareOf: from };
   };
 
   const saturdayOf = (w: TrekWeek, sunday: SmallerHike): SmallerHike | undefined => {
