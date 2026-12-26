@@ -369,7 +369,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
           // Indoors there is no map: what you do there, and the same row to choose another way or a place outside.
           <>
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">{ways?.programme}</div>
-            <StartTray size={size} onSize={setSize} footer={<PrimaryButton onClick={requestClose}>{text.done}</PrimaryButton>}>{waySwitch}</StartTray>
+            <StartTray size={size} onSize={setSize} footer={<div className="flex"><SecondaryButton tall tone="ink" onClick={requestClose}>{text.done}</SecondaryButton></div>}>{waySwitch}</StartTray>
           </>
         ) : onMap ? (
           // The map fills the screen and the panel lies over it: fold the panel in and the whole map is there.

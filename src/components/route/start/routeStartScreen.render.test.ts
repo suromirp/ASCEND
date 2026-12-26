@@ -183,3 +183,22 @@ describe('one thing once', () => {
     expect(onStay).toHaveBeenCalledOnce();
   });
 });
+
+describe('indoors', () => {
+  const ways = { routeKey: 'out', indoor: true, onPick: vi.fn(), programme: null, all: [{ key: 'out', name: 'Buiten', label: 'Hardlopen, buiten', chosen: false, advised: false }, { key: 'band', name: 'Loopband', label: 'Hardlopen, loopband', chosen: true, advised: false }] };
+  it('has the switch and no row of places, and "Klaar" is no second accent', () => {
+    show(model(), { ways });
+    expect(document.querySelector('[data-ways]')).not.toBeNull();
+    expect(button('Andere plek')).toBeUndefined();
+    expect(button('Klaar')!.getAttribute('style')).not.toContain('action');
+    act(() => button('Buiten')!.click());
+    expect(ways.onPick).toHaveBeenCalledWith('out');
+  });
+  it('outdoors the ways stand above the places, "Andere plek" last', () => {
+    show(model(), { ways: { ...ways, indoor: false } });
+    const group = document.querySelector('[data-ways]')!;
+    const places = document.querySelector('[aria-label="Waar doe je deze training"]')!;
+    expect(group.compareDocumentPosition(places) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect([...places.querySelectorAll('button')].at(-1)!.textContent).toBe('Andere plek');
+  });
+});
