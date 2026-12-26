@@ -2,30 +2,35 @@
 
 Address: `#/week`. Clock: 31 October 2026, 08:00. Width: 390 px.
 
-[link: ASCEND] (aria: ASCEND, naar Vandaag)
 [button: Terug]
-HARDLOPEN · LANG
+zo 1 nov · LANG
 ## Lange duurloop
 [button: Waarom deze training]
-De langste loop van de week, rustig en op vermoeide benen, voor uithouding en hoogtemeters.
-Zo 1 november · Basis, week 1 van 4 · wennen
+[button: Meer keuzes]
+[label: Hoe doe je deze training]
+[button: Hardlopen] (aria: Hardlopen, buiten)
+[button: Wandelen] (aria: Wandelen met hoogtemeters, buiten)
+[button: Loopband] (aria: Hardlopen, loopband)
+[button: Vlak] (aria: Hardlopen, buiten op het vlakke)
+[label: Wat je instelt]
 
 --- card 1 ---
-[label: Wat je loopt]
-50
-minuten totaal
-6:55 tot 7:55
-per km
-Tempo uit je testloop van 10 oktober. Dat is ongeveer 6 km, op het tempo van je laatste rustige lopen.
-[button: Z1Z2Z3Z4Z5Zone 2. Je moet nog hele zinnen kunnen praten.] (aria: Alle zones. Zone 2)
-[button: Kies waar je traint]
-[notice]
-Je doet het deze keer zo: Hardlopen, loopband.
-Loop op de band even lang als buiten en houd de helling laag. Je loopt rustig, je kunt blijven praten.
+7,6 tot 8,7
+km per uur
 
 --- card 2 ---
-[button: HorlogeWorkout zelf instellen] (aria: Horloge: Workout zelf instellen)
-[button: Voor en na8 opwarmen, 4 rekken] (aria: Voor en na: 8 opwarmen, 4 rekken)
+50
+minuten
+Loop op de band even lang als buiten en houd de helling laag. Je loopt rustig, je kunt blijven praten.
+[button: Stopregels] (aria: Naar de stopregels)
+
+--- card 3 ---
+[button: 6:55 tot 7:55per kmZone 2praten kan] (aria: Alle zones. Zone 2. Je moet nog hele zinnen kunnen praten.)
+[label: Leg klaar]
+[button: HorlogeWorkout zelf instellen] (aria: Horloge, Workout zelf instellen)
+[button: Opwarmenen rekken] (aria: Opwarmen, en rekken)
+
+--- card 4 ---
 Stop of schakel terug als
 het laatste kwartier voelt als een wedstrijd in plaats van rustig
 je geen hele zinnen meer kunt praten: zet de band langzamer

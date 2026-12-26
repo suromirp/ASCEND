@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import type { WearItem } from '../../weather/clothing';
 import type { BriefingRow } from './briefingModel';
 import { BRIEFING_TEXT } from './briefingText';
 import { briefingTiles } from './briefingTiles';
 
 const row = (id: BriefingRow['id'], line: string, over: Partial<BriefingRow> = {}): BriefingRow => ({ id, label: id, line, opens: true, ...over });
-const outside = { wear: ['korteMouwen', 'korteBroek', 'pet'] as never[], coverSkin: false };
+const outside = { wear: ['shortSleeves', 'shorts', 'windJacket'] satisfies WearItem[], coverSkin: false };
 const ids = (rows: BriefingRow[], route: boolean) => briefingTiles(rows, undefined, { route }).map((t) => t.row.id);
 
 describe('briefingTiles', () => {

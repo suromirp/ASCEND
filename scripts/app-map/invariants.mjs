@@ -354,15 +354,17 @@ export const INVARIANTS = [
       const t = k('briefing');
       if (!t) return [];
       // Only what you see: without stop rules and aria labels.
-      const visible = t.split(/^Stop of schakel terug als$/im)[0].split('\n').filter((r) => !r.startsWith('[label: ')).join('\n');
+      const visible = t.split(/^Stop of schakel terug als$/im)[0].split('\n').filter((r) => !r.startsWith('[label: ')).join('\n').replace(/ \(aria: [^)]*\)/g, '');
       const out = [];
       const count = (re) => all(visible, re).length;
-      for (const [what, re] of [['zone', /\bZone \d\b/g], ['talk test', /\bpraten\b/gi], ['watch', /\bhorloge\b/gi]]) {
+      for (const [what, re] of [['zone', /Zone \d/g], ['talk test', /praten/gi], ['watch', /horloge/gi]]) {
+        // A button is read as one word ("per kmZone 2praten kan"), so without the edge of a word.
         const n = count(re);
-        if (n > 1) out.push(`briefing: ${what} appears ${n} times`);
+        if (n !== 1) out.push(`briefing: ${what} appears ${n} times`);
       }
-      const duration = visible.match(/^(\d+)\nminuten totaal$/m);
-      if (duration) {
+      const duration = visible.match(/^(\d+)\nmin$/m);
+      if (!duration) out.push('briefing: the duration is not found');
+      else {
         const n = count(new RegExp(`\\b${duration[1]} ?min(uten)?\\b`, 'g')) + count(new RegExp(`^${duration[1]}$`, 'gm'));
         if (n > 1) out.push(`briefing: the duration (${duration[1]}) appears ${n} times`);
       }
@@ -374,7 +376,7 @@ export const INVARIANTS = [
     name: 'Briefing: the total is the end of the timeline',
     check: (k, screens) => screens.filter((s) => s.startsWith('briefing')).flatMap((s) => {
       const t = k(s);
-      const total = t.match(/^(\d+)\nminuten totaal$/m);
+      const total = t.match(/^(\d+)\nmin(?:uten)?$/m);
       // The timeline is one button in the map: "[button: Opwarmen...035 minZ1...]" (the axis from 0 to the end).
       const end = t.match(/^\[button: [^\]]*?\D0(\d+) min(?:Z\d|\])/m);
       if (total && !end && /aria: De stappen van deze training/.test(t)) return [`${s}: the timeline is found, but not its end`];
@@ -383,14 +385,13 @@ export const INVARIANTS = [
     }),
   },
   {
-    // No sentence twice in one block of the Briefing; a block is one line of text, compared without "Dit ".
-    name: 'Briefing: no sentence twice in one block',
-    check: (k, screens) => screens.filter((s) => s.startsWith('briefing')).flatMap((s) => k(s).split('\n').flatMap((line) => {
-      if (line.startsWith('[')) return [];
-      const sentences = line.split(/(?<=\.)\s+/).map((z) => z.trim().toLowerCase().replace(/^dit /, '')).filter((z) => z.length > 12);
-      const double = sentences.filter((z, i) => sentences.indexOf(z) !== i);
-      return double.map((z) => `${s}: "${z}" appears twice in one line`);
-    })),
+    // No sentence twice on one screen of the Briefing, compared without "Dit ".
+    name: 'Briefing: no sentence twice',
+    check: (k, screens) => screens.filter((s) => s.startsWith('briefing')).flatMap((s) => {
+      const sentences = k(s).split('\n').filter((line) => !line.startsWith('['))
+        .flatMap((line) => line.split(/(?<=\.)\s+/)).map((z) => z.trim().toLowerCase().replace(/^dit /, '')).filter((z) => z.length > 12);
+      return [...new Set(sentences.filter((z, i) => sentences.indexOf(z) !== i))].map((z) => `${s}: "${z}" appears twice`);
+    }),
   },
   {
     // The evening before: at 20:30 the card is below the mission and names tomorrow's training as "Morgen" on the

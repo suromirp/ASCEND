@@ -375,6 +375,8 @@ export function TrainingBriefing({
   };
 
   const figures = panelFigures(heart.facts);
+  // With the blocks in the panel they do not stand above it as well.
+  const stepsShown = heart.steps && !!plan;
   const showRoute = showSaved ? saved : searchOn && showLoop && !searching ? picked?.proposal : undefined;
   const indoor = view.map.kind === 'place' && !resultMode;
   const weatherRow = rows.find((r) => r.id === 'weather');
@@ -386,15 +388,16 @@ export function TrainingBriefing({
   const startChip = byRoute && (showSaved || canAnother || searchOn) && model.stage !== 'first-question' ? startName ?? routeStartText.openWhere : undefined;
   const ground = byRoute
     ? <MapGround model={model} kept={showSaved ? saved : undefined} searchOn={searchOn} showLoop={showLoop} share={mapShare} onOpen={openWhere} weather={weather} {...(startChip ? { start: startChip } : {})} onStop={hasStop ? toStop : undefined} />
-    : indoor ? <IndoorGround ways={switchWays(ways)} onWay={ways.onPick} figures={figures} place={view.place} plan={treadmill ? undefined : plan} onStop={hasStop ? toStop : undefined} />
+    : indoor ? <IndoorGround ways={switchWays(ways)} onWay={ways.onPick} figures={figures} place={view.place} plan={treadmill || stepsShown ? undefined : plan} onStop={hasStop ? toStop : undefined} />
     : weather ? <PlainGround weather={weather} onStop={hasStop ? toStop : undefined} />
     : undefined;
   const tiles = briefingTiles(rows, view.outside, { route: byRoute });
   const beltLine = indoor && view.place ? routeStartText.belt[view.place] : undefined;
+  // What to set on the machine already stands in place of the map.
+  const placeLine = beltLine ? view.placeLine?.replace(beltLine, '').trim() : view.placeLine;
   const watchTicks = rows.some((r) => r.id === 'watch' && r.line.includes(BRIEFING_TEXT.watchTicks));
   // The numbers indoors stand where the map was, so there the panel starts with the pace.
   const figuresRow = !indoor && <FiguresRow label={heart.label ?? BRIEFING_TEXT.run} figures={figures} {...(showRoute ? { route: <Facts proposal={showRoute} target={showSaved ? model.trainingTarget : model.target} calm={showSaved} /> } : {})} />;
-  const stepsShown = heart.steps && !!plan;
   const effort = <EffortCard heart={heart} figures={figures} plan={plan} onZones={() => setSheet('zones')} onSteps={() => setSheet('steps')} extra={(!heart.zones || stepsShown || resultMode) && heart.paceNote ? <p className="text-xs leading-snug" style={dim}>{heart.paceNote}</p> : undefined} />;
   const say = (line: ReactNode, tone = dim) => (line ? <p role="status" className="px-1 text-sm leading-snug" style={tone}>{line}</p> : null);
   // Where you train and why, and what is amiss with this route.
@@ -408,7 +411,7 @@ export function TrainingBriefing({
       {showSaved && say(placeNote)}
       {say(chosenPlace.failLine, amber)}
       {indoorNote && say(ADVICE_TEXT.indoorDefault)}
-      {view.placeLine !== beltLine && say(view.placeLine)}
+      {say(placeLine)}
       {/* One tap chooses it for this training, without a search. */}
       {adviceRoute && !showSaved && <SavedRouteChoice route={adviceRoute} disabled={saveState === 'busy'} onChoose={() => void chooseAdviceRoute()} />}
       {saveState === 'failed' && <div data-keep-route="">{say(SAVED_ROUTE_TEXT.saveFailed, amber)}</div>}

@@ -63,9 +63,10 @@ The back button and sheets, scrolling, the tab bar and sky, settings, haptics, m
   sheet, or quiet. Sheets are checked by `components/core/oneMintPerLayer.scan.test.ts`.
 - The quiet map in the Briefing (`onOpen` of `components/route/RouteMap.tsx`) has no buttons; new controls belong on the
   big map. The loop stays clear of the source credit (`components/route/routeMapView.ts#QUIET_FIT_PADDING`).
-- The Briefing has one advice line, one quiet map with one loop, and one row of text buttons. Everything else belongs in
-  the sheet with other choices (`engine/route/placeAdviceUi.ts#anotherRows`). At most five tap targets for place and route,
-  seven when the proposal to go longer and drive is there.
+- The Briefing is a map with a panel over it (`components/route/MapPanel.tsx`): ordinary scrolling content, so it follows
+  the finger by itself; never move it with a gesture of your own. Its rest height is `today/briefing/panelRest.ts`.
+- The stop rules stand whole in the panel, with the button "Stopregels" above it in every state. A block that comes later
+  goes below what you can already tap. The bar holds at most two buttons.
 
 ### Text
 - When you shorten text, never remove a sentence that explains what a number or line on the screen means.

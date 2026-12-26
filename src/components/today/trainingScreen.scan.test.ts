@@ -54,7 +54,7 @@ describe('the one screen beforehand', () => {
     expect(briefingScreen).toContain('<StopSignals signals={signals} quiet />');
   });
   it('track 4: the line under the chips is only there if the engine gives it', () => {
-    expect(briefingScreen).toContain('{view.placeLine !== beltLine && say(view.placeLine)}');
+    expect(briefingScreen).toContain('{say(placeLine)}');
   });
   it('every new sheet goes through TodaySheet (useSheetClose, grip): back closes layer by layer', () => {
     for (const s of ["sheet === 'steps'", "sheet === 'fuel'", "sheet === 'stretch'"]) {
