@@ -92,6 +92,17 @@ it('stops only after a second tap, and forgets the line', async () => {
   expect(runningLine()).toBeUndefined();
 });
 
+it('says the lowest and highest point and the slope of the climb', async () => {
+  const hill = loop.map((p, i) => ({ ...p, ele: i < 8 ? 10 : Math.min(40, 10 + (i - 8) * 4) }));
+  await render({ points: hill, hints });
+  await send({ phase: 'on', found: true, alongM: 100, nextKey: 'left', nextM: 400, lat: 52, lon: 5 });
+  expect(text()).toContain('10 m');
+  expect(text()).toContain('40 m');
+  expect(text()).toMatch(/Straks[78]%/);
+  await send({ phase: 'on', found: true, alongM: 600, nextKey: 'left', nextM: 100, lat: 52, lon: 5 });
+  expect(text()).toContain('Helling8%');
+});
+
 it('ends at the finish', async () => {
   await render({ points: loop, hints });
   await send({ phase: 'done' });

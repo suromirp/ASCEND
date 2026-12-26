@@ -51,8 +51,9 @@ export function GuideStart({ points, along, terrain, turns, stage, busy, problem
         {read && <Fact label={guideText.turns} value={turns} />}
       </div>
       <div>
-        <TerrainGraph terrain={terrain} height={58} />
-        <div className="mb-2 mt-1.5"><GroundBand terrain={terrain} height={8} /></div>
+        <TerrainGraph terrain={terrain} height={58}>
+          <div className="mb-2 mt-1.5"><GroundBand terrain={terrain} height={8} /></div>
+        </TerrainGraph>
         <GroundLegend terrain={terrain} />
       </div>
       <SheetRows>

@@ -29,6 +29,17 @@ The voice of the phone says the turn and the metres in tens (`SpokenMetres.java`
 too close means only the turn. The first cue of a run never has metres, because the voice has not shown yet how fast it starts.
 `src/components/route/guide/CueLegend.tsx` shows what each cue means and `src/components/route/guide/playCue.ts` lets you hear one.
 
+## Height and slope
+
+`src/engine/route/turns/terrain.ts` makes everything from the heights of the line itself; nothing is fetched. Beside the graph stand
+the lowest and the highest point, above it the average slope of each climb (`climbsOf`: 8 m or more up, 2.5% or more, without the
+gentle run-up). The large figure is the slope where you are, or of a climb that starts within 500 m (`slopeNow`). The colours change
+at 3, 6 and 10%, and only up: flat and down are calm.
+
+Measured on 26 December 2026 against AHN, the Dutch height survey, on five hilly public routes: the height was mostly within 1 m, and
+nine of ten slopes over 80 m were within one per cent. So whole per cents and whole metres, never a decimal. Weak spots: a climb of
+200 m or shorter shows about one per cent too gentle because of the smoothing, and one route was 17 m off over its last 100 m.
+
 ## Finding turns
 
 - Valhalla loses the way on a loop of the planner (at a piece there and back, or a path that is not open to all) and then

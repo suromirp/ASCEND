@@ -1,18 +1,20 @@
 // The sheet under the map while you run: closed it shows what is left with a small height graph, pulled up the whole
 // graph with the ground. It follows the finger and is never dragged away, because the run goes on.
 
-import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { climbLeft, gradeAt, groundAt, type Terrain } from '../../../engine/route/turns/terrain';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { climbLeft, climbsOf, groundAt, slopeNow, type Terrain } from '../../../engine/route/turns/terrain';
 import type { RoutePoint } from '../../../models/route';
 import { guideText } from '../../../text/guide';
 import { formatNumberNL } from '../../../utils/number';
+import { percentText } from './guideLook';
 import { ClimbLegend, Fact, GroundLegend, RunButton } from './GuideParts';
 import { GroundBand, TerrainGraph } from './TerrainGraph';
 
 const CLOSED_GRAPH = 58;
 // On a short phone the map keeps room above the open sheet.
 const openGraph = () => Math.round(Math.max(110, Math.min(180, window.innerHeight * 0.2)));
-const MORE_HEIGHT = 108;
+const SCALE_HEIGHT = 22;
+const MORE_HEIGHT = 86;
 const TAP_PX = 8;
 // A quick flick counts, however short: pixels per millisecond over the last moment before you let go.
 const FLICK = 0.3;
@@ -40,7 +42,7 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
   const sheet = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; y: number; from: number; p: number; trail: { y: number; t: number }[]; moved: boolean } | null>(null);
   const [tall] = useState(openGraph);
-  const travel = tall - CLOSED_GRAPH + MORE_HEIGHT;
+  const travel = tall - CLOSED_GRAPH + SCALE_HEIGHT + MORE_HEIGHT;
   const hasGraph = terrain.heights.length > 1;
 
   const place = (p: number, moving: boolean) => {
@@ -81,6 +83,8 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
 
   const ground = groundAt(terrain, alongM);
   const climb = climbLeft(points, along, alongM);
+  const climbs = useMemo(() => climbsOf(terrain), [terrain]);
+  const slope = slopeNow(terrain, climbs, alongM);
   return (
     <div
       ref={sheet}
@@ -111,15 +115,23 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
         </div>
       )}
       {hasGraph && (
-        <div className="mt-3 pb-1">
-          <TerrainGraph terrain={terrain} alongM={alongM} markM={open ? markM : undefined} onMark={open ? onMark : undefined} height={grown(CLOSED_GRAPH, tall)} />
-          <div className="mt-1.5"><GroundBand terrain={terrain} height={grown(8, 14)} /></div>
-          <div className="guide-size overflow-hidden" aria-hidden={!open} style={{ height: grown(0, MORE_HEIGHT), opacity: 'var(--p)' }}>
-            <div className="mt-1.5 flex justify-between text-xs tabular-nums" style={{ color: 'var(--color-ink-dim)' }}>
-              <span>0</span><span>{formatNumberNL(terrain.totalM / 2000, 1)}</span><span>{guideText.km(formatNumberNL(terrain.totalM / 1000, 1))}</span>
+        <div className="mt-1 pb-1">
+          <div className="flex items-start gap-3">
+            <div className="w-[72px] shrink-0 pt-4">
+              <p className="text-[13px] leading-[18px]" style={{ color: 'var(--color-ink-dim)' }}>{slope.ahead ? guideText.slopeSoon : guideText.slopeNow}</p>
+              <p className="whitespace-nowrap text-[32px] font-bold leading-10 tabular-nums tracking-tight">{percentText(slope.grade)}<span className="ml-0.5 text-xl">%</span></p>
             </div>
+            <div className="min-w-0 flex-1">
+              <TerrainGraph terrain={terrain} alongM={alongM} markM={open ? markM : undefined} onMark={open ? onMark : undefined} height={grown(CLOSED_GRAPH, tall)}>
+                <div className="mt-1.5"><GroundBand terrain={terrain} height={grown(8, 14)} /></div>
+                <div className="guide-size flex items-end justify-between overflow-hidden text-xs tabular-nums" aria-hidden={!open} style={{ height: grown(0, SCALE_HEIGHT), opacity: 'var(--p)', color: 'var(--color-ink-dim)' }}>
+                  <span>0</span><span>{formatNumberNL(terrain.totalM / 2000, 1)}</span><span>{guideText.km(formatNumberNL(terrain.totalM / 1000, 1))}</span>
+                </div>
+              </TerrainGraph>
+            </div>
+          </div>
+          <div className="guide-size overflow-hidden" aria-hidden={!open} style={{ height: grown(0, MORE_HEIGHT), opacity: 'var(--p)' }}>
             <div className="mt-2 flex items-start gap-5">
-              <Fact label={guideText.now} value={Math.round(gradeAt(terrain, alongM) * 100)} unit="%" />
               {ground && <Fact label={guideText.ground} value={guideText.grounds[ground]} />}
               <ClimbLegend />
             </div>
