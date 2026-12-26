@@ -8,7 +8,10 @@ import { goalDateProblem } from './goalDate';
 import { requirementsFromDetails } from './goalReadiness';
 import type { PictogramName } from '../../components/core/pictograms';
 import { MARATHON_GOAL_NAME } from './mainGoal';
-import { goalDetailsOf, goalKindOf } from './goalLabels';
+import { effectivePriority, goalDetailsOf, goalKindOf } from './goalLabels';
+import { hasRoom } from './goalConflicts';
+import { MOUNTAIN_KINDS } from '../forge/muscles/mountainMuscles';
+import { isTrek } from '../planning/trekPhases';
 import { kindForShelter, shelterForKind, SHELTER_ADVICE, SHELTER_OPTIONS } from '../route/trekShelter';
 
 /** A trek in huts or with a tent is one tile with a question. */
@@ -105,18 +108,25 @@ export function questionsFor(id: AddTileId): Question[] {
 }
 
 /**
- * The first goal is Top. A next goal is Voortop when it comes before your last Top, and Verkenning when it comes
- * after it or has no date. `mainGoalId` is the goal with the milestones, which is always Top, also when it never got
- * a label.
+ * The first goal is Top. A next goal is Voortop when it comes before your last Top. After it the goal gets the highest
+ * label that leaves enough days, so it has a build-up of its own; Verkenning has none. A trek beside another
+ * planned trek stays Verkenning there: the phases count back from one trek, and the first would lose its build-up.
+ * Without a date it is Verkenning too.
+ * `mainGoalId` is the goal with the milestones, which is always Top, also when it never got a label.
  */
-export function suggestPriority(existing: readonly TrainingGoal[], date: string | undefined, mainGoalId?: string): GoalPriority {
+export function suggestPriority(existing: readonly TrainingGoal[], date: string | undefined, mainGoalId: string | undefined, next: { tile: AddTileId; details: GoalDetails }): GoalPriority {
   const live = existing.filter((g) => g.status === 'active');
   const top = live.filter((g) => (g.priority === 'top' || g.id === mainGoalId) && g.targetDate);
   if (live.length === 0) return date ? 'top' : 'verkenning';
   if (!date) return 'verkenning';
   if (top.length === 0) return 'top';
   const lastTop = top.map((g) => g.targetDate as string).sort().at(-1) as string;
-  return date < lastTop ? 'voortop' : 'verkenning';
+  if (date < lastTop) return 'voortop';
+  const kind = kindOfTile(next.tile, next.details);
+  if (MOUNTAIN_KINDS.has(kind) && live.some((g) => g.targetDate && isTrek(g) && effectivePriority(g, mainGoalId) !== 'verkenning')) return 'verkenning';
+  const order = live.reduce((most, g, i) => Math.max(most, (g.order ?? i) + 1), 0);
+  const as = (priority: GoalPriority) => buildGoalDraft({ id: '', now: '', tile: next.tile, details: next.details, date, name: '', priority, order });
+  return (['top', 'voortop'] as const).find((label) => hasRoom(as(label), live, mainGoalId, '')) ?? 'verkenning';
 }
 
 // How an empty field is named in "Vul ... in.", because the questions themselves end with a question mark.
