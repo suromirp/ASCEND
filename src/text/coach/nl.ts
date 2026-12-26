@@ -8,6 +8,7 @@ export const nl = {
     recover: 'Zo bouw je rustig weer op.',
     nothingGoes: 'Al je trainingen blijven staan.',
   },
+  planWaiting: 'Voorstel wacht op je akkoord',
   floor: {
     title: 'Alleen het belangrijkste',
     rowTitle: 'Alleen het belangrijkste deze week',

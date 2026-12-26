@@ -9,6 +9,8 @@ import { WhyPanel } from '../core/Why';
 import { TextButton } from '../core/TextButton';
 import { adviceBrief, adviceLead } from '../../engine/today/adviceText';
 import { TodaySheet } from './yourDay/TodaySheet';
+import { DayRow } from './yourDay/DayRow';
+import { coachText } from '../../text/coach';
 import { Icon } from '../core/icons';
 import { isPlanChangedMeanwhile, proposalFailureLine } from '../core/scheduleOrTell';
 import { weekText } from '../../text/week';
@@ -74,8 +76,10 @@ function KindIcon({ trigger }: { trigger: AdviceTrigger }) {
 
 // Advice that changes the plan is never answered from the card itself: "Bekijk" comes first, and "Akkoord" is in the
 // sheet.
-export function CoachCard() {
-  const { advice, respondToAdvice, showFailure } = useAppData();
+// `skipId`: the proposal that already has its own row above the mission.
+export function CoachCard({ skipId }: { skipId?: string }) {
+  const { advice: all, respondToAdvice, showFailure } = useAppData();
+  const advice = all.filter((a) => a.id !== skipId);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   if (advice.length === 0) return null;
@@ -118,6 +122,23 @@ export function CoachCard() {
         </TodaySheet>
       )}
     </Card>
+  );
+}
+
+/** A proposal about the whole plan, as one row above the mission with the proposal behind it. */
+export function PlanWaitingRow({ advice }: { advice: Advice }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <ol aria-label={coachText.planWaiting} data-advice-ids={advice.id} className="overflow-hidden rounded-2xl border" style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}>
+        <DayRow label={coachText.planWaiting} icon="week" alert onClick={() => setOpen(true)} sheetFrom>{advice.title}</DayRow>
+      </ol>
+      {open && (
+        <TodaySheet eyebrow="Advies" onClose={() => setOpen(false)}>
+          <AdviceItem advice={advice} primary onOutdated={() => setOpen(false)} />
+        </TodaySheet>
+      )}
+    </>
   );
 }
 
