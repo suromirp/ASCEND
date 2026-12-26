@@ -34,7 +34,7 @@ export function WaySwitch({ ways, onWay }: { ways: StartWay[]; onWay: (key: stri
           return {
             value: w.key,
             aria: text.placeLabel(text.wayName[w.key] || w.label, undefined, w.advised),
-            label: <span className="flex items-center justify-center gap-1 whitespace-nowrap">{name}{w.advised && <span className="shrink-0"><Icon name="ster" size={12} /></span>}</span>,
+            label: <span className="flex min-w-0 items-center justify-center gap-1"><span className="truncate">{name}</span>{w.advised && <span className="shrink-0"><Icon name="ster" size={12} /></span>}</span>,
           };
         })} />
     </div>
