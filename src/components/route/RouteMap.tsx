@@ -448,7 +448,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
           const other = e.detail === 0 ? undefined : view.current?.otherAt(e.clientX - r.left, e.clientY - r.top);
           if (other) onChoose(other);
           else onOpen?.();
-        }} className="absolute inset-0 h-full w-full rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-ink)] focus-visible:-outline-offset-2" />}
+        }} className="absolute inset-0 h-full w-full rounded-xl active:bg-ink/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-ink)] focus-visible:-outline-offset-2" />}
         {!viaPick && !pinPick && labels.length > 0 && <RouteLabels labels={labels} view={view} onChoose={onChoose} onMoveRef={onMoveRef} bottom={covered ? cover + above : 0} />}
         {!quiet && photoOffered(base) && onPhoto && (
           <div data-on-map className="absolute right-[60px] top-2">
