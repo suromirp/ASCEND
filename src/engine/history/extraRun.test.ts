@@ -6,6 +6,7 @@ import { buildDefaultProgramData } from '../../data/defaultProgram';
 import { addDays } from '../../utils/dates';
 import type { PlannedSession, SessionLog } from '../../models/training';
 import type { Program } from '../../models/program';
+import { openDaysWith, withOpenDays } from '../week/openDays';
 
 const { templates } = buildDefaultProgramData();
 const START = '2026-09-28';
@@ -44,6 +45,15 @@ describe('the extra training in Opbouw: when', () => {
     expect(p.date).toBe('2026-11-03');
     expect(p.id).toBe('extra:2026-11-02');
     expect(p.choice.templateId).toBe('tpl_strides_run');
+  });
+
+  it('a hard extra does not come on a calm day after illness', () => {
+    // Fever on Sunday, better on Monday: nothing hard before Thursday.
+    const calm = openDaysWith(undefined, [{ id: 'i', kind: 'below_neck', startDate: '2026-11-01', endDate: '2026-11-02' }], '2026-11-02');
+    const gaps: FocusGap[] = [{ dimension: 'sustainable_output', goalName: '10 km', score: 1 }];
+    expect(proposeExtraSession(inputs('2026-11-02', { gaps }))?.choice.templateId).toBe('tpl_fartlek');
+    expect(dates('2026-11-02', { gaps })).toBe('2026-11-03');
+    expect(withOpenDays(calm, () => dates('2026-11-02', { gaps }))).not.toBe('2026-11-03');
   });
 
   it('in the evening not on today any more', () => {

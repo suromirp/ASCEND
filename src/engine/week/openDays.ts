@@ -29,9 +29,12 @@ export function setOpenDays(availability: OpenDays | undefined): void {
 
 export const dayIsOpen = (dateIso: string): boolean => !current || current.allowedDays.length === 0 || isDateAvailable(dateIso, current);
 
-/** The same, for one training: while you are ill and just after it nothing heavy comes to a day (illness.ts#calmDays). */
-export const dayTakes = (dateIso: string, template: SessionTemplate | undefined): boolean =>
-  dayIsOpen(dateIso) && !(current?.calm && dateIso >= current.calm.from && dateIso < current.calm.heavyFrom && !!template && isHeavySession(template));
+/** While you are ill and just after it nothing heavy comes to a day (illness.ts#calmDays). */
+export const tooEarlyFor = (dateIso: string, template: SessionTemplate | undefined): boolean =>
+  !!current?.calm && dateIso >= current.calm.from && dateIso < current.calm.heavyFrom && !!template && isHeavySession(template);
+
+/** Whether a step may put this training on this day. Every step that places one asks this, not `dayIsOpen`. */
+export const dayTakes = (dateIso: string, template: SessionTemplate | undefined): boolean => dayIsOpen(dateIso) && !tooEarlyFor(dateIso, template);
 
 /** For one synchronous call only, so no other reader sees the value. */
 export function withOpenDays<T>(availability: OpenDays | undefined, fn: () => T): T {

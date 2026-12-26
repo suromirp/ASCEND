@@ -7,6 +7,11 @@ export const en: CoachText = {
     choose: 'Choose what fits best. If a training leaves your plan, you see that first.',
     recover: 'This is how you build up again.',
     nothingGoes: 'All your trainings stay.',
+    ramp: (heavyFrom: string) => `Your trainings are shorter and easier now, about three quarters of normal. Hard training may come back from ${heavyFrom}, if you have no symptoms left by then.`,
+    rampHeavy: (until: string) => `If you have no symptoms left, you may train hard again. Keep it shorter and lighter than normal up to and including ${until}.`,
+    rampStop: 'Stop and call your doctor if you have chest pain, palpitations, dizziness or unusual shortness of breath. You do not have to catch up on what you missed.',
+    stillIll: 'I still have symptoms',
+    doctor: 'Call your doctor if you have a high fever, chest pain, palpitations, dizziness, shortness of breath or if you feel really unwell.',
   },
   planWaiting: 'A proposal waits for your Akkoord',
   floor: {

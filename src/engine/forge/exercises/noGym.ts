@@ -11,7 +11,7 @@ import { describePeriodDates, type LeaveDay } from '../../week/leave';
 import { isHardRun, isLegHeavyTemplate } from '../../planning/scheduler';
 import { templateSport } from '../../history/sports';
 import { hasRole, idIsTestOrRace, isGymStrengthTemplate } from '../../planning/templateRoles';
-import { dayIsOpen } from '../../week/openDays';
+import { dayTakes, tooEarlyFor } from '../../week/openDays';
 import { lockLevel } from '../../week/weekValidator';
 import type { Repair } from '../../week/weekRepair';
 import { BODYWEIGHT_TEMPLATE_ID, resolveNoGym } from './noGymDetails';
@@ -142,7 +142,7 @@ export function applyNoGymDays(input: NoGymStepInput): { sessions: PlannedSessio
     const hardHillsThisWeek = sessions.some((o) => { const ot = byId.get(o.templateId); return open(o) && !candidateIds.has(o.id) && weekOf(o.scheduledDate) === monday && !!ot && ((isNoGymRun(ot) && isHard(ot)) || HILL_SPRINT_IDS.includes(o.templateId)); });
     const gentle = !!input.gentleWeek?.(monday);
     const easyHill = byId.has(HILL_EASY_TEMPLATE_ID) ? HILL_EASY_TEMPLATE_ID : undefined;
-    const sprintsOk = (s: PlannedSession) => !!sprintId && !input.legComplaint && !gentle && !hardHillsThisWeek && !heavyNear(s.scheduledDate, s.id);
+    const sprintsOk = (s: PlannedSession) => !!sprintId && !tooEarlyFor(s.scheduledDate, byId.get(sprintId)) && !input.legComplaint && !gentle && !hardHillsThisWeek && !heavyNear(s.scheduledDate, s.id);
     const first = candidates.find(sprintsOk);
     if (first && sprintId) {
       picks.set(first.id, { templateId: sprintId, short, reason: `Heuvels in de buurt: heuvelsprints in plaats van ${byId.get(first.templateId)?.name ?? 'je loop'}, één heuveltraining per week.` });
@@ -175,7 +175,7 @@ export function applyNoGymDays(input: NoGymStepInput): { sessions: PlannedSessio
       const bodyweight = resolveNoGym(period).strength === 'bodyweight' && byId.has(BODYWEIGHT_TEMPLATE_ID);
       if (!bodyweight) { drop(s, period, `Geen sportschool: ${t.name} vervalt.`); continue; }
       // 48 hours between strength sessions: the same day if it fits, else the nearest day of the period that does.
-      const periodDay = (date: string) => periodOn(date)?.id === period.id && usable(date) && (date === s.scheduledDate || ((!input.placeFrom || date >= input.placeFrom) && dayIsOpen(date))) && isoWeekday(date) !== input.restDay && !openOn(date).some((o) => idIsTestOrRace(o.templateId, byId) || logged.has(o.id));
+      const periodDay = (date: string) => periodOn(date)?.id === period.id && usable(date) && (date === s.scheduledDate || ((!input.placeFrom || date >= input.placeFrom) && dayTakes(date, byId.get(BODYWEIGHT_TEMPLATE_ID)))) && isoWeekday(date) !== input.restDay && !openOn(date).some((o) => idIsTestOrRace(o.templateId, byId) || logged.has(o.id));
       const options = [...days.keys()].filter((d) => periodDay(d) && !strengthNear(d, s.id) && !served(period, d, BODYWEIGHT_TEMPLATE_ID))
         .sort((a, b) => Math.abs(daysBetween(a, s.scheduledDate)) - Math.abs(daysBetween(b, s.scheduledDate)) || a.localeCompare(b));
       const day = options[0];
@@ -227,7 +227,7 @@ export function applyNoGymDays(input: NoGymStepInput): { sessions: PlannedSessio
       const keyDayNear = (date: string) => (!!goalDay && Math.abs(daysBetween(goalDay, date)) <= 2) ||
         sessions.some((o) => open(o) && idIsTestOrRace(o.templateId, byId) && Math.abs(daysBetween(o.scheduledDate, date)) <= 2);
       const emptiedByYou = (date: string) => sessions.some((o) => o.scheduledDate === date && o.status === 'skipped' && o.leave?.role !== 'dropped');
-      const free = dates.filter((date) => usable(date) && dayIsOpen(date) && isoWeekday(date) !== input.restDay && openOn(date).length === 0 && !emptiedByYou(date) && !keyDayNear(date) &&
+      const free = dates.filter((date) => usable(date) && dayTakes(date, hillEasy) && isoWeekday(date) !== input.restDay && openOn(date).length === 0 && !emptiedByYou(date) && !keyDayNear(date) &&
         // Light: no third run in that week.
         !(light && sessions.filter((o) => open(o) && isNoGymRun(byId.get(o.templateId)) && periodOn(o.scheduledDate)?.id === period.id && weekOf(o.scheduledDate) === weekOf(date)).length >= LIGHT_RUNS_PER_WEEK));
       const day = free.find((date) => !legHeavyNear(date) && !strengthClose(date)) ?? free.find((date) => !legHeavyNear(date));

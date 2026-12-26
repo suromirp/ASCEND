@@ -87,6 +87,7 @@ function day(iso: string): string {
 export function IllnessStatusCard({ quiet = false }: { quiet?: boolean }) {
   const { settings } = useAppData();
   const { request, sheet, busy, error } = useIllnessProposal();
+  const [again, setAgain] = useState(false);
   const active = activeIllness(settings.illnessEpisodes);
   const ramp = recoveryRamp(settings.illnessEpisodes, todayISO());
   const reentry = activeReentry(settings.reentryWeeks, todayISO());
@@ -128,14 +129,15 @@ export function IllnessStatusCard({ quiet = false }: { quiet?: boolean }) {
     return (
       <>
       {sheet}
+      {again && <IllnessSheet onPick={async (kind) => { setAgain(false); await request({ action: 'report', kind }); }} onClose={() => setAgain(false)} />}
       <Card className="flex flex-col gap-1.5">
         <Eyebrow>Weer opbouwen</Eyebrow>
         <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>
-          {heavyBack
-            ? `Zware trainingen mogen weer. Houd ze tot en met ${day(ramp.until)} korter en lichter dan normaal.`
-            : `Rustig opbouwen na ziekte. Trainingen zijn korter en rustiger, ongeveer driekwart van normaal. Zware trainingen mogen weer vanaf ${day(ramp.heavyFrom)}.`}
+          {heavyBack ? coachText.illness.rampHeavy(day(ramp.until)) : coachText.illness.ramp(day(ramp.heavyFrom))}
         </p>
-        <p className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>Gemiste trainingen hoef je niet in te halen.</p>
+        <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{coachText.illness.rampStop}</p>
+        <TextButton onClick={() => setAgain(true)} className="self-start text-left">{coachText.illness.stillIll}</TextButton>
+        {error && <p className="text-sm" role="status" style={{ color: 'var(--color-warning)' }}>{error}</p>}
       </Card>
       </>
     );
@@ -212,7 +214,7 @@ function IllnessSheet({ onPick, onClose, onBusy }: { onPick: (kind: IllnessKind)
               {onBusy && <Choice title={coachText.floor.notFit} hint={coachText.floor.notFitHint} onClick={onBusy} />}
             </div>
             <p className="mt-3 text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>
-              Bij hoge koorts, pijn op de borst of als je je echt slecht voelt: neem contact op met je huisarts.
+              {coachText.illness.doctor}
             </p>
             <button onClick={requestClose} className="min-h-[44px] mt-4 w-full text-center text-xs" style={{ color: 'var(--color-ink-dim)' }}>
               Sluiten

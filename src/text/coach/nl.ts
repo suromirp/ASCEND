@@ -7,6 +7,12 @@ export const nl = {
     choose: 'Kies wat het meest past. Gaat er een training van je planning, dan zie je dat eerst.',
     recover: 'Zo bouw je rustig weer op.',
     nothingGoes: 'Al je trainingen blijven staan.',
+    // Building back. The check comes before heavy training returns, and the signs say when it is for a doctor.
+    ramp: (heavyFrom: string) => `Je trainingen zijn nu korter en rustiger, ongeveer driekwart van normaal. Zware trainingen mogen weer vanaf ${heavyFrom}, als je dan geen klachten meer hebt.`,
+    rampHeavy: (until: string) => `Heb je geen klachten meer, dan mag je weer zwaar trainen. Houd het tot en met ${until} korter en lichter dan normaal.`,
+    rampStop: 'Stop en bel je huisarts bij pijn op je borst, hartkloppingen, duizeligheid of als je ongewoon benauwd bent. Wat je miste, hoef je niet in te halen.',
+    stillIll: 'Ik heb nog klachten',
+    doctor: 'Bel je huisarts bij hoge koorts, pijn op je borst, hartkloppingen, duizeligheid, benauwdheid of als je je echt slecht voelt.',
   },
   planWaiting: 'Voorstel wacht op je akkoord',
   floor: {

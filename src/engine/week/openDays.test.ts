@@ -5,7 +5,8 @@ import { madeOnOpenDays } from '../planning/adaptiveReplanner';
 import { withoutEmptyMove } from '../planning/emptyMove';
 import { dayHasRoomFor, dayHasTime } from '../planning/scheduleProposals';
 import { restoreLegSwaps, swapLegsBeforeHardRuns } from '../running/legSwaps';
-import { dayIsOpen, setOpenDays, withOpenDays, type OpenDays } from './openDays';
+import { planAroundLeave } from './leaveAround';
+import { dayIsOpen, dayTakes, openDaysWith, setOpenDays, withOpenDays, type OpenDays } from './openDays';
 
 const { templates } = buildDefaultProgramData();
 const byId = new Map(templates.map((t) => [t.id, t]));
@@ -99,6 +100,38 @@ describe('a leg day before a test', () => {
   });
 });
 
+describe('the calm days after illness', () => {
+  // Fever for one day, better on Monday: nothing heavy before Thursday.
+  const calm = openDaysWith(undefined, [{ id: 'i', kind: 'below_neck', startDate: '2026-10-18', endDate: MON }], MON);
+  const SAT = '2026-10-24';
+
+  it('an old leg swap goes back only when the upper body does not land on a calm day either', () => {
+    const after = (open: OpenDays | undefined) => withOpenDays(open, () => {
+      const now = [{ ...row('legs', 'tpl_lower_a', TUE), plannedMinutes: byId.get('tpl_lower_a')!.durationVariants.short }, row('upper', 'tpl_upper_a', FRI)];
+      const update = new Map<string, PlannedSession>();
+      restoreLegSwaps(now, update, byId, new Set(), new Set(), []);
+      return now.map((s) => (update.get(s.id) ?? s).scheduledDate);
+    });
+    expect(after(undefined)).toEqual([FRI, TUE]);
+    expect(after(calm)).toEqual([TUE, FRI]);
+  });
+
+  it('a holiday puts nothing heavy on them, and an easy run may still come there', () => {
+    const around = (templateId: string, open: OpenDays | undefined) => withOpenDays(open, () => planAroundLeave([row('s', templateId, FRI)], {
+      reshuffle: true,
+      limit: '2026-10-25',
+      check: { today: MON, templates, logs: [], slotDays: new Map([[templateId, 5]]), leave: [{ id: 'l', kind: 'no_training', startDate: THU, endDate: '2026-10-25' }] },
+    }).sessions.map((s) => s.scheduledDate));
+    expect(around('tpl_upper_a', undefined)).toEqual([WED]);
+    expect(around('tpl_upper_a', calm)).toEqual([]);
+    expect(around('tpl_easy_run', calm)).toEqual([WED]);
+  });
+
+  it('heavy may come again on the first day after them', () => {
+    withOpenDays(calm, () => expect([TUE, WED, THU, SAT].map((d) => dayTakes(d, byId.get('tpl_lower_a')))).toEqual([false, false, true, true]));
+  });
+});
+
 it('a mark that a training moved from its own day goes, and a move of yours stays', () => {
   const ghost = { ...row('a', 'tpl_easy_run', WED), movedFromDate: WED };
   expect(withoutEmptyMove(ghost)).toEqual(row('a', 'tpl_easy_run', WED));
@@ -123,4 +156,18 @@ it('every search for a day that leaves out the rest day asks for the days you tr
   const finders = Object.entries(RAW).filter(([, code]) => /isoWeekday\([^)]*\)\)? *[!=]== *[\w.(]*restDay/.test(code)).map(([path, code]) => ({ file: path.replace('/src/', ''), asks: /\bday(IsOpen|Takes)\(/.test(code) }));
   expect(finders.length).toBeGreaterThan(10);
   expect(finders.filter((f) => !f.asks).map((f) => f.file).sort()).toEqual(Object.keys(NO_FINDER).sort());
+});
+
+// `dayIsOpen` knows nothing of the calm days after illness. Whoever places a training asks `dayTakes` (or `tooEarlyFor`).
+const ONLY_OPEN: Record<string, string> = {
+  'engine/week/openDays.ts': 'the rule itself',
+  'engine/week/moveSuggestions.ts': 'you choose the day; a closed day only goes last and gets a note',
+  'engine/week/weekDrag.ts': 'the word under a day while you drag',
+  'engine/week/leaveAround.ts': 'the days in general; each training asks tooEarlyFor in the score',
+  'engine/body/reentry.ts': 'the rest day in general; each training asks dayTakes',
+  'storage/week/weekReplan.ts': 'the day of a test asks illnessHeld as well',
+};
+it('no other step asks only whether the day is open, without the training it places', () => {
+  const only = Object.entries(RAW).filter(([, code]) => /\bdayIsOpen\(/.test(code)).map(([path]) => path.replace('/src/', '')).sort();
+  expect(only).toEqual(Object.keys(ONLY_OPEN).sort());
 });
