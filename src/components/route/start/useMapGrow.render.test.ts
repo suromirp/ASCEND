@@ -16,7 +16,7 @@ describe('closing without motion', () => {
     let close: () => void = () => undefined;
     function Probe() {
       const ref = useRef<HTMLDivElement | null>(screen);
-      const grow = useMapGrow({ handBack } as unknown as MapShare, ref, true);
+      const grow = useMapGrow({ handBack } as unknown as MapShare, ref);
       useEffect(() => { close = grow.shrink; });
       return null;
     }

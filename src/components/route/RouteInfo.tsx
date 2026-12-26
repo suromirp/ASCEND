@@ -10,8 +10,9 @@ const dim = { color: 'var(--color-ink-dim)' };
 
 // `compact` is the Briefing, with the map low so it stays above the fold: only the lines. The
 // bail point is then the number next to the distance.
-export function RouteInfo({ proposal, target, date, compact = false }: { proposal: RouteProposal; target: RouteTarget; date: string; compact?: boolean }) {
-  const back = useBackLine(proposal, target, date);
+export function RouteInfo({ proposal, target, date, compact = false, noBack = false }: { proposal: RouteProposal; target: RouteTarget; date: string; compact?: boolean; noBack?: boolean }) {
+  const dark = useBackLine(proposal, target, date);
+  const back = noBack ? undefined : dark;
   const profile = compact ? undefined : elevationProfile(proposal);
   const surface = compact ? undefined : surfaceLine(proposal.points);
   const bail = compact ? undefined : bailLine(bailPoint(proposal));

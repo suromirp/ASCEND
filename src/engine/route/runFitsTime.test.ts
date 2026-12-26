@@ -10,7 +10,7 @@ import { rankSavedRoutes, suggestPlace } from './places';
 import { composeOutAndBack } from './planner/hillRepeats';
 import { fitsDistance, tooShort } from './planner/loopScore';
 import { withinLoopBand } from './planner/loopBand';
-import { proposalFacts, proposalNotes, runTimeMark } from './planner/proposalText';
+import { proposalFacts, proposalNotes } from './planner/proposalText';
 import { proposeRoutes } from './planner/proposeRoutes';
 import { flatMeters, runMinutes } from './planner/runTime';
 import { searchTarget } from './routeAdjust';
@@ -104,8 +104,6 @@ describe('a loop is judged on its time', () => {
     expect(proposalNotes(loop(7000, 0), hour)).toEqual(['Deze route duurt ongeveer 42 minuten, korter dan je training van 1 uur.']);
     // The sentence says it, so the number beside the distance stays away.
     expect(loopMark(off, hour)).toBeUndefined();
-    // In a row to choose from there is no sentence, so there the difference stands beside it.
-    expect([runTimeMark(off, hour), runTimeMark(loop(7000, 0), hour), runTimeMark(fits, hour)]).toEqual(['12 min langer', '18 min korter', undefined]);
     expect(noLoopLine(hour)).toBe('Hier ligt geen rondje van 1 uur.');
   });
 

@@ -31,7 +31,7 @@ type StartAnswer = { ok: true; point: RoutePoint } | { ok: false; line: string }
 
 // A round button on the map, an exception to the shared primitives: 44 by 44 with the word as
 // label.
-function MapButton({ icon, label, onClick, disabled }: { icon: 'locatie' | 'inbeeld' | 'groter'; label: string; onClick: () => void; disabled?: boolean }) {
+function MapButton({ icon, label, onClick, disabled }: { icon: 'locatie' | 'inbeeld' | 'groter' | 'info'; label: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button
       type="button"
@@ -80,7 +80,7 @@ const GRIP_OVER_PX = 20;
 // The height a lone button above the panel takes.
 const LONE_ROW_PX = 54;
 
-export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe, spot, keepAs, sketch, heights = false, noPin = false }: {
+export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe, spot, keepAs, sketch, heights = false, noPin = false, tapActions, onInfo }: {
   routes: MapRoute[];
   chosen: RouteStyle | undefined;
   // Where the loop begins, or where the panel searches while there is no loop. Without it the
@@ -138,6 +138,10 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   // The full map with a panel over its bottom, this many pixels high: the map fills its box, everything fits in
   // the part above the panel, and the attribution and the rows under the map lie just above it.
   cover?: number;
+  // More buttons for a tapped point. With them a tap on the chosen loop picks a point as well.
+  tapActions?: (point: RoutePoint) => { label: string; run: () => void }[];
+  // An "i" on the map for the sources and licences.
+  onInfo?: () => void;
   // Pick mode of "Via een punt": a tap sets a pin, "Lus erlangs" searches the loop. A tap does
   // no "Start hier" meanwhile.
   viaPick?: { onApply: (point: RoutePoint) => void; onCancel: () => void };
@@ -190,9 +194,10 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   const { box: aboveBox, cover: above } = useCover();
   const alive = useRef(true);
   // What the map needs, also inside its own callbacks.
-  const latest = useRef({ routes, chosen, dots: { start, me, pick, bail }, piece, sketch, center, motion, onChoose, photo });
+  const tapOnLoop = !!tapActions;
+  const latest = useRef({ routes, chosen, dots: { start, me, pick, bail }, piece, sketch, center, tapOnLoop, motion, onChoose, photo });
   useEffect(() => {
-    latest.current = { routes, chosen, dots: { start, me, pick, bail }, piece, sketch, center, motion, onChoose, photo };
+    latest.current = { routes, chosen, dots: { start, me, pick, bail }, piece, sketch, center, tapOnLoop, motion, onChoose, photo };
   });
   // The choice shows at once; saving (onPhoto) follows, and if it fails the map switches anyway.
   const [picked, setPicked] = useState<MapPhoto>(photo);
@@ -249,8 +254,8 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   }, [base, restart, share]);
 
   useEffect(() => {
-    view.current?.update({ routes, chosen, dots: { start, me, pick, bail }, piece, sketch, center });
-  }, [routes, chosen, start, me, pick, bail, piece, sketch, center]);
+    view.current?.update({ routes, chosen, dots: { start, me, pick, bail }, piece, sketch, center, tapOnLoop });
+  }, [routes, chosen, start, me, pick, bail, piece, sketch, center, tapOnLoop]);
 
   // Rotating or resizing the enlarged map recalculates it and brings the loop back into view.
   useEffect(() => {
@@ -436,9 +441,10 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
       )}
       {!quiet && !viaPick && !pinPick && !(keepAs && saving) && (pick || (keepable && onMakeHome) || (keepAs && spot && !keepFound)) && (
         // Two real buttons for a tapped point; once "Bewaar als plek" is open the rest is text.
-        <div className={saving ? 'flex flex-wrap gap-x-5' : 'flex gap-2 py-1'}>
+        <div className={saving ? 'flex flex-wrap gap-x-5' : 'flex flex-wrap gap-2 py-1'}>
           {pick && !saving && <SecondaryButton tone="ink" disabled={busy !== undefined} onClick={() => void startAt({ tap: pick })}>{routeWayText.map.startHere}</SecondaryButton>}
           {((keepable && (onMakeHome || keepAs)) || (keepAs && spot)) && !saving && <SecondaryButton tone="ink" disabled={busy !== undefined} onClick={() => { setLine(''); setSaving(true); }}>{routeWayText.map.keep}</SecondaryButton>}
+          {pick && !saving && tapActions?.(pick).map((a) => <SecondaryButton key={a.label} tone="ink" disabled={busy !== undefined} onClick={() => { setPick(undefined); setLine(''); a.run(); }}>{a.label}</SecondaryButton>)}
           {keepable && saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void makeHome(keepable)}>{routeWayText.map.makeHome}</TextButton>}
           {saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => setSaving(false)}>{routeWayText.map.cancel}</TextButton>}
         </div>
@@ -503,6 +509,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
             {!noPin && <MapButton icon="locatie" label={onMe ? routeStartText.fromHere : routeWayText.map.toMe} disabled={busy !== undefined} onClick={() => { if (!onMe?.()) void goToMe(); }} />}
             <MapButton icon="inbeeld" label={routeWayText.map.all} onClick={() => view.current?.fitAll()} />
             {onBigger && !full && <MapButton icon="groter" label={routeWayText.map.whole} onClick={onBigger} />}
+            {onInfo && <MapButton icon="info" label={routeStartText.sources} onClick={onInfo} />}
           </div>
         )}
         {!covered && credit}

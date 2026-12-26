@@ -3,7 +3,6 @@
 // nothing. (Not engine/today/adviceFirst.ts, which is the first advice round.)
 
 import { indoorText } from '../../text/indoor';
-import { plural } from '../../text/plural';
 import type { RouteProposal, RouteStyle, RouteTarget } from '../../models/route';
 import type { TrainingGoal } from '../../models/goals';
 import type { BriefingState } from '../today/briefing/briefingModel';
@@ -18,15 +17,7 @@ import { formatNumberNL } from '../../utils/number';
 // The words of advice first, in one place.
 export const ADVICE_TEXT = {
   why: 'Waarom dit advies',
-  another: 'Anders kiezen',
-  back: 'Terug naar het advies',
   backFailed: 'Terug naar het advies lukte niet. Je eigen keuze staat er nog.',
-  tag: 'Advies',
-  whereTrain: 'Waar train je?',
-  startAt: 'Start bij',
-  here: 'Vanaf hier',
-  home: 'Thuis',
-  otherPlace: 'Andere plek',
   settingsDrive: 'Rijtijd naar heuvels',
   settingsWhen: 'Wanneer adviseert de app de rit',
   settingsLonger: 'Langer maken voor de rit',
@@ -146,15 +137,6 @@ export function advisedPlaceKey(advice: PlaceAdvice | undefined, outdoorDefault:
   return advice.state === 'home' ? advice.indoor?.mainKey : outdoorDefault;
 }
 
-// The place of the advice as a start, for driving and a closer hill.
-export function adviceSpot(advice: PlaceAdvice | undefined): { name: string; minutes: number; travel: 'drive' | 'walk'; lat: number; lon: number } | undefined {
-  if (advice?.kind !== 'advice' || !advice.spot) return undefined;
-  const { name, minutes, travel, point } = advice.spot;
-  return { name, minutes, travel, lat: point.lat, lon: point.lon };
-}
-
-export const spotRowText = (s: { name: string; minutes: number; travel: 'drive' | 'walk' }): string => `${s.name}, ${s.minutes} ${plural(s.minutes, 'minuut', 'minuten')} ${s.travel === 'walk' ? 'lopen' : 'rijden'}`;
-
 export interface LoopNotes {
   // Amber: a stretch along a main road (safety, always) and a missed goal.
   amber: string[];
@@ -179,49 +161,6 @@ export function splitLoopNotes(p: RouteProposal, target: RouteTarget, notes: str
   }
   const amber = [...road, ...(opts.covered ? [] : goal)].slice(0, Math.max(road.length, MAX_AMBER - (opts.reserved ?? 0)));
   return { amber, quiet };
-}
-
-export type AnotherRow = 'place' | 'start' | 'loopForm' | 'priority' | 'plus' | 'otherLoop' | 'adjust' | 'gpx' | 'back';
-
-export interface AnotherInput {
-  // More than one way for this training.
-  manyPlaces: boolean;
-  // Outdoors with a loop: a start choice makes sense.
-  start: boolean;
-  // Both loops exist, so "Rondje" or "Heen en weer" can be chosen.
-  loopForm: boolean;
-  // Height or distance differ.
-  priority: boolean;
-  // The outdoor loop falls short and there is a proposal for stairs or treadmill.
-  plus: boolean;
-  // "Andere lus", only for a loop over paths.
-  otherLoop: boolean;
-  // "Bijsturen" and "Per stuk": there is a chosen loop.
-  adjust: boolean;
-  // GPX download as a text button, only with a watch link; otherwise it is the main button.
-  gpx: boolean;
-  // You deviate from the advice with your own way.
-  deviates: boolean;
-  // The chosen way is indoors: the last search is still in the model, but says nothing now.
-  indoor?: boolean;
-}
-
-const LOOP_ROWS: readonly AnotherRow[] = ['start', 'loopForm', 'priority', 'plus', 'otherLoop', 'adjust', 'gpx'];
-
-// Fixed order from big to small: where, then which shape, how long, then fine tuning. A row that
-// does not apply is absent.
-export function anotherRows(i: AnotherInput): AnotherRow[] {
-  const rows: AnotherRow[] = [];
-  if (i.manyPlaces) rows.push('place');
-  if (i.start) rows.push('start');
-  if (i.loopForm) rows.push('loopForm');
-  if (i.priority) rows.push('priority');
-  if (i.plus) rows.push('plus');
-  if (i.otherLoop) rows.push('otherLoop');
-  if (i.adjust) rows.push('adjust');
-  if (i.gpx) rows.push('gpx');
-  if (i.deviates) rows.push('back');
-  return i.indoor ? rows.filter((r) => !LOOP_ROWS.includes(r)) : rows;
 }
 
 export interface LoopFailure {

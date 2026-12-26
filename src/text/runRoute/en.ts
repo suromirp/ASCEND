@@ -8,8 +8,6 @@ export const en: RunRouteText = {
   shorterThanAsked: (loop) => `This route takes about ${loop}, shorter than you asked.`,
   longerThanAsked: (loop) => `This route takes about ${loop}, longer than you asked.`,
   easyAround: (asked) => `Run the rest of your ${asked} easy, before and after.`,
-  markShorter: (minutes) => `${minutes} min shorter`,
-  markLonger: (minutes) => `${minutes} min longer`,
   about: (time) => `about ${time}`,
   noLoop: (size) => `There is no loop of ${size} here.`,
   noGoodLoop: {

@@ -84,25 +84,15 @@ export function routeSheetStage(i: StageInput): RouteSheetStage {
 
 // The parts under the header, top to bottom: the map (or its replacement), the loops as rows and
 // the main button above the fold, then the rest. Nothing collapses. 'adjust': adjust and per
-// segment. 'mapMissing': amber line with retry. With advice first (sheet behind "Groter"),
-// 'advice' and 'another' replace the loop rows.
-export type RouteSheetPart = 'advice' | 'another' | 'ask' | 'searching' | 'failure' | 'mapMissing' | 'map' | 'chosen' | 'adjust' | 'loops' | 'priority' | 'ascent' | 'plus' | 'found' | 'retry' | 'sources';
+// segment. 'mapMissing': amber line with retry.
+export type RouteSheetPart = 'ask' | 'searching' | 'failure' | 'mapMissing' | 'map' | 'chosen' | 'adjust' | 'loops' | 'priority' | 'ascent' | 'plus' | 'found' | 'retry' | 'sources';
 
-export function routeSheetParts(stage: RouteSheetStage, plans?: { anyOk: boolean; anyFailed: boolean; mapMissing?: boolean; priority?: boolean; ascent?: boolean; plus?: boolean; adviceFirst?: boolean }): RouteSheetPart[] {
+export function routeSheetParts(stage: RouteSheetStage, plans?: { anyOk: boolean; anyFailed: boolean; mapMissing?: boolean; priority?: boolean; ascent?: boolean; plus?: boolean }): RouteSheetPart[] {
   if (stage === 'ask') return ['ask'];
   if (stage === 'searching') return ['searching'];
   // The line and search again sit in a box where the map would be.
   if (stage === 'offline' || stage === 'timeout') return ['failure'];
   if (stage !== 'plans' || !plans) return [];
-  // Advice first: line, map, main button, another choice, sources. With no usable loop the rows
-  // with their reason and search again stay.
-  if (plans.adviceFirst) {
-    const head: RouteSheetPart[] = plans.mapMissing ? ['advice', 'mapMissing', 'map'] : ['advice', 'map'];
-    // The "less ascent" proposal sits right under its reason.
-    if (plans.ascent) head.splice(1, 0, 'ascent');
-    if (!plans.anyOk) return [...head, 'loops', 'another', 'retry', 'sources'];
-    return [...head, 'chosen', 'another', 'sources'];
-  }
   // Map, rows (chosen one ticked), then the main button: title and facts of a loop are only in
   // its row.
   const parts: RouteSheetPart[] = plans.mapMissing ? ['mapMissing', 'map', 'loops'] : ['map', 'loops'];

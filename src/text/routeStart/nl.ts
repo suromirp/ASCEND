@@ -100,7 +100,20 @@ export const nl = {
   minutesShort: (minutes: number) => `${minutes} min`,
   go: { walk: 'Route erheen', drive: 'Rijd erheen' },
   backToProposal: 'Terug naar het voorstel',
-  more: 'Alle opties',
+  // The climb the loop cannot give: the question, what holds after Akkoord and its two answers.
+  climbAsk: (to: string, from: string) => `Wil je deze training op ${to} m zetten in plaats van ${from} m?`,
+  climbLowered: (to: string, from: string) => `De training vraagt voor nu ${to} m in plaats van ${from} m.`,
+  accept: 'Akkoord',
+  later: 'Niet nu',
+  undo: 'Terugzetten',
+  climbOrDistance: 'Hoogtemeters of afstand',
+  // Two more buttons for a tapped spot on the map.
+  via: 'Hierlangs',
+  avoid: 'Vermijd dit stuk',
+  noVia: 'Zonder punt',
+  about: 'Over deze route',
+  sources: 'Bronnen en licenties',
+  sourcesTitle: 'Bronnen',
 };
 
 export type RouteStartText = typeof nl;

@@ -54,23 +54,31 @@ export function Facts({ proposal, target, short = false, calm = false }: { propo
   );
 }
 
-// The small height line of the route: ink with amber where it is steep, never mint, which is the route on the map.
-function MiniProfile({ proposal }: { proposal: RouteProposal }) {
+// The small height line of the route: ink with amber where it is steep, never mint, which is the route on the map. A tap
+// opens the details under the card. Without a drawing (a flat loop or no heights) the button says what it opens.
+function ProfileButton({ proposal, open, onClick }: { proposal: RouteProposal; open: boolean; onClick: () => void }) {
   const profile = elevationProfile(proposal);
-  if (profile?.kind !== 'profile') return null;
+  if (profile?.kind !== 'profile') return <TextButton tone="dim" icon="omlaag" flipped={open} aria-expanded={open} onClick={onClick}>{text.about}</TextButton>;
   return (
-    <svg viewBox={`0 0 ${profile.width} ${profile.height}`} preserveAspectRatio="none" role="img" aria-label={`${text.profile}. ${profile.line}`} className="block h-8 w-20 shrink-0">
-      {profile.segments.map((s, i) => (
-        <line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke={s.steep ? 'var(--color-warning)' : 'var(--color-ink-dim)'} strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      ))}
-    </svg>
+    <button type="button" onClick={onClick} aria-expanded={open} aria-label={`${text.about}. ${text.profile}. ${profile.line}`} className="flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg" style={{ color: 'var(--color-ink-dim)' }}>
+      <svg viewBox={`0 0 ${profile.width} ${profile.height}`} preserveAspectRatio="none" aria-hidden className="block h-8 w-20">
+        {profile.segments.map((s, i) => (
+          <line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke={s.steep ? 'var(--color-warning)' : 'var(--color-ink-dim)'} strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        ))}
+      </svg>
+      <span className="transition-transform" style={{ transform: open ? 'rotate(180deg)' : undefined }}><Icon name="omlaag" size={16} /></span>
+    </button>
   );
 }
 
 // The chosen route in one block: which kind (a tap switches) with another loop beside it, the numbers, what there is to
 // say, Korter and Langer, the height line, and only the warnings as text. `said`: the answer to a wish of yours.
 // `stays`: the way back to the kept route.
-export function RouteBlock({ model, style, proposal, date, said, stays, rhythm }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal; date: string; said?: { line: string; strong: boolean }; stays?: ReactNode; rhythm?: string }) {
+export function RouteBlock({ model, style, proposal, date, said, stays, rhythm, status, climb, details, onDetails }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal; date: string; said?: { line: string; strong: boolean }; stays?: ReactNode; rhythm?: string;
+  // The one quiet line under the answers, and what stands under the amber climb figure.
+  status?: string; climb?: ReactNode;
+  // Whether the details under the card are open; a tap on the height line opens them.
+  details: boolean; onDetails: () => void }) {
   // An answer to your tap comes into sight, also when you tapped further down the panel.
   const answered = useRef<HTMLDivElement>(null);
   const news = `${said?.line ?? ''}|${model.takeBetter ? 'better' : ''}`;
@@ -82,7 +90,7 @@ export function RouteBlock({ model, style, proposal, date, said, stays, rhythm }
   // warning about the road itself, and a miss without a number, stay as a sentence.
   const facts = trayFacts(proposal, target);
   const warnings = splitLoopNotes(proposal, target, proposalNotes(proposal, target), { covered: facts.off !== undefined || !!facts.climb?.short }).amber;
-  // Safety in the card itself, so nobody needs "Alle opties" for it: back after dark, and no map of the area.
+  // Safety in the card itself: back after dark, and no map of the area.
   const dark = useBackLine(proposal, target, date);
   const noMap = model.mapRetry;
   const styles = order.filter((s) => okStyles.includes(s));
@@ -103,9 +111,12 @@ export function RouteBlock({ model, style, proposal, date, said, stays, rhythm }
         )}
       </div>
       <Facts proposal={proposal} target={target} />
+      {climb}
       {rhythm && <p className="text-sm leading-snug" style={dim}>{rhythm}</p>}
       <div ref={answered} className="flex scroll-my-2 flex-col gap-1 empty:hidden" data-said="">
         {said?.line && <p role="status" className="text-sm leading-snug" style={{ color: said.strong ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}>{said.line}</p>}
+        {other.retry && !!other.failLine && <div><TextButton tone="dim" style={{ color: 'var(--color-ink)' }} disabled={other.busy} onClick={other.retry}>{text.again}</TextButton></div>}
+        {status && !said?.line && <p role="status" className="text-sm leading-snug" style={dim}>{status}</p>}
         {noMap && (
           <div className="flex items-center justify-between gap-2">
             <p role="status" className="min-w-0 text-sm leading-snug" style={amber}>{noMap.line}</p>
@@ -128,7 +139,7 @@ export function RouteBlock({ model, style, proposal, date, said, stays, rhythm }
             <SecondaryButton key={dir} tone="ink" strong={lead === dir} disabled={model.more || other.busy} onClick={() => { haptics.tap(); model.stepLength(dir); }}>{text.wish[dir]}</SecondaryButton>
           ))}
         </div>
-        <MiniProfile proposal={proposal} />
+        <ProfileButton proposal={proposal} open={details} onClick={onDetails} />
       </div>
       {warnings.slice(0, 1).map((note) => <p key={note} className="text-sm leading-snug" style={amber}>{note}</p>)}
       {dark && <p className="text-sm leading-snug" style={amber}>{dark}</p>}

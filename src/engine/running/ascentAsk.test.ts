@@ -76,6 +76,5 @@ describe('the training itself stays', () => {
     const plans = { anyOk: true, anyFailed: false };
     expect(routeSheetParts('plans', { ...plans, ascent: true })).toContain('ascent');
     expect(routeSheetParts('plans', plans)).not.toContain('ascent');
-    expect(routeSheetParts('plans', { ...plans, ascent: true, adviceFirst: true })[1]).toBe('ascent');
   });
 });

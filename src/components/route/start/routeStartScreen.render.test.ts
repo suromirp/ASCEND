@@ -3,6 +3,7 @@
 // position does not come, and which card a tap moves the start to.
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RouteProposal, RouteTarget } from '../../../models/route';
 import type { RouteSearchModel } from '../search/routeSearchModel';
@@ -34,7 +35,7 @@ function model(over: Partial<RouteSearchModel> = {}): RouteSearchModel {
     startChips: [{ kind: 'here', label: 'Waar je nu bent' }, { kind: 'home', label: 'Thuis', placeId: 'h' }, { kind: 'other', label: 'Andere plek' }], startChip: 'here', savedStarts: [], savedPlaces: [], pickStart: vi.fn(), choosePlace: vi.fn(), retry: vi.fn(), retryHere: vi.fn(),
     mePoint: HERE, homePoint: { lat: 50.2, lon: 5.2 }, hasHome: true, searchAt: HERE, mapStartPoint: HERE, mapRoutes: [{ style: 'adventure', points: loop.points }], base: 'dark', photo: 'map', setPhoto: vi.fn(), markNoMap: vi.fn(), startOnMap: vi.fn(),
     order: ['adventure', 'simple'], okStyles: ['adventure'], picked: 'adventure', pickedOutcome: { ok: true, proposal: loop }, setChosen: vi.fn(), resetAdjust: vi.fn(), stepLength: vi.fn(),
-    steps: ['terrain', 'routes'], currentStep: 'terrain', limitLine: '', limitMs: 30_000, searchKey: 'k', sender: null,
+    steps: ['terrain', 'routes'], currentStep: 'terrain', limitLine: '', limitMs: 30_000, searchKey: 'k', sender: null, foundLines: [], mapLine: '', sources: [],
     other: { available: false, busy: false, failLine: '', note: '', pick: vi.fn(), retry: undefined, choosing: false, cancelVia: vi.fn() },
     ...over,
   } as unknown as RouteSearchModel;
@@ -42,9 +43,9 @@ function model(over: Partial<RouteSearchModel> = {}): RouteSearchModel {
 
 const template = { id: 'tpl_easy_run', name: 'Rustige duurloop' } as SessionTemplate;
 let root: Root;
-const base = { template, date: '2026-12-28', onClose: () => undefined, onDecline: () => undefined, advice: { line: undefined, covered: false, onAnother: () => undefined }, allOptions: () => undefined };
+const base = { template, date: '2026-12-28', onClose: () => undefined, onDecline: () => undefined };
 function show(m: RouteSearchModel, extra: Record<string, unknown> = {}) {
-  act(() => root.render(createElement(RouteStartScreen, { ...base, ...extra, model: m })));
+  act(() => root.render(createElement(MemoryRouter, null, createElement(RouteStartScreen, { ...base, ...extra, model: m }))));
 }
 const button = (name: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === name || b.getAttribute('aria-label') === name);
 const said = () => document.body.textContent ?? '';
@@ -312,5 +313,116 @@ describe('indoors', () => {
     const places = document.querySelector('[aria-label="Waar doe je deze training"]')!;
     expect(group.compareDocumentPosition(places) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect([...places.querySelectorAll('button')].at(-1)!.textContent).toBe('Andere plek');
+  });
+});
+
+const hilly: RouteTarget = { distanceKm: 7, ascentM: 200 };
+const withHeights = loop.points.map((p, i) => ({ ...p, ele: [10, 60, 10][i] }));
+const flatLoop: RouteProposal = { ...loop, points: withHeights, ascentM: 100 };
+const enough: RouteProposal = { ...flatLoop, ascentM: 220 };
+const short = (over: Partial<RouteSearchModel> = {}) => ({ target: hilly, trainingTarget: hilly, picked: 'adventure' as const, pickedOutcome: { ok: true as const, proposal: flatLoop }, ...over });
+
+describe('the climb the loop cannot give', () => {
+  const offer = { view: { kind: 'offer' as const, from: 200, to: 100, question: 'q', ways: ['Ernaartoe gaan.'] }, accept: vi.fn(), later: vi.fn(), undo: vi.fn() };
+  it('is one line with Akkoord and Niet nu under the amber figure, and nothing changes without a tap', () => {
+    const m = model(short({ ascent: offer }));
+    show(m);
+    expect(said()).toContain('Wil je deze training op 100 m zetten in plaats van 200 m?');
+    expect(said()).not.toContain('Ernaartoe gaan.');
+    expect([offer.accept, offer.later, offer.undo, m.pickStart].every((f) => (f as ReturnType<typeof vi.fn>).mock.calls.length === 0)).toBe(true);
+    act(() => button('Niet nu')!.click());
+    expect(offer.later).toHaveBeenCalledOnce();
+    expect(offer.accept).not.toHaveBeenCalled();
+    act(() => button('Akkoord')!.click());
+    expect(offer.accept).toHaveBeenCalledOnce();
+  });
+  it('after Akkoord "Terugzetten" stands at the same spot', () => {
+    const undo = vi.fn();
+    show(model(short({ ascent: { view: { kind: 'lowered', from: 200, to: 100, line: 'l' }, accept: vi.fn(), later: vi.fn(), undo } })));
+    expect(document.querySelector('[data-climb-ask]')!.textContent).toContain('De training vraagt voor nu 100 m in plaats van 200 m.');
+    act(() => button('Terugzetten')!.click());
+    expect(undo).toHaveBeenCalledOnce();
+  });
+  it('offers climb or distance and the climbing elsewhere only while the climb is short', () => {
+    const pick = vi.fn();
+    const setChosen = vi.fn();
+    const rows = [{ priority: 'ascent' as const, label: 'Hoogtemeters halen', sum: 's', advised: true, picked: true }, { priority: 'distance' as const, label: 'Afstand houden', sum: 's', advised: false, picked: false }];
+    const extra = { loopChoice: { rows, pick }, plus: { kind: 'treadmill', title: 'Buiten plus de loopband', facts: 'Feiten.', sum: 'Samen.', noSpotLine: 'Geen trap.', info: 'i', href: '/plekken' } } as unknown as Partial<RouteSearchModel>;
+    show(model({ ...extra, ...short(), pickedOutcome: { ok: true, proposal: enough } }));
+    expect(button('Afstand houden: s')).toBeUndefined();
+    expect(button('Buiten plus de loopband')).toBeUndefined();
+    show(model({ ...short(extra), setChosen }));
+    act(() => button('Afstand houden: s')!.click());
+    expect(pick).toHaveBeenCalledWith('distance');
+    expect(setChosen).toHaveBeenCalledWith('simple');
+    act(() => button('Buiten plus de loopband')!.click());
+    expect(document.querySelector('[data-route-details]')!.textContent).toContain('Feiten.');
+  });
+});
+
+describe('the details behind the height line', () => {
+  it('a tap opens the panel fully and shows them; the line with more wishes is there too', () => {
+    show(model({ foundLines: ['Twee hellingen.', 'Ook een trap.'], other: { available: true, busy: false, failLine: '', note: '', windLine: 'Wind.', pick: vi.fn(), viaActive: true, clearVia: vi.fn() } as never }));
+    expect(document.querySelector('[data-route-details]')).toBeNull();
+    act(() => button('Over deze route')!.click());
+    expect(document.querySelector('[data-tray-size]')!.getAttribute('data-tray-size')).toBe('open');
+    expect(document.querySelector('[data-route-details]')!.textContent).toContain('Ook een trap.');
+    for (const wish of ['Langs water', 'Meer groen', 'Meer onverhard', 'Noord', 'Zuid', 'Zonder punt']) expect(button(wish)).toBeDefined();
+    expect(button('Alle opties')).toBeUndefined();
+  });
+});
+
+describe('a tap on the map', () => {
+  const other = { available: true, busy: false, failLine: '', note: '', pick: vi.fn(), applyVia: vi.fn(), choosing: false };
+  const actions = () => mapProps.last?.tapActions as ((p: { lat: number; lon: number }) => { label: string; run: () => void }[]) | undefined;
+  it('gives "Hierlangs", and on the loop "Vermijd dit stuk": one search by a tap, none without', () => {
+    const avoidStretch = vi.fn();
+    show(model({ other: other as never, avoidStretch }));
+    const on = actions()!({ lat: 50.005, lon: 5 });
+    expect(on.map((a) => a.label)).toEqual(['Hierlangs', 'Vermijd dit stuk']);
+    expect(other.applyVia).not.toHaveBeenCalled();
+    expect(avoidStretch).not.toHaveBeenCalled();
+    on[0].run();
+    expect(other.applyVia).toHaveBeenCalledOnce();
+    on[1].run();
+    expect(avoidStretch).toHaveBeenCalledOnce();
+    expect(actions()!({ lat: 50.005, lon: 5.2 }).map((a) => a.label)).toEqual(['Hierlangs']);
+  });
+  it('gives neither on a kept route or while a search runs', () => {
+    show(model({ stage: 'searching', picked: undefined, pickedOutcome: undefined, mapRoutes: [] }));
+    expect(actions()).toBeUndefined();
+    show(model({ more: true }));
+    expect(actions()).toBeUndefined();
+  });
+});
+
+describe('no map to look at yet', () => {
+  it('the first question stands in the route card over a plain ground, with no map asked for', () => {
+    const choose = vi.fn(async () => undefined);
+    show(model({ stage: 'first-question', choose, mapStartPoint: HERE, picked: undefined, pickedOutcome: undefined }));
+    expect(document.querySelector('[data-map]')).toBeNull();
+    expect(document.querySelector('[data-map-ground]')).not.toBeNull();
+    expect(document.querySelector('[data-route-card]')!.textContent).toContain('Kies waar de lus begint.');
+    expect(choose).not.toHaveBeenCalled();
+    act(() => button('Vanaf hier')!.click());
+    expect(choose).toHaveBeenCalledWith('here');
+  });
+  it('without a place the card says so', () => {
+    show(model({ stage: 'no-place', lat: undefined, lon: undefined, mapStartPoint: undefined, searchAt: undefined, mePoint: undefined, homePoint: undefined, picked: undefined, pickedOutcome: undefined, mapRoutes: [] }));
+    expect(document.querySelector('[data-route-card]')!.textContent).toContain('Kies eerst een plaats');
+    expect(document.querySelector('[data-map]')).toBeNull();
+  });
+});
+
+describe('no loop, or one kind of loop', () => {
+  const plans = { adventure: { ok: true, proposal: loop }, simple: { ok: false, reason: 'nothing' } } as never;
+  it('says why one kind is missing in one line', () => {
+    show(model({ plans }));
+    expect(document.querySelector('[data-route-card]')!.textContent).toContain('Heen en weer:');
+  });
+  it('says why there is none, with another try', () => {
+    show(model({ plans: { adventure: { ok: false, reason: 'nothing' }, simple: { ok: false, reason: 'nothing' } } as never, okStyles: [], picked: undefined, pickedOutcome: undefined, mapRoutes: [] }));
+    expect(said()).toContain('Rondje:');
+    expect(button('Opnieuw zoeken')).toBeDefined();
   });
 });

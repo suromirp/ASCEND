@@ -9,8 +9,6 @@ export const nl = {
   shorterThanAsked: (loop: string) => `Deze route duurt ongeveer ${loop}, korter dan je vroeg.`,
   longerThanAsked: (loop: string) => `Deze route duurt ongeveer ${loop}, langer dan je vroeg.`,
   easyAround: (asked: string) => `De rest van je ${asked} loop je rustig, vooraf en achteraf.`,
-  markShorter: (minutes: number) => `${minutes} min korter`,
-  markLonger: (minutes: number) => `${minutes} min langer`,
   about: (time: string) => `ongeveer ${time}`,
   noLoop: (size: string) => `Hier ligt geen rondje van ${size}.`,
   // After asking a direction; `other` is "Een andere kant op".

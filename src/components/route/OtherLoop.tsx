@@ -76,9 +76,9 @@ function OtherLoopSheet({ startKind, onPick, onVia, onClose }: { startKind: Rout
   );
 }
 
-// The button with its outcome. Nothing without a loop over paths (only out and back). `onFull`
-// opens the large map, where "Via een punt" puts the map in pick mode.
-export function OtherLoop({ model, onFull }: { model: RouteSearchModel; onFull?: () => void }) {
+// The button with its outcome. Nothing without a loop over paths (only out and back). "Via een punt" puts the large
+// map in pick mode.
+export function OtherLoop({ model }: { model: RouteSearchModel }) {
   const [open, setOpen] = useState(false);
   const { other } = model;
   if (!other.available) return null;
@@ -95,7 +95,7 @@ export function OtherLoop({ model, onFull }: { model: RouteSearchModel; onFull?:
         </>
       )}
       {!other.busy && !other.failLine && other.note && <p role="status" className="text-xs leading-snug" style={dim}>{other.note}</p>}
-      {open && <OtherLoopSheet startKind={other.startKind} onPick={other.pick} onVia={() => { other.beginVia(); onFull?.(); }} onClose={() => setOpen(false)} />}
+      {open && <OtherLoopSheet startKind={other.startKind} onPick={other.pick} onVia={other.beginVia} onClose={() => setOpen(false)} />}
     </div>
   );
 }

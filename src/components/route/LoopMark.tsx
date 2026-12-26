@@ -1,6 +1,5 @@
 import type { RouteProposal, RouteTarget } from '../../models/route';
 import { loopIsClean, loopMark } from '../../engine/route/routeSheet';
-import { runTimeMark } from '../../engine/route/planner/proposalText';
 import { bailMark, bailPoint } from '../../engine/route/routeInfo';
 import { Icon } from '../core/icons';
 
@@ -16,12 +15,6 @@ export function LoopMark({ proposal, target }: { proposal: RouteProposal; target
       <span className="whitespace-nowrap tabular-nums" style={fine ? undefined : { color: 'var(--color-warning)' }}>{mark.text}</span>
     </>
   );
-}
-
-// The same for a run on time, in a row to choose from: "20 min langer". Elsewhere a sentence says it.
-export function RunTimeMark({ proposal, target }: { proposal: RouteProposal; target: RouteTarget }) {
-  const text = runTimeMark(proposal, target);
-  return text ? <>{' · '}<span className="whitespace-nowrap tabular-nums" style={{ color: 'var(--color-warning)' }}>{text}</span></> : null;
 }
 
 // On the Briefing map at most one mark next to the distance: "Zonder kaart" (ice blue, a tap

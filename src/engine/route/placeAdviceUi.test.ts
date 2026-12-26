@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { RouteProposal, RouteTarget } from '../../models/route';
 import type { PlaceAdvice } from './placeAdvice';
 import { proposalNotes } from './planner/proposalText';
-import { routeSheetParts } from './routeSheet';
 import { MIN_ASCENT_TARGET_M } from './planner/planInput';
-import { ownLoop, ADVICE_TEXT, adviceLineView, afterBackToAdvice, adviceNote, fellBackLine, loopFailures, usableAdvice, adviceLoopState, advisedPlaceKey, adviceSpot, anotherRows, nearbyAllowed, showsLoop, showsIndoorNote, showsPlanning, spotRowText, splitLoopNotes, type AnotherInput } from './placeAdviceUi';
+import { ownLoop, adviceLineView, afterBackToAdvice, adviceNote, fellBackLine, loopFailures, usableAdvice, adviceLoopState, advisedPlaceKey, nearbyAllowed, showsLoop, showsIndoorNote, showsPlanning, splitLoopNotes } from './placeAdviceUi';
 
 const target: RouteTarget = { distanceKm: 10, ascentM: 200 };
 const loop = (over: Partial<RouteProposal> = {}): RouteProposal => ({ style: 'adventure', source: 'brouter', points: [], distanceM: 10_000, ascentM: 210, repeatedShare: 0, hills: 2, ...over });
@@ -50,8 +49,6 @@ describe('the advice line in the Briefing', () => {
     expect(advisedPlaceKey(home, 'run_outdoor_hill')).toBe('run_treadmill_incline');
     expect(advisedPlaceKey(drive, 'run_outdoor_hill')).toBe('run_outdoor_hill');
     expect(advisedPlaceKey({ kind: 'none', cause: 'fits', ascentM: 1, askedM: 1 }, 'x')).toBeUndefined();
-    expect(adviceSpot(drive)).toMatchObject({ name: 'Heuveltop Zandrug', lat: 52, lon: 5 });
-    expect(spotRowText(adviceSpot(drive)!)).toBe('Heuveltop Zandrug, 20 minuten rijden');
   });
 });
 
@@ -88,36 +85,6 @@ describe('amber stays for safety and a goal not reached', () => {
     const reserved = splitLoopNotes(p, target, notes, { reserved: 1 }).amber;
     expect(reserved).toHaveLength(1);
     expect(reserved[0]).toMatch(/^Langs een grote weg/);
-  });
-});
-
-describe('Anders kiezen: the rows in fixed order', () => {
-  const all: AnotherInput = { manyPlaces: true, start: true, loopForm: true, priority: true, plus: true, otherLoop: true, adjust: true, gpx: true, deviates: true };
-  it('everything that fits, from large to small', () => {
-    expect(anotherRows(all)).toEqual(['place', 'start', 'loopForm', 'priority', 'plus', 'otherLoop', 'adjust', 'gpx', 'back']);
-  });
-  it('a row that does not fit is not there', () => {
-    expect(anotherRows({ ...all, manyPlaces: false, priority: false, plus: false, gpx: false, deviates: false })).toEqual(['start', 'loopForm', 'otherLoop', 'adjust']);
-    expect(anotherRows({ manyPlaces: false, start: false, loopForm: false, priority: false, plus: false, otherLoop: false, adjust: false, gpx: false, deviates: false })).toEqual([]);
-  });
-  it('the words are fixed', () => {
-    expect(ADVICE_TEXT.another).toBe('Anders kiezen');
-    expect(ADVICE_TEXT.back).toBe('Terug naar het advies');
-  });
-});
-
-describe('the route sheet with advice first', () => {
-  it('the line, the map, the main button, Anders kiezen and the sources; the rows with loops are gone', () => {
-    expect(routeSheetParts('plans', { anyOk: true, anyFailed: false, priority: true, plus: true, adviceFirst: true })).toEqual(['advice', 'map', 'chosen', 'another', 'sources']);
-  });
-  it('the map of the surroundings was missing: the amber line added', () => {
-    expect(routeSheetParts('plans', { anyOk: true, anyFailed: false, mapMissing: true, adviceFirst: true })).toEqual(['advice', 'mapMissing', 'map', 'chosen', 'another', 'sources']);
-  });
-  it('not a single loop: the rows as text with reason and Opnieuw zoeken', () => {
-    expect(routeSheetParts('plans', { anyOk: false, anyFailed: true, adviceFirst: true })).toEqual(['advice', 'map', 'loops', 'another', 'retry', 'sources']);
-  });
-  it('without advice first everything stays as it was', () => {
-    expect(routeSheetParts('plans', { anyOk: true, anyFailed: false })).toEqual(['map', 'loops', 'chosen', 'adjust', 'found', 'sources']);
   });
 });
 
