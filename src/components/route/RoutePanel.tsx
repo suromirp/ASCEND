@@ -337,7 +337,7 @@ export function RoutePanelView({ model, date, onDecline, startAbove = false }: {
       case 'loops':
         return plans ? (
           <div key={p} className="flex flex-col gap-2">
-            {order.map((s) => <LoopRow key={s} style={s} outcome={plans[s]} picked={s === picked} onMap={!noMap && okStyles.length > 1} target={target} motion={motion} onChoose={() => model.setChosen(s)} pairs={model.heightPairs} />)}
+            {order.filter((s) => { const o = plans[s]; return o.ok || !o.unstepped; }).map((s) => <LoopRow key={s} style={s} outcome={plans[s]} picked={s === picked} onMap={!noMap && okStyles.length > 1} target={target} motion={motion} onChoose={() => model.setChosen(s)} pairs={model.heightPairs} />)}
           </div>
         ) : null;
       case 'found':

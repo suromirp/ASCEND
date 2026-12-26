@@ -78,6 +78,8 @@ export interface RouteSearchDeps {
   // The loop that comes first: it is heard of as soon as the planner has it (onPartial).
   named?: RouteStyle;
   onPartial?: (plans: RoutePlans) => void;
+  // After Langer or Korter: only a loop that makes the step may show early.
+  accept?: (proposal: RouteProposal) => boolean;
   // What the search knows so far, for the map while you wait: the points it aims for and the hills and paths.
   onSketch?: (sketch: RouteSketch) => void;
 }
@@ -105,7 +107,7 @@ export async function findRoutes(place: { lat: number; lon: number }, target: Ro
   const budget = searchBudget(limitMs);
   const began = Date.now();
   const guarded = guardedRoute(deps, began, budget.routesUntilMs);
-  const early = earlyShow(deps.named, target, deps.onPartial, guarded.stopped);
+  const early = earlyShow(deps.named, target, deps.onPartial, guarded.stopped, deps.accept);
   // The map shows where a call aims before its answer is there.
   const route: RouteFn = (waypoints, options) => {
     if (!guarded.stopped()) deps.onSketch?.({ aim: waypoints });

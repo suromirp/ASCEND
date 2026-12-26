@@ -28,7 +28,7 @@ const AVOID_START_M = 100;
 const kmText = (km: number) => `${formatNumberNL(Math.round(km * 10) / 10, 1)} km`;
 
 // Half a kilometre steps for a short training, else a whole one.
-const adjustStepKm = (trainingKm: number): number => (trainingKm < 5 ? 0.5 : 1);
+export const adjustStepKm = (trainingKm: number): number => (trainingKm < 5 ? 0.5 : 1);
 
 // How far "Langer" may go.
 export const maxLoopKm = (trainingKm: number): number => Math.round(Math.max(trainingKm * (1 + MAX_LONGER_SHARE), trainingKm + MIN_LONGER_KM) * 10) / 10;
@@ -45,8 +45,7 @@ export function searchTarget(training: RouteTarget, deltaKm: number): RouteTarge
 }
 
 // `plannedWalk`: the line then says "deze wandeling".
-export function stepDistance(trainingKm: number, deltaKm: number, dir: 'longer' | 'shorter', plannedWalk = false): { ok: true; deltaKm: number } | { ok: false; line: string } {
-  const step = adjustStepKm(trainingKm);
+export function stepDistance(trainingKm: number, deltaKm: number, dir: 'longer' | 'shorter', plannedWalk = false, step = adjustStepKm(trainingKm)): { ok: true; deltaKm: number } | { ok: false; line: string } {
   return withinLengths(trainingKm, Math.round((deltaKm + (dir === 'longer' ? step : -step)) * 10) / 10, dir, plannedWalk);
 }
 

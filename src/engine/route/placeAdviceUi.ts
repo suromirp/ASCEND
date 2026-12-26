@@ -174,7 +174,7 @@ export interface LoopFailure {
 export function loopFailures(plans: Record<'simple' | 'adventure', PlanOutcome>, order: readonly ('simple' | 'adventure')[], plainFlat: boolean, target?: Parameters<typeof failureLine>[3]): LoopFailure[] {
   const failed = order.flatMap((style) => {
     const o = plans[style];
-    return o.ok ? [] : [{ style, o }];
+    return o.ok || o.unstepped ? [] : [{ style, o }];
   });
   const silent = failed.find(({ o }) => o.reason !== 'nothing' && o.reason !== 'unmapped' && o.reason !== 'noElevation' && !o.farOff && o.at !== 'start');
   if (silent) return [{ text: failureLine(silent.style, silent.o, plainFlat, target) }];

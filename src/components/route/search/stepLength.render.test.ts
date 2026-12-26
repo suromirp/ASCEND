@@ -113,7 +113,7 @@ describe('Langer and Korter in the route sheet', () => {
 
   it('a refused step keeps the loop on the screen, and its line goes when the loop changes', async () => {
     planner.other = 1.03;
-    await open((a) => ({ adventure: 1, simple: a === 1 ? 1.09 : undefined }));
+    await open((a) => ({ adventure: 1, simple: a === 1 ? 1.15 : undefined }));
     await tap(() => model.other.pick('north'));
     await shorter();
     expect(model.adjustFail).toContain('Geen kortere lus gevonden');
@@ -126,9 +126,9 @@ describe('Langer and Korter in the route sheet', () => {
     expect(model.adjustFail).toContain('Geen kortere lus gevonden');
     await tap(() => model.setChosen('simple'));
     expect(model.adjustFail).toBe('');
-    expect(shown()).toBe(1.09);
+    expect(shown()).toBe(1.15);
     await shorter();
-    expect(shown()).toBeLessThan(1.09);
+    expect(shown()).toBeLessThan(1.15);
     expect(model.adjustFail).toBe('');
   });
 
@@ -138,5 +138,12 @@ describe('Langer and Korter in the route sheet', () => {
     await tap(() => model.setChosen(undefined));
     expect(model.chosenByYou).toBeUndefined();
     expect(shown()).toBe(1);
+  });
+
+  it('Korter never leaves a loop that is hardly shorter: the old one stays with a line', async () => {
+    await open((a) => ({ adventure: a === 1 ? 1 : 0.97, simple: undefined }));
+    await shorter();
+    expect(shown()).toBe(1);
+    expect(model.adjustFail).toContain('Geen kortere lus gevonden');
   });
 });

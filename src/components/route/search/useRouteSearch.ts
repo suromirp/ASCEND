@@ -6,7 +6,7 @@
 import { routeWayText } from '../../../text/routeWay';
 import { isFlatWay } from '../../../data/modalities';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import type { RoutePoint, RouteStyle, RouteTarget } from '../../../models/route';
+import type { RoutePoint, RouteProposal, RouteStyle, RouteTarget } from '../../../models/route';
 import { useAppData } from '../../../state/AppDataContext';
 import { judgmentOptions, pacesFromLogs } from '../../../engine/running/testJudgment';
 import { loadBodyKg } from '../../../engine/body/weightTrend';
@@ -38,7 +38,7 @@ import { withTimeout } from '../../../utils/withTimeout';
 import { resolveMapBase, resolveMapPhoto } from '../../../engine/route/routeMap';
 import { INITIAL_SEARCH_STATE, answerFor, currentAdjust, failLineFor, needsSearch, pendingStale, searchKey, searchReducer } from '../../../engine/route/routeSearchState';
 import { adjustKey, adjustSummary, avoidPiece, canReverse, isAdjusted, searchTarget, stepDistance, type AdjustAction, type LoopAdjust, type LoopPiece } from '../../../engine/route/routeAdjust';
-import { loopStep, type AdjustedFrom } from '../../../engine/route/loopStep';
+import { loopStep, stepFits, type AdjustedFrom } from '../../../engine/route/loopStep';
 import { isTimedRun } from '../../../engine/route/planner/loopBand';
 import { loopSize } from '../../../engine/route/planner/runTime';
 import { reverseLoop, type OtherLoopChoice } from '../../../engine/route/routeOtherLoop';
@@ -286,11 +286,17 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     keyNow.current = key;
   });
 
+  // While Langer or Korter searches, the loop on the screen sets the bar for what may show.
+  const stepping = searchState.pending?.key === key ? searchState.pending : undefined;
+  const from = stepping?.from;
+  const dir = stepping?.action === 'longer' || stepping?.action === 'shorter' ? stepping.action : undefined;
+  const accept = from && dir ? (p: RouteProposal) => stepFits(dir, from, p) : undefined;
+
   const running = useSearchRun({
     may: maySearch({ closing, enabled, asked, ready, searchNeeded, hasPlace: lat !== undefined && lon !== undefined }),
     key, keyNow, dispatch, attempt, choice: `${startPicked}|${startPlace?.key}|${mapStart?.lat}|${mapStart?.lon}`, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target, named: tap?.style ?? first,
     question: JSON.stringify([target, advisedPriority, driveLimit ?? 'free', lengthFactor, ascentLean, avoidBigRoads, adjusted]),
-    options: { loop: { priority: advisedPriority, maxLengthFactor: lengthFactor, ascentLean, ...(driveLimit !== undefined ? { driveLimitMin: driveLimit } : {}) }, avoidBigRoads, ...(avoid.length > 0 ? { avoid } : {}) },
+    options: { loop: { priority: advisedPriority, maxLengthFactor: lengthFactor, ascentLean, ...(driveLimit !== undefined ? { driveLimitMin: driveLimit } : {}) }, avoidBigRoads, ...(avoid.length > 0 ? { avoid } : {}), ...(accept ? { accept } : {}) },
   });
   // The first loop stands in for the answer until the search is done.
   const search: RouteSearch | 'busy' = answer === 'busy' && running.plans ? { kind: 'plans', plans: running.plans } : answer;
@@ -338,12 +344,12 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   };
   const stepLength = (dir: 'longer' | 'shorter') => {
     setStepped(tapBase);
-    if (!isTimedRun(trainingTarget)) {
+    const shown = pickedOutcome?.ok && rawPlans ? pickedOutcome.proposal : undefined;
+    if (!shown || !rawPlans) {
+      if (isTimedRun(trainingTarget)) return;
       const next = stepDistance(trainingTarget.distanceKm, adjust.deltaKm, dir, trainingTarget.plannedWalk === true);
       return next.ok ? startAdjust({ ...adjust, deltaKm: next.deltaKm }, dir) : setAdjustFail(next.line);
     }
-    if (!pickedOutcome?.ok || !rawPlans) return;
-    const shown = pickedOutcome.proposal;
     // The first loop of this search, only when you look at something else.
     const aside = okStyles[0] !== picked || (variant?.key === key && variant.style === picked);
     const lead = aside ? rawPlans[okStyles[0]] : undefined;
@@ -505,7 +511,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     heightFromTiles,
     heightPairs,
     nearby,
-    parts: routeSheetParts(stage, plans ? { anyOk: okStyles.length > 0, anyFailed: !more && order.some((s) => !plans[s].ok), mapMissing: showMapRetry, priority: choiceRows.length > 0, ascent: !!ascent, plus: !!plus } : undefined),
+    parts: routeSheetParts(stage, plans ? { anyOk: okStyles.length > 0, anyFailed: !more && order.some((s) => { const o = plans[s]; return !o.ok && !o.unstepped; }), mapMissing: showMapRetry, priority: choiceRows.length > 0, ascent: !!ascent, plus: !!plus } : undefined),
     retry: () => setAttempt((n) => n + 1),
     ask: start.ask,
     askCenter: start.ask ? askMapCenter({ rough: hereFound && !hereFound.ok ? hereFound.rough : undefined, home: saved, town: lat !== undefined && lon !== undefined ? { lat, lon } : undefined }) : undefined,
