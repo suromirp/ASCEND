@@ -261,7 +261,7 @@ export const WORKOUTS: Record<string, WorkoutSpec> = {
     summary: () => 'Je wedstrijd. Goed inlopen, rustig starten, in de tweede helft versnellen als het gaat.',
     structure: [
       { kind: 'warmup', label: 'Inlopen', minutes: 12, intensity: 2, detail: 'Met 3 tot 4 korte versnellingen van 20 seconden' },
-      { kind: 'work', label: 'Wedstrijd', rest: true, intensity: 4, detail: 'Eerste km iets rustiger dan je doeltempo' },
+      { kind: 'work', label: 'Wedstrijd', rest: true, intensity: 4, detail: 'Eerste km rustig, op een tempo dat je volhoudt' },
     ],
     garminSport: 'Hardlopen',
     builds: [

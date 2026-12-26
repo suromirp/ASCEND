@@ -113,8 +113,20 @@ describe('the sheet before the race', () => {
     expect(v.sheet.sections[3].lines).toEqual([
       'Doeltijd 50:00: 5:00 per km.',
       'Verwacht 51:30: ongeveer 5:10 per km.',
-      'Loop de eerste kilometer niet sneller dan je doeltempo.',
+      RACE_DAY_TEXT.startCalmer,
     ]);
+  });
+
+  it('starts at the goal pace, unless the goal time is too fast for the last test', () => {
+    const last = (target: number, expectedMinutes?: number, today = '2027-03-03') =>
+      raceDayView({ moment: raceDayMoment([goal({ target })], today)!, expectedMinutes }).sheet.sections.find((s) => s.label === 'Tempo per km')!.lines.at(-1);
+    const atGoal = 'Loop de eerste kilometer niet sneller dan je doeltempo.';
+    expect(last(50)).toBe(atGoal);
+    expect(last(50, 48)).toBe(atGoal);
+    expect(last(50, 50.5)).toBe(atGoal);
+    expect(last(50, 56)).toBe(RACE_DAY_TEXT.startCalmer);
+    // On the day itself nothing is left to gain.
+    expect(last(50, 56, RACE)).toBe(RACE_DAY_TEXT.startCalmer);
   });
 
   it('somebody who still builds up from walking and jogging saves the legs and may walk', () => {
