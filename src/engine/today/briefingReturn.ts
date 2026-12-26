@@ -1,8 +1,8 @@
 // The Briefing is a layer over Vandaag or Week, and a row that opens a page closes all layers first. The Briefing
 // leaves a mark when it goes, so that Back to the same page opens it again.
 
-// The mission card on Vandaag, or the sheet of a training (Vandaag or Week).
-export type BriefingOrigin = 'mission' | 'sheet';
+// The mission card or the evening card on Vandaag, or the sheet of a training (Vandaag or Week).
+export type BriefingOrigin = 'mission' | 'evening' | 'sheet';
 
 export interface BriefingReturn {
   origin: BriefingOrigin;
@@ -38,6 +38,6 @@ export function briefingReturnFor(mark: BriefingReturn | undefined, here: Return
   if (!here.back || mark.path !== here.path || mark.entry !== here.entry) return { open: undefined, keep: false };
   if (here.now - mark.at > BRIEFING_RETURN_MS || here.now < mark.at) return { open: undefined, keep: false };
   if (mark.origin !== here.origin || (here.accepts && !here.accepts(mark))) return { open: undefined, keep: true };
-  if (mark.origin === 'sheet' && !mark.sessionId) return { open: undefined, keep: false };
+  if (mark.origin !== 'mission' && !mark.sessionId) return { open: undefined, keep: false };
   return { open: mark, keep: false };
 }

@@ -38,7 +38,7 @@ interface Notice { area: 'place' | 'search'; tone: 'ok' | 'error'; text: string 
 export function WeatherPage() {
   const { settings, updateSettings, weather, templateById } = useAppData();
   const place = settings.homeLocation;
-  // The place from the Briefing if you came via the "Weer" row; otherwise, or when invalid, home.
+  // The training and place from the Briefing if you came via the "Weer" row; without a place, or when invalid, home.
   const read = readWeatherPageLink(useLocation().state, todayISO());
   // A training that no longer exists gives no place, like the card at the top.
   const briefingLink = read && templateById.has(read.templateId) ? read : undefined;
@@ -98,10 +98,10 @@ export function WeatherPage() {
       // Coming from the Briefing with a place, the button refreshes that place too: it is the weather at the top.
       const [home, there] = await Promise.all([
         weather.refresh(),
-        briefingLink ? loadPlaceWeather(briefingLink.place, { force: true }) : Promise.resolve(undefined),
+        briefingLink?.place ? loadPlaceWeather(briefingLink.place, { force: true }) : Promise.resolve(undefined),
       ]);
       if (there?.status === 'ok') setRefreshed((n) => n + 1);
-      return weatherRefreshOutcome(briefingLink?.place.name, there?.status === 'ok', home.status === 'error' ? home.message : undefined);
+      return weatherRefreshOutcome(briefingLink?.place?.name, there?.status === 'ok', home.status === 'error' ? home.message : undefined);
     });
 
   const clearPlace = () =>
@@ -238,7 +238,7 @@ export function WeatherPage() {
       <JudgementCard />
 
       {/* Without a place, a Briefing place or a search result nothing from Open-Meteo is on screen, so there is no source to name. */}
-      {(place || briefingLink || !!results?.length) && (
+      {(place || briefingLink?.place || !!results?.length) && (
         <Card className="flex flex-col gap-2">
           <Eyebrow>{weatherPageText.source}</Eyebrow>
           <Para>{weatherPageText.sourceText}</Para>
