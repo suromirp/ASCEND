@@ -74,6 +74,9 @@ function stillOf(host: HTMLElement): HTMLElement | undefined {
   const pen = copy.getContext('2d', { willReadFrequently: true });
   if (!pen) return undefined;
   pen.drawImage(canvas, 0, 0);
+  // Out of the flow, at the top left of its box: a picture that comes or goes never moves the page (scroll anchoring).
+  copy.style.position = 'absolute';
+  copy.style.left = copy.style.top = '0';
   copy.style.width = '100%';
   copy.style.height = '100%';
   return copy;
@@ -84,8 +87,6 @@ function stillOf(host: HTMLElement): HTMLElement | undefined {
 function shield(host: HTMLElement) {
   const still = stillOf(host);
   if (!still) return;
-  still.style.position = 'absolute';
-  still.style.left = still.style.top = '0';
   still.style.pointerEvents = 'none';
   host.appendChild(still);
   requestAnimationFrame(() => requestAnimationFrame(() => still.remove()));
