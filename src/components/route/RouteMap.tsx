@@ -182,6 +182,11 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   const routes = useMemo(() => shownRoutes(allRoutes, chosen), [allRoutes, chosen]);
   const labels = useMemo(() => routeLabels(routes, chosen), [routes, chosen]);
   const onMoveRef = useRef<(() => void) | undefined>(undefined);
+  // Where your loop starts and ends: the rings no label of another loop may cover.
+  const ends = useMemo(() => {
+    const last = routes.find((r) => r.style === chosen)?.points.at(-1);
+    return [start, last].flatMap((p) => p ?? []);
+  }, [routes, chosen, start]);
   // The bail point only on the chosen (or only) loop: a small ring, not a tap target.
   const bailRoute = routes.find((r) => r.style === chosen) ?? (routes.length === 1 ? routes[0] : undefined);
   const bail = useMemo(() => (bailRoute ? bailPoint({ points: bailRoute.points })?.point : undefined), [bailRoute]);
@@ -498,7 +503,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
           if (other) onChoose(other);
           else onOpen?.();
         }} className="absolute inset-0 h-full w-full rounded-xl active:bg-ink/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-ink)] focus-visible:-outline-offset-2" />}
-        {!viaPick && !pinPick && labels.length > 0 && <RouteLabels labels={labels} view={view} onChoose={onChoose} onMoveRef={onMoveRef} bottom={covered ? cover + above : 0} top={quiet ? 0 : CONTROLS_ROOM_PX} />}
+        {!viaPick && !pinPick && labels.length > 0 && <RouteLabels ends={ends} labels={labels} view={view} onChoose={onChoose} onMoveRef={onMoveRef} bottom={covered ? cover + above : 0} top={quiet ? 0 : CONTROLS_ROOM_PX} />}
         {!quiet && photoOffered(base) && onPhoto && (
           <div data-on-map className="absolute right-[60px] top-2">
             <PhotoSwitch value={switchValue} onPick={pickPhoto} />

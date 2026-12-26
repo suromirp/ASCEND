@@ -4,7 +4,7 @@ import type { MapRoute } from './routeMap';
 import { offsetPoint } from './routeGeometry';
 import type { RouteProposal } from '../../models/route';
 import { proposalFacts } from './planner/proposalText';
-import { differenceLines, labelSpot, routeFigures, routeLabels, shownRoutes, dropsLabel } from './routeAlternatives';
+import { clearLabelSpot, differenceLines, labelSpot, routeFigures, routeLabels, shownRoutes, dropsLabel } from './routeAlternatives';
 
 const START = { lat: 50, lon: 6 };
 // A square loop of `side` metres that starts in the direction `turn`.
@@ -104,5 +104,23 @@ describe('a label over a button of the map', () => {
     expect(dropsLabel({ lines: ['Even lang'] }, { x: 210, y: 10, w: 60, h: 24 }, [button])).toBe(true);
     expect(dropsLabel({ lines: ['Even lang'] }, { x: 10, y: 100, w: 60, h: 24 }, [button])).toBe(false);
     expect(dropsLabel({ lines: ['2 km langer'] }, { x: 210, y: 10, w: 60, h: 24 }, [button])).toBe(false);
+  });
+});
+
+describe('a label never covers the start or end ring', () => {
+  const box = { w: 300, h: 200 };
+  const label = { w: 100, h: 44 };
+  const start = { x: 150, y: 130 };
+  const overRing = (s: { x: number; y: number }) => s.x < start.x + 14 && s.x + label.w > start.x - 14 && s.y < start.y + 14 && s.y + label.h > start.y - 14;
+  it('keeps its own point when that is clear', () => {
+    expect(clearLabelSpot({ at: { x: 160, y: 40 }, along: [], middle: { x: 160, y: 90 }, box, label, ends: [start] })).toEqual(labelSpot({ at: { x: 160, y: 40 }, middle: { x: 160, y: 90 }, box, label }));
+  });
+  it('moves along the other loop away from the start when its point lies on the ring', () => {
+    const spot = clearLabelSpot({ at: start, along: [start, { x: 40, y: 40 }], middle: { x: 150, y: 100 }, box, label, ends: [start] })!;
+    expect(overRing(spot)).toBe(false);
+  });
+  it('is left out when there is no free spot', () => {
+    const small = { w: 100, h: 44 };
+    expect(clearLabelSpot({ at: { x: 54, y: 26 }, along: [{ x: 54, y: 26 }], middle: { x: 54, y: 26 }, box: { w: 108, h: 52 }, label: small, ends: [{ x: 54, y: 26 }] })).toBeUndefined();
   });
 });

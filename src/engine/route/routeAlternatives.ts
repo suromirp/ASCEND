@@ -133,6 +133,30 @@ export function labelSpot({ at, middle, box, label, taken = [] }: { at: Spot; mi
   return best.spot;
 }
 
+// The ring of a start or an end, with its halo.
+const RING_PX = 28;
+// Points of the other loop tried after the farthest one.
+const ANCHORS = 8;
+
+/**
+ * The label's spot clear of every start and end ring (`ends`): at its own point, else further along the other loop away
+ * from the start, else nowhere. Buttons and other labels (`taken`) weigh as in `labelSpot`.
+ */
+export function clearLabelSpot(i: { at: Spot; along: readonly Spot[]; middle: Spot; box: { w: number; h: number }; label: { w: number; h: number }; taken?: readonly Zone[]; ends: readonly Spot[] }): Spot | undefined {
+  const rings = i.ends.map((e) => ({ x: e.x - RING_PX / 2, y: e.y - RING_PX / 2, w: RING_PX, h: RING_PX }));
+  const taken = [...(i.taken ?? []), ...rings];
+  const clear = (s: Spot) => !rings.some((r) => s.x < r.x + r.w && r.x < s.x + i.label.w && s.y < r.y + r.h && r.y < s.y + i.label.h);
+  const away = (p: Spot) => Math.min(...i.ends.map((e) => Math.hypot(p.x - e.x, p.y - e.y)));
+  const inside = i.along.filter((p) => p.x >= 0 && p.y >= 0 && p.x <= i.box.w && p.y <= i.box.h);
+  const step = Math.max(1, Math.floor(inside.length / (ANCHORS * 3)));
+  const further = inside.filter((_, n) => n % step === 0).sort((a, b) => away(b) - away(a)).slice(0, ANCHORS);
+  for (const at of [i.at, ...further]) {
+    const spot = labelSpot({ at, middle: i.middle, box: i.box, label: i.label, taken });
+    if (clear(spot)) return spot;
+  }
+  return undefined;
+}
+
 /** A label that only says the other loop is as long is left out rather than laid over a button of the map. */
 export const dropsLabel = (label: Pick<RouteLabel, 'lines'>, spot: Zone, taken: readonly Zone[]): boolean =>
   label.lines.length === 1 && label.lines[0] === text.sameSize && taken.some((t) => spot.x < t.x + t.w && t.x < spot.x + spot.w && spot.y < t.y + t.h && t.y < spot.y + spot.h);
