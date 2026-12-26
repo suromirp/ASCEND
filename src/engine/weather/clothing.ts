@@ -152,7 +152,18 @@ export interface ClothingInput {
   adjustC?: number;
 }
 
+// What you put on, as one picture each; the words are weatherText.wear.
+export type WearItem =
+  | 'airyShirt' | 'shortSleeves' | 'thinLongSleeves' | 'thermalLongSleeves' | 'thermal' | 'thinMidLayer' | 'warmMidLayer' | 'windproofLayer'
+  | 'shorts' | 'longTights' | 'linedTights' | 'longTrousers' | 'secondLegLayer'
+  | 'windJacket' | 'rainJacket' | 'warmUpJacket' | 'rainCap'
+  | 'headband' | 'hatOverEars' | 'glovesThin' | 'glovesWarm';
+
 export interface ClothingAdvice {
+  // From the shirt outward. Empty when only the sentence says enough, as for a heat session.
+  wear: WearItem[];
+  // Cold enough to harm bare skin; a warning, so a picture names it too.
+  coverSkin?: true;
   // At most four short lines, in fixed order: torso and legs, hands and head, outer layer and
   // feet, sun or dark.
   lines: string[];
@@ -167,6 +178,8 @@ export interface ClothingAdvice {
   // it (clothingLinesWithWind).
   wind?: string;
 }
+
+type BodyItem = Exclude<WearItem, 'windJacket' | 'rainJacket' | 'warmUpJacket' | 'rainCap' | 'headband' | 'hatOverEars' | 'glovesThin' | 'glovesWarm'>;
 
 const sentence = (s: string) => `${capitalize(s)}.`;
 
@@ -202,15 +215,17 @@ export function clothingAdvice(input: ClothingInput): ClothingAdvice {
   if (input.heatSession) {
     lines.push({ slot: 'body', text: weatherText.clothes.heatSession });
     if (input.dark) lines.push({ slot: 'dark', text: darkText(kind) });
-    return { lines: lines.map((l) => l.text), packLine, darkShown: input.dark };
+    return { wear: [], lines: lines.map((l) => l.text), packLine, darkShown: input.dark };
   }
 
   const extra = T - feels;
   let startText: string | undefined;
+  let warmUpJacket = false;
   if (extra > R.startCoolExtraC && feels < R.startCoolBelowFeels && (run || kind === 'ruck_walk' || bike)) {
     startText = weatherText.clothes.coolStart;
   }
   if ((kind === 'intervals' || kind === 'race') && extra > R.startCoolExtraC && feels < R.warmupJacketBelowFeels) {
+    warmUpJacket = true;
     startText = kind === 'race'
       ? weatherText.clothes.warmUpRace
       : weatherText.clothes.warmUpReps;
@@ -228,18 +243,22 @@ export function clothingAdvice(input: ClothingInput): ClothingAdvice {
     sunParts.push('water');
   }
 
+  const outerWear: WearItem[] = [];
   const outerParts = outerSentences();
+  const body = torso();
   const feetText = feetSentence();
   const pleasant = T >= R.pleasantFrom && T < R.pleasantTo && !wet && !shower && !windy && !input.dark && sunParts.length === 0 && !feetText && !startText;
   if (pleasant) {
     // On a walk trousers are a given, so only the shirt is named.
-    return { lines: [walk ? weatherText.clothes.pleasantWalk : weatherText.clothes.pleasant], packLine };
+    return { wear: body, lines: [walk ? weatherText.clothes.pleasantWalk : weatherText.clothes.pleasant], packLine };
   }
 
-  lines.push({ slot: 'body', text: sentence(joinNL(torso())) + (startText ? ` ${startText}` : '') });
+  lines.push({ slot: 'body', text: sentence(joinNL(body.map((item) => weatherText.clothes[item]))) + (startText ? ` ${startText}` : '') });
 
-  const hands = Th < R.glovesWarm ? weatherText.clothes.glovesWarm : Th < R.glovesThin ? weatherText.clothes.glovesThin : undefined;
-  const head = Th < R.headHat ? weatherText.clothes.hatOverEars : Th < R.headBand ? weatherText.clothes.headband : undefined;
+  const handWear = Th < R.glovesWarm ? 'glovesWarm' : Th < R.glovesThin ? 'glovesThin' : undefined;
+  const headWear = Th < R.headHat ? 'hatOverEars' : Th < R.headBand ? 'headband' : undefined;
+  const hands = handWear && weatherText.clothes[handWear];
+  const head = headWear && weatherText.clothes[headWear];
   const skin = feels <= R.skinCoverFeels ? weatherText.clothes.coverSkin : undefined;
   if (hands || head || skin) {
     const items = [hands, head].filter((p): p is string => !!p);
@@ -271,29 +290,32 @@ export function clothingAdvice(input: ClothingInput): ClothingAdvice {
 
   const sunscreen = sunParts.includes('sunscreen');
   const sunscreenShown = sunscreen && lines.some((l) => l.slot === 'sun');
+  // One jacket is enough: with one to run in, the one for the warm-up adds nothing.
+  if (warmUpJacket && !body.includes('windproofLayer') && !outerWear.includes('windJacket') && !outerWear.includes('rainJacket')) outerWear.push('warmUpJacket');
   return {
+    wear: [...body, ...outerWear, ...(headWear ? [headWear] as const : []), ...(handWear ? [handWear] as const : [])],
+    ...(skin ? { coverSkin: true as const } : {}),
     lines: lines.map((l) => l.text),
     packLine,
     darkShown: lines.some((l) => l.slot === 'dark'),
     ...(sunscreenShown ? { sunscreenShown } : {}),
   };
 
-  function torso(): string[] {
-    const wear = weatherText.clothes;
-    const items: string[] =
-      T >= R.torsoLight ? [wear.airyShirt]
-        : T >= R.torsoShort ? [wear.shortSleeves]
-          : T >= R.torsoThinLong ? [wear.thinLongSleeves]
-            : T >= R.torsoThermo ? [wear.thermalLongSleeves]
-              : T >= R.torsoSecondLayer ? [wear.thermal, wear.thinMidLayer]
-                : [wear.thermal, wear.warmMidLayer, wear.windproofLayer];
+  function torso(): BodyItem[] {
+    const items: BodyItem[] =
+      T >= R.torsoLight ? ['airyShirt']
+        : T >= R.torsoShort ? ['shortSleeves']
+          : T >= R.torsoThinLong ? ['thinLongSleeves']
+            : T >= R.torsoThermo ? ['thermalLongSleeves']
+              : T >= R.torsoSecondLayer ? ['thermal', 'thinMidLayer']
+                : ['thermal', 'warmMidLayer', 'windproofLayer'];
     // On a walk trousers are a given, so only the extremes are said.
     if (T >= R.shortsFrom) {
-      if (!walk || T >= R.torsoLight) items.push(wear.shorts);
+      if (!walk || T >= R.torsoLight) items.push('shorts');
     } else if (T < R.torsoSecondLayer) {
-      items.push(walk ? wear.secondLegLayer : wear.linedTights);
+      items.push(walk ? 'secondLegLayer' : 'linedTights');
     } else if (!walk) {
-      items.push(bike ? wear.longTrousers : wear.longTights);
+      items.push(bike ? 'longTrousers' : 'longTights');
     }
     return items;
   }
@@ -302,6 +324,7 @@ export function clothingAdvice(input: ClothingInput): ClothingAdvice {
     const wear = weatherText.clothes;
     const out: string[] = [];
     if (wet) {
+      outerWear.push(run && T >= R.rainRunNoJacketFrom ? 'rainCap' : 'rainJacket');
       if (run) {
         out.push(T >= R.rainRunNoJacketFrom ? wear.rainCapOnly : wear.rainThinJacket);
       } else if (bike) {
@@ -322,7 +345,10 @@ export function clothingAdvice(input: ClothingInput): ClothingAdvice {
     if (windy && T >= R.torsoSecondLayer) {
       const skipForEffort = (kind === 'intervals' || kind === 'race') && T > R.windSkipIntervalsAbove;
       if (!skipForEffort) {
-        if (T < R.windJacketBelow) out.push(wear.windJacketOn);
+        if (T < R.windJacketBelow) {
+          out.push(wear.windJacketOn);
+          outerWear.push('windJacket');
+        }
         else if (walk && !packItemsList?.includes('windJacket')) out.push(wear.windJacketPack);
       }
     }
@@ -387,7 +413,7 @@ export function clothingForTraining(input: {
 
 // With the weather line off the first line starts with the wind, otherwise nothing says why a
 // wind jacket is named.
-export function clothingLinesWithWind(advice: ClothingAdvice, weatherOn: boolean): string[] {
+export function clothingLinesWithWind(advice: Pick<ClothingAdvice, 'lines' | 'wind'>, weatherOn: boolean): string[] {
   if (weatherOn || !advice.wind || advice.lines.length === 0) return advice.lines;
   const [first, ...rest] = advice.lines;
   return [`${advice.wind.charAt(0).toUpperCase()}${advice.wind.slice(1)}. ${first}`, ...rest];

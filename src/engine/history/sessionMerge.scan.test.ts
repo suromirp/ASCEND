@@ -30,7 +30,6 @@ const NEUTRAL: Record<string, string> = {
   // Only today or later, or only what is done: a guest is a past row without a log.
   'src/engine/today/briefing/briefing.ts': 'vraagt alleen of de training gedaan is',
   'src/engine/history/completionSummary.ts': 'telt gedaan en wat vandaag of later nog komt',
-  'src/engine/today/eveningBefore.ts': 'alleen de trainingen van morgen',
   'src/engine/weather/weather.ts': 'alleen vandaag en later',
   'src/engine/today/widgetSummary.ts': 'alleen vandaag en gedaan',
   // No derivation: here `missed` is just a name.

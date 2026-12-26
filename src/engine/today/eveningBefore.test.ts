@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import type { LeavePeriod } from '../../models/leave';
+import { buildTemplates } from '../../data/defaultProgram';
 import { addDays } from '../../utils/dates';
 import { makeForecast } from '../../test/fixtures/weatherFixture';
 import { climbHikes } from '../../test/fixtures/climbLogs';
@@ -122,7 +123,7 @@ describe('the lines', () => {
     expect(view.lines.some((l) => l.startsWith('Route'))).toBe(false);
   });
   it('no route if you chose Loopband for tomorrow; a broken or unknown choice is Buiten', () => {
-    const treadmill = eveningBefore(input({ planned: [plan('p1', 'tpl_easy_run')], routeOn: true, forecast: undefined, trainingPlaces: { p1: 'run_treadmill' } }))!;
+    const treadmill = eveningBefore(input({ planned: [plan('p1', 'tpl_easy_run')], routeOn: true, watchStatus: () => 'sent', forecast: undefined, trainingPlaces: { p1: 'run_treadmill' } }))!;
     expect(treadmill.lines.some((l) => l.startsWith('Route '))).toBe(false);
     for (const broken of [{ p1: 42 }, { p1: 'bestaat_niet' }, { anders: 'run_treadmill' }]) {
       const view = eveningBefore(input({ planned: [plan('p1', 'tpl_easy_run')], routeOn: true, forecast: undefined, trainingPlaces: broken }))!;
@@ -132,12 +133,12 @@ describe('the lines', () => {
 
   it('the route if Route voorstellen is on', () => {
     const view = eveningBefore(input({ planned: [plan('p1', 'tpl_easy_run')], routeOn: true, forecast: undefined }))!;
-    expect(view.lines.some((l) => /^Route [\d,]+ km: je lus staat in de Briefing\.$/.test(l))).toBe(true);
+    expect(view.lines.some((l) => /^Route [\d,]+ km: kies je lus in de Briefing\.$/.test(l))).toBe(true);
   });
   it('a walking training outdoors gets the route too; a recovery walk (no Briefing) is never here', () => {
     const ruck = eveningBefore(input({ planned: [plan('p1', 'tpl_ruck_walk')], routeOn: true, forecast: undefined }))!;
     // 60 minutes by the hiking norm: 4 km.
-    expect(ruck.lines).toContain('Route 1 uur, ongeveer 4 km: je lus staat in de Briefing.');
+    expect(ruck.lines).toContain('Route 1 uur, ongeveer 4 km: kies je lus in de Briefing.');
     const recovery: SessionTemplate = { id: 'tpl_herstel', name: 'Herstelwandeling', type: 'recovery', durationVariants: { full: 45 } };
     const view = eveningBefore(input({ planned: [plan('p1', 'tpl_herstel')], templateById: new Map([...byId, [recovery.id, recovery]]), routeOn: true, forecast: undefined }));
     expect(view?.lines.some((l) => l.startsWith('Route ')) ?? false).toBe(false);
@@ -147,9 +148,9 @@ describe('the lines', () => {
     const logs = climbHikes(2);
     const line = (bodyKg?: number) => eveningBefore(input({ planned: [plan('p1', heavy.id)], templateById: new Map([...byId, [heavy.id, heavy]]), logs, routeOn: true, forecast: undefined, bodyKg }))!
       .lines.find((l) => l.startsWith('Route '));
-    expect(line(75)).toBe(`Route ${walkShortText(routeTarget({ template: heavy, date: TOMORROW, logs, bodyKg: 75 }))}: je lus staat in de Briefing.`);
-    expect(line(75)).toBe('Route 3 uur, ongeveer 8 km: je lus staat in de Briefing.');
-    expect(line(undefined)).toBe('Route 3 uur, ongeveer 8,5 km: je lus staat in de Briefing.');
+    expect(line(75)).toBe(`Route ${walkShortText(routeTarget({ template: heavy, date: TOMORROW, logs, bodyKg: 75 }))}: kies je lus in de Briefing.`);
+    expect(line(75)).toBe('Route 3 uur, ongeveer 8 km: kies je lus in de Briefing.');
+    expect(line(undefined)).toBe('Route 3 uur, ongeveer 8,5 km: kies je lus in de Briefing.');
   });
   it('backpack with weight for a backpack training', () => {
     const view = eveningBefore(input({ planned: [plan('p1', 'tpl_ruck_walk')] }))!;
@@ -190,7 +191,7 @@ describe('randgevallen', () => {
   });
   it('tomorrow two trainings: both in the heading, the lines together', () => {
     const view = eveningBefore(input({ planned: [plan('p1', 'tpl_long_run', TOMORROW, 0), plan('p2', 'tpl_ruck_walk', TOMORROW, 1)] }))!;
-    expect(view.title).toBe('Morgen 18:00, Lange duurloop, 100 min en 18:00, Rugzakwandeling, 60 min');
+    expect(view.title).toBe('Morgen 18:00, Lange duurloop, 100 min en later Rugzakwandeling, 60 min');
     expect(view.lines.length).toBeLessThanOrEqual(MAX_LINES);
     // The lamp shows once, also when both trainings fall in the dark.
     expect(view.lines.filter((l) => l.includes('lampje'))).toHaveLength(1);
@@ -214,6 +215,120 @@ describe('randgevallen', () => {
   it('no dashes in the lines', () => {
     const view = eveningBefore(input({ routeOn: true, watchStatus: () => 'failed' }))!;
     for (const l of [view.title, ...view.lines]) expect(l).not.toMatch(/[–—]/);
+  });
+});
+
+describe('the parts the card draws', () => {
+  const HILLS: SessionTemplate = { id: 'tpl_hill_intervals', name: 'Heuvelintervallen', type: 'cardio', durationVariants: { full: 35 } };
+  // Felt temperature 7: an easy run counts as 13 and intervals as 16, on both sides of a limit at one degree colder.
+  const cool = makeForecast(TODAY, () => ({ tempC: 11, feelsC: 6, windKmh: 30 }), { sunrise: '07:52', sunset: '23:00' });
+  const two = (over: Partial<EveningInput> = {}) => eveningBefore(input({
+    planned: [plan('easy', 'tpl_easy_run', TOMORROW, 0), plan('hills', HILLS.id, TOMORROW, 2)],
+    templateById: new Map([...byId, [HILLS.id, HILLS]]), forecast: cool, clothingAdjust: () => -1, ...over,
+  }))!;
+
+  it('two runs: the order of the day plan, one hour, and the weather once', () => {
+    const view = two();
+    expect(view.parts!.map((p) => p.template.name)).toEqual(['Heuvelintervallen', 'Rustige duurloop']);
+    expect(view.parts!.map((p) => p.later)).toEqual([false, true]);
+    expect(view.title).toBe('Morgen 18:00, Heuvelintervallen, 35 min en later Rustige duurloop, 40 min');
+    expect(view.weather).toMatchObject({ tempC: 11, feelsC: 6, wind: { text: '30 km/u', warn: false }, rain: { text: 'droog', warn: false } });
+    expect(view.parts!.every((p) => p.weather === undefined)).toBe(true);
+  });
+  it('each training has its own clothes, and the notice says which belong to which', () => {
+    const view = two();
+    expect(view.parts!.map((p) => p.wear)).toEqual([['thinLongSleeves', 'shorts', 'warmUpJacket'], ['thinLongSleeves', 'longTights', 'windJacket']]);
+    expect(view.lines.filter((l) => l.includes('graden'))).toHaveLength(1);
+    expect(view.lines).toContain('Heuvelintervallen: dun shirt met lange mouwen en korte broek. Warm op met een jack aan en trek dat uit voor de eerste serie.');
+    expect(view.lines.some((l) => l.startsWith('Rustige duurloop: dun shirt met lange mouwen en lange tight.'))).toBe(true);
+  });
+  it('the sentence behind the tap of the second run says how long to wait', () => {
+    expect(two().parts![1].lines[0]).toBe('Begin hier liefst 5 uur na Heuvelintervallen aan en houd het kort.');
+    const templateById = new Map(buildTemplates().map((t) => [t.id, t]));
+    const long = two({ planned: [plan('a', 'tpl_easy_run', TOMORROW, 0), plan('b', 'tpl_long_run', TOMORROW, 1)], templateById });
+    expect(long.parts![1].lines[0]).toMatch(/^Begin hier liefst 5 uur na .* aan\.$/);
+  });
+  it('no sentence behind a tap says "morgen" or tells you to move the race', () => {
+    const all = buildTemplates();
+    const templateById = new Map(all.map((t) => [t.id, t]));
+    const dayAfter = addDays(TOMORROW, 1);
+    let advised = 0;
+    for (const hardAfter of [false, true]) for (const a of all) for (const b of all) {
+      const planned = [plan('a', a.id, TOMORROW, 0), plan('b', b.id, TOMORROW, 1), ...(hardAfter ? [plan('c', HILLS.id, dayAfter)] : [])];
+      const parts = two({ planned, templateById, forecast: undefined })?.parts;
+      if (parts?.length !== 2) continue;
+      const said = parts.flatMap((p) => p.lines);
+      if (said.some((l) => /^(Begin hier|Doe deze training na|Dit is te veel)/.test(l))) advised++;
+      expect(said.filter((l) => /morgen|vandaag|verplaats deze/i.test(l))).toEqual([]);
+    }
+    expect(advised).toBeGreaterThan(100);
+  });
+  it('a run before seven in the morning has a sky too', () => {
+    const logs = ['2026-11-03', '2026-11-05', '2026-11-10'].map((d, i) => ({ id: `l${i}`, templateId: 'tpl_easy_run', type: 'cardio', variant: 'full', durationMinutes: 40, completedDate: d, completedAt: at(d, 6, 40).toISOString() }) as SessionLog);
+    const view = eveningBefore(input({ logs, planned: [plan('p1', 'tpl_easy_run')] }))!;
+    expect(view.parts![0].start).toBe('06:00');
+    expect(view.weather).toMatchObject({ night: true });
+    expect(view.weather!.sky).toBeDefined();
+  });
+  it('with the weather line off the card still says which place the clothes are for', () => {
+    const failed = two({ weatherOn: false, placeWeather: { sessionId: 'hills', name: 'Verwegdal', state: 'failed' } });
+    expect(failed.parts![0].place).toEqual({ name: 'Verwegdal', failed: true });
+    const shown = two({ weatherOn: false, placeWeather: { sessionId: 'hills', name: 'Verwegdal', state: 'shown', forecast: cool } });
+    expect(shown.lines.find((l) => l.startsWith('Heuvelintervallen'))).toMatch(/^Heuvelintervallen, in Verwegdal: /);
+  });
+  it('strength beside a walk: weather and clothes stay one line, so the notice keeps the watch', () => {
+    const strength = [...byId.values()].find((t) => t.type === 'strength')!;
+    const view = eveningBefore(input({ planned: [plan('s', strength.id, TOMORROW, 0), plan('w', 'tpl_ruck_walk', TOMORROW, 1)], watchStatus: (s) => (s.id === 'w' ? 'pending' : undefined) }))!;
+    expect(view.lines[0]).toMatch(/graden.*\. \S/);
+    expect(view.lines).toContain('Nog niet op je horloge.');
+  });
+  it('a usual hour before the one of the training above it is later too', () => {
+    const logs = ['2026-11-03', '2026-11-05', '2026-11-10'].map((d, i) => ({ id: `l${i}`, templateId: 'tpl_easy_run', type: 'cardio', variant: 'full', durationMinutes: 40, completedDate: d, completedAt: at(d, 6, 40).toISOString() }) as SessionLog);
+    const view = two({ logs });
+    expect(view.parts!.map((p) => p.later)).toEqual([false, true]);
+  });
+  it('on a treadmill nothing of the weather is drawn', () => {
+    const view = two({ trainingPlaces: { easy: 'run_treadmill' } });
+    expect(view.parts![1]).toMatchObject({ wear: [], later: false });
+    expect(view.parts![1].start).toBeUndefined();
+    expect(view.parts![1].lamp).toBeUndefined();
+    const long = two({ planned: [plan('p1', 'tpl_long_run')], trainingPlaces: { p1: 'long_run_treadmill' } });
+    expect(long.parts![0].drink).toEqual({});
+    expect(long.lines).toEqual(['Drinken mee voor 100 min.']);
+  });
+  it('the climb of a saved route stands on the card and in its sentence', () => {
+    const points = [{ lat: 0, lon: 0 }, { lat: 0.01, lon: 0.01 }];
+    const view = two({ routeOn: true, routeOf: () => ({ points, distanceM: 6000, ascentM: 212 }) });
+    expect(view.parts![0].route?.ascentM).toBe(210);
+    expect(view.parts![0].lines).toContain('Je gekozen route van 6 km met 210 hoogtemeters staat in de Briefing.');
+  });
+  it('another place gives that training its own weather, so nothing is shared', () => {
+    const there = makeForecast(TODAY, () => ({ tempC: 2, feelsC: 2 }), { sunrise: '07:52', sunset: '23:00' });
+    const view = two({ placeWeather: { sessionId: 'hills', name: 'Verwegdal', state: 'shown', forecast: there } });
+    expect(view.weather).toBeUndefined();
+    expect(view.parts!.map((p) => p.weather?.tempC)).toEqual([2, 11]);
+    expect(view.parts![0].weather?.place).toEqual({ name: 'Verwegdal', failed: false });
+  });
+  it('bad weather is marked, and a clear evening after sunset is a night', () => {
+    const storm = makeForecast(TODAY, () => ({ tempC: 6, feelsC: 1, windKmh: 60, gustKmh: 95, precipMm: 3 }), { sunrise: '07:52', sunset: '16:53' });
+    const w = eveningBefore(input({ forecast: storm }))!.weather!;
+    expect(w.wind).toEqual({ text: 'storm, vlagen tot 95 km/u', warn: true });
+    expect(w.rain.warn).toBe(true);
+    expect(eveningBefore(input())!.weather!.night).toBe(true);
+    expect(two().weather!.night).toBe(false);
+  });
+  it('a saved route gives its line and length; without one only the length to look for', () => {
+    const points = [{ lat: 0, lon: 0 }, { lat: 0.01, lon: 0.01 }, { lat: 0, lon: 0.02 }];
+    const saved = two({ routeOn: true, routeOf: (s) => (s.id === 'easy' ? { points, distanceM: 5630, ascentM: 12 } : undefined) });
+    expect(saved.parts![1].route).toEqual({ points, km: 5.6 });
+    expect(saved.parts![0].route?.points).toBeUndefined();
+    expect(saved.parts![0].route?.km).toBeGreaterThan(0);
+  });
+  it('the lamp, the pack and the drink are facts of their own', () => {
+    const [run] = eveningBefore(input())!.parts!;
+    expect(run.lamp).toEqual({ word: 'vanaf', time: '16:53' });
+    expect(run.drink?.liters).toBeGreaterThan(0);
+    expect(eveningBefore(input({ planned: [plan('p1', 'tpl_ruck_walk')] }))!.parts![0].packKg).toBe(8);
   });
 });
 

@@ -91,7 +91,8 @@ The body figure, complaints, heavy leg days, sleep, signs of illness, heart rate
   (`components/goals/standing/WeightChart.tsx`).
 
 ### Other
-- The evening before is text only: the card and the notification read, plan nothing and never show an empty card.
+- The evening before only reads; never an empty card. In `dayOrder` "morgen" is the day after: never show it
+  there. A route line only for a saved one.
 - Notification ids are 1001 rest, 2001 and up morning, 3001 week and 4001 evening. A new notification gets its own range.
 - Facts ASCEND knows itself (heat, a short night, illness) count by themselves and are never stored
   (`engine/planning/influence.ts#derivedFactEntries`).

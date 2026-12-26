@@ -134,11 +134,12 @@
   }
 
   // One day's weather from forecast hours (models/weather.ts: time 'YYYY-MM-DDTHH:00', tempC, feelsC, precipMm,
-  // precipProb, code, uvIndex). `now` on the same day: only the rest of it. Nothing without hours.
-  function summarizeDay(hours, date, now) {
-    var from = DAY_FROM_HOUR;
+  // precipProb, code, uvIndex). `now` on the same day: only the rest of it. `hoursSpan` { from, to }: those hours, both
+  // included, instead of the day from 7 to 22 h. Nothing without hours.
+  function summarizeDay(hours, date, now, hoursSpan) {
+    var from = hoursSpan ? hoursSpan.from : DAY_FROM_HOUR;
     if (now && localDate(now) === date) from = Math.max(from, now.getHours());
-    var to = DAY_TO_HOUR;
+    var to = hoursSpan ? hoursSpan.to : DAY_TO_HOUR;
     if (from > to) return undefined;
     var day = (Array.isArray(hours) ? hours : []).filter(function (h) {
       if (!h || typeof h.time !== 'string' || h.time.slice(0, 10) !== date) return false;
