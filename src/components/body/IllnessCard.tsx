@@ -136,7 +136,7 @@ export function IllnessStatusCard({ quiet = false }: { quiet?: boolean }) {
           {heavyBack ? coachText.illness.rampHeavy(day(ramp.until)) : coachText.illness.ramp(day(ramp.heavyFrom))}
         </p>
         <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{coachText.illness.rampStop}</p>
-        <TextButton onClick={() => setAgain(true)} className="self-start text-left">{coachText.illness.stillIll}</TextButton>
+        <TextButton disabled={busy} onClick={() => setAgain(true)} className="self-start text-left">{busy ? 'Even bewaren…' : coachText.illness.stillIll}</TextButton>
         {error && <p className="text-sm" role="status" style={{ color: 'var(--color-warning)' }}>{error}</p>}
       </Card>
       </>

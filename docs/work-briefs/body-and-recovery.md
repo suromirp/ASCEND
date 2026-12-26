@@ -63,7 +63,7 @@ The body figure, complaints, heavy leg days, sleep, signs of illness, heart rate
 - `engine/today/adviceSleep.ts#sleepAdvice` gives way to every proposal for the same days and never changes the volume.
 
 ### Illness and its early signs
-- Heavy again after illness: only from `calmDays`. To look for a day ask `dayTakes`, not `dayIsOpen`.
+- Heavy again after illness: only from `calmDays`. Placing or putting back asks `dayTakes` or `tooEarlyFor`, not `dayIsOpen`.
 - This rule gets the nights apart (`ignoredNights`): only the HRV drops out, the resting heart rate stays in.
 - A morning you cannot judge is no proof of health. Skip it when the resting heart rate is high; a normal or missing
   resting heart rate and an explained morning do break the series.

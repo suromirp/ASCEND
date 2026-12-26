@@ -7,6 +7,7 @@ import type { PlanChangeItem, PlanChangeProposal } from '../../models/planChange
 import type { LeavePeriod } from '../../models/leave';
 import type { IllnessEpisode } from '../../models/illness';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
+import type { Program } from '../../models/program';
 import { addDays, daysBetween, formatWeekdayDateNL, mondayOfWeek } from '../../utils/dates';
 import { makeId } from '../../utils/id';
 import { isLegHeavyTemplate } from '../planning/scheduler';
@@ -59,6 +60,7 @@ export interface WeekFloorInput {
   // The planned session with a draft open in Forge still runs.
   openDraft?: string;
   keyFocus?: KeyFocus;
+  program?: Program | null;
   planChangeLog: readonly PlanChangeProposal[];
   // What stands before the start of the program was never missed.
   programStart?: string;
@@ -150,9 +152,9 @@ export function planWeekFloor(input: WeekFloorInput): WeekFloorPlan | undefined 
 
   // The training Ascend calls your key training is what matters most, so it never lapses here. One that is done
   // this week counts. The long training and strength follow their own choice above and below.
-  const next = weekKeySession(open.filter((s) => !isFixedPoint(tpl(s))), byId, input.keyFocus);
+  const next = weekKeySession(open.filter((s) => !isFixedPoint(tpl(s))), byId, input.keyFocus, input.program);
   const rankOf = (t: SessionTemplate | undefined) => (t && keyRank(t, input.keyFocus)) ?? 9;
-  const key = !!next && !isLong(tpl(next)) && !isStrength(tpl(next)) && !doneThisWeek.some((d) => rankOf(d.template) <= rankOf(tpl(next)));
+  const key = !!next && !isLong(tpl(next)) && (floor.long || tpl(next)?.type !== 'hiking') && !isStrength(tpl(next)) && !doneThisWeek.some((d) => rankOf(d.template) <= rankOf(tpl(next)));
   if (key) stays.add(next);
 
   // Strength up to the number, the first of the week first. A training that also carries exercises of another one goes

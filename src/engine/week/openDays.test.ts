@@ -146,7 +146,7 @@ const RAW = import.meta.glob<string>(['/src/engine/**/*.ts', '/src/storage/**/*.
 const NO_FINDER: Record<string, string> = {
   'engine/week/restDayBack.ts': 'what already stands on the rest day',
   'engine/week/restDayAdvice.ts': 'which weekday the rest day becomes',
-  'engine/week/restDayProposal.ts': 'the sentence with a move that is already chosen',
+  'engine/week/restDayProposal.ts': 'the days follow the new week, and each training asks tooEarlyFor',
   'engine/week/weekValidator.ts': 'says that a training stands on the rest day',
   'engine/week/dayRules.ts': 'the reasons of one day',
   'engine/week/leaveBlock.ts': 'a walk or the long training on a free day you added on purpose',

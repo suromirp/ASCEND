@@ -19,6 +19,7 @@ import { settledPass, type PlanPassContext } from '../planning/planPass';
 import { marksOf } from '../planning/rowMarks';
 import { lengthChanges } from '../planning/lengthChanges';
 import { fixedInLeave, fixedKeptInNoGym, fixedLeaveNote, fixedNoGymNote } from './fixedSports';
+import { tooEarlyFor } from './openDays';
 import { lockLevel, type Finding } from './weekValidator';
 import { REPAIR_REASON } from './weekRepair';
 import { isNoGymRun, isNoGymStrength } from '../forge/exercises/noGym';
@@ -355,7 +356,11 @@ function putBack(sessions: PlannedSession[], periodId: string, { today, from, kn
       continue;
     }
     if (!mark.from || mark.from < from) { out.push(s); continue; }
-    const back: PlannedSession = { ...s, status: 'planned', scheduledDate: mark.from, weekStartDate: mondayOfWeek(mark.from) };
+    // Just after illness its own day is too early for something heavy. What was let go stays so, and what moved keeps its
+    // later day and belongs to the plan again.
+    const early = tooEarlyFor(mark.from, t);
+    if (early && mark.role === 'dropped') { out.push(s); continue; }
+    const back: PlannedSession = { ...s, status: 'planned', ...(early ? {} : { scheduledDate: mark.from, weekStartDate: mondayOfWeek(mark.from) }) };
     delete back.lock;
     delete back.leave;
     delete back.movedFromDate;

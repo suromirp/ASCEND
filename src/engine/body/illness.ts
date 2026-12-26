@@ -188,7 +188,7 @@ export function planIllnessEnd(
       'Weer beter: rustig opbouwen',
       [...missedWhileIll, ...heavyInRamp],
       `Tot en met ${formatWeekdayDateNL(ramp.until)} bouw je rustig op: je trainingen zijn ongeveer een kwart korter en rustiger, zware trainingen pas weer vanaf ${formatWeekdayDateNL(ramp.heavyFrom)}. Daarna gaat je schema gewoon verder.`,
-      'Na ziekte bouw je in ongeveer 1 tot 2 dagen per zieke dag weer op. Gemiste trainingen worden niet ingehaald.',
+      `${episode.kind === 'above_neck' ? 'Na een verkoudheid doe je nog even rustig aan.' : 'Na koorts of buikgriep bouw je minstens drie dagen rustig op, en langer als je langer ziek was.'} Wat je miste, hoef je niet in te halen.`,
     ),
   };
 }

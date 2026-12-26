@@ -12,6 +12,7 @@ import { makeId } from '../../utils/id';
 import { patternSlotOf } from '../planning/programLayout';
 import { settledPass, type PlanPassContext } from '../planning/planPass';
 import { marksOf } from '../planning/rowMarks';
+import { tooEarlyFor } from './openDays';
 import type { Finding } from './weekValidator';
 
 const SOURCE = ['engine/restDayProposal.ts'];
@@ -25,6 +26,7 @@ export interface RelayoutInput {
   logged: Set<string | undefined>;
   // The weekday of each pattern slot for the new rest day.
   slotDays: Map<string, number>;
+  templates: readonly SessionTemplate[];
 }
 
 /**
@@ -33,12 +35,15 @@ export interface RelayoutInput {
  */
 export function relayoutForRestDay(sessions: PlannedSession[], input: RelayoutInput): PlannedSession[] {
   const out: PlannedSession[] = [];
+  const byId = new Map(input.templates.map((t) => [t.id, t]));
   for (const s of sessions) {
     if (s.scheduledDate < input.today || input.logged.has(s.id) || s.status === 'moved' || s.lock || s.leave) continue;
     const to = input.slotDays.get(patternSlotOf(s.templateId));
     if (!to || isoWeekday(s.scheduledDate) === to) continue;
     const date = addDays(mondayOfWeek(s.scheduledDate), to - 1);
     if (date < (input.placeFrom ?? input.today) || (input.anchor && date >= input.anchor)) continue;
+    // Just after illness nothing heavy goes to a calm day: it stays where it is, and the planning run finds it a day if needed.
+    if (tooEarlyFor(date, byId.get(s.templateId))) continue;
     // A leg swap of the race block starts over: no mark, and the full length again.
     const { raceBlock: mark, ...rest } = s;
     const fresh: PlannedSession = { ...rest, scheduledDate: date, weekStartDate: mondayOfWeek(date) };
@@ -95,7 +100,7 @@ export function movedFromRestDay(changes: PlanChangeItem[], restDay: number, tem
 export function planRestDayChange(input: RestDayPlanInput): RestDayPlan {
   const { restDay, sessions, logs, today, anchor, context } = input;
   const logged = new Set(logs.map((l) => l.plannedSessionId).filter(Boolean));
-  const relaid = new Map(relayoutForRestDay(sessions, { today, placeFrom: context.placeFrom, anchor, logged, slotDays: context.slotDays ?? new Map() }).map((s) => [s.id, s]));
+  const relaid = new Map(relayoutForRestDay(sessions, { today, placeFrom: context.placeFrom, anchor, logged, slotDays: context.slotDays ?? new Map(), templates: input.templates }).map((s) => [s.id, s]));
   const start = sessions.map((s) => relaid.get(s.id) ?? s);
   let drafts = 0;
   const result = settledPass(start, { ...context, newId: () => `restday-draft-${++drafts}` });

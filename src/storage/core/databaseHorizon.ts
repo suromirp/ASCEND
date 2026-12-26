@@ -412,7 +412,7 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
   if (appliedRestDay !== wantedRestDay) {
     const swappedById = new Map(swapped.map((x) => [x.id, x]));
     const current = sessions.filter((s) => !removedIds.has(s.id)).map((s) => swappedById.get(s.id) ?? s);
-    for (const fresh of relayoutForRestDay(current, { today, placeFrom, anchor: ctx.anchor, logged, slotDays: patternDays(templates, settings, wantedRestDay) })) swappedById.set(fresh.id, fresh);
+    for (const fresh of relayoutForRestDay(current, { today, placeFrom, anchor: ctx.anchor, logged, slotDays: patternDays(templates, settings, wantedRestDay), templates })) swappedById.set(fresh.id, fresh);
     swapped.splice(0, swapped.length, ...swappedById.values());
     if (!dryRun) await MetaRepo.set('appliedRestDay', wantedRestDay);
   }
