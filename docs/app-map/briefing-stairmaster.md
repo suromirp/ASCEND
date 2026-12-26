@@ -19,10 +19,10 @@ stevig traplopen
 RPE 8-9
 op de trap
 [button: Opwarmen5×Uitlopen035 minZ1heel rustigZ2rustigZ4-5hardDe stappen] (aria: De stappen van deze training)
+[button: Kies waar je traint]
 [notice]
 Je koos zelf: Traplopen, StairMaster.
 Als het niet anders kan. Alleen als er geen heuvel of loopband is: 1 minuut stevig traplopen, dan 2 minuten rustig doorstappen. Dit telt als wandelen, niet als hardlopen.
-[button: Kies waar je traint]
 
 --- card 2 ---
 [button: HorlogeStart Stair Stepper zonder workout.] (aria: Horloge: Start Stair Stepper zonder workout.)
