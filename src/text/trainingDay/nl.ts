@@ -8,7 +8,7 @@ export const nl = {
   changeAria: (day: string) => `Dag wijzigen, nu ${day}`,
   was: (day: string) => `Was ${day}`,
   title: 'Op welke dag?',
-  line: 'Je sets en getallen blijven zoals ze zijn.',
+  line: 'Alleen de dag verandert, de rest van je training blijft staan.',
   days: 'Dagen',
   now: 'Staat hier nu',
   planned: 'gepland',
