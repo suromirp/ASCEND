@@ -4,12 +4,13 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { GuidedState } from '../../../integrations/routeCues';
 
-const phone = vi.hoisted(() => ({ send: (() => undefined) as (s: unknown) => void, check: vi.fn(), start: vi.fn(), stop: vi.fn(), status: vi.fn(), preview: vi.fn(), logs: vi.fn(), shareLog: vi.fn(), deleteLog: vi.fn(), place: 'granted', turns: vi.fn(), traced: vi.fn(), paths: vi.fn(), sounds: vi.fn() }));
+const phone = vi.hoisted(() => ({ send: (() => undefined) as (s: unknown) => void, check: vi.fn(), start: vi.fn(), stop: vi.fn(), status: vi.fn(), overLock: vi.fn(), unlock: vi.fn(), openSaver: vi.fn(), change: vi.fn(), preview: vi.fn(), logs: vi.fn(), shareLog: vi.fn(), deleteLog: vi.fn(), place: 'granted', turns: vi.fn(), traced: vi.fn(), paths: vi.fn(), sounds: vi.fn(), rings: vi.fn() }));
 const updateSettings = vi.hoisted(() => vi.fn(async () => undefined));
-vi.mock('../../../state/useAppData', () => ({ useAppData: () => ({ settings: {}, updateSettings }) }));
-vi.mock('../../../state/AppDataContext', () => ({ useAppData: () => ({ settings: {}, updateSettings }) }));
+vi.mock('../../../state/useAppData', () => ({ useAppData: () => ({ settings: {}, sessionLogs: [], templates: [], updateSettings }) }));
+vi.mock('../../../state/AppDataContext', () => ({ useAppData: () => ({ settings: {}, sessionLogs: [], templates: [], updateSettings }) }));
 vi.mock('../../../integrations/mapLibre', () => ({ hasWebGL2: () => false, loadMapLibre: vi.fn() }));
 vi.mock('../../../integrations/brouter', () => ({ brouterTurns: phone.turns }));
+vi.mock('../../../integrations/overpass', () => ({ fetchRoundabouts: phone.rings }));
 vi.mock('../../../integrations/valhalla', () => ({ valhallaTurns: phone.traced, valhallaPaths: phone.paths }));
 // The gate itself, without the second between two requests.
 vi.mock('../../../integrations/routing', () => ({ routeGate: async (job: () => unknown, skip?: () => unknown) => { const skipped = skip?.(); return skipped === undefined ? job() : skipped; } }));
@@ -51,10 +52,13 @@ beforeEach(() => {
   phone.start.mockReset().mockResolvedValue(true);
   phone.stop.mockReset().mockResolvedValue(undefined);
   phone.status.mockReset().mockResolvedValue({ phase: 'waiting' });
+  phone.overLock.mockReset().mockResolvedValue(undefined);
+  phone.unlock.mockReset().mockResolvedValue(true);
   phone.preview.mockReset().mockResolvedValue(true);
   phone.logs.mockReset().mockResolvedValue([]);
   phone.shareLog.mockReset().mockResolvedValue(undefined);
   phone.deleteLog.mockReset().mockResolvedValue(undefined);
+  phone.rings.mockReset().mockResolvedValue([]);
   phone.sounds.mockReset().mockResolvedValue(ALL);
   root = createRoot(document.body.appendChild(document.createElement('div')));
 });
@@ -79,6 +83,30 @@ it('starts with the turns of the loop and shows the next one', async () => {
   expect(text()).toContain('70 m naar de lijn');
 });
 
+it('starts with the turns kept without roundabouts when the planner fails or is slow', async () => {
+  phone.rings.mockResolvedValue(undefined);
+  await render();
+  expect(text()).toContain('Afslagen1');
+  await act(async () => root.unmount());
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  phone.turns.mockResolvedValue({ ok: false, reason: 'offline' });
+  phone.traced.mockResolvedValue({ ok: false, reason: 'offline' });
+  await render();
+  expect(text()).toContain('Afslagen1');
+  await act(async () => root.unmount());
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  phone.turns.mockReturnValue(new Promise(() => undefined));
+  vi.useFakeTimers();
+  try {
+    await render();
+    expect(text()).not.toContain('Afslagen1');
+    await act(async () => vi.advanceTimersByTimeAsync(6_500));
+    expect(text()).toContain('Afslagen1');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it('stops only after a second tap, and forgets the line', async () => {
   await render();
   await tap('Start');
@@ -90,6 +118,33 @@ it('stops only after a second tap, and forgets the line', async () => {
   expect(phone.stop).toHaveBeenCalledOnce();
   expect(onClose).toHaveBeenCalledOnce();
   expect(runningLine()).toBeUndefined();
+});
+
+it('stands above the lock screen only during the run, and asks for the code before it stops', async () => {
+  await render();
+  expect(phone.overLock).not.toHaveBeenCalled();
+  await tap('Start');
+  expect(phone.overLock).toHaveBeenLastCalledWith(true);
+  phone.unlock.mockResolvedValue(false);
+  await tap('Stoppen');
+  expect(button('Annuleren')).toBeUndefined();
+  phone.unlock.mockResolvedValue(true);
+  await tap('Stoppen');
+  // Locked again while the question stands there.
+  phone.unlock.mockResolvedValue(false);
+  await tap('Stoppen');
+  expect(phone.stop).not.toHaveBeenCalled();
+  await send({ phase: 'done' });
+  expect(phone.overLock).toHaveBeenLastCalledWith(false);
+});
+
+it('says when you are back at the start, not beside the route', async () => {
+  await render({ points: loop, hints });
+  const at = { found: true, alongM: 380, nextKey: 'left', nextM: 120, lat: 52, lon: 5, backAtMs: new Date(2026, 11, 27, 15, 42).getTime() } as const;
+  await send({ ...at, phase: 'on' });
+  expect(text()).toContain('Terug om15:42');
+  await send({ ...at, phase: 'off' });
+  expect(text()).not.toContain('Terug om');
 });
 
 const profile = () => document.querySelector('[role=img]')!.parentElement!.parentElement!.textContent ?? '';
@@ -311,7 +366,8 @@ it('lets you hear what every cue means, and goes back where you came from', asyn
   await row('Wat elk seintje betekent');
   expect(text()).toContain('RechtdoorStil');
   for (const key of CUE_SOUNDS) await tap(cueLabels()[key]);
-  expect(phone.preview.mock.calls.map(([key]) => key)).toEqual([...CUE_SOUNDS]);
+  // Straight across a roundabout has no tone.
+  expect(phone.preview.mock.calls.map(([key]) => key)).toEqual(CUE_SOUNDS.filter((key) => key !== 'roundStraight'));
   expect([...document.querySelectorAll('.grid-cols-2 button')]).toHaveLength(CUE_SOUNDS.length);
   await tap('Terug');
   await row('Stem');
@@ -329,4 +385,80 @@ it('says the metres when the installed app can', async () => {
   await row('Seintje');
   await row('Stem');
   expect(text()).toContain('“Over 20 meter links”');
+});
+
+const FULL_APP = { place: true, gps: true, notifications: true, earbuds: true, testMode: true, spokenMetres: true, changeSound: true };
+const HERE = { phase: 'on', found: true, alongM: 380, nextKey: 'left', nextM: 120, lat: 52, lon: 5 } as const;
+
+it('shows your pace now, and only in an app that knows it', async () => {
+  await render({ points: loop, hints });
+  await send({ ...HERE, speedMps: 2.5 });
+  expect(text()).not.toContain('Tempo nu');
+  act(() => root.unmount());
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  phone.check.mockResolvedValue(FULL_APP);
+  await render({ points: loop, hints });
+  await send({ ...HERE, speedMps: 2.5, backAtMs: new Date(2026, 11, 27, 15, 42).getTime() });
+  expect(text()).toContain('Tempo nu6:40/km');
+  // Without a pace to aim for the time back stands beside it, once.
+  expect(text().split('Terug om')).toHaveLength(2);
+  await send(HERE);
+  expect(text()).toContain('Tempo nu…/km');
+});
+
+it('changes the sound during the run; silence is only for this run', async () => {
+  phone.check.mockResolvedValue(FULL_APP);
+  phone.change.mockReset().mockResolvedValue(undefined);
+  updateSettings.mockClear();
+  await render({ points: loop, hints });
+  await send(HERE);
+  await tap('Geluid wisselen');
+  await tap('Stil');
+  expect(phone.change).toHaveBeenLastCalledWith({ sounds: {}, vibrate: false, language: 'nl-NL' });
+  expect(updateSettings).not.toHaveBeenCalled();
+  expect(phone.preview).not.toHaveBeenCalled();
+  expect(button('Stem')).toBeUndefined();
+  await tap('Geluid wisselen');
+  await tap('Stem');
+  expect(phone.change.mock.calls.at(-1)![0]).toMatchObject({ sounds: ALL, vibrate: true });
+  expect(updateSettings).toHaveBeenCalledWith({ routeCues: expect.objectContaining({ kind: 'word' }) });
+});
+
+it('keeps the sound you had when the new one does not load', async () => {
+  phone.check.mockResolvedValue(FULL_APP);
+  phone.change.mockReset();
+  phone.sounds.mockResolvedValue({});
+  updateSettings.mockClear();
+  await render({ points: loop, hints });
+  await send(HERE);
+  await tap('Geluid wisselen');
+  await tap('Stem');
+  expect(phone.change).not.toHaveBeenCalled();
+  expect(updateSettings).not.toHaveBeenCalled();
+  expect(text()).toContain('Je houdt het geluid dat je had');
+});
+
+it('says before the start and during the run that the phone saves power, with the way to its page', async () => {
+  phone.check.mockResolvedValue({ ...FULL_APP, saver: true });
+  phone.openSaver.mockReset().mockResolvedValue(undefined);
+  await render();
+  expect(text()).toContain('Je telefoon staat in de spaarstand');
+  await tap('Zet uit');
+  expect(phone.openSaver).toHaveBeenCalledOnce();
+  phone.check.mockResolvedValue(FULL_APP);
+  await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+  expect(text()).not.toContain('spaarstand');
+  await tap('Start');
+  await send({ ...HERE, saver: true });
+  expect(text()).toContain('Spaarstand staat aan');
+  await send(HERE);
+  expect(text()).not.toContain('Spaarstand');
+});
+
+it('says which cue you just heard, for half a minute', async () => {
+  await render({ points: loop, hints });
+  await send({ ...HERE, heardKey: 'lost', heardSec: 12 });
+  expect(text()).toContain('Net gehoord: Geen gps');
+  await send({ ...HERE, heardKey: 'lost', heardSec: 31 });
+  expect(text()).not.toContain('Net gehoord');
 });

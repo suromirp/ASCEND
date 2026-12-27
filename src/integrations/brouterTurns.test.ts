@@ -14,6 +14,10 @@ describe('mapTurnHints', () => {
       { at: 2, kind: 'keep', side: 'right', angle: 20 },
     ]);
   });
+  it('reads how far you go round a roundabout as the way you leave it', () => {
+    const angles = [-85, -175, -270, -355, 90].map((round) => mapTurnHints(answer([[1, 13, 1, 50, round]]), 4)![0].angle);
+    expect(angles).toEqual([95, 5, -90, -175, -90]);
+  });
   it('stays silent for a kind it does not know', () => {
     expect(mapTurnHints(answer([[1, 99, 0, 1, 0]]), 4)).toEqual([]);
   });

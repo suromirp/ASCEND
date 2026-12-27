@@ -69,7 +69,7 @@ type Done = { send: RouteSendOutcome } | { file: RouteFileResult } | 'busy' | un
 
 // What the main button does with this route, and the outcome of the last tap. In the Android app you run the route
 // with cues and the watch is the button beside it; elsewhere sharing the route is the main button.
-function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined, proposal: Pick<RouteProposal, 'points' | 'distanceM'> | undefined, date: string) {
+function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined, proposal: Pick<RouteProposal, 'points' | 'distanceM'> | undefined, date: string, templateId: string) {
   const brand = useWatchBrand();
   const [done, setDone] = useState<Done>();
   const mounted = useRef(true);
@@ -103,7 +103,7 @@ function useRouteActions(model: RouteSearchModel, style: RouteStyle | undefined,
     if (mounted.current && sigNow.current === asked) setDone(result);
   };
   const line = routeOutcomeLine(!!model.sender, done === 'busy' ? undefined : done, brand);
-  return { canRun, busy: done === 'busy', share, line, shareLabel: model.sender ? watchText.route.label : text.gpx, run: () => proposal && openGuidedRun(proposal.points) };
+  return { canRun, busy: done === 'busy', share, line, shareLabel: model.sender ? watchText.route.label : text.gpx, run: () => proposal && openGuidedRun(proposal.points, templateId) };
 }
 
 // `ways`: the other ways to do this training, as a switch above the row of places; `programme` is what the screen
@@ -154,7 +154,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const avoidCount = model.adjust?.avoid.length ?? 0;
   // The stretch of the old loop you tapped, as long as that holds.
   const avoidedStretch = avoidCount > 0 ? avoidedLines[avoidCount - 1] : undefined;
-  const actions = useRouteActions(model, showKept ? kept.route.style : old?.style ?? picked, showKept ? kept.route : proposal ?? old?.route, date);
+  const actions = useRouteActions(model, showKept ? kept.route.style : old?.style ?? picked, showKept ? kept.route : proposal ?? old?.route, date, template.id);
   const places = useStartPlaces(model, template.id, advisedSpot);
   // The switch holds the ways, the row the places. The advice is one star: a way that has it takes it from the places.
   const waysNow = switchWays(ways);
