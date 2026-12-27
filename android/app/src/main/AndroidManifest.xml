@@ -94,6 +94,13 @@
     <uses-permission android:name="android.permission.TURN_SCREEN_ON" />
     <!-- Its notification may stay on top and in the status bar (Android 16 and newer); granted without a question. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- The chest strap (HeartStrap.java): asked only when you look for one. Android 12 and newer has permissions of its own,
+         and neverForLocation says that a search never becomes a place. Before that, searching needs the precise place. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <!-- Notifications (Android 13 and newer) and the exact alarm for the end of a rest come from the Local Notifications
          plugin: POST_NOTIFICATIONS and SCHEDULE_EXACT_ALARM. -->
 

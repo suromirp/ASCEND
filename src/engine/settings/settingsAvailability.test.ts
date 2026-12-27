@@ -42,6 +42,7 @@ function facts(over: Partial<SettingsFacts> = {}): SettingsFacts {
     device: { timed: true, notifications: 'granted', exactAlarm: 'granted', healthConnect: 'soon' },
     liveUpdate: true,
     healthConnect: { inApp: true, enabled: true, weightGranted: true },
+    phone: { vibrates: true, staysAwake: true, appleMobile: false, strap: true },
     ...over,
   };
 }
