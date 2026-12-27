@@ -67,10 +67,10 @@ function drive(ms: number, step: number, frame: (p: number) => void, failed: () 
   return () => cancelAnimationFrame(next);
 }
 
-export function useMapGrow(share: MapShare | undefined, screen: RefObject<HTMLDivElement | null>) {
+export function useMapGrow(share: MapShare | undefined, screen: RefObject<HTMLDivElement | null>, again = false) {
   const full = useMotionMode() === 'full';
-  // Decided as the screen opens: is there a map to grow from.
-  const [from] = useState(() => (full ? share?.origin(viewport(), floor()) : undefined));
+  // Decided as the screen opens: is there a map to grow from. Coming back from a sheet does not grow again.
+  const [from] = useState(() => (full && !again ? share?.origin(viewport(), floor()) : undefined));
   const [shrinking, setShrinking] = useState(false);
   const stop = useRef<() => void>(undefined);
   // Whatever started it, no step runs after the screen is gone.
@@ -124,7 +124,7 @@ export function useMapGrow(share: MapShare | undefined, screen: RefObject<HTMLDi
     shrink,
     closeMs: full ? SHRINK_MS + LAND_MS : CATCH_MS,
     fade: (closing: boolean) => {
-      if (!full) return '';
+      if (!full || again && !closing) return '';
       // On the way back only the map travels: the buttons, labels and source line of this screen would lie in the
       // middle of the quiet map, which shows its own at the last step.
       if (closing) return shrinking ? '[&_[data-on-map]]:opacity-0 [&_[data-route-labels]]:opacity-0' : 'animate-backdrop-out';
