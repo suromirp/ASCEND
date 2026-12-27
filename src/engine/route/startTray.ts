@@ -29,7 +29,7 @@ export function swipedSize(size: TraySize, dyPx: number): TraySize {
 }
 
 /** How far past the middle between two sizes the finger must go before the content switches: a trembling finger switches nothing. */
-export const HOLD_SIZE_PX = 20;
+const HOLD_SIZE_PX = 20;
 /** From this many pixels a touch on the grip is a drag and no longer a tap. */
 export const DRAG_START_PX = 10;
 
