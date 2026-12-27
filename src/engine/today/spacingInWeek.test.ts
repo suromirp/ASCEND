@@ -39,4 +39,17 @@ describe('two heavy days in a row without a free day', () => {
     }
     expect(left).toBeGreaterThan(20);
   });
+
+  // Week names neither of these in the week of today, so the card stays.
+  it('the card stays for a leg day after a race, and for a pair over the border of the week', () => {
+    const row = (templateId: string, date: string): PlannedSession => ({ id: `${templateId}@${date}`, templateId, scheduledDate: date, weekStartDate: mondayOfWeek(date), status: 'planned', order: 0 });
+    // Every day after the pair is taken by another leg day, so nothing can move.
+    const ruleOf = (sessions: PlannedSession[], asOf: string) => computeAdvice({ logs: [], plannedSessions: sessions, templates, injuries: [], program, dailyTimeBudget: {}, sameDayPairingPreference: 'automatic', respondedIds: new Set(), asOf })
+      .find((a) => a.ruleId === 'SAME-MUSCLE-SPACING');
+    const afterRace = ruleOf([row('tpl_race', '2026-10-10'), row('tpl_lower_a', '2026-10-11')], '2026-10-09');
+    expect(afterRace?.effect).toContain('geen dag met 48 uur ertussen');
+    const next = ruleOf([row('tpl_lower_a', '2026-10-11'), row('tpl_lower_b', '2026-10-12'), row('tpl_mountain_hike', '2026-10-14'), row('tpl_lower_a', '2026-10-16'), row('tpl_hike_day_one', '2026-10-18')], '2026-10-11');
+    expect(next?.trigger).toBe('same_muscles_back_to_back');
+    expect(next?.proposal).toBeUndefined();
+  });
 });

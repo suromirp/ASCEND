@@ -151,21 +151,13 @@ describe('WEEK-FULL: the made-up week', () => {
 });
 
 describe('WEEK-FULL: what is never in the advice', () => {
-  it('only own sessions left: no card on Vandaag, Week names the lightest of your own and nothing extra comes in', () => {
+  it('only own sessions left: no card on Vandaag, the full week stands in Week and nothing extra comes in', () => {
     const { sessions, logs } = crammed();
     const mine = sessions.map((s) => (s.scheduledDate >= THU && s.scheduledDate <= day(6) ? { ...s, ...byUser } : s));
     const inp = input(THU, mine, logs);
     expect(fullWeekAdvice(inp)).toEqual([]);
     expect(fullWeekOpen(inp)).toBe(true);
-    const fact = fullWeekConcern(inp, MON)!.fact;
-    // Never the key training.
-    expect(fact).toContain('Wil je lucht, sla dan duurloop met versnellingen op vr 6 november over.');
-    expect(fact).not.toContain('lange duurloop op');
-  });
-
-  it('with a training that ASCEND may suggest, Week points to Vandaag and names no training itself', () => {
-    const { sessions, logs } = crammed();
-    expect(fullWeekConcern(input(THU, sessions, logs), MON)!.fact).not.toContain('Wil je lucht');
+    expect(fullWeekConcern(inp, MON)?.headline).toBe('Je week is vol.');
   });
 
   it('a test in the week: never in the advice or the alternative', () => {

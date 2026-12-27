@@ -12,7 +12,7 @@ import { LEG_BODY_PARTS } from '../body/legSpots';
 import { type AdviceInputs, type Advice, LOAD_SPORT_TYPES, catchUpDates, moveOptions, inProgram, isDone, proposal } from './adviceShared';
 import { legCardSessionOf } from '../body/adviceMorning';
 import { heavyDayText } from '../../text/heavyDay';
-import { idIsTestOrRace } from '../planning/templateRoles';
+import { idHasRole, idIsTestOrRace } from '../planning/templateRoles';
 
 /**
  * A training that asks more recovery than planned: RPE 8 or higher, or felt worse than normal. "Slechter" beside an easy
@@ -126,7 +126,7 @@ export function strengthAdvice(inputs: AdviceInputs, templateById: Map<string, S
 // Rule SAME-MUSCLE-SPACING. Trigger: two sessions that are heavy for the same muscles on consecutive days in the
 // coming week, unless the programme pairs them on purpose (hill intervals before the long run). Effect: the later one
 // moves to the nearest day in its week with 48 hours to every other heavy session for those muscles. Without such a day
-// there is no card here: Week names the same two trainings.
+// there is a card only where Week does not name the same two trainings.
 export function spacingAdvice(inputs: AdviceInputs, templateById: Map<string, SessionTemplate>): Advice[] {
   const loggedIds = new Set(inputs.logs.map((l) => l.plannedSessionId));
   const upcoming = inputs.plannedSessions
@@ -162,7 +162,12 @@ export function spacingAdvice(inputs: AdviceInputs, templateById: Map<string, Se
       const title = `${ta.name} en ${tb.name} op twee dagen achter elkaar`;
       const why = `Er staan twee zware trainingen voor ${muscles} op opeenvolgende dagen. Zware training voor dezelfde spieren hoort ongeveer 48 uur uit elkaar te liggen, zodat ze kunnen herstellen.`;
       const target = candidates[0];
-      if (!target) continue;
+      if (!target) {
+        // Week names the two trainings, but not after a race, and a pair over the border only in the week after.
+        const inWeek = a.weekStartDate === b.weekStartDate && ![a, b].some((s) => idHasRole(s.templateId, 'race', templateById));
+        if (!inWeek) advice.push({ id: `spacing:${b.id}:${b.scheduledDate}`, trigger: 'same_muscles_back_to_back', ruleId: 'SAME-MUSCLE-SPACING', title, effect: `Er is deze week geen dag met 48 uur ertussen. Houd ${tb.name} op ${formatWeekdayDateNL(b.scheduledDate)} lichter, of kies de korte variant.`, why, priority: 3 });
+        continue;
+      }
       advice.push({
         id: `spacing:${b.id}:${b.scheduledDate}`,
         trigger: 'same_muscles_back_to_back',

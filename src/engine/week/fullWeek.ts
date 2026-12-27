@@ -280,7 +280,6 @@ function candidates(input: FullWeekInput, ctx: Ctx, pick: (s: PlannedSession) =>
       || b.session.scheduledDate.localeCompare(a.session.scheduledDate) || a.session.id.localeCompare(b.session.id));
 }
 
-const lower = (text: string) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 
 // One sentence, however the day fell away.
 function lostText(lost: WeekLoss[]): string {
@@ -315,8 +314,8 @@ function openFullWeek(input: FullWeekAdviceInput): ReturnType<typeof fullWeek> {
 export const fullWeekOpen = (input: FullWeekAdviceInput): boolean => !!openFullWeek(input);
 
 /**
- * At most one proposal per week. Without a training that ASCEND may suggest there is no card: the full week and the tip
- * stand in Week (`fullWeekConcern`).
+ * At most one proposal per week. Without a training that ASCEND may suggest there is no card: the full week
+ * stands in Week (`fullWeekConcern`).
  */
 export function fullWeekAdvice(input: FullWeekAdviceInput): Advice[] {
   const id = fullWeekId(input.today);
@@ -356,18 +355,10 @@ export function fullWeekFollowed(log: readonly PlanChangeProposal[], sessions: r
     && p.changes.some((c) => c.action === 'remove' && !!c.plannedSessionId && inWeek.has(c.plannedSessionId) && !!c.generatedBy?.includes(FULL_WEEK_RULE)));
 }
 
-// Only what you placed yourself is left, so letting something go is up to you.
-function ownTip(input: FullWeekInput, ctx: Ctx): string {
-  const none = new Set<string>();
-  if (candidates(input, ctx, (s) => !isYours(s), none).length > 0) return '';
-  const own = candidates(input, ctx, isYours, none).filter((c) => !c.session.fixed)[0];
-  return own ? ` Wil je lucht, sla dan ${lower(own.template.name)} op ${formatWeekdayDateNL(own.session.scheduledDate)} over.` : '';
-}
-
 /**
  * The full week as a point in "Let op", only in the week of today. It has no proposal in Week, because that stands on
  * Vandaag. While it is open there the fact points to it, after "Liever niet" it says that you left everything, and
- * after Akkoord there is no point. Without a training that ASCEND may suggest it names the lightest of your own.
+ * after Akkoord there is no point.
  */
 export function fullWeekConcern(input: FullWeekInput, weekStart: string, status?: 'open' | 'declined' | 'accepted'): PlainConcern | undefined {
   if (status === 'accepted' || mondayOfWeek(weekStart) !== mondayOfWeek(input.today)) return undefined;
@@ -375,7 +366,7 @@ export function fullWeekConcern(input: FullWeekInput, weekStart: string, status?
   if (!state) return undefined;
   const text = shapeText(state.shape);
   const ctx = contextOf(input);
-  const tail = status === 'declined' ? ' Je liet alles staan.' : status === 'open' ? ' Op Vandaag staat een voorstel.' : ownTip(input, ctx);
+  const tail = status === 'declined' ? ' Je liet alles staan.' : status === 'open' ? ' Op Vandaag staat een voorstel.' : '';
   const doubles = new Set(state.shape.doubles);
   const onFullDay = input.sessions.filter((s) => doubles.has(s.scheduledDate) && s.status !== 'skipped' && !ctx.done(s) && ctx.trains(s));
   return {
