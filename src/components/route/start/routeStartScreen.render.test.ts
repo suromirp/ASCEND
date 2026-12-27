@@ -430,6 +430,22 @@ describe('a tap on the map', () => {
     expect(avoidStretch).toHaveBeenCalledOnce();
     expect(actions()!({ lat: 50.005, lon: 5.2 }).map((a) => a.label)).toEqual(['Hierlangs']);
   });
+  it('shows the avoided stretch on the map and says it with a way back', () => {
+    const avoidStretch = vi.fn();
+    const resetAdjust = vi.fn();
+    show(model({ other: other as never, avoidStretch }));
+    act(() => actions()!({ lat: 50.005, lon: 5 })[1].run());
+    show(model({ other: other as never, avoidStretch, resetAdjust, adjust: { deltaKm: 0, avoid: [{ lat: 50.005, lon: 5, radiusM: 150 }], reversed: [] }, adjustLine: 'Bijgestuurd: 1 stuk vermeden.' }));
+    expect(mapProps.last?.piece).toBeDefined();
+    expect(document.querySelector('[data-route-card] [data-said]')!.textContent).toContain('1 stuk vermeden');
+    act(() => button('Terug naar het voorstel')!.click());
+    expect(resetAdjust).toHaveBeenCalled();
+  });
+  it('says why "Hierlangs" did not work, also after "Andere route"', () => {
+    const kept = { route: { style: 'adventure', points: [{ lat: 1, lon: 1 }, { lat: 1.1, lon: 1 }], distanceM: 3000, ascentM: 0 }, changing: true, onOther: () => undefined, onStay: () => undefined, onRemove: async () => true };
+    show(model({ other: { ...other, failLine: 'Daar ligt geen pad.' } as never }), { kept });
+    expect(document.querySelector('[data-route-card] [data-said]')!.textContent).toContain('Daar ligt geen pad.');
+  });
   it('gives neither on a kept route or while a search runs', () => {
     show(model({ stage: 'searching', picked: undefined, pickedOutcome: undefined, mapRoutes: [] }));
     expect(actions()).toBeUndefined();

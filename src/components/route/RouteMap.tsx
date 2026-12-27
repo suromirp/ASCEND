@@ -20,6 +20,7 @@ import type { MapShare } from './mapShare';
 import { RouteLabels } from './RouteLabels';
 import { KeepPlaceForm } from './KeepPlaceForm';
 import { useCover } from './start/useCover';
+import { TAP_ROWS_RIGHT_PX, TAP_ROWS_TOP_PX, tapRowsAtTop } from '../../engine/route/tapRows';
 import { VIA_PICK_LINE } from '../../engine/route/routeOtherLoop';
 import { onReturn } from '../../utils/onReturn';
 import { useMotionMode } from '../core/motion';
@@ -281,10 +282,25 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
 
   // Only "Bewaar als plek" for where you stand: a small button, and the loop stays above it.
   const lone = !!keepAs && !!spot && !pick && !tapped;
+  // Over the panel: how high the buttons and lines are, and whether the buttons for a tapped spot stand at the top.
+  const { box: rowsBox, cover: rowsHeight } = useCover();
+  const [rowsTop, setRowsTop] = useState(false);
+  // A line or a button that stays counts with the panel, so it never lies over the loop.
+  const notice = !pick && !saving ? rowsHeight : 0;
+
   // The panel over the map grew or shrank; also for a map that started again.
   useLayoutEffect(() => {
-    if (cover !== undefined) view.current?.setCover(cover + (lone ? LONE_ROW_PX : 0));
-  }, [cover, lone, base, restart]);
+    if (cover !== undefined) view.current?.setCover(cover + (lone ? Math.max(LONE_ROW_PX, notice) : notice));
+  }, [cover, lone, notice, base, restart]);
+
+  // The buttons for a tapped spot never stand on it.
+  useLayoutEffect(() => {
+    const v = view.current;
+    const el = box.current;
+    if (cover === undefined || !pick || !v || !el) return setRowsTop(false);
+    const loop = (routes.find((r) => r.style === chosen)?.points ?? []).flatMap((p) => v.project(p) ?? []);
+    setRowsTop(tapRowsAtTop({ spot: v.project(pick), loop, width: el.clientWidth, mapHeight: el.clientHeight, bottom: cover + GRIP_OVER_PX, height: rowsHeight }));
+  }, [pick, cover, rowsHeight, routes, chosen]);
 
   // The same map with another base layer.
   useEffect(() => {
@@ -446,31 +462,39 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
       )}
       {!quiet && !viaPick && !pinPick && !(keepAs && saving) && (pick || (keepable && onMakeHome) || (keepAs && spot && !keepFound)) && (
         // Two real buttons for a tapped point; once "Bewaar als plek" is open the rest is text.
-        <div className={saving ? 'flex flex-wrap gap-x-5' : pick && tapActions ? 'grid grid-cols-2 gap-2 py-1' : 'flex flex-wrap gap-2 py-1'}>
+        <div className={saving ? 'flex flex-wrap gap-x-5' : pick && (tapActions || cover !== undefined) ? 'grid grid-cols-2 gap-2 py-1' : 'flex flex-wrap gap-2 py-1'}>
           {pick && !saving && <SecondaryButton tone="ink" disabled={busy !== undefined} onClick={() => void startAt({ tap: pick })}><span className="whitespace-nowrap">{routeWayText.map.startHere}</span></SecondaryButton>}
           {((keepable && (onMakeHome || keepAs)) || (keepAs && spot)) && !saving && <SecondaryButton tone="ink" disabled={busy !== undefined} onClick={() => { setLine(''); setSaving(true); }}><span className="whitespace-nowrap">{routeWayText.map.keep}</span></SecondaryButton>}
           {pick && !saving && tapActions?.(pick).map((a) => <SecondaryButton key={a.label} tone="ink" disabled={busy !== undefined} onClick={() => { setPick(undefined); setLine(''); a.run(); }}><span className="whitespace-nowrap">{a.label}</span></SecondaryButton>)}
           {keepable && saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => void makeHome(keepable)}>{routeWayText.map.makeHome}</TextButton>}
           {saving && <TextButton tone="dim" disabled={busy !== undefined} onClick={() => setSaving(false)}>{routeWayText.map.cancel}</TextButton>}
+          {pick && !saving && cover !== undefined && <div className="col-span-2 flex justify-center"><TextButton tone="dim" disabled={busy !== undefined} onClick={() => { setPick(undefined); setLine(''); }}>{routeWayText.map.cancel}</TextButton></div>}
         </div>
       )}
       {status && <p role="status" className="text-xs leading-snug" style={dim}>{status}</p>}
     </>
   );
-  // Over the map the rows get a ground of their own, so they read on any map; nothing to say is no bar.
+  // Over the map the rows get a ground of their own, so they read on any map; nothing to say is no bar. The map credit
+  // stays at the bottom and keeps clear of the column of round buttons, so it never lies over the "i".
+  const rowsOnMap = (
+    <div ref={rowsBox} className={`pointer-events-auto mx-3 flex flex-col gap-1 rounded-xl border px-3 empty:hidden ${lone && !saving && !line ? 'self-start' : 'py-1'}`} style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}>{rows}</div>
+  );
   const under = covered ? (
-    // The grip of the panel sticks out over the map (GRIP_OVER_PX): nothing to tap lies under it.
-    <div ref={aboveBox} className="pointer-events-none absolute inset-x-0 flex flex-col" style={{ bottom: cover, paddingBottom: GRIP_OVER_PX }}>
-      <div className="pointer-events-auto flex items-end gap-1 self-end">
-        {heights && (
-          <a href={MAPTERHORN_ATTRIBUTION} target="_blank" rel="noopener noreferrer" data-on-map className="relative inline-flex min-h-[44px] min-w-[44px] items-end justify-end">
-            <span className="whitespace-nowrap rounded-md bg-bg/80 px-1.5 text-xs leading-5" style={dim}>© Mapterhorn</span>
-          </a>
-        )}
-        {credit}
+    <>
+      {rowsTop && <div data-rows-top="" className="pointer-events-none absolute left-0 flex flex-col" style={{ top: TAP_ROWS_TOP_PX, right: TAP_ROWS_RIGHT_PX }}>{rowsOnMap}</div>}
+      {/* The grip of the panel sticks out over the map (GRIP_OVER_PX): nothing to tap lies under it. */}
+      <div ref={aboveBox} className="pointer-events-none absolute inset-x-0 flex flex-col" style={{ bottom: cover, paddingBottom: GRIP_OVER_PX }}>
+        {!rowsTop && rowsOnMap}
+        <div className={`pointer-events-auto flex items-end gap-1 self-end${quiet ? '' : ' mr-[3.25rem]'}`}>
+          {heights && (
+            <a href={MAPTERHORN_ATTRIBUTION} target="_blank" rel="noopener noreferrer" data-on-map className="relative inline-flex min-h-[44px] min-w-[44px] items-end justify-end">
+              <span className="whitespace-nowrap rounded-md bg-bg/80 px-1.5 text-xs leading-5" style={dim}>© Mapterhorn</span>
+            </a>
+          )}
+          {credit}
+        </div>
       </div>
-      <div className={`pointer-events-auto mx-3 flex flex-col gap-1 rounded-xl border px-3 empty:hidden ${lone && !saving && !line ? 'self-start' : 'py-1'}`} style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }}>{rows}</div>
-    </div>
+    </>
   ) : rows;
   return (
     <div className={covered ? 'relative h-full min-h-0' : `flex flex-col gap-1${full ? ' h-full min-h-0' : ''}`}>
