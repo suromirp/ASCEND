@@ -7,7 +7,7 @@ Address: `#/week`. Clock: 31 October 2026, 08:00. Width: 390 px.
 HARDLOPEN · LANG
 ## Lange duurloop
 [button: Waarom deze training]
-De langste loop van de week, rustig en op vermoeide benen, voor uithouding en hoogtemeters.
+De langste loop van de week, rustig, voor uithouding en hoogtemeters.
 Zo 1 november · Basis, week 1 van 4 · wennen
 
 --- card 1 ---
