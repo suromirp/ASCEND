@@ -61,9 +61,8 @@ Following a loop on Android: cues at a turn and its own map. Decision:
   calls `forgetSearches()`.
 - A failed search gives a loop back only from the marked start (`engine/route/lastShown.ts`), else no run button. A loop
   shown again keeps its height licence and dark line.
-- That screen holds every choice: climb only on Akkoord, a map tap is one search, no map before consent. Card: safety
-  under the numbers, one message (`cardMessage`). A choice stays on screen after it solved what asked for it, inside
-  the card; half panel: one row of two tiles (`placesShown`). Tile and "Over deze route" share `timesUp`.
+- That screen holds every choice: climb only on Akkoord (`placesShown`), a map tap is one search, no map before consent. Card: safety
+  under the numbers, one message (`cardMessage`). A choice stays on screen after it solved what asked for it.
 - Korter, Langer on time: a clear step (`isClearStep`); "Andere route" after it is not held. Climb short:
   `climbTiles.ts`, `placesWithClimb`.
 - That map is the Briefing's, grown (`mapShare.ts`, `useMapGrow.ts`): one task per step, check frames, no picture in flow.
