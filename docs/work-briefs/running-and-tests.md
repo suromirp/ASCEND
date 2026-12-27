@@ -50,6 +50,9 @@ Test runs and the paces they give, run in detail, zone 2, climb, the short test,
 
 ## Traps
 
+- A new field on a draft must also be copied in `state/logSession.ts#writeLog`, which builds the log field by field;
+  test it through `logSession`.
+
 ### Tests and paces
 - A correction at the source changes the totals, so a stale `bestEffort` is read again. `bestEffortTried`
   stops endless fetching of a series that gave nothing: keep both tied to the totals.

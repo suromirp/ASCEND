@@ -270,6 +270,11 @@ export const TODAY_HELP: Record<string, SettingsHelp> = {
     lead: settingsText.runGround.lead,
     points: settingsText.runGround.points,
   },
+  'loop-waar': {
+    title: settingsText.askGround.title,
+    lead: settingsText.askGround.lead,
+    points: settingsText.askGround.points,
+  },
   'route-grote-wegen': {
     title: 'Grote wegen mijden',
     lead: 'Een voorgestelde lus mijdt grote wegen en knooppunten van snelwegen. Het advies is aan.',

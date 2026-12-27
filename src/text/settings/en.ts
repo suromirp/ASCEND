@@ -23,6 +23,11 @@ export const en: SettingsText = {
   askGround: {
     title: 'Ask where you ran',
     note: 'If the surface of a run is not known, you get the question whether it was road, mixed or trail. Off: no question, and that run does not count in your pace in zone 2.',
+    lead: 'If the surface of a run is not known, one tap tells where you ran.',
+    points: [
+      { head: 'Where', text: 'with your pace in zone 2 on your standing page and with the run in the logbook. You change your answer there too.' },
+      { head: 'Off', text: 'no question. A run like that does not count in your pace in zone 2.' },
+    ],
   },
   aboveMissionPlan: { head: 'Above when there is room', text: 'a proposal about your whole plan that waits for your Akkoord, as one row.' },
   darkAfterSunset: 'Dark after sunset',

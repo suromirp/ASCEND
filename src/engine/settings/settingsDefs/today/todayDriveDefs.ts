@@ -264,6 +264,7 @@ export const TODAY_DRIVE: SettingDef[] = [
     title: settingsText.askGround.title,
     note: settingsText.askGround.note,
     keywords: ['loop', 'waar', 'weg', 'gemengd', 'trail', 'heuvels', 'ondergrond', 'vraag', 'zone 2'],
+    help: true,
   },
   {
     id: 'route-grote-wegen',

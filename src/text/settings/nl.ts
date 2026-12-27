@@ -23,6 +23,11 @@ export const nl = {
   askGround: {
     title: 'Vragen waar je liep',
     note: 'Is van een loop de ondergrond niet bekend, dan krijg je de vraag of het weg, gemengd of trail was. Uit: geen vraag, en die loop telt niet mee in je tempo bij zone 2.',
+    lead: 'Is van een loop de ondergrond niet bekend, dan vertel je met één tik waar je liep.',
+    points: [
+      { head: 'Waar', text: 'bij je tempo bij zone 2 op Je stand en bij de loop in het Logboek. Daar verander je je antwoord ook weer.' },
+      { head: 'Uit', text: 'geen vraag. Zo een loop telt niet mee in je tempo bij zone 2.' },
+    ],
   },
   aboveMissionPlan: { head: 'Boven als er plek is', text: 'een voorstel over je hele plan dat op je Akkoord wacht, als één regel.' },
   darkAfterSunset: 'Donker na zonsondergang',
