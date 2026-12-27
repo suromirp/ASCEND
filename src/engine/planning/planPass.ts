@@ -12,11 +12,14 @@ import type { AfterGoalWindow } from '../running/afterGoalWindows';
 import { applyLeaveBlocks } from '../week/leaveBlock';
 import { planAroundLeave } from '../week/leaveAround';
 import type { Finding } from '../week/weekValidator';
+import { EASY_TEMPLATE_ID } from '../running/runKinds';
+import { tooEarlyFor } from '../week/openDays';
+import { lockLevel } from '../week/weekValidator';
 import { findingsLeft, repairWeeks, type Repair } from '../week/weekRepair';
 import { idHasRole } from './templateRoles';
 import { ownLength, settleShort } from '../week/madeShort';
 import { arrangeWeekForRestDay, type RestWeekday } from '../week/restDay';
-import { DEFAULT_ENABLED_SPORTS, parseWeekShape, weeklyPatternTemplates, type PatternSettings } from '../history/sports';
+import { DEFAULT_ENABLED_SPORTS, parseWeekShape, templateSport, weeklyPatternTemplates, type PatternSettings } from '../history/sports';
 import { withFreshnessProgram, withHillsAsPlanned } from './scheduler';
 import { withFixedMinutesOf } from './substitutions';
 import { PATTERN_SWAPS } from './programLayout';
@@ -33,6 +36,9 @@ export interface PlanPassContext {
   today: string;
   // A proposal names what this run changes, so it plans around what you changed by hand too.
   named?: boolean;
+  // The rows as they are stored. What only got too tight there by what you did is asked in Week and never moved by an
+  // opening (`weekRepair.ts#cameByItself`).
+  stood?: ReadonlyMap<string, PlannedSession>;
   // The first day the week check may move something to (engine/today/eveningBefore.ts). Absent: today.
   placeFrom?: string;
   // The accepted proposals, to know the weeks with only what matters most. Meer fills nothing there.
@@ -102,7 +108,29 @@ const MAX_TURNS = 4;
 /** The whole pass. A training that moved after a race made it short or easier may stand far from that race now, and
  * another one close to it, so then the pass runs again and decides that on the new days. */
 function wholePass(all: PlannedSession[], ctx: PlanPassContext): PlanPassResult {
-  return withHillsAsPlanned(() => turnsUntilStill(all, ctx));
+  const result = withHillsAsPlanned(() => turnsUntilStill(all, ctx));
+  return { ...result, sessions: nothingHeavierWhileIll(result.sessions, ctx.stood ?? new Map(all.map((s) => [s.id, s])), ctx) };
+}
+
+/** While you are ill and just after it, the run makes no training heavier than it stood and brings nothing heavy to those
+ * days (`openDays.ts#tooEarlyFor`): a row stays as it was, a new run is an easy one and other new heavy work is left
+ * out. What stood there heavy already is for the report of the illness. */
+function nothingHeavierWhileIll(sessions: PlannedSession[], stood: ReadonlyMap<string, PlannedSession>, ctx: PlanPassContext): PlannedSession[] {
+  const byId = new Map(ctx.templates.map((t) => [t.id, t]));
+  const logged = new Set(ctx.logs.map((l) => l.plannedSessionId));
+  const early = (s: PlannedSession) => tooEarlyFor(s.scheduledDate, byId.get(s.templateId));
+  if (!sessions.some(early)) return sessions;
+  return sessions.flatMap((s) => {
+    if (s.status === 'skipped' || !early(s) || lockLevel(s, logged, ctx.today) < 2 || idHasRole(s.templateId, 'race', byId)) return [s];
+    const was = stood.get(s.id);
+    if (was && early(was)) return [s];
+    if (was && was.scheduledDate >= ctx.today) return [was];
+    const template = byId.get(s.templateId);
+    if (!template || templateSport(template) !== 'running' || !byId.has(EASY_TEMPLATE_ID)) return [];
+    const { plannedMinutes: _minutes, raceBlock: _block, ...plain } = s;
+    void _minutes; void _block;
+    return [{ ...plain, templateId: EASY_TEMPLATE_ID }];
+  });
 }
 
 /** The pass of every opening and its preview: a training you changed by hand takes no other one along
@@ -215,7 +243,7 @@ function onePass(all: PlannedSession[], own: PlannedSession[], ctx: PlanPassCont
       afterGoals: ctx.afterGoals ?? ctx.blocks.filter((b) => (b.recoveryDays ?? 0) > 0).map((b) => ({ date: b.raceDate, days: b.recoveryDays! })),
       program: ctx.program, dailyTimeBudget: ctx.dailyTimeBudget,
       sameDayPairingPreference: ctx.sameDayPairingPreference, slotDays: ctx.slotDays, minutesOf: ctx.minutesOf, until: ctx.until,
-      leave: ctx.leave, trekRest: ctx.trekRest, leaveCrowding: ctx.leaveCrowding, sportChange: ctx.sportChange,
+      leave: ctx.leave, trekRest: ctx.trekRest, leaveCrowding: ctx.leaveCrowding, sportChange: ctx.sportChange, stood: ctx.named ? undefined : ctx.stood,
     };
     leftIn = (sessions) => findingsLeft({ ...checkInput, sessions });
     const placed = applyLeaveBlocks(afterRace, { check: checkInput, newId: ctx.newId, hikingEnabled: ctx.hikingEnabled, legComplaint: ctx.noGymLegComplaint });

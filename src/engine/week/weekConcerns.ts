@@ -225,8 +225,8 @@ export function weekConcerns(input: CheckInput, weekStart: string): CheckConcern
         // The same sum as `findHeavyConflicts`: a day more after a session whose own log was unusually heavy, so the
         // text never asks for less than the check does.
         const recentLogs = input.logs.filter((l) => daysBetween(l.completedDate, input.today) <= 56);
-        const heavyId = [early, late].find((id) => requiredSpacingDays(id, recentLogs) > 1);
         const templateMap = new Map(input.templates.map((t) => [t.id, t]));
+        const heavyId = [early, late].find((id) => requiredSpacingDays(id, recentLogs, input.sessions, templateMap) > 1);
         const raw = tEarly && tLate ? legSpacingDays(tEarly, tLate) : 1;
         const bumped = raw === 0 && legHeavyDayBefore(dateOf(early), input.sessions, templateMap, [early, late]) ? 1 : raw;
         const wanted = Math.max(1, bumped + (heavyId ? 1 : 0));

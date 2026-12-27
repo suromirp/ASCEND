@@ -230,7 +230,7 @@ export function planWeekFix(input: CheckInput, concern: CheckConcern, weekStart:
     }
     case 'TEST-FRESH': {
       const test = sessionById(concern.finding.subjectId);
-      const near = input.sessions.filter((s) => level(s) === 1 && test && s.scheduledDate < test.scheduledDate && s.scheduledDate >= addDays(test.scheduledDate, -7)).map((s) => s.id);
+      const near = input.sessions.filter((s) => (level(s) === 1 || level(s) === 3) && test && s.scheduledDate < test.scheduledDate && s.scheduledDate >= addDays(test.scheduledDate, -7)).map((s) => s.id);
       push(viaCheck(near));
       // When nothing before the test can change, the test itself goes to a day of the same week with fresh legs, as for
       // TEST-REST. Only a test, never a race.

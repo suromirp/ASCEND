@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TrainingGoal } from '../../models/goals';
 import type { RecentPlanChange } from '../../models/planChange';
-import type { SessionLog, SessionTemplate } from '../../models/training';
+import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import { buildGoalDraft } from '../../engine/goals/goalDraft';
 import { buildFirstPlan, defaultAnswers, type StartAnswers } from '../../engine/planning/firstPlan';
 import { otherLengthOnly } from '../../engine/planning/changeCounts';
+import { patternDays } from '../../engine/planning/planPass';
+import { applyPlanChangeItems } from '../../engine/planning/proposalEngine';
 import { previewProposal, withOldLengths } from '../../engine/planning/proposalPreview';
 import { progressionTarget } from '../../engine/planning/programProgression';
 import { planUpdateAdvice, planUpdateChange, planUpdateProposal } from '../../engine/planning/planUpdateOffer';
@@ -12,6 +14,8 @@ import { isHardRun, isLegHeavyTemplate } from '../../engine/planning/scheduler';
 import { plannedMinutesOf, withDurationScope } from '../../engine/planning/substitutions';
 import { GOAL_DAYS_ID, goalDaysOffer } from '../../engine/running/calmGoalDaysOffer';
 import { askedClimb, isHike } from '../../engine/running/ladderHikes';
+import { weekNotice } from '../../engine/week/weekFixProposal';
+import type { CheckInput } from '../../engine/week/weekValidator';
 import type { StartGoalKind } from '../../engine/week/weekShape';
 import { primePlanningRegisters } from '../../state/planningSync';
 import { racePrepText } from '../../text/racePrep';
@@ -251,6 +255,23 @@ describe('a race that you follow only', () => {
   }, 60000);
 });
 
+// Week as the runner sees it on that day, with Akkoord on fresher legs for the race.
+async function agreeToFresherLegs(race: string, today: string): Promise<void> {
+  const [sessions, logs, templates, programs, settings] = await Promise.all([PlannedSessionsRepo.getAll(), SessionLogsRepo.getAll(), SessionTemplatesRepo.getAll(), ProgramsRepo.getAll(), SettingsRepo.get()]);
+  const program = programs[0] ?? null;
+  const restDay = settings.restDay ?? 1;
+  const minutesOf = (s: PlannedSession, t: SessionTemplate) => plannedMinutesOf(s, t, program);
+  const input: CheckInput = { sessions, logs, templates, today, restDay, program, raceDays: [race], minutesOf, slotDays: patternDays(templates, settings, restDay) };
+  const notice = weekNotice(input, mondayOfWeek(race), true);
+  const concern = notice.concerns.find((c) => c.rule === 'TEST-FRESH');
+  if (!concern) return;
+  const proposal = notice.fixes[concern.key]?.proposal;
+  expect(proposal, concern.headline).toBeDefined();
+  const { sessions: agreed, unsupported } = applyPlanChangeItems(proposal!.changes, sessions, undefined, { by: 'proposal', proposalId: proposal!.id, at: `${today}T08:00:00.000Z` });
+  expect(unsupported).toEqual([]);
+  for (const s of agreed) await PlannedSessionsRepo.put(s);
+}
+
 describe('what is measured per day never lengthens or shortens an eased training', () => {
   it.each([[0, 'no'], [2, 'every second'], [1, 'every']] as const)('a leg day before a race you follow stays as short as it was: %s, %s day logged', async (every, _name) => {
     await start('race', { race: 'half', goalDate: dayOf(28, SUNDAY) });
@@ -259,7 +280,11 @@ describe('what is measured per day never lengthens or shortens an eased training
     const lengths = new Map<string, number>();
     for (let now = addDays(day, -14), i = 0; now < day; now = addDays(now, 1), i++) {
       vi.setSystemTime(new Date(`${now}T08:00:00`));
+      const stood = (await rows()).filter((x) => legs(x) && x.date >= now && x.date < day).map(line);
       await open();
+      // An opening asks in Week and changes no leg day by itself.
+      expect((await rows()).filter((x) => legs(x) && x.date >= now && x.date < day).map(line)).toEqual(stood);
+      await agreeToFresherLegs(day, now);
       for (const r of (await rows()).filter((x) => legs(x) && x.date >= now && x.date < day)) {
         const was = lengths.get(r.id);
         if (was !== undefined && was < 75) expect(r.minutes, `${now}: ${line(r)}`).toBeLessThanOrEqual(was);

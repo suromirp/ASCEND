@@ -80,6 +80,38 @@ export function findingsLeft(input: CheckInput): Pick<RepairResult, 'remaining' 
   return { remaining: chosen, toDecide: all.filter((f) => keys.has(key(f))) };
 }
 
+// The two rules that read what you logged.
+const READS_LOGS: readonly CheckRule[] = ['LEG-SPACING', 'TEST-FRESH'];
+// The days before a test that its leg index weighs.
+const BEFORE_TEST_DAYS = 7;
+const sameRow = (a: PlannedSession, b: PlannedSession) => a.scheduledDate === b.scheduledDate && a.templateId === b.templateId && a.plannedMinutes === b.plannedMinutes && a.status === b.status;
+/** Whether every training of a finding still stands as it was stored, so that this run did not cause the finding. */
+function stoodSo(f: Finding, sessions: readonly PlannedSession[], stood: ReadonlyMap<string, PlannedSession> | undefined): boolean {
+  if (!stood || !READS_LOGS.includes(f.rule)) return false;
+  const before = (s: PlannedSession) => f.rule === 'TEST-FRESH' && s.scheduledDate <= f.date && s.scheduledDate >= addDays(f.date, -BEFORE_TEST_DAYS);
+  const now = sessions.filter((s) => f.sessionIds.includes(s.id) || before(s));
+  const known = new Set(now.map((s) => s.id));
+  return now.every((s) => { const was = stood.get(s.id); return !!was && sameRow(was, s); }) && ![...stood.values()].some((s) => before(s) && !known.has(s.id));
+}
+
+/** Whether a finding came by itself on a plan you agreed to: every training of it stands as stored. Tired legs before a
+ * test grow with the days, so there that is enough. Two leg days too close count only when that is because of what you
+ * did: with each log counted as it was planned, the finding is gone. Week asks what to do about it. */
+function cameByItself(f: Finding, input: CheckInput): boolean {
+  if (!stoodSo(f, input.sessions, input.stood)) return false;
+  if (f.rule === 'TEST-FRESH') return true;
+  const rows = new Map(input.sessions.map((s) => [s.id, s]));
+  const templates = new Map(input.templates.map((t) => [t.id, t]));
+  const logs = input.logs.flatMap((l) => {
+    const row = rows.get(l.plannedSessionId ?? '');
+    const template = row && templates.get(row.templateId);
+    if (!row || !template) return [];
+    const minutes = row.plannedMinutes ?? input.minutesOf?.(row, template) ?? l.durationMinutes;
+    return [{ ...l, rpe: undefined, cardioData: undefined, outdoorData: undefined, workout: undefined, durationMinutes: minutes }];
+  });
+  return !validateWeeks({ ...input, logs }, new Set([mondayOfWeek(f.date)])).some((o) => key(o) === key(f));
+}
+
 export function repairWeeks(input: CheckInput): RepairResult {
   const { byId, logged, until } = context(input);
   const level = (s: PlannedSession) => lockLevel(s, logged, input.today);
@@ -225,6 +257,8 @@ export function repairWeeks(input: CheckInput): RepairResult {
       .filter((f) => !f.fromSport || yours.has(f.subjectId))
       // A length or kind that changes because of a sport: through that proposal, unless the setting is 'auto'.
       .filter((f) => !f.sport || input.sportChange === 'auto' || yours.has(f.subjectId))
+      // What came by itself on a plan you agreed to is asked in Week.
+      .filter((f) => !cameByItself(f, { ...input, sessions }))
       // Without a gym, the step for that period converts the training and never the week check.
       .filter((f) => f.rule !== 'NO-GYM' && f.rule !== 'ILL')
       .filter((f) => (((f.level === 3 || (f.level === 1 && yours.has(f.subjectId))) && movable(byIdNow.get(f.subjectId)!)) || ((f.level === 1 || f.level === 2) && f.rule === 'TEST-FRESH' && !findings.some((o) => o !== f && o.subjectId === f.subjectId))) && !tried.has(key(f)))
