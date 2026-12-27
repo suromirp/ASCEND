@@ -6,14 +6,14 @@ import { creatineText } from '../../../../text/creatine';
 import { AERIAL_CACHE } from '../../../../integrations/aerialImagery';
 import { inDutch } from '../../../../text/language';
 import { routeWayText } from '../../../../text/routeWay';
-
-// These help texts are Dutch only, so the sentence about the photo is too.
-const PHOTO_SOURCES_LINE = inDutch(() => routeWayText.photoSources);
 import { AERIAL_LIMIT_MS, MAP_SOURCE_LIMIT_MS } from '../../../route/routeMap';
 import type { SettingsHelp } from '../../../../data/settingsHelp';
 import { LEGS_AFTER_TEST_NOTE } from '../today/todayCardDefs';
 import { RUN_INSIGHT_NOTE } from '../today/todayInsightDefs';
 import { ADVICE_SHEET_NOTE } from '../today/todayMissionDefs';
+
+// These help texts are Dutch only, so the sentence about the photo is too.
+const PHOTO_SOURCES_LINE = inDutch(() => routeWayText.photoSources);
 
 export const TODAY_HELP: Record<string, SettingsHelp> = {
   kaarten: {
