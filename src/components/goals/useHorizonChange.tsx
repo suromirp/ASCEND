@@ -8,6 +8,7 @@ import { BOTH_NOTE, FAILED_NOTE, followingAdvice, isStored, keepingBoth, outcome
 import { askBeforeApplying, needsConfirmation } from '../../engine/planning/changeImpact';
 import { formatWeekdayDayMonthNL, todayISO } from '../../utils/dates';
 import { joinNL } from '../../utils/joinNL';
+import type { AdviceRule } from '../../data/scheduleRules';
 import type { FixedRaceDay } from '../../engine/goals/fixedRaceDays';
 import { goalsText } from '../../text/goals';
 import { withTimeout } from '../../utils/withTimeout';
@@ -37,6 +38,8 @@ export interface HorizonProposeOptions {
   trainingsOnly?: boolean;
   /** The heading above the notes, when they are not about what stays. */
   notesTitle?: string;
+  /** The rule of the schedule the proposal rests on: it then says where the advice comes from. */
+  rule?: AdviceRule;
   /** The heading above the lines with another length. */
   extraTitle?: string;
   /**

@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { useAppData } from '../../state/AppDataContext';
 import type { Advice, AdviceTrigger } from '../../engine/today/adviceEngine';
 import { Card, Eyebrow, PrimaryButton, SecondaryButton } from '../core/ui';
+import { AdviceSource } from '../planning/AdviceSource';
 import { WhyPanel } from '../core/Why';
 import { TextButton } from '../core/TextButton';
 import { adviceBrief, adviceLead } from '../../engine/today/adviceText';
@@ -220,7 +221,7 @@ export function AdviceItem({ advice, compact = false, primary = false, onOutdate
   );
   const weekPreview = showWeek && advice.proposal && <ProposalSheet advice={advice} onClose={() => setShowWeek(false)} onOutdated={onOutdated} summary={advice.ruleId === PLANNER_RULE ? advice.tip : undefined} />;
 
-  const why = open && <WhyPanel accent={kind.color} className="mt-1">{advice.why}</WhyPanel>;
+  const why = open && <WhyPanel accent={kind.color} className="mt-1">{advice.why}{advice.rule && <AdviceSource rule={advice.rule} className="mt-3" />}</WhyPanel>;
   const weekLoadParts = ownProposal && (
     <>
       {horizon.note && <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }} role="status">{horizon.note}</p>}

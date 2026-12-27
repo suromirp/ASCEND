@@ -20,6 +20,7 @@ import { todayISO } from '../../utils/dates';
 import { useOpenRequest, useSessionPill } from '../forge/session/useForgeSession';
 import { useForgeWords } from '../forge/session/useForgeWords';
 import { useAdviceAccept } from './useAdviceAccept';
+import { AdviceSource } from '../planning/AdviceSource';
 import { Portal } from '../core/Portal';
 import { adviceLead, firstSentence } from '../../engine/today/adviceText';
 import { APPLIED_NOTE } from '../goals/horizonOutcome';
@@ -178,6 +179,7 @@ function FirstAdviceSheet({ advice, onNotNow, onFailed, onDone }: { advice: Advi
                   )}
                   {!!advice.waiting?.length && <p className="mt-2 text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{WAITING_LINE}</p>}
                 </div>
+                {advice.rule && !showDone && <AdviceSource rule={advice.rule} />}
                 {showDone ? (
                   <>
                     <p className="text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }} role="status">{outcome ?? (horizon.note === APPLIED_NOTE ? FIRST_SHEET_APPLIED_NOTE : horizon.note) ?? FIRST_SHEET_DONE_NOTE}</p>

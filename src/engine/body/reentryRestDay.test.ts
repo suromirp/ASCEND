@@ -87,6 +87,7 @@ describe('Monday a rest day after twelve days of nothing', () => {
     const a = all.find((x) => x.ruleId === 'REENTRY')!;
     expect(a).toBeDefined();
     expect(all[0].ruleId).toBe('REENTRY');
+    expect(all[0].rule).toBe('afterBreak');
     expect(a.reentry).toEqual({ from: T, until: t(6), factor: 0.75 });
     expect(a.reentryFirstDay).toMatchObject({ date: T, trainingDate: t(1), restName: name('tpl_herstel'), trainingName: name('tpl_upper_a') });
     expect(a.effect).toContain('Je trainde 12 dagen niet, met ziekte en dagen weg ertussen.');
