@@ -170,6 +170,8 @@ export async function computeHorizonPlan(asked: HorizonChangeInput, deps: Horizo
     input = calmer;
     done = await diffFor(input, registers);
   }
+  // An Akkoord on waves that this change uses up goes with the change, so that undoing it gives it back.
+  if (done.run.wavesSpent) input = { ...input, settings: { ...input.settings, noGoalWaves: undefined } };
   const diff = done.diff;
   const yours = changedByYou(stored, logs, today, await PlanChangeProposalsRepo.getAll());
   const hikes = hikeNote(input, stored, done.run.after, templates, { was: programs[0], now: done.run.program }, registers, today, new Set(diff.items.map((i) => i.plannedSessionId)));

@@ -4,7 +4,10 @@ import { wipeAllData, seedIfEmpty, syncProgramHorizon, PlannedSessionsRepo, Prog
 import { applyHorizonPlanNow, computeHorizonPlan, type HorizonChangeInput } from '../planning/horizonPlan';
 import { NO_GOAL_WAVES_TITLE, mountainStillPlanned, noGoalWavesAdvice, noGoalWavesLines, wavesConsentPatch } from '../../engine/goals/noGoalWaves';
 import { planDirection } from '../../engine/goals/direction';
+import { buildGoalDraft } from '../../engine/goals/goalDraft';
+import { snapshotWritten, undoPlanChangeNow } from '../history/undoPlanChange';
 import type { TrainingGoal } from '../../models/goals';
+import type { RecentPlanChange } from '../../models/planChange';
 
 // A user without a goal keeps the existing plan until Akkoord on neutral waves. Made up: the full program, with all
 // goals archived outside the app.
@@ -81,6 +84,27 @@ describe('existing user without a goal: waves only after Akkoord', () => {
     expect(await offered()).toEqual([]);
     await syncProgramHorizon();
     expect((await open()).filter((s) => HIKES.test(s.templateId) && !s.lock)).toEqual([]);
+  });
+
+  it('a goal uses the Akkoord up, and undoing that goal gives it back', async () => {
+    await archiveAllQuietly();
+    await syncProgramHorizon();
+    await applyHorizonPlanNow(await computeHorizonPlan(proposal));
+    const waves = await snapshot();
+    const goal = buildGoalDraft({ id: 'race', now: `${TODAY}T08:00:00.000Z`, tile: 'run_race', details: { variant: '10k' }, date: '2027-02-07', name: 'Winterloop', priority: 'top', order: 1 });
+    const plan = await computeHorizonPlan({ title: 'Test', why: 'Test.', explanation: 'Test.', trigger: 'goal_created', goals: [goal] });
+    const done = await applyHorizonPlanNow(plan);
+    if (!('before' in done)) throw new Error(done.status);
+    expect((await SettingsRepo.get()).noGoalWaves).toBeUndefined();
+    const { before, addedIds, restore } = done;
+    await undoPlanChangeNow({
+      id: 'goal', trigger: 'goal_created', title: '', lines: [], why: '', before, addedIds, written: await snapshotWritten(before, addedIds), settingsBefore: restore.settings,
+      goalsBefore: restore.goals, goalsAdded: restore.newGoalIds, programBefore: restore.program, programAfter: restore.programAfter, createdAt: new Date().toISOString(),
+    } as RecentPlanChange);
+    await syncProgramHorizon();
+    expect((await SettingsRepo.get()).noGoalWaves).toBe('agreed');
+    expect(await snapshot()).toBe(waves);
+    expect(await offered()).toEqual([]);
   });
 
   it('Liever niet: everything stays, also after new planning rounds', async () => {
