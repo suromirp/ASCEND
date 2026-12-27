@@ -402,6 +402,11 @@ describe('the climb the loop cannot give', () => {
     expect(details.querySelector('[data-plus]')!.className).not.toContain('border');
     guide.spots = [];
   });
+  it('with a watch link the file still downloads straight from "Over deze route"', () => {
+    show(model(short({ sender: {} as never })));
+    act(() => (document.querySelector('[data-route-card] button[aria-label^="Over deze route"]') as HTMLButtonElement ?? button('Over deze route')!).click());
+    expect([...document.querySelector('[data-route-details]')!.querySelectorAll('button')].map((b) => b.textContent)).toContain('GPX downloaden');
+  });
   it('the climbing you can add elsewhere waits behind "Over deze route"', () => {
     const extra = { plus: { kind: 'treadmill', title: 'Buiten plus de loopband', facts: 'Feiten.', sum: 'Samen.', noSpotLine: 'Geen trap.', info: 'i', href: '/plekken' } } as unknown as Partial<RouteSearchModel>;
     show(model(short(extra)));

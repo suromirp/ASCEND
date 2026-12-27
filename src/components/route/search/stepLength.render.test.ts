@@ -118,10 +118,10 @@ describe('Langer and Korter in the route sheet', () => {
     await shorter();
     expect(model.adjustFail).toContain('Geen kortere lus gevonden');
     expect(shown()).toBe(1.03);
-    planner.other = 1.05;
+    planner.other = 1.04;
     await tap(() => model.other.pick('west'));
     expect(model.adjustFail).toBe('');
-    expect(shown()).toBe(1.05);
+    expect(shown()).toBe(1.04);
     await shorter();
     expect(model.adjustFail).toContain('Geen kortere lus gevonden');
     await tap(() => model.setChosen('simple'));

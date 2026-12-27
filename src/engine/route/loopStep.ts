@@ -20,17 +20,25 @@ const round = (km: number) => Math.round(km * 10) / 10;
 const STEP_MARGIN = 1.25;
 const gainOf = (dir: StepDirection, fromM: number, toM: number): number => (dir === 'longer' ? toM - fromM : fromM - toM);
 
+// A walk and a fixed distance: under this share two loops are the same length.
+const REALLY = 0.01;
+
 /**
- * Clearly longer or shorter than the loop it came from: the step the search aimed for, as near as the planner hits a
- * length, and for a run on time never a difference within the quiet band. Whole hill repeats miss the aim by half a
- * repeat, so there the quiet band alone decides.
+ * Longer or shorter than the loop it came from. For a run on time clearly so: the step the search aimed for, as near as
+ * the planner hits a length, and never a difference within the quiet band. Whole hill repeats miss the aim by half a
+ * repeat, so there the quiet band alone decides. A walk and a fixed distance only have to move.
  */
 export function isClearStep(dir: StepDirection, fromM: number, toM: number, target: RouteTarget): boolean {
   const gain = gainOf(dir, fromM, toM);
+  if (!isTimedRun(target) || !target.run) return gain > fromM * REALLY;
   const asked = askedSize(target);
   const aimed = gainOf(dir, fromM, asked) - asked * TIME_CLOSE;
-  if (!isTimedRun(target) || !target.run) return gain >= Math.max(aimed, adjustStepKm(target.distanceKm) * 500);
   return gain > quietSizeM(fromM, target.run.paceSecKm) && (target.hillRepeats === true || gain >= aimed);
+}
+
+// Back on the time of the training from clearly above or below it is always a step worth taking.
+function landsOnTraining(dir: StepDirection, fromM: number, toM: number, trainingM: number): boolean {
+  return gainOf(dir, fromM, trainingM) > trainingM * TIME_CLOSE && Math.abs(toM - trainingM) <= trainingM * TIME_CLOSE;
 }
 
 /** The length to search for, seen from the loop on the screen. `ok` with the length already asked means: nothing new to ask. */
@@ -74,15 +82,20 @@ export function loopStep(i: { training: RouteTarget; deltaKm: number; dir: StepD
   const step = stepFromShown(training, deltaKm, dir, shown);
   if (!step.ok) return { kind: 'line', line: step.line };
   if (step.deltaKm !== deltaKm) return { kind: 'search', deltaKm: step.deltaKm };
-  if (lead && isClearStep(dir, loopSize(shown, training), loopSize(lead, training), searchTarget(training, deltaKm))) return { kind: 'lead' };
+  if (lead) {
+    const [fromM, toM] = [loopSize(shown, training), loopSize(lead, training)];
+    if (isClearStep(dir, fromM, toM, searchTarget(training, deltaKm)) || (isTimedRun(training) && landsOnTraining(dir, fromM, toM, askedSize(training)))) return { kind: 'lead' };
+  }
   // That time was asked already and this is what lies here: go on from the time, or the button would do nothing.
-  const further = stepDistance(training.distanceKm, deltaKm, dir, false, stepKm(training, shown));
+  const further = stepDistance(training.distanceKm, deltaKm, dir, false, isTimedRun(training) ? stepKm(training, shown) : undefined);
   return further.ok ? { kind: 'search', deltaKm: further.deltaKm } : { kind: 'line', line: further.line };
 }
 
 /** What was on the screen at the tap, and how the loops of the new search are ranked. */
 export interface AdjustedFrom {
   sizeM: number;
+  // The size the training itself asks, before any step.
+  trainingM?: number;
   target: RouteTarget;
   named: RouteStyle;
   lean: AscentLean;
@@ -97,6 +110,7 @@ const HILL_REACH = 0.25;
 export function stepFits(dir: StepDirection, from: AdjustedFrom, proposal: RouteProposal): boolean {
   const asked = askedSize(from.target);
   const size = loopSize(proposal, from.target);
+  if (isTimedRun(from.target) && from.trainingM !== undefined && landsOnTraining(dir, from.sizeM, size, from.trainingM)) return true;
   const reach = from.target.hillRepeats ? HILL_REACH : STEP_REACH;
   return isClearStep(dir, from.sizeM, size, from.target) && Math.abs(size - asked) <= asked * reach;
 }
@@ -123,6 +137,8 @@ export function settleStep(dir: StepDirection, from: AdjustedFrom, searched: Rou
   const good = (style: RouteStyle) => { const o = plans[style]; return o.ok && fits(o.proposal); };
   const first = firstLoop(searched, from.named, from.target, from.lean);
   const other = first === 'simple' ? 'adventure' : 'simple';
-  if (good(first)) return { keep: true, plans: onlySteps(searched, fits) };
-  return good(other) ? { keep: true, plans: onlySteps(searched, fits), lead: other } : { keep: false, line: adjustFailLine(dir, 'failed') };
+  // Only a run on time takes the other loops of the search out: a walk and a fixed distance keep what was found.
+  const kept = () => (isTimedRun(from.target) ? onlySteps(searched, fits) : searched);
+  if (good(first)) return { keep: true, plans: kept() };
+  return good(other) ? { keep: true, plans: kept(), lead: other } : { keep: false, line: adjustFailLine(dir, 'failed') };
 }

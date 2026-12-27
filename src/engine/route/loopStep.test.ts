@@ -116,9 +116,26 @@ describe('Korter and Langer are clearly shorter and longer, early or final', () 
     expect(step).toEqual({ ok: true, deltaKm: -1.9 });
     expect(isClearStep('shorter', m(90), m(82), searchTarget(long, -1.9))).toBe(false);
   });
-  it('a walk and a fixed distance keep half a step as the least', () => {
+  it('a walk and a fixed distance only have to move: a loop of 8,6 km follows 9,8 km', () => {
     const walk: RouteTarget = { distanceKm: 9, ascentM: 0 };
-    expect(isClearStep('shorter', 10_000, 9_700, walk)).toBe(false);
-    expect(isClearStep('shorter', 10_000, 9_200, walk)).toBe(true);
+    expect(isClearStep('shorter', 10_000, 9_950, walk)).toBe(false);
+    const from = { sizeM: 9_800, trainingM: 9_000, target: searchTarget(walk, -1), named: 'adventure' as const, lean: 'more' as const, priority: 'distance' as const };
+    expect(stepFits('shorter', from, { ...loop(40), distanceM: 8_600 })).toBe(true);
+  });
+  it('a walk keeps the other loop of the search too', () => {
+    const walk: RouteTarget = { distanceKm: 9, ascentM: 0 };
+    const at = (km: number) => ({ ok: true as const, proposal: { ...loop(40), distanceM: km * 1000 } });
+    const found = { simple: at(9.9), adventure: at(8) } as RoutePlans;
+    const from = { sizeM: 9_800, trainingM: 9_000, target: searchTarget(walk, -1), named: 'adventure' as const, lean: 'more' as const, priority: 'distance' as const };
+    expect(settleStep('shorter', from, found)).toMatchObject({ keep: true, plans: { simple: { ok: true }, adventure: { ok: true } } });
+  });
+  it('a loop on the time of the training is always taken from above with Korter, from below with Langer', () => {
+    const training = m(40);
+    const from = (minutes: number, delta: number) => ({ sizeM: m(minutes), trainingM: training, target: searchTarget(forty, delta), named: 'adventure' as const, lean: 'more' as const, priority: 'distance' as const });
+    expect(stepFits('shorter', from(44, -0.4), loop(40))).toBe(true);
+    expect(stepFits('longer', from(36, 0.4), loop(40))).toBe(true);
+    // From the time itself there is nothing to come back to.
+    expect(stepFits('shorter', from(41, -1), loop(40))).toBe(false);
+    expect(loopStep({ training: forty, deltaKm: 0, dir: 'shorter', shown: loop(44), lead: loop(40) })).toEqual({ kind: 'search', deltaKm: -0.4 });
   });
 });

@@ -40,7 +40,7 @@ import { INITIAL_SEARCH_STATE, answerFor, currentAdjust, failLineFor, needsSearc
 import { adjustKey, adjustSummary, avoidPiece, canReverse, isAdjusted, searchTarget, stepDistance, type AdjustAction, type LoopAdjust, type LoopPiece } from '../../../engine/route/routeAdjust';
 import { loopStep, stepFits, type AdjustedFrom } from '../../../engine/route/loopStep';
 import { isTimedRun } from '../../../engine/route/planner/loopBand';
-import { loopSize } from '../../../engine/route/planner/runTime';
+import { askedSize, loopSize } from '../../../engine/route/planner/runTime';
 import { reverseLoop, type OtherLoopChoice } from '../../../engine/route/routeOtherLoop';
 import { windLine } from '../../../engine/route/routeWind';
 import type { RouteSearchFor, RouteSearchModel } from './routeSearchModel';
@@ -290,7 +290,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const stepping = searchState.pending?.key === key ? searchState.pending : undefined;
   const from = stepping?.from;
   const dir = stepping?.action === 'longer' || stepping?.action === 'shorter' ? stepping.action : undefined;
-  const accept = from && dir ? (p: RouteProposal) => stepFits(dir, from, p) : undefined;
+  const accept = from && dir && isTimedRun(from.target) ? (p: RouteProposal) => stepFits(dir, from, p) : undefined;
 
   const running = useSearchRun({
     may: maySearch({ closing, enabled, asked, ready, searchNeeded, hasPlace: lat !== undefined && lon !== undefined }),
@@ -365,7 +365,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     // Back at a length where you once tapped or took another loop: that no longer decides, the step does.
     if (variant && variant.key === searchKey(keyBase, to)) setVariant(undefined);
     if (tap && !chosen?.here && tap.adjusted === adjustKey(to)) setTap({ ...tap, adjusted: undefined });
-    startAdjust(to, dir, { sizeM: loopSize(shown, trainingTarget), target: searchTarget(trainingTarget, next.deltaKm), named: chosen?.style ?? first, lean: ascentLean, priority });
+    startAdjust(to, dir, { sizeM: loopSize(shown, trainingTarget), trainingM: askedSize(trainingTarget), target: searchTarget(trainingTarget, next.deltaKm), named: chosen?.style ?? first, lean: ascentLean, priority });
   };
   const avoidStretch = (piece: LoopPiece) => {
     const start = pickedRoute?.points[0];
