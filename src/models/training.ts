@@ -1,6 +1,7 @@
 // A SessionTemplate defines a workout, a PlannedSession puts it on a date, a SessionLog records what happened. Logs
 // are append-only: a change of the plan never rewrites one. The few exceptions keep what they replaced and can be
-// undone: `manualMeasured`, `trim`, `sourceSync`, `linkedLater`, `exerciseCorrections` and `gymCorrection`.
+// undone: `manualMeasured`, `trim`, `sourceSync`, `linkedLater`, `exerciseCorrections`, `gymCorrection`,
+// `dayCorrection` and `valueCorrection`.
 
 import type { CountedSportId, SportId } from '../data/sports';
 import type { TrainingKindId } from '../data/trainingKinds';

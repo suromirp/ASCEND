@@ -65,8 +65,9 @@ export function correctValues(log: SessionLog, to: LogValues, at: string): Sessi
   const typed = Math.round(to.durationMinutes);
   if (!Number.isFinite(typed) || typed < 1) return undefined;
   if (to.rpe !== undefined && (!Number.isInteger(to.rpe) || to.rpe < 1 || to.rpe > 10)) return undefined;
-  // The screen shows whole minutes: the same whole minutes are no correction.
-  const minutes = typed === Math.round(log.durationMinutes) ? log.durationMinutes : typed;
+  // The screen shows whole minutes: the whole minutes of the first number are that number, and those of now no change.
+  const known = [firstValues(log).durationMinutes, log.durationMinutes].find((m) => Math.round(m) === typed);
+  const minutes = known ?? typed;
   const rpe = to.rpe ?? log.rpe;
   if (sameValues(log, { durationMinutes: minutes, rpe })) return undefined;
 

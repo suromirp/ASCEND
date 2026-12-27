@@ -71,7 +71,7 @@ export function ValueCorrectionSheet({ log, templateName, onClose }: { log: Sess
           <div className="quiet-form flex flex-col gap-4 pb-4">
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs" style={{ color: 'var(--color-ink-dim)' }}>{logValuesText.duration}</span>
-              <div className="w-32"><NumberField value={minutes} onChange={(v) => { setMinutes(v); setConfirmLong(false); }} unit={logValuesText.minutes} tall /></div>
+              <div className="w-32"><NumberField value={minutes} onChange={(v) => { setMinutes(v); setConfirmLong(false); }} unit="min" tall /></div>
             </div>
             {tooShort && <p className="-mt-2 text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{SHORT_DURATION_TEXT}</p>}
             {/* A second tap on the choice goes back to what stood there: a rating is replaced, never taken away. */}

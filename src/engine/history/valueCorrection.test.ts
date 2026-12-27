@@ -54,7 +54,9 @@ describe('correctValues', () => {
     const odd = run({ durationMinutes: 45.4, cardioData: { durationMinutes: 44, source: 'manual' } });
     expect(correctValues(odd, { durationMinutes: 45, rpe: 4 }, AT)).toBeUndefined();
     expect(correctValues(odd, { durationMinutes: 45, rpe: 5 }, AT)).toMatchObject({ durationMinutes: 45.4, cardioData: { durationMinutes: 44 } });
-    expect(undoValueCorrection(correctValues(odd, { durationMinutes: 50, rpe: 4 }, AT)!)).toEqual(odd);
+    const longer = correctValues(odd, { durationMinutes: 50, rpe: 4 }, AT)!;
+    expect(undoValueCorrection(longer)).toEqual(odd);
+    expect(correctValues(longer, { durationMinutes: 45, rpe: 4 }, AT)).toEqual(odd);
   });
 
   it('works on a strength log, which has no block', () => {

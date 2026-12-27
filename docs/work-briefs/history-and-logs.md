@@ -119,7 +119,9 @@ backup may write.
   `milestoneProgressId`, delete with `deleteIfFromLog`, or you delete another log's line.
 
 - `durationMinutes` stands on the log and in its `cardioData` or `outdoorData`: change and undo both.
-- A correction of duration or rating writes no milestone row: the ladder reads the log itself. A row from before stays.
+- A correction of duration or rating writes no milestone row: the ladder reads the log itself. A row from before
+  stays, also when the corrected numbers no longer reach it.
+- A closed goal holds its own copy of the time of its log (`engine/goals/goalClosing.ts`): a correction does not reach it.
 
 ### Backup and stored shape
 - The copy made before an import is plain and whole (`createPreImportSnapshot`); only the file is compact.
