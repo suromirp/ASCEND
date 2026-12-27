@@ -9,8 +9,8 @@ export const nl = {
   // What goes where, behind that button: a short block per start and one list of the services.
   sent: {
     here: 'Bij elke zoektocht wordt je plek één keer gevraagd en niet als startpunt bewaard. Die gaat precies naar de routeplanner, en op ongeveer 100 m naar OpenStreetMap en Open-Meteo.',
-    home: 'Tik een punt zoals je deur aan op de kaart en kies Bewaar als plek, dan gaat dat punt op dezelfde manier mee als je plek. Het blijft op dit toestel en in je back-up, en zonder Thuis begint de lus waar je nu bent.',
-    approx: 'Alleen je plek, afgerond op ongeveer een kilometer, gaat naar de routeplanner, OpenStreetMap en Open-Meteo. De lus begint dan tot ongeveer 700 m van je deur.',
+    home: 'Tik een punt zoals je deur aan op de kaart en kies Bewaar als plek, dan gaat dat punt op dezelfde manier mee als je plek. Het wordt op dit toestel bewaard en gaat mee in je back-up, en zonder Thuis begint de lus waar je nu bent.',
+    approx: 'Je plek gaat, afgerond op ongeveer een kilometer, naar de routeplanner, OpenStreetMap en Open-Meteo. De lus begint dan tot ongeveer 700 m van je deur.',
     services: 'Deze diensten',
     list: [
       'BRouter, anders Valhalla van FOSSGIS, plant de route.',

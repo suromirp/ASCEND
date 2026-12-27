@@ -223,7 +223,7 @@ describe('outdoors plus a slope, stairs or the treadmill', () => {
     const near = { ...spot('heuvel-b', 'Stuwwal', 90, 1, 30, ['bergop']), name: 'Heuvel B', climbs: [{ lengthM: 1400 }] as never };
     const row = outdoorPlus({ outdoor: { distanceM: 5_000, ascentM: 0 }, target: run, from: START, spots: [TRAP, near], driveLimitMin: 30, preferId: 'heuvel-b' });
     expect(row?.kind === 'spot' && row.spotId).toBe('heuvel-b');
-    expect(row?.brief).toMatch(/^Eerst [\d,]+ km buiten, dan 1\u00a0keer omhoog bij Heuvel B\. In je 36 minuten haal je zo 30 van de 110\u00a0m; voor alle 110\u00a0m ga je er 4\u00a0keer op\.$/);
+    expect(row?.brief).toMatch(/^Eerst [\d,]+ km buiten, dan 1\u00a0keer omhoog bij Heuvel B\. In je 36 minuten haal je zo 30 van de 110\u00a0m, en voor alle 110\u00a0m ga je er 4\u00a0keer op\.$/);
   });
   it('with room enough the second sentence only says what you get', () => {
     const row = outdoorPlus({ outdoor: flat, target: TARGET, from: START, spots: [HILL], driveLimitMin: 30 });

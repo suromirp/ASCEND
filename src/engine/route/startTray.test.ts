@@ -110,14 +110,15 @@ describe('the numbers of a kept route', () => {
 });
 
 describe('the climb of a kept route', () => {
-  const route = { distanceM: 5_000, ascentM: 20, points: line([10, 30, 10]) };
+  const route = { distanceM: 5_000, ascentM: 87, points: line([10, 30, 10]) };
   it('is the number the Briefing says when the training asks climb', () => {
-    expect(keptFacts(route, target({ ascentM: 110 })).climb?.m).toBe(20);
-    expect(sessionRouteFacts(route, target({ ascentM: 110 }))).toContain('20');
+    expect(keptFacts(route, target({ ascentM: 110 })).climb?.m).toBe(90);
+    expect(sessionRouteFacts(route, target({ ascentM: 110 }))).toContain('90');
   });
   it('is none for a nearly flat route on a flat training, as the Briefing says', () => {
-    expect(keptFacts(route, target({})).climb?.m).toBe(0);
-    expect(sessionRouteFacts(route, target({}))).toContain('vrijwel vlak');
+    const low = { ...route, ascentM: 20 };
+    expect(keptFacts(low, target({})).climb?.m).toBe(0);
+    expect(sessionRouteFacts(low, target({}))).toContain('vrijwel vlak');
   });
 });
 

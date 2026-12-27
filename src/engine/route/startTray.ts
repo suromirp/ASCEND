@@ -64,12 +64,12 @@ export function trayFacts(proposal: RouteLike, target: RouteTarget): TrayFacts {
 
 /**
  * The numbers of a route you kept: the same, without how it falls short of the training. The climb is the stored one, by
- * the same rule as the Briefing (sessionRouteFacts): a nearly flat number only counts as none when no climb is asked.
+ * the same rule as the Briefing (sessionRouteFacts), rounded to tens like there: a nearly flat number only counts as none when no climb is asked.
  */
 export function keptFacts(route: RouteLike, target: RouteTarget): TrayFacts {
   const { off: _off, climb, ...facts } = trayFacts(route, target);
   const flat = askedAscent(target) < MIN_ASCENT_TARGET_M && isNearlyFlat(route.ascentM);
-  return { ...facts, ...(climb ? { climb: { m: flat ? 0 : Math.round(route.ascentM), short: false } } : {}) };
+  return { ...facts, ...(climb ? { climb: { m: flat ? 0 : Math.round(route.ascentM / 10) * 10, short: false } } : {}) };
 }
 
 /** Which of Korter and Langer brings a route that is clearly off the time closer to the training. */

@@ -8,8 +8,8 @@ export const en: RouteStartText = {
   firstInfo: 'What gets sent',
   sent: {
     here: 'Each search asks your position once and does not keep it as your start. It goes exactly to the route planner, and to within about 100 m to OpenStreetMap and Open-Meteo.',
-    home: 'Tap a spot such as your door on the map and choose Save as place, and it goes along the same way as your position. It stays on this device and in your backup, and without Home the route starts where you are now.',
-    approx: 'Only your position, rounded to about a kilometre, goes to the route planner, OpenStreetMap and Open-Meteo. The route then starts up to about 700 m from your door.',
+    home: 'Tap a spot such as your door on the map and choose Save as place, and it goes along the same way as your position. It is kept on this device and goes into your backup, and without Home the route starts where you are now.',
+    approx: 'Your position, rounded to about a kilometre, goes to the route planner, OpenStreetMap and Open-Meteo. The route then starts up to about 700 m from your door.',
     services: 'These services',
     list: [
       'BRouter, or else Valhalla from FOSSGIS, plans the route.',
