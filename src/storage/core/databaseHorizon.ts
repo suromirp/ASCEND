@@ -251,12 +251,10 @@ export interface HorizonRun {
   before: PlannedSession[];
   after: PlannedSession[];
   program: Program | null;
-  // The day the plan ends, as the run used it.
-  anchor?: string;
+  // The day the plan ends, as the run used it. `wavesSpent`: a goal used up the Akkoord on waves (noGoalWaves.ts).
+  anchor?: string; wavesSpent?: boolean;
   // Without an end day: the first day on which the rolling plan has no rows of the system any more.
   rollEnd?: string;
-  // A goal steers from here, so the Akkoord on waves without a goal is used up (noGoalWaves.ts).
-  wavesSpent?: boolean;
   // What the week check could not put right, to decide on.
   toDecide?: Finding[];
 }
@@ -596,8 +594,7 @@ async function runProgramHorizon(dryRun: boolean, overrides: HorizonOverrides): 
     after: pass.sessions.filter((s) => !removedFinal.has(s.id)),
     program: next,
     anchor: ctx.anchor,
-    ...(rollEnd ? { rollEnd } : {}),
-    ...(wavesSpent ? { wavesSpent } : {}),
+    ...(rollEnd ? { rollEnd } : {}), ...(wavesSpent ? { wavesSpent } : {}),
     toDecide: pass.toDecide,
   };
 }
