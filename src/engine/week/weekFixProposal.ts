@@ -417,10 +417,15 @@ export function adviceSessionIds(advice: Advice[]): Set<string> {
   return ids;
 }
 
-// Legs for a test of next week stand in this week only when something can still be done about them.
-function shownConcerns(input: CheckInput, weekStart: string): CheckConcern[] {
+// Legs for a test of next week stand in this week only when a training of this week can make them fresher and Vandaag has
+// no proposal for it. Moving the test itself can wait for its own week: the legs are often fresh by then.
+function shownConcerns(input: CheckInput, weekStart: string, taken: ReadonlySet<string>): CheckConcern[] {
   const next = addDays(mondayOfWeek(weekStart), 7);
-  return weekConcerns(input, weekStart).filter((c) => c.finding.date < next || c.rule !== 'TEST-FRESH' || planWeekFix(input, c, weekStart) !== null);
+  const helpsNow = (c: CheckConcern) => {
+    const changes = planWeekFix(input, c, weekStart)?.proposal?.changes ?? [];
+    return changes.length > 0 && changes.every((x) => !!x.fromDate && x.fromDate < next && !taken.has(x.plannedSessionId ?? ''));
+  };
+  return weekConcerns(input, weekStart).filter((c) => c.finding.date < next || c.rule !== 'TEST-FRESH' || helpsNow(c));
 }
 
 /**
@@ -428,7 +433,7 @@ function shownConcerns(input: CheckInput, weekStart: string): CheckConcern[] {
  * Week draws this at once, and the proposals follow when you ask for them.
  */
 export function weekNoticeConcerns(input: CheckInput, weekStart: string, taken: Set<string> = new Set()): WeekNotice {
-  const concerns = shownConcerns(input, weekStart);
+  const concerns = shownConcerns(input, weekStart, taken);
   const covered = concerns.filter((c) => [...c.finding.sessionIds, c.finding.subjectId].some((id) => taken.has(id))).map((c) => c.key);
   return { concerns, fixes: {}, covered };
 }
@@ -452,7 +457,7 @@ function clearOf(fix: Advice | null, touches: (ids: Iterable<string>) => boolean
 }
 
 export function weekNotice(input: CheckInput, weekStart: string, proposals: boolean, taken: Set<string> = new Set()): WeekNotice {
-  const concerns = shownConcerns(input, weekStart);
+  const concerns = shownConcerns(input, weekStart, taken);
   const fixes: Record<string, Advice> = {};
   const covered: string[] = [];
   const touches = (ids: Iterable<string>) => [...ids].some((id) => taken.has(id));

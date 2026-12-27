@@ -257,13 +257,17 @@ describe('a race that you follow only', () => {
 });
 
 // Week as the runner sees it on that day, with Akkoord on fresher legs for the race.
-async function agreeToFresherLegs(race: string, today: string, week = mondayOfWeek(race)): Promise<boolean> {
+async function weekOf(race: string, today: string, week: string) {
   const [sessions, logs, templates, programs, settings] = await Promise.all([PlannedSessionsRepo.getAll(), SessionLogsRepo.getAll(), SessionTemplatesRepo.getAll(), ProgramsRepo.getAll(), SettingsRepo.get()]);
   const program = programs[0] ?? null;
   const restDay = settings.restDay ?? 1;
   const minutesOf = (s: PlannedSession, t: SessionTemplate) => plannedMinutesOf(s, t, program);
   const input: CheckInput = { sessions, logs, templates, today, restDay, program, raceDays: [race], minutesOf, slotDays: patternDays(templates, settings, restDay) };
-  const notice = weekNotice(input, week, true);
+  return weekNotice(input, week, true);
+}
+async function agreeToFresherLegs(race: string, today: string, week = mondayOfWeek(race)): Promise<boolean> {
+  const notice = await weekOf(race, today, week);
+  const sessions = await PlannedSessionsRepo.getAll();
   const concern = notice.concerns.find((c) => c.rule === 'TEST-FRESH');
   if (!concern) return false;
   const proposal = notice.fixes[concern.key]?.proposal;
@@ -311,6 +315,18 @@ describe('what is measured per day never lengthens or shortens an eased training
     await open(2);
     const agreed = (await rows()).filter((r) => legs(r) && r.date >= now && r.date < day).map((r) => r.minutes);
     expect(Math.max(...agreed)).toBeLessThan(Math.max(...stood));
+  }, 60000);
+
+  it('a test of next week that only the test itself could solve is not asked this week', async () => {
+    const day = dayOf(11, WEDNESDAY);
+    const now = addDays(day, -37);
+    await replay({ name: 'Wednesday', level: 'average', route: { kind: 'wizard', answers: { goal: 'race', race: '10k', goalDate: day } }, after: -37 });
+    const planned = await PlannedSessionsRepo.getAll();
+    const week = mondayOfWeek(now);
+    const asked = async (weekStart: string) => (await weekOf(day, now, weekStart)).concerns.some((c) => c.rule === 'TEST-FRESH');
+    expect(planned.some((s) => s.templateId === 'tpl_test_run' && mondayOfWeek(s.scheduledDate) === addDays(week, 7))).toBe(true);
+    expect(await asked(addDays(week, 7))).toBe(true);
+    expect(await asked(week)).toBe(false);
   }, 60000);
 
   it('a leg day that goes to another day and gets short comes back when the race goes', async () => {
