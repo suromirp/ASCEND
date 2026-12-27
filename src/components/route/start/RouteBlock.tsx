@@ -124,9 +124,11 @@ export function RouteBlock({ model, style, proposal, date, said, stays, status, 
           // Quiet, as the ways switch: the mint is the main button.
           ? <div className="quiet-form min-w-0 flex-1"><Segmented tall label={text.kind} value={style} onChange={model.setChosen} options={styles.map((s) => ({ value: s, label: ROUTE_STYLE_NAME[s] }))} /></div>
           : <Eyebrow tone="var(--color-ink-dim)">{ROUTE_STYLE_NAME[style]}</Eyebrow>}
+        {/* Another route, not this one turned round: that is "Andersom" among the wishes. */}
         {other.available && (
-          <button type="button" aria-label={text.other} title={text.other} disabled={other.busy} onClick={() => other.pick('otherSide')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border disabled:opacity-40" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}>
-            <Icon name="ruilen" size={20} />
+          <button type="button" disabled={other.busy} onClick={() => other.pick('otherSide')} className="flex min-h-[44px] shrink-0 flex-col items-center justify-center rounded-xl border px-2 text-xs leading-tight disabled:opacity-40" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}>
+            <Icon name="verplaatst" size={16} />
+            <span className="whitespace-nowrap">{text.other}</span>
           </button>
         )}
       </div>

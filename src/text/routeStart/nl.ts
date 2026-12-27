@@ -34,6 +34,7 @@ export const nl = {
     unpaved: 'Meer onverhard',
     longer: 'Langer',
     shorter: 'Korter',
+    reverse: 'Andersom',
     direction: 'Richting',
   },
   fromHere: 'Vanaf hier',

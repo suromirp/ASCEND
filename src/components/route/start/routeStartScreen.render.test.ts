@@ -442,6 +442,21 @@ describe('the details behind the height line', () => {
   });
 });
 
+describe('turning the loop and another loop', () => {
+  it('"Andersom" turns this loop without a search, "Andere route" asks for another one', () => {
+    const reverse = vi.fn();
+    const pick = vi.fn();
+    show(model({ canReverse: true, reverse, other: { available: true, busy: false, failLine: '', note: '', pick, retry: undefined, choosing: false, cancelVia: vi.fn() } as never }));
+    act(() => (document.querySelector('[data-tray-size] > button') as HTMLButtonElement).click());
+    act(() => button('Andersom')!.click());
+    expect(reverse).toHaveBeenCalledOnce();
+    expect(pick).not.toHaveBeenCalled();
+    act(() => button('Andere route')!.click());
+    expect(pick).toHaveBeenCalledWith('otherSide');
+    expect(button('Andere route')!.textContent).toBe('Andere route');
+  });
+});
+
 describe('a tap on the map', () => {
   const other = { available: true, busy: false, failLine: '', note: '', pick: vi.fn(), applyVia: vi.fn(), choosing: false };
   const actions = () => mapProps.last?.tapActions as ((p: { lat: number; lon: number }) => { label: string; run: () => void }[]) | undefined;
