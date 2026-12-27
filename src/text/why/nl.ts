@@ -68,6 +68,13 @@ export const nl = {
     training: 'deze training',
     planned: 'staat nog in je plan',
   },
+  advice: {
+    title: 'Advies van ASCEND',
+    said: {
+      afterBreak: 'Een richtlijn voor Amerikaanse studentsporters raadt na twee weken rust of langer ook aan om eerst minder te trainen. Dat is de ervaring van experts en geen bewijs, dus niemand weet hoeveel minder voor jou het beste is.',
+    },
+    read: 'Lees de richtlijn',
+  },
   source: {
     open: 'Waar komt dit vandaan',
     title: (minutes: number) => `Waar komt ${minutes} vandaan`,
@@ -144,7 +151,7 @@ export const nl = {
     },
     afterBreak: {
       title: 'Rustig terug na een pauze',
-      said: 'Na een paar weken niets doen neemt je conditie af, en hoe langer de pauze, hoe meer. Met welke stappen je terugkomt, is een keuze.',
+      said: 'Na een paar weken niets doen neemt je conditie af, en hoe langer de pauze, hoe meer. Een richtlijn van experts raadt aan om dan eerst minder te trainen, maar met welke stappen blijft een keuze.',
       who: 'Zeven goed getrainde sporters, en ongeveer 300.000 marathonlopers van wie de trainingen achteraf zijn bekeken.',
       unknown: 'Hoe snel jij terug bent. Krijg je pijn op je borst, hartkloppingen of duizelingen of ben je erg benauwd, stop dan en bel je huisarts.',
     },

@@ -65,6 +65,13 @@ export const en: WhyText = {
     training: 'this workout',
     planned: 'still ahead in your plan',
   },
+  advice: {
+    title: 'Advice from ASCEND',
+    said: {
+      afterBreak: 'A guideline for college athletes in the United States also advises training less at first after two weeks of rest or longer. That is the experience of experts, not proof, so nobody knows how much less is best for you.',
+    },
+    read: 'Read the guideline',
+  },
   source: {
     open: 'Where does this come from',
     title: (minutes: number) => `Where ${minutes} comes from`,
@@ -141,7 +148,7 @@ export const en: WhyText = {
     },
     afterBreak: {
       title: 'Gently back after a break',
-      said: 'After a few weeks of doing nothing your fitness drops, and the longer the break, the more. The steps by which you return are a choice.',
+      said: 'After a few weeks of doing nothing your fitness drops, and the longer the break, the more. A guideline by experts advises training less at first, but the steps by which you return remain a choice.',
       who: 'Seven well-trained athletes, and about 300,000 marathon runners whose training was looked at afterwards.',
       unknown: 'How fast you will be back. If you get chest pain, palpitations, dizziness or bad shortness of breath, stop and call your doctor.',
     },

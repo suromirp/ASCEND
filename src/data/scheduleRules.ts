@@ -25,7 +25,8 @@ export const SCHEDULE_RULES = {
   },
   exactLength: { verdict: 'craft', checked: true, sources: [] },
   firstRuns: { verdict: 'within', checked: false, sources: [] },
-  afterBreak: { verdict: 'craft', checked: true, sources: [pubmed('Coyle', 1984, 6511559), at('Feely', 2022, 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9871827/')] },
+  // The guideline is the agreement of experts, not a measurement, so this stays a choice.
+  afterBreak: { verdict: 'craft', checked: true, sources: [at('Caterisano', 2019, 'https://doi.org/10.1519/SSC.0000000000000477'), pubmed('Coyle', 1984, 6511559), at('Feely', 2022, 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9871827/')] },
   taper: { verdict: 'supported', checked: true, sources: [pubmed('Bosquet', 2007, 17762369), at('Smyth', 2021, 'https://doi.org/10.3389/fspor.2021.735220')] },
   mostlyEasy: { verdict: 'within', checked: true, sources: [pubmed('Rosenblat', 2025, 39888556), pubmed('Lenk', 2025, 40976973)] },
   intervals: { verdict: 'within', checked: true, sources: [pubmed('Helgerud', 2007, 17414804), pubmed('Wen', 2019, 30733142)] },
@@ -44,6 +45,9 @@ export const SCHEDULE_RULES = {
 } as const satisfies Record<string, RuleRecord>;
 
 export type RuleId = keyof typeof SCHEDULE_RULES;
+
+/** The rules a proposal names as its source; the first source of the rule is the one it links. */
+export type AdviceRule = Extract<RuleId, 'afterBreak'>;
 
 export const ruleRecord = (id: RuleId): RuleRecord => SCHEDULE_RULES[id];
 
