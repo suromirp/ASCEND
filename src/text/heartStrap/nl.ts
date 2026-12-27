@@ -15,7 +15,7 @@ export const nl = {
     planHead: 'Je planning',
     planText: 'verandert er niet door.',
   },
-  wear: 'Doe je band om en maak de binnenkant een beetje nat. Hij wordt pas wakker op je huid.',
+  wear: 'Doe je band om en maak de binnenkant een beetje nat. Op je huid wordt hij wakker.',
   find: 'Zoek je band',
   finding: 'Zoeken naar je band…',
   found: 'Tik op je band',

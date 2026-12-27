@@ -1,7 +1,7 @@
 // The chest strap: find it once, and from then on see your heart rate and zone live here.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { heartStrap, type FoundStrap, type HeartStrap, type StrapCheck } from '../../../integrations/heartStrap';
+import { heartStrap, type FoundStrap, type HeartStrap, type StrapCheck, type StrapState } from '../../../integrations/heartStrap';
 import { useAppData } from '../../../state/AppDataContext';
 import { useHeartStrap } from '../../../state/heartStrap';
 import { heartStrapText as text } from '../../../text/heartStrap';
@@ -35,10 +35,13 @@ function StrapPanel({ port }: { port: HeartStrap }) {
   const [check, setCheck] = useState<StrapCheck>();
   const [busy, setBusy] = useState<'asking' | 'finding'>();
   const [found, setFound] = useState<FoundStrap[]>([]);
-  const [problem, setProblem] = useState<string>();
+  const [trouble, setTrouble] = useState<{ line: string; phase: StrapState['phase'] }>();
   const alive = useRef(true);
   const paired = check?.name !== undefined;
   const state = useHeartStrap(paired);
+  // What went wrong belongs to the phase it happened in: with another one it no longer holds.
+  const problem = trouble?.phase === state.phase ? trouble.line : undefined;
+  const setProblem = (line: string | undefined) => setTrouble(line === undefined ? undefined : { line, phase: state.phase });
 
   const look = useCallback(async () => {
     const next = await withTimeout(port.check(), CALL_MS);
@@ -48,11 +51,13 @@ function StrapPanel({ port }: { port: HeartStrap }) {
 
   useEffect(() => {
     alive.current = true;
+    const first = () => void look().catch(() => alive.current && setTrouble({ line: text.failed, phase: 'none' }));
+    first();
     // Back from the settings of the phone: something may have been allowed there.
     const back = () => {
       if (document.hidden) return;
-      setProblem(undefined);
-      void look().catch(() => undefined);
+      setTrouble(undefined);
+      first();
     };
     document.addEventListener('visibilitychange', back);
     return () => {
@@ -61,14 +66,6 @@ function StrapPanel({ port }: { port: HeartStrap }) {
       void port.stopFind().catch(() => undefined);
     };
   }, [look, port]);
-
-  const load = useCallback(() => {
-    setProblem(undefined);
-    look().catch(() => alive.current && setProblem(text.failed));
-  }, [look]);
-  useEffect(load, [load]);
-  // What went wrong was about the moment before: with another phase it no longer holds.
-  useEffect(() => setProblem(undefined), [state.phase]);
 
   async function run(kind: 'asking' | 'finding', work: () => Promise<string | undefined>) {
     if (busy) return;
@@ -133,7 +130,7 @@ function StrapPanel({ port }: { port: HeartStrap }) {
     return problem ? (
       <>
         <p className="st-hint warn" role="alert">{problem}</p>
-        <div className="st-btns"><SecondaryButton onClick={load}>{text.again}</SecondaryButton></div>
+        <div className="st-btns"><SecondaryButton disabled={busy !== undefined} onClick={() => void run('asking', async () => void (await look()))}>{text.again}</SecondaryButton></div>
       </>
     ) : <div style={{ minHeight: 160 }} />;
   }
