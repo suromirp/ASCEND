@@ -111,6 +111,10 @@ public class RouteCueService extends Service implements LocationListener {
     private static final int NOTIFICATION = 7350;
     private static final long TICK_MS = 1000;
     private static final long LOG_TICK_MS = 5000;
+    // The gps is silent: ask again, and not too often, because it may just be searching.
+    private static final long SILENT_MS = 5000;
+    private static final long ASK_AGAIN_MS = 30_000;
+    private static final float SPARE_ACCURACY_M = 25;
     // Older than this the clock of the place is not to be trusted.
     private static final long MAX_AGE_MS = 30_000;
     private static final long END_SOUND_MS = 7000;
@@ -140,6 +144,16 @@ public class RouteCueService extends Service implements LocationListener {
     private long heardMs;
     private long loggedTickMs;
     private boolean saver;
+    private long gpsMs;
+    /** When the gps was asked again; 0 while it answers. */
+    private long askedMs;
+    private boolean spareSaid;
+    private final LocationListener spare = new LocationListener() {
+        @Override public void onLocationChanged(Location place) { spare(place); }
+        @Override public void onProviderEnabled(String provider) { }
+        @Override public void onProviderDisabled(String provider) { }
+        @Override public void onStatusChanged(String provider, int status, Bundle extras) { }
+    };
     private final BroadcastReceiver phoneChanged = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) { phoneChanged(intent.getAction()); }
     };
@@ -264,6 +278,8 @@ public class RouteCueService extends Service implements LocationListener {
         startLog(next);
         heardKey = null;
         loggedTickMs = 0;
+        gpsMs = 0;
+        askedMs = 0;
         PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
         saver = power.isPowerSaveMode();
         state.saver = saver;
@@ -329,6 +345,41 @@ public class RouteCueService extends Service implements LocationListener {
     // Places and ticks come on the thread of the run, start and stop on the main thread: one at a time.
     @Override
     public synchronized void onLocationChanged(Location place) {
+        gpsMs = SystemClock.elapsedRealtime();
+        if (askedMs > 0) {
+            askedMs = 0;
+            if (places != null) places.removeUpdates(spare);
+            event("gps back");
+        }
+        take(place);
+    }
+
+    // The phone's own mix of sources, only while the gps is silent. A vague one would send you to another street.
+    private synchronized void spare(Location place) {
+        if (askedMs == 0 || !place.hasAccuracy() || place.getAccuracy() > SPARE_ACCURACY_M) return;
+        if (!spareSaid) event("place without gps");
+        spareSaid = true;
+        take(place);
+    }
+
+    /** Some phones let the gps sleep with the screen off. Asking again can wake it, and the phone may have another source. */
+    private void askAgain(long ms) {
+        if (gpsMs == 0 || places == null || ms - gpsMs < SILENT_MS || (askedMs > 0 && ms - askedMs < ASK_AGAIN_MS)) return;
+        boolean first = askedMs == 0;
+        askedMs = ms;
+        spareSaid = false;
+        event("gps asked again");
+        try {
+            places.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, this, thread.getLooper());
+            if (first && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && places.hasProvider(LocationManager.FUSED_PROVIDER))
+                places.requestLocationUpdates(LocationManager.FUSED_PROVIDER, 1000, 0, spare, thread.getLooper());
+        } catch (RuntimeException e) {
+            // Then the run goes on as it was: you hear it when a turn can come close.
+            event("asking again failed");
+        }
+    }
+
+    private void take(Location place) {
         Guide now = guide;
         if (now == null || closing || now.follower.isDone()) return;
         long ms = SystemClock.elapsedRealtime();
@@ -370,6 +421,7 @@ public class RouteCueService extends Service implements LocationListener {
             handler.postDelayed(() -> stopSelf(id), END_SOUND_MS);
             return;
         }
+        askAgain(ms);
         double late = player.startSec();
         now.follower.late(late);
         String sound = now.follower.tick(ms);
@@ -560,6 +612,7 @@ public class RouteCueService extends Service implements LocationListener {
         shown = "";
         if (places != null) {
             places.removeUpdates(this);
+            places.removeUpdates(spare);
             unregisterReceiver(phoneChanged);
         }
         places = null;
