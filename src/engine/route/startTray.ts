@@ -89,10 +89,13 @@ export function rowScroll(starts: readonly number[], chosen: { start: number; en
 /**
  * How far the panel scrolls so that the route card does not end under the main button: `bottom` is the card's lower edge
  * measured from the top of what the panel shows, `view` that height, `now` the scroll. A card that fits comes into sight
- * to its last row; a taller one stays where it is, and the panel scrolls by hand.
+ * to its last row; a taller one stays where it is, and the panel scrolls by hand. `must` is the lower edge of what has
+ * to be in sight anyway, the first climb tiles: on a short screen the panel scrolls that far, never past the card's top.
  */
-export function cardScroll(card: { height: number; bottom: number }, view: number, now: number): number {
-  return card.height > view || card.bottom <= view ? now : now + Math.ceil(card.bottom - view);
+export function cardScroll(card: { height: number; bottom: number }, view: number, now: number, must?: number): number {
+  if (card.height <= view) return card.bottom <= view ? now : now + Math.ceil(card.bottom - view);
+  const top = card.bottom - card.height;
+  return must === undefined || must <= view || top <= 0 ? now : now + Math.ceil(Math.min(must - view, top));
 }
 
 /**

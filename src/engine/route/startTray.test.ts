@@ -153,3 +153,13 @@ describe('the lines under the drawing of "Over deze route"', () => {
     expect(detailLines({ wind: 'wind', map: 'map', around: ['around'], loop: [] })).toEqual(['wind', 'map']);
   });
 });
+
+describe('the first climb tiles on a short screen', () => {
+  it('come into sight when the card is taller than the panel, never past the top of the card', () => {
+    const card = { height: 400, bottom: 540 };
+    expect(cardScroll(card, 280, 0)).toBe(0);
+    expect(cardScroll(card, 280, 0, 340)).toBe(60);
+    expect(cardScroll(card, 280, 0, 500)).toBe(140);
+    expect(cardScroll(card, 280, 0, 270)).toBe(0);
+  });
+});

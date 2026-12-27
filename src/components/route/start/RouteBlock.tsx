@@ -94,7 +94,8 @@ export function RouteBlock({ model, style, proposal, date, said, stays, status, 
       if (!card || !panel) return;
       const seen = panel.getBoundingClientRect();
       const at = card.getBoundingClientRect();
-      const to = cardScroll({ height: at.height, bottom: at.bottom - seen.top }, panel.clientHeight, panel.scrollTop);
+      const tile = card.querySelector('[data-climb-tile]')?.getBoundingClientRect();
+      const to = cardScroll({ height: at.height, bottom: at.bottom - seen.top }, panel.clientHeight, panel.scrollTop, tile && tile.bottom - seen.top + 4);
       if (to !== panel.scrollTop) panel.scrollTop = to;
     };
     if (news !== '|') steering.current?.scrollIntoView?.({ block: 'nearest' });

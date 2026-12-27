@@ -21,7 +21,7 @@ function Tile({ title, chosen = false, onClick, children }: { title: string; cho
   return (
     <button type="button" aria-pressed={chosen} onClick={onClick} data-climb-tile="" className="flex min-h-[64px] min-w-0 flex-col justify-between gap-1 rounded-xl border px-3 py-2 text-left [@media(max-height:700px)]:min-h-[52px] [@media(max-height:700px)]:py-1" style={{ borderColor: chosen ? 'var(--color-ink)' : 'var(--color-card-border)' }}>
       <span className="flex items-start justify-between gap-1">
-        <span className="line-clamp-2 min-w-0 break-words text-sm font-medium leading-tight" style={ink}>{title}</span>
+        <span className="min-w-0 break-words text-sm font-medium leading-tight" style={ink}>{title}</span>
         {chosen && <span className="shrink-0" style={ink}><Icon name="vinkje" size={16} /></span>}
       </span>
       <span className="text-xs leading-tight tabular-nums" style={dim}>{children}</span>
