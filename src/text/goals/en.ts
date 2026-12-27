@@ -107,7 +107,7 @@ export const en: GoalsText = {
     stays: (day) => `Your race on ${day} stays, without a goal.`,
   },
   zone2Empty: {
-    noRuns: 'No runs yet. Every week with a run becomes a dot here.',
+    noRuns: 'No runs yet. Every run becomes a mark here.',
     old: 'Your last run is too long ago for this chart.',
     noHeartRate: (runs: number) => `${runs === 1 ? 'Your run has' : 'Your runs have'} no heart rate, so there is no pace here yet.`,
     warm: (runs: number) => (runs === 1 ? '1 warm run does not count.' : `${runs} warm runs do not count.`),

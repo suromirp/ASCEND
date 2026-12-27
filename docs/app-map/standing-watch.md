@@ -15,12 +15,15 @@ Basis, week 1 van 4
 --- card 2 ---
 Tempo bij zone 2
 [button: Wat tempo bij zone 2 zegt]
-6:31 /km
-eerste schatting
-6:31
-10 aug
-deze week
-Of het verandert, zie je na 6 lopen, verspreid over minstens 4 weken, in minstens 3 daarvan.
+[label: Tempo bij zone 2 per loop, sneller staat boven: één loop.]
+onbekend
+Van één loop is niet bekend waar je liep.
+Waar liep je op 23 okt?
+Van deze loop is de ondergrond nog niet bekend
+[label: Waar liep je op 23 okt?]
+[button: Weg]
+[button: Gemengd]
+[button: Trail]
 
 --- card 3 ---
 [button: Kracht1 oefening ging omhoog in 8 weken] (aria: Kracht: 1 oefening ging omhoog in 8 weken)

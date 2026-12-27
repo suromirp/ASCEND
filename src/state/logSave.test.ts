@@ -52,6 +52,11 @@ afterEach(() => {
 });
 
 describe('saveLogWithin: the old training screen and the card Van je horloge', () => {
+  it('a trail run stays a trail run', async () => {
+    expect(await saveLogWithin(makeLogSession(), { ...fromWatch, trailRun: true })).toBe('saved');
+    expect((await SessionLogsRepo.getAll())[0].trailRun).toBe(true);
+  });
+
   it('yes goes through: saved, one log', async () => {
     await PlannedSessionsRepo.put(planned);
     expect(await saveLogWithin(makeLogSession(), forPlanned)).toBe('saved');

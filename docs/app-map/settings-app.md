@@ -15,10 +15,10 @@ Weer
 Plaats
 [button: Uitleg: Plaats]
 Niet gekozen
-[button: Weer, routes en kleding, 13 van 13 aan]
+[button: Weer, routes en kleding, 14 van 14 aan]
 Weer, routes en kleding
 [button: Uitleg: Weer, routes en kleding]
-13 van 13 aan
+14 van 14 aan
 Uiterlijk en geluid
 [button: Lucht bovenaan, Op tijd]
 Lucht bovenaan
