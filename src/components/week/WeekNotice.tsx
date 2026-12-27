@@ -37,19 +37,26 @@ export function WeekNotice({ notice, weekStart }: { notice: WeekNoticeData; week
   const withFix = concerns.map((c) => fixes[c.key]).filter((a): a is NonNullable<typeof a> => !!a);
   // The id alone says whether you answered Liever niet, so this works before the proposal is worked out.
   const idOf = (c: (typeof concerns)[number]) => fixes[c.key]?.id ?? weekFixId(c, plannedSessions);
+  // An answer on Vandaag about the same two trainings counts here too.
+  const answered = (c: (typeof concerns)[number]) => answeredAdviceIds.has(idOf(c))
+    || (!c.plain && c.rule === 'LEG-SPACING' && answeredAfterHard(c.finding.sessionIds, sessionLogs, answeredAdviceIds));
   // A point without a proposal here, such as the full week, gets no button and does not count as open.
   const card = noticeCard({
     concerns, covered, proposalsOn: settings.weekFixProposal !== false,
-    answered: (c) => answeredAdviceIds.has(idOf(c)) || (!c.plain && c.rule === 'LEG-SPACING' && answeredAfterHard(c.finding.sessionIds, sessionLogs, answeredAdviceIds)),
+    answered,
     hasFix: current.outcome === 'ready' ? (c) => !!fixes[c.key] : undefined,
   });
   const shown = concerns.slice(0, SHOWN);
   const rest = concerns.length - shown.length;
   const sheetAdvice = withFix.find((a) => a.id === proposalId);
 
+  const firstOpen = (n: WeekNoticeData) => {
+    const list = n.concerns.flatMap((c) => { const fix = n.fixes[c.key]; return fix ? [{ c, fix }] : []; });
+    return (list.find((x) => !answeredAdviceIds.has(x.fix.id) && !answered(x.c)) ?? list[0])?.fix;
+  };
   const ask = () => {
     if (full) {
-      const pick = withFix.find((a) => !answeredAdviceIds.has(a.id)) ?? withFix[0];
+      const pick = firstOpen(full);
       if (pick) setProposalId(pick.id);
       return;
     }
@@ -59,8 +66,7 @@ export function WeekNotice({ notice, weekStart }: { notice: WeekNoticeData; week
       try {
         const result = weekFixesFor(weekStart);
         setWork({ for: notice, outcome: 'ready', full: result });
-        const list = result.concerns.map((c) => result.fixes[c.key]).filter((a): a is NonNullable<typeof a> => !!a);
-        const pick = list.find((a) => !answeredAdviceIds.has(a.id)) ?? list[0];
+        const pick = firstOpen(result);
         if (pick) setProposalId(pick.id);
       } catch (err) {
         console.error('Het weekvoorstel kon niet worden berekend:', err);

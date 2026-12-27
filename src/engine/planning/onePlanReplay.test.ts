@@ -83,6 +83,8 @@ const testWeek = (extra: PlannedSession[] = []): PlannedSession[] => [
   row('tempo', 'tpl_tempo_run', '2026-11-11', '2026-11-09'),
   ...extra,
 ];
+// The same week without the hill intervals of Saturday, so the leg day can go to a later day.
+const withRoom = (extra: PlannedSession[] = []) => testWeek(extra).filter((s) => s.id !== 'hills');
 const afterTest = (extra: PlannedSession[] = []) => computeAdvice({
   logs: [testLog], plannedSessions: testWeek(extra), templates, injuries: [], program: null, dailyTimeBudget: {}, sameDayPairingPreference: 'automatic', respondedIds: new Set(), asOf: '2026-11-04',
 });
@@ -113,7 +115,7 @@ describe('symptom D: contradicting advice after a hard test', () => {
   it('no HARD-THEN-SPACE either after a race with effort 9; an ordinary hard run does get it', () => {
     const race: SessionLog = { ...testLog, id: 'log-race', templateId: 'tpl_race', bestEffort: undefined } as SessionLog;
     const run: SessionLog = { ...testLog, id: 'log-run', templateId: 'tpl_easy_run', bestEffort: undefined } as SessionLog;
-    const legsToday = testWeek([row('legs', 'tpl_lower_a', '2026-11-04', '2026-11-02')]);
+    const legsToday = withRoom([row('legs', 'tpl_lower_a', '2026-11-04', '2026-11-02')]);
     const advise = (log: SessionLog) => computeAdvice({
       logs: [log], plannedSessions: legsToday, templates, injuries: [], program: null, dailyTimeBudget: {}, sameDayPairingPreference: 'automatic', respondedIds: new Set(), asOf: '2026-11-04',
     }).map((a) => a.ruleId);
@@ -132,7 +134,7 @@ describe('symptom D: contradicting advice after a hard test', () => {
     // The other way round, with the run after the test, the run is the latest hard log and the rule does apply.
     const eveningRun: SessionLog = { ...morningRun, id: 'log-evening', completedAt: '2026-11-03T18:00:00Z' } as SessionLog;
     const later = computeAdvice({
-      logs: [testLog, eveningRun], plannedSessions: testWeek([row('legs', 'tpl_lower_a', '2026-11-04', '2026-11-02')]), templates, injuries: [], program: null, dailyTimeBudget: {}, sameDayPairingPreference: 'automatic', respondedIds: new Set(), asOf: '2026-11-04',
+      logs: [testLog, eveningRun], plannedSessions: withRoom([row('legs', 'tpl_lower_a', '2026-11-04', '2026-11-02')]), templates, injuries: [], program: null, dailyTimeBudget: {}, sameDayPairingPreference: 'automatic', respondedIds: new Set(), asOf: '2026-11-04',
     });
     expect(later.find((a) => a.ruleId === 'HARD-THEN-SPACE')?.relatedLogId).toBe('log-evening');
   });
