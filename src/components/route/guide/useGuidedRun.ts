@@ -31,6 +31,8 @@ const ANSWER_MS = 8_000;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // Someone reads the question of the phone before answering it.
 const ASK_MS = 60_000;
+// Turns kept without the roundabouts are good enough to start with when the planner is slow.
+const KEPT_AFTER_MS = 6_000;
 const START_MS = 15_000;
 
 export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | undefined, quiet: boolean, templateId?: string) {
@@ -68,21 +70,33 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
       (route) => tracedLine(route, (line) => gated(() => valhallaTurns(line, { timeoutMs: ANSWER_MS })), (line) => gated(() => valhallaPaths(line, { timeoutMs: ANSWER_MS }))),
     ];
     const roundabouts = fetchRoundabouts(loop);
-    withTimeout(findTurns(loop, sources, wait, () => current && setBusy(true)), READ_MS)
+    let early = false;
+    const slow = kept && setTimeout(() => {
+      if (!current) return;
+      early = true;
+      setBusy(false);
+      setLine(kept.line);
+      setStage('ready');
+    }, KEPT_AFTER_MS);
+    withTimeout(findTurns(loop, sources, wait, () => current && !early && setBusy(true)), READ_MS)
       .catch((): TurnAnswer => ({ ok: false, reason: 'busy' }))
       .then(async (answer) => {
         const rings = answer.ok ? await roundabouts : undefined;
         if (!current) return;
         current = false;
+        clearTimeout(slow);
         setBusy(false);
         if (answer.ok) {
           const line = rings ? withRoundabouts(answer.line, rings) : answer.line;
           // Without the roundabouts it is good enough for now; the next time asks again.
           keepFoundTurns(loop, line, !!rings);
+          // You may be running on the line that stands there already.
+          if (early) return;
           setLine(line);
           setStage('ready');
           return setProblem(undefined);
         }
+        if (early) return;
         if (kept) {
           setLine(kept.line);
           return setStage('ready');
@@ -92,6 +106,7 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
       });
     return () => {
       current = false;
+      clearTimeout(slow);
     };
   }, [loop, known, kept, attempt, quiet]);
 

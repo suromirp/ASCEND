@@ -83,6 +83,30 @@ it('starts with the turns of the loop and shows the next one', async () => {
   expect(text()).toContain('70 m naar de lijn');
 });
 
+it('starts with the turns kept without roundabouts when the planner fails or is slow', async () => {
+  phone.rings.mockResolvedValue(undefined);
+  await render();
+  expect(text()).toContain('Afslagen1');
+  await act(async () => root.unmount());
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  phone.turns.mockResolvedValue({ ok: false, reason: 'offline' });
+  phone.traced.mockResolvedValue({ ok: false, reason: 'offline' });
+  await render();
+  expect(text()).toContain('Afslagen1');
+  await act(async () => root.unmount());
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  phone.turns.mockReturnValue(new Promise(() => undefined));
+  vi.useFakeTimers();
+  try {
+    await render();
+    expect(text()).not.toContain('Afslagen1');
+    await act(async () => vi.advanceTimersByTimeAsync(6_500));
+    expect(text()).toContain('Afslagen1');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it('stops only after a second tap, and forgets the line', async () => {
   await render();
   await tap('Start');

@@ -23,6 +23,8 @@ final class RouteFollower {
     private static final double WRONG_WAY_SURE_M = 10;
     private static final double WRONG_WAY_DEG = 50;
     private static final long WRONG_WAY_MS = 5000;
+    // Around the outside of a corner the distance grows for a moment only.
+    private static final double WRONG_WAY_GROWS_M = 7;
     private static final double BACK_M = 20;
     private static final int BACK_FIXES = 3;
     private static final double SAME_SPOT_M = 40;
@@ -137,6 +139,7 @@ final class RouteFollower {
     /** Of this cue the first turn is behind you without a word: only its second half may still sound. */
     private int half = -1;
     private long wrongWaySinceMs = -1;
+    private double wrongWayFromM;
     private long startMs = -1;
     private long lastFixMs = -1;
     private long lastOnMs = -1;
@@ -280,8 +283,10 @@ final class RouteFollower {
             boolean wrongWay = here.distance > WRONG_WAY_M && accuracyM <= WRONG_WAY_SURE_M && speedMs >= MOVING && !Double.isNaN(bearing)
                 && turnDeg(pieceAt(here.alongM + 1), bearing) > WRONG_WAY_DEG && justAfterACue(here.alongM);
             if (!wrongWay) wrongWaySinceMs = -1;
-            else if (wrongWaySinceMs < 0) wrongWaySinceMs = nowMs;
-            else if (nowMs - wrongWaySinceMs >= WRONG_WAY_MS && !nearEnd()) {
+            else if (wrongWaySinceMs < 0) {
+                wrongWaySinceMs = nowMs;
+                wrongWayFromM = here.distance;
+            } else if (nowMs - wrongWaySinceMs >= WRONG_WAY_MS && here.distance >= wrongWayFromM + WRONG_WAY_GROWS_M && !nearEnd()) {
                 wrongWaySinceMs = -1;
                 if (awaySinceMs < 0) awaySinceMs = nowMs;
                 off = true;

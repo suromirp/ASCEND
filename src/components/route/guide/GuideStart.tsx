@@ -5,7 +5,7 @@ import { guideText } from '../../../text/guide';
 import { formatNumberNL } from '../../../utils/number';
 import { SheetRow, SheetRows } from '../../core/SheetRows';
 import { TextLink } from '../../core/TextButton';
-import { PrimaryButton, SecondaryButton, StatusPill, Toggle } from '../../core/ui';
+import { PrimaryButton, StatusPill, Toggle } from '../../core/ui';
 import { Fact, GroundLegend } from './GuideParts';
 import { GroundBand, TerrainGraph } from './TerrainGraph';
 import type { GuideStage } from './useGuidedRun';
@@ -82,7 +82,7 @@ export function GuideStart({ points, along, terrain, turns, stage, busy, problem
         {saver && !problem && (
           <div className="flex items-center gap-3">
             <p role="status" className="min-w-0 flex-1 text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{guideText.saverBefore}</p>
-            <div className="flex w-24 shrink-0"><SecondaryButton className="w-full" onClick={onSaver}>{guideText.saverOff}</SecondaryButton></div>
+            <button type="button" onClick={onSaver} className="h-11 shrink-0 rounded-full border-[1.5px] px-5 text-[15px] font-semibold" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}>{guideText.saverOff}</button>
           </div>
         )}
         {line && <p role="status" className="text-sm leading-snug" style={{ color: problem || stage === 'ready' ? 'var(--color-warning)' : 'var(--color-ink-dim)' }}>{line}</p>}

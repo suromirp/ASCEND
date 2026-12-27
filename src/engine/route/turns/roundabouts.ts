@@ -16,12 +16,14 @@ const ZONE_M = 22;
 const LARGEST_M = 60;
 // A path that swings out for a moment has not left it.
 const GAP_M = 20;
-// The way you come in and go out is that of the line itself, over this length before the first and after the last bend.
+// The way you come in and go out is that of the line itself, over this length before and after the roundabout.
 const ARM_M = 25;
 // Below this the line goes on the way it came.
 const STRAIGHT_DEG = 30;
 // The way out can lie a bit beside the way in, and the path on one side of the ring.
 const ACROSS_DEG = 45;
+// Further aside than this the way out is another road: a crossing with a step in it, where every bend counts.
+const ASIDE_M = 15;
 
 interface Visit {
   fromM: number;
@@ -50,11 +52,16 @@ function visits(points: readonly RoutePoint[], along: readonly number[], ring: R
     .map(({ fromM, toM }) => ({ fromM, toM, acrossDeg: signedAngle(bearing(pointAt(points, along, Math.max(0, fromM - ARM_M)), ring), bearing(ring, pointAt(points, along, Math.min(totalM, toM + ARM_M)))) }));
 }
 
-/** How far the line itself has turned over these bends. */
-function turnedDeg(points: readonly RoutePoint[], along: readonly number[], firstM: number, lastM: number): number {
-  const totalM = along[along.length - 1];
-  const way = (fromM: number, toM: number) => bearing(pointAt(points, along, Math.max(0, fromM)), pointAt(points, along, Math.min(totalM, toM)));
-  return signedAngle(way(firstM - ARM_M, firstM), way(lastM, lastM + ARM_M));
+/** How far the line itself turns along the roundabout, and how far aside of the way in it goes on. */
+function turnOver(points: readonly RoutePoint[], along: readonly number[], { fromM, toM }: Visit, bends: readonly TurnHint[]): { turned: number; asideM: number } {
+  const place = (m: number) => pointAt(points, along, Math.min(along[along.length - 1], Math.max(0, m)));
+  const wayIn = bearing(place(fromM - ARM_M), place(fromM));
+  const between = signedAngle(wayIn, bearing(place(toM), place(toM + ARM_M)));
+  // Two directions cannot tell 200 degrees right from 160 left; the bends themselves can.
+  const summed = bends.reduce((sum, h) => sum + (h.kind === 'around' ? 0 : h.angle), 0);
+  const [from, to] = [place(fromM), place(toM + ARM_M)];
+  const aside = (signedAngle(wayIn, bearing(from, to)) * Math.PI) / 180;
+  return { turned: between + 360 * Math.round((summed - between) / 360), asideM: Math.abs(Math.sin(aside)) * metersBetween(from, to) };
 }
 
 export function withRoundabouts(line: TurnLine, rings: readonly Roundabout[]): TurnLine {
@@ -73,12 +80,12 @@ export function withRoundabouts(line: TurnLine, rings: readonly Roundabout[]): T
       if (heard.length === 0) continue;
       const first = heard[0];
       const last = heard[heard.length - 1];
-      const turned = turnedDeg(points, along, along[first.at], along[last.at]);
+      const { turned, asideM } = turnOver(points, along, visit, inside);
       const straight = Math.abs(turned) < STRAIGHT_DEG;
       const side = turned < 0 ? 'left' : 'right';
       // A real turn may never disappear: straight on only where the bends undo each other and you do cross the roundabout,
       // and one bend keeps the side it has.
-      if (straight ? heard.length === 1 || Math.abs(visit.acrossDeg) > ACROSS_DEG : heard.length === 1 && moveOf(first) !== side) continue;
+      if (straight ? heard.length === 1 || asideM > ASIDE_M || Math.abs(visit.acrossDeg) > ACROSS_DEG : heard.every((h) => moveOf(h) !== side)) continue;
       const one: TurnHint = { at: first.at, kind: 'roundabout', angle: turned, untilM: along[last.at] - along[first.at], ...(straight ? {} : { side }) };
       if (last !== first && !straight) {
         const way = moveOf(last);

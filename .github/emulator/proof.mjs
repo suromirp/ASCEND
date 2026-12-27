@@ -121,6 +121,10 @@ try {
   const start = p.getByRole('button', { name: 'Start', exact: true });
   await start.waitFor({ timeout: 30000 });
   await p.waitForFunction(() => /Afslagen/.test(document.body.innerText) || /Opnieuw proberen/.test(document.body.innerText), null, { timeout: 90000 }).catch(() => {});
+  for (let i = 0; i < 5 && /Opnieuw proberen/.test(await text()); i++) {
+    log('planner busy, waiting'); await sleep(120000); await p.getByRole('button', { name: 'Opnieuw proberen' }).click();
+    await p.waitForFunction(() => /Afslagen/.test(document.body.innerText) || /Opnieuw proberen/.test(document.body.innerText), null, { timeout: 90000 }).catch(() => {});
+  }
   await sleep(1500); png('3-start-screen'); log('screen:', (await text()).slice(-500));
 
   const M = 111195; const dist = (a, b) => Math.hypot((b.lat - a.lat) * M, (b.lon - a.lon) * M * Math.cos((a.lat * Math.PI) / 180));

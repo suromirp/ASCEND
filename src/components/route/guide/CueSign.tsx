@@ -8,7 +8,7 @@ export function CueSign({ sign, size, turnDeg = 0, children }: { sign: CueSound 
   if (!drawn) return children;
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: drawn.mirrored ? 'scaleX(-1)' : `rotate(${turnDeg}deg)` }}>
-      {drawn.behind && <path d={drawn.behind} opacity="0.35" />}
+      {drawn.behind && <path d={drawn.behind} opacity="0.5" />}
       <path d={drawn.d} />
     </svg>
   );

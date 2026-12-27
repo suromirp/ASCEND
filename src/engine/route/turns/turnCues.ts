@@ -28,6 +28,8 @@ export function moveOf(hint: TurnHint): Move | undefined {
 
 const ROUND: Record<TurnSide | 'straight', RoundKey> = { left: 'roundLeft', right: 'roundRight', straight: 'roundStraight' };
 
+const exitCue = (side: TurnSide, atM: number): TurnCue => ({ key: side === 'left' ? 'exitLeft' : 'exitRight', atM, lastM: atM });
+
 export function turnCues(line: TurnLine): TurnCue[] {
   const along = cumulative(line.points);
   const cues: TurnCue[] = [];
@@ -40,8 +42,16 @@ export function turnCues(line: TurnLine): TurnCue[] {
       if (move === undefined && hint.untilM === undefined) continue;
       const exitM = hint.exit && along[hint.exit.at];
       const twice = exitM !== undefined && exitM - atM >= LEAST_EXIT_M;
+      const before = cues[cues.length - 1];
+      // Right behind another turn there is no room for a word of its own.
+      if (move && before && (before.key === 'left' || before.key === 'right') && atM - before.atM <= JOIN_TURNS_M) {
+        before.key = `${before.key}-${move}`;
+        before.lastM = atM;
+        if (twice && hint.exit) cues.push(exitCue(hint.exit.side, exitM));
+        continue;
+      }
       cues.push({ key: ROUND[move ?? 'straight'], atM, lastM: twice ? atM : atM + (hint.untilM ?? 0) });
-      if (twice && hint.exit) cues.push({ key: hint.exit.side === 'left' ? 'exitLeft' : 'exitRight', atM: exitM, lastM: exitM });
+      if (twice && hint.exit) cues.push(exitCue(hint.exit.side, exitM));
       continue;
     }
     if (move === undefined) continue;

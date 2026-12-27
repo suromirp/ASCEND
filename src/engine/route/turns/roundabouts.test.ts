@@ -61,6 +61,42 @@ describe('a roundabout', () => {
     }
   });
 
+  it('two bends to one side never become the other side', () => {
+    for (const radiusM of [8, 15, 30, 60]) {
+      for (const length of [15, 30, 50, 80]) {
+        for (const second of [60, 85, 95, 120, 150]) {
+          for (const mirror of [1, -1]) {
+            const a = [-(radiusM + 20) * mirror, 15];
+            const b = [a[0] + length * mirror, 15];
+            const way = ((90 + second) * Math.PI) / 180;
+            const line = path([a[0], -200], a, b, [b[0] + Math.sin(way) * 200 * mirror, b[1] + Math.cos(way) * 200]);
+            const wrong = mirror === 1 ? /left/i : /right/i;
+            const said = keys(line, [{ ...at([0, 0]), radiusM }]);
+            expect(said.length).toBeGreaterThan(0);
+            for (const key of said) expect(key).not.toMatch(wrong);
+          }
+        }
+      }
+    }
+  });
+
+  it('a crossing with a step in it keeps both turns', () => {
+    for (const radiusM of [8, 15, 30, 60]) {
+      for (const shift of [20, 24, 30, 45]) {
+        for (const side of [1, -1]) {
+          const line = path([0, -200], [0, -radiusM - 15], [shift * side, -radiusM - 15], [shift * side, 230]);
+          expect(keys(line, [{ ...at([0, 0]), radiusM }]).join('-').replace(/round(.)/g, (_, c: string) => c.toLowerCase())).toBe(turnCues(line).map((c) => c.key).join('-'));
+        }
+      }
+    }
+  });
+
+  it('a turn just before the ring and the roundabout are one word', () => {
+    const line = path([-200, -56], [5, -56], [5, -26], [-200, -26]);
+    const said = turnCues(withRoundabouts(line, [RING]));
+    expect(said.map((c) => c.key)).toEqual(['left-left']);
+  });
+
   it('across and then a real turn right after it still says the turn', () => {
     const line = path([5, -200], [5, -26], [24, -10], [24, 10], [5, 26], [5, 36], [200, 36]);
     const said = keys(line);

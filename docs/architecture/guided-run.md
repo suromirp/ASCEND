@@ -47,8 +47,9 @@ A cue stays on the screen for a moment after it sounded ("Net gehoord"), because
 ## Roundabouts
 
 A roundabout is one choice for a runner. `src/engine/route/turns/roundabouts.ts` lays the rings of the map on the line and compares
-the way of the line before the first bend with that after the last; the small bends in between go away. A real turn may never go away: straight
-on only when the bends undo each other and the line crosses the ring, one bend keeps its own side. You hear left, right or straight on
+the way of the line before the ring with that after it; the small bends in between go away. A real turn may never go away: straight
+on only when the bends undo each other and you go on in line with where you came from, one bend keeps its own side. Two directions cannot tell 200
+degrees right from 160 left, so the angles of the bends decide. Test one bend, two to one side, and a crossing with a step in it. You hear left, right or straight on
 ahead of it, and a second short cue where you leave it when that is another bend. Straight on has no tone, only a word when the voice is on.
 
 - The planner's own angle for a roundabout adds up the bends on the ring only: a right turn at the first exit comes as about -81.
