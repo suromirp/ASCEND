@@ -6,7 +6,7 @@ import { zoneBpm, type HeartRateSettings } from './heartRateZones';
 const LEAST_ZONE_5 = 10;
 
 /** 0 is below zone 1. */
-export type LiveZone = 0 | 1 | 2 | 3 | 4 | 5;
+type LiveZone = 0 | 1 | 2 | 3 | 4 | 5;
 
 export interface ZoneBar {
   zone: LiveZone;

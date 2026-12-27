@@ -14,7 +14,7 @@ export function HeartNow({ bpm, hr }: { bpm: number | undefined; hr: HeartRateSe
     <div role="img" aria-label={bpm === undefined ? text.title : text.picture(bpm, zoneName)}>
       <div className="flex items-end justify-between gap-3">
         <p className="whitespace-nowrap text-[64px] font-bold leading-[68px] tabular-nums tracking-tight" style={{ color: bpm === undefined ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>
-          {bpm ?? '…'}<span className="ml-2 text-lg font-semibold tracking-normal" style={{ color: 'var(--color-ink-dim)' }}>{text.bpm}</span>
+          {bpm ?? '--'}<span className="ml-2 text-lg font-semibold tracking-normal" style={{ color: 'var(--color-ink-dim)' }}>{text.bpm}</span>
         </p>
         {zone !== undefined && (
           <p className="mb-2 flex items-center gap-2 whitespace-nowrap text-[22px] font-bold leading-7">

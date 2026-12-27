@@ -5,7 +5,7 @@ export const en: HeartStrapText = {
   rowLine: 'Pair your chest strap with your phone.',
   settingNote: 'Pair your chest strap with your phone and see your heart rate and your zone live.',
   visibleWhen: 'Visible once you have the newest Android app',
-  line: 'Your chest strap then talks to your phone too.',
+  line: 'See on your phone how hard your heart is working.',
   helpLead: 'ASCEND reads your chest strap directly over Bluetooth. Every strap with Bluetooth works.',
   help: {
     watchHead: 'Your watch',
