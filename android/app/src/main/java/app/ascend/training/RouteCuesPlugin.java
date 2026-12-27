@@ -150,7 +150,8 @@ public class RouteCuesPlugin extends Plugin {
     @PluginMethod
     public void openSaver(PluginCall call) {
         try {
-            getActivity().startActivity(new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS));
+            // A task of its own: when that page crashes, Android closes the screen that opened it along with it.
+            getActivity().startActivity(new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             call.resolve();
         } catch (RuntimeException e) {
             call.reject("no such page", "settings");
