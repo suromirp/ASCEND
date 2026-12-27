@@ -3,7 +3,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type RefObject } from 'react';
 import { findRoutes, type RouteSearchDeps, type RouteSearchStep, type RouteSketch } from '../../../storage/route/routeProposal';
-import { keepSearch, rememberedPlans, searchesAwake, wakeSearches } from '../../../storage/route/searchMemory';
+import { dropSearch, keepSearch, rememberedPlans, searchesAwake, wakeSearches } from '../../../storage/route/searchMemory';
 import type { SearchEvent } from '../../../engine/route/routeSearchState';
 import type { RoutePlans } from '../../../engine/route/planner/planInput';
 import type { RoutePoint, RouteStyle, RouteTarget } from '../../../models/route';
@@ -67,6 +67,11 @@ export function useSearchRun(i: SearchRunInput) {
   else if (attempt > 0 && may && retried.key === undefined) setRetried({ ...retried, key });
   const again = attempt > 0 && (retried.attempt !== attempt || (retried.key === undefined ? retried.choice === choice : retried.key === key));
   const known = may && !again && at ? rememberedPlans(question, at) : undefined;
+  // For the search effect, which starts on the key alone.
+  const anew = useRef<RoutePoint | undefined>(undefined);
+  useEffect(() => {
+    anew.current = again ? at : undefined;
+  });
 
   // Before the paint, so loops you have seen are there at once.
   useLayoutEffect(() => {
@@ -78,6 +83,8 @@ export function useSearchRun(i: SearchRunInput) {
     if (!search || lat === undefined || lon === undefined) return;
     const stop = new AbortController();
     let answered = false;
+    // A search asked anew replaces what was kept for this place, also when its answer is not worth keeping.
+    if (anew.current) dropSearch(latest.current.question, anew.current);
     // Preload the map code so the map is there with the loops. The map reports errors itself.
     void loadMapLibre().catch(() => undefined);
     const tell = (news: Omit<Running, 'key'>) => {

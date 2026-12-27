@@ -225,9 +225,15 @@ remembered place per training stays until its day is past.
 
 The loops found at a start are kept so a place you know opens at once, without a call
 (`engine/route/searchMemory.ts`, `storage/route/searchMemory.ts`): per start (within 40 m) and question, at most twelve,
-for three days, under one key on this device and never in a backup. Only a whole answer is kept. They carry the exact
-start, so removing "Thuis" removes them too, and "Opnieuw" asks the services anyway. The first search of a visit waits
-until they were read, with a time limit. Tests and pictures use a made-up start.
+for three days, under one key on this device and never in the backup of ASCEND (a backup of the whole phone by Android
+takes the app's storage along, as it does "Thuis"). Only a whole answer made with a current area map is kept, with the
+app version and language it was made in; another version or language drops it. The end date also holds in storage: the
+start of the app removes what is past its days. They carry the exact start, so they go with "Alles verwijderen", with
+removing or moving "Thuis" and with removing a place, and "Opnieuw" drops the answer of that place. The first search of
+a visit waits until they were read, with a time limit. Tests and pictures use a made-up start.
+
+A cache kept in `meta` needs four things: an end date that also removes it from storage, a stamp of what made it, an
+`afterWipe` that empties its copy in memory, and removal together with the place it belongs to.
 
 "Andere plek" searches by name (`src/integrations/placeSearchSession.ts#createPlaceSearch`): Open-Meteo first, and Photon
 when that finds fewer than three. Of an address only the part before the first comma leaves the device.

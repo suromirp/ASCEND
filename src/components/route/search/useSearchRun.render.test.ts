@@ -55,6 +55,9 @@ describe('one run of the search', () => {
     expect(net.calls).toHaveLength(1);
     await run(base(51, 1));
     expect(net.calls).toHaveLength(1);
+    // The place asked anew lost its kept answer; a later open of it searches when the new answer never came.
+    await run(base(50));
+    expect(net.calls).toHaveLength(2);
     expect(dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ key: '1|51' }));
   });
   it('a retry of your position that another choice overtakes does not ask that place anew', async () => {

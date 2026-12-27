@@ -6,6 +6,7 @@ import type { RoutePlans } from '../../engine/route/planner/planInput';
 // A made-up spot in the IJsselmeer; the marker in the notice proves what a backup holds.
 const AT = { lat: 52.5, lon: 5.5 };
 const loop = { ok: true as const, proposal: { style: 'adventure' as const, source: 'brouter' as const, points: [AT, { lat: 52.51, lon: 5.5 }, AT], distanceM: 6000, ascentM: 0, repeatedShare: 0 } };
+const OTHER = { lat: 52.6, lon: 5.6 };
 const plans: RoutePlans = { simple: loop, adventure: loop, notice: 'kept-loop-marker' };
 const KEY = 'routeSearchMemory';
 const DAY = 86_400_000;
@@ -76,6 +77,91 @@ describe('loops kept per place', () => {
     const second = await open();
     await second.wakeSearches(NOW);
     expect(second.rememberedPlans('6 km', AT, NOW)).toBeUndefined();
+  });
+  it('are removed from the phone after three days, without a new search', async () => {
+    const first = await open();
+    first.keepSearch('6 km', AT, plans, NOW);
+    first.keepSearch('6 km', OTHER, plans, later(2));
+    await vi.waitFor(async () => expect((await MetaRepo.get<unknown[]>(KEY))?.length).toBe(2));
+    const second = await open();
+    await second.wakeSearches(later(3.5));
+    expect((await MetaRepo.get<{ at: unknown }[]>(KEY))?.map((e) => e.at)).toEqual([OTHER]);
+    const third = await open();
+    await third.wakeSearches(later(6));
+    expect(await MetaRepo.get(KEY)).toBeUndefined();
+  });
+  it('do not come back after everything was wiped in an app that stays open', async () => {
+    const m = await open();
+    const { wipeAllData: wipe } = await import('../core/database');
+    m.keepSearch('6 km', AT, plans, NOW);
+    await written();
+    await wipe();
+    expect(m.rememberedPlans('6 km', AT, NOW)).toBeUndefined();
+    m.keepSearch('8 km', OTHER, plans, NOW);
+    await written();
+    expect(JSON.stringify(await MetaRepo.get(KEY))).not.toContain('6 km');
+  });
+  it('made in another language or app version are dropped, and removed from the phone', async () => {
+    const first = await open();
+    first.keepSearch('6 km', AT, plans, NOW);
+    await written();
+    const stored = (await MetaRepo.get<{ stamp: string }[]>(KEY))!;
+    await MetaRepo.set(KEY, stored.map((e) => ({ ...e, stamp: e.stamp.replace('|', '|older') })));
+    const second = await open();
+    await second.wakeSearches(NOW);
+    expect(second.rememberedPlans('6 km', AT, NOW)).toBeUndefined();
+    expect(await MetaRepo.get(KEY)).toBeUndefined();
+    await MetaRepo.set(KEY, stored);
+    const third = await open();
+    const text = await import('../../text/language');
+    text.setTexts('en', {});
+    await third.wakeSearches(NOW);
+    expect(third.rememberedPlans('6 km', AT, NOW)).toBeUndefined();
+  });
+  it('an answer with broken loops is not read, so the route screen never opens on it', async () => {
+    const first = await open();
+    first.keepSearch('6 km', AT, plans, NOW);
+    await written();
+    const stored = (await MetaRepo.get<object[]>(KEY))!;
+    await MetaRepo.set(KEY, stored.map((e) => ({ ...e, plans: {} })));
+    const second = await open();
+    await second.wakeSearches(NOW);
+    expect(second.rememberedPlans('6 km', AT, NOW)).toBeUndefined();
+  });
+  it('made with an old area map stay for this visit only', async () => {
+    const m = await open();
+    m.keepSearch('6 km', AT, { ...plans, map: 'old' }, NOW);
+    expect(m.rememberedPlans('6 km', AT, NOW)).toBeDefined();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(await MetaRepo.get(KEY)).toBeUndefined();
+  });
+  it('"Opnieuw" drops the kept answer of that place, also from the phone', async () => {
+    const m = await open();
+    m.keepSearch('6 km', AT, plans, NOW);
+    m.keepSearch('6 km', OTHER, plans, NOW);
+    await vi.waitFor(async () => expect((await MetaRepo.get<unknown[]>(KEY))?.length).toBe(2));
+    m.dropSearch('6 km', AT, NOW);
+    expect(m.rememberedPlans('6 km', AT, NOW)).toBeUndefined();
+    await vi.waitFor(async () => expect((await MetaRepo.get<unknown[]>(KEY))?.length).toBe(1));
+  });
+  it('removing a place, and moving or removing "Thuis", removes them from the phone', async () => {
+    const m = await open();
+    const places = await import('./places');
+    const start = await import('./routeStart');
+    expect(await start.saveRouteStartPoint(AT)).toBe(true);
+    m.keepSearch('6 km', AT, plans, NOW);
+    await written();
+    expect(await start.saveRouteStartPoint(OTHER)).toBe(true);
+    expect(await MetaRepo.get(KEY)).toBeUndefined();
+    m.keepSearch('6 km', OTHER, plans, NOW);
+    await written();
+    expect(await start.clearRouteStartPoint()).toBe(true);
+    expect(await MetaRepo.get(KEY)).toBeUndefined();
+    expect(await places.savePlace({ id: 'p1', name: 'Bos', lat: OTHER.lat, lon: OTHER.lon, source: 'here', createdAt: '2026-11-11' })).toBe(true);
+    m.keepSearch('6 km', OTHER, plans, NOW);
+    await written();
+    expect(await places.removePlace('p1')).toBe(true);
+    expect(await MetaRepo.get(KEY)).toBeUndefined();
   });
   it('what this visit found stays in front of what was kept', async () => {
     const first = await open();

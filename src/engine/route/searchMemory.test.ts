@@ -34,9 +34,9 @@ describe('loops found earlier', () => {
   });
   it('are read back from storage only when they are whole', () => {
     const now = new Date('2026-11-11T08:00:00.000Z');
-    const good = { ...entry(52.1), keptAt: now.toISOString() };
-    expect(readKeptSearches([good, { ...good, at: { lat: 'x', lon: 5 } }, { ...good, plans: undefined }, { ...good, question: 6 }, null, 'a'], now)).toEqual([good]);
-    expect(readKeptSearches({ 0: good }, now)).toEqual([]);
-    expect(readKeptSearches(undefined, now)).toEqual([]);
+    const good = { ...entry(52.1), keptAt: now.toISOString(), stamp: 'v' };
+    expect(readKeptSearches([good, { ...good, at: { lat: 'x', lon: 5 } }, { ...good, plans: undefined }, { ...good, question: 6 }, null, 'a', { ...good, stamp: 'w' }, { ...good, plans: {} }], now, 'v')).toEqual([good]);
+    expect(readKeptSearches({ 0: good }, now, 'v')).toEqual([]);
+    expect(readKeptSearches(undefined, now, 'v')).toEqual([]);
   });
 });

@@ -18,6 +18,8 @@ export interface RememberedSearch {
   plans: RoutePlans;
   // When the answer came, as an ISO time; an entry without one is not kept past the visit.
   keptAt?: string;
+  // The app version and language the answer was made in: its sentences and shape are only good for those.
+  stamp?: string;
 }
 
 // Only a whole answer: a loop, the map was there and no part failed on a slow or silent service.
@@ -50,9 +52,25 @@ const isPoint = (v: unknown): v is RoutePoint => {
   return !!p && Number.isFinite(p.lat) && Number.isFinite(p.lon);
 };
 
-// What storage gives back, read as a list: anything that is not an entry is left out.
-export function readKeptSearches(stored: unknown, now: Date): RememberedSearch[] {
+const isOutcome = (v: unknown): boolean => !!v && typeof (v as { ok?: unknown }).ok === 'boolean';
+
+// What storage gives back, read as a list: anything that is not a whole entry of this app version and language is
+// left out.
+export function readKeptSearches(stored: unknown, now: Date, stamp: string): RememberedSearch[] {
   if (!Array.isArray(stored)) return [];
-  const entries = stored.filter((e: Partial<RememberedSearch> | null): e is RememberedSearch => !!e && typeof e.question === 'string' && isPoint(e.at) && !!e.plans && typeof e.plans === 'object' && typeof e.keptAt === 'string');
+  const entries = stored.filter(
+    (e: Partial<RememberedSearch> | null): e is RememberedSearch =>
+      !!e && typeof e.question === 'string' && isPoint(e.at) && typeof e.keptAt === 'string' && e.stamp === stamp && !!e.plans && isOutcome(e.plans.simple) && isOutcome(e.plans.adventure),
+  );
   return freshSearches(entries, now).slice(0, REMEMBERED_MAX);
+}
+
+// Without the entry of this place and question, for a search that is asked anew.
+export function withoutSearch(list: readonly RememberedSearch[], question: string, at: RoutePoint): RememberedSearch[] {
+  return list.filter((e) => !same(e, question, at));
+}
+
+// What goes to storage: not an answer made with an old area map, because that map is fetched again.
+export function searchesToStore(list: readonly RememberedSearch[], now: Date): RememberedSearch[] {
+  return freshSearches(list, now).filter((e) => !e.plans.map);
 }

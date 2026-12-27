@@ -18,6 +18,7 @@ vi.mock('../../../storage/route/searchMemory', () => ({
   wakeSearches: () => new Promise<void>((done) => { kept.read = () => { kept.awake = true; done(); }; }),
   rememberedPlans: () => (kept.awake ? kept.plans : undefined),
   keepSearch: () => undefined,
+  dropSearch: () => undefined,
 }));
 
 import { useSearchRun } from './useSearchRun';
