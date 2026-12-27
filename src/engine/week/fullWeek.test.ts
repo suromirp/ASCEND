@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fullWeek, fullWeekAdvice, shapeText, fullWeekConcern, fullWeekFollowed, fullWeekId, fullWithExtra, weekLoss, weekShape, FULL_WEEK_RULE, type FullWeekAdviceInput } from './fullWeek';
+import { fullWeek, fullWeekAdvice, shapeText, fullWeekConcern, fullWeekFollowed, fullWeekId, fullWeekOpen, fullWithExtra, weekLoss, weekShape, FULL_WEEK_RULE, type FullWeekAdviceInput } from './fullWeek';
 import { computeAdvice, type AdviceInputs } from '../today/adviceEngine';
 import { proposeExtraSession } from '../history/extraRun';
 import { applyPlanChangeItems } from '../planning/proposalEngine';
@@ -151,16 +151,21 @@ describe('WEEK-FULL: the made-up week', () => {
 });
 
 describe('WEEK-FULL: what is never in the advice', () => {
-  it('only own sessions left: an advice in words, no proposal', () => {
+  it('only own sessions left: no card on Vandaag, Week names the lightest of your own and nothing extra comes in', () => {
     const { sessions, logs } = crammed();
     const mine = sessions.map((s) => (s.scheduledDate >= THU && s.scheduledDate <= day(6) ? { ...s, ...byUser } : s));
-    const [advice] = fullWeekAdvice(input(THU, mine, logs));
-    expect(advice.proposal).toBeUndefined();
-    expect(advice.options).toBeUndefined();
-    expect(advice.effect).toContain('wat er nog staat zette je zelf neer');
-    // The tip names the lightest of your trainings and never the key training.
-    expect(advice.effect).toContain('duurloop met versnellingen op vr 6 november');
-    expect(advice.effect).not.toContain('lange duurloop op');
+    const inp = input(THU, mine, logs);
+    expect(fullWeekAdvice(inp)).toEqual([]);
+    expect(fullWeekOpen(inp)).toBe(true);
+    const fact = fullWeekConcern(inp, MON)!.fact;
+    // Never the key training.
+    expect(fact).toContain('Wil je lucht, sla dan duurloop met versnellingen op vr 6 november over.');
+    expect(fact).not.toContain('lange duurloop op');
+  });
+
+  it('with a training that ASCEND may suggest, Week points to Vandaag and names no training itself', () => {
+    const { sessions, logs } = crammed();
+    expect(fullWeekConcern(input(THU, sessions, logs), MON)!.fact).not.toContain('Wil je lucht');
   });
 
   it('a test in the week: never in the advice or the alternative', () => {
@@ -265,10 +270,9 @@ describe('WEEK-FULL: after your answer and the week check', () => {
     expect(fullWeekAdvice(inp)).toEqual([]);
   });
 
-  it('one training left: the sentence is in the singular', () => {
+  it('names how many trainings are left', () => {
     const { sessions, logs } = crammed();
-    const mine = sessions.map((s) => (s.scheduledDate >= THU && s.scheduledDate <= day(6) ? { ...s, ...byUser } : s));
-    const [advice] = fullWeekAdvice(input(THU, mine, logs));
+    const [advice] = fullWeekAdvice(input(THU, sessions, logs));
     expect(advice.lead).toContain('staan er nog 6 trainingen');
   });
 });

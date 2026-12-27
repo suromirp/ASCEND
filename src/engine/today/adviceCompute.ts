@@ -24,13 +24,13 @@ import { raceDatesOf } from '../goals/raceWindow';
 import { testDueAdvice } from './adviceTestDue';
 import { TEST_RUN_ID, testRunAdvice } from './adviceTestRun';
 import { missedAdvice, skippedKeyAdvice, restSwapAdvice, restPullAdvice, extraSessionAdvice } from './adviceWeek';
-import { tooHardAdvice, tooLightAdvice, injuryAdvice, strengthAdvice, spacingAdvice } from './adviceLoad';
+import { tooHardAdvice, injuryAdvice, strengthAdvice, spacingAdvice } from './adviceLoad';
 import { painNoteIdOf, painProposalId, painSpotAdvice } from '../body/painProposal';
 import { restWeekSkipAdvice, repeatWeekAdvice, reentryAdvice, tentPackAdvice, targetTimeAdvice } from './adviceBlock';
 import { morningAdvice } from '../body/adviceMorning';
 import { descentAdvice } from '../route/descentClock';
 import { calibrationAdvice } from '../route/calibrationTrek';
-import { fullWeekAdvice, resolveFullWeekAsk } from '../week/fullWeek';
+import { fullWeekAdvice, fullWeekOpen, resolveFullWeekAsk, type FullWeekAdviceInput } from '../week/fullWeek';
 import { isFloorWeek } from '../week/floorWeeks';
 import { sleepAdvice } from './adviceSleep';
 import { oneVoicePerLog } from './oneVoice';
@@ -513,7 +513,6 @@ function computeAdviceInDutch(inputs: AdviceInputs): Advice[] {
   const restSwap = restSwapAdvice(inputs, templateById, usedIds);
   const restPull = restPullAdvice(inputs, templateById, usedIds);
   const tooHard = tooHardAdvice(inputs, templateById);
-  const tooLight = tooLightAdvice(inputs, templateById);
   // One proposal per open complaint; the hint of INJURY-LEGS for the same complaint gives way.
   const painSpot = fresh(painSpotAdvice(inputs)).filter((a) => !a.proposal?.changes.some((c) => c.plannedSessionId && usedIds.has(c.plannedSessionId)));
   // An answered proposal counts too, so that INJURY-LEGS does not ask again about the same complaint.
@@ -543,7 +542,7 @@ function computeAdviceInDutch(inputs: AdviceInputs): Advice[] {
   });
   // TEST-RETRY touches no session that already stands in another proposal.
   const retryUsed = new Set(usedIds);
-  for (const a of fresh([...restSwap, ...restPull, ...tooHard, ...tooLight, ...painSpot, ...injury, ...strength, ...spacing, ...extraSession, ...restWeekSkip, ...repeatWeek, ...tentPack, ...targetTime, ...weather, ...morning, ...restBack])) {
+  for (const a of fresh([...restSwap, ...restPull, ...tooHard, ...painSpot, ...injury, ...strength, ...spacing, ...extraSession, ...restWeekSkip, ...repeatWeek, ...tentPack, ...targetTime, ...weather, ...morning, ...restBack])) {
     for (const p of [a.proposal, ...(a.options?.map((o) => o.proposal) ?? [])]) for (const c of p?.changes ?? []) if (c.plannedSessionId) retryUsed.add(c.plannedSessionId);
   }
   // Repeating a test does not fit a calm build-up.
@@ -562,7 +561,6 @@ function computeAdviceInDutch(inputs: AdviceInputs): Advice[] {
     ...restSwap,
     ...restPull,
     ...tooHard,
-    ...tooLight,
     ...painSpot,
     ...injury,
     ...strength,
@@ -589,14 +587,16 @@ function computeAdviceInDutch(inputs: AdviceInputs): Advice[] {
   const restChanges = rest.flatMap((a) => [a.proposal, ...(a.options?.map((o) => o.proposal) ?? [])]).flatMap((p) => p?.changes ?? []);
   const weekSessionIds = new Set(inputs.plannedSessions.filter((s) => mondayOfWeek(s.scheduledDate) === thisWeek).map((s) => s.id));
   const weekBusy = restChanges.some((c) => [c.fromDate, c.toDate, c.newSessionDraft?.scheduledDate].some((d) => !!d && mondayOfWeek(d) === thisWeek) || (!!c.plannedSessionId && weekSessionIds.has(c.plannedSessionId)));
-  const fullWeekNow = inputs.noRetry || weekBusy || floorWeek ? [] : fullWeekAdvice({
+  const fullWeekInput: FullWeekAdviceInput = {
     today: inputs.asOf, sessions: inputs.plannedSessions, logs: inputs.logs, templates: inputs.templates, leave: inputs.leave, keyFocus: inputs.keyFocus,
-    illnessEpisodes: inputs.illnessEpisodes, removedByPlanIds: inputs.removedByPlanIds, openDraft: inputs.openDraft, programStart: inputs.program?.startDate,
+    illnessEpisodes: inputs.illnessEpisodes, removedByPlanIds: inputs.removedByPlanIds, programStart: inputs.program?.startDate,
     check: { restDay: inputs.restDay ?? inputs.extraSession?.restDay, program: inputs.program, dailyTimeBudget: inputs.dailyTimeBudget, sameDayPairingPreference: inputs.sameDayPairingPreference },
     respondedIds: inputs.respondedIds, ask: resolveFullWeekAsk(inputs.fullWeekAsk),
-  });
-  // No extra stair session in a week for which the app just asks what may go.
-  if (fullWeekNow.length > 0) for (let d = inputs.asOf; mondayOfWeek(d) === thisWeek; d = addDays(d, 1)) takenDays.add(d);
+  };
+  const mayAskWeek = !inputs.noRetry && !weekBusy && !floorWeek;
+  const fullWeekNow = mayAskWeek ? fullWeekAdvice({ ...fullWeekInput, openDraft: inputs.openDraft }) : [];
+  // No extra stair session in a full week.
+  if (mayAskWeek && fullWeekOpen({ ...fullWeekInput, openDraft: inputs.openDraft })) for (let d = inputs.asOf; mondayOfWeek(d) === thisWeek; d = addDays(d, 1)) takenDays.add(d);
   // Silent in a week with only what matters most. Not after short sleep: the legs need that descent before the trip.
   const descent = floorWeek ? [] : descentAdvice({
     today: inputs.asOf, logs: inputs.logs, plannedSessions: inputs.plannedSessions, places: inputs.places, templates: inputs.templates, context: inputs.descentClock,
