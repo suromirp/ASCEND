@@ -42,10 +42,19 @@ export function knownCueChoice(raw: unknown): Partial<CueChoice> | undefined {
   return Object.fromEntries(Object.entries(raw).filter(([key, value]) => right[key as keyof CueChoice] === value));
 }
 
-export const CUE_SOUNDS: readonly CueSound[] = ['left', 'right', 'left-left', 'left-right', 'right-left', 'right-right', 'around', 'off', 'on', 'lost', 'end', 'stop'];
+export const CUE_SOUNDS: readonly CueSound[] = ['left', 'right', 'left-left', 'left-right', 'right-left', 'right-right', 'roundLeft', 'roundRight', 'roundStraight', 'exitLeft', 'exitRight', 'around', 'off', 'on', 'lost', 'end', 'stop'];
 
 /** The words, on the screen and in your ear. */
 export const cueLabels = (): Record<CueSound, string> => guideText.cues;
 
 /** The side of the first turn: that ear hears it. */
-export const cueSide = (key: CueSound): TurnSide | undefined => (key.startsWith('left') ? 'left' : key.startsWith('right') ? 'right' : undefined);
+export const cueSide = (key: CueSound): TurnSide | undefined => (/^left|Left$/.test(key) ? 'left' : /^right|Right$/.test(key) ? 'right' : undefined);
+
+/** Straight across a roundabout has a word and no tone: without a voice silence already means that. */
+export const onlySpoken = (key: CueSound): boolean => key === 'roundStraight';
+
+/** The tone of a roundabout is that of the side. */
+export const toneOf = (key: CueSound): CueSound => (/Left$/.test(key) ? 'left' : /Right$/.test(key) ? 'right' : key);
+
+/** Silence means straight on, so a cue without its sound would send you wrong. */
+export const soundsMissing = (choice: CueChoice, sounds: Partial<Record<CueSound, { wav?: string }>>): boolean => choice.kind !== 'silent' && CUE_SOUNDS.some((key) => !onlySpoken(key) && !sounds[key]?.wav);

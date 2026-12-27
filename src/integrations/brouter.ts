@@ -184,6 +184,9 @@ const HINT_KINDS: Record<number, Pick<TurnHint, 'kind' | 'side'>> = {
   18: { kind: 'keep', side: 'right' },
 };
 
+// Of a roundabout BRouter gives how far you go round it: half round is straight across, a quarter with the traffic is right.
+const acrossRing = (round: number): number => (round < 0 ? 180 + round : round - 180);
+
 /** Each row is index, kind, exit, distance, angle. Undefined when the answer has no hints at all. */
 export function mapTurnHints(raw: unknown, pointCount: number): TurnHint[] | undefined {
   const features = (raw as { features?: unknown } | null)?.features;
@@ -195,7 +198,8 @@ export function mapTurnHints(raw: unknown, pointCount: number): TurnHint[] | und
     const at = num(row[0]);
     const kind = HINT_KINDS[num(row[1]) ?? 0];
     if (at === undefined || !Number.isInteger(at) || at < 0 || at >= pointCount) return undefined;
-    if (kind) hints.push({ at, ...kind, angle: num(row[4]) ?? 0 });
+    const angle = num(row[4]) ?? 0;
+    if (kind) hints.push({ at, ...kind, angle: kind.kind === 'roundabout' ? acrossRing(angle) : angle });
   }
   return hints;
 }

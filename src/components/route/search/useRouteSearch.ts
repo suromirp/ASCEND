@@ -443,6 +443,7 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
 
   return {
     stage,
+    ...(template ? { templateId: template.id } : {}),
     more,
     ...(takeIt ? { takeBetter: takeIt } : {}),
     ...((stage === 'searching' || more) && running.sketch ? { sketch: running.sketch } : {}),

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import missionCard from './TodayMissionCard.tsx?raw';
 import briefingScreenMain from './briefing/TrainingBriefing.tsx?raw';
-import briefingScreenMap from './briefing/MapPlace.tsx?raw';
+// Every file of the screen, so a new part is judged as well.
+const PARTS = import.meta.glob<string>('./briefing/*.tsx', { query: '?raw', import: 'default', eager: true });
 
-const briefingScreen = briefingScreenMain + briefingScreenMap;
+const briefingScreen = [briefingScreenMain, ...Object.values(PARTS)].join('\n');
 
 // One function in the engine decides whether the button is the Briefing or "Gedaan"; here only that the screens use
 // it.

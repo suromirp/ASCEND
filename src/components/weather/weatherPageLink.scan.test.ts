@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import briefingMain from '../today/briefing/TrainingBriefing.tsx?raw';
-import briefingMap from '../today/briefing/MapPlace.tsx?raw';
+import briefingScreen from '../today/briefing/TrainingBriefing.tsx?raw';
 import todayCard from './WeatherTodayCard.tsx?raw';
 import weatherPage from '../../pages/Weather.tsx?raw';
-
-const briefingScreen = briefingMain + briefingMap;
 
 // What travels is tested in engine/weather/weatherPageLink.test.ts; this only checks that the
 // three screens use those functions.

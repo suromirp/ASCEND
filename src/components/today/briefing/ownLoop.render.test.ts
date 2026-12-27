@@ -41,9 +41,9 @@ vi.mock('../../route/search/useRouteSearch', () => ({
   },
 }));
 
-const render = (tapped?: RouteStyle) => {
+const render = (tapped?: RouteStyle, byHand = true) => {
   fake.tapped = tapped;
-  return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TrainingBriefing, { template, session, date: TODAY, program, onClose: () => undefined, onManual: () => undefined })));
+  return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TrainingBriefing, { template, session, date: TODAY, program, onClose: () => undefined, ...(byHand ? { onManual: () => undefined } : {}) })));
 };
 const MAP = 'Groter: de kaart met je lus';
 
@@ -66,11 +66,16 @@ describe('the Briefing with advice for home', () => {
 describe('the main button for a place you travel to', () => {
   it('is the way there, as on the start screen, with the file beside it', () => {
     fake.away = true;
-    const bar = render('simple').split('data-briefing-bar')[1];
+    const bar = render('simple', false).split('data-briefing-bar')[1];
+    const withDone = render('simple').split('data-briefing-bar')[1];
     fake.away = false;
     expect(bar).toContain('google.com/maps');
     expect(bar).toContain('Rijd erheen');
     expect(bar).toContain('aria-label="GPX downloaden"');
     expect(bar).not.toContain('>GPX downloaden<');
+    // With Gedaan in the bar the file is behind the three dots, so there are never three buttons.
+    expect(withDone).toContain('Rijd erheen');
+    expect(withDone).toContain('Gedaan');
+    expect(withDone).not.toContain('GPX downloaden');
   });
 });

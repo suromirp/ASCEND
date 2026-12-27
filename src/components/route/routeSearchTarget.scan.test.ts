@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import search from './search/useRouteSearch.ts?raw';
 import run from './search/useSearchRun.ts?raw';
-import mapPlace from '../today/briefing/MapPlace.tsx?raw';
+import notes from '../today/briefing/RouteNotes.tsx?raw';
+import tile from '../today/briefing/StartTile.tsx?raw';
+import briefing from '../today/briefing/TrainingBriefing.tsx?raw';
 
 // The whole folder, for what may be nowhere.
 const searchParts = Object.entries(import.meta.glob<string>('./search/*.ts', { query: '?raw', import: 'default', eager: true }));
@@ -25,7 +27,10 @@ describe('useRouteSearch passes the whole goal to findRoutes', () => {
 
 describe('the Briefing judges the loop by what was searched', () => {
   it('takes the target of the model, with Langer and Korter, never the one of the training', () => {
-    expect(mapPlace).toMatch(/pickedOutcome, target \} = model;/);
-    expect(mapPlace).not.toContain('map.target');
+    expect(notes).toMatch(/const \{ target, picked, plans, order \} = model;/);
+    expect(tile).toMatch(/const \{ plans, order, target \} = model;/);
+    // Only a route you kept is judged by the training itself.
+    expect(briefing).toContain('target={showSaved ? model.trainingTarget : model.target}');
+    for (const text of [notes, tile]) expect(text).not.toContain('map.target');
   });
 });
