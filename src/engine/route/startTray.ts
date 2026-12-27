@@ -116,3 +116,12 @@ export type CardMessage = 'answer' | 'climb' | 'better' | 'searching' | 'status'
 export function cardMessage(i: { answer: boolean; climb: boolean; better: boolean; searching: boolean; status: boolean }): CardMessage | undefined {
   return i.answer ? 'answer' : i.climb ? 'climb' : i.better ? 'better' : i.searching ? 'searching' : i.status ? 'status' : undefined;
 }
+
+// More than this under the drawing is a screen of text.
+const DETAIL_LINES = 2;
+
+/** The lines under the drawing in "Over deze route": the wind and an old map first, then what was found around you, then
+ * the rest about this loop, and never more than two. */
+export function detailLines(i: { wind: string; map: string; around: readonly string[]; loop: readonly string[] }): string[] {
+  return [i.wind, i.map, ...i.around, ...i.loop].filter(Boolean).slice(0, DETAIL_LINES);
+}

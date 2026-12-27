@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RouteProposal, RouteTarget } from '../../models/route';
-import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts, rowScroll, keptFacts, cardStatus, cardScroll, cardMessage } from './startTray';
+import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts, rowScroll, keptFacts, cardStatus, cardScroll, cardMessage, detailLines } from './startTray';
 
 const line = (ele: number[]) => ele.map((e, i) => ({ lat: 52 + i * 0.001, lon: 6, ele: e }));
 const proposal = (over: Partial<RouteProposal>): RouteProposal => ({ style: 'adventure', distanceM: 6000, ascentM: 0, points: line([10, 10, 10]), ...over } as RouteProposal);
@@ -143,5 +143,13 @@ describe('the one message of the route card', () => {
   });
   it('says nothing when there is nothing', () => {
     expect(cardMessage({ answer: false, climb: false, better: false, searching: false, status: false })).toBeUndefined();
+  });
+});
+
+describe('the lines under the drawing of "Over deze route"', () => {
+  it('are at most two, wind and an old map first', () => {
+    expect(detailLines({ wind: 'wind', map: '', around: ['around'], loop: ['loop', 'more'] })).toEqual(['wind', 'around']);
+    expect(detailLines({ wind: '', map: '', around: [], loop: ['loop'] })).toEqual(['loop']);
+    expect(detailLines({ wind: 'wind', map: 'map', around: ['around'], loop: [] })).toEqual(['wind', 'map']);
   });
 });

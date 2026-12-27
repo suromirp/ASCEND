@@ -116,9 +116,9 @@ export function elevationProfile(p: Pick<RouteProposal, 'points' | 'ascentM'>): 
 // The share of the loop with a known surface needed before there is a line.
 const SURFACE_MIN_KNOWN = 0.8;
 
-// Rounded to 5 percent. Undefined when the source says nothing about the surface (Valhalla, or
-// too few parts).
-export function surfaceLine(points: readonly RoutePoint[]): string | undefined {
+// The share that is unpaved, rounded to 5 percent. Undefined when the source says nothing about the surface
+// (Valhalla, or too few parts).
+export function unpavedShare(points: readonly RoutePoint[]): number | undefined {
   let paved = 0;
   let unpaved = 0;
   let all = 0;
@@ -131,7 +131,12 @@ export function surfaceLine(points: readonly RoutePoint[]): string | undefined {
   }
   const known = paved + unpaved;
   if (!(all > 0) || known / all < SURFACE_MIN_KNOWN) return undefined;
-  const un = Math.round((unpaved / known) * 20) * 5;
+  return Math.round((unpaved / known) * 20) * 5;
+}
+
+export function surfaceLine(points: readonly RoutePoint[]): string | undefined {
+  const un = unpavedShare(points);
+  if (un === undefined) return undefined;
   if (un <= 0) return routeWayText.details.paved;
   if (un >= 100) return routeWayText.details.unpaved;
   return routeWayText.details.mixed(un, 100 - un);

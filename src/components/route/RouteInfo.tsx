@@ -5,18 +5,20 @@
 import type { RouteProposal, RouteTarget } from '../../models/route';
 import { routeWayText } from '../../text/routeWay';
 import { useBackLine } from './useBackLine';
-import { bailLine, bailPoint, elevationProfile, surfaceLine } from '../../engine/route/routeInfo';
+import { bailLine, bailPoint, elevationProfile, surfaceLine, unpavedShare } from '../../engine/route/routeInfo';
 
 const dim = { color: 'var(--color-ink-dim)' };
 
 // `compact` is the Briefing, with the map low so it stays above the fold: only the lines. The
 // bail point is then the number next to the distance.
-export function RouteInfo({ proposal, target, date, compact = false, noBack = false }: { proposal: RouteProposal; target: RouteTarget; date: string; compact?: boolean; noBack?: boolean }) {
+// `band`: the surface also as a bar, unpaved in ink and paved in the track colour.
+export function RouteInfo({ proposal, target, date, compact = false, noBack = false, band = false }: { proposal: RouteProposal; target: RouteTarget; date: string; compact?: boolean; noBack?: boolean; band?: boolean }) {
   const dark = useBackLine(proposal, target, date);
   const back = noBack ? undefined : dark;
   const profile = compact ? undefined : elevationProfile(proposal);
   const surface = compact ? undefined : surfaceLine(proposal.points);
   const bail = compact ? undefined : bailLine(bailPoint(proposal));
+  const unpaved = band && surface ? unpavedShare(proposal.points) : undefined;
   if (!back && !profile && !surface && !bail) return null;
 
   return (
@@ -46,6 +48,11 @@ export function RouteInfo({ proposal, target, date, compact = false, noBack = fa
         </svg>
       )}
       {profile && <p className="text-xs leading-snug" style={dim}>{profile.line}</p>}
+      {unpaved !== undefined && (
+        <span aria-hidden data-surface-band="" className="flex h-2 overflow-hidden rounded-full" style={{ background: 'var(--color-track)' }}>
+          <span style={{ width: `${unpaved}%`, background: 'var(--color-ink-dim)' }} />
+        </span>
+      )}
       {surface && <p className="text-xs leading-snug" style={dim}>{surface}</p>}
       {bail && <p className="text-xs leading-snug" style={dim}>{bail}</p>}
       {back && <p className="text-xs leading-snug" style={dim}>{back}</p>}

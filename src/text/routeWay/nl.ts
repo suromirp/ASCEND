@@ -140,7 +140,7 @@ export const nl = {
     mapOld: 'De kaart van de omgeving is een oude kaart, dus heuvels, paden, water en bos kunnen veranderd zijn.',
     noneAbove: (m: number) => `Geen helling dichtbij die ${m} m of meer boven je plek ligt.`,
     noneKnown: (radius: string) => `Geen helling met een bekende hoogte binnen ${radius}.`,
-    noHills: (radius: string) => `Geen heuvels binnen ${radius}.`,
+    noHills: (radius: string) => `Geen heuvels op loopafstand, binnen ${radius}.`,
     climbsWalk: (got: string, asked: string) => `Deze lus stijgt ${got}; je vroeg ${asked}.`,
     climbsTraining: (got: string, asked: string) => `Deze lus stijgt ${got}; de training vraagt ${asked}.`,
     highest: (m: string, loop: string) => `De hoogste helling dichtbij ligt ${m} m boven je plek. ${loop}`,

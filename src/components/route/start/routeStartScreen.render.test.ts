@@ -393,6 +393,15 @@ describe('the climb the loop cannot give', () => {
     expect(setChosen).toHaveBeenCalledWith('simple');
     expect(button('Terug naar het voorstel')).toBeDefined();
   });
+  it('"Over deze route" says nothing of what is not around you once a place is offered, and holds no card in a card', () => {
+    guide.spots = spots(['Zandrug', 12, 40]);
+    show(model(short({ foundLines: ['Geen heuvels op loopafstand, binnen 3 km.'], plus: { kind: 'treadmill', title: 'T', facts: 'F.', sum: 'S', noSpotLine: 'N', info: 'i', href: '/plekken' } as never })));
+    act(() => (document.querySelector('[data-route-card] button[aria-label^="Over deze route"]') as HTMLButtonElement ?? button('Over deze route')!).click());
+    const details = document.querySelector('[data-route-details]')!;
+    expect(details.textContent).not.toContain('Geen heuvels');
+    expect(details.querySelector('[data-plus]')!.className).not.toContain('border');
+    guide.spots = [];
+  });
   it('the climbing you can add elsewhere waits behind "Over deze route"', () => {
     const extra = { plus: { kind: 'treadmill', title: 'Buiten plus de loopband', facts: 'Feiten.', sum: 'Samen.', noSpotLine: 'Geen trap.', info: 'i', href: '/plekken' } } as unknown as Partial<RouteSearchModel>;
     show(model(short(extra)));
@@ -408,7 +417,7 @@ describe('the details behind the height line', () => {
     expect(document.querySelector('[data-route-details]')).toBeNull();
     act(() => button('Over deze route')!.click());
     expect(document.querySelector('[data-tray-size]')!.getAttribute('data-tray-size')).toBe('open');
-    expect(document.querySelector('[data-route-details]')!.textContent).toContain('Ook een trap.');
+    expect(document.querySelector('[data-route-details]')!.textContent).toContain('Twee hellingen.');
     for (const wish of ['Langs water', 'Meer groen', 'Meer onverhard', 'Richting', 'Zonder punt']) expect(button(wish)).toBeDefined();
     // The four directions fold behind one chip, and "Andersom" is the swap button.
     for (const gone of ['Noord', 'Zuid', 'Andersom']) expect(button(gone)).toBeUndefined();

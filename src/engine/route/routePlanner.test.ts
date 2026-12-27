@@ -314,7 +314,7 @@ describe('Wat er gevonden is', () => {
     expect(plans.simple.ok).toBe(false);
     // The loop says what is nearby itself; on top only where else to get the height.
     expect(searchLines(plans, hilly)).toEqual([SUBSTITUTE_LINE]);
-    expect(plans.adventure.ok && plans.adventure.proposal.notice).toBe('Geen heuvels binnen 3 km. Deze lus stijgt 0 m; de training vraagt 300 m.');
+    expect(plans.adventure.ok && plans.adventure.proposal.notice).toBe('Geen heuvels op loopafstand, binnen 3 km. Deze lus stijgt 0 m; de training vraagt 300 m.');
   });
 
   it('slopes found but no usable proposal: the count, the highest and the substitute', async () => {
@@ -434,9 +434,9 @@ describe('the words of a walk', () => {
   it('no slope nearby on a walk: also where you do reach the metres, and at most two amber lines', () => {
     const none = { hills: 0, unknown: 0, lower: 0, radiusM: 3000 };
     const notice = ascentNotice({ ascentM: 0 }, hike, none);
-    expect(notice).toBe(`Geen heuvels binnen 3 km. Deze lus stijgt 0 m; de training vraagt 500 m. ${SUBSTITUTE_LINE}`);
+    expect(notice).toBe(`Geen heuvels op loopafstand, binnen 3 km. Deze lus stijgt 0 m; de training vraagt 500 m. ${SUBSTITUTE_LINE}`);
     // A run as usual: the substitute is in the line under the loops.
-    expect(ascentNotice({ ascentM: 0 }, { distanceKm: 8, ascentM: 500 }, none)).toBe('Geen heuvels binnen 3 km. Deze lus stijgt 0 m; de training vraagt 500 m.');
+    expect(ascentNotice({ ascentM: 0 }, { distanceKm: 8, ascentM: 500 }, none)).toBe('Geen heuvels op loopafstand, binnen 3 km. Deze lus stijgt 0 m; de training vraagt 500 m.');
     // Too long, the notice and a big road: still at most two amber lines.
     const p = loop(24.8, 0, { notice, bigRoadM: 900 });
     const { warn } = loopLines(p, hike, proposalNotes(p, hike));

@@ -92,7 +92,7 @@ describe('No elevation gain possible', () => {
     const plans = await proposeRoutes({ start: START, target, terrain: polder }, landRoute());
     expect(plans.adventure.ok).toBe(true);
     if (!plans.adventure.ok) return;
-    expect(plans.adventure.proposal.notice).toBe('Geen heuvels binnen 3 km. Deze lus stijgt 0 m; de training vraagt 120 m.');
+    expect(plans.adventure.proposal.notice).toBe('Geen heuvels op loopafstand, binnen 3 km. Deze lus stijgt 0 m; de training vraagt 120 m.');
     expect(proposalNotes(plans.adventure.proposal, target)).toContain(plans.adventure.proposal.notice);
     // On top only where else to get the height, not the same fact twice.
     expect(searchLines(plans, target)).toEqual([SUBSTITUTE_LINE]);
@@ -107,7 +107,7 @@ describe('No elevation gain possible', () => {
     // Without a map answer no statement about the area, only about the loop.
     expect(ascentNotice({ ascentM: 12 }, { distanceKm: 10, ascentM: 120 })).toBe('Deze lus stijgt 10 m; de training vraagt 120 m.');
     // A smaller search area is stated as it is.
-    expect(ascentNotice({ ascentM: 12 }, { distanceKm: 10, ascentM: 120 }, { hills: 0, unknown: 0, lower: 0, radiusM: 1500 })).toMatch(/^Geen heuvels binnen 1,5 km\./);
+    expect(ascentNotice({ ascentM: 12 }, { distanceKm: 10, ascentM: 120 }, { hills: 0, unknown: 0, lower: 0, radiusM: 1500 })).toMatch(/^Geen heuvels op loopafstand, binnen 1,5 km\./);
   });
 
   it('a training without elevation gain never gets a notice', async () => {

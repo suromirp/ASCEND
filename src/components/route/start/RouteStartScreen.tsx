@@ -394,7 +394,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
         <RouteBlock model={model} style={picked} proposal={proposal} date={date} said={{ line: said, strong: !!failedTap || !other.busy, ...(avoided && said === avoided ? { undo: model.resetAdjust } : {}) }} stays={stays} message={message} {...(status ? { status } : {})} climb={climbNode} details={detailsOpen} onDetails={openDetails} {...(model.noMap ? { onSources: () => setSources(true) } : {})} />
         {/* What gave way to another message waits here. */}
         {size === 'open' && message !== 'climb' && climbNode}
-        {detailsOpen && <RouteDetails model={model} proposal={proposal} date={date} />}
+        {detailsOpen && <RouteDetails model={model} proposal={proposal} date={date} style={picked} placesOffered={!!tiles?.places.length} />}
         {size === 'open' && (
           <div className="flex flex-col gap-2">
             {rhythmLine && <p className="text-sm leading-snug" style={dim}>{rhythmLine}</p>}

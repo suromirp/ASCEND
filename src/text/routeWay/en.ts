@@ -140,7 +140,7 @@ export const en: RouteWayText = {
     mapOld: 'The map of the area is an old one, so hills, paths, water and woods may have changed.',
     noneAbove: (m) => `No hill nearby rises ${m} m or more above you.`,
     noneKnown: (radius) => `No hill of a known height within ${radius}.`,
-    noHills: (radius) => `No hills within ${radius}.`,
+    noHills: (radius) => `No hills within walking distance, ${radius}.`,
     climbsWalk: (got, asked) => `This route climbs ${got}; you asked for ${asked}.`,
     climbsTraining: (got, asked) => `This route climbs ${got}; your session asks ${asked}.`,
     highest: (m, loop) => `The highest hill nearby rises ${m} m above you. ${loop}`,
