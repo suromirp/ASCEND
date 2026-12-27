@@ -44,7 +44,7 @@ export function WithoutRouteGround({ heart, figures, plan, weather, label, hill,
   const minutes = main && MINUTES.exec(main.value)?.[1];
   const steps = heart.steps && plan;
   const { zone } = heart;
-  const zoneName = zone ? text.zone(zone) : '';
+  const zoneName = zone ? `Zone ${zone}` : '';
   const bpm = heart.zones?.rows.find((r) => r.today)?.bpm;
   const paceLine = pace && (
     <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 tabular-nums">

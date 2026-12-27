@@ -63,12 +63,10 @@ The back button and sheets, scrolling, the tab bar and sky, settings, haptics, m
   sheet, or quiet. Sheets are checked by `components/core/oneMintPerLayer.scan.test.ts`.
 - The quiet map in the Briefing (`onOpen` of `components/route/RouteMap.tsx`) has no buttons; new controls belong on the
   big map. The loop stays clear of the source credit (`components/route/routeMapView.ts#QUIET_FIT_PADDING`).
-- The Briefing is a map with a panel over it (`route/MapPanel.tsx`): it scrolls. Its height is
-  chosen once per `moment` (what you did), never by a search.
-- The stop rules stand whole. What a search brings goes below what you can tap,
-  offers only when it is done. The bar holds at most two buttons.
-- "Zonder route" (`engine/route/withoutRoute.ts`, per template) means no map and no request: `searchOn` stays false.
-  Except while the route screen is open: that one always needs a running search.
+- The Briefing scrolls over a map (`route/MapPanel.tsx`), its height set once per `moment` (what you did). What a search
+  brings goes below what you can tap, offers when it is done.
+- The stop rules stand whole. The bar holds at most two buttons.
+- "Zonder route" (`route/withoutRoute.ts`): no request; only the open route screen searches.
 
 ### Text
 - When you shorten text, never remove a sentence that explains what a number or line on the screen means.

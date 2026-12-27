@@ -72,7 +72,6 @@ export const nl = {
     searchHill: 'Zoek een helling',
     notKept: 'Je keuze geldt nu wel, maar bewaren lukte niet. De volgende keer kies je het opnieuw.',
   },
-  zone: (n: number) => `Zone ${n}`,
   exercises: (n: number) => `${n} ${n === 1 ? 'oefening' : 'oefeningen'}`,
   sentSince: (day: string) => `Staat erop sinds ${day}`,
   // The fixed words, also for Vandaag, Week and the sheets of the Briefing.
