@@ -6,6 +6,7 @@ import type { SetLog } from '../../../models/sessionMeasures';
 import type { WeightEntry } from '../../../models/metrics';
 import { addDays } from '../../../utils/dates';
 import { bodyKgOn, bodyWeightNote, clearedLine, doneLine, exerciseProgress, FIGURE_NOTE, milestoneFigure, milestonesOfLog, newMilestoneRows, nextLiftLine, nextProgressLine, partOfRow, reachedMilestones, strengthTrainings, type MilestoneInput } from './strengthMilestones';
+import { resolveStrengthSettings } from './strengthSettings/strengthSettings';
 
 const D0 = '2026-03-02';
 const TODAY = '2026-12-06';
@@ -332,5 +333,32 @@ describe('the texts', () => {
     for (const t of texts) {
       expect(t).not.toMatch(/je max|maximum|\b1RM\b|level|rang|punten|beginner|gevorderd|ervaren|gemiddeld|elite|[–—]/i);
     }
+  });
+});
+
+describe('two dumbbells: a total and a weight per hand never mix', () => {
+  const strength = resolveStrengthSettings(undefined);
+  const press = (day: number, kg: number, source: 'manual' | 'macrofactor') => log(addDays(D0, day), [{ id: 'dumbbell-bench-press', name: 'Dumbbell Bench Press', sets: [set(8, kg), set(8, kg)] }], { source });
+  const key = 'vooruitgang:dumbbell-bench-press';
+
+  it('a total from a source after your own weights per hand is no milestone', () => {
+    const logs = [press(0, 20, 'manual'), press(4, 20, 'manual'), press(8, 20, 'manual'), press(20, 40, 'macrofactor'), press(30, 40, 'macrofactor')];
+    expect(ids(reachedMilestones(input(logs)))).toContain(key);
+    expect(ids(reachedMilestones(input(logs, { strength })))).not.toContain(key);
+  });
+
+  it('after totals from a source your own weight per hand reaches the milestone, and "Hierna" counts per hand', () => {
+    const start = [press(0, 40, 'macrofactor'), press(4, 40, 'macrofactor'), press(8, 40, 'macrofactor'), press(20, 22, 'manual')];
+    const [p] = exerciseProgress(start, TODAY, strength);
+    expect([p.startKg, p.goalKg, p.lastKg]).toEqual([20, 25, 22]);
+    expect(nextProgressLine(p)).toContain('Nog 3 kg');
+    const row = reachedMilestones(input([...start, press(40, 26, 'manual'), press(50, 26, 'manual')], { strength })).find((r) => r.id === key);
+    expect(row).toMatchObject({ startKg: 20, weightKg: 26 });
+  });
+
+  it('a barbell and a history without such a source stay as they are', () => {
+    const own = [press(0, 20, 'manual'), press(4, 20, 'manual'), press(8, 20, 'manual'), press(20, 25, 'manual'), press(30, 25, 'manual')];
+    const bar = [0, 4, 8, 20, 30].map((d, i) => log(addDays(D0, d), [{ id: 'bench-press', sets: [set(5, i < 3 ? 60 : 80)] }], { source: i < 3 ? 'macrofactor' : 'manual' }));
+    for (const logs of [own, bar]) expect(reachedMilestones(input(logs, { strength }))).toEqual(reachedMilestones(input(logs)));
   });
 });
