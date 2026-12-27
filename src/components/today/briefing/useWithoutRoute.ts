@@ -11,21 +11,17 @@ const SAVE_LIMIT_MS = 5000;
 
 export function useWithoutRoute(templateId: string) {
   const { settings, updateSettings } = useAppData();
-  const stored = isWithoutRoute(settings.withoutRoute, templateId);
   const [now, setNow] = useState<{ templateId: string; on: boolean }>();
-  const [failLine, setFailLine] = useState<string>();
-  const on = now?.templateId === templateId ? now.on : stored;
+  const [failed, setFailed] = useState<string>();
+  const on = now?.templateId === templateId ? now.on : isWithoutRoute(settings.withoutRoute, templateId);
 
   function choose(next: boolean) {
+    // Against what the screen shows and not what is stored: a first tap may still be on its way there.
+    if (next === on) return;
     setNow({ templateId, on: next });
-    setFailLine(undefined);
-    if (next === stored) return;
-    void withTimeout(updateSettings({ withoutRoute: setWithoutRoute(settings.withoutRoute, templateId, next) }), SAVE_LIMIT_MS).catch(() => setFailLine(text.without.notKept));
+    setFailed(undefined);
+    void withTimeout(updateSettings({ withoutRoute: setWithoutRoute(settings.withoutRoute, templateId, next) }), SAVE_LIMIT_MS).catch(() => setFailed(templateId));
   }
 
-  /** Only on this screen, as long as you look at the map; `choose` or `lookedAround` ends it. */
-  const lookAround = () => setNow({ templateId, on: false });
-  const lookedAround = () => setNow(undefined);
-
-  return { on, stored, failLine, choose, lookAround, lookedAround };
+  return { on, choose, failLine: failed === templateId ? text.without.notKept : undefined };
 }

@@ -37,13 +37,18 @@ const drive = { kind: 'advice', state: 'drive', rule: '0', spot, reason: 'Reden 
 const nearer = { kind: 'advice', state: 'nearer', rule: '0', spot: { ...spot, minutes: 8, travel: 'walk' }, reason: 'Reden achter de i.' } as PlaceAdvice;
 const home = { kind: 'advice', state: 'home', rule: 'A', indoor: { main: 'treadmill', mainKey: 'incline_treadmill_intervals' }, miss: 'Je mist hoogtemeters.', reason: 'Reden achter de i.' } as PlaceAdvice;
 
-const fake = vi.hoisted(() => ({ place: undefined as string | undefined, model: {} as unknown, advice: undefined as unknown, motion: 'full', settings: {} as object, none: [], enabled: undefined as boolean | undefined, update: vi.fn(async () => undefined as void) }));
+type ScreenProps = { onClose: () => void; onDecline: () => void; ways: { onPick: (key: string) => void } };
+const fake = vi.hoisted(() => ({ place: undefined as string | undefined, model: {} as unknown, advice: undefined as unknown, motion: 'full', settings: {} as object, none: [], enabled: undefined as boolean | undefined, weather: undefined as unknown, routes: [] as unknown[], screen: undefined as ScreenProps | undefined, update: vi.fn(async () => undefined as void) }));
 vi.mock('../../../state/AppDataContext', () => ({
   useAppData: () => ({ settings: fake.settings, sessionLogs: fake.none, plannedSessions: fake.none, templates, program, weather: {}, leavePeriods: fake.none, injuryNotes: fake.none, updateSettings: fake.update, goals: fake.none, trainingGoals: fake.none, goalMilestones: fake.none, strengthExternal: fake.none, strengthProgramStrategies: fake.none }),
 }));
 vi.mock('../../core/Portal', () => ({ Portal: ({ children }: { children: ReactNode }) => children }));
 vi.mock('../../core/motion', () => ({ useMotionMode: () => fake.motion }));
-vi.mock('../../../storage/route/trainingPlace', () => ({ peekTrainingPlaces: () => (fake.place ? { p1: fake.place } : {}), getTrainingPlace: async () => fake.place, getTrainingPlaces: async () => (fake.place ? { p1: fake.place } : {}), onTrainingPlaceChange: () => () => undefined }));
+vi.mock('../../../storage/route/trainingPlace', () => ({ peekTrainingPlaces: () => (fake.place ? { p1: fake.place } : {}), getTrainingPlace: async () => fake.place, getTrainingPlaces: async () => (fake.place ? { p1: fake.place } : {}), onTrainingPlaceChange: () => () => undefined, saveTrainingPlace: async () => true, clearTrainingPlace: async () => true }));
+vi.mock('../../weather/usePlaceWeather', () => ({ usePlaceWeather: (target: unknown) => { fake.weather = target; return undefined; } }));
+vi.mock('../../../state/useSessionRoutes', () => ({ useSessionRoutes: () => fake.routes }));
+vi.mock('../../route/HillsNearbyLine', () => ({ HillsNearbyLine: () => 'HILLS-LINE' }));
+vi.mock('../../route/start/RouteStartScreen', () => ({ RouteStartScreen: (props: ScreenProps) => { fake.screen = props; return null; } }));
 vi.mock('../../route/usePlaceAdvice', () => ({ usePlaceAdvice: () => fake.advice }));
 vi.mock('../../route/search/useRouteSearch', () => ({ useRouteSearch: (o: { enabled?: boolean }) => { fake.enabled = o.enabled; return fake.model; } }));
 
@@ -71,6 +76,9 @@ const bar = (html: string) => html.split('data-briefing-bar')[1] ?? '';
 beforeEach(() => {
   fake.motion = 'full';
   fake.settings = {};
+  fake.place = undefined;
+  fake.routes = [];
+  fake.screen = undefined;
   fake.update.mockReset().mockResolvedValue(undefined);
 });
 
@@ -355,9 +363,9 @@ describe('the bar', () => {
 
 describe('without a route', () => {
   const own = { withoutRoute: [EASY.id] };
-  const mount = async (template = EASY) => {
+  const mount = async (template = EASY, m = model()) => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-    fake.model = model();
+    fake.model = m;
     fake.advice = undefined;
     const box = document.body.appendChild(document.createElement('div'));
     const root = createRoot(box);
@@ -415,5 +423,68 @@ describe('without a route', () => {
     expect(x.box.querySelector('[data-briefing-map]')).not.toBeNull();
     expect(x.box.textContent).toContain(briefingText.without.notKept);
     await x.done();
+  });
+  it('asks no weather of another place and offers no search for a hill', () => {
+    const far = model({ placeStart: { name: 'Verzonnen heuvel', point: { lat: 50, lon: 6 } }, homePoint: { lat: 52, lon: 5 } });
+    expect(render(far, { template: EASY })).toContain('HILLS-LINE');
+    expect(fake.weather).toBeDefined();
+    fake.settings = own;
+    expect(render(far, { template: EASY })).not.toContain('HILLS-LINE');
+    expect(fake.weather).toBeUndefined();
+  });
+  it('a route kept with this one training goes first', () => {
+    fake.settings = own;
+    fake.routes = [{ plannedSessionId: 'p1', style: 'simple', source: 'brouter', distanceM: 5_000, ascentM: 20, points: a.points, chosenAt: TODAY }];
+    const html = render(model(), { template: EASY });
+    expect(html).toContain('data-saved-route');
+    expect(html).not.toContain('data-without-route');
+  });
+  it('a tap on Vanaf hier always reaches the search, also when it already holds and the position failed', async () => {
+    const retryHere = vi.fn();
+    const x = await mount(EASY, model({ stage: 'ask', ask: { line: '', homeOffered: false, reason: 'timeout' }, homePoint: { lat: 52, lon: 5 }, mapStartPoint: undefined, retryHere, ...NO_LOOP } as Partial<RouteSearchModel>));
+    await x.tap(routeStartText.fromHere);
+    expect(x.box.textContent).toContain(briefingText.without.title(true));
+    await x.tap(briefingText.start.here);
+    expect(retryHere).toHaveBeenCalledTimes(1);
+    await x.done();
+  });
+  describe('and the map screen', () => {
+    const openMap = async (x: Awaited<ReturnType<typeof mount>>) => {
+      await act(async () => x.box.querySelector<HTMLButtonElement>(`button[aria-label="${briefingText.more}"]`)?.click());
+      await x.tap(routeStartText.openWhere);
+    };
+    it('searches while it is open, and a loop is then wanted again', async () => {
+      fake.settings = own;
+      const x = await mount();
+      await openMap(x);
+      expect(fake.enabled).toBe(true);
+      expect(fake.update).not.toHaveBeenCalled();
+      await act(async () => fake.screen?.onClose());
+      expect(fake.update).toHaveBeenCalledWith({ withoutRoute: [] });
+      expect(x.box.querySelector('[data-briefing-map]')).not.toBeNull();
+      await x.done();
+    });
+    it('Niet nu at the first question keeps the choice', async () => {
+      fake.settings = own;
+      const x = await mount(EASY, model({ stage: 'first-question', ...NO_LOOP }));
+      await openMap(x);
+      await act(async () => { fake.screen?.onDecline(); fake.screen?.onClose(); });
+      expect(fake.update).not.toHaveBeenCalled();
+      expect(x.box.querySelector('[data-without-route]')).not.toBeNull();
+      await x.done();
+    });
+    it('from indoors to outdoors on it searches, and staying indoors keeps the choice', async () => {
+      fake.settings = own;
+      fake.place = 'run_treadmill';
+      const x = await mount();
+      await openMap(x);
+      expect(fake.enabled).toBe(false);
+      await act(async () => fake.screen?.ways.onPick('run_outdoor'));
+      expect(fake.enabled).toBe(true);
+      await act(async () => fake.screen?.ways.onPick('run_treadmill'));
+      await act(async () => fake.screen?.onClose());
+      expect(fake.update).not.toHaveBeenCalled();
+      await x.done();
+    });
   });
 });

@@ -70,10 +70,11 @@ export function WeatherChips({ row, outside, onOpen }: { row: BriefingRow; outsi
   );
 }
 
-/** Above the panel: where you start or how you go back to a route, and the way to the stop rules. */
-export function Chips({ start, icon = 'locatie', onStart, onStop }: { start?: string; icon?: IconName; onStart: () => void; onStop?: () => void }) {
+/** Above the panel: where you start or how you go back to a route, and the way to the stop rules. `wrap`: with
+ * large letters under each other, so no word falls off. */
+export function Chips({ start, icon = 'locatie', wrap = false, onStart, onStop }: { start?: string; icon?: IconName; wrap?: boolean; onStart: () => void; onStop?: () => void }) {
   return (
-    <div className="flex items-center justify-between gap-2 px-4">
+    <div className={`flex items-center justify-between gap-2 px-4 ${wrap ? 'flex-wrap' : ''}`}>
       {start ? (
         <button type="button" data-sheet-from="" onClick={onStart} className={`${CHIP} pointer-events-auto min-h-[44px] min-w-0`} style={chipLook}>
           <span className="shrink-0" style={dim}><Icon name={icon} size={16} /></span><span className="truncate">{start}</span><span className="shrink-0" style={dim}><Icon name="verder" size={14} /></span>

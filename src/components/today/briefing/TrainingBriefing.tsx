@@ -173,9 +173,14 @@ export function TrainingBriefing({
   const [changing, setChanging] = useState(false);
   const [saveState, setSaveState] = useState<'busy' | 'failed' | undefined>();
   const showSaved = !!saved && !changing;
+  const [sheet, setSheet] = useState<'menu' | 'info' | 'watch' | 'steps' | 'zones' | 'fuel' | 'stretch' | 'route' | 'routeAll' | 'why' | 'another' | 'how' | undefined>();
+  // A sheet opened from the route screen closes back to it, not to the Briefing.
+  const [sheetBack, setSheetBack] = useState<'route' | 'routeAll'>();
   // Your own way: no map and no search for this kind of training. A route you kept with this one training still stands.
   const ownWay = useWithoutRoute(template.id);
-  const without = !!routeMap && ownWay.on && !saved;
+  // Not while you look at the map: the route screen always needs a search.
+  const onMap = sheet === 'route' || sheet === 'routeAll' || (!!sheetBack && (sheet === 'why' || sheet === 'another'));
+  const without = !!routeMap && ownWay.on && !saved && !onMap;
   const searchOn = !!routeMap && !without && !declined && !showSaved && (routeMap.search === 'open' || tapped || changing);
   const searched = useRouteSearch({ template, date, closing, enabled: searchOn, sessionId: session?.id, modalityKey: homeView?.place });
   // The row as stored now: after "Akkoord" on a longer training the open Briefing follows the new length.
@@ -242,9 +247,6 @@ export function TrainingBriefing({
 
   // The map of this screen and of the route screen over it is one and the same.
   const [mapShare] = useState(createMapShare);
-  const [sheet, setSheet] = useState<'menu' | 'info' | 'watch' | 'steps' | 'zones' | 'fuel' | 'stretch' | 'route' | 'routeAll' | 'why' | 'another' | 'how' | undefined>();
-  // A sheet opened from the route screen closes back to it, not to the Briefing.
-  const [sheetBack, setSheetBack] = useState<'route' | 'routeAll'>();
   // Back on the route screen from a sheet over it: it stands there, it does not grow again.
   const [again, setAgain] = useState(false);
   // The panel goes down first, so the route screen grows out of the whole map.
@@ -264,11 +266,8 @@ export function TrainingBriefing({
     setSheet((now) => (now === 'route' ? undefined : now));
     setChanging(false);
     setSaveState(undefined);
-    // You looked at the map after all: outside a loop is wanted again, indoors your choice for outside stays.
-    if (ownWay.stored && !ownWay.on) {
-      if (routeMap) ownWay.choose(false);
-      else ownWay.lookedAround();
-    }
+    // A search ran on the map, so a loop is wanted again. Indoors, or with the first question left open, your choice stays.
+    if (searchOn && ownWay.on && model.stage !== 'first-question') ownWay.choose(false);
   }
 
   function choosePlace(key: string) {
@@ -400,7 +399,6 @@ export function TrainingBriefing({
   // One line opens the screen where you choose. With a route to look for, opening it starts the search: a map that
   // waits for a search that never starts is a dead end. A kept route stays, and the screen then only chooses the way.
   const openWhere = () => {
-    if (without) ownWay.lookAround();
     if (routeMap && !showSaved) { setDeclined(false); setTapped(true); }
     openRoute();
   };
@@ -537,7 +535,7 @@ export function TrainingBriefing({
       )}
       {sheet === 'how' && (
         <HowSheet eyebrow={template.name} title={text.without.title(date === today)} cards={startCards} searching={searchOn} onMap={openWhere} onClose={() => setSheet((now) => (now === 'how' ? undefined : now))}
-          onPick={(card) => { setDeclined(false); setTapped(true); if (!searchOn || !card.chosen) pickStart(card); }}
+          onPick={(card) => { setDeclined(false); setTapped(true); pickStart(card); }}
           onWithout={() => { ownWay.choose(true); setTapped(false); setChanging(false); }} />
       )}
       {sheet === 'info' && guide && (

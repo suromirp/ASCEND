@@ -95,7 +95,7 @@ export function WithoutRouteGround({ heart, figures, plan, weather, label, hill,
           ) : paceLine}
           <FactWords words={words} zone={steps ? undefined : zone} />
         </div>
-        <Chips icon="zoeken" start={hill ? text.without.searchHill : text.without.search} onStart={onSearch} onStop={onStop} />
+        <Chips wrap icon="zoeken" start={hill ? text.without.searchHill : text.without.search} onStart={onSearch} onStop={onStop} />
       </div>
     </div>
   );
