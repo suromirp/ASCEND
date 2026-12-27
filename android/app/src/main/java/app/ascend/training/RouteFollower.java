@@ -57,6 +57,8 @@ final class RouteFollower {
     private static final long LOST_QUIET_MS = 120_000;
     // Below this speed the direction of the place means nothing.
     private static final double MOVING = 1.5;
+    // From here you are on your way and not standing still.
+    private static final double WALKING = 1;
     private static final double OTHER_WAY_DEG = 100;
     private static final double TOWARDS_DEG = 135;
     private static final double CORNER_M = 30;
@@ -224,7 +226,7 @@ final class RouteFollower {
         if (guessed != null) return guessed;
         // Close to a turn the guess has ended by now, and saying nothing would mean straight on.
         long since = nowMs - lastFixMs;
-        boolean silent = lastFixMs < 0 ? nowMs - startMs >= WAIT_MS : since >= LOST_MS || (since > GUESS_TO_MS && matched && !off && speed >= MOVING && !onlyStraightOn(nowMs));
+        boolean silent = lastFixMs < 0 ? nowMs - startMs >= WAIT_MS : since >= LOST_MS || (since > GUESS_TO_MS && matched && !off && speed >= WALKING && !onlyStraightOn(nowMs));
         if (!silent) return null;
         lost = true;
         // Too soon after the last time: said later, because silence would mean straight on.
@@ -237,7 +239,7 @@ final class RouteFollower {
     /** The cue of a turn you reach while the places stay away. Too early does less harm than after the turn. */
     private String guess(long nowMs) {
         long since = nowMs - lastFixMs;
-        if (!matched || off || awaySinceMs >= 0 || holdUntilMs > 0 || speed < MOVING || since < GUESS_FROM_MS || since > GUESS_TO_MS) return null;
+        if (!matched || off || awaySinceMs >= 0 || holdUntilMs > 0 || speed < WALKING || since < GUESS_FROM_MS || since > GUESS_TO_MS) return null;
         return next < cues.size() ? sound(alongM + speed * since / 1000.0) : null;
     }
 
@@ -282,8 +284,8 @@ final class RouteFollower {
         if (!off) {
             double expected = alongM + speed * dt;
             Match here = best(px, py, alongM - 20, Math.min(reachM(), expected + speed * dt + 50), expected, 0.1, Double.MAX_VALUE, Double.NaN, OTHER_WAY_DEG);
-            boolean wrongWay = here.distance > WRONG_WAY_M && accuracyM <= WRONG_WAY_SURE_M && speedMs >= MOVING && !Double.isNaN(bearing)
-                && turnDeg(pieceAt(here.alongM + 1), bearing) > WRONG_WAY_DEG && justAfterACue(here.alongM);
+            boolean wrongWay = here.distance > WRONG_WAY_M && accuracyM <= WRONG_WAY_SURE_M && speedMs >= WALKING && !Double.isNaN(heading)
+                && turnDeg(pieceAt(here.alongM + 1), heading) > WRONG_WAY_DEG && justAfterACue(here.alongM);
             if (!wrongWay) wrongWaySinceMs = -1;
             else if (wrongWaySinceMs < 0) {
                 wrongWaySinceMs = nowMs;

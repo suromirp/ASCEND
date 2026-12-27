@@ -138,10 +138,30 @@ public class RouteFollowerTest {
     }
 
     @Test
+    public void atWalkingPaceAMissedTurnAndALostPlaceAreSaidToo() {
+        Run run = new Run(follower(SQUARE, RIGHTS));
+        run.step = 1.4;
+        run.accuracy = 5;
+        run.along(new double[] {0, 900}, new double[] {0, 1046});
+        assertEquals("some 45 m past the turn", Arrays.asList("right", "off"), run.heard);
+        for (int before = 20; before <= 200; before += 5) {
+            run = new Run(follower(SQUARE, RIGHTS));
+            run.step = 1.4;
+            run.along(new double[] {0, 700}, new double[] {0, 1000 - before}).silence((int) (before / 1.4));
+            assertFalse("gps gone " + before + " m before the turn", run.heard.isEmpty());
+        }
+    }
+
+    @Test
     public void aWiderPathAroundTheCornerIsNotOff() {
         for (double wide = 2; wide <= 18; wide += 2) {
             Run run = new Run(follower(SQUARE, RIGHTS)).along(new double[] {-wide, 0}, new double[] {-wide, 1000 + wide}, new double[] {900, 1000 + wide});
             assertEquals("wide " + wide, Collections.singletonList("right"), run.heard);
+            run = new Run(follower(SQUARE, RIGHTS));
+            run.step = 1.4;
+            run.accuracy = 5;
+            run.along(new double[] {-wide, 0}, new double[] {-wide, 1000 + wide}, new double[] {900, 1000 + wide});
+            assertEquals("walking, wide " + wide, Collections.singletonList("right"), run.heard);
         }
     }
 

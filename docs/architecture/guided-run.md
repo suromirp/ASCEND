@@ -37,7 +37,7 @@ turn still sounds, for eight seconds, because you may have stopped; it says "gps
 place was and how late the phone handled it, because that is where a late cue comes from.
 
 Off the route comes after ten seconds 35 m away, or after five seconds 25 m away when the place is sure and you run another way than
-the route: past a turn you did not take, the line stays near for a long time.
+the route: past a turn you did not take, the line stays near for a long time. Both also hold at walking pace, from 1 m/s.
 
 Power saving can slow down gps with the screen off (`getLocationPowerSaveMode`). `check()` tells the page, which warns before the
 start and during the run and opens the setting of the phone. The app never changes that setting itself.
