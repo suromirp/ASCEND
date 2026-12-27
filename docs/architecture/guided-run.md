@@ -45,6 +45,12 @@ When the gps is silent for five seconds the service asks for it again, every hal
 until the gps is back, only a fresh and sure place that keeps up with you (`SparePlaces.java`): one that stands still would hide that the gps is gone. Close to a turn
 "gps lost" comes as soon as the eight seconds are over. The log writes this down (`src`), with the screen going on and off.
 
+Asking again does not help on a phone that stops the gps as long as it sleeps: Android then waits until the phone is awake, whatever an
+app asks. So a sleeping phone with a silent gps is woken (`StayAwake.java`) and stays awake when the gps came back, until you put it to
+sleep yourself. Its own sensor keeps the screen dark in a pocket, and dark by that sensor it still counts as awake. It stays locked. Without gps
+in half a minute, as in a tunnel, it may sleep again and is tried after three minutes. A phone that keeps its gps going is never woken.
+The log says when it woke, whether that helped, and how many satellites there were: none for some seconds is a tunnel, no word at all a gps that was stopped.
+
 A cue stays on the screen for a moment after it sounded ("Net gehoord"), because off the route and gps lost sound alike.
 
 ## Roundabouts

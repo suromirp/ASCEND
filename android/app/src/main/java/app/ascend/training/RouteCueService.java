@@ -215,6 +215,25 @@ public class RouteCueService extends Service implements LocationListener {
         return true;
     }
 
+    /** Another way chosen while you run, the same up to `sameM`. False when nothing runs, or it is another run. */
+    static boolean goOn(Guide other, double sameM) {
+        RouteCueService service = running;
+        return service != null && service.take(other, sameM);
+    }
+
+    private synchronized boolean take(Guide other, double sameM) {
+        Guide now = guide;
+        if (now == null || closing || now.follower.isDone() || other.lat[0] != now.lat[0] || other.lon[0] != now.lon[0]) return false;
+        other.follower.goOnFrom(now.follower, sameM);
+        now.follower = other.follower;
+        now.lat = other.lat;
+        now.lon = other.lon;
+        now.cues = other.cues;
+        if (log != null) log.route(SystemClock.elapsedRealtime() - startedMs, sameM, now.lat, now.lon, now.cues, now.leadSec);
+        after(now, null, null, SystemClock.elapsedRealtime());
+        return true;
+    }
+
     private void logSounds() {
         RunLog to = log;
         if (to != null) player.tell((key, how, said) -> to.heard(SystemClock.elapsedRealtime() - startedMs, key, how, said));

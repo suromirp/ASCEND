@@ -184,6 +184,45 @@ final class RouteFollower {
         this.leadSec = leadSec;
     }
 
+    /**
+     * Goes on where the run before was, on another way you chose. Both lines are the same up to `sameM`. Past that point
+     * already, you may be on either of the two, so the places decide, as after going off the route.
+     */
+    void goOnFrom(RouteFollower before, double sameM) {
+        matched = before.matched;
+        speed = before.speed;
+        unsureM = before.unsureM;
+        lateSec = before.lateSec;
+        startMs = before.startMs;
+        lastFixMs = before.lastFixMs;
+        lastOnMs = before.lastOnMs;
+        lost = before.lost;
+        lostUnsaid = before.lostUnsaid;
+        lostSaidMs = before.lostSaidMs;
+        anchorX = before.anchorX;
+        anchorY = before.anchorY;
+        anchored = before.anchored;
+        ownHeading = before.ownHeading;
+        smoothX = before.smoothX;
+        smoothY = before.smoothY;
+        stillX = before.stillX;
+        stillY = before.stillY;
+        stillSinceMs = before.stillSinceMs;
+        alongM = Math.min(before.alongM, sameM);
+        stillAlongM = alongM;
+        off = before.off || before.alongM > sameM;
+        awaySinceMs = off ? lastFixMs : before.awaySinceMs;
+        // The word you just heard may still hold, and another one for the same place has to sound.
+        Cue said = before.next > 0 ? before.cues.get(before.next - 1) : null;
+        for (int i = 0; said != null && i < cues.size(); i++) {
+            Cue cue = cues.get(i);
+            if (!cue.key.equals(said.key) || Math.abs(cue.atM - said.atM) > 1) continue;
+            next = i + 1;
+            heard = cue;
+        }
+        skipPassed(0, 0);
+    }
+
     double totalM() { return along[along.length - 1]; }
     double alongM() { return alongM; }
     boolean isMatched() { return matched; }
