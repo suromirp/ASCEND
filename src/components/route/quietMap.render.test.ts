@@ -11,7 +11,7 @@ import type { MapViewState } from './routeMapView';
 const fake = vi.hoisted(() => ({ hit: undefined as RouteStyle | undefined, placed: 0, onState: (() => undefined) as (s: MapViewState) => void, onCover: (() => undefined) as (px: number) => void, onTap: (() => undefined) as (tap: (p: { lat: number; lon: number }) => void) => void }));
 vi.mock('./routeMapView', async (original) => ({
   ...(await original<object>()),
-  createRouteMapView: (_el: unknown, _base: unknown, _init: unknown, on: { onState: (s: MapViewState) => void; onMapTap: (p: { lat: number; lon: number }) => void }) => (fake.onState = on.onState, fake.onTap(on.onMapTap), { update: () => undefined, fitAll: () => undefined, resize: () => undefined, setPhoto: () => undefined, destroy: () => undefined, setCover: (px: number) => fake.onCover(px), project: () => void (fake.placed += 1), otherAt: () => fake.hit }),
+  createRouteMapView: (_el: unknown, _base: unknown, _init: unknown, on: { onState: (s: MapViewState) => void; onMapTap: (p: { lat: number; lon: number }) => void }) => (fake.onState = on.onState, fake.onTap(on.onMapTap), { update: () => undefined, fitAll: () => undefined, resize: () => undefined, setPhoto: () => undefined, destroy: () => undefined, look: () => undefined, setCover: (px: number) => fake.onCover(px), project: () => void (fake.placed += 1), otherAt: () => fake.hit }),
 }));
 vi.mock('../core/motion', () => ({ useMotionMode: () => 'off' }));
 

@@ -1,29 +1,23 @@
-// Where the buttons for a tapped spot stand on the map above the panel: at the bottom, or at the top under the map
-// switch, never on the spot and over as little of the loop as possible. Pure, in pixels of the map.
+// The buttons for a tapped spot stand at the bottom of the map above the panel. A spot under or close to them is moved
+// into sight above them, so a button never lies on what you tapped. Pure, in pixels of the map.
 
 export interface Pixel { x: number; y: number }
 
-// The map switch and the round buttons stand above and right of the upper place.
-export const TAP_ROWS_TOP_PX = 60;
-// The space the upper place leaves for the column of round buttons.
-export const TAP_ROWS_RIGHT_PX = 60;
-// As near as this to the spot, a finger and its ring, counts as on it.
+// As near as this above the buttons, a finger and its ring, counts as under them.
 const SPOT_PX = 24;
-// The spot weighs more than any length of loop.
-const ON_SPOT = 1_000_000;
-
-interface Box { left: number; top: number; right: number; bottom: number }
-const inside = (p: Pixel, b: Box, margin = 0): boolean => p.x >= b.left - margin && p.x <= b.right + margin && p.y >= b.top - margin && p.y <= b.bottom + margin;
+// How far above the buttons a moved spot stands, and never closer to the upper edge than this.
+const ABOVE_PX = 40;
+const EDGE_PX = 20;
 
 /**
- * True when the upper place is the better one. `bottom` is how far above the lower edge of the map the lower place
- * ends, `height` how high the buttons are. A tie, or nothing known, keeps them at the bottom.
+ * Where the tapped spot moves to, or undefined while it is in sight above the buttons. `bottom` is how far above the
+ * lower edge of the map the buttons end, `height` how high they are. It moves to the left quarter of the map, clear of
+ * the map switch and the round buttons on the right.
  */
-export function tapRowsAtTop(i: { spot: Pixel | undefined; loop: readonly Pixel[]; width: number; mapHeight: number; bottom: number; height: number }): boolean {
-  const { spot, loop, width, mapHeight, bottom, height } = i;
-  if (!spot || !(height > 0) || !(mapHeight > 0)) return false;
-  const low: Box = { left: 0, right: width, bottom: mapHeight - bottom, top: mapHeight - bottom - height };
-  const high: Box = { left: 0, right: width - TAP_ROWS_RIGHT_PX, top: TAP_ROWS_TOP_PX, bottom: TAP_ROWS_TOP_PX + height };
-  const cost = (b: Box) => loop.filter((p) => inside(p, b)).length + (inside(spot, b, SPOT_PX) ? ON_SPOT : 0);
-  return cost(high) < cost(low);
+export function liftedSpot(i: { spot: Pixel | undefined; width: number; mapHeight: number; bottom: number; height: number }): Pixel | undefined {
+  const { spot, width, mapHeight, bottom, height } = i;
+  if (!spot || !(height > 0) || !(mapHeight > 0)) return undefined;
+  const top = mapHeight - bottom - height;
+  if (spot.y < top - SPOT_PX) return undefined;
+  return { x: width / 4, y: Math.max(EDGE_PX, top - ABOVE_PX) };
 }
