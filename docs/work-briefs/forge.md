@@ -186,6 +186,7 @@ Strength training: the session, the prescription per exercise, adjusting, the co
 - A `bodyweightFraction` needs a source in `data/bodyweightShares.ts`; holds and balance get none.
 - Two dumbbells are read per hand (`strengthModel/readBasis.ts#onDumbbellBasis`); a source that logs totals (`totalSource`)
   counts for half. Derived, never stored; no supplier name in the engine.
+- Merge the entries of one exercise in a log before `onDumbbellBasis`, or a lighter second entry of a total is doubled.
 - A bar or dumbbell exercise without a log starts from a related one (`exercises/relatedStart.ts`), with no sentence about
   "vorige keer". Any other one gets a hint, never a number (`engine/forge/session/forgeStartAdvice.ts#startAdvice`).
 
