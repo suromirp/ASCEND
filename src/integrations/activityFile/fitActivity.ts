@@ -67,6 +67,7 @@ const TYPE_OF_SUB_SPORT: Record<number, string> = {
 const INDOOR_SUB_SPORTS = new Set([1, 5, 6, 27, 45, 58]);
 const WALKING = 11;
 const TREADMILL = 1;
+const TRAIL = 3;
 
 function typeOf(sport: number | undefined, subSport: number | undefined): string {
   if (sport === WALKING && subSport === TREADMILL) return 'Walk';
@@ -297,6 +298,7 @@ export function readFitActivity(bytes: Uint8Array): ActivityFile {
       start,
       kind,
       durationSec,
+      ...(run && subSport === TRAIL ? { trail: true as const } : {}),
       treadmill: kind !== 'strength' && subSport !== undefined && INDOOR_SUB_SPORTS.has(subSport),
       ...(Object.fromEntries(Object.entries(optional).filter(([, v]) => v !== undefined)) as Partial<ExternalActivity>),
     },

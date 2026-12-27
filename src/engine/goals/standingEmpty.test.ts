@@ -26,7 +26,7 @@ describe('zone2EmptyLine', () => {
   it('gives a reason only when it holds for every run', () => {
     const two = [run('2026-10-20', 175), run('2026-10-23')];
     expect(zone2EmptyLine(two, { ...none, outsideZone: 1 }, today)).toBe('Geen loop van de laatste weken telt mee. Wat meetelt staat achter de i.');
-    const warm = { ...none, measurements: [{ counts: false }, { counts: false }] as never };
+    const warm = { ...none, measurements: [{ warm: true }, { warm: true }] as never };
     expect(zone2EmptyLine([run('2026-10-20', 150), run('2026-10-23', 150)], warm, today)).toBe('2 warme lopen tellen niet mee.');
   });
 });

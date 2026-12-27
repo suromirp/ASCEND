@@ -56,6 +56,8 @@ export function todayRow(rowId: string, f: SettingsFacts): RowSummary | undefine
       return { checked: o.morningCard };
     case 'benen-na-test':
       return { checked: o.legsAfterEffort, sub: o.legsAfterEffort ? 'Open vraag, zonder voorstel' : 'Zoals elke ochtend' };
+    case 'loop-waar':
+      return { checked: s.askGround !== false };
     case 'zweet-vragen':
       return { checked: s.askSweat !== false };
     case 'advies-blad':

@@ -83,7 +83,7 @@ backup may write.
   older logs that name their sport only in the `templateId`.
 - The template of a loose sport comes from `withCountingSports`, never from storage, or the sentence after Gedaan does not
   know the sport (`engine/today/coach.ts`).
-- Derived fields (`detail`, `bestEffort`, `runDetail`, `zone2Pieces`, `heightCheck`, `hrTime`, `forgeLog`) belong to the
+- Derived fields (`detail`, `bestEffort`, `runDetail`, `zone2Pieces`, `heightCheck`, `ground`, `hrTime`, `forgeLog`) belong to the
   totals they were read for. Drop a damaged one without losing the log, and never let one change a measured number.
   The first four stay after `restoreManual`: ask `runClimb.ts#isOnOwnNumbers` first; the weather still counts.
 - Check `engine/history/hrTime.ts#isStaleHrTime` before showing `hrTime`. Another gap setting (`maxStepSec`) reads only
