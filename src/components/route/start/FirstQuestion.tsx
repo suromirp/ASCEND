@@ -39,7 +39,7 @@ export function FirstQuestion({ model, onDecline }: { model: RouteSearchModel; o
 function FirstQuestionSheet({ onClose }: { onClose: () => void }) {
   const { closing, requestClose, sheetRef } = useSheetClose(onClose);
   const say = routeWayText.panel;
-  const rows = [[say.here, say.hereNote(routeWayText.photoSources)], [say.home, say.homeNote], [say.approx, say.approxNote]] as const;
+  const rows = [[say.here, text.sent.here], [say.home, text.sent.home], [say.approx, text.sent.approx]] as const;
   return (
     <Portal>
       <div className={`fixed inset-0 z-[60] flex items-end justify-center bg-black/60 ${closing ? 'animate-backdrop-out' : 'animate-backdrop-in'}`} onClick={requestClose}>
@@ -53,6 +53,12 @@ function FirstQuestionSheet({ onClose }: { onClose: () => void }) {
                 <p className="text-sm leading-snug" style={dim}>{line}</p>
               </div>
             ))}
+            <div>
+              <p className="text-sm font-medium leading-snug" style={ink}>{text.sent.services}</p>
+              <ul className="flex flex-col gap-1">
+                {[...text.sent.list, routeWayText.photoSources].map((line) => <li key={line} className="text-xs leading-snug" style={dim}>{line}</li>)}
+              </ul>
+            </div>
           </Card>
         </div>
       </div>

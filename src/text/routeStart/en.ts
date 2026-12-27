@@ -6,6 +6,20 @@ export const en: RouteStartText = {
   choosePlace: 'Choose your place',
   firstAsk: 'To look for a loop, your starting point goes to the route services, without a name or an address.',
   firstInfo: 'What gets sent',
+  sent: {
+    here: 'Each search asks your position once and does not keep it as your start. It goes exactly to the route planner, and to within about 100 m to OpenStreetMap and Open-Meteo.',
+    home: 'Tap a spot such as your door on the map and choose Save as place, and it goes along the same way as your position. It stays on this device and in your backup, and without Home the route starts where you are now.',
+    approx: 'Only your position, rounded to about a kilometre, goes to the route planner, OpenStreetMap and Open-Meteo. The route then starts up to about 700 m from your door.',
+    services: 'These services',
+    list: [
+      'BRouter, or else Valhalla from FOSSGIS, plans the route.',
+      'OpenStreetMap finds hills, paths, water and woods.',
+      'Open-Meteo gives the height of hills.',
+      'Mapterhorn gives the height along the route, in tiles of about 3 km. After a run with a track the tiles of that area come too, without your track.',
+      'PDOK checks two points of the route in the Netherlands.',
+      'OpenFreeMap, or else OpenStreetMap, supplies the map tiles around your position.',
+    ],
+  },
   grip: {
     strip: 'Make the panel larger',
     half: 'Open the panel fully',

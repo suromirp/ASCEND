@@ -6,6 +6,21 @@ export const nl = {
   choosePlace: 'Kies je plaats',
   firstAsk: 'Om een lus te zoeken gaat je startpunt naar de routediensten, zonder naam of adres.',
   firstInfo: 'Wat er meegaat',
+  // What goes where, behind that button: a short block per start and one list of the services.
+  sent: {
+    here: 'Bij elke zoektocht wordt je plek één keer gevraagd en niet als startpunt bewaard. Die gaat precies naar de routeplanner, en op ongeveer 100 m naar OpenStreetMap en Open-Meteo.',
+    home: 'Tik een punt zoals je deur aan op de kaart en kies Bewaar als plek, dan gaat dat punt op dezelfde manier mee als je plek. Het blijft op dit toestel en in je back-up, en zonder Thuis begint de lus waar je nu bent.',
+    approx: 'Alleen je plek, afgerond op ongeveer een kilometer, gaat naar de routeplanner, OpenStreetMap en Open-Meteo. De lus begint dan tot ongeveer 700 m van je deur.',
+    services: 'Deze diensten',
+    list: [
+      'BRouter, anders Valhalla van FOSSGIS, plant de route.',
+      'OpenStreetMap zoekt heuvels, paden, water en bos.',
+      'Open-Meteo geeft de hoogte van heuvels.',
+      'Mapterhorn geeft de hoogte langs de lus, in tegels van ongeveer 3 km. Na een loop met spoor komen ook de tegels van dat gebied, zonder je spoor.',
+      'PDOK meet in Nederland twee punten van de lus na.',
+      'OpenFreeMap, anders OpenStreetMap, levert de kaarttegels rond je plek.',
+    ],
+  },
   grip: {
     strip: 'Paneel groter maken',
     half: 'Paneel helemaal openen',

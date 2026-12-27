@@ -538,6 +538,10 @@ describe('no map to look at yet', () => {
     expect(choose).not.toHaveBeenCalled();
     act(() => button('Vanaf hier')!.click());
     expect(choose).toHaveBeenCalledWith('here');
+    // Three short blocks and one list, with every service and what goes to it.
+    for (const service of ['BRouter', 'Valhalla van FOSSGIS', 'OpenStreetMap', 'Open-Meteo', 'Mapterhorn', 'PDOK', 'OpenFreeMap', 'swisstopo', 'EOX']) expect(said()).toContain(service);
+    for (const promise of ['niet als startpunt bewaard', 'ongeveer 100 m', 'in je back-up', 'afgerond op ongeveer een kilometer', '700 m', 'zonder je spoor']) expect(said()).toContain(promise);
+    expect(document.querySelectorAll('li')).toHaveLength(7);
   });
   it('without a place the card has a button that sets it here', () => {
     show(model({ stage: 'no-place', lat: undefined, lon: undefined, mapStartPoint: undefined, searchAt: undefined, mePoint: undefined, homePoint: undefined, picked: undefined, pickedOutcome: undefined, mapRoutes: [] }));
