@@ -36,6 +36,9 @@ final class RunReplay {
     private double reachedM;
     private long lastPlaceMs = -1;
     private long longestGapMs;
+    private int gaps;
+    private int old;
+    private int spare;
     private String end = "cut off, the phone closed the app";
 
     static RunReplay of(File file) throws IOException { return new RunReplay(Files.readAllLines(file.toPath(), StandardCharsets.UTF_8)); }
@@ -59,10 +62,22 @@ final class RunReplay {
             if (value(row, "lat") != null) {
                 float acc = number(row, "acc");
                 if (!Float.isNaN(acc)) accuracy.add(acc);
-                if (lastPlaceMs >= 0) longestGapMs = Math.max(longestGapMs, at - lastPlaceMs);
-                lastPlaceMs = at;
-                sound = follower.fix(Double.parseDouble(value(row, "lat")), Double.parseDouble(value(row, "lon")), acc, number(row, "speed"), number(row, "way"), at);
-            } else if (value(row, "tick") != null) sound = follower.tick(at);
+                boolean gps = value(row, "src") == null;
+                if (!gps) spare++;
+                if (gps && lastPlaceMs >= 0 && at - lastPlaceMs > 3000) gaps++;
+                if (gps && lastPlaceMs >= 0) longestGapMs = Math.max(longestGapMs, at - lastPlaceMs);
+                if (gps) lastPlaceMs = at;
+                // A log from before these two has neither.
+                float age = number(row, "age");
+                float late = number(row, "late");
+                if (!Float.isNaN(late)) follower.late(late);
+                if (age >= 3000) old++;
+                sound = follower.fix(Double.parseDouble(value(row, "lat")), Double.parseDouble(value(row, "lon")), acc, number(row, "speed"), number(row, "way"), at - (Float.isNaN(age) ? 0 : (long) age));
+            } else if (value(row, "tick") != null) {
+                float late = number(row, "late");
+                if (!Float.isNaN(late)) follower.late(late);
+                sound = follower.tick(at);
+            }
             else if (value(row, "end") != null) end = value(row, "end") + ", battery " + value(row, "battery") + "%";
             else other.add(time(at) + " " + row);
             if (sound != null) now.add(new Sound(at, sound, follower.alongM()));
@@ -90,8 +105,8 @@ final class RunReplay {
         StringBuilder out = new StringBuilder();
         out.append("End: ").append(end).append('\n');
         Collections.sort(accuracy);
-        if (!accuracy.isEmpty()) out.append(String.format(Locale.ROOT, "Places: %d, accuracy half within %.0f m, nine in ten within %.0f m, longest gap %d s%n",
-            accuracy.size(), accuracy.get(accuracy.size() / 2), accuracy.get(accuracy.size() * 9 / 10), longestGapMs / 1000));
+        if (!accuracy.isEmpty()) out.append(String.format(Locale.ROOT, "Places: %d, accuracy half within %.0f m, nine in ten within %.0f m, longest gap %d s, %d gaps over 3 s, %d places over 3 s old, %d without gps%n",
+            accuracy.size(), accuracy.get(accuracy.size() / 2), accuracy.get(accuracy.size() * 9 / 10), longestGapMs / 1000, gaps, old, spare));
         out.append(same() ? "The replay gives the same sounds.\n" : "The replay gives OTHER sounds.\n");
         sounds(out, "Then", then);
         if (!same()) sounds(out, "Now", now);
@@ -113,7 +128,7 @@ final class RunReplay {
     }
 
     private RouteFollower route(String row) {
-        Matcher cue = Pattern.compile("\\[\"([a-z-]+)\",([-0-9.E]+),([-0-9.E]+)]").matcher(row);
+        Matcher cue = Pattern.compile("\\[\"([A-Za-z-]+)\",([-0-9.E]+),([-0-9.E]+)]").matcher(row);
         while (cue.find()) cues.add(new RouteFollower.Cue(cue.group(1), Double.parseDouble(cue.group(2)), Double.parseDouble(cue.group(3))));
         Matcher point = Pattern.compile("\\[([-0-9.E]+),([-0-9.E]+)]").matcher(row.substring(row.indexOf("\"line\":[")));
         List<double[]> points = new ArrayList<>();
