@@ -444,7 +444,13 @@ describe('no map to look at yet', () => {
     show(model({ stage: 'first-question', choose, mapStartPoint: HERE, picked: undefined, pickedOutcome: undefined }));
     expect(document.querySelector('[data-map]')).toBeNull();
     expect(document.querySelector('[data-map-ground]')).not.toBeNull();
-    expect(document.querySelector('[data-route-card]')!.textContent).toContain('Kies waar de lus begint.');
+    const card = document.querySelector('[data-route-card]')!;
+    // One sentence, then the choices; where it goes is behind the "i".
+    expect([...card.querySelectorAll('p')].map((x) => x.textContent)).toHaveLength(1);
+    expect([...card.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['', 'Vanaf hier', 'Thuis', 'Ongeveer', 'Liever niet']);
+    expect(said()).not.toContain('BRouter');
+    act(() => button('Wat er meegaat')!.click());
+    expect(said()).toContain('BRouter');
     expect(choose).not.toHaveBeenCalled();
     act(() => button('Vanaf hier')!.click());
     expect(choose).toHaveBeenCalledWith('here');

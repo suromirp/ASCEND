@@ -3,7 +3,7 @@
 
 import { NO_PLACE_LINE } from '../../../engine/route/routeSheet';
 import { Icon } from '../../core/icons';
-import { RouteFirstQuestion } from '../RoutePanel';
+import { FirstQuestion } from './FirstQuestion';
 import type { RouteSearchModel } from '../search/routeSearchModel';
 
 export function Ground() {
@@ -19,7 +19,7 @@ export function PreStartCard({ model, onDecline }: { model: RouteSearchModel; on
   return (
     <div className="flex min-h-[150px] shrink-0 flex-col justify-center rounded-xl border px-3 py-2" data-route-card="" style={{ borderColor: 'var(--color-card-border)', background: 'var(--color-raised)' }}>
       {model.stage === 'first-question'
-        ? <RouteFirstQuestion model={model} onDecline={onDecline} />
+        ? <FirstQuestion model={model} onDecline={onDecline} />
         : <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{NO_PLACE_LINE}</p>}
     </div>
   );

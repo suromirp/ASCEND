@@ -3,6 +3,8 @@ import type { RouteStartText } from './nl';
 export const en: RouteStartText = {
   screen: 'Choose a route on the map',
   back: 'Back',
+  firstAsk: 'To look for a loop, your starting point goes to the route services, without a name or an address.',
+  firstInfo: 'What gets sent',
   grip: {
     strip: 'Make the panel larger',
     half: 'Open the panel fully',

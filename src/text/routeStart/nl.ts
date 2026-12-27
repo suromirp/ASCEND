@@ -3,6 +3,8 @@
 export const nl = {
   screen: 'Route kiezen op de kaart',
   back: 'Terug',
+  firstAsk: 'Om een lus te zoeken gaat je startpunt naar de routediensten, zonder naam of adres.',
+  firstInfo: 'Wat er meegaat',
   grip: {
     strip: 'Paneel groter maken',
     half: 'Paneel helemaal openen',
