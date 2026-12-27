@@ -67,6 +67,11 @@ Dragging: every sheet follows your finger down one to one (`utils/sheetDragDom.t
 so only when the content is at the top, and never on input, sliders or `data-no-sheet-drag`. Letting go closes through
 `requestClose`, so the back button and `canClose` hold. Dragging is a gesture and has no setting.
 
+The panel of the route start screen (`components/route/start/StartTray.tsx`) is no sheet but follows the finger the same
+way: its height is the finger's (`engine/route/startTray.ts#heldHeight`), between the strip and open, and it shows the
+content of the nearest of its three sizes on the way (`sizeAtHeight`). Letting go rests it at that size, with a short
+transition in Normaal only. A touch that moved less than `SWIPE_STEP_PX` is a tap, which steps a size as before.
+
 Growing, only in Normaal: a row with `data-sheet-from` remembers where you tapped, and the sheet grows out of it as a
 quiet surface (`components/planning/growPlan.ts`). Closing through `requestClose` shrinks it back; a sheet that the page
 closes after an action does not.

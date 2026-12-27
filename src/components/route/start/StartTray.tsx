@@ -17,6 +17,8 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
   // Where the finger went down, how high the panel was then, and whether this touch already moved it: then lifting is no tap.
   const drag = useRef<{ y: number; height: number; rest: Record<TraySize, number>; moved: boolean } | undefined>(undefined);
   const body = useRef<HTMLDivElement>(null);
+  // How high the strip was when last seen: the lowest the panel goes under a finger.
+  const stripHeight = useRef<number | undefined>(undefined);
   // The height under the finger; without a finger the size decides.
   const [held, setHeld] = useState<number>();
   const motion = useMotionMode();
@@ -28,7 +30,8 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const vh = window.innerHeight;
     const half = Math.min(28 * rem, 0.58 * vh);
-    const rest = { strip: size === 'strip' && height > 0 ? height : Math.min(half, 8 * rem), half, open: Math.min(36 * rem, 0.72 * vh) };
+    if (size === 'strip' && height > 0) stripHeight.current = height;
+    const rest = { strip: stripHeight.current ?? Math.min(half, 5.5 * rem), half, open: Math.min(36 * rem, 0.72 * vh) };
     drag.current = { y: e.clientY, height, rest, moved: false };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
@@ -41,9 +44,13 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
       setHeld(undefined);
       return;
     }
+    if (!d.moved) {
+      if (Math.abs(e.clientY - d.y) < SWIPE_STEP_PX) return;
+      // From here the panel follows: it starts where the finger is now, without a jump.
+      d.moved = true;
+      d.y = e.clientY;
+    }
     const dy = e.clientY - d.y;
-    if (!d.moved && Math.abs(dy) < SWIPE_STEP_PX) return;
-    d.moved = true;
     const height = heldHeight(d.height, dy, d.rest);
     setHeld(height);
     const next = sizeAtHeight(height, d.rest);
