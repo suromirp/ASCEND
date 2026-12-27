@@ -1,3 +1,4 @@
+/* oxlint-disable */
 // The running screen above the lock screen, the notification, the arrival time and the sounds: the web and the app of this branch.
 // Temporary, on this branch only: the way from the Briefing to a guided run, with the web version that is online now.
 import { _android as android } from 'playwright';
@@ -107,21 +108,20 @@ try {
   order('off');
   await p.evaluate(() => (location.hash = '#/')); await sleep(3000); await quiet();
 
-  await click(/^Briefing: Lange duurloop/, 2500); png('2-briefing'); log('briefing:', (await text()).slice(-700));
-  await click(/^Kies waar je traint/, 2500); png('2a-start-screen'); log('start screen:', (await text()).slice(-700));
-  const loop = () => p.getByRole('dialog', { name: 'Route kiezen op de kaart' }).getByRole('button', { name: 'Loop deze route' });
-  // A route is there when its button can be tapped, not when it only stands there during a search.
-  const ready = async () => { const b = loop(); return (await b.count()) > 0 && (await b.first().isEnabled().catch(() => false)); };
-  if (!(await loop().count())) { await click(/^(Waar je nu bent|Vanaf hier)$/, 3000); await dialogs(); }
-  for (let i = 0; i < 60 && !(await ready()); i++) {
-    tapText(/^(While using the app|Allow)$/);
-    if (await p.getByRole('button', { name: /^Opnieuw$/ }).count()) { log('no place yet, again'); await click(/^Opnieuw$/, 1000); }
-    if (i === 6) png('2b-searching');
+  await click(/^Briefing: Lange duurloop/, 2500); png('2-briefing');
+  const runIt = () => p.getByRole('button', { name: 'Loop deze route' }).last();
+  const ready = async () => (await p.getByRole('button', { name: 'Loop deze route' }).count()) > 0 && (await runIt().isEnabled().catch(() => false));
+  await click(/Vanaf hier/, 3000); await dialogs(); log('after the tap:', (await text()).slice(-500));
+  for (let i = 0; i < 70 && !(await ready()); i++) {
+    tapText(/^(While using the app|Allow|Precise)$/);
+    if (i % 12 === 6) { png(`2b-searching-${i}`); log('searching:', (await text()).slice(0, 500)); }
+    const retry = p.getByRole('button', { name: /^(Opnieuw|Opnieuw proberen|Zoek opnieuw)$/ }).first();
+    if (await retry.isVisible().catch(() => false)) { log('again'); await sleep(20000); await retry.click().catch(() => {}); }
     await sleep(2500);
   }
-  check('the start screen gives a route to run', await ready(), (await text()).slice(-300));
-  await sleep(3000); png('2c-route'); log('route:', (await text()).slice(-600));
-  await loop().first().click();
+  check('the Briefing gives a route to run', await ready(), (await text()).slice(0, 500));
+  await sleep(2000); png('2c-route');
+  await runIt().click();
   const start = p.getByRole('button', { name: 'Start', exact: true });
   await start.waitFor({ timeout: 30000 });
   await p.waitForFunction(() => /Afslagen/.test(document.body.innerText) || /Opnieuw proberen/.test(document.body.innerText), null, { timeout: 90000 }).catch(() => {});
@@ -187,6 +187,9 @@ try {
   sh('input keyevent KEYCODE_WAKEUP'); sh('wm dismiss-keyguard'); await sleep(3000);
   check('awake again: the zone bar is back', (await bpm()) !== undefined); png('7-back');
 
+  await p.reload(); await sleep(9000);
+  check('page loaded again during the run: the map and the heart rate come back', running() && (await until(async () => (await bpm()) !== undefined, 40000)) !== undefined, (await text()).slice(-250));
+
   // Bluetooth itself goes off during the run.
   sh('svc bluetooth disable'); await sleep(8000);
   check('Bluetooth off: the bar of the pace', (await bpm()) === undefined && running()); png('8-bluetooth-off');
@@ -194,10 +197,17 @@ try {
   sh('svc bluetooth enable');
   check('Bluetooth on again: the zone bar is back', (await until(async () => (await bpm()) !== undefined, 90000)) !== undefined, JSON.stringify(strapNow()));
 
-  await click('Stoppen', 1200, { exact: true }); await click('Stoppen', 4000, { exact: true });
-  check('stopped: the service is gone and the strap is let go', !running() && (await until(() => strapNow().links === 0, 15000)) !== undefined, JSON.stringify(strapNow()));
+  // Swiped away: the cues go on, and stopping in the notification lets the strap go.
+  sh('input keyevent KEYCODE_APP_SWITCH'); await sleep(2500); sh('input swipe 540 1200 540 100 200'); await sleep(4000);
+  check('swiped away: the run goes on', running());
+  await turn('swiped away');
+  sh('cmd statusbar expand-notifications'); await sleep(2500); png('9a-notification');
+  if (!tapText(/^(Stoppen|STOPPEN)$/)) { sh('input swipe 540 700 540 1300 300'); await sleep(1500); tapText(/^(Stoppen|STOPPEN)$/); }
+  await sleep(3000); sh('cmd statusbar collapse');
+  check('stopped in the notification: the service is gone and the strap is let go', !running() && (await until(() => strapNow().links === 0, 15000)) !== undefined, JSON.stringify(strapNow()));
+  await again(); await quiet();
   // Unpaired: nothing connects any more.
-  await p.reload(); await sleep(6000); await p.evaluate(() => (location.hash = '#/more/lichaam')); await sleep(2500);
+  await p.evaluate(() => (location.hash = '#/more/lichaam')); await sleep(2500);
   await p.locator('button[aria-label^="Hartslag"]').first().click(); await sleep(1500);
   await p.locator('[role=dialog] button[aria-label^="Live hartslag"]').first().click(); await sleep(2000);
   await click('Band ontkoppelen', 6000); png('9-unpaired');
