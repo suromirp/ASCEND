@@ -1,7 +1,7 @@
 # A guided run: test mode, voice and finding turns
 
-The details behind the work brief `docs/work-briefs/navigatie.md`. Decisions: `2026-12-24-turn-cues-while-running.md` and
-`2026-12-25-test-mode-keeps-the-run.md`.
+The details behind the work brief `docs/work-briefs/navigatie.md`. Decisions: `2026-12-24-turn-cues-while-running.md`,
+`2026-12-25-test-mode-keeps-the-run.md` and `2026-12-27-run-screen-and-earlier-cues.md`.
 
 ## Test mode
 
@@ -28,6 +28,53 @@ made-up test.
 The voice of the phone says the turn and the metres in tens (`SpokenMetres.java`). An unsure place, a slow voice or a turn that is
 too close means only the turn. The first cue of a run never has metres, because the voice has not shown yet how fast it starts.
 `src/components/route/guide/CueLegend.tsx` shows what each cue means and `src/components/route/guide/playCue.ts` lets you hear one.
+
+## When a cue sounds
+
+`RouteFollower.java#leadM` starts from the lead you chose and adds up to 30 m: the width of a street, what you run while the
+place gets old, and part of how unsure it is. It never reaches back over the turn before it. When places stay away the follower goes on at your last speed, so the
+turn still sounds, for eight seconds, because you may have stopped; it says "gps lost" only when there is a turn it could miss, or after two minutes. The log writes how old each
+place was and how late the phone handled it, because that is where a late cue comes from.
+
+Off the route comes after ten seconds 35 m away, or after five seconds 25 m away when the place is sure and you run another way than
+the route: past a turn you did not take, the line stays near for a long time. Both also hold at walking pace, from 1 m/s.
+
+Power saving can slow down gps with the screen off (`getLocationPowerSaveMode`). `check()` tells the page, which warns before the
+start and during the run and opens the setting of the phone. The app never changes that setting itself.
+When the gps is silent for five seconds the service asks for it again, every half minute, and also takes the phone's own mix of sources
+until the gps is back, only a fresh and sure place that keeps up with you (`SparePlaces.java`): one that stands still would hide that the gps is gone. Close to a turn
+"gps lost" comes as soon as the eight seconds are over. The log writes this down (`src`), with the screen going on and off.
+
+A cue stays on the screen for a moment after it sounded ("Net gehoord"), because off the route and gps lost sound alike.
+
+## Roundabouts
+
+A roundabout is one choice for a runner. `src/engine/route/turns/roundabouts.ts` lays the rings of the map on the line and compares
+the way of the line before the ring with that after it; the small bends in between go away. A real turn may never go away: straight
+on only when the bends undo each other and you go on in line with where you came from, one bend keeps its own side. Two directions cannot tell 200
+degrees right from 160 left, so the angles of the bends decide. Test one bend, two to one side, and a crossing with a step in it. You hear left, right or straight on
+ahead of it, and a second short cue where you leave it when that is another bend. Straight on has no tone, only a word when the voice is on.
+
+- The planner's own angle for a roundabout adds up the bends on the ring only: a right turn at the first exit comes as about -81.
+  `src/integrations/brouter.ts#acrossRing` makes the real turn of it. Read as it stands, right sounds as left.
+- On foot the planner mostly takes the path beside the road and names no roundabout, so the rings come from Overpass. Only the
+  rounded corners of the area go out, never the loop. No answer in some seconds: the loop goes on with its separate bends, and the next start asks again.
+- An app that does not know these cues (`roundabouts` missing in `check()`) gets plain left and right (`withoutRounds`).
+
+## Sounds
+
+Each turn has its own tone, and it is louder in the ear of its side. The ear is an extra: left and right differ by the sound itself too
+(left falls, right rises, and the vibration is one long or two short), so one earbud is enough.
+The sound can be changed during the run and that choice stays; silence is for this run only (`useRunSound.ts`).
+
+## Above the lock screen
+
+The map of the run shows above the lock screen when the app was in front (`MainActivity.java`). Stopping asks to unlock. When the run ends
+while locked the app goes to the back, or it would stay on top. Otherwise the ongoing notification shows the turn, the metres and the way still to go.
+
+## Pace
+
+`src/engine/route/turns/paceBand.ts` puts your pace now in the band of the training. Without a training that has a pace there is only the pace.
 
 ## Height and slope
 

@@ -6,10 +6,20 @@ import type { RoutePoint } from './route';
 export interface TurnHint {
   at: number;
   kind: 'straight' | 'turn' | 'keep' | 'around' | 'roundabout';
-  /** For a turn or a fork; a roundabout takes it from the angle. */
+  /** For a turn or a fork. A roundabout takes it from the angle, or when its place is known has it here, and none for straight on. */
   side?: 'left' | 'right';
-  /** Degrees, left is negative. */
+  /** Degrees, left is negative. For a roundabout from the way in to the way out. */
   angle: number;
+  /** Only for a roundabout whose place is known: how much further its last bend is, and the bend where you leave it. */
+  untilM?: number;
+  exit?: { at: number; side: 'left' | 'right' };
+}
+
+/** A roundabout on the map, as a circle. */
+export interface Roundabout {
+  lat: number;
+  lon: number;
+  radiusM: number;
 }
 
 export interface TurnLine {
@@ -51,7 +61,9 @@ interface Failed {
 export type PathAnswer<T> = { ok: true; found: T[] } | Failed;
 
 export type TurnSide = 'left' | 'right';
-export type CueKey = TurnSide | 'left-left' | 'left-right' | 'right-left' | 'right-right' | 'around';
+/** A roundabout ahead, and the place where you leave it. No dash: that joins two turns. */
+export type RoundKey = 'roundLeft' | 'roundRight' | 'roundStraight' | 'exitLeft' | 'exitRight';
+export type CueKey = TurnSide | 'left-left' | 'left-right' | 'right-left' | 'right-right' | 'around' | RoundKey;
 
 /** One sound: a turn, or two that follow each other closely. In metres along the line. */
 export interface TurnCue {

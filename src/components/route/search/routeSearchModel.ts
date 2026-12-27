@@ -22,6 +22,8 @@ import type { HeightPair } from '../../../engine/route/heightCalibration';
 export type StartAnswer = { ok: true; point: RoutePoint } | { ok: false; line: string };
 
 export interface RouteSearchModel {
+  /** Absent for a loop without a training. */
+  templateId?: string;
   stage: RouteSheetStage;
   // The first loop is there and the search goes on.
   more?: boolean;

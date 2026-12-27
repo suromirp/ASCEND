@@ -10,7 +10,7 @@ beforeEach(() => localStorage.clear());
 describe('foundTurns', () => {
   it('knows the same route again, and no other one or the other way round', () => {
     keepFoundTurns(route(1), line(1));
-    expect(foundTurns(route(1))).toEqual(line(1));
+    expect(foundTurns(route(1))).toEqual({ line: line(1), whole: true });
     expect(foundTurns(route(2))).toBeUndefined();
     const [a, b] = route(1);
     keepFoundTurns([a, b], line(1));
@@ -19,7 +19,7 @@ describe('foundTurns', () => {
   it('keeps the last five', () => {
     for (let n = 1; n <= 6; n++) keepFoundTurns(route(n), line(n));
     expect(foundTurns(route(1))).toBeUndefined();
-    expect(foundTurns(route(2))).toEqual(line(2));
+    expect(foundTurns(route(2))).toEqual({ line: line(2), whole: true });
   });
   it('forgets after a month, with another version, and with the start point', () => {
     keepFoundTurns(route(1), line(1));
@@ -44,5 +44,12 @@ describe('foundTurns', () => {
     const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
     expect(() => keepFoundTurns(route(1), line(1))).not.toThrow();
     full.mockRestore();
+  });
+
+  it('remembers that the roundabouts did not answer', () => {
+    keepFoundTurns(route(1), line(1), false);
+    expect(foundTurns(route(1))).toEqual({ line: line(1), whole: false });
+    keepFoundTurns(route(1), line(1));
+    expect(foundTurns(route(1))?.whole).toBe(true);
   });
 });

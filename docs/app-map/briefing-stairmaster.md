@@ -2,31 +2,35 @@
 
 Address: `#/week`. Clock: 31 October 2026, 08:00. Width: 390 px.
 
-[link: ASCEND] (aria: ASCEND, naar Vandaag)
 [button: Terug]
-WANDELEN · TRAP
+zo 1 nov · TRAP
 ## Heuvel­intervallen
 [button: Waarom deze training]
-Klimkracht in je benen, in korte stevige blokken op de trap.
-Zo 1 november · Basis, week 1 van 4 · wennen
+[button: Meer keuzes]
+[label: Hoe doe je deze training]
+[button: Heuvel] (aria: Hardlopen, buiten op een heuvel)
+[button: Loopband] (aria: Hardlopen, loopband op helling)
+[button: StairMaster] (aria: Traplopen, StairMaster)
+[button: Vlak] (aria: Hardlopen, buiten op het vlakke)
+[label: Wat je instelt]
 
 --- card 1 ---
-[label: Wat je doet]
 35
-minuten totaal
-5 × 1 min
-stevig traplopen
-Hard
-op de trap
-[button: Opwarmen5×Uitlopen035 minZ1heel rustigZ2rustigZ4-5hardDe stappen] (aria: De stappen van deze training)
-[button: Kies waar je traint]
-[notice]
-Je doet het deze keer zo: Traplopen, StairMaster.
-Stap een minuut stevig en daarna twee minuten rustig door. Dit telt als wandelen, niet als hardlopen.
+minuten
+Stap een minuut stevig en daarna twee minuten rustig door.
+[button: Stopregels] (aria: Naar de stopregels)
 
 --- card 2 ---
-[button: HorlogeStart Stair Stepper zonder workout.] (aria: Horloge: Start Stair Stepper zonder workout.)
-[button: Voor en na8 opwarmen, 4 rekken] (aria: Voor en na: 8 opwarmen, 4 rekken)
+[button: Opwarmen5×Uitlopen035 minZ1heel rustigZ2rustigZ4-5hardDe stappen] (aria: De stappen van deze training)
+Hard
+op de trap
+[notice]
+Dit telt als wandelen, niet als hardlopen.
+[label: Leg klaar]
+[button: Opwarmenen rekken] (aria: Opwarmen, en rekken)
+[button: HorlogeStart Stair Stepper zonder workout] (aria: Horloge, Start Stair Stepper zonder workout)
+
+--- card 3 ---
 Stop of schakel terug als
 je stap slordig wordt of je op de handvatten gaat leunen
 je na 2 minuten rustig doorstappen nog niet hersteld bent

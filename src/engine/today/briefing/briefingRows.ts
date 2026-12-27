@@ -17,6 +17,7 @@ import type { WorkoutPlan } from '../../forge/session/workoutPlan';
 import { buildWorkoutPlan } from '../../forge/session/workoutPlan';
 import type { Sport } from '../../history/sports';
 import { getModality, modalitySport } from '../../../data/modalities';
+import { briefingText as text } from '../../../text/briefing';
 import { formatDateNL, toISODate } from '../../../utils/dates';
 import type { BriefingView, BriefingRowId, BriefingInput, BriefingState, BriefingRow } from './briefingModel';
 import { BRIEFING_TEXT, upperFirst, lowerFirst, firstSentence } from './briefingText';
@@ -155,7 +156,7 @@ function watchState(input: BriefingInput, status: WatchStatus | undefined, garmi
       const at = status?.sentAt ? new Date(status.sentAt) : undefined;
       if (!at || Number.isNaN(at.getTime())) return { line: BRIEFING_TEXT.watchSent };
       const day = toISODate(at);
-      return { line: day === today ? `${BRIEFING_TEXT.watchSent}, ${formatClockTime(at)}` : `${BRIEFING_TEXT.watchSent} sinds ${formatDateNL(day)}` };
+      return { line: day === today ? `${BRIEFING_TEXT.watchSent}, ${formatClockTime(at)}` : text.sentSince(formatDateNL(day)) };
     }
     case 'stale':
       return { line: BRIEFING_TEXT.watchStale };
@@ -216,14 +217,13 @@ export function fuelRow(input: BriefingInput, minutes: number, outdoor: boolean)
   const parts: string[] = [];
   if (drink) parts.push(drink.liters === undefined ? BRIEFING_TEXT.drink : litersText(drink.liters));
   if (fuel) parts.push(fuelShortText(fuel));
-  return { id: 'fuel', label: BRIEFING_TEXT.fuel, line: upperFirst(parts.join(' en ')), opens: true };
+  return { id: 'fuel', label: BRIEFING_TEXT.fuel, line: upperFirst(parts.join(' en ')), title: drink && fuel ? BRIEFING_TEXT.fuelSheet : drink ? text.drink : text.eat, opens: true };
 }
 
 export function stretchRow(template: SessionTemplate): BriefingRow | undefined {
   const warm = template.warmup?.length ?? 0;
   const cool = template.cooldown?.length ?? 0;
   if (warm === 0 && cool === 0) return undefined;
-  const count = (n: number) => `${n} ${n === 1 ? 'oefening' : 'oefeningen'}`;
-  const line = warm > 0 && cool > 0 ? `${warm} opwarmen, ${cool} rekken` : warm > 0 ? `${count(warm)} opwarmen` : `${count(cool)} rekken`;
-  return { id: 'stretch', label: BRIEFING_TEXT.stretch, line, opens: true };
+  const line = warm > 0 && cool > 0 ? `${warm} opwarmen, ${cool} rekken` : warm > 0 ? `${text.exercises(warm)} opwarmen` : `${text.exercises(cool)} rekken`;
+  return { id: 'stretch', label: BRIEFING_TEXT.stretch, line, title: warm > 0 ? text.warmup : text.stretch, sub: warm > 0 && cool > 0 ? text.andStretch : text.exercises(warm || cool), opens: true };
 }

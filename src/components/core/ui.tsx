@@ -431,7 +431,8 @@ export function Meter({ value, label, tone = 'progress' }: { value: number; labe
 // `share`: the result, in seconds per zone 1 to 5. Each zone is then as wide as the time in it, and a zone without
 // time drops out. Only a part of at least a tenth has its name below it; the sentence under the bar names the
 // minutes.
-export function ZoneBar({ active, label, grow = false, share }: { active?: 1 | 2 | 3 | 4 | 5; label?: string; grow?: boolean; share?: readonly number[] }) {
+// `bare`: without the names under the bar, where the zone stands beside it.
+export function ZoneBar({ active, label, grow = false, share, bare = false }: { active?: 1 | 2 | 3 | 4 | 5; label?: string; grow?: boolean; share?: readonly number[]; bare?: boolean }) {
   const zones = [1, 2, 3, 4, 5] as const;
   const total = share ? share.reduce((a, b) => a + b, 0) : 0;
   if (share && total > 0) {
@@ -468,17 +469,19 @@ export function ZoneBar({ active, label, grow = false, share }: { active?: 1 | 2
           />
         ))}
       </div>
-      <div aria-hidden="true" className="flex gap-1">
-        {zones.map((z) => (
-          <span
-            key={z}
-            className="text-center text-xs leading-4 tabular-nums"
-            style={{ flex: z === active ? 2 : 1, fontWeight: z === active ? 700 : 500, color: z === active ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}
-          >
-            Z{z}
-          </span>
-        ))}
-      </div>
+      {!bare && (
+        <div aria-hidden="true" className="flex gap-1">
+          {zones.map((z) => (
+            <span
+              key={z}
+              className="text-center text-xs leading-4 tabular-nums"
+              style={{ flex: z === active ? 2 : 1, fontWeight: z === active ? 700 : 500, color: z === active ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}
+            >
+              Z{z}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
