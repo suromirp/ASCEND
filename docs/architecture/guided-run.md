@@ -45,6 +45,19 @@ When the gps is silent for five seconds the service asks for it again, every hal
 until the gps is back, only a fresh and sure place that keeps up with you (`SparePlaces.java`): one that stands still would hide that the gps is gone. Close to a turn
 "gps lost" comes as soon as the eight seconds are over. The log writes this down (`src`), with the screen going on and off.
 
+Asking again does not help on a phone that stops the gps as long as it sleeps: Android then waits until the phone is awake, whatever an
+app asks. So a sleeping phone with a silent gps is woken (`StayAwake.java`). It stays awake when power saving is the cause, or when the gps
+falls silent again as soon as it sleeps; one recovery proves nothing, because after an underpass the gps comes back by itself.
+Its own sensor keeps the screen dark in a pocket, and dark by that sensor it still counts as awake. It stays locked. Put it to sleep yourself and
+it is woken again some seconds later when the gps stops again. Without gps in half a minute, as in a tunnel, it may sleep and is tried again after three
+minutes, one with power saving. In a pocket it sleeps only once it is out of it: until then it stays awake with a dark screen, which costs little.
+The log says when it woke, whether that helped, and how many satellites there were: none for some seconds is a tunnel, no word at all a gps that was stopped.
+
+The phone can go on on another way during a run (`goOn` in `RouteCuesPlugin.java`, `goOnFrom` in `RouteFollower.java`): the new line is the
+same up to the crossing, so the place, the pace and the word you just heard stay. Past the crossing already, the places decide.
+Test choosing one past its crossing while you keep to the old way: you must hear "off". And test waking with a slow first place and with two
+underpasses on a phone that keeps its gps: a gps that comes back proves nothing.
+
 A cue stays on the screen for a moment after it sounded ("Net gehoord"), because off the route and gps lost sound alike.
 
 ## Roundabouts

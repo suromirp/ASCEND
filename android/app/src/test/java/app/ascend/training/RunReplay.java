@@ -49,7 +49,9 @@ final class RunReplay {
             // The last line of a log that was cut off can be half a line.
             if (!row.endsWith("}")) continue;
             if (row.contains("\"line\":[")) {
-                follower = route(row);
+                RouteFollower other = route(row);
+                if (follower != null && value(row, "sameM") != null) other.goOnFrom(follower, Double.parseDouble(value(row, "sameM")));
+                follower = other;
                 continue;
             }
             String ms = value(row, "ms");
@@ -128,6 +130,7 @@ final class RunReplay {
     }
 
     private RouteFollower route(String row) {
+        cues.clear();
         Matcher cue = Pattern.compile("\\[\"([A-Za-z-]+)\",([-0-9.E]+),([-0-9.E]+)]").matcher(row);
         while (cue.find()) cues.add(new RouteFollower.Cue(cue.group(1), Double.parseDouble(cue.group(2)), Double.parseDouble(cue.group(3))));
         Matcher point = Pattern.compile("\\[([-0-9.E]+),([-0-9.E]+)]").matcher(row.substring(row.indexOf("\"line\":[")));
