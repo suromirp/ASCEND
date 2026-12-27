@@ -55,15 +55,16 @@ Following a loop on Android: cues at a turn and its own map. Decision:
 - Never overwrite a cue: after going wrong you may return before it.
 - MapLibre adds its own padding to that of `fitBounds`; its style sheet sets `position` on its box.
 - With the screen off the web part stands still; back, it asks the status.
-- Before the start (`RouteStartScreen.tsx`): your position is never Thuis or a fallback to it; "Vanaf hier" is the
-  first card (`startPlaces.ts`). Ways: a switch above the places, list order (`startWays.ts`). A kept route: `route/start/KeptRoute.tsx`.
-- A search keeps the last route as a `ghost` (`routeMap.ts#besideSearch`). The first loop shows early, never swapped
-  (`earlyLoop.ts`). Memory only; a test calls `forgetSearches()`.
+- `RouteStartScreen.tsx`: your position is never Thuis; "Vanaf hier" is the first card (`startPlaces.ts`), the ways
+  above it (`startWays.ts`).
+- A search keeps the last route as a `ghost`; the first loop shows early, never swapped (`earlyLoop.ts`). A test
+  calls `forgetSearches()`.
 - A failed search gives a loop back only from the marked start (`engine/route/lastShown.ts`), else no run button. A loop
   shown again keeps its height licence and dark line.
-- That screen holds every choice, no second sheet: climb only on Akkoord (`ClimbChoice.tsx`), a map tap is one search,
-  no map before consent.
-- Korter, Langer: clearly so, else the old loop (`isClearStep`). Climb short: a real hill too (`placesWithClimb`).
+- That screen holds every choice: climb only on Akkoord, a map tap is one search, no map before consent. Card: safety
+  under the numbers, one message (`cardMessage`). A choice stays on screen after it solved what asked for it.
+- Korter, Langer on time: a clear step (`isClearStep`); "Andere route" after it is not held. Climb short:
+  `climbTiles.ts`, `placesWithClimb`.
 - That map is the Briefing's, grown (`mapShare.ts`, `useMapGrow.ts`): one task per step, check frames, no picture in flow.
 
 ## Testing
