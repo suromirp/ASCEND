@@ -18,8 +18,7 @@ Vandaag · hardlopen
 Wennen, rustig tempo
 [button: Meer keuzes]
 [button: Lange duurloop] (aria: Briefing: Lange duurloop)
-50
-minuten
+[button: 50minuten] (aria: Waarom 50 minuten, Een keuze)
 [button: Weeg je even voor je begint]
 [button: Gedaan]
 [button: Verplaatsen]

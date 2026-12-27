@@ -20,7 +20,8 @@ without a goal, and the weeks after a closed goal.
 ## The scheduler and the 48 hours
 `engine/planning/scheduler.ts` is deterministic: no AI, no guessing. Its central rule keeps two leg-heavy sessions 48 hours
 apart (`scheduler.ts#legSpacingDays`). The long run counts as leg-heavy, in both orders. After a hike with descent the gap
-is 72 hours, and a session logged with an RPE of 9 or more adds a day. A move into a conflict becomes a proposal
+is 72 hours. A session logged with an RPE of 9 or more adds a day, and so does an unusually long one, unless the plan
+itself asked for those minutes (`scheduler.ts#requiredSpacingDays`). A move into a conflict becomes a proposal
 (`components/week/RescheduleDialog.tsx`), never a silent change.
 
 Three settings change the rule:
@@ -65,6 +66,11 @@ Every planning ends with the same run, `engine/planning/planPass.ts#planPass`:
 The week check repairs only the system's own sessions, and only when the week becomes demonstrably better. What it changes
 is announced as "Planning bijgewerkt" with undo, and only when something changed on balance. The preview of a proposal runs
 the same steps, so what it shows is what you get.
+
+An opening never repairs what came by itself on an agreed plan (`weekRepair.ts#cameByItself`): two leg days too close
+because of what you logged, or legs not fresh enough for a test. Week asks it, with a proposal. While you are ill and just
+after it, no run or preview makes a training heavier than it stood (`planPass.ts#nothingHeavierWhileIll`). Why:
+`ascend-admin/docs/decisions/2026-12-27-a-leg-day-is-asked-not-moved.md`.
 
 A training you changed by hand takes no other one along: the run is then done twice, with and without your changes, and a
 row only changes when both runs change it (`engine/planning/yourMoves.ts`,

@@ -86,6 +86,14 @@
    "core": "How complaints, tired legs, nights, heart rate numbers, body weight and notes about your life reach the training.",
    "state": "holds"
   },
+  "docs/architecture/reasons.md": {
+   "topics": [
+    "running-and-tests",
+    "planning"
+   ],
+   "core": "Why a training is what it is: the register of rules with their sources, the three marks and what a sentence may claim.",
+   "state": "holds"
+  },
   "docs/architecture/running-and-tests.md": {
    "topics": [
     "running-and-tests"

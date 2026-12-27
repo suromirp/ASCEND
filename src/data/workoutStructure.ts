@@ -299,13 +299,13 @@ export const WORKOUTS: Record<string, WorkoutSpec> = {
     ],
   },
   tpl_long_run: {
-    summary: () => 'De langste sessie van de week, rustig en met hoogtemeters waar het kan. Bewust op vermoeide benen na de heuvels.',
+    summary: () => 'De langste sessie van de week, rustig en met hoogtemeters waar het kan.',
     keyTag: '±300 m D+ als het kan',
     structure: [{ kind: 'run', label: 'Lange duurloop', rest: true, intensity: 2, detail: 'Met hoogteverschil als het kan' }],
     garminSport: 'Hardlopen (of Trailrunning)',
     builds: [
       { why: 'Tijd op de been: de basis voor lange dagen onderweg.' },
-      { why: 'Doorlopen na een zware dag, precies wat een meerdaagse tocht vraagt.' },
+      { why: 'Heb je er een zware dag voor staan, dan oefen je ook doorlopen op vermoeide benen, zoals op een meerdaagse tocht.' },
       { why: 'Hoogtemeters in je benen, ook omlaag.' },
     ],
   },
