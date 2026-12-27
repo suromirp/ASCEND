@@ -55,7 +55,7 @@ Not in the index: `docs/app-map/` (the text map of the app, `npm run app-map`), 
 ## History and logs
 
 - Work brief: [work-briefs/history-and-logs.md](../work-briefs/history-and-logs.md)
-- [architecture/history-and-logs.md](../architecture/history-and-logs.md): Why a log is never rewritten, the eight exceptions at the request of the owner and the append-only pattern for additions.
+- [architecture/history-and-logs.md](../architecture/history-and-logs.md): Why a log is never rewritten, the nine exceptions at the request of the owner and the append-only pattern for additions.
 
 ## Controls and motion
 

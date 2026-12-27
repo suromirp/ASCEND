@@ -1,6 +1,7 @@
 // A SessionTemplate defines a workout, a PlannedSession puts it on a date, a SessionLog records what happened. Logs
 // are append-only: a change of the plan never rewrites one. The few exceptions keep what they replaced and can be
-// undone: `manualMeasured`, `trim`, `sourceSync`, `linkedLater`, `exerciseCorrections` and `gymCorrection`.
+// undone: `manualMeasured`, `trim`, `sourceSync`, `linkedLater`, `exerciseCorrections`, `gymCorrection`,
+// `dayCorrection` and `valueCorrection`.
 
 import type { CountedSportId, SportId } from '../data/sports';
 import type { TrainingKindId } from '../data/trainingKinds';
@@ -14,7 +15,7 @@ import type { HrTime } from './hrTime';
 import type { HeightCheck } from './heightCheck';
 import type { GroundAnswer, RunGround } from './runGround';
 import type { Zone2Pieces } from './zone2Pieces';
-import type { MetricSource, ExerciseSetLog, CardioMetric, OutdoorMetric, ManualMeasured, SessionTrim, SourceSync, GymCorrection, DayCorrection, ExerciseCorrection, BestEffort } from './sessionMeasures';
+import type { MetricSource, ExerciseSetLog, CardioMetric, OutdoorMetric, ManualMeasured, SessionTrim, SourceSync, GymCorrection, DayCorrection, ValueCorrection, ExerciseCorrection, BestEffort } from './sessionMeasures';
 
 export type SessionType = 'strength' | 'cardio' | 'hiking' | 'recovery' | 'adventure';
 
@@ -506,6 +507,11 @@ export interface SessionLog {
    * `undoDayCorrection` puts them back.
    */
   dayCorrection?: DayCorrection;
+  /**
+   * The duration or the rating of a log made by hand was corrected: the log holds the new numbers and this keeps the
+   * first ones; `undoValueCorrection` puts them back.
+   */
+  valueCorrection?: ValueCorrection;
   source: MetricSource;
 }
 
