@@ -6,7 +6,7 @@ import { whyOfSession } from './whyOfSession';
 const TODAY = '2027-03-10';
 const templates = buildTemplates();
 const run = templates.find((t) => t.id === 'tpl_long_run');
-const session = { id: 'own', templateId: 'tpl_long_run', scheduledDate: TODAY, status: 'planned', plannedMinutes: 65, fixed: true, weekStartDate: '2027-03-08', order: 1 } as PlannedSession;
+const session = { id: 'own', templateId: 'tpl_long_run', scheduledDate: TODAY, status: 'planned', plannedMinutes: 65, weekStartDate: '2027-03-08', order: 1 } as unknown as PlannedSession;
 const log = { id: 'l', templateId: 'tpl_long_run', completedDate: '2027-03-01', durationMinutes: 60, type: 'cardio', sport: 'running' } as unknown as SessionLog;
 const data = { program: undefined, templates, plannedSessions: [session], sessionLogs: [log], trainingGoals: [], goalMilestones: [], settings: {} };
 const why = (more: Partial<typeof data> & { settings?: Parameters<typeof whyOfSession>[2]['settings'] } = {}) => whyOfSession(run, 'own', { ...data, ...more }, TODAY);

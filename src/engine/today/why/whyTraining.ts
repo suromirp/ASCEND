@@ -116,6 +116,9 @@ const withNow = (bars: readonly Done[], date: string, value: number): WhyBar[] =
   { date, value, now: true, ahead: false },
 ];
 
+// With little behind you the picture shows where it goes.
+const withNext = (bars: readonly WhyBar[], later: readonly WhyBar[]): WhyBar[] => [...bars, ...later.slice(0, Math.max(0, BARS + 1 - bars.length))];
+
 function runLength(input: WhyInput, rows: readonly Row[]): WhyQuestion {
   const { template, date, minutes } = input;
   const runs = before(input, rows, 'running');
@@ -148,11 +151,9 @@ function hikeLength(input: WhyInput, rows: readonly Row[]): WhyQuestion {
     .map((r) => ({ date: r.date, value: minutesOf(r, program), now: false, ahead: true }))
     .sort((a, b) => (a.date < b.date ? -1 : 1));
   const earlier = withNow(hikes, date, minutes);
-  // With little behind you the picture shows where it goes.
-  const next = later.slice(0, BARS + 1 - earlier.length);
-  const bars = [...earlier, ...next];
+  const bars = withNext(earlier, later);
   const last = hikes.at(-1)?.minutes;
-  const grows = last === undefined ? next.some((n) => n.value > minutes) : minutes > last;
+  const grows = last === undefined ? bars.some((b) => b.value > minutes) : minutes > last;
   return {
     id: 'length', rule: 'hikeLength', mark: markOf('hikeLength'), ask: text.ask.length(minutes), say: grows ? text.length.hike : last === undefined ? text.length.hikeFirst : text.length.hikeSteady,
     picture: { kind: 'growth', unit: 'min', bars },
@@ -209,12 +210,12 @@ function overWeeks(input: WhyInput, rows: readonly Row[], field: 'elevationGainM
   const asked = (date: string) => progressionTarget(input.template, input.program, date)?.step[field] ?? 0;
   const own = asked(input.date);
   if (own <= 0) return [];
-  const earlier = rows
-    .filter((r) => r.template.id === input.template.id && r.date < input.date)
-    .map((r) => ({ date: r.date, minutes: asked(r.session.scheduledDate), templateId: r.template.id, ahead: !r.done }))
-    .filter((r) => r.minutes > 0)
+  const same = rows
+    .filter((r) => r.template.id === input.template.id && r.date !== input.date)
+    .map((r) => ({ date: r.date, value: asked(r.session.scheduledDate), now: false, ahead: !r.done }))
+    .filter((r) => r.value > 0)
     .sort((a, b) => (a.date < b.date ? -1 : 1));
-  return withNow(earlier, input.date, own);
+  return withNext([...same.filter((r) => r.date < input.date).slice(-BARS), { date: input.date, value: own, now: true, ahead: false }], same.filter((r) => r.date > input.date));
 }
 
 function descent(input: WhyInput, rows: readonly Row[]): WhyQuestion | undefined {
