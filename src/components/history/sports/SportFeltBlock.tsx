@@ -5,9 +5,11 @@ import { useState } from 'react';
 import type { SessionLog } from '../../../models/training';
 import { useAppData } from '../../../state/AppDataContext';
 import { anySportDefinition } from '../../../data/sports';
+import { canCorrectValues } from '../../../engine/history/valueCorrection';
 import { sportOfLog } from '../../../engine/history/sportOfLog';
 import { FELT_LABEL, FELT_RPE, feltWordOf, mayAskFelt, sessionLoad, type FeltWord } from '../../../engine/planning/sessionLoad';
 import { resolveSportCounting, sportCounts } from '../../../engine/history/sportRole';
+import { logValuesText } from '../../../text/logValues';
 import { FeltChoice } from './FeltChoice';
 
 export function SportFeltBlock({ log }: { log: SessionLog }) {
@@ -44,7 +46,7 @@ export function SportFeltBlock({ log }: { log: SessionLog }) {
       <FeltChoice
         value={undefined}
         onPick={(w) => void pick(w)}
-        note={`Aangenomen: ${assumed}. Tik als het anders was. Je antwoord staat daarna vast.`}
+        note={logValuesText.assumed(assumed, !canCorrectValues(log))}
       />
     </div>
   );

@@ -276,6 +276,21 @@ export interface DayCorrection {
 }
 
 /**
+ * The duration and the rating a log made by hand began with, before the owner corrected them. Only what was corrected
+ * is here, and undo puts exactly that back.
+ */
+export interface ValueCorrection {
+  wasDurationMinutes?: number;
+  /** Only when the block of measured numbers held another duration than the log. */
+  wasBlockMinutes?: number;
+  /** Null when no rating was given. */
+  wasRpe?: number | null;
+  wasRpeAssumed?: true;
+  /** ISO time of the correction. */
+  at: string;
+}
+
+/**
  * `wasExerciseId` is the fingerprint: the correction holds only while `strengthData[entryIndex]` is still that
  * exercise, because MacroFactor can take over the sets later. Otherwise it is ignored and can still be undone.
  */
