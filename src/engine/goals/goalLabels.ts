@@ -62,6 +62,19 @@ export function goalKindOf(goal: TrainingGoal): GoalKindId | undefined {
 }
 
 /** The filled-in details. A running race takes what is missing from the requirements of the goal. */
+/**
+ * The distance of the race on this day: of the race goal with this date, else of the first race goal still to come.
+ * A paused or archived goal does not count. Absent: no race goal that knows its distance.
+ */
+export function raceKmOn(goals: readonly TrainingGoal[], date: string): number | undefined {
+  const races = goals
+    .filter((g) => (g.status === 'active' || g.status === 'completed') && !!g.targetDate && goalKindOf(g) === 'run_race')
+    .map((g) => ({ date: g.targetDate as string, km: goalDetailsOf(g).distanceKm }))
+    .filter((r): r is { date: string; km: number } => r.km !== undefined && r.km > 0)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  return (races.find((r) => r.date === date) ?? races.find((r) => r.date > date))?.km;
+}
+
 export function goalDetailsOf(goal: TrainingGoal): GoalDetails {
   const d: GoalDetails = { ...(goal.details ?? {}) };
   if (goalKindOf(goal) === 'run_race') {

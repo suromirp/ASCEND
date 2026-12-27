@@ -266,7 +266,7 @@ function mapOf(
   if (!input.routeOn || isTrekDay(input.leavePeriods, input.date)) return { kind: 'none' };
   if (placeHasRoute(input.template, place)) {
     const lowered = loweredOf(input, place);
-    const target = routeTarget({ template: input.template, date: input.date, program: input.program, logs: input.logs, testPace: input.easyPace, bodyKg: input.bodyKg, runOver: input.runOver, ...(lowered !== undefined ? { loweredAscentM: lowered } : {}) });
+    const target = routeTarget({ template: input.template, date: input.date, program: input.program, logs: input.logs, testPace: input.easyPace, bodyKg: input.bodyKg, runOver: input.runOver, raceKm: input.raceKm, ...(lowered !== undefined ? { loweredAscentM: lowered } : {}) });
     const soon = input.date === today || input.date === addDays(today, 1);
     // A recovery walk has no Briefing (hasBriefing), so that branch of searchesOnOpen is unreachable from here.
     const onOpen = soon && resolveRouteSearch(input.routeSearch) === 'open' && searchesOnOpen(input.template, target, input.walkRoute);

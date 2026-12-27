@@ -1,6 +1,7 @@
 // What the Briefing shows, from the sources of the app. The Briefing screen and the sheet of a training in Week share
 // it, so that the two say the same.
 
+import { raceKmOn } from '../../engine/goals/goalLabels';
 import { walkHrFromSettings } from '../../engine/body/walkHeartRate';
 import { useState } from 'react';
 import type { PlannedSession, SessionTemplate } from '../../models/training';
@@ -40,7 +41,7 @@ export function useBriefingView(sources: BriefingSources): BriefingView | undefi
 // Apart from the calculation, because the Briefing calculates a second time with the weather of the chosen place,
 // which is known only after the route control.
 export function useBriefingInput({ template, session, date, program, storedPlace }: BriefingSources): BriefingInput {
-  const { settings, sessionLogs, weather, leavePeriods, templates } = useAppData();
+  const { settings, sessionLogs, weather, leavePeriods, templates, trainingGoals } = useAppData();
   const [now] = useState(() => new Date());
   const { watchLink, watchSource } = useWatchLink();
   const { statusOf, ready } = useWatchStatuses();
@@ -58,6 +59,7 @@ export function useBriefingInput({ template, session, date, program, storedPlace
     routeOn: settings.routeProposal !== false,
     routeSearch: settings.routeSearch,
     runOver: settings.routeRunOver,
+    raceKm: raceKmOn(trainingGoals, date),
     ...(asks ? { ascentAsks: asks } : {}),
     easyPace: paces?.easy,
     bodyKg: loadBodyKg(settings),
