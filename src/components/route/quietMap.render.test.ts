@@ -8,10 +8,10 @@ import type { RouteStyle } from '../../models/route';
 import { RouteMap } from './RouteMap';
 import type { MapViewState } from './routeMapView';
 
-const fake = vi.hoisted(() => ({ hit: undefined as RouteStyle | undefined, placed: 0, onState: (() => undefined) as (s: MapViewState) => void, onTap: (() => undefined) as (tap: (p: { lat: number; lon: number }) => void) => void }));
+const fake = vi.hoisted(() => ({ hit: undefined as RouteStyle | undefined, placed: 0, onState: (() => undefined) as (s: MapViewState) => void, onCover: (() => undefined) as (px: number) => void, onTap: (() => undefined) as (tap: (p: { lat: number; lon: number }) => void) => void }));
 vi.mock('./routeMapView', async (original) => ({
   ...(await original<object>()),
-  createRouteMapView: (_el: unknown, _base: unknown, _init: unknown, on: { onState: (s: MapViewState) => void; onMapTap: (p: { lat: number; lon: number }) => void }) => (fake.onState = on.onState, fake.onTap(on.onMapTap), { update: () => undefined, fitAll: () => undefined, resize: () => undefined, setPhoto: () => undefined, destroy: () => undefined, setCover: () => undefined, project: () => void (fake.placed += 1), otherAt: () => fake.hit }),
+  createRouteMapView: (_el: unknown, _base: unknown, _init: unknown, on: { onState: (s: MapViewState) => void; onMapTap: (p: { lat: number; lon: number }) => void }) => (fake.onState = on.onState, fake.onTap(on.onMapTap), { update: () => undefined, fitAll: () => undefined, resize: () => undefined, setPhoto: () => undefined, destroy: () => undefined, setCover: (px: number) => fake.onCover(px), project: () => void (fake.placed += 1), otherAt: () => fake.hit }),
 }));
 vi.mock('../core/motion', () => ({ useMotionMode: () => 'off' }));
 
@@ -66,6 +66,20 @@ describe('the labels', () => {
     const before = fake.placed;
     act(() => fake.onState({ kind: 'ready', stage: 'aerial', attribution: 'Made up' }));
     expect(fake.placed).toBeGreaterThan(before);
+  });
+});
+
+describe('a line on the map above the panel', () => {
+  it('counts with the panel, so it never lies over the loop', () => {
+    const covered: number[] = [];
+    fake.onCover = (px) => covered.push(px);
+    const high = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40);
+    const props = { routes, chosen: 'adventure', onChoose, start: { lat: 0, lon: 0 }, base: 'dark', cover: 300, full: true, onStart: async () => ({ ok: false, line: '' }) } as unknown as Parameters<typeof RouteMap>[0];
+    act(() => root.unmount());
+    root = createRoot(document.getElementById('root')!);
+    act(() => root.render(createElement(RouteMap, props)));
+    expect(covered.at(-1)).toBe(340);
+    high.mockRestore();
   });
 });
 

@@ -207,3 +207,6 @@ const TRAVEL_MODE: Record<StartTravel['mode'], string> = { walk: 'walking', driv
 function travelUrl(to: RoutePoint, mode: StartTravel['mode']): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${to.lat},${to.lon}&travelmode=${TRAVEL_MODE[mode]}`;
 }
+
+/** A place from Trainingsplekken: the app knows it already, so there is nothing to keep about it. */
+export const isListedPlace = (spots: readonly TrainingSpot[], point: RoutePoint | undefined): boolean => nearestTo(point, spots) !== undefined;

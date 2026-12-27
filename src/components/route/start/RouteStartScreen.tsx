@@ -465,7 +465,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
                 {...(keepAs && !showKept ? { keepAs, ...(spot ? { spot } : {}) } : {})}
                 onMakeHome={showKept ? undefined : model.makeHome}
                 heights={!showKept && (old ? old.heights : model.heightFromTiles)}
-                {...(showKept ? {} : { keepName: model.keepName, onKeep: model.keepPlace })}
+                {...(showKept || places.listed ? {} : { keepName: model.keepName, onKeep: model.keepPlace })}
                 {...(tapActions ? { tapActions } : {})}
                 onInfo={() => setSources(true)}
               />}

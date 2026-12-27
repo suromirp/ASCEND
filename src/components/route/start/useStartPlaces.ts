@@ -7,7 +7,7 @@ import type { IconName } from '../../core/icons';
 import { useGuideSpots } from '../useGuideSpots';
 import { useAppData } from '../../../state/AppDataContext';
 import type { RouteSearchModel } from '../search/routeSearchModel';
-import { placesWithClimb, startOrigin, startPlaceCards, wayThere, type StartPlaceCard } from '../../../engine/route/startPlaces';
+import { isListedPlace, placesWithClimb, startOrigin, startPlaceCards, wayThere, type StartPlaceCard } from '../../../engine/route/startPlaces';
 import { driveLimitMinutes, resolveDriveLimit } from '../../../engine/route/routeClimbPlan';
 import { resolveRouteStart } from '../../../engine/route/routeStart';
 import { routeStartText as text } from '../../../text/routeStart';
@@ -41,5 +41,6 @@ export function useStartPlaces(model: RouteSearchModel, templateId: string, advi
     if (chip) model.pickStart(chip);
   };
   const hills = (askedM: number) => placesWithClimb({ cards, askedM, driveLimitMin: driveLimitMinutes(resolveDriveLimit(settings.routeDriveMinutes)) });
-  return { cards, pick, hills, failed, away: wayThere(cards, model.mePoint) };
+  const listed = isListedPlace(guide.spots, model.placeStart?.point);
+  return { cards, pick, hills, listed, failed, away: wayThere(cards, model.mePoint) };
 }

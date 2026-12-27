@@ -281,6 +281,14 @@ describe('one thing once', () => {
     show(model({ keepPoint: vi.fn() }));
     expect(mapProps.last?.spot).toEqual(HERE);
   });
+  it('a hill from the list needs no "Bewaar als plek" over the loop, another found place keeps it', () => {
+    guide.spots = [{ id: 'Zandrug', name: 'Zandrug', place: '', province: '', lat: 50.1, lon: 5.1, coordType: 'gebied', kind: 'Stuwwal', example: '', uses: ['duurloop'], access: '', sources: [] }];
+    show(model({ placeStart: { name: 'Zandrug', point: AWAY }, keepName: 'Zandrug', keepPlace: vi.fn() }));
+    expect(mapProps.last?.keepName).toBeUndefined();
+    show(model({ placeStart: { name: 'Elders', point: { lat: 50.4, lon: 5.4 } }, keepName: 'Elders', keepPlace: vi.fn() }));
+    expect(mapProps.last?.keepName).toBe('Elders');
+    guide.spots = [];
+  });
   it('after "Andere route" one line and one button', () => {
     const onStay = vi.fn();
     const kept = { route: { style: 'adventure', points: [{ lat: 1, lon: 1 }, { lat: 1.1, lon: 1 }], distanceM: 3000, ascentM: 0 }, changing: true, onOther: () => undefined, onStay, onRemove: async () => true };
