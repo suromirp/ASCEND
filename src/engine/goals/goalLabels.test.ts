@@ -52,11 +52,16 @@ describe('kind, taper and recovery of a goal', () => {
 describe('the distance of the race on a day', () => {
   const ten = run(10, { kind: 'run_race' } as Partial<TrainingGoal>);
   const half = run(21.1, { id: 'half', kind: 'run_race', targetDate: '2027-05-08' } as Partial<TrainingGoal>);
-  it('is that of the race goal on that day, else of the first one still to come', () => {
+  it('is that of the race goal on that day, or of the one within a week of it', () => {
     expect(raceKmOn([half, ten], '2027-03-13')).toBe(10);
     expect(raceKmOn([half, ten], '2027-05-08')).toBe(21.1);
-    expect(raceKmOn([half, ten], '2027-02-01')).toBe(10);
-    expect(raceKmOn([half, ten], '2027-04-01')).toBe(21.1);
+    // The race moved a day and the goal date did not: still the 10 km, never the half of May.
+    expect(raceKmOn([half, ten], '2027-03-14')).toBe(10);
+    expect(raceKmOn([half, ten], '2027-03-08')).toBe(10);
+  });
+  it('a practice race weeks before a goal gets no distance from it', () => {
+    expect(raceKmOn([half, ten], '2027-02-01')).toBeUndefined();
+    expect(raceKmOn([half, ten], '2027-04-01')).toBeUndefined();
   });
   it('is absent after the last race, without a race goal, and for a paused or archived one', () => {
     expect(raceKmOn([ten], '2027-06-01')).toBeUndefined();

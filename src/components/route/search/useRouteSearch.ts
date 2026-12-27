@@ -122,16 +122,18 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
   const askOn = settings.routeAscentAsk !== false;
   const ascentChoice = askOn && !walk ? askFor(asks ?? {}, sessionId, date, todayISO()) : undefined;
   const lowered = loweredAscent(ascentChoice);
+  // A race is as long as its goal says.
+  const raceKm = raceKmOn(trainingGoals, date);
   const trainingTarget = useMemo(
     () => {
-      const base = walk ?? routeTarget({ template, date, program, logs: sessionLogs, testPace: pacesFromLogs(sessionLogs, judgmentOptions(settings, allTemplates)).paces?.easy, bodyKg: loadBodyKg(settings), ...(modalityKey ? { modalityKey } : {}), runOver: settings.routeRunOver, raceKm: raceKmOn(trainingGoals, date), ...(lowered !== undefined ? { loweredAscentM: lowered } : {}) });
+      const base = walk ?? routeTarget({ template, date, program, logs: sessionLogs, testPace: pacesFromLogs(sessionLogs, judgmentOptions(settings, allTemplates)).paces?.easy, bodyKg: loadBodyKg(settings), ...(modalityKey ? { modalityKey } : {}), runOver: settings.routeRunOver, raceKm, ...(lowered !== undefined ? { loweredAscentM: lowered } : {}) });
       // A running training gets its limit from routeTarget; a planned walk keeps its own.
       // "Rondje" adds the length tolerance and doubled share, for running and walking.
       return { ...base, ...(settings.routeLoopBand !== undefined ? { loopBand: settings.routeLoopBand } : {}), ...(settings.routeLoopRepeat !== undefined ? { loopRepeat: settings.routeLoopRepeat } : {}) };
     },
     // plannedSessions: the fixed length of a row is read through a register that follows them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [walk, template, date, program, sessionLogs, plannedSessions, settings, allTemplates, modalityKey, lowered],
+    [walk, template, date, program, sessionLogs, plannedSessions, settings, allTemplates, modalityKey, lowered, raceKm],
   );
   // The first loop follows the training: out and back for repeats on a slope, otherwise the
   // setting.

@@ -254,6 +254,9 @@ Decisions: `ascend-admin/docs/decisions/2026-11-18-short-test.md`,
 
 - A run on time is judged in time: the distance plus five metres for every metre of climb, at your own pace on the flat
   (`planner/runTime.ts`). A training that asks a distance keeps its distance.
+- A race is as long as its goal says: the distance comes from the race goal of that date, or of one within a week of it
+  (`engine/goals/goalLabels.ts#raceKmOn`), never from a later race further away. Without such a goal the minutes of
+  the template decide, as for any run on time.
 - How much longer a loop may be: for running the setting `routeRunOver` (advice 3 percent), for walking always 12
   (`loopScore.ts#overLimitOf`).
 - How much longer for climb: `routeClimbPlan.ts#ascentLengthFor`, by advice not at all for running and 1.3 times the
