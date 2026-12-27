@@ -67,7 +67,7 @@ export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr }: {
   return (
     <div className="min-w-0 flex-1">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="shrink-0">
           <p className="text-[13px] leading-[18px]" style={dim}>{guideText.paceNow}</p>
           <p className="whitespace-nowrap text-[44px] font-bold leading-[46px] tabular-nums tracking-tight">{pace === undefined ? <span style={dim}>…</span> : formatPace(pace)}<span className="ml-1 text-lg font-semibold tracking-normal" style={dim}>/km</span></p>
         </div>
@@ -80,9 +80,10 @@ export function PaceNow({ speedMps, aim, back, bpm, beaten, unsure, hr }: {
             </p>
           </div>
         ) : beside && (
-          <div className="text-right">
+          <div className="min-w-0 text-right">
             <p className="text-[13px] leading-[18px]" style={dim}>{beside.label}</p>
-            <p className={`whitespace-nowrap font-bold tabular-nums ${aim ? 'text-[22px] leading-10' : 'text-[44px] leading-[46px] tracking-tight'}`}>{beside.value}</p>
+            {/* With large letters on a narrow phone the range takes two lines. */}
+            <p className={`font-bold tabular-nums ${aim ? 'flex min-h-10 items-center justify-end text-[22px] leading-6' : 'whitespace-nowrap text-[44px] leading-[46px] tracking-tight'}`}>{beside.value}</p>
           </div>
         )}
       </div>
