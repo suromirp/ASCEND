@@ -172,6 +172,29 @@ export function migrateLogDayCorrection(log: SessionLog): SessionLog {
   return { ...rest, dayCorrection: { wasDate: c.wasDate, wasAt: c.wasAt, at: c.at } };
 }
 
+// Reads `valueCorrection`, the duration and rating from before a correction. Putting back from damaged values writes
+// nonsense into the log, so a damaged one loses the whole field: the log keeps the numbers it has.
+export function migrateLogValueCorrection(log: SessionLog): SessionLog {
+  if (!('valueCorrection' in log)) return log;
+  const c = (log as { valueCorrection?: unknown }).valueCorrection;
+  const { valueCorrection: _raw, ...rest } = log;
+  void _raw;
+  const minutes = (v: unknown): v is number | undefined => v === undefined || (typeof v === 'number' && Number.isFinite(v) && v >= 0);
+  const rating = (v: unknown): v is number | null | undefined => v === undefined || v === null || (typeof v === 'number' && v >= 1 && v <= 10);
+  if (!isObj(c) || !minutes(c.wasDurationMinutes) || !minutes(c.wasBlockMinutes) || !rating(c.wasRpe) || (c.wasDurationMinutes === undefined && c.wasRpe === undefined)) return rest;
+  if (typeof c.at !== 'string' || c.at.length > 40 || Number.isNaN(Date.parse(c.at))) return rest;
+  return {
+    ...rest,
+    valueCorrection: {
+      at: c.at,
+      ...(c.wasDurationMinutes !== undefined ? { wasDurationMinutes: c.wasDurationMinutes } : {}),
+      ...(c.wasDurationMinutes !== undefined && c.wasBlockMinutes !== undefined ? { wasBlockMinutes: c.wasBlockMinutes } : {}),
+      ...(c.wasRpe !== undefined ? { wasRpe: c.wasRpe } : {}),
+      ...(typeof c.wasRpe === 'number' && c.wasRpeAssumed === true ? { wasRpeAssumed: true as const } : {}),
+    },
+  };
+}
+
 // Reads `forgeLog`, the course of a strength training, event by event: a damaged event is dropped, and a log with
 // nothing left loses only the field, never the training.
 export function migrateLogForgeLog(log: SessionLog): SessionLog {
