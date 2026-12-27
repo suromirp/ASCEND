@@ -4,12 +4,15 @@
 import { useMemo, useState } from 'react';
 import type { PlannedSession } from '../../models/training';
 import { useAppData } from '../../state/AppDataContext';
-import { shortTestBriefing, shortTestDone, shortTestOn } from '../../engine/running/shortTest';
+import { clockPace, shortTestBriefing, shortTestDone, shortTestOn } from '../../engine/running/shortTest';
 import { judgmentOptions, pacesFromLogs } from '../../engine/running/testJudgment';
 import { syncWatchWorkouts } from '../../storage/integrations/watchWorkouts';
 import { todayISO } from '../../utils/dates';
 import { withTimeout } from '../../utils/withTimeout';
-import { Card, Eyebrow, SecondaryButton } from '../core/ui';
+import { Card, Eyebrow } from '../core/ui';
+import { OfferTile } from '../today/briefing/PanelParts';
+import { TodaySheet } from '../today/yourDay/TodaySheet';
+import { briefingText } from '../../text/briefing';
 
 const SAVE_LIMIT_MS = 10_000;
 
@@ -17,6 +20,7 @@ export function ShortTestBlock({ session, minutes, place }: { session: PlannedSe
   const { settings, sessionLogs, plannedSessions, updateSettings, templates } = useAppData();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
   const today = todayISO();
   const view = useMemo(() => shortTestBriefing({
     session, minutes, sessions: plannedSessions, on: shortTestOn(settings.shortTest), series: settings.shortTestSeries,
@@ -55,14 +59,26 @@ export function ShortTestBlock({ session, minutes, place }: { session: PlannedSe
   }
 
   return (
-    <Card className="flex flex-col gap-2" role="group" aria-label={offer.title} data-row="korte-test-voorstel">
-      <p className="text-sm font-semibold" style={ink}>{offer.title}</p>
-      {offer.lines.map((l) => <p key={l} className="text-xs leading-relaxed tabular-nums" style={dim}>{l}</p>)}
-      {problem && <p className="text-xs" role="status" style={{ color: 'var(--color-warning)' }}>{problem}</p>}
-      <div className="mt-1 flex gap-3">
-        <SecondaryButton disabled={busy} onClick={() => void answer('declined')}>Liever niet</SecondaryButton>
-        <SecondaryButton disabled={busy} onClick={() => void answer('accepted')}>Akkoord</SecondaryButton>
-      </div>
-    </Card>
+    <>
+      <OfferTile
+        name="korte-test"
+        icon="timer"
+        title={briefingText.shortTest.title}
+        decline="Liever niet"
+        accept="Akkoord"
+        busy={busy}
+        problem={problem}
+        onDecline={() => void answer('declined')}
+        onAccept={() => void answer('accepted')}
+        onInfo={() => setMore(true)}
+      >
+        <p>{briefingText.shortTest.line(clockPace(offer.paceSecKm))}</p>
+      </OfferTile>
+      {more && (
+        <TodaySheet eyebrow={offer.title} title={briefingText.shortTest.title} onClose={() => setMore(false)}>
+          <div className="flex flex-col gap-3 text-[15px] leading-relaxed tabular-nums" style={ink}>{offer.lines.map((l) => <p key={l}>{l}</p>)}</div>
+        </TodaySheet>
+      )}
+    </>
   );
 }
