@@ -42,7 +42,7 @@ function Growth({ bars, limit, unit }: Of<'growth'>) {
           const inside = height >= VALUE_INSIDE;
           return (
             <div key={i} className="relative min-w-0 max-w-12 flex-1 rounded-md" style={{ height, ...(b.now ? { background: NOW } : b.ahead ? AHEAD : QUIET) }}>
-              <span className="absolute inset-x-0 text-center text-base font-semibold tabular-nums" style={{ ...(inside ? { top: 4 } : { bottom: height + 2 }), color: b.now && inside ? 'var(--color-on-action)' : 'var(--color-ink)' }}>{number(b.value)}</span>
+              <span className={`absolute inset-x-0 text-center font-semibold tabular-nums ${number(b.value).length > 4 ? 'text-sm' : 'text-base'}`} style={{ ...(inside ? { top: 4 } : { bottom: height + 2 }), color: b.now && inside ? 'var(--color-on-action)' : 'var(--color-ink)' }}>{number(b.value)}</span>
             </div>
           );
         })}

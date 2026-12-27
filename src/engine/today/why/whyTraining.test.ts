@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildTemplates } from '../../../data/defaultProgram';
+import { buildProgram, buildTemplates } from '../../../data/defaultProgram';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../../models/training';
+import { addDays } from '../../../utils/dates';
+import { formatNumberNL } from '../../../utils/number';
+import { progressionTarget } from '../../planning/programProgression';
 import planner from '../../planning/substitutions.ts?raw';
 import { whyTraining, type WhyInput, type WhyQuestion } from './whyTraining';
 
@@ -152,6 +155,21 @@ describe('strength, hikes and what has no reasons', () => {
     expect(first.picture).toMatchObject({ bars: [{ value: 180, now: true }, { value: 200, ahead: true }] });
     expect(first.say).toContain('stap voor stap');
     expect(question(ask('tpl_mountain_hike', 180), 'length').say).not.toContain('stap voor stap');
+  });
+
+  it('the kilos and metres of the question are those of this day, also with heavier hikes to come', () => {
+    const program = { ...buildProgram(), startDate: '2027-03-01' };
+    const dates = Array.from({ length: 30 }, (_, i) => addDays('2027-03-14', i * 7));
+    const plan = dates.map((d) => planned(d, d, 'tpl_mountain_hike'));
+    let seen = 0;
+    for (const [i, date] of dates.entries()) {
+      const kg = progressionTarget(template('tpl_mountain_hike'), program, date)?.step.backpackKg;
+      if (!kg) continue;
+      const list = whyTraining({ template: template('tpl_mountain_hike'), date, today: TODAY, minutes: 180, program, logs: [], templates: TEMPLATES, sessions: plan, sessionId: dates[i], trek: true });
+      expect(question(list, 'pack').ask, date).toContain(` ${formatNumberNL(kg, 1)} kg`);
+      seen += 1;
+    }
+    expect(seen).toBeGreaterThan(3);
   });
 
   it('a race, a test and rest have none', () => {

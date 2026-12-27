@@ -226,7 +226,7 @@ function descent(input: WhyInput, rows: readonly Row[]): WhyQuestion | undefined
 
 function pack(input: WhyInput, rows: readonly Row[]): WhyQuestion | undefined {
   const bars = overWeeks(input, rows, 'backpackKg');
-  const kg = bars.at(-1)?.value;
+  const kg = bars.find((b) => b.now)?.value;
   if (!kg) return undefined;
   return { id: 'pack', rule: 'pack', mark: markOf('pack'), ask: text.ask.pack(formatNumberNL(kg, 1)), say: text.pack, picture: { kind: 'growth', unit: 'kg', bars } };
 }
