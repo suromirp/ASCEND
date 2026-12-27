@@ -68,7 +68,7 @@ export const nl = {
     name: 'Zonder route',
     line: 'je loopt je eigen rondje',
     more: 'Meer plekken en de kaart',
-    search: 'Zoek een lus',
+    search: 'Zoek een route',
     searchHill: 'Zoek een helling',
     notKept: 'Je keuze geldt nu wel, maar bewaren lukte niet. De volgende keer kies je het opnieuw.',
   },
