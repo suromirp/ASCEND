@@ -22,6 +22,8 @@ describe('the reasons of a planned training', () => {
     expect(why({ plannedSessions: [{ ...session, status: 'skipped' }] })).toBeUndefined();
     expect(why({ plannedSessions: [{ ...session, scheduledDate: '2027-03-09' }] })).toBeUndefined();
     expect(why({ settings: { illnessEpisodes: [{ id: 'i', kind: 'fever', startDate: '2027-03-09' }] as never } })).toBeUndefined();
+    // The day you report better is no ill day any more.
+    expect(why({ settings: { illnessEpisodes: [{ id: 'i', kind: 'above_neck', startDate: '2027-03-08', endDate: TODAY }] as never } })).toBeDefined();
   });
 
   it('after illness the length says so and names the signs, after a break it does not speak of illness', () => {

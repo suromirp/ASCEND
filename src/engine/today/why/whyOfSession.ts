@@ -2,7 +2,8 @@ import type { GoalMilestone, TrainingGoal } from '../../../models/goals';
 import type { Program } from '../../../models/program';
 import type { IllnessEpisode } from '../../../models/illness';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../../models/training';
-import { activeIllness, recoveryDurationAdjustments } from '../../body/illness';
+import { recoveryDurationAdjustments } from '../../body/illness';
+import { dayRules } from '../../week/dayRules';
 import { reentryAdjustments } from '../../body/reentry';
 import { isRaceGoal } from '../../goals/goalLabels';
 import { plannedRowMinutes } from '../../week/weekRow';
@@ -30,7 +31,8 @@ export function whyOfSession(template: SessionTemplate | undefined, sessionId: s
   const { program, templates, plannedSessions, sessionLogs, trainingGoals, goalMilestones, settings } = data;
   const session = plannedSessions.find((s) => s.id === sessionId);
   if (!template || !session || session.status === 'skipped' || session.scheduledDate < today || sessionLogs.some((l) => l.plannedSessionId === session.id)) return undefined;
-  if (activeIllness(settings.illnessEpisodes)) return undefined;
+  // A running report only: the day you say you are better is the first good day.
+  if (dayRules({ today, illness: settings.illnessEpisodes }).facts(today).some((f) => f.illness?.running)) return undefined;
   const date = session.scheduledDate;
   const minutes = Math.round(plannedRowMinutes(session, template, program));
   const taperRace = raceEasingOn(date, trainingGoals, goalMilestones);
