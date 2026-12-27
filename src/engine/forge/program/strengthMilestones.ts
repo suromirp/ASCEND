@@ -183,17 +183,26 @@ function onOneDumbbellBasis(trainings: readonly Log[], entries: (log: Log) => En
   if (!strength) return entries;
   // Read once, because `entries` may make them anew at every call.
   const perLog = new Map(trainings.map((log) => [log, entries(log)]));
-  const byKey = new Map<string, { date: string; sets: SetLog[]; totalSource?: true; entry: Entry }[]>();
+  // One row per training, as Forge has it: a lighter second entry on its own would be taken for a weight per hand.
+  const byKey = new Map<string, { date: string; sets: SetLog[]; totalSource?: true; first: Entry }[]>();
   for (const log of trainings) {
+    const inLog = new Map<string, { date: string; sets: SetLog[]; totalSource?: true; first: Entry }>();
     for (const entry of perLog.get(log) ?? []) {
       if (entry.exercise?.resistance !== 'dumbbell') continue;
-      const row = { date: log.completedDate, sets: entry.sets, ...(entry.totalSource ? { totalSource: true as const } : {}), entry };
-      byKey.set(entry.key, [...(byKey.get(entry.key) ?? []), row]);
+      const row = inLog.get(entry.key);
+      if (row) row.sets = [...row.sets, ...entry.sets];
+      else inLog.set(entry.key, { date: log.completedDate, sets: entry.sets, ...(entry.totalSource ? { totalSource: true as const } : {}), first: entry });
     }
+    for (const [key, row] of inLog) {
+      const rows = byKey.get(key);
+      if (rows) rows.push(row);
+      else byKey.set(key, [row]);
+    }
+    perLog.set(log, (perLog.get(log) ?? []).filter((e) => !inLog.has(e.key) || inLog.get(e.key)?.first === e));
   }
   const read = new Map<Entry, Entry>();
   for (const rows of byKey.values()) {
-    for (const row of onDumbbellBasis(rows[0].entry.exercise, strength, rows)) read.set(row.entry, { ...row.entry, sets: row.sets });
+    for (const row of onDumbbellBasis(rows[0].first.exercise, strength, rows)) read.set(row.first, { ...row.first, sets: row.sets });
   }
   return (log) => (perLog.get(log) ?? []).map((e) => read.get(e) ?? e);
 }

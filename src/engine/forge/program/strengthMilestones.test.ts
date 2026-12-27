@@ -356,6 +356,13 @@ describe('two dumbbells: a total and a weight per hand never mix', () => {
     expect(row).toMatchObject({ startKg: 20, weightKg: 26 });
   });
 
+  it('a lighter second entry of your own total is not doubled', () => {
+    const twice = (day: number) => log(addDays(D0, day), [62, 46].map((kg) => ({ id: 'dumbbell-bench-press', name: 'Dumbbell Bench Press', sets: [set(kg === 62 ? 8 : 12, kg)] })));
+    const logs = [press(0, 56, 'macrofactor'), press(4, 56, 'macrofactor'), press(8, 56, 'macrofactor'), twice(20), twice(30)];
+    expect(exerciseProgress(logs, TODAY, strength)[0].lastKg).toBe(62);
+    expect(ids(reachedMilestones(input(logs, { strength })))).not.toContain(key);
+  });
+
   it('a barbell and a history without such a source stay as they are', () => {
     const own = [press(0, 20, 'manual'), press(4, 20, 'manual'), press(8, 20, 'manual'), press(20, 25, 'manual'), press(30, 25, 'manual')];
     const bar = [0, 4, 8, 20, 30].map((d, i) => log(addDays(D0, d), [{ id: 'bench-press', sets: [set(5, i < 3 ? 60 : 80)] }], { source: i < 3 ? 'macrofactor' : 'manual' }));
