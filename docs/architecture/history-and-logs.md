@@ -77,9 +77,12 @@ and the steps of a skill goal: what they store may not depend on a correction th
 
 ## Derived additions
 
-`detail`, `bestEffort`, `runDetail`, `zone2Pieces`, `heightCheck`, `hrTime` and `forgeLog` are added once and belong to the
+`detail`, `bestEffort`, `runDetail`, `zone2Pieces`, `heightCheck`, `ground`, `hrTime` and `forgeLog` are added once and belong to the
 totals they were read for. They never change a measured number, and a damaged one is dropped on import without losing the
 log. `hrTime` keeps seconds per heart rate; zones are applied when it is read, so a new threshold changes no log.
+
+`ground` holds only the shares paved and unpaved of a run, never a place. `groundAnswer` is your own answer to "Waar liep
+je?" beside it: it changes nothing else, goes before the map and the same tap takes it away.
 
 `leftOut` names the exercises a Forge training left without a ticked work set, written together with the log and never
 changed after it. An older log lacks it, which means unknown and not none.

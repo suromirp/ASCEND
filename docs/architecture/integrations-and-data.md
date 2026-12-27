@@ -217,6 +217,10 @@ one at a time with a second between them, through one gate for the whole app.
 (`src/integrations/elevationTiles.ts`); when that fails the planner's height stays. ASCEND counts the ascent itself
 (`engine/route/elevation.ts`), with a threshold per source, not with the totals of a source.
 
+**Ground.** How much of a run was paved comes from the vector tiles of OpenFreeMap (`integrations/groundTiles.ts`), only
+after a yes to the first route question and with "Ondergrond van je loop" on. The track is laid along the map on the
+phone; the tiles with the start and the finish are never requested, and only two shares are stored.
+
 **A real loop.** The adventurous loop starts from three points on a circle, pulled towards a path or hill nearby. Dead ends
 from 30 m are pruned. A loop is clean without a branch and with at most 10 percent repeated outside the approach
 (setting `routeLoopRepeat`). `betterLoop` chooses in this order: a real loop (clean, or no branch and at most 25 percent

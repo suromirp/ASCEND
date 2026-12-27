@@ -86,7 +86,7 @@ final class HeartStrap {
     }
 
     /** The heart rate of now, or 0. */
-    private static int bpmNow() { return StrapTiming.isFresh(lastBpmMs, SystemClock.elapsedRealtime()) ? lastBpm : 0; }
+    static int bpmNow() { return StrapTiming.isFresh(lastBpmMs, SystemClock.elapsedRealtime()) ? lastBpm : 0; }
 
     private final Context context;
     private final Handler handler = new Handler(Looper.getMainLooper());

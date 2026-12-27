@@ -150,6 +150,7 @@ export function mapIntervalsActivity(raw: IntervalsActivity): ExternalActivity |
     rpe: rpe !== undefined && rpe <= 10 ? rpe : undefined,
     feel: feelOf(raw.feel),
     treadmill: kind !== 'strength' && (raw.trainer === true || raw.type === 'VirtualRun' || raw.type === 'VirtualRide'),
+    ...(raw.type === 'TrailRun' ? { trail: true as const } : {}),
     // ASCEND's own sport id, never the provider's type name.
     ...(kind === 'other' && countedSport ? { countedSport } : {}),
     // A kind ASCEND does not know: its type, so that the user can say how it counts (engine/history/customSport.ts).
