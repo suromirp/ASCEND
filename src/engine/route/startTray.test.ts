@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RouteProposal, RouteTarget } from '../../models/route';
 import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts, rowScroll, keptFacts, cardStatus, panelLines, cardScroll, cardMessage, detailLines } from './startTray';
+import { sessionRouteFacts } from './sessionRoute';
 
 const line = (ele: number[]) => ele.map((e, i) => ({ lat: 52 + i * 0.001, lon: 6, ele: e }));
 const proposal = (over: Partial<RouteProposal>): RouteProposal => ({ style: 'adventure', distanceM: 6000, ascentM: 0, points: line([10, 10, 10]), ...over } as RouteProposal);
@@ -105,6 +106,18 @@ describe('the numbers of a kept route', () => {
     expect(kept.off).toBeUndefined();
     expect(kept.climb?.short ?? false).toBe(false);
     expect(kept.climb?.asked).toBeUndefined();
+  });
+});
+
+describe('the climb of a kept route', () => {
+  const route = { distanceM: 5_000, ascentM: 20, points: line([10, 30, 10]) };
+  it('is the number the Briefing says when the training asks climb', () => {
+    expect(keptFacts(route, target({ ascentM: 110 })).climb?.m).toBe(20);
+    expect(sessionRouteFacts(route, target({ ascentM: 110 }))).toContain('20');
+  });
+  it('is none for a nearly flat route on a flat training, as the Briefing says', () => {
+    expect(keptFacts(route, target({})).climb?.m).toBe(0);
+    expect(sessionRouteFacts(route, target({}))).toContain('vrijwel vlak');
   });
 });
 
