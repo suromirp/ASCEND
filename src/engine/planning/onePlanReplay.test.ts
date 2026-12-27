@@ -127,7 +127,7 @@ describe('symptom D: contradicting advice after a hard test', () => {
     const morningRun: SessionLog = { ...testLog, id: 'log-morning', templateId: 'tpl_easy_run', completedAt: '2026-11-03T07:00:00Z', bestEffort: undefined } as SessionLog;
     for (const asOf of ['2026-11-03', '2026-11-04']) {
       const advice = computeAdvice({
-        logs: [morningRun, testLog], plannedSessions: testWeek([row('legs', 'tpl_lower_a', '2026-11-04', '2026-11-02')]), templates, injuries: [], program: null, dailyTimeBudget: {}, sameDayPairingPreference: 'automatic', respondedIds: new Set(), asOf,
+        logs: [morningRun, testLog], plannedSessions: withRoom([row('legs', 'tpl_lower_a', '2026-11-04', '2026-11-02')]), templates, injuries: [], program: null, dailyTimeBudget: {}, sameDayPairingPreference: 'automatic', respondedIds: new Set(), asOf,
       });
       expect(advice.map((a) => a.ruleId)).not.toContain('HARD-THEN-SPACE');
     }

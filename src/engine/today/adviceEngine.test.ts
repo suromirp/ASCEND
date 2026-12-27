@@ -191,6 +191,12 @@ describe('HARD-THEN-SPACE', () => {
     expect(computeAdvice(inputs({ templates: [...templates, first, second], plannedSessions: planned, logs })).find((a) => a.ruleId === 'HARD-THEN-SPACE')).toBeUndefined();
   });
 
+  it('"Slechter" the last time is not a training that felt light twice', () => {
+    const twice = (last: Partial<SessionLog>) => computeAdvice(inputs({ logs: [log('a', 'hike', addDays(asOf, -5), { rpe: 3 }), log('b', 'hike', asOf, { rpe: 3, ...last })] })).map((a) => a.ruleId);
+    expect(twice({})).toContain('LIGHT-TWICE');
+    expect(twice({ subjectiveFeel: 'worse' })).not.toContain('LIGHT-TWICE');
+  });
+
   it('an answer on Vandaag counts in Week for the same two trainings only', () => {
     const logs = [log('l1', 'run', asOf, { plannedSessionId: 'done' })];
     const answered = new Set([run({ rpe: 9 }, legs)!.id]);
