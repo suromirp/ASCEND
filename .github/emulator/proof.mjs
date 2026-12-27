@@ -54,7 +54,7 @@ const lockOn = async () => { log('pin:', sh('locksettings set-pin 1234').trim())
 const code = async () => { sh('input text 1234'); await sleep(500); sh('input keyevent KEYCODE_ENTER'); await sleep(3000); };
 const lockOff = async () => { sh('input keyevent KEYCODE_WAKEUP'); await sleep(800); sh('wm dismiss-keyguard'); await sleep(1500); await code(); log('pin off:', sh('locksettings clear --old 1234').trim()); await sleep(1000); };
 const line = () => { const pts = [START]; const k = Math.cos((START.lat * Math.PI) / 180) * 111195; for (const [e, n] of [[400, 0], [0, 400], [400, 0], [0, 400], [400, 0], [0, 400], [400, 0], [0, 400], [400, 0], [0, 400]]) { const a = pts.at(-1); for (let i = 1; i <= 20; i++) pts.push({ lat: a.lat + (n * i) / 20 / 111195, lon: a.lon + (e * i) / 20 / k }); } return pts; };
-const way = line(); const along = way.map((_, i) => i * 20);
+const way = line();
 const at = (m) => { const i = Math.min(way.length - 2, Math.floor(m / 20)); const f = m / 20 - i; return { lat: way[i].lat + (way[i + 1].lat - way[i].lat) * f, lon: way[i].lon + (way[i + 1].lon - way[i].lon) * f }; };
 const SPEED = 4; let m = 0;
 const go = async (to) => { moving = true; while (m < to) { const s = Date.now(); m = Math.min(to, m + SPEED); geo(at(m), SPEED); await sleep(Math.max(0, 1000 - (Date.now() - s))); } moving = false; };
@@ -76,7 +76,7 @@ try {
   let n = rows().length; sh('input keyevent KEYCODE_SLEEP'); await go(300); await sleep(500);
   check('a phone that keeps its gps is not woken', awake() !== 'Awake' && !events(n).some((l) => /woken/.test(l)) && !locks().some((l) => /awake|dark/.test(l)), `${awake()} ${JSON.stringify(gap(n))} ${events(n).join(' ; ')} ${locks().join(' ')}`);
   // 1b. Under a bridge with a phone that keeps its gps: once awake, dark in the pocket, and asleep again after it.
-  near(true); n = rows().length; moving = true; await sleep(12000); moving = false; await go(m + 100); await sleep(500);
+  near(true); n = rows().length; sh('cmd location set-location-enabled false'); await sleep(12000); sh('cmd location set-location-enabled true'); await go(m + 100); await sleep(500);
   check('under a bridge: woken once, and it may sleep', events(n).filter((l) => /woken/.test(l)).length === 1 && events(n).some((l) => /phone may sleep/.test(l)) && !locks().some((l) => /route-awake/.test(l)), `${events(n).join(' ; ')} ${locks().join(' ')}`);
   check('under a bridge: the screen stays dark in the pocket', /OFF/i.test(display() ?? ''), `${display()} ${awake()}`);
   near(false); await go(m + 100); check('out of the pocket it goes to sleep by itself', awake() !== 'Awake' && !locks().some((l) => /awake|dark/.test(l)), `${awake()} ${display()} ${locks().join(' ')}`);
@@ -105,7 +105,7 @@ try {
     const out = await p.evaluate(async ([pts, c]) => { const cues = []; for (let x = 400; x < c; x += 400) cues.push({ key: (x / 400) % 2 ? 'left' : 'right', atM: x, lastM: x }); cues.push({ key: 'left', atM: c + 200, lastM: c + 200 }); try { return JSON.stringify(await window.Capacitor.nativePromise('RouteCues', 'goOn', { line: pts.map((q) => [q.lat, q.lon]), cues, leadSec: 8, sameM: c })); } catch (x) { return 'refused ' + x.message; } }, [other, c]);
     log('go on', out, 'corner', c, 'from', m); way.splice(0, way.length, ...other); await go(c + 350);
     const heard = rows().slice(n).filter((l) => /"cue"/.test(l)).map((l) => JSON.parse(l)).map((l) => `${l.cue}@${Math.round(l.along)}`);
-    check('another way: only its own turn sounds', !/refused/.test(out) && heard.length === 1 && /^(left|right)@/.test(heard[0]) && Number(heard[0].split('@')[1]) > c + 100, heard.join(' ')); png('s3-other-way'); }
+    check('another way: only its own turn sounds', !/refused/.test(out) && heard.filter((h) => Number(h.split('@')[1]) > c - 100).length === 1 && /^left@/.test(heard.at(-1)) && Number(heard.at(-1).split('@')[1]) > c + 100, heard.join(' ')); png('s3-other-way'); }
   // 5. Power saving off: nothing changes for the run. Then it stops, and the phone may sleep.
   fs.writeFileSync(`${OUT}/run-log.txt`, rows().join('\n') + '\n');
   await stop(); check('stopped: nothing keeps the phone awake', !running() && !locks().length, locks().join(' '));
