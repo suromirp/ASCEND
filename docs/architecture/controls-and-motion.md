@@ -69,7 +69,8 @@ so only when the content is at the top, and never on input, sliders or `data-no-
 
 The panel of the route start screen (`components/route/start/StartTray.tsx`) is no sheet but follows the finger the same
 way: its height is the finger's (`engine/route/startTray.ts#heldHeight`), between the strip and open, and it shows the
-content of the nearest of its three sizes on the way (`sizeAtHeight`). Letting go rests it at that size, with a short
+content of the nearest of its three sizes on the way (`sizeAtHeight`, which holds the size shown until the finger is
+clearly past the middle). Letting go rests it at that size, or one step on after a short drag (`releasedSize`), with a short
 transition in Normaal only. A touch that moved less than `SWIPE_STEP_PX` is a tap, which steps a size as before.
 
 Growing, only in Normaal: a row with `data-sheet-from` remembers where you tapped, and the sheet grows out of it as a

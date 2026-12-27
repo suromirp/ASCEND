@@ -4,7 +4,7 @@
 
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { useMotionMode } from '../../core/motion';
-import { SWIPE_STEP_PX, heldHeight, sizeAtHeight, tappedSize, type TraySize } from '../../../engine/route/startTray';
+import { DRAG_START_PX, heldHeight, releasedSize, sizeAtHeight, tappedSize, type TraySize } from '../../../engine/route/startTray';
 import { routeStartText as text } from '../../../text/routeStart';
 import { haptics } from '../../../utils/haptics';
 
@@ -15,8 +15,9 @@ const HEIGHT: Record<TraySize, string> = { strip: '', half: 'h-[min(28rem,58vh)]
 
 export function StartTray({ size, onSize, children, footer, over = false }: { size: TraySize; onSize: (next: TraySize) => void; children?: ReactNode; footer?: ReactNode; over?: boolean }) {
   // Where the finger went down, how high the panel was then, and whether this touch already moved it: then lifting is no tap.
-  const drag = useRef<{ y: number; height: number; rest: Record<TraySize, number>; moved: boolean } | undefined>(undefined);
+  const drag = useRef<{ y: number; height: number; rest: Record<TraySize, number>; from: TraySize; y0: number; dy: number; moved: boolean } | undefined>(undefined);
   const body = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   // How high the strip was when last seen: the lowest the panel goes under a finger.
   const stripHeight = useRef<number | undefined>(undefined);
   // The height under the finger; without a finger the size decides.
@@ -32,7 +33,7 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
     const half = Math.min(28 * rem, 0.58 * vh);
     if (size === 'strip' && height > 0) stripHeight.current = height;
     const rest = { strip: stripHeight.current ?? Math.min(half, 5.5 * rem), half, open: Math.min(36 * rem, 0.72 * vh) };
-    drag.current = { y: e.clientY, height, rest, moved: false };
+    drag.current = { y: e.clientY, height, rest, from: size, y0: e.clientY, dy: 0, moved: false };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
   const move = (e: PointerEvent<HTMLButtonElement>) => {
@@ -45,15 +46,17 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
       return;
     }
     if (!d.moved) {
-      if (Math.abs(e.clientY - d.y) < SWIPE_STEP_PX) return;
+      if (Math.abs(e.clientY - d.y) < DRAG_START_PX) return;
       // From here the panel follows: it starts where the finger is now, without a jump.
       d.moved = true;
       d.y = e.clientY;
     }
     const dy = e.clientY - d.y;
+    // For the step on letting go the whole way of the finger counts.
+    d.dy = e.clientY - d.y0;
     const height = heldHeight(d.height, dy, d.rest);
     setHeld(height);
-    const next = sizeAtHeight(height, d.rest);
+    const next = sizeAtHeight(height, d.rest, size);
     if (next !== size) {
       haptics.tap();
       onSize(next);
@@ -65,7 +68,19 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
     setHeld(undefined);
   };
   // Let go: the panel rests at the size it shows.
-  const up = () => setHeld(undefined);
+  const up = () => {
+    const d = drag.current;
+    if (d?.moved) {
+      const next = releasedSize(d.from, size, d.dy);
+      if (next !== size) {
+        haptics.tap();
+        onSize(next);
+      }
+      // The content starts at its top again, as after a tap.
+      scroller.current?.scrollTo({ top: 0 });
+    }
+    setHeld(undefined);
+  };
   const under = 'calc(var(--edge-bottom) + 12px)';
   return (
     <div className={`relative shrink-0 border-t${over ? ' rounded-t-2xl' : ''}`} style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }} data-tray-size={size}>
@@ -93,7 +108,7 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
       {/* The padding is inside the part that scrolls, so a row that runs to the edge of the screen is not cut off. */}
       {/* Above the strip the panel has one height whatever it holds, so the switch at its top stays at one place. */}
       <div ref={body} data-no-sheet-drag="" className={`flex flex-col gap-2 pt-6 ${held === undefined ? HEIGHT[size] : ''}${held === undefined && motion === 'full' ? ' transition-[height] duration-200 ease-out' : ''}`} style={{ ...(footer ? {} : { paddingBottom: under }), ...(held === undefined ? {} : { height: `${held}px` }) }}>
-        {children && <div className={`overflow-y-auto overscroll-contain px-4 pb-2 ${size === 'strip' && held === undefined ? '' : 'min-h-0 flex-1'}`}>{children}</div>}
+        {children && <div ref={scroller} className={`overflow-y-auto overscroll-contain px-4 pb-2 ${size === 'strip' && held === undefined ? '' : 'min-h-0 flex-1'}`}>{children}</div>}
         {/* With its own ground: it stays in place while the panel comes up behind it (useMapGrow.ts). */}
         {footer && <div data-grow-foot="" className="relative mt-auto flex shrink-0 flex-col gap-2 px-4" style={{ paddingBottom: under, background: 'var(--color-card)' }}>{footer}</div>}
       </div>
