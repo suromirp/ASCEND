@@ -238,11 +238,11 @@ export function adjustSummary(a: LoopAdjust, training: RouteTarget, style: Route
   // A run on time says the time: its steps count from the loop you saw, so longer than that can be shorter than the training.
   if (a.deltaKm !== 0 && isTimedRun(training)) parts.push(runRouteText.searchedFor(minutesText(askedRunMinutes(searchTarget(training, a.deltaKm)) ?? 0)));
   else if (a.deltaKm !== 0) parts.push(routeWayText.adjust[a.deltaKm > 0 ? 'longer' : 'shorter'](kmText(training.distanceKm + a.deltaKm)));
-  if (a.avoid.length > 0) parts.push(routeWayText.adjust.avoided(a.avoid.length));
   if (style && a.reversed.includes(style)) parts.push(routeWayText.adjust.otherWay);
-  if (parts.length === 0) return '';
-  const text = parts.join(', ');
-  return routeWayText.adjust.summary(text);
+  // A stretch you avoided is said in a sentence of its own.
+  const avoided = a.avoid.length > 0 ? routeWayText.adjust.avoided(a.avoid.length) : '';
+  const rest = parts.length > 0 ? routeWayText.adjust.summary(parts.join(', ')) : '';
+  return [rest, avoided].filter(Boolean).join(' ');
 }
 
 export type AdjustAction = 'longer' | 'shorter' | 'avoid';

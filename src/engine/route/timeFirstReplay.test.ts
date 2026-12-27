@@ -1,5 +1,6 @@
 // Replays the route search over made-up towns: does the first loop take the time of the training, do Langer and Korter
 // do what they say, and does a direction give a real loop. Decision: 2026-12-24-time-first-in-the-choice-of-a-loop.md.
+import { routeWayText } from '../../text/routeWay';
 import { describe, expect, it } from 'vitest';
 import type { RouteProposal, RouteTarget } from '../../models/route';
 import { TOWN_START, madeUpTown } from '../../test/fixtures/madeUpTown';
@@ -93,7 +94,8 @@ describe('a direction', () => {
       const { town, loop } = await search(seed, 40, target);
       for (const [choice, deg] of [['north', 0], ['south', 180], ['east', 90]] as const) {
         const out = await proposeOtherLoop({ start: TOWN_START, target, terrain: town.terrain, anchor: true }, town.route, choice, loop as RouteProposal);
-        if (!out.ok || out.note) continue;
+        // A loop that way says so; any other note is that there is none.
+        if (!out.ok || out.note !== routeWayText.other.heads(routeWayText.other.where[choice])) continue;
         loops++;
         expect(loopRepeatedShare(out.proposal.points), `town ${seed} ${choice}`).toBeLessThanOrEqual(LOOP_HALF);
         const heading = loopHeading(out.proposal.points, TOWN_START) as number;

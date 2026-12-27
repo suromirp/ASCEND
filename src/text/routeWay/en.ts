@@ -164,9 +164,9 @@ export const en: RouteWayText = {
   },
 
   adjust: {
-    tooShort: (km) => `There is no route shorter than ${km} km.`,
-    tooLongWalk: (km) => `Longer than ${km} does not suit this walk.`,
-    tooLong: (km) => `Longer than ${km} does not suit this session.`,
+    tooShort: (km) => `Shorter is not possible: a route is at least ${km} km.`,
+    tooLongWalk: (km) => `Longer is not possible: ${km} is the most for this walk.`,
+    tooLong: (km) => `Longer is not possible: ${km} is the most for this session.`,
     unknownHeight: 'height unknown',
     up: (m) => `${m} m up`,
     piece: (from, to, distance, up) => `Km ${from} to ${to} · ${distance} · ${up}`,
@@ -174,7 +174,7 @@ export const en: RouteWayText = {
     atStart: 'This stretch is at your start and cannot go.',
     longer: (km) => `longer, searched for ${km}`,
     shorter: (km) => `shorter, searched for ${km}`,
-    avoided: (n) => (n === 1 ? '1 stretch avoided' : `${n} stretches avoided`),
+    avoided: (n) => (n === 1 ? 'This route goes around the stretch you picked.' : `This route goes around the ${n} stretches you picked.`),
     otherWay: 'the other way round',
     summary: (parts) => `Adjusted: ${parts}.`,
     offline: `The route cannot be adjusted without a connection. ${stillThere}`,
@@ -283,12 +283,18 @@ export const en: RouteWayText = {
     noPath: 'There is no path at that point that the route planner knows.',
     unfetched: 'Water and woods around this place have not been fetched yet.',
     nothing: (radius: string, what: string) => `Within ${radius} ${what}.`,
+    heads: (where: string) => `This route heads to ${where}.`,
     goes: (to: string) => `The loop there is goes to ${to}.`,
     nothingThere: (where: string, radius: string) => `To ${where} there are no paths or slopes within ${radius}.`,
   },
   hints: {
     map: 'The ring is the start. Tap the map for another start point: Start here holds for this search only. Save as place makes it Home; your routes at Home stay.',
     adjust: 'Adjusting holds for this loop only; if it does not work, the loop stays as it was.',
+  },
+  missing: {
+    hill: (kind, aim) => `${kind} is not possible here: there is no hill within walking distance that suits ${aim}.`,
+    hillElsewhere: (kind) => `${kind} is not possible from here. Choose a place with a hill.`,
+    other: (kind, why) => `${kind} is not possible here. ${why}`,
   },
   details: {
     profileAria: (line) => `Height profile of the loop. ${line}`,

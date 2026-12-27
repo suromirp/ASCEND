@@ -3,7 +3,7 @@ import type { RouteProposal, RouteTarget } from '../../models/route';
 import type { PlaceAdvice } from './placeAdvice';
 import { proposalNotes } from './planner/proposalText';
 import { MIN_ASCENT_TARGET_M } from './planner/planInput';
-import { ownLoop, adviceLineView, afterBackToAdvice, adviceNote, fellBackLine, loopFailures, usableAdvice, adviceLoopState, advisedPlaceKey, nearbyAllowed, showsLoop, showsIndoorNote, showsPlanning, splitLoopNotes, detailsAround } from './placeAdviceUi';
+import { ownLoop, adviceLineView, afterBackToAdvice, adviceNote, fellBackLine, loopFailures, usableAdvice, adviceLoopState, advisedPlaceKey, nearbyAllowed, showsLoop, showsIndoorNote, showsPlanning, splitLoopNotes, detailsAround, missingKindLine } from './placeAdviceUi';
 
 const target: RouteTarget = { distanceKm: 10, ascentM: 200 };
 const loop = (over: Partial<RouteProposal> = {}): RouteProposal => ({ style: 'adventure', source: 'brouter', points: [], distanceM: 10_000, ascentM: 210, repeatedShare: 0, hills: 2, ...over });
@@ -211,5 +211,18 @@ describe('what "Over deze route" leaves unsaid', () => {
   });
   it('leaves it to the numbers and the plan under a round loop', () => {
     expect(said({ round: true, plan: true })).toEqual({ notes: ['Iets anders.'], around: [] });
+  });
+});
+
+describe('why a kind of route is missing, in sentences', () => {
+  const names = { simple: 'Heen en weer', adventure: 'Rondje' };
+  const plans = { simple: { ok: false as const, reason: 'nothing' as const }, adventure: { ok: false as const, reason: 'nothing' as const } };
+  const [hill, round] = loopFailures(plans, ['simple', 'adventure'], false);
+  it('names the missing hill, or the place that has one', () => {
+    expect(missingKindLine(hill, names, 'je training', false)).toBe('Heen en weer kan hier niet: er is geen helling op loopafstand die bij je training past.');
+    expect(missingKindLine(hill, names, 'je training', true)).toBe('Heen en weer kan niet vanaf hier. Kies een plek met een helling.');
+  });
+  it('is two sentences for any other reason', () => {
+    expect(missingKindLine(round, names, 'je training', false)).toBe('Rondje kan hier niet. Geen lus gevonden vanaf je plek.');
   });
 });

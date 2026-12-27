@@ -67,8 +67,8 @@ describe('the sentences of the planner for a walk', () => {
     expect(failureLine('simple', { ok: false, reason: 'nothing' }, false, walk)).toBe('Geen pad gevonden vanaf je plek.');
     expect(failureLine('simple', { ok: false, reason: 'nothing' }, false, { plannedWalk: true })).toBe('Geen helling op loopafstand gevonden die bij je wandeling past.');
     expect(failureLine('simple', { ok: false, reason: 'nothing' }, false)).toBe('Geen helling op loopafstand gevonden die bij je training past.');
-    expect(stepDistance(5, 3, 'longer', true)).toMatchObject({ ok: false, line: expect.stringContaining('niet bij deze wandeling') });
-    expect(stepDistance(5, 3, 'longer')).toMatchObject({ ok: false, line: expect.stringContaining('niet bij deze training') });
+    expect(stepDistance(5, 3, 'longer', true)).toMatchObject({ ok: false, line: expect.stringContaining('bij deze wandeling is') });
+    expect(stepDistance(5, 3, 'longer')).toMatchObject({ ok: false, line: expect.stringContaining('bij deze training is') });
   });
 
   it('never "training" in the lines of a loop for a walk', () => {

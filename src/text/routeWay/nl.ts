@@ -166,9 +166,9 @@ export const nl = {
   },
 
   adjust: {
-    tooShort: (km: string) => `Korter dan ${km} km: geen lus.`,
-    tooLongWalk: (km: string) => `Langer dan ${km}: niet bij deze wandeling.`,
-    tooLong: (km: string) => `Langer dan ${km}: niet bij deze training.`,
+    tooShort: (km: string) => `Korter kan niet: een lus is minstens ${km} km.`,
+    tooLongWalk: (km: string) => `Langer kan niet: bij deze wandeling is ${km} het meeste.`,
+    tooLong: (km: string) => `Langer kan niet: bij deze training is ${km} het meeste.`,
     unknownHeight: 'hoogte onbekend',
     up: (m: string) => `${m} m omhoog`,
     piece: (from: string, to: string, distance: string, up: string) => `Km ${from} tot ${to} · ${distance} · ${up}`,
@@ -176,7 +176,7 @@ export const nl = {
     atStart: 'Dit stuk ligt bij je start en kan niet weg.',
     longer: (km: string) => `langer, gezocht op ${km}`,
     shorter: (km: string) => `korter, gezocht op ${km}`,
-    avoided: (n: number) => (n === 1 ? '1 stuk vermeden' : `${n} stukken vermeden`),
+    avoided: (n: number) => (n === 1 ? 'Deze lus gaat om het stuk heen dat je koos.' : `Deze lus gaat om de ${n} stukken heen die je koos.`),
     otherWay: 'andere kant op',
     summary: (parts: string) => `Bijgestuurd: ${parts}.`,
     offline: `Zonder netwerk kan de lus niet bijgestuurd worden. ${stillThere}`,
@@ -285,6 +285,7 @@ export const nl = {
     noPath: 'Bij dat punt ligt geen pad dat de routeplanner kent.',
     unfetched: 'Water en bos rond deze plek zijn nog niet opgehaald.',
     nothing: (radius: string, what: string) => `Binnen ${radius} ${what}.`,
+    heads: (where: string) => `Deze lus gaat naar ${where}.`,
     goes: (to: string) => `De lus die er is gaat naar ${to}.`,
     nothingThere: (where: string, radius: string) => `Naar ${where} liggen binnen ${radius} geen paden of hellingen.`,
   },
@@ -294,6 +295,12 @@ export const nl = {
   },
   // Under the details of a loop ("Over deze route"): the height line, the surface, where to stop, the wind and the
   // climbing you can add elsewhere.
+  // Why one kind of route is missing on the route screen.
+  missing: {
+    hill: (kind: string, aim: string) => `${kind} kan hier niet: er is geen helling op loopafstand die bij ${aim} past.`,
+    hillElsewhere: (kind: string) => `${kind} kan niet vanaf hier. Kies een plek met een helling.`,
+    other: (kind: string, why: string) => `${kind} kan hier niet. ${why}`,
+  },
   details: {
     profileAria: (line: string) => `Hoogteprofiel van de lus. ${line}`,
     flat: 'Vrijwel vlak, dus geen profiel.',

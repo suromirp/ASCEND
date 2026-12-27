@@ -2,6 +2,8 @@
 // which way it picks, and which loop notes stay amber. Plans and stores nothing. (Not engine/today/adviceFirst.ts, which is the first advice round.)
 
 import { indoorText } from '../../text/indoor';
+import { routeWayText } from '../../text/routeWay';
+import { aimWord } from './planner/loopScore';
 import type { RouteProposal, RouteStyle, RouteTarget } from '../../models/route';
 import type { TrainingGoal } from '../../models/goals';
 import type { BriefingState } from '../today/briefing/briefingModel';
@@ -166,6 +168,8 @@ export interface LoopFailure {
   // One line for a search that did not answer; otherwise per loop, as an outcome.
   style?: 'simple' | 'adventure';
   text: string;
+  // Out and back that found no hill to go up and down.
+  noHill?: true;
 }
 
 // A silent router is one fact about the search. With an answer but no loop, the reason per loop
@@ -177,7 +181,18 @@ export function loopFailures(plans: Record<'simple' | 'adventure', PlanOutcome>,
   });
   const silent = failed.find(({ o }) => o.reason !== 'nothing' && o.reason !== 'unmapped' && o.reason !== 'noElevation' && !o.farOff && o.at !== 'start');
   if (silent) return [{ text: failureLine(silent.style, silent.o, plainFlat, target) }];
-  return failed.map(({ style, o }) => ({ style, text: failureLine(style, o, plainFlat, target) }));
+  return failed.map(({ style, o }) => {
+    const text = failureLine(style, o, plainFlat, target);
+    return { style, text, ...(style === 'simple' && text === routeWayText.outcome.noHillFits(aimWord(target)) ? { noHill: true as const } : {}) };
+  });
+}
+
+/** The reason a kind is missing, in sentences, for the route screen. `elsewhere`: a place with a hill is offered. */
+export function missingKindLine(failure: LoopFailure, names: Record<'simple' | 'adventure', string>, aim: string, elsewhere: boolean): string {
+  if (!failure.style) return failure.text;
+  const kind = names[failure.style];
+  if (!failure.noHill) return routeWayText.missing.other(kind, failure.text);
+  return elsewhere ? routeWayText.missing.hillElsewhere(kind) : routeWayText.missing.hill(kind, aim);
 }
 
 // A hill training puts "Heen en weer" first; if that dropped and a "Rondje" shows, the line says

@@ -514,7 +514,7 @@ describe('a tap on the map', () => {
     act(() => actions()!({ lat: 50.005, lon: 5 })[1].run());
     show(model({ other: other as never, avoidStretch, resetAdjust, adjust: { deltaKm: 0, avoid: [{ lat: 50.005, lon: 5, radiusM: 150 }], reversed: [] }, adjustLine: 'Bijgestuurd: 1 stuk vermeden.' }));
     expect(mapProps.last?.piece).toBeDefined();
-    expect(document.querySelector('[data-route-card] [data-said]')!.textContent).toContain('1 stuk vermeden');
+    expect(document.querySelector('[data-route-card] [data-said]')!.textContent).toContain('Deze lus gaat om het stuk heen dat je koos.');
     act(() => button('Terug naar het voorstel')!.click());
     expect(resetAdjust).toHaveBeenCalled();
   });
@@ -573,16 +573,16 @@ describe('no loop, or one kind of loop', () => {
   const plans = { adventure: { ok: true, proposal: loop }, simple: { ok: false, reason: 'nothing' } } as never;
   it('says why one kind is missing in one line', () => {
     show(model({ plans }));
-    expect(document.querySelector('[data-route-card]')!.textContent).toContain('Heen en weer:');
+    expect(document.querySelector('[data-route-card]')!.textContent).toContain('Heen en weer kan hier niet.');
   });
   it('says by the wishes why one kind is missing, when the card says something else', () => {
     show(model({ plans, startLine: 'De lus begint bij de brug.' }));
     act(() => (document.querySelector('[data-tray-size] > button') as HTMLButtonElement).click());
-    expect(document.querySelector('[data-tray-size]')!.textContent).toContain('Heen en weer:');
+    expect(document.querySelector('[data-tray-size]')!.textContent).toContain('Heen en weer kan hier niet.');
   });
   it('says why there is none, with another try', () => {
     show(model({ plans: { adventure: { ok: false, reason: 'nothing' }, simple: { ok: false, reason: 'nothing' } } as never, okStyles: [], picked: undefined, pickedOutcome: undefined, mapRoutes: [] }));
-    expect(said()).toContain('Rondje:');
+    expect(said()).toContain('Rondje kan hier niet.');
     expect(button('Opnieuw zoeken')).toBeDefined();
   });
 });

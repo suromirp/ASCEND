@@ -1,3 +1,4 @@
+import { routeWayText } from '../../text/routeWay';
 import { describe, expect, it } from 'vitest';
 import type { NearbyTerrain, TerrainFeature } from '../../models/nearbyTerrain';
 import type { RouteAnswer, RouteFn, RoutePoint, RouteProposal } from '../../models/route';
@@ -121,7 +122,7 @@ describe('Andere lus: a direction', () => {
       expect(inner(call).length).toBeGreaterThan(0);
       for (const p of inner(call)) expect(away(bearing(START, p), deg)).toBeLessThanOrEqual(DIRECTION_HALF_WIDTH + 1);
     }
-    if (out.ok) expect(out.note).toBeUndefined();
+    if (out.ok) expect(out.note).toBe(routeWayText.other.heads(routeWayText.other.where[choice]));
   });
 
   it('fills up in that direction when there are too few paths', async () => {

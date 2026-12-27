@@ -23,7 +23,8 @@ import { TRAY_START, cardMessage, cardStatus, panelLines, type TraySize } from '
 import { nextPlaceName, savedAt } from '../../../engine/route/placeSearch';
 import { ROUTE_STYLE_NAME, SAVED_ROUTE_TEXT } from '../../../engine/route/sessionRoute';
 import { routeOutcomeLine } from '../../../engine/route/routeSheet';
-import { loopFailures } from '../../../engine/route/placeAdviceUi';
+import { loopFailures, missingKindLine } from '../../../engine/route/placeAdviceUi';
+import { aimWord } from '../../../engine/route/planner/loopScore';
 import { MIN_ASCENT_TARGET_M } from '../../../engine/route/planner/planInput';
 import { pieceAround } from '../../../engine/route/routeAdjust';
 import { routeWayText } from '../../../text/routeWay';
@@ -204,15 +205,15 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const adjusted = model.adjustLine !== '' || loopRows.some((r) => r.picked && !r.advised);
   // What your last tap gave back; how the search was steered is the app's own business, but a stretch you avoided is
   // said. After "Andere route" only what failed is said: the line and the button under the card say the rest.
-  const avoided = (model.adjust?.avoid.length ?? 0) > 0 ? model.adjustLine : '';
+  const avoided = avoidCount > 0 && model.adjustLine ? routeWayText.adjust.avoided(avoidCount) : '';
   const failedTap = model.adjustFail || other.failLine;
   const said = other.busy ? text.searchingOther : failedTap || (kept?.changing ? '' : other.note || avoided);
   // Why there is no loop, or only one kind.
   const failure1 = model.plans && !model.more ? loopFailures(model.plans, model.order, model.target.ascentM < MIN_ASCENT_TARGET_M, model.target)[0] : undefined;
-  const why = failure1 && (failure1.style ? `${ROUTE_STYLE_NAME[failure1.style]}: ${failure1.text}` : failure1.text);
   // Start lines that only repeat what the chosen card or the ring shows.
   const usual = [routeWayText.start.exact, routeWayText.start.tap, ...(model.placeStart ? [routeWayText.start.at(model.placeStart.name)] : [])];
   const { tiles, short } = useClimbTiles(model, showKept ? undefined : proposal, places.hills);
+  const why = failure1 && missingKindLine(failure1, ROUTE_STYLE_NAME, aimWord(model.target), !!tiles?.places.length);
   const climbShown = !!model.ascent || short;
   const status = cardStatus({ failed: model.order.some((s) => model.okStyles.includes(s)) && !climbShown ? why : undefined, startLine: model.startLine, usual, found: climbShown ? [] : model.foundLines, mapLine: model.mapLine });
   const message = cardMessage({ answer: !!said, climb: !!tiles, better: !!model.takeBetter, searching: !!model.more, status: !!status });
