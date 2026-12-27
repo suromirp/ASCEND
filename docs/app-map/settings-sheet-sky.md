@@ -11,6 +11,6 @@ De lichte lucht bovenaan een tab, of een donkere voor de avond.
 [button: Altijd licht]
 [button: Altijd donker]
 [button: Meer uitleg]
-[button: Donker vanaf, Met de zon]
-Donker vanaf
+[button: Donker, Met de zon]
+Donker
 Met de zon

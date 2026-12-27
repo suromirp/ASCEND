@@ -37,6 +37,8 @@
   --color-progress: #5eead4;
   /* The empty track of a ring or bar. */
   --color-track: #1d3260;
+  /* A quiet bar or block in a picture on a card: what is not today and has no meaning of its own. */
+  --color-picture: #3f5f96;
 
   --color-success: #5eead4;
   --color-success-text: #5eead4;

@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TrainingGoal } from '../../models/goals';
 import type { RecentPlanChange } from '../../models/planChange';
-import type { SessionLog, SessionTemplate } from '../../models/training';
+import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
 import { buildGoalDraft } from '../../engine/goals/goalDraft';
 import { buildFirstPlan, defaultAnswers, type StartAnswers } from '../../engine/planning/firstPlan';
 import { otherLengthOnly } from '../../engine/planning/changeCounts';
+import { patternDays } from '../../engine/planning/planPass';
+import { applyPlanChangeItems } from '../../engine/planning/proposalEngine';
 import { previewProposal, withOldLengths } from '../../engine/planning/proposalPreview';
 import { progressionTarget } from '../../engine/planning/programProgression';
 import { planUpdateAdvice, planUpdateChange, planUpdateProposal } from '../../engine/planning/planUpdateOffer';
@@ -12,10 +14,13 @@ import { isHardRun, isLegHeavyTemplate } from '../../engine/planning/scheduler';
 import { plannedMinutesOf, withDurationScope } from '../../engine/planning/substitutions';
 import { GOAL_DAYS_ID, goalDaysOffer } from '../../engine/running/calmGoalDaysOffer';
 import { askedClimb, isHike } from '../../engine/running/ladderHikes';
+import { weekNotice } from '../../engine/week/weekFixProposal';
+import type { CheckInput } from '../../engine/week/weekValidator';
 import type { StartGoalKind } from '../../engine/week/weekShape';
 import { primePlanningRegisters } from '../../state/planningSync';
 import { racePrepText } from '../../text/racePrep';
-import { addDays, daysBetween, mondayOfWeek } from '../../utils/dates';
+import { replay } from '../../test/goalReplayKit';
+import { addDays, daysBetween, mondayOfWeek, todayISO } from '../../utils/dates';
 import { runBootMigrations } from '../core/bootMigrations';
 import { GoalMilestonesRepo, PlannedSessionsRepo, ProgramsRepo, SessionLogsRepo, SessionTemplatesRepo, SettingsRepo, syncProgramHorizon, TrainingGoalsRepo, wipeAllData } from '../core/database';
 import { undoPlanChangeNow } from '../history/undoPlanChange';
@@ -251,6 +256,28 @@ describe('a race that you follow only', () => {
   }, 60000);
 });
 
+// Week as the runner sees it on that day, with Akkoord on fresher legs for the race.
+async function weekOf(race: string, today: string, week: string) {
+  const [sessions, logs, templates, programs, settings] = await Promise.all([PlannedSessionsRepo.getAll(), SessionLogsRepo.getAll(), SessionTemplatesRepo.getAll(), ProgramsRepo.getAll(), SettingsRepo.get()]);
+  const program = programs[0] ?? null;
+  const restDay = settings.restDay ?? 1;
+  const minutesOf = (s: PlannedSession, t: SessionTemplate) => plannedMinutesOf(s, t, program);
+  const input: CheckInput = { sessions, logs, templates, today, restDay, program, raceDays: [race], minutesOf, slotDays: patternDays(templates, settings, restDay) };
+  return weekNotice(input, week, true);
+}
+async function agreeToFresherLegs(race: string, today: string, week = mondayOfWeek(race)): Promise<boolean> {
+  const notice = await weekOf(race, today, week);
+  const sessions = await PlannedSessionsRepo.getAll();
+  const concern = notice.concerns.find((c) => c.rule === 'TEST-FRESH');
+  if (!concern) return false;
+  const proposal = notice.fixes[concern.key]?.proposal;
+  expect(proposal, concern.headline).toBeDefined();
+  const { sessions: agreed, unsupported } = applyPlanChangeItems(proposal!.changes, sessions, undefined, { by: 'proposal', proposalId: proposal!.id, at: `${today}T08:00:00.000Z` });
+  expect(unsupported).toEqual([]);
+  for (const s of agreed) await PlannedSessionsRepo.put(s);
+  return true;
+}
+
 describe('what is measured per day never lengthens or shortens an eased training', () => {
   it.each([[0, 'no'], [2, 'every second'], [1, 'every']] as const)('a leg day before a race you follow stays as short as it was: %s, %s day logged', async (every, _name) => {
     await start('race', { race: 'half', goalDate: dayOf(28, SUNDAY) });
@@ -259,7 +286,11 @@ describe('what is measured per day never lengthens or shortens an eased training
     const lengths = new Map<string, number>();
     for (let now = addDays(day, -14), i = 0; now < day; now = addDays(now, 1), i++) {
       vi.setSystemTime(new Date(`${now}T08:00:00`));
+      const stood = (await rows()).filter((x) => legs(x) && x.date >= now && x.date < day).map(line);
       await open();
+      // An opening asks in Week and changes no leg day by itself.
+      expect((await rows()).filter((x) => legs(x) && x.date >= now && x.date < day).map(line)).toEqual(stood);
+      await agreeToFresherLegs(day, now);
       for (const r of (await rows()).filter((x) => legs(x) && x.date >= now && x.date < day)) {
         const was = lengths.get(r.id);
         if (was !== undefined && was < 75) expect(r.minutes, `${now}: ${line(r)}`).toBeLessThanOrEqual(was);
@@ -272,6 +303,30 @@ describe('what is measured per day never lengthens or shortens an eased training
     }
     // With every day logged the legs are fresh enough and nothing gets shorter.
     if (every !== 1) expect([...lengths.values()].some((m) => m < 75)).toBe(true);
+  }, 60000);
+
+  it('a race on a Wednesday: Week asks for fresher legs in the week before it already, with a proposal', async () => {
+    const day = dayOf(11, WEDNESDAY);
+    const now = addDays(day, -9);
+    await replay({ name: 'Wednesday', level: 'average', route: { kind: 'wizard', answers: { goal: 'race', race: '10k', goalDate: day } }, after: -9 });
+    expect(todayISO()).toBe(now);
+    const stood = (await rows()).filter((r) => legs(r) && r.date >= now && r.date < day).map((r) => r.minutes);
+    expect(await agreeToFresherLegs(day, now, mondayOfWeek(now))).toBe(true);
+    await open(2);
+    const agreed = (await rows()).filter((r) => legs(r) && r.date >= now && r.date < day).map((r) => r.minutes);
+    expect(Math.max(...agreed)).toBeLessThan(Math.max(...stood));
+  }, 60000);
+
+  it('a test of next week that only the test itself could solve is not asked this week', async () => {
+    const day = dayOf(11, WEDNESDAY);
+    const now = addDays(day, -37);
+    await replay({ name: 'Wednesday', level: 'average', route: { kind: 'wizard', answers: { goal: 'race', race: '10k', goalDate: day } }, after: -37 });
+    const planned = await PlannedSessionsRepo.getAll();
+    const week = mondayOfWeek(now);
+    const asked = async (weekStart: string) => (await weekOf(day, now, weekStart)).concerns.some((c) => c.rule === 'TEST-FRESH');
+    expect(planned.some((s) => s.templateId === 'tpl_test_run' && mondayOfWeek(s.scheduledDate) === addDays(week, 7))).toBe(true);
+    expect(await asked(addDays(week, 7))).toBe(true);
+    expect(await asked(week)).toBe(false);
   }, 60000);
 
   it('a leg day that goes to another day and gets short comes back when the race goes', async () => {

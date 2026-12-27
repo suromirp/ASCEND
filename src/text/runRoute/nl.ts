@@ -27,6 +27,12 @@ export const nl = {
   chooseLoop: (name: string, difference: string) => `Kies ${name}: ${difference}`,
   searchedFor: (time: string) => `gezocht op ${time}`,
   asks: (time: string, size: string) => `${time}, ongeveer ${size}`,
+  // How far the minutes of a run bring you, in the Briefing.
+  nearToFar: (near: number, far: number) => `${near} tot ${far}`,
+  distance: (km: string, pace: string) => `Dat is ongeveer ${km} km${pace}.`,
+  distanceWithClimb: (metres: number, km: string, pace: string) => `Met ${metres} m klimmen is dat ongeveer ${km} km${pace}.`,
+  paceOfLastRun: ', op het tempo van je laatste rustige loop',
+  paceOfLastRuns: ', op het tempo van je laatste rustige lopen',
 };
 
 export type RunRouteText = typeof nl;

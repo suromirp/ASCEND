@@ -23,7 +23,7 @@ Uiterlijk en geluid
 [button: Lucht bovenaan, Op tijd]
 Lucht bovenaan
 [button: Uitleg: Lucht bovenaan]
-Donker vanaf met de zon
+Donker na zonsondergang
 Op tijd
 [button: Geluid en gevoel]
 Geluid en gevoel
