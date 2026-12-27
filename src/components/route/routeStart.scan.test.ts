@@ -77,3 +77,12 @@ it('the three first choices wrap at large letters instead of spilling over their
   expect(src).toContain('flex flex-wrap gap-2');
   expect(src).toContain('flex-1 whitespace-nowrap');
 });
+
+describe('the buttons of a tapped spot', () => {
+  it('let their label wrap inside the button, so nothing runs out at large letters', () => {
+    const menu = map.slice(map.indexOf('Two real buttons for a tapped point'), map.indexOf('{keepable && saving'));
+    expect(menu).toContain('routeWayText.map.keep}');
+    expect(menu).toContain('a.label}');
+    expect(menu).not.toContain('whitespace-nowrap');
+  });
+});
