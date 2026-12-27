@@ -177,7 +177,7 @@ function Body({ log, templates, settings, refresh, onClose }: { log: SessionLog;
     const others = c.logs.flatMap((l) => (l.runDetail ? [l.runDetail] : []));
     const result = c.enough ? compareWithSimilar(rules, others) : undefined;
     const reason = mainReason(c.reasons);
-    return { result, reason: reason ? reasonText(reason, 'lopen') : undefined };
+    return { result, reason: reason ? reasonText(reason, 'runs') : undefined };
   }, [rules, log, sessionLogs, templates, program, settings.heartRate, legs, screen.chestStrap, excluded]);
   const advice = useMemo(
     () => (rules && screen.detail.advice ? runAdvice(rules, kind, { pain: painReports(log).length > 0, feltWorse: log.subjectiveFeel === 'worse', indoor }) : undefined),

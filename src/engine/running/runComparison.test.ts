@@ -117,6 +117,12 @@ describe('efficiency: weather', () => {
     expect(c.reasons.at(-1)).toEqual({ code: 'tooFew', count: 0 });
   });
 
+  it('gives no one difference when some runs were warmer and others colder', () => {
+    const at = (id: string, date: string, tempC: number) => runLog({ id, date, spec: EASY, conditions: { tempC, feelsC: tempC, windKmh: 8, source: 'lookup' }, strap: true });
+    const c = compare(subjectLog({ conditions: { tempC: 12, feelsC: 12, windKmh: 8, source: 'lookup' } }), [at('w', '2026-10-12', 23), at('c', '2026-10-10', 1)]);
+    expect(c.reasons[0]).toEqual({ code: 'temperature', count: 2 });
+  });
+
   it('keeps 4 to 8 degrees and says the weather could explain a difference', () => {
     const warm = subjectLog({ conditions: { tempC: 17, feelsC: 17, windKmh: 8, source: 'lookup' } });
     const c = compare(warm, earlier());
@@ -171,8 +177,8 @@ describe('efficiency: legs and the source of the heart rate', () => {
     const after = runLog({ id: 'after', date: '2026-10-15', spec: EASY, conditions: cool, strap: true });
     const c = compare(subjectLog(), [...earlier(3).filter((l) => l.id !== 'e0'), legDay, after]);
     expect(c.logs.map((l) => l.id)).not.toContain('after');
-    expect(reasonText({ code: 'legsTired', cause: 'legDay' }, 'lopen')).toBe('je had twee dagen ervoor een zware beendag');
-    expect(reasonText({ code: 'legsTired', cause: 'descent' }, 'lopen')).toBe('je liep twee dagen ervoor veel bergaf');
+    expect(reasonText({ code: 'legsTired', cause: 'legDay' }, 'runs')).toBe('je had in de twee dagen ervoor een zware beendag');
+    expect(reasonText({ code: 'legsTired', cause: 'descent' }, 'runs')).toBe('je liep in de twee dagen ervoor veel bergaf');
   });
 
   it('with the strap switch on, every run counts as measured by the strap', () => {
