@@ -8,11 +8,8 @@ import { readKeptSearches, recallSearch, rememberSearch, searchesToStore, freshS
 import type { RoutePlans } from '../../engine/route/planner/planInput';
 import type { RoutePoint } from '../../models/route';
 import { language } from '../../text/language';
-import { withTimeout } from '../../utils/withTimeout';
 
 const KEY = 'routeSearchMemory';
-// Reading the kept loops may not hold up a search.
-const WAKE_LIMIT_MS = 1_500;
 // Goes up when the shape of an answer changes without a new app version, as in a test build.
 const KEPT_VERSION = 1;
 
@@ -54,16 +51,17 @@ export const searchesAwake = (): boolean => awake;
 
 // Reads the kept loops once per visit and removes from storage what is past its days, of another app version or
 // language, or broken. What this visit already found stays in front. The app start calls it too, so the end date
-// holds without opening a route.
+// holds without opening a route. It has no time limit of its own, so a slow read still cleans up; whoever waits for
+// it sets the limit (useSearchRun.ts).
 export function wakeSearches(now = new Date()): Promise<void> {
   waking ??= (async () => {
     const before = wipes;
     try {
-      const stored = await withTimeout(MetaRepo.get<unknown>(KEY), WAKE_LIMIT_MS);
+      const stored = await MetaRepo.get<unknown>(KEY);
       const kept = readKeptSearches(stored, now, stampNow());
       if (before === wipes) {
         list = kept.reduce((all, e) => (recallSearch(all, e.question, e.at) ? all : [...all, e]), list).slice(0, REMEMBERED_MAX);
-        if (stored !== undefined && (!Array.isArray(stored) || stored.length !== kept.length)) await withTimeout(store(now), WAKE_LIMIT_MS);
+        if (stored !== undefined && (!Array.isArray(stored) || stored.length !== kept.length)) await store(now);
       }
     } catch {
       // Without storage the loops of this visit still count.

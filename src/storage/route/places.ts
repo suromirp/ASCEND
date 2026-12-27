@@ -127,7 +127,7 @@ export function removePlace(id: string, meta: PlacesMeta = metaRepo): Promise<bo
   return removeFromStore(id, meta).then(async (ok) => {
     if (ok && meta === metaRepo) await forgetPlaceChoices(id);
     // The loops found from this place carry its exact point.
-    if (ok && meta === metaRepo) await forgetSearches();
+    if (ok && meta === metaRepo) return forgetSearches();
     return ok;
   });
 }

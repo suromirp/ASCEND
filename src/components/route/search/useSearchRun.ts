@@ -8,6 +8,10 @@ import type { SearchEvent } from '../../../engine/route/routeSearchState';
 import type { RoutePlans } from '../../../engine/route/planner/planInput';
 import type { RoutePoint, RouteStyle, RouteTarget } from '../../../models/route';
 import { loadMapLibre } from '../../../integrations/mapLibre';
+import { withTimeout } from '../../../utils/withTimeout';
+
+// Reading the kept loops may not hold up a search.
+const WAKE_LIMIT_MS = 1_500;
 
 export interface SearchRunInput {
   // Whether this key may be searched now.
@@ -45,7 +49,7 @@ export function useSearchRun(i: SearchRunInput) {
   const [awake, setAwake] = useState(searchesAwake);
   useEffect(() => {
     let here = true;
-    if (!awake) void wakeSearches().then(() => here && setAwake(true));
+    if (!awake) void withTimeout(wakeSearches(), WAKE_LIMIT_MS).catch(() => undefined).then(() => here && setAwake(true));
     return () => {
       here = false;
     };
@@ -69,6 +73,8 @@ export function useSearchRun(i: SearchRunInput) {
   const known = may && !again && at ? rememberedPlans(question, at) : undefined;
   // For the search effect, which starts on the key alone.
   const anew = useRef<RoutePoint | undefined>(undefined);
+  // Once per search: coming back to it must not drop the fresh answer.
+  const dropped = useRef('');
   useEffect(() => {
     anew.current = again ? at : undefined;
   });
@@ -84,7 +90,10 @@ export function useSearchRun(i: SearchRunInput) {
     const stop = new AbortController();
     let answered = false;
     // A search asked anew replaces what was kept for this place, also when its answer is not worth keeping.
-    if (anew.current) dropSearch(latest.current.question, anew.current);
+    if (anew.current && dropped.current !== key) {
+      dropped.current = key;
+      dropSearch(latest.current.question, anew.current);
+    }
     // Preload the map code so the map is there with the loops. The map reports errors itself.
     void loadMapLibre().catch(() => undefined);
     const tell = (news: Omit<Running, 'key'>) => {

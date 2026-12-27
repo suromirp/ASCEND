@@ -53,12 +53,16 @@ describe('one run of the search', () => {
     keepSearch('q', { lat: 51, lon: 5 }, plans('b'));
     await run(base(50, 1));
     expect(net.calls).toHaveLength(1);
+    await act(async () => net.calls[0].done({ kind: 'plans', plans: plans('new') }));
     await run(base(51, 1));
     expect(net.calls).toHaveLength(1);
-    // The place asked anew lost its kept answer; a later open of it searches when the new answer never came.
+    expect(dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ key: '1|51' }));
+    // The answer of the search asked anew is kept, and coming back to that same search does not drop it.
+    await run(base(50, 1));
+    await run(base(51, 1));
     await run(base(50));
     expect(net.calls).toHaveLength(2);
-    expect(dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ key: '1|51' }));
+    expect(dispatch).toHaveBeenLastCalledWith(expect.objectContaining({ key: '0|50', answer: { kind: 'plans', plans: plans('new') } }));
   });
   it('a retry of your position that another choice overtakes does not ask that place anew', async () => {
     keepSearch('q', { lat: 51, lon: 5 }, plans('b'));
