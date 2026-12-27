@@ -6,6 +6,8 @@ export const ZONE2_RULES = {
   smoothSec: 30,
   // Minimum piece, no pause over 20 s (MAX_GAP_SEC).
   minPieceSec: 5 * 60,
+  // A run counts with its pieces from this many seconds together; with less, one short piece would speak for all of it.
+  minRunSec: 15 * 60,
   // The first 10 minutes never count.
   startAfterSec: 10 * 60,
   // Time for heart rate to settle after a clear pace change or pause.

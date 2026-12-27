@@ -122,6 +122,9 @@ Run in detail: patronen tonen
 [button: Run in detail: advies tonen]
 Run in detail: advies tonen
 [button: Uitleg: Run in detail: advies tonen]
+[button: Vragen waar je liep]
+Vragen waar je liep
+[button: Uitleg: Vragen waar je liep]
 [button: Zweetverlies vragen]
 Zweetverlies vragen
 [button: Uitleg: Zweetverlies vragen]

@@ -151,9 +151,9 @@ describe('heartRateDeviation', () => {
 describe('an excluded run in Tempo bij zone 2', () => {
   const hr = { lthr: 170, restingHr: 50 };
   const logs = [
-    runLog({ id: 'a', date: '2026-10-05', spec: { ...EASY, pace: 360 } }),
-    runLog({ id: 'b', date: '2026-10-12', spec: { ...EASY, pace: 330 } }),
-    runLog({ id: 'c', date: '2026-10-15', spec: { ...EASY, pace: 340 } }),
+    { ...runLog({ id: 'a', date: '2026-10-05', spec: { ...EASY, pace: 360 } }), groundAnswer: 'road' as const },
+    { ...runLog({ id: 'b', date: '2026-10-12', spec: { ...EASY, pace: 330 } }), groundAnswer: 'road' as const },
+    { ...runLog({ id: 'c', date: '2026-10-15', spec: { ...EASY, pace: 340 } }), groundAnswer: 'road' as const },
   ];
   it('counts one run less, and leaves the other runs as they were', () => {
     const all = aerobicTrend(logs, TEMPLATES, null, hr, '2026-10-19');

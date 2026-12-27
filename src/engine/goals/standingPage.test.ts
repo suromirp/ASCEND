@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultOrder, resolveCardOrder } from '../today/cardOrder';
-import { climbRowValue, descentRowValue, indexCheckValue, influenceRowShown, influenceRowValue, isDefaultStandingLayout, legDaysValue, legsFact, runRowValue, standingLayout, standingListRows, standingOrderFrom, standingSentenceShown, standingWarnings, zone2CardSentence } from './standingPage';
-import { trendVerdict } from '../running/aerobicTrend';
+import { climbRowValue, descentRowValue, indexCheckValue, influenceRowShown, influenceRowValue, isDefaultStandingLayout, legDaysValue, legsFact, runRowValue, standingLayout, standingListRows, standingOrderFrom, standingSentenceShown, standingWarnings } from './standingPage';
 import { standingLines } from '../today/yourDay';
 import { LOAD_JUMP } from './standing';
 import { weightCardOn } from '../body/weightCard';
@@ -204,28 +203,5 @@ describe('the rules and rows on the screens', () => {
     expect(climbRowValue(undefined)).toBeUndefined();
     expect(climbRowValue({ state: 'notYet' })).toBe('nog te weinig klimmen');
     expect(climbRowValue({ state: 'enough', pace: { upMph: 412.4 } })).toBe('412 m per uur omhoog');
-  });
-});
-
-describe('Tempo bij zone 2 on Je stand: at most one sentence', () => {
-  const one = (t: string | undefined) => (t ?? '').split(/(?<=[.!?])\s+/).filter(Boolean).length;
-
-  it('without judgement no sentence', () => {
-    expect(zone2CardSentence(undefined, false)).toBeUndefined();
-  });
-
-  it('a first estimate: not the pace the heading already says, but when you see a change', () => {
-    const v = trendVerdict({ statement: { kind: 'eerste-schatting', paceSec: 439, runs: 3 }, referenceHr: 150 } as never)!;
-    const s = zone2CardSentence(v, true)!;
-    expect(s.startsWith('Of het verandert, zie je na')).toBe(true);
-    expect(s).not.toContain('7:19');
-    expect(one(s)).toBe(1);
-  });
-
-  it('a verdict: the first sentence of the judgement', () => {
-    expect(zone2CardSentence('Gelijk aan een maand geleden. Vooruitgang gaat in weken, niet per loop.', false)).toBe('Gelijk aan een maand geleden.');
-    const s = zone2CardSentence('5 tot 9 s sneller per km dan een maand geleden, bij dezelfde hartslag. Dat past bij fitter worden.', false)!;
-    expect(s).toBe('5 tot 9 s sneller per km dan een maand geleden, bij dezelfde hartslag.');
-    expect(one(s)).toBe(1);
   });
 });

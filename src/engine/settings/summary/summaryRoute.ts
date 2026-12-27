@@ -34,6 +34,7 @@ export function routeRow(rowId: string, f: SettingsFacts): RowSummary | undefine
         ['regen-uur', o.rainSoon],
         ['heuvels-buurt', o.hillsNearby],
         ['route-voorstel', s.routeProposal !== false],
+        ['loop-ondergrond', s.runGround !== false],
         ['route-grote-wegen', s.routeAvoidBigRoads !== false],
         ['route-wind', s.routeWind !== false],
         ['plek-onthouden', s.rememberStartPlace !== false],
@@ -96,6 +97,8 @@ export function routeRow(rowId: string, f: SettingsFacts): RowSummary | undefine
       return { value: choiceShort('hoogteTwijfel', resolveAscentLean(s.routeAscentLean)) };
     case 'hoogte-ijken':
       return { value: choiceShort('hoogteIjken', resolveHeightCheckMode(s.routeHeightCheck)) };
+    case 'loop-ondergrond':
+      return { checked: s.runGround !== false };
     case 'route-grote-wegen':
       return { checked: s.routeAvoidBigRoads !== false };
     case 'route-wind':
