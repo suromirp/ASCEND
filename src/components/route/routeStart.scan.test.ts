@@ -71,3 +71,9 @@ describe('the route screen at large letters', () => {
     expect(block).toContain('className="whitespace-nowrap" flipped={open}');
   });
 });
+
+it('the three first choices wrap at large letters instead of spilling over their edge', () => {
+  const src = nodeFs.readFileSync(new URL('./start/FirstQuestion.tsx', import.meta.url), 'utf8');
+  expect(src).toContain('flex flex-wrap gap-2');
+  expect(src).toContain('flex-1 whitespace-nowrap');
+});

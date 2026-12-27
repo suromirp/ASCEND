@@ -25,9 +25,10 @@ export function FirstQuestion({ model, onDecline }: { model: RouteSearchModel; o
         <p className="min-w-0 text-sm leading-snug" style={ink}>{text.firstAsk}</p>
         <InfoButton label={text.firstInfo} onClick={() => setInfo(true)} />
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      {/* At large letters the third goes to a line of its own; no label spills over its edge. */}
+      <div className="flex flex-wrap gap-2">
         {choices.map(([mode, label]) => (
-          <SecondaryButton key={mode} tone="ink" onClick={() => void model.choose(mode)}>{label}</SecondaryButton>
+          <SecondaryButton key={mode} tone="ink" className="flex-1 whitespace-nowrap" onClick={() => void model.choose(mode)}>{label}</SecondaryButton>
         ))}
       </div>
       <div><TextButton tone="dim" onClick={onDecline}>{say.notNow}</TextButton></div>
