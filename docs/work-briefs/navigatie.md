@@ -61,7 +61,7 @@ Following a loop on Android: cues at a turn and its own map. Decision:
   never swapped (`earlyLoop.ts`). Memory only; a test calls `forgetSearches()`.
 - A failed search gives a loop back only if asked from the marked start (`engine/route/lastShown.ts`), else no run button.
   A loop shown again keeps its height licence and dark line.
-- That screen holds every choice: climb only on your tap, a map tap is one search. Card: one message (`cardMessage`).
+- That screen holds every choice: climb only on your tap. Card: one message (`cardMessage`).
 - Korter, Langer on time: a clear step (`isClearStep`). Climb short: `climbTiles.ts`.
 - That map is the Briefing's, grown (`mapShare.ts`, `useMapGrow.ts`): one task per step, check frames, no picture in flow.
 
