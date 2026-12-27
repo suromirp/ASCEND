@@ -73,6 +73,8 @@ final class HeartStrap {
     private static final long PROBE_MS = 5000;
     private static final long TICK_MS = 1000;
     private static final int UNKNOWN_RSSI = -127;
+    // A strap that stays away is searched calmly: the same radio carries the cues of a run to your earbuds.
+    private static final int CALM_AFTER = 3;
 
     private static HeartStrap one;
     private static volatile int lastBpm;
@@ -507,7 +509,7 @@ final class HeartStrap {
             BluetoothLeScanner scanner = isRadioOn() ? adapter().getBluetoothLeScanner() : null;
             boolean good = scanner != null && guarded(() -> scanner.startScan(
                 Collections.singletonList(new ScanFilter.Builder().setServiceUuid(new ParcelUuid(HEART)).build()),
-                new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), mine));
+                new ScanSettings.Builder().setScanMode(finder != null || failures < CALM_AFTER ? ScanSettings.SCAN_MODE_LOW_LATENCY : ScanSettings.SCAN_MODE_BALANCED).build(), mine));
             timing.searched(SystemClock.elapsedRealtime());
             if (good) started.run();
             else {
@@ -527,12 +529,15 @@ final class HeartStrap {
         });
     }
 
-    /** False when the phone refused: the permission went, or the radio did, between the check and here. */
+    /**
+     * False when the phone refused: the permission went, or the radio did, between the check and here. Every fault counts,
+     * because one that gets out stops the whole app, and with it the cues of a run.
+     */
     private static boolean guarded(Runnable work) {
         try {
             work.run();
             return true;
-        } catch (SecurityException | IllegalStateException | IllegalArgumentException e) {
+        } catch (RuntimeException e) {
             return false;
         }
     }

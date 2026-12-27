@@ -32,6 +32,15 @@ describe('zoneBar', () => {
     expect(zoneBar(180, { lthr: 170 })!.parts[4].share).toBeGreaterThan(0.1);
   });
 
+  it('on parts of one width the mark stands in the part of its zone too', () => {
+    for (let bpm = 115; bpm <= 205; bpm++) {
+      const { zone, evenAt } = zoneBar(bpm, HR)!;
+      expect(evenAt).toBeGreaterThanOrEqual((zone - 1) / 5 - 1e-9);
+      expect(evenAt).toBeLessThanOrEqual(zone / 5 + 1e-9);
+    }
+    expect(zoneBar(55, HR)!.evenAt).toBe(0);
+  });
+
   it('no zones without a threshold or maximum', () => {
     expect(zoneBar(140, undefined)).toBeUndefined();
     expect(zoneBar(140, { restingHr: 50 })).toBeUndefined();

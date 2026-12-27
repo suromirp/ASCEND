@@ -12,6 +12,8 @@ export interface ZoneBar {
   zone: LiveZone;
   /** Where the bpm stands on the bar, 0 to 1; it stays in sight below zone 1 and above the maximum. */
   at: number;
+  /** The same on a bar with five parts of one width. */
+  evenAt: number;
   /** Zone 1 to 5: the first beat, and its share of the bar. */
   parts: { zone: 1 | 2 | 3 | 4 | 5; from: number; share: number }[];
 }
@@ -28,5 +30,6 @@ export function zoneBar(bpm: number, hr: HeartRateSettings | undefined): ZoneBar
   // A beat on the border counts in the lower zone, as in engine/history/hrTime.ts#zoneSeconds.
   const above = tops.findIndex((top) => bpm <= top);
   const zone = bpm < one[0] ? 0 : ((above === -1 ? 5 : above + 1) as LiveZone);
-  return { zone, at: Math.max(0, Math.min(1, (bpm - one[0]) / (high - one[0]))), parts };
+  const inside = zone === 0 ? 0 : Math.min(1, (bpm - edges[zone - 1]) / (edges[zone] - edges[zone - 1]));
+  return { zone, at: Math.max(0, Math.min(1, (bpm - one[0]) / (high - one[0]))), evenAt: zone === 0 ? 0 : (zone - 1 + inside) / 5, parts };
 }

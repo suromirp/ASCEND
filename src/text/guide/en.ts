@@ -97,6 +97,7 @@ export const en: GuideText = {
   left: 'To go',
   backAround: 'Back at',
   paceNow: 'Pace now',
+  heart: 'Heart rate',
   paceAim: 'Your training',
   paceAimBlocks: 'Your blocks',
   slower: 'slower',

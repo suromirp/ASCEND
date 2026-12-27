@@ -17,7 +17,11 @@ function set(next: StrapState): void {
 
 function follow(listener: () => void): () => void {
   listeners.add(listener);
-  release ??= heartStrap()?.follow(set);
+  try {
+    release ??= heartStrap()?.follow(set);
+  } catch {
+    // Then there is no heart rate; the screen that asked for it, such as that of a run, goes on.
+  }
   return () => {
     listeners.delete(listener);
     if (listeners.size > 0) return;

@@ -4,7 +4,9 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { climbLeft, climbsOf, groundAt, slopeNow, type Terrain } from '../../../engine/route/turns/terrain';
 import type { PaceAim } from '../../../engine/route/turns/paceBand';
+import type { HeartRateSettings } from '../../../engine/body/heartRateZones';
 import type { RoutePoint } from '../../../models/route';
+import { useHeartStrap } from '../../../state/heartStrap';
 import { guideText } from '../../../text/guide';
 import { formatClock } from '../../../utils/clock';
 import { formatNumberNL } from '../../../utils/number';
@@ -34,7 +36,7 @@ const ENOUGH = 0.33;
 
 const grown = (closed: number, open: number): CSSProperties['height'] => `calc(${closed}px + var(--p) * ${open - closed}px)`;
 
-export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM, onMark, backAtMs, pace, locked, asking, onAsk, stopping, onStop }: {
+export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM, onMark, backAtMs, pace, hr, locked, asking, onAsk, stopping, onStop }: {
   points: readonly RoutePoint[];
   along: readonly number[];
   terrain: Terrain;
@@ -47,6 +49,8 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
   backAtMs: number | undefined;
   /** Left out by an app that does not know your pace. */
   pace: { speedMps: number | undefined; aim: PaceAim | undefined } | undefined;
+  /** For the zones of the chest strap. */
+  hr: HeartRateSettings | undefined;
   /** Stopping asks for the code of the phone first. */
   locked: boolean;
   /** Asks once before it stops. */
@@ -101,6 +105,8 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
     onOpen(next);
   };
 
+  // Read here and not in the screen, so that a beat every second does not draw the map again.
+  const strap = useHeartStrap(pace !== undefined);
   const back = backAtMs === undefined ? undefined : formatClock(new Date(backAtMs));
   const ground = groundAt(terrain, alongM);
   const climb = climbLeft(points, along, alongM);
@@ -123,7 +129,7 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
         </button>
       ) : <div className="h-4" />}
       {pace && (
-        <div className="mb-3 flex pt-0.5"><PaceNow speedMps={pace.speedMps} aim={pace.aim} back={back} /></div>
+        <div className="mb-3 flex pt-0.5"><PaceNow speedMps={pace.speedMps} aim={pace.aim} back={back} bpm={strap.bpm} unsure={strap.loose === true} hr={hr} /></div>
       )}
       {asking ? (
         <div className="flex min-h-14 items-center gap-2" data-still>
@@ -135,7 +141,7 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
       ) : (
         <div className="flex min-h-14 items-center gap-5">
           <Fact label={guideText.left} value={formatNumberNL(Math.max(0, terrain.totalM - alongM) / 1000, 1)} unit="km" />
-          {back !== undefined && (!pace || pace.aim) && <Fact label={guideText.backAround} value={back} />}
+          {back !== undefined && (!pace || pace.aim || strap.bpm !== undefined) && <Fact label={guideText.backAround} value={back} />}
           <span className="ml-auto" data-still><RunButton onClick={() => onAsk(true)}>{locked && <Icon name="slot" size={18} />}{guideText.stop}</RunButton></span>
         </div>
       )}
