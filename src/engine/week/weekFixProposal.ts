@@ -21,6 +21,7 @@ import { capitalize } from '../../utils/capitalize';
 import { planNoGymFix } from '../forge/exercises/noGymGuard';
 import { plannedMinutesOf, withFixedMinutesOf } from '../planning/substitutions';
 import { countedBudget } from './timeBudget';
+import { ownLength } from './madeShort';
 import { dayTakes } from './openDays';
 
 const SOURCE = ['engine/weekFixProposal.ts'];
@@ -65,7 +66,7 @@ export function planWeekFix(input: CheckInput, concern: CheckConcern, weekStart:
   const isRecovery = (s: PlannedSession) => templateOf(s)?.type === 'recovery';
 
   // A test that moves gives a leg day that made room for it its own day and length back on the next planning run
-  // (`legSwaps.ts`). A proposal is judged with that, or Week asks for the same training again a day later.
+  // (`legSwaps.ts`, `madeShort.ts`). A proposal is judged with that, or Week asks for the same training again a day later.
   const withLegsBack = (rows: PlannedSession[], changed: ReadonlySet<string>): PlannedSession[] => {
     if (!rows.some((s) => changed.has(s.id) && isTestOrRace(byTemplate.get(s.templateId) ?? ({} as SessionTemplate)))) return rows;
     const agreed = rows.map((s): PlannedSession => (changed.has(s.id) ? { ...s, lock: { by: 'proposal', at: input.today } } : s));
@@ -73,7 +74,8 @@ export function planWeekFix(input: CheckInput, concern: CheckConcern, weekStart:
     const ids = new Set(open.map((s) => s.id));
     const update = new Map<string, PlannedSession>();
     restoreLegSwaps(open, update, byTemplate, new Set(), new Set(open.map((s) => s.weekStartDate)), agreed.filter((s) => !ids.has(s.id)), input.today);
-    return rows.map((s) => (changed.has(s.id) ? s : update.get(s.id) ?? s));
+    const stands = (date: string) => date === input.goalDay || !!input.raceDays?.includes(date) || rows.some((s) => s.scheduledDate === date && s.status !== 'skipped' && idIsTestOrRace(s.templateId, byTemplate));
+    return rows.map((s) => (changed.has(s.id) ? s : ids.has(s.id) ? ownLength(update.get(s.id) ?? s, input.today, stands) : s));
   };
   const apply = (changes: Change[]): PlannedSession[] => {
     const by = new Map(changes.map((c) => [c.id, c]));
