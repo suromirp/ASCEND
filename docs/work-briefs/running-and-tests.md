@@ -1,6 +1,6 @@
 # Running and tests
 
-Test runs and the paces they give, run in detail, zone 2, climb, the short test, the threshold and the route for a run.
+Test runs and their paces, run in detail, zone 2, climb, the short test, the threshold and the route for a run.
 
 ## Files
 - `engine/running/racePrediction.ts#countedTests` which tests count; paces, prediction and watch all read this
@@ -12,7 +12,8 @@ Test runs and the paces they give, run in detail, zone 2, climb, the short test,
 - `engine/running/afterRunMoment.ts#afterRunMoment` and `engine/running/meaningCard.ts#meaningCard` what a run means
 - `engine/running/runClimb.ts#runClimb` the one climb number of a log; counting in `engine/route/elevation.ts`
 - `engine/running/aerobicTrend.ts#aerobicTrend` pace at zone 2, from `engine/running/zone2Pieces.ts#stablePieces`,
-  limits in `zone2Rules.ts`, charts in `engine/running/zone2Chart.ts#zone2Chart`
+  limits in `zone2Rules.ts`, chart in `engine/running/zone2Chart.ts#zone2Chart`
+- `engine/running/runGround.ts#groundKindOf` road, hills or unknown
 - `engine/running/easyRunVerdict.ts#easyRunVerdict` easy, near the limit or too hard
 - `engine/body/thresholdFromRuns.ts#thresholdPatch` new threshold after a test or race (`raceEffort.ts`); estimate in `thresholdEstimate.ts`, history in
   `heartAnchors.ts`, lab test in `labTest.ts`, margin in `thresholdMargin.ts` (never changes the number)
@@ -41,12 +42,13 @@ Test runs and the paces they give, run in detail, zone 2, climb, the short test,
 - Cut `rrMs` by index or align it to `timeSec`: `engine/history/activityTrim.ts#sliceStreams` skips it.
 - Show a climb of one log that does not come from `runClimb`. Totals over logs add the number on the log and are exempt.
 - Store the scaled kilometres of `withClimbScale`, or use them in a rule with a limit on own climb.
-- Keep the track of a run: only the wind per km is stored.
+- Keep the track of a run: only the wind per km and two shares of ground are stored.
 - Make a line half from tiles and half from the route planner: `elevateLine` gives all or nothing.
 - Let the height wait until after the limit of the search: `withTileHeights` gets the budget.
 - Let `planGolden.test.ts` move for this topic; scenarios A and C never move.
 
 ## Traps
+- A new field on a draft is also copied in `state/logSession.ts#writeLog`; test it through `logSession`.
 
 ### Tests and paces
 - A correction at the source changes the totals, so a stale `bestEffort` is read again. `bestEffortTried`
@@ -64,8 +66,8 @@ Test runs and the paces they give, run in detail, zone 2, climb, the short test,
   Without them `idHasRole` sees an own walk-jog as an ordinary run.
 - Compare tests on a different basis (best 5 km, whole log) on the whole log.
 - A new test proposal passes the end-state check of TEST-RETRY and TEST-MAKE-ROOM.
-- The race block already says rest before a test.
-- Number and text of a week bar about a test: one calculation.
+- The race block already says to rest before a test.
+- Number and text of a test's week bar: one calculation.
 - `sessionLoad` accepts the split of a test, but its only caller (`SportFeltBlock.tsx`) passes none. Week load and leg
   index read `standing.ts#LoadItem` with its `split`.
 - Heat rule (`heatPace.ts`): slower, never lower. Repeats (`heatRunKind`) get no pace band and no heart rate advice; a
@@ -103,8 +105,7 @@ Test runs and the paces they give, run in detail, zone 2, climb, the short test,
   its own day; every other log counts on the day of the plan.
 - Briefing and watch read the same conditions (`shortTestFits`, `shortTestWay`). A new condition goes in
   `carriedShortTest` in `watchWorkout.ts` and in `shortTestBriefing`, nowhere else; test each way on both sides.
-- To know what a link does to the short test, count twice with `countedShortTests` (without and with `linkLog`). Never
-  write an own "earliest of the week". The log sheet reads the series with `shortTestsFound` too.
+- What a link does to the short test: count twice with `countedShortTests`. The log sheet reads the series with `shortTestsFound` too.
 - A sentence that points to a question or card elsewhere is checked against the conditions of that card
   (`engine/week/missedTraining.ts#linkCandidates`). When the card is not always there, the sentence says so.
 - Never search wider in `findShortTest`: that shifts old results. A test piece outside the window gives a reason
@@ -120,14 +121,14 @@ Test runs and the paces they give, run in detail, zone 2, climb, the short test,
 - The slope per 30 seconds comes from height without the dead band: after the dead band a gentle slope shows too late.
 - A background step at the opening that works from kept series stays within the window that is read, goes newest first,
   has a budget per opening and comes after the syncs.
-- A chart draws one dot per run (behind the i) or per week (on the card), and a line only with a statement that says
-  something. On the card the line ends at the headline, and `zone2CardCaption` repeats no number.
+- A chart draws one mark per run, and a line only with a statement that says something. Headline, line and sentence come
+  from road runs only. Never ask for the tile with the start or the finish.
 - `aerobicTrend` reads `runDetail` only when it fits the log. The limit of 15 m per km, or 30 m with flat pace, is
   only for runs without a series.
 - Test the cut after a hard stretch with a flickering line and a dropout.
 - Near the limit is a fact without a verdict: on Je stand it never counts as too hard, and the verdict plans nothing.
-- `engine/integrations/activityFit.ts#hardEffort` keeps its own 5 beats on the average heart rate. A run can be harder
-  than easy there and near the limit on Je stand: never write that near the limit counts nowhere as too hard.
+- `engine/integrations/activityFit.ts#hardEffort` keeps its own 5 beats on the average heart rate: a run can be too
+  hard there and near the limit on Je stand.
 - Without a margin (0) the old verdict holds byte for byte: feel and drift weigh nothing. A falling heart rate
   (negative drift) counts as flat.
 - The drift reads the stored kilometres first (`driftFromKms` on `log.runDetail`, never the scaled `shown`), else the
@@ -187,7 +188,7 @@ Test runs and the paces they give, run in detail, zone 2, climb, the short test,
 ## Testing
 - `npx vitest run engine/running components/running storage/running engine/body adviceTestDue watchWorkout watchHeartRate`
 - Charts, standing, walks, strap and test run:
-  `npx vitest run zone2WeekChart goals/standing walkHeartRate strapWorn integrations/testRun`
+  `npx vitest run groundTiles goals/standing walkHeartRate strapWorn integrations/testRun`
 - Reading and storing of series: `npx vitest run storage/history/activityDetail streamPack testStreams`
 - Route and height: `npx vitest run engine/route integrations/elevationTiles storage/route`. The hill loop and the tiles
   in `src/test/fixtures/hillTiles.ts` are made up: never use a real place.

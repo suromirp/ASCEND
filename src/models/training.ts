@@ -13,6 +13,7 @@ import type { ForgeEvent } from './forgeLog';
 import type { RunDetail } from './runDetail';
 import type { HrTime } from './hrTime';
 import type { HeightCheck } from './heightCheck';
+import type { GroundAnswer, RunGround } from './runGround';
 import type { Zone2Pieces } from './zone2Pieces';
 import type { MetricSource, ExerciseSetLog, CardioMetric, OutdoorMetric, ManualMeasured, SessionTrim, SourceSync, GymCorrection, DayCorrection, ValueCorrection, ExerciseCorrection, BestEffort } from './sessionMeasures';
 
@@ -475,6 +476,17 @@ export interface SessionLog {
    * Derived, tied to the totals; the track is never stored.
    */
   heightCheck?: HeightCheck;
+  /**
+   * How much of a run was paved and unpaved, worked out while the track was in memory. Derived, tied to the totals; no
+   * place, and the track is never stored.
+   */
+  ground?: RunGround;
+  /** The totals of a run without a usable track, so it is not fetched again for the same numbers. */
+  groundTried?: string;
+  /** Your own answer to "Waar liep je?". Goes before `ground` and is never overwritten by it. */
+  groundAnswer?: GroundAnswer;
+  /** The source called it a trail run. */
+  trailRun?: true;
   /**
    * Linked after your Akkoord: a loose log later got its `plannedSessionId`. Undo removes exactly that reference and
    * this field.

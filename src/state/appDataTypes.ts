@@ -1,5 +1,6 @@
 // The shape useAppData returns, and the input of a few actions. Types only.
 
+import type { GroundAnswer } from '../models/runGround';
 import type { WeekFloorPlan } from '../engine/week/weekFloor';
 import type { SportRestOffer } from '../engine/history/sportRestOffer';
 import type { Program } from '../models/program';
@@ -133,6 +134,8 @@ export interface AppData {
   trimWatchActivity: (logId: string, streams: StreamSet, startSec: number, endSec: number) => Promise<boolean>;
   undoTrimWatchActivity: (logId: string) => Promise<boolean>;
   // "Dag wijzigen" and its way back: resolves to whether anything was written.
+  // "Waar liep je?"; the same answer again takes it away.
+  answerGround: (logId: string, answer: GroundAnswer) => Promise<boolean>;
   changeLogDay: (logId: string, from: string, to: string) => Promise<boolean>;
   // Corrects the duration and rating of a log made by hand; without `to` the first numbers come back.
   changeLogValues: (logId: string, from: LogValues, to?: LogValues) => Promise<boolean>;
@@ -327,6 +330,8 @@ export interface LogSessionInput {
   templateId: string;
   type: SessionLog['type'];
   sport?: SessionLog['sport'];
+  /** The source calls it a trail run. */
+  trailRun?: SessionLog['trailRun'];
   // A sport that counts: swimming, padel, football.
   countedSport?: SessionLog['countedSport'];
   customSport?: SessionLog['customSport'];

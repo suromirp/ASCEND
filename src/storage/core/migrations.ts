@@ -30,7 +30,7 @@ export { migrateOldRunsMonths } from './migrationsSettings';
 export { migrateSportHandling, migrateSportCounting, migrateLogCountedSport, migratePlannedFixed, migrateKindAmount, migratePlannedAmount, migrateCustomSports, migrateLogCustomSport, migrateLogRpeAssumed } from './migrationsSports';
 export { migrateSportRestOffers, migrateSportRestKeep } from './migrationsSports';
 export { migrateHeartRateHistory, migrateHeartRateValues } from './migrationsHeartAnchors';
-export { migrateActivityDetail, migrateLogDetail, migrateLogRunDetail, migrateActivityStreams, migrateSessionTrim, migrateLogTrim, migrateSourceSync, migrateLogSourceSync, migrateLogZone2Pieces, migrateLogHrTime, migrateLogHeightCheck } from './migrationsLogDetail';
+export { migrateActivityDetail, migrateLogDetail, migrateLogRunDetail, migrateActivityStreams, migrateSessionTrim, migrateLogTrim, migrateSourceSync, migrateLogSourceSync, migrateLogZone2Pieces, migrateLogHrTime, migrateLogHeightCheck, migrateLogGround } from './migrationsLogDetail';
 export { readGoalDetails, readGoalKind, readGoalPriority, priorityFromPlanRole, routePlanUsesTent, migrateTrainingGoal, readAcceptedConflicts, migrateTrainingGoals } from './migrationsGoals';
 export { migrateSkillGoals, readSkillGoalStore } from './migrationsSkill';
 export { migratePlaces, migrateSavedRoutes, routesOfPlaces } from './migrationsPlaces';

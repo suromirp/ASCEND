@@ -127,7 +127,7 @@ export const nl = {
   },
   // The zone 2 card of the standing page while it has no dot.
   zone2Empty: {
-    noRuns: 'Nog geen loopjes. Elke week met een loop wordt hier een stip.',
+    noRuns: 'Nog geen loopjes. Elke loop wordt hier een teken.',
     old: 'Je laatste loop is te lang geleden voor deze grafiek.',
     noHeartRate: (runs: number) => `${runs === 1 ? 'Je loop heeft' : 'Je lopen hebben'} geen hartslag, daarom staat hier nog geen tempo.`,
     warm: (runs: number) => (runs === 1 ? '1 warme loop telt niet mee.' : `${runs} warme lopen tellen niet mee.`),

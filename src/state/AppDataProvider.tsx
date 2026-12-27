@@ -302,7 +302,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         missedWriting.current--;
       });
   }, []);
-  const { linkMissedLog, restoreFromWatch, trimWatchActivity, undoTrimWatchActivity, changeLogDay, changeLogValues, restoreSourceUpdate, takeOverSourceNumbers, takeOverFromMacroFactor, restoreFromMacroFactor, setLogWorkout } = useWatchAndSourceActions({ setRecentChange, refresh });
+  const { linkMissedLog, restoreFromWatch, trimWatchActivity, undoTrimWatchActivity, changeLogDay, changeLogValues, answerGround, restoreSourceUpdate, takeOverSourceNumbers, takeOverFromMacroFactor, restoreFromMacroFactor, setLogWorkout } = useWatchAndSourceActions({ setRecentChange, refresh });
   const { moveSession, suggestMoves, moveContext, dragContextFor, dragVerdicts, applyProposal, proposeSkip, proposeBackOnPlan, changeKind } = useMoveActions({ program, plannedSessions, sessionLogs, trainingGoals, goalMilestones, goalEngineConfig, settings, templates, setRecentChange, refresh, sessionsForWeek, planChangeLog, reportStorageError });
   const { clearMilestoneManually, updateGoal, setGoalResult, archiveGoal, unarchiveGoal, strengthExternal, updateSettings, showStatusOnlyChange, undoReentry } = useGoalActions({ trainingGoals, goalMilestones, settings, setSettings, setCelebration, setRecentChange, refresh });
   const { saveInfluence, saveSweat, saveSweatPre, removeInfluence, clearInfluences, planIllness, applyIllness } = useNotesAndIllness({ plannedSessions, sessionLogs, setSettings, settings, templates, commitPlanChangeOutcome, showStatusOnlyChange, program, trainingGoals });
@@ -377,6 +377,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     undoTrimWatchActivity,
     changeLogDay,
     changeLogValues,
+    answerGround,
     restoreSourceUpdate,
     takeOverSourceNumbers,
     takeOverFromMacroFactor,

@@ -79,6 +79,7 @@ export function activityToDraft(activity: ExternalActivity, template: SessionTem
     subjectiveFeel: activity.feel,
     cardioData: template.type === 'cardio' || template.type === 'recovery' ? metric : undefined,
     outdoorData: template.type === 'hiking' ? metric : undefined,
+    trailRun: activity.trail,
     externalId: activity.externalId,
     // What the source said at the moment the log was made.
     sourceSync: { seen: sourceNumbers(activity), externalId: activity.externalId },
