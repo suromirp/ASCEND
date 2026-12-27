@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AERIAL_CACHE, AERIAL_HOSTS, AERIAL_SOURCES, aerialMarginKm, aerialSourceFor, inRing, insideCountry, PHOTO_SOURCES_LINE } from './aerialImagery';
+import { AERIAL_CACHE, AERIAL_HOSTS, AERIAL_SOURCES, aerialMarginKm, aerialSourceFor, inRing, insideCountry } from './aerialImagery';
+import { en } from '../text/routeWay/en';
+import { nl } from '../text/routeWay/nl';
 
 // Made-up loops around public places (city centres, peaks, border crossings), about 2 km around a point.
 const loop = (lat: number, lon: number, d = 0.008) => [
@@ -250,9 +252,13 @@ describe('the sources', () => {
 
   it('every host of a source is in the runtime cache, and every source in the sentence about the sources', () => {
     expect(AERIAL_HOSTS).toHaveLength(Object.keys(AERIAL_SOURCES).length);
-    for (const name of ['PDOK', 'IGN', 'IGN-\u2060ES', 'DGT', 'swisstopo', 'basemap.at', 'EOX']) expect(PHOTO_SOURCES_LINE).toContain(name);
-    // IGN-ES must not break at its hyphen.
-    expect(PHOTO_SOURCES_LINE).not.toContain('IGN-ES');
+    for (const line of [nl.photoSources, en.photoSources]) {
+      for (const name of ['PDOK', 'IGN', 'IGN-\u2060ES', 'DGT', 'swisstopo', 'basemap.at', 'EOX']) expect(line).toContain(name);
+      // IGN-ES must not break at its hyphen.
+      expect(line).not.toContain('IGN-ES');
+    }
+    // The integration keeps data; the sentence is a text with its English.
+    expect(en.photoSources).not.toContain('Luchtfoto');
   });
 
   it('the cache is bounded', () => {

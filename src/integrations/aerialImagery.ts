@@ -93,12 +93,6 @@ export const AERIAL_SOURCES: Record<AerialId, AerialSource> = {
   },
 };
 
-/**
- * After the hyphen of IGN-ES stands a word joiner (U+2060), so that the name does not break there on a narrow phone. A
- * non-breaking hyphen (U+2011) is not in the font Inter and would come from another one.
- */
-export const PHOTO_SOURCES_LINE = 'Met Luchtfoto haalt de kaart tegels bij PDOK, IGN, IGN-\u2060ES, DGT, swisstopo, basemap.at of EOX, afhankelijk van waar je loopt.';
-
 /** For the runtime cache in vite.config.ts. */
 export const AERIAL_HOSTS = ['service.pdok.nl', 'data.geopf.fr', 'www.ign.es', 'ortos.dgterritorio.gov.pt', 'wmts.geo.admin.ch', 'maps.wien.gv.at', 'tiles.maps.eox.at'] as const;
 /** Per host, and only tiles the user has seen: nothing is fetched ahead. */

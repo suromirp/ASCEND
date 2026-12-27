@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RouteProposal, RouteTarget } from '../../models/route';
-import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts , rowScroll, keptFacts } from './startTray';
+import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts, rowScroll, keptFacts, cardStatus, panelLines, cardScroll, cardMessage, detailLines } from './startTray';
+import { sessionRouteFacts } from './sessionRoute';
 
 const line = (ele: number[]) => ele.map((e, i) => ({ lat: 52 + i * 0.001, lon: 6, ele: e }));
 const proposal = (over: Partial<RouteProposal>): RouteProposal => ({ style: 'adventure', distanceM: 6000, ascentM: 0, points: line([10, 10, 10]), ...over } as RouteProposal);
@@ -105,5 +106,85 @@ describe('the numbers of a kept route', () => {
     expect(kept.off).toBeUndefined();
     expect(kept.climb?.short ?? false).toBe(false);
     expect(kept.climb?.asked).toBeUndefined();
+  });
+});
+
+describe('the climb of a kept route', () => {
+  const route = { distanceM: 5_000, ascentM: 87, points: line([10, 30, 10]) };
+  it('is the number the Briefing says when the training asks climb', () => {
+    expect(keptFacts(route, target({ ascentM: 110 })).climb?.m).toBe(90);
+    expect(sessionRouteFacts(route, target({ ascentM: 110 }))).toContain('90');
+  });
+  it('is none for a nearly flat route on a flat training, as the Briefing says', () => {
+    const low = { ...route, ascentM: 20 };
+    expect(keptFacts(low, target({})).climb?.m).toBe(0);
+    expect(sessionRouteFacts(low, target({}))).toContain('vrijwel vlak');
+  });
+});
+
+describe('the one quiet line of the route card', () => {
+  const none = { startLine: '', usual: ['De lus begint bij Thuis.'], found: [], mapLine: '' };
+  it('is the missing kind first, then a start that deviates, then what was found, then an old map', () => {
+    expect(cardStatus({ ...none, failed: 'Heen en weer: niets.', startLine: 'Thuis kon niet gelezen worden.', found: ['a'] })).toBe('Heen en weer: niets.');
+    expect(cardStatus({ ...none, startLine: 'Thuis kon niet gelezen worden.', found: ['a'] })).toBe('Thuis kon niet gelezen worden.');
+    expect(cardStatus({ ...none, found: ['a', 'b'], mapLine: 'oud' })).toBe('a');
+    expect(cardStatus({ ...none, mapLine: 'oud' })).toBe('oud');
+  });
+  it('says nothing about a start the chosen card already says', () => {
+    expect(cardStatus({ ...none, startLine: 'De lus begint bij Thuis.' })).toBeUndefined();
+    expect(cardStatus(none)).toBeUndefined();
+  });
+});
+
+describe('the route card stays clear of the main button', () => {
+  it('comes into sight to its last row when it fits the panel', () => {
+    expect(cardScroll({ height: 200, bottom: 303 }, 278, 0)).toBe(25);
+    expect(cardScroll({ height: 200, bottom: 260 }, 278, 40)).toBe(40);
+  });
+  it('stays put when it is taller than the panel', () => {
+    expect(cardScroll({ height: 340, bottom: 487 }, 278, 0)).toBe(0);
+  });
+});
+
+describe('the one message of the route card', () => {
+  const all = { answer: true, climb: true, better: true, searching: true, status: true };
+  it('takes them by priority', () => {
+    expect(cardMessage(all)).toBe('answer');
+    expect(cardMessage({ ...all, answer: false })).toBe('climb');
+    expect(cardMessage({ ...all, answer: false, climb: false })).toBe('better');
+    expect(cardMessage({ ...all, answer: false, climb: false, better: false })).toBe('searching');
+    expect(cardMessage({ ...all, answer: false, climb: false, better: false, searching: false })).toBe('status');
+  });
+  it('says nothing when there is nothing', () => {
+    expect(cardMessage({ answer: false, climb: false, better: false, searching: false, status: false })).toBeUndefined();
+  });
+});
+
+describe('the lines under the drawing of "Over deze route"', () => {
+  it('are at most two, wind and an old map first', () => {
+    expect(detailLines({ wind: 'wind', map: '', around: ['around'], loop: ['loop', 'more'] })).toEqual(['wind', 'around']);
+    expect(detailLines({ wind: '', map: '', around: [], loop: ['loop'] })).toEqual(['loop']);
+    expect(detailLines({ wind: 'wind', map: 'map', around: ['around'], loop: [] })).toEqual(['wind', 'map']);
+  });
+});
+
+describe('the first climb tiles on a short screen', () => {
+  it('come into sight when the card is taller than the panel, never past the top of the card', () => {
+    const card = { height: 400, bottom: 540 };
+    expect(cardScroll(card, 280, 0)).toBe(0);
+    expect(cardScroll(card, 280, 0, 340)).toBe(60);
+    expect(cardScroll(card, 280, 0, 500)).toBe(140);
+    expect(cardScroll(card, 280, 0, 270)).toBe(0);
+  });
+});
+
+describe('what the open panel keeps saying', () => {
+  const i = { why: 'Heen en weer kan hier niet.', startLine: 'Je plek is nog niet scherp genoeg.', usual: ['De lus begint bij Thuis.'] };
+  it('keeps both when the card says something else, such as an answer', () => {
+    expect(panelLines({ ...i, inCard: undefined })).toEqual([i.why, i.startLine]);
+  });
+  it('says nothing twice and nothing the chosen card shows', () => {
+    expect(panelLines({ ...i, inCard: i.why })).toEqual([i.startLine]);
+    expect(panelLines({ startLine: i.usual[0], usual: i.usual, inCard: undefined })).toEqual([]);
   });
 });

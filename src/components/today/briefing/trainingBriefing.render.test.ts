@@ -40,11 +40,10 @@ describe('the Briefing of a training', () => {
   it('before the training: the card for the chosen treadmill', () => {
     expect(render([])).toContain('Voor de band');
   });
-  it('done outdoors: no treadmill card, no Anders kiezen and no indoor sentence', () => {
+  it('done outdoors: no treadmill card, no row to choose where and no indoor sentence', () => {
     const html = render([log]);
     expect(html).not.toContain('Voor de band');
     expect(html).not.toContain(routeStartText.openWhere);
-    expect(html).not.toContain(`>${ADVICE_TEXT.another}<`);
     expect(html).not.toContain(ADVICE_TEXT.indoorDefault);
     expect(html).toContain('Deze training is al gedaan.');
   });

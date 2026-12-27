@@ -10,7 +10,7 @@ import { routeStartText as text } from '../../../text/routeStart';
 import { Facts } from './RouteBlock';
 import { useBackLine } from '../useBackLine';
 
-export function FailedBlock({ line, old, back, target, date, onRetry, onOther, more, stays }: { line: string; old?: RouteLike; back?: { name: string; go: () => void }; target: RouteTarget; date?: string; onRetry: () => void; onOther?: () => void; more?: () => void; stays?: ReactNode }) {
+export function FailedBlock({ line, old, back, target, date, onRetry, onOther, stays }: { line: string; old?: RouteLike; back?: { name: string; go: () => void }; target: RouteTarget; date?: string; onRetry: () => void; onOther?: () => void; stays?: ReactNode }) {
   // A loop shown again keeps its safety line.
   const dark = useBackLine(old, target, date ?? '');
   return (
@@ -22,7 +22,6 @@ export function FailedBlock({ line, old, back, target, date, onRetry, onOther, m
         {onOther && <SecondaryButton tone="ink" onClick={onOther}>{text.otherPlace}</SecondaryButton>}
       </div>
       {back && <div><TextButton tone="dim" onClick={back.go}>{back.name}</TextButton></div>}
-      {more && <div><TextButton tone="dim" icon="verder" onClick={more}>{text.more}</TextButton></div>}
       {old && <Facts proposal={old} target={target} />}
       {stays}
       {dark && <p className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{dark}</p>}

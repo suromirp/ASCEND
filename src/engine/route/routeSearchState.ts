@@ -81,8 +81,8 @@ export type SearchEvent =
 
 // A finished adjustment (answer in, or already in memory): keep it, or go back with the line.
 function settle(s: SearchState, p: PendingAdjust, answer: SearchAnswer): SearchState {
-  const outcome: { keep: true; lead?: RouteStyle } | { keep: false; line: string } = p.from && p.action !== 'avoid' && answer.kind === 'plans' ? settleStep(p.action, p.from, answer.plans) : settleAdjust(p.action, p.style, answer);
-  if (outcome.keep) return { ...s, pending: undefined, ...(outcome.lead ? { adjust: { base: s.adjust.base, adjust: { ...s.adjust.adjust, lead: { key: p.key, style: outcome.lead } } } } : {}), memory: answer.kind === 'plans' ? remember(s, p.key, answer.plans) : s.memory };
+  const outcome: { keep: true; plans?: RoutePlans; lead?: RouteStyle } | { keep: false; line: string } = p.from && p.action !== 'avoid' && answer.kind === 'plans' ? settleStep(p.action, p.from, answer.plans) : settleAdjust(p.action, p.style, answer);
+  if (outcome.keep) return { ...s, pending: undefined, ...(outcome.lead ? { adjust: { base: s.adjust.base, adjust: { ...s.adjust.adjust, lead: { key: p.key, style: outcome.lead } } } } : {}), memory: answer.kind === 'plans' ? remember(s, p.key, outcome.plans ?? answer.plans) : s.memory };
   return { ...s, pending: undefined, adjust: { base: p.base, adjust: p.prev }, failLine: outcome.line, failKey: searchKey(p.keyBase, p.prev) };
 }
 

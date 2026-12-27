@@ -31,6 +31,8 @@ export const closeOnTime = (p: Pick<RouteProposal, 'distanceM' | 'ascentM'>, tar
 const TIME_QUIET_MIN = 3;
 const TIME_QUIET_SHARE = 0.1;
 export const timeOffMatters = (loopMinutes: number, askedMinutes: number): boolean => Math.abs(loopMinutes - askedMinutes) > Math.max(TIME_QUIET_MIN, askedMinutes * TIME_QUIET_SHARE);
+/** The difference between two loops of a run that says nothing, in flat metres: the quiet band of `timeOffMatters`. */
+export const quietSizeM = (fromM: number, paceSecKm: number): number => Math.max((TIME_QUIET_MIN * 60 * 1000) / paceSecKm, fromM * TIME_QUIET_SHARE);
 /** A run that is planned in minutes; a walk has its own norm and a fixed distance is no time. */
 export const isTimedRun = (target: Pick<RouteTarget, 'minutes' | 'run'>): boolean => target.minutes === undefined && target.run?.flatKm !== undefined;
 

@@ -2,7 +2,8 @@
 // a tap on the grip does, and the few numbers it shows. Plans and stores nothing.
 
 import type { RouteProposal, RouteTarget } from '../../models/route';
-import { MIN_ASCENT_TARGET_M, SHORT_ASCENT } from './planner/planInput';
+import { MIN_ASCENT_TARGET_M, SHORT_ASCENT, askedAscent } from './planner/planInput';
+import { isNearlyFlat } from './elevation';
 import { closeOnTime, isTimedRun, timeOffMatters } from './planner/loopBand';
 import { askedRunMinutes, runMinutes } from './planner/runTime';
 import { routeFigures } from './routeAlternatives';
@@ -61,10 +62,14 @@ export function trayFacts(proposal: RouteLike, target: RouteTarget): TrayFacts {
   };
 }
 
-/** The numbers of a route you kept: the same, without how it falls short of the training. */
+/**
+ * The numbers of a route you kept: the same, without how it falls short of the training. The climb is the stored one, by
+ * the same rule as the Briefing (sessionRouteFacts), rounded to tens like there: a nearly flat number only counts as none when no climb is asked.
+ */
 export function keptFacts(route: RouteLike, target: RouteTarget): TrayFacts {
   const { off: _off, climb, ...facts } = trayFacts(route, target);
-  return { ...facts, ...(climb ? { climb: { m: climb.m, short: false } } : {}) };
+  const flat = askedAscent(target) < MIN_ASCENT_TARGET_M && isNearlyFlat(route.ascentM);
+  return { ...facts, ...(climb ? { climb: { m: flat ? 0 : Math.round(route.ascentM / 10) * 10, short: false } } : {}) };
 }
 
 /** Which of Korter and Langer brings a route that is clearly off the time closer to the training. */
@@ -84,4 +89,56 @@ export function rowScroll(starts: readonly number[], chosen: { start: number; en
   if (least <= 0) return 0;
   const at = starts.map((s) => s - pad).filter((s) => s >= least && s <= chosen.start - pad);
   return at.length > 0 ? Math.min(...at) : chosen.start - pad;
+}
+
+/**
+ * How far the panel scrolls so that the route card does not end under the main button: `bottom` is the card's lower edge
+ * measured from the top of what the panel shows, `view` that height, `now` the scroll. A card that fits comes into sight
+ * to its last row; a taller one stays where it is, and the panel scrolls by hand. `must` is the lower edge of what has
+ * to be in sight anyway, the first climb tiles: on a short screen the panel scrolls that far, never past the card's top.
+ */
+export function cardScroll(card: { height: number; bottom: number }, view: number, now: number, must?: number): number {
+  if (card.height <= view) return card.bottom <= view ? now : now + Math.ceil(card.bottom - view);
+  const top = card.bottom - card.height;
+  return must === undefined || must <= view || top <= 0 ? now : now + Math.ceil(Math.min(must - view, top));
+}
+
+/**
+ * The one quiet line of the route card beside the answer to a tap: why the other kind of route is not there, else where
+ * the start deviates, else what was found around you, else an old map. `usual` are the start lines that only repeat
+ * what the card of the chosen place already says.
+ */
+export function cardStatus(i: { failed?: string; startLine: string; usual: readonly string[]; found: readonly string[]; mapLine: string }): string | undefined {
+  const start = i.startLine && !i.usual.includes(i.startLine) ? i.startLine : undefined;
+  return i.failed || start || i.found[0] || i.mapLine || undefined;
+}
+
+/** The one message of the route card. */
+export type CardMessage = 'answer' | 'climb' | 'better' | 'searching' | 'status';
+
+/**
+ * Which one message the route card says, so nothing important ends below the main button: the answer to your last tap,
+ * else the climb choice, else the offer of a better loop, else that the search goes on, else the status line. What
+ * gives way waits in the open panel.
+ */
+export function cardMessage(i: { answer: boolean; climb: boolean; better: boolean; searching: boolean; status: boolean }): CardMessage | undefined {
+  return i.answer ? 'answer' : i.climb ? 'climb' : i.better ? 'better' : i.searching ? 'searching' : i.status ? 'status' : undefined;
+}
+
+/**
+ * What the open panel says below the wishes: why a kind of route is missing and where the start deviates, each unless
+ * the card says it at this moment. An answer or an offer in the card never takes them off the screen.
+ */
+export function panelLines(i: { why?: string; startLine: string; usual: readonly string[]; inCard: string | undefined }): string[] {
+  const start = i.usual.includes(i.startLine) ? '' : i.startLine;
+  return [i.why ?? '', start].filter((line) => line !== '' && line !== i.inCard);
+}
+
+// More than this under the drawing is a screen of text.
+const DETAIL_LINES = 2;
+
+/** The lines under the drawing in "Over deze route": the wind and an old map first, then what was found around you, then
+ * the rest about this loop, and never more than two. */
+export function detailLines(i: { wind: string; map: string; around: readonly string[]; loop: readonly string[] }): string[] {
+  return [i.wind, i.map, ...i.around, ...i.loop].filter(Boolean).slice(0, DETAIL_LINES);
 }

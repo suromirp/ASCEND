@@ -42,7 +42,7 @@ describe('Start bij in the direction and on the screen', () => {
   });
   // The chip "Waar train je?" in the Briefing is quiet, so the button at the bottom is the only
   // mint.
-  it('the row Start bij is neutral (one mint accent); Waar train je? is in Anders kiezen and no longer has chips in the Briefing', () => {
+  it('the row Start bij is neutral (one mint accent); Waar train je? is on the route screen and no longer has chips in the Briefing', () => {
     expect(panel).toContain('<Chip tone="quiet"');
     expect(briefing).not.toContain('<Chip tone="quiet" selected={p.key === view.place}');
     expect(css).toMatch(/\.st-chip\.quiet\[aria-pressed="true"\] \{ border-color: var\(--color-control-border\); background: var\(--color-track\); color: var\(--color-ink\); font-weight: 600; \}/);
@@ -59,5 +59,29 @@ describe('Start bij in the direction and on the screen', () => {
   });
   it('the attribution under the map has a hit area of 44 px', () => {
     expect(map).toContain('inline-flex min-h-[44px] min-w-[44px] max-w-[85%] items-end justify-end');
+  });
+});
+
+describe('the route screen at large letters', () => {
+  it('keeps every way button 44 wide and "Over deze route" on one line', () => {
+    expect(css).toContain('[data-ways] .st-seg { grid-auto-columns: minmax(44px, auto); }');
+    expect(css).toContain('[data-ways] .st-seg button { min-width: 44px;');
+    const block = nodeFs.readFileSync(new URL('./start/RouteBlock.tsx', import.meta.url), 'utf8');
+    expect(block).toContain('className="whitespace-nowrap" flipped={open}');
+  });
+});
+
+it('the three first choices wrap at large letters instead of spilling over their edge', () => {
+  const src = nodeFs.readFileSync(new URL('./start/FirstQuestion.tsx', import.meta.url), 'utf8');
+  expect(src).toContain('flex flex-wrap gap-2');
+  expect(src).toContain('flex-1 whitespace-nowrap');
+});
+
+describe('the buttons of a tapped spot', () => {
+  it('let their label wrap inside the button, so nothing runs out at large letters', () => {
+    const menu = map.slice(map.indexOf('Two real buttons for a tapped point'), map.indexOf('{keepable && saving'));
+    expect(menu).toContain('routeWayText.map.keep}');
+    expect(menu).toContain('a.label}');
+    expect(menu).not.toContain('whitespace-nowrap');
   });
 });

@@ -106,7 +106,7 @@ describe('the map is there, but there is no slope that gets the elevation gain',
     expect(found.plans.mapFailure).toBeUndefined();
     expect(terrainFailure).not.toHaveBeenCalled();
     const said = [...searchLines(found.plans, { distanceKm: 10, ascentM: 120 }), ...[found.plans.simple, found.plans.adventure].flatMap((o) => (o.ok && o.proposal.notice ? [o.proposal.notice] : []))].join(' ');
-    expect(said).toMatch(/Geen heuvels binnen 3 km|Geen helling in de buurt op de kaart/);
+    expect(said).toMatch(/Geen heuvels op loopafstand, binnen 3 km|Geen helling in de buurt op de kaart/);
     expect(said).not.toContain('geen actuele kaart');
     expect(mapAgeLine(found.plans)).toBe('');
   });

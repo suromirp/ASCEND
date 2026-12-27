@@ -48,7 +48,6 @@ import { weatherPageLink } from '../../../engine/weather/weatherPageLink';
 import type { BriefingOrigin } from '../../../engine/today/briefingReturn';
 import { markBriefingReturn } from '../../../utils/briefingReturn';
 import { showPlaceWeather } from '../../../engine/settings/overviewSettings';
-import type { RouteAdviceUi } from '../../route/RoutePanel';
 import { RouteStartScreen } from '../../route/start/RouteStartScreen';
 import { AwayLink } from '../../route/start/AwayLink';
 import { useStartPlaces } from '../../route/start/useStartPlaces';
@@ -57,14 +56,12 @@ import { LongerForDriveBlock, LongerKeptLine } from '../../route/LongerForDriveB
 import { longerForDriveOffer, longerForDriveText } from '../../../engine/route/longerForDrive';
 import { savedRouteMismatch } from '../../../engine/running/flatVersion';
 import { FlatSaved, FlatVersion } from '../../route/FlatVersion';
-import { AnotherChoiceSheet } from '../../planning/AnotherChoiceSheet';
 import { usePlaceAdvice } from '../../route/usePlaceAdvice';
 import { runningPain } from '../../../engine/route/placeAdvice';
 import {
   ADVICE_TEXT,
   adviceLineView,
   adviceNote,
-  adviceSpot,
   advisedPlaceKey,
   nearbyAllowed,
   ownLoop,
@@ -105,7 +102,6 @@ import { IndoorGround, MapGround, PlainGround, WeatherChips } from './BriefingGr
 import { EffortCard, FiguresRow, PanelCard, StopTile, TileGrid } from './PanelParts';
 import { RouteNotes } from './RouteNotes';
 import { StartTile } from './StartTile';
-import { BigRouteSheet } from './BigRouteSheet';
 import { IndoorHow, IndoorNumbers } from './IndoorProgramme';
 import { createMapShare } from '../../route/mapShare';
 import { FuelDetail, StretchDetail } from './BriefingDetails';
@@ -237,14 +233,9 @@ export function TrainingBriefing({
 
   // The map of this screen and of the route screen over it is one and the same.
   const [mapShare] = useState(createMapShare);
-  const [sheet, setSheet] = useState<'menu' | 'info' | 'watch' | 'steps' | 'zones' | 'fuel' | 'stretch' | 'route' | 'routeAll' | 'why' | 'another' | undefined>();
-  // A sheet opened from the route screen closes back to it, not to the Briefing.
-  const [sheetBack, setSheetBack] = useState<'route' | 'routeAll'>();
-  // Back on the route screen from a sheet over it: it stands there, it does not grow again.
-  const [again, setAgain] = useState(false);
+  const [sheet, setSheet] = useState<'menu' | 'info' | 'watch' | 'steps' | 'zones' | 'fuel' | 'stretch' | 'route' | 'why' | undefined>();
   // The panel goes down first, so the route screen grows out of the whole map.
-  const openRoute = () => { panel?.rest(); setAgain(false); setSheet('route'); };
-  const openOver = (next: 'why' | 'another') => { setAgain(true); setSheetBack(sheet === 'route' || sheet === 'routeAll' ? sheet : undefined); setSheet(next); };
+  const openRoute = () => { panel?.rest(); setSheet('route'); };
   const send = useSendRoute(model, date);
   const [panel, setPanel] = useState<MapPanelHandle | null>(null);
 
@@ -376,7 +367,9 @@ export function TrainingBriefing({
   const plan = heart.plan ?? workout;
   const treadmill = resultMode ? undefined : treadmillCard(workout, view.place, template.name);
   // The other ways to do this training, for the row in the start screen. Choosing one outdoors also starts the search.
-  const ways = { ...startWays({ places, chosen: view.place, advised: advisedPlaceKey(advice, defaultPlace(template)) }), onPick: (key: string) => { choosePlace(key); if (placeIsOutdoor(template.id, key)) { setDeclined(false); setTapped(true); } } };
+  const ways = { ...startWays({ places, chosen: view.place, advised: advisedPlaceKey(advice, defaultPlace(template)) }), onPick: (key: string) => {
+    // The way the advice named is the way back to it: a loop you tapped is forgotten too.
+    if (key === advisedPlaceKey(found, defaultPlace(template))) { model.setChosen(undefined); backToAdvice(); } else choosePlace(key); if (placeIsOutdoor(template.id, key)) { setDeclined(false); setTapped(true); } } };
   // The route that is kept with this training, for the start screen: also while another one is looked for.
   const kept = saved && session ? {
     route: saved,
@@ -422,7 +415,7 @@ export function TrainingBriefing({
   const words = !resultMode && (
     <>
       {/* Indoors the switch above already says what you chose. */}
-      {adviceLine && !(indoor && ownKey) && !(byRoute && (showSaved || !searchDone || model.stage === 'first-question')) && <PanelCard><PlaceAdviceLine view={adviceLine} onWhy={() => openOver('why')} {...(byRoute && model.startLine ? { extra: model.startLine } : {})} /></PanelCard>}
+      {adviceLine && !(indoor && ownKey) && !(byRoute && (showSaved || !searchDone || model.stage === 'first-question')) && <PanelCard><PlaceAdviceLine view={adviceLine} onWhy={() => setSheet('why')} {...(byRoute && model.startLine ? { extra: model.startLine } : {})} /></PanelCard>}
       {byRoute && !adviceLine && !showSaved && say(note)}
       {byRoute && !adviceLine && searchOn && !showSaved && say(model.startLine)}
       {showSaved && say(placeNote)}
@@ -541,34 +534,12 @@ export function TrainingBriefing({
           <StretchDetail template={template} />
         </TodaySheet>
       )}
-      {(sheet === 'route' || sheet === 'routeAll') && (() => {
+      {sheet === 'route' && (
         // Indoors the screen shows what you do there in place of the map.
-        const programme = <IndoorNumbers facts={heart.facts} plan={plan} />;
-        const how = <IndoorHow place={view.place} plan={plan} treadmill={treadmill} />;
-        const routeAdvice: RouteAdviceUi = { line: adviceLine ? <PlaceAdviceLine view={adviceLine} onWhy={() => openOver('why')} /> : undefined, covered: !!adviceLine?.coversGoal, onAnother: () => openOver('another') };
-        return sheet === 'route'
-          ? <RouteStartScreen share={mapShare} again={again} template={template} model={model} date={date} onClose={closeRoute} onDecline={() => setDeclined(true)} advice={routeAdvice} allOptions={() => { setAgain(true); setSheet('routeAll'); }} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme, how }} {...(kept ? { kept } : {})} {...(canKeep ? { keep: { busy: saveState === 'busy', failed: saveState === 'failed', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
-          : <BigRouteSheet template={template} model={model} date={date} onClose={() => setSheet('route')} onDecline={() => setDeclined(true)} advice={routeAdvice} />;
-      })()}
-      {sheet === 'why' && adviceLine && (
-        <WhyAdviceSheet eyebrow={template.name} view={adviceLine} {...(longer && advice ? { longer: longerForDriveText(longer, advice).why } : {})} onSettings={(page, row) => { const r = jumpRoute(page as SettingsPageId, { jumpTo: row }); toPage(r.to, r.state); }} onClose={() => setSheet(sheetBack)} />
+        <RouteStartScreen share={mapShare} template={template} model={model} date={date} onClose={closeRoute} onDecline={() => setDeclined(true)} {...(advisedStart ? { advisedSpot: advisedStart } : {})} ways={{ ...ways, programme: <IndoorNumbers facts={heart.facts} plan={plan} />, how: <IndoorHow place={view.place} plan={plan} treadmill={treadmill} /> }} {...(kept ? { kept } : {})} {...(canKeep ? { keep: { busy: saveState === 'busy', failed: saveState === 'failed', onKeep: () => void keepLoop(() => setSheet((now) => (now === 'route' ? undefined : now))) } } : {})} />
       )}
-      {sheet === 'another' && (
-        <AnotherChoiceSheet
-          template={template}
-          model={model}
-          places={places}
-          chosenPlace={view.place}
-          advisedPlace={advisedPlaceKey(advice, defaultPlace(template))}
-          onPickPlace={choosePlace}
-          spot={adviceSpot(advice)}
-          deviates={!!ownKey || !!myLoop}
-          onBack={() => { model.setChosen(undefined); backToAdvice(); }}
-          startShown={!!routeMap && !showSaved && searchOn && showLoop && model.stage !== 'ask'}
-          gpx={model.sender && sendable && searchOn && !showSaved ? { busy: send.busy, line: send.line?.text, onDownload: () => void send.go(sendable.style, sendable.proposal, true) } : undefined}
-          onFull={() => setSheet('route')}
-          onClose={() => setSheet(sheetBack)}
-        />
+      {sheet === 'why' && adviceLine && (
+        <WhyAdviceSheet eyebrow={template.name} view={adviceLine} {...(longer && advice ? { longer: longerForDriveText(longer, advice).why } : {})} onSettings={(page, row) => { const r = jumpRoute(page as SettingsPageId, { jumpTo: row }); toPage(r.to, r.state); }} onClose={() => setSheet(undefined)} />
       )}
     </Portal>
   );
