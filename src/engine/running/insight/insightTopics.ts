@@ -41,7 +41,7 @@ const count = (n: number) => NUMBER_WORD[n] ?? String(n);
 export const num = (n: number, decimals = 0) => formatNumberNL(n, decimals);
 export const rounded = (n: number) => Math.round(n);
 
-const PRIORITY: NotComparable['code'][] = ['windy', 'rainy', 'temperature', 'legsTired', 'heartRateSource', 'noMatch', 'otherDistance', 'unavailableMetric', 'treadmill', 'noDetail', 'otherKind'];
+const PRIORITY: NotComparable['code'][] = ['windy', 'rainy', 'temperature', 'legsTired', 'heartRateSource', 'noMatch', 'otherDistance', 'unavailableMetric', 'treadmill', 'outdoor', 'noDetail', 'otherKind'];
 
 /** The reason that took the most earlier trainings out, or "too few". */
 export function mainReason(reasons: NotComparable[]): NotComparable | undefined {
@@ -90,6 +90,8 @@ export interface TopicResult {
   // Comparison possible, nothing worth a line.
   compared?: boolean;
   reason?: NotComparable;
+  // How many earlier trainings were good enough, when too few.
+  found?: number;
   weather?: string;
 }
 
@@ -97,7 +99,7 @@ export function efficiencyTopic(input: RunInsightInput, ctx: ComparisonContext):
   const { log } = input;
   const cmp = comparableLogs(log, 'efficiency', ctx);
   const reason = mainReason(cmp.reasons);
-  if (!cmp.enough || cmp.referenceHr === undefined) return { reason };
+  if (!cmp.enough || cmp.referenceHr === undefined) return { reason, found: cmp.logs.length };
   const zone = zoneBpm(2, input.hr);
   const value = (l: SessionLog) => {
     const r = efficiencyOf(l.detail, cmp.referenceHr as number, zone, windowOf('efficiency', l.detail?.movingSec ?? 0));
@@ -168,7 +170,7 @@ export function driftTopic(input: RunInsightInput, ctx: ComparisonContext): Topi
   const { log } = input;
   const cmp = comparableLogs(log, 'drift', ctx);
   const reason = mainReason(cmp.reasons);
-  if (!cmp.enough) return { reason };
+  if (!cmp.enough) return { reason, found: cmp.logs.length };
   const mine = driftOf(log.detail);
   if (isUnavailable(mine)) return { reason };
   const earlier = cmp.logs.map((l) => ({ l, d: driftOf(l.detail) })).filter((x): x is { l: SessionLog; d: Exclude<ReturnType<typeof driftOf>, { unavailable: unknown }> } => !isUnavailable(x.d));
@@ -216,7 +218,7 @@ export function climbTopic(input: RunInsightInput, ctx: ComparisonContext): Topi
   const { log } = input;
   const cmp = comparableLogs(log, 'climb', ctx);
   const reason = mainReason(cmp.reasons);
-  if (!cmp.enough) return { reason };
+  if (!cmp.enough) return { reason, found: cmp.logs.length };
   const mine = climbsOf(log.detail);
   if (isUnavailable(mine)) return { reason };
   // The biggest climb that has earlier ones in its class.

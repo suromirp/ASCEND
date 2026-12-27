@@ -14,6 +14,8 @@ import {
   nextLiftLine, nextProgressLine, parseMilestoneId, partOfRow, type MilestoneInput,
 } from './strengthMilestones';
 import { resolveLevelMode } from './strengthLevel';
+import { resolveStrengthSettings } from './strengthSettings/strengthSettings';
+import type { ResolvedStrengthSettings, StrengthSettings } from './strengthSettings/strengthSettingsShape';
 import { formatNumberNL } from '../../../utils/number';
 
 /** The sentences of the sheet are in one place, so a test can scan them. */
@@ -52,9 +54,9 @@ export function latestMilestoneLine(rows: readonly StrengthMilestoneRow[], today
  */
 export interface UpcomingLine { part?: StrengthPart; text: string }
 
-export function upcomingLines(args: { rows: readonly StrengthMilestoneRow[]; logs: readonly SessionLog[]; weights: readonly WeightEntry[]; figure: Figure | undefined; today: string }): UpcomingLine[] {
+export function upcomingLines(args: { rows: readonly StrengthMilestoneRow[]; logs: readonly SessionLog[]; weights: readonly WeightEntry[]; figure: Figure | undefined; today: string; strength?: ResolvedStrengthSettings }): UpcomingLine[] {
   const { rows, logs, weights, figure, today } = args;
-  const progress = exerciseProgress(logs, today);
+  const progress = exerciseProgress(logs, today, args.strength);
   const body = bodyKgOn(today, weights);
   const upcoming: UpcomingLine[] = [];
   for (const lift of LIFT_MILESTONES) {
@@ -104,13 +106,15 @@ export interface MilestonesViewInput {
   /** From milestoneFigure(resolveFigure(...)): undefined with the fallback. */
   figure: Figure | undefined;
   today: string;
+  /** As in MilestoneInput: how two dumbbells are written down. */
+  strength?: ResolvedStrengthSettings;
   /** Absent or unknown means one level. */
   levelMode?: unknown;
 }
 
 export function milestonesView(input: MilestonesViewInput): MilestonesView {
   const { rows, logs, weights, figure, today } = input;
-  const all = upcomingLines({ rows, logs, weights, figure, today }).slice(0, UPCOMING_MAX);
+  const all = upcomingLines({ rows, logs, weights, figure, today, strength: input.strength }).slice(0, UPCOMING_MAX);
   const sorted = [...rows].sort(byNewest);
   const cleared = sorted.map((r) => ({ id: r.id, text: clearedLine(r, today) }));
   const note = bodyWeightNote(bodyKgOn(today, weights));
@@ -140,7 +144,7 @@ export function milestonesView(input: MilestonesViewInput): MilestonesView {
 /** What the storage needs to search, from the state of the app. The weighings follow the settings of the body. */
 export function milestoneInputFrom(args: {
   logs: readonly SessionLog[];
-  settings: { weightEntries?: WeightEntry[]; weightFromMacroFactor?: boolean; weightFromHealthConnect?: boolean; figure?: unknown };
+  settings: { weightEntries?: WeightEntry[]; weightFromMacroFactor?: boolean; weightFromHealthConnect?: boolean; figure?: unknown; strengthModel?: StrengthSettings };
   strategies: readonly Pick<StrengthProgramStrategy, 'startDate' | 'plannedEndDate'>[];
   today: string;
 }): MilestoneInput {
@@ -151,6 +155,7 @@ export function milestoneInputFrom(args: {
     figure: milestoneFigure(resolveFigure(settings)),
     blocks: strategies.map((s) => ({ startDate: s.startDate, ...(s.plannedEndDate ? { plannedEndDate: s.plannedEndDate } : {}) })),
     today,
+    strength: resolveStrengthSettings(settings.strengthModel),
   };
 }
 

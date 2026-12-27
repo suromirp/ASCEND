@@ -1,0 +1,67 @@
+import type { nl } from './nl';
+
+const of = (trainings: string, count: number) => `${count} of your earlier ${trainings}`;
+const flatPiece = (minutes: number, after: number, within?: number) => `no flat piece of ${minutes} minutes at an even pace ${within ? `between minute ${after} and ${within}` : `after the first ${after} minutes`}`;
+
+export const en: typeof nl = {
+  runs: 'runs',
+  run: 'run',
+  hikes: 'hikes',
+  hike: 'hike',
+  note: (trainings, why) => `Cannot be compared with your last ${trainings}: ${why}.`,
+  longFacts: (km, time, pace, heartRate) =>
+    `You ran ${km} km in ${time} with stops left out, ${pace} per km on average${heartRate === undefined ? '' : `, average heart rate ${heartRate}`}.`,
+  warmer: (degrees) => `it was ${degrees} degrees warmer`,
+  colder: (degrees) => `it was ${degrees} degrees colder`,
+  noneYet: (trainings) => `there are no comparable ${trainings} yet`,
+  onlyOne: (training, needed) => `there is only one comparable ${training} and it takes ${needed}`,
+  tooFew: (trainings, found, needed) => `there are only ${found} comparable ${trainings} and it takes ${needed}`,
+  heartRateSource: 'your heart rate did not always come from the same source',
+  otherWeather: 'the weather differed too much',
+  own: {
+    windy: 'it was very windy',
+    rainy: 'it rained a lot',
+    legs: {
+      legDay: 'you had a heavy leg day in the two days before',
+      descent: 'you ran a lot downhill in the two days before',
+      pain: 'you had pain in your legs',
+      index: 'your legs were not rested',
+    },
+    treadmill: 'a treadmill has its own numbers',
+    noDetail: 'the details of this session are missing',
+    otherKind: 'this was another kind of session',
+    flatPiece: (minutes, after, within) => `there was ${flatPiece(minutes, after, within)}`,
+    noHeartRate: 'too little heart rate was saved along the way',
+    hilly: 'the route was too hilly',
+    outsideZone: 'your heart rate was outside zone 2',
+    noStretch: 'there was no climb or descent to compare',
+    altitudeDisagrees: 'the height measurement differs too much from the one of your watch',
+    noDynamics: 'your watch gave no running form',
+    paceChanged: 'your pace changed too much',
+    tooShort: 'the run was too short',
+  },
+  earlier: {
+    legs: {
+      legDay: (trainings, count) => `you had a heavy leg day just before ${of(trainings, count)}`,
+      descent: (trainings, count) => `you went a lot downhill just before ${of(trainings, count)}`,
+      pain: (trainings, count) => `you had pain in your legs on ${of(trainings, count)}`,
+      index: (trainings, count) => `your legs were not rested on ${of(trainings, count)}`,
+    },
+    treadmill: (trainings, count) => `you were on a treadmill for ${of(trainings, count)}`,
+    noDetail: (trainings, count) => `the details are missing for ${of(trainings, count)}`,
+    otherKind: (trainings, count) => `it was another kind of session on ${of(trainings, count)}`,
+    flatPiece: (trainings, count, minutes, after, within) => `there was ${flatPiece(minutes, after, within)} on ${of(trainings, count)}`,
+    noHeartRate: (trainings, count) => `too little heart rate was saved along the way on ${of(trainings, count)}`,
+    hilly: (trainings, count) => `the route was too hilly on ${of(trainings, count)}`,
+    outsideZone: (trainings, count) => `your heart rate was outside zone 2 on ${of(trainings, count)}`,
+    noStretch: (trainings, count) => `there was no climb or descent to compare on ${of(trainings, count)}`,
+    altitudeDisagrees: (trainings, count) => `the height measurement differs too much from the one of your watch on ${of(trainings, count)}`,
+    noDynamics: (trainings, count) => `your watch gave no running form on ${of(trainings, count)}`,
+    paceChanged: (trainings, count) => `your pace changed too much on ${of(trainings, count)}`,
+    tooShort: (trainings, count) => `the run was too short on ${of(trainings, count)}`,
+    outdoor: (trainings, count) => `you were outside on ${of(trainings, count)}`,
+    noMatch: (trainings, count) => `the gradient or the pack weight was different on ${of(trainings, count)}`,
+    otherDistance: (trainings, count) => `the distance or the climb was different on ${of(trainings, count)}`,
+    otherHeartRate: (trainings, count) => `your heart rate was clearly higher or lower on ${of(trainings, count)}`,
+  },
+};
