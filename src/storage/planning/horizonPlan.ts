@@ -8,7 +8,7 @@ import type { Program } from '../../models/program';
 import { GoalMilestonesRepo, PlanChangeProposalsRepo, PlannedSessionsRepo, ProgramsRepo, SessionLogsRepo, SessionTemplatesRepo, SettingsRepo, TrainingGoalsRepo } from '../core/database';
 import { firstPlanSummary } from './firstPlanSummary';
 import { fixedRacesFor } from './fixedRaces';
-import { WHAT_STAYS, describeCounts } from '../../engine/goals/horizonChange';
+import { NO_PLAN_CHANGE, WHAT_STAYS, describeCounts } from '../../engine/goals/horizonChange';
 import { acceptConflicts, applyResolution, conflictsForGoals, newConflicts, type GoalConflict } from '../../engine/goals/goalConflicts';
 import { makeId } from '../../utils/id';
 import { addDays, isoWeekday, mondayOfWeek, todayISO } from '../../utils/dates';
@@ -224,14 +224,17 @@ export async function computeHorizonPlan(asked: HorizonChangeInput, deps: Horizo
   const { leadIn } = input;
   const raceName = goalsBefore.find((g) => g.id === leadIn?.goalId)?.name ?? '';
   // Better days for a preparation you have already: what changes stands in the points.
-  const spread = !!leadIn && JSON.stringify({ ...parseRaceLeadIn((await SettingsRepo.get()).raceLeadIn), steady: true }) === JSON.stringify(leadIn);
+  const was = parseRaceLeadIn((await SettingsRepo.get()).raceLeadIn);
+  const spread = !!leadIn?.steady && !!was && !was.steady && JSON.stringify({ ...was, steady: leadIn.steady }) === JSON.stringify(leadIn);
+  // The points say what changes, so the sentence above them counts nothing.
+  if (spread && !proposal.consequences.includes(NO_PLAN_CHANGE)) proposal.consequences = WHAT_STAYS;
   const points = leadIn?.steady ? inDutch(() => steadyPoints(leadIn, raceName,
     { sessions: stored, blocks: thresholdBlocks(leadIn, stored, templatesNow, programs[0]) },
     { sessions: done.run.after, blocks: withDurationScope(registers, () => thresholdBlocks(leadIn, done.run.after, templates, done.run.program)) }, templates)) : [];
   const leadInLines = leadIn && !spread ? inDutch(() => racePrepLines(leadIn, raceName, stored, done.run.after, templates, {
     was: longestBefore(leadIn, stored, templates, programs[0]),
     now: withDurationScope(registers, () => longestBefore(leadIn, done.run.after, templates, done.run.program)),
-  })) : [];
+  }, points.some((p) => p.rule === 'spread'))) : [];
   const capNote = await sessionCapNote(input, registers, done.run.after, templates, done.run.program, today);
   const roads = await roadPlan(input.goals?.find((g) => g.id === deps.roadTo), done, settledPreview, today, logs, { program: programs[0], templates: templatesNow, sessions: stored });
   const reachLines = await planReachNotes({ goals: input.goals, said: !!text?.saysTooSoon || !!input.settings?.calmStart, afterBreak: !!input.settings?.reentryWeeks }, { goals: goalsBefore, program: programs[0], templates: templatesNow, sessions: stored }, done, settledPreview, today, logs);

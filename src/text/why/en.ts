@@ -70,8 +70,8 @@ export const en: WhyText = {
     said: {
       afterBreak: 'A guideline for college athletes in the United States advises training less at first after a break of two weeks or longer. That is the experience of experts, not proof, so the exact steps and a gentle start after a shorter break are a choice of ASCEND.',
       lastRun: 'Training shorter before a race, but as often and as fast, improves performance. That was measured mostly with competitive athletes, and which day is best for your last run is a choice.',
-      keepHard: 'You keep your fitness as long as part of your training stays hard. Your test run counts as hard too, so the difference is probably small.',
-      moreBlocks: 'Doing a little more step by step is a common way to train. A study on running faster each time found a higher threshold pace but no faster 5 km, and about the number of blocks we found nothing.',
+      keepHard: 'People who trained less often but as hard kept their fitness, with at least two hard trainings a week. How many days you can go without was not measured.',
+      moreBlocks: 'Doing a little more step by step is a common way to train. Running faster each time gave a higher threshold pace in one study, but the same gain over 5 km as staying the same, and about the number of blocks we found nothing.',
       spread: 'Hard training spread out or close together gave young cross-country skiers the same gains. Spreading does give your legs rest after your long run.',
     },
   },

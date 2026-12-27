@@ -67,15 +67,15 @@ const changedRows = (before: readonly PlannedSession[], after: readonly PlannedS
 export const namesQuietWeek = (raceDate: string, before: readonly PlannedSession[], after: readonly PlannedSession[]): boolean => changedRows(before, after).some((s) => s.scheduledDate > raceDate);
 
 /** What the preparation changes, only what really differs between the two plans. `longest` is the longest run before the
- * race in both, in minutes. The race has its name, because another one can stand beside it. */
-export function racePrepLines(entry: Pick<RaceLeadIn, 'from' | 'raceDate'>, name: string, before: readonly PlannedSession[], after: readonly PlannedSession[], templates: readonly SessionTemplate[], longest?: { was: number; now: number }): string[] {
+ * race in both, in minutes. `spreadTold`: the points above already say that no run follows the long one. The race has its name, because another one can stand beside it. */
+export function racePrepLines(entry: Pick<RaceLeadIn, 'from' | 'raceDate'>, name: string, before: readonly PlannedSession[], after: readonly PlannedSession[], templates: readonly SessionTemplate[], longest?: { was: number; now: number }, spreadTold = false): string[] {
   const { from, raceDate } = entry;
   const byId = new Map(templates.map((t) => [t.id, t]));
   const lines: string[] = [];
   const [was, now] = [firstTempo(before, from, raceDate), firstTempo(after, from, raceDate)];
   if (now && now !== was) lines.push(racePrepText.firstTempo(formatWeekdayDayMonthNL(now), was ? formatWeekdayDayMonthNL(was) : undefined));
   const tired = tiredDays(before, byId, from, raceDate) - tiredDays(after, byId, from, raceDate);
-  if (tired > 0) lines.push(racePrepText.fresh(tired));
+  if (tired > 0 && !spreadTold) lines.push(racePrepText.fresh(tired));
   if (longest && longest.now < longest.was) lines.push(racePrepText.longest(name, longest.now, longest.was));
   const old = new Map(before.map((s) => [s.id, s]));
   const lastWeek = changedRows(before, after).filter((s) => s.scheduledDate < raceDate && s.scheduledDate >= addDays(raceDate, -PREP_DAYS_BEFORE));
@@ -166,7 +166,7 @@ export function raceLeadInAdvice(input: {
   /** The recovery after your races (afterGoalWindows.ts), as the planning round has it. */
   after?: readonly AfterGoalWindow[];
   /** What can stand in the way of another day for a run. */
-  days?: Pick<SteadyFacts, 'logs' | 'leave' | 'illness' | 'restDay'>;
+  days?: Omit<SteadyFacts, 'planned' | 'templates' | 'today'>;
 }): Advice[] {
   if (input.mode === 'plan' || input.anchor || currentRaceLadder()) return [];
   const block = input.blocks
@@ -178,13 +178,15 @@ export function raceLeadInAdvice(input: {
   if (register?.choice === 'opbouw' && register.goalId === block.goalId && register.raceDate === block.raceDate && register.km === block.distanceKm) {
     const id = steadyOfferId(block.goalId, block.raceDate);
     if (register.steady || input.responded?.(id)) return [];
-    const entry: RaceLeadIn = { ...register, steady: true };
+    // The week you are in stays as it is.
+    const next = addDays(mondayOfWeek(input.today), 7);
+    const entry: RaceLeadIn = { ...register, steady: register.from > next ? register.from : next };
     const raceMoves = movesFor(entry);
     if (raceMoves.length === 0) return [];
     return inDutch(() => {
       const text = racePrepText.steady;
-      const line = steadyCardLine(entry, block.name, raceMoves, input);
-      return [{ id, trigger: 'plan_update', ruleId: RACE_LEAD_IN_RULE, title: text.title, brief: line, effect: `${line} ${racePrepText.keeps}`, why: text.why, priority: 2, raceLeadIn: entry, raceMoves, raceSpread: true }];
+      const { line, rested } = steadyCardLine(entry, block.name, raceMoves, input);
+      return [{ id, trigger: 'plan_update', ruleId: RACE_LEAD_IN_RULE, title: text.title, brief: line, effect: line, why: text.why(rested > 0), priority: 2, raceLeadIn: entry, raceMoves, raceSpread: true }];
     });
   }
   // One preparation at a time: the taper of an earlier race and the week after it come first.
@@ -193,8 +195,9 @@ export function raceLeadInAdvice(input: {
   if (register?.choice === 'opbouw' && input.blocks.some((b) => b.goalId === register.goalId && b.raceDate === register.raceDate && b.raceDate > block.raceDate)) return [];
   const id = raceLeadInOfferId(block.goalId, block.raceDate);
   if (input.responded?.(id)) return [];
+  const from = startOf(block, input.planned, input.templates, input.today);
   const entry: RaceLeadIn = {
-    goalId: block.goalId, raceDate: block.raceDate, from: startOf(block, input.planned, input.templates, input.today), choice: 'opbouw', steady: true,
+    goalId: block.goalId, raceDate: block.raceDate, from, choice: 'opbouw', steady: from,
     ...(block.distanceKm !== undefined ? { km: block.distanceKm } : {}),
   };
   const raceMoves = movesFor(entry);

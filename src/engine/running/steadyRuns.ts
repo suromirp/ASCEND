@@ -6,15 +6,17 @@ import type { IllnessEpisode } from '../../models/illness';
 import type { LeavePeriod } from '../../models/leave';
 import type { PlanChangeItem } from '../../models/planChange';
 import type { PlannedSession, SessionLog, SessionTemplate } from '../../models/training';
+import type { Program } from '../../models/program';
+import type { DailyTimeBudget, GoalEngineConfig, TrainingStrategyProfile, Weekday } from '../../models/goalEngineConfig';
 import type { AdviceRule } from '../../data/scheduleRules';
 import { racePrepText } from '../../text/racePrep';
 import { inDutch } from '../../text/language';
 import { addDays, daysBetween, formatWeekdayDayMonthNL, isoWeekday, mondayOfWeek } from '../../utils/dates';
-import { joinNL } from '../../utils/joinNL';
 import { isLegHeavyTemplate } from '../planning/scheduler';
+import { dayHasRoomFor } from '../planning/scheduleProposals';
 import { idHasRole } from '../planning/templateRoles';
+import { effectiveTimeBudget } from '../week/timeBudget';
 import { dayRules } from '../week/dayRules';
-import { dayTakes } from '../week/openDays';
 import { lockLevel } from '../week/weekValidator';
 import { isRunTemplate, type RaceLeadIn } from './raceLeadIn';
 import { PREP_LAST_DAYS } from './racePrep';
@@ -38,7 +40,17 @@ export interface SteadyFacts {
   leave?: readonly LeavePeriod[];
   illness?: readonly IllnessEpisode[];
   restDay?: number;
+  /** The time you have per day (scheduleProposals.ts). */
+  program?: Program | null;
+  timeBudget?: Partial<Record<Weekday, DailyTimeBudget>>;
+  pairing?: TrainingStrategyProfile['sameDayPairingPreference'];
 }
+
+/** The facts of steadyMoves from what is stored. */
+export const steadyDays = ({ settings, logs, program, config }: { settings: { leavePeriods?: LeavePeriod[]; illnessEpisodes?: IllnessEpisode[]; restDay?: Parameters<typeof effectiveTimeBudget>[1] }; logs: SteadyFacts['logs']; program: Program | null | undefined; config: Pick<GoalEngineConfig, 'availability' | 'strategy'> | null | undefined }): Omit<SteadyFacts, 'planned' | 'templates' | 'today'> => ({
+  logs, program, leave: settings.leavePeriods, illness: settings.illnessEpisodes, restDay: settings.restDay,
+  ...(config ? { timeBudget: effectiveTimeBudget(config.availability, settings.restDay), pairing: config.strategy.sameDayPairingPreference } : {}),
+});
 
 /** What a preparation changes with the mark and the source of the rule behind it. */
 export interface ProposalPoint { rule: AdviceRule; text: string }
@@ -58,10 +70,15 @@ export function steadyMoves(entry: Pick<RaceLeadIn, 'from' | 'raceDate'>, facts:
   const items: PlanChangeItem[] = [];
 
   const roomOn = (date: string, run: PlannedSession): number => Math.min(...rows.filter((s) => s.id !== run.id && isRunTemplate(byId.get(s.templateId))).map((s) => Math.abs(daysBetween(s.scheduledDate, date))));
+  // The run can become the hard one there, so the day has time for both.
+  const hasTime = (date: string, run: PlannedSession) => [run.templateId, TEMPO_TEMPLATE_ID].every((id) => {
+    const t = byId.get(id);
+    return !t || dayHasRoomFor(date, t, rows.filter((s) => s.id !== run.id), byId, facts.program, facts.timeBudget, facts.pairing, today);
+  });
   const takes = (date: string, run: PlannedSession) => isoWeekday(date) !== restDay
     && !rows.some((s) => s.id !== run.id && s.scheduledDate === date)
     && !rows.some((s) => isLegs(s) && Math.abs(daysBetween(s.scheduledDate, date)) < APART)
-    && !rules.holds(date, 'off', 'trek', 'light') && !rules.ill(date) && dayTakes(date, byId.get(TEMPO_TEMPLATE_ID))
+    && !rules.holds(date, 'off', 'trek', 'light', 'nogym') && !rules.ill(date) && hasTime(date, run)
     && roomOn(date, run) >= APART;
 
   for (let monday = entry.from > nextWeek ? entry.from : nextWeek; monday <= raceWeek; monday = addDays(monday, 7)) {
@@ -85,18 +102,29 @@ export function steadyMoves(entry: Pick<RaceLeadIn, 'from' | 'raceDate'>, facts:
         .sort((a, b) => roomOn(b, tired) - roomOn(a, tired) || a.localeCompare(b))[0];
     }
     if (!run || !day) continue;
+    // Never further from the race: a run in the race week may be the one of the Sunday before it.
+    const lastWith = (list: readonly PlannedSession[]) => list.filter((s) => s.scheduledDate < entry.raceDate && isRunTemplate(byId.get(s.templateId))).map((s) => s.scheduledDate).sort().at(-1) ?? '';
+    const movedRows = rows.map((s) => (s.id === run.id ? { ...s, scheduledDate: day } : s));
+    if (lastWith(movedRows) < lastWith(rows)) continue;
     const { id, scheduledDate: fromDate, plannedMinutes, madeShort } = run;
     items.push({
       action: 'move', restore: true, plannedSessionId: id, fromDate, toDate: day, ...(plannedMinutes !== undefined ? { plannedMinutes } : {}), ...(madeShort ? { madeShort } : {}),
       reason: inDutch(() => racePrepText.steady.reason), generatedBy: ['engine/running/steadyRuns.ts'],
     });
-    rows = rows.map((s) => (s.id === id ? { ...s, scheduledDate: day } : s));
+    rows = movedRows;
   }
   return items;
 }
 
 /** What the runs do in a plan, to compare it before and after. `blocks` are those of the threshold runs, by date. */
 export interface SteadyPlan { sessions: readonly PlannedSession[]; blocks: readonly number[] }
+
+const blocksLine = (blocks: readonly number[]): string => {
+  const [first, last] = [blocks[0], blocks[blocks.length - 1]];
+  const text = racePrepText.steady.blocks;
+  if (blocks.every((n) => n === first)) return text.same(first);
+  return blocks.every((n, i) => i === 0 || n >= blocks[i - 1]) ? text.more(first, last) : text.other;
+};
 
 /** What changes, each with the rule behind it, and only what really differs. What fits the research comes first. */
 export function steadyPoints(entry: Pick<RaceLeadIn, 'from' | 'raceDate'>, name: string, before: SteadyPlan, after: SteadyPlan, templates: readonly SessionTemplate[]): ProposalPoint[] {
@@ -118,22 +146,25 @@ export function steadyPoints(entry: Pick<RaceLeadIn, 'from' | 'raceDate'>, name:
   const [lastWas, lastNow] = [last(was), last(now)];
   if (lastWas && lastNow && lastNow > lastWas) points.push({ rule: 'lastRun', text: text.lastRun(name, formatWeekdayDayMonthNL(lastNow), formatWeekdayDayMonthNL(lastWas)) });
   const [longWas, longNow] = [without(was), without(now)];
-  if (longWas > LONG_WITHOUT && longNow > 0 && longNow < longWas) points.push({ rule: 'keepHard', text: text.keepHard(longNow, longWas) });
   const rested = tired(before, was) - tired(after, now);
   if (rested > 0) points.push({ rule: 'spread', text: text.spread(rested) });
-  if (after.blocks.length > 0 && after.blocks.join() !== before.blocks.join()) points.push({ rule: 'moreBlocks', text: before.blocks.length > 0 ? text.moreBlocks(joinNL(after.blocks.map(String)), joinNL(before.blocks.map(String))) : text.blocks(joinNL(after.blocks.map(String))) });
+  if (longWas > LONG_WITHOUT && longNow > 0 && longNow < longWas) points.push({ rule: 'keepHard', text: text.keepHard(longNow, longWas) });
+  if (after.blocks.length > 0 && after.blocks.join() !== before.blocks.join()) points.push({ rule: 'moreBlocks', text: blocksLine(after.blocks) });
   return points;
 }
 
 /** The lines on the card: what the moves themselves say, before the plan is worked out. */
-export function steadyCardLine(entry: Pick<RaceLeadIn, 'raceDate'>, name: string, moves: readonly PlanChangeItem[], { planned, templates }: Pick<SteadyFacts, 'planned' | 'templates'>): string {
+export function steadyCardLine(entry: Pick<RaceLeadIn, 'raceDate'>, name: string, moves: readonly PlanChangeItem[], { planned, templates }: Pick<SteadyFacts, 'planned' | 'templates'>): { line: string; rested: number } {
   const byId = new Map(templates.map((t) => [t.id, t]));
   const afterLong = new Set(planned.filter((s) => s.status !== 'skipped' && idHasRole(s.templateId, 'long', byId)).map((s) => addDays(s.scheduledDate, 1)));
   const last = moves.find((m) => mondayOfWeek(m.toDate ?? '') === mondayOfWeek(entry.raceDate));
   const rested = moves.filter((m) => afterLong.has(m.fromDate ?? '')).length;
   const text = racePrepText.steady;
-  return [
-    ...(rested > 0 ? [text.spread(rested)] : []),
-    ...(last?.toDate && last.fromDate ? [text.lastRun(name, formatWeekdayDayMonthNL(last.toDate), formatWeekdayDayMonthNL(last.fromDate))] : []),
-  ].join(' ');
+  return {
+    rested,
+    line: [
+      ...(rested > 0 ? [text.spread(rested)] : []),
+      ...(last?.toDate && last.fromDate ? [text.lastRun(name, formatWeekdayDayMonthNL(last.toDate), formatWeekdayDayMonthNL(last.fromDate))] : []),
+    ].join(' '),
+  };
 }

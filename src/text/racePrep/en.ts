@@ -64,13 +64,16 @@ export const en: RacePrepText = {
   },
   steady: {
     title: 'Your runs better spread until your race',
-    why: 'Your legs get rest after your long run, and you keep running until just before your race. That this makes you faster is not proven.',
+    why: (rested) => `${rested ? 'Your legs get rest after your long run.' : 'You keep running until just before your race.'} That this makes you faster is not proven.`,
     reason: 'Your runs better spread until your race.',
     lastRun: (name, now, was) => `Your last run before ${name} is on ${now} instead of ${was}.`,
     keepHard: (now, was) => `There are at most ${now} days between two hard runs instead of ${was}, not counting your test run.`,
     spread: (weeks) => (weeks === 1 ? 'In one week you no longer run on the day after your long run.' : `In ${weeks} weeks you no longer run on the day after your long run.`),
-    moreBlocks: (now, was) => `Your tempo runs get ${now} blocks instead of ${was}.`,
-    blocks: (now) => `Your tempo runs get ${now} blocks.`,
+    blocks: {
+      same: (blocks) => `All your tempo runs have ${blocks} blocks.`,
+      more: (first, last) => `Your tempo runs start with ${first} blocks and go to ${last}, never fewer than the time before.`,
+      other: 'A few tempo runs get another number of blocks.',
+    },
   },
   startCalmer: 'Run the first half at your expected pace, then speed up if it goes well.',
   setting: {

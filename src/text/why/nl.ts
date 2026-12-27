@@ -73,8 +73,8 @@ export const nl = {
     said: {
       afterBreak: 'Een richtlijn voor Amerikaanse studentsporters raadt na een pauze van twee weken of langer aan om eerst minder te trainen. Dat is ervaring van experts en geen bewijs, dus de precieze stappen en een rustige start na een kortere pauze zijn een keuze van ASCEND.',
       lastRun: 'Wie voor een wedstrijd korter traint, maar even vaak en even snel, presteert beter. Dat is vooral gemeten bij wedstrijdsporters, en welke dag voor je laatste loop het beste is, is een keuze.',
-      keepHard: 'Je houdt je conditie vast zolang een deel van je training hard blijft. Je testloop telt ook als hard, dus het verschil is waarschijnlijk klein.',
-      moreBlocks: 'Stap voor stap meer doen is een gewone manier van trainen. Een onderzoek naar steeds sneller lopen vond een hoger drempeltempo maar geen snellere 5 km, en over het aantal blokken vonden we niets.',
+      keepHard: 'Wie minder vaak trainde maar even hard, hield zijn conditie vast, met minstens twee harde trainingen per week. Hoeveel dagen je zonder kunt, is niet gemeten.',
+      moreBlocks: 'Stap voor stap meer doen is een gewone manier van trainen. Steeds sneller lopen gaf in een onderzoek een hoger drempeltempo, maar op de 5 km evenveel winst als gelijk blijven, en over het aantal blokken vonden we niets.',
       spread: 'Harde trainingen verspreiden of bij elkaar zetten gaf bij jonge langlaufers evenveel winst. Verspreiden geeft je benen wel rust na je lange loop.',
     },
   },

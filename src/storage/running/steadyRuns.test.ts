@@ -2,7 +2,7 @@
 // the plan becomes, nothing changes without Akkoord, and it stays that way on every opening after it.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { runBootMigrations } from '../core/bootMigrations';
-import { wipeAllData, syncProgramHorizon, PlannedSessionsRepo, ProgramsRepo, SessionTemplatesRepo, SettingsRepo, TrainingGoalsRepo } from '../core/database';
+import { wipeAllData, syncProgramHorizon, GoalEngineConfigRepo, PlannedSessionsRepo, ProgramsRepo, SessionTemplatesRepo, SettingsRepo, TrainingGoalsRepo } from '../core/database';
 import { applyHorizonPlanNow, computeHorizonPlan, type HorizonChangeInput } from '../planning/horizonPlan';
 import { runWeeklyPrescriptionStep } from '../planning/weeklyPrescriptionStep';
 import { undoPlanChangeNow } from '../history/undoPlanChange';
@@ -11,6 +11,7 @@ import { isLegHeavyTemplate } from '../../engine/planning/scheduler';
 import { raceBlocks } from '../../engine/running/raceBlock';
 import { acceptedLeadIn, isRunTemplate, type RaceLeadIn } from '../../engine/running/raceLeadIn';
 import { raceAdviceChange, raceLeadInAdvice, steadyOfferId } from '../../engine/running/raceLeadInOffer';
+import { steadyDays } from '../../engine/running/steadyRuns';
 import { primePlanningRegisters } from '../../state/planningSync';
 import { addDays, daysBetween, isoWeekday, mondayOfWeek } from '../../utils/dates';
 import { thresholdBlocks } from '../../engine/forge/session/thresholdBlocks';
@@ -44,7 +45,7 @@ async function offers(today = TODAY, declined?: string) {
   const [goals, settings] = [await TrainingGoalsRepo.getAll(), await SettingsRepo.get()];
   return raceLeadInAdvice({
     blocks: raceBlocks(goals, undefined, undefined, today, settings), today, mode: 'drempel', register: acceptedLeadIn(settings.raceLeadIn, goals, today), planned: await rows(), templates: await SessionTemplatesRepo.getAll(),
-    responded: (id) => id === declined, days: { leave: settings.leavePeriods, illness: settings.illnessEpisodes, restDay: settings.restDay },
+    responded: (id) => id === declined, days: steadyDays({ settings, logs: [], program: (await ProgramsRepo.getAll())[0], config: await GoalEngineConfigRepo.get() }),
   });
 }
 
@@ -60,7 +61,7 @@ async function agreedBefore(over: Partial<StartAnswers> = {}, days: Record<strin
   for (const g of await TrainingGoalsRepo.getAll()) if (!g.requirements.some((r) => r.kind === 'targetTime')) await TrainingGoalsRepo.put({ ...g, requirements: [...g.requirements, { id: 'tt', kind: 'targetTime', scope: 'SINGLE_EVENT', target: { amount: 50, unit: 'min' }, discipline: 'running' } as never] });
   await openOn(TODAY);
   const { steady, ...entry } = (await offers())[0].raceLeadIn!;
-  expect(steady).toBe(true);
+  expect(steady).toBe(entry.from);
   await store(await propose({ settings: { raceLeadIn: entry, calmGoalDays: 'agreed' }, leadIn: entry }));
   await openOn(TODAY);
   return entry;
@@ -112,7 +113,7 @@ describe('better days for the runs toward a race', () => {
     const before = await rows();
     const [offer] = await offers();
     if (!offer) return;
-    expect(offer).toMatchObject({ id: steadyOfferId(entry.goalId, entry.raceDate), raceSpread: true, raceLeadIn: { ...entry, steady: true } });
+    expect(offer).toMatchObject({ id: steadyOfferId(entry.goalId, entry.raceDate), raceSpread: true, raceLeadIn: { ...entry, steady: entry.from } });
     const plan = await propose(raceAdviceChange(offer, offer.raceLeadIn!));
     expect(await rows()).toEqual(before);
     const result = await store(plan);
@@ -212,12 +213,37 @@ describe('better days for the runs toward a race', () => {
     for (const day of [fixed.scheduledDate, taken.scheduledDate, '2027-01-25']) expect(from).not.toContain(day);
   });
 
+  it('never moves a run to a week without a gym that leaves it out, or to a day without time for it', async () => {
+    await agreedBefore();
+    await SettingsRepo.set({ leavePeriods: [{ id: 'g', kind: 'no_gym', startDate: '2027-01-12', endDate: '2027-01-17', note: 'Weg' } as never] });
+    expect((await offers())[0].raceMoves!.map((m) => m.fromDate)).not.toContain('2027-01-11');
+    const config = (await GoalEngineConfigRepo.get())!;
+    const day = (preferredMinutes: number) => ({ preferredMinutes, softFlexMinutes: 0 });
+    await GoalEngineConfigRepo.set({ ...config, availability: { ...config.availability, dailyTimeBudgetEnabled: true, dailyTimeBudget: { mon: day(120), tue: day(120), wed: day(120), thu: day(20), fri: day(120), sat: day(120), sun: day(120) } } });
+    expect((await offers()).flatMap((o) => o.raceMoves!).map((m) => isoWeekday(m.toDate!))).not.toContain(4);
+  });
+
+  it('halfway a preparation what you ran keeps its blocks, and the last run never gets further from the race', async () => {
+    const entry = await agreedBefore({ goalDate: '2027-03-11' }, { tpl_easy_run: 7, tpl_lower_a: 1, tpl_upper_a: 2, tpl_herstel: 4, tpl_hill_intervals: 5, tpl_long_run: 6 }, 4);
+    const last = (await facts(await rows(), entry)).last;
+    const done = async () => { const p = (await ProgramsRepo.getAll())[0]; return thresholdBlocks(entry, (await rows()).filter((s) => s.scheduledDate < '2027-01-20'), await SessionTemplatesRepo.getAll(), p); };
+    await openOn('2027-01-20');
+    const was = await done();
+    const [offer] = await offers('2027-01-20');
+    if (offer) {
+      await store(await propose(raceAdviceChange(offer, offer.raceLeadIn!)));
+      expect((await facts(await rows(), entry)).last >= last).toBe(true);
+    }
+    await primePlanningRegisters();
+    expect(await done()).toEqual(was);
+  });
+
   it('a first preparation takes the better days along, in the same question', async () => {
     const entry = await agreedBefore();
     await SettingsRepo.set({ raceLeadIn: undefined });
     await openOn(TODAY);
     const [offer] = await offers();
-    expect(offer).toMatchObject({ raceLeadIn: { ...entry, steady: true } });
+    expect(offer).toMatchObject({ raceLeadIn: { ...entry, steady: entry.from } });
     expect(offer.raceSpread).toBeUndefined();
     const plan = await propose(raceAdviceChange(offer, offer.raceLeadIn!));
     expect(plan.points?.map((p) => p.rule)).toContain('spread');

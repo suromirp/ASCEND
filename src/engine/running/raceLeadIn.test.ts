@@ -151,7 +151,7 @@ describe('step 3: the lead-up to the race block', () => {
     it('starts in the next whole week, with an id per goal and date', () => {
       const [a] = offer();
       expect(a.id).toBe(raceLeadInOfferId('race', '2027-03-13'));
-      expect(a.raceLeadIn).toEqual({ goalId: 'race', raceDate: '2027-03-13', from: '2026-12-21', choice: 'opbouw', km: 10, steady: true });
+      expect(a.raceLeadIn).toEqual({ goalId: 'race', raceDate: '2027-03-13', from: '2026-12-21', choice: 'opbouw', km: 10, steady: '2026-12-21' });
       expect(a.brief).toContain('Je eerste tempoloop is op za 26 dec');
       expect(a.effect).toContain(racePrepText.keeps);
       expect(offer({ today: '2026-12-21' })[0].raceLeadIn?.from).toBe('2026-12-21');
@@ -185,14 +185,18 @@ describe('step 3: the lead-up to the race block', () => {
 
   it('the mark for better days counts only on a whole preparation, and an older one keeps its blocks', () => {
     const prep = { goalId: 'race', raceDate: '2027-03-13', from: '2026-12-21', choice: 'opbouw' as const, km: 10 };
-    expect(parseRaceLeadIn({ ...prep, steady: true })).toEqual({ ...prep, steady: true });
-    expect(parseRaceLeadIn({ ...prep, steady: 'ja' })).toEqual(prep);
-    expect(parseRaceLeadIn({ ...LEAD_IN, steady: true })).toEqual(LEAD_IN);
+    expect(parseRaceLeadIn({ ...prep, steady: '2026-12-21' })).toEqual({ ...prep, steady: '2026-12-21' });
+    // Only a Monday counts.
+    for (const steady of [true, 'ja', '2026-12-22']) expect(parseRaceLeadIn({ ...prep, steady })).toEqual(prep);
+    expect(parseRaceLeadIn({ ...LEAD_IN, steady: '2026-12-21' })).toEqual(LEAD_IN);
     setRaceLeadIn(prep);
     expect(prepTempoBlocks('2027-01-13')).toBeUndefined();
-    setRaceLeadIn({ ...prep, steady: true });
+    setRaceLeadIn({ ...prep, steady: '2026-12-21' });
     const blocksOf = ['2026-12-24', '2026-12-31', '2027-01-14', '2027-02-25'].map(prepTempoBlocks);
     expect(blocksOf).toEqual([2, 2, 3, 3]);
+    // Accepted halfway: what you ran keeps its blocks, and the next one is not the first again.
+    setRaceLeadIn({ ...prep, steady: '2027-01-11' });
+    expect(['2026-12-31', '2027-01-14'].map(prepTempoBlocks)).toEqual([undefined, 3]);
     expect([prepTempoBlocks('2026-12-20'), prepTempoBlocks('2027-03-13')]).toEqual([undefined, undefined]);
   });
 });

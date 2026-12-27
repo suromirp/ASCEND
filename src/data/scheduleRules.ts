@@ -41,7 +41,8 @@ export const SCHEDULE_RULES = {
   // The runs toward a race (engine/running/steadyRuns.ts). Fewer kilometres with the same number of runs is measured with
   // athletes; the day of the last run is not.
   lastRun: { verdict: 'within', checked: true, sources: [pubmed('Bosquet', 2007, 17762369), pubmed('Wang', 2023, 37163550)] },
-  keepHard: { verdict: 'within', checked: true, sources: [pubmed('Hickson', 1981, 7219129), pubmed('Spiering', 2021, 33629972)] },
+  // Both studies keep at least two hard trainings a week, which a preparation with three runs does not have.
+  keepHard: { verdict: 'craft', checked: true, sources: [pubmed('Hickson', 1981, 7219129), pubmed('Spiering', 2021, 33629972)] },
   // The study is about running faster and faster, not about more blocks.
   moreBlocks: { verdict: 'craft', checked: true, sources: [pubmed('McNicol', 2009, 18762454)] },
   spread: { verdict: 'craft', checked: true, sources: [pubmed('McGawley', 2017, 28659826), pubmed('Wang', 2025, 40025365)] },

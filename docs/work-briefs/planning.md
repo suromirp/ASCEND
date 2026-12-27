@@ -276,7 +276,9 @@ a pause and planning without a goal.
 - The preparation of a race (`racePrep.ts`) lies over the race block; its text comes from a simulation. A changed row
   keeps its old kind in `raceEase` after its day: open every day (`raceLeadInDaily.test.ts`).
 - The mark `steady` on that register (`steadyRuns.ts`): the run after the long one moves, the hard run follows by `cost()`.
-  Only by Akkoord on a preparation from before; weeks with a test keep their days. Test: `steadyRuns.test.ts`.
+  Only by Akkoord on a preparation from before; the test keeps its day. Test: `steadyRuns.test.ts`.
+- A finder of its own for the day of a run asks the week without a gym, the time per day and the distance to the race too, not
+  only off, trek and light.
 
 ### Rows that belong together
 - The route of a training hangs on the id of the planned session, not on a field in it: a swap, proposal or undo writes a

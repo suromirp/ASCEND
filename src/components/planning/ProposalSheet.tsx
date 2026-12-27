@@ -224,7 +224,8 @@ export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewP
                 </div>
               )}
 
-              {legNotes.map((n) => (
+              {/* The points already keep a run away from heavy legs. */}
+              {!points && legNotes.map((n) => (
                 <p key={n.line} className="mt-3 text-xs leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>
                   {n.line} {n.explain}
                 </p>
