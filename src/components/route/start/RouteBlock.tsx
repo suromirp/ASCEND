@@ -1,5 +1,5 @@
-// The chosen route in the panel of the start screen: its kind, its numbers, every answer and status line directly under
-// them, Korter and Langer, its height line and only the warnings as text.
+// The chosen route in the panel of the start screen: its kind, its numbers, safety and one message directly under them,
+// Korter and Langer and its height line.
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { RouteProposal, RouteStyle, RouteTarget } from '../../../models/route';
@@ -8,7 +8,7 @@ import { Eyebrow, SecondaryButton, Segmented } from '../../core/ui';
 import { haptics } from '../../../utils/haptics';
 import { TextButton } from '../../core/TextButton';
 import type { RouteSearchModel } from '../search/routeSearchModel';
-import { cardScroll, keptFacts, steerToTime, trayFacts, type RouteLike } from '../../../engine/route/startTray';
+import { cardScroll, keptFacts, steerToTime, trayFacts, type CardMessage, type RouteLike } from '../../../engine/route/startTray';
 import { elevationProfile } from '../../../engine/route/routeInfo';
 import { proposalNotes } from '../../../engine/route/planner/proposalText';
 import { splitLoopNotes } from '../../../engine/route/placeAdviceUi';
@@ -71,14 +71,16 @@ function ProfileButton({ proposal, open, onClick }: { proposal: RouteProposal; o
   );
 }
 
-// The chosen route in one block: which kind (a tap switches) with another loop beside it, the numbers, what there is to
-// say, Korter and Langer, the height line, and only the warnings as text. `said`: the answer to a wish of yours.
+// The chosen route in one block, top down so nothing important ends under the main button: which kind (a tap switches)
+// with another loop beside it, the numbers, safety in amber, one message (engine: cardMessage), then Korter, Langer and
+// the height line. `said`: the answer to your last tap; `climb`: the climb choice; `status`: the one quiet line.
 // `stays`: the way back to the kept route.
-export function RouteBlock({ model, style, proposal, date, said, stays, rhythm, status, climb, details, onDetails }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal; date: string; said?: { line: string; strong: boolean }; stays?: ReactNode; rhythm?: string;
-  // The one quiet line under the answers, and what stands under the amber climb figure.
-  status?: string; climb?: ReactNode;
+export function RouteBlock({ model, style, proposal, date, said, stays, status, climb, message, details, onDetails, onSources }: { model: RouteSearchModel; style: RouteStyle; proposal: RouteProposal; date: string; said?: { line: string; strong: boolean; undo?: () => void }; stays?: ReactNode;
+  status?: string; climb?: ReactNode; message: CardMessage | undefined;
   // Whether the details under the card are open; a tap on the height line opens them.
-  details: boolean; onDetails: () => void }) {
+  details: boolean; onDetails: () => void;
+  // Without a map the "i" is gone, so the sources are reached from here.
+  onSources?: () => void }) {
   // An answer to your tap comes into sight, also when you tapped further down the panel: the row under it, Korter and
   // Langer, so the answer stands right above them and neither is cut.
   const steering = useRef<HTMLDivElement>(null);
@@ -107,7 +109,7 @@ export function RouteBlock({ model, style, proposal, date, said, stays, rhythm, 
   // warning about the road itself, and a miss without a number, stay as a sentence.
   const facts = trayFacts(proposal, target);
   const warnings = splitLoopNotes(proposal, target, proposalNotes(proposal, target), { covered: facts.off !== undefined || !!facts.climb?.short }).amber;
-  // Safety in the card itself: back after dark, and no map of the area.
+  // Safety in the card itself: back after dark, a main road, and no map of the area.
   const dark = useBackLine(proposal, target, date);
   const noMap = model.mapRetry;
   const styles = order.filter((s) => okStyles.includes(s));
@@ -128,38 +130,47 @@ export function RouteBlock({ model, style, proposal, date, said, stays, rhythm, 
         )}
       </div>
       <Facts proposal={proposal} target={target} />
-      {climb}
-      {rhythm && <p className="text-sm leading-snug" style={dim}>{rhythm}</p>}
+      {(dark || warnings.length > 0 || noMap) && (
+        <div className="flex flex-col gap-1" data-safety="">
+          {dark && <p className="text-sm leading-snug" style={amber}>{dark}</p>}
+          {warnings.slice(0, 1).map((note) => <p key={note} className="text-sm leading-snug" style={amber}>{note}</p>)}
+          {noMap && (
+            <div className="flex items-center justify-between gap-2">
+              <p role="status" className="min-w-0 text-sm leading-snug" style={amber}>{noMap.line}</p>
+              <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} disabled={noMap.busy} onClick={noMap.run}>{text.again}</TextButton>
+            </div>
+          )}
+        </div>
+      )}
       <div className="flex flex-col gap-1 empty:hidden" data-said="">
-        {said?.line && <p role="status" className="text-sm leading-snug" style={{ color: said.strong ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}>{said.line}</p>}
-        {other.retry && !!other.failLine && <div><TextButton tone="dim" style={{ color: 'var(--color-ink)' }} disabled={other.busy} onClick={other.retry}>{text.again}</TextButton></div>}
-        {status && !said?.line && <p role="status" className="text-sm leading-snug" style={dim}>{status}</p>}
-        {noMap && (
-          <div className="flex items-center justify-between gap-2">
-            <p role="status" className="min-w-0 text-sm leading-snug" style={amber}>{noMap.line}</p>
-            <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} disabled={noMap.busy} onClick={noMap.run}>{text.again}</TextButton>
-          </div>
+        {message === 'answer' && said && (
+          <>
+            <p role="status" className="text-sm leading-snug" style={{ color: said.strong ? 'var(--color-ink)' : 'var(--color-ink-dim)' }}>{said.line}</p>
+            {other.retry && !!other.failLine && <div><TextButton tone="dim" style={{ color: 'var(--color-ink)' }} disabled={other.busy} onClick={other.retry}>{text.again}</TextButton></div>}
+            {said.undo && <div><TextButton tone="ink" onClick={said.undo}>{text.backToProposal}</TextButton></div>}
+          </>
         )}
-        {model.more && <p role="status" className="text-sm leading-snug" style={dim}>{text.stillSearching}</p>}
-        {model.takeBetter && (
+        {message === 'climb' && climb}
+        {message === 'better' && model.takeBetter && (
           <div className="flex items-center justify-between gap-2">
             <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{text.better}</p>
             <TextButton tone="dim" style={{ color: 'var(--color-ink)' }} onClick={model.takeBetter}>{text.see}</TextButton>
           </div>
         )}
-        {stays}
+        {message === 'searching' && <p role="status" className="text-sm leading-snug" style={dim}>{text.stillSearching}</p>}
+        {message === 'status' && <p role="status" className="text-sm leading-snug" style={dim}>{status}</p>}
       </div>
-      <div ref={steering} className="flex scroll-my-2 items-center justify-between gap-3">
+      <div ref={steering} className="flex scroll-my-2 flex-wrap items-center justify-between gap-x-3">
         {/* Longer and shorter search again, so they wait until this search is done. */}
         <div role="group" aria-label={text.length} className="flex gap-2">
           {(['shorter', 'longer'] as const).map((dir) => (
             <SecondaryButton key={dir} tone="ink" strong={lead === dir} disabled={model.more || other.busy} onClick={() => { haptics.tap(); model.stepLength(dir); }}>{text.wish[dir]}</SecondaryButton>
           ))}
         </div>
-        <ProfileButton proposal={proposal} open={details} onClick={onDetails} />
+        <div className="ml-auto"><ProfileButton proposal={proposal} open={details} onClick={onDetails} /></div>
       </div>
-      {warnings.slice(0, 1).map((note) => <p key={note} className="text-sm leading-snug" style={amber}>{note}</p>)}
-      {dark && <p className="text-sm leading-snug" style={amber}>{dark}</p>}
+      {stays}
+      {onSources && <div><TextButton tone="dim" onClick={onSources}>{text.sources}</TextButton></div>}
     </div>
   );
 }

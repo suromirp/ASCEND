@@ -9,9 +9,10 @@ import type { RouteProposal, RouteTarget } from '../../../models/route';
 import type { RouteSearchModel } from '../search/routeSearchModel';
 import type { SessionTemplate } from '../../../models/training';
 
-const app = vi.hoisted(() => ({ settings: { routeStart: 'exact' as const } }));
+const app = vi.hoisted(() => ({ settings: { routeStart: 'exact' as const }, sessionLogs: [] as unknown[] }));
 vi.mock('../../../state/AppDataContext', () => ({ useAppData: () => app }));
-vi.mock('../useGuideSpots', () => ({ useGuideSpots: () => ({ status: 'ready', spots: [], own: [] }) }));
+const guide = vi.hoisted(() => ({ spots: [] as unknown[] }));
+vi.mock('../useGuideSpots', () => ({ useGuideSpots: () => ({ status: 'ready', spots: guide.spots, own: [] }) }));
 vi.mock('../../integrations/useWatchBrand', () => ({ useWatchBrand: () => 'garmin' }));
 vi.mock('../../forge/session/useFreeRotation', () => ({ useFreeRotation: () => undefined }));
 vi.mock('../../../utils/useSheetClose', () => ({ useSheetClose: (close: () => void) => ({ closing: false, requestClose: close }) }));
@@ -23,6 +24,7 @@ vi.mock('../RouteMap', () => ({ RouteMap: (p: Record<string, unknown>) => { mapP
 
 import { RouteStartScreen } from './RouteStartScreen';
 import { findModalityByKey } from '../../../data/modalities';
+import { todayISO } from '../../../utils/dates';
 
 const target: RouteTarget = { distanceKm: 7, ascentM: 0 };
 const HERE = { lat: 50, lon: 5 };
@@ -146,8 +148,17 @@ describe('an answer to a wish', () => {
     const card = document.querySelector('[data-route-card]')!;
     const said = card.querySelector('[data-said]')!;
     expect(said.textContent).toContain('geen bos of park');
-    expect(said.textContent).toContain('Bekijk');
+    // One message only: the offer of a better loop waits for the answer to go.
+    expect(said.textContent).not.toContain('Bekijk');
     expect(before(said, button('Korter')!)).toBe(true);
+    show(model({ takeBetter: vi.fn() }));
+    expect(document.querySelector('[data-said]')!.textContent).toContain('Bekijk');
+  });
+  it('puts safety in amber right under the numbers, above the message', () => {
+    show(model({ other: answering as never, mapRetry: { line: 'De kaart van het gebied ontbreekt.', busy: false, run: vi.fn() } }));
+    const safety = document.querySelector('[data-route-card] [data-safety]')!;
+    expect(safety.textContent).toContain('ontbreekt');
+    expect(before(safety, document.querySelector('[data-said]')!)).toBe(true);
   });
   it('comes into sight', () => {
     const into = vi.fn();
@@ -273,8 +284,8 @@ describe('one thing once', () => {
   it('after "Andere route" one line and one button', () => {
     const onStay = vi.fn();
     const kept = { route: { style: 'adventure', points: [{ lat: 1, lon: 1 }, { lat: 1.1, lon: 1 }], distanceM: 3000, ascentM: 0 }, changing: true, onOther: () => undefined, onStay, onRemove: async () => true };
-    show(model({ adjustFail: 'Geen kortere lus gevonden.' }), { kept });
-    expect(said()).not.toContain('Geen kortere lus gevonden.');
+    show(model({ other: { available: false, busy: false, failLine: '', note: 'Een andere lus.', pick: vi.fn() } as never }), { kept });
+    expect(said()).not.toContain('Een andere lus.');
     expect(said()).toContain('Je bewaarde route blijft staan');
     act(() => button('Annuleren')!.click());
     expect(onStay).toHaveBeenCalledOnce();
@@ -283,11 +294,13 @@ describe('one thing once', () => {
 
 describe('run and walk by turns', () => {
   const ways = { routeKey: 'run_outdoor', indoor: false, onPick: vi.fn(), programme: null, all: [{ key: 'run_outdoor', name: 'Buiten', label: 'Buiten', chosen: false, advised: false }, { key: 'run_walk', name: 'Afwisselen', label: 'Afwisselen', chosen: true, advised: false }] };
-  it('says its rhythm in the route card, with the minutes of the way itself', () => {
+  it('says its rhythm in the open panel, with the minutes of the way itself', () => {
     const how = findModalityByKey('run_walk')!.how;
     expect(how).toContain('4 min rustig lopen, 1 min wandelen');
     show(model(), { ways });
-    expect(document.querySelector('[data-route-card]')!.textContent).toContain('Je loopt bijvoorbeeld steeds 4 minuten rustig en wandelt dan 1 minuut.');
+    expect(said()).not.toContain('Je loopt bijvoorbeeld');
+    act(() => (document.querySelector('[data-tray-size] > button') as HTMLButtonElement).click());
+    expect(document.querySelector('[data-tray-size]')!.textContent).toContain('Je loopt bijvoorbeeld steeds 4 minuten rustig en wandelt dan 1 minuut.');
   });
 });
 
@@ -321,41 +334,70 @@ const withHeights = loop.points.map((p, i) => ({ ...p, ele: [10, 60, 10][i] }));
 const flatLoop: RouteProposal = { ...loop, points: withHeights, ascentM: 100 };
 const enough: RouteProposal = { ...flatLoop, ascentM: 220 };
 const short = (over: Partial<RouteSearchModel> = {}) => ({ target: hilly, trainingTarget: hilly, picked: 'adventure' as const, pickedOutcome: { ok: true as const, proposal: flatLoop }, ...over });
+const rows = [{ priority: 'ascent' as const, label: 'Hoogtemeters halen', sum: '220 m omhoog', advised: true, picked: true }, { priority: 'distance' as const, label: 'Afstand houden', sum: '7 km', advised: false, picked: false }];
+const openPanel = () => act(() => (document.querySelector('[data-tray-size] > button') as HTMLButtonElement).click());
+const tile = (title: string) => [...document.querySelectorAll('[data-climb-tile]')].find((b) => b.textContent?.startsWith(title)) as HTMLButtonElement | undefined;
+const spots = (...list: [string, number, number][]) => list.map(([id, km, climbM]) => ({ id, name: id, place: '', province: '', lat: 50, lon: 5 + km / 71, coordType: 'gebied', kind: 'Stuwwal', example: '', uses: ['duurloop', 'lange tocht'], access: '', sources: [], climbM }));
 
 describe('the climb the loop cannot give', () => {
   const offer = { view: { kind: 'offer' as const, from: 200, to: 100, question: 'q', ways: ['Ernaartoe gaan.'] }, accept: vi.fn(), later: vi.fn(), undo: vi.fn() };
-  it('is one line with Akkoord and Niet nu under the amber figure, and nothing changes without a tap', () => {
+  it('is one line and the tiles under the numbers, and nothing changes without a tap', () => {
     const m = model(short({ ascent: offer }));
     show(m);
-    expect(said()).toContain('Wil je deze training op 100\u00a0m zetten in plaats van 200\u00a0m?');
+    const card = document.querySelector('[data-route-card] [data-said]')!;
+    expect(card.textContent).toContain('Deze lus geeft 100 van de 200\u00a0m klimmen.');
+    expect(card.textContent).toContain('Hier, met minder klimmen100\u00a0m in plaats van 200\u00a0m');
     expect(said()).not.toContain('Ernaartoe gaan.');
     expect([offer.accept, offer.later, offer.undo, m.pickStart].every((f) => (f as ReturnType<typeof vi.fn>).mock.calls.length === 0)).toBe(true);
     act(() => button('Niet nu')!.click());
     expect(offer.later).toHaveBeenCalledOnce();
     expect(offer.accept).not.toHaveBeenCalled();
-    act(() => button('Akkoord')!.click());
+    act(() => tile('Hier, met minder klimmen')!.click());
     expect(offer.accept).toHaveBeenCalledOnce();
   });
-  it('after Akkoord "Terugzetten" stands at the same spot', () => {
+  it('after Akkoord the same tile is chosen and "Terugzetten" stands on it', () => {
     const undo = vi.fn();
-    show(model(short({ ascent: { view: { kind: 'lowered', from: 200, to: 100, line: 'l' }, accept: vi.fn(), later: vi.fn(), undo } })));
+    const lowered = { ...target, distanceKm: 7, ascentM: 100 };
+    show(model({ ...short({ ascent: { view: { kind: 'lowered', from: 200, to: 100, line: 'l' }, accept: vi.fn(), later: vi.fn(), undo } }), target: lowered }));
     expect(document.querySelector('[data-climb-ask]')!.textContent).toContain('De training vraagt voor nu 100\u00a0m in plaats van 200\u00a0m.');
-    act(() => button('Terugzetten')!.click());
+    const here = tile('Hier, met minder klimmen')!;
+    expect(here.getAttribute('aria-pressed')).toBe('true');
+    expect(here.textContent).toContain('Terugzetten');
+    expect(button('Niet nu')).toBeUndefined();
+    act(() => here.click());
     expect(undo).toHaveBeenCalledOnce();
   });
-  it('offers climb or distance and the climbing elsewhere only while the climb is short', () => {
+  it('offers a hill of the row with how often you go up, also after "Niet nu", and none with leg pain', () => {
+    guide.spots = spots(['Zandrug', 12, 40]);
+    const choosePlace = vi.fn();
+    show(model(short({ choosePlace })));
+    expect(tile('Zandrug')!.textContent).toContain('5\u00a0keer omhoog voor 200\u00a0m');
+    expect(said()).not.toContain('wel haalt');
+    act(() => tile('Zandrug')!.click());
+    expect(choosePlace).toHaveBeenCalledWith(expect.objectContaining({ name: 'Zandrug' }));
+    app.sessionLogs = [{ completedDate: todayISO(), painReports: [{ area: 'Knie', score: 7 }] }];
+    show(model(short({ choosePlace })));
+    expect(tile('Zandrug')).toBeUndefined();
+    app.sessionLogs = [];
+    guide.spots = [];
+  });
+  it('keeps climbing or distance on screen after the choice solved it, in the open panel with what each gives', () => {
     const pick = vi.fn();
     const setChosen = vi.fn();
-    const rows = [{ priority: 'ascent' as const, label: 'Hoogtemeters halen', sum: 's', advised: true, picked: true }, { priority: 'distance' as const, label: 'Afstand houden', sum: 's', advised: false, picked: false }];
-    const extra = { loopChoice: { rows, pick }, plus: { kind: 'treadmill', title: 'Buiten plus de loopband', facts: 'Feiten.', sum: 'Samen.', noSpotLine: 'Geen trap.', info: 'i', href: '/plekken' } } as unknown as Partial<RouteSearchModel>;
-    show(model({ ...extra, ...short(), pickedOutcome: { ok: true, proposal: enough } }));
-    expect(button('Afstand houden: s')).toBeUndefined();
-    expect(button('Buiten plus de loopband')).toBeUndefined();
-    show(model({ ...short(extra), setChosen }));
-    act(() => button('Afstand houden: s')!.click());
-    expect(pick).toHaveBeenCalledWith('distance');
+    const chosen = rows.map((r) => ({ ...r, picked: r.priority === 'distance' }));
+    show(model({ ...short(), pickedOutcome: { ok: true, proposal: enough }, loopChoice: { rows: chosen, pick }, setChosen }));
+    openPanel();
+    expect(tile('Hoogtemeters halen')!.textContent).toContain('220 m omhoog');
+    act(() => tile('Hoogtemeters halen')!.click());
+    expect(pick).toHaveBeenCalledWith('ascent');
     expect(setChosen).toHaveBeenCalledWith('simple');
-    act(() => button('Buiten plus de loopband')!.click());
+    expect(button('Terug naar het voorstel')).toBeDefined();
+  });
+  it('the climbing you can add elsewhere waits behind "Over deze route"', () => {
+    const extra = { plus: { kind: 'treadmill', title: 'Buiten plus de loopband', facts: 'Feiten.', sum: 'Samen.', noSpotLine: 'Geen trap.', info: 'i', href: '/plekken' } } as unknown as Partial<RouteSearchModel>;
+    show(model(short(extra)));
+    expect(said()).not.toContain('Buiten plus de loopband');
+    act(() => (document.querySelector('[data-route-card] button[aria-label^="Over deze route"]') as HTMLButtonElement ?? button('Over deze route')!).click());
     expect(document.querySelector('[data-route-details]')!.textContent).toContain('Feiten.');
   });
 });

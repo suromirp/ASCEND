@@ -19,7 +19,7 @@ import type { MapShare } from '../mapShare';
 import { climbStretch } from '../../../engine/route/planner/lineClimbs';
 import { useMapGrow } from './useMapGrow';
 import type { RouteSearchModel } from '../search/routeSearchModel';
-import { TRAY_START, cardStatus, trayFacts, type TraySize } from '../../../engine/route/startTray';
+import { TRAY_START, cardMessage, cardStatus, trayFacts, type TraySize } from '../../../engine/route/startTray';
 import { nextPlaceName, savedAt } from '../../../engine/route/placeSearch';
 import { ROUTE_STYLE_NAME, SAVED_ROUTE_TEXT } from '../../../engine/route/sessionRoute';
 import { routeOutcomeLine } from '../../../engine/route/routeSheet';
@@ -52,7 +52,12 @@ import { KeptBlock, KeptStays, type KeptUi } from './KeptRoute';
 import { FailedBlock } from './FailedBlock';
 import { TRAVEL_ICON, useStartPlaces } from './useStartPlaces';
 import { AwayLink } from './AwayLink';
-import { ClimbChoice } from './ClimbChoice';
+import { ClimbChoice, LoopChoiceTiles } from './ClimbChoice';
+import { climbTiles } from '../../../engine/route/climbTiles';
+import { askedAscent } from '../../../engine/route/planner/planInput';
+import { runningPain } from '../../../engine/route/placeAdvice';
+import { useAppData } from '../../../state/AppDataContext';
+import { todayISO } from '../../../utils/dates';
 import { RouteDetails } from './RouteDetails';
 import { WishChips } from './WishChips';
 import { SourcesSheet } from './SourcesSheet';
@@ -146,6 +151,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const failed = !showKept && !indoor && (stage === 'timeout' || stage === 'offline');
   const asking = { scope, at: model.searchAt };
   const old = failed ? handedBack(shown, asking) : undefined;
+  const { sessionLogs } = useAppData();
   const actions = useRouteActions(model, showKept ? kept.route.style : old?.style ?? picked, showKept ? kept.route : proposal ?? old?.route, date);
   const places = useStartPlaces(model, template.id, advisedSpot);
   // The switch holds the ways, the row the places. The advice is one star: a way that has it takes it from the places.
@@ -195,17 +201,25 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
   const ghost = useMemo(() => (beside && shown ? [{ ...shown, ghost: true as const }] : NO_ROUTES), [beside, shown]);
   const keptRoutes = useMemo(() => (showKept ? [{ style: kept.route.style, points: kept.route.points }] : undefined), [showKept, kept]);
   const oldRoutes = useMemo(() => (old ? [{ style: old.style, points: old.points }] : undefined), [old]);
-  const adjusted = model.adjustLine !== '';
-  // What a tap gave back; how the search was steered is the app's own business. After "Andere route" the line and the
-  // button under the card say it all.
-  const said = kept?.changing ? '' : other.busy ? text.searchingOther : model.adjustFail || other.failLine || other.note;
+  // The choice of climbing or distance stays on screen after it solved what asked for it.
+  const loopRows = model.loopChoice?.rows ?? [];
+  const adjusted = model.adjustLine !== '' || loopRows.some((r) => r.picked && !r.advised);
+  // What your last tap gave back; how the search was steered is the app's own business, but a stretch you avoided is
+  // said. After "Andere route" only what failed is said: the line and the button under the card say the rest.
+  const avoided = (model.adjust?.avoid.length ?? 0) > 0 ? model.adjustLine : '';
+  const failedTap = model.adjustFail || other.failLine;
+  const said = other.busy ? text.searchingOther : failedTap || (kept?.changing ? '' : other.note || avoided);
   // Why there is no loop, or only one kind.
   const failure1 = model.plans && !model.more ? loopFailures(model.plans, model.order, model.target.ascentM < MIN_ASCENT_TARGET_M, model.target)[0] : undefined;
   const why = failure1 && (failure1.style ? `${ROUTE_STYLE_NAME[failure1.style]}: ${failure1.text}` : failure1.text);
   // Start lines that only repeat what the chosen card or the ring shows.
   const usual = [routeWayText.start.exact, routeWayText.start.tap, ...(model.placeStart ? [routeWayText.start.at(model.placeStart.name)] : [])];
-  const climbShown = !!model.ascent || (!!proposal && !!trayFacts(proposal, model.target).climb?.short);
+  const climb = proposal && !showKept ? trayFacts(proposal, model.target).climb : undefined;
+  const climbShown = !!model.ascent || !!climb?.short;
+  const tiles = climbTiles({ view: model.ascent?.view, short: !!climb?.short, got: climb?.m ?? 0, asked: climb?.asked ?? 0, places: climb?.short ? places.hills(askedAscent(model.target)) : [], pain: runningPain(sessionLogs, todayISO()) });
   const status = cardStatus({ failed: model.order.some((s) => model.okStyles.includes(s)) && !climbShown ? why : undefined, startLine: model.startLine, usual, found: climbShown ? [] : model.foundLines, mapLine: model.mapLine });
+  const message = cardMessage({ answer: !!said, climb: !!tiles, better: !!model.takeBetter, searching: !!model.more, status: !!status });
+  const climbNode = tiles && <ClimbChoice tiles={tiles} onAccept={() => model.ascent?.accept()} onUndo={() => model.ascent?.undo()} onLater={() => model.ascent?.later()} onPlace={pickCard} />;
   // A tap on the map while a loop of this search is on it: past that spot, or around that stretch. One search per tap.
   const steer = !showKept && !old && stage === 'plans' && proposal && !model.more && !other.busy ? proposal : undefined;
   const tapActions = steer && ((point: RoutePoint) => {
@@ -380,11 +394,15 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
     tray = (
       <div className="flex flex-col gap-2">
         {placeRow}
-        <RouteBlock model={model} style={picked} proposal={proposal} date={date} said={{ line: said, strong: !!(model.adjustFail || other.failLine) || !other.busy }} stays={stays} {...rhythm} {...(status ? { status } : {})} details={detailsOpen} onDetails={openDetails}
-          climb={<ClimbChoice model={model} style={picked} proposal={proposal} onPlus={openDetails} hills={places.hills} onPlace={pickCard} />} />
+        <RouteBlock model={model} style={picked} proposal={proposal} date={date} said={{ line: said, strong: !!failedTap || !other.busy, ...(avoided && said === avoided ? { undo: model.resetAdjust } : {}) }} stays={stays} message={message} {...(status ? { status } : {})} climb={climbNode} details={detailsOpen} onDetails={openDetails} {...(model.noMap ? { onSources: () => setSources(true) } : {})} />
+        {/* What gave way to another message waits here. */}
+        {size === 'open' && message !== 'climb' && climbNode}
         {detailsOpen && <RouteDetails model={model} proposal={proposal} date={date} />}
         {size === 'open' && (
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-2">
+            {alternates && <p className="text-sm leading-snug" style={dim}>{text.rhythm(alternates.runMin, alternates.walkMin)}</p>}
+            {/* The choice is about "Heen en weer", so a tap shows that loop. */}
+            <LoopChoiceTiles rows={loopRows} onPick={(priority) => { model.loopChoice?.pick(priority); if (picked !== 'simple') model.setChosen('simple'); }} />
             <WishChips model={model} />
             {adjusted && <div><TextButton tone="dim" onClick={model.resetAdjust}>{text.backToProposal}</TextButton></div>}
           </div>

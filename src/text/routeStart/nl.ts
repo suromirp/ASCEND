@@ -101,9 +101,10 @@ export const nl = {
   go: { walk: 'Route erheen', drive: 'Rijd erheen' },
   backToProposal: 'Terug naar het voorstel',
   // The climb the loop cannot give: the question, what holds after Akkoord and its two answers.
-  climbAsk: (to: string, from: string) => `Wil je deze training op ${to}\u00a0m zetten in plaats van ${from}\u00a0m?`,
+  climbGives: (got: string, asked: string) => `Deze lus geeft ${got} van de ${asked}\u00a0m klimmen.`,
+  climbHere: 'Hier, met minder klimmen',
+  climbInstead: (to: string, from: string) => `${to}\u00a0m in plaats van ${from}\u00a0m`,
   climbLowered: (to: string, from: string) => `De training vraagt voor nu ${to}\u00a0m in plaats van ${from}\u00a0m.`,
-  accept: 'Akkoord',
   later: 'Niet nu',
   undo: 'Terugzetten',
   climbOrDistance: 'Hoogtemeters of afstand',

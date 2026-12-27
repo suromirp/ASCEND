@@ -375,6 +375,8 @@ export function useRouteSearch({ template, walk, date, closing = false, enabled 
     startAdjust({ ...adjust, avoid: [...adjust.avoid, next.area] }, 'avoid');
   };
   const resetAdjust = () => {
+    // "Terug naar het voorstel" is also back to climbing or distance as advised.
+    setPriorityPick(undefined);
     setStepped(undefined);
     setVariant(undefined);
     setOtherFail(undefined);
