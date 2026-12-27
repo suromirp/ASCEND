@@ -15,7 +15,7 @@ import { hasWebGL2, loadMapLibre } from '../../integrations/mapLibre';
 import { AERIAL_SOURCES } from '../../integrations/aerialImagery';
 import { OSM_COPYRIGHT } from '../../integrations/overpass';
 import { MAPTERHORN_ATTRIBUTION } from '../../integrations/elevationTiles';
-import { createRouteMapView, QUIET_FIT_PADDING, whereAmI, type MapViewData, type MapViewEvents, type MapViewState, type RouteMapView } from './routeMapView';
+import { createRouteMapView, QUIET_FIT_PADDING, whereAmI, type MapViewData, type MapViewEvents, type MapViewState, type Padding, type RouteMapView } from './routeMapView';
 import type { MapShare } from './mapShare';
 import { RouteLabels } from './RouteLabels';
 import { KeepPlaceForm } from './KeepPlaceForm';
@@ -81,7 +81,7 @@ const GRIP_OVER_PX = 20;
 // The height a lone button above the panel takes.
 const LONE_ROW_PX = 54;
 
-export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, pieceAvoided = false, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe, spot, keepAs, sketch, heights = false, noPin = false, tapActions, onInfo }: {
+export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, base, onChoose, onStart, onNoMap, height, photo = 'map', onPhoto, me: found, tapped, hasHome = false, onMakeHome, keepName, onKeep, onOpen, piece, pieceAvoided = false, onBigger, full = false, still = false, viaPick, pinPick, cover, share, onMe, spot, keepAs, sketch, heights = false, noPin = false, tapActions, onInfo, edge, openLabel }: {
   routes: MapRoute[];
   chosen: RouteStyle | undefined;
   // Where the loop begins, or where the panel searches while there is no loop. Without it the
@@ -150,6 +150,11 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   // Only a pin ("Nieuwe plek"): the ring is where `pin` says and a tap reports the point. No
   // "Start hier" and no "Bewaar als plek"; the map does not jump on each tap.
   pinPick?: { pin?: RoutePoint; onPin: (point: RoutePoint) => void };
+  // The quiet map as the ground of a whole screen: it fills its box to the edge, without a border, the route keeps
+  // `padding` free for what lies on the map, and the attribution stands `bottom` pixels up. The box can change its size.
+  edge?: { padding: Padding; bottom: number };
+  // What a tap on the quiet map does, when there is no loop on it.
+  openLabel?: string;
   // The quiet map and the screen it grows into share one map (mapShare.ts); not for a still map.
   share?: MapShare;
 }) {
@@ -216,6 +221,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   const showPhoto = photoOffered(base) && picked === 'photo';
   const photoShown = useRef(showPhoto);
   const quietAtStart = useRef(quiet);
+  const quietPadding = useRef(edge?.padding ?? QUIET_FIT_PADDING);
   const stillAtStart = useRef(still);
 
   // Before the screen paints: a shared map must be in its new box in the first frame.
@@ -243,11 +249,11 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
       online: () => typeof navigator === 'undefined' || navigator.onLine !== false,
       webgl: hasWebGL2,
       motion: () => latest.current.motion,
-      ...(quietAtStart.current ? { padding: QUIET_FIT_PADDING } : {}),
+      ...(quietAtStart.current ? { padding: quietPadding.current } : {}),
       ...(stillAtStart.current ? { still: true } : {}),
     }, photoShown.current);
     const lease = share?.join(
-      { box: el, level: quietAtStart.current ? 0 : 1, base, data: latest.current, photo: photoShown.current, events, ...(quietAtStart.current ? { padding: QUIET_FIT_PADDING } : {}) },
+      { box: el, level: quietAtStart.current ? 0 : 1, base, data: latest.current, photo: photoShown.current, events, ...(quietAtStart.current ? { padding: quietPadding.current } : {}) },
       (host, on) => create(host, on, latest.current),
     );
     const v = lease?.view ?? create(el, events, latest.current);
@@ -265,21 +271,25 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
   }, [routes, chosen, start, me, pick, bail, piece, pieceAvoided, sketch, center, tapOnLoop]);
 
   // Rotating or resizing the enlarged map recalculates it and brings the loop back into view.
+  const filled = edge !== undefined;
   useEffect(() => {
     const el = box.current;
-    if (!full || !el || typeof ResizeObserver === 'undefined') return;
+    if (!(full || filled) || !el || typeof ResizeObserver === 'undefined') return;
     let width: number | undefined;
+    let height: number | undefined;
     const watch = new ResizeObserver(() => {
       const before = width;
+      const high = height;
       width = el.clientWidth;
+      height = el.clientHeight;
       // The first notification is the size at opening, which the map already has.
       if (before === undefined) return;
       // The same width is a row under the map that came or went, and no turn of the phone.
-      view.current?.resize(before !== width);
+      view.current?.resize(before !== width || (filled && high !== height));
     });
     watch.observe(el);
     return () => watch.disconnect();
-  }, [full]);
+  }, [full, filled]);
 
   // Only "Bewaar als plek" for where you stand: a small button, and the loop stays above it.
   const lone = !!keepAs && !!spot && !pick && !tapped;
@@ -403,7 +413,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
 
   const dim = { color: 'var(--color-ink-dim)' };
   if (state.kind === 'unsupported' || state.kind === 'failed') {
-    return <p role="status" className="text-sm leading-snug" style={dim}>{mapFallbackLine(state.kind, routes.length > 0)}</p>;
+    return <p role="status" className={`text-sm leading-snug${filled ? ' px-4 pt-16' : ''}`} style={dim}>{mapFallbackLine(state.kind, routes.length > 0)}</p>;
   }
 
   const photoFailed = state.kind === 'ready' && state.photoFailed === true;
@@ -429,7 +439,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
 
   const covered = cover !== undefined;
   // Bottom right of the map, or the first line of what lies above the panel.
-  const creditPlace = covered ? 'relative' : 'absolute bottom-0 right-0';
+  const creditPlace = covered || filled ? 'relative' : 'absolute bottom-0 right-0';
   const credit = state.kind === 'ready' && state.attribution && (state.aerial && !fullCredit ? (
     // The full EOX attribution is three lines and would cover the loop, so it starts short
     // and a tap shows it with the link, as MapLibre's own control does.
@@ -494,15 +504,21 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
           {credit}
         </div>
     </div>
+  ) : filled ? (
+    <div className="pointer-events-none absolute inset-x-0 flex flex-col items-end" style={{ bottom: edge.bottom }}>
+      {status && <div className="mx-4 max-w-full self-start rounded-lg bg-bg/80 px-2 py-1">{rows}</div>}
+      <div className="pointer-events-auto">{credit}</div>
+    </div>
   ) : rows;
+  const fills = covered || filled;
   return (
-    <div className={covered ? 'relative h-full min-h-0' : `flex flex-col gap-1${full ? ' h-full min-h-0' : ''}`}>
+    <div className={fills ? 'relative h-full min-h-0' : `flex flex-col gap-1${full ? ' h-full min-h-0' : ''}`}>
       {/* Dragging and pinching belong to the map, not to the sheet or page. A fixed height keeps
           the chosen loop and main button visible on 360 px. */}
-      <div data-no-sheet-drag="" className={covered ? 'absolute inset-0 overflow-hidden' : `relative w-full overflow-hidden rounded-xl border${full ? ' min-h-0 flex-1' : ''}`} style={{ ...(full ? {} : { height: ROUTE_MAP_HEIGHT, ...(height ? { height } : {}) }), borderColor: 'var(--color-card-border)', background: 'var(--color-charcoal)', touchAction: quiet || still ? 'pan-y' : 'none', overscrollBehavior: quiet || still ? 'auto' : 'contain' }}>
+      <div data-no-sheet-drag="" className={fills ? 'absolute inset-0 overflow-hidden' : `relative w-full overflow-hidden rounded-xl border${full ? ' min-h-0 flex-1' : ''}`} style={{ ...(full || filled ? {} : { height: ROUTE_MAP_HEIGHT, ...(height ? { height } : {}) }), borderColor: 'var(--color-card-border)', background: 'var(--color-charcoal)', touchAction: quiet || still ? 'pan-y' : 'none', overscrollBehavior: quiet || still ? 'auto' : 'contain' }}>
         {/* MapLibre sets position: relative on this box, hence full size instead of absolute. */}
         <div ref={box} style={{ width: '100%', height: '100%' }} />
-        {state.kind === 'loading' && <p role="status" className="absolute left-2 text-xs" style={{ ...dim, bottom: (cover ?? 0) + 4 }}>{routeWayText.map.loading}</p>}
+        {state.kind === 'loading' && <p role="status" className="absolute left-2 text-xs" style={{ ...dim, bottom: (cover ?? edge?.bottom ?? 0) + 4 }}>{routeWayText.map.loading}</p>}
         {/* A layer over the map without a loop: a swipe goes to the page, a tap sets the ring,
             and with the keyboard the centre of the map. */}
         {still && !quiet && (
@@ -519,14 +535,14 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
           />
         )}
         {/* The quiet map is one button to the large map; the page scrolls straight over it. */}
-        {quiet && <button type="button" aria-label={routeWayText.map.bigger} data-sheet-from="" onClick={(e) => {
+        {quiet && <button type="button" aria-label={openLabel ?? routeWayText.map.bigger} data-sheet-from="" onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           // A tap on another loop chooses it; with the keyboard there is no place, so the large map opens.
           const other = e.detail === 0 ? undefined : view.current?.otherAt(e.clientX - r.left, e.clientY - r.top);
           if (other) onChoose(other);
           else onOpen?.();
         }} className="absolute inset-0 h-full w-full rounded-xl active:bg-ink/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-ink)] focus-visible:-outline-offset-2" />}
-        {!viaPick && !pinPick && labels.length > 0 && <RouteLabels ends={ends} labels={labels} view={view} onChoose={onChoose} onMoveRef={onMoveRef} bottom={covered ? cover + above : 0} top={quiet ? 0 : CONTROLS_ROOM_PX} />}
+        {!viaPick && !pinPick && labels.length > 0 && <RouteLabels ends={ends} labels={labels} view={view} onChoose={onChoose} onMoveRef={onMoveRef} bottom={covered ? cover + above : edge?.padding.bottom ?? 0} top={quiet ? edge?.padding.top ?? 0 : CONTROLS_ROOM_PX} />}
         {!quiet && photoOffered(base) && onPhoto && (
           <div data-on-map className="absolute right-[calc(3.25rem+8px)] top-2">
             <PhotoSwitch value={switchValue} onPick={pickPhoto} />
@@ -540,7 +556,7 @@ export function RouteMap({ routes: allRoutes, chosen, start, center: centerIn, b
             {onInfo && <MapButton icon="info" label={routeStartText.sources} onClick={onInfo} />}
           </div>
         )}
-        {!covered && credit}
+        {!fills && credit}
       </div>
       {/* The explanation of the ring and "Start hier" is behind the info button of the sheet
           (MAP_HINT). */}

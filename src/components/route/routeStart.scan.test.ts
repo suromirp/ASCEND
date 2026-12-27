@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import search from './search/useRouteSearch.ts?raw';
 import panel from './RoutePanel.tsx?raw';
-import briefingMain from '../today/briefing/TrainingBriefing.tsx?raw';
-import briefingMap from '../today/briefing/MapPlace.tsx?raw';
+import briefing from '../today/briefing/TrainingBriefing.tsx?raw';
 import searching from './RouteSearching.tsx?raw';
 import map from './RouteMap.tsx?raw';
 
-const briefing = briefingMain + briefingMap;
 // The whole folder, for what may be nowhere.
 const searchParts = Object.entries(import.meta.glob<string>('./search/*.ts', { query: '?raw', import: 'default', eager: true }));
 
@@ -49,11 +47,12 @@ describe('Start bij in the direction and on the screen', () => {
     expect(briefing).not.toContain('<Chip tone="quiet" selected={p.key === view.place}');
     expect(css).toMatch(/\.st-chip\.quiet\[aria-pressed="true"\] \{ border-color: var\(--color-control-border\); background: var\(--color-track\); color: var\(--color-ink\); font-weight: 600; \}/);
   });
-  it('during searching the advice line has a fixed height of two lines, and the fallback line stays under it', async () => {
+  it('during searching the advice line has a fixed height of two lines, and the fallback line stays with it', async () => {
     const line = (await import('./PlaceAdviceLine.tsx?raw')).default as string;
     expect(line).toContain("const TWO_LINES = '2.75rem';");
     expect(line).toContain('minHeight: TWO_LINES');
-    expect(briefing).toContain('const startLine = model.startLine ? <p role="status" className="text-sm leading-snug" style={dim}>{model.startLine}</p> : null;');
+    expect(briefing).toContain('(byRoute && model.startLine ? { extra: model.startLine } : {})');
+    expect(briefing).toContain('{byRoute && !adviceLine && searchOn && !showSaved && say(model.startLine)}');
   });
   it('the bar stops its frames after twice the limit', () => {
     expect(searching).toContain('BAR_STOP_FACTOR * limitMs) frame = requestAnimationFrame(tick)');

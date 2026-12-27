@@ -1,0 +1,353 @@
+// @vitest-environment happy-dom
+// The route in the Briefing, rendered: what lies behind the panel, what the panel says about it and the bar. The loops,
+// the places and the training are made up.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, createElement, type ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { buildDefaultProgramData } from '../../../data/defaultProgram';
+import type { RouteProposal, RouteTarget } from '../../../models/route';
+import type { PlannedSession } from '../../../models/training';
+import type { PlaceAdvice } from '../../../engine/route/placeAdvice';
+import { buildSessionBrief } from '../../../engine/today/sessionBrief';
+import { ADVICE_TEXT } from '../../../engine/route/placeAdviceUi';
+import { askStartLine, planStart, START_LINE_EXACT } from '../../../engine/route/routeStart';
+import { START_LOCATE_LIMIT_MS } from '../../../storage/route/routeStart';
+import { NO_PLACE_LINE, OFFLINE_LINE } from '../../../engine/route/routeSheet';
+import { briefingText } from '../../../text/briefing';
+import { routeStartText } from '../../../text/routeStart';
+import { routeWayText } from '../../../text/routeWay';
+import { addDays, todayISO } from '../../../utils/dates';
+import type { RouteSearchModel } from '../../route/search/routeSearchModel';
+import { TrainingBriefing } from './TrainingBriefing';
+
+const { templates, program } = buildDefaultProgramData();
+const HILLS = templates.find((t) => t.id === 'tpl_hill_intervals')!;
+const EASY = templates.find((t) => t.id === 'tpl_easy_run')!;
+const TODAY = todayISO();
+const row = (templateId: string, date = TODAY): PlannedSession => ({ id: 'p1', templateId, scheduledDate: date, weekStartDate: date, status: 'planned', order: 0 });
+
+const target: RouteTarget = { distanceKm: 7, ascentM: 200 };
+const loop = (over: Partial<RouteProposal> = {}): RouteProposal => ({ style: 'adventure', source: 'brouter', points: [{ lat: 0, lon: 0, ele: 10 }, { lat: 0.01, lon: 0, ele: 60 }], distanceM: 7_200, ascentM: 210, repeatedShare: 0, hills: 2, ...over });
+const a = loop();
+const s = loop({ style: 'simple', distanceM: 7_000, ascentM: 190, hills: 1 });
+const spot = { name: 'Heuveltop Zandrug', minutes: 20, travel: 'drive' as const, point: { lat: 52, lon: 5 }, spotId: 'x' };
+const drive = { kind: 'advice', state: 'drive', rule: '0', spot, reason: 'Reden achter de i.' } as PlaceAdvice;
+const nearer = { kind: 'advice', state: 'nearer', rule: '0', spot: { ...spot, minutes: 8, travel: 'walk' }, reason: 'Reden achter de i.' } as PlaceAdvice;
+const home = { kind: 'advice', state: 'home', rule: 'A', indoor: { main: 'treadmill', mainKey: 'incline_treadmill_intervals' }, miss: 'Je mist hoogtemeters.', reason: 'Reden achter de i.' } as PlaceAdvice;
+
+const fake = vi.hoisted(() => ({ place: undefined as string | undefined, model: {} as unknown, advice: undefined as unknown, motion: 'full', settings: {} as object }));
+vi.mock('../../../state/AppDataContext', () => ({
+  useAppData: () => ({ settings: fake.settings, sessionLogs: [], plannedSessions: [], templates, program, weather: {}, leavePeriods: [], injuryNotes: [], updateSettings: async () => undefined, goals: [], trainingGoals: [], goalMilestones: [], strengthExternal: [], strengthProgramStrategies: [] }),
+}));
+vi.mock('../../core/Portal', () => ({ Portal: ({ children }: { children: ReactNode }) => children }));
+vi.mock('../../core/motion', () => ({ useMotionMode: () => fake.motion }));
+vi.mock('../../../storage/route/trainingPlace', () => ({ peekTrainingPlaces: () => (fake.place ? { p1: fake.place } : {}), getTrainingPlace: async () => fake.place, getTrainingPlaces: async () => (fake.place ? { p1: fake.place } : {}), onTrainingPlaceChange: () => () => undefined }));
+vi.mock('../../route/usePlaceAdvice', () => ({ usePlaceAdvice: () => fake.advice }));
+vi.mock('../../route/search/useRouteSearch', () => ({ useRouteSearch: () => fake.model }));
+
+function model(over: Partial<RouteSearchModel> = {}): RouteSearchModel {
+  return {
+    stage: 'plans', lat: 52, lon: 5, target, trainingTarget: target, startLine: '',
+    startChips: [{ kind: 'here', label: 'Vanaf hier' }, { kind: 'home', label: 'Thuis', placeId: 'h' }, { kind: 'other', label: 'Andere plek' }], startChip: 'here', savedStarts: [], hasHome: true,
+    order: ['adventure', 'simple'], plans: { adventure: { ok: true, proposal: a }, simple: { ok: true, proposal: s } }, okStyles: ['adventure', 'simple'], picked: 'adventure', pickedOutcome: { ok: true, proposal: a },
+    mapRoutes: [{ style: 'adventure', points: a.points }], mapStartPoint: { lat: 0, lon: 0 }, base: 'dark', photo: 'map', steps: ['terrain', 'routes'], currentStep: 'terrain', limitLine: 'Hoogstens een halve minuut.', limitMs: 30_000, searchKey: 'k',
+    foundLines: [], mapLine: '', sources: [], parts: [], sender: null, adjust: { deltaKm: 0, avoid: [], reversed: [] }, adjustLine: '', adjustFail: '',
+    other: { available: false, windLine: '', busy: false, failLine: '', note: '' }, pieces: [], failLine: '', ...over,
+  } as unknown as RouteSearchModel;
+}
+const NO_LOOP = { plans: undefined, okStyles: [], picked: undefined, pickedOutcome: undefined, mapRoutes: [] };
+
+const render = (m: RouteSearchModel = model(), { advice, template = HILLS, date = TODAY, byHand = true }: { advice?: PlaceAdvice; template?: typeof HILLS; date?: string; byHand?: boolean } = {}) => {
+  fake.model = m;
+  fake.advice = advice;
+  return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TrainingBriefing, { template, session: row(template.id, date), date, program, onClose: () => undefined, ...(byHand ? { onManual: () => undefined } : {}) })));
+};
+const LOOP_MAP = `aria-label="${routeWayText.map.bigger}"`;
+const kindOfMap = (html: string) => /data-briefing-map="(\w+)"/.exec(html)?.[1];
+const bar = (html: string) => html.split('data-briefing-bar')[1] ?? '';
+
+beforeEach(() => {
+  fake.motion = 'full';
+  fake.settings = {};
+});
+
+describe('the map behind the panel', () => {
+  it('is quiet: no Kaart or Luchtfoto and no round buttons; the whole map opens the route screen', () => {
+    const html = render();
+    expect(kindOfMap(html)).toBe('route');
+    expect(html).toContain(LOOP_MAP);
+    expect(html).toContain('touch-action:pan-y');
+    for (const word of ['>Kaart<', '>Luchtfoto<', 'Naar mijn plek', 'Alles in beeld', 'Bewaar als plek', 'Start hier', '>Groter<', '>Kies<', 'aria-label="Start bij"']) expect(html).not.toContain(word);
+  });
+  it('lies under a panel at rest, with the figures first and the stop rules one tap away', () => {
+    const html = render();
+    expect(html).toContain('data-map-panel="rest"');
+    expect(html).toContain(`aria-label="${briefingText.toStopRules}"`);
+    const panel = html.split('data-map-panel')[1];
+    expect(panel.indexOf('data-figures')).toBeLessThan(panel.indexOf('data-panel-block="stop"'));
+  });
+  it('shows the numbers of the chosen loop and says nothing about the other one', () => {
+    const html = render();
+    expect(html).toContain('7,2');
+    expect(html).toContain('210');
+    expect(html).not.toMatch(/Heen en weer|Simpel|Avontuurlijk/);
+  });
+  it('searching: the area on the map without a loop, and the step with its bar in the panel', () => {
+    const html = render(model({ stage: 'searching', ...NO_LOOP }));
+    expect(kindOfMap(html)).toBe('around');
+    expect(html).not.toContain(LOOP_MAP);
+    expect(html).toContain(`aria-label="${briefingText.openMap}"`);
+    expect(html.split('data-briefing-map')[1].split('Je training')[0]).toContain('data-bar=');
+    // On the map, so nothing in the panel moves when the search ends.
+    expect(html.split(`aria-label="${briefingText.panel}"`)[1]).not.toContain('data-bar=');
+  });
+  it('while your position is being read no map is asked around your exact home', () => {
+    const html = render(model({ stage: 'searching', locating: true, homePoint: { lat: 51.51234, lon: 4.51234 }, mapStartPoint: undefined, ...NO_LOOP }));
+    expect(kindOfMap(html)).toBe('none');
+  });
+  it('is at its end state right away in Rustig and Uit, with the same layout', () => {
+    const full = render();
+    for (const mode of ['calm', 'off']) {
+      fake.motion = mode;
+      expect(render()).toBe(full);
+    }
+  });
+});
+
+describe('before there is a loop', () => {
+  it('the first question: three ways to say where, nothing on the map yet, and Liever niet', () => {
+    const html = render(model({ stage: 'first-question', ...NO_LOOP }));
+    expect(html).toContain(briefingText.start.title);
+    for (const word of [routeWayText.panel.here, routeWayText.panel.home, routeWayText.panel.approx]) expect(html).toContain(`>${word}<`);
+    expect(html).toContain(briefingText.start.line);
+    expect(html).toContain(`>${routeWayText.panel.notNow}<`);
+    expect(kindOfMap(html)).toBe('none');
+  });
+  it('the setting Na een tik: today too only the button, and no map', () => {
+    fake.settings = { routeSearch: 'tap' };
+    const html = render(model({ stage: 'searching', ...NO_LOOP }));
+    expect(html).toContain(`>${routeWayText.briefing.search}<`);
+    expect(kindOfMap(html)).toBe('none');
+  });
+  it('after Liever niet: one button to search after all, no question and no map', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    fake.model = model({ stage: 'first-question', ...NO_LOOP });
+    fake.advice = undefined;
+    const box = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(box);
+    await act(async () => root.render(createElement(MemoryRouter, null, createElement(TrainingBriefing, { template: HILLS, session: row(HILLS.id), date: TODAY, program, onClose: () => undefined }))));
+    const button = (word: string) => [...box.querySelectorAll('button')].find((b) => b.textContent === word);
+    await act(async () => button(routeWayText.panel.notNow)!.click());
+    expect(button(routeWayText.panel.notNow)).toBeUndefined();
+    expect(button(routeWayText.briefing.search)).toBeDefined();
+    expect(kindOfMap(box.innerHTML)).toBe('none');
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  });
+  it('later than tomorrow: no search by itself, but Zoek een lus, also when the first question was never answered', () => {
+    for (const stage of ['searching', 'first-question'] as const) {
+      const html = render(model({ stage, ...NO_LOOP }), { date: addDays(TODAY, 4) });
+      expect(html).toContain(`>${routeWayText.briefing.search}<`);
+      expect(html).not.toContain(briefingText.start.title);
+      expect(html).not.toContain('data-bar=');
+      expect(kindOfMap(html)).toBe('none');
+    }
+  });
+  it('no network: the line and Opnieuw, and nothing asks for a map', () => {
+    const html = render(model({ stage: 'offline', failLine: OFFLINE_LINE, ...NO_LOOP }));
+    expect(html).toContain(OFFLINE_LINE);
+    expect(html).toContain(`>${routeWayText.panel.again}<`);
+    expect(kindOfMap(html)).toBe('none');
+  });
+  it('no place: no dead-end sentence, but the way to the place choice', () => {
+    const html = render(model({ stage: 'no-place', ...NO_LOOP }));
+    expect(html).toContain(routeWayText.briefing.noPlace);
+    expect(html).toContain(`>${routeWayText.briefing.choosePlace}<`);
+    expect(html).not.toContain(NO_PLACE_LINE);
+  });
+  it('no permission for your location: the question with Opnieuw and Andere plek, no loop and no silent Thuis', () => {
+    expect(planStart({ mode: 'here', home: { lat: 51.5, lon: 4.5 }, found: { ok: false, reason: 'denied' } }).kind).toBe('ask');
+    const html = render(model({ stage: 'ask', ask: { line: askStartLine('denied', true), homeOffered: true }, askCenter: { kind: 'town', point: { lat: 52.09, lon: 5.12 }, line: '' }, ...NO_LOOP }));
+    expect(html).toContain(askStartLine('denied', true));
+    expect(html).toContain(`>${routeWayText.panel.again}<`);
+    expect(html).toContain(`>${routeStartText.otherPlace}<`);
+    expect(html).not.toContain(START_LINE_EXACT);
+    expect(START_LOCATE_LIMIT_MS).toBeLessThanOrEqual(15_000);
+    expect(kindOfMap(html)).toBe('around');
+    expect(html).not.toContain(LOOP_MAP);
+  });
+  it('no route found: per kind the reason and Opnieuw zoeken, no loop on the map', () => {
+    const fail = { ok: false as const, reason: 'nothing' as const };
+    const html = render(model({ ...NO_LOOP, plans: { adventure: fail, simple: fail } }));
+    expect(html).toContain(`>${routeWayText.briefing.retry}<`);
+    expect(html).toContain('Rondje: ');
+    expect(html).not.toContain(LOOP_MAP);
+  });
+  it('no answer from the route planner: one error line for the search, not an outcome per loop', () => {
+    const html = render(model({ ...NO_LOOP, plans: { adventure: { ok: false, reason: 'network' }, simple: { ok: false, reason: 'nothing' } } as unknown as RouteSearchModel['plans'] }));
+    expect(html).toContain('De routeplanner antwoordde niet.');
+    expect(html).not.toContain('Geen helling gevonden');
+    expect(html).not.toContain('Rondje:');
+  });
+});
+
+describe('the advice for a training with climb', () => {
+  it('driving: the place with its i, and the loop on the map', () => {
+    const html = render(model(), { advice: drive });
+    expect(html).toContain('Heuveltop Zandrug');
+    expect(html).toContain(`aria-label="${ADVICE_TEXT.why}"`);
+    expect(html).toContain(LOOP_MAP);
+    expect(html).not.toContain('Waar train je?');
+  });
+  it('a hill closer by: the same layout with the current place', () => {
+    const html = render(model(), { advice: nearer });
+    expect(html).toContain('Heuveltop Zandrug');
+    expect(html).toContain(LOOP_MAP);
+  });
+  it('stay in: what you miss, and the programme indoors in place of the map', () => {
+    const html = render(model(), { advice: home });
+    expect(html).toContain('Je mist hoogtemeters.');
+    expect(html).toContain('data-indoor');
+    expect(kindOfMap(html)).toBeUndefined();
+  });
+  it('do it here: the numbers in the line', () => {
+    const html = render(model(), { advice: { kind: 'none', cause: 'fits', ascentM: 280, askedM: 300 } as PlaceAdvice });
+    expect(html).toContain('Doe het hier: je lus haalt 280 m, je training vraagt 300.');
+    expect(html).toContain(LOOP_MAP);
+  });
+  it('while searching the advice line keeps its place, and the bar says what happens', () => {
+    const html = render(model({ stage: 'searching', ...NO_LOOP }), { advice: { kind: 'none', cause: 'searching' } as PlaceAdvice });
+    expect(html).toContain('data-bar=');
+  });
+  it('a long place name runs over at most two lines and nothing has a fixed width', () => {
+    const html = render(model(), { advice: { ...drive, spot: { ...spot, name: 'Heuveltop Zandrug bij de Oude Zandweg' } } as PlaceAdvice });
+    expect(html).toContain('line-clamp-2');
+    expect(html).not.toMatch(/ w-\[\d{3,}px\]/);
+  });
+  it('if Heen en weer was dropped, the panel says that it is a Rondje', () => {
+    const m = model({ order: ['simple', 'adventure'], plans: { simple: { ok: false, reason: 'nothing' }, adventure: { ok: true, proposal: a } } as unknown as RouteSearchModel['plans'], okStyles: ['adventure'] });
+    expect(render(m, { advice: drive })).toContain('Heen en weer lukte niet, dit is een Rondje.');
+    expect(render(model(), { advice: drive })).not.toContain('lukte niet');
+  });
+});
+
+describe('what the route misses', () => {
+  const short = loop({ style: 'simple', distanceM: 5_000, ascentM: 0, hills: 0 });
+  const plans = { adventure: { ok: true as const, proposal: a }, simple: { ok: true as const, proposal: short } };
+  const amberIn = (html: string) => (html.split('data-figures')[1]?.split('data-briefing-row')[0].match(/color:var\(--color-warning\)/g) ?? []).length;
+  it('is amber in the figures of the chosen loop; the other loop does not count', () => {
+    expect(amberIn(render(model({ plans }), { template: EASY }))).toBe(0);
+    expect(amberIn(render(model({ plans, picked: 'simple', pickedOutcome: { ok: true, proposal: short } }), { template: EASY }))).toBeGreaterThan(0);
+  });
+});
+
+describe('while a search runs nothing you can tap moves', () => {
+  const offer = { ascent: { view: { kind: 'offer', from: 110, to: 50 }, accept: () => undefined, later: () => undefined, undo: () => undefined } } as unknown as Partial<RouteSearchModel>;
+  const taps = (html: string) => [...html.split(`aria-label="${briefingText.panel}"`)[1].split('data-briefing-bar')[0].matchAll(/<(?:button|a) [^>]*?(?:aria-label="([^"]*)")?[^>]*>([^<]*)/g)].map((m) => m[1] ?? m[2]);
+  it('the question about the climb comes under the tiles, and only when the search is done', () => {
+    const busy = render(model({ ...offer, more: true }));
+    const done = render(model(offer));
+    expect(busy).not.toContain('data-offer="hoogtemeters"');
+    expect(done.indexOf('data-offer="hoogtemeters"')).toBeGreaterThan(done.lastIndexOf('data-briefing-row'));
+    expect(done.indexOf('data-offer="hoogtemeters"')).toBeLessThan(done.indexOf('data-panel-block="stop"'));
+  });
+  it('what you could tap while it ran stands in the same order when it is done', () => {
+    const before = taps(render(model({ stage: 'searching', ...NO_LOOP })));
+    const after = taps(render(model(offer))).filter((name) => name !== briefingText.toQuestion);
+    expect(before.length).toBeGreaterThan(3);
+    expect(after.slice(0, before.length)).toEqual(before);
+  });
+  it('the numbers lead to the question, and only when there is one', () => {
+    expect(render(model(offer))).toContain(`aria-label="${briefingText.toQuestion}"`);
+    expect(render(model())).not.toContain(`aria-label="${briefingText.toQuestion}"`);
+  });
+  it('when the search itself puts the programme indoors there, a tap on its way does nothing', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    let now = 1000;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += 0.01));
+    fake.model = model();
+    fake.advice = undefined;
+    const manual = vi.fn();
+    const box = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(box);
+    const draw = () => act(async () => root.render(createElement(MemoryRouter, null, createElement(TrainingBriefing, { template: HILLS, session: row(HILLS.id), date: TODAY, program, onClose: () => undefined, onManual: manual }))));
+    const done = () => act(async () => [...box.querySelectorAll('button')].find((b) => b.textContent === 'Gedaan')!.click());
+    await draw();
+    fake.advice = home;
+    await draw();
+    expect(box.innerHTML).toContain('data-indoor');
+    await done();
+    expect(manual).not.toHaveBeenCalled();
+    now += 700;
+    await done();
+    expect(manual).toHaveBeenCalledTimes(1);
+    await act(async () => root.unmount());
+    fake.advice = undefined;
+    clock.mockRestore();
+    vi.unstubAllGlobals();
+  });
+  it('a failure that comes up by itself puts Opnieuw where the map was, so a tap on its way does nothing', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    const retry = vi.fn();
+    fake.model = model();
+    fake.advice = undefined;
+    const box = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(box);
+    const draw = () => act(async () => root.render(createElement(MemoryRouter, null, createElement(TrainingBriefing, { template: HILLS, session: row(HILLS.id), date: TODAY, program, onClose: () => undefined }))));
+    const again = () => [...box.querySelectorAll('button')].find((b) => b.textContent === routeWayText.panel.again)!.click();
+    await draw();
+    let now = performance.now();
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += 0.01));
+    fake.model = model({ stage: 'offline', failLine: OFFLINE_LINE, retry, ...NO_LOOP });
+    await draw();
+    again();
+    expect(retry).not.toHaveBeenCalled();
+    now += 700;
+    again();
+    expect(retry).toHaveBeenCalledTimes(1);
+    await act(async () => root.unmount());
+    clock.mockRestore();
+    vi.unstubAllGlobals();
+  });
+  it('without a loop Gedaan keeps its place beside the route button', () => {
+    const fail = { ok: false as const, reason: 'nothing' as const };
+    const html = bar(render(model({ ...NO_LOOP, plans: { adventure: fail, simple: fail } })));
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>GPX downloaden/);
+    expect(html).toContain('Gedaan');
+  });
+});
+
+describe('what the panel always keeps', () => {
+  it('every stop rule, word for word', () => {
+    for (const template of [HILLS, EASY]) {
+      const signals = buildSessionBrief(template, TODAY, program, {}).stopSignals;
+      expect(signals.length).toBeGreaterThan(0);
+      const html = render(model(), { template }).split('data-panel-block="stop"')[1];
+      for (const signal of signals) expect(html).toContain(signal);
+    }
+  });
+  it('the flat version you chose, with its way back, also when no search runs', () => {
+    fake.place = 'hill_blocks_flat';
+    const html = render(model({ stage: 'searching', ...NO_LOOP }), { date: addDays(TODAY, 4) });
+    fake.place = undefined;
+    expect(html).toContain('data-flat-version="chosen"');
+    expect(html).toContain('>Terugzetten<');
+  });
+});
+
+describe('the bar', () => {
+  it('without a route to send, Gedaan is a quiet button, so a search can still make the route the main one', () => {
+    const html = bar(render(model({ stage: 'first-question', ...NO_LOOP })));
+    expect(html).toContain('Gedaan');
+    expect(html).not.toContain('--color-accent)');
+  });
+  it('the route button is there while searching, switched off, so nothing jumps under your thumb', () => {
+    expect(bar(render(model({ stage: 'searching', ...NO_LOOP })))).toMatch(/<button[^>]*disabled=""[^>]*>GPX downloaden/);
+    expect(bar(render())).toMatch(/<button(?![^>]*disabled="")[^>]*>GPX downloaden/);
+  });
+  it('never holds more than two buttons', () => {
+    for (const byHand of [true, false]) expect((bar(render(model(), { byHand })).match(/<(button|a) /g) ?? []).length).toBeLessThanOrEqual(2);
+  });
+});

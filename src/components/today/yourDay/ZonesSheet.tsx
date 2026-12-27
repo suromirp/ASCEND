@@ -7,10 +7,12 @@ import { TextButton } from '../../core/TextButton';
 import { EFFORT_COLOR } from '../../core/effortColor';
 import { ZONE_GUIDE_TEXT, type ZoneGuide } from '../../../engine/body/zoneGuide';
 import { ZONE_SENTENCE } from './zone';
+import { capitalize } from '../../../utils/capitalize';
 
 // Your own heart rate and pace per zone, only where the app has them. Without an own heart rate the way to the
 // settings is at the bottom.
-export function ZonesSheet({ eyebrow, guide, onSettings, onClose }: { eyebrow: string; guide: ZoneGuide; onSettings: () => void; onClose: () => void }) {
+// `note`: where the pace of today comes from.
+export function ZonesSheet({ eyebrow, guide, note, onSettings, onClose }: { eyebrow: string; guide: ZoneGuide; note?: string; onSettings: () => void; onClose: () => void }) {
   const { closing, requestClose, sheetRef } = useSheetClose(onClose);
   const [why, setWhy] = useState(false);
   return (
@@ -34,6 +36,7 @@ export function ZonesSheet({ eyebrow, guide, onSettings, onClose }: { eyebrow: s
                 {guide.source.map((line) => <p key={line} className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{line}</p>)}
               </div>
             )}
+            {note && <p className="mb-3 text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{note}</p>}
             <ul className="flex flex-col gap-1">
               {guide.rows.map((row) => (
                 <li
@@ -51,6 +54,7 @@ export function ZonesSheet({ eyebrow, guide, onSettings, onClose }: { eyebrow: s
                       )}
                     </div>
                     <p className="text-xs leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{ZONE_SENTENCE[row.zone]}</p>
+                    {row.today && guide.todayBpm && guide.todayBpm !== row.bpm && <p className="mt-0.5 text-xs leading-snug tabular-nums" style={{ color: 'var(--color-ink)' }}>{`${capitalize(guide.todayBpm)}.`}</p>}
                   </div>
                 </li>
               ))}
