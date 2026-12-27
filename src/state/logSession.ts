@@ -141,6 +141,7 @@ async function writeLog(input: LogSessionInput, opts: LogSessionOpts | undefined
       ...(input.fileDurationMinutes ? { fileDurationMinutes: input.fileDurationMinutes } : {}),
       ...(input.forgeLog && input.forgeLog.length > 0 ? { forgeLog: input.forgeLog } : {}),
       ...(input.leftOut && input.leftOut.length > 0 ? { leftOut: input.leftOut } : {}),
+      ...(input.trailRun ? { trailRun: true as const } : {}),
       legsAtStart: input.legsAtStart,
       externalId: input.externalId,
       sourceSync: input.sourceSync,
@@ -216,7 +217,9 @@ async function writeLog(input: LogSessionInput, opts: LogSessionOpts | undefined
       const pieces = { pieces: tempoPiecesOn({ tempoStablePieces: settings.tempoStablePieces }) };
       const trend = aerobicTrend(allLogs, allTemplates, currentProgram, settings.heartRate, log.completedDate, excluded, pieces);
       const lastProgress = await MetaRepo.get<ProgressCelebrated>('aerobicProgressCelebrated');
-      const counted = trend.runs > aerobicTrend(allLogs.filter((l) => l.id !== log.id), allTemplates, currentProgram, settings.heartRate, log.completedDate, excluded, pieces).runs;
+      // The surface of this run comes from the map later, so an unknown one may tell it too: the trend rests on the
+      // road runs before it.
+      const counted = trend.measurements.some((m) => m.logId === log.id && (m.counts || m.ground === 'unknown'));
       const progress = counted ? progressMoment(trend, lastProgress, log.completedDate) : undefined;
       const near = celebratedChange(trend);
       if (progress && near !== undefined) {

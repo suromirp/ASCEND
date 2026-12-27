@@ -79,6 +79,7 @@ export function useShownSwitches(): { switches: Record<ShownId, Switch>; legNote
     'run-detail-patronen': (on) => setDetail({ patterns: on }),
     'run-detail-advies': (on) => setDetail({ advice: on }),
     'zweet-vragen': flag('askSweat'),
+    'loop-waar': flag('askGround'),
     citaten: card('completionMoment'),
     'wat-teken': flag('influenceSign'),
     twijfeltest: flag('askDoubtTest'),

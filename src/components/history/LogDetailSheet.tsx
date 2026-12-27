@@ -34,6 +34,7 @@ import { cleanDetails, detailForm, plannedDetails, workoutLine } from '../../eng
 import { buildWorkoutPlan } from '../../engine/forge/session/workoutPlan';
 import { WorkoutDetailsFields } from './WorkoutDetailsFields';
 import { TrimSheet } from './TrimSheet';
+import { GroundRow } from '../running/GroundCards';
 import { WatchRouteRow } from '../integrations/WatchRouteRow';
 import { ForgeLogSheet } from '../forge/session/ForgeLogSheet';
 import { StravaTextButton } from '../integrations/StravaTextButton';
@@ -388,6 +389,8 @@ export function LogDetailSheet({ log: shown, templateName, onClose }: { log: Ses
               <div className="flex"><SecondaryButton onClick={() => setTrimming(true)}>Inkorten</SecondaryButton></div>
             </div>
           ))}
+
+          <GroundRow log={log} />
 
           {/* Only a tap fetches the track of this run, and only the route is kept. */}
           <WatchRouteRow log={log} />

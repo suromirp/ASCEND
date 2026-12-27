@@ -82,7 +82,7 @@ function efficiencyRow(input: RunTrendsInput): TrendRow {
   const criteria = [...zone2Criteria(trend, input.tempoPieces !== false), `de laatste ${TREND_WEEKS} weken`];
   const model: SheetModel =
     !s || change === undefined || trend.recentSec === undefined || trend.earlierSec === undefined
-      ? empty('efficiency', 'Efficiëntie', 'pace', trendVerdict(trend) ?? `Voor een uitspraak zijn minstens ${ZONE2_RULES.firstRuns} lopen met een stuk in zone 2 nodig, ${firstRulePhrase()}.`, criteria)
+      ? empty('efficiency', 'Efficiëntie', 'pace', trendVerdict(trend) ?? `Voor een uitspraak zijn minstens ${ZONE2_RULES.firstRuns} lopen op de weg met een stuk in zone 2 nodig, ${firstRulePhrase()}.`, criteria)
       : {
           topic: 'efficiency',
           title: 'Efficiëntie',
@@ -96,7 +96,7 @@ function efficiencyRow(input: RunTrendsInput): TrendRow {
           },
           series: points,
           seriesFormat: 'pace',
-          strengthText: `Dit is dezelfde trend als de kaart Tempo bij zone 2. Het is je tempo bij één hartslag, als rechte lijn door je lopen van de laatste 8 weken, met een marge waar je voor 80 procent zeker van bent. Eén rustige loop schommelt zelf zo'n 3 procent. Een echte verbetering is ongeveer 1 tot 2 procent per maand. Ligt de marge over nul, dan heet het Normaal.`,
+          strengthText: `Dit is dezelfde trend als de kaart Tempo bij zone 2. Het is je tempo bij één hartslag, als rechte lijn door je lopen op de weg van de laatste 8 weken, met een marge waar je voor 80 procent zeker van bent. Eén rustige loop schommelt zelf zo'n 3 procent. Een echte verbetering is ongeveer 1 tot 2 procent per maand. Ligt de marge over nul, dan heet het Normaal.`,
           meaning:
             word === 'Beter'
               ? 'Je loopt bij dezelfde hartslag sneller dan een maand geleden. Dat is de vooruitgang die telt.'
