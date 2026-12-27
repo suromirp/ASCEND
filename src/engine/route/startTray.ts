@@ -29,6 +29,19 @@ export function swipedSize(size: TraySize, dyPx: number): TraySize {
 }
 
 /** A tap on the grip: always a visible change, larger until the panel is open and then round to the strip, so a tap or a key reaches every size. */
+/**
+ * The size that belongs to a height while the finger holds the panel: the nearest of the three. The panel itself follows
+ * the finger; this only says which content it shows on the way.
+ */
+export function sizeAtHeight(heightPx: number, rest: Record<TraySize, number>): TraySize {
+  if (heightPx < (rest.strip + rest.half) / 2) return 'strip';
+  return heightPx < (rest.half + rest.open) / 2 ? 'half' : 'open';
+}
+
+/** The height the panel has under the finger: never below the strip, never above open. */
+export const heldHeight = (startPx: number, dyPx: number, rest: Record<TraySize, number>): number =>
+  Math.min(rest.open, Math.max(rest.strip, startPx - dyPx));
+
 export function tappedSize(size: TraySize): TraySize {
   return size === 'open' ? 'strip' : steppedSize(size, 'larger');
 }

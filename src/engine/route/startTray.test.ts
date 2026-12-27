@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RouteProposal, RouteTarget } from '../../models/route';
-import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts, rowScroll, keptFacts, cardStatus, panelLines, cardScroll, cardMessage, detailLines } from './startTray';
+import { SWIPE_STEP_PX, heldHeight, sizeAtHeight, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts, rowScroll, keptFacts, cardStatus, panelLines, cardScroll, cardMessage, detailLines } from './startTray';
 import { sessionRouteFacts } from './sessionRoute';
 
 const line = (ele: number[]) => ele.map((e, i) => ({ lat: 52 + i * 0.001, lon: 6, ele: e }));
@@ -186,5 +186,20 @@ describe('what the open panel keeps saying', () => {
   it('says nothing twice and nothing the chosen card shows', () => {
     expect(panelLines({ ...i, inCard: i.why })).toEqual([i.startLine]);
     expect(panelLines({ startLine: i.usual[0], usual: i.usual, inCard: undefined })).toEqual([]);
+  });
+});
+
+describe('the panel under the finger', () => {
+  const rest = { strip: 100, half: 400, open: 560 };
+  it('follows the finger between the strip and open, never further', () => {
+    expect(heldHeight(400, -60, rest)).toBe(460);
+    expect(heldHeight(400, 500, rest)).toBe(100);
+    expect(heldHeight(400, -500, rest)).toBe(560);
+  });
+  it('shows the content of the nearest size on the way', () => {
+    expect(sizeAtHeight(120, rest)).toBe('strip');
+    expect(sizeAtHeight(260, rest)).toBe('half');
+    expect(sizeAtHeight(470, rest)).toBe('half');
+    expect(sizeAtHeight(490, rest)).toBe('open');
   });
 });

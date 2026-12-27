@@ -1,8 +1,10 @@
-// The panel under the map of the start screen: a grip you swipe or tap, and three sizes. It only holds the size; what
+// The panel under the map of the start screen: a grip you drag or tap, and three sizes. Under the finger the panel
+// follows it; let go and it rests at the nearest size. It only holds the size; what
 // each size shows is up to the screen. Pure rules: engine/route/startTray.ts.
 
-import { useRef, type PointerEvent, type ReactNode } from 'react';
-import { SWIPE_STEP_PX, swipedSize, tappedSize, type TraySize } from '../../../engine/route/startTray';
+import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useMotionMode } from '../../core/motion';
+import { SWIPE_STEP_PX, heldHeight, sizeAtHeight, tappedSize, type TraySize } from '../../../engine/route/startTray';
 import { routeStartText as text } from '../../../text/routeStart';
 import { haptics } from '../../../utils/haptics';
 
@@ -12,12 +14,22 @@ import { haptics } from '../../../utils/haptics';
 const HEIGHT: Record<TraySize, string> = { strip: '', half: 'h-[min(28rem,58vh)]', open: 'h-[min(36rem,72vh)]' };
 
 export function StartTray({ size, onSize, children, footer, over = false }: { size: TraySize; onSize: (next: TraySize) => void; children?: ReactNode; footer?: ReactNode; over?: boolean }) {
-  // Where the finger went down, and whether this touch already moved the panel: then lifting it is no tap.
-  const drag = useRef<{ y: number; moved: boolean } | undefined>(undefined);
+  // Where the finger went down, how high the panel was then, and whether this touch already moved it: then lifting is no tap.
+  const drag = useRef<{ y: number; height: number; rest: Record<TraySize, number>; moved: boolean } | undefined>(undefined);
+  const body = useRef<HTMLDivElement>(null);
+  // The height under the finger; without a finger the size decides.
+  const [held, setHeld] = useState<number>();
+  const motion = useMotionMode();
   const down = (e: PointerEvent<HTMLButtonElement>) => {
     // Only a finger, a pen or the main mouse button drags.
     if (e.button !== 0) return;
-    drag.current = { y: e.clientY, moved: false };
+    const height = body.current?.getBoundingClientRect().height ?? 0;
+    // The same heights as the classes below, in pixels of this phone and its letter size.
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const vh = window.innerHeight;
+    const half = Math.min(28 * rem, 0.58 * vh);
+    const rest = { strip: size === 'strip' && height > 0 ? height : Math.min(half, 8 * rem), half, open: Math.min(36 * rem, 0.72 * vh) };
+    drag.current = { y: e.clientY, height, rest, moved: false };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
   const move = (e: PointerEvent<HTMLButtonElement>) => {
@@ -26,13 +38,15 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
     // A mouse that moves without a button held is no drag.
     if (e.pointerType === 'mouse' && e.buttons === 0) {
       drag.current = undefined;
+      setHeld(undefined);
       return;
     }
     const dy = e.clientY - d.y;
-    if (Math.abs(dy) < SWIPE_STEP_PX) return;
-    // Each step starts again from here, so one long swipe goes from the strip to open.
-    drag.current = { y: e.clientY, moved: true };
-    const next = swipedSize(size, dy);
+    if (!d.moved && Math.abs(dy) < SWIPE_STEP_PX) return;
+    d.moved = true;
+    const height = heldHeight(d.height, dy, d.rest);
+    setHeld(height);
+    const next = sizeAtHeight(height, d.rest);
     if (next !== size) {
       haptics.tap();
       onSize(next);
@@ -41,7 +55,10 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
   // Lifting the finger keeps what this touch did until the click that may follow it; the next touch starts fresh.
   const cancel = () => {
     drag.current = undefined;
+    setHeld(undefined);
   };
+  // Let go: the panel rests at the size it shows.
+  const up = () => setHeld(undefined);
   const under = 'calc(var(--edge-bottom) + 12px)';
   return (
     <div className={`relative shrink-0 border-t${over ? ' rounded-t-2xl' : ''}`} style={{ background: 'var(--color-card)', borderColor: 'var(--color-card-border)' }} data-tray-size={size}>
@@ -51,6 +68,7 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
         aria-expanded={size !== 'strip'}
         onPointerDown={down}
         onPointerMove={move}
+        onPointerUp={up}
         onPointerCancel={cancel}
         // The click is the tap, and the keyboard: a swipe that moved the panel ends without one.
         onClick={(e) => {
@@ -67,8 +85,8 @@ export function StartTray({ size, onSize, children, footer, over = false }: { si
       </button>
       {/* The padding is inside the part that scrolls, so a row that runs to the edge of the screen is not cut off. */}
       {/* Above the strip the panel has one height whatever it holds, so the switch at its top stays at one place. */}
-      <div data-no-sheet-drag="" className={`flex flex-col gap-2 pt-6 ${HEIGHT[size]}`} style={footer ? undefined : { paddingBottom: under }}>
-        {children && <div className={`overflow-y-auto overscroll-contain px-4 pb-2 ${size === 'strip' ? '' : 'min-h-0 flex-1'}`}>{children}</div>}
+      <div ref={body} data-no-sheet-drag="" className={`flex flex-col gap-2 pt-6 ${held === undefined ? HEIGHT[size] : ''}${held === undefined && motion === 'full' ? ' transition-[height] duration-200 ease-out' : ''}`} style={{ ...(footer ? {} : { paddingBottom: under }), ...(held === undefined ? {} : { height: `${held}px` }) }}>
+        {children && <div className={`overflow-y-auto overscroll-contain px-4 pb-2 ${size === 'strip' && held === undefined ? '' : 'min-h-0 flex-1'}`}>{children}</div>}
         {/* With its own ground: it stays in place while the panel comes up behind it (useMapGrow.ts). */}
         {footer && <div data-grow-foot="" className="relative mt-auto flex shrink-0 flex-col gap-2 px-4" style={{ paddingBottom: under, background: 'var(--color-card)' }}>{footer}</div>}
       </div>
