@@ -50,9 +50,10 @@ function StrapPanel({ port }: { port: HeartStrap }) {
     alive.current = true;
     // Back from the settings of the phone: something may have been allowed there.
     const back = () => {
-      if (!document.hidden) void look().catch(() => undefined);
+      if (document.hidden) return;
+      setProblem(undefined);
+      void look().catch(() => undefined);
     };
-    look().catch(() => alive.current && setProblem(text.failed));
     document.addEventListener('visibilitychange', back);
     return () => {
       alive.current = false;
@@ -60,6 +61,14 @@ function StrapPanel({ port }: { port: HeartStrap }) {
       void port.stopFind().catch(() => undefined);
     };
   }, [look, port]);
+
+  const load = useCallback(() => {
+    setProblem(undefined);
+    look().catch(() => alive.current && setProblem(text.failed));
+  }, [look]);
+  useEffect(load, [load]);
+  // What went wrong was about the moment before: with another phase it no longer holds.
+  useEffect(() => setProblem(undefined), [state.phase]);
 
   async function run(kind: 'asking' | 'finding', work: () => Promise<string | undefined>) {
     if (busy) return;
@@ -120,7 +129,14 @@ function StrapPanel({ port }: { port: HeartStrap }) {
     }
   };
 
-  if (!check) return problem ? <p className="st-hint warn" role="alert">{problem}</p> : <div style={{ minHeight: 160 }} />;
+  if (!check) {
+    return problem ? (
+      <>
+        <p className="st-hint warn" role="alert">{problem}</p>
+        <div className="st-btns"><SecondaryButton onClick={load}>{text.again}</SecondaryButton></div>
+      </>
+    ) : <div style={{ minHeight: 160 }} />;
+  }
 
   if (!paired) {
     return (
@@ -140,25 +156,27 @@ function StrapPanel({ port }: { port: HeartStrap }) {
   }
 
   const stuck = state.phase === 'permission' || state.phase === 'bluetooth';
-  const line = state.phase === 'permission' ? text.noPermission
-    : state.phase === 'bluetooth' ? text.bluetoothOff
+  const noPlace = state.phase === 'searching' && !check.place;
+  const line = noPlace ? text.placeOff
+    : state.phase === 'permission' ? text.noPermission
+      : state.phase === 'bluetooth' ? text.bluetoothOff
       : state.phase !== 'on' ? (state.lost ? text.lost : text.seeking)
         : state.loose ? text.loose
           : state.bpm === undefined ? text.noBeat
             : zoneless(settings.heartRate) ? text.noZones : '';
   return (
     <>
-      <HeartNow bpm={state.bpm} hr={settings.heartRate} />
+      <HeartNow bpm={state.bpm} hr={settings.heartRate} unsure={state.loose} />
       {/* Always the room of two lines, so that nothing jumps when the strap comes and goes. */}
-      <p className={`st-hint${stuck || state.loose ? ' warn' : ''}`} role="status" style={{ minHeight: 36 }}>{line}</p>
+      <p className={`st-hint${stuck || noPlace || state.loose ? ' warn' : ''}`} role="status" style={{ minHeight: 36 }}>{line}</p>
       {stuck && (
         <div className="st-btns first">
           <SecondaryButton disabled={busy !== undefined} onClick={() => void run('asking', allow)}>{state.phase === 'permission' ? text.allow : text.turnOn}</SecondaryButton>
         </div>
       )}
-      {problem && <p className="st-hint warn" role="alert">{problem}</p>}
+      {problem && problem !== line && <p className="st-hint warn" role="alert">{problem}</p>}
       <SettingsList className="mt-4">
-        <SettingsRow id="jouw-band" title={check.name || text.nameless} kind="static" value={state.phase === 'on' ? text.connected : text.notConnected} dim={state.phase !== 'on'} dot={state.phase === 'on' ? 'ok' : 'no'} />
+        <SettingsRow id="jouw-band" title={check.name || text.nameless} kind="static" sub={state.phase === 'on' ? text.connected : text.notConnected} dot={state.phase === 'on' ? 'ok' : 'no'} />
       </SettingsList>
       <TextButton tone="dim" className="mt-2" onClick={() => void forget()}>{text.forget}</TextButton>
     </>

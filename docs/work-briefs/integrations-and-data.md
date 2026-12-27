@@ -91,6 +91,8 @@ Android shell and updating it, and what ASCEND learns from that data.
 - Android ignores a sixth search within 30 seconds without an error: every search goes through `StrapTiming.java`.
 - A strap that another app holds no longer calls out, so a search misses it: `HeartStrap.java` asks the phone too.
 - Reconnect to the search result, never to a bare address: that hangs with a strap that uses a random address.
+- In the phase bluetooth or permission nothing tries again by itself: every way that can lift it (radio, permission, turning on,
+  back on the screen) calls `HeartStrap.wake()`.
 - Without a listener the strap is let go. With the screen off it stays only while the guided run runs.
 
 ### Backup

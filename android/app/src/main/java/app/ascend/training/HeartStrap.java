@@ -120,10 +120,11 @@ final class HeartStrap {
         this.context = context;
         kept = context.getSharedPreferences("heart-strap", Context.MODE_PRIVATE);
         manager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
+        // Exported because Bluetooth does not always run as the system itself. Only the system may send this message.
         ContextCompat.registerReceiver(context, new BroadcastReceiver() {
             @Override
             public void onReceive(Context c, Intent intent) { radioChanged(); }
-        }, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED);
+        }, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_EXPORTED);
     }
 
     // Who listens, and until when a connection may stay. A new screen may be there before the old one is gone.
@@ -141,7 +142,11 @@ final class HeartStrap {
         endFind(null);
     }
 
-    State state() { return state; }
+    State state() {
+        // Between two ticks, or after the phone slept, the number may have become an old one.
+        if (bpmNow() == 0) state.bpm = 0;
+        return state;
+    }
 
     boolean hasRadio() { return adapter() != null && context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE); }
 
@@ -323,7 +328,7 @@ final class HeartStrap {
         if (!needed.now()) {
             // Nobody looks and nothing runs: free the strap. wake() starts it again.
             letGo();
-            lastBpmMs = 0;
+            fresh();
             show("searching");
             return;
         }

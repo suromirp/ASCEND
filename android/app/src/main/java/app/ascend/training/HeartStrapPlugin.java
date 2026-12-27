@@ -98,8 +98,10 @@ public class HeartStrapPlugin extends Plugin {
     @ActivityCallback
     private void turnedOn(PluginCall call, ActivityResult result) {
         if (call == null) return;
+        boolean on = result.getResultCode() == Activity.RESULT_OK;
+        if (on) main.post(strap::wake);
         JSObject out = new JSObject();
-        out.put("bluetooth", result.getResultCode() == Activity.RESULT_OK);
+        out.put("bluetooth", on);
         call.resolve(out);
     }
 

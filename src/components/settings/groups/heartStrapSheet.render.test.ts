@@ -124,3 +124,44 @@ it('closing the sheet lets the strap go', async () => {
   await act(async () => root.render(null));
   expect(letGo).toHaveBeenCalledTimes(1);
 });
+
+it('a refusal stands there once and goes when Bluetooth comes on after all', async () => {
+  check = { ...check, name: STRAP.name, bluetooth: false };
+  turnOn.mockResolvedValue(false);
+  await open();
+  await show({ phase: 'bluetooth' });
+  await tap(t.turnOn);
+  expect(text().split(t.bluetoothOff)).toHaveLength(2);
+  await show({ phase: 'on', bpm: 146 });
+  expect(text()).not.toContain(t.bluetoothOff);
+});
+
+it('what Android refused goes when it was allowed in the phone settings', async () => {
+  check = { ...check, name: STRAP.name, permission: 'ask' };
+  ask.mockResolvedValue('denied');
+  await open();
+  await show({ phase: 'permission' });
+  await tap(t.allow);
+  expect(text()).toContain(t.denied);
+  await show({ phase: 'searching' });
+  expect(text()).not.toContain(t.denied);
+});
+
+it('an older Android with its location off says why the strap is not found', async () => {
+  check = { ...check, name: STRAP.name, byPlace: true, place: false };
+  await open();
+  await show({ phase: 'searching' });
+  expect(text()).toContain(t.placeOff);
+});
+
+it('a phone that did not answer can be asked again', async () => {
+  const port = phone.port as HeartStrap;
+  const answer = port.check;
+  port.check = () => Promise.reject(new Error('no answer'));
+  await open();
+  expect(text()).toContain(t.failed);
+  port.check = answer;
+  await tap(t.again);
+  expect(text()).not.toContain(t.failed);
+  expect(button(t.find)).toBeDefined();
+});

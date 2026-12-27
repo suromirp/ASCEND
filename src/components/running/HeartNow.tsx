@@ -5,7 +5,8 @@ import type { HeartRateSettings } from '../../engine/body/heartRateZones';
 import { heartStrapText as text } from '../../text/heartStrap';
 import { EFFORT_COLOR } from '../core/effortColor';
 
-export function HeartNow({ bpm, hr }: { bpm: number | undefined; hr: HeartRateSettings | undefined }) {
+/** `unsure`: the strap does not feel skin, so the figure may be wrong and stands back. */
+export function HeartNow({ bpm, hr, unsure = false }: { bpm: number | undefined; hr: HeartRateSettings | undefined; unsure?: boolean }) {
   // Without a heart rate the bar stands ready, without a mark.
   const bar = zoneBar(bpm ?? 0, hr);
   const zone = bpm === undefined || !bar ? undefined : bar.zone;
@@ -13,11 +14,11 @@ export function HeartNow({ bpm, hr }: { bpm: number | undefined; hr: HeartRateSe
   return (
     <div role="img" aria-label={bpm === undefined ? text.title : text.picture(bpm, zoneName)}>
       <div className="flex items-end justify-between gap-3">
-        <p className="whitespace-nowrap text-[64px] font-bold leading-[68px] tabular-nums tracking-tight" style={{ color: bpm === undefined ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>
-          {bpm ?? '--'}<span className="ml-2 text-lg font-semibold tracking-normal" style={{ color: 'var(--color-ink-dim)' }}>{text.bpm}</span>
+        <p className="whitespace-nowrap text-[56px] font-bold leading-[60px] tabular-nums tracking-tight" style={{ color: bpm === undefined || unsure ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>
+          {bpm ?? '--'}<span className="ml-2 text-base font-semibold tracking-normal" style={{ color: 'var(--color-ink-dim)' }}>{text.bpm}</span>
         </p>
         {zone !== undefined && (
-          <p className="mb-2 flex items-center gap-2 whitespace-nowrap text-[22px] font-bold leading-7">
+          <p className="mb-2 flex items-center gap-2 whitespace-nowrap text-xl font-bold leading-7" style={{ color: unsure ? 'var(--color-ink-dim)' : 'var(--color-ink)' }}>
             {zone > 0 && <span className="h-3 w-3 rounded-full" style={{ background: EFFORT_COLOR[zone as 1 | 2 | 3 | 4 | 5] }} />}
             {zoneName}
           </p>
@@ -27,7 +28,7 @@ export function HeartNow({ bpm, hr }: { bpm: number | undefined; hr: HeartRateSe
         <div className="relative mt-4">
           <div className="flex h-7 gap-0.5 overflow-hidden rounded-xl">
             {bar.parts.map((p) => (
-              <span key={p.zone} className="grid place-items-center text-[13px] font-bold transition-opacity duration-200" style={{ width: `${p.share * 100}%`, background: EFFORT_COLOR[p.zone], color: 'var(--color-on-status)', opacity: zone === p.zone ? 1 : 0.4 }}>{p.zone}</span>
+              <span key={p.zone} className="grid place-items-center text-sm font-bold transition-opacity duration-200" style={{ width: `${p.share * 100}%`, background: EFFORT_COLOR[p.zone], color: 'var(--color-on-status)', opacity: zone === p.zone && !unsure ? 1 : 0.4 }}>{p.zone}</span>
             ))}
           </div>
           <div className="flex gap-0.5 text-xs tabular-nums leading-5" style={{ color: 'var(--color-ink-dim)' }}>
