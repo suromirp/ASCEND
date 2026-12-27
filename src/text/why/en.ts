@@ -65,6 +65,12 @@ export const en: WhyText = {
     training: 'this workout',
     planned: 'still ahead in your plan',
   },
+  advice: {
+    title: 'Advice from ASCEND',
+    said: {
+      afterBreak: 'A guideline for college athletes in the United States advises training less at first after a break of two weeks or longer. That is the experience of experts, not proof, so the exact steps and a gentle start after a shorter break are a choice of ASCEND.',
+    },
+  },
   source: {
     open: 'Where does this come from',
     title: (minutes: number) => `Where ${minutes} comes from`,
@@ -81,6 +87,7 @@ export const en: WhyText = {
     people: (men: number) => `About ${men} in 20 runners were men`,
     unknown: 'What we do not know',
     read: 'Read the research',
+    readGuideline: 'Read the guideline',
   },
   kinds: {
     open: 'Which runs',
@@ -141,7 +148,7 @@ export const en: WhyText = {
     },
     afterBreak: {
       title: 'Gently back after a break',
-      said: 'After a few weeks of doing nothing your fitness drops, and the longer the break, the more. The steps by which you return are a choice.',
+      said: 'After a few weeks of doing nothing your fitness drops, and the longer the break, the more. A guideline for college athletes in the United States advises training less at first after two weeks or longer, but the exact steps remain a choice.',
       who: 'Seven well-trained athletes, and about 300,000 marathon runners whose training was looked at afterwards.',
       unknown: 'How fast you will be back. If you get chest pain, palpitations, dizziness or bad shortness of breath, stop and call your doctor.',
     },

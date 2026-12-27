@@ -13,6 +13,11 @@ most two sentences.
   day lies.
 - `src/components/today/why/` draws. `WhyMinutes` is the large number on the mission card, `WhyRows` the questions in the sheet
   "Waarom deze training", and both open `WhyScreen`.
+- `src/components/planning/AdviceSource.tsx` says where a proposal comes from, in the sheet on opening, behind "Waarom?" on the
+  advice card and in the proposal itself. An advice with a `rule` gets it; now only the calmer return after a break. It calls
+  the proposal advice of ASCEND, says what its first source does and does not say, and links that source. It never says that
+  research recommends the steps: the guideline behind it is the agreement of experts. The words
+  hold for every reason the proposal can appear (a short break, quiet weeks, illness), not only the case the source is about.
 
 ## The three marks
 
