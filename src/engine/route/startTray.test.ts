@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RouteProposal, RouteTarget } from '../../models/route';
-import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts , rowScroll, keptFacts, cardStatus, cardScroll } from './startTray';
+import { SWIPE_STEP_PX, steppedSize, swipedSize, steerToTime, tappedSize, trayFacts, rowScroll, keptFacts, cardStatus, cardScroll, cardMessage } from './startTray';
 
 const line = (ele: number[]) => ele.map((e, i) => ({ lat: 52 + i * 0.001, lon: 6, ele: e }));
 const proposal = (over: Partial<RouteProposal>): RouteProposal => ({ style: 'adventure', distanceM: 6000, ascentM: 0, points: line([10, 10, 10]), ...over } as RouteProposal);
@@ -129,5 +129,19 @@ describe('the route card stays clear of the main button', () => {
   });
   it('stays put when it is taller than the panel', () => {
     expect(cardScroll({ height: 340, bottom: 487 }, 278, 0)).toBe(0);
+  });
+});
+
+describe('the one message of the route card', () => {
+  const all = { answer: true, climb: true, better: true, searching: true, status: true };
+  it('takes them by priority', () => {
+    expect(cardMessage(all)).toBe('answer');
+    expect(cardMessage({ ...all, answer: false })).toBe('climb');
+    expect(cardMessage({ ...all, answer: false, climb: false })).toBe('better');
+    expect(cardMessage({ ...all, answer: false, climb: false, better: false })).toBe('searching');
+    expect(cardMessage({ ...all, answer: false, climb: false, better: false, searching: false })).toBe('status');
+  });
+  it('says nothing when there is nothing', () => {
+    expect(cardMessage({ answer: false, climb: false, better: false, searching: false, status: false })).toBeUndefined();
   });
 });

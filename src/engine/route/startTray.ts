@@ -104,3 +104,15 @@ export function cardStatus(i: { failed?: string; startLine: string; usual: reado
   const start = i.startLine && !i.usual.includes(i.startLine) ? i.startLine : undefined;
   return i.failed || start || i.found[0] || i.mapLine || undefined;
 }
+
+/** The one message of the route card. */
+export type CardMessage = 'answer' | 'climb' | 'better' | 'searching' | 'status';
+
+/**
+ * Which one message the route card says, so nothing important ends below the main button: the answer to your last tap,
+ * else the climb choice, else the offer of a better loop, else that the search goes on, else the status line. What
+ * gives way waits in the open panel.
+ */
+export function cardMessage(i: { answer: boolean; climb: boolean; better: boolean; searching: boolean; status: boolean }): CardMessage | undefined {
+  return i.answer ? 'answer' : i.climb ? 'climb' : i.better ? 'better' : i.searching ? 'searching' : i.status ? 'status' : undefined;
+}
