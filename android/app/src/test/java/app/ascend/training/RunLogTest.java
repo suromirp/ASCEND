@@ -43,10 +43,10 @@ public class RunLogTest {
             float bearing = (float) ((Math.toDegrees(Math.atan2(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1])) + 360) % 360);
             for (double d = 0; d < length; d += 2.8) {
                 ms += 1000;
-                if (i == 2 && d > 200 && d < 300) {
+                if (i == 2 && d > 450 && d < 560) {
                     if (ms % 5000 == 0) {
                         String sound = follower.tick(ms);
-                        log.tick(ms, "on", follower.alongM(), sound);
+                        log.tick(ms, 0.6, "on", follower.alongM(), sound);
                     }
                     continue;
                 }
@@ -54,8 +54,9 @@ public class RunLogTest {
                 double x = 4 + (way[i - 1][0] + (way[i][0] - way[i - 1][0]) * d / length + random.nextGaussian() * 2) * M_LON;
                 float accuracy = 4 + random.nextFloat() * 5;
                 float speed = 2.8f + random.nextFloat() * 0.1f;
+                follower.late(0.6);
                 String sound = follower.fix(y, x, accuracy, speed, bearing, ms);
-                log.place(ms, y, x, accuracy, speed, bearing, "on", follower.alongM(), sound);
+                log.place(ms, null, 0, 0.6, y, x, accuracy, speed, bearing, "on", follower.alongM(), sound);
                 if (sound != null) log.heard(ms, sound, "tone", null);
             }
         }

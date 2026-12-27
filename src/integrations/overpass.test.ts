@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_RADIUS_M, OVERPASS_QUERY_TIMEOUT_S, OVERPASS_SPARE_URL, OVERPASS_URL, OVERPASS_TIMEOUT_MS, distanceMeters, elevationUrl, fetchNearbyTerrain, fetchNearbyTerrainResult, fetchScenery, adventureQuery, mapAdventure, fetchAdventurePlaces, mapElevation, mapOverpass, overpassQuery, sceneryQuery, resetOverpassCooldown } from './overpass';
+import { DEFAULT_RADIUS_M, OVERPASS_QUERY_TIMEOUT_S, OVERPASS_SPARE_URL, OVERPASS_URL, OVERPASS_TIMEOUT_MS, distanceMeters, elevationUrl, fetchNearbyTerrain, fetchNearbyTerrainResult, fetchScenery, adventureQuery, mapAdventure, fetchAdventurePlaces, mapElevation, mapOverpass, overpassQuery, sceneryQuery, resetOverpassCooldown, fetchRoundabouts, mapRoundabouts, roundaboutQuery } from './overpass';
 
 // A made-up place and made-up answers.
 const place = { name: 'Ergens', lat: 52.123456, lon: 5.654321 };
@@ -328,5 +328,32 @@ describe('a lighter query and 30 s after a 429', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('roundabouts on a loop', () => {
+  const LOOP = [{ lat: 52.00123, lon: 5.00456 }, { lat: 52.02, lon: 5.03 }];
+  const ring = [[0, 0.0002], [0.0003, 0], [0, -0.0002], [-0.0003, 0]].map(([lon, lat]) => ({ lat: 52 + lat, lon: 5 + lon }));
+
+  it('sends only the rounded corners of the area, and nothing for an area that is too large', () => {
+    const query = roundaboutQuery(LOOP)!;
+    expect(query).toContain('(52.000,5.003,52.021,5.031)');
+    expect(query).not.toContain('52.00123');
+    expect(roundaboutQuery([LOOP[0], { lat: 53, lon: 5 }])).toBeUndefined();
+  });
+
+  it('makes one circle of a ring in pieces', () => {
+    const [one, ...more] = mapRoundabouts({ elements: [{ geometry: ring.slice(0, 3) }, { geometry: [ring[2], ring[3], ring[0]] }, { geometry: null }] });
+    expect(more).toEqual([]);
+    expect(one.lat).toBeCloseTo(52, 5);
+    expect(one.lon).toBeCloseTo(5, 5);
+    expect(one.radiusM).toBeGreaterThan(18);
+    expect(one.radiusM).toBeLessThan(24);
+  });
+
+  it('knows none from no answer', async () => {
+    resetOverpassCooldown();
+    expect(await fetchRoundabouts(LOOP, { fetchImpl: async () => new Response('{"elements":[]}') })).toEqual([]);
+    expect(await fetchRoundabouts(LOOP, { fetchImpl: async () => new Response('', { status: 504 }) })).toBeUndefined();
   });
 });

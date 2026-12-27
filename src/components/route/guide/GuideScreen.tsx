@@ -6,8 +6,11 @@ import type { RoutePoint } from '../../../models/route';
 import type { TurnLine } from '../../../models/turnCue';
 import { bearing, cumulative, metersBetween } from '../../../engine/route/routeGeometry';
 import { GUIDE_ATTRIBUTION, isDarkOutside } from '../../../engine/route/turns/guideMap';
-import { resolveCueChoice } from '../../../engine/route/turns/cueChoice';
+import { resolveCueChoice, type CueChoice } from '../../../engine/route/turns/cueChoice';
+import { paceAim } from '../../../engine/route/turns/paceBand';
 import { pointAt, terrainOf } from '../../../engine/route/turns/terrain';
+import { judgmentOptions, pacesFromLogs } from '../../../engine/running/testJudgment';
+import { routeCues } from '../../../integrations/routeCues';
 import { useAppData } from '../../../state/useAppData';
 import { setTestMode, testModeOn } from '../../../storage/route/testMode';
 import { guideText } from '../../../text/guide';
@@ -24,14 +27,17 @@ import { MapRound, RunButton } from './GuideParts';
 import { GuideSheet } from './GuideSheet';
 import { GuideStart, type GuidePanel } from './GuideStart';
 import { ShareLastRun } from './RunLogs';
+import { RunPills } from './RunPills';
+import { SoundPanel, SoundSign } from './SoundPanel';
 import { stopRun } from './stopRun';
 import { TestRuns } from './TestRuns';
 import { TurnStrip } from './TurnStrip';
 import { useGuidedRun } from './useGuidedRun';
+import { useRunSound } from './useRunSound';
 
-export function GuideScreen({ loop, running, onClose }: { loop: readonly RoutePoint[]; running: TurnLine | undefined; onClose: () => void }) {
-  const { settings, updateSettings } = useAppData();
-  const run = useGuidedRun(loop, running, settings.routeAvoidBigRoads !== false);
+export function GuideScreen({ loop, running, templateId, onClose }: { loop: readonly RoutePoint[]; running: TurnLine | undefined; /** The training it is for. */ templateId?: string; onClose: () => void }) {
+  const { settings, updateSettings, sessionLogs, templates } = useAppData();
+  const run = useGuidedRun(loop, running, settings.routeAvoidBigRoads !== false, templateId);
   const { stage, state } = run;
   const points = run.line?.points ?? loop;
   const along = useMemo(() => cumulative([...points]), [points]);
@@ -51,6 +57,8 @@ export function GuideScreen({ loop, running, onClose }: { loop: readonly RoutePo
   const [night, setNight] = useState(() => isDarkOutside(points[0], new Date()));
   const top = useRef<HTMLDivElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  const aim = useMemo(() => paceAim(templateId, pacesFromLogs(sessionLogs, judgmentOptions(settings, templates)).paces), [templateId, sessionLogs, settings, templates]);
+  const sound = useRunSound(choice, state.silent === true, choose);
   const still = useMotionMode() !== 'full';
   const going = stage === 'running';
   // During a run the back button asks first, as Stoppen does.
@@ -59,17 +67,37 @@ export function GuideScreen({ loop, running, onClose }: { loop: readonly RoutePo
       back();
       return false;
     }
-    if (going && open) closeGraph();
-    else if (going) setAsking(!asking);
+    if (going && sound.open) sound.close();
+    else if (going && open) closeGraph();
+    else if (going && asking) setAsking(false);
+    else if (going) void askStop();
     return !going && stage !== 'starting';
   });
   useAppHold(going || stage === 'starting');
 
+  // Above the lock screen you only look: stopping asks for the code of the phone first.
+  async function unlocked() {
+    const phone = routeCues();
+    return !phone || phone === 'missing' || (await phone.unlock());
+  }
+  // The settings of the phone stand behind its lock.
+  async function openSaver() {
+    const phone = routeCues();
+    if (phone && phone !== 'missing' && (await unlocked())) await phone.openSaver();
+  }
+  async function askStop() {
+    if (await unlocked()) setAsking(true);
+  }
   async function stop() {
+    if (!(await unlocked())) return;
     setStopping('busy');
     if (await stopRun()) return run.logged ? run.end() : onClose();
     setStopping('failed');
     setAsking(false);
+  }
+  function choose(chosen: CueChoice) {
+    setChoice(chosen);
+    void updateSettings({ routeCues: chosen }).catch(() => undefined);
   }
   const show = (panel: GuidePanel) => setPanels((open) => [...open, panel]);
   const back = () => setPanels((open) => open.slice(0, -1));
@@ -143,30 +171,27 @@ export function GuideScreen({ loop, running, onClose }: { loop: readonly RoutePo
         <div className="pointer-events-none absolute inset-x-0 top-0" style={{ height: 'calc(env(safe-area-inset-top, 0px) + 12px)', background: 'linear-gradient(var(--color-bg), transparent)' }} />
         <div ref={top} className="absolute inset-x-0 top-0 px-3" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>
           {going ? strip() : <MapRound label={guideText.close} icon="sluiten" onClick={requestClose} />}
-          {going && state.log && (
-            <p role="status" className="mt-2 flex w-fit max-w-full items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-medium leading-snug" style={{ background: 'var(--color-bg)', color: state.log === 'on' ? 'var(--color-ink)' : 'var(--color-warning)' }}>
-              <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: state.log === 'on' ? 'var(--color-ink)' : 'transparent', border: '2px solid currentColor' }} />
-              {state.log === 'on' ? guideText.testOn : guideText.testFailed}
-            </p>
-          )}
+          {going && !open && <RunPills state={state} onSaver={() => void openSaver()} />}
           {going && stopping === 'failed' && <p role="alert" className="mt-2 rounded-xl px-4 py-3 text-sm leading-snug" style={{ background: 'var(--color-bg)', color: 'var(--color-warning)' }}>{guideText.stopFailed}</p>}
           {failed && <p role="status" className="mt-2 rounded-xl px-4 py-3 text-sm leading-snug" style={{ background: 'var(--color-bg)', color: 'var(--color-ink)' }}>{guideText.mapFailed}</p>}
         </div>
         <div className="pointer-events-none absolute inset-x-0 bottom-0">
           <div className="flex items-end justify-between px-3 pb-3">
             <span className="rounded px-1.5 text-xs" style={{ background: 'color-mix(in srgb, var(--color-bg) 78%, transparent)', color: 'var(--color-ink-dim)' }}>{GUIDE_ATTRIBUTION}</span>
-            {found && !open && (
+            {going && !open && (
               <span className="flex flex-col gap-2">
-                {free && <MapRound label={guideText.recentre} onClick={() => setFree(false)}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="5.5" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4" /></svg></MapRound>}
-                <MapRound label={tilted ? guideText.flat : guideText.tilt} onClick={() => { setTilted(!tilted); setFree(false); }}>{tilted ? '2D' : '3D'}</MapRound>
+                {found && free && <MapRound label={guideText.recentre} onClick={() => setFree(false)}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="5.5" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4" /></svg></MapRound>}
+                {run.can?.changeSound && <MapRound label={guideText.sound} on={sound.open} onClick={sound.toggle}><SoundSign sound={sound.now} /></MapRound>}
+                {found && <MapRound label={tilted ? guideText.flat : guideText.tilt} onClick={() => { setTilted(!tilted); setFree(false); }}>{tilted ? '2D' : '3D'}</MapRound>}
               </span>
             )}
           </div>
+          {going && sound.open && !open && <SoundPanel now={sound.now} busy={sound.busy} problem={sound.problem} onPick={(next) => void sound.pick(next)} />}
           <div ref={bottom}>
             {going ? (
-              <GuideSheet points={points} along={along} terrain={terrain} alongM={alongM} open={open} onOpen={setOpen} markM={markM} onMark={setMarkM} asking={asking} onAsk={setAsking} stopping={stopping === 'busy'} onStop={() => void stop()} />
+              <GuideSheet points={points} along={along} terrain={terrain} alongM={alongM} open={open} onOpen={setOpen} markM={markM} onMark={setMarkM} backAtMs={off ? undefined : state.backAtMs} pace={run.can?.changeSound ? { speedMps: state.speedMps, aim } : undefined} locked={state.locked === true} asking={asking} onAsk={(on) => (on ? void askStop() : setAsking(false))} stopping={stopping === 'busy'} onStop={() => void stop()} />
             ) : (
-              <div className="pointer-events-auto max-h-[78dvh] overflow-y-auto rounded-t-3xl border-t px-5 pt-5" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-card-border)', paddingBottom: 'max(var(--edge-bottom), 16px)' }}>
+              <div key={panel ?? 'start'} className="pointer-events-auto max-h-[78dvh] overflow-y-auto rounded-t-3xl border-t px-5 pt-5" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-card-border)', paddingBottom: 'max(var(--edge-bottom), 16px)' }}>
                 {stage === 'done' ? (
                   <div className="flex flex-col gap-4">
                     <h2 className="font-display text-[26px] leading-8">{ended ? guideText.cues.end : guideText.stopped}</h2>
@@ -180,13 +205,10 @@ export function GuideScreen({ loop, running, onClose }: { loop: readonly RoutePo
                     metres={run.can?.spokenMetres === true}
                     onLegend={() => show('legend')}
                     onBack={back}
-                    onChange={(chosen) => {
-                      setChoice(chosen);
-                      void updateSettings({ routeCues: chosen }).catch(() => undefined);
-                    }}
+                    onChange={choose}
                   />
                 ) : (
-                  <GuideStart points={points} along={along} terrain={terrain} turns={run.cues.length} stage={stage} busy={run.busy} problem={run.problem} choice={choice} earbuds={run.earbuds} canTest={run.can?.testMode} test={test} onTest={(on) => setTest(setTestMode(on) && on)} onStart={() => void run.start(choice, test && run.can?.testMode === true)} onRetry={run.retry} onOpen={show} />
+                  <GuideStart points={points} along={along} terrain={terrain} turns={run.cues.length} stage={stage} busy={run.busy} problem={run.problem} choice={choice} earbuds={run.earbuds} saver={run.saver} onSaver={() => void openSaver()} canTest={run.can?.testMode} test={test} onTest={(on) => setTest(setTestMode(on) && on)} onStart={() => void run.start(choice, test && run.can?.testMode === true)} onRetry={run.retry} onOpen={show} />
                 )}
               </div>
             )}

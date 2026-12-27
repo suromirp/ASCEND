@@ -1,7 +1,7 @@
 // What every cue means: tap one and you hear and feel it the way it comes during the run.
 
 import { useState } from 'react';
-import { cueLabels, type CueChoice } from '../../../engine/route/turns/cueChoice';
+import { cueLabels, cueSide, onlySpoken, type CueChoice } from '../../../engine/route/turns/cueChoice';
 import type { CueSound } from '../../../models/turnCue';
 import { guideText } from '../../../text/guide';
 import { CueSign } from './CueSign';
@@ -18,15 +18,16 @@ const OWN: Partial<Record<CueSound, string>> = { off: LEAVING, on: BACK_ON, lost
 // The same as CuePlayer.java#buzz.
 const LONG = 26;
 const SHORT = 9;
-const buzzOf = (key: CueSound): number[] => (key.startsWith('left') ? [LONG] : key.startsWith('right') ? [SHORT, SHORT] : key === 'on' || key === 'end' ? [SHORT] : [14, 14, 14]);
+const buzzOf = (key: CueSound): number[] => (cueSide(key) === 'left' ? [LONG] : cueSide(key) === 'right' ? [SHORT, SHORT] : onlySpoken(key) ? [] : key === 'on' || key === 'end' ? [SHORT] : [14, 14, 14]);
 
 // Two columns: what begins left stands left.
-const IN_ORDER: readonly CueSound[] = ['left', 'right', 'left-left', 'right-right', 'left-right', 'right-left', 'around', 'off', 'on', 'lost', 'end', 'stop'];
+const IN_ORDER: readonly CueSound[] = ['left', 'right', 'left-left', 'right-right', 'left-right', 'right-left', 'roundLeft', 'roundRight', 'exitLeft', 'exitRight', 'roundStraight', 'around', 'off', 'on', 'lost', 'end', 'stop'];
 
-function Sign({ name }: { name: CueSound }) {
+/** The arrow of a cue, or its own drawing for one without a turn. */
+export function CueIcon({ name, size = 30 }: { name: CueSound; size?: number }) {
   const own = OWN[name];
-  if (!own) return <CueSign sign={name} size={30} />;
-  return <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={own} /></svg>;
+  if (!own) return <CueSign sign={name} size={size} />;
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={own} /></svg>;
 }
 
 export function CueLegend({ choice, onBack }: { choice: CueChoice; onBack: () => void }) {
@@ -59,7 +60,7 @@ export function CueLegend({ choice, onBack }: { choice: CueChoice; onBack: () =>
             className="flex min-h-[68px] items-center gap-2.5 rounded-2xl border px-3 py-2 text-left transition-colors duration-200"
             style={{ borderColor: playing === key ? 'var(--color-ink)' : 'var(--color-control-border)', background: 'var(--color-surface)' }}
           >
-            <span className="shrink-0"><Sign name={key} /></span>
+            <span className="shrink-0"><CueIcon name={key} /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] leading-tight">{labels[key]}</span>
               {choice.vibrate && <span className="mt-1.5 flex gap-1" aria-hidden="true">{buzzOf(key).map((width, i) => <span key={i} className="h-1 rounded-full" style={{ width, background: 'var(--color-ink-dim)' }} />)}</span>}

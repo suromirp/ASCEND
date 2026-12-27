@@ -17,7 +17,9 @@ it('gives a tone, a word in the ear of that side with the tone behind it, or not
   expect(await cueAudio(resolveCueChoice({ kind: 'word' }), 'right-left', options)).toMatchObject({ say: 'Rechts, dan links', sayAt: 'Over {m} meter rechts, dan links', pan: 1, wav: expect.any(String) });
   expect(await cueAudio(resolveCueChoice({ kind: 'word' }), 'off', options)).not.toHaveProperty('sayAt');
   expect(await cueAudio(resolveCueChoice({ kind: 'silent' }), 'left', options)).toEqual({});
-  expect(Object.keys(await cueSounds(resolveCueChoice(undefined), options))).toHaveLength(12);
+  expect(Object.keys(await cueSounds(resolveCueChoice(undefined), options))).toHaveLength(17);
+  expect(await cueAudio(resolveCueChoice({ kind: 'tone' }), 'roundStraight', options)).toEqual({});
+  expect(await cueAudio(resolveCueChoice({ kind: 'word' }), 'roundRight', options)).toMatchObject({ say: 'Rotonde, rechts', pan: 1, wav: expect.any(String) });
 });
 
 it('a missing file has no wav, so that the start can refuse it', async () => {
