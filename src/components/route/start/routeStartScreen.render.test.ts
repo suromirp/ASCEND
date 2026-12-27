@@ -409,7 +409,13 @@ describe('the details behind the height line', () => {
     act(() => button('Over deze route')!.click());
     expect(document.querySelector('[data-tray-size]')!.getAttribute('data-tray-size')).toBe('open');
     expect(document.querySelector('[data-route-details]')!.textContent).toContain('Ook een trap.');
-    for (const wish of ['Langs water', 'Meer groen', 'Meer onverhard', 'Noord', 'Zuid', 'Zonder punt']) expect(button(wish)).toBeDefined();
+    for (const wish of ['Langs water', 'Meer groen', 'Meer onverhard', 'Richting', 'Zonder punt']) expect(button(wish)).toBeDefined();
+    // The four directions fold behind one chip, and "Andersom" is the swap button.
+    for (const gone of ['Noord', 'Zuid', 'Andersom']) expect(button(gone)).toBeUndefined();
+    expect(document.querySelector('[data-tray-size]')!.textContent).toContain('Je kunt ook op de kaart tikken voor een punt of een stuk.');
+    act(() => button('Richting')!.click());
+    for (const wish of ['Noord', 'Oost', 'Zuid', 'West']) expect(button(wish)).toBeDefined();
+    expect(button('Langs water')).toBeUndefined();
     expect(button('Alle opties')).toBeUndefined();
   });
 });
@@ -483,6 +489,11 @@ describe('no loop, or one kind of loop', () => {
   it('says why one kind is missing in one line', () => {
     show(model({ plans }));
     expect(document.querySelector('[data-route-card]')!.textContent).toContain('Heen en weer:');
+  });
+  it('says by the wishes why one kind is missing, when the card says something else', () => {
+    show(model({ plans, startLine: 'De lus begint bij de brug.' }));
+    act(() => (document.querySelector('[data-tray-size] > button') as HTMLButtonElement).click());
+    expect(document.querySelector('[data-tray-size]')!.textContent).toContain('Heen en weer:');
   });
   it('says why there is none, with another try', () => {
     show(model({ plans: { adventure: { ok: false, reason: 'nothing' }, simple: { ok: false, reason: 'nothing' } } as never, okStyles: [], picked: undefined, pickedOutcome: undefined, mapRoutes: [] }));

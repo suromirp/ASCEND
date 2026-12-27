@@ -401,6 +401,8 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
             {/* The choice is about "Heen en weer", so a tap shows that loop. */}
             <LoopChoiceTiles rows={loopRows} onPick={(priority) => { model.loopChoice?.pick(priority); if (picked !== 'simple') model.setChosen('simple'); }} />
             <WishChips model={model} />
+            {why && status !== why && <p className="text-sm leading-snug" style={dim}>{why}</p>}
+            {tapActions && <p className="text-xs leading-snug" style={dim}>{text.tapHint}</p>}
             {adjusted && <div><TextButton tone="dim" onClick={model.resetAdjust}>{text.backToProposal}</TextButton></div>}
           </div>
         )}
