@@ -16,6 +16,10 @@ public class StayAwakeTest {
         boolean had = true;
         boolean awake;
         int heldSec;
+        /** Seconds before a phone that nobody touches sleeps. */
+        int screenSec;
+        int untouchedSec = -1;
+        int wakes;
         long second;
         long placeMs;
         int longestSilence;
@@ -30,8 +34,16 @@ public class StayAwakeTest {
                 longestSilence = Math.max(longestSilence, (int) (ms - placeMs) / 1000);
                 Step step = stay.at(ms, awake, had, ms - placeMs, stops);
                 if (step != Step.NONE) steps.append(step).append(' ');
-                if (step == Step.WAKE) awake = true;
-                if (step == Step.HELPED || step == Step.LET_GO) awake = false;
+                if (step == Step.WAKE) {
+                    awake = true;
+                    wakes++;
+                    untouchedSec = -1;
+                }
+                if (step == Step.HELPED || step == Step.LET_GO) untouchedSec = 0;
+                if (untouchedSec >= 0 && untouchedSec++ >= screenSec) {
+                    awake = false;
+                    untouchedSec = -1;
+                }
                 if (awake) heldSec++;
             }
             return this;
@@ -116,6 +128,24 @@ public class StayAwakeTest {
         phone.stops = false;
         phone.run(600, true);
         assertEquals("WAKE HOLD LET_GO WAKE HOLD LET_GO ", phone.steps.toString());
+    }
+
+    @Test
+    public void aPlaceNowAndThenDoesNotLightTheScreenAllTheTime() {
+        for (int every : new int[] {8, 40}) {
+            Phone phone = new Phone();
+            phone.screenSec = 30;
+            for (int s = 0; s < 45 * 60; s += every) phone.run(every - 1, false).run(1, true);
+            assertTrue(every + ": " + phone.wakes, phone.wakes <= 6);
+        }
+    }
+
+    @Test
+    public void aScreenThatStaysOnForAWhileStillProvesThatSleepingIsTheCause() {
+        Phone phone = new Phone();
+        phone.stopsUnsaid = true;
+        phone.screenSec = 30;
+        assertEquals("WAKE HELPED WAKE HOLD ", phone.run(600, true).steps.toString());
     }
 
     @Test

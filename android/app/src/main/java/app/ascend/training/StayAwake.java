@@ -17,6 +17,8 @@ final class StayAwake {
     private static final long PAUSE_MS = 3 * 60_000L;
     // With power saving a short tunnel would otherwise cost you the gps long after it.
     private static final long SAVER_PAUSE_MS = 60_000;
+    // Bad reception that comes and goes does not light the screen each time.
+    private static final long HELPED_PAUSE_MS = 2 * 60_000L;
     // Silent from the moment it went back to sleep is no second underpass. The last place can be just before it.
     private static final long BEFORE_MS = 3000;
     private static final long AGAIN_MS = 30_000;
@@ -27,6 +29,7 @@ final class StayAwake {
     private long sinceMs;
     /** The last time that waking did not help. */
     private long failedMs = -PAUSE_MS;
+    private long helpedMs;
     private long asleepSinceMs = -1;
     /** Waking helped once, so the next silence soon after sleeping decides. */
     private boolean helpedBefore;
@@ -48,6 +51,7 @@ final class StayAwake {
                         phase = Phase.HOLDING;
                         return Step.HOLD;
                     }
+                    helpedMs = ms;
                     phase = Phase.WATCHING;
                     return Step.HELPED;
                 }
@@ -60,9 +64,14 @@ final class StayAwake {
                 // The very first place takes long on any phone.
                 if (awake || gpsSilentMs < (had || stops ? SILENT_MS : LOST_MS)) return Step.NONE;
                 // Only while it stayed silent since then: with a place in between this is a new silence.
-                if (ms - gpsSilentMs <= failedMs && ms - failedMs < (stops ? SAVER_PAUSE_MS : PAUSE_MS)) return Step.NONE;
+                // Without power saving a place now and then, as indoors, is no reason to try again and again.
+                if ((!stops || ms - gpsSilentMs <= failedMs) && ms - failedMs < (stops ? SAVER_PAUSE_MS : PAUSE_MS)) return Step.NONE;
                 long afterSleepMs = ms - gpsSilentMs - asleepSinceMs;
-                if (helpedBefore && !stops) proven |= afterSleepMs > -BEFORE_MS && afterSleepMs < AGAIN_MS;
+                boolean slept = afterSleepMs > -BEFORE_MS && afterSleepMs < AGAIN_MS;
+                if (helpedBefore && !stops) {
+                    if (!slept && ms - helpedMs < HELPED_PAUSE_MS) return Step.NONE;
+                    proven |= slept;
+                }
                 phase = Phase.TRYING;
                 sinceMs = ms;
                 return Step.WAKE;
