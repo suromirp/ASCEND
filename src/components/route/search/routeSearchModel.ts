@@ -169,6 +169,8 @@ export interface RouteSearchModel {
   // The third row when outdoors gives too little climb: a slope or stair from the list, or the
   // treadmill.
   plus?: OutdoorPlus & { href: string };
+  // The same, about the place that is offered as a tile.
+  plusAt?: (spotId: string) => (OutdoorPlus & { href: string }) | undefined;
   // What the flat version reads: the most climb a found loop has, and your answer about the climb of this training.
   bestAscentM?: number;
   ascentChoice?: AscentAsk;

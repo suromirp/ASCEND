@@ -9,7 +9,7 @@ import { proposeSimple } from './planner/outAndBack';
 import {
   AVOID_MAX_M, MAX_AVOID, MIN_LOOP_KM, adjustFailLine, adjustSummary, avoidPiece, canReverse, crossesArea, isAdjusted, loopPieces, maxLoopKm, pieceLengthM, pieceLine,
   reverseProposal, settleAdjust, stepDistance, tooTiny, NO_ADJUST,
-  searchTarget } from './routeAdjust';
+  searchTarget, pieceAround } from './routeAdjust';
 
 // Everything is made up: a start that is nowhere.
 const START: RoutePoint = { lat: 52.1, lon: 5.9 };
@@ -29,7 +29,7 @@ const proposal = (points: RoutePoint[], over: Partial<RouteProposal> = {}): Rout
 
 describe('Langer and Korter', () => {
   it('a loop that drops below 1 km with Korter: do not search, one line why', () => {
-    expect(stepDistance(1.4, 0, 'shorter')).toEqual({ ok: false, line: `Korter dan ${MIN_LOOP_KM} km: geen lus.` });
+    expect(stepDistance(1.4, 0, 'shorter')).toEqual({ ok: false, line: `Korter kan niet: een lus is minstens ${MIN_LOOP_KM} km.` });
     // 1.5 km minus a half is exactly 1 km, which is allowed; once more is not.
     const once = stepDistance(1.5, 0, 'shorter');
     expect(once).toEqual({ ok: true, deltaKm: -0.5 });
@@ -40,7 +40,7 @@ describe('Langer and Korter', () => {
     expect(stepDistance(10, 0, 'longer')).toEqual({ ok: true, deltaKm: 1 });
     expect(stepDistance(10, 0, 'shorter')).toEqual({ ok: true, deltaKm: -1 });
     expect(maxLoopKm(10)).toBe(15);
-    expect(stepDistance(10, 5, 'longer')).toEqual({ ok: false, line: 'Langer dan 15 km: niet bij deze training.' });
+    expect(stepDistance(10, 5, 'longer')).toEqual({ ok: false, line: 'Langer kan niet: bij deze training is 15 km het meeste.' });
     // A short training may grow by 2 km.
     expect(maxLoopKm(2)).toBe(4);
   });
@@ -164,7 +164,7 @@ describe('what was adjusted', () => {
   it('one line, empty without adjusting; offline says the reason', () => {
     expect(isAdjusted(NO_ADJUST)).toBe(false);
     expect(adjustSummary(NO_ADJUST, { distanceKm: 10, ascentM: 0 }, 'adventure')).toBe('');
-    expect(adjustSummary({ deltaKm: 1, avoid: [{ lat: 0, lon: 0, radiusM: 60 }], reversed: ['adventure'] }, { distanceKm: 10, ascentM: 0 }, 'adventure')).toBe('Bijgestuurd: langer, gezocht op 11 km, 1 stuk vermeden, andere kant op.');
+    expect(adjustSummary({ deltaKm: 1, avoid: [{ lat: 0, lon: 0, radiusM: 60 }], reversed: ['adventure'] }, { distanceKm: 10, ascentM: 0 }, 'adventure')).toBe('Bijgestuurd: langer, gezocht op 11 km, andere kant op. Deze lus gaat om het stuk heen dat je koos.');
     // A run on time says the time, because longer than the loop you saw can be shorter than the training.
     expect(adjustSummary({ deltaKm: -0.5, avoid: [], reversed: [] }, { distanceKm: 6, ascentM: 0, run: { paceSecKm: 360, flatKm: 6, minutes: 36 } }, 'simple')).toBe('Bijgestuurd: gezocht op 33 minuten.');
     expect(adjustFailLine('longer', 'offline')).toBe('Zonder netwerk kan de lus niet bijgestuurd worden. De lus blijft zoals hij was.');
@@ -200,5 +200,23 @@ describe('searchTarget: the target of the search', () => {
     expect(searchTarget(hike, 1)).toStrictEqual({ ...hike, distanceKm: 9 });
     expect(searchTarget(hike, -1.5)).toStrictEqual({ ...hike, distanceKm: 6.5 });
     expect(searchTarget({ distanceKm: 6, ascentM: 0 }, 0.5)).toStrictEqual({ distanceKm: 6.5, ascentM: 0 });
+  });
+});
+
+describe('the stretch around a tap on the loop', () => {
+  // A straight made-up line of 3 km to the north, a point every 100 m.
+  const line = Array.from({ length: 31 }, (_, i) => ({ lat: 52.5 + i * 0.0009, lon: 5.5 }));
+  it('is about 600 m around the tapped spot, so the avoided circle lies there', () => {
+    const piece = pieceAround(line, { lat: line[15].lat, lon: 5.5005 })!;
+    expect(Math.round(piece.distanceM / 10) * 10).toBe(600);
+    const area = avoidPiece(piece, line[0], []);
+    expect(area.ok).toBe(true);
+    if (area.ok) expect(metersBetween(area.area, line[15])).toBeLessThan(20);
+  });
+  it('is nothing for a tap away from the loop', () => {
+    expect(pieceAround(line, { lat: line[15].lat, lon: 5.51 })).toBeUndefined();
+  });
+  it('at the start it cannot be avoided', () => {
+    expect(avoidPiece(pieceAround(line, line[0])!, line[0], []).ok).toBe(false);
   });
 });

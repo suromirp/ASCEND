@@ -29,7 +29,7 @@ export interface SearchRunInput {
   terrainLon: number | undefined;
   target: RouteTarget;
   named: RouteStyle;
-  options: Pick<RouteSearchDeps, 'loop' | 'avoid' | 'avoidBigRoads'>;
+  options: Pick<RouteSearchDeps, 'loop' | 'avoid' | 'avoidBigRoads' | 'accept'>;
 }
 
 interface Running {

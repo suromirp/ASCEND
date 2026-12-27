@@ -2,6 +2,7 @@
 // back. It uses the forecast the app already has, so nothing new leaves the phone. Unknown or
 // weak wind changes nothing. Pure and deterministic; only the point order changes.
 
+import { routeWayText } from '../../text/routeWay';
 import type { RoutePoint, RouteProposal } from '../../models/route';
 import type { WeatherForecast } from '../../models/weather';
 import { pad } from '../../utils/pad';
@@ -21,8 +22,7 @@ export interface LoopWind {
   kmh: number;
 }
 
-const COMPASS = ['noord', 'noordoost', 'oost', 'zuidoost', 'zuid', 'zuidwest', 'west', 'noordwest'];
-export const windWord = (deg: number): string => COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+export const windWord = (deg: number): string => routeWayText.details.compass[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 
 // The wind at the start hour from the forecast. Without an hour it is now; today, a past usual
 // hour becomes now. Undefined when too far, without a direction or without that hour.
@@ -96,12 +96,9 @@ export function windLine(p: RouteProposal, wind: LoopWind | undefined): string {
   if (!windMakes(wind) || !canReverse(p)) return '';
   const ends = windEnds(p.points, wind.fromDeg);
   if (!ends) return '';
-  const what = `${windWord(wind.fromDeg)}, ${Math.round(wind.kmh)} km/u`;
-  if (ends.start >= WIND_CLEAR) {
-    return ends.end <= -WIND_CLEAR ? `Je begint tegen de wind in (${what}) en hebt hem op de terugweg mee.` : `Je begint tegen de wind in (${what}).`;
-  }
-  if (ends.start <= -WIND_CLEAR) {
-    return ends.end >= WIND_CLEAR ? `Je begint met de wind mee (${what}) en loopt de terugweg ertegenin.` : `Je begint met de wind mee (${what}).`;
-  }
-  return `De wind (${what}) staat dwars op deze lus.`;
+  const say = routeWayText.details;
+  const what = say.wind(windWord(wind.fromDeg), Math.round(wind.kmh));
+  if (ends.start >= WIND_CLEAR) return ends.end <= -WIND_CLEAR ? say.againstThenWith(what) : say.against(what);
+  if (ends.start <= -WIND_CLEAR) return ends.end >= WIND_CLEAR ? say.withThenAgainst(what) : say.withWind(what);
+  return say.crossWind(what);
 }

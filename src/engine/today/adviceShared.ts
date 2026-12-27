@@ -18,6 +18,7 @@ import { addDays, daysBetween, mondayOfWeek, weekDates, formatWeekdayDateNL } fr
 import { makeId } from '../../utils/id';
 import type { ExtraAdviceInputs } from '../history/extraRun';
 import type { TentPackProposal } from '../goals/gr5Profile';
+import type { AdviceRule } from '../../data/scheduleRules';
 import type { GrowthChoice } from '../../data/goalGrowth';
 import type { RaceBlock } from '../running/raceBlock';
 import type { RaceLeadIn } from '../running/raceLeadIn';
@@ -79,6 +80,8 @@ export interface Advice {
   beginnerLadder?: true;
   // Rule PLAN-UPDATE: a plan from before a rule of the planning gets it, first with a proposal of the planning run.
   planUpdate?: PlanUpdate;
+  // The rule of the schedule this advice rests on, so that it can say where it comes from.
+  rule?: AdviceRule;
   // What the proposal behind this advice changes, shown before you answer. Not stored.
   moves?: PreviewMove[];
   // Rule RACE-LEAD-IN: the lead-in to the race block, first with a proposal of the planning run.

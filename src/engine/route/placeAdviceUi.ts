@@ -1,9 +1,9 @@
-// Advice first in the Briefing and route sheet, the pure part: what the advice line shows, which
-// rows "Anders kiezen" has and in what order, and which loop notes stay amber. Plans and stores
-// nothing. (Not engine/today/adviceFirst.ts, which is the first advice round.)
+// Advice first in the Briefing and on the route screen, the pure part: what the advice line shows,
+// which way it picks, and which loop notes stay amber. Plans and stores nothing. (Not engine/today/adviceFirst.ts, which is the first advice round.)
 
 import { indoorText } from '../../text/indoor';
-import { plural } from '../../text/plural';
+import { routeWayText } from '../../text/routeWay';
+import { aimWord } from './planner/loopScore';
 import type { RouteProposal, RouteStyle, RouteTarget } from '../../models/route';
 import type { TrainingGoal } from '../../models/goals';
 import type { BriefingState } from '../today/briefing/briefingModel';
@@ -18,15 +18,7 @@ import { formatNumberNL } from '../../utils/number';
 // The words of advice first, in one place.
 export const ADVICE_TEXT = {
   why: 'Waarom dit advies',
-  another: 'Anders kiezen',
-  back: 'Terug naar het advies',
   backFailed: 'Terug naar het advies lukte niet. Je eigen keuze staat er nog.',
-  tag: 'Advies',
-  whereTrain: 'Waar train je?',
-  startAt: 'Start bij',
-  here: 'Vanaf hier',
-  home: 'Thuis',
-  otherPlace: 'Andere plek',
   settingsDrive: 'Rijtijd naar heuvels',
   settingsWhen: 'Wanneer adviseert de app de rit',
   settingsLonger: 'Langer maken voor de rit',
@@ -139,21 +131,12 @@ export const nearbyAllowed = (advice: PlaceAdvice | undefined): boolean =>
 // chose outdoors.
 export const showsLoop = (advice: PlaceAdvice | undefined, own: boolean): boolean => own || !(advice?.kind === 'advice' && advice.state === 'home');
 
-// The way the advice picks, for the word "Advies" in "Anders kiezen": indoors the treadmill,
+// The way the advice picks, for the star on the route screen: indoors the treadmill,
 // otherwise the outdoor default.
 export function advisedPlaceKey(advice: PlaceAdvice | undefined, outdoorDefault: string | undefined): string | undefined {
   if (advice?.kind !== 'advice') return undefined;
   return advice.state === 'home' ? advice.indoor?.mainKey : outdoorDefault;
 }
-
-// The place of the advice as a start, for driving and a closer hill.
-export function adviceSpot(advice: PlaceAdvice | undefined): { name: string; minutes: number; travel: 'drive' | 'walk'; lat: number; lon: number } | undefined {
-  if (advice?.kind !== 'advice' || !advice.spot) return undefined;
-  const { name, minutes, travel, point } = advice.spot;
-  return { name, minutes, travel, lat: point.lat, lon: point.lon };
-}
-
-export const spotRowText = (s: { name: string; minutes: number; travel: 'drive' | 'walk' }): string => `${s.name}, ${s.minutes} ${plural(s.minutes, 'minuut', 'minuten')} ${s.travel === 'walk' ? 'lopen' : 'rijden'}`;
 
 export interface LoopNotes {
   // Amber: a stretch along a main road (safety, always) and a missed goal.
@@ -181,53 +164,12 @@ export function splitLoopNotes(p: RouteProposal, target: RouteTarget, notes: str
   return { amber, quiet };
 }
 
-export type AnotherRow = 'place' | 'start' | 'loopForm' | 'priority' | 'plus' | 'otherLoop' | 'adjust' | 'gpx' | 'back';
-
-export interface AnotherInput {
-  // More than one way for this training.
-  manyPlaces: boolean;
-  // Outdoors with a loop: a start choice makes sense.
-  start: boolean;
-  // Both loops exist, so "Rondje" or "Heen en weer" can be chosen.
-  loopForm: boolean;
-  // Height or distance differ.
-  priority: boolean;
-  // The outdoor loop falls short and there is a proposal for stairs or treadmill.
-  plus: boolean;
-  // "Andere lus", only for a loop over paths.
-  otherLoop: boolean;
-  // "Bijsturen" and "Per stuk": there is a chosen loop.
-  adjust: boolean;
-  // GPX download as a text button, only with a watch link; otherwise it is the main button.
-  gpx: boolean;
-  // You deviate from the advice with your own way.
-  deviates: boolean;
-  // The chosen way is indoors: the last search is still in the model, but says nothing now.
-  indoor?: boolean;
-}
-
-const LOOP_ROWS: readonly AnotherRow[] = ['start', 'loopForm', 'priority', 'plus', 'otherLoop', 'adjust', 'gpx'];
-
-// Fixed order from big to small: where, then which shape, how long, then fine tuning. A row that
-// does not apply is absent.
-export function anotherRows(i: AnotherInput): AnotherRow[] {
-  const rows: AnotherRow[] = [];
-  if (i.manyPlaces) rows.push('place');
-  if (i.start) rows.push('start');
-  if (i.loopForm) rows.push('loopForm');
-  if (i.priority) rows.push('priority');
-  if (i.plus) rows.push('plus');
-  if (i.otherLoop) rows.push('otherLoop');
-  if (i.adjust) rows.push('adjust');
-  if (i.gpx) rows.push('gpx');
-  if (i.deviates) rows.push('back');
-  return i.indoor ? rows.filter((r) => !LOOP_ROWS.includes(r)) : rows;
-}
-
 export interface LoopFailure {
   // One line for a search that did not answer; otherwise per loop, as an outcome.
   style?: 'simple' | 'adventure';
   text: string;
+  // Out and back that found no hill to go up and down.
+  noHill?: true;
 }
 
 // A silent router is one fact about the search. With an answer but no loop, the reason per loop
@@ -235,11 +177,22 @@ export interface LoopFailure {
 export function loopFailures(plans: Record<'simple' | 'adventure', PlanOutcome>, order: readonly ('simple' | 'adventure')[], plainFlat: boolean, target?: Parameters<typeof failureLine>[3]): LoopFailure[] {
   const failed = order.flatMap((style) => {
     const o = plans[style];
-    return o.ok ? [] : [{ style, o }];
+    return o.ok || o.unstepped ? [] : [{ style, o }];
   });
   const silent = failed.find(({ o }) => o.reason !== 'nothing' && o.reason !== 'unmapped' && o.reason !== 'noElevation' && !o.farOff && o.at !== 'start');
   if (silent) return [{ text: failureLine(silent.style, silent.o, plainFlat, target) }];
-  return failed.map(({ style, o }) => ({ style, text: failureLine(style, o, plainFlat, target) }));
+  return failed.map(({ style, o }) => {
+    const text = failureLine(style, o, plainFlat, target);
+    return { style, text, ...(style === 'simple' && text === routeWayText.outcome.noHillFits(aimWord(target)) ? { noHill: true as const } : {}) };
+  });
+}
+
+/** The reason a kind is missing, in sentences, for the route screen. `elsewhere`: a place with a hill is offered. */
+export function missingKindLine(failure: LoopFailure, names: Record<'simple' | 'adventure', string>, aim: string, elsewhere: boolean): string {
+  if (!failure.style) return failure.text;
+  const kind = names[failure.style];
+  if (!failure.noHill) return routeWayText.missing.other(kind, failure.text);
+  return elsewhere ? routeWayText.missing.hillElsewhere(kind) : routeWayText.missing.hill(kind, aim);
 }
 
 // A hill training puts "Heen en weer" first; if that dropped and a "Rondje" shows, the line says
@@ -247,4 +200,15 @@ export function loopFailures(plans: Record<'simple' | 'adventure', PlanOutcome>,
 export function fellBackLine(first: 'simple' | 'adventure', picked: 'simple' | 'adventure' | undefined, firstOk: boolean, names: Record<'simple' | 'adventure', string>): string | undefined {
   if (!picked || picked === first || firstOk) return undefined;
   return ADVICE_TEXT.loopFellBack(names[first], names[picked]);
+}
+
+/**
+ * What "Over deze route" leaves unsaid about the hills around you. With a place offered nothing may claim there is no
+ * hill, and under a round loop the numbers and the plan with a hill say it already.
+ */
+export function detailsAround(i: { notice: string | undefined; notes: readonly string[]; around: readonly string[]; round: boolean; offered: boolean; plan: boolean }): { notes: string[]; around: string[] } {
+  return {
+    notes: i.offered || i.round ? i.notes.filter((n) => n !== i.notice) : [...i.notes],
+    around: i.offered || (i.round && i.plan) ? [] : [...i.around],
+  };
 }

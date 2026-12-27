@@ -77,14 +77,6 @@ function runTimeLine(p: RouteProposal, target: RouteTarget): string | undefined 
   return runRouteText[loop < asked ? 'shorter' : 'longer'](aboutMinutesText(loop), minutesText(asked));
 }
 
-/** The same in a few words, for a row to choose from: "20 min langer". */
-export function runTimeMark(p: RouteProposal, target: RouteTarget): string | undefined {
-  const asked = askedRunMinutes(target);
-  const loop = runMinutes(p, target);
-  if (asked === undefined || loop === undefined || !runTimeLine(p, target)) return undefined;
-  return runRouteText[loop < asked ? 'markShorter' : 'markLonger'](Math.abs(Math.round(loop) - asked));
-}
-
 // A walk is too long when its time is more than CLOSE_ENOUGH over the training's, also on the
 // rounded numbers shown (5 minutes).
 export function walkTooLong(p: Pick<RouteProposal, 'distanceM' | 'ascentM'>, target: RouteTarget): boolean {

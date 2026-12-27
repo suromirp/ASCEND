@@ -14,6 +14,7 @@ import { formatDateNL, formatShortDayNL, todayISO, weekdayShortNL } from '../../
 import { useSheetClose } from '../../utils/useSheetClose';
 import { capList, moreLine } from '../../utils/listCap';
 import { haptics } from '../../utils/haptics';
+import { AdviceSource } from './AdviceSource';
 import { Portal } from '../core/Portal';
 import { Card, Eyebrow, PrimaryButton, SecondaryButton, SheetGrip } from '../core/ui';
 import { applyPlanChangeItems } from '../../engine/planning/proposalEngine';
@@ -175,6 +176,7 @@ export function ProposalSheet({ advice, onClose, onOutdated, onRespond, previewP
               <h3 className="mt-1 font-display text-xl leading-snug" style={{ color: 'var(--color-ink)' }}>{advice.title}</h3>
               {summary && <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-ink-dim)' }}>{summary}</p>}
               {picture}
+              {advice.rule && <AdviceSource rule={advice.rule} className="mt-4" />}
 
               {advice.options && advice.options.length > 1 && (
                 <div className="mt-4 flex flex-col gap-2" role="radiogroup" aria-label="Kies een optie">
