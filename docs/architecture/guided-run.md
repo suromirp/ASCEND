@@ -41,8 +41,9 @@ the route: past a turn you did not take, the line stays near for a long time.
 
 Power saving can slow down gps with the screen off (`getLocationPowerSaveMode`). `check()` tells the page, which warns before the
 start and during the run and opens the setting of the phone. The app never changes that setting itself.
-When the gps is silent for five seconds the service asks for it again, every half minute, and also takes the phone's own mix of sources when
-that is sure within 25 m, until the gps is back. The log writes this down, with the screen going on and off.
+When the gps is silent for five seconds the service asks for it again, every half minute, and also takes the phone's own mix of sources
+until the gps is back, only a fresh and sure place that keeps up with you (`SparePlaces.java`): one that stands still would hide that the gps is gone. Close to a turn
+"gps lost" comes as soon as the eight seconds are over. The log writes this down (`src`), with the screen going on and off.
 
 A cue stays on the screen for a moment after it sounded ("Net gehoord"), because off the route and gps lost sound alike.
 

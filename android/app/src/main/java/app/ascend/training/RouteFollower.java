@@ -222,7 +222,9 @@ final class RouteFollower {
         toTurnM = Double.NaN;
         String guessed = guess(nowMs);
         if (guessed != null) return guessed;
-        boolean silent = lastFixMs >= 0 ? nowMs - lastFixMs >= LOST_MS : nowMs - startMs >= WAIT_MS;
+        // Close to a turn the guess has ended by now, and saying nothing would mean straight on.
+        long since = nowMs - lastFixMs;
+        boolean silent = lastFixMs < 0 ? nowMs - startMs >= WAIT_MS : since >= LOST_MS || (since > GUESS_TO_MS && matched && !off && speed >= MOVING && !onlyStraightOn(nowMs));
         if (!silent) return null;
         lost = true;
         // Too soon after the last time: said later, because silence would mean straight on.

@@ -56,7 +56,7 @@ public class RunLogTest {
                 float speed = 2.8f + random.nextFloat() * 0.1f;
                 follower.late(0.6);
                 String sound = follower.fix(y, x, accuracy, speed, bearing, ms);
-                log.place(ms, 0, 0.6, y, x, accuracy, speed, bearing, "on", follower.alongM(), sound);
+                log.place(ms, null, 0, 0.6, y, x, accuracy, speed, bearing, "on", follower.alongM(), sound);
                 if (sound != null) log.heard(ms, sound, "tone", null);
             }
         }

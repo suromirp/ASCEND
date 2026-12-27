@@ -114,7 +114,6 @@ public class RouteCueService extends Service implements LocationListener {
     // The gps is silent: ask again, and not too often, because it may just be searching.
     private static final long SILENT_MS = 5000;
     private static final long ASK_AGAIN_MS = 30_000;
-    private static final float SPARE_ACCURACY_M = 25;
     // Older than this the clock of the place is not to be trusted.
     private static final long MAX_AGE_MS = 30_000;
     private static final long END_SOUND_MS = 7000;
@@ -147,7 +146,7 @@ public class RouteCueService extends Service implements LocationListener {
     private long gpsMs;
     /** When the gps was asked again; 0 while it answers. */
     private long askedMs;
-    private boolean spareSaid;
+    private final SparePlaces spares = new SparePlaces();
     private final LocationListener spare = new LocationListener() {
         @Override public void onLocationChanged(Location place) { spare(place); }
         @Override public void onProviderEnabled(String provider) { }
@@ -280,6 +279,7 @@ public class RouteCueService extends Service implements LocationListener {
         loggedTickMs = 0;
         gpsMs = 0;
         askedMs = 0;
+        spares.forget();
         PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
         saver = power.isPowerSaveMode();
         state.saver = saver;
@@ -351,15 +351,16 @@ public class RouteCueService extends Service implements LocationListener {
             if (places != null) places.removeUpdates(spare);
             event("gps back");
         }
-        take(place);
+        spares.gps(place.getLatitude(), place.getLongitude(), place.hasSpeed() ? place.getSpeed() : Double.NaN, place.getElapsedRealtimeNanos() / 1_000_000);
+        take(place, null);
     }
 
-    // The phone's own mix of sources, only while the gps is silent. A vague one would send you to another street.
+    // The phone's own mix of sources, only while the gps is silent.
     private synchronized void spare(Location place) {
-        if (askedMs == 0 || !place.hasAccuracy() || place.getAccuracy() > SPARE_ACCURACY_M) return;
-        if (!spareSaid) event("place without gps");
-        spareSaid = true;
-        take(place);
+        if (askedMs == 0 || !spares.counts(place.getLatitude(), place.getLongitude(), place.hasAccuracy() ? place.getAccuracy() : Double.NaN,
+            place.getElapsedRealtimeNanos() / 1_000_000, SystemClock.elapsedRealtime())) return;
+        place.setSpeed((float) spares.speed());
+        take(place, "spare");
     }
 
     /** Some phones let the gps sleep with the screen off. Asking again can wake it, and the phone may have another source. */
@@ -367,7 +368,6 @@ public class RouteCueService extends Service implements LocationListener {
         if (gpsMs == 0 || places == null || ms - gpsMs < SILENT_MS || (askedMs > 0 && ms - askedMs < ASK_AGAIN_MS)) return;
         boolean first = askedMs == 0;
         askedMs = ms;
-        spareSaid = false;
         event("gps asked again");
         try {
             places.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, this, thread.getLooper());
@@ -379,14 +379,14 @@ public class RouteCueService extends Service implements LocationListener {
         }
     }
 
-    private void take(Location place) {
+    private void take(Location place, String source) {
         Guide now = guide;
         if (now == null || closing || now.follower.isDone()) return;
         long ms = SystemClock.elapsedRealtime();
         // With the screen off places can come late and several at once; each counts from the moment it was measured.
         long age = ms - place.getElapsedRealtimeNanos() / 1_000_000;
         if (age < 0 || age > MAX_AGE_MS) age = 0;
-        double late = age / 1000.0 + player.startSec();
+        double late = age / 1000.0 + player.startSec() + (source == null ? 0 : SparePlaces.BEHIND_SEC);
         now.follower.late(late);
         String sound = now.follower.fix(place.getLatitude(), place.getLongitude(),
             place.hasAccuracy() ? place.getAccuracy() : Double.NaN,
@@ -394,7 +394,7 @@ public class RouteCueService extends Service implements LocationListener {
             place.hasBearing() ? place.getBearing() : Double.NaN,
             ms - age);
         State made = after(now, sound, place, ms - age);
-        if (log != null) log.place(ms - startedMs, age, late, place.getLatitude(), place.getLongitude(),
+        if (log != null) log.place(ms - startedMs, source, age, late, place.getLatitude(), place.getLongitude(),
             place.hasAccuracy() ? place.getAccuracy() : Float.NaN,
             place.hasSpeed() ? place.getSpeed() : Float.NaN,
             place.hasBearing() ? place.getBearing() : Float.NaN,

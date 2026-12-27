@@ -225,7 +225,7 @@ try {
   // A phone that lets the gps sleep with the screen off while it saves power, as on a real run.
   sh('settings put global battery_saver_constants location_mode=1'); sh('dumpsys battery unplug'); sh('cmd power set-mode 1'); await sleep(2000);
   await go(m + 100); await sleep(1000);
-  const slept = rows().slice(before).filter((l) => /event/.test(l)); log('gps asleep:', slept.join(' '), rows().slice(-12).join(' '));
+  const slept = rows().slice(before).filter((l) => /event/.test(l)); log('gps asleep, rows without gps:', rows().slice(before).filter((l) => /"src"/.test(l)).length, slept.join(' '), rows().slice(-12).join(' '));
   check('gps asleep with the screen off: it is asked again', slept.some((l) => /gps asked again/.test(l)));
   sh('input keyevent KEYCODE_WAKEUP'); sh('wm dismiss-keyguard'); await go(m + 20); png('6-awake');
   check('gps awake again', rows().slice(before).some((l) => /gps back/.test(l)), rows().filter((l) => /event/.test(l)).slice(-6).join(' '));

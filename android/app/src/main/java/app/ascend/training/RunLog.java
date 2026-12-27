@@ -60,8 +60,9 @@ final class RunLog {
     }
 
     /** One place, as the phone gave it. `ms` counts from the start, `ageMs` is how old it was by then, `lateSec` what the follower was told. NaN and a null sound are left out. */
-    void place(long ms, long ageMs, double lateSec, double lat, double lon, float accuracyM, float speedMs, float bearing, String phase, double alongM, String sound) {
+    void place(long ms, String source, long ageMs, double lateSec, double lat, double lon, float accuracyM, float speedMs, float bearing, String phase, double alongM, String sound) {
         StringBuilder row = new StringBuilder("{\"ms\":").append(ms).append(",\"lat\":").append(lat).append(",\"lon\":").append(lon);
+        if (source != null) row.append(",\"src\":").append(text(source));
         row.append(",\"age\":").append(ageMs).append(",\"late\":").append(Math.round(lateSec * 100) / 100.0);
         if (!Float.isNaN(accuracyM)) row.append(",\"acc\":").append(accuracyM);
         if (!Float.isNaN(speedMs)) row.append(",\"speed\":").append(speedMs);
