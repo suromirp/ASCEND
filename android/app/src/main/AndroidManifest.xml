@@ -89,6 +89,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Wakes a sleeping phone during a guided run when it stopped the gps (StayAwake.java). Android
+         does not ask for it yet; a phone that does and refuses leaves the run as it was. -->
+    <uses-permission android:name="android.permission.TURN_SCREEN_ON" />
     <!-- Its notification may stay on top and in the status bar (Android 16 and newer); granted without a question. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <!-- The chest strap (HeartStrap.java): asked only when you look for one. Android 12 and newer has permissions of its own,

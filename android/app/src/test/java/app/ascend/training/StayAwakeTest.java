@@ -1,0 +1,128 @@
+package app.ascend.training;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import app.ascend.training.StayAwake.Step;
+import org.junit.Test;
+
+public class StayAwakeTest {
+    // A phone with its gps, second by second. It sleeps as soon as nothing keeps it awake.
+    private static final class Phone {
+        final StayAwake stay = new StayAwake();
+        final StringBuilder steps = new StringBuilder();
+        boolean stops;
+        boolean stopsUnsaid;
+        boolean had = true;
+        boolean awake;
+        int heldSec;
+        long second;
+        long placeMs;
+        int longestSilence;
+
+        Phone run(int seconds, boolean sky) {
+            for (int i = 0; i < seconds; i++) {
+                long ms = ++second * 1000;
+                if (sky && (awake || !(stops || stopsUnsaid))) {
+                    placeMs = ms;
+                    had = true;
+                }
+                longestSilence = Math.max(longestSilence, (int) (ms - placeMs) / 1000);
+                Step step = stay.at(ms, awake, had, ms - placeMs, stops);
+                if (step != Step.NONE) steps.append(step).append(' ');
+                if (step == Step.WAKE) awake = true;
+                if (step == Step.HELPED || step == Step.LET_GO) awake = false;
+                if (awake) heldSec++;
+            }
+            return this;
+        }
+    }
+
+    @Test
+    public void aPhoneThatKeepsItsGpsSleeps() { assertEquals("", new Phone().run(3600, true).steps.toString()); }
+
+    @Test
+    public void aPhoneThatSaysItStopsTheGpsStaysAwake() {
+        Phone phone = new Phone();
+        phone.stops = true;
+        phone.run(3600, true);
+        assertEquals("WAKE HOLD ", phone.steps.toString());
+        assertTrue(phone.longestSilence <= 6);
+    }
+
+    @Test
+    public void aPhoneThatStopsItWithoutSayingSoStaysAwakeFromTheSecondTime() {
+        Phone phone = new Phone();
+        phone.stopsUnsaid = true;
+        phone.run(3600, true);
+        assertEquals("WAKE HELPED WAKE HOLD ", phone.steps.toString());
+    }
+
+    @Test
+    public void anUnderpassDoesNotKeepTheScreenOnForTheRestOfTheRun() {
+        Phone phone = new Phone().run(600, true).run(20, false).run(1200, true).run(15, false).run(1200, true);
+        assertEquals("WAKE HELPED WAKE HELPED ", phone.steps.toString());
+        assertTrue(phone.heldSec < 40);
+    }
+
+    @Test
+    public void twoUnderpassesShortlyAfterEachOtherProveNothing() {
+        Phone phone = new Phone().run(600, true).run(20, false).run(120, true).run(20, false).run(1200, true);
+        assertEquals("WAKE HELPED WAKE HELPED ", phone.steps.toString());
+        assertTrue(phone.heldSec < 40);
+    }
+
+    @Test
+    public void aPhoneThatNeverGotAPlaceIsTriedAfterAMinute() {
+        Phone phone = new Phone();
+        phone.had = false;
+        phone.stopsUnsaid = true;
+        phone.run(600, true);
+        assertEquals("WAKE HELPED WAKE HOLD ", phone.steps.toString());
+    }
+
+    @Test
+    public void aSlowFirstPlaceIsNoReason() {
+        Phone phone = new Phone();
+        phone.had = false;
+        assertEquals("", phone.run(12, false).run(3600, true).steps.toString());
+    }
+
+    @Test
+    public void withPowerSavingTheFirstPlaceNeedsAnAwakePhoneToo() {
+        Phone phone = new Phone();
+        phone.had = false;
+        phone.stops = true;
+        assertEquals("WAKE HOLD ", phone.run(600, true).steps.toString());
+    }
+
+    @Test
+    public void indoorsItLetsGoAndTriesNowAndThen() {
+        Phone phone = new Phone().run(60, true).run(600, false);
+        assertEquals("WAKE LET_GO WAKE LET_GO WAKE LET_GO ", phone.steps.toString());
+        assertTrue(phone.heldSec < 100);
+    }
+
+    @Test
+    public void yourOwnButtonAndTheEndOfPowerSavingLetItSleep() {
+        Phone phone = new Phone();
+        phone.stops = true;
+        phone.run(60, true);
+        phone.awake = false;
+        phone.run(1, true);
+        assertEquals("WAKE HOLD LET_GO ", phone.steps.toString());
+        phone.run(60, true);
+        assertEquals("WAKE HOLD LET_GO WAKE HOLD ", phone.steps.toString());
+        phone.stops = false;
+        phone.run(600, true);
+        assertEquals("WAKE HOLD LET_GO WAKE HOLD LET_GO ", phone.steps.toString());
+    }
+
+    @Test
+    public void aTunnelWhileItIsHeldLetsGoToo() {
+        Phone phone = new Phone();
+        phone.stops = true;
+        phone.run(60, true).run(70, false);
+        assertEquals("WAKE HOLD LET_GO ", phone.steps.toString());
+    }
+}
