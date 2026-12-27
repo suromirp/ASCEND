@@ -49,7 +49,7 @@ export async function clearRouteStartPoint(): Promise<boolean> {
   // Also the hills saved around this point, which carry it to four decimals.
   await clearExactTerrain();
   forgetFoundTurns();
-  forgetSearches();
+  await forgetSearches();
   return (await getRouteStartPoint()) === undefined;
 }
 

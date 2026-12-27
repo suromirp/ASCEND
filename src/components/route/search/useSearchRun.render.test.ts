@@ -14,7 +14,7 @@ vi.mock('../../../storage/route/routeProposal', () => ({
 }));
 
 import { useSearchRun } from './useSearchRun';
-import { forgetSearches, keepSearch } from '../../../storage/route/searchMemory';
+import { forgetSearches, keepSearch, wakeSearches } from '../../../storage/route/searchMemory';
 
 const plans = (name: string): RoutePlans => ({ simple: { ok: false, reason: 'nothing' }, adventure: { ok: true, proposal: { style: 'adventure', source: 'brouter', points: [{ lat: 0, lon: 0 }], distanceM: 1, ascentM: 0, repeatedShare: 0 } }, shown: 'adventure', ...{ name } });
 const dispatch = vi.fn();
@@ -29,11 +29,13 @@ function Probe({ input }: { input: SearchRunInput }) {
 }
 const run = async (input: SearchRunInput) => { await act(async () => root.render(createElement(Probe, { input }))); };
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   net.calls = [];
   dispatch.mockClear();
-  forgetSearches();
+  // The kept loops were read, as after the first moment of a visit (useSearchWake.render.test.ts has that moment).
+  await forgetSearches();
+  await wakeSearches();
   document.body.innerHTML = '<div id="root"></div>';
   root = createRoot(document.getElementById('root')!);
 });

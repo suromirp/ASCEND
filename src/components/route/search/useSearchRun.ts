@@ -1,9 +1,9 @@
-// Runs the search for one key: from the loops of this visit without a call, else at the services. While it runs it
+// Runs the search for one key: from the loops kept for this place without a call, else at the services. While it runs it
 // holds what is already known: the step, the first loop and what the map can show in the meantime.
 
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type RefObject } from 'react';
 import { findRoutes, type RouteSearchDeps, type RouteSearchStep, type RouteSketch } from '../../../storage/route/routeProposal';
-import { keepSearch, rememberedPlans } from '../../../storage/route/searchMemory';
+import { keepSearch, rememberedPlans, searchesAwake, wakeSearches } from '../../../storage/route/searchMemory';
 import type { SearchEvent } from '../../../engine/route/routeSearchState';
 import type { RoutePlans } from '../../../engine/route/planner/planInput';
 import type { RoutePoint, RouteStyle, RouteTarget } from '../../../models/route';
@@ -40,7 +40,17 @@ interface Running {
 }
 
 export function useSearchRun(i: SearchRunInput) {
-  const { may, key, attempt, choice, question, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target } = i;
+  const { key, attempt, choice, question, lat, lon, exactLat, exactLon, terrainLat, terrainLon, target } = i;
+  // The loops kept from earlier days are read first, so a place you know opens without a call. It has a time limit.
+  const [awake, setAwake] = useState(searchesAwake);
+  useEffect(() => {
+    let here = true;
+    if (!awake) void wakeSearches().then(() => here && setAwake(true));
+    return () => {
+      here = false;
+    };
+  }, [awake]);
+  const may = i.may && awake;
   const [running, setRunning] = useState<Running>({ key: '' });
   // What may change without a new search.
   const latest = useRef(i);
