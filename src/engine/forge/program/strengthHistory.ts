@@ -116,6 +116,9 @@ export function exerciseKey(exerciseId: string, exerciseName: string): { key: st
 // A source that logs the total of two dumbbells has only one to log here.
 const ONE_ARM = /\b(single|one)[- ]arm\b/i;
 
+/** Whether this exercise came from a source that logs the total of two dumbbells. */
+export const fromTotalSource = (log: Parameters<typeof logOrigin>[0], exerciseName: string): boolean => logOrigin(log) === 'macrofactor' && !ONE_ARM.test(exerciseName);
+
 export function exerciseHistories(logs: SessionLog[], templates: SessionTemplate[], deps: LegsDeps): ExerciseHistory[] {
   const names = new Map(templates.map((t) => [t.id, t.name]));
   const events = deps.events ?? fatigueEvents({ logs: deps.logs, plannedSessions: [], templates: deps.templates, today: '9999-12-31', program: deps.program });
@@ -143,7 +146,7 @@ export function exerciseHistories(logs: SessionLog[], templates: SessionTemplate
         if (!tiredCache.has(ck)) tiredCache.set(ck, legsTiredAt(log.completedDate, log.completedAt, { ...deps, events }));
         tired = tiredCache.get(ck);
       }
-      history.sessions.push({ date: log.completedDate, sets: [...entry.sets], logId: log.id, trainingName: names.get(log.templateId) ?? 'Krachttraining', templateId: log.templateId, ...(logOrigin(log) ? { origin: logOrigin(log) } : {}), ...(logOrigin(log) === 'macrofactor' && !ONE_ARM.test(entry.exerciseName) ? { totalSource: true as const } : {}), legsTired: !!tired, ...(partnerTired ? { partnerTired } : {}), ...(tired ? { tired } : {}), ...gymField(log) });
+      history.sessions.push({ date: log.completedDate, sets: [...entry.sets], logId: log.id, trainingName: names.get(log.templateId) ?? 'Krachttraining', templateId: log.templateId, ...(logOrigin(log) ? { origin: logOrigin(log) } : {}), ...(fromTotalSource(log, entry.exerciseName) ? { totalSource: true as const } : {}), legsTired: !!tired, ...(partnerTired ? { partnerTired } : {}), ...(tired ? { tired } : {}), ...gymField(log) });
     }
   }
   return [...map.values()];

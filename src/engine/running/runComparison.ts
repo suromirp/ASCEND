@@ -15,12 +15,14 @@ import { FATIGUE_THRESHOLDS, fatigueEvents, legFatigueOn, type FatigueEvent, typ
 import { isLegHeavyTemplate } from '../planning/scheduler';
 import {
   LONG_RUN_EFFICIENCY_WINDOW_SEC,
+  DRIFT_BLOCK,
   EFFICIENCY_BLOCK,
   climbsOf,
   descentsOf,
   driftOf,
   efficiencyOf,
   formOf,
+  whyNoBlock,
   isUnavailable,
   type BlockOptions,
   type ClimbFact,
@@ -69,6 +71,7 @@ const ZONE_FALLBACK_BPM = 10;
 type ReasonCode =
   | 'noDetail'
   | 'treadmill'
+  | 'outdoor'
   | 'unavailableMetric'
   | 'legsTired'
   | 'windy'
@@ -80,15 +83,27 @@ type ReasonCode =
   | 'otherDistance'
   | 'tooFew';
 
+// `otherHeartRate`: without own zones, too far from the heart rate of today.
+type Missing = Unavailable | 'otherHeartRate';
+
 export interface NotComparable {
   code: ReasonCode;
-  /** How many earlier trainings fell out on this, or were found (tooFew). */
+  /** How many earlier trainings fell out on this, or were found (tooFew). Set: the reason is about the earlier
+   * trainings. Absent: it is about this one. */
   count?: number;
   /** For legsTired (2026-12-02-comparing-after-long-run.md). */
   cause?: LegCause;
-  /** Warmer (plus) or colder (minus) than the earlier ones, in degrees. */
+  /** Warmer (plus) or colder (minus) than the earlier ones, in degrees; absent when some were warmer and some colder. */
   diffC?: number;
-  metric?: Unavailable;
+  metric?: Missing;
+  /** For noSteadyBlock: how long the flat piece had to be, after which minutes, and up to which when only the start is read. */
+  flat?: FlatNeed;
+}
+
+interface FlatNeed {
+  minutes: number;
+  after: number;
+  within?: number;
 }
 
 type LegCause = 'legDay' | 'descent' | 'index' | 'pain';
@@ -168,11 +183,17 @@ function unrestedCause(log: SessionLog, ctx: Pick<ComparisonContext, 'logs' | 't
   return r.painRecent ? 'pain' : undefined;
 }
 
-// The most common cause among the dropped trainings, for the sentence.
+// The cause of the dropped trainings for the sentence, which counts them: different causes share only that the legs
+// were not rested.
 function causeOf(causes: LegCause[]): { cause?: LegCause } {
   if (causes.length === 0) return {};
-  const count = (c: LegCause) => causes.filter((x) => x === c).length;
-  return { cause: [...new Set(causes)].sort((a, b) => count(b) - count(a))[0]! };
+  return { cause: causes.every((c) => c === causes[0]) ? causes[0] : 'index' };
+}
+
+// Warmer than some and colder than others has no one difference to tell.
+function diffOf(diffs: number[]): { diffC?: number } {
+  if (diffs.length === 0 || (diffs.some((d) => d > 0) && diffs.some((d) => d < 0))) return {};
+  return { diffC: Math.round(median(diffs)) };
 }
 
 // The gate.
@@ -189,6 +210,14 @@ export function windowOf(topic: InsightTopic, movingSec: number): BlockOptions {
   return EFFICIENCY_BLOCK;
 }
 
+const blockFor = (topic: InsightTopic, movingSec: number): BlockOptions => (topic === 'drift' ? DRIFT_BLOCK : windowOf(topic, movingSec));
+
+// What noSteadyBlock means for a topic, so the words name the piece that was really looked for.
+function flatNeed(topic: InsightTopic, movingSec: number): FlatNeed {
+  const block = blockFor(topic, movingSec);
+  return { minutes: block.minSec / 60, after: block.afterSec / 60, ...(block.untilSec !== undefined ? { within: block.untilSec / 60 } : {}) };
+}
+
 function referenceHrOf(hr: HeartRateSettings | undefined, subjectBlockHr?: number): number | undefined {
   const band = zoneBpm(2, hr);
   if (band) return Math.round((band[0] + band[1]) / 2);
@@ -196,21 +225,22 @@ function referenceHrOf(hr: HeartRateSettings | undefined, subjectBlockHr?: numbe
 }
 
 // The metric of one training for a topic, or why there is none; used for the subject and the earlier ones.
-function checkMetric(log: SessionLog, topic: InsightTopic, ctx: ComparisonContext, referenceHr: number | undefined, subjectHr: number | undefined): Unavailable | undefined {
+function checkMetric(log: SessionLog, topic: InsightTopic, ctx: ComparisonContext, referenceHr: number | undefined, subjectHr: number | undefined): Missing | undefined {
   const detail = log.detail;
+  const why = (u: Unavailable): Unavailable => (u === 'noSteadyBlock' && detail ? whyNoBlock(detail, blockFor(topic, detail.movingSec)) : u);
   const zone = zoneBpm(2, ctx.hr);
   switch (topic) {
     case 'efficiency': {
       if (referenceHr === undefined) return 'noHeartRate';
       const r = efficiencyOf(detail, referenceHr, zone, windowOf(topic, detail?.movingSec ?? 0));
-      if (isUnavailable(r)) return r.unavailable;
+      if (isUnavailable(r)) return why(r.unavailable);
       // Without own zones: the same heart rate as the subject.
-      if (!zone && subjectHr !== undefined && Math.abs(r.blockHeartRate - subjectHr) > ZONE_FALLBACK_BPM) return 'outsideZone';
+      if (!zone && subjectHr !== undefined && Math.abs(r.blockHeartRate - subjectHr) > ZONE_FALLBACK_BPM) return 'otherHeartRate';
       return undefined;
     }
     case 'drift': {
       const r = driftOf(detail);
-      return isUnavailable(r) ? r.unavailable : undefined;
+      return isUnavailable(r) ? why(r.unavailable) : undefined;
     }
     case 'form': {
       const r = formOf(detail);
@@ -238,6 +268,15 @@ function climbClasses(log: SessionLog): Set<number> {
   return new Set(isUnavailable(r) ? [] : r.map((c: ClimbFact) => c.gradeFrom));
 }
 
+interface Dropped {
+  code: ReasonCode;
+  n: number;
+  diffs: number[];
+  causes: LegCause[];
+  metric?: Missing;
+  flat?: FlatNeed;
+}
+
 export function comparableLogs(subject: SessionLog, topic: InsightTopic, ctx: ComparisonContext): Comparison {
   const none = (reason: NotComparable): Comparison => ({ logs: [], reasons: [reason], verdict: 'unknown', enough: false });
   if (!subject.detail) return none({ code: 'noDetail' });
@@ -249,7 +288,7 @@ export function comparableLogs(subject: SessionLog, topic: InsightTopic, ctx: Co
   const subjectHr = subjectBlock && !isUnavailable(subjectBlock) ? subjectBlock.blockHeartRate : undefined;
   const referenceHr = referenceHrOf(ctx.hr, subjectHr);
   const own = checkMetric(subject, topic, ctx, referenceHr, subjectHr);
-  if (own) return { ...none({ code: 'unavailableMetric', metric: own }), referenceHr };
+  if (own) return { ...none({ code: 'unavailableMetric', metric: own, ...(own === 'noSteadyBlock' ? { flat: flatNeed(topic, subject.detail.movingSec) } : {}) }), referenceHr };
 
   // Wind and heavy rain: no judgement about pace.
   const own0 = conditionVerdict(subject.detail.conditions, []);
@@ -264,13 +303,17 @@ export function comparableLogs(subject: SessionLog, topic: InsightTopic, ctx: Co
   const subjectClasses = topic === 'climb' || topic === 'descent' ? climbClassesOf(subject, topic) : undefined;
   const subjectPace = topic === 'form' ? paceOf(subject) : undefined;
   const from = addDays(subject.completedDate, -WINDOW_DAYS);
-  const dropped = new Map<ReasonCode, { n: number; diffs: number[]; causes: LegCause[]; metric?: Unavailable }>();
-  const drop = (code: ReasonCode, diff?: number, metric?: Unavailable, why?: LegCause) => {
-    const cur = dropped.get(code) ?? { n: 0, diffs: [] as number[], causes: [] as LegCause[], metric };
+  // Counted per reason, and per measure that was missing: one short run says nothing about the hilly ones.
+  const dropped = new Map<string, Dropped>();
+  const drop = (code: ReasonCode, over: { diff?: number; metric?: Missing; why?: LegCause; flat?: FlatNeed } = {}) => {
+    const key = `${code}:${over.metric ?? ''}`;
+    const cur = dropped.get(key) ?? { code, n: 0, diffs: [], causes: [], metric: over.metric };
     cur.n += 1;
-    if (why) cur.causes.push(why);
-    if (diff !== undefined) cur.diffs.push(diff);
-    dropped.set(code, cur);
+    if (over.why) cur.causes.push(over.why);
+    if (over.diff !== undefined) cur.diffs.push(over.diff);
+    // One long run read on its first minutes is enough to say so: of a shorter run it holds as well.
+    if (over.flat && !cur.flat?.within) cur.flat = over.flat;
+    dropped.set(key, cur);
   };
 
   const pool = ctx.logs
@@ -295,7 +338,7 @@ export function comparableLogs(subject: SessionLog, topic: InsightTopic, ctx: Co
     // Drift only against long runs, form against runs of about the same pace.
     const bad = checkMetric(log, topic, ctx, referenceHr, subjectHr);
     if (bad) {
-      drop('unavailableMetric', undefined, bad);
+      drop('unavailableMetric', { metric: bad, ...(bad === 'noSteadyBlock' ? { flat: flatNeed(topic, log.detail.movingSec) } : {}) });
       continue;
     }
     if (!ctx.chestStrap && !!log.detail.quality.chestStrapSeen !== !!subject.detail.quality.chestStrapSeen) {
@@ -315,12 +358,12 @@ export function comparableLogs(subject: SessionLog, topic: InsightTopic, ctx: Co
     }
     const theirFeels = feelsLike(log.detail.conditions);
     if (ownFeels !== undefined && theirFeels !== undefined && Math.abs(ownFeels - theirFeels) > TEMP_TOO_DIFFERENT_C) {
-      drop('temperature', ownFeels - theirFeels);
+      drop('temperature', { diff: ownFeels - theirFeels });
       continue;
     }
     const unrested = cause(log);
     if (unrested) {
-      drop('legsTired', undefined, undefined, unrested);
+      drop('legsTired', { why: unrested });
       continue;
     }
     kept.push({ log, conditions: log.detail.conditions });
@@ -331,13 +374,14 @@ export function comparableLogs(subject: SessionLog, topic: InsightTopic, ctx: Co
   const verdict = conditionVerdict(subject.detail.conditions, chosen.map((c) => c.conditions));
   const reasons: NotComparable[] = [];
   if (!enough) {
-    for (const [code, v] of [...dropped.entries()].sort((a, b) => b[1].n - a[1].n)) {
+    for (const v of [...dropped.values()].sort((a, b) => b.n - a.n)) {
       reasons.push({
-        code,
+        code: v.code,
         count: v.n,
         ...causeOf(v.causes),
-        ...(v.diffs.length > 0 ? { diffC: Math.round(median(v.diffs)) } : {}),
+        ...diffOf(v.diffs),
         ...(v.metric ? { metric: v.metric } : {}),
+        ...(v.flat ? { flat: v.flat } : {}),
       });
     }
     reasons.push({ code: 'tooFew', count: chosen.length });
@@ -407,7 +451,7 @@ export function similarRuns(subject: SessionLog, ctx: ComparisonContext): Compar
     // A run without kilometres is no candidate and no reason worth telling.
     if (!rd || log.trim) continue;
     if (isIndoorLog(log) !== indoor) {
-      drop('treadmill');
+      drop(indoor ? 'outdoor' : 'treadmill');
       continue;
     }
     if ((Math.abs(rd.totalM - own.totalM) / own.totalM) * 100 > SIMILAR_DISTANCE_PCT) {
@@ -442,7 +486,7 @@ export function similarRuns(subject: SessionLog, ctx: ComparisonContext): Compar
   const reasons: NotComparable[] = [];
   if (!enough) {
     for (const [code, v] of [...dropped.entries()].sort((a, b) => b[1].n - a[1].n)) {
-      reasons.push({ code, count: v.n, ...causeOf(v.causes), ...(v.diffs.length > 0 ? { diffC: Math.round(median(v.diffs)) } : {}) });
+      reasons.push({ code, count: v.n, ...causeOf(v.causes), ...diffOf(v.diffs) });
     }
     reasons.push({ code: 'tooFew', count: chosen.length });
   }

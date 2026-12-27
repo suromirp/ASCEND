@@ -4,13 +4,16 @@
 // rewritten or removed, also not when your weight, figure or a log changes later.
 
 import { BODY_KG_MAX, BODY_KG_MIN, ENDURANCE_COUNTS, LIFT_MILESTONES, MILESTONE_DAYS_APART, MILESTONE_REPS, PROGRESS_FACTOR, PROGRESS_START_SESSIONS, partOfExerciseId, type LiftMilestone, type StrengthPart } from '../../../data/strengthMilestones';
+import type { Exercise } from '../../../models/exercise';
 import type { SessionLog } from '../../../models/training';
 import type { SetLog } from '../../../models/sessionMeasures';
 import type { WeightEntry } from '../../../models/metrics';
 import { isFigure, type StrengthMilestoneRow } from '../../../models/strengthMilestone';
 import type { Figure, ResolvedFigure } from '../../settings/figureSettings';
 import { effectiveStrengthData } from '../exercises/exerciseCorrection';
-import { exerciseKey } from './strengthHistory';
+import { exerciseKey, fromTotalSource } from './strengthHistory';
+import { onDumbbellBasis } from './strengthModel/readBasis';
+import type { ResolvedStrengthSettings } from './strengthSettings/strengthSettingsShape';
 import { cleanExerciseName } from '../exercises/exerciseMatch';
 import { isWorkSet } from '../session/workSets';
 import { daysBetween } from '../../../utils/dates';
@@ -18,7 +21,7 @@ import { formatNumberNL } from '../../../utils/number';
 
 const EPS = 1e-9;
 
-type Log = Pick<SessionLog, 'id' | 'completedDate' | 'completedAt' | 'strengthData' | 'exerciseCorrections'>;
+type Log = Pick<SessionLog, 'id' | 'completedDate' | 'completedAt' | 'strengthData' | 'exerciseCorrections' | 'source' | 'manualMeasured'>;
 
 // A set that counts as a weight for 5: real reps, without a band and without holding.
 const repSet = (s: SetLog): boolean => typeof s.reps === 'number' && Number.isFinite(s.reps) && s.seconds === undefined && s.band === undefined;
@@ -50,7 +53,9 @@ interface Entry {
   key: string;
   name: string;
   part?: StrengthPart;
-  resistance?: string;
+  exercise?: Exercise;
+  /** From a source that logs the total of two dumbbells. */
+  totalSource?: true;
   sets: SetLog[];
 }
 
@@ -59,7 +64,7 @@ function entriesOf(log: Log): Entry[] {
   for (const e of effectiveStrengthData(log) ?? []) {
     if (!e || !Array.isArray(e.sets)) continue;
     const { key, exercise } = exerciseKey(e.exerciseId ?? '', e.exerciseName ?? '');
-    out.push({ key, name: cleanExerciseName(e.exerciseName ?? '') || exercise?.name || key, part: exercise ? partOfExerciseId(exercise.id) : undefined, resistance: exercise?.resistance, sets: e.sets.filter((s) => s && isWorkSet(s)) });
+    out.push({ key, name: cleanExerciseName(e.exerciseName ?? '') || exercise?.name || key, part: exercise ? partOfExerciseId(exercise.id) : undefined, exercise, ...(fromTotalSource(log, e.exerciseName ?? '') ? { totalSource: true as const } : {}), sets: e.sets.filter((s) => s && isWorkSet(s)) });
   }
   return out;
 }
@@ -165,8 +170,41 @@ export interface ExerciseProgress {
  * All exercises with weight (machines too, not body weight or help), and per training your heaviest working set for
  * at least 5 reps.
  */
-export function exerciseProgress(logs: readonly Log[], today: string): ExerciseProgress[] {
-  return progressOf(strengthTrainings(logs, today), entriesOf);
+export function exerciseProgress(logs: readonly Log[], today: string, strength?: ResolvedStrengthSettings): ExerciseProgress[] {
+  const trainings = strengthTrainings(logs, today);
+  return progressOf(trainings, onOneDumbbellBasis(trainings, entriesOf, strength));
+}
+
+/**
+ * Two dumbbells written down in one way over all trainings, as Forge reads them. Otherwise a change from the total of
+ * two to a weight per hand looks like losing half, and the other way round like a milestone.
+ */
+function onOneDumbbellBasis(trainings: readonly Log[], entries: (log: Log) => Entry[], strength: ResolvedStrengthSettings | undefined): (log: Log) => Entry[] {
+  if (!strength) return entries;
+  // Read once, because `entries` may make them anew at every call.
+  const perLog = new Map(trainings.map((log) => [log, entries(log)]));
+  // One row per training, as Forge has it: a lighter second entry on its own would be taken for a weight per hand.
+  const byKey = new Map<string, { date: string; sets: SetLog[]; totalSource?: true; first: Entry }[]>();
+  for (const log of trainings) {
+    const inLog = new Map<string, { date: string; sets: SetLog[]; totalSource?: true; first: Entry }>();
+    for (const entry of perLog.get(log) ?? []) {
+      if (entry.exercise?.resistance !== 'dumbbell') continue;
+      const row = inLog.get(entry.key);
+      if (row) row.sets = [...row.sets, ...entry.sets];
+      else inLog.set(entry.key, { date: log.completedDate, sets: entry.sets, ...(entry.totalSource ? { totalSource: true as const } : {}), first: entry });
+    }
+    for (const [key, row] of inLog) {
+      const rows = byKey.get(key);
+      if (rows) rows.push(row);
+      else byKey.set(key, [row]);
+    }
+    perLog.set(log, (perLog.get(log) ?? []).filter((e) => !inLog.has(e.key) || inLog.get(e.key)?.first === e));
+  }
+  const read = new Map<Entry, Entry>();
+  for (const rows of byKey.values()) {
+    for (const row of onDumbbellBasis(rows[0].first.exercise, strength, rows)) read.set(row.first, { ...row.first, sets: row.sets });
+  }
+  return (log) => (perLog.get(log) ?? []).map((e) => read.get(e) ?? e);
 }
 
 // The same for trainings that were already chosen, with the exercises per log from a cache of the caller.
@@ -175,7 +213,7 @@ function progressOf(trainings: readonly Log[], entries: (log: Log) => Entry[]): 
   for (const log of trainings) {
     const best = new Map<string, { kg: number; reps: number; entry: Entry }>();
     for (const e of entries(log)) {
-      if (e.resistance === 'bodyweight' || e.resistance === 'assisted_bodyweight') continue;
+      if (e.exercise?.resistance === 'bodyweight' || e.exercise?.resistance === 'assisted_bodyweight') continue;
       for (const s of e.sets) {
         if (!repSet(s) || s.reps < MILESTONE_REPS || typeof s.weightKg !== 'number' || !(s.weightKg > 0)) continue;
         const was = best.get(e.key);
@@ -211,6 +249,8 @@ export interface MilestoneInput {
   /** The strength blocks, for the milestone of the first finished Krachtblok. */
   blocks?: readonly { startDate: string; plannedEndDate?: string }[];
   today: string;
+  /** How two dumbbells are written down. Absent: every weight counts as it stands in the log. */
+  strength?: ResolvedStrengthSettings;
 }
 
 /** Everything the logs reach now, as rows. Deterministic: the same input gives the same rows with the same ids. */
@@ -252,7 +292,7 @@ export function reachedMilestones(input: MilestoneInput): StrengthMilestoneRow[]
   const block = firstFinishedBlock(input.blocks ?? [], trainings, today);
   if (block) rows.push({ id: 'volhouden:blok', milestoneId: 'volhouden:blok', clearedDate: block.completedDate, sourceSessionLogId: block.id });
 
-  for (const p of progressOf(trainings, entries)) {
+  for (const p of progressOf(trainings, onOneDumbbellBasis(trainings, entries, input.strength))) {
     if (p.startKg === undefined || p.goalKg === undefined) continue;
     const goal = p.goalKg;
     const hits: Hit[] = p.sessions.slice(PROGRESS_START_SESSIONS).filter((s) => s.kg + EPS >= goal).map((s) => ({ log: s.log, weightKg: s.kg, reps: s.reps }));
