@@ -266,7 +266,7 @@ describe('while a search runs nothing you can tap moves', () => {
   it('when the search itself puts the programme indoors there, a tap on its way does nothing', async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     let now = 1000;
-    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += 0.01));
     fake.model = model();
     fake.advice = undefined;
     const manual = vi.fn();
@@ -290,22 +290,22 @@ describe('while a search runs nothing you can tap moves', () => {
   });
   it('a failure that comes up by itself puts Opnieuw where the map was, so a tap on its way does nothing', async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-    let now = 1000;
-    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
     const retry = vi.fn();
-    fake.model = model({ stage: 'searching', ...NO_LOOP });
+    fake.model = model();
     fake.advice = undefined;
     const box = document.body.appendChild(document.createElement('div'));
     const root = createRoot(box);
     const draw = () => act(async () => root.render(createElement(MemoryRouter, null, createElement(TrainingBriefing, { template: HILLS, session: row(HILLS.id), date: TODAY, program, onClose: () => undefined }))));
-    const again = () => act(async () => [...box.querySelectorAll('button')].find((b) => b.textContent === routeWayText.panel.again)!.click());
+    const again = () => [...box.querySelectorAll('button')].find((b) => b.textContent === routeWayText.panel.again)!.click();
     await draw();
+    let now = performance.now();
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += 0.01));
     fake.model = model({ stage: 'offline', failLine: OFFLINE_LINE, retry, ...NO_LOOP });
     await draw();
-    await again();
+    again();
     expect(retry).not.toHaveBeenCalled();
     now += 700;
-    await again();
+    again();
     expect(retry).toHaveBeenCalledTimes(1);
     await act(async () => root.unmount());
     clock.mockRestore();
