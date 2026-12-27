@@ -16,7 +16,7 @@ export function RuleNote({ rule }: { rule: RuleId }) {
         <div className="px-1">
           {sources.map((s) => (
             <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-1 text-sm underline underline-offset-2" style={{ color: 'var(--color-action)' }}>
-              {`${text.source.read}, ${s.label}`}<Icon name="buiten" size={14} />
+              {`${s.guideline ? text.source.readGuideline : text.source.read}, ${s.label}`}<Icon name="buiten" size={14} />
             </a>
           ))}
         </div>

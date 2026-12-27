@@ -51,6 +51,7 @@ export function useAdviceAccept(advice: Advice) {
         }),
         {
           eyebrow: 'Rustiger instap',
+          rule: 'afterBreak',
           extraTitle: 'Andere lengte',
           ask: 'always',
           alwaysAsk: true,
