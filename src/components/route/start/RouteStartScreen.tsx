@@ -60,6 +60,7 @@ import { WishChips } from './WishChips';
 import { SourcesSheet } from './SourcesSheet';
 import { Ground, PreStartCard } from './PreStart';
 import { GpxFallback } from './GpxFallback';
+import { MoreBelow } from './MoreBelow';
 
 const dim = { color: 'var(--color-ink-dim)' };
 const amber = { color: 'var(--color-warning)' };
@@ -474,7 +475,7 @@ export function RouteStartScreen({ template, model, date, onClose, onDecline, ad
                 onInfo={() => setSources(true)}
               />}
             </div>
-            <div ref={trayBox} className="absolute inset-x-0 bottom-0" data-grow-tray=""><StartTray over size={size} onSize={setSize} footer={foot}>{tray}</StartTray></div>
+            <div ref={trayBox} className="absolute inset-x-0 bottom-0" data-grow-tray=""><StartTray over size={size} onSize={setSize} footer={foot}>{size !== 'strip' && tray ? <>{tray}<MoreBelow /></> : tray}</StartTray></div>
           </div>
         )}
       </div>

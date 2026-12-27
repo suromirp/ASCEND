@@ -332,7 +332,7 @@ export const en: RouteWayText = {
     sum: (km, climb) => `Together ${km} and ${climb}.`,
     spot: (place, metres, travel) => `${place}, ${metres} m each time, ${travel}.`,
     onTreadmill: (outside, minutes, grade, climb) => `${outside} Then ${minutes} minutes on the treadmill at ${grade} percent, ${climb}.`,
-    briefPlan: (outside, times, place) => (outside === undefined ? `Go up ${times}\u00a0times at ${place}.` : `First ${outside} outside, then up ${times}\u00a0times at ${place}.`),
+    briefPlan: (outside, times, place) => (outside === undefined ? `Go up ${times === 1 ? 'once' : `${times}\u00a0times`} at ${place}.` : `First ${outside} outside, then up ${times === 1 ? 'once' : `${times}\u00a0times`} at ${place}.`),
     briefGot: (got, asked) => `That gives you ${got} of ${asked}\u00a0m.`,
     briefShort: (time, got, asked, full) => `${time === undefined ? 'That gives you' : `In your ${time} that gives you`} ${got} of ${asked}\u00a0m; for all ${asked}\u00a0m you go up ${full}\u00a0times.`,
     briefTreadmill: (outside, minutes, grade, got, asked) => `${outside === undefined ? 'Do' : `First ${outside} outside, then`} ${minutes}\u00a0minutes on the treadmill at ${grade}\u00a0percent. That gives you ${got} of ${asked}\u00a0m.`,

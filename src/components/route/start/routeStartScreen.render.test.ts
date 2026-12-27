@@ -587,3 +587,18 @@ describe('no loop, or one kind of loop', () => {
     expect(button('Opnieuw zoeken')).toBeDefined();
   });
 });
+
+describe('more below the fold of the panel', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('shows a soft edge only while the end of the panel is out of sight', () => {
+    let seen: (e: { isIntersecting: boolean }[]) => void = () => undefined;
+    vi.stubGlobal('IntersectionObserver', class { constructor(fn: typeof seen) { seen = fn; } observe() {} disconnect() {} });
+    show(model());
+    const edge = () => document.querySelector('[data-more-below]')!.getAttribute('data-more-below');
+    expect(edge()).toBe('false');
+    act(() => seen([{ isIntersecting: false }]));
+    expect(edge()).toBe('true');
+    act(() => seen([{ isIntersecting: true }]));
+    expect(edge()).toBe('false');
+  });
+});
