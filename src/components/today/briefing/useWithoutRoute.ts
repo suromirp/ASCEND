@@ -1,5 +1,5 @@
 // Your choice to do this kind of training without a route: shown at once and stored behind it. When storing fails the
-// choice holds for this Briefing and one line says that it will not be remembered.
+// choice holds for this Briefing and one line says that it will not be remembered, with `retry` to store it again.
 
 import { useState } from 'react';
 import { isWithoutRoute, setWithoutRoute } from '../../../engine/route/withoutRoute';
@@ -16,12 +16,13 @@ export function useWithoutRoute(templateId: string) {
   const on = now?.templateId === templateId ? now.on : isWithoutRoute(settings.withoutRoute, templateId);
 
   function choose(next: boolean) {
-    // Against what the screen shows and not what is stored: a first tap may still be on its way there.
-    if (next === on) return;
+    // Against what the screen shows and not what is stored: a first tap may still be on its way there. After a failure
+    // the same choice is stored again.
+    if (next === on && failed !== templateId) return;
     setNow({ templateId, on: next });
     setFailed(undefined);
     void withTimeout(updateSettings({ withoutRoute: setWithoutRoute(settings.withoutRoute, templateId, next) }), SAVE_LIMIT_MS).catch(() => setFailed(templateId));
   }
 
-  return { on, choose, failLine: failed === templateId ? text.without.notKept : undefined };
+  return { on, choose, retry: () => choose(on), failLine: failed === templateId ? text.without.notKept : undefined };
 }

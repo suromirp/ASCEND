@@ -66,7 +66,7 @@ The back button and sheets, scrolling, the tab bar and sky, settings, haptics, m
 - The Briefing scrolls over a map (`route/MapPanel.tsx`), its height set per `moment` (your tap). What a search
   brings goes below what you can tap, offers last.
 - The stop rules stand whole. The bar holds at most two buttons.
-- "Zonder route" (`withoutRoute.ts`): only the open route screen searches.
+- "Zonder route" (`withoutRoute.ts`): only a tap searches; only taking a route ends the choice.
 
 ### Text
 - When you shorten text, never remove a sentence that explains what a number or line on the screen means.
