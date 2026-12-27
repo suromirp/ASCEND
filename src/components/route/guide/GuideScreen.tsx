@@ -8,6 +8,7 @@ import { bearing, cumulative, metersBetween } from '../../../engine/route/routeG
 import { GUIDE_ATTRIBUTION, isDarkOutside } from '../../../engine/route/turns/guideMap';
 import { resolveCueChoice } from '../../../engine/route/turns/cueChoice';
 import { pointAt, terrainOf } from '../../../engine/route/turns/terrain';
+import { routeCues } from '../../../integrations/routeCues';
 import { useAppData } from '../../../state/useAppData';
 import { setTestMode, testModeOn } from '../../../storage/route/testMode';
 import { guideText } from '../../../text/guide';
@@ -60,12 +61,22 @@ export function GuideScreen({ loop, running, onClose }: { loop: readonly RoutePo
       return false;
     }
     if (going && open) closeGraph();
-    else if (going) setAsking(!asking);
+    else if (going && asking) setAsking(false);
+    else if (going) void askStop();
     return !going && stage !== 'starting';
   });
   useAppHold(going || stage === 'starting');
 
+  // Above the lock screen you only look: stopping asks for the code of the phone first.
+  async function unlocked() {
+    const phone = routeCues();
+    return !phone || phone === 'missing' || (await phone.unlock());
+  }
+  async function askStop() {
+    if (await unlocked()) setAsking(true);
+  }
   async function stop() {
+    if (!(await unlocked())) return;
     setStopping('busy');
     if (await stopRun()) return run.logged ? run.end() : onClose();
     setStopping('failed');
@@ -164,7 +175,7 @@ export function GuideScreen({ loop, running, onClose }: { loop: readonly RoutePo
           </div>
           <div ref={bottom}>
             {going ? (
-              <GuideSheet points={points} along={along} terrain={terrain} alongM={alongM} open={open} onOpen={setOpen} markM={markM} onMark={setMarkM} asking={asking} onAsk={setAsking} stopping={stopping === 'busy'} onStop={() => void stop()} />
+              <GuideSheet points={points} along={along} terrain={terrain} alongM={alongM} open={open} onOpen={setOpen} markM={markM} onMark={setMarkM} backAtMs={off ? undefined : state.backAtMs} locked={state.locked === true} asking={asking} onAsk={(on) => (on ? void askStop() : setAsking(false))} stopping={stopping === 'busy'} onStop={() => void stop()} />
             ) : (
               <div className="pointer-events-auto max-h-[78dvh] overflow-y-auto rounded-t-3xl border-t px-5 pt-5" style={{ background: 'var(--color-bg)', borderColor: 'var(--color-card-border)', paddingBottom: 'max(var(--edge-bottom), 16px)' }}>
                 {stage === 'done' ? (

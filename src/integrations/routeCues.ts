@@ -28,6 +28,7 @@ interface RouteCuesCheck {
   /** Left out by an installed app from before these parts. */
   testMode?: boolean;
   spokenMetres?: boolean;
+  changeSound?: boolean;
 }
 
 /** One run kept by the test mode. */
@@ -48,7 +49,9 @@ interface GuidedRun {
   language: string;
   /** The test mode keeps the run, with this on top of it. */
   log?: Record<string, unknown>;
-  texts: { channel: string; stop: string; waiting: string; testMode: string; /** With "{m}" for the metres. */ distance: string; labels: Record<CueSound, string> };
+  texts: { channel: string; stop: string; waiting: string; testMode: string; /** With "{m}" for the metres. */ distance: string; /** With "{km}". */ distanceKm: string; left: string; /** With "{time}". */ back: string; labels: Record<CueSound, string> };
+  /** The arrows of the notification, as lines in a box of 24 by 24. */
+  signs: Partial<Record<CueSound | 'straight', { d: string; mirrored?: boolean }>>;
 }
 
 export interface GuidedState {
@@ -62,6 +65,12 @@ export interface GuidedState {
   lon?: number;
   accuracyM?: number;
   bearing?: number;
+  /** Your speed right now, calmed; left out when you stand still or it is not known. */
+  speedMps?: number;
+  /** When you are back at the start, from your own pace; left out as long as that is not known, and by an older app. */
+  backAtMs?: number;
+  /** The phone is locked and shows the run above its lock screen. */
+  locked?: boolean;
   /** Only in the test mode: whether the run is being kept. */
   log?: 'on' | 'failed';
 }
@@ -69,8 +78,11 @@ export interface GuidedState {
 interface RouteCuesPlugin {
   check(): Promise<RouteCuesCheck>;
   start(options: Omit<GuidedRun, 'points'> & { line: [number, number][] }): Promise<void>;
+  change(options: { sounds: CueSounds; vibrate: boolean; language: string }): Promise<void>;
   stop(): Promise<void>;
   status(): Promise<GuidedState>;
+  overLock(options: { on: boolean }): Promise<void>;
+  unlock(): Promise<{ unlocked: boolean }>;
   preview(options: { key: CueSound; sounds: CueSounds; vibrate: boolean; language: string; metres: number }): Promise<{ voice?: boolean } | undefined>;
   logs(): Promise<{ logs: RunLogFile[] }>;
   shareLog(options: { name: string }): Promise<void>;
@@ -82,8 +94,14 @@ export interface RouteCues {
   check(): Promise<RouteCuesCheck>;
   /** False when the phone refused; then nothing runs. */
   start(run: GuidedRun): Promise<boolean>;
+  /** Another sound while you run. Empty sounds without vibration are silence. */
+  change(options: { sounds: CueSounds; vibrate: boolean; language: string }): Promise<void>;
   stop(): Promise<void>;
   status(): Promise<GuidedState>;
+  /** The run stands above the lock screen; an older app leaves it behind the lock. */
+  overLock(on: boolean): Promise<void>;
+  /** Asks for the code when the phone is locked. False when you do not give it. */
+  unlock(): Promise<boolean>;
   /** False when the phone has no voice for this language, so that you heard the tone. */
   preview(key: CueSound, sound: CueAudio, options: { vibrate: boolean; language: string; metres: number }): Promise<boolean>;
   logs(): Promise<RunLogFile[]>;
@@ -109,8 +127,12 @@ export function routeCues(): RouteCues | 'missing' | null {
         return false;
       }
     },
+    change: (options) => native.change(options),
     stop: () => native.stop(),
     status: () => native.status(),
+    overLock: (on) => native.overLock({ on }).catch(() => undefined),
+    // An app without this never shows anything above the lock screen, so there is nothing to unlock.
+    unlock: () => native.unlock().then((answer) => answer.unlocked, () => true),
     preview: async (key, sound, options) => (await native.preview({ key, sounds: { [key]: sound }, ...options }))?.voice !== false,
     logs: async () => (await native.logs()).logs,
     shareLog: (name) => native.shareLog({ name }),

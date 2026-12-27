@@ -90,6 +90,7 @@ export const nl = {
   lostSub: 'Volg de lijn op de kaart',
   finish: 'Einde',
   left: 'Nog',
+  backAround: 'Terug om',
   distance: 'Afstand',
   climb: 'Omhoog',
   climbLeft: 'Nog omhoog',
@@ -130,6 +131,9 @@ export const nl = {
   marked: (km: string, height: string, grade: string) => `${km} km · ${height} m · ${grade}%`,
   channel: 'Route volgen',
   overMetres: 'over {m} m',
+  overKm: 'over {km} km',
+  leftKm: 'Nog {km} km',
+  backAt: 'terug om {time}',
   mapFailed: 'De kaart laadt niet. Je krijgt je seintjes gewoon.',
 };
 

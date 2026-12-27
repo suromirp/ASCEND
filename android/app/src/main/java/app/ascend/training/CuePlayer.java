@@ -39,7 +39,7 @@ final class CuePlayer {
         String words(int metres) { return sayAt == null || metres <= 0 ? say : sayAt.replace("{m}", String.valueOf(metres)); }
     }
 
-    /** For the log of the test mode: `how` is voice, tone, buzz, refused or failed. */
+    /** For the log of the test mode: `how` is voice, tone, buzz, muted, refused or failed. */
     interface Heard { void heard(String key, String how, String said); }
 
     private static final long[] LEFT = {0, 550};
@@ -129,7 +129,7 @@ final class CuePlayer {
         if (vibrate) buzz(key);
         Sound sound = sounds.get(key);
         if (sound == null || (sound.wav == null && sound.say == null)) {
-            to.heard(key, vibrate ? "buzz" : "failed", null);
+            to.heard(key, vibrate ? "buzz" : sounds.isEmpty() ? "muted" : "failed", null);
             return;
         }
         stopSound();

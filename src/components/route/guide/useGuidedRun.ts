@@ -19,6 +19,7 @@ import { forgetRunningLine, keepRunningLine } from '../../../state/guidedRun';
 import { guideText } from '../../../text/guide';
 import { locale } from '../../../text/language';
 import { withTimeout } from '../../../utils/withTimeout';
+import { NOTICE_SIGNS } from './guideLook';
 
 export type GuideStage = 'reading' | 'unread' | 'ready' | 'starting' | 'running' | 'done';
 
@@ -120,6 +121,14 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
     };
   }, [stage]);
 
+  // Only the run itself stands above the lock screen; whatever comes after it waits for your code.
+  useEffect(() => {
+    const phone = routeCues();
+    if (stage !== 'running' || !phone || phone === 'missing') return;
+    void phone.overLock(true);
+    return () => void phone.overLock(false);
+  }, [stage]);
+
   const start = useCallback(async (choice: CueChoice, test: boolean) => {
     const phone = routeCues();
     if (!line || !phone || phone === 'missing') return;
@@ -150,7 +159,8 @@ export function useGuidedRun(loop: readonly RoutePoint[], running: TurnLine | un
           leadSec: LEAD_SEC[choice.moment],
           language: locale(),
           ...(test ? { log: { app: __APP_VERSION__, built: __BUILD_TIME__, language: locale(), ...choice } } : {}),
-          texts: { testMode: guideText.testMode, channel: guideText.channel, stop: guideText.stop, waiting: guideText.waiting, distance: guideText.overMetres, labels: { ...cueLabels() } },
+          texts: { testMode: guideText.testMode, channel: guideText.channel, stop: guideText.stop, waiting: guideText.waiting, distance: guideText.overMetres, distanceKm: guideText.overKm, left: guideText.leftKm, back: guideText.backAt, labels: { ...cueLabels() } },
+          signs: NOTICE_SIGNS,
         }),
         START_MS,
       );

@@ -5,7 +5,9 @@ import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Po
 import { climbLeft, climbsOf, groundAt, slopeNow, type Terrain } from '../../../engine/route/turns/terrain';
 import type { RoutePoint } from '../../../models/route';
 import { guideText } from '../../../text/guide';
+import { formatClock } from '../../../utils/clock';
 import { formatNumberNL } from '../../../utils/number';
+import { Icon } from '../../core/icons';
 import { metresText, percentText } from './guideLook';
 import { ClimbLegend, Fact, GroundLegend, RunButton } from './GuideParts';
 import { GroundBand, TerrainGraph } from './TerrainGraph';
@@ -24,7 +26,7 @@ const ENOUGH = 0.33;
 
 const grown = (closed: number, open: number): CSSProperties['height'] => `calc(${closed}px + var(--p) * ${open - closed}px)`;
 
-export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM, onMark, asking, onAsk, stopping, onStop }: {
+export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM, onMark, backAtMs, locked, asking, onAsk, stopping, onStop }: {
   points: readonly RoutePoint[];
   along: readonly number[];
   terrain: Terrain;
@@ -33,6 +35,10 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
   onOpen: (open: boolean) => void;
   markM: number | undefined;
   onMark: (m: number | undefined) => void;
+  /** Back at the start, when your pace is known. */
+  backAtMs: number | undefined;
+  /** Stopping asks for the code of the phone first. */
+  locked: boolean;
   /** Asks once before it stops. */
   asking: boolean;
   onAsk: (asking: boolean) => void;
@@ -111,8 +117,8 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
       ) : (
         <div className="flex min-h-14 items-center gap-5">
           <Fact label={guideText.left} value={formatNumberNL(Math.max(0, terrain.totalM - alongM) / 1000, 1)} unit="km" />
-          {climb !== undefined && climb > 0 && <Fact label={guideText.climbLeft} value={climb} unit="m" />}
-          <span className="ml-auto" data-still><RunButton onClick={() => onAsk(true)}>{guideText.stop}</RunButton></span>
+          {backAtMs !== undefined && <Fact label={guideText.backAround} value={formatClock(new Date(backAtMs))} />}
+          <span className="ml-auto" data-still><RunButton onClick={() => onAsk(true)}>{locked && <Icon name="slot" size={18} />}{guideText.stop}</RunButton></span>
         </div>
       )}
       {hasGraph && (
@@ -133,6 +139,7 @@ export function GuideSheet({ points, along, terrain, alongM, open, onOpen, markM
           </div>
           <div className="guide-size overflow-hidden" aria-hidden={!open} style={{ height: grown(0, MORE_HEIGHT), opacity: 'var(--p)' }}>
             <div className="mt-2 flex items-start gap-5">
+              {climb !== undefined && climb > 0 && <Fact label={guideText.climbLeft} value={climb} unit="m" />}
               {ground && <Fact label={guideText.ground} value={guideText.grounds[ground]} />}
               <ClimbLegend />
             </div>

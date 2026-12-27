@@ -85,6 +85,7 @@ export const en: GuideText = {
   lostSub: 'Follow the line on the map',
   finish: 'Finish',
   left: 'To go',
+  backAround: 'Back at',
   distance: 'Distance',
   climb: 'Climb',
   climbLeft: 'Climb to go',
@@ -125,5 +126,8 @@ export const en: GuideText = {
   marked: (km: string, height: string, grade: string) => `${km} km · ${height} m · ${grade}%`,
   channel: 'Follow a route',
   overMetres: 'in {m} m',
+  overKm: 'in {km} km',
+  leftKm: '{km} km to go',
+  backAt: 'back at {time}',
   mapFailed: "The map doesn't load. You still get your cues.",
 };

@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { GuidedState } from '../../../integrations/routeCues';
 
-const phone = vi.hoisted(() => ({ send: (() => undefined) as (s: unknown) => void, check: vi.fn(), start: vi.fn(), stop: vi.fn(), status: vi.fn(), preview: vi.fn(), logs: vi.fn(), shareLog: vi.fn(), deleteLog: vi.fn(), place: 'granted', turns: vi.fn(), traced: vi.fn(), paths: vi.fn(), sounds: vi.fn() }));
+const phone = vi.hoisted(() => ({ send: (() => undefined) as (s: unknown) => void, check: vi.fn(), start: vi.fn(), stop: vi.fn(), status: vi.fn(), overLock: vi.fn(), unlock: vi.fn(), preview: vi.fn(), logs: vi.fn(), shareLog: vi.fn(), deleteLog: vi.fn(), place: 'granted', turns: vi.fn(), traced: vi.fn(), paths: vi.fn(), sounds: vi.fn() }));
 const updateSettings = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('../../../state/useAppData', () => ({ useAppData: () => ({ settings: {}, updateSettings }) }));
 vi.mock('../../../state/AppDataContext', () => ({ useAppData: () => ({ settings: {}, updateSettings }) }));
@@ -51,6 +51,8 @@ beforeEach(() => {
   phone.start.mockReset().mockResolvedValue(true);
   phone.stop.mockReset().mockResolvedValue(undefined);
   phone.status.mockReset().mockResolvedValue({ phase: 'waiting' });
+  phone.overLock.mockReset().mockResolvedValue(undefined);
+  phone.unlock.mockReset().mockResolvedValue(true);
   phone.preview.mockReset().mockResolvedValue(true);
   phone.logs.mockReset().mockResolvedValue([]);
   phone.shareLog.mockReset().mockResolvedValue(undefined);
@@ -90,6 +92,33 @@ it('stops only after a second tap, and forgets the line', async () => {
   expect(phone.stop).toHaveBeenCalledOnce();
   expect(onClose).toHaveBeenCalledOnce();
   expect(runningLine()).toBeUndefined();
+});
+
+it('stands above the lock screen only during the run, and asks for the code before it stops', async () => {
+  await render();
+  expect(phone.overLock).not.toHaveBeenCalled();
+  await tap('Start');
+  expect(phone.overLock).toHaveBeenLastCalledWith(true);
+  phone.unlock.mockResolvedValue(false);
+  await tap('Stoppen');
+  expect(button('Annuleren')).toBeUndefined();
+  phone.unlock.mockResolvedValue(true);
+  await tap('Stoppen');
+  // Locked again while the question stands there.
+  phone.unlock.mockResolvedValue(false);
+  await tap('Stoppen');
+  expect(phone.stop).not.toHaveBeenCalled();
+  await send({ phase: 'done' });
+  expect(phone.overLock).toHaveBeenLastCalledWith(false);
+});
+
+it('says when you are back at the start, not beside the route', async () => {
+  await render({ points: loop, hints });
+  const at = { found: true, alongM: 380, nextKey: 'left', nextM: 120, lat: 52, lon: 5, backAtMs: new Date(2026, 11, 27, 15, 42).getTime() } as const;
+  await send({ ...at, phase: 'on' });
+  expect(text()).toContain('Terug om15:42');
+  await send({ ...at, phase: 'off' });
+  expect(text()).not.toContain('Terug om');
 });
 
 const profile = () => document.querySelector('[role=img]')!.parentElement!.parentElement!.textContent ?? '';

@@ -1,4 +1,4 @@
-// The morning of the run, 27 December, web 8cf402d.
+// The running screen above the lock screen, the notification, the arrival time and the sounds: the web and the app of this branch.
 // Temporary, on this branch only: the way from the Briefing to a guided run, with the web version that is online now.
 import { _android as android } from 'playwright';
 import { execFileSync } from 'node:child_process';
@@ -48,9 +48,15 @@ const logs = () => sh(`run-as ${PKG} ls files/run-log`).split('\n').map((l) => l
 const rows = () => { const last = logs().sort().at(-1); return last ? sh(`run-as ${PKG} cat files/run-log/${last}`).split('\n').map((l) => l.trim()).filter(Boolean) : []; };
 const feed = setInterval(() => { if (!moving) geo(here); }, 1000);
 let moving = false;
+const lockState = () => sh('dumpsys window policy').split('\n').filter((l) => /showing=|occluded=|KeyguardShowing|KeyguardOccluded/i.test(l)).map((l) => l.trim()).join(' ').slice(0, 300) + ' ' + (sh('dumpsys activity activities | grep -iE "mKeyguardShowing|mOccluded|Occluding"').replace(/\s+/g, ' ').slice(0, 200));
+const occluded = () => /occluded=true|mOccluded=true/i.test(lockState());
+const lockOn = async () => { log('pin:', sh('locksettings set-pin 1234').trim()); await sleep(1000); };
+const code = async () => { sh('input text 1234'); await sleep(500); sh('input keyevent KEYCODE_ENTER'); await sleep(3000); };
+const lockOff = async () => { sh('input keyevent KEYCODE_WAKEUP'); await sleep(800); sh('wm dismiss-keyguard'); await sleep(1500); await code(); log('pin off:', sh('locksettings clear --old 1234').trim()); await sleep(1000); };
 try {
   adb('logcat', '-c');
   for (const r of ['COARSE', 'FINE']) sh(`pm grant ${PKG} android.permission.ACCESS_${r}_LOCATION`);
+  sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
   sh(`am start -W -n ${PKG}/app.ascend.training.MainActivity`);
   await sleep(8000);
   await attach();
@@ -60,14 +66,7 @@ try {
     if (!(await v.isVisible().catch(() => false))) break;
     await v.click().catch(() => {}); await sleep(900);
   }
-  // The web version that is online now, the way the app fetches it itself: open, wait, close, open.
-  const script = (html) => /src="[^"]*?(assets\/index-[^"]+\.js)"/.exec(html)?.[1] ?? 'none';
-  const online = script(fs.readFileSync(process.env.LIVE_INDEX, 'utf8')); log('online:', online);
-  const inApp = () => p.evaluate(() => fetch('/index.html', { cache: 'no-store' }).then((x) => x.text())).catch(() => '');
   const again = async () => { sh(`am force-stop ${PKG}`); await sleep(2000); sh(`am start -W -n ${PKG}/app.ascend.training.MainActivity`); await sleep(9000); await attach(); await sleep(4000); };
-  let same = false;
-  for (let i = 0; i < 4 && !same; i++) { await sleep(25000); await again(); const now = script(await inApp()); same = now === online; log('in the app:', now); }
-  check('the app fetched the version that is online now', same, process.env.LIVE_VERSION ?? '');
   // Made-up trainings, with a long run today.
   const seed = JSON.parse(fs.readFileSync(process.env.SEED, 'utf8'));
   await p.evaluate(async (data) => {
@@ -161,11 +160,38 @@ try {
   check('test mode: the screen says it', /je loop wordt bewaard/.test(await text()));
   check('the profile says heights and the slope', /(Helling|Over \d)[\s\S]*%/.test(await text()) && /\d m\b/.test(await text()), (await text()).slice(-200));
   check('test mode: lines are written', rows().length > 12, rows().length);
+  // Your own pace is known after two minutes.
+  await go(turns[0] + 40); const slow = m; await go(Math.max(slow, 620));
+  await sleep(1000); png('l0-pace'); log('screen:', (await text()).slice(-300));
+  const back = /Terug om\s*\|?\s*(\d\d):(\d\d)/.exec(await text());
+  const expected = new Date(Date.now() + ((along.at(-1) - m) / SPEED) * 1000);
+  const shownMin = back ? +back[1] * 60 + +back[2] : NaN; const [eh, em] = expected.toLocaleTimeString('nl-NL', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' }).split(':').map(Number);
+  check('the time you are back is there and right within 2 minutes', Math.abs(shownMin - eh * 60 - em) <= 2, `${back?.[0]} expected ${eh}:${em}`);
+  const status = () => p.evaluate(() => window.Capacitor.nativePromise('RouteCues', 'status', {}));
+  const now = await status(); log('status:', JSON.stringify(now)); check('the pace right now is there', now.speedMps > 3 && now.speedMps < 5, now.speedMps);
+  log('notice:', notice()); log(sh('dumpsys notification --noredact').split('\n').filter((l) => /flags=|requestPromoted|shortCritical|android.text=|android.title=/.test(l)).slice(0, 12).join(' ## '));
+  await lockOn();
+  sh('input keyevent KEYCODE_SLEEP'); await sleep(3000); sh('input keyevent KEYCODE_WAKEUP'); await sleep(3000); png('l1-above-lock');
+  check('locked: the run stands above the lock screen', occluded(), lockState()); log('screen:', (await text()).slice(-200));
+  check('locked: the screen knows it', (await status()).locked === true);
+  await click('Stoppen', 2500, { exact: true }); png('l2-stop-asks-code');
+  check('locked: Stoppen first asks for the code', !(await p.getByRole('button', { name: 'Annuleren', exact: true }).isVisible().catch(() => false)) && running());
+  sh('input keyevent KEYCODE_BACK'); await sleep(2500); png('l3-no-code'); check('no code: the run goes on, nothing asked', running() && !(await p.getByRole('button', { name: 'Annuleren', exact: true }).isVisible().catch(() => false)), lockState());
+  if (!occluded()) { sh('input keyevent KEYCODE_SLEEP'); await sleep(2000); sh('input keyevent KEYCODE_WAKEUP'); await sleep(2500); }
+  await click('Stoppen', 2500, { exact: true }); await code(); png('l4-code-given');
+  check('with the code: it asks whether you want to stop', await p.getByRole('button', { name: 'Annuleren', exact: true }).isVisible().catch(() => false), lockState());
+  await click('Annuleren', 1000, { exact: true });
+  sh('input keyevent KEYCODE_HOME'); await sleep(2000); png('l5-status-bar'); await go(m + 40);
+  sh('cmd statusbar expand-notifications'); await sleep(2500); png('l6-shade'); sh('cmd statusbar collapse'); await sleep(1000);
+  sh('input keyevent KEYCODE_SLEEP'); await sleep(3000); sh('input keyevent KEYCODE_WAKEUP'); await sleep(3000); png('l7-notice-on-lock');
+  check('another app in front: the lock screen itself, not the app', !occluded(), lockState());
+  if (tapText(/^(Stoppen|STOPPEN)$/)) { await sleep(2500); png('l8-notice-stop'); check('locked: Stoppen in the notification asks for the code', running()); sh('input keyevent KEYCODE_BACK'); await sleep(1500); } else log('no stop button on the lock screen');
+  await lockOff(); sh(`am start -n ${PKG}/app.ascend.training.MainActivity`); await sleep(4000); png('l9-back'); check('after all that the run still goes', running() && /Nog/.test(await text()));
   const before = rows().length;
   sh('input keyevent KEYCODE_SLEEP'); await sleep(3000);
   check('the screen is off', awake() !== 'Awake', awake());
   const [v1, f1, s1] = [vibes(), focus(), players()];
-  const target = turns.find((t) => t > turns[0] + 150) ?? turns[1]; const noticeBefore = notice();
+  const target = turns.find((t) => t > m + 60) ?? turns.at(-1); const noticeBefore = notice();
   await go(target - 5); await sleep(1000);
   log('screen off, vibrations', v1, vibes(), 'focus', f1, focus(), 'sounds', s1, players(), 'notice', noticeBefore, '->', notice());
   check('screen off: still running', running() && awake() !== 'Awake');
@@ -200,6 +226,9 @@ try {
   const v2 = vibes(); await go(turns[0] - 5); await sleep(1000);
   check('app in the background: vibration', vibes() > v2 && running());
   await go(turns[1] - 5); await sleep(3000);
+  await p.evaluate(() => window.Capacitor.nativePromise('RouteCues', 'change', { sounds: {}, vibrate: false, language: 'nl-NL' }));
+  const v4 = vibes(); await go((turns.find((t) => t > m + 60) ?? m + 200) - 5); await sleep(1500);
+  check('silent during a run: no vibration, and the log says so', vibes() === v4 && rows().some((l) => /"how":"muted"/.test(l)), rows().filter((l) => /"heard"/.test(l)).slice(-2).join(' '));
   sh('cmd statusbar expand-notifications'); await sleep(2500); png('8-notification');
   if (!tapText(/^(Stoppen|STOPPEN)$/)) { sh('input swipe 540 700 540 1300 300'); await sleep(1500); tapText(/^(Stoppen|STOPPEN)$/); }
   await sleep(3000); check('stop in the notification: the service is gone', !running());
@@ -236,10 +265,17 @@ try {
   check('kept: stop works, with its log', !running() && logs().length === files + 1);
   await click('Klaar', 2000, { exact: true });
   fs.writeFileSync(`${OUT}/run-log-kept.txt`, rows().join('\n') + '\n');
+  // The run ends while the phone is locked: the lock screen comes back, nothing of the app stays above it.
+  m = 0; geo(at(0)); await click('Loop deze route', 3000); await press(); await go(40); await lockOn();
+  sh('input keyevent KEYCODE_SLEEP'); await sleep(2500); sh('input keyevent KEYCODE_WAKEUP'); await sleep(2500); const above = occluded();
+  await p.evaluate(() => window.Capacitor.nativePromise('RouteCues', 'stop', {})); await sleep(3000); png('l10-ended-locked');
+  check('the run ends while locked: the lock screen is back', above && !occluded(), lockState());
+  await lockOff(); await click('Klaar', 2000, { exact: true });
+  const more = logs().length;
   // Killed halfway: what was written stays.
   m = 0; geo(at(0)); await click('Loop deze route', 3000); await press(); await go(60);
   sh(`am force-stop ${PKG}`); await sleep(1500);
-  check('app killed: the log is still there', logs().length === files + 2 && rows().length > 10 && !/"end"/.test(rows().at(-1)), rows().length);
+  check('app killed: the log is still there', logs().length === more + 1 && rows().length > 10 && !/"end"/.test(rows().at(-1)), rows().length);
 } catch (e) {
   check('the walk came to its end', false, e.message.slice(0, 400)); png('x-error'); log((p ? await text() : '').slice(-600));
 }
