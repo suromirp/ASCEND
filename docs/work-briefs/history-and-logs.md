@@ -1,6 +1,6 @@
 # History and logs
 
-History is append-only: what a log is, the eight exceptions on request of the owner, how a log is saved, and what a
+History is append-only: what a log is, the nine exceptions on request of the owner, how a log is saved, and what a
 backup may write.
 
 ## Files
@@ -19,6 +19,8 @@ backup may write.
 - `engine/history/logDay.ts#logDay` says on which day a log is shown;
   `engine/history/trainingDay.ts#trainingDay` which day a new one gets, through `finishDayDefault` in Forge.
 - `engine/history/dayCorrection.ts#correctDay` and `undoDayCorrection` are "Dag wijzigen" and its way back.
+- `engine/history/valueCorrection.ts#correctValues` and `undoValueCorrection` correct the duration and rating of a log
+  made by hand, and undo it; `canCorrectValues` says for which log.
 - `storage/goals/milestoneClearing.ts#recordClearedMilestones` adds the line of a cleared milestone.
 - In `storage/integrations/`: `backupFile.ts#backupFileText` writes a backup, `backupOpen.ts#openBackupText` reads one and
   `backupApply.ts#applyImportPlan` imports it.
@@ -28,7 +30,7 @@ backup may write.
 ## Never
 - Never rewrite an existing `SessionLog` or `MilestoneProgress` because the planning changes, or to put something right.
 - Never store completed as a flag, on `PlannedSession` or anywhere else.
-- Never make a ninth exception without a request of the owner, a decision in `ascend-admin/docs/decisions/` and its own way
+- Never make a tenth exception without a request of the owner, a decision in `ascend-admin/docs/decisions/` and its own way
   back. Merging, topping up and another kind (`kindFrom`) are planning, not exceptions: they touch no log.
 - Never change the kind of a training that has a log.
 - Never change a measured number, a date or an existing reference when a log is linked afterwards: fill only an empty
@@ -116,6 +118,9 @@ backup may write.
 - The fixed id of a milestone line belongs to the milestone, not to the log. Write with `addOnce` and
   `milestoneProgressId`, delete with `deleteIfFromLog`, or you delete another log's line.
 
+- `durationMinutes` stands on the log and in its `cardioData` or `outdoorData`: change and undo both.
+- A correction of duration or rating writes no milestone row: the ladder reads the log itself. A row from before stays.
+
 ### Backup and stored shape
 - The copy made before an import is plain and whole (`createPreImportSnapshot`); only the file is compact.
 - Write a backup file with `backupFileText`, never `JSON.stringify`: repeated texts are stored once. A proposal never
@@ -154,3 +159,4 @@ backup may write.
 - `2026-12-10-replaced-trainings-removed.md`
 - `2026-12-13-correct-the-gym-of-a-log.md`
 - `2026-12-24-a-training-counts-on-the-day-it-began.md`
+- `2026-12-27-correct-the-numbers-you-typed.md`

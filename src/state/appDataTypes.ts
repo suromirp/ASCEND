@@ -28,6 +28,7 @@ import type { Advice } from '../engine/today/adviceEngine';
 import type { InfluenceMove } from '../engine/planning/influenceProposal';
 import type { WeatherView } from './useWeather';
 import type { FeedbackPatch } from '../engine/core/autoTick';
+import type { LogValues } from '../engine/history/valueCorrection';
 import type { LeftOutPlan } from '../engine/forge/session/leftOutExercise';
 import type { SavedMoment } from '../engine/history/savedMoments';
 import type { AlignRequest } from '../storage/integrations/watchAlign';
@@ -133,6 +134,8 @@ export interface AppData {
   undoTrimWatchActivity: (logId: string) => Promise<boolean>;
   // "Dag wijzigen" and its way back: resolves to whether anything was written.
   changeLogDay: (logId: string, from: string, to: string) => Promise<boolean>;
+  // Corrects the duration and rating of a log made by hand; without `to` the first numbers come back.
+  changeLogValues: (logId: string, from: LogValues, to?: LogValues) => Promise<boolean>;
   // "Correcties uit intervals.icu overnemen": the old numbers of an updated log come back, or the intervals.icu
   // numbers replace the cut of a log cut here. Both resolve to whether anything was written.
   restoreSourceUpdate: (logId: string) => Promise<boolean>;

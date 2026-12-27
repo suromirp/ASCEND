@@ -13,7 +13,7 @@ import type { RunDetail } from './runDetail';
 import type { HrTime } from './hrTime';
 import type { HeightCheck } from './heightCheck';
 import type { Zone2Pieces } from './zone2Pieces';
-import type { MetricSource, ExerciseSetLog, CardioMetric, OutdoorMetric, ManualMeasured, SessionTrim, SourceSync, GymCorrection, DayCorrection, ExerciseCorrection, BestEffort } from './sessionMeasures';
+import type { MetricSource, ExerciseSetLog, CardioMetric, OutdoorMetric, ManualMeasured, SessionTrim, SourceSync, GymCorrection, DayCorrection, ValueCorrection, ExerciseCorrection, BestEffort } from './sessionMeasures';
 
 export type SessionType = 'strength' | 'cardio' | 'hiking' | 'recovery' | 'adventure';
 
@@ -494,6 +494,11 @@ export interface SessionLog {
    * `undoDayCorrection` puts them back.
    */
   dayCorrection?: DayCorrection;
+  /**
+   * The duration or the rating of a log made by hand was corrected: the log holds the new numbers and this keeps the
+   * first ones; `undoValueCorrection` puts them back.
+   */
+  valueCorrection?: ValueCorrection;
   source: MetricSource;
 }
 

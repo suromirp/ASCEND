@@ -27,6 +27,8 @@ import { announcementFor, type SavedMoment } from '../engine/history/savedMoment
 import { applyAlignments, inTurn, restoreAlignments, type AlignRequest } from '../storage/integrations/watchAlign';
 import { trimStoredLog, undoTrimStoredLog } from '../storage/history/trim';
 import { changeLogDayStored } from '../storage/history/dayCorrection';
+import { changeLogValuesStored } from '../storage/history/valueCorrection';
+import type { LogValues } from '../engine/history/valueCorrection';
 import { onSourceCorrected, restoreSourceUpdateStored, takeOverOfferedStored } from '../storage/integrations/sourceCorrection';
 import type { StreamSet } from '../models/activityDetail';
 import { applyStrengthTakeovers, restoreStrengthTakeovers, type TakeoverRequest } from '../storage/integrations/macrofactorLead';
@@ -288,6 +290,20 @@ export function useWatchAndSourceActions(deps: {
     [refresh],
   );
 
+  // Duration and rating count in the load and the leg index, so the plan is checked again.
+  const changeLogValues = useCallback(
+    async (logId: string, from: LogValues, to?: LogValues): Promise<boolean> => {
+      const written = await changeLogValuesStored(logId, from, to);
+      if (written) {
+        bumpPlanRevision();
+        await refresh();
+        void syncWatchWorkoutsAfterPlanChange();
+      }
+      return written;
+    },
+    [refresh],
+  );
+
   const restoreSourceUpdate = useCallback(
     async (logId: string): Promise<boolean> => {
       const written = await restoreSourceUpdateStored(logId);
@@ -365,5 +381,5 @@ export function useWatchAndSourceActions(deps: {
     [refresh],
   );
 
-  return { linkMissedLog, restoreFromWatch, trimWatchActivity, undoTrimWatchActivity, changeLogDay, restoreSourceUpdate, takeOverSourceNumbers, takeOverFromMacroFactor, restoreFromMacroFactor, setLogWorkout };
+  return { linkMissedLog, restoreFromWatch, trimWatchActivity, undoTrimWatchActivity, changeLogDay, changeLogValues, restoreSourceUpdate, takeOverSourceNumbers, takeOverFromMacroFactor, restoreFromMacroFactor, setLogWorkout };
 }

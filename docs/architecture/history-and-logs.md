@@ -1,6 +1,6 @@
 # History and logs
 
-A log says what really happened, so nothing rewrites it. This page explains that rule, its eight exceptions and the
+A log says what really happened, so nothing rewrites it. This page explains that rule, its nine exceptions and the
 append-only pattern for everything added later.
 
 ## Done is a log, not a flag
@@ -12,7 +12,7 @@ freely without touching history, and a training that did not happen is a status 
 The same pattern holds for `MilestoneProgress`, the record of when a milestone was cleared: lines are only added, with a
 fixed id per milestone, and the ladder itself stays separate.
 
-## The eight exceptions
+## The nine exceptions
 
 Each exists on request of the owner, touches only the fields it names, and has its own way back.
 
@@ -43,6 +43,11 @@ Each exists on request of the owner, touches only the fields it names, and has i
 8. **"Dag wijzigen".** The owner puts a finished training on another day. `completedDate` and `completedAt` are replaced
    and `dayCorrection` keeps the old ones; `engine/history/dayCorrection.ts#undoDayCorrection` puts them back.
    Decision: `ascend-admin/docs/decisions/2026-12-24-a-training-counts-on-the-day-it-began.md`.
+9. **"Duur en zwaarte".** The owner corrects the duration and the rating (`rpe`) of a log made by hand. Both are replaced
+   and `valueCorrection` keeps the first ones, only of what was corrected;
+   `engine/history/valueCorrection.ts#undoValueCorrection` puts them back. Not while the watch or MacroFactor leads
+   (`canCorrectValues`): what they took over holds the corrected numbers, and the way back returns with those.
+   Decision: `ascend-admin/docs/decisions/2026-12-27-correct-the-numbers-you-typed.md`.
 
 ### How a correction at the source is recognised
 
