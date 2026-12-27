@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { respectsHeavySpacing, withTestRestHours } from './scheduler';
+import { requiredSpacingDays, respectsHeavySpacing, withTestRestHours } from './scheduler';
 import { proposeMove, proposeNoTimeToday, proposeSkip, skipSession, dayHasRoomFor } from './scheduleProposals';
 import { buildDefaultProgramData } from '../../data/defaultProgram';
 import { daysBetween } from '../../utils/dates';
@@ -378,5 +378,34 @@ describe('the 5 km test needs fresh legs', () => {
     const test = [session('test', 'tpl_test_run', THU, MON)];
     expect(respectsHeavySpacing(WED, t('tpl_lower_a'), test, byId)).toBe(false);
     expect(respectsHeavySpacing(MON, t('tpl_lower_a'), test, byId)).toBe(true);
+  });
+});
+
+describe('requiredSpacingDays: an extra day only after what the plan did not ask for', () => {
+  const byId = new Map(templates.map((t) => [t.id, t]));
+  const long: PlannedSession = { ...session('long', 'tpl_long_run', '2026-09-06', '2026-08-31'), plannedMinutes: 100 };
+  const run = (id: string, date: string, minutes: number, km: number, extra: Partial<SessionLog> = {}) =>
+    log({ plannedSessionId: id, completedDate: date, type: 'cardio', durationMinutes: minutes, cardioData: { distanceKm: km } as SessionLog['cardioData'], ...extra });
+  const before = [run('a', '2026-08-30', 85, 12), run('b', '2026-08-23', 80, 11), run('c', '2026-08-16', 75, 10.5)];
+  const days = (own: SessionLog, rows = [long]) => requiredSpacingDays('long', [own, ...before], rows, byId);
+
+  it('your longest run, as long as it was planned, asks none', () => {
+    expect(days(run('long', '2026-09-06', 100, 15))).toBe(1);
+    expect(days(run('long', '2026-09-06', 109, 15))).toBe(1);
+  });
+  it('nor do more climb than before in the planned time', () => {
+    const climb = (l: SessionLog, m: number): SessionLog => ({ ...l, cardioData: { ...l.cardioData!, elevationGainM: m } });
+    const logs = [climb(run('long', '2026-09-06', 100, 12), 46), ...before.map((l) => climb(l, 40))];
+    expect(requiredSpacingDays('long', logs, [long], byId)).toBe(1);
+  });
+  it('longer than planned does', () => {
+    expect(days(run('long', '2026-09-06', 125, 18))).toBe(2);
+  });
+  it('as planned but at RPE 9 does', () => {
+    expect(days(run('long', '2026-09-06', 100, 15, { rpe: 9 }))).toBe(2);
+    expect(days(run('long', '2026-09-06', 100, 15, { rpe: 8 }))).toBe(1);
+  });
+  it('without the row nobody knows what was planned, so it does', () => {
+    expect(days(run('long', '2026-09-06', 100, 15), [])).toBe(2);
   });
 });
