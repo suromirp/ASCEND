@@ -26,7 +26,7 @@ vi.mock('./useTrainingPlaces', () => ({ useTrainingPlaces: () => (state.place ? 
 
 const model = (over: Partial<RouteSearchModel> = {}) => ({ trainingTarget: routeTarget({ template: HILLS, date: TODAY, program }), bestAscentM: 6, ...over }) as RouteSearchModel;
 const offer = (over: Partial<Parameters<typeof FlatVersion>[0]> = {}) =>
-  renderToStaticMarkup(createElement(FlatVersion, { template: HILLS, sessionId: 'p1', date: TODAY, minutes: 35, ownKey: undefined, advice: { kind: 'advice', state: 'home', rule: 'A', reason: 'r' }, model: model(), onAccept: () => undefined, onUndo: () => undefined, ...over }));
+  renderToStaticMarkup(createElement(FlatVersion, { template: HILLS, sessionId: 'p1', date: TODAY, minutes: 35, ownKey: undefined, advice: { kind: 'advice', state: 'home', rule: 'A', reason: 'r' }, model: model(), onAccept: () => undefined, onUndo: () => undefined, onOther: () => undefined, ...over }));
 
 beforeEach(() => {
   state.logs = [];
@@ -36,7 +36,8 @@ beforeEach(() => {
 describe('the flat version in the Briefing', () => {
   it('asks in one line with Akkoord and Niet nu; what you keep and miss comes after Akkoord', () => {
     const html = offer();
-    expect(html).toContain('Loop deze 35 minuten vlak.');
+    expect(html).toContain('Geen heuvel in de buurt?');
+    expect(html).toContain('Je kunt deze 35 minuten ook vlak lopen.');
     for (const word of ['>Akkoord<', '>Niet nu<']) expect(html).toContain(word);
     for (const word of ['Houd je', 'Mis je', 'Vlakke versie<']) expect(html).not.toContain(word);
     const chosen = offer({ ownKey: 'hill_blocks_flat' });
@@ -46,8 +47,9 @@ describe('the flat version in the Briefing', () => {
   it('gives way to a loop here with some climb, so there is one question at a time', () => {
     const ascent = { view: { kind: 'offer' as const, from: 110, to: 60, question: 'Vraag voor deze training 60 m?', ways: ['Rijden.'] }, accept: () => undefined, later: () => undefined, undo: () => undefined };
     const html = offer({ model: model({ ascent, bestAscentM: 60 }) });
-    expect(html).toContain('Vraag voor deze training 60 m?');
-    expect(html).not.toContain('Vlakke versie');
+    expect(html).toContain('Hier haal je ongeveer 60 m omhoog en je training vraagt 110 m. Wil je deze training op 60 m zetten?');
+    expect(html).toContain('Zoek een plek met meer klim');
+    expect(html).not.toContain('vlak lopen');
     expect(html).not.toContain('Rijden.');
   });
   it('stays away with logged knee pain, also when there is no advice', () => {

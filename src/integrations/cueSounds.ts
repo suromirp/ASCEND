@@ -2,7 +2,7 @@
 // plain wav, so a tone is unpacked here first.
 
 import type { CueKey, CueSound } from '../models/turnCue';
-import { CUE_SOUNDS, cueLabels, cueSide, type CueChoice, type CueTone } from '../engine/route/turns/cueChoice';
+import { CUE_SOUNDS, cueLabels, cueSide, onlySpoken, toneOf, type CueChoice, type CueTone } from '../engine/route/turns/cueChoice';
 import { guideText } from '../text/guide';
 import type { CueAudio, CueSounds } from './routeCues';
 
@@ -63,7 +63,7 @@ const spokenAt = (key: CueSound) => (key in guideText.spoken ? { sayAt: guideTex
 /** What the phone needs for one cue. A word keeps the tone behind it, for a phone without a voice. */
 export async function cueAudio(choice: CueChoice, key: CueSound, options?: Parameters<typeof toneWav>[2]): Promise<CueAudio> {
   if (choice.kind === 'silent') return {};
-  const wav = await toneWav(choice.tone, key, options);
+  const wav = onlySpoken(key) ? undefined : await toneWav(choice.tone, toneOf(key), options);
   const side = cueSide(key);
   return {
     ...(wav ? { wav } : {}),

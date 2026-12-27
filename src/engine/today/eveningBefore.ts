@@ -365,7 +365,8 @@ const SHOWN_ASCENT_M = 20;
 
 const placeOf = (at: NonNullable<EveningInput['placeWeather']>): EveningPlace => ({ name: at.name, failed: at.state === 'failed' });
 
-function eveningWeather(w: SessionWeather, forecast: WeatherForecast, at: EveningInput['placeWeather']): EveningWeather {
+/** The weather of one training as pictures; the Briefing draws the same. */
+export function eveningWeather(w: SessionWeather, forecast: WeatherForecast, at?: EveningInput['placeWeather']): EveningWeather {
   const { tempC, feelsC, breezeKmh } = temperatureFacts(w);
   const sky = summarizeDay(forecast.hours, w.date, undefined, { from: w.startHour, to: w.endHour - 1 })?.sky;
   const strong = windPhrase(w);

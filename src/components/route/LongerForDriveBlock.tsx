@@ -8,7 +8,7 @@ import { longerForDriveProposal, longerForDriveText, withLongerDecline, type Lon
 import type { PlaceAdvice } from '../../engine/route/placeAdvice';
 import { makeId } from '../../utils/id';
 import { withTimeout } from '../../utils/withTimeout';
-import { TextButton } from '../core/TextButton';
+import { OfferTile } from '../today/briefing/PanelParts';
 
 // Saving waits at most this long, then shows an outcome.
 const SAVE_MS = 8000;
@@ -24,7 +24,7 @@ const LONGER_TEXT = {
 // The line after "Liever niet" lives in the Briefing itself (onKept): once the choice is saved
 // the offer and this block disappear.
 export function LongerKeptLine({ minutes }: { minutes: number }) {
-  return <p role="status" className="mt-2 text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{LONGER_TEXT.kept(minutes)}</p>;
+  return <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{LONGER_TEXT.kept(minutes)}</p>;
 }
 
 export function LongerForDriveBlock({ offer, advice, onKept }: { offer: LongerForDriveOffer; advice: PlaceAdvice; onKept: (minutes: number) => void }) {
@@ -54,15 +54,20 @@ export function LongerForDriveBlock({ offer, advice, onKept }: { offer: LongerFo
   }
 
   return (
-    <div className="mt-2 flex flex-col" role="group" aria-label={LONGER_TEXT.title} data-longer-for-drive="">
-      <p className="text-sm leading-snug" style={{ color: 'var(--color-ink)' }}>{text.line}</p>
-      {text.key && <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{text.key}</p>}
-      <p className="text-sm leading-snug" style={{ color: 'var(--color-ink-dim)' }}>{text.sub}</p>
-      {failed && <p role="status" className="text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{LONGER_TEXT.failed}</p>}
-      <div className="flex gap-4">
-        <TextButton tone="ink" disabled={busy} onClick={() => void answer('accept')}>{LONGER_TEXT.accept}</TextButton>
-        <TextButton tone="dim" disabled={busy} onClick={() => void answer('decline')}>{LONGER_TEXT.decline}</TextButton>
-      </div>
-    </div>
+    <OfferTile
+      name="langer-voor-de-rit"
+      icon="auto"
+      title={LONGER_TEXT.title}
+      decline={LONGER_TEXT.decline}
+      accept={LONGER_TEXT.accept}
+      busy={busy}
+      problem={failed ? LONGER_TEXT.failed : null}
+      onDecline={() => void answer('decline')}
+      onAccept={() => void answer('accept')}
+    >
+      <p style={{ color: 'var(--color-ink)' }}>{text.line}</p>
+      {text.key && <p>{text.key}</p>}
+      <p>{text.sub}</p>
+    </OfferTile>
   );
 }

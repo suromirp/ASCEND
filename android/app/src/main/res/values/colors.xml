@@ -9,6 +9,7 @@
     <color name="ascend_ink_dim">#ABBBDB</color>
     <color name="ascend_action">#5EEAD4</color>
     <color name="ascend_status">#93CCFF</color>
+    <color name="ascend_warning">#DBA660</color>
     <color name="ascend_sport_run">#FFB26B</color>
     <color name="ascend_sport_strength">#B4A6FF</color>
     <color name="ascend_sport_walk">#8FDB8A</color>

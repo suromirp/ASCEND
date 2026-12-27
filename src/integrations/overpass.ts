@@ -5,6 +5,7 @@
 // both servers.
 
 import type { NearbyTerrain, TerrainFailure, TerrainFeature, TerrainKind, TerrainServerFailure } from '../models/nearbyTerrain';
+import type { Roundabout } from '../models/turnCue';
 import type { WeatherPlace } from '../models/weather';
 import { roundCoordinate } from './openMeteo';
 import type { AdventureCandidate, AdventureKind } from '../engine/route/adventurePlaces';
@@ -359,4 +360,52 @@ export async function fetchAdventurePlaces(place: WeatherPlace, radiusM: number,
   const doFetch = options.fetchImpl ?? fetch;
   const rounded: WeatherPlace = { name: '', lat: centre(place.lat, false), lon: centre(place.lon, false) };
   return askOverpass(adventureQuery(rounded, radiusM), (body) => mapAdventure(body, rounded, radiusM), doFetch, () => options.now ?? new Date(), ADVENTURE_TIMEOUT_MS);
+}
+
+// The roundabouts on a loop. Only the corners of the area go out, rounded outwards to about a hundred metres, never the
+// loop itself. A run waits for this, so it has less time than the rest.
+const RINGS_TIMEOUT_MS = 4_000;
+const RINGS_MARGIN_DEG = 0.001;
+// Larger than any run asks; the answer stays small.
+const RINGS_WIDEST_DEG = 0.6;
+
+export function roundaboutQuery(points: readonly { lat: number; lon: number }[]): string | undefined {
+  const lat = points.map((p) => p.lat);
+  const lon = points.map((p) => p.lon);
+  const low = (v: number[]) => (Math.floor(r4(Math.min(...v) - RINGS_MARGIN_DEG) * 1000) / 1000).toFixed(3);
+  const high = (v: number[]) => (Math.ceil(r4(Math.max(...v) + RINGS_MARGIN_DEG) * 1000 - 0.05) / 1000).toFixed(3);
+  const area = [low(lat), low(lon), high(lat), high(lon)];
+  if (Number(area[2]) - Number(area[0]) > RINGS_WIDEST_DEG || Number(area[3]) - Number(area[1]) > RINGS_WIDEST_DEG) return undefined;
+  const at = `(${area.join(',')})`;
+  return `[out:json][timeout:4][maxsize:${OVERPASS_MAXSIZE}];(way["junction"="roundabout"]${at};way["junction"="circular"]${at};);out geom 300;`;
+}
+
+/** A ring can be drawn in pieces that share their ends. Throws on an answer without a list. */
+export function mapRoundabouts(raw: unknown): Roundabout[] {
+  const elements = (raw as { elements?: unknown } | null)?.elements;
+  if (!Array.isArray(elements)) throw new Error('response');
+  const rings: { lat: number; lon: number }[][] = [];
+  for (const el of elements as { geometry?: unknown }[]) {
+    const line = (Array.isArray(el?.geometry) ? el.geometry : []).flatMap((p: { lat?: unknown; lon?: unknown } | null) => {
+      const [lat, lon] = [num(p?.lat), num(p?.lon)];
+      return lat === undefined || lon === undefined ? [] : [{ lat, lon }];
+    });
+    if (line.length < 2) continue;
+    const joins = rings.filter((ring) => ring.some((a) => line.some((b) => a.lat === b.lat && a.lon === b.lon)));
+    for (const ring of joins) rings.splice(rings.indexOf(ring), 1);
+    rings.push([...joins.flat(), ...line]);
+  }
+  return rings.map((ring) => {
+    const middle = (v: number[]) => (Math.min(...v) + Math.max(...v)) / 2;
+    const at = { lat: middle(ring.map((p) => p.lat)), lon: middle(ring.map((p) => p.lon)) };
+    return { ...at, radiusM: Math.max(...ring.map((p) => distanceMeters(at.lat, at.lon, p.lat, p.lon))) };
+  });
+}
+
+/** Undefined when nobody answers in time; an empty list means there are none. Never throws. */
+export async function fetchRoundabouts(points: readonly { lat: number; lon: number }[], options: { fetchImpl?: typeof fetch } = {}): Promise<Roundabout[] | undefined> {
+  const query = points.length > 1 ? roundaboutQuery(points) : undefined;
+  if (!query) return undefined;
+  const answer = await askOverpass(query, mapRoundabouts, options.fetchImpl ?? fetch, () => new Date(), RINGS_TIMEOUT_MS);
+  return answer.ok ? answer.value : undefined;
 }

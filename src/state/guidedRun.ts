@@ -11,7 +11,11 @@ export interface GuidedLoop {
   loop: readonly RoutePoint[];
   /** The line with its turns, when the run was already going. */
   line?: TurnLine;
+  /** The training it is for: your pace is held against what that asks. */
+  templateId?: string;
 }
+
+export type KeptLine = TurnLine & Pick<GuidedLoop, 'templateId'>;
 
 let open: GuidedLoop | undefined;
 const listeners = new Set<() => void>();
@@ -21,8 +25,8 @@ function set(next: GuidedLoop | undefined): void {
   listeners.forEach((listener) => listener());
 }
 
-export const openGuidedRun = (loop: readonly RoutePoint[]): void => set({ loop });
-export const reopenGuidedRun = (line: TurnLine): void => set({ loop: line.points, line });
+export const openGuidedRun = (loop: readonly RoutePoint[], templateId?: string): void => set({ loop, templateId });
+export const reopenGuidedRun = ({ templateId, ...line }: KeptLine): void => set({ loop: line.points, line, templateId });
 export const closeGuidedRun = (): void => set(undefined);
 
 export function useGuidedLoop(): GuidedLoop | undefined {
@@ -35,9 +39,9 @@ export function useGuidedLoop(): GuidedLoop | undefined {
   );
 }
 
-export function keepRunningLine(line: TurnLine): void {
+export function keepRunningLine(line: TurnLine, templateId?: string): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(line));
+    localStorage.setItem(KEY, JSON.stringify({ ...line, templateId } satisfies KeptLine));
   } catch {
     // Without it the cues go on; only the map does not come back by itself.
   }
@@ -51,9 +55,9 @@ export function forgetRunningLine(): void {
   }
 }
 
-export function runningLine(): TurnLine | undefined {
+export function runningLine(): KeptLine | undefined {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as TurnLine | null;
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as KeptLine | null;
     return raw && Array.isArray(raw.points) && raw.points.length >= 2 && Array.isArray(raw.hints) ? raw : undefined;
   } catch {
     return undefined;

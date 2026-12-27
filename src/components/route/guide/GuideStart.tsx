@@ -12,7 +12,7 @@ import type { GuideStage } from './useGuidedRun';
 
 export type GuidePanel = 'cue' | 'legend' | 'runs';
 
-export function GuideStart({ points, along, terrain, turns, stage, busy, problem, choice, earbuds, canTest, test, onTest, onStart, onRetry, onOpen }: {
+export function GuideStart({ points, along, terrain, turns, stage, busy, problem, choice, earbuds, saver, onSaver, canTest, test, onTest, onStart, onRetry, onOpen }: {
   points: readonly RoutePoint[];
   along: readonly number[];
   terrain: Terrain;
@@ -23,6 +23,9 @@ export function GuideStart({ points, along, terrain, turns, stage, busy, problem
   problem: string | undefined;
   choice: CueChoice;
   earbuds: boolean;
+  /** The phone saves power. */
+  saver: boolean;
+  onSaver: () => void;
   /** Undefined until the phone has answered; false in an app from before the test mode. */
   canTest: boolean | undefined;
   test: boolean;
@@ -76,6 +79,12 @@ export function GuideStart({ points, along, terrain, turns, stage, busy, problem
       {!(canTest && test) && <p className="text-[13px] leading-snug" style={dim}>{guideText.privacy}</p>}
       {/* Start stays in sight, however long the rest is on a short phone. */}
       <div className="sticky -mx-5 flex flex-col gap-3 px-5 pt-3" style={{ background: 'var(--color-bg)', bottom: 'calc(-1 * max(var(--edge-bottom), 16px))', marginBottom: 'calc(-1 * max(var(--edge-bottom), 16px))', paddingBottom: 'max(var(--edge-bottom), 16px)' }}>
+        {saver && !problem && (
+          <div className="flex items-center gap-3">
+            <p role="status" className="min-w-0 flex-1 text-sm leading-snug" style={{ color: 'var(--color-warning)' }}>{guideText.saverBefore}</p>
+            <button type="button" onClick={onSaver} className="h-11 shrink-0 rounded-full border-[1.5px] px-5 text-[15px] font-semibold" style={{ borderColor: 'var(--color-control-border)', color: 'var(--color-ink)' }}>{guideText.saverOff}</button>
+          </div>
+        )}
         {line && <p role="status" className="text-sm leading-snug" style={{ color: problem || stage === 'ready' ? 'var(--color-warning)' : 'var(--color-ink-dim)' }}>{line}</p>}
         <PrimaryButton onClick={stage === 'unread' ? onRetry : onStart} disabled={stage === 'reading' || stage === 'starting'}>{stage === 'unread' ? guideText.again : guideText.start}</PrimaryButton>
       </div>

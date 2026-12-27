@@ -258,7 +258,13 @@ file holds that point. The name in the file is the kind of loop and the distance
 
 `engine/today/briefing/briefing.ts#briefing` says what the Briefing shows and `briefingEntry` which training opens it: every training
 on foot. It searches a route only when the route belongs on the map, was not declined, and the setting or your tap says so.
-Beside the distance stands at most one mark: that the map is missing, or the distance back halfway.
+
+The screen is a map with the training as a panel over it. `components/today/briefing/BriefingGround.tsx` draws what lies
+behind the panel: the map with the route, a quiet pattern as long as nothing may be asked, or what to set on the machine
+indoors. The panel gets its parts from the engine: `briefingFigures.ts` divides the key numbers, `briefingTiles.ts` makes
+tiles of the rows, `briefingOutside.ts` gives the weather and the clothes with the same functions as the card "De avond
+ervoor", and `panelRest.ts` says how high the panel rests. A tap on the map, or on the place on it, opens the route screen
+over the same map (`components/route/mapShare.ts`). Its texts are in `src/text/briefing/`.
 
 ## The Android app
 
