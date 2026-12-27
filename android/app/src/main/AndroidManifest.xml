@@ -89,6 +89,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Wakes a sleeping phone during a guided run when it stopped the gps (StayAwake.java); granted without a question. -->
+    <uses-permission android:name="android.permission.TURN_SCREEN_ON" />
     <!-- Its notification may stay on top and in the status bar (Android 16 and newer); granted without a question. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <!-- Notifications (Android 13 and newer) and the exact alarm for the end of a rest come from the Local Notifications

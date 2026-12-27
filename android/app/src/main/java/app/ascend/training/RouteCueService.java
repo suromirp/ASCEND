@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
+import android.location.GnssStatus;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -112,7 +113,7 @@ public class RouteCueService extends Service implements LocationListener {
     private static final long TICK_MS = 1000;
     private static final long LOG_TICK_MS = 5000;
     // The gps is silent: ask again, and not too often, because it may just be searching.
-    private static final long SILENT_MS = 5000;
+    private static final long SILENT_MS = StayAwake.SILENT_MS;
     private static final long ASK_AGAIN_MS = 30_000;
     // Older than this the clock of the place is not to be trusted.
     private static final long MAX_AGE_MS = 30_000;
@@ -146,6 +147,17 @@ public class RouteCueService extends Service implements LocationListener {
     private long gpsMs;
     /** When the gps was asked again; 0 while it answers. */
     private long askedMs;
+    private StayAwake stay;
+    /** Held only while a sleeping phone would stop the gps: the first keeps the screen dark in a pocket, the second the phone awake. */
+    private PowerManager.WakeLock dark;
+    private PowerManager.WakeLock awake;
+    // For the log: gone satellites are a tunnel, no word at all is a gps that was switched off.
+    private int satellites;
+    private int satellitesUsed;
+    private long satellitesMs;
+    private final GnssStatus.Callback sky = new GnssStatus.Callback() {
+        @Override public void onSatelliteStatusChanged(GnssStatus status) { sky(status); }
+    };
     private final SparePlaces spares = new SparePlaces();
     private final LocationListener spare = new LocationListener() {
         @Override public void onLocationChanged(Location place) { spare(place); }
@@ -280,6 +292,8 @@ public class RouteCueService extends Service implements LocationListener {
         gpsMs = 0;
         askedMs = 0;
         spares.forget();
+        satellitesMs = 0;
+        stay = new StayAwake();
         PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
         saver = power.isPowerSaveMode();
         state.saver = saver;
@@ -292,6 +306,7 @@ public class RouteCueService extends Service implements LocationListener {
         wake.acquire(MAX_RUN_MS);
         places = (LocationManager) getSystemService(LOCATION_SERVICE);
         places.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, this, thread.getLooper());
+        if (next.log != null) places.registerGnssStatusCallback(sky, handler);
         handler.postDelayed(tick, TICK_MS);
     }
 
@@ -363,12 +378,66 @@ public class RouteCueService extends Service implements LocationListener {
         take(place, "spare");
     }
 
+    private synchronized void sky(GnssStatus status) {
+        satellites = status.getSatelliteCount();
+        satellitesUsed = 0;
+        for (int i = 0; i < satellites; i++) if (status.usedInFix(i)) satellitesUsed++;
+        satellitesMs = SystemClock.elapsedRealtime();
+    }
+
+    private String sky(long ms) {
+        return satellitesMs == 0 ? "" : ", satellites " + satellitesUsed + " of " + satellites + ", " + (ms - satellitesMs) / 1000 + " s ago";
+    }
+
+    /** With a sleeping phone the gps may stop, and then only waking it helps (StayAwake). */
+    private void stayAwake(long ms) {
+        PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+        switch (stay.at(ms, power.isInteractive(), ms - Math.max(gpsMs, startedMs))) {
+            case WAKE:
+                event("phone woken for the gps");
+                hold(power);
+                break;
+            case HELPED:
+                event("waking helped, phone stays awake");
+                break;
+            case LET_GO:
+                event("phone may sleep");
+                letSleep();
+                break;
+            default:
+        }
+    }
+
+    // A window flag cannot do this: the screen of the run may be gone, and the phone is locked in a pocket.
+    @SuppressWarnings("deprecation")
+    private void hold(PowerManager power) {
+        try {
+            // First, so that the screen does not light up in a pocket. Dark by its own sensor a phone still counts as awake.
+            if (power.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) {
+                dark = power.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "ascend:route-dark");
+                dark.acquire(MAX_RUN_MS);
+            }
+            awake = power.newWakeLock(PowerManager.SCREEN_DIM_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "ascend:route-awake");
+            awake.acquire(MAX_RUN_MS);
+        } catch (RuntimeException e) {
+            event("waking failed");
+            letSleep();
+        }
+    }
+
+    private void letSleep() {
+        if (awake != null && awake.isHeld()) awake.release();
+        if (dark != null && dark.isHeld()) dark.release();
+        awake = null;
+        dark = null;
+    }
+
     /** Some phones let the gps sleep with the screen off. Asking again can wake it, and the phone may have another source. */
     private void askAgain(long ms) {
         if (gpsMs == 0 || places == null || ms - gpsMs < SILENT_MS || (askedMs > 0 && ms - askedMs < ASK_AGAIN_MS)) return;
         boolean first = askedMs == 0;
         askedMs = ms;
-        event("gps asked again");
+        event("gps asked again" + sky(ms));
         try {
             places.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, this, thread.getLooper());
             if (first && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && places.hasProvider(LocationManager.FUSED_PROVIDER))
@@ -421,6 +490,7 @@ public class RouteCueService extends Service implements LocationListener {
             handler.postDelayed(() -> stopSelf(id), END_SOUND_MS);
             return;
         }
+        stayAwake(ms);
         askAgain(ms);
         double late = player.startSec();
         now.follower.late(late);
@@ -613,6 +683,7 @@ public class RouteCueService extends Service implements LocationListener {
         if (places != null) {
             places.removeUpdates(this);
             places.removeUpdates(spare);
+            places.unregisterGnssStatusCallback(sky);
             unregisterReceiver(phoneChanged);
         }
         places = null;
@@ -628,6 +699,7 @@ public class RouteCueService extends Service implements LocationListener {
         handler = null;
         thread = null;
         player = null;
+        letSleep();
         if (wake != null && wake.isHeld()) wake.release();
         wake = null;
     }
