@@ -147,8 +147,14 @@ try {
   geo(at(0));
 
   const press = async () => { await p.getByRole('button', { name: 'Start', exact: true }).click(); for (let i = 0; i < 6 && !running(); i++) { await sleep(1200); tapText(/^(While using the app|Allow|Precise)$/); } await sleep(2000); };
+  // What the app really hands to the phone: a bend without a choice has no cue.
+  await p.evaluate(() => { const real = window.Capacitor.nativePromise.bind(window.Capacitor); window.Capacitor.nativePromise = (plugin, method, options) => { if (plugin === 'RouteCues' && method === 'start') window.__cues = options.cues.map((c) => ({ key: c.key, atM: Math.round(c.atM) })); return real(plugin, method, options); }; });
   // The strap is paired but not there: the run starts all the same.
   await press();
+  const given = await p.evaluate(() => window.__cues); log('cues:', JSON.stringify(given));
+  check('the cues of the run are known', given?.length > 5);
+  const silent = turns.filter((t) => !given.some((c) => Math.abs(c.atM - t) < 8)); log('bends without a cue:', silent.join(','));
+  turns = given.map((c) => c.atM);
   check('strap away: the run starts', running() && /isForeground=true/.test(sh(`dumpsys activity services ${PKG}`)));
   const SPEED = 4; let m = 0;
   const go = async (to) => { moving = true; while (m < to) { const s = Date.now(); m = Math.min(to, m + SPEED); geo(at(m), SPEED); await sleep(Math.max(0, 1000 - (Date.now() - s))); } moving = false; };
