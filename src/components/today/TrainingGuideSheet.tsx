@@ -28,6 +28,7 @@ import { activeStrengthStrategy } from '../../engine/forge/program/strengthProgr
 import { hasMountainGoal } from '../../engine/forge/muscles/mountainMuscles';
 import { resolveStrengthSettings } from '../../engine/forge/program/strengthSettings/strengthSettings';
 import { todayISO } from '../../utils/dates';
+import { WhyRows } from './why/WhyRows';
 import { guideMenu, type GuideRowId, type GuideRowSpec } from '../../engine/today/guideMenu';
 
 const LOAD_WORD = ['geen', 'licht', 'gemiddeld', 'zwaar'];
@@ -117,6 +118,8 @@ export function TrainingGuideSheet({
               <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--color-ink)' }}>{plan.builds.map((b) => b.why).join(' ')}</p>
             </>
           )}
+
+          <WhyRows template={template} sessionId={askedSessionId} />
 
           {plan && plan.load.some((l) => l.level > 0) && (
             <>

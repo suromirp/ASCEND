@@ -1,0 +1,54 @@
+// The rules of the schedule with what research says about each, in one register. The words are in src/text/why/; the
+// screens read the mark from here and never decide it themselves.
+
+export type WhyMark = 'backed' | 'fits' | 'choice';
+
+// `supported`: research shows it. `within`: inside the range research used. `craft`: coaching practice or our own number.
+type Verdict = 'supported' | 'within' | 'craft';
+
+interface RuleRecord {
+  verdict: Verdict;
+  // A second reader judged the sources without seeing this verdict.
+  checked: boolean;
+  // Who was measured, when the study says it.
+  people?: { count: number; menPct: number };
+  sources: readonly { label: string; url: string }[];
+}
+
+const at = (name: string, year: number, url: string) => ({ label: `${name} ${year}`, url });
+const pubmed = (name: string, year: number, id: number) => at(name, year, `https://pubmed.ncbi.nlm.nih.gov/${id}/`);
+
+export const SCHEDULE_RULES = {
+  longestRun: {
+    verdict: 'within', checked: true, people: { count: 5205, menPct: 78 },
+    sources: [at('Frandsen', 2025, 'https://doi.org/10.1136/bjsports-2024-109380'), at('Buist', 2008, 'https://doi.org/10.1177/0363546507307505')],
+  },
+  exactLength: { verdict: 'craft', checked: true, sources: [] },
+  firstRuns: { verdict: 'within', checked: false, sources: [] },
+  afterBreak: { verdict: 'craft', checked: true, sources: [pubmed('Coyle', 1984, 6511559), at('Feely', 2022, 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9871827/')] },
+  taper: { verdict: 'supported', checked: true, sources: [pubmed('Bosquet', 2007, 17762369), at('Smyth', 2021, 'https://doi.org/10.3389/fspor.2021.735220')] },
+  mostlyEasy: { verdict: 'within', checked: true, sources: [pubmed('Rosenblat', 2025, 39888556), pubmed('Lenk', 2025, 40976973)] },
+  intervals: { verdict: 'within', checked: true, sources: [pubmed('Helgerud', 2007, 17414804), pubmed('Wen', 2019, 30733142)] },
+  blocks: { verdict: 'craft', checked: true, sources: [] },
+  day: { verdict: 'craft', checked: true, sources: [] },
+  runsPerWeek: { verdict: 'within', checked: true, sources: [pubmed('Fokkema', 2020, 32421886), pubmed('Spiering', 2021, 33629972)] },
+  hikeLength: { verdict: 'craft', checked: true, sources: [] },
+  pack: { verdict: 'within', checked: true, sources: [pubmed('Knapik', 2012, 22130400), pubmed('Stoltzfus', 2022, 35067448)] },
+  descent: { verdict: 'supported', checked: true, sources: [pubmed('Maeo', 2015, 25693898), pubmed('Byrnes', 1985, 4055561), at('Maeo', 2017, 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5348007/')] },
+  flatRace: { verdict: 'within', checked: true, sources: [pubmed('Barnes', 2013, 23538293), pubmed('Ferley', 2013, 22996027)] },
+  hillyRace: { verdict: 'craft', checked: true, sources: [] },
+  climbMetres: { verdict: 'craft', checked: true, sources: [] },
+  besideStrength: { verdict: 'supported', checked: true, sources: [pubmed('Schumann', 2022, 34757594), pubmed('Huiberts', 2024, 37847373), pubmed('Llanos-Lagos', 2024, 38627351)] },
+  twoGoals: { verdict: 'craft', checked: true, sources: [pubmed('Spiering', 2021, 33629972)] },
+} as const satisfies Record<string, RuleRecord>;
+
+export type RuleId = keyof typeof SCHEDULE_RULES;
+
+export const ruleRecord = (id: RuleId): RuleRecord => SCHEDULE_RULES[id];
+
+/** "Backed" asks for all of it: a supported verdict, a second reader who agreed and a source to read. */
+export function markOf(id: RuleId): WhyMark {
+  const { verdict, checked, sources } = ruleRecord(id);
+  if (!checked || sources.length === 0 || verdict === 'craft') return 'choice';
+  return verdict === 'supported' ? 'backed' : 'fits';
+}
